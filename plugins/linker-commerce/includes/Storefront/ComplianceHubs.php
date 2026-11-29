@@ -68,6 +68,28 @@ final class ComplianceHubs {
 	}
 
 	/**
+	 * Localized links to the selected grid-connection guides.
+	 *
+	 * @param string[] $topics Topic IDs from the compliance pack.
+	 * @param string   $lang Page language.
+	 * @return list<array{name:string,url:string}>
+	 */
+	public static function links( array $topics, string $lang ): array {
+		$cards = self::data( 'compliance-page-content' )['cards'][ $lang ];
+		$links = array();
+		foreach ( $topics as $topic ) {
+			$url = self::url( $topic, $lang );
+			if ( '' !== $url ) {
+				$links[] = array(
+					'name' => $cards[ $topic ]['short'],
+					'url'  => $url,
+				);
+			}
+		}
+		return $links;
+	}
+
+	/**
 	 * Cards for the four topic guides, without reading the product manifest.
 	 *
 	 * @param string $lang Page language.

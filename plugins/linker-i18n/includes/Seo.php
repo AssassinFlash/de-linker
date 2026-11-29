@@ -46,6 +46,44 @@ final class Seo {
 		return $headers;
 	}
 
+	/** Output alternates only if both blog archives have this page. */
+	public function paged_blog_hreflangs(): void {
+		if ( ! is_home() || ! is_paged() || is_404() ) {
+			return;
+		}
+		$page = (int) get_query_var( 'paged' );
+		$urls = array();
+		foreach ( array( Languages::SOURCE, Languages::TARGET ) as $lang ) {
+			$id = pll_get_post( get_queried_object_id(), $lang );
+			// phpcs:ignore WooCommerce.Commenting.CommentHooks, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Polylang's route filter checks the target language's post count.
+			$url = $id ? apply_filters( 'pll_translation_url', get_permalink( $id ), $lang ) : '';
+			if ( ! is_string( $url ) || ! preg_match( '#/(?:page|seite)/' . $page . '/$#D', $url ) ) {
+				return;
+			}
+			$urls[ $lang ] = $url;
+		}
+		// phpcs:ignore WooCommerce.Commenting.CommentHooks, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Polylang's shared filter supplies x-default and suppresses noindex.
+		foreach ( apply_filters( 'pll_rel_hreflang_attributes', $urls ) as $lang => $url ) {
+			printf( '<link rel="alternate" hreflang="%s" href="%s" />' . "\n", esc_attr( $lang ), esc_url( $url ) );
+		}
+	}
+
+	/**
+	 * Number the English blog archive before its site-name suffix.
+	 *
+	 * @param string $title Current document title.
+	 */
+	public function paged_blog_title( string $title ): string {
+		if ( '' === $title || ! is_home() || ! is_paged() || Languages::SOURCE !== pll_current_language() ) {
+			return $title;
+		}
+		/* translators: %d: page number. */
+		$label = ' – ' . sprintf( __( 'Page %d', 'linker-i18n' ), (int) get_query_var( 'paged' ) );
+		$brand = ' | ' . get_bloginfo( 'name' );
+		$end   = str_ends_with( $title, $brand ) ? $brand : '';
+		$base  = '' === $end ? $title : substr( $title, 0, -strlen( $end ) );
+		return str_ends_with( $base, $label ) ? $title : $base . $label . $end;
+	}
 
 	/**
 	 * Polylang's hreflang links (filter `pll_rel_hreflang_attributes`): with

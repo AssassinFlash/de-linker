@@ -7319,8 +7319,8 @@ msgstr "CSV herunterladen"
 
 #: includes/Presentation/LibraryPage.php:681
 #, php-format
-msgid "%d manufacturer documents"
-msgstr "%d Herstellerdokumente"
+msgid "%d manufacturer datasheets, installation manuals, VDE grid-connection certificates, and inverter-battery compatibility lists hosted by Linker."
+msgstr "%d hinterlegte Hersteller-Datenblätter, Installationshandbücher, VDE-Netzanschlusszertifikate und Wechselrichter-Speicher-Freigabelisten bei Linker."
 
 #: includes/Presentation/LibraryPage.php:691
 msgid "Linker Technical Document & Engineering Toolkit Library"

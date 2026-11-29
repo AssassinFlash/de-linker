@@ -39,6 +39,13 @@ body .cky-notice-des p {
   font-size: 13px;
   line-height: 1.55;
 }
+.cky-notice-des .lk-cky-tok {
+  display: inline-block;
+  font: inherit;
+  white-space: pre-wrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 body .cky-notice-des {
   max-height: 88px;
   overflow-y: auto;

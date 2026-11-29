@@ -552,14 +552,28 @@ final class PageSchema {
 				),
 			);
 		} elseif ( is_page( array( 'solution-configurator', 'loesungskonfigurator' ) ) ) {
+			$lang        = self::is_german() ? 'de' : 'en';
+			$description = (string) get_post_meta( $post->ID, '_seopress_titles_desc', true );
 			$this->print_node(
 				array(
-					'@type'               => 'SoftwareApplication',
-					'name'                => $title,
-					'url'                 => $url,
-					'applicationCategory' => 'BusinessApplication',
-					'provider'            => array( '@id' => self::organization_id() ),
-					'operatingSystem'     => 'Web',
+					'@type'       => 'WebPage',
+					'@id'         => $url . '#webpage',
+					'name'        => $title,
+					'url'         => $url,
+					'description' => $description,
+					'inLanguage'  => $lang,
+					'isPartOf'    => array( '@id' => $home . '#website' ),
+					'publisher'   => array( '@id' => self::organization_id() ),
+					'mainEntity'  => array(
+						'@type'       => 'Service',
+						'@id'         => $url . '#service',
+						'name'        => $title,
+						'url'         => $url,
+						'description' => $description,
+						'provider'    => array( '@id' => self::organization_id() ),
+						'areaServed'  => 'EU',
+						'serviceType' => 'de' === $lang ? 'Online-Auslegung für PV- und Batteriespeichersysteme' : 'Online PV and Battery Storage System Sizing Tool',
+					),
 				)
 			);
 			$trail = array(
@@ -851,12 +865,20 @@ final class PageSchema {
 				'label' => 'de' === $lang ? 'EU-Netzkonformität' : 'EU Grid Compliance',
 				'url'   => ComplianceHubs::url( 'overview', $lang ),
 			);
+			$card    = ( new SocialCards() )->resolve_card_for_request();
 			$node   += array(
 				'@type'            => 'TechArticle',
 				'@id'              => $url . '#article',
 				'headline'         => $title,
 				'dateModified'     => '2026-11-29',
-				'author'           => array( '@id' => self::chester_id() ),
+				'author'           => $this->author_schema( array( 'name' => 'Chester John' ) ),
+				'reviewedBy'       => array( '@id' => self::chester_id() ),
+				'image'            => array(
+					'@type'  => 'ImageObject',
+					'url'    => $card['url'],
+					'width'  => $card['width'],
+					'height' => $card['height'],
+				),
 				'mainEntityOfPage' => array(
 					'@type' => 'WebPage',
 					'@id'   => $url . '#webpage',

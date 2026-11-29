@@ -12,6 +12,7 @@ namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Storefront\ArchiveHubs;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
+use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
 
 use Linker\Commerce\Products\CompatibilityIndex;
@@ -292,7 +293,10 @@ final class ProductShortcodes {
 		$html .= '</dl><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( $matrix_url ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a></div></div></div>';
 		$html .= '<nav class="lk-hub-chips" aria-label="' . esc_attr__( 'Project scenarios', 'linker-commerce' ) . '">';
 		foreach ( $hub['topology_chips'] as $chip ) {
-			$link  = ArchiveHubs::resolve_chip_url( $chip['anchor_or_url'], $hub['lang'] );
+			$link = ArchiveHubs::resolve_chip_url( $chip['anchor_or_url'], $hub['lang'] );
+			if ( '' === $link['url'] ) {
+				continue;
+			}
 			$html .= '<a href="' . esc_url( $link['url'] ) . '"' . ( $link['nofollow'] ? ' rel="nofollow"' : '' ) . '>' . esc_html( $chip['label'] ) . '</a>';
 		}
 		return $html . '</nav>';
@@ -911,7 +915,10 @@ final class ProductShortcodes {
 		if ( '' !== $capability ) {
 			$html .= '<a href="' . esc_url( $capability ) . '">' . esc_html__( 'See how Linker handles pre-delivery checks, certificates, and project supply from Barleben →', 'linker-commerce' ) . '</a>';
 		}
-		return $html . self::matrix_link() . '</div></section>';
+		foreach ( ComplianceHubs::links( array( 'enwg-14a-solarspitzengesetz', 'vde-ar-n-4105-vs-4110', 'zerez-id-nelev-4' ), Materials::locale() ) as $link ) {
+			$html .= '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
+		}
+		return $html . self::matrix_link( 'residential' === $scope ? '' : 'Pylontech' ) . '</div></section>';
 	}
 
 	/**

@@ -6775,7 +6775,7 @@ msgstr ""
 
 #: includes/Presentation/LibraryPage.php:681
 #, php-format
-msgid "%d manufacturer documents"
+msgid "%d manufacturer datasheets, installation manuals, VDE grid-connection certificates, and inverter-battery compatibility lists hosted by Linker."
 msgstr ""
 
 #: includes/Presentation/LibraryPage.php:691

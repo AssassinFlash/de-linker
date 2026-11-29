@@ -245,8 +245,13 @@ test('late CookieYes preferences receive focus and return to their real opener',
 });
 
 test('an overflowing notice can be read by keyboard and loses its fade at the last line', async () => {
-	const window = page('<div class="cky-consent-container"><div class="cky-notice-des"><p>Notice</p></div></div><div class="cky-modal"><section id="ckyPreferenceCenter"></section></div>');
+	const window = page('<div class="cky-modal"><section id="ckyPreferenceCenter"></section></div>');
+	await new Promise((resolve) => window.addEventListener('load', resolve));
+	window.document.body.insertAdjacentHTML('beforeend', '<div class="cky-notice-des"><p> Notice  with <a href="/privacy/">privacy details</a> and options. </p></div>');
 	const reader = window.document.querySelector('.cky-notice-des');
+	const paragraph = reader.querySelector('p');
+	const original = paragraph.textContent;
+	const link = paragraph.querySelector('a');
 	let height = 180;
 	let resize;
 	Object.defineProperties(reader, {
@@ -257,7 +262,15 @@ test('an overflowing notice can be read by keyboard and loses its fade at the la
 		constructor(callback) { resize = callback; }
 		observe() {}
 	};
-	await new Promise((resolve) => window.addEventListener('load', resolve));
+	await new Promise(window.queueMicrotask);
+	assert.equal(paragraph.textContent, original);
+	assert.equal(paragraph.querySelector('a'), link);
+	assert.deepEqual(Array.from(paragraph.childNodes, node => node.nodeType), Array(paragraph.childNodes.length).fill(window.Node.ELEMENT_NODE));
+	const tokens = Array.from(paragraph.querySelectorAll('.lk-cky-tok'));
+	assert.deepEqual(tokens.map(node => node.textContent), [' ', 'Notice  ', 'with ', ' ', 'and ', 'options. ']);
+	window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+	await new Promise(window.queueMicrotask);
+	assert.deepEqual(Array.from(paragraph.querySelectorAll('.lk-cky-tok')), tokens);
 	assert.equal(reader.tabIndex, 0);
 	reader.focus();
 	assert.equal(window.document.activeElement, reader);

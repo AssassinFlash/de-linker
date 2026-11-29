@@ -158,6 +158,9 @@ for (const lang of ['en', 'de'] as const) {
 			await expect(dock).toHaveCSS('visibility', 'hidden');
 			await expect(reader).toHaveCSS('font-size', '13px');
 			await expect(reader).toHaveCSS('line-height', '20.15px');
+			const word = reader.locator('.lk-cky-tok').first();
+			await expect(word).toHaveCSS('font-size', '13px');
+			await expect(word).toHaveCSS('line-height', '20.15px');
 			const [r, a, p] = await Promise.all([
 				reject.boundingBox(),
 				accept.boundingBox(),

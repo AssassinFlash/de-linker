@@ -93,10 +93,14 @@ final class BlogShortcodes {
 			$html .= '<a href="' . esc_url( $category['url'] ) . '">' . esc_html( $category['name'] ) . '</a>';
 		}
 		$html .= '</div>' . ProductShortcodes::model_links( $entry['products'] );
+		$html .= '<div class="lk-solution-categories">';
 		if ( '' !== $entry['matrix'] ) {
 			$html .= '<a class="lk-guide-matrix" href="' . esc_url( $entry['matrix'] ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a>';
 		}
-		return $html . '</section>';
+		foreach ( $entry['references'] as $link ) {
+			$html .= '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
+		}
+		return $html . '</div></section>';
 	}
 
 	/** Guide links shared by equipment, archives and the compatibility matrix.

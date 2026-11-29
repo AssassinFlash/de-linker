@@ -482,10 +482,10 @@ test('back after a lost receipt recovers the original Woo inquiry', async ({
 	await expect(form.locator('[name="linker_request_id"]')).toHaveValue(uuid);
 	await expect(form.locator('textarea:visible')).toHaveValue(message);
 	await recover.click();
-	expect(page.url().match(receipt)?.[1]).toBe(order);
 	await expect(
 		page.getByRole('heading', { name: 'Inquiry received', exact: true })
 	).toBeVisible();
+	expect(page.url().match(receipt)?.[1]).toBe(order);
 	await expect(page.locator('.linker-inquiry-success')).toHaveAttribute(
 		'data-linker-received-request',
 		uuid
@@ -651,7 +651,7 @@ for (const lang of ['en', 'de'] as const) {
 					.locator('select[name=project_purpose]')
 					.selectOption('backup');
 				await intake
-					.getByLabel(de ? 'Netzanschluss' : 'Grid connection')
+					.locator('select[name=grid_phase]')
 					.selectOption('3');
 				await intake
 					.getByLabel(de ? 'Ersatzstromlast' : 'Backup load')
@@ -738,13 +738,18 @@ for (const lang of ['en', 'de'] as const) {
 				const files: Record<string, string> = {};
 				for (const [kind, label] of [
 					['pdf', de ? 'PDF herunterladen' : 'Download PDF'],
-					['csv', /CSV/i],
+					[
+						'csv',
+						de
+							? 'Stückliste herunterladen (CSV)'
+							: 'Download bill of materials (CSV)',
+					],
 				] as const) {
 					const waiting = page.waitForEvent('download');
 					await exports
 						.getByRole('button', {
 							name: label,
-							exact: typeof label === 'string',
+							exact: true,
 						})
 						.click();
 					const download = await waiting;
@@ -775,7 +780,7 @@ for (const lang of ['en', 'de'] as const) {
 				expect(JSON.parse(csv)).toHaveLength(1);
 				const pdf = execFileSync(
 					'pdftotext',
-					['-layout', files.pdf!, '-'],
+					['-raw', files.pdf!, '-'],
 					{ encoding: 'utf8' }
 				).replace(/\s+/g, ' ');
 				expect(pdf).toContain(requested + ': ' + (before + 1));

@@ -152,7 +152,7 @@ final class PlannerApplicationTest extends TestCase {
 		$app->assets();
 		$html = $app->mount();
 		$this->assertSame( $expect_private, defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE );
-		$this->assertSame( 1, substr_count( $html, '<h1>Solution Configurator</h1>' ) );
+		$this->assertSame( 1, substr_count( $html, '<p class="sc-eyebrow">Solution Configurator</p><h1>Configure a matched PV & storage system</h1>' ) );
 		$this->assertMatchesRegularExpression( '~</section><section class="sc-static-guide">~', $html );
 		if ( 1 !== preg_match( '~<section class="sc-static-guide">(.*?)</section>~s', $html, $guide ) ) {
 			$this->fail( 'The static planning guide must render after the workspace.' );

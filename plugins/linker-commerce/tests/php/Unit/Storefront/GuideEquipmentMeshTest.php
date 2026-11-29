@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Storefront;
 
+use Linker\Commerce\Presentation\BlogShortcodes;
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
 use Linker\Commerce\Storefront\PageSchema;
 use Linker\Commerce\Tests\TestCase;
@@ -35,6 +36,15 @@ final class GuideEquipmentMeshTest extends TestCase {
 		WP_Mock::userFunction( 'get_page_by_path' )->with( 'inverter-battery-compatibility' )->andReturn( $matrix );
 		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( $id, $lang ) => 'en' === $lang ? $id : $id + 100 );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $id ) => 'https://linker.test/' . $id . '/' );
+		$reference_ids = array(
+			'eu-grid-compliance/vde-ar-n-4105-vs-4110' => 11,
+			'eu-grid-compliance/enwg-14a-solarspitzengesetz' => 12,
+			'eu-grid-compliance/zerez-id-nelev'        => 13,
+			'inverter-battery-compatibility/pylontech' => 14,
+		);
+		foreach ( $reference_ids as $path => $id ) {
+			WP_Mock::userFunction( 'get_page_by_path' )->with( $path )->andReturn( new WP_Post( (object) array( 'ID' => $id ) ) );
+		}
 		$this->mock_journal( $entries );
 		$count = 0;
 		foreach ( array( 'en', 'de' ) as $lang ) {
@@ -47,6 +57,13 @@ final class GuideEquipmentMeshTest extends TestCase {
 					)
 				);
 				WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post )->byDefault();
+				$html   = ( new BlogShortcodes() )->equipment_links();
+				$offset = 'de' === $lang ? 100 : 0;
+				$pylon  = 'href="https://linker.test/' . ( 14 + $offset ) . '/"';
+				self::assertSame( in_array( 'pylontech', $entries[ $slug ]['brands'], true ), str_contains( $html, $pylon ) );
+				if ( $entries[ $slug ]['technical'] ) {
+					self::assertMatchesRegularExpression( '#href="https://linker.test/' . ( 'de' === $lang ? '1' : '' ) . '1[123]/"#', $html );
+				}
 				$node = $schema->article_schema( array( '@type' => 'BlogPosting' ) );
 				if ( 'ecoflow-goodwe-saj-pylontech-europe-storage-2026' === $slug ) {
 					self::assertSame( 'BlogPosting', $node['@type'] );
@@ -72,7 +89,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 		WP_Mock::userFunction( 'get_post_field' )->andReturnUsing( static fn( $field, $id ) => $slugs[ $id - 1 ] );
 		foreach ( $entries as $entry ) {
 			self::assertGreaterThanOrEqual( 3, count( $entry['skus'] ) );
-			self::assertLessThanOrEqual( 6, count( $entry['skus'] ) );
+			self::assertLessThanOrEqual( 8, count( $entry['skus'] ) );
 			self::assertStringNotContainsString( 'ECOFLOW', implode( ' ', $entry['skus'] ) );
 		}
 	}

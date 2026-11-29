@@ -25,7 +25,7 @@ final class GuideEquipmentMesh {
 
 	/** Canonical mappings for the journal.
 	 *
-	 * @return array<string,array{technical:bool,categories:list<string>,brands:list<string>,topics:list<string>,skus:list<string>,matrix:bool}>
+	 * @return array<string,array{technical:bool,categories:list<string>,brands:list<string>,topics:list<string>,skus:list<string>,matrix:bool,compliance:list<string>}>
 	 */
 	public static function entries(): array {
 		static $entries = null;
@@ -77,7 +77,19 @@ final class GuideEquipmentMesh {
 				}
 			}
 		}
+		$references = ComplianceHubs::links( $entry['compliance'], $lang );
+		if ( in_array( 'pylontech', $entry['brands'], true ) ) {
+			$url = BrandCompatibilityProfiles::url( 'pylontech', $lang );
+			if ( '' !== $url ) {
+				$references[] = array(
+					/* translators: %s: manufacturer name. */
+					'name' => sprintf( __( '%s compatibility', 'linker-commerce' ), 'Pylontech' ),
+					'url'  => $url,
+				);
+			}
+		}
 		return array(
+			'references' => $references,
 			'technical'  => $entry['technical'],
 			'topics'     => $entry['topics'],
 			'brands'     => $entry['brands'],
