@@ -38,7 +38,8 @@ for (const door of ['contact', 'draft'] as const) {
 		);
 		const email = `tester246-attribution-${door}-${Date.now()}@example.test`;
 		const { product } = JSON.parse(run('setup', email));
-		const consented = door === 'contact';
+		const contact = door === 'contact';
+		const consented = !contact;
 		const source = consented ? 'perplexity' : 'chatgpt';
 		const landing = consented ? '/' : '/eu-grid-compliance/zerez-id-nelev/';
 		try {
@@ -56,6 +57,8 @@ for (const door of ['contact', 'draft'] as const) {
 					.toContain('perplexity');
 			} else {
 				await page.locator('[data-cky-tag="reject-button"]').click();
+			}
+			if (!contact) {
 				await page.goto(site + '/?p=' + product);
 				await page
 					.locator('a[href*="add-to-cart="]:visible')
@@ -67,10 +70,10 @@ for (const door of ['contact', 'draft'] as const) {
 			}
 			await page.goto(site + '/about/');
 			await page.goto(
-				site + (consented ? '/contact/' : '/de/proforma-anfrage/')
+				site + (contact ? '/contact/' : '/de/proforma-anfrage/')
 			);
 			const form = page.locator(
-				consented
+				contact
 					? 'form.linker-contact-form'
 					: 'form.linker-inquiry-form'
 			);
@@ -93,7 +96,7 @@ for (const door of ['contact', 'draft'] as const) {
 			await expect(pill.locator('input')).toBeChecked();
 			await pill.click();
 			await expect(pill.locator('input')).not.toBeChecked();
-			if (consented) await pill.click();
+			if (contact) await pill.click();
 			await form.locator('[name=name]').fill('Solartechnik am See');
 			await form.locator('[name=email]').fill(email);
 			await form
@@ -102,7 +105,7 @@ for (const door of ['contact', 'draft'] as const) {
 			await form.locator('[name=consent]').check();
 			await waitForTurnstile(form);
 			await form.locator('[type=submit]').first().click();
-			const receipt = consented
+			const receipt = contact
 				? page.locator('.linker-contact-receipt .linker-form-success')
 				: page.getByRole('region', { name: 'Anfrage eingegangen' });
 			await expect(receipt).toBeVisible();
@@ -143,7 +146,7 @@ for (const door of ['contact', 'draft'] as const) {
 				_linker_last_landing_url: landing,
 				_linker_last_utm_source: source,
 				_linker_last_referrer: '',
-				_linker_heard_from: consented
+				_linker_heard_from: contact
 					? 'AI Search (ChatGPT / Perplexity / Copilot / Claude)'
 					: '',
 				_linker_attribution_consent_tier: consented
