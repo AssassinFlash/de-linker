@@ -36,6 +36,7 @@ final class EngineeringFeedTest extends TestCase {
 	 */
 	public function setUp(): void {
 		parent::setUp();
+		WP_Mock::userFunction( '__' )->andReturnArg( 0 )->byDefault();
 		WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( 'en' )->byDefault();
 		$this->managed_documents( array( '2026/09/H2-10-30K-T2T3-datasheet-EN-BEU.pdf' ) );
 		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true )->byDefault();
@@ -75,7 +76,12 @@ final class EngineeringFeedTest extends TestCase {
 				'return' => 'publish',
 			)
 		);
-		$product = new \stdClass();
+		$product = new class() extends \WC_Product {
+			/** Canonical Woo item number. */
+			public function get_sku(): string {
+				return 'DLK-SAJ-H210KT3';
+			}
+		};
 		WP_Mock::userFunction(
 			'wc_get_product',
 			array(
@@ -163,6 +169,14 @@ final class EngineeringFeedTest extends TestCase {
 
 		$this->assertNotNull( $item );
 		$this->assertSame( 4107, $item['id'] );
+		$this->assertSame(
+			array(
+				'cn_2026_code'  => '8504 40 84',
+				'adr_class'     => 'Non-hazardous',
+				'cn_2026_basis' => 'Inverter with maximum power point tracking (MPPT).',
+			),
+			$item['logistics']
+		);
 		$this->assertSame( 'H2-10K-T3', $item['model'] );
 		$this->assertSame( 'SAJ', $item['brand'] );
 		$this->assertSame( 'saj-h2', $item['series'] );

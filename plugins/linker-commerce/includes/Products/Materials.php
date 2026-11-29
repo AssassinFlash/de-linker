@@ -938,6 +938,7 @@ final class Materials {
 			'max_pv_input_power_w'            => __( 'Maximum PV input power', 'linker-commerce' ),
 			'max_input_current_per_mppt_a'    => __( 'Maximum input current per MPPT', 'linker-commerce' ),
 			'chemistry'                       => __( 'Cell chemistry', 'linker-commerce' ),
+			'max_fault_current_a'             => __( 'Max. fault current', 'linker-commerce' ),
 			'charge_a'                        => __( 'Max. charge current', 'linker-commerce' ),
 			'discharge_a'                     => __( 'Max. discharge current', 'linker-commerce' ),
 			'cycles'                          => __( 'Cycle life', 'linker-commerce' ),
@@ -1580,7 +1581,7 @@ final class Materials {
 		$order = array(
 			'inverter'  => array( 'ac_power', 'phase', 'mppt', 'efficiency', 'batt_voltage', 'ip', 'weight', 'dimensions' ),
 			'system'    => array( 'ac_power', 'nominal_kwh', 'phase', 'chemistry', 'ip', 'temp', 'weight', 'dimensions' ),
-			'battery'   => array( 'usable_kwh', 'nominal_kwh', 'nom_voltage', 'chemistry', 'charge_a', 'discharge_a', 'ip', 'weight' ),
+			'battery'   => array( 'usable_kwh', 'nominal_kwh', 'nom_voltage', 'chemistry', 'charge_a', 'discharge_a', 'max_fault_current_a', 'ip', 'weight' ),
 			'meter'     => array( 'accuracy', 'ratio', 'interface', 'ip', 'temp', 'weight', 'dimensions' ),
 			'ct'        => array( 'ratio', 'accuracy', 'burden', 'temp', 'weight', 'dimensions' ),
 			'ems'       => array( 'devices', 'interface', 'ip', 'temp', 'weight', 'dimensions' ),

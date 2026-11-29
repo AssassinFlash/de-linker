@@ -49,6 +49,27 @@ final class MaterialsVoltageTest extends TestCase {
 		WP_Mock::userFunction( 'get_the_terms', array( 'return' => false ) );
 	}
 
+	/** The bound records distinguish an empty control head from its batteries and cabinet components. */
+	public function test_reviewed_catalogue_records(): void {
+		$raw       = (string) file_get_contents( dirname( __DIR__, 4 ) . '/data/material-registry.json' );
+		$materials = json_decode( $raw, true, 512, JSON_THROW_ON_ERROR )['materials'];
+		$facts     = $materials['mat_saj_bc2_hv1']['technical']['specifications'];
+		$this->assertSame( '100', $facts['max_fault_current_a']['value'] );
+		$this->assertArrayNotHasKey( 'max_charge_current_a', $facts );
+		$this->assertArrayNotHasKey( 'max_discharge_current_a', $facts );
+		foreach ( array( '29_9k_t4', '30k_t4', '50k_t6' ) as $variant ) {
+			$this->assertSame( array(), $materials[ 'mat_saj_ch2_' . $variant ]['bindings']['woo_product_ids'] );
+			$this->assertSame( '57.3 / 71.6 / 85.9 / 100.3', $materials[ 'mat_saj_chs2_' . $variant . '_x' ]['technical']['specifications']['battery_rated_energy']['value'] );
+		}
+		foreach ( array(
+			'100k' => '93.5',
+			'120k' => '98.5',
+		) as $model => $weight ) {
+			$this->assertSame( $weight, $materials[ 'mat_goodwe_gw' . $model . '_ht' ]['technical']['specifications']['weight_kg']['value'] );
+		}
+		$this->assertDoesNotMatchRegularExpression( '/u00(?:d7|b0|b1)/', $raw );
+	}
+
 	/**
 	 * The map routes the product-level and system-level nominal voltages
 	 * into the rail's "Nominal voltage" key.

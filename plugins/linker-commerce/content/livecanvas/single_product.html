@@ -21,8 +21,7 @@
 			<div class="pdp-buy-inner">
 				<div class="pdp-rail-fade pdp-rail-fade-top" aria-hidden="true"></div>
 				[linker_pdp_brand_logo]
-				<h1 class="pdp-h1">[linker_pdp_model]</h1>
-				<p class="pdp-designation">[linker_pdp_designation]</p>
+				<h1 class="pdp-h1"><span class="screen-reader-text">[linker_pdp_brand] </span><span class="pdp-h1-model">[linker_pdp_model]</span><span class="screen-reader-text"> — </span><span class="pdp-designation">[linker_pdp_designation]</span></h1>
 				<p class="pdp-sku">Item number: [linker_pdp_sku]</p>
 				<div class="pdp-product-tools">[linker_pdp_tools]</div>
 				<div class="pdp-price">[linker_pdp_price]</div>
@@ -71,6 +70,7 @@
 		<section id="stats" class="pdp-block sf-container">
 			<h2 class="pdp-section-title">Technical data</h2>
 			[linker_pdp_specs]
+			[linker_pdp_customs_logistics]
 		</section>
 
 		[lc_if condition="linker_commerce_pdp_has_scenes"]<section class="pdp-block pdp-fit sf-container" id="fit">

@@ -20,6 +20,7 @@ use Linker\Commerce\Products\EngineeringReference;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Settings\Options;
+use Linker\Commerce\Storefront\CustomsLogistics;
 use Linker\Commerce\Storefront\GridThresholdPairs;
 use Linker\Commerce\Storefront\ProductImageAlt;
 use Linker\Commerce\Storefront\ProductFilters;
@@ -137,6 +138,7 @@ final class ProductShortcodes {
 		add_shortcode( 'linker_pdp_intro', array( $this, 'pdp_intro' ) );
 		add_shortcode( 'linker_pdp_grid_threshold', array( $this, 'pdp_grid_threshold' ) );
 		add_shortcode( 'linker_pdp_benefits', array( $this, 'pdp_benefits' ) );
+		add_shortcode( 'linker_pdp_customs_logistics', array( $this, 'pdp_customs_logistics' ) );
 		add_shortcode( 'linker_pdp_specs', array( $this, 'pdp_specs' ) );
 		add_shortcode( 'linker_pdp_scenes', array( $this, 'pdp_scenes' ) );
 		add_shortcode( 'linker_pdp_downloads', array( $this, 'pdp_downloads' ) );
@@ -1507,6 +1509,16 @@ final class ProductShortcodes {
 				. '<div class="pdp-reading pdp-muted pdp-feature-body"><p>' . esc_html( (string) $feature['body'] ) . '</p></div></div></section>';
 		}
 		return $html;
+	}
+
+	/** EU tariff and road transport reference for the current model. */
+	public function pdp_customs_logistics(): string {
+		$view = $this->current_view();
+		if ( null === $view ) {
+			return '';
+		}
+		$product = wc_get_product( Materials::source_product_id( (int) $view['id'] ) );
+		return $product instanceof WC_Product ? CustomsLogistics::card( $product ) : '';
 	}
 
 	/**

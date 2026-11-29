@@ -2145,6 +2145,18 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertSame( 2, $reads );
 	}
 
+	/** The standalone STS has an equipment code and a batch-specific packing notice. */
+	public function test_customs_reference_uses_the_canonical_switchgear_model(): void {
+		WP_Mock::userFunction( 'esc_html__' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
+		$html = $this->pdp( true )->pdp_customs_logistics();
+		$this->assertStringContainsString( '8537 10 98', $html );
+		$this->assertStringContainsString( 'Non-hazardous', $html );
+		$this->assertStringContainsString( 'delivery batch packing list', $html );
+		$this->assertStringNotContainsString( 'UN 3480', $html );
+		$this->assertDoesNotMatchRegularExpression( '/(?:gross|pallet)[^<]{0,20}[0-9]/i', $html );
+	}
+
 	/** A released model's accessory, note and SKU stay attached to its own row. */
 	public function test_pairings_table_connects_models_to_release_conditions(): void {
 		WP_Mock::userFunction( 'esc_html__' )->andReturnArg( 0 );
