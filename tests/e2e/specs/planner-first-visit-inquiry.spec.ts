@@ -780,7 +780,7 @@ for (const lang of ['en', 'de'] as const) {
 				expect(JSON.parse(csv)).toHaveLength(1);
 				const pdf = execFileSync(
 					'pdftotext',
-					['-layout', files.pdf!, '-'],
+					['-raw', files.pdf!, '-'],
 					{ encoding: 'utf8' }
 				).replace(/\s+/g, ' ');
 				expect(pdf).toContain(requested + ': ' + (before + 1));
