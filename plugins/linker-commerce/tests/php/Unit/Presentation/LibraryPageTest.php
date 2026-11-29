@@ -640,6 +640,12 @@ final class LibraryPageTest extends TestCase {
 			$nodes = array_column( $schema['@graph'], null, '@type' );
 			$this->assertArrayHasKey( 'DataCatalog', $nodes );
 			$this->assertArrayHasKey( 'Dataset', $nodes );
+			$this->assertGreaterThanOrEqual( 140, mb_strlen( $nodes['Dataset']['description'] ) );
+			$this->assertSame( 'Organization', $nodes['Dataset']['creator']['@type'] );
+			$this->assertSame( $nodes['DataCatalog']['publisher']['@id'], $nodes['Dataset']['creator']['@id'] );
+			$this->assertSame( $nodes['DataCatalog']['url'], $nodes['Dataset']['url'] );
+			$this->assertSame( $nodes['DataCatalog']['@id'], $nodes['Dataset']['includedInDataCatalog']['@id'] );
+			$this->assertTrue( $nodes['Dataset']['isAccessibleForFree'] );
 			$this->assertSame( 4, count( $nodes['DataCatalog']['hasPart'] ) );
 			$schema    = $nodes['FAQPage'];
 			$questions = array_column( $schema['mainEntity'], 'name' );

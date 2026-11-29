@@ -296,6 +296,8 @@ def required_types(url: str) -> frozenset[str]:
         return frozenset({"ProfilePage", "Person", "BreadcrumbList"})
     if path in {"/faq-download/", "/de/faq-dokumente/"}:
         return frozenset({"CollectionPage", "FAQPage", "BreadcrumbList", "DataCatalog"})
+    if path in {"/solution-configurator/", "/de/loesungskonfigurator/"}:
+        return frozenset({"WebPage", "Service", "BreadcrumbList"})
     compliance_roots = ("/eu-grid-compliance/", "/de/eu-netzkonformitaet/")
     if path in compliance_roots:
         return frozenset({"CollectionPage", "BreadcrumbList", "ItemList", "FAQPage"})

@@ -267,6 +267,8 @@ def test_rendered_labels_preserve_the_legacy_redirect_address() -> None:
 def test_engineering_hubs_require_the_visible_page_graph() -> None:
     base = "https://de-linker.com"
     types = audit_module.required_types
+    for path in ("/solution-configurator/", "/de/loesungskonfigurator/"):
+        assert types(base + path) == {"WebPage", "Service", "BreadcrumbList"}
     for root in ("/eu-grid-compliance/", "/de/eu-netzkonformitaet/"):
         assert types(base + root) == {
             "CollectionPage",

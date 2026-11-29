@@ -56,7 +56,14 @@ final class PageSchemaTest extends TestCase {
 				'post_content' => $entry['content'],
 			)
 		);
-		$url   = 'https://linker.test/' . $entry['slug'] . '/';
+		$base  = 'de' === $lang ? 'https://linker.test/de/eu-netzkonformitaet/' : 'https://linker.test/eu-grid-compliance/';
+		$url   = 'overview' === $id ? $base : $base . $entry['slug'] . '/';
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
+		WP_Mock::userFunction( 'is_shop' )->andReturn( false );
+		WP_Mock::userFunction( 'is_singular' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( $post->ID );
+		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
+		WP_Mock::userFunction( 'plugins_url' )->andReturnUsing( static fn( string $path ): string => 'https://linker.test/wp-content/plugins/linker-commerce/' . $path );
 		WP_Mock::passthruFunction( '_x' );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
 		WP_Mock::userFunction( 'pll_home_url' )->andReturn( 'https://linker.test/' );
@@ -65,7 +72,7 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
 		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
-		WP_Mock::userFunction( 'get_permalink' )->with( $post )->andReturn( $url );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( $url );
 		WP_Mock::userFunction( 'get_the_title' )->andReturn( $entry['title'] );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
 		ob_start();
@@ -87,6 +94,14 @@ final class PageSchemaTest extends TestCase {
 		} else {
 			$this->assertSame( 'TechArticle', $nodes[0]['@type'] );
 			$this->assertSame( $url . '#article', $nodes[0]['@id'] );
+			$this->assertSame( 'Person', $nodes[0]['author']['@type'] );
+			$this->assertSame( 'Chester John', $nodes[0]['author']['name'] );
+			$this->assertSame( 'https://linker.test/#chester-john', $nodes[0]['reviewedBy']['@id'] );
+			$this->assertSame( $nodes[0]['reviewedBy']['@id'], $nodes[0]['author']['@id'] );
+			$this->assertSame( 'ImageObject', $nodes[0]['image']['@type'] );
+			$this->assertStringEndsWith( '/cards/compliance/' . $entry['slug'] . '-' . $lang . '.jpg', $nodes[0]['image']['url'] );
+			$this->assertSame( 1200, $nodes[0]['image']['width'] );
+			$this->assertSame( 630, $nodes[0]['image']['height'] );
 			$this->assertCount( 3, $nodes[1]['itemListElement'] );
 		}
 	}
@@ -512,6 +527,17 @@ final class PageSchemaTest extends TestCase {
 		$this->assertContains( $type, (array) $nodes[0]['@type'] );
 		$this->assertSame( $root . '#organization', $nodes[0]['publisher']['@id'] );
 		$this->assertSame( $home . '#website', $nodes[0]['isPartOf']['@id'] );
+		if ( in_array( $slug, array( 'solution-configurator', 'loesungskonfigurator' ), true ) ) {
+			$service = $nodes[0]['mainEntity'];
+			$this->assertSame( $lang, $nodes[0]['inLanguage'] );
+			$this->assertSame( $url . '#webpage', $nodes[0]['@id'] );
+			$this->assertSame( 'Service', $service['@type'] );
+			$this->assertSame( $url . '#service', $service['@id'] );
+			$this->assertSame( 'Page description', $service['description'] );
+			$this->assertSame( $nodes[0]['publisher'], $service['provider'] );
+			$this->assertSame( 'EU', $service['areaServed'] );
+			$this->assertSame( 'de' === $lang ? 'Online-Auslegung für PV- und Batteriespeichersysteme' : 'Online PV and Battery Storage System Sizing Tool', $service['serviceType'] );
+		}
 		if ( str_contains( $slug, 'kompatibilitaet' ) || str_contains( $slug, 'compatibility' ) ) {
 			$this->assertSame( $lang, $nodes[0]['inLanguage'] );
 			$this->assertSame( 'Dataset', $nodes[0]['mainEntity']['@type'] );
@@ -530,6 +556,8 @@ final class PageSchemaTest extends TestCase {
 		$cases = array(
 			array( 'inverter-battery-compatibility', 'en', 'WebPage', 2 ),
 			array( 'wechselrichter-speicher-kompatibilitaet', 'de', 'WebPage', 2 ),
+			array( 'solution-configurator', 'en', 'WebPage', 2 ),
+			array( 'loesungskonfigurator', 'de', 'WebPage', 2 ),
 			array( 'contact', 'en', '', 2 ),
 			array( 'kontakt', 'de', 'ContactPage', 2 ),
 			array( 'faq-download', 'en', '', 2 ),
