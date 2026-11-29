@@ -131,48 +131,38 @@ final class Module {
 			);
 		}
 		if ( is_front_page() ) {
-			$uploads = wp_get_upload_dir();
-			$hero    = '/2026/09/linker-linking-value-serving-you.webp';
-			if ( is_file( $uploads['basedir'] . $hero ) ) {
-				$image = array(
-					'href'          => $uploads['baseurl'] . $hero,
+			$markup = (string) get_post_field( 'post_content', get_queried_object_id(), 'raw' );
+			$class  = 'lk-hero-media';
+		} elseif ( function_exists( 'is_product' ) && is_product() ) {
+			// LiveCanvas has already resolved the main gallery image and its fallbacks.
+			$markup = (string) ( $GLOBALS['lc_main_html'] ?? '' );
+			$class  = 'pdp-gallery-main';
+		} else {
+			return $resources;
+		}
+		$tags = new \WP_HTML_Tag_Processor( $markup );
+		if ( $tags->next_tag(
+			array(
+				'tag_name'   => 'IMG',
+				'class_name' => $class,
+			)
+		) ) {
+			$src = $tags->get_attribute( 'src' );
+			if ( is_string( $src ) && '' !== $src ) {
+				$image  = array(
 					'as'            => 'image',
+					'href'          => $src,
 					'fetchpriority' => 'high',
 				);
-				$small = '/2026/09/linker-linking-value-serving-you-768x576.webp';
-				if ( is_file( $uploads['basedir'] . $small ) ) {
-					$image['imagesrcset'] = $uploads['baseurl'] . $small . ' 768w, ' . $image['href'] . ' 1024w';
-					$image['imagesizes']  = '(max-width: 600px) 1024px, 100vw';
+				$srcset = $tags->get_attribute( 'srcset' );
+				if ( is_string( $srcset ) && '' !== $srcset ) {
+					$image['imagesrcset'] = $srcset;
+					$sizes                = $tags->get_attribute( 'sizes' );
+					if ( is_string( $sizes ) && '' !== $sizes ) {
+						$image['imagesizes'] = $sizes;
+					}
 				}
 				$resources[] = $image;
-			}
-		}
-		if ( function_exists( 'is_product' ) && is_product() ) {
-			// LiveCanvas has already resolved gallery fallbacks and WordPress image candidates.
-			$gallery = new \WP_HTML_Tag_Processor( (string) ( $GLOBALS['lc_main_html'] ?? '' ) );
-			if ( $gallery->next_tag(
-				array(
-					'tag_name'   => 'IMG',
-					'class_name' => 'pdp-gallery-main',
-				)
-			) ) {
-				$src = $gallery->get_attribute( 'src' );
-				if ( is_string( $src ) && '' !== $src ) {
-					$image  = array(
-						'as'            => 'image',
-						'href'          => $src,
-						'fetchpriority' => 'high',
-					);
-					$srcset = $gallery->get_attribute( 'srcset' );
-					if ( is_string( $srcset ) && '' !== $srcset ) {
-						$image['imagesrcset'] = $srcset;
-						$sizes                = $gallery->get_attribute( 'sizes' );
-						if ( is_string( $sizes ) && '' !== $sizes ) {
-							$image['imagesizes'] = $sizes;
-						}
-					}
-					$resources[] = $image;
-				}
 			}
 		}
 		return $resources;

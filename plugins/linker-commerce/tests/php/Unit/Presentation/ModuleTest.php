@@ -56,6 +56,25 @@ final class ModuleTest extends TestCase {
 		$this->assertSame( $expected, $fonts );
 	}
 
+	/** The homepage hint carries exactly the candidates and slot size stored on the hero. */
+	public function test_preloads_the_stored_homepage_hero(): void {
+		$srcset = '/hero-600.webp 600w, /hero-768.webp 768w, /hero.webp 1024w';
+		$sizes  = '(max-width: 600px) 384px, 100vw';
+		WP_Mock::userFunction( 'plugins_url' )->andReturn( '/fonts/' );
+		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 6913 );
+		WP_Mock::userFunction( 'get_post_field' )->with( 'post_content', 6913, 'raw' )->andReturn(
+			'<img src="/logo.webp"><img class="lk-hero-media" src="/hero.webp" srcset="' . $srcset . '" sizes="' . $sizes . '">'
+		);
+		$resources = ( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->preload_resources( array() );
+		$image     = end( $resources );
+		$this->assertIsArray( $image );
+		$this->assertSame( '/hero.webp', $image['href'] );
+		$this->assertSame( $srcset, $image['imagesrcset'] );
+		$this->assertSame( $sizes, $image['imagesizes'] );
+	}
+
 	/** Local Site Kit entry points carry their bundled fingerprint in the cache key. */
 	public function test_site_kit_script_versions(): void {
 		$directory = 'https://linker.test/wp-content/plugins/google-site-kit/dist/assets/js/';

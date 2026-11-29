@@ -168,58 +168,6 @@ function linker_rewrite( string $content, bool $apply ): array {
 	return array( 'content' => (string) $content, 'changed' => $changed, 'log' => $log );
 }
 
-/*
- * Second pass: three cards already carry a srcset but declare
- * sizes="(max-width: 600px) 120vw, 2400px" while they render at 354 px on a
- * phone and 370 px on a desktop card. The declared width sends the browser to
- * the 2400w candidate. Measured: 354 / 564 / 296 / 278 / 358 / 370 at
- * 390/600/768/1024/1280/1440.
- */
-const CARD_SIZES = '(max-width: 600px) 100vw, (max-width: 768px) 45vw, 380px';
-const CARD_FILES = array(
-	'linker-installers-buy-through-linker',
-	'linker-contractors-buy-through-linker',
-	'linker-grid-projects-buy-through-linker',
-);
-
-/**
- * Replace the declared width on the three card images.
- *
- * @param string $content Post content.
- * @return array{content:string,changed:int}
- */
-function linker_fix_card_sizes( string $content ): array {
-	$changed = 0;
-	$content = preg_replace_callback(
-		'~<img\b[^>]*>~i',
-		static function ( array $match ) use ( &$changed ): string {
-			$tag = $match[0];
-			if ( ! preg_match( '~\bsrc="([^"]+)"~', $tag, $src ) ) {
-				return $tag;
-			}
-			$stem = preg_replace( '~\.[a-z]+$~', '', basename( (string) parse_url( $src[1], PHP_URL_PATH ) ) );
-			$hit  = false;
-			foreach ( CARD_FILES as $candidate ) {
-				if ( $stem === $candidate || 0 === strpos( (string) $stem, $candidate . '-' ) ) {
-					$hit = true;
-					break;
-				}
-			}
-			if ( ! $hit || ! str_contains( $tag, 'srcset=' ) ) {
-				return $tag;
-			}
-			$new = preg_replace( '~sizes="[^"]*"~', 'sizes="' . esc_attr( CARD_SIZES ) . '"', $tag, 1 );
-			if ( ! is_string( $new ) || $new === $tag ) {
-				return $tag;
-			}
-			++$changed;
-			return $new;
-		},
-		$content
-	);
-	return array( 'content' => (string) $content, 'changed' => $changed );
-}
-
 $apply = '1' === getenv( 'LINKER_SRCSET_APPLY' );
 foreach ( TARGET_POSTS as $post_id ) {
 	$post = get_post( $post_id );
@@ -228,24 +176,20 @@ foreach ( TARGET_POSTS as $post_id ) {
 		continue;
 	}
 	$result = linker_rewrite( $post->post_content, $apply );
-	$cards  = linker_fix_card_sizes( $result['content'] );
-	$result['content'] = $cards['content'];
-	$result['changed'] += $cards['changed'];
-	if ( $cards['changed'] > 0 ) {
-		$result['log'][] = sprintf( '%d card images given their measured sizes', $cards['changed'] );
-	}
-	echo sprintf( "post %d (%s): %d images rewritten\n", $post_id, $post->post_name, $result['changed'] );
+	$updated = \Linker\Commerce\Presentation\HomepageImages::responsive_content( $result['content'] );
+	$changed = $updated !== $post->post_content;
+	echo sprintf( "post %d (%s): %s\n", $post_id, $post->post_name, $changed ? 'responsive attributes updated' : 'unchanged' );
 	foreach ( $result['log'] as $line ) {
 		echo '  ' . $line . "\n";
 	}
-	if ( ! $apply && $result['changed'] > 0 ) {
-		if ( preg_match( '~<img\b[^>]*srcset="[^"]*"[^>]*>~i', $result['content'], $m ) ) {
+	if ( ! $apply && $changed ) {
+		if ( preg_match( '~<img\b[^>]*srcset="[^"]*"[^>]*>~i', $updated, $m ) ) {
 			echo "  PREVIEW: " . substr( $m[0], 0, 420 ) . "\n";
 		}
 	}
-	if ( $apply && $result['changed'] > 0 ) {
+	if ( $apply && $changed ) {
 		global $wpdb;
-		$wpdb->update( $wpdb->posts, array( 'post_content' => $result['content'] ), array( 'ID' => $post_id ) );
+		$wpdb->update( $wpdb->posts, array( 'post_content' => $updated ), array( 'ID' => $post_id ) );
 		clean_post_cache( $post_id );
 		echo "  written\n";
 	}

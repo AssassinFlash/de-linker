@@ -31,7 +31,20 @@
 	}
 	function connectNoticeReader() {
 		const reader = document.querySelector('.cky-notice-des');
-		if (!reader) return;
+		if (!reader || !reader.querySelector(':scope > p')) return false;
+		for (const paragraph of reader.querySelectorAll(':scope > p')) {
+			for (const node of Array.from(paragraph.childNodes)) {
+				if (node.nodeType !== Node.TEXT_NODE) continue;
+				const words = document.createDocumentFragment();
+				for (const [word] of node.data.matchAll(/\S+\s*|\s+/g)) {
+					const token = document.createElement('span');
+					token.className = 'lk-cky-tok';
+					token.textContent = word;
+					words.append(token);
+				}
+				node.replaceWith(words);
+			}
+		}
 
 		function showRemainingText() {
 			reader.toggleAttribute('data-scroll-more', reader.scrollHeight - reader.clientHeight - reader.scrollTop > 1);
@@ -49,6 +62,7 @@
 		for (const paragraph of reader.children) size.observe(paragraph);
 		reader.addEventListener('scroll', showRemainingText, { passive: true });
 		measure();
+		return true;
 	}
 	function connectPreferences() {
 		const panel = document.querySelector('#ckyPreferenceCenter');
@@ -56,7 +70,6 @@
 		if (!modal) {
 			return false;
 		}
-		connectNoticeReader();
 		let open = false;
 		let opener = null;
 		function focusPanel(event) {
@@ -105,15 +118,19 @@
 		}
 		queueMicrotask(function () {
 			labelPanels();
-			if (connectPreferences()) {
+			let notice = connectNoticeReader();
+			let preferences = connectPreferences();
+			if (notice && preferences) {
 				return;
 			}
 			// CookieYes can insert the panel after fetching its configuration.
 			const waiting = new window.MutationObserver(function () {
-				if (connectPreferences()) {
-					waiting.disconnect();
+				notice ||= connectNoticeReader();
+				if (!preferences && connectPreferences()) {
+					preferences = true;
 					renewSourceConsent();
 				}
+				if (notice && preferences) waiting.disconnect();
 			});
 			waiting.observe(document.body, { childList: true, subtree: true });
 		});

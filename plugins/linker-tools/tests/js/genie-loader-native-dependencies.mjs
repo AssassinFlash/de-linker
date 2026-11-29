@@ -12,7 +12,7 @@ for ( const initial of [
 	'failed-catalog',
 ] ) {
 	const dom = new JSDOM(
-		'<body><div data-linker-genie-mount></div><script id="wp-i18n-js" src="/native-i18n.js"></script><script data-linker-genie-loader></script></body>',
+		'<body><button data-linker-genie-open>Open Genie</button><div data-linker-genie-mount></div><script id="wp-i18n-js" src="/native-i18n.js"></script><script data-linker-genie-loader></script></body>',
 		{
 			runScripts: 'outside-only',
 			pretendToBeVisual: true,
@@ -44,7 +44,7 @@ for ( const initial of [
 		retry: 'Try again',
 		title: "Genie - Linker's AI assistant",
 		close: 'Close',
-		open: true,
+		open: initial !== 'present',
 	};
 	doc.querySelector( '[data-linker-genie-loader]' ).textContent =
 		JSON.stringify( payload );
@@ -93,7 +93,20 @@ for ( const initial of [
 		} );
 		return node;
 	};
+	win.requestIdleCallback = ( callback ) => queueMicrotask( callback );
 	win.eval( code );
+	if ( ! payload.open ) {
+		await new Promise( ( resolve ) =>
+			win.addEventListener( 'load', resolve )
+		);
+		const opener = doc.querySelector( '[data-linker-genie-open]' );
+		opener.dispatchEvent(
+			new win.Event( 'pointerover', { bubbles: true } )
+		);
+		assert.equal( doc.head.querySelector( 'link[rel="preload"]' ), null );
+		assert.deepEqual( requested, [] );
+		opener.click();
+	}
 	await new Promise( ( resolve ) => setImmediate( resolve ) );
 	if ( failFallback || failCatalog ) {
 		assert.equal( ready, 0 );

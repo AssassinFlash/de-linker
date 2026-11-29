@@ -317,35 +317,6 @@
 			preview = null;
 		}
 	}
-	let warmed = false;
-	function warmBundle() {
-		if ( warmed || ready || loaded ) {
-			return;
-		}
-		warmed = true;
-		const link = document.createElement( 'link' );
-		link.rel = 'preload';
-		link.as = 'script';
-		link.href = payload.src;
-		document.head.appendChild( link );
-	}
-	document.addEventListener(
-		'pointerover',
-		function ( event ) {
-			if (
-				event.target.closest &&
-				event.target.closest( '[data-linker-genie-open]' )
-			) {
-				warmBundle();
-			}
-		},
-		{ passive: true }
-	);
-	if ( window.requestIdleCallback ) {
-		window.requestIdleCallback( warmBundle );
-	} else {
-		window.addEventListener( 'load', warmBundle, { once: true } );
-	}
 	function open( message, refresh, fromHome, solution ) {
 		dismissed = false;
 		pendingOpen = true;

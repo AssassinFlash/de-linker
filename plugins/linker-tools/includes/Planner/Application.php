@@ -37,6 +37,7 @@ final class Application {
 		'Back to projects',
 		'Backup supply requested; accessories may be considered.',
 		'Check session',
+		'Configure a matched PV & storage system',
 		'Continue without these inputs',
 		'Guest projects are available in this browser session. Signing in links them to the account.',
 		'Guest workspace',
@@ -444,9 +445,10 @@ final class Application {
 			)
 		) : '';
 		return sprintf(
-			'<section data-linker-planner data-planner-config="%s"><div class="sc-configurator sc-intake sc-loading"><header class="sc-project-heading"><div><h1>%s</h1><p>%s</p></div></header>%s</div></section>',
+			'<section data-linker-planner data-planner-config="%s"><div class="sc-configurator sc-intake sc-loading"><header class="sc-project-heading"><div><p class="sc-eyebrow">%s</p><h1>%s</h1><p>%s</p></div></header>%s</div></section>',
 			esc_attr( is_string( $config ) ? $config : '{}' ),
 			esc_html__( 'Solution Configurator', 'linker-tools' ),
+			esc_html__( 'Configure a matched PV & storage system', 'linker-tools' ),
 			esc_html__( 'A project can start with the information already available. Roof drawing is optional.', 'linker-tools' ),
 			$signed_in || $this->has_workspace_session() ? '<p role="status">' . esc_html__( 'Opening your workspace…', 'linker-tools' ) . '</p>' : ''
 		) . self::static_guide() . $runtime . $entry;
