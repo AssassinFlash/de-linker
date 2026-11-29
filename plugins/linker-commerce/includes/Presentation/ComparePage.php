@@ -336,9 +336,9 @@ final class ComparePage {
 			$html .= '<label class="linker-compare-differences"><input type="checkbox" data-compare-differences> ' . esc_html__( 'Show differences only', 'linker-commerce' ) . '</label>';
 		}
 		$html .= '<p class="linker-compare-actions mb-4 text-sm"><a class="text-(--proto-accent) underline" rel="nofollow" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Clear comparison', 'linker-commerce' ) . '</a> · ' . $chat . '</p>';
-		$html .= '<p class="linker-compare-hint" data-compare-scroll-hint hidden>' . esc_html__( 'Scroll sideways to compare products.', 'linker-commerce' ) . '</p>';
+		$html .= '<p class="linker-compare-hint" data-compare-scroll-hint data-columns="' . count( $columns ) . '">' . esc_html__( 'Scroll sideways to compare products.', 'linker-commerce' ) . '</p>';
 		$html .= '<div class="linker-compare-scroll overflow-x-auto" role="region" tabindex="0" aria-label="' . esc_attr__( 'Product comparison table', 'linker-commerce' ) . '">';
-		$html .= '<table class="linker-compare-table w-full border-collapse text-sm">';
+		$html .= '<table class="linker-compare-table w-full border-collapse text-sm" style="--compare-column-count:' . count( $columns ) . '">';
 		$html .= '<thead><tr><th scope="col" class="linker-compare-cell border-b border-neutral-200 p-3 text-left align-top font-semibold text-neutral-500">' . esc_html__( 'Products', 'linker-commerce' ) . '</th>';
 		foreach ( $columns as $column ) {
 			$html .= '<th scope="col" class="linker-compare-cell linker-compare-column border-b border-neutral-200 p-3 text-left align-top">';

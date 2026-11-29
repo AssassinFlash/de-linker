@@ -34,7 +34,7 @@ declare( strict_types = 1 );
 				<a class="lk-cmp-load-btn" href="<?php echo esc_url( $preset['url'] ); ?>" rel="nofollow"><?php esc_html_e( 'Load in interactive comparator', 'linker-commerce' ); ?> <span aria-hidden="true">→</span></a>
 			</div>
 			<p class="lk-cmp-filter-note" role="status" data-compare-all-differ hidden><?php esc_html_e( 'All specifications shown differ between models.', 'linker-commerce' ); ?></p>
-			<p class="linker-compare-hint" data-compare-scroll-hint hidden><?php esc_html_e( 'Scroll sideways to compare products.', 'linker-commerce' ); ?></p>
+			<p class="linker-compare-hint" data-compare-scroll-hint data-columns="4"><?php esc_html_e( 'Scroll sideways to compare products.', 'linker-commerce' ); ?></p>
 			<div class="lk-cmp-scroll linker-compare-scroll" role="region" tabindex="0" aria-label="<?php echo esc_attr( $preset['title'] ); ?>">
 				<table class="lk-cmp-matrix linker-compare-table">
 					<thead><tr>

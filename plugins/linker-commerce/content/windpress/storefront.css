@@ -2718,7 +2718,26 @@ body #linker-products.sf-products .wb-brands a.wbs[aria-current="page"] {
 .lk-cmp-load-btn, .lk-cmp-links a { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-block-size: 48px; padding: .5rem 1rem; border-radius: 12px; font-weight: 650; text-decoration: none; }
 .lk-cmp-load-btn { background: #0c7f73; color: #fff; }
 .lk-cmp-load-btn:hover { background: #09645b; color: #fff; }
-#linker-compare .linker-compare-table { font-variant-numeric: tabular-nums; }
+#linker-compare, .lk-cmp-panel { container: comparison / inline-size; }
+#linker-compare .linker-compare-table {
+	table-layout: fixed;
+	min-inline-size: calc(9rem + var(--compare-column-count, 4) * var(--compare-product-width));
+	font-variant-numeric: tabular-nums;
+}
+#linker-compare .linker-compare-table thead th:first-child { width: 9rem; }
+#linker-compare .linker-compare-hint { display: none; }
+@container comparison (width < 57rem) {
+	#linker-compare .linker-compare-hint[data-columns="4"] { display: block; }
+}
+@container comparison (width < 45rem) {
+	#linker-compare .linker-compare-hint[data-columns="3"] { display: block; }
+}
+@container comparison (width < 33rem) {
+	#linker-compare .linker-compare-hint[data-columns="2"] { display: block; }
+}
+@container comparison (width < 21rem) {
+	#linker-compare .linker-compare-hint[data-columns="1"] { display: block; }
+}
 #linker-compare .linker-compare-row[data-compare-different="true"] > :is(td,th) { background: #f1f9f8; }
 #linker-compare .linker-compare-row[data-compare-different="true"] > th { box-shadow: inset 3px 0 #0c7f73; }
 .lk-cmp-product { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; color: #15352f; text-decoration: none; }

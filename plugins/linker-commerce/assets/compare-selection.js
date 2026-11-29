@@ -364,18 +364,4 @@
 		});
 	}
 
-	document.querySelectorAll('#linker-compare .linker-compare-scroll').forEach(function (scroll) {
-		var hint = scroll.previousElementSibling;
-		if (!hint || !hint.hasAttribute('data-compare-scroll-hint')) return;
-		var measure = function () {
-			hint.hidden = scroll.scrollWidth <= scroll.clientWidth + 1;
-		};
-		measure();
-		window.addEventListener('resize', measure);
-		if (window.ResizeObserver) {
-			var observer = new window.ResizeObserver(measure);
-			observer.observe(scroll);
-			observer.observe(scroll.querySelector('table'));
-		}
-	});
 }(window, document));
