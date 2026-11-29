@@ -37,6 +37,13 @@ final class Plugin {
 	private readonly ProductFilters $filters;
 
 	/**
+	 * Shared request-local family page for the workbench and its schema.
+	 *
+	 * @var Presentation\ProductShortcodes
+	 */
+	private readonly Presentation\ProductShortcodes $archive_products;
+
+	/**
 	 * Sets up the plugin.
 	 *
 	 * @param string                      $file            Absolute path of the main plugin file.
@@ -64,7 +71,8 @@ final class Plugin {
 		private readonly DocumentsMetaBox $documents,
 		private readonly ?Account\SavedSolutions $solutions = null
 	) {
-		$this->filters = new ProductFilters();
+		$this->filters          = new ProductFilters();
+		$this->archive_products = new Presentation\ProductShortcodes( $this->filters, new ProductView() );
 	}
 
 	/**
@@ -101,7 +109,7 @@ final class Plugin {
 		( new Storefront\SchemaGraph() )->register();
 		( new Storefront\AgentMarkdown() )->register();
 		( new ProductSchema() )->register();
-		( new ArchiveSchema() )->register();
+		( new ArchiveSchema( $this->archive_products->visible_family_links( ... ) ) )->register();
 		( new Storefront\SitemapSync() )->register();
 		( new Storefront\PdfSitemap() )->register();
 		( new Products\ToolkitEndpoint() )->register();
@@ -201,7 +209,7 @@ final class Plugin {
 			new Inquiry\Module( $this->file, $options, new Inquiry\Statuses(), $checkout, new Inquiry\OrderLocale(), new Inquiry\OrderAdmin() ),
 			new Quotation\Module( $this->file, new Quotation\AdminBox( $issuer ), $issuer ),
 			new Account\Module( new Account\Menu(), new Account\ContactCard( $options ), new Account\InquiryList(), $solutions, $documents, new Account\DocumentDownload( $quotations, $solutions ), new Planning\LegacyRoutes() ),
-			new Presentation\Module( new Presentation\Shortcodes(), $gate, new Presentation\WindPress(), new Presentation\ProductShortcodes( $this->filters, new ProductView( $state ) ), account: new Presentation\AccountTemplates( $documents ) ),
+			new Presentation\Module( new Presentation\Shortcodes(), $gate, new Presentation\WindPress(), $this->archive_products, account: new Presentation\AccountTemplates( $documents ) ),
 			new Stock\Module( new Stock\StockController(), new Stock\BatchLog(), new Stock\Retention( $this->file ) ),
 			new Genie\Module( $this->file, $options ),
 		);

@@ -300,6 +300,7 @@
 						var li = document.createElement('li');
 						var link = document.createElement('a');
 						link.href = picker.dataset.pageUrl + '?ids=' + selection.concat(id).join(',');
+						link.rel = 'nofollow';
 						link.textContent = item.title;
 						if (item.sku) {
 							var sku = document.createElement('small');
@@ -317,19 +318,50 @@
 		});
 	}
 
-	var scroll = document.querySelector('#linker-compare .linker-compare-scroll');
-	var hint = document.querySelector('[data-compare-scroll-hint]');
-	if (scroll && hint) {
-		var measure = function () {
-			// Allow one CSS pixel at the layout boundary; a rounding remainder alone needs no scrolling cue.
-			hint.hidden = scroll.scrollWidth <= scroll.clientWidth + 1;
-		};
-		measure();
-		window.addEventListener('resize', measure);
-		if (window.ResizeObserver) {
-			var observer = new window.ResizeObserver(measure);
-			observer.observe(scroll);
-			observer.observe(scroll.querySelector('table'));
+	var hub = document.querySelector('[data-compare-presets]');
+	if (hub) {
+		var tabs = Array.from(hub.querySelectorAll('[data-compare-preset-tab]'));
+		var showAll = hub.querySelector('[data-compare-show-all]');
+		function activateTab(selected) {
+			showAll.setAttribute('aria-pressed', 'false');
+			tabs.forEach(function (tab) {
+				var active = tab === selected;
+				tab.setAttribute('aria-selected', String(active));
+				tab.tabIndex = active ? 0 : -1;
+				document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+			});
 		}
+		tabs.forEach(function (tab, index) {
+			tab.addEventListener('click', function (event) {
+				event.preventDefault();
+				activateTab(tab);
+			});
+			tab.addEventListener('keydown', function (event) {
+				var next = {ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1}[event.key];
+				if (next === undefined) return;
+				event.preventDefault();
+				activateTab(tabs[next]);
+				tabs[next].focus();
+			});
+		});
+		showAll.addEventListener('click', function () {
+			if (showAll.getAttribute('aria-pressed') === 'true') {
+				activateTab(tabs.find(function (tab) { return tab.getAttribute('aria-selected') === 'true'; }));
+			} else {
+				showAll.setAttribute('aria-pressed', 'true');
+				hub.querySelectorAll('[data-preset-panel]').forEach(function (panel) { panel.hidden = false; });
+			}
+		});
+		hub.querySelectorAll('[data-preset-differences]').forEach(function (box) {
+			box.addEventListener('change', function () {
+				var panel = box.closest('[data-preset-panel]');
+				var identical = panel.querySelectorAll('[data-compare-different="false"]');
+				panel.querySelector('[data-compare-all-differ]').hidden = !box.checked || identical.length > 0;
+				identical.forEach(function (row) {
+					row.hidden = box.checked;
+				});
+			});
+		});
 	}
+
 }(window, document));

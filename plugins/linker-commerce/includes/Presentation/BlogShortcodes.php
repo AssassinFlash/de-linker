@@ -106,9 +106,12 @@ final class BlogShortcodes {
 		if ( ! $guides ) {
 			return '';
 		}
-		$html = '<section class="lk-guide-mesh"><h2>' . esc_html__( 'Planning & Commissioning Guides', 'linker-commerce' ) . '</h2><ul>';
+		$html = '<section class="lk-guide-mesh"><h2>' . esc_html__( 'Planning & Commissioning Guides', 'linker-commerce' ) . '</h2><ul class="lk-guide-cards">';
 		foreach ( $guides as $post ) {
-			$html .= '<li><a href="' . esc_url( (string) get_permalink( $post ) ) . '">' . esc_html( JournalTitles::label( $post ) ) . '</a></li>';
+			$terms   = self::post_terms( (int) $post->ID );
+			$primary = (int) get_post_meta( $post->ID, '_seopress_robots_primary_cat', true );
+			$badge   = $terms[ $primary ]->name ?? ( $terms ? reset( $terms )->name : __( 'Technical Guide', 'linker-commerce' ) );
+			$html   .= '<li><a href="' . esc_url( (string) get_permalink( $post ) ) . '"><span class="lk-guide-card-badge">' . esc_html( $badge ) . '</span><span class="lk-guide-card-title">' . esc_html( JournalTitles::label( $post ) ) . '</span><span class="lk-guide-card-arrow" aria-hidden="true">→</span></a></li>';
 		}
 		return $html . '</ul></section>';
 	}
@@ -483,7 +486,7 @@ final class BlogShortcodes {
 	 * @param WP_Post $post The related article.
 	 */
 	private function card_date( WP_Post $post ): string {
-		$language = $this->request_language();
+		$language = self::request_language();
 		$format   = self::DATE_FORMATS[ $language ] ?? self::DEFAULT_DATE_FORMAT;
 		return (string) get_the_date( $format, $post );
 	}
@@ -494,7 +497,16 @@ final class BlogShortcodes {
 	 * @return list<WP_Term>
 	 */
 	private function current_terms(): array {
-		$id = (int) get_the_ID();
+		return array_values( self::post_terms( (int) get_the_ID() ) );
+	}
+
+	/**
+	 * Resolve each assigned category in the visitor's language.
+	 *
+	 * @param int $id Article ID.
+	 * @return array<int,WP_Term> Localized terms keyed by the assigned category ID.
+	 */
+	private static function post_terms( int $id ): array {
 		if ( $id <= 0 ) {
 			return array();
 		}
@@ -504,9 +516,9 @@ final class BlogShortcodes {
 		}
 		$in_language = array();
 		foreach ( $terms as $term ) {
-			$resolved = $this->in_request_language( $term );
+			$resolved = self::in_request_language( $term );
 			if ( null !== $resolved ) {
-				$in_language[] = $resolved;
+				$in_language[ $term->term_id ] = $resolved;
 			}
 		}
 		return $in_language;
@@ -518,8 +530,8 @@ final class BlogShortcodes {
 	 *
 	 * @param WP_Term $term The term the article carries.
 	 */
-	private function in_request_language( WP_Term $term ): ?WP_Term {
-		$language = $this->request_language();
+	private static function in_request_language( WP_Term $term ): ?WP_Term {
+		$language = self::request_language();
 		if ( '' === $language || ! function_exists( 'pll_get_term' ) || ! function_exists( 'pll_get_term_language' ) ) {
 			return $term;
 		}
@@ -537,7 +549,7 @@ final class BlogShortcodes {
 	/**
 	 * The request's language, or an empty string without a language layer.
 	 */
-	private function request_language(): string {
+	private static function request_language(): string {
 		if ( ! function_exists( 'pll_current_language' ) ) {
 			return '';
 		}

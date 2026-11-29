@@ -43,7 +43,7 @@ final class SeriesMatrix {
 			$model   = esc_html( $index->rating( $member )['model'] );
 			$html   .= '<tr' . ( $current ? ' class="is-current" aria-current="page"' : '' ) . '><th scope="row">' . ( $current ? $model : '<a href="' . esc_url( (string) get_permalink( $member ) ) . '">' . $model . '</a>' ) . '</th>';
 			foreach ( array_keys( $columns ) as $column ) {
-				$html .= '<td>' . esc_html( $cells[ $column ] ?? '—' ) . '</td>';
+				$html .= '<td data-label="' . esc_attr( $column ) . '">' . esc_html( $cells[ $column ] ?? '—' ) . '</td>';
 			}
 			$html .= '</tr>';
 		}
@@ -56,9 +56,10 @@ final class SeriesMatrix {
 		if ( ! $groups ) {
 			return '';
 		}
-		$index = ProductGroupIndex::current();
-		$de    = Materials::is_de();
-		$html  = '';
+		$index  = ProductGroupIndex::current();
+		$de     = Materials::is_de();
+		$html   = '';
+		$labels = $de ? array( 'Serie', 'Anzahl', 'Auslegung', 'Modelle' ) : array( 'Series', 'Count', 'Ratings', 'Models' );
 		foreach ( $groups as $group ) {
 			$members = $index->members_for( $group );
 			$ranges  = array();
@@ -90,9 +91,9 @@ final class SeriesMatrix {
 			foreach ( $ranges as $unit => $values ) {
 				$span[] = Materials::de_number( implode( '–', array_unique( array( min( $values ), max( $values ) ) ) ) ) . ' ' . $unit;
 			}
-			$html .= '<tr><th scope="row">' . esc_html( $index->rating( $group )['series'] ) . '</th><td>' . count( $members ) . '</td><td>' . esc_html( $span || $phases || $voltage ? implode( ' · ', array_merge( $span, array_values( $phases ), array_values( $voltage ) ) ) : '—' ) . '</td><td>' . implode( ', ', $links ) . '</td></tr>';
+			$html .= '<tr><th scope="row">' . esc_html( $index->rating( $group )['series'] ) . '</th><td data-label="' . esc_attr( $labels[1] ) . '">' . count( $members ) . '</td><td data-label="' . esc_attr( $labels[2] ) . '">' . esc_html( $span || $phases || $voltage ? implode( ' · ', array_merge( $span, array_values( $phases ), array_values( $voltage ) ) ) : '—' ) . '</td><td data-label="' . esc_attr( $labels[3] ) . '"><span class="lk-series-model-chips">' . implode( '', $links ) . '</span></td></tr>';
 		}
-		return self::table( $de ? 'Modellserien im Vergleich' : 'Compare model series', $de ? array( 'Serie', 'Anzahl', 'Auslegung', 'Modelle' ) : array( 'Series', 'Count', 'Ratings', 'Models' ), $html );
+		return self::table( $de ? 'Modellserien im Vergleich' : 'Compare model series', $labels, $html );
 	}
 
 	/**

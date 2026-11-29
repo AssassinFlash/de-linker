@@ -59,6 +59,7 @@ final class WindPressPageStyles {
 		'reference-photo-scenes.css' => 'photo_scenes',
 		'about-journal.css'          => 'about',
 		'mobile-photo-topics.css'    => 'about',
+		'solution-matrices.css'      => 'solution_matrices',
 		'not-found.css'              => 'not_found',
 		'roof-studio.css'            => 'planner',
 	);
@@ -186,10 +187,11 @@ final class WindPressPageStyles {
 		$search    = is_search() || isset( $ids['tv-blog-search-v1'] );
 		$services  = isset( $ids['service-redesign'] );
 
-		$capabilities = $home || $services || isset( $ids['tv-rs-page-v1'] ) || isset( $ids['tv-cs-page-v1'] ) || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] );
-		$app_details  = $home || $services || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] ) || isset( $ids['about-journal'] );
+		$compatibility = isset( $ids['linker-compatibility-matrix'] ) || 1 === preg_match( '/(?<!\[)\[linker_compatibility_matrix(?=[\s\/\]])/', $content );
+		$capabilities  = $home || $services || isset( $ids['tv-rs-page-v1'] ) || isset( $ids['tv-cs-page-v1'] ) || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] );
+		$app_details   = $home || $services || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] ) || isset( $ids['about-journal'] );
 
-		return array(
+		$surfaces                      = array(
 			'capability_cards' => $capabilities,
 			'app_details'      => $app_details,
 			'photo_scenes'     => $home || isset( $ids['about-journal'] ),
@@ -197,8 +199,8 @@ final class WindPressPageStyles {
 			'forms'            => $account || $cart || $inquiry || $contact || str_contains( $content, 'linker-gate' ) || str_contains( $content, '[linker_form_assistant' ),
 			'library'          => isset( $ids['linker-faq-page'] ) || str_contains( $content, '[linker_library_' ),
 			'product'          => $product,
-			'compatibility'    => isset( $ids['linker-compatibility-matrix'] ) || 1 === preg_match( '/(?<!\[)\[linker_compatibility_matrix(?=[\s\/\]])/', $content ),
-			'model_links'      => $product || $catalogue || $article || str_contains( $content, '[linker_solution_products' ),
+			'compatibility'    => $compatibility,
+			'model_links'      => $product || $catalogue || $article || $compatibility || str_contains( $content, '[linker_solution_products' ),
 			'catalogue'        => $catalogue,
 			'storefront'       => $catalogue || $product || $cart || $inquiry || $account || $compare,
 			'article'          => $article,
@@ -220,5 +222,7 @@ final class WindPressPageStyles {
 			'planner'          => 1 === preg_match( '/<(?:section|div)\b[^>]*\sdata-linker-planner(?=[\s=\/>])|(?<!\[)\[(?:linker_planner|linker_configurator)(?=[\s\/\]])/i', $content ),
 			'not_found'        => is_404() || isset( $ids['tv-404-v1'] ),
 		);
+		$surfaces['solution_matrices'] = $surfaces['solution_hub'] || $surfaces['residential'] || $surfaces['commercial'] || $surfaces['utility'] || str_contains( $content, '[linker_solution_matrices' );
+		return $surfaces;
 	}
 }

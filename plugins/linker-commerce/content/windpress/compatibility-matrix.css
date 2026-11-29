@@ -53,4 +53,5 @@
 	.lk-matrix-details dl { display: block; }
 	.lk-matrix-details dd { margin: .2rem 0 .75rem; }
 }
-.lk-matrix .lk-guide-mesh ul { display: grid; gap: .6rem; padding-inline-start: 1.2rem; }
+.lk-matrix .lk-guide-cards { padding-inline-start: 0; }
+.lk-matrix .lk-guide-cards a { color: #15352f; text-decoration: none; }

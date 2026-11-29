@@ -12,6 +12,7 @@ namespace Linker\Commerce\Presentation;
 use Linker\Commerce\Products\Comparison;
 use Linker\Commerce\Abilities\ProductText;
 use Linker\Commerce\Products\Publication;
+use Linker\Commerce\Storefront\ComparePresets;
 
 /**
  * /compare-products/: the page a visitor builds a comparison on, and the
@@ -316,16 +317,28 @@ final class ComparePage {
 		$message = $columns ? sprintf( __( 'Hello Linker team, could you help me compare these models: %s?', 'linker-commerce' ), implode( ', ', array_column( $columns, 'title' ) ) ) : '';
 		$chat    = ContactChannels::link( __( 'Ask via WhatsApp →', 'linker-commerce' ), $message );
 		if ( array() === $columns ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only the clean comparison page publishes benchmarks.
+			if ( ! isset( $_GET['ids'] ) && ! isset( $_GET['capped'] ) ) {
+				do_action( 'litespeed_tag_add', 'PT.product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- A published product and its translation supply each benchmark column.
+				$lang    = self::language();
+				$presets = ComparePresets::all( $lang );
+				if ( $presets ) {
+					$toolkit_url = PageUrls::translated( 'faq-download', $lang );
+					ob_start();
+					require dirname( __DIR__, 2 ) . '/templates/compare/presets.php';
+					return $html . ob_get_clean() . '</div>';
+				}
+			}
 			return $html . '<p class="linker-compare-empty text-neutral-600">' . esc_html__( 'Choose products to compare their specifications.', 'linker-commerce' ) . ' ' . $chat . '</p></div>';
 		}
 
 		if ( count( $columns ) >= 2 ) {
 			$html .= '<label class="linker-compare-differences"><input type="checkbox" data-compare-differences> ' . esc_html__( 'Show differences only', 'linker-commerce' ) . '</label>';
 		}
-		$html .= '<p class="linker-compare-actions mb-4 text-sm"><a class="text-(--proto-accent) underline" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Clear comparison', 'linker-commerce' ) . '</a> · ' . $chat . '</p>';
-		$html .= '<p class="linker-compare-hint" data-compare-scroll-hint hidden>' . esc_html__( 'Scroll sideways to compare products.', 'linker-commerce' ) . '</p>';
+		$html .= '<p class="linker-compare-actions mb-4 text-sm"><a class="text-(--proto-accent) underline" rel="nofollow" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Clear comparison', 'linker-commerce' ) . '</a> · ' . $chat . '</p>';
+		$html .= '<p class="linker-compare-hint" data-compare-scroll-hint data-columns="' . count( $columns ) . '">' . esc_html__( 'Scroll sideways to compare products.', 'linker-commerce' ) . '</p>';
 		$html .= '<div class="linker-compare-scroll overflow-x-auto" role="region" tabindex="0" aria-label="' . esc_attr__( 'Product comparison table', 'linker-commerce' ) . '">';
-		$html .= '<table class="linker-compare-table w-full border-collapse text-sm">';
+		$html .= '<table class="linker-compare-table w-full border-collapse text-sm" style="--compare-column-count:' . count( $columns ) . '">';
 		$html .= '<thead><tr><th scope="col" class="linker-compare-cell border-b border-neutral-200 p-3 text-left align-top font-semibold text-neutral-500">' . esc_html__( 'Products', 'linker-commerce' ) . '</th>';
 		foreach ( $columns as $column ) {
 			$html .= '<th scope="col" class="linker-compare-cell linker-compare-column border-b border-neutral-200 p-3 text-left align-top">';
@@ -334,7 +347,7 @@ final class ComparePage {
 				$html .= '<img class="linker-compare-image h-24 w-24 object-contain" src="' . esc_url( $column['image'] ) . '" alt="' . esc_attr( $column['title'] ) . '" loading="lazy">';
 			}
 			$html .= '<a class="linker-compare-name font-semibold text-(--proto-accent) underline" href="' . esc_url( $column['url'] ) . '">' . esc_html( $column['title'] ) . '</a>';
-			$html .= '<a class="linker-compare-remove text-sm text-neutral-500 underline" href="' . esc_url( $this->page_url( $this->without( $parsed['ids'], (int) $column['product_id'] ) ) ) . '">' . esc_html__( 'Remove', 'linker-commerce' ) . '</a>';
+			$html .= '<a class="linker-compare-remove text-sm text-neutral-500 underline" rel="nofollow" href="' . esc_url( $this->page_url( $this->without( $parsed['ids'], (int) $column['product_id'] ) ) ) . '">' . esc_html__( 'Remove', 'linker-commerce' ) . '</a>';
 			$html .= '</div></th>';
 		}
 		$html .= '</tr></thead><tbody>';
@@ -430,7 +443,7 @@ final class ComparePage {
 	 */
 	private function chip(): string {
 		return sprintf(
-			'<a id="compare-chip" class="linker-compare-chip fixed bottom-24 left-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#15352f] px-4 py-3 font-medium text-white shadow-lg" data-compare-chip data-compare-page="%1$s" data-compare-max="%2$d" hidden href="%1$s"><span class="linker-compare-chip-label">%3$s</span> <span class="linker-compare-chip-count" data-compare-count>0/%2$d</span></a>',
+			'<a id="compare-chip" class="linker-compare-chip fixed bottom-24 left-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#15352f] px-4 py-3 font-medium text-white shadow-lg" data-compare-chip rel="nofollow" data-compare-page="%1$s" data-compare-max="%2$d" hidden href="%1$s"><span class="linker-compare-chip-label">%3$s</span> <span class="linker-compare-chip-count" data-compare-count>0/%2$d</span></a>',
 			esc_url( $this->page_url() ),
 			Comparison::MAX_PRODUCTS,
 			esc_html__( 'Compare', 'linker-commerce' )

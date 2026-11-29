@@ -622,6 +622,8 @@ final class ProductShortcodesTest extends TestCase {
 	 * @param string                             $home        Polylang's home URL for the request's language.
 	 */
 	private function mock_catalog_query( ?WP_Term $term, array $top = array(), array $children = array(), array $product_ids = array(), array $by_slug = array(), ?callable $twin = null, string $home = 'http://linker.test/' ): void {
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ): string => $home . 'product/' . $id . '/' )->byDefault();
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 )->byDefault();
 		WP_Mock::userFunction(
 			'pll_get_term',
 			array(
@@ -763,6 +765,27 @@ final class ProductShortcodesTest extends TestCase {
 		$head = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_head();
 
 		$this->assertStringContainsString( 'HOME</a> / <a href="http://linker.test/products/">PRODUCTS</a> / <a href="http://linker.test/product-category/commercial-storage/">COMMERCIAL STORAGE</a> / <b>ALL-IN-ONE SYSTEMS</b>', $head );
+	}
+
+	/** Only the first unfiltered hub shows its full lead and buyer questions. */
+	public function test_hub_head_and_faq_follow_the_same_archive_view(): void {
+		$term           = $this->term( 451, 'Inverters', 'inverters' );
+		$term->taxonomy = 'product_cat';
+		$this->mock_catalog_query( $term );
+		WP_Mock::userFunction( 'get_query_var' )->with( 'paged', 1 )->andReturn( 1 );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'http://linker.test/' );
+		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
+		$this->assertStringContainsString( 'class="lk-hub-hero"', $shortcodes->products_head() );
+		$this->assertStringContainsString( 'kw_min=50" rel="nofollow"', $shortcodes->products_head() );
+		$this->assertStringContainsString( 'id="archive-faq"', $shortcodes->archive_faqs() );
+		$original = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preserve the fixture request.
+		try {
+			$_GET['filter_colour'] = 'green';
+			$this->assertStringNotContainsString( 'class="lk-hub-hero"', $shortcodes->products_head() );
+			$this->assertSame( '', $shortcodes->archive_faqs() );
+		} finally {
+			$_GET = $original;
+		}
 	}
 
 	/**

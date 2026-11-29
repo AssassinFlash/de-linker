@@ -52,6 +52,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -196,6 +197,36 @@ def reclaimed_note(stamped: set[int]) -> str:
     return f" (reclaimed old row {shared})" if shared else ""
 
 
+RETIRED_TOOL_NAME = re.compile(r"\b(?:design\s+canvas|zeichenfläche|entwurfsfläche)\b", re.IGNORECASE)
+
+
+def retired_tool_names(root: Path) -> list[str]:
+    """Search the sources and catalogs shipped by the three storefront plugins."""
+    paths = subprocess.check_output(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
+         "plugins/linker-commerce", "plugins/linker-tools", "plugins/linker-i18n"],
+        cwd=root,
+    ).decode().split("\0")
+    problems = []
+    for name in filter(None, paths):
+        file = Path(name)
+        if file.suffix not in {".php", ".po", ".json", ".ts", ".tsx", ".js", ".jsx", ".html", ".css"}:
+            continue
+        if len(file.parts) > 3 and file.parts[2] not in {"assets", "build", "content", "data", "includes", "languages", "src", "templates"}:
+            continue
+        if len(file.parts) == 3 and file.suffix != ".php":
+            continue
+        if not (root / file).is_file():
+            continue
+        source = (root / file).read_text()
+        if file.suffix == ".po":
+            source = "\n".join(line for line in source.splitlines() if not line.startswith("#"))
+        match = RETIRED_TOOL_NAME.search(source)
+        if match:
+            problems.append(f"{name}:{source.count(chr(10), 0, match.start()) + 1}: {match.group()}")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base", default="http://127.0.0.1:8975", help="instance origin (default: t110)")
@@ -208,7 +239,13 @@ def main() -> int:
     parser.add_argument("--products-de", default="/de/produkte/", help="product archive path, DE")
     parser.add_argument("--contact-en", default="/contact/", help="contact page path, EN")
     parser.add_argument("--contact-de", default="/de/kontakt/", help="contact page path, DE")
+    parser.add_argument("--source-only", action="store_true", help="check shipped plugin sources for retired customer-facing tool names")
     args = parser.parse_args()
+    if args.source_only:
+        problems = retired_tool_names(Path(args.repo_root))
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        return int(bool(problems))
     base = args.base.rstrip("/")
     allow_ids = shipped_tv_ids(Path(args.repo_root)) | KEPT_LIVE_IDS
 

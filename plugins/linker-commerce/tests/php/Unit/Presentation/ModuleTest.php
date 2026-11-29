@@ -35,14 +35,25 @@ use WP_Mock\Matcher\AnyInstance;
  */
 final class ModuleTest extends TestCase {
 
-	/** Header controls and hero headings use all four weights on first paint. */
-	public function test_preloads_the_first_paint_font_weights(): void {
+	/**
+	 * Preload the typefaces that appear on the current first screen.
+	 *
+	 * @testWith [false]
+	 *           [true]
+	 * @param bool $article Whether this is a journal article.
+	 */
+	public function test_preloads_the_first_paint_font_weights( bool $article ): void {
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( '/fonts/' );
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
+		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( $article );
 		WP_Mock::userFunction( 'is_product' )->andReturn( false );
 		$resources = ( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->preload_resources( array() );
 		$fonts     = array_map( 'basename', array_column( $resources, 'href' ) );
-		$this->assertSame( array( 'plus-jakarta-sans-400.woff2', 'plus-jakarta-sans-500.woff2', 'plus-jakarta-sans-600.woff2', 'plus-jakarta-sans-700.woff2' ), $fonts );
+		$expected  = array( 'plus-jakarta-sans-400.woff2', 'plus-jakarta-sans-500.woff2', 'plus-jakarta-sans-600.woff2', 'plus-jakarta-sans-700.woff2' );
+		if ( $article ) {
+			$expected[] = 'dm-serif-display-400.woff2';
+		}
+		$this->assertSame( $expected, $fonts );
 	}
 
 	/** Local Site Kit entry points carry their bundled fingerprint in the cache key. */
@@ -78,6 +89,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://linker.test/fonts/' );
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
 		WP_Mock::userFunction( 'is_product' )->andReturn( $is_pdp );
+		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- LiveCanvas's rendered dynamic template.
 		$GLOBALS['lc_main_html'] = '<img class="pdp-brand-logo" src="/logo.png">' . $gallery;
 		try {
@@ -165,7 +177,7 @@ final class ModuleTest extends TestCase {
 		// Data shortcodes across the product, checkout, comparison,
 		// library, account and blog families, including the product's configurator
 		// entry and the FAQ section's scoped rows.
-		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 88 ) );
+		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 90 ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_loop_add_to_cart_args', array( $products, 'loop_cart_attributes' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $account, 'template' ), 20, 2 );
 		WP_Mock::expectFilterAdded( 'pre_get_document_title', array( $blog, 'empty_search_title' ), 60 );

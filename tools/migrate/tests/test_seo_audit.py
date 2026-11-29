@@ -228,3 +228,37 @@ def test_localized_journal_and_faq_hubs_require_breadcrumbs() -> None:
         ] == ["missing required type(s): BreadcrumbList"]
         nodes.append({"@type": "BreadcrumbList"})
         assert audit_module.audit({url: hub}, {}).findings == ()
+
+
+def test_archive_and_compare_require_current_items_and_only_first_page_faq() -> None:
+    types = audit_module.required_types
+    base = "https://de-linker.com"
+    assert types(base + "/de/marke/goodwe/") == {
+        "CollectionPage",
+        "BreadcrumbList",
+        "ItemList",
+        "FAQPage",
+    }
+    assert types(base + "/brand/goodwe/page/2/") == {
+        "CollectionPage",
+        "BreadcrumbList",
+        "ItemList",
+    }
+    assert types(base + "/compare-products/") == {
+        "WebPage",
+        "BreadcrumbList",
+        "ItemList",
+    }
+    assert types(base + "/de/loesung/grossspeicher/") == {
+        "WebPage",
+        "Service",
+        "BreadcrumbList",
+        "FAQPage",
+    }
+
+
+def test_rendered_labels_preserve_the_legacy_redirect_address() -> None:
+    fields = audit_module.parse_html(
+        "https://de-linker.com/", '<a href="/design-canvas/">Design&nbsp;Canvas</a>'
+    )
+    assert fields["retired_labels"] == ["Design\xa0Canvas"]

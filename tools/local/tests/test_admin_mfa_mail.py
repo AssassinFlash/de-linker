@@ -21,7 +21,7 @@ function home_url() { return 'http://127.0.0.1:9999'; }
 function wp_parse_url($url, $component) { return parse_url($url, $component); }
 function get_option($key) {
     return ['users' => ['customer' => ['id' => 127, 'login' => 'synthetic']],
-        'job_marker' => 0, 'started' => time() - 1];
+        'job_marker' => 0, 'started' => filemtime(LINKER_LOCAL_MAIL_DIR . '/reset.eml')];
 }
 function check_password_reset_key($key, $login) {
     return $key === $GLOBALS['current_key'] && $login === 'synthetic'

@@ -60,6 +60,7 @@ final class Module {
 		$this->compare->register();
 		$this->library->register();
 		( new CompatibilityMatrixPage() )->register();
+		add_shortcode( 'linker_solution_matrices', array( SolutionMatrices::class, 'render' ) );
 		$this->account->register();
 		$this->blog->register();
 		add_filter( 'lc_modify_header_content', array( $this, 'header_menu' ) );
@@ -114,10 +115,14 @@ final class Module {
 	 * @return array<int,array<string,string>>
 	 */
 	public function preload_resources( array $resources ): array {
-		$base = plugins_url( 'assets/fonts/', dirname( __DIR__, 2 ) . '/linker-commerce.php' );
-		foreach ( array( 400, 500, 600, 700 ) as $weight ) {
+		$base  = plugins_url( 'assets/fonts/', dirname( __DIR__, 2 ) . '/linker-commerce.php' );
+		$fonts = array( 'plus-jakarta-sans-400', 'plus-jakarta-sans-500', 'plus-jakarta-sans-600', 'plus-jakarta-sans-700' );
+		if ( is_singular( 'post' ) ) {
+			$fonts[] = 'dm-serif-display-400';
+		}
+		foreach ( $fonts as $font ) {
 			$resources[] = array(
-				'href'        => $base . 'plus-jakarta-sans-' . $weight . '.woff2',
+				'href'        => $base . $font . '.woff2',
 				'as'          => 'font',
 				'type'        => 'font/woff2',
 				'crossorigin' => 'anonymous',

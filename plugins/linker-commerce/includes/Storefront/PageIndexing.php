@@ -75,20 +75,31 @@ final class PageIndexing {
 	}
 
 	/**
-	 * Supply missing discovery descriptions. SEOPress also uses these for Open Graph.
+	 * Use the verified hub description on product archives and fill missing discovery descriptions.
 	 *
 	 * @param string $existing Existing expanded description.
 	 */
 	public function description( string $existing ): string {
+		$term = get_queried_object();
+		if ( $term instanceof \WP_Term && 'product_brand' === $term->taxonomy ) {
+			if ( $this->empty_brand_archive() ) {
+				return $existing;
+			}
+			$hub = ArchiveHubs::for_term( $term );
+			if ( null !== $hub ) {
+				return ArchiveHubs::meta_description( $hub );
+			}
+			return '' !== trim( $existing ) ? $existing : self::brand_description( $term->name );
+		}
+		if ( $term instanceof \WP_Term && 'product_cat' === $term->taxonomy ) {
+			$hub = ArchiveHubs::for_term( $term );
+			return $hub ? ArchiveHubs::meta_description( $hub ) : $existing;
+		}
 		if ( '' !== trim( $existing ) ) {
 			return $existing;
 		}
 		if ( ComparePage::is_comparison_page() ) {
 			return __( 'Compare hybrid inverters, battery storage systems and accessories side by side by AC power, usable capacity, phase and manufacturer datasheets.', 'linker-commerce' );
-		}
-		$term = get_queried_object();
-		if ( $term instanceof \WP_Term && 'product_brand' === $term->taxonomy && ! $this->empty_brand_archive() ) {
-			return self::brand_description( $term->name );
 		}
 		if ( ! $term instanceof \WP_Term || 'category' !== $term->taxonomy ) {
 			return $existing;
@@ -215,9 +226,17 @@ final class PageIndexing {
 		if ( array_intersect( array( 'ids', 'capped' ), $keys ) && ComparePage::is_comparison_page() ) {
 			return true;
 		}
-		$facets   = array( 'application', 'anwendung', 'brand', 'phase', 'power', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'q', 'orderby' );
-		$filtered = array() !== array_intersect( $facets, $keys ) || (bool) preg_grep( '/^(?:filter_|query_type_)/', $keys );
-		return $filtered && function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) && is_main_query() && ! is_404();
+		return self::has_archive_facets( $keys ) && function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) && is_main_query() && ! is_404();
+	}
+
+	/**
+	 * Identify native and workbench selections by their public parameter names.
+	 *
+	 * @param array<int,int|string> $keys Request keys.
+	 */
+	public static function has_archive_facets( array $keys ): bool {
+		$facets = array( 'application', 'anwendung', 'brand', 'phase', 'power', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'q', 'orderby' );
+		return array() !== array_intersect( $facets, $keys ) || (bool) preg_grep( '/^(?:filter_|query_type_)/', $keys );
 	}
 
 	/** Preserve empty brand landing pages for people following their old URLs. */

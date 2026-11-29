@@ -3,29 +3,46 @@
 .lk-solution-products .lk-model-links {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+	align-items: stretch;
 	gap: .65rem;
 	margin: 1.25rem 0;
 	padding: 0;
 	list-style: none;
 }
-.lk-model-links li { margin: 0; }
+.lk-model-links li { display: flex; min-width: 0; margin: 0; }
 .lk-model-links a {
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
-	justify-content: space-between;
-	gap: .75rem;
-	min-height: 48px;
+	gap: 12px;
+	width: 100%;
+	min-height: 54px;
 	height: 100%;
-	padding: .65rem .9rem;
-	border: 1px solid #ccd5df;
-	border-radius: 6px;
-	color: #183248;
+	padding: 12px 14px;
+	border: 1px solid #d7dde4;
+	border-radius: 12px;
+	color: #15352f;
 	background: #fff;
 	font-weight: 600;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
 	text-decoration: none;
 }
-.lk-model-links a:hover, .lk-model-links a[aria-current="page"] { border-color: #1b5569; background: #edf4f5; }
-.lk-model-links small { color: #465c69; white-space: nowrap; font-weight: 400; }
+.lk-model-links a:is(:hover, :focus-visible, [aria-current="page"]) { border-color: #0c7f73; background: #f1f9f8; }
+.lk-model-links small, .lk-guide-card-badge {
+	display: inline-flex;
+	align-items: center;
+	width: fit-content;
+	border: 1px solid #d9f0ec;
+	border-radius: 999px;
+	padding: 3px 9px;
+	background: #f1f9f8;
+	color: #084d46;
+	font-size: .75rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.lk-model-links small { white-space: nowrap; font-family: var(--proto-font-mono, ui-monospace, monospace); }
 .lk-solution-products { max-width: 1200px; margin: clamp(2.5rem, 6vw, 5rem) auto; padding-inline: clamp(1.25rem, 4vw, 3rem); }
 .lk-solution-products h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.25rem); line-height: 1.2; }
 .lk-solution-categories { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
@@ -39,14 +56,48 @@
 	font-size: clamp(1.35rem, 2.5vw, 2rem);
 	line-height: 1.2;
 }
-.lk-guide-mesh ul { display: grid; gap: .6rem; margin: 1rem 0; padding-inline-start: 1.2rem; }
-.lk-guide-mesh a, .lk-guide-matrix { color: #174d63; text-decoration: underline; text-underline-offset: .18em; }
-.lk-blog-equipment .lk-model-links a { flex-wrap: wrap; overflow-wrap: anywhere; }
+.lk-guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.lk-guide-cards li { display: flex; min-width: 0; margin: 0; }
+.lk-guide-cards a {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-content: space-between;
+	gap: 12px;
+	width: 100%;
+	min-height: 92px;
+	padding: 18px 20px;
+	border: 1px solid #d7dde4;
+	border-radius: 16px;
+	background: #fff;
+	color: #15352f;
+	box-shadow: 0 2px 8px rgb(21 53 47 / 4%);
+	text-decoration: none;
+}
+.lk-guide-card-badge { grid-column: 1 / -1; padding-inline: 10px; letter-spacing: .02em; }
+.lk-guide-card-title { align-self: end; font-weight: 600; line-height: 1.35; }
+.lk-guide-card-arrow { align-self: end; color: #0c7f73; }
+.lk-guide-cards a:is(:hover, :focus-visible) { border-color: #0c7f73; background: #f1f9f8; box-shadow: 0 8px 22px rgb(21 53 47 / 7%); }
+.lk-guide-cards a:is(:hover, :focus-visible) .lk-guide-card-arrow { transform: translateX(2px); }
+.lk-guide-cards a:focus-visible, .lk-series-matrix a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 
 .lk-series-matrix { min-width: 0; max-width: 100%; }
-.lk-series-matrix-scroll { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
-.lk-series-matrix-table { width: 100%; border-collapse: collapse; font-size: .925rem; text-align: start; }
-.lk-series-matrix-table :is(th, td) { padding: .75rem 1rem; border-bottom: 1px solid var(--shop-line, #dbe4e8); vertical-align: top; text-align: start; }
-.lk-series-matrix-table thead, .lk-series-matrix-table .is-current { background: var(--shop-mist, #edf5f4); }
-.lk-series-matrix-table a { text-decoration: underline; text-underline-offset: .16em; }
-.lk-series-matrix-table a, .lk-series-matrix-table tbody th { white-space: nowrap; }
+.lk-series-matrix > h2 { margin: 0 0 1rem; color: #15352f; font-size: clamp(1.35rem, 2.5vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
+.lk-series-matrix-scroll { max-width: 100%; overflow-x: auto; border: 1px solid #d7dde4; border-radius: 18px; background: #fff; }
+.lk-series-matrix-table { width: 100%; border-collapse: collapse; font-size: .925rem; text-align: start; font-variant-numeric: tabular-nums; }
+.lk-series-matrix-table :is(th, td) { padding: .75rem 1rem; border-bottom: 1px solid #d7dde4; vertical-align: middle; text-align: start; }
+.lk-series-matrix-table thead { background: #f6f8fa; color: #15352f; }
+.lk-series-matrix-table tr:last-child > td, .lk-series-matrix-table tbody tr:last-child > th { border-bottom: 0; }
+.lk-series-matrix-table tbody tr:is(:hover, .is-current) { background: #f1f9f8; }
+.lk-series-model-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lk-series-matrix-table a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 10px; border: 1px solid #d9f0ec; border-radius: 8px; background: #f1f9f8; color: #084d46; text-decoration: none; }
+@media (max-width: 767px) {
+	.lk-series-matrix-scroll { overflow: visible; border: 0; background: transparent; }
+	.lk-series-matrix-table { display: block; }
+	.lk-series-matrix-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.lk-series-matrix-table tbody { display: grid; gap: 12px; }
+	.lk-series-matrix-table tbody tr { display: grid; gap: 8px; min-width: 0; padding: 16px; border: 1px solid #d7dde4; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px rgb(21 53 47 / 4%); }
+	.lk-series-matrix-table tbody tr > th { display: block; padding: 0 0 10px; border-bottom: 1px solid #edf1f5; font-size: 1rem; font-weight: 700; white-space: normal; }
+	.lk-series-matrix-table tbody td { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; min-width: 0; padding: 4px 0; border: 0; overflow-wrap: anywhere; }
+	.lk-series-matrix-table tbody td::before { content: attr(data-label); flex-shrink: 0; color: #596e67; font-size: .75rem; font-weight: 600; }
+	.lk-series-model-chips { width: 100%; margin-top: 4px; }
+}

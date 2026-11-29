@@ -151,29 +151,9 @@ final class PageSchema {
 	 * @phpstan-impure Reads the current SEOPress manual schema.
 	 */
 	public function guide_faq( WP_Post $post ): array {
-		$content = $post->post_content;
-		if ( ! str_contains( $content, 'lk-faq-list' ) || has_block( 'wpseopress/faq-block', $post ) || has_block( 'wpseopress/faq-block-v2', $post ) ) {
+		$xpath = str_contains( $post->post_content, 'lk-faq-list' ) ? $this->faq_xpath( $post ) : null;
+		if ( null === $xpath ) {
 			return array();
-		}
-		foreach ( (array) get_post_meta( $post->ID, '_seopress_pro_schemas_manual', true ) as $schema ) {
-			if ( 'faq' === ( $schema['_seopress_pro_rich_snippets_type'] ?? '' ) ) {
-				return array();
-			}
-		}
-		if ( str_contains( $content, '"FAQPage"' ) ) {
-			return array();
-		}
-		$document = new \DOMDocument();
-		$document->loadHTML( '<meta charset="utf-8"><body>' . $content . '</body>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
-		$xpath = new \DOMXPath( $document );
-		// Remove hidden branches before reading question or answer text.
-		$hidden = $xpath->query( '//*[@hidden or @aria-hidden="true" or contains(concat(" ",normalize-space(@class)," "), " d-none ") or contains(translate(@style," ",""),"display:none") or contains(translate(@style," ",""),"visibility:hidden")]' );
-		foreach ( $hidden ? iterator_to_array( $hidden ) : array() as $element ) {
-			/** Matching HTML element.
-			 *
-			 * @var \DOMElement $element
-			 */
-			$element->parentNode?->removeChild( $element ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Native DOM property.
 		}
 		$questions = array();
 		$headings  = $xpath->query( '//*[contains(concat(" ",normalize-space(@class)," "), " lk-faq-list ")]/h3' );
@@ -202,6 +182,92 @@ final class PageSchema {
 			'@type'      => 'FAQPage',
 			'mainEntity' => $questions,
 		);
+	}
+
+	/**
+	 * Parse the page's visible text unless another FAQ schema already owns it.
+	 *
+	 * @param WP_Post $post Current page or guide.
+	 */
+	private function faq_xpath( WP_Post $post ): ?\DOMXPath {
+		$content = $post->post_content;
+		foreach ( (array) get_post_meta( $post->ID, '_seopress_pro_schemas_manual', true ) as $schema ) {
+			if ( 'faq' === ( $schema['_seopress_pro_rich_snippets_type'] ?? '' ) ) {
+				return null;
+			}
+		}
+		if ( str_contains( $content, '"FAQPage"' ) || has_block( 'wpseopress/faq-block', $post ) || has_block( 'wpseopress/faq-block-v2', $post ) ) {
+			return null;
+		}
+		$document = new \DOMDocument();
+		$document->loadHTML( '<meta charset="utf-8"><body>' . $content . '</body>', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xpath = new \DOMXPath( $document );
+		// Remove hidden branches before reading question or answer text.
+		$hidden = $xpath->query( '//*[@hidden or @aria-hidden="true" or contains(concat(" ",normalize-space(@class)," "), " d-none ") or contains(translate(@style," ",""),"display:none") or contains(translate(@style," ",""),"visibility:hidden")]' );
+		foreach ( $hidden ? iterator_to_array( $hidden ) : array() as $element ) {
+			/** Matching HTML element.
+			 *
+			 * @var \DOMElement $element
+			 */
+			$element->parentNode?->removeChild( $element ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Native DOM property.
+		}
+		return $xpath;
+	}
+
+	/**
+	 * Read only the questions in the solution page's own FAQ section.
+	 *
+	 * @param WP_Post $post Current solution page.
+	 * @return array<string,mixed>
+	 */
+	public function solution_faq( WP_Post $post ): array {
+		if ( ! preg_match( '/\bid\s*=\s*(["\'])faq\1/i', $post->post_content ) ) {
+			return array();
+		}
+		$xpath = $this->faq_xpath( $post );
+		if ( null === $xpath ) {
+			return array();
+		}
+		$decorations = $xpath->query( '//*[@id="faq"]//span[contains(concat(" ",normalize-space(@class)," "), " app-disclosure ") or contains(concat(" ",normalize-space(@class)," "), " lk-faq-toggle ")]' );
+		foreach ( false !== $decorations ? iterator_to_array( $decorations ) : array() as $element ) {
+			/** Matched span.
+			 *
+			 * @var \DOMElement $element
+			 */
+			$element->parentNode?->removeChild( $element ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
+		}
+		$rows      = $xpath->query( '//*[@id="faq"]//details' );
+		$questions = array();
+		foreach ( false !== $rows ? $rows : array() as $details ) {
+			/** Matched details element.
+			 *
+			 * @var \DOMElement $details
+			 */
+			$head    = $xpath->query( './summary', $details );
+			$summary = false !== $head ? $head->item( 0 ) : null;
+			if ( ! $summary instanceof \DOMElement ) {
+				continue;
+			}
+			$name = trim( (string) preg_replace( '/\s+/u', ' ', $summary->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
+			$details->removeChild( $summary );
+			$text = trim( (string) preg_replace( '/\s+/u', ' ', $details->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
+			if ( '' !== $name && '' !== $text ) {
+				$questions[] = array(
+					'@type'          => 'Question',
+					'name'           => $name,
+					'acceptedAnswer' => array(
+						'@type' => 'Answer',
+						'text'  => $text,
+					),
+				);
+			}
+		}
+		return $questions ? array(
+			'@type'      => 'FAQPage',
+			'@id'        => (string) get_permalink( $post ) . '#faq',
+			'inLanguage' => self::is_german() ? 'de' : 'en',
+			'mainEntity' => $questions,
+		) : array();
 	}
 
 	/**
@@ -476,6 +542,20 @@ final class PageSchema {
 				'url'         => $url,
 				'description' => (string) get_post_meta( $post->ID, '_seopress_titles_desc', true ),
 			);
+			if ( in_array( $post->post_name, array( 'compare-products', 'produkte-vergleichen' ), true ) ) {
+				$lang               = self::is_german() ? 'de' : 'en';
+				$items              = ComparePresets::items( ComparePresets::all( $lang ) );
+				$node['inLanguage'] = $lang;
+				if ( $items ) {
+					$node['mainEntity'] = array(
+						'@type'           => 'ItemList',
+						'@id'             => $url . '#itemlist',
+						'name'            => $title,
+						'numberOfItems'   => count( $items ),
+						'itemListElement' => $items,
+					);
+				}
+			}
 			if ( in_array( $post->post_name, array( 'inverter-battery-compatibility', 'wechselrichter-speicher-kompatibilitaet' ), true ) ) {
 				$node['inLanguage'] = self::is_german() ? 'de' : 'en';
 				$node['mainEntity'] = array(
@@ -510,6 +590,10 @@ final class PageSchema {
 				$node['about']    = array( '@id' => self::organization_id() );
 			}
 			if ( '' !== $type ) {
+				$faq = $this->solution_faq( $post );
+				if ( $faq ) {
+					$this->print_node( $faq );
+				}
 				$hub     = in_array( $post->post_name, array( 'solution', 'loesung' ), true );
 				$trail[] = array(
 					'label' => __( 'Solutions', 'linker-commerce' ),

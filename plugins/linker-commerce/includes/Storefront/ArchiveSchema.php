@@ -10,6 +10,8 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\PageUrls;
+use Linker\Commerce\Presentation\FamilyNavigation;
+use Linker\Commerce\Products\Materials;
 
 /**
  * Emits the CollectionPage and BreadcrumbList blocks the product archive and
@@ -30,6 +32,14 @@ use Linker\Commerce\Presentation\PageUrls;
 final class ArchiveSchema {
 
 	/**
+	 * Read the current product archive's family cards in grid order.
+	 *
+	 * @param \Closure|null $family_links Product grid, when registering Woo archives.
+	 * @phpstan-param (\Closure():list<array{name:string,url:string}>)|null $family_links
+	 */
+	public function __construct( private readonly ?\Closure $family_links = null ) {}
+
+	/**
 	 * Adds the blocks to the head of the catalogue pages.
 	 */
 	public function register(): void {
@@ -42,6 +52,7 @@ final class ArchiveSchema {
 	public function print_block(): void {
 		$blocks = array( $this->collection(), $this->breadcrumb() );
 		if ( $blocks[0] ) {
+			$blocks[] = $this->faq();
 			foreach ( ProductGroupIndex::archive_groups() as $id ) {
 				$blocks[] = ProductGroupIndex::current()->schema( $id );
 			}
@@ -155,7 +166,61 @@ final class ArchiveSchema {
 			$node['description'] = '' !== $description ? html_entity_decode( $description, ENT_QUOTES | ENT_HTML5, 'UTF-8' )
 				: __( 'Search products or filter by category and project requirements.', 'linker-commerce' );
 		}
+		$hub = ArchiveHubs::for_term( $term );
+		if ( null !== $hub ) {
+			$node['description'] = ArchiveHubs::meta_description( $hub );
+		}
+		$items = array();
+		foreach ( $this->family_links ? ( $this->family_links )() : array() as $link ) {
+			$items[] = array(
+				'@type'    => 'ListItem',
+				'position' => count( $items ) + 1,
+				'name'     => $link['name'],
+				'url'      => $link['url'],
+			);
+		}
+		if ( $items ) {
+			$node['mainEntity'] = array(
+				'@type'           => 'ItemList',
+				'@id'             => $target['url'] . '#itemlist',
+				'name'            => $target['name'],
+				'numberOfItems'   => count( $items ),
+				'itemListOrder'   => 'https://schema.org/ItemListOrderAscending',
+				'itemListElement' => $items,
+			);
+		}
 		return $node;
+	}
+
+	/**
+	 * Buyer questions displayed on the unfiltered first page of the term.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function faq(): array {
+		$target = $this->target();
+		$hub    = ArchiveHubs::for_term( $target['term'] ?? null );
+		if ( ! $target || ! $hub || ! $hub['faqs'] || ! ArchiveHubs::is_first_page() ) {
+			return array();
+		}
+		$questions = array();
+		foreach ( $hub['faqs'] as $faq ) {
+			$questions[] = array(
+				'@type'          => 'Question',
+				'name'           => $faq['question'],
+				'acceptedAnswer' => array(
+					'@type' => 'Answer',
+					'text'  => $faq['answer'],
+				),
+			);
+		}
+		return array(
+			'@context'   => 'https://schema.org',
+			'@type'      => 'FAQPage',
+			'@id'        => $target['url'] . '#faq',
+			'inLanguage' => Materials::locale(),
+			'mainEntity' => $questions,
+		);
 	}
 
 	/**
@@ -166,13 +231,14 @@ final class ArchiveSchema {
 	 */
 	private function collection_node( array $target ): array {
 		return array(
-			'@context'  => 'https://schema.org',
-			'@type'     => 'CollectionPage',
-			'@id'       => $target['url'] . '#collectionpage',
-			'name'      => $target['name'],
-			'url'       => $target['url'],
-			'isPartOf'  => array( '@id' => PageUrls::home() . '#website' ),
-			'publisher' => array( '@id' => PageUrls::root() . '#organization' ),
+			'@context'   => 'https://schema.org',
+			'@type'      => 'CollectionPage',
+			'inLanguage' => Materials::locale(),
+			'@id'        => $target['url'] . '#collectionpage',
+			'name'       => $target['name'],
+			'url'        => $target['url'],
+			'isPartOf'   => array( '@id' => PageUrls::home() . '#website' ),
+			'publisher'  => array( '@id' => PageUrls::root() . '#organization' ),
 		);
 	}
 
@@ -277,7 +343,7 @@ final class ArchiveSchema {
 				if ( is_string( $link ) && '' !== $link ) {
 					return array(
 						'name' => html_entity_decode( (string) $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
-						'url'  => $link,
+						'url'  => FamilyNavigation::page_url( $link, (int) get_query_var( 'paged', 1 ) ),
 						'term' => $term,
 					);
 				}
@@ -293,7 +359,7 @@ final class ArchiveSchema {
 		}
 		return array(
 			'name' => $this->shop_name(),
-			'url'  => $url,
+			'url'  => FamilyNavigation::page_url( $url, (int) get_query_var( 'paged', 1 ) ),
 			'term' => null,
 		);
 	}

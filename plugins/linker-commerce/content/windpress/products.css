@@ -314,3 +314,103 @@ body #linker-products.sf-products form.wbsort.woocommerce-ordering {
 
 #linker-products .product-results:has(.lk-series-matrix) { min-width: 0; }
 #linker-products .lk-series-matrix { margin-block: 2rem; }
+
+/* Technical overview and buyer questions on the first page of a product archive. */
+#linker-products .wb-hub-context { grid-column: 1 / -1; min-width: 0; }
+#linker-products .lk-hub-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 4vw, 68px);
+}
+#linker-products .lk-hub-eyebrow {
+  display: block;
+  margin: 0 0 10px;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .075em;
+  line-height: 1.5;
+  color: #0a685f;
+  text-transform: uppercase;
+}
+/* The loaded Jakarta face spans about 66 characters at this measure. */
+#linker-products .lk-hub-lead { max-width: 42rem; margin-top: 20px; color: #364b45; }
+#linker-products .lk-hub-lead p { margin: 0; line-height: 1.65; }
+#linker-products .lk-hub-lead p + p { margin-top: 12px; }
+#linker-products .lk-hub-metrics-card,
+#linker-products .lk-faq-item { background: #fff; border: 1px solid #d7dde4; border-radius: 18px; }
+#linker-products .lk-hub-metrics-card { padding: 20px; }
+#linker-products .lk-hub-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 14px;
+  margin: 16px 0;
+}
+#linker-products .lk-hub-kpis > div { display: flex; flex-direction: column; gap: 4px; }
+#linker-products .lk-hub-kpis dt { color: #596e67; font-size: .76rem; font-weight: 500; line-height: 1.45; }
+#linker-products .lk-hub-kpis dd {
+  order: -1;
+  margin: 0;
+  color: #15352f;
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  line-height: 1.25;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#linker-products .lk-hub-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0 18px; border-top: 1px solid #e1e8e5; }
+#linker-products :is(.lk-hub-actions, .lk-hub-chips) a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: .8rem;
+  font-weight: 650;
+  color: #075e56;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+#linker-products .lk-hub-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+#linker-products .lk-hub-chips a { border: 1px solid #d7dde4; background: #fff; border-radius: 999px; padding: 6px 15px; }
+#linker-products .lk-hub-chips a:hover { background: #f1f9f8; border-color: #0c7f73; }
+#linker-products :is(.lk-hub-chips a, .lk-hub-actions a, .lk-faq-summary):focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
+#linker-products .lk-archive-faq { margin-block: clamp(40px, 5vw, 72px) 24px; scroll-margin-top: calc(var(--lk-header-h, 88px) + 24px); }
+#linker-products .lk-archive-faq-head h2 { margin: 0 0 20px; font-size: clamp(1.5rem, 2.5vw, 2rem); color: #15352f; }
+#linker-products .lk-archive-faq-list { display: grid; gap: 10px; }
+#linker-products .lk-faq-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 10px 16px;
+  color: #15352f;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+#linker-products .lk-faq-summary::-webkit-details-marker { display: none; }
+#linker-products .lk-faq-toggle { position: relative; flex: 0 0 36px; height: 36px; border-radius: 50%; background: #f1f9f8; color: #0c7f73; }
+#linker-products .lk-faq-toggle::before,
+#linker-products .lk-faq-toggle::after { content: ""; position: absolute; inset: 17px 11px auto; height: 2px; background: currentColor; }
+#linker-products .lk-faq-toggle::after { transform: rotate(90deg); }
+#linker-products details[open] .lk-faq-toggle { background: #0c7f73; color: white; }
+#linker-products details[open] .lk-faq-toggle::after { display: none; }
+#linker-products .lk-faq-answer { max-width: 74ch; padding: 0 16px 18px; color: #364b45; }
+#linker-products .lk-faq-answer p { margin: 0; }
+@media (max-width: 767px) {
+  #linker-products .lk-hub-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  #linker-products .lk-hub-metrics-card { padding: 16px; }
+  #linker-products .lk-hub-chips { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding: 3px; }
+  #linker-products .lk-hub-chips a { flex: 0 0 auto; max-width: 90%; scroll-snap-align: start; }
+}
+
+body #linker-products.sf-products:has(.wb-hub-context) :is(.wb-brands .wbs, .family-link, .filter-option, .rail-help-btn) {
+  min-height: 44px;
+}
+body #linker-products.sf-products:has(.wb-hub-context) :is(.filter-title, .rail-reset, .linker-whatsapp, .sf-card-title) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}

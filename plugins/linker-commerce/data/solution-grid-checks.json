@@ -1,0 +1,16 @@
+{
+  "en": [
+    "The CHS2-29.9K stays within 30 kVA and 44 A. The 30K and 50K exceed those values. Check site protection and metering with the network operator. Three 50 kW units total 150 kW before other generation at the connection point.",
+    "The inverter ratings exceed 30 kVA and 44 A. The GW99.99K stays below 100 kW. Check total active power, the agreed export limit and metering at the grid connection point.",
+    "IP21 indoor rack. The GW50K-ET-10 exceeds 30 kVA and 44 A. Check cumulative active power and the site’s grid protection and metering requirements when connecting parallel units.",
+    "The GW124.99K-ETR-G10 has a maximum output of 124.99 kW. The GW125K-ETR-G10 datasheet lists 137.5 kW maximum active power and 137.5 kVA maximum apparent power. Check the whole plant and its export limit with the network operator. With the GW261.2-BAT-LCD-G10, PV string open-circuit voltage must exceed 813 V.",
+    "For multiple cabinets, check total active power, connection voltage and the agreed export limit. The network operator confirms which plant-level documents and protection settings apply."
+  ],
+  "de": [
+    "Der CHS2-29.9K bleibt innerhalb von 30 kVA und 44 A. Die Modelle 30K und 50K überschreiten diese Werte. Stimmen Sie Schutz und Messung mit dem Netzbetreiber ab. Drei Geräte mit je 50 kW ergeben 150 kW zuzüglich weiterer Erzeuger am Netzanschlusspunkt.",
+    "Die Wechselrichter überschreiten 30 kVA und 44 A. Der GW99.99K bleibt unter 100 kW. Prüfen Sie die gesamte Wirkleistung, die vereinbarte Einspeiseleistung und die Messvorgaben am Netzanschlusspunkt.",
+    "IP21-Rack für den Innenraum. Der GW50K-ET-10 überschreitet 30 kVA und 44 A. Prüfen Sie bei parallelen Geräten die gesamte Wirkleistung und die Schutz- und Messvorgaben für die Anlage.",
+    "Der GW124.99K-ETR-G10 erreicht maximal 124,99 kW. Beim GW125K-ETR-G10 nennt das Datenblatt maximal 137,5 kW Wirkleistung und 137,5 kVA Scheinleistung. Stimmen Sie Gesamtanlage und Einspeiseleistung mit dem Netzbetreiber ab. Bei der Kombination mit GW261.2-BAT-LCD-G10 muss die PV-String-Leerlaufspannung über 813 V liegen.",
+    "Prüfen Sie bei mehreren Schränken die gesamte Wirkleistung, die Anschlussspannung und die vereinbarte Einspeiseleistung. Der Netzbetreiber bestätigt die Nachweise und Schutzeinstellungen für die Anlage."
+  ]
+}
