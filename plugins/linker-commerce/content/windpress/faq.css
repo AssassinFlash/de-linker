@@ -344,10 +344,9 @@
 	#linker-faq-page .lk-toolkit-band { grid-template-columns: minmax(0,1fr); grid-template-areas: "heading" "cards" "note"; gap: 16px; }
 	#linker-faq-page .linker-library-searchbox { margin-bottom: 32px; }
 	#linker-faq-page .lk-toolkit-card { padding: 24px; }
-	#linker-faq-page li[data-t] { grid-template-columns: minmax(0,1fr) auto; column-gap: 4px; padding: 10px 14px; }
-	#linker-faq-page li[data-t] > a:first-child { grid-column: 1/-1; }
-	#linker-faq-page li[data-t] > i { grid-column: 2; grid-row: 2; }
-	#linker-faq-page li[data-t] > p { grid-column: 1; grid-row: 2; }
+	#linker-faq-page .lk-file-links { flex-direction: column; align-items: stretch; }
+	#linker-faq-page .lk-file-links a { align-self: flex-start; }
+	#linker-faq-page li[data-t] { grid-template-columns: minmax(0,1fr); gap: 4px; padding: 10px 14px; }
 }
 
 #linker-faq-page .linker-library-layout { display: block; }
@@ -371,3 +370,25 @@
 	#linker-faq-page .lk-library-help { padding-top: 0; }
 	#linker-faq-page .lk-toolkit-band { padding-top: 24px; }
 }
+
+.lk-toolkit-band .lk-matrix-brand-strip { display: flex; flex-wrap: wrap; gap: .65rem; margin-block-start: 1rem; }
+.lk-toolkit-band .lk-matrix-brand-strip a { display: inline-flex; min-height: 44px; align-items: center; padding: .4rem .85rem; border: 1px solid #b8cfc7; border-radius: .7rem; color: #15352f; font-weight: 650; }
+#linker-faq-page .lk-compliance-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+#linker-faq-page .lk-compliance-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 8px;
+  border-radius: 8px;
+  color: #075f56;
+  font-size: .8125rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+#linker-faq-page .lk-compliance-links a:hover { background: #f1f9f8; }
+#linker-faq-page .lk-compliance-links a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }

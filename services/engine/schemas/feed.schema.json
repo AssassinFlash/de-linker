@@ -311,6 +311,10 @@
 					]
 				},
 				"figures": { "$ref": "#/$defs/figures" },
+				"logistics": {
+					"type": "object", "required": ["cn_2026_code", "adr_class"], "additionalProperties": false,
+					"properties": { "cn_2026_code": { "type": "string" }, "adr_class": { "type": "string" }, "cn_2026_basis": { "type": "string" } }
+				},
 				"package_contents": { "$ref": "#/$defs/packageContents" },
 					"installation_facts": { "$ref": "#/$defs/installationFacts" },
 				"documents": { "type": "array", "items": { "$ref": "#/$defs/document" } }

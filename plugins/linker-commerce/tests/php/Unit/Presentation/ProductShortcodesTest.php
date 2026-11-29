@@ -2145,6 +2145,37 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertSame( 2, $reads );
 	}
 
+	/** The standalone STS has an equipment code and a batch-specific packing notice. */
+	public function test_customs_reference_uses_the_canonical_switchgear_model(): void {
+		WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'esc_html__' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
+		foreach ( array(
+			'pa_brand' => 'GoodWe',
+			'pa_model' => 'GW60K-STS-G10',
+		) as $taxonomy => $name ) {
+			WP_Mock::userFunction( 'get_the_terms' )->with( self::PDP, $taxonomy )->andReturn(
+				array(
+					(object) array(
+						'term_id' => 3,
+						'slug'    => strtolower( $name ),
+						'name'    => $name,
+					),
+				)
+			);
+		}
+		$pdp = $this->pdp( true );
+		$this->assertSame( '<span class="screen-reader-text">Static transfer switch</span>', $pdp->pdp_designation() );
+		$html = $pdp->pdp_customs_logistics();
+		$this->assertStringContainsString( '8537 10 98', $html );
+		$this->assertStringContainsString( 'Non-hazardous', $html );
+		$this->assertStringContainsString( 'delivery batch packing list', $html );
+		$this->assertStringNotContainsString( 'UN 3480', $html );
+		$this->assertDoesNotMatchRegularExpression( '/(?:gross|pallet)[^<]{0,20}[0-9]/i', $html );
+	}
+
 	/** A released model's accessory, note and SKU stay attached to its own row. */
 	public function test_pairings_table_connects_models_to_release_conditions(): void {
 		WP_Mock::userFunction( 'esc_html__' )->andReturnArg( 0 );

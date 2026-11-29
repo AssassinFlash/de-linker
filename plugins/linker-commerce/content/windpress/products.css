@@ -168,7 +168,7 @@ body #linker-products.sf-products .sf-card {
 body #linker-products.sf-products .card-media { aspect-ratio: auto; height: 210px; border-radius: 5px; background: #f2f4f5; overflow: hidden; }
 body #linker-products.sf-products .card-media [data-card-media-link] { display: grid; place-items: center; height: 100%; width: 100%; }
 body #linker-products.sf-products .card-media img { width: auto; height: auto; max-height: 175px; max-width: 80%; object-fit: contain; }
-body #linker-products.sf-products .card-compare-checkbox { position: static; display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 44px; padding: 10px; background: white; border: 1px solid var(--shop-line); border-radius: 5px; color: var(--shop-ink); font: inherit; font-size: 11px; font-weight: 600; line-height: 1.4; cursor: pointer; }
+body #linker-products.sf-products .card-compare-checkbox { position: static; display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 44px; padding: 10px 12px; white-space: nowrap; background: white; border: 1px solid var(--shop-line); border-radius: 5px; color: var(--shop-ink); font: inherit; font-size: 11px; font-weight: 600; line-height: 1.4; cursor: pointer; }
 body #linker-products.sf-products .card-compare-checkbox:hover { border-color: var(--shop-teal); color: var(--shop-teal); }
 body #linker-products.sf-products .card-compare-checkbox:focus-visible { outline: 2px solid var(--shop-teal); outline-offset: 3px; }
 body #linker-products.sf-products .card-compare-checkbox:disabled { cursor: not-allowed; opacity: .5; }

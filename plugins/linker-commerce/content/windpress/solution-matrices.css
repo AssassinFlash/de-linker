@@ -40,7 +40,7 @@
 .lk-sol-dot.not_for_de_grid_filing { background: #b85a45; }
 .lk-sol-port-limit { display: block; padding: 8px 10px; background: #fff5df; color: #70471d; border-inline-start: 3px solid #b85a45; border-radius: 4px; }
 .lk-sol-pdfs { display: grid; justify-items: start; gap: 8px; }
-.lk-sol-matrices .lk-sol-pdfs a, .lk-sol-matrices .lk-sol-toolkit-bar a {
+#engineering-matrices.lk-sol-matrices .lk-sol-pdfs a, #engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a {
 	display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px;
 	border: 1px solid #d9f0ec; border-radius: 12px; background: #f1f9f8;
 	color: #084d46; font-weight: 600; text-decoration: none; touch-action: manipulation;
@@ -48,8 +48,8 @@
 .lk-sol-pdfs a::before { content: ""; flex: none; width: 11px; height: 14px; border: 1.5px solid currentColor; border-radius: 2px; background: linear-gradient(currentColor, currentColor) center 70% / 6px 1px no-repeat; }
 .lk-sol-matrix .lk-sol-engineering-note { margin: 18px 0 0; max-width: none; padding: 16px 20px; border-inline-start: 3px solid #0c7f73; background: #f1f9f8; color: #15352f; }
 .lk-sol-toolkit-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; padding: 20px; border: 1px solid #d7dde4; border-radius: 18px; background: #fff; }
-.lk-sol-matrices .lk-sol-toolkit-bar a { min-height: 48px; }
-.lk-sol-matrices .lk-sol-toolkit-bar a:first-child { color: white; background: #0a665c; border-color: #0a665c; }
+#engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a { min-height: 48px; }
+#engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a:first-child { color: #ffffff; background: #0a645c; border-color: #0a645c; }
 .lk-sol-matrices :is(a,[tabindex]):focus-visible, .lk-sol-utility-faq summary:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 .lk-sol-utility-faq details { max-width: 76ch; padding: 12px 0; border-bottom: 1px solid #d7dde4; }
 .lk-sol-utility-faq summary { min-height: 44px; padding-block: 12px; font-weight: 600; touch-action: manipulation; cursor: pointer; }

@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Products;
 
+use Linker\Commerce\Storefront\CustomsLogistics;
+
 /**
  * The engineering feed of docs/specs/8-engineering-data.md (target shape 5,
  * services/engine/schemas/feed.schema.json): every published product with the
@@ -163,6 +165,14 @@ final class EngineeringFeed {
 			'figures'              => (object) $authorized_figures,
 			'documents'            => self::documents( $product_id, $publication ),
 		);
+		$logistics          = CustomsLogistics::reference( $item['sku'] );
+		if ( null !== $logistics ) {
+			$item['logistics'] = array(
+				'cn_2026_code'  => $logistics['cn'],
+				'adr_class'     => $logistics['adr'],
+				'cn_2026_basis' => CustomsLogistics::basis( $item['sku'], $logistics['group'] ),
+			);
+		}
 		foreach ( self::NAME_TAXONOMIES as $field => $taxonomy ) {
 			$item[ $field ] = self::term_name( $product_id, $taxonomy );
 		}

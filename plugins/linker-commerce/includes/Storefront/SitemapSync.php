@@ -134,15 +134,11 @@ final class SitemapSync {
 		if ( empty( $entry['loc'] ) || 'product_brand' !== $term->taxonomy ) {
 			return $entry;
 		}
-		$root   = PageUrls::root();
 		$latest = $this->dates();
 		$links  = array();
-		foreach ( array(
-			'en' => 'brand/',
-			'de' => 'de/marke/',
-		) as $lang => $base ) {
+		foreach ( array( 'en', 'de' ) as $lang ) {
 			if ( $latest->latest( 'product_brand', $term->term_id, $lang ) ) {
-				$links[ $lang ] = $root . $base . $term->slug . '/';
+				$links[ $lang ] = PageUrls::brand_archive( $term->slug, $lang );
 			}
 		}
 		if ( ! $links ) {

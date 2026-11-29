@@ -14,7 +14,7 @@ use Linker\Commerce\Presentation\PageUrls;
 /**
  * The verified archive pack, indexed by Woo taxonomy and localized term slug.
  *
- * @phpstan-type Hub array{lang?:string,eyebrow:string,h1:string,meta_description:string,hero_lead:string,kpi_pills:list<array{value:string,label:string}>,topology_chips:list<array{label:string,anchor_or_url:string,filter_hint:string}>,faqs:list<array{question:string,answer:string}>}
+ * @phpstan-type Hub array{lang?:string,brand_slug?:string,eyebrow:string,h1:string,meta_description:string,hero_lead:string,kpi_pills:list<array{value:string,label:string}>,topology_chips:list<array{label:string,anchor_or_url:string,filter_hint:string}>,faqs:list<array{question:string,answer:string}>}
  * @phpstan-type Pair array{pair_id:string,taxonomy:string,slug_en:string,slug_de:string,en:Hub,de:Hub}
  */
 final class ArchiveHubs {
@@ -134,6 +134,7 @@ final class ArchiveHubs {
 		}
 		$hub['meta_description'] = self::DESCRIPTIONS[ $key ] ?? $hub['meta_description'];
 		$hub['lang']             = $lang;
+		$hub['brand_slug']       = 'product_brand' === $term->taxonomy ? $pair['slug_en'] : '';
 		return $hub;
 	}
 
@@ -158,7 +159,7 @@ final class ArchiveHubs {
 	 * @return list<string>
 	 */
 	public static function hero_paragraphs( string $lead ): array {
-		$sentences = preg_split( '/(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9§])/u', $lead );
+		$sentences = preg_split( '/(?<!Abs\.)(?<!Art\.)(?<!Nr\.)(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9§])/u', $lead );
 		if ( ! $sentences || count( $sentences ) < 2 ) {
 			return array( $lead );
 		}

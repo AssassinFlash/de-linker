@@ -1,0 +1,60 @@
+<?php
+/**
+ * Localized grid evidence and page definitions.
+ *
+ * @package Linker\Commerce
+ */
+
+declare( strict_types = 1 );
+
+namespace Linker\Commerce\Tests\Unit\Storefront;
+
+use Linker\Commerce\Storefront\ComplianceHubs;
+use Linker\Commerce\Tests\TestCase;
+
+/**
+ * The immutable edition and its published engineering interpretation.
+ *
+ * @covers \Linker\Commerce\Storefront\ComplianceHubs
+ */
+final class ComplianceHubsTest extends TestCase {
+	/** Parent and child copy is usable in both languages and metadata fits the native site. */
+	public function test_all_ten_localized_pages_have_complete_copy(): void {
+		$definitions = ComplianceHubs::definitions();
+		$this->assertCount( 5, $definitions );
+		foreach ( array( 'en', 'de' ) as $lang ) {
+			$this->assertCount( 4, ComplianceHubs::all( $lang ) );
+			foreach ( $definitions as $id => $pair ) {
+				$hub = ComplianceHubs::copy( $id, $lang );
+				$this->assertNotNull( $hub );
+				$this->assertCount( 4, $hub['threshold_cards'] );
+				$this->assertCount( 4, $hub['workflow_steps'] );
+				$this->assertCount( 2, $hub['lead_paragraphs'] );
+				$this->assertCount( 'overview' === $id ? 4 : 5, $hub['faqs'] );
+				$this->assertGreaterThanOrEqual( 4, count( $hub['checklist'] ) );
+				$this->assertLessThanOrEqual( 65, mb_strlen( $pair[ $lang ]['seo_title'] ) );
+				$this->assertLessThanOrEqual( 160, mb_strlen( $pair[ $lang ]['seo_desc'] ) );
+				$this->assertGreaterThanOrEqual( 120, mb_strlen( $pair[ $lang ]['seo_desc'] ) );
+				$this->assertDoesNotMatchRegularExpression( '/\b(?:EXW|DAP|Incoterms|Proforma|Warenkorb)\b|sales@de-linker\.com/i', (string) json_encode( $hub ) );
+			}
+		}
+		$this->assertNull( ComplianceHubs::copy( 'unknown', 'en' ) );
+		$country = ComplianceHubs::copy( 'de-at-ch-dk-compliance-boundaries', 'en' );
+		$this->assertNotNull( $country );
+		foreach ( array( '0 Austrian', '0 Swiss', '0 Danish' ) as $gap ) {
+			$this->assertStringContainsString( $gap, (string) json_encode( $country['tables'] ) );
+		}
+	}
+
+	/** Documentary gaps and transitional reports cannot become a green approval pill. */
+	public function test_status_distinguishes_evidence_and_explicit_exclusions(): void {
+		$this->assertSame( 'blocked_de', ComplianceHubs::model_status( 'GW5K-EHA-G20' ) );
+		$this->assertSame( 'blocked_de', ComplianceHubs::model_status( 'L260-OMNI' ) );
+		$this->assertSame( 'ptcer', ComplianceHubs::model_status( 'GW124.99K-ETR-G10' ) );
+		$this->assertSame( 'zerez_pdf_inquiry', ComplianceHubs::model_status( 'HS2-10K-T2-X' ) );
+		$this->assertSame( 'verified', ComplianceHubs::classify_status( 'Non-dangerous goods' ) );
+		$this->assertSame( 'caution', ComplianceHubs::classify_status( 'Active in ZEREZ; PDF pending' ) );
+		$this->assertSame( 'blocked', ComplianceHubs::classify_status( '0 Schweizer Nachweise' ) );
+		$this->assertNull( ComplianceHubs::classify_status( 'Charging power' ) );
+	}
+}

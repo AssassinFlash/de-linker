@@ -11,6 +11,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Storefront\ArchiveHubs;
+use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
 
 use Linker\Commerce\Products\CompatibilityIndex;
@@ -20,6 +21,7 @@ use Linker\Commerce\Products\EngineeringReference;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Settings\Options;
+use Linker\Commerce\Storefront\CustomsLogistics;
 use Linker\Commerce\Storefront\GridThresholdPairs;
 use Linker\Commerce\Storefront\ProductImageAlt;
 use Linker\Commerce\Storefront\ProductFilters;
@@ -137,6 +139,7 @@ final class ProductShortcodes {
 		add_shortcode( 'linker_pdp_intro', array( $this, 'pdp_intro' ) );
 		add_shortcode( 'linker_pdp_grid_threshold', array( $this, 'pdp_grid_threshold' ) );
 		add_shortcode( 'linker_pdp_benefits', array( $this, 'pdp_benefits' ) );
+		add_shortcode( 'linker_pdp_customs_logistics', array( $this, 'pdp_customs_logistics' ) );
 		add_shortcode( 'linker_pdp_specs', array( $this, 'pdp_specs' ) );
 		add_shortcode( 'linker_pdp_scenes', array( $this, 'pdp_scenes' ) );
 		add_shortcode( 'linker_pdp_downloads', array( $this, 'pdp_downloads' ) );
@@ -282,7 +285,11 @@ final class ProductShortcodes {
 		foreach ( $hub['kpi_pills'] as $kpi ) {
 			$html .= '<div><dt>' . esc_html( $kpi['label'] ) . '</dt><dd>' . esc_html( $kpi['value'] ) . '</dd></div>';
 		}
-		$html .= '</dl><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( PageUrls::translated( 'inverter-battery-compatibility' ) ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a></div></div></div>';
+		$matrix_url = BrandCompatibilityProfiles::url( $hub['brand_slug'] ?? '', $hub['lang'] );
+		if ( '' === $matrix_url ) {
+			$matrix_url = PageUrls::translated( BrandCompatibilityProfiles::PARENT );
+		}
+		$html .= '</dl><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( $matrix_url ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a></div></div></div>';
 		$html .= '<nav class="lk-hub-chips" aria-label="' . esc_attr__( 'Project scenarios', 'linker-commerce' ) . '">';
 		foreach ( $hub['topology_chips'] as $chip ) {
 			$link  = ArchiveHubs::resolve_chip_url( $chip['anchor_or_url'], $hub['lang'] );
@@ -967,7 +974,38 @@ final class ProductShortcodes {
 	public function pdp_designation( $atts = array() ): string {
 		unset( $atts );
 		$view = $this->current_view();
-		return null === $view ? '' : esc_html( (string) $view['designation'] );
+		if ( null === $view ) {
+			return '';
+		}
+		if ( '' !== $view['designation'] ) {
+			return esc_html( (string) $view['designation'] );
+		}
+
+		$id       = Materials::source_product_id( (int) $view['id'] );
+		$material = Materials::material_for_product( $id );
+		$kind     = $material['identity']['kind'] ?? '';
+		$model    = $material['identity']['model'] ?? '';
+		$label    = match ( true ) {
+			'BC2-HV1' === $model => __( 'B2 battery control unit', 'linker-commerce' ),
+			'ATS1-T63-A' === $model => __( 'Automatic transfer switch', 'linker-commerce' ),
+			'transfer_switch' === $kind => __( 'Static transfer switch', 'linker-commerce' ),
+			'meter' === $kind => __( 'Three-phase energy meter', 'linker-commerce' ),
+			'ems' === $kind => __( 'Energy management controller', 'linker-commerce' ),
+			'storage_system' === $kind => __( 'Commercial battery storage cabinet', 'linker-commerce' ),
+			in_array( $kind, array( 'battery_system', 'battery_module' ), true ) => __( 'Lithium-ion storage battery', 'linker-commerce' ),
+			default => '',
+		};
+		if ( in_array( $kind, array( 'hybrid_inverter', 'string_inverter' ), true ) ) {
+			$facts = SelectionFacts::for_product( $id );
+			$label = match ( $kind ) {
+				'hybrid_inverter' => 3 === $facts->phase ? __( 'Three-phase hybrid inverter', 'linker-commerce' ) : __( 'Hybrid inverter', 'linker-commerce' ),
+				'string_inverter' => 3 === $facts->phase ? __( 'Three-phase string inverter', 'linker-commerce' ) : __( 'String inverter', 'linker-commerce' ),
+			};
+			if ( is_numeric( $facts->ac_power_kw ) ) {
+				$label = Materials::de_number( (string) $facts->ac_power_kw ) . ' kW ' . $label;
+			}
+		}
+		return '' === $label ? '' : '<span class="screen-reader-text">' . esc_html( $label ) . '</span>';
 	}
 
 	/**
@@ -1509,6 +1547,16 @@ final class ProductShortcodes {
 		return $html;
 	}
 
+	/** EU tariff and road transport reference for the current model. */
+	public function pdp_customs_logistics(): string {
+		$view = $this->current_view();
+		if ( null === $view ) {
+			return '';
+		}
+		$product = wc_get_product( Materials::source_product_id( (int) $view['id'] ) );
+		return $product instanceof WC_Product ? CustomsLogistics::card( $product ) : '';
+	}
+
 	/**
 	 * The technical data: the spec groups as the tab deck the page shows —
 	 * one tab per group, one panel per tab, the first one open.
@@ -1737,7 +1785,8 @@ final class ProductShortcodes {
 		$kind    = Materials::contract_type( (string) Materials::identity( $product )['kind'] );
 		$storage = in_array( $kind, array( 'battery', 'system' ), true );
 		if ( ! $storage && 'commercial' !== SelectionFacts::for_product( $id )->application ) {
-			return '';
+			$matrix = self::matrix_link( $view['brand'], true );
+			return '' === $matrix ? '' : '<nav class="pdp-block sf-container pdp-compatibility-actions">' . $matrix . '</nav>';
 		}
 		$model  = (string) $view['model'];
 		$prompt = $storage
@@ -1762,7 +1811,7 @@ final class ProductShortcodes {
 			. '<p>' . esc_html( $intro ) . '</p><div class="pdp-compatibility-actions">'
 			. '<button type="button" class="pdp-btn pdp-btn-secondary" data-pdp-ask data-ask-message="' . esc_attr( $prompt ) . '">' . esc_html__( 'Ask Genie', 'linker-commerce' ) . '</button>'
 			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( $plan ) . '">' . esc_html__( 'Open configurator', 'linker-commerce' ) . '</a>'
-			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( (string) $view['ask_url'] ) . '">' . esc_html__( 'Contact our team', 'linker-commerce' ) . '</a>' . self::matrix_link() . '</div></section>';
+			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( (string) $view['ask_url'] ) . '">' . esc_html__( 'Contact our team', 'linker-commerce' ) . '</a>' . self::matrix_link( $view['brand'] ) . '</div></section>';
 	}
 
 	/**
@@ -1779,20 +1828,32 @@ final class ProductShortcodes {
 			return '';
 		}
 		$rows = CompatibilityIndex::for_product( (int) $view['id'] )['compatible'];
-		return self::pairings_table( $rows );
+		return self::pairings_table( $rows, $view['brand'] );
 	}
 
-	/** Render the localized matrix entry when it has been published. */
-	private static function matrix_link(): string {
-		$url = PageUrls::translated( 'inverter-battery-compatibility' );
-		return '' === $url ? '' : '<a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
+	/**
+	 * Render the published local matrix entries.
+	 *
+	 * @param string $brand Optional product brand.
+	 * @param bool   $require_brand Only show the accessory navigation when its brand page exists.
+	 */
+	private static function matrix_link( string $brand = '', bool $require_brand = false ): string {
+		$url       = PageUrls::translated( 'inverter-battery-compatibility' );
+		$brand_url = BrandCompatibilityProfiles::url( $brand );
+		if ( $require_brand && '' === $brand_url ) {
+			return '';
+		}
+		/* translators: %s: manufacturer name. */
+		$link = '' === $brand_url ? '' : '<a class="pdp-matrix-link" href="' . esc_url( $brand_url ) . '">' . esc_html( sprintf( __( '%s compatibility', 'linker-commerce' ), $brand ) ) . '</a>';
+		return '' === $url ? $link : $link . '<a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
 	}
 
 	/** Accessible comparison table of manufacturer-released equipment.
 	 *
 	 * @param array<int,array<string,mixed>> $rows Published compatibility records.
+	 * @param string                         $brand Product manufacturer.
 	 */
-	public static function pairings_table( array $rows ): string {
+	public static function pairings_table( array $rows, string $brand = '' ): string {
 		if ( ! $rows ) {
 			return '';
 		}
@@ -1827,7 +1888,7 @@ final class ProductShortcodes {
 			}
 			$html .= '</ol>';
 		}
-		return $html . self::matrix_link();
+		return $html . self::matrix_link( $brand );
 	}
 
 	/**

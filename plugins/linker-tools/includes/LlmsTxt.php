@@ -18,6 +18,7 @@ use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\SelectionFactSet;
 use Linker\Commerce\Storefront\AgentMarkdown;
+use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Storefront\SitemapSync;
 
 /** Serve the site-root text document before SEOPress's generic recent-posts index. */
@@ -71,7 +72,8 @@ final class LlmsTxt {
 			'Machine-Readable Engineering Data' => self::endpoints( $home ),
 			'Manufacturers'                     => $brands['links'],
 			'Technical journal'                 => self::journal( $brands['inactive'] ),
-			'Planning tools and documents'      => self::pages( array( 'inverter-battery-compatibility', 'solution-configurator', 'compare-products', 'faq-download', 'services-support', 'for-installer', 'for-epc', 'about', 'contact' ) ),
+			'Planning tools and documents'      => self::pages( array( 'inverter-battery-compatibility', 'inverter-battery-compatibility/goodwe', 'inverter-battery-compatibility/saj', 'inverter-battery-compatibility/pylontech', 'solution-configurator', 'compare-products', 'faq-download', 'services-support', 'for-installer', 'for-epc', 'about', 'contact' ) ),
+			'EU grid compliance'                => self::pages( ComplianceHubs::paths() ),
 			'Product categories'                => self::categories(),
 			'Product families'                  => self::product_families( $products, $manifest ),
 		);
@@ -224,7 +226,7 @@ final class LlmsTxt {
 				self::link( 'MCP Server Card', $home . '/.well-known/mcp.json' ),
 				self::link( 'A2A Agent Card', $home . '/.well-known/agent-card.json' ),
 			),
-			self::pages( array( 'inverter-battery-compatibility' ) )
+			self::pages( array_merge( array( 'inverter-battery-compatibility' ), ComplianceHubs::paths() ) )
 		);
 	}
 
@@ -392,7 +394,7 @@ final class LlmsTxt {
 			}
 		}
 		$lines[] = "\n## Key Documentation & Compliance Pages\n";
-		foreach ( self::pages( array( 'inverter-battery-compatibility', 'faq-download', 'solution-configurator' ) ) as $page ) {
+		foreach ( self::pages( array_merge( array( 'inverter-battery-compatibility', 'inverter-battery-compatibility/goodwe', 'inverter-battery-compatibility/saj', 'inverter-battery-compatibility/pylontech', 'faq-download', 'solution-configurator' ), ComplianceHubs::paths() ) ) as $page ) {
 			$lines[] = '- ' . $page;
 		}
 		return implode( "\n", $lines ) . "\n";

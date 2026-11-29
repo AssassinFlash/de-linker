@@ -1161,7 +1161,8 @@ body .sf-compare .sf-compare-head h1 {
 	align-items: center;
 	justify-content: center;
 	min-height: 48px;
-	padding: 0.75rem 1rem;
+	padding: 0.75rem 12px;
+	white-space: nowrap;
 	border: 1px solid var(--sf-primary);
 	border-radius: var(--sf-radius);
 	background: var(--sf-primary);

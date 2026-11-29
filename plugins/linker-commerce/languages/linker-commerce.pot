@@ -6839,3 +6839,164 @@ msgstr ""
 #: templates/compare/presets.php:34
 msgid "All specifications shown differ between models."
 msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:177
+msgid "UN 3481 (contained in or packed with equipment) / UN 3480 (batteries alone) · Class 9, M4"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:178
+msgid "UN 3480 · Class 9, M4"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:179
+msgid "Non-hazardous"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:192
+msgid "Modules"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:193
+msgid "with BC2-HV1"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:201
+msgid "EU customs & transport reference"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:202
+msgid "EU CN 2026"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:203
+msgid "ADR by road"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:205
+msgid "Equipment weight"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:206
+msgid "Equipment dimensions"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:216
+msgid "Outer packaging dimensions, gross freight weight, and pallet configuration are confirmed per delivery batch packing list and formal written project quotation."
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:219
+msgid "EU and Swiss customs references"
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:232
+msgid "Cell-free BMS control unit. The project bill of materials determines whether the unit is an accumulator part or a control panel."
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:233
+msgid "Code 8507 60 00 applies where storage gives the system its essential character. For cabinets with an MPPT inverter, 8504 40 84 is an alternative subject to tariff assessment or binding tariff information. UN 3481 applies when the battery powers the equipment it accompanies."
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:234
+msgid "Inverter with maximum power point tracking (MPPT)."
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:235
+msgid "The control function determines the applicable panel code. Communications gateways may fall under 8517 62 00."
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:239
+msgid "A separately declared 125 kW PCS requires its own classification. Code 8504 40 84 requires MPPT functionality. The cabinet dimensions exclude the external PCS."
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:241
+msgid "The three current transformers follow the meter where the meter gives the set its essential character (GRI 3(b))."
+msgstr ""
+
+#: includes/Storefront/CustomsLogistics.php:243
+msgid "The gateway reference applies to data communications. A control-panel configuration requires assessment under 8537 10."
+msgstr ""
+
+#: includes/Products/Materials.php:941
+msgid "Max. fault current"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:1811 includes/Storefront/BrandCompatibilityProfiles.php:95
+#, php-format
+msgid "%s compatibility"
+msgstr ""
+
+#: includes/Storefront/BrandCompatibilityProfiles.php:98
+msgid "Compatibility by manufacturer"
+msgstr ""
+
+#: templates/compatibility/brand.php:25
+msgid "Verified OEM release matrix"
+msgstr ""
+
+#: includes/Presentation/BrandCompatibilityPage.php:71
+msgid "Nominal storage capacity"
+msgstr ""
+
+#: includes/Presentation/BrandCompatibilityPage.php:72
+msgid "Parallel cabinets"
+msgstr ""
+
+#: includes/Presentation/BrandCompatibilityPage.php:73
+msgid "Matched ZEREZ records"
+msgstr ""
+
+#: templates/compatibility/brand.php:72
+msgid "Models in this reference"
+msgstr ""
+
+#: templates/compatibility/brand.php:79
+msgid "Cabinets with German grid documentation"
+msgstr ""
+
+#: templates/compatibility/brand.php:59
+msgid "Country-specific grid PDFs hosted here: Austria (AT) 0, Switzerland (CH) 0, Denmark (DK) 0."
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:989
+msgid "B2 battery control unit"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:990
+msgid "Automatic transfer switch"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:991
+msgid "Static transfer switch"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:992
+msgid "Three-phase energy meter"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:993
+msgid "Energy management controller"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:994
+msgid "Commercial battery storage cabinet"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:995
+msgid "Lithium-ion storage battery"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:1001
+msgid "Three-phase hybrid inverter"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:1001
+msgid "Hybrid inverter"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:1002
+msgid "Three-phase string inverter"
+msgstr ""
+
+#: includes/Presentation/ProductShortcodes.php:1002
+msgid "String inverter"
+msgstr ""

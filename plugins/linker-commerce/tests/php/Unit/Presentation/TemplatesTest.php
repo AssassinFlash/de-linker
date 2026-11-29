@@ -118,6 +118,10 @@ final class TemplatesTest extends TestCase {
 		$this->assertStringContainsString( 'pdp-related', $single );
 		$this->assertStringContainsString( '[lc_wc_related]', $single );
 		$single_de = (string) file_get_contents( $paths['is_single_product__de'] );
+		foreach ( array( $single, $single_de ) as $template ) {
+			$this->assertMatchesRegularExpression( '~<h1 class="pdp-h1">[^<]*<span[^>]*>\[linker_pdp_brand\] </span><span[^>]*>\[linker_pdp_model\]</span><span[^>]*> — </span><span class="pdp-designation">\[linker_pdp_designation\]</span></h1>~', $template );
+			$this->assertMatchesRegularExpression( '~\[linker_pdp_specs\]\s*\[linker_pdp_customs_logistics\]~', $template );
+		}
 		$this->assertStringContainsString( 'pdp-related', $single_de );
 		$this->assertStringContainsString( '[lc_wc_related]', $single_de );
 		$this->assertStringContainsString( '[linker_products_families]', (string) file_get_contents( $paths['is_shop_page'] ) );

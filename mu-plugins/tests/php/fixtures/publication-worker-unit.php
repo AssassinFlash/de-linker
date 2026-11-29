@@ -136,8 +136,10 @@ class_alias(
 	),
 	'WP_Error'
 );
+// phpcs:disable Generic.Classes.DuplicateClassName.Found -- This subprocess provides its own WordPress REST server.
 /** The native server entry/caller shape used by the public dispatch seam. */
 class WP_REST_Server {
+	// phpcs:enable Generic.Classes.DuplicateClassName.Found
 
 	/**
 	 * Native HTTP serving calls authentication, then dispatch directly.
