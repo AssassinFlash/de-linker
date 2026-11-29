@@ -152,9 +152,9 @@ final class BlogShortcodes {
 		}
 		$format = self::DATE_FORMATS[ self::request_language() ] ?? self::DEFAULT_DATE_FORMAT;
 		return '<div class="lk-guide-verified" role="note"><span class="lk-gv-dot" aria-hidden="true"></span><span>' . esc_html__( 'Technically verified:', 'linker-commerce' )
-			. '</span><time datetime="' . esc_attr( self::review_date( $post, 'Y-m-d' ) ) . '">' . esc_html( self::review_date( $post, $format ) )
-			. '</time><span class="lk-gv-sep" aria-hidden="true">·</span><span>' . esc_html__( 'Reviewed by', 'linker-commerce' )
-			. '</span><a href="' . esc_url( PageUrls::page( 'about/chester-john' ) ) . '">Chester John</a></div>';
+			. '</span> <time datetime="' . esc_attr( self::review_date( $post, 'Y-m-d' ) ) . '">' . esc_html( self::review_date( $post, $format ) )
+			. '</time> <span class="lk-gv-sep" aria-hidden="true">·</span> <span>' . esc_html__( 'Reviewed by', 'linker-commerce' )
+			. '</span> <a href="' . esc_url( PageUrls::page( 'about/chester-john' ) ) . '">Chester John</a></div>';
 	}
 
 	/** Redirect Chester's public author aliases before SEOPress disables archives at priority zero. */

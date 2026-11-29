@@ -15,10 +15,11 @@
 .lk-ep-page a:focus-visible { outline: 3px solid #0c7f73; outline-offset: 3px; }
 .lk-ep-crumb, .lk-ep-actions, .lk-ep-socials, .lk-ep-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lk-ep-crumb { font-size: .8125rem; color: #425d56; }
-.lk-ep-crumb a { display: inline-flex; align-items: center; min-height: 44px; }
+.lk-ep-crumb a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
 .lk-ep-hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); align-items: center; gap: clamp(30px, 6vw, 90px); padding: clamp(28px, 5vw, 76px) 0; border-bottom: 1px solid var(--ep-line); }
 .lk-ep-eyebrow, .lk-ep-metrics, .lk-ep-category, .lk-ep-date { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .lk-ep-eyebrow { display: inline-block; padding: 6px 10px; border-radius: 6px; background: #e8f4f1; color: #175c50; font-size: .75rem; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
+.lk-ep-page :is(h1, h2, h3) { color: var(--ep-ink); }
 .lk-ep-page h1 { margin: 17px 0; font-size: clamp(3.1rem, 5.8vw, 5.1rem); line-height: 1.03; letter-spacing: -.06em; font-weight: 750; }
 .lk-ep-summary { max-width: 65ch; color: #38534c; font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.65; }
 .lk-ep-page .lk-ep-metrics { margin: 20px 0 25px; }
@@ -50,6 +51,13 @@
 .lk-ep-crumb a:hover, .lk-ep-guides a:hover strong { text-decoration: underline; }
 @media (max-width: 760px) {
 	.lk-ep-hero, .lk-ep-scope-grid, .lk-ep-guides ul, .lk-ep-tools ul { grid-template-columns: minmax(0, 1fr); }
-	.lk-ep-page .lk-ep-identity { grid-template-columns: minmax(75px, 110px) 1fr; align-items: center; justify-items: start; gap: 14px; padding: 16px; text-align: left; }
+	.lk-ep-hero { gap: 14px; }
+	.lk-ep-intro { display: contents; }
+	.lk-ep-eyebrow { justify-self: start; }
+	.lk-ep-page h1 { margin: 0; }
+	.lk-ep-page .lk-ep-metrics { margin: 2px 0; }
+	.lk-ep-actions { gap: 8px; }
+	.lk-ep-actions .lk-ep-primary { padding-inline: 12px; gap: 8px; font-size: .875rem; }
+	.lk-ep-page .lk-ep-identity { grid-row: 3; grid-template-columns: minmax(75px, 90px) 1fr; align-items: center; justify-items: start; gap: 14px; padding: 16px; text-align: left; }
 	.lk-ep-page { overflow-wrap: anywhere; }
 }
