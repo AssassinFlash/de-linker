@@ -405,3 +405,12 @@ body #linker-products.sf-products form.wbsort.woocommerce-ordering {
   #linker-products .lk-hub-chips { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding: 3px; }
   #linker-products .lk-hub-chips a { flex: 0 0 auto; max-width: 90%; scroll-snap-align: start; }
 }
+
+body #linker-products.sf-products:has(.wb-hub-context) :is(.wb-brands .wbs, .family-link, .filter-option, .rail-help-btn) {
+  min-height: 44px;
+}
+body #linker-products.sf-products:has(.wb-hub-context) :is(.filter-title, .rail-reset, .linker-whatsapp, .sf-card-title) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
