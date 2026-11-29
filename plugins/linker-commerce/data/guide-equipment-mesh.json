@@ -16,13 +16,19 @@
       "DLK-GOODWE-ETR125",
       "DLK-GOODWE-GW2612BATLCDG10",
       "DLK-SAJ-CHS250KT6X",
-      "DLK-GOODWE-SEC3000C"
+      "DLK-GOODWE-SEC3000C",
+      "DLK-GOODWE-GW80KETG10",
+      "DLK-GOODWE-GW50KET10"
     ],
     "topics": [
       "Peak shaving",
       "Backup power"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "vde-ar-n-4105-vs-4110",
+      "zerez-id-nelev-4"
+    ]
   },
   "hybrid-inverter-vs-ac-coupled-storage": {
     "technical": true,
@@ -40,13 +46,18 @@
       "DLK-SAJ-H215KT3",
       "DLK-GOODWE-GW100KETRG10",
       "DLK-PYLONTECH-OPTIMUSL260OMNI",
-      "DLK-GOODWE-GW1126BATACG10"
+      "DLK-GOODWE-GW1126BATACG10",
+      "DLK-GOODWE-GW80KETG10",
+      "DLK-GOODWE-GW50KET10"
     ],
     "topics": [
       "Hybrid inverters",
       "AC-coupled storage"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "vde-ar-n-4105-vs-4110"
+    ]
   },
   "ecoflow-goodwe-saj-pylontech-europe-storage-2026": {
     "technical": false,
@@ -69,7 +80,8 @@
     "topics": [
       "European energy storage market"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": []
   },
   "size-battery-storage-residential-backup": {
     "technical": true,
@@ -86,12 +98,18 @@
       "DLK-GOODWE-GW90BATDG20",
       "DLK-SAJ-HS310KT2WP",
       "DLK-SAJ-B2150HV1",
-      "DLK-SAJ-BU350TV2PRO"
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-SAJ-HS36KT2WP",
+      "DLK-SAJ-HS312KT2WP",
+      "DLK-GOODWE-GW22KHCA20"
     ],
     "topics": [
       "Residential backup sizing"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz"
+    ]
   },
   "residential-storage-backup-self-consumption": {
     "technical": true,
@@ -108,13 +126,19 @@
       "DLK-GOODWE-GW83BATDG21",
       "DLK-SAJ-H210KT3",
       "DLK-SAJ-B2200HV1",
-      "DLK-GOODWE-GW30KSTSG10"
+      "DLK-GOODWE-GW30KSTSG10",
+      "DLK-SAJ-HS36KT2WP",
+      "DLK-SAJ-HS312KT2WP",
+      "DLK-GOODWE-GW22KHCA20"
     ],
     "topics": [
       "Self-consumption",
       "Residential backup"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz"
+    ]
   },
   "indoor-vs-outdoor-battery-storage-planning": {
     "technical": true,
@@ -136,7 +160,10 @@
     "topics": [
       "Battery enclosure and siting"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "vde-ar-n-4105-vs-4110"
+    ]
   },
   "installer-checklist-inverter-battery-pairing": {
     "technical": true,
@@ -159,7 +186,10 @@
       "Inverter and battery compatibility",
       "Battery management systems"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "zerez-id-nelev-4"
+    ]
   },
   "solar-plus-storage-commissioning-checklist": {
     "technical": true,
@@ -182,7 +212,11 @@
       "System commissioning",
       "Grid connection"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "vde-ar-n-4105-vs-4110",
+      "zerez-id-nelev-4"
+    ]
   },
   "gateway-meter-cloud-monitoring-data-layer": {
     "technical": true,
@@ -206,7 +240,10 @@
       "Energy meters",
       "Data loggers"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz"
+    ]
   },
   "remote-monitoring-after-installation": {
     "technical": true,
@@ -229,7 +266,10 @@
       "Remote monitoring",
       "Fault detection"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz"
+    ]
   },
   "installer-handover-documentation-checklist": {
     "technical": true,
@@ -253,6 +293,9 @@
       "Commissioning reports",
       "Handover documentation"
     ],
-    "matrix": true
+    "matrix": true,
+    "compliance": [
+      "zerez-id-nelev-4"
+    ]
   }
 }

@@ -12,6 +12,7 @@ namespace Linker\Commerce\Tests\Unit\Storefront;
 use Linker\Commerce\Storefront\GridThresholdPairs;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
+use WP_Post;
 
 /**
  * Seven bidirectional pairs remain within the visitor’s language.
@@ -42,7 +43,15 @@ final class GridThresholdPairsTest extends TestCase {
 		WP_Mock::userFunction( 'get_post_status' )->andReturn( 'publish' );
 		WP_Mock::userFunction( 'get_post_meta' )->andReturn( '' );
 
-		foreach ( $pairs as list( $a, $b ) ) {
+		$guides = array(
+			'eu-grid-compliance/vde-ar-n-4105-vs-4110' => 20,
+			'eu-grid-compliance/enwg-14a-solarspitzengesetz' => 21,
+			'eu-grid-compliance/zerez-id-nelev'        => 22,
+		);
+		foreach ( $guides as $path => $id ) {
+			WP_Mock::userFunction( 'get_page_by_path' )->with( $path )->andReturn( new WP_Post( (object) array( 'ID' => $id ) ) );
+		}
+		foreach ( $pairs as $index => list( $a, $b ) ) {
 			foreach ( array(
 				$a => $b,
 				$b => $a,
@@ -51,6 +60,10 @@ final class GridThresholdPairsTest extends TestCase {
 					$target = $ids[ $twin ] + ( 'de' === $lang ? 101 : 1 );
 					$html   = GridThresholdPairs::render( $sku, $lang );
 					self::assertStringContainsString( 'href="/product-' . $target . '/"', $html );
+					$offset = 'de' === $lang ? 100 : 0;
+					foreach ( array( 20, $index < 4 ? 21 : 22 ) as $id ) {
+						self::assertStringContainsString( '</a> <a class="lk-grid-threshold-link" href="/product-' . ( $id + $offset ) . '/"', $html );
+					}
 					self::assertSame( 8, substr_count( $html, 'data-label="' ) );
 					self::assertSame( 4, substr_count( $html, '<td class="lk-gt-current"' ) );
 					self::assertStringContainsString( GridThresholdPairs::badge( $twin, $lang ), $html );

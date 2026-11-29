@@ -138,6 +138,26 @@
             "label": "Compatibility Matrix",
             "anchor_or_url": "/compatibility-matrix/",
             "filter_hint": "compatibility"
+          },
+          {
+            "label": "GoodWe GW80K-ET-G10",
+            "anchor_or_url": "/product/goodwe-gw80k-et-g10/",
+            "filter_hint": "goodwe-gw80k-et-g10"
+          },
+          {
+            "label": "GoodWe GW50K-ET-10",
+            "anchor_or_url": "/product/goodwe-gw50k-et-10/",
+            "filter_hint": "goodwe-gw50k-et-10"
+          },
+          {
+            "label": "SAJ HS3-6K-T2-W/G-PX",
+            "anchor_or_url": "/product/saj-hs3-6k-t2-w-p/",
+            "filter_hint": "saj-hs3-6k-t2-w-p"
+          },
+          {
+            "label": "SAJ HS3-12K-T2-W/G-PX",
+            "anchor_or_url": "/product/saj-hs3-12k-t2-w-p/",
+            "filter_hint": "saj-hs3-12k-t2-w-p"
           }
         ],
         "faqs": [
@@ -206,6 +226,26 @@
             "label": "Kompatibilitätsliste",
             "anchor_or_url": "/de/kompatibilitaetsmatrix/",
             "filter_hint": "compatibility"
+          },
+          {
+            "label": "GoodWe GW80K-ET-G10",
+            "anchor_or_url": "/de/produkt/goodwe-gw80k-et-g10/",
+            "filter_hint": "goodwe-gw80k-et-g10"
+          },
+          {
+            "label": "GoodWe GW50K-ET-10",
+            "anchor_or_url": "/de/produkt/goodwe-gw50k-et-10/",
+            "filter_hint": "goodwe-gw50k-et-10"
+          },
+          {
+            "label": "SAJ HS3-6K-T2-W/G-PX",
+            "anchor_or_url": "/de/produkt/saj-hs3-6k-t2-w-p/",
+            "filter_hint": "saj-hs3-6k-t2-w-p"
+          },
+          {
+            "label": "SAJ HS3-12K-T2-W/G-PX",
+            "anchor_or_url": "/de/produkt/saj-hs3-12k-t2-w-p/",
+            "filter_hint": "saj-hs3-12k-t2-w-p"
           }
         ],
         "faqs": [
@@ -357,6 +397,16 @@
             "label": "Check Inverter Pairing",
             "anchor_or_url": "/compatibility-matrix/",
             "filter_hint": "compatibility"
+          },
+          {
+            "label": "SAJ HS3-6K-T2-W/G-PX",
+            "anchor_or_url": "/product/saj-hs3-6k-t2-w-p/",
+            "filter_hint": "saj-hs3-6k-t2-w-p"
+          },
+          {
+            "label": "SAJ HS3-12K-T2-W/G-PX",
+            "anchor_or_url": "/product/saj-hs3-12k-t2-w-p/",
+            "filter_hint": "saj-hs3-12k-t2-w-p"
           }
         ],
         "faqs": [
@@ -425,6 +475,16 @@
             "label": "Kompatibilitätsliste prüfen",
             "anchor_or_url": "/de/kompatibilitaetsmatrix/",
             "filter_hint": "compatibility"
+          },
+          {
+            "label": "SAJ HS3-6K-T2-W/G-PX",
+            "anchor_or_url": "/de/produkt/saj-hs3-6k-t2-w-p/",
+            "filter_hint": "saj-hs3-6k-t2-w-p"
+          },
+          {
+            "label": "SAJ HS3-12K-T2-W/G-PX",
+            "anchor_or_url": "/de/produkt/saj-hs3-12k-t2-w-p/",
+            "filter_hint": "saj-hs3-12k-t2-w-p"
           }
         ],
         "faqs": [
@@ -579,6 +639,21 @@
             "label": "C&I Solutions & STS Matrix",
             "anchor_or_url": "/solution/commercial-storage/",
             "filter_hint": "solution-ci"
+          },
+          {
+            "label": "GoodWe GW80K-ET-G10",
+            "anchor_or_url": "/product/goodwe-gw80k-et-g10/",
+            "filter_hint": "goodwe-gw80k-et-g10"
+          },
+          {
+            "label": "GoodWe GW50K-ET-10",
+            "anchor_or_url": "/product/goodwe-gw50k-et-10/",
+            "filter_hint": "goodwe-gw50k-et-10"
+          },
+          {
+            "label": "Pylontech compatibility",
+            "anchor_or_url": "/inverter-battery-compatibility/pylontech/",
+            "filter_hint": "pylontech-compatibility"
           }
         ],
         "faqs": [
@@ -647,6 +722,21 @@
             "label": "Gewerbelösungen & STS-Matrix",
             "anchor_or_url": "/de/loesung/gewerbespeicher/",
             "filter_hint": "solution-ci"
+          },
+          {
+            "label": "GoodWe GW80K-ET-G10",
+            "anchor_or_url": "/de/produkt/goodwe-gw80k-et-g10/",
+            "filter_hint": "goodwe-gw80k-et-g10"
+          },
+          {
+            "label": "GoodWe GW50K-ET-10",
+            "anchor_or_url": "/de/produkt/goodwe-gw50k-et-10/",
+            "filter_hint": "goodwe-gw50k-et-10"
+          },
+          {
+            "label": "Pylontech-Kompatibilität",
+            "anchor_or_url": "/de/wechselrichter-speicher-kompatibilitaet/pylontech/",
+            "filter_hint": "pylontech-compatibility"
           }
         ],
         "faqs": [
@@ -782,6 +872,11 @@
             "label": "Side-by-Side Comparison",
             "anchor_or_url": "/compare-products/?ids=6321,1961,1959,2003",
             "filter_hint": "compare"
+          },
+          {
+            "label": "Pylontech compatibility",
+            "anchor_or_url": "/inverter-battery-compatibility/pylontech/",
+            "filter_hint": "pylontech-compatibility"
           }
         ],
         "faqs": [
@@ -850,6 +945,11 @@
             "label": "Direktvergleich öffnen",
             "anchor_or_url": "/de/produkte-vergleichen/?ids=6321,1961,1959,2003",
             "filter_hint": "compare"
+          },
+          {
+            "label": "Pylontech-Kompatibilität",
+            "anchor_or_url": "/de/wechselrichter-speicher-kompatibilitaet/pylontech/",
+            "filter_hint": "pylontech-compatibility"
           }
         ],
         "faqs": [
@@ -987,6 +1087,11 @@
             "label": "SAJ CB2 57–100 kWh (CHS2)",
             "anchor_or_url": "/product/saj-cb2-100-3-hv5/",
             "filter_hint": "saj-cb2"
+          },
+          {
+            "label": "Pylontech compatibility",
+            "anchor_or_url": "/inverter-battery-compatibility/pylontech/",
+            "filter_hint": "pylontech-compatibility"
           }
         ],
         "faqs": [
@@ -1055,6 +1160,11 @@
             "label": "SAJ CB2 57–100 kWh (CHS2)",
             "anchor_or_url": "/de/produkt/saj-cb2-100-3-hv5/",
             "filter_hint": "saj-cb2"
+          },
+          {
+            "label": "Pylontech-Kompatibilität",
+            "anchor_or_url": "/de/wechselrichter-speicher-kompatibilitaet/pylontech/",
+            "filter_hint": "pylontech-compatibility"
           }
         ],
         "faqs": [
@@ -2150,6 +2260,21 @@
             "label": "GoodWe Compatibility Matrix",
             "anchor_or_url": "/compatibility-matrix/",
             "filter_hint": "compat"
+          },
+          {
+            "label": "GoodWe GW80K-ET-G10",
+            "anchor_or_url": "/product/goodwe-gw80k-et-g10/",
+            "filter_hint": "goodwe-gw80k-et-g10"
+          },
+          {
+            "label": "GoodWe GW50K-ET-10",
+            "anchor_or_url": "/product/goodwe-gw50k-et-10/",
+            "filter_hint": "goodwe-gw50k-et-10"
+          },
+          {
+            "label": "GoodWe GW22K-HCA-20",
+            "anchor_or_url": "/product/goodwe-gw22k-hca-20/",
+            "filter_hint": "goodwe-gw22k-hca-20"
           }
         ],
         "faqs": [
@@ -2214,6 +2339,21 @@
             "label": "GoodWe Kompatibilitätsliste",
             "anchor_or_url": "/de/kompatibilitaetsmatrix/",
             "filter_hint": "compat"
+          },
+          {
+            "label": "GoodWe GW80K-ET-G10",
+            "anchor_or_url": "/de/produkt/goodwe-gw80k-et-g10/",
+            "filter_hint": "goodwe-gw80k-et-g10"
+          },
+          {
+            "label": "GoodWe GW50K-ET-10",
+            "anchor_or_url": "/de/produkt/goodwe-gw50k-et-10/",
+            "filter_hint": "goodwe-gw50k-et-10"
+          },
+          {
+            "label": "GoodWe GW22K-HCA-20",
+            "anchor_or_url": "/de/produkt/goodwe-gw22k-hca-20/",
+            "filter_hint": "goodwe-gw22k-hca-20"
           }
         ],
         "faqs": [
@@ -2365,6 +2505,16 @@
             "label": "eManager-C1 Pro & ATS1-T63-A",
             "anchor_or_url": "/product/saj-emanager-c1-pro/",
             "filter_hint": "saj-ctrl"
+          },
+          {
+            "label": "SAJ HS3-6K-T2-W/G-PX",
+            "anchor_or_url": "/product/saj-hs3-6k-t2-w-p/",
+            "filter_hint": "saj-hs3-6k-t2-w-p"
+          },
+          {
+            "label": "SAJ HS3-12K-T2-W/G-PX",
+            "anchor_or_url": "/product/saj-hs3-12k-t2-w-p/",
+            "filter_hint": "saj-hs3-12k-t2-w-p"
           }
         ],
         "faqs": [
@@ -2429,6 +2579,16 @@
             "label": "eManager-C1 Pro & ATS1-T63-A",
             "anchor_or_url": "/de/produkt/saj-emanager-c1-pro/",
             "filter_hint": "saj-ctrl"
+          },
+          {
+            "label": "SAJ HS3-6K-T2-W/G-PX",
+            "anchor_or_url": "/de/produkt/saj-hs3-6k-t2-w-p/",
+            "filter_hint": "saj-hs3-6k-t2-w-p"
+          },
+          {
+            "label": "SAJ HS3-12K-T2-W/G-PX",
+            "anchor_or_url": "/de/produkt/saj-hs3-12k-t2-w-p/",
+            "filter_hint": "saj-hs3-12k-t2-w-p"
           }
         ],
         "faqs": [

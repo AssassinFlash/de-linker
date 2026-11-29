@@ -124,7 +124,12 @@ final class GridThresholdPairs {
 				. '</td><td data-label="' . esc_attr( $twin[0] ) . '">' . esc_html( $de ? str_replace( '.', ',', $b ) : $b ) . '</td></tr>';
 		}
 		$detail = $twin[0] . ' (' . self::badge( $current[4], $lang ) . ')';
-		return $html . '</tbody></table></div><a class="lk-grid-threshold-link" href="' . esc_url( $url ) . '">'
-			. esc_html( $de ? 'Mit ' . $detail . ' vergleichen' : 'Compare ' . $detail ) . ' →</a></section>';
+		$html  .= '</tbody></table></div><a class="lk-grid-threshold-link" href="' . esc_url( $url ) . '">'
+			. esc_html( $de ? 'Mit ' . $detail . ' vergleichen' : 'Compare ' . $detail ) . ' →</a>';
+		$topics = array( 'vde-ar-n-4105-vs-4110', in_array( $topic, array( 'hundred', 'etr' ), true ) ? 'zerez-id-nelev-4' : 'enwg-14a-solarspitzengesetz' );
+		foreach ( ComplianceHubs::links( $topics, $lang ) as $link ) {
+			$html .= ' <a class="lk-grid-threshold-link" href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
+		}
+		return $html . '</section>';
 	}
 }

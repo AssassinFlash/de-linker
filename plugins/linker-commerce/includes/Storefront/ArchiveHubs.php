@@ -36,11 +36,15 @@ final class ArchiveHubs {
 		'brand-chint:de'            => 'Chint DTSU666 dreiphasiger 3P4W-Hutschienen-Energiezähler (0,25–5(80) A, RS485 Modbus) für SAJ-Hybrid-Wechselrichter, Nulleinspeisung und Eigenverbrauch.',
 	);
 
-	/** Product chips whose pack aliases differ from the published Woo slugs. */
+	/** Product chips resolved through their native WooCommerce translation pairs. */
 	private const CHIP_PRODUCTS = array(
 		'goodwe-gw125-261-esa-lcn-g10'            => 6321,
 		'goodwe-gw11k-hca-20'                     => 3557,
 		'goodwe-gw22k-hca-20'                     => 3587,
+		'goodwe-gw80k-et-g10'                     => 1946,
+		'goodwe-gw50k-et-10'                      => 1945,
+		'saj-hs3-6k-t2-w-p'                       => 1186,
+		'saj-hs3-12k-t2-w-p'                      => 1185,
 		'goodwe-gw7k-hca-20'                      => 3586,
 		'goodwe-sec3000c-smart-energy-controller' => 2409,
 		'goodwe-ezmanager3000-hems-gateway'       => 2415,
