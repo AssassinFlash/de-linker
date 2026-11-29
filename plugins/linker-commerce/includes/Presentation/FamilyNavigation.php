@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Storefront\ArchiveHubs;
 use Linker\Commerce\Storefront\ProductFamilies;
 
 /**
@@ -125,7 +126,14 @@ final class FamilyNavigation {
 		}
 		$page = ( $this->page )();
 		$base = ( $this->base )();
-		return $page->current < 2 ? $canonical : ( str_contains( $base, '?' ) ? '' : '<link rel="canonical" href="' . esc_url( self::page_url( $base, $page->current ) ) . '">' );
+		if ( $page->current < 2 ) {
+			$term = get_queried_object();
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only rewrite a clean first-page term alias.
+			if ( $_GET || ! $term instanceof \WP_Term || ! ArchiveHubs::for_term( $term ) ) {
+				return $canonical;
+			}
+		}
+		return str_contains( $base, '?' ) ? '' : '<link rel="canonical" href="' . esc_url( self::page_url( $base, $page->current ) ) . '">';
 	}
 
 	/**

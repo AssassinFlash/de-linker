@@ -221,11 +221,31 @@ final class FamilyNavigationTest extends TestCase {
 		self::assertSame( $next, $navigation->page_links( $next ) );
 	}
 
+	/** A clean first-page alias shares the Woo term's hierarchical canonical. */
+	public function test_curated_term_alias_uses_the_term_link_without_redirecting(): void {
+		$term       = new \WP_Term(
+			(object) array(
+				'taxonomy' => 'product_cat',
+				'slug'     => 'backup-power',
+			)
+		);
+		$this->base = 'http://linker.test/product-category/accessories/backup-power/';
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $term );
+		WP_Mock::userFunction( 'seopress_titles_canonical_term_option' )->andReturn( '' );
+		$native = '<link rel="canonical" href="http://linker.test/product-category/backup-power/">';
+		self::assertSame( '<link rel="canonical" href="' . $this->base . '">', $this->navigation()->canonical( $native ) );
+		self::assertSame( '', $this->navigation()->normalization_target() );
+		$_GET['other'] = '1';
+		self::assertSame( $native, $this->navigation()->canonical( $native ) );
+	}
+
 	/** SEOPress applies the same filter to its explicit custom-term element. */
 	public function test_native_custom_term_canonical_remains_authoritative(): void {
 		$_GET['product-page'] = '2';
 		WP_Mock::userFunction( 'seopress_titles_canonical_term_option', array( 'return' => 'https://linker.test/preferred-products/' ) );
 		$custom = '<link rel="canonical" href="https://linker.test/preferred-products/">';
+		self::assertSame( $custom, $this->navigation()->canonical( $custom ) );
+		$_GET = array();
 		self::assertSame( $custom, $this->navigation()->canonical( $custom ) );
 	}
 }

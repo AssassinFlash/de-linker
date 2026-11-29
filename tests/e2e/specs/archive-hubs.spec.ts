@@ -7,6 +7,7 @@ const hubs = [
 	'/brand/goodwe/',
 	'/de/marke/goodwe/',
 	'/product-category/accessories/backup-power/',
+	'/product-category/backup-power/',
 ];
 
 for (const path of [
@@ -50,8 +51,16 @@ for (const path of [
 				...card,
 			}))
 		);
-		if (!path.includes('?'))
-			expect(collection.url).toBe(instance().url + path);
+		if (!path.includes('?')) {
+			const canonicalPath =
+				path === '/product-category/backup-power/'
+					? '/product-category/accessories/backup-power/'
+					: path;
+			expect(collection.url).toBe(instance().url + canonicalPath);
+			await expect(
+				page.locator('head link[rel="canonical"]')
+			).toHaveAttribute('href', collection.url);
+		}
 		const faq = graph.find(
 			(node: { '@type': string }) => node['@type'] === 'FAQPage'
 		);
