@@ -60,6 +60,7 @@ final class Module {
 		$this->compare->register();
 		$this->library->register();
 		( new CompatibilityMatrixPage() )->register();
+		add_shortcode( 'linker_solution_matrices', array( SolutionMatrices::class, 'render' ) );
 		$this->account->register();
 		$this->blog->register();
 		add_filter( 'lc_modify_header_content', array( $this, 'header_menu' ) );

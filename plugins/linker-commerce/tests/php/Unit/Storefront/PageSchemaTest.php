@@ -26,6 +26,25 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'is_home' )->andReturn( false )->byDefault();
 	}
 
+	/** Only visible FAQ questions become graph entities, even when the page contains other drawers. */
+	public function test_solution_faq_reads_only_visible_questions(): void {
+		$post = new WP_Post(
+			(object) array(
+				'ID'           => 1755,
+				'post_content' => '<details><summary>CRRC models</summary>Container</details><section id="faq"><details><summary>Grid connection?<span class="app-disclosure">+</span></summary><p>Talk to the DSO.</p><span hidden>Private note</span></details><div class="d-none"><details><summary>Hidden?</summary>Hidden answer</details></div></section>',
+			)
+		);
+		WP_Mock::userFunction( 'get_post_meta' )->andReturn( array() );
+		WP_Mock::userFunction( 'has_block' )->andReturn( false );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.org/solution/utility-storage/' );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		$faq = ( new PageSchema() )->solution_faq( $post );
+		self::assertSame( 'https://example.org/solution/utility-storage/#faq', $faq['@id'] );
+		self::assertCount( 1, $faq['mainEntity'] );
+		self::assertSame( 'Grid connection?', $faq['mainEntity'][0]['name'] );
+		self::assertSame( 'Talk to the DSO.', $faq['mainEntity'][0]['acceptedAnswer']['text'] );
+	}
+
 	/** Product pages link the localized four-level trail and the product entity.
 	 *
 	 * @dataProvider product_locales

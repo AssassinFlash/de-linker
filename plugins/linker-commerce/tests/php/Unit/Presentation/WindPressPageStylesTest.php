@@ -104,10 +104,10 @@ final class WindPressPageStylesTest extends TestCase {
 			'planner inside post'      => array( 'post', '[linker_planner]', '', array( 'model-links.css', 'blog.css', 'contact-invitation.css' ), array( 'planner.css', 'planner-equipment.css', 'planner-report.css', 'planner-site-energy.css', 'roof-studio.css' ) ),
 			'translated services'      => array( '', '<main id="service-redesign">', '', array(), array( 'service-intro.css', 'marketing-rhythm.css', 'capability-cards.css', 'app-details.css' ) ),
 			'installer stage controls' => array( '', '<main id="installer-journal">', '', array(), array( 'service-intro.css', 'marketing-rhythm.css', 'capability-cards.css', 'app-details.css' ) ),
-			'utility application dots' => array( '', '<main id="tv-utility-page-v1">', '', array(), array( 'service-intro.css', 'marketing-rhythm.css', 'utility-journal.css', 'utility-middle.css' ) ),
+			'utility application dots' => array( '', '<main id="tv-utility-page-v1">', '', array(), array( 'service-intro.css', 'marketing-rhythm.css', 'utility-journal.css', 'utility-middle.css', 'solution-matrices.css' ) ),
 			'about inline'             => array( '', '<main id="about-journal"><style data-site-css="about-journal.css">', '', array(), array( 'marketing-rhythm.css', 'app-details.css', 'reference-photo-scenes.css' ) ),
 			'about published'          => array( '', '<main id="about-journal">', '', array(), array( 'marketing-rhythm.css', 'app-details.css', 'reference-photo-scenes.css', 'about-journal.css', 'mobile-photo-topics.css' ) ),
-			'solutions published'      => array( '', '<main id="tv-solution-v1">', '', array(), array( 'marketing-rhythm.css', 'solution-journal.css', 'capability-cards.css', 'app-details.css' ) ),
+			'solutions published'      => array( '', '<main id="tv-solution-v1">', '', array(), array( 'marketing-rhythm.css', 'solution-journal.css', 'capability-cards.css', 'app-details.css', 'solution-matrices.css' ) ),
 			'no component'             => array( '', '<p>Legal notice</p>', '', array(), array() ),
 		);
 	}

@@ -1,0 +1,16 @@
+{
+  "en": [
+    "At 29.999 kVA and 43.3 A, check the total connected inverter capacity and the network operator’s metering rules. Size protection and metering for the selected 30 or 50 kW unit and the complete installation.",
+    "Check total inverter capacity, export limit and the network operator’s metering requirements at the grid connection point.",
+    "Check the inverter and the combined active power of parallel units at the grid connection point. The indoor rack requires an IP21 plant room.",
+    "Use the selected inverter’s maximum active power in kW and the agreed export limit for the connection assessment. Its kVA rating describes apparent power. For the GW261.2-BAT-LCD-G10 pairing, the GoodWe ETR datasheet specifies PV string open-circuit voltage above 813 V.",
+    "For multiple cabinets, check total active power, connection voltage and the agreed export limit. The network operator confirms which plant-level documents and protection settings apply."
+  ],
+  "de": [
+    "Prüfen Sie bei 29,999 kVA und 43,3 A die gesamte Wechselrichterleistung sowie die Messvorgaben des Netzbetreibers. Legen Sie Schutz und Messung für die gewählte 30- oder 50-kW-Einheit und die Gesamtanlage aus.",
+    "Prüfen Sie die gesamte Wechselrichterleistung, die vereinbarte Einspeiseleistung und die Messvorgaben des Netzbetreibers am Netzanschlusspunkt.",
+    "Prüfen Sie den Wechselrichter und die gesamte Wirkleistung der parallelen Einheiten am Netzanschlusspunkt. Das IP21-Rack benötigt einen geeigneten Innenraum.",
+    "Für die Anschlussprüfung zählen die maximale Wirkleistung des gewählten Wechselrichters in kW und die vereinbarte Einspeiseleistung. Die kVA-Angabe bezeichnet die Scheinleistung. Für die Kombination mit GW261.2-BAT-LCD-G10 nennt das GoodWe-ETR-Datenblatt eine PV-String-Leerlaufspannung über 813 V.",
+    "Prüfen Sie bei mehreren Schränken die gesamte Wirkleistung, die Anschlussspannung und die vereinbarte Einspeiseleistung. Der Netzbetreiber bestätigt die Nachweise und Schutzeinstellungen für die Anlage."
+  ]
+}
