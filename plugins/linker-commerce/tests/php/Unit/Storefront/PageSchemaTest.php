@@ -450,7 +450,9 @@ final class PageSchemaTest extends TestCase {
 			$this->assertSame( '', $html );
 			return;
 		}
-		self::assertSame( 1, preg_match( '#<script[^>]*>(.*?)</script>#s', $html, $script ) );
+		if ( 1 !== preg_match( '#<script[^>]*>(.*?)</script>#s', $html, $script ) ) {
+			self::fail( 'Missing comparison page graph.' );
+		}
 		$page = json_decode( $script[1], true, 512, JSON_THROW_ON_ERROR );
 		self::assertSame( 'de', $page['inLanguage'] );
 		self::assertSame( 'ItemList', $page['mainEntity']['@type'] );
