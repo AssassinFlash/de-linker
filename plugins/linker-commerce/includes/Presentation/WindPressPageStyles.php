@@ -186,8 +186,9 @@ final class WindPressPageStyles {
 		$search    = is_search() || isset( $ids['tv-blog-search-v1'] );
 		$services  = isset( $ids['service-redesign'] );
 
-		$capabilities = $home || $services || isset( $ids['tv-rs-page-v1'] ) || isset( $ids['tv-cs-page-v1'] ) || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] );
-		$app_details  = $home || $services || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] ) || isset( $ids['about-journal'] );
+		$compatibility = isset( $ids['linker-compatibility-matrix'] ) || 1 === preg_match( '/(?<!\[)\[linker_compatibility_matrix(?=[\s\/\]])/', $content );
+		$capabilities  = $home || $services || isset( $ids['tv-rs-page-v1'] ) || isset( $ids['tv-cs-page-v1'] ) || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] );
+		$app_details   = $home || $services || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] ) || isset( $ids['about-journal'] );
 
 		return array(
 			'capability_cards' => $capabilities,
@@ -197,8 +198,8 @@ final class WindPressPageStyles {
 			'forms'            => $account || $cart || $inquiry || $contact || str_contains( $content, 'linker-gate' ) || str_contains( $content, '[linker_form_assistant' ),
 			'library'          => isset( $ids['linker-faq-page'] ) || str_contains( $content, '[linker_library_' ),
 			'product'          => $product,
-			'compatibility'    => isset( $ids['linker-compatibility-matrix'] ) || 1 === preg_match( '/(?<!\[)\[linker_compatibility_matrix(?=[\s\/\]])/', $content ),
-			'model_links'      => $product || $catalogue || $article || str_contains( $content, '[linker_solution_products' ),
+			'compatibility'    => $compatibility,
+			'model_links'      => $product || $catalogue || $article || $compatibility || str_contains( $content, '[linker_solution_products' ),
 			'catalogue'        => $catalogue,
 			'storefront'       => $catalogue || $product || $cart || $inquiry || $account || $compare,
 			'article'          => $article,

@@ -241,3 +241,21 @@ html:has(.reader-author-dialog[open]) { overflow: hidden; }
 	border-block: 1px solid var(--proto-color-line);
 }
 #tv-blog-single-body .lk-blog-equipment .lk-solution-categories { margin-block: 1rem; }
+
+#tv-blog-single-v1 .tv-blog-single-content .lk-blog-equipment a { text-decoration: none; }
+#tv-blog-single-body .lk-blog-equipment .lk-model-links li { margin: 0; }
+.lk-blog-equipment .lk-solution-categories a, .lk-blog-equipment .lk-guide-matrix {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 8px 14px;
+	border: 1px solid #d9f0ec;
+	border-radius: 999px;
+	background: #f1f9f8;
+	color: #084d46;
+	font-size: .84rem;
+	font-weight: 600;
+}
+.lk-blog-equipment .lk-guide-matrix { padding-inline: 16px; border-color: #0c7f73; border-radius: 12px; background: #fff; color: #0a665c; }
+.lk-blog-equipment .lk-solution-categories a:is(:hover, :focus-visible) { background: #d9f0ec; border-color: #0c7f73; }
+.lk-blog-equipment .lk-guide-matrix:is(:hover, :focus-visible) { background: #0c7f73; color: #fff; }

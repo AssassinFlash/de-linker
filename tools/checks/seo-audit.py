@@ -31,6 +31,7 @@ import re
 import sys
 import urllib.parse
 from dataclasses import dataclass
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -56,6 +57,7 @@ class Page:
     error: str = ""
     title: str | None = None
     description: str | None = None
+    retired_labels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -151,6 +153,15 @@ def parse_html(url: str, html: str) -> dict[str, Any]:
     }
     return {
         "title": parser.title.strip(),
+        "retired_labels": sorted(
+            set(
+                re.findall(
+                    r"\b(?:design\s+canvas|zeichenfläche|entwurfsfläche)\b",
+                    unescape(html),
+                    re.I,
+                )
+            )
+        ),
         "description": next(
             (
                 m.get("content", "")
@@ -190,6 +201,7 @@ def load_parsed(path: Path) -> dict[str, Page]:
             error=_string(raw.get("error")),
             title=_string(raw["title"]) if "title" in raw else None,
             description=_string(raw["description"]) if "description" in raw else None,
+            retired_labels=tuple(_strings(raw.get("retired_labels"))),
         )
     return pages
 
@@ -217,6 +229,7 @@ def load_cache(url_list: Path, directory: Path) -> dict[str, Page]:
             error=fields[3],
             title=parsed["title"],
             description=parsed["description"],
+            retired_labels=tuple(parsed["retired_labels"]),
         )
     return pages
 
@@ -283,8 +296,36 @@ def required_types(url: str) -> frozenset[str]:
         return frozenset({"CollectionPage", "BreadcrumbList"})
     if path.startswith(("/category/", "/de/kategorie/")):
         return frozenset({"CollectionPage", "BreadcrumbList"})
-    if path.startswith(("/product-category/", "/de/produkt-kategorie/")):
-        return frozenset({"CollectionPage", "BreadcrumbList"})
+    if path.startswith(
+        ("/product-category/", "/de/produkt-kategorie/", "/brand/", "/de/marke/")
+    ):
+        types = {"CollectionPage", "BreadcrumbList", "ItemList"}
+        if (
+            not re.search(r"/(?:page|seite)/[0-9]+/$", path)
+            and not urllib.parse.urlsplit(url).query
+        ):
+            types.add("FAQPage")
+        return frozenset(types)
+    if path in {"/products/", "/de/produkte/"} or re.fullmatch(
+        r"/(?:products/page|de/produkte/seite)/[0-9]+/", path
+    ):
+        return frozenset({"CollectionPage", "BreadcrumbList", "ItemList"})
+    if (
+        path in {"/compare-products/", "/de/produkte-vergleichen/"}
+        and not urllib.parse.urlsplit(url).query
+    ):
+        return frozenset({"WebPage", "BreadcrumbList", "ItemList"})
+    if path in {
+        "/solution/",
+        "/solution/residential-storage/",
+        "/solution/commercial-storage/",
+        "/solution/utility-storage/",
+        "/de/loesung/",
+        "/de/loesung/heimspeicher/",
+        "/de/loesung/gewerbespeicher/",
+        "/de/loesung/grossspeicher/",
+    }:
+        return frozenset({"WebPage", "Service", "BreadcrumbList", "FAQPage"})
     if path.startswith(("/product/", "/de/produkt/")):
         return frozenset({"Product"})
     return frozenset()
@@ -378,6 +419,10 @@ def audit(parsed: dict[str, Page], cache_pages: dict[str, Page]) -> Audit:
         # at this URL; an alias's own schema is not evidence about the alias.
         if page.status != 200 or (url not in sitemap and page.final != url):
             continue
+        if page.retired_labels:
+            findings.append(
+                Finding("retired-label", url, ", ".join(page.retired_labels))
+            )
         for item in page.jsonld:
             if isinstance(item, dict) and "__parse_error__" in item:
                 findings.append(
