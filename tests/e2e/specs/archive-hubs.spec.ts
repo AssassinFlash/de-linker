@@ -57,6 +57,9 @@ for ( const path of [
 			( node: { '@type': string } ) => node[ '@type' ] === 'FAQPage'
 		);
 		if ( firstPage ) {
+			await expect(
+				page.locator( 'head meta[name="description"]' )
+			).toHaveAttribute( 'content', collection.description );
 			const questions = await page
 				.locator( '#archive-faq details' )
 				.evaluateAll( ( items ) =>

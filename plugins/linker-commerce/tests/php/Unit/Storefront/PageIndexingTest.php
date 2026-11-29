@@ -223,6 +223,24 @@ final class PageIndexingTest extends TestCase {
 		$this->assertSame( 'GoodWe Hybrid Inverters & Storage Systems | Linker', $meta->getAttribute( 'content' ) );
 	}
 
+	/** Published hub copy also replaces a non-empty SEOPress category description. */
+	public function test_category_description_uses_the_hub_only_for_a_curated_term(): void {
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		$term = new \WP_Term(
+			(object) array(
+				'taxonomy' => 'product_cat',
+				'slug'     => 'commercial-storage',
+				'term_id'  => 51,
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $term );
+		WP_Mock::userFunction( 'pll_get_term' )->andReturn( false );
+		$indexing = new PageIndexing();
+		$this->assertSame( '17 commercial battery cabinets and all-in-one C&I storage systems from GoodWe, SAJ, and Pylontech (51.5–261.25 kWh) for peak shaving, PV, and backup.', $indexing->description( 'Existing commercial category summary.' ) );
+		$term->slug = 'unlisted-term';
+		$this->assertSame( 'Existing category summary.', $indexing->description( 'Existing category summary.' ) );
+	}
+
 	/** Only brands that have products on this archive get a discovery description. */
 	public function test_brand_description_uses_the_visible_manufacturer(): void {
 		WP_Mock::userFunction( 'pll_get_term' )->andReturn( false );

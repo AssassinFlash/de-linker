@@ -75,7 +75,7 @@ final class PageIndexing {
 	}
 
 	/**
-	 * Supply missing discovery descriptions. SEOPress also uses these for Open Graph.
+	 * Use the verified hub description on product archives and fill missing discovery descriptions.
 	 *
 	 * @param string $existing Existing expanded description.
 	 */
@@ -91,12 +91,12 @@ final class PageIndexing {
 			}
 			return '' !== trim( $existing ) ? $existing : self::brand_description( $term->name );
 		}
-		if ( '' !== trim( $existing ) ) {
-			return $existing;
-		}
 		if ( $term instanceof \WP_Term && 'product_cat' === $term->taxonomy ) {
 			$hub = ArchiveHubs::for_term( $term );
 			return $hub ? ArchiveHubs::meta_description( $hub ) : $existing;
+		}
+		if ( '' !== trim( $existing ) ) {
+			return $existing;
 		}
 		if ( ComparePage::is_comparison_page() ) {
 			return __( 'Compare hybrid inverters, battery storage systems and accessories side by side by AC power, usable capacity, phase and manufacturer datasheets.', 'linker-commerce' );
