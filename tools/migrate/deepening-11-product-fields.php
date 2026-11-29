@@ -60,6 +60,15 @@ function linker_d11_spec_groups( array $groups, int $id, bool $de ): array {
 			'spec_unit'  => 'kg',
 			'spec_note'  => $de ? 'Benutzerhandbuch V0.3 nennt 33 kg.' : 'User manual V0.3 states 33 kg.',
 		);
+	} elseif ( 2003 === $id ) {
+		$group = $de ? 'Schrank & Umgebung' : 'Cabinet & Environment';
+		$label = $de ? 'Gewicht (Tonnen)' : 'Weight (tons)';
+		$row   = array(
+			'spec_label' => $de ? 'Gewicht' : 'Weight',
+			'spec_value' => '2900',
+			'spec_unit'  => 'kg',
+			'spec_note'  => $de ? 'Das Datenblatt gibt 2,9 t an.' : 'The data sheet states 2.9 t.',
+		);
 	} elseif ( 1178 === $id ) {
 		$group = $de ? 'Allgemeine Daten' : 'General data';
 		$label = $de ? 'Breite × Höhe' : 'Width × height';
@@ -86,6 +95,19 @@ function linker_d11_spec_groups( array $groups, int $id, bool $de ): array {
 		return $groups;
 	}
 	return $groups;
+}
+
+/** The published document whose second page states the L260 cabinet weight. */
+function linker_d11_l260_document(): array {
+	$catalog = Publication::catalog();
+	foreach ( $catalog['documents'] as $doc ) {
+		if ( in_array( 2003, $doc['product_ids'], true )
+			&& 'OPTIMUSL260-OMNI_20240926105739A032.pdf' === basename( $doc['url'] )
+			&& 'bb6712735d77af454a30605abc5b93542f723efe3206d73eee5d73bb086a1699' === $doc['blob_sha256'] ) {
+			return $doc;
+		}
+	}
+	throw new RuntimeException( 'The reviewed L260 data sheet is unavailable for this product.' );
 }
 
 /** Compute final logical values. The calling batch snapshots raw rows and owns writes. */
@@ -116,6 +138,7 @@ function linker_d11_product_changes(): array {
 		6520 => '2026/10/GW_Lynx-D-G2_Certificate_IEC-62619-CB.pdf',
 	);
 	$changes = array();
+	$l260    = null;
 	foreach ( $all as $canonical ) {
 		$twin = (int) pll_get_post( $canonical, 'de' );
 		if ( ! $twin || 'product' !== get_post_type( $canonical ) || 'publish' !== get_post_status( $canonical ) || $canonical !== (int) pll_get_post( $twin, 'en' ) ) {
@@ -150,6 +173,13 @@ function linker_d11_product_changes(): array {
 						$data['downloads'] = array_values( $data['downloads'] );
 					}
 				} elseif ( '_linker_documents' === $key ) {
+					$filenames = array_map( 'basename', array_column( $data, 'url' ) );
+					$curated = isset( $certs[ $canonical ] ) || array_intersect( $filenames, $files )
+						|| ( $is_b2 && in_array( 'B2-5.0-25.0-HV1HV5_datasheet_en_AU.pdf', $filenames, true ) );
+					if ( $curated && $id === $canonical && '1' !== get_post_meta( $id, '_linker_documents_managed', true ) ) {
+						// Managed lists supersede the legacy download merge. Preserve its other documents.
+						$data = Publication::document_rows( $canonical );
+					}
 					$seen = array();
 					foreach ( $data as $idx => $doc ) {
 						$file   = basename( $doc['url'] );
@@ -185,7 +215,11 @@ function linker_d11_product_changes(): array {
 							$value = strtr( $value, array( 'u00d7' => '×', 'u00b0' => '°', 'u00b1' => '±' ) );
 						}
 					} );
-				} elseif ( '_tv_b2b_figures' === $key && 2003 === $canonical && isset( $data['weight_kg'] ) && 'tons' === $data['weight_kg']['unit'] ) {
+				} elseif ( '_tv_b2b_figures' === $key && 2003 === $canonical && isset( $data['weight_kg'] ) ) {
+					$l260 ??= linker_d11_l260_document();
+					$file   = basename( $l260['url'] );
+					$data['weight_kg']['citation'] = array( 'doc' => $file, 'url' => $l260['url'], 'page' => 2 );
+					$data['weight_kg']['evidence_refs'] = array( $file . ':p2' );
 					$data['weight_kg']['value'] = '2900';
 					$data['weight_kg']['unit']  = 'kg';
 					if ( isset( $data['weight_kg']['value_de'] ) ) {
@@ -198,6 +232,12 @@ function linker_d11_product_changes(): array {
 					continue;
 				}
 				$changes[ $id ][ $key ] = linker_d11_product_value( $raw, $data );
+				if ( '_linker_documents' === $key && '1' !== get_post_meta( $id, '_linker_documents_managed', true ) ) {
+					$changes[ $id ]['_linker_documents_managed'] = '1';
+				}
+				if ( '_linker_faqs' === $key && '1' !== get_post_meta( $canonical, '_linker_faqs_managed', true ) ) {
+					$changes[ $canonical ]['_linker_faqs_managed'] = '1';
+				}
 				if ( $canonical !== $id || ! in_array( $key, array( '_linker_faqs', '_tv_b2b_figures' ), true ) ) {
 					continue;
 				}
@@ -212,6 +252,14 @@ function linker_d11_product_changes(): array {
 					$from = Publication::figure_revision( $orig[ $idx ] );
 					$to   = Publication::figure_revision( $entry );
 					$old  = $is_faq ? $from : $idx;
+					if ( 2003 === $canonical && 'weight_kg' === $idx && null !== $l260 ) {
+						$next[ $idx ] = array(
+							'document_id'     => $l260['document_id'],
+							'blob_sha256'     => $l260['blob_sha256'],
+							'figure_revision' => $to,
+						);
+						continue;
+					}
 					if ( ( $bindings[ $old ]['figure_revision'] ?? '' ) !== $from ) {
 						continue;
 					}
