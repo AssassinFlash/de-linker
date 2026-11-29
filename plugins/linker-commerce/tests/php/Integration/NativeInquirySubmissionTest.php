@@ -68,7 +68,8 @@ final class NativeInquirySubmissionTest extends IntegrationTestCase {
 			$this->assertStringStartsNotWith( '_wc_order_attribution_', $meta->key );
 		}
 
-		$_COOKIE['cookieyes-consent'] = 'consent:yes,analytics:yes,advertisement:no';
+		$_COOKIE['cookieyes-consent'] = 'consent:yes,action:yes,analytics:yes,advertisement:no';
+		$_COOKIE['lk_attr_consent']   = \Linker\Commerce\Inquiry\OrderAttribution::CONSENT_VERSION;
 		unset( $_COOKIE['wp_consent_statistics'] );
 		$_POST['wc_order_attribution_source_type']   = 'utm';
 		$_POST['wc_order_attribution_utm_medium']    = 'social';

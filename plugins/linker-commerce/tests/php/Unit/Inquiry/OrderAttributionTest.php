@@ -51,6 +51,7 @@ final class OrderAttributionTest extends TestCase {
 		try {
 			$_COOKIE = array(
 				'wp_consent_statistics' => 'allow',
+				'lk_attr_consent'       => OrderAttribution::CONSENT_VERSION,
 				'sbjs_current'          => 'typ=referral|||src=old',
 			);
 			$_POST   = array(
@@ -83,7 +84,8 @@ final class OrderAttributionTest extends TestCase {
 		try {
 			$_POST   = array();
 			$_COOKIE = array(
-				'cookieyes-consent' => 'consent:yes,analytics:yes',
+				'cookieyes-consent' => 'consent:yes,action:yes,analytics:yes',
+				'lk_attr_consent'   => OrderAttribution::CONSENT_VERSION,
 				'sbjs_current'      => 'typ=utm|||src=linkedin|||mdm=social|||cmp=ci_case_01|||cnt=(none)',
 				'sbjs_current_add'  => 'ep=https://example.org/about/?utm_source=linkedin|||rf=https://www.linkedin.com/feed/',
 				'sbjs_session'      => 'pgs=2',
@@ -104,6 +106,24 @@ final class OrderAttributionTest extends TestCase {
 			$this->assertFalse( OrderAttribution::tracking_allowed() );
 		} finally {
 			$_POST   = $post;
+			$_COOKIE = $cookies;
+		}
+	}
+
+	/** A legacy allow or older purpose receipt cannot authorize the 180-day source. */
+	public function test_previous_analytics_choice_cannot_authorize_first_touch(): void {
+		$cookies = $_COOKIE;
+		try {
+			WP_Mock::passthruFunction( 'wp_unslash' );
+			$_COOKIE = array( 'cookieyes-consent' => 'action:yes,consent:yes,analytics:yes', 'wp_consent_statistics' => 'allow' );
+			$this->assertFalse( OrderAttribution::tracking_allowed() );
+			$_COOKIE['lk_attr_consent'] = '0';
+			$this->assertFalse( OrderAttribution::tracking_allowed() );
+			$_COOKIE['lk_attr_consent'] = OrderAttribution::CONSENT_VERSION;
+			$this->assertTrue( OrderAttribution::tracking_allowed() );
+			$_COOKIE['cookieyes-consent'] = 'action:,consent:yes,analytics:yes';
+			$this->assertFalse( OrderAttribution::tracking_allowed() );
+		} finally {
 			$_COOKIE = $cookies;
 		}
 	}
@@ -150,7 +170,8 @@ final class OrderAttributionTest extends TestCase {
 		try {
 			$_POST   = array();
 			$_COOKIE = array(
-				'cookieyes-consent' => 'consent:yes,analytics:yes,advertisement:no',
+				'cookieyes-consent' => 'consent:yes,action:yes,analytics:yes,advertisement:no',
+				'lk_attr_consent'   => OrderAttribution::CONSENT_VERSION,
 				'lk_ft'             => '{"s":"chatgpt","u":"openai","l":"/about/","t":"2026-11-29T01:23:45Z"}',
 			);
 			$meta    = $this->recorded();

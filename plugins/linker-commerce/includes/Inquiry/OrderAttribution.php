@@ -17,6 +17,18 @@ use WC_Order;
 /** Applies Woo's source fields at the same boundary as the inquiry's first save. */
 final class OrderAttribution {
 
+	/** Explicit statistics permission for the disclosed 180-day inquiry source. */
+	public const CONSENT_VERSION = '1';
+
+	/** Referrer domains shared with the browser channel classifier. */
+	public const AI_HOSTS = array(
+		'chatgpt'    => array( 'chatgpt.com', 'openai.com' ),
+		'perplexity' => array( 'perplexity.ai' ),
+		'copilot'    => array( 'copilot.microsoft.com', 'edgeservices.bing.com' ),
+		'claude'     => array( 'claude.ai', 'anthropic.com' ),
+		'gemini'     => array( 'gemini.google.com' ),
+	);
+
 	/** Stored staff-facing self-report vocabulary. */
 	public const HEARD_FROM_OPTIONS = array(
 		'google'    => 'Google',
@@ -89,17 +101,16 @@ final class OrderAttribution {
 	 * @param string $utm      Campaign source.
 	 */
 	private static function channel( string $referrer, string $utm ): string {
-		$host = (string) preg_replace( '/^www\./', '', (string) wp_parse_url( $referrer, PHP_URL_HOST ) );
-		$ai   = array(
-			'chatgpt'    => array( '/(^|\.)(chatgpt\.com|openai\.com)$/', '/chatgpt|openai/' ),
-			'perplexity' => array( '/(^|\.)perplexity\.ai$/', '/perplexity/' ),
-			'copilot'    => array( '/^(copilot\.microsoft\.com|edgeservices\.bing\.com)$/', '/copilot/' ),
-			'claude'     => array( '/(^|\.)(claude\.ai|anthropic\.com)$/', '/claude|anthropic/' ),
-			'gemini'     => array( '/^gemini\.google\.com$/', '/gemini/' ),
-		);
-		foreach ( $ai as $name => [ $domain, $campaign ] ) {
-			if ( preg_match( $domain, $host ) || preg_match( $campaign, $utm ) ) {
+		$host     = (string) preg_replace( '/^www\./', '', (string) wp_parse_url( $referrer, PHP_URL_HOST ) );
+		$campaign = str_replace( array( 'openai', 'anthropic' ), array( 'chatgpt', 'claude' ), $utm );
+		foreach ( self::AI_HOSTS as $name => $domains ) {
+			if ( str_contains( $campaign, $name ) ) {
 				return $name;
+			}
+			foreach ( $domains as $domain ) {
+				if ( $host === $domain || str_ends_with( $host, '.' . $domain ) ) {
+					return $name;
+				}
 			}
 		}
 		if ( 'google' === $utm || preg_match( '/(^|\.)google\.(com|de|at|ch|dk|co\.uk)$/', $host ) ) {
@@ -120,8 +131,8 @@ final class OrderAttribution {
 	private static function apply_touchpoints( WC_Order $order, bool $consent ): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The intake validates the request; each attribution field is checked below.
 		$posted = static function ( string $key ): string {
-			$value = $_POST[ $key ] ?? '';
-			return is_string( $value ) ? trim( wp_unslash( $value ) ) : '';
+			$value = wp_unslash( $_POST[ $key ] ?? '' );
+			return is_string( $value ) ? trim( $value ) : '';
 		};
 		$raw    = $consent && is_string( $_COOKIE['lk_ft'] ?? null ) ? wp_unslash( $_COOKIE['lk_ft'] ) : '';
 		// phpcs:enable
@@ -199,6 +210,28 @@ final class OrderAttribution {
 	public static function register(): void {
 		add_action( 'wp_enqueue_scripts', array( self::class, 'hydrate_planner' ), 99 );
 		add_filter( 'wc_order_attribution_allow_tracking', '__return_false', 99 );
+		add_filter( 'script_loader_tag', array( self::class, 'hold_native' ), 10, 2 );
+	}
+
+	/**
+	 * Keep native Woo initialization pending until the visitor's choice is known.
+	 *
+	 * @param string $tag Script markup.
+	 * @param string $handle Script handle.
+	 */
+	public static function hold_native( string $tag, string $handle ): string {
+		if ( 'wc-order-attribution' !== $handle ) {
+			return $tag;
+		}
+		$script = new \WP_HTML_Tag_Processor( $tag );
+		while ( $script->next_tag( 'script' ) ) {
+			if ( is_string( $script->get_attribute( 'src' ) ) ) {
+				$script->set_attribute( 'type', 'text/plain' );
+				$script->set_attribute( 'data-linker-woo-attribution', '1' );
+				break;
+			}
+		}
+		return $script->get_updated_html();
 	}
 
 	/** Read the existing page's tracking data without counting another page view. */
@@ -211,8 +244,17 @@ final class OrderAttribution {
 		}
 		if ( wp_script_is( 'wc-order-attribution', 'enqueued' ) ) {
 			wp_dequeue_script( 'wp-consent-api-integration' );
-			// Read the live browser choice before Sourcebuster initializes on a cached page.
-			wp_scripts()->registered['wc-order-attribution']->deps[] = 'linker-attribution';
+			$root = dirname( __DIR__, 2 );
+			wp_enqueue_script(
+				'linker-woo-attribution',
+				plugins_url( 'assets/woo-attribution.js', $root . '/linker-commerce.php' ),
+				array( 'wc-order-attribution', 'linker-attribution' ),
+				substr( (string) md5_file( $root . '/assets/woo-attribution.js' ), 0, 12 ),
+				array(
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				)
+			);
 			wp_add_inline_script(
 				'wc-order-attribution',
 				"document.addEventListener('linker:inquiry-form-mounted',function(event){const fields=event.target.querySelector('wc-order-attribution-inputs');const woo=window.wc_order_attribution;if(fields && woo?.params.allowTracking && woo.getAttributionData){fields.values=woo.getAttributionData();}});",
@@ -223,8 +265,14 @@ final class OrderAttribution {
 
 	/** The explicit CMP choice takes precedence over an older WP Consent API cookie. */
 	public static function tracking_allowed(): bool {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compare a fixed purpose version.
+		if ( self::CONSENT_VERSION !== wp_unslash( $_COOKIE['lk_attr_consent'] ?? '' ) ) {
+			return false;
+		}
 		if ( isset( $_COOKIE['cookieyes-consent'] ) ) {
-			return BasicMode::statistics_allowed();
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Inspect the native CMP action token.
+			$cmp = wp_unslash( $_COOKIE['cookieyes-consent'] );
+			return is_string( $cmp ) && in_array( 'action:yes', explode( ',', $cmp ), true ) && BasicMode::statistics_allowed();
 		}
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Exact consent token comparison.
 		return 'allow' === wp_unslash( $_COOKIE['wp_consent_statistics'] ?? '' ) && function_exists( 'wp_has_consent' ) && wp_has_consent( 'statistics' );

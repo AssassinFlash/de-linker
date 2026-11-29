@@ -9,10 +9,11 @@ const html = '<form class="linker-contact-form"><div data-linker-attribution-inp
 function visit(path, referrer = '', cookies = {}, persistent = {}, tab = {}) {
 	const dom = new JSDOM(html, {url: 'https://de-linker.com' + path, ...(referrer && {referrer}), runScripts: 'outside-only'});
 	const {window} = dom;
+	window.linkerAttributionConfig = {version:'1',ai:{chatgpt:['chatgpt.com','openai.com'],perplexity:['perplexity.ai'],copilot:['copilot.microsoft.com','edgeservices.bing.com'],claude:['claude.ai','anthropic.com'],gemini:['gemini.google.com']}};
 	for (const [name, value] of Object.entries(cookies)) window.document.cookie = name + '=' + encodeURIComponent(value) + '; Path=/; Secure';
 	for (const [key, value] of Object.entries(persistent)) window.localStorage.setItem(key, value);
 	for (const [key, value] of Object.entries(tab)) window.sessionStorage.setItem(key, value);
-	window.wc_order_attribution = {params: {allowTracking: true}};
+	window.wc_order_attribution = {params: {allowTracking: false}};
 	window.eval(script);
 	return window;
 }
@@ -39,17 +40,18 @@ test('unanswered and denied landings keep only safe fields in one tab', () => {
 
 test('statistics preserves the first visit across days, recovers a missing cookie and clears on withdrawal', () => {
 	const w = visit('/?utm_source=perplexity&utm_campaign=private');
-	w.document.cookie = 'cookieyes-consent=consent:yes,analytics:yes,advertisement:no; Path=/; Secure';
-	w.linkerAttribution.onConsentChange(true);
+	w.document.cookie = 'cookieyes-consent=consent:yes,action:yes,analytics:yes,advertisement:no; Path=/; Secure';
+	w.document.cookie = 'lk_attr_consent=1; Path=/; Secure';
+	w.linkerAttribution.onConsentChange(w.linkerAttribution.choice());
 	const saved = w.localStorage.getItem('lk_ft');
 	assert.deepEqual(Object.keys(JSON.parse(saved)).sort(), ['l','r','s','t','u']);
 	assert.equal(JSON.parse(saved).s, 'perplexity');
-	const c = visit('/contact/?utm_source=bing', '', {'cookieyes-consent':'consent:yes,analytics:yes'}, {lk_ft:saved});
+	const c = visit('/contact/?utm_source=bing', '', {'cookieyes-consent':'consent:yes,action:yes,analytics:yes','lk_attr_consent':'1'}, {lk_ft:saved});
 	assert.match(c.document.cookie, /lk_ft=/);
 	assert.equal(c.localStorage.getItem('lk_ft'), saved);
 	assert.equal(fields(c).linker_attr_first_source, 'perplexity');
 	assert.equal(fields(c).linker_attr_last_source, 'bing');
-	c.document.cookie = 'cookieyes-consent=consent:yes,analytics:no; Path=/; Secure';
+	c.document.cookie = 'cookieyes-consent=consent:yes,action:yes,analytics:no; Path=/; Secure';
 	c.linkerAttribution.onConsentChange(false);
 	assert.equal(c.localStorage.length, 0);
 	assert.doesNotMatch(c.document.cookie, /lk_ft=/);
@@ -77,4 +79,35 @@ test('source classification, optional second click and forms mounted after navig
 	node.dispatchEvent(new w.Event('linker:inquiry-form-mounted', {bubbles:true}));
 	assert.equal(new w.FormData(node).get('linker_attr_first_source'), 'direct');
 	w.close();
+});
+
+test('unresolved WP consent and old analytics choices leave existing first-touch and Woo cookies untouched', () => {
+	const bridge = readFileSync(new URL('../../assets/woo-attribution.js', import.meta.url), 'utf8');
+	const old = JSON.stringify({s:'bing',r:'',u:'bing',l:'/old/',t:new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')});
+	for (const cookies of [
+		{'wp_consent_statistics':'allow','lk_attr_consent':'1'},
+		{'cookieyes-consent':'consent:yes,action:yes,analytics:yes'},
+		{'cookieyes-consent':'consent:no,action:,analytics:no'},
+	]) {
+		const w = visit('/contact/?utm_source=chatgpt', '', {...cookies,lk_ft:old,sbjs_first:'existing'}, {lk_ft:old});
+		const tag = w.document.createElement('script');
+		tag.type = 'text/plain';
+		tag.dataset.linkerWooAttribution = '1';
+		w.document.head.append(tag);
+		w.eval(bridge);
+		assert.equal(w.linkerAttribution.choice(), null);
+		assert.equal(new URLSearchParams(w.document.cookie.replaceAll('; ', '&')).get('lk_ft'),old);
+		assert.equal(w.localStorage.getItem('lk_ft'),old);
+		assert.match(w.document.cookie,/sbjs_first=existing/);
+		assert.equal(fields(w).linker_attr_first_source,'chatgpt');
+		assert.equal(tag.isConnected,true);
+		if (cookies.wp_consent_statistics) {
+			w.wp_has_consent = () => true;
+			w.document.dispatchEvent(new w.Event('wp_consent_type_defined'));
+			assert.equal(w.linkerAttribution.choice(),true);
+			assert.equal(fields(w).linker_attr_first_source,'bing');
+			assert.equal(tag.isConnected,false);
+		}
+		w.close();
+	}
 });

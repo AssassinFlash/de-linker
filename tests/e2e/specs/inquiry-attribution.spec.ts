@@ -88,13 +88,10 @@ for (const door of ['contact', 'draft'] as const) {
 			await form.locator('[name=consent]').check();
 			await waitForTurnstile(form);
 			await form.locator('[type=submit]').first().click();
-			await expect(
-				page.locator(
-					consented
-						? '.linker-contact-receipt .linker-form-success'
-						: '[role=region][aria-label="Anfrage eingegangen"]'
-				)
-			).toBeVisible();
+			const receipt = consented
+				? page.locator('.linker-contact-receipt .linker-form-success')
+				: page.getByRole('region', { name: 'Anfrage eingegangen' });
+			await expect(receipt).toBeVisible();
 			const { orders } = JSON.parse(run('read'));
 			expect(orders).toHaveLength(1);
 			const id = Number(orders[0].id);
@@ -115,12 +112,21 @@ for (const door of ['contact', 'draft'] as const) {
 				consented ? 'analytics_consented' : 'session_transient_only',
 				consented ? source : '',
 			]);
-			await test
-				.info()
-				.attach('order-attribution', {
-					body: JSON.stringify({ id, fields }, null, 2),
-					contentType: 'application/json',
-				});
+			await test.info().attach('order-attribution', {
+				body: JSON.stringify(
+					{
+						id,
+						receipt: await receipt
+							.locator('h1, h2')
+							.first()
+							.innerText(),
+						fields,
+					},
+					null,
+					2
+				),
+				contentType: 'application/json',
+			});
 			if (consented) {
 				await page.locator('.cky-banner-element').first().click();
 				await page

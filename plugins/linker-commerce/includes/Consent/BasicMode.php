@@ -134,6 +134,16 @@ final class BasicMode {
 				'strategy'  => 'defer',
 			)
 		);
+		wp_add_inline_script(
+			'linker-attribution',
+			'window.linkerAttributionConfig = ' . wp_json_encode(
+				array(
+					'version' => \Linker\Commerce\Inquiry\OrderAttribution::CONSENT_VERSION,
+					'ai'      => \Linker\Commerce\Inquiry\OrderAttribution::AI_HOSTS,
+				)
+			) . ';',
+			'before'
+		);
 		if ( ! defined( 'WP_CONSENT_API_VERSION' ) || ! defined( 'CLI_VERSION' ) ) {
 			return;
 		}

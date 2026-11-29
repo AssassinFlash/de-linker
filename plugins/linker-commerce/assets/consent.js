@@ -112,6 +112,7 @@
 			const waiting = new window.MutationObserver(function () {
 				if (connectPreferences()) {
 					waiting.disconnect();
+					renewSourceConsent();
 				}
 			});
 			waiting.observe(document.body, { childList: true, subtree: true });
@@ -152,7 +153,8 @@
 		}
 		document.cookie.split(';').forEach(function (cookie) {
 			const name = cookie.trim().split('=')[0];
-			if (!/^_ga(?:_|$)|^_cl(?:ck|sk)$|^lk_ft$|^sbjs_/.test(name)) {
+			const revokedSource = window.linkerAttribution?.choice() === false && /^(?:lk_ft$|sbjs_)/.test(name);
+			if (!revokedSource && !/^_ga(?:_|$)|^_cl(?:ck|sk)$/.test(name)) {
 				return;
 			}
 			domains.forEach(function (domain) {
@@ -293,9 +295,7 @@
 		const id = measurementId();
 		const previous = statistics;
 		statistics = allowed;
-		const woo = window.wc_order_attribution;
-		if (woo?.setOrderTracking && woo.params.allowTracking !== allowed) woo.setOrderTracking(allowed);
-		window.linkerAttribution?.onConsentChange(allowed);
+		if (window.linkerAttribution) window.linkerAttribution.onConsentChange(window.linkerAttribution.choice());
 		if (id) window['ga-disable-' + id] = optedOut || !allowed;
 		if (allowed) {
 			releaseTag();
@@ -310,8 +310,39 @@
 	document.addEventListener('DOMContentLoaded', function () {
 		if (cookieAllowsAnalytics()) setStatistics(true);
 	});
+	let confirmingSource = false;
+	let renewalShown = false;
+	function currentDisclosure() {
+		const category = document.querySelector('#ckyDetailCategoryanalytics [data-cky-tag="detail-category-description"]');
+		return category?.textContent.includes('lk_ft') || false;
+	}
+	function renewSourceConsent() {
+		const version = window.linkerAttributionConfig?.version;
+		const flags = cookieValue('cookieyes-consent').split(',');
+		if (!version || renewalShown || !currentDisclosure() || !flags.includes('action:yes') || !cookieAllowsAnalytics() || cookieValue('lk_attr_consent') === version) return;
+		if (typeof window.revisitCkyConsent === 'function') {
+			renewalShown = true;
+			window.revisitCkyConsent();
+		}
+	}
+	document.addEventListener('click', event => {
+		const button = event.target.closest?.('[data-cky-tag]');
+		if (!event.isTrusted || !['accept-button', 'detail-accept-button', 'detail-save-button'].includes(button?.dataset.ckyTag) || !currentDisclosure()) return;
+		confirmingSource = true;
+		queueMicrotask(() => { confirmingSource = false; });
+	}, true);
+	document.addEventListener('DOMContentLoaded', renewSourceConsent);
 	document.addEventListener('cookieyes_consent_update', function (event) {
 		const accepted = event.detail?.accepted;
+		const flags = cookieValue('cookieyes-consent').split(',');
+		const version = window.linkerAttributionConfig?.version;
+		if (version && flags.includes('action:yes')) {
+			if (confirmingSource && currentDisclosure() && cookieAllowsAnalytics() && accepted?.includes('analytics')) {
+				document.cookie = 'lk_attr_consent=' + version + '; Path=/; SameSite=Lax; Secure; Max-Age=15552000';
+			} else if (!cookieAllowsAnalytics() && cookieValue('lk_attr_consent')) {
+				document.cookie = 'lk_attr_consent=; Path=/; SameSite=Lax; Secure; Max-Age=0';
+			}
+		}
 		setStatistics(cookieValue('cookieyes-consent') ? cookieAllowsAnalytics() : Array.isArray(accepted) && accepted.includes('analytics'), true);
 	}, true);
 	document.addEventListener('wp_listen_for_consent_change', function (event) {
