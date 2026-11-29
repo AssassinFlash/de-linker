@@ -1754,7 +1754,8 @@ final class ProductShortcodes {
 		$kind    = Materials::contract_type( (string) Materials::identity( $product )['kind'] );
 		$storage = in_array( $kind, array( 'battery', 'system' ), true );
 		if ( ! $storage && 'commercial' !== SelectionFacts::for_product( $id )->application ) {
-			return '';
+			$matrix = self::matrix_link( $view['brand'], true );
+			return '' === $matrix ? '' : '<nav class="pdp-block sf-container pdp-compatibility-actions">' . $matrix . '</nav>';
 		}
 		$model  = (string) $view['model'];
 		$prompt = $storage
@@ -1803,10 +1804,14 @@ final class ProductShortcodes {
 	 * Render the published local matrix entries.
 	 *
 	 * @param string $brand Optional product brand.
+	 * @param bool   $require_brand Only show the accessory navigation when its brand page exists.
 	 */
-	private static function matrix_link( string $brand = '' ): string {
+	private static function matrix_link( string $brand = '', bool $require_brand = false ): string {
 		$url       = PageUrls::translated( 'inverter-battery-compatibility' );
 		$brand_url = BrandCompatibilityProfiles::url( $brand );
+		if ( $require_brand && '' === $brand_url ) {
+			return '';
+		}
 		/* translators: %s: manufacturer name. */
 		$link = '' === $brand_url ? '' : '<a class="pdp-matrix-link" href="' . esc_url( $brand_url ) . '">' . esc_html( sprintf( __( '%s compatibility', 'linker-commerce' ), $brand ) ) . '</a>';
 		return '' === $url ? $link : $link . '<a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
