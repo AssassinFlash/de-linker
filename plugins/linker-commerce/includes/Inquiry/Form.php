@@ -31,6 +31,7 @@ final class Form {
 	 * Registers the form and its escaped data tags.
 	 */
 	public function register(): void {
+		add_shortcode( 'linker_inquiry_heard_from', fn (): string => OrderAttribution::heard_from_fieldset( (string) ( $this->flash['fields']['heard_from'] ?? '' ), 'inquiry' ) );
 		add_shortcode( 'linker_inquiry_billing', fn (): string => BillingFields::render( $this->flash['fields']['billing'] ?? array() ) );
 		add_shortcode( 'linker_inquiry_restriction', array( new \Linker\Commerce\Presentation\LoginGate(), 'restricted_notice' ) );
 		add_shortcode( 'linker_inquiry_form', array( $this, 'render' ) );
@@ -324,7 +325,7 @@ final class Form {
 		if ( '1' === ( $previous['linker_inquiry_receipt_only'] ?? '' ) ) {
 			$binding .= '<input type="hidden" name="linker_inquiry_receipt_only" value="1" />';
 		}
-		return $binding . '<wc-order-attribution-inputs></wc-order-attribution-inputs><input type="hidden" name="action" value="linker_inquiry" /><input type="hidden" name="lang" value="' . esc_attr( $language ) . '" />'
+		return $binding . '<wc-order-attribution-inputs></wc-order-attribution-inputs><div class="lk-attr-inputs" data-linker-attribution-inputs hidden></div><input type="hidden" name="action" value="linker_inquiry" /><input type="hidden" name="lang" value="' . esc_attr( $language ) . '" />'
 		. '<input type="hidden" name="linker_inquiry_retained" value="' . ( array() !== (array) ( $this->flash['fields'] ?? array() ) ? '1' : '0' ) . '" />'
 		. '<input type="hidden" name="linker_draft_hash" value="' . $this->value( array( 'key' => 'draft-hash' ) ) . '" />'
 		. wp_nonce_field( Handler::nonce_action( $project, $transfer ), Handler::NONCE, true, false ) . PublicGuard::fields();

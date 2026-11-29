@@ -10,7 +10,6 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\PageUrls;
-use Linker\Commerce\Presentation\BlogShortcodes;
 
 /** SEOPress renders Open Graph before Twitter in the same page head. */
 final class SocialCards {
@@ -31,6 +30,7 @@ final class SocialCards {
 	/** Register the homepage verification tag and social preview filters. */
 	public function register(): void {
 		add_action( 'wp_head', array( $this, 'domain_verification' ), 1 );
+		add_action( 'wp_head', array( $this, 'not_found_card' ), 1 );
 		add_filter( 'seopress_social_og_type', array( $this, 'open_graph_type' ) );
 		add_filter( 'site_icon_meta_tags', array( $this, 'site_icons' ) );
 		add_filter( 'seopress_social_twitter_card_summary', array( $this, 'summary' ), 10, 0 );
@@ -94,45 +94,94 @@ final class SocialCards {
 	}
 
 	/**
-	 * Preserve a dedicated share image or choose the artwork for this surface.
+	 * Published JPEGs indexed by their canonical page paths.
 	 *
-	 * @param string $html Image meta tags, or a raw URL in SEOPress's image service.
+	 * @return array<string,array{file:string,alt:string,width:int,height:int,mime:string}>
+	 */
+	public static function manifest_by_path(): array {
+		static $by_path = null;
+		if ( null === $by_path ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- The reviewed publication manifest ships with the plugin.
+			$manifest = json_decode( (string) file_get_contents( dirname( __DIR__, 2 ) . '/data/og-cards-manifest.json' ), true, 512, JSON_THROW_ON_ERROR );
+			$by_path  = array();
+			foreach ( $manifest['urls'] as $entry ) {
+				$by_path[ '/' . ltrim( trailingslashit( $entry['path'] ), '/' ) ] = $entry;
+			}
+		}
+		return $by_path;
+	}
+
+	/**
+	 * Resolve the queried object's canonical card, including subsequent archive pages.
+	 *
+	 * @return array{url:string,alt:string,width:int,height:int,mime:string}
+	 */
+	public function resolve_card_for_request(): array {
+		$lang = function_exists( 'pll_current_language' ) && 'de' === pll_current_language() ? 'de' : 'en';
+		$url  = '';
+		if ( is_front_page() ) {
+			$url = PageUrls::home();
+		} elseif ( is_home() ) {
+			$id = (int) get_option( 'page_for_posts' );
+			if ( $id && 'de' === $lang ) {
+				$id = PageUrls::twin( $id, $lang );
+			}
+			$url = $id ? (string) get_permalink( $id ) : '';
+		} elseif ( function_exists( 'is_shop' ) && is_shop() ) {
+			$url = wc_get_page_permalink( 'shop' );
+		} elseif ( is_singular() ) {
+			$url = (string) get_permalink( get_queried_object_id() );
+		} elseif ( is_category() || is_tax() ) {
+			$term = get_queried_object();
+			if ( $term instanceof \WP_Term ) {
+				$link = 'product_brand' === $term->taxonomy ? PageUrls::brand_archive( $term->slug, $lang ) : get_term_link( $term );
+				$url  = is_string( $link ) ? $link : '';
+			}
+		}
+		if ( '' === $url ) {
+			$url = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		}
+		$path  = (string) wp_parse_url( $url, PHP_URL_PATH );
+		$path  = (string) preg_replace( '#/(?:page|seite)/[0-9]+/?$#', '/', $path );
+		$path  = '/' . ltrim( trailingslashit( $path ), '/' );
+		$cards = self::manifest_by_path();
+		if ( isset( $cards[ $path ] ) ) {
+			$entry = $cards[ $path ];
+		} else {
+			$entry = $cards[ 'de' === $lang ? '/de/' : '/' ];
+			if ( is_home() || is_category() || is_singular( 'post' ) ) {
+				$entry['file'] = 'cards/hubs/blog-' . $lang . '.jpg';
+			}
+		}
+		return array(
+			'url'    => plugins_url( 'assets/social/' . $entry['file'], dirname( __DIR__, 2 ) . '/linker-commerce.php' ),
+			'alt'    => $entry['alt'],
+			'width'  => $entry['width'],
+			'height' => $entry['height'],
+			'mime'   => $entry['mime'],
+		);
+	}
+
+	/**
+	 * Select the manifest image for the head while preserving the raw URL contract used by SEOPress.
+	 *
+	 * @param string $html Image meta tags or the underlying SEOPress image service URL.
 	 */
 	public function open_graph( string $html ): string {
 		if ( '' !== $html && ! str_starts_with( ltrim( $html ), '<' ) ) {
 			return $html;
 		}
-		if ( is_home() || is_category() ) {
-			return $this->artwork( 'blog' );
+		$card            = $this->resolve_card_for_request();
+		$this->image_url = $card['url'];
+		$tags            = array( '<meta property="og:image" content="' . esc_url( $card['url'] ) . '">' );
+		if ( str_starts_with( $card['url'], 'https://' ) ) {
+			$tags[] = '<meta property="og:image:secure_url" content="' . esc_url( $card['url'] ) . '">';
 		}
-
-		$url       = self::meta_content( $html, 'og:image' );
-		$dedicated = '' !== $url && ! str_contains( $url, '/linker-logo-full.png' ) && ! str_contains( $url, '/og-linker-default-1200x630.jpg' )
-			&& ! str_ends_with( $url, '/linker-social/og-linker-default.jpg' );
-		$story     = is_singular( 'post' );
-		if ( $story || is_singular( 'product' ) ) {
-			$post_id = (int) get_queried_object_id();
-			$id      = (int) get_post_thumbnail_id( $post_id );
-			$alt     = $story ? BlogShortcodes::cover_alt( $post_id, $id ) : ProductImageAlt::main( $post_id, get_the_title( $post_id ) );
-			if ( ! $dedicated ) {
-				// SEOPress's global default otherwise masks the post or product's own cover.
-				$src = $id ? wp_get_attachment_image_src( $id, 'full' ) : false;
-				if ( $src ) {
-					return $this->image_tags( $src[0], $src[1], $src[2], $alt );
-				}
-				return $this->artwork( $story ? 'blog' : 'default' );
-			}
-			$html = (string) preg_replace( '/<meta property="og:image:alt" content="[^"]*"\s*\/?>\s*/i', '', $html );
-			$html = rtrim( $html ) . "\n" . '<meta property="og:image:alt" content="' . esc_attr( $alt ) . '">' . "\n";
-		} else {
-			$width  = (int) self::meta_content( $html, 'og:image:width' );
-			$height = (int) self::meta_content( $html, 'og:image:height' );
-			if ( ! $dedicated || $width < 1200 || $height < 1 || $width <= $height ) {
-				return $this->artwork( 'default' );
-			}
-		}
-		$this->image_url = $url;
-		return $html;
+		$tags[] = '<meta property="og:image:type" content="' . esc_attr( $card['mime'] ) . '">';
+		$tags[] = '<meta property="og:image:width" content="' . $card['width'] . '">';
+		$tags[] = '<meta property="og:image:height" content="' . $card['height'] . '">';
+		$tags[] = '<meta property="og:image:alt" content="' . esc_attr( $card['alt'] ) . '">';
+		return implode( "\n", $tags ) . "\n";
 	}
 
 	/**
@@ -141,55 +190,20 @@ final class SocialCards {
 	 * @param string $html Twitter tag, or a raw URL from SEOPress.
 	 */
 	public function twitter_image( string $html ): string {
-		if ( '' === $this->image_url || ( '' !== $html && ! str_starts_with( ltrim( $html ), '<' ) ) ) {
+		if ( '' !== $html && ! str_starts_with( ltrim( $html ), '<' ) ) {
 			return $html;
+		}
+		if ( '' === $this->image_url ) {
+			$this->image_url = $this->resolve_card_for_request()['url'];
 		}
 		return '<meta name="twitter:image" content="' . esc_url( $this->image_url ) . '">';
 	}
 
-	/**
-	 * SEOPress emits a property and an escaped content attribute for each tag.
-	 *
-	 * @param string $html     Open Graph tags.
-	 * @param string $property SEOPress property name.
-	 */
-	private static function meta_content( string $html, string $property ): string {
-		return preg_match( '/<meta property="' . preg_quote( $property, '/' ) . '" content="([^"]*)"/', $html, $matches ) ? html_entity_decode( $matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : '';
-	}
-
-	/**
-	 * Resolve the registered artwork, including the interval before media import.
-	 *
-	 * @param string $kind Site or journal artwork.
-	 */
-	private function artwork( string $kind ): string {
-		$id  = (int) get_option( 'linker_social_' . $kind . '_og_attachment_id' );
-		$url = $id ? wp_get_attachment_url( $id ) : false;
-		if ( ! $url ) {
-			$url = plugins_url( 'assets/social/og-linker-' . $kind . '-1200x630.jpg', dirname( __DIR__, 2 ) . '/linker-commerce.php' );
+	/** SEOPress omits its image and summary tags from the native 404 template. */
+	public function not_found_card(): void {
+		if ( is_404() ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Card URLs and text are escaped when building these tags.
+			echo $this->open_graph( '' ) . $this->summary() . "\n" . $this->twitter_image( '' ) . "\n";
 		}
-		return $this->image_tags( $url, 1200, 630, self::ARTWORK[ $kind ] );
-	}
-
-	/**
-	 * Build the image group from one source so URL, dimensions and alt match.
-	 *
-	 * @param string $url    Public image URL.
-	 * @param int    $width  Actual pixel width.
-	 * @param int    $height Actual pixel height.
-	 * @param string $alt    Attachment or card description.
-	 */
-	private function image_tags( string $url, int $width, int $height, string $alt ): string {
-		$this->image_url = $url;
-		$tags            = array( '<meta property="og:image" content="' . esc_url( $url ) . '">' );
-		if ( str_starts_with( $url, 'https://' ) ) {
-			$tags[] = '<meta property="og:image:secure_url" content="' . esc_url( $url ) . '">';
-		}
-		$tags[] = '<meta property="og:image:width" content="' . $width . '">';
-		$tags[] = '<meta property="og:image:height" content="' . $height . '">';
-		if ( '' !== $alt ) {
-			$tags[] = '<meta property="og:image:alt" content="' . esc_attr( $alt ) . '">';
-		}
-		return implode( "\n", $tags ) . "\n";
 	}
 }

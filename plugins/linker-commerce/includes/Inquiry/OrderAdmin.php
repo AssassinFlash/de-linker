@@ -78,6 +78,39 @@ final class OrderAdmin {
 	}
 
 	/**
+	 * Show the voluntarily submitted attribution in the Woo order details.
+	 *
+	 * @param \WC_Order $order Inquiry.
+	 */
+	public function attribution( \WC_Order $order ): void {
+		$tier = $order->get_meta( '_linker_attribution_consent_tier' );
+		if ( '' === $tier ) {
+			return;
+		}
+		echo '<div class="form-field form-field-wide"><strong>' . esc_html__( 'Inquiry attribution', 'linker-commerce' ) . '</strong><dl>';
+		foreach ( array(
+			'first' => __( 'First touch', 'linker-commerce' ),
+			'last'  => __( 'Last touch', 'linker-commerce' ),
+		) as $touch => $label ) {
+			$values = array();
+			foreach ( array( 'source', 'referrer', 'utm_source', 'landing_url', 'ts' ) as $key ) {
+				$value = $order->get_meta( '_linker_' . $touch . '_' . $key );
+				if ( is_string( $value ) && '' !== $value ) {
+					$values[] = $value;
+				}
+			}
+			if ( $values ) {
+				echo '<dt>' . esc_html( $label ) . '</dt><dd>' . esc_html( implode( ' · ', $values ) ) . '</dd>';
+			}
+		}
+		$heard = $order->get_meta( '_linker_heard_from' );
+		if ( $heard ) {
+			echo '<dt>' . esc_html__( 'How did you hear about Linker?', 'linker-commerce' ) . '</dt><dd>' . esc_html( $heard ) . '</dd>';
+		}
+		echo '</dl></div>';
+	}
+
+	/**
 	 * Adds the conversation summary box to both order screens (#244).
 	 */
 	public function register_summary_box(): void {

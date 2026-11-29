@@ -177,7 +177,7 @@ final class ModuleTest extends TestCase {
 		// Data shortcodes across the product, checkout, comparison,
 		// library, account and blog families, including the product's configurator
 		// entry and the FAQ section's scoped rows.
-		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 92 ) );
+		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 94 ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_loop_add_to_cart_args', array( $products, 'loop_cart_attributes' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $account, 'template' ), 20, 2 );
 		WP_Mock::expectFilterAdded( 'pre_get_document_title', array( $blog, 'empty_search_title' ), 60 );
@@ -236,6 +236,8 @@ final class ModuleTest extends TestCase {
 		$cards = new AnyInstance( SocialCards::class );
 		// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
 		WP_Mock::expectActionAdded( 'wp_head', array( $cards, 'domain_verification' ), 1 );
+		// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
+		WP_Mock::expectActionAdded( 'wp_head', array( $cards, 'not_found_card' ), 1 );
 		WP_Mock::expectFilterAdded( 'seopress_social_twitter_card_site', '__return_empty_string' );
 		foreach ( array(
 			'seopress_social_og_type'              => 'open_graph_type',

@@ -74,6 +74,7 @@ final class BlogShortcodesTest extends TestCase {
 	public function test_register_adds_the_blog_shortcodes(): void {
 		$codes = new BlogShortcodes();
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_blog_equipment_links', array( $codes, 'equipment_links' ) )->once();
+		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_blog_verified_badge', array( $codes, 'verified_badge' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_blog_cover_image', array( $codes, 'cover_image' ) )->once();
 		WP_Mock::userFunction(
 			'add_shortcode',
@@ -153,6 +154,47 @@ final class BlogShortcodesTest extends TestCase {
 		$this->assertSame( '', $codes->author() );
 		$this->assertSame( '<span>Guest Editor</span>', $codes->author( array( 'view' => 'byline' ) ) );
 		$this->assertSame( '<a class="reader-author-byline" href="#tv-blog-author">Chester John</a>', $codes->author( array( 'view' => 'byline' ) ) );
+	}
+
+	/**
+	 * The localized reviewer strip uses the guide's native revision day.
+	 *
+	 * @dataProvider review_dates
+	 * @param string $language Locale.
+	 * @param string $formatted Expected date.
+	 */
+	public function test_review_badge( string $language, string $formatted ): void {
+		$post                  = $this->post( 551, 'System design', 'system-design' );
+		$post->post_author     = '12';
+		$author                = new WP_User();
+		$author->user_nicename = 'chester-john';
+		$path                  = 'de' === $language ? '/de/ueber-uns/chester-john/' : '/about/chester-john/';
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
+		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( true );
+		WP_Mock::userFunction( 'get_userdata' )->with( 12 )->andReturn( $author );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $language );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'about/chester-john' )->andReturn( $post );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturn( 552 );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( $path );
+		WP_Mock::userFunction( 'get_post_modified_time' )->with( 'U', true, $post )->andReturn( 1795910400 );
+		WP_Mock::userFunction( 'wp_date' )->andReturnUsing( static fn( $format, $time ) => gmdate( $format, $time ) );
+		$codes = new BlogShortcodes();
+		$html  = $codes->verified_badge();
+		$this->assertStringContainsString( '<time datetime="2026-11-29">' . $formatted . '</time>', $html );
+		$this->assertStringContainsString( '<a href="' . $path . '">Chester John</a>', $html );
+		$author->user_nicename = 'guest';
+		$this->assertSame( '', $codes->verified_badge() );
+	}
+
+	/** Native display dates by locale.
+	 *
+	 * @return array<string,array{string,string}>
+	 */
+	public static function review_dates(): array {
+		return array(
+			'English' => array( 'en', 'Nov 29, 2026' ),
+			'German'  => array( 'de', '29.11.2026' ),
+		);
 	}
 
 	/** A personal byline offers the same three expert profiles as the Contact page. */

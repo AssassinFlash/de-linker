@@ -92,7 +92,10 @@ final class ProductImagePresentationTest extends IntegrationTestCase {
 			}
 			$expected = 'GoodWe GW50K-ET-10 — 50 kW, ' . ( 'de' === $language ? 'dreiphasig, Wechselrichter' : 'three-phase, Inverters' );
 			$this->assertSame( $expected, $alts['main'] ?? null );
-			$this->assertSame( $expected, $alts['og'] ?? null );
+			$card_alt = 'de' === $language
+				? 'GoodWe GW50K-ET-10 — 50 kW dreiphasiger Hybrid-Wechselrichter · Photovoltaik & Speicher | Linker'
+				: 'GoodWe GW50K-ET-10 — 50 kW Three-Phase Hybrid Inverter · PV & Energy Storage | Linker';
+			$this->assertSame( $card_alt, $alts['og'] ?? null );
 			$this->assertSame( $expected . ( 'de' === $language ? ' — weitere Produktansicht' : ' — alternate product view' ), $alts['secondary'] ?? null );
 		}
 	}

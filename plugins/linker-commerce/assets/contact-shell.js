@@ -28,7 +28,9 @@ for (const form of document.querySelectorAll('form[data-linker-contact-shell="1"
 	}
 
 	for (const event of ['focusin', 'pointerdown', 'input']) {
-		form.addEventListener(event, hydrate);
+		form.addEventListener(event, interaction => {
+			if (!interaction.target?.closest?.('.lk-heard-from')) hydrate();
+		});
 	}
 	form.addEventListener('submit', async event => {
 		if (form.dataset.linkerContactReady === '1' && nonce.value && requestId.value) return;

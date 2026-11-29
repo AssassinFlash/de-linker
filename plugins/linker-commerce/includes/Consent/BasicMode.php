@@ -107,10 +107,11 @@ final class BasicMode {
 	}
 
 	/** CookieYes stores comma-separated categories in the same first-party cookie on every page. */
-	private static function statistics_allowed(): bool {
+	public static function statistics_allowed(): bool {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Comparing an exact CMP category; no request text is stored or printed.
 		$choice = isset( $_COOKIE['cookieyes-consent'] ) && is_string( $_COOKIE['cookieyes-consent'] ) ? wp_unslash( $_COOKIE['cookieyes-consent'] ) : '';
-		return in_array( 'analytics:yes', explode( ',', $choice ), true );
+		$flags  = explode( ',', $choice );
+		return in_array( 'analytics:yes', $flags, true ) && ! in_array( 'analytics:no', $flags, true ) && ! in_array( 'consent:no', $flags, true );
 	}
 
 	/** Supply SEOPress's enabled project to the consent bridge without starting its tracker. */
@@ -122,6 +123,27 @@ final class BasicMode {
 
 	/** Enqueues before Site Kit's consent-update listener. */
 	public function enqueue_withdrawal(): void {
+		$root = dirname( __DIR__, 2 );
+		wp_enqueue_script(
+			'linker-attribution',
+			plugins_url( 'assets/attribution.js', $root . '/linker-commerce.php' ),
+			array(),
+			substr( (string) md5_file( $root . '/assets/attribution.js' ), 0, 12 ),
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+		wp_add_inline_script(
+			'linker-attribution',
+			'window.linkerAttributionConfig = ' . wp_json_encode(
+				array(
+					'version' => \Linker\Commerce\Inquiry\OrderAttribution::CONSENT_VERSION,
+					'ai'      => \Linker\Commerce\Inquiry\OrderAttribution::AI_HOSTS,
+				)
+			) . ';',
+			'before'
+		);
 		if ( ! defined( 'WP_CONSENT_API_VERSION' ) || ! defined( 'CLI_VERSION' ) ) {
 			return;
 		}
@@ -203,9 +225,7 @@ final class BasicMode {
 	}
 
 	/**
-	 * Woo's marketing category means local order-source attribution here.
-	 * It does not authorize Google advertising features, which this site
-	 * does not use. Statistics continues to control analytics_storage.
+	 * Statistics controls analytics storage. Google advertising stays disabled.
 	 *
 	 * @param array<string, string[]> $map Consent categories.
 	 * @return array<string, string[]>

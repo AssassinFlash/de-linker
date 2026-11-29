@@ -350,7 +350,7 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://example.org/plugin/assets/chester-john.webp' );
 		WP_Mock::userFunction( 'trailingslashit' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
-		WP_Mock::userFunction( 'get_page_by_path' )->with( 'about' )->andReturn( new WP_Post( (object) array( 'ID' => 10 ) ) );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'about/chester-john' )->andReturn( new WP_Post( (object) array( 'ID' => 10 ) ) );
 		WP_Mock::userFunction( 'pll_get_post' )->with( 10, 'de' )->andReturn( 11 );
 		WP_Mock::userFunction( 'get_permalink' )->with( 'de' === $language ? 11 : 10 )->andReturn( $about );
 		$schema  = new PageSchema();
@@ -371,6 +371,8 @@ final class PageSchemaTest extends TestCase {
 		$this->assertSame( $about, $node['author']['url'] );
 		$this->assertSame( 'https://example.org/#chester-john', $node['author']['@id'] );
 		$this->assertSame( $role, $node['author']['jobTitle'] );
+		$this->assertContains( 'ZEREZ-ID (NELEV § 4)', $node['author']['knowsAbout'] );
+		$this->assertContains( 'VDE-AR-N 4110', $node['author']['knowsAbout'] );
 		$this->assertSame( 'https://example.org/#organization', $node['author']['worksFor']['@id'] );
 		$this->assertSame( ContactChannels::chester_same_as(), $node['author']['sameAs'] );
 		$this->assertSame( array( '@id' => 'https://example.org/#organization' ), $node['publisher'] );
@@ -436,8 +438,8 @@ final class PageSchemaTest extends TestCase {
 	 */
 	public static function public_languages(): array {
 		return array(
-			'English' => array( 'en', 'https://example.org/', 'https://example.org/about/', 'Storage Solutions Specialist' ),
-			'German'  => array( 'de', 'https://example.org/de/', 'https://example.org/de/ueber-uns/', 'Spezialist für Speicherlösungen' ),
+			'English' => array( 'en', 'https://example.org/', 'https://example.org/about/chester-john/', 'Storage Solutions Specialist' ),
+			'German'  => array( 'de', 'https://example.org/de/', 'https://example.org/de/ueber-uns/chester-john/', 'Spezialist für Speicherlösungen' ),
 		);
 	}
 
@@ -470,6 +472,7 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'get_the_title' )->with( 10 )->andReturn( 'About' );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( $root );
 		WP_Mock::userFunction( 'get_page_by_path' )->with( 'about' )->andReturn( new WP_Post( (object) array( 'ID' => 10 ) ) );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'about/chester-john' )->andReturn( new WP_Post( (object) array( 'ID' => 10 ) ) );
 		WP_Mock::userFunction( 'pll_get_post' )->with( 10, 'de' )->andReturn( 10 );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
 		WP_Mock::userFunction( 'pll_home_url' )->andReturn( $home );

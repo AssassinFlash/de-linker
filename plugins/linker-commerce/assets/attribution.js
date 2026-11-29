@@ -1,0 +1,112 @@
+(() => {
+	'use strict';
+	const slot = '[data-linker-attribution-inputs]';
+	const config = window.linkerAttributionConfig;
+	if (!config) return;
+	const lifetime = 15552000;
+	const local = 'localStorage', session = 'sessionStorage';
+
+	function store(area, key, value) {
+		try {
+			const storage = window[area];
+			if (value === undefined) return JSON.parse(storage.getItem(key));
+			if (value === null) storage.removeItem(key);
+			else storage.setItem(key, JSON.stringify(value));
+		} catch { }
+	}
+	function cookie(key) {
+		const hit = document.cookie.match('(?:^|; )' + key + '=([^;]*)');
+		try { return hit && decodeURIComponent(hit[1]); } catch { return ''; }
+	}
+	function choice() {
+		const cmp = cookie('cookieyes-consent');
+		if (cmp !== null) {
+			const flags = cmp.split(',');
+			if (!flags.includes('action:yes')) return null;
+			if (flags.includes('consent:no') || flags.includes('analytics:no')) return false;
+			return (flags.includes('analytics:yes') && cookie('lk_attr_consent') === config.version) || null;
+		}
+		const bridge = cookie('wp_consent_statistics');
+		if (bridge === 'deny') return false;
+		return (bridge === 'allow' && window.wp_has_consent?.('statistics') && cookie('lk_attr_consent') === config.version) || null;
+	}
+	function persist(value, age) {
+		document.cookie = 'lk_ft=' + value + '; Path=/; SameSite=Lax; Secure; Max-Age=' + age;
+	}
+	function channel(host, token) {
+		token = token.replace('openai', 'chatgpt').replace('anthropic', 'claude');
+		for (const [name, domains] of Object.entries(config.ai)) {
+			if (token.includes(name) || domains.some(d => host === d || host.endsWith('.' + d))) return name;
+		}
+		if (/(^|\.)google\.(com|de|at|ch|dk|co\.uk)$/.test(host) || token === 'google' || query.has('gclid')) return 'google';
+		if (/(^|\.)bing\.com$/.test(host) || token === 'bing' || query.has('msclkid')) return 'bing';
+		return token ? 'utm' : host ? 'referral' : 'direct';
+	}
+	const query = new URLSearchParams(location.search);
+	const u = (query.get('utm_source') || '').toLowerCase().match(/^[a-z0-9._~-]{1,64}$/)?.[0] || '';
+	let r = '', host = '';
+	if (document.referrer) {
+		const ref = new URL(document.referrer);
+		host = ref.hostname.replace(/^www\./, '');
+		if ([location.hostname.replace(/^www\./, ''), 'de-linker.com'].includes(host) || !/^https?:$/.test(ref.protocol) || ref.username || ref.password) host = '';
+		else r = ref.origin + '/';
+	}
+	const l = /@|%40/i.test(location.pathname) ? '' : location.pathname.slice(0, 300);
+	const entry = { s: channel(host, u), r, u, l };
+	const tab = store(session, 'lk_tt') || { first: entry, last: entry };
+	if (entry.s !== 'direct') tab.last = entry;
+	let first, last, consented;
+
+	function update(consent) {
+		if (consent === false && (consented || cookie('lk_ft') || store(local, 'lk_ft'))) {
+			persist('', 0);
+			store(local, 'lk_ft', null);
+			store(session, 'lk_lt', null);
+			tab.first = tab.last = entry;
+		}
+		first = tab.first;
+		last = tab.last;
+		if (consent === true) {
+			const mirror = store(local, 'lk_ft');
+			let saved = mirror;
+			try { saved = JSON.parse(cookie('lk_ft')) || mirror; } catch { }
+			let age = lifetime - Math.floor((Date.now() - Date.parse(saved?.t)) / 1000);
+			if (!(age > 0 && age <= lifetime)) {
+				saved = { ...first, t: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') };
+				age = lifetime;
+			}
+			first = saved;
+			const value = JSON.stringify(first);
+			if (cookie('lk_ft') !== value) persist(encodeURIComponent(value), age);
+			if (JSON.stringify(mirror) !== value) store(local, 'lk_ft', first);
+			if (entry.s === 'direct') last = store(session, 'lk_lt') || last;
+			store(session, 'lk_lt', last);
+		}
+		consented = consent;
+		window.linkerWooConsent?.(consent);
+		store(session, 'lk_tt', tab);
+		document.querySelectorAll(slot).forEach(hydrate);
+	}
+	function hydrate(container) {
+		if (!container) return;
+		container.replaceChildren();
+		for (const [touch, row] of [['first', first], ['last', last]]) {
+			const fields = {source: row.s, referrer: row.r, utm_source: row.u, landing_url: row.l};
+			if (touch === 'first') fields.ts = row.t || '';
+			for (const [key, value] of Object.entries(fields)) {
+				container.append(Object.assign(document.createElement('input'), {type: 'hidden', name: 'linker_attr_' + touch + '_' + key, value}));
+			}
+		}
+	}
+	window.linkerAttribution = { onConsentChange: () => update(choice()), choice };
+	update(choice());
+	document.addEventListener('DOMContentLoaded', () => document.querySelectorAll(slot).forEach(hydrate));
+	document.addEventListener('linker:inquiry-form-mounted', e => hydrate(e.target.querySelector(slot)));
+	document.addEventListener('click', ({target}) => {
+		if (!target.matches?.('.lk-heard-from input')) return;
+		const set = target.closest('fieldset').dataset;
+		target.checked = set.selected !== target.value;
+		set.selected = target.checked ? target.value : '';
+	});
+	document.addEventListener('submit', e => { if (e.target.querySelector(slot)) update(choice()); }, true);
+})();

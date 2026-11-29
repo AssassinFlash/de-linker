@@ -61,6 +61,7 @@ final class Module {
 		$this->library->register();
 		( new CompatibilityMatrixPage() )->register();
 		( new ComplianceHubPage() )->register();
+		( new ExpertProfilePage() )->register();
 		add_shortcode( 'linker_solution_matrices', array( SolutionMatrices::class, 'render' ) );
 		$this->account->register();
 		$this->blog->register();

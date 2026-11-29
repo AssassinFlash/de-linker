@@ -112,6 +112,12 @@ final class GermanTitlesTest extends TestCase {
 		$this->assertStringContainsString( '<meta property="og:image:alt" content="Gewerbespeicher">', $titles->social_image_alt( '<meta property="og:image" content="https://example.org/product.webp">' ) );
 	}
 
+	/** SocialCards owns the localized alt of a published manifest image, even on a German page. */
+	public function test_manifest_card_keeps_its_own_german_alt(): void {
+		$tags = '<meta property="og:image" content="https://example.org/wp-content/plugins/linker-commerce/assets/social/cards/hubs/default-de.jpg"><meta property="og:image:alt" content="Heim- und Gewerbespeicher in Barleben">';
+		self::assertSame( $tags, ( new GermanTitles( new Languages() ) )->social_image_alt( $tags ) );
+	}
+
 	/** Site and journal artwork carry distinct reviewed German descriptions. */
 	public function test_social_image_labels_each_german_fallback(): void {
 		WP_Mock::userFunction( 'pll_current_language', array( 'return' => 'de' ) );

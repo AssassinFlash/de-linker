@@ -8472,7 +8472,7 @@ msgstr "Datenblätter, VDE-Netzanschlusszertifikate, Freigabelisten und Planungs
 
 #: includes/Presentation/BlogShortcodes.php:113
 msgid "Technical Guide"
-msgstr "Praxisleitfaden"
+msgstr "Technischer Leitfaden"
 
 #: includes/Presentation/SolutionMatrices.php:54
 msgid "Equipment series"
@@ -8684,3 +8684,119 @@ msgstr "Dreiphasen-Stringwechselrichter"
 #: includes/Presentation/ProductShortcodes.php:1002
 msgid "String inverter"
 msgstr "Stringwechselrichter"
+
+#: includes/Presentation/ExpertProfilePage.php:57
+msgid "Technical author & storage specialist"
+msgstr "Fachautor & Spezialist für Speicherlösungen"
+
+#: includes/Presentation/ExpertProfilePage.php:59
+msgid "Storage Solutions Specialist at Linker Technology GmbH (Barleben, Germany) — residential and C&I energy storage sizing from 5 to 261+ kWh, OEM pairing verification, and German grid documentation review."
+msgstr "Spezialist für Speicherlösungen bei der Linker Technology GmbH in Barleben. Chester John plant Heim- und Gewerbespeicher von 5 bis über 261 kWh, prüft Herstellerfreigaben für Gerätekombinationen und bewertet Unterlagen für den Netzanschluss in Deutschland."
+
+#: includes/Presentation/ExpertProfilePage.php:60
+msgid "5–261+ kWh Sizing"
+msgstr "Speicherauslegung 5–261+ kWh"
+
+#: includes/Presentation/ExpertProfilePage.php:60
+msgid "11 Technical Guides"
+msgstr "11 technische Leitfäden"
+
+#: includes/Presentation/ExpertProfilePage.php:71
+msgid "Engineering scope & review boundaries"
+msgstr "Technische Schwerpunkte und Zuständigkeiten"
+
+#: includes/Presentation/ExpertProfilePage.php:24
+msgid "System sizing & architecture"
+msgstr "Speicherauslegung und Systemaufbau"
+
+#: includes/Presentation/ExpertProfilePage.php:24
+msgid "Chester sizes residential high-voltage stacks (5–25 kWh) and commercial cabinets (50–261 kWh). For larger projects, he reviews parallel operation and the limits of three-phase backup with an STS or ATS."
+msgstr "Chester legt Hochvoltspeicher für Wohngebäude (5–25 kWh) und Gewerbespeicherschränke (50–261 kWh) aus. Bei größeren Anlagen prüft er den Parallelbetrieb und die Einsatzgrenzen der dreiphasigen Ersatzstromversorgung mit STS oder ATS."
+
+#: includes/Presentation/ExpertProfilePage.php:25
+msgid "OEM compatibility & datasheet verification"
+msgstr "Herstellerfreigaben und Datenblattprüfung"
+
+#: includes/Presentation/ExpertProfilePage.php:25
+msgid "He checks GoodWe, SAJ and Pylontech release matrices and datasheets for approved inverter and battery pairs, BMS control units and meters such as the GM330 and DTSU666. Manufacturer specifications also inform the EU CN 2026 and ADR classification review."
+msgstr "Anhand von Freigabelisten und Datenblättern von GoodWe, SAJ und Pylontech prüft er Wechselrichter-Speicher-Kombinationen, BMS-Steuergeräte und Zähler wie GM330 und DTSU666. Die Herstellerangaben fließen auch in die Prüfung der Einreihung nach EU-KN 2026 und ADR ein."
+
+#: includes/Presentation/ExpertProfilePage.php:26
+msgid "Grid connection documentation"
+msgstr "Nachweise für den Netzanschluss"
+
+#: includes/Presentation/ExpertProfilePage.php:26
+msgid "He reviews ZEREZ-IDs under NELEV § 4, EnWG § 14a requirements and the scope of unit and plant certificates under VDE-AR-N 4105 and 4110. The local distribution system operator approves the grid connection. A licensed electrical contractor is responsible for installation."
+msgstr "Er prüft ZEREZ-IDs nach § 4 NELEV, Anforderungen nach § 14a EnWG und den Geltungsbereich von Einheiten- und Anlagenzertifikaten nach VDE-AR-N 4105 und 4110. Der zuständige Verteilnetzbetreiber genehmigt den Netzanschluss. Für die Installation ist der eingetragene Elektrofachbetrieb verantwortlich."
+
+#: includes/Presentation/ExpertProfilePage.php:78
+msgid "Guides written and technically reviewed by Chester"
+msgstr "Von Chester verfasste und fachlich geprüfte Leitfäden"
+
+#: includes/Presentation/ExpertProfilePage.php:88
+msgid "Engineering tools & compliance guides"
+msgstr "Planungswerkzeuge und Leitfäden zum Netzanschluss"
+
+#: includes/Presentation/ExpertProfilePage.php:30
+msgid "EU Grid Compliance Hub"
+msgstr "EU-Netzkonformität"
+
+#: includes/Presentation/ExpertProfilePage.php:31
+msgid "Engineering Document Center"
+msgstr "Technisches Dokumentenzentrum"
+
+#: includes/Presentation/ExpertProfilePage.php:32
+msgid "PV & Storage Solution Configurator"
+msgstr "Lösungskonfigurator für PV und Speicher"
+
+#: includes/Presentation/BlogShortcodes.php:154 includes/Presentation/ExpertProfilePage.php:83
+msgid "Technically verified:"
+msgstr "Technisch geprüft:"
+
+#: includes/Presentation/BlogShortcodes.php:156
+msgid "Reviewed by"
+msgstr "Fachprüfung:"
+
+#: includes/Presentation/BlogShortcodes.php:256
+msgid "View full engineering profile →"
+msgstr "Vollständiges Expertenprofil ansehen →"
+
+#: includes/Presentation/ExpertProfilePage.php:52 includes/Storefront/PageSchema.php:496
+msgid "About"
+msgstr "Über uns"
+
+#: includes/Inquiry/OrderAdmin.php:108 includes/Inquiry/OrderAttribution.php:46
+msgid "How did you hear about Linker?"
+msgstr "Wie sind Sie auf Linker aufmerksam geworden?"
+
+#: includes/Inquiry/OrderAttribution.php:46
+msgid "(Optional)"
+msgstr "(Optional)"
+
+#: includes/Inquiry/OrderAttribution.php:40
+msgid "AI Search (ChatGPT / Perplexity / Copilot / Claude)"
+msgstr "KI-Suche (ChatGPT / Perplexity / Copilot / Claude)"
+
+#: includes/Inquiry/OrderAttribution.php:42
+msgid "Manufacturer / Industry Directory"
+msgstr "Hersteller / Branchenverzeichnis"
+
+#: includes/Inquiry/OrderAttribution.php:43
+msgid "Partner / Colleague"
+msgstr "Partner / Kollege"
+
+#: includes/Inquiry/OrderAttribution.php:44
+msgid "Other"
+msgstr "Sonstiges"
+
+#: includes/Inquiry/OrderAdmin.php:90
+msgid "Inquiry attribution"
+msgstr "Anfrageherkunft"
+
+#: includes/Inquiry/OrderAdmin.php:92
+msgid "First touch"
+msgstr "Erster Kontakt"
+
+#: includes/Inquiry/OrderAdmin.php:93
+msgid "Last touch"
+msgstr "Letzter Kontakt"

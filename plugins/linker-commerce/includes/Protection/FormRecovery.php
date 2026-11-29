@@ -50,9 +50,12 @@ final class FormRecovery {
 		$fields  = array();
 		$allowed = 'password_reset' === $action
 			? array( 'user_login' )
-			: array( 'name', 'email', 'company', 'message', 'intent', 'consent', 'linker_request_id', \Linker\Commerce\Contact\SelectionContext::FIELD, \Linker\Commerce\Contact\SelectionContext::INCLUDE_FIELD );
+			: array( 'name', 'email', 'company', 'message', 'intent', 'consent', 'heard_from', 'linker_request_id', \Linker\Commerce\Contact\SelectionContext::FIELD, \Linker\Commerce\Contact\SelectionContext::INCLUDE_FIELD );
 		foreach ( $allowed as $key ) {
 			$value = isset( $post[ $key ] ) && is_string( $post[ $key ] ) ? $post[ $key ] : '';
+			if ( 'heard_from' === $key && ! isset( \Linker\Commerce\Inquiry\OrderAttribution::HEARD_FROM_OPTIONS[ $value ] ) ) {
+				continue;
+			}
 			if ( \Linker\Commerce\Contact\SelectionContext::FIELD === $key && '' !== $value ) {
 				$context = \Linker\Commerce\Contact\SelectionContext::normalize( json_decode( $value, true ) );
 				if ( array() !== $context ) {

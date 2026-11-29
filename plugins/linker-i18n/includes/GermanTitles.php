@@ -155,7 +155,7 @@ final class GermanTitles {
 	 * @param string $html SEOPress Open Graph tags or the raw URL used by its image service.
 	 */
 	public function social_image_alt( string $html ): string {
-		if ( ! str_contains( $html, '<meta property="og:image"' ) || 'de' !== $this->languages->current() ) {
+		if ( str_contains( $html, '/assets/social/cards/' ) || ! str_contains( $html, '<meta property="og:image"' ) || 'de' !== $this->languages->current() ) {
 			return $html;
 		}
 		if ( str_contains( $html, '/og-linker-blog-1200x630.jpg' ) ) {

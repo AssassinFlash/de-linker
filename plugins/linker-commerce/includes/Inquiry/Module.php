@@ -78,6 +78,7 @@ final class Module {
 		add_action( 'manage_woocommerce_page_wc-orders_custom_column', array( $this->admin, 'source' ), 10, 2 );
 		// The inquiry's Genie conversation (#244), on both order screens.
 		add_action( 'add_meta_boxes', array( $this->admin, 'register_summary_box' ) );
+		add_action( 'woocommerce_admin_order_data_after_order_details', array( $this->admin, 'attribution' ) );
 
 		add_filter( 'woocommerce_email_actions', array( $this, 'email_actions' ) );
 		add_filter( 'woocommerce_email_classes', array( $this, 'add_emails' ) );
