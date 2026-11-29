@@ -11,6 +11,7 @@
 namespace Linker\Commerce\Migrate\Deepening11;
 
 use Linker\Commerce\Mail\NativeTransaction;
+use Linker\Commerce\Products\Publication\Module as PublicationModule;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\I18n\Jobs;
@@ -109,12 +110,21 @@ function translator(): Translator {
 	return new Translator( $languages, new Planner( new Segmenter( $tokenizer ), new Aligner() ), new Fields(), new State(), DeepSeekClient::from_environment( $rules ), new Validator( $rules ), new Twins( $languages, $links, new Projection( $languages ) ), $links );
 }
 
-function pause_translation(): void {
+function pause_batch_hooks(): void {
 	global $wp_filter;
 	foreach ( array( 'pre_post_update', 'wp_after_insert_post' ) as $hook ) {
 		foreach ( $wp_filter[ $hook ]->callbacks[10] ?? array() as $callback ) {
 			$handler = $callback['function'];
 			if ( is_array( $handler ) && $handler[0] instanceof Jobs ) {
+				remove_action( $hook, $handler, 10 );
+			}
+		}
+	}
+	// The snapshot includes the reviewed evidence bindings as well as their source rows.
+	foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+		foreach ( $wp_filter[ $hook ]->callbacks[10] ?? array() as $callback ) {
+			$handler = $callback['function'];
+			if ( is_array( $handler ) && $handler[0] instanceof PublicationModule && 'managed_documents' === $handler[1] ) {
 				remove_action( $hook, $handler, 10 );
 			}
 		}
@@ -255,7 +265,7 @@ function write_fields( array $fields, bool $apply ): int {
 		WP_CLI::error( 'Snapshot belongs to a different installation.' );
 	}
 	$apply = 'apply' === $mode;
-	pause_translation();
+	pause_batch_hooks();
 	list( $pages, $fields ) = NativeTransaction::run(
 		static fn(): array => array( write_pages( $pairs, $apply ), write_fields( $saved['fields'], $apply ) )
 	);
