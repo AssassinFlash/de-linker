@@ -482,10 +482,10 @@ test('back after a lost receipt recovers the original Woo inquiry', async ({
 	await expect(form.locator('[name="linker_request_id"]')).toHaveValue(uuid);
 	await expect(form.locator('textarea:visible')).toHaveValue(message);
 	await recover.click();
-	expect(page.url().match(receipt)?.[1]).toBe(order);
 	await expect(
 		page.getByRole('heading', { name: 'Inquiry received', exact: true })
 	).toBeVisible();
+	expect(page.url().match(receipt)?.[1]).toBe(order);
 	await expect(page.locator('.linker-inquiry-success')).toHaveAttribute(
 		'data-linker-received-request',
 		uuid
