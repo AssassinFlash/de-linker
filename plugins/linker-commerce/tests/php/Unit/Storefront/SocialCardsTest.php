@@ -63,7 +63,7 @@ final class SocialCardsTest extends TestCase {
 		WP_Mock::userFunction( 'plugins_url' )->andReturnUsing( static fn ( $path ) => $root . '/plugin/' . $path );
 		WP_Mock::userFunction( 'esc_url' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'esc_attr' )->andReturnUsing( static fn ( $value ) => htmlspecialchars( $value, ENT_QUOTES ) );
-		$previous               = $_SERVER['REQUEST_URI'] ?? null;
+		$previous               = $_SERVER;
 		$_SERVER['REQUEST_URI'] = $request_path;
 		try {
 			$cards = new SocialCards();
@@ -88,11 +88,7 @@ final class SocialCardsTest extends TestCase {
 				self::assertStringContainsString( $tags, $head );
 			}
 		} finally {
-			if ( null === $previous ) {
-				unset( $_SERVER['REQUEST_URI'] );
-			} else {
-				$_SERVER['REQUEST_URI'] = $previous;
-			}
+			$_SERVER = $previous;
 		}
 	}
 
