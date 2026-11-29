@@ -41,6 +41,7 @@ body .cky-notice-des p {
 }
 .cky-notice-des .lk-cky-tok {
   display: inline-block;
+  font: inherit;
   white-space: pre-wrap;
   max-width: 100%;
   overflow-wrap: anywhere;
