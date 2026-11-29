@@ -152,7 +152,7 @@
 		}
 		document.cookie.split(';').forEach(function (cookie) {
 			const name = cookie.trim().split('=')[0];
-			if (!/^_ga(?:_|$)|^_cl(?:ck|sk)$/.test(name)) {
+			if (!/^_ga(?:_|$)|^_cl(?:ck|sk)$|^lk_ft$|^sbjs_/.test(name)) {
 				return;
 			}
 			domains.forEach(function (domain) {
@@ -173,7 +173,8 @@
 		return cookie ? cookie.slice(name.length + 1) : '';
 	}
 	function cookieAllowsAnalytics() {
-		return cookieValue('cookieyes-consent').split(',').includes('analytics:yes');
+		const flags = cookieValue('cookieyes-consent').split(',');
+		return flags.includes('analytics:yes') && !flags.includes('analytics:no') && !flags.includes('consent:no');
 	}
 	// Site Kit queues its config after this script. Keep private search terms,
 	// password reset and receipt keys out of the first page_view as well as events.
@@ -292,6 +293,9 @@
 		const id = measurementId();
 		const previous = statistics;
 		statistics = allowed;
+		const woo = window.wc_order_attribution;
+		if (woo?.setOrderTracking && woo.params.allowTracking !== allowed) woo.setOrderTracking(allowed);
+		window.linkerAttribution?.onConsentChange(allowed);
 		if (id) window['ga-disable-' + id] = optedOut || !allowed;
 		if (allowed) {
 			releaseTag();
@@ -308,11 +312,11 @@
 	});
 	document.addEventListener('cookieyes_consent_update', function (event) {
 		const accepted = event.detail?.accepted;
-		setStatistics(Array.isArray(accepted) ? accepted.includes('analytics') : cookieAllowsAnalytics(), true);
+		setStatistics(cookieValue('cookieyes-consent') ? cookieAllowsAnalytics() : Array.isArray(accepted) && accepted.includes('analytics'), true);
 	}, true);
 	document.addEventListener('wp_listen_for_consent_change', function (event) {
 		if (Object.hasOwn(event.detail || {}, 'statistics')) {
-			setStatistics(event.detail.statistics === 'allow', true);
+			setStatistics(cookieValue('cookieyes-consent') ? cookieAllowsAnalytics() : event.detail.statistics === 'allow', true);
 		}
 	}, true);
 })();

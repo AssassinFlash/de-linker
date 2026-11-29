@@ -1,0 +1,147 @@
+/** Real first-touch attribution through two native Woo inquiry doors. */
+import { expect, test } from '@playwright/test';
+import { join } from 'node:path';
+import {
+	applyTurnstileProfile,
+	instance,
+	REPO_ROOT,
+	wp,
+} from '../lib/instance';
+import { waitForTurnstile } from '../lib/turnstile';
+
+const fixture = join(REPO_ROOT, 'tests/e2e/fixtures/public-inquiry.php');
+const run = (...args: string[]) => wp(['eval-file', fixture, ...args]);
+let restore: (() => void) | undefined;
+test.beforeAll(() => {
+	restore = applyTurnstileProfile();
+});
+test.afterAll(() => restore?.());
+
+for (const door of ['contact', 'draft'] as const) {
+	test(`${door} keeps the landing source and the optional answer through native intake`, async ({
+		page,
+		context,
+	}) => {
+		const site = instance().url;
+		const email = `tester246-attribution-${door}-${Date.now()}@example.test`;
+		const { product } = JSON.parse(run('setup', email));
+		const consented = door === 'contact';
+		const source = consented ? 'perplexity' : 'chatgpt';
+		const landing = consented ? '/' : '/eu-grid-compliance/zerez-id-nelev/';
+		try {
+			await page.goto(site + landing + '?utm_source=' + source);
+			if (consented) {
+				await page.locator('[data-cky-tag="settings-button"]').click();
+				await page.locator('#ckySwitchanalytics').check();
+				await page
+					.locator('[data-cky-tag="detail-save-button"]')
+					.click();
+				await expect
+					.poll(() =>
+						page.evaluate(() => localStorage.getItem('lk_ft'))
+					)
+					.toContain('perplexity');
+			} else {
+				await page.locator('[data-cky-tag="reject-button"]').click();
+				await page.goto(site + '/?p=' + product);
+				await page
+					.locator('a[href*="add-to-cart="]:visible')
+					.first()
+					.click();
+				await expect(
+					page.locator('form.woocommerce-cart-form')
+				).toBeVisible();
+			}
+			await page.goto(site + '/about/');
+			await page.goto(
+				site + (consented ? '/contact/' : '/de/proforma-anfrage/')
+			);
+			const form = page.locator(
+				consented
+					? 'form.linker-contact-form'
+					: 'form.linker-inquiry-form'
+			);
+			await expect(
+				form.locator('[name=linker_attr_first_source]')
+			).toHaveValue(source);
+			await expect(
+				form.locator('[name=linker_attr_first_landing_url]')
+			).toHaveValue(landing);
+			const cookies = (await context.cookies()).map((c) => c.name);
+			expect(cookies.includes('lk_ft')).toBe(consented);
+			expect(cookies.some((name) => name.startsWith('sbjs_'))).toBe(
+				consented
+			);
+			const pill = form
+				.locator('.lk-heard-from label')
+				.filter({ hasText: /AI Search|KI-Suche/ });
+			await pill.click();
+			await expect(pill.locator('input')).toBeChecked();
+			await pill.click();
+			await expect(pill.locator('input')).not.toBeChecked();
+			if (consented) await pill.click();
+			await form.locator('[name=name]').fill('Solartechnik am See');
+			await form.locator('[name=email]').fill(email);
+			await form
+				.locator('[name=message]')
+				.fill('Please check the equipment for our project.');
+			await form.locator('[name=consent]').check();
+			await waitForTurnstile(form);
+			await form.locator('[type=submit]').first().click();
+			await expect(
+				page.locator(
+					consented
+						? '.linker-contact-receipt .linker-form-success'
+						: '[role=region][aria-label="Anfrage eingegangen"]'
+				)
+			).toBeVisible();
+			const { orders } = JSON.parse(run('read'));
+			expect(orders).toHaveLength(1);
+			const id = Number(orders[0].id);
+			const fields = JSON.parse(
+				wp([
+					'eval',
+					`$o=wc_get_order(${id}); echo wp_json_encode(array_map(fn($key)=>$o->get_meta($key), ['_linker_first_source','_linker_first_landing_url','_linker_first_utm_source','_linker_last_source','_linker_heard_from','_linker_attribution_consent_tier','_wc_order_attribution_utm_source']));`,
+				])
+			);
+			expect(fields).toEqual([
+				source,
+				landing,
+				source,
+				source,
+				consented
+					? 'AI Search (ChatGPT / Perplexity / Copilot / Claude)'
+					: '',
+				consented ? 'analytics_consented' : 'session_transient_only',
+				consented ? source : '',
+			]);
+			await test
+				.info()
+				.attach('order-attribution', {
+					body: JSON.stringify({ id, fields }, null, 2),
+					contentType: 'application/json',
+				});
+			if (consented) {
+				await page.locator('.cky-banner-element').first().click();
+				await page
+					.locator('[data-cky-tag="detail-reject-button"]')
+					.click();
+				await expect
+					.poll(async () =>
+						(await context.cookies()).filter(
+							(c) =>
+								c.name === 'lk_ft' || c.name.startsWith('sbjs_')
+						)
+					)
+					.toEqual([]);
+				await expect
+					.poll(() =>
+						page.evaluate(() => localStorage.getItem('lk_ft'))
+					)
+					.toBe(null);
+			}
+		} finally {
+			run('cleanup');
+		}
+	});
+}

@@ -225,8 +225,8 @@ final class GenieInquiryTest extends IntegrationTestCase {
 				$_COOKIE = $cookies;
 			}
 		);
-		$_COOKIE['cookieyes-consent'] = 'consent:yes,advertisement:yes';
-		unset( $_COOKIE['wp_consent_marketing'] );
+		$_COOKIE['cookieyes-consent'] = 'consent:yes,analytics:yes,advertisement:no';
+		unset( $_COOKIE['wp_consent_statistics'] );
 		$_COOKIE['sbjs_current']     = 'typ=utm|||src=linkedin|||mdm=social';
 		$_COOKIE['sbjs_current_add'] = 'ep=https://example.org/genie/|||rf=https://www.linkedin.com/feed/';
 

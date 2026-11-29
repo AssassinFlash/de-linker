@@ -242,7 +242,7 @@ for (const purpose of ['statistics', 'marketing', 'both'] as const) {
 					cookie.name === 'sbjs_current' &&
 					cookie.value.includes('consent-fixture')
 			)
-		).toBe(purpose !== 'statistics');
+		).toBe(purpose !== 'marketing');
 		await page.goto(`${target.url}/de/`);
 		await expect(page.locator('.cky-consent-container')).not.toBeVisible();
 	});
@@ -272,7 +272,7 @@ for (const source of [false, true]) {
 	});
 }
 
-test('withdraw marketing only: analytics stays denied and source cookies clear', async ({
+test('marketing alone leaves analytics and source cookies disabled', async ({
 	page,
 }) => {
 	const requests = await observe(page);
@@ -290,7 +290,7 @@ test('withdraw marketing only: analytics stays denied and source cookies clear',
 					cookie.value.includes('consent-fixture')
 			)
 		)
-		.toBe(true);
+		.toBe(false);
 	expect(requests.filter((url) => url.includes('/g/collect'))).toEqual([]);
 	expect(
 		(await page.context().cookies()).some((cookie) => cookie.name === '_ga')

@@ -167,7 +167,7 @@ final class Form {
 		$html .= $shell
 			? '<input type="hidden" id="' . esc_attr( self::NONCE_FIELD ) . '" name="' . esc_attr( self::NONCE_FIELD ) . '" value="" />'
 			: wp_nonce_field( self::NONCE_ACTION, self::NONCE_FIELD, false, false );
-		$html .= '<wc-order-attribution-inputs></wc-order-attribution-inputs>';
+		$html .= '<wc-order-attribution-inputs></wc-order-attribution-inputs><div class="lk-attr-inputs" data-linker-attribution-inputs hidden></div>';
 		$html .= '<input type="hidden" name="_wp_http_referer" value="' . esc_url( $this->posted_referer() ) . '" />';
 		$html .= \Linker\Commerce\Inquiry\PublicGuard::fields();
 
@@ -200,6 +200,9 @@ final class Form {
 			. '<textarea class="' . esc_attr( $field ) . '" id="linker-contact-message" name="message" rows="4" maxlength="' . esc_attr( (string) Submission::MAX_MESSAGE ) . '"'
 			. ( $embedded ? '' : ' placeholder="' . esc_attr__( 'What would you like to know?', 'linker-commerce' ) . '"' ) . ' required></textarea></label>';
 
+		if ( ! $embedded ) {
+			$html .= \Linker\Commerce\Inquiry\OrderAttribution::heard_from_fieldset( (string) ( $previous['heard_from'] ?? '' ) );
+		}
 		$html   .= '<div class="linker-contact-end">';
 		$privacy = get_privacy_policy_url();
 		$html   .= '<label class="linker-form-consent flex items-start gap-3 text-xs text-neutral-600"><input class="mt-1" type="checkbox" name="consent" value="1" required />'

@@ -285,7 +285,8 @@ final class Handler {
 			foreach ( array( 'name', 'email', 'company', 'message', 'linker_request_id', 'linker_inquiry_receipt_only', \Linker\Commerce\Planning\DraftRecovery::FIELD, \Linker\Commerce\Planning\Context::PRESENT_FIELD ) as $key ) {
 				$fields[ $key ] = isset( $post[ $key ] ) && is_string( $post[ $key ] ) ? sanitize_textarea_field( $post[ $key ] ) : '';
 			}
-			$fields['consent'] = '1' === ( $post['consent'] ?? '' ) ? '1' : '';
+			$fields['heard_from'] = is_string( $post['heard_from'] ?? null ) && isset( OrderAttribution::HEARD_FROM_OPTIONS[ $post['heard_from'] ] ) ? $post['heard_from'] : '';
+			$fields['consent']    = '1' === ( $post['consent'] ?? '' ) ? '1' : '';
 			$fields[ \Linker\Commerce\Planning\Context::INCLUDE_FIELD ] = '1' === ( $post[ \Linker\Commerce\Planning\Context::INCLUDE_FIELD ] ?? '' ) ? '1' : '';
 			// A definite refusal returns to fresh verification. Unknown/pending
 			// outcomes may first recover their existing UUID without a new proof.
