@@ -99,8 +99,8 @@
 	.lk-brand-compat .lk-matrix-table-wrap thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 	.lk-brand-compat .lk-matrix-table-wrap tbody { display: grid; gap: .75rem; }
 	.lk-brand-compat .lk-matrix-table-wrap tbody tr { display: block; padding: .3rem .75rem; border: 1px solid #d8e1df; border-radius: 12px; background: #fff; }
-	#linker-compatibility-matrix.lk-brand-compat tbody :is(th,td) { display: grid; grid-template-columns: minmax(0,.82fr) minmax(0,1.28fr); width: auto; gap: .65rem; align-items: baseline; padding: .55rem 0; border: 0; }
+	#linker-compatibility-matrix.lk-brand-compat tbody :is(th,td) { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.2fr); width: auto; gap: .65rem; align-items: baseline; padding: .55rem 0; border: 0; }
 	#linker-compatibility-matrix.lk-brand-compat tbody tr > * + * { border-top: 1px solid #e6edeb; }
-	.lk-brand-compat tbody :is(th,td)::before { content: attr(data-label); color: #475d55; font-weight: 600; }
+	.lk-brand-compat tbody :is(th,td)::before { content: attr(data-label); hyphens: auto; color: #475d55; font-weight: 600; }
 	.lk-brand-compat .lk-matrix-cell-value { min-width: 0; hyphens: auto; }
 }
