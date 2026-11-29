@@ -39,7 +39,8 @@ function definitions(): array {
 	}
 	unset( $pair );
 	foreach ( BrandCompatibilityProfiles::pages() as $brand => $pair ) {
-		foreach ( $pair as $lang => $page ) {
+		foreach ( array( 'en', 'de' ) as $lang ) {
+			$page = $pair[ $lang ];
 			$pairs[ $brand ][ $lang ] = array(
 				'slug'      => $brand,
 				'title'     => $page['title'],
