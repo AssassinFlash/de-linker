@@ -196,3 +196,72 @@ for (const door of ['contact', 'draft'] as const) {
 		}
 	});
 }
+
+test('older statistics permission needs an explicit choice in the revised native notice', async ({
+	page,
+	context,
+}) => {
+	const site = instance().url;
+	await context.addCookies([
+		{
+			name: 'cookieyes-consent',
+			value: 'consentid:previous,consent:yes,action:yes,necessary:yes,analytics:yes',
+			url: site,
+		},
+		{ name: 'wp_consent_statistics', value: 'allow', url: site },
+		{ name: 'sbjs_first', value: 'existing', url: site },
+	]);
+	await context.route(
+		/https?:\/\/[^/]*(?:googletagmanager\.com|google-analytics\.com|clarity\.ms)\//,
+		(route) => route.fulfill({ contentType: 'text/javascript', body: '' })
+	);
+	await page.goto(site + '/contact/?utm_source=chatgpt');
+	const panel = page.locator('#ckyPreferenceCenter');
+	await expect(panel).toBeVisible();
+	const description = panel.locator(
+		'#ckyDetailCategoryanalytics [data-cky-tag="detail-category-description"]'
+	);
+	await expect(description).toContainText('lk_ft');
+	const save = panel.locator('[data-cky-tag="detail-save-button"]');
+	const hasReceipt = async () =>
+		(await context.cookies()).some(
+			(item) => item.name === 'lk_attr_consent'
+		);
+	expect(await hasReceipt()).toBe(false);
+	await expect(page.locator('[name=linker_attr_first_ts]')).toHaveValue('');
+	expect(
+		(await context.cookies()).find((entry) => entry.name === 'sbjs_first')
+			?.value
+	).toBe('existing');
+	await page.evaluate(() =>
+		document.dispatchEvent(
+			new CustomEvent('cookieyes_consent_update', {
+				detail: { accepted: ['analytics'] },
+			})
+		)
+	);
+	expect(await hasReceipt()).toBe(false);
+
+	// A cached notice may still describe the previous statistics purpose.
+	const revised = await description.innerText();
+	await description.evaluate((element) => {
+		element.textContent = 'Site usage statistics';
+	});
+	await save.click();
+	expect(await hasReceipt()).toBe(false);
+	await page.locator('.cky-banner-element').first().click();
+	await description.evaluate((element, text) => {
+		element.textContent = text;
+	}, revised);
+	await save.click();
+	await expect.poll(hasReceipt).toBe(true);
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem('lk_ft')))
+		.toContain('chatgpt');
+	await page.locator('.cky-banner-element').first().click();
+	await panel.locator('[data-cky-tag="detail-reject-button"]').click();
+	await expect.poll(hasReceipt).toBe(false);
+	await page.goto(site + '/about/');
+	await expect(panel).toBeHidden();
+	expect(await page.evaluate(() => localStorage.getItem('lk_ft'))).toBe(null);
+});
