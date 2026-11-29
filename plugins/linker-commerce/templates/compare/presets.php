@@ -16,10 +16,12 @@ declare( strict_types = 1 );
 			<a class="lk-cmp-tab" id="tab-<?php echo esc_attr( $preset['id'] ); ?>" href="#<?php echo esc_attr( $preset['id'] ); ?>" role="tab" aria-controls="<?php echo esc_attr( $preset['id'] ); ?>" aria-selected="<?php echo 0 === $index ? 'true' : 'false'; ?>" tabindex="<?php echo 0 === $index ? '0' : '-1'; ?>" data-compare-preset-tab><?php echo esc_html( $preset['tab_label'] ); ?></a>
 		<?php endforeach; ?>
 	</div>
-	<button type="button" class="lk-cmp-js lk-cmp-show-all" data-compare-show-all aria-pressed="false"><?php
+	<button type="button" class="lk-cmp-js lk-cmp-show-all" data-compare-show-all aria-pressed="false">
+	<?php
 		/* translators: %d: number of published engineering comparisons. */
 		echo esc_html( sprintf( __( 'Show all %d benchmarks', 'linker-commerce' ), count( $presets ) ) );
-		?></button>
+	?>
+		</button>
 	<noscript><style>.lk-cmp-hub .lk-cmp-panel[hidden]{display:block}.lk-cmp-hub .lk-cmp-js,.lk-cmp-hub .lk-cmp-tabs{display:none}</style></noscript>
 	<?php foreach ( $presets as $index => $preset ) : ?>
 		<section id="<?php echo esc_attr( $preset['id'] ); ?>" class="lk-cmp-panel" role="tabpanel" aria-labelledby="tab-<?php echo esc_attr( $preset['id'] ); ?>" data-preset-panel="<?php echo esc_attr( $preset['id'] ); ?>" <?php echo 0 === $index ? '' : 'hidden'; ?>>
