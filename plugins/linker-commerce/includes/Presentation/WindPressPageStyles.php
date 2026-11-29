@@ -188,6 +188,7 @@ final class WindPressPageStyles {
 		$category  = is_category() || isset( $ids['tv-blog-category-v1'] );
 		$search    = is_search() || isset( $ids['tv-blog-search-v1'] );
 		$services  = isset( $ids['service-redesign'] );
+		$planner   = 1 === preg_match( '/<(?:section|div)\b[^>]*\sdata-linker-planner(?=[\s=\/>])|(?<!\[)\[(?:linker_planner|linker_configurator)(?=[\s\/\]])/i', $content );
 
 		$compatibility = isset( $ids['linker-compatibility-matrix'] ) || 1 === preg_match( '/(?<!\[)\[linker_compatibility_matrix(?=[\s\/\]])/', $content );
 		$capabilities  = $home || $services || isset( $ids['tv-rs-page-v1'] ) || isset( $ids['tv-cs-page-v1'] ) || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] );
@@ -198,7 +199,7 @@ final class WindPressPageStyles {
 			'app_details'      => $app_details,
 			'photo_scenes'     => $home || isset( $ids['about-journal'] ),
 			'account'          => $account,
-			'forms'            => $account || $cart || $inquiry || $contact || str_contains( $content, 'linker-gate' ) || str_contains( $content, '[linker_form_assistant' ),
+			'forms'            => $account || $cart || $inquiry || $contact || $planner || str_contains( $content, 'linker-gate' ) || str_contains( $content, '[linker_form_assistant' ),
 			'library'          => isset( $ids['linker-faq-page'] ) || str_contains( $content, '[linker_library_' ),
 			'product'          => $product,
 			'compatibility'    => $compatibility,
@@ -223,7 +224,7 @@ final class WindPressPageStyles {
 			'residential'      => isset( $ids['tv-rs-page-v1'] ) && ! str_contains( $content, 'data-site-css="residential-journal.css"' ),
 			'commercial'       => isset( $ids['tv-cs-page-v1'] ) && ! str_contains( $content, 'data-site-css="commercial-journal.css"' ),
 			'utility'          => isset( $ids['tv-utility-page-v1'] ) && ! str_contains( $content, 'data-site-css="utility-journal.css"' ),
-			'planner'          => 1 === preg_match( '/<(?:section|div)\b[^>]*\sdata-linker-planner(?=[\s=\/>])|(?<!\[)\[(?:linker_planner|linker_configurator)(?=[\s\/\]])/i', $content ),
+			'planner'          => $planner,
 			'not_found'        => is_404() || isset( $ids['tv-404-v1'] ),
 		);
 		$surfaces['solution_matrices'] = $surfaces['solution_hub'] || $surfaces['residential'] || $surfaces['commercial'] || $surfaces['utility'] || str_contains( $content, '[linker_solution_matrices' );
