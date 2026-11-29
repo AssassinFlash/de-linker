@@ -32,16 +32,21 @@ final class ComplianceHubPage {
 	 *
 	 * @param string $lang Page language.
 	 * @param string $current Selected topic ID.
-	 * @param string $class Navigation surface.
+	 * @param string $surface Navigation surface.
 	 */
-	private static function navigation( string $lang, string $current, string $class ): string {
+	private static function navigation( string $lang, string $current, string $surface ): string {
 		$parent = ComplianceHubs::url( 'overview', $lang );
 		if ( '' === $parent ) {
 			return '';
 		}
 		$name = 'de' === $lang ? 'EU-Netzkonformität' : 'EU Grid Compliance';
-		$tabs = array( 'overview' => array( 'url' => $parent, 'short' => $name ) ) + ComplianceHubs::all( $lang );
-		$html = '<nav class="' . esc_attr( $class ) . '" aria-label="' . esc_attr( $name ) . '">';
+		$tabs = array(
+			'overview' => array(
+				'url'   => $parent,
+				'short' => $name,
+			),
+		) + ComplianceHubs::all( $lang );
+		$html = '<nav class="' . esc_attr( $surface ) . '" aria-label="' . esc_attr( $name ) . '">';
 		foreach ( $tabs as $id => $tab ) {
 			if ( '' !== $tab['url'] ) {
 				$html .= '<a href="' . esc_url( $tab['url'] ) . '"' . ( $id === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $tab['short'] ) . '</a>';
@@ -56,7 +61,7 @@ final class ComplianceHubPage {
 	 * @param array<string,mixed>|string $atts Shortcode attributes.
 	 */
 	public function render( $atts = array() ): string {
-		$id   = 'overview';
+		$id = 'overview';
 		if ( is_array( $atts ) && isset( $atts['topic'] ) ) {
 			$id = (string) $atts['topic'];
 		}
@@ -65,7 +70,18 @@ final class ComplianceHubPage {
 		if ( ! $hub ) {
 			return '';
 		}
-		do_action( 'litespeed_tag_add', 'PT.product' );
+		do_action( 'litespeed_tag_add', 'PT.product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Native LiteSpeed product dependency.
+		return $this->guide( $id, $lang, $hub );
+	}
+
+	/**
+	 * Render one resolved guide edition.
+	 *
+	 * @param string $id Topic ID.
+	 * @param string $lang Page language.
+	 * @param array<string,mixed> $hub Published guide and its references.
+	 */
+	public function guide( string $id, string $lang, array $hub ): string {
 		$de       = 'de' === $lang;
 		$overview = 'overview' === $id;
 		$name     = $de ? 'EU-Netzkonformität' : 'EU Grid Compliance';
@@ -109,13 +125,13 @@ final class ComplianceHubPage {
 		}
 		$html .= '</section><footer class="lk-ch-footer"><p>' . esc_html( $hub['disclaimer'] ) . '</p><nav aria-label="' . esc_attr( $de ? 'Planungswerkzeuge' : 'Planning tools' ) . '">';
 		$paths = array(
-			'inverter-battery-compatibility' => $de ? 'Kompatibilitätsmatrix' : 'Compatibility matrix',
-			'inverter-battery-compatibility/goodwe' => 'GoodWe',
-			'inverter-battery-compatibility/saj' => 'SAJ',
+			'inverter-battery-compatibility'           => $de ? 'Kompatibilitätsmatrix' : 'Compatibility matrix',
+			'inverter-battery-compatibility/goodwe'    => 'GoodWe',
+			'inverter-battery-compatibility/saj'       => 'SAJ',
 			'inverter-battery-compatibility/pylontech' => 'Pylontech',
-			'faq-download' => $de ? 'Dokumente & Planungsvorlagen' : 'Documents and engineering toolkit',
-			'compare-products' => $de ? 'Produkte vergleichen' : 'Compare products',
-			'solution-configurator' => $de ? 'Lösungskonfigurator' : 'Solution configurator',
+			'faq-download'                             => $de ? 'Dokumente & Planungsvorlagen' : 'Documents and engineering toolkit',
+			'compare-products'                         => $de ? 'Produkte vergleichen' : 'Compare products',
+			'solution-configurator'                    => $de ? 'Lösungskonfigurator' : 'Solution configurator',
 		);
 		foreach ( $paths as $path => $title ) {
 			$url = PageUrls::translated( $path, $lang );
@@ -145,9 +161,9 @@ final class ComplianceHubPage {
 					$html .= '<th scope="row">' . esc_html( $text ) . '</th>';
 					continue;
 				}
-				$status = ComplianceHubs::classify_status( $text );
+				$status  = ComplianceHubs::classify_status( $text );
 				$content = (string) preg_replace( '/\b(ZE-[A-Z0-9]{4}-[A-Z0-9]{4}-[0-9]{4}|[0-9]{4} [0-9]{2} [0-9]{2}|UN 348[01])\b/u', '<code>$1</code>', esc_html( $text ) );
-				$html .= '<td>' . ( $status ? '<span class="lk-ch-status ' . esc_attr( $status ) . '"><i aria-hidden="true"></i>' . $content . '</span>' : $content ) . '</td>';
+				$html   .= '<td>' . ( $status ? '<span class="lk-ch-status ' . esc_attr( $status ) . '"><i aria-hidden="true"></i>' . $content . '</span>' : $content ) . '</td>';
 			}
 			$html .= '</tr>';
 		}
@@ -158,10 +174,24 @@ final class ComplianceHubPage {
 	 * Cards use the same localized published records as the public product pages.
 	 *
 	 * @param array<string,mixed> $hub Resolved product and document references.
-	 * @param bool $de German labels.
+	 * @param bool                $de German labels.
 	 */
 	private static function assets( array $hub, bool $de ): string {
-		$labels = $de ? array( 'blocked_de' => 'Nicht für DE', 'ptcer' => 'Prototypenbestätigung', 'zerez_pdf_inquiry' => 'ZEREZ aktiv · PDF auf Anfrage', 'hosted_vde' => 'VDE-PDF hinterlegt', 'ht' => '4110-PDF · Registerstand prüfen', 'chs2' => '4105-PDF · 4110 im ZEREZ' ) : array( 'blocked_de' => 'Not for DE', 'ptcer' => 'Prototype confirmation', 'zerez_pdf_inquiry' => 'ZEREZ active · PDF on inquiry', 'hosted_vde' => 'Hosted VDE PDF', 'ht' => '4110 PDF · check register revision', 'chs2' => '4105 PDF · 4110 in ZEREZ' );
+		$labels = $de ? array(
+			'blocked_de'        => 'Nicht für DE',
+			'ptcer'             => 'Prototypenbestätigung',
+			'zerez_pdf_inquiry' => 'ZEREZ aktiv · PDF auf Anfrage',
+			'hosted_vde'        => 'VDE-PDF hinterlegt',
+			'ht'                => '4110-PDF · Registerstand prüfen',
+			'chs2'              => '4105-PDF · 4110 im ZEREZ',
+		) : array(
+			'blocked_de'        => 'Not for DE',
+			'ptcer'             => 'Prototype confirmation',
+			'zerez_pdf_inquiry' => 'ZEREZ active · PDF on inquiry',
+			'hosted_vde'        => 'Hosted VDE PDF',
+			'ht'                => '4110 PDF · check register revision',
+			'chs2'              => '4105 PDF · 4110 in ZEREZ',
+		);
 		$html   = '<section><h2>' . esc_html( $de ? 'Zugehörige Modelle' : 'Referenced models' ) . '</h2><div class="lk-ch-models">';
 		foreach ( $hub['models'] as $model ) {
 			$html .= '<article><div class="lk-ch-photo"><img src="' . esc_url( $model['thumb_url'] ) . '" alt="' . esc_attr( $model['title'] ) . '" loading="lazy" width="80" height="80"></div><div><small>' . esc_html( $model['brand'] ) . '</small><a href="' . esc_url( $model['url'] ) . '">' . esc_html( $model['model'] ) . '</a>';

@@ -31,9 +31,25 @@ final class ComplianceHubs {
 		return $files[ $name ];
 	}
 
-	/** @return array<string,array<string,array<string,string>>> Polylang migration and metadata contract. */
+	/** The native page definitions used by the Polylang migration.
+	 *
+	 * @return array<string,array<string,array<string,string>>>
+	 */
 	public static function definitions(): array {
 		return self::data( 'compliance-page-content' )['pages'];
+	}
+
+	/** English page paths used by the site's bilingual machine-readable directories.
+	 *
+	 * @return list<string>
+	 */
+	public static function paths(): array {
+		$parent = self::definitions()['overview']['en']['slug'];
+		$paths  = array( $parent );
+		foreach ( self::data( 'eu-grid-compliance-hubs-4-en-de' )['hubs'] as $topic ) {
+			$paths[] = $topic['slug_en'];
+		}
+		return $paths;
 	}
 
 	/**
@@ -80,9 +96,9 @@ final class ComplianceHubs {
 	public static function copy( string $topic, string $lang ): ?array {
 		$editorial = self::data( 'compliance-page-content' );
 		if ( 'overview' === $topic ) {
-			$hub          = $editorial['overview'][ $lang ];
-			$zerez        = self::copy( 'zerez-id-nelev-4', $lang );
-			$hub['tables'] = $zerez['tables'];
+			$hub               = $editorial['overview'][ $lang ];
+			$zerez             = array_column( self::data( 'eu-grid-compliance-hubs-4-en-de' )['hubs'], null, 'id' )['zerez-id-nelev-4'][ $lang ];
+			$hub['tables']     = $zerez['tables'];
 			$hub['disclaimer'] = $zerez['disclaimer'];
 			return $hub;
 		}
@@ -103,8 +119,8 @@ final class ComplianceHubs {
 	/**
 	 * Assemble the guide using the products and PDFs released in one publication read.
 	 *
-	 * @param string $topic Topic ID.
-	 * @param string $lang  Page language.
+	 * @param string                   $topic Topic ID.
+	 * @param string                   $lang  Page language.
 	 * @param array<string,mixed>|null $manifest Current product publication.
 	 * @return array<string,mixed>|null
 	 */
@@ -113,9 +129,9 @@ final class ComplianceHubs {
 		if ( null === $hub ) {
 			return null;
 		}
-		$manifest      ??= Publication::manifest();
-		$hub['models']   = self::resolve_models( $hub['referenced_models'], $lang, $manifest );
-		$hub['pdfs']     = self::resolve_pdfs( $hub['hosted_pdf_urls'], $lang, $manifest );
+		$manifest    ??= Publication::manifest();
+		$hub['models'] = self::resolve_models( $hub['referenced_models'], $lang, $manifest );
+		$hub['pdfs']   = self::resolve_pdfs( $hub['hosted_pdf_urls'], $lang, $manifest );
 		return $hub;
 	}
 
@@ -132,8 +148,8 @@ final class ComplianceHubs {
 	/**
 	 * Resolve the exact active nameplate in its published language.
 	 *
-	 * @param string[] $codes Model codes in editorial order.
-	 * @param string $lang Page language.
+	 * @param string[]            $codes Model codes in editorial order.
+	 * @param string              $lang Page language.
 	 * @param array<string,mixed> $manifest Current publication.
 	 * @return list<array<string,string>>
 	 */
@@ -151,8 +167,8 @@ final class ComplianceHubs {
 			if ( ! $item instanceof \WC_Product ) {
 				continue;
 			}
-			$facts   = SelectionFacts::for_product( $id );
-			$rating  = is_float( $facts->ac_power_kw ) ? $facts->ac_power_kw . ' kW' : '';
+			$facts  = SelectionFacts::for_product( $id );
+			$rating = is_float( $facts->ac_power_kw ) ? $facts->ac_power_kw . ' kW' : '';
 			if ( is_float( $facts->nominal_kwh ) ) {
 				$rating .= ( '' !== $rating ? ' / ' : '' ) . $facts->nominal_kwh . ' kWh';
 			}
@@ -162,7 +178,7 @@ final class ComplianceHubs {
 				'brand'     => $record['brand'],
 				'sku'       => $item->get_sku(),
 				'url'       => (string) get_permalink( $id ),
-				'thumb_url' => (string) wp_get_attachment_image_url( $item->get_image_id(), 'woocommerce_thumbnail' ),
+				'thumb_url' => (string) wp_get_attachment_image_url( (int) $item->get_image_id(), 'woocommerce_thumbnail' ),
 				'rating'    => 'de' === $lang ? str_replace( '.', ',', $rating ) : $rating,
 				'status'    => self::model_status( $code ),
 			);
@@ -189,8 +205,8 @@ final class ComplianceHubs {
 	/**
 	 * Only release a capsule if the current manifest contains its upload.
 	 *
-	 * @param string[] $urls Referenced OEM URLs.
-	 * @param string $lang Page language.
+	 * @param string[]            $urls Referenced OEM URLs.
+	 * @param string              $lang Page language.
 	 * @param array<string,mixed> $manifest Current publication.
 	 * @return list<array{url:string,title:string}>
 	 */

@@ -462,6 +462,19 @@ final class PageSchema {
 		$title = html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$home  = PageUrls::home();
 		$trail = array();
+		if ( str_contains( (string) $post->post_content, '[linker_eu_grid_compliance_hub' ) && 'page' === $post->post_type ) {
+			$lang = self::is_german() ? 'de' : 'en';
+			foreach ( ComplianceHubs::definitions() as $id => $pair ) {
+				if ( $post->post_name === $pair[ $lang ]['slug'] && str_contains( $post->post_content, $pair[ $lang ]['content'] ) ) {
+					$hub = ComplianceHubs::copy( $id, $lang );
+					if ( null !== $hub ) {
+						$this->compliance_guide( $id, $lang, $url, $title, $pair[ $lang ]['seo_desc'], $hub );
+					}
+					return;
+				}
+			}
+		}
+
 		if ( is_singular( 'product' ) ) {
 			$this->print_node(
 				array(
@@ -743,6 +756,96 @@ final class PageSchema {
 		if ( $trail ) {
 			$this->print_trail( $trail, $url );
 		}
+	}
+
+	/**
+	 * The localized hub identity, editorial questions and native page hierarchy.
+	 *
+	 * @param string              $id Topic ID.
+	 * @param string              $lang Language.
+	 * @param string              $url Canonical page.
+	 * @param string              $title Page heading.
+	 * @param string              $description Published snippet.
+	 * @param array<string,mixed> $hub Localized editorial guide.
+	 */
+	private function compliance_guide( string $id, string $lang, string $url, string $title, string $description, array $hub ): void {
+		$home  = PageUrls::home();
+		$trail = array(
+			array(
+				'label' => _x( 'Home', 'breadcrumb', 'linker-commerce' ),
+				'url'   => $home,
+			),
+		);
+		$node  = array(
+			'url'         => $url,
+			'name'        => $title,
+			'description' => $description,
+			'inLanguage'  => $lang,
+			'publisher'   => array( '@id' => self::organization_id() ),
+			'isPartOf'    => array( '@id' => $home . '#website' ),
+		);
+		if ( 'overview' === $id ) {
+			$items = array();
+			foreach ( ComplianceHubs::all( $lang ) as $card ) {
+				$items[] = array(
+					'@type'    => 'ListItem',
+					'position' => count( $items ) + 1,
+					'url'      => $card['url'],
+					'name'     => $card['title'],
+				);
+			}
+			$node += array(
+				'@type'      => array( 'CollectionPage', 'WebPage' ),
+				'@id'        => $url . '#webpage',
+				'mainEntity' => array(
+					'@type'           => 'ItemList',
+					'itemListElement' => $items,
+					'numberOfItems'   => count( $items ),
+				),
+			);
+		} else {
+			$trail[] = array(
+				'label' => 'de' === $lang ? 'EU-Netzkonformität' : 'EU Grid Compliance',
+				'url'   => ComplianceHubs::url( 'overview', $lang ),
+			);
+			$node   += array(
+				'@type'            => 'TechArticle',
+				'@id'              => $url . '#article',
+				'headline'         => $title,
+				'dateModified'     => '2026-11-29',
+				'author'           => array( '@id' => self::chester_id() ),
+				'mainEntityOfPage' => array(
+					'@type' => 'WebPage',
+					'@id'   => $url . '#webpage',
+					'url'   => $url,
+				),
+			);
+		}
+		$trail[] = array(
+			'label' => $title,
+			'url'   => $url,
+		);
+		$this->print_node( $node );
+		$this->print_trail( $trail, $url );
+		$questions = array();
+		foreach ( $hub['faqs'] as $faq ) {
+			$questions[] = array(
+				'@type'          => 'Question',
+				'name'           => $faq['question'],
+				'acceptedAnswer' => array(
+					'@type' => 'Answer',
+					'text'  => $faq['answer'],
+				),
+			);
+		}
+		$this->print_node(
+			array(
+				'@type'      => 'FAQPage',
+				'@id'        => $url . '#faq',
+				'inLanguage' => $lang,
+				'mainEntity' => $questions,
+			)
+		);
 	}
 
 	/** Emit the visible trail with its localized destinations.

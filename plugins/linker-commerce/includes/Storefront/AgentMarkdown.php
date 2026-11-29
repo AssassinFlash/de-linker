@@ -264,7 +264,7 @@ final class AgentMarkdown {
 			}
 		}
 		$out[] = "\n## " . __( 'Support & quotation', 'linker-commerce' ) . "\n";
-		foreach ( array( 'contact', 'solution-configurator', 'inverter-battery-compatibility' ) as $slug ) {
+		foreach ( array_merge( array( 'contact', 'solution-configurator', 'inverter-battery-compatibility' ), ComplianceHubs::paths() ) as $slug ) {
 			$url = PageUrls::translated( $slug );
 			if ( '' !== $url ) {
 				$out[] = '- [' . get_the_title( url_to_postid( $url ) ) . '](' . $url . ')';

@@ -159,7 +159,7 @@ final class ArchiveHubs {
 	 * @return list<string>
 	 */
 	public static function hero_paragraphs( string $lead ): array {
-		$sentences = preg_split( '/(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9§])/u', $lead );
+		$sentences = preg_split( '/(?<!Abs\.)(?<!Art\.)(?<!Nr\.)(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9§])/u', $lead );
 		if ( ! $sentences || count( $sentences ) < 2 ) {
 			return array( $lead );
 		}
