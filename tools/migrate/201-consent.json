@@ -7,33 +7,91 @@
   "copy": {
     "en": {
       "header": "Your cookie choices",
-      "message_optin": "We use essential cookies to keep this website working. With your permission, Google Analytics helps us understand how the site is used, and separate cookies record the source of your visit. Google Ireland Limited may process analytics data outside the European Economic Area, including in the USA. You can reject optional cookies or choose each purpose. Change or withdraw your choice at any time using Cookie settings in the footer.",
+      "message_optin": "Essential cookies keep your solution draft and sign-in working. With your permission, we use Google Analytics to measure site use and record how you found us. We keep your first visit source for up to 180 days. Without permission, the source stays in this tab and is sent to us only if you submit an inquiry. Google Ireland Limited may process analytics data outside the EEA, including in the USA. You can change your choice in Cookie settings in the footer.",
       "accept": "Accept all",
       "dismiss": "Reject all",
       "view_preferences": "Choose purposes",
       "save_preferences": "Save choices",
       "revoke": "Cookie settings",
       "category_functional": "Essential",
-      "category_stats": "Website analytics",
-      "category_all": "Visit source",
-      "functional_text": "Needed for your solution draft, sign-in and cookie choices. These cookies are always active.",
-      "statistics_text": "Google Analytics measures page views and site interactions. This is optional.",
-      "marketing_text": "WooCommerce records how you reached this website. These are first-party cookies set by this website. This choice does not enable Google advertising."
+      "category_stats": "Website analytics and visit sources",
+      "functional_text": "Essential cookies support your solution draft, sign-in and cookie choices. If you agree to analytics, lk_attr_consent records that choice for up to 180 days. It contains no identifier and is deleted if you withdraw consent.",
+      "statistics_text": "Google Analytics measures page views and interactions. WooCommerce uses sbjs_* cookies to record how you reached the site during your visit. We save your first visit source in the lk_ft cookie and a localStorage copy for up to 180 days, so we can associate it with a later inquiry. Without consent, the source stays in this tab and reaches us only if you submit an inquiry."
     },
     "de": {
       "header": "Ihre Cookie-Auswahl",
-      "message_optin": "Wir verwenden notwendige Cookies für den Betrieb dieser Website. Mit Ihrer Einwilligung analysieren wir die Nutzung mit Google Analytics. Die Besuchsquelle erfassen wir nur mit gesonderter Einwilligung. Google Ireland Limited kann Analysedaten außerhalb des EWR verarbeiten, auch in den USA. Sie können optionale Cookies ablehnen oder die Zwecke einzeln wählen. Ihre Auswahl ändern oder widerrufen Sie jederzeit über Cookie-Einstellungen in der Fußzeile.",
+      "message_optin": "Notwendige Cookies ermöglichen Ihren Lösungsentwurf und Ihre Anmeldung. Mit Ihrer Einwilligung messen wir die Nutzung der Website mit Google Analytics und erfassen, wie Sie uns gefunden haben. Die Quelle Ihres ersten Besuchs speichern wir bis zu 180 Tage. Ohne Einwilligung bleibt die Quelle in diesem Tab. Sie wird nur übermittelt, wenn Sie eine Anfrage absenden. Google Ireland Limited kann Analysedaten außerhalb des EWR verarbeiten, auch in den USA. Ihre Auswahl können Sie in den Cookie-Einstellungen in der Fußzeile ändern.",
       "accept": "Alle akzeptieren",
       "dismiss": "Alle ablehnen",
       "view_preferences": "Zwecke auswählen",
       "save_preferences": "Auswahl speichern",
       "revoke": "Cookie-Einstellungen",
       "category_functional": "Notwendig",
-      "category_stats": "Website-Analyse",
-      "category_all": "Besuchsquelle",
-      "functional_text": "Für Ihren Lösungsentwurf, die Anmeldung und Ihre Cookie-Auswahl erforderlich. Diese Cookies sind immer aktiv.",
-      "statistics_text": "Google Analytics erfasst Seitenaufrufe und Interaktionen auf der Website. Diese Analyse ist optional.",
-      "marketing_text": "WooCommerce erfasst, wie Sie auf diese Website gelangt sind. Diese Cookies werden von dieser Website gesetzt. Ihre Auswahl aktiviert keine Google-Werbefunktionen."
+      "category_stats": "Website-Analyse und Besuchsquellen",
+      "functional_text": "Notwendige Cookies ermöglichen Ihren Lösungsentwurf, die Anmeldung und das Speichern Ihrer Cookie-Auswahl. Wenn Sie der Analyse zustimmen, hält lk_attr_consent diese Entscheidung bis zu 180 Tage fest. Das Cookie enthält keine Kennung und wird bei Widerruf gelöscht.",
+      "statistics_text": "Google Analytics misst Seitenaufrufe und Interaktionen. WooCommerce erfasst mit sbjs_*-Cookies, wie Sie während Ihres Besuchs auf die Website gelangt sind. Die Quelle Ihres ersten Besuchs speichern wir bis zu 180 Tage im Cookie lk_ft und als Kopie im lokalen Browserspeicher (localStorage). So können wir sie einer späteren Anfrage zuordnen. Ohne Einwilligung bleibt die Quelle in diesem Tab und wird nur übermittelt, wenn Sie eine Anfrage absenden."
+    }
+  },
+  "cookies": {
+    "_ga": {
+      "category": "analytics",
+      "url_pattern": "googletagmanager.com",
+      "duration": {
+        "en": "Up to 400 days",
+        "de": "Bis zu 400 Tage"
+      },
+      "description": {
+        "en": "Google Analytics recognises a browser across visits.",
+        "de": "Google Analytics erkennt einen Browser bei weiteren Besuchen wieder."
+      }
+    },
+    "_ga_*": {
+      "category": "analytics",
+      "url_pattern": "google-analytics.com",
+      "duration": {
+        "en": "Up to 400 days",
+        "de": "Bis zu 400 Tage"
+      },
+      "description": {
+        "en": "Google Analytics distinguishes sessions on this website.",
+        "de": "Google Analytics unterscheidet Sitzungen auf dieser Website."
+      }
+    },
+    "sbjs_*": {
+      "category": "analytics",
+      "url_pattern": "",
+      "duration": {
+        "en": "Browser session. sbjs_session expires after 30 minutes of inactivity.",
+        "de": "Browsersitzung. sbjs_session läuft nach 30 Minuten ohne Aktivität ab."
+      },
+      "description": {
+        "en": "WooCommerce records the visit source and campaign for an inquiry.",
+        "de": "WooCommerce erfasst Besuchsquelle und Kampagne für eine Anfrage."
+      }
+    },
+    "lk_ft": {
+      "category": "analytics",
+      "url_pattern": "",
+      "duration": {
+        "en": "Up to 180 days",
+        "de": "Bis zu 180 Tage"
+      },
+      "description": {
+        "en": "We keep the source of your first visit for later inquiries. We store a copy in localStorage for the same period.",
+        "de": "Wir speichern die Quelle Ihres ersten Besuchs für spätere Anfragen. Eine Kopie bleibt ebenso lange im lokalen Browserspeicher (localStorage)."
+      }
+    },
+    "lk_attr_consent": {
+      "category": "necessary",
+      "url_pattern": "",
+      "duration": {
+        "en": "Up to 180 days",
+        "de": "Bis zu 180 Tage"
+      },
+      "description": {
+        "en": "Records your agreement to visit-source analytics. Its value is 1 and contains no identifier. We delete it if you withdraw consent.",
+        "de": "Speichert Ihre Zustimmung zur Analyse der Besuchsquelle. Der Wert 1 enthält keine Kennung. Bei Widerruf löschen wir das Cookie."
+      }
     }
   },
   "privacy": {

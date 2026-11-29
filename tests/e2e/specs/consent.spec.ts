@@ -104,7 +104,9 @@ async function observe(page: Page): Promise<string[]> {
 
 async function trackingCookies(page: Page): Promise<string[]> {
 	return (await page.context().cookies())
-		.filter((cookie) => /^(_ga(?:_|$)|sbjs_)/.test(cookie.name))
+		.filter((cookie) =>
+			/^(_ga(?:_|$)|sbjs_|lk_ft$|lk_attr_consent$)/.test(cookie.name)
+		)
 		.map((cookie) => cookie.name);
 }
 
@@ -195,84 +197,44 @@ for (const lang of ['en', 'de'] as const) {
 	});
 }
 
-for (const purpose of ['statistics', 'marketing', 'both'] as const) {
-	test(`independent purposes: ${purpose}`, async ({ page }) => {
-		const requests = await observe(page);
-		await page.goto(
-			`${target.url}/?utm_source=consent-fixture&utm_medium=acceptance`
-		);
-		await page.locator('[data-cky-tag="settings-button"]').click();
-		if (purpose !== 'marketing')
-			await page.locator('#ckySwitchanalytics').check();
-		if (purpose !== 'statistics')
-			await page.locator('#ckySwitchadvertisement').check();
-		await page.locator('[data-cky-tag="detail-save-button"]').click();
-		if (purpose !== 'marketing') {
-			await expect
-				.poll(() => requests.some((url) => url.includes('/g/collect')))
-				.toBe(true);
-			const collect = requests.find((url) => url.includes('/g/collect'))!;
-			expect(new URL(collect).searchParams.get('gcs')).toBe('G101');
-		} else {
-			await page.waitForTimeout(900);
-			expect(requests).toEqual([]);
-		}
-		const cookies = await page.context().cookies();
-		await test.info().attach('cookie-expiry-evidence', {
-			body: JSON.stringify({
-				purpose,
-				observedAt: Date.now() / 1000,
-				cookies: cookies.filter((cookie) =>
-					/^(_ga(?:_|$)|sbjs_|cookieyes-consent)/.test(cookie.name)
-				),
-			}),
-			contentType: 'application/json',
-		});
-		await test.info().attach('google-requests', {
-			body: JSON.stringify(requests),
-			contentType: 'application/json',
-		});
-
-		expect(cookies.some((cookie) => cookie.name === '_ga')).toBe(
-			purpose !== 'marketing'
-		);
-		expect(
-			cookies.some(
-				(cookie) =>
-					cookie.name === 'sbjs_current' &&
-					cookie.value.includes('consent-fixture')
-			)
-		).toBe(purpose !== 'marketing');
-		await page.goto(`${target.url}/de/`);
-		await expect(page.locator('.cky-consent-container')).not.toBeVisible();
-	});
-}
-
-for (const source of [false, true]) {
-	test(`withdraw analytics${source ? ' and visit source' : ' only'}: no denied ping, no cookies on next page`, async ({
+for (const lang of ['en', 'de'] as const) {
+	test(`${lang}: analytics discloses the first visit source and its retention`, async ({
 		page,
 	}) => {
-		const requests = await observe(page);
-		await page.goto(`${target.url}/`);
+		await page.goto(target.url + (lang === 'de' ? '/de/' : '/'));
 		await page.locator('[data-cky-tag="settings-button"]').click();
-		await page.locator('#ckySwitchanalytics').check();
-		if (source) await page.locator('#ckySwitchadvertisement').check();
-		await page.locator('[data-cky-tag="detail-save-button"]').click();
-		await expect
-			.poll(() => requests.some((url) => url.includes('/g/collect')))
-			.toBe(true);
-		await page.locator('.cky-banner-element').first().click();
-		const before = requests.length;
-		await page.locator('[data-cky-tag="detail-reject-button"]').click();
-		await page.waitForTimeout(1200);
-		await page.goto(`${target.url}/de/`);
-		await page.waitForTimeout(900);
-		expect(requests.slice(before)).toEqual([]);
-		expect(await trackingCookies(page)).toEqual([]);
+		const analytics = page.locator('#ckyDetailCategoryanalytics');
+		const description = analytics.locator(
+			'[data-cky-tag="detail-category-description"]'
+		);
+		await expect(description).toContainText('lk_ft');
+		await expect(description).toContainText('localStorage');
+		await expect(description).toContainText('sbjs_*');
+		await expect(description).toContainText(
+			lang === 'de' ? '180 Tage' : '180 days'
+		);
+		await expect(page.locator('#ckyDetailCategorynecessary')).toContainText(
+			'lk_attr_consent'
+		);
+		await analytics
+			.locator('[data-cky-tag="detail-category-title"]')
+			.click();
+		const table = analytics.locator('[data-cky-tag="audit-table"]');
+		for (const name of ['_ga', '_ga_*', 'sbjs_*', 'lk_ft']) {
+			await expect(table.getByText(name, { exact: true })).toBeVisible();
+		}
+		const necessary = page.locator('#ckyDetailCategorynecessary');
+		await necessary
+			.locator('[data-cky-tag="detail-category-title"]')
+			.click();
+		await expect(
+			necessary.getByText('lk_attr_consent', { exact: true })
+		).toBeVisible();
+		await expect(page.locator('#ckySwitchadvertisement')).toHaveCount(0);
 	});
 }
 
-test('marketing alone leaves analytics and source cookies disabled', async ({
+test('analytics grants site measurement and visit-source attribution together', async ({
 	page,
 }) => {
 	const requests = await observe(page);
@@ -280,8 +242,14 @@ test('marketing alone leaves analytics and source cookies disabled', async ({
 		`${target.url}/?utm_source=consent-fixture&utm_medium=acceptance`
 	);
 	await page.locator('[data-cky-tag="settings-button"]').click();
-	await page.locator('#ckySwitchadvertisement').check();
+	await page.locator('#ckySwitchanalytics').check();
 	await page.locator('[data-cky-tag="detail-save-button"]').click();
+
+	await expect
+		.poll(() => requests.some((url) => url.includes('/g/collect')))
+		.toBe(true);
+	const collect = requests.find((url) => url.includes('/g/collect'))!;
+	expect(new URL(collect).searchParams.get('gcs')).toBe('G101');
 	await expect
 		.poll(async () =>
 			(await page.context().cookies()).some(
@@ -290,18 +258,36 @@ test('marketing alone leaves analytics and source cookies disabled', async ({
 					cookie.value.includes('consent-fixture')
 			)
 		)
-		.toBe(false);
-	expect(requests.filter((url) => url.includes('/g/collect'))).toEqual([]);
+		.toBe(true);
+	const cookies = await page.context().cookies();
 	expect(
-		(await page.context().cookies()).some((cookie) => cookie.name === '_ga')
-	).toBe(false);
+		cookies.find((cookie) => cookie.name === 'lk_attr_consent')?.value
+	).toBe('1');
+	expect(cookies.some((cookie) => cookie.name === '_ga')).toBe(true);
+	await test.info().attach('cookie-expiry-evidence', {
+		body: JSON.stringify({
+			observedAt: Date.now() / 1000,
+			cookies: cookies.filter((cookie) =>
+				/^(_ga(?:_|$)|sbjs_|lk_ft$|lk_attr_consent$|cookieyes-consent$)/.test(
+					cookie.name
+				)
+			),
+		}),
+		contentType: 'application/json',
+	});
+	await test.info().attach('google-requests', {
+		body: JSON.stringify(requests),
+		contentType: 'application/json',
+	});
 
-	await page.locator('.cky-banner-element').first().click();
-	await page.locator('#ckySwitchadvertisement').uncheck();
-	await page.locator('[data-cky-tag="detail-save-button"]').click();
-	await page.waitForTimeout(1200);
 	await page.goto(`${target.url}/de/`);
+	await expect(page.locator('.cky-consent-container')).not.toBeVisible();
+	await page.locator('.cky-banner-element').first().click();
+	const before = requests.length;
+	await page.locator('[data-cky-tag="detail-reject-button"]').click();
+	await page.waitForTimeout(1200);
+	await page.goto(`${target.url}/`);
 	await page.waitForTimeout(900);
-	expect(requests.filter((url) => url.includes('/g/collect'))).toEqual([]);
+	expect(requests.slice(before)).toEqual([]);
 	expect(await trackingCookies(page)).toEqual([]);
 });

@@ -8,6 +8,7 @@
 // WP-CLI eval-file evaluates this source inside its runner; strict_types cannot
 // appear there (same transport as the engineering-data migration).
 
+use CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie;
 use Linker\I18n\Languages;
 use Linker\I18n\LinkLocalizer;
 use Linker\I18n\Twins;
@@ -128,6 +129,7 @@ try {
 				$banner->save(); }
 		}
 		$category_ids = array();
+		$obsolete     = null;
 		foreach ( $categories->get_items() as $row ) {
 			$category              = new \CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie_Categories( $row );
 			$slug                  = $category->get_slug();
@@ -135,10 +137,13 @@ try {
 			$labels                = array();
 			$descriptions          = array();
 			$keys                  = array(
-				'necessary'     => array( 'category_functional', 'functional_text' ),
-				'analytics'     => array( 'category_stats', 'statistics_text' ),
-				'advertisement' => array( 'category_all', 'marketing_text' ),
+				'necessary' => array( 'category_functional', 'functional_text' ),
+				'analytics' => array( 'category_stats', 'statistics_text' ),
 			);
+			if ( 'advertisement' === $slug ) {
+				$obsolete = $category;
+				continue;
+			}
 			if ( ! isset( $keys[ $slug ] ) ) {
 				if ( $category->get_visibility() ) {
 					$drift[] = 'hide unused category: ' . $slug;
@@ -152,49 +157,43 @@ try {
 				$labels[ $lang ]       = $copy[ $keys[ $slug ][0] ];
 				$descriptions[ $lang ] = '<p>' . $copy[ $keys[ $slug ][1] ] . '</p>';
 			}
-			if ( $category->get_name() !== $labels || $category->get_description() !== $descriptions ) {
+			if ( $category->get_name() !== $labels || $category->get_description() !== $descriptions || ! $category->get_visibility() ) {
 				$drift[] = 'category: ' . $slug;
 				if ( $write ) {
 					$category->set_name( $labels );
 					$category->set_description( $descriptions );
+					$category->set_visibility( true );
 					$category->save(); }
 			}
 		}
 		$existing = array();
 		foreach ( $cookies->get_items() as $row ) {
-			$existing[ $row->name ] = $row; }
-		foreach ( array( array( '_ga', 'analytics', 'googletagmanager.com' ), array( '_ga_*', 'analytics', 'google-analytics.com' ), array( 'sbjs_*', 'advertisement', '' ) ) as $definition ) {
-			if ( isset( $existing[ $definition[0] ] ) ) {
-				$registered = new \CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie( (int) $existing[ $definition[0] ]->cookie_id );
-				if ( $registered->get_url_pattern() !== $definition[2] || $registered->get_category() !== $category_ids[ $definition[1] ] ) {
-					$drift[] = 'cookie provider/category: ' . $definition[0];
-					if ( $write ) {
-						$registered->set_url_pattern( $definition[2] );
-						$registered->set_category( $category_ids[ $definition[1] ] );
-						$registered->save(); }
-				}
+			$existing[ $row->name ] = (int) $row->cookie_id;
+		}
+		foreach ( $plan['cookies'] as $name => $definition ) {
+			$cookie   = new Cookie( $existing[ $name ] ?? 0 );
+			$category = $category_ids[ $definition['category'] ];
+			if ( $cookie->get_id() && $category === $cookie->get_category() && $definition['url_pattern'] === $cookie->get_url_pattern() && $definition['duration'] === $cookie->get_duration() && $definition['description'] === $cookie->get_description() ) {
 				continue;
 			}
-			$drift[] = 'cookie: ' . $definition[0];
+			$drift[] = 'cookie: ' . $name;
 			if ( $write ) {
-				$cookie = new \CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie();
-				$cookie->set_name( $definition[0] );
-				$cookie->set_category( $category_ids[ $definition[1] ] );
-				$cookie->set_domain( '' );
-				$cookie->set_url_pattern( $definition[2] );
-				$cookie->set_duration(
-					array(
-						'en' => 'See privacy policy',
-						'de' => 'Siehe Datenschutzerklärung',
-					)
-				);
-				$cookie->set_description(
-					array(
-						'en' => $plan['copy']['en'][ 'analytics' === $definition[1] ? 'statistics_text' : 'marketing_text' ],
-						'de' => $plan['copy']['de'][ 'analytics' === $definition[1] ? 'statistics_text' : 'marketing_text' ],
-					)
-				);
+				$cookie->set_name( $name );
+				$cookie->set_category( $category );
+				$cookie->set_url_pattern( $definition['url_pattern'] );
+				$cookie->set_duration( $definition['duration'] );
+				$cookie->set_description( $definition['description'] );
 				$cookie->save();
+			}
+		}
+		// CookieYes includes hidden categories in the consent recorded by Accept all.
+		if ( $obsolete ) {
+			$drift[] = 'remove visit source as a separate purpose';
+			if ( $write ) {
+				if ( $cookies->get_items_by_category( $obsolete->get_id() ) ) {
+					throw new RuntimeException( 'The old visit-source category still has registered cookies.' );
+				}
+				$obsolete->delete();
 			}
 		}
 
@@ -315,7 +314,10 @@ try {
 			foreach ( $cookies->get_items() as $row ) {
 				$registered    = new \CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie( (int) $row->cookie_id );
 				$cookie_rows[] = array(
+					'id'          => $registered->get_id(),
 					'name'        => (string) $row->name,
+					'duration'    => $registered->get_duration(),
+					'description' => $registered->get_description(),
 					'category'    => $registered->get_category(),
 					'url_pattern' => $registered->get_url_pattern(),
 				);
@@ -324,6 +326,7 @@ try {
 			foreach ( $categories->get_items() as $row ) {
 				$category        = new \CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie_Categories( $row );
 				$category_rows[] = array(
+					'id'          => $category->get_id(),
 					'slug'        => $category->get_slug(),
 					'name'        => $category->get_name(),
 					'description' => $category->get_description(),
