@@ -215,7 +215,9 @@ final class WindPressPageStyles {
 			'showcase_only'    => ! $home && isset( $ids['configurator-showcase'] ),
 			'about'            => isset( $ids['about-journal'] ) && ! str_contains( $content, 'data-site-css="about-journal.css"' ),
 			'capability_page'  => isset( $ids['tv-cp-page-v1'] ) && ! str_contains( $content, '#tv-cp-page-v1 :where(' ),
+
 			'solution_matrices' => str_contains( $content, '[linker_solution_matrices' ) || isset( $ids['tv-solution-v1'] ) || isset( $ids['tv-rs-page-v1'] ) || isset( $ids['tv-cs-page-v1'] ) || isset( $ids['tv-utility-page-v1'] ),
+
 			'solution_hub'     => isset( $ids['tv-solution-v1'] ) && ! str_contains( $content, 'data-site-css="solution-journal.css"' ),
 			'residential'      => isset( $ids['tv-rs-page-v1'] ) && ! str_contains( $content, 'data-site-css="residential-journal.css"' ),
 			'commercial'       => isset( $ids['tv-cs-page-v1'] ) && ! str_contains( $content, 'data-site-css="commercial-journal.css"' ),

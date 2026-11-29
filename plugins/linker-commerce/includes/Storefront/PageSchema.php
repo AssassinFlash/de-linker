@@ -221,7 +221,7 @@ final class PageSchema {
 	 * @return array<string,mixed>
 	 */
 	public function solution_faq( WP_Post $post ): array {
-		if ( ! str_contains( $post->post_content, 'id="faq"' ) ) {
+		if ( ! preg_match( '/\bid\s*=\s*(["\'])faq\1/i', $post->post_content ) ) {
 			return array();
 		}
 		$xpath = $this->faq_xpath( $post );
@@ -230,14 +230,22 @@ final class PageSchema {
 		}
 		$decorations = $xpath->query( '//*[@id="faq"]//span[contains(concat(" ",normalize-space(@class)," "), " app-disclosure ") or contains(concat(" ",normalize-space(@class)," "), " lk-faq-toggle ")]' );
 		foreach ( false !== $decorations ? iterator_to_array( $decorations ) : array() as $element ) {
+			/** Matched span.
+			 *
+			 * @var \DOMElement $element
+			 */
 			$element->parentNode?->removeChild( $element ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
 		}
 		$rows      = $xpath->query( '//*[@id="faq"]//details' );
 		$questions = array();
 		foreach ( false !== $rows ? $rows : array() as $details ) {
+			/** Matched details element.
+			 *
+			 * @var \DOMElement $details
+			 */
 			$head    = $xpath->query( './summary', $details );
 			$summary = false !== $head ? $head->item( 0 ) : null;
-			if ( null === $summary ) {
+			if ( ! $summary instanceof \DOMElement ) {
 				continue;
 			}
 			$name = trim( (string) preg_replace( '/\s+/u', ' ', $summary->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.

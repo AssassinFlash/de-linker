@@ -25,10 +25,10 @@ final class SolutionMatrices {
 		$pack = json_decode( (string) file_get_contents( $dir . 'solutions-100-alts-and-matrices.json' ), true, 512, JSON_THROW_ON_ERROR );
 		$de   = str_starts_with( determine_locale(), 'de' );
 		$lang = $de ? 'de' : 'en';
-		/** Invalidate solution evidence when the product or document publication changes. */
-		do_action( 'litespeed_tag_add', 'PT.product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache public API.
-		/** Invalidate these document links with the PDF publication. */
-		do_action( 'litespeed_tag_add', 'LK.pdf' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache public API.
+
+		do_action( 'litespeed_tag_add', 'PT.product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- LiteSpeed Cache public API.
+
+		do_action( 'litespeed_tag_add', 'LK.pdf' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- LiteSpeed Cache public API.
 		$html = '<section class="lk-sol-matrices" id="engineering-matrices">';
 		foreach ( $pack['solution_engineering_matrices'] as $id => $matrix ) {
 			$table = $matrix[ $lang ];

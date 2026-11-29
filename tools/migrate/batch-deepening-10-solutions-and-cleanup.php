@@ -9,6 +9,10 @@
 
 namespace Linker\Commerce\Migrate\Deepening10;
 
+// phpcs:disable WordPress.WP.AlternativeFunctions -- The CLI backup is local, contains exact row bytes and is published by same-filesystem rename.
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The migration reports database IDs and known seed names to WP-CLI.
+
+
 use Linker\Commerce\Mail\NativeTransaction;
 use Linker\I18n\Languages;
 use Linker\I18n\LinkLocalizer;
@@ -42,7 +46,11 @@ const PAIRS = array(
 const TERMS = 'Design Canvas|Zeichenfläche|Entwurfsfläche';
 const SEO   = array( '_seopress_titles_title', '_seopress_titles_desc' );
 
-/** Exact English and German utility FAQ markup for the page and its unified graph. */
+/**
+ * Exact English and German utility FAQ markup for the page and its unified graph.
+ *
+ * @param bool $de German page.
+ */
 function utility_faq( bool $de ): string {
 	$rows = $de ? array(
 		'Wie skalieren mehrere Gewerbespeicher auf 1,5 bis 2,1 MWh?' => 'Acht GoodWe ESA 261 mit je 261,25 kWh ergeben 2,09 MWh. Das Herstellerdatenblatt nennt bis zu 20 parallele Einheiten. Für den Pylontech L260-OMNI zeigt das Datenblatt sechs Schränke mit insgesamt 1,56 MWh. Lastgang, geforderte Leistung und Übergabestation bestimmen, ob sich für Ihr Projekt ein Containerkonzept eignet.',
@@ -60,23 +68,22 @@ function utility_faq( bool $de ): string {
 	return $html . '</section>';
 }
 
-/** Update the image descriptions in order, leaving every other byte to WordPress's token processor. */
+/**
+ * Update the image descriptions in order, leaving every other byte to WordPress's token processor.
+ *
+ * @param string              $html Stored post content.
+ * @param string              $scope Solution scope.
+ * @param array<string,mixed> $pack Ordered image observations.
+ * @throws RuntimeException When the page differs from the reviewed structure.
+ */
 function solution_body( string $html, string $scope, array $pack ): string {
 	$slots = $pack['images'];
 	$de    = 'de' === $pack['lang'];
-	foreach ( $slots as &$slot ) {
-		if ( 'linker-start-at-commercial-storage-scaled.webp' === $slot['filename'] ) {
-			$slot['alt'] = $de ? 'Reihe weißer Pylontech OPTIMUS L260-OMNI Gewerbespeicherschränke auf einer befestigten Außenfläche' : 'Row of white Pylontech OPTIMUS L260-OMNI commercial storage cabinets on a paved outdoor site';
-		} elseif ( 'linker-from-quote-to-home-supply-1.webp' === $slot['filename'] ) {
-			$slot['alt'] = $de ? 'Eine Hand zeigt über einem Laptop auf das Linker-Logo zwischen Bildern von Speichern und Installationen' : 'A hand points to the Linker logo above a laptop, between images of equipment and installations';
-		}
-	}
-	unset( $slot );
 	$tags  = new WP_HTML_Tag_Processor( $html );
 	$i     = 0;
 	$empty = 0;
 	$alts  = array_column( $slots, 'alt' );
-	while ( $tags->next_tag( 'IMG' ) ) {
+	while ( $tags->next_tag( array( 'tag_name' => 'IMG' ) ) ) {
 		$alt = $tags->get_attribute( 'alt' );
 		if ( '' !== $alt && ! in_array( $alt, $alts, true ) ) {
 			continue;
@@ -94,7 +101,7 @@ function solution_body( string $html, string $scope, array $pack ): string {
 		}
 		++$i;
 	}
-	if ( $i !== count( $slots ) || ( $empty > 0 && $empty !== $i ) ) {
+	if ( count( $slots ) !== $i || ( $empty > 0 && $empty !== $i ) ) {
 		throw new RuntimeException( 'Unexpected or partially applied alt slots on ' . $pack['page_key'] );
 	}
 	$html      = $tags->get_updated_html();
@@ -122,7 +129,13 @@ function solution_body( string $html, string $scope, array $pack ): string {
 	return str_replace( $anchor, $insertion . $anchor, $html );
 }
 
-/** Write a private backup on the same filesystem, retaining the previous complete copy until rename. */
+/**
+ * Write a private backup on the same filesystem, retaining the previous complete copy until rename.
+ *
+ * @param string              $path Local backup destination.
+ * @param array<string,mixed> $data Before and published page states.
+ * @throws RuntimeException When the complete backup cannot be saved.
+ */
 function save_backup( string $path, array $data ): void {
 	$bytes = json_encode( $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR );
 	$tmp   = tempnam( dirname( $path ), '.d10-' );
@@ -140,19 +153,30 @@ function save_backup( string $path, array $data ): void {
 	}
 }
 
-/** Locate published entries whose public text or SEOPress fields contain an old term. */
+/**
+ * Locate published entries whose public text or SEOPress fields contain an old term.
+ *
+ * @return int[]
+ * @throws RuntimeException When the published content scan fails.
+ */
 function cleanup_ids(): array {
 	global $wpdb;
 	$sql  = "SELECT p.ID FROM {$wpdb->posts} p WHERE p.post_status='publish' AND p.post_type IN ('page','post') AND (LOWER(p.post_title) REGEXP %s OR LOWER(p.post_content) REGEXP %s OR LOWER(p.post_excerpt) REGEXP %s OR EXISTS(SELECT 1 FROM {$wpdb->postmeta} m WHERE m.post_id=p.ID AND m.meta_key IN ('_seopress_titles_title','_seopress_titles_desc') AND LOWER(m.meta_value) REGEXP %s)) ORDER BY p.ID";
 	$term = mb_strtolower( TERMS );
-	$ids  = $wpdb->get_col( $wpdb->prepare( $sql, $term, $term, $term, $term ) );
+	$ids  = $wpdb->get_col( $wpdb->prepare( $sql, $term, $term, $term, $term ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The preceding query has four bound patterns and native table names.
 	if ( '' !== $wpdb->last_error ) {
 		throw new RuntimeException( 'Legacy page scan failed.' );
 	}
 	return array_map( 'intval', $ids );
 }
 
-/** Raw text, public SEO metadata and translation state for the affected records. */
+/**
+ * Raw text, public SEO metadata and translation state for the affected records.
+ *
+ * @param int[] $ids Captured post IDs.
+ * @return array<int,array<string,mixed>>
+ * @throws RuntimeException When a published entry is missing.
+ */
 function state( array $ids ): array {
 	$result = array();
 	foreach ( $ids as $id ) {
@@ -163,7 +187,7 @@ function state( array $ids ): array {
 		}
 		$meta = array();
 		foreach ( array_keys( get_post_meta( $id ) ) as $key ) {
-			if ( str_starts_with( (string) $key, '_linker_i18n_' ) || in_array( $key, SEO, true ) ) {
+			if ( is_string( $key ) && ( str_starts_with( $key, '_linker_i18n_' ) || in_array( $key, SEO, true ) ) ) {
 				$meta[ $key ] = get_post_meta( $id, $key, false );
 			}
 		}
@@ -178,7 +202,12 @@ function state( array $ids ): array {
 	return $result;
 }
 
-/** Find the pages whose public fields or linked translation metadata can change. */
+/**
+ * Find the pages whose public fields or linked translation metadata can change.
+ *
+ * @return array<string,mixed>
+ * @throws RuntimeException When the native language pair differs from the expected IDs.
+ */
 function snapshot(): array {
 	$ids   = array_unique( array_merge( array_keys( PAGES ), cleanup_ids() ) );
 	$pairs = PAIRS;
@@ -200,7 +229,12 @@ function snapshot(): array {
 	);
 }
 
-/** Build the published page fields and SEO tags from this backup. */
+/**
+ * Build the published page fields and SEO tags from this backup.
+ *
+ * @param array<int,array<string,mixed>> $rows Original page states.
+ * @return array<int,array<string,mixed>>
+ */
 function targets( array $rows ): array {
 	$pack = json_decode( (string) file_get_contents( WP_PLUGIN_DIR . '/linker-commerce/data/solutions-100-alts-and-matrices.json' ), true, 512, JSON_THROW_ON_ERROR );
 	foreach ( $rows as $id => &$row ) {
@@ -221,10 +255,16 @@ function targets( array $rows ): array {
 	return $rows;
 }
 
-/** Apply exact field changes without scheduling automatic edits to the reviewed twin. */
-function write_rows( array $old, array $new ): void {
+/**
+ * Apply exact field changes without scheduling automatic edits to the reviewed twin.
+ *
+ * @param array<int,array{post_content:string,post_title:string,post_excerpt:string,meta:array<string,array<mixed>>}> $old Current page states.
+ * @param array<int,array{post_content:string,post_title:string,post_excerpt:string,meta:array<string,array<mixed>>}> $target Requested page states.
+ * @throws RuntimeException When a post update fails.
+ */
+function write_rows( array $old, array $target ): void {
 	global $wpdb;
-	foreach ( $new as $id => $row ) {
+	foreach ( $target as $id => $row ) {
 		$meta = $row['meta'];
 		unset( $row['meta'] );
 		$fields = array_diff_assoc( $row, array_intersect_key( $old[ $id ], $row ) );
@@ -274,7 +314,7 @@ function translator(): Translator {
 		WP_CLI::error( 'The backup belongs to a different site or language mapping.' );
 	}
 	$before = $backup['before'];
-	$ids    = array_keys( $before );
+	$ids    = array_map( 'intval', array_keys( $before ) );
 	try {
 		$changed = NativeTransaction::run(
 			static function () use ( $ids, $before, $apply, $backup, $file ): int {
@@ -283,7 +323,7 @@ function translator(): Translator {
 				if ( ( $apply && null !== $after && $current === $after ) || ( ! $apply && $current === $before ) ) {
 					return 0;
 				}
-				if ( $current !== ( $apply ? $before : $after ) ) {
+				if ( ( $apply ? $before : $after ) !== $current ) {
 					throw new RuntimeException( 'The page content or translation metadata has changed since this backup.' );
 				}
 				foreach ( $backup['pairs'] as $en => $de ) {
@@ -320,4 +360,4 @@ function translator(): Translator {
 		}
 	}
 	WP_CLI::log( "$mode: $changed changed posts." );
-} )( $args );
+} )( $args ?? array() );
