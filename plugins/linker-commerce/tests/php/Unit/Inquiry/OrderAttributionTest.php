@@ -115,7 +115,10 @@ final class OrderAttributionTest extends TestCase {
 		$cookies = $_COOKIE;
 		try {
 			WP_Mock::passthruFunction( 'wp_unslash' );
-			$_COOKIE = array( 'cookieyes-consent' => 'action:yes,consent:yes,analytics:yes', 'wp_consent_statistics' => 'allow' );
+			$_COOKIE = array(
+				'cookieyes-consent'     => 'action:yes,consent:yes,analytics:yes',
+				'wp_consent_statistics' => 'allow',
+			);
 			$this->assertFalse( OrderAttribution::tracking_allowed() );
 			$_COOKIE['lk_attr_consent'] = '0';
 			$this->assertFalse( OrderAttribution::tracking_allowed() );
