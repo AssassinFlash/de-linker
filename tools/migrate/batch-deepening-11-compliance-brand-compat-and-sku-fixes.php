@@ -31,7 +31,11 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 
 require_once __DIR__ . '/deepening-11-product-fields.php';
 
-/** Page pairs in parent-first order; paths are the native WordPress paths, without language prefixes. */
+/**
+ * Page pairs in parent-first order, using the native WordPress paths.
+ *
+ * @return array<string,array<string,array<string,string>>>
+ */
 function definitions(): array {
 	$pairs = ComplianceHubs::definitions();
 	foreach ( $pairs as $key => &$pair ) {
@@ -104,7 +108,8 @@ function meta_rows( int $id, string $key ): array {
 /**
  * Capture the fields and verify that the new page paths are free.
  *
- * @param array $pairs Page definitions in parent-first order.
+ * @param array<string,array<string,array<string,string>>> $pairs Page definitions in parent-first order.
+ * @return array<string,mixed>
  * @throws RuntimeException When a target page already exists.
  */
 function snapshot( array $pairs ): array {
@@ -223,8 +228,8 @@ function create_page( array $page, string $lang ): int {
 /**
  * Create and pair the editions, or remove them in child-first order.
  *
- * @param array $pairs The eight reviewed pairs.
- * @param bool  $apply Publish the pages when true, restore their absence otherwise.
+ * @param array<string,array<string,array<string,string>>> $pairs The eight reviewed pairs.
+ * @param bool                                             $apply Publish the pages when true, restore their absence otherwise.
  * @throws RuntimeException When the translation or deletion fails.
  */
 function write_pages( array $pairs, bool $apply ): int {
@@ -266,14 +271,15 @@ function write_pages( array $pairs, bool $apply ): int {
 /**
  * Write or restore exactly the catalog fields captured by the snapshot.
  *
- * @param array $fields Target values and original database rows grouped by product ID.
- * @param bool  $apply Set the reviewed values when true, restore original rows otherwise.
+ * @param array<int,array<string,array{target:mixed,before:array<int,array<string,string>>}>> $fields Target values and original database rows grouped by product ID.
+ * @param bool                                                                                $apply Set the reviewed values when true, restore original rows otherwise.
  * @throws RuntimeException When a field was concurrently edited, cannot be written or fails readback.
  */
 function write_fields( array $fields, bool $apply ): int {
 	global $wpdb;
 	$count = 0;
 	foreach ( $fields as $id => $changes ) {
+		$previous_count = $count;
 		foreach ( $changes as $key => $field ) {
 			$current = meta_rows( (int) $id, $key );
 			$before  = $field['before'];
@@ -307,8 +313,10 @@ function write_fields( array $fields, bool $apply ): int {
 			}
 			++$count;
 		}
-		clean_post_cache( $id );
-		wc_delete_product_transients( $id );
+		if ( $count !== $previous_count ) {
+			clean_post_cache( $id );
+			wc_delete_product_transients( $id );
+		}
 	}
 	return $count;
 }
