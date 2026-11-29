@@ -1,0 +1,1378 @@
+{
+  "schema_version": "1.0",
+  "verified_date": "2026-11-28",
+  "source_feed_generated_at": "2026-11-28T12:05:48+00:00",
+  "coverage": {
+    "compliance_hubs": 4,
+    "total_localized_pages": 8
+  },
+  "hubs": [
+    {
+      "id": "zerez-id-nelev-4",
+      "slug_en": "eu-grid-compliance/zerez-id-nelev",
+      "slug_de": "de/eu-netzkonformitaet/zerez-id-nelev",
+      "referenced_models": [
+        "GW10K-ETA-G20",
+        "GW29.999K-ETA-G20",
+        "GW50K-ET-10",
+        "GW99.99K-ET-G10",
+        "GW124.99K-ETR-G10",
+        "GW125K-ETR-G10",
+        "GW100K-HT",
+        "GW120K-HT",
+        "GW125/261-ESA-LCN-G10",
+        "CHS2-29.9K-T4-X",
+        "CHS2-50K-T6-X",
+        "H2-30K-T3-DE",
+        "HS2-10K-T2-X",
+        "HS3-10K-T2-W/G-PX",
+        "GW5K-EHA-G20",
+        "L260-OMNI"
+      ],
+      "hosted_pdf_urls": [
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_VDE-AR-N-4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4110_VDE4120.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ET-75-100kW_Certificate_VDE-AR-N-4110-4120.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ETR-50-125kW_Certificate_VDE-AR-N-4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_Certificate_VDE-AR-N-4110-4120-4130.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_HT_1100V_Certificate-VDE-AR-N_4110.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/SAJ_CHS2_Certificate_VDE-AR-N-4105.pdf"
+      ],
+      "en": {
+        "eyebrow": "GERMAN GRID REGISTRY · NELEV § 4 (EFFECTIVE 1 FEBRUARY 2025)",
+        "title": "ZEREZ-ID Verification & Active Lineup Certificate Hub",
+        "lead": "Under Germany's NELEV § 4 (Abs. 3 and Abs. 10), every newly commissioned PV inverter, hybrid inverter, or integrated storage PCS connected to the German public grid since 1 February 2025 must be referenced by its official ZEREZ-ID (zerez.net). Pure DC battery cabinets without grid-forming or grid-tied power electronics do not carry separate ZEREZ-IDs. Use this verified matrix to separate models with hosted third-party PDFs, models active in ZEREZ awaiting PDF upload, transitional prototype confirmations, and models with zero ZEREZ clearance.",
+        "disclaimer": "Engineering reference verified against official ZEREZ records, published statutory rules, and hosted OEM documentation as of November 2026. Final grid-connection approval rests exclusively with the local distribution system operator (DSO / VNB) and accredited certifier. Electrical installation and DSO filings remain the responsibility of the qualified installer or EPC. Commercial net pricing, project availability, freight terms, and delivery schedules apply exclusively per formal written project quotation.",
+        "threshold_cards": [
+          {
+            "metric": "01 Feb 2025",
+            "label": "Mandatory NELEV § 4 Cutover",
+            "detail": "All new German grid-tied generating and storage units require an active ZEREZ-ID at DSO filing."
+          },
+          {
+            "metric": "ZE-XXXX-XXXX-XXXX",
+            "label": "Single Portal Identifier",
+            "detail": "Replaces manual uploads of 120–164 page third-party annex reports; DSOs and certifiers pull files directly from ZEREZ."
+          },
+          {
+            "metric": "Firmware Match",
+            "label": "Commissioning Audit Gate",
+            "detail": "Installed inverter firmware must match the version family recorded in the referenced ZEREZ unit certificate."
+          },
+          {
+            "metric": "4 Status Tiers",
+            "label": "Strict Documentation Honesty",
+            "detail": "Hosted PDF · ZEREZ active (PDF on inquiry) · PTCER prototype confirmation · 0 ZEREZ (blocked for DE)."
+          }
+        ],
+        "workflow_steps": [
+          {
+            "step": "01",
+            "title": "Pre-Check ZEREZ-ID at Grid Inquiry (NAB)",
+            "detail": "Look up the exact inverter or all-in-one PCS model suffix (e.g., W-PX vs G-PX) in zerez.net and verify status = Valid or Ongoing before locking the bill of materials."
+          },
+          {
+            "step": "02",
+            "title": "Match Voltage Level & Certificate Class",
+            "detail": "Confirm VDE-AR-N 4105 for low-voltage sites below 135 kW, or VDE-AR-N 4110 (unit certificate or valid PTCER prototype confirmation) for ≥ 135 kW or medium-voltage points."
+          },
+          {
+            "step": "03",
+            "title": "Enter ZE-Code in DSO Portal & Form E.8",
+            "detail": "Submit the 16-character ZEREZ-ID in the DSO completion filing; the grid operator retrieves unit certificates (E.4 / E.13) and protection settings automatically."
+          },
+          {
+            "step": "04",
+            "title": "Medium-Voltage Plant Cert (≥ 135 kW)",
+            "detail": "Accredited certifiers retrieve protected 123–164 page evaluation annexes and simulation models inside ZEREZ to issue the site-specific E.15 Anlagenzertifikat."
+          }
+        ],
+        "tables": [
+          {
+            "table_id": "zerez_active_lineup_matrix",
+            "title": "Verified ZEREZ-ID & Certificate Audit of All 12 Active Grid-Tied Series (Checked November 2026)",
+            "columns": [
+              "Series & Active Models",
+              "VDE-AR-N 4105 Cert & ZEREZ-ID",
+              "VDE-AR-N 4110/4120 Cert & ZEREZ-ID",
+              "Hosted PDF vs Registry Status"
+            ],
+            "rows": [
+              [
+                "GoodWe ETA-G20 (GW5K–30K, 11 SKUs)",
+                "A3 50706429 0001 · ZE-XBO0-0GJE-0001..0011",
+                "N/A (≤ 30 kW LV)",
+                "Aligned: 4105 PDF hosted on site; all 11 SKUs active in ZEREZ"
+              ],
+              [
+                "GoodWe EHA-G20 (GW3K–10K 1P, 6 SKUs)",
+                "0 ZEREZ records",
+                "0 ZEREZ records",
+                "Blocked for DE: 0 certs hosted, 0 ZEREZ; 5–10 kVA > 4.6 kVA 1P limit"
+              ],
+              [
+                "GoodWe ET-10 (GW50K-ET-10)",
+                "A3 50626232 0001 · ZE-XBO0-AQPM-0001",
+                "968/GI 2226.01/25 · ZE-T3PX-FP42-0002 (until 11 Jun 2030)",
+                "Aligned: Both 4105 and 4110/4120 PDFs hosted on site"
+              ],
+              [
+                "GoodWe ET-G10 (GW75K–100K, 4 SKUs)",
+                "A3 50694726 0001 · ZE-XBO0-1CWG-0001..0004",
+                "250008RECO14-CER · ZE-PWRY-PB3X-0001/03/05/07 (until 30 Jan 2031)",
+                "Aligned: 4105 + 4110 cover PDF hosted; 164-page annex inside ZEREZ"
+              ],
+              [
+                "GoodWe ETR-G10 (GW80K–125K, 6 SKUs)",
+                "A3 50734294 0001 (4105/03.26) · ZE-XBO0-OQ9C-0004..0009",
+                "260046RECH14-PTCER (Prototype Confirmation) · ZE-PWRY-N9W9-0022/24..28 (until 10 Aug 2028)",
+                "4105/03.26 PDF hosted; 4110 is transitional PTCER (PDF pending upload)"
+              ],
+              [
+                "GoodWe HT 1100 V (GW100K/120K-HT)",
+                "A3 50531237 0001 · ZE-XBO0-UQQA-0001/0003",
+                "2621/0136-1-CER · ZE-X3NN-LPSK-0004/0002 (until 16 Aug 2029)",
+                "4110 (2621/0136-CER) hosted; ZEREZ successor -1-CER & 4105 PDF pending upload"
+              ],
+              [
+                "GoodWe ESA 261 kWh (GW125/261-ESA-LCN-G10)",
+                "A3 50677141 0001 · ZE-XBO0-2MNO-0001",
+                "250008RECO10-E1-CER · ZE-X3NN-NMMR-0005 (4110/4120/4130 until 12 Dec 2030)",
+                "Full 4105 + 4110/4120/4130 + IEC 62619 PDFs hosted (extended by -E1 in ZEREZ)"
+              ],
+              [
+                "SAJ CHS2 (29.9K / 30K / 50K, 3 SKUs)",
+                "A3 50661614 0001 · ZE-XD9R-FHK0-0001/0002/0004",
+                "968/GI 2291.01/25 · ZE-T3PX-NSO1-0006/0005/0002 (until 6 Nov 2030)",
+                "4105 PDF hosted; active 4110 confirmed in ZEREZ (PDF coordinated on inquiry)"
+              ],
+              [
+                "SAJ H2-T3 (10–25K & 30K-DE, 6 SKUs)",
+                "A3 50617818 · ZE-XD9R-TDTA-0001/09/03/05/07/08",
+                "N/A (≤ 30 kW LV)",
+                "Active in ZEREZ; EU DoC hosted on site, 4105 PDF coordinated on inquiry"
+              ],
+              [
+                "SAJ HS2-T2-X (5–10K, 4 SKUs)",
+                "A3 50586831 · ZE-XD9R-FCS1-0001..0004",
+                "N/A (≤ 10 kW LV)",
+                "Active in ZEREZ; EU DoC hosted on site, 4105 PDF coordinated on inquiry"
+              ],
+              [
+                "SAJ HS3-T2 (5–12K W/G-PX, 5 SKUs)",
+                "A3 50681505 (0001) · W-PX: ZE-XD9R-QBVE-0005..0001; G-PX separate ZE codes",
+                "N/A (≤ 12 kW LV)",
+                "Active in ZEREZ (match exact nameplate suffix W-PX vs G-PX); EU DoC hosted"
+              ],
+              [
+                "Pylontech OPTIMUS L260-OMNI (125 kW)",
+                "0 ZEREZ records",
+                "0 ZEREZ records",
+                "Blocked for DE: 0 certs hosted, datasheet notes partial application in progress"
+              ]
+            ]
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Do installers still need to email 160-page SGS or TÜV annexes to German grid operators?",
+            "answer": "No. Under NELEV § 4, entering the valid ZEREZ-ID (ZE-XXXX-XXXX-XXXX) allows German grid operators and accredited certifiers to access protected evaluation reports directly in the ZEREZ portal."
+          },
+          {
+            "question": "Do standalone high-voltage battery cabinets such as GoodWe BAT-AC or SAJ CB2 have a ZEREZ-ID?",
+            "answer": "No. Pure DC battery modules and cabinets without grid-connected power conversion hardware are not generating units under NELEV § 4. ZEREZ registration applies to the paired hybrid inverter or integrated all-in-one PCS."
+          },
+          {
+            "question": "What does GoodWe ETR-G10's PTCER status mean for a ≥ 135 kW commercial project?",
+            "answer": "A Prototypenbestätigung (PTCER, here 260046RECH14-PTCER valid until 10 August 2028) is an officially recognized transitional confirmation in ZEREZ while full VDE-AR-N 4110 unit certification completes. Confirm acceptance of prototype confirmation timelines with your accredited plant certifier early."
+          },
+          {
+            "question": "Why does SAJ HS3 list different ZEREZ codes for W-PX and G-PX suffixes?",
+            "answer": "ZEREZ tracks distinct hardware/communication variant suffixes individually. Verify the exact nameplate model code (W-PX vs G-PX) on the delivered HS3 unit before entering the ZE-code into the DSO portal."
+          },
+          {
+            "question": "Can a datasheet certification row replace a ZEREZ-ID for Pylontech L260-OMNI or GoodWe EHA-G20?",
+            "answer": "No. Standards printed in a datasheet summary—especially when marked 'Partial application in progress'—do not satisfy NELEV § 4. Without an active ZEREZ-ID, German DSOs reject commissioning."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "DEUTSCHES ZENTRALREGISTER · NELEV § 4 (PFLICHT SEIT 01.02.2025)",
+        "title": "ZEREZ-ID-Prüfzentrum & Zertifikats-Matrix aktiver Geräteserien",
+        "lead": "Gemäß NELEV § 4 Abs. 3 und Abs. 10 müssen seit dem 01.02.2025 alle neu ans deutsche Stromnetz angeschlossenen PV-Wechselrichter, Hybrid-Wechselrichter und integrierten Speicher-PCS über ihre offizielle ZEREZ-ID (zerez.net) nachgewiesen werden. Reine DC-Batterieschränke ohne eigene Netzumrichtung führen keine eigene ZEREZ-ID. Diese geprüfte Matrix trennt strikt zwischen Modellen mit hinterlegten Drittzertifikaten, im ZEREZ aktiven Geräten mit nachreichbarem PDF, befristeten Prototypenbestätigungen und Modellen ohne ZEREZ-Freigabe.",
+        "disclaimer": "Technische Fachreferenz auf Basis offizieller ZEREZ-Registerdaten, geltender Rechtsvorschriften und hinterlegter Herstellerdokumente (Prüfstand: November 2026). Die verbindliche Netzanschlussfreigabe liegt ausschließlich beim zuständigen Verteilnetzbetreiber (VNB) und der Zertifizierungsstelle. Elektroinstallation und VNB-Anmeldung verbleiben beim beauftragten Elektrofachbetrieb oder EPC. Netto-Projektpreise, Verfügbarkeit, Frachtkonditionen und Liefertermine gelten ausschließlich gemäß individuellem schriftlichem Projektangebot.",
+        "threshold_cards": [
+          {
+            "metric": "01.02.2025",
+            "label": "Verbindlicher NELEV-§-4-Start",
+            "detail": "Alle neuen netzgekoppelten Erzeugungs- und Speichereinheiten in Deutschland benötigen eine gültige ZEREZ-ID."
+          },
+          {
+            "metric": "ZE-XXXX-XXXX-XXXX",
+            "label": "Einheitlicher Portal-Code",
+            "detail": "Ersetzt das manuelle Hochladen 120–164-seitiger Prüfanhänge; VNB und Zertifizierer rufen Nachweise direkt im ZEREZ ab."
+          },
+          {
+            "metric": "Firmware-Abgleich",
+            "label": "Inbetriebnahme-Prüfpunkt",
+            "detail": "Der Firmwarestand des gelieferten Wechselrichters muss zur im ZEREZ-Zertifikat hinterlegten Version passen."
+          },
+          {
+            "metric": "4 Nachweisstufen",
+            "label": "Volle Dokumententransparenz",
+            "detail": "PDF hinterlegt · ZEREZ aktiv (PDF auf Anfrage) · PTCER-Prototypenbestätigung · 0 ZEREZ (nicht für DE)."
+          }
+        ],
+        "workflow_steps": [
+          {
+            "step": "01",
+            "title": "ZEREZ-ID bereits im NAB prüfen",
+            "detail": "Prüfen Sie vor Festlegung der Stückliste die exakte Modellbezeichnung samt Suffix (z. B. W-PX vs. G-PX) in zerez.net auf Status Valid / Ongoing."
+          },
+          {
+            "step": "02",
+            "title": "Spannungsebene & Zertifikatstyp abgleichen",
+            "detail": "Unterscheiden Sie VDE-AR-N 4105 (Niederspannung < 135 kW) und VDE-AR-N 4110 (Einheitenzertifikat oder gültige PTCER-Prototypenbestätigung ab 135 kW / MS)."
+          },
+          {
+            "step": "03",
+            "title": "ZE-Code im VNB-Portal & Formular E.8 melden",
+            "detail": "Übertragen Sie die 16-stellige ZEREZ-ID in die Fertigmeldung; der VNB zieht Einheitenzertifikat (E.4 / E.13) und Schutzparameter automatisch."
+          },
+          {
+            "step": "04",
+            "title": "Mittelspannungs-Anlagenzertifikat (≥ 135 kW)",
+            "detail": "Zertifizierungsstellen greifen für das projektspezifische E.15-Anlagenzertifikat über das ZEREZ direkt auf Prüfberichte und DIgSILENT-Modelle zu."
+          }
+        ],
+        "tables": [
+          {
+            "table_id": "zerez_active_lineup_matrix",
+            "title": "Geprüfte ZEREZ-ID- & Zertifikats-Matrix aller 12 aktiven Netzgeräte-Serien (Prüfstand: November 2026)",
+            "columns": [
+              "Serie & aktive Modelle",
+              "VDE-AR-N 4105 Zertifikat & ZEREZ-ID",
+              "VDE-AR-N 4110/4120 Zertifikat & ZEREZ-ID",
+              "Stand Website-PDF vs. ZEREZ-Register"
+            ],
+            "rows": [
+              [
+                "GoodWe ETA-G20 (GW5K–30K, 11 SKUs)",
+                "A3 50706429 0001 · ZE-XBO0-0GJE-0001..0011",
+                "Nicht zutreffend (≤ 30 kW NS)",
+                "Deckungsgleich: 4105-PDF hinterlegt; alle 11 SKUs im ZEREZ aktiv"
+              ],
+              [
+                "GoodWe EHA-G20 (GW3K–10K 1P, 6 SKUs)",
+                "0 ZEREZ-Einträge",
+                "0 ZEREZ-Einträge",
+                "Nicht für DE: 0 Zertifikate, 0 ZEREZ; 5–10 kVA > 4,6 kVA Schieflast"
+              ],
+              [
+                "GoodWe ET-10 (GW50K-ET-10)",
+                "A3 50626232 0001 · ZE-XBO0-AQPM-0001",
+                "968/GI 2226.01/25 · ZE-T3PX-FP42-0002 (bis 11.06.2030)",
+                "Deckungsgleich: 4105- und 4110/4120-PDFs direkt hinterlegt"
+              ],
+              [
+                "GoodWe ET-G10 (GW75K–100K, 4 SKUs)",
+                "A3 50694726 0001 · ZE-XBO0-1CWG-0001..0004",
+                "250008RECO14-CER · ZE-PWRY-PB3X-0001/03/05/07 (bis 30.01.2031)",
+                "Deckungsgleich: 4105 + 4110 Deckblatt online; 164-S.-Anhang im ZEREZ"
+              ],
+              [
+                "GoodWe ETR-G10 (GW80K–125K, 6 SKUs)",
+                "A3 50734294 0001 (4105/03.26) · ZE-XBO0-OQ9C-0004..0009",
+                "260046RECH14-PTCER (Prototypenbestätigung) · ZE-PWRY-N9W9-0022/24..28 (bis 10.08.2028)",
+                "4105/03.26-PDF online; 4110 als befristete PTCER (PDF-Upload offen)"
+              ],
+              [
+                "GoodWe HT 1100 V (GW100K/120K-HT)",
+                "A3 50531237 0001 · ZE-XBO0-UQQA-0001/0003",
+                "2621/0136-1-CER · ZE-X3NN-LPSK-0004/0002 (bis 16.08.2029)",
+                "4110 (2621/0136-CER) online; ZEREZ-Nachfolger -1-CER & 4105-PDF offen"
+              ],
+              [
+                "GoodWe ESA 261 kWh (GW125/261-ESA-LCN-G10)",
+                "A3 50677141 0001 · ZE-XBO0-2MNO-0001",
+                "250008RECO10-E1-CER · ZE-X3NN-NMMR-0005 (4110/4120/4130 bis 12.12.2030)",
+                "Komplettes 4105/4110/4120/4130/IEC-62619-Paket online (ZEREZ-Erweiterung -E1)"
+              ],
+              [
+                "SAJ CHS2 (29,9K / 30K / 50K, 3 SKUs)",
+                "A3 50661614 0001 · ZE-XD9R-FHK0-0001/0002/0004",
+                "968/GI 2291.01/25 · ZE-T3PX-NSO1-0006/0005/0002 (bis 06.11.2030)",
+                "4105-PDF online; aktives 4110 im ZEREZ bestätigt (PDF auf Projektanfrage)"
+              ],
+              [
+                "SAJ H2-T3 (10–25K & 30K-DE, 6 SKUs)",
+                "A3 50617818 · ZE-XD9R-TDTA-0001/09/03/05/07/08",
+                "Nicht zutreffend (≤ 30 kW NS)",
+                "Im ZEREZ aktiv; EU-DoC online, 4105-PDF auf Projektanfrage"
+              ],
+              [
+                "SAJ HS2-T2-X (5–10K, 4 SKUs)",
+                "A3 50586831 · ZE-XD9R-FCS1-0001..0004",
+                "Nicht zutreffend (≤ 10 kW NS)",
+                "Im ZEREZ aktiv; EU-DoC online, 4105-PDF auf Projektanfrage"
+              ],
+              [
+                "SAJ HS3-T2 (5–12K W/G-PX, 5 SKUs)",
+                "A3 50681505 (0001) · W-PX: ZE-XD9R-QBVE-0005..0001; G-PX eigene ZE-Codes",
+                "Nicht zutreffend (≤ 12 kW NS)",
+                "Im ZEREZ aktiv (Typenschild-Suffix W-PX vs. G-PX abgleichen); EU-DoC online"
+              ],
+              [
+                "Pylontech OPTIMUS L260-OMNI (125 kW)",
+                "0 ZEREZ-Einträge",
+                "0 ZEREZ-Einträge",
+                "Nicht für DE: 0 Zertifikate online, Datenblatt nennt laufende Zertifizierung"
+              ]
+            ]
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Müssen Installateure noch 160-seitige SGS- oder TÜV-Anhänge manuell beim VNB einreichen?",
+            "answer": "Nein. Seit Einführung der NELEV-§-4-Pflicht genügt die Angabe der gültigen ZEREZ-ID (ZE-XXXX-XXXX-XXXX); Netzbetreiber und Zertifizierungsstellen rufen geschützte Prüfberichte direkt im ZEREZ-Portal ab."
+          },
+          {
+            "question": "Haben reine Batterieschränke wie GoodWe BAT-AC oder SAJ CB2 eine eigene ZEREZ-ID?",
+            "answer": "Nein. Reine DC-Batteriemodule und -schränke ohne eigene Netzumrichtung sind keine Erzeugungseinheiten nach NELEV § 4. Die ZEREZ-ID gehört stets zum gekoppelten Hybrid-Wechselrichter oder integrierten PCS."
+          },
+          {
+            "question": "Was bedeutet der PTCER-Status der GoodWe-ETR-G10-Serie bei Projekten ab 135 kW?",
+            "answer": "Die Prototypenbestätigung (260046RECH14-PTCER, gültig bis 10.08.2028) ist ein im ZEREZ anerkannter Übergangsnachweis bis zur Erteilung des regulären VDE-AR-N-4110-Einheitenzertifikats. Klären Sie die Fristen frühzeitig mit Ihrer Anlagenzertifizierungsstelle."
+          },
+          {
+            "question": "Warum führt der SAJ HS3 getrennte ZEREZ-Codes für W-PX und G-PX?",
+            "answer": "Das ZEREZ-Register verwaltet abweichende Hardware- und Kommunikationsvarianten unter eigenen Sub-Codes. Vergleichen Sie vor der VNB-Meldung exakt den Suffix auf dem Typenschild des gelieferten HS3-Geräts."
+          },
+          {
+            "question": "Genügt eine Normenangabe im Datenblatt für Pylontech L260-OMNI oder GoodWe EHA-G20?",
+            "answer": "Nein. Datenblatt-Hinweise – insbesondere mit dem Zusatz „Partial application in progress“ – ersetzen keine aktive ZEREZ-ID. Ohne gültigen Registereintrag lehnen deutsche VNB die Inbetriebnahme ab."
+          }
+        ]
+      }
+    },
+    {
+      "id": "enwg-14a-solarspitzengesetz",
+      "slug_en": "eu-grid-compliance/enwg-14a-solarspitzengesetz",
+      "slug_de": "de/eu-netzkonformitaet/enwg-14a-solarspitzengesetz",
+      "referenced_models": [
+        "GW10K-ETA-G20",
+        "GW29.999K-ETA-G20",
+        "GW5K-EHA-G20",
+        "GW11K-HCA-20",
+        "EzManager3000",
+        "SEC3000C",
+        "GM330",
+        "GMK330",
+        "H2-30K-T3-DE",
+        "HS2-10K-T2-X",
+        "HS3-10K-T2-W/G-PX",
+        "eManager-C1 Pro",
+        "CHS2-29.9K-T4-X",
+        "GW99.99K-ET-G10",
+        "GW125/261-ESA-LCN-G10",
+        "DTSU666"
+      ],
+      "hosted_pdf_urls": [
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_EzManager3000_Certificate_EN-18031.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_SEC3000C_Certificate_EN-303645.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_HCA-G2_Certificate_EN-18031.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/SAJ_eManager-C1-Pro_EU-Declaration-of-Conformity.pdf"
+      ],
+      "en": {
+        "eyebrow": "GERMAN STORAGE POLICY · § 14A ENWG & SOLARSPITZENGESETZ",
+        "title": "EnWG § 14a Controllable Loads & Solarspitzengesetz Storage Sizing Hub",
+        "lead": "Two binding German rules reshape battery and inverter engineering from 2024–2026 onward: EnWG § 14a (BNetzA ruling BK6-22-300, effective 1 January 2024) classifies every battery inverter capable of > 4.2 kW grid charging as a controllable load, and the Solarspitzengesetz (effective 25 February 2025) enforces a 60% active-power feed-in cap until smart control (iMSys + Steuerbox) is verified plus zero EEG feed-in tariffs during negative spot hours. Align PV DC oversizing, Module 1–3 grid-fee structures, and EMS gateways cleanly from initial design.",
+        "disclaimer": "Engineering reference verified against official ZEREZ records, published statutory rules, and hosted OEM documentation as of November 2026. Final grid-connection approval rests exclusively with the local distribution system operator (DSO / VNB) and accredited certifier. Electrical installation and DSO filings remain the responsibility of the qualified installer or EPC. Commercial net pricing, project availability, freight terms, and delivery schedules apply exclusively per formal written project quotation.",
+        "threshold_cards": [
+          {
+            "metric": "> 4.2 kW",
+            "label": "§ 14a Trigger (Technical Spec)",
+            "detail": "Per BK6-22-300 Section 2.4.4, hardware grid-charge capability > 4.2 kW triggers § 14a even if app-locked to solar-only charging."
+          },
+          {
+            "metric": "No 0.4 Scaling",
+            "label": "C&I Storage Floor (§ 4.5.2)",
+            "detail": "BNetzA explicitly excluded commercial batteries from the 0.4 proportional minimum-power formula granted to large heat pumps."
+          },
+          {
+            "metric": "60% Cap",
+            "label": "Solarspitzengesetz (§ 9 EEG)",
+            "detail": "New PV > 2 kWp since 25 Feb 2025 is capped at 60% active feed-in until iMSys + Steuerbox remote testing completes."
+          },
+          {
+            "metric": "573 Hours",
+            "label": "2025 Negative-Price Exposure",
+            "detail": "Zero EEG remuneration during negative EPEX Spot intervals (§ 51/51a EEG); deferred post-20-year compensation delays cash flow."
+          }
+        ],
+        "workflow_steps": [
+          {
+            "step": "01",
+            "title": "Identify > 4.2 kW Controllable Assets",
+            "detail": "List every storage inverter, EV wallbox (HCA G2 7/11/22 kW), and heat pump above 4.2 kW technical grid draw at the metering point."
+          },
+          {
+            "step": "02",
+            "title": "Select Grid-Fee Reduction Module (1, 2, or 3)",
+            "detail": "Default to Modul 1 (flat annual credit on the main meter) or pair Modul 1 + Modul 3 time-of-use grid tariffs once iMSys + Steuerbox are active; reserve Modul 2 for dedicated sub-metered high-load feeders."
+          },
+          {
+            "step": "03",
+            "title": "Absorb Midday 60% Peaks via DC Oversizing",
+            "detail": "Use 150–200% PV DC oversizing on GoodWe ETA-G20, SAJ H2/CHS2, or GoodWe ET-G10 so midday surplus charges HV LFP storage directly instead of clipping at 60% AC export."
+          },
+          {
+            "step": "04",
+            "title": "Wire Certified EMS & Telemetry Gateways",
+            "detail": "Install EzManager3000 (EN 18031), SEC3000C (EN 303 645), or SAJ eManager-C1 Pro with site-matched meters (GM330/GMK330/DTSU666) to receive Steuerbox dimming without limiting self-consumption."
+          }
+        ],
+        "tables": [
+          {
+            "table_id": "enwg_14a_modules",
+            "title": "EnWG § 14a Grid-Fee Reduction Modules (Modul 1–3) & Commercial RLM / Tax Boundaries",
+            "columns": [
+              "Tariff / Legal Regime",
+              "Metering & Hardware Prerequisite",
+              "Economic Mechanism",
+              "Target Installer / Buyer Fit"
+            ],
+            "rows": [
+              [
+                "Modul 1 (Flat Credit · Default)",
+                "Shared main meter; iMSys + Steuerbox control readiness",
+                "Annual flat grid-fee refund: 50 € + 30 € + (3,750 kWh × local grid AP × 0.2), floored at 0 € (e.g., −91.23 €/yr at EWE NETZ 2026; typical 110–190 €/yr range)",
+                "Standard choice for residential PV + HV storage + 11 kW wallbox without extra meter-cabinet bay"
+              ],
+              [
+                "Modul 2 (60% Energy Rate Cut)",
+                "Dedicated separate metering point (Separater Zählpunkt)",
+                "60% reduction on grid-usage energy tariff (Arbeitspreis) with no base fee surcharge on that feeder",
+                "High-consumption heat pumps or dedicated grid-charging circuits with spare cabinet space"
+              ],
+              [
+                "Modul 3 (Time-Variable Grid Fees · from Apr 2025)",
+                "Combines strictly with Modul 1; installed iMSys + Steuerbox required",
+                "DSO defines ≥ 3 tariff windows (HT peak / ST standard / NT low), cutting low-load grid fees to 10%–40% of standard rate",
+                "Dynamic-tariff arbitrage & off-peak storage/EV charging coordinated via EMS"
+              ],
+              [
+                "C&I RLM (> 100,000 kWh/yr) & § 118 Abs. 6 EnWG",
+                "15-min RLM demand meter; peak-shaving EMS",
+                "§ 118 Abs. 6 EnWG grid-fee exemption covers standalone grid-only storage physically isolated from self-consumption; behind-the-meter C&I cuts RLM Leistungspreis via peak shaving",
+                "Factories, logistics hubs, and commercial EV fleets managing 15-min peaks and 2,500 h/yr jumps"
+              ]
+            ]
+          },
+          {
+            "table_id": "enwg_14a_hardware_map",
+            "title": "Active Hybrid & All-in-One Hardware Mapping for § 14a EnWG & Solarspitzengesetz",
+            "columns": [
+              "Active Series",
+              "Grid-Charge Rating & § 14a Trigger",
+              "Solarspitzengesetz 60% & Negative-Price Response",
+              "Compatible Control & Metering"
+            ],
+            "rows": [
+              [
+                "GoodWe ETA-G20 (5–30 kW)",
+                "5.0–30.0 kW · Full series triggers § 14a (> 4.2 kW)",
+                "Up to 200% PV DC oversizing charges Lynx D G2 directly during midday 60% AC cap; hosted VDE 4105 + ZEREZ",
+                "Integrated meter (120 A:40 mA CT) + EzManager3000 (EN 18031) + HCA G2 wallbox"
+              ],
+              [
+                "SAJ HS2 (5–10K) & HS3 (5–12K)",
+                "30 A DC / ~10–20 kVA AC · Triggers § 14a (HS3 + optional 11 kW EV = dual load)",
+                "DC-coupled midday solar capture & dynamic export cap; HS3 includes DTSU666 (HS2 requires external DTSU666); ZEREZ 4105 active",
+                "SAJ eManager / eSolar AIO3 + Chint DTSU666"
+              ],
+              [
+                "SAJ H2-T3 (10–30K-DE)",
+                "50 A DC / ~19.5–39 kVA AC · Full series triggers § 14a",
+                "150–200% PV oversizing, 3 MPPTs, included meter + 3×CT; H2-30K-T3-DE holds 29.999 kVA / 43.4 A",
+                "SAJ eManager-C1 Pro (EU DoC hosted); ZEREZ 4105 active"
+              ],
+              [
+                "GoodWe ET-10 / ET-G10 / ETR-G10 & ESA 261 / SAJ CHS2",
+                "29.999–137.5 kVA bidirectional · Commercial § 9 EEG remote control + § 14a where applicable",
+                "200% PV oversizing on CHS2/ET-G10/ETR-G10 + 57–261 kWh LFP buffers for zero-export midday capture and RLM peak shaving",
+                "GoodWe SEC3000C + GM330 (nA/5 A CT); SAJ eManager-C1 Pro"
+              ],
+              [
+                "GoodWe EHA-G20 (3–10 kW 1P)",
+                "4.5–13.5 kW (triggers § 14a even at 3 kW)",
+                "DO NOT SPECIFY FOR GERMANY: 0 VDE 4105 certs, 0 ZEREZ records, > 4.6 kVA single-phase unbalance above 3.6 kW",
+                "Non-DE export markets only"
+              ]
+            ]
+          }
+        ],
+        "faqs": [
+          {
+            "question": "If I configure a hybrid inverter for 'Zero Grid Charge' in the app, is it exempt from EnWG § 14a?",
+            "answer": "No. BNetzA determination BK6-22-300 (Section 2.4.4) explicitly rules that software settings do not exempt storage inverters whose hardware can draw more than 4.2 kW from the grid, because software parameters can be altered later."
+          },
+          {
+            "question": "Does a § 14a DSO dimming event stop a homeowner from using their own rooftop solar or battery energy?",
+            "answer": "No. § 14a dimming strictly caps active power imported from the public grid (typically to the 4.2 kW minimum floor or EMS-coordinated simultaneous limit). Rooftop PV self-consumption and direct DC battery charging remain unrestricted."
+          },
+          {
+            "question": "Does commercial storage above 100 kW receive the 0.4 proportional minimum-power floor under § 14a?",
+            "answer": "No. In BK6-22-300 Section 4.5.2, BNetzA specifically rejected proportional 0.4 scaling for commercial battery storage (even referencing 370 kW storage examples), noting that throttling grid charging delays charging without damaging the system."
+          },
+          {
+            "question": "Why does 200% PV DC oversizing matter so much after February 2025?",
+            "answer": "Under the Solarspitzengesetz, unverified new PV arrays face a 60% AC export ceiling plus zero remuneration during negative spot-price hours (573 hours in 2025). Inverters supporting 150–200% DC input divert surplus directly into the HV battery on the DC bus before AC export clipping occurs."
+          },
+          {
+            "question": "Does § 12 Abs. 3 UStG 0% VAT apply automatically to commercial B2B storage resellers?",
+            "answer": "No. Germany's 0% VAT rate (§ 12 Abs. 3 UStG) applies strictly to qualifying residential, apartment, or public-welfare building installations with statutory end-use documentation. Standard B2B trade and commercial resale are invoiced net EUR plus statutory VAT or intra-community reverse charge per verified EU VAT ID."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "DEUTSCHER RECHTSRAHMEN · § 14A ENWG & SOLARSPITZENGESETZ",
+        "title": "EnWG § 14a (Steuerbare Lasten) & Solarspitzengesetz: Speicher-Konfigurationshub",
+        "lead": "Zwei verbindliche Regelwerke prägen die Speicherauslegung in Deutschland: § 14a EnWG (BNetzA-Festlegung BK6-22-300, in Kraft seit 01.01.2024) stuft jeden Batteriespeicher mit einer technischen Netzbezugsleistung über 4,2 kW als steuerbare Verbrauchseinrichtung ein, während das Solarspitzengesetz (in Kraft seit 25.02.2025) bis zum getesteten Einbau von iMSys und Steuerbox eine 60-%-Einspeisebegrenzung sowie Nullvergütung bei negativen Börsenstrompreisen vorschreibt. Stimmen Sie PV-Überdimensionierung, Netzentgeltmodule 1–3 und EMS-Gateways bereits in der Vorplanung sauber aufeinander ab.",
+        "disclaimer": "Technische Fachreferenz auf Basis offizieller ZEREZ-Registerdaten, geltender Rechtsvorschriften und hinterlegter Herstellerdokumente (Prüfstand: November 2026). Die verbindliche Netzanschlussfreigabe liegt ausschließlich beim zuständigen Verteilnetzbetreiber (VNB) und der Zertifizierungsstelle. Elektroinstallation und VNB-Anmeldung verbleiben beim beauftragten Elektrofachbetrieb oder EPC. Netto-Projektpreise, Verfügbarkeit, Frachtkonditionen und Liefertermine gelten ausschließlich gemäß individuellem schriftlichem Projektangebot.",
+        "threshold_cards": [
+          {
+            "metric": "> 4,2 kW",
+            "label": "§-14a-Auslöser (Hardware-Fähigkeit)",
+            "detail": "Laut BK6-22-300 Ziffer 2.4.4 entscheidet die technische Netzbezugsleistung > 4,2 kW – eine Software-Sperre („Zero Grid Charge“) befreit nicht."
+          },
+          {
+            "metric": "Kein 0,4-Faktor",
+            "label": "Gewerbespeicher-Untergrenze (§ 4.5.2)",
+            "detail": "Die BNetzA schließt Batteriespeicher ausdrücklich von der 40-%-Mindestleistungs-Skalierung großer Wärmepumpen aus."
+          },
+          {
+            "metric": "60-%-Grenze",
+            "label": "Solarspitzengesetz (§ 9 Abs. 2 EEG)",
+            "detail": "Neuanlagen > 2 kWp seit 25.02.2025 speisen maximal 60 % ein, bis iMSys + Steuerbox erfolgreich getestet sind."
+          },
+          {
+            "metric": "573 Stunden",
+            "label": "Negative Börsenpreise 2025",
+            "detail": "Keine EEG-Vergütung in negativen Viertelstunden (§ 51/51a EEG); Nachholung erst nach Ende der 20-jährigen Förderdauer."
+          }
+        ],
+        "workflow_steps": [
+          {
+            "step": "01",
+            "title": "Steuerbare Lasten > 4,2 kW erfassen",
+            "detail": "Ermitteln Sie am Zählpunkt alle Batteriespeicher-Wechselrichter, Wallboxen (HCA G2 7/11/22 kW) und Wärmepumpen oberhalb von 4,2 kW Netzbezug."
+          },
+          {
+            "step": "02",
+            "title": "Netzentgelt-Modul (1, 2 oder 3) wählen",
+            "detail": "Standard ist Modul 1 (Pauschale am Hauptzähler), ab iMSys + Steuerbox kombinierbar mit zeitvariablen Netzentgelten in Modul 3; Modul 2 erfordert einen separaten Zählpunkt."
+          },
+          {
+            "step": "03",
+            "title": "60-%-Mittagsspitzen per DC-Überbelegung abfangen",
+            "detail": "Nutzen Sie 150–200 % PV-Überbelegung (z. B. GoodWe ETA-G20, SAJ H2/CHS2, GoodWe ET-G10), um Mittagsüberschüsse direkt DC-seitig in den HV-Speicher zu laden."
+          },
+          {
+            "step": "04",
+            "title": "Zertifiziertes EMS & Messkonzept einbinden",
+            "detail": "Verbinden Sie EzManager3000 (EN 18031), SEC3000C (EN 303 645) oder SAJ eManager-C1 Pro mit GM330/GMK330/DTSU666, damit Dimm-Signale nur den Netzbezug begrenzen."
+          }
+        ],
+        "tables": [
+          {
+            "table_id": "enwg_14a_modules",
+            "title": "Netzentgelt-Reduzierung nach § 14a EnWG (Module 1–3) & Gewerbe-/Steuer-Grenzen",
+            "columns": [
+              "Tarif- / Rechtsmodell",
+              "Mess- & Hardware-Voraussetzung",
+              "Wirtschaftlicher Mechanismus",
+              "Passender Anwendungsfall"
+            ],
+            "rows": [
+              [
+                "Modul 1 (Pauschale · Standard)",
+                "Gemeinsamer Hauptzähler; Steuerbarkeit über iMSys + Steuerbox",
+                "Jährliche Pauschalerstattung: 50 € + 30 € + (3.750 kWh × lokaler AP × 0,2), Untergrenze 0 € (z. B. −91,23 €/a bei EWE NETZ 2026; typisch 110–190 €/a)",
+                "Regelfall für Wohnhäuser mit PV, HV-Speicher und 11-kW-Wallbox ohne zusätzlichen Zählerplatz"
+              ],
+              [
+                "Modul 2 (60 % Arbeitspreis-Rabatt)",
+                "Separater Zählpunkt zwingend erforderlich",
+                "60 % Rabatt auf den Netzentgelt-Arbeitspreis ohne zusätzlichen Grundpreis für den abgegrenzten Stromkreis",
+                "Hoher Netzbezug durch Wärmepumpe oder dedizierte Ladestromkreise bei freiem Zählerplatz"
+              ],
+              [
+                "Modul 3 (Zeitvariable Netzentgelte · ab April 2025)",
+                "Nur in Kombination mit Modul 1; installiertes iMSys + Steuerbox Pflicht",
+                "Mindestens 3 Tarifstufen (HT / ST / NT), Niedriglast-Netzentgelt sinkt auf 10 %–40 % des Standardtarifs",
+                "Dynamische Stromtarife und nächtliches Netzladen von Speicher und E-Fahrzeugen über EMS"
+              ],
+              [
+                "Gewerbe-RLM (> 100.000 kWh/a) & § 118 Abs. 6 EnWG",
+                "15-Minuten-RLM-Messung; Lastspitzen-EMS",
+                "Netzentgeltbefreiung nach § 118 Abs. 6 EnWG gilt nur für physikalisch getrennte Volleinspeisespeicher; Eigenverbrauchsspeicher senken direkt den RLM-Leistungspreis",
+                "Industrie, Logistik und Flottenstandorte zur Kappung von 15-Min-Spitzen und 2.500-h-Sprüngen"
+              ]
+            ]
+          },
+          {
+            "table_id": "enwg_14a_hardware_map",
+            "title": "Aktive Hybrid- und Komplettsysteme unter § 14a EnWG & Solarspitzengesetz",
+            "columns": [
+              "Aktive Geräteserie",
+              "Netz-Ladeleistung & §-14a-Status",
+              "Reaktion auf 60-%-Deckel & Negativpreise",
+              "Passende EMS- & Zählertechnik"
+            ],
+            "rows": [
+              [
+                "GoodWe ETA-G20 (5–30 kW)",
+                "5,0–30,0 kW · Gesamte Serie fällt unter § 14a (> 4,2 kW)",
+                "Bis 200 % PV-Überbelegung lädt Lynx D G2 mittags direkt ohne AC-Abregelung; VDE 4105 + ZEREZ hinterlegt",
+                "Integrierter Zähler (120 A:40 mA CT) + EzManager3000 (EN 18031) + HCA G2"
+              ],
+              [
+                "SAJ HS2 (5–10K) & HS3 (5–12K)",
+                "30 A DC / ca. 10–20 kVA AC · §-14a-pflichtig (HS3 + optionales 11-kW-Lademodul = Doppel-Steuerlast)",
+                "DC-gekoppelte Mittagsspeicherung & dynamische Einspeiseregelung; HS3 inkl. DTSU666 (HS2 benötigt externen DTSU666); ZEREZ 4105 aktiv",
+                "SAJ eManager / eSolar AIO3 + Chint DTSU666"
+              ],
+              [
+                "SAJ H2-T3 (10–30K-DE)",
+                "50 A DC / ca. 19,5–39 kVA AC · Gesamte Serie fällt unter § 14a",
+                "150–200 % PV-Überbelegung, 3 MPPT, Zähler + 3×CT ab Werk; H2-30K-T3-DE hält 29,999 kVA / 43,4 A",
+                "SAJ eManager-C1 Pro (EU-DoC online); ZEREZ 4105 aktiv"
+              ],
+              [
+                "GoodWe ET-10 / ET-G10 / ETR-G10 & ESA 261 / SAJ CHS2",
+                "29,999–137,5 kVA bidirektional · Fokus § 9 EEG Fernsteuerbarkeit & RLM-Lastspitzenkappung",
+                "Bis 200 % PV-Eingang bei CHS2/ET-G10/ETR-G10 + 57–261 kWh LFP-Puffer für Nulleinspeisung in Negativpreisstunden",
+                "GoodWe SEC3000C + GM330 (nA/5 A CT); SAJ eManager-C1 Pro"
+              ],
+              [
+                "GoodWe EHA-G20 (3–10 kW 1P)",
+                "4,5–13,5 kW (bereits ab 3 kW über 4,2 kW)",
+                "NICHT FÜR DEUTSCHLAND EINPLANEN: 0 VDE-4105-Zertifikate, 0 ZEREZ-Einträge, Schieflast > 4,6 kVA ab 5 kW",
+                "Ausschließlich für Nicht-DE-Exportmärkte"
+              ]
+            ]
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Entfällt die §-14a-Pflicht, wenn der Batteriespeicher per App auf „reines PV-Laden“ gestellt wird?",
+            "answer": "Nein. Die BNetzA-Festlegung BK6-22-300 (Ziffer 2.4.4) stellt klar, dass eine softwareseitige Sperre des Netzladens nicht von § 14a EnWG befreit, sofern das Gerät technisch über 4,2 kW aus dem Netz beziehen kann."
+          },
+          {
+            "question": "Unterbricht ein §-14a-Dimmsignal des Netzbetreibers den solaren Eigenverbrauch im Gebäude?",
+            "answer": "Nein. Ein Steuersignal nach § 14a begrenzt ausschließlich den Wirkleistungsbezug aus dem öffentlichen Netz (auf mindestens 4,2 kW je Anlage bzw. Gleichzeitigkeitsfaktor über EMS). Eigene PV-Erzeugung und direkte Batterieladung bleiben unberührt."
+          },
+          {
+            "question": "Erhalten große Gewerbespeicher den 0,4-Skalierungsfaktor für die Mindestbezugsleistung?",
+            "answer": "Nein. In BK6-22-300 Ziffer 4.5.2 lehnt die BNetzA den 40-%-Skalierungsfaktor für Gewerbespeicher ausdrücklich ab (selbst bei 370-kW-Anlagen), da ein langsameres Laden aus dem Netz keine Funktionsschäden verursacht."
+          },
+          {
+            "question": "Warum gewinnt 200 % PV-Überbelegung nach dem Solarspitzengesetz stark an Bedeutung?",
+            "answer": "Bei 60-%-AC-Einspeisebegrenzung und 573 negativen Börsenstunden (Stand 2025) verpufft mittägliche Überschussleistung ohne Speicher. Hybrid-Wechselrichter mit 150–200 % DC-Eingang leiten Überschüsse direkt vor der AC-Begrenzung in die Hochvoltbatterie."
+          },
+          {
+            "question": "Gilt der Nullsteuersatz nach § 12 Abs. 3 UStG automatisch für B2B-Wiederverkäufer?",
+            "answer": "Nein. Der Nullsteuersatz gilt ausschließlich projekt- und endverwendungsbezogen für begünstigte Wohn-, Wohnungs- und Gemeinwohlgebäude bei vollständigen Nachweisen. Gewerblicher B2B-Handel und Weiterverkauf erfolgen regulär netto zuzüglich gesetzlicher Umsatzsteuer bzw. innergemeinschaftlich steuerfrei bei gültiger USt-IdNr."
+          }
+        ]
+      }
+    },
+    {
+      "id": "vde-ar-n-4105-vs-4110",
+      "slug_en": "eu-grid-compliance/vde-ar-n-4105-vs-4110",
+      "slug_de": "de/eu-netzkonformitaet/vde-ar-n-4105-vs-4110",
+      "referenced_models": [
+        "GW29.999K-ETA-G20",
+        "GW30K-ETA-G20",
+        "GW50K-ET-10",
+        "GW99.99K-ET-G10",
+        "GW124.99K-ETR-G10",
+        "GW125K-ETR-G10",
+        "GW100K-HT",
+        "GW120K-HT",
+        "GW125/261-ESA-LCN-G10",
+        "CHS2-29.9K-T4-X",
+        "CHS2-30K-T4-X",
+        "CHS2-50K-T6-X",
+        "H2-30K-T3-DE"
+      ],
+      "hosted_pdf_urls": [
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_VDE-AR-N-4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4110_VDE4120.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ET-75-100kW_Certificate_VDE-AR-N-4110-4120.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ETR-50-125kW_Certificate_VDE-AR-N-4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_Certificate_VDE-AR-N-4110-4120-4130.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/SAJ_CHS2_Certificate_VDE-AR-N-4105.pdf"
+      ],
+      "en": {
+        "eyebrow": "GERMAN GRID CODES · VDE-AR-N 4105 VS 4110 (E.1–E.17)",
+        "title": "VDE-AR-N 4105 vs VDE-AR-N 4110 Grid Threshold & E.1–E.17 Selection Hub",
+        "lead": "Crossing 30 kVA, 44 A, or 135 kW changes German switchgear, metering, and certification budgets dramatically. VDE-AR-N 4105 governs low-voltage connections (230/400 V) below 135 kW cumulative site generation, whereas VDE-AR-N 4110 governs every medium-voltage (10/20/30 kV) plant and every low-voltage customer installation reaching ≥ 135 kW cumulative active power—introducing the full E.1–E.17 filing chain and accredited E.15 plant certificate. Use this technical reference to size inverter ratings cleanly around every statutory threshold.",
+        "disclaimer": "Engineering reference verified against official ZEREZ records, published statutory rules, and hosted OEM documentation as of November 2026. Final grid-connection approval rests exclusively with the local distribution system operator (DSO / VNB) and accredited certifier. Electrical installation and DSO filings remain the responsibility of the qualified installer or EPC. Commercial net pricing, project availability, freight terms, and delivery schedules apply exclusively per formal written project quotation.",
+        "threshold_cards": [
+          {
+            "metric": "≤ 4.6 kVA",
+            "label": "1-Phase Unbalance (Schieflast)",
+            "detail": "Max 20 A single-phase apparent output under VDE-AR-N 4105; anything above requires symmetric three-phase inverters."
+          },
+          {
+            "metric": "≤ 30 kVA",
+            "label": "Internal NS Protection Limit",
+            "detail": "Above 30 kVA cumulative inverter apparent power, an external central zNAS relay + dual series contactors become mandatory."
+          },
+          {
+            "metric": "≤ 44 A",
+            "label": "Direct Metering Cap (VDE 4100)",
+            "detail": "Continuous current above 44 A per phase (~30.5 kVA at 400 V) requires a semi-indirect CT metering cabinet (Wandlermessung)."
+          },
+          {
+            "metric": "≥ 135 kW",
+            "label": "VDE-AR-N 4110 Plant Certificate",
+            "detail": "Cumulative active power ≥ 135 kW or MV connection triggers E.15 Anlagenzertifikat, E.12 conformity declaration, and E.1–E.17 filings."
+          }
+        ],
+        "workflow_steps": [
+          {
+            "step": "01",
+            "title": "Sum Cumulative Plant Apparent & Active Power",
+            "detail": "Add all existing and planned inverters/PCS units at the grid connection point (DC PV array kWp does not count toward the 30 kVA AC zNAS line)."
+          },
+          {
+            "step": "02",
+            "title": "Check 30 kVA / 44 A / 135 kW Transitions",
+            "detail": "Evaluate threshold-tuned models (29.999 kVA, 99.99 kVA, 124.99 kVA) against full 4110-certified units (GW50K-ET-10, ET-G10, ESA 261) and external EZA-Regler rules."
+          },
+          {
+            "step": "03",
+            "title": "Compile E.1–E.17 Documentation & ZEREZ-IDs",
+            "detail": "Installer/EPC files forms E.1–E.11 and E.12; Linker supplies OEM unit certificates (E.4 / E.13), ZEREZ-IDs, and manufacturer simulation references."
+          },
+          {
+            "step": "04",
+            "title": "Track 4110 Certification Deadlines",
+            "detail": "Submit the E.15 plant certificate within 1 year of unit-certificate validity rules where required, and file commissioning declaration E.11 within 2 weeks of grid synchronization."
+          }
+        ],
+        "tables": [
+          {
+            "table_id": "vde_4105_vs_4110_rules",
+            "title": "VDE-AR-N 4105 (Low Voltage) vs VDE-AR-N 4110 (Medium Voltage / ≥ 135 kW) Engineering Comparison",
+            "columns": [
+              "Engineering Dimension",
+              "VDE-AR-N 4105 (Low Voltage)",
+              "Hard German Transition Line",
+              "VDE-AR-N 4110 (Medium Voltage / ≥ 135 kW)"
+            ],
+            "rows": [
+              [
+                "Voltage & Capacity Scope",
+                "Public LV grid (230/400 V) with cumulative Σ S_Emax < 135 kW",
+                "≥ 135 kW cumulative active power OR any MV (10/20/30 kV) point triggers 4110",
+                "All MV-connected plants plus LV sites ≥ 135 kW (Type B simplified vs full cert above 270 kW / 500 kW per DSO)"
+              ],
+              [
+                "Single-Phase Unbalance",
+                "≤ 4.6 kVA (20 A) maximum per single-phase inverter",
+                "> 4.6 kVA requires three-phase inverter",
+                "Strictly balanced three-phase operation"
+              ],
+              [
+                "Grid Protection (NA-Schutz)",
+                "Integrated internal NS switch valid up to ≤ 30 kVA total",
+                "> 30 kVA mandates external central zNAS + dual series switching devices",
+                "Full MV / 4110 protection relay & trip architecture"
+              ],
+              [
+                "Metering Architecture",
+                "Direct-connected meter up to ≤ 44 A continuous (VDE-AR-N 4100)",
+                "> 44 A continuous requires semi-indirect Wandlermessung cabinet",
+                "MV metering / 15-min four-quadrant RLM (> 100,000 kWh/yr)"
+              ],
+              [
+                "Forms & Certification Chain",
+                "E.1/E.2/E.3 application + E.4/E.6/E.7 via ZEREZ-ID + E.8 commissioning protocol (no site plant cert)",
+                "No accredited project-level Anlagenzertifikat below 135 kW LV",
+                "Full E.1–E.17 chain: E.1 application, E.2 interference, E.3–E.7 planning/earthing, E.8 plant data, E.9–E.11 commissioning, E.12 conformity, E.13 unit cert, E.14 component cert (EZA-Regler), E.15 Anlagenzertifikat, E.16/E.17 operating permit"
+              ]
+            ]
+          },
+          {
+            "table_id": "vde_threshold_matched_models",
+            "title": "Active Threshold-Matched Equipment Across 30 kVA, 100 kW, and 135 kW German Tiers",
+            "columns": [
+              "Target German Threshold",
+              "Recommended Active Models",
+              "Rated AC / Current @ 400 V",
+              "Certificate & Filing Reality"
+            ],
+            "rows": [
+              [
+                "≤ 30 kVA & ≤ 44 A (No zNAS / Direct Meter)",
+                "GoodWe GW29.999K-ETA-G20 · SAJ H2-30K-T3-DE · SAJ CHS2-29.9K-T4-X",
+                "29.999 kVA · 43.3–43.5 A",
+                "ETA-G20 & CHS2 have hosted 4105 PDFs; H2 active in ZEREZ (A3 50617818). Avoid CHS2-30K (33.0 kVA / 47.9 A) if targeting direct meter."
+              ],
+              [
+                "50–100 kW C&I (LV with zNAS + CT Meter or MV)",
+                "GoodWe GW50K-ET-10 · GW75K/80K/99.99K-ET-G10 · SAJ CHS2-50K-T6-X",
+                "50–99.99 kVA · 72.5–144.4 A",
+                "ET-10 & ET-G10 host both 4105 & 4110/4120 PDFs; CHS2 hosts 4105 + active ZEREZ 4110 (968/GI 2291.01/25)."
+              ],
+              [
+                "100–124.99 kW (< 135 kW Single-Unit LV)",
+                "GoodWe GW99.99K/110K/124.99K-ETR-G10 · GW100K-HT",
+                "99.99–124.99 kVA · 144.4–180.5 A",
+                "ETR-G10 hosts new VDE 4105/03.26 PDF + ZEREZ 4110 PTCER; HT hosts 4110 PDF + ZEREZ 4105."
+              ],
+              [
+                "≥ 135 kW / MV Plant Certificate (VDE 4110)",
+                "GoodWe GW125/261-ESA-LCN-G10 (137.5 kVA) · Parallel ET-G10 / ET-10 / HT 1100 V",
+                "137.5 kVA+ · ≥ 180.4 A",
+                "Hosted 4110/4120(/4130) unit certificates ready for E.15 Anlagenzertifikat; external certified E.14 EZA-Regler needed where required by certifier."
+              ]
+            ]
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Does DC solar panel oversizing (e.g., 45 kWp PV on a 29.999 kVA hybrid inverter) trigger external zNAS?",
+            "answer": "No. The 30 kVA external central grid-protection (zNAS) threshold in VDE-AR-N 4105 is evaluated on cumulative AC inverter apparent power (S_Emax), not DC PV module peak wattage. However, EEG remuneration and direct-marketing tiers may still evaluate installed DC kWp separately."
+          },
+          {
+            "question": "What triggers VDE-AR-N 4110 when connecting to a 400 V low-voltage transformer bus?",
+            "answer": "Even on a 400 V low-voltage connection, once cumulative active generation capacity on the site reaches ≥ 135 kW (for example, three 50 kW inverters or a single 137.5 kVA cabinet/inverter), VDE-AR-N 4110 and an accredited E.15 plant certificate apply."
+          },
+          {
+            "question": "Who signs forms E.1 through E.17 on a German VDE-AR-N 4110 project?",
+            "answer": "Forms E.1–E.11 and E.12 are prepared and signed by the registered electrical contractor, EPC, or plant operator, while E.15 is issued by an accredited certification body. Linker supplies equipment, OEM unit certificates (E.4 / E.13), ZEREZ-IDs, and manufacturer documentation."
+          },
+          {
+            "question": "When is an external E.14-certified power plant controller (EZA-Regler) required with GoodWe C&I inverters?",
+            "answer": "GoodWe VDE-AR-N 4110/4120 certificates explicitly state that plant-level VDE 4120/4130 control functions (such as PT1 response, fixed reactive power/cos φ setpoints, or Q(P) curves exceeding six points) require an external EZA-Regler holding an E.14 component certificate."
+          },
+          {
+            "question": "Why does GoodWe GW125K-ETR-G10 trigger VDE 4110 while GW124.99K-ETR-G10 stays below 135 kW?",
+            "answer": "GW125K-ETR-G10 delivers up to 137.5 kVA maximum apparent output (crossing 135 kW), whereas GW124.99K-ETR-G10 is capped at 124.99 kVA / 180.5 A—remaining below 135 kW for single-unit low-voltage projects."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "DEUTSCHE NETZANSCHLUSSREGELN · VDE-AR-N 4105 VS. 4110 (E.1–E.17)",
+        "title": "VDE-AR-N 4105 vs. VDE-AR-N 4110: Schwellenwerte & E.1–E.17-Auswahlhub",
+        "lead": "Das Überschreiten von 30 kVA, 44 A oder 135 kW verändert Schaltanlagen-, Mess- und Zertifizierungskosten im deutschen Netzanschluss grundlegend. Die VDE-AR-N 4105 regelt Niederspannungsanschlüsse (230/400 V) unterhalb von 135 kW summierter Anlagenleistung, während die VDE-AR-N 4110 für alle Mittelspannungsprojekte (10/20/30 kV) sowie Niederspannungsanlagen ab 135 kW gilt – inklusive Formularreihe E.1–E.17 und akkreditiertem E.15-Anlagenzertifikat. Nutzen Sie diese technische Übersicht zur passgenauen Auslegung entlang jeder gesetzlichen Schwelle.",
+        "disclaimer": "Technische Fachreferenz auf Basis offizieller ZEREZ-Registerdaten, geltender Rechtsvorschriften und hinterlegter Herstellerdokumente (Prüfstand: November 2026). Die verbindliche Netzanschlussfreigabe liegt ausschließlich beim zuständigen Verteilnetzbetreiber (VNB) und der Zertifizierungsstelle. Elektroinstallation und VNB-Anmeldung verbleiben beim beauftragten Elektrofachbetrieb oder EPC. Netto-Projektpreise, Verfügbarkeit, Frachtkonditionen und Liefertermine gelten ausschließlich gemäß individuellem schriftlichem Projektangebot.",
+        "threshold_cards": [
+          {
+            "metric": "≤ 4,6 kVA",
+            "label": "Schieflastgrenze (1-phasig)",
+            "detail": "Maximal 20 A einphasige Scheinleistung nach VDE-AR-N 4105; darüber sind symmetrische Dreiphasen-Wechselrichter Pflicht."
+          },
+          {
+            "metric": "≤ 30 kVA",
+            "label": "Grenze interner NA-Schutz",
+            "detail": "Ab > 30 kVA summierter Wechselrichter-Scheinleistung wird ein externer zentraler zNAS samt doppeltem Kuppelschalter Pflicht."
+          },
+          {
+            "metric": "≤ 44 A",
+            "label": "Direktmessgrenze (VDE 4100)",
+            "detail": "Dauerstrom > 44 A je Phase (ca. 30,5 kVA bei 400 V) beendet die Direktmessung und erfordert eine Wandlermessanlage."
+          },
+          {
+            "metric": "≥ 135 kW",
+            "label": "VDE-AR-N 4110 Anlagenzertifikat",
+            "detail": "Ab 135 kW Gesamtwirkleistung oder Mittelspannungsanschluss greifen E.15-Anlagenzertifikat, E.12-Konformitätserklärung und E.1–E.17."
+          }
+        ],
+        "workflow_steps": [
+          {
+            "step": "01",
+            "title": "Summen-Scheinleistung & Dauerstrom addieren",
+            "detail": "Addieren Sie alle Bestands- und Neu-Wechselrichter am Netzanschlusspunkt (DC-Modulleistung kWp zählt nicht für die 30-kVA-zNAS-Grenze)."
+          },
+          {
+            "step": "02",
+            "title": "Übergänge bei 30 kVA / 44 A / 135 kW prüfen",
+            "detail": "Vergleichen Sie Schwellenwert-Modelle (29,999 kVA, 99,99 kVA, 124,99 kVA) mit 4110-zertifizierten Einheiten (ET-10, ET-G10, ESA 261) und EZA-Regler-Pflichten."
+          },
+          {
+            "step": "03",
+            "title": "Formulare E.1–E.17 & ZEREZ-IDs bündeln",
+            "detail": "Fachbetrieb bzw. EPC erstellen E.1–E.11 und E.12; Linker liefert Original-Einheitenzertifikate (E.4 / E.13), ZEREZ-IDs und Herstellerunterlagen."
+          },
+          {
+            "step": "04",
+            "title": "Fristen im 4110-Verfahren einhalten",
+            "detail": "Beachten Sie die Einreichungsfrist für das E.15-Anlagenzertifikat sowie die 2-Wochen-Frist für die Inbetriebsetzungserklärung E.11 nach Netzparallelbetrieb."
+          }
+        ],
+        "tables": [
+          {
+            "table_id": "vde_4105_vs_4110_rules",
+            "title": "Technischer & prozessualer Vergleich: VDE-AR-N 4105 vs. VDE-AR-N 4110",
+            "columns": [
+              "Prüfdimension",
+              "VDE-AR-N 4105 (Niederspannung)",
+              "Harte Übergangsschwelle",
+              "VDE-AR-N 4110 (Mittelspannung / ≥ 135 kW)"
+            ],
+            "rows": [
+              [
+                "Spannung & Leistungsgrenze",
+                "Niederspannungsnetz (230/400 V) mit Σ S_Emax < 135 kW",
+                "≥ 135 kW Gesamtwirkleistung ODER Anschluss in MS (10/20/30 kV) löst 4110 aus",
+                "Alle MS-Anlagen sowie NS-Kundenanlagen ≥ 135 kW (Typ-B-Verfahren einfach vs. voll ab 270/500 kW je VNB)"
+              ],
+              [
+                "Einphasige Schieflast",
+                "Maximal ≤ 4,6 kVA (20 A) je einphasiger Einheit",
+                "> 4,6 kVA erfordert dreiphasige Einspeisung",
+                "Zwingend symmetrischer Dreiphasenbetrieb"
+              ],
+              [
+                "Netz- und Anlagenschutz",
+                "Integrierter interner NA-Schutz zulässig bis ≤ 30 kVA",
+                "> 30 kVA erfordert externen zentralen zNAS + 2 in Reihe geschaltete Kuppelschalter",
+                "Mittelspannungs-Schutzkonzept und Entkupplungsschutz nach 4110"
+              ],
+              [
+                "Messkonzept",
+                "Direktmessung bis ≤ 44 A Dauerstrom (VDE-AR-N 4100)",
+                "> 44 A Dauerstrom erfordert halbindirekte Wandlermessung (Wandlerschrank)",
+                "MS-Messung / 15-Minuten-RLM-Vierquadrantenzähler (> 100.000 kWh/a)"
+              ],
+              [
+                "Formulare & Zertifikatskette",
+                "E.1/E.2/E.3 Antrag + E.4/E.6/E.7 via ZEREZ-ID + E.8 Inbetriebsetzungsprotokoll (kein Anlagenzertifikat)",
+                "Unter 135 kW NS kein akkreditiertes Projekt-Anlagenzertifikat",
+                "Vollständige Kette E.1–E.17: E.1 Antrag, E.2 Netzrückwirkung, E.3–E.7 Planung/Erdung, E.8 Datenblatt, E.9–E.11 Inbetriebsetzung, E.12 Konformität, E.13 Einheitenzertifikat, E.14 Komponentenzertifikat (EZA-Regler), E.15 Anlagenzertifikat, E.16/E.17 Betriebserlaubnis"
+              ]
+            ]
+          },
+          {
+            "table_id": "vde_threshold_matched_models",
+            "title": "Schwellenwert-optimierte aktive Modelle für 30 kVA, 100 kW und 135 kW",
+            "columns": [
+              "Deutsche Zielschwelle",
+              "Passende aktive Modelle",
+              "AC-Leistung / Strom @ 400 V",
+              "Zertifikats- & Anmeldestatus"
+            ],
+            "rows": [
+              [
+                "≤ 30 kVA & ≤ 44 A (Ohne zNAS / Direktmessung)",
+                "GoodWe GW29.999K-ETA-G20 · SAJ H2-30K-T3-DE · SAJ CHS2-29.9K-T4-X",
+                "29,999 kVA · 43,3–43,5 A",
+                "ETA-G20 & CHS2 mit 4105-PDF online; H2 im ZEREZ aktiv (A3 50617818). Hinweis: CHS2-30K erreicht 33,0 kVA / 47,9 A."
+              ],
+              [
+                "50–100 kW Gewerbe (NS mit zNAS/Wandler oder MS)",
+                "GoodWe GW50K-ET-10 · GW75K/80K/99.99K-ET-G10 · SAJ CHS2-50K-T6-X",
+                "50–99,99 kVA · 72,5–144,4 A",
+                "ET-10 & ET-G10 mit 4105 + 4110/4120-PDFs online; CHS2 mit 4105-PDF + ZEREZ-4110 (968/GI 2291.01/25)."
+              ],
+              [
+                "100–124,99 kW (< 135 kW Einzelgerät NS)",
+                "GoodWe GW99.99K/110K/124.99K-ETR-G10 · GW100K-HT",
+                "99,99–124,99 kVA · 144,4–180,5 A",
+                "ETR-G10 mit VDE-4105/03.26-PDF + ZEREZ-4110-PTCER; HT mit 4110-PDF + ZEREZ-4105."
+              ],
+              [
+                "≥ 135 kW / MS-Anlagenzertifikat (VDE 4110)",
+                "GoodWe GW125/261-ESA-LCN-G10 (137,5 kVA) · Parallele ET-G10 / ET-10 / HT 1100 V",
+                "137,5 kVA+ · ≥ 180,4 A",
+                "Hinterlegte 4110/4120(/4130)-Zertifikate für E.15 Anlagenzertifikat; externer zertifizierter E.14-EZA-Regler je nach Vorgabe der Zertifizierungsstelle."
+              ]
+            ]
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Löst eine DC-Überbelegung (z. B. 45 kWp PV am 29,999-kVA-Wechselrichter) einen externen zNAS aus?",
+            "answer": "Nein. Maßgeblich für die 30-kVA-zNAS-Grenze der VDE-AR-N 4105 ist die summierte AC-Scheinleistung (S_Emax) der Wechselrichter, nicht die DC-Modulleistung. Für EEG-Vergütungs- und Direktvermarktungsschwellen bleibt die installierte Modulleistung (kWp) separat relevant."
+          },
+          {
+            "question": "Gilt die VDE-AR-N 4110 auch an einem 400-V-Niederspannungsanschluss?",
+            "answer": "Ja. Sobald die summierte Wirkleistung aller Erzeugungs- und Speichereinheiten am Netzanschlusspunkt 135 kW erreicht oder überschreitet (z. B. drei 50-kW-Geräte oder ein 137,5-kVA-Schrank), greift auch auf 400-V-Ebene die VDE-AR-N 4110 inklusive E.15-Anlagenzertifikat."
+          },
+          {
+            "question": "Wer unterschreibt die Formulare E.1 bis E.17 im 4110-Verfahren?",
+            "answer": "Die Anmeldung und Unterschriften zu E.1–E.11 sowie E.12 liegen beim eingetragenen Elektrofachbetrieb, EPC oder Anlagenbetreiber; E.15 stellt eine akkreditierte Zertifizierungsstelle aus. Linker stellt Hardware, Hersteller-Einheitenzertifikate (E.4/E.13) und ZEREZ-IDs bereit."
+          },
+          {
+            "question": "Wann benötigen GoodWe-Gewerbewechselrichter einen externen zertifizierten EZA-Regler (E.14)?",
+            "answer": "Die GoodWe-4110/4120-Zertifikate vermerken ausdrücklich, dass für erweiterte VDE-4120/4130-Regelfunktionen (z. B. PT1-Verhalten, konstante Blindleistung/cos φ oder Q(P)-Kennlinien über sechs Stützpunkte) ein externer EZA-Regler mit E.14-Komponentenzertifikat erforderlich ist."
+          },
+          {
+            "question": "Warum bleibt der GoodWe GW124.99K-ETR-G10 unter der 135-kW-Schwelle, während der GW125K-ETR-G10 sie überschreitet?",
+            "answer": "Der GW125K-ETR-G10 erreicht bis zu 137,5 kVA maximale Scheinleistung und liegt damit über 135 kW. Der GW124.99K-ETR-G10 begrenzt seine Maximalleistung auf 124,99 kVA / 180,5 A und bleibt als Einzelgerät in der Niederspannung unter 135 kW."
+          }
+        ]
+      }
+    },
+    {
+      "id": "de-at-ch-dk-compliance-boundaries",
+      "slug_en": "eu-grid-compliance/de-at-ch-dk-boundaries",
+      "slug_de": "de/eu-netzkonformitaet/de-at-ch-dk-abgrenzung",
+      "referenced_models": [
+        "GW10K-ETA-G20",
+        "GW50K-ET-10",
+        "GW99.99K-ET-G10",
+        "GW125/261-ESA-LCN-G10",
+        "GW112.6-BAT-AC-G10",
+        "GW11K-HCA-20",
+        "CHS2-50K-T6-X",
+        "BC2-HV1",
+        "L260-OMNI",
+        "DTSU666",
+        "GW125K-STS-G10",
+        "SEC3000C"
+      ],
+      "hosted_pdf_urls": [
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_EN-50549-1_EN-50549-10.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-EN50549-1_EN50549-10.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_EU-Declaration-of-Conformity.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/10/GW112.6-BAT-AC-G10_UN38.3_Test-Report.pdf"
+      ],
+      "en": {
+        "eyebrow": "CROSS-BORDER GRID & CUSTOMS · DE · AT · CH · DK",
+        "title": "DE / AT / CH / DK Grid Compliance, Customs (CN 2026) & Honest Certificate Boundaries",
+        "lead": "German VDE-AR-N 4105 or pan-European EN 50549-1 certificates do NOT automatically grant grid-connection approval in Austria, Switzerland, or Denmark. Each country enforces its own national whitelist, parameter annex, or—in non-EU Switzerland—customs and mandatory battery-recycling declarations. This hub isolates verified hosted PDFs from statutory country rules, states clearly where zero country-specific PDFs are hosted on de-linker.com today (AT: 0, CH: 0, DK: 0), and publishes exact EU CN 2026 customs and ADR dangerous-goods boundaries across all 91 active SKUs.",
+        "disclaimer": "Engineering reference verified against official ZEREZ records, published statutory rules, and hosted OEM documentation as of November 2026. Final grid-connection approval rests exclusively with the local distribution system operator (DSO / VNB) and accredited certifier. Electrical installation and DSO filings remain the responsibility of the qualified installer or EPC. Commercial net pricing, project availability, freight terms, and delivery schedules apply exclusively per formal written project quotation.",
+        "threshold_cards": [
+          {
+            "metric": "DE · VDE + ZEREZ",
+            "label": "Germany (Hosted OEM Pack)",
+            "detail": "Third-party 4105/4110/2510-50 PDFs hosted on mainstream GoodWe + SAJ CHS2; SAJ H2/HS2/HS3 & CHS2 4110 verified in ZEREZ."
+          },
+          {
+            "metric": "AT · 0 Hosted PDFs",
+            "label": "Austria (TOR Typ A v1.4)",
+            "detail": "BGBl. II Nr. 301/2026 effective 01 Jun 2026 + OVE R 25 + > 30 kVA external NS; verify Oesterreichs Energie whitelist per project."
+          },
+          {
+            "metric": "CH · Non-EU + 0 PDFs",
+            "label": "Switzerland (NA/EEA-NE7)",
+            "detail": "VSE/AES NA/EEA-NE7 (> 30 kVA remote limit), Art. 14 NIV installer license, plus BAZG customs & SENS vRG / INOBAT VEG fees."
+          },
+          {
+            "metric": "DK · 0 Hosted PDFs",
+            "label": "Denmark (GPD Positivlisten)",
+            "detail": "Green Power Denmark inverter & storage whitelists + Energinet TR 3.2.1/3.2.2/3.3.1; verify exact SKU & firmware before filing."
+          }
+        ],
+        "workflow_steps": [
+          {
+            "step": "01",
+            "title": "Confirm National DSO & Whitelist Rule",
+            "detail": "Check whether the project falls under German ZEREZ, Austrian Oesterreichs Energie TOR list, Swiss VSE/AES NA/EEA-NE7, or Danish GPD Positivlisten."
+          },
+          {
+            "step": "02",
+            "title": "Separate Hosted PDFs from Project-Request Dossiers",
+            "detail": "Download hosted VDE / EN 50549-1 files directly where available; request AT TOR, CH parameter declarations, or DK TR 3.3.1 documents from Linker before locking hardware."
+          },
+          {
+            "step": "03",
+            "title": "Verify EU CN 2026 & ADR / Non-EU Customs Scope",
+            "detail": "Apply verified CN 2026 codes (8504 40 84, 8507 60 00, 8537 10 98, 9028 30 19) and ADR UN 3480/3481 classes; assign Swiss importer responsibility for BAZG & INOBAT/SENS."
+          },
+          {
+            "step": "04",
+            "title": "Lock Documentation & Incoterms in Quotation",
+            "detail": "Confirm EXW Barleben or agreed DAP site delivery, dangerous-goods freight, and country-certificate deliverables inside your formal written project quotation."
+          }
+        ],
+        "tables": [
+          {
+            "table_id": "four_country_grid_boundaries",
+            "title": "DE / AT / CH / DK Statutory Grid Rules vs Current Hosted Certificate Coverage (November 2026)",
+            "columns": [
+              "Market",
+              "Current Statutory Grid Rules & Key Thresholds",
+              "Hosted Country-Specific PDFs on de-linker.com",
+              "Mandatory Project Verification Boundary"
+            ],
+            "rows": [
+              [
+                "Germany (DE)",
+                "VDE-AR-N 4105 (≤ 4.6 kVA 1P, > 30 kVA zNAS, > 44 A CT meter), VDE-AR-N 4110 (≥ 135 kW / MV), NELEV § 4 ZEREZ-ID, EnWG § 14a (> 4.2 kW), Solarspitzengesetz (60% cap)",
+                "Hosted third-party PDFs for GoodWe ETA-G20, ET-10, ET-G10, ETR-G10 (4105/03.26), HT (4110), ESA 261, BAT-AC (2510-50), and SAJ CHS2 (4105); SAJ H2/HS2/HS3 & CHS2 4110 active in ZEREZ",
+                "Do not specify GoodWe EHA-G20 or Pylontech L260-OMNI for German ZEREZ filings (0 certs, 0 ZEREZ). Confirm ETR-G10 PTCER acceptance with plant certifier."
+              ],
+              [
+                "Austria (AT)",
+                "TOR Erzeuger Typ A v1.4 (BGBl. II Nr. 301/2026, effective 01 Jun 2026, < 250 kW) + OVE R 25; ≤ 0.8 kW micro exempt, ≤ 20 kW ElWG § 96 simplified, > 30 kVA external decoupling protection",
+                "0 Austrian TOR / OVE R 25 PDFs currently hosted (EN 50549-1 / VDE 4105 base certs hosted on selected GoodWe/SAJ lines)",
+                "VDE 4105 alone requires supplementary OVE R 25 Q(U)/P(U) & Anhang A3 proof. Verify Oesterreichs Energie whitelist & DSO acceptance per project; Linker assists with OEM TOR requests."
+              ],
+              [
+                "Switzerland (CH)",
+                "VSE/AES NA/EEA-NE7 – CH 2025 (> 30 kVA requires binary stop & remote active-power control); ESTI abolished LV Plangenehmigung on 01 Jul 2021, contractor needs Art. 14 NIV license + Sicherheitsnachweis",
+                "0 Swiss NA/EEA-NE7 PDFs currently hosted",
+                "Non-EU customs territory: Swiss BAZG import duties/VAT and mandatory ChemRRV/VREG recycling fees (SENS vRG / INOBAT VEG) must be assigned to the Swiss importer of record in commercial terms—not prepaid by Linker."
+              ],
+              [
+                "Denmark (DK)",
+                "Green Power Denmark (GPD) Positivlisten (separate Solcelleinvertere & Elektrisk energilagring lists); Energinet TR 3.2.1 (≤ 11 kW), TR 3.2.2 (> 11 kW PV), TR 3.3.1 (storage) + DK EN 50549-1 deviations",
+                "0 Danish GPD Positivliste / Energinet TR 3.2.1 / 3.3.1 PDFs currently hosted (base EN 50549-1 hosted on selected lines)",
+                "EN 50549-1 does NOT equal GPD Positivliste listing. Confirm exact SKU & firmware on Positivlisten with Radius/Cerius/N1/Elnet before project sign-off; Linker requests OEM TR 3.3.1 packs per inquiry."
+              ]
+            ]
+          },
+          {
+            "table_id": "eu_cn2026_adr_logistics_matrix",
+            "title": "EU CN 2026 ((EU) 2025/1926) Customs & ADR Dangerous-Goods Classification Across All 91 Active SKUs",
+            "columns": [
+              "Equipment Class (Active SKUs)",
+              "EU CN 2026 / HS Code",
+              "ADR Road Transport Status",
+              "OEM PDF Packaging / Pallet Data Boundary"
+            ],
+            "rows": [
+              [
+                "Inverters with MPPT (45 SKUs)",
+                "8504 40 84 (CN 2026 MPPT inverter line)",
+                "Non-dangerous goods",
+                "Net weights & dimensions verified in OEM PDFs; 0 of 103 OEM PDFs print outer carton dimensions, gross weight, or pallet counts (omitted until OEM packing list)."
+              ],
+              [
+                "LFP Home & C&I Battery Modules/Cabinets (25 SKUs)",
+                "8507 60 00",
+                "UN 3480 (Class 9, M4, PG II; > 100 Wh)",
+                "BAT-C 'Pack Weight' (<90 / 335 kg) is internal module weight, not gross freight weight; SAJ '4–5 cartons' is warehouse stacking limit, not pallet count."
+              ],
+              [
+                "SAJ BC2-HV1 Control Top Unit (1 SKU)",
+                "8507 90 80 or 8537 10 98 (verify per BOM)",
+                "Non-dangerous goods (no lithium cells)",
+                "11 kg net, 200 × 626 × 365 mm; must NOT be declared as lithium battery 8507 60 00 or UN 3480."
+              ],
+              [
+                "All-in-One C&I Storage Cabinets (5 SKUs)",
+                "8507 60 00 (GRI 3(b) primary; BTI boundary 8504 40 84)",
+                "UN 3481 (pre-installed) / UN 3480 (split battery); Class 9",
+                "External 125 kW PCS invoiced separately on L260-OMNI falls under 8504 40 84; outer crating confirmed per quotation."
+              ],
+              [
+                "Mode 3 AC EV Chargers (3 SKUs) & STS/ATS Boxes (4 SKUs)",
+                "8537 10 98",
+                "Non-dangerous goods",
+                "5.6–21.0 kg net; AC switching/control hardware without DC power conversion."
+              ],
+              [
+                "Three-Phase Energy Meters (3 SKUs)",
+                "9028 30 19 (polyphase AC meters)",
+                "Non-dangerous goods",
+                "GMK330 3-CT kit follows meter classification under GRI 3(b)."
+              ],
+              [
+                "EMS Controllers & Comms Gateways (5 SKUs)",
+                "8517 62 00 (AIO3, EzManager) / boundary 8537 10 91–98 (SEC3000C, eManager)",
+                "Non-dangerous goods",
+                "Confirm customs code for integrated metering/control enclosures per final project BOM."
+              ]
+            ]
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Can German VDE-AR-N 4105 or EN 50549-1 PDFs on de-linker.com be submitted directly for Austrian TOR or Danish GPD approvals?",
+            "answer": "Not on their own. Austrian DSOs check the Oesterreichs Energie whitelist and require OVE R 25 / Anhang A3 compliance alongside VDE 4105; Danish DSOs require active Green Power Denmark Positivlisten entries and Energinet TR 3.2.1/3.2.2/3.3.1 compliance. Linker currently hosts 0 AT/CH/DK country PDFs and coordinates manufacturer country packs on project inquiry."
+          },
+          {
+            "question": "What extra commercial compliance steps apply when delivering storage equipment to Switzerland?",
+            "answer": "Beyond VSE/AES NA/EEA-NE7 (> 30 kVA remote active-power control) and the local contractor's Art. 14 NIV license, Switzerland lies outside the EU customs union. Swiss BAZG customs clearance, import VAT, and mandatory recycling fees (SENS vRG / INOBAT VEG under ChemRRV/VREG) must be assigned to the Swiss importer of record."
+          },
+          {
+            "question": "Why did EU inverter customs codes change to 8504 40 84 in 2026?",
+            "answer": "Commission Implementing Regulation (EU) 2025/1926 (effective 1 January 2026) introduced CN 2026 subheading 8504 40 84 specifically for static converters/inverters featuring MPPT functionality, replacing the prior 2025 split between 8504 40 85 and 8504 40 86."
+          },
+          {
+            "question": "Why are outer box dimensions, gross weights, and units per pallet left blank on product pages?",
+            "answer": "An exhaustive audit of all 103 unique hosted OEM datasheets and manuals confirmed that zero OEM PDFs print outer packaging dimensions, packed gross weights, or pallet quantities. To prevent guessing or misreading internal pack weights and warehouse stacking limits, Linker leaves unprinted logistics fields blank until confirmed in your formal written quotation."
+          },
+          {
+            "question": "How are cross-border EXW Barleben or DAP project-site freight terms handled?",
+            "answer": "Freight, ADR dangerous-goods surcharges, packaging, and Incoterms (typically EXW Barleben, Germany, or DAP project site by written agreement) depend on actual weight, pallet configuration, ADR class, and destination country, and are itemized exclusively in your formal written project quotation."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "GRENZÜBERSCHREITENDE COMPLIANCE & ZOLL · DE · AT · CH · DK",
+        "title": "DE / AT / CH / DK Netzkonformität, EU-KN 2026 & ehrliche Zertifikatsgrenzen",
+        "lead": "Deutsche VDE-AR-N-4105- oder europäische EN-50549-1-Zertifikate ersetzen keine nationale Netzzulassung in Österreich, der Schweiz oder Dänemark. Jeder Markt führt eigene Whitelists, Länderparameter-Anhänge oder – im Nicht-EU-Zollgebiet Schweiz – verbindliche Einfuhr- und Batterie-Recyclingpflichten. Dieses Prüfzentrum trennt hinterlegte Original-PDFs sauber von gesetzlichen Länderregeln, legt offen, dass derzeit 0 länderspezifische AT-/CH-/DK-PDFs auf de-linker.com gehostet sind, und liefert geprüfte EU-KN-2026-Zoll- sowie ADR-Gefahrgutklassen für alle 91 aktiven Modelle.",
+        "disclaimer": "Technische Fachreferenz auf Basis offizieller ZEREZ-Registerdaten, geltender Rechtsvorschriften und hinterlegter Herstellerdokumente (Prüfstand: November 2026). Die verbindliche Netzanschlussfreigabe liegt ausschließlich beim zuständigen Verteilnetzbetreiber (VNB) und der Zertifizierungsstelle. Elektroinstallation und VNB-Anmeldung verbleiben beim beauftragten Elektrofachbetrieb oder EPC. Netto-Projektpreise, Verfügbarkeit, Frachtkonditionen und Liefertermine gelten ausschließlich gemäß individuellem schriftlichem Projektangebot.",
+        "threshold_cards": [
+          {
+            "metric": "DE · VDE + ZEREZ",
+            "label": "Deutschland (PDF-Paket online)",
+            "detail": "Drittzertifikate (4105/4110/2510-50) für GoodWe-Hauptserien & SAJ CHS2 online; SAJ H2/HS2/HS3 & CHS2 4110 im ZEREZ aktiv."
+          },
+          {
+            "metric": "AT · 0 PDFs online",
+            "label": "Österreich (TOR Typ A v1.4)",
+            "detail": "BGBl. II Nr. 301/2026 ab 01.06.2026 + OVE R 25 + > 30 kVA externer Entkupplungsschutz; Oesterreichs-Energie-Liste je Projekt prüfen."
+          },
+          {
+            "metric": "CH · Nicht-EU · 0 PDFs",
+            "label": "Schweiz (NA/EEA-NE7)",
+            "detail": "VSE/AES NA/EEA-NE7 (> 30 kVA Fernwirk-Limit), Art. 14 NIV-Bewilligung sowie BAZG-Zoll und SENS-vRG-/INOBAT-VEG-Gebühren."
+          },
+          {
+            "metric": "DK · 0 PDFs online",
+            "label": "Dänemark (GPD Positivlisten)",
+            "detail": "Green-Power-Denmark-Positivlisten (WR & Speicher getrennt) plus Energinet TR 3.2.1/3.2.2/3.3.1 vorab je SKU und Firmware prüfen."
+          }
+        ],
+        "workflow_steps": [
+          {
+            "step": "01",
+            "title": "Nationale VNB- & Whitelist-Regel klären",
+            "detail": "Prüfen Sie vorab, ob deutsches ZEREZ, österreichische Oesterreichs-Energie-TOR-Liste, Schweizer VSE/AES NA/EEA-NE7 oder dänische GPD-Positivliste greifen."
+          },
+          {
+            "step": "02",
+            "title": "Hinterlegte PDFs von Projektanfragen trennen",
+            "detail": "Laden Sie vorhandene VDE-/EN-50549-1-Nachweise direkt herunter; AT-TOR-, CH-Länderparameter- oder DK-TR-3.3.1-Unterlagen fordert Linker projektbezogen beim Hersteller an."
+          },
+          {
+            "step": "03",
+            "title": "EU-KN 2026, ADR & CH-Einfuhr klären",
+            "detail": "Wenden Sie geprüfte EU-KN-2026-Codes (8504 40 84, 8507 60 00, 8537 10 98, 9028 30 19) und ADR UN 3480/3481 an; regeln Sie in der Schweiz den Importeur für BAZG & INOBAT/SENS."
+          },
+          {
+            "step": "04",
+            "title": "Nachweise & Lieferkonditionen im Angebot fixieren",
+            "detail": "Verbindliche Lieferkonditionen (EXW Barleben oder DAP Projektstandort nach Vereinbarung), ADR-Fracht und Länderdokumente fixieren wir im schriftlichen Projektangebot."
+          }
+        ],
+        "tables": [
+          {
+            "table_id": "four_country_grid_boundaries",
+            "title": "DE / AT / CH / DK Gesetzliche Netzregeln vs. aktuell hinterlegte Zertifikate (November 2026)",
+            "columns": [
+              "Zielmarkt",
+              "Geltende Netzregeln & Schwellenwerte",
+              "Hinterlegte Länder-PDFs auf de-linker.com",
+              "Verbindliche Projekt-Abgrenzung"
+            ],
+            "rows": [
+              [
+                "Deutschland (DE)",
+                "VDE-AR-N 4105 (≤ 4,6 kVA 1P, > 30 kVA zNAS, > 44 A Wandler), VDE-AR-N 4110 (≥ 135 kW / MS), NELEV § 4 ZEREZ-ID, EnWG § 14a (> 4,2 kW), Solarspitzengesetz (60-%-Deckel)",
+                "Drittzertifikate online für GoodWe ETA-G20, ET-10, ET-G10, ETR-G10 (4105/03.26), HT (4110), ESA 261, BAT-AC (2510-50) sowie SAJ CHS2 (4105); SAJ H2/HS2/HS3 & CHS2 4110 im ZEREZ aktiv",
+                "GoodWe EHA-G20 und Pylontech L260-OMNI nicht für deutsche ZEREZ-Projekte einplanen (0 Zertifikate, 0 ZEREZ). Bei ETR-G10 PTCER-Akzeptanz mit Zertifizierer abstimmen."
+              ],
+              [
+                "Österreich (AT)",
+                "TOR Erzeuger Typ A v1.4 (BGBl. II Nr. 301/2026 ab 01.06.2026, < 250 kW) + OVE R 25; ≤ 0,8 kW Kleinsterzeugungsanlage, ≤ 20 kW ElWG § 96 vereinfacht, > 30 kVA externer Entkupplungsschutz",
+                "Derzeit 0 österreichische TOR-/OVE-R-25-PDFs hinterlegt (EN 50549-1 / VDE 4105 Basisnachweise bei ausgewählten GoodWe/SAJ-Serien online)",
+                "VDE 4105 allein erfordert Zusatzbeleg für OVE R 25 Q(U)/P(U) & Anhang A3. Maßgeblich sind Oesterreichs-Energie-Whitelist und Netzbetreiber; Linker unterstützt bei Herstelleranfragen."
+              ],
+              [
+                "Schweiz (CH)",
+                "VSE/AES NA/EEA-NE7 – CH 2025 (> 30 kVA erfordert Not-Aus & Wirkleistungs-Fernsteuerung); ESTI hat NS-Plangenehmigung am 01.07.2021 abgeschafft, Fachbetrieb braucht Art. 14 NIV + Sicherheitsnachweis",
+                "Derzeit 0 Schweizer NA/EEA-NE7-PDFs hinterlegt",
+                "Nicht-EU-Zollgebiet: BAZG-Zoll/MWST sowie gesetzliche Entsorgungsgebühren (SENS vRG / INOBAT VEG gemäß ChemRRV/VREG) trägt der Schweizer Importeur laut Projektvereinbarung – keine pauschale Vorab-Abwicklung durch Linker."
+              ],
+              [
+                "Dänemark (DK)",
+                "Green Power Denmark (GPD) Positivlisten (getrennt für Solcelleinvertere & Elektrisk energilagring); Energinet TR 3.2.1 (≤ 11 kW), TR 3.2.2 (> 11 kW PV), TR 3.3.1 (Speicher) + DK-Abweichungen EN 50549-1",
+                "Derzeit 0 dänische GPD-Positivliste- oder Energinet-TR-3.2.1/3.3.1-PDFs hinterlegt (Basis-EN 50549-1 bei ausgewählten Serien online)",
+                "EN 50549-1 bedeutet keine automatische GPD-Positivlisten-Freigabe. Vor Projektfreigabe exakte SKU & Firmware beim VNB (Radius/Cerius/N1/Elnet) prüfen; TR-3.3.1-Nachweise auf Projektanfrage."
+              ]
+            ]
+          },
+          {
+            "table_id": "eu_cn2026_adr_logistics_matrix",
+            "title": "EU-KN 2026 ((EU) 2025/1926) Zolltarif & ADR-Gefahrgutklassifizierung für alle 91 aktiven SKUs",
+            "columns": [
+              "Geräteklasse (Aktive SKUs)",
+              "EU-KN 2026 / HS-Code",
+              "ADR-Straßentransportstatus",
+              "Verpackungs- & Paletten-Transparenz"
+            ],
+            "rows": [
+              [
+                "Wechselrichter mit MPPT (45 SKUs)",
+                "8504 40 84 (KN 2026 MPPT-Position)",
+                "Kein Gefahrgut",
+                "Nettogewichte und -maße aus Hersteller-PDFs belegt; 0 von 103 Hersteller-PDFs drucken Kartonmaße, Bruttogewichte oder Palettenmengen (bewusst freigelassen)."
+              ],
+              [
+                "LFP-Heim- & Gewerbebatterien (25 SKUs)",
+                "8507 60 00",
+                "UN 3480 (Klasse 9, M4, PG II; > 100 Wh)",
+                "BAT-C „Pack Weight“ (< 90 / 335 kg) ist das interne Modulgewicht, kein Bruttofrachtgewicht; SAJ „4–5 Kartons“ ist die Lagerstapelgrenze, keine Palettenmenge."
+              ],
+              [
+                "SAJ BC2-HV1 Steuereinheit (1 SKU)",
+                "8507 90 80 oder 8537 10 98 (Stücklistenprüfung)",
+                "Kein Gefahrgut (zellfrei)",
+                "11 kg netto, 200 × 626 × 365 mm; darf nicht als Lithiumbatterie 8507 60 00 oder UN 3480 angemeldet werden."
+              ],
+              [
+                "All-in-One-Gewerbeschränke (5 SKUs)",
+                "8507 60 00 (GRI 3(b) Hauptzuordnung; vZTA-Grenze 8504 40 84)",
+                "UN 3481 (eingebaut) / UN 3480 (getrennt); Klasse 9",
+                "Separat fakturiertes 125-kW-PCS beim L260-OMNI fällt unter 8504 40 84; Transportverpackung im Projektangebot."
+              ],
+              [
+                "Mode-3-AC-Wallboxen (3) & STS/ATS-Boxen (4)",
+                "8537 10 98",
+                "Kein Gefahrgut",
+                "5,6–21,0 kg netto; reine AC-Schalt- und Schutztechnik ohne DC-Leistungsumrichtung."
+              ],
+              [
+                "Dreiphasige Energiezähler (3 SKUs)",
+                "9028 30 19 (Mehrphasen-Wechselstromzähler)",
+                "Kein Gefahrgut",
+                "GMK330-Set mit 3 Stromwandlern folgt gemäß GRI 3(b) der Zählerposition."
+              ],
+              [
+                "EMS-Controller & Gateways (5 SKUs)",
+                "8517 62 00 (AIO3, EzManager) / Grenze 8537 10 91–98 (SEC3000C, eManager)",
+                "Kein Gefahrgut",
+                "Endgültige Zollnummer für integrierte Steuergehäuse anhand finaler Projektstückliste abstimmen."
+              ]
+            ]
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Genügen deutsche VDE-AR-N-4105- oder EN-50549-1-PDFs für die Freigabe in Österreich oder Dänemark?",
+            "answer": "Allein nicht. Österreichische Netzbetreiber prüfen die Oesterreichs-Energie-Whitelist sowie OVE R 25 / Anhang A3; dänische Netzbetreiber verlangen aktive Einträge auf den Green-Power-Denmark-Positivlisten samt Energinet TR 3.2.1/3.2.2/3.3.1. Auf de-linker.com sind aktuell 0 AT-/CH-/DK-Länder-PDFs gehostet; entsprechende Herstellerpakete koordinieren wir projektbezogen."
+          },
+          {
+            "question": "Welche Besonderheiten gelten bei Lieferungen von Speichersystemen in die Schweiz?",
+            "answer": "Neben VSE/AES NA/EEA-NE7 (> 30 kVA Fernwirk-Wirkleistungsbegrenzung) und der Art.-14-NIV-Installationsbewilligung liegt die Schweiz außerhalb der EU-Zollunion. Schweizer BAZG-Verzollung, Einfuhr-MWST sowie Recyclinggebühren (SENS vRG / INOBAT VEG nach ChemRRV/VREG) sind vertraglich dem Schweizer Importeur zuzuordnen."
+          },
+          {
+            "question": "Warum gilt seit 2026 die neue EU-Zolltarifnummer 8504 40 84 für PV-Wechselrichter?",
+            "answer": "Mit der Durchführungsverordnung (EU) 2025/1926 (gültig ab 01.01.2026) führte die EU-Kommission die Position 8504 40 84 gezielt für statische Wechselrichter mit MPPT-Funktion ein und löste die frühere Leistungstrennung zwischen 8504 40 85 und 8504 40 86 ab."
+          },
+          {
+            "question": "Warum fehlen Außenkartonmaße, Bruttogewichte und Palettenstückzahlen auf den Produktseiten?",
+            "answer": "Unsere vollständige Auswertung aller 103 einzigartigen Hersteller-PDFs ergab, dass kein einziges Datenblatt oder Handbuch Außenverpackungsmaße, Bruttogewichte oder Palettenstückzahlen nennt. Um Verwechslungen mit Modul-Nettogewichten oder Lagerstapelgrenzen auszuschließen, bleiben diese Felder bis zur verbindlichen Angebotsprüfung frei."
+          },
+          {
+            "question": "Wie werden grenzüberschreitende Lieferbedingungen (EXW Barleben / DAP Projektstandort) kalkuliert?",
+            "answer": "Fracht-, Verpackungs- und ADR-Gefahrgutkosten richten sich nach tatsächlichem Gewicht, Palettenzahl, Gefahrgutklasse und Zielort und werden ausschließlich im individuellen schriftlichen Projektangebot ausgewiesen."
+          }
+        ]
+      }
+    }
+  ]
+}

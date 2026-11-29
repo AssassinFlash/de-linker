@@ -1,0 +1,87 @@
+{
+  "pages": {
+    "overview": {
+      "en": {
+        "slug": "eu-grid-compliance",
+        "title": "EU Grid Compliance for Solar and Storage Projects",
+        "seo_title": "EU Grid Compliance Hub: ZEREZ, § 14a & VDE 4105/4110 | Linker",
+        "seo_desc": "Verified EU grid compliance hub for installers and EPCs: German ZEREZ-ID, EnWG § 14a, Solarspitzengesetz, VDE-AR-N 4105/4110, DE/AT/CH/DK, and CN 2026.",
+        "content": "[linker_eu_grid_compliance_hub]"
+      },
+      "de": {
+        "slug": "eu-netzkonformitaet",
+        "title": "EU-Netzkonformität für Photovoltaik- und Speicherprojekte",
+        "seo_title": "EU-Netzkonformität: ZEREZ, § 14a & VDE 4105/4110 | Linker",
+        "seo_desc": "Geprüftes EU-Compliance-Zentrum für Installateure und EPCs: ZEREZ-ID, § 14a EnWG, Solarspitzengesetz, VDE-AR-N 4105/4110, DE/AT/CH/DK und EU-KN 2026.",
+        "content": "[linker_eu_grid_compliance_hub]"
+      }
+    },
+    "zerez-id-nelev-4": {
+      "en": {
+        "slug": "zerez-id-nelev",
+        "title": "ZEREZ-ID Verification & Active Lineup Certificate Hub",
+        "seo_title": "ZEREZ-ID Verification & NELEV § 4 Certificate Hub | Linker",
+        "seo_desc": "Verified German ZEREZ-ID (NELEV § 4) matrix for 12 active GoodWe, SAJ, and Pylontech grid-tied series with hosted VDE-AR-N 4105/4110 PDFs and exact gaps.",
+        "content": "[linker_eu_grid_compliance_hub topic=\"zerez-id-nelev-4\"]"
+      },
+      "de": {
+        "slug": "zerez-id-nelev",
+        "title": "ZEREZ-ID-Prüfzentrum & Zertifikats-Matrix aktiver Geräteserien",
+        "seo_title": "ZEREZ-ID-Prüfung & NELEV § 4 Zertifikats-Matrix | Linker",
+        "seo_desc": "Geprüfte ZEREZ-ID-Matrix (NELEV § 4) für 12 aktive GoodWe-, SAJ- und Pylontech-Serien mit hinterlegten VDE-AR-N-4105/4110-PDFs und klaren Grenzen.",
+        "content": "[linker_eu_grid_compliance_hub topic=\"zerez-id-nelev-4\"]"
+      }
+    },
+    "enwg-14a-solarspitzengesetz": {
+      "en": {
+        "slug": "enwg-14a-solarspitzengesetz",
+        "title": "EnWG § 14a Controllable Loads & Solarspitzengesetz Storage Sizing Hub",
+        "seo_title": "EnWG § 14a & Solarspitzengesetz Storage Sizing Hub | Linker",
+        "seo_desc": "EnWG § 14a (> 4.2 kW controllable loads, Module 1–3) and Solarspitzengesetz (60% cap, negative spot prices) sizing matrix with GoodWe and SAJ hardware.",
+        "content": "[linker_eu_grid_compliance_hub topic=\"enwg-14a-solarspitzengesetz\"]"
+      },
+      "de": {
+        "slug": "enwg-14a-solarspitzengesetz",
+        "title": "EnWG § 14a (Steuerbare Lasten) & Solarspitzengesetz: Speicher-Konfigurationshub",
+        "seo_title": "EnWG § 14a & Solarspitzengesetz: Speicher-Auslegung | Linker",
+        "seo_desc": "EnWG § 14a (> 4,2 kW, Module 1–3) und Solarspitzengesetz (60-%-Deckel, Negativpreise): Speicher-Konfigurationshub mit geprüften GoodWe- und SAJ-Systemen.",
+        "content": "[linker_eu_grid_compliance_hub topic=\"enwg-14a-solarspitzengesetz\"]"
+      }
+    },
+    "vde-ar-n-4105-vs-4110": {
+      "en": {
+        "slug": "vde-ar-n-4105-vs-4110",
+        "title": "VDE-AR-N 4105 vs VDE-AR-N 4110 Grid Threshold & E.1–E.17 Selection Hub",
+        "seo_title": "VDE-AR-N 4105 vs 4110 Thresholds & E.1–E.17 Hub | Linker",
+        "seo_desc": "VDE-AR-N 4105 vs VDE-AR-N 4110 engineering guide: 4.6 kVA, 30 kVA zNAS, 44 A CT metering, 135 kW plant certs (E.1–E.17), and threshold-matched inverters.",
+        "content": "[linker_eu_grid_compliance_hub topic=\"vde-ar-n-4105-vs-4110\"]"
+      },
+      "de": {
+        "slug": "vde-ar-n-4105-vs-4110",
+        "title": "VDE-AR-N 4105 vs. VDE-AR-N 4110: Schwellenwerte & E.1–E.17-Auswahlhub",
+        "seo_title": "VDE-AR-N 4105 vs. 4110: Schwellenwerte & E.1–E.17 | Linker",
+        "seo_desc": "VDE-AR-N 4105 vs. 4110 Auswahlhub: 4,6 kVA Schieflast, 30 kVA zNAS, 44 A Wandlermessung, 135 kW Anlagenzertifikat (E.1–E.17) und passende Wechselrichter.",
+        "content": "[linker_eu_grid_compliance_hub topic=\"vde-ar-n-4105-vs-4110\"]"
+      }
+    },
+    "de-at-ch-dk-compliance-boundaries": {
+      "en": {
+        "slug": "de-at-ch-dk-boundaries",
+        "title": "DE / AT / CH / DK Grid Compliance, Customs (CN 2026) & Honest Certificate Boundaries",
+        "seo_title": "DE / AT / CH / DK Grid Compliance & EU CN 2026 Hub | Linker",
+        "seo_desc": "Honest DE/AT/CH/DK grid compliance boundaries (AT/CH/DK: 0 hosted country PDFs), Swiss BAZG/INOBAT notes, and EU CN 2026 & ADR codes across 91 active SKUs.",
+        "content": "[linker_eu_grid_compliance_hub topic=\"de-at-ch-dk-compliance-boundaries\"]"
+      },
+      "de": {
+        "slug": "de-at-ch-dk-abgrenzung",
+        "title": "DE / AT / CH / DK Netzkonformität, EU-KN 2026 & ehrliche Zertifikatsgrenzen",
+        "seo_title": "DE / AT / CH / DK Netzregeln & EU-KN 2026 Matrix | Linker",
+        "seo_desc": "Ehrliche DE/AT/CH/DK-Abgrenzung (AT/CH/DK: 0 gehostete Länder-PDFs), Schweizer BAZG/INOBAT-Hinweise sowie EU-KN-2026- und ADR-Codes für 91 aktive Modelle.",
+        "content": "[linker_eu_grid_compliance_hub topic=\"de-at-ch-dk-compliance-boundaries\"]"
+      }
+    }
+  },
+  "overview": {},
+  "checklists": {},
+  "revisions": {}
+}
