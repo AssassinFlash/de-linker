@@ -81,7 +81,634 @@
       }
     }
   },
-  "overview": {},
-  "checklists": {},
-  "revisions": {}
+  "overview": {
+    "en": {
+      "eyebrow": "EUROPEAN GRID COMPLIANCE · VERIFIED NOVEMBER 2026",
+      "title": "EU Grid Compliance for Solar and Storage Projects",
+      "lead_paragraphs": [
+        "The exact inverter variant and the grid connection point determine which documents an installer needs. Start with the country and voltage level, then match the nameplate and firmware to the available unit certificate.",
+        "A battery cabinet may have transport and safety documents of its own. The grid filing concerns the inverter or integrated power conversion system. The four guides connect those checks to specific products and manufacturer PDFs."
+      ],
+      "threshold_cards": [
+        {
+          "metric": "01 Feb 2025",
+          "label": "ZEREZ register",
+          "detail": "The unit ID links a German grid filing to its certificate."
+        },
+        {
+          "metric": "> 4.2 kW",
+          "label": "Controllable grid demand",
+          "detail": "Check the storage inverter’s grid-charging power at the low-voltage connection."
+        },
+        {
+          "metric": "30 kVA / 44 A / 135 kW",
+          "label": "Protection, metering and evidence",
+          "detail": "Each value describes a different property of the installation."
+        },
+        {
+          "metric": "DE / AT / CH / DK",
+          "label": "Country-specific documents",
+          "detail": "No Austrian, Swiss or Danish country-specific PDF is currently available here."
+        }
+      ],
+      "workflow_steps": [
+        {
+          "step": "01",
+          "title": "Connection point",
+          "detail": "Record the country, voltage level, total generation power and agreed export limit."
+        },
+        {
+          "step": "02",
+          "title": "Nameplate and firmware",
+          "detail": "Match the full model suffix and firmware to the manufacturer certificate."
+        },
+        {
+          "step": "03",
+          "title": "Evidence for the site",
+          "detail": "Find the register ID, hosted PDF and any project-specific evidence the network operator requires."
+        },
+        {
+          "step": "04",
+          "title": "Commissioning record",
+          "detail": "Keep the settings and accepted documents with the project’s commissioning record."
+        }
+      ],
+      "faqs": [
+        {
+          "question": "What is the first check for a German storage project?",
+          "answer": "Identify the precise model variant and the voltage level at the connection point. Match the unit certificate in ZEREZ and then establish which project documents the network operator needs."
+        },
+        {
+          "question": "When does § 14a EnWG apply to a storage system?",
+          "answer": "For qualifying low-voltage installations, the relevant value is the power the storage system can draw from the public grid for charging. The threshold is above 4.2 kW. Controlled grid demand and on-site PV use are assessed separately."
+        },
+        {
+          "question": "Does 135 kW automatically require a plant certificate?",
+          "answer": "The evidence route also depends on connection voltage, cumulative installed active power, agreed export and the protection concept. Eligible installations can use the simplified procedure under § 2(4) NELEV."
+        },
+        {
+          "question": "Which country-specific PDFs are available for Austria, Switzerland and Denmark?",
+          "answer": "This collection currently has no country-specific PDF for any of those three markets. The local network operator determines the evidence for the exact model and firmware at the proposed connection point."
+        }
+      ],
+      "checklist": [
+        "Record the country, voltage level, total generation power and agreed export limit.",
+        "Match the full model suffix and firmware to the manufacturer certificate.",
+        "Find the register ID, hosted PDF and any project-specific evidence the network operator requires.",
+        "Keep the settings and accepted documents with the project’s commissioning record."
+      ],
+      "referenced_models": [
+        "GW10K-ETA-G20",
+        "GW124.99K-ETR-G10",
+        "CHS2-50K-T6-X",
+        "L260-OMNI"
+      ],
+      "hosted_pdf_urls": [
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_VDE-AR-N-4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4110_VDE4120.pdf"
+      ]
+    },
+    "de": {
+      "eyebrow": "EUROPÄISCHE NETZKONFORMITÄT · PRÜFSTAND NOVEMBER 2026",
+      "title": "EU-Netzkonformität für Photovoltaik- und Speicherprojekte",
+      "lead_paragraphs": [
+        "Gerätevariante und Netzanschlusspunkt bestimmen, welche Unterlagen für die Anmeldung benötigt werden. Beginnen Sie mit Land und Spannungsebene und gleichen Sie anschließend Typenschild und Firmware mit dem Einheitenzertifikat ab.",
+        "Ein Batterieschrank kann eigene Transport- und Sicherheitsnachweise haben. Für die Netzanmeldung ist der Wechselrichter oder das integrierte Leistungsumrichtersystem maßgeblich. Die vier Themen verknüpfen diese Prüfungen mit konkreten Geräten und Herstellerunterlagen."
+      ],
+      "threshold_cards": [
+        {
+          "metric": "01.02.2025",
+          "label": "ZEREZ-Register",
+          "detail": "Die Einheiten-ID verknüpft den Netzanschlussantrag mit dem zugehörigen Zertifikat."
+        },
+        {
+          "metric": "> 4,2 kW",
+          "label": "Steuerbarer Netzbezug",
+          "detail": "Prüfen Sie die Netzladeleistung des Speichers am Niederspannungsanschluss."
+        },
+        {
+          "metric": "30 kVA / 44 A / 135 kW",
+          "label": "Schutz, Messung und Nachweise",
+          "detail": "Jeder Wert beschreibt eine andere Eigenschaft der Anlage."
+        },
+        {
+          "metric": "DE / AT / CH / DK",
+          "label": "Länderspezifische Unterlagen",
+          "detail": "Für Österreich, die Schweiz und Dänemark liegt hier derzeit kein länderspezifisches PDF vor."
+        }
+      ],
+      "workflow_steps": [
+        {
+          "step": "01",
+          "title": "Netzanschlusspunkt",
+          "detail": "Halten Sie Land, Spannungsebene, gesamte Erzeugungsleistung und vereinbarte Einspeiseleistung fest."
+        },
+        {
+          "step": "02",
+          "title": "Typenschild und Firmware",
+          "detail": "Gleichen Sie Typzusatz und Firmware mit dem Einheitenzertifikat ab."
+        },
+        {
+          "step": "03",
+          "title": "Nachweise für den Standort",
+          "detail": "Ordnen Sie Register-ID, Hersteller-PDF und die vom Netzbetreiber verlangten Projektnachweise zu."
+        },
+        {
+          "step": "04",
+          "title": "Inbetriebnahmeprotokoll",
+          "detail": "Dokumentieren Sie Einstellungen und akzeptierte Nachweise im Inbetriebnahmeprotokoll."
+        }
+      ],
+      "faqs": [
+        {
+          "question": "Was prüfen Sie bei einem deutschen Speicherprojekt zuerst?",
+          "answer": "Ermitteln Sie die genaue Gerätevariante und die Spannungsebene am Netzanschlusspunkt. Gleichen Sie das Einheitenzertifikat im ZEREZ ab und klären Sie anschließend die benötigten Projektnachweise mit dem Netzbetreiber."
+        },
+        {
+          "question": "Wann fällt ein Speicher unter § 14a EnWG?",
+          "answer": "Bei erfassten Niederspannungsanlagen zählt die Leistung, die der Speicher zum Laden aus dem öffentlichen Netz beziehen kann. Die Schwelle liegt über 4,2 kW. Netzbezug und Nutzung des eigenen PV-Stroms werden getrennt betrachtet."
+        },
+        {
+          "question": "Ist ab 135 kW immer ein Anlagenzertifikat erforderlich?",
+          "answer": "Der Nachweisweg hängt auch von Anschlussspannung, installierter Gesamtwirkleistung, vereinbarter Einspeiseleistung und Schutzkonzept ab. Unter den Voraussetzungen von § 2 Abs. 4 NELEV ist ein vereinfachter Nachweis möglich."
+        },
+        {
+          "question": "Welche Länder-PDFs liegen für Österreich, die Schweiz und Dänemark vor?",
+          "answer": "Für diese drei Märkte liegt in dieser Sammlung derzeit kein länderspezifisches PDF vor. Der zuständige Netzbetreiber legt die Nachweise für Gerätemodell, Firmware und vorgesehenen Netzanschluss fest."
+        }
+      ],
+      "checklist": [
+        "Halten Sie Land, Spannungsebene, gesamte Erzeugungsleistung und vereinbarte Einspeiseleistung fest.",
+        "Gleichen Sie Typzusatz und Firmware mit dem Einheitenzertifikat ab.",
+        "Ordnen Sie Register-ID, Hersteller-PDF und die vom Netzbetreiber verlangten Projektnachweise zu.",
+        "Dokumentieren Sie Einstellungen und akzeptierte Nachweise im Inbetriebnahmeprotokoll."
+      ],
+      "referenced_models": [
+        "GW10K-ETA-G20",
+        "GW124.99K-ETR-G10",
+        "CHS2-50K-T6-X",
+        "L260-OMNI"
+      ],
+      "hosted_pdf_urls": [
+        "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_VDE-AR-N-4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4105.pdf",
+        "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4110_VDE4120.pdf"
+      ]
+    }
+  },
+  "checklists": {
+    "zerez-id-nelev-4": {
+      "en": [
+        "Record the exact model suffix and firmware.",
+        "Match the ZEREZ-ID and certificate version.",
+        "Record whether the PDF is available or must be obtained for the project.",
+        "Confirm the treatment of any prototype confirmation with the certifier."
+      ],
+      "de": [
+        "Typzusatz und Firmware dokumentieren.",
+        "ZEREZ-ID und Zertifikatsstand abgleichen.",
+        "Verfügbarkeit des PDFs oder projektbezogenen Beschaffungsweg festhalten.",
+        "Anerkennung einer Prototypenbestätigung mit der Zertifizierungsstelle klären."
+      ]
+    },
+    "enwg-14a-solarspitzengesetz": {
+      "en": [
+        "Record the grid-charging power and connection date.",
+        "Choose the metering and tariff module with the network operator.",
+        "Identify the applicable EEG regime and export limit.",
+        "Test the control path while on-site PV supplies local loads."
+      ],
+      "de": [
+        "Netzladeleistung und Anschlussdatum festhalten.",
+        "Messkonzept und Tarifmodul mit dem Netzbetreiber abstimmen.",
+        "Anwendbare EEG-Regelung und Einspeisegrenze bestimmen.",
+        "Steuerung bei gleichzeitiger PV-Eigenversorgung prüfen."
+      ]
+    },
+    "vde-ar-n-4105-vs-4110": {
+      "en": [
+        "Sum active power and apparent power separately.",
+        "Confirm the continuous meter current and cabinet configuration.",
+        "Record connection voltage and agreed export.",
+        "Match the required unit, protection and site evidence to the accepted filing route."
+      ],
+      "de": [
+        "Wirkleistung und Scheinleistung getrennt summieren.",
+        "Dauerstrom und Aufbau des Zählerplatzes prüfen.",
+        "Anschlussspannung und vereinbarte Einspeiseleistung festhalten.",
+        "Einheiten-, Schutz- und Anlagennachweise dem vereinbarten Verfahren zuordnen."
+      ]
+    },
+    "de-at-ch-dk-compliance-boundaries": {
+      "en": [
+        "Identify the national connection rules and local network operator.",
+        "Check evidence for the exact model and firmware.",
+        "Confirm customs classification for the equipment as presented.",
+        "Classify batteries according to how they are packed for transport."
+      ],
+      "de": [
+        "Nationale Anschlussregeln und zuständigen Netzbetreiber feststellen.",
+        "Nachweise für genaue Gerätevariante und Firmware prüfen.",
+        "Zolltarifposition für die konkret gestellte Ware klären.",
+        "Batterien nach der tatsächlichen Verpackung für den Transport einstufen."
+      ]
+    }
+  },
+  "revisions": {
+    "zerez-id-nelev-4": {
+      "en": {
+        "workflow_steps": {
+          "1": {
+            "title": "Match voltage level and evidence route",
+            "detail": "Use connection voltage, cumulative installed active power and the agreed export limit to identify the applicable TAR and NELEV procedure. A prototype confirmation needs project-specific review."
+          },
+          "2": {
+            "title": "File the unit ID",
+            "detail": "Enter the exact ZEREZ-ID in the network operator’s filing process. Retain the model and certificate version with the commissioning record."
+          },
+          "3": {
+            "title": "Prepare any required site evidence",
+            "detail": "Check eligibility for the simplified route under § 2(4) NELEV. Where an E.15 plant certificate is required, the accredited certifier uses the unit and component evidence for the complete site."
+          }
+        }
+      },
+      "de": {
+        "workflow_steps": {
+          "1": {
+            "title": "Spannungsebene und Nachweisweg zuordnen",
+            "detail": "Anschlussspannung, installierte Gesamtwirkleistung und vereinbarte Einspeiseleistung bestimmen Anschlussregel und Nachweisverfahren. Eine Prototypenbestätigung ist projektbezogen zu prüfen."
+          },
+          "2": {
+            "title": "Einheiten-ID einreichen",
+            "detail": "Übermitteln Sie die genaue ZEREZ-ID im Anmeldeverfahren des Netzbetreibers. Dokumentieren Sie Gerätevariante und Zertifikatsstand im Inbetriebnahmeprotokoll."
+          },
+          "3": {
+            "title": "Erforderliche Anlagennachweise vorbereiten",
+            "detail": "Prüfen Sie das vereinfachte Verfahren nach § 2 Abs. 4 NELEV. Ist ein Anlagenzertifikat E.15 erforderlich, beurteilt die akkreditierte Stelle die Einheiten- und Komponentennachweise für die Gesamtanlage."
+          }
+        }
+      }
+    },
+    "enwg-14a-solarspitzengesetz": {
+      "en": {
+        "lead": "For qualifying new low-voltage connections from January 2024, § 14a EnWG covers storage that can draw more than 4.2 kW from the public grid to charge. The rules govern grid import during congestion. The export limit for eligible new PV under § 9 EEG and the negative-price provisions in §§ 51 and 51a EEG are separate checks; the commissioning date, installed capacity, remuneration and metering arrangements matter.",
+        "threshold_cards": {
+          "2": {
+            "detail": "For eligible new PV below 100 kW under § 9 EEG, a temporary export ceiling applies until the required metering, control equipment and successful test are in place."
+          },
+          "3": {
+            "detail": "SMARD recorded 573 hours with negative wholesale prices in Germany in 2025. EEG payment rules and exceptions depend on the installation."
+          }
+        },
+        "tables": {
+          "0": {
+            "rows": {
+              "0": {
+                "2": "An annual flat-rate reduction based on the network operator’s published local tariff. Check the current tariff sheet for the connection point."
+              },
+              "3": {
+                "2": "A storage exemption under § 118(6) EnWG has statutory conditions, including timing and the treatment of electricity returned to the grid. Confirm eligibility separately from the site’s demand tariff."
+              }
+            }
+          }
+        },
+        "faqs": {
+          "3": {
+            "question": "How can PV oversizing change the use of midday generation?",
+            "answer": "A compatible DC-coupled battery can absorb surplus within its charge limits and available capacity. Compare the model’s permitted PV input with the site export limit. The 60% rule and the EEG treatment of negative prices apply only under their respective statutory conditions."
+          },
+          "4": {
+            "question": "Does the German zero VAT rate apply automatically to equipment for resale?",
+            "answer": "No. Section 12(3) UStG sets conditions for qualifying PV installations, components and storage, including the recipient and installation location. Equipment intended for resale requires its own VAT assessment."
+          }
+        }
+      },
+      "de": {
+        "lead": "Bei erfassten neuen Niederspannungsanschlüssen seit Januar 2024 betrifft § 14a EnWG Speicher mit mehr als 4,2 kW möglicher Netzladeleistung. Die Regelung betrifft den Netzbezug bei Engpässen. Die Einspeisebegrenzung für erfasste neue PV-Anlagen nach § 9 EEG und die Negativpreisregelungen der §§ 51 und 51a EEG sind gesondert nach Inbetriebnahmedatum, Leistung, Vergütung und Messkonzept zu prüfen.",
+        "threshold_cards": {
+          "2": {
+            "detail": "Für erfasste neue PV-Anlagen unter 100 kW gilt nach § 9 EEG bis zur vorgeschriebenen Mess- und Steuertechnik und deren erfolgreicher Prüfung eine vorläufige Einspeisegrenze."
+          },
+          "3": {
+            "detail": "SMARD zählte 2025 in Deutschland 573 Stunden mit negativen Großhandelspreisen. Vergütungsregel und Ausnahmen nach dem EEG hängen von der jeweiligen Anlage ab."
+          }
+        },
+        "tables": {
+          "0": {
+            "rows": {
+              "0": {
+                "2": "Jährliche Pauschale nach dem veröffentlichten Netzentgelt des zuständigen Netzbetreibers. Maßgeblich ist das Preisblatt für den Netzanschlusspunkt."
+              },
+              "3": {
+                "2": "Eine Speicherbefreiung nach § 118 Abs. 6 EnWG unterliegt gesetzlichen Voraussetzungen, etwa zu Fristen und Rückspeisung ins Netz. Sie ist getrennt vom Leistungspreis des Standorts zu prüfen."
+              }
+            }
+          }
+        },
+        "faqs": {
+          "3": {
+            "question": "Wie verändert eine größere PV-Auslegung die Nutzung der Mittagserzeugung?",
+            "answer": "Ein kompatibler DC-gekoppelter Speicher nimmt Überschüsse im Rahmen seiner Ladegrenzen und freien Kapazität auf. Vergleichen Sie die zulässige PV-Eingangsleistung mit der Einspeisegrenze am Standort. Die 60-%-Regel und die EEG-Regeln für Negativpreise gelten unter ihren jeweiligen gesetzlichen Voraussetzungen."
+          },
+          "4": {
+            "question": "Gilt der deutsche Umsatzsteuer-Nullsatz automatisch für Geräte zum Weiterverkauf?",
+            "answer": "Nein. § 12 Abs. 3 UStG nennt Voraussetzungen für begünstigte PV-Anlagen, wesentliche Komponenten und Speicher, darunter Empfänger und Anlagenstandort. Für zum Weiterverkauf bestimmte Geräte ist die umsatzsteuerliche Einordnung gesondert zu prüfen."
+          }
+        }
+      }
+    },
+    "vde-ar-n-4105-vs-4110": {
+      "en": {
+        "lead": "A grid filing starts with the connection voltage, total installed active power and agreed export. Apparent power in kVA determines other checks, including the 30 kVA protection threshold. At 135 kW, examine the applicable evidence route: § 2(4) NELEV allows qualifying projects to use a simplified procedure, with conditions on total capacity, export and protection. The tables below separate the project checks from individual inverter ratings.",
+        "threshold_cards": {
+          "3": {
+            "label": "Site evidence under NELEV",
+            "detail": "Check exemption conditions at up to 270 kW export and up to 500 kW installed. Voltage and protection requirements also apply."
+          }
+        },
+        "workflow_steps": {
+          "2": {
+            "title": "Prepare the required forms and ZEREZ IDs",
+            "detail": "Use the forms required for this connection. Distinguish the E.13 unit certificate, E.14 component certificate and any required E.15 plant certificate."
+          },
+          "3": {
+            "title": "Agree the filing and commissioning dates",
+            "detail": "Confirm evidence, submission dates and commissioning permissions with the network operator and, where applicable, the accredited plant certifier."
+          }
+        },
+        "tables": {
+          "0": {
+            "title": "VDE-AR-N 4105 and 4110: connection voltage, protection and evidence",
+            "rows": {
+              "0": {
+                "1": "Low-voltage point of connection. Use the current low-voltage connection rules and confirm the evidence route.",
+                "2": "Evaluate active power in kW, export and voltage separately. For eligible projects the NELEV procedure can be simplified.",
+                "3": "Medium-voltage connection and site conditions determine the applicable technical requirements."
+              },
+              "4": {
+                "3": "Apply the forms required by the network operator for the specific project. E.13 and E.14 document units and components. E.15 is the site certificate where required."
+              }
+            }
+          },
+          "1": {
+            "rows": {
+              "3": {
+                "0": "Projects reaching 135 kW active power or connecting at MV",
+                "1": "GoodWe GW125/261-ESA-LCN-G10 · parallel ET-G10, ET-10 or HT 1100 V",
+                "2": "ESA 261 at 400 V: 125 kW rated, 137.5 kW maximum active power; 137.5 kVA maximum apparent power."
+              }
+            }
+          }
+        },
+        "faqs": {
+          "1": {
+            "question": "How is a 400 V site with 135 kW or more assessed?",
+            "answer": "Check cumulative installed active power, agreed export, protection and the actual point of connection. Under § 2(4) NELEV, qualifying type B installations can follow a simplified evidence procedure. A rating in kVA alone does not determine whether E.15 is required."
+          },
+          "4": {
+            "question": "Which rating matters when comparing GW125K-ETR-G10 and GW124.99K-ETR-G10?",
+            "answer": "Read the maximum active power in kW from the unit evidence for the exact variant. Use the separate kVA rating for apparent-power checks. The complete site and its agreed export determine which filing route applies."
+          }
+        }
+      },
+      "de": {
+        "lead": "Für die Netzanmeldung zählen Anschlussspannung, installierte Gesamtwirkleistung und vereinbarte Einspeiseleistung. Die Scheinleistung in kVA ist für andere Prüfungen maßgeblich, etwa für die 30-kVA-Schutzschwelle. Ab 135 kW ist der Nachweisweg zu klären: § 2 Abs. 4 NELEV ermöglicht unter Voraussetzungen zur Gesamtleistung, Einspeisung und zum Schutz ein vereinfachtes Verfahren. Die Tabellen trennen Anlagenprüfung und Geräteleistung.",
+        "threshold_cards": {
+          "3": {
+            "label": "Anlagennachweis nach NELEV",
+            "detail": "Voraussetzungen bis 270 kW Einspeisung und bis 500 kW installierter Leistung prüfen. Spannungsebene und Schutzanforderungen mit einbeziehen."
+          }
+        },
+        "workflow_steps": {
+          "2": {
+            "title": "Erforderliche Formulare und ZEREZ-IDs vorbereiten",
+            "detail": "Nutzen Sie die für diesen Anschluss geforderten Formulare. Unterscheiden Sie Einheitenzertifikat E.13, Komponentenzertifikat E.14 und gegebenenfalls Anlagenzertifikat E.15."
+          },
+          "3": {
+            "title": "Einreichungs- und Inbetriebnahmetermine abstimmen",
+            "detail": "Stimmen Sie Nachweise, Abgabefristen und Inbetriebnahmefreigabe mit dem Netzbetreiber und gegebenenfalls der akkreditierten Zertifizierungsstelle ab."
+          }
+        },
+        "tables": {
+          "0": {
+            "title": "VDE-AR-N 4105 und 4110: Anschlussspannung, Schutz und Nachweise",
+            "rows": {
+              "0": {
+                "1": "Niederspannungsanschluss. Aktuelle Anschlussregeln und Nachweisweg prüfen.",
+                "2": "Wirkleistung in kW, Einspeisung und Spannung getrennt bewerten. Für begünstigte Anlagen gilt ein vereinfachtes NELEV-Verfahren.",
+                "3": "Mittelspannungsanschluss und Standortbedingungen bestimmen die technischen Anforderungen."
+              },
+              "4": {
+                "3": "Es gelten die für das Projekt vom Netzbetreiber geforderten Formulare. E.13 und E.14 dokumentieren Einheiten und Komponenten. E.15 ist das gegebenenfalls erforderliche Anlagenzertifikat."
+              }
+            }
+          },
+          "1": {
+            "rows": {
+              "3": {
+                "0": "Projekte ab 135 kW Wirkleistung oder mit Mittelspannungsanschluss",
+                "1": "GoodWe GW125/261-ESA-LCN-G10 · parallele ET-G10, ET-10 oder HT 1100 V",
+                "2": "ESA 261 bei 400 V: 125 kW Nennwirkleistung, maximal 137,5 kW Wirkleistung und 137,5 kVA Scheinleistung."
+              }
+            }
+          }
+        },
+        "faqs": {
+          "1": {
+            "question": "Wie wird eine 400-V-Anlage ab 135 kW beurteilt?",
+            "answer": "Prüfen Sie installierte Gesamtwirkleistung, vereinbarte Einspeiseleistung, Schutz und tatsächlichen Netzanschlusspunkt. Für begünstigte Typ-B-Anlagen ist nach § 2 Abs. 4 NELEV ein vereinfachter Nachweis möglich. Eine Angabe in kVA allein entscheidet nicht über die Pflicht zum Anlagenzertifikat E.15."
+          },
+          "4": {
+            "question": "Welche Leistungsangabe zählt beim Vergleich von GW125K-ETR-G10 und GW124.99K-ETR-G10?",
+            "answer": "Entnehmen Sie die maximale Wirkleistung in kW dem Einheiten-Nachweis für die genaue Variante. Für die Scheinleistungsprüfung dient die separate kVA-Angabe. Gesamtanlage und vereinbarte Einspeisung bestimmen den Nachweisweg."
+          }
+        }
+      }
+    },
+    "de-at-ch-dk-compliance-boundaries": {
+      "en": {
+        "threshold_cards": {
+          "1": {
+            "detail": "E-Control TOR Type A v1.4 covers new or materially modified generating units below 250 kW at a network point below 110 kV. Check the operator’s documentation."
+          },
+          "2": {
+            "detail": "Use the Swiss VSE/AES connection recommendation and the local operator’s requirements. Check import VAT and battery recovery with the Swiss importer."
+          },
+          "3": {
+            "detail": "Check the exact model and firmware against the relevant Green Power Denmark list or agree equivalent evidence with the local grid company."
+          }
+        },
+        "workflow_steps": {
+          "3": {
+            "title": "Document the project scope",
+            "detail": "Record the agreed country-specific evidence, packing arrangement and transport scope in the written project quotation."
+          }
+        },
+        "tables": {
+          "0": {
+            "rows": {
+              "0": {
+                "1": "German low- and medium-voltage technical rules; check unit ID, aggregate kW, kVA, meter current, agreed export and the applicable NELEV route."
+              },
+              "1": {
+                "1": "TOR generating units Type A v1.4: below 250 kW and connection voltage below 110 kV. Verify the additional requirements applicable to this installation."
+              },
+              "2": {
+                "1": "VSE/AES NA/EEA-NE7 – CH 2025 and the local operator’s connection terms determine control, protection and evidence. Installation work needs the appropriate Swiss authorization.",
+                "3": "Swiss import clearance and VAT are separate from EU customs classification. The Swiss importer checks applicable battery reporting and recovery obligations, including INOBAT."
+              },
+              "3": {
+                "1": "Use the applicable Danish grid code and project-specific requirements. The PV inverter and electrical storage positive lists cover different types of equipment."
+              }
+            }
+          },
+          "1": {
+            "rows": {
+              "1": {
+                "2": "UN 3480 for lithium-ion batteries carried separately, Class 9. No packing group is assigned. Where P903 applies, its packaging performance requirements are a separate check."
+              },
+              "3": {
+                "1": "8507 60 00 is the reference for qualifying lithium-ion storage assemblies. Assess the presented configuration and seek binding tariff information where necessary.",
+                "2": "UN 3481 for batteries contained in or packed with the equipment they power. Batteries packed and carried separately use UN 3480. Class 9.",
+                "3": "A separate PCS needs its own classification. The MPPT inverter code 8504 40 84 requires MPPT functionality; the L260-OMNI datasheet does not establish that function for the separate 125 kW PCS."
+              }
+            }
+          }
+        },
+        "faqs": {
+          "0": {
+            "question": "Which evidence is needed for an Austrian or Danish connection?",
+            "answer": "The local network operator applies the national rules to the exact equipment and settings. Check the Austrian TOR documentation or the Danish inverter and storage lists, and agree any supplementary evidence for the site. This collection contains no country-specific PDF for Austria, Switzerland or Denmark."
+          },
+          "1": {
+            "question": "What else needs to be checked for a Swiss storage project?",
+            "answer": "The Swiss operator specifies the local connection evidence. The importer separately checks Swiss import clearance, VAT and battery reporting and recovery obligations with BAZG and INOBAT."
+          },
+          "2": {
+            "question": "When does EU CN code 8504 40 84 apply?",
+            "answer": "It identifies inverters with maximum power point tracking. Check that the specific equipment presented to customs has this function. A stand-alone battery PCS needs its own assessment."
+          },
+          "4": {
+            "question": "How is project-specific transport documented?",
+            "answer": "The written project quotation specifies the agreed transport scope, packing configuration and applicable dangerous-goods arrangements for the destination."
+          }
+        }
+      },
+      "de": {
+        "threshold_cards": {
+          "1": {
+            "detail": "Die TOR Typ A v1.4 der E-Control gelten für neue oder wesentlich geänderte Anlagen unter 250 kW bei einem Netzanschlusspunkt unter 110 kV. Prüfen Sie die Unterlagen des Netzbetreibers."
+          },
+          "2": {
+            "detail": "Maßgeblich sind die VSE/AES-Empfehlung und die Vorgaben des örtlichen Netzbetreibers. Einfuhrsteuer und Batterierücknahme mit dem Schweizer Importeur klären."
+          },
+          "3": {
+            "detail": "Modell und Firmware in der passenden Liste von Green Power Denmark prüfen oder gleichwertige Nachweise mit dem örtlichen Netzbetreiber abstimmen."
+          }
+        },
+        "workflow_steps": {
+          "3": {
+            "title": "Projektumfang dokumentieren",
+            "detail": "Halten Sie vereinbarte Ländernachweise, Verpackungsart und Transportumfang im schriftlichen Projektangebot fest."
+          }
+        },
+        "tables": {
+          "0": {
+            "rows": {
+              "0": {
+                "1": "Deutsche Anschlussregeln für Nieder- und Mittelspannung. Einheiten-ID, Gesamtwirkleistung, Scheinleistung, Zählerstrom, vereinbarte Einspeisung und NELEV-Nachweisweg prüfen."
+              },
+              "1": {
+                "1": "TOR Stromerzeugungsanlagen Typ A v1.4: unter 250 kW und Anschlussspannung unter 110 kV. Weitere für die konkrete Anlage geltende Anforderungen prüfen."
+              },
+              "2": {
+                "1": "VSE/AES NA/EEA-NE7 – CH 2025 und die Anschlussbedingungen des Netzbetreibers bestimmen Steuerung, Schutz und Nachweis. Für Installationsarbeiten ist die passende Schweizer Bewilligung erforderlich.",
+                "3": "Schweizer Einfuhrabfertigung und Einfuhrsteuer sind getrennt von der EU-Zolltarifierung zu prüfen. Der Schweizer Importeur klärt die Melde- und Rücknahmepflichten für Batterien, einschließlich INOBAT."
+              },
+              "3": {
+                "1": "Die dänischen Netzregeln und die projektspezifischen Anforderungen sind maßgeblich. Die Positivlisten für PV-Wechselrichter und elektrische Speicher erfassen unterschiedliche Gerätearten."
+              }
+            }
+          },
+          "1": {
+            "rows": {
+              "1": {
+                "2": "UN 3480 für separat beförderte Lithium-Ionen-Batterien, Klasse 9. Es ist keine Verpackungsgruppe zugeordnet. Die Verpackungsanforderungen nach P903 sind gesondert zu prüfen."
+              },
+              "3": {
+                "1": "8507 60 00 ist die Referenz für entsprechend einzureihende Lithium-Ionen-Speicher. Maßgeblich ist die konkret gestellte Ware; bei Bedarf verbindliche Zolltarifauskunft einholen.",
+                "2": "UN 3481 für Batterien in Ausrüstung oder mit der von ihnen versorgten Ausrüstung verpackt. Separat verpackte und beförderte Batterien fallen unter UN 3480. Klasse 9.",
+                "3": "Ein getrennt gestelltes PCS ist eigenständig einzureihen. Die Position 8504 40 84 setzt MPPT-Funktionalität voraus; das L260-OMNI-Datenblatt weist diese für das separate 125-kW-PCS nicht aus."
+              }
+            }
+          }
+        },
+        "faqs": {
+          "0": {
+            "question": "Welche Nachweise sind für einen österreichischen oder dänischen Anschluss erforderlich?",
+            "answer": "Der örtliche Netzbetreiber beurteilt Gerät und Einstellungen nach den nationalen Anschlussregeln. Prüfen Sie die österreichischen TOR-Unterlagen beziehungsweise die dänischen Wechselrichter- und Speicherlisten und stimmen Sie ergänzende Nachweise ab. Für Österreich, die Schweiz und Dänemark enthält diese Sammlung keine Länder-PDFs."
+          },
+          "1": {
+            "question": "Was ist bei einem Schweizer Speicherprojekt zusätzlich zu prüfen?",
+            "answer": "Der Schweizer Netzbetreiber legt die lokalen Anschlussnachweise fest. Der Importeur prüft separat Einfuhrabfertigung, Einfuhrsteuer sowie Melde- und Rücknahmepflichten für Batterien bei BAZG und INOBAT."
+          },
+          "2": {
+            "question": "Wann gilt die EU-KN-Position 8504 40 84?",
+            "answer": "Sie erfasst Wechselrichter mit Maximum-Power-Point-Tracking. Prüfen Sie diese Funktion bei der konkret gestellten Ware. Ein eigenständig gestelltes Batterie-PCS ist gesondert einzureihen."
+          },
+          "4": {
+            "question": "Wie wird der projektbezogene Transport dokumentiert?",
+            "answer": "Das schriftliche Projektangebot nennt den vereinbarten Transportumfang, die Verpackung und die für den Zielort geltenden Gefahrgutvorgaben."
+          }
+        }
+      }
+    }
+  },
+  "cards": {
+    "en": {
+      "zerez-id-nelev-4": {
+        "short": "ZEREZ-ID",
+        "scope": "German unit certificates",
+        "summary": "Check each model suffix against the register and the available manufacturer PDF."
+      },
+      "enwg-14a-solarspitzengesetz": {
+        "short": "§ 14a EnWG",
+        "scope": "Grid charging and PV export",
+        "summary": "Plan controllable loads, metering and grid charging for a low-voltage storage project."
+      },
+      "vde-ar-n-4105-vs-4110": {
+        "short": "VDE 4105 / 4110",
+        "scope": "Protection and project evidence",
+        "summary": "Choose the protection, metering and certificate route for the project connection point."
+      },
+      "de-at-ch-dk-compliance-boundaries": {
+        "short": "DE · AT · CH · DK",
+        "scope": "Country and transport requirements",
+        "summary": "Check national evidence, the EU customs reference and the battery packing arrangement."
+      }
+    },
+    "de": {
+      "zerez-id-nelev-4": {
+        "short": "ZEREZ-ID",
+        "scope": "Deutsche Einheitenzertifikate",
+        "summary": "Vergleichen Sie den Typzusatz mit dem Registereintrag und dem hinterlegten Herstellerzertifikat."
+      },
+      "enwg-14a-solarspitzengesetz": {
+        "short": "§ 14a EnWG",
+        "scope": "Netzbezug und PV-Einspeisung",
+        "summary": "Planen Sie steuerbare Verbraucher, Messkonzept und Netzladung für Speicher am Niederspannungsnetz."
+      },
+      "vde-ar-n-4105-vs-4110": {
+        "short": "VDE 4105 / 4110",
+        "scope": "Netzschutz und Nachweisverfahren",
+        "summary": "Ordnen Sie Netzschutz, Messung und Nachweise dem Netzanschlusspunkt des Projekts zu."
+      },
+      "de-at-ch-dk-compliance-boundaries": {
+        "short": "DE · AT · CH · DK",
+        "scope": "Länder- und Transportanforderungen",
+        "summary": "Prüfen Sie den Ländernachweis, die EU-Zolltarifposition und die Verpackung der Batterie."
+      }
+    }
+  }
 }

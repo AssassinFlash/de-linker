@@ -1,0 +1,184 @@
+<?php
+/**
+ * Reviewed grid-connection guides for installers and EPCs.
+ *
+ * @package Linker\Commerce
+ */
+
+declare( strict_types = 1 );
+
+namespace Linker\Commerce\Presentation;
+
+use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Storefront\ComplianceHubs;
+
+/** Server-rendered guides and the shared reference navigation. */
+final class ComplianceHubPage {
+	/** Register the native page shortcode. */
+	public function register(): void {
+		add_shortcode( 'linker_eu_grid_compliance_hub', array( $this, 'render' ) );
+	}
+
+	/** Guide navigation for the document library and compatibility pages.
+	 *
+	 * @param string $lang Page language.
+	 */
+	public static function links( string $lang ): string {
+		return self::navigation( $lang, '', 'lk-compliance-links' );
+	}
+
+	/**
+	 * Native links to the overview and four published children.
+	 *
+	 * @param string $lang Page language.
+	 * @param string $current Selected topic ID.
+	 * @param string $class Navigation surface.
+	 */
+	private static function navigation( string $lang, string $current, string $class ): string {
+		$parent = ComplianceHubs::url( 'overview', $lang );
+		if ( '' === $parent ) {
+			return '';
+		}
+		$name = 'de' === $lang ? 'EU-Netzkonformität' : 'EU Grid Compliance';
+		$tabs = array( 'overview' => array( 'url' => $parent, 'short' => $name ) ) + ComplianceHubs::all( $lang );
+		$html = '<nav class="' . esc_attr( $class ) . '" aria-label="' . esc_attr( $name ) . '">';
+		foreach ( $tabs as $id => $tab ) {
+			if ( '' !== $tab['url'] ) {
+				$html .= '<a href="' . esc_url( $tab['url'] ) . '"' . ( $id === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $tab['short'] ) . '</a>';
+			}
+		}
+		return $html . '</nav>';
+	}
+
+	/**
+	 * Render a complete overview or topic from the reviewed edition.
+	 *
+	 * @param array<string,mixed>|string $atts Shortcode attributes.
+	 */
+	public function render( $atts = array() ): string {
+		$id   = 'overview';
+		if ( is_array( $atts ) && isset( $atts['topic'] ) ) {
+			$id = (string) $atts['topic'];
+		}
+		$lang = Materials::locale();
+		$hub  = ComplianceHubs::find( $id, $lang );
+		if ( ! $hub ) {
+			return '';
+		}
+		do_action( 'litespeed_tag_add', 'PT.product' );
+		$de       = 'de' === $lang;
+		$overview = 'overview' === $id;
+		$name     = $de ? 'EU-Netzkonformität' : 'EU Grid Compliance';
+		$cards    = ComplianceHubs::all( $lang );
+		$html     = '<div class="lk-ch-page" id="linker-compliance-hub"><nav class="lk-ch-crumb" aria-label="' . esc_attr( $de ? 'Brotkrumennavigation' : 'Breadcrumb' ) . '"><a href="' . esc_url( PageUrls::home() ) . '">' . esc_html( $de ? 'Startseite' : 'Home' ) . '</a><span aria-hidden="true">/</span>';
+		if ( ! $overview ) {
+			$html .= '<a href="' . esc_url( ComplianceHubs::url( 'overview', $lang ) ) . '">' . esc_html( $name ) . '</a><span aria-hidden="true">/</span>';
+		}
+		$html .= '<span aria-current="page">' . esc_html( $overview ? $name : $cards[ $id ]['short'] ) . '</span></nav><header class="lk-ch-hero"><div class="lk-ch-kicker"><span>' . esc_html( $hub['eyebrow'] ) . '</span><small>' . esc_html( $de ? 'Stand: 11/2026' : 'Checked: 2026-11' ) . '</small></div><h1>' . esc_html( $hub['title'] ) . '</h1><div class="lk-ch-lead">';
+		foreach ( $hub['lead_paragraphs'] as $text ) {
+			$html .= '<p>' . esc_html( $text ) . '</p>';
+		}
+		$html .= '</div>' . self::navigation( $lang, $id, 'lk-ch-subnav' ) . '</header><div class="lk-ch-thresholds">';
+		foreach ( $hub['threshold_cards'] as $threshold ) {
+			$html .= '<article><strong>' . esc_html( $threshold['metric'] ) . '</strong><h2>' . esc_html( $threshold['label'] ) . '</h2><p>' . esc_html( $threshold['detail'] ) . '</p></article>';
+		}
+		$html .= '</div>';
+		if ( $overview ) {
+			$html .= '<section class="lk-ch-topics"><h2>' . esc_html( $de ? 'Leitfäden nach Planungsthema' : 'Guides by project decision' ) . '</h2><div>';
+			foreach ( $cards as $card ) {
+				$html .= '<article><small>' . esc_html( $card['short'] ) . '</small><h3>' . esc_html( $card['scope'] ) . '</h3><p>' . esc_html( $card['summary'] ) . '</p><a href="' . esc_url( $card['url'] ) . '">' . esc_html( $de ? 'Leitfaden öffnen' : 'Read the guide' ) . ' <span aria-hidden="true">↗</span></a></article>';
+			}
+			$html .= '</div></section>';
+		}
+		$html .= '<section class="lk-ch-steps"><h2>' . esc_html( $de ? 'Vorgehen für das Projekt' : 'Project filing steps' ) . '</h2><ol>';
+		foreach ( $hub['workflow_steps'] as $step ) {
+			$html .= '<li><span aria-hidden="true">' . esc_html( $step['step'] ) . '</span><h3>' . esc_html( $step['title'] ) . '</h3><p>' . esc_html( $step['detail'] ) . '</p></li>';
+		}
+		$html .= '</ol></section>';
+		foreach ( $hub['tables'] as $table ) {
+			$html .= self::table( $table );
+		}
+		$html .= '<details class="lk-ch-checklist"><summary>' . esc_html( $de ? 'Prüfliste vor der Inbetriebnahme' : 'Pre-commissioning checklist' ) . '</summary><ul>';
+		foreach ( $hub['checklist'] as $check ) {
+			$html .= '<li>' . esc_html( $check ) . '</li>';
+		}
+		$html .= '</ul></details>' . self::assets( $hub, $de );
+		$html .= '<section id="compliance-faq" class="lk-ch-faq"><h2>' . esc_html( $de ? 'Fragen aus der Projektplanung' : 'Project questions' ) . '</h2>';
+		foreach ( $hub['faqs'] as $faq ) {
+			$html .= '<details class="lk-faq-item"><summary><span>' . esc_html( $faq['question'] ) . '</span><i aria-hidden="true"></i></summary><p>' . esc_html( $faq['answer'] ) . '</p></details>';
+		}
+		$html .= '</section><footer class="lk-ch-footer"><p>' . esc_html( $hub['disclaimer'] ) . '</p><nav aria-label="' . esc_attr( $de ? 'Planungswerkzeuge' : 'Planning tools' ) . '">';
+		$paths = array(
+			'inverter-battery-compatibility' => $de ? 'Kompatibilitätsmatrix' : 'Compatibility matrix',
+			'inverter-battery-compatibility/goodwe' => 'GoodWe',
+			'inverter-battery-compatibility/saj' => 'SAJ',
+			'inverter-battery-compatibility/pylontech' => 'Pylontech',
+			'faq-download' => $de ? 'Dokumente & Planungsvorlagen' : 'Documents and engineering toolkit',
+			'compare-products' => $de ? 'Produkte vergleichen' : 'Compare products',
+			'solution-configurator' => $de ? 'Lösungskonfigurator' : 'Solution configurator',
+		);
+		foreach ( $paths as $path => $title ) {
+			$url = PageUrls::translated( $path, $lang );
+			if ( '' !== $url ) {
+				$html .= '<a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>';
+			}
+		}
+		return $html . '</nav></footer></div>';
+	}
+
+	/**
+	 * Semantic, keyboard-scrollable engineering table.
+	 *
+	 * @param array<string,mixed> $table Table copy and cell rows.
+	 */
+	private static function table( array $table ): string {
+		$id   = 'lk-ch-' . $table['table_id'];
+		$html = '<section class="lk-ch-table-section" aria-labelledby="' . esc_attr( $id ) . '"><h2 id="' . esc_attr( $id ) . '">' . esc_html( $table['title'] ) . '</h2><div class="lk-ch-table-card"><div class="lk-ch-table-scroll" role="region" aria-labelledby="' . esc_attr( $id ) . '" tabindex="0"><table><thead><tr>';
+		foreach ( $table['columns'] as $col ) {
+			$html .= '<th scope="col">' . esc_html( $col ) . '</th>';
+		}
+		$html .= '</tr></thead><tbody>';
+		foreach ( $table['rows'] as $row ) {
+			$html .= '<tr>';
+			foreach ( $row as $i => $text ) {
+				if ( 0 === $i ) {
+					$html .= '<th scope="row">' . esc_html( $text ) . '</th>';
+					continue;
+				}
+				$status = ComplianceHubs::classify_status( $text );
+				$content = (string) preg_replace( '/\b(ZE-[A-Z0-9]{4}-[A-Z0-9]{4}-[0-9]{4}|[0-9]{4} [0-9]{2} [0-9]{2}|UN 348[01])\b/u', '<code>$1</code>', esc_html( $text ) );
+				$html .= '<td>' . ( $status ? '<span class="lk-ch-status ' . esc_attr( $status ) . '"><i aria-hidden="true"></i>' . $content . '</span>' : $content ) . '</td>';
+			}
+			$html .= '</tr>';
+		}
+		return $html . '</tbody></table></div></div></section>';
+	}
+
+	/**
+	 * Cards use the same localized published records as the public product pages.
+	 *
+	 * @param array<string,mixed> $hub Resolved product and document references.
+	 * @param bool $de German labels.
+	 */
+	private static function assets( array $hub, bool $de ): string {
+		$labels = $de ? array( 'blocked_de' => 'Nicht für DE', 'ptcer' => 'Prototypenbestätigung', 'zerez_pdf_inquiry' => 'ZEREZ aktiv · PDF auf Anfrage', 'hosted_vde' => 'VDE-PDF hinterlegt', 'ht' => '4110-PDF · Registerstand prüfen', 'chs2' => '4105-PDF · 4110 im ZEREZ' ) : array( 'blocked_de' => 'Not for DE', 'ptcer' => 'Prototype confirmation', 'zerez_pdf_inquiry' => 'ZEREZ active · PDF on inquiry', 'hosted_vde' => 'Hosted VDE PDF', 'ht' => '4110 PDF · check register revision', 'chs2' => '4105 PDF · 4110 in ZEREZ' );
+		$html   = '<section><h2>' . esc_html( $de ? 'Zugehörige Modelle' : 'Referenced models' ) . '</h2><div class="lk-ch-models">';
+		foreach ( $hub['models'] as $model ) {
+			$html .= '<article><div class="lk-ch-photo"><img src="' . esc_url( $model['thumb_url'] ) . '" alt="' . esc_attr( $model['title'] ) . '" loading="lazy" width="80" height="80"></div><div><small>' . esc_html( $model['brand'] ) . '</small><a href="' . esc_url( $model['url'] ) . '">' . esc_html( $model['model'] ) . '</a>';
+			if ( '' !== $model['rating'] ) {
+				$html .= '<span class="lk-ch-rating">' . esc_html( $model['rating'] ) . '</span>';
+			}
+			$html .= '</div>';
+			if ( isset( $labels[ $model['status'] ] ) ) {
+				$state = 'blocked_de' === $model['status'] ? 'blocked' : ( 'hosted_vde' === $model['status'] ? 'verified' : 'caution' );
+				$html .= '<span class="lk-ch-status ' . esc_attr( $state ) . '"><i aria-hidden="true"></i>' . esc_html( $labels[ $model['status'] ] ) . '</span>';
+			}
+			$html .= '</article>';
+		}
+		$html .= '</div></section><section><h2>' . esc_html( $de ? 'Hinterlegte Herstellerunterlagen' : 'Hosted manufacturer documents' ) . '</h2><div class="lk-ch-pdfs">';
+		foreach ( $hub['pdfs'] as $pdf ) {
+			$html .= '<a href="' . esc_url( $pdf['url'] ) . '" target="_blank" rel="noopener"><span>' . esc_html( $pdf['title'] ) . '</span><small>PDF ↗</small></a>';
+		}
+		return $html . '</div></section>';
+	}
+}
