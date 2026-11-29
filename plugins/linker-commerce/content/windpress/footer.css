@@ -27,9 +27,9 @@
 	outline-offset: 3px;
 }
 #tv-footer-v2 .tv-footer-container {
-	width: min(1240px, calc(100% - 64px));
-	margin: auto;
-	padding: 42px 0 22px;
+	width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));
+	margin: 0 auto;
+	padding: 48px 0 28px;
 }
 #tv-footer-v2 .footer-console {
 	display: grid;
@@ -412,8 +412,7 @@
 }
 @media (max-width: 760px) {
 	#tv-footer-v2 .tv-footer-container {
-		width: calc(100% - 28px);
-		padding: 22px 0 16px;
+		padding: 28px 0 20px;
 	}
 	#tv-footer-v2 .footer-console {
 		grid-template-columns: 1fr;

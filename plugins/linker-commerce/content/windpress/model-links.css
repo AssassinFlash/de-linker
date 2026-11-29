@@ -80,6 +80,49 @@
 .lk-guide-cards a:is(:hover, :focus-visible) .lk-guide-card-arrow { transform: translateX(2px); }
 .lk-guide-cards a:focus-visible, .lk-series-matrix a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 
+#linker-products .product-results .lk-guide-mesh { max-width: none; margin: 0; padding: 0; }
+#linker-products .product-results :is(.lk-guide-mesh, .lk-series-matrix) > h2 { margin: 0 0 20px; }
+#linker-products .lk-guide-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0; }
+#linker-products .lk-guide-cards a {
+	grid-template-columns: minmax(0, 1fr) 36px;
+	grid-template-rows: auto 1fr;
+	align-content: start;
+	gap: 10px 16px;
+	padding: 22px 24px;
+	border-color: #dce5df;
+	color: #15352f;
+}
+#linker-products .lk-guide-card-badge { grid-column: 1; }
+#linker-products .lk-guide-card-title { grid-column: 1; align-self: start; overflow-wrap: anywhere; }
+#linker-products .lk-guide-card-arrow {
+	grid-area: 1 / 2 / span 2;
+	align-self: start;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	background: #edf6f0;
+}
+@media (min-width: 641px) {
+	#linker-products .lk-guide-cards:has(> li:last-child:nth-child(odd)) > li:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+	#linker-products .lk-guide-cards { grid-template-columns: 1fr; }
+}
+
+.lk-volt-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; max-width: 100%; }
+.lk-volt-chip {
+	display: inline-flex;
+	padding: 2px 7px;
+	border: 1px solid #d8e5dc;
+	border-radius: 6px;
+	background: #f3f8f4;
+	color: #28503c;
+	font: 500 .76rem/1.5 var(--proto-font-mono, ui-monospace, monospace);
+	white-space: nowrap;
+}
+
 .lk-series-matrix { min-width: 0; max-width: 100%; }
 .lk-series-matrix > h2 { margin: 0 0 1rem; color: #15352f; font-size: clamp(1.35rem, 2.5vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
 .lk-series-matrix-scroll { max-width: 100%; overflow-x: auto; border: 1px solid #d7dde4; border-radius: 18px; background: #fff; }

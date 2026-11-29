@@ -210,7 +210,9 @@ final class ProductShortcodes {
 		$action   = $is_term ? $this->term_link( $queried ) : $shop_url;
 		$q        = (string) ( $this->filters->requested()['q'] ?? '' );
 
-		$html = '<div class="wb-head">';
+		$hub      = ArchiveHubs::for_term( $is_term ? $queried : null );
+		$show_hub = null !== $hub && ArchiveHubs::is_first_page();
+		$html     = '<div class="wb-head' . ( $show_hub ? ' wb-head--hub' : '' ) . '">';
 		// The page's own crumb: "HOME / PRODUCTS" on the shop (the second
 		// entry bold, not a link), "HOME / PRODUCTS / COMMERCIAL STORAGE /
 		// ALL-IN-ONE SYSTEMS" on a nested category (every ancestor of the
@@ -236,15 +238,15 @@ final class ProductShortcodes {
 		}
 		$html .= '</span></div>';
 		$html .= '<div class="wb-bar sf-container">';
-		$hub   = ArchiveHubs::for_term( $is_term ? $queried : null );
-		if ( null !== $hub && $this->is_canonical_hub_view() ) {
-			$html .= '<div class="wb-hub-context">' . $this->hub_hero( $hub ) . '</div>';
+		if ( $show_hub ) {
+			$html .= $this->hub_hero( $hub );
+			$html .= '<div class="wb-hub-dock">' . $this->hub_chips( $hub );
 		} else {
 			$title = $is_term ? $queried->name : __( 'Products', 'linker-commerce' );
 			$intro = null !== $hub ? ArchiveHubs::meta_description( $hub ) : __( 'Search products or filter by category and project requirements.', 'linker-commerce' );
 			$html .= '<div class="wb-copy' . ( null !== $hub ? ' wb-hub-context' : '' ) . '"><h1 class="wb-title">' . esc_html( $title ) . '</h1><p class="wb-intro">' . esc_html( $intro ) . '</p></div>';
 		}
-		$html .= '<form class="wb-search" data-search-failed="' . esc_attr__( 'Press Search to reload the results.', 'linker-commerce' ) . '" method="get" action="' . esc_url( $action ) . '" role="search">';
+		$html .= '<div class="wb-search-cluster"><form class="wb-search" data-search-failed="' . esc_attr__( 'Press Search to reload the results.', 'linker-commerce' ) . '" method="get" action="' . esc_url( $action ) . '" role="search">';
 		foreach ( $this->selection_parameters() as $key => $value ) {
 			if ( 'q' !== $key ) {
 				$html .= '<input type="hidden" name="' . esc_attr( (string) $key ) . '" value="' . esc_attr( (string) $value ) . '">';
@@ -253,12 +255,16 @@ final class ProductShortcodes {
 		$html .= '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 		$html .= '<input id="search-box" name="q" type="search" placeholder="' . esc_attr__( 'Search model or item number', 'linker-commerce' ) . '" value="' . esc_attr( $q ) . '" aria-label="' . esc_attr__( 'Search products', 'linker-commerce' ) . '">';
 		$html .= '<button type="submit" class="wb-go">' . esc_html__( 'Search', 'linker-commerce' ) . '</button>';
-		$html .= '</form><p class="wb-search-feedback" role="status" data-catalog-search-status></p>';
+		$html .= '</form>';
 		// The catalogue's AI entry, at the position the live page keeps its
 		// toolbar chips: the delivered chip shows itself when the typed text
 		// reads as a question (spec 13 §C); the live page's other two chips
 		// (batch item numbers, nameplate photo) are owner-ruled out.
 		$html .= '<div class="wb-acts">' . do_shortcode( '[linker_genie_chips page_type="category"]' ) . do_shortcode( '[linker_genie_ask]' ) . '</div>';
+		$html .= '<p class="wb-search-feedback" role="status" data-catalog-search-status></p></div>';
+		if ( $show_hub ) {
+			$html .= '</div>';
+		}
 		$html .= '</div>';
 		$html .= $this->scope_nav( $shop_url, $is_term ? $queried->term_id : 0 );
 		$html .= do_shortcode( '[linker_brand_links variant="scope"]' );
@@ -278,20 +284,29 @@ final class ProductShortcodes {
 	 * @param array<string,mixed> $hub Verified copy and metrics.
 	 */
 	private function hub_hero( array $hub ): string {
-		$html = '<div class="lk-hub-hero"><div class="lk-hub-copy"><span class="lk-hub-eyebrow">' . esc_html( $hub['eyebrow'] ) . '</span><h1 class="wb-title">' . esc_html( $hub['h1'] ) . '</h1><div class="lk-hub-lead">';
-		foreach ( ArchiveHubs::hero_paragraphs( $hub['hero_lead'] ) as $paragraph ) {
-			$html .= '<p>' . esc_html( $paragraph ) . '</p>';
-		}
-		$html .= '</div></div><div class="lk-hub-metrics-card"><p class="lk-hub-eyebrow">' . esc_html__( 'Key technical span', 'linker-commerce' ) . '</p><dl class="lk-hub-kpis">';
+		$html  = '<div class="lk-hub-hero"><div class="lk-hub-copy"><span class="lk-hub-eyebrow">' . esc_html( $hub['eyebrow'] ) . '</span><h1 class="wb-title">' . esc_html( $hub['h1'] ) . '</h1></div>';
+		$html .= '<div class="lk-hub-slab"><p class="lk-hub-eyebrow">' . esc_html__( 'Key technical span', 'linker-commerce' ) . '</p><dl class="lk-hub-kpis">';
 		foreach ( $hub['kpi_pills'] as $kpi ) {
 			$html .= '<div><dt>' . esc_html( $kpi['label'] ) . '</dt><dd>' . esc_html( $kpi['value'] ) . '</dd></div>';
+		}
+		$html .= '</dl><div class="lk-hub-lead">';
+		foreach ( ArchiveHubs::hero_paragraphs( $hub['hero_lead'] ) as $paragraph ) {
+			$html .= '<p>' . esc_html( $paragraph ) . '</p>';
 		}
 		$matrix_url = BrandCompatibilityProfiles::url( $hub['brand_slug'] ?? '', $hub['lang'] );
 		if ( '' === $matrix_url ) {
 			$matrix_url = PageUrls::translated( BrandCompatibilityProfiles::PARENT );
 		}
-		$html .= '</dl><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( $matrix_url ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a></div></div></div>';
-		$html .= '<nav class="lk-hub-chips" aria-label="' . esc_attr__( 'Project scenarios', 'linker-commerce' ) . '">';
+		return $html . '</div><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( $matrix_url ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . ' <span aria-hidden="true">→</span></a></div></div></div>';
+	}
+
+	/**
+	 * Navigation for this hub's project scenarios.
+	 *
+	 * @param array<string,mixed> $hub Localized archive data.
+	 */
+	private function hub_chips( array $hub ): string {
+		$html = '<nav class="lk-hub-chips" aria-label="' . esc_attr__( 'Project scenarios', 'linker-commerce' ) . '">';
 		foreach ( $hub['topology_chips'] as $chip ) {
 			$link = ArchiveHubs::resolve_chip_url( $chip['anchor_or_url'], $hub['lang'] );
 			if ( '' === $link['url'] ) {
@@ -310,8 +325,8 @@ final class ProductShortcodes {
 			return '';
 		}
 		$html = '<section id="archive-faq" class="lk-archive-faq" aria-labelledby="archive-faq-heading"><div class="lk-archive-faq-head"><span class="lk-hub-eyebrow">' . esc_html( $hub['h1'] ) . '</span><h2 id="archive-faq-heading">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . '</h2></div><div class="lk-archive-faq-list">';
-		foreach ( $hub['faqs'] as $faq ) {
-			$html .= '<details class="lk-faq-item"><summary class="lk-faq-summary"><span class="lk-faq-q">' . esc_html( $faq['question'] ) . '</span><span class="lk-faq-toggle" aria-hidden="true"></span></summary><div class="lk-faq-answer"><p>' . esc_html( $faq['answer'] ) . '</p></div></details>';
+		foreach ( $hub['faqs'] as $i => $faq ) {
+			$html .= '<details class="lk-faq-item" open><summary class="lk-faq-summary"><span class="lk-faq-ring lk-faq-ring--' . ( $i % 3 + 1 ) . '" aria-hidden="true">' . ( $i + 1 ) . '</span><span class="lk-faq-q">' . esc_html( $faq['question'] ) . '</span><span class="lk-faq-toggle" aria-hidden="true"></span></summary><div class="lk-faq-answer"><p>' . esc_html( $faq['answer'] ) . '</p></div></details>';
 		}
 		return $html . '</div></section>';
 	}
@@ -771,7 +786,11 @@ final class ProductShortcodes {
 					. ( $srcset ? ' srcset="' . esc_attr( $srcset ) . '"' : '' ) . '>';
 			}
 		}
-		$html .= '</a></div>';
+		$html .= '</a>';
+		$html .= '<button type="button" class="card-compare-checkbox" data-compare-product="' . esc_attr( (string) Publication::canonical_id( $product_id ) ) . '" aria-pressed="false" aria-label="'
+			. esc_attr( sprintf( /* translators: %s: product name. */ __( 'Compare: %s', 'linker-commerce' ), (string) $card['title'] ) ) . '">' . self::icon( 'compare' )
+			. '<span data-compare-label>' . esc_html__( 'Compare', 'linker-commerce' ) . '</span><svg class="compare-selected-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button>';
+		$html .= '</div>';
 		$html .= '<div class="card-identity">';
 		if ( '' !== $card['brand'] ) {
 			$html .= '<p class="sf-card-brand">' . esc_html( $card['brand'] ) . '</p>';
@@ -812,9 +831,6 @@ final class ProductShortcodes {
 		$html .= '<p class="sf-card-availability" data-card-availability>' . esc_html( $card['availability'] ) . '</p>';
 		$html .= '<div class="sf-card-actions">';
 		$html .= '<a class="sf-card-view tv-woo-card-action tv-woo-card-action--secondary" data-card-view href="' . esc_url( $url ) . '">' . esc_html__( 'View product', 'linker-commerce' ) . '</a>';
-		$html .= '<button type="button" class="card-compare-checkbox" data-compare-product="' . esc_attr( (string) Publication::canonical_id( $product_id ) ) . '" aria-pressed="false" aria-label="'
-			. esc_attr( sprintf( /* translators: %s: product name. */ __( 'Compare: %s', 'linker-commerce' ), (string) $card['title'] ) ) . '">' . self::icon( 'compare' )
-			. '<span data-compare-label>' . esc_html__( 'Compare', 'linker-commerce' ) . '</span><svg class="compare-selected-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button>';
 		$html .= '<a class="sf-card-atc tv-woo-card-action tv-woo-card-action--primary" rel="nofollow" data-card-atc' . ( '' === $card['cta_url'] ? ' hidden' : ' href="' . esc_url( $card['cta_url'] ) . '"' ) . '>' . esc_html__( 'Add to solution draft', 'linker-commerce' ) . '</a>';
 		if ( '' !== $card['price']['url'] ) {
 			$html .= '<a class="tv-woo-card-action tv-woo-card-action--secondary" data-card-gate rel="nofollow" href="' . esc_url( $card['price']['url'] ) . '">' . esc_html__( 'Log in for pricing', 'linker-commerce' ) . '</a>' . AccountLinks::create();

@@ -96,10 +96,72 @@ for (const path of [
 					'.lk-hub-chips a:not([href*="?"])[rel~="nofollow"]'
 				)
 			).toHaveCount(0);
-			await page.locator('#archive-faq summary').first().click();
-			await expect(page.locator('.lk-faq-answer').first()).toBeVisible();
+			const summary = page.locator('#archive-faq summary').first();
+			const answer = page.locator('.lk-faq-answer').first();
+			await expect(answer).toBeVisible();
+			await summary.click();
+			await expect(answer).toBeHidden();
+			await summary.click();
+			await expect(answer).toBeVisible();
 		} else {
 			expect(faq).toBeUndefined();
 		}
+	});
+}
+
+for (const path of [
+	'/de/produkte/',
+	'/de/produkt-kategorie/gewerbespeicher/',
+	'/brand/goodwe/page/2/',
+	'/product-category/inverters/?kw_min=50',
+]) {
+	test(`Markdown and HTML share the public catalogue at ${path}`, async ({
+		page,
+		request,
+	}) => {
+		const url = instance().url + path;
+		const html = await page.goto(url);
+		expect(html?.headers().vary).toMatch(/\bAccept\b/i);
+		const heading = await page.locator('.wb-title').innerText();
+		const cards = await page
+			.locator('#product-grid [data-card-title]')
+			.evaluateAll((links) =>
+				links.map(
+					(link) =>
+						`- [${link.textContent!.trim()}](${(link as HTMLAnchorElement).href})`
+				)
+			);
+		expect(cards.length).toBeGreaterThan(0);
+		const alternate = new URL(url);
+		alternate.searchParams.set('format', 'md');
+		expect(html?.headers()['link']).toContain(
+			`<${alternate.href}>; rel="alternate"; type="text/markdown"`
+		);
+		const markdown = await request.get(url, {
+			headers: { Accept: 'text/markdown' },
+		});
+		expect(markdown.status()).toBe(200);
+		const headers = markdown.headers();
+		expect(headers['content-type']).toContain('text/markdown');
+		expect(headers.vary).toMatch(/\bAccept\b/i);
+		expect(headers['cache-control']).toContain('no-cache');
+		expect(headers['x-robots-tag']).toContain('noindex');
+		expect(headers.link).toContain(`<${url}>; rel="canonical"`);
+		const text = await markdown.text();
+		expect(text.startsWith(`# ${heading}\n`)).toBe(true);
+		expect(text).toContain(cards.join('\n'));
+		const paragraphs = await page
+			.locator(
+				'.lk-hub-lead > p, #archive-faq .lk-faq-q, #archive-faq .lk-faq-answer p'
+			)
+			.allTextContents();
+		for (const paragraph of paragraphs)
+			expect(text.split('\n')).toContain(paragraph);
+		if (!paragraphs.length)
+			expect(text).not.toMatch(/^## (Buyer Q&A|Käuferfragen)/m);
+		expect(await (await request.get(alternate.href)).text()).toBe(text);
+		const normal = await page.reload();
+		expect(normal?.headers()['content-type']).toContain('text/html');
+		await expect(page.locator('.wb-title')).toHaveText(heading);
 	});
 }

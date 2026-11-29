@@ -31,7 +31,7 @@ final class TokensTest extends TestCase {
 	 * failure message) and re-pin it in the same diff, so the review sees a
 	 * conscious token-layer change instead of a silent transplant.
 	 */
-	private const NORMALIZED_SHA256 = '6dc67e78cefb5e184d573ca8a5be2183dce7093a0cc5fc495cbdbc78cb82a8ec';
+	private const NORMALIZED_SHA256 = '03b0cdebc803a01254d738989c8f081542ce317a3b178677d4a6dba6501437fb';
 
 	/**
 	 * The exported stylesheet names the self-hosted fonts and the live accent,

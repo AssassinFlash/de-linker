@@ -81,7 +81,7 @@ final class SeriesMatrix {
 				}
 				$band = $r['figures']['battery_voltage_range_v']['value'] ?? $r['figures']['system_operating_voltage_range_v']['value'] ?? null;
 				if ( is_scalar( $band ) && '' !== (string) $band ) {
-					$voltage[ (string) $band ] = Materials::de_number( str_replace( '~', '–', (string) $band ) ) . ' V';
+					$voltage[ (string) $band ] = Materials::de_number( str_replace( '~', '–', (string) $band ) );
 				}
 				if ( 0 === $pos || '' !== GridThresholdPairs::badge( (string) get_post_meta( $r['product_id'], '_sku', true ), Materials::locale() ) ) {
 					$links[] = '<a href="' . esc_url( (string) get_permalink( $id ) ) . '">' . esc_html( $r['model'] ) . '</a>';
@@ -91,9 +91,21 @@ final class SeriesMatrix {
 			foreach ( $ranges as $unit => $values ) {
 				$span[] = Materials::de_number( implode( '–', array_unique( array( min( $values ), max( $values ) ) ) ) ) . ' ' . $unit;
 			}
-			$html .= '<tr><th scope="row">' . esc_html( $index->rating( $group )['series'] ) . '</th><td data-label="' . esc_attr( $labels[1] ) . '">' . count( $members ) . '</td><td data-label="' . esc_attr( $labels[2] ) . '">' . esc_html( $span || $phases || $voltage ? implode( ' · ', array_merge( $span, array_values( $phases ), array_values( $voltage ) ) ) : '—' ) . '</td><td data-label="' . esc_attr( $labels[3] ) . '"><span class="lk-series-model-chips">' . implode( '', $links ) . '</span></td></tr>';
+			$ratings = array_map( 'esc_html', array_merge( $span, array_values( $phases ) ) );
+			foreach ( $voltage as $band ) {
+				if ( str_contains( $band, '/' ) ) {
+					$chips = array();
+					foreach ( explode( '/', $band ) as $range ) {
+						$chips[] = '<span class="lk-volt-chip">' . esc_html( trim( $range ) . ' V' ) . '</span>';
+					}
+					$ratings[] = '<span class="lk-volt-chips">' . implode( ' ', $chips ) . '</span>';
+				} else {
+					$ratings[] = esc_html( $band . ' V' );
+				}
+			}
+			$html .= '<tr><th scope="row">' . esc_html( $index->rating( $group )['series'] ) . '</th><td data-label="' . esc_attr( $labels[1] ) . '">' . count( $members ) . '</td><td data-label="' . esc_attr( $labels[2] ) . '">' . ( $ratings ? implode( ' · ', $ratings ) : '—' ) . '</td><td data-label="' . esc_attr( $labels[3] ) . '"><span class="lk-series-model-chips">' . implode( '', $links ) . '</span></td></tr>';
 		}
-		return self::table( $de ? 'Modellserien im Vergleich' : 'Compare model series', $labels, $html );
+		return self::table( $de ? 'Modellserien im Vergleich' : 'Compare model series', $labels, $html, false );
 	}
 
 	/**
@@ -102,9 +114,10 @@ final class SeriesMatrix {
 	 * @param string   $title Section title.
 	 * @param string[] $labels Column headings.
 	 * @param string   $rows Escaped table rows.
+	 * @param bool     $standalone Use the shared outer container on a product page.
 	 */
-	private static function table( string $title, array $labels, string $rows ): string {
-		$html = '<section class="lk-series-matrix pdp-block sf-container"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2><div class="lk-series-matrix-scroll" tabindex="0" role="region" aria-label="' . esc_attr( $title ) . '"><table class="lk-series-matrix-table"><thead><tr>';
+	private static function table( string $title, array $labels, string $rows, bool $standalone = true ): string {
+		$html = '<section class="lk-series-matrix pdp-block' . ( $standalone ? ' sf-container' : '' ) . '"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2><div class="lk-series-matrix-scroll" tabindex="0" role="region" aria-label="' . esc_attr( $title ) . '"><table class="lk-series-matrix-table"><thead><tr>';
 		foreach ( $labels as $label ) {
 			$html .= '<th scope="col">' . esc_html( $label ) . '</th>';
 		}

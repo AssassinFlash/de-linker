@@ -139,6 +139,16 @@
   --proto-radius-xl: 12px;
   --proto-radius-photo: 12px;
   --proto-radius-pill: 12px;
+  --lk-shell-max: 1360px;
+  --lk-shell-gutter: 1rem;
+  --lk-shell-net: 1328px;
+  --lk-obsidian: #091712;
+  --lk-forest: #0e221a;
+  --lk-forest-slab: #11261e;
+  --lk-hairline-dark: rgba(255, 255, 255, 0.14);
+  --lk-accent-emerald: #34c77b;
+  --lk-accent-amber: #d99b52;
+  --lk-accent-sky: #6fb3c8;
 --proto-container: 77.5rem; /* 1240 · pairing A */
   --proto-container-wide: 77.5rem;
   --proto-measure: 45rem;

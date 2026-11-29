@@ -133,6 +133,8 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'seopress_titles_robots_attrs', array( new AnyInstance( PageIndexing::class ), 'robots' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'wp_robots', array( new AnyInstance( PageIndexing::class ), 'native_robots' ) ); // @phpstan-ignore argument.type
 		$markdown = new AnyInstance( \Linker\Commerce\Storefront\AgentMarkdown::class );
+		WP_Mock::expectFilterAdded( 'seopress_agent_ready_link_headers', array( $markdown, 'archive_links' ) ); // @phpstan-ignore argument.type
+		WP_Mock::expectActionAdded( 'template_redirect', \Mockery::type( \Closure::class ), 11 );
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_markdown_post_types', array( $markdown, 'markdown_post_types' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_html_to_markdown', array( $markdown, 'html_to_markdown' ), 10, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_markdown_body', array( $markdown, 'markdown_body' ), 20, 2 ); // @phpstan-ignore argument.type

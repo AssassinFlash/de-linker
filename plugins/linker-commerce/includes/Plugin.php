@@ -107,7 +107,7 @@ final class Plugin {
 		( new Storefront\PageIndexing() )->register();
 		( new Storefront\PageSchema() )->register();
 		( new Storefront\SchemaGraph() )->register();
-		( new Storefront\AgentMarkdown() )->register();
+		( new Storefront\AgentMarkdown() )->register( $this->archive_products );
 		( new ProductSchema() )->register();
 		( new ArchiveSchema( $this->archive_products->visible_family_links( ... ) ) )->register();
 		( new Storefront\SitemapSync() )->register();
