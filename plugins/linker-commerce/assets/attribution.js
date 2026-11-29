@@ -98,7 +98,7 @@
 			}
 		}
 	}
-	window.linkerAttribution = { onConsentChange: update, choice };
+	window.linkerAttribution = { onConsentChange: () => update(choice()), choice };
 	update(choice());
 	document.addEventListener('DOMContentLoaded', () => document.querySelectorAll(slot).forEach(hydrate));
 	document.addEventListener('linker:inquiry-form-mounted', e => hydrate(e.target.querySelector(slot)));

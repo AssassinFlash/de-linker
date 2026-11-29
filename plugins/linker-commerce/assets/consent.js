@@ -153,7 +153,7 @@
 		}
 		document.cookie.split(';').forEach(function (cookie) {
 			const name = cookie.trim().split('=')[0];
-			const revokedSource = window.linkerAttribution?.choice() === false && /^(?:lk_ft$|sbjs_)/.test(name);
+			const revokedSource = window.linkerAttribution?.choice() === false && /^(?:lk_ft$|lk_attr_consent$|sbjs_)/.test(name);
 			if (!revokedSource && !/^_ga(?:_|$)|^_cl(?:ck|sk)$/.test(name)) {
 				return;
 			}
@@ -295,7 +295,7 @@
 		const id = measurementId();
 		const previous = statistics;
 		statistics = allowed;
-		if (window.linkerAttribution) window.linkerAttribution.onConsentChange(window.linkerAttribution.choice());
+		if (window.linkerAttribution) window.linkerAttribution.onConsentChange();
 		if (id) window['ga-disable-' + id] = optedOut || !allowed;
 		if (allowed) {
 			releaseTag();
@@ -310,7 +310,7 @@
 	document.addEventListener('DOMContentLoaded', function () {
 		if (cookieAllowsAnalytics()) setStatistics(true);
 	});
-	let confirmingSource = false;
+	let confirmingSource;
 	let renewalShown = false;
 	function currentDisclosure() {
 		const category = document.querySelector('#ckyDetailCategoryanalytics [data-cky-tag="detail-category-description"]');
@@ -328,8 +328,7 @@
 	document.addEventListener('click', event => {
 		const button = event.target.closest?.('[data-cky-tag]');
 		if (!event.isTrusted || !['accept-button', 'detail-accept-button', 'detail-save-button'].includes(button?.dataset.ckyTag) || !currentDisclosure()) return;
-		confirmingSource = true;
-		queueMicrotask(() => { confirmingSource = false; });
+		confirmingSource = event;
 	}, true);
 	document.addEventListener('DOMContentLoaded', renewSourceConsent);
 	document.addEventListener('cookieyes_consent_update', function (event) {
@@ -337,7 +336,7 @@
 		const flags = cookieValue('cookieyes-consent').split(',');
 		const version = window.linkerAttributionConfig?.version;
 		if (version && flags.includes('action:yes')) {
-			if (confirmingSource && currentDisclosure() && cookieAllowsAnalytics() && accepted?.includes('analytics')) {
+			if (confirmingSource?.eventPhase && currentDisclosure() && cookieAllowsAnalytics() && accepted?.includes('analytics')) {
 				document.cookie = 'lk_attr_consent=' + version + '; Path=/; SameSite=Lax; Secure; Max-Age=15552000';
 			} else if (!cookieAllowsAnalytics() && cookieValue('lk_attr_consent')) {
 				document.cookie = 'lk_attr_consent=; Path=/; SameSite=Lax; Secure; Max-Age=0';

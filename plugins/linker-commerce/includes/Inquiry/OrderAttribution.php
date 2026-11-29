@@ -174,7 +174,7 @@ final class OrderAttribution {
 			}
 		}
 		$heard = $posted( 'heard_from' );
-		if ( is_string( $heard ) && isset( self::HEARD_FROM_OPTIONS[ $heard ] ) ) {
+		if ( isset( self::HEARD_FROM_OPTIONS[ $heard ] ) ) {
 			$order->update_meta_data( '_linker_heard_from', self::HEARD_FROM_OPTIONS[ $heard ] );
 		}
 		$order->update_meta_data( '_linker_attribution_consent_tier', $consent ? 'analytics_consented' : 'session_transient_only' );
@@ -224,7 +224,7 @@ final class OrderAttribution {
 			return $tag;
 		}
 		$script = new \WP_HTML_Tag_Processor( $tag );
-		while ( $script->next_tag( 'script' ) ) {
+		while ( $script->next_tag( array( 'tag_name' => 'SCRIPT' ) ) ) {
 			if ( is_string( $script->get_attribute( 'src' ) ) ) {
 				$script->set_attribute( 'type', 'text/plain' );
 				$script->set_attribute( 'data-linker-woo-attribution', '1' );

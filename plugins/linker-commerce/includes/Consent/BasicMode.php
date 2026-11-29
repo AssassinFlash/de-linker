@@ -225,9 +225,7 @@ final class BasicMode {
 	}
 
 	/**
-	 * Woo's marketing category means local order-source attribution here.
-	 * It does not authorize Google advertising features, which this site
-	 * does not use. Statistics continues to control analytics_storage.
+	 * Statistics controls analytics storage. Google advertising stays disabled.
 	 *
 	 * @param array<string, string[]> $map Consent categories.
 	 * @return array<string, string[]>

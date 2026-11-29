@@ -27,6 +27,6 @@
 	sync(attribution.choice());
 	document.addEventListener('wp_consent_type_defined', () => {
 		const choice = attribution.choice();
-		if (choice !== null) attribution.onConsentChange(choice);
+		if (choice !== null) attribution.onConsentChange();
 	});
 })();

@@ -23,6 +23,19 @@ for (const door of ['contact', 'draft'] as const) {
 		context,
 	}) => {
 		const site = instance().url;
+		const linkedIn: string[] = [];
+		await context.route(
+			/https?:\/\/[^/]*(?:linkedin\.com|licdn\.com)\//,
+			(route) => {
+				linkedIn.push(new URL(route.request().url()).hostname);
+				return route.abort();
+			}
+		);
+		await context.route(
+			/https?:\/\/[^/]*(?:googletagmanager\.com|google-analytics\.com|clarity\.ms)\//,
+			(route) =>
+				route.fulfill({ contentType: 'text/javascript', body: '' })
+		);
 		const email = `tester246-attribution-${door}-${Date.now()}@example.test`;
 		const { product } = JSON.parse(run('setup', email));
 		const consented = door === 'contact';
@@ -69,6 +82,7 @@ for (const door of ['contact', 'draft'] as const) {
 			).toHaveValue(landing);
 			const cookies = (await context.cookies()).map((c) => c.name);
 			expect(cookies.includes('lk_ft')).toBe(consented);
+			expect(cookies.includes('lk_attr_consent')).toBe(consented);
 			expect(cookies.some((name) => name.startsWith('sbjs_'))).toBe(
 				consented
 			);
@@ -95,31 +109,57 @@ for (const door of ['contact', 'draft'] as const) {
 			const { orders } = JSON.parse(run('read'));
 			expect(orders).toHaveLength(1);
 			const id = Number(orders[0].id);
+			const number = String(orders[0].number);
+			await expect(receipt).toContainText(number);
+			const keys = [
+				'_linker_first_source',
+				'_linker_first_landing_url',
+				'_linker_first_utm_source',
+				'_linker_first_referrer',
+				'_linker_first_ts',
+				'_linker_last_source',
+				'_linker_last_landing_url',
+				'_linker_last_utm_source',
+				'_linker_last_referrer',
+				'_linker_heard_from',
+				'_linker_attribution_consent_tier',
+				'_wc_order_attribution_utm_source',
+			];
 			const fields = JSON.parse(
 				wp([
 					'eval',
-					`$o=wc_get_order(${id}); echo wp_json_encode(array_map(fn($key)=>$o->get_meta($key), ['_linker_first_source','_linker_first_landing_url','_linker_first_utm_source','_linker_last_source','_linker_heard_from','_linker_attribution_consent_tier','_wc_order_attribution_utm_source']));`,
+					`$o=wc_get_order(${id}); $keys=json_decode('${JSON.stringify(keys)}',true); echo wp_json_encode(array_combine($keys,array_map(fn($key)=>$o->get_meta($key),$keys)));`,
 				])
 			);
-			expect(fields).toEqual([
-				source,
-				landing,
-				source,
-				source,
-				consented
+			expect(fields).toEqual({
+				_linker_first_source: source,
+				_linker_first_landing_url: landing,
+				_linker_first_utm_source: source,
+				_linker_first_referrer: '',
+				_linker_first_ts: consented
+					? expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/)
+					: '',
+				_linker_last_source: source,
+				_linker_last_landing_url: landing,
+				_linker_last_utm_source: source,
+				_linker_last_referrer: '',
+				_linker_heard_from: consented
 					? 'AI Search (ChatGPT / Perplexity / Copilot / Claude)'
 					: '',
-				consented ? 'analytics_consented' : 'session_transient_only',
-				consented ? source : '',
-			]);
+				_linker_attribution_consent_tier: consented
+					? 'analytics_consented'
+					: 'session_transient_only',
+				_wc_order_attribution_utm_source: consented ? source : '',
+			});
+			expect(linkedIn).toEqual([]);
 			await test.info().attach('order-attribution', {
 				body: JSON.stringify(
 					{
 						id,
-						receipt: await receipt
-							.locator('h1, h2')
-							.first()
-							.innerText(),
+						number,
+						door,
+						status: orders[0].status,
+						receipt_number_visible: true,
 						fields,
 					},
 					null,
@@ -136,7 +176,9 @@ for (const door of ['contact', 'draft'] as const) {
 					.poll(async () =>
 						(await context.cookies()).filter(
 							(c) =>
-								c.name === 'lk_ft' || c.name.startsWith('sbjs_')
+								c.name === 'lk_ft' ||
+								c.name === 'lk_attr_consent' ||
+								c.name.startsWith('sbjs_')
 						)
 					)
 					.toEqual([]);
