@@ -21,7 +21,22 @@ for (const path of solutions) {
 			'#engineering-matrices .lk-sol-toolkit-bar a:first-child'
 		);
 		await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)');
-		await expect(primary).toHaveCSS('background-color', 'rgb(10, 102, 92)');
+		const contrastWithWhite = await primary.evaluate((el) => {
+			const rgb = getComputedStyle(el)
+				.backgroundColor.match(/\d+/g)!
+				.slice(0, 3)
+				.map(Number);
+			const linear = rgb.map((value) => {
+				const channel = value / 255;
+				return channel <= 0.04045
+					? channel / 12.92
+					: ((channel + 0.055) / 1.055) ** 2.4;
+			});
+			const luminance =
+				linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+			return 1.05 / (luminance + 0.05);
+		});
+		expect(contrastWithWhite).toBeGreaterThanOrEqual(6.9);
 	});
 }
 

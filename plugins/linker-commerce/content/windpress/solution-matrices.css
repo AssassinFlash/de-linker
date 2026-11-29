@@ -49,7 +49,7 @@
 .lk-sol-matrix .lk-sol-engineering-note { margin: 18px 0 0; max-width: none; padding: 16px 20px; border-inline-start: 3px solid #0c7f73; background: #f1f9f8; color: #15352f; }
 .lk-sol-toolkit-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; padding: 20px; border: 1px solid #d7dde4; border-radius: 18px; background: #fff; }
 #engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a { min-height: 48px; }
-#engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a:first-child { color: #ffffff; background: #0a665c; border-color: #0a665c; }
+#engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a:first-child { color: #ffffff; background: #0a645c; border-color: #0a645c; }
 .lk-sol-matrices :is(a,[tabindex]):focus-visible, .lk-sol-utility-faq summary:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 .lk-sol-utility-faq details { max-width: 76ch; padding: 12px 0; border-bottom: 1px solid #d7dde4; }
 .lk-sol-utility-faq summary { min-height: 44px; padding-block: 12px; font-weight: 600; touch-action: manipulation; cursor: pointer; }
