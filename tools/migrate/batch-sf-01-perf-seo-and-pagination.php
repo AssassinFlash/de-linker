@@ -113,20 +113,33 @@ function targets( array $before ): array {
 	return $next;
 }
 
+const INITIAL_MIME = array( '<IfModule mod_mime.c>', 'AddType text/javascript .js .mjs', 'AddCharset utf-8 .js .mjs', '</IfModule>' );
+const JS_MIME      = array(
+	'<IfModule mod_mime.c>',
+	'AddType text/javascript .js .mjs',
+	'</IfModule>',
+	'<IfModule mod_headers.c>',
+	'<FilesMatch "\.(js|mjs)$">',
+	'Header set Content-Type "text/javascript; charset=utf-8" "expr=%{REQUEST_STATUS} == 200"',
+	'</FilesMatch>',
+	'</IfModule>',
+);
+
 /**
  * Add the MIME mapping inside the existing asset-cache block.
  *
- * @param string $original Original rewrite file.
+ * @param string   $original Original rewrite file.
+ * @param string[] $mapping  JavaScript media directives.
  * @throws RuntimeException When the managed block is missing or ambiguous.
  */
-function mime_block( string $original ): string {
+function mime_block( string $original, array $mapping = JS_MIME ): string {
 	$begin = '# BEGIN Linker static asset cache';
 	$end   = '# END Linker static asset cache';
 	if ( 1 !== substr_count( $original, $begin ) || 1 !== substr_count( $original, $end ) || strpos( $original, $begin ) >= strpos( $original, $end ) ) {
 		throw new RuntimeException( 'Expected one Linker static asset cache block.' );
 	}
 	$nl    = str_contains( $original, "\r\n" ) ? "\r\n" : "\n";
-	$rules = implode( $nl, array( '<IfModule mod_mime.c>', 'AddType text/javascript .js .mjs', 'AddCharset utf-8 .js .mjs', '</IfModule>', '' ) );
+	$rules = implode( $nl, $mapping ) . $nl;
 	return str_contains( $original, $rules . $end ) ? $original : str_replace( $end, $rules . $end, $original );
 }
 
@@ -290,7 +303,7 @@ function run( array $args ): void {
 	$after  = $receipt['after'] ?? null;
 	$rules  = mime_block( $receipt['htaccess'] );
 	$target = $apply ? $rules : $receipt['htaccess'];
-	if ( $body !== $rules && $body !== $receipt['htaccess'] ) {
+	if ( ! in_array( $body, array( $rules, $receipt['htaccess'], mime_block( $receipt['htaccess'], INITIAL_MIME ) ), true ) ) {
 		throw new RuntimeException( 'The rewrite file changed since the snapshot.' );
 	}
 	try {
