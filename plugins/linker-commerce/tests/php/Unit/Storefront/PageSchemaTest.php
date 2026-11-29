@@ -27,6 +27,70 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'is_home' )->andReturn( false )->byDefault();
 	}
 
+	/** Native language/topic pairs.
+	 *
+	 * @return iterable<string,array{string,string}>
+	 */
+	public static function compliance_pages(): iterable {
+		foreach ( \Linker\Commerce\Storefront\ComplianceHubs::definitions() as $id => $pair ) {
+			foreach ( array_keys( $pair ) as $lang ) {
+				yield $id . ':' . $lang => array( $id, $lang );
+			}
+		}
+	}
+
+	/**
+	 * Parent and child graphs describe their respective visible page and questions.
+	 *
+	 * @dataProvider compliance_pages
+	 * @param string $id Topic key.
+	 * @param string $lang Language.
+	 */
+	public function test_compliance_graph_matches_the_guide( string $id, string $lang ): void {
+		$entry = \Linker\Commerce\Storefront\ComplianceHubs::definitions()[ $id ][ $lang ];
+		$post  = new WP_Post(
+			(object) array(
+				'ID'           => 72,
+				'post_type'    => 'page',
+				'post_name'    => $entry['slug'],
+				'post_content' => $entry['content'],
+			)
+		);
+		$url   = 'https://linker.test/' . $entry['slug'] . '/';
+		WP_Mock::passthruFunction( '_x' );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
+		WP_Mock::userFunction( 'pll_home_url' )->andReturn( 'https://linker.test/' );
+		WP_Mock::userFunction( 'trailingslashit' )->andReturnUsing( static fn( string $v ): string => rtrim( $v, '/' ) . '/' );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( static fn( $v, $flags ): string => (string) json_encode( $v, $flags ) );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
+		WP_Mock::userFunction( 'get_permalink' )->with( $post )->andReturn( $url );
+		WP_Mock::userFunction( 'get_the_title' )->andReturn( $entry['title'] );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
+		ob_start();
+		( new PageSchema() )->print_blocks();
+		$html = (string) ob_get_clean();
+		preg_match_all( '#<script[^>]*>(.*?)</script>#s', $html, $scripts );
+		$nodes = array_map( static fn( string $json ): array => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $scripts[1] );
+		$this->assertCount( 3, $nodes );
+		$this->assertSame( $url, $nodes[0]['url'] );
+		$this->assertSame( $lang, $nodes[0]['inLanguage'] );
+		$this->assertSame( 'BreadcrumbList', $nodes[1]['@type'] );
+		$this->assertSame( 'FAQPage', $nodes[2]['@type'] );
+		$copy = \Linker\Commerce\Storefront\ComplianceHubs::copy( $id, $lang );
+		$this->assertNotNull( $copy );
+		$this->assertSame( array_column( $copy['faqs'], 'question' ), array_column( $nodes[2]['mainEntity'], 'name' ) );
+		if ( 'overview' === $id ) {
+			$this->assertContains( 'CollectionPage', $nodes[0]['@type'] );
+			$this->assertSame( 4, $nodes[0]['mainEntity']['numberOfItems'] );
+		} else {
+			$this->assertSame( 'TechArticle', $nodes[0]['@type'] );
+			$this->assertSame( $url . '#article', $nodes[0]['@id'] );
+			$this->assertCount( 3, $nodes[1]['itemListElement'] );
+		}
+	}
+
 	/** Only visible FAQ questions become graph entities, even when the page contains other drawers. */
 	public function test_solution_faq_reads_only_visible_questions(): void {
 		$post = new WP_Post(

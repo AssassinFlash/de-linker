@@ -670,44 +670,52 @@
       "zerez-id-nelev-4": {
         "short": "ZEREZ-ID",
         "scope": "German unit certificates",
-        "summary": "Check each model suffix against the register and the available manufacturer PDF."
+        "summary": "Check each model suffix against the register and the available manufacturer PDF.",
+        "grid_series": 12
       },
       "enwg-14a-solarspitzengesetz": {
         "short": "§ 14a EnWG",
         "scope": "Grid charging and PV export",
-        "summary": "Plan controllable loads, metering and grid charging for a low-voltage storage project."
+        "summary": "Plan controllable loads, metering and grid charging for a low-voltage storage project.",
+        "grid_series": 8
       },
       "vde-ar-n-4105-vs-4110": {
         "short": "VDE 4105 / 4110",
         "scope": "Protection and project evidence",
-        "summary": "Choose the protection, metering and certificate route for the project connection point."
+        "summary": "Choose the protection, metering and certificate route for the project connection point.",
+        "grid_series": 8
       },
       "de-at-ch-dk-compliance-boundaries": {
         "short": "DE · AT · CH · DK",
         "scope": "Country and transport requirements",
-        "summary": "Check national evidence, the EU customs reference and the battery packing arrangement."
+        "summary": "Check national evidence, the EU customs reference and the battery packing arrangement.",
+        "grid_series": 6
       }
     },
     "de": {
       "zerez-id-nelev-4": {
         "short": "ZEREZ-ID",
         "scope": "Deutsche Einheitenzertifikate",
-        "summary": "Vergleichen Sie den Typzusatz mit dem Registereintrag und dem hinterlegten Herstellerzertifikat."
+        "summary": "Vergleichen Sie den Typzusatz mit dem Registereintrag und dem hinterlegten Herstellerzertifikat.",
+        "grid_series": 12
       },
       "enwg-14a-solarspitzengesetz": {
         "short": "§ 14a EnWG",
         "scope": "Netzbezug und PV-Einspeisung",
-        "summary": "Planen Sie steuerbare Verbraucher, Messkonzept und Netzladung für Speicher am Niederspannungsnetz."
+        "summary": "Planen Sie steuerbare Verbraucher, Messkonzept und Netzladung für Speicher am Niederspannungsnetz.",
+        "grid_series": 8
       },
       "vde-ar-n-4105-vs-4110": {
         "short": "VDE 4105 / 4110",
         "scope": "Netzschutz und Nachweisverfahren",
-        "summary": "Ordnen Sie Netzschutz, Messung und Nachweise dem Netzanschlusspunkt des Projekts zu."
+        "summary": "Ordnen Sie Netzschutz, Messung und Nachweise dem Netzanschlusspunkt des Projekts zu.",
+        "grid_series": 8
       },
       "de-at-ch-dk-compliance-boundaries": {
         "short": "DE · AT · CH · DK",
         "scope": "Länder- und Transportanforderungen",
-        "summary": "Prüfen Sie den Ländernachweis, die EU-Zolltarifposition und die Verpackung der Batterie."
+        "summary": "Prüfen Sie den Ländernachweis, die EU-Zolltarifposition und die Verpackung der Batterie.",
+        "grid_series": 6
       }
     }
   }

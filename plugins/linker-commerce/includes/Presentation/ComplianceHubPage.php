@@ -77,8 +77,8 @@ final class ComplianceHubPage {
 	/**
 	 * Render one resolved guide edition.
 	 *
-	 * @param string $id Topic ID.
-	 * @param string $lang Page language.
+	 * @param string              $id Topic ID.
+	 * @param string              $lang Page language.
 	 * @param array<string,mixed> $hub Published guide and its references.
 	 */
 	public function guide( string $id, string $lang, array $hub ): string {
@@ -102,7 +102,7 @@ final class ComplianceHubPage {
 		if ( $overview ) {
 			$html .= '<section class="lk-ch-topics"><h2>' . esc_html( $de ? 'Leitfäden nach Planungsthema' : 'Guides by project decision' ) . '</h2><div>';
 			foreach ( $cards as $card ) {
-				$html .= '<article><small>' . esc_html( $card['short'] ) . '</small><h3>' . esc_html( $card['scope'] ) . '</h3><p>' . esc_html( $card['summary'] ) . '</p><a href="' . esc_url( $card['url'] ) . '">' . esc_html( $de ? 'Leitfaden öffnen' : 'Read the guide' ) . ' <span aria-hidden="true">↗</span></a></article>';
+				$html .= '<article><small>' . esc_html( $card['short'] ) . ' · ' . esc_html( (string) $card['grid_series'] . ( $de ? ' netzgekoppelte Serien' : ' grid-connected series' ) ) . '</small><h3>' . esc_html( $card['scope'] ) . '</h3><p>' . esc_html( $card['summary'] ) . '</p><a href="' . esc_url( $card['url'] ) . '">' . esc_html( $de ? 'Leitfaden öffnen' : 'Read the guide' ) . ' <span aria-hidden="true">↗</span></a></article>';
 			}
 			$html .= '</div></section>';
 		}
