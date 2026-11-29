@@ -3007,7 +3007,7 @@ msgstr "Kompatibilitätsmatrix"
 
 #: includes/Presentation/BlogShortcodes.php:109
 msgid "Planning & Commissioning Guides"
-msgstr "Planungs- & Installationsleitfäden"
+msgstr "Planungs- und Inbetriebnahmeleitfäden"
 
 #: includes/Presentation/BlogShortcodes.php:207
 msgid "Talk to Chester"
@@ -8469,3 +8469,57 @@ msgstr "Datenblätter, VDE-Netzanschlusszertifikate, Freigabelisten und Planungs
 #~ msgstr ""
 #~ "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es später "
 #~ "erneut."
+
+#: includes/Presentation/BlogShortcodes.php:113
+msgid "Technical Guide"
+msgstr "Praxisleitfaden"
+
+#: includes/Presentation/SolutionMatrices.php:54
+msgid "Equipment series"
+msgstr "Geräteserie"
+
+#: includes/Presentation/SolutionMatrices.php:54
+msgid "Manufacturer documents"
+msgstr "Herstellerunterlagen"
+
+#: includes/Presentation/SolutionMatrices.php:58
+msgid "Download the bilingual Comparison Handbook, Compatibility List, C&I Intake Sheet & 15-min Load Profile CSV"
+msgstr "Vergleichshandbuch, Freigabeliste, Gewerbe-Projekterfassungsbogen & 15-Min-Lastgang-CSV herunterladen"
+
+#: includes/Presentation/SolutionMatrices.php:59
+msgid "Open Side-by-Side Comparison Hub →"
+msgstr "Zum Produktvergleich →"
+
+#: includes/Presentation/ProductShortcodes.php:281
+msgid "Key technical span"
+msgstr "Technische Eckdaten"
+
+#: includes/Presentation/ProductShortcodes.php:285 includes/Presentation/ProductShortcodes.php:301
+msgid "Buyer Q&A"
+msgstr "Planungsfragen"
+
+#: includes/Presentation/ProductShortcodes.php:286
+msgid "Project scenarios"
+msgstr "Anwendungsfälle"
+
+#: templates/compare/presets.php:32
+msgid "Load in interactive comparator"
+msgstr "In den interaktiven Vergleich laden"
+
+#: templates/compare/presets.php:70
+#, php-format
+msgid "Checked: %s"
+msgstr "Stand: %s"
+
+#: templates/compare/presets.php:74
+msgid "Engineering toolkit"
+msgstr "Technische Arbeitshilfen"
+
+#: templates/compare/presets.php:21
+#, php-format
+msgid "Show all %d benchmarks"
+msgstr "Alle %d Vergleiche anzeigen"
+
+#: templates/compare/presets.php:34
+msgid "All specifications shown differ between models."
+msgstr "Alle aufgeführten Merkmale unterscheiden sich zwischen den Modellen."
