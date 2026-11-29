@@ -20,86 +20,100 @@ use WP_Mock\Tools\TestCase;
  */
 final class SocialCardsTest extends TestCase {
 
-	/** The posts index uses its journal card for both social networks. */
-	public function test_blog_index_uses_journal_card_on_both_networks(): void {
-		WP_Mock::userFunction( 'is_home', array( 'return' => true ) );
-		WP_Mock::userFunction( 'get_option' )->with( 'linker_social_blog_og_attachment_id' )->andReturn( 42 );
-		WP_Mock::userFunction( 'wp_get_attachment_url' )->with( 42 )->andReturn( 'https://example.org/uploads/journal.jpg' );
-		WP_Mock::userFunction( 'esc_url', array( 'return' => static fn( $s ) => $s ) );
-		WP_Mock::userFunction( 'esc_attr', array( 'return' => 'alt' ) );
-		$cards = new SocialCards();
-		$tags  = $cards->open_graph( '<meta property="og:image" content="https://example.org/logo.png">' );
-		$this->assertStringContainsString( 'content="https://example.org/uploads/journal.jpg"', $tags );
-		$this->assertStringContainsString( 'property="og:image:width" content="1200"', $tags );
-		$this->assertStringContainsString( 'property="og:image:height" content="630"', $tags );
-		$this->assertSame( '<meta name="twitter:image" content="https://example.org/uploads/journal.jpg">', $cards->twitter_image( '' ) );
-	}
-	/** SEOPress strips the dimensions from an original filename as though it were a crop. */
-	public function test_default_card_restores_the_original_url_after_seopress_crop_resolution(): void {
-		WP_Mock::userFunction( 'is_home', array( 'return' => false ) );
-		WP_Mock::userFunction( 'is_category', array( 'return' => false ) );
-		WP_Mock::userFunction( 'is_singular', array( 'return' => false ) );
-		WP_Mock::userFunction( 'get_option' )->with( 'linker_social_default_og_attachment_id' )->andReturn( 42 );
-		WP_Mock::userFunction( 'wp_get_attachment_url' )->with( 42 )->andReturn( 'https://example.org/uploads/linker-social/og-linker-default-1200x630.jpg' );
-		WP_Mock::userFunction( 'esc_url', array( 'return' => static fn( $s ) => $s ) );
-		WP_Mock::userFunction( 'esc_attr', array( 'return' => static fn( $s ) => $s ) );
-		$cards = new SocialCards();
-		$html  = '<meta property="og:image" content="https://example.org/uploads/linker-social/og-linker-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">';
-		$tags  = $cards->open_graph( $html );
-		$this->assertStringContainsString( '/linker-social/og-linker-default-1200x630.jpg"', $tags );
-		$this->assertStringContainsString( 'property="og:image:alt"', $tags );
-		$this->assertStringContainsString( '/linker-social/og-linker-default-1200x630.jpg"', $cards->twitter_image( '' ) );
+	/**
+	 * The queried object determines the card. Archives keep their first-page artwork.
+	 *
+	 * @dataProvider card_requests
+	 * @param string $surface WordPress query type.
+	 * @param string $lang Current edition.
+	 * @param string $native Native permalink or archive path.
+	 * @param string $request_path Actual request including pagination or query.
+	 * @param string $file Expected JPG relative to the library.
+	 * @param string $alt_path Manifest row supplying the accessible label.
+	 */
+	public function test_manifest_serves_the_localized_image_group( string $surface, string $lang, string $native, string $request_path, string $file, string $alt_path ): void {
+		$root = 'https://linker.test';
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( 'front' === $surface );
+		WP_Mock::userFunction( 'is_home' )->andReturn( 'blog' === $surface );
+		WP_Mock::userFunction( 'is_shop' )->andReturn( 'shop' === $surface );
+		WP_Mock::userFunction( 'is_tax' )->andReturn( in_array( $surface, array( 'product_brand', 'product_cat' ), true ) );
+		WP_Mock::userFunction( 'is_category' )->andReturn( 'category' === $surface );
+		WP_Mock::userFunction( 'is_singular' )->andReturnUsing( static fn ( $kind = '' ): bool => in_array( $surface, array( 'post', 'page', 'product' ), true ) && ( '' === $kind || $kind === $surface ) );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn(
+			new \WP_Term(
+				(object) array(
+					'taxonomy' => $surface,
+					'slug'     => 'goodwe',
+				)
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 17 );
+		WP_Mock::userFunction( 'wc_get_page_permalink' )->with( 'shop' )->andReturn( $root . $native );
+		WP_Mock::userFunction( 'get_option' )->with( 'page_for_posts' )->andReturn( 11 );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( $root );
+		WP_Mock::userFunction( 'pll_get_post' )->with( 11, 'de' )->andReturn( 12 );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( $root . $native );
+		WP_Mock::userFunction( 'get_term_link' )->andReturn( $root . $native );
+		WP_Mock::userFunction( 'pll_home_url' )->andReturn( $root . $native );
+		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
+		WP_Mock::userFunction( 'trailingslashit' )->andReturnUsing( static fn ( $value ) => rtrim( $value, '/' ) . '/' );
+		WP_Mock::userFunction( 'wp_unslash' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'sanitize_url' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'plugins_url' )->andReturnUsing( static fn ( $path ) => $root . '/plugin/' . $path );
+		WP_Mock::userFunction( 'esc_url' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'esc_attr' )->andReturnUsing( static fn ( $value ) => htmlspecialchars( $value, ENT_QUOTES ) );
+		$previous               = $_SERVER['REQUEST_URI'] ?? null;
+		$_SERVER['REQUEST_URI'] = $request_path;
+		try {
+			$cards = new SocialCards();
+			$tags  = $cards->open_graph( '<meta property="og:image" content="https://linker.test/old-product.webp">' );
+			$url   = $root . '/plugin/assets/social/cards/' . $file;
+			$alt   = SocialCards::manifest_by_path()[ $alt_path ]['alt'];
+			self::assertStringContainsString( '<meta property="og:image" content="' . $url . '">', $tags );
+			self::assertStringContainsString( '<meta property="og:image:secure_url" content="' . $url . '">', $tags );
+			self::assertStringContainsString( '<meta property="og:image:type" content="image/jpeg">', $tags );
+			self::assertStringContainsString( '<meta property="og:image:width" content="1200">', $tags );
+			self::assertStringContainsString( '<meta property="og:image:height" content="630">', $tags );
+			self::assertStringContainsString( '<meta property="og:image:alt" content="' . htmlspecialchars( $alt, ENT_QUOTES ) . '">', $tags );
+			self::assertStringNotContainsString( '.webp', $tags );
+			self::assertSame( '<meta name="twitter:image" content="' . $url . '">', $cards->twitter_image( '' ) );
+			self::assertSame( $cards->twitter_image( '' ), ( new SocialCards() )->twitter_image( '' ) );
+			if ( '404' === $surface ) {
+				WP_Mock::userFunction( 'is_404' )->andReturn( true );
+				ob_start();
+				$cards->not_found_card();
+				$head = (string) ob_get_clean();
+				self::assertStringContainsString( $cards->summary(), $head );
+				self::assertStringContainsString( $tags, $head );
+			}
+		} finally {
+			if ( null === $previous ) {
+				unset( $_SERVER['REQUEST_URI'] );
+			} else {
+				$_SERVER['REQUEST_URI'] = $previous;
+			}
+		}
 	}
 
-	/** A registered global default must not replace the equipment shown on a product page. */
-	public function test_product_keeps_its_own_featured_image_and_dimensions(): void {
-		WP_Mock::userFunction( 'is_home', array( 'return' => false ) );
-		WP_Mock::userFunction( 'is_category', array( 'return' => false ) );
-		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
-		WP_Mock::userFunction( 'is_singular' )->with( 'product' )->andReturn( true );
-		WP_Mock::userFunction( 'get_queried_object_id', array( 'return' => 20 ) );
-		WP_Mock::userFunction( 'get_the_title' )->with( 20 )->andReturn( 'Inverter (5 kW)' );
-		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
-		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( 20 )->andReturn( 21 );
-		WP_Mock::userFunction( 'wp_get_attachment_image_src' )->with( 21, 'full' )->andReturn( array( 'https://example.org/inverter.webp', 900, 900, false ) );
-		WP_Mock::userFunction( 'get_post_meta' )->with( 21, '_wp_attachment_image_alt', true )->andReturn( 'Inverter' );
-		WP_Mock::userFunction( 'esc_url', array( 'return' => static fn( $s ) => $s ) );
-		WP_Mock::userFunction( 'esc_attr', array( 'return' => static fn( $s ) => $s ) );
-		$cards = new SocialCards();
-		$tags  = $cards->open_graph( '<meta property="og:image" content="https://example.org/og-linker-default-1200x630.jpg">' );
-		$this->assertStringContainsString( 'property="og:image" content="https://example.org/inverter.webp"', $tags );
-		$this->assertStringContainsString( 'property="og:image:width" content="900"', $tags );
-		$this->assertSame( '<meta name="twitter:image" content="https://example.org/inverter.webp">', $cards->twitter_image( '' ) );
-	}
-
-	/** A dedicated series photograph must describe the model whose card is shared. */
-	public function test_dedicated_product_alt_names_the_current_model(): void {
-		WP_Mock::userFunction( 'is_home' )->andReturn( false );
-		WP_Mock::userFunction( 'is_category' )->andReturn( false );
-		WP_Mock::userFunction( 'is_singular' )->andReturnUsing( static fn ( string $type ): bool => 'product' === $type );
-		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 80 );
-		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( 80 )->andReturn( 100 );
-		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'GoodWe GW80K-ETR-G10 (80 kW)' );
-		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
-		WP_Mock::userFunction( 'esc_attr' )->andReturnArg( 0 );
-		$html = ( new SocialCards() )->open_graph( '<meta property="og:image" content="https://linker.test/etr.webp"><meta property="og:image:alt" content="Shared 125 kW inverter">' );
-		$this->assertStringContainsString( 'content="GoodWe GW80K-ETR-G10 (80 kW)"', $html );
-		$this->assertStringNotContainsString( '125 kW', $html );
-	}
-
-	/** A German share card displays the article's own translated cover caption. */
-	public function test_dedicated_blog_uses_its_localized_post_cover_description(): void {
-		require_once dirname( __DIR__, 5 ) . '/linker-i18n/includes/CoverAlt.php';
-		WP_Mock::userFunction( 'is_home' )->andReturn( false );
-		WP_Mock::userFunction( 'is_category' )->andReturn( false );
-		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( true );
-		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 80 );
-		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( 80 )->andReturn( 100 );
-		WP_Mock::userFunction( 'get_post_meta' )->with( 80, '_linker_i18n_cover_alt_display', true )->andReturn( 'Speicher im Technikraum' );
-		WP_Mock::userFunction( 'esc_attr' )->andReturnArg( 0 );
-		$html = ( new SocialCards() )->open_graph( '<meta property="og:image" content="/cover.webp"><meta property="og:image:alt" content="Unrelated cover">' );
-		$this->assertStringContainsString( 'content="Speicher im Technikraum"', $html );
-		$this->assertStringNotContainsString( 'Unrelated cover', $html );
+	/**
+	 * Routes, requested aliases and fallback pages.
+	 *
+	 * @return array<string,list<string>>
+	 */
+	public static function card_requests(): array {
+		return array(
+			'front'               => array( 'front', 'de', '/de/', '/de/', 'hubs/default-de.jpg', '/de/' ),
+			'profile'             => array( 'page', 'en', '/about/chester-john/', '/about/chester-john/', 'hubs/chester-john-en.jpg', '/about/chester-john/' ),
+			'product'             => array( 'product', 'de', '/de/produkt/goodwe-gw100k-ht/', '/?p=17', 'products/de/goodwe-gw100k-ht.jpg', '/de/produkt/goodwe-gw100k-ht/' ),
+			'journal'             => array( 'blog', 'de', '/de/blog/', '/de/blog/seite/2/', 'hubs/blog-de.jpg', '/de/blog/' ),
+			'brand pagination'    => array( 'product_brand', 'de', '/brand/goodwe/', '/de/marke/goodwe/seite/2/', 'archives/brand-de-goodwe.jpg', '/de/marke/goodwe/' ),
+			'shop pagination'     => array( 'shop', 'en', '/products/page/2/', '/products/page/2/', 'hubs/products-en.jpg', '/products/' ),
+			'category'            => array( 'product_cat', 'en', '/product-category/inverters/', '/product-category/inverters/page/2/', 'archives/cat-en-inverters.jpg', '/product-category/inverters/' ),
+			'future post'         => array( 'post', 'en', '/new-article/', '/new-article/', 'hubs/blog-en.jpg', '/' ),
+			'404 fallback'        => array( '404', 'de', '', '/de/nicht-vorhanden/', 'hubs/default-de.jpg', '/de/' ),
+			'fallback with query' => array( 'other', 'en', '', '/products/page/2/?view=grid', 'hubs/products-en.jpg', '/products/' ),
+		);
 	}
 
 	/** A native social creator tag belongs only to a journal entry written by Chester. */
@@ -120,19 +134,12 @@ final class SocialCardsTest extends TestCase {
 		);
 	}
 
-	/** A dedicated landscape card is preserved, and the internal SEOPress URL filter keeps its type. */
-	public function test_dedicated_landscape_card_and_raw_urls(): void {
-		WP_Mock::userFunction( 'is_home', array( 'return' => false ) );
-		WP_Mock::userFunction( 'is_category', array( 'return' => false ) );
-		WP_Mock::userFunction( 'is_singular', array( 'return' => false ) );
-		WP_Mock::userFunction( 'esc_url', array( 'return' => static fn( $s ) => $s ) );
-		$url   = 'https://example.org/solution.jpg';
-		$html  = '<meta property="og:image" content="' . $url . '"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="800">';
+	/** The image service uses these same filters on the image URL before constructing its tags. */
+	public function test_raw_seopress_image_service_urls_pass_through(): void {
 		$cards = new SocialCards();
-		$this->assertSame( $html, $cards->open_graph( $html ) );
-		$this->assertStringContainsString( $url, $cards->twitter_image( '' ) );
-		$this->assertSame( $url, $cards->open_graph( $url ) );
-		$this->assertSame( $url, $cards->twitter_image( $url ) );
+		$url   = 'https://example.org/product-cover.webp';
+		self::assertSame( $url, $cards->open_graph( $url ) );
+		self::assertSame( $url, $cards->twitter_image( $url ) );
 	}
 	/** SEOPress's object placeholder on archives is a website card. */
 	public function test_archive_type_preserves_other_card_types(): void {

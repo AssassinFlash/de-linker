@@ -236,6 +236,8 @@ final class ModuleTest extends TestCase {
 		$cards = new AnyInstance( SocialCards::class );
 		// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
 		WP_Mock::expectActionAdded( 'wp_head', array( $cards, 'domain_verification' ), 1 );
+		// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
+		WP_Mock::expectActionAdded( 'wp_head', array( $cards, 'not_found_card' ), 1 );
 		WP_Mock::expectFilterAdded( 'seopress_social_twitter_card_site', '__return_empty_string' );
 		foreach ( array(
 			'seopress_social_og_type'              => 'open_graph_type',
