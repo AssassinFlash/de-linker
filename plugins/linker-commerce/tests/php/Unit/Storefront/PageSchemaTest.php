@@ -9,6 +9,7 @@ namespace Linker\Commerce\Tests\Unit\Storefront;
 
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Storefront\PageSchema;
+use Linker\Commerce\Tests\Fixtures\BenchmarkProducts;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
 use WP_Post;
@@ -415,7 +416,16 @@ final class PageSchemaTest extends TestCase {
 		);
 		$url  = 'https://example.org/de/produkte-vergleichen/';
 		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
-		WP_Mock::userFunction( 'get_permalink' )->andReturn( $url );
+		$skus = BenchmarkProducts::skus();
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $id ): string => is_int( $id ) && $id > 10000 ? 'https://example.org/de/produkt/' . $id . '/' : $url );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( $post );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( int $id ): int => 25 === $id ? $id : $id + 10000 );
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturn( 'publish' );
+		WP_Mock::userFunction( 'get_post_thumbnail_id' )->andReturn( 0 );
+		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
 		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'Produkte vergleichen' );
 		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'de' );
@@ -424,7 +434,7 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'is_singular' )->andReturn( false );
 		WP_Mock::userFunction( 'is_page' )->andReturnUsing( static fn( $names ): bool => in_array( $post->post_name, (array) $names, true ) );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://example.org/' );
-		WP_Mock::userFunction( 'get_post_meta' )->andReturn( 'Modelle vergleichen' );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( static fn( $id, $key ): string => '_sku' === $key ? $skus[ $id ] : ( 25 === $id ? 'Modelle vergleichen' : '' ) );
 		WP_Mock::userFunction( '_x' )->andReturn( 'Startseite' );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		$previous = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the test’s query fixture.
@@ -439,6 +449,16 @@ final class PageSchemaTest extends TestCase {
 		if ( $query ) {
 			$this->assertSame( '', $html );
 			return;
+		}
+		self::assertSame( 1, preg_match( '#<script[^>]*>(.*?)</script>#s', $html, $script ) );
+		$page = json_decode( $script[1], true, 512, JSON_THROW_ON_ERROR );
+		self::assertSame( 'de', $page['inLanguage'] );
+		self::assertSame( 'ItemList', $page['mainEntity']['@type'] );
+		self::assertSame( count( $skus ), $page['mainEntity']['numberOfItems'] );
+		$urls = array_column( $page['mainEntity']['itemListElement'], 'url' );
+		self::assertCount( 16, array_unique( $urls ) );
+		foreach ( $urls as $item ) {
+			self::assertStringStartsWith( 'https://example.org/de/produkt/', $item );
 		}
 		$this->assertStringContainsString( '"@type":"WebPage"', $html );
 		$this->assertStringContainsString( '"@type":"BreadcrumbList"', $html );

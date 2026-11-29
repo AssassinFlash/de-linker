@@ -542,6 +542,20 @@ final class PageSchema {
 				'url'         => $url,
 				'description' => (string) get_post_meta( $post->ID, '_seopress_titles_desc', true ),
 			);
+			if ( in_array( $post->post_name, array( 'compare-products', 'produkte-vergleichen' ), true ) ) {
+				$lang               = self::is_german() ? 'de' : 'en';
+				$items              = ComparePresets::items( ComparePresets::all( $lang ) );
+				$node['inLanguage'] = $lang;
+				if ( $items ) {
+					$node['mainEntity'] = array(
+						'@type'           => 'ItemList',
+						'@id'             => $url . '#itemlist',
+						'name'            => $title,
+						'numberOfItems'   => count( $items ),
+						'itemListElement' => $items,
+					);
+				}
+			}
 			if ( in_array( $post->post_name, array( 'inverter-battery-compatibility', 'wechselrichter-speicher-kompatibilitaet' ), true ) ) {
 				$node['inLanguage'] = self::is_german() ? 'de' : 'en';
 				$node['mainEntity'] = array(

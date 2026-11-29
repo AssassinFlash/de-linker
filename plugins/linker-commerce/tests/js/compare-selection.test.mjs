@@ -146,3 +146,32 @@ test('the comparison picker adds a different model in the active language and hi
  assert.equal(calls.length,1);
  dom.window.close();
 });
+
+test('benchmark tabs, keyboard selection, show-all and per-panel filters work independently', () => {
+ const tabs = ['a', 'b'].map((id, index) => `<a href="#${id}" role="tab" data-compare-preset-tab aria-controls="${id}" aria-selected="${index === 0}"></a>`).join('');
+ const panels = ['a', 'b'].map((id, index) => `<section id="${id}" data-preset-panel ${index ? 'hidden' : ''}><input type="checkbox" data-preset-differences><span data-compare-all-differ hidden></span><table>${index ? '<tr data-compare-different="false"></tr>' : ''}<tr data-compare-different="true"></tr></table></section>`).join('');
+ const dom = new JSDOM(`<div id="linker-compare"><section data-compare-presets>${tabs}<button data-compare-show-all aria-pressed="false"></button>${panels}</section></div>`, {url: 'https://linker.test/', runScripts: 'outside-only'});
+ const {window} = dom;
+ const {document} = window;
+ window.eval(script);
+ const [first, second] = document.querySelectorAll('[role="tab"]');
+ first.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+ assert.equal(document.activeElement, second);
+ assert.equal(second.getAttribute('aria-selected'), 'true');
+ assert.equal(document.getElementById('a').hidden, true);
+ document.querySelector('#b input').click();
+ assert.equal(document.querySelector('#b tr').hidden, true);
+ assert.equal(document.querySelector('#b tr:last-child').hidden, false);
+ assert.equal(document.querySelector('#a tr').hidden, false);
+ const all = document.querySelector('[data-compare-show-all]');
+ all.click();
+ assert.equal(document.querySelectorAll('[data-preset-panel][hidden]').length, 0);
+ all.click();
+ assert.equal(document.getElementById('a').hidden, true);
+ first.click();
+ assert.equal(document.getElementById('b').hidden, true);
+ assert.equal(first.tabIndex, 0);
+ document.querySelector('#a input').click();
+ assert.equal(document.querySelector('#a [data-compare-all-differ]').hidden, false);
+ dom.window.close();
+});

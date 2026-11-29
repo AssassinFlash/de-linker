@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\ComparePage;
+use Linker\Commerce\Tests\Fixtures\BenchmarkProducts;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
 use WC_Product;
@@ -104,6 +105,13 @@ final class ComparePageTest extends TestCase {
 	 * @var bool
 	 */
 	private bool $product_twins = false;
+
+	/**
+	 * Public native products for the benchmark landing.
+	 *
+	 * @var array<int,string>
+	 */
+	private array $benchmark_skus = array();
 
 	/**
 	 * Whether this fixture compares accessories instead of power equipment.
@@ -225,7 +233,7 @@ final class ComparePageTest extends TestCase {
 		WP_Mock::userFunction( 'is_user_logged_in', array( 'return' => false ) );
 		WP_Mock::userFunction( 'get_the_post_thumbnail_url', array( 'return' => '' ) );
 		WP_Mock::userFunction( 'get_the_title', array( 'return' => static fn ( int $id ): string => self::PRODUCTS[ $id ]['name'] ) );
-		WP_Mock::userFunction( 'get_post_type', array( 'return' => fn ( int $id ): string => isset( self::PRODUCTS[ $id ] ) || ( $this->product_twins && 84107 === $id ) ? 'product' : '' ) );
+		WP_Mock::userFunction( 'get_post_type', array( 'return' => fn ( int $id ): string => isset( self::PRODUCTS[ $id ] ) || isset( $this->benchmark_skus[ $id ] ) || ( $this->product_twins && 84107 === $id ) ? 'product' : '' ) );
 		WP_Mock::userFunction( 'get_post_status', array( 'return' => 'publish' ) );
 		WP_Mock::userFunction(
 			'get_the_terms',
@@ -248,6 +256,9 @@ final class ComparePageTest extends TestCase {
 			'get_post_meta',
 			array(
 				'return' => function ( int $id, string $key ) {
+					if ( isset( $this->benchmark_skus[ $id ] ) ) {
+						return '_sku' === $key ? $this->benchmark_skus[ $id ] : '';
+					}
 					$product = self::PRODUCTS[ $id ];
 					return match ( $key ) {
 						'_tv_b2b_figures'     => (string) json_encode( $product['figures'] ),
@@ -377,17 +388,36 @@ final class ComparePageTest extends TestCase {
 		unset( $_GET['ids'] );
 	}
 
+	/** The clean response contains all five complete tables and four public model links per table. */
+	public function test_clean_landing_renders_the_five_benchmarks(): void {
+		$this->benchmark_skus = BenchmarkProducts::skus();
+		WP_Mock::userFunction( 'get_post_thumbnail_id' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->andReturnUsing( static fn( $id ): string => "/images/$id.jpg" );
+		WP_Mock::expectAction( 'litespeed_tag_add', 'PT.product' );
+		$html = ( new ComparePage( $this->comparison() ) )->table();
+		self::assertSame( 5, substr_count( $html, 'role="tabpanel"' ) );
+		self::assertSame( 5, substr_count( $html, '<table ' ) );
+		self::assertSame( 20, substr_count( $html, 'width="80" height="80"' ) );
+		self::assertSame( 4, substr_count( $html, 'loading="eager"' ) );
+		self::assertSame( 16, substr_count( $html, 'loading="lazy"' ) );
+		self::assertSame( 5, preg_match_all( '/class="lk-cmp-load-btn" href="[^"]+\?ids=[0-9,]+" rel="nofollow"/', $html ) );
+		self::assertStringContainsString( 'data-compare-picker', $html );
+		self::assertStringNotContainsString( 'linker-compare-empty', $html );
+	}
+
 	/**
-	 * Nothing selected: the empty state, and no table at all.
+	 * An explicitly empty selection keeps its empty state.
 	 */
 	public function test_an_empty_selection_shows_the_empty_state(): void {
-		$source = new \Linker\Commerce\Abilities\PublicationData(
+		$_GET['ids'] = '';
+		$source      = new \Linker\Commerce\Abilities\PublicationData(
 			static function (): array {
 				throw new \RuntimeException( 'An empty comparison must not assemble the product/document manifest.' );
 			}
 		);
-		$html   = ( new ComparePage( new \Linker\Commerce\Products\Comparison( publication: $source ) ) )->table();
+		$html        = ( new ComparePage( new \Linker\Commerce\Products\Comparison( publication: $source ) ) )->table();
 
+		unset( $_GET['ids'] );
 		$this->assertStringContainsString( 'Choose products to compare their specifications.', $html );
 		$this->assertStringNotContainsString( '<table', $html );
 	}

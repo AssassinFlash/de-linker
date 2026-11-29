@@ -1,0 +1,248 @@
+{
+  "goodwe-eta-15-30k-vs-et50k": {
+    "en": {
+      "subtitle": "Compare AC output, PV inputs and battery voltage before choosing between the ESA power modules and the 50 kW ET inverter. The GW50K-ET-10 has separate unit certificates for low-voltage and medium-voltage connections.",
+      "rows": {
+        "DE Grid Threshold (zNAS / 44 A)": {
+          "label": "Grid output per unit",
+          "values": [
+            "15 kVA · 21.8 A at 400 V",
+            "29.999 kVA · 43.5 A at 400 V",
+            "30 kVA · 43.5 A at 400 V",
+            "50 kVA nominal · 72.5 A at 400 V"
+          ]
+        }
+      },
+      "engineering_takeaway": "For a 50 kW battery discharge requirement, check the cabinet as well as the inverter. GoodWe lists full output with the LX C138-10 and LX C156-10. The LX C101-10 and LX C120-10 limit available power. A BAT-AC cabinet requires inverter ARM firmware version 10 or later. For the 29.999 and 30 kW units, assess protection and metering for the entire installation at the connection point. On the PV side, both larger ESA models have two trackers with one string each and two with two strings each. The 50 kW ET has two strings per tracker across all four inputs. Record the proposed string allocation before comparing the total DC input power."
+    },
+    "de": {
+      "subtitle": "Vergleichen Sie AC-Leistung, PV-Eingänge und Batteriespannung der ESA-Leistungsmodule mit dem 50-kW-Wechselrichter der ET-Serie. Für den GW50K-ET-10 liegen getrennte Einheitenzertifikate für Nieder- und Mittelspannung vor.",
+      "rows": {
+        "DE-Netzschwelle (zNAS / 44 A)": {
+          "label": "Netzabgabe je Gerät",
+          "values": [
+            "15 kVA · 21,8 A bei 400 V",
+            "29,999 kVA · 43,5 A bei 400 V",
+            "30 kVA · 43,5 A bei 400 V",
+            "50 kVA Nennleistung · 72,5 A bei 400 V"
+          ]
+        }
+      },
+      "engineering_takeaway": "Wenn 50 kW Entladeleistung gefordert sind, ist auch die Schrankauswahl entscheidend. Laut GoodWe steht die volle Leistung mit dem LX C138-10 oder LX C156-10 zur Verfügung. Der LX C101-10 und der LX C120-10 begrenzen die Leistung. BAT-AC-Schränke erfordern mindestens die ARM-Firmwareversion 10 am Wechselrichter. Bei den Geräten mit 29,999 und 30 kW richten sich Netzschutz und Messkonzept nach der Gesamtanlage am Netzanschlusspunkt. Bei den beiden größeren ESA-Modellen nehmen zwei MPP-Tracker jeweils einen String und zwei weitere jeweils zwei Strings auf. Beim 50-kW-Gerät der ET-Serie sind an allen vier Trackern je zwei Strings vorgesehen. Halten Sie die geplante Aufteilung der Strings fest, bevor Sie die gesamte DC-Eingangsleistung vergleichen."
+    }
+  },
+  "goodwe-99-99k-vs-124-99k-etr": {
+    "en": {
+      "rows": {
+        "Rated / Max Apparent Power": {
+          "label": "Rated active power / maximum apparent power",
+          "values": [
+            "99.99 kW / 99.99 kVA",
+            "99.99 kW / 99.99 kVA",
+            "124.99 kW / 124.99 kVA",
+            "125 kW / 137.5 kVA"
+          ]
+        },
+        "DE 100 kW / 135 kW Threshold": {
+          "label": "Rated active power per inverter",
+          "values": [
+            "99.99 kW",
+            "99.99 kW",
+            "124.99 kW",
+            "125 kW"
+          ]
+        }
+      },
+      "subtitle": "The ET and ETR families use different battery voltage windows and PV inputs. Read their active power in kW and apparent power in kVA separately when preparing a German grid application.",
+      "engineering_takeaway": "The GW125K-ETR-G10 is rated at 125 kW active power. Its maximum apparent power of 137.5 kVA belongs in a separate field on the connection application. For a project assessed against a 135 kW active-power threshold, use the applicable active power of the complete installation. When pairing the ETR with the GW261.2-BAT-LCD-G10, GoodWe also specifies a PV string open-circuit voltage above 813 V."
+    },
+    "de": {
+      "rows": {
+        "Nenn- / Max. Scheinleistung": {
+          "label": "Nennwirkleistung / maximale Scheinleistung",
+          "values": [
+            "99,99 kW / 99,99 kVA",
+            "99,99 kW / 99,99 kVA",
+            "124,99 kW / 124,99 kVA",
+            "125 kW / 137,5 kVA"
+          ]
+        },
+        "DE 100-kW- / 135-kW-Schwelle": {
+          "label": "Nennwirkleistung je Wechselrichter",
+          "values": [
+            "99,99 kW",
+            "99,99 kW",
+            "124,99 kW",
+            "125 kW"
+          ]
+        }
+      },
+      "subtitle": "Die Baureihen ET und ETR unterscheiden sich bei Batteriespannung und PV-Eingängen. Für die Netzanschlussanfrage sind Wirkleistung in kW und Scheinleistung in kVA getrennt anzugeben.",
+      "engineering_takeaway": "Der GW125K-ETR-G10 hat eine Nennwirkleistung von 125 kW. Die maximale Scheinleistung von 137,5 kVA ist in der Netzanschlussanfrage separat auszuweisen. Für die Prüfung einer Wirkleistungsgrenze von 135 kW zählt die für die Gesamtanlage maßgebliche Wirkleistung. Bei der Kombination mit dem GW261.2-BAT-LCD-G10 verlangt GoodWe außerdem eine PV-String-Leerlaufspannung über 813 V."
+    }
+  },
+  "saj-h2-vs-hs3-vs-hs2": {
+    "en": {
+      "rows": {
+        "ZEREZ VDE 4105 Status": {
+          "label": "VDE 4105 certificate reference",
+          "values": [
+            "A3 50617818",
+            "A3 50617818",
+            "A3 50681505",
+            "A3 50586831"
+          ]
+        }
+      },
+      "engineering_takeaway": "Select SAJ H2-T3 when high PV string currents (40 A/MPPT), dual battery ports, or up to 29.999 kVA capacity are required; select HS3 for compact 1–8 module BU3 stacks with included DTSU666 metering. For a residential installation, list the battery modules, controller and meter for the selected model. The HS3 uses BU3-PRO modules, while the HS2 pairs BU2 modules with a BC2 controller. A design based on the HS3 meter package therefore needs a separate meter check when changed to an HS2."
+    },
+    "de": {
+      "rows": {
+        "ZEREZ VDE 4105 Status": {
+          "label": "Zertifikatsreferenz VDE 4105",
+          "values": [
+            "A3 50617818",
+            "A3 50617818",
+            "A3 50681505",
+            "A3 50586831"
+          ]
+        }
+      },
+      "engineering_takeaway": "Wählen Sie SAJ H2-T3 bei hohen Strangströmen (40 A/MPPT), zwei Batterieports oder 29,999 kVA Kleingewerbeleistung; wählen Sie HS3 für kompakte 1–8-Modul-BU3-Türme mit beiliegendem DTSU666. Halten Sie für das gewählte Modell die Batteriemodule, den Controller und den Zähler in der Stückliste fest. Der HS3 verwendet BU3-PRO-Module. Beim HS2 werden BU2-Module mit einem BC2-Controller kombiniert. Wird eine für den HS3 geplante Anlage auf den HS2 umgestellt, prüfen Sie den Lieferumfang des Zählers separat."
+    }
+  },
+  "ci-all-in-one-esa261-vs-chs2-vs-l260": {
+    "en": {
+      "rows": {
+        "Parallel Expansion Limit": {
+          "label": "Parallel expansion",
+          "values": [
+            "Up to 20 cabinets · 2.5 MW / 5.22 MWh",
+            "2–10 cabinets with eManager-C1 Pro",
+            "2–10 cabinets with eManager-C1 Pro",
+            "Up to 6 cabinets · 1.56 MWh"
+          ]
+        },
+        "DE VDE 4105 / 4110 & ZEREZ": {
+          "label": "Grid connection documents",
+          "values": [
+            "VDE 4105 and 4110/4120/4130 documents; ZEREZ entry",
+            "VDE 4105 document; VDE 4110 entry in ZEREZ",
+            "VDE 4105 document",
+            "German unit certificate to confirm"
+          ]
+        },
+        "Rated / Max AC Power": {
+          "label": "Rated active power and maximum AC output",
+          "values": [
+            "125 kW rated · 137.5 kW / 137.5 kVA maximum at 400 V",
+            "50 kW / 55.0 kVA",
+            "29.999 kW / 29.999 kVA",
+            "125 kW / 137.5 kW (110%)"
+          ]
+        }
+      },
+      "engineering_takeaway": "For an AC-coupled 261 kWh block, compare the GoodWe cabinet with the existing PV installation and transformer capacity. Eight units give about 2.09 MWh. GoodWe lists up to 20 units, or 2.5 MW / 5.22 MWh. The SAJ cabinets accept PV strings directly. For a German project using the L260-OMNI, obtain the applicable unit certificate for the proposed connection. For delivery planning, compare the assembled cabinet masses at the intended capacity. The SAJ range depends on the battery configuration. For storage sizing, use its usable energy column alongside the nominal capacity."
+    },
+    "de": {
+      "rows": {
+        "Parallelausbau": {
+          "label": "Parallelerweiterung",
+          "values": [
+            "Bis 20 Schränke · 2,5 MW / 5,22 MWh",
+            "2–10 Schränke mit eManager-C1 Pro",
+            "2–10 Schränke mit eManager-C1 Pro",
+            "Bis 6 Schränke · 1,56 MWh"
+          ]
+        },
+        "DE VDE 4105 / 4110 & ZEREZ": {
+          "label": "Netzanschlussunterlagen",
+          "values": [
+            "Unterlagen zu VDE 4105 und 4110/4120/4130 sowie ZEREZ-Eintrag",
+            "Unterlage zu VDE 4105, ZEREZ-Eintrag zu VDE 4110",
+            "Unterlage zu VDE 4105",
+            "Deutsches Einheitenzertifikat zu klären"
+          ]
+        },
+        "Nenn- / Max. AC-Leistung": {
+          "label": "Nennwirkleistung und maximale AC-Ausgangsleistung",
+          "values": [
+            "125 kW Nennleistung · maximal 137,5 kW / 137,5 kVA bei 400 V",
+            "50 kW / 55,0 kVA",
+            "29,999 kW / 29,999 kVA",
+            "125 kW / 137,5 kW (110 %)"
+          ]
+        }
+      },
+      "engineering_takeaway": "Für einen AC-gekoppelten Speicherblock mit 261 kWh sind der vorhandene PV-Wechselrichter und die Transformatorleistung maßgeblich. Acht GoodWe-Schränke ergeben rund 2,09 MWh. Das Datenblatt nennt bis zu 20 Geräte mit insgesamt 2,5 MW / 5,22 MWh. Die SAJ-Schränke nehmen PV-Strings direkt auf. Für ein deutsches Projekt mit dem L260-OMNI ist das zum geplanten Anschluss passende Einheitenzertifikat zu klären. Für die Anlieferung zählt das Schrankgewicht in der vorgesehenen Ausbaustufe. Bei den beiden SAJ-Geräten hängt es von der gewählten Batteriebestückung ab. Legen Sie bei der Dimensionierung die nutzbare Energie neben die Nennkapazität, damit die geplante Entladung auf dem richtigen Wert beruht."
+    }
+  },
+  "de-grid-threshold-twins-29-999-vs-30kva": {
+    "en": {
+      "subtitle": "Compare grid-side apparent power and current for a single inverter at 400 V. Protection and metering depend on the installation at the connection point.",
+      "rows": {
+        "External zNAS (> 30 kVA Rule)": {
+          "label": "Protection assessment at the connection point",
+          "values": [
+            "29.999 kVA per unit",
+            "30 kVA per unit",
+            "29.999 kVA per unit",
+            "29.999 kVA per unit"
+          ]
+        },
+        "Direct Meter Limit (≤ 44 A VDE 4100)": {
+          "label": "Metering design",
+          "values": [
+            "Check total site current and operator requirements",
+            "Check total site current and operator requirements",
+            "Check total site current and operator requirements",
+            "Check total site current and operator requirements"
+          ]
+        },
+        "ZEREZ & VDE 4105 Status": {
+          "label": "ZEREZ entry or VDE 4105 document",
+          "values": [
+            "Hosted PDF · ZE-XBO0-0GJE-0010",
+            "Hosted PDF · ZE-XBO0-0GJE-0011",
+            "VDE 4105 certificate A3 50617818",
+            "Hosted PDF · ZE-XD9R-FHK0-0001"
+          ]
+        }
+      },
+      "engineering_takeaway": "The GoodWe units differ by 0.001 kVA in grid-side apparent power, yet both specify 43.5 A at 400 V. Record the exact model and the sum of the connected units when checking central interface protection. Use the site current, meter position and local operator requirements to assess direct metering. The separate SAJ CHS2-30K-T4-X variant reaches 33.0 kVA and 47.9 A, so its figures cannot be substituted for the 29.9K model."
+    },
+    "de": {
+      "subtitle": "Vergleichen Sie netzseitige Scheinleistung und Strom je Wechselrichter bei 400 V. Für Schutz- und Messkonzept ist die Anlage am Netzanschlusspunkt maßgeblich.",
+      "rows": {
+        "Externer zNAS (> 30 kVA)": {
+          "label": "Beurteilung des Netzschutzes am Anschlusspunkt",
+          "values": [
+            "29,999 kVA je Gerät",
+            "30 kVA je Gerät",
+            "29,999 kVA je Gerät",
+            "29,999 kVA je Gerät"
+          ]
+        },
+        "Direktmessung (≤ 44 A VDE 4100)": {
+          "label": "Messkonzept",
+          "values": [
+            "Gesamtstrom und Vorgaben des Netzbetreibers prüfen",
+            "Gesamtstrom und Vorgaben des Netzbetreibers prüfen",
+            "Gesamtstrom und Vorgaben des Netzbetreibers prüfen",
+            "Gesamtstrom und Vorgaben des Netzbetreibers prüfen"
+          ]
+        },
+        "ZEREZ & VDE 4105 Status": {
+          "label": "ZEREZ-Eintrag oder Unterlage zu VDE 4105",
+          "values": [
+            "PDF online · ZE-XBO0-0GJE-0010",
+            "PDF online · ZE-XBO0-0GJE-0011",
+            "VDE-4105-Zertifikat A3 50617818",
+            "PDF online · ZE-XD9R-FHK0-0001"
+          ]
+        }
+      },
+      "engineering_takeaway": "Die GoodWe-Geräte unterscheiden sich bei der netzseitigen Scheinleistung um 0,001 kVA. Für beide sind 43,5 A bei 400 V angegeben. Für die Prüfung des zentralen NA-Schutzes zählen die genaue Gerätevariante und die Summe der angeschlossenen Einheiten. Für die Direktmessung sind Anlagenstrom, Zählerplatz und Vorgaben des Netzbetreibers zu prüfen. Die gesonderte Variante SAJ CHS2-30K-T4-X erreicht 33,0 kVA und 47,9 A und hat damit andere Anschlusswerte als das 29.9K-Modell."
+    }
+  }
+}
