@@ -9,8 +9,6 @@
  * @package Linker\Migrate
  */
 
-declare( strict_types = 1 );
-
 namespace Linker\Commerce\Migrate\Sf01;
 
 use Linker\Commerce\Mail\NativeTransaction;
