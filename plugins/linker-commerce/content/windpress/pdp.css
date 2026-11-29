@@ -295,6 +295,10 @@
 	line-height: 1.55;
 }
 
+#tv-storefront-pdp .pdp-designation:has(> .screen-reader-text:only-child) {
+	display: contents;
+}
+
 #tv-storefront-pdp .pdp-designation:empty {
 	display: none;
 }

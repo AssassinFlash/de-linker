@@ -2152,7 +2152,23 @@ final class ProductShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'esc_html__' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
-		$html = $this->pdp( true )->pdp_customs_logistics();
+		foreach ( array(
+			'pa_brand' => 'GoodWe',
+			'pa_model' => 'GW60K-STS-G10',
+		) as $taxonomy => $name ) {
+			WP_Mock::userFunction( 'get_the_terms' )->with( self::PDP, $taxonomy )->andReturn(
+				array(
+					(object) array(
+						'term_id' => 3,
+						'slug'    => strtolower( $name ),
+						'name'    => $name,
+					),
+				)
+			);
+		}
+		$pdp = $this->pdp( true );
+		$this->assertSame( '<span class="screen-reader-text">Static transfer switch</span>', $pdp->pdp_designation() );
+		$html = $pdp->pdp_customs_logistics();
 		$this->assertStringContainsString( '8537 10 98', $html );
 		$this->assertStringContainsString( 'Non-hazardous', $html );
 		$this->assertStringContainsString( 'delivery batch packing list', $html );

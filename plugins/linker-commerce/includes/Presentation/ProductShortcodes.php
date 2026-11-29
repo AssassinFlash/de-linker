@@ -974,7 +974,38 @@ final class ProductShortcodes {
 	public function pdp_designation( $atts = array() ): string {
 		unset( $atts );
 		$view = $this->current_view();
-		return null === $view ? '' : esc_html( (string) $view['designation'] );
+		if ( null === $view ) {
+			return '';
+		}
+		if ( '' !== $view['designation'] ) {
+			return esc_html( (string) $view['designation'] );
+		}
+
+		$id       = Materials::source_product_id( (int) $view['id'] );
+		$material = Materials::material_for_product( $id );
+		$kind     = $material['identity']['kind'] ?? '';
+		$model    = $material['identity']['model'] ?? '';
+		$label    = match ( true ) {
+			'BC2-HV1' === $model => __( 'B2 battery control unit', 'linker-commerce' ),
+			'ATS1-T63-A' === $model => __( 'Automatic transfer switch', 'linker-commerce' ),
+			'transfer_switch' === $kind => __( 'Static transfer switch', 'linker-commerce' ),
+			'meter' === $kind => __( 'Three-phase energy meter', 'linker-commerce' ),
+			'ems' === $kind => __( 'Energy management controller', 'linker-commerce' ),
+			'storage_system' === $kind => __( 'Commercial battery storage cabinet', 'linker-commerce' ),
+			in_array( $kind, array( 'battery_system', 'battery_module' ), true ) => __( 'Lithium-ion storage battery', 'linker-commerce' ),
+			default => '',
+		};
+		if ( in_array( $kind, array( 'hybrid_inverter', 'string_inverter' ), true ) ) {
+			$facts = SelectionFacts::for_product( $id );
+			$label = match ( $kind ) {
+				'hybrid_inverter' => 3 === $facts->phase ? __( 'Three-phase hybrid inverter', 'linker-commerce' ) : __( 'Hybrid inverter', 'linker-commerce' ),
+				'string_inverter' => 3 === $facts->phase ? __( 'Three-phase string inverter', 'linker-commerce' ) : __( 'String inverter', 'linker-commerce' ),
+			};
+			if ( is_numeric( $facts->ac_power_kw ) ) {
+				$label = Materials::de_number( (string) $facts->ac_power_kw ) . ' kW ' . $label;
+			}
+		}
+		return '' === $label ? '' : '<span class="screen-reader-text">' . esc_html( $label ) . '</span>';
 	}
 
 	/**
