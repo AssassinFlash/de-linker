@@ -2147,6 +2147,9 @@ final class ProductShortcodesTest extends TestCase {
 
 	/** The standalone STS has an equipment code and a batch-specific packing notice. */
 	public function test_customs_reference_uses_the_canonical_switchgear_model(): void {
+		WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'esc_html__' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
 		$html = $this->pdp( true )->pdp_customs_logistics();
