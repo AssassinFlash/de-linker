@@ -1,5 +1,5 @@
 <?php
-/** Native CookieYes 3.5.7 API signatures; static analysis only. */
+/** Native CookieYes 3.5.8 API signatures; static analysis only. */
 // phpcs:ignoreFile -- Vendor API signatures, matching wp-cli-stubs.php.
 namespace CookieYes\Lite\Includes {
     class Cache { public static function delete(string $group): void {} }
@@ -27,6 +27,7 @@ namespace CookieYes\Lite\Includes {
     class Store {
         public function __construct(mixed $data = '') {}
         public function save(): int { return 1; }
+        public function delete(): void {}
     }
     class Base_Controller {
         public static function get_instance(): static { return new static(); }
@@ -50,8 +51,14 @@ namespace CookieYes\Lite\Admin\Modules\Banners\Includes {
     }
 }
 namespace CookieYes\Lite\Admin\Modules\Cookies\Includes {
-    class Cookie extends \CookieYes\Lite\Includes\Store {}
+    class Cookie extends \CookieYes\Lite\Includes\Store {
+        /** @return array<string, string> */
+        public function get_duration(): array { return []; }
+    }
     class Cookie_Categories extends \CookieYes\Lite\Includes\Store {}
     class Category_Controller extends \CookieYes\Lite\Includes\Base_Controller {}
-    class Cookie_Controller extends \CookieYes\Lite\Includes\Base_Controller {}
+    class Cookie_Controller extends \CookieYes\Lite\Includes\Base_Controller {
+        /** @return \stdClass[] */
+        public function get_items_by_category(int|false $category = false): array { return []; }
+    }
 }
