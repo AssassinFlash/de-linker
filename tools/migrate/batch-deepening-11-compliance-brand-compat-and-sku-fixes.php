@@ -266,9 +266,17 @@ function write_fields( array $fields, bool $apply ): int {
 	}
 	$apply = 'apply' === $mode;
 	pause_batch_hooks();
-	list( $pages, $fields ) = NativeTransaction::run(
-		static fn(): array => array( write_pages( $pairs, $apply ), write_fields( $saved['fields'], $apply ) )
-	);
+	try {
+		list( $pages, $fields ) = NativeTransaction::run(
+			static fn(): array => array( write_pages( $pairs, $apply ), write_fields( $saved['fields'], $apply ) )
+		);
+	} finally {
+		// A rolled-back write must also expire the object cache outside the database transaction.
+		foreach ( array_keys( $saved['fields'] ) as $id ) {
+			clean_post_cache( (int) $id );
+		}
+		wp_cache_set_posts_last_changed();
+	}
 	if ( $pages ) {
 		foreach ( array_unique( array( 1000, (int) apply_filters( 'seopress_sitemaps_max_posts_per_sitemap', 1000 ) ) ) as $size ) {
 			delete_transient( 'seopress_sitemap_lastmod_all_page_' . $size );
@@ -276,4 +284,3 @@ function write_fields( array $fields, bool $apply ): int {
 	}
 	WP_CLI::success( sprintf( '%d changes (%d pages, %d catalog fields).', $pages + $fields, $pages, $fields ) );
 } )( $args ?? array() );
-
