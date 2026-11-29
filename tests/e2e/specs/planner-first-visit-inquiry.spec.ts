@@ -738,13 +738,18 @@ for (const lang of ['en', 'de'] as const) {
 				const files: Record<string, string> = {};
 				for (const [kind, label] of [
 					['pdf', de ? 'PDF herunterladen' : 'Download PDF'],
-					['csv', /CSV/i],
+					[
+						'csv',
+						de
+							? 'Stückliste herunterladen (CSV)'
+							: 'Download bill of materials (CSV)',
+					],
 				] as const) {
 					const waiting = page.waitForEvent('download');
 					await exports
 						.getByRole('button', {
 							name: label,
-							exact: typeof label === 'string',
+							exact: true,
 						})
 						.click();
 					const download = await waiting;
