@@ -31,7 +31,24 @@ final class CompatibilityMatrixPageTest extends TestCase {
 		$this->plain_text();
 		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
-		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://linker.test/inverter-battery-compatibility/' );
+		$path = 'https://linker.test/inverter-battery-compatibility/';
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing(
+			static fn ( $id = 0 ): string => $path . ( $id ? array(
+				11 => 'goodwe/',
+				12 => 'saj/',
+				13 => 'pylontech/',
+			)[ $id ] : '' )
+		);
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturnUsing(
+			static function ( string $slug ) {
+				$ids = array(
+					'inverter-battery-compatibility/goodwe' => 11,
+					'inverter-battery-compatibility/saj' => 12,
+					'inverter-battery-compatibility/pylontech' => 13,
+				);
+				return isset( $ids[ $slug ] ) ? new \WP_Post( (object) array( 'ID' => $ids[ $slug ] ) ) : null;
+			}
+		);
 		WP_Mock::userFunction( 'get_locale' )->andReturn( 'en_US' );
 		$products = array();
 		foreach ( array(

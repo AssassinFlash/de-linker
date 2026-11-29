@@ -91,6 +91,87 @@ final class PageSchemaTest extends TestCase {
 		}
 	}
 
+	/**
+	 * The six child graphs use the same published model list and four FAQ answers as the visible page.
+	 *
+	 * @dataProvider manufacturer_pages
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @param string $brand Manufacturer slug.
+	 * @param string $lang Page language.
+	 */
+	public function test_manufacturer_compatibility_graph( string $brand, string $lang ): void {
+		$origin  = 'https://linker.test/';
+		$base    = 'de' === $lang ? $origin . 'de/wechselrichter-speicher-kompatibilitaet/' : $origin . 'inverter-battery-compatibility/';
+		$parent  = 'de' === $lang ? 20 : 10;
+		$page    = new WP_Post(
+			(object) array(
+				'ID'          => 50,
+				'post_type'   => 'page',
+				'post_parent' => $parent,
+				'post_name'   => $brand,
+			)
+		);
+		$title   = ucfirst( $brand ) . ' models';
+		$profile = \Linker\Commerce\Storefront\BrandCompatibilityProfiles::pages()[ $brand ];
+		$index   = \Mockery::mock( 'alias:Linker\Commerce\Products\CompatibilityIndex' );
+		$index->shouldReceive( 'manifest' )->once()->andReturn(
+			array(
+				'products' => array(
+					array(
+						'product_id'           => 1,
+						'brand'                => $profile['name'],
+						'model'                => 'Model Z',
+						'engineering_role'     => '',
+						'published_locale_ids' => array( 1, 21 ),
+						'locale_product_ids'   => array(
+							'en' => 1,
+							'de' => 21,
+						),
+					),
+				),
+			)
+		);
+		$index->shouldReceive( 'declarations' )->once()->andReturn( array( 'available' => true ) );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $page );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $id ): string => $id === $page ? $base . $brand . '/' : ( $parent === $id ? $base : $base . 'model-' . $id . '/' ) );
+		WP_Mock::userFunction( 'get_the_title' )->andReturn( $title );
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
+		WP_Mock::userFunction( 'pll_home_url' )->andReturn( 'de' === $lang ? $origin . 'de/' : $origin );
+		WP_Mock::userFunction( 'trailingslashit' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( $origin );
+		WP_Mock::userFunction( 'is_singular' )->andReturn( false );
+		WP_Mock::userFunction( 'is_page' )->andReturn( false );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'inverter-battery-compatibility' )->andReturn( new WP_Post( (object) array( 'ID' => 10 ) ) );
+		WP_Mock::userFunction( 'pll_get_post' )->with( 10, 'de' )->andReturn( 20 );
+		WP_Mock::userFunction( '__' )->andReturnArg( 0 );
+		WP_Mock::userFunction( '_x' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+		ob_start();
+		( new PageSchema() )->print_blocks();
+		$html = (string) ob_get_clean();
+		preg_match_all( '#<script[^>]*>(.*?)</script>#s', $html, $scripts );
+		$graph = array_column( array_map( static fn( $json ) => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $scripts[1] ), null, '@type' );
+		self::assertSame( $lang, $graph['WebPage']['inLanguage'] );
+		self::assertSame( 'ItemList', $graph['WebPage']['mainEntity']['@type'] );
+		self::assertSame( 1, $graph['WebPage']['mainEntity']['numberOfItems'] );
+		self::assertSame( $base . 'model-' . ( 'de' === $lang ? 21 : 1 ) . '/', $graph['WebPage']['mainEntity']['itemListElement'][0]['url'] );
+		self::assertSame( $base, $graph['BreadcrumbList']['itemListElement'][1]['item'] );
+		self::assertSame( $profile['name'], $graph['BreadcrumbList']['itemListElement'][2]['name'] );
+		self::assertSame( array_column( $profile[ $lang ]['faq'], 'question' ), array_column( $graph['FAQPage']['mainEntity'], 'name' ) );
+		self::assertSame( array_column( $profile[ $lang ]['faq'], 'answer' ), array_column( array_column( $graph['FAQPage']['mainEntity'], 'acceptedAnswer' ), 'text' ) );
+	}
+
+	/**
+	 * Both language editions of each child.
+	 *
+	 * @return list<array{string,string}>
+	 */
+	public static function manufacturer_pages(): array {
+		return array( array( 'goodwe', 'en' ), array( 'goodwe', 'de' ), array( 'saj', 'en' ), array( 'saj', 'de' ), array( 'pylontech', 'en' ), array( 'pylontech', 'de' ) );
+	}
+
 	/** Only visible FAQ questions become graph entities, even when the page contains other drawers. */
 	public function test_solution_faq_reads_only_visible_questions(): void {
 		$post = new WP_Post(

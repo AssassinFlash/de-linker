@@ -181,6 +181,13 @@ final class BrandCompatibilityPageTest extends TestCase {
 			self::assertSame( (float) $pairs, $xp->evaluate( 'count(//section[@id="residential-pairings"]//tbody/tr)' ) );
 			self::assertSame( 'pylontech' === $slug ? 0.0 : 1.0, $xp->evaluate( 'count(//section[@id="system-requirements"]//tbody/tr)' ) );
 			self::assertSame( 4.0, $xp->evaluate( 'count(//section[@id="brand-compat-faq"]/details)' ) );
+			if ( 'goodwe' === $slug ) {
+				self::assertStringContainsString( '30 kW / 63 A', $html );
+				self::assertStringContainsString( 'Not for DE · EHA-G20', $html );
+			} elseif ( 'saj' === $slug ) {
+				self::assertStringContainsString( '50 ms', $html );
+				self::assertStringContainsString( 'ZE-T3PX-NSO1', $html );
+			}
 			if ( 'pylontech' === $slug ) {
 				self::assertStringContainsString( '0 matched ZEREZ records', $html );
 				self::assertSame( '/pylon.pdf', $xp->evaluate( 'string(//section[@id="brand-compat-documents"]//a/@href)' ) );
