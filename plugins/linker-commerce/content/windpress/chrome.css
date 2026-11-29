@@ -228,6 +228,12 @@ body:has(#linker-faq-page, #linker-compare, #tv-storefront-pdp, #tv-blog-single-
 html:has(#linker-faq-page, #linker-compare, #tv-storefront-pdp, #tv-blog-single-v1, #service-redesign) {
   scroll-padding-block-end: 5rem;
 }
+@media (max-width:860px) {
+  #linker-faq-page .linker-library-main, #linker-compare, #linker-compatibility-matrix,
+  #linker-compliance-hub, #service-redesign, #tv-blog-single-v1 #tv-blog-single-related {
+    padding-block-end: calc(7rem + env(safe-area-inset-bottom));
+  }
+}
 @media (min-width:1280px){#tv-header-v2 .tv-mobile-navigation{display:none}}
 #tv-header-v2[data-tv-nav-folded="true"] .tv-mobile-navigation{display:block}
 @media (min-width:1280px){#tv-header-v2 #tv-mobile-toggle{display:none!important}}

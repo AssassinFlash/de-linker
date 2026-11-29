@@ -51,6 +51,8 @@ final class GridThresholdPairsTest extends TestCase {
 					$target = $ids[ $twin ] + ( 'de' === $lang ? 101 : 1 );
 					$html   = GridThresholdPairs::render( $sku, $lang );
 					self::assertStringContainsString( 'href="/product-' . $target . '/"', $html );
+					self::assertSame( 8, substr_count( $html, 'data-label="' ) );
+					self::assertSame( 4, substr_count( $html, '<td class="lk-gt-current"' ) );
 					self::assertStringContainsString( GridThresholdPairs::badge( $twin, $lang ), $html );
 				}
 			}

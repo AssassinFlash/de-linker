@@ -271,6 +271,7 @@ def page_nodes(value: object) -> list[dict[str, Any]]:
         "CollectionPage",
         "ItemPage",
         "Product",
+        "TechArticle",
         "WebPage",
     }
     found: list[dict[str, Any]] = []
@@ -292,6 +293,16 @@ def required_types(url: str) -> frozenset[str]:
     path = urllib.parse.urlsplit(url).path
     if path in {"/faq-download/", "/de/faq-dokumente/"}:
         return frozenset({"CollectionPage", "FAQPage", "BreadcrumbList", "DataCatalog"})
+    compliance_roots = ("/eu-grid-compliance/", "/de/eu-netzkonformitaet/")
+    if path in compliance_roots:
+        return frozenset({"CollectionPage", "BreadcrumbList", "ItemList", "FAQPage"})
+    if path.startswith(compliance_roots):
+        return frozenset({"TechArticle", "BreadcrumbList", "FAQPage"})
+    if re.fullmatch(
+        r"/(?:inverter-battery-compatibility|de/wechselrichter-speicher-kompatibilitaet)/(?:goodwe|saj|pylontech)/",
+        path,
+    ):
+        return frozenset({"WebPage", "BreadcrumbList", "ItemList", "FAQPage"})
     if path in {"/blog/", "/de/blog/"}:
         return frozenset({"CollectionPage", "BreadcrumbList"})
     if path.startswith(("/category/", "/de/kategorie/")):

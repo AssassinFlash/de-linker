@@ -341,7 +341,7 @@ final class RedirectsTest extends TestCase {
 	public function test_the_maps_load_with_the_ticket_counts(): void {
 		$maps = Redirects::maps();
 		$this->assertNotNull( $maps );
-		$this->assertCount( 309, $maps['products'] );
+		$this->assertCount( 310, $maps['products'] );
 		$this->assertCount( 33, $maps['categories'] );
 		$this->assertCount( 31, $maps['retired_tools'] );
 		$this->assertSame( array( 'checkout', 'kasse' ), $maps['checkout']['slugs'] );

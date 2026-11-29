@@ -117,11 +117,11 @@ final class GridThresholdPairs {
 			. ( $de ? 'Modellvergleich' : 'Model comparison' ) . '</p><h2 id="lk-gt-heading" class="pdp-section-title">'
 			. ( $de ? 'Netzanschluss-Schwellenwert im Vergleich' : 'Grid-Threshold Selection Note' ) . '</h2><p>' . esc_html( self::NOTES[ $topic ][ (int) $de ] )
 			. '</p><div class="lk-grid-threshold-scroll"><table class="lk-grid-threshold-table"><thead><tr><th scope="col">'
-			. ( $de ? 'Datenblattwert' : 'Datasheet rating' ) . '</th><th scope="col"><small>' . ( $de ? 'Dieses Modell' : 'Current model' ) . '</small>'
+			. ( $de ? 'Datenblattwert' : 'Datasheet rating' ) . '</th><th scope="col" class="lk-gt-current"><small>' . ( $de ? 'Dieses Modell' : 'Current model' ) . '</small>'
 			. esc_html( $current[0] ) . '</th><th scope="col">' . esc_html( $twin[0] ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as list( $label, $a, $b ) ) {
-			$html .= '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $de ? str_replace( '.', ',', $a ) : $a )
-				. '</td><td>' . esc_html( $de ? str_replace( '.', ',', $b ) : $b ) . '</td></tr>';
+			$html .= '<tr><th scope="row">' . esc_html( $label ) . '</th><td class="lk-gt-current" data-label="' . esc_attr( $current[0] ) . '">' . esc_html( $de ? str_replace( '.', ',', $a ) : $a )
+				. '</td><td data-label="' . esc_attr( $twin[0] ) . '">' . esc_html( $de ? str_replace( '.', ',', $b ) : $b ) . '</td></tr>';
 		}
 		$detail = $twin[0] . ' (' . self::badge( $current[4], $lang ) . ')';
 		return $html . '</tbody></table></div><a class="lk-grid-threshold-link" href="' . esc_url( $url ) . '">'

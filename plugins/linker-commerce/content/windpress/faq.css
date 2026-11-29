@@ -344,10 +344,9 @@
 	#linker-faq-page .lk-toolkit-band { grid-template-columns: minmax(0,1fr); grid-template-areas: "heading" "cards" "note"; gap: 16px; }
 	#linker-faq-page .linker-library-searchbox { margin-bottom: 32px; }
 	#linker-faq-page .lk-toolkit-card { padding: 24px; }
-	#linker-faq-page li[data-t] { grid-template-columns: minmax(0,1fr) auto; column-gap: 4px; padding: 10px 14px; }
-	#linker-faq-page li[data-t] > a:first-child { grid-column: 1/-1; }
-	#linker-faq-page li[data-t] > i { grid-column: 2; grid-row: 2; }
-	#linker-faq-page li[data-t] > p { grid-column: 1; grid-row: 2; }
+	#linker-faq-page .lk-file-links { flex-direction: column; align-items: stretch; }
+	#linker-faq-page .lk-file-links a { align-self: flex-start; }
+	#linker-faq-page li[data-t] { grid-template-columns: minmax(0,1fr); gap: 4px; padding: 10px 14px; }
 }
 
 #linker-faq-page .linker-library-layout { display: block; }

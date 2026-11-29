@@ -48,7 +48,7 @@
 		"src/genie/components/catalog.css": "bfe2e2ab75795c61f0b72613b592a686fb88f5b0f5a6af0f5fb0f5996ae5fbc2",
 		"src/genie/components/genie-title.css": "481e0375209c6fd40f527bf1aa4bfa7fc22830c08587f85dc3a0464506aa92d1",
 		"src/genie/config.ts": "bf9de4ec2b853dc9c68fb498a39641cfb7e5263f6687f5d801c0583325f2117f",
-		"src/genie/genie.css": "c743586968acdb30177b5c177ef0ba0ec2d804d0c48455ae74e71e797c3c55ec",
+		"src/genie/genie.css": "ba7da21758745f264ae0d7ef65f7ded5fc46b12474d77e83f365c475d6801499",
 		"src/genie/index.tsx": "c69c712c175b997d68d0871efab1184f91588dedd20404dcad67caf535c3c0ae",
 		"src/genie/publication.ts": "65f887fe219471a894ead5827ddb8f067e41ba5e518cccbad2796da7e3a0f987",
 		"src/genie/shared/blocks.ts": "fbc18facc28dcd747d8fb53c21cc068e79c20900f0830a3734006d2259339af1",
@@ -97,9 +97,9 @@
 		"webpack.config.js": "68f830fbaa2af399fdbb18774585ddf2fe02553d87db67c1d624c46fbc370e21"
 	},
 	"build": {
-		"build/genie-rtl.css": "64bfe47fd5259d92983f6b5116b1aa9d2cef17c88d8e39e78b1bc2fb4ea6b018",
-		"build/genie.asset.php": "e83a5fa93780340b7ffbdd04e0a69ae408ed0512d833228bd7d176ee2b212348",
-		"build/genie.css": "a3d0d608b5aaa807dfe50d6ad95ccb04496d04ca003075e39861ce9186c965de",
+		"build/genie-rtl.css": "4e6a75763ab312f2e83bce18c67b036b66194636c8ea5cdf1c8df36a73cf1b9d",
+		"build/genie.asset.php": "4c002b30dee61a75364710f62010e371d55b79b316c45900808aaac181d83fa6",
+		"build/genie.css": "5151b00a6735dfa57417bcb91039e2729726ff5fb8e2ef868f8634e07140d35e",
 		"build/genie.js": "02784818924d5dee1505b8576961e55f656ac4e6cc6f86d36fe8c8a1832268ad",
 		"build/hero-rtl.css": "928f09230487311960c3e6752a050fdc68b6a7dd687b1b21f1f247c619ed14a1",
 		"build/hero.asset.php": "e3791ffc01004a935c7745a11eb0514bfe28966177af4676a4792185ddaf7fc2",

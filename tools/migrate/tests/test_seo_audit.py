@@ -262,3 +262,30 @@ def test_rendered_labels_preserve_the_legacy_redirect_address() -> None:
         "https://de-linker.com/", '<a href="/design-canvas/">Design&nbsp;Canvas</a>'
     )
     assert fields["retired_labels"] == ["Design\xa0Canvas"]
+
+
+def test_engineering_hubs_require_the_visible_page_graph() -> None:
+    base = "https://de-linker.com"
+    types = audit_module.required_types
+    for root in ("/eu-grid-compliance/", "/de/eu-netzkonformitaet/"):
+        assert types(base + root) == {
+            "CollectionPage",
+            "ItemList",
+            "FAQPage",
+            "BreadcrumbList",
+        }
+        url = base + root + "zerez-id-nelev/"
+        assert types(url) == {"TechArticle", "FAQPage", "BreadcrumbList"}
+        node = {"@type": "TechArticle", "url": url}
+        assert audit_module.page_nodes({"@graph": [node]}) == [node]
+    for root in (
+        "/inverter-battery-compatibility/",
+        "/de/wechselrichter-speicher-kompatibilitaet/",
+    ):
+        for brand in ("goodwe", "saj", "pylontech"):
+            assert types(base + root + brand + "/") == {
+                "WebPage",
+                "ItemList",
+                "FAQPage",
+                "BreadcrumbList",
+            }

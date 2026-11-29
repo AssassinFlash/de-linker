@@ -1738,7 +1738,11 @@ body:has(dialog[open]) :is(.linker-genie, [data-linker-genie-peek]) {
 
 	.linker-genie {
 		right: 12px;
-		bottom: max(12px, env(safe-area-inset-bottom));
+		bottom: calc(16px + env(safe-area-inset-bottom));
+	}
+	.linker-genie .linker-genie-open {
+		padding: 0 14px 0 8px;
+		font-size: 13px;
 	}
 
 	.linker-genie:has([data-linker-genie-open][aria-expanded="true"]) {
