@@ -4,6 +4,14 @@
  * 1000/1280px match the discovery workspace bands; the prose measure is 68ch
  * so the three-column reference remains a reading page on wide screens.
  */
+/* Keep the headline on its first painted face when the article font arrives late. */
+@font-face {
+	font-family: "Linker Journal Title";
+	font-style: normal;
+	font-weight: 400;
+	font-display: optional;
+	src: url("/wp-content/plugins/linker-commerce/assets/fonts/dm-serif-display-400.woff2") format("woff2");
+}
 #tv-blog-single-v1 { color: var(--proto-ink-deep); background: var(--proto-neutral-50); font-family: var(--proto-font-sans); font-weight: 400; }
 #tv-blog-single-v1 :is(h1,h2,h3,p,ul,figure) { margin: 0; }
 #tv-blog-single-v1 a { color: var(--proto-teal-700); text-decoration: none; }
@@ -28,7 +36,7 @@
 #tv-blog-single-v1 .tv-blog-single-main-card { min-width: 0; background: #fff; }
 #tv-blog-single-v1 .reader-title { padding: var(--proto-space-6) var(--proto-space-6) var(--proto-space-5); }
 #tv-blog-single-v1 .tv-blog-single-meta-cats { display: flex; flex-wrap: wrap; gap: var(--proto-space-3); font-size: .75rem; font-weight: 500; line-height: 1.6; }
-#tv-blog-single-v1 .tv-blog-single-hero-title { margin-top: var(--proto-space-4); color: var(--proto-ink-deep); font: 400 clamp(2rem,3vw,2.75rem)/1.18 var(--proto-font-editorial); letter-spacing: -.02em; overflow-wrap: break-word; }
+#tv-blog-single-v1 .tv-blog-single-hero-title { margin-top: var(--proto-space-4); color: var(--proto-ink-deep); font: 400 clamp(2rem,3vw,2.75rem)/1.18 "Linker Journal Title", "DM Serif Display Fallback", Georgia, serif; letter-spacing: -.02em; overflow-wrap: break-word; }
 #tv-blog-single-v1 .reader-byline { display: flex; flex-wrap: wrap; gap: var(--proto-space-2) var(--proto-space-4); margin-top: var(--proto-space-5); color: var(--proto-neutral-500); font-size: .75rem; line-height: 1.6; }
 #tv-blog-single-v1 .reader-author-byline { text-decoration: underline; text-underline-offset: .2em; }
 #tv-blog-single-v1 .reader-author-byline:hover { color: var(--proto-teal-700); }
