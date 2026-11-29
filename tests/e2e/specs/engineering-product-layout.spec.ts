@@ -33,7 +33,7 @@ for (const path of solutions) {
 					: ((channel + 0.055) / 1.055) ** 2.4;
 			});
 			const luminance =
-				linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+				linear[0]! * 0.2126 + linear[1]! * 0.7152 + linear[2]! * 0.0722;
 			return 1.05 / (luminance + 0.05);
 		});
 		expect(contrastWithWhite).toBeGreaterThanOrEqual(6.9);
@@ -60,7 +60,7 @@ for (const width of [390, 1440]) {
 			const boxes = Array.from(el.children, (fact) =>
 				fact.getBoundingClientRect()
 			);
-			const last = boxes[boxes.length - 1];
+			const last = el.lastElementChild!.getBoundingClientRect();
 			return {
 				count: boxes.length,
 				lastWidth: last.width,
@@ -88,10 +88,10 @@ for (const width of [390, 1440]) {
 					})
 				);
 				expect(values.length).toBe(2);
-				expect(values[0].label).toBeTruthy();
-				expect(values[1].label).toBeTruthy();
-				expect(values[0].top).toBe(values[1].top);
-				expect(values[1].right).toBeLessThanOrEqual(width);
+				expect(values[0]!.label).toBeTruthy();
+				expect(values[1]!.label).toBeTruthy();
+				expect(values[0]!.top).toBe(values[1]!.top);
+				expect(values[1]!.right).toBeLessThanOrEqual(width);
 			}
 		}
 	});
