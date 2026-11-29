@@ -2,13 +2,15 @@
 /**
  * Publish the engineering pages and correct the catalog fields in one transaction.
  *
- * wp eval-file batch-deepening-11-compliance-brand-compat-and-sku-fixes.php snapshot > before.json
+ * Usage: wp eval-file batch-deepening-11-compliance-brand-compat-and-sku-fixes.php snapshot > before.json
  * wp eval-file batch-deepening-11-compliance-brand-compat-and-sku-fixes.php apply|restore before.json
  *
  * @package Linker\Migrate
  */
 
 namespace Linker\Commerce\Migrate\Deepening11;
+
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- WP-CLI prints native error messages, product IDs, and the selected page paths.
 
 use Linker\Commerce\Mail\NativeTransaction;
 use Linker\Commerce\Products\Publication\Module as PublicationModule;
@@ -41,7 +43,7 @@ function definitions(): array {
 	unset( $pair );
 	foreach ( BrandCompatibilityProfiles::pages() as $brand => $pair ) {
 		foreach ( array( 'en', 'de' ) as $lang ) {
-			$page = $pair[ $lang ];
+			$page                     = $pair[ $lang ];
 			$pairs[ $brand ][ $lang ] = array(
 				'slug'      => $brand,
 				'title'     => $page['title'],
@@ -55,7 +57,12 @@ function definitions(): array {
 	return $pairs;
 }
 
-/** Use the native SEOPress values for each page and its social previews. */
+/**
+ * SEOPress metadata shared by search and social previews.
+ *
+ * @param array<string,string> $page Localized page definition.
+ * @return array<string,string>
+ */
 function page_meta( array $page ): array {
 	return array(
 		'_wp_page_template'              => 'page-templates/empty.php',
@@ -68,11 +75,23 @@ function page_meta( array $page ): array {
 	);
 }
 
+/**
+ * Native parent and child path for one language edition.
+ *
+ * @param array<string,string> $page Localized page definition.
+ */
 function page_path( array $page ): string {
 	return ltrim( $page['parent'] . '/' . $page['slug'], '/' );
 }
 
-/** Preserve the byte value, multiplicity and original IDs of the affected metadata. */
+/**
+ * Read the exact rows needed to restore a product field.
+ *
+ * @param int    $id Woo product post ID.
+ * @param string $key Native metadata name.
+ * @return array<int,array<string,string>>
+ * @throws RuntimeException When the database read fails.
+ */
 function meta_rows( int $id, string $key ): array {
 	global $wpdb;
 	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT meta_id,meta_value FROM {$wpdb->postmeta} WHERE post_id=%d AND meta_key=%s ORDER BY meta_id", $id, $key ), ARRAY_A );
@@ -82,6 +101,12 @@ function meta_rows( int $id, string $key ): array {
 	return $rows;
 }
 
+/**
+ * Capture the fields and verify that the new page paths are free.
+ *
+ * @param array $pairs Page definitions in parent-first order.
+ * @throws RuntimeException When a target page already exists.
+ */
 function snapshot( array $pairs ): array {
 	foreach ( $pairs as $pair ) {
 		foreach ( $pair as $page ) {
@@ -99,9 +124,13 @@ function snapshot( array $pairs ): array {
 			);
 		}
 	}
-	return array( 'home' => get_option( 'home' ), 'fields' => $fields );
+	return array(
+		'home'   => get_option( 'home' ),
+		'fields' => $fields,
+	);
 }
 
+/** Use the native translator to record the existing German edition. */
 function translator(): Translator {
 	$languages = new Languages();
 	$tokenizer = new HtmlTokenizer();
@@ -110,6 +139,7 @@ function translator(): Translator {
 	return new Translator( $languages, new Planner( new Segmenter( $tokenizer ), new Aligner() ), new Fields(), new State(), DeepSeekClient::from_environment( $rules ), new Validator( $rules ), new Twins( $languages, $links, new Projection( $languages ) ), $links );
 }
 
+/** The batch writes both the reviewed translations and the associated document bindings. */
 function pause_batch_hooks(): void {
 	global $wp_filter;
 	foreach ( array( 'pre_post_update', 'wp_after_insert_post' ) as $hook ) {
@@ -131,7 +161,13 @@ function pause_batch_hooks(): void {
 	}
 }
 
-/** A retry only adopts a page when its native path, text, language and metadata agree. */
+/**
+ * Find the published page that matches the reviewed edition.
+ *
+ * @param array<string,string> $page Expected page fields.
+ * @param string               $lang Edition language.
+ * @throws RuntimeException When an existing page differs from the reviewed content.
+ */
 function page_id( array $page, string $lang ): int {
 	$post = get_page_by_path( page_path( $page ), OBJECT, 'page' );
 	if ( ! $post ) {
@@ -148,6 +184,13 @@ function page_id( array $page, string $lang ): int {
 	return (int) $post->ID;
 }
 
+/**
+ * Create the localized edition under its native parent.
+ *
+ * @param array<string,string> $page Reviewed page fields.
+ * @param string               $lang Edition language.
+ * @throws RuntimeException When the parent, insertion or readback fails.
+ */
 function create_page( array $page, string $lang ): int {
 	$parent = '' === $page['parent'] ? null : get_page_by_path( $page['parent'], OBJECT, 'page' );
 	if ( '' !== $page['parent'] && ( ! $parent || pll_get_post_language( $parent->ID ) !== $lang ) ) {
@@ -177,6 +220,13 @@ function create_page( array $page, string $lang ): int {
 	return $id;
 }
 
+/**
+ * Create and pair the editions, or remove them in child-first order.
+ *
+ * @param array $pairs The eight reviewed pairs.
+ * @param bool  $apply Publish the pages when true, restore their absence otherwise.
+ * @throws RuntimeException When the translation or deletion fails.
+ */
 function write_pages( array $pairs, bool $apply ): int {
 	$service = translator();
 	$count   = 0;
@@ -213,6 +263,13 @@ function write_pages( array $pairs, bool $apply ): int {
 	return $count;
 }
 
+/**
+ * Write or restore exactly the catalog fields captured by the snapshot.
+ *
+ * @param array $fields Target values and original database rows grouped by product ID.
+ * @param bool  $apply Set the reviewed values when true, restore original rows otherwise.
+ * @throws RuntimeException When a field was concurrently edited, cannot be written or fails readback.
+ */
 function write_fields( array $fields, bool $apply ): int {
 	global $wpdb;
 	$count = 0;
@@ -233,7 +290,13 @@ function write_fields( array $fields, bool $apply ): int {
 			} else {
 				delete_post_meta( $id, $key );
 				foreach ( $before as $row ) {
-					if ( false === $wpdb->insert( $wpdb->postmeta, $row + array( 'post_id' => $id, 'meta_key' => $key ) ) ) {
+					if ( false === $wpdb->insert(
+						$wpdb->postmeta,
+						$row + array(
+							'post_id'  => $id,
+							'meta_key' => $key, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Restore a captured metadata row by its original ID.
+						)
+					) ) {
 						throw new RuntimeException( "Cannot restore $key on post $id." );
 					}
 				}
@@ -260,7 +323,7 @@ function write_fields( array $fields, bool $apply ): int {
 	if ( ! in_array( $mode, array( 'apply', 'restore' ), true ) || empty( $args[1] ) ) {
 		WP_CLI::error( 'Use snapshot or apply|restore <snapshot.json>.' );
 	}
-	$saved = json_decode( (string) file_get_contents( $args[1] ), true, 512, JSON_THROW_ON_ERROR );
+	$saved = json_decode( (string) file_get_contents( $args[1] ), true, 512, JSON_THROW_ON_ERROR ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Private local pre-image.
 	if ( get_option( 'home' ) !== $saved['home'] ) {
 		WP_CLI::error( 'Snapshot belongs to a different installation.' );
 	}
@@ -278,7 +341,7 @@ function write_fields( array $fields, bool $apply ): int {
 		wp_cache_set_posts_last_changed();
 	}
 	if ( $pages ) {
-		foreach ( array_unique( array( 1000, (int) apply_filters( 'seopress_sitemaps_max_posts_per_sitemap', 1000 ) ) ) as $size ) {
+		foreach ( array_unique( array( 1000, (int) apply_filters( 'seopress_sitemaps_max_posts_per_sitemap', 1000 ) ) ) as $size ) { // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- SEOPress's native sitemap page size.
 			delete_transient( 'seopress_sitemap_lastmod_all_page_' . $size );
 		}
 	}
