@@ -94,10 +94,11 @@ final class WindPressPageStylesTest extends TestCase {
 			'custom showcase'          => array( '', '<section id="configurator-showcase">', '', array(), array( 'home-configurator.css' ) ),
 
 			'product category'         => array( 'is_product_taxonomy', '', '', array( 'model-links.css', 'products-mounts.css', 'products.css', 'storefront.css' ), array() ),
-			'matrix body'              => array( '', '[linker_compatibility_matrix]', '', array( 'compatibility-matrix.css' ), array() ),
+			'matrix body'              => array( '', '[linker_compatibility_matrix]', '', array( 'compatibility-matrix.css', 'model-links.css' ), array() ),
 			'matrix link only'         => array( '', '[linker_compatibility_matrix_link]', '', array(), array() ),
 			'translated FAQ'           => array( '', '', '<div id="linker-faq-page">', array( 'faq.css' ), array() ),
 			'product detail'           => array( 'product', '', '', array( 'pdp.css', 'model-links.css', 'storefront.css' ), array() ),
+			'solution engineering'     => array( '', '[linker_solution_matrices scope="hub"]', '', array(), array( 'solution-matrices.css' ) ),
 			'solution product links'   => array( '', '[linker_solution_products scope="utility"]', '', array( 'model-links.css' ), array() ),
 			'native search'            => array( 'is_search', '', '', array( 'blog-search.css' ), array( 'journal.css' ) ),
 			'account endpoint'         => array( 'is_account_page', '', '', array( 'account.css', 'auth.css', 'storefront.css' ), array() ),
