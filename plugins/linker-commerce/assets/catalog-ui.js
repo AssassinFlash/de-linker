@@ -52,6 +52,9 @@
 					var existing = sidebar.querySelector('.frange input[type="number"][name="' + field.name + '"]');
 					if (existing) field.replaceWith(existing);
 				});
+				var hub = document.querySelector('.wb-hub-context');
+				var nextHub = source.content.querySelector('.wb-hub-context');
+				if (hub && nextHub) hub.replaceWith(nextHub);
 				listing.replaceWith(result);
 				sidebar.replaceChildren(...filters.childNodes);
 				if (focused) {

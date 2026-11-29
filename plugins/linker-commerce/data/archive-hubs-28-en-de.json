@@ -1,0 +1,2758 @@
+{
+  "schema_version": "1.0",
+  "verified_date": "2026-11-28",
+  "source_feed_generated_at": "2026-11-28T12:05:48+00:00",
+  "coverage": {
+    "category_pairs": 10,
+    "brand_pairs": 4,
+    "total_localized_pages": 28,
+    "total_active_skus": 91
+  },
+  "categories": [
+    {
+      "pair_id": "cat-inverters",
+      "taxonomy": "product_cat",
+      "parent_slug": null,
+      "slug_en": "inverters",
+      "slug_de": "wechselrichter",
+      "url_en": "https://de-linker.com/product-category/inverters/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/wechselrichter/",
+      "portfolio_facts": {
+        "active_sku_count": 45,
+        "product_family_count": 27,
+        "brands": [
+          "GoodWe",
+          "SAJ"
+        ],
+        "power_span_kw": "3–125 kW AC (6–250 kW max PV DC)",
+        "voltage_window_v": "180–1000 V DC battery / up to 1100 V DC PV",
+        "phases": [
+          1,
+          3
+        ],
+        "ip_ratings": [
+          "IP65",
+          "IP66"
+        ],
+        "cn_2026_code": "8504 40 84",
+        "adr_class": "Non-dangerous goods",
+        "representative_models": [
+          {
+            "model": "GW10K-ETA-G20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW10KETAG20",
+            "product_id": 3556,
+            "url": "https://de-linker.com/product/goodwe-esa-gw10k-eta-g20-10-kw-three-phase-all-in-one/"
+          },
+          {
+            "model": "GW29.999K-ETA-G20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW29999KETAG20",
+            "product_id": 6517,
+            "url": "https://de-linker.com/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/"
+          },
+          {
+            "model": "GW50K-ET-10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW50KET10",
+            "product_id": 1945,
+            "url": "https://de-linker.com/product/goodwe-gw50k-et-10/"
+          },
+          {
+            "model": "GW99.99K-ET-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW9999KETG10",
+            "product_id": 1947,
+            "url": "https://de-linker.com/product/goodwe-gw99-99k-et-g10/"
+          },
+          {
+            "model": "GW124.99K-ETR-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW12499KETRG10",
+            "product_id": 6511,
+            "url": "https://de-linker.com/product/goodwe-gw124-99k-etr-g10-124-99-kw-three-phase-hybrid-inverter/"
+          },
+          {
+            "model": "GW120K-HT",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW120KHT",
+            "product_id": 9340,
+            "url": "https://de-linker.com/product/goodwe-gw120k-ht/"
+          },
+          {
+            "model": "H2-30K-T3-DE",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-H230KT3DE",
+            "product_id": 1181,
+            "url": "https://de-linker.com/product/saj-h2-30k-t3-de/"
+          },
+          {
+            "model": "HS3-10K-T2-W/G-PX",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-HS310KT2WP",
+            "product_id": 2199,
+            "url": "https://de-linker.com/product/saj-hs3-10k-t2-w-p/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "HYBRID & STRING INVERTERS · 3–125 KW",
+        "h1": "Inverters",
+        "meta_description": "45 active GoodWe and SAJ hybrid and string inverters from 3 to 125 kW AC with VDE-AR-N 4105/4110 threshold sizing, ZEREZ verification, and datasheet links.",
+        "hero_lead": "Select three-phase hybrid, all-in-one, and commercial PV string inverters across 45 active GoodWe and SAJ models spanning 3 to 125 kW AC and up to 250 kW DC array input. Residential and small-commercial three-phase builds center on GoodWe ESA ETA-G20 (5–30 kW, 700–950 V battery bus) alongside SAJ HS2, HS3, and H2 (5–30 kW, 180–800 V). Dedicated German grid-threshold models—GW29.999K-ETA-G20 and H2-30K-T3-DE—stay at or below 30 kVA and 44 A to avoid external central grid protection and transformer metering. For industrial rooftops, GoodWe ET-10 (50 kW), ET-G10 (75–100 kW), ETR-G10 (80–125 kW), and HT 1100 V string inverters (100–120 kW) map directly to VDE-AR-N 4105 and 4110 thresholds, including GW99.99K and GW124.99K ratings below 100 kW and 135 kW. Every unit includes verified datasheet links and EU customs code 8504 40 84.",
+        "kpi_pills": [
+          {
+            "value": "45 SKUs",
+            "label": "Active inverter models"
+          },
+          {
+            "value": "3–125 kW",
+            "label": "Rated AC output span"
+          },
+          {
+            "value": "180–1000 V",
+            "label": "HV battery bus range"
+          },
+          {
+            "value": "4105 / 4110",
+            "label": "German grid-code tiers"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "≤ 30 kVA zNAS-Free Twins",
+            "anchor_or_url": "/compare-products/?ids=6517,6518,1181,1959",
+            "filter_hint": "threshold-30kva"
+          },
+          {
+            "label": "50–125 kW C&I Hybrids",
+            "anchor_or_url": "/product-category/inverters/?power_band=ci",
+            "filter_hint": "ci-hybrid"
+          },
+          {
+            "label": "100–120 kW PV String (HT)",
+            "anchor_or_url": "/product/goodwe-gw100k-ht/",
+            "filter_hint": "pv-string"
+          },
+          {
+            "label": "Compatibility Matrix",
+            "anchor_or_url": "/compatibility-matrix/",
+            "filter_hint": "compatibility"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Which inverters stay below Germany's 30 kVA external zNAS and 44 A direct-metering limits?",
+            "answer": "GoodWe GW29.999K-ETA-G20 (29.999 kVA, 43.5 A at 400 V) and SAJ H2-30K-T3-DE (29.999 kVA, 43.4 A at 400 V) are rated specifically to stay within internal grid-protection limits up to 30 kVA and direct metering up to 44 A per VDE-AR-N 4100. Always confirm cumulative site inverter capacity with the local DSO."
+          },
+          {
+            "question": "When do commercial inverters trigger VDE-AR-N 4110 and a plant certificate?",
+            "answer": "Under German grid rules, any medium-voltage connection or cumulative site generation at or above 135 kW triggers VDE-AR-N 4110 and an accredited E.15 plant certificate. GoodWe GW50K-ET-10, ET-G10 (75–100 kW), and HT 1100 V hold hosted VDE-AR-N 4110 certificates, while GW124.99K-ETR-G10 stays below 135 kW for single-unit low-voltage projects and ETR-G10 carries a ZEREZ prototype confirmation valid until August 2028."
+          },
+          {
+            "question": "Can GoodWe single-phase EHA-G20 inverters be specified for German grid-tied installations?",
+            "answer": "No. The six GoodWe EHA-G20 single-phase units (3–10 kW) currently carry no hosted VDE-AR-N 4105 certificate and have no German ZEREZ registration. In addition, models from 5 to 10 kVA exceed Germany's 4.6 kVA single-phase unbalance ceiling. Specify three-phase ETA-G20 or SAJ H2/HS2/HS3 models for German projects."
+          },
+          {
+            "question": "Do all hybrid inverters above 4.2 kW fall under EnWG § 14a controllable-load rules?",
+            "answer": "Yes. Per Federal Network Agency ruling BK6-22-300 (Section 2.4.4), any storage inverter with technical grid-charging capability above 4.2 kW falls under § 14a EnWG even if software-limited to solar-only charging. Pair inverters with EzManager3000, SEC3000C, or eManager-C1 Pro for compliant control integration."
+          },
+          {
+            "question": "How are net B2B pricing, availability, and delivery terms confirmed?",
+            "answer": "Technical figures on archive pages are non-binding engineering references. Verified trade partners receive net EUR pricing, project availability, freight terms (EXW Barleben or DAP site by agreement), and delivery schedules exclusively in a formal written project quotation."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "HYBRID- & STRING-WECHSELRICHTER · 3–125 KW",
+        "h1": "Wechselrichter",
+        "meta_description": "45 aktive GoodWe- und SAJ-Hybrid- sowie String-Wechselrichter von 3 bis 125 kW AC mit VDE-AR-N 4105/4110-Schwellenwerten, ZEREZ-Referenz und Datenblättern.",
+        "hero_lead": "Wählen Sie aus 45 aktiven GoodWe- und SAJ-Wechselrichtern zwischen 3 und 125 kW AC-Nennleistung sowie bis zu 250 kW PV-Eingangsleistung für Wohn-, Gewerbe- und Industriedächer. Im dreiphasigen Wohn- und Kleingewerbesegment stehen GoodWe ESA ETA-G20 (5–30 kW, 700–950 V Batteriebus) sowie SAJ HS2, HS3 und H2 (5–30 kW, 180–800 V) bereit. Spezielle Schwellenwert-Varianten wie GW29.999K-ETA-G20 und H2-30K-T3-DE bleiben bei 29,999 kVA und unter 44 A, sodass im Einzelsystem weder externer zentraler NA-Schutz noch Wandlermessung anfallen. Für gewerbliche Dachanlagen decken GoodWe ET-10 (50 kW), ET-G10 (75–100 kW), ETR-G10 (80–125 kW) sowie die reinen PV-String-Wechselrichter HT 1100 V (100–120 kW) die Grenzen der VDE-AR-N 4105 und 4110 ab – inklusive GW99.99K unter 100 kW und GW124.99K unter 135 kW. Alle Modelle enthalten geprüfte Hersteller-Datenblätter sowie den EU-Zollcode 8504 40 84 für Ihre Projektplanung.",
+        "kpi_pills": [
+          {
+            "value": "45 Modelle",
+            "label": "Aktive Wechselrichter-SKUs"
+          },
+          {
+            "value": "3–125 kW",
+            "label": "AC-Nennleistungsbereich"
+          },
+          {
+            "value": "180–1000 V",
+            "label": "HV-Batteriespannungsfenster"
+          },
+          {
+            "value": "4105 / 4110",
+            "label": "VDE-Netzanschlussklassen"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "≤ 30 kVA ohne zNAS",
+            "anchor_or_url": "/de/produkte-vergleichen/?ids=6517,6518,1181,1959",
+            "filter_hint": "threshold-30kva"
+          },
+          {
+            "label": "50–125 kW Gewerbe-Hybride",
+            "anchor_or_url": "/de/produkt-kategorie/wechselrichter/?power_band=ci",
+            "filter_hint": "ci-hybrid"
+          },
+          {
+            "label": "100–120 kW PV-String (HT)",
+            "anchor_or_url": "/de/produkt/goodwe-gw100k-ht/",
+            "filter_hint": "pv-string"
+          },
+          {
+            "label": "Kompatibilitätsliste",
+            "anchor_or_url": "/de/kompatibilitaetsmatrix/",
+            "filter_hint": "compatibility"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Welche Wechselrichter bleiben unter 30 kVA (zNAS) und 44 A (Direktmessung)?",
+            "answer": "GoodWe GW29.999K-ETA-G20 (29,999 kVA, 43,5 A bei 400 V) und SAJ H2-30K-T3-DE (29,999 kVA, 43,4 A bei 400 V) halten sowohl die 30-kVA-Grenze für den internen NA-Schutz als auch die 44-A-Dauerstromgrenze der VDE-AR-N 4100 ein. Maßgeblich bleibt stets die Gesamtleistung aller Erzeugungsanlagen am Hausanschluss."
+          },
+          {
+            "question": "Ab welcher Leistung gilt die VDE-AR-N 4110 mit Anlagenzertifikat?",
+            "answer": "Bei Mittelspannungsanschluss oder ab 135 kW summierter Wirkleistung am Netzanschlusspunkt greift die VDE-AR-N 4110 inklusive E.15-Anlagenzertifikat. GoodWe GW50K-ET-10, ET-G10 und HT 1100 V verfügen über hinterlegte 4110-Zertifikate; GW124.99K-ETR-G10 bleibt im Einzelsystem unter 135 kW, und für ETR-G10 liegt im ZEREZ eine Prototypenbestätigung bis 10.08.2028 vor."
+          },
+          {
+            "question": "Eignen sich einphasige GoodWe EHA-G20-Geräte für deutsche Netzanschlüsse?",
+            "answer": "Nein. Für die sechs einphasigen EHA-G20-Modelle (3–10 kW) liegen weder VDE-AR-N 4105-Zertifikate noch ZEREZ-Einträge vor; zudem überschreiten Geräte ab 5 kVA die deutsche Schieflastgrenze von 4,6 kVA. Für Projekte in Deutschland empfehlen sich die dreiphasigen Serien ETA-G20 sowie SAJ H2, HS2 oder HS3."
+          },
+          {
+            "question": "Fallen dreiphasige Hybrid-Wechselrichter über 4,2 kW unter § 14a EnWG?",
+            "answer": "Ja. Gemäß BNetzA-Festlegung BK6-22-300 (Ziffer 2.4.4) ist die technische Netzbezugsfähigkeit über 4,2 kW entscheidend, selbst wenn softwareseitig reines PV-Laden eingestellt wird. Über EzManager3000, SEC3000C oder eManager-C1 Pro binden Sie die Steuerbox-Anforderungen strukturiert ein."
+          },
+          {
+            "question": "Wie erhalten Fachbetriebe Netto-Projektpreise und Liefertermine?",
+            "answer": "Alle Angaben auf den Produktseiten dienen der unverbindlichen technischen Vorplanung. Netto-Konditionen, Verfügbarkeit, Frachtbedingungen (EXW Barleben oder DAP Projektstandort nach Vereinbarung) und Lieferzeitpläne bestätigen wir ausschließlich im individuellen schriftlichen Projektangebot."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-home-storage",
+      "taxonomy": "product_cat",
+      "parent_slug": null,
+      "slug_en": "home-storage",
+      "slug_de": "heimspeicher",
+      "url_en": "https://de-linker.com/product-category/home-storage/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/heimspeicher/",
+      "portfolio_facts": {
+        "active_sku_count": 14,
+        "product_family_count": 9,
+        "brands": [
+          "GoodWe",
+          "SAJ"
+        ],
+        "capacity_span_kwh": "4.5–22.5 kWh usable per stack (5.0–25.0 kWh nominal; up to 108 kWh parallel on GoodWe ESA)",
+        "voltage_window_v": "180–950 V DC high-voltage stacks",
+        "ip_ratings": [
+          "IP65",
+          "IP66"
+        ],
+        "cn_2026_code": "8507 60 00 (batteries) / 8507 90 80 or 8537 10 98 (BC2-HV1 control unit)",
+        "adr_class": "UN 3480 Class 9 (13 battery SKUs); Non-dangerous goods (BC2-HV1)",
+        "representative_models": [
+          {
+            "model": "GW5.1-BAT-D-G20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW51BATDG20",
+            "product_id": 6519,
+            "url": "https://de-linker.com/product/goodwe-gw5-1-bat-d-g20-esa-battery-module-5-12-kwh/"
+          },
+          {
+            "model": "GW8.3-BAT-D-G20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW83BATDG20",
+            "product_id": 6520,
+            "url": "https://de-linker.com/product/goodwe-gw8-3-bat-d-g20-esa-battery-module-8-32-kwh/"
+          },
+          {
+            "model": "GW8.3-BAT-D-G21",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW83BATDG21",
+            "product_id": 6522,
+            "url": "https://de-linker.com/product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/"
+          },
+          {
+            "model": "B2-10.0-HV1",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-B2100HV1",
+            "product_id": 2067,
+            "url": "https://de-linker.com/product/saj-b2-10-0-hv1/"
+          },
+          {
+            "model": "B2-25.0-HV1",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-B2250HV1",
+            "product_id": 2070,
+            "url": "https://de-linker.com/product/saj-b2-25-0-hv1/"
+          },
+          {
+            "model": "BU2-5.0-HV1",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-BU250HV1",
+            "product_id": 2090,
+            "url": "https://de-linker.com/product/saj-bu2-5-0-hv1/"
+          },
+          {
+            "model": "BC2-HV1",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-BC2HV1",
+            "product_id": 2092,
+            "url": "https://de-linker.com/product/saj-bc2-hv1/"
+          },
+          {
+            "model": "BU3-5.0-TV2-PRO",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-BU350TV2PRO",
+            "product_id": 2093,
+            "url": "https://de-linker.com/product/saj-bu3-5-0-tv2-pro/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "RESIDENTIAL HV LFP STORAGE · 4.5–25 KWH",
+        "h1": "Home Storage",
+        "meta_description": "14 active GoodWe Lynx D G2 and SAJ B2/BU2/BU3 high-voltage LFP home battery stacks and BMS control units from 4.5 to 22.5 kWh usable capacity.",
+        "hero_lead": "Configure high-voltage residential LFP battery stacks across 14 active GoodWe and SAJ models covering 4.5 to 22.5 kWh usable energy per tower, with parallel expansion up to 108 kWh in GoodWe ESA systems. GoodWe Lynx D G2 modules (GW5.1, 6.0, 8.3, and 9.0 kWh nominal, IP66) pair cleanly with ESA ETA-G20 three-phase inverters across a 700–950 V operating bus, with IEC 62619 CB certification verified on GW5.1/8.3 G20 and G21 hardware. SAJ delivers pre-matched B2-5.0 to B2-25.0-HV1 towers, individual BU2-5.0-HV1 modules (4.5 kWh usable, 30 A), the cell-free BC2-HV1 top BMS control unit (11 kg, 100 A max fault current), and BU3-5.0-TV2-PRO packs (4.8 kWh usable, 52 kg) for HS3 systems. Every battery SKU maps cleanly to ADR UN 3480 and CN 8507 60 00 while isolating non-cell control hardware for accurate project logistics.",
+        "kpi_pills": [
+          {
+            "value": "14 SKUs",
+            "label": "Modules, towers & BMS"
+          },
+          {
+            "value": "4.5–22.5 kWh",
+            "label": "Usable energy per tower"
+          },
+          {
+            "value": "IP65 / IP66",
+            "label": "Outdoor-rated enclosures"
+          },
+          {
+            "value": "UN 3480",
+            "label": "ADR Class 9 (13 LFP SKUs)"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "GoodWe Lynx D G2 (5–9 kWh)",
+            "anchor_or_url": "/brand/goodwe/",
+            "filter_hint": "goodwe-lynx-d"
+          },
+          {
+            "label": "SAJ B2 / BU2 + BC2-HV1",
+            "anchor_or_url": "/brand/saj/",
+            "filter_hint": "saj-b2"
+          },
+          {
+            "label": "SAJ BU3 for HS3",
+            "anchor_or_url": "/product/saj-bu3-5-0-tv2-pro/",
+            "filter_hint": "saj-bu3"
+          },
+          {
+            "label": "Check Inverter Pairing",
+            "anchor_or_url": "/compatibility-matrix/",
+            "filter_hint": "compatibility"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Why does a SAJ H2 or HS2 inverter require at least two BU2-5.0-HV1 modules plus BC2-HV1?",
+            "answer": "Each BU2-5.0-HV1 battery module has a nominal voltage of 102.4 V, which falls below the 180 V minimum battery input threshold of SAJ H2-T3 and HS2-T2-X inverters. A minimum stack of two modules (B2-10.0-HV1) topped by the BC2-HV1 BMS control box is required for compliant operation."
+          },
+          {
+            "question": "Is the SAJ BC2-HV1 classified as a lithium battery under ADR transport rules?",
+            "answer": "No. BC2-HV1 is a cell-free top BMS and breaker control unit weighing 11 kg (200 × 626 × 365 mm, 100 A maximum fault current). It is non-dangerous goods for road transport and falls outside CN 8507 60 00 battery cells, whereas all 13 LFP battery modules require ADR UN 3480 handling."
+          },
+          {
+            "question": "Which GoodWe Lynx D G2 modules are covered by the hosted IEC 62619 CB certificate?",
+            "answer": "TÜV Rheinland certificate JPTUV-173638-M1 explicitly covers GW5.1-BAT-D-G20, GW8.3-BAT-D-G20, GW5.1-BAT-D-G21, and GW8.3-BAT-D-G21. GW6.0-BAT-D-G20 and GW9.0-BAT-D-G20 are not listed on that specific CB sheet; request project-specific OEM certification before DSO submission."
+          },
+          {
+            "question": "How do residential batteries protect self-consumption under Germany's Solarspitzengesetz?",
+            "answer": "Since 25 February 2025, new PV systems above 2 kWp face a 60% active-power feed-in cap until smart metering (iMSys + Steuerbox) is tested, plus zero EEG remuneration during negative EPEX Spot hours (573 hours in 2025). High-voltage DC-coupled storage absorbs midday PV surplus that would otherwise be curtailed."
+          },
+          {
+            "question": "Are outer carton dimensions and pallet counts published for home battery modules?",
+            "answer": "Current manufacturer datasheets and manuals publish net module weights and dimensions (for example 50.5 kg for BU2-5.0-HV1 and 57.5–79 kg for Lynx D G2) alongside warehouse stacking limits (4–5 cartons), without printed pallet quantities. Pallet configuration and ADR freight are itemized in your written project quotation."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "HOCHVOLT-LFP-HEIMSPEICHER · 4,5–25 KWH",
+        "h1": "Heimspeicher",
+        "meta_description": "14 aktive GoodWe Lynx D G2- und SAJ B2/BU2/BU3-Hochvolt-LFP-Heimspeicher und BMS-Steuereinheiten von 4,5 bis 22,5 kWh Nutzkapazität.",
+        "hero_lead": "Planen Sie modulare Hochvolt-LFP-Heimspeicher aus 14 aktiven GoodWe- und SAJ-Modellen mit 4,5 bis 22,5 kWh Nutzkapazität je Turm sowie Parallelerweiterung bis 108 kWh im GoodWe-ESA-Systemverbund für moderne Einfamilienhäuser und Kleingewerbe. Die GoodWe-Lynx-D-G2-Module (5,12 bis 9,0 kWh nominal, IP66 für Innen- und Außenmontage) arbeiten nahtlos am 700–950-V-Batteriebus der dreiphasigen ETA-G20-Wechselrichter; für GW5.1/8.3-G20 und -G21 liegt das unabhängige IEC-62619-CB-Zertifikat direkt vor. SAJ bietet vorkonfigurierte B2-Türme von 5,0 bis 25,0 kWh, Einzelmodule BU2-5.0-HV1 (4,5 kWh nutzbar, 30 A), die zellfreie BMS-Kopfbox BC2-HV1 (11 kg, 100 A maximaler Fehlerstrom) sowie BU3-5.0-TV2-PRO-Packs (4,8 kWh nutzbar, 52 kg) für die HS3-Serie. Alle 13 Batteriemodule sind eindeutig als Gefahrgut UN 3480 unter Zolltarifnummer 8507 60 00 klassifiziert, während die BC2-HV1 sauber als zellfreie Steuereinheit abgegrenzt bleibt und Projektkonditionen schriftlich angeboten werden.",
+        "kpi_pills": [
+          {
+            "value": "14 Modelle",
+            "label": "Module, Türme & BMS-Box"
+          },
+          {
+            "value": "4,5–22,5 kWh",
+            "label": "Nutzkapazität je Turm"
+          },
+          {
+            "value": "IP65 / IP66",
+            "label": "Schutzart für Außenmontage"
+          },
+          {
+            "value": "UN 3480",
+            "label": "ADR Klasse 9 (13 LFP-SKUs)"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "GoodWe Lynx D G2 (5–9 kWh)",
+            "anchor_or_url": "/de/marke/goodwe/",
+            "filter_hint": "goodwe-lynx-d"
+          },
+          {
+            "label": "SAJ B2 / BU2 + BC2-HV1",
+            "anchor_or_url": "/de/marke/saj/",
+            "filter_hint": "saj-b2"
+          },
+          {
+            "label": "SAJ BU3 für HS3",
+            "anchor_or_url": "/de/produkt/saj-bu3-5-0-tv2-pro/",
+            "filter_hint": "saj-bu3"
+          },
+          {
+            "label": "Kompatibilitätsliste prüfen",
+            "anchor_or_url": "/de/kompatibilitaetsmatrix/",
+            "filter_hint": "compatibility"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Warum benötigen SAJ H2 und HS2 mindestens zwei BU2-5.0-HV1-Module plus BC2-HV1?",
+            "answer": "Ein einzelnes BU2-5.0-HV1-Modul liefert 102,4 V Nennspannung und liegt damit unter der 180-V-Mindestbatteriespannung der Wechselrichter SAJ H2-T3 und HS2-T2-X. Für den regulären Betrieb sind mindestens zwei Batteriemodule (B2-10.0-HV1) sowie die aufgesetzte BMS-Steuereinheit BC2-HV1 erforderlich."
+          },
+          {
+            "question": "Gilt die SAJ BC2-HV1 im Straßentransport als Lithium-Gefahrgut nach ADR?",
+            "answer": "Nein. Die BC2-HV1 ist eine reine BMS- und Schutzschalter-Kopfbox ohne Batteriezellen (11 kg, 200 × 626 × 365 mm, 100 A maximaler Fehlerstrom). Sie ist kein Gefahrgut und fällt nicht unter den Batterie-Zollcode 8507 60 00, während alle 13 LFP-Batteriemodule der Klasse 9 (UN 3480) unterliegen."
+          },
+          {
+            "question": "Welche GoodWe-Lynx-D-G2-Module deckt das hinterlegte IEC-62619-CB-Zertifikat ab?",
+            "answer": "Das TÜV-Rheinland-Zertifikat JPTUV-173638-M1 umfasst ausdrücklich GW5.1-BAT-D-G20, GW8.3-BAT-D-G20, GW5.1-BAT-D-G21 und GW8.3-BAT-D-G21. Die Varianten GW6.0-BAT-D-G20 und GW9.0-BAT-D-G20 sind in dieser Bescheinigung nicht gelistet; projektspezifische Nachweise klären wir vor Angebotserstellung."
+          },
+          {
+            "question": "Welchen Nutzen bringen Heimspeicher unter dem Solarspitzengesetz?",
+            "answer": "Seit dem 25.02.2025 begrenzt § 9 Abs. 2 EEG neue PV-Anlagen über 2 kWp bis zum getesteten Einbau von iMSys und Steuerbox auf 60 % Wirkleistungseinspeisung; zusätzlich entfällt in negativen Börsenstunden (573 Stunden im Jahr 2025) die EEG-Vergütung. DC-gekoppelte Hochvoltspeicher puffern mittägliche Überschüsse verlustarm für den Eigenverbrauch."
+          },
+          {
+            "question": "Sind Palettenmengen und Bruttogewichte für Heimspeicher in den Hersteller-PDFs hinterlegt?",
+            "answer": "Die veröffentlichten Hersteller-Datenblätter weisen Nettogewichte, Nettoabmessungen und maximale Lagerstapelhöhen (4–5 Kartons) aus, enthalten jedoch keine Palettenstückzahlen oder Verpackungsbruttomaße. Exakte Verpackungsdaten und ADR-Frachtkonditionen weisen wir im schriftlichen Projektangebot aus."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-commercial-storage",
+      "taxonomy": "product_cat",
+      "parent_slug": null,
+      "slug_en": "commercial-storage",
+      "slug_de": "gewerbespeicher",
+      "url_en": "https://de-linker.com/product-category/commercial-storage/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/gewerbespeicher/",
+      "portfolio_facts": {
+        "active_sku_count": 17,
+        "product_family_count": 8,
+        "brands": [
+          "GoodWe",
+          "Pylontech",
+          "SAJ"
+        ],
+        "power_span_kw": "29.999–125 kW integrated PCS (modular cabinets pair with 50–125 kW inverters)",
+        "capacity_span_kwh": "51.5–261.25 kWh per cabinet (parallel up to 1.56–2.09 MWh)",
+        "voltage_window_v": "275.5–1000 V DC",
+        "ip_ratings": [
+          "IP21",
+          "IP54",
+          "IP55"
+        ],
+        "cn_2026_code": "8507 60 00",
+        "adr_class": "UN 3480 (12 battery cabinets) / UN 3481 or UN 3480 (5 all-in-one cabinets)",
+        "representative_models": [
+          {
+            "model": "GW125/261-ESA-LCN-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW125261ESALCNG10",
+            "product_id": 6321,
+            "url": "https://de-linker.com/product/goodwe-esa-gw125-261-esa-lcn-g10/"
+          },
+          {
+            "model": "CHS2-29.9K-T4-X",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CHS2299KT4X",
+            "product_id": 1959,
+            "url": "https://de-linker.com/product/saj-chs2-29-9k-t4-x/"
+          },
+          {
+            "model": "CHS2-50K-T6-X",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CHS250KT6X",
+            "product_id": 1961,
+            "url": "https://de-linker.com/product/saj-chs2-50k-t6-x/"
+          },
+          {
+            "model": "L260-OMNI",
+            "brand": "Pylontech",
+            "sku": "DLK-PYLONTECH-OPTIMUSL260OMNI",
+            "product_id": 2003,
+            "url": "https://de-linker.com/product/pylontech-optim-us-l260-omni/"
+          },
+          {
+            "model": "GW112.6-BAT-AC-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW1126BATACG10",
+            "product_id": 1955,
+            "url": "https://de-linker.com/product/goodwe-gw112-6-bat-ac-g10/"
+          },
+          {
+            "model": "GW261.2-BAT-LCD-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW2612BATLCDG10",
+            "product_id": 1958,
+            "url": "https://de-linker.com/product/goodwe-gw261-2-bat-lcd-g10/"
+          },
+          {
+            "model": "LX C156-10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-LXC15610",
+            "product_id": 1952,
+            "url": "https://de-linker.com/product/goodwe-lx-c156-10/"
+          },
+          {
+            "model": "CB2-100.3-HV5",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CB21003HV5",
+            "product_id": 4106,
+            "url": "https://de-linker.com/product/saj-cb2-100-3-hv5/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "C&I ENERGY STORAGE · 51.5–261.25 KWH PER CABINET",
+        "h1": "Commercial Storage",
+        "meta_description": "17 commercial battery cabinets and all-in-one C&I storage systems from GoodWe, SAJ, and Pylontech (51.5 to 261.25 kWh) for peak shaving, PV self-consumption, and backup.",
+        "hero_lead": "Engineer commercial peak shaving, industrial PV self-consumption, EV charging buffers, and three-phase backup across 17 active GoodWe, SAJ, and Pylontech systems spanning 51.5 to 261.25 kWh per cabinet. The portfolio divides cleanly into five integrated all-in-one cabinets (29.999 to 125 kW PCS) and twelve modular high-voltage battery cabinets matched to 50–125 kW hybrid inverters for factories, logistics yards, and agricultural facilities. For 50–100 kWh projects, SAJ CHS2-29.9K-T4-X holds Germany's 30 kVA / 44 A low-voltage boundary while GoodWe BAT-AC-G10 (61.4 / 112.6 kWh) delivers hosted VDE-AR-E 2510-50, IEC 62619, and UN 38.3 documentation. For 100–261 kWh industrial sites, liquid-cooled GoodWe GW125/261-ESA-LCN-G10 (hosted VDE 4105 + 4110/4120/4130), BAT-LC/LCD 208.9–261.2 kWh cabinets, indoor IP21 Lynx C racks, and Pylontech L260-OMNI scale smoothly into multi-cabinet MWh arrays with verified EU CN 8507 60 00 and ADR classifications.",
+        "kpi_pills": [
+          {
+            "value": "17 SKUs",
+            "label": "5 All-in-One · 12 Battery Cabinets"
+          },
+          {
+            "value": "51.5–261 kWh",
+            "label": "Single-cabinet capacity band"
+          },
+          {
+            "value": "29.999–125 kW",
+            "label": "Integrated PCS rating span"
+          },
+          {
+            "value": "IP21 / IP54 / IP55",
+            "label": "Indoor & outdoor enclosures"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "All-in-One Cabinets (5 SKUs)",
+            "anchor_or_url": "/product-category/commercial-storage/all-in-one-systems/",
+            "filter_hint": "all-in-one"
+          },
+          {
+            "label": "Modular Battery Cabinets (12 SKUs)",
+            "anchor_or_url": "/product-category/commercial-storage/battery-systems/",
+            "filter_hint": "battery-systems"
+          },
+          {
+            "label": "Compare ESA 261 vs CHS2 vs L260",
+            "anchor_or_url": "/compare-products/?ids=6321,1961,1959,2003",
+            "filter_hint": "compare-aio"
+          },
+          {
+            "label": "C&I Solutions & STS Matrix",
+            "anchor_or_url": "/solution/commercial-storage/",
+            "filter_hint": "solution-ci"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "When should an EPC pick an all-in-one C&I cabinet over a modular hybrid inverter plus battery cabinet?",
+            "answer": "All-in-one cabinets (GoodWe GW125/261-ESA-LCN-G10, SAJ CHS2, Pylontech L260-OMNI) minimize field DC wiring and outdoor footprint for AC-coupled peak shaving or fast rooftop deployments. Modular battery cabinets (GoodWe BAT-AC, BAT-LC/LCD, Lynx C) suit projects needing custom PV string ratios (up to 250 kW DC on ETR-G10) or indoor IP21 plant-room placement."
+          },
+          {
+            "question": "How do 15-minute RLM commercial tariffs benefit from 100–261 kWh storage?",
+            "answer": "Commercial sites above 100,000 kWh annual consumption in Germany are billed on their highest 15-minute average peak power (Leistungspreis). Discharging storage during short production or EV charging spikes trims annual peak demand charges and helps manage the 2,500-full-load-hour tariff threshold."
+          },
+          {
+            "question": "Which commercial storage systems carry hosted VDE-AR-N 4110 certificates for projects at or above 135 kW?",
+            "answer": "GoodWe GW125/261-ESA-LCN-G10 (VDE 4105 + 4110/4120/4130), GW50K-ET-10 (4105 + 4110/4120), and ET-G10 75–100 kW (4105 + 4110/4120) have hosted certificates on site. SAJ CHS2 holds an active ZEREZ VDE 4110 unit certificate (968/GI 2291.01/25), while GoodWe ETR-G10 holds a ZEREZ prototype confirmation valid until August 2028."
+          },
+          {
+            "question": "Can Pylontech L260-OMNI be used immediately on German VDE-AR-N 4105/4110 filings?",
+            "answer": "Not without prior verification. Current Pylontech L260-OMNI datasheets state partial certification in progress, no third-party grid certificates are currently hosted on site, and no ZEREZ-ID exists in the official German registry as of November 2026. Verify certification progress with Linker and the local DSO before specifying it in Germany."
+          },
+          {
+            "question": "What ADR and EU customs classifications apply to commercial storage cabinets?",
+            "answer": "Pure battery cabinets (12 SKUs) carry ADR UN 3480 (Class 9) and EU CN 2026 code 8507 60 00. Integrated all-in-one cabinets (5 SKUs) typically fall under CN 8507 60 00 by primary battery weight and value (with BTI boundary toward 8504 40 84) and transport under UN 3481 when pre-installed or UN 3480 if split."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "GEWERBESPEICHER · 51,5–261,25 KWH JE SCHRANK",
+        "h1": "Gewerbespeicher",
+        "meta_description": "17 gewerbliche Batterieschränke und All-in-One-Speichersysteme von GoodWe, SAJ und Pylontech (51,5 bis 261,25 kWh) für Lastspitzenkappung, Eigenverbrauch und Ersatzstrom.",
+        "hero_lead": "Realisieren Sie Lastspitzenkappung, gewerbliche Eigenverbrauchsoptimierung, Ladeinfrastruktur-Pufferung und dreiphasigen Ersatzstrom mit 17 aktiven Gewerbespeicher-Modellen von GoodWe, SAJ und Pylontech zwischen 51,5 und 261,25 kWh je Schrank für Industrie, Handel und Agrarbetriebe. Das Portfolio gliedert sich klar in fünf vorkonfektionierte Komplettsysteme mit integriertem 29,999- bis 125-kW-PCS sowie zwölf modulare Hochvolt-Batterieschränke für gewerbliche 50–125-kW-Hybrid-Wechselrichter. Im Segment 50–100 kWh hält der SAJ CHS2-29.9K-T4-X die deutsche 30-kVA-/44-A-Schwelle ohne externen zNAS ein, während GoodWe BAT-AC-G10 (61,4 / 112,6 kWh) vollständige Drittnachweise nach VDE-AR-E 2510-50, IEC 62619 und UN 38.3 bietet. Von 100 bis 261 kWh skalieren der flüssigkeitsgekühlte GoodWe GW125/261-ESA-LCN-G10 (hinterlegte VDE 4105 + 4110/4120/4130), BAT-LC/LCD-Schränke, Lynx-C-Innenraumracks (IP21) und Pylontech L260-OMNI nahtlos bis in den Megawattstunden-Bereich – inklusive geprüfter Zolltarifnummer EU-KN 8507 60 00 sowie klarer ADR-Gefahrgutangaben für Ihre Projektplanung.",
+        "kpi_pills": [
+          {
+            "value": "17 Modelle",
+            "label": "5 Komplett- · 12 Batterieschränke"
+          },
+          {
+            "value": "51,5–261 kWh",
+            "label": "Kapazität je Einzelschrank"
+          },
+          {
+            "value": "29,999–125 kW",
+            "label": "Integrierte PCS-Leistung"
+          },
+          {
+            "value": "IP21 / IP54 / IP55",
+            "label": "Innen- & Außenaufstellung"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "Komplettsysteme (5 SKUs)",
+            "anchor_or_url": "/de/produkt-kategorie/gewerbespeicher/komplettsysteme/",
+            "filter_hint": "all-in-one"
+          },
+          {
+            "label": "Batteriesysteme (12 SKUs)",
+            "anchor_or_url": "/de/produkt-kategorie/gewerbespeicher/batteriesysteme/",
+            "filter_hint": "battery-systems"
+          },
+          {
+            "label": "Vergleich ESA 261 vs. CHS2 vs. L260",
+            "anchor_or_url": "/de/produkte-vergleichen/?ids=6321,1961,1959,2003",
+            "filter_hint": "compare-aio"
+          },
+          {
+            "label": "Gewerbelösungen & STS-Matrix",
+            "anchor_or_url": "/de/loesung/gewerbespeicher/",
+            "filter_hint": "solution-ci"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Wann eignet sich ein All-in-One-Komplettschrank gegenüber modularen Hybrid-Wechselrichtern mit Batterieschrank?",
+            "answer": "All-in-One-Schränke (GoodWe GW125/261-ESA-LCN-G10, SAJ CHS2, Pylontech L260-OMNI) reduzieren DC-Feldverkabelung und Aufstellfläche bei AC-gekoppelter Lastspitzenkappung oder kompakter Außenmontage. Modulare Schränke (BAT-AC, BAT-LC/LCD, Lynx C) spielen ihre Stärke aus, wenn hohe PV-Direktkopplung bis 250 kWp oder eine IP21-Innenraumaufstellung gefragt sind."
+          },
+          {
+            "question": "Wie senken 100–261-kWh-Speicher die Netzkosten bei RLM-Gewerbekunden?",
+            "answer": "Ab 100.000 kWh Jahresbezug erfassen RLM-Zähler die höchste 15-Minuten-Leistungsspitze für den jährlichen Leistungspreis. Durch gezieltes Entladen bei Produktions- oder Ladespitzen kappt der Gewerbespeicher diese Jahreshöchstlast und hilft, die Benutzungsstundengrenze von 2.500 h/a wirtschaftlich zu steuern."
+          },
+          {
+            "question": "Welche Gewerbespeicher verfügen über VDE-AR-N 4110-Nachweise für Anlagen ab 135 kW?",
+            "answer": "GoodWe GW125/261-ESA-LCN-G10 (VDE 4105 + 4110/4120/4130), GW50K-ET-10 (4105 + 4110/4120) sowie ET-G10 75–100 kW besitzen hinterlegte 4110-Zertifikate auf der Website. Für SAJ CHS2 ist im ZEREZ das aktive 4110-Einheitenzertifikat 968/GI 2291.01/25 gelistet; GoodWe ETR-G10 besitzt eine ZEREZ-Prototypenbestätigung bis 10.08.2028."
+          },
+          {
+            "question": "Kann der Pylontech L260-OMNI sofort für deutsche VDE-AR-N 4105/4110-Anmeldungen genutzt werden?",
+            "answer": "Derzeit nicht ohne vorherige Hersteller- und Netzbetreiberklärung. Die aktuellen Pylontech-Datenblätter vermerken laufende Zertifizierungen („Partial application in progress“), auf unserer Website liegen noch keine Drittzertifikate vor und im ZEREZ-Register besteht Stand November 2026 kein Eintrag."
+          },
+          {
+            "question": "Welche ADR- und Zolltarif-Zuordnungen gelten für gewerbliche Speicherschränke?",
+            "answer": "Reine Batterieschränke (12 SKUs) fallen unter ADR UN 3480 (Klasse 9) und EU-KN 2026 Code 8507 60 00. Integrierte Komplettschränke (5 SKUs) werden aufgrund von Batteriegewicht und -wert überwiegend unter 8507 60 00 geführt (mit vZTA-Abgrenzung zu 8504 40 84) und je nach Verpackungsform als UN 3481 oder UN 3480 befördert."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-all-in-one-systems",
+      "taxonomy": "product_cat",
+      "parent_slug": "commercial-storage",
+      "slug_en": "all-in-one-systems",
+      "slug_de": "komplettsysteme",
+      "url_en": "https://de-linker.com/product-category/commercial-storage/all-in-one-systems/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/gewerbespeicher/komplettsysteme/",
+      "portfolio_facts": {
+        "active_sku_count": 5,
+        "product_family_count": 3,
+        "brands": [
+          "GoodWe",
+          "Pylontech",
+          "SAJ"
+        ],
+        "power_span_kw": "29.999–125 kW AC",
+        "capacity_span_kwh": "57.3–100.3 kWh (SAJ CHS2) & 260–261.25 kWh (Pylontech L260 / GoodWe ESA 261)",
+        "voltage_window_v": "676–936 V DC (ESA 261) / 180–850 V MPPT (CHS2)",
+        "phases": [
+          3
+        ],
+        "ip_ratings": [
+          "IP54",
+          "IP55"
+        ],
+        "cn_2026_code": "8507 60 00 (BTI boundary with 8504 40 84)",
+        "adr_class": "UN 3481 (pre-installed cabinet) / UN 3480 (split battery unit)",
+        "representative_models": [
+          {
+            "model": "GW125/261-ESA-LCN-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW125261ESALCNG10",
+            "product_id": 6321,
+            "url": "https://de-linker.com/product/goodwe-esa-gw125-261-esa-lcn-g10/"
+          },
+          {
+            "model": "CHS2-50K-T6-X",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CHS250KT6X",
+            "product_id": 1961,
+            "url": "https://de-linker.com/product/saj-chs2-50k-t6-x/"
+          },
+          {
+            "model": "CHS2-29.9K-T4-X",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CHS2299KT4X",
+            "product_id": 1959,
+            "url": "https://de-linker.com/product/saj-chs2-29-9k-t4-x/"
+          },
+          {
+            "model": "CHS2-30K-T4-X",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CHS230KT4X",
+            "product_id": 1960,
+            "url": "https://de-linker.com/product/saj-chs2-30k-t4-x/"
+          },
+          {
+            "model": "L260-OMNI",
+            "brand": "Pylontech",
+            "sku": "DLK-PYLONTECH-OPTIMUSL260OMNI",
+            "product_id": 2003,
+            "url": "https://de-linker.com/product/pylontech-optim-us-l260-omni/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "INTEGRATED C&I CABINETS · 30–125 KW / 57–261 KWH",
+        "h1": "All-in-One Systems",
+        "meta_description": "5 pre-integrated outdoor C&I energy storage cabinets: GoodWe GW125/261-ESA-LCN-G10, SAJ CHS2 (29.9/30/50 kW), and Pylontech OPTIMUS L260-OMNI.",
+        "hero_lead": "Deploy pre-wired outdoor commercial storage cabinets combining power conversion, LFP battery packs, thermal management, and fire protection in one footprint across five active GoodWe, SAJ, and Pylontech SKUs. For DC-coupled rooftop projects from 57.3 to 100.3 kWh nominal (51.5–90.2 kWh usable), SAJ CHS2 integrates 4–6 MPPT channels up to 100 kWp PV with 29.999, 30, or 50 kW AC output and supports 2–10 parallel cabinets via eManager-C1 Pro. For high-capacity AC-coupled peak shaving and industrial load shifting, GoodWe GW125/261-ESA-LCN-G10 pairs a 125 kW PCS (137.5 kVA max) with 261.25 kWh liquid-cooled LFP storage, full VDE-AR-N 4105/4110/4120/4130 and IEC 62619 certificates on site, and parallel scaling up to eight units. Pylontech L260-OMNI offers 125 kW / 260 kWh liquid-cooled IP55 storage up to six parallel cabinets, with certification status transparently documented per project.",
+        "kpi_pills": [
+          {
+            "value": "5 SKUs",
+            "label": "3 C&I cabinet platforms"
+          },
+          {
+            "value": "29.999–125 kW",
+            "label": "Integrated 3-phase PCS"
+          },
+          {
+            "value": "57.3–261 kWh",
+            "label": "Nominal LFP cabinet band"
+          },
+          {
+            "value": "Up to 8×",
+            "label": "Parallel cabinet expansion"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "DC-Coupled PV+ESS (SAJ CHS2)",
+            "anchor_or_url": "/product/saj-chs2-50k-t6-x/",
+            "filter_hint": "saj-chs2"
+          },
+          {
+            "label": "261 kWh Liquid-Cooled (GoodWe ESA)",
+            "anchor_or_url": "/product/goodwe-gw125-261-esa-lcn-g10/",
+            "filter_hint": "goodwe-esa261"
+          },
+          {
+            "label": "Pylontech L260-OMNI (260 kWh)",
+            "anchor_or_url": "/product/pylontech-optim-us-l260-omni/",
+            "filter_hint": "pylontech-l260"
+          },
+          {
+            "label": "Side-by-Side Comparison",
+            "anchor_or_url": "/compare-products/?ids=6321,1961,1959,2003",
+            "filter_hint": "compare"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "What separates SAJ CHS2-29.9K-T4-X from CHS2-30K-T4-X in German grid filings?",
+            "answer": "CHS2-29.9K-T4-X caps apparent output at 29.999 kVA and 43.3 A at 400 V, keeping a single cabinet inside Germany's 30 kVA internal NS-protection limit and 44 A direct-metering ceiling. CHS2-30K-T4-X reaches 33.0 kVA maximum apparent power and 47.9 A, triggering external zNAS and transformer metering."
+          },
+          {
+            "question": "Why does GoodWe GW125/261-ESA-LCN-G10 carry both VDE-AR-N 4105 and 4110/4120/4130 certificates?",
+            "answer": "Its integrated PCS delivers 125 kW nominal (180.4 A) and 137.5 kVA maximum output, crossing Germany's 135 kW medium-voltage/plant-certificate threshold. Having hosted TÜV Rheinland 4105, SGS 4110/4120/4130, IEC 62619, and EU Battery Regulation 2023/1542 declarations ready streamlines both low-voltage and medium-voltage EPC filings."
+          },
+          {
+            "question": "How many SAJ CHS2 cabinets can run in parallel and what controller is required?",
+            "answer": "SAJ CHS2 supports 2 to 10 parallel cabinets managed by the wall-mounted IP65 SAJ eManager-C1 Pro controller (300 × 400 × 170 mm, 7.5 kg). Note that paralleling three CHS2-50K-T6-X units reaches 150 kW and enters VDE-AR-N 4110 territory, for which SAJ holds active ZEREZ certificate 968/GI 2291.01/25."
+          },
+          {
+            "question": "What is the verified weight basis for SAJ CHS2 cabinets across battery sizes?",
+            "answer": "Per the SAJ CHS2 30–50K EU datasheet, net system weights are 1,035 kg (57.3 kWh), 1,145 kg (71.6 kWh), 1,255 kg (85.9 kWh), and 1,365 kg (100.3 kWh) in a 1,980 × 988 × 1,065 mm cabinet (user manual V0.2 lists 1,050–1,350 kg and 1,218 mm total depth including external unit)."
+          },
+          {
+            "question": "Is Pylontech L260-OMNI cleared for ZEREZ-based German grid registration today?",
+            "answer": "No. While L260-OMNI provides 125 kW / 260 kWh liquid-cooled storage with aerosol fire suppression and 6-unit parallel capability, its datasheets list partial certifications in progress and no ZEREZ-ID is registered yet. Confirm DSO acceptance and certification status before committing it to German grid projects."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "INTEGRIERTE GEWERBESCHRÄNKE · 30–125 KW / 57–261 KWH",
+        "h1": "Komplettsysteme",
+        "meta_description": "5 vorkonfektionierte All-in-One-Gewerbespeicherschränke: GoodWe GW125/261-ESA-LCN-G10, SAJ CHS2 (29,9/30/50 kW) und Pylontech OPTIMUS L260-OMNI.",
+        "hero_lead": "Setzen Sie werkseitig vorverdrahtete Außen-Komplettschränke ein, die Leistungselektronik, LFP-Batteriemodule, Thermomanagement und Brandschutz auf kompakter Stellfläche über fünf aktive GoodWe-, SAJ- und Pylontech-Modelle für schnelle Gewerbeprojekte vereinen. Für DC-gekoppelte Gewerbedächer von 57,3 bis 100,3 kWh nominal (51,5–90,2 kWh nutzbar) integriert SAJ CHS2 vier bis sechs MPPT-Eingänge bis 100 kWp mit 29,999, 30 oder 50 kW AC-Leistung und erlaubt über den IP65-Controller eManager-C1 Pro den Parallelbetrieb von 2 bis 10 Schränken. Für AC-gekoppelte Lastspitzenkappung und Industriepuffer bietet GoodWe GW125/261-ESA-LCN-G10 ein 125-kW-PCS (137,5 kVA max.) mit 261,25 kWh flüssigkeitsgekühltem LFP-Speicher, hinterlegten VDE-AR-N-4105-/4110-/4120-/4130- sowie IEC-62619-Zertifikaten und Skalierung bis acht Einheiten auf 2,09 MWh. Pylontech L260-OMNI ergänzt das Segment mit 125 kW / 260 kWh Flüssigkeitskühlung bis sechs Schränke bei transparenter Projekt-Zertifikatsprüfung vor jeder deutschen Netzanmeldung.",
+        "kpi_pills": [
+          {
+            "value": "5 Modelle",
+            "label": "3 All-in-One-Plattformen"
+          },
+          {
+            "value": "29,999–125 kW",
+            "label": "Integrierte 3-Phasen-PCS"
+          },
+          {
+            "value": "57,3–261 kWh",
+            "label": "LFP-Schrankkapazität nominal"
+          },
+          {
+            "value": "Bis 8×",
+            "label": "Parallel schaltbare Schränke"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "DC-gekoppelt (SAJ CHS2)",
+            "anchor_or_url": "/de/produkt/saj-chs2-50k-t6-x/",
+            "filter_hint": "saj-chs2"
+          },
+          {
+            "label": "261 kWh Flüssigkühlung (ESA)",
+            "anchor_or_url": "/de/produkt/goodwe-gw125-261-esa-lcn-g10/",
+            "filter_hint": "goodwe-esa261"
+          },
+          {
+            "label": "Pylontech L260-OMNI (260 kWh)",
+            "anchor_or_url": "/de/produkt/pylontech-optim-us-l260-omni/",
+            "filter_hint": "pylontech-l260"
+          },
+          {
+            "label": "Direktvergleich öffnen",
+            "anchor_or_url": "/de/produkte-vergleichen/?ids=6321,1961,1959,2003",
+            "filter_hint": "compare"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Worin liegt der Netzanschluss-Unterschied zwischen SAJ CHS2-29.9K-T4-X und CHS2-30K-T4-X?",
+            "answer": "Der CHS2-29.9K-T4-X begrenzt die Scheinleistung auf 29,999 kVA und 43,3 A bei 400 V und bleibt im Einzelsystem unter den deutschen Grenzen für externen zNAS (30 kVA) und Wandlermessung (44 A). Der CHS2-30K-T4-X erreicht bis zu 33,0 kVA und 47,9 A und erfordert beides."
+          },
+          {
+            "question": "Warum führt der GoodWe GW125/261-ESA-LCN-G10 sowohl VDE-AR-N 4105 als auch 4110/4120/4130?",
+            "answer": "Sein integriertes PCS liefert 125 kW nominal (180,4 A) und 137,5 kVA maximal und überschreitet damit die 135-kW-Grenze für Anlagenzertifikate. Durch die hinterlegten Drittzertifikate (TÜV Rheinland 4105, SGS 4110/4120/4130, IEC 62619 sowie Batterieverordnung 2023/1542) sind Niederspannungs- und Mittelspannungsprojekte lückenlos dokumentiert."
+          },
+          {
+            "question": "Wie viele SAJ CHS2-Schränke lassen sich parallel betreiben?",
+            "answer": "Über den wandmontierten IP65-Controller SAJ eManager-C1 Pro (300 × 400 × 170 mm, 7,5 kg) lassen sich 2 bis 10 CHS2-Systeme parallel steuern. Ab drei CHS2-50K-T6-X (150 kW) greift die VDE-AR-N 4110; im ZEREZ ist dafür das aktive Zertifikat 968/GI 2291.01/25 hinterlegt."
+          },
+          {
+            "question": "Welches Systemgewicht gilt für den SAJ CHS2 je Kapazitätsstufe?",
+            "answer": "Laut EU-Datenblatt betragen die Nettogewichte 1.035 kg (57,3 kWh), 1.145 kg (71,6 kWh), 1.255 kg (85,9 kWh) und 1.365 kg (100,3 kWh) bei 1.980 × 988 × 1.065 mm Schrankmaß (das Handbuch V0.2 nennt 1.050–1.350 kg sowie 1.218 mm Gesamttiefe inklusive Außeneinheit)."
+          },
+          {
+            "question": "Besitzt der Pylontech L260-OMNI bereits eine deutsche ZEREZ-ID?",
+            "answer": "Noch nicht. Die Datenblätter weisen laufende Zertifizierungen („Partial application in progress“) aus, und im ZEREZ-Register besteht Stand November 2026 kein Eintrag. Vor einem Einsatz an deutschen Netzanschlüssen ist eine verbindliche Klärung mit Hersteller und Netzbetreiber erforderlich."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-battery-systems",
+      "taxonomy": "product_cat",
+      "parent_slug": "commercial-storage",
+      "slug_en": "battery-systems",
+      "slug_de": "batteriesysteme",
+      "url_en": "https://de-linker.com/product-category/commercial-storage/battery-systems/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/gewerbespeicher/batteriesysteme/",
+      "portfolio_facts": {
+        "active_sku_count": 12,
+        "product_family_count": 5,
+        "brands": [
+          "GoodWe",
+          "SAJ"
+        ],
+        "capacity_span_kwh": "51.5–250.9 kWh usable (57.3–261.2 kWh nominal per cabinet)",
+        "voltage_window_v": "275.5–1000 V DC across 5 cabinet series",
+        "ip_ratings": [
+          "IP21",
+          "IP55"
+        ],
+        "cn_2026_code": "8507 60 00",
+        "adr_class": "UN 3480 Class 9 (all 12 SKUs)",
+        "representative_models": [
+          {
+            "model": "GW112.6-BAT-AC-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW1126BATACG10",
+            "product_id": 1955,
+            "url": "https://de-linker.com/product/goodwe-gw112-6-bat-ac-g10/"
+          },
+          {
+            "model": "GW61.4-BAT-AC-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW614BATACG10",
+            "product_id": 1954,
+            "url": "https://de-linker.com/product/goodwe-gw61-4-bat-ac-g10/"
+          },
+          {
+            "model": "GW261.2-BAT-LCD-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW2612BATLCDG10",
+            "product_id": 1958,
+            "url": "https://de-linker.com/product/goodwe-gw261-2-bat-lcd-g10/"
+          },
+          {
+            "model": "GW208.9-BAT-LC-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW2089BATLCG10",
+            "product_id": 1956,
+            "url": "https://de-linker.com/product/goodwe-gw208-9-bat-lc-g10/"
+          },
+          {
+            "model": "LX C156-10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-LXC15610",
+            "product_id": 1952,
+            "url": "https://de-linker.com/product/goodwe-lx-c156-10/"
+          },
+          {
+            "model": "CB2-100.3-HV5",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CB21003HV5",
+            "product_id": 4106,
+            "url": "https://de-linker.com/product/saj-cb2-100-3-hv5/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "MODULAR C&I HV BATTERY CABINETS · 57.3–261.2 KWH",
+        "h1": "Battery Systems",
+        "meta_description": "12 modular commercial high-voltage LFP battery cabinets from GoodWe (BAT-AC, BAT-LC/LCD, Lynx C) and SAJ (CB2-HV5) spanning 51.5 to 250.9 kWh usable energy.",
+        "hero_lead": "Match commercial hybrid inverters to dedicated high-voltage LFP battery cabinets across 12 active GoodWe and SAJ SKUs covering 57.3 to 261.2 kWh nominal capacity (51.5–250.9 kWh usable). For outdoor air-cooled C&I projects, GoodWe GW61.4-BAT-AC-G10 and GW112.6-BAT-AC-G10 (IP55, up to four parallel cabinets) carry comprehensive hosted VDE-AR-E 2510-50, IEC 62619, IEC 63056, IEC 62040, and UN 38.3 reports. Indoor technical rooms can deploy GoodWe Lynx C IP21 cabinets (101.38, 138.24, and 156.67 kWh usable) paired with GW50K-ET-10. High-density outdoor installations step up to liquid-cooled GoodWe GW208.9-BAT-LC/LCD-G10 and GW261.2-BAT-LCD-G10 (up to 1,044 kWh parallel, 746.2–1000 V DC on 261.2 LCD for ETR-G10) alongside SAJ CB2-57.3 to 100.3-HV5 cabinets (358.4 V nominal, 150 A per datasheet). All 12 cabinets classify under EU CN 8507 60 00 and ADR UN 3480.",
+        "kpi_pills": [
+          {
+            "value": "12 SKUs",
+            "label": "GoodWe & SAJ HV cabinets"
+          },
+          {
+            "value": "51.5–250.9 kWh",
+            "label": "Usable capacity per cabinet"
+          },
+          {
+            "value": "275–1000 V",
+            "label": "Operating DC voltage span"
+          },
+          {
+            "value": "UN 3480",
+            "label": "ADR Class 9 · CN 8507 60 00"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "BAT-AC 61–112 kWh (VDE 2510-50)",
+            "anchor_or_url": "/product/goodwe-gw112-6-bat-ac-g10/",
+            "filter_hint": "bat-ac"
+          },
+          {
+            "label": "BAT-LC/LCD 208–261 kWh Liquid",
+            "anchor_or_url": "/product/goodwe-gw261-2-bat-lcd-g10/",
+            "filter_hint": "bat-lc"
+          },
+          {
+            "label": "Lynx C 101–156 kWh Indoor IP21",
+            "anchor_or_url": "/product/goodwe-lx-c156-10/",
+            "filter_hint": "lynx-c"
+          },
+          {
+            "label": "SAJ CB2 57–100 kWh (CHS2)",
+            "anchor_or_url": "/product/saj-cb2-100-3-hv5/",
+            "filter_hint": "saj-cb2"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Which commercial inverter pairs with GoodWe GW261.2-BAT-LCD-G10 versus GW208.9-BAT-LC-G10?",
+            "answer": "GW208.9-BAT-LC-G10 (596.96–750.88 V) pairs with GoodWe ET-G10 (75–100 kW, 300–800 V battery bus). GW261.2-BAT-LCD-G10 (746.2–1000 V, 832 V nominal) pairs with GoodWe ETR-G10 (80–125 kW, 700–1000 V bus); note that ETR 80–124.99 kW requires PV string open-circuit voltage above 813 V."
+          },
+          {
+            "question": "Which commercial battery cabinets have hosted VDE-AR-E 2510-50 certificates on site?",
+            "answer": "GoodWe GW61.4-BAT-AC-G10 and GW112.6-BAT-AC-G10 hold hosted TÜV Rheinland VDE-AR-E 2510-50:2017 (R 50672280 0001), IEC 62619, IEC 63056, IEC 62040, and UN 38.3 reports. Lynx C carries IEC 62619/63056/62040 and CE LVD without a separate VDE 2510-50 PDF; BAT-LC/LCD and SAJ CB2 currently host manufacturer EU Declarations of Conformity."
+          },
+          {
+            "question": "What is the verified charge and discharge current for SAJ CB2-100.3-HV5?",
+            "answer": "Both the SAJ CHS2 30–50K EU datasheet and the dedicated SAJ CB2 user manual (V0.0, Section 3.6) specify 150 A charge and discharge current at 358.4 V nominal (313.6–403.2 V, 7 × CBU2-14.33-HV5 modules, 1,260 kg net). The CHS2 integrated manual V0.2 lists 140 A; verify cable and fuse sizing accordingly."
+          },
+          {
+            "question": "Can GoodWe Lynx C cabinets be installed outdoors?",
+            "answer": "No. GoodWe LX C101-10, LX C138-10, and LX C156-10 are IP21 indoor-grounded battery racks (0 to +45 °C charge temperature) designed strictly for dry technical rooms. For outdoor pads, select IP55 GoodWe BAT-AC, BAT-LC/LCD, or SAJ CB2 cabinets."
+          },
+          {
+            "question": "Why does the BAT-C datasheet pack weight differ from total cabinet net weight?",
+            "answer": "The GoodWe BAT-C datasheet lists internal battery pack module weight (< 90 kg on BAT-AC, 335 ± 8 kg per 52.24 kWh pack on BAT-LC/LCD), while full cabinet net weights reach < 950 to ≤ 2,440 kg. Outer crating dimensions and crane/forklift requirements are confirmed per written project quotation."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "MODULARE GEWERBE-HV-BATTERIESCHRÄNKE · 57,3–261,2 KWH",
+        "h1": "Batteriesysteme",
+        "meta_description": "12 modulare gewerbliche Hochvolt-LFP-Batterieschränke von GoodWe (BAT-AC, BAT-LC/LCD, Lynx C) und SAJ (CB2-HV5) mit 51,5 bis 250,9 kWh Nutzkapazität.",
+        "hero_lead": "Kombinieren Sie gewerbliche Hybrid-Wechselrichter mit abgestimmten Hochvolt-LFP-Batterieschränken aus 12 aktiven GoodWe- und SAJ-Modellen zwischen 57,3 und 261,2 kWh Nennkapazität (51,5–250,9 kWh nutzbar) für maßgeschneiderte C&I-Projekte. Für luftgekühlte Außenprojekte bieten GoodWe GW61.4-BAT-AC-G10 und GW112.6-BAT-AC-G10 (IP55, bis vier Schränke parallel auf 450,4 kWh) die umfassendste Nachweislage inklusive VDE-AR-E 2510-50, IEC 62619, IEC 63056, IEC 62040 und UN 38.3. Trockene Technikräume erschließen die GoodWe-Lynx-C-Schränke (IP21, 101,38 bis 156,67 kWh nutzbar, bis drei Schränke parallel) in Kombination mit dem GW50K-ET-10. Für höhere Energiedichten stehen die flüssigkeitsgekühlten GoodWe GW208.9-BAT-LC/LCD-G10 und GW261.2-BAT-LCD-G10 (bis 1.044 kWh parallel, 746,2–1.000 V für ETR-G10) sowie SAJ CB2-57.3 bis 100.3-HV5 (358,4 V nominal, 150 A laut Datenblatt) bereit. Alle zwölf Schränke unterliegen EU-KN 8507 60 00 sowie ADR Klasse 9 (UN 3480).",
+        "kpi_pills": [
+          {
+            "value": "12 Modelle",
+            "label": "GoodWe & SAJ HV-Schränke"
+          },
+          {
+            "value": "51,5–250,9 kWh",
+            "label": "Nutzkapazität je Schrank"
+          },
+          {
+            "value": "275–1000 V",
+            "label": "DC-Betriebsspannungsbereich"
+          },
+          {
+            "value": "UN 3480",
+            "label": "ADR Klasse 9 · KN 8507 60 00"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "BAT-AC 61–112 kWh (VDE 2510-50)",
+            "anchor_or_url": "/de/produkt/goodwe-gw112-6-bat-ac-g10/",
+            "filter_hint": "bat-ac"
+          },
+          {
+            "label": "BAT-LC/LCD 208–261 kWh Flüssig",
+            "anchor_or_url": "/de/produkt/goodwe-gw261-2-bat-lcd-g10/",
+            "filter_hint": "bat-lc"
+          },
+          {
+            "label": "Lynx C 101–156 kWh Innen IP21",
+            "anchor_or_url": "/de/produkt/goodwe-lx-c156-10/",
+            "filter_hint": "lynx-c"
+          },
+          {
+            "label": "SAJ CB2 57–100 kWh (CHS2)",
+            "anchor_or_url": "/de/produkt/saj-cb2-100-3-hv5/",
+            "filter_hint": "saj-cb2"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Welcher Wechselrichter passt zum GoodWe GW261.2-BAT-LCD-G10 und welcher zum GW208.9-BAT-LC-G10?",
+            "answer": "Der GW208.9-BAT-LC-G10 (596,96–750,88 V) arbeitet mit der Serie GoodWe ET-G10 (75–100 kW, 300–800 V Batteriebus). Der GW261.2-BAT-LCD-G10 (746,2–1.000 V, 832 V nominal) ist auf die Serie ETR-G10 (80–125 kW, 700–1.000 V) abgestimmt; bei ETR 80–124,99 kW ist eine PV-Leerlaufspannung Voc über 813 V erforderlich."
+          },
+          {
+            "question": "Welche gewerblichen Batterieschränke haben ein hinterlegtes VDE-AR-E 2510-50-Zertifikat?",
+            "answer": "GoodWe GW61.4-BAT-AC-G10 und GW112.6-BAT-AC-G10 verfügen über hinterlegte TÜV-Rheinland-Zertifikate nach VDE-AR-E 2510-50:2017 (R 50672280 0001), IEC 62619, IEC 63056, IEC 62040 und UN 38.3. Lynx C besitzt IEC-62619-/63056-/62040- und CE-LVD-Nachweise; für BAT-LC/LCD und SAJ CB2 liegen EU-Konformitätserklärungen vor."
+          },
+          {
+            "question": "Welcher Lade- und Entladestrom gilt für den SAJ CB2-100.3-HV5?",
+            "answer": "Sowohl das EU-Datenblatt CHS2 30–50K als auch das CB2-Handbuch (V0.0, Abschnitt 3.6) geben 150 A bei 358,4 V Nennspannung (313,6–403,2 V, 7 × CBU2-14.33-HV5, 1.260 kg netto) an. Das CHS2-Gesamthandbuch V0.2 führt 140 A; die DC-Absicherung sollte entsprechend ausgelegt werden."
+          },
+          {
+            "question": "Dürfen GoodWe-Lynx-C-Batterieschränke im Freien aufgestellt werden?",
+            "answer": "Nein. GoodWe LX C101-10, LX C138-10 und LX C156-10 sind IP21-Innenraumschränke (Ladetemperatur 0 bis +45 °C) für trockene Betriebsräume. Für Außenflächen stehen die IP55-Schränke BAT-AC, BAT-LC/LCD sowie SAJ CB2 bereit."
+          },
+          {
+            "question": "Warum unterscheidet sich das im Datenblatt genannte Pack-Gewicht vom Gesamtschrankgewicht?",
+            "answer": "Die Angabe „Pack Weight“ im BAT-C-Datenblatt bezeichnet das Einzelmodul im Schrankinneren (< 90 kg bei BAT-AC, 335 ± 8 kg je 52,24-kWh-Pack bei BAT-LC/LCD), während das Nettogewicht des Gesamtschranks zwischen < 950 kg und ≤ 2.440 kg liegt. Transportverpackung und Entladelogistik bestätigen wir im Projektangebot."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-ems-monitoring",
+      "taxonomy": "product_cat",
+      "parent_slug": null,
+      "slug_en": "ems-monitoring",
+      "slug_de": "ems-ueberwachung",
+      "url_en": "https://de-linker.com/product-category/ems-monitoring/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/ems-ueberwachung/",
+      "portfolio_facts": {
+        "active_sku_count": 5,
+        "product_family_count": 5,
+        "brands": [
+          "GoodWe",
+          "SAJ"
+        ],
+        "ip_ratings": [
+          "IP65",
+          "IP66"
+        ],
+        "cn_2026_code": "8517 62 00 (gateways/sticks) / boundary 8537 10 91–98 (control cabinets)",
+        "adr_class": "Non-dangerous goods",
+        "representative_models": [
+          {
+            "model": "SEC3000C",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-SEC3000C",
+            "product_id": 2409,
+            "url": "https://de-linker.com/product/goodwe-sec3000c-smart-energy-controller/"
+          },
+          {
+            "model": "EzManager3000",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-EZMANAGER3000",
+            "product_id": 2415,
+            "url": "https://de-linker.com/product/goodwe-ezmanager3000-hems-gateway/"
+          },
+          {
+            "model": "eManager-C1 Pro",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-EMANAGERC1PRO",
+            "product_id": 1973,
+            "url": "https://de-linker.com/product/saj-emanager-c1-pro/"
+          },
+          {
+            "model": "eManager",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-EMANAGER",
+            "product_id": 3618,
+            "url": "https://de-linker.com/product/saj-emanager-emanager-5-0-residential-energy-manager/"
+          },
+          {
+            "model": "eSolar AIO3",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-ESOLAR-AIO3",
+            "product_id": 3573,
+            "url": "https://de-linker.com/product/saj-esolar-aio3-data-collector-wifi-lan-bluetooth/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "EMS, PARALLEL CONTROL & TELEMETRY · 5 ACTIVE SKUS",
+        "h1": "EMS & Monitoring",
+        "meta_description": "5 GoodWe and SAJ energy management controllers and telemetry gateways (SEC3000C, EzManager3000, eManager-C1 Pro, eManager, eSolar AIO3) for parallel systems and EnWG §14a.",
+        "hero_lead": "Coordinate multi-inverter parallel plants, dynamic export limitation, and German EnWG § 14a controllable loads using five dedicated GoodWe and SAJ energy management controllers and communication gateways. For commercial multi-unit arrays, GoodWe SEC3000C (IP66, 450 × 400 × 242 mm, ≤ 16.9 kg, 15 ports, nA:5 A CT interface) orchestrates parallel ET-10, ET-G10, and ETR-G10 systems with hosted IEC 61010-1 and EN 303 645 cybersecurity compliance. SAJ eManager-C1 Pro (wall-mounted IP65, 300 × 400 × 170 mm, 7.5 kg) manages 2 to 10 parallel CHS2 commercial cabinets under RED compliance. For residential and light-commercial installations, GoodWe EzManager3000 (0.2 kg, EN 18031 certified) coordinates ETA-G20 inverters, HCA G2 EV chargers, and § 14a dimming, complemented by SAJ eManager (DIN-rail) and the plug-in eSolar AIO3 Wi-Fi/LAN/BLE module.",
+        "kpi_pills": [
+          {
+            "value": "5 SKUs",
+            "label": "Controllers & comms gateways"
+          },
+          {
+            "value": "2–10 Units",
+            "label": "CHS2 parallel via eManager-C1 Pro"
+          },
+          {
+            "value": "IP65 / IP66",
+            "label": "Industrial control cabinets"
+          },
+          {
+            "value": "EN 18031",
+            "label": "RED cybersecurity on EzManager"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "GoodWe SEC3000C (C&I Parallel)",
+            "anchor_or_url": "/product/goodwe-sec3000c-smart-energy-controller/",
+            "filter_hint": "sec3000c"
+          },
+          {
+            "label": "GoodWe EzManager3000 (HEMS §14a)",
+            "anchor_or_url": "/product/goodwe-ezmanager3000-hems-gateway/",
+            "filter_hint": "ezmanager"
+          },
+          {
+            "label": "SAJ eManager-C1 Pro (2–10 CHS2)",
+            "anchor_or_url": "/product/saj-emanager-c1-pro/",
+            "filter_hint": "emanager-c1-pro"
+          },
+          {
+            "label": "Meters & CTs",
+            "anchor_or_url": "/product-category/accessories/meters-current-transformers/",
+            "filter_hint": "meters"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "When is GoodWe SEC3000C mandatory in a commercial inverter installation?",
+            "answer": "GoodWe SEC3000C is required whenever paralleling multiple ET-10, ET-G10, or ETR-G10 commercial inverters for coordinated export limitation, peak shaving, or single-point plant control. It supports external nA:5 A current transformers (200 ≤ n ≤ 5000) across 3L/N/PE and 3L/PE grids."
+          },
+          {
+            "question": "How does SAJ eManager-C1 Pro differ from the compact DIN-rail SAJ eManager?",
+            "answer": "SAJ eManager-C1 Pro is an outdoor wall-mounted IP65 control enclosure (300 × 400 × 170 mm, 7.5 kg, −25 to +60 °C) engineered to coordinate 2 to 10 parallel CHS2 commercial storage cabinets. The standard SAJ eManager is a compact 0.5 kg DIN-rail unit (108 × 105 × 67 mm) for residential and small commercial sites."
+          },
+          {
+            "question": "Which EMS gateway helps integrate EnWG § 14a controllable loads on GoodWe residential sites?",
+            "answer": "GoodWe EzManager3000 (99 × 85.6 × 71 mm, 0.2 kg) carries EU type-examination certification under EN 18031 (RED cybersecurity) and serves as the home energy management gateway linking ETA-G20 hybrid inverters and HCA G2 wallboxes for load balancing and § 14a power-limit coordination."
+          },
+          {
+            "question": "Does SEC3000C or eManager-C1 Pro replace a certified medium-voltage EZA-Regler under VDE-AR-N 4110?",
+            "answer": "No. GoodWe VDE-AR-N 4110/4120 unit certificates explicitly note that plant-level grid functions requiring component certification (E.14 EZA-Regler, such as extended Q(P) curves or VDE 4120/4130 control) require a separately certified external power plant controller verified by the project certifier."
+          },
+          {
+            "question": "What customs classifications apply to EMS controllers and communication dongles?",
+            "answer": "Pure communication interfaces such as SAJ eSolar AIO3 and network gateway EzManager3000 classify primarily under EU CN 8517 62 00. Integrated metering and control enclosures (SEC3000C, eManager, eManager-C1 Pro) sit at the boundary between 8537 10 91/98 and 8517 62 00 and should be confirmed per customs BOM."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "EMS, PARALLELSTEUERUNG & TELEMETRIE · 5 MODELLE",
+        "h1": "EMS und Überwachung",
+        "meta_description": "5 GoodWe- und SAJ-Energiemanager und Kommunikations-Gateways (SEC3000C, EzManager3000, eManager-C1 Pro, eManager, eSolar AIO3) für Parallelanlagen und § 14a EnWG.",
+        "hero_lead": "Steuern Sie parallele Gewerbeanlagen, dynamische Einspeisebegrenzung nach Solarspitzengesetz und steuerbare Verbrauchseinrichtungen gemäß § 14a EnWG mit fünf abgestimmten Energiemanagern und Kommunikations-Gateways von GoodWe und SAJ für Wohn- und Industrieprojekte. Im gewerblichen Parallelbetrieb koordiniert der GoodWe SEC3000C (IP66, 450 × 400 × 242 mm, ≤ 16,9 kg, 15 Ports, nA:5-A-Stromwandlereingang) mehrere ET-10-, ET-G10- und ETR-G10-Wechselrichter mit hinterlegten Prüfberichten nach IEC 61010-1 und EN 303 645. Der wandmontierte IP65-Controller SAJ eManager-C1 Pro (300 × 400 × 170 mm, 7,5 kg, −25 bis +60 °C) verbindet 2 bis 10 parallel geschaltete CHS2-Gewerbeschränke mit RED-Konformitätserklärung. Für Wohn- und Kleingewerbesysteme steuert der nach EN 18031 zertifizierte GoodWe EzManager3000 (0,2 kg) ETA-G20-Systeme, HCA-G2-Ladestationen und §-14a-Lastvorgaben, ergänzt durch den kompakten Hutschienen-SAJ eManager sowie das steckbare WLAN-/LAN-/BLE-Modul eSolar AIO3 als Nicht-Gefahrgut.",
+        "kpi_pills": [
+          {
+            "value": "5 Modelle",
+            "label": "Controller & Funk-Gateways"
+          },
+          {
+            "value": "2–10 Schränke",
+            "label": "CHS2-Parallel via eManager-C1 Pro"
+          },
+          {
+            "value": "IP65 / IP66",
+            "label": "Industrie-Steuergehäuse"
+          },
+          {
+            "value": "EN 18031",
+            "label": "RED-Cybersicherheit (EzManager)"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "GoodWe SEC3000C (Gewerbe)",
+            "anchor_or_url": "/de/produkt/goodwe-sec3000c-smart-energy-controller/",
+            "filter_hint": "sec3000c"
+          },
+          {
+            "label": "GoodWe EzManager3000 (§ 14a)",
+            "anchor_or_url": "/de/produkt/goodwe-ezmanager3000-hems-gateway/",
+            "filter_hint": "ezmanager"
+          },
+          {
+            "label": "SAJ eManager-C1 Pro (2–10 CHS2)",
+            "anchor_or_url": "/de/produkt/saj-emanager-c1-pro/",
+            "filter_hint": "emanager-c1-pro"
+          },
+          {
+            "label": "Energiezähler & Wandler",
+            "anchor_or_url": "/de/produkt-kategorie/zubehoer/energiezaehler-stromwandler/",
+            "filter_hint": "meters"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Wann ist der GoodWe SEC3000C in Gewerbeanlagen zwingend erforderlich?",
+            "answer": "Sobald mehrere GoodWe ET-10-, ET-G10- oder ETR-G10-Wechselrichter parallel für gemeinsame Einspeisebegrenzung, Lastspitzenkappung oder zentrale Anlagenregelung betrieben werden, ist der SEC3000C erforderlich. Er verarbeitet externe nA:5-A-Stromwandler (200 ≤ n ≤ 5000) in 3L/N/PE- und 3L/PE-Netzen."
+          },
+          {
+            "question": "Wie unterscheidet sich der SAJ eManager-C1 Pro vom kompakten SAJ eManager?",
+            "answer": "Der SAJ eManager-C1 Pro ist ein wandmontierter IP65-Steuerschrank (300 × 400 × 170 mm, 7,5 kg, −25 bis +60 °C) für 2 bis 10 parallel geschaltete CHS2-Gewerbespeicher. Der reguläre SAJ eManager ist ein 0,5 kg leichtes Hutschienengerät (108 × 105 × 67 mm) für Wohn- und Kleinprojekte."
+          },
+          {
+            "question": "Welches Gateway unterstützt die Umsetzung von § 14a EnWG bei GoodWe-Heimspeichern?",
+            "answer": "Der GoodWe EzManager3000 (99 × 85,6 × 71 mm, 0,2 kg) besitzt eine EU-Baumusterprüfung nach EN 18031 (RED-Cybersicherheit) und verknüpft ETA-G20-Hybrid-Wechselrichter mit HCA-G2-Ladestationen für Überschussladen und netzdienliche Leistungsreduzierung."
+          },
+          {
+            "question": "Ersetzt ein SEC3000C oder eManager-C1 Pro den zertifizierten EZA-Regler nach VDE-AR-N 4110?",
+            "answer": "Nein. Die GoodWe-4110/4120-Zertifikate verweisen ausdrücklich darauf, dass für anlagenseitige Regelfunktionen mit Komponentenzertifikatspflicht (E.14 EZA-Regler, etwa bei komplexen Q(P)-Kennlinien) ein separat zertifizierter externer EZA-Regler im Einvernehmen mit der Zertifizierungsstelle vorzusehen ist."
+          },
+          {
+            "question": "Welche Zolltarifnummern gelten für EMS-Controller und Kommunikationsmodule?",
+            "answer": "Reine Datenübertragungsmodule wie SAJ eSolar AIO3 und das Gateway EzManager3000 fallen primär unter EU-KN 8517 62 00. Integrierte Steuer- und Messgehäuse (SEC3000C, eManager, eManager-C1 Pro) liegen im Grenzbereich zwischen 8537 10 91/98 und 8517 62 00 und sind stücklistenbezogen zollrechtlich zu prüfen."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-ev-chargers",
+      "taxonomy": "product_cat",
+      "parent_slug": null,
+      "slug_en": "ev-chargers",
+      "slug_de": "ladestationen",
+      "url_en": "https://de-linker.com/product-category/ev-chargers/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/ladestationen/",
+      "portfolio_facts": {
+        "active_sku_count": 3,
+        "product_family_count": 1,
+        "brands": [
+          "GoodWe"
+        ],
+        "power_span_kw": "7 kW (1-phase), 11 kW & 22 kW (3-phase) Mode 3 AC",
+        "phases": [
+          1,
+          3
+        ],
+        "cn_2026_code": "8537 10 98",
+        "adr_class": "Non-dangerous goods",
+        "representative_models": [
+          {
+            "model": "GW11K-HCA-20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW11KHCA20",
+            "product_id": 3557,
+            "url": "https://de-linker.com/product/goodwe-hca-g2-gw11k-hca-20-11-kw-three-phase-ev-charger/"
+          },
+          {
+            "model": "GW22K-HCA-20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW22KHCA20",
+            "product_id": 3587,
+            "url": "https://de-linker.com/product/goodwe-hca-gw22k-hca-22-kw-three-phase-ev-charger/"
+          },
+          {
+            "model": "GW7K-HCA-20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW7KHCA20",
+            "product_id": 3586,
+            "url": "https://de-linker.com/product/goodwe-hca-gw7k-hca-7-kw-single-phase-ev-charger/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "MODE 3 AC WALLBOXES · 7 / 11 / 22 KW",
+        "h1": "EV Chargers",
+        "meta_description": "GoodWe HCA G2 Mode 3 AC EV chargers (7 kW single-phase, 11 kW and 22 kW three-phase) with IEC 61851-1, EN 303 645, and EN 18031 compliance for PV-surplus charging.",
+        "hero_lead": "Integrate solar-surplus electric vehicle charging directly into GoodWe residential and light-commercial energy systems with the HCA G2 Mode 3 AC wallbox lineup spanning 7 kW single-phase and 11 or 22 kW three-phase output. All three compact enclosures share a 208 × 450 × 170 mm footprint weighing 5.6 kg (GW7K-HCA-20, GW11K-HCA-20) to 7.1 kg (GW22K-HCA-20) and classify under EU CN 2026 code 8537 10 98 as non-dangerous-goods AC switchgear. Hosted third-party documentation covers IEC 61851-1 CB safety, EN 303 645 IoT security, and EN 18031-1 RED cybersecurity compliance. In Germany, every wallbox above 4.2 kW falls under EnWG § 14a controllable-load rules: GW11K-HCA-20 satisfies standard three-phase notification thresholds, GW22K-HCA-20 requires prior DSO approval under NAV § 19, and GW7K-HCA-20 exceeds Germany's 4.6 kVA single-phase unbalance ceiling unless restricted.",
+        "kpi_pills": [
+          {
+            "value": "3 SKUs",
+            "label": "GoodWe HCA G2 AC series"
+          },
+          {
+            "value": "7 / 11 / 22 kW",
+            "label": "1-phase & 3-phase Mode 3"
+          },
+          {
+            "value": "EN 18031",
+            "label": "IEC 61851-1 + RED cyber"
+          },
+          {
+            "value": "§ 14a EnWG",
+            "label": "Controllable load ready"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "11 kW Three-Phase (DE Standard)",
+            "anchor_or_url": "/product/goodwe-gw11k-hca-20/",
+            "filter_hint": "11kw"
+          },
+          {
+            "label": "22 kW Three-Phase (Fleet/C&I)",
+            "anchor_or_url": "/product/goodwe-gw22k-hca-20/",
+            "filter_hint": "22kw"
+          },
+          {
+            "label": "7 kW Single-Phase (Export Markets)",
+            "anchor_or_url": "/product/goodwe-gw7k-hca-20/",
+            "filter_hint": "7kw"
+          },
+          {
+            "label": "Pair with EzManager3000",
+            "anchor_or_url": "/product-category/ems-monitoring/",
+            "filter_hint": "ems"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Why is GW11K-HCA-20 preferred over GW7K-HCA-20 and GW22K-HCA-20 for German residential sites?",
+            "answer": "GW11K-HCA-20 operates symmetrically across three phases at 11 kW (16 A per phase), requiring DSO notification without prior approval under NAV § 19. GW22K-HCA-20 requires formal DSO approval before connection, while single-phase GW7K-HCA-20 exceeds Germany's 4.6 kVA single-phase unbalance limit."
+          },
+          {
+            "question": "Do GoodWe HCA G2 wallboxes trigger Germany's EnWG § 14a controllable-load rules?",
+            "answer": "Yes. Every non-public EV charging point rated above 4.2 kW is a mandatory controllable consumer under § 14a EnWG. Pairing HCA G2 with GoodWe ETA-G20 and EzManager3000 enables coordinated load reduction toward the 4.2 kW grid floor while maximizing PV-surplus charging."
+          },
+          {
+            "question": "Which safety and cybersecurity certificates are hosted for the HCA G2 series?",
+            "answer": "Hosted PDFs cover IEC 61851-1 CB safety (JPTUV-159270-A1/M2), EN 303 645 IoT cybersecurity attestation (2466AS09ASBJ56638), and EN 18031-1 EU Radio Equipment Directive cybersecurity certification (RED_1003)."
+          },
+          {
+            "question": "Why do Mode 3 AC wallboxes classify under EU CN 8537 10 98 instead of 8504 40?",
+            "answer": "Mode 3 AC chargers perform ≤ 1,000 V switching, residual-current protection, and PWM charge control without internal AC/DC power conversion, aligning with EU customs code 8537 10 98 (distinct from DC fast chargers under 8504 40)."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "MODE-3-AC-WALLBOXEN · 7 / 11 / 22 KW",
+        "h1": "Ladestationen",
+        "meta_description": "GoodWe HCA G2 Mode-3-AC-Wallboxen (7 kW einphasig, 11 kW und 22 kW dreiphasig) mit IEC 61851-1, EN 303 645 und EN 18031 für PV-Überschussladen.",
+        "hero_lead": "Integrieren Sie PV-Überschussladen und dynamisches Lastmanagement nahtlos in GoodWe-Heim- und Kleingewerbesysteme mit der Mode-3-AC-Wallbox-Serie HCA G2 in 7 kW einphasig sowie 11 und 22 kW dreiphasig. Alle drei kompakten Wandgehäuse nutzen ein einheitliches Format von 208 × 450 × 170 mm bei 5,6 kg (GW7K-HCA-20, GW11K-HCA-20) beziehungsweise 7,1 kg (GW22K-HCA-20) und fallen als nicht gefährliche AC-Schaltgeräte unter EU-KN 2026 Code 8537 10 98. Auf unserer Website liegen unabhängige Zertifikate nach IEC 61851-1 (CB), EN 303 645 und EN 18031-1 (RED-Cybersicherheit) direkt abrufbar bereit. In Deutschland unterliegen alle Wallboxen über 4,2 kW den Vorgaben des § 14a EnWG: Die GW11K-HCA-20 erfüllt die dreiphasige Anmeldegrenze nach NAV § 19, die GW22K-HCA-20 ist genehmigungspflichtig, und die einphasige GW7K-HCA-20 überschreitet ohne Begrenzung die deutsche 4,6-kVA-Schieflastgrenze im Hausanschluss.",
+        "kpi_pills": [
+          {
+            "value": "3 Modelle",
+            "label": "GoodWe HCA G2 AC-Serie"
+          },
+          {
+            "value": "7 / 11 / 22 kW",
+            "label": "1-phasig & 3-phasig Mode 3"
+          },
+          {
+            "value": "EN 18031",
+            "label": "IEC 61851-1 + RED-Cyber"
+          },
+          {
+            "value": "§ 14a EnWG",
+            "label": "Steuerbare Verbrauchseinrichtung"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "11 kW Dreiphasig (DE-Standard)",
+            "anchor_or_url": "/de/produkt/goodwe-gw11k-hca-20/",
+            "filter_hint": "11kw"
+          },
+          {
+            "label": "22 kW Dreiphasig (Gewerbe/Flotte)",
+            "anchor_or_url": "/de/produkt/goodwe-gw22k-hca-20/",
+            "filter_hint": "22kw"
+          },
+          {
+            "label": "7 kW Einphasig (Exportmärkte)",
+            "anchor_or_url": "/de/produkt/goodwe-gw7k-hca-20/",
+            "filter_hint": "7kw"
+          },
+          {
+            "label": "Kombination mit EzManager3000",
+            "anchor_or_url": "/de/produkt-kategorie/ems-ueberwachung/",
+            "filter_hint": "ems"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Warum ist die GW11K-HCA-20 für deutsche Wohnprojekte die Standardwahl gegenüber 7 kW und 22 kW?",
+            "answer": "Die GW11K-HCA-20 lädt dreiphasig symmetrisch mit 11 kW (16 A je Phase) und ist nach NAV § 19 lediglich anmeldepflichtig. Die GW22K-HCA-20 bedarf der vorherigen Netzbetreiber-Zustimmung, während die einphasige GW7K-HCA-20 die 4,6-kVA-Schieflastgrenze überschreitet."
+          },
+          {
+            "question": "Fallen GoodWe-HCA-G2-Ladestationen unter § 14a EnWG?",
+            "answer": "Ja. Jede nicht-öffentliche Ladeeinrichtung mit einer Netzanschlussleistung über 4,2 kW ist eine steuerbare Verbrauchseinrichtung nach § 14a EnWG. In Kombination mit ETA-G20 und EzManager3000 lässt sich die netzdienliche Leistungsreduzierung koordiniert mit PV-Überschussladen umsetzen."
+          },
+          {
+            "question": "Welche Sicherheits- und Cybersicherheitszertifikate liegen für die HCA G2 vor?",
+            "answer": "Auf der Produktseite sind das IEC-61851-1-CB-Zertifikat (JPTUV-159270-A1/M2), die EN-303-645-Bestätigung (2466AS09ASBJ56638) sowie das RED-Cybersicherheitszertifikat nach EN 18031-1 (RED_1003) direkt abrufbar."
+          },
+          {
+            "question": "Warum fallen Mode-3-AC-Wallboxen unter EU-KN 8537 10 98 statt 8504 40?",
+            "answer": "AC-Wallboxen führen Schalt-, Fehlerstromschutz- und Ladesteuerungsfunktionen bis 1.000 V ohne AC/DC-Leistungsumrichtung aus und werden zollrechtlich unter 8537 10 98 eingeordnet (im Gegensatz zu DC-Schnellladern unter 8504 40)."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-accessories",
+      "taxonomy": "product_cat",
+      "parent_slug": null,
+      "slug_en": "accessories",
+      "slug_de": "zubehoer",
+      "url_en": "https://de-linker.com/product-category/accessories/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/zubehoer/",
+      "portfolio_facts": {
+        "active_sku_count": 7,
+        "product_family_count": 7,
+        "brands": [
+          "Chint",
+          "GoodWe",
+          "SAJ"
+        ],
+        "power_span_kw": "30–125 kW backup transfer cabinets / 3-phase telemetry meters",
+        "phases": [
+          3
+        ],
+        "ip_ratings": [
+          "IP20",
+          "IP54"
+        ],
+        "cn_2026_code": "9028 30 19 (meters) / 8537 10 98 (STS/ATS cabinets)",
+        "adr_class": "Non-dangerous goods",
+        "representative_models": [
+          {
+            "model": "GW30K-STS-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW30KSTSG10",
+            "product_id": 6529,
+            "url": "https://de-linker.com/product/goodwe-gw30k-sts-g10/"
+          },
+          {
+            "model": "GW60K-STS-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW60KSTSG10",
+            "product_id": 6530,
+            "url": "https://de-linker.com/product/goodwe-gw60k-sts-g10/"
+          },
+          {
+            "model": "GW125K-STS-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW125KSTSG10",
+            "product_id": 2403,
+            "url": "https://de-linker.com/product/goodwe-gw125k-sts-g10/"
+          },
+          {
+            "model": "ATS1-T63-A",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-ATS1T63A",
+            "product_id": 1178,
+            "url": "https://de-linker.com/product/saj-ats1-t63-a/"
+          },
+          {
+            "model": "GM330",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GM330",
+            "product_id": 2394,
+            "url": "https://de-linker.com/product/goodwe-gm330/"
+          },
+          {
+            "model": "GMK330",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GMK330",
+            "product_id": 2397,
+            "url": "https://de-linker.com/product/goodwe-gmk330/"
+          },
+          {
+            "model": "DTSU666",
+            "brand": "Chint",
+            "sku": "DLK-CHINT-DTSU666",
+            "product_id": 2281,
+            "url": "https://de-linker.com/product/chint-dtsu666/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "METERING, CTS & THREE-PHASE BACKUP SWITCHGEAR · 7 SKUS",
+        "h1": "Accessories",
+        "meta_description": "7 balance-of-system metering and three-phase backup transfer SKUs: GoodWe GM330/GMK330, Chint DTSU666, GoodWe GW30K/60K/125K-STS-G10, and SAJ ATS1-T63-A.",
+        "hero_lead": "Complete residential and commercial storage bills of materials with seven verified balance-of-system components covering grid-point energy telemetry and automatic three-phase backup switching across GoodWe, SAJ, and Chint. The metering subgroup supplies three DIN-rail three-phase energy meters—Chint DTSU666 (direct/CT up to 80 A), GoodWe GM330 (for external nA:5 A CTs on C&I inverters), and GoodWe GMK330 (complete kit with three 120 A:40 mA CTs)—enabling zero-export control, peak shaving, and self-consumption measurement. The backup-power subgroup covers IP54 three-phase static and automatic transfer cabinets from 30 to 125 kW: GoodWe GW30K-STS-G10, GW60K-STS-G10 (60 kW bypass with 30 kW / 63 A inverter-port cap), GW125K-STS-G10 (125 kW / 210 A), and SAJ ATS1-T63-A (63 A, 50 ms motor transfer). All seven SKUs are non-dangerous goods with clear EU customs codes 9028 30 19 and 8537 10 98.",
+        "kpi_pills": [
+          {
+            "value": "7 SKUs",
+            "label": "3 Meters · 4 STS/ATS Boxes"
+          },
+          {
+            "value": "30–125 kW",
+            "label": "3-phase backup switching span"
+          },
+          {
+            "value": "≤ 4 ms / 50 ms",
+            "label": "Static STS vs motor ATS"
+          },
+          {
+            "value": "Non-ADR",
+            "label": "CN 9028 30 19 & 8537 10 98"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "Meters & Current Transformers (3)",
+            "anchor_or_url": "/product-category/accessories/meters-current-transformers/",
+            "filter_hint": "meters"
+          },
+          {
+            "label": "Backup Power STS / ATS (4)",
+            "anchor_or_url": "/product-category/accessories/backup-power/",
+            "filter_hint": "backup"
+          },
+          {
+            "label": "EMS & Parallel Control",
+            "anchor_or_url": "/product-category/ems-monitoring/",
+            "filter_hint": "ems"
+          },
+          {
+            "label": "Compatibility Matrix",
+            "anchor_or_url": "/compatibility-matrix/",
+            "filter_hint": "compat"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Which smart meters are included in inverter boxes and which must be added separately?",
+            "answer": "GoodWe ETA-G20 integrates metering with 120 A:40 mA CTs and SAJ HS3 includes a Chint DTSU666/iDM411 meter, while SAJ H2-T3 is supplied with a smart meter and three CTs. SAJ HS2 requires an added DTSU666, and GoodWe C&I ET-10/ET-G10/ETR-G10 sites require GM330 plus site-matched nA:5 A CTs."
+          },
+          {
+            "question": "Can GoodWe GM330, GMK330, or Chint DTSU666 replace a German utility revenue meter?",
+            "answer": "No. These DIN-rail meters provide fast RS485 telemetry for inverter export control, peak shaving, and EMS visibility. Statutory grid billing in Germany always remains with the metering point operator's PTB/MID-calibrated revenue meter (Messstellenbetreiber)."
+          },
+          {
+            "question": "What is the key inverter-port restriction on GoodWe GW60K-STS-G10?",
+            "answer": "While GW60K-STS-G10 supports 60 kW (100 A max bypass) on its grid, backup, and smart-load ports, its inverter input port is capped at 30 kW / 63 A per the official datasheet and accepts a single ≤ 30 kW ETA-G20 inverter. Larger 75–125 kW systems require GW125K-STS-G10."
+          },
+          {
+            "question": "How does SAJ ATS1-T63-A switchover differ from GoodWe STS cabinets?",
+            "answer": "GoodWe GW30K/60K-STS-G10 perform solid-state switching within ≤ 4 ms (GW125K-STS-G10 specifies < 10 ms in the datasheet table, with 4 ms noted in highlights). SAJ ATS1-T63-A uses motor-driven mechanical switching at 50 ms, which is not seamless UPS-grade transfer for sensitive IT loads."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "MESSTECHNIK, WANDLER & DREIPHASIGE NOTSTROMBOXEN · 7 SKUS",
+        "h1": "Zubehör",
+        "meta_description": "7 geprüfte Systemzubehör-Komponenten für Messtechnik und dreiphasigen Ersatzstrom: GoodWe GM330/GMK330, Chint DTSU666, GoodWe GW30K/60K/125K-STS-G10 und SAJ ATS1-T63-A.",
+        "hero_lead": "Vervollständigen Sie Wohn- und Gewerbespeicher-Stücklisten mit sieben abgestimmten Systemkomponenten für präzise Netzpunktmessung und automatische dreiphasige Ersatzstromumschaltung der Hersteller GoodWe, SAJ und Chint für den europäischen Fachbetrieb. Die Untergruppe Messtechnik umfasst drei Hutschienen-Dreiphasenzähler – Chint DTSU666 (bis 80 A Direktmessung), GoodWe GM330 für externe nA:5-A-Stromwandler in gewerblichen Hauptverteilungen sowie GoodWe GMK330 inklusive drei 120-A:40-mA-Wandlern – für Nulleinspeisung, Lastspitzenkappung und Eigenverbrauchsregelung. Im Bereich Notstrom stehen vier IP54-Umschaltboxen von 30 bis 125 kW bereit: GoodWe GW30K-STS-G10, GW60K-STS-G10 (60 kW Bypass bei maximal 30 kW / 63 A am Wechselrichterport), GW125K-STS-G10 (125 kW / 210 A) sowie SAJ ATS1-T63-A (63 A, 50 ms Motorumschaltung). Alle sieben Produkte sind kein Gefahrgut, eindeutig unter EU-KN 9028 30 19 sowie 8537 10 98 eingeordnet und direkt in projektbezogene Angebote integrierbar.",
+        "kpi_pills": [
+          {
+            "value": "7 Modelle",
+            "label": "3 Zähler · 4 STS/ATS-Boxen"
+          },
+          {
+            "value": "30–125 kW",
+            "label": "3-phasige Umschaltleistung"
+          },
+          {
+            "value": "≤ 4 ms / 50 ms",
+            "label": "Statische STS vs. Motor-ATS"
+          },
+          {
+            "value": "Kein ADR",
+            "label": "KN 9028 30 19 & 8537 10 98"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "Energiezähler & Wandler (3)",
+            "anchor_or_url": "/de/produkt-kategorie/zubehoer/energiezaehler-stromwandler/",
+            "filter_hint": "meters"
+          },
+          {
+            "label": "Notstrom STS / ATS (4)",
+            "anchor_or_url": "/de/produkt-kategorie/zubehoer/notstrom/",
+            "filter_hint": "backup"
+          },
+          {
+            "label": "EMS & Parallelsteuerung",
+            "anchor_or_url": "/de/produkt-kategorie/ems-ueberwachung/",
+            "filter_hint": "ems"
+          },
+          {
+            "label": "Kompatibilitätsliste",
+            "anchor_or_url": "/de/kompatibilitaetsmatrix/",
+            "filter_hint": "compat"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Bei welchen Wechselrichtern liegt ein Smart Meter bei und wann muss es separat eingeplant werden?",
+            "answer": "GoodWe ETA-G20 integriert die Messung inklusive 120-A:40-mA-Wandlern, SAJ HS3 enthält einen Chint DTSU666/iDM411 und SAJ H2-T3 wird mit Zähler und drei Wandlern geliefert. Bei SAJ HS2 muss der DTSU666 ergänzt werden; bei GoodWe ET-10/ET-G10/ETR-G10 sind GM330 und passende nA:5-A-Stromwandler einzuplanen."
+          },
+          {
+            "question": "Ersetzen GoodWe GM330, GMK330 oder Chint DTSU666 den offiziellen Zweirichtungszähler?",
+            "answer": "Nein. Diese Hutschienenzähler liefern schnelle RS485-Messwerte für Einspeisebegrenzung, Lastspitzenkappung und EMS-Steuerung. Die abrechnungsrelevante Messung in Deutschland verbleibt stets beim PTB-/MID-geeichten Zähler des Messstellenbetreibers."
+          },
+          {
+            "question": "Welche Port-Begrenzung gilt beim GoodWe GW60K-STS-G10?",
+            "answer": "Obwohl der GW60K-STS-G10 an Netz-, Backup- und Smart-Load-Port bis 60 kW (100 A Bypass) trägt, ist der Wechselrichter-Eingangsport laut Datenblatt auf 30 kW / 63 A begrenzt und nimmt maximal einen ETA-G20 bis 30 kW auf. Für 75–125-kW-Anlagen ist der GW125K-STS-G10 vorzusehen."
+          },
+          {
+            "question": "Wie unterscheidet sich die Umschaltzeit des SAJ ATS1-T63-A von GoodWe-STS-Schränken?",
+            "answer": "GoodWe GW30K/60K-STS-G10 schalten elektronisch in ≤ 4 ms um (beim GW125K-STS-G10 nennt die Datenblatttabelle konservativ < 10 ms, während die Highlights 4 ms angeben). Der SAJ ATS1-T63-A arbeitet motorisch-mechanisch mit 50 ms und bietet keine unterbrechungsfreie USV-Umschaltung."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-meters-cts",
+      "taxonomy": "product_cat",
+      "parent_slug": "accessories",
+      "slug_en": "meters-current-transformers",
+      "slug_de": "energiezaehler-stromwandler",
+      "url_en": "https://de-linker.com/product-category/accessories/meters-current-transformers/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/zubehoer/energiezaehler-stromwandler/",
+      "portfolio_facts": {
+        "active_sku_count": 3,
+        "product_family_count": 3,
+        "brands": [
+          "Chint",
+          "GoodWe"
+        ],
+        "phases": [
+          3
+        ],
+        "ip_ratings": [
+          "IP20"
+        ],
+        "cn_2026_code": "9028 30 19",
+        "adr_class": "Non-dangerous goods",
+        "representative_models": [
+          {
+            "model": "GM330",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GM330",
+            "product_id": 2394,
+            "url": "https://de-linker.com/product/goodwe-gm330/"
+          },
+          {
+            "model": "GMK330",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GMK330",
+            "product_id": 2397,
+            "url": "https://de-linker.com/product/goodwe-gmk330/"
+          },
+          {
+            "model": "DTSU666",
+            "brand": "Chint",
+            "sku": "DLK-CHINT-DTSU666",
+            "product_id": 2281,
+            "url": "https://de-linker.com/product/chint-dtsu666/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "DIN-RAIL TELEMETRY METERS · 3 ACTIVE SKUS",
+        "h1": "Meters & Current Transformers",
+        "meta_description": "Three-phase DIN-rail smart energy meters and CT kits (GoodWe GM330, GoodWe GMK330, Chint DTSU666) for inverter export limitation, peak shaving, and EMS telemetry.",
+        "hero_lead": "Deliver reliable grid-point active and reactive power telemetry for export limitation, Solarspitzengesetz 60% active-power control, and commercial peak shaving across three DIN-rail smart energy meters from GoodWe and Chint. GoodWe GM330 (72 × 85 × 72 mm, 240 g, 3P3W/3P4W) interfaces with external nA:5 A split-core or solid-core current transformers for 50–125 kW ET-10, ET-G10, and ETR-G10 installations, while GoodWe GMK330 adds 1P2W support and supplies three matched 120 A:40 mA CTs in one kit. Chint DTSU666 (72 × 100 × 65 mm, ~0.33 kg, 3P4W, 0.25–5(80) A, RS485 Modbus 1–247) serves as the standard telemetry meter for SAJ HS2, HS3, and compatible hybrid inverters. All three IP20 meters classify under EU CN 9028 30 19, carry non-dangerous-goods status, and serve system control only—never replacing utility billing meters.",
+        "kpi_pills": [
+          {
+            "value": "3 SKUs",
+            "label": "GM330 · GMK330 · DTSU666"
+          },
+          {
+            "value": "3P3W / 3P4W",
+            "label": "Three-phase DIN-rail telemetry"
+          },
+          {
+            "value": "72 mm",
+            "label": "Compact 4-TE panel width"
+          },
+          {
+            "value": "CN 9028 30 19",
+            "label": "Polyphase AC energy meters"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "GoodWe GM330 (C&I External CTs)",
+            "anchor_or_url": "/product/goodwe-gm330/",
+            "filter_hint": "gm330"
+          },
+          {
+            "label": "GoodWe GMK330 (Kit + 3×120A CT)",
+            "anchor_or_url": "/product/goodwe-gmk330/",
+            "filter_hint": "gmk330"
+          },
+          {
+            "label": "Chint DTSU666 (SAJ Hybrid Meter)",
+            "anchor_or_url": "/product/chint-dtsu666/",
+            "filter_hint": "dtsu666"
+          },
+          {
+            "label": "EMS & Controllers",
+            "anchor_or_url": "/product-category/ems-monitoring/",
+            "filter_hint": "ems"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "When should installers choose GoodWe GM330 versus GoodWe GMK330?",
+            "answer": "Choose GMK330 when 120 A:40 mA current transformers match the site's main distribution feeder (supplied as a 3-CT kit covering 1P2W, 3P3W, and 3P4W). Choose GM330 for higher-current commercial distribution boards where custom site-sized nA:5 A secondary current transformers are required."
+          },
+          {
+            "question": "Are GoodWe GM330 and GMK330 PTB/MID certified for revenue billing in Germany?",
+            "answer": "No. GM330 and GMK330 hold hosted IEC 61010-1 safety certificates and EU Declarations of Conformity for internal inverter/EMS energy monitoring and export control. They do not hold German PTB or MID billing certification."
+          },
+          {
+            "question": "Which SAJ inverters require an external Chint DTSU666 meter?",
+            "answer": "SAJ HS2-5K to 10K-T2-X require a separately specified Chint DTSU666 three-phase meter for grid-point measurement. SAJ HS3 includes a DTSU666/iDM411 meter in the box, and SAJ H2-T3 includes its own smart meter plus three CTs and a 10 m cable."
+          },
+          {
+            "question": "What environmental and mounting requirements apply to these IP20 meters?",
+            "answer": "All three units are IP20 DIN-rail meters intended strictly for installation inside protected electrical distribution cabinets (DTSU666 operating range −25 to +55 °C, ≤ 2 W / 10 VA power consumption). Verify RS485 polarity and CT arrow orientation toward the grid during commissioning."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "HUTSCHIENEN-TELEMETRIEZÄHLER · 3 MODELLE",
+        "h1": "Energiezähler & Stromwandler",
+        "meta_description": "Dreiphasige Hutschienen-Smart-Meter und Wandlersets (GoodWe GM330, GoodWe GMK330, Chint DTSU666) für Einspeisebegrenzung, Lastspitzenkappung und EMS.",
+        "hero_lead": "Erfassen Sie Wirk- und Blindleistung am Netzanschlusspunkt präzise für Nulleinspeisung, dynamische 60-%-Begrenzung nach Solarspitzengesetz und gewerbliche Lastspitzenkappung über drei kompakte Hutschienen-Energiezähler der Hersteller GoodWe und Chint. Der GoodWe GM330 (72 × 85 × 72 mm, 240 g, 3P3W/3P4W, IEC 61010-1 geprüft) bindet externe nA:5-A-Stromwandler für gewerbliche 50–125-kW-Anlagen der Serien ET-10, ET-G10 und ETR-G10 ein, während der GoodWe GMK330 zusätzlich 1P2W abdeckt und drei abgestimmte 120-A:40-mA-Wandler direkt im Komplettset liefert. Der Chint DTSU666 (72 × 100 × 65 mm, ca. 0,33 kg, 3P4W, 0,25–5(80) A, RS485 Modbus 1–247) dient als Standard-Systemzähler für SAJ HS2, HS3 und kompatible Hybrid-Wechselrichter. Alle drei IP20-Einbaugeräte fallen unter EU-KN 9028 30 19, sind kein Gefahrgut und dienen ausschließlich der Anlagensteuerung – sie ersetzen keinen geeichten Abrechnungszähler des Messstellenbetreibers.",
+        "kpi_pills": [
+          {
+            "value": "3 Modelle",
+            "label": "GM330 · GMK330 · DTSU666"
+          },
+          {
+            "value": "3P3W / 3P4W",
+            "label": "Dreiphasige Hutschienenmessung"
+          },
+          {
+            "value": "72 mm",
+            "label": "Kompakte 4-TE-Baubreite"
+          },
+          {
+            "value": "KN 9028 30 19",
+            "label": "Mehrphasen-Wechselstromzähler"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "GoodWe GM330 (Gewerbe-Wandler)",
+            "anchor_or_url": "/de/produkt/goodwe-gm330/",
+            "filter_hint": "gm330"
+          },
+          {
+            "label": "GoodWe GMK330 (Set + 3×120A CT)",
+            "anchor_or_url": "/de/produkt/goodwe-gmk330/",
+            "filter_hint": "gmk330"
+          },
+          {
+            "label": "Chint DTSU666 (SAJ-Systemzähler)",
+            "anchor_or_url": "/de/produkt/chint-dtsu666/",
+            "filter_hint": "dtsu666"
+          },
+          {
+            "label": "EMS & Controller",
+            "anchor_or_url": "/de/produkt-kategorie/ems-ueberwachung/",
+            "filter_hint": "ems"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Wann empfiehlt sich der GoodWe GM330 gegenüber dem GoodWe GMK330?",
+            "answer": "Der GMK330 eignet sich für Haus- und Kleinverteiler, bei denen die drei mitgelieferten 120-A:40-mA-Wandler ausreichen (1P2W, 3P3W, 3P4W). Für höhere Gewerbeströme über 120 A wählen Sie den GM330 in Verbindung mit projektspezifischen nA:5-A-Sekundärwandlern."
+          },
+          {
+            "question": "Besitzen GoodWe GM330 und GMK330 eine PTB- oder MID-Zulassung für Abrechnungszwecke?",
+            "answer": "Nein. Beide Zähler verfügen über hinterlegte IEC-61010-1-Sicherheitszertifikate und EU-Konformitätserklärungen für die interne Wechselrichter- und EMS-Regelung, ersetzen jedoch keinen geeichten Abrechnungszähler des Messstellenbetreibers."
+          },
+          {
+            "question": "Bei welchen SAJ-Wechselrichtern wird der Chint DTSU666 zusätzlich benötigt?",
+            "answer": "Für die Serie SAJ HS2-5K bis 10K-T2-X ist der Chint DTSU666 separat einzuplanen. Beim SAJ HS3 liegt ein DTSU666/iDM411 bereits im Lieferumfang, und der SAJ H2-T3 enthält ab Werk Smart Meter, drei Stromwandler sowie ein 10-m-Anschlusskabel."
+          },
+          {
+            "question": "Welche Einbaubedingungen gelten für die IP20-Hutschienenzähler?",
+            "answer": "Alle drei Modelle sind IP20-Einbaugeräte für geschützte Elektroverteiler (DTSU666 Betriebsbereich −25 bis +55 °C, Eigenverbrauch ≤ 2 W / 10 VA). Achten Sie bei der Inbetriebnahme auf korrekte RS485-Polung sowie die Stromwandler-Pfeilrichtung zum Netz."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "cat-backup-power",
+      "taxonomy": "product_cat",
+      "parent_slug": "accessories",
+      "slug_en": "backup-power",
+      "slug_de": "notstrom",
+      "url_en": "https://de-linker.com/product-category/accessories/backup-power/",
+      "url_de": "https://de-linker.com/de/produkt-kategorie/zubehoer/notstrom/",
+      "portfolio_facts": {
+        "active_sku_count": 4,
+        "product_family_count": 4,
+        "brands": [
+          "GoodWe",
+          "SAJ"
+        ],
+        "power_span_kw": "30–125 kW three-phase transfer (63–210 A)",
+        "phases": [
+          3
+        ],
+        "ip_ratings": [
+          "IP54"
+        ],
+        "cn_2026_code": "8537 10 98",
+        "adr_class": "Non-dangerous goods",
+        "representative_models": [
+          {
+            "model": "GW30K-STS-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW30KSTSG10",
+            "product_id": 6529,
+            "url": "https://de-linker.com/product/goodwe-gw30k-sts-g10/"
+          },
+          {
+            "model": "GW60K-STS-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW60KSTSG10",
+            "product_id": 6530,
+            "url": "https://de-linker.com/product/goodwe-gw60k-sts-g10/"
+          },
+          {
+            "model": "GW125K-STS-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW125KSTSG10",
+            "product_id": 2403,
+            "url": "https://de-linker.com/product/goodwe-gw125k-sts-g10/"
+          },
+          {
+            "model": "ATS1-T63-A",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-ATS1T63A",
+            "product_id": 1178,
+            "url": "https://de-linker.com/product/saj-ats1-t63-a/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "THREE-PHASE STS & ATS BACKUP BOXES · 30–125 KW",
+        "h1": "Backup Power",
+        "meta_description": "Three-phase IP54 backup transfer cabinets: GoodWe GW30K-STS-G10, GW60K-STS-G10 (30 kW/63 A inverter-port limit), GW125K-STS-G10 (210 A), and SAJ ATS1-T63-A (50 ms).",
+        "hero_lead": "Engineer three-phase 400 V (3L/N/PE) grid-outage backup switching across residential whole-home boards and commercial critical loads with four IP54 static and automatic transfer cabinets from GoodWe and SAJ. GoodWe GW30K-STS-G10 (30 kW / 43.5 A rated, 63 A max, 12.5 kg) and GW60K-STS-G10 (60 kW / 100 A bypass, 15 kg) both switch in ≤ 4 ms via natural convection; crucially, GW60K-STS-G10 limits its inverter input port to 30 kW / 63 A for a single ≤ 30 kW ETA-G20 inverter. For commercial 75–125 kW systems, GoodWe GW125K-STS-G10 handles 125 kW / 137.5 kVA / 210 A across all four ports with hosted TÜV Rheinland CE LVD certification and conservative < 10 ms table switchover (4 ms in page-1 highlights). SAJ ATS1-T63-A provides 63 A three-phase motor-driven transfer at 50 ms for H2, HS2, and HS3 installations under EU CN 8537 10 98.",
+        "kpi_pills": [
+          {
+            "value": "4 SKUs",
+            "label": "GoodWe STS & SAJ ATS"
+          },
+          {
+            "value": "30–125 kW",
+            "label": "3L/N/PE transfer ratings"
+          },
+          {
+            "value": "≤ 4 ms / < 10 ms",
+            "label": "GoodWe static transfer"
+          },
+          {
+            "value": "50 ms Motor",
+            "label": "SAJ ATS1-T63-A (63 A)"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "GW30K-STS-G10 (30 kW / ≤ 4 ms)",
+            "anchor_or_url": "/product/goodwe-gw30k-sts-g10/",
+            "filter_hint": "gw30k-sts"
+          },
+          {
+            "label": "GW60K-STS-G10 (100 A Bypass / 30 kW Inv)",
+            "anchor_or_url": "/product/goodwe-gw60k-sts-g10/",
+            "filter_hint": "gw60k-sts"
+          },
+          {
+            "label": "GW125K-STS-G10 (125 kW / 210 A)",
+            "anchor_or_url": "/product/goodwe-gw125k-sts-g10/",
+            "filter_hint": "gw125k-sts"
+          },
+          {
+            "label": "SAJ ATS1-T63-A (63 A / 50 ms)",
+            "anchor_or_url": "/product/saj-ats1-t63-a/",
+            "filter_hint": "ats1"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Can GoodWe GW60K-STS-G10 connect a 50 kW or 60 kW hybrid inverter?",
+            "answer": "No. Per page 2 of the GoodWe STS 30–60 kW datasheet, the inverter-side port of GW60K-STS-G10 is strictly capped at 30 kW / 63 A and supports a single ≤ 30 kW ETA-G20 inverter. Its 60 kW / 100 A rating applies to grid, backup, and smart-load bypass capacity."
+          },
+          {
+            "question": "Why is GoodWe GW125K-STS-G10 switchover listed conservatively as < 10 ms?",
+            "answer": "The official GoodWe STS-125kW datasheet cites 4 ms in page-1 highlights and < 10 ms in the page-2 technical specification table. Specifying < 10 ms protects critical-load engineering margins while noting the manufacturer's internal datasheet variance."
+          },
+          {
+            "question": "Is SAJ ATS1-T63-A suitable for seamless UPS-grade IT server backup?",
+            "answer": "No. SAJ ATS1-T63-A uses motor-driven mechanical switching with a 50 ms transfer time across its 63 A three-phase ports. Sensitive IT servers or medical equipment requiring sub-10 ms continuity need a dedicated inline UPS behind the backup circuit."
+          },
+          {
+            "question": "Which electrical certificates are currently hosted for these four transfer cabinets?",
+            "answer": "GoodWe GW125K-STS-G10 holds a hosted TÜV Rheinland CE LVD certificate (AN 50703461 0001), and SAJ ATS1-T63-A holds a hosted manufacturer EU Declaration of Conformity referencing EN IEC 61439-1:2021. GoodWe GW30K-STS-G10 and GW60K-STS-G10 reference IEC/EN 61439-1/-2 in datasheets with no separate certificate PDF hosted yet."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "DREIPHASIGE STS- & ATS-UMSCHALTBOXEN · 30–125 KW",
+        "h1": "Notstrom",
+        "meta_description": "Dreiphasige IP54-Ersatzstrom-Umschaltboxen: GoodWe GW30K-STS-G10, GW60K-STS-G10 (30 kW/63 A Wechselrichter-Limit), GW125K-STS-G10 (210 A) und SAJ ATS1-T63-A (50 ms).",
+        "hero_lead": "Sichern Sie dreiphasige 400-V-Verteilungen (3L/N/PE) im Wohnhaus und im Gewerbebetrieb bei Netzausfall mit vier IP54-Umschaltboxen von GoodWe und SAJ zuverlässig ab. GoodWe GW30K-STS-G10 (30 kW / 43,5 A nominal, 63 A max., 12,5 kg) und GW60K-STS-G10 (60 kW / 100 A Bypass, 15 kg) schalten über natürliche Konvektion in ≤ 4 ms um; entscheidend dabei ist, dass der Wechselrichterport des GW60K-STS-G10 auf 30 kW / 63 A für genau einen ETA-G20 bis 30 kW begrenzt bleibt. Für gewerbliche 75–125-kW-Anlagen stellt der GoodWe GW125K-STS-G10 volle 125 kW / 137,5 kVA / 210 A an allen vier Ports mit TÜV-Rheinland-CE-LVD-Zertifikat und konservativer < 10 ms Tabellenangabe (4 ms im Highlight-Text) bereit. Für SAJ H2, HS2 und HS3 ergänzt die SAJ ATS1-T63-A (63 A dreiphasig, 50 ms motorisch) das Sortiment unter EU-KN 8537 10 98.",
+        "kpi_pills": [
+          {
+            "value": "4 Modelle",
+            "label": "GoodWe STS & SAJ ATS"
+          },
+          {
+            "value": "30–125 kW",
+            "label": "3L/N/PE-Umschaltleistung"
+          },
+          {
+            "value": "≤ 4 ms / < 10 ms",
+            "label": "GoodWe Statische Umschaltung"
+          },
+          {
+            "value": "50 ms Motor",
+            "label": "SAJ ATS1-T63-A (63 A)"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "GW30K-STS-G10 (30 kW / ≤ 4 ms)",
+            "anchor_or_url": "/de/produkt/goodwe-gw30k-sts-g10/",
+            "filter_hint": "gw30k-sts"
+          },
+          {
+            "label": "GW60K-STS-G10 (100 A Bypass / 30 kW WR)",
+            "anchor_or_url": "/de/produkt/goodwe-gw60k-sts-g10/",
+            "filter_hint": "gw60k-sts"
+          },
+          {
+            "label": "GW125K-STS-G10 (125 kW / 210 A)",
+            "anchor_or_url": "/de/produkt/goodwe-gw125k-sts-g10/",
+            "filter_hint": "gw125k-sts"
+          },
+          {
+            "label": "SAJ ATS1-T63-A (63 A / 50 ms)",
+            "anchor_or_url": "/de/produkt/saj-ats1-t63-a/",
+            "filter_hint": "ats1"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Lässt sich ein 50-kW- oder 60-kW-Wechselrichter an den GoodWe GW60K-STS-G10 anschließen?",
+            "answer": "Nein. Laut Seite 2 des GoodWe-Datenblatts STS 30–60 kW ist der Wechselrichter-Eingangsport des GW60K-STS-G10 strikt auf 30 kW / 63 A für genau einen ETA-G20 bis 30 kW begrenzt. Die 60 kW / 100 A gelten ausschließlich für Netz-, Backup- und Smart-Load-Bypass."
+          },
+          {
+            "question": "Warum geben wir beim GoodWe GW125K-STS-G10 konservativ < 10 ms Umschaltzeit an?",
+            "answer": "Das offizielle Datenblatt nennt auf Seite 1 im Highlight 4 ms, in der technischen Tabelle auf Seite 2 jedoch < 10 ms. Die konservative Planung mit < 10 ms sichert empfindliche Verbraucher unter Offenlegung der Herstellerabweichung sauber ab."
+          },
+          {
+            "question": "Eignet sich die SAJ ATS1-T63-A für unterbrechungsfreie Server- oder USV-Notstromversorgung?",
+            "answer": "Nein. Die SAJ ATS1-T63-A schaltet mit einem motorischen Antrieb in 50 ms über ihre 63-A-Ports um. Für sensible IT- oder Prozesslasten mit Bedarf unter 10 ms ist eine separate Online-USV nachzuschalten."
+          },
+          {
+            "question": "Welche Zertifikate sind für die vier Umschaltboxen derzeit hinterlegt?",
+            "answer": "Für den GoodWe GW125K-STS-G10 liegt das TÜV-Rheinland-CE-LVD-Zertifikat AN 50703461 0001 vor, für die SAJ ATS1-T63-A die EU-Konformitätserklärung mit Bezug auf EN IEC 61439-1:2021. Bei GW30K- und GW60K-STS-G10 verweist das Datenblatt auf IEC/EN 61439-1/-2 ohne separates Zertifikats-PDF."
+          }
+        ]
+      }
+    }
+  ],
+  "brands": [
+    {
+      "pair_id": "brand-goodwe",
+      "taxonomy": "product_brand",
+      "parent_slug": null,
+      "slug_en": "goodwe",
+      "slug_de": "goodwe",
+      "url_en": "https://de-linker.com/brand/goodwe/",
+      "url_de": "https://de-linker.com/de/marke/goodwe/",
+      "portfolio_facts": {
+        "active_sku_count": 55,
+        "product_family_count": 42,
+        "brands": [
+          "GoodWe"
+        ],
+        "power_span_kw": "3–125 kW inverters & PCS / 7–22 kW AC wallboxes / 30–125 kW STS",
+        "capacity_span_kwh": "5.12–261.25 kWh LFP storage",
+        "voltage_window_v": "200–1000 V DC battery / up to 1100 V DC PV",
+        "phases": [
+          1,
+          3
+        ],
+        "ip_ratings": [
+          "IP21",
+          "IP54",
+          "IP55",
+          "IP66"
+        ],
+        "hosted_pdf_count": 132,
+        "representative_models": [
+          {
+            "model": "GW10K-ETA-G20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW10KETAG20",
+            "product_id": 3556,
+            "url": "https://de-linker.com/product/goodwe-esa-gw10k-eta-g20-10-kw-three-phase-all-in-one/"
+          },
+          {
+            "model": "GW29.999K-ETA-G20",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW29999KETAG20",
+            "product_id": 6517,
+            "url": "https://de-linker.com/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/"
+          },
+          {
+            "model": "GW50K-ET-10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW50KET10",
+            "product_id": 1945,
+            "url": "https://de-linker.com/product/goodwe-gw50k-et-10/"
+          },
+          {
+            "model": "GW99.99K-ET-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW9999KETG10",
+            "product_id": 1947,
+            "url": "https://de-linker.com/product/goodwe-gw99-99k-et-g10/"
+          },
+          {
+            "model": "GW124.99K-ETR-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW12499KETRG10",
+            "product_id": 6511,
+            "url": "https://de-linker.com/product/goodwe-gw124-99k-etr-g10-124-99-kw-three-phase-hybrid-inverter/"
+          },
+          {
+            "model": "GW125/261-ESA-LCN-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW125261ESALCNG10",
+            "product_id": 6321,
+            "url": "https://de-linker.com/product/goodwe-esa-gw125-261-esa-lcn-g10/"
+          },
+          {
+            "model": "GW112.6-BAT-AC-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW1126BATACG10",
+            "product_id": 1955,
+            "url": "https://de-linker.com/product/goodwe-gw112-6-bat-ac-g10/"
+          },
+          {
+            "model": "GW125K-STS-G10",
+            "brand": "GoodWe",
+            "sku": "DLK-GOODWE-GW125KSTSG10",
+            "product_id": 2403,
+            "url": "https://de-linker.com/product/goodwe-gw125k-sts-g10/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "AUTHORIZED BRAND PORTFOLIO · 55 ACTIVE SKUS · 132 PDFS",
+        "h1": "GoodWe",
+        "meta_description": "55 active GoodWe solar storage SKUs (3–125 kW inverters, 5–261 kWh LFP storage, STS backup boxes, HCA G2 wallboxes, EMS) with 132 hosted OEM datasheets and VDE certificates.",
+        "hero_lead": "Explore 55 active GoodWe SKUs across 42 product families backed by 132 hosted manufacturer PDFs—including 52 third-party grid and safety certificates and four official compatibility matrices—for European residential and industrial projects. Three-phase residential and light-commercial packages pair ESA ETA-G20 inverters (5–30 kW, including 29.999 kVA threshold models) with Lynx D G2 LFP batteries, HCA G2 AC wallboxes (7–22 kW), EzManager3000, and GW30K/60K-STS-G10 backup boxes. Commercial and industrial architectures scale seamlessly from GW50K-ET-10 and ET-G10 (75–100 kW) through ETR-G10 (80–125 kW) and HT 1100 V string inverters (100–120 kW), matched to BAT-AC (61.4/112.6 kWh, VDE-AR-E 2510-50 certified), indoor Lynx C, liquid-cooled BAT-LC/LCD (208.9/261.2 kWh), and the 125 kW / 261.25 kWh ESA-LCN all-in-one cabinet. Every German VDE-AR-N 4105/4110 coverage boundary—including EHA-G20 single-phase exclusion—is transparently documented.",
+        "kpi_pills": [
+          {
+            "value": "55 SKUs",
+            "label": "42 active product families"
+          },
+          {
+            "value": "132 PDFs",
+            "label": "52 certs · 4 compat lists"
+          },
+          {
+            "value": "5–125 kW",
+            "label": "3-phase VDE 4105 / 4110"
+          },
+          {
+            "value": "5–261 kWh",
+            "label": "Residential to C&I LFP"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "ESA ETA-G20 + Lynx D G2 (5–30 kW)",
+            "anchor_or_url": "/compare-products/?ids=3585,6517,6518,1945",
+            "filter_hint": "eta-g20"
+          },
+          {
+            "label": "ET-10 / ET-G10 / ETR-G10 (50–125 kW)",
+            "anchor_or_url": "/compare-products/?ids=1947,6508,6511,3595",
+            "filter_hint": "et-etr"
+          },
+          {
+            "label": "ESA 261 kWh Liquid All-in-One",
+            "anchor_or_url": "/product/goodwe-gw125-261-esa-lcn-g10/",
+            "filter_hint": "esa-261"
+          },
+          {
+            "label": "GoodWe Compatibility Matrix",
+            "anchor_or_url": "/compatibility-matrix/",
+            "filter_hint": "compat"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Which GoodWe product lines carry hosted German VDE-AR-N 4105 and 4110 certificates on site?",
+            "answer": "Hosted VDE-AR-N 4105 certificates cover ESA ETA-G20 (5–30 kW), GW50K-ET-10, ET-G10 (75–100 kW), ETR-G10 (80–125 kW, VDE-AR-N 4105/03.26 edition), and GW125/261-ESA-LCN-G10. Hosted VDE-AR-N 4110/4120 certificates cover GW50K-ET-10, ET-G10, HT 1100 V (100–120 kW), and GW125/261-ESA-LCN-G10, while ETR-G10 holds a ZEREZ 4110 prototype confirmation valid until 10 August 2028."
+          },
+          {
+            "question": "What is the exact battery pairing boundary between GoodWe ET-G10 and ETR-G10 inverters?",
+            "answer": "ET-G10 (75–100 kW, 300–800 V battery bus) pairs with BAT-AC-G10 (61.4/112.6 kWh) and GW208.9-BAT-LC-G10. ETR-G10 (80–125 kW, 700–1000 V battery bus) pairs with GW261.2-BAT-LCD-G10 (80–124.99 kW requires PV Voc > 813 V); GW208.9-BAT-LCD-G10 appears in the manual only for GW125K-ETR-G10."
+          },
+          {
+            "question": "Which GoodWe models should NOT be selected for German ZEREZ grid filings?",
+            "answer": "GoodWe EHA-G20 single-phase inverters (GW3K to GW10K-EHA-G20) carry zero hosted grid certificates and zero German ZEREZ registrations, and models from 5 to 10 kVA exceed Germany's 4.6 kVA single-phase unbalance cap. Specify three-phase ETA-G20 for German residential systems."
+          },
+          {
+            "question": "How does Linker support GoodWe warranty and commissioning for European trade partners?",
+            "answer": "GoodWe equipment carries the official manufacturer warranty; Linker does not issue a separate wholesaler guarantee. Our Barleben engineering desk provides remote design clarification, commissioning assistance (or on-site across Europe upon formal request), and coordinates diagnostics and manufacturer RMA workflows."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "MARKENPORTFOLIO · 55 AKTIVE MODELLE · 132 PDFS",
+        "h1": "GoodWe",
+        "meta_description": "55 aktive GoodWe-Produkte (3–125 kW Wechselrichter, 5–261 kWh LFP-Speicher, STS-Boxen, HCA G2 Wallboxen, EMS) mit 132 hinterlegten Original-Datenblättern und VDE-Zertifikaten.",
+        "hero_lead": "Nutzen Sie 55 aktive GoodWe-Modelle in 42 Produktfamilien mit 132 direkt hinterlegten Hersteller-PDFs – darunter 52 unabhängige Drittzertifikate und vier offizielle Kompatibilitätslisten – für europäische Wohn-, Gewerbe- und Industrieprojekte aus einer klar dokumentierten Quelle. Dreiphasige Heim- und Kleingewerbelösungen kombinieren ESA-ETA-G20-Wechselrichter (5–30 kW inklusive des 29,999-kVA-Schwellenwertmodells ohne externen zNAS) mit Lynx-D-G2-Batterien, HCA-G2-Wallboxen (7–22 kW), EzManager3000 und GW30K/60K-STS-G10-Notstromboxen. Gewerbe- und Industriedächer skalieren durchgängig von GW50K-ET-10 und ET-G10 (75–100 kW) über ETR-G10 (80–125 kW) bis zu den reinen PV-String-Wechselrichtern HT 1100 V (100–120 kW) in Verbindung mit BAT-AC (61,4/112,6 kWh mit VDE-AR-E 2510-50), Lynx C für Innenräume, flüssigkeitsgekühlten BAT-LC/LCD-Schränken (208,9/261,2 kWh) sowie dem All-in-One-Schrank GW125/261-ESA-LCN-G10. Alle VDE-AR-N-4105-/4110-Abdeckungen, gültige ZEREZ-Einträge sowie die klare Abgrenzung der einphasigen EHA-G20-Serie sind pro Modell für Fachbetriebe und EPCs transparent dokumentiert.",
+        "kpi_pills": [
+          {
+            "value": "55 Modelle",
+            "label": "42 aktive Produktfamilien"
+          },
+          {
+            "value": "132 PDFs",
+            "label": "52 Zertifikate · 4 Freigabelisten"
+          },
+          {
+            "value": "5–125 kW",
+            "label": "3-Phasen VDE 4105 / 4110"
+          },
+          {
+            "value": "5–261 kWh",
+            "label": "Heim- bis Gewerbespeicher"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "ESA ETA-G20 + Lynx D G2 (5–30 kW)",
+            "anchor_or_url": "/de/produkte-vergleichen/?ids=3585,6517,6518,1945",
+            "filter_hint": "eta-g20"
+          },
+          {
+            "label": "ET-10 / ET-G10 / ETR-G10 (50–125 kW)",
+            "anchor_or_url": "/de/produkte-vergleichen/?ids=1947,6508,6511,3595",
+            "filter_hint": "et-etr"
+          },
+          {
+            "label": "ESA 261 kWh Flüssigkühlung",
+            "anchor_or_url": "/de/produkt/goodwe-gw125-261-esa-lcn-g10/",
+            "filter_hint": "esa-261"
+          },
+          {
+            "label": "GoodWe Kompatibilitätsliste",
+            "anchor_or_url": "/de/kompatibilitaetsmatrix/",
+            "filter_hint": "compat"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Welche GoodWe-Serien verfügen über direkt hinterlegte VDE-AR-N 4105- und 4110-Zertifikate?",
+            "answer": "VDE-AR-N-4105-Zertifikate liegen vor für ESA ETA-G20 (5–30 kW), GW50K-ET-10, ET-G10 (75–100 kW), ETR-G10 (80–125 kW nach aktueller Fassung 4105/03.26) sowie GW125/261-ESA-LCN-G10. VDE-AR-N-4110-/4120-Zertifikate sind hinterlegt für GW50K-ET-10, ET-G10, HT 1100 V (100–120 kW) und GW125/261-ESA-LCN-G10; ETR-G10 besitzt im ZEREZ eine Prototypenbestätigung bis 10.08.2028."
+          },
+          {
+            "question": "Wie grenzen sich GoodWe ET-G10 und ETR-G10 bei der Batteriekompatibilität ab?",
+            "answer": "Die Serie ET-G10 (75–100 kW, 300–800 V Batteriebus) arbeitet mit BAT-AC-G10 (61,4/112,6 kWh) und GW208.9-BAT-LC-G10. Die Serie ETR-G10 (80–125 kW, 700–1.000 V) ist für GW261.2-BAT-LCD-G10 freigegeben (bei 80–124,99 kW ist PV-Voc über 813 V erforderlich); GW208.9-BAT-LCD-G10 ist laut Handbuch nur beim GW125K-ETR-G10 aufgeführt."
+          },
+          {
+            "question": "Welche GoodWe-Modelle eignen sich nicht für deutsche ZEREZ-Netzanschlussmeldungen?",
+            "answer": "Die einphasigen Wechselrichter GW3K bis GW10K-EHA-G20 besitzen weder hinterlegte Netzzertifikate noch ZEREZ-Einträge; zudem überschreiten Ausführungen ab 5 kVA die deutsche 4,6-kVA-Schieflastgrenze. Für Deutschland sind die dreiphasigen ETA-G20-Geräte maßgeblich."
+          },
+          {
+            "question": "Wie unterstützt Linker bei GoodWe-Inbetriebnahmen und Garantiefällen?",
+            "answer": "Es gelten die jeweiligen Herstellergarantiebedingungen von GoodWe; Linker übernimmt keine eigene Großhandelsgarantie. Unser technisches Team in Barleben unterstützt bei Planung und Inbetriebnahme (remote oder projektabhängig auf Anfrage vor Ort) und koordiniert im Servicefall den technischen Prüf- und RMA-Prozess mit GoodWe."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "brand-saj",
+      "taxonomy": "product_brand",
+      "parent_slug": null,
+      "slug_en": "saj",
+      "slug_de": "saj",
+      "url_en": "https://de-linker.com/brand/saj/",
+      "url_de": "https://de-linker.com/de/marke/saj/",
+      "portfolio_facts": {
+        "active_sku_count": 34,
+        "product_family_count": 13,
+        "brands": [
+          "SAJ"
+        ],
+        "power_span_kw": "5–50 kW three-phase AC",
+        "capacity_span_kwh": "4.5–90.2 kWh usable (5.0–100.3 kWh nominal)",
+        "voltage_window_v": "180–800 V DC (H2/HS2) · 380–500 V DC (HS3) · 313.6–403.2 V DC (CB2/CHS2)",
+        "phases": [
+          3
+        ],
+        "ip_ratings": [
+          "IP54",
+          "IP55",
+          "IP65",
+          "IP66"
+        ],
+        "hosted_pdf_count": 43,
+        "representative_models": [
+          {
+            "model": "CHS2-29.9K-T4-X",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CHS2299KT4X",
+            "product_id": 1959,
+            "url": "https://de-linker.com/product/saj-chs2-29-9k-t4-x/"
+          },
+          {
+            "model": "CHS2-50K-T6-X",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CHS250KT6X",
+            "product_id": 1961,
+            "url": "https://de-linker.com/product/saj-chs2-50k-t6-x/"
+          },
+          {
+            "model": "CB2-100.3-HV5",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-CB21003HV5",
+            "product_id": 4106,
+            "url": "https://de-linker.com/product/saj-cb2-100-3-hv5/"
+          },
+          {
+            "model": "H2-30K-T3-DE",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-H230KT3DE",
+            "product_id": 1181,
+            "url": "https://de-linker.com/product/saj-h2-30k-t3-de/"
+          },
+          {
+            "model": "HS3-10K-T2-W/G-PX",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-HS310KT2WP",
+            "product_id": 2199,
+            "url": "https://de-linker.com/product/saj-hs3-10k-t2-w-p/"
+          },
+          {
+            "model": "B2-15.0-HV1",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-B2150HV1",
+            "product_id": 2068,
+            "url": "https://de-linker.com/product/saj-b2-15-0-hv1/"
+          },
+          {
+            "model": "eManager-C1 Pro",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-EMANAGERC1PRO",
+            "product_id": 1973,
+            "url": "https://de-linker.com/product/saj-emanager-c1-pro/"
+          },
+          {
+            "model": "ATS1-T63-A",
+            "brand": "SAJ",
+            "sku": "DLK-SAJ-ATS1T63A",
+            "product_id": 1178,
+            "url": "https://de-linker.com/product/saj-ats1-t63-a/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "THREE-PHASE RESIDENTIAL & C&I LINEUP · 34 ACTIVE SKUS",
+        "h1": "SAJ",
+        "meta_description": "34 active three-phase SAJ storage SKUs from 5 to 50 kW: H2, HS2, and HS3 residential systems, CHS2/CB2 57.3–100.3 kWh C&I cabinets, eManager-C1 Pro, and ATS1-T63-A.",
+        "hero_lead": "Specify all-three-phase residential and commercial energy storage across 34 active SAJ SKUs in 13 product families covering 5 to 50 kW AC output and 4.5 to 90.2 kWh usable LFP capacity. Residential and small-business architectures include HS2 (5–10 kW) and HS3 (5–12 kW) integrated hybrid towers paired with BU2/B2 or BU3-5.0-TV2-PRO packs, plus modular H2-T3 hybrids (10–30 kW) highlighted by the German threshold variant H2-30K-T3-DE (29.999 kVA / 43.4 A). Commercial DC-coupled installations deploy CHS2-29.9K, 30K, and 50K outdoor all-in-one cabinets (57.3–100.3 kWh nominal, up to 100 kWp PV across 6 MPPTs) scalable from 2 to 10 parallel units via eManager-C1 Pro. CHS2 carries hosted third-party VDE-AR-N 4105 certification (A3 50661614 0001), while Germany's ZEREZ registry verifies active 4105 entries for H2/HS2/HS3 and VDE-AR-N 4110 (968/GI 2291.01/25) for CHS2.",
+        "kpi_pills": [
+          {
+            "value": "34 SKUs",
+            "label": "100% three-phase lineup"
+          },
+          {
+            "value": "5–50 kW",
+            "label": "Residential & C&I hybrids"
+          },
+          {
+            "value": "57.3–100.3 kWh",
+            "label": "CHS2 / CB2 C&I cabinets"
+          },
+          {
+            "value": "ZEREZ Verified",
+            "label": "4105 (all) + 4110 (CHS2)"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "CHS2 All-in-One (29.9 / 30 / 50 kW)",
+            "anchor_or_url": "/product/saj-chs2-50k-t6-x/",
+            "filter_hint": "chs2"
+          },
+          {
+            "label": "H2 vs HS3 vs HS2 Comparison",
+            "anchor_or_url": "/compare-products/?ids=4107,1181,2199,1182",
+            "filter_hint": "compare-saj"
+          },
+          {
+            "label": "B2 / BU2 + BC2-HV1 Storage",
+            "anchor_or_url": "/product-category/home-storage/",
+            "filter_hint": "saj-home"
+          },
+          {
+            "label": "eManager-C1 Pro & ATS1-T63-A",
+            "anchor_or_url": "/product/saj-emanager-c1-pro/",
+            "filter_hint": "saj-ctrl"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Which SAJ grid certificates are hosted directly on de-linker.com versus verified in ZEREZ?",
+            "answer": "SAJ CHS2 carries its TÜV Rheinland VDE-AR-N 4105 certificate (A3 50661614 0001) directly on site alongside manufacturer EU Declarations of Conformity for H2, HS2, HS3, B2/BU2/BU3/CB2, ATS1, and eManager-C1 Pro. Official ZEREZ records confirm active VDE 4105 registrations for H2 (A3 50617818), HS2 (A3 50586831), and HS3 (A3 50681505) plus VDE 4110 (968/GI 2291.01/25) for CHS2; OEM PDF copies are coordinated on project inquiry."
+          },
+          {
+            "question": "What are the exact German threshold advantages of SAJ H2-30K-T3-DE and CHS2-29.9K-T4-X?",
+            "answer": "Both models cap AC apparent output at 29.999 kVA and stay below 44 A continuous current at 400 V (43.4 A on H2-30K-T3-DE; 43.3 A on CHS2-29.9K-T4-X), keeping single-unit installations within Germany's internal NS-protection and direct-metering thresholds."
+          },
+          {
+            "question": "What battery modules work with SAJ H2/HS2 compared to SAJ HS3?",
+            "answer": "SAJ H2-T3 and HS2-T2-X pair with BU2-5.0-HV1 modules (B2-10.0 to B2-25.0-HV1 stacks, minimum two modules for ≥ 180 V) topped by the BC2-HV1 BMS control box. SAJ HS3-5K to 12K-T2 pairs exclusively with BU3-5.0-TV2-PRO battery modules (1 to 8 modules, 380–500 V bus)."
+          },
+          {
+            "question": "Can SAJ CHS2 systems expand past 100 kWh on a single commercial site?",
+            "answer": "Yes. Up to 10 CHS2 cabinets (up to 500 kW / 1,003 kWh nominal) can operate in parallel using the wall-mounted IP65 SAJ eManager-C1 Pro controller. Note that combined capacity at or above 135 kW requires VDE-AR-N 4110 plant certification in Germany."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "DREIPHASIGES HEIM- & GEWERBEPORTFOLIO · 34 MODELLE",
+        "h1": "SAJ",
+        "meta_description": "34 aktive dreiphasige SAJ-Speicherprodukte von 5 bis 50 kW: H2-, HS2- und HS3-Heimspeicher, CHS2/CB2-Gewerbeschränke (57,3–100,3 kWh), eManager-C1 Pro und ATS1-T63-A.",
+        "hero_lead": "Planen Sie durchgängig dreiphasige Heim- und Gewerbespeicher mit 34 aktiven SAJ-Modellen in 13 Produktfamilien zwischen 5 und 50 kW AC-Leistung sowie 4,5 bis 90,2 kWh nutzbarer LFP-Kapazität. Im Wohn- und Kleingewerbesegment decken die integrierten Systeme HS2 (5–10 kW) und HS3 (5–12 kW) mit BU2-/B2- oder BU3-5.0-TV2-PRO-Batterien sowie die modulare Serie H2-T3 (10–30 kW) inklusive der deutschen Schwellenwert-Ausführung H2-30K-T3-DE (29,999 kVA / 43,4 A) zentrale Anwendungsfälle ab. Für DC-gekoppelte Gewerbedächer kombinieren die Außenschränke CHS2-29.9K, 30K und 50K (57,3–100,3 kWh nominal, bis 100 kWp PV über 6 MPPT) bis zu zehn Paralleleinheiten über den eManager-C1 Pro. Für CHS2 ist das TÜV-Rheinland-Zertifikat VDE-AR-N 4105 (A3 50661614 0001) direkt hinterlegt; im ZEREZ sind zudem 4105-Einträge für H2/HS2/HS3 sowie VDE-AR-N 4110 (968/GI 2291.01/25) für CHS2 aktiv.",
+        "kpi_pills": [
+          {
+            "value": "34 Modelle",
+            "label": "100 % dreiphasiges Portfolio"
+          },
+          {
+            "value": "5–50 kW",
+            "label": "Heim- & Gewerbe-Hybride"
+          },
+          {
+            "value": "57,3–100,3 kWh",
+            "label": "CHS2 / CB2 Gewerbeschränke"
+          },
+          {
+            "value": "ZEREZ aktiv",
+            "label": "4105 (alle) + 4110 (CHS2)"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "CHS2 Komplettsysteme (29,9–50 kW)",
+            "anchor_or_url": "/de/produkt/saj-chs2-50k-t6-x/",
+            "filter_hint": "chs2"
+          },
+          {
+            "label": "Vergleich H2 vs. HS3 vs. HS2",
+            "anchor_or_url": "/de/produkte-vergleichen/?ids=4107,1181,2199,1182",
+            "filter_hint": "compare-saj"
+          },
+          {
+            "label": "B2 / BU2 + BC2-HV1 Heimspeicher",
+            "anchor_or_url": "/de/produkt-kategorie/heimspeicher/",
+            "filter_hint": "saj-home"
+          },
+          {
+            "label": "eManager-C1 Pro & ATS1-T63-A",
+            "anchor_or_url": "/de/produkt/saj-emanager-c1-pro/",
+            "filter_hint": "saj-ctrl"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Welche SAJ-Netzzertifikate sind direkt hinterlegt und welche im ZEREZ bestätigt?",
+            "answer": "Für SAJ CHS2 ist das TÜV-Rheinland-Zertifikat VDE-AR-N 4105 (A3 50661614 0001) direkt auf der Website abrufbar; für H2, HS2, HS3, B2/BU2/BU3/CB2, ATS1 und eManager-C1 Pro liegen EU-Konformitätserklärungen vor. Im ZEREZ-Register sind aktive 4105-Einträge für H2 (A3 50617818), HS2 (A3 50586831) und HS3 (A3 50681505) sowie VDE-AR-N 4110 (968/GI 2291.01/25) für CHS2 bestätigt; Original-PDFs koordinieren wir projektbezogen."
+          },
+          {
+            "question": "Welchen Netzanschlussvorteil bieten SAJ H2-30K-T3-DE und CHS2-29.9K-T4-X?",
+            "answer": "Beide Modelle begrenzen die Scheinleistung auf 29,999 kVA und bleiben unter 44 A Dauerstrom bei 400 V (43,4 A beim H2-30K-T3-DE, 43,3 A beim CHS2-29.9K-T4-X). Im Einzelsystem entfallen dadurch externer zNAS und Wandlermessung."
+          },
+          {
+            "question": "Welche Batteriemodule passen zu SAJ H2 und HS2 im Vergleich zum SAJ HS3?",
+            "answer": "SAJ H2-T3 und HS2-T2-X nutzen BU2-5.0-HV1-Module (B2-10.0 bis B2-25.0-HV1, mindestens zwei Module für ≥ 180 V) zusammen mit der Kopfbox BC2-HV1. Der SAJ HS3-5K bis 12K-T2 arbeitet ausschließlich mit BU3-5.0-TV2-PRO-Modulen (1 bis 8 Module am 380–500-V-Bus)."
+          },
+          {
+            "question": "Lassen sich SAJ CHS2-Gewerbespeicher über 100 kWh hinaus erweitern?",
+            "answer": "Ja. Mit dem wandmontierten IP65-Controller SAJ eManager-C1 Pro lassen sich 2 bis 10 CHS2-Schränke parallel bis 500 kW / 1.003 kWh nominal betreiben. Ab 135 kW Gesamtleistung greift in Deutschland die VDE-AR-N 4110."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "brand-pylontech",
+      "taxonomy": "product_brand",
+      "parent_slug": null,
+      "slug_en": "pylontech",
+      "slug_de": "pylontech",
+      "url_en": "https://de-linker.com/brand/pylontech/",
+      "url_de": "https://de-linker.com/de/marke/pylontech/",
+      "portfolio_facts": {
+        "active_sku_count": 1,
+        "product_family_count": 1,
+        "brands": [
+          "Pylontech"
+        ],
+        "power_span_kw": "125 kW rated (137.5 kW at 110% overload)",
+        "capacity_span_kwh": "260 kWh nominal per cabinet (up to 1,560 kWh across 6 cabinets)",
+        "ip_ratings": [
+          "IP55"
+        ],
+        "cn_2026_code": "8507 60 00 (separate external PCS 8504 40 84)",
+        "adr_class": "UN 3481 (integrated cabinet) / UN 3480 (split shipment)",
+        "hosted_pdf_count": 3,
+        "representative_models": [
+          {
+            "model": "L260-OMNI",
+            "brand": "Pylontech",
+            "sku": "DLK-PYLONTECH-OPTIMUSL260OMNI",
+            "product_id": 2003,
+            "url": "https://de-linker.com/product/pylontech-optim-us-l260-omni/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "LIQUID-COOLED C&I BESS CABINET · 125 KW / 260 KWH",
+        "h1": "Pylontech",
+        "meta_description": "Pylontech OPTIMUS L260-OMNI 125 kW / 260 kWh liquid-cooled IP55 outdoor C&I storage cabinet with transparent EU certification, ZEREZ status, and customs data.",
+        "hero_lead": "Evaluate the Pylontech OPTIMUS L260-OMNI liquid-cooled commercial battery energy storage cabinet, rated at 125 kW AC (181 A at 400 V, 137.5 kW at 110% overload) and 260 kWh nominal LFP capacity inside a closed IP55 outdoor enclosure. Engineered for industrial peak shaving, EV charging buffers, and multi-cabinet commercial installations, L260-OMNI integrates liquid thermal management and aerosol fire suppression in a 950 × 1,300 × 2,480 mm footprint (2,900 kg net, cabinet dimension listed without external inverter) and scales up to six parallel cabinets (750 kW / 1,560 kWh). In full engineering transparency, hosted documentation currently comprises manufacturer datasheets and the product brochure, with zero third-party grid certificates on site, datasheet notes stating partial certification in progress, and zero German ZEREZ entries as of November 2026—so project-level DSO and OEM certification verification is essential before specifying German grid-tied filings.",
+        "kpi_pills": [
+          {
+            "value": "125 kW / 260 kWh",
+            "label": "Single-cabinet rating"
+          },
+          {
+            "value": "Up to 6×",
+            "label": "750 kW / 1,560 kWh parallel"
+          },
+          {
+            "value": "IP55 Liquid",
+            "label": "2,900 kg outdoor cabinet"
+          },
+          {
+            "value": "0 ZEREZ (11/26)",
+            "label": "Verify certs per project"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "L260-OMNI Full Specs",
+            "anchor_or_url": "/product/pylontech-optim-us-l260-omni/",
+            "filter_hint": "l260"
+          },
+          {
+            "label": "Compare vs GoodWe ESA 261 & SAJ CHS2",
+            "anchor_or_url": "/compare-products/?ids=6321,1961,1959,2003",
+            "filter_hint": "compare-aio"
+          },
+          {
+            "label": "All C&I All-in-One Cabinets",
+            "anchor_or_url": "/product-category/commercial-storage/all-in-one-systems/",
+            "filter_hint": "all-in-one"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Does Pylontech L260-OMNI hold a German ZEREZ-ID or hosted VDE-AR-N 4105/4110 certificates?",
+            "answer": "Not as of November 2026. Hosted files consist of two OEM datasheets and a brochure; the datasheets explicitly mark listed standards with 'Partial application in progress', and the German ZEREZ registry currently shows zero records for L260-OMNI. For immediate German VDE 4105/4110 filings, compare GoodWe GW125/261-ESA-LCN-G10."
+          },
+          {
+            "question": "How many L260-OMNI cabinets can operate in parallel for larger industrial sites?",
+            "answer": "Up to six L260-OMNI cabinets can be paralleled to reach 750 kW rated power and 1,560 kWh nominal LFP energy. Any parallel installation in Germany at or above 135 kW requires full VDE-AR-N 4110 compliance and accredited plant certification once unit certificates are issued."
+          },
+          {
+            "question": "What are the net dimensions, net weight, and EU logistics classifications of L260-OMNI?",
+            "answer": "The OEM datasheet lists 950 × 1,300 × 2,480 mm (W × D × H, excluding external PCS where applicable) and 2.9 tons (2,900 kg) net weight. It classifies primarily under EU CN 8507 60 00 (separate external 125 kW PCS under 8504 40 84) and ADR Class 9 UN 3481 (or UN 3480 if battery and PCS travel separately)."
+          },
+          {
+            "question": "How can international EPCs verify current Pylontech certification progress for a target country?",
+            "answer": "Submit your target country, DSO requirements, and grid voltage via the Linker contact desk or formal project inquiry. Our engineers verify current Pylontech test status and confirm commercial availability and freight terms in a written project quotation."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "FLÜSSIGKEITSGEKÜHLTER GEWERBESCHRANKSPEICHER · 125 KW / 260 KWH",
+        "h1": "Pylontech",
+        "meta_description": "Pylontech OPTIMUS L260-OMNI 125 kW / 260 kWh flüssigkeitsgekühlter IP55-Gewerbespeicher mit transparenter Zertifikats-, ZEREZ- und EU-Zoll-Einordnung.",
+        "hero_lead": "Prüfen Sie den flüssigkeitsgekühlten Gewerbespeicher Pylontech OPTIMUS L260-OMNI mit 125 kW AC-Nennleistung (181 A bei 400 V, 137,5 kW bei 110 % Überlast) und 260 kWh nominaler LFP-Kapazität in einem geschlossenen IP55-Außengehäuse. Konzipiert für industrielle Lastspitzenkappung, Ladeinfrastruktur-Pufferung und parallele Gewerbesysteme, vereint der L260-OMNI Flüssigkeitskühlung und Aerosol-Brandschutz auf 950 × 1.300 × 2.480 mm Stellmaß (2.900 kg netto; Gehäusemaß laut Datenblatt ohne externen Wechselrichter) und lässt sich bis zu sechs Schränke auf 750 kW / 1.560 kWh erweitern. Für eine belastbare Projektplanung weisen wir transparent aus: Aktuell sind Datenblätter und Produktbroschüre hinterlegt, es liegen noch keine unabhängigen Netzzertifikate vor, das Datenblatt vermerkt laufende Zertifizierungen und im ZEREZ-Register besteht Stand November 2026 kein Eintrag – für deutsche Netzprojekte ist daher eine vorherige Hersteller- und VNB-Klärung zwingend.",
+        "kpi_pills": [
+          {
+            "value": "125 kW / 260 kWh",
+            "label": "Leistung & Kapazität je Schrank"
+          },
+          {
+            "value": "Bis 6×",
+            "label": "750 kW / 1.560 kWh parallel"
+          },
+          {
+            "value": "IP55 Flüssig",
+            "label": "2.900 kg Außenschrank"
+          },
+          {
+            "value": "0 ZEREZ (11/26)",
+            "label": "Zertifikatsstand vorab klären"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "L260-OMNI Datenblatt & Details",
+            "anchor_or_url": "/de/produkt/pylontech-optim-us-l260-omni/",
+            "filter_hint": "l260"
+          },
+          {
+            "label": "Vergleich mit GoodWe ESA 261 & SAJ CHS2",
+            "anchor_or_url": "/de/produkte-vergleichen/?ids=6321,1961,1959,2003",
+            "filter_hint": "compare-aio"
+          },
+          {
+            "label": "Alle Gewerbe-Komplettsysteme",
+            "anchor_or_url": "/de/produkt-kategorie/gewerbespeicher/komplettsysteme/",
+            "filter_hint": "all-in-one"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Verfügt der Pylontech L260-OMNI über eine deutsche ZEREZ-ID oder VDE-AR-N 4105/4110-Zertifikate?",
+            "answer": "Stand November 2026 nicht. Auf unserer Website sind zwei Datenblätter und eine Broschüre hinterlegt; das Datenblatt kennzeichnet Normen ausdrücklich mit „Partial application in progress“, und das ZEREZ-Register führt keinen Eintrag. Für sofortige deutsche 4105-/4110-Projekte steht als Alternative der GoodWe GW125/261-ESA-LCN-G10 bereit."
+          },
+          {
+            "question": "Wie viele L260-OMNI-Schränke lassen sich im Gewerbe parallel betreiben?",
+            "answer": "Bis zu sechs Schränke lassen sich parallel auf 750 kW Nennleistung und 1.560 kWh nominale LFP-Energie kombinieren. In Deutschland greift ab 135 kW die VDE-AR-N 4110 inklusive Anlagenzertifikat, sobald gültige Einheitenzertifikate vorliegen."
+          },
+          {
+            "question": "Welche Nettoabmessungen, Gewichte und EU-Zollcodes gelten für den L260-OMNI?",
+            "answer": "Das Hersteller-Datenblatt nennt 950 × 1.300 × 2.480 mm (B × T × H, ohne externen Wechselrichter) und 2,9 Tonnen (2.900 kg) Nettogewicht. Zollrechtlich erfolgt die Hauptzuordnung unter EU-KN 8507 60 00 (separat geliefertes 125-kW-PCS unter 8504 40 84) bei ADR-Klasse 9 (UN 3481 bzw. UN 3480 bei getrennter Lieferung)."
+          },
+          {
+            "question": "Wie können internationale EPCs den aktuellen Pylontech-Zertifizierungsstand abfragen?",
+            "answer": "Übermitteln Sie uns Zielland, Netzebene und VNB-Anforderungen über Ihre Projektanfrage. Unser technisches Team klärt den aktuellen Nachweisstand mit Pylontech und bestätigt Verfügbarkeit sowie Frachtkonditionen im schriftlichen Projektangebot."
+          }
+        ]
+      }
+    },
+    {
+      "pair_id": "brand-chint",
+      "taxonomy": "product_brand",
+      "parent_slug": null,
+      "slug_en": "chint",
+      "slug_de": "chint",
+      "url_en": "https://de-linker.com/brand/chint/",
+      "url_de": "https://de-linker.com/de/marke/chint/",
+      "portfolio_facts": {
+        "active_sku_count": 1,
+        "product_family_count": 1,
+        "brands": [
+          "Chint"
+        ],
+        "phases": [
+          3
+        ],
+        "ip_ratings": [
+          "IP20"
+        ],
+        "cn_2026_code": "9028 30 19",
+        "adr_class": "Non-dangerous goods",
+        "hosted_pdf_count": 2,
+        "representative_models": [
+          {
+            "model": "DTSU666",
+            "brand": "Chint",
+            "sku": "DLK-CHINT-DTSU666",
+            "product_id": 2281,
+            "url": "https://de-linker.com/product/chint-dtsu666/"
+          }
+        ]
+      },
+      "en": {
+        "eyebrow": "THREE-PHASE SYSTEM TELEMETRY METER · 1 ACTIVE SKU",
+        "h1": "Chint",
+        "meta_description": "Chint DTSU666 three-phase 3P4W DIN-rail smart energy meter (0.25–5(80) A, RS485 Modbus) for SAJ hybrid inverters, zero-export control, and self-consumption telemetry.",
+        "hero_lead": "Equip three-phase hybrid storage installations with the Chint DTSU666 DIN-rail smart energy meter—a compact 4-module (72 × 100 × 65 mm, ~0.33 kg) four-wire (3P4W) instrument engineered for grid-point import/export telemetry, zero-export control, and Solarspitzengesetz active-power capping. Operating across 3 × 220/380 V to 3 × 240/415 V (0.8 Un to 1.15 Un) with 0.25–5(80) A current measurement, −25 to +55 °C rated temperature range, IP20 panel housing, and ≤ 2 W / 10 VA self-consumption, DTSU666 communicates reliably over RS485 Modbus (addresses 1–247) with SAJ HS2, HS3, and compatible three-phase hybrid inverters. It classifies cleanly under EU CN 2026 code 9028 30 19 as non-dangerous goods. While the manufacturer brochure references MID B+D and EN 50470-1/-3, standalone MID certificates are not hosted on site and the meter serves system control exclusively—never replacing the grid operator's revenue billing meter.",
+        "kpi_pills": [
+          {
+            "value": "3P4W · 80 A",
+            "label": "0.25–5(80) A 3-phase input"
+          },
+          {
+            "value": "RS485 Modbus",
+            "label": "Addresses 1–247 telemetry"
+          },
+          {
+            "value": "72 × 100 × 65 mm",
+            "label": "DIN-rail IP20 (~0.33 kg)"
+          },
+          {
+            "value": "CN 9028 30 19",
+            "label": "Non-ADR polyphase meter"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "Chint DTSU666 Technical Specs",
+            "anchor_or_url": "/product/chint-dtsu666/",
+            "filter_hint": "dtsu666"
+          },
+          {
+            "label": "Pair with SAJ HS2 / HS3",
+            "anchor_or_url": "/brand/saj/",
+            "filter_hint": "saj"
+          },
+          {
+            "label": "Compare All Meters & CTs",
+            "anchor_or_url": "/product-category/accessories/meters-current-transformers/",
+            "filter_hint": "meters"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Which inverters in the Linker portfolio pair directly with Chint DTSU666?",
+            "answer": "Chint DTSU666 is the standard grid-point telemetry meter for SAJ HS2-5K to 10K-T2-X (added separately) and is included pre-bundled on SAJ HS3-5K to 12K-T2 systems (DTSU666/iDM411). Always confirm RS485 address and baud rate in the inverter commissioning manual."
+          },
+          {
+            "question": "Does Chint DTSU666 replace the utility's official bidirectional billing meter in Germany?",
+            "answer": "No. Even though the manufacturer brochure cites MID B+D and EN 50470-1/-3, standalone MID certificates are not hosted on de-linker.com and grid billing in Germany is legally performed solely by the metering point operator's (Messstellenbetreiber) official revenue meter."
+          },
+          {
+            "question": "What are the electrical limits and self-consumption of Chint DTSU666?",
+            "answer": "DTSU666 measures three-phase four-wire networks (3×220/380 V to 3×240/415 V, 0.8–1.15 Un) at 0.25–5(80) A with ≤ 2 W / 10 VA power draw, operating from −25 to +55 °C inside an IP20 distribution enclosure."
+          },
+          {
+            "question": "When should a commercial site switch from DTSU666 to GoodWe GM330 with external CTs?",
+            "answer": "When deploying GoodWe commercial ET-10, ET-G10, or ETR-G10 inverters or distribution feeders exceeding 80 A direct connection, specify GoodWe GM330 with site-matched nA:5 A current transformers (or GoodWe GMK330 up to 120 A)."
+          }
+        ]
+      },
+      "de": {
+        "eyebrow": "DREIPHASIGER SYSTEM-ENERGIEZÄHLER · 1 AKTIVES MODELL",
+        "h1": "Chint",
+        "meta_description": "Chint DTSU666 dreiphasiger 3P4W-Hutschienen-Energiezähler (0,25–5(80) A, RS485 Modbus) für SAJ-Hybrid-Wechselrichter, Nulleinspeisung und Eigenverbrauchsregelung.",
+        "hero_lead": "Rüsten Sie dreiphasige Hybrid-Speichersysteme mit dem Hutschienen-Energiezähler Chint DTSU666 aus – einem kompakten 4-TE-Messgerät (72 × 100 × 65 mm, ca. 0,33 kg) für Vierleiternetze (3P4W), ausgelegt auf Netzpunkt-Telemetrie, Nulleinspeisung und dynamische 60-%-Begrenzung nach Solarspitzengesetz. Mit einem Nennspannungsbereich von 3 × 220/380 V bis 3 × 240/415 V (0,8 bis 1,15 Un), 0,25–5(80) A Strommessung, −25 bis +55 °C Betriebstemperatur, Schutzart IP20 und ≤ 2 W / 10 VA Eigenverbrauch kommuniziert der DTSU666 stabil per RS485 Modbus (Adressen 1–247) mit SAJ HS2, HS3 und kompatiblen dreiphasigen Hybrid-Wechselrichtern. Zollrechtlich ist das Gerät als kein Gefahrgut unter EU-KN 9028 30 19 eingeordnet. Obwohl die Herstellerbroschüre MID B+D und EN 50470-1/-3 nennt, sind auf der Website keine separaten MID-Zertifikate hinterlegt; der Zähler dient ausschließlich der Anlagenregelung und ersetzt keinen Abrechnungszähler des Messstellenbetreibers.",
+        "kpi_pills": [
+          {
+            "value": "3P4W · 80 A",
+            "label": "0,25–5(80) A 3-Phasen-Messung"
+          },
+          {
+            "value": "RS485 Modbus",
+            "label": "Adressbereich 1–247"
+          },
+          {
+            "value": "72 × 100 × 65 mm",
+            "label": "Hutschiene IP20 (ca. 0,33 kg)"
+          },
+          {
+            "value": "KN 9028 30 19",
+            "label": "Kein ADR · Mehrphasenzähler"
+          }
+        ],
+        "topology_chips": [
+          {
+            "label": "Chint DTSU666 Technische Daten",
+            "anchor_or_url": "/de/produkt/chint-dtsu666/",
+            "filter_hint": "dtsu666"
+          },
+          {
+            "label": "Kombination mit SAJ HS2 / HS3",
+            "anchor_or_url": "/de/marke/saj/",
+            "filter_hint": "saj"
+          },
+          {
+            "label": "Alle Energiezähler & Wandler",
+            "anchor_or_url": "/de/produkt-kategorie/zubehoer/energiezaehler-stromwandler/",
+            "filter_hint": "meters"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Mit welchen Wechselrichtern im Linker-Sortiment arbeitet der Chint DTSU666 zusammen?",
+            "answer": "Der Chint DTSU666 ist der Standard-Netzpunktzähler für SAJ HS2-5K bis 10K-T2-X (separat einzuplanen) und liegt bei SAJ HS3-5K bis 12K-T2 bereits im Systempaket bei (DTSU666/iDM411). Prüfen Sie bei der Inbetriebnahme RS485-Adresse und Baudrate gemäß Wechselrichterhandbuch."
+          },
+          {
+            "question": "Ersetzt der Chint DTSU666 den offiziellen Zweirichtungszähler des Messstellenbetreibers?",
+            "answer": "Nein. Auch wenn die Herstellerbroschüre MID B+D und EN 50470-1/-3 anführt, liegen auf de-linker.com keine separaten MID-Zertifikate vor, und die gesetzliche Energieabrechnung erfolgt in Deutschland ausschließlich über den Zähler des zuständigen Messstellenbetreibers."
+          },
+          {
+            "question": "Welche elektrischen Eckdaten und Verlustleistungen hat der Chint DTSU666?",
+            "answer": "Der DTSU666 misst Dreiphasen-Vierleiternetze (3×220/380 V bis 3×240/415 V, 0,8–1,15 Un) im Bereich 0,25–5(80) A bei ≤ 2 W / 10 VA Eigenverbrauch und arbeitet von −25 bis +55 °C im geschützten IP20-Schaltschrank."
+          },
+          {
+            "question": "Wann ist statt des DTSU666 ein GoodWe GM330 mit externen Stromwandlern erforderlich?",
+            "answer": "Bei GoodWe-Gewerbewechselrichtern (ET-10, ET-G10, ETR-G10) sowie bei Hauptverteilungen oberhalb von 80 A Direktanschluss ist ein GoodWe GM330 mit passenden nA:5-A-Stromwandlern (oder GoodWe GMK330 bis 120 A) einzusetzen."
+          }
+        ]
+      }
+    }
+  ]
+}

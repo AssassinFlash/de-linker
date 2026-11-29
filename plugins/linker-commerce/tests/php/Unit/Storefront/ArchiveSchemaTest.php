@@ -30,6 +30,9 @@ final class ArchiveSchemaTest extends TestCase {
 	 */
 	public function setUp(): void {
 		parent::setUp();
+		WP_Mock::userFunction( 'is_paged' )->andReturn( false )->byDefault();
+		WP_Mock::userFunction( 'get_query_var' )->with( 'paged', 1 )->andReturn( 1 )->byDefault();
+		WP_Mock::userFunction( 'pll_get_term' )->andReturn( false )->byDefault();
 		WP_Mock::userFunction(
 			'wp_json_encode',
 			array( 'return' => static fn( $value, $flags = 0 ) => json_encode( $value, $flags ) )
@@ -73,9 +76,19 @@ final class ArchiveSchemaTest extends TestCase {
 	 */
 	public function test_the_shop_collection_mirrors_the_head(): void {
 		$this->on_shop();
-		$schema = new ArchiveSchema();
+		$schema = new ArchiveSchema(
+			static fn(): array => array(
+				array(
+					'name' => 'Example family',
+					'url'  => self::SHOP . 'model/',
+				),
+			)
+		);
 
 		$data = $schema->collection();
+		$this->assertSame( 'ItemList', $data['mainEntity']['@type'] );
+		$this->assertSame( array( 1 ), array_column( $data['mainEntity']['itemListElement'], 'position' ) );
+		$this->assertSame( self::SHOP . 'model/', $data['mainEntity']['itemListElement'][0]['url'] );
 
 		$this->assertSame( 'https://schema.org', $data['@context'] );
 		$this->assertSame( 'CollectionPage', $data['@type'] );
@@ -125,6 +138,7 @@ final class ArchiveSchemaTest extends TestCase {
 		$term = new WP_Term(
 			(object) array(
 				'name'     => 'GoodWe',
+				'slug'     => 'goodwe',
 				'taxonomy' => 'product_brand',
 			)
 		);
@@ -175,7 +189,8 @@ final class ArchiveSchemaTest extends TestCase {
 		$data = $schema->collection();
 
 		$this->assertSame( 'Wechselrichter', $data['name'] );
-		$this->assertSame( 'Hybrid & storage', $data['description'] );
+		$this->assertSame( 0, strpos( $data['description'], '45 active' ) );
+		$this->assertSame( 'FAQPage', $schema->faq()['@type'] );
 		$this->assertSame( 'https://de-linker.com/de/produkt-kategorie/wechselrichter/', $data['url'] );
 
 		$items = $schema->breadcrumb()['itemListElement'];
@@ -183,6 +198,36 @@ final class ArchiveSchemaTest extends TestCase {
 		$this->assertSame( 'Wechselrichter', $items[2]['name'] );
 		$this->assertSame( 'https://de-linker.com/de/produkt-kategorie/wechselrichter/', $items[2]['item'] );
 		$this->assertConditionsMet();
+	}
+
+	/** A paginated collection describes only the cards on its current page. */
+	public function test_page_two_uses_its_own_identity_and_has_no_first_page_faq(): void {
+		$term = new WP_Term(
+			(object) array(
+				'taxonomy' => 'product_cat',
+				'slug'     => 'inverters',
+				'name'     => 'Inverters',
+			)
+		);
+		$url  = 'https://de-linker.com/product-category/inverters/page/2/';
+		$this->on_category( $term, dirname( $url, 2 ) . '/' );
+		WP_Mock::userFunction( 'is_paged' )->andReturn( true );
+		WP_Mock::userFunction( 'get_query_var' )->with( 'paged' )->andReturn( 2 );
+		WP_Mock::userFunction( 'get_query_var' )->with( 'paged', 1 )->andReturn( 2 );
+		WP_Mock::userFunction( 'get_pagenum_link' )->with( 2, false )->andReturn( $url );
+		$schema = new ArchiveSchema(
+			static fn(): array => array(
+				array(
+					'name' => 'Second page family',
+					'url'  => self::SHOP . 'model-2/',
+				),
+			)
+		);
+		$page   = $schema->collection();
+		$this->assertSame( $url, $page['url'] );
+		$this->assertSame( $url . '#itemlist', $page['mainEntity']['@id'] );
+		$this->assertSame( 'Second page family', $page['mainEntity']['itemListElement'][0]['name'] );
+		$this->assertSame( array(), $schema->faq() );
 	}
 
 	/**

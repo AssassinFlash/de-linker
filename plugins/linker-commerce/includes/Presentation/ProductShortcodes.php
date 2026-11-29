@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Storefront\ArchiveHubs;
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
 
 use Linker\Commerce\Products\CompatibilityIndex;
@@ -98,6 +99,7 @@ final class ProductShortcodes {
 	public function register(): void {
 		( new FamilyNavigation( $this->family_page( ... ), $this->archive_base_url( ... ) ) )->register();
 		add_shortcode( 'linker_pdp_guides', array( $this, 'pdp_guides' ) );
+		add_shortcode( 'linker_archive_faqs', array( $this, 'archive_faqs' ) );
 		add_shortcode( 'linker_archive_guides', array( $this, 'archive_guides' ) );
 		add_shortcode( 'linker_products_head', array( $this, 'products_head' ) );
 		add_shortcode( 'linker_products_filters', array( $this, 'products_filters' ) );
@@ -230,10 +232,14 @@ final class ProductShortcodes {
 		}
 		$html .= '</span></div>';
 		$html .= '<div class="wb-bar sf-container">';
-		$html .= '<div class="wb-copy"><h1 class="wb-title">' . esc_html( $is_term ? $queried->name : __( 'Products', 'linker-commerce' ) ) . '</h1>';
-		// The live shop and archives both carry the generic subtitle; the
-		// category's own description is not printed on the page.
-		$html .= '<p class="wb-intro">' . esc_html__( 'Search products or filter by category and project requirements.', 'linker-commerce' ) . '</p></div>';
+		$hub   = ArchiveHubs::for_term( $is_term ? $queried : null );
+		if ( null !== $hub && $this->is_canonical_hub_view() ) {
+			$html .= '<div class="wb-hub-context">' . $this->hub_hero( $hub ) . '</div>';
+		} else {
+			$title = $is_term ? $queried->name : __( 'Products', 'linker-commerce' );
+			$intro = null !== $hub ? ArchiveHubs::meta_description( $hub ) : __( 'Search products or filter by category and project requirements.', 'linker-commerce' );
+			$html .= '<div class="wb-copy' . ( null !== $hub ? ' wb-hub-context' : '' ) . '"><h1 class="wb-title">' . esc_html( $title ) . '</h1><p class="wb-intro">' . esc_html( $intro ) . '</p></div>';
+		}
 		$html .= '<form class="wb-search" data-search-failed="' . esc_attr__( 'Press Search to reload the results.', 'linker-commerce' ) . '" method="get" action="' . esc_url( $action ) . '" role="search">';
 		foreach ( $this->selection_parameters() as $key => $value ) {
 			if ( 'q' !== $key ) {
@@ -254,6 +260,69 @@ final class ProductShortcodes {
 		$html .= do_shortcode( '[linker_brand_links variant="scope"]' );
 		$html .= '</div>';
 		return $html;
+	}
+
+	/** Full introductions and buyer questions belong on the unfiltered first family page. */
+	public function is_canonical_hub_view(): bool {
+		$term = get_queried_object();
+		return $term instanceof WP_Term && null !== ArchiveHubs::for_term( $term ) && ArchiveHubs::is_first_page();
+	}
+
+	/**
+	 * Technical span and paths through the localized product range.
+	 *
+	 * @param array<string,mixed> $hub Verified copy and metrics.
+	 */
+	private function hub_hero( array $hub ): string {
+		$html = '<div class="lk-hub-hero"><div class="lk-hub-copy"><span class="lk-hub-eyebrow">' . esc_html( $hub['eyebrow'] ) . '</span><h1 class="wb-title">' . esc_html( $hub['h1'] ) . '</h1><div class="lk-hub-lead">';
+		foreach ( ArchiveHubs::hero_paragraphs( $hub['hero_lead'] ) as $paragraph ) {
+			$html .= '<p>' . esc_html( $paragraph ) . '</p>';
+		}
+		$html .= '</div></div><div class="lk-hub-metrics-card"><p class="lk-hub-eyebrow">' . esc_html__( 'Key technical span', 'linker-commerce' ) . '</p><dl class="lk-hub-kpis">';
+		foreach ( $hub['kpi_pills'] as $kpi ) {
+			$html .= '<div><dt>' . esc_html( $kpi['label'] ) . '</dt><dd>' . esc_html( $kpi['value'] ) . '</dd></div>';
+		}
+		$html .= '</dl><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( PageUrls::translated( 'inverter-battery-compatibility' ) ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a></div></div></div>';
+		$html .= '<nav class="lk-hub-chips" aria-label="' . esc_attr__( 'Project scenarios', 'linker-commerce' ) . '">';
+		foreach ( $hub['topology_chips'] as $chip ) {
+			$link  = ArchiveHubs::resolve_chip_url( $chip['anchor_or_url'], Materials::locale() );
+			$html .= '<a href="' . esc_url( $link['url'] ) . '"' . ( $link['nofollow'] ? ' rel="nofollow"' : '' ) . '>' . esc_html( $chip['label'] ) . '</a>';
+		}
+		return $html . '</nav>';
+	}
+
+	/** Buyer questions for this archive, in the order printed in the graph. */
+	public function archive_faqs(): string {
+		$term = get_queried_object();
+		$hub  = ArchiveHubs::for_term( $term instanceof WP_Term ? $term : null );
+		if ( ! $hub || ! $hub['faqs'] || ! $this->is_canonical_hub_view() ) {
+			return '';
+		}
+		$html = '<section id="archive-faq" class="lk-archive-faq" aria-labelledby="archive-faq-heading"><div class="lk-archive-faq-head"><span class="lk-hub-eyebrow">' . esc_html( $hub['h1'] ) . '</span><h2 id="archive-faq-heading">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . '</h2></div><div class="lk-archive-faq-list">';
+		foreach ( $hub['faqs'] as $faq ) {
+			$html .= '<details class="lk-faq-item"><summary class="lk-faq-summary"><span class="lk-faq-q">' . esc_html( $faq['question'] ) . '</span><span class="lk-faq-toggle" aria-hidden="true"></span></summary><div class="lk-faq-answer"><p>' . esc_html( $faq['answer'] ) . '</p></div></details>';
+		}
+		return $html . '</div></section>';
+	}
+
+	/**
+	 * Products represented by this page's family cards, in their rendered order.
+	 *
+	 * @return list<array{name:string,url:string}>
+	 */
+	public function visible_family_links(): array {
+		$links = array();
+		foreach ( $this->family_page()->rows as $row ) {
+			$product = wc_get_product( $row['lead'] );
+			if ( $product instanceof WC_Product ) {
+				$card    = $this->views->card_titles( $product );
+				$links[] = array(
+					'name' => count( $row['ids'] ) > 1 ? self::series_title( $card['series'], $card['brand'], $card['title'] ) : $card['title'],
+					'url'  => (string) get_permalink( $row['lead'] ),
+				);
+			}
+		}
+		return $links;
 	}
 
 	/**

@@ -51,6 +51,16 @@ final class TemplatesTest extends TestCase {
 		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array() )->byDefault();
 	}
 
+	/** Both archive templates place the buyer questions after their related guides. */
+	public function test_archive_templates_mount_the_buyer_faq(): void {
+		foreach ( array( '', 'de/' ) as $locale ) {
+			$path = dirname( __DIR__, 4 ) . '/content/livecanvas/' . $locale . 'archive_product.html';
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Inspect the published template source.
+			$html = (string) file_get_contents( $path );
+			$this->assertMatchesRegularExpression( '/\[linker_archive_guides\]\s*\[linker_archive_faqs\].*\[linker_products_contact\]/s', $html );
+		}
+	}
+
 	/**
 	 * Every Woo page the presentation layer owns has an exported HTML file and a LiveCanvas meta key.
 	 */
