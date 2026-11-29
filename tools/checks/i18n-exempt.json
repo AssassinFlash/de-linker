@@ -27,11 +27,6 @@
     "evidence": "plugins/linker-commerce/includes/Abilities/CheckCompatibility.php:77"
    },
    {
-    "msgid": "Compare products",
-    "reason": "Ability label of linker/compare-products. The customer-facing \"Compare\" button is a different msgid and is already translated.",
-    "evidence": "plugins/linker-commerce/includes/Abilities/CompareProducts.php:54"
-   },
-   {
     "msgid": "A table of two to four published products. Battery energy and inverter output are separate rows.",
     "reason": "Ability description in the JSON schema. Machine-facing contract text.",
     "evidence": "plugins/linker-commerce/includes/Abilities/CompareProducts.php:55"
