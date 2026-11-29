@@ -22,7 +22,7 @@ declare( strict_types = 1 );
 		echo esc_html( sprintf( __( 'Show all %d benchmarks', 'linker-commerce' ), count( $presets ) ) );
 	?>
 		</button>
-	<noscript><style>.lk-cmp-hub .lk-cmp-panel[hidden]{display:block!important}.lk-cmp-hub .lk-cmp-js,.lk-cmp-hub .lk-cmp-tabs{display:none}</style></noscript>
+	<noscript><style>@layer base{.lk-cmp-hub .lk-cmp-panel[hidden]{display:block!important}}.lk-cmp-hub .lk-cmp-js,.lk-cmp-hub .lk-cmp-tabs{display:none}</style></noscript>
 	<?php foreach ( $presets as $index => $preset ) : ?>
 		<section id="<?php echo esc_attr( $preset['id'] ); ?>" class="lk-cmp-panel" role="tabpanel" aria-labelledby="tab-<?php echo esc_attr( $preset['id'] ); ?>" data-preset-panel="<?php echo esc_attr( $preset['id'] ); ?>" <?php echo 0 === $index ? '' : 'hidden'; ?>>
 			<header class="lk-cmp-panel-intro">
