@@ -651,7 +651,7 @@ for (const lang of ['en', 'de'] as const) {
 					.locator('select[name=project_purpose]')
 					.selectOption('backup');
 				await intake
-					.getByLabel(de ? 'Netzanschluss' : 'Grid connection')
+					.locator('select[name=grid_phase]')
 					.selectOption('3');
 				await intake
 					.getByLabel(de ? 'Ersatzstromlast' : 'Backup load')
