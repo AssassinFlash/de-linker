@@ -386,7 +386,12 @@ final class CompatibilityMatrixPage {
 		$html .= '</tr></thead><tbody>';
 		usort( $rows, static fn ( $a, $b ) => strnatcasecmp( wp_strip_all_tags( $a[0] . ' ' . $a[1] ), wp_strip_all_tags( $b[0] . ' ' . $b[1] ) ) );
 		foreach ( $rows as $row ) {
-			$html .= '<tr><th scope="row">' . array_shift( $row ) . '</th><td>' . implode( '</td><td>', $row ) . '</td></tr>';
+			$html .= '<tr>';
+			foreach ( $row as $index => $cell ) {
+				$tag   = 0 === $index ? 'th' : 'td';
+				$html .= '<' . $tag . ( 0 === $index ? ' scope="row"' : '' ) . ' data-label="' . esc_attr( $columns[ $index ] ) . '"><div class="lk-matrix-cell-value">' . $cell . '</div></' . $tag . '>';
+			}
+			$html .= '</tr>';
 		}
 		return $html . '</tbody></table></div>';
 	}

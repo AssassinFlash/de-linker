@@ -76,7 +76,7 @@
 .lk-brand-compat-records dt { color: #15352f; font-weight: 700; }
 .lk-brand-compat-records dd { margin: 0; }
 .lk-brand-compat-docs a { display: flex; align-items: center; gap: .65rem; min-height: 44px; padding: .65rem .85rem; border: 1px solid #d8e1df; border-radius: 10px; color: #15352f; text-decoration: none; }
-.lk-brand-compat-docs a span { color: #09665b; background: #eaf4f1; padding: .2rem .4rem; font-size: .75rem; font-weight: 700; }
+.lk-brand-compat-docs a span { flex: 0 0 auto; white-space: nowrap; color: #09665b; background: #eaf4f1; padding: .2rem .4rem; font-size: .75rem; font-weight: 700; }
 .lk-brand-compat-models { margin-block-start: 2rem; }
 .lk-brand-compat-models ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(14rem,100%),1fr)); gap: .5rem; padding: 0; list-style: none; }
 .lk-brand-compat summary, .lk-brand-compat-models a, .lk-brand-compat .lk-matrix-crumb a, .lk-brand-compat .lk-matrix-anchors a, .lk-brand-compat .lk-matrix-handoff a, .lk-brand-compat td a, .lk-brand-compat th a { min-height: 44px; display: inline-flex; align-items: center; }
@@ -92,3 +92,15 @@
 .lk-matrix .lk-compliance-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .lk-matrix .lk-matrix-status::before { content: "●"; margin-inline-end: .35em; }
 .lk-matrix .lk-matrix-accessory::before { content: "◐"; }
+
+@media (max-width: 40rem) {
+	.lk-brand-compat .lk-matrix-table-wrap { overflow: visible; border: 0; }
+	.lk-brand-compat .lk-matrix-table-wrap table { display: block; width: 100%; min-width: 0; }
+	.lk-brand-compat .lk-matrix-table-wrap thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+	.lk-brand-compat .lk-matrix-table-wrap tbody { display: grid; gap: .75rem; }
+	.lk-brand-compat .lk-matrix-table-wrap tbody tr { display: block; padding: .3rem .75rem; border: 1px solid #d8e1df; border-radius: 12px; background: #fff; }
+	#linker-compatibility-matrix.lk-brand-compat tbody :is(th,td) { display: grid; grid-template-columns: minmax(0,.82fr) minmax(0,1.28fr); width: auto; gap: .65rem; align-items: baseline; padding: .55rem 0; border: 0; }
+	#linker-compatibility-matrix.lk-brand-compat tbody tr > * + * { border-top: 1px solid #e6edeb; }
+	.lk-brand-compat tbody :is(th,td)::before { content: attr(data-label); color: #475d55; font-weight: 600; }
+	.lk-brand-compat .lk-matrix-cell-value { min-width: 0; hyphens: auto; }
+}
