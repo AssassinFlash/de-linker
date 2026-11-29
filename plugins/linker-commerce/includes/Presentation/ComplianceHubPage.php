@@ -49,7 +49,8 @@ final class ComplianceHubPage {
 		$html = '<nav class="' . esc_attr( $surface ) . '" aria-label="' . esc_attr( $name ) . '">';
 		foreach ( $tabs as $id => $tab ) {
 			if ( '' !== $tab['url'] ) {
-				$html .= '<a href="' . esc_url( $tab['url'] ) . '"' . ( $id === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $tab['short'] ) . '</a>';
+				$href  = '' === $current ? wp_make_link_relative( $tab['url'] ) : $tab['url'];
+				$html .= '<a href="' . esc_url( $href ) . '"' . ( $id === $current ? ' aria-current="page"' : '' ) . '>' . esc_html( $tab['short'] ) . '</a>';
 			}
 		}
 		return $html . '</nav>';

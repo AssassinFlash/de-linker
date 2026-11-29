@@ -373,3 +373,22 @@
 
 .lk-toolkit-band .lk-matrix-brand-strip { display: flex; flex-wrap: wrap; gap: .65rem; margin-block-start: 1rem; }
 .lk-toolkit-band .lk-matrix-brand-strip a { display: inline-flex; min-height: 44px; align-items: center; padding: .4rem .85rem; border: 1px solid #b8cfc7; border-radius: .7rem; color: #15352f; font-weight: 650; }
+#linker-faq-page .lk-compliance-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+#linker-faq-page .lk-compliance-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 8px;
+  border-radius: 8px;
+  color: #075f56;
+  font-size: .8125rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+#linker-faq-page .lk-compliance-links a:hover { background: #f1f9f8; }
+#linker-faq-page .lk-compliance-links a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
