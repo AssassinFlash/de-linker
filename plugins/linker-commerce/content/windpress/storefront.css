@@ -2737,3 +2737,6 @@ body #linker-products.sf-products .wb-brands a.wbs[aria-current="page"] {
 	.lk-cmp-panel { padding-inline: .75rem; }
 	.lk-cmp-tabs { margin-inline: -2px; }
 }
+@media (max-width: 420px) {
+	#container-content-compare:lang(de) h1 { max-inline-size: 14ch; }
+}
