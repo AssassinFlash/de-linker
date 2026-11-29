@@ -46,6 +46,17 @@ final class ComplianceHubsTest extends TestCase {
 		}
 	}
 
+	/** All twelve evidence summaries use a consistent status across both register editions. */
+	public function test_zerez_series_status_matches_the_hosted_evidence(): void {
+		$expected = array( 'verified', 'blocked', 'verified', 'verified', 'caution', 'caution', 'verified', 'caution', 'caution', 'caution', 'caution', 'blocked' );
+		foreach ( array( 'en', 'de' ) as $lang ) {
+			$hub = ComplianceHubs::copy( 'zerez-id-nelev-4', $lang );
+			$this->assertNotNull( $hub );
+			$summaries = array_column( $hub['tables'][0]['rows'], 3 );
+			$this->assertSame( $expected, array_map( array( ComplianceHubs::class, 'classify_status' ), $summaries ) );
+		}
+	}
+
 	/** Documentary gaps and transitional reports cannot become a green approval pill. */
 	public function test_status_distinguishes_evidence_and_explicit_exclusions(): void {
 		$this->assertSame( 'blocked_de', ComplianceHubs::model_status( 'GW5K-EHA-G20' ) );

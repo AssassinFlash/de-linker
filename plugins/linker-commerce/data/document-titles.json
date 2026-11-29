@@ -427,8 +427,8 @@
 		"en": "GoodWe Lynx D G2 – Limited warranty (EU)"
 	},
 	"2026/10/GW_Lynx-D-G2_Certificate_IEC-62619-CB.pdf": {
-		"de": "GoodWe Lynx D G2 5.1/8.3 – CB-Zertifikat (IEC 62619, G21)",
-		"en": "GoodWe Lynx D G2 5.1/8.3 – CB certificate (IEC 62619, G21)"
+		"de": "GoodWe Lynx D G2 5.1/8.3 (G20/G21) – CB-Zertifikat (IEC 62619)",
+		"en": "GoodWe Lynx D G2 5.1/8.3 (G20/G21) – CB certificate (IEC 62619)"
 	},
 	"2026/10/GW_Lynx-D-G2_Datasheet_EU-EN_V1.1.pdf": {
 		"de": "GoodWe Lynx D G2 – Datenblatt (EU, V1.1)",
@@ -583,8 +583,8 @@
 		"en": "GoodWe BAT-C – Certificate (IEC 62040)"
 	},
 	"2026/11/GW_BAT-C_Certificate-IEC62477.pdf": {
-		"de": "GoodWe BAT-C 102,4–112,6 kWh – Zertifikat (IEC 62477)",
-		"en": "GoodWe BAT-C 102.4–112.6 kWh – Certificate (IEC 62477)"
+		"de": "GoodWe BAT-C 61,4–112,6 kWh – Zertifikat (IEC 62477-1)",
+		"en": "GoodWe BAT-C 61.4–112.6 kWh – Certificate (IEC 62477-1)"
 	},
 	"2026/11/GW_BAT-C_Certificate-IEC62619-IEC63056-EN62477.pdf": {
 		"de": "GoodWe BAT-C – Zertifikat (IEC 62619, IEC 63056, EN 62477 · TÜV R 50669810 0001)",

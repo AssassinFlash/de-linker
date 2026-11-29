@@ -16,6 +16,13 @@ use Linker\Commerce\Products\Publication\EvidenceBindings;
 
 /** A current read; no TTL, index or preparation acknowledgement grants access. */
 final class Publication {
+	/** Files whose reviewed edition title supplies the model scope across Woo associations. */
+	private const MODEL_SCOPE_EDITIONS = array(
+		'GW_BAT-C_Certificate-IEC62477.pdf',
+		'GW_Lynx-D-G2_Certificate_IEC-62619-CB.pdf',
+		'OPTIMUSL260-OMNI_20240926105739A032.pdf',
+	);
+
 	/** English page assigned the document library template during presentation sync. */
 	public const LIBRARY_PAGE_OPTION = 'linker_document_library_page_id';
 
@@ -719,6 +726,13 @@ final class Publication {
 			$content = $document;
 			unset( $content['product_ids'] );
 			$document['document_revision'] = self::revision( $content );
+			if ( in_array( basename( $document['url'] ), self::MODEL_SCOPE_EDITIONS, true ) ) {
+				$edition = Materials::document_edition( $document['url'] );
+				if ( is_string( $edition['en'] ?? null ) && is_string( $edition['de'] ?? null ) ) {
+					$document['title']               = $edition['en'];
+					$stored_titles[ $edition['en'] ] = $edition['de'];
+				}
+			}
 		}
 		unset( $document );
 		foreach ( $products as &$product ) {
