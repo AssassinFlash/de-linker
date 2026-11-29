@@ -243,6 +243,7 @@ html:has(.reader-author-dialog[open]) { overflow: hidden; }
 #tv-blog-single-body .lk-blog-equipment .lk-solution-categories { margin-block: 1rem; }
 
 #tv-blog-single-v1 .tv-blog-single-content .lk-blog-equipment a { text-decoration: none; }
+#tv-blog-single-v1 .tv-blog-single-content .lk-blog-equipment .lk-model-links { padding-inline-start: 0; }
 #tv-blog-single-body .lk-blog-equipment .lk-model-links li { margin: 0; }
 .lk-blog-equipment .lk-solution-categories a, .lk-blog-equipment .lk-guide-matrix {
 	display: inline-flex;

@@ -81,6 +81,7 @@
 .lk-guide-cards a:focus-visible, .lk-series-matrix a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 
 .lk-series-matrix { min-width: 0; max-width: 100%; }
+.lk-series-matrix > h2 { margin: 0 0 1rem; color: #15352f; font-size: clamp(1.35rem, 2.5vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
 .lk-series-matrix-scroll { max-width: 100%; overflow-x: auto; border: 1px solid #d7dde4; border-radius: 18px; background: #fff; }
 .lk-series-matrix-table { width: 100%; border-collapse: collapse; font-size: .925rem; text-align: start; font-variant-numeric: tabular-nums; }
 .lk-series-matrix-table :is(th, td) { padding: .75rem 1rem; border-bottom: 1px solid #d7dde4; vertical-align: middle; text-align: start; }
