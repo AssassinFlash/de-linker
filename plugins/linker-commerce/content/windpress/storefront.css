@@ -2725,6 +2725,7 @@ body #linker-products.sf-products .wb-brands a.wbs[aria-current="page"] {
 	font-variant-numeric: tabular-nums;
 }
 #linker-compare .linker-compare-table thead th:first-child { width: 9rem; }
+#linker-compare .linker-compare-table tbody th { overflow-wrap: anywhere; hyphens: auto; }
 #linker-compare .linker-compare-hint { display: none; }
 @container comparison (width < 57rem) {
 	#linker-compare .linker-compare-hint[data-columns="4"] { display: block; }
