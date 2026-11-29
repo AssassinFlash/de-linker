@@ -55,7 +55,8 @@
 	.lk-ep-intro { display: contents; }
 	.lk-ep-eyebrow { justify-self: start; }
 	.lk-ep-page h1 { margin: 0; }
-	.lk-ep-page .lk-ep-metrics { margin: 2px 0; }
+	.lk-ep-page .lk-ep-metrics { margin: 2px 0; gap: 6px; }
+	.lk-ep-metrics li { padding-inline: 6px; font-size: .72rem; }
 	.lk-ep-actions { gap: 8px; }
 	.lk-ep-actions .lk-ep-primary { padding-inline: 12px; gap: 8px; font-size: .875rem; }
 	.lk-ep-page .lk-ep-identity { grid-row: 3; grid-template-columns: minmax(75px, 90px) 1fr; align-items: center; justify-items: start; gap: 14px; padding: 16px; text-align: left; }
