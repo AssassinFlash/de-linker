@@ -289,3 +289,15 @@ def test_engineering_hubs_require_the_visible_page_graph() -> None:
                 "FAQPage",
                 "BreadcrumbList",
             }
+
+
+def test_bilingual_expert_profile_schema() -> None:
+    for path in ("/about/chester-john/", "/de/ueber-uns/chester-john/"):
+        url = "https://de-linker.com" + path
+        node = {"@type": "ProfilePage", "url": url}
+        assert audit_module.required_types(url) == {
+            "ProfilePage",
+            "Person",
+            "BreadcrumbList",
+        }
+        assert audit_module.page_nodes(node) == [node]

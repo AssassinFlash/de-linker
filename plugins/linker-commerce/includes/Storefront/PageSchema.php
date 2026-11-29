@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
+use Linker\Commerce\Presentation\BlogShortcodes;
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\CompatibilityIndex;
@@ -100,7 +101,16 @@ final class PageSchema {
 		if ( isset( $node['publisher'] ) ) {
 			$node['publisher'] = array( '@id' => self::organization_id() );
 		}
-		$post  = get_queried_object();
+		$post = get_queried_object();
+		if ( $post instanceof WP_Post && 'post' === $post->post_type ) {
+			$author = get_userdata( (int) $post->post_author );
+			if ( $author && 'chester-john' === $author->user_nicename ) {
+				$node['@type']        = array( 'BlogPosting', 'TechArticle' );
+				$node['author']       = $this->author_schema( array( 'name' => 'Chester John' ) );
+				$node['reviewedBy']   = array( '@id' => self::chester_id() );
+				$node['dateModified'] = BlogShortcodes::review_date( $post, 'Y-m-d' );
+			}
+		}
 		$entry = $post instanceof WP_Post ? GuideEquipmentMesh::for_post( $post ) : array();
 		if ( ! empty( $entry['technical'] ) ) {
 			$node['@type']            = array( 'BlogPosting', 'TechArticle' );
@@ -289,16 +299,16 @@ final class PageSchema {
 		} elseif ( 'Chester John' !== $name ) {
 			return $node;
 		}
-		$about = PageUrls::page( 'about' );
+		$profile = PageUrls::page( 'about/chester-john' );
 		return array_merge(
 			$node,
 			array(
 				'@type'      => 'Person',
 				'@id'        => self::chester_id(),
 				'name'       => 'Chester John',
-				'url'        => $about,
+				'url'        => $profile,
 				'image'      => plugins_url( 'assets/chester-john.webp', dirname( __DIR__, 2 ) . '/linker-commerce.php' ),
-				'knowsAbout' => array( 'Battery Energy Storage Systems (BESS)', 'Inverter-Battery Pairing', 'Commercial and Industrial Energy Storage', 'VDE-AR-N 4105', 'PV System Sizing' ),
+				'knowsAbout' => array( 'Battery Energy Storage Systems (BESS)', 'Inverter-Battery Pairing', 'Commercial and Industrial Energy Storage', 'VDE-AR-N 4105', 'VDE-AR-N 4110', 'ZEREZ-ID (NELEV § 4)', 'PV System Sizing' ),
 				'jobTitle'   => self::is_german() ? 'Spezialist für Speicherlösungen' : 'Storage Solutions Specialist',
 				'worksFor'   => array(
 					'@type' => 'Organization',
@@ -462,6 +472,39 @@ final class PageSchema {
 		$title = html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$home  = PageUrls::home();
 		$trail = array();
+		if ( 'page' === $post->post_type && 'chester-john' === $post->post_name && in_array( (string) get_post_field( 'post_name', $post->post_parent ), array( 'about', 'ueber-uns' ), true ) ) {
+			$this->print_node(
+				array(
+					'@type'        => array( 'ProfilePage', 'WebPage' ),
+					'@id'          => $url . '#webpage',
+					'url'          => $url,
+					'name'         => $title,
+					'description'  => (string) get_post_meta( $post->ID, '_seopress_titles_desc', true ),
+					'inLanguage'   => self::is_german() ? 'de' : 'en',
+					'dateModified' => get_post_modified_time( 'c', true, $post ),
+					'isPartOf'     => array( '@id' => $home . '#website' ),
+					'mainEntity'   => $this->author_schema( array( 'name' => 'Chester John' ) ),
+				)
+			);
+			$this->print_trail(
+				array(
+					array(
+						'label' => _x( 'Home', 'breadcrumb', 'linker-commerce' ),
+						'url'   => $home,
+					),
+					array(
+						'label' => __( 'About', 'linker-commerce' ),
+						'url'   => PageUrls::page( 'about' ),
+					),
+					array(
+						'label' => $title,
+						'url'   => $url,
+					),
+				),
+				$url
+			);
+			return;
+		}
 		if ( str_contains( (string) $post->post_content, '[linker_eu_grid_compliance_hub' ) && 'page' === $post->post_type ) {
 			$lang = self::is_german() ? 'de' : 'en';
 			foreach ( ComplianceHubs::definitions() as $id => $pair ) {

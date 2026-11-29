@@ -268,3 +268,31 @@ html:has(.reader-author-dialog[open]) { overflow: hidden; }
 .lk-blog-equipment .lk-guide-matrix { padding-inline: 16px; border-color: #0c7f73; border-radius: 12px; background: #fff; color: #0a665c; }
 .lk-blog-equipment .lk-solution-categories a:is(:hover, :focus-visible) { background: #d9f0ec; border-color: #0c7f73; }
 .lk-blog-equipment .lk-guide-matrix:is(:hover, :focus-visible) { background: #0c7f73; color: #fff; }
+
+.lk-guide-verified {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 6px;
+	margin-top: 12px;
+	max-width: 100%;
+	padding: 0 14px;
+	border: 1px solid #bce2db;
+	border-radius: 12px;
+	background: #f1f9f8;
+	color: #084d46;
+	font-size: .8125rem;
+	line-height: 1.45;
+}
+.lk-gv-dot { width: 7px; height: 7px; border-radius: 50%; background: #2a7a58; }
+.lk-guide-verified time { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.lk-guide-verified a, .reader-author-profile {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	font-weight: 650;
+	color: #085a50;
+	text-decoration: underline;
+	text-underline-offset: .16em;
+}
+.lk-guide-verified a:hover, .reader-author-profile:hover { text-decoration-thickness: 2px; }

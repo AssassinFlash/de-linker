@@ -63,8 +63,8 @@
             "de": "Wie erhalten Handelspartner Zugang zu Nettopreisen?"
           },
           "answer": {
-            "en": "Wholesale net pricing is visible to verified partner accounts. Unregistered contractors can submit project parameters to receive a formal trade quotation.",
-            "de": "Die Netto-Großhandelspreise sind für verifizierte Partnerkonten sichtbar. Nicht registrierte Installateure können Projektparameter einreichen, um ein formelles Handelsangebot zu erhalten."
+            "en": "Wholesale net pricing is visible to verified partner accounts. Unregistered trade buyers can submit project parameters to receive a formal written project quotation.",
+            "de": "Die Netto-Großhandelspreise sind für verifizierte Partnerkonten sichtbar. Nicht registrierte Geschäftskunden können Projektparameter einreichen, um ein formelles schriftliches Projektangebot zu erhalten."
           }
         },
         {
@@ -73,8 +73,8 @@
             "de": "Wer ist für ein Partner-Konto berechtigt?"
           },
           "answer": {
-            "en": "Professional solar installers, electrical contractors (Elektrofachbetriebe), and EPCs operating within the EU. Registrations are reviewed individually before account activation.",
-            "de": "Professionelle Solarinstallateure, Elektrofachbetriebe und EPCs, die innerhalb der EU tätig sind. Registrierungen werden vor der Kontoaktivierung einzeln geprüft."
+            "en": "Registered B2B energy businesses across Europe — including solar installers, electrical contractors (Elektrofachbetriebe), EPC firms, system integrators, project developers, and commercial resellers or distribution partners. Every registration is verified individually using company details and VAT ID before net pricing access is enabled.",
+            "de": "Zugelassen sind eingetragene B2B-Unternehmen der Energiebranche in Europa – insbesondere Solarinstallateure, Elektrofachbetriebe, EPC-Unternehmen, Systemintegratoren, Projektentwickler sowie gewerbliche Fachhändler und Wiederverkäufer. Jede Registrierung wird anhand von Unternehmensdaten und USt-IdNr. einzeln geprüft, bevor der Zugang zu Nettopreisen freigeschaltet wird."
           }
         }
       ]

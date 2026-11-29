@@ -271,6 +271,7 @@ def page_nodes(value: object) -> list[dict[str, Any]]:
         "CollectionPage",
         "ItemPage",
         "Product",
+        "ProfilePage",
         "TechArticle",
         "WebPage",
     }
@@ -291,6 +292,8 @@ def page_nodes(value: object) -> list[dict[str, Any]]:
 def required_types(url: str) -> frozenset[str]:
     """Structured data required for this indexable customer page type."""
     path = urllib.parse.urlsplit(url).path
+    if path in {"/about/chester-john/", "/de/ueber-uns/chester-john/"}:
+        return frozenset({"ProfilePage", "Person", "BreadcrumbList"})
     if path in {"/faq-download/", "/de/faq-dokumente/"}:
         return frozenset({"CollectionPage", "FAQPage", "BreadcrumbList", "DataCatalog"})
     compliance_roots = ("/eu-grid-compliance/", "/de/eu-netzkonformitaet/")

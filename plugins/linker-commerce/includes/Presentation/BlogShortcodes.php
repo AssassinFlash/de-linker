@@ -77,6 +77,7 @@ final class BlogShortcodes {
 		add_shortcode( 'linker_blog_cover_image', array( $this, 'cover_image' ) );
 		add_shortcode( 'linker_blog_related_posts', array( $this, 'related_posts' ) );
 		add_shortcode( 'linker_blog_share', array( $this, 'share' ) );
+		add_shortcode( 'linker_blog_verified_badge', array( $this, 'verified_badge' ) );
 		add_shortcode( 'linker_blog_author', array( $this, 'author' ) );
 	}
 
@@ -108,12 +109,52 @@ final class BlogShortcodes {
 		}
 		$html = '<section class="lk-guide-mesh"><h2>' . esc_html__( 'Planning & Commissioning Guides', 'linker-commerce' ) . '</h2><ul class="lk-guide-cards">';
 		foreach ( $guides as $post ) {
-			$terms   = self::post_terms( (int) $post->ID );
-			$primary = (int) get_post_meta( $post->ID, '_seopress_robots_primary_cat', true );
-			$badge   = $terms[ $primary ]->name ?? ( $terms ? reset( $terms )->name : __( 'Technical Guide', 'linker-commerce' ) );
-			$html   .= '<li><a href="' . esc_url( (string) get_permalink( $post ) ) . '"><span class="lk-guide-card-badge">' . esc_html( $badge ) . '</span><span class="lk-guide-card-title">' . esc_html( JournalTitles::label( $post ) ) . '</span><span class="lk-guide-card-arrow" aria-hidden="true">→</span></a></li>';
+			$badge = self::guide_category( $post );
+			$html .= '<li><a href="' . esc_url( (string) get_permalink( $post ) ) . '"><span class="lk-guide-card-badge">' . esc_html( $badge ) . '</span><span class="lk-guide-card-title">' . esc_html( JournalTitles::label( $post ) ) . '</span><span class="lk-guide-card-arrow" aria-hidden="true">→</span></a></li>';
 		}
 		return $html . '</ul></section>';
+	}
+
+	/**
+	 * The primary public category of a guide.
+	 *
+	 * @param WP_Post $post Native guide.
+	 */
+	public static function guide_category( WP_Post $post ): string {
+		$terms   = self::post_terms( (int) $post->ID );
+		$primary = (int) get_post_meta( $post->ID, '_seopress_robots_primary_cat', true );
+		return $terms[ $primary ]->name ?? ( $terms ? reset( $terms )->name : __( 'Technical Guide', 'linker-commerce' ) );
+	}
+
+	/**
+	 * Format the same site-local revision day for the byline, profile and graph.
+	 *
+	 * @param WP_Post $post Native guide.
+	 * @param string  $format WordPress date format.
+	 */
+	public static function review_date( WP_Post $post, string $format ): string {
+		$time = get_post_modified_time( 'U', true, $post );
+		if ( false === $time ) {
+			$time = get_post_time( 'U', true, $post );
+		}
+		return (string) wp_date( $format, (int) $time );
+	}
+
+	/** Technical verification and reviewer of Chester's own articles. */
+	public function verified_badge(): string {
+		if ( ! is_singular( 'post' ) ) {
+			return '';
+		}
+		$post   = get_queried_object();
+		$author = $post instanceof WP_Post ? get_userdata( (int) $post->post_author ) : false;
+		if ( ! $post instanceof WP_Post || ! $author instanceof WP_User || self::CHESTER_AUTHOR !== $author->user_nicename ) {
+			return '';
+		}
+		$format = self::DATE_FORMATS[ self::request_language() ] ?? self::DEFAULT_DATE_FORMAT;
+		return '<div class="lk-guide-verified" role="note"><span class="lk-gv-dot" aria-hidden="true"></span><span>' . esc_html__( 'Technically verified:', 'linker-commerce' )
+			. '</span><time datetime="' . esc_attr( self::review_date( $post, 'Y-m-d' ) ) . '">' . esc_html( self::review_date( $post, $format ) )
+			. '</time><span class="lk-gv-sep" aria-hidden="true">·</span><span>' . esc_html__( 'Reviewed by', 'linker-commerce' )
+			. '</span><a href="' . esc_url( PageUrls::page( 'about/chester-john' ) ) . '">Chester John</a></div>';
 	}
 
 	/** Redirect Chester's public author aliases before SEOPress disables archives at priority zero. */
@@ -123,7 +164,11 @@ final class BlogShortcodes {
 		if ( 'author/chester-john' !== $path && 'de/author/chester-john' !== $path ) {
 			return;
 		}
-		$target = PageUrls::translated( 'about', str_starts_with( $path, 'de/' ) ? 'de' : 'en' );
+		$lang   = str_starts_with( $path, 'de/' ) ? 'de' : 'en';
+		$target = PageUrls::translated( 'about/chester-john', $lang );
+		if ( '' === $target ) {
+			$target = PageUrls::translated( 'about', $lang );
+		}
 		if ( '' !== $target ) {
 			wp_safe_redirect( $target, 301 );
 			exit;
@@ -137,7 +182,7 @@ final class BlogShortcodes {
 	 */
 	public function archive_destination( string $url ): string {
 		if ( is_author( self::CHESTER_AUTHOR ) ) {
-			return PageUrls::page( 'about' );
+			return PageUrls::page( 'about/chester-john' );
 		}
 		return is_author() || is_date() ? PageUrls::home() : $url;
 	}
@@ -208,6 +253,7 @@ final class BlogShortcodes {
 			. '</dl>'
 			. '<a class="reader-author-cta" href="' . esc_url( $contact . '#' . Form::ANCHOR ) . '">'
 			. esc_html__( 'Talk to Chester', 'linker-commerce' ) . '<span aria-hidden="true">↗</span></a>'
+			. '<a class="reader-author-profile" href="' . esc_url( PageUrls::page( 'about/chester-john' ) ) . '">' . esc_html__( 'View full engineering profile →', 'linker-commerce' ) . '</a>'
 			. '<div class="reader-author-contacts">' . ContactChannels::link() . '<a href="mailto:' . esc_attr( ContactChannels::DIRECT_EMAIL ) . '">' . esc_html( ContactChannels::DIRECT_EMAIL ) . '</a></div>'
 			. ContactChannels::social_links( 'chester', 'reader-author-socials' )
 			. '</section>'

@@ -26,6 +26,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 		self::assertCount( 11, $entries );
 		$schema = new PageSchema();
 		$this->plain_text();
+		WP_Mock::userFunction( 'get_userdata' )->andReturn( false );
 		WP_Mock::userFunction( 'wc_get_product_id_by_sku' )->andReturn( 0 );
 		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
 		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
