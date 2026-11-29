@@ -174,7 +174,7 @@ function cleanup_ids(): array {
  * Raw text, public SEO metadata and translation state for the affected records.
  *
  * @param int[] $ids Captured post IDs.
- * @return array<int,array<string,mixed>>
+ * @return array<int,array{post_content:string,post_title:string,post_excerpt:string,meta:array<string,array<mixed>>}>
  * @throws RuntimeException When a published entry is missing.
  */
 function state( array $ids ): array {
@@ -232,8 +232,9 @@ function snapshot(): array {
 /**
  * Build the published page fields and SEO tags from this backup.
  *
- * @param array<int,array<string,mixed>> $rows Original page states.
- * @return array<int,array<string,mixed>>
+ * @param array<int,array{post_content:string,post_title:string,post_excerpt:string,meta:array<string,array<mixed>>}> $rows Original page states.
+ * @throws RuntimeException When the stored text cannot be read.
+ * @return array<int,array{post_content:string,post_title:string,post_excerpt:string,meta:array<string,array<mixed>>}>
  */
 function targets( array $rows ): array {
 	$pack = json_decode( (string) file_get_contents( WP_PLUGIN_DIR . '/linker-commerce/data/solutions-100-alts-and-matrices.json' ), true, 512, JSON_THROW_ON_ERROR );
@@ -244,11 +245,11 @@ function targets( array $rows ): array {
 		}
 		$term = 'de' === pll_get_post_language( $id ) ? 'Dachplanung' : 'Roof Layout';
 		foreach ( array( 'post_content', 'post_excerpt', 'post_title' ) as $field ) {
-			$row[ $field ] = preg_replace( '/' . TERMS . '/iu', $term, $row[ $field ] );
+			$row[ $field ] = preg_replace( '/' . TERMS . '/iu', $term, $row[ $field ] ) ?? throw new RuntimeException( 'Invalid UTF-8 in a published page.' );
 		}
 		foreach ( SEO as $key ) {
 			foreach ( $row['meta'][ $key ] ?? array() as $i => $value ) {
-				$row['meta'][ $key ][ $i ] = preg_replace( '/' . TERMS . '/iu', $term, $value );
+				$row['meta'][ $key ][ $i ] = preg_replace( '/' . TERMS . '/iu', $term, $value ) ?? throw new RuntimeException( 'Invalid UTF-8 in an SEO field.' );
 			}
 		}
 	}

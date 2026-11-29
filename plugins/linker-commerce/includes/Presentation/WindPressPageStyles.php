@@ -191,7 +191,7 @@ final class WindPressPageStyles {
 		$capabilities  = $home || $services || isset( $ids['tv-rs-page-v1'] ) || isset( $ids['tv-cs-page-v1'] ) || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] );
 		$app_details   = $home || $services || isset( $ids['tv-solution-v1'] ) || isset( $ids['installer-journal'] ) || isset( $ids['tv-solutions-developers-v1'] ) || isset( $ids['about-journal'] );
 
-		return array(
+		$surfaces                      = array(
 			'capability_cards' => $capabilities,
 			'app_details'      => $app_details,
 			'photo_scenes'     => $home || isset( $ids['about-journal'] ),
@@ -215,9 +215,6 @@ final class WindPressPageStyles {
 			'showcase_only'    => ! $home && isset( $ids['configurator-showcase'] ),
 			'about'            => isset( $ids['about-journal'] ) && ! str_contains( $content, 'data-site-css="about-journal.css"' ),
 			'capability_page'  => isset( $ids['tv-cp-page-v1'] ) && ! str_contains( $content, '#tv-cp-page-v1 :where(' ),
-
-			'solution_matrices' => str_contains( $content, '[linker_solution_matrices' ) || isset( $ids['tv-solution-v1'] ) || isset( $ids['tv-rs-page-v1'] ) || isset( $ids['tv-cs-page-v1'] ) || isset( $ids['tv-utility-page-v1'] ),
-
 			'solution_hub'     => isset( $ids['tv-solution-v1'] ) && ! str_contains( $content, 'data-site-css="solution-journal.css"' ),
 			'residential'      => isset( $ids['tv-rs-page-v1'] ) && ! str_contains( $content, 'data-site-css="residential-journal.css"' ),
 			'commercial'       => isset( $ids['tv-cs-page-v1'] ) && ! str_contains( $content, 'data-site-css="commercial-journal.css"' ),
@@ -225,5 +222,7 @@ final class WindPressPageStyles {
 			'planner'          => 1 === preg_match( '/<(?:section|div)\b[^>]*\sdata-linker-planner(?=[\s=\/>])|(?<!\[)\[(?:linker_planner|linker_configurator)(?=[\s\/\]])/i', $content ),
 			'not_found'        => is_404() || isset( $ids['tv-404-v1'] ),
 		);
+		$surfaces['solution_matrices'] = $surfaces['solution_hub'] || $surfaces['residential'] || $surfaces['commercial'] || $surfaces['utility'] || str_contains( $content, '[linker_solution_matrices' );
+		return $surfaces;
 	}
 }
