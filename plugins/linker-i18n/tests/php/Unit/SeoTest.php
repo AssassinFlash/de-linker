@@ -24,6 +24,72 @@ use WP_Mock\Tools\TestCase;
 final class SeoTest extends TestCase {
 
 	/**
+	 * Bilingual archive fixtures.
+	 *
+	 * @return list<array{int,bool,bool}>
+	 */
+	public function blog_pages(): array {
+		return array( array( 21, true, true ), array( 22, true, true ), array( 21, false, true ), array( 22, true, false ) );
+	}
+
+	/**
+	 * Only a complete, indexable pair appears in either head.
+	 *
+	 * @dataProvider blog_pages
+	 * @param int  $current Queried EN or DE blog.
+	 * @param bool $paired  Both archives have page two.
+	 * @param bool $index   Shared SEO filter permits indexing.
+	 */
+	public function test_blog_alternates( int $current, bool $paired, bool $index ): void {
+		WP_Mock::userFunction( 'is_home' )->andReturn( true );
+		WP_Mock::userFunction( 'is_paged' )->andReturn( true );
+		WP_Mock::userFunction( 'is_404' )->andReturn( false );
+		WP_Mock::userFunction( 'get_query_var' )->with( 'paged' )->andReturn( 2 );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( $current );
+		$urls = array(
+			'en' => '/blog/page/2/',
+			'de' => $paired ? '/de/blog/seite/2/' : '/de/blog/',
+		);
+		foreach ( array(
+			'en' => 21,
+			'de' => 22,
+		) as $lang => $id ) {
+			$base = 'en' === $lang ? '/blog/' : '/de/blog/';
+			WP_Mock::userFunction( 'pll_get_post' )->with( $current, $lang )->andReturn( $id );
+			WP_Mock::userFunction( 'get_permalink' )->with( $id )->andReturn( $base );
+			$response = WP_Mock::onFilter( 'pll_translation_url' )->with( $base, $lang );
+			$this->assertInstanceOf( WP_Mock\Filter_Responder::class, $response );
+			$response->reply( $urls[ $lang ] );
+		}
+		$output = '';
+		if ( $paired ) {
+			$allowed  = $index ? $urls + array( 'x-default' => $urls['en'] ) : array();
+			$response = WP_Mock::onFilter( 'pll_rel_hreflang_attributes' )->with( $urls );
+			$this->assertInstanceOf( WP_Mock\Filter_Responder::class, $response );
+			$response->reply( $allowed );
+			foreach ( $allowed as $lang => $url ) {
+				$output .= sprintf( '<link rel="alternate" hreflang="%s" href="%s" />' . "\n", $lang, $url );
+			}
+		}
+		WP_Mock::passthruFunction( 'esc_attr' );
+		WP_Mock::passthruFunction( 'esc_url' );
+		$this->expectOutputString( $output );
+		( new Seo() )->paged_blog_hreflangs();
+	}
+
+	/** A title filtered by both WordPress and SEOPress carries one page number. */
+	public function test_english_paged_blog_title(): void {
+		WP_Mock::userFunction( 'is_home' )->andReturn( true );
+		WP_Mock::userFunction( 'is_paged' )->andReturn( true );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'get_query_var' )->with( 'paged' )->andReturn( 2 );
+		WP_Mock::userFunction( 'get_bloginfo' )->with( 'name' )->andReturn( 'Linker' );
+		WP_Mock::passthruFunction( '__' );
+		$seo = new Seo();
+		$this->assertSame( 'Blog – Page 2 | Linker', $seo->paged_blog_title( $seo->paged_blog_title( 'Blog | Linker' ) ) );
+	}
+
+	/**
 	 * Proper-name archives keep shared terms while native Polylang filters products.
 	 */
 	public function test_shared_archives_preserve_native_and_other_plugin_entries(): void {
