@@ -622,6 +622,8 @@ final class ProductShortcodesTest extends TestCase {
 	 * @param string                             $home        Polylang's home URL for the request's language.
 	 */
 	private function mock_catalog_query( ?WP_Term $term, array $top = array(), array $children = array(), array $product_ids = array(), array $by_slug = array(), ?callable $twin = null, string $home = 'http://linker.test/' ): void {
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ): string => $home . 'product/' . $id . '/' )->byDefault();
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 )->byDefault();
 		WP_Mock::userFunction(
 			'pll_get_term',
 			array(

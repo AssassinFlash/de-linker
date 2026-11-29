@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\PageUrls;
+use Linker\Commerce\Presentation\FamilyNavigation;
 use Linker\Commerce\Products\Materials;
 
 /**
@@ -342,7 +343,7 @@ final class ArchiveSchema {
 				if ( is_string( $link ) && '' !== $link ) {
 					return array(
 						'name' => html_entity_decode( (string) $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
-						'url'  => is_paged() ? (string) get_pagenum_link( (int) get_query_var( 'paged' ), false ) : $link,
+						'url'  => FamilyNavigation::page_url( $link, (int) get_query_var( 'paged', 1 ) ),
 						'term' => $term,
 					);
 				}
@@ -358,7 +359,7 @@ final class ArchiveSchema {
 		}
 		return array(
 			'name' => $this->shop_name(),
-			'url'  => is_paged() ? (string) get_pagenum_link( (int) get_query_var( 'paged' ), false ) : $url,
+			'url'  => FamilyNavigation::page_url( $url, (int) get_query_var( 'paged', 1 ) ),
 			'term' => null,
 		);
 	}

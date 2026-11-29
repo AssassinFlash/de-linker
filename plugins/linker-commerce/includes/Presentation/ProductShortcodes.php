@@ -285,7 +285,7 @@ final class ProductShortcodes {
 		$html .= '</dl><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( PageUrls::translated( 'inverter-battery-compatibility' ) ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a></div></div></div>';
 		$html .= '<nav class="lk-hub-chips" aria-label="' . esc_attr__( 'Project scenarios', 'linker-commerce' ) . '">';
 		foreach ( $hub['topology_chips'] as $chip ) {
-			$link  = ArchiveHubs::resolve_chip_url( $chip['anchor_or_url'], Materials::locale() );
+			$link  = ArchiveHubs::resolve_chip_url( $chip['anchor_or_url'], $hub['lang'] );
 			$html .= '<a href="' . esc_url( $link['url'] ) . '"' . ( $link['nofollow'] ? ' rel="nofollow"' : '' ) . '>' . esc_html( $chip['label'] ) . '</a>';
 		}
 		return $html . '</nav>';

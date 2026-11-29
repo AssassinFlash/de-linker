@@ -44,6 +44,7 @@ final class ArchiveHubsTest extends TestCase {
 				$hub  = ArchiveHubs::for_term( $term, $lang );
 				$this->assertNotNull( $hub );
 				$this->assertSame( $pair[ $lang ]['h1'], $hub['h1'] );
+				$this->assertSame( $pair[ $lang ]['eyebrow'], $hub['eyebrow'] );
 				$this->assertLessThanOrEqual( 160, mb_strlen( ArchiveHubs::meta_description( $hub ) ) );
 				$paragraphs = ArchiveHubs::hero_paragraphs( $hub['hero_lead'] );
 				$this->assertCount( 2, array_filter( $paragraphs ) );
@@ -63,6 +64,19 @@ final class ArchiveHubsTest extends TestCase {
 		}
 		$this->assertSame( 28, $pages );
 		$this->assertSame( 124, $faqs );
+	}
+
+	/** Each aliased product chip follows the Woo product permalink in the requested language. */
+	public function test_product_chip_uses_the_localized_live_product(): void {
+		WP_Mock::userFunction( 'pll_get_post' )->with( 3557, 'de' )->andReturn( 6661 );
+		WP_Mock::userFunction( 'get_permalink' )->with( 6661 )->andReturn( 'https://linker.test/de/produkt/wallbox/' );
+		$this->assertSame(
+			array(
+				'url'      => 'https://linker.test/de/produkt/wallbox/',
+				'nofollow' => false,
+			),
+			ArchiveHubs::resolve_chip_url( '/de/produkt/goodwe-gw11k-hca-20/', 'de' )
+		);
 	}
 
 	/** Some German Woo term slugs acquire a suffix while the English twin retains the pack slug. */

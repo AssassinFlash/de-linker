@@ -30,7 +30,6 @@ final class ArchiveSchemaTest extends TestCase {
 	 */
 	public function setUp(): void {
 		parent::setUp();
-		WP_Mock::userFunction( 'is_paged' )->andReturn( false )->byDefault();
 		WP_Mock::userFunction( 'get_query_var' )->with( 'paged', 1 )->andReturn( 1 )->byDefault();
 		WP_Mock::userFunction( 'pll_get_term' )->andReturn( false )->byDefault();
 		WP_Mock::userFunction(
@@ -210,11 +209,9 @@ final class ArchiveSchemaTest extends TestCase {
 			)
 		);
 		$url  = 'https://de-linker.com/product-category/inverters/page/2/';
-		$this->on_category( $term, dirname( $url, 2 ) . '/' );
-		WP_Mock::userFunction( 'is_paged' )->andReturn( true );
-		WP_Mock::userFunction( 'get_query_var' )->with( 'paged' )->andReturn( 2 );
+		$this->on_category( $term, 'https://de-linker.com/product-category/inverters/' );
+		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
 		WP_Mock::userFunction( 'get_query_var' )->with( 'paged', 1 )->andReturn( 2 );
-		WP_Mock::userFunction( 'get_pagenum_link' )->with( 2, false )->andReturn( $url );
 		$schema = new ArchiveSchema(
 			static fn(): array => array(
 				array(

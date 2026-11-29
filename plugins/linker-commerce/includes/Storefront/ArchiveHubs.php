@@ -14,7 +14,7 @@ use Linker\Commerce\Presentation\PageUrls;
 /**
  * The verified archive pack, indexed by Woo taxonomy and localized term slug.
  *
- * @phpstan-type Hub array{eyebrow:string,h1:string,meta_description:string,hero_lead:string,kpi_pills:list<array{value:string,label:string}>,topology_chips:list<array{label:string,anchor_or_url:string,filter_hint:string}>,faqs:list<array{question:string,answer:string}>}
+ * @phpstan-type Hub array{lang?:string,eyebrow:string,h1:string,meta_description:string,hero_lead:string,kpi_pills:list<array{value:string,label:string}>,topology_chips:list<array{label:string,anchor_or_url:string,filter_hint:string}>,faqs:list<array{question:string,answer:string}>}
  * @phpstan-type Pair array{pair_id:string,taxonomy:string,slug_en:string,slug_de:string,en:Hub,de:Hub}
  */
 final class ArchiveHubs {
@@ -36,6 +36,16 @@ final class ArchiveHubs {
 		'brand-chint:de'            => 'Chint DTSU666 dreiphasiger 3P4W-Hutschienen-Energiezähler (0,25–5(80) A, RS485 Modbus) für SAJ-Hybrid-Wechselrichter, Nulleinspeisung und Eigenverbrauch.',
 	);
 
+	/** Product chips whose pack aliases differ from the published Woo slugs. */
+	private const CHIP_PRODUCTS = array(
+		'goodwe-gw125-261-esa-lcn-g10'            => 6321,
+		'goodwe-gw11k-hca-20'                     => 3557,
+		'goodwe-gw22k-hca-20'                     => 3587,
+		'goodwe-gw7k-hca-20'                      => 3586,
+		'goodwe-sec3000c-smart-energy-controller' => 2409,
+		'goodwe-ezmanager3000-hems-gateway'       => 2415,
+	);
+
 	/** Model limits from the OEM sheet and project-level grid requirements. */
 	private const REVISED_COPY = array(
 		'cat-inverters:en'          => array(
@@ -51,9 +61,6 @@ final class ArchiveHubs {
 		'cat-all-in-one-systems:de' => array(
 			'hero_lead' => 'Setzen Sie werkseitig vorverdrahtete Außen-Komplettschränke ein, die Leistungselektronik, LFP-Batteriemodule, Thermomanagement und Brandschutz auf kompakter Stellfläche über fünf aktive GoodWe-, SAJ- und Pylontech-Modelle für schnelle Gewerbeprojekte vereinen. Für DC-gekoppelte Gewerbedächer von 57,3 bis 100,3 kWh nominal (51,5–90,2 kWh nutzbar) integriert SAJ CHS2 vier bis sechs MPPT-Eingänge bis 100 kWp mit 29,999, 30 oder 50 kW AC-Leistung und erlaubt über den IP65-Controller eManager-C1 Pro den Parallelbetrieb von 2 bis 10 Schränken. Für AC-gekoppelte Lastspitzenkappung und Industriepuffer bietet GoodWe GW125/261-ESA-LCN-G10 ein 125-kW-PCS (137,5 kVA max.) mit 261,25 kWh flüssigkeitsgekühltem LFP-Speicher, hinterlegten VDE-AR-N-4105-/4110-/4120-/4130- sowie IEC-62619-Zertifikaten und Parallelbetrieb von bis zu 20 Schränken (2,5 MW / 5,22 MWh). Pylontech L260-OMNI ergänzt das Segment mit 125 kW / 260 kWh Flüssigkeitskühlung bis sechs Schränke bei transparenter Projekt-Zertifikatsprüfung vor jeder deutschen Netzanmeldung.',
 			'faqs'      => array( 1 => array( 'answer' => 'Das PCS hat eine Nennleistung von 125 kW (180,4 A). Bei 400 V nennt GoodWe außerdem 137,5 kW maximale Wirkleistung und 137,5 kVA maximale Scheinleistung. Welche Nachweise das Projekt in Deutschland benötigt, richtet sich nach Anschlussspannung, installierter Gesamtwirkleistung und vereinbarter Einspeiseleistung. Die hinterlegten Einheitenzertifikate decken VDE-AR-N 4105 sowie 4110/4120/4130 ab.' ) ),
-		),
-		'brand-goodwe:en'           => array(
-			'eyebrow' => 'BRAND PORTFOLIO · 55 ACTIVE MODELS · 132 PDFS',
 		),
 		'brand-saj:en'              => array(
 			'faqs' => array( 3 => array( 'answer' => 'Yes. Up to 10 CHS2 cabinets can operate in parallel using the wall-mounted IP65 SAJ eManager-C1 Pro controller, reaching up to 500 kW and 1,003 kWh nominal. In Germany, the connection voltage, total installed active power and agreed export limit determine the evidence required for the site.' ) ),
@@ -121,12 +128,12 @@ final class ArchiveHubs {
 		$key              = $pair['pair_id'] . ':' . $lang;
 		$hub              = 'de' === $lang ? $pair['de'] : $pair['en'];
 		$changes          = self::REVISED_COPY[ $key ] ?? array();
-		$hub['eyebrow']   = $changes['eyebrow'] ?? $hub['eyebrow'];
 		$hub['hero_lead'] = $changes['hero_lead'] ?? $hub['hero_lead'];
 		foreach ( $changes['faqs'] ?? array() as $index => $faq ) {
 			$hub['faqs'][ $index ]['answer'] = $faq['answer'];
 		}
 		$hub['meta_description'] = self::DESCRIPTIONS[ $key ] ?? $hub['meta_description'];
+		$hub['lang']             = $lang;
 		return $hub;
 	}
 
@@ -185,6 +192,15 @@ final class ArchiveHubs {
 				'nofollow' => false,
 			);
 		}
+		if ( preg_match( '#^/(?:product|de/produkt)/([^/]+)/$#D', $raw, $matches ) && isset( self::CHIP_PRODUCTS[ $matches[1] ] ) ) {
+			$product_id = self::CHIP_PRODUCTS[ $matches[1] ];
+			$local_id   = 'de' === $lang ? PageUrls::twin( $product_id, 'de' ) : $product_id;
+			return array(
+				'url'      => $local_id ? (string) get_permalink( $local_id ) : '',
+				'nofollow' => false,
+			);
+		}
+
 		return array(
 			'url'      => PageUrls::root() . ltrim( str_replace( '?power_band=ci', '?kw_min=50', $raw ), '/' ),
 			'nofollow' => str_contains( $raw, '?' ),
