@@ -333,7 +333,8 @@ body #linker-products.sf-products form.wbsort.woocommerce-ordering {
   color: #0a685f;
   text-transform: uppercase;
 }
-#linker-products .lk-hub-lead { max-width: 66ch; margin-top: 20px; color: #364b45; }
+/* The loaded Jakarta face spans about 66 characters at this measure. */
+#linker-products .lk-hub-lead { max-width: 42rem; margin-top: 20px; color: #364b45; }
 #linker-products .lk-hub-lead p { margin: 0; line-height: 1.65; }
 #linker-products .lk-hub-lead p + p { margin-top: 12px; }
 #linker-products .lk-hub-metrics-card,
