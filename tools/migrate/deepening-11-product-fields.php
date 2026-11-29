@@ -11,19 +11,27 @@ use Linker\Commerce\Products\Publication\EvidenceBindings;
 /**
  * Keep the existing native-array or JSON storage representation.
  *
- * @param array|string $original Current meta value.
- * @param array        $updated Edited rows.
- * @return array|string
+ * @param array<array-key,mixed>|string $original Current meta value.
+ * @param array<array-key,mixed>        $updated Edited rows.
+ * @return array<array-key,mixed>|string
+ * @throws RuntimeException If serialization fails.
  */
 function linker_commerce_d11_product_value( $original, array $updated ) {
-	return is_string( $original ) ? wp_json_encode( $updated, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR ) : $updated;
+	if ( ! is_string( $original ) ) {
+		return $updated;
+	}
+	$json = wp_json_encode( $updated, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR );
+	if ( false === $json ) {
+		throw new RuntimeException( 'Could not encode product metadata.' );
+	}
+	return $json;
 }
 
 /**
  * Compare the edited table with the current meta before serializing any changes.
  *
- * @param array|string $raw Stored product rows.
- * @return array
+ * @param array<array-key,mixed>|string $raw Stored product rows.
+ * @return array<array-key,mixed>
  */
 function linker_commerce_d11_product_rows( $raw ): array {
 	return is_string( $raw ) ? json_decode( $raw, true, 512, JSON_THROW_ON_ERROR ) : $raw;
@@ -52,9 +60,10 @@ function linker_commerce_d11_b2_answer( int $canonical, bool $de ): string {
 /**
  * Correct the existing source tab and retain unrelated rows and row metadata.
  *
- * @param array $groups Current specification tabs.
- * @param int   $id Canonical product ID.
- * @param bool  $de German copy.
+ * @param list<array<string,mixed>> $groups Current specification tabs.
+ * @param int                       $id Canonical product ID.
+ * @param bool                      $de German copy.
+ * @return list<array<string,mixed>>
  */
 function linker_commerce_d11_spec_groups( array $groups, int $id, bool $de ): array {
 	if ( 2092 === $id ) {
@@ -132,6 +141,7 @@ function linker_commerce_d11_spec_groups( array $groups, int $id, bool $de ): ar
  * The published document whose second page states the L260 cabinet weight.
  *
  * @throws RuntimeException If the reviewed source is unavailable.
+ * @return array<string,mixed>
  */
 function linker_commerce_d11_l260_document(): array {
 	$catalog = Publication::catalog();
@@ -149,9 +159,10 @@ function linker_commerce_d11_l260_document(): array {
  * Compute final logical values. The calling batch snapshots raw rows and owns writes.
  *
  * @throws RuntimeException If a product or approved attachment is unavailable.
+ * @return array<int,array<string,mixed>>
  */
 function linker_d11_product_changes(): array { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Callable shared with the standalone WP-CLI migration.
-	$weights = array(
+	$weights        = array(
 		9338 => '93.5',
 		9340 => '98.5',
 		4109 => '32',
@@ -159,10 +170,14 @@ function linker_d11_product_changes(): array { // phpcs:ignore WordPress.NamingC
 		1183 => '32',
 		1184 => '32',
 	);
-	$b2      = array( 1832, 2067, 2068, 2069, 2070 );
-	$all     = array_merge( array_keys( $weights ), $b2, array( 2092, 1959, 1960, 1961, 4106, 4103, 4104, 4105, 1973, 1178, 1954, 1955, 6519, 6520, 2003 ) );
-	$titles  = json_decode( file_get_contents( WP_PLUGIN_DIR . '/linker-commerce/data/document-titles.json' ), true, 512, JSON_THROW_ON_ERROR );
-	$files   = array(
+	$b2             = array( 1832, 2067, 2068, 2069, 2070 );
+	$all            = array_merge( array_keys( $weights ), $b2, array( 2092, 1959, 1960, 1961, 4106, 4103, 4104, 4105, 1973, 1178, 1954, 1955, 6519, 6520, 2003 ) );
+	$catalog_titles = file_get_contents( WP_PLUGIN_DIR . '/linker-commerce/data/document-titles.json' );
+	if ( false === $catalog_titles ) {
+		throw new RuntimeException( 'Document title data is unavailable.' );
+	}
+	$titles = json_decode( $catalog_titles, true, 512, JSON_THROW_ON_ERROR );
+	$files  = array(
 		'delinker-saj_emanager-datasheet.pdf',
 		'SAJ_CHS2_Certificate_VDE-AR-N-4105.pdf',
 		'SAJ_CHS2_30-50K_Datasheet_DE.pdf',
@@ -172,7 +187,7 @@ function linker_d11_product_changes(): array { // phpcs:ignore WordPress.NamingC
 		'SAJ_CB2_57.3-100.3-HV5_Quick-Installation-Guide_EN.pdf',
 		'SAJ_CB2_57.3-100.3-HV5_EU-Declaration-of-Conformity.pdf',
 	);
-	$names   = array();
+	$names  = array();
 	foreach ( $titles as $path => $title ) {
 		if ( in_array( basename( $path ), $files, true ) ) {
 			$names[ basename( $path ) ] = $title;
@@ -242,7 +257,8 @@ function linker_d11_product_changes(): array { // phpcs:ignore WordPress.NamingC
 						$path   = $certs[ $canonical ];
 						$url    = trailingslashit( wp_get_upload_dir()['baseurl'] ) . $path;
 						$attach = attachment_url_to_postid( $url );
-						if ( ! $attach || ! is_file( get_attached_file( $attach ) ) || '0' === get_post_meta( $attach, '_linker_document_public', true ) ) {
+						$local  = $attach ? get_attached_file( $attach ) : false;
+						if ( false === $local || ! is_file( $local ) || '0' === get_post_meta( $attach, '_linker_document_public', true ) ) {
 							throw new RuntimeException( esc_html( "Hosted certificate unavailable: $path" ) );
 						}
 						$title  = $titles[ $path ][ $de ? 'de' : 'en' ] ?? ( 1954 === $canonical ? 'GoodWe BAT-C – IEC 62477-1' : 'GoodWe Lynx D G2 – IEC 62619' );
@@ -292,7 +308,7 @@ function linker_d11_product_changes(): array { // phpcs:ignore WordPress.NamingC
 						$data['weight_kg']['value_de'] = '2900';
 					}
 				} elseif ( 'linker_specs' === $key ) {
-					$data = linker_commerce_d11_spec_groups( $data, $canonical, $de );
+					$data = linker_commerce_d11_spec_groups( array_values( $data ), $canonical, $de );
 				}
 				if ( $data === $orig ) {
 					continue;

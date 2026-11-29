@@ -18,7 +18,11 @@ use PHPUnit\Framework\TestCase;
  * @covers \Linker\Commerce\Storefront\CustomsLogistics
  */
 final class CustomsLogisticsTest extends TestCase {
-	/** Compare the feed's complete inventory and six subsequently published models. */
+	/**
+	 * Compare the feed's complete inventory and six subsequently published models.
+	 *
+	 * @throws \UnexpectedValueException For a fixture class outside the reviewed catalogue.
+	 */
 	public function test_all_ninety_one_catalogue_items(): void {
 		$fixture = json_decode( (string) file_get_contents( dirname( __DIR__, 6 ) . '/services/engine/tests/fixtures/feed.json' ), true, 512, JSON_THROW_ON_ERROR );
 		$classes = array_column( $fixture['products'], 'device_class', 'sku' );
@@ -39,6 +43,7 @@ final class CustomsLogisticsTest extends TestCase {
 				'ev-chargers'        => '8537 10 98',
 				'accessories'        => ( in_array( $sku, array( 'DLK-CHINT-DTSU666', 'DLK-GOODWE-GM330', 'DLK-GOODWE-GMK330' ), true ) ? '9028 30 19' : '8537 10 98' ),
 				'ems-monitoring'     => ( in_array( $sku, array( 'DLK-GOODWE-EZMANAGER3000', 'DLK-SAJ-ESOLAR-AIO3' ), true ) ? '8517 62 00' : '8537 10 91 / 8537 10 98' ),
+				default => throw new \UnexpectedValueException( 'Unreviewed equipment class.' ),
 			};
 			$this->assertSame( $expected, $row['cn'], $sku );
 			if ( 'all-in-one-systems' === $class ) {

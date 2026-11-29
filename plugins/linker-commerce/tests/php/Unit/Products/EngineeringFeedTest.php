@@ -76,12 +76,8 @@ final class EngineeringFeedTest extends TestCase {
 				'return' => 'publish',
 			)
 		);
-		$product = new class() extends \WC_Product {
-			/** Canonical Woo item number. */
-			public function get_sku(): string {
-				return 'DLK-SAJ-H210KT3';
-			}
-		};
+		$product = \Mockery::mock( \WC_Product::class );
+		$product->allows( 'get_sku' )->andReturn( 'DLK-SAJ-H210KT3' );
 		WP_Mock::userFunction(
 			'wc_get_product',
 			array(
