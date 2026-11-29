@@ -11,6 +11,7 @@ namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
+use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Settings\Options;
 use WP_Post;
 
@@ -512,6 +513,72 @@ final class PageSchema {
 				),
 				array(
 					'label' => $title,
+					'url'   => $url,
+				),
+			);
+		} elseif ( BrandCompatibilityProfiles::is_child( $post ) ) {
+			$lang     = self::is_german() ? 'de' : 'en';
+			$profile  = BrandCompatibilityProfiles::pages()[ $post->post_name ];
+			$edition  = $profile[ $lang ];
+			$manifest = CompatibilityIndex::manifest();
+			$node     = array(
+				'@type'       => 'WebPage',
+				'@id'         => $url . '#webpage',
+				'url'         => $url,
+				'name'        => $title,
+				'description' => $edition['seo_description'],
+				'inLanguage'  => $lang,
+				'isPartOf'    => array( '@id' => $home . '#website' ),
+				'publisher'   => array( '@id' => self::organization_id() ),
+			);
+			if ( CompatibilityIndex::declarations( $manifest )['available'] ) {
+				$items = array();
+				foreach ( BrandCompatibilityProfiles::models( $manifest, $lang, $post->post_name ) as $model ) {
+					$items[] = array(
+						'@type'    => 'ListItem',
+						'position' => count( $items ) + 1,
+						'name'     => $model['name'],
+						'url'      => $model['url'],
+					);
+				}
+				$node['mainEntity'] = array(
+					'@type'           => 'ItemList',
+					'@id'             => $url . '#itemlist',
+					'name'            => $title,
+					'numberOfItems'   => count( $items ),
+					'itemListElement' => $items,
+				);
+				$this->print_node(
+					array(
+						'@type'      => 'FAQPage',
+						'@id'        => $url . '#brand-compat-faq',
+						'inLanguage' => $lang,
+						'mainEntity' => array_map(
+							static fn ( $faq ) => array(
+								'@type'          => 'Question',
+								'name'           => $faq['question'],
+								'acceptedAnswer' => array(
+									'@type' => 'Answer',
+									'text'  => $faq['answer'],
+								),
+							),
+							$edition['faq']
+						),
+					)
+				);
+			}
+			$this->print_node( $node );
+			$trail = array(
+				array(
+					'label' => _x( 'Home', 'breadcrumb', 'linker-commerce' ),
+					'url'   => $home,
+				),
+				array(
+					'label' => __( 'Compatibility matrix', 'linker-commerce' ),
+					'url'   => (string) get_permalink( $post->post_parent ),
+				),
+				array(
+					'label' => $profile['name'],
 					'url'   => $url,
 				),
 			);

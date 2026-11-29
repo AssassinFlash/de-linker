@@ -55,3 +55,40 @@
 }
 .lk-matrix .lk-guide-cards { padding-inline-start: 0; }
 .lk-matrix .lk-guide-cards a { color: #15352f; text-decoration: none; }
+.lk-matrix-brand-strip { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: 1.5rem; }
+.lk-matrix-brand-strip a, .lk-brand-compat-alternatives a { display: inline-flex; min-height: 44px; align-items: center; padding: .55rem 1rem; border: 1px solid #b8cfc7; border-radius: .7rem; background: #fff; color: #15352f; text-decoration: none; font-weight: 650; }
+.lk-matrix-brand-strip a[aria-current="page"] { color: #fff; background: #15352f; }
+.lk-brand-compat-hero { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(16rem,1fr); align-items: start; gap: clamp(1rem,3vw,3rem); }
+.lk-brand-compat-hero .lk-brand-compat-logo { width: auto; height: 36px; margin-block-end: 1rem; }
+.lk-brand-compat-hero .lk-brand-compat-eyebrow { color: #0a665c; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.lk-brand-compat-hero h1 { margin-block: .55rem 1.15rem; font-size: clamp(2rem,3.3vw,3.4rem); line-height: 1.08; }
+.lk-brand-compat-hero p { max-width: 69ch; }
+.lk-brand-compat-hardware, .lk-brand-compat-docs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.lk-brand-compat-hardware a { min-width: 0; display: grid; place-items: center; gap: .55rem; text-align: center; color: #15352f; border: 1px solid #d9e2df; background: #f6f8fa; padding: .8rem; border-radius: 16px; text-decoration: none; font-weight: 650; }
+.lk-brand-compat-hardware a:only-child { grid-column: 1 / -1; padding: 2rem 1rem; }
+.lk-brand-compat-hardware img { width: 112px; height: 112px; object-fit: contain; background: radial-gradient(ellipse 42% 8% at 50% 92%, #d8dfdd, transparent); mix-blend-mode: multiply; }
+.lk-brand-compat-hardware a:only-child img { width: 160px; height: 160px; }
+.lk-brand-compat-warning { margin-top: 2rem; padding: 1rem 1.25rem; border-inline-start: 4px solid #a03b27; background: #fff3ee; color: #54231a; border-radius: 8px; }
+.lk-brand-compat-warning p { margin: .4rem 0 0; }
+.lk-brand-compat-records dl { margin: 0; border: 1px solid #d8e1df; border-radius: 16px; overflow: hidden; }
+.lk-brand-compat-records dl > div { display: grid; grid-template-columns: minmax(10rem,1fr) minmax(0,3fr); padding: .9rem 1.2rem; gap: 1rem; }
+.lk-brand-compat-records dl > div + div { border-top: 1px solid #d8e1df; }
+.lk-brand-compat-records dt { color: #15352f; font-weight: 700; }
+.lk-brand-compat-records dd { margin: 0; }
+.lk-brand-compat-docs a { display: flex; align-items: center; gap: .65rem; min-height: 44px; padding: .65rem .85rem; border: 1px solid #d8e1df; border-radius: 10px; color: #15352f; text-decoration: none; }
+.lk-brand-compat-docs a span { color: #09665b; background: #eaf4f1; padding: .2rem .4rem; font-size: .75rem; font-weight: 700; }
+.lk-brand-compat-models { margin-block-start: 2rem; }
+.lk-brand-compat-models ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(14rem,100%),1fr)); gap: .5rem; padding: 0; list-style: none; }
+.lk-brand-compat summary, .lk-brand-compat-models a, .lk-brand-compat .lk-matrix-crumb a, .lk-brand-compat .lk-matrix-anchors a, .lk-brand-compat .lk-matrix-handoff a, .lk-brand-compat td a, .lk-brand-compat th a { min-height: 44px; display: inline-flex; align-items: center; }
+.lk-brand-compat summary { width: 100%; cursor: pointer; display: list-item; align-content: center; }
+.lk-brand-compat td .lk-matrix-source { display: flex; }
+.lk-brand-compat-alternatives a { margin: 0 .4rem .4rem 0; }
+@media (max-width: 48rem) {
+	.lk-brand-compat-hero { grid-template-columns: minmax(0,1fr); }
+	.lk-brand-compat-docs { grid-template-columns: minmax(0,1fr); }
+	.lk-brand-compat-records dl > div { grid-template-columns: minmax(0,1fr); gap: .25rem; }
+}
+.lk-matrix .lk-compliance-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-block-start: 1rem; }
+.lk-matrix .lk-compliance-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.lk-matrix .lk-matrix-status::before { content: "●"; margin-inline-end: .35em; }
+.lk-matrix .lk-matrix-accessory::before { content: "◐"; }

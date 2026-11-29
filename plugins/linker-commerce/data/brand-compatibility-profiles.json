@@ -1,0 +1,376 @@
+{
+  "goodwe": {
+    "name": "GoodWe",
+    "en": {
+      "title": "GoodWe Inverter & HV Battery Compatibility Matrix",
+      "seo_title": "GoodWe Inverter & HV Battery Compatibility Matrix | Linker",
+      "seo_description": "Verified GoodWe inverter-to-battery pairings (ETA-G20, ET-10, ET-G10, ETR-G10, Lynx D/C, BAT-C), STS/meter rules, ZEREZ-IDs, and hosted VDE 4105/4110 PDFs.",
+      "lead": [
+        "The ETA-G20 power modules, ET hybrid inverters and AC-coupled ESA cabinets have different battery and backup interfaces. The release tables below identify the exact inverter, battery, control components and page of the GoodWe document for each combination.",
+        "For a German connection, match the nameplate suffix and connection voltage to the certificate reference. The ETR-G10 medium-voltage entry is a prototype confirmation. A release for a battery combination and a grid certificate answer different questions."
+      ],
+      "section": "Backup interfaces and German grid records",
+      "rows": [
+        [
+          "GW60K-STS-G10",
+          "The inverter port is limited to 30 kW / 63 A. The 60 kW / 100 A rating applies to the bypass path."
+        ],
+        [
+          "GW125K-STS-G10",
+          "Use the technical table’s transfer time of < 10 ms. The 4 ms value on the cover is a separate headline figure."
+        ],
+        [
+          "ETA-G20",
+          "VDE-AR-N 4105 · A3 50706429 0001. The 11 power variants have separate ZEREZ IDs in the ZE-XBO0-0GJE series."
+        ],
+        [
+          "GW50K-ET-10",
+          "VDE 4105 · ZE-XBO0-AQPM-0001. VDE 4110/4120 · ZE-T3PX-FP42-0002. Both sets of documents are available here."
+        ],
+        [
+          "ET-G10",
+          "Low voltage: A3 50694726 0001. Medium/high voltage: 250008RECO14-CER. The hosted medium-voltage file is the certificate cover."
+        ],
+        [
+          "ETR-G10",
+          "VDE 4105:2026-03 · A3 50734294 0001. The 4110/4120 registry entry is 260046RECH14-PTCER, a prototype confirmation valid until 10 August 2028. Confirm its acceptance for the project."
+        ],
+        [
+          "HT 1100V",
+          "GW100K-HT and GW120K-HT have low-voltage records in ZE-XBO0-UQQA. The 4110/4120 registry lists 2621/0136-1-CER. The 4105 PDF and current -1-CER edition can be requested for the project."
+        ],
+        [
+          "ESA 261",
+          "GW125/261-ESA-LCN-G10: VDE 4105 · ZE-XBO0-2MNO-0001. For 4110/4120/4130, registry extension 250008RECO10-E1-CER follows the hosted 250008RECO10-CER."
+        ]
+      ],
+      "notice": [
+        "Not for DE · EHA-G20",
+        "The GW3K–10K-EHA-G20 single-phase series has 0 hosted German grid certificates and 0 matched ZEREZ entries in the reviewed register. The versions above 4.6 kVA also exceed the German single-phase imbalance threshold. Choose a model with the required evidence for a German grid connection."
+      ],
+      "faq": [
+        {
+          "question": "Which battery is released with my GoodWe inverter?",
+          "answer": "Locate the full inverter model in the release table. Each row names its battery, any required control module, the permitted module count where specified and the cited page of the GoodWe document."
+        },
+        {
+          "question": "Can the GW60K-STS-G10 carry 60 kW through the inverter port?",
+          "answer": "The inverter port supports 30 kW / 63 A. The 60 kW / 100 A value applies to the bypass path. Size each circuit against its own port rating."
+        },
+        {
+          "question": "What transfer time applies to the GW125K-STS-G10?",
+          "answer": "Use < 10 ms from the technical table for planning. GoodWe also prints 4 ms on the cover. Check the downstream load’s interruption tolerance separately."
+        },
+        {
+          "question": "Does the ETR-G10 have a final VDE 4110 unit certificate?",
+          "answer": "The record reviewed for the ETR-G10 identifies 260046RECH14-PTCER as a prototype confirmation. The low-voltage 4105 certificate is separate. The project connection process determines whether the prototype confirmation is accepted."
+        }
+      ]
+    },
+    "de": {
+      "title": "GoodWe Wechselrichter- & Speicher-Kompatibilität",
+      "seo_title": "GoodWe Wechselrichter- & Speicher-Kompatibilität | Linker",
+      "seo_description": "Geprüfte GoodWe-Kombinationen (ETA-G20, ET-10, ET-G10, ETR-G10, Lynx D/C, BAT-C), STS-/Zählerregeln, ZEREZ-IDs sowie hinterlegte VDE-4105/4110-PDFs.",
+      "lead": [
+        "Die Leistungsmodule der Serie ETA-G20, die ET-Hybridwechselrichter und die AC-gekoppelten ESA-Schränke haben unterschiedliche Batterie- und Ersatzstromschnittstellen. Die Freigabetabellen nennen die jeweiligen Wechselrichter, Speicher und Steuerungskomponenten mit Seitenangabe im GoodWe-Dokument.",
+        "Für einen deutschen Netzanschluss sind Typenschild, Modellzusatz und Spannungsebene maßgeblich. Der Mittelspannungseintrag für ETR-G10 ist eine Prototypenbestätigung. Die Batteriefreigabe und der Netznachweis erfüllen jeweils einen eigenen Zweck."
+      ],
+      "section": "Ersatzstromanschlüsse und deutsche Netznachweise",
+      "rows": [
+        [
+          "GW60K-STS-G10",
+          "Am Wechselrichteranschluss gelten 30 kW / 63 A. Die Angabe 60 kW / 100 A gehört zum Bypass."
+        ],
+        [
+          "GW125K-STS-G10",
+          "Für die Planung gilt die Umschaltzeit < 10 ms aus der technischen Tabelle. Auf dem Deckblatt stehen 4 ms."
+        ],
+        [
+          "ETA-G20",
+          "VDE-AR-N 4105 · A3 50706429 0001. Die elf Leistungsvarianten haben eigene ZEREZ-IDs in der Gruppe ZE-XBO0-0GJE."
+        ],
+        [
+          "GW50K-ET-10",
+          "VDE 4105 · ZE-XBO0-AQPM-0001. VDE 4110/4120 · ZE-T3PX-FP42-0002. Beide Nachweise sind hier hinterlegt."
+        ],
+        [
+          "ET-G10",
+          "Niederspannung: A3 50694726 0001. Mittel-/Hochspannung: 250008RECO14-CER. Hier ist das Deckblatt des Mittelspannungszertifikats hinterlegt."
+        ],
+        [
+          "ETR-G10",
+          "VDE 4105:2026-03 · A3 50734294 0001. Der Registereintrag 260046RECH14-PTCER für 4110/4120 ist eine bis 10. August 2028 gültige Prototypenbestätigung. Ihre Anerkennung ist für das konkrete Projekt zu klären."
+        ],
+        [
+          "HT 1100V",
+          "Die Niederspannungseinträge für GW100K-HT und GW120K-HT stehen unter ZE-XBO0-UQQA. Für 4110/4120 nennt das Register 2621/0136-1-CER. Das 4105-PDF und die aktuelle Ausgabe -1-CER sind projektbezogen anfragbar."
+        ],
+        [
+          "ESA 261",
+          "GW125/261-ESA-LCN-G10: VDE 4105 · ZE-XBO0-2MNO-0001. Für 4110/4120/4130 folgt auf das hinterlegte 250008RECO10-CER die Registererweiterung 250008RECO10-E1-CER."
+        ]
+      ],
+      "notice": [
+        "Nicht für DE · EHA-G20",
+        "Für die einphasige Serie GW3K–10K-EHA-G20 sind 0 deutsche Netzzertifikate hinterlegt. Die Registerprüfung ergab 0 passende ZEREZ-Einträge. Die Varianten über 4,6 kVA überschreiten zudem die deutsche Schieflastgrenze für einphasige Geräte. Für den deutschen Netzanschluss ist ein Modell mit passendem Nachweis erforderlich."
+      ],
+      "faq": [
+        {
+          "question": "Welcher Speicher ist für meinen GoodWe-Wechselrichter freigegeben?",
+          "answer": "Suchen Sie die vollständige Modellbezeichnung in der Freigabetabelle. Die Zeile nennt den Speicher, gegebenenfalls das Steuermodul und die zulässige Modulzahl sowie die Seite im GoodWe-Dokument."
+        },
+        {
+          "question": "Sind am Wechselrichteranschluss des GW60K-STS-G10 60 kW zulässig?",
+          "answer": "Am Wechselrichteranschluss gelten 30 kW / 63 A. Für den Bypass sind 60 kW / 100 A angegeben. Maßgeblich für die Auslegung ist der jeweils verwendete Anschluss."
+        },
+        {
+          "question": "Welche Umschaltzeit gilt beim GW125K-STS-G10?",
+          "answer": "Die technische Tabelle nennt < 10 ms als Planungswert. Auf dem Deckblatt nennt GoodWe zusätzlich 4 ms. Die zulässige Unterbrechungszeit der angeschlossenen Verbraucher ist gesondert zu prüfen."
+        },
+        {
+          "question": "Liegt für ETR-G10 ein endgültiges Einheitenzertifikat nach VDE 4110 vor?",
+          "answer": "Der geprüfte Registereintrag weist 260046RECH14-PTCER als Prototypenbestätigung aus. Für die Niederspannung liegt ein separates 4105-Zertifikat vor. Die Anerkennung der Prototypenbestätigung ist für den jeweiligen Netzanschluss zu klären."
+        }
+      ]
+    },
+    "hardware": [
+      3556,
+      1945,
+      1955,
+      6321
+    ]
+  },
+  "saj": {
+    "name": "SAJ",
+    "en": {
+      "title": "SAJ Inverter & HV Battery Compatibility Matrix",
+      "seo_title": "SAJ Inverter & HV Battery Compatibility Matrix | Linker",
+      "seo_description": "Verified SAJ three-phase inverter and battery pairings (H2, HS2, HS3, CHS2, B2/BU2/BU3/CB2), ATS1 50 ms & DTSU666 rules, ZEREZ-IDs, and hosted OEM PDFs.",
+      "lead": [
+        "The H2 hybrid inverter, HS2 and HS3 residential towers and CHS2 commercial cabinets use different control modules and meters. Match the inverter and battery model to the manufacturer release before specifying controllers or parallel accessories.",
+        "For German projects, the table distinguishes a hosted certificate from a ZEREZ entry. The A3 numbers are certificate references. The model-specific registration IDs start with ZE-."
+      ],
+      "section": "Backup, metering and certificate coverage",
+      "rows": [
+        [
+          "ATS1-T63-A",
+          "Mechanical transfer takes 50 ms. For loads requiring static UPS transfer within 10 ms, this mechanical switch does not meet that requirement."
+        ],
+        [
+          "Meters",
+          "HS3 includes metering. HS2 needs an external Chint DTSU666. H2 includes a meter and three current transformers."
+        ],
+        [
+          "CHS2",
+          "VDE 4105 certificate A3 50661614 0001 is hosted. VDE 4110 certificate 968/GI 2291.01/25 is registered under ZE-T3PX-NSO1 with a separate ID for each model. The 4110 PDF is available on project inquiry."
+        ],
+        [
+          "H2-T3",
+          "4105 certificate A3 50617818 is registered in the ZE-XD9R-TDTA series. The EU declaration is hosted. The 4105 PDF can be requested for the project."
+        ],
+        [
+          "HS2-T2-X",
+          "4105 certificate A3 50586831 is registered in the ZE-XD9R-FCS1 series. The EU declaration is hosted. The 4105 PDF can be requested for the project."
+        ],
+        [
+          "HS3-T2-W/G-PX",
+          "4105 certificate A3 50681505 covers separate W-PX and G-PX records. W-PX IDs use ZE-XD9R-QBVE. For G-PX use the specific nameplate suffix. The EU declaration is hosted and the 4105 PDF can be requested."
+        ]
+      ],
+      "notice": [],
+      "faq": [
+        {
+          "question": "Which SAJ meter is included with the inverter?",
+          "answer": "H2 includes a meter and three current transformers. HS3 includes its meter. An HS2 installation requires an external Chint DTSU666. Check the exact model against its document."
+        },
+        {
+          "question": "How long does the ATS1-T63-A take to transfer?",
+          "answer": "SAJ specifies 50 ms for its mechanical transfer. A load requiring a 10 ms or faster UPS transfer needs a different backup design."
+        },
+        {
+          "question": "Which CHS2 grid certificate can I download?",
+          "answer": "The hosted German low-voltage certificate is A3 50661614 0001. Medium-voltage certificate 968/GI 2291.01/25 has model-specific ZEREZ registrations. Request its PDF for the project."
+        },
+        {
+          "question": "How do I select the HS3 ZEREZ-ID?",
+          "answer": "Use the complete nameplate designation and power rating. The W-PX and G-PX suffixes have different registrations under the same A3 50681505 certificate."
+        }
+      ]
+    },
+    "de": {
+      "title": "SAJ Wechselrichter- & Speicher-Kompatibilität",
+      "seo_title": "SAJ Wechselrichter- & Speicher-Kompatibilität | Linker",
+      "seo_description": "Geprüfte SAJ-Kombinationen (H2, HS2, HS3, CHS2, B2/BU2/BU3/CB2), ATS1-50-ms- und DTSU666-Regeln, ZEREZ-IDs sowie hinterlegte Original-Hersteller-PDFs.",
+      "lead": [
+        "Der Hybridwechselrichter H2, die Heimspeicher HS2 und HS3 sowie die Gewerbespeicher CHS2 benötigen unterschiedliche Steuermodule und Zähler. In der Herstellerfreigabe stehen die genaue Modellkombination und das erforderliche Zubehör für den Parallelbetrieb.",
+        "Für deutsche Projekte unterscheidet die Tabelle zwischen hinterlegtem Zertifikat und ZEREZ-Eintrag. A3-Nummern bezeichnen Zertifikate. Die modellspezifischen Registrierungsnummern beginnen mit ZE-."
+      ],
+      "section": "Ersatzstrom, Messung und Netznachweise",
+      "rows": [
+        [
+          "ATS1-T63-A",
+          "Die mechanische Umschaltung dauert 50 ms. Für Verbraucher mit einer geforderten statischen USV-Umschaltung innerhalb von 10 ms ist dieser Schalter ungeeignet."
+        ],
+        [
+          "Zähler",
+          "Beim HS3 gehört der Zähler zum Lieferumfang. Der HS2 benötigt einen externen Chint DTSU666. Beim H2 sind ein Zähler und drei Stromwandler enthalten."
+        ],
+        [
+          "CHS2",
+          "Das 4105-Zertifikat A3 50661614 0001 ist hinterlegt. Das 4110-Zertifikat 968/GI 2291.01/25 ist unter ZE-T3PX-NSO1 mit eigener ID je Modell registriert. Das 4110-PDF ist projektbezogen anfragbar."
+        ],
+        [
+          "H2-T3",
+          "Das 4105-Zertifikat A3 50617818 ist unter ZE-XD9R-TDTA registriert. Die EU-Konformitätserklärung ist hinterlegt. Das 4105-PDF ist projektbezogen anfragbar."
+        ],
+        [
+          "HS2-T2-X",
+          "Das 4105-Zertifikat A3 50586831 ist unter ZE-XD9R-FCS1 registriert. Die EU-Konformitätserklärung ist hinterlegt. Das 4105-PDF ist projektbezogen anfragbar."
+        ],
+        [
+          "HS3-T2-W/G-PX",
+          "Für das 4105-Zertifikat A3 50681505 haben W-PX und G-PX eigene Einträge. W-PX führt IDs der Reihe ZE-XD9R-QBVE. Bei G-PX zählt der genaue Typenschildzusatz. Die EU-Konformitätserklärung ist hinterlegt, das 4105-PDF ist projektbezogen anfragbar."
+        ]
+      ],
+      "notice": [],
+      "faq": [
+        {
+          "question": "Bei welchen SAJ-Modellen ist der Zähler enthalten?",
+          "answer": "Beim H2 gehören ein Zähler und drei Stromwandler zum Lieferumfang. Beim HS3 ist der Zähler ebenfalls enthalten. Beim HS2 ist ein externer Chint DTSU666 einzuplanen. Maßgeblich ist die genaue Modellbezeichnung."
+        },
+        {
+          "question": "Wie schnell schaltet der ATS1-T63-A um?",
+          "answer": "SAJ gibt für die mechanische Umschaltung 50 ms an. Benötigt ein Verbraucher eine USV-Umschaltung in höchstens 10 ms, ist eine andere Ersatzstromlösung erforderlich."
+        },
+        {
+          "question": "Welches CHS2-Netzzertifikat kann ich herunterladen?",
+          "answer": "Für die Niederspannung ist das Zertifikat A3 50661614 0001 hinterlegt. Für die Mittelspannung hat das Zertifikat 968/GI 2291.01/25 modellspezifische ZEREZ-Einträge. Das PDF ist projektbezogen anfragbar."
+        },
+        {
+          "question": "Welche ZEREZ-ID gehört zu meinem HS3?",
+          "answer": "Entscheidend sind die vollständige Typenschildbezeichnung und die Leistung. Die Endungen W-PX und G-PX haben verschiedene Registrierungen unter demselben Zertifikat A3 50681505."
+        }
+      ]
+    },
+    "hardware": [
+      1181,
+      2199,
+      1961,
+      4106
+    ]
+  },
+  "pylontech": {
+    "name": "Pylontech",
+    "en": {
+      "title": "Pylontech L260-OMNI Compatibility & Grid Status",
+      "seo_title": "Pylontech L260-OMNI Compatibility & Grid Status | Linker",
+      "seo_description": "Technical compatibility and German grid status for Pylontech OPTIMUS L260-OMNI (125 kW/260 kWh all-in-one PCS): parallel scaling, 0 ZEREZ, and OEM PDFs.",
+      "lead": [
+        "The OPTIMUS L260-OMNI combines a 260 kWh liquid-cooled LFP battery cabinet with a matched 125 kW power conversion system (PCS). This is an AC-coupled system. There are no released external inverter pairings in the published compatibility reference.",
+        "Use the cabinet dimensions and mass for site planning, then check the separate grid evidence for the proposed country and connection point. The three OEM files below describe the equipment and its configuration."
+      ],
+      "section": "System architecture and compliance",
+      "rows": [
+        [
+          "System",
+          "260 kWh LFP battery with liquid cooling and a matched 125 kW PCS."
+        ],
+        [
+          "Parallel operation",
+          "1–6 cabinets. Six units provide 750 kW and 1,560 kWh in total."
+        ],
+        [
+          "Cabinet dimensions",
+          "950 × 1300 × 2480 mm, without the PCS."
+        ],
+        [
+          "Mass",
+          "2,900 kg. The equipment mass and housing dimensions are separate from shipping dimensions."
+        ],
+        [
+          "External inverter releases",
+          "0 documented pairings. Use the matched PCS for this cabinet."
+        ]
+      ],
+      "notice": [
+        "German grid commissioning",
+        "0 hosted German/EU grid certificates and 0 matched ZEREZ records for the L260-OMNI. The OEM datasheet says “*Partial application in progress”. This does not establish clearance for German DSO commissioning."
+      ],
+      "faq": [
+        {
+          "question": "Which inverter can be paired with the L260-OMNI?",
+          "answer": "The L260-OMNI uses its matched 125 kW PCS. The published manufacturer reference lists no released third-party inverter combinations."
+        },
+        {
+          "question": "What capacity do six cabinets provide?",
+          "answer": "Six 260 kWh cabinets with 125 kW per unit provide 1,560 kWh and 750 kW. The manufacturer configuration allows one to six cabinets."
+        },
+        {
+          "question": "Do the cabinet dimensions include the PCS?",
+          "answer": "The dimensions 950 × 1300 × 2480 mm exclude the PCS. Use the manufacturer drawings to determine the assembled footprint and service clearances."
+        },
+        {
+          "question": "Which alternatives have German grid documentation?",
+          "answer": "The GoodWe GW125/261-ESA-LCN-G10 and SAJ CHS2 models have German grid documents. Use the alternative product links to check the exact model, connection voltage and certificate edition."
+        }
+      ]
+    },
+    "de": {
+      "title": "Pylontech L260-OMNI Kompatibilität & Netzstatus",
+      "seo_title": "Pylontech L260-OMNI Kompatibilität & Netzstatus | Linker",
+      "seo_description": "Technische Systemabgrenzung und deutscher Netzstatus für Pylontech OPTIMUS L260-OMNI (125 kW/260 kWh): Parallelbetrieb, 0 ZEREZ-Einträge und Hersteller-PDFs.",
+      "lead": [
+        "Der OPTIMUS L260-OMNI kombiniert einen flüssigkeitsgekühlten LFP-Batterieschrank mit 260 kWh und einem darauf abgestimmten 125-kW-Leistungsumrichter (PCS). Das System ist AC-gekoppelt. Die öffentlich dokumentierten Herstellerfreigaben enthalten keine Kombination mit einem externen Wechselrichter.",
+        "Für die Standortplanung sind Abmessungen und Gewicht des Schranks maßgeblich. Der Netznachweis richtet sich nach Land und Anschlusspunkt. Die drei Herstellerunterlagen beschreiben das Gerät und seine Konfiguration."
+      ],
+      "section": "Systemaufbau und Netznachweis",
+      "rows": [
+        [
+          "System",
+          "Flüssigkeitsgekühlter LFP-Speicher mit 260 kWh und zugehörigem 125-kW-PCS."
+        ],
+        [
+          "Parallelbetrieb",
+          "1–6 Schränke. Sechs Geräte erreichen zusammen 750 kW und 1.560 kWh."
+        ],
+        [
+          "Schrankabmessungen",
+          "950 × 1300 × 2480 mm, ohne PCS."
+        ],
+        [
+          "Gewicht",
+          "2.900 kg. Gerätegewicht und Gehäusemaße sind getrennt von den Transportmaßen ausgewiesen."
+        ],
+        [
+          "Freigaben für externe Wechselrichter",
+          "0 dokumentierte Kombinationen. Der Schrank verwendet den zugehörigen PCS."
+        ]
+      ],
+      "notice": [
+        "Inbetriebnahme am deutschen Netz",
+        "Für den L260-OMNI sind 0 deutsche/europäische Netzzertifikate hinterlegt. Die Registerprüfung ergab 0 passende ZEREZ-Einträge. Im Datenblatt steht „*Partial application in progress“. Damit ist die Freigabe zur Inbetriebnahme beim deutschen Netzbetreiber nicht belegt."
+      ],
+      "faq": [
+        {
+          "question": "Welcher Wechselrichter ist mit dem L260-OMNI kombinierbar?",
+          "answer": "Der L260-OMNI verwendet den zugehörigen 125-kW-PCS. Die veröffentlichten Herstellerunterlagen nennen keine freigegebene Kombination mit einem Wechselrichter eines anderen Herstellers."
+        },
+        {
+          "question": "Welche Leistung und Kapazität bieten sechs Schränke?",
+          "answer": "Sechs Schränke mit je 260 kWh und 125 kW ergeben insgesamt 1.560 kWh und 750 kW. Der Hersteller sieht einen bis sechs Schränke vor."
+        },
+        {
+          "question": "Enthalten die Schrankmaße den PCS?",
+          "answer": "Die Maße 950 × 1300 × 2480 mm gelten ohne PCS. Für die gesamte Aufstellfläche und die Wartungsabstände sind die Herstellerzeichnungen maßgeblich."
+        },
+        {
+          "question": "Welche Alternativen haben deutsche Netznachweise?",
+          "answer": "Für GoodWe GW125/261-ESA-LCN-G10 und die SAJ-CHS2-Modelle liegen deutsche Netznachweise vor. Die verlinkten Produktseiten führen Modell, Spannungsebene und Zertifikatsausgabe auf."
+        }
+      ]
+    },
+    "hardware": [
+      2003
+    ]
+  }
+}

@@ -370,3 +370,6 @@
 	#linker-faq-page .lk-library-help { padding-top: 0; }
 	#linker-faq-page .lk-toolkit-band { padding-top: 24px; }
 }
+
+.lk-toolkit-band .lk-matrix-brand-strip { display: flex; flex-wrap: wrap; gap: .65rem; margin-block-start: 1rem; }
+.lk-toolkit-band .lk-matrix-brand-strip a { display: inline-flex; min-height: 44px; align-items: center; padding: .4rem .85rem; border: 1px solid #b8cfc7; border-radius: .7rem; color: #15352f; font-weight: 650; }

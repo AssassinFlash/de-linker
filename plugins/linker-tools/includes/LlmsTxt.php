@@ -71,7 +71,7 @@ final class LlmsTxt {
 			'Machine-Readable Engineering Data' => self::endpoints( $home ),
 			'Manufacturers'                     => $brands['links'],
 			'Technical journal'                 => self::journal( $brands['inactive'] ),
-			'Planning tools and documents'      => self::pages( array( 'inverter-battery-compatibility', 'solution-configurator', 'compare-products', 'faq-download', 'services-support', 'for-installer', 'for-epc', 'about', 'contact' ) ),
+			'Planning tools and documents'      => self::pages( array( 'inverter-battery-compatibility', 'inverter-battery-compatibility/goodwe', 'inverter-battery-compatibility/saj', 'inverter-battery-compatibility/pylontech', 'solution-configurator', 'compare-products', 'faq-download', 'services-support', 'for-installer', 'for-epc', 'about', 'contact' ) ),
 			'Product categories'                => self::categories(),
 			'Product families'                  => self::product_families( $products, $manifest ),
 		);
@@ -392,7 +392,7 @@ final class LlmsTxt {
 			}
 		}
 		$lines[] = "\n## Key Documentation & Compliance Pages\n";
-		foreach ( self::pages( array( 'inverter-battery-compatibility', 'faq-download', 'solution-configurator' ) ) as $page ) {
+		foreach ( self::pages( array( 'inverter-battery-compatibility', 'inverter-battery-compatibility/goodwe', 'inverter-battery-compatibility/saj', 'inverter-battery-compatibility/pylontech', 'faq-download', 'solution-configurator' ) ) as $page ) {
 			$lines[] = '- ' . $page;
 		}
 		return implode( "\n", $lines ) . "\n";

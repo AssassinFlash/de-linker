@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
+use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\Materials;
@@ -45,23 +46,28 @@ final class CompatibilityMatrixPage {
 		return '<a class="' . esc_attr( $atts['class'] ) . '" href="' . esc_url( $url ) . '">' . esc_html( $atts['label'] ) . '</a>';
 	}
 
-	/** Project the current public Woo revision into the reference tables. */
-	public function render(): string {
+	/**
+	 * Project the current public Woo revision into the reference tables.
+	 *
+	 * @param array<string,string>|string $atts Optional manufacturer slug.
+	 */
+	public function render( $atts = array() ): string {
+		$atts  = shortcode_atts( array( 'brand' => '' ), is_array( $atts ) ? $atts : array() );
+		$brand = strtolower( trim( $atts['brand'] ) );
+		if ( '' !== $brand && ! isset( BrandCompatibilityProfiles::pages()[ $brand ] ) ) {
+			return '';
+		}
 		do_action( 'litespeed_tag_add', 'PT.product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Invalidate the matrix when a product changes.
 		$manifest = CompatibilityIndex::manifest();
 		$claims   = CompatibilityIndex::declarations( $manifest );
 		if ( ! $claims['available'] ) {
-			return self::body( array(), $claims, array() );
+			return self::body( array(), $claims, array(), $brand );
 		}
 		$language = Materials::locale();
 		$view     = new ProductView();
-		$products = array();
-		foreach ( $manifest['products'] as $item ) {
-			$source = (int) $item['product_id'];
-			$id     = $item['locale_product_ids'][ $language ] ?? 0;
-			if ( ! $id || ! in_array( $id, $item['published_locale_ids'], true ) || '' !== $item['engineering_role'] ) {
-				continue;
-			}
+		$products = BrandCompatibilityProfiles::models( $manifest, $language );
+		foreach ( $products as $source => $product ) {
+			$id      = $product['id'];
 			$facts   = SelectionFacts::from_figures( $source, Publication::figures_in_manifest( $source, $manifest ) );
 			$ratings = array();
 			if ( is_float( $facts->ac_power_kw ) ) {
@@ -80,13 +86,10 @@ final class CompatibilityMatrixPage {
 					);
 				}
 			}
-			$categories          = get_the_terms( $id, 'product_cat' );
-			$products[ $source ] = array(
-				'name'         => trim( $item['brand'] . ' ' . $item['model'] ),
-				'url'          => get_permalink( $id ),
+			$categories           = get_the_terms( $id, 'product_cat' );
+			$products[ $source ] += array(
 				'application'  => $facts->application,
-				'brand'        => $item['brand'],
-				'series'       => Materials::english_acf( $source )['product_series'] ?? $item['model'],
+				'series'       => Materials::english_acf( $source )['product_series'] ?? $product['model'],
 				'rating'       => implode( ' · ', $ratings ),
 				'category'     => is_array( $categories ) ? implode( ', ', wp_list_pluck( $categories, 'name' ) ) : '',
 				'certificates' => $certificates,
@@ -96,24 +99,30 @@ final class CompatibilityMatrixPage {
 		foreach ( $manifest['documents'] as $doc ) {
 			$path               = (string) wp_parse_url( $doc['url'], PHP_URL_PATH );
 			$documents[ $path ] = array(
-				'url'  => $doc['url'],
-				'name' => Materials::localized_document_title( $doc['title'], null, $doc['url'] ),
+				'url'         => $doc['url'],
+				'name'        => Materials::localized_document_title( $doc['title'], null, $doc['url'] ),
+				'brand_kind'  => Materials::document_kind( $doc['role'], $doc['type'] ),
+				'product_ids' => $doc['product_ids'],
 			);
 		}
-		return self::body( $products, $claims, $documents );
+		return self::body( $products, $claims, $documents, $brand );
 	}
 
 	/**
 	 * Localized public models, declarations and their document references.
 	 *
-	 * @param array<int,array<string,mixed>>     $products Sales models keyed by canonical ID.
-	 * @param array<string,mixed>                $claims Current declarations.
-	 * @param array<string,array<string,string>> $documents Published PDFs keyed by uploads path.
+	 * @param array<int,array<string,mixed>>    $products Sales models keyed by canonical ID.
+	 * @param array<string,mixed>               $claims Current declarations.
+	 * @param array<string,array<string,mixed>> $documents Published PDFs keyed by uploads path.
+	 * @param string                            $brand Manufacturer slug or the complete matrix.
 	 */
-	public static function body( array $products, array $claims, array $documents ): string {
+	public static function body( array $products, array $claims, array $documents, string $brand = '' ): string {
 		$title = __( 'Inverter & HV Battery Compatibility Matrix', 'linker-commerce' );
 		$html  = '<div id="linker-compatibility-matrix" class="lk-matrix"><nav class="lk-matrix-crumb" aria-label="' . esc_attr__( 'Breadcrumb', 'linker-commerce' ) . '"><a href="' . esc_url( PageUrls::home() ) . '">' . esc_html_x( 'Home', 'breadcrumb', 'linker-commerce' ) . '</a> / <span aria-current="page">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</span></nav><header><h1>' . esc_html( $title ) . '</h1>';
 		if ( ! $claims['available'] ) {
+			if ( '' !== $brand ) {
+				return BrandCompatibilityPage::unavailable( $brand );
+			}
 			return $html . '<p>' . esc_html__( 'The compatibility reference is temporarily unavailable. Please try again later or contact the Linker team.', 'linker-commerce' ) . '</p></header>' . self::destinations() . '</div>';
 		}
 		$sections               = array(
@@ -136,6 +145,9 @@ final class CompatibilityMatrixPage {
 			}
 			$inverter = $products[ $i ];
 			$battery  = $products[ $b ];
+			if ( '' !== $brand && 0 !== strcasecmp( $inverter['brand'], $brand ) && 0 !== strcasecmp( $battery['brand'], $brand ) ) {
+				continue;
+			}
 			if ( 'not_released' === $pair['verdict'] ) {
 				$group = self::series_label( $inverter['brand'], $inverter['series'] ) . ' × ' . self::series_label( $battery['brand'], $battery['series'] );
 				$boundaries[ $group ][ $inverter['name'] ][ $battery['name'] ] = true;
@@ -172,7 +184,7 @@ final class CompatibilityMatrixPage {
 		);
 		foreach ( $claims['requirements'] as $rule ) {
 			$id = $rule['inverter_product_id'];
-			if ( ! isset( $products[ $id ] ) || array_diff( array_column( $rule['accessories'], 'product_id' ), array_keys( $products ) ) ) {
+			if ( ! isset( $products[ $id ] ) || ( '' !== $brand && 0 !== strcasecmp( $products[ $id ]['brand'], $brand ) ) || array_diff( array_column( $rule['accessories'], 'product_id' ), array_keys( $products ) ) ) {
 				continue;
 			}
 			$tables['system-requirements'][] = array(
@@ -185,6 +197,9 @@ final class CompatibilityMatrixPage {
 		}
 		$certificate_urls = array();
 		foreach ( $products as $product ) {
+			if ( '' !== $brand && 0 !== strcasecmp( $product['brand'], $brand ) ) {
+				continue;
+			}
 			$standards = array();
 			$links     = array();
 			foreach ( $product['certificates'] as $pdf ) {
@@ -196,27 +211,41 @@ final class CompatibilityMatrixPage {
 				$tables['grid-certificates'][] = array( self::product_link( $product ), esc_html( implode( ' · ', array_filter( array( $product['category'], $product['rating'] ) ) ) ), esc_html( implode( ', ', array_unique( $standards ) ) ), implode( '', $links ) );
 			}
 		}
-		$kpis  = array(
+		$kpis = array(
 			__( 'Release declarations', 'linker-commerce' ) => count( $tables['residential-pairings'] ) + count( $tables['commercial-pairings'] ),
 			__( 'Declarations requiring an accessory', 'linker-commerce' ) => $accessory_declarations,
 			__( 'System requirements', 'linker-commerce' ) => count( $tables['system-requirements'] ),
 			__( 'Grid-code certificate PDFs', 'linker-commerce' ) => count( $certificate_urls ),
 		);
-		$html .= '<p>' . sprintf(
-			/* translators: 1: number of distinct model pairs, 2: number requiring an accessory. */
-			esc_html__( 'The manufacturer documents cover %1$d inverter and battery combinations. An accessory is required for %2$d of them. Find the inverter model to see which batteries it supports and which control modules it needs. Each entry links to its source. The meter and backup requirements and grid-code certificates are listed separately for the models they cover.', 'linker-commerce' ),
-			count( $pairs ),
-			count( $accessory_pairs )
-		) . '</p><dl class="lk-matrix-kpis">';
-		foreach ( $kpis as $label => $value ) {
-			$html .= '<div><dt>' . esc_html( $label ) . '</dt><dd>' . (int) $value . '</dd></div>';
+		if ( '' === $brand ) {
+			$html .= '<p>' . sprintf(
+				/* translators: 1: number of distinct model pairs, 2: number requiring an accessory. */
+				esc_html__( 'The manufacturer documents cover %1$d inverter and battery combinations. An accessory is required for %2$d of them. Find the inverter model to see which batteries it supports and which control modules it needs. Each entry links to its source. The meter and backup requirements and grid-code certificates are listed separately for the models they cover.', 'linker-commerce' ),
+				count( $pairs ),
+				count( $accessory_pairs )
+			) . '</p><dl class="lk-matrix-kpis">';
+			foreach ( $kpis as $label => $value ) {
+				$html .= '<div><dt>' . esc_html( $label ) . '</dt><dd>' . (int) $value . '</dd></div>';
+			}
+			$html .= '</dl></header>';
+			$html .= BrandCompatibilityProfiles::links();
+		} else {
+			$html = '';
+			foreach ( array_keys( $sections ) as $id ) {
+				if ( ! $tables[ $id ] && ( 'not-released-boundaries' !== $id || ! $boundaries ) ) {
+					unset( $sections[ $id ] );
+				}
+			}
 		}
-		$html     .= '</dl></header><nav class="lk-matrix-anchors" aria-label="' . esc_attr__( 'On this page', 'linker-commerce' ) . '">';
+		$html     .= '<nav class="lk-matrix-anchors" aria-label="' . esc_attr__( 'On this page', 'linker-commerce' ) . '">';
 		$permalink = (string) get_permalink();
 		foreach ( $sections as $id => $label ) {
 			$html .= '<a href="' . esc_url( $permalink . '#' . $id ) . '">' . esc_html( $label ) . '</a>';
 		}
-		$html                          .= '</nav>';
+		$html .= '</nav>';
+		if ( ! $sections && '' !== $brand ) {
+			$html = '';
+		}
 		$headers                        = array(
 			'residential-pairings' => array( __( 'Inverter (power and phase)', 'linker-commerce' ), __( 'Compatible HV battery', 'linker-commerce' ), __( 'Release status', 'linker-commerce' ), __( 'Accessory and conditions', 'linker-commerce' ), __( 'Manufacturer document', 'linker-commerce' ) ),
 			'system-requirements'  => array( __( 'Inverter', 'linker-commerce' ), __( 'Accessory role', 'linker-commerce' ), __( 'Scope', 'linker-commerce' ), __( 'Accessory and conditions', 'linker-commerce' ), __( 'Manufacturer document', 'linker-commerce' ) ),
@@ -241,6 +270,9 @@ final class CompatibilityMatrixPage {
 				$html .= self::table( $label, $headers[ $id ], $tables[ $id ] );
 			}
 			$html .= '</section>';
+		}
+		if ( '' !== $brand ) {
+			return BrandCompatibilityPage::render( $brand, $products, $documents, $kpis, $html );
 		}
 		return $html . BlogShortcodes::guide_links( GuideEquipmentMesh::for_matrix() ) . self::destinations() . '</div>';
 	}
@@ -276,7 +308,7 @@ final class CompatibilityMatrixPage {
 				$html .= '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
 			}
 		}
-		return $html . '</footer>';
+		return $html . '</footer>' . ComplianceHubPage::links( Materials::locale() );
 	}
 
 	/**

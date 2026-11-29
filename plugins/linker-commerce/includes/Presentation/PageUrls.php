@@ -74,6 +74,16 @@ final class PageUrls {
 		return home_url( $path );
 	}
 
+	/**
+	 * Public localized archive for a Woo manufacturer term.
+	 *
+	 * @param string $slug Native product_brand term slug.
+	 * @param string $lang Requested edition.
+	 */
+	public static function brand_archive( string $slug, string $lang ): string {
+		return self::root() . ( 'de' === $lang ? 'de/marke/' : 'brand/' ) . $slug . '/';
+	}
+
 	/** Canonical site origin for entities shared by both languages. */
 	public static function root(): string {
 		return trailingslashit( (string) get_option( 'home' ) );

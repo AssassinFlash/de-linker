@@ -11,6 +11,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Storefront\ArchiveHubs;
+use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
 
 use Linker\Commerce\Products\CompatibilityIndex;
@@ -284,7 +285,11 @@ final class ProductShortcodes {
 		foreach ( $hub['kpi_pills'] as $kpi ) {
 			$html .= '<div><dt>' . esc_html( $kpi['label'] ) . '</dt><dd>' . esc_html( $kpi['value'] ) . '</dd></div>';
 		}
-		$html .= '</dl><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( PageUrls::translated( 'inverter-battery-compatibility' ) ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a></div></div></div>';
+		$matrix_url = BrandCompatibilityProfiles::url( $hub['brand_slug'] ?? '', $hub['lang'] );
+		if ( '' === $matrix_url ) {
+			$matrix_url = PageUrls::translated( BrandCompatibilityProfiles::PARENT );
+		}
+		$html .= '</dl><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( $matrix_url ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a></div></div></div>';
 		$html .= '<nav class="lk-hub-chips" aria-label="' . esc_attr__( 'Project scenarios', 'linker-commerce' ) . '">';
 		foreach ( $hub['topology_chips'] as $chip ) {
 			$link  = ArchiveHubs::resolve_chip_url( $chip['anchor_or_url'], $hub['lang'] );
@@ -1774,7 +1779,7 @@ final class ProductShortcodes {
 			. '<p>' . esc_html( $intro ) . '</p><div class="pdp-compatibility-actions">'
 			. '<button type="button" class="pdp-btn pdp-btn-secondary" data-pdp-ask data-ask-message="' . esc_attr( $prompt ) . '">' . esc_html__( 'Ask Genie', 'linker-commerce' ) . '</button>'
 			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( $plan ) . '">' . esc_html__( 'Open configurator', 'linker-commerce' ) . '</a>'
-			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( (string) $view['ask_url'] ) . '">' . esc_html__( 'Contact our team', 'linker-commerce' ) . '</a>' . self::matrix_link() . '</div></section>';
+			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( (string) $view['ask_url'] ) . '">' . esc_html__( 'Contact our team', 'linker-commerce' ) . '</a>' . self::matrix_link( $view['brand'] ) . '</div></section>';
 	}
 
 	/**
@@ -1791,20 +1796,28 @@ final class ProductShortcodes {
 			return '';
 		}
 		$rows = CompatibilityIndex::for_product( (int) $view['id'] )['compatible'];
-		return self::pairings_table( $rows );
+		return self::pairings_table( $rows, $view['brand'] );
 	}
 
-	/** Render the localized matrix entry when it has been published. */
-	private static function matrix_link(): string {
-		$url = PageUrls::translated( 'inverter-battery-compatibility' );
-		return '' === $url ? '' : '<a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
+	/**
+	 * Render the published local matrix entries.
+	 *
+	 * @param string $brand Optional product brand.
+	 */
+	private static function matrix_link( string $brand = '' ): string {
+		$url       = PageUrls::translated( 'inverter-battery-compatibility' );
+		$brand_url = BrandCompatibilityProfiles::url( $brand );
+		/* translators: %s: manufacturer name. */
+		$link = '' === $brand_url ? '' : '<a class="pdp-matrix-link" href="' . esc_url( $brand_url ) . '">' . esc_html( sprintf( __( '%s compatibility', 'linker-commerce' ), $brand ) ) . '</a>';
+		return '' === $url ? $link : $link . '<a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
 	}
 
 	/** Accessible comparison table of manufacturer-released equipment.
 	 *
 	 * @param array<int,array<string,mixed>> $rows Published compatibility records.
+	 * @param string                         $brand Product manufacturer.
 	 */
-	public static function pairings_table( array $rows ): string {
+	public static function pairings_table( array $rows, string $brand = '' ): string {
 		if ( ! $rows ) {
 			return '';
 		}
@@ -1839,7 +1852,7 @@ final class ProductShortcodes {
 			}
 			$html .= '</ol>';
 		}
-		return $html . self::matrix_link();
+		return $html . self::matrix_link( $brand );
 	}
 
 	/**
