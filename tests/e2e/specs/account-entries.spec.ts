@@ -48,6 +48,16 @@ for (const locale of ['en', 'de'] as const) {
 					name: /^(Reject all|Alle ablehnen)$/,
 				});
 				if (await reject.isVisible()) await reject.click();
+				if (surface === 'dock' && width === 1440) {
+					await page
+						.locator('#tv-footer-v2')
+						.scrollIntoViewIfNeeded();
+				}
+				if (surface === 'workspace' && width === 390) {
+					await page
+						.locator('.linker-genie-app__rail-toggle')
+						.click();
+				}
 				if (surface === 'dock')
 					await page
 						.locator(
@@ -67,18 +77,23 @@ for (const locale of ['en', 'de'] as const) {
 					).toBeFocused();
 				}
 				const entries = page.locator(
-					'.linker-genie-panel>.linker-guest-account-links'
+					surface === 'dock'
+						? '.linker-genie-footnote .linker-genie-guest-links'
+						: '.linker-genie-rail .linker-genie-guest-links'
 				);
 				await expect(entries).toBeVisible();
-				// OpenAI reference A2: the two account actions are 44px pills.
-				await expect(entries.locator('a').first()).toHaveCSS(
-					'background-color',
-					'rgb(13, 13, 13)'
-				);
-				await expect(entries.locator('a').first()).toHaveCSS(
-					'border-radius',
-					'999px'
-				);
+				const signIn = entries.getByRole('link', {
+					name: locale === 'de' ? 'Anmelden' : 'Sign in',
+					exact: true,
+				});
+				const create = entries.getByRole('link', {
+					name: locale === 'de' ? 'Registrieren' : 'Register',
+					exact: true,
+				});
+				for (const link of [signIn, create]) {
+					await expect(link).toBeVisible();
+					await expect(link).toHaveCSS('color', 'rgb(12, 127, 115)');
+				}
 				if (surface === 'dock') {
 					await expect(
 						page.locator('.linker-genie-app__welcome-greeting')
@@ -97,7 +112,10 @@ for (const locale of ['en', 'de'] as const) {
 					const support = page.locator('.linker-genie-help');
 					await expect(support.locator('a').first()).toBeHidden();
 					await support.locator('summary').click();
-					await expect(support.locator('a')).toHaveCount(3);
+					await expect(support.locator('a')).toHaveCount(4);
+					await expect(
+						support.getByRole('link', { name: 'WhatsApp' })
+					).toBeVisible();
 					for (const link of await support.locator('a').all())
 						await expect(link).toBeVisible();
 					await support.locator('a').last().focus();
@@ -105,13 +123,9 @@ for (const locale of ['en', 'de'] as const) {
 					await expect(support).not.toHaveAttribute('open');
 					await expect(support.locator('summary')).toBeFocused();
 				}
-				await expect(entries.locator('a').first()).toHaveAttribute(
+				await expect(signIn).toHaveAttribute(
 					'href',
 					instance().url + account
-				);
-				const create = entries.locator('.linker-create-account');
-				await expect(create).toHaveText(
-					locale === 'de' ? 'Konto erstellen' : 'Create account'
 				);
 				await create.click();
 				await expect(page).toHaveURL(
@@ -240,9 +254,25 @@ for (const locale of ['en', 'de'] as const) {
 				await page.setViewportSize({ width, height: 900 });
 				await page.goto(instance().url + route);
 
-				const create = page
-					.locator(`${selector} .linker-create-account:visible`)
-					.first();
+				const mobileProduct = surface === 'product' && width === 390;
+				if (mobileProduct) {
+					const signIn = page.locator(
+						'.pdp-mobile-action .pdp-price-login'
+					);
+					await signIn.click();
+					const target = new URL(page.url());
+					expect(target.pathname).toBe(account);
+					expect(target.searchParams.get('redirect_to')).toBe(
+						instance().url + route
+					);
+				}
+				const create = mobileProduct
+					? page.locator('.linker-auth-create a')
+					: page
+							.locator(
+								`${selector} .linker-create-account:visible`
+							)
+							.first();
 				await expect(create).toBeVisible();
 				if (surface === 'shop' || surface === 'category') {
 					// The card stacks its action rows; every visible row keeps
@@ -341,10 +371,19 @@ for (const locale of ['en', 'de'] as const) {
 				if (surface === 'document')
 					expect(response?.status()).toBe(403);
 				if (surface === 'draft' && locale === 'de' && width === 390) {
-					// Live reference: 45px primary row + 12px gap + 47px secondary row.
-					await expect(
-						page.locator('.sf-cart-empty__actions')
-					).toHaveCSS('height', '104px');
+					const actions = page.locator('.sf-cart-empty__actions > a');
+					await expect(actions).toHaveCount(4);
+					const rows = await actions.evaluateAll((links) =>
+						links.map((link) => {
+							const { y, height } = link.getBoundingClientRect();
+							return { y, height };
+						})
+					);
+					for (const action of rows)
+						expect(action.height).toBeGreaterThanOrEqual(44);
+					expect(rows[1]!.y).toBe(rows[0]!.y);
+					expect(rows[3]!.y).toBe(rows[2]!.y);
+					expect(rows[2]!.y - rows[0]!.y - rows[0]!.height).toBe(12);
 				}
 				const create = page
 					.locator(selector!)
@@ -369,6 +408,10 @@ for (const locale of ['en', 'de'] as const) {
 						: '/proforma-request/')
 			);
 			await expect(page.locator('#inquiry-email')).toBeVisible();
+			await page.locator('.linker-inquiry-guest summary').click();
+			await expect(
+				page.locator('.linker-inquiry-guest a').first()
+			).toHaveAttribute('href', instance().url + account);
 			const create = page.locator(
 				'.linker-inquiry-guest .linker-create-account'
 			);

@@ -918,3 +918,12 @@ layout-selfcheck *args:
     cd "{{ justfile_directory() }}/tests/e2e"
     if [ ! -d node_modules ]; then npm ci --no-audit --no-fund; fi
     node "../visual/layout-selfcheck.mjs" {{ args }}
+
+# Capture and measure the catalogue on an isolated review site or a read-only production visit.
+[group('check')]
+visual-fullpage-gate *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{ justfile_directory() }}/tests/e2e"
+    if [ ! -d node_modules ]; then npm ci --no-audit --no-fund; fi
+    node "../../tools/checks/fullpage-visual-geometry.mjs" {{ args }}

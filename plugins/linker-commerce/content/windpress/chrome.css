@@ -39,7 +39,7 @@ body.admin-bar header#lc-header{top:var(--lk-toolbar-offset)}
  * it until it reaches the viewport top, then sticks there. */
 @media (max-width:600px){body.admin-bar header#lc-header{top:0}}
 #tv-header-v2{font-family:var(--proto-font-sans);position:relative;background:transparent;padding-top:0!important;padding-bottom:0!important;color:var(--proto-ink)}
-#tv-header-v2 .tv-container{max-width:1360px!important;margin:0 auto;padding-left:1rem;padding-right:1rem}
+#tv-header-v2 .tv-container{box-sizing:border-box;max-width:1360px!important;margin:0 auto;padding-left:1rem;padding-right:1rem}
 #tv-header-v2 :where(a,button,input,summary,[tabindex]):focus-visible{outline:2px solid var(--proto-teal-600);outline-offset:2px;border-radius:4px}
 #tv-header-v2 .tv-brand{display:inline-flex;color:var(--proto-ink);align-items:center;min-height:44px;flex-shrink:0;text-decoration:none;touch-action:manipulation}
 #tv-header-v2 .tv-brand-mark{display:grid;gap:3px;line-height:1}
@@ -209,7 +209,7 @@ html[lang^="de"] #tv-header-v2 .tv-nav-link{padding-inline:clamp(0px,round(down,
    Hide the whole collapsed dock: hiding only its button leaves the fixed
    parent intercepting clicks. Keep its separate, possibly delayed preview
    clear too. The menu link and an already open conversation stay usable. */
-body:is(.product-filter-open, :has(dialog[open], #tv-header-v2 .tv-mobile-navigation[open]), :has(#home-a .hero-cinematic):not([data-genie-hero-away]))
+body:is(.product-filter-open, :has(#linker-products .wb-acts [data-linker-genie-open], dialog[open], #tv-header-v2 .tv-mobile-navigation[open]), :has(#home-a .hero-cinematic):not([data-genie-hero-away]))
   :is(.linker-genie:has(> .linker-genie-open[aria-expanded="false"]), .linker-genie-peek) {
   visibility: hidden;
   pointer-events: none;
@@ -311,7 +311,7 @@ html.lia-narrow #lc-header #tv-mobile-panel[data-open="true"]{display:flex!impor
 #tv-header-v2 .tv-desktop-actions .tv-b2b-acct-btn{position:relative;width:44px;height:44px;min-height:44px;padding:0;gap:0;justify-content:center}
 #tv-header-v2 .tv-desktop-actions .tv-header-utility-label,
 #tv-header-v2 .tv-desktop-actions .tv-b2b-acct-chev{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-#tv-header-v2 .tv-desktop-actions .tv-header-cart-link .tv-b2b-acct-count{position:absolute;top:-4px;right:-4px;margin:0}
+#tv-header-v2 .tv-desktop-actions .tv-header-cart-link .tv-b2b-acct-count{position:absolute;top:2px;right:2px;margin:0}
 #tv-header-v2 .tv-mobile-utility-row{grid-template-columns:repeat(2,44px);justify-content:flex-start}
 #tv-header-v2 .tv-mobile-utility.tv-header-cart-link,
 #tv-header-v2 .tv-mobile-utility.tv-b2b-mobile-portal-link{position:relative;width:44px;min-width:44px;padding:0;gap:0}
@@ -327,7 +327,8 @@ html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop
 html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions .tv-b2b-acct-btn{width:auto;padding:0 12px;gap:8px}
 html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions .tv-header-utility-label,
 html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions .tv-b2b-acct-chev{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none}
-html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions .tv-header-cart-link .tv-b2b-acct-count{position:static;top:auto;right:auto;margin-left:2px}
+html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions .tv-header-cart-link .tv-b2b-acct-count{position:absolute;top:2px;right:2px;margin:0;transform:translateY(-12px)}
+html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions .tv-header-cart-link:has(.tv-b2b-acct-count){padding-right:20px}
 /* Before fit() measures the existing desktop budget, use the already native
    folded panel. Its account/contact links work without the enhancement. */
 #tv-header-v2:not([data-tv-actions-compact]) .tv-desktop-nav,
@@ -336,10 +337,17 @@ html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop
 #tv-header-v2:not([data-tv-actions-compact]) .tv-mobile-navigation{display:block}
 #tv-header-v2:not([data-tv-actions-compact]) #tv-mobile-toggle{display:flex!important}
 }
+@media (min-width:1360px){
+html[lang^="de"] #tv-header-v2[data-tv-actions-compact="true"] .tv-header-cta:not(.tv-mobile-cta){padding-inline:7px}
+html[lang^="de"] #tv-header-v2[data-tv-actions-compact="true"] .tv-desktop-actions{gap:6px}
+html[lang^="de"] #tv-header-v2[data-tv-actions-compact="true"] .tv-desktop-nav{gap:2px}
+}
 @media (min-width:1400px){
 html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-nav-link{padding-inline:6px}
 html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions{gap:5px}
 html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions :is(.tv-header-utility,.tv-b2b-acct-btn){padding-inline:6px;gap:5px}
+html:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"] .tv-desktop-actions .tv-header-cart-link:has(.tv-b2b-acct-count){padding-right:14px}
+html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]:has(.tv-header-cart-link .tv-b2b-acct-count) .tv-nav-link{padding-inline:3px}
 }
 #lc-header #tv-header-v2 .tv-mega-link,#lc-header #tv-header-v2 .tv-mega-featured,#lc-header #tv-header-v2 .tv-mobile-link,#lc-header #tv-header-v2 .tv-simple-menu-link{align-items:stretch!important;justify-content:flex-start!important}
 #lc-header #tv-header-v2 .tv-mega-sublink{align-items:center!important;justify-content:space-between!important}

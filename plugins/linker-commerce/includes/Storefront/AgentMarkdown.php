@@ -10,6 +10,8 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\PageUrls;
+use Linker\Commerce\Presentation\ProductShortcodes;
+use Linker\Commerce\Presentation\SeriesMatrix;
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\Publication;
@@ -17,8 +19,14 @@ use Linker\Tools\Planner\Application;
 
 /** Integrate structured content with the native Markdown negotiation and discovery endpoints. */
 final class AgentMarkdown {
-	/** Register SEOPress PRO public filters. */
-	public function register(): void {
+	/**
+	 * Register SEOPress PRO representations and their discovery headers.
+	 *
+	 * @param ProductShortcodes $products Current catalogue presentation.
+	 */
+	public function register( ProductShortcodes $products ): void {
+		add_filter( 'seopress_agent_ready_link_headers', array( $this, 'archive_links' ) );
+		add_action( 'template_redirect', fn() => $this->serve_archive( $products ), 11 );
 		add_filter( 'seopress_agent_ready_markdown_post_types', array( $this, 'markdown_post_types' ) );
 		add_filter( 'seopress_agent_ready_html_to_markdown', array( $this, 'html_to_markdown' ), 10, 2 );
 		add_filter( 'seopress_agent_ready_markdown_body', array( $this, 'markdown_body' ), 20, 2 );
@@ -26,6 +34,91 @@ final class AgentMarkdown {
 		add_filter( 'seopress_agent_ready_a2a_agent_card', array( $this, 'clean_well_known_card' ), 20 );
 		add_filter( 'seopress_agent_ready_mcp_card', array( $this, 'mcp_card' ), 20 );
 		add_filter( 'seopress_agent_ready_agent_skills', array( $this, 'clean_well_known_card' ), 20 );
+	}
+
+	/** Public HTML archives after WordPress resolves the main query. */
+	private static function is_catalogue(): bool {
+		return ! is_404() && ! is_feed() && ( is_post_type_archive( 'product' ) || is_tax( array( 'product_cat', 'product_brand' ) ) );
+	}
+
+	/** HTML address of this slice, including its active public filters. */
+	private static function archive_url(): string {
+		return remove_query_arg( 'format', get_pagenum_link( max( 1, (int) get_query_var( 'paged' ) ), false ) );
+	}
+
+	/**
+	 * Advertise the alternate on shop and taxonomy archives.
+	 *
+	 * @param string[] $links SEOPress discovery headers.
+	 * @return string[]
+	 */
+	public function archive_links( array $links ): array {
+		if ( self::is_catalogue() ) {
+			$links[] = '<' . esc_url_raw( add_query_arg( 'format', 'md', self::archive_url() ) ) . '>; rel="alternate"; type="text/markdown"';
+		}
+		return $links;
+	}
+
+	/**
+	 * Serve the archive alternate after native pagination and canonical redirects.
+	 *
+	 * @param ProductShortcodes $products Current catalogue presentation.
+	 */
+	private function serve_archive( ProductShortcodes $products ): void {
+		$method = $_SERVER['REQUEST_METHOD'] ?? 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compare the HTTP verb.
+		if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) || ! function_exists( 'seopress_agent_ready_prevent_page_caching' ) || ! self::is_catalogue() ) {
+			return;
+		}
+		header( 'Vary: Accept', false );
+		$accept = sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT'] ?? '' ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only public representation selector.
+		$format = isset( $_GET['format'] ) && is_string( $_GET['format'] ) ? sanitize_key( wp_unslash( $_GET['format'] ) ) : '';
+		if ( false === stripos( $accept, 'text/markdown' ) && ! in_array( $format, array( 'md', 'markdown' ), true ) ) {
+			return;
+		}
+		$url = self::archive_url();
+		seopress_agent_ready_prevent_page_caching();
+		nocache_headers();
+		self::headers( $url );
+		header( 'Content-Type: text/markdown; charset=utf-8' );
+		if ( 'HEAD' !== $method ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Negotiated Markdown, never HTML.
+			echo $this->archive_body( $products, $url );
+		}
+		exit;
+	}
+
+	/**
+	 * Use the public catalogue roster and the same first-page editorial sections as the HTML archive.
+	 *
+	 * @param ProductShortcodes $products Current catalogue presentation.
+	 * @param string            $url      HTML address.
+	 */
+	private function archive_body( ProductShortcodes $products, string $url ): string {
+		$term = get_queried_object();
+		$term = $term instanceof \WP_Term ? $term : null;
+		$hub  = ArchiveHubs::for_term( $term );
+		$full = null !== $hub && ArchiveHubs::is_first_page();
+		$name = $full ? $hub['h1'] : ( $term->name ?? __( 'Products', 'linker-commerce' ) );
+		$out  = array( '# ' . html_entity_decode( $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), '> URL: ' . $url );
+		if ( $full ) {
+			foreach ( ArchiveHubs::hero_paragraphs( $hub['hero_lead'] ) as $paragraph ) {
+				$out[] = $paragraph;
+			}
+			foreach ( $hub['kpi_pills'] as $kpi ) {
+				$out[] = '- **' . $kpi['label'] . '**: ' . $kpi['value'];
+			}
+		} else {
+			$out[] = $hub ? ArchiveHubs::meta_description( $hub ) : __( 'Search products or filter by category and project requirements.', 'linker-commerce' );
+		}
+		$items = array();
+		foreach ( $products->visible_family_links() as $link ) {
+			$items[] = '- [' . $link['name'] . '](' . $link['url'] . ')';
+		}
+		$out[] = $this->html_to_markdown( null, $products->products_family_count() );
+		$out[] = implode( "\n", $items );
+		$out[] = $this->html_to_markdown( null, SeriesMatrix::archive() . $products->products_family_pagination() . $products->archive_guides() . $products->archive_faqs() );
+		return trim( implode( "\n\n", $out ) ) . "\n";
 	}
 
 	/**
