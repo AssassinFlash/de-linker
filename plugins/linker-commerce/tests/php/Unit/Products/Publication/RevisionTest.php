@@ -205,6 +205,37 @@ final class RevisionTest extends TestCase {
 		$this->assertSame( '', Publication::manifest()['documents'][0]['title_de'] );
 	}
 
+	/** Each product association carries the full scope printed in the linked certificate. */
+	public function test_public_document_scope_uses_the_reviewed_edition(): void {
+		$cases = array(
+			'2026/10/GW_Lynx-D-G2_Certificate_IEC-62619-CB.pdf' => array( 'GoodWe Lynx D G2 5.1/8.3 (G20/G21) – CB certificate (IEC 62619)', 'GoodWe Lynx D G2 5.1/8.3 (G20/G21) – CB-Zertifikat (IEC 62619)' ),
+			'2026/11/GW_BAT-C_Certificate-IEC62477.pdf' => array( 'GoodWe BAT-C 61.4–112.6 kWh – Certificate (IEC 62477-1)', 'GoodWe BAT-C 61,4–112,6 kWh – Zertifikat (IEC 62477-1)' ),
+			'2026/09/OPTIMUSL260-OMNI_20240926105739A032.pdf' => array( 'Pylontech L260-OMNI – Datasheet', 'Pylontech L260-OMNI – Datenblatt' ),
+		);
+		foreach ( $cases as $path => $labels ) {
+			$target = $this->publication_uploads . '/' . $path;
+			mkdir( dirname( $target ), 0700, true );
+			file_put_contents( $target, "%PDF-1.4\n" . $path . "\n%%EOF" );
+			$this->current_faq_meta[ EngineeringData::DOCUMENTS_META_KEY ][] = array(
+				'url'   => 'https://de-linker.com/wp-content/uploads/' . $path,
+				'title' => 'Earlier product label',
+				'type'  => 'document',
+				'lang'  => 'en',
+			);
+		}
+		$documents = array_column( Publication::catalog()['documents'], null, 'url' );
+		foreach ( $cases as $path => $labels ) {
+			$doc = $documents[ 'https://de-linker.com/wp-content/uploads/' . $path ];
+			$this->assertSame( $labels[0], $doc['title'] );
+			$this->assertSame( $labels[1], $doc['title_de'] );
+			$this->assertSame( array( 12 ), $doc['product_ids'] );
+			$native          = $doc;
+			$native['title'] = 'Earlier product label';
+			unset( $native['product_ids'], $native['document_revision'], $native['title_de'] );
+			$this->assertSame( Publication::revision( $native ), $doc['document_revision'] );
+		}
+	}
+
 	/** Reuse this fresh assembly's terms, keeping miss/error and revision semantics. */
 	public function test_primed_terms_preserve_manifest_without_repeating_object_queries(): void {
 		$names   = array(
