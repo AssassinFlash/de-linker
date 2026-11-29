@@ -1,0 +1,2569 @@
+{
+  "schema_version": "1.0",
+  "verified_date": "2026-11-28",
+  "source_feed_generated_at": "2026-11-28T12:05:48+00:00",
+  "coverage": {
+    "solution_pages": 8,
+    "in_main_empty_alts_filled": 100,
+    "engineering_matrices": 3,
+    "compare_static_presets": 5
+  },
+  "shared_header_nav_thumbnails_audit": {
+    "note": "Each of the 8 solution pages also renders 10 decorative mega-menu / mobile-rail thumbnails outside <main> inside <a> elements that already carry visible link text (5 unique files repeated for desktop + mobile). Per WCAG 2.1, keeping alt='' on redundant thumbnails inside labeled navigation links prevents screen-reader echo and is intentionally preserved outside the 100 in-main content images.",
+    "files": [
+      "linker-home-battery-storage.webp",
+      "linker-commercial-and-industrial-storage.webp",
+      "linker-home-storage-solution.webp",
+      "linker-commercial-industrial-solution.webp",
+      "linker-utility-scale-bess.webp"
+    ]
+  },
+  "solution_image_alts": {
+    "en_solution": {
+      "page_key": "en_solution",
+      "page_url": "https://de-linker.com/solution/",
+      "lang": "en",
+      "empty_alt_count": 6,
+      "images": [
+        {
+          "slot": 1,
+          "section_id": "tv-solution-v1",
+          "img_class": "sol-cover-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-storage-as-energy-infrastructure.webp",
+          "filename": "linker-storage-as-energy-infrastructure.webp",
+          "visual_subject_verified": "Aerial photo of crane installing rows of white containerized BESS enclosures beside utility ground-mounted solar park",
+          "alt": "Aerial view of a crane placing white containerized battery energy storage units beside a utility-scale solar farm"
+        },
+        {
+          "slot": 2,
+          "section_id": "arena-01",
+          "img_class": "object-top!",
+          "src_path": "/wp-content/uploads/2026/10/linker-residential-goodwe-esa-all-in-one.webp",
+          "filename": "linker-residential-goodwe-esa-all-in-one.webp",
+          "visual_subject_verified": "Isolated studio front view of white GoodWe ESA modular residential all-in-one inverter and stacked LFP battery tower",
+          "alt": "GoodWe ESA modular white residential all-in-one hybrid inverter and stacked LFP battery tower"
+        },
+        {
+          "slot": 3,
+          "section_id": "arena-02",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-commercial-storage-scaled.webp",
+          "filename": "linker-start-at-commercial-storage-scaled.webp",
+          "visual_subject_verified": "Row of five white Pylontech OPTIMUS L260-OMNI outdoor liquid-cooled commercial BESS cabinets on concrete apron",
+          "alt": "Row of five outdoor Pylontech OPTIMUS L260-OMNI liquid-cooled commercial battery storage cabinets on a concrete apron"
+        },
+        {
+          "slot": 4,
+          "section_id": "arena-03",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Aerial view of a multi-megawatt utility-scale BESS facility with containerized storage rows beside a substation and solar park"
+        },
+        {
+          "slot": 5,
+          "section_id": "faq",
+          "img_class": "app-faq-photo",
+          "src_path": "/wp-content/uploads/2026/09/linker-one-linker-for-cabinet-projects.webp",
+          "filename": "linker-one-linker-for-cabinet-projects.webp",
+          "visual_subject_verified": "Linker engineering and commercial team reviewing energy storage project documentation around a meeting table",
+          "alt": "Linker engineering specialists and trade partners reviewing storage system documentation around a conference table"
+        },
+        {
+          "slot": 6,
+          "section_id": "contact",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-different-scales-one-energy-future-scaled.webp",
+          "filename": "linker-different-scales-one-energy-future-scaled.webp",
+          "visual_subject_verified": "Two white Pylontech OPTIMUS L260-OMNI outdoor commercial storage cabinets installed beside green European farmland",
+          "alt": "Two outdoor Pylontech OPTIMUS L260-OMNI commercial energy storage cabinets installed beside European agricultural land"
+        }
+      ]
+    },
+    "de_loesung": {
+      "page_key": "de_loesung",
+      "page_url": "https://de-linker.com/de/loesung/",
+      "lang": "de",
+      "empty_alt_count": 6,
+      "images": [
+        {
+          "slot": 1,
+          "section_id": "tv-solution-v1",
+          "img_class": "sol-cover-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-storage-as-energy-infrastructure.webp",
+          "filename": "linker-storage-as-energy-infrastructure.webp",
+          "visual_subject_verified": "Aerial photo of crane installing rows of white containerized BESS enclosures beside utility ground-mounted solar park",
+          "alt": "Luftaufnahme eines Krans beim Aufstellen weißer Batteriecontainer neben einem großen Freiflächen-Solarpark"
+        },
+        {
+          "slot": 2,
+          "section_id": "arena-01",
+          "img_class": "object-top!",
+          "src_path": "/wp-content/uploads/2026/10/linker-residential-goodwe-esa-all-in-one.webp",
+          "filename": "linker-residential-goodwe-esa-all-in-one.webp",
+          "visual_subject_verified": "Isolated studio front view of white GoodWe ESA modular residential all-in-one inverter and stacked LFP battery tower",
+          "alt": "Modularer weißer GoodWe-ESA-Heimspeicher mit integriertem Hybrid-Wechselrichter und gestapelten LFP-Batteriemodulen"
+        },
+        {
+          "slot": 3,
+          "section_id": "arena-02",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-commercial-storage-scaled.webp",
+          "filename": "linker-start-at-commercial-storage-scaled.webp",
+          "visual_subject_verified": "Row of five white Pylontech OPTIMUS L260-OMNI outdoor liquid-cooled commercial BESS cabinets on concrete apron",
+          "alt": "Reihe aus fünf flüssigkeitsgekühlten Pylontech-OPTIMUS-L260-OMNI-Gewerbespeicherschränken auf einer Betonfläche im Freien"
+        },
+        {
+          "slot": 4,
+          "section_id": "arena-03",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Luftaufnahme einer Großspeicher-BESS-Anlage mit mehreren Reihen weißer Batteriecontainer neben Umspannwerk und Solarpark"
+        },
+        {
+          "slot": 5,
+          "section_id": "faq",
+          "img_class": "app-faq-photo",
+          "src_path": "/wp-content/uploads/2026/09/linker-one-linker-for-cabinet-projects.webp",
+          "filename": "linker-one-linker-for-cabinet-projects.webp",
+          "visual_subject_verified": "Linker engineering and commercial team reviewing energy storage project documentation around a meeting table",
+          "alt": "Technisches Team von Linker im Projektgespräch mit Handelspartnern bei der Prüfung von Systemunterlagen"
+        },
+        {
+          "slot": 6,
+          "section_id": "contact",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-different-scales-one-energy-future-scaled.webp",
+          "filename": "linker-different-scales-one-energy-future-scaled.webp",
+          "visual_subject_verified": "Two white Pylontech OPTIMUS L260-OMNI outdoor commercial storage cabinets installed beside green European farmland",
+          "alt": "Zwei weiße Pylontech-OPTIMUS-L260-OMNI-Gewerbespeicherschränke im Außenbereich vor europäischen landwirtschaftlichen Flächen"
+        }
+      ]
+    },
+    "en_residential": {
+      "page_key": "en_residential",
+      "page_url": "https://de-linker.com/solution/residential-storage/",
+      "lang": "en",
+      "empty_alt_count": 12,
+      "images": [
+        {
+          "slot": 1,
+          "section_id": "tv-rs-page-v1",
+          "img_class": "rs-cover-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-backup-when-the-grid-goes-down-1-scaled.webp",
+          "filename": "linker-backup-when-the-grid-goes-down-1-scaled.webp",
+          "visual_subject_verified": "White GoodWe ESA residential stackable inverter and battery tower outdoors against house wall beside lit window at dusk",
+          "alt": "White GoodWe ESA residential hybrid inverter and stacked LFP battery tower mounted outdoors against a house wall at dusk"
+        },
+        {
+          "slot": 2,
+          "section_id": "topo-01",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-keep-the-solar-add-the-battery-1-scaled.webp",
+          "filename": "linker-keep-the-solar-add-the-battery-1-scaled.webp",
+          "visual_subject_verified": "Two dark-gray stackable residential battery storage towers mounted outdoors along timber house facade near service van",
+          "alt": "Two dark-gray stackable residential battery towers installed outdoors along a timber house facade near an installer van"
+        },
+        {
+          "slot": 3,
+          "section_id": "topo-02",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-solar-and-storage-from-day-one.webp",
+          "filename": "linker-solar-and-storage-from-day-one.webp",
+          "visual_subject_verified": "Installer commissioning dark-gray wall-mounted hybrid inverter, distribution box, and stackable HV home battery outdoors",
+          "alt": "Installer commissioning a dark-gray wall-mounted hybrid inverter, distribution box, and stackable high-voltage home battery outdoors"
+        },
+        {
+          "slot": 4,
+          "section_id": "topo-03",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-backup-when-the-grid-goes-down-1-scaled.webp",
+          "filename": "linker-backup-when-the-grid-goes-down-1-scaled.webp",
+          "visual_subject_verified": "White GoodWe ESA residential stackable inverter and battery tower outdoors against house wall beside lit window at dusk",
+          "alt": "GoodWe ESA residential storage stack providing evening backup power beside an illuminated home window during dusk"
+        },
+        {
+          "slot": 5,
+          "section_id": "topo-04",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-storage-that-grows-with-the-home.webp",
+          "filename": "linker-storage-that-grows-with-the-home.webp",
+          "visual_subject_verified": "Technician working on white stackable HV residential battery tower outdoors beside patio and EV wallbox",
+          "alt": "Technician servicing a white modular high-voltage residential battery tower outdoors beside a home patio and EV wallbox"
+        },
+        {
+          "slot": 6,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-with-the-home-1.webp",
+          "filename": "linker-start-with-the-home-1.webp",
+          "visual_subject_verified": "Split graphic showing 9.0 kW rooftop solar home energy flow diagram beside white GoodWe ESA residential storage tower",
+          "alt": "Split diagram comparing a 9.0 kW rooftop PV home energy flow model with an outdoor GoodWe ESA residential battery tower"
+        },
+        {
+          "slot": 7,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-narrow-the-home-system-1.webp",
+          "filename": "linker-narrow-the-home-system-1.webp",
+          "visual_subject_verified": "Three modular residential battery towers side by side outdoors (two white GoodWe/SAJ towers and one dark-gray SAJ tower)",
+          "alt": "Three modular residential high-voltage battery towers in white and dark gray compared side by side on a home terrace"
+        },
+        {
+          "slot": 8,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-check-the-home-combination-1.webp",
+          "filename": "linker-check-the-home-combination-1.webp",
+          "visual_subject_verified": "Two white GoodWe ESA residential storage towers installed side by side outdoors next to a plugged-in electric sedan at dusk",
+          "alt": "Two outdoor GoodWe ESA residential storage towers installed side by side next to a charging electric sedan at dusk"
+        },
+        {
+          "slot": 9,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-one-quotation-for-the-home-1.webp",
+          "filename": "linker-one-quotation-for-the-home-1.webp",
+          "visual_subject_verified": "Printed residential storage quotation sheet beside Euro symbol and callouts for hybrid inverter, battery, smart meter, and EMS",
+          "alt": "Residential project quotation folder beside Euro symbol and component callouts for hybrid inverter, battery, smart meter, and EMS"
+        },
+        {
+          "slot": 10,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-from-quote-to-home-supply-1.webp",
+          "filename": "linker-from-quote-to-home-supply-1.webp",
+          "visual_subject_verified": "Engineer at laptop viewing Linker portal surrounded by residential installation, warehouse check, and forklift loading thumbnails",
+          "alt": "Engineer reviewing Linker home storage project files on a laptop alongside installation and pre-delivery inspection views"
+        },
+        {
+          "slot": 11,
+          "section_id": "faq",
+          "img_class": "rs-faq-scene-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-solar-and-storage-from-day-one.webp",
+          "filename": "linker-solar-and-storage-from-day-one.webp",
+          "visual_subject_verified": "Installer commissioning dark-gray wall-mounted hybrid inverter, distribution box, and stackable HV home battery outdoors",
+          "alt": "Residential electrical installer inspecting a three-phase hybrid inverter and high-voltage battery tower outside a modern European house"
+        },
+        {
+          "slot": 12,
+          "section_id": "contact",
+          "img_class": "object-top!",
+          "src_path": "/wp-content/uploads/2026/10/linker-residential-goodwe-esa-all-in-one.webp",
+          "filename": "linker-residential-goodwe-esa-all-in-one.webp",
+          "visual_subject_verified": "Isolated studio front view of white GoodWe ESA modular residential all-in-one inverter and stacked LFP battery tower",
+          "alt": "Front product view of a white GoodWe ESA modular residential all-in-one inverter and stacked LFP battery system"
+        }
+      ]
+    },
+    "de_heimspeicher": {
+      "page_key": "de_heimspeicher",
+      "page_url": "https://de-linker.com/de/loesung/heimspeicher/",
+      "lang": "de",
+      "empty_alt_count": 12,
+      "images": [
+        {
+          "slot": 1,
+          "section_id": "tv-rs-page-v1",
+          "img_class": "rs-cover-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-backup-when-the-grid-goes-down-1-scaled.webp",
+          "filename": "linker-backup-when-the-grid-goes-down-1-scaled.webp",
+          "visual_subject_verified": "White GoodWe ESA residential stackable inverter and battery tower outdoors against house wall beside lit window at dusk",
+          "alt": "Weißer GoodWe-ESA-Heimspeicher mit Hybrid-Wechselrichter und gestapelten LFP-Batteriemodulen an einer Hauswand in der Abenddämmerung"
+        },
+        {
+          "slot": 2,
+          "section_id": "topo-01",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-keep-the-solar-add-the-battery-1-scaled.webp",
+          "filename": "linker-keep-the-solar-add-the-battery-1-scaled.webp",
+          "visual_subject_verified": "Two dark-gray stackable residential battery storage towers mounted outdoors along timber house facade near service van",
+          "alt": "Zwei dunkelgraue stapelbare Heimspeicher-Batterietürme an einer Holzfassade neben einem Servicefahrzeug für PV-Nachrüstung"
+        },
+        {
+          "slot": 3,
+          "section_id": "topo-02",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-solar-and-storage-from-day-one.webp",
+          "filename": "linker-solar-and-storage-from-day-one.webp",
+          "visual_subject_verified": "Installer commissioning dark-gray wall-mounted hybrid inverter, distribution box, and stackable HV home battery outdoors",
+          "alt": "Installateur bei der Inbetriebnahme eines wandmontierten Hybrid-Wechselrichters mit Hochvolt-Batterieturm an einem modernen Wohnhaus"
+        },
+        {
+          "slot": 4,
+          "section_id": "topo-03",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-backup-when-the-grid-goes-down-1-scaled.webp",
+          "filename": "linker-backup-when-the-grid-goes-down-1-scaled.webp",
+          "visual_subject_verified": "White GoodWe ESA residential stackable inverter and battery tower outdoors against house wall beside lit window at dusk",
+          "alt": "GoodWe-ESA-Heimspeicher an einer beleuchteten Hausfassade als dreiphasige Ersatzstromlösung in der Dämmerung"
+        },
+        {
+          "slot": 5,
+          "section_id": "topo-04",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-storage-that-grows-with-the-home.webp",
+          "filename": "linker-storage-that-grows-with-the-home.webp",
+          "visual_subject_verified": "Technician working on white stackable HV residential battery tower outdoors beside patio and EV wallbox",
+          "alt": "Techniker an einem erweiterbaren weißen Hochvolt-Heimspeicherturm im Außenbereich neben Terrasse und Wallbox"
+        },
+        {
+          "slot": 6,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-with-the-home-1.webp",
+          "filename": "linker-start-with-the-home-1.webp",
+          "visual_subject_verified": "Split graphic showing 9.0 kW rooftop solar home energy flow diagram beside white GoodWe ESA residential storage tower",
+          "alt": "Split-Grafik eines 9,0-kW-Haus-Energieflussschemas neben einem installierten GoodWe-ESA-Batterieturm an einer Hauswand"
+        },
+        {
+          "slot": 7,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-narrow-the-home-system-1.webp",
+          "filename": "linker-narrow-the-home-system-1.webp",
+          "visual_subject_verified": "Three modular residential battery towers side by side outdoors (two white GoodWe/SAJ towers and one dark-gray SAJ tower)",
+          "alt": "Drei modulare Hochvolt-Heimspeichertürme in Weiß und Dunkelgrau im direkten Bauformvergleich auf einer Hausterrasse"
+        },
+        {
+          "slot": 8,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-check-the-home-combination-1.webp",
+          "filename": "linker-check-the-home-combination-1.webp",
+          "visual_subject_verified": "Two white GoodWe ESA residential storage towers installed side by side outdoors next to a plugged-in electric sedan at dusk",
+          "alt": "Zwei weiße GoodWe-ESA-Heimspeichertürme im Außenbereich direkt neben einem ladenden Elektrofahrzeug am Abend"
+        },
+        {
+          "slot": 9,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-one-quotation-for-the-home-1.webp",
+          "filename": "linker-one-quotation-for-the-home-1.webp",
+          "visual_subject_verified": "Printed residential storage quotation sheet beside Euro symbol and callouts for hybrid inverter, battery, smart meter, and EMS",
+          "alt": "Projektangebot für Heimspeicher mit Euro-Symbol sowie Komponentenübersicht für Hybrid-Wechselrichter, Batterie, Smart Meter und EMS"
+        },
+        {
+          "slot": 10,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-from-quote-to-home-supply-1.webp",
+          "filename": "linker-from-quote-to-home-supply-1.webp",
+          "visual_subject_verified": "Engineer at laptop viewing Linker portal surrounded by residential installation, warehouse check, and forklift loading thumbnails",
+          "alt": "Projektingenieur am Laptop im Linker-Portal mit Ansichten zu Heimspeicher-Montage, Technikprüfung und Liefervorbereitung"
+        },
+        {
+          "slot": 11,
+          "section_id": "faq",
+          "img_class": "rs-faq-scene-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-solar-and-storage-from-day-one.webp",
+          "filename": "linker-solar-and-storage-from-day-one.webp",
+          "visual_subject_verified": "Installer commissioning dark-gray wall-mounted hybrid inverter, distribution box, and stackable HV home battery outdoors",
+          "alt": "Elektrofachkraft bei der Systemprüfung eines dreiphasigen Hybrid-Wechselrichters mit Hochvolt-Batteriespeicher am Wohnhaus"
+        },
+        {
+          "slot": 12,
+          "section_id": "contact",
+          "img_class": "object-top!",
+          "src_path": "/wp-content/uploads/2026/10/linker-residential-goodwe-esa-all-in-one.webp",
+          "filename": "linker-residential-goodwe-esa-all-in-one.webp",
+          "visual_subject_verified": "Isolated studio front view of white GoodWe ESA modular residential all-in-one inverter and stacked LFP battery tower",
+          "alt": "Frontansicht eines weißen GoodWe-ESA-Komplettsystems aus dreiphasigem Hybrid-Wechselrichter und LFP-Batterieturm"
+        }
+      ]
+    },
+    "en_commercial": {
+      "page_key": "en_commercial",
+      "page_url": "https://de-linker.com/solution/commercial-storage/",
+      "lang": "en",
+      "empty_alt_count": 16,
+      "images": [
+        {
+          "slot": 1,
+          "section_id": "top",
+          "img_class": "cs-cover-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-when-demand-gets-bigger.webp",
+          "filename": "linker-when-demand-gets-bigger.webp",
+          "visual_subject_verified": "Three Linker engineering and partner specialists beside Linker service van and outdoor Pylontech commercial storage cabinets",
+          "alt": "Three Linker commercial storage specialists beside a Linker service van and outdoor Pylontech commercial battery cabinets"
+        },
+        {
+          "slot": 2,
+          "section_id": "ci-01",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-take-the-edge-off-the-peaks-scaled.webp",
+          "filename": "linker-take-the-edge-off-the-peaks-scaled.webp",
+          "visual_subject_verified": "Outdoor SAJ CHS2 commercial all-in-one storage cabinet and wall-mounted hybrid inverter beside peak-shaving demand curve overlay",
+          "alt": "Outdoor SAJ CHS2 commercial all-in-one storage cabinet and wall-mounted inverter paired with a peak-shaving load curve graphic"
+        },
+        {
+          "slot": 3,
+          "section_id": "ci-02",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-keep-more-daytime-solar-scaled.webp",
+          "filename": "linker-keep-more-daytime-solar-scaled.webp",
+          "visual_subject_verified": "Day-and-night split industrial facility showing white outdoor commercial storage cabinets charging from daytime PV and supplying night loads",
+          "alt": "Day-and-night split view of an industrial facility charging outdoor commercial battery cabinets from rooftop solar for night operation"
+        },
+        {
+          "slot": 4,
+          "section_id": "ci-03",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-chargers-without-more-grid-scaled.webp",
+          "filename": "linker-chargers-without-more-grid-scaled.webp",
+          "visual_subject_verified": "Outdoor Pylontech L260-OMNI commercial battery cabinet supplying power to a commercial EV charging pedestal and white electric SUV",
+          "alt": "Outdoor Pylontech L260-OMNI commercial battery cabinet buffering power for a commercial EV charging pedestal and electric SUV"
+        },
+        {
+          "slot": 5,
+          "section_id": "ci-04",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-loads-that-cannot-wait-scaled.webp",
+          "filename": "linker-loads-that-cannot-wait-scaled.webp",
+          "visual_subject_verified": "Black outdoor commercial battery storage enclosure installed beneath a steel solar carport canopy at a business site",
+          "alt": "Black outdoor commercial energy storage cabinet installed beneath a steel solar carport canopy to support critical business loads"
+        },
+        {
+          "slot": 6,
+          "section_id": "authorized-hardware",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/10/linker-commercial-goodwe-etr-bat-c.webp",
+          "filename": "linker-commercial-goodwe-etr-bat-c.webp",
+          "visual_subject_verified": "GoodWe commercial three-phase hybrid inverter mounted beside GoodWe BAT-C high-voltage battery cabinets against solar backdrop",
+          "alt": "GoodWe commercial three-phase hybrid inverter mounted alongside GoodWe BAT-C high-voltage LFP battery cabinets"
+        },
+        {
+          "slot": 7,
+          "section_id": "authorized-hardware",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/10/linker-commercial-saj-chs2-all-in-one.webp",
+          "filename": "linker-commercial-saj-chs2-all-in-one.webp",
+          "visual_subject_verified": "Studio product view of white SAJ CHS2 all-in-one commercial hybrid energy storage cabinet with side-mounted inverter and HVAC",
+          "alt": "SAJ CHS2 commercial all-in-one hybrid energy storage cabinet showing integrated inverter and thermal management enclosure"
+        },
+        {
+          "slot": 8,
+          "section_id": "authorized-hardware",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-commercial-all-in-one-cabinet.webp",
+          "filename": "linker-commercial-all-in-one-cabinet.webp",
+          "visual_subject_verified": "Single white Pylontech OPTIMUS L260-OMNI liquid-cooled commercial BESS cabinet standing on concrete plinth",
+          "alt": "Pylontech OPTIMUS L260-OMNI white liquid-cooled commercial all-in-one battery energy storage cabinet on a concrete plinth"
+        },
+        {
+          "slot": 9,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-with-the-ci-site.webp",
+          "filename": "linker-start-with-the-ci-site.webp",
+          "visual_subject_verified": "Transparent load-profile and solar curve panel in front of GoodWe BAT-C commercial battery cabinet and hybrid inverter outside industrial hall",
+          "alt": "Load-profile and solar generation curve overlay in front of a GoodWe BAT-C commercial battery cabinet and hybrid inverter outside a hall"
+        },
+        {
+          "slot": 10,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-what-the-battery-responds-to.webp",
+          "filename": "linker-what-the-battery-responds-to.webp",
+          "visual_subject_verified": "Illuminated commercial power-peak waveform graphic beside SAJ CHS2 commercial all-in-one storage cabinet",
+          "alt": "Illuminated commercial peak-demand waveform chart next to a SAJ CHS2 commercial energy storage cabinet"
+        },
+        {
+          "slot": 11,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-build-the-ci-combination.webp",
+          "filename": "linker-build-the-ci-combination.webp",
+          "visual_subject_verified": "Studio hardware lineup of SAJ CHS2 cabinet, GoodWe BAT-C cabinet with hybrid inverter, and Pylontech L260-OMNI cabinet",
+          "alt": "Commercial hardware comparison lineup featuring SAJ CHS2, GoodWe BAT-C with hybrid inverter, and Pylontech L260-OMNI cabinets"
+        },
+        {
+          "slot": 12,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-the-system-as-a-commercial-offer.webp",
+          "filename": "linker-the-system-as-a-commercial-offer.webp",
+          "visual_subject_verified": "Commercial quotation summary sheet with Euro currency symbol positioned next to a SAJ CHS2 storage cabinet",
+          "alt": "Commercial B2B quotation summary with Euro symbol standing beside a SAJ CHS2 energy storage cabinet"
+        },
+        {
+          "slot": 13,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-connected-after-the-ci-order.webp",
+          "filename": "linker-connected-after-the-ci-order.webp",
+          "visual_subject_verified": "Technicians inspecting and preparing a SAJ CHS2 commercial cabinet and GoodWe commercial inverter during project delivery handover",
+          "alt": "Technicians inspecting a SAJ CHS2 commercial cabinet and GoodWe commercial inverter during project commissioning handover"
+        },
+        {
+          "slot": 14,
+          "section_id": "faq",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-loads-that-cannot-wait-scaled.webp",
+          "filename": "linker-loads-that-cannot-wait-scaled.webp",
+          "visual_subject_verified": "Black outdoor commercial battery storage enclosure installed beneath a steel solar carport canopy at a business site",
+          "alt": "Outdoor commercial battery storage cabinet under a solar carport illustrating backup power for critical business circuits"
+        },
+        {
+          "slot": 15,
+          "section_id": "contact",
+          "img_class": "cs-cta-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-commercial-storage-scaled.webp",
+          "filename": "linker-start-at-commercial-storage-scaled.webp",
+          "visual_subject_verified": "Row of five white Pylontech OPTIMUS L260-OMNI outdoor liquid-cooled commercial BESS cabinets on concrete apron",
+          "alt": "Five outdoor Pylontech OPTIMUS L260-OMNI liquid-cooled commercial battery cabinets lined up on a paved industrial site"
+        },
+        {
+          "slot": 16,
+          "section_id": "contact",
+          "img_class": "cs-cta-team-photo",
+          "src_path": "/wp-content/uploads/2026/09/linker-when-demand-gets-bigger.webp",
+          "filename": "linker-when-demand-gets-bigger.webp",
+          "visual_subject_verified": "Three Linker engineering and partner specialists beside Linker service van and outdoor Pylontech commercial storage cabinets",
+          "alt": "Linker engineering and trade team standing beside outdoor commercial storage cabinets and a Linker service vehicle"
+        }
+      ]
+    },
+    "de_gewerbespeicher": {
+      "page_key": "de_gewerbespeicher",
+      "page_url": "https://de-linker.com/de/loesung/gewerbespeicher/",
+      "lang": "de",
+      "empty_alt_count": 16,
+      "images": [
+        {
+          "slot": 1,
+          "section_id": "top",
+          "img_class": "cs-cover-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-when-demand-gets-bigger.webp",
+          "filename": "linker-when-demand-gets-bigger.webp",
+          "visual_subject_verified": "Three Linker engineering and partner specialists beside Linker service van and outdoor Pylontech commercial storage cabinets",
+          "alt": "Drei Gewerbespeicher-Spezialisten von Linker vor einem Linker-Servicefahrzeug und Pylontech-Gewerbespeicherschränken im Freien"
+        },
+        {
+          "slot": 2,
+          "section_id": "ci-01",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-take-the-edge-off-the-peaks-scaled.webp",
+          "filename": "linker-take-the-edge-off-the-peaks-scaled.webp",
+          "visual_subject_verified": "Outdoor SAJ CHS2 commercial all-in-one storage cabinet and wall-mounted hybrid inverter beside peak-shaving demand curve overlay",
+          "alt": "SAJ-CHS2-Gewerbespeicherschrank und wandmontierter Hybrid-Wechselrichter neben einer Lastspitzenkappungs-Grafik am Industriegebäude"
+        },
+        {
+          "slot": 3,
+          "section_id": "ci-02",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-keep-more-daytime-solar-scaled.webp",
+          "filename": "linker-keep-more-daytime-solar-scaled.webp",
+          "visual_subject_verified": "Day-and-night split industrial facility showing white outdoor commercial storage cabinets charging from daytime PV and supplying night loads",
+          "alt": "Tag-und-Nacht-Ansicht eines Gewerbebetriebs mit Außen-Batterieschränken zum Speichern von PV-Überschüssen für den Nachtbetrieb"
+        },
+        {
+          "slot": 4,
+          "section_id": "ci-03",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-chargers-without-more-grid-scaled.webp",
+          "filename": "linker-chargers-without-more-grid-scaled.webp",
+          "visual_subject_verified": "Outdoor Pylontech L260-OMNI commercial battery cabinet supplying power to a commercial EV charging pedestal and white electric SUV",
+          "alt": "Pylontech-L260-OMNI-Gewerbespeicher im Außenbereich als Leistungspuffer für eine gewerbliche EV-Ladesäule mit Elektro-SUV"
+        },
+        {
+          "slot": 5,
+          "section_id": "ci-04",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-loads-that-cannot-wait-scaled.webp",
+          "filename": "linker-loads-that-cannot-wait-scaled.webp",
+          "visual_subject_verified": "Black outdoor commercial battery storage enclosure installed beneath a steel solar carport canopy at a business site",
+          "alt": "Schwarzer Gewerbespeicherschrank unter einem Solar-Carport auf einem Betriebsgelände zur Absicherung kritischer Verbraucher"
+        },
+        {
+          "slot": 6,
+          "section_id": "authorized-hardware",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/10/linker-commercial-goodwe-etr-bat-c.webp",
+          "filename": "linker-commercial-goodwe-etr-bat-c.webp",
+          "visual_subject_verified": "GoodWe commercial three-phase hybrid inverter mounted beside GoodWe BAT-C high-voltage battery cabinets against solar backdrop",
+          "alt": "GoodWe-Gewerbe-Hybridwechselrichter in Kombination mit GoodWe-BAT-C-Hochvolt-Batterieschränken im Außenbereich"
+        },
+        {
+          "slot": 7,
+          "section_id": "authorized-hardware",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/10/linker-commercial-saj-chs2-all-in-one.webp",
+          "filename": "linker-commercial-saj-chs2-all-in-one.webp",
+          "visual_subject_verified": "Studio product view of white SAJ CHS2 all-in-one commercial hybrid energy storage cabinet with side-mounted inverter and HVAC",
+          "alt": "SAJ-CHS2-All-in-One-Gewerbespeicherschrank mit integriertem Hybrid-Wechselrichter und Klimaeinheit in Studioansicht"
+        },
+        {
+          "slot": 8,
+          "section_id": "authorized-hardware",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-commercial-all-in-one-cabinet.webp",
+          "filename": "linker-commercial-all-in-one-cabinet.webp",
+          "visual_subject_verified": "Single white Pylontech OPTIMUS L260-OMNI liquid-cooled commercial BESS cabinet standing on concrete plinth",
+          "alt": "Weißer flüssigkeitsgekühlter Pylontech-OPTIMUS-L260-OMNI-Gewerbespeicherschrank auf einem Betonsockel"
+        },
+        {
+          "slot": 9,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-with-the-ci-site.webp",
+          "filename": "linker-start-with-the-ci-site.webp",
+          "visual_subject_verified": "Transparent load-profile and solar curve panel in front of GoodWe BAT-C commercial battery cabinet and hybrid inverter outside industrial hall",
+          "alt": "Transparente Lastgang- und Solarkurven-Grafik vor einem GoodWe-BAT-C-Batterieschrank und Hybrid-Wechselrichter an einer Gewerbehalle"
+        },
+        {
+          "slot": 10,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-what-the-battery-responds-to.webp",
+          "filename": "linker-what-the-battery-responds-to.webp",
+          "visual_subject_verified": "Illuminated commercial power-peak waveform graphic beside SAJ CHS2 commercial all-in-one storage cabinet",
+          "alt": "Beleuchtete gewerbliche Lastspitzen-Kurve direkt neben einem SAJ-CHS2-Gewerbespeicherschrank"
+        },
+        {
+          "slot": 11,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-build-the-ci-combination.webp",
+          "filename": "linker-build-the-ci-combination.webp",
+          "visual_subject_verified": "Studio hardware lineup of SAJ CHS2 cabinet, GoodWe BAT-C cabinet with hybrid inverter, and Pylontech L260-OMNI cabinet",
+          "alt": "Hardware-Übersicht gewerblicher Speichersysteme mit SAJ CHS2, GoodWe BAT-C samt Wechselrichter sowie Pylontech L260-OMNI"
+        },
+        {
+          "slot": 12,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-the-system-as-a-commercial-offer.webp",
+          "filename": "linker-the-system-as-a-commercial-offer.webp",
+          "visual_subject_verified": "Commercial quotation summary sheet with Euro currency symbol positioned next to a SAJ CHS2 storage cabinet",
+          "alt": "Gewerbliches Projektangebot mit Euro-Symbol neben einem SAJ-CHS2-All-in-One-Speicherschrank"
+        },
+        {
+          "slot": 13,
+          "section_id": "services",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-connected-after-the-ci-order.webp",
+          "filename": "linker-connected-after-the-ci-order.webp",
+          "visual_subject_verified": "Technicians inspecting and preparing a SAJ CHS2 commercial cabinet and GoodWe commercial inverter during project delivery handover",
+          "alt": "Techniker bei der Prüfung und Übergabevorbereitung eines SAJ-CHS2-Speicherschranks und GoodWe-Gewerbewechselrichters"
+        },
+        {
+          "slot": 14,
+          "section_id": "faq",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-loads-that-cannot-wait-scaled.webp",
+          "filename": "linker-loads-that-cannot-wait-scaled.webp",
+          "visual_subject_verified": "Black outdoor commercial battery storage enclosure installed beneath a steel solar carport canopy at a business site",
+          "alt": "Gewerblicher Batterieschrank unter einer Solarüberdachung als Beispiel für ausfallsichere Stromversorgung im Betrieb"
+        },
+        {
+          "slot": 15,
+          "section_id": "contact",
+          "img_class": "cs-cta-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-commercial-storage-scaled.webp",
+          "filename": "linker-start-at-commercial-storage-scaled.webp",
+          "visual_subject_verified": "Row of five white Pylontech OPTIMUS L260-OMNI outdoor liquid-cooled commercial BESS cabinets on concrete apron",
+          "alt": "Fünf flüssigkeitsgekühlte Pylontech-OPTIMUS-L260-OMNI-Gewerbespeicherschränke in Reihe auf einem gepflasterten Betriebshof"
+        },
+        {
+          "slot": 16,
+          "section_id": "contact",
+          "img_class": "cs-cta-team-photo",
+          "src_path": "/wp-content/uploads/2026/09/linker-when-demand-gets-bigger.webp",
+          "filename": "linker-when-demand-gets-bigger.webp",
+          "visual_subject_verified": "Three Linker engineering and partner specialists beside Linker service van and outdoor Pylontech commercial storage cabinets",
+          "alt": "Technisches Projektteam von Linker neben gewerblichen Außenspeicherschränken und einem Linker-Servicefahrzeug"
+        }
+      ]
+    },
+    "en_utility": {
+      "page_key": "en_utility",
+      "page_url": "https://de-linker.com/solution/utility-storage/",
+      "lang": "en",
+      "empty_alt_count": 16,
+      "images": [
+        {
+          "slot": 1,
+          "section_id": "top",
+          "img_class": "us-cover-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-when-storage-becomes-infrastructure.webp",
+          "filename": "linker-when-storage-becomes-infrastructure.webp",
+          "visual_subject_verified": "Wide aerial photograph of multi-megawatt utility BESS plant with white containerized battery rows on gravel site",
+          "alt": "Wide aerial view of a multi-megawatt utility-scale BESS site with white containerized battery rows across a gravel yard"
+        },
+        {
+          "slot": 2,
+          "section_id": "us-application-track",
+          "img_class": "us-application-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-high-density-utility-storage.webp",
+          "filename": "linker-high-density-utility-storage.webp",
+          "visual_subject_verified": "Aerial perspective of high-density utility-scale BESS installation featuring aligned white containerized battery storage enclosures",
+          "alt": "High-density utility-scale BESS plant with closely spaced white containerized battery storage enclosures for energy arbitrage"
+        },
+        {
+          "slot": 3,
+          "section_id": "us-application-track",
+          "img_class": "us-application-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Aerial overview of a containerized utility battery storage plant adjacent to a transmission substation and large solar park"
+        },
+        {
+          "slot": 4,
+          "section_id": "us-application-track",
+          "img_class": "us-application-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-when-storage-becomes-infrastructure.webp",
+          "filename": "linker-when-storage-becomes-infrastructure.webp",
+          "visual_subject_verified": "Wide aerial photograph of multi-megawatt utility BESS plant with white containerized battery rows on gravel site",
+          "alt": "Utility-scale battery container array supporting grid frequency stability and fast-response plant control"
+        },
+        {
+          "slot": 5,
+          "section_id": "us-application-track",
+          "img_class": "us-application-image",
+          "src_path": "/wp-content/uploads/2026/10/linker-grid-forming-storage-blocks.webp",
+          "filename": "linker-grid-forming-storage-blocks.webp",
+          "visual_subject_verified": "Front elevation of a white 20-foot GoodWe containerized utility-scale battery energy storage enclosure",
+          "alt": "Front elevation of a white 20-foot GoodWe containerized utility-scale battery energy storage block for microgrid deployment"
+        },
+        {
+          "slot": 6,
+          "section_id": "engineering",
+          "img_class": "us-engineering-illustration",
+          "src_path": "data:image/svg+xml;base64,...",
+          "filename": "INLINE_SVG_CLIPBOARD",
+          "visual_subject_verified": "Vector illustration of utility BESS project specification checklist clipboard with load-curve chart and container block",
+          "alt": "Illustration of a utility-scale BESS project specification checklist clipboard with load-curve chart and storage block"
+        },
+        {
+          "slot": 7,
+          "section_id": "engineering",
+          "img_class": "us-engineering-photo",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Aerial photograph of a utility-scale containerized BESS installation near a high-voltage substation for EPC project support"
+        },
+        {
+          "slot": 8,
+          "section_id": "engineering",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Overview of a grid-connected containerized BESS site illustrating multi-megawatt power and duration engineering"
+        },
+        {
+          "slot": 9,
+          "section_id": "engineering",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-high-density-utility-storage.webp",
+          "filename": "linker-high-density-utility-storage.webp",
+          "visual_subject_verified": "Aerial perspective of high-density utility-scale BESS installation featuring aligned white containerized battery storage enclosures",
+          "alt": "High-density containerized utility battery storage yard showing modular multi-row equipment footprint"
+        },
+        {
+          "slot": 10,
+          "section_id": "engineering",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/10/linker-grid-forming-storage-blocks.webp",
+          "filename": "linker-grid-forming-storage-blocks.webp",
+          "visual_subject_verified": "Front elevation of a white 20-foot GoodWe containerized utility-scale battery energy storage enclosure",
+          "alt": "White 20-foot GoodWe containerized BESS block showing front access doors and thermal control bay"
+        },
+        {
+          "slot": 11,
+          "section_id": "engineering",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-string-type-utility-storage.webp",
+          "filename": "linker-string-type-utility-storage.webp",
+          "visual_subject_verified": "Exhibition cutaway scale model of a 5 MWh CRRC containerized utility battery storage unit showing internal rack-mounted modules",
+          "alt": "Exhibition cutaway scale model of a 5 MWh CRRC containerized utility BESS showing internal rack-mounted battery modules"
+        },
+        {
+          "slot": 12,
+          "section_id": "exec-deck-nav",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-utility-storage-starts-here.webp",
+          "filename": "linker-utility-storage-starts-here.webp",
+          "visual_subject_verified": "Project engineer with tablet reviewing utility BESS site layout, load-profile curve, grid schematic, and technical checklist",
+          "alt": "Project engineer with tablet evaluating utility BESS site layout, load profile, grid interconnection schematic, and checklist"
+        },
+        {
+          "slot": 13,
+          "section_id": "exec-deck-nav",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-the-bess-that-fits-the-site.webp",
+          "filename": "linker-the-bess-that-fits-the-site.webp",
+          "visual_subject_verified": "Architecture comparison showing Pylontech open-rack cabinet, SAJ CHS2 cabinet, and containerized utility BESS block with spec cards",
+          "alt": "Architecture comparison displaying Pylontech commercial cabinet, SAJ CHS2 cabinet, and utility BESS container with spec cards"
+        },
+        {
+          "slot": 14,
+          "section_id": "exec-deck-nav",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-utility-hardware-with-its-files.webp",
+          "filename": "linker-utility-hardware-with-its-files.webp",
+          "visual_subject_verified": "Containerized utility-scale BESS enclosure framed by technical datasheet and certification documentation overlays",
+          "alt": "Containerized utility BESS block framed by technical datasheet and grid-certification documentation cards"
+        },
+        {
+          "slot": 15,
+          "section_id": "exec-deck-nav",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-the-utility-proposal-from-linker.webp",
+          "filename": "linker-the-utility-proposal-from-linker.webp",
+          "visual_subject_verified": "Gantry crane hoisting a white 20-foot utility battery storage container during factory logistics inspection with engineers",
+          "alt": "Heavy gantry crane hoisting a white 20-foot utility battery storage container during factory logistics inspection with engineers"
+        },
+        {
+          "slot": 16,
+          "section_id": "contact",
+          "img_class": "us-final-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Aerial view of an operating multi-megawatt containerized utility battery energy storage facility next to a solar park"
+        }
+      ]
+    },
+    "de_grossspeicher": {
+      "page_key": "de_grossspeicher",
+      "page_url": "https://de-linker.com/de/loesung/grossspeicher/",
+      "lang": "de",
+      "empty_alt_count": 16,
+      "images": [
+        {
+          "slot": 1,
+          "section_id": "top",
+          "img_class": "us-cover-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-when-storage-becomes-infrastructure.webp",
+          "filename": "linker-when-storage-becomes-infrastructure.webp",
+          "visual_subject_verified": "Wide aerial photograph of multi-megawatt utility BESS plant with white containerized battery rows on gravel site",
+          "alt": "Weitwinkel-Luftaufnahme einer Megawatt-Großspeicheranlage mit mehreren Reihen weißer BESS-Batteriecontainer auf Schotterfläche"
+        },
+        {
+          "slot": 2,
+          "section_id": "us-application-track",
+          "img_class": "us-application-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-high-density-utility-storage.webp",
+          "filename": "linker-high-density-utility-storage.webp",
+          "visual_subject_verified": "Aerial perspective of high-density utility-scale BESS installation featuring aligned white containerized battery storage enclosures",
+          "alt": "Hochdichte Großspeicher-BESS-Anlage mit dicht gereihten weißen Batteriecontainern für Energiearbitrage und Marktbetrieb"
+        },
+        {
+          "slot": 3,
+          "section_id": "us-application-track",
+          "img_class": "us-application-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Luftaufnahme einer Großspeicheranlage mit Batteriecontainern direkt neben Umspannwerk und großflächigem Solarpark"
+        },
+        {
+          "slot": 4,
+          "section_id": "us-application-track",
+          "img_class": "us-application-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-when-storage-becomes-infrastructure.webp",
+          "filename": "linker-when-storage-becomes-infrastructure.webp",
+          "visual_subject_verified": "Wide aerial photograph of multi-megawatt utility BESS plant with white containerized battery rows on gravel site",
+          "alt": "Großspeicher-Containerfeld zur Netzunterstützung, Frequenzstabilisierung und schnellen Wirkleistungsregelung"
+        },
+        {
+          "slot": 5,
+          "section_id": "us-application-track",
+          "img_class": "us-application-image",
+          "src_path": "/wp-content/uploads/2026/10/linker-grid-forming-storage-blocks.webp",
+          "filename": "linker-grid-forming-storage-blocks.webp",
+          "visual_subject_verified": "Front elevation of a white 20-foot GoodWe containerized utility-scale battery energy storage enclosure",
+          "alt": "Frontansicht eines weißen 20-Fuß-GoodWe-Großspeichercontainers für Microgrid- und Infrastrukturprojekte"
+        },
+        {
+          "slot": 6,
+          "section_id": "engineering",
+          "img_class": "us-engineering-illustration",
+          "src_path": "data:image/svg+xml;base64,...",
+          "filename": "INLINE_SVG_CLIPBOARD",
+          "visual_subject_verified": "Vector illustration of utility BESS project specification checklist clipboard with load-curve chart and container block",
+          "alt": "Illustration einer Projekt-Checkliste für Großspeicher mit Lastgangkurve und stilisiertem Batteriecontainer"
+        },
+        {
+          "slot": 7,
+          "section_id": "engineering",
+          "img_class": "us-engineering-photo",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Luftaufnahme einer netzgekoppelten Großspeicheranlage nahe einem Hochspannungsumspannwerk für EPC-Projektplanung"
+        },
+        {
+          "slot": 8,
+          "section_id": "engineering",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Übersicht einer Container-Großspeicheranlage zur Veranschaulichung von Leistungs-, Dauer- und Flächenauslegung"
+        },
+        {
+          "slot": 9,
+          "section_id": "engineering",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-high-density-utility-storage.webp",
+          "filename": "linker-high-density-utility-storage.webp",
+          "visual_subject_verified": "Aerial perspective of high-density utility-scale BESS installation featuring aligned white containerized battery storage enclosures",
+          "alt": "Hochdichtes Container-BESS-Feld mit modularer mehrreihiger Aufstellung für Großprojekte"
+        },
+        {
+          "slot": 10,
+          "section_id": "engineering",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/10/linker-grid-forming-storage-blocks.webp",
+          "filename": "linker-grid-forming-storage-blocks.webp",
+          "visual_subject_verified": "Front elevation of a white 20-foot GoodWe containerized utility-scale battery energy storage enclosure",
+          "alt": "Weißer 20-Fuß-GoodWe-Batteriecontainer mit frontseitigen Wartungstüren und integriertem Thermomanagement"
+        },
+        {
+          "slot": 11,
+          "section_id": "engineering",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-string-type-utility-storage.webp",
+          "filename": "linker-string-type-utility-storage.webp",
+          "visual_subject_verified": "Exhibition cutaway scale model of a 5 MWh CRRC containerized utility battery storage unit showing internal rack-mounted modules",
+          "alt": "Schnittmodell eines 5-MWh-CRRC-Großspeichercontainers mit Einblick in die internen Rack-Batteriemodule"
+        },
+        {
+          "slot": 12,
+          "section_id": "exec-deck-nav",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-utility-storage-starts-here.webp",
+          "filename": "linker-utility-storage-starts-here.webp",
+          "visual_subject_verified": "Project engineer with tablet reviewing utility BESS site layout, load-profile curve, grid schematic, and technical checklist",
+          "alt": "Projektingenieur mit Tablet bei der Auswertung von Standortkarte, Lastprofil, Netzschema und technischer Checkliste"
+        },
+        {
+          "slot": 13,
+          "section_id": "exec-deck-nav",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-the-bess-that-fits-the-site.webp",
+          "filename": "linker-the-bess-that-fits-the-site.webp",
+          "visual_subject_verified": "Architecture comparison showing Pylontech open-rack cabinet, SAJ CHS2 cabinet, and containerized utility BESS block with spec cards",
+          "alt": "Architekturvergleich aus Pylontech-Gewerbeschrank, SAJ-CHS2-Schrank und Großspeichercontainer mit Kennwertkarten"
+        },
+        {
+          "slot": 14,
+          "section_id": "exec-deck-nav",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-utility-hardware-with-its-files.webp",
+          "filename": "linker-utility-hardware-with-its-files.webp",
+          "visual_subject_verified": "Containerized utility-scale BESS enclosure framed by technical datasheet and certification documentation overlays",
+          "alt": "Großspeichercontainer eingerahmt von technischen Datenblättern und Zertifizierungsnachweisen vor einer BESS-Anlage"
+        },
+        {
+          "slot": 15,
+          "section_id": "exec-deck-nav",
+          "img_class": "",
+          "src_path": "/wp-content/uploads/2026/09/linker-the-utility-proposal-from-linker.webp",
+          "filename": "linker-the-utility-proposal-from-linker.webp",
+          "visual_subject_verified": "Gantry crane hoisting a white 20-foot utility battery storage container during factory logistics inspection with engineers",
+          "alt": "Portalkran beim Anheben eines weißen 20-Fuß-Batteriecontainers während der Werks- und Logistikprüfung mit Ingenieuren"
+        },
+        {
+          "slot": 16,
+          "section_id": "contact",
+          "img_class": "us-final-image",
+          "src_path": "/wp-content/uploads/2026/09/linker-start-at-utility-storage.webp",
+          "filename": "linker-start-at-utility-storage.webp",
+          "visual_subject_verified": "Aerial view of utility-scale multi-megawatt BESS site with white battery container rows adjacent to substation and PV array",
+          "alt": "Luftaufnahme einer installierten Megawatt-Großspeicheranlage mit weißen Batteriecontainern neben einem Solarpark"
+        }
+      ]
+    }
+  },
+  "solution_engineering_matrices": {
+    "ci_capacity_tier_matrix": {
+      "matrix_id": "ci_capacity_tier_matrix",
+      "target_pages": [
+        "/solution/commercial-storage/",
+        "/de/loesung/gewerbespeicher/",
+        "/solution/utility-storage/",
+        "/de/loesung/grossspeicher/"
+      ],
+      "en": {
+        "title": "Commercial Storage Sizing Tiers: 50–100 kWh vs 100–261 kWh (and Multi-Cabinet Expansion)",
+        "subtitle": "Match cabinet architecture, cooling, 400 V current limits, and German VDE grid thresholds to your site load profile.",
+        "columns": [
+          "Capacity Tier & Architecture",
+          "Active Models & Cooling",
+          "Rated AC Power & 400 V Current",
+          "DE Grid Threshold (30 kVA / 44 A / 135 kW)",
+          "Hosted Certs & Honest Boundary"
+        ],
+        "rows": [
+          {
+            "tier": "50–100 kWh DC-Coupled All-in-One",
+            "models": "SAJ CHS2-29.9K / 30K / 50K + CB2-57.3..100.3-HV5 (Air-cooled HVAC, IP55/IP66, 1,035–1,365 kg)",
+            "power_current": "29.999 kVA (43.3 A) · 33.0 kVA (47.9 A) · 55.0 kVA (79.8 A)",
+            "grid_threshold": "CHS2-29.9K stays ≤ 30 kVA & ≤ 44 A (no external zNAS/CT meter); 30K/50K require zNAS + CT meter; 3×50K ≥ 135 kW triggers VDE 4110",
+            "cert_status": "VDE 4105 PDF hosted (A3 50661614 0001); VDE 4110 active in ZEREZ (968/GI 2291.01/25, PDF on request); CB2 holds EU DoC"
+          },
+          {
+            "tier": "60–112 kWh Modular Air-Cooled Outdoor",
+            "models": "GoodWe GW61.4 / 112.6-BAT-AC-G10 + GW50K-ET-10 or ET-G10 75–100K (Air-cooled, IP55, up to 4× = 450.4 kWh)",
+            "power_current": "50 kVA (72.5 A) to 99.99 / 110 kVA (144.4–158.8 A)",
+            "grid_threshold": "Exceeds 30 kVA & 44 A (zNAS + CT meter required); GW99.99K stays ≤ 100 kW; ≥ 135 kW cumulative site total triggers VDE 4110",
+            "cert_status": "Full third-party pack hosted: VDE-AR-E 2510-50, IEC 62619/63056/62040/62477, UN 38.3 on BAT-AC + VDE 4105 & 4110/4120 on ET-10/ET-G10"
+          },
+          {
+            "tier": "101–156 kWh Modular Indoor Rack",
+            "models": "GoodWe LX C101-10 / C138-10 / C156-10 + GW50K-ET-10 (IP21 indoor plant room, up to 3× = 468 kWh)",
+            "power_current": "50 kVA (72.5 A) inverter · 42.24–65.28 kW nominal battery rate",
+            "grid_threshold": "Indoor IP21 only; > 30 kVA & > 44 A (zNAS + CT meter); parallel units ≥ 135 kW trigger VDE 4110",
+            "cert_status": "IEC 62619/63056/62040, CE LVD & 2023/1542 DoC hosted on Lynx C (no standalone VDE 2510-50 PDF); ET-10 carries 4105 + 4110"
+          },
+          {
+            "tier": "208–261 kWh Modular Liquid-Cooled Outdoor",
+            "models": "GoodWe GW208.9-BAT-LC/LCD-G10 & GW261.2-BAT-LCD-G10 + ET-G10 or ETR-G10 (IP55 liquid, up to 4× = 1,044 kWh)",
+            "power_current": "75–124.99 kVA (108.3–180.5 A) or 137.5 kVA max on GW125K-ETR-G10",
+            "grid_threshold": "GW124.99K-ETR-G10 stays < 135 kW (single unit LV); GW125K-ETR-G10 (137.5 kVA) crosses 135 kW VDE 4110 line; ETR 80–124.99K requires PV Voc > 813 V",
+            "cert_status": "Battery cabinets host EU DoC (2023/1542); ET-G10 hosts 4105+4110; ETR-G10 hosts 4105/03.26 + ZEREZ 4110 PTCER valid until 10 Aug 2028"
+          },
+          {
+            "tier": "261 kWh All-in-One Liquid-Cooled (Multi-Cabinet MWh)",
+            "models": "GoodWe GW125/261-ESA-LCN-G10 (IP54, 2,580 kg, up to 8× = 2.09 MWh) · Pylontech L260-OMNI (IP55, 2,900 kg, up to 6× = 1.56 MWh)",
+            "power_current": "125 kW nominal (180.4–181 A) · 137.5 kVA maximum (198.5 A)",
+            "grid_threshold": "137.5 kVA peak crosses Germany's 135 kW VDE-AR-N 4110 plant-certificate threshold (single cabinet or multi-cabinet arrays)",
+            "cert_status": "ESA-LCN hosts full VDE 4105 + 4110/4120/4130 + IEC 62619 + 2023/1542 DoC. L260-OMNI has 0 hosted certs & 0 ZEREZ records (verify before DE filing)"
+          }
+        ]
+      },
+      "de": {
+        "title": "Gewerbespeicher-Auslegungsklassen: 50–100 kWh vs. 100–261 kWh (und Mehrschrank-Ausbau)",
+        "subtitle": "Ordnen Sie Schrankarchitektur, Kühlung, 400-V-Stromgrenzen und deutsche VDE-Schwellenwerte gezielt Ihrem Standort-Lastprofil zu.",
+        "columns": [
+          "Kapazitätsklasse & Architektur",
+          "Aktive Modelle & Kühlung",
+          "AC-Nennleistung & 400-V-Strom",
+          "DE-Netzschwelle (30 kVA / 44 A / 135 kW)",
+          "Hinterlegte Zertifikate & ehrliche Grenze"
+        ],
+        "rows": [
+          {
+            "tier": "50–100 kWh DC-gekoppeltes Komplettsystem",
+            "models": "SAJ CHS2-29.9K / 30K / 50K + CB2-57.3..100.3-HV5 (Luftkühlung/Klimagerät, IP55/IP66, 1.035–1.365 kg)",
+            "power_current": "29,999 kVA (43,3 A) · 33,0 kVA (47,9 A) · 55,0 kVA (79,8 A)",
+            "grid_threshold": "CHS2-29.9K bleibt ≤ 30 kVA & ≤ 44 A (kein externer zNAS/Wandler); 30K/50K brauchen zNAS + Wandler; 3×50K ≥ 135 kW lösen VDE 4110 aus",
+            "cert_status": "VDE-4105-PDF hinterlegt (A3 50661614 0001); VDE 4110 aktiv im ZEREZ (968/GI 2291.01/25, PDF auf Anfrage); CB2 mit EU-DoC"
+          },
+          {
+            "tier": "60–112 kWh Modular Luftgekühlt Außen",
+            "models": "GoodWe GW61.4 / 112.6-BAT-AC-G10 + GW50K-ET-10 oder ET-G10 75–100K (Luftkühlung, IP55, bis 4× = 450,4 kWh)",
+            "power_current": "50 kVA (72,5 A) bis 99,99 / 110 kVA (144,4–158,8 A)",
+            "grid_threshold": "Über 30 kVA & 44 A (zNAS + Wandlermessung); GW99.99K hält ≤ 100 kW; ≥ 135 kW Gesamtanlage löst VDE 4110 aus",
+            "cert_status": "Vollständige Drittnachweise hinterlegt: VDE-AR-E 2510-50, IEC 62619/63056/62040/62477, UN 38.3 für BAT-AC + VDE 4105 & 4110/4120 für ET-10/ET-G10"
+          },
+          {
+            "tier": "101–156 kWh Modular Innenraum-Rack",
+            "models": "GoodWe LX C101-10 / C138-10 / C156-10 + GW50K-ET-10 (IP21 Technikraum, bis 3× = 468 kWh)",
+            "power_current": "50 kVA (72,5 A) Wechselrichter · 42,24–65,28 kW Batterie-Nennleistung",
+            "grid_threshold": "Nur trockener Innenraum (IP21); > 30 kVA & > 44 A (zNAS + Wandler); Parallelanlagen ≥ 135 kW erfordern VDE 4110",
+            "cert_status": "IEC 62619/63056/62040, CE LVD & 2023/1542-DoC für Lynx C hinterlegt (kein separates VDE-2510-50-PDF); ET-10 mit 4105 + 4110"
+          },
+          {
+            "tier": "208–261 kWh Modular Flüssigkeitsgekühlt Außen",
+            "models": "GoodWe GW208.9-BAT-LC/LCD-G10 & GW261.2-BAT-LCD-G10 + ET-G10 oder ETR-G10 (IP55 flüssig, bis 4× = 1.044 kWh)",
+            "power_current": "75–124,99 kVA (108,3–180,5 A) bzw. 137,5 kVA max. beim GW125K-ETR-G10",
+            "grid_threshold": "GW124.99K-ETR-G10 bleibt < 135 kW (Einzelgerät NS); GW125K-ETR-G10 (137,5 kVA) überschreitet 135 kW (VDE 4110); ETR 80–124,99K erfordert PV-Voc > 813 V",
+            "cert_status": "Batterieschränke mit EU-DoC (2023/1542); ET-G10 mit 4105+4110-PDF; ETR-G10 mit 4105/03.26-PDF + ZEREZ-4110-PTCER gültig bis 10.08.2028"
+          },
+          {
+            "tier": "261 kWh All-in-One Flüssigkeitsgekühlt (MWh-Ausbau)",
+            "models": "GoodWe GW125/261-ESA-LCN-G10 (IP54, 2.580 kg, bis 8× = 2,09 MWh) · Pylontech L260-OMNI (IP55, 2.900 kg, bis 6× = 1,56 MWh)",
+            "power_current": "125 kW nominal (180,4–181 A) · 137,5 kVA maximal (198,5 A)",
+            "grid_threshold": "137,5 kVA Maximalleistung überschreitet die deutsche 135-kW-Grenze für VDE-AR-N 4110 und Anlagenzertifikat",
+            "cert_status": "ESA-LCN mit komplettem PDF-Paket (VDE 4105 + 4110/4120/4130 + IEC 62619 + 2023/1542 DoC). L260-OMNI: 0 hinterlegte Zertifikate & 0 ZEREZ-Einträge (vor DE-Einsatz klären)"
+          }
+        ]
+      }
+    },
+    "three_phase_sts_ats_matrix": {
+      "matrix_id": "three_phase_sts_ats_matrix",
+      "target_pages": [
+        "/solution/residential-storage/",
+        "/de/loesung/heimspeicher/",
+        "/solution/commercial-storage/",
+        "/de/loesung/gewerbespeicher/"
+      ],
+      "en": {
+        "title": "Three-Phase STS & ATS Backup Transfer Cabinet Matrix",
+        "subtitle": "Exact port current caps, inverter-side ceilings, switchover times, and certification status—including the mandatory GW60K-STS-G10 inverter-port boundary.",
+        "columns": [
+          "Model (Active SKU)",
+          "Grid / Backup / Smart Port Rating",
+          "Inverter-Side Port Limit (Critical Check)",
+          "Verified Switchover Time",
+          "Enclosure, Weight & Cert Status"
+        ],
+        "rows": [
+          {
+            "model": "GoodWe GW30K-STS-G10",
+            "sku": "DLK-GOODWE-GW30KSTSG10",
+            "grid_backup_port": "30 kW · 43.5 A rated @ 400 V · 63 A max (3L/N/PE)",
+            "inverter_port_limit": "30 kW / 63 A max (single GoodWe GW5K–30K-ETA-G20)",
+            "switchover": "≤ 4 ms (solid-state static transfer, natural convection)",
+            "status": "IP54 · 506 × 590 × 180 mm · 12.5 kg · 0 standalone cert PDFs hosted (datasheet cites IEC/EN 61439-1/-2)"
+          },
+          {
+            "model": "GoodWe GW60K-STS-G10",
+            "sku": "DLK-GOODWE-GW60KSTSG10",
+            "grid_backup_port": "60 kW · 87.0 A rated @ 400 V · 100 A max bypass (3L/N/PE)",
+            "inverter_port_limit": "CRITICAL REDLINE: Inverter port capped at 30 kW / 63 A (single ≤ 30 kW ETA-G20 only; 60 kW / 100 A is whole-site bypass limit)",
+            "switchover": "≤ 4 ms (solid-state static transfer, natural convection)",
+            "status": "IP54 · 506 × 590 × 180 mm · 15.0 kg · 0 standalone cert PDFs hosted (datasheet cites IEC/EN 61439-1/-2)"
+          },
+          {
+            "model": "GoodWe GW125K-STS-G10",
+            "sku": "DLK-GOODWE-GW125KSTSG10",
+            "grid_backup_port": "125.0 kW / 137.5 kVA / 210 A across all four ports (3L/N/PE)",
+            "inverter_port_limit": "125 kW / 137.5 kVA / 210 A (pairs with GoodWe ET-G10 80–100K & ETR-G10)",
+            "switchover": "< 10 ms conservative (datasheet p.2 table lists < 10 ms; p.1 highlight mentions 4 ms)",
+            "status": "IP54 · 680 × 620 × 165 mm · 21.0 kg · Smart fan · Hosted TÜV Rheinland CE LVD cert (AN 50703461 0001)"
+          },
+          {
+            "model": "SAJ ATS1-T63-A",
+            "sku": "DLK-SAJ-ATS1T63A",
+            "grid_backup_port": "63 A three-phase across grid, inverter, and backup (380/400/415 V)",
+            "inverter_port_limit": "63 A max (pairs with SAJ H2 10–30K, HS2 5–10K, HS3 5–12K)",
+            "switchover": "50 ms motor-driven mechanical switching (NOT seamless < 10 ms UPS-grade static transfer)",
+            "status": "IP54 · 520 × 518 × 142 mm (manual 518×520×141 mm) · 15.8 kg · Hosted manufacturer EU DoC (EN IEC 61439-1:2021)"
+          }
+        ],
+        "engineering_note": "Note on GW50K-ET-10: GoodWe specifies the companion STS200-80-10 (50 kVA backup, < 10 ms per compatibility list, firmware ≥ 4.400, listed on the ET-10 EU DoC), which is coordinated per project inquiry as a companion engineering unit and is not listed as a standalone web SKU. Transfer boxes carry no independent VDE-AR-N 4105/4110 unit certificate; grid protection stays with the inverter or external zNAS."
+      },
+      "de": {
+        "title": "Dreiphasige STS- & ATS-Ersatzstrom-Umschaltboxen im Parametervergleich",
+        "subtitle": "Verbindliche Port-Stromgrenzen, Wechselrichter-Eingangslimits, Umschaltzeiten und Zertifikatsstatus – inklusive der verbindlichen 30-kW-/63-A-Grenze am GW60K-STS-G10.",
+        "columns": [
+          "Modell (Aktive SKU)",
+          "Netz- / Backup- / Smart-Port",
+          "Wechselrichter-Port-Limit (Prüfpflicht)",
+          "Geprüfte Umschaltzeit",
+          "Gehäuse, Gewicht & Zertifikatsstand"
+        ],
+        "rows": [
+          {
+            "model": "GoodWe GW30K-STS-G10",
+            "sku": "DLK-GOODWE-GW30KSTSG10",
+            "grid_backup_port": "30 kW · 43,5 A nominal @ 400 V · 63 A max. (3L/N/PE)",
+            "inverter_port_limit": "30 kW / 63 A max. (ein GoodWe GW5K–30K-ETA-G20)",
+            "switchover": "≤ 4 ms (elektronische statische Umschaltung, Naturkonvektion)",
+            "status": "IP54 · 506 × 590 × 180 mm · 12,5 kg · 0 separate Zertifikats-PDFs hinterlegt (Datenblatt nennt IEC/EN 61439-1/-2)"
+          },
+          {
+            "model": "GoodWe GW60K-STS-G10",
+            "sku": "DLK-GOODWE-GW60KSTSG10",
+            "grid_backup_port": "60 kW · 87,0 A nominal @ 400 V · 100 A max. Bypass (3L/N/PE)",
+            "inverter_port_limit": "WICHTIGE GRENZE: Wechselrichter-Port auf 30 kW / 63 A begrenzt (nur ein ETA-G20 ≤ 30 kW; 60 kW / 100 A gelten für den Gesamthaus-Bypass)",
+            "switchover": "≤ 4 ms (elektronische statische Umschaltung, Naturkonvektion)",
+            "status": "IP54 · 506 × 590 × 180 mm · 15,0 kg · 0 separate Zertifikats-PDFs hinterlegt (Datenblatt nennt IEC/EN 61439-1/-2)"
+          },
+          {
+            "model": "GoodWe GW125K-STS-G10",
+            "sku": "DLK-GOODWE-GW125KSTSG10",
+            "grid_backup_port": "125,0 kW / 137,5 kVA / 210 A an allen vier Ports (3L/N/PE)",
+            "inverter_port_limit": "125 kW / 137,5 kVA / 210 A (passend zu GoodWe ET-G10 80–100K & ETR-G10)",
+            "switchover": "< 10 ms konservativ (Datenblatttabelle S. 2: < 10 ms; S. 1 Highlight: 4 ms)",
+            "status": "IP54 · 680 × 620 × 165 mm · 21,0 kg · Lüfterkühlung · TÜV-Rheinland-CE-LVD-Zertifikat hinterlegt (AN 50703461 0001)"
+          },
+          {
+            "model": "SAJ ATS1-T63-A",
+            "sku": "DLK-SAJ-ATS1T63A",
+            "grid_backup_port": "63 A dreiphasig an Netz-, Wechselrichter- und Backup-Port (380/400/415 V)",
+            "inverter_port_limit": "63 A max. (passend zu SAJ H2 10–30K, HS2 5–10K, HS3 5–12K)",
+            "switchover": "50 ms motorisch-mechanische Umschaltung (KEINE unterbrechungsfreie < 10 ms USV-Umschaltung)",
+            "status": "IP54 · 520 × 518 × 142 mm (Handbuch 518×520×141 mm) · 15,8 kg · Hersteller-EU-DoC hinterlegt (EN IEC 61439-1:2021)"
+          }
+        ],
+        "engineering_note": "Hinweis zum GW50K-ET-10: GoodWe benennt die zugehörige STS200-80-10 (50 kVA Ersatzstrom, < 10 ms laut Kompatibilitätsliste, Firmware ≥ 4.400, auf der ET-10 EU-DoC gelistet), die projektbezogen abgestimmt wird. Umschaltboxen besitzen kein eigenes VDE-AR-N 4105/4110-Einheitenzertifikat; der NA-Schutz verbleibt beim Wechselrichter bzw. externen zNAS."
+      }
+    },
+    "vde_4105_4110_equipment_pdf_matrix": {
+      "matrix_id": "vde_4105_4110_equipment_pdf_matrix",
+      "target_pages": [
+        "/solution/",
+        "/de/loesung/",
+        "/solution/residential-storage/",
+        "/de/loesung/heimspeicher/",
+        "/solution/commercial-storage/",
+        "/de/loesung/gewerbespeicher/",
+        "/solution/utility-storage/",
+        "/de/loesung/grossspeicher/"
+      ],
+      "en": {
+        "title": "VDE-AR-N 4105 & VDE-AR-N 4110 Active Equipment & Hosted OEM Certificate Map",
+        "subtitle": "Direct links to third-party unit certificates hosted on de-linker.com alongside ZEREZ registry verification as of November 2026.",
+        "rows": [
+          {
+            "series": "GoodWe ESA ETA-G20 (5–30 kW, 11 SKUs)",
+            "vde_4105": "Hosted PDF · A3 50706429 0001 (ZE-XBO0-0GJE-0001..0011)",
+            "vde_4110": "N/A (≤ 30 kW LV class)",
+            "status_tier": "hosted_third_party_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "EN 50549-1 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_EN-50549-1_EN-50549-10.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe ET-10 (GW50K-ET-10)",
+            "vde_4105": "Hosted PDF · A3 50626232 0001 (ZE-XBO0-AQPM-0001)",
+            "vde_4110": "Hosted PDF · 968/GI 2226.01/25 (ZE-T3PX-FP42-0002, 4110/4120)",
+            "status_tier": "hosted_third_party_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4105.pdf"
+              },
+              {
+                "label": "VDE-AR-N 4110/4120 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4110_VDE4120.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe ET-G10 (75–100 kW, 4 SKUs)",
+            "vde_4105": "Hosted PDF · A3 50694726 0001 (ZE-XBO0-1CWG-0001..0004)",
+            "vde_4110": "Hosted PDF · 250008RECO14-CER (ZE-PWRY-PB3X-0001/03/05/07)",
+            "status_tier": "hosted_third_party_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ET-75-100kW_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "VDE-AR-N 4110/4120 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ET-75-100kW_Certificate_VDE-AR-N-4110-4120.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe ETR-G10 (80–125 kW, 6 SKUs)",
+            "vde_4105": "Hosted PDF · A3 50734294 0001 (VDE 4105/03.26, ZE-XBO0-OQ9C-0004..0009)",
+            "vde_4110": "ZEREZ PTCER prototype confirmation 260046RECH14-PTCER valid until 10 Aug 2028 (PDF pending)",
+            "status_tier": "hosted_4105_plus_zerez_ptcer",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105/03.26 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ETR-50-125kW_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "EN 50549-2 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ETR-50-125kW_Certificate_EN-50549-2_EN-50549-10.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe GW125/261-ESA-LCN-G10 (125 kW / 261 kWh)",
+            "vde_4105": "Hosted PDF · A3 50677141 0001 (ZE-XBO0-2MNO-0001)",
+            "vde_4110": "Hosted PDF · 250008RECO10-CER (4110/4120/4130; extended -E1 in ZEREZ: ZE-X3NN-NMMR-0005)",
+            "status_tier": "hosted_third_party_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "VDE-AR-N 4110/4120/4130 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_Certificate_VDE-AR-N-4110-4120-4130.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe HT 1100 V (GW100K-HT, GW120K-HT)",
+            "vde_4105": "Active in ZEREZ · A3 50531237 0001 (ZE-XBO0-UQQA-0001/0003; PDF pending upload)",
+            "vde_4110": "Hosted PDF · 2621/0136-CER (ZEREZ successor 2621/0136-1-CER valid until 16 Aug 2029)",
+            "status_tier": "hosted_4110_plus_zerez_4105",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4110 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_HT_1100V_Certificate-VDE-AR-N_4110.pdf"
+              },
+              {
+                "label": "EN 50549-1 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_HT_1100V_Certificate-EN50549-1.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe BAT-AC-G10 (61.4 / 112.6 kWh Battery Cabinets)",
+            "vde_4105": "Pure battery cabinet (pairs with ET-10 / ET-G10); hosts VDE-AR-E 2510-50 (R 50672280 0001)",
+            "vde_4110": "System grid filing via paired inverter (IEC 62619, 63056, 62040, UN 38.3 hosted)",
+            "status_tier": "hosted_battery_safety_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-E 2510-50 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_BAT-C_Certificate-VDE2510-50.pdf"
+              },
+              {
+                "label": "IEC 62619/63056 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_BAT-C_Certificate-IEC62619-IEC63056-EN62477.pdf"
+              }
+            ]
+          },
+          {
+            "series": "SAJ CHS2 (29.9 / 30 / 50 kW, 3 SKUs)",
+            "vde_4105": "Hosted PDF · A3 50661614 0001 (ZE-XD9R-FHK0-0001/0002/0004)",
+            "vde_4110": "Active in ZEREZ · 968/GI 2291.01/25 (ZE-T3PX-NSO1-0006/0005/0002, valid until 6 Nov 2030; PDF on request)",
+            "status_tier": "hosted_4105_plus_zerez_4110",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Cert (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_CHS2_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "CHS2 30–50K Datasheet EN (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_CHS2_30-50K_Datasheet_EN-BEU.pdf"
+              }
+            ]
+          },
+          {
+            "series": "SAJ H2-T3 (10–30K), HS2 (5–10K), HS3 (5–12K)",
+            "vde_4105": "Active in ZEREZ (A3 50617818 / A3 50586831 / A3 50681505); EU DoCs hosted on site, 4105 PDFs on request",
+            "vde_4110": "N/A (≤ 30 kW LV class)",
+            "status_tier": "zerez_verified_pdf_on_request",
+            "hosted_pdfs": [
+              {
+                "label": "SAJ H2 EU DoC (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_H2_EU-Declaration-of-Conformity.pdf"
+              },
+              {
+                "label": "SAJ HS3 EU DoC (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_HS3_BU3_BC3-TV_EU-Declaration-of-Conformity_V2.pdf"
+              }
+            ]
+          },
+          {
+            "series": "Not Cleared for German ZEREZ Filing: GoodWe EHA-G20 (1P) & Pylontech L260-OMNI",
+            "vde_4105": "0 hosted grid certificates · 0 ZEREZ records (EHA-G20 > 4.6 kVA also breaches 1P unbalance)",
+            "vde_4110": "0 hosted grid certificates · 0 ZEREZ records (L260-OMNI notes partial application in progress)",
+            "status_tier": "not_for_de_grid_filing",
+            "hosted_pdfs": [
+              {
+                "label": "L260-OMNI Datasheet (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/pylontech-l260-omni-125kw-260kwh-datasheet-270d7e015db5.pdf"
+              }
+            ]
+          }
+        ]
+      },
+      "de": {
+        "title": "VDE-AR-N 4105 & VDE-AR-N 4110: Aktive Geräteserien & hinterlegte Original-PDFs",
+        "subtitle": "Direkte Verknüpfung zu auf de-linker.com gehosteten Drittzertifikaten sowie ZEREZ-Registerabgleich (Prüfstand November 2026).",
+        "rows": [
+          {
+            "series": "GoodWe ESA ETA-G20 (5–30 kW, 11 SKUs)",
+            "vde_4105": "PDF hinterlegt · A3 50706429 0001 (ZE-XBO0-0GJE-0001..0011)",
+            "vde_4110": "Nicht zutreffend (≤ 30 kW Niederspannung)",
+            "status_tier": "hosted_third_party_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "EN 50549-1 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_EN-50549-1_EN-50549-10.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe ET-10 (GW50K-ET-10)",
+            "vde_4105": "PDF hinterlegt · A3 50626232 0001 (ZE-XBO0-AQPM-0001)",
+            "vde_4110": "PDF hinterlegt · 968/GI 2226.01/25 (ZE-T3PX-FP42-0002, 4110/4120)",
+            "status_tier": "hosted_third_party_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4105.pdf"
+              },
+              {
+                "label": "VDE-AR-N 4110/4120 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4110_VDE4120.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe ET-G10 (75–100 kW, 4 SKUs)",
+            "vde_4105": "PDF hinterlegt · A3 50694726 0001 (ZE-XBO0-1CWG-0001..0004)",
+            "vde_4110": "PDF hinterlegt · 250008RECO14-CER (ZE-PWRY-PB3X-0001/03/05/07)",
+            "status_tier": "hosted_third_party_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ET-75-100kW_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "VDE-AR-N 4110/4120 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ET-75-100kW_Certificate_VDE-AR-N-4110-4120.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe ETR-G10 (80–125 kW, 6 SKUs)",
+            "vde_4105": "PDF hinterlegt · A3 50734294 0001 (VDE 4105/03.26, ZE-XBO0-OQ9C-0004..0009)",
+            "vde_4110": "ZEREZ-Prototypenbestätigung 260046RECH14-PTCER gültig bis 10.08.2028 (PDF folgt)",
+            "status_tier": "hosted_4105_plus_zerez_ptcer",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105/03.26 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ETR-50-125kW_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "EN 50549-2 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ETR-50-125kW_Certificate_EN-50549-2_EN-50549-10.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe GW125/261-ESA-LCN-G10 (125 kW / 261 kWh)",
+            "vde_4105": "PDF hinterlegt · A3 50677141 0001 (ZE-XBO0-2MNO-0001)",
+            "vde_4110": "PDF hinterlegt · 250008RECO10-CER (4110/4120/4130; ZEREZ-Erweiterung -E1: ZE-X3NN-NMMR-0005)",
+            "status_tier": "hosted_third_party_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "VDE-AR-N 4110/4120/4130 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_Certificate_VDE-AR-N-4110-4120-4130.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe HT 1100 V (GW100K-HT, GW120K-HT)",
+            "vde_4105": "Im ZEREZ aktiv · A3 50531237 0001 (ZE-XBO0-UQQA-0001/0003; PDF-Upload offen)",
+            "vde_4110": "PDF hinterlegt · 2621/0136-CER (ZEREZ-Nachfolger 2621/0136-1-CER gültig bis 16.08.2029)",
+            "status_tier": "hosted_4110_plus_zerez_4105",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4110 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_HT_1100V_Certificate-VDE-AR-N_4110.pdf"
+              },
+              {
+                "label": "EN 50549-1 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_HT_1100V_Certificate-EN50549-1.pdf"
+              }
+            ]
+          },
+          {
+            "series": "GoodWe BAT-AC-G10 (61,4 / 112,6 kWh Batterieschränke)",
+            "vde_4105": "Reiner Batterieschrank (Kopplung an ET-10 / ET-G10); VDE-AR-E 2510-50 (R 50672280 0001) hinterlegt",
+            "vde_4110": "Netznachweis über gekoppelten Wechselrichter (IEC 62619, 63056, 62040, UN 38.3 hinterlegt)",
+            "status_tier": "hosted_battery_safety_pdf",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-E 2510-50 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_BAT-C_Certificate-VDE2510-50.pdf"
+              },
+              {
+                "label": "IEC 62619/63056 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_BAT-C_Certificate-IEC62619-IEC63056-EN62477.pdf"
+              }
+            ]
+          },
+          {
+            "series": "SAJ CHS2 (29,9 / 30 / 50 kW, 3 SKUs)",
+            "vde_4105": "PDF hinterlegt · A3 50661614 0001 (ZE-XD9R-FHK0-0001/0002/0004)",
+            "vde_4110": "Im ZEREZ aktiv · 968/GI 2291.01/25 (ZE-T3PX-NSO1-0006/0005/0002, gültig bis 06.11.2030; PDF auf Anfrage)",
+            "status_tier": "hosted_4105_plus_zerez_4110",
+            "hosted_pdfs": [
+              {
+                "label": "VDE-AR-N 4105 Zertifikat (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_CHS2_Certificate_VDE-AR-N-4105.pdf"
+              },
+              {
+                "label": "CHS2 30–50K Datenblatt DE (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_CHS2_30-50K_Datasheet_DE.pdf"
+              }
+            ]
+          },
+          {
+            "series": "SAJ H2-T3 (10–30K), HS2 (5–10K), HS3 (5–12K)",
+            "vde_4105": "Im ZEREZ aktiv (A3 50617818 / A3 50586831 / A3 50681505); EU-DoCs hinterlegt, 4105-PDFs auf Anfrage",
+            "vde_4110": "Nicht zutreffend (≤ 30 kW Niederspannung)",
+            "status_tier": "zerez_verified_pdf_on_request",
+            "hosted_pdfs": [
+              {
+                "label": "SAJ H2 EU-DoC (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_H2_EU-Declaration-of-Conformity.pdf"
+              },
+              {
+                "label": "SAJ HS3 EU-DoC (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_HS3_BU3_BC3-TV_EU-Declaration-of-Conformity_V2.pdf"
+              }
+            ]
+          },
+          {
+            "series": "Nicht für deutsche ZEREZ-Anmeldung freigegeben: GoodWe EHA-G20 (1P) & Pylontech L260-OMNI",
+            "vde_4105": "0 hinterlegte Netzzertifikate · 0 ZEREZ-Einträge (EHA-G20 > 4,6 kVA zudem über Schieflastgrenze)",
+            "vde_4110": "0 hinterlegte Netzzertifikate · 0 ZEREZ-Einträge (L260-OMNI vermerkt laufende Zertifizierung)",
+            "status_tier": "not_for_de_grid_filing",
+            "hosted_pdfs": [
+              {
+                "label": "L260-OMNI Datenblatt (PDF)",
+                "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/pylontech-l260-omni-125kw-260kwh-datasheet-270d7e015db5.pdf"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "compare_page_static_presets": [
+    {
+      "id": "goodwe-eta-15-30k-vs-et50k",
+      "interactive_compare_url_en": "https://de-linker.com/compare-products/?ids=3585,6517,6518,1945",
+      "interactive_compare_url_de": "https://de-linker.com/de/produkte-vergleichen/?ids=3585,6517,6518,1945",
+      "products": [
+        {
+          "id": 3585,
+          "sku": "DLK-GOODWE-GW15KETAG20",
+          "brand": "GoodWe",
+          "model": "GW15K-ETA-G20",
+          "url_en": "https://de-linker.com/product/goodwe-esa-gw15k-eta-g20-15-kw-three-phase-all-in-one/"
+        },
+        {
+          "id": 6517,
+          "sku": "DLK-GOODWE-GW29999KETAG20",
+          "brand": "GoodWe",
+          "model": "GW29.999K-ETA-G20",
+          "url_en": "https://de-linker.com/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/"
+        },
+        {
+          "id": 6518,
+          "sku": "DLK-GOODWE-GW30KETAG20",
+          "brand": "GoodWe",
+          "model": "GW30K-ETA-G20",
+          "url_en": "https://de-linker.com/product/goodwe-esa-gw30k-eta-g20-30-kw-three-phase-power-module/"
+        },
+        {
+          "id": 1945,
+          "sku": "DLK-GOODWE-GW50KET10",
+          "brand": "GoodWe",
+          "model": "GW50K-ET-10",
+          "url_en": "https://de-linker.com/product/goodwe-gw50k-et-10/"
+        }
+      ],
+      "en": {
+        "tab_label": "GoodWe 15–30 kW vs 50 kW",
+        "title": "GoodWe ESA ETA-G20 (15–30 kW) vs GoodWe GW50K-ET-10 (50 kW)",
+        "subtitle": "Where residential/light-commercial three-phase hybrids transition into 50 kW C&I storage with VDE-AR-N 4110 certification and external zNAS.",
+        "rows": [
+          {
+            "label": "Rated AC Power",
+            "values": [
+              "15 kW",
+              "29.999 kW",
+              "30 kW",
+              "50 kW"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Max. PV DC Input",
+            "values": [
+              "30 kW (200%)",
+              "60 kW (200%)",
+              "60 kW (200%)",
+              "75 kW (150%)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "MPPT Trackers / Strings",
+            "values": [
+              "4 MPPT (1/1/1/1)",
+              "4 MPPT (1/1/2/2)",
+              "4 MPPT (1/1/2/2)",
+              "4 MPPT (2/2/2/2)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Battery Voltage Window",
+            "values": [
+              "700–950 V",
+              "700–950 V",
+              "700–950 V",
+              "200–800 V"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Paired Battery Series",
+            "values": [
+              "Lynx D G2 (BAT-D)",
+              "Lynx D G2 (BAT-D)",
+              "Lynx D G2 (BAT-D)",
+              "BAT-AC / Lynx C"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Net Weight & Enclosure",
+            "values": [
+              "34 kg · IP66",
+              "38 kg · IP66",
+              "38 kg · IP66",
+              "65 kg · IP66"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "DE Grid Threshold (zNAS / 44 A)",
+            "values": [
+              "Internal NS · Direct meter",
+              "≤ 30 kVA · 43.5 A (zNAS-free)",
+              "30 kVA · 43.5 A (check DSO)",
+              "50 kVA / 72.5 A (zNAS + CT meter)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "VDE 4105 / 4110 Certs Hosted",
+            "values": [
+              "VDE 4105 + ZEREZ",
+              "VDE 4105 + ZEREZ",
+              "VDE 4105 + ZEREZ",
+              "VDE 4105 + 4110/4120 + ZEREZ"
+            ],
+            "diff_highlight": true
+          }
+        ],
+        "engineering_takeaway": "Step up to GW50K-ET-10 once site loads exceed 30 kVA or require 61–156 kWh C&I battery cabinets and VDE-AR-N 4110 certification; stay with GW29.999K-ETA-G20 when avoiding external zNAS and transformer metering is critical."
+      },
+      "de": {
+        "tab_label": "GoodWe 15–30 kW vs. 50 kW",
+        "title": "GoodWe ESA ETA-G20 (15–30 kW) vs. GoodWe GW50K-ET-10 (50 kW)",
+        "subtitle": "Übergang von dreiphasigen Heim-/Kleingewerbe-Hybriden zum 50-kW-Gewerbewechselrichter mit VDE-AR-N 4110 und externem zNAS.",
+        "rows": [
+          {
+            "label": "AC-Nennleistung",
+            "values": [
+              "15 kW",
+              "29,999 kW",
+              "30 kW",
+              "50 kW"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Max. PV-Eingangsleistung",
+            "values": [
+              "30 kW (200 %)",
+              "60 kW (200 %)",
+              "60 kW (200 %)",
+              "75 kW (150 %)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "MPPT-Tracker / Strings",
+            "values": [
+              "4 MPPT (1/1/1/1)",
+              "4 MPPT (1/1/2/2)",
+              "4 MPPT (1/1/2/2)",
+              "4 MPPT (2/2/2/2)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Batteriespannungsfenster",
+            "values": [
+              "700–950 V",
+              "700–950 V",
+              "700–950 V",
+              "200–800 V"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Freigegebene Batterien",
+            "values": [
+              "Lynx D G2 (BAT-D)",
+              "Lynx D G2 (BAT-D)",
+              "Lynx D G2 (BAT-D)",
+              "BAT-AC / Lynx C"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Nettogewicht & Schutzart",
+            "values": [
+              "34 kg · IP66",
+              "38 kg · IP66",
+              "38 kg · IP66",
+              "65 kg · IP66"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "DE-Netzschwelle (zNAS / 44 A)",
+            "values": [
+              "Interner NA · Direktmessung",
+              "≤ 30 kVA · 43,5 A (ohne zNAS)",
+              "30 kVA · 43,5 A (VNB prüfen)",
+              "50 kVA / 72,5 A (zNAS + Wandler)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Hinterlegte VDE-Zertifikate",
+            "values": [
+              "VDE 4105 + ZEREZ",
+              "VDE 4105 + ZEREZ",
+              "VDE 4105 + ZEREZ",
+              "VDE 4105 + 4110/4120 + ZEREZ"
+            ],
+            "diff_highlight": true
+          }
+        ],
+        "engineering_takeaway": "Wechseln Sie auf den GW50K-ET-10 ab 30 kVA oder bei Bedarf an 61–156-kWh-Gewerbeschränken samt VDE-AR-N 4110; wählen Sie den GW29.999K-ETA-G20, wenn externer zNAS und Wandlermessung vermieden werden sollen."
+      }
+    },
+    {
+      "id": "goodwe-99-99k-vs-124-99k-etr",
+      "interactive_compare_url_en": "https://de-linker.com/compare-products/?ids=1947,6508,6511,3595",
+      "interactive_compare_url_de": "https://de-linker.com/de/produkte-vergleichen/?ids=1947,6508,6511,3595",
+      "products": [
+        {
+          "id": 1947,
+          "sku": "DLK-GOODWE-GW9999KETG10",
+          "brand": "GoodWe",
+          "model": "GW99.99K-ET-G10",
+          "url_en": "https://de-linker.com/product/goodwe-gw99-99k-et-g10/"
+        },
+        {
+          "id": 6508,
+          "sku": "DLK-GOODWE-GW9999KETRG10",
+          "brand": "GoodWe",
+          "model": "GW99.99K-ETR-G10",
+          "url_en": "https://de-linker.com/product/goodwe-gw99-99k-etr-g10-99-99-kw-three-phase-hybrid-inverter/"
+        },
+        {
+          "id": 6511,
+          "sku": "DLK-GOODWE-GW12499KETRG10",
+          "brand": "GoodWe",
+          "model": "GW124.99K-ETR-G10",
+          "url_en": "https://de-linker.com/product/goodwe-gw124-99k-etr-g10-124-99-kw-three-phase-hybrid-inverter/"
+        },
+        {
+          "id": 3595,
+          "sku": "DLK-GOODWE-ETR125",
+          "brand": "GoodWe",
+          "model": "GW125K-ETR-G10",
+          "url_en": "https://de-linker.com/product/goodwe-etr-125-kw-ci-three-phase-hybrid-inverter-1000v/"
+        }
+      ],
+      "en": {
+        "tab_label": "GoodWe 99.99K vs 124.99K ETR",
+        "title": "GoodWe GW99.99K-ET-G10 vs GW99.99K / 124.99K / 125K-ETR-G10",
+        "subtitle": "Compare Germany's 100 kW and 135 kW commercial hybrid thresholds, 800 V vs 1,000 V battery buses, and VDE-AR-N 4110 certificate vs PTCER status.",
+        "rows": [
+          {
+            "label": "Rated / Max Apparent Power",
+            "values": [
+              "99.99 kVA",
+              "99.99 kVA",
+              "124.99 kVA",
+              "125 kW / 137.5 kVA"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Max. PV Input & Voltage",
+            "values": [
+              "200 kW · 1,000 V",
+              "200 kW · 1,100 V",
+              "250 kW · 1,100 V",
+              "250 kW · 1,100 V"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "MPPT Trackers (42 A each)",
+            "values": [
+              "8 MPPT",
+              "10 MPPT",
+              "10 MPPT",
+              "10 MPPT"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Battery Voltage Window",
+            "values": [
+              "300–800 V",
+              "700–1,000 V",
+              "700–1,000 V",
+              "700–1,000 V"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Paired Battery Cabinets",
+            "values": [
+              "BAT-AC / BAT-LC 208.9",
+              "BAT-LCD 261.2 (Voc > 813 V)",
+              "BAT-LCD 261.2 (Voc > 813 V)",
+              "BAT-LCD 261.2 (208.9 manual only)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Net Weight (995×758×358 mm)",
+            "values": [
+              "97 kg · IP66",
+              "96 kg · IP66",
+              "98 kg · IP66",
+              "98 kg · IP66"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "DE 100 kW / 135 kW Threshold",
+            "values": [
+              "≤ 100 kW cap · < 135 kW",
+              "≤ 100 kW cap · < 135 kW",
+              "< 135 kW (single LV unit)",
+              "137.5 kVA ≥ 135 kW (VDE 4110)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "VDE 4105 / 4110 Cert Status",
+            "values": [
+              "4105 + 4110/4120 hosted",
+              "4105/03.26 + ZEREZ PTCER",
+              "4105/03.26 + ZEREZ PTCER",
+              "4105/03.26 + ZEREZ PTCER"
+            ],
+            "diff_highlight": true
+          }
+        ],
+        "engineering_takeaway": "Choose GW99.99K-ET-G10 when your project requires full hosted VDE-AR-N 4110/4120 unit certificates and BAT-AC/BAT-LC pairing; choose GW124.99K-ETR-G10 for 250 kW PV + 261.2 kWh LCD storage below 135 kW (ensuring PV Voc > 813 V)."
+      },
+      "de": {
+        "tab_label": "GoodWe 99.99K vs. 124.99K ETR",
+        "title": "GoodWe GW99.99K-ET-G10 vs. GW99.99K / 124.99K / 125K-ETR-G10",
+        "subtitle": "Vergleich der deutschen 100-kW- und 135-kW-Gewerbeschwellen, 800-V- vs. 1.000-V-Batteriebus sowie 4110-Einheitenzertifikat vs. PTCER.",
+        "rows": [
+          {
+            "label": "Nenn- / Max. Scheinleistung",
+            "values": [
+              "99,99 kVA",
+              "99,99 kVA",
+              "124,99 kVA",
+              "125 kW / 137,5 kVA"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Max. PV-Leistung & Spannung",
+            "values": [
+              "200 kW · 1.000 V",
+              "200 kW · 1.100 V",
+              "250 kW · 1.100 V",
+              "250 kW · 1.100 V"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "MPPT-Tracker (je 42 A)",
+            "values": [
+              "8 MPPT",
+              "10 MPPT",
+              "10 MPPT",
+              "10 MPPT"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Batteriespannungsfenster",
+            "values": [
+              "300–800 V",
+              "700–1.000 V",
+              "700–1.000 V",
+              "700–1.000 V"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Freigegebene Batterieschränke",
+            "values": [
+              "BAT-AC / BAT-LC 208.9",
+              "BAT-LCD 261.2 (Voc > 813 V)",
+              "BAT-LCD 261.2 (Voc > 813 V)",
+              "BAT-LCD 261.2 (208.9 nur Handbuch)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Nettogewicht (995×758×358 mm)",
+            "values": [
+              "97 kg · IP66",
+              "96 kg · IP66",
+              "98 kg · IP66",
+              "98 kg · IP66"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "DE 100-kW- / 135-kW-Schwelle",
+            "values": [
+              "≤ 100 kW · < 135 kW",
+              "≤ 100 kW · < 135 kW",
+              "< 135 kW (Einzelgerät NS)",
+              "137,5 kVA ≥ 135 kW (VDE 4110)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "VDE 4105 / 4110 Nachweisstand",
+            "values": [
+              "4105 + 4110/4120 hinterlegt",
+              "4105/03.26 + ZEREZ PTCER",
+              "4105/03.26 + ZEREZ PTCER",
+              "4105/03.26 + ZEREZ PTCER"
+            ],
+            "diff_highlight": true
+          }
+        ],
+        "engineering_takeaway": "Wählen Sie den GW99.99K-ET-G10 für Projekte mit sofortiger VDE-AR-N-4110/4120-Zertifikatspflicht und BAT-AC/BAT-LC; wählen Sie den GW124.99K-ETR-G10 für 250 kWp PV und 261,2 kWh LCD unterhalb 135 kW (PV-Voc > 813 V beachten)."
+      }
+    },
+    {
+      "id": "saj-h2-vs-hs3-vs-hs2",
+      "interactive_compare_url_en": "https://de-linker.com/compare-products/?ids=4107,1181,2199,1182",
+      "interactive_compare_url_de": "https://de-linker.com/de/produkte-vergleichen/?ids=4107,1181,2199,1182",
+      "products": [
+        {
+          "id": 4107,
+          "sku": "DLK-SAJ-H210KT3",
+          "brand": "SAJ",
+          "model": "H2-10K-T3",
+          "url_en": "https://de-linker.com/product/saj-h2-10k-t3/"
+        },
+        {
+          "id": 1181,
+          "sku": "DLK-SAJ-H230KT3DE",
+          "brand": "SAJ",
+          "model": "H2-30K-T3-DE",
+          "url_en": "https://de-linker.com/product/saj-h2-30k-t3-de/"
+        },
+        {
+          "id": 2199,
+          "sku": "DLK-SAJ-HS310KT2WP",
+          "brand": "SAJ",
+          "model": "HS3-10K-T2-W/G-PX",
+          "url_en": "https://de-linker.com/product/saj-hs3-10k-t2-w-p/"
+        },
+        {
+          "id": 1182,
+          "sku": "DLK-SAJ-HS210KT2X",
+          "brand": "SAJ",
+          "model": "HS2-10K-T2-X",
+          "url_en": "https://de-linker.com/product/saj-hs2-10k-t2-x/"
+        }
+      ],
+      "en": {
+        "tab_label": "SAJ H2 vs HS3 vs HS2",
+        "title": "SAJ H2-T3 (10K / 30K-DE) vs SAJ HS3-10K vs SAJ HS2-10K",
+        "subtitle": "Modular wall-mounted three-phase hybrids vs integrated all-in-one residential towers across MPPT channels, battery architecture, and included meters.",
+        "rows": [
+          {
+            "label": "System Architecture",
+            "values": [
+              "Modular hybrid inverter",
+              "Modular hybrid (DE cap)",
+              "All-in-one residential tower",
+              "All-in-one residential tower"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Rated AC Power (3-Phase)",
+            "values": [
+              "10 kW",
+              "29.999 kW (43.4 A)",
+              "10 kW",
+              "10 kW"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Max. PV DC Input",
+            "values": [
+              "20 kW (200%)",
+              "45 kW (150%)",
+              "15 kW (150%)",
+              "15 kW (150%)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "MPPT Trackers / Current",
+            "values": [
+              "3 MPPT · 40 A",
+              "3 MPPT · 40 A",
+              "2 MPPT · 20/20 A",
+              "2 MPPT"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Battery Bus & Pairing",
+            "values": [
+              "180–800 V · ≥2×BU2 + BC2",
+              "180–800 V · ≥2×BU2 + BC2",
+              "380–500 V · 1–8×BU3-PRO",
+              "180–600 V · 2–5×BU2 + BC2"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Smart Meter Scope",
+            "values": [
+              "Included + 3×CT + 10 m cable",
+              "Included + 3×CT + 10 m cable",
+              "DTSU666 / iDM411 included",
+              "External DTSU666 required"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Inverter Weight (Net)",
+            "values": [
+              "50 kg",
+              "50 kg",
+              "34 kg (inverter head)",
+              "32 kg datasheet (33 kg manual)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "ZEREZ VDE 4105 Status",
+            "values": [
+              "ZEREZ A3 50617818 (DoC hosted)",
+              "ZEREZ A3 50617818 (DoC hosted)",
+              "ZEREZ A3 50681505 (DoC hosted)",
+              "ZEREZ A3 50586831 (DoC hosted)"
+            ],
+            "diff_highlight": false
+          }
+        ],
+        "engineering_takeaway": "Select SAJ H2-T3 when high PV string currents (40 A/MPPT), dual battery ports, or up to 29.999 kVA capacity are required; select HS3 for compact 1–8 module BU3 stacks with included DTSU666 metering."
+      },
+      "de": {
+        "tab_label": "SAJ H2 vs. HS3 vs. HS2",
+        "title": "SAJ H2-T3 (10K / 30K-DE) vs. SAJ HS3-10K vs. SAJ HS2-10K",
+        "subtitle": "Modulare dreiphasige Wand-Hybridwechselrichter im Vergleich zu integrierten All-in-One-Heimspeichertürmen bei MPPT, Batteriekopplung und Zählerpaket.",
+        "rows": [
+          {
+            "label": "Systemarchitektur",
+            "values": [
+              "Modularer Hybrid-WR",
+              "Modularer Hybrid (DE-Limit)",
+              "All-in-One-Heimspeicherturm",
+              "All-in-One-Heimspeicherturm"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "AC-Nennleistung (3-Phasen)",
+            "values": [
+              "10 kW",
+              "29,999 kW (43,4 A)",
+              "10 kW",
+              "10 kW"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Max. PV-Eingangsleistung",
+            "values": [
+              "20 kW (200 %)",
+              "45 kW (150 %)",
+              "15 kW (150 %)",
+              "15 kW (150 %)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "MPPT-Tracker / Strom",
+            "values": [
+              "3 MPPT · 40 A",
+              "3 MPPT · 40 A",
+              "2 MPPT · 20/20 A",
+              "2 MPPT"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Batteriebus & Module",
+            "values": [
+              "180–800 V · ≥2×BU2 + BC2",
+              "180–800 V · ≥2×BU2 + BC2",
+              "380–500 V · 1–8×BU3-PRO",
+              "180–600 V · 2–5×BU2 + BC2"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Smart-Meter-Lieferumfang",
+            "values": [
+              "Inkl. Meter + 3×CT + 10 m",
+              "Inkl. Meter + 3×CT + 10 m",
+              "DTSU666 / iDM411 enthalten",
+              "Externer DTSU666 erforderlich"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Wechselrichter-Nettogewicht",
+            "values": [
+              "50 kg",
+              "50 kg",
+              "34 kg (Wechselrichterkopf)",
+              "32 kg Datenblatt (33 kg Handbuch)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "ZEREZ VDE 4105 Status",
+            "values": [
+              "ZEREZ A3 50617818 (DoC online)",
+              "ZEREZ A3 50617818 (DoC online)",
+              "ZEREZ A3 50681505 (DoC online)",
+              "ZEREZ A3 50586831 (DoC online)"
+            ],
+            "diff_highlight": false
+          }
+        ],
+        "engineering_takeaway": "Wählen Sie SAJ H2-T3 bei hohen Strangströmen (40 A/MPPT), zwei Batterieports oder 29,999 kVA Kleingewerbeleistung; wählen Sie HS3 für kompakte 1–8-Modul-BU3-Türme mit beiliegendem DTSU666."
+      }
+    },
+    {
+      "id": "ci-all-in-one-esa261-vs-chs2-vs-l260",
+      "interactive_compare_url_en": "https://de-linker.com/compare-products/?ids=6321,1961,1959,2003",
+      "interactive_compare_url_de": "https://de-linker.com/de/produkte-vergleichen/?ids=6321,1961,1959,2003",
+      "products": [
+        {
+          "id": 6321,
+          "sku": "DLK-GOODWE-GW125261ESALCNG10",
+          "brand": "GoodWe",
+          "model": "GW125/261-ESA-LCN-G10",
+          "url_en": "https://de-linker.com/product/goodwe-esa-gw125-261-esa-lcn-g10/"
+        },
+        {
+          "id": 1961,
+          "sku": "DLK-SAJ-CHS250KT6X",
+          "brand": "SAJ",
+          "model": "CHS2-50K-T6-X",
+          "url_en": "https://de-linker.com/product/saj-chs2-50k-t6-x/"
+        },
+        {
+          "id": 1959,
+          "sku": "DLK-SAJ-CHS2299KT4X",
+          "brand": "SAJ",
+          "model": "CHS2-29.9K-T4-X",
+          "url_en": "https://de-linker.com/product/saj-chs2-29-9k-t4-x/"
+        },
+        {
+          "id": 2003,
+          "sku": "DLK-PYLONTECH-OPTIMUSL260OMNI",
+          "brand": "Pylontech",
+          "model": "L260-OMNI",
+          "url_en": "https://de-linker.com/product/pylontech-optim-us-l260-omni/"
+        }
+      ],
+      "en": {
+        "tab_label": "C&I Cabinets: ESA 261 vs CHS2 vs L260",
+        "title": "C&I All-in-One Cabinets: GoodWe ESA 261 vs SAJ CHS2 vs Pylontech L260-OMNI",
+        "subtitle": "Direct outdoor cabinet comparison across coupling topology, cooling, energy scale, net weight, and German VDE/ZEREZ certification readiness.",
+        "rows": [
+          {
+            "label": "Coupling & Cooling",
+            "values": [
+              "AC-coupled · Liquid (IP54)",
+              "DC-coupled PV+ESS · Air HVAC (IP55)",
+              "DC-coupled PV+ESS · Air HVAC (IP55)",
+              "AC-coupled · Liquid (IP55)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Rated / Max AC Power",
+            "values": [
+              "125 kW / 137.5 kVA",
+              "50 kW / 55.0 kVA",
+              "29.999 kW / 29.999 kVA",
+              "125 kW / 137.5 kW (110%)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Direct PV Input (MPPT)",
+            "values": [
+              "None (AC-coupled)",
+              "100 kWp (6 MPPT)",
+              "59.998 kWp (4 MPPT)",
+              "None (AC-coupled)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Nominal / Usable Energy",
+            "values": [
+              "261.25 / 261.25 kWh",
+              "57.3–100.3 / 51.5–90.2 kWh",
+              "57.3–100.3 / 51.5–90.2 kWh",
+              "260 kWh nominal"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Parallel Expansion Limit",
+            "values": [
+              "Up to 8× (2.09 MWh)",
+              "2–10× via eManager-C1 Pro",
+              "2–10× via eManager-C1 Pro",
+              "Up to 6× (1.56 MWh)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Net Cabinet Weight",
+            "values": [
+              "2,580 kg",
+              "1,035–1,365 kg (datasheet)",
+              "1,035–1,365 kg (datasheet)",
+              "2,900 kg (2.9 t)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "DE VDE 4105 / 4110 & ZEREZ",
+            "values": [
+              "4105 + 4110/4120/4130 hosted + ZEREZ",
+              "4105 hosted + 4110 active in ZEREZ",
+              "4105 hosted (≤ 30 kVA / 43.3 A)",
+              "0 hosted certs · 0 ZEREZ (in progress)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "EU CN 2026 / ADR Class",
+            "values": [
+              "8507 60 00 · UN 3481/3480",
+              "8507 60 00 · UN 3481/3480",
+              "8507 60 00 · UN 3481/3480",
+              "8507 60 00 · UN 3481/3480"
+            ],
+            "diff_highlight": false
+          }
+        ],
+        "engineering_takeaway": "GoodWe GW125/261-ESA-LCN-G10 carries the most complete hosted German 4105/4110/IEC 62619 dossier at 261 kWh; SAJ CHS2 excels on DC-coupled 57–100 kWh rooftops (with 29.9K avoiding zNAS); Pylontech L260-OMNI requires prior certification verification for German grid projects."
+      },
+      "de": {
+        "tab_label": "Gewerbe: ESA 261 vs. CHS2 vs. L260",
+        "title": "All-in-One-Gewerbeschränke: GoodWe ESA 261 vs. SAJ CHS2 vs. Pylontech L260-OMNI",
+        "subtitle": "Direkter Vergleich von Kopplung, Kühlung, Kapazität, Nettogewicht und deutscher VDE-/ZEREZ-Nachweislage.",
+        "rows": [
+          {
+            "label": "Kopplung & Kühlung",
+            "values": [
+              "AC-gekoppelt · Flüssig (IP54)",
+              "DC-gekoppelt PV+ESS · Luft (IP55)",
+              "DC-gekoppelt PV+ESS · Luft (IP55)",
+              "AC-gekoppelt · Flüssig (IP55)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Nenn- / Max. AC-Leistung",
+            "values": [
+              "125 kW / 137,5 kVA",
+              "50 kW / 55,0 kVA",
+              "29,999 kW / 29,999 kVA",
+              "125 kW / 137,5 kW (110 %)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Direkter PV-Eingang (MPPT)",
+            "values": [
+              "Kein PV-Eingang (AC)",
+              "100 kWp (6 MPPT)",
+              "59,998 kWp (4 MPPT)",
+              "Kein PV-Eingang (AC)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Nenn- / Nutzkapazität",
+            "values": [
+              "261,25 / 261,25 kWh",
+              "57,3–100,3 / 51,5–90,2 kWh",
+              "57,3–100,3 / 51,5–90,2 kWh",
+              "260 kWh nominal"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Parallelausbau",
+            "values": [
+              "Bis 8× (2,09 MWh)",
+              "2–10× via eManager-C1 Pro",
+              "2–10× via eManager-C1 Pro",
+              "Bis 6× (1,56 MWh)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Nettogewicht (Schrank)",
+            "values": [
+              "2.580 kg",
+              "1.035–1.365 kg (Datenblatt)",
+              "1.035–1.365 kg (Datenblatt)",
+              "2.900 kg (2,9 t)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "DE VDE 4105 / 4110 & ZEREZ",
+            "values": [
+              "4105 + 4110/4120/4130 + ZEREZ",
+              "4105 online + 4110 im ZEREZ aktiv",
+              "4105 online (≤ 30 kVA / 43,3 A)",
+              "0 Zertifikate · 0 ZEREZ (in Prüfung)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "EU-KN 2026 / ADR-Klasse",
+            "values": [
+              "8507 60 00 · UN 3481/3480",
+              "8507 60 00 · UN 3481/3480",
+              "8507 60 00 · UN 3481/3480",
+              "8507 60 00 · UN 3481/3480"
+            ],
+            "diff_highlight": false
+          }
+        ],
+        "engineering_takeaway": "Der GoodWe GW125/261-ESA-LCN-G10 bietet das vollständigste deutsche 4105-/4110-/IEC-62619-Paket bei 261 kWh; SAJ CHS2 überzeugt auf DC-gekoppelten 57–100-kWh-Dächern; beim Pylontech L260-OMNI ist vor deutschen Projekten der Zertifikatsstatus zu klären."
+      }
+    },
+    {
+      "id": "de-grid-threshold-twins-29-999-vs-30kva",
+      "interactive_compare_url_en": "https://de-linker.com/compare-products/?ids=6517,6518,1181,1959",
+      "interactive_compare_url_de": "https://de-linker.com/de/produkte-vergleichen/?ids=6517,6518,1181,1959",
+      "products": [
+        {
+          "id": 6517,
+          "sku": "DLK-GOODWE-GW29999KETAG20",
+          "brand": "GoodWe",
+          "model": "GW29.999K-ETA-G20",
+          "url_en": "https://de-linker.com/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/"
+        },
+        {
+          "id": 6518,
+          "sku": "DLK-GOODWE-GW30KETAG20",
+          "brand": "GoodWe",
+          "model": "GW30K-ETA-G20",
+          "url_en": "https://de-linker.com/product/goodwe-esa-gw30k-eta-g20-30-kw-three-phase-power-module/"
+        },
+        {
+          "id": 1181,
+          "sku": "DLK-SAJ-H230KT3DE",
+          "brand": "SAJ",
+          "model": "H2-30K-T3-DE",
+          "url_en": "https://de-linker.com/product/saj-h2-30k-t3-de/"
+        },
+        {
+          "id": 1959,
+          "sku": "DLK-SAJ-CHS2299KT4X",
+          "brand": "SAJ",
+          "model": "CHS2-29.9K-T4-X",
+          "url_en": "https://de-linker.com/product/saj-chs2-29-9k-t4-x/"
+        }
+      ],
+      "en": {
+        "tab_label": "DE Thresholds: 29.999 vs 30 kVA",
+        "title": "German Grid-Threshold Twins: ≤ 30 kVA / ≤ 44 A (zNAS & Direct-Metering Boundary)",
+        "subtitle": "Compare exact apparent power and 400 V continuous current on dedicated German threshold models—avoiding unnecessary external zNAS and CT metering upgrades.",
+        "rows": [
+          {
+            "label": "Equipment Format",
+            "values": [
+              "Modular hybrid inverter",
+              "Modular hybrid inverter",
+              "Modular hybrid inverter",
+              "All-in-one C&I cabinet (57–100 kWh)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Rated / Max Apparent Power",
+            "values": [
+              "29.999 kVA",
+              "30.0 kVA",
+              "29.999 kVA",
+              "29.999 kVA"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Continuous AC Current @ 400 V",
+            "values": [
+              "43.5 A (≤ 44 A)",
+              "43.5 A (≤ 44 A)",
+              "43.4 A (≤ 44 A)",
+              "43.3 A (≤ 44 A)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "External zNAS (> 30 kVA Rule)",
+            "values": [
+              "Avoided in single-unit site",
+              "Boundary (verify DSO ≤ 30 kVA)",
+              "Avoided in single-unit site",
+              "Avoided in single-unit site"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Direct Meter Limit (≤ 44 A VDE 4100)",
+            "values": [
+              "Within 44 A direct-meter limit",
+              "Within 44 A direct-meter limit",
+              "Within 44 A direct-meter limit",
+              "Within 44 A direct-meter limit"
+            ],
+            "diff_highlight": false
+          },
+          {
+            "label": "Max. PV DC Input",
+            "values": [
+              "60 kW (4 MPPT)",
+              "60 kW (4 MPPT)",
+              "45 kW (3 MPPT)",
+              "59.998 kW (4 MPPT)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "ZEREZ & VDE 4105 Status",
+            "values": [
+              "Hosted PDF · ZE-XBO0-0GJE-0010",
+              "Hosted PDF · ZE-XBO0-0GJE-0011",
+              "ZEREZ A3 50617818 (DoC hosted)",
+              "Hosted PDF · ZE-XD9R-FHK0-0001"
+            ],
+            "diff_highlight": true
+          }
+        ],
+        "engineering_takeaway": "Why the 0.001 kVA margin matters: strict DSO portals sometimes trigger external zNAS at 30.0 kVA, and non-derated 30 kW commercial cabinets such as SAJ CHS2-30K-T4-X reach 33.0 kVA / 47.9 A—crossing BOTH the 30 kVA zNAS line and the 44 A direct-metering ceiling."
+      },
+      "de": {
+        "tab_label": "DE-Schwellenwerte: 29,999 vs. 30 kVA",
+        "title": "Deutsche Netzschwellen-Zwillinge: ≤ 30 kVA / ≤ 44 A (zNAS & Direktmessung)",
+        "subtitle": "Präziser Vergleich von Scheinleistung und 400-V-Dauerstrom für wirtschaftliche Netzanschlüsse ohne externen zentralen NA-Schutz und Wandlermessung.",
+        "rows": [
+          {
+            "label": "Gerätebauform",
+            "values": [
+              "Modularer Hybrid-WR",
+              "Modularer Hybrid-WR",
+              "Modularer Hybrid-WR",
+              "All-in-One-Schrank (57–100 kWh)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Nenn- / Max. Scheinleistung",
+            "values": [
+              "29,999 kVA",
+              "30,0 kVA",
+              "29,999 kVA",
+              "29,999 kVA"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "AC-Dauerstrom @ 400 V",
+            "values": [
+              "43,5 A (≤ 44 A)",
+              "43,5 A (≤ 44 A)",
+              "43,4 A (≤ 44 A)",
+              "43,3 A (≤ 44 A)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Externer zNAS (> 30 kVA)",
+            "values": [
+              "Im Einzelsystem vermieden",
+              "Grenzfall (VNB-Auslegung prüfen)",
+              "Im Einzelsystem vermieden",
+              "Im Einzelsystem vermieden"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "Direktmessung (≤ 44 A VDE 4100)",
+            "values": [
+              "Unter 44-A-Dauerstromgrenze",
+              "Unter 44-A-Dauerstromgrenze",
+              "Unter 44-A-Dauerstromgrenze",
+              "Unter 44-A-Dauerstromgrenze"
+            ],
+            "diff_highlight": false
+          },
+          {
+            "label": "Max. PV-Eingangsleistung",
+            "values": [
+              "60 kW (4 MPPT)",
+              "60 kW (4 MPPT)",
+              "45 kW (3 MPPT)",
+              "59,998 kW (4 MPPT)"
+            ],
+            "diff_highlight": true
+          },
+          {
+            "label": "ZEREZ & VDE 4105 Status",
+            "values": [
+              "PDF online · ZE-XBO0-0GJE-0010",
+              "PDF online · ZE-XBO0-0GJE-0011",
+              "ZEREZ A3 50617818 (DoC online)",
+              "PDF online · ZE-XD9R-FHK0-0001"
+            ],
+            "diff_highlight": true
+          }
+        ],
+        "engineering_takeaway": "Warum 0,001 kVA entscheidend sind: Einzelne VNB-Portale fordern ab 30,0 kVA bereits externen zNAS, und ungedrosselte 30-kW-Schränke wie der SAJ CHS2-30K-T4-X erreichen 33,0 kVA / 47,9 A – damit überschreiten sie gleichzeitig die 30-kVA-zNAS-Grenze und die 44-A-Direktmessung."
+      }
+    }
+  ]
+}
