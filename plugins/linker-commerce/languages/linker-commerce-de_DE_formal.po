@@ -8523,3 +8523,120 @@ msgstr "Alle %d Vergleiche anzeigen"
 #: templates/compare/presets.php:34
 msgid "All specifications shown differ between models."
 msgstr "Alle aufgeführten Merkmale unterscheiden sich zwischen den Modellen."
+
+#: includes/Storefront/CustomsLogistics.php:177
+msgid "UN 3481 (contained in or packed with equipment) / UN 3480 (batteries alone) · Class 9, M4"
+msgstr "UN 3481 (in Ausrüstungen oder mit Ausrüstungen verpackt) / UN 3480 (einzeln beförderte Batterien) · Klasse 9, M4"
+
+#: includes/Storefront/CustomsLogistics.php:178
+msgid "UN 3480 · Class 9, M4"
+msgstr "UN 3480 · Klasse 9, M4"
+
+#: includes/Storefront/CustomsLogistics.php:179
+msgid "Non-hazardous"
+msgstr "Kein Gefahrgut"
+
+#: includes/Storefront/CustomsLogistics.php:192
+msgid "Modules"
+msgstr "Module"
+
+#: includes/Storefront/CustomsLogistics.php:193
+msgid "with BC2-HV1"
+msgstr "mit BC2-HV1"
+
+#: includes/Storefront/CustomsLogistics.php:201
+msgid "EU customs & transport reference"
+msgstr "EU-Zolltarif und Transport"
+
+#: includes/Storefront/CustomsLogistics.php:202
+msgid "EU CN 2026"
+msgstr "EU-KN 2026"
+
+#: includes/Storefront/CustomsLogistics.php:203
+msgid "ADR by road"
+msgstr "ADR im Straßenverkehr"
+
+#: includes/Storefront/CustomsLogistics.php:205
+msgid "Equipment weight"
+msgstr "Gerätegewicht"
+
+#: includes/Storefront/CustomsLogistics.php:206
+msgid "Equipment dimensions"
+msgstr "Geräteabmessungen"
+
+#: includes/Storefront/CustomsLogistics.php:216
+msgid "Outer packaging dimensions, gross freight weight, and pallet configuration are confirmed per delivery batch packing list and formal written project quotation."
+msgstr "Außenverpackungsmaße, Bruttogewichte und Palettenbelegung gelten gemäß auslieferungsbezogener Packliste sowie schriftlichem Projektangebot."
+
+#: includes/Storefront/CustomsLogistics.php:219
+msgid "EU and Swiss customs references"
+msgstr "Zolltarifhinweise für die EU und die Schweiz"
+
+#: includes/Storefront/CustomsLogistics.php:232
+msgid "Cell-free BMS control unit. The project bill of materials determines whether the unit is an accumulator part or a control panel."
+msgstr "Zellfreie BMS-Steuereinheit. Anhand der Projektstückliste erfolgt die Einreihung als Akkumulatorenteil oder elektrische Schalttafel."
+
+#: includes/Storefront/CustomsLogistics.php:233
+msgid "Code 8507 60 00 applies where storage gives the system its essential character. For cabinets with an MPPT inverter, 8504 40 84 is an alternative subject to tariff assessment or binding tariff information. UN 3481 applies when the battery powers the equipment it accompanies."
+msgstr "Code 8507 60 00 gilt, wenn die Speicherfunktion dem System seinen wesentlichen Charakter verleiht. Für Schränke mit MPPT-Wechselrichter kommt je nach zolltariflicher Prüfung oder verbindlicher Zolltarifauskunft auch 8504 40 84 in Betracht. UN 3481 gilt, wenn die Batterie die mitgeführte Ausrüstung mit Strom versorgt."
+
+#: includes/Storefront/CustomsLogistics.php:234
+msgid "Inverter with maximum power point tracking (MPPT)."
+msgstr "Wechselrichter mit Maximum Power Point Tracking (MPPT)."
+
+#: includes/Storefront/CustomsLogistics.php:235
+msgid "The control function determines the applicable panel code. Communications gateways may fall under 8517 62 00."
+msgstr "Die Steuerungsfunktion bestimmt die Einreihung des Schaltschranks. Kommunikationsgateways können unter 8517 62 00 fallen."
+
+#: includes/Storefront/CustomsLogistics.php:239
+msgid "A separately declared 125 kW PCS requires its own classification. Code 8504 40 84 requires MPPT functionality. The cabinet dimensions exclude the external PCS."
+msgstr "Für ein separat angemeldetes 125-kW-PCS ist eine eigene Einreihung erforderlich. Code 8504 40 84 setzt eine MPPT-Funktion voraus. Die Schrankabmessungen gelten ohne externes PCS."
+
+#: includes/Storefront/CustomsLogistics.php:241
+msgid "The three current transformers follow the meter where the meter gives the set its essential character (GRI 3(b))."
+msgstr "Die drei Stromwandler werden mit dem Zähler eingereiht, wenn dieser der Warenzusammenstellung ihren wesentlichen Charakter verleiht (AV 3 b)."
+
+#: includes/Storefront/CustomsLogistics.php:243
+msgid "The gateway reference applies to data communications. A control-panel configuration requires assessment under 8537 10."
+msgstr "Die Einreihung des Gateways gilt für die Datenkommunikation. Bei Ausführung als Schalttafel ist die Einreihung unter 8537 10 zu prüfen."
+
+#: includes/Products/Materials.php:941
+msgid "Max. fault current"
+msgstr "Max. Fehlerstrom"
+
+#: includes/Presentation/ProductShortcodes.php:1811 includes/Storefront/BrandCompatibilityProfiles.php:95
+#, php-format
+msgid "%s compatibility"
+msgstr "%s-Kompatibilität"
+
+#: includes/Storefront/BrandCompatibilityProfiles.php:98
+msgid "Compatibility by manufacturer"
+msgstr "Kompatibilität nach Hersteller"
+
+#: templates/compatibility/brand.php:25
+msgid "Verified OEM release matrix"
+msgstr "Geprüfte Hersteller-Freigabeliste"
+
+#: includes/Presentation/BrandCompatibilityPage.php:71
+msgid "Nominal storage capacity"
+msgstr "Nennkapazität des Speichers"
+
+#: includes/Presentation/BrandCompatibilityPage.php:72
+msgid "Parallel cabinets"
+msgstr "Schränke im Parallelbetrieb"
+
+#: includes/Presentation/BrandCompatibilityPage.php:73
+msgid "Matched ZEREZ records"
+msgstr "Passende ZEREZ-Einträge"
+
+#: templates/compatibility/brand.php:72
+msgid "Models in this reference"
+msgstr "Modelle in dieser Übersicht"
+
+#: templates/compatibility/brand.php:79
+msgid "Cabinets with German grid documentation"
+msgstr "Schränke mit deutschen Netznachweisen"
+
+#: templates/compatibility/brand.php:59
+msgid "Country-specific grid PDFs hosted here: Austria (AT) 0, Switzerland (CH) 0, Denmark (DK) 0."
+msgstr "Hier hinterlegte länderspezifische Netzunterlagen als PDF: Österreich (AT) 0, Schweiz (CH) 0, Dänemark (DK) 0."
