@@ -8640,3 +8640,47 @@ msgstr "Schränke mit deutschen Netznachweisen"
 #: templates/compatibility/brand.php:59
 msgid "Country-specific grid PDFs hosted here: Austria (AT) 0, Switzerland (CH) 0, Denmark (DK) 0."
 msgstr "Hier hinterlegte länderspezifische Netzunterlagen als PDF: Österreich (AT) 0, Schweiz (CH) 0, Dänemark (DK) 0."
+
+#: includes/Presentation/ProductShortcodes.php:989
+msgid "B2 battery control unit"
+msgstr "B2-Batteriesteuereinheit"
+
+#: includes/Presentation/ProductShortcodes.php:990
+msgid "Automatic transfer switch"
+msgstr "Automatischer Netzumschalter"
+
+#: includes/Presentation/ProductShortcodes.php:991
+msgid "Static transfer switch"
+msgstr "Statischer Transferschalter"
+
+#: includes/Presentation/ProductShortcodes.php:992
+msgid "Three-phase energy meter"
+msgstr "Drehstromzähler"
+
+#: includes/Presentation/ProductShortcodes.php:993
+msgid "Energy management controller"
+msgstr "Energiemanagement-Steuerung"
+
+#: includes/Presentation/ProductShortcodes.php:994
+msgid "Commercial battery storage cabinet"
+msgstr "Gewerbespeicherschrank"
+
+#: includes/Presentation/ProductShortcodes.php:995
+msgid "Lithium-ion storage battery"
+msgstr "Lithium-Ionen-Speicherbatterie"
+
+#: includes/Presentation/ProductShortcodes.php:1001
+msgid "Three-phase hybrid inverter"
+msgstr "Dreiphasen-Hybridwechselrichter"
+
+#: includes/Presentation/ProductShortcodes.php:1001
+msgid "Hybrid inverter"
+msgstr "Hybridwechselrichter"
+
+#: includes/Presentation/ProductShortcodes.php:1002
+msgid "Three-phase string inverter"
+msgstr "Dreiphasen-Stringwechselrichter"
+
+#: includes/Presentation/ProductShortcodes.php:1002
+msgid "String inverter"
+msgstr "Stringwechselrichter"
