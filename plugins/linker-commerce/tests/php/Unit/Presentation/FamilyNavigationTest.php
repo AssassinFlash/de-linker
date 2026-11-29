@@ -239,13 +239,17 @@ final class FamilyNavigationTest extends TestCase {
 		self::assertSame( $native, $this->navigation()->canonical( $native ) );
 	}
 
-	/** SEOPress applies the same filter to its explicit custom-term element. */
-	public function test_native_custom_term_canonical_remains_authoritative(): void {
-		$_GET['product-page'] = '2';
+	/**
+	 * SEOPress applies its explicit custom-term canonical to the first and later pages.
+	 *
+	 * @testWith [[]]
+	 *           [{"product-page":"2"}]
+	 * @param array<string, string> $query Archive request parameters.
+	 */
+	public function test_native_custom_term_canonical_remains_authoritative( array $query ): void {
+		$_GET = $query;
 		WP_Mock::userFunction( 'seopress_titles_canonical_term_option', array( 'return' => 'https://linker.test/preferred-products/' ) );
 		$custom = '<link rel="canonical" href="https://linker.test/preferred-products/">';
-		self::assertSame( $custom, $this->navigation()->canonical( $custom ) );
-		$_GET = array();
 		self::assertSame( $custom, $this->navigation()->canonical( $custom ) );
 	}
 }
