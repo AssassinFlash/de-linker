@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { hubRoutes, measureHub, verifyHubControls, isTransaction, isLocalPlannerStartup } from './hub-visual-geometry.mjs';
+import { hubRoutes, measureHub, verifyHubControls, isTransaction, isLocalPlannerStartup, turnstileOrigin, turnstileDiagnostic } from './hub-visual-geometry.mjs';
 import { productPaths, measureProduct, verifyProductMarkdown, verifyTiers } from './product-visual-geometry.mjs';
 import { instance } from '../../tests/e2e/lib/instance.ts';
 
@@ -269,6 +269,8 @@ async function check(browser, path, viewport, state) {
 		storageState: state === 'b2b' ? stateFile : undefined,
 	});
 	const result = { path, viewport, state, issues: [], consoleErrors: [], blocked: [], interceptedRum: 0, turnstileRequests: 0 };
+	const audit = { raw: 0, firstParty: 0, unrecognized: 0, devToolsProbe: 0, emptyDataCsp: 0 };
+	result.consoleAudit = audit;
 	const url = new URL(path, base).href;
 	const kind = hubRoutes.get(path);
 	try {
@@ -276,7 +278,6 @@ async function check(browser, path, viewport, state) {
 			const request = route.request(),
 				target = new URL(request.url());
 			if (!live && kind === 'planner' && state === 'b2b' && target.origin === base.origin && request.method() === 'POST' && isLocalPlannerStartup(target.pathname)) return route.continue();
-			const turnstileOrigin = 'https://challenges.cloudflare.com';
 			if (
 				isTransaction(kind) &&
 				request.method() === 'POST' &&
@@ -315,10 +316,30 @@ async function check(browser, path, viewport, state) {
 			]);
 		}
 		const page = await context.newPage();
+		function recordError(type, source, message, line) {
+			audit.raw++;
+			const diagnostic = live && isTransaction(kind) && type === 'console'
+				? turnstileDiagnostic(source, page.frames(), message)
+				: null;
+			if (diagnostic) {
+				audit[diagnostic]++;
+				return;
+			}
+			const origin = URL.parse(source)?.origin;
+			if (origin === base.origin) audit.firstParty++;
+			else audit.unrecognized++;
+			// Source addresses and console arguments from the challenge may contain private identifiers.
+			result.consoleErrors.push({ type, origin: origin ?? null, line });
+		}
 		page.on('console', (msg) => {
-			if (msg.type() === 'error') result.consoleErrors.push(msg.text());
+			if (msg.type() !== 'error') return;
+			const location = msg.location();
+			recordError('console', location.url, msg.text(), location.lineNumber + 1);
 		});
-		page.on('pageerror', (error) => result.consoleErrors.push(error.message));
+		page.on('pageerror', (error) => {
+			const stackFrame = /\n\s*at [^\n]*?(https?:\/\/[^\s)]+)/.exec(error.stack ?? '');
+			recordError('pageerror', stackFrame?.[1] ?? '', '', null);
+		});
 
 		const response = await page.goto(url, { waitUntil: 'load', timeout: 90000 });
 		result.status = response.status();

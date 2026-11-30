@@ -29,6 +29,27 @@ export const hubRoutes = new Map(
 );
 export const isTransaction = (kind) => ['account', 'cart', 'inquiry'].includes(kind);
 
+export const turnstileOrigin = 'https://challenges.cloudflare.com';
+
+export function turnstileDiagnostic(source, frames, message) {
+	if (
+		!source.startsWith(turnstileOrigin + '/cdn-cgi/challenge-platform/') ||
+		!frames.some((frame) => frame.parentFrame() && frame.url() === source)
+	) return null;
+
+	if (
+		message === '%c%d font-size:0;color:transparent NaN' ||
+		message === '%c%o font-size:0;color:transparent {}'
+	) return 'devToolsProbe';
+
+	if (
+		message === "Fetch API cannot load data:,. Refused to connect because it violates the document's Content Security Policy." ||
+		/^Connecting to 'data:,' violates the following Content Security Policy directive: "connect-src 'self'(?: https:\/\/[^\s"]+)+"\. The action has been blocked\.$/.test(message)
+	) return 'emptyDataCsp';
+
+	return null;
+}
+
 // The public-intake configurator starts without a session; a signed-in local review opens its isolated workspace.
 export const isLocalPlannerStartup = (path) =>
 	/^\/wp-json\/linker\/v1\/planner\/(?:bootstrap|scope|rpc\/(?:projects\/list|recovery\/scopes))$/.test(path);
