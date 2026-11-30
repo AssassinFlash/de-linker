@@ -70,3 +70,17 @@ test('bootstrap failure preserves the draft and lets the next interaction retry'
 	assert.equal(form.dataset.linkerContactReady, '1');
 	window.close();
 });
+
+test('the first inquiry field interaction starts the form once', async () => {
+	const { window, form } = fixture(async () => ({ ok: true, json: async () => ({ nonce: 'native', requestId: 'unique' }) }));
+	const calls = [];
+	window.linkerTrack = (name, { lead_surface }) => calls.push([name, lead_surface]);
+	form.insertAdjacentHTML('beforeend', '<fieldset class="lk-heard-from"><input name="heard_from"></fieldset>');
+	const interact = (field, type) => field.dispatchEvent(new window.Event(type, { bubbles: true }));
+	interact(form.elements.heard_from, 'focusin');
+	assert.deepEqual(calls, []);
+	for (const type of ['pointerdown', 'focusin', 'input', 'focusin']) interact(form.elements.name, type);
+	assert.deepEqual(calls, [['form_start', 'contact_shell']]);
+	await settled();
+	window.close();
+});

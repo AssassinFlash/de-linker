@@ -9,7 +9,10 @@ const html = '<form class="linker-contact-form"><div data-linker-attribution-inp
 function visit(path, referrer = '', cookies = {}, persistent = {}, tab = {}) {
 	const dom = new JSDOM(html, {url: 'https://de-linker.com' + path, ...(referrer && {referrer}), runScripts: 'outside-only'});
 	const {window} = dom;
-	window.linkerAttributionConfig = {version:'1',ai:{chatgpt:['chatgpt.com','openai.com'],perplexity:['perplexity.ai'],copilot:['copilot.microsoft.com','edgeservices.bing.com'],claude:['claude.ai','anthropic.com'],gemini:['gemini.google.com']}};
+	window.linkerAttributionConfig = {version:'1',ai:{chatgpt:['chatgpt.com','openai.com'],perplexity:['perplexity.ai'],copilot:['copilot.microsoft.com','edgeservices.bing.com'],claude:['claude.ai','anthropic.com'],gemini:['gemini.google.com']}, social: {
+		linkedin: ['linkedin.com', 'lnkd.in'], youtube: ['youtube.com', 'youtu.be'], facebook: ['facebook.com', 'fb.com'],
+		x: ['x.com', 'twitter.com', 't.co'], instagram: ['instagram.com'], tiktok: ['tiktok.com'], reddit: ['reddit.com', 'redd.it'],
+	}};
 	for (const [name, value] of Object.entries(cookies)) window.document.cookie = name + '=' + encodeURIComponent(value) + '; Path=/; Secure';
 	for (const [key, value] of Object.entries(persistent)) window.localStorage.setItem(key, value);
 	for (const [key, value] of Object.entries(tab)) window.sessionStorage.setItem(key, value);
@@ -110,4 +113,24 @@ test('unresolved WP consent and old analytics choices leave existing first-touch
 		}
 		w.close();
 	}
+});
+
+test('social referrers and exact campaign tokens populate first and last touches', () => {
+	const cases = [
+		['lnkd.in', 'li', 'linkedin'], ['youtu.be', 'yt', 'youtube'], ['m.facebook.com', 'fb', 'facebook'],
+		['t.co', 'twitter', 'x'], ['instagram.com', 'ig', 'instagram'], ['www.tiktok.com', 'tiktok', 'tiktok'],
+		['www.reddit.com', 'reddit', 'reddit'],
+	];
+	for (const [host, alias, channel] of cases) {
+		for (const [query, referrer] of [['', 'https://' + host + '/'], ['?utm_source=' + alias, ''], ['?utm_source=' + channel, '']]) {
+			const w = visit('/contact/' + query, referrer);
+			const data = fields(w);
+			assert.equal(data.linker_attr_first_source, channel);
+			assert.equal(data.linker_attr_last_source, channel);
+			w.close();
+		}
+	}
+	const w = visit('/contact/?utm_source=mplix');
+	assert.equal(fields(w).linker_attr_first_source, 'utm');
+	w.close();
 });

@@ -232,6 +232,11 @@
 
 	const eventFields = {
 		generate_lead: ['lead_surface'],
+		form_start: ['lead_surface'],
+		whatsapp_click: ['surface'],
+		mailto_click: ['surface'],
+		copy_email: ['surface'],
+		solution_dwell_90s: ['solution_path'],
 		configurator_start: [],
 		configurator_complete: [],
 		configurator_export_pdf: ['export_type'],
@@ -255,9 +260,30 @@
 	document.addEventListener('click', function (event) {
 		const link = event.target.closest?.('a[data-doc-kind]');
 		if (link) window.linkerTrack('datasheet_download', { brand: link.dataset.docBrand, doc_kind: link.dataset.docKind });
+		const wa = event.target.closest?.('a[href^="https://wa.me/"]');
+		if (wa) window.linkerTrack('whatsapp_click', { surface: wa.closest('footer') ? 'footer' : 'body' });
+		const mail = event.target.closest?.('a[href^="mailto:"]');
+		if (mail) window.linkerTrack('mailto_click', { surface: mail.closest('footer') ? 'footer' : 'body' });
 		const handoff = event.target.closest?.('[data-genie-handoff], .linker-genie-app a[href^="mailto:"], .linker-genie-hero__surface a[href^="mailto:"], .linker-genie-app a[href^="https://wa.me/"], .linker-genie-hero__surface a[href^="https://wa.me/"]');
 		if (handoff) window.linkerTrack('genie_handoff');
 	});
+
+	document.addEventListener('copy', function () {
+		const selected = String(window.getSelection?.() || '').trim().toLowerCase();
+		if (selected.includes('chester@de-linker.com')) {
+			window.linkerTrack('copy_email', { surface: searchPath(new URL(location.href)) || location.pathname });
+		}
+	});
+
+	if (/^\/(solution|de\/loesung)\//.test(location.pathname)) {
+		const timer = setTimeout(function () {
+			if (document.visibilityState !== 'hidden') {
+				window.linkerTrack('solution_dwell_90s', { solution_path: location.pathname });
+			}
+		}, 90000);
+		window.addEventListener('pagehide', () => clearTimeout(timer), { once: true });
+	}
+
 	function releaseTag() {
 		const held = document.querySelector(googleTag + '[type="text/plain"]');
 		const id = measurementId();

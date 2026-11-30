@@ -190,6 +190,49 @@ final class OrderAttributionTest extends TestCase {
 	}
 
 	/**
+	 * Map the referrer on the first touch and the campaign on the last touch.
+	 *
+	 * @dataProvider social_sources
+	 * @param string $host    Referring host.
+	 * @param string $token   Campaign source.
+	 * @param string $channel Expected source.
+	 */
+	public function test_social_touchpoints( string $host, string $token, string $channel ): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Restore the isolated test request.
+		$prior = $_POST;
+		try {
+			$_POST = array(
+				'linker_attr_first_referrer'   => '' === $host ? '' : 'https://' . $host . '/',
+				'linker_attr_first_utm_source' => '' === $host ? $token : '',
+				'linker_attr_last_utm_source'  => $token,
+			);
+			$meta  = $this->recorded();
+			$this->assertSame( $channel, $meta['_linker_first_source'] );
+			$this->assertSame( $channel, $meta['_linker_last_source'] );
+		} finally {
+			$_POST = $prior;
+		}
+	}
+
+	/**
+	 * Referrers, short links and exact campaign aliases.
+	 *
+	 * @return array<int,array{string,string,string}>
+	 */
+	public static function social_sources(): array {
+		return array(
+			array( 'lnkd.in', 'li', 'linkedin' ),
+			array( 'youtu.be', 'yt', 'youtube' ),
+			array( 'm.facebook.com', 'fb', 'facebook' ),
+			array( 't.co', 'twitter', 'x' ),
+			array( 'instagram.com', 'ig', 'instagram' ),
+			array( 'www.tiktok.com', 'tiktok', 'tiktok' ),
+			array( 'www.reddit.com', 'reddit', 'reddit' ),
+			array( '', 'mplix', 'utm' ),
+		);
+	}
+
+	/**
 	 * Observe what a new Woo inquiry receives.
 	 *
 	 * @return array<string,string>

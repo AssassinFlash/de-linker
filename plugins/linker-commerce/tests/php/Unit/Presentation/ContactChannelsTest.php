@@ -43,7 +43,6 @@ final class ContactChannelsTest extends TestCase {
 				'https://www.openstreetmap.org/node/14425788951',
 				'https://linkertechnology.wordpress.com/',
 				'https://gravatar.com/linkertechnology',
-				'https://de-linker.carrd.co/',
 				'https://linker-technology-gmbh.gitbook.io/de-linker',
 				'https://mastodon.social/@delinker',
 				'https://de-linker.surge.sh/',
@@ -62,7 +61,7 @@ final class ContactChannelsTest extends TestCase {
 			),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 31, array_unique( ContactChannels::company_same_as() ) );
+		$this->assertCount( 30, array_unique( ContactChannels::company_same_as() ) );
 		$html = ContactChannels::social_links( 'company', 'footer-socials' );
 		$this->assertStringContainsString( 'class="footer-socials"', $html );
 		$this->assertSame( 2, substr_count( $html, 'target="_blank" rel="noopener noreferrer"' ) );

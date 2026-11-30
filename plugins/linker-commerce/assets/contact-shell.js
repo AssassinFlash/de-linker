@@ -27,9 +27,16 @@ for (const form of document.querySelectorAll('form[data-linker-contact-shell="1"
 		return pending;
 	}
 
+	let started = false;
 	for (const event of ['focusin', 'pointerdown', 'input']) {
 		form.addEventListener(event, interaction => {
-			if (!interaction.target?.closest?.('.lk-heard-from')) hydrate();
+			if (!interaction.target?.closest?.('.lk-heard-from')) {
+				if (!started) {
+					started = true;
+					window.linkerTrack?.('form_start', { lead_surface: form.dataset.leadSurface || 'contact_shell' });
+				}
+				hydrate();
+			}
 		});
 	}
 	form.addEventListener('submit', async event => {

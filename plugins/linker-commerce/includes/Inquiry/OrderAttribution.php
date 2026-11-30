@@ -29,6 +29,17 @@ final class OrderAttribution {
 		'gemini'     => array( 'gemini.google.com' ),
 	);
 
+	/** Social platform referrer domains and exact campaign source tokens. */
+	public const SOCIAL_HOSTS = array(
+		'linkedin'  => array( 'linkedin.com', 'lnkd.in' ),
+		'youtube'   => array( 'youtube.com', 'youtu.be' ),
+		'facebook'  => array( 'facebook.com', 'fb.com' ),
+		'x'         => array( 'x.com', 'twitter.com', 't.co' ),
+		'instagram' => array( 'instagram.com' ),
+		'tiktok'    => array( 'tiktok.com' ),
+		'reddit'    => array( 'reddit.com', 'redd.it' ),
+	);
+
 	/** Stored staff-facing self-report vocabulary. */
 	public const HEARD_FROM_OPTIONS = array(
 		'google'    => 'Google',
@@ -113,6 +124,24 @@ final class OrderAttribution {
 				}
 			}
 		}
+		$aliases = array(
+			'twitter' => 'x',
+			'fb'      => 'facebook',
+			'ig'      => 'instagram',
+			'yt'      => 'youtube',
+			'li'      => 'linkedin',
+		);
+		$social  = $aliases[ $utm ] ?? $utm;
+		foreach ( self::SOCIAL_HOSTS as $name => $domains ) {
+			if ( $social === $name ) {
+				return $name;
+			}
+			foreach ( $domains as $domain ) {
+				if ( $host === $domain || str_ends_with( $host, '.' . $domain ) ) {
+					return $name;
+				}
+			}
+		}
 		if ( 'google' === $utm || preg_match( '/(^|\.)google\.(com|de|at|ch|dk|co\.uk)$/', $host ) ) {
 			return 'google';
 		}
@@ -144,7 +173,7 @@ final class OrderAttribution {
 			'landing_url' => 'l',
 			'ts'          => 't',
 		);
-		$sources = array( 'chatgpt', 'perplexity', 'copilot', 'claude', 'gemini', 'google', 'bing', 'utm', 'referral', 'direct' );
+		$sources = array( 'chatgpt', 'perplexity', 'copilot', 'claude', 'gemini', 'linkedin', 'youtube', 'facebook', 'x', 'instagram', 'tiktok', 'reddit', 'google', 'bing', 'utm', 'referral', 'direct' );
 		foreach ( array( 'first', 'last' ) as $touch ) {
 			$row = array_fill_keys( array_keys( $keys ), '' );
 			foreach ( $keys as $key => $short ) {

@@ -140,6 +140,7 @@ final class BasicMode {
 				array(
 					'version' => \Linker\Commerce\Inquiry\OrderAttribution::CONSENT_VERSION,
 					'ai'      => \Linker\Commerce\Inquiry\OrderAttribution::AI_HOSTS,
+					'social'  => \Linker\Commerce\Inquiry\OrderAttribution::SOCIAL_HOSTS,
 				)
 			) . ';',
 			'before'
