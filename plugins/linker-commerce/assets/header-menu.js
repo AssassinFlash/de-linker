@@ -301,8 +301,9 @@
 	function observeGenieHero() {
 		const hero = document.querySelector( '#home-a .hero-cinematic, #tv-storefront-pdp .pdp-layout:has([data-pdp-ask]), #tv-cs-page-v1 .lk-hero-cinematic:has(.lk-hero-dialog)' );
 		if ( ! hero ) return;
-		new IntersectionObserver( ( [ entry ] ) => {
-			document.body.toggleAttribute( 'data-genie-hero-away', ! entry.isIntersecting );
+		new IntersectionObserver( () => {
+			const bounds = hero.getBoundingClientRect();
+			document.body.toggleAttribute( 'data-genie-hero-away', bounds.bottom <= 0 || bounds.top >= window.innerHeight );
 		} ).observe( hero );
 	}
 	if ( document.readyState === 'loading' ) document.addEventListener( 'DOMContentLoaded', observeGenieHero, { once: true } );

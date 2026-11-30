@@ -330,3 +330,32 @@ test( 'a Genie-only guest carries the draft into a fresh cached header, then cle
 		assert.equal( badge(), '2' );
 	} finally { window.close(); }
 } );
+
+test( 'a delayed intersection notification uses the current product hero bounds', () => {
+	const dom = new JSDOM( '<header id="tv-header-v2"></header><main id="tv-storefront-pdp"><section class="pdp-layout"><button data-pdp-ask>Ask Genie</button></section></main>', { runScripts: 'outside-only' } );
+	const { window } = dom;
+	const hero = window.document.querySelector( '.pdp-layout' );
+	let notify;
+	let bounds = { top: 153, bottom: 1257 };
+	hero.getBoundingClientRect = () => bounds;
+	window.innerHeight = 900;
+	window.IntersectionObserver = class {
+		constructor( callback ) { notify = callback; }
+		observe( element ) { assert.equal( element, hero ); }
+	};
+	try {
+		window.eval( source );
+		window.document.dispatchEvent( new window.Event( 'DOMContentLoaded' ) );
+		const away = () => window.document.body.hasAttribute( 'data-genie-hero-away' );
+		notify( [ { isIntersecting: false } ] );
+		assert.equal( away(), false );
+		bounds = { top: -1104, bottom: 0 };
+		notify( [ { isIntersecting: true } ] );
+		assert.equal( away(), true );
+		bounds = { top: 153, bottom: 1257 };
+		notify( [ { isIntersecting: true } ] );
+		assert.equal( away(), false );
+	} finally {
+		dom.window.close();
+	}
+} );
