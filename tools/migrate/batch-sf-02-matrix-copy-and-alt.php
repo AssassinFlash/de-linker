@@ -343,6 +343,10 @@ function apply_copy( array $before ): void {
 		foreach ( $keys as $key => $rules ) {
 			$value = $next[ $id ][ $key ];
 			foreach ( $rules as $rule ) {
+				// SEOPress mirrors the document title when the social override is absent.
+				if ( 'inquiries' === $rule && null === $value && str_starts_with( $key, '_seopress_social_' ) ) {
+					continue;
+				}
 				if ( ! is_string( $value ) && 'inquiries' !== $rule ) {
 					throw new RuntimeException( esc_html( "Missing $key on post $id." ) );
 				}
