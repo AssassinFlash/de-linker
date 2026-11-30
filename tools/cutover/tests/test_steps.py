@@ -259,7 +259,11 @@ def _product_page(*nodes: object) -> str:
     return f'<html lang="de"><head>{blocks}</head><body></body></html>'
 
 
-_PRODUCT = {"@context": "https://schema.org", "@type": "Product", "name": "x"}
+_ITEM_PAGE = {
+    "@context": "https://schema.org",
+    "@type": ["ItemPage", "WebPage"],
+    "name": "x",
+}
 _WEBSITE = {"@context": "https://schema.org", "@type": "WebSite"}
 
 
@@ -313,7 +317,7 @@ class FilesystemTarget(Target):
                 200,
                 r"""<html lang="de"><script id="tv-legal-js">var svg='\u003csvg>';var space=/\s+/g;</script></html>""",
             )
-        return dict(plan.VERIFY_REDIRECTS).get(path, 200), _product_page(_PRODUCT)
+        return dict(plan.VERIFY_REDIRECTS).get(path, 200), _product_page(_ITEM_PAGE)
 
 
 def test_verify_gates_archive_and_rollback_checks_plugins_and_pages(
@@ -957,16 +961,10 @@ def test_the_deploy_installs_polylang_and_activates_the_three() -> None:
     assert plan.INSTALLED_PLUGINS == ("polylang", "cookie-law-info", "wp-consent-api")
 
 
-def test_the_product_pages_must_carry_exactly_one_product_node(tmp_path: Path) -> None:
-    """Both cases answer 200, so the status is not the check: the body is.
-
-    Two Product nodes — one of them claiming this company manufactures the
-    product — is what retiring the SEO plugin's own template exists to
-    prevent, and a `verify` that only counted entry points could not see it.
-    """
+def test_the_product_pages_must_carry_exactly_one_item_page(tmp_path: Path) -> None:
     statuses = _Pages.redirects_are_served()
     single = {
-        path: _product_page(_PRODUCT, _WEBSITE) for path in plan.VERIFY_PRODUCT_PATHS
+        path: _product_page(_ITEM_PAGE, _WEBSITE) for path in plan.VERIFY_PRODUCT_PATHS
     }
     result = steps.verify(_Pages(tmp_path, single, statuses), cache_buster="x")
     assert result.notes == []
@@ -976,11 +974,25 @@ def test_the_product_pages_must_carry_exactly_one_product_node(tmp_path: Path) -
     ]
 
     doubled = {
-        path: _product_page(_PRODUCT, _PRODUCT) for path in plan.VERIFY_PRODUCT_PATHS
+        path: _product_page(_ITEM_PAGE, _ITEM_PAGE)
+        for path in plan.VERIFY_PRODUCT_PATHS
     }
     result = steps.verify(_Pages(tmp_path, doubled, statuses), cache_buster="x")
     assert result.notes == [
         f"{path} carries 2 {plan.VERIFY_PRODUCT_TYPE} nodes, expected exactly 1"
+        for path in plan.VERIFY_PRODUCT_PATHS
+    ]
+
+
+@pytest.mark.parametrize("kind", ["Product", "ProductGroup"])
+def test_verify_rejects_retail_nodes(tmp_path: Path, kind: str) -> None:
+    body = _product_page({"@graph": [_ITEM_PAGE, {"mainEntity": {"@type": kind}}]})
+    pages = dict.fromkeys(plan.VERIFY_PRODUCT_PATHS, body)
+    result = steps.verify(
+        _Pages(tmp_path, pages, _Pages.redirects_are_served()), cache_buster="x"
+    )
+    assert result.notes == [
+        f"{path} carries 1 forbidden {kind} node(s)"
         for path in plan.VERIFY_PRODUCT_PATHS
     ]
 
@@ -992,7 +1004,7 @@ def test_the_product_pages_must_carry_exactly_one_product_node(tmp_path: Path) -
 def test_verify_rejects_missing_or_unslashed_legal_scripts(
     tmp_path: Path, body: str
 ) -> None:
-    pages = {path: _product_page(_PRODUCT) for path in plan.VERIFY_PRODUCT_PATHS}
+    pages = {path: _product_page(_ITEM_PAGE) for path in plan.VERIFY_PRODUCT_PATHS}
     pages["/privacy-policy/"] = body
     result = steps.verify(
         _Pages(tmp_path, pages, _Pages.redirects_are_served()), cache_buster="x"
@@ -1002,26 +1014,32 @@ def test_verify_rejects_missing_or_unslashed_legal_scripts(
     ]
 
 
-def test_one_block_can_hold_two_product_nodes(tmp_path: Path) -> None:
+def test_one_block_can_hold_two_item_pages(tmp_path: Path) -> None:
     """A `@graph` is one block; counting blocks would call that page a pass."""
-    graph = {"@context": "https://schema.org", "@graph": [_PRODUCT, _PRODUCT]}
-    assert steps.product_nodes(_product_page(graph)) == (2, 0)
-    assert steps.product_nodes(_product_page(_PRODUCT, _WEBSITE)) == (1, 0)
+    graph = {"@context": "https://schema.org", "@graph": [_ITEM_PAGE, _ITEM_PAGE]}
+    assert steps.product_nodes(_product_page(graph)) == (
+        {"ItemPage": 2, "WebPage": 2},
+        0,
+    )
+    assert steps.product_nodes(_product_page(_ITEM_PAGE, _WEBSITE)) == (
+        {"ItemPage": 1, "WebPage": 1, "WebSite": 1},
+        0,
+    )
     # The other nodes the site already emits are not the one under test.
-    assert steps.product_nodes(_product_page(_WEBSITE)) == (0, 0)
-    assert steps.product_nodes("<html lang='de'>no json-ld at all</html>") == (0, 0)
+    assert steps.product_nodes(_product_page(_WEBSITE)) == ({"WebSite": 1}, 0)
+    assert steps.product_nodes("<html lang='de'>no json-ld at all</html>") == ({}, 0)
 
 
 def test_the_block_is_found_however_the_script_tag_is_written() -> None:
     """The plugin writes the attribute; a check that assumed one spelling would miss it."""
-    node = json.dumps(_PRODUCT)
+    node = json.dumps(_ITEM_PAGE)
     for tag in (
         f'<script type="application/ld+json">{node}</script>',
         f"<script class='x' type='application/ld+json'>{node}</script>",
         f'<script TYPE="Application/LD+JSON" id="a">{node}</script>',
         f'<script type="application/ld+json" class="a" data-x="1">{node}</script>',
     ):
-        assert steps.product_nodes(tag) == (1, 0), tag
+        assert steps.product_nodes(tag) == ({"ItemPage": 1, "WebPage": 1}, 0), tag
 
 
 def test_a_block_that_does_not_parse_is_reported_not_read_as_zero(
@@ -1032,7 +1050,7 @@ def test_a_block_that_does_not_parse_is_reported_not_read_as_zero(
         '<html lang="de"><head><script type="application/ld+json">'
         '{"@type": Product}</script></head></html>'
     )
-    assert steps.product_nodes(broken) == (0, 1)
+    assert steps.product_nodes(broken) == ({}, 1)
     pages = dict.fromkeys(plan.VERIFY_PRODUCT_PATHS, broken)
     result = steps.verify(
         _Pages(tmp_path, pages, _Pages.redirects_are_served()), cache_buster="x"

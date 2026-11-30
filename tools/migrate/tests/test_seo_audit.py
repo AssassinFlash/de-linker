@@ -183,14 +183,29 @@ def test_rendered_metadata_duplicates_and_bounds() -> None:
         "<title>A &amp; B</title><meta name='description' content='Check the manufacturer’s documents'>",
     )
     assert fields["title"] == "A & B"
-    product = replace(page(url), title="x" * 66, description=fields["description"])
-    other = replace(page(url + "other/"), title=product.title, description="x" * 158)
+    graph = (
+        {"@graph": [{"@type": ["ItemPage", "WebPage"]}, {"@type": "BreadcrumbList"}]},
+    )
+    product = replace(
+        page(url, jsonld=graph), title="x" * 66, description=fields["description"]
+    )
+    other = replace(
+        page(url + "other/", jsonld=graph), title=product.title, description="x" * 158
+    )
     result = audit_module.audit({url: product, other.url: other}, {})
     kinds = [item.kind for item in result.findings]
     assert kinds.count("duplicate-title") == 1
     assert kinds.count("title-length") == 2
     assert kinds.count("description-length") == 1
     assert kinds.count("description-boilerplate") == 1
+
+
+def test_product_pages_require_item_page_and_breadcrumbs() -> None:
+    for path in ("/product/model/", "/de/produkt/modell/"):
+        assert audit_module.required_types("https://de-linker.com" + path) == {
+            "ItemPage",
+            "BreadcrumbList",
+        }
 
 
 def test_graph_and_organization_scope() -> None:

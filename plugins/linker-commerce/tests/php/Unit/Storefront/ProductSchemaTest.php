@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Storefront;
 
+use Linker\Commerce\Products\Publication;
+use Linker\Commerce\Products\Publication\EvidenceBindings;
 use Linker\Commerce\Storefront\ProductSchema;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
@@ -16,7 +18,7 @@ use WC_Product;
 use WP_Mock;
 
 /**
- * Tests for ProductSchema: the Product node carries the product's own facts,
+ * Tests for ProductSchema: the equipment node carries the product's own facts,
  * never a price, and an unknown fact is left out rather than guessed.
  *
  * @covers \Linker\Commerce\Storefront\ProductSchema
@@ -75,8 +77,11 @@ final class ProductSchemaTest extends TestCase {
 
 	private const PRODUCT = 6521;
 
-	/** Public Woo record used by the structured data consumer. */
-	private function schema(): ProductSchema {
+	/** Public Woo record used by the structured data consumer.
+	 *
+	 * @param array<int,array<string,mixed>> $documents Authorized documents.
+	 */
+	private function schema( array $documents = array() ): ProductSchema {
 		return new ProductSchema(
 			array(
 				'source_revision' => 'product-schema-test',
@@ -89,7 +94,7 @@ final class ProductSchemaTest extends TestCase {
 						'brand'                => 'GoodWe',
 					),
 				),
-				'documents'       => array(),
+				'documents'       => $documents,
 			)
 		);
 	}
@@ -101,7 +106,7 @@ final class ProductSchemaTest extends TestCase {
 		parent::setUp();
 		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
 		WP_Mock::userFunction( 'get_post_meta' )->with( self::PRODUCT, '_tv_legacy_acf_json', true )->andReturn( '' );
-		WP_Mock::userFunction( 'get_post_meta' )->with( self::PRODUCT, '_tv_b2b_figures', true )->andReturn( '' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( self::PRODUCT, '_tv_b2b_figures', true )->andReturn( '' )->byDefault();
 		WP_Mock::userFunction( 'get_post_meta' )->with( self::PRODUCT, \Linker\Commerce\Products\Publication\CompatibilityClaims::META_KEY, true )->andReturn( '' );
 		WP_Mock::userFunction( 'get_the_terms' )->with( self::PRODUCT, 'pa_application' )->andReturn( false );
 		WP_Mock::userFunction( 'get_the_terms' )->with( self::PRODUCT, 'pa_phase' )->andReturn( false );
@@ -201,38 +206,72 @@ final class ProductSchemaTest extends TestCase {
 	 * gives it. The values are the ones the live page carries today.
 	 */
 	public function test_the_block_carries_the_products_own_facts(): void {
-		$schema = $this->schema();
-		$data   = $schema->data( $this->product() );
+		$document = array(
+			'product_ids'      => array( self::PRODUCT ),
+			'document_id'      => 'datasheet',
+			'blob_sha256'      => 'fixture',
+			'aliases'          => array(),
+			'citation_aliases' => array( 'gw51.pdf' ),
+			'url'              => 'https://de-linker.com/gw51.pdf',
+			'title'            => 'Battery data sheet',
+			'type'             => 'datasheet',
+			'lang'             => 'EN',
+		);
+		$rating   = array(
+			'value'    => 5.12,
+			'unit'     => 'kWh',
+			'citation' => array( 'doc' => 'gw51.pdf' ),
+		);
+		WP_Mock::userFunction( 'get_post_meta' )->with( self::PRODUCT, '_tv_b2b_figures', true )->andReturn( array( 'rated_energy_kwh' => $rating ) );
+		WP_Mock::userFunction( 'get_post_meta' )->with( self::PRODUCT, EvidenceBindings::META_KEY, true )->andReturn(
+			array(
+				'rated_energy_kwh' => array(
+					'figure_revision' => Publication::figure_revision( $rating ),
+					'document_id'     => $document['document_id'],
+					'blob_sha256'     => $document['blob_sha256'],
+				),
+			)
+		);
+		$schema  = $this->schema( array( $document ) );
+		$product = $this->product();
+		$facts   = $schema->facts( $product );
+		$data    = $schema->data( $product );
 
-		$this->assertSame( 'https://schema.org', $data['@context'] );
-		$this->assertSame( 'Product', $data['@type'] );
-		$this->assertSame( 'https://de-linker.com/product/gw51/#product', $data['@id'] );
-		$this->assertSame( array( '@id' => 'https://de-linker.com/product/gw51/#webpage' ), $data['mainEntityOfPage'] );
-		$this->assertSame( 'GW5.1-BAT-D-G21', $data['mpn'] );
-		$this->assertSame( 'en', $data['inLanguage'] );
-		$this->assertArrayNotHasKey( 'gtin', $data );
-
-		$this->assertSame( 'GoodWe GW5.1-BAT-D-G21 (ESA battery module, 5.12 kWh)', $data['name'] );
-		$this->assertSame( 'https://de-linker.com/product/gw51/', $data['url'] );
-		$this->assertSame( 'DLK-GOODWE-GW51BATDG21', $data['sku'] );
+		$this->assertEqualsCanonicalizing( array( 'name', 'description', 'url', 'sku', 'mpn', 'brand', 'model', 'category', 'image', 'subjectOf', 'additionalProperty' ), array_keys( $facts ) );
 		$this->assertSame(
 			array(
 				'@type' => 'Brand',
 				'name'  => 'GoodWe',
 			),
-			$data['brand']
+			$facts['brand']
 		);
-		$this->assertSame(
-			array(
-				'@type' => 'Organization',
-				'name'  => 'GoodWe',
-			),
-			$data['manufacturer']
-		);
-		$this->assertSame( 'GW5.1-BAT-D-G21', $data['model'] );
-		$this->assertSame( 'Home Storage', $data['category'] );
+		$this->assertSame( 'https://schema.org', $data['@context'] );
+		$this->assertSame( 'Thing', $data['@type'] );
+		$this->assertSame( 'https://de-linker.com/product/gw51/#product', $data['@id'] );
+		$this->assertSame( 'https://de-linker.com/product/gw51/', $data['mainEntityOfPage'] );
+		$this->assertSame( 'GoodWe GW5.1-BAT-D-G21 (ESA battery module, 5.12 kWh)', $data['name'] );
+		$this->assertSame( $data['mainEntityOfPage'], $data['url'] );
 		$this->assertStringContainsString( '5.12 kWh', $data['description'] );
 		$this->assertSame( 'https://de-linker.com/full.png', $data['image'] );
+		$this->assertSame( 'DigitalDocument', $data['subjectOf'][0]['@type'] );
+		$this->assertSame( $document['url'], $data['subjectOf'][0]['url'] );
+		$this->assertSame( 'en', $data['subjectOf'][0]['inLanguage'] );
+		$this->assertSame( $facts['subjectOf'], $data['subjectOf'] );
+		$identifiers = array_column( $data['identifier'], null, 'propertyID' );
+		foreach ( array(
+			'sku'      => 'DLK-GOODWE-GW51BATDG21',
+			'mpn'      => 'GW5.1-BAT-D-G21',
+			'brand'    => 'GoodWe',
+			'model'    => 'GW5.1-BAT-D-G21',
+			'category' => 'Home Storage',
+		) as $id => $value ) {
+			$this->assertSame( 'PropertyValue', $identifiers[ $id ]['@type'] );
+			$this->assertSame( $value, $identifiers[ $id ]['value'] );
+		}
+		$nominal = array_column( $facts['additionalProperty'], null, 'name' )['Nominal battery energy'];
+		$this->assertSame( 5.12, $nominal['value'] );
+		$this->assertContains( $nominal, $data['identifier'] );
+		$this->assertEqualsCanonicalizing( array( '@context', '@type', '@id', 'mainEntityOfPage', 'name', 'url', 'description', 'image', 'subjectOf', 'identifier' ), array_keys( $data ) );
 		$this->assertConditionsMet();
 	}
 
@@ -272,7 +311,7 @@ final class ProductSchemaTest extends TestCase {
 	 */
 	public function test_a_missing_fact_is_left_out_rather_than_emptied(): void {
 		$schema = $this->schema();
-		$data   = $schema->data( $this->product( sku: '', model: array(), image: 0, category: array() ) );
+		$data   = $schema->facts( $this->product( sku: '', model: array(), image: 0, category: array() ) );
 
 		$this->assertArrayNotHasKey( 'sku', $data );
 		$this->assertArrayNotHasKey( 'model', $data );
@@ -289,7 +328,7 @@ final class ProductSchemaTest extends TestCase {
 	 */
 	public function test_a_product_without_a_brand_says_nothing_about_a_brand(): void {
 		$schema = $this->schema();
-		$data   = $schema->data( $this->product( brand: array() ) );
+		$data   = $schema->facts( $this->product( brand: array() ) );
 
 		$this->assertArrayNotHasKey( 'brand', $data );
 		$this->assertArrayNotHasKey( 'manufacturer', $data );
@@ -358,9 +397,9 @@ final class ProductSchemaTest extends TestCase {
 	}
 
 	/**
-	 * The product and its group are separate blocks sharing a group identity.
+	 * The product emitter contributes one equipment node to the unified graph.
 	 */
-	public function test_a_product_page_prints_a_product_and_its_group(): void {
+	public function test_a_product_page_prints_one_equipment_node(): void {
 		WP_Mock::expectAction( 'litespeed_tag_add', 'PT.product' );
 		WP_Mock::userFunction(
 			'is_singular',
@@ -383,18 +422,10 @@ final class ProductSchemaTest extends TestCase {
 		( $this->schema() )->print_block();
 		$printed = (string) ob_get_clean();
 
-		$this->assertSame( 2, substr_count( $printed, 'type="application/ld+json"' ) );
-		preg_match_all( '~<script type="application/ld\+json">(.*?)</script>~s', $printed, $scripts );
-		list( $node, $group ) = array_map( static fn( $json ) => json_decode( $json, true ), $scripts[1] );
-		$this->assertSame( 'ProductGroup', $group['@type'] );
-		$this->assertSame( $group['@id'], $node['inProductGroupWithID'] );
-		$this->assertSame( $group['productGroupID'], $node['isVariantOf']['@id'] );
-		$this->assertSame( $node['sku'], $group['hasVariant'][0]['sku'] );
-		$this->assertArrayNotHasKey( 'variesBy', $group );
-		$this->assertArrayNotHasKey( 'url', $group );
-		$this->assertArrayNotHasKey( '@type', $group['hasVariant'][0] );
-		$this->assertStringStartsWith( '<script type="application/ld+json">', $printed );
-		$this->assertStringContainsString( '"@type":"Product"', $printed );
+		$this->assertSame( 1, substr_count( $printed, 'type="application/ld+json"' ) );
+		$this->assertStringContainsString( '"@type":"Thing"', $printed );
+		$this->assertStringNotContainsString( '"ProductGroup"', $printed );
+		$this->assertStringNotContainsString( '"Product"', $printed );
 		$this->assertConditionsMet();
 	}
 

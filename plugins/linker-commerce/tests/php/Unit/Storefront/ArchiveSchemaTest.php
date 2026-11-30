@@ -196,6 +196,13 @@ final class ArchiveSchemaTest extends TestCase {
 		$this->assertCount( 3, $items );
 		$this->assertSame( 'Wechselrichter', $items[2]['name'] );
 		$this->assertSame( 'https://de-linker.com/de/produkt-kategorie/wechselrichter/', $items[2]['item'] );
+		ob_start();
+		$schema->print_block();
+		$printed = (string) ob_get_clean();
+		preg_match_all( '~<script type="application/ld\+json">(.*?)</script>~s', $printed, $matches );
+		$nodes = array_map( static fn( $json ) => json_decode( $json, true ), $matches[1] );
+		$this->assertSame( array( 'CollectionPage', 'BreadcrumbList', 'FAQPage' ), array_column( $nodes, '@type' ) );
+		$this->assertStringNotContainsString( '"ProductGroup"', $printed );
 		$this->assertConditionsMet();
 	}
 

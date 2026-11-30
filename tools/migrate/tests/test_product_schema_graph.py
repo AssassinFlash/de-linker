@@ -1,4 +1,4 @@
-"""The product audit reads product, series and site identity from a single graph."""
+"""The product audit reads equipment and site identity from a single graph."""
 
 from __future__ import annotations
 
@@ -30,28 +30,36 @@ def test_reads_website_name_from_graph() -> None:
         assert checker.site_name("https://example.org") == "Linker"
 
 
-def test_product_and_group_must_share_one_graph_without_site_organization() -> None:
+def test_equipment_graph_contract() -> None:
     url = "https://example.org/product/test/"
-    model = {"sku": "S", "name": "Model", "url": url, "@id": url + "#product"}
-    group = {
-        "@type": "ProductGroup",
-        "@id": "#series",
-        "productGroupID": "#series",
-        "hasVariant": [model],
+    page = {"@type": ["ItemPage", "WebPage"], "mainEntity": {"@id": url + "#product"}}
+    brand = {"@type": "PropertyValue", "propertyID": "brand", "value": "Manufacturer"}
+    sku = {"@type": "PropertyValue", "propertyID": "sku", "value": "S"}
+    thing = {
+        "@type": "Thing",
+        "@id": url + "#product",
+        "mainEntityOfPage": url,
+        "identifier": [brand, sku],
     }
-    product = {
-        "@type": "Product",
-        **model,
-        "brand": {"@type": "Brand", "name": "Manufacturer"},
-        "inProductGroupWithID": "#series",
-        "isVariantOf": {"@id": "#series"},
-    }
+    crumb = {"@type": "BreadcrumbList"}
+
+    def graph(*nodes: object) -> str:
+        return html({"@graph": [page, crumb, *nodes]})
+
     for body, valid in (
-        (html({"@graph": [product, group]}), True),
-        (html(product, group), False),
-        (html({"@graph": [product, group, {"@type": "Organization"}]}), False),
-        (html({"@graph": [product, product, group]}), False),
-        (html({"@graph": [product, {**group, "url": url}]}), False),
+        (graph(thing), True),
+        (html(page, thing, crumb), False),
+        (graph(thing) + '<script type="application/ld+json">{</script>', False),
+        (graph(thing, {"@type": "Product", "brand": "Linker"}), False),
+        (graph({**thing, "subjectOf": {"@type": ["ProductGroup"]}}), False),
+        (graph(thing, {"@type": "Organization"}), False),
+        (graph(thing, {"offers": {"price": 0}}), False),
+        (graph({**thing, "identifier": [{**brand, "value": "lInKeR"}, sku]}), False),
+        (graph({**thing, "identifier": [brand]}), False),
+        (graph({**thing, "mainEntityOfPage": {"@id": url + "#webpage"}}), False),
+        (graph(thing, thing), False),
+        (graph(thing, page), False),
+        (html({"@graph": [{**page, "mainEntity": url}, thing]}), False),
     ):
         with patch.object(checker, "fetch", return_value=(200, body)):
             passed, message = checker.check(

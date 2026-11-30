@@ -133,25 +133,25 @@ export function measureProduct({ state, live }) {
 	if (document.querySelectorAll('script[type="application/ld+json"]').length !== 1)
 		issues.push('Expected one unified JSON-LD graph');
 	const graph = JSON.parse(document.querySelector('head #linker-schema-graph').textContent)['@graph'];
-	const products = graph.filter((node) => node['@type'] === 'Product'),
-		groups = graph.filter((node) => node['@type'] === 'ProductGroup');
-	const product = products[0],
-		group = groups[0];
+	const types = (node) => (Array.isArray(node['@type']) ? node['@type'] : [node['@type']]);
+	if (graph.some((node) => types(node).some((type) => type === 'Product' || type === 'ProductGroup')))
+		issues.push('Retail Product or ProductGroup leaked into public JSON-LD');
 	const url = location.href;
+	const webpage = graph.find((node) => types(node).includes('ItemPage'));
+	const entity = graph.find((node) => node['@type'] === 'Thing' && node['@id'] === url + '#product');
+	const sku = entity?.identifier?.find((p) => p.propertyID === 'sku')?.value;
+	const productName = entity?.name;
 	if (
-		products.length !== 1 ||
-		groups.length !== 1 ||
-		!product.sku ||
-		!product.name ||
-		product.url !== url ||
-		product['@id'] !== url + '#product' ||
-		!root.querySelector('.pdp-sku').textContent.trim().endsWith(product.sku) ||
-		!group['@id'] ||
-		product.isVariantOf?.['@id'] !== group['@id'] ||
-		!group.hasVariant?.some((v) => v.sku === product.sku && v.url === url)
+		!webpage ||
+		!entity ||
+		webpage.mainEntity?.['@id'] !== entity['@id'] ||
+		entity.mainEntityOfPage !== url ||
+		!sku ||
+		!productName ||
+		entity.url !== url ||
+		!root.querySelector('.pdp-sku').textContent.trim().endsWith(sku)
 	)
-		issues.push('Product and ProductGroup identity mismatch');
-	if (group?.hasVariant?.length > 1 && !matrices.length) issues.push('Missing model series table');
+		issues.push('Equipment ItemPage and Thing identity mismatch');
 	if (
 		/"(?:offers|price|priceCurrency|lowPrice|highPrice|priceSpecification)"\s*:/i.test(JSON.stringify(graph))
 	)
@@ -164,8 +164,8 @@ export function measureProduct({ state, live }) {
 		matrices,
 		rawDimensions,
 		brokenImages,
-		sku: product?.sku,
-		productName: product?.name,
+		sku,
+		productName,
 		issues,
 	};
 }

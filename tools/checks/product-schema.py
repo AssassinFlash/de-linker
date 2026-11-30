@@ -1,20 +1,5 @@
 #!/usr/bin/env python3
-"""A product page carries exactly one Product node, and it is the product's.
-
-The page graph carries one Product and its matching ProductGroup.
-
-1. Count: the page's JSON-LD holds exactly one schema.org `Product` node.
-   Blocks are not the count — a single `@graph` holds two contradictory nodes
-   as readily as two blocks do — and a block that does not parse is a failure,
-   not a zero. Two nodes is the failure this check exists for: SEOPress PRO's
-   stored product template (`seopress_schemas`, rule `post_type equal product`)
-   says every product is made by this company, and this tree emits the real
-   one beside it.
-
-2. Identity: that node's `brand` is not the site name, and it carries a `sku`.
-   The stored template's brand is the site name ("Linker") and it has no sku;
-   the node this tree emits carries the manufacturer's name and the product's
-   sku. A page with one node that is still the stored template fails here.
+"""Check the unified product page graph, equipment identity and quotation-only fields.
 
 Discovery uses the public Store API, so the script runs against any instance
 of this snapshot family without a fixture: the default page is the first
@@ -39,6 +24,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 
 # WordPress writes the type attribute quoted and in either style, and not
 # always first, so neither is assumed here.
@@ -47,7 +33,14 @@ LD_JSON = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 
-PRODUCT = "Product"
+COMMERCIAL_KEYS = {
+    "offers",
+    "price",
+    "priceCurrency",
+    "lowPrice",
+    "highPrice",
+    "priceSpecification",
+}
 TIMEOUT = 30
 
 
@@ -80,22 +73,20 @@ def fetch_json(url: str) -> object | None:
     return parsed
 
 
-def product_nodes(value: object) -> list[dict[str, object]]:
-    """Every schema.org Product node in one parsed JSON-LD value."""
-    if isinstance(value, list):
-        found: list[dict[str, object]] = []
+def objects(value: object) -> Iterator[dict[str, object]]:
+    """Walk all objects, including nodes embedded in graph properties."""
+    if isinstance(value, dict):
+        yield value
+        for item in value.values():
+            yield from objects(item)
+    elif isinstance(value, list):
         for item in value:
-            found.extend(product_nodes(item))
-        return found
-    if not isinstance(value, dict):
-        return []
-    found = []
-    types = value.get("@type")
-    if types == PRODUCT or (isinstance(types, list) and PRODUCT in types):
-        found.append(value)
-    for item in value.values():
-        found.extend(product_nodes(item))
-    return found
+            yield from objects(item)
+
+
+def has_type(node: dict[str, object], kind: str) -> bool:
+    types = node.get("@type")
+    return types == kind or (isinstance(types, list) and kind in types)
 
 
 def graph_nodes(value: object) -> list[dict[str, object]]:
@@ -106,22 +97,6 @@ def graph_nodes(value: object) -> list[dict[str, object]]:
         return []
     graph = value.get("@graph")
     return graph_nodes(graph) if isinstance(graph, list) else [value]
-
-
-def brand_name(node: dict[str, object]) -> str:
-    """The brand a Product node claims, as text. Absent is an empty string."""
-    brand = node.get("brand")
-    if isinstance(brand, str):
-        return brand.strip()
-    if isinstance(brand, dict):
-        name = brand.get("name")
-        return name.strip() if isinstance(name, str) else ""
-    return ""
-
-
-def sku_of(node: dict[str, object]) -> str:
-    sku = node.get("sku")
-    return sku.strip() if isinstance(sku, str) else ""
 
 
 def site_name(base: str) -> str | None:
@@ -191,81 +166,41 @@ def check(base: str, path: str, name: str) -> tuple[bool, str]:
         or not isinstance(blocks[0].get("@graph"), list)
     ):
         return False, f"{path}: expected 1 unified @graph JSON-LD block"
-    entities = graph_nodes(blocks[0])
-    nodes = product_nodes(blocks[0])
-    if len(nodes) != 1:
-        brands = ", ".join(brand_name(node) or "?" for node in nodes) or "none"
+    nodes = list(objects(blocks[0]))
+    for item in nodes:
+        for kind in ("Product", "ProductGroup", "Organization"):
+            if has_type(item, kind):
+                return False, f"{path}: unexpected {kind} node"
+        commercial = COMMERCIAL_KEYS.intersection(item)
+        if commercial:
+            return False, f"{path}: commercial fields: {', '.join(sorted(commercial))}"
+    pages = [item for item in nodes if has_type(item, "ItemPage")]
+    entity_id = url + "#product"
+    if len(pages) != 1 or pages[0].get("mainEntity") != {"@id": entity_id}:
+        return False, f"{path}: expected one ItemPage pointing to {entity_id}"
+    equipment = [
+        item
+        for item in nodes
+        if item.get("@type") == "Thing" and item.get("@id") == entity_id
+    ]
+    if len(equipment) != 1 or equipment[0].get("mainEntityOfPage") != url:
+        return False, f"{path}: expected one equipment Thing pointing to the page URL"
+    identifiers = equipment[0].get("identifier")
+    values = {
+        prop.get("propertyID"): prop["value"].strip()
+        for prop in (identifiers if isinstance(identifiers, list) else [])
+        if isinstance(prop, dict)
+        and prop.get("@type") == "PropertyValue"
+        and isinstance(prop.get("propertyID"), str)
+        and isinstance(prop.get("value"), str)
+    }
+    brand, sku = values.get("brand", ""), values.get("sku", "")
+    if not brand or brand.casefold() == name.casefold() or not sku:
         return (
             False,
-            f"{path}: {len(nodes)} Product node(s) (brand: {brands}), expected 1",
+            f"{path}: invalid equipment identifiers: brand={brand!r}, sku={sku!r}",
         )
-    node = nodes[0]
-    brand = brand_name(node)
-    sku = sku_of(node)
-    problems: list[str] = []
-    if "offers" in node:
-        problems.append("quotation-only product has an offer")
-    if re.search(
-        r'"(?:price|priceCurrency|lowPrice|highPrice|priceSpecification)"\s*:',
-        json.dumps(node),
-        re.I,
-    ):
-        problems.append("price data in the public Product node")
-    for item in entities:
-        declared = item.get("@type")
-        if (
-            declared == "Organization"
-            or isinstance(declared, list)
-            and "Organization" in declared
-        ):
-            problems.append("duplicate Organization node on inner page")
-            break
-    groups = [item for item in entities if item.get("@type") == "ProductGroup"]
-    if len(groups) != 1:
-        problems.append(f"{len(groups)} ProductGroup nodes, expected 1")
-    else:
-        group = groups[0]
-        group_id = node.get("inProductGroupWithID")
-        if (
-            not group_id
-            or group.get("@id") != group_id
-            or group.get("productGroupID") != group_id
-            or node.get("isVariantOf") != {"@id": group_id}
-        ):
-            problems.append("ProductGroup identity mismatch")
-        if "url" in group or re.search(
-            r'"(?:offers|price|priceCurrency|availability)"\s*:',
-            json.dumps([node, group]),
-        ):
-            problems.append("ProductGroup URL or commercial data")
-        members = group.get("hasVariant")
-        if (
-            not isinstance(members, list)
-            or not members
-            or any(
-                not isinstance(row, dict)
-                or set(row) != {"@id", "name", "sku", "url"}
-                or not all(row.values())
-                or row["@id"] != str(row["url"]) + "#product"
-                for row in members
-            )
-        ):
-            problems.append("invalid variant references")
-        elif not any(
-            row["sku"] == sku and row["@id"] == node.get("@id") for row in members
-        ):
-            problems.append("current model missing from hasVariant")
-        elif (len(members) > 1) != bool(group.get("variesBy")):
-            problems.append("variesBy does not match the series size")
-    if not brand:
-        problems.append("brand is missing")
-    elif brand.casefold() == name.casefold():
-        problems.append(f"brand is the site name ({brand!r})")
-    if not sku:
-        problems.append("sku is missing")
-    if problems:
-        return False, f"{path}: 1 Product node, " + "; ".join(problems)
-    return True, f"{path}: 1 Product node, brand={brand}, sku={sku}"
+    return True, f"{path}: 1 ItemPage, 1 equipment Thing, brand={brand}, sku={sku}"
 
 
 def main() -> int:

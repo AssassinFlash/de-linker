@@ -47,15 +47,12 @@ final class ArchiveSchema {
 	}
 
 	/**
-	 * Prints the two blocks, or nothing when this request is not the catalogue.
+	 * Prints the catalogue collection, breadcrumbs and optional FAQ.
 	 */
 	public function print_block(): void {
 		$blocks = array( $this->collection(), $this->breadcrumb() );
 		if ( $blocks[0] ) {
 			$blocks[] = $this->faq();
-			foreach ( ProductGroupIndex::archive_groups() as $id ) {
-				$blocks[] = ProductGroupIndex::current()->schema( $id );
-			}
 		}
 		$this->print_blocks( $blocks );
 	}
