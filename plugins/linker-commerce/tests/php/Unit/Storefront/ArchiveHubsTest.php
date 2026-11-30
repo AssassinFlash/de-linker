@@ -44,6 +44,13 @@ final class ArchiveHubsTest extends TestCase {
 				$hub  = ArchiveHubs::for_term( $term, $lang );
 				$this->assertNotNull( $hub );
 				$this->assertSame( $pair[ $lang ]['h1'], $hub['h1'] );
+				if ( 'product_cat' === $term->taxonomy ) {
+					$title = ArchiveHubs::seo_title( $hub );
+					$this->assertGreaterThanOrEqual( 45, mb_strlen( $title ) );
+						$this->assertLessThanOrEqual( 58, mb_strlen( $title ) );
+					$this->assertStringEndsWith( ' | Linker', $title );
+					$this->assertDoesNotMatchRegularExpression( '/wholesal|distributor|supplier|gro[ßs]s?h[aä]ndl|gro[ßs]s?handel/iu', $title );
+				}
 				$this->assertSame( $pair[ $lang ]['eyebrow'], $hub['eyebrow'] );
 				$this->assertLessThanOrEqual( 160, mb_strlen( ArchiveHubs::meta_description( $hub ) ) );
 				$paragraphs = ArchiveHubs::hero_paragraphs( $hub['hero_lead'] );

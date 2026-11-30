@@ -1,0 +1,183 @@
+{
+  "CB2-100.3-HV5": {
+    "en": "SAJ CB2-100.3-HV5 – 100.3 kWh LFP Battery Cabinet | Linker",
+    "de": "SAJ CB2-100.3-HV5 – 100,3 kWh C&I LFP-Speicher | Linker"
+  },
+  "CB2-57.3-HV5": {
+    "en": "SAJ CB2-57.3-HV5 – 57.3 kWh LFP Battery Cabinet | Linker",
+    "de": "SAJ CB2-57.3-HV5 – 57,3 kWh C&I LFP-Speicher | Linker"
+  },
+  "CB2-71.6-HV5": {
+    "en": "SAJ CB2-71.6-HV5 – 71.6 kWh LFP Battery Cabinet | Linker",
+    "de": "SAJ CB2-71.6-HV5 – 71,6 kWh C&I LFP-Speicher | Linker"
+  },
+  "CB2-85.9-HV5": {
+    "en": "SAJ CB2-85.9-HV5 – 85.9 kWh LFP Battery Cabinet | Linker",
+    "de": "SAJ CB2-85.9-HV5 – 85,9 kWh C&I LFP-Speicher | Linker"
+  },
+  "CHS2-29.9K-T4-X": {
+    "en": "SAJ CHS2-29.9K-T4-X – 29.999 kW LFP All-in-One | Linker",
+    "de": "SAJ CHS2-29.9K-T4-X – 29,999 kW All-in-One LFP | Linker"
+  },
+  "CHS2-30K-T4-X": {
+    "en": "SAJ CHS2-30K-T4-X – 30 kW LFP All-in-One ESS | Linker",
+    "de": "SAJ CHS2-30K-T4-X – 30 kW LFP-Komplettspeicher | Linker"
+  },
+  "CHS2-50K-T6-X": {
+    "en": "SAJ CHS2-50K-T6-X – 50 kW LFP All-in-One ESS | Linker",
+    "de": "SAJ CHS2-50K-T6-X – 50 kW LFP-Komplettspeicher | Linker"
+  },
+  "DTSU666": {
+    "en": "Chint DTSU666 – 80 A 3-Phase DIN Smart Meter | Linker",
+    "de": "Chint DTSU666 – 80 A Drehstrom-Smart-Meter | Linker"
+  },
+  "GM330": {
+    "en": "GoodWe GM330 – 3-Phase CT Smart Energy Meter | Linker",
+    "de": "GoodWe GM330 – Dreiphasen-CT-Smart-Meter | Linker"
+  },
+  "GMK330": {
+    "en": "GoodWe GMK330 – 120 A 3-Phase CT Smart Meter | Linker",
+    "de": "GoodWe GMK330 – 120 A Drehstrom-Smart-Meter | Linker"
+  },
+  "GW100K-ET-G10": {
+    "de": "GoodWe GW100K-ET-G10 – Hybridwechselrichter | Linker"
+  },
+  "GW100K-ETR-G10": {
+    "de": "GoodWe GW100K-ETR-G10 – Hybridwechselrichter | Linker"
+  },
+  "GW110K-ETR-G10": {
+    "de": "GoodWe GW110K-ETR-G10 – Hybridwechselrichter | Linker"
+  },
+  "GW112.6-BAT-AC-G10": {
+    "en": "GoodWe GW112.6-BAT-AC-G10 – C&I LFP Battery | Linker",
+    "de": "GoodWe GW112.6-BAT-AC-G10 – C&I LFP-Speicher | Linker"
+  },
+  "GW124.99K-ETR-G10": {
+    "en": "GoodWe GW124.99K-ETR-G10 – C&I Hybrid Inverter | Linker"
+  },
+  "GW125/261-ESA-LCN-G10": {
+    "en": "GoodWe GW125/261-ESA-LCN-G10 – LFP All-in-One | Linker",
+    "de": "GoodWe GW125/261-ESA-LCN-G10 – LFP-Speicher | Linker"
+  },
+  "GW125K-ETR-G10": {
+    "de": "GoodWe GW125K-ETR-G10 – Hybridwechselrichter | Linker"
+  },
+  "GW208.9-BAT-LC-G10": {
+    "en": "GoodWe GW208.9-BAT-LC-G10 – C&I LFP Battery | Linker",
+    "de": "GoodWe GW208.9-BAT-LC-G10 – C&I LFP-Speicher | Linker"
+  },
+  "GW208.9-BAT-LCD-G10": {
+    "en": "GoodWe GW208.9-BAT-LCD-G10 – C&I LFP Battery | Linker",
+    "de": "GoodWe GW208.9-BAT-LCD-G10 – LFP-Speicher | Linker"
+  },
+  "GW261.2-BAT-LCD-G10": {
+    "en": "GoodWe GW261.2-BAT-LCD-G10 – C&I LFP Battery | Linker",
+    "de": "GoodWe GW261.2-BAT-LCD-G10 – LFP-Speicher | Linker"
+  },
+  "GW29.999K-ETA-G20": {
+    "en": "GoodWe GW29.999K-ETA-G20 – Hybrid Inverter | Linker"
+  },
+  "GW3.6K-EHA-G20": {
+    "de": "GoodWe GW3.6K-EHA-G20 – Hybridwechselrichter | Linker"
+  },
+  "GW3K-EHA-G20": {
+    "en": "GoodWe GW3K-EHA-G20 – 3 kW 1-Ph Hybrid Inverter | Linker"
+  },
+  "GW5.1-BAT-D-G20": {
+    "en": "GoodWe GW5.1-BAT-D-G20 – 5.12 kWh LFP Battery | Linker",
+    "de": "GoodWe GW5.1-BAT-D-G20 – 5,12 kWh LFP-Speicher | Linker"
+  },
+  "GW5.1-BAT-D-G21": {
+    "en": "GoodWe GW5.1-BAT-D-G21 – 5.12 kWh LFP Battery | Linker",
+    "de": "GoodWe GW5.1-BAT-D-G21 – 5,12 kWh LFP-Speicher | Linker"
+  },
+  "GW5K-EHA-G20": {
+    "en": "GoodWe GW5K-EHA-G20 – 5 kW 1-Ph Hybrid Inverter | Linker"
+  },
+  "GW5K-ETA-G20": {
+    "en": "GoodWe GW5K-ETA-G20 – 5 kW Hybrid Inverter | Linker"
+  },
+  "GW6.0-BAT-D-G20": {
+    "en": "GoodWe GW6.0-BAT-D-G20 – 6.0 kWh LFP Battery | Linker",
+    "de": "GoodWe GW6.0-BAT-D-G20 – 6,0 kWh LFP-Speicher | Linker"
+  },
+  "GW61.4-BAT-AC-G10": {
+    "en": "GoodWe GW61.4-BAT-AC-G10 – C&I LFP Battery | Linker",
+    "de": "GoodWe GW61.4-BAT-AC-G10 – C&I LFP-Speicher | Linker"
+  },
+  "GW6K-EHA-G20": {
+    "en": "GoodWe GW6K-EHA-G20 – 6 kW 1-Ph Hybrid Inverter | Linker"
+  },
+  "GW6K-ETA-G20": {
+    "en": "GoodWe GW6K-ETA-G20 – 6 kW Hybrid Inverter | Linker"
+  },
+  "GW8.3-BAT-D-G20": {
+    "en": "GoodWe GW8.3-BAT-D-G20 – 8.32 kWh LFP Battery | Linker",
+    "de": "GoodWe GW8.3-BAT-D-G20 – 8,32 kWh LFP-Speicher | Linker"
+  },
+  "GW8.3-BAT-D-G21": {
+    "en": "GoodWe GW8.3-BAT-D-G21 – 8.32 kWh LFP Battery | Linker",
+    "de": "GoodWe GW8.3-BAT-D-G21 – 8,32 kWh LFP-Speicher | Linker"
+  },
+  "GW80K-ETR-G10": {
+    "en": "GoodWe GW80K-ETR-G10 – 80 kW Hybrid Inverter | Linker"
+  },
+  "GW8K-EHA-G20": {
+    "en": "GoodWe GW8K-EHA-G20 – 8 kW 1-Ph Hybrid Inverter | Linker"
+  },
+  "GW8K-ETA-G20": {
+    "en": "GoodWe GW8K-ETA-G20 – 8 kW Hybrid Inverter | Linker"
+  },
+  "GW9.0-BAT-D-G20": {
+    "en": "GoodWe GW9.0-BAT-D-G20 – 9.0 kWh LFP Battery | Linker",
+    "de": "GoodWe GW9.0-BAT-D-G20 – 9,0 kWh LFP-Speicher | Linker"
+  },
+  "GW9.999K-ETA-G20": {
+    "de": "GoodWe GW9.999K-ETA-G20 – Hybridwechselrichter | Linker"
+  },
+  "GW99.99K-ET-G10": {
+    "de": "GoodWe GW99.99K-ET-G10 – Hybridwechselrichter | Linker"
+  },
+  "GW99.99K-ETR-G10": {
+    "de": "GoodWe GW99.99K-ETR-G10 – Hybridwechselrichter | Linker"
+  },
+  "H2-10K-T3": {
+    "en": "SAJ H2-10K-T3 – 10 kW 3-Phase Hybrid Inverter | Linker",
+    "de": "SAJ H2-10K-T3 – 10 kW Hybridwechselrichter | Linker"
+  },
+  "H2-12K-T3": {
+    "en": "SAJ H2-12K-T3 – 12 kW 3-Phase Hybrid Inverter | Linker",
+    "de": "SAJ H2-12K-T3 – 12 kW Hybridwechselrichter | Linker"
+  },
+  "HS2-5K-T2-X": {
+    "en": "SAJ HS2-5K-T2-X – 5 kW 3-Phase Hybrid Inverter | Linker",
+    "de": "SAJ HS2-5K-T2-X – 5 kW Hybridwechselrichter | Linker"
+  },
+  "L260-OMNI": {
+    "en": "Pylontech L260-OMNI – 260 kWh LFP All-in-One | Linker",
+    "de": "Pylontech L260-OMNI – 260 kWh LFP-Speicher | Linker"
+  },
+  "LX C101-10": {
+    "en": "GoodWe LX C101-10 – 101.38 kWh LFP C&I Battery | Linker",
+    "de": "GoodWe LX C101-10 – 101,38 kWh LFP-Speicher | Linker"
+  },
+  "LX C138-10": {
+    "en": "GoodWe LX C138-10 – 138.24 kWh LFP C&I Battery | Linker",
+    "de": "GoodWe LX C138-10 – 138,24 kWh LFP-Speicher | Linker"
+  },
+  "LX C156-10": {
+    "en": "GoodWe LX C156-10 – 156.67 kWh LFP C&I Battery | Linker",
+    "de": "GoodWe LX C156-10 – 156,67 kWh LFP-Speicher | Linker"
+  },
+  "SEC3000C": {
+    "de": "GoodWe SEC3000C – C&I PV Energieregler & EMS | Linker"
+  },
+  "eManager": {
+    "en": "SAJ eManager – PV & Storage HEMS Controller | Linker",
+    "de": "SAJ eManager – PV- & Speicher-Energiemanager | Linker"
+  },
+  "eSolar AIO3": {
+    "en": "SAJ eSolar AIO3 – Wi-Fi & LAN PV Data Logger | Linker",
+    "de": "SAJ eSolar AIO3 – WLAN- & LAN-PV-Datenlogger | Linker"
+  }
+}
