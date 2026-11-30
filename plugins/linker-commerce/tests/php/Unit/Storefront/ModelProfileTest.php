@@ -46,6 +46,36 @@ final class ModelProfileTest extends TestCase {
 		$this->assertSame( '75 kVA maximum', $cells['AC limit'] );
 	}
 
+	/** Transfer switches have distinct rated and maximum current limits. */
+	public function test_current_labels(): void {
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturn( 'DLK-GOODWE-GW30KSTSG10' );
+		$rating = array(
+			'model'        => 'GW30K-STS-G10',
+			'device_class' => 'accessories',
+			'product_id'   => 6529,
+			'ac_power_kw'  => 30,
+			'pv_input_kw'  => 'unknown',
+			'phase'        => 3,
+			'usable_kwh'   => 'unknown',
+			'nominal_kwh'  => 'unknown',
+			'figures'      => array(
+				'rated_current_a' => array( 'value' => '43.5' ),
+				'max_current_a'   => array( 'value' => '63' ),
+			),
+		);
+		$cells  = ModelProfile::cells(
+			6529,
+			$rating,
+			array(
+				'source_revision' => 'model-profile-current',
+				'products'        => array(),
+			)
+		);
+		$this->assertSame( '63 A', $cells['Max. current'] );
+		$this->assertSame( '43.5 A', $cells['Rated current'] );
+	}
+
 	/** System range takes precedence over the cabinet operating-range fallback. */
 	public function test_voltage_sources(): void {
 		$figures = array( 'operating_voltage_range_v' => array( 'value' => '700 ~ 1000' ) );

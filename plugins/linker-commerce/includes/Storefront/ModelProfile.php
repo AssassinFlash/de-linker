@@ -76,7 +76,8 @@ final class ModelProfile {
 			$entry = $figures[ $key ] ?? array();
 			$value = $de ? ( $entry['value_de'] ?? $entry['value'] ?? '' ) : ( $entry['value'] ?? '' );
 			if ( 'max_current_a' === $key && is_numeric( $value ) ) {
-				$unit = 'A';
+				$label = $de ? 'Max. Strom' : 'Max. current';
+				$unit  = 'A';
 			}
 			$cells[ $label ] = self::value( $value, $unit );
 		}
