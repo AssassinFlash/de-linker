@@ -811,7 +811,7 @@ final class ProductShortcodes {
 			$model_terms = get_the_terms( $product_id, 'pa_model' );
 			$model       = \is_array( $model_terms ) && array() !== $model_terms ? (string) reset( $model_terms )->name : '';
 			if ( '' !== trim( $model ) ) {
-				$html .= '<span class="card-product" data-linker-exact-product><small>' . esc_html__( 'Model', 'linker-commerce' ) . '</small><strong data-card-selection>' . esc_html( $model ) . '</strong></span>';
+				$html .= '<span class="card-product" data-linker-exact-product><small>' . esc_html__( 'Model', 'linker-commerce' ) . '</small> <strong data-card-selection>' . esc_html( $model ) . '</strong></span>';
 			}
 		}
 		if ( array() !== $facts ) {
@@ -1142,7 +1142,7 @@ final class ProductShortcodes {
 		$html    = '<p class="pdp-avail-label"><span class="' . esc_attr( $dot ) . '"></span>' . esc_html( (string) $view['availability'] ) . '</p>';
 		$note    = $product instanceof WC_Product ? self::delivery_note( $product ) : '';
 		if ( '' !== $note ) {
-			$html .= '<p class="pdp-avail-note">' . esc_html( $note ) . '</p>';
+			$html .= "\n" . '<p class="pdp-avail-note">' . esc_html( $note ) . '</p>';
 		}
 		return $html;
 	}
@@ -1519,11 +1519,13 @@ final class ProductShortcodes {
 		if ( \count( $ids ) < 2 ) {
 			return '';
 		}
+		$image_id = (int) $ids[ \count( $ids ) - 1 ];
+		$alt      = trim( (string) get_post_meta( $image_id, '_wp_attachment_image_alt', true ) );
 		return '<div class="pdp-faq-side">' . self::image_tag(
-			(int) $ids[ \count( $ids ) - 1 ],
+			$image_id,
 			'large',
 			array(
-				'alt'     => '',
+				'alt'     => '' !== $alt ? $alt : ProductImageAlt::main( (int) $view['id'], (string) $view['title'] ),
 				'loading' => 'lazy',
 			)
 		) . '</div>';
@@ -1868,7 +1870,10 @@ final class ProductShortcodes {
 		}
 		/* translators: %s: manufacturer name. */
 		$link = '' === $brand_url ? '' : '<a class="pdp-matrix-link" href="' . esc_url( $brand_url ) . '">' . esc_html( sprintf( __( '%s compatibility', 'linker-commerce' ), $brand ) ) . '</a>';
-		return '' === $url ? $link : $link . '<a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
+		if ( '' === $url ) {
+			return $link;
+		}
+		return ( '' === $link ? '' : $link . ' ' ) . '<a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
 	}
 
 	/** Accessible comparison table of manufacturer-released equipment.
@@ -1890,11 +1895,11 @@ final class ProductShortcodes {
 			$status = 'released_with_accessory' === $row['verdict'] ? __( 'Released with accessory', 'linker-commerce' ) : __( 'Released', 'linker-commerce' );
 			$html  .= '<tr><th scope="row"><a class="pdp-pairing-link" href="' . esc_url( $row['url'] ) . '">' . esc_html( $row['name'] ) . '</a>';
 			if ( '' !== $row['sku'] ) {
-				$html .= '<small class="pdp-pairing-sku">' . esc_html__( 'Item number', 'linker-commerce' ) . ' ' . esc_html( $row['sku'] ) . '</small>';
+				$html .= ' <small class="pdp-pairing-sku">' . esc_html__( 'Item number', 'linker-commerce' ) . ' ' . esc_html( $row['sku'] ) . '</small>';
 			}
 			$html .= '</th><td>' . esc_html( $row['category'] ) . '</td><td>' . esc_html( $row['rating'] ) . '</td><td>' . esc_html( $status );
 			foreach ( $row['accessories'] as $part ) {
-				$html .= '<a class="pdp-pairing-accessory" href="' . esc_url( $part['url'] ) . '">' . esc_html( $part['name'] ) . '</a>';
+				$html .= ' <a class="pdp-pairing-accessory" href="' . esc_url( $part['url'] ) . '">' . esc_html( $part['name'] ) . '</a>';
 			}
 			foreach ( $row['conditions'] as $condition ) {
 				$notes[ $condition ] ??= count( $notes ) + 1;

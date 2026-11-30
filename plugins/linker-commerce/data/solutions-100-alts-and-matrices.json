@@ -734,7 +734,7 @@
           "slot": 6,
           "section_id": "engineering",
           "img_class": "us-engineering-illustration",
-          "src_path": "data:image/svg+xml;base64,...",
+          "src_path": "data:image/svg+xml;base64,–.",
           "filename": "INLINE_SVG_CLIPBOARD",
           "visual_subject_verified": "Vector illustration of utility BESS project specification checklist clipboard with load-curve chart and container block",
           "alt": "Illustration of a utility-scale BESS project specification checklist clipboard with load-curve chart and storage block"
@@ -886,7 +886,7 @@
           "slot": 6,
           "section_id": "engineering",
           "img_class": "us-engineering-illustration",
-          "src_path": "data:image/svg+xml;base64,...",
+          "src_path": "data:image/svg+xml;base64,–.",
           "filename": "INLINE_SVG_CLIPBOARD",
           "visual_subject_verified": "Vector illustration of utility BESS project specification checklist clipboard with load-curve chart and container block",
           "alt": "Illustration einer Projekt-Checkliste für Großspeicher mit Lastgangkurve und stilisiertem Batteriecontainer"
@@ -1006,7 +1006,7 @@
         "rows": [
           {
             "tier": "50–100 kWh DC-Coupled All-in-One",
-            "models": "SAJ CHS2-29.9K / 30K / 50K + CB2-57.3..100.3-HV5 (Air-cooled HVAC, IP55/IP66, 1,035–1,365 kg)",
+            "models": "SAJ CHS2-29.9K / 30K / 50K + CB2-57.3–100.3-HV5 (Air-cooled HVAC, IP55/IP66, 1,035–1,365 kg)",
             "power_current": "29.999 kVA (43.3 A) · 33.0 kVA (47.9 A) · 55.0 kVA (79.8 A)",
             "grid_threshold": "CHS2-29.9K stays ≤ 30 kVA & ≤ 44 A (no external zNAS/CT meter); 30K/50K require zNAS + CT meter; 3×50K ≥ 135 kW triggers VDE 4110",
             "cert_status": "VDE 4105 PDF hosted (A3 50661614 0001); VDE 4110 active in ZEREZ (968/GI 2291.01/25, PDF on request); CB2 holds EU DoC"
@@ -1054,7 +1054,7 @@
         "rows": [
           {
             "tier": "50–100 kWh DC-gekoppeltes Komplettsystem",
-            "models": "SAJ CHS2-29.9K / 30K / 50K + CB2-57.3..100.3-HV5 (Luftkühlung/Klimagerät, IP55/IP66, 1.035–1.365 kg)",
+            "models": "SAJ CHS2-29.9K / 30K / 50K + CB2-57.3–100.3-HV5 (Luftkühlung/Klimagerät, IP55/IP66, 1.035–1.365 kg)",
             "power_current": "29,999 kVA (43,3 A) · 33,0 kVA (47,9 A) · 55,0 kVA (79,8 A)",
             "grid_threshold": "CHS2-29.9K bleibt ≤ 30 kVA & ≤ 44 A (kein externer zNAS/Wandler); 30K/50K brauchen zNAS + Wandler; 3×50K ≥ 135 kW lösen VDE 4110 aus",
             "cert_status": "VDE-4105-PDF hinterlegt (A3 50661614 0001); VDE 4110 aktiv im ZEREZ (968/GI 2291.01/25, PDF auf Anfrage); CB2 mit EU-DoC"
@@ -1209,7 +1209,7 @@
         "rows": [
           {
             "series": "GoodWe ESA ETA-G20 (5–30 kW, 11 SKUs)",
-            "vde_4105": "Hosted PDF · A3 50706429 0001 (ZE-XBO0-0GJE-0001..0011)",
+            "vde_4105": "Hosted PDF · A3 50706429 0001 (ZE-XBO0-0GJE-0001–0011)",
             "vde_4110": "N/A (≤ 30 kW LV class)",
             "status_tier": "hosted_third_party_pdf",
             "hosted_pdfs": [
@@ -1241,7 +1241,7 @@
           },
           {
             "series": "GoodWe ET-G10 (75–100 kW, 4 SKUs)",
-            "vde_4105": "Hosted PDF · A3 50694726 0001 (ZE-XBO0-1CWG-0001..0004)",
+            "vde_4105": "Hosted PDF · A3 50694726 0001 (ZE-XBO0-1CWG-0001–0004)",
             "vde_4110": "Hosted PDF · 250008RECO14-CER (ZE-PWRY-PB3X-0001/03/05/07)",
             "status_tier": "hosted_third_party_pdf",
             "hosted_pdfs": [
@@ -1257,7 +1257,7 @@
           },
           {
             "series": "GoodWe ETR-G10 (80–125 kW, 6 SKUs)",
-            "vde_4105": "Hosted PDF · A3 50734294 0001 (VDE 4105/03.26, ZE-XBO0-OQ9C-0004..0009)",
+            "vde_4105": "Hosted PDF · A3 50734294 0001 (VDE 4105/03.26, ZE-XBO0-OQ9C-0004–0009)",
             "vde_4110": "ZEREZ PTCER prototype confirmation 260046RECH14-PTCER valid until 10 Aug 2028 (PDF pending)",
             "status_tier": "hosted_4105_plus_zerez_ptcer",
             "hosted_pdfs": [
@@ -1371,7 +1371,7 @@
         "rows": [
           {
             "series": "GoodWe ESA ETA-G20 (5–30 kW, 11 SKUs)",
-            "vde_4105": "PDF hinterlegt · A3 50706429 0001 (ZE-XBO0-0GJE-0001..0011)",
+            "vde_4105": "PDF hinterlegt · A3 50706429 0001 (ZE-XBO0-0GJE-0001–0011)",
             "vde_4110": "Nicht zutreffend (≤ 30 kW Niederspannung)",
             "status_tier": "hosted_third_party_pdf",
             "hosted_pdfs": [
@@ -1403,7 +1403,7 @@
           },
           {
             "series": "GoodWe ET-G10 (75–100 kW, 4 SKUs)",
-            "vde_4105": "PDF hinterlegt · A3 50694726 0001 (ZE-XBO0-1CWG-0001..0004)",
+            "vde_4105": "PDF hinterlegt · A3 50694726 0001 (ZE-XBO0-1CWG-0001–0004)",
             "vde_4110": "PDF hinterlegt · 250008RECO14-CER (ZE-PWRY-PB3X-0001/03/05/07)",
             "status_tier": "hosted_third_party_pdf",
             "hosted_pdfs": [
@@ -1419,7 +1419,7 @@
           },
           {
             "series": "GoodWe ETR-G10 (80–125 kW, 6 SKUs)",
-            "vde_4105": "PDF hinterlegt · A3 50734294 0001 (VDE 4105/03.26, ZE-XBO0-OQ9C-0004..0009)",
+            "vde_4105": "PDF hinterlegt · A3 50734294 0001 (VDE 4105/03.26, ZE-XBO0-OQ9C-0004–0009)",
             "vde_4110": "ZEREZ-Prototypenbestätigung 260046RECH14-PTCER gültig bis 10.08.2028 (PDF folgt)",
             "status_tier": "hosted_4105_plus_zerez_ptcer",
             "hosted_pdfs": [

@@ -646,20 +646,19 @@ final class LibraryPage {
 		$url       = (string) get_permalink( $page->ID );
 		$publisher = array( '@id' => PageUrls::root() . '#organization' );
 		$dataset   = array(
-			'@type'                 => 'Dataset',
-			'@id'                   => $url . '#manufacturer-documents',
-			'name'                  => __( 'Manufacturer Certifications & Technical Document Library', 'linker-commerce' ),
-			'url'                   => $url,
-			'description'           => sprintf( /* translators: %d: number of manufacturer documents. */ __( '%d manufacturer datasheets, installation manuals, VDE grid-connection certificates, and inverter-battery compatibility lists hosted by Linker.', 'linker-commerce' ), $model['document_total'] ),
-			'isAccessibleForFree'   => true,
-			'includedInDataCatalog' => array( '@id' => $url . '#datacatalog' ),
-			'creator'               => array(
+			'@type'               => 'Dataset',
+			'@id'                 => $url . '#manufacturer-documents',
+			'name'                => __( 'Manufacturer Certifications & Technical Document Library', 'linker-commerce' ),
+			'url'                 => $url,
+			'description'         => sprintf( /* translators: %d: number of manufacturer documents. */ __( '%d manufacturer datasheets, installation manuals, VDE grid-connection certificates, and inverter-battery compatibility lists hosted by Linker.', 'linker-commerce' ), $model['document_total'] ),
+			'isAccessibleForFree' => true,
+			'creator'             => array(
 				'@type' => 'Organization',
 				'@id'   => $publisher['@id'],
 				'name'  => 'Linker Technology GmbH',
 				'url'   => PageUrls::root(),
 			),
-			'distribution'          => array(
+			'distribution'        => array(
 				'@type'          => 'DataDownload',
 				'contentUrl'     => PageUrls::root() . 'pdf-sitemap1.xml',
 				'encodingFormat' => 'application/xml',

@@ -75,6 +75,9 @@ final class ProductShortcodesTest extends TestCase {
 	 */
 	private string $pdp_gallery = '6504,6505';
 
+	/** Localized attachment description for the FAQ panel. */
+	private string $pdp_attachment_alt = '';
+
 	/**
 	 * Localized native product short description.
 	 *
@@ -1582,6 +1585,7 @@ final class ProductShortcodesTest extends TestCase {
 				'return' => fn ( int $id, string $key ) => match ( $key ) {
 					'_tv_legacy_acf_json'       => (string) json_encode( $this->pdp_acf ),
 					'_product_image_gallery'    => $this->pdp_gallery,
+					'_wp_attachment_image_alt'  => 6505 === $id ? $this->pdp_attachment_alt : '',
 					default                     => '',
 				},
 			)
@@ -1707,7 +1711,7 @@ final class ProductShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn( $value ): string => (string) json_encode( $value ) ) );
 		$html = $shortcodes->products_card();
 		$this->assertStringContainsString( 'data-card-atc href="http://linker.test/cart/?add-to-cart=6530"', $html );
-		$this->assertStringContainsString( '<small>Model</small><strong data-card-selection>GW60K-STS-G10</strong>', $html );
+		$this->assertStringContainsString( '<small>Model</small> <strong data-card-selection>GW60K-STS-G10</strong>', $html );
 		$this->assertStringContainsString( '<dt>Communication</dt><dd>RS485</dd>', $html );
 
 		$card = ( new ProductView() )->card_fields( self::PDP );
@@ -1731,7 +1735,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertStringNotContainsString( '<svg', $html );
 
 		$css = (string) file_get_contents( dirname( __DIR__, 4 ) . '/content/windpress/pdp.css' );
-		foreach ( array( 'ac_power', 'phase', 'mppt', 'usable_kwh', 'nominal_kwh', 'efficiency', 'batt_voltage', 'nom_voltage', 'ip', 'weight', 'dimensions', 'chemistry', 'charge_a', 'discharge_a', 'accuracy', 'ratio', 'interface', 'burden', 'devices', 'temp' ) as $key ) {
+		foreach ( array( 'ac_power', 'phase', 'mppt', 'usable_kwh', 'nominal_kwh', 'efficiency', 'batt_voltage', 'nom_voltage', 'ip', 'weight', 'dimensions', 'chemistry', 'charge_a', 'discharge_a', 'accuracy', 'ratio', 'interface', 'burden', 'devices', 'temp', 'max_current_a', 'switching_time' ) as $key ) {
 			$this->assertStringContainsString( 'data-pdp-fact="' . $key . '"', $css );
 		}
 		$this->assertMatchesRegularExpression( '/\.pdp-app-stat-icon\s*\{\s*--pdp-fact-icon:\s*url\(/', $css );
@@ -1909,6 +1913,10 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertStringContainsString( 'image-6505.png', $html );
 		$this->assertStringNotContainsString( 'image-6503.png', $html );
 		$this->assertStringNotContainsString( 'image-6504.png', $html );
+
+		$this->assertStringContainsString( 'alt="GoodWe GW60K-STS-G10', $html );
+		$this->pdp_attachment_alt = 'Side view of the transfer cabinet';
+		$this->assertStringContainsString( 'alt="Side view of the transfer cabinet"', $this->pdp( true )->pdp_faq_side() );
 
 		// A product whose gallery holds the featured picture alone: no panel,
 		// and the block stays one column.
@@ -2198,7 +2206,8 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		$html = ProductShortcodes::pairings_table( array( $row ) );
 		$this->assertStringContainsString( '<th scope="row"><a class="pdp-pairing-link" href="/b2/">B2-10.0</a>', $html );
-		$this->assertStringContainsString( 'Released with accessory', $html );
+		$this->assertStringContainsString( 'Released with accessory <a class="pdp-pairing-accessory"', $html );
+		$this->assertStringContainsString( 'B2-10.0</a> <small class="pdp-pairing-sku"', $html );
 		$this->assertStringContainsString( 'href="/bc2/">BC2</a>', $html );
 		$this->assertStringContainsString( 'href="#pdp-pairing-note-1"', $html );
 		$this->assertSame( 1, substr_count( $html, 'Use the specified control unit.' ) );

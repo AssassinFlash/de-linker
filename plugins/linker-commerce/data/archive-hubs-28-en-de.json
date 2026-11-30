@@ -96,7 +96,7 @@
         ]
       },
       "en": {
-        "eyebrow": "HYBRID & STRING INVERTERS · 3–125 KW",
+        "eyebrow": "HYBRID & STRING INVERTERS · 3–125 kW",
         "h1": "Inverters",
         "meta_description": "45 active GoodWe and SAJ hybrid and string inverters from 3 to 125 kW AC with VDE-AR-N 4105/4110 threshold sizing, ZEREZ verification, and datasheet links.",
         "hero_lead": "Select three-phase hybrid, all-in-one, and commercial PV string inverters across 45 active GoodWe and SAJ models spanning 3 to 125 kW AC and up to 250 kW DC array input. Residential and small-commercial three-phase builds center on GoodWe ESA ETA-G20 (5–30 kW, 700–950 V battery bus) alongside SAJ HS2, HS3, and H2 (5–30 kW, 180–800 V). Dedicated German grid-threshold models—GW29.999K-ETA-G20 and H2-30K-T3-DE—stay at or below 30 kVA and 44 A to avoid external central grid protection and transformer metering. For industrial rooftops, GoodWe ET-10 (50 kW), ET-G10 (75–100 kW), ETR-G10 (80–125 kW), and HT 1100 V string inverters (100–120 kW) map directly to VDE-AR-N 4105 and 4110 thresholds, including GW99.99K and GW124.99K ratings below 100 kW and 135 kW. Every unit includes verified datasheet links and EU customs code 8504 40 84.",
@@ -184,7 +184,7 @@
         ]
       },
       "de": {
-        "eyebrow": "HYBRID- & STRING-WECHSELRICHTER · 3–125 KW",
+        "eyebrow": "HYBRID- & STRING-WECHSELRICHTER · 3–125 kW",
         "h1": "Wechselrichter",
         "meta_description": "45 aktive GoodWe- und SAJ-Hybrid- sowie String-Wechselrichter von 3 bis 125 kW AC mit VDE-AR-N 4105/4110-Schwellenwerten, ZEREZ-Referenz und Datenblättern.",
         "hero_lead": "Wählen Sie aus 45 aktiven GoodWe- und SAJ-Wechselrichtern zwischen 3 und 125 kW AC-Nennleistung sowie bis zu 250 kW PV-Eingangsleistung für Wohn-, Gewerbe- und Industriedächer. Im dreiphasigen Wohn- und Kleingewerbesegment stehen GoodWe ESA ETA-G20 (5–30 kW, 700–950 V Batteriebus) sowie SAJ HS2, HS3 und H2 (5–30 kW, 180–800 V) bereit. Spezielle Schwellenwert-Varianten wie GW29.999K-ETA-G20 und H2-30K-T3-DE bleiben bei 29,999 kVA und unter 44 A, sodass im Einzelsystem weder externer zentraler NA-Schutz noch Wandlermessung anfallen. Für gewerbliche Dachanlagen decken GoodWe ET-10 (50 kW), ET-G10 (75–100 kW), ETR-G10 (80–125 kW) sowie die reinen PV-String-Wechselrichter HT 1100 V (100–120 kW) die Grenzen der VDE-AR-N 4105 und 4110 ab – inklusive GW99.99K unter 100 kW und GW124.99K unter 135 kW. Alle Modelle enthalten geprüfte Hersteller-Datenblätter sowie den EU-Zollcode 8504 40 84 für Ihre Projektplanung.",
@@ -355,7 +355,7 @@
         ]
       },
       "en": {
-        "eyebrow": "RESIDENTIAL HV LFP STORAGE · 4.5–25 KWH",
+        "eyebrow": "RESIDENTIAL HV LFP STORAGE · 4.5–25 kWh",
         "h1": "Home Storage",
         "meta_description": "14 active GoodWe Lynx D G2 and SAJ B2/BU2/BU3 high-voltage LFP home battery stacks and BMS control units from 4.5 to 22.5 kWh usable capacity.",
         "hero_lead": "Configure high-voltage residential LFP battery stacks across 14 active GoodWe and SAJ models covering 4.5 to 22.5 kWh usable energy per tower, with parallel expansion up to 108 kWh in GoodWe ESA systems. GoodWe Lynx D G2 modules (GW5.1, 6.0, 8.3, and 9.0 kWh nominal, IP66) pair cleanly with ESA ETA-G20 three-phase inverters across a 700–950 V operating bus, with IEC 62619 CB certification verified on GW5.1/8.3 G20 and G21 hardware. SAJ delivers pre-matched B2-5.0 to B2-25.0-HV1 towers, individual BU2-5.0-HV1 modules (4.5 kWh usable, 30 A), the cell-free BC2-HV1 top BMS control unit (11 kg, 100 A max fault current), and BU3-5.0-TV2-PRO packs (4.8 kWh usable, 52 kg) for HS3 systems. Every battery SKU maps cleanly to ADR UN 3480 and CN 8507 60 00 while isolating non-cell control hardware for accurate project logistics.",
@@ -433,7 +433,7 @@
         ]
       },
       "de": {
-        "eyebrow": "HOCHVOLT-LFP-HEIMSPEICHER · 4,5–25 KWH",
+        "eyebrow": "HOCHVOLT-LFP-HEIMSPEICHER · 4,5–25 kWh",
         "h1": "Heimspeicher",
         "meta_description": "14 aktive GoodWe Lynx D G2- und SAJ B2/BU2/BU3-Hochvolt-LFP-Heimspeicher und BMS-Steuereinheiten von 4,5 bis 22,5 kWh Nutzkapazität.",
         "hero_lead": "Planen Sie modulare Hochvolt-LFP-Heimspeicher aus 14 aktiven GoodWe- und SAJ-Modellen mit 4,5 bis 22,5 kWh Nutzkapazität je Turm sowie Parallelerweiterung bis 108 kWh im GoodWe-ESA-Systemverbund für moderne Einfamilienhäuser und Kleingewerbe. Die GoodWe-Lynx-D-G2-Module (5,12 bis 9,0 kWh nominal, IP66 für Innen- und Außenmontage) arbeiten nahtlos am 700–950-V-Batteriebus der dreiphasigen ETA-G20-Wechselrichter; für GW5.1/8.3-G20 und -G21 liegt das unabhängige IEC-62619-CB-Zertifikat direkt vor. SAJ bietet vorkonfigurierte B2-Türme von 5,0 bis 25,0 kWh, Einzelmodule BU2-5.0-HV1 (4,5 kWh nutzbar, 30 A), die zellfreie BMS-Kopfbox BC2-HV1 (11 kg, 100 A maximaler Fehlerstrom) sowie BU3-5.0-TV2-PRO-Packs (4,8 kWh nutzbar, 52 kg) für die HS3-Serie. Alle 13 Batteriemodule sind eindeutig als Gefahrgut UN 3480 unter Zolltarifnummer 8507 60 00 klassifiziert, während die BC2-HV1 sauber als zellfreie Steuereinheit abgegrenzt bleibt und Projektkonditionen schriftlich angeboten werden.",
@@ -597,7 +597,7 @@
         ]
       },
       "en": {
-        "eyebrow": "C&I ENERGY STORAGE · 51.5–261.25 KWH PER CABINET",
+        "eyebrow": "C&I ENERGY STORAGE · 51.5–261.25 kWh PER CABINET",
         "h1": "Commercial Storage",
         "meta_description": "17 commercial battery cabinets and all-in-one C&I storage systems from GoodWe, SAJ, and Pylontech (51.5 to 261.25 kWh) for peak shaving, PV self-consumption, and backup.",
         "hero_lead": "Engineer commercial peak shaving, industrial PV self-consumption, EV charging buffers, and three-phase backup across 17 active GoodWe, SAJ, and Pylontech systems spanning 51.5 to 261.25 kWh per cabinet. The portfolio divides cleanly into five integrated all-in-one cabinets (29.999 to 125 kW PCS) and twelve modular high-voltage battery cabinets matched to 50–125 kW hybrid inverters for factories, logistics yards, and agricultural facilities. For 50–100 kWh projects, SAJ CHS2-29.9K-T4-X holds Germany's 30 kVA / 44 A low-voltage boundary while GoodWe BAT-AC-G10 (61.4 / 112.6 kWh) delivers hosted VDE-AR-E 2510-50, IEC 62619, and UN 38.3 documentation. For 100–261 kWh industrial sites, liquid-cooled GoodWe GW125/261-ESA-LCN-G10 (hosted VDE 4105 + 4110/4120/4130), BAT-LC/LCD 208.9–261.2 kWh cabinets, indoor IP21 Lynx C racks, and Pylontech L260-OMNI scale smoothly into multi-cabinet MWh arrays with verified EU CN 8507 60 00 and ADR classifications.",
@@ -680,7 +680,7 @@
         ]
       },
       "de": {
-        "eyebrow": "GEWERBESPEICHER · 51,5–261,25 KWH JE SCHRANK",
+        "eyebrow": "GEWERBESPEICHER · 51,5–261,25 kWh JE SCHRANK",
         "h1": "Gewerbespeicher",
         "meta_description": "17 gewerbliche Batterieschränke und All-in-One-Speichersysteme von GoodWe, SAJ und Pylontech (51,5 bis 261,25 kWh) für Lastspitzenkappung, Eigenverbrauch und Ersatzstrom.",
         "hero_lead": "Realisieren Sie Lastspitzenkappung, gewerbliche Eigenverbrauchsoptimierung, Ladeinfrastruktur-Pufferung und dreiphasigen Ersatzstrom mit 17 aktiven Gewerbespeicher-Modellen von GoodWe, SAJ und Pylontech zwischen 51,5 und 261,25 kWh je Schrank für Industrie, Handel und Agrarbetriebe. Das Portfolio gliedert sich klar in fünf vorkonfektionierte Komplettsysteme mit integriertem 29,999- bis 125-kW-PCS sowie zwölf modulare Hochvolt-Batterieschränke für gewerbliche 50–125-kW-Hybrid-Wechselrichter. Im Segment 50–100 kWh hält der SAJ CHS2-29.9K-T4-X die deutsche 30-kVA-/44-A-Schwelle ohne externen zNAS ein, während GoodWe BAT-AC-G10 (61,4 / 112,6 kWh) vollständige Drittnachweise nach VDE-AR-E 2510-50, IEC 62619 und UN 38.3 bietet. Von 100 bis 261 kWh skalieren der flüssigkeitsgekühlte GoodWe GW125/261-ESA-LCN-G10 (hinterlegte VDE 4105 + 4110/4120/4130), BAT-LC/LCD-Schränke, Lynx-C-Innenraumracks (IP21) und Pylontech L260-OMNI nahtlos bis in den Megawattstunden-Bereich – inklusive geprüfter Zolltarifnummer EU-KN 8507 60 00 sowie klarer ADR-Gefahrgutangaben für Ihre Projektplanung.",
@@ -830,7 +830,7 @@
         ]
       },
       "en": {
-        "eyebrow": "INTEGRATED C&I CABINETS · 30–125 KW / 57–261 KWH",
+        "eyebrow": "INTEGRATED C&I CABINETS · 30–125 kW / 57–261 kWh",
         "h1": "All-in-One Systems",
         "meta_description": "5 pre-integrated outdoor C&I energy storage cabinets: GoodWe GW125/261-ESA-LCN-G10, SAJ CHS2 (29.9/30/50 kW), and Pylontech OPTIMUS L260-OMNI.",
         "hero_lead": "Deploy pre-wired outdoor commercial storage cabinets combining power conversion, LFP battery packs, thermal management, and fire protection in one footprint across five active GoodWe, SAJ, and Pylontech SKUs. For DC-coupled rooftop projects from 57.3 to 100.3 kWh nominal (51.5–90.2 kWh usable), SAJ CHS2 integrates 4–6 MPPT channels up to 100 kWp PV with 29.999, 30, or 50 kW AC output and supports 2–10 parallel cabinets via eManager-C1 Pro. For high-capacity AC-coupled peak shaving and industrial load shifting, GoodWe GW125/261-ESA-LCN-G10 pairs a 125 kW PCS (137.5 kVA max) with 261.25 kWh liquid-cooled LFP storage, full VDE-AR-N 4105/4110/4120/4130 and IEC 62619 certificates on site, and parallel scaling up to eight units. Pylontech L260-OMNI offers 125 kW / 260 kWh liquid-cooled IP55 storage up to six parallel cabinets, with certification status transparently documented per project.",
@@ -903,7 +903,7 @@
         ]
       },
       "de": {
-        "eyebrow": "INTEGRIERTE GEWERBESCHRÄNKE · 30–125 KW / 57–261 KWH",
+        "eyebrow": "INTEGRIERTE GEWERBESCHRÄNKE · 30–125 kW / 57–261 kWh",
         "h1": "Komplettsysteme",
         "meta_description": "5 vorkonfektionierte All-in-One-Gewerbespeicherschränke: GoodWe GW125/261-ESA-LCN-G10, SAJ CHS2 (29,9/30/50 kW) und Pylontech OPTIMUS L260-OMNI.",
         "hero_lead": "Setzen Sie werkseitig vorverdrahtete Außen-Komplettschränke ein, die Leistungselektronik, LFP-Batteriemodule, Thermomanagement und Brandschutz auf kompakter Stellfläche über fünf aktive GoodWe-, SAJ- und Pylontech-Modelle für schnelle Gewerbeprojekte vereinen. Für DC-gekoppelte Gewerbedächer von 57,3 bis 100,3 kWh nominal (51,5–90,2 kWh nutzbar) integriert SAJ CHS2 vier bis sechs MPPT-Eingänge bis 100 kWp mit 29,999, 30 oder 50 kW AC-Leistung und erlaubt über den IP65-Controller eManager-C1 Pro den Parallelbetrieb von 2 bis 10 Schränken. Für AC-gekoppelte Lastspitzenkappung und Industriepuffer bietet GoodWe GW125/261-ESA-LCN-G10 ein 125-kW-PCS (137,5 kVA max.) mit 261,25 kWh flüssigkeitsgekühltem LFP-Speicher, hinterlegten VDE-AR-N-4105-/4110-/4120-/4130- sowie IEC-62619-Zertifikaten und Skalierung bis acht Einheiten auf 2,09 MWh. Pylontech L260-OMNI ergänzt das Segment mit 125 kW / 260 kWh Flüssigkeitskühlung bis sechs Schränke bei transparenter Projekt-Zertifikatsprüfung vor jeder deutschen Netzanmeldung.",
@@ -1045,7 +1045,7 @@
         ]
       },
       "en": {
-        "eyebrow": "MODULAR C&I HV BATTERY CABINETS · 57.3–261.2 KWH",
+        "eyebrow": "MODULAR C&I HV BATTERY CABINETS · 57.3–261.2 kWh",
         "h1": "Battery Systems",
         "meta_description": "12 modular commercial high-voltage LFP battery cabinets from GoodWe (BAT-AC, BAT-LC/LCD, Lynx C) and SAJ (CB2-HV5) spanning 51.5 to 250.9 kWh usable energy.",
         "hero_lead": "Match commercial hybrid inverters to dedicated high-voltage LFP battery cabinets across 12 active GoodWe and SAJ SKUs covering 57.3 to 261.2 kWh nominal capacity (51.5–250.9 kWh usable). For outdoor air-cooled C&I projects, GoodWe GW61.4-BAT-AC-G10 and GW112.6-BAT-AC-G10 (IP55, up to four parallel cabinets) carry comprehensive hosted VDE-AR-E 2510-50, IEC 62619, IEC 63056, IEC 62040, and UN 38.3 reports. Indoor technical rooms can deploy GoodWe Lynx C IP21 cabinets (101.38, 138.24, and 156.67 kWh usable) paired with GW50K-ET-10. High-density outdoor installations step up to liquid-cooled GoodWe GW208.9-BAT-LC/LCD-G10 and GW261.2-BAT-LCD-G10 (up to 1,044 kWh parallel, 746.2–1000 V DC on 261.2 LCD for ETR-G10) alongside SAJ CB2-57.3 to 100.3-HV5 cabinets (358.4 V nominal, 150 A per datasheet). All 12 cabinets classify under EU CN 8507 60 00 and ADR UN 3480.",
@@ -1118,7 +1118,7 @@
         ]
       },
       "de": {
-        "eyebrow": "MODULARE GEWERBE-HV-BATTERIESCHRÄNKE · 57,3–261,2 KWH",
+        "eyebrow": "MODULARE GEWERBE-HV-BATTERIESCHRÄNKE · 57,3–261,2 kWh",
         "h1": "Batteriesysteme",
         "meta_description": "12 modulare gewerbliche Hochvolt-LFP-Batterieschränke von GoodWe (BAT-AC, BAT-LC/LCD, Lynx C) und SAJ (CB2-HV5) mit 51,5 bis 250,9 kWh Nutzkapazität.",
         "hero_lead": "Kombinieren Sie gewerbliche Hybrid-Wechselrichter mit abgestimmten Hochvolt-LFP-Batterieschränken aus 12 aktiven GoodWe- und SAJ-Modellen zwischen 57,3 und 261,2 kWh Nennkapazität (51,5–250,9 kWh nutzbar) für maßgeschneiderte C&I-Projekte. Für luftgekühlte Außenprojekte bieten GoodWe GW61.4-BAT-AC-G10 und GW112.6-BAT-AC-G10 (IP55, bis vier Schränke parallel auf 450,4 kWh) die umfassendste Nachweislage inklusive VDE-AR-E 2510-50, IEC 62619, IEC 63056, IEC 62040 und UN 38.3. Trockene Technikräume erschließen die GoodWe-Lynx-C-Schränke (IP21, 101,38 bis 156,67 kWh nutzbar, bis drei Schränke parallel) in Kombination mit dem GW50K-ET-10. Für höhere Energiedichten stehen die flüssigkeitsgekühlten GoodWe GW208.9-BAT-LC/LCD-G10 und GW261.2-BAT-LCD-G10 (bis 1.044 kWh parallel, 746,2–1.000 V für ETR-G10) sowie SAJ CB2-57.3 bis 100.3-HV5 (358,4 V nominal, 150 A laut Datenblatt) bereit. Alle zwölf Schränke unterliegen EU-KN 8507 60 00 sowie ADR Klasse 9 (UN 3480).",
@@ -1433,7 +1433,7 @@
         ]
       },
       "en": {
-        "eyebrow": "MODE 3 AC WALLBOXES · 7 / 11 / 22 KW",
+        "eyebrow": "MODE 3 AC WALLBOXES · 7 / 11 / 22 kW",
         "h1": "EV Chargers",
         "meta_description": "GoodWe HCA G2 Mode 3 AC EV chargers (7 kW single-phase, 11 kW and 22 kW three-phase) with IEC 61851-1, EN 303 645, and EN 18031 compliance for PV-surplus charging.",
         "hero_lead": "Integrate solar-surplus electric vehicle charging directly into GoodWe residential and light-commercial energy systems with the HCA G2 Mode 3 AC wallbox lineup spanning 7 kW single-phase and 11 or 22 kW three-phase output. All three compact enclosures share a 208 × 450 × 170 mm footprint weighing 5.6 kg (GW7K-HCA-20, GW11K-HCA-20) to 7.1 kg (GW22K-HCA-20) and classify under EU CN 2026 code 8537 10 98 as non-dangerous-goods AC switchgear. Hosted third-party documentation covers IEC 61851-1 CB safety, EN 303 645 IoT security, and EN 18031-1 RED cybersecurity compliance. In Germany, every wallbox above 4.2 kW falls under EnWG § 14a controllable-load rules: GW11K-HCA-20 satisfies standard three-phase notification thresholds, GW22K-HCA-20 requires prior DSO approval under NAV § 19, and GW7K-HCA-20 exceeds Germany's 4.6 kVA single-phase unbalance ceiling unless restricted.",
@@ -1497,7 +1497,7 @@
         ]
       },
       "de": {
-        "eyebrow": "MODE-3-AC-WALLBOXEN · 7 / 11 / 22 KW",
+        "eyebrow": "MODE-3-AC-WALLBOXEN · 7 / 11 / 22 kW",
         "h1": "Ladestationen",
         "meta_description": "GoodWe HCA G2 Mode-3-AC-Wallboxen (7 kW einphasig, 11 kW und 22 kW dreiphasig) mit IEC 61851-1, EN 303 645 und EN 18031 für PV-Überschussladen.",
         "hero_lead": "Integrieren Sie PV-Überschussladen und dynamisches Lastmanagement nahtlos in GoodWe-Heim- und Kleingewerbesysteme mit der Mode-3-AC-Wallbox-Serie HCA G2 in 7 kW einphasig sowie 11 und 22 kW dreiphasig. Alle drei kompakten Wandgehäuse nutzen ein einheitliches Format von 208 × 450 × 170 mm bei 5,6 kg (GW7K-HCA-20, GW11K-HCA-20) beziehungsweise 7,1 kg (GW22K-HCA-20) und fallen als nicht gefährliche AC-Schaltgeräte unter EU-KN 2026 Code 8537 10 98. Auf unserer Website liegen unabhängige Zertifikate nach IEC 61851-1 (CB), EN 303 645 und EN 18031-1 (RED-Cybersicherheit) direkt abrufbar bereit. In Deutschland unterliegen alle Wallboxen über 4,2 kW den Vorgaben des § 14a EnWG: Die GW11K-HCA-20 erfüllt die dreiphasige Anmeldegrenze nach NAV § 19, die GW22K-HCA-20 ist genehmigungspflichtig, und die einphasige GW7K-HCA-20 überschreitet ohne Begrenzung die deutsche 4,6-kVA-Schieflastgrenze im Hausanschluss.",
@@ -2000,7 +2000,7 @@
         ]
       },
       "en": {
-        "eyebrow": "THREE-PHASE STS & ATS BACKUP BOXES · 30–125 KW",
+        "eyebrow": "THREE-PHASE STS & ATS BACKUP BOXES · 30–125 kW",
         "h1": "Backup Power",
         "meta_description": "Three-phase IP54 backup transfer cabinets: GoodWe GW30K-STS-G10, GW60K-STS-G10 (30 kW/63 A inverter-port limit), GW125K-STS-G10 (210 A), and SAJ ATS1-T63-A (50 ms).",
         "hero_lead": "Engineer three-phase 400 V (3L/N/PE) grid-outage backup switching across residential whole-home boards and commercial critical loads with four IP54 static and automatic transfer cabinets from GoodWe and SAJ. GoodWe GW30K-STS-G10 (30 kW / 43.5 A rated, 63 A max, 12.5 kg) and GW60K-STS-G10 (60 kW / 100 A bypass, 15 kg) both switch in ≤ 4 ms via natural convection; crucially, GW60K-STS-G10 limits its inverter input port to 30 kW / 63 A for a single ≤ 30 kW ETA-G20 inverter. For commercial 75–125 kW systems, GoodWe GW125K-STS-G10 handles 125 kW / 137.5 kVA / 210 A across all four ports with hosted TÜV Rheinland CE LVD certification and conservative < 10 ms table switchover (4 ms in page-1 highlights). SAJ ATS1-T63-A provides 63 A three-phase motor-driven transfer at 50 ms for H2, HS2, and HS3 installations under EU CN 8537 10 98.",
@@ -2064,7 +2064,7 @@
         ]
       },
       "de": {
-        "eyebrow": "DREIPHASIGE STS- & ATS-UMSCHALTBOXEN · 30–125 KW",
+        "eyebrow": "DREIPHASIGE STS- & ATS-UMSCHALTBOXEN · 30–125 kW",
         "h1": "Notstrom",
         "meta_description": "Dreiphasige IP54-Ersatzstrom-Umschaltboxen: GoodWe GW30K-STS-G10, GW60K-STS-G10 (30 kW/63 A Wechselrichter-Limit), GW125K-STS-G10 (210 A) und SAJ ATS1-T63-A (50 ms).",
         "hero_lead": "Sichern Sie dreiphasige 400-V-Verteilungen (3L/N/PE) im Wohnhaus und im Gewerbebetrieb bei Netzausfall mit vier IP54-Umschaltboxen von GoodWe und SAJ zuverlässig ab. GoodWe GW30K-STS-G10 (30 kW / 43,5 A nominal, 63 A max., 12,5 kg) und GW60K-STS-G10 (60 kW / 100 A Bypass, 15 kg) schalten über natürliche Konvektion in ≤ 4 ms um; entscheidend dabei ist, dass der Wechselrichterport des GW60K-STS-G10 auf 30 kW / 63 A für genau einen ETA-G20 bis 30 kW begrenzt bleibt. Für gewerbliche 75–125-kW-Anlagen stellt der GoodWe GW125K-STS-G10 volle 125 kW / 137,5 kVA / 210 A an allen vier Ports mit TÜV-Rheinland-CE-LVD-Zertifikat und konservativer < 10 ms Tabellenangabe (4 ms im Highlight-Text) bereit. Für SAJ H2, HS2 und HS3 ergänzt die SAJ ATS1-T63-A (63 A dreiphasig, 50 ms motorisch) das Sortiment unter EU-KN 8537 10 98.",
@@ -2644,7 +2644,7 @@
         ]
       },
       "en": {
-        "eyebrow": "LIQUID-COOLED C&I BESS CABINET · 125 KW / 260 KWH",
+        "eyebrow": "LIQUID-COOLED C&I BESS CABINET · 125 kW / 260 kWh",
         "h1": "Pylontech",
         "meta_description": "Pylontech OPTIMUS L260-OMNI 125 kW / 260 kWh liquid-cooled IP55 outdoor C&I storage cabinet with transparent EU certification, ZEREZ status, and customs data.",
         "hero_lead": "Evaluate the Pylontech OPTIMUS L260-OMNI liquid-cooled commercial battery energy storage cabinet, rated at 125 kW AC (181 A at 400 V, 137.5 kW at 110% overload) and 260 kWh nominal LFP capacity inside a closed IP55 outdoor enclosure. Engineered for industrial peak shaving, EV charging buffers, and multi-cabinet commercial installations, L260-OMNI integrates liquid thermal management and aerosol fire suppression in a 950 × 1,300 × 2,480 mm footprint (2,900 kg net, cabinet dimension listed without external inverter) and scales up to six parallel cabinets (750 kW / 1,560 kWh). In full engineering transparency, hosted documentation currently comprises manufacturer datasheets and the product brochure, with zero third-party grid certificates on site, datasheet notes stating partial certification in progress, and zero German ZEREZ entries as of November 2026—so project-level DSO and OEM certification verification is essential before specifying German grid-tied filings.",
@@ -2703,7 +2703,7 @@
         ]
       },
       "de": {
-        "eyebrow": "FLÜSSIGKEITSGEKÜHLTER GEWERBESCHRANKSPEICHER · 125 KW / 260 KWH",
+        "eyebrow": "FLÜSSIGKEITSGEKÜHLTER GEWERBESCHRANKSPEICHER · 125 kW / 260 kWh",
         "h1": "Pylontech",
         "meta_description": "Pylontech OPTIMUS L260-OMNI 125 kW / 260 kWh flüssigkeitsgekühlter IP55-Gewerbespeicher mit transparenter Zertifikats-, ZEREZ- und EU-Zoll-Einordnung.",
         "hero_lead": "Prüfen Sie den flüssigkeitsgekühlten Gewerbespeicher Pylontech OPTIMUS L260-OMNI mit 125 kW AC-Nennleistung (181 A bei 400 V, 137,5 kW bei 110 % Überlast) und 260 kWh nominaler LFP-Kapazität in einem geschlossenen IP55-Außengehäuse. Konzipiert für industrielle Lastspitzenkappung, Ladeinfrastruktur-Pufferung und parallele Gewerbesysteme, vereint der L260-OMNI Flüssigkeitskühlung und Aerosol-Brandschutz auf 950 × 1.300 × 2.480 mm Stellmaß (2.900 kg netto; Gehäusemaß laut Datenblatt ohne externen Wechselrichter) und lässt sich bis zu sechs Schränke auf 750 kW / 1.560 kWh erweitern. Für eine belastbare Projektplanung weisen wir transparent aus: Aktuell sind Datenblätter und Produktbroschüre hinterlegt, es liegen noch keine unabhängigen Netzzertifikate vor, das Datenblatt vermerkt laufende Zertifizierungen und im ZEREZ-Register besteht Stand November 2026 kein Eintrag – für deutsche Netzprojekte ist daher eine vorherige Hersteller- und VNB-Klärung zwingend.",

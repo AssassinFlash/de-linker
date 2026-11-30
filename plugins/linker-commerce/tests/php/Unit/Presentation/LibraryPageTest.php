@@ -644,7 +644,8 @@ final class LibraryPageTest extends TestCase {
 			$this->assertSame( 'Organization', $nodes['Dataset']['creator']['@type'] );
 			$this->assertSame( $nodes['DataCatalog']['publisher']['@id'], $nodes['Dataset']['creator']['@id'] );
 			$this->assertSame( $nodes['DataCatalog']['url'], $nodes['Dataset']['url'] );
-			$this->assertSame( $nodes['DataCatalog']['@id'], $nodes['Dataset']['includedInDataCatalog']['@id'] );
+			$this->assertSame( $nodes['Dataset']['@id'], $nodes['DataCatalog']['dataset']['@id'] );
+			$this->assertArrayNotHasKey( 'includedInDataCatalog', $nodes['Dataset'] );
 			$this->assertTrue( $nodes['Dataset']['isAccessibleForFree'] );
 			$this->assertSame( 4, count( $nodes['DataCatalog']['hasPart'] ) );
 			$schema    = $nodes['FAQPage'];

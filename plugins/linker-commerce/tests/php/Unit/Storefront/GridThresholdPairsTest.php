@@ -60,6 +60,7 @@ final class GridThresholdPairsTest extends TestCase {
 					$target = $ids[ $twin ] + ( 'de' === $lang ? 101 : 1 );
 					$html   = GridThresholdPairs::render( $sku, $lang );
 					self::assertStringContainsString( 'href="/product-' . $target . '/"', $html );
+					self::assertStringContainsString( ( 'de' === $lang ? 'Dieses Modell' : 'Current model' ) . '</small> ', $html );
 					$offset = 'de' === $lang ? 100 : 0;
 					foreach ( array( 20, $index < 4 ? 21 : 22 ) as $id ) {
 						self::assertStringContainsString( '</a> <a class="lk-grid-threshold-link" href="/product-' . ( $id + $offset ) . '/"', $html );

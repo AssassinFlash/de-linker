@@ -195,9 +195,9 @@ final class ComplianceHubPage {
 		);
 		$html   = '<section><h2>' . esc_html( $de ? 'Zugehörige Modelle' : 'Referenced models' ) . '</h2><div class="lk-ch-models">';
 		foreach ( $hub['models'] as $model ) {
-			$html .= '<article><div class="lk-ch-photo"><img src="' . esc_url( $model['thumb_url'] ) . '" alt="' . esc_attr( $model['title'] ) . '" loading="lazy" width="80" height="80"></div><div><small>' . esc_html( $model['brand'] ) . '</small><a href="' . esc_url( $model['url'] ) . '">' . esc_html( $model['model'] ) . '</a>';
+			$html .= '<article><div class="lk-ch-photo"><img src="' . esc_url( $model['thumb_url'] ) . '" alt="' . esc_attr( $model['title'] ) . '" loading="lazy" width="80" height="80"></div><div><small>' . esc_html( $model['brand'] ) . '</small> <a href="' . esc_url( $model['url'] ) . '">' . esc_html( $model['model'] ) . '</a>';
 			if ( '' !== $model['rating'] ) {
-				$html .= '<span class="lk-ch-rating">' . esc_html( $model['rating'] ) . '</span>';
+				$html .= ' <span class="lk-ch-rating">' . esc_html( $model['rating'] ) . '</span>';
 			}
 			$html .= '</div>';
 			if ( isset( $labels[ $model['status'] ] ) ) {
@@ -208,7 +208,7 @@ final class ComplianceHubPage {
 		}
 		$html .= '</div></section><section><h2>' . esc_html( $de ? 'Hinterlegte Herstellerunterlagen' : 'Hosted manufacturer documents' ) . '</h2><div class="lk-ch-pdfs">';
 		foreach ( $hub['pdfs'] as $pdf ) {
-			$html .= '<a href="' . esc_url( $pdf['url'] ) . '" target="_blank" rel="noopener"><span>' . esc_html( $pdf['title'] ) . '</span><small>PDF ↗</small></a>';
+			$html .= '<a href="' . esc_url( $pdf['url'] ) . '" target="_blank" rel="noopener"><span>' . esc_html( $pdf['title'] ) . '</span> <small>PDF ↗</small></a>';
 		}
 		return $html . '</div></section>';
 	}
