@@ -43,7 +43,7 @@
 	font-variant-numeric: tabular-nums;
 }
 .lk-model-links small { white-space: nowrap; font-family: var(--proto-font-mono, ui-monospace, monospace); }
-.lk-solution-products { max-width: 1200px; margin: clamp(2.5rem, 6vw, 5rem) auto; padding-inline: clamp(1.25rem, 4vw, 3rem); }
+.lk-solution-products { width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem))); max-width: none; margin: clamp(2.5rem, 6vw, 5rem) auto; }
 .lk-solution-products h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.25rem); line-height: 1.2; }
 .lk-solution-categories { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; }
 .lk-solution-categories a { color: #174d63; text-decoration: underline; text-underline-offset: .2em; }

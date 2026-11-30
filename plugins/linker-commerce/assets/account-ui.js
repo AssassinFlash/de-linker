@@ -10,6 +10,26 @@
 	const FORMS = '.linker-auth form, .linker-account form, .linker-gate form, .linker-inquiry-form';
 	const submittingButtons = new WeakMap();
 
+	const recovery = document.querySelector( '#linker-auth-recovery-panel' );
+	if ( recovery ) {
+		const link = document.querySelector( '[aria-controls="linker-auth-recovery-panel"]' );
+		const hash = '#linker-auth-reset';
+		link.setAttribute( 'href', hash );
+		function syncRecovery() {
+			const open = window.location.hash === hash;
+			recovery.hidden = ! open;
+			link.setAttribute( 'aria-expanded', String( open ) );
+			if ( open ) {
+				recovery.querySelector( 'input[name="user_login"]' ).focus();
+			}
+		}
+		link.addEventListener( 'click', () => {
+			if ( window.location.hash === hash ) syncRecovery();
+		} );
+		window.addEventListener( 'hashchange', syncRecovery );
+		syncRecovery();
+	}
+
 	// The inquiry consumes Woo's server-side cart. Resume only when Woo returns
 	// the requested quantities, including the absence of rows removed with zero.
 	const inquiry = document.querySelector( '.linker-inquiry' );

@@ -628,6 +628,15 @@ for (const language of LANGUAGES) {
 				// principal, so the account row reads it back from the planner's
 				// private index - never from a second store.
 				await page.goto(base() + language.configuratorPath);
+				await page
+					.getByRole('button', {
+						name:
+							language.lang === 'de'
+								? 'Projektdaten eingeben'
+								: 'Enter project details',
+						exact: true,
+					})
+					.click();
 				const creation = page.getByRole('form', {
 					name: language.compareProjects,
 				});
@@ -951,11 +960,12 @@ for (const language of LANGUAGES) {
 					.click();
 				await page.waitForLoadState('load');
 				await expect(
-					page
-						.locator('.woocommerce-message, [role="status"]')
-						.first(),
-					'the save is confirmed'
-				).toBeVisible();
+					page.locator('.woocommerce-message[role="alert"]')
+				).toContainText(
+					language.lang === 'de'
+						? 'Kontodetails erfolgreich geändert.'
+						: 'Account details changed successfully.'
+				);
 
 				// Read back from the record, not from the confirmation: a reload
 				// asks WordPress again what the customer's name is.

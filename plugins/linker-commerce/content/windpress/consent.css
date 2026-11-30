@@ -2,14 +2,17 @@
  * User requested the redesign on 2026-10-19. Accept and reject share styling.
  */
 body .cky-consent-container {
-  width: calc(100% - 48px);
-  max-width: 1240px;
-  left: 50%;
-  right: auto;
-  bottom: 24px;
-  transform: translateX(-50%);
+  position: fixed !important;
+  top: auto !important;
+  bottom: 16px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem))) !important;
+  max-width: none !important;
   font-family: var(--proto-font-sans);
 }
+body .cky-overlay { display: none !important; }
 body .cky-consent-container .cky-consent-bar {
   padding: 16px 22px;
   border: 1px solid var(--proto-line-journal);
@@ -129,12 +132,6 @@ body .cky-accordion-header-des {
   }
 }
 @media (max-width: 600px) {
-  body .cky-consent-container {
-    left: 12px;
-    bottom: 12px;
-    width: calc(100% - 24px);
-    transform: none;
-  }
   body .cky-consent-container .cky-consent-bar {
     padding: 16px 16px 12px;
     border-radius: 16px;

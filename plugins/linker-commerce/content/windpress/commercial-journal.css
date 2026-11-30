@@ -2,15 +2,15 @@
 /* Commercial Storage local review: selected Jakarta / teal system and mobile app details. */
 #tv-cs-page-v1{--cs-ink:#15352f;--cs-muted:#61716a;--cs-line:#d6ded7;--cs-green:#0c7f73;background:#fff;color:var(--cs-ink);font:14px/1.8 var(--proto-font-sans)}
 #tv-cs-page-v1 *,#tv-cs-page-v1 *::before,#tv-cs-page-v1 *::after{box-sizing:border-box}
-#tv-cs-page-v1 :is(h1,h2,h3,h4,p,figure,ul,dl,dd){margin:0}
+#tv-cs-page-v1 :where(h1,h2,h3,h4,p,figure,ul,dl,dd){margin:0}
 #tv-cs-page-v1 img{display:block;width:100%;max-width:100%;height:auto}
-#tv-cs-page-v1 a{color:inherit;text-decoration:none}
+#tv-cs-page-v1 :where(a){color:inherit;text-decoration:none}
 #tv-cs-page-v1 :is(button,textarea){font:inherit}
 #tv-cs-page-v1 button{cursor:pointer;touch-action:manipulation}
 #tv-cs-page-v1 button:disabled{cursor:default}
 #tv-cs-page-v1 :is(button,a,summary,textarea):focus-visible{outline:2px solid var(--cs-green);outline-offset:4px}
 #tv-cs-page-v1 [hidden]{display:none!important}
-#tv-cs-page-v1 .lk-container{width:calc(100% - 72px);max-width:1240px;margin:auto}
+#tv-cs-page-v1 .lk-container{width:min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));max-width:none;margin-inline:auto}
 #tv-cs-page-v1 .lk-sec{padding:100px 0}
 #tv-cs-page-v1 .lk-sec-slate{background:var(--proto-editorial-paper,#f5f1e8)}
 #tv-cs-page-v1 .cs-section-head{max-width:780px;margin:0 0 45px}
@@ -122,27 +122,28 @@ body[data-page="commercial-storage"].cs-at-cover #tv-header-v2 .tv-header-cta{ba
 #tv-cs-page-v1 .lk-comp-callout-panel h3{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.35}
 #tv-cs-page-v1 .lk-comp-callout-panel p{margin:20px 0 25px;color:var(--cs-muted);font-size:13px;line-height:1.85}
 #tv-cs-page-v1 .lk-comp-callout-panel .lk-btn{width:100%}
-/* A staged path with real previous/next controls on phones. */
-#tv-cs-page-v1 .lk-serve-tabs{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-#tv-cs-page-v1 .lk-serve-tab{position:relative;min-width:0;padding:14px;border:1px solid #d6e0d5;border-radius:18px;background:#edf1ed;color:var(--cs-ink);text-align:left}
-#tv-cs-page-v1 .lk-serve-tab.is-active{background:var(--cs-green);border-color:var(--cs-green);color:#fff}
-#tv-cs-page-v1 .lk-tab-node{position:absolute;top:21px;right:21px;z-index:1}
-#tv-cs-page-v1 .lk-tab-node-circle{display:grid;place-items:center;width:26px;height:26px;background:#fff;border-radius:50%;color:var(--cs-green);font-size:10px}
-#tv-cs-page-v1 .lk-tab-thumb{overflow:hidden;border-radius:11px;aspect-ratio:1.65;margin-bottom:13px}
-#tv-cs-page-v1 .lk-tab-thumb img{height:100%;object-fit:cover}
-#tv-cs-page-v1 .lk-tab-text{display:flex;flex-direction:column;gap:6px}
-#tv-cs-page-v1 .t-num{font-size:10px;opacity:.8}
-#tv-cs-page-v1 .t-title{font-size:14px;font-weight:600}
-#tv-cs-page-v1 .t-desc{font-size:10px;line-height:1.6;opacity:.8}
-#tv-cs-page-v1 .cs-controls{display:none;justify-content:flex-end;gap:8px;margin-top:17px}
-#tv-cs-page-v1 .cs-controls button{display:grid;place-items:center;width:44px;height:44px;padding:11px;border:1px solid var(--cs-green);border-radius:50%;background:#fff;color:var(--cs-green)}
-#tv-cs-page-v1 .cs-controls button svg{width:20px;height:20px}
-#tv-cs-page-v1 .cs-controls button:disabled{color:#a7b6a9;border-color:#d6e0d5}
-#tv-cs-page-v1 .lk-serve-panels{margin-top:30px}
-#tv-cs-page-v1 .lk-serve-panel{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);column-gap:42px;align-content:center}
-#tv-cs-page-v1 .lk-serve-panel>img{grid-column:1;grid-row:1/3;aspect-ratio:1.6;object-fit:cover;border-radius:20px}
-#tv-cs-page-v1 .lk-serve-panel h3{grid-column:2;align-self:end;padding-bottom:17px;font-size:30px;font-weight:600;line-height:1.35;letter-spacing:-.02em}
-#tv-cs-page-v1 .lk-serve-panel p{grid-column:2;font-size:14px;line-height:1.85;color:var(--cs-muted)}
+/* Commercial project handoff, with all five stages in reading order. */
+#tv-cs-page-v1 #services{background:var(--lk-obsidian);color:#fff}
+#tv-cs-page-v1 .lk-project-journey{display:grid;grid-template-columns:minmax(0,.36fr) minmax(0,.64fr);gap:clamp(30px,5vw,76px);align-items:start}
+#tv-cs-page-v1 .lk-journey-heading{position:sticky;top:calc(var(--lk-header-h,80px) + 28px)}
+#tv-cs-page-v1 .lk-journey-heading .lk-pill-tag{color:#b4d8c3}
+#tv-cs-page-v1 .lk-journey-heading h2{color:#fff;line-height:1.18;overflow-wrap:anywhere}
+#tv-cs-page-v1 .lk-journey-heading h2 span{color:var(--lk-accent-emerald)}
+#tv-cs-page-v1 .lk-journey-heading p{margin:18px 0 26px;color:#d9e5dd;font-size:1rem}
+#tv-cs-page-v1 .lk-journey-heading .lk-btn{border-color:var(--lk-accent-emerald);border-radius:999px;background:var(--lk-accent-emerald);color:var(--lk-obsidian)}
+#tv-cs-page-v1 .lk-journey-heading .lk-btn:hover{background:#7be1a6}
+#tv-cs-page-v1 .lk-journey-steps{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+#tv-cs-page-v1 .lk-journey-steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:16px;padding:clamp(18px,2vw,28px);border:1px solid var(--lk-hairline-dark);border-radius:16px;background:var(--lk-forest-slab)}
+#tv-cs-page-v1 .lk-journey-ring{display:grid;place-items:center;width:28px;height:28px;border:2px solid var(--lk-accent-emerald);border-radius:50%;color:#fff;font:600 12px/1 var(--proto-font-mono,monospace)}
+#tv-cs-page-v1 .lk-journey-steps li:nth-child(3n+2) .lk-journey-ring{border-color:var(--lk-accent-amber)}
+#tv-cs-page-v1 .lk-journey-steps li:nth-child(3n) .lk-journey-ring{border-color:var(--lk-accent-sky)}
+#tv-cs-page-v1 .lk-journey-steps h3{color:#fff;font-size:1.25rem;font-weight:600;line-height:1.4}
+#tv-cs-page-v1 .lk-journey-steps p{color:#d9e5dd;font-size:.9375rem;line-height:1.65}
+#tv-cs-page-v1 .lk-journey-steps .lk-journey-meta{margin:5px 0 9px;color:#a9ccb8;font-size:.75rem;font-weight:600}
+@media(max-width:760px){
+ #tv-cs-page-v1 .lk-project-journey{grid-template-columns:minmax(0,1fr);gap:28px}
+ #tv-cs-page-v1 .lk-journey-heading{position:static}
+}
 /* A photo and deep gradient anchor the FAQ title; reading stays on paper. */
 #tv-cs-page-v1 .cs-faq-layout{display:grid;grid-template-columns:minmax(0,.42fr) minmax(0,.58fr);gap:48px;align-items:start}
 #tv-cs-page-v1 .cs-faq-scene{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:510px;padding:32px;border-radius:22px;overflow:hidden;background:#16392e;color:#fff}
@@ -157,20 +158,14 @@ body[data-page="commercial-storage"].cs-at-cover #tv-header-v2 .tv-header-cta{ba
 #tv-cs-page-v1 .lk-faq-open details[open] summary{color:var(--cs-green)}
 #tv-cs-page-v1 .lk-faq-open-a{padding:0 0 23px;color:var(--cs-muted);font-size:13px;line-height:1.9}
 @media(max-width:1000px){
- #tv-cs-page-v1 .lk-container{width:calc(100% - 48px)}
  #tv-cs-page-v1 .lk-sec{padding:80px 0}
  #tv-cs-page-v1 #configurations{padding-bottom:0}
  #tv-cs-page-v1 .cs-package-content,#tv-cs-page-v1 .lk-tooldeck-pane,#tv-cs-page-v1 .lk-compliance-layout,#tv-cs-page-v1 .cs-faq-layout{grid-template-columns:1fr;gap:28px}
  #tv-cs-page-v1 .cs-package-visual{min-height:580px}
  #tv-cs-page-v1 .lk-ci-body{max-width:420px}
  #tv-cs-page-v1 .lk-ci-body h3{font-size:38px}
- #tv-cs-page-v1 .lk-serve-tabs{gap:7px}
- #tv-cs-page-v1 .lk-serve-tab{padding:10px}
- #tv-cs-page-v1 .lk-tab-node{right:14px;top:14px}
- #tv-cs-page-v1 .t-title{font-size:12px}
 }
 @media(max-width:760px){
- #tv-cs-page-v1 .lk-container{width:calc(100% - 36px)}
  #tv-cs-page-v1 .lk-sec{padding:65px 0}
  #tv-cs-page-v1 .cs-section-head{margin-bottom:32px}
  #tv-cs-page-v1 .lk-h2{font-size:34px}
@@ -222,14 +217,6 @@ body[data-page="commercial-storage"].cs-at-cover #tv-header-v2 .tv-header-cta{ba
  #tv-cs-page-v1 .lk-comp-body h3{font-size:18px}
  #tv-cs-page-v1 .lk-comp-body p{font-size:12px;line-height:1.85}
  #tv-cs-page-v1 .lk-comp-callout-panel{padding:24px}
- #tv-cs-page-v1 .lk-serve-tabs{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:184px;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:#0c7f73 #dce4dc}
- #tv-cs-page-v1 .lk-serve-tab{padding:13px;scroll-snap-align:start}
- #tv-cs-page-v1 .t-title{font-size:14px}
- #tv-cs-page-v1 .cs-controls{display:flex}
- #tv-cs-page-v1 .lk-serve-panel{display:block}
- #tv-cs-page-v1 .lk-serve-panel>img{aspect-ratio:1.6;margin-bottom:24px}
- #tv-cs-page-v1 .lk-serve-panel h3{font-size:26px;padding-bottom:16px}
- #tv-cs-page-v1 .lk-serve-panel p{font-size:14px}
  #tv-cs-page-v1 .cs-faq-scene{min-height:420px;padding:29px 24px}
  #tv-cs-page-v1 .cs-faq-scene h2{font-size:30px}
  #tv-cs-page-v1 .lk-faq-open summary{font-size:14px;gap:17px}
@@ -254,8 +241,6 @@ body[data-page="commercial-storage"] header#lc-header{margin-bottom:calc(-1 * va
 /* Commercial v2: every application has an action, followed by a project handoff. */
 #tv-cs-page-v1 .cs-application-cta{margin-top:30px;border-color:#fff;border-radius:999px;background:#fff;color:var(--cs-ink);gap:20px;min-width:210px;justify-content:space-between}
 #tv-cs-page-v1 .cs-application-cta:hover{background:#e9f2e9}
-#tv-cs-page-v1 .cs-workflow-action{display:flex;justify-content:flex-end;padding-top:30px;margin-top:32px;border-top:1px solid var(--cs-line)}
-#tv-cs-page-v1 .cs-workflow-action .lk-btn{border-radius:999px;min-width:260px}
 #tv-cs-page-v1 .cs-package-preview{display:none}
 /* Desktop follows the selected Home/EPC text-and-image accordion composition. */
 #tv-cs-page-v1 .cs-platform-gallery{display:none}
@@ -317,7 +302,6 @@ body[data-page="commercial-storage"] header#lc-header{margin-bottom:calc(-1 * va
 }
 @media(max-width:760px){
  #tv-cs-page-v1 .cs-application-cta{border-color:var(--cs-green);color:var(--cs-green);margin-top:27px}
- #tv-cs-page-v1 .cs-workflow-action .lk-btn{width:100%}
  #tv-cs-page-v1 .cs-cta-scene{min-height:740px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr auto;gap:24px;padding:38px 0 30px}
  #tv-cs-page-v1 .cs-cta-image{object-position:65% center}
  #tv-cs-page-v1 .lk-bottom-cta::before{background:linear-gradient(180deg,rgba(9,42,45,.55),rgba(9,42,45,.22) 45%,rgba(9,42,45,.38))}

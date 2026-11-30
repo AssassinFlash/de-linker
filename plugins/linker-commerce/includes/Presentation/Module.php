@@ -65,6 +65,7 @@ final class Module {
 		add_shortcode( 'linker_solution_matrices', array( SolutionMatrices::class, 'render' ) );
 		$this->account->register();
 		$this->blog->register();
+		add_filter( 'the_content', array( $this, 'epc_stage_numbers' ), 8 );
 		add_filter( 'lc_modify_header_content', array( $this, 'header_menu' ) );
 		add_filter( 'wp_preload_resources', array( $this, 'preload_resources' ) );
 		add_filter( 'script_loader_src', array( $this, 'version_fingerprinted_scripts' ), 20, 2 );
@@ -73,6 +74,22 @@ final class Module {
 		add_action( 'wp_enqueue_scripts', array( $this, 'trim_woo_assets' ), 31 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_product_scripts' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_account_scripts' ) );
+	}
+
+	/**
+	 * Mark up the stage numbers embedded in the saved LiveCanvas EPC tab labels.
+	 *
+	 * @param string $content Page content.
+	 */
+	public function epc_stage_numbers( string $content ): string {
+		if ( ! str_contains( $content, 'id="tv-solutions-developers-v1"' ) ) {
+			return $content;
+		}
+		return (string) preg_replace(
+			'~(<button\b[^>]*\bclass="lk-desk-tab-btn"[^>]*>\s*)<span class="dot"></span>\s*(\d{2})\s*·\s*~',
+			'$1<span class="lk-stage-number">$2</span> ',
+			$content
+		);
 	}
 
 	/** Keep the price and its guest account links outside the related product link. */

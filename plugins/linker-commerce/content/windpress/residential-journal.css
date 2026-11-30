@@ -2,14 +2,14 @@
 /* Home storage · the selected Plus Jakarta / teal system with open photographic sections. */
 #tv-rs-page-v1{--rs-ink:#15352f;--rs-muted:#61716a;--rs-line:#d6ded7;--rs-green:var(--proto-teal-600);margin:0;background:#fff;color:var(--rs-ink);font:14px/1.8 var(--proto-font-sans)}
 #tv-rs-page-v1 *,#tv-rs-page-v1 *::before,#tv-rs-page-v1 *::after{box-sizing:border-box}
-#tv-rs-page-v1 :is(h1,h2,h3,h4,p,figure,ul,dl,dd){margin:0}
+#tv-rs-page-v1 :where(h1,h2,h3,h4,p,figure,ul,dl,dd){margin:0}
 #tv-rs-page-v1 img{display:block;width:100%;height:auto;max-width:100%}
-#tv-rs-page-v1 a{color:inherit;text-decoration:none}
+#tv-rs-page-v1 :where(a){color:inherit;text-decoration:none}
 #tv-rs-page-v1 button,#tv-rs-page-v1 textarea{font:inherit}
 #tv-rs-page-v1 button{cursor:pointer}
 #tv-rs-page-v1 [hidden]{display:none!important}
 #tv-rs-page-v1 :is(button,a,summary,textarea):focus-visible{outline:var(--proto-focus-ring);outline-offset:3px}
-#tv-rs-page-v1 .lk-container{width:min(var(--proto-container),calc(100% - 48px));margin-inline:auto}
+#tv-rs-page-v1 .lk-container{width:min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));max-width:none;margin-inline:auto}
 #tv-rs-page-v1 :is(h1,h2,h3,h4){font-family:var(--proto-font-display);font-weight:600;line-height:1.3;letter-spacing:0;text-wrap:balance}
 #tv-rs-page-v1 h2{font-size:var(--proto-size-display)}
 #tv-rs-page-v1 h3{font-size:var(--proto-size-3xl)}
@@ -168,7 +168,6 @@ body[data-page="residential-storage"].rs-at-cover #tv-header-v2 .tv-header-cta{b
  #tv-rs-page-v1 .lk-matrix-head h3{font-size:24px}
 }
 @media(max-width:760px){
- #tv-rs-page-v1 .lk-container{width:calc(100% - 36px)}
  #tv-rs-page-v1 .lk-hero-cinematic{height:620px;min-height:620px}
  #tv-rs-page-v1 .rs-cover-image{object-position:47% center}
  #tv-rs-page-v1 .lk-hero-stage{padding:126px 20px 42px}

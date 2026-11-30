@@ -95,7 +95,7 @@ function page(rows) {
        <div class="linker-library-rows">${rows.answers}</div>
       </article></div></section>
     </div>
-    <div class="linker-library-panel" id="linker-library-panel-documents" data-library-panel="documents" hidden>
+    <div class="linker-library-panel" id="linker-library-panel-documents" data-library-panel="documents">
      <div class="linker-library-filters" data-library-filters><button type="button" data-library-brand="all">All brands <span class="linker-library-n"></span></button><button type="button" data-library-brand="chint">Chint <span class="linker-library-n"></span></button><button type="button" data-library-type="all" aria-pressed="true">All <span class="linker-library-n">25</span></button><button type="button" data-library-type="datasheet" aria-pressed="false">Datasheet <span class="linker-library-n">13</span></button><button type="button" data-library-type="manual" aria-pressed="false">Manual <span class="linker-library-n">12</span></button></div>
      <section class="linker-library-zone" id="linker-library-zone-documents" data-library-spy data-library-zone="linker-library-zone-documents">
       <h2 class="linker-library-zone-title">Brands</h2><div class="linker-library-stack">
@@ -206,7 +206,6 @@ for (const [reduced, behavior] of [[true, 'instant'], [false, 'smooth']]) {
 test('a native documents anchor clicked before the script loads keeps its selected panel', async () => {
  const dom = fixture();
  const doc = dom.window.document;
- doc.querySelector('[data-library-panel="documents"]').hidden = false;
  const changed = new Promise(resolve => dom.window.addEventListener('hashchange', resolve, {once: true}));
  doc.querySelector('#linker-library-tab-documents').click();
  await changed;
@@ -214,7 +213,7 @@ test('a native documents anchor clicked before the script loads keeps its select
  boot(dom);
  assert.equal(doc.querySelector('#linker-library-tab-documents').getAttribute('aria-selected'), 'true');
  assert.equal(doc.querySelector('[data-library-panel="documents"]').hidden, false);
- assert.equal(doc.querySelector('[data-library-panel="faq"]').hidden, false);
+ assert.equal(doc.querySelector('[data-library-panel="faq"]').hidden, true);
  assert.equal(dom.window.location.hash, '#linker-library-panel-documents');
  dom.window.close();
 });
@@ -235,6 +234,7 @@ for (const [url, selected] of [
   const doc = boot(dom);
   assert.equal(doc.querySelector('#linker-library-tab-' + selected).getAttribute('aria-selected'), 'true');
   assert.equal(doc.querySelector('[data-library-panel="' + selected + '"]').hidden, false);
+  assert.equal(doc.querySelector('[data-library-panel="' + (selected === 'faq' ? 'documents' : 'faq') + '"]').hidden, true);
   dom.window.close();
  });
 }
@@ -310,13 +310,13 @@ test('search removes stale active markers while all source panels are hidden', (
  dom.window.close();
 });
 
-test('the search field and filters face both visible document and FAQ sections', () => {
+test('the search field and filters accompany the active document section', () => {
  const dom = fixture();
  const doc = boot(dom);
  assert.equal(doc.querySelector('#linker-faq-page').classList.contains('is-enhanced'), true);
  assert.equal(doc.querySelector('.linker-library-search').hidden, false);
  assert.equal(doc.querySelector('[data-library-filters]').hidden, false);
- assert.equal(doc.querySelector('[data-library-panel="faq"]').hidden, false);
+ assert.equal(doc.querySelector('[data-library-panel="faq"]').hidden, true);
  assert.equal(doc.querySelector('[data-library-panel="documents"]').hidden, false);
  assert.equal(doc.querySelector('[data-library-nav="faq"]').hidden, true);
  assert.equal(doc.querySelector('[data-library-nav="documents"]').hidden, false);
@@ -330,7 +330,7 @@ test('the documents tab is named in the URL and the panels follow it', () => {
  const tab = doc.querySelector('#linker-library-tab-documents');
  tab.dispatchEvent(new dom.window.MouseEvent('click', {bubbles: true, cancelable: true}));
  assert.equal(doc.querySelector('[data-library-panel="documents"]').hidden, false);
- assert.equal(doc.querySelector('[data-library-panel="faq"]').hidden, false);
+ assert.equal(doc.querySelector('[data-library-panel="faq"]').hidden, true);
  assert.equal(doc.querySelector('#linker-library-tab-documents').getAttribute('aria-selected'), 'true');
  assert.equal(doc.querySelector('#linker-library-tab-faq').getAttribute('aria-selected'), 'false');
  assert.match(dom.window.location.search, /tab=documents/);
@@ -660,7 +660,7 @@ test('an empty result offers Genie, and clearing restores the tabs', () => {
  assert.equal(new URL(ask.href).pathname, '/genie/');
  doc.querySelector('[data-library-clear]').dispatchEvent(new dom.window.MouseEvent('click', {bubbles: true, cancelable: true}));
  assert.equal(doc.querySelector('[data-library-results]').hidden, true);
- assert.equal(doc.querySelector('[data-library-panel="faq"]').hidden, false);
+ assert.equal(doc.querySelector('[data-library-panel="faq"]').hidden, true);
  assert.equal(doc.querySelector('#linker-library-result-count').textContent, '28 on file');
  assert.equal(doc.querySelector('#linker-library-tab-documents .linker-library-n').textContent, '25');
 });

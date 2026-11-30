@@ -287,6 +287,20 @@ final class ComparePage {
 	 */
 	public function table( $atts = array() ): string {
 		unset( $atts );
+		return $this->comparison_table( true );
+	}
+
+	/** Technical comparison for the public Markdown representation. */
+	public function public_table(): string {
+		return $this->comparison_table( false );
+	}
+
+	/**
+	 * Render the selected models or the published engineering benchmarks.
+	 *
+	 * @param bool $include_price Show the price row governed by the viewer's account.
+	 */
+	private function comparison_table( bool $include_price ): string {
 		$parsed     = $this->selection();
 		$comparison = array() === $parsed['ids'] ? array(
 			'products' => array(),
@@ -332,8 +346,24 @@ final class ComparePage {
 			return $html . '<p class="linker-compare-empty text-neutral-600">' . esc_html__( 'Choose products to compare their specifications.', 'linker-commerce' ) . ' ' . $chat . '</p></div>';
 		}
 
+		$spec_rows = array();
+		$shared    = 0;
+		foreach ( $comparison['specs'] as $spec ) {
+			$values      = array_map( static fn( array $column ): string => self::cell_value( $spec['values'][ (int) $column['product_id'] ] ?? null ), $columns );
+			$sparse      = count( array_filter( $values, static fn( string $value ): bool => self::EM_DASH !== $value ) ) < 2;
+			$spec_rows[] = array( $spec['label'], $values, $sparse );
+			if ( ! $sparse ) {
+				++$shared;
+			}
+		}
+		$extra_core = max( 0, 8 - $shared );
 		if ( count( $columns ) >= 2 ) {
 			$html .= '<label class="linker-compare-differences"><input type="checkbox" data-compare-differences> ' . esc_html__( 'Show differences only', 'linker-commerce' ) . '</label>';
+			if ( count( $spec_rows ) > max( 8, $shared ) ) {
+				$de       = 'de' === self::language();
+				$all_rows = sprintf( $de ? 'Alle %d Zeilen anzeigen' : 'Show all %d rows', 3 + count( $comparison['rows'] ) + count( $spec_rows ) );
+				$html    .= '<button type="button" data-compare-toggle-specs data-all-label="' . esc_attr( $all_rows ) . '" data-core-label="' . esc_attr( $de ? 'Kernwerte anzeigen' : 'Show core specifications' ) . '" aria-expanded="false" hidden>' . esc_html( $all_rows ) . '</button>';
+			}
 		}
 		$html .= '<p class="linker-compare-actions mb-4 text-sm"><a class="text-(--proto-accent) underline" rel="nofollow" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Clear comparison', 'linker-commerce' ) . '</a> · ' . $chat . '</p>';
 		$html .= '<p class="linker-compare-hint" data-compare-scroll-hint data-columns="' . count( $columns ) . '">' . esc_html__( 'Scroll sideways to compare products.', 'linker-commerce' ) . '</p>';
@@ -353,7 +383,9 @@ final class ComparePage {
 		$html .= '</tr></thead><tbody>';
 
 		$html .= $this->row( __( 'Item number', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['sku'], $columns ) );
-		$html .= $this->row( __( 'Net price', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['price_visible'] ? $column['price'] : AccountLinks::comparison_price( $column['price'] ), $columns ), true );
+		if ( $include_price ) {
+			$html .= $this->row( __( 'Net price', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['price_visible'] ? $column['price'] : AccountLinks::comparison_price( $column['price'] ), $columns ), true );
+		}
 		$html .= $this->row( __( 'Availability', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['availability'], $columns ) );
 		foreach ( $comparison['rows'] as $dimension ) {
 			$values = array_map(
@@ -366,12 +398,12 @@ final class ComparePage {
 			);
 			$html  .= $this->row( $dimension['label'], $values );
 		}
-		foreach ( $comparison['specs'] as $spec ) {
-			$values = array_map(
-				static fn( array $column ): string => self::cell_value( $spec['values'][ (int) $column['product_id'] ] ?? null ),
-				$columns
-			);
-			$html  .= $this->row( $spec['label'], $values );
+		foreach ( $spec_rows as list( $label, $values, $sparse ) ) {
+			$extended = count( $columns ) >= 2 && $sparse && $extra_core <= 0;
+			if ( $sparse && $extra_core > 0 ) {
+				--$extra_core;
+			}
+			$html .= $this->row( $label, $values, false, $extended );
 		}
 
 		return $html . '</tbody></table></div></div>';
@@ -457,10 +489,11 @@ final class ComparePage {
 	 * @param string   $label   Row label.
 	 * @param string[] $values  One value per column, in column order.
 	 * @param bool     $trusted Whether the values are already safe markup (a formatted price).
+	 * @param bool     $extended Show this sparse row with the full specification list.
 	 */
-	private function row( string $label, array $values, bool $trusted = false ): string {
+	private function row( string $label, array $values, bool $trusted = false, bool $extended = false ): string {
 		$distinct = array_unique( array_map( static fn( string $value ): string => '' === trim( $value ) ? self::EM_DASH : trim( $value ), $values ) );
-		$html     = '<tr class="linker-compare-row" data-compare-different="' . ( count( $distinct ) > 1 ? 'true' : 'false' ) . '"><th scope="row" class="linker-compare-cell border-b border-neutral-200 p-3 text-left align-top font-semibold text-neutral-500">' . esc_html( $label ) . '</th>';
+		$html     = '<tr class="linker-compare-row"' . ( $extended ? ' data-compare-tier="extended"' : '' ) . ' data-compare-different="' . ( count( $distinct ) > 1 ? 'true' : 'false' ) . '"><th scope="row" class="linker-compare-cell border-b border-neutral-200 p-3 text-left align-top font-semibold text-neutral-500">' . esc_html( $label ) . '</th>';
 		foreach ( $values as $value ) {
 			$cell  = trim( $value );
 			$html .= '<td class="linker-compare-cell border-b border-neutral-200 p-3 align-top">' . ( $trusted && '' !== $cell ? wp_kses_post( $cell ) : esc_html( '' === $cell ? self::EM_DASH : $cell ) ) . '</td>';

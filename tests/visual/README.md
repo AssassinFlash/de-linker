@@ -133,8 +133,8 @@ node tests/visual/layout-selfcheck.mjs \
 The six production pages are `home`, `products`, `proforma-request`, `cart`,
 `faq-download` and the guest inquiry confirmation at
 `/proforma-request/inquiry-received/8457/?key=…`. Each page's German twin is
-resolved from its own `<link rel="alternate" hreflang="de">` at run time, so a
-changed permalink does not silently test English twice.
+resolved at run time from its hreflang alternate or the native language switcher
+on transactional pages.
 
 For an already language-specific batch (for example product-matrix
 representatives), pass exact paths instead. `name=path` gives the report a

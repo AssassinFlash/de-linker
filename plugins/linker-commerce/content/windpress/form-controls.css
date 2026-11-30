@@ -163,35 +163,45 @@
 
 .lk-heard-from-pills input {
 	position: absolute;
-	width: 1px;
-	height: 1px;
-	clip-path: inset(50%);
-}
-
-.lk-heard-from-pills label > span {
-	display: inline-flex;
-	align-items: center;
-	min-height: 44px;
-	padding: 8px 14px;
+	inset: 0;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	-webkit-appearance: none;
+	appearance: none;
 	border: 1px solid #d7dde4;
 	border-radius: 999px;
 	background: #fff;
+	cursor: pointer;
+	transition: border-color .15s, background-color .15s;
+}
+
+.lk-heard-from-pills label > span {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 8px 15px;
 	color: #15352f;
 	font-size: .875rem;
 	font-weight: 500;
 	line-height: 1.35;
-	transition: border-color .15s, background-color .15s, color .15s;
+	pointer-events: none;
 }
 
-.lk-heard-from-pills input:checked + span {
+.lk-heard-from-pills input:checked {
 	border-color: #0c7f73;
 	background: #f1f9f8;
-	color: #084d46;
-	font-weight: 600;
 	box-shadow: inset 0 0 0 1px #0c7f73;
 }
 
-.lk-heard-from-pills input:focus-visible + span {
+.lk-heard-from-pills input:checked + span {
+	color: #084d46;
+	font-weight: 600;
+}
+
+.lk-heard-from-pills input:focus-visible {
 	outline: 2px solid #0c7f73;
 	outline-offset: 2px;
 }

@@ -92,7 +92,23 @@ final class BlogShortcodes {
 		foreach ( $entry['categories'] as $category ) {
 			$html .= '<a href="' . esc_url( $category['url'] ) . '">' . esc_html( $category['name'] ) . '</a>';
 		}
-		$html .= '</div>' . ProductShortcodes::model_links( $entry['products'] );
+		$html .= '</div><ul class="lk-model-links">';
+		foreach ( $entry['products'] as $row ) {
+			$image = get_the_post_thumbnail( $row['id'], 'woocommerce_thumbnail', array( 'alt' => '' ) );
+			$html .= '<li><a href="' . esc_url( $row['url'] ) . '">';
+			if ( '' !== $image ) {
+				$html .= '<span class="lk-equipment-media">' . $image . '</span>';
+			}
+			if ( '' !== $row['brand'] ) {
+				$html .= '<span class="lk-equipment-brand">' . esc_html( $row['brand'] ) . '</span> ';
+			}
+			$html .= '<span class="lk-equipment-model">' . esc_html( $row['name'] ) . '</span>';
+			if ( '' !== $row['rating'] ) {
+				$html .= ' <small>' . esc_html( $row['rating'] ) . '</small>';
+			}
+			$html .= '</a></li>';
+		}
+		$html .= '</ul>';
 		$html .= '<div class="lk-solution-categories">';
 		if ( '' !== $entry['matrix'] ) {
 			$html .= '<a class="lk-guide-matrix" href="' . esc_url( $entry['matrix'] ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a>';

@@ -326,6 +326,31 @@ final class ComparePageTest extends TestCase {
 		$this->assertSame( array( '—', '10.0 kW' ), $cells[1] );
 	}
 
+	/** Single-model figures stay accessible while the core comparison retains eight technical rows. */
+	public function test_sparse_specs_keep_eight_core_rows_and_all_values(): void {
+		$_GET['ids'] = '4107,1832';
+		$rows        = array();
+		for ( $i = 1; $i <= 10; ++$i ) {
+			$rows[] = array(
+				'spec_label' => 'Measurement ' . $i,
+				'spec_value' => (string) $i,
+				'spec_unit'  => 'V',
+			);
+		}
+		$this->spec_tables[4107] = array(
+			array(
+				'spec_group_title' => 'Electrical',
+				'spec_rows'        => $rows,
+			),
+		);
+		$html                    = ( new ComparePage( $this->comparison() ) )->table();
+		$this->assertStringContainsString( 'data-compare-toggle-specs', $html );
+		$this->assertSame( 2, substr_count( $html, 'data-compare-tier="extended"' ) );
+		foreach ( $rows as $row ) {
+			$this->assertStringContainsString( $row['spec_label'], $html );
+		}
+	}
+
 	/**
 	 * Both rated powers from the live fixture render in their own cells in EN/DE.
 	 *

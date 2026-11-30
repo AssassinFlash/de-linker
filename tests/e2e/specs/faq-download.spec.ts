@@ -157,7 +157,7 @@ test.describe('the FAQ + document library', () => {
 			});
 		}
 
-		test(`${locale}: toolkit files, document links and both reading sections are present before search`, async ({
+		test(`${locale}: the library tabs switch between document links and FAQ records`, async ({
 			page,
 		}) => {
 			const indexRequests: string[] = [];
@@ -176,11 +176,17 @@ test.describe('the FAQ + document library', () => {
 			).toBeVisible();
 			await expect(
 				page.locator('[data-library-panel="faq"]')
-			).toBeVisible();
+			).toBeHidden();
 			expect(indexRequests).toHaveLength(0);
 			const faq = page.locator('[data-library-tab="faq"]');
 			await faq.click();
 			await expect(faq).toHaveAttribute('aria-selected', 'true');
+			await expect(
+				page.locator('[data-library-panel="faq"]')
+			).toBeVisible();
+			await expect(
+				page.locator('[data-library-panel="documents"]')
+			).toBeHidden();
 			await expect(page).toHaveURL(/tab=faq/);
 			await page
 				.locator(
@@ -295,7 +301,7 @@ test.describe('the FAQ + document library', () => {
 				page.locator(
 					'#linker-faq-page [data-library-panel="documents"]'
 				)
-			).toBeVisible();
+			).toBeHidden();
 			await expect(count).toHaveText(before);
 		});
 

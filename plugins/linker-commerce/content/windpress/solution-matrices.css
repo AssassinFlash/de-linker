@@ -1,8 +1,9 @@
 .lk-sol-matrices, .lk-sol-utility-faq {
 	box-sizing: border-box;
-	width: min(100%, 82rem);
+	width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));
+	max-width: none;
 	margin-inline: auto;
-	padding: clamp(48px, 7vw, 96px) clamp(16px, 4vw, 40px);
+	padding-block: clamp(48px, 7vw, 96px);
 	color: #15352f;
 	font-family: var(--proto-font-sans, "Plus Jakarta Sans", sans-serif);
 	font-variant-numeric: tabular-nums;
@@ -17,7 +18,7 @@
 	color: #15352f;
 	text-wrap: balance;
 }
-.lk-sol-matrix > p { max-width: 68ch; margin: 0 0 24px; line-height: 1.6; color: #596e67; }
+.lk-sol-matrix > p { max-width: 68ch; margin: 0 0 24px; line-height: 1.6; color: #334e46; }
 .lk-sol-table-frame { position: relative; }
 .lk-sol-table-scroll {
 	max-width: 100%;
@@ -53,7 +54,7 @@
 .lk-sol-matrices :is(a,[tabindex]):focus-visible, .lk-sol-utility-faq summary:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 .lk-sol-utility-faq details { max-width: 76ch; padding: 12px 0; border-bottom: 1px solid #d7dde4; }
 .lk-sol-utility-faq summary { min-height: 44px; padding-block: 12px; font-weight: 600; touch-action: manipulation; cursor: pointer; }
-.lk-sol-utility-faq details p { margin: 0 0 1rem; color: #596e67; line-height: 1.65; }
+.lk-sol-utility-faq details p { margin: 0 0 1rem; color: #334e46; line-height: 1.65; }
 @media (max-width: 767px) {
 	.lk-sol-matrix th:first-child { position: sticky; left: 0; z-index: 1; width: 122px; box-shadow: 2px 0 6px rgb(21 53 47 / 8%); }
 	.lk-sol-table-frame::after { content: ""; position: absolute; inset: 1px 1px 1px auto; width: 12px; border-radius: 0 16px 16px 0; background: linear-gradient(to right, transparent, rgb(21 53 47 / 12%)); pointer-events: none; }

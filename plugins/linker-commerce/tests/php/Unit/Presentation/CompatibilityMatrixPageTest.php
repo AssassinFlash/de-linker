@@ -84,7 +84,7 @@ final class CompatibilityMatrixPageTest extends TestCase {
 			'verdict'             => 'released_with_accessory',
 			'conditions'          => array(
 				array(
-					'en' => 'Two modules.',
+					'en' => 'Two battery modules require the control module specified by the manufacturer on page seven of the document.',
 					'de' => 'Zwei Module.',
 				),
 			),
@@ -154,6 +154,8 @@ final class CompatibilityMatrixPageTest extends TestCase {
 		$this->assertStringNotContainsString( 'SAJ SAJ', $html );
 		$this->assertStringContainsString( 'Controller', (string) $xpath->evaluate( 'string(//section[@id="residential-pairings"])' ) );
 		$this->assertSame( $url . '#page=7', $xpath->evaluate( 'string(//section[@id="residential-pairings"]//a[@target="_blank"]/@href)' ) );
+		$this->assertStringContainsString( 'Controller', (string) $xpath->evaluate( 'string(//details[contains(@class,"lk-matrix-cond")]/summary/span[@class="lk-cond-preview"])' ) );
+		$this->assertStringContainsString( 'specified by the manufacturer', (string) $xpath->evaluate( 'string(//details[contains(@class,"lk-matrix-cond")]/div[contains(@class,"lk-drawer-body")])' ) );
 		$this->assertStringContainsString( 'EN 50549', (string) $xpath->evaluate( 'string(//section[@id="grid-certificates"])' ) );
 		$this->assertStringContainsString( 'Supplied separately', (string) $xpath->evaluate( 'string(//section[@id="system-requirements"])' ) );
 	}

@@ -259,6 +259,18 @@
 	syncFromPage();
 	paint();
 
+	var specToggle = document.querySelector('[data-compare-toggle-specs]');
+	if (specToggle) {
+		var comparison = specToggle.closest('#linker-compare');
+		comparison.classList.add('is-specs-ready');
+		specToggle.hidden = false;
+		specToggle.addEventListener('click', function () {
+			var expanded = comparison.classList.toggle('is-all-specs');
+			specToggle.setAttribute('aria-expanded', String(expanded));
+			specToggle.textContent = expanded ? specToggle.dataset.coreLabel : specToggle.dataset.allLabel;
+		});
+	}
+
 	var differences = document.querySelector('[data-compare-differences]');
 	if (differences) {
 		differences.addEventListener('change', function () {

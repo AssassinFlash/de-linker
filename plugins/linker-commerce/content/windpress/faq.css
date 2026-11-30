@@ -30,8 +30,8 @@
 	--ll-tab-h: 48px;
 	--ll-sticky: var(--ll-tab-h);
 	--ll-header-h: var(--lk-header-h, 80px);
-	--ll-container: 1360px;
-	--ll-pad: clamp(20px, 4vw, 40px);
+	--ll-container: var(--lk-shell-net, 1328px);
+	--ll-pad: var(--lk-shell-gutter, 1rem);
 	position: relative;
 	z-index: 1;
 	margin: 0;
@@ -58,7 +58,7 @@
 #linker-faq-page h1, #linker-faq-page h2, #linker-faq-page h3 { margin: 0; color: inherit; }
 #linker-faq-page ul { margin: 0; padding: 0; list-style: none; }
 #linker-faq-page .linker-library-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-#linker-faq-page .linker-library-wrap { width: min(var(--ll-container), 100%); margin-inline: auto; padding-inline: var(--ll-pad); }
+#linker-faq-page .linker-library-wrap { width: min(var(--ll-container), calc(100% - 2 * var(--ll-pad))); max-width: none; margin-inline: auto; }
 
 /* Anchors land under the sticky stack: the site header, the tab bar and (on the
  * narrow viewports) the chip bar. The script keeps --ll-sticky current; the
@@ -109,7 +109,7 @@
 #linker-faq-page .linker-library-search-icon { color: #7d8d88; }
 #linker-faq-page .linker-library-search .linker-library-q { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; color: inherit; font: inherit; font-size: 16px; font-weight: 500; }
 #linker-faq-page .linker-library-search .linker-library-q::-webkit-search-cancel-button { -webkit-appearance: none; }
-#linker-faq-page .linker-library-search .linker-library-q::placeholder { color: #8a9894; }
+#linker-faq-page .linker-library-search .linker-library-q::placeholder { color: #455d54; }
 #linker-faq-page .linker-library-clear { flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--ll-mist); color: inherit; cursor: pointer; font-size: 14px; line-height: 1; }
 #linker-faq-page .linker-library-count { flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(21, 53, 47, 0.06); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #linker-faq-page .linker-library-suggest { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 5; max-height: min(360px, 52vh); overflow: auto; padding: 6px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.9); box-shadow: 0 18px 44px rgba(21, 53, 47, 0.14); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
@@ -123,7 +123,7 @@
 
 /* ---- tab bar ---- */
 #linker-faq-page .linker-library-tabbar { position: sticky; top: calc(var(--ll-header-h) - 1px); z-index: 45; border-bottom: 1px solid rgba(21, 53, 47, 0.08); background: rgba(241, 244, 243, 0.84); -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
-#linker-faq-page .linker-library-tablist { display: flex; align-items: stretch; gap: 2px; min-height: var(--ll-tab-h); }
+#linker-faq-page .linker-library-tablist { display: flex; align-items: stretch; gap: 10px; min-height: var(--ll-tab-h); }
 #linker-faq-page .linker-library-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--ll-tab-h); padding: 12px 16px 10px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--ll-muted); font-size: 14px; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer; }
 #linker-faq-page .linker-library-tab:hover { color: var(--ll-ink); background: rgba(21, 53, 47, 0.04); }
 #linker-faq-page .linker-library-tab[aria-selected="true"] { color: var(--ll-ink); border-bottom-color: var(--ll-accent); background: transparent; }
@@ -229,7 +229,6 @@
 	#linker-faq-page { --ll-sticky: calc(var(--ll-tab-h) + 57px); }
 	#linker-faq-page .linker-library-hero { padding-top: 28px; }
 	#linker-faq-page .linker-library-layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 8px; padding-inline: 0; }
-	#linker-faq-page .linker-library-main { padding-inline: var(--ll-pad); }
 	#linker-faq-page .linker-library-rail { display: none; }
 	#linker-faq-page .linker-library-chips { display: block; position: sticky; top: calc(var(--ll-header-h) + var(--ll-tab-h) - 2px); z-index: 36; margin-inline: calc(var(--ll-pad) * -1); background: rgba(241, 244, 243, 0.9); border-bottom: 1px solid var(--ll-line); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
 	/* The rail folds into a horizontal scroller here and the scrollbar is
@@ -267,9 +266,7 @@
 
 	/* The filtered search is the containing block: include its 1px bottom
 	 * border so the visible outer-edge gap is the intended 8px. */
-	/* Use the existing ink on the exposed gradient; the muted token has
-	 * little contrast margin on the recorded 390px backgrounds. */
-	#linker-faq-page .linker-library-count { position: absolute; top: calc(100% + 8px + 1px); right: 0; padding: 0; background: transparent; color: var(--ll-ink); }
+	#linker-faq-page .linker-library-count { position: absolute; top: calc(100% + 8px + 1px); right: 0; padding: 0; background: transparent; color: #d4e3d9; }
 	/* The wrapper already spaces the icon and text. The clear target matches
 	 * the library's existing 44px pager and Genie controls. */
 	#linker-faq-page .linker-library-search .linker-library-q { padding-inline: 0; }
@@ -290,10 +287,10 @@
 
 /* Technical document centre */
 #linker-faq-page { background: var(--ll-canvas); font-variant-numeric: tabular-nums; }
-#linker-faq-page .linker-library-hero { padding: clamp(26px,4vw,54px) 0 0; text-align: left; }
+#linker-faq-page .linker-library-hero { padding: clamp(26px,4vw,54px) 0; background: var(--lk-obsidian); color: #fff; text-align: left; }
 #linker-faq-page .linker-library-hero::before { display: none; }
 #linker-faq-page .linker-library-title { margin-inline: 0; max-width: none; font-size: clamp(31px,3.2vw,48px); line-height: 1.1; letter-spacing: -.045em; }
-#linker-faq-page .linker-library-sub { margin: 12px 0 0; max-width: 72ch; }
+#linker-faq-page .linker-library-sub { margin: 12px 0 0; max-width: 72ch; color: #d6e6da; }
 #linker-faq-page .linker-library-searchbox { margin: 22px 0 0; max-width: 700px; }
 #linker-faq-page .lk-toolkit-band { display: grid; grid-template-columns: minmax(0,1fr) minmax(0, min(32%, 43ch)); grid-template-areas: "heading note" "cards cards"; align-items: end; gap: 22px 28px; padding-block: clamp(30px,4vw,50px); }
 #linker-faq-page .lk-toolkit-intro { grid-area: heading; }
@@ -335,8 +332,8 @@
 #linker-faq-page .lk-library-help .linker-library-help { margin: 0 0 4px; }
 #linker-faq-page .linker-library-help a,#linker-faq-page .linker-library-toc a,#linker-faq-page .linker-library-rail-label a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (min-width:1200px) {
-	#linker-faq-page { --ll-container: 1512px; --ll-pad: clamp(20px,2vw,40px); }
 	#linker-faq-page .lk-toolkit-grid { gap: 12px; }
+	#linker-faq-page .lk-file-links { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width:1199px) { #linker-faq-page .lk-toolkit-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width:719px) {
@@ -355,7 +352,7 @@
 #linker-faq-page .linker-library-qa-head::after { grid-column: 2; grid-row: 1/-1; }
 
 #linker-faq-page .lk-library-help { margin-top: 6px; }
-#linker-faq-page .lk-library-help > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; list-style: none; cursor: pointer; color: var(--ll-accent-dark); font-size: 14px; font-weight: 600; }
+#linker-faq-page .lk-library-help > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; padding-inline-end: 3px; list-style: none; cursor: pointer; color: var(--ll-accent-dark); font-size: 14px; font-weight: 600; }
 #linker-faq-page .lk-library-help > summary::-webkit-details-marker { display: none; }
 #linker-faq-page .lk-library-help > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); }
 #linker-faq-page .lk-library-help[open] > summary::after { transform: rotate(225deg); }
@@ -392,3 +389,8 @@
 }
 #linker-faq-page .lk-compliance-links a:hover { background: #f1f9f8; }
 #linker-faq-page .lk-compliance-links a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
+
+#linker-faq-page .linker-library-hero .lk-library-help > summary,
+#linker-faq-page .linker-library-hero .linker-library-help a { color: #9ae5b7; }
+#linker-faq-page .linker-library-hero .linker-library-help { color: #d6e6da; }
+#linker-faq-page .linker-library-searchbox { color: var(--ll-ink); }

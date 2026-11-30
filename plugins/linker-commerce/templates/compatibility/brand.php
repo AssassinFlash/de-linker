@@ -11,7 +11,7 @@ use Linker\Commerce\Presentation\ComplianceHubPage;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 ?>
-<div id="linker-compatibility-matrix" class="lk-matrix lk-brand-compat" data-brand="<?php echo esc_attr( $brand ); ?>">
+<div id="linker-compatibility-matrix" class="lk-matrix lk-matrix-shell lk-brand-compat" data-brand="<?php echo esc_attr( $brand ); ?>">
 	<nav class="lk-matrix-crumb" aria-label="<?php esc_attr_e( 'Breadcrumb', 'linker-commerce' ); ?>">
 		<a href="<?php echo esc_url( PageUrls::home() ); ?>"><?php echo esc_html_x( 'Home', 'breadcrumb', 'linker-commerce' ); ?></a> /
 		<a href="<?php echo esc_url( $parent_url ); ?>"><?php esc_html_e( 'Compatibility matrix', 'linker-commerce' ); ?></a> /

@@ -861,3 +861,57 @@ html[lang^="de"] #tv-utility-page-v1 .lk-hero-utility h1 {
 	#home-a .hero-cinematic .home-direct-desk .linker-whatsapp { gap: 2px; }
 	#home-a .hero-cinematic .home-direct-desk svg { width: 13px; }
 }
+
+/* Keep each native stage number visually distinct from its name. */
+#home-a .home-stages-tab,
+#service-redesign #services .ss-stage-tab,
+#tv-solutions-developers-v1 .lk-desk-tab-nav .lk-desk-tab-btn,
+#tv-utility-page-v1 #exec-deck-nav [id^="us-stage-tab-"] {
+	display: inline-flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 10px;
+}
+
+#home-a .home-stages-tab .home-stages-tab-idx,
+#service-redesign #services .ss-stage-tab > span:first-child,
+#tv-solutions-developers-v1 .lk-desk-tab-nav .lk-desk-tab-btn > .lk-stage-number,
+#tv-utility-page-v1 #exec-deck-nav [id^="us-stage-tab-"] > .num {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: auto;
+	min-width: 28px;
+	height: 24px;
+	margin: 0;
+	padding-inline: 6px;
+	border-radius: 999px;
+	background: #d5eddf;
+	color: #184331;
+	font: 600 11px/1 var(--proto-font-mono, monospace);
+	letter-spacing: .02em;
+	white-space: nowrap;
+	opacity: 1;
+}
+
+#tv-utility-page-v1 #exec-deck-nav [id^="us-stage-tab-"] {
+	flex-wrap: wrap;
+	align-content: flex-start;
+}
+
+#tv-utility-page-v1 #exec-deck-nav [id^="us-stage-tab-"] > img {
+	flex: 0 0 100%;
+}
+
+#tv-utility-page-v1 #exec-deck-nav [id^="us-stage-tab-"] > span:last-child {
+	min-width: 0;
+	flex: 1;
+}
+
+@media (max-width: 600px) {
+	#service-redesign #services .ss-stage-nav {
+		grid-template-columns: repeat(5, minmax(15rem, 1fr));
+	}
+}

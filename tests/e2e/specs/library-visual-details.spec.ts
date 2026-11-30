@@ -146,6 +146,12 @@ for (const locale of ['en', 'de'] as const) {
 				const root = page.locator('#linker-faq-page');
 				await expect.poll(() => intercepted).toBe(true);
 				await expect(root).not.toHaveClass(/is-enhanced/);
+				await expect(
+					root.locator('[data-library-panel="documents"]')
+				).toBeVisible();
+				await expect(
+					root.locator('[data-library-panel="faq"]')
+				).toBeVisible();
 				await root.locator('#linker-library-tab-documents').click();
 				await expect(page).toHaveURL(
 					/#linker-library-panel-documents$/
@@ -164,7 +170,7 @@ for (const locale of ['en', 'de'] as const) {
 				).toBeVisible();
 				await expect(
 					root.locator('[data-library-panel="faq"]')
-				).toBeVisible();
+				).toBeHidden();
 				await expect(page).toHaveURL(
 					/#linker-library-panel-documents$/
 				);
@@ -399,6 +405,7 @@ for (const locale of ['en', 'de'] as const) {
 			await page.emulateMedia({ reducedMotion: 'reduce' });
 			await page.goto(`${instance().url}${paths[locale]}`);
 			await dismissConsent(page);
+			await page.locator('#linker-library-tab-faq').click();
 			const products = page.locator(
 				'[data-library-kind="answer"] summary .linker-library-qa-product'
 			);
@@ -482,8 +489,9 @@ for (const faq of ['/faq-download/', '/de/faq-dokumente/']) {
 	test(`warranty contact includes the FAQ the visitor read: ${faq}`, async ({
 		page,
 	}) => {
-		const source = new URL(faq, instance().url).href;
-		await page.goto(source);
+		await page.goto(new URL(faq, instance().url).href);
+		const source = page.url();
+		await page.locator('#linker-library-tab-faq').click();
 		const answer = page
 			.locator('details.linker-library-qa')
 			.filter({ has: page.locator('a[href*="intent=support"]') });

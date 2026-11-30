@@ -35,6 +35,16 @@ use WP_Mock\Matcher\AnyInstance;
  */
 final class ModuleTest extends TestCase {
 
+	/** EN/DE workbench tabs keep their native identity, labels and control target. */
+	public function test_epc_stage_numbers_wrap_the_existing_label(): void {
+		$module  = new Module( new Shortcodes(), new LoginGate(), new WindPress() );
+		$open    = '<button aria-controls="desk-pane-0" class="lk-desk-tab-btn" data-index="0" id="desk-tab-0" role="tab">';
+		$content = $open . '<span class="dot"></span> 01 · Auslegung &amp; Architektur</button>';
+		$page    = '<main id="tv-solutions-developers-v1">';
+		self::assertSame( $content, $module->epc_stage_numbers( $content ) );
+		self::assertSame( $page . $open . '<span class="lk-stage-number">01</span> Auslegung &amp; Architektur</button></main>', $module->epc_stage_numbers( $page . $content . '</main>' ) );
+	}
+
 	/**
 	 * Preload the typefaces that appear on the current first screen.
 	 *
@@ -243,6 +253,7 @@ final class ModuleTest extends TestCase {
 
 		WP_Mock::expectActionAdded( 'init', array( JournalTitles::class, 'register' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $blog, 'enqueue_author_dialog' ) );
+		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'epc_stage_numbers' ), 8 );
 		WP_Mock::expectFilterAdded( 'lc_modify_header_content', array( $module, 'header_menu' ) );
 		WP_Mock::expectFilterAdded( 'wp_preload_resources', array( $module, 'preload_resources' ) );
 		WP_Mock::expectFilterAdded( 'script_loader_src', array( $module, 'version_fingerprinted_scripts' ), 20, 2 );
