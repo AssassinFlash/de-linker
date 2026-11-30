@@ -54,7 +54,7 @@ export async function livingProofReadback(chromium, base, out) {
 							await node.screenshot({
 								path: join(out, prefix + '-' + id + '.png'),
 								animations: 'disabled',
-								style: '#tv-header-v2, .linker-genie { visibility: hidden !important; }',
+								style: '#lc-header, .linker-genie { visibility: hidden !important; }',
 							});
 						}
 						await page.evaluate(async () => {
