@@ -2244,6 +2244,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertStringContainsString( '<th scope="row"><a class="pdp-pairing-link" href="/b2/">B2-10.0</a>', $html );
 		$this->assertStringContainsString( 'Released with accessory <a class="pdp-pairing-accessory"', $html );
 		$this->assertStringContainsString( 'B2-10.0</a> <small class="pdp-pairing-sku"', $html );
+		$this->assertStringContainsString( "accessory</th></tr></thead>\n<tbody><tr>", $html );
 		$this->assertStringContainsString( 'href="/bc2/">BC2</a>', $html );
 		$this->assertStringContainsString( 'href="#pdp-pairing-note-1"', $html );
 		$this->assertSame( 1, substr_count( $html, 'Use the specified control unit.' ) );

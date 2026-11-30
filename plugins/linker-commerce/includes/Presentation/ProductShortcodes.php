@@ -1909,7 +1909,7 @@ final class ProductShortcodes {
 		foreach ( array( __( 'Compatible model', 'linker-commerce' ), __( 'Category', 'linker-commerce' ), __( 'Rating', 'linker-commerce' ), __( 'Status & required accessory', 'linker-commerce' ) ) as $heading ) {
 			$html .= '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
-		$html .= '</tr></thead><tbody>';
+		$html .= "</tr></thead>\n<tbody>";
 		$notes = array();
 		foreach ( $rows as $row ) {
 			$status = 'released_with_accessory' === $row['verdict'] ? __( 'Released with accessory', 'linker-commerce' ) : __( 'Released', 'linker-commerce' );
