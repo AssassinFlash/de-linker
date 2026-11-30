@@ -757,6 +757,15 @@ final class Materials {
 	}
 
 	/**
+	 * Print the multiplication sign between numeric dimensions or fastener sizes.
+	 *
+	 * @param string $text Published display value.
+	 */
+	public static function normalize_dimensions( string $text ): string {
+		return (string) preg_replace( '/(?<=\d)\s*\*\s*(?=\d)/u', ' × ', $text );
+	}
+
+	/**
 	 * The value with its unit joined as the live formatter joins them
 	 * (tv_b2b_material_value_with_unit).
 	 *
@@ -764,7 +773,7 @@ final class Materials {
 	 * @param string $unit The unit.
 	 */
 	public static function value_with_unit( string $value, string $unit ): string {
-		$value = \trim( $value );
+		$value = self::normalize_dimensions( \trim( $value ) );
 		$unit  = \trim( $unit );
 		if ( '' === $value || '' === $unit ) {
 			return $value;

@@ -816,10 +816,7 @@ final class ProductShortcodes {
 		}
 		if ( array() !== $facts ) {
 			$html .= '<dl class="card-facts" data-card-facts aria-label="' . esc_attr__( 'Key product data', 'linker-commerce' ) . '">';
-			foreach ( $facts as $fact ) {
-				$html .= '<div><dt>' . esc_html( $fact['label'] ) . '</dt><dd>' . esc_html( $fact['value'] ) . '</dd></div>';
-			}
-			$html .= '</dl>';
+			$html .= self::card_fact_rows( $facts ) . '</dl>';
 		}
 		$html .= '<div class="sf-card-price" data-card-price>';
 		if ( '' !== $card['price']['url'] ) {
@@ -839,6 +836,23 @@ final class ProductShortcodes {
 		return $html;
 	}
 
+
+	/**
+	 * Render card facts for both the first model and its picker alternatives.
+	 *
+	 * @param array<int,array{label:string,value:string}> $facts Published selection facts.
+	 */
+	private static function card_fact_rows( array $facts ): string {
+		$html = '';
+		foreach ( $facts as $fact ) {
+			$value = esc_html( $fact['value'] );
+			if ( substr_count( $value, '/' ) >= 3 ) {
+				$value = str_replace( '/', '/<wbr>', $value );
+			}
+			$html .= '<div><dt>' . esc_html( $fact['label'] ) . '</dt><dd>' . $value . '</dd></div>';
+		}
+		return $html;
+	}
 
 	/**
 	 * The product page root's brand class: the page treats a brand's own
@@ -882,7 +896,8 @@ final class ProductShortcodes {
 
 	/** Planning guides matching the displayed product. */
 	public function pdp_guides(): string {
-		return BlogShortcodes::guide_links( GuideEquipmentMesh::for_product( get_queried_object_id() ) );
+		$guides = BlogShortcodes::guide_links( GuideEquipmentMesh::for_product( get_queried_object_id() ) );
+		return '' === $guides ? '' : '<div class="pdp-block sf-container">' . $guides . '</div>';
 	}
 
 	/** Planning guides on the first unfiltered shop, category or manufacturer page. */
@@ -1056,7 +1071,7 @@ final class ProductShortcodes {
 			return '';
 		}
 		if ( '' !== (string) $view['price']['url'] ) {
-			return '<a class="pdp-price-login" rel="nofollow" href="' . esc_url( (string) $view['price']['url'] ) . '">' . esc_html( (string) $view['price']['html'] ) . '</a>' . AccountLinks::create();
+			return '<a class="pdp-price-login" rel="nofollow" href="' . esc_url( (string) $view['price']['url'] ) . '">' . esc_html( (string) $view['price']['html'] ) . '</a> ' . AccountLinks::create();
 		}
 		return '<span class="pdp-price-net">' . wp_kses_post( (string) $view['price']['html'] ) . '</span>';
 	}
@@ -1079,8 +1094,12 @@ final class ProductShortcodes {
 		}
 		$html = '';
 		foreach ( Materials::key_stats( $product, 4 ) as $stat ) {
+			$value = self::pdp_stat_value( (string) $stat['value'] );
+			if ( SeriesMatrix::numeric_options( (string) $stat['label'], (string) $stat['value'] ) ) {
+				$value = str_replace( '/', '/<wbr>', $value );
+			}
 			$html .= '<div><span class="pdp-app-stat-icon" data-pdp-fact="' . esc_attr( (string) $stat['key'] ) . '" aria-hidden="true"></span>'
-				. '<dt>' . esc_html( (string) $stat['label'] ) . '</dt><dd>' . self::pdp_stat_value( (string) $stat['value'] ) . '</dd></div>';
+				. '<dt>' . esc_html( (string) $stat['label'] ) . '</dt><dd>' . $value . '</dd></div>';
 		}
 		return $html;
 	}
@@ -1786,7 +1805,7 @@ final class ProductShortcodes {
 			$html    .= '<a class="pdp-doc" data-doc-kind="' . esc_attr( $kind ) . '" data-doc-brand="' . esc_attr( (string) $view['brand'] ) . '" href="' . esc_url( (string) $document['url'] ) . '" target="_blank" rel="noopener">';
 			$html    .= '<span class="pdp-doc-icon">' . self::icon( 'file' ) . '</span>';
 			$html    .= '<span class="grow">' . esc_html( $title )
-				. '<span class="pdp-doc-meta">' . esc_html( implode( ' · ', $meta ) ) . '</span>'
+				. ' <span class="pdp-doc-meta">' . esc_html( implode( ' · ', $meta ) ) . '</span>'
 				. '</span>' . self::icon( 'download' ) . '</a>';
 		}
 		return $html;
@@ -1871,10 +1890,10 @@ final class ProductShortcodes {
 		}
 		/* translators: %s: manufacturer name. */
 		$link = '' === $brand_url ? '' : '<a class="pdp-matrix-link" href="' . esc_url( $brand_url ) . '">' . esc_html( sprintf( __( '%s compatibility', 'linker-commerce' ), $brand ) ) . '</a>';
-		if ( '' === $url ) {
-			return $link;
+		if ( '' !== $url ) {
+			$link .= ' <a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
 		}
-		return ( '' === $link ? '' : $link . ' ' ) . '<a class="pdp-matrix-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View full inverter & battery compatibility matrix', 'linker-commerce' ) . '</a>';
+		return '' === $link ? '' : '<div class="pdp-matrix-links">' . trim( $link ) . '</div>';
 	}
 
 	/** Accessible comparison table of manufacturer-released equipment.
@@ -2264,10 +2283,7 @@ final class ProductShortcodes {
 			$product   = wc_get_product( (int) $id );
 			$gated     = '' !== (string) ( $card['price']['url'] ?? '' );
 			$facts     = $product instanceof WC_Product ? Materials::card_facts( $product, 4 ) : array();
-			$factshtml = '';
-			foreach ( $facts as $fact ) {
-				$factshtml .= '<div><dt>' . esc_html( $fact['label'] ) . '</dt><dd>' . esc_html( $fact['value'] ) . '</dd></div>';
-			}
+			$factshtml = self::card_fact_rows( $facts );
 			$image_id  = (int) ( $card['gallery'][0] ?? 0 );
 			$image     = wp_get_attachment_image_src( $image_id, 'medium' );
 			$payload[] = array(

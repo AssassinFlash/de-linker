@@ -22,6 +22,7 @@ final class SeriesMatrixTest extends TestCase {
 	/** Cabinets and all-in-one systems share a single section with distinct, labelled grids. */
 	public function test_mixed_roles(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'wc_get_product' )->andReturn( false );
 		WP_Mock::userFunction( 'get_permalink' )->with( 4103 )->andReturn( '/cb2/' );
 		$method = new \ReflectionMethod( SeriesMatrix::class, 'comparison' );
 		$html   = $method->invoke(
@@ -30,10 +31,12 @@ final class SeriesMatrixTest extends TestCase {
 			'SAJ CHS2 / CB2',
 			array(
 				1961 => array(
+					'role'  => 'All-in-One ESS',
 					'model' => 'CHS2-50K-T6-X',
 					'cells' => array( 'AC limit' => '55 kVA maximum' ),
 				),
 				4103 => array(
+					'role'  => 'C&I Battery',
 					'model' => 'CB2-57.3-HV5',
 					'cells' => array( 'Usable energy' => '51.5 kWh' ),
 				),
@@ -43,8 +46,8 @@ final class SeriesMatrixTest extends TestCase {
 		$this->assertSame( 1, substr_count( $html, '<section' ) );
 		$this->assertSame( 2, substr_count( $html, '<table' ) );
 		$this->assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
-		$this->assertStringContainsString( '<h3 class="lk-series-matrix-subhead">All-in-One Systems</h3>', $html );
-		$this->assertStringContainsString( '<h3 class="lk-series-matrix-subhead">Battery Cabinets</h3>', $html );
+		$this->assertStringContainsString( '<h3 class="lk-series-role-label lk-series-matrix-subhead">All-in-One Systems</h3>', $html );
+		$this->assertStringContainsString( '<h3 class="lk-series-role-label lk-series-matrix-subhead">Battery Cabinets</h3>', $html );
 		$this->assertStringContainsString( '<a href="/cb2/">CB2-57.3-HV5</a>', $html );
 		$this->assertStringNotContainsString( '—', $html );
 	}
@@ -52,6 +55,7 @@ final class SeriesMatrixTest extends TestCase {
 	/** A system voltage can be compared without inventing a module voltage for a sibling. */
 	public function test_only_published_module_voltages_are_compared(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'wc_get_product' )->andReturn( false );
 		WP_Mock::userFunction( 'get_permalink' )->with( 6519 )->andReturn( '/bat5/' );
 		$html = ( new \ReflectionMethod( SeriesMatrix::class, 'comparison' ) )->invoke(
 			null,
@@ -59,6 +63,7 @@ final class SeriesMatrixTest extends TestCase {
 			'GoodWe ESA BAT-D-G20 / BAT-D-G21',
 			array(
 				3611 => array(
+					'role'  => 'LFP Battery',
 					'model' => 'GW6.0-BAT-D-G20',
 					'cells' => array(
 						'Battery voltage' => '700–950 V',
@@ -66,6 +71,7 @@ final class SeriesMatrixTest extends TestCase {
 					),
 				),
 				6519 => array(
+					'role'  => 'LFP Battery',
 					'model' => 'GW5.1-BAT-D-G20',
 					'cells' => array( 'Battery voltage' => '700–950 V' ),
 				),
@@ -74,6 +80,7 @@ final class SeriesMatrixTest extends TestCase {
 		);
 		$this->assertSame( 1, substr_count( $html, '<table' ) );
 		$this->assertSame( 2, substr_count( $html, '700–950 V' ) );
-		$this->assertStringNotContainsString( 'Module voltage', $html );
+		$this->assertStringNotContainsString( '<th scope="col">Module voltage</th>', $html );
+		$this->assertStringContainsString( '<dt>Module voltage</dt> <dd>103.2–132.8 V</dd>', $html );
 	}
 }

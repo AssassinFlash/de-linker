@@ -380,4 +380,11 @@ final class MaterialsVoltageTest extends TestCase {
 		$index = new ReflectionProperty( Materials::class, 'product_index' );
 		$index->setValue( null, null );
 	}
+
+	/** Asterisk footnotes remain distinct from dimensions and fastener sizes. */
+	public function test_dimension_multiplication_preserves_footnotes(): void {
+		$this->assertSame( '200 × 626 × 365 mm', Materials::value_with_unit( '200*626*365', 'mm' ) );
+		$this->assertSame( 'M10 × 80', Materials::value_with_unit( 'M10*80', '' ) );
+		$this->assertSame( '12000* W (footnote *5)', Materials::normalize_dimensions( '12000* W (footnote *5)' ) );
+	}
 }

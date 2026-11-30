@@ -13,6 +13,8 @@ use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Presentation\FamilyPage;
 use Linker\Commerce\Presentation\LanguageLinks;
 use Linker\Commerce\Presentation\ProductShortcodes;
+use Linker\Commerce\Presentation\SeriesMatrix;
+use Linker\Commerce\Storefront\ModelProfile;
 use Linker\Commerce\Storefront\ProductFilters;
 use Linker\Commerce\Storefront\ProductView;
 use Linker\Commerce\Tests\Support\MocksSelectionFacts;
@@ -1775,6 +1777,36 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertSame( 2, substr_count( $marked, '<span class="pdp-spec-option">' ) );
 		$this->assertSame( '15 kg; ', $render->invoke( null, '15 kg; ' ) );
 		$this->assertSame( '15 kg (including base; 20 kg', $render->invoke( null, '15 kg (including base; 20 kg' ) );
+	}
+
+	/** A family picker keeps word-break opportunities and the original fact text together. */
+	public function test_card_facts_keep_each_slash_and_allow_line_breaks(): void {
+		$value = '5.0/10.0/15.0/20.0/25.0 kWh';
+		$rows  = ( new \ReflectionMethod( ProductShortcodes::class, 'card_fact_rows' ) )->invoke(
+			null,
+			array(
+				array(
+					'label' => 'Energy',
+					'value' => $value,
+				),
+			)
+		);
+		$this->assertStringContainsString( '<dd>5.0/<wbr>10.0/<wbr>15.0/<wbr>20.0/<wbr>25.0 kWh</dd>', $rows );
+		$this->assertSame( 'Energy' . $value, strip_tags( $rows ) );
+	}
+
+	/** Battery operating ranges and meter wiring strings keep their distinct meanings. */
+	public function test_series_voltage_cells_and_hardware_roles(): void {
+		$this->assertSame( array( '89,6–115,2 V', '179,2–230,4 V', '268,8–345,6 V' ), SeriesMatrix::numeric_options( 'Batteriespannung', '89,6–115,2 / 179,2–230,4 / 268,8–345,6 V' ) );
+		$this->assertSame( array( '57.3 kWh', '71.6 kWh', '85.9 kWh', '100.3 kWh' ), SeriesMatrix::numeric_options( 'Nominal energy', '57.3 / 71.6 / 85.9 / 100.3 kWh' ) );
+		$this->assertSame( array( '42 A', '32 A', '42 A', '32 A' ), SeriesMatrix::numeric_options( 'Max input current per MPPT', '42 / 32 / 42 / 32 A' ) );
+		$this->assertSame( array(), SeriesMatrix::numeric_options( 'CT ratio', '200/5/1 A' ) );
+		$this->assertSame( array(), SeriesMatrix::numeric_options( 'Grid', '1P2W / 3P3W / 3P4W' ) );
+		$this->assertSame( array(), SeriesMatrix::numeric_options( 'Battery voltage', '3L / N / PE' ) );
+		$this->assertSame( 'Battery tower', ModelProfile::comparison_role( array( 'model' => 'B2-5.0-HV1' ) ) );
+		$this->assertSame( 'Battery module', ModelProfile::comparison_role( array( 'model' => 'BU3-5.0-TV2-PRO' ) ) );
+		$this->assertSame( 'HEMS gateway', ModelProfile::comparison_role( array( 'model' => 'EzManager3000' ) ) );
+		$this->assertSame( 'Smart energy controller', ModelProfile::comparison_role( array( 'model' => 'SEC3000C' ) ) );
 	}
 
 	/**

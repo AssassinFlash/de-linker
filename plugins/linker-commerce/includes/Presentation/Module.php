@@ -69,9 +69,17 @@ final class Module {
 		add_filter( 'wp_preload_resources', array( $this, 'preload_resources' ) );
 		add_filter( 'script_loader_src', array( $this, 'version_fingerprinted_scripts' ), 20, 2 );
 		add_action( 'after_setup_theme', array( $this, 'disable_woo_product_gallery' ), 99 );
+		add_action( 'wp', array( $this, 'position_related_price' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'trim_woo_assets' ), 31 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_product_scripts' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_account_scripts' ) );
+	}
+
+	/** Keep the price and its guest account links outside the related product link. */
+	public function position_related_price(): void {
+		if ( is_singular( 'product' ) && remove_action( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_price', 10 ) ) {
+			add_action( 'woocommerce_after_shop_loop_item', 'woocommerce_template_loop_price', 6 );
+		}
 	}
 
 	/**

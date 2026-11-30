@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Inquiry\Checkout;
+use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Settings\Options;
 use WC_Product;
 
@@ -417,8 +418,8 @@ final class Shortcodes {
 		foreach ( $items as $item ) {
 			$question = $german && '' !== $item['question_de'] ? $item['question_de'] : $item['question'];
 			$answer   = $german && '' !== $item['answer_de'] ? $item['answer_de'] : $item['answer'];
-			$html    .= '<details class="pdp-disclose"><summary>' . esc_html( $question ) . ProductShortcodes::icon( 'chevron' ) . '</summary>'
-				. '<div class="pdp-disclose-body pdp-reading">' . wp_kses_post( wpautop( $answer ) ) . '</div></details>';
+			$html    .= '<details class="pdp-disclose"><summary>' . esc_html( Materials::normalize_dimensions( $question ) ) . ProductShortcodes::icon( 'chevron' ) . '</summary>'
+				. '<div class="pdp-disclose-body pdp-reading">' . wp_kses_post( wpautop( Materials::normalize_dimensions( $answer ) ) ) . '</div></details>';
 		}
 		if ( null === $content || '' === $content ) {
 			return $html;

@@ -89,14 +89,13 @@ final class PdpStylesTest extends TestCase {
 	}
 
 	/**
-	 * One container rule for the page: 1360px wide with the fluid inset, not
-	 * the four insets (40/16/32px) the product page used to be laid out with.
+	 * The product page uses the shared outer shell and content gutter.
 	 */
 	public function test_one_container_rule(): void {
 		$css = $this->css( self::PDP_CSS );
 
-		$this->assertStringContainsString( '--pdp-container: 1360px', $css );
-		$this->assertStringContainsString( '--pdp-pad: clamp(20px, 4vw, 40px)', $css );
+		$this->assertStringContainsString( '--pdp-container: var(--lk-shell-max, 1360px)', $css );
+		$this->assertStringContainsString( '--pdp-pad: var(--lk-shell-gutter, 1rem)', $css );
 		$this->assertStringContainsString( 'max-width: var(--pdp-container)', $css );
 		$this->assertStringNotContainsString( 'calc(100% - 80px)', $css );
 		$this->assertStringNotContainsString( 'calc(100% - 32px)', $css );
@@ -181,26 +180,13 @@ final class PdpStylesTest extends TestCase {
 		$this->assertStringContainsString( '--pdp-wait: #f97316;', $rules );
 	}
 
-	/**
-	 * The FAQ block is the prototype's outline: the side panel is the
-	 * gallery's mist rectangle and only a product whose gallery carries a
-	 * picture beyond the featured one gets it, so the accordion spans the
-	 * full width for the rest (`:has(.pdp-faq-side)`, the selector the markup
-	 * really answers).
-	 */
-	public function test_the_faq_block_keeps_the_prototypes_side_panel_outline(): void {
+	/** A second gallery image occupies a capped side card beside the FAQ. */
+	public function test_the_faq_picture_has_a_capped_side_column(): void {
 		$rules = $this->rules( self::PDP_CSS );
-
 		$this->assertStringContainsString( '.pdp-faqs:has(.pdp-faq-side) .pdp-faq-wrap', $rules );
-		$this->assertStringContainsString( 'grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);', $rules );
-		$this->assertMatchesRegularExpression(
-			'/#tv-storefront-pdp \.pdp-faq-side \{\s*overflow: hidden;\s*min-height: 280px;\s*border-radius: var\(--proto-radius-panel\);\s*background: var\(--proto-paper-mist\);/',
-			$rules
-		);
-		// The rows' spacing follows them into the wrap: the phone block's
-		// own rule keeps the 200px picture height the prototype states.
+		$this->assertStringContainsString( 'grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);', $rules );
+		$this->assertMatchesRegularExpression( '/\.pdp-faq-side \{[^}]*max-height: 320px;/', $rules );
 		$this->assertStringContainsString( '.pdp-faq-main > .pdp-disclose:first-of-type', $rules );
-		$this->assertStringContainsString( 'min-height: 200px;', $rules );
 	}
 
 	/**

@@ -82,8 +82,10 @@
 
 #linker-products .product-results .lk-guide-mesh { max-width: none; margin: 0; padding: 0; }
 #linker-products .product-results :is(.lk-guide-mesh, .lk-series-matrix) > h2 { margin: 0 0 20px; }
-#linker-products .lk-guide-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0; }
-#linker-products .lk-guide-cards a {
+#tv-storefront-pdp .lk-guide-mesh { max-width: none; padding: 0; margin: 0; }
+#tv-storefront-pdp .lk-guide-mesh h2 { margin: 0 0 20px; }
+:is(#linker-products, #tv-storefront-pdp) .lk-guide-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0; }
+:is(#linker-products, #tv-storefront-pdp) .lk-guide-cards a {
 	grid-template-columns: minmax(0, 1fr) 36px;
 	grid-template-rows: auto 1fr;
 	align-content: start;
@@ -92,9 +94,9 @@
 	border-color: #dce5df;
 	color: #15352f;
 }
-#linker-products .lk-guide-card-badge { grid-column: 1; }
-#linker-products .lk-guide-card-title { grid-column: 1; align-self: start; overflow-wrap: anywhere; }
-#linker-products .lk-guide-card-arrow {
+:is(#linker-products, #tv-storefront-pdp) .lk-guide-card-badge { grid-column: 1; }
+:is(#linker-products, #tv-storefront-pdp) .lk-guide-card-title { grid-column: 1; align-self: start; overflow-wrap: anywhere; }
+:is(#linker-products, #tv-storefront-pdp) .lk-guide-card-arrow {
 	grid-area: 1 / 2 / span 2;
 	align-self: start;
 	display: grid;
@@ -105,10 +107,10 @@
 	background: #edf6f0;
 }
 @media (min-width: 641px) {
-	#linker-products .lk-guide-cards:has(> li:last-child:nth-child(odd)) > li:first-child { grid-column: 1 / -1; }
+	:is(#linker-products, #tv-storefront-pdp) .lk-guide-cards:has(> li:last-child:nth-child(odd)) > li:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-	#linker-products .lk-guide-cards { grid-template-columns: 1fr; }
+	:is(#linker-products, #tv-storefront-pdp) .lk-guide-cards { grid-template-columns: 1fr; }
 }
 
 .lk-volt-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; max-width: 100%; }
@@ -125,6 +127,26 @@
 
 .lk-series-matrix { min-width: 0; max-width: 100%; }
 .lk-series-matrix > h2 { margin: 0 0 1rem; color: #15352f; font-size: clamp(1.35rem, 2.5vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
+.lk-series-model-facts {
+	display: grid;
+	gap: 6px;
+	margin: 10px 0 0;
+	font-size: .82rem;
+	line-height: 1.45;
+}
+.lk-series-model-facts dt { color: #54685f; font-weight: 500; }
+.lk-series-model-facts dd { margin: 0; color: #15352f; overflow-wrap: anywhere; }
+.lk-series-role + .lk-series-role { margin-top: 22px; }
+.lk-series-role-label {
+	display: inline-block;
+	margin: 0 0 12px;
+	padding: 5px 12px;
+	border: 1px solid #bddcd0;
+	border-radius: 999px;
+	background: #e4f2ec;
+	color: #0b4f3a;
+	font: 600 13px/1.45 var(--proto-font-mono, ui-monospace, monospace);
+}
 .lk-series-matrix-scroll { max-width: 100%; overflow-x: auto; border: 1px solid #d7dde4; border-radius: 18px; background: #fff; }
 .lk-series-matrix-table { width: 100%; border-collapse: collapse; font-size: .925rem; text-align: start; font-variant-numeric: tabular-nums; }
 .lk-series-matrix-table :is(th, td) { padding: .75rem 1rem; border-bottom: 1px solid #d7dde4; vertical-align: middle; text-align: start; }
@@ -132,7 +154,7 @@
 .lk-series-matrix-table tr:last-child > td, .lk-series-matrix-table tbody tr:last-child > th { border-bottom: 0; }
 .lk-series-matrix-table tbody tr:is(:hover, .is-current) { background: #f1f9f8; }
 .lk-series-model-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.lk-series-matrix-table a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 10px; border: 1px solid #d9f0ec; border-radius: 8px; background: #f1f9f8; color: #084d46; text-decoration: none; }
+:is(#linker-products, #tv-storefront-pdp) .lk-series-matrix-table a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 10px; border: 1px solid #d9f0ec; border-radius: 8px; background: #f1f9f8; color: #084d46; text-decoration: none; }
 @media (max-width: 767px) {
 	.lk-series-matrix-scroll { overflow: visible; border: 0; background: transparent; }
 	.lk-series-matrix-table { display: block; }
