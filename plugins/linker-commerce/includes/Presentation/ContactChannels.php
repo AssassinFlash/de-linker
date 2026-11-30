@@ -27,7 +27,6 @@ final class ContactChannels {
 	public const DIRECTORY_OPENSTREETMAP          = 'https://www.openstreetmap.org/node/14425788951';
 	public const DIRECTORY_WORDPRESS              = 'https://linkertechnology.wordpress.com/';
 	public const DIRECTORY_GRAVATAR               = 'https://gravatar.com/linkertechnology';
-	public const DIRECTORY_CARRD                  = 'https://de-linker.carrd.co/';
 	public const DIRECTORY_GITBOOK                = 'https://linker-technology-gmbh.gitbook.io/de-linker';
 	public const DIRECTORY_MASTODON               = 'https://mastodon.social/@delinker';
 	public const DIRECTORY_SURGE                  = 'https://de-linker.surge.sh/';
@@ -78,7 +77,6 @@ final class ContactChannels {
 			self::DIRECTORY_OPENSTREETMAP,
 			self::DIRECTORY_WORDPRESS,
 			self::DIRECTORY_GRAVATAR,
-			self::DIRECTORY_CARRD,
 			self::DIRECTORY_GITBOOK,
 			self::DIRECTORY_MASTODON,
 			self::DIRECTORY_SURGE,

@@ -34,13 +34,19 @@
 		document.cookie = 'lk_ft=' + value + '; Path=/; SameSite=Lax; Secure; Max-Age=' + age;
 	}
 	function channel(host, token) {
+		const raw = token;
 		token = token.replace('openai', 'chatgpt').replace('anthropic', 'claude');
 		for (const [name, domains] of Object.entries(config.ai)) {
 			if (token.includes(name) || domains.some(d => host === d || host.endsWith('.' + d))) return name;
 		}
-		if (/(^|\.)google\.(com|de|at|ch|dk|co\.uk)$/.test(host) || token === 'google' || query.has('gclid')) return 'google';
-		if (/(^|\.)bing\.com$/.test(host) || token === 'bing' || query.has('msclkid')) return 'bing';
-		return token ? 'utm' : host ? 'referral' : 'direct';
+		const aliases = {twitter: 'x', fb: 'facebook', ig: 'instagram', yt: 'youtube', li: 'linkedin'};
+		const social = aliases[raw] || raw;
+		for (const [name, domains] of Object.entries(config.social || {})) {
+			if (social === name || domains.some(d => host === d || host.endsWith('.' + d))) return name;
+		}
+		if (/(^|\.)google\.(com|de|at|ch|dk|co\.uk)$/.test(host) || raw === 'google' || query.has('gclid')) return 'google';
+		if (/(^|\.)bing\.com$/.test(host) || raw === 'bing' || query.has('msclkid')) return 'bing';
+		return raw ? 'utm' : host ? 'referral' : 'direct';
 	}
 	const query = new URLSearchParams(location.search);
 	const u = (query.get('utm_source') || '').toLowerCase().match(/^[a-z0-9._~-]{1,64}$/)?.[0] || '';

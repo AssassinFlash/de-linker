@@ -373,3 +373,70 @@ test('withdrawal with a blocked Clarity callback clears state and leaves unrelat
 	assert.deepEqual(beacons, ['http://[']);
 	window.close();
 });
+
+test('contact events send only their surface under the current CookieYes choice', () => {
+	const window = page('<footer><a href="https://wa.me/123"><span>WhatsApp</span></a></footer><a href="mailto:chester@de-linker.com">chester@de-linker.com</a>', { url: 'https://de-linker.com/contact/' });
+	const { document } = window;
+	const mail = document.querySelector('a[href^="mailto:"]');
+	document.addEventListener('click', e => e.preventDefault());
+	window.getSelection().selectAllChildren(mail);
+	const interact = () => {
+		document.dispatchEvent(new window.Event('copy'));
+		document.querySelector('span').click();
+		mail.click();
+		window.linkerTrack('form_start', { lead_surface: 'contact_shell' });
+	};
+	const events = () => JSON.parse(JSON.stringify(window.calls.filter(call => call[0] === 'event')));
+	interact();
+	document.cookie = 'cookieyes-consent=action:yes,analytics:no';
+	consent(window, { statistics: 'allow' });
+	interact();
+	assert.deepEqual(events(), []);
+	document.cookie = 'cookieyes-consent=action:yes,analytics:yes';
+	document.dispatchEvent(new window.Event('cookieyes_consent_update'));
+	interact();
+	const expected = [
+		['event', 'copy_email', { page_lang: 'en', surface: '/contact/' }],
+		['event', 'whatsapp_click', { page_lang: 'en', surface: 'footer' }],
+		['event', 'mailto_click', { page_lang: 'en', surface: 'body' }],
+		['event', 'form_start', { page_lang: 'en', lead_surface: 'contact_shell' }],
+	];
+	assert.deepEqual(events(), expected);
+	window.getSelection().selectAllChildren(document.querySelector('span'));
+	document.dispatchEvent(new window.Event('copy'));
+	document.cookie = 'cookieyes-consent=action:yes,analytics:no';
+	document.dispatchEvent(new window.Event('cookieyes_consent_update'));
+	interact();
+	assert.deepEqual(events(), expected);
+	window.close();
+});
+
+test('solution dwell checks visibility and consent at 90 seconds and cancels on exit', () => {
+	for (const [path, allowed, visible, leave] of [
+		['/solution/utility-storage/', true, true, false], ['/de/loesung/gewerbespeicher/', true, true, false],
+		['/solution/utility-storage/', false, true, false], ['/solution/utility-storage/', true, false, false],
+		['/solution/utility-storage/', true, true, true], ['/contact/', true, true, false],
+	]) {
+		let callback;
+		const window = page(held, {
+			url: 'https://de-linker.com' + path,
+			beforeParse(w) {
+				Object.defineProperty(w.document, 'visibilityState', { value: visible ? 'visible' : 'hidden' });
+				w.setTimeout = (fn, delay) => {
+					assert.equal(delay, 90000);
+					callback = fn;
+					return 1;
+				};
+				w.clearTimeout = id => { assert.equal(id, 1); callback = undefined; };
+			},
+		});
+		consent(window, { statistics: allowed ? 'allow' : 'deny' });
+		if (leave) window.dispatchEvent(new window.Event('pagehide'));
+		const scheduled = path !== '/contact/' && !leave;
+		assert.equal(Boolean(callback), scheduled);
+		callback?.();
+		const events = JSON.parse(JSON.stringify(window.calls.filter(call => call[0] === 'event')));
+		assert.deepEqual(events, scheduled && visible && allowed ? [['event', 'solution_dwell_90s', { page_lang: 'en', solution_path: path }]] : []);
+		window.close();
+	}
+});
