@@ -97,19 +97,54 @@ test('current product context follows thumbnail selection and keyboard into the 
  main.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));main.click();assert.equal(doc.querySelector('[data-viewer-caption]').textContent,caption);
 });
 
-test('specification tabs switch without hiding project panels',()=>{
- const dom=new JSDOM(`<div id="tv-storefront-pdp"><div class="pdp-info-deck pdp-spec-deck"><div class="pdp-info-tabs" role="tablist"><button type="button" id="pdp-spec-tab-0" role="tab" aria-controls="pdp-spec-panel-0" aria-selected="true" tabindex="0">Input (DC)</button><button type="button" id="pdp-spec-tab-1" role="tab" aria-controls="pdp-spec-panel-1" aria-selected="false" tabindex="-1">Output (AC)</button></div><div class="pdp-info-panel" id="pdp-spec-panel-0" role="tabpanel"></div><div class="pdp-info-panel" id="pdp-spec-panel-1" hidden role="tabpanel"></div></div><div class="pdp-info-deck pdp-project-deck pdp-all-panels"><div class="pdp-info-panel" id="pdp-project-0-panel-0"></div><div class="pdp-info-panel" id="pdp-project-0-panel-1"></div></div></div>`,{runScripts:'outside-only'});
- const {window}=dom;window.matchMedia=()=>({matches:false});
- const doc=window.document;
- window.eval(readFileSync(new URL('../../assets/pdp-ui.js',import.meta.url),'utf8'));
- assert.equal(doc.querySelector('#pdp-spec-tab-0').getAttribute('aria-selected'),'true');
- doc.querySelector('#pdp-spec-tab-1').click();
- assert.equal(doc.querySelector('#pdp-spec-tab-0').getAttribute('aria-selected'),'false');
- assert.equal(doc.querySelector('#pdp-spec-tab-0').getAttribute('tabindex'),'-1');
- assert.equal(doc.querySelector('#pdp-spec-tab-1').getAttribute('aria-selected'),'true');
- assert.equal(doc.querySelector('#pdp-spec-tab-1').getAttribute('tabindex'),'0');
- assert.equal(doc.querySelector('#pdp-spec-panel-0').hidden,true);
- assert.equal(doc.querySelector('#pdp-spec-panel-1').hidden,false);
- assert.equal(doc.querySelector('#pdp-project-0-panel-0').hidden,false);
- assert.equal(doc.querySelector('#pdp-project-0-panel-1').hidden,false);
+test('specification tabs collapse one deck on mobile and restore every panel on desktop', () => {
+ const dom = new JSDOM(`<div id="tv-storefront-pdp">
+  <div class="pdp-info-deck pdp-spec-deck pdp-all-panels">
+   <div class="pdp-info-tabs" role="tablist">
+    <button role="tab" aria-controls="dc" aria-selected="true" tabindex="0">Input (DC)</button>
+    <button role="tab" aria-controls="ac" aria-selected="false" tabindex="-1">Output (AC)</button>
+   </div>
+   <div class="pdp-info-panel" id="dc" role="tabpanel"></div>
+   <div class="pdp-info-panel" id="ac" role="tabpanel"></div>
+  </div>
+  <div class="pdp-info-deck pdp-project-deck pdp-all-panels"><div class="pdp-info-panel" id="scenario"></div></div>
+ </div>`, {runScripts: 'outside-only'});
+ const {window} = dom, doc = window.document;
+ const desktop = new window.EventTarget();
+ desktop.matches = false;
+ window.matchMedia = () => desktop;
+ window.eval(readFileSync(new URL('../../assets/pdp-ui.js', import.meta.url), 'utf8'));
+ const [first, second] = doc.querySelectorAll('[role="tab"]');
+ const visible = () => [...doc.querySelectorAll('.pdp-info-panel')].filter(panel => !panel.hidden).map(panel => panel.id);
+ assert.ok(doc.querySelector('.pdp-spec-deck[data-tabs-ready]'));
+ assert.deepEqual(visible(), ['dc', 'scenario']);
+ second.click();
+ assert.equal(first.getAttribute('aria-selected'), 'false');
+ assert.equal(first.tabIndex, -1);
+ assert.equal(second.getAttribute('aria-selected'), 'true');
+ assert.equal(second.tabIndex, 0);
+ assert.deepEqual(visible(), ['ac', 'scenario']);
+ second.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Home', bubbles: true}));
+ assert.equal(doc.activeElement, first);
+ assert.deepEqual(visible(), ['dc', 'scenario']);
+ desktop.matches = true;
+ desktop.dispatchEvent(new window.Event('change'));
+ assert.deepEqual(visible(), ['dc', 'ac', 'scenario']);
+ desktop.matches = false;
+ desktop.dispatchEvent(new window.Event('change'));
+ assert.deepEqual(visible(), ['dc', 'scenario']);
+});
+
+test('selecting a stack size highlights its operating voltage without concealing other ranges', () => {
+ const dom = new JSDOM(`<div id="tv-storefront-pdp"><div class="pdp-intro">
+  <dl class="pdp-intro-facts"><div><dt>Battery voltage</dt><dd><span class="is-active" data-tier-index="0">90–115 V</span> <span data-tier-index="1">180–230 V</span></dd></div></dl>
+  <div class="pdp-tier-bar" hidden><button class="is-active" data-pdp-tier-btn="0" aria-pressed="true">1×</button> <button data-pdp-tier-btn="1" aria-pressed="false">2×</button></div>
+ </div></div>`, {runScripts: 'outside-only'});
+ const {window} = dom, doc = window.document;
+ window.eval(readFileSync(new URL('../../assets/pdp-ui.js', import.meta.url), 'utf8'));
+ assert.equal(doc.querySelector('.pdp-tier-bar').hidden, false);
+ doc.querySelector('[data-pdp-tier-btn="1"]').click();
+ assert.equal(doc.querySelector('[data-pdp-tier-btn][aria-pressed="true"]').dataset.pdpTierBtn, '1');
+ assert.equal(doc.querySelector('[data-tier-index].is-active').dataset.tierIndex, '1');
+ assert.equal(doc.querySelectorAll('[data-tier-index][hidden]').length, 0);
 });

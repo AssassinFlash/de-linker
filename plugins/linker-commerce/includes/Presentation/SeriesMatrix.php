@@ -28,26 +28,76 @@ final class SeriesMatrix {
 		if ( count( $members ) < 2 ) {
 			return '';
 		}
-		$rows    = array();
-		$columns = array();
+		$groups = array();
 		foreach ( $members as $member ) {
-			$rating          = $index->rating( $member );
-			$cells           = ModelProfile::cells( $member, $rating, CompatibilityIndex::manifest() );
-			$columns        += $cells;
-			$rows[ $member ] = $cells;
+			$rating                     = $index->rating( $member );
+			$role                       = ModelProfile::comparison_role( $rating );
+			$groups[ $role ][ $member ] = ModelProfile::cells( $member, $rating, CompatibilityIndex::manifest() );
 		}
-		$de   = Materials::is_de();
+		$title = Materials::is_de() ? 'Modelle dieser Serie im Vergleich' : 'Compare models in this series';
+		$html  = '<section class="lk-series-matrix pdp-block sf-container"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>';
+		foreach ( $groups as $role => $rows ) {
+			if ( count( $groups ) > 1 ) {
+				$html .= '<section class="lk-series-role"><h3 class="lk-series-role-label">' . esc_html( $role ) . '</h3>';
+				$html .= self::model_table( $role, $rows, $index, $id ) . '</section>';
+			} else {
+				$html .= self::model_table( $title, $rows, $index, $id );
+			}
+		}
+		return $html . '</section>';
+	}
+
+	/**
+	 * Compare shared figures in columns and keep model-specific figures with their model.
+	 *
+	 * @param string                          $title Accessible table name.
+	 * @param array<int,array<string,string>> $rows Facts keyed by localized product ID.
+	 * @param ProductGroupIndex               $index Series roster.
+	 * @param int                             $id Current product.
+	 */
+	private static function model_table( string $title, array $rows, ProductGroupIndex $index, int $id ): string {
+		$shared = array_intersect_key( ...array_values( $rows ) );
+		if ( count( $shared ) < 2 ) {
+			$specs = array();
+			foreach ( array_keys( $rows ) as $member ) {
+				$product          = wc_get_product( $member );
+				$specs[ $member ] = $product instanceof \WC_Product ? Materials::specs( $product ) : array();
+			}
+			foreach ( array( 'ip', 'interface', 'dimensions', 'weight' ) as $key ) {
+				$column = array_column( $specs, $key );
+				if ( count( $column ) !== count( $rows ) ) {
+					continue;
+				}
+				$label            = $column[0]['label'];
+				$shared[ $label ] = '';
+				foreach ( array_keys( $rows ) as $member ) {
+					$rows[ $member ][ $label ] ??= $specs[ $member ][ $key ]['value'];
+				}
+				if ( count( $shared ) >= 2 ) {
+					break;
+				}
+			}
+		}
 		$html = '';
 		foreach ( $rows as $member => $cells ) {
-			$current = $member === $id;
-			$model   = esc_html( $index->rating( $member )['model'] );
-			$html   .= '<tr' . ( $current ? ' class="is-current" aria-current="page"' : '' ) . '><th scope="row">' . ( $current ? $model : '<a href="' . esc_url( (string) get_permalink( $member ) ) . '">' . $model . '</a>' ) . '</th>';
-			foreach ( array_keys( $columns ) as $column ) {
-				$html .= '<td data-label="' . esc_attr( $column ) . '">' . esc_html( $cells[ $column ] ?? '—' ) . '</td>';
+			$model = esc_html( $index->rating( $member )['model'] );
+			$html .= '<tr' . ( $member === $id ? ' class="is-current" aria-current="page"' : '' ) . '><th scope="row">';
+			$html .= $member === $id ? $model : '<a href="' . esc_url( (string) get_permalink( $member ) ) . '">' . $model . '</a>';
+			$extra = array_diff_key( $cells, $shared );
+			if ( $extra ) {
+				$html .= '<dl class="lk-series-model-facts">';
+				foreach ( $extra as $label => $value ) {
+					$html .= '<div><dt>' . esc_html( $label ) . '</dt> <dd>' . self::cell_value( $label, $value ) . '</dd></div>';
+				}
+				$html .= '</dl>';
+			}
+			$html .= '</th>';
+			foreach ( array_keys( $shared ) as $label ) {
+				$html .= '<td data-label="' . esc_attr( $label ) . '">' . self::cell_value( $label, $cells[ $label ] ) . '</td>';
 			}
 			$html .= '</tr>';
 		}
-		return self::table( $de ? 'Modelle dieser Serie im Vergleich' : 'Compare models in this series', array_merge( array( $de ? 'Modell' : 'Model' ), array_keys( $columns ) ), $html );
+		return self::table( $title, array_merge( array( Materials::is_de() ? 'Modell' : 'Model' ), array_keys( $shared ) ), $html );
 	}
 
 	/** Series and representative models in the current term archive. */
@@ -105,7 +155,8 @@ final class SeriesMatrix {
 			}
 			$html .= '<tr><th scope="row">' . esc_html( $index->rating( $group )['series'] ) . '</th><td data-label="' . esc_attr( $labels[1] ) . '">' . count( $members ) . '</td><td data-label="' . esc_attr( $labels[2] ) . '">' . ( $ratings ? implode( ' · ', $ratings ) : '—' ) . '</td><td data-label="' . esc_attr( $labels[3] ) . '"><span class="lk-series-model-chips">' . implode( '', $links ) . '</span></td></tr>';
 		}
-		return self::table( $de ? 'Modellserien im Vergleich' : 'Compare model series', $labels, $html, false );
+		$title = $de ? 'Modellserien im Vergleich' : 'Compare model series';
+		return '<section class="lk-series-matrix pdp-block"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>' . self::table( $title, $labels, $html ) . '</section>';
 	}
 
 	/**
@@ -114,14 +165,62 @@ final class SeriesMatrix {
 	 * @param string   $title Section title.
 	 * @param string[] $labels Column headings.
 	 * @param string   $rows Escaped table rows.
-	 * @param bool     $standalone Use the shared outer container on a product page.
 	 */
-	private static function table( string $title, array $labels, string $rows, bool $standalone = true ): string {
-		$html = '<section class="lk-series-matrix pdp-block' . ( $standalone ? ' sf-container' : '' ) . '"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2><div class="lk-series-matrix-scroll" tabindex="0" role="region" aria-label="' . esc_attr( $title ) . '"><table class="lk-series-matrix-table"><thead><tr>';
+	private static function table( string $title, array $labels, string $rows ): string {
+		$html = '<div class="lk-series-matrix-scroll" tabindex="0" role="region" aria-label="' . esc_attr( $title ) . '"><table class="lk-series-matrix-table"><thead><tr>';
 		foreach ( $labels as $label ) {
 			$html .= '<th scope="col">' . esc_html( $label ) . '</th>';
 		}
-		return $html . '</tr></thead><tbody>' . $rows . '</tbody></table></div></section>';
+		return $html . '</tr></thead><tbody>' . $rows . '</tbody></table></div>';
+	}
+
+	/**
+	 * Numeric alternatives sharing an electrical unit. Ratio and wiring labels retain their printed form.
+	 *
+	 * @param string $label Localized figure label.
+	 * @param string $value Localized figure with unit.
+	 * @return list<string> Individual values with their shared unit.
+	 */
+	public static function numeric_options( string $label, string $value ): array {
+		if ( substr_count( $value, '/' ) < 2 || preg_match( '/ratio|verhältnis|verdrahtung|wiring/iu', $label )
+			|| ! preg_match( '/^(.+?)\s*(kWh|V|A)$/uD', $value, $parts ) ) {
+			return array();
+		}
+		$options = array();
+		foreach ( explode( '/', $parts[1] ) as $part ) {
+			$number = trim( $part );
+			if ( ! preg_match( '/^\d+(?:[.,]\d+)?(?:\s*[-–~]\s*\d+(?:[.,]\d+)?)?$/uD', $number ) ) {
+				return array();
+			}
+			$options[] = $number . ' ' . $parts[2];
+		}
+		return $options;
+	}
+
+	/**
+	 * Render a plain value or a set of voltage range badges.
+	 *
+	 * @param string $label Localized figure label.
+	 * @param string $value Localized figure with unit.
+	 */
+	private static function cell_value( string $label, string $value ): string {
+		$ranges = self::numeric_options( $label, $value );
+		return $ranges ? self::option_chips( $ranges ) : esc_html( $value );
+	}
+
+	/**
+	 * Keep each range and unit together inside the cell.
+	 *
+	 * @param string[] $ranges Voltage ranges with units.
+	 * @param bool     $dark Overview style.
+	 * @param bool     $interactive Ranges map to published stack sizes.
+	 */
+	private static function option_chips( array $ranges, bool $dark = false, bool $interactive = false ): string {
+		$chips = array();
+		foreach ( $ranges as $i => $range ) {
+			$chips[] = '<span class="lk-volt-chip' . ( $interactive && 0 === $i ? ' is-active' : '' ) . '"' . ( $interactive ? ' data-tier-index="' . $i . '"' : '' ) . '>' . esc_html( $range ) . '</span>';
+		}
+		return '<span class="lk-volt-chips' . ( $dark ? ' lk-volt-chips--dark' : '' ) . '">' . implode( ' ', $chips ) . '</span>';
 	}
 
 	/**
@@ -152,10 +251,30 @@ final class SeriesMatrix {
 				? array( 'Nutzbare Energie', 'Batteriespannung', 'Schutzart', 'Passende Wechselrichter', 'Zuordnungen in der Matrix', $label, 'Nennenergie' )
 				: array( 'Usable energy', 'Battery voltage', 'Protection', 'Matched inverters', 'Pairings in the matrix', $label, 'Nominal energy' );
 		}
-		$html = '<dl class="pdp-intro-facts" aria-label="' . ( $de ? 'Modell-Eckdaten' : 'Key model figures' ) . '">';
+		$html      = '<dl class="pdp-intro-facts" aria-label="' . ( $de ? 'Modell-Eckdaten' : 'Key model figures' ) . '">';
+		$selectors = array();
 		foreach ( array_slice( array_intersect_key( array_flip( $keys ), $cells ) + $cells, 0, 5, true ) as $key => $_ ) {
-			$html .= '<div class="pdp-intro-fact"><dt>' . esc_html( $key ) . '</dt><dd>' . esc_html( $cells[ $key ] ) . '</dd></div>';
+			$value  = $cells[ $key ];
+			$ranges = self::numeric_options( $key, $value );
+			$output = esc_html( $value );
+			if ( $ranges ) {
+				$first       = (int) ( $rating['figures']['modules_per_stack_min']['value'] ?? 0 );
+				$last        = (int) ( $rating['figures']['modules_per_stack_max']['value'] ?? 0 );
+				$interactive = ( $de ? 'Batteriespannung' : 'Battery voltage' ) === $key && $first > 0 && count( $ranges ) === $last - $first + 1;
+				$output      = self::option_chips( $ranges, true, $interactive );
+				if ( $interactive ) {
+					foreach ( $ranges as $i => $range ) {
+						$selected    = 0 === $i ? ' class="is-active" aria-pressed="true"' : ' aria-pressed="false"';
+						$selectors[] = '<button type="button" data-pdp-tier-btn="' . $i . '"' . $selected . '>' . ( $first + $i ) . '× · ' . esc_html( $range ) . '</button>';
+					}
+				}
+			}
+			$html .= '<div class="pdp-intro-fact"><dt>' . esc_html( $key ) . '</dt><dd>' . $output . '</dd></div>';
 		}
-		return $html . '</dl>';
+		$html .= '</dl>';
+		if ( $selectors ) {
+			$html .= '<div class="pdp-tier-bar" role="group" aria-label="' . ( $de ? 'Batteriemodule je Stapel' : 'Battery modules per stack' ) . '" hidden>' . implode( ' ', $selectors ) . '</div>';
+		}
+		return $html;
 	}
 }

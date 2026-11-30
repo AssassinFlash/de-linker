@@ -68,8 +68,8 @@ final class ProductView {
 				'brand_logo'  => $this->brand_logo( $product_id ),
 				'cta_label'   => $this->cta_label(),
 				'ask_url'     => PageUrls::product_contact( $product ),
-				'intro'       => Materials::apply_terms( '' !== $product->get_short_description() ? $product->get_short_description() : $this->legacy_field( $product_id, 'product_short_intro' ) ),
-				'body'        => Materials::apply_terms( $product->get_description() ),
+				'intro'       => Materials::normalize_dimensions( Materials::apply_terms( '' !== $product->get_short_description() ? $product->get_short_description() : $this->legacy_field( $product_id, 'product_short_intro' ) ) ),
+				'body'        => Materials::normalize_dimensions( Materials::apply_terms( $product->get_description() ) ),
 				'spec_groups' => $this->spec_groups( $product_id ),
 				'attributes'  => $this->attributes( $product ),
 				'figures'     => $this->figures( $product_id ),
@@ -421,9 +421,9 @@ final class ProductView {
 				}
 				$rows[] = array(
 					'label'     => (string) $row['spec_label'],
-					'value'     => (string) ( $row['spec_value'] ?? '' ),
+					'value'     => Materials::normalize_dimensions( (string) ( $row['spec_value'] ?? '' ) ),
 					'unit'      => (string) ( $row['spec_unit'] ?? '' ),
-					'note'      => (string) ( $row['spec_note'] ?? '' ),
+					'note'      => Materials::normalize_dimensions( (string) ( $row['spec_note'] ?? '' ) ),
 					'highlight' => ! empty( $row['spec_is_highlight'] ),
 				);
 			}
@@ -482,7 +482,7 @@ final class ProductView {
 			}
 			$rows[] = array(
 				'label' => (string) $key,
-				'value' => trim( (string) $figure['value'] . ' ' . (string) ( $figure['unit'] ?? '' ) ),
+				'value' => trim( Materials::normalize_dimensions( (string) $figure['value'] ) . ' ' . (string) ( $figure['unit'] ?? '' ) ),
 			);
 		}
 		return $rows;
@@ -504,7 +504,7 @@ final class ProductView {
 			}
 			$parsed[] = array(
 				'title'    => (string) $card['feature_title'],
-				'body'     => (string) ( $card['feature_body'] ?? '' ),
+				'body'     => Materials::normalize_dimensions( (string) ( $card['feature_body'] ?? '' ) ),
 				'image'    => (int) ( $card['feature_image'] ?? 0 ),
 				'priority' => ! empty( $card['feature_priority'] ),
 			);
@@ -691,7 +691,7 @@ final class ProductView {
 			}
 			$parsed[] = array(
 				'question' => (string) $faq['faq_question'],
-				'answer'   => (string) ( $faq['faq_answer'] ?? '' ),
+				'answer'   => Materials::normalize_dimensions( (string) ( $faq['faq_answer'] ?? '' ) ),
 			);
 		}
 		return $parsed;

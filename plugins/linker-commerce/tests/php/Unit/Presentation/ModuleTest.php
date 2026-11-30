@@ -247,6 +247,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'wp_preload_resources', array( $module, 'preload_resources' ) );
 		WP_Mock::expectFilterAdded( 'script_loader_src', array( $module, 'version_fingerprinted_scripts' ), 20, 2 );
 		WP_Mock::expectActionAdded( 'after_setup_theme', array( $module, 'disable_woo_product_gallery' ), 99 );
+		WP_Mock::expectActionAdded( 'wp', array( $module, 'position_related_price' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'trim_woo_assets' ), 31 );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_css_cache.before', WindPressPageStyles::class, 'before_cache' );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_css_cache.after', WindPressPageStyles::class, 'after_cache' );

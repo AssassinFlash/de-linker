@@ -139,6 +139,25 @@ final class ModelProfile {
 	}
 
 	/**
+	 * Hardware role for comparing members of a published series.
+	 *
+	 * @param array<string,mixed> $rating Model rating.
+	 */
+	public static function comparison_role( array $rating ): string {
+		$model = $rating['model'];
+		$de    = Materials::is_de();
+		return match ( true ) {
+			'EzManager3000' === $model => $de ? 'HEMS-Gateway' : 'HEMS gateway',
+			'SEC3000C' === $model => $de ? 'Energiesteuerung' : 'Smart energy controller',
+			str_starts_with( $model, 'BU2-' ), str_starts_with( $model, 'BU3-' ) => $de ? 'Batteriemodul' : 'Battery module',
+			str_starts_with( $model, 'B2-' ) => $de ? 'Batterieturm' : 'Battery tower',
+			str_contains( $model, '-BAT-AC-' ) => $de ? 'Klimatisierter Batterieschrank' : 'Air-conditioned battery cabinet',
+			str_contains( $model, '-BAT-LC-' ), str_contains( $model, '-BAT-LCD-' ) => $de ? 'Flüssigkeitsgekühlter Batterieschrank' : 'Liquid-cooled battery cabinet',
+			default => self::roles( $rating )[1],
+		};
+	}
+
+	/**
 	 * Model-specific search summary from verified ratings and the localized Woo introduction.
 	 *
 	 * @param \WC_Product         $product Localized model.

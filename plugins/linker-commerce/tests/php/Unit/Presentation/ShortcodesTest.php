@@ -245,7 +245,7 @@ final class ShortcodesTest extends TestCase {
 					array(
 						array(
 							'question'    => 'What current does the ATS1-T63-A carry?',
-							'answer'      => 'Rated current is 50 A.',
+							'answer'      => 'Rated current is 50 A. Mounting screw M10*80 (footnote *5).',
 							'question_de' => 'Welchen Strom führt die ATS1-T63-A?',
 							'answer_de'   => 'Der Nennstrom beträgt 50 A.',
 							'citation'    => array(
@@ -265,7 +265,7 @@ final class ShortcodesTest extends TestCase {
 		$html = $this->shortcodes()->faqs();
 
 		$this->assertStringContainsString( '<details class="pdp-disclose"><summary>What current does the ATS1-T63-A carry?', $html );
-		$this->assertStringContainsString( 'Rated current is 50 A.', $html );
+		$this->assertStringContainsString( 'Rated current is 50 A. Mounting screw M10 × 80 (footnote *5).', $html );
 		$this->assertStringContainsString( '<div class="pdp-disclose-body pdp-reading">', $html );
 		$this->assertStringNotContainsString( 'Welchen Strom', $html );
 		$this->assertStringNotContainsString( '<section', $html );
