@@ -28,6 +28,15 @@ final class ModelProfile {
 	}
 
 	/**
+	 * Published system-level battery operating range.
+	 *
+	 * @param array<string,mixed> $figures Authorized figures for one model.
+	 */
+	public static function battery_voltage( array $figures ): string {
+		return (string) ( $figures['battery_voltage_range_v']['value'] ?? $figures['system_operating_voltage_range_v']['value'] ?? $figures['operating_voltage_range_v']['value'] ?? '' );
+	}
+
+	/**
 	 * Table and intro values. Keys serve as localized table headers.
 	 *
 	 * @param int                 $id Localized product ID.
@@ -38,7 +47,7 @@ final class ModelProfile {
 	public static function cells( int $id, array $r, array $manifest ): array {
 		$de      = Materials::is_de();
 		$figures = $r['figures'];
-		$voltage = $figures['battery_voltage_range_v']['value'] ?? $figures['system_operating_voltage_range_v']['value'] ?? null;
+		$voltage = self::battery_voltage( $figures );
 		$cells   = array(
 			( $de ? 'AC-Nennleistung' : 'Rated AC output' ) => self::value( $r['ac_power_kw'], 'kW' ),
 			( $de ? 'Max. PV-Leistung' : 'Max PV input' )  => self::value( $r['pv_input_kw'], 'kWp' ),
@@ -55,11 +64,14 @@ final class ModelProfile {
 			$cells[ $de ? 'Module je Stapel' : 'Modules per stack' ] = (string) $packs;
 		}
 		foreach ( array(
-			'rated_current_a'  => array( $de ? 'Nennstrom' : 'Rated current', 'A' ),
-			'max_current_a'    => array( $de ? 'Strombereich' : 'Current rating', '' ),
-			'output_interface' => array( $de ? 'Schnittstelle' : 'Interface', '' ),
-			'protocol'         => array( $de ? 'Protokoll' : 'Protocol', '' ),
-			'power_supply'     => array( $de ? 'Versorgung' : 'Supply', '' ),
+			'rated_current_a'           => array( $de ? 'Nennstrom' : 'Rated current', 'A' ),
+			'max_current_a'             => array( $de ? 'Strombereich' : 'Current rating', '' ),
+			'output_interface'          => array( $de ? 'Schnittstelle' : 'Interface', '' ),
+			'protocol'                  => array( $de ? 'Protokoll' : 'Protocol', '' ),
+			'power_supply'              => array( $de ? 'Versorgung' : 'Supply', '' ),
+			'accuracy_class'            => array( $de ? 'Genauigkeitsklasse' : 'Accuracy class', '' ),
+			'supported_grid_types'      => array( $de ? 'Unterstützte Netzformen' : 'Supported grid types', '' ),
+			'current_transformer_ratio' => array( $de ? 'Stromwandlerverhältnis' : 'Current transformer ratio', '' ),
 		) as $key => list( $label, $unit ) ) {
 			$entry = $figures[ $key ] ?? array();
 			$value = $de ? ( $entry['value_de'] ?? $entry['value'] ?? '' ) : ( $entry['value'] ?? '' );
@@ -71,20 +83,31 @@ final class ModelProfile {
 		if ( ! empty( $r['kwh_range'] ) ) {
 			$cells[ $de ? 'Ausbaubereich' : 'System capacity range' ] = self::value( $r['kwh_range']['min'] . '–' . $r['kwh_range']['max'], 'kWh' );
 		}
-		$links = CompatibilityIndex::for_product( $id, $manifest );
-		if ( $links['compatible'] ) {
-			$is_battery = 'inverter' === $links['compatible'][0]['role'];
-			$label      = $is_battery ? ( $de ? 'Passende Wechselrichter' : 'Matched inverters' ) : ( $de ? 'Passende Batterien' : 'Matched batteries' );
-			if ( in_array( 'released_with_accessory', array_column( $links['compatible'], 'verdict' ), true ) ) {
-				$label = $de ? 'Zuordnungen in der Matrix' : 'Pairings in the matrix';
+		$links    = CompatibilityIndex::for_product( $id, $manifest )['compatible'];
+		$battery  = $de ? 'Passende Speicher' : 'Matched batteries';
+		$inverter = $de ? 'Passende Wechselrichter' : 'Matched inverters';
+		if ( $links ) {
+			$label           = 'inverter' === $links[0]['role'] ? $inverter : $battery;
+			$count           = count( $links );
+			$with_accessory  = count( array_keys( array_column( $links, 'verdict' ), 'released_with_accessory', true ) );
+			$cells[ $label ] = (string) $count;
+			if ( $with_accessory ) {
+				$cells[ $label ] .= ' (' . ( $with_accessory === $count ? '' : $with_accessory . ' ' ) . ( $de ? 'mit Zubehör' : 'with accessory' ) . ')';
 			}
-			$cells[ $label ] = (string) count( $links['compatible'] );
+		} elseif ( 'B2-5.0-HV1' === $r['model'] ) {
+			$cells[ $inverter ] = '0';
+		} elseif ( 'GW75K-ET-G10' === $r['model'] ) {
+			$cells[ $battery ] = $de ? 'Nicht gelistet' : 'Not listed';
 		}
 		$sku   = (string) get_post_meta( $r['product_id'], '_sku', true );
 		$badge = GridThresholdPairs::badge( $sku, Materials::locale() );
+		if ( '' === $badge && is_numeric( $figures['max_apparent_power_kva']['value'] ?? null ) ) {
+			$badge = self::value( $figures['max_apparent_power_kva']['value'], $de ? 'kVA maximal' : 'kVA maximum' );
+		}
 		if ( '' !== $badge ) {
 			$cells[ $de ? 'AC-Grenzwert' : 'AC limit' ] = $badge;
-		} elseif ( 'inverters' === $r['device_class'] ) {
+		}
+		if ( 'inverters' === $r['device_class'] ) {
 			$standards = CompatibilityIndex::grid_standards( $r['product_id'], ( new ProductView() )->downloads( $id, $manifest ), $figures );
 			if ( $standards ) {
 				$cells[ $de ? 'Netznorm' : 'Grid standard' ] = $standards[0];
@@ -159,7 +182,7 @@ final class ModelProfile {
 		$badge     = GridThresholdPairs::badge( $product->get_sku(), Materials::locale() );
 		$figures   = $r['figures'];
 		$mppt      = self::value( $figures['n_mppt']['value'] ?? null );
-		$voltage   = self::value( $figures['battery_voltage_range_v']['value'] ?? $figures['system_operating_voltage_range_v']['value'] ?? null, 'V' );
+		$voltage   = self::value( self::battery_voltage( $figures ), 'V' );
 		$ip        = self::value( $figures['ip_rating']['value'] ?? null );
 		$sentences = array();
 

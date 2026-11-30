@@ -7116,3 +7116,15 @@ msgstr ""
 #: includes/Inquiry/OrderAdmin.php:93
 msgid "Last touch"
 msgstr ""
+
+#: includes/Products/Materials.php
+msgid "Max. current"
+msgstr ""
+
+#: includes/Products/Materials.php
+msgid "Switching time"
+msgstr ""
+
+#: includes/Products/Materials.php
+msgid "Phases"
+msgstr ""

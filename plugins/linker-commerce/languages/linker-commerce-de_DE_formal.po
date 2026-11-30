@@ -8800,3 +8800,15 @@ msgstr "Erster Kontakt"
 #: includes/Inquiry/OrderAdmin.php:93
 msgid "Last touch"
 msgstr "Letzter Kontakt"
+
+#: includes/Products/Materials.php
+msgid "Max. current"
+msgstr "Max. Strom"
+
+#: includes/Products/Materials.php
+msgid "Switching time"
+msgstr "Umschaltzeit"
+
+#: includes/Products/Materials.php
+msgid "Phases"
+msgstr "Phasen"

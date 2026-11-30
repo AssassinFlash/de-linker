@@ -70,6 +70,16 @@ final class MaterialsVoltageTest extends TestCase {
 		$this->assertDoesNotMatchRegularExpression( '/u00(?:d7|b0|b1)/', $raw );
 	}
 
+	/** The transfer switch lists its electrical ratings before enclosure dimensions. */
+	public function test_ats_key_stats(): void {
+		WP_Mock::userFunction( 'get_post_meta', array( 'return' => '' ) );
+		$registry = json_decode( (string) file_get_contents( dirname( __DIR__, 4 ) . '/data/material-registry.json' ), true, 512, JSON_THROW_ON_ERROR );
+		$this->seed_registry( array( 'ats' => $registry['materials']['mat_saj_ats1_t63_a'] ) );
+		$stats = Materials::key_stats( $this->product( 1178 ) );
+		$this->assertSame( array( 'Phases', 'Max. current', 'Switching time', 'Ingress protection' ), array_column( $stats, 'label' ) );
+		$this->assertSame( array( 'Three-phase', '63 A', '50 ms', 'IP54' ), array_column( $stats, 'value' ) );
+	}
+
 	/**
 	 * The map routes the product-level and system-level nominal voltages
 	 * into the rail's "Nominal voltage" key.
@@ -203,11 +213,11 @@ final class MaterialsVoltageTest extends TestCase {
 	/**
 	 * Ireland-variant qualifiers keep their source number, unit and footnote marker.
 	 *
-	 * @dataProvider ireland_unit_notes
+	 * @dataProvider localized_units
 	 * @param string $unit    The registry unit with its qualifier.
 	 * @param string $german  The localized qualifier, or the unchanged unknown note.
 	 */
-	public function test_ireland_unit_notes_are_localized_without_rewriting_unknown_notes( string $unit, string $german ): void {
+	public function test_localized_unit_notes( string $unit, string $german ): void {
 		$this->assertSame( $unit, Materials::unit_label( $unit, 'en' ) );
 		$this->assertSame( $german, Materials::unit_label( $unit, 'de' ) );
 	}
@@ -217,12 +227,15 @@ final class MaterialsVoltageTest extends TestCase {
 	 *
 	 * @return array<string, array{string, string}>
 	 */
-	public static function ireland_unit_notes(): array {
+	public static function localized_units(): array {
 		return array(
-			'active power'   => array( 'W (footnote *: 11000 W for Ireland variant)', 'W (Fußnote *: 11000 W für die Irland-Variante)' ),
-			'apparent power' => array( 'VA (footnote *: 11000 VA for Ireland variant)', 'VA (Fußnote *: 11000 VA für die Irland-Variante)' ),
-			'current'        => array( 'A @230Vac (footnote **: 15.9 A for Ireland variant)', 'A @230Vac (Fußnote **: 15.9 A für die Irland-Variante)' ),
-			'unknown note'   => array( 'W (footnote *: 11000 W for Finland variant)', 'W (footnote *: 11000 W for Finland variant)' ),
+			'inverter weight' => array( 'kg, inverter only', 'kg (nur Wechselrichter)' ),
+			'inverter case'   => array( 'mm (H*W*D), inverter only', 'mm (H×B×T, nur Wechselrichter)' ),
+			'battery case'    => array( 'mm (W*D*H, w/o inverter)', 'mm (B×T×H, ohne Wechselrichter)' ),
+			'active power'    => array( 'W (footnote *: 11000 W for Ireland variant)', 'W (Fußnote *: 11000 W für die Irland-Variante)' ),
+			'apparent power'  => array( 'VA (footnote *: 11000 VA for Ireland variant)', 'VA (Fußnote *: 11000 VA für die Irland-Variante)' ),
+			'current'         => array( 'A @230Vac (footnote **: 15.9 A for Ireland variant)', 'A @230Vac (Fußnote **: 15.9 A für die Irland-Variante)' ),
+			'unknown note'    => array( 'W (footnote *: 11000 W for Finland variant)', 'W (footnote *: 11000 W for Finland variant)' ),
 		);
 	}
 

@@ -28,26 +28,75 @@ final class SeriesMatrix {
 		if ( count( $members ) < 2 ) {
 			return '';
 		}
-		$rows    = array();
-		$columns = array();
+		$manifest = CompatibilityIndex::manifest();
+		$rows     = array();
 		foreach ( $members as $member ) {
 			$rating          = $index->rating( $member );
-			$cells           = ModelProfile::cells( $member, $rating, CompatibilityIndex::manifest() );
-			$columns        += $cells;
-			$rows[ $member ] = $cells;
+			$rows[ $member ] = array(
+				'model' => $rating['model'],
+				'cells' => ModelProfile::cells( $member, $rating, $manifest ),
+			);
 		}
-		$de   = Materials::is_de();
-		$html = '';
-		foreach ( $rows as $member => $cells ) {
-			$current = $member === $id;
-			$model   = esc_html( $index->rating( $member )['model'] );
-			$html   .= '<tr' . ( $current ? ' class="is-current" aria-current="page"' : '' ) . '><th scope="row">' . ( $current ? $model : '<a href="' . esc_url( (string) get_permalink( $member ) ) . '">' . $model . '</a>' ) . '</th>';
-			foreach ( array_keys( $columns ) as $column ) {
-				$html .= '<td data-label="' . esc_attr( $column ) . '">' . esc_html( $cells[ $column ] ?? '—' ) . '</td>';
+		return self::comparison( $id, $index->rating( $id )['series'], $rows, Materials::is_de() );
+	}
+
+	/**
+	 * Compare like equipment within the canonical series roster.
+	 *
+	 * @param int                                                       $id Current localized product.
+	 * @param string                                                    $series Canonical series name.
+	 * @param array<int,array{model:string,cells:array<string,string>}> $models Published model facts in rating order.
+	 * @param bool                                                      $de German page.
+	 */
+	private static function comparison( int $id, string $series, array $models, bool $de ): string {
+		$groups = array();
+		foreach ( $models as $member => $row ) {
+			$group                       = self::subheading( $series, $row['model'], $de );
+			$groups[ $group ][ $member ] = $row;
+		}
+		$title = $de ? 'Modelle dieser Serie im Vergleich' : 'Compare models in this series';
+		$html  = '';
+		foreach ( $groups as $heading => $rows ) {
+			$cells   = array_column( $rows, 'cells' );
+			$columns = array_keys( array_merge( ...$cells ) );
+			foreach ( array( $de ? 'Phasen' : 'Phases', $de ? 'Modulspannung' : 'Module voltage' ) as $optional ) {
+				if ( count( array_column( $cells, $optional ) ) < count( $cells ) ) {
+					$columns = array_diff( $columns, array( $optional ) );
+				}
 			}
-			$html .= '</tr>';
+			$body = '';
+			foreach ( $rows as $member => $row ) {
+				$current = $member === $id;
+				$model   = esc_html( $row['model'] );
+				$body   .= '<tr' . ( $current ? ' class="is-current" aria-current="page"' : '' ) . '><th scope="row">' . ( $current ? $model : '<a href="' . esc_url( (string) get_permalink( $member ) ) . '">' . $model . '</a>' ) . '</th>';
+				foreach ( $columns as $column ) {
+					$body .= '<td data-label="' . esc_attr( $column ) . '">' . esc_html( $row['cells'][ $column ] ?? '—' ) . '</td>';
+				}
+				$body .= '</tr>';
+			}
+			if ( '' !== $heading ) {
+				$html .= '<h3 class="lk-series-matrix-subhead">' . esc_html( $heading ) . '</h3>';
+			}
+			$html .= self::grid( '' !== $heading ? $heading : $title, array_merge( array( $de ? 'Modell' : 'Model' ), $columns ), $body );
 		}
-		return self::table( $de ? 'Modelle dieser Serie im Vergleich' : 'Compare models in this series', array_merge( array( $de ? 'Modell' : 'Model' ), array_keys( $columns ) ), $html );
+		return self::table( $title, $html );
+	}
+
+	/**
+	 * Distinguish assemblies from their components within a mixed product series.
+	 *
+	 * @param string $series Canonical series name.
+	 * @param string $model  Model in the series.
+	 * @param bool   $de     German page.
+	 */
+	private static function subheading( string $series, string $model, bool $de ): string {
+		$labels = match ( $series ) {
+			'SAJ CHS2 / CB2' => ( str_starts_with( $model, 'CHS2-' ) ? array( 'All-in-One Systems', 'Komplettsysteme' ) : array( 'Battery Cabinets', 'Batterieschränke' ) ),
+			'SAJ BU2 / BC2'  => ( str_starts_with( $model, 'BU2-' ) ? array( 'LFP Battery', 'LFP-Speicher' ) : array( 'Battery Controller', 'Batteriesteuerung' ) ),
+			'SAJ B2 / BU3'   => ( str_starts_with( $model, 'B2-' ) ? array( 'B2-HV1 High-Voltage Stacks', 'B2-HV1 Hochvolt-Stapel' ) : array( 'DC/DC-Optimized Module', 'DC/DC-optimiertes Modul' ) ),
+			default          => array( '', '' ),
+		};
+		return $labels[ (int) $de ];
 	}
 
 	/** Series and representative models in the current term archive. */
@@ -79,8 +128,8 @@ final class SeriesMatrix {
 				if ( is_int( $r['phase'] ) ) {
 					$phases[ $r['phase'] ] = $r['phase'] . ( $de ? '-phasig' : '-phase' );
 				}
-				$band = $r['figures']['battery_voltage_range_v']['value'] ?? $r['figures']['system_operating_voltage_range_v']['value'] ?? null;
-				if ( is_scalar( $band ) && '' !== (string) $band ) {
+				$band = ModelProfile::battery_voltage( $r['figures'] );
+				if ( '' !== $band ) {
 					$voltage[ (string) $band ] = Materials::de_number( str_replace( '~', '–', (string) $band ) );
 				}
 				if ( 0 === $pos || '' !== GridThresholdPairs::badge( (string) get_post_meta( $r['product_id'], '_sku', true ), Materials::locale() ) ) {
@@ -103,9 +152,21 @@ final class SeriesMatrix {
 					$ratings[] = esc_html( $band . ' V' );
 				}
 			}
-			$html .= '<tr><th scope="row">' . esc_html( $index->rating( $group )['series'] ) . '</th><td data-label="' . esc_attr( $labels[1] ) . '">' . count( $members ) . '</td><td data-label="' . esc_attr( $labels[2] ) . '">' . ( $ratings ? implode( ' · ', $ratings ) : '—' ) . '</td><td data-label="' . esc_attr( $labels[3] ) . '"><span class="lk-series-model-chips">' . implode( '', $links ) . '</span></td></tr>';
+			$html .= '<tr><th scope="row">' . esc_html( $index->rating( $group )['series'] ) . '</th><td data-label="' . esc_attr( $labels[1] ) . '">' . count( $members ) . '</td><td data-label="' . esc_attr( $labels[2] ) . '">' . ( $ratings ? implode( ' · ', $ratings ) : '—' ) . '</td><td data-label="' . esc_attr( $labels[3] ) . '"><span class="lk-series-model-chips">' . implode( ' ', $links ) . '</span></td></tr>';
 		}
-		return self::table( $de ? 'Modellserien im Vergleich' : 'Compare model series', $labels, $html, false );
+		$title = $de ? 'Modellserien im Vergleich' : 'Compare model series';
+		return self::table( $title, self::grid( $title, $labels, $html ), false );
+	}
+
+	/**
+	 * Render one comparison section containing its scrollable grids.
+	 *
+	 * @param string $title Section heading.
+	 * @param string $grids Rendered comparison grids.
+	 * @param bool   $standalone Use the shared outer container on a product page.
+	 */
+	private static function table( string $title, string $grids, bool $standalone = true ): string {
+		return '<section class="lk-series-matrix pdp-block' . ( $standalone ? ' sf-container' : '' ) . '"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>' . $grids . '</section>';
 	}
 
 	/**
@@ -114,14 +175,13 @@ final class SeriesMatrix {
 	 * @param string   $title Section title.
 	 * @param string[] $labels Column headings.
 	 * @param string   $rows Escaped table rows.
-	 * @param bool     $standalone Use the shared outer container on a product page.
 	 */
-	private static function table( string $title, array $labels, string $rows, bool $standalone = true ): string {
-		$html = '<section class="lk-series-matrix pdp-block' . ( $standalone ? ' sf-container' : '' ) . '"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2><div class="lk-series-matrix-scroll" tabindex="0" role="region" aria-label="' . esc_attr( $title ) . '"><table class="lk-series-matrix-table"><thead><tr>';
+	private static function grid( string $title, array $labels, string $rows ): string {
+		$html = '<div class="lk-series-matrix-scroll" tabindex="0" role="region" aria-label="' . esc_attr( $title ) . '"><table class="lk-series-matrix-table"><thead><tr>';
 		foreach ( $labels as $label ) {
 			$html .= '<th scope="col">' . esc_html( $label ) . '</th>';
 		}
-		return $html . '</tr></thead><tbody>' . $rows . '</tbody></table></div></section>';
+		return $html . '</tr></thead><tbody>' . $rows . '</tbody></table></div>';
 	}
 
 	/**
@@ -140,7 +200,7 @@ final class SeriesMatrix {
 			return '';
 		}
 		$de   = Materials::is_de();
-		$keys = $de ? array( 'AC-Grenzwert', 'AC-Nennleistung', 'Max. PV-Leistung', 'Nutzbare Energie', 'Nennenergie', 'MPPT', 'Batteriespannung', 'Passende Wechselrichter', 'Passende Batterien', 'Netznorm' ) : array( 'AC limit', 'Rated AC output', 'Max PV input', 'Usable energy', 'Nominal energy', 'MPPT', 'Battery voltage', 'Matched inverters', 'Matched batteries', 'Grid standard' );
+		$keys = $de ? array( 'AC-Grenzwert', 'AC-Nennleistung', 'Max. PV-Leistung', 'Nutzbare Energie', 'Nennenergie', 'MPPT', 'Batteriespannung', 'Passende Wechselrichter', 'Passende Speicher', 'Netznorm' ) : array( 'AC limit', 'Rated AC output', 'Max PV input', 'Usable energy', 'Nominal energy', 'MPPT', 'Battery voltage', 'Matched inverters', 'Matched batteries', 'Grid standard' );
 		if ( in_array( $rating['device_class'], array( 'home-storage', 'battery-systems' ), true ) ) {
 			$members  = $index->members_for( $id );
 			$position = array_search( $id, $members, true );
@@ -149,8 +209,8 @@ final class SeriesMatrix {
 				$cells[ $label ] = sprintf( $de ? '%1$d von %2$d · %3$s' : '%1$d of %2$d · %3$s', $position + 1, count( $members ), $rating['series'] );
 			}
 			$keys = $de
-				? array( 'Nutzbare Energie', 'Batteriespannung', 'Schutzart', 'Passende Wechselrichter', 'Zuordnungen in der Matrix', $label, 'Nennenergie' )
-				: array( 'Usable energy', 'Battery voltage', 'Protection', 'Matched inverters', 'Pairings in the matrix', $label, 'Nominal energy' );
+				? array( 'Nutzbare Energie', 'Batteriespannung', 'Schutzart', 'Modulspannung', 'Passende Wechselrichter', $label, 'Nennenergie' )
+				: array( 'Usable energy', 'Battery voltage', 'Protection', 'Module voltage', 'Matched inverters', $label, 'Nominal energy' );
 		}
 		$html = '<dl class="pdp-intro-facts" aria-label="' . ( $de ? 'Modell-Eckdaten' : 'Key model figures' ) . '">';
 		foreach ( array_slice( array_intersect_key( array_flip( $keys ), $cells ) + $cells, 0, 5, true ) as $key => $_ ) {
