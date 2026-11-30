@@ -8812,3 +8812,159 @@ msgstr "Umschaltzeit"
 #: includes/Products/Materials.php
 msgid "Phases"
 msgstr "Phasen"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ H2 three-phase hybrid inverter underside: PV connectors, DC cabling and AC glands (installer photo)"
+msgstr "Unterseite des dreiphasigen SAJ H2 mit PV-Steckern, DC-Leitungen und AC-Kabelverschraubungen (Installationsfoto)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ H2 hybrid inverter wall-mounted with safety labelling on a commissioned system (installer photo)"
+msgstr "SAJ H2 mit Sicherheitshinweisen an der Wand einer in Betrieb genommenen Anlage (Installationsfoto)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 modular battery tower installed beside the hybrid inverter (installer photo)"
+msgstr "Modularer SAJ B2-Batterieturm neben dem Hybridwechselrichter (Installationsfoto)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery shown at three stack capacities"
+msgstr "SAJ B2-Hochvoltspeicher in drei Ausbaustufen"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery mounted outdoors beside a house"
+msgstr "SAJ B2-Hochvoltspeicher im Freien neben einem Wohnhaus"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CHS2 all-in-one cabinet"
+msgstr "SAJ CHS2-Komplettsystem im Schaltschrank"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CHS2 units running on site, real installation photo"
+msgstr "SAJ CHS2-Speicherschränke im Betrieb vor Ort (Installationsfoto)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CHS2 units at a 1 MWh AC-coupling ESS project, Ljubljana, Slovenia - SAJ project photo, caption band cropped"
+msgstr "SAJ CHS2 in einem AC-gekoppelten Speichersystem mit 1 MWh in Ljubljana, Slowenien (Projektfoto von SAJ)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery stack"
+msgstr "SAJ B2-Hochvoltbatterie mit gestapelten Modulen"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eManager 5.0 DIN module in a hallway meter cupboard"
+msgstr "Illustration eines SAJ eManager 5.0 auf der Hutschiene im Zählerschrank eines Flurs"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: Pylontech OPTIM US L260-OMNI cabinet in a plant room"
+msgstr "Illustration eines Pylontech OPTIM US L260-OMNI-Speicherschranks in einem Technikraum"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eSolar AIO3 data collector on a kitchen worktop"
+msgstr "Illustration eines SAJ eSolar AIO3-Datenloggers auf einer Küchenarbeitsplatte"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CB2 cabinet in a warehouse plant room"
+msgstr "SAJ CB2-Speicherschrank im Technikraum einer Lagerhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a sunset stairwell"
+msgstr "Illustration eines SAJ HS2-Hybridwechselrichters in einem Treppenhaus bei Sonnenuntergang"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a school hallway"
+msgstr "Illustration eines SAJ HS2-Hybridwechselrichters in einem Schulflur"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a glass office corridor"
+msgstr "Illustration eines SAJ HS2-Hybridwechselrichters in einem verglasten Büroflur"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2-10K-T2-X hybrid inverter on a brick plant-room wall"
+msgstr "Illustration eines SAJ HS2-10K-T2-X-Hybridwechselrichters an einer Ziegelwand im Technikraum"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-10K all-in-one tower on a factory floor"
+msgstr "Illustration eines SAJ HS3-10K-Komplettsystems in Turmbauweise in einer Werkhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-5K all-in-one tower on an indoor court"
+msgstr "Illustration eines SAJ HS3-5K-Komplettsystems in Turmbauweise in einer Sporthalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-8K all-in-one tower in a pantry alcove"
+msgstr "Illustration eines SAJ HS3-8K-Komplettsystems in einer Nische einer Speisekammer"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-6K all-in-one tower in a timber barn"
+msgstr "Illustration eines SAJ HS3-6K-Komplettsystems in einer Holzscheune"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-12K all-in-one tower on a factory floor"
+msgstr "Illustration eines SAJ HS3-12K-Komplettsystems in einer Werkhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ BU3 battery module in a utility room"
+msgstr "Illustration eines SAJ BU3-Batteriemoduls in einem Hauswirtschaftsraum"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ BU2-HV1 battery tower in a painted-block basement"
+msgstr "Illustration eines SAJ BU2-HV1-Batterieturms in einem Keller mit gestrichenen Mauersteinen"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-100 cabinet in a concrete interior"
+msgstr "Illustration eines SAJ CB2-100-Speicherschranks in einem Raum mit Betonwänden"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-71 cabinet in a weathered concrete bay"
+msgstr "Illustration eines SAJ CB2-71-Speicherschranks in einer verwitterten Betonnische"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-57 cabinet in a sunlit concrete room"
+msgstr "Illustration eines SAJ CB2-57-Speicherschranks in einem sonnigen Raum mit Betonwänden"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eManager C1 Pro on a rusted warehouse wall"
+msgstr "Illustration eines SAJ eManager C1 Pro an einer rostigen Wand in einer Lagerhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ ATS1-T63 on a brick warehouse pillar"
+msgstr "Illustration eines SAJ ATS1-T63 an einem gemauerten Pfeiler in einer Lagerhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW125K-ETR-G10, angled view."
+msgstr "GoodWe GW125K-ETR-G10 in Schrägansicht."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW125/261-ESA-LCN-G10, angled view."
+msgstr "GoodWe GW125/261-ESA-LCN-G10 in Schrägansicht."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ESA GW3K-10K-EHA-G20 all-in-one system, angled from the right."
+msgstr "GoodWe ESA GW3K-10K-EHA-G20, Komplettsystem von rechts vorn gesehen."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW30K/60K-STS-G10 static transfer switch, angled from the right."
+msgstr "GoodWe GW30K/60K-STS-G10, statischer Umschalter von rechts vorn gesehen."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ET 75-100 kW G10 hybrid inverter, front panel detail."
+msgstr "Detail der Frontplatte eines GoodWe ET-G10-Hybridwechselrichters der Leistungsklasse 75 bis 100 kW."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ESA 5-30 kW all-in-one tower, angled view."
+msgstr "GoodWe ESA-Komplettsystem der Leistungsklasse 5 bis 30 kW in Schrägansicht."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe Lynx D G2 battery tower and module."
+msgstr "GoodWe Lynx D G2, Batterieturm und einzelnes Modul."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW50K-ET-10 hybrid inverter side and cooling view"
+msgstr "Seitenansicht des GoodWe GW50K-ET-10-Hybridwechselrichters mit seiner Kühlung"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe HT 100–120 kW HT series inverter optional LCD fascia view"
+msgstr "Frontansicht der optionalen LCD-Blende eines GoodWe HT-Wechselrichters von 100 bis 120 kW"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe Lynx C series commercial battery cabinet"
+msgstr "GoodWe Lynx C-Speicherschrank für Gewerbeanlagen"

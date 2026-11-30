@@ -1525,7 +1525,8 @@ final class ProductShortcodes {
 			$image_id,
 			'large',
 			array(
-				'alt'     => '' !== $alt ? $alt : ProductImageAlt::main( (int) $view['id'], (string) $view['title'] ),
+				// phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- Shared Woo attachment descriptions have entries in the commerce catalog.
+				'alt'     => '' !== $alt ? __( $alt, 'linker-commerce' ) : ProductImageAlt::main( (int) $view['id'], (string) $view['title'] ),
 				'loading' => 'lazy',
 			)
 		) . '</div>';
