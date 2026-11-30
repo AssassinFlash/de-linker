@@ -25,7 +25,7 @@ final class SolutionProducts {
 	/**
 	 * Cache only within this page render so the visible links and ItemList agree.
 	 *
-	 * @var array<string,list<array{id:int,name:string,url:string,rating:string}>>
+	 * @var array<string,list<array{id:int,name:string,brand:string,url:string,rating:string}>>
 	 */
 	private static array $selections = array();
 
@@ -33,7 +33,7 @@ final class SolutionProducts {
 	 * Localized featured products, in editorial order.
 	 *
 	 * @param string $scope Solution scope.
-	 * @return list<array{id:int,name:string,url:string,rating:string}>
+	 * @return list<array{id:int,name:string,brand:string,url:string,rating:string}>
 	 */
 	public static function featured( string $scope ): array {
 		if ( ! isset( self::SKUS[ $scope ] ) ) {
@@ -59,7 +59,7 @@ final class SolutionProducts {
 	 * Display names and rated power or energy for published models.
 	 *
 	 * @param int[] $ids Published localized product IDs.
-	 * @return list<array{id:int,name:string,url:string,rating:string}>
+	 * @return list<array{id:int,name:string,brand:string,url:string,rating:string}>
 	 */
 	public static function links( array $ids ): array {
 		$rows = array();
@@ -68,7 +68,8 @@ final class SolutionProducts {
 			if ( ! $product instanceof \WC_Product || 'hidden' === $product->get_catalog_visibility() ) {
 				continue;
 			}
-			$model = trim( $product->get_attribute( 'pa_brand' ) . ' ' . $product->get_attribute( 'pa_model' ) );
+			$brand = $product->get_attribute( 'pa_brand' );
+			$model = trim( $brand . ' ' . $product->get_attribute( 'pa_model' ) );
 			$facts = SelectionFacts::for_product( $id );
 			$power = is_float( $facts->ac_power_kw );
 			$value = $power ? $facts->ac_power_kw : $facts->nominal_kwh;
@@ -77,6 +78,7 @@ final class SolutionProducts {
 			}
 			$rows[] = array(
 				'id'     => $id,
+				'brand'  => $brand,
 				'name'   => '' !== $product->get_attribute( 'pa_model' ) ? $model : wp_specialchars_decode( $product->get_name(), ENT_QUOTES ),
 				'url'    => $product->get_permalink(),
 				'rating' => is_float( $value ) ? wc_format_localized_decimal( (string) $value ) . ( $power ? ' kW' : ' kWh' ) : '',

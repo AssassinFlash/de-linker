@@ -524,7 +524,7 @@
 			element.tabIndex = on ? 0 : -1;
 		});
 		panels.forEach(function (panel) {
-			panel.hidden = !!state.q.trim();
+			panel.hidden = !!state.q.trim() || panel.getAttribute("data-library-panel") !== next;
 			if (panel.getAttribute("data-library-panel") === next) {
 				activePanel = panel;
 			}

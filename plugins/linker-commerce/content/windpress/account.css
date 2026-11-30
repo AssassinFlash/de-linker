@@ -14,11 +14,11 @@ body.woocommerce-account .linker-account.woocommerce { width: 100% !important; p
 /* Storefront frames both nested Woo wrappers. The workspace needs one gutter. */
 body.woocommerce-account.logged-in .linker-account-page.woocommerce,
 body.woocommerce-account.logged-in .linker-account-page #container-content-account .woocommerce { width: 100% !important; padding: 0 !important; }
-body.woocommerce-account.logged-in .linker-account-page #container-content-account { max-width: none; padding: 0; }
+body.woocommerce-account.logged-in .linker-account-page #container-content-account { padding-block: 0; }
 .linker-account .linker-account-content {
-	--workspace-gutter: clamp(12px, 3.2vw, 48px);
-	--workspace-width: 1320px;
-	padding: 0 var(--workspace-gutter) clamp(28px, 4vw, 56px);
+	--workspace-gutter: var(--lk-shell-gutter, 1rem);
+	--workspace-width: var(--lk-shell-net, 1328px);
+	padding-bottom: clamp(28px, 4vw, 56px);
 	background: var(--acct-canvas);
 	isolation: isolate;
 }
@@ -344,6 +344,10 @@ body.woocommerce-account .linker-account-undo:focus-visible { outline: 2px solid
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: end;
 	gap: 10px;
+}
+
+@media (max-width: 600px) {
+	.linker-account .linker-account-lookup form { grid-template-columns: minmax(0, 1fr); justify-items: start; }
 }
 
 .linker-account .linker-account-lookup .form-row { margin: 0; width: 100%; }

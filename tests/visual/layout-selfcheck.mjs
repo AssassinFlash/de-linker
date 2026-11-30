@@ -301,8 +301,8 @@ const main = async () => {
 					})
 			: [];
 		if (!values.paths) {
-			// Resolve the German twin of each page from the page's own hreflang
-			// alternates, so a changed permalink does not silently test English twice.
+			// Public pages publish hreflang alternates; the transactional pages
+			// link their translated counterpart through the site language switcher.
 			for (const spec of PRODUCTION_PAGES) {
 				if (values.only && !spec.name.includes(values.only)) continue;
 				pages.push({ ...spec, lang: "en", path: spec.en });
@@ -315,7 +315,9 @@ const main = async () => {
 						timeout: 120000,
 					});
 					german = await tab.evaluate(() => {
-						const link = document.querySelector('link[hreflang="de"]');
+						const link = document.querySelector(
+							'link[rel="alternate"][hreflang="de"], a[data-linker-language-choice][hreflang="de"]',
+						);
 						if (!link) return null;
 						const url = new URL(link.href);
 						return url.pathname + url.search;

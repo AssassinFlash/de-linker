@@ -165,3 +165,100 @@ for (const path of [
 		await expect(page.locator('.wb-title')).toHaveText(heading);
 	});
 }
+
+for (const path of [
+	'/category/monitoring-energy-management/',
+	'/de/kategorie/ueberwachung-energiemanagement/',
+]) {
+	test(`journal topic Markdown matches the visible article roster at ${path}`, async ({
+		page,
+		request,
+	}) => {
+		const url = instance().url + path;
+		const html = await page.goto(url);
+		expect(html?.status()).toBe(200);
+		expect(html?.headers()['link']).toContain(
+			'rel="alternate"; type="text/markdown"'
+		);
+		const heading = await page.locator('.journal-intro h1').innerText();
+		const articles = await page
+			.locator('.journal-card > a')
+			.evaluateAll((links) =>
+				links.map(
+					(link) =>
+						`[${link.querySelector('h3')!.textContent!.trim()}](${(link as HTMLAnchorElement).href})`
+				)
+			);
+		expect(articles.length).toBeGreaterThan(0);
+		const response = await request.get(url, {
+			headers: { Accept: 'text/markdown' },
+		});
+		expect(response.headers()['content-type']).toContain('text/markdown');
+		expect(response.headers()['x-robots-tag']).toContain('noindex');
+		const body = await response.text();
+		expect(body.split('\n')[0]).toBe('# ' + heading);
+		expect(
+			body
+				.split('\n')
+				.filter((line) => line.startsWith('- ['))
+				.map((line) => line.replace(/^- | · .*$/g, ''))
+		).toEqual(articles);
+	});
+}
+
+for (const path of ['/faq-download/', '/de/faq-dokumente/']) {
+	test(`public Markdown lists the library PDF targets and answers at ${path}`, async ({
+		page,
+		request,
+	}) => {
+		const url = instance().url + path;
+		await page.goto(url);
+		const markdown = await request.get(url, {
+			headers: { Accept: 'text/markdown' },
+		});
+		expect(markdown.headers()['content-type']).toContain('text/markdown');
+		const body = await markdown.text();
+		const documents = await page
+			.locator('[data-library-panel="documents"] a[href*=".pdf"]')
+			.evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+		expect(documents.length).toBeGreaterThan(100);
+		for (const href of documents) expect(body).toContain('](' + href + ')');
+		const qs = await page
+			.locator('[data-library-panel="faq"] details summary')
+			.allTextContents();
+		expect(qs.length).toBeGreaterThan(0);
+		for (const question of qs) expect(body).toContain(question.trim());
+		const config = JSON.parse(
+			await page.locator('#linker-library-config').innerText()
+		);
+		const index = await request.get(config.indexUrl);
+		expect(index.ok()).toBeTruthy();
+		const { extraFaqs } = await index.json();
+		const questions = Object.values(
+			extraFaqs as Record<string, { question: string }[]>
+		).flat();
+		expect(questions.length).toBeGreaterThan(0);
+		for (const { question } of questions) expect(body).toContain(question);
+	});
+}
+for (const path of ['/compare-products/', '/de/produkte-vergleichen/']) {
+	test(`selected models have public engineering Markdown at ${path}`, async ({
+		page,
+		request,
+	}) => {
+		const url = instance().url + path + '?ids=6321,1961,1959';
+		await page.goto(url);
+		const models = await page
+			.locator('.linker-compare-name')
+			.allTextContents();
+		expect(models.length).toBe(3);
+		const markdown = await request.get(url, {
+			headers: { Accept: 'text/markdown' },
+		});
+		expect(markdown.headers()['content-type']).toContain('text/markdown');
+		const body = await markdown.text();
+		for (const model of models) expect(body).toContain(model.trim());
+		expect(body).toMatch(/\| --- \| --- \| --- \| --- \|/);
+		expect(body).not.toMatch(/\| (Net price|Nettopreis) \|/i);
+	});
+}

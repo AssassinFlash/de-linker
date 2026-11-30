@@ -2,9 +2,10 @@
 	--ep-ink: #15352f;
 	--ep-accent: #0c7f73;
 	--ep-line: #d7dde4;
-	max-width: 1200px;
+	width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));
+	max-width: none;
 	margin: 0 auto;
-	padding: 12px clamp(18px, 4vw, 52px) clamp(56px, 8vw, 108px);
+	padding-block: 12px clamp(56px, 8vw, 108px);
 	color: var(--ep-ink);
 	font-family: "Plus Jakarta Sans", sans-serif;
 }
@@ -49,6 +50,9 @@
 .lk-ep-tools a { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 52px; padding-block: 15px; font-weight: 600; }
 .lk-ep-page :is(.lk-ep-guides, .lk-ep-tools, .lk-ep-socials) a:hover { border-color: var(--ep-accent); background: #f1f9f7; }
 .lk-ep-crumb a:hover, .lk-ep-guides a:hover strong { text-decoration: underline; }
+@media (min-width: 761px) {
+	.lk-ep-guides ul:has(> li:last-child:nth-child(odd)) > li:first-child { grid-column: 1 / -1; }
+}
 @media (max-width: 760px) {
 	.lk-ep-hero, .lk-ep-scope-grid, .lk-ep-guides ul, .lk-ep-tools ul { grid-template-columns: minmax(0, 1fr); }
 	.lk-ep-hero { gap: 14px; }

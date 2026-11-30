@@ -244,6 +244,11 @@ test.describe('first-time account and recovery journeys', () => {
 					name: /lost your password|passwort vergessen/i,
 				});
 				await expect(recovery).toBeInViewport();
+				await expect(recovery).toHaveAttribute(
+					'aria-expanded',
+					'false'
+				);
+				await recovery.click();
 				const request = page.getByRole('region', {
 					name:
 						locale === 'de'
@@ -258,7 +263,7 @@ test.describe('first-time account and recovery journeys', () => {
 				expect(endpoint.pathname).toBe(
 					locale === 'de' ? account + 'passwort-zuruecksetzen/' : lost
 				);
-				await expect(request.getByRole('textbox')).toBeVisible();
+				await expect(request.getByRole('textbox')).toBeFocused();
 				await request
 					.getByRole('textbox')
 					.fill(`${login}@example.test`);
@@ -464,6 +469,21 @@ for (const { locale, account, lost } of LOCALES) {
 				'.linker-auth-inner--solo .linker-auth-card'
 			);
 			await expect(card, 'the card itself answers').toBeVisible();
+			const retry = card.getByRole('button', {
+				name:
+					locale === 'de'
+						? 'Link zum Zurücksetzen senden'
+						: 'Send reset link',
+				exact: true,
+			});
+			const invalidKey = page.getByRole('alert').filter({
+				hasText:
+					locale === 'de'
+						? 'Der Schlüssel ist ungültig oder wurde bereits verwendet.'
+						: 'This key is invalid or has already been used.',
+			});
+			await expect(invalidKey).toBeVisible();
+			await expect(retry).toBeVisible();
 			await expect(
 				page
 					.locator('input#user_login, input[name="user_login"]')
@@ -482,7 +502,9 @@ for (const { locale, account, lost } of LOCALES) {
 			await expect(page.locator('#password_1')).toBeVisible();
 			await page.fill('#password_1', NEW_PASSWORD);
 			await page.fill('#password_2', NEW_PASSWORD);
-			await page.locator('button[type="submit"]').click();
+			await card
+				.locator('form.woocommerce-ResetPassword button[type="submit"]')
+				.click();
 			await page.waitForLoadState('load');
 			await expect(
 				page.locator('.woocommerce-message, .woocommerce-info').first(),
@@ -503,6 +525,8 @@ for (const { locale, account, lost } of LOCALES) {
 				page.locator('#password_1'),
 				'the spent key never sees password fields'
 			).toHaveCount(0);
+			await expect(invalidKey).toBeVisible();
+			await expect(retry).toBeVisible();
 			await shot(page, `${locale}-reset-spent-key`);
 		});
 	}
@@ -541,12 +565,7 @@ for (const { locale, account, lost } of LOCALES) {
 			// email and native validation holds the form — no server state.)
 			await first.fill('Saved');
 			await email.fill(`${login}-new@example.test`);
-			await page
-				.locator(
-					'button[name="save_account_details"], button[type="submit"]'
-				)
-				.first()
-				.click();
+			await page.locator('button[name="save_account_details"]').click();
 			await page.waitForLoadState('load');
 			await expect(
 				page.locator('.woocommerce-error').first(),
@@ -566,79 +585,103 @@ for (const { locale, account, lost } of LOCALES) {
 				.locator('#account_last_name, input[name="account_last_name"]')
 				.first()
 				.fill('Tester');
-			await page
-				.locator(
-					'button[name="save_account_details"], button[type="submit"]'
-				)
-				.first()
-				.click();
+			await page.locator('button[name="save_account_details"]').click();
 			await page.waitForLoadState('load');
 			await expect(
-				page.locator('.woocommerce-message, [role="status"]').first(),
-				'the save is confirmed'
-			).toBeVisible();
+				page.locator('.woocommerce-message[role="alert"]')
+			).toContainText(
+				locale === 'de'
+					? 'Kontodetails erfolgreich geändert.'
+					: 'Account details changed successfully.'
+			);
 			await shot(page, `${locale}-account-save-success`);
 		});
 	}
 }
 
-test('en: the register form carries its client constraints and refuses a bad email server-side', async ({
-	page,
-}) => {
-	// The sign-up card lives on the register page (owner ruling 2026-10-16),
-	// not below the sign-in card; a refused registration stays on it.
-	await page.goto(url(REGISTER));
-
-	// The form's own constraints: the fields a visitor must fill are marked,
-	// the email field is typed (the browser reports what it cannot answer).
-	const email = page.locator('#reg_email, input[name="email"]').first();
-	await expect(email).toHaveAttribute('required', /.*/);
-	await expect(email).toHaveAttribute('type', 'email');
-	await expect(
-		page.locator('#reg_password, input[name="password"]').first()
-	).toHaveAttribute('required', /.*/);
-
-	// The browser's own gate refuses what it can see is not an address
-	// (requestSubmit runs the constraints: no request leaves the page). The
-	// server's gate is reached with an address the browser accepts but the
-	// site refuses: x@y has no domain WordPress accepts. Submitted with the
-	// keyboard, the way commerce.spec submits this build's register button.
-	await page.fill('#billing_company', 'Constraint Check GmbH');
-	await page
-		.locator('label.radio[for="linker_customer_role_installer"]')
-		.click();
-	await page.selectOption('#billing_country', 'DE');
-	await page.fill(
-		'#linker_company_website',
-		'https://constraint-check.example'
-	);
-	await page.locator('[data-next]').click();
-	await expect(page.locator('form[data-linker-register]')).toHaveAttribute(
-		'data-active-step',
-		'2'
-	);
-	await page.fill('#billing_first_name', 'Erika');
-	await page.fill('#billing_last_name', 'Mustermann');
-	await email.fill('x@y');
-	await page.fill('#reg_password', PASSWORD);
-	await page.waitForTimeout(3_300);
-	await page.locator('button[name="register"]').click();
-	await page.waitForLoadState('load');
-	await expect(page).toHaveURL(new RegExp('/register/?$'));
-	await expect(
-		page.locator('.woocommerce-error').first(),
-		'the impossible address is refused on the register page'
-	).toBeVisible();
-	await expect(
-		page.locator('#reg_email'),
-		'the refused sign-up stays on its own card'
-	).toBeVisible();
-	await expect(
-		page.locator('#username'),
-		'the sign-in card is not on the register page'
-	).toHaveCount(0);
-	await shot(page, 'en-register-invalid-email');
+const registrationTest = test.extend<{ localRegistrationProfile: void }>({
+	localRegistrationProfile: [
+		async ({}, use) => {
+			const restore = applyTurnstileProfile();
+			try {
+				await use();
+			} finally {
+				restore();
+			}
+		},
+		{ auto: true },
+	],
 });
+
+registrationTest(
+	'en: the register form carries its client constraints and refuses a bad email server-side',
+	async ({ page }) => {
+		// The sign-up card lives on the register page (owner ruling 2026-10-16),
+		// not below the sign-in card; a refused registration stays on it.
+		await page.goto(url(REGISTER));
+
+		// The form's own constraints: the fields a visitor must fill are marked,
+		// the email field is typed (the browser reports what it cannot answer).
+		const email = page.locator('#reg_email, input[name="email"]').first();
+		await expect(email).toHaveAttribute('required', /.*/);
+		await expect(email).toHaveAttribute('type', 'email');
+		await expect(
+			page.locator('#reg_password, input[name="password"]').first()
+		).toHaveAttribute('required', /.*/);
+
+		// The browser's own gate refuses what it can see is not an address
+		// (requestSubmit runs the constraints: no request leaves the page). The
+		// server's gate is reached with an address the browser accepts but the
+		// site refuses: x@y has no domain WordPress accepts. Submitted with the
+		// keyboard, the way commerce.spec submits this build's register button.
+		await page.fill('#billing_company', 'Constraint Check GmbH');
+		await page
+			.locator('label.radio[for="linker_customer_role_installer"]')
+			.click();
+		await page.selectOption('#billing_country', 'DE');
+		await page.fill(
+			'#linker_company_website',
+			'https://constraint-check.example'
+		);
+		await page.locator('[data-next]').click();
+		await expect(
+			page.locator('form[data-linker-register]')
+		).toHaveAttribute('data-active-step', '2');
+		await page.fill('#billing_first_name', 'Erika');
+		await page.fill('#billing_last_name', 'Mustermann');
+		await email.fill('x@y');
+		await page.fill('#reg_password', PASSWORD);
+		await page.waitForTimeout(3_300);
+		await page.locator('button[name="register"]').click();
+		await page.waitForLoadState('load');
+		await expect(page).toHaveURL(new RegExp('/register/?$'));
+		const refusal = page
+			.locator('form[data-linker-register]')
+			.getByRole('alert')
+			.filter({
+				hasText: 'Please provide a valid email address.',
+			});
+		await expect(
+			refusal,
+			'the impossible address is refused on the register page'
+		).toBeVisible();
+		expect(
+			wp([
+				'eval',
+				"echo get_user_by('email', 'x@y') ? 'registered' : 'absent';",
+			])
+		).toBe('absent');
+		await expect(
+			page.locator('#reg_email'),
+			'the refused sign-up stays on its own card'
+		).toBeVisible();
+		await expect(
+			page.locator('#username'),
+			'the sign-in card is not on the register page'
+		).toHaveCount(0);
+		await shot(page, 'en-register-invalid-email');
+	}
+);
 
 test('en: sign-in and sign-up are two pages and link to each other', async ({
 	page,
@@ -653,9 +696,12 @@ test('en: sign-in and sign-up are two pages and link to each other', async ({
 		page.locator('#reg_email'),
 		'the sign-up card is not on the account page'
 	).toHaveCount(0);
-	const toRegister = page.locator('.linker-auth-links a', {
-		hasText: 'Create your business account',
-	});
+	const toRegister = page
+		.getByRole('region', { name: 'Sign in' })
+		.getByRole('link', {
+			name: 'Create your business account',
+			exact: true,
+		});
 	await expect(toRegister).toHaveAttribute(
 		'href',
 		new RegExp('/my-account/register/?$')
@@ -892,52 +938,54 @@ function registeredId(email: string): string {
 	return id;
 }
 
-test('en: a VAT ID VIES cannot check never blocks registration, and the account is flagged', async ({
-	page,
-}) => {
-	const stamp = Date.now();
-	const email = `e2e-vat-noneu-${stamp}@example.test`;
-	// Not an EU member-state prefix: the verdict is deterministic, no VIES call.
-	await registerPartner(page, email, 'US-1234567');
+registrationTest(
+	'en: a VAT ID VIES cannot check never blocks registration, and the account is flagged',
+	async ({ page }) => {
+		const stamp = Date.now();
+		const email = `e2e-vat-noneu-${stamp}@example.test`;
+		// Not an EU member-state prefix: the verdict is deterministic, no VIES call.
+		await registerPartner(page, email, 'US-1234567');
 
-	await shot(page, 'en-register-vat-not-eu');
-	const id = registeredId(email);
-	expect(
-		wp(['user', 'meta', 'get', id, 'linker_vat_status']).trim(),
-		'the unchecked number is flagged, not refused'
-	).toBe('unverified');
-	expect(
-		wp(['user', 'meta', 'get', id, 'linker_vat_detail']).trim(),
-		'the flag says why'
-	).toBe('not an EU VAT ID');
-	expect(
-		wp(['user', 'meta', 'get', id, 'linker_vat_checked_number']).trim(),
-		'the flag belongs to the typed number'
-	).toBe('US1234567');
-});
+		await shot(page, 'en-register-vat-not-eu');
+		const id = registeredId(email);
+		expect(
+			wp(['user', 'meta', 'get', id, 'linker_vat_status']).trim(),
+			'the unchecked number is flagged, not refused'
+		).toBe('unverified');
+		expect(
+			wp(['user', 'meta', 'get', id, 'linker_vat_detail']).trim(),
+			'the flag says why'
+		).toBe('not an EU VAT ID');
+		expect(
+			wp(['user', 'meta', 'get', id, 'linker_vat_checked_number']).trim(),
+			'the flag belongs to the typed number'
+		).toBe('US1234567');
+	}
+);
 
-test('en: an EU-format VAT ID is checked at registration and the verdict kept', async ({
-	page,
-}) => {
-	const stamp = Date.now();
-	const email = `e2e-vat-eu-${stamp}@example.test`;
-	await registerPartner(page, email, 'DE123456789');
+registrationTest(
+	'en: an EU-format VAT ID is checked at registration and the verdict kept',
+	async ({ page }) => {
+		const stamp = Date.now();
+		const email = `e2e-vat-eu-${stamp}@example.test`;
+		await registerPartner(page, email, 'DE123456789');
 
-	await shot(page, 'en-register-vat-eu-checked');
-	const id = registeredId(email);
-	// The check ran and its verdict is stored with the number it is for. The
-	// verdict itself (valid, invalid or unverified) is VIES's answer and
-	// depends on the instance's reachability — the behavior pinned here is
-	// that registration went through and the account carries a verdict.
-	expect(
-		wp(['user', 'meta', 'get', id, 'linker_vat_checked_number']).trim(),
-		'the stored number is the typed one'
-	).toBe('DE123456789');
-	expect(
-		wp(['user', 'meta', 'get', id, 'linker_vat_status']).trim(),
-		'a verdict exists'
-	).toMatch(/^(valid|invalid|unverified)$/);
-});
+		await shot(page, 'en-register-vat-eu-checked');
+		const id = registeredId(email);
+		// The check ran and its verdict is stored with the number it is for. The
+		// verdict itself (valid, invalid or unverified) is VIES's answer and
+		// depends on the instance's reachability — the behavior pinned here is
+		// that registration went through and the account carries a verdict.
+		expect(
+			wp(['user', 'meta', 'get', id, 'linker_vat_checked_number']).trim(),
+			'the stored number is the typed one'
+		).toBe('DE123456789');
+		expect(
+			wp(['user', 'meta', 'get', id, 'linker_vat_status']).trim(),
+			'a verdict exists'
+		).toMatch(/^(valid|invalid|unverified)$/);
+	}
+);
 
 test('en: a restricted account signs in, keeps the workplace and reads its gate on the inquiry page', async ({
 	page,

@@ -73,6 +73,27 @@ function bind(): HTMLInputElement {
 	return document.querySelector< HTMLInputElement >( '#lki-hero-query' )!;
 }
 
+test( 'fresh marketing editors wait for interaction and save the first project edit', async () => {
+	planPage();
+	document.body.insertAdjacentHTML(
+		'beforeend',
+		'<section id="system-search"><textarea class="lk-dialog-prompt"></textarea></section>'
+	);
+	stop = bindMarketingEntries(
+		document,
+		readConfig( document.createElement( 'div' ) )
+	);
+	await Promise.resolve();
+	expect( fetch ).not.toHaveBeenCalled();
+	const field =
+		document.querySelector< HTMLInputElement >( '#lki-hero-query' )!;
+	field.value = 'Three-phase site in Hamburg';
+	field.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+	await vi.waitFor( () =>
+		expect( readProjectBrief( SCOPE )?.text ).toBe( field.value )
+	);
+} );
+
 test( 'Plan stages the exact typed requirement and never puts it in the URL', async () => {
 	const field = bind();
 	field.value =

@@ -1,3 +1,13 @@
+#service-redesign .lk-topbar > .lk-container,
+#service-redesign section.lk-hero-ss,
+#service-redesign section#services,
+#service-redesign section:is(#deliverables, #solutions, #faq) > .lk-container,
+#service-redesign #start > .lk-cta-bleed-inner {
+	width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));
+	max-width: none;
+	margin-inline: auto;
+}
+
 /* Owner-requested correction to the service introduction, 2026-10-18.
  * Reuse its existing photos and four capabilities. A single aligned photo
  * group faces an open list; mobile exposes all capabilities in reading order.
@@ -170,14 +180,8 @@
 	}
 }
 @media (max-width: 800px) {
-	/* The retained photo chapter makes this container full width. The open
-	 * introduction has no photo overlay now: restore the shared24px gutter,
-	 * and remove the old ledger/invitation's duplicate inner gutter. */
 	#service-redesign section#deliverables {
 		padding-block: var(--proto-space-7);
-	}
-	#service-redesign section#deliverables > .lk-container {
-		width: calc(100% - 2 * var(--proto-space-gutter));
 	}
 	#service-redesign #deliverables .service-ledger {
 		padding-inline: 0;
@@ -362,6 +366,10 @@
 #service-redesign .lk-pair-ship > strong { display: block; margin-bottom: 4px; }
 @media (min-width: 769px) {
 	body #service-redesign .lk-hero-ss-inner .lk-hero-actions { max-width: 54%; }
+}
+@media (max-width: 600px) {
+	body:has(.linker-genie-open) #service-redesign .lk-hero-ss .lk-hero-actions { width: calc(100% - 7.5rem); }
+	#service-redesign .lk-hero-ss .lk-hero-actions a { width: 100%; white-space: normal; }
 }
 @media (max-width: 768px) {
 	body #service-redesign .lk-hero-ss .lk-hero-proof {

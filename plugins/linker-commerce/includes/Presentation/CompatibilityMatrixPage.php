@@ -63,6 +63,8 @@ final class CompatibilityMatrixPage {
 		if ( ! $claims['available'] ) {
 			return self::body( array(), $claims, array(), $brand );
 		}
+		$asset = 'assets/compatibility-matrix.js';
+		wp_enqueue_script( 'linker-matrix-filter', plugins_url( $asset, dirname( __DIR__, 2 ) . '/linker-commerce.php' ), array(), (string) filemtime( dirname( __DIR__, 2 ) . '/' . $asset ), true );
 		$language = Materials::locale();
 		$view     = new ProductView();
 		$products = BrandCompatibilityProfiles::models( $manifest, $language );
@@ -118,7 +120,7 @@ final class CompatibilityMatrixPage {
 	 */
 	public static function body( array $products, array $claims, array $documents, string $brand = '' ): string {
 		$title = __( 'Inverter & HV Battery Compatibility Matrix', 'linker-commerce' );
-		$html  = '<div id="linker-compatibility-matrix" class="lk-matrix"><nav class="lk-matrix-crumb" aria-label="' . esc_attr__( 'Breadcrumb', 'linker-commerce' ) . '"><a href="' . esc_url( PageUrls::home() ) . '">' . esc_html_x( 'Home', 'breadcrumb', 'linker-commerce' ) . '</a> / <span aria-current="page">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</span></nav><header><h1>' . esc_html( $title ) . '</h1>';
+		$html  = '<div id="linker-compatibility-matrix" class="lk-matrix lk-matrix-shell"><nav class="lk-matrix-crumb" aria-label="' . esc_attr__( 'Breadcrumb', 'linker-commerce' ) . '"><a href="' . esc_url( PageUrls::home() ) . '">' . esc_html_x( 'Home', 'breadcrumb', 'linker-commerce' ) . '</a> / <span aria-current="page">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</span></nav><header><h1>' . esc_html( $title ) . '</h1>';
 		if ( ! $claims['available'] ) {
 			if ( '' !== $brand ) {
 				return BrandCompatibilityPage::unavailable( $brand );
@@ -149,8 +151,9 @@ final class CompatibilityMatrixPage {
 				continue;
 			}
 			if ( 'not_released' === $pair['verdict'] ) {
-				$group = self::series_label( $inverter['brand'], $inverter['series'] ) . ' × ' . self::series_label( $battery['brand'], $battery['series'] );
-				$boundaries[ $group ][ $inverter['name'] ][ $battery['name'] ] = true;
+				$series = self::series_label( $inverter['brand'], $inverter['series'] );
+				$group  = $series . ' × ' . self::series_label( $battery['brand'], $battery['series'] );
+				$boundaries[ $series ][ $group ][ $inverter['name'] ][ $battery['name'] ] = true;
 				continue;
 			}
 			$section = match ( $inverter['application'] ) {
@@ -168,8 +171,9 @@ final class CompatibilityMatrixPage {
 				$accessory_pairs[ $key ] = true;
 				++$accessory_declarations;
 			}
-			$status               = $needs_accessory ? __( 'Accessory required', 'linker-commerce' ) : __( 'Released', 'linker-commerce' );
-			$tables[ $section ][] = array(
+			$status                          = $needs_accessory ? __( 'Accessory required', 'linker-commerce' ) : __( 'Released', 'linker-commerce' );
+			$series                          = self::series_label( $inverter['brand'], $inverter['series'] );
+			$tables[ $section ][ $series ][] = array(
 				self::product_link( $inverter ) . '<small>' . esc_html( $inverter['rating'] ) . '</small>',
 				self::product_link( $battery ),
 				'<span class="lk-matrix-status' . ( $needs_accessory ? ' lk-matrix-accessory' : '' ) . '">' . esc_html( $status ) . '</span>',
@@ -187,7 +191,8 @@ final class CompatibilityMatrixPage {
 			if ( ! isset( $products[ $id ] ) || ( '' !== $brand && 0 !== strcasecmp( $products[ $id ]['brand'], $brand ) ) || array_diff( array_column( $rule['accessories'], 'product_id' ), array_keys( $products ) ) ) {
 				continue;
 			}
-			$tables['system-requirements'][] = array(
+			$series                                     = self::series_label( $products[ $id ]['brand'], $products[ $id ]['series'] );
+			$tables['system-requirements'][ $series ][] = array(
 				self::product_link( $products[ $id ] ),
 				esc_html( $kinds[ $rule['kind'] ] ),
 				$rule['included'] ? esc_html__( 'Included', 'linker-commerce' ) : esc_html__( 'Supplied separately', 'linker-commerce' ),
@@ -208,13 +213,14 @@ final class CompatibilityMatrixPage {
 				$links[]                         = self::sources( array( $pdf ), $documents );
 			}
 			if ( $links ) {
-				$tables['grid-certificates'][] = array( self::product_link( $product ), esc_html( implode( ' · ', array_filter( array( $product['category'], $product['rating'] ) ) ) ), esc_html( implode( ', ', array_unique( $standards ) ) ), implode( '', $links ) );
+				$series                                   = self::series_label( $product['brand'], $product['series'] );
+				$tables['grid-certificates'][ $series ][] = array( self::product_link( $product ), esc_html( implode( ' · ', array_filter( array( $product['category'], $product['rating'] ) ) ) ), esc_html( implode( ', ', array_unique( $standards ) ) ), self::drawer( __( 'Certificate PDFs', 'linker-commerce' ), implode( '', $links ), 'lk-matrix-certs' ) );
 			}
 		}
 		$kpis = array(
-			__( 'Release declarations', 'linker-commerce' ) => count( $tables['residential-pairings'] ) + count( $tables['commercial-pairings'] ),
+			__( 'Release declarations', 'linker-commerce' ) => array_sum( array_map( 'count', $tables['residential-pairings'] ) ) + array_sum( array_map( 'count', $tables['commercial-pairings'] ) ),
 			__( 'Declarations requiring an accessory', 'linker-commerce' ) => $accessory_declarations,
-			__( 'System requirements', 'linker-commerce' ) => count( $tables['system-requirements'] ),
+			__( 'System requirements', 'linker-commerce' ) => array_sum( array_map( 'count', $tables['system-requirements'] ) ),
 			__( 'Grid-code certificate PDFs', 'linker-commerce' ) => count( $certificate_urls ),
 		);
 		if ( '' === $brand ) {
@@ -253,21 +259,25 @@ final class CompatibilityMatrixPage {
 		);
 		$headers['commercial-pairings'] = $headers['residential-pairings'];
 		foreach ( $sections as $id => $label ) {
-			$html .= '<section id="' . esc_attr( $id ) . '"><h2>' . esc_html( $label ) . '</h2>';
-			if ( 'not-released-boundaries' === $id ) {
+			$html        .= '<section id="' . esc_attr( $id ) . '"><h2>' . esc_html( $label ) . '</h2>';
+			$is_boundary  = 'not-released-boundaries' === $id;
+			$series_names = array_keys( $is_boundary ? $boundaries : $tables[ $id ] );
+			sort( $series_names, SORT_NATURAL | SORT_FLAG_CASE );
+			if ( $is_boundary ) {
 				$html .= '<p>' . esc_html__( 'For the specific models below, the cited documents do not establish a release. Open a series to see the exact models.', 'linker-commerce' ) . '</p>';
-				ksort( $boundaries, SORT_NATURAL | SORT_FLAG_CASE );
-				foreach ( $boundaries as $group => $models ) {
-					$html .= '<details class="lk-matrix-details"><summary>' . esc_html( $group ) . '</summary><dl>';
-					ksort( $models, SORT_NATURAL | SORT_FLAG_CASE );
-					foreach ( $models as $name => $batteries ) {
-						ksort( $batteries, SORT_NATURAL | SORT_FLAG_CASE );
-						$html .= '<dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( implode( ', ', array_keys( $batteries ) ) ) . '</dd>';
-					}
-					$html .= '</dl></details>';
+			}
+			if ( count( $series_names ) > 1 ) {
+				$html .= '<div class="lk-matrix-filters" role="group" aria-label="' . esc_attr( $label ) . '" hidden>';
+				$html .= '<button type="button" data-series-filter="" aria-pressed="true">' . esc_html( Materials::is_de() ? 'Alle' : 'All' ) . '</button>';
+				foreach ( $series_names as $series ) {
+					$html .= '<button type="button" data-series-filter="' . esc_attr( $series ) . '" aria-pressed="false">' . esc_html( $series ) . '</button>';
 				}
-			} else {
-				$html .= self::table( $label, $headers[ $id ], $tables[ $id ] );
+				$html .= '</div>';
+			}
+			foreach ( $series_names as $series ) {
+				$html .= '<details class="lk-matrix-series" data-matrix-series="' . esc_attr( $series ) . '"><summary>' . esc_html( $series ) . '</summary>';
+				$html .= $is_boundary ? self::boundary_list( $boundaries[ $series ] ) : self::table( $label, $headers[ $id ], $tables[ $id ][ $series ] );
+				$html .= '</details>';
 			}
 			$html .= '</section>';
 		}
@@ -275,6 +285,37 @@ final class CompatibilityMatrixPage {
 			return BrandCompatibilityPage::render( $brand, $products, $documents, $kpis, $html );
 		}
 		return $html . BlogShortcodes::guide_links( GuideEquipmentMesh::for_matrix() ) . self::destinations() . '</div>';
+	}
+
+	/**
+	 * The exact non-released models, by battery series, inside this inverter series.
+	 *
+	 * @param array<string,array<string,array<string,bool>>> $groups Paired model names.
+	 */
+	private static function boundary_list( array $groups ): string {
+		$html = '';
+		ksort( $groups, SORT_NATURAL | SORT_FLAG_CASE );
+		foreach ( $groups as $group => $models ) {
+			$html .= '<details class="lk-matrix-details"><summary>' . esc_html( $group ) . '</summary><dl>';
+			ksort( $models, SORT_NATURAL | SORT_FLAG_CASE );
+			foreach ( $models as $name => $batteries ) {
+				ksort( $batteries, SORT_NATURAL | SORT_FLAG_CASE );
+				$html .= '<dt>' . esc_html( $name ) . '</dt><dd>' . esc_html( implode( ', ', array_keys( $batteries ) ) ) . '</dd>';
+			}
+			$html .= '</dl></details>';
+		}
+		return $html;
+	}
+
+	/**
+	 * Native disclosure keeps every condition and cited document in the source.
+	 *
+	 * @param string $label Localized disclosure label.
+	 * @param string $content Escaped declaration text or document links.
+	 * @param string $css_class Component class.
+	 */
+	private static function drawer( string $label, string $content, string $css_class ): string {
+		return '<details class="lk-drawer ' . esc_attr( $css_class ) . '"><summary><span class="lk-cond-preview">' . esc_html( $label ) . '</span><span class="lk-cond-more" aria-hidden="true">+</span></summary><div class="lk-drawer-body lk-cond-full">' . $content . '</div></details>';
 	}
 
 	/**
@@ -343,7 +384,13 @@ final class CompatibilityMatrixPage {
 		foreach ( $row['conditions'] as $condition ) {
 			$lines[] = esc_html( Materials::apply_terms( $condition[ Materials::locale() ] ) );
 		}
-		return implode( '<br>', $lines );
+		$content = implode( '<br>', $lines );
+		if ( mb_strlen( wp_strip_all_tags( $content ) ) <= 90 ) {
+			return $content;
+		}
+		$preview = wp_strip_all_tags( $lines[0] );
+		$label   = mb_strlen( $preview ) <= 64 ? $preview : __( 'Accessory and conditions', 'linker-commerce' );
+		return self::drawer( $label, $content, 'lk-matrix-cond' );
 	}
 
 	/**

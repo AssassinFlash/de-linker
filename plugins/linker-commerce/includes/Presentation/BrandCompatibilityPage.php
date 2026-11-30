@@ -21,7 +21,7 @@ final class BrandCompatibilityPage {
 	 */
 	public static function unavailable( string $brand ): string {
 		$edition = BrandCompatibilityProfiles::pages()[ $brand ][ Materials::locale() ];
-		return '<div id="linker-compatibility-matrix" class="lk-matrix"><h1>' . esc_html( $edition['title'] ) . '</h1><p>' . esc_html__( 'The compatibility reference is temporarily unavailable. Please try again later or contact the Linker team.', 'linker-commerce' ) . '</p>' . BrandCompatibilityProfiles::links() . '</div>';
+		return '<div id="linker-compatibility-matrix" class="lk-matrix lk-matrix-shell"><h1>' . esc_html( $edition['title'] ) . '</h1><p>' . esc_html__( 'The compatibility reference is temporarily unavailable. Please try again later or contact the Linker team.', 'linker-commerce' ) . '</p>' . BrandCompatibilityProfiles::links() . '</div>';
 	}
 
 	/**

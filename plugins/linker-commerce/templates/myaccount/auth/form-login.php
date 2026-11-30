@@ -25,6 +25,7 @@ do_action( 'woocommerce_before_customer_login_form' );
 $auth_notices    = (string) ob_get_clean();
 $registration    = 'yes' === get_option( 'woocommerce_enable_myaccount_registration' );
 $register_url    = \Linker\Commerce\Inquiry\AccountLink::continue_at( AuthTemplates::register_url() );
+$reset_url       = \Linker\Commerce\Inquiry\AccountLink::continue_at( wp_lostpassword_url() );
 $brand_logo      = plugins_url( 'assets/linker-logo-wordmark.webp', dirname( __DIR__, 3 ) . '/linker-commerce.php' );
 $brand_check     = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 $brand_documents = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>';
@@ -103,7 +104,7 @@ $brand_panel = static function ( string $title, string $subtitle, array $points 
 							<input class="woocommerce-form__input woocommerce-form__input-checkbox" name="rememberme" type="checkbox" id="rememberme" value="forever" /> <span><?php esc_html_e( 'Remember me', 'woocommerce' ); ?></span>
 						</label>
 						<?php /* phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Woo native label. */ ?>
-						<a href="#linker-auth-reset"><?php esc_html_e( 'Lost your password?', 'woocommerce' ); ?></a>
+						<a href="<?php echo esc_url( $reset_url ); ?>" aria-controls="linker-auth-recovery-panel"><?php esc_html_e( 'Lost your password?', 'woocommerce' ); ?></a>
 					</p>
 					<p class="form-row linker-auth-submit">
 						<?php wp_nonce_field( 'woocommerce-login', 'woocommerce-login-nonce' ); ?>
@@ -122,11 +123,10 @@ $brand_panel = static function ( string $title, string $subtitle, array $points 
 						<a class="linker-auth-btn is-ghost" href="<?php echo esc_url( $register_url ); ?>"><?php esc_html_e( 'Create your business account', 'linker-commerce' ); ?></a>
 					</p>
 				<?php endif; ?>
-				<section class="linker-auth-recovery" aria-labelledby="linker-auth-reset">
+				<section class="linker-auth-recovery" id="linker-auth-recovery-panel" aria-labelledby="linker-auth-reset" hidden>
 					<h2 id="linker-auth-reset"><?php esc_html_e( 'Reset your password', 'linker-commerce' ); ?></h2>
 					<p><?php esc_html_e( 'We’ll email you a link to set a new password.', 'linker-commerce' ); ?></p>
 					<?php
-					$reset_url = \Linker\Commerce\Inquiry\AccountLink::continue_at( wp_lostpassword_url() );
 					require __DIR__ . '/password-request-form.php';
 					?>
 				</section>

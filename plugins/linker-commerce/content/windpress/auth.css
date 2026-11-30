@@ -260,7 +260,7 @@
 }
 
 @media (min-width: 1080px) {
-	.linker-auth-inner { max-width: 1060px; }
+	.linker-auth-inner { max-width: var(--lk-shell-net, 1328px); }
 
 	.linker-auth-unit {
 		grid-template-columns: 460px minmax(0, 1fr);

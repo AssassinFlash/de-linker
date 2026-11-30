@@ -4,9 +4,10 @@
 	--ch-line: #d7dde4;
 	display: grid;
 	gap: clamp(32px, 4.5vw, 64px);
-	max-width: 1320px;
+	width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));
+	max-width: none;
 	margin-inline: auto;
-	padding: 18px clamp(18px, 3.6vw, 56px) 80px;
+	padding-block: 18px 80px;
 	font: 15px/1.6 "Plus Jakarta Sans", system-ui, sans-serif;
 	color: var(--ch-ink);
 }
@@ -94,4 +95,16 @@
 	.lk-ch-subnav a { flex: 0 0 auto; scroll-snap-align: start; }
 	.lk-ch-table-scroll table { min-width: 840px; }
 	.lk-ch-table-scroll tr > th:first-child { max-width: 150px; }
+}
+.lk-ch-hero {
+	padding: clamp(22px,3.4vw,48px);
+	border-radius: 20px;
+	background: var(--lk-obsidian);
+	color: #fff;
+}
+.lk-ch-page .lk-ch-hero h1 { line-height: 1.18; color: #fff; }
+.lk-ch-page .lk-ch-hero .lk-ch-lead p { color: #d4e3d9; }
+.lk-ch-hero .lk-ch-kicker { color: #91ddae; }
+@media (min-width: 1024px) {
+	.lk-ch-models { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }

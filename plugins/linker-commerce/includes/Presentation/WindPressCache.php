@@ -34,7 +34,7 @@ final class WindPressCache {
 		'py-10'                 => '.py-10',
 		'px-4'                  => '.px-4',
 		'bg-white'              => '.bg-white',
-		'max-w-[1160px]'        => '.max-w-\\[1160px\\]',
+		'max-w-[1360px]'        => '.max-w-\\[1360px\\]',
 		'text-[#0c7f73]'        => '.text-\\[\\#0c7f73\\]',
 		'text-(--proto-accent)' => '.text-\\(--proto-accent\\)',
 		'overflow-x-auto'       => '.overflow-x-auto',

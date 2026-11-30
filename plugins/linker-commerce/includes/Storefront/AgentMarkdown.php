@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
+use Linker\Commerce\Presentation\ComparePage;
+use Linker\Commerce\Presentation\JournalTitles;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Presentation\ProductShortcodes;
 use Linker\Commerce\Presentation\SeriesMatrix;
@@ -37,8 +39,11 @@ final class AgentMarkdown {
 	}
 
 	/** Public HTML archives after WordPress resolves the main query. */
-	private static function is_catalogue(): bool {
-		return ! is_404() && ! is_feed() && ( is_post_type_archive( 'product' ) || is_tax( array( 'product_cat', 'product_brand' ) ) );
+	private static function is_public_archive(): bool {
+		return ! is_404() && ! is_feed() && (
+			is_post_type_archive( 'product' ) || is_tax( array( 'product_cat', 'product_brand' ) )
+			|| ( is_category() && array() !== ( new ArchiveSchema() )->blog_category_collection() )
+		);
 	}
 
 	/** HTML address of this slice, including its active public filters. */
@@ -47,13 +52,13 @@ final class AgentMarkdown {
 	}
 
 	/**
-	 * Advertise the alternate on shop and taxonomy archives.
+	 * Advertise the alternate on catalogue and indexable journal archives.
 	 *
 	 * @param string[] $links SEOPress discovery headers.
 	 * @return string[]
 	 */
 	public function archive_links( array $links ): array {
-		if ( self::is_catalogue() ) {
+		if ( self::is_public_archive() ) {
 			$links[] = '<' . esc_url_raw( add_query_arg( 'format', 'md', self::archive_url() ) ) . '>; rel="alternate"; type="text/markdown"';
 		}
 		return $links;
@@ -66,7 +71,7 @@ final class AgentMarkdown {
 	 */
 	private function serve_archive( ProductShortcodes $products ): void {
 		$method = $_SERVER['REQUEST_METHOD'] ?? 'GET'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compare the HTTP verb.
-		if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) || ! function_exists( 'seopress_agent_ready_prevent_page_caching' ) || ! self::is_catalogue() ) {
+		if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) || ! function_exists( 'seopress_agent_ready_prevent_page_caching' ) || ! self::is_public_archive() ) {
 			return;
 		}
 		header( 'Vary: Accept', false );
@@ -83,9 +88,32 @@ final class AgentMarkdown {
 		header( 'Content-Type: text/markdown; charset=utf-8' );
 		if ( 'HEAD' !== $method ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Negotiated Markdown, never HTML.
-			echo $this->archive_body( $products, $url );
+			echo is_category() ? $this->journal_category_body( $url ) : $this->archive_body( $products, $url );
 		}
 		exit;
+	}
+
+	/**
+	 * The journal's queried topic and published article cards, in native reading order.
+	 *
+	 * @param string $url HTML address of the current page.
+	 */
+	private function journal_category_body( string $url ): string {
+		global $wp_query;
+		$term = get_queried_object();
+		$out  = array( '# ' . html_entity_decode( (string) single_cat_title( '', false ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), '> URL: ' . $url );
+		if ( $term instanceof \WP_Term && '' !== $term->description ) {
+			$out[] = $this->html_to_markdown( null, $term->description );
+		}
+		foreach ( $wp_query->posts as $post ) {
+			if ( $post instanceof \WP_Post && 'publish' === $post->post_status && 'post' === $post->post_type ) {
+				$out[] = '- [' . JournalTitles::label( $post ) . '](' . get_permalink( $post ) . ') · ' . get_the_date( '', $post );
+			}
+		}
+		if ( $wp_query->max_num_pages > 1 ) {
+			$out[] = $this->html_to_markdown( null, (string) paginate_links() );
+		}
+		return implode( "\n\n", $out ) . "\n";
 	}
 
 	/**
@@ -296,6 +324,16 @@ final class AgentMarkdown {
 		}
 		$description = self::clean( html_entity_decode( wp_strip_all_tags( $description, true ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 		$markdown    = (string) preg_replace_callback( '/^> .*?\n(?=> URL:)/ms', static fn(): string => '> ' . $description . "\n", $markdown, 1 );
+		if ( 'page' === $post->post_type ) {
+			$table = match ( $post->post_name ) {
+				'faq-download', 'faq-dokumente' => do_shortcode( '[linker_library_toolkit][linker_library_documents][linker_library_faq answers="all"]' ),
+				'compare-products', 'produkte-vergleichen' => ( new ComparePage() )->public_table(),
+				default => '',
+			};
+			if ( '' !== $table ) {
+				$markdown .= "\n\n" . $this->html_to_markdown( null, $table );
+			}
+		}
 		return self::clean( $markdown ) . "\n";
 	}
 

@@ -502,10 +502,10 @@ html[lang^="de"] #contact-form [data-linker-contact-draft-error] p {
 }
 #tv-contact-v1 .cp-contact-heading, #tv-contact-v1:has(.cp-contact-heading) .cp-form-region {
 	box-sizing: border-box;
-	width: 100%;
-	max-width: var(--proto-form-max-width);
+	width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));
+	max-width: none;
 	margin-inline: auto;
-	padding-inline: var(--proto-space-5);
+	padding-inline: 0;
 }
 #tv-contact-v1 .cp-contact-heading { padding-block: var(--proto-space-7) var(--proto-space-5); }
 #tv-contact-v1 .cp-contact-heading h1 { margin: 0; color: var(--proto-ink-deep); font-family: var(--proto-font-sans); font-size: var(--proto-size-3xl); line-height: var(--proto-leading-display); }
@@ -519,7 +519,6 @@ html[lang^="de"] #contact-form [data-linker-contact-draft-error] p {
 #contact-form .linker-form-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--proto-space-4); }
 #contact-form .linker-contact-card .linker-form-primary { justify-self: start; justify-content: center; min-height: var(--proto-form-control-height); }
 @media (max-width: 760px) {
-	#tv-contact-v1 .cp-contact-heading, #tv-contact-v1:has(.cp-contact-heading) .cp-form-region { padding-inline: var(--proto-space-4); }
 	#contact-form .linker-contact-card { grid-template-columns: minmax(0, 1fr); }
 	#contact-form .linker-contact-card > :is(.linker-contact-form, .linker-contact-rail) { grid-column: 1; grid-row: auto; }
 	#contact-form .linker-contact-card > .linker-contact-form { padding: var(--proto-space-5); }

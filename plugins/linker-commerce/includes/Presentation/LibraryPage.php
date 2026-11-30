@@ -299,11 +299,11 @@ final class LibraryPage {
 	 * The FAQ tab: the trade rules, then the products' answers, one card per
 	 * category and per brand.
 	 *
-	 * @param array<string, string>|string $atts Shortcode attributes, unused.
+	 * @param array<string, string>|string $atts Set answers="all" for the complete public Markdown register.
 	 */
 	public function faq( $atts = array() ): string {
-		unset( $atts );
-		$model = $this->model();
+		$all_answers = is_array( $atts ) && 'all' === ( $atts['answers'] ?? '' );
+		$model       = $this->model();
 
 		$cards = '';
 		foreach ( $model['trade'] as $category ) {
@@ -331,10 +331,11 @@ final class LibraryPage {
 			}
 			$answers = $brand['answers'];
 			$rows    = '';
-			foreach ( array_slice( $answers, 0, self::FAQ_SSR_PAGE_SIZE ) as $answer ) {
+			$visible = $all_answers ? $answers : array_slice( $answers, 0, self::FAQ_SSR_PAGE_SIZE );
+			foreach ( $visible as $answer ) {
 				$rows .= '<details class="linker-library-qa" data-library-item>';
 				$rows .= '<summary class="linker-library-qa-head">';
-				$rows .= '<span class="linker-library-qa-product">' . esc_html( $answer['product'] ) . '</span>';
+				$rows .= '<span class="linker-library-qa-product">' . esc_html( $answer['product'] ) . '</span> ';
 				$rows .= '<span class="linker-library-qa-q">' . esc_html( $answer['question'] ) . '</span>';
 				$rows .= '</summary>';
 				$rows .= '<div class="linker-library-qa-a"><p>' . wp_kses_post( $answer['answer'] ) . '</p>';

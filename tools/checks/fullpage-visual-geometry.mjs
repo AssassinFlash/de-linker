@@ -1,4 +1,4 @@
-// --scope all (default), archive, or pdp selects the screenshot and geometry suite.
+// --scope all (default), archive, pdp, or v3 selects the screenshot and geometry suite.
 // Local: LINKER_E2E_INSTANCE selects a review site with an approved eight-item draft.
 // Live: --live https://de-linker.com uses a fresh guest context. --b2b-state explicitly adds a session.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { hubRoutes, measureHub, verifyHubControls, isTransaction, isLocalPlannerStartup, turnstileOrigin, turnstileDiagnostic } from './hub-visual-geometry.mjs';
 import { productPaths, measureProduct, verifyProductMarkdown, verifyTiers } from './product-visual-geometry.mjs';
 import { instance } from '../../tests/e2e/lib/instance.ts';
 
@@ -16,11 +17,11 @@ const { values } = parseArgs({
 		live: { type: 'string' },
 		base: { type: 'string' },
 		'b2b-state': { type: 'string' },
-		out: { type: 'string', default: join(homedir(), 'de-linker-data/acceptance/visual-batch-v2') },
+		out: { type: 'string', default: join(homedir(), 'de-linker-data/acceptance/visual-batch-v3') },
 	},
 });
 const live = Boolean(values.live);
-const review = !live && !values.base ? instance(process.env.LINKER_E2E_INSTANCE ?? 'visualv2') : null;
+const review = !live && !values.base ? instance(process.env.LINKER_E2E_INSTANCE ?? 'visualv3') : null;
 const base = new URL(values.live ?? values.base ?? review.url);
 const stateFile =
 	values['b2b-state'] ??
@@ -31,7 +32,7 @@ if (!live && (!['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname) || !s
 	);
 }
 const states = stateFile ? ['guest', 'b2b'] : ['guest'];
-if (!['all', 'archive', 'pdp'].includes(values.scope)) throw new Error('--scope must be all, archive or pdp');
+if (!['all', 'archive', 'pdp', 'v3'].includes(values.scope)) throw new Error('--scope must be all, archive, pdp or v3');
 const archivePaths = [
 	'/products/',
 	'/de/produkte/',
@@ -42,7 +43,8 @@ const archivePaths = [
 	'/brand/saj/',
 	'/brand/goodwe/',
 ];
-const routes = values.scope === 'all' ? [...archivePaths, ...productPaths] : values.scope === 'pdp' ? productPaths : archivePaths;
+const suites = { archive:archivePaths, pdp:productPaths, v3:[...hubRoutes.keys()] };
+const routes = values.scope === 'all' ? Object.values(suites).flat() : suites[values.scope];
 const viewports = [
 	{ width: 1440, height: 900 },
 	{ width: 390, height: 844 },
@@ -266,12 +268,27 @@ async function check(browser, path, viewport, state) {
 		serviceWorkers: 'block',
 		storageState: state === 'b2b' ? stateFile : undefined,
 	});
-	const result = { path, viewport, state, issues: [], consoleErrors: [], blocked: [], interceptedRum: 0 };
+	const result = { path, viewport, state, issues: [], consoleErrors: [], blocked: [], interceptedRum: 0, turnstileRequests: 0 };
+	const audit = { raw: 0, firstParty: 0, unrecognized: 0, devToolsProbe: 0, emptyDataCsp: 0 };
+	result.consoleAudit = audit;
 	const url = new URL(path, base).href;
+	const kind = hubRoutes.get(path);
 	try {
 		await context.route('**/*', (route) => {
 			const request = route.request(),
 				target = new URL(request.url());
+			if (!live && kind === 'planner' && state === 'b2b' && target.origin === base.origin && request.method() === 'POST' && isLocalPlannerStartup(target.pathname)) return route.continue();
+			if (
+				isTransaction(kind) &&
+				request.method() === 'POST' &&
+				target.origin === turnstileOrigin &&
+				target.pathname.startsWith('/cdn-cgi/challenge-platform/') &&
+				request.frame().parentFrame() &&
+				request.frame().url().startsWith(turnstileOrigin + '/')
+			) {
+				result.turnstileRequests++;
+				return route.continue();
+			}
 			// The edge beacon normally posts visit timing. Keep the readback out of site analytics.
 			if (request.method() === 'POST' && target.origin === 'https://cloudflareinsights.com' && target.pathname === '/cdn-cgi/rum') {
 				result.interceptedRum++;
@@ -283,12 +300,13 @@ async function check(browser, path, viewport, state) {
 				['add-to-cart', 'remove_item', 'undo_item'].some((key) => target.searchParams.has(key)) ||
 				(request.isNavigationRequest() && !request.frame().parentFrame() && target.href !== url)
 			) {
-				result.blocked.push(request.method() + ' ' + target.origin + target.pathname);
+				const path = target.origin === turnstileOrigin ? '/[Turnstile]' : target.pathname;
+				result.blocked.push(request.method() + ' ' + target.origin + path);
 				return route.abort('blockedbyclient');
 			}
 			return route.continue();
 		});
-		if (!live) {
+		if (!live && !(kind && state === 'guest')) {
 			await context.addCookies([
 				{
 					name: 'cookieyes-consent',
@@ -298,10 +316,30 @@ async function check(browser, path, viewport, state) {
 			]);
 		}
 		const page = await context.newPage();
+		function recordError(type, source, message, line) {
+			audit.raw++;
+			const diagnostic = live && isTransaction(kind) && type === 'console'
+				? turnstileDiagnostic(source, page.frames(), message)
+				: null;
+			if (diagnostic) {
+				audit[diagnostic]++;
+				return;
+			}
+			const origin = URL.parse(source)?.origin;
+			if (origin === base.origin) audit.firstParty++;
+			else audit.unrecognized++;
+			// Source addresses and console arguments from the challenge may contain private identifiers.
+			result.consoleErrors.push({ type, origin: origin ?? null, line });
+		}
 		page.on('console', (msg) => {
-			if (msg.type() === 'error') result.consoleErrors.push(msg.text());
+			if (msg.type() !== 'error') return;
+			const location = msg.location();
+			recordError('console', location.url, msg.text(), location.lineNumber + 1);
 		});
-		page.on('pageerror', (error) => result.consoleErrors.push(error.message));
+		page.on('pageerror', (error) => {
+			const stackFrame = /\n\s*at [^\n]*?(https?:\/\/[^\s)]+)/.exec(error.stack ?? '');
+			recordError('pageerror', stackFrame?.[1] ?? '', '', null);
+		});
 
 		const response = await page.goto(url, { waitUntil: 'load', timeout: 90000 });
 		result.status = response.status();
@@ -316,8 +354,18 @@ async function check(browser, path, viewport, state) {
 				document.querySelector('#tv-header-v2')?.hasAttribute('data-tv-actions-compact') || innerWidth < 1280,
 		);
 		if (path !== '/') {
+			if (kind === 'planner') {
+				await page.locator('[data-linker-planner] .sc-tool-identity').waitFor({ state: 'visible', timeout: 90000 });
+				if (state === 'b2b') {
+					await page.locator('[data-linker-planner] .sc-direction-action button:enabled').first().waitFor({ state: 'visible', timeout: 90000 });
+					if (await page.locator('[data-linker-planner] .sc-notice[data-error]:visible').count()) {
+						result.issues.push('Signed-in planner displays an opening error');
+					}
+				}
+			}
 			await settle(page);
-			const filename = state + '-' + viewport.width + '-' + path.slice(1, -1).replaceAll('/', '-') + '.png';
+			if (kind && state === 'guest') await page.locator('.cky-consent-container').waitFor({state:'visible',timeout:10000});
+			const filename = state + '-' + viewport.width + '-' + path.slice(1).replace(/\/$/, '').replace(/[^a-z0-9-]+/gi, '-') + '.png';
 			await page.screenshot({
 				path: join(screenshots, filename),
 				fullPage: true,
@@ -326,12 +374,16 @@ async function check(browser, path, viewport, state) {
 			});
 			result.screenshot = 'screenshots/' + scope + '/' + filename;
 			const isProduct = productPaths.includes(path);
-			result.geometry = await page.evaluate(isProduct ? measureProduct : measureArchive, { live, state });
-			result.layoutIssues = (await page.evaluate(layoutProbe, { overlaySelectors: overlays })).issues;
+			result.geometry = await page.evaluate(kind ? measureHub : isProduct ? measureProduct : measureArchive, { live, state, kind });
+			if (!kind) result.layoutIssues = (await page.evaluate(layoutProbe, { overlaySelectors: overlays })).issues;
 			result.issues.push(...result.geometry.issues);
-			if (result.layoutIssues.length) result.issues.push('Layout issues: ' + result.layoutIssues.length);
+			if (result.layoutIssues?.length) result.issues.push('Layout issues: ' + result.layoutIssues.length);
+			if (!live && kind) result.issues.push(...await verifyHubControls(page, kind));
 			if (isProduct) result.issues.push(...await verifyTiers(page, { live, path }));
-			if ((live || isProduct) && state === 'guest' && viewport.width === 1440) {
+			if (isTransaction(kind)) {
+				const robots = (await page.locator('meta[name=robots]').evaluateAll(nodes => nodes.map(el => el.content).join(' '))) + ' ' + (response.headers()['x-robots-tag'] ?? '');
+				if (!robots.includes('noindex')) result.issues.push('Transaction page must be noindex');
+			} else if ((live || isProduct || kind) && state === 'guest' && viewport.width === 1440) {
 				const markdown = await context.request.get(url, {
 					headers: { Accept: 'text/markdown' },
 					maxRedirects: 0,

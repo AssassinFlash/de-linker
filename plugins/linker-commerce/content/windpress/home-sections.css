@@ -1218,6 +1218,10 @@
       word-break: normal;
       hyphens: none;
     }
+    .home-stages.is-tabs .home-stages-tab-lbl {
+      min-width: 0;
+      hyphens: auto;
+    }
   }
 @media (prefers-reduced-motion: no-preference) {
     .home-stages.is-tabs .home-stage.is-active {

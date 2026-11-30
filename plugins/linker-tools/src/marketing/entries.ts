@@ -2,6 +2,7 @@
 import { __ } from '@wordpress/i18n';
 import type { GenieConfig } from '../genie/config';
 import {
+	ENTRY_KEY,
 	entryScope,
 	newEntryId,
 	readEntryRecovery,
@@ -11,6 +12,7 @@ import {
 } from '../genie/shared/entryDraft';
 import {
 	MAX_PROJECT_BRIEF_LENGTH,
+	PROJECT_BRIEF_KEY,
 	UNSTAGED_BRIEF_ID,
 	clearProjectBrief,
 	readProjectBrief,
@@ -24,6 +26,14 @@ function defaultNavigate( url: string ): void {
 		window.location.assign( url );
 	} catch {
 		// Non-navigating test environments observe the custom event and href.
+	}
+}
+
+function hasSavedDraft( key: string ): boolean {
+	try {
+		return sessionStorage.getItem( key ) !== null;
+	} catch {
+		return false;
 	}
 }
 
@@ -99,21 +109,23 @@ export function bindMarketingEntries(
 			return next;
 		};
 		// Recovery is editing only: refresh/back never calls the model.
-		void verify()
-			.then( ( current ) => {
-				if ( ! live || field.value ) {
-					return;
-				}
-				const stored = readEntryRecovery( current )
-					.entries.filter(
-						( item ) => item.sourcePath === location.pathname
-					)
-					.at( -1 );
-				if ( stored ) {
-					field.value = stored.text;
-				}
-			} )
-			.catch( () => undefined );
+		if ( hasSavedDraft( ENTRY_KEY ) ) {
+			void verify()
+				.then( ( current ) => {
+					if ( ! live || field.value ) {
+						return;
+					}
+					const stored = readEntryRecovery( current )
+						.entries.filter(
+							( item ) => item.sourcePath === location.pathname
+						)
+						.at( -1 );
+					if ( stored ) {
+						field.value = stored.text;
+					}
+				} )
+				.catch( () => undefined );
+		}
 		const deliver = async (
 			mode: EntryMode,
 			opener: HTMLElement = field
@@ -275,24 +287,21 @@ export function bindMarketingEntries(
 			scope = next;
 			return next;
 		};
-		void verify()
-			.then( ( current ) => {
-				if ( ! live || field.value ) {
-					return;
-				}
-				const stored = readProjectBrief( current );
-				if ( stored ) {
-					field.value = stored.text;
-					staged = stored;
-				}
-			} )
-			.catch( () => undefined );
-		const onInput = () => {
-			status.textContent = '';
-			status.className = 'screen-reader-text';
-			if ( ! scope ) {
-				return;
-			}
+		if ( hasSavedDraft( PROJECT_BRIEF_KEY ) ) {
+			void verify()
+				.then( ( current ) => {
+					if ( ! live || field.value ) {
+						return;
+					}
+					const stored = readProjectBrief( current );
+					if ( stored ) {
+						field.value = stored.text;
+						staged = stored;
+					}
+				} )
+				.catch( () => undefined );
+		}
+		const saveInput = () => {
 			const value = field.value;
 			if ( ! value.trim() ) {
 				clearProjectBrief( scope );
@@ -310,6 +319,21 @@ export function bindMarketingEntries(
 					confirmed: staged?.confirmed ?? {},
 				};
 				writeProjectBrief( draft );
+			}
+		};
+		const onInput = () => {
+			status.textContent = '';
+			status.className = 'screen-reader-text';
+			if ( scope ) {
+				saveInput();
+			} else if ( field.value.trim() ) {
+				void verify()
+					.then( () => {
+						if ( live && ! preparing ) {
+							saveInput();
+						}
+					} )
+					.catch( () => undefined );
 			}
 		};
 		const deliverPlan = async () => {

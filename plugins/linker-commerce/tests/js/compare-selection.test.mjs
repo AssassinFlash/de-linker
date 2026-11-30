@@ -175,3 +175,27 @@ test('benchmark tabs, keyboard selection, show-all and per-panel filters work in
  assert.equal(document.querySelector('#a [data-compare-all-differ]').hidden, false);
  dom.window.close();
 });
+
+test('extended specifications can be opened and closed without resetting differences', () => {
+ const dom = new JSDOM(`<div id="linker-compare" data-compare-ids="1,2">
+   <button data-compare-toggle-specs data-all-label="Show all 30 rows" data-core-label="Show core specifications" aria-expanded="false" hidden>Show all 30 rows</button>
+   <input type="checkbox" data-compare-differences>
+   <table><tbody><tr data-compare-tier="extended" data-compare-different="false"><td>IP65</td></tr></tbody></table>
+ </div>`, { url: 'https://linker.test/compare-products/?ids=1,2', runScripts: 'outside-only' });
+ const { window } = dom;
+ window.eval(script);
+ const root = window.document.querySelector('#linker-compare');
+ const control = root.querySelector('[data-compare-toggle-specs]');
+ assert.ok(root.classList.contains('is-specs-ready'));
+ assert.equal(control.hidden, false);
+ root.querySelector('input').click();
+ control.click();
+ assert.ok(root.classList.contains('is-all-specs'));
+ assert.equal(control.getAttribute('aria-expanded'), 'true');
+ assert.equal(control.textContent, 'Show core specifications');
+ assert.ok(root.querySelector('tr').hidden);
+ control.click();
+ assert.equal(control.textContent, 'Show all 30 rows');
+ assert.equal(control.getAttribute('aria-expanded'), 'false');
+ dom.window.close();
+});

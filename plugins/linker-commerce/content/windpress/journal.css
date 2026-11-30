@@ -15,7 +15,7 @@
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) button:focus-visible { outline: var(--proto-focus-ring); outline-offset: var(--proto-focus-offset); }
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-shell {
   display: grid; grid-template-columns: var(--journal-topic-rail) minmax(0,1fr); gap: var(--proto-space-7);
-  max-width: var(--journal-shell-max); margin-inline: auto; padding: var(--proto-space-6);
+  width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem))); max-width: none; margin-inline: auto; padding-block: var(--proto-space-6);
 }
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-sidebar {
   position: sticky; top: calc(var(--lk-header-h) + var(--lk-toolbar-offset, 0px) + var(--proto-space-5)); align-self: start;
@@ -88,7 +88,7 @@
 }
 /* Below the existing 1000px desktop band, topics use the approved horizontal rail. */
 @media (max-width:999px) {
-  :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-shell { display: flex; flex-direction: column; gap: 0; padding: var(--proto-space-5); }
+  :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-shell { display: flex; flex-direction: column; gap: 0; padding-block: var(--proto-space-5); }
   :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-main { display: contents; }
   :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-topbar { order: 0; }
   :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-sidebar { order: 1; width: 100%; }
@@ -104,7 +104,7 @@
 }
 /* Existing 640px mobile band; the owner's compact mobile browsing reference. */
 @media (max-width:639px) {
-  :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-shell { padding: var(--proto-space-4); }
+  :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-shell { padding-block: var(--proto-space-4); }
   :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-topbar { align-items: stretch; flex-direction: column; gap: var(--proto-space-5); }
   :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-search { width: 100%; }
   :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-grid { grid-template-columns: minmax(0,1fr); }
