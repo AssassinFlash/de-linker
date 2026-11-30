@@ -170,29 +170,63 @@
 		});
 	});
 
-	/* Info decks (specifications and project scenarios): keep role="tab"
-	   aria-selected, roving tabindex and panel visibility in sync on click.
-	   Decks marked .pdp-all-panels keep every panel visible in the grid. */
-	root.addEventListener("click", function (event) {
-		var button = event.target.closest?.(".pdp-info-tabs [role=\"tab\"]");
-		if (!button || !root.contains(button)) {
-			return;
-		}
-		var deck = button.closest(".pdp-info-deck");
-		if (!deck) {
-			return;
-		}
-		var target = button.getAttribute("aria-controls");
-		deck.querySelectorAll(".pdp-info-tabs [role=\"tab\"]").forEach(function (tab) {
-			var active = tab === button;
-			tab.setAttribute("aria-selected", active ? "true" : "false");
-			tab.setAttribute("tabindex", active ? "0" : "-1");
+	root.querySelectorAll(".pdp-tier-bar").forEach(function (bar) {
+		var chips = bar.closest(".pdp-intro").querySelectorAll("[data-tier-index]");
+		var buttons = bar.querySelectorAll("[data-pdp-tier-btn]");
+		buttons.forEach(function (button) {
+			button.addEventListener("click", function () {
+				var tier = button.dataset.pdpTierBtn;
+				buttons.forEach(function (other) {
+					other.classList.toggle("is-active", other === button);
+					other.setAttribute("aria-pressed", String(other === button));
+				});
+				chips.forEach(function (chip) {
+					chip.classList.toggle("is-active", chip.dataset.tierIndex === tier);
+				});
+			});
 		});
-		if (!deck.classList.contains("pdp-all-panels")) {
-			deck.querySelectorAll(".pdp-info-panel").forEach(function (panel) {
-				panel.hidden = panel.id !== target;
+		bar.hidden = false;
+	});
+
+	root.querySelectorAll(".pdp-spec-deck").forEach(function (deck) {
+		var tabs = Array.from(deck.querySelectorAll('.pdp-info-tabs [role="tab"]'));
+		var panels = deck.querySelectorAll(".pdp-info-panel");
+		var desktop = window.matchMedia("(min-width: 1024px)");
+		var selected = tabs.find(function (tab) { return tab.getAttribute("aria-selected") === "true"; });
+
+		function showPanels() {
+			panels.forEach(function (panel) {
+				panel.hidden = !desktop.matches && panel.id !== selected.getAttribute("aria-controls");
 			});
 		}
+		function select(tab) {
+			selected = tab;
+			tabs.forEach(function (other) {
+				other.setAttribute("aria-selected", String(other === tab));
+				other.tabIndex = other === tab ? 0 : -1;
+			});
+			showPanels();
+		}
+
+		tabs.forEach(function (tab, index) {
+			tab.addEventListener("click", function () { select(tab); });
+			tab.addEventListener("keydown", function (event) {
+				var target;
+				switch (event.key) {
+					case "ArrowRight": target = (index + 1) % tabs.length; break;
+					case "ArrowLeft": target = (index + tabs.length - 1) % tabs.length; break;
+					case "Home": target = 0; break;
+					case "End": target = tabs.length - 1; break;
+					default: return;
+				}
+				event.preventDefault();
+				select(tabs[target]);
+				tabs[target].focus();
+			});
+		});
+		showPanels();
+		desktop.addEventListener("change", showPanels);
+		deck.setAttribute("data-tabs-ready", "");
 	});
 
 	/* The rail's own cues: while the rail scrolls inside its sticky box, the

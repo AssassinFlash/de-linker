@@ -1,3 +1,4 @@
+// --scope all (default), archive, or pdp selects the screenshot and geometry suite.
 // Local: LINKER_E2E_INSTANCE selects a review site with an approved eight-item draft.
 // Live: --live https://de-linker.com uses a fresh guest context. --b2b-state explicitly adds a session.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -5,19 +6,21 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { productPaths, measureProduct, verifyProductMarkdown, verifyTiers } from './product-visual-geometry.mjs';
 import { instance } from '../../tests/e2e/lib/instance.ts';
 
 const { chromium } = createRequire(new URL('../../tests/e2e/package.json', import.meta.url))('playwright');
 const { values } = parseArgs({
 	options: {
+		scope: { type: 'string', default: 'all' },
 		live: { type: 'string' },
 		base: { type: 'string' },
 		'b2b-state': { type: 'string' },
-		out: { type: 'string', default: join(homedir(), 'de-linker-data/acceptance/visual-batch-v1') },
+		out: { type: 'string', default: join(homedir(), 'de-linker-data/acceptance/visual-batch-v2') },
 	},
 });
 const live = Boolean(values.live);
-const review = !live && !values.base ? instance(process.env.LINKER_E2E_INSTANCE ?? 'visualv1') : null;
+const review = !live && !values.base ? instance(process.env.LINKER_E2E_INSTANCE ?? 'visualv2') : null;
 const base = new URL(values.live ?? values.base ?? review.url);
 const stateFile =
 	values['b2b-state'] ??
@@ -28,7 +31,8 @@ if (!live && (!['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname) || !s
 	);
 }
 const states = stateFile ? ['guest', 'b2b'] : ['guest'];
-const routes = [
+if (!['all', 'archive', 'pdp'].includes(values.scope)) throw new Error('--scope must be all, archive or pdp');
+const archivePaths = [
 	'/products/',
 	'/de/produkte/',
 	'/product-category/home-storage/',
@@ -38,6 +42,7 @@ const routes = [
 	'/brand/saj/',
 	'/brand/goodwe/',
 ];
+const routes = values.scope === 'all' ? [...archivePaths, ...productPaths] : values.scope === 'pdp' ? productPaths : archivePaths;
 const viewports = [
 	{ width: 1440, height: 900 },
 	{ width: 390, height: 844 },
@@ -320,11 +325,13 @@ async function check(browser, path, viewport, state) {
 				timeout: 90000,
 			});
 			result.screenshot = 'screenshots/' + scope + '/' + filename;
-			result.geometry = await page.evaluate(measureArchive, { live, state });
+			const isProduct = productPaths.includes(path);
+			result.geometry = await page.evaluate(isProduct ? measureProduct : measureArchive, { live, state });
 			result.layoutIssues = (await page.evaluate(layoutProbe, { overlaySelectors: overlays })).issues;
 			result.issues.push(...result.geometry.issues);
 			if (result.layoutIssues.length) result.issues.push('Layout issues: ' + result.layoutIssues.length);
-			if (live && state === 'guest' && viewport.width === 1440) {
+			if (isProduct) result.issues.push(...await verifyTiers(page, { live, path }));
+			if ((live || isProduct) && state === 'guest' && viewport.width === 1440) {
 				const markdown = await context.request.get(url, {
 					headers: { Accept: 'text/markdown' },
 					maxRedirects: 0,
@@ -338,7 +345,8 @@ async function check(browser, path, viewport, state) {
 				if (
 					markdown.status() !== 200 ||
 					!/^text\/markdown\b/.test(result.markdown.contentType) ||
-					!result.markdown.heading
+					!result.markdown.heading ||
+					(isProduct && !verifyProductMarkdown(body, result.geometry, url))
 				)
 					result.issues.push('Invalid Markdown representation');
 			}
@@ -346,6 +354,8 @@ async function check(browser, path, viewport, state) {
 		result.header = await page.evaluate(measureHeader, { state, live });
 		result.issues.push(...result.header.issues);
 		const names = (await context.cookies()).map((cookie) => cookie.name);
+		result.wooSessionCookies = names.filter(name => /^(?:wp_woocommerce_session_|woocommerce_(?:items_in_cart|cart_hash)$)/.test(name));
+		if (state === 'guest' && result.wooSessionCookies.length) result.issues.push('Unexpected guest Woo session');
 		result.trackingCookies = names.filter((name) =>
 			/^(_ga(?:_|$)|sbjs_|lk_ft$|lk_attr_consent$|_clck$|_clsk$|_fbp$)/.test(name),
 		);
@@ -374,7 +384,7 @@ try {
 } finally {
 	await browser.close();
 	writeFileSync(
-		join(values.out, scope + '-geometry.json'),
+		join(values.out, scope + (values.scope === 'all' ? '' : '-' + values.scope) + '-geometry.json'),
 		JSON.stringify({ base: base.origin, results }, null, 2) + '\n',
 	);
 }

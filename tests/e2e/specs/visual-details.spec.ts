@@ -5,12 +5,6 @@ import type { Page } from '@playwright/test';
 
 test.setTimeout(45_000);
 
-const PROJECT_WORDS = {
-	en: { newProject: 'New project' },
-	de: { newProject: 'Neues Projekt' },
-} as const;
-const words = (locale: string) => PROJECT_WORDS[locale as 'en' | 'de'];
-
 async function dismissConsent(page: Page) {
 	const reject = page.getByRole('button', {
 		name: /^(Reject all|Alle ablehnen)$/,
@@ -31,7 +25,20 @@ for (const locale of ['en', 'de'] as const) {
 			);
 			await dismissConsent(page);
 			const actions = page.locator('.pdp-product-tools .pdp-tool');
-			await expect(actions).toHaveCount(3);
+			await expect(actions).toHaveCount(4);
+			await expect(
+				actions.filter({ hasText: 'WhatsApp' })
+			).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+			const compare = page.locator(
+				'.pdp-product-tools [data-compare-product]'
+			);
+			const tick = compare.locator('.compare-selected-mark');
+			await expect(tick).toBeHidden();
+			await compare.click();
+			await expect(compare).toHaveAttribute('aria-pressed', 'true');
+			await expect(tick).toBeVisible();
+			await expect(compare.locator('svg:visible')).toHaveCount(1);
+			await compare.click();
 			const lines = await actions.evaluateAll((nodes) =>
 				nodes.map((node) => {
 					const walker = document.createTreeWalker(
@@ -53,7 +60,9 @@ for (const locale of ['en', 'de'] as const) {
 			);
 			for (const label of lines)
 				expect(label.height).toBeLessThanOrEqual(label.line + 1);
-			await page.locator('.pdp-product-tools a').click();
+			await page
+				.locator('.pdp-product-tools a[href="#downloads"]')
+				.click();
 			await expect(page).toHaveURL(/#downloads$/);
 			await expect(page.locator('#downloads h2')).toBeVisible();
 		});
@@ -71,7 +80,12 @@ for (const locale of ['en', 'de'] as const) {
 				!(await page.locator('select[name="system_scope"]').isVisible())
 			) {
 				await page
-					.getByRole('button', { name: words(locale).newProject })
+					.getByRole('button', {
+						name:
+							locale === 'en'
+								? 'Enter project details'
+								: 'Projektdaten eingeben',
+					})
 					.first()
 					.click();
 			}
@@ -220,7 +234,21 @@ for (const locale of ['en', 'de'] as const) {
 			);
 			await dismissConsent(page);
 			await expect(page.locator('.lk-topbar br')).toHaveCount(0);
-			await expect(page.locator('.lk-topbar a')).toHaveCount(2);
+			const status = page.locator('.lk-topbar');
+			await expect(status.locator('a')).toHaveCount(6);
+			await expect(status.locator('a[href^="mailto:"]')).toHaveCount(2);
+			await expect(status.locator('a[href^="tel:"]')).toHaveCount(2);
+			await expect(
+				status.getByRole('link', { name: 'WhatsApp' })
+			).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+			await expect(
+				status.getByRole('link', {
+					name: locale === 'de' ? 'Partnerportal' : 'Partner Portal',
+				})
+			).toHaveAttribute(
+				'href',
+				locale === 'de' ? '/de/mein-konto/' : '/my-account/'
+			);
 			for (let stage = 2; stage <= 5; stage++) {
 				await page.locator(`#service-stage-tab-${stage}`).click();
 				await expect(
