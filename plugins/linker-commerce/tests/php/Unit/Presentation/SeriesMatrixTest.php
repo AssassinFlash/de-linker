@@ -67,7 +67,7 @@ final class SeriesMatrixTest extends TestCase {
 					'model' => 'GW6.0-BAT-D-G20',
 					'cells' => array(
 						'Battery voltage' => '700–950 V',
-						'Module voltage'  => '103.2–132.8 V',
+						'Module voltage'  => '16.2–21.9 V',
 					),
 				),
 				6519 => array(
@@ -81,6 +81,6 @@ final class SeriesMatrixTest extends TestCase {
 		$this->assertSame( 1, substr_count( $html, '<table' ) );
 		$this->assertSame( 2, substr_count( $html, '700–950 V' ) );
 		$this->assertStringNotContainsString( '<th scope="col">Module voltage</th>', $html );
-		$this->assertStringContainsString( '<dt>Module voltage</dt> <dd>103.2–132.8 V</dd>', $html );
+		$this->assertStringContainsString( '<dt>Module voltage</dt> <dd>16.2–21.9 V</dd>', $html );
 	}
 }
