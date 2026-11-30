@@ -88,7 +88,9 @@ function image_copy( string $body, int $id ): string {
 		}
 		$file = basename( (string) $html->get_attribute( 'src' ) );
 		if ( isset( $alts[ $file ][ $lang ] ) ) {
-			$html->set_attribute( 'alt', $alts[ $file ][ $lang ] );
+			if ( '' === trim( (string) $html->get_attribute( 'alt' ) ) ) {
+				$html->set_attribute( 'alt', $alts[ $file ][ $lang ] );
+			}
 			$html->remove_attribute( 'aria-hidden' );
 			$seen[ $file ] = true;
 		}
@@ -381,7 +383,23 @@ function set_categories( array $old, array $new_ids ): void {
 	if ( $old === $new_ids ) {
 		return;
 	}
-	$result = wp_set_post_categories( 9439, $new_ids );
+	global $wp_filter;
+	// This is an exact restore as well as a publication. Polylang would translate the original English term on write.
+	$paused = array();
+	foreach ( $wp_filter['set_object_terms']->callbacks[10] ?? array() as $callback ) {
+		$handler = $callback['function'];
+		if ( is_array( $handler ) && is_object( $handler[0] ) && in_array( get_class( $handler[0] ), array( 'PLL_CRUD_Posts', 'PLL_Sync_Tax' ), true ) && 'set_object_terms' === $handler[1] ) {
+			remove_action( 'set_object_terms', $handler, 10 );
+			$paused[] = $callback;
+		}
+	}
+	try {
+		$result = wp_set_post_categories( 9439, $new_ids );
+	} finally {
+		foreach ( $paused as $callback ) {
+			add_action( 'set_object_terms', $callback['function'], 10, $callback['accepted_args'] );
+		}
+	}
 	if ( is_wp_error( $result ) ) {
 		throw new RuntimeException( esc_html( $result->get_error_message() ) );
 	}
