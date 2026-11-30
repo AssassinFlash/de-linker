@@ -1,4 +1,4 @@
-// --scope all (default), archive, pdp, or v3 selects the screenshot and geometry suite.
+// --scope all (default), archive, pdp, v3, or living-proof selects the screenshot and geometry suite.
 // Local: LINKER_E2E_INSTANCE selects a review site with an approved eight-item draft.
 // Live: --live https://de-linker.com uses a fresh guest context. --b2b-state explicitly adds a session.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,6 +23,11 @@ const { values } = parseArgs({
 const live = Boolean(values.live);
 const review = !live && !values.base ? instance(process.env.LINKER_E2E_INSTANCE ?? 'visualv3') : null;
 const base = new URL(values.live ?? values.base ?? review.url);
+if (values.scope === 'living-proof') {
+	const { livingProofReadback } = await import('./living-proof-geometry.mjs');
+	await livingProofReadback(chromium, base, values.out);
+	process.exit(0);
+}
 const stateFile =
 	values['b2b-state'] ??
 	(!live && (process.env.LINKER_VISUAL_B2B_STATE || (review && join(review.dir, 'run/visual-partner.json'))));

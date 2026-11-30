@@ -63,6 +63,9 @@ final class Module {
 		( new ComplianceHubPage() )->register();
 		( new ExpertProfilePage() )->register();
 		add_shortcode( 'linker_solution_matrices', array( SolutionMatrices::class, 'render' ) );
+		add_shortcode( 'linker_living_shorts', array( LivingProofSurfaces::class, 'shorts' ) );
+		add_shortcode( 'linker_tool_walkthrough', array( LivingProofSurfaces::class, 'tools' ) );
+		add_shortcode( 'linker_journal_spotlight', array( LivingProofGuides::class, 'render' ) );
 		$this->account->register();
 		$this->blog->register();
 		add_filter( 'the_content', array( $this, 'epc_stage_numbers' ), 8 );

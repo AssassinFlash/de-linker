@@ -1,0 +1,206 @@
+{
+  "shorts": {
+    "en": {
+      "eyebrow": "EQUIPMENT UP CLOSE",
+      "h2": "Inside the cabinets.<br>Real hardware, up close.",
+      "statBig": "91",
+      "statSub": "published models · 382 released pairings",
+      "ytBrand": "YouTube · Linker ↗",
+      "ytPersonal": "YouTube · Chester ↗",
+      "noteQuote": "Front-access LFP modules, pre-routed liquid manifolds, and switchgear inspected on camera before you submit an inquiry.",
+      "noteAuthor": "Chester John",
+      "noteRole": "Barleben · Storage Solutions",
+      "items": [
+        {
+          "tag": "CABINET WALKTHROUGH",
+          "title": "SAJ CHS3 · 261 kWh",
+          "sub": "5 liquid-cooled 314Ah packs & CH3 inverter"
+        },
+        {
+          "tag": "CABINET WALKTHROUGH",
+          "title": "GoodWe BAT 112.6",
+          "sub": "11 modular LFP packs & black-start terminal"
+        },
+        {
+          "tag": "PREMIERES 15:00 CST",
+          "title": "Pylontech L260-OMNI",
+          "sub": "4-zone 260 kWh + 125 kW PCS cabinet"
+        },
+        {
+          "tag": "OFFICIAL CASE FILM",
+          "title": "SAJ CHS3 in Belgium",
+          "sub": "Commercial solar + dynamic tariff site"
+        },
+        {
+          "tag": "OFFICIAL PARTNER FILM",
+          "title": "GoodWe ET 50 kW Setup",
+          "sub": "Commercial hybrid inverter installation"
+        }
+      ]
+    },
+    "de": {
+      "eyebrow": "HARDWARE AUS DER NÄHE",
+      "h2": "Einblick in den Schrank.<br>Echte Geräte im Detail.",
+      "statBig": "91",
+      "statSub": "veröffentlichte Modelle · 382 Freigaben",
+      "ytBrand": "YouTube · Linker ↗",
+      "ytPersonal": "YouTube · Chester ↗",
+      "noteQuote": "Frontzugängliche LFP-Module, vormontierte Kühlkreisläufe und Schalttechnik vorab im Video dokumentiert.",
+      "noteAuthor": "Chester John",
+      "noteRole": "Barleben · Speicherlösungen",
+      "items": [
+        {
+          "tag": "SCHRANK-EINBLICK",
+          "title": "SAJ CHS3 · 261 kWh",
+          "sub": "5 flüssigkeitsgekühlte 314Ah-Packs & CH3"
+        },
+        {
+          "tag": "SCHRANK-EINBLICK",
+          "title": "GoodWe BAT 112.6",
+          "sub": "11 LFP-Module & Schwarzstart-Anschluss"
+        },
+        {
+          "tag": "START 15:00 CST",
+          "title": "Pylontech L260-OMNI",
+          "sub": "260 kWh + 125 kW PCS im 4-Zonen-Schrank"
+        },
+        {
+          "tag": "PRAXISFILM BELGIEN",
+          "title": "SAJ CHS3 im Gewerbe",
+          "sub": "PV + Gewerbespeicher mit dynamischem Tarif"
+        },
+        {
+          "tag": "HERSTELLERVIDEO",
+          "title": "GoodWe ET 50 kW Montage",
+          "sub": "Gewerbe-Hybridwechselrichter im Überblick"
+        }
+      ]
+    }
+  },
+  "tools": {
+    "en": {
+      "eyebrow": "FOUR-STEP PROJECT WORKFLOW",
+      "h2": "How do you plan your system?",
+      "catLabel": "PROJECT TOOLS",
+      "expertTitle": "Need a tailored system quote?",
+      "expertSub": "Chester John · Barleben, Germany",
+      "expertCta": "OPEN PROJECT INQUIRY →",
+      "steps": [
+        {
+          "icon": "⚡",
+          "shortPill": "Configurator",
+          "label": "Solution Configurator",
+          "m1Label": "Matched Commercial Setup",
+          "m1Val": "101.38 kWh",
+          "m1Sub": "GoodWe GW50K-ET-10 + LX C101-10",
+          "m2Label": "Battery Stack",
+          "m2Val": "11 / 11",
+          "m2Sub": "LX C9.2-10 HV modules",
+          "ticks": 14,
+          "cta": "Open Configurator ↗"
+        },
+        {
+          "icon": "🔗",
+          "shortPill": "Pairings",
+          "label": "Inverter & Battery Pairing",
+          "m1Label": "Verified Pairings",
+          "m1Val": "156 Pairs",
+          "m1Sub": "175 manufacturer release declarations",
+          "m2Label": "Grid Certificates",
+          "m2Val": "17 PDFs",
+          "m2Sub": "VDE-AR-N 4105 / 4110 & EN 50549",
+          "ticks": 16,
+          "cta": "Open Compatibility Matrix ↗"
+        },
+        {
+          "icon": "✦",
+          "shortPill": "Genie AI",
+          "label": "Genie Product Assistant",
+          "m1Label": "Grounded Spec Check",
+          "m1Val": "42.24 kW",
+          "m1Sub": "Single-cabinet nominal DC limit flagged",
+          "m2Label": "Inside the Cabinet",
+          "m2Val": "11 Modules",
+          "m2Sub": "LX C9.2-10 · 9.21 kWh / 38.4 V + PCU",
+          "ticks": 15,
+          "cta": "Try Genie on Product Page ↗"
+        },
+        {
+          "icon": "📄",
+          "shortPill": "Quotation",
+          "label": "Written Project Quotation",
+          "m1Label": "Quotation Basis",
+          "m1Val": "Project Net",
+          "m1Sub": "Issued individually per project scope",
+          "m2Label": "Validity Window",
+          "m2Val": "30 Days",
+          "m2Sub": "Linker Technology GmbH · Barleben",
+          "ticks": 18,
+          "cta": "Send Project Inquiry ↗"
+        }
+      ]
+    },
+    "de": {
+      "eyebrow": "VIER-SCHRITTE-PROJEKTABLAUF",
+      "h2": "Wie planen Sie Ihr Speichersystem?",
+      "catLabel": "PLANUNGSWERKZEUGE",
+      "expertTitle": "Projektbezogenes Angebot gewünscht?",
+      "expertSub": "Chester John · Barleben, Deutschland",
+      "expertCta": "PROJEKTANFRAGE ÖFFNEN →",
+      "steps": [
+        {
+          "icon": "⚡",
+          "shortPill": "Konfigurator",
+          "label": "Lösungskonfigurator",
+          "m1Label": "Abgestimmtes System",
+          "m1Val": "101,38 kWh",
+          "m1Sub": "GoodWe GW50K-ET-10 + LX C101-10",
+          "m2Label": "Speichermodule",
+          "m2Val": "11 / 11",
+          "m2Sub": "LX C9.2-10 Hochvoltmodule",
+          "ticks": 14,
+          "cta": "Konfigurator öffnen ↗"
+        },
+        {
+          "icon": "🔗",
+          "shortPill": "Paarungen",
+          "label": "Wechselrichter- & Speicher-Paarung",
+          "m1Label": "Geprüfte Kombinationen",
+          "m1Val": "156 Paare",
+          "m1Sub": "175 Hersteller-Freigabeerklärungen",
+          "m2Label": "Netzzertifikate",
+          "m2Val": "17 PDFs",
+          "m2Sub": "VDE-AR-N 4105 / 4110 & EN 50549",
+          "ticks": 16,
+          "cta": "Kompatibilitätsmatrix ↗"
+        },
+        {
+          "icon": "✦",
+          "shortPill": "Genie KI",
+          "label": "Genie Produktassistent",
+          "m1Label": "Datenblatt-Prüfung",
+          "m1Val": "42,24 kW",
+          "m1Sub": "DC-Nennleistung je Einzelkabinett",
+          "m2Label": "Schrankaufbau",
+          "m2Val": "11 Module",
+          "m2Sub": "LX C9.2-10 · 9,21 kWh / 38,4 V + PCU",
+          "ticks": 15,
+          "cta": "Genie auf Produktseite testen ↗"
+        },
+        {
+          "icon": "📄",
+          "shortPill": "Angebot",
+          "label": "Schriftliches Projektangebot",
+          "m1Label": "Angebotsbasis",
+          "m1Val": "Projekt-Netto",
+          "m1Sub": "Individuell nach Projektumfang erstellt",
+          "m2Label": "Bindefrist",
+          "m2Val": "30 Tage",
+          "m2Sub": "Linker Technology GmbH · Barleben",
+          "ticks": 18,
+          "cta": "Projektanfrage senden ↗"
+        }
+      ]
+    }
+  }
+}

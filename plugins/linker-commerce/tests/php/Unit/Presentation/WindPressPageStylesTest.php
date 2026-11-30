@@ -61,6 +61,21 @@ final class WindPressPageStylesTest extends TestCase {
 				$this->assertSame( substr( md5( $file ), 0, 12 ), $version );
 			}
 		);
+		if ( in_array( 'living-proof.css', $after, true ) ) {
+			$asset = 'assets/living-proof.js';
+			$url   = 'https://linker.test/' . $asset;
+			WP_Mock::userFunction( 'plugins_url' )->with( $asset, dirname( __DIR__, 4 ) . '/linker-commerce.php' )->andReturn( $url );
+			WP_Mock::userFunction( 'wp_enqueue_script' )->once()->with(
+				'linker-living-proof',
+				$url,
+				array(),
+				substr( (string) md5_file( dirname( __DIR__, 4 ) . '/' . $asset ), 0, 12 ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
 		WP_Mock::userFunction( 'wp_print_styles' )->andReturn( null );
 
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- This is the active LiveCanvas template's global.
@@ -111,6 +126,10 @@ final class WindPressPageStylesTest extends TestCase {
 			'about inline'             => array( '', '<main id="about-journal"><style data-site-css="about-journal.css">', '', array(), array( 'marketing-rhythm.css', 'app-details.css', 'reference-photo-scenes.css' ) ),
 			'about published'          => array( '', '<main id="about-journal">', '', array(), array( 'marketing-rhythm.css', 'app-details.css', 'reference-photo-scenes.css', 'about-journal.css', 'mobile-photo-topics.css' ) ),
 			'solutions published'      => array( '', '<main id="tv-solution-v1">', '', array(), array( 'marketing-rhythm.css', 'solution-journal.css', 'capability-cards.css', 'app-details.css', 'solution-matrices.css' ) ),
+			'living shorts'            => array( '', '[linker_living_shorts scene="home"]', '', array(), array( 'living-proof.css' ) ),
+			'tool walkthrough'         => array( '', '[linker_tool_walkthrough]', '', array(), array( 'living-proof.css' ) ),
+			'journal spotlight'        => array( '', '[linker_journal_spotlight]', '', array(), array( 'living-proof.css' ) ),
+			'rendered living proof'    => array( '', '', '<section id="living-proof-guides">', array(), array( 'living-proof.css' ) ),
 			'no component'             => array( '', '<p>Legal notice</p>', '', array(), array() ),
 		);
 	}

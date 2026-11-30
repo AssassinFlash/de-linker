@@ -85,7 +85,8 @@ async function reviewFromEntry(
 		expect(actions, target.href).toHaveLength(
 			query === '?view=inquiry'
 				? 1
-				: query === '?compare=preliminary' ||
+				: query === '' ||
+					  query === '?compare=preliminary' ||
 					  query === '?scope=storage_addition'
 					? 2
 					: 3
@@ -174,7 +175,7 @@ for (const language of ['en', 'de'] as const) {
 			await openHome();
 			await expect(
 				page.locator(
-					'#services ~ #configurator-showcase ~ #testimonials'
+					'#services ~ #configurator-showcase ~ #living-proof-shorts'
 				)
 			).toHaveCount(1);
 			await expect(
