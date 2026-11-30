@@ -9,6 +9,9 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Storefront\GuideEquipmentMesh;
+use WP_Post;
+
 /** The engineering profile paired with Chester John's published guides. */
 final class ExpertProfilePage {
 	/** Connect the native child pages to the profile. */
@@ -44,6 +47,7 @@ final class ExpertProfilePage {
 				'suppress_filters' => false,
 			)
 		) : array();
+		$guides   = array_filter( $guides, static fn( WP_Post $guide ): bool => GuideEquipmentMesh::for_post( $guide )['technical'] ?? false );
 		ob_start();
 		?>
 		<div id="linker-expert-profile" class="lk-ep-page">
@@ -57,7 +61,7 @@ final class ExpertProfilePage {
 					<p class="lk-ep-eyebrow"><?php esc_html_e( 'Technical author & storage specialist', 'linker-commerce' ); ?></p>
 					<h1>Chester John</h1>
 					<p class="lk-ep-summary"><?php esc_html_e( 'Storage Solutions Specialist at Linker Technology GmbH (Barleben, Germany) — residential and C&I energy storage sizing from 5 to 261+ kWh, OEM pairing verification, and German grid documentation review.', 'linker-commerce' ); ?></p>
-					<ul class="lk-ep-metrics"><li><?php esc_html_e( '5–261+ kWh Sizing', 'linker-commerce' ); ?></li><li>VDE 4105/4110 &amp; ZEREZ</li><li><?php esc_html_e( '11 Technical Guides', 'linker-commerce' ); ?></li></ul>
+					<ul class="lk-ep-metrics"><li><?php esc_html_e( '5–261+ kWh Sizing', 'linker-commerce' ); ?></li><li>VDE 4105/4110 &amp; ZEREZ</li><li><?php esc_html_e( '10 Technical Guides', 'linker-commerce' ); ?></li></ul>
 					<div class="lk-ep-actions">
 						<a class="lk-ep-primary" href="<?php echo esc_url( add_query_arg( 'intent', 'project', PageUrls::page( 'contact' ) ) ); ?>"><?php esc_html_e( 'Discuss your project', 'linker-commerce' ); ?><span aria-hidden="true">→</span></a>
 						<?php echo ContactChannels::social_links( 'chester', 'lk-ep-socials' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by ContactChannels. ?>

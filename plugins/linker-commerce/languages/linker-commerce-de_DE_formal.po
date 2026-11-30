@@ -8698,8 +8698,8 @@ msgid "5–261+ kWh Sizing"
 msgstr "Speicherauslegung 5–261+ kWh"
 
 #: includes/Presentation/ExpertProfilePage.php:60
-msgid "11 Technical Guides"
-msgstr "11 technische Leitfäden"
+msgid "10 Technical Guides"
+msgstr "10 Technische Leitfäden"
 
 #: includes/Presentation/ExpertProfilePage.php:71
 msgid "Engineering scope & review boundaries"

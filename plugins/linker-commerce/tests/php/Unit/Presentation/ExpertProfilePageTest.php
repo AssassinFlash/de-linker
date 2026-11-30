@@ -38,9 +38,15 @@ final class ExpertProfilePageTest extends TestCase {
 			(object) array(
 				'ID'          => 71,
 				'post_type'   => 'post',
-				'post_name'   => 'guide',
+				'post_name'   => 'remote-monitoring-after-installation',
 				'post_author' => '37',
 				'post_title'  => 'A guide',
+			)
+		);
+		$overview              = new WP_Post(
+			(object) array(
+				'ID'        => 73,
+				'post_name' => 'ecoflow-goodwe-saj-pylontech-europe-storage-2026',
 			)
 		);
 		$native                = new WP_Post(
@@ -63,7 +69,7 @@ final class ExpertProfilePageTest extends TestCase {
 				'order'            => 'DESC',
 				'suppress_filters' => false,
 			)
-		)->andReturn( array( $guide ) );
+		)->andReturn( array( $overview, $guide ) );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
 		WP_Mock::userFunction( 'pll_home_url' )->andReturn( $home );
 		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 );
@@ -71,10 +77,16 @@ final class ExpertProfilePageTest extends TestCase {
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://example.org/' );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( $native );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $post ) => $guide === $post ? $home . 'guide/' : $profile );
+		WP_Mock::userFunction( 'wc_get_product_id_by_sku' )->andReturn( 0 );
+		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
+		WP_Mock::userFunction( 'get_terms' )->andReturn( array() );
 		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array() );
 		WP_Mock::userFunction( 'get_the_title' )->andReturnUsing( static fn( $post ) => $guide === $post ? 'A guide' : 'Chester John' );
 		WP_Mock::userFunction( 'get_post_meta' )->andReturn( 'Review scope' );
-		WP_Mock::userFunction( 'get_post_field' )->andReturnUsing( static fn( $field, $id ) => 11 === $id ? ( 'de' === $lang ? 'ueber-uns' : 'about' ) : 'guide' );
+		WP_Mock::userFunction( 'get_post_field' )->with( 'post_name', 11 )->andReturn( 'de' === $lang ? 'ueber-uns' : 'about' );
+		WP_Mock::userFunction( 'get_post_field' )->with( 'post_name', 71 )->andReturn( $guide->post_name );
+		WP_Mock::userFunction( 'get_post_field' )->with( 'post_name', 73 )->andReturn( $overview->post_name );
 		WP_Mock::userFunction( 'get_post_modified_time' )->with( 'U', true, $guide )->andReturn( 1795910400 );
 		WP_Mock::userFunction( 'get_post_modified_time' )->with( 'c', true, $native )->andReturn( '2026-11-29T00:00:00+00:00' );
 		WP_Mock::userFunction( 'wp_date' )->andReturnUsing( static fn( $format, $time ) => gmdate( $format, $time ) );
@@ -90,6 +102,8 @@ final class ExpertProfilePageTest extends TestCase {
 		self::assertStringContainsString( '<h1>Chester John</h1>', $html );
 		self::assertStringContainsString( 'href="' . $home . 'guide/"', $html );
 		self::assertStringContainsString( '<strong>A guide</strong>', $html );
+		self::assertSame( 1, substr_count( $html, 'class="lk-ep-category"' ) );
+		self::assertStringContainsString( '10 Technical Guides', $html );
 		self::assertStringContainsString( '<time datetime="2026-11-29">' . ( 'de' === $lang ? '29.11.2026' : 'Nov 29, 2026' ) . '</time>', $html );
 		$schema  = new PageSchema();
 		$article = $schema->article_schema( array( 'dateModified' => '2026-11-29T00:00:00+00:00' ) );

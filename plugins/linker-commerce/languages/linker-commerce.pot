@@ -7014,7 +7014,7 @@ msgid "5–261+ kWh Sizing"
 msgstr ""
 
 #: includes/Presentation/ExpertProfilePage.php:60
-msgid "11 Technical Guides"
+msgid "10 Technical Guides"
 msgstr ""
 
 #: includes/Presentation/ExpertProfilePage.php:71
