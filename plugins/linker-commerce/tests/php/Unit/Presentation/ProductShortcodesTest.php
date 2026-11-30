@@ -75,7 +75,11 @@ final class ProductShortcodesTest extends TestCase {
 	 */
 	private string $pdp_gallery = '6504,6505';
 
-	/** Localized attachment description for the FAQ panel. */
+	/**
+	 * Localized attachment description for the FAQ panel.
+	 *
+	 * @var string
+	 */
 	private string $pdp_attachment_alt = '';
 
 	/**
