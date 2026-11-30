@@ -85,7 +85,8 @@ async function reviewFromEntry(
 		expect(actions, target.href).toHaveLength(
 			query === '?view=inquiry'
 				? 1
-				: query === '?compare=preliminary' ||
+				: query === '' ||
+					  query === '?compare=preliminary' ||
 					  query === '?scope=storage_addition'
 					? 2
 					: 3
