@@ -64,6 +64,7 @@ final class WindPressPageStyles {
 		'solution-matrices.css'      => 'solution_matrices',
 		'not-found.css'              => 'not_found',
 		'roof-studio.css'            => 'planner',
+		'living-proof.css'           => 'living_proof',
 	);
 
 	/**
@@ -137,6 +138,19 @@ final class WindPressPageStyles {
 	/** After shared control overrides. */
 	public function after_cache(): void {
 		$this->print_styles( self::AFTER );
+		if ( ! empty( $this->surfaces['living_proof'] ) ) {
+			$file = 'assets/living-proof.js';
+			wp_enqueue_script(
+				'linker-living-proof',
+				plugins_url( $file, dirname( __DIR__, 2 ) . '/linker-commerce.php' ),
+				array(),
+				self::asset_version( dirname( __DIR__, 2 ) . '/' . $file ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
 	}
 
 	/**
@@ -224,6 +238,7 @@ final class WindPressPageStyles {
 			'residential'      => isset( $ids['tv-rs-page-v1'] ) && ! str_contains( $content, 'data-site-css="residential-journal.css"' ),
 			'commercial'       => isset( $ids['tv-cs-page-v1'] ) && ! str_contains( $content, 'data-site-css="commercial-journal.css"' ),
 			'utility'          => isset( $ids['tv-utility-page-v1'] ) && ! str_contains( $content, 'data-site-css="utility-journal.css"' ),
+			'living_proof'     => str_contains( $content, '[linker_living_shorts' ) || str_contains( $content, '[linker_tool_walkthrough' ) || str_contains( $content, '[linker_journal_spotlight' ) || str_contains( $content, 'id="living-proof-' ),
 			'planner'          => $planner,
 			'not_found'        => is_404() || isset( $ids['tv-404-v1'] ),
 		);

@@ -432,18 +432,26 @@ final class BlogShortcodes {
 				'post_status'         => 'publish',
 				'category__in'        => $categories,
 				'post__not_in'        => array( $id ),
-				'posts_per_page'      => self::RELATED_LIMIT,
+				'posts_per_page'      => -1,
+				'has_password'        => false,
+				'lang'                => self::request_language(),
+				'suppress_filters'    => false,
 				'orderby'             => 'date',
 				'order'               => 'DESC',
 				'ignore_sticky_posts' => true,
 				'no_found_rows'       => true,
 			)
 		);
-		$html  = '';
+		$cards = array();
 		foreach ( $posts as $post ) {
-			$html .= $this->card( $post );
+			if ( LivingProofSurfaces::is_clean_engineering_guide( $post ) ) {
+				$cards[] = $this->card( $post );
+				if ( self::RELATED_LIMIT === count( $cards ) ) {
+					break;
+				}
+			}
 		}
-		return $html;
+		return implode( '', $cards );
 	}
 
 	/**

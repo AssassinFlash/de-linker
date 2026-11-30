@@ -29,6 +29,8 @@ _BROWSER_SUFFIXES = (
     ".jpg",
     ".jpeg",
     ".webp",
+    ".webm",
+    ".mp4",
     ".gif",
     ".avif",
     ".ico",

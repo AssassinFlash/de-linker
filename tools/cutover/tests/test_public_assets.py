@@ -36,6 +36,10 @@ def test_private_staging_publishes_readable_assets_without_exposing_private_file
         private_file(source / "vendor" / "runtime.php", "private dependency")
         private_file(source / "assets" / "header-menu.js", "browser menu")
         private_file(source / "assets" / "fonts" / "font.ttf", "browser font")
+        for extension in ("mp4", "webm"):
+            private_file(
+                source / "assets/living-proof/tools-v2" / f"step1.{extension}", "video"
+            )
         private_file(source / "build" / "application.js", "browser application")
         private_file(source / "build" / "application.css", "browser style")
         private_file(source / "build" / "application.asset.php", "private loader")
@@ -71,6 +75,8 @@ def test_private_staging_publishes_readable_assets_without_exposing_private_file
         for path in (
             "assets/header-menu.js",
             "assets/fonts/font.ttf",
+            "assets/living-proof/tools-v2/step1.mp4",
+            "assets/living-proof/tools-v2/step1.webm",
             "build/application.js",
             "build/application.css",
         ):

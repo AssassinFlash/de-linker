@@ -174,7 +174,7 @@ for (const language of ['en', 'de'] as const) {
 			await openHome();
 			await expect(
 				page.locator(
-					'#services ~ #configurator-showcase ~ #testimonials'
+					'#services ~ #configurator-showcase ~ #living-proof-shorts'
 				)
 			).toHaveCount(1);
 			await expect(

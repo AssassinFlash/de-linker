@@ -1,0 +1,128 @@
+{
+  "residential-storage-backup-self-consumption": {
+    "en": {
+      "title": "Home Battery Sizing for Solar Self-Consumption & Dynamic Tariffs",
+      "summary": "Four steps covering evening load profiles, §14a tariff windows, and DC modular expansion.",
+      "category": "Applications",
+      "reading": "19 min read"
+    },
+    "de": {
+      "title": "Heimspeicher dimensionieren: Eigenverbrauch & dynamische Tarife",
+      "summary": "Vier Schritte zu Lastprofil, §14a-Zeitfenstern und modularer DC-Erweiterung.",
+      "category": "Anwendungen",
+      "reading": "18 Min. Lesezeit"
+    }
+  },
+  "indoor-vs-outdoor-battery-storage-planning": {
+    "en": {
+      "title": "Indoor vs. Outdoor Battery Placement: IP Ratings & Fire Codes",
+      "summary": "Compare weather ratings, sub-zero heating limits, clearance rules, and acoustic thresholds.",
+      "category": "Site Planning",
+      "reading": "20 min read"
+    },
+    "de": {
+      "title": "Innen- vs. Außenaufstellung: IP-Schutzarten & Brandschutz",
+      "summary": "Witterungsschutz, Tieftemperaturgrenzen, Abstandsflächen und Schallschutz im Vergleich.",
+      "category": "Standortplanung",
+      "reading": "18 Min. Lesezeit"
+    }
+  },
+  "size-battery-storage-residential-backup": {
+    "en": {
+      "title": "Sizing Residential Backup Storage: Surge Loads & Transfer Switches",
+      "summary": "Account for motor surge currents, inverter idle draw, phase balance, and 63A switchover.",
+      "category": "Backup Sizing",
+      "reading": "20 min read"
+    },
+    "de": {
+      "title": "Heimspeicher-Notstrom berechnen: Anlaufstrom & Umschaltung",
+      "summary": "Anlaufströme, Wechselrichter-Eigenverbrauch, Schieflast und 63A-Umschaltung richtig einplanen.",
+      "category": "Notstrom-Auslegung",
+      "reading": "19 Min. Lesezeit"
+    }
+  },
+  "installer-checklist-inverter-battery-pairing": {
+    "en": {
+      "title": "Inverter & Battery Pairing Checklist: 4 Pre-Install Checks",
+      "summary": "Check voltage windows, BMS CAN pinouts, firmware baselines, and meter CT ratios before site day.",
+      "category": "System Design",
+      "reading": "18 min read"
+    },
+    "de": {
+      "title": "Checkliste Wechselrichter & Speicher: 4 Prüfungen vor Montage",
+      "summary": "Spannungsfenster, BMS-CAN-Belegung, Firmwarestand und Zählerwandler vorab abgleichen.",
+      "category": "Systemauslegung",
+      "reading": "18 Min. Lesezeit"
+    }
+  },
+  "hybrid-inverter-vs-ac-coupled-storage": {
+    "en": {
+      "title": "Hybrid Inverter vs. AC-Coupled Storage for New Builds & Retrofits",
+      "summary": "When DC-coupled conversion efficiency beats keeping an existing string inverter on site.",
+      "category": "System Topology",
+      "reading": "17 min read"
+    },
+    "de": {
+      "title": "Hybridwechselrichter vs. AC-Speicher bei Neubau & Nachrüstung",
+      "summary": "Wann DC-gekoppelte Systeme gegenüber bestehenden Strangwechselrichtern im Vorteil sind.",
+      "category": "Systemtopologie",
+      "reading": "16 Min. Lesezeit"
+    }
+  },
+  "gateway-meter-cloud-monitoring-data-layer": {
+    "en": {
+      "title": "Gateway, Smart Meter & Cloud Monitoring Data Layer",
+      "summary": "How RS485 meters, CTs, and communication gateways feed plant-level energy management.",
+      "category": "Monitoring",
+      "reading": "2 min read"
+    },
+    "de": {
+      "title": "Gateway, Smart Meter & Cloud-Überwachung im Zusammenspiel",
+      "summary": "Wie RS485-Zähler, Stromwandler und Gateways saubere Betriebsdaten liefern.",
+      "category": "Überwachung",
+      "reading": "2 Min. Lesezeit"
+    }
+  },
+  "ci-storage-peak-shaving-backup-scalability": {
+    "en": {
+      "title": "C&I Storage Planning: Peak Shaving, Backup Reserves & Scaling",
+      "summary": "Size 15-minute RLM peak shaving and backup SOC floors across multi-cabinet commercial setups.",
+      "category": "Commercial Storage",
+      "reading": "17 min read"
+    },
+    "de": {
+      "title": "Gewerbespeicher planen: Lastspitzenkappung & Notstromreserve",
+      "summary": "15-Minuten-Lastspitzen, Notstrom-SOC-Reserven und Mehrschrank-Ausbau konfliktfrei auslegen.",
+      "category": "Gewerbespeicher",
+      "reading": "17 Min. Lesezeit"
+    }
+  },
+  "solar-plus-storage-commissioning-checklist": {
+    "en": {
+      "title": "Solar-Plus-Storage On-Site Commissioning Checklist",
+      "summary": "Insulation checks, BMS handshake verification, energization sequence, and grid protection settings.",
+      "category": "Commissioning",
+      "reading": "2 min read"
+    },
+    "de": {
+      "title": "Inbetriebnahme-Checkliste für PV-Speichersysteme",
+      "summary": "Isolationsprüfung, BMS-Kommunikation, Einschaltreihenfolge und Netzschutzwerte vor Ort.",
+      "category": "Inbetriebnahme",
+      "reading": "2 Min. Lesezeit"
+    }
+  },
+  "installer-handover-documentation-checklist": {
+    "en": {
+      "title": "Essential Installer Documentation Before Project Handover",
+      "summary": "Single-line diagrams, test protocols, monitoring credentials, and maintenance records in one pack.",
+      "category": "Handover",
+      "reading": "2 min read"
+    },
+    "de": {
+      "title": "Wichtige Unterlagen vor der Anlagenübergabe an den Betreiber",
+      "summary": "Schaltpläne, Prüfprotokolle, Monitoring-Zugänge und Wartungsunterlagen sauber übergeben.",
+      "category": "Projektübergabe",
+      "reading": "2 Min. Lesezeit"
+    }
+  }
+}

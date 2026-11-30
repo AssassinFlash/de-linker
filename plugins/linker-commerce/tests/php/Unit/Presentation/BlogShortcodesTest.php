@@ -397,21 +397,24 @@ final class BlogShortcodesTest extends TestCase {
 						'post_status'         => 'publish',
 						'category__in'        => array( 10 ),
 						'post__not_in'        => array( 551 ),
-						'posts_per_page'      => BlogShortcodes::RELATED_LIMIT,
+						'posts_per_page'      => -1,
+						'has_password'        => false,
+						'lang'                => 'en',
+						'suppress_filters'    => false,
 						'orderby'             => 'date',
 						'order'               => 'DESC',
 						'ignore_sticky_posts' => true,
 						'no_found_rows'       => true,
 					),
 				),
-				'return' => array( $related ),
+				'return' => array( $this->post( 9365, 'EcoFlow', 'withdrawn-guide' ), $related ),
 			)
 		);
 		WP_Mock::userFunction(
 			'get_post_thumbnail_id',
 			array(
 				'args'   => array( $related ),
-				'return' => 0,
+				'return' => 700,
 			)
 		);
 		$this->card_reads( $related, 'M j, Y', 'May 29, 2026' );
@@ -485,9 +488,9 @@ final class BlogShortcodesTest extends TestCase {
 	}
 
 	/**
-	 * Without an image the card prints the live face's placeholder figure.
+	 * A guide without a cover does not enter the related grid.
 	 */
-	public function test_the_card_prints_the_placeholder_without_an_image(): void {
+	public function test_the_grid_omits_a_guide_without_a_cover(): void {
 		$related = $this->post( 552, 'What Installers Should Check', 'installer-checklist' );
 		$this->on_an_article( 551, array( $this->term( 10, 'System Design', 'system-design' ) ) );
 		$this->language( 'en' );
@@ -504,8 +507,7 @@ final class BlogShortcodesTest extends TestCase {
 
 		$html = ( new BlogShortcodes() )->related_posts();
 
-		$this->assertStringContainsString( '<div class="tv-blog-single-img-fallback">', $html );
-		$this->assertStringNotContainsString( '<img', $html );
+		$this->assertSame( '', $html );
 	}
 
 	/**
@@ -522,7 +524,7 @@ final class BlogShortcodesTest extends TestCase {
 			'get_post_thumbnail_id',
 			array(
 				'args'   => array( $related ),
-				'return' => 0,
+				'return' => 700,
 			)
 		);
 		$this->card_reads( $related, 'd.m.Y', '29.05.2026' );
@@ -569,6 +571,11 @@ final class BlogShortcodesTest extends TestCase {
 	 * @param string  $date    The date that format produces.
 	 */
 	private function card_reads( WP_Post $related, string $format, string $date ): void {
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( $id ) => $id )->byDefault();
+		WP_Mock::userFunction( 'get_post_meta' )->with( 700, '_wp_attached_file', true )->andReturn( 'guides/card.jpg' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 700, '_wp_attachment_image_alt', true )->andReturn( 'Planning a solar installation' );
+		WP_Mock::userFunction( 'wp_get_attachment_image_src' )->andReturn( array( 'https://linker.test/up/card.jpg', 600, 400, false ) )->byDefault();
+		WP_Mock::userFunction( 'wp_get_attachment_image_srcset' )->andReturn( false )->byDefault();
 		WP_Mock::userFunction(
 			'get_the_date',
 			array(
