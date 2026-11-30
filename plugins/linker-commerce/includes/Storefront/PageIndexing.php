@@ -19,10 +19,10 @@ final class PageIndexing {
 
 	/** Register the SEOPress and core robots policies. */
 	public function register(): void {
-		add_filter( 'seopress_titles_title', array( $this, 'brand_title' ), 35 );
-		add_filter( 'pre_get_document_title', array( $this, 'brand_title' ), 35 );
-		add_filter( 'seopress_social_og_title', array( $this, 'brand_social_title' ), 35 );
-		add_filter( 'seopress_social_twitter_card_title', array( $this, 'brand_social_title' ), 35 );
+		add_filter( 'seopress_titles_title', array( $this, 'brand_title' ), 45 );
+		add_filter( 'pre_get_document_title', array( $this, 'brand_title' ), 45 );
+		add_filter( 'seopress_social_og_title', array( $this, 'brand_social_title' ), 45 );
+		add_filter( 'seopress_social_twitter_card_title', array( $this, 'brand_social_title' ), 45 );
 		add_filter( 'seopress_titles_desc', array( $this, 'description' ), 45 );
 		add_filter( 'seopress_titles_noindex_bypass', array( $this, 'noindex' ) );
 		add_filter( 'seopress_titles_robots_attrs', array( $this, 'robots' ) );
@@ -35,12 +35,17 @@ final class PageIndexing {
 	}
 
 	/**
-	 * Name the equipment available in each published manufacturer archive.
+	 * Name the equipment available in published equipment archives.
 	 *
 	 * @param string $existing Current document title.
 	 */
 	public function brand_title( string $existing ): string {
 		$term = get_queried_object();
+		if ( $term instanceof \WP_Term && 'product_cat' === $term->taxonomy ) {
+			$hub       = ArchiveHubs::for_term( $term );
+			$seo_title = null !== $hub ? ArchiveHubs::seo_title( $hub ) : '';
+			return '' !== $seo_title ? $seo_title : $existing;
+		}
 		if ( ! $term instanceof \WP_Term || 'product_brand' !== $term->taxonomy || $this->empty_brand_archive() ) {
 			return $existing;
 		}
@@ -67,6 +72,12 @@ final class PageIndexing {
 		}
 		if ( ! str_starts_with( ltrim( $value ), '<meta' ) ) {
 			return $title;
+		}
+		if ( function_exists( 'seopress_titles_the_title' ) ) {
+			$seo = trim( (string) seopress_titles_the_title() );
+			if ( '' !== $seo ) {
+				$title = html_entity_decode( $seo, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			}
 		}
 		$html = new \WP_HTML_Tag_Processor( $value );
 		$html->next_tag( array( 'tag_name' => 'META' ) );

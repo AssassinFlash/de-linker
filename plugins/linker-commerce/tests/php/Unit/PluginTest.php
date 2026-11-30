@@ -124,10 +124,10 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_head', array( new AnyInstance( SchemaGraph::class ), 'start_buffer' ), -1000 ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'wp_head', array( new AnyInstance( SchemaGraph::class ), 'flush_buffer' ), 9999 ); // @phpstan-ignore argument.type
 		foreach ( array( 'seopress_titles_title', 'pre_get_document_title' ) as $hook ) {
-			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( PageIndexing::class ), 'brand_title' ), 35 ); // @phpstan-ignore argument.type
+			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( PageIndexing::class ), 'brand_title' ), 45 ); // @phpstan-ignore argument.type
 		}
 		foreach ( array( 'seopress_social_og_title', 'seopress_social_twitter_card_title' ) as $hook ) {
-			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( PageIndexing::class ), 'brand_social_title' ), 35 ); // @phpstan-ignore argument.type
+			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( PageIndexing::class ), 'brand_social_title' ), 45 ); // @phpstan-ignore argument.type
 		}
 		WP_Mock::expectFilterAdded( 'seopress_titles_noindex_bypass', array( new AnyInstance( PageIndexing::class ), 'noindex' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_titles_robots_attrs', array( new AnyInstance( PageIndexing::class ), 'robots' ) ); // @phpstan-ignore argument.type

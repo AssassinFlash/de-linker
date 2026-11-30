@@ -23,19 +23,55 @@ use WP_Mock;
  */
 final class ProductSchemaTest extends TestCase {
 
-	/** Search preserves an authored title and a product's descriptive Woo name. */
+	/**
+	 * Search preserves an authored title and a product's descriptive Woo name.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	public function test_product_titles_respect_authored_descriptions(): void {
 		$product = $this->product();
 		WP_Mock::userFunction( 'is_singular', array( 'return' => true ) );
 		WP_Mock::userFunction( 'get_the_ID', array( 'return' => self::PRODUCT ) );
 		WP_Mock::userFunction( 'wc_get_product', array( 'return' => $product ) );
-		WP_Mock::userFunction( 'get_post_meta', array( 'return_in_order' => array( 'Authored title', '' ) ) );
+		WP_Mock::userFunction( 'get_post_meta', array( 'return_in_order' => array( 'Authored title', '', '' ) ) );
+		WP_Mock::userFunction( 'linker_i18n_is_de', array( 'return_in_order' => array( false, true ) ) );
 		$schema = $this->schema();
 		$this->assertSame( 'Authored title', $schema->title( 'Authored title' ) );
-		$title = $product->get_name() . ' | Linker';
-		$this->assertSame( $title, $schema->title( $title ) );
+		$this->assertSame( 'GoodWe GW5.1-BAT-D-G21 – 5.12 kWh LFP Battery | Linker', $schema->title( 'Existing' ) );
+		$this->assertSame( 'GoodWe GW5.1-BAT-D-G21 – 5,12 kWh LFP-Speicher | Linker', $schema->title( 'Existing' ) );
 	}
 
+	/** Descriptive product names outside the curated set retain their existing title. */
+	public function test_unlisted_model_keeps_its_title(): void {
+		$name    = 'GoodWe GW10K-ET-20 – 10 kW 3-Phase Hybrid Inverter';
+		$product = $this->product( model: array( 'GW10K-ET-20' ), name: $name );
+		WP_Mock::userFunction( 'is_singular' )->andReturn( true );
+		WP_Mock::userFunction( 'get_the_ID' )->andReturn( self::PRODUCT );
+		WP_Mock::userFunction( 'wc_get_product' )->andReturn( $product );
+		WP_Mock::userFunction( 'get_post_meta' )->with( self::PRODUCT, '_seopress_titles_title', true )->andReturn( '' );
+		$title = $name . ' | Linker';
+		$this->assertSame( $title, $this->schema()->title( $title ) );
+	}
+
+	/** The curated model map covers the approved languages and title lengths. */
+	public function test_localized_model_title_contract(): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Bundled product copy.
+		$map = json_decode( (string) file_get_contents( dirname( __DIR__, 4 ) . '/data/product-seo-titles.json' ), true, 512, JSON_THROW_ON_ERROR );
+		$this->assertCount( 50, $map );
+		$count = 0;
+		foreach ( $map as $languages ) {
+			foreach ( $languages as $locale => $title ) {
+				++$count;
+				$this->assertContains( $locale, array( 'en', 'de' ) );
+				$this->assertGreaterThanOrEqual( 49, mb_strlen( $title ) );
+				$this->assertLessThanOrEqual( 58, mb_strlen( $title ) );
+				$this->assertStringEndsWith( ' | Linker', $title );
+				$this->assertDoesNotMatchRegularExpression( '/[()]|wholesal|distributor|supplier|gro[ßs]s?h[aä]ndl|gro[ßs]s?handel/iu', $title );
+			}
+		}
+		$this->assertSame( 81, $count );
+	}
 
 	private const PRODUCT = 6521;
 

@@ -262,8 +262,12 @@ final class ProductSchema {
 		if ( ! $product || '' !== trim( (string) get_post_meta( $product->get_id(), '_seopress_titles_title', true ) ) ) {
 			return $existing;
 		}
-		$id    = $product->get_id();
-		$model = $this->term_name( $id, 'pa_model' );
+		$id      = $product->get_id();
+		$model   = $this->term_name( $id, 'pa_model' );
+		$curated = self::curated_title( $model, Materials::locale() );
+		if ( '' !== $curated ) {
+			return $curated;
+		}
 		$brand = $this->term_name( $id, 'pa_brand' );
 		$full  = str_starts_with( strtolower( $model ), strtolower( $brand ) ) ? $model : trim( $brand . ' ' . $model );
 		if ( '' === $model || ( mb_strlen( trim( $existing ) ) <= 65 && ! in_array( $this->text( $product->get_name() ), array( $model, $full ), true ) ) ) {
@@ -281,6 +285,21 @@ final class ProductSchema {
 			}
 		}
 		return $existing;
+	}
+
+	/**
+	 * Look up the approved title for this model and language.
+	 *
+	 * @param string $model  WooCommerce model term.
+	 * @param string $locale Page language.
+	 */
+	private static function curated_title( string $model, string $locale ): string {
+		static $map = null;
+		if ( null === $map ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Bundled model titles.
+			$map = json_decode( (string) file_get_contents( dirname( __DIR__, 2 ) . '/data/product-seo-titles.json' ), true, 512, JSON_THROW_ON_ERROR );
+		}
+		return $map[ $model ][ $locale ] ?? '';
 	}
 
 	/**

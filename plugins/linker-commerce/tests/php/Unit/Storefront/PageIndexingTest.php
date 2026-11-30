@@ -223,6 +223,49 @@ final class PageIndexingTest extends TestCase {
 		$this->assertSame( 'GoodWe Hybrid Inverters & Storage Systems | Linker', $meta->getAttribute( 'content' ) );
 	}
 
+	/** Localized category titles follow the hub and leave other terms alone. */
+	public function test_curated_category_titles(): void {
+		$term = new \WP_Term( (object) array( 'taxonomy' => 'product_cat' ) );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $term );
+		WP_Mock::userFunction( 'pll_get_term' )->andReturn( false );
+		WP_Mock::userFunction( 'pll_current_language', array( 'return_in_order' => array( 'en', 'de', 'en', 'de' ) ) );
+		$indexing = new PageIndexing();
+		foreach ( array(
+			'inverters'      => '3–125 kW Hybrid & String Solar Inverters | Linker',
+			'wechselrichter' => 'Solar-Hybrid- & Stringwechselrichter | Linker',
+			'home-storage'   => 'LFP Home Battery Storage Systems & Solutions | Linker',
+			'heimspeicher'   => 'Hochvolt-Heimspeicher & LFP-Speicherlösungen | Linker',
+			'unlisted'       => 'Existing',
+		) as $slug => $expected ) {
+			$term->slug = $slug;
+			$this->assertSame( $expected, $indexing->brand_title( 'Existing' ) );
+		}
+	}
+
+	/**
+	 * SEOPress supplies the complete paginated title, including encoded entities.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_paged_social_title(): void {
+		$term = new \WP_Term(
+			(object) array(
+				'taxonomy' => 'product_cat',
+				'slug'     => 'inverters',
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $term );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'seopress_titles_the_title' )->andReturn( '3–125 kW Hybrid &amp; String Solar Inverters – Page 2 | Linker' );
+		$tag = ( new PageIndexing() )->brand_social_title( '<meta property="og:title" content="Existing">' );
+		$doc = new \DOMDocument();
+		$doc->loadHTML( '<meta charset="utf-8">' . $tag );
+		$meta = $doc->getElementsByTagName( 'meta' )->item( 1 );
+		$this->assertInstanceOf( \DOMElement::class, $meta );
+		$this->assertSame( '3–125 kW Hybrid & String Solar Inverters – Page 2 | Linker', $meta->getAttribute( 'content' ) );
+	}
+
 	/** Published hub copy also replaces a non-empty SEOPress category description. */
 	public function test_category_description_uses_the_hub_only_for_a_curated_term(): void {
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
