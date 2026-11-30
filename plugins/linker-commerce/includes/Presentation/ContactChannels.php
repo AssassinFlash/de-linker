@@ -43,6 +43,26 @@ final class ContactChannels {
 	public const DIRECTORY_UNTERNEHMENSAUSKUNFT   = 'https://www.unternehmensauskunft.com/Linker-Technology-GmbH-47899935.html';
 	public const DIRECTORY_BUSINESS_BRANCHENBUCH  = 'https://www.business-branchenbuch.de/Linker-Technology-GmbH-47899935.html';
 
+	public const DIRECTORY_SYSTEME        = 'https://de-linker.systeme.io/';
+	public const DIRECTORY_SLIDES         = 'https://slides.com/delinker';
+	public const DIRECTORY_LINKME         = 'https://link.me/delinker';
+	public const DIRECTORY_BUTTONDOWN     = 'https://buttondown.com/delinker';
+	public const DIRECTORY_ENERGYPEDIA    = 'https://energypedia.info/wiki/Linker_Technology_GmbH';
+	public const DIRECTORY_OPENEI         = 'https://openei.org/wiki/Linker_Technology_GmbH';
+	public const DIRECTORY_CITABLEESG     = 'https://www.citableesg.com/org/linker-technology-gmbh';
+	public const DIRECTORY_VENTIERE       = 'https://ventiere.com/supplier/linker-technology-gmbh-1795859032821';
+	public const DIRECTORY_ENERGYSTARTUPS = 'https://www.energystartups.co/startups/427d751b-083b-405d-894c-82b047e229ae';
+	public const DIRECTORY_HACKADAY       = 'https://hackaday.io/delinker';
+	public const DIRECTORY_LISTACROSS     = 'https://listacross.eu/en/germany/barleben/linker-technology-gmbh';
+	public const DIRECTORY_LOCALSUPPLIERS = 'https://localsuppliers.eu/company/linker-technology-gmbh-qqh1noqj';
+	public const DIRECTORY_MPLIX          = 'https://www.mplix.de/firma/d2hX2sW0z9j-linker_technology_gmbh';
+	public const DIRECTORY_INDUSTORYA     = 'https://industorya.com/en/entreprise/linker-technology-gmbh';
+	public const DIRECTORY_ITSBETTER      = 'https://itsbetter.com/firmeneintrag/linker-technology-gmbh/';
+	public const DIRECTORY_BRANCHEN_NEWS  = 'https://branchen-news.de/firma/linker-technology-gmbh';
+	public const DIRECTORY_FIRMENSCHAU    = 'https://firmenschau.com/firmen/czo3OiIzMzM3OTQ0Ijs=/';
+	public const DIRECTORY_DASISTNAH      = 'https://www.dasistnah.de/linker-technology-barleben-3020162.html';
+	public const DIRECTORY_SERVICEORCA    = 'https://serviceorca.com/de/business/linker-technology-gmbh/detail';
+
 	public const CHESTER_LINKEDIN  = 'https://www.linkedin.com/in/johnchestersr/';
 	public const CHESTER_YOUTUBE   = 'https://www.youtube.com/@chesterjohn.linker';
 	public const CHESTER_X         = 'https://x.com/chester_linker';
@@ -92,6 +112,25 @@ final class ContactChannels {
 			self::DIRECTORY_SUCHNADEL,
 			self::DIRECTORY_UNTERNEHMENSAUSKUNFT,
 			self::DIRECTORY_BUSINESS_BRANCHENBUCH,
+			self::DIRECTORY_SYSTEME,
+			self::DIRECTORY_SLIDES,
+			self::DIRECTORY_LINKME,
+			self::DIRECTORY_BUTTONDOWN,
+			self::DIRECTORY_ENERGYPEDIA,
+			self::DIRECTORY_OPENEI,
+			self::DIRECTORY_CITABLEESG,
+			self::DIRECTORY_VENTIERE,
+			self::DIRECTORY_ENERGYSTARTUPS,
+			self::DIRECTORY_HACKADAY,
+			self::DIRECTORY_LISTACROSS,
+			self::DIRECTORY_LOCALSUPPLIERS,
+			self::DIRECTORY_MPLIX,
+			self::DIRECTORY_INDUSTORYA,
+			self::DIRECTORY_ITSBETTER,
+			self::DIRECTORY_BRANCHEN_NEWS,
+			self::DIRECTORY_FIRMENSCHAU,
+			self::DIRECTORY_DASISTNAH,
+			self::DIRECTORY_SERVICEORCA,
 		);
 	}
 

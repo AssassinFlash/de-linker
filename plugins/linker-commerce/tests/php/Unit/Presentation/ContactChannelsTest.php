@@ -58,10 +58,29 @@ final class ContactChannelsTest extends TestCase {
 				'https://www.suchnadel.de/detail.php?gs_id=9801',
 				'https://www.unternehmensauskunft.com/Linker-Technology-GmbH-47899935.html',
 				'https://www.business-branchenbuch.de/Linker-Technology-GmbH-47899935.html',
+				'https://de-linker.systeme.io/',
+				'https://slides.com/delinker',
+				'https://link.me/delinker',
+				'https://buttondown.com/delinker',
+				'https://energypedia.info/wiki/Linker_Technology_GmbH',
+				'https://openei.org/wiki/Linker_Technology_GmbH',
+				'https://www.citableesg.com/org/linker-technology-gmbh',
+				'https://ventiere.com/supplier/linker-technology-gmbh-1795859032821',
+				'https://www.energystartups.co/startups/427d751b-083b-405d-894c-82b047e229ae',
+				'https://hackaday.io/delinker',
+				'https://listacross.eu/en/germany/barleben/linker-technology-gmbh',
+				'https://localsuppliers.eu/company/linker-technology-gmbh-qqh1noqj',
+				'https://www.mplix.de/firma/d2hX2sW0z9j-linker_technology_gmbh',
+				'https://industorya.com/en/entreprise/linker-technology-gmbh',
+				'https://itsbetter.com/firmeneintrag/linker-technology-gmbh/',
+				'https://branchen-news.de/firma/linker-technology-gmbh',
+				'https://firmenschau.com/firmen/czo3OiIzMzM3OTQ0Ijs=/',
+				'https://www.dasistnah.de/linker-technology-barleben-3020162.html',
+				'https://serviceorca.com/de/business/linker-technology-gmbh/detail',
 			),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 30, array_unique( ContactChannels::company_same_as() ) );
+		$this->assertCount( 49, array_unique( ContactChannels::company_same_as() ) );
 		$html = ContactChannels::social_links( 'company', 'footer-socials' );
 		$this->assertStringContainsString( 'class="footer-socials"', $html );
 		$this->assertSame( 2, substr_count( $html, 'target="_blank" rel="noopener noreferrer"' ) );
