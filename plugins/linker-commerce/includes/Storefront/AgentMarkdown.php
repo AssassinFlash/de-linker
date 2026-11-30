@@ -344,7 +344,7 @@ final class AgentMarkdown {
 	 */
 	private function product_markdown( \WC_Product $product ): string {
 		$id   = $product->get_id();
-		$data = ( new ProductSchema() )->data( $product );
+		$data = ( new ProductSchema() )->facts( $product );
 		$view = new ProductView();
 		$out  = array( '# ' . $data['name'], '', '> ' . $data['description'], '> URL: ' . $data['url'], '> Last modified: ' . get_post_modified_time( 'c', true, $id ), '' );
 		$meta = array(

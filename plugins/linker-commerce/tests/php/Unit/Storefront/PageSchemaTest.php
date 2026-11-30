@@ -242,7 +242,7 @@ final class PageSchemaTest extends TestCase {
 		$html = (string) ob_get_clean();
 		preg_match_all( '#<script[^>]*>(.*?)</script>#s', $html, $matches );
 		$page = json_decode( $matches[1][0], true );
-		$this->assertSame( 'WebPage', $page['@type'] );
+		$this->assertSame( array( 'ItemPage', 'WebPage' ), $page['@type'] );
 		$this->assertSame( $url . '#webpage', $page['@id'] );
 		$this->assertSame( $lang, $page['inLanguage'] );
 		$this->assertSame( array( '@id' => $root . '#organization' ), $page['publisher'] );
@@ -403,7 +403,7 @@ final class PageSchemaTest extends TestCase {
 
 	/** Woo's manufacturer and product facts survive the removal of its retail entity. */
 	public function test_only_retail_entity_removed(): void {
-		$this->assertSame( array( 'product', 'breadcrumblist' ), ( new PageSchema() )->strip_online_store_type( array( 'product', 'onlinestore', 'breadcrumblist' ) ) );
+		$this->assertSame( array( 'breadcrumblist' ), ( new PageSchema() )->strip_online_store_type( array( 'product', 'onlinestore', 'breadcrumblist' ) ) );
 	}
 
 	/**

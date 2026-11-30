@@ -55,22 +55,16 @@ final class SchemaGraphTest extends TestCase {
 	/** Products, anonymous breadcrumbs and publisher references survive consolidation. */
 	public function test_collects_inner_nodes_and_preserves_non_schema_head_markup(): void {
 		$org       = self::ROOT . '#organization';
-		$group_id  = self::ROOT . '#product-group-esa';
 		$product   = array(
-			'@type'                => 'Product',
-			'@id'                  => self::ROOT . 'model/#product',
-			'inProductGroupWithID' => $group_id,
-			'isVariantOf'          => array( '@id' => $group_id ),
-		);
-		$group     = array(
-			'@type'          => 'ProductGroup',
-			'@id'            => $group_id,
-			'productGroupID' => $group_id,
-			'hasVariant'     => array( array( '@id' => $product['@id'] ) ),
+			'@type'            => 'Thing',
+			'@id'              => self::ROOT . 'model/#product',
+			'mainEntityOfPage' => self::ROOT . 'model/',
 		);
 		$page      = array(
-			'@type'     => 'WebPage',
-			'publisher' => array( '@id' => $org ),
+			'@type'      => array( 'ItemPage', 'WebPage' ),
+			'@id'        => self::ROOT . 'model/#webpage',
+			'mainEntity' => array( '@id' => $product['@id'] ),
+			'publisher'  => array( '@id' => $org ),
 		);
 		$crumb     = array(
 			'@type'           => 'BreadcrumbList',
@@ -85,7 +79,7 @@ final class SchemaGraphTest extends TestCase {
 		$broken    = "<script TYPE='application/ld+json'>{invalid}</script>";
 		$html      = $other . $broken
 			. self::script( array( '@context' => 'https://schema.org' ) + $product )
-			. self::script( array( '@graph' => array( $group, $product, $crumb ) ) )
+			. self::script( array( '@graph' => array( $page, $product, $crumb ) ) )
 			. self::script(
 				array(
 					$page,
@@ -100,7 +94,7 @@ final class SchemaGraphTest extends TestCase {
 			);
 		$output    = ( new SchemaGraph() )->consolidate( $html, false );
 		$this->assertStringStartsWith( $other . $broken . '<script id="linker-schema-graph"', $output );
-		$this->assertSame( array( $product, $group, $crumb, $page, $other_org ), $this->nodes( $output ) );
+		$this->assertSame( array( $product, $page, $crumb, $other_org ), $this->nodes( $output ) );
 	}
 
 	/** The localized homepage keeps its WebSite and the fully described canonical publisher. */

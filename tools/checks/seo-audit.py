@@ -343,7 +343,7 @@ def required_types(url: str) -> frozenset[str]:
     }:
         return frozenset({"WebPage", "Service", "BreadcrumbList", "FAQPage"})
     if path.startswith(("/product/", "/de/produkt/")):
-        return frozenset({"Product"})
+        return frozenset({"ItemPage", "BreadcrumbList"})
     return frozenset()
 
 

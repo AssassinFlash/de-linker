@@ -253,12 +253,8 @@ MANUAL = (
 
 # The read-only regression subset of spec 17 §7. German URLs come from the
 # snapshot's sitemap at cutover time; these are the fixed entry points.
-# The product page of each language is listed apart because it carries a
-# second assertion, on the body and not on the status: exactly one `Product`
-# node. The switch retires the retained SEO plugin's own Product template
-# (SCHEMA_RETIRED) so that the page has one node speaking for the product
-# instead of two, one of which says this company manufactures it — and a page
-# that answers 200 looks exactly the same either way (#81, GAP-7).
+# Both product pages must describe one ItemPage and omit retail schema,
+# including the legacy SEOPress Product template retired by the schema step.
 VERIFY_PRODUCT_PATHS = (
     "/product/saj-b2-10-0-hv1/",
     "/de/produkt/saj-b2-10-0-hv1/",
@@ -286,7 +282,8 @@ VERIFY_PATHS = (
     *VERIFY_LEGAL_PATHS,
 )
 # The schema.org type the product pages must carry exactly once.
-VERIFY_PRODUCT_TYPE = "Product"
+VERIFY_PRODUCT_TYPE = "ItemPage"
+VERIFY_FORBIDDEN_PRODUCT_TYPES = ("Product", "ProductGroup")
 # `/design-canvas/` is a redirect the new tree keeps (spec 17 acceptance);
 # it is checked as a 301, by `steps.verify`.
 VERIFY_REDIRECTS = (("/design-canvas/", 301),)

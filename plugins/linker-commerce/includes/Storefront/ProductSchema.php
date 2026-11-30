@@ -51,11 +51,6 @@ final class ProductSchema {
 		do_action( 'litespeed_tag_add', 'PT.product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Linked equipment and documents share the native product purge tag.
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the payload is JSON, and encoded() is where its one dangerous character is handled.
 		echo '<script type="application/ld+json">' . $json . "</script>\n";
-		$group = ProductGroupIndex::current( $this->manifest )->schema( $product->get_id() );
-		if ( $group ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON_HEX_TAG escapes script delimiters.
-			echo '<script type="application/ld+json">' . wp_json_encode( $group, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . "</script>\n";
-		}
 	}
 
 	/**
@@ -76,12 +71,65 @@ final class ProductSchema {
 	}
 
 	/**
-	 * The Product node of one product.
+	 * Published equipment identity, technical specifications and documents.
 	 *
 	 * @param \WC_Product $product The product.
 	 * @return array<string, mixed>
 	 */
 	public function data( \WC_Product $product ): array {
+		$facts = $this->facts( $product );
+		if ( ! $facts ) {
+			return array();
+		}
+		$url  = $facts['url'];
+		$data = array(
+			'@context'         => 'https://schema.org',
+			'@type'            => 'Thing',
+			'@id'              => $url . '#product',
+			'mainEntityOfPage' => $url,
+			'name'             => $facts['name'],
+			'url'              => $url,
+			'description'      => $facts['description'],
+		);
+		if ( ! empty( $facts['image'] ) ) {
+			$data['image'] = $facts['image'];
+		}
+		if ( ! empty( $facts['subjectOf'] ) ) {
+			$data['subjectOf'] = $facts['subjectOf'];
+		}
+		$identifiers = array();
+		foreach ( array(
+			array( 'sku', 'SKU', $facts['sku'] ?? '' ),
+			array( 'mpn', 'MPN', $facts['mpn'] ?? '' ),
+			array( 'brand', 'Brand', $facts['brand']['name'] ?? '' ),
+			array( 'model', 'Model', $facts['model'] ?? '' ),
+			array( 'category', 'Category', $facts['category'] ?? '' ),
+		) as list( $prop_id, $label, $val ) ) {
+			if ( '' !== $val ) {
+				$identifiers[] = array(
+					'@type'      => 'PropertyValue',
+					'propertyID' => $prop_id,
+					'name'       => $label,
+					'value'      => $val,
+				);
+			}
+		}
+		if ( ! empty( $facts['additionalProperty'] ) ) {
+			array_push( $identifiers, ...$facts['additionalProperty'] );
+		}
+		if ( $identifiers ) {
+			$data['identifier'] = $identifiers;
+		}
+		return $data;
+	}
+
+	/**
+	 * Equipment facts shared by the public graph and Markdown representation.
+	 *
+	 * @param \WC_Product $product The product.
+	 * @return array<string, mixed>
+	 */
+	public function facts( \WC_Product $product ): array {
 		$id       = $product->get_id();
 		$manifest = $this->manifest ?? CompatibilityIndex::manifest();
 		$source   = Publication::canonical_id( $id );
@@ -96,14 +144,9 @@ final class ProductSchema {
 		$figures = Publication::figures_in_manifest( $source, $manifest );
 		$facts   = SelectionFacts::from_figures( $source, $figures );
 		$data    = array(
-			'@context'         => 'https://schema.org',
-			'@type'            => 'Product',
-			'@id'              => $url . '#product',
-			'mainEntityOfPage' => array( '@id' => $url . '#webpage' ),
-			'inLanguage'       => Materials::locale(),
-			'name'             => $this->text( $product->get_name() ),
-			'url'              => $url,
-			'description'      => $this->summary( $product ),
+			'name'        => $this->text( $product->get_name() ),
+			'url'         => $url,
+			'description' => $this->summary( $product ),
 		);
 
 		$sku = $this->text( $product->get_sku() );
@@ -111,12 +154,8 @@ final class ProductSchema {
 			$data['sku'] = $sku;
 		}
 		if ( '' !== $brand ) {
-			$data['brand']        = array(
+			$data['brand'] = array(
 				'@type' => 'Brand',
-				'name'  => $brand,
-			);
-			$data['manufacturer'] = array(
-				'@type' => 'Organization',
 				'name'  => $brand,
 			);
 		}
@@ -132,11 +171,6 @@ final class ProductSchema {
 			$data['image'] = $image;
 		}
 
-		$group = ProductGroupIndex::current( $manifest )->identity( $id );
-		if ( '' !== $group ) {
-			$data['inProductGroupWithID'] = $group;
-			$data['isVariantOf']          = array( '@id' => $group );
-		}
 		$material = Materials::material_for_product( $source );
 		$mpn      = $this->text( (string) ( $material['identity']['manufacturer_part_number'] ?? '' ) );
 		if ( '' !== $mpn ) {
@@ -162,28 +196,6 @@ final class ProductSchema {
 		$properties = $this->properties( $source, $facts, $figures, $downloads );
 		if ( $properties ) {
 			$data['additionalProperty'] = $properties;
-		}
-		$links   = CompatibilityIndex::for_product( $id, $manifest );
-		$related = array();
-		foreach ( $links['compatible'] as $item ) {
-			$related[] = $item;
-			array_push( $related, ...$item['accessories'] );
-		}
-		foreach ( array(
-			'isRelatedTo'               => $related,
-			'isAccessoryOrSparePartFor' => $links['accessory_for'],
-		) as $property => $items ) {
-			$nodes = array();
-			foreach ( $items as $item ) {
-				$nodes[ $item['url'] ] = array(
-					'@id'  => $item['url'] . '#product',
-					'name' => $this->text( $item['name'] ),
-					'url'  => $item['url'],
-				);
-			}
-			if ( $nodes ) {
-				$data[ $property ] = array_values( $nodes );
-			}
 		}
 		return $data;
 	}

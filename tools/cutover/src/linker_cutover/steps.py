@@ -21,7 +21,8 @@ import shlex
 import shutil
 import subprocess
 import time
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -1373,10 +1374,7 @@ def services(*, repository: Path, addresses: dict[str, str], run: bool) -> Resul
 def verify(target: Target, *, cache_buster: str) -> Result:
     """Step 7's read-only subset: the entry points of both languages answer.
 
-    The product pages carry an assertion the status cannot make: exactly one
-    `Product` node in the page's JSON-LD. Two of them — one from this tree, one
-    from the schema template the switch retires — is the failure the retirement
-    exists to prevent, and both cases answer 200 (#81, GAP-7).
+    Product pages must carry one ItemPage and no retail Product or ProductGroup.
     """
     actions: list[str] = []
     notes: list[str] = []
@@ -1410,7 +1408,8 @@ def verify(target: Target, *, cache_buster: str) -> Result:
                 notes.append(f"{path} legal script is missing or has lost backslashes")
         if path not in plan.VERIFY_PRODUCT_PATHS:
             continue
-        products, unreadable = product_nodes(body)
+        counts, unreadable = product_nodes(body)
+        products = counts[plan.VERIFY_PRODUCT_TYPE]
         actions.append(
             f"GET {path} -> {products} {plan.VERIFY_PRODUCT_TYPE} node(s) in ld+json"
         )
@@ -1419,6 +1418,9 @@ def verify(target: Target, *, cache_buster: str) -> Result:
                 f"{path} carries {products} {plan.VERIFY_PRODUCT_TYPE} nodes, "
                 "expected exactly 1"
             )
+        for kind in plan.VERIFY_FORBIDDEN_PRODUCT_TYPES:
+            if counts[kind]:
+                notes.append(f"{path} carries {counts[kind]} forbidden {kind} node(s)")
         if unreadable:
             notes.append(
                 f"{path}: {unreadable} JSON-LD block(s) did not parse — the count "
@@ -1506,16 +1508,9 @@ _LD_JSON = re.compile(
 )
 
 
-def product_nodes(html: str) -> tuple[int, int]:
-    """(`Product` nodes, JSON-LD blocks that did not parse) in a page.
-
-    Blocks, not nodes, would be the easy count and the wrong one: a single
-    `@graph` holds two contradictory Product nodes as readily as two blocks do.
-    What could not be read is returned rather than skipped — a block this
-    cannot parse is a check that did not run, and a silent zero would read as
-    "the page has none".
-    """
-    products = 0
+def product_nodes(html: str) -> tuple[Counter[str], int]:
+    """Count declared types and unreadable JSON-LD blocks on a product page."""
+    counts: Counter[str] = Counter()
     unreadable = 0
     for block in _LD_JSON.findall(html):
         try:
@@ -1523,26 +1518,22 @@ def product_nodes(html: str) -> tuple[int, int]:
         except json.JSONDecodeError:
             unreadable += 1
             continue
-        products += _product_count(parsed)
-    return products, unreadable
+        counts.update(_node_types(parsed))
+    return counts, unreadable
 
 
-def _product_count(node: object) -> int:
-    """How many schema.org Product nodes one parsed JSON-LD value holds."""
-    if isinstance(node, list):
-        return sum(_product_count(item) for item in node)
-    if not isinstance(node, dict):
-        return 0
-    count = 0
-    types = node.get("@type")
-    if types == plan.VERIFY_PRODUCT_TYPE or (
-        isinstance(types, list) and plan.VERIFY_PRODUCT_TYPE in types
-    ):
-        count += 1
-    graph = node.get("@graph")
-    if isinstance(graph, list):
-        count += sum(_product_count(item) for item in graph)
-    return count
+def _node_types(value: object) -> Iterator[str]:
+    if isinstance(value, dict):
+        declared = value.get("@type")
+        if isinstance(declared, str):
+            yield declared
+        elif isinstance(declared, list):
+            yield from (item for item in declared if isinstance(item, str))
+        for item in value.values():
+            yield from _node_types(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _node_types(item)
 
 
 def rollback(target: Target, *, backup: Path) -> Result:

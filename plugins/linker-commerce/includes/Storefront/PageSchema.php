@@ -22,6 +22,7 @@ final class PageSchema {
 	public function register(): void {
 		add_filter( 'woocommerce_structured_data_type_for_page', array( $this, 'strip_online_store_type' ) );
 		add_filter( 'woocommerce_structured_data_online_store', '__return_false' );
+		add_filter( 'woocommerce_structured_data_product', '__return_false' );
 		add_filter( 'seopress_schemas_website', array( $this, 'website' ) );
 		add_filter( 'seopress_get_json_data_organization', array( $this, 'organization' ) );
 		add_filter( 'seopress_schemas_auto_article_json', array( $this, 'article_schema' ) );
@@ -31,13 +32,13 @@ final class PageSchema {
 	}
 
 	/**
-	 * Woo's retail return policy does not describe the inquiry site.
+	 * Exclude Woo's retail store and product entities from the page graph.
 	 *
 	 * @param string[] $types Woo schema types for the current page.
 	 * @return list<string>
 	 */
 	public function strip_online_store_type( array $types ): array {
-		return array_values( array_diff( $types, array( 'onlinestore' ) ) );
+		return array_values( array_diff( $types, array( 'onlinestore', 'product' ) ) );
 	}
 
 	/** Canonical publisher across all languages. */
@@ -521,7 +522,7 @@ final class PageSchema {
 		if ( is_singular( 'product' ) ) {
 			$this->print_node(
 				array(
-					'@type'      => 'WebPage',
+					'@type'      => array( 'ItemPage', 'WebPage' ),
 					'@id'        => $url . '#webpage',
 					'url'        => $url,
 					'name'       => $title,

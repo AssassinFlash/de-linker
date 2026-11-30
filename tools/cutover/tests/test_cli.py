@@ -47,7 +47,7 @@ class CliTarget(Target):
             )
         return (
             dict(plan.VERIFY_REDIRECTS).get(path, 200),
-            '<html lang="de"><script type="application/ld+json">{"@type":"Product"}</script></html>',
+            '<html lang="de"><script type="application/ld+json">{"@type":["ItemPage","WebPage"]}</script></html>',
         )
 
 
