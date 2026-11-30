@@ -811,7 +811,7 @@ final class ProductShortcodes {
 			$model_terms = get_the_terms( $product_id, 'pa_model' );
 			$model       = \is_array( $model_terms ) && array() !== $model_terms ? (string) reset( $model_terms )->name : '';
 			if ( '' !== trim( $model ) ) {
-				$html .= '<span class="card-product" data-linker-exact-product><small>' . esc_html__( 'Model', 'linker-commerce' ) . '</small><strong data-card-selection>' . esc_html( $model ) . '</strong></span>';
+				$html .= '<span class="card-product" data-linker-exact-product><small>' . esc_html__( 'Model', 'linker-commerce' ) . '</small> <strong data-card-selection>' . esc_html( $model ) . '</strong></span>';
 			}
 		}
 		if ( array() !== $facts ) {
@@ -1161,7 +1161,7 @@ final class ProductShortcodes {
 		$html    = '<p class="pdp-avail-label"><span class="' . esc_attr( $dot ) . '"></span>' . esc_html( (string) $view['availability'] ) . '</p>';
 		$note    = $product instanceof WC_Product ? self::delivery_note( $product ) : '';
 		if ( '' !== $note ) {
-			$html .= '<p class="pdp-avail-note">' . esc_html( $note ) . '</p>';
+			$html .= "\n" . '<p class="pdp-avail-note">' . esc_html( $note ) . '</p>';
 		}
 		return $html;
 	}
@@ -1538,11 +1538,14 @@ final class ProductShortcodes {
 		if ( \count( $ids ) < 2 ) {
 			return '';
 		}
+		$image_id = (int) $ids[ \count( $ids ) - 1 ];
+		$alt      = trim( (string) get_post_meta( $image_id, '_wp_attachment_image_alt', true ) );
 		return '<div class="pdp-faq-side">' . self::image_tag(
-			(int) $ids[ \count( $ids ) - 1 ],
+			$image_id,
 			'large',
 			array(
-				'alt'     => '',
+				// phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- Shared Woo attachment descriptions have entries in the commerce catalog.
+				'alt'     => '' !== $alt ? __( $alt, 'linker-commerce' ) : ProductImageAlt::main( (int) $view['id'], (string) $view['title'] ),
 				'loading' => 'lazy',
 			)
 		) . '</div>';
@@ -1906,13 +1909,13 @@ final class ProductShortcodes {
 		foreach ( array( __( 'Compatible model', 'linker-commerce' ), __( 'Category', 'linker-commerce' ), __( 'Rating', 'linker-commerce' ), __( 'Status & required accessory', 'linker-commerce' ) ) as $heading ) {
 			$html .= '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
-		$html .= '</tr></thead><tbody>';
+		$html .= "</tr></thead>\n<tbody>";
 		$notes = array();
 		foreach ( $rows as $row ) {
 			$status = 'released_with_accessory' === $row['verdict'] ? __( 'Released with accessory', 'linker-commerce' ) : __( 'Released', 'linker-commerce' );
 			$html  .= '<tr><th scope="row"><a class="pdp-pairing-link" href="' . esc_url( $row['url'] ) . '">' . esc_html( $row['name'] ) . '</a>';
 			if ( '' !== $row['sku'] ) {
-				$html .= '<small class="pdp-pairing-sku">' . esc_html__( 'Item number', 'linker-commerce' ) . ' ' . esc_html( $row['sku'] ) . '</small>';
+				$html .= ' <small class="pdp-pairing-sku">' . esc_html__( 'Item number', 'linker-commerce' ) . ' ' . esc_html( $row['sku'] ) . '</small>';
 			}
 			$html .= '</th><td>' . esc_html( $row['category'] ) . '</td><td>' . esc_html( $row['rating'] ) . '</td><td>' . esc_html( $status );
 			foreach ( $row['accessories'] as $part ) {

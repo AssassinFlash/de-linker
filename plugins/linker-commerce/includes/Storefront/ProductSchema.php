@@ -206,7 +206,7 @@ final class ProductSchema {
 			array( __( 'Nominal battery energy', 'linker-commerce' ), $f->nominal_kwh, 'kWh', 'KWH' ),
 			array( __( 'MPPT trackers', 'linker-commerce' ), $mppt, '', '' ),
 			array( __( 'Ingress protection', 'linker-commerce' ), $figures['ip_rating']['value'] ?? null, '', '' ),
-			array( __( 'Battery voltage range', 'linker-commerce' ), Materials::de_number( (string) ( $figures['battery_voltage_range_v']['value'] ?? '' ) ), 'V', 'VLT' ),
+			array( __( 'Battery voltage range', 'linker-commerce' ), Materials::de_number( ModelProfile::battery_voltage( $figures ) ), 'V', 'VLT' ),
 			array( __( 'Grid compliance standards', 'linker-commerce' ), implode( ', ', CompatibilityIndex::grid_standards( $id, $downloads, $figures ) ), '', '' ),
 		);
 		if ( is_int( $f->phase ) ) {

@@ -7116,3 +7116,171 @@ msgstr ""
 #: includes/Inquiry/OrderAdmin.php:93
 msgid "Last touch"
 msgstr ""
+
+#: includes/Products/Materials.php
+msgid "Max. current"
+msgstr ""
+
+#: includes/Products/Materials.php
+msgid "Switching time"
+msgstr ""
+
+#: includes/Products/Materials.php
+msgid "Phases"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ H2 three-phase hybrid inverter underside: PV connectors, DC cabling and AC glands (installer photo)"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ H2 hybrid inverter wall-mounted with safety labelling on a commissioned system (installer photo)"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 modular battery tower installed beside the hybrid inverter (installer photo)"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery shown at three stack capacities"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery mounted outdoors beside a house"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CHS2 all-in-one cabinet"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CHS2 units running on site, real installation photo"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CHS2 units at a 1 MWh AC-coupling ESS project, Ljubljana, Slovenia - SAJ project photo, caption band cropped"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery stack"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eManager 5.0 DIN module in a hallway meter cupboard"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: Pylontech OPTIM US L260-OMNI cabinet in a plant room"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eSolar AIO3 data collector on a kitchen worktop"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CB2 cabinet in a warehouse plant room"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a sunset stairwell"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a school hallway"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a glass office corridor"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2-10K-T2-X hybrid inverter on a brick plant-room wall"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-10K all-in-one tower on a factory floor"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-5K all-in-one tower on an indoor court"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-8K all-in-one tower in a pantry alcove"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-6K all-in-one tower in a timber barn"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-12K all-in-one tower on a factory floor"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ BU3 battery module in a utility room"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ BU2-HV1 battery tower in a painted-block basement"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-100 cabinet in a concrete interior"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-71 cabinet in a weathered concrete bay"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-57 cabinet in a sunlit concrete room"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eManager C1 Pro on a rusted warehouse wall"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ ATS1-T63 on a brick warehouse pillar"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW125K-ETR-G10, angled view."
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW125/261-ESA-LCN-G10, angled view."
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ESA GW3K-10K-EHA-G20 all-in-one system, angled from the right."
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW30K/60K-STS-G10 static transfer switch, angled from the right."
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ET 75-100 kW G10 hybrid inverter, front panel detail."
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ESA 5-30 kW all-in-one tower, angled view."
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe Lynx D G2 battery tower and module."
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW50K-ET-10 hybrid inverter side and cooling view"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe HT 100–120 kW HT series inverter optional LCD fascia view"
+msgstr ""
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe Lynx C series commercial battery cabinet"
+msgstr ""

@@ -29,6 +29,7 @@ body #linker-products.sf-products .wb-metarow,
   letter-spacing: .06em;
   text-transform: uppercase;
 }
+#linker-products .lk-hub-copy .lk-hub-eyebrow { text-transform: none; }
 body #linker-products.sf-products .wb-metarow { margin-bottom: 20px; }
 body #linker-products.sf-products .wbm-l a,
 body #linker-products.sf-products .rail-help .linker-whatsapp {

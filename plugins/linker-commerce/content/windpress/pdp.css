@@ -1899,9 +1899,13 @@ html[lang^="de"] #tv-storefront-pdp .pdp-section-title {
 	#tv-storefront-pdp .pdp-app-stat-icon[data-pdp-fact="chemistry"] {
 		--pdp-fact-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.5%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%277%27%20cy%3D%277%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2717%27%20cy%3D%276%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2717%27%20r%3D%272%27%2F%3E%3Cpath%20d%3D%27m9%207%206-1M8%209l3%206m5-7-3%207%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
 	}
+	#tv-storefront-pdp .pdp-app-stat-icon[data-pdp-fact="max_current_a"],
 	#tv-storefront-pdp .pdp-app-stat-icon[data-pdp-fact="charge_a"],
 	#tv-storefront-pdp .pdp-app-stat-icon[data-pdp-fact="discharge_a"] {
 		--pdp-fact-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.5%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27m8%2016%204-9%204%209m-7-3h6%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+	}
+	#tv-storefront-pdp .pdp-app-stat-icon[data-pdp-fact="switching_time"] {
+		--pdp-fact-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.5%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2713%27%20r%3D%277.5%27%2F%3E%3Cpath%20d%3D%27M12%209v4l3%202M9%202h6m-3%200v3%27%2F%3E%3C%2Fsvg%3E");
 	}
 	#tv-storefront-pdp .pdp-app-stat-icon[data-pdp-fact="accuracy"] {
 		--pdp-fact-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.5%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%271%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");

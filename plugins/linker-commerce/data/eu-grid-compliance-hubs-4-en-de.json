@@ -101,7 +101,7 @@
             "rows": [
               [
                 "GoodWe ETA-G20 (GW5K–30K, 11 SKUs)",
-                "A3 50706429 0001 · ZE-XBO0-0GJE-0001..0011",
+                "A3 50706429 0001 · ZE-XBO0-0GJE-0001–0011",
                 "N/A (≤ 30 kW LV)",
                 "Aligned: 4105 PDF hosted on site; all 11 SKUs active in ZEREZ"
               ],
@@ -119,14 +119,14 @@
               ],
               [
                 "GoodWe ET-G10 (GW75K–100K, 4 SKUs)",
-                "A3 50694726 0001 · ZE-XBO0-1CWG-0001..0004",
+                "A3 50694726 0001 · ZE-XBO0-1CWG-0001–0004",
                 "250008RECO14-CER · ZE-PWRY-PB3X-0001/03/05/07 (until 30 Jan 2031)",
                 "Aligned: 4105 + 4110 cover PDF hosted; 164-page annex inside ZEREZ"
               ],
               [
                 "GoodWe ETR-G10 (GW80K–125K, 6 SKUs)",
-                "A3 50734294 0001 (4105/03.26) · ZE-XBO0-OQ9C-0004..0009",
-                "260046RECH14-PTCER (Prototype Confirmation) · ZE-PWRY-N9W9-0022/24..28 (until 10 Aug 2028)",
+                "A3 50734294 0001 (4105/03.26) · ZE-XBO0-OQ9C-0004–0009",
+                "260046RECH14-PTCER (Prototype Confirmation) · ZE-PWRY-N9W9-0022/24–28 (until 10 Aug 2028)",
                 "4105/03.26 PDF hosted; 4110 is transitional PTCER (PDF pending upload)"
               ],
               [
@@ -155,13 +155,13 @@
               ],
               [
                 "SAJ HS2-T2-X (5–10K, 4 SKUs)",
-                "A3 50586831 · ZE-XD9R-FCS1-0001..0004",
+                "A3 50586831 · ZE-XD9R-FCS1-0001–0004",
                 "N/A (≤ 10 kW LV)",
                 "Active in ZEREZ; EU DoC hosted on site, 4105 PDF coordinated on inquiry"
               ],
               [
                 "SAJ HS3-T2 (5–12K W/G-PX, 5 SKUs)",
-                "A3 50681505 (0001) · W-PX: ZE-XD9R-QBVE-0005..0001; G-PX separate ZE codes",
+                "A3 50681505 (0001) · W-PX: ZE-XD9R-QBVE-0001–0005; G-PX separate ZE codes",
                 "N/A (≤ 12 kW LV)",
                 "Active in ZEREZ (match exact nameplate suffix W-PX vs G-PX); EU DoC hosted"
               ],
@@ -259,7 +259,7 @@
             "rows": [
               [
                 "GoodWe ETA-G20 (GW5K–30K, 11 SKUs)",
-                "A3 50706429 0001 · ZE-XBO0-0GJE-0001..0011",
+                "A3 50706429 0001 · ZE-XBO0-0GJE-0001–0011",
                 "Nicht zutreffend (≤ 30 kW NS)",
                 "Deckungsgleich: 4105-PDF hinterlegt; alle 11 SKUs im ZEREZ aktiv"
               ],
@@ -277,14 +277,14 @@
               ],
               [
                 "GoodWe ET-G10 (GW75K–100K, 4 SKUs)",
-                "A3 50694726 0001 · ZE-XBO0-1CWG-0001..0004",
+                "A3 50694726 0001 · ZE-XBO0-1CWG-0001–0004",
                 "250008RECO14-CER · ZE-PWRY-PB3X-0001/03/05/07 (bis 30.01.2031)",
                 "Deckungsgleich: 4105 + 4110 Deckblatt online; 164-S.-Anhang im ZEREZ"
               ],
               [
                 "GoodWe ETR-G10 (GW80K–125K, 6 SKUs)",
-                "A3 50734294 0001 (4105/03.26) · ZE-XBO0-OQ9C-0004..0009",
-                "260046RECH14-PTCER (Prototypenbestätigung) · ZE-PWRY-N9W9-0022/24..28 (bis 10.08.2028)",
+                "A3 50734294 0001 (4105/03.26) · ZE-XBO0-OQ9C-0004–0009",
+                "260046RECH14-PTCER (Prototypenbestätigung) · ZE-PWRY-N9W9-0022/24–28 (bis 10.08.2028)",
                 "4105/03.26-PDF online; 4110 als befristete PTCER (PDF-Upload offen)"
               ],
               [
@@ -313,13 +313,13 @@
               ],
               [
                 "SAJ HS2-T2-X (5–10K, 4 SKUs)",
-                "A3 50586831 · ZE-XD9R-FCS1-0001..0004",
+                "A3 50586831 · ZE-XD9R-FCS1-0001–0004",
                 "Nicht zutreffend (≤ 10 kW NS)",
                 "Im ZEREZ aktiv; EU-DoC online, 4105-PDF auf Projektanfrage"
               ],
               [
                 "SAJ HS3-T2 (5–12K W/G-PX, 5 SKUs)",
-                "A3 50681505 (0001) · W-PX: ZE-XD9R-QBVE-0005..0001; G-PX eigene ZE-Codes",
+                "A3 50681505 (0001) · W-PX: ZE-XD9R-QBVE-0001–0005; G-PX eigene ZE-Codes",
                 "Nicht zutreffend (≤ 12 kW NS)",
                 "Im ZEREZ aktiv (Typenschild-Suffix W-PX vs. G-PX abgleichen); EU-DoC online"
               ],

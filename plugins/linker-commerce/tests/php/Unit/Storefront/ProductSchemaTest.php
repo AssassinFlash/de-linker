@@ -200,6 +200,21 @@ final class ProductSchemaTest extends TestCase {
 		$this->assertConditionsMet();
 	}
 
+	/** A cabinet's authorized operating voltage is available in the structured product specifications. */
+	public function test_properties_use_the_operating_voltage_range(): void {
+		$facts   = new \Linker\Commerce\Products\SelectionFactSet( 'battery-systems', 'commercial', 'unknown', 'unknown', 'unknown', 'unknown', 'unknown' );
+		$values  = ( new \ReflectionMethod( ProductSchema::class, 'properties' ) )->invoke(
+			$this->schema(),
+			self::PRODUCT,
+			$facts,
+			array( 'operating_voltage_range_v' => array( 'value' => '700 ~ 1000' ) ),
+			array()
+		);
+		$voltage = array_column( $values, null, 'name' )['Battery voltage range'];
+		$this->assertSame( '700 ~ 1000', $voltage['value'] );
+		$this->assertSame( 'VLT', $voltage['unitCode'] );
+	}
+
 	/**
 	 * The gate #11 owns: this block lands in pages LiteSpeed serves to
 	 * anonymous visitors, so a price in it would leak what the gate hides.
