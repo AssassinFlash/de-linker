@@ -75,6 +75,52 @@ function monitoring_list( string $body, bool $de ): string {
 }
 
 /**
+ * Keep the site's code-tag styling on the two consumption bands and their statutory sources.
+ *
+ * @param string $body Original C&I guide.
+ * @param bool   $de   German guide.
+ * @throws RuntimeException When the reviewed metering passage is unavailable.
+ */
+function metering_copy( string $body, bool $de ): string {
+	if ( 1 !== preg_match( '~(<code\b[^>]*>)§ ?(?:12 StromNZV|55 MsbG)</code>~u', $body, $tag ) ) {
+		throw new RuntimeException( 'Expected the metering-law reference in its inline code tag.' );
+	}
+	$old_law  = 'href="https://www.gesetze-im-internet.de/stromnzv/__12.html"';
+	$new_law  = 'href="https://www.gesetze-im-internet.de/messbg/__55.html"';
+	$tariff   = '<a href="https://www.gesetze-im-internet.de/stromnev/__17.html" target="_blank" rel="noopener noreferrer">';
+	$old_link = '<a ' . $old_law . ' target="_blank" rel="noopener noreferrer">';
+	$new_link = '<a ' . $new_law . ' target="_blank" rel="noopener noreferrer">';
+
+	if ( $de ) {
+		$changes = array(
+			'Einsparungen durch Lastspitzenkappung greifen bei <code>RLM</code>-Standorten (<code>≥ 100.000 kWh/a</code> in Deutschland gemäß <code>§ 12 StromNZV</code> / <code>§ 17 StromNEV</code>); Standard-<code>SLP</code>-Zähler rechnen ausschließlich Arbeitspreise je kWh ab.'
+				=> 'Lastspitzenkappung kann das Netzentgelt senken, wenn der Tarif die gemessene Spitzenleistung bepreist. Prüfen Sie Messverfahren und Leistungspreis auf der Abrechnung (<code>§ 55 MsbG</code> / <code>§ 17 StromNEV</code>).',
+			'Nach der deutschen ' . $old_link . 'Stromnetzzugangsverordnung (<code>§ 12 StromNZV</code>)</a> und der ' . $tariff . 'Stromnetzentgeltverordnung (<code>§ 17 StromNEV</code>)</a> teilt sich die Netzentgeltabrechnung nach dem Jahresverbrauch:'
+				=> 'Nach dem deutschen ' . $new_link . 'Messstellenbetriebsgesetz (<code>§ 55 MsbG</code>)</a> bestimmen Jahresverbrauch und installierte Messtechnik, wie der Strombezug gemessen wird. Für die Berechnung der Netzentgelte gilt die ' . $tariff . 'Stromnetzentgeltverordnung (<code>§ 17 StromNEV</code>)</a>.',
+			'<strong>Standardlastprofil <code>SLP</code> (<code>&lt; 100.000 kWh/a</code>):</strong> Reiner Arbeitspreis (<code>ct/kWh</code>) zuzüglich Grundpreis für den Messstellenbetrieb; null Euro Leistungspreis je kW.'
+				=> '<strong>Jahresstromverbrauch <code>≤ 100.000 kWh/a</code>:</strong> Mit einem intelligenten Messsystem erfolgt eine Zählerstandsgangmessung oder, sofern vorhanden, eine viertelstündige registrierende Lastgangmessung. Bei anderen Anschlüssen kommt ein Standardlastprofil (<code>SLP</code>) in Betracht. Für Niederspannungsanschlüsse mit Zählerstandsgangmessung oder anderer Arbeitsmessung gilt ein Arbeitspreis je kWh, gegebenenfalls zuzüglich eines monatlichen Grundpreises.',
+			'<strong>Registrierende Leistungsmessung <code>RLM</code> (<code>≥ 100.000 kWh/a</code>):</strong> Viertelstündliche Leistungsmessung mit einem jährlichen Leistungspreis (<code>Jahresleistungspreis</code>, <code>€/kW·a</code>), bemessen nach dem <strong>höchsten 15-Minuten-Mittelwert</strong> des Abrechnungsjahres <code>(Quelle: § 12 StromNZV; § 17 StromNEV)</code>.'
+				=> '<strong>Jahresstromverbrauch <code>&gt; 100.000 kWh/a</code>:</strong> Der Messstellenbetreiber erfasst den Zählerstandsgang oder führt, soweit erforderlich, eine viertelstündige registrierende Lastgangmessung (<code>RLM</code>) durch. Sieht der geltende Tarif einen Jahresleistungspreis vor, ergibt sich das Leistungsentgelt aus der <strong>gemessenen Jahreshöchstleistung</strong> in kW multipliziert mit dem Preis je kW <code>(Quelle: § 55 MsbG; § 17 StromNEV)</code>.',
+		);
+	} else {
+		$changes = array(
+			'Peak-shaving savings apply to <code>RLM</code> sites (<code>≥100,000 kWh/yr</code> in Germany under <code>§12 StromNZV</code> / <code>§17 StromNEV</code>); standard <code>SLP</code> meters bill kWh alone.'
+				=> 'Peak shaving can reduce the network bill when the tariff charges for measured peak demand. Check the metering method and the demand charge on the bill (<code>§55 MsbG</code> / <code>§17 StromNEV</code>).',
+			'Under Germany’s ' . $old_link . 'Electricity Network Access Ordinance (<code>§12 StromNZV</code>)</a> and ' . $tariff . 'Network Charges Ordinance (<code>§17 StromNEV</code>)</a>, billing splits by annual load:'
+				=> 'Under Germany’s ' . $new_link . 'Metering Point Operation Act (<code>§55 MsbG</code>)</a>, annual consumption and the installed meter determine how grid imports are measured. The ' . $tariff . 'Network Charges Ordinance (<code>§17 StromNEV</code>)</a> sets the rules for calculating network charges.',
+			'<strong>Standard <code>SLP</code> (<code>&lt;100,000 kWh/yr</code>):</strong> Volumetric energy (<code>Arbeitspreis</code>, <code>ct/kWh</code>) plus base meter fee; zero kW demand charge.'
+				=> '<strong>Annual consumption <code>≤100,000 kWh/yr</code>:</strong> A smart metering system records a series of meter readings (<code>Zählerstandsgangmessung</code>) or uses existing 15-minute load-profile metering. Other sites may use a standard load profile (<code>SLP</code>). Low-voltage sites billed on metered energy in this band pay a per-kWh network charge and may also pay a monthly base charge.',
+			'<strong>Interval <code>RLM</code> (<code>≥100,000 kWh/yr</code>):</strong> 15-minute metering (<code>Registrierende Leistungsmessung</code>), adding an annual capacity charge (<code>Jahresleistungspreis</code>, <code>€/kW·yr</code>) set by the <strong>highest 15-minute draw</strong> of the year <code>(Source: §12 StromNZV; §17 StromNEV)</code>.'
+				=> '<strong>Annual consumption <code>&gt;100,000 kWh/yr</code>:</strong> The meter operator records a series of meter readings or, where required, a 15-minute load profile (<code>RLM</code>). If the tariff includes an annual demand charge, multiply the <strong>measured annual peak</strong> in kW by the applicable price per kW <code>(Source: §55 MsbG; §17 StromNEV)</code>.',
+		);
+	}
+	foreach ( $changes as $old => $replacement ) {
+		$body = replace_text( $body, str_replace( '<code>', $tag[1], $old ), str_replace( '<code>', $tag[1], $replacement ) );
+	}
+	return $body;
+}
+
+/**
  * Change only the specified links, references and enumeration in raw post_content.
  *
  * @param int    $id Canonical or German post.
@@ -92,12 +138,7 @@ function edited_body( int $id, string $body ): string {
 		return replace_text( $body, 'href="https://www.ledcontrols.co.uk/dm3t0600-current-transformer-600-5a.html"', 'href="https://www.ledcontrols.co.uk/energy-management/current-transformers/dm3t0600-current-transformer-600-5a/"' );
 	}
 	if ( in_array( $id, array( 560, 6901 ), true ) ) {
-		$de      = 6901 === $id;
-		$old     = 'href="https://www.gesetze-im-internet.de/stromnzv/__12.html"';
-		$desired = 'href="https://www.gesetze-im-internet.de/messbg/__55.html"';
-		$body    = replace_text( $body, $de ? 'Nach der deutschen <a ' . $old : $old, $de ? 'Nach dem deutschen <a ' . $desired : $desired );
-		$body    = replace_text( $body, $de ? '>Stromnetzzugangsverordnung (' : '>Electricity Network Access Ordinance (', $de ? '>Messstellenbetriebsgesetz (' : '>Metering Point Operation Act (' );
-		return replace_text( $body, $de ? '§ 12 StromNZV' : '§12 StromNZV', $de ? '§ 55 MsbG' : '§55 MsbG', 3 );
+		return metering_copy( $body, 6901 === $id );
 	}
 	return $body;
 }
