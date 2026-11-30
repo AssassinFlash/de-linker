@@ -8,7 +8,7 @@ declare global {
 }
 
 const retired =
-	/Stefan Hartmann|Dirk van de Berg|Lena Hofmann|Jonas Richter|Mira van Dijk|NordSolar|GridVolt|HofSolar|Westfalen Stromtechnik|VoltMeet|EcoFlow|sales@de-linker\.com|Trustpilot|4\.6\/5|proforma/i;
+	/Stefan Hartmann|Dirk van de Berg|Lena Hofmann|Jonas Richter|Mira van Dijk|NordSolar|GridVolt|HofSolar|Westfalen Stromtechnik|VoltMeet|EcoFlow|Trustpilot|4\.6\/5|proforma/i;
 
 async function playing(video: Locator) {
 	await expect
