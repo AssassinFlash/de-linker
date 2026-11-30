@@ -154,6 +154,9 @@ final class GuideEquipmentMesh {
 	private static function ranked( string $sku, array $categories, array $brands, int $limit ): array {
 		$scores = array();
 		foreach ( self::entries() as $slug => $entry ) {
+			if ( empty( $entry['technical'] ) ) {
+				continue;
+			}
 			$scores[ $slug ] = ( in_array( $sku, $entry['skus'], true ) ? 100 : 0 )
 				+ 10 * count( array_intersect( $categories, $entry['categories'] ) )
 				+ count( array_intersect( $brands, $entry['brands'] ) );

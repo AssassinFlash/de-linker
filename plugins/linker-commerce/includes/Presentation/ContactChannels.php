@@ -12,7 +12,7 @@ namespace Linker\Commerce\Presentation;
 /** The two public desks and their click-to-chat link. */
 final class ContactChannels {
 	public const OFFICIAL_YOUTUBE       = 'https://www.youtube.com/@linkerenergystorage';
-	public const OFFICIAL_FACEBOOK      = 'https://www.facebook.com/profile.php?id=61596580037537';
+	public const OFFICIAL_FACEBOOK      = 'https://www.facebook.com/people/Linker-Energy-Storage/61596580037537/';
 	public const DIRECTORY_EUROPAGES    = 'https://www.europages.de/de/firma/linker-technology-gmbh-22436516';
 	public const DIRECTORY_WLW          = 'https://www.wlw.de/de/firma/linker-technology-gmbh-22436518';
 	public const DIRECTORY_PROVENEXPERT = 'https://www.provenexpert.com/de-de/linker-technology-gmbh/';

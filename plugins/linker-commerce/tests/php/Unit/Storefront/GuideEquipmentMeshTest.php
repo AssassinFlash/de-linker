@@ -15,6 +15,7 @@ use Linker\Commerce\Storefront\PageSchema;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 use WP_Post;
+use WP_Term;
 
 /** Validate guide discovery in both languages.
  *
@@ -77,6 +78,31 @@ final class GuideEquipmentMeshTest extends TestCase {
 			}
 		}
 		self::assertSame( 20, $count );
+	}
+
+	/** Product and brand recommendations keep their technical card counts. */
+	public function test_commercial_cards_only_link_technical_guides(): void {
+		$brand = new WP_Term(
+			(object) array(
+				'taxonomy' => 'product_brand',
+				'slug'     => 'goodwe',
+			)
+		);
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'pll_is_translated_taxonomy' )->andReturn( false );
+		WP_Mock::userFunction( 'get_the_terms' )->with( 15, 'product_cat' )->andReturn( array() );
+		WP_Mock::userFunction( 'get_the_terms' )->with( 15, 'product_brand' )->andReturn( array( $brand ) );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 15, '_sku', true )->andReturn( 'DLK-GOODWE-GW29999KETAG20' );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturnUsing( static fn( $slug ) => new WP_Post( (object) array( 'post_name' => $slug ) ) );
+
+		$product = GuideEquipmentMesh::for_product( 15 );
+		$archive = GuideEquipmentMesh::for_archive( $brand );
+		self::assertCount( 3, $product );
+		self::assertCount( 4, $archive );
+		foreach ( array_merge( $product, $archive ) as $post ) {
+			self::assertTrue( GuideEquipmentMesh::entries()[ $post->post_name ]['technical'], $post->post_name );
+		}
 	}
 
 	/**

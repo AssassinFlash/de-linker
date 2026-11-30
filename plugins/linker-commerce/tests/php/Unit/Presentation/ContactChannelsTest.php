@@ -29,7 +29,7 @@ final class ContactChannelsTest extends TestCase {
 		$this->assertSame(
 			array(
 				'https://www.youtube.com/@linkerenergystorage',
-				'https://www.facebook.com/profile.php?id=61596580037537',
+				'https://www.facebook.com/people/Linker-Energy-Storage/61596580037537/',
 				'https://www.europages.de/de/firma/linker-technology-gmbh-22436516',
 				'https://www.wlw.de/de/firma/linker-technology-gmbh-22436518',
 				'https://www.provenexpert.com/de-de/linker-technology-gmbh/',
