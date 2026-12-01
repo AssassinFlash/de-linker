@@ -148,3 +148,58 @@ test('selecting a stack size highlights its operating voltage without concealing
  assert.equal(doc.querySelector('[data-tier-index].is-active').dataset.tierIndex, '1');
  assert.equal(doc.querySelectorAll('[data-tier-index][hidden]').length, 0);
 });
+
+for (const reduced of [false, true]) {
+ test('the engineering loop respects ' + (reduced ? 'reduced motion' : 'viewport entry'), async () => {
+  const dom = new JSDOM(`<main id="tv-storefront-pdp">
+   <button type="button" class="pdp-mm-media-btn" data-pdp-image data-src="/schematic.webp" data-caption="Port diagram"><img alt="Ports"></button>
+   <video data-pdp-mm-video muted loop playsinline preload="none" poster="/poster.webp">
+    <source data-src="/loop.webm" type="video/webm"><source data-src="/loop.mp4" type="video/mp4">
+   </video><video data-pdp-mm-video preload="none"><source data-src="/other.webm"></video><dialog id="pdp-image-viewer"><img><p data-viewer-caption></p></dialog>
+  </main>`, {runScripts: 'outside-only', url: 'https://linker.test'});
+  const {window} = dom, doc = window.document, video = doc.querySelector('video');
+  const viewer = doc.querySelector('dialog');
+  viewer.showModal = () => { viewer.open = true; };
+  window.matchMedia = query => ({matches: reduced && query === '(prefers-reduced-motion: reduce)'});
+  const other = doc.querySelectorAll('video')[1], observed = new Set();
+  let notify, plays = 0, loads = 0, pauses = 0, otherPlays = 0, otherPauses = 0;
+  window.IntersectionObserver = class {
+   constructor(callback, options) { notify = callback; assert.equal(options.rootMargin, '240px 0px'); }
+   observe(node) { observed.add(node); }
+   unobserve(node) { observed.delete(node); }
+  };
+  video.load = () => { loads++; };
+  video.play = async () => { plays++; };
+  video.pause = () => { pauses++; };
+  other.load = () => {};
+  other.play = async () => { otherPlays++; };
+  other.pause = () => { otherPauses++; };
+  window.eval(readFileSync(new URL('../../assets/pdp-ui.js', import.meta.url), 'utf8'));
+  const sources = () => Array.from(video.querySelectorAll('source'), node => node.getAttribute('src'));
+  assert.deepEqual(sources(), [null, null]);
+  doc.querySelector('.pdp-mm-media-btn').click();
+  assert.ok(viewer.open);
+  assert.equal(viewer.querySelector('img').getAttribute('src'), '/schematic.webp');
+  assert.equal(viewer.querySelector('[data-viewer-caption]').textContent, 'Port diagram');
+  if (reduced) {
+   assert.equal(observed.size, 0);
+   assert.equal(plays + loads, 0);
+  } else {
+   assert.deepEqual([...observed], [video, other]);
+   notify([{isIntersecting: false, target: video}]);
+   assert.deepEqual(sources(), [null, null]);
+   notify([{isIntersecting: true, target: video}, {isIntersecting: false, target: other}]);
+   assert.deepEqual([...observed], [other]);
+   assert.equal(other.querySelector('source').getAttribute('src'), null);
+   assert.deepEqual(sources(), ['/loop.webm', '/loop.mp4']);
+   assert.deepEqual([loads, plays], [1, 1]);
+   notify([{isIntersecting: true, target: other}]);
+   assert.equal(otherPlays, 1);
+   assert.equal(other.querySelector('source').getAttribute('src'), '/other.webm');
+   assert.equal(observed.size, 0);
+   window.dispatchEvent(new window.Event('pagehide'));
+   assert.deepEqual([pauses, otherPauses], [1, 1]);
+  }
+  dom.window.close();
+ });
+}

@@ -317,6 +317,27 @@
 		});
 	});
 
+	var loopVideos = root.querySelectorAll("video[data-pdp-mm-video]");
+	if (loopVideos.length && typeof window.IntersectionObserver === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		var loopObserver = new IntersectionObserver(function (entries) {
+			entries.forEach(function (entry) {
+				if (!entry.isIntersecting) return;
+				var video = entry.target;
+				loopObserver.unobserve(video);
+				video.querySelectorAll("source[data-src]").forEach(function (source) {
+					source.src = source.dataset.src;
+				});
+				video.load();
+				// Autoplay policy can keep the video on its poster.
+				video.play().catch(function () {});
+			});
+		}, { rootMargin: "240px 0px" });
+		loopVideos.forEach(function (video) { loopObserver.observe(video); });
+		window.addEventListener("pagehide", function () {
+			loopVideos.forEach(function (video) { video.pause(); });
+		});
+	}
+
 	function settle() {
 		measure();
 		railCue();
