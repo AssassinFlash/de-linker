@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Account\AuthTemplates;
+use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Storefront\ProductFilters;
 use Linker\Commerce\Storefront\ProductView;
 use Linker\Commerce\Storefront\SocialCards;
@@ -203,8 +204,12 @@ final class Module {
 		remove_theme_support( 'wc-product-gallery-slider' );
 	}
 
-	/** Marketing and editorial pages have no Woo cart UI. Registered dependencies remain available to widgets. */
+	/** Keep Woo assets for draft controls and retail tracking for visitors with price access. */
 	public function trim_woo_assets(): void {
+		// Site Kit converts hidden Woo prices to zero in its inline retail events.
+		if ( ! ( new CommerceState() )->visitor_sees_prices() ) {
+			wp_dequeue_script( 'googlesitekit-events-provider-woocommerce' );
+		}
 		if ( did_action( 'woocommerce_add_to_cart' ) ) {
 			return;
 		}
