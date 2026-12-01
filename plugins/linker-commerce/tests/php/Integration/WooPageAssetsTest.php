@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Integration;
 
+use Linker\Commerce\Registration\Approval;
 use WP_Post;
 
 /** The shared tag and the Site Kit Woo event adapter have different consumers. */
@@ -17,14 +18,17 @@ final class WooPageAssetsTest extends IntegrationTestCase {
 	/**
 	 * Marketing pages with and without a storefront control.
 	 *
-	 * @return array<string,array{bool,string,bool}>
+	 * @return array<string,array{bool,string,bool,?string}>
 	 */
 	public static function pages(): array {
 		return array(
-			'no adapter'     => array( false, 'Installer services', false ),
-			'adapter'        => array( true, 'Installer services', false ),
-			'shopping embed' => array( true, '[add_to_cart id="123"]', true ),
-			'shopping block' => array( true, '<!-- wp:woocommerce/product-button /-->', true ),
+			'no adapter'       => array( false, 'Installer services', false, null ),
+			'editorial page'   => array( true, 'Installer services', false, Approval::APPROVED ),
+			'guest embed'      => array( true, '[add_to_cart id="123"]', true, null ),
+			'guest block'      => array( true, '<!-- wp:woocommerce/product-button /-->', true, null ),
+			'pending embed'    => array( true, '[add_to_cart id="123"]', true, Approval::PENDING ),
+			'restricted embed' => array( true, '[add_to_cart id="123"]', true, Approval::RESTRICTED ),
+			'approved embed'   => array( true, '[add_to_cart id="123"]', true, Approval::APPROVED ),
 		);
 	}
 
@@ -35,11 +39,12 @@ final class WooPageAssetsTest extends IntegrationTestCase {
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 *
-	 * @param bool   $adapter   Whether Site Kit has an active Analytics snippet.
-	 * @param string $content   Current page body.
-	 * @param bool   $uses_cart Whether Woo and its adapter are needed.
+	 * @param bool        $adapter   Whether Site Kit has an active Analytics snippet.
+	 * @param string      $content   Current page body.
+	 * @param bool        $uses_cart Whether the page needs Woo draft controls.
+	 * @param string|null $status    Account approval status or null for a guest.
 	 */
-	public function test_resolved_frontend_queue( bool $adapter, string $content, bool $uses_cart ): void {
+	public function test_resolved_frontend_queue( bool $adapter, string $content, bool $uses_cart, ?string $status ): void {
 		global $wp_query;
 		$page                     = new WP_Post(
 			(object) array(
@@ -51,6 +56,11 @@ final class WooPageAssetsTest extends IntegrationTestCase {
 		$wp_query->is_page        = true;
 		$wp_query->is_singular    = true;
 
+		if ( null !== $status ) {
+			$id = $this->customer()->get_id();
+			update_user_meta( $id, Approval::STATUS_META, $status );
+			$this->as_user( $id );
+		}
 		$provider = 'googlesitekit-events-provider-woocommerce';
 		// Site Kit registers the adapter at priority 30 when its Analytics snippet is active.
 		add_action(
@@ -67,7 +77,8 @@ final class WooPageAssetsTest extends IntegrationTestCase {
 		$scripts = wp_scripts();
 		$scripts->all_deps( $scripts->queue );
 		$this->assertContains( 'google_gtagjs', $scripts->to_do );
-		foreach ( array( $provider, 'woocommerce', 'wc-jquery-blockui', 'wc-js-cookie' ) as $handle ) {
+		$this->assertSame( $adapter && $uses_cart && Approval::APPROVED === $status, in_array( $provider, $scripts->to_do, true ) );
+		foreach ( array( 'woocommerce', 'wc-jquery-blockui', 'wc-js-cookie' ) as $handle ) {
 			$this->assertSame( $uses_cart, in_array( $handle, $scripts->to_do, true ), $handle );
 		}
 	}
