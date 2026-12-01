@@ -195,27 +195,39 @@ final class CrawlHygieneTest extends TestCase {
 		}
 	}
 
-	/** Invalid changes never reach the SEOPress callback. */
+	/** Invalid changes never reach the SEOPress callback, while clean deletions notify IndexNow. */
 	public function test_indexnow_forwards_only_indexable_public_posts(): void {
 		$policy = new CrawlHygiene();
 		$post   = new \WP_Post(
 			(object) array(
 				'ID'        => 7,
 				'post_type' => 'post',
+				'post_name' => 'news',
 			)
 		);
 		WP_Mock::userFunction( 'seopress_instant_indexing_on_post_publish' )->with( 'publish', 'draft', $post )->once();
-		foreach ( array( 'draft', 'private', 'trash', 'future' ) as $status ) {
+		WP_Mock::userFunction( 'seopress_instant_indexing_on_post_publish' )->with( 'trash', 'publish', $post )->once();
+		foreach ( array( 'draft', 'private', 'future' ) as $status ) {
 			$policy->guard_instant_indexing( $status, 'publish', $post );
 		}
 		$post->post_password = 'private';
 		$policy->guard_instant_indexing( 'publish', 'publish', $post );
+		$policy->guard_instant_indexing( 'trash', 'publish', $post );
 		$post->post_password = '';
 		WP_Mock::userFunction( 'get_post_meta' )->with( 7, '_seopress_robots_index', true )->andReturn( 'yes', '' );
-		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.test/?p=7', 'https://example.test/news__trashed/', 'https://example.test/news/' );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn(
+			'https://example.test/?p=7',
+			'https://example.test/news__trashed/',
+			'https://example.test/news/',
+			'https://example.test/?p=7',
+			'https://example.test/news/'
+		);
 		foreach ( range( 1, 4 ) as $attempt ) {
 			$policy->guard_instant_indexing( 'publish', 'draft', $post );
 		}
+		$post->post_name = 'news__trashed';
+		$policy->guard_instant_indexing( 'trash', 'publish', $post );
+		$policy->guard_instant_indexing( 'trash', 'publish', $post );
 		$post->post_type = 'product';
 		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
 		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
@@ -225,6 +237,7 @@ final class CrawlHygieneTest extends TestCase {
 		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
 		WP_Mock::userFunction( 'has_term' )->with( 'exclude-from-catalog', 'product_visibility', 7 )->andReturn( true );
 		$policy->guard_instant_indexing( 'publish', 'draft', $post );
+		$policy->guard_instant_indexing( 'trash', 'publish', $post );
 		$this->assertConditionsMet();
 	}
 

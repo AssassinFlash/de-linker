@@ -341,9 +341,9 @@ final class RedirectsTest extends TestCase {
 	public function test_the_maps_load_with_the_ticket_counts(): void {
 		$maps = Redirects::maps();
 		$this->assertNotNull( $maps );
-		$this->assertCount( 310, $maps['products'] );
-		$this->assertCount( 33, $maps['categories'] );
-		$this->assertCount( 31, $maps['retired_tools'] );
+		$this->assertCount( 326, $maps['products'] );
+		$this->assertCount( 37, $maps['categories'] );
+		$this->assertCount( 41, $maps['retired_tools'] );
 		$this->assertSame( array( 'checkout', 'kasse' ), $maps['checkout']['slugs'] );
 		$this->assertSame( '/proforma-request/', $maps['checkout']['target'] );
 	}
@@ -540,8 +540,12 @@ final class RedirectsTest extends TestCase {
 			array( 'ecoflow-ocean-2-hd-p3-8k0-s2-8-kw-dreiphasiger-hybridwechselrichter-2026-spitzenmodell', 'inverters', 'wechselrichter' ),
 			array( 'ecoflow-ef-bd-jc-s1', 'accessories', 'zubehoer' ),
 			array( 'goodwe-lynx-home-a-g4-stackable-lfp-battery-module-3-3-kwh', 'home-storage', 'heimspeicher' ),
+			array( 'mbs-kbu-58-400-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
 			array( 'mbs-kbu-58-800-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
 			array( 'mbs-kbu-58-1000-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
+			array( 'staubli-pv-kst4-evo-2a-6i', 'accessories', 'zubehoer' ),
+			array( 'staubli-pv-kbt4-evo-2a-6i', 'accessories', 'zubehoer' ),
+			array( 'saj-as3-6k-s-w-g-px', 'inverters', 'wechselrichter' ),
 			array( 'saj-ch3-125k-t8', 'inverters', 'wechselrichter' ),
 		);
 	}
@@ -1014,18 +1018,22 @@ final class RedirectsTest extends TestCase {
 	public function test_discovery_shortcuts_use_the_final_language_url(): void {
 		$this->wordpress();
 		foreach ( array(
-			'/faq-documents/'    => '/faq-download/',
-			'/de/faq-documents/' => '/de/faq-dokumente/',
-			'/documents/'        => '/faq-download/',
-			'/de/documents/'     => '/de/faq-dokumente/',
-			'/dokumente/'        => '/de/faq-dokumente/',
-			'/de/dokumente/'     => '/de/faq-dokumente/',
-			'/services/'         => '/services-support/',
-			'/de/services/'      => '/de/kundendienst/',
-			'/register/'         => '/my-account/register/',
-			'/de/register/'      => '/de/mein-konto/registrieren/',
-			'/registrieren/'     => '/de/mein-konto/registrieren/',
-			'/de/registrieren/'  => '/de/mein-konto/registrieren/',
+			'/faq-documents/'          => '/faq-download/',
+			'/de/faq-documents/'       => '/de/faq-dokumente/',
+			'/documents/'              => '/faq-download/',
+			'/de/documents/'           => '/de/faq-dokumente/',
+			'/dokumente/'              => '/de/faq-dokumente/',
+			'/de/dokumente/'           => '/de/faq-dokumente/',
+			'/services/'               => '/services-support/',
+			'/de/services/'            => '/de/kundendienst/',
+			'/register/'               => '/my-account/register/',
+			'/de/register/'            => '/de/mein-konto/registrieren/',
+			'/registrieren/'           => '/de/mein-konto/registrieren/',
+			'/de/registrieren/'        => '/de/mein-konto/registrieren/',
+			'/de/category/allgemein/'  => '/de/blog/',
+			'/de/kategorie/allgemein/' => '/de/blog/',
+			'/de/produkt-kategorie/heimspeicher/res-batterien/' => '/de/produkt-kategorie/heimspeicher/',
+			'/de/produkt-kategorie/ci-speicher/ci-batterien/' => '/de/produkt-kategorie/gewerbespeicher/batteriesysteme/',
 		) as $source => $target ) {
 			$this->assertSame( self::HOME . $target, ( new Redirects() )->target( $source ), $source );
 		}

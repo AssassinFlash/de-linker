@@ -163,6 +163,12 @@ final class Redirects {
 	 * @param string $path The request path, with its trailing slash.
 	 */
 	public function target( string $path ): ?string {
+		$maps      = self::maps();
+		$requested = trailingslashit( $path );
+		if ( null !== $maps && isset( $maps[ self::RETIRED_TOOLS ][ $requested ] ) ) {
+			return home_url( $this->carrying_query( $maps[ self::RETIRED_TOOLS ][ $requested ] ) );
+		}
+
 		/**
 		 * Supplies language-owned historical paths that WordPress cannot redirect.
 		 *
@@ -175,14 +181,8 @@ final class Redirects {
 		if ( is_string( $localized ) ) {
 			return $localized;
 		}
-		$maps = self::maps();
 		if ( null === $maps ) {
 			return null;
-		}
-
-		$requested = trailingslashit( $path );
-		if ( isset( $maps[ self::RETIRED_TOOLS ][ $requested ] ) ) {
-			return home_url( $this->carrying_query( $maps[ self::RETIRED_TOOLS ][ $requested ] ) );
 		}
 
 		$language = $this->request_language();

@@ -194,21 +194,39 @@ final class CrawlHygiene {
 	}
 
 	/**
-	 * Forward only public, indexable posts with a pretty permalink.
+	 * Forward only public, indexable posts with a pretty permalink (including newly trashed ones).
 	 *
 	 * @param string   $new_status New status.
 	 * @param string   $old_status Previous status.
 	 * @param \WP_Post $post Changed post.
 	 */
 	public function guard_instant_indexing( string $new_status, string $old_status, \WP_Post $post ): void {
-		if ( 'publish' !== $new_status || '' !== $post->post_password || 'yes' === get_post_meta( $post->ID, '_seopress_robots_index', true )
-			|| ( 'product' === $post->post_type && ! self::listed_product( $post->ID ) ) ) {
+		$deleting = 'publish' === $old_status && 'trash' === $new_status;
+		if ( ( 'publish' !== $new_status && ! $deleting ) || '' !== $post->post_password || 'yes' === get_post_meta( $post->ID, '_seopress_robots_index', true ) ) {
 			return;
 		}
-		$url = get_permalink( $post );
+		if ( 'product' === $post->post_type && ( $deleting ? ! self::trashed_listed_product( $post->ID ) : ! self::listed_product( $post->ID ) ) ) {
+			return;
+		}
+		$target = $post;
+		if ( $deleting ) {
+			$target              = clone $post;
+			$target->post_status = 'publish';
+			$target->post_name   = (string) preg_replace( '/__trashed$/', '', $post->post_name );
+		}
+		$url = get_permalink( $target );
 		if ( $url && ! str_contains( $url, '?' ) && ! self::retired_submission( $url ) && function_exists( 'seopress_instant_indexing_on_post_publish' ) ) {
 			seopress_instant_indexing_on_post_publish( $new_status, $old_status, $post );
 		}
+	}
+
+	/**
+	 * Whether a newly trashed product previously belonged to the public catalog.
+	 *
+	 * @param int $id Product ID.
+	 */
+	private static function trashed_listed_product( int $id ): bool {
+		return '' === (string) get_post_meta( $id, '_linker_engineering_role', true ) && ! has_term( 'exclude-from-catalog', 'product_visibility', $id );
 	}
 
 	/**
