@@ -28,15 +28,15 @@ final class PdpMultimodalTest extends TestCase {
 		$assets = $root . '/assets/pdp-multimodal/';
 		$cards  = array();
 		$loops  = array();
-		self::assertCount( 63, $models );
+		self::assertCount( 91, $models );
 		foreach ( $models as $model ) {
 			$media   = $model['multimodal'];
 			$cards[] = $media['card_en'];
 			$cards[] = $media['card_de'];
 			$loops[] = $media['loop_dir'];
 		}
-		self::assertCount( 126, array_unique( $cards ) );
-		self::assertCount( 25, array_unique( $loops ) );
+		self::assertCount( 182, array_unique( $cards ) );
+		self::assertCount( 31, array_unique( $loops ) );
 		foreach ( $cards as $file ) {
 			self::assertFileExists( $assets . 'cards/' . $file );
 		}
@@ -56,10 +56,11 @@ final class PdpMultimodalTest extends TestCase {
 	 * @dataProvider editions
 	 * @param int    $id Product in this language.
 	 * @param int    $source_id Canonical product.
-	 * @param string $model Model slug used in the media filenames.
+	 * @param string $model Basename of the localized diagram.
+	 * @param string $loop Directory of the published video.
 	 * @param string $lang Page language.
 	 */
-	public function test_localized_media_for_published_model( int $id, int $source_id, string $model, string $lang ): void {
+	public function test_localized_media_for_published_model( int $id, int $source_id, string $model, string $loop, string $lang ): void {
 		Materials::reset_cache();
 		WP_Mock::userFunction( 'linker_i18n_is_de' )->andReturn( 'de' === $lang );
 		WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( $lang );
@@ -69,27 +70,29 @@ final class PdpMultimodalTest extends TestCase {
 		$media = PdpMultimodal::for_product( $id );
 		self::assertNotNull( $media );
 		self::assertSame( 'de' === $lang ? 'Technische Auswahlhilfe' : 'Engineering Decision Proof', $media['kicker'] );
-		self::assertMatchesRegularExpression( '~cards/goodwe-' . $model . '-' . $lang . '\.webp\?ver=\d+$~', $media['card_url'] );
-		self::assertMatchesRegularExpression( '~loops/' . $model . '/loop\.webm\?ver=\d+$~', $media['webm_url'] );
+		self::assertMatchesRegularExpression( '~cards/' . $model . '-' . $lang . '\.webp\?ver=\d+$~', $media['card_url'] );
+		self::assertMatchesRegularExpression( '~loops/' . $loop . '/loop\.webm\?ver=\d+$~', $media['webm_url'] );
 	}
 
 	/** English product pairs and their German editions.
 	 *
-	 * @return list<array{int,int,string,string}>
+	 * @return list<array{int,int,string,string,string}>
 	 */
 	public static function editions(): array {
 		return array(
-			array( 6529, 6529, 'gw30k-sts-g10', 'en' ),
-			array( 6566, 6529, 'gw30k-sts-g10', 'de' ),
-			array( 2403, 2403, 'gw125k-sts-g10', 'en' ),
-			array( 6714, 2403, 'gw125k-sts-g10', 'de' ),
+			array( 6529, 6529, 'goodwe-gw30k-sts-g10', 'gw30k-sts-g10', 'en' ),
+			array( 6566, 6529, 'goodwe-gw30k-sts-g10', 'gw30k-sts-g10', 'de' ),
+			array( 2403, 2403, 'goodwe-gw125k-sts-g10', 'gw125k-sts-g10', 'en' ),
+			array( 6714, 2403, 'goodwe-gw125k-sts-g10', 'gw125k-sts-g10', 'de' ),
+			array( 3556, 3556, 'goodwe-esa-gw10k-eta-g20-10-kw-three-phase-all-in-one', 'eta-g20', 'en' ),
+			array( 6690, 3556, 'goodwe-esa-gw10k-eta-g20-10-kw-three-phase-all-in-one', 'eta-g20', 'de' ),
 		);
 	}
 
-	/** The published GW10K-ETA-G20 is outside the editorial selection. */
+	/** Unknown and empty product IDs have no media. */
 	public function test_unlisted_product_and_empty_id(): void {
 		WP_Mock::userFunction( 'linker_i18n_is_de' )->andReturn( false );
-		self::assertNull( PdpMultimodal::for_product( 3556 ) );
+		self::assertNull( PdpMultimodal::for_product( 999999 ) );
 		self::assertNull( PdpMultimodal::for_product( 0 ) );
 	}
 }

@@ -1547,10 +1547,10 @@ final class ProductShortcodesTest extends TestCase {
 		self::assertStringNotContainsString( '<source src=', $html );
 	}
 
-	/** Existing models outside the selection add no DOM. */
+	/** An unknown product has no multimodal section. */
 	public function test_unlisted_product_omits_the_multimodal_section(): void {
-		$this->english_products( array( 3556 => 3556 ) );
-		self::assertSame( '', $this->pdp( true, array(), 3556 )->pdp_multimodal() );
+		$this->english_products( array( 999999 => 999999 ) );
+		self::assertSame( '', $this->pdp( true, array(), 999999 )->pdp_multimodal() );
 	}
 
 	/**
