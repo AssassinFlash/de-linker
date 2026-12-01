@@ -317,20 +317,25 @@
 		});
 	});
 
-	var loopVideo = root.querySelector("video[data-pdp-mm-video]");
-	if (loopVideo && typeof window.IntersectionObserver === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+	var loopVideos = root.querySelectorAll("video[data-pdp-mm-video]");
+	if (loopVideos.length && typeof window.IntersectionObserver === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		var loopObserver = new IntersectionObserver(function (entries) {
-			if (!entries[0].isIntersecting) return;
-			loopObserver.disconnect();
-			loopVideo.querySelectorAll("source[data-src]").forEach(function (source) {
-				source.src = source.dataset.src;
+			entries.forEach(function (entry) {
+				if (!entry.isIntersecting) return;
+				var video = entry.target;
+				loopObserver.unobserve(video);
+				video.querySelectorAll("source[data-src]").forEach(function (source) {
+					source.src = source.dataset.src;
+				});
+				video.load();
+				// Autoplay policy can keep the video on its poster.
+				video.play().catch(function () {});
 			});
-			loopVideo.load();
-			// The poster remains visible when browser autoplay is unavailable.
-			loopVideo.play().catch(function () {});
 		}, { rootMargin: "240px 0px" });
-		loopObserver.observe(loopVideo);
-		window.addEventListener("pagehide", function () { loopVideo.pause(); });
+		loopVideos.forEach(function (video) { loopObserver.observe(video); });
+		window.addEventListener("pagehide", function () {
+			loopVideos.forEach(function (video) { video.pause(); });
+		});
 	}
 
 	function settle() {

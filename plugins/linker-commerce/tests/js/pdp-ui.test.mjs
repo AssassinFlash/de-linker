@@ -155,21 +155,25 @@ for (const reduced of [false, true]) {
    <button type="button" class="pdp-mm-media-btn" data-pdp-image data-src="/schematic.webp" data-caption="Port diagram"><img alt="Ports"></button>
    <video data-pdp-mm-video muted loop playsinline preload="none" poster="/poster.webp">
     <source data-src="/loop.webm" type="video/webm"><source data-src="/loop.mp4" type="video/mp4">
-   </video><dialog id="pdp-image-viewer"><img><p data-viewer-caption></p></dialog>
+   </video><video data-pdp-mm-video preload="none"><source data-src="/other.webm"></video><dialog id="pdp-image-viewer"><img><p data-viewer-caption></p></dialog>
   </main>`, {runScripts: 'outside-only', url: 'https://linker.test'});
   const {window} = dom, doc = window.document, video = doc.querySelector('video');
   const viewer = doc.querySelector('dialog');
   viewer.showModal = () => { viewer.open = true; };
   window.matchMedia = query => ({matches: reduced && query === '(prefers-reduced-motion: reduce)'});
-  let notify, plays = 0, loads = 0, pauses = 0, observed;
+  const other = doc.querySelectorAll('video')[1], observed = new Set();
+  let notify, plays = 0, loads = 0, pauses = 0, otherPlays = 0, otherPauses = 0;
   window.IntersectionObserver = class {
    constructor(callback, options) { notify = callback; assert.equal(options.rootMargin, '240px 0px'); }
-   observe(node) { observed = node; }
-   disconnect() { observed = null; }
+   observe(node) { observed.add(node); }
+   unobserve(node) { observed.delete(node); }
   };
   video.load = () => { loads++; };
   video.play = async () => { plays++; };
   video.pause = () => { pauses++; };
+  other.load = () => {};
+  other.play = async () => { otherPlays++; };
+  other.pause = () => { otherPauses++; };
   window.eval(readFileSync(new URL('../../assets/pdp-ui.js', import.meta.url), 'utf8'));
   const sources = () => Array.from(video.querySelectorAll('source'), node => node.getAttribute('src'));
   assert.deepEqual(sources(), [null, null]);
@@ -178,17 +182,23 @@ for (const reduced of [false, true]) {
   assert.equal(viewer.querySelector('img').getAttribute('src'), '/schematic.webp');
   assert.equal(viewer.querySelector('[data-viewer-caption]').textContent, 'Port diagram');
   if (reduced) {
-   assert.equal(observed, undefined);
+   assert.equal(observed.size, 0);
    assert.equal(plays + loads, 0);
   } else {
-   assert.equal(observed, video);
+   assert.deepEqual([...observed], [video, other]);
    notify([{isIntersecting: false, target: video}]);
    assert.deepEqual(sources(), [null, null]);
-   notify([{isIntersecting: true, target: video}]);
+   notify([{isIntersecting: true, target: video}, {isIntersecting: false, target: other}]);
+   assert.deepEqual([...observed], [other]);
+   assert.equal(other.querySelector('source').getAttribute('src'), null);
    assert.deepEqual(sources(), ['/loop.webm', '/loop.mp4']);
    assert.deepEqual([loads, plays], [1, 1]);
+   notify([{isIntersecting: true, target: other}]);
+   assert.equal(otherPlays, 1);
+   assert.equal(other.querySelector('source').getAttribute('src'), '/other.webm');
+   assert.equal(observed.size, 0);
    window.dispatchEvent(new window.Event('pagehide'));
-   assert.equal(pauses, 1);
+   assert.deepEqual([pauses, otherPauses], [1, 1]);
   }
   dom.window.close();
  });
