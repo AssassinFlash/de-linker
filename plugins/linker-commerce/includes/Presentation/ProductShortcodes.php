@@ -25,6 +25,7 @@ use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Storefront\CustomsLogistics;
 use Linker\Commerce\Storefront\GridThresholdPairs;
 use Linker\Commerce\Storefront\ProductImageAlt;
+use Linker\Commerce\Storefront\PdpMultimodal;
 use Linker\Commerce\Storefront\ProductFilters;
 use Linker\Commerce\Storefront\SolutionProducts;
 use Linker\Commerce\Storefront\ProductView;
@@ -138,6 +139,7 @@ final class ProductShortcodes {
 		add_shortcode( 'linker_pdp_gallery_pair', array( $this, 'pdp_gallery_pair' ) );
 		add_shortcode( 'linker_pdp_gallery_thumbs', array( $this, 'pdp_gallery_thumbs' ) );
 		add_shortcode( 'linker_pdp_intro', array( $this, 'pdp_intro' ) );
+		add_shortcode( 'linker_pdp_multimodal', array( $this, 'pdp_multimodal' ) );
 		add_shortcode( 'linker_pdp_grid_threshold', array( $this, 'pdp_grid_threshold' ) );
 		add_shortcode( 'linker_pdp_benefits', array( $this, 'pdp_benefits' ) );
 		add_shortcode( 'linker_pdp_customs_logistics', array( $this, 'pdp_customs_logistics' ) );
@@ -892,6 +894,51 @@ final class ProductShortcodes {
 		unset( $atts );
 		$view = $this->current_view();
 		return null === $view ? '' : esc_html( (string) $view['model'] );
+	}
+
+	/** The engineering schematic and silent hardware loop on the selected models. */
+	public function pdp_multimodal(): string {
+		$view = $this->current_view();
+		$deck = null === $view ? null : PdpMultimodal::for_product( (int) $view['id'] );
+		if ( null === $deck ) {
+			return '';
+		}
+
+		ob_start();
+		?>
+		<section id="engineering-visuals" class="pdp-block pdp-multimodal sf-container">
+			<div class="pdp-mm-head">
+				<p class="pdp-kicker"><?php echo esc_html( $deck['kicker'] ); ?></p>
+				<h2 class="pdp-section-title"><?php echo esc_html( $deck['title'] ); ?></h2>
+			</div>
+			<div class="pdp-mm-grid">
+				<article class="pdp-mm-card">
+					<button type="button" class="pdp-mm-media-btn" data-pdp-image data-src="<?php echo esc_url( $deck['card_url'] ); ?>" data-caption="<?php echo esc_attr( $deck['card_caption'] ); ?>" aria-label="<?php echo esc_attr( $deck['card_title'] ); ?>">
+						<img src="<?php echo esc_url( $deck['card_url'] ); ?>" alt="<?php echo esc_attr( $deck['card_alt'] ); ?>" width="1600" height="1000" loading="lazy" decoding="async">
+						<span class="pdp-mm-zoom-hint"><?php echo esc_html( $deck['zoom_hint'] ); ?></span>
+					</button>
+					<div class="pdp-mm-meta">
+						<h3 class="pdp-mm-card-title"><?php echo esc_html( $deck['card_title'] ); ?></h3>
+						<p class="pdp-mm-card-copy"><?php echo esc_html( $deck['card_caption'] ); ?></p>
+					</div>
+				</article>
+				<article class="pdp-mm-card">
+					<div class="pdp-mm-video-wrap">
+						<video class="pdp-mm-video" data-pdp-mm-video muted loop playsinline webkit-playsinline disablepictureinpicture preload="none" poster="<?php echo esc_url( $deck['poster_url'] ); ?>" width="1280" height="800" aria-hidden="true">
+							<source data-src="<?php echo esc_url( $deck['webm_url'] ); ?>" type="video/webm">
+							<source data-src="<?php echo esc_url( $deck['mp4_url'] ); ?>" type="video/mp4">
+						</video>
+						<span class="pdp-mm-source-pill"><?php echo esc_html( $deck['loop_badge'] ); ?></span>
+					</div>
+					<div class="pdp-mm-meta">
+						<h3 class="pdp-mm-card-title"><?php echo esc_html( $deck['loop_title'] ); ?></h3>
+						<p class="pdp-mm-card-copy"><?php echo esc_html( $deck['loop_caption'] ); ?></p>
+					</div>
+				</article>
+			</div>
+		</section>
+		<?php
+		return (string) ob_get_clean();
 	}
 
 	/** Planning guides matching the displayed product. */

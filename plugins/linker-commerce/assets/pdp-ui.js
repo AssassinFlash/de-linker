@@ -317,6 +317,22 @@
 		});
 	});
 
+	var loopVideo = root.querySelector("video[data-pdp-mm-video]");
+	if (loopVideo && typeof window.IntersectionObserver === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		var loopObserver = new IntersectionObserver(function (entries) {
+			if (!entries[0].isIntersecting) return;
+			loopObserver.disconnect();
+			loopVideo.querySelectorAll("source[data-src]").forEach(function (source) {
+				source.src = source.dataset.src;
+			});
+			loopVideo.load();
+			// The poster remains visible when browser autoplay is unavailable.
+			loopVideo.play().catch(function () {});
+		}, { rootMargin: "240px 0px" });
+		loopObserver.observe(loopVideo);
+		window.addEventListener("pagehide", function () { loopVideo.pause(); });
+	}
+
 	function settle() {
 		measure();
 		railCue();

@@ -1534,6 +1534,25 @@ final class ProductShortcodesTest extends TestCase {
 		);
 	}
 
+	/** The studio deck uses the gallery dialog and leaves both video sources dormant. */
+	public function test_multimodal_card_and_lazy_video(): void {
+		WP_Mock::userFunction( 'plugins_url' )->andReturnUsing( static fn( $path ) => 'https://linker.test/' . $path );
+		$html = $this->pdp( true )->pdp_multimodal();
+		self::assertStringContainsString( '<section id="engineering-visuals" class="pdp-block pdp-multimodal sf-container">', $html );
+		self::assertStringContainsString( '<button type="button" class="pdp-mm-media-btn" data-pdp-image data-src="', $html );
+		self::assertStringContainsString( 'data-caption="', $html );
+		self::assertStringContainsString( '<video class="pdp-mm-video" data-pdp-mm-video muted loop playsinline', $html );
+		self::assertStringContainsString( 'preload="none"', $html );
+		self::assertSame( 2, substr_count( $html, '<source data-src="' ) );
+		self::assertStringNotContainsString( '<source src=', $html );
+	}
+
+	/** Existing models outside the selection add no DOM. */
+	public function test_unlisted_product_omits_the_multimodal_section(): void {
+		$this->english_products( array( 3556 => 3556 ) );
+		self::assertSame( '', $this->pdp( true, array(), 3556 )->pdp_multimodal() );
+	}
+
 	/**
 	 * The language half for `$lang`.
 	 *
@@ -1554,15 +1573,16 @@ final class ProductShortcodesTest extends TestCase {
 	 *
 	 * @param bool                 $in_stock Whether WooCommerce calls the product in stock.
 	 * @param array<string, mixed> $acf      The product's legacy ACF JSON branches.
+	 * @param int                  $product_id Fixture product ID.
 	 */
-	private function pdp( bool $in_stock, array $acf = array() ): ProductShortcodes {
+	private function pdp( bool $in_stock, array $acf = array(), int $product_id = self::PDP ): ProductShortcodes {
 		\Linker\Commerce\Products\Materials::reset_cache();
 		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
 		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
 		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
 		WP_Mock::userFunction( 'get_post_status' )->andReturn( 'publish' );
 		$product = Mockery::mock( WC_Product::class );
-		$product->allows( 'get_id' )->andReturn( self::PDP );
+		$product->allows( 'get_id' )->andReturn( $product_id );
 		$product->allows( 'get_name' )->andReturn( 'GoodWe GW60K-STS-G10' );
 		$product->allows( 'get_sku' )->andReturn( 'DLK-GOODWE-GW60KSTSG10' );
 		$product->allows( 'get_image_id' )->andReturn( 6503 );
@@ -1583,8 +1603,8 @@ final class ProductShortcodesTest extends TestCase {
 		$this->pdp_product = $product;
 		$this->pdp_acf     = $acf;
 
-		WP_Mock::userFunction( 'wc_get_product', array( 'return' => fn ( int $id ) => self::PDP === $id ? $this->pdp_product : false ) );
-		WP_Mock::userFunction( 'get_the_ID', array( 'return' => self::PDP ) );
+		WP_Mock::userFunction( 'wc_get_product', array( 'return' => fn ( int $id ) => $product_id === $id ? $this->pdp_product : false ) );
+		WP_Mock::userFunction( 'get_the_ID', array( 'return' => $product_id ) );
 		WP_Mock::userFunction(
 			'get_post_meta',
 			array(
@@ -1649,7 +1669,7 @@ final class ProductShortcodesTest extends TestCase {
 		// readers registered here are the ones that answer.
 		$this->mock_selection_facts(
 			array(
-				self::PDP => array(
+				$product_id => array(
 					'brand'       => 'goodwe',
 					'application' => 'commercial',
 					'phase'       => 3,
