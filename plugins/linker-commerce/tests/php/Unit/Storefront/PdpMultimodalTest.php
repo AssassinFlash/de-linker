@@ -16,6 +16,8 @@ use WP_Mock;
 
 /** Bilingual media on products selected for a studio deck.
  *
+ * @runTestsInSeparateProcesses
+ * @preserveGlobalState disabled
  * @covers \Linker\Commerce\Storefront\PdpMultimodal
  */
 final class PdpMultimodalTest extends TestCase {
