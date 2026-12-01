@@ -23,7 +23,7 @@ ACF_KEYS = {
 }
 
 
-def test_release_inputs():
+def test_release_inputs() -> None:
     assert hashlib.sha256(DATA.read_bytes()).hexdigest() == (
         "f5c4db2d6fe45f2e1007fe05fe43da5a6100fca561e30bcc4700c32cf151e402"
     )
@@ -40,7 +40,7 @@ def test_release_inputs():
 @pytest.mark.skipif(
     not os.environ.get("PDP02_REVIEW_WP_PATH"), reason="Needs the owned review copy"
 )
-def test_reversible_publication(tmp_path):
+def test_reversible_publication(tmp_path: Path) -> None:
     root = Path(os.environ["PDP02_REVIEW_WP_PATH"]).resolve()
     assert root.is_relative_to(Path.home() / "de-linker-local")
     wp = ["wp", f"--path={root}"]
@@ -51,7 +51,9 @@ def test_reversible_publication(tmp_path):
     snap = out / "snapshot.json"
     fresh = out / "restored.json"
 
-    def run(mode, path, hook=None, failure=False):
+    def run(
+        mode: str, path: Path, hook: Path | None = None, failure: bool = False
+    ) -> str:
         extras = [f"--require={hook}"] if hook else []
         result = subprocess.run(
             [*wp, *extras, "eval-file", SCRIPT, mode, path],
