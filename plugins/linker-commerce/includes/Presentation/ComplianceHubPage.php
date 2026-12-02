@@ -124,7 +124,7 @@ final class ComplianceHubPage {
 		foreach ( $hub['faqs'] as $faq ) {
 			$html .= '<details class="lk-faq-item"><summary><span>' . esc_html( $faq['question'] ) . '</span><i aria-hidden="true"></i></summary><p>' . esc_html( $faq['answer'] ) . '</p></details>';
 		}
-		$html .= '</section><footer class="lk-ch-footer"><p>' . esc_html( $hub['disclaimer'] ) . '</p><nav aria-label="' . esc_attr( $de ? 'Planungswerkzeuge' : 'Planning tools' ) . '">';
+		$html .= '</section>' . DirectInquiryLink::handoff( 'compliance' ) . '<footer class="lk-ch-footer"><p>' . esc_html( $hub['disclaimer'] ) . '</p><nav aria-label="' . esc_attr( $de ? 'Planungswerkzeuge' : 'Planning tools' ) . '">';
 		$paths = array(
 			'inverter-battery-compatibility'           => $de ? 'Kompatibilitätsmatrix' : 'Compatibility matrix',
 			'inverter-battery-compatibility/goodwe'    => 'GoodWe',
@@ -132,7 +132,6 @@ final class ComplianceHubPage {
 			'inverter-battery-compatibility/pylontech' => 'Pylontech',
 			'faq-download'                             => $de ? 'Dokumente & Planungsvorlagen' : 'Documents and engineering toolkit',
 			'compare-products'                         => $de ? 'Produkte vergleichen' : 'Compare products',
-			'solution-configurator'                    => $de ? 'Lösungskonfigurator' : 'Solution configurator',
 		);
 		foreach ( $paths as $path => $title ) {
 			$url = PageUrls::translated( $path, $lang );

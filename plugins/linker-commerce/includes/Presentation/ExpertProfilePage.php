@@ -32,8 +32,9 @@ final class ExpertProfilePage {
 			'inverter-battery-compatibility' => __( 'Compatibility matrix', 'linker-commerce' ),
 			'eu-grid-compliance'             => __( 'EU Grid Compliance Hub', 'linker-commerce' ),
 			'faq-download'                   => __( 'Engineering Document Center', 'linker-commerce' ),
-			'solution-configurator'          => __( 'PV & Storage Solution Configurator', 'linker-commerce' ),
 		);
+		$context  = DirectInquiryLink::context( 'expert' );
+		$contact  = PageUrls::page( 'contact' );
 		$author   = get_user_by( 'slug', 'chester-john' );
 		$guides   = $author ? get_posts(
 			array(
@@ -63,7 +64,7 @@ final class ExpertProfilePage {
 					<p class="lk-ep-summary"><?php esc_html_e( 'Storage Solutions Specialist at Linker Technology GmbH (Barleben, Germany) — residential and C&I energy storage sizing from 5 to 261+ kWh, OEM pairing verification, and German grid documentation review.', 'linker-commerce' ); ?></p>
 					<ul class="lk-ep-metrics"><li><?php esc_html_e( '5–261+ kWh Sizing', 'linker-commerce' ); ?></li><li>VDE 4105/4110 &amp; ZEREZ</li><li><?php esc_html_e( '10 Technical Guides', 'linker-commerce' ); ?></li></ul>
 					<div class="lk-ep-actions">
-						<a class="lk-ep-primary" href="<?php echo esc_url( add_query_arg( 'intent', 'project', PageUrls::page( 'contact' ) ) ); ?>"><?php esc_html_e( 'Discuss your project', 'linker-commerce' ); ?><span aria-hidden="true">→</span></a>
+						<?php echo DirectInquiryLink::actions( __( 'Discuss your project', 'linker-commerce' ) . ' →', $context, $contact, 'lk-ep-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped quote and chat links. ?>
 						<?php echo ContactChannels::social_links( 'chester', 'lk-ep-socials' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by ContactChannels. ?>
 					</div>
 				</div>
@@ -92,7 +93,9 @@ final class ExpertProfilePage {
 			<section class="lk-ep-tools"><h2><?php esc_html_e( 'Engineering tools & compliance guides', 'linker-commerce' ); ?></h2>
 				<ul><?php foreach ( $tools as $path => $label ) : ?>
 					<li><a href="<?php echo esc_url( PageUrls::translated( $path, $lang ) ); ?>"><?php echo esc_html( $label ); ?><span aria-hidden="true">→</span></a></li>
-				<?php endforeach; ?></ul>
+				<?php endforeach; ?>
+					<li><?php echo DirectInquiryLink::quote( __( 'Request project quote', 'linker-commerce' ), $context, $contact, 'lk-ep-quote' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped contact link. ?></li>
+				</ul>
 			</section>
 		</div>
 		<?php

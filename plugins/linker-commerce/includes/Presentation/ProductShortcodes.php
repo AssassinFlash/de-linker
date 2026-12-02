@@ -822,17 +822,21 @@ final class ProductShortcodes {
 		}
 		$html .= '<div class="sf-card-price" data-card-price>';
 		if ( '' !== $card['price']['url'] ) {
-			$html .= '<a class="sf-card-price-login" rel="nofollow" href="' . esc_url( $card['price']['url'] ) . '">' . esc_html( $card['price']['html'] ) . '</a>';
+			$html .= '<a class="sf-card-price-login" data-card-gate rel="nofollow" href="' . esc_url( $card['price']['url'] ) . '">' . esc_html( $card['price']['html'] ) . '</a>';
 		} else {
 			$html .= '<span class="sf-card-price-net">' . wp_kses_post( $card['price']['html'] ) . '</span>';
 		}
-		$html .= '</div>';
-		$html .= '<p class="sf-card-availability" data-card-availability>' . esc_html( $card['availability'] ) . '</p>';
-		$html .= '<div class="sf-card-actions">';
-		$html .= '<a class="sf-card-view tv-woo-card-action tv-woo-card-action--secondary" data-card-view href="' . esc_url( $url ) . '">' . esc_html__( 'View product', 'linker-commerce' ) . '</a>';
-		$html .= '<a class="sf-card-atc tv-woo-card-action tv-woo-card-action--primary" rel="nofollow" data-card-atc' . ( '' === $card['cta_url'] ? ' hidden' : ' href="' . esc_url( $card['cta_url'] ) . '"' ) . '>' . esc_html__( 'Add to solution draft', 'linker-commerce' ) . '</a>';
-		if ( '' !== $card['price']['url'] ) {
-			$html .= '<a class="tv-woo-card-action tv-woo-card-action--secondary" data-card-gate rel="nofollow" href="' . esc_url( $card['price']['url'] ) . '">' . esc_html__( 'Log in for pricing', 'linker-commerce' ) . '</a>' . AccountLinks::create();
+		$html   .= '</div>';
+		$html   .= '<p class="sf-card-availability" data-card-availability>' . esc_html( $card['availability'] ) . '</p>';
+		$context = DirectInquiryLink::context( 'product-card', $product instanceof WC_Product ? $product : null );
+		$ask_url = $product instanceof WC_Product ? PageUrls::product_contact( $product ) : Shortcodes::contact_page_url();
+		$html   .= '<div class="sf-card-actions"><div class="lk-inquiry-actions">';
+		$html   .= DirectInquiryLink::quote( __( 'Quick quote', 'linker-commerce' ), $context, $ask_url, 'lk-quote-pill' );
+		$html   .= ContactChannels::link( 'WhatsApp', DirectInquiryLink::message( $context ), 'lk-wa-pill lk-wa-icon', 'screen-reader-text' );
+		$html   .= '</div><a class="sf-card-view tv-woo-card-action tv-woo-card-action--secondary" data-card-view href="' . esc_url( $url ) . '">' . esc_html__( 'View product', 'linker-commerce' ) . '</a>';
+		$html   .= '<a class="sf-card-atc tv-woo-card-action tv-woo-card-action--secondary" rel="nofollow" data-card-atc' . ( '' === $card['cta_url'] ? ' hidden' : ' href="' . esc_url( $card['cta_url'] ) . '"' ) . '>+ ' . esc_html__( 'Add to solution draft', 'linker-commerce' ) . '</a>';
+		if ( $gated ) {
+			$html .= AccountLinks::create();
 		}
 		$html .= '</div></article>';
 		return $html;
@@ -1224,31 +1228,29 @@ final class ProductShortcodes {
 		if ( null === $view || '' === $view['cta_url'] ) {
 			return '';
 		}
-		return '<a class="pdp-btn pdp-btn-dark" rel="nofollow" href="' . esc_url( (string) $view['cta_url'] ) . '">' . esc_html( (string) $view['cta_label'] ) . '</a>';
+		return '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( (string) $view['cta_url'] ) . '">' . esc_html( (string) $view['cta_label'] ) . '</a>';
 	}
 
 	/**
-	 * The purchase panel's secondary action: the contact request carrying the
-	 * product as its subject.
+	 * Quote and product-specific chat actions for the purchase panel and mobile bar.
 	 *
 	 * @param array<string, string>|string $atts Shortcode attributes.
 	 */
 	public function pdp_ask( $atts = array() ): string {
-		unset( $atts );
 		$view = $this->current_view();
 		if ( null === $view ) {
 			return '';
 		}
-		$contact = array(
-			'kind'       => 'product',
-			'title'      => (string) $view['title'],
-			'url'        => (string) get_permalink( (int) $view['id'] ),
-			'source_id'  => (int) $view['id'],
-			'product_id' => (int) $view['id'],
-			'intent'     => 'product',
-		);
-		return '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( (string) $view['ask_url'] ) . '" data-linker-contact="' . esc_attr( (string) wp_json_encode( $contact ) ) . '">'
-			. esc_html__( 'Ask about this product', 'linker-commerce' ) . '</a>';
+		$mobile  = 'mobile' === ( $atts['placement'] ?? '' );
+		$product = wc_get_product( (int) $view['id'] );
+		$context = DirectInquiryLink::context( $mobile ? 'product-mobile' : 'product', $product instanceof WC_Product ? $product : null );
+		$url     = (string) $view['ask_url'];
+		$classes = 'pdp-btn pdp-btn-dark';
+		if ( $mobile ) {
+			return ContactChannels::link( 'WhatsApp', DirectInquiryLink::message( $context ), 'lk-wa-pill' )
+				. DirectInquiryLink::quote( __( 'Request Quote', 'linker-commerce' ), $context, $url, 'lk-quote-pill ' . $classes );
+		}
+		return '<div class="lk-inquiry-actions">' . DirectInquiryLink::actions( __( 'Request project quote', 'linker-commerce' ), $context, $url, $classes ) . '</div>';
 	}
 
 	/**
@@ -1866,7 +1868,7 @@ final class ProductShortcodes {
 	public function pdp_compatibility_check( $atts = array() ): string {
 		unset( $atts );
 		$view = $this->current_view();
-		if ( ! $view || linker_commerce_pdp_has_pairings() ) {
+		if ( ! $view ) {
 			return '';
 		}
 		$id      = (int) $view['id'];
@@ -1874,11 +1876,15 @@ final class ProductShortcodes {
 		if ( ! $product instanceof WC_Product ) {
 			return '';
 		}
+		$quote = '<div class="lk-inquiry-actions">' . DirectInquiryLink::actions( __( 'Request project quote', 'linker-commerce' ), DirectInquiryLink::context( 'product-sizing', $product ), (string) $view['ask_url'] ) . '</div>';
+		if ( linker_commerce_pdp_has_pairings() ) {
+			return '<div class="pdp-block sf-container pdp-compatibility-actions">' . $quote . '</div>';
+		}
 		$kind    = Materials::contract_type( (string) Materials::identity( $product )['kind'] );
 		$storage = in_array( $kind, array( 'battery', 'system' ), true );
 		if ( ! $storage && 'commercial' !== SelectionFacts::for_product( $id )->application ) {
 			$matrix = self::matrix_link( $view['brand'], true );
-			return '' === $matrix ? '' : '<nav class="pdp-block sf-container pdp-compatibility-actions">' . $matrix . '</nav>';
+			return '<div class="pdp-block sf-container pdp-compatibility-actions">' . $quote . $matrix . '</div>';
 		}
 		$model  = (string) $view['model'];
 		$prompt = $storage
@@ -1900,10 +1906,10 @@ final class ProductShortcodes {
 			self::configurator_page_url()
 		);
 		return '<section class="pdp-block sf-container pdp-compatibility-check"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>'
-			. '<p>' . esc_html( $intro ) . '</p><div class="pdp-compatibility-actions">'
+			. '<p>' . esc_html( $intro ) . '</p><div class="pdp-compatibility-actions">' . $quote
 			. '<button type="button" class="pdp-btn pdp-btn-secondary" data-pdp-ask data-ask-message="' . esc_attr( $prompt ) . '">' . esc_html__( 'Ask Genie', 'linker-commerce' ) . '</button>'
 			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( $plan ) . '">' . esc_html__( 'Open configurator', 'linker-commerce' ) . '</a>'
-			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( (string) $view['ask_url'] ) . '">' . esc_html__( 'Contact our team', 'linker-commerce' ) . '</a>' . self::matrix_link( $view['brand'] ) . '</div></section>';
+			. self::matrix_link( $view['brand'] ) . '</div></section>';
 	}
 
 	/**
@@ -2093,24 +2099,19 @@ final class ProductShortcodes {
 			? sprintf( __( 'Category: %s', 'linker-commerce' ), $name )
 			/* translators: %s: shop page title. */
 			: sprintf( __( 'Archives: %s', 'linker-commerce' ), $name );
-		$request = $this->filters->requested();
-		$search  = (string) ( $request['q'] ?? '' );
-		$filters = array();
-		foreach ( $request as $facet => $value ) {
-			if ( 'q' !== $facet ) {
-				$filters[ $facet ] = $value;
-			}
-		}
-		$contact           = array(
-			'kind'    => 'catalogue',
-			'title'   => $title,
-			'url'     => $source,
-			'search'  => $search,
-			'filters' => $filters,
-			'intent'  => 'product',
-		);
+		$request           = $this->filters->requested();
 		$selection         = $request;
 		$selection['sort'] = $this->filters->requested_sort();
+		$context           = array(
+			'surface'    => 'products',
+			'title'      => $title,
+			'url'        => $source,
+			'sku'        => '',
+			'selection'  => $selection,
+			'intent'     => 'product',
+			'product_id' => 0,
+			'thumb_url'  => '',
+		);
 		$url               = (string) add_query_arg(
 			array(
 				'intent' => 'product',
@@ -2130,10 +2131,10 @@ final class ProductShortcodes {
 		$html .= '<div>';
 		$html .= '<span class="linker-contact-eyebrow">' . esc_html__( 'CONTACT LINKER', 'linker-commerce' ) . '</span>';
 		$html .= '<h2>' . esc_html__( 'Not sure which model to look for?', 'linker-commerce' ) . '</h2>';
-		$html .= '<p>' . esc_html__( 'Your question includes this page as context. You can remove it before sending.', 'linker-commerce' ) . '</p>';
+		$html .= '<p>' . esc_html__( 'We reply within one business day.', 'linker-commerce' ) . '</p>';
 		$html .= '</div>';
 		$html .= '<div class="linker-contact-invitation-actions">';
-		$html .= '<a class="linker-contact-primary" rel="nofollow" href="' . esc_url( $url ) . '" data-linker-contact="' . esc_attr( (string) wp_json_encode( $contact ) ) . '">' . esc_html__( 'Need help choosing?', 'linker-commerce' ) . '</a>';
+		$html .= '<div class="lk-inquiry-actions">' . DirectInquiryLink::actions( __( 'Need help choosing?', 'linker-commerce' ), $context, $url, 'linker-contact-primary' ) . '</div>';
 		$html .= '<a class="linker-contact-email" href="mailto:' . esc_attr( ( new Options() )->team_mailbox() ) . '">' . esc_html( ( new Options() )->team_mailbox() ) . '</a>';
 		$html .= '</div>';
 		return $html . '</section>';
@@ -2333,7 +2334,11 @@ final class ProductShortcodes {
 			$factshtml = self::card_fact_rows( $facts );
 			$image_id  = (int) ( $card['gallery'][0] ?? 0 );
 			$image     = wp_get_attachment_image_src( $image_id, 'medium' );
+			$context   = DirectInquiryLink::context( 'product-card', $product instanceof WC_Product ? $product : null );
 			$payload[] = array(
+				'quoteTitle'   => $context['title'],
+				'quoteUrl'     => $product instanceof WC_Product ? PageUrls::product_contact( $product ) : Shortcodes::contact_page_url(),
+				'whatsappUrl'  => ContactChannels::url( DirectInquiryLink::message( $context ) ),
 				'id'           => (int) $id,
 				'compareId'    => Publication::canonical_id( (int) $id ),
 				/* translators: %s: product name. */
@@ -2347,7 +2352,7 @@ final class ProductShortcodes {
 				'imageWidth'   => $image[1] ?? 0,
 				'imageHeight'  => $image[2] ?? 0,
 				'priceHtml'    => $gated
-					? '<a class="sf-card-price-login" rel="nofollow" href="' . esc_url( (string) $card['price']['url'] ) . '">' . esc_html( (string) $card['price']['html'] ) . '</a>'
+					? '<a class="sf-card-price-login" data-card-gate rel="nofollow" href="' . esc_url( (string) $card['price']['url'] ) . '">' . esc_html( (string) $card['price']['html'] ) . '</a>'
 					: '<span class="sf-card-price-net">' . esc_html( wp_strip_all_tags( (string) $card['price']['html'] ) ) . '</span>',
 				'availability' => (string) $card['availability'],
 				'canPurchase'  => ! $gated,
@@ -2408,8 +2413,9 @@ final class ProductShortcodes {
 		$html         .= '<a href="' . esc_url( $cart_url ) . '" class="tv-header-utility tv-header-cart-link" rel="nofollow" data-cart-count-url="' . $count_url . '" aria-label="' . esc_attr__( 'Solution draft', 'linker-commerce' ) . '">' . $cart_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Solution draft', 'linker-commerce' ) . '</span>' . $badge . '</a>';
 		if ( 'mobile' === $attributes['part'] ) {
 			$account_label = $logged_in ? $account_label : __( 'Sign in', 'linker-commerce' );
-			return '<a href="' . esc_url( $cart_url ) . '" class="tv-mobile-utility tv-header-cart-link" rel="nofollow" data-cart-count-url="' . $count_url . '" aria-label="' . esc_attr__( 'Solution draft', 'linker-commerce' ) . '">' . $cart_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Solution draft', 'linker-commerce' ) . '</span>' . $badge . '</a><a href="' . esc_url( $account ) . '" class="tv-mobile-utility tv-b2b-mobile-portal-link" rel="nofollow" aria-label="' . esc_attr( $account_label ) . '">' . $user_icon . '<span class="tv-header-utility-label">' . esc_html( $account_label ) . '</span></a>' . AccountLinks::create();
+			return '<a href="' . esc_url( $cart_url ) . '" class="tv-mobile-utility tv-header-cart-link" rel="nofollow" data-cart-count-url="' . $count_url . '" aria-label="' . esc_attr__( 'Solution draft', 'linker-commerce' ) . '">' . $cart_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Solution draft', 'linker-commerce' ) . '</span>' . $badge . '</a>' . ContactChannels::link( 'WhatsApp', '', 'tv-mobile-utility tv-header-whatsapp', 'tv-header-utility-label' ) . '<a href="' . esc_url( $account ) . '" class="tv-mobile-utility tv-b2b-mobile-portal-link" rel="nofollow" aria-label="' . esc_attr( $account_label ) . '">' . $user_icon . '<span class="tv-header-utility-label">' . esc_html( $account_label ) . '</span></a>' . AccountLinks::create();
 		}
+		$html .= ContactChannels::link( 'WhatsApp', '', 'tv-header-utility tv-header-whatsapp', 'tv-header-utility-label' );
 		$html .= '<div class="tv-b2b-acct"><button type="button" class="tv-b2b-acct-btn" aria-haspopup="true" aria-controls="linker-header-account-menu" aria-expanded="false" aria-label="' . esc_attr( $account_label ) . '"><span class="tv-b2b-acct-avatar">' . $user_icon . '</span><span class="tv-header-utility-label">' . esc_html( $account_label ) . '</span><span class="tv-b2b-acct-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>';
 		$html .= '<div id="linker-header-account-menu" class="tv-b2b-acct-menu" hidden>';
 		if ( $logged_in ) {
