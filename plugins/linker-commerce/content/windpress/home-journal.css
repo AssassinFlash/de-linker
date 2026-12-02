@@ -172,8 +172,8 @@ body[data-page="home"] { overflow-x: clip; }
 #home-a .home-path .home-overlay { background: rgba(247, 247, 241, .95); border-radius: 0; }
 #home-a .home-path-copy { padding: 30px clamp(27px, 4vw, 58px); gap: 15px; justify-content: center; }
 #home-a .home-path-copy p { color: var(--home-muted); }
-#home-a .home-spec { grid-template-columns: 1fr 1fr; column-gap: 15px; color: #405c4f; border-color: var(--home-line); font-size: 12px; }
-#home-a .home-spec li { padding: 6px 0; border-color: var(--home-line); }
+#home-a .home-spec { grid-template-columns: 1fr 1fr; margin-top: 20px; column-gap: 20px; row-gap: 4px; color: #405c4f; border-color: var(--home-line); font-size: 12px; }
+#home-a .home-spec li { padding: 8px 0; border-color: var(--home-line); }
 #home-a .home-spec li::before { background: #0c7f73; width: 4px; height: 4px; }
 #home-a .home-path .home-btn { margin-top: 10px; padding: 11px 0; border: 0; background: transparent; color: #0c7f73 !important; text-align: left; text-decoration: underline; text-underline-offset: 5px; }
 #home-a .home-path:hover .home-btn { color: #07574e !important; background: transparent; }

@@ -13,6 +13,7 @@ use DOMDocument;
 use DOMXPath;
 use Linker\Commerce\Presentation\LivingProofSurfaces;
 use Linker\Commerce\Tests\TestCase;
+use Linker\Commerce\Tests\Unit\Storefront\EngineeringCopyTest;
 use WP_Mock;
 use WP_Post;
 
@@ -39,6 +40,7 @@ final class LivingProofSurfacesTest extends TestCase {
 		}
 		$page = $this->markup( LivingProofSurfaces::shorts() );
 		$card = '//article[.//strong[text()="Pylontech L260-OMNI"]]';
+		self::assertDoesNotMatchRegularExpression( EngineeringCopyTest::INVENTORY_COPY, $page->evaluate( 'string(.)' ) );
 		self::assertSame( $link, $page->evaluate( 'string(' . $card . '//a/@href)' ) );
 		self::assertSame( $icon, $page->evaluate( 'string(' . $card . '//a)' ) );
 		self::assertSame( $tag, $page->evaluate( 'string(' . $card . '//span[contains(@class, "lp-tag-pill")])' ) );
@@ -78,6 +80,7 @@ final class LivingProofSurfacesTest extends TestCase {
 			$this->destination( $path, 2 === $i ? 'product' : 'page', $i + 1, $lang, $links[ $i ] );
 		}
 		$page = $this->markup( LivingProofSurfaces::tools( array( 'default_step' => (string) $selected ) ) );
+		self::assertDoesNotMatchRegularExpression( EngineeringCopyTest::INVENTORY_COPY, $page->evaluate( 'string(.)' ) );
 		self::assertSame( 2.0, $page->evaluate( 'count(//button[@data-lp-step="' . $selected . '"][@aria-pressed="true"])' ) );
 		self::assertSame( 2.0, $page->evaluate( 'count(//a[@data-lp-tool-url][@href="' . $links[ $selected ] . '"])' ) );
 		self::assertSame( $cta, $page->evaluate( 'string(//a[@data-lp-tool-url][@data-lp-copy="cta"])' ) );

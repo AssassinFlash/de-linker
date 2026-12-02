@@ -252,8 +252,11 @@ final class ContactChannels {
 	 * @param string $label_class Optional class for a responsive or screen-reader label.
 	 */
 	public static function link( string $label = 'WhatsApp', string $message = '', string $classes = '', string $label_class = '' ): string {
-		return '<a class="' . esc_attr( trim( 'linker-whatsapp ' . $classes ) ) . '" href="' . esc_url( self::url( $message ) )
-			. '" target="_blank" rel="noopener noreferrer">' . self::whatsapp_icon()
+		$attrs = '<a class="' . esc_attr( trim( 'linker-whatsapp ' . $classes ) ) . '" href="' . esc_url( self::url( $message ) ) . '" target="_blank" rel="noopener noreferrer"';
+		if ( 'screen-reader-text' === $label_class ) {
+			return $attrs . ' aria-label="' . esc_attr( $label ) . '">' . self::whatsapp_icon() . '</a>';
+		}
+		return $attrs . '>' . self::whatsapp_icon()
 			. ( '' === $label_class ? esc_html( $label ) : '<span class="' . esc_attr( $label_class ) . '">' . esc_html( $label ) . '</span>' ) . '</a>';
 	}
 

@@ -185,7 +185,15 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'seopress_sitemaps_single_url', array( new AnyInstance( PageIndexing::class ), 'sitemap' ), 20, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_titles_desc', array( new AnyInstance( ProductSchema::class ), 'description' ), 45 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_titles_title', array( new AnyInstance( ProductSchema::class ), 'title' ), 45 ); // @phpstan-ignore argument.type
-		WP_Mock::expectFilterAdded( 'seopress_titles_desc', array( new AnyInstance( PageIndexing::class ), 'description' ), 45 ); // @phpstan-ignore argument.type
+		$page_copy_hooks = array(
+			'the_title'                         => array( 'guide_title', 2 ),
+			'seopress_titles_desc'              => array( 'description', 1 ),
+			'seopress_social_og_desc'           => array( 'guide_social_description', 1 ),
+			'seopress_social_twitter_card_desc' => array( 'guide_social_description', 1 ),
+		);
+		foreach ( $page_copy_hooks as $hook => list( $callback, $args ) ) {
+			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( PageIndexing::class ), $callback ), 45, $args ); // @phpstan-ignore argument.type
+		}
 		foreach ( array( 'seopress_social_og_title', 'seopress_social_twitter_card_title', 'seopress_social_og_desc', 'seopress_social_twitter_card_desc' ) as $hook ) {
 			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( ProductSchema::class ), 'social' ), 45 ); // @phpstan-ignore argument.type
 		}

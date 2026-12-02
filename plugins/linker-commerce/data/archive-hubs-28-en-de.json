@@ -172,7 +172,7 @@
           },
           {
             "question": "Can GoodWe single-phase EHA-G20 inverters be specified for German grid-tied installations?",
-            "answer": "No. The six GoodWe EHA-G20 single-phase units (3–10 kW) currently carry no hosted VDE-AR-N 4105 certificate and have no German ZEREZ registration. In addition, models from 5 to 10 kVA exceed Germany's 4.6 kVA single-phase unbalance ceiling. Specify three-phase ETA-G20 or SAJ H2/HS2/HS3 models for German projects."
+            "answer": "The six single-phase GoodWe EHA-G20 models (3–10 kW) have no verified German ZEREZ entry. The 5–10 kVA models also exceed the 4.6 kVA single-phase unbalance limit. For German projects, check the three-phase ETA-G20, SAJ H2, HS2 or HS3 series for the proposed connection."
           },
           {
             "question": "Do all hybrid inverters above 4.2 kW fall under EnWG § 14a controllable-load rules?",
@@ -261,7 +261,7 @@
           },
           {
             "question": "Eignen sich einphasige GoodWe EHA-G20-Geräte für deutsche Netzanschlüsse?",
-            "answer": "Nein. Für die sechs einphasigen EHA-G20-Modelle (3–10 kW) liegen weder VDE-AR-N 4105-Zertifikate noch ZEREZ-Einträge vor; zudem überschreiten Geräte ab 5 kVA die deutsche Schieflastgrenze von 4,6 kVA. Für Projekte in Deutschland empfehlen sich die dreiphasigen Serien ETA-G20 sowie SAJ H2, HS2 oder HS3."
+            "answer": "Für die sechs einphasigen GoodWe EHA-G20-Modelle (3–10 kW) ist kein aktiver deutscher ZEREZ-Eintrag nachgewiesen. Die Modelle mit 5–10 kVA überschreiten zudem die einphasige Schieflastgrenze von 4,6 kVA. Prüfen Sie für deutsche Projekte die dreiphasigen Serien ETA-G20, SAJ H2, HS2 oder HS3 für den vorgesehenen Anschluss."
           },
           {
             "question": "Fallen dreiphasige Hybrid-Wechselrichter über 4,2 kW unter § 14a EnWG?",
@@ -2077,8 +2077,8 @@
             "answer": "No. SAJ ATS1-T63-A uses motor-driven mechanical switching with a 50 ms transfer time across its 63 A three-phase ports. Sensitive IT servers or medical equipment requiring sub-10 ms continuity need a dedicated inline UPS behind the backup circuit."
           },
           {
-            "question": "Which electrical certificates are currently hosted for these four transfer cabinets?",
-            "answer": "GoodWe GW125K-STS-G10 holds a hosted TÜV Rheinland CE LVD certificate (AN 50703461 0001), and SAJ ATS1-T63-A holds a hosted manufacturer EU Declaration of Conformity referencing EN IEC 61439-1:2021. GoodWe GW30K-STS-G10 and GW60K-STS-G10 reference IEC/EN 61439-1/-2 in datasheets with no separate certificate PDF hosted yet."
+            "question": "Which electrical declarations apply to these four transfer cabinets?",
+            "answer": "The GoodWe GW125K-STS-G10 has TÜV Rheinland CE LVD certificate AN 50703461 0001. The SAJ ATS1-T63-A EU declaration of conformity cites EN IEC 61439-1:2021. GoodWe cites IEC 61439-1/-2 and EN 61439-1 in the GW30K-STS-G10 and GW60K-STS-G10 datasheets. Ask us to check the declaration for your project."
           }
         ]
       },
@@ -2142,8 +2142,8 @@
             "answer": "Nein. Die SAJ ATS1-T63-A schaltet mit einem motorischen Antrieb in 50 ms über ihre 63-A-Ports um. Für sensible IT- oder Prozesslasten mit Bedarf unter 10 ms ist eine separate Online-USV nachzuschalten."
           },
           {
-            "question": "Welche Zertifikate sind für die vier Umschaltboxen derzeit hinterlegt?",
-            "answer": "Für den GoodWe GW125K-STS-G10 liegt das TÜV-Rheinland-CE-LVD-Zertifikat AN 50703461 0001 vor, für die SAJ ATS1-T63-A die EU-Konformitätserklärung mit Bezug auf EN IEC 61439-1:2021. Bei GW30K- und GW60K-STS-G10 verweist das Datenblatt auf IEC/EN 61439-1/-2 ohne separates Zertifikats-PDF."
+            "question": "Welche elektrischen Nachweise gelten für die vier Umschaltboxen?",
+            "answer": "Für den GoodWe GW125K-STS-G10 liegt das TÜV-Rheinland-CE-LVD-Zertifikat AN 50703461 0001 vor. Die EU-Konformitätserklärung der SAJ ATS1-T63-A verweist auf EN IEC 61439-1:2021. Bei GW30K- und GW60K-STS-G10 nennt das GoodWe-Datenblatt IEC 61439-1/-2 und EN 61439-1. Auf Anfrage prüfen wir den Nachweis für Ihr Projekt."
           }
         ]
       }
@@ -2308,7 +2308,7 @@
           },
           {
             "question": "Which GoodWe models should NOT be selected for German ZEREZ grid filings?",
-            "answer": "GoodWe EHA-G20 single-phase inverters (GW3K to GW10K-EHA-G20) carry zero hosted grid certificates and zero German ZEREZ registrations, and models from 5 to 10 kVA exceed Germany's 4.6 kVA single-phase unbalance cap. Specify three-phase ETA-G20 for German residential systems."
+            "answer": "The single-phase GW3K to GW10K-EHA-G20 series has no verified German ZEREZ entry. Models rated 5 kVA and above also exceed the 4.6 kVA single-phase unbalance limit. Specify the corresponding three-phase ETA-G20 for a German residential connection."
           },
           {
             "question": "How does Linker support GoodWe warranty and commissioning for European trade partners?",
@@ -2387,7 +2387,7 @@
           },
           {
             "question": "Welche GoodWe-Modelle eignen sich nicht für deutsche ZEREZ-Netzanschlussmeldungen?",
-            "answer": "Die einphasigen Wechselrichter GW3K bis GW10K-EHA-G20 besitzen weder hinterlegte Netzzertifikate noch ZEREZ-Einträge; zudem überschreiten Ausführungen ab 5 kVA die deutsche 4,6-kVA-Schieflastgrenze. Für Deutschland sind die dreiphasigen ETA-G20-Geräte maßgeblich."
+            "answer": "Für die einphasigen Geräte GW3K bis GW10K-EHA-G20 ist kein aktiver deutscher ZEREZ-Eintrag nachgewiesen. Modelle ab 5 kVA überschreiten zudem die Schieflastgrenze von 4,6 kVA. Planen Sie für einen deutschen Hausanschluss einen passenden dreiphasigen ETA-G20 ein."
           },
           {
             "question": "Wie unterstützt Linker bei GoodWe-Inbetriebnahmen und Garantiefällen?",
@@ -2666,8 +2666,8 @@
       "en": {
         "eyebrow": "LIQUID-COOLED C&I BESS CABINET · 125 kW / 260 kWh",
         "h1": "Pylontech",
-        "meta_description": "Pylontech OPTIMUS L260-OMNI 125 kW / 260 kWh liquid-cooled IP55 outdoor C&I storage cabinet with transparent EU certification, ZEREZ status, and customs data.",
-        "hero_lead": "Evaluate the Pylontech OPTIMUS L260-OMNI liquid-cooled commercial battery energy storage cabinet, rated at 125 kW AC (181 A at 400 V, 137.5 kW at 110% overload) and 260 kWh nominal LFP capacity inside a closed IP55 outdoor enclosure. Engineered for industrial peak shaving, EV charging buffers, and multi-cabinet commercial installations, L260-OMNI integrates liquid thermal management and aerosol fire suppression in a 950 × 1,300 × 2,480 mm footprint (2,900 kg net, cabinet dimension listed without external inverter) and scales up to six parallel cabinets (750 kW / 1,560 kWh). In full engineering transparency, hosted documentation currently comprises manufacturer datasheets and the product brochure, with zero third-party grid certificates on site, datasheet notes stating partial certification in progress, and zero German ZEREZ entries as of November 2026—so project-level DSO and OEM certification verification is essential before specifying German grid-tied filings.",
+        "meta_description": "Pylontech OPTIMUS L260-OMNI: 125 kW / 260 kWh liquid-cooled IP55 outdoor C&I cabinet. Compare parallel configurations and grid evidence for your site.",
+        "hero_lead": "Evaluate the Pylontech OPTIMUS L260-OMNI liquid-cooled commercial battery energy storage cabinet, rated at 125 kW AC (181 A at 400 V, 137.5 kW at 110% overload) and 260 kWh nominal LFP capacity inside a closed IP55 outdoor enclosure. Engineered for industrial peak shaving, EV charging buffers, and multi-cabinet commercial installations, L260-OMNI integrates liquid thermal management and aerosol fire suppression in a 950 × 1,300 × 2,480 mm footprint (2,900 kg net, cabinet dimension listed without external inverter) and scales up to six parallel cabinets (750 kW / 1,560 kWh). The L260-OMNI has no verified German ZEREZ-ID. For eligible projects outside Germany, we review the equipment configuration and grid documentation for the connection point.",
         "kpi_pills": [
           {
             "value": "125 kW / 260 kWh",
@@ -2682,8 +2682,8 @@
             "label": "2,900 kg outdoor cabinet"
           },
           {
-            "value": "0 ZEREZ (11/26)",
-            "label": "Verify certs per project"
+            "value": "EU C&I Scope",
+            "label": "Connection-point requirements"
           }
         ],
         "topology_chips": [
@@ -2705,8 +2705,8 @@
         ],
         "faqs": [
           {
-            "question": "Does Pylontech L260-OMNI hold a German ZEREZ-ID or hosted VDE-AR-N 4105/4110 certificates?",
-            "answer": "Not as of November 2026. Hosted files consist of two OEM datasheets and a brochure; the datasheets explicitly mark listed standards with 'Partial application in progress', and the German ZEREZ registry currently shows zero records for L260-OMNI. For immediate German VDE 4105/4110 filings, compare GoodWe GW125/261-ESA-LCN-G10."
+            "question": "What is the German grid-connection status of L260-OMNI?",
+            "answer": "The November 2026 register check found no active German ZEREZ-ID for L260-OMNI. Pylontech marks some certifications as pending in the datasheet. For a German VDE 4105/4110 filing, compare the GoodWe GW125/261-ESA-LCN-G10 against the connection-point requirements."
           },
           {
             "question": "How many L260-OMNI cabinets can operate in parallel for larger industrial sites?",
@@ -2725,8 +2725,8 @@
       "de": {
         "eyebrow": "FLÜSSIGKEITSGEKÜHLTER GEWERBESCHRANKSPEICHER · 125 kW / 260 kWh",
         "h1": "Pylontech",
-        "meta_description": "Pylontech OPTIMUS L260-OMNI 125 kW / 260 kWh flüssigkeitsgekühlter IP55-Gewerbespeicher mit transparenter Zertifikats-, ZEREZ- und EU-Zoll-Einordnung.",
-        "hero_lead": "Prüfen Sie den flüssigkeitsgekühlten Gewerbespeicher Pylontech OPTIMUS L260-OMNI mit 125 kW AC-Nennleistung (181 A bei 400 V, 137,5 kW bei 110 % Überlast) und 260 kWh nominaler LFP-Kapazität in einem geschlossenen IP55-Außengehäuse. Konzipiert für industrielle Lastspitzenkappung, Ladeinfrastruktur-Pufferung und parallele Gewerbesysteme, vereint der L260-OMNI Flüssigkeitskühlung und Aerosol-Brandschutz auf 950 × 1.300 × 2.480 mm Stellmaß (2.900 kg netto; Gehäusemaß laut Datenblatt ohne externen Wechselrichter) und lässt sich bis zu sechs Schränke auf 750 kW / 1.560 kWh erweitern. Für eine belastbare Projektplanung weisen wir transparent aus: Aktuell sind Datenblätter und Produktbroschüre hinterlegt, es liegen noch keine unabhängigen Netzzertifikate vor, das Datenblatt vermerkt laufende Zertifizierungen und im ZEREZ-Register besteht Stand November 2026 kein Eintrag – für deutsche Netzprojekte ist daher eine vorherige Hersteller- und VNB-Klärung zwingend.",
+        "meta_description": "Pylontech OPTIMUS L260-OMNI: 125 kW und 260 kWh im flüssigkeitsgekühlten IP55-Außenschrank. Vergleichen Sie Parallelbetrieb und Netznachweise für Ihr Projekt.",
+        "hero_lead": "Prüfen Sie den flüssigkeitsgekühlten Gewerbespeicher Pylontech OPTIMUS L260-OMNI mit 125 kW AC-Nennleistung (181 A bei 400 V, 137,5 kW bei 110 % Überlast) und 260 kWh nominaler LFP-Kapazität in einem geschlossenen IP55-Außengehäuse. Konzipiert für industrielle Lastspitzenkappung, Ladeinfrastruktur-Pufferung und parallele Gewerbesysteme, vereint der L260-OMNI Flüssigkeitskühlung und Aerosol-Brandschutz auf 950 × 1.300 × 2.480 mm Stellmaß (2.900 kg netto; Gehäusemaß laut Datenblatt ohne externen Wechselrichter) und lässt sich bis zu sechs Schränke auf 750 kW / 1.560 kWh erweitern. Für den L260-OMNI ist keine aktive deutsche ZEREZ-ID nachgewiesen. Für geeignete Projekte außerhalb Deutschlands prüfen wir die Gerätekonfiguration und die Nachweise am jeweiligen Netzanschluss.",
         "kpi_pills": [
           {
             "value": "125 kW / 260 kWh",
@@ -2741,8 +2741,8 @@
             "label": "2.900 kg Außenschrank"
           },
           {
-            "value": "0 ZEREZ (11/26)",
-            "label": "Zertifikatsstand vorab klären"
+            "value": "EU-Gewerbe",
+            "label": "Einsatzgrenzen am Anschlusspunkt"
           }
         ],
         "topology_chips": [
@@ -2764,8 +2764,8 @@
         ],
         "faqs": [
           {
-            "question": "Verfügt der Pylontech L260-OMNI über eine deutsche ZEREZ-ID oder VDE-AR-N 4105/4110-Zertifikate?",
-            "answer": "Stand November 2026 nicht. Auf unserer Website sind zwei Datenblätter und eine Broschüre hinterlegt; das Datenblatt kennzeichnet Normen ausdrücklich mit „Partial application in progress“, und das ZEREZ-Register führt keinen Eintrag. Für sofortige deutsche 4105-/4110-Projekte steht als Alternative der GoodWe GW125/261-ESA-LCN-G10 bereit."
+            "question": "Welcher Netznachweis gilt für den L260-OMNI in Deutschland?",
+            "answer": "Die Prüfung im November 2026 ergab für den L260-OMNI keine aktive deutsche ZEREZ-ID. Das Pylontech-Datenblatt kennzeichnet einzelne Zertifizierungen als beantragt. Für deutsche VDE-4105-/4110-Verfahren können Sie den GoodWe GW125/261-ESA-LCN-G10 anhand des Anschlusspunkts prüfen."
           },
           {
             "question": "Wie viele L260-OMNI-Schränke lassen sich im Gewerbe parallel betreiben?",
@@ -2819,7 +2819,7 @@
         "eyebrow": "THREE-PHASE SYSTEM TELEMETRY METER · 1 ACTIVE SKU",
         "h1": "Chint",
         "meta_description": "Chint DTSU666 three-phase 3P4W DIN-rail smart energy meter (0.25–5(80) A, RS485 Modbus) for SAJ hybrid inverters, zero-export control, and self-consumption telemetry.",
-        "hero_lead": "Equip three-phase hybrid storage installations with the Chint DTSU666 DIN-rail smart energy meter—a compact 4-module (72 × 100 × 65 mm, ~0.33 kg) four-wire (3P4W) instrument engineered for grid-point import/export telemetry, zero-export control, and Solarspitzengesetz active-power capping. Operating across 3 × 220/380 V to 3 × 240/415 V (0.8 Un to 1.15 Un) with 0.25–5(80) A current measurement, −25 to +55 °C rated temperature range, IP20 panel housing, and ≤ 2 W / 10 VA self-consumption, DTSU666 communicates reliably over RS485 Modbus (addresses 1–247) with SAJ HS2, HS3, and compatible three-phase hybrid inverters. It classifies cleanly under EU CN 2026 code 9028 30 19 as non-dangerous goods. While the manufacturer brochure references MID B+D and EN 50470-1/-3, standalone MID certificates are not hosted on site and the meter serves system control exclusively—never replacing the grid operator's revenue billing meter.",
+        "hero_lead": "Equip three-phase hybrid storage installations with the Chint DTSU666 DIN-rail smart energy meter—a compact 4-module (72 × 100 × 65 mm, ~0.33 kg) four-wire (3P4W) instrument engineered for grid-point import/export telemetry, zero-export control, and Solarspitzengesetz active-power capping. Operating across 3 × 220/380 V to 3 × 240/415 V (0.8 Un to 1.15 Un) with 0.25–5(80) A current measurement, −25 to +55 °C rated temperature range, IP20 panel housing, and ≤ 2 W / 10 VA self-consumption, DTSU666 communicates reliably over RS485 Modbus (addresses 1–247) with SAJ HS2, HS3, and compatible three-phase hybrid inverters. It classifies cleanly under EU CN 2026 code 9028 30 19 as non-dangerous goods. The manufacturer brochure cites MID B+D and EN 50470-1/-3. The inverter uses the DTSU666 in its EMS, export-limit and load-control loops. Where billing requires MID evidence, ask us to verify the exact meter variant for the project.",
         "kpi_pills": [
           {
             "value": "3P4W · 80 A",
@@ -2862,7 +2862,7 @@
           },
           {
             "question": "Does Chint DTSU666 replace the utility's official bidirectional billing meter in Germany?",
-            "answer": "No. Even though the manufacturer brochure cites MID B+D and EN 50470-1/-3, standalone MID certificates are not hosted on de-linker.com and grid billing in Germany is legally performed solely by the metering point operator's (Messstellenbetreiber) official revenue meter."
+            "answer": "German grid billing uses the meter specified by the metering point operator. DTSU666 is designed for inverter EMS, export-limit and load-control loops. The manufacturer brochure cites MID B+D and EN 50470-1/-3. Where billing requires MID evidence, ask us to check the meter variant and its declaration for that use."
           },
           {
             "question": "What are the electrical limits and self-consumption of Chint DTSU666?",
@@ -2878,7 +2878,7 @@
         "eyebrow": "DREIPHASIGER SYSTEM-ENERGIEZÄHLER · 1 AKTIVES MODELL",
         "h1": "Chint",
         "meta_description": "Chint DTSU666 dreiphasiger 3P4W-Hutschienen-Energiezähler (0,25–5(80) A, RS485 Modbus) für SAJ-Hybrid-Wechselrichter, Nulleinspeisung und Eigenverbrauchsregelung.",
-        "hero_lead": "Rüsten Sie dreiphasige Hybrid-Speichersysteme mit dem Hutschienen-Energiezähler Chint DTSU666 aus – einem kompakten 4-TE-Messgerät (72 × 100 × 65 mm, ca. 0,33 kg) für Vierleiternetze (3P4W), ausgelegt auf Netzpunkt-Telemetrie, Nulleinspeisung und dynamische 60-%-Begrenzung nach Solarspitzengesetz. Mit einem Nennspannungsbereich von 3 × 220/380 V bis 3 × 240/415 V (0,8 bis 1,15 Un), 0,25–5(80) A Strommessung, −25 bis +55 °C Betriebstemperatur, Schutzart IP20 und ≤ 2 W / 10 VA Eigenverbrauch kommuniziert der DTSU666 stabil per RS485 Modbus (Adressen 1–247) mit SAJ HS2, HS3 und kompatiblen dreiphasigen Hybrid-Wechselrichtern. Zollrechtlich ist das Gerät als kein Gefahrgut unter EU-KN 9028 30 19 eingeordnet. Obwohl die Herstellerbroschüre MID B+D und EN 50470-1/-3 nennt, sind auf der Website keine separaten MID-Zertifikate hinterlegt; der Zähler dient ausschließlich der Anlagenregelung und ersetzt keinen Abrechnungszähler des Messstellenbetreibers.",
+        "hero_lead": "Rüsten Sie dreiphasige Hybrid-Speichersysteme mit dem Hutschienen-Energiezähler Chint DTSU666 aus – einem kompakten 4-TE-Messgerät (72 × 100 × 65 mm, ca. 0,33 kg) für Vierleiternetze (3P4W), ausgelegt auf Netzpunkt-Telemetrie, Nulleinspeisung und dynamische 60-%-Begrenzung nach Solarspitzengesetz. Mit einem Nennspannungsbereich von 3 × 220/380 V bis 3 × 240/415 V (0,8 bis 1,15 Un), 0,25–5(80) A Strommessung, −25 bis +55 °C Betriebstemperatur, Schutzart IP20 und ≤ 2 W / 10 VA Eigenverbrauch kommuniziert der DTSU666 stabil per RS485 Modbus (Adressen 1–247) mit SAJ HS2, HS3 und kompatiblen dreiphasigen Hybrid-Wechselrichtern. Zollrechtlich ist das Gerät als kein Gefahrgut unter EU-KN 9028 30 19 eingeordnet. Die Herstellerbroschüre nennt MID B+D und EN 50470-1/-3. Für Anlagenregelung und Einspeisebegrenzung bindet der Wechselrichter den DTSU666 in sein Energiemanagement ein. Für die Abrechnung prüfen wir die konkrete Zählervariante und die MID-Nachweise projektbezogen.",
         "kpi_pills": [
           {
             "value": "3P4W · 80 A",
@@ -2921,7 +2921,7 @@
           },
           {
             "question": "Ersetzt der Chint DTSU666 den offiziellen Zweirichtungszähler des Messstellenbetreibers?",
-            "answer": "Nein. Auch wenn die Herstellerbroschüre MID B+D und EN 50470-1/-3 anführt, liegen auf de-linker.com keine separaten MID-Zertifikate vor, und die gesetzliche Energieabrechnung erfolgt in Deutschland ausschließlich über den Zähler des zuständigen Messstellenbetreibers."
+            "answer": "Für die Netzabrechnung ist der offizielle Zähler des zuständigen Messstellenbetreibers maßgeblich. Der DTSU666 ist für Wechselrichter-EMS, Einspeisebegrenzung und Lastregelung vorgesehen. Die Herstellerbroschüre nennt MID B+D und EN 50470-1/-3. Für abrechnungsrelevante Messungen prüfen wir die Zählervariante und die erforderlichen MID-Nachweise projektbezogen."
           },
           {
             "question": "Welche elektrischen Eckdaten und Verlustleistungen hat der Chint DTSU666?",

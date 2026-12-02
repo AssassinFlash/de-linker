@@ -8,6 +8,7 @@
 declare( strict_types = 1 );
 
 use Linker\Commerce\Presentation\ComplianceHubPage;
+use Linker\Commerce\Presentation\CompatibilityMatrixPage;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Presentation\DirectInquiryLink;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
@@ -36,7 +37,7 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 		</div>
 		<div class="lk-brand-compat-hardware">
 			<?php foreach ( $hardware as $item ) : ?>
-				<a href="<?php echo esc_url( $item['url'] ); ?>"><img src="<?php echo esc_url( $item['photo'] ); ?>" width="112" height="112" alt="<?php echo esc_attr( $item['name'] ); ?>"><span><?php echo esc_html( $item['model'] ); ?></span></a>
+				<a href="<?php echo esc_url( $item['url'] ); ?>"><img src="<?php echo esc_url( $item['thumb_url'] ); ?>" width="112" height="112" alt="" loading="lazy" decoding="async"><span><?php echo esc_html( $item['model'] ); ?></span></a>
 			<?php endforeach; ?>
 		</div>
 	</header>
@@ -57,7 +58,7 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 		<dl><?php foreach ( $edition['rows'] as $row ) : ?>
 			<div><dt><?php echo esc_html( $row[0] ); ?></dt><dd><?php echo esc_html( $row[1] ); ?></dd></div>
 		<?php endforeach; ?></dl>
-		<p><?php esc_html_e( 'Country-specific grid PDFs hosted here: Austria (AT) 0, Switzerland (CH) 0, Denmark (DK) 0.', 'linker-commerce' ); ?></p>
+		<p><?php esc_html_e( 'Country-specific grid declarations for Austria (AT), Switzerland (CH), and Denmark (DK) are verified per connection point upon quotation request.', 'linker-commerce' ); ?></p>
 	</section>
 	<?php echo $tables; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Cells and links escaped by CompatibilityMatrixPage. ?>
 	<?php if ( $pdfs ) : ?>
@@ -72,7 +73,10 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 	<?php if ( $models ) : ?>
 		<details class="lk-matrix-details lk-brand-compat-models"><summary><?php esc_html_e( 'Models in this reference', 'linker-commerce' ); ?> (<?php echo count( $models ); ?>)</summary><ul>
 		<?php foreach ( $models as $item ) : ?>
-			<li><a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['name'] ); ?></a></li>
+			<li>
+				<?php echo CompatibilityMatrixPage::thumbnail( $item['thumb_url'], 44 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped decorative attachment. ?>
+				<a class="lk-model-card-link" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['name'] ); ?></a>
+			</li>
 		<?php endforeach; ?>
 		</ul></details>
 	<?php endif; ?>

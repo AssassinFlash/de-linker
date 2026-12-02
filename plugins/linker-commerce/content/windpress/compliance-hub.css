@@ -15,7 +15,7 @@
 .lk-ch-page :is(h1,h2,h3,p,ol,ul) { margin: 0; }
 .lk-ch-page > *, .lk-ch-page section, .lk-ch-page article { min-width: 0; }
 .lk-ch-page h1 { max-width: 55rem; font-size: clamp(2.05rem, 4.5vw, 4rem); line-height: 1.09; font-weight: 700; letter-spacing: -.045em; overflow-wrap: break-word; }
-.lk-ch-page section > h2 { margin-bottom: 18px; font-size: clamp(1.32rem, 2.5vw, 2.05rem); line-height: 1.25; letter-spacing: -.028em; }
+.lk-ch-page section > h2 { margin-bottom: 24px; font-size: clamp(1.32rem, 2.5vw, 2.05rem); line-height: 1.25; letter-spacing: -.028em; }
 .lk-ch-page h3 { font-size: 1.05rem; line-height: 1.4; }
 .lk-ch-page a { color: #075f56; text-decoration: none; }
 .lk-ch-page :is(a,summary,.lk-ch-table-scroll):focus-visible { outline: 2px solid var(--ch-accent); outline-offset: 2px; }
@@ -74,10 +74,14 @@
 .lk-ch-models,.lk-ch-pdfs { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,220px),1fr)); gap: 12px; }
 .lk-ch-models article { display: grid; grid-template-columns: 80px minmax(0,1fr); align-items: center; gap: 12px; padding: 12px; }
 .lk-ch-models article > .lk-ch-status { grid-column: 1/-1; }
-.lk-ch-photo { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 12px; background: radial-gradient(ellipse at 50% 82%,rgba(21,53,47,.16),transparent 64%),#f6f8fa; }
-.lk-ch-photo img { width: 80px; height: 80px; object-fit: contain; padding: 10px; }
+.lk-ch-photo { display: grid; place-items: center; width: 80px; height: 80px; border: 1px solid rgb(12 30 23 / 12%); border-radius: 12px; background: #fff; }
+.lk-ch-photo img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
 .lk-ch-models small { display: block; line-height: 1.2; }
 .lk-ch-models a { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; font-weight: 650; font-size: .91rem; }
+.lk-ch-table-model { display: inline-flex; align-items: center; gap: 8px; }
+.lk-ch-row-thumb { flex: none; box-sizing: border-box; width: 40px; height: 40px; padding: 3px; object-fit: contain; border: 1px solid rgb(12 30 23 / 12%); border-radius: 9px; background: white; }
+.lk-ch-model-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-block-start: auto; }
+.lk-ch-model-actions .lk-quote-pill { flex: 1; }
 .lk-ch-pdfs a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--ch-line); border-radius: 12px; background: white; font-size: .87rem; }
 .lk-ch-pdfs a:hover { background: #f1f9f8; border-color: var(--ch-accent); }
 .lk-ch-pdfs small { white-space: nowrap; font-family: ui-monospace,monospace; }

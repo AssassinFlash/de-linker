@@ -452,6 +452,11 @@
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 2.5rem 1.25rem;
 }
+@media (min-width: 1181px) {
+	#linker-products .product-grid:has(> :nth-child(4):last-child) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
 @media (max-width: 1180px) {
 	#linker-products .product-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1196,6 +1201,11 @@ body .sf-compare .sf-compare-head h1 {
 	font-size: 14px;
 	text-align: start;
 }
+.sf-compare-table :is(th, td),
+#linker-compare .linker-compare-table :is(th, td) {
+	text-align: start;
+	vertical-align: top;
+}
 .sf-compare-table th,
 .sf-compare-table td,
 #linker-compare .linker-compare-cell {
@@ -1203,7 +1213,6 @@ body .sf-compare .sf-compare-head h1 {
 	max-width: 18rem;
 	padding: 12px 16px;
 	border-top: 1px solid var(--sf-line);
-	vertical-align: top;
 }
 .sf-compare-table thead th:first-child,
 .sf-compare-table tbody th,

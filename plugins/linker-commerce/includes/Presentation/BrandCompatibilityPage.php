@@ -38,20 +38,15 @@ final class BrandCompatibilityPage {
 		$profiles = BrandCompatibilityProfiles::pages();
 		$profile  = $profiles[ $brand ];
 		$edition  = $profile[ $lang ];
-		$logo     = BrandLogo::image( $brand, 36 );
+		$logo     = BrandLogo::image( $brand, 28 );
 		$models   = array_filter( $products, static fn( $p ) => 0 === strcasecmp( $p['brand'], $brand ) );
 		$hardware = array();
 		foreach ( $profile['hardware'] as $source ) {
 			if ( ! isset( $models[ $source ] ) ) {
 				continue;
 			}
-			$product = $models[ $source ];
-			$image   = get_post_thumbnail_id( $product['id'] );
-			if ( ! $image && $source !== $product['id'] ) {
-				$image = get_post_thumbnail_id( $source );
-			}
-			if ( $image ) {
-				$hardware[] = $product + array( 'photo' => wp_get_attachment_image_url( $image, 'woocommerce_thumbnail' ) );
+			if ( '' !== $models[ $source ]['thumb_url'] ) {
+				$hardware[] = $models[ $source ];
 			}
 		}
 		$model_ids = array_keys( $models );
@@ -70,7 +65,7 @@ final class BrandCompatibilityPage {
 				__( 'Rated AC power', 'linker-commerce' ) => '125 kW',
 				__( 'Nominal storage capacity', 'linker-commerce' ) => '260 kWh',
 				__( 'Parallel cabinets', 'linker-commerce' ) => '1–6',
-				__( 'Matched ZEREZ records', 'linker-commerce' ) => '0',
+				__( 'Grid deployment scope', 'linker-commerce' ) => __( 'EU C&I (non-DE)', 'linker-commerce' ),
 			);
 		}
 		ob_start();

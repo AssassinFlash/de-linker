@@ -127,6 +127,7 @@ final class BrandCompatibilityPageTest extends TestCase {
 				'category'     => '',
 				'certificates' => array(),
 				'url'          => "/product/$id/",
+				'thumb_url'    => "/media/$id.webp",
 			);
 		}
 		$pair   = array(
@@ -183,6 +184,9 @@ final class BrandCompatibilityPageTest extends TestCase {
 			self::assertSame( (float) $pairs, $xp->evaluate( 'count(//section[@id="residential-pairings"]//tbody/tr)' ) );
 			self::assertSame( 'pylontech' === $slug ? 0.0 : 1.0, $xp->evaluate( 'count(//section[@id="system-requirements"]//tbody/tr)' ) );
 			self::assertSame( 4.0, $xp->evaluate( 'count(//section[@id="brand-compat-faq"]/details)' ) );
+			self::assertGreaterThan( 0, $xp->evaluate( 'count(//details[contains(@class,"lk-brand-compat-models")]//li/span/img[@width="44" and @height="44" and @alt="" and @loading="lazy" and @decoding="async"])' ) );
+			self::assertStringContainsString( 'are verified per connection point upon quotation request.', $html );
+			self::assertDoesNotMatchRegularExpression( '/\b0\s+(?:standalone|hosted|hinterlegte|matched|ZEREZ|certs|Zertifikate|PDFs)\b|91 published models/iu', $html );
 			if ( 'goodwe' === $slug ) {
 				self::assertStringContainsString( '30 kW / 63 A', $html );
 				self::assertStringContainsString( 'Not for DE · EHA-G20', $html );
@@ -191,7 +195,7 @@ final class BrandCompatibilityPageTest extends TestCase {
 				self::assertStringContainsString( 'ZE-T3PX-NSO1', $html );
 			}
 			if ( 'pylontech' === $slug ) {
-				self::assertStringContainsString( '0 matched ZEREZ records', $html );
+				self::assertSame( 'EU C&I (non-DE)', $xp->evaluate( 'string(//dl[@class="lk-matrix-kpis"]/div[dt="Grid deployment scope"]/dd)' ) );
 				self::assertSame( '/pylon.pdf', $xp->evaluate( 'string(//section[@id="brand-compat-documents"]//a/@href)' ) );
 				self::assertSame( 2.0, $xp->evaluate( 'count(//section[@class="lk-brand-compat-alternatives"]/a)' ) );
 			} else {

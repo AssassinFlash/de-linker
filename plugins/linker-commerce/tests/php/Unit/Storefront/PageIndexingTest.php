@@ -7,6 +7,7 @@
 
 namespace Linker\Commerce\Tests\Unit\Storefront;
 
+use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Storefront\PageIndexing;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
@@ -264,6 +265,33 @@ final class PageIndexingTest extends TestCase {
 		$meta = $doc->getElementsByTagName( 'meta' )->item( 1 );
 		$this->assertInstanceOf( \DOMElement::class, $meta );
 		$this->assertSame( '3–125 kW Hybrid & String Solar Inverters – Page 2 | Linker', $meta->getAttribute( 'content' ) );
+	}
+
+	/** The country guide's current edition controls both metadata representations. */
+	public function test_country_guide_summary_replaces_stored_search_and_social_values(): void {
+		$guide = ComplianceHubs::definitions()['de-at-ch-dk-compliance-boundaries']['de'];
+		$post  = new WP_Post(
+			(object) array(
+				'post_type'    => 'page',
+				'post_name'    => $guide['slug'],
+				'post_content' => $guide['content'],
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
+		WP_Mock::userFunction( 'get_post' )->with( 99 )->andReturn( $post );
+		$policy = new PageIndexing();
+		$this->assertSame( $guide['seo_desc'], $policy->description( 'Stored summary' ) );
+		$this->assertSame( $guide['seo_desc'], $policy->guide_social_description( 'Stored summary' ) );
+		$doc = new \DOMDocument();
+		$doc->loadHTML( '<meta charset="utf-8">' . $policy->guide_social_description( '<meta name="twitter:description" content="Stored summary">' ) );
+		$tag = $doc->getElementsByTagName( 'meta' )->item( 1 );
+		$this->assertInstanceOf( \DOMElement::class, $tag );
+		$this->assertSame( 'twitter:description', $tag->getAttribute( 'name' ) );
+		$this->assertSame( $guide['seo_desc'], $tag->getAttribute( 'content' ) );
+		$this->assertSame( $guide['title'], $policy->guide_title( 'DE / AT / CH / DK Netzregeln', 99 ) );
+		$post->post_content = 'A different page.';
+		$this->assertNull( PageIndexing::guide_copy( $post ) );
+		$this->assertSame( 'DE / AT / CH / DK Termine', $policy->guide_title( 'DE / AT / CH / DK Termine', 99 ) );
 	}
 
 	/** Published hub copy also replaces a non-empty SEOPress category description. */

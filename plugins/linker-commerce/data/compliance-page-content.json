@@ -21,14 +21,14 @@
         "slug": "zerez-id-nelev",
         "title": "ZEREZ-ID Verification & Active Lineup Certificate Hub",
         "seo_title": "ZEREZ-ID Verification & NELEV § 4 Certificate Hub | Linker",
-        "seo_desc": "Verified German ZEREZ-ID (NELEV § 4) matrix for 12 active GoodWe, SAJ, and Pylontech grid-tied series with hosted VDE-AR-N 4105/4110 PDFs and exact gaps.",
+        "seo_desc": "German ZEREZ IDs under NELEV § 4, VDE-AR-N 4105/4110 certificates and connection-point requirements for GoodWe, SAJ and Pylontech inverter and storage systems.",
         "content": "[linker_eu_grid_compliance_hub topic=\"zerez-id-nelev-4\"]"
       },
       "de": {
         "slug": "zerez-id-nelev",
         "title": "ZEREZ-ID-Prüfzentrum & Zertifikats-Matrix aktiver Geräteserien",
         "seo_title": "ZEREZ-ID-Prüfung & NELEV § 4 Zertifikats-Matrix | Linker",
-        "seo_desc": "Geprüfte ZEREZ-ID-Matrix (NELEV § 4) für 12 aktive GoodWe-, SAJ- und Pylontech-Serien mit hinterlegten VDE-AR-N-4105/4110-PDFs und klaren Grenzen.",
+        "seo_desc": "ZEREZ-IDs nach NELEV § 4, VDE-AR-N-4105/4110-Zertifikate und Nachweisstatus für GoodWe-, SAJ- und Pylontech-Geräte am deutschen Netzanschlusspunkt.",
         "content": "[linker_eu_grid_compliance_hub topic=\"zerez-id-nelev-4\"]"
       }
     },
@@ -67,16 +67,16 @@
     "de-at-ch-dk-compliance-boundaries": {
       "en": {
         "slug": "de-at-ch-dk-boundaries",
-        "title": "DE / AT / CH / DK Grid Compliance, Customs (CN 2026) & Honest Certificate Boundaries",
+        "title": "DE / AT / CH / DK Grid Compliance & CN 2026 Scope",
         "seo_title": "DE / AT / CH / DK Grid Compliance & EU CN 2026 Hub | Linker",
-        "seo_desc": "Honest DE/AT/CH/DK grid compliance boundaries (AT/CH/DK: 0 hosted country PDFs), Swiss BAZG/INOBAT notes, and EU CN 2026 & ADR codes across 91 active SKUs.",
+        "seo_desc": "DE/AT/CH/DK grid compliance boundaries, project-specific TOR/NA-EEA/Energinet checks, Swiss BAZG/INOBAT notes, and EU CN 2026 & ADR classifications.",
         "content": "[linker_eu_grid_compliance_hub topic=\"de-at-ch-dk-compliance-boundaries\"]"
       },
       "de": {
         "slug": "de-at-ch-dk-abgrenzung",
-        "title": "DE / AT / CH / DK Netzkonformität, EU-KN 2026 & ehrliche Zertifikatsgrenzen",
+        "title": "DE / AT / CH / DK Netzkonformität & EU-KN 2026",
         "seo_title": "DE / AT / CH / DK Netzregeln & EU-KN 2026 Matrix | Linker",
-        "seo_desc": "Ehrliche DE/AT/CH/DK-Abgrenzung (AT/CH/DK: 0 gehostete Länder-PDFs), Schweizer BAZG/INOBAT-Hinweise sowie EU-KN-2026- und ADR-Codes für 91 aktive Modelle.",
+        "seo_desc": "DE/AT/CH/DK-Netzkonformität, projektbezogene TOR-/NA-EEA-/Energinet-Prüfung, Schweizer BAZG/INOBAT-Hinweise sowie EU-KN-2026- und ADR-Klassifizierung.",
         "content": "[linker_eu_grid_compliance_hub topic=\"de-at-ch-dk-compliance-boundaries\"]"
       }
     }
@@ -147,8 +147,8 @@
           "answer": "The evidence route also depends on connection voltage, cumulative installed active power, agreed export and the protection concept. Eligible installations can use the simplified procedure under § 2(4) NELEV."
         },
         {
-          "question": "Which country-specific PDFs are available for Austria, Switzerland and Denmark?",
-          "answer": "This collection currently has no country-specific PDF for any of those three markets. The local network operator determines the evidence for the exact model and firmware at the proposed connection point."
+          "question": "Which declarations apply to a project in Austria, Switzerland or Denmark?",
+          "answer": "The local network operator sets the evidence requirements for the exact model and firmware at the connection point. We review the Austrian TOR documentation, Swiss NA/EEA-NE7 or Danish GPD and Energinet requirements for your project."
         }
       ],
       "checklist": [
@@ -234,8 +234,8 @@
           "answer": "Der Nachweisweg hängt auch von Anschlussspannung, installierter Gesamtwirkleistung, vereinbarter Einspeiseleistung und Schutzkonzept ab. Unter den Voraussetzungen von § 2 Abs. 4 NELEV ist ein vereinfachter Nachweis möglich."
         },
         {
-          "question": "Welche Länder-PDFs liegen für Österreich, die Schweiz und Dänemark vor?",
-          "answer": "Für diese drei Märkte liegt in dieser Sammlung derzeit kein länderspezifisches PDF vor. Der zuständige Netzbetreiber legt die Nachweise für Gerätemodell, Firmware und vorgesehenen Netzanschluss fest."
+          "question": "Welche Ländernachweise brauchen Sie für Österreich, die Schweiz oder Dänemark?",
+          "answer": "Der zuständige Netzbetreiber legt die Nachweise für Modell und Firmware am Anschlusspunkt fest. Wir prüfen projektbezogen die österreichischen TOR-Unterlagen, die Schweizer NA/EEA-NE7 oder die dänischen GPD-/Energinet-Anforderungen."
         }
       ],
       "checklist": [
@@ -579,7 +579,7 @@
         "faqs": {
           "0": {
             "question": "Which evidence is needed for an Austrian or Danish connection?",
-            "answer": "The local network operator applies the national rules to the exact equipment and settings. Check the Austrian TOR documentation or the Danish inverter and storage lists, and agree any supplementary evidence for the site. This collection contains no country-specific PDF for Austria, Switzerland or Denmark."
+            "answer": "The local network operator applies the national rules to the exact equipment and settings. Check the Austrian TOR documentation or the Danish inverter and storage lists, and agree any supplementary evidence for the site. For Austria, Switzerland and Denmark, we review the model-specific declarations for the proposed connection point on project inquiry."
           },
           "1": {
             "question": "What else needs to be checked for a Swiss storage project?",
@@ -647,7 +647,7 @@
         "faqs": {
           "0": {
             "question": "Welche Nachweise sind für einen österreichischen oder dänischen Anschluss erforderlich?",
-            "answer": "Der örtliche Netzbetreiber beurteilt Gerät und Einstellungen nach den nationalen Anschlussregeln. Prüfen Sie die österreichischen TOR-Unterlagen beziehungsweise die dänischen Wechselrichter- und Speicherlisten und stimmen Sie ergänzende Nachweise ab. Für Österreich, die Schweiz und Dänemark enthält diese Sammlung keine Länder-PDFs."
+            "answer": "Der örtliche Netzbetreiber beurteilt Gerät und Einstellungen nach den nationalen Anschlussregeln. Prüfen Sie die österreichischen TOR-Unterlagen beziehungsweise die dänischen Wechselrichter- und Speicherlisten und stimmen Sie ergänzende Nachweise ab. Für Österreich, die Schweiz und Dänemark prüfen wir die Gerätenachweise bei einer Projektanfrage am vorgesehenen Anschlusspunkt."
           },
           "1": {
             "question": "Was ist bei einem Schweizer Speicherprojekt zusätzlich zu prüfen?",

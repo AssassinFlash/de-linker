@@ -2268,6 +2268,19 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertStringContainsString( 'href="/bc2/">BC2</a>', $html );
 		$this->assertStringContainsString( 'href="#pdp-pairing-note-1"', $html );
 		$this->assertSame( 1, substr_count( $html, 'Use the specified control unit.' ) );
+		$row['product_id'] = 77;
+		WP_Mock::userFunction( 'get_the_post_thumbnail' )->with(
+			77,
+			'woocommerce_thumbnail',
+			array(
+				'alt'      => '',
+				'loading'  => 'lazy',
+				'decoding' => 'async',
+			)
+		)
+			->andReturn( '<img src="/b2.jpg" alt="" loading="lazy" decoding="async">' );
+		$with_image = ProductShortcodes::pairings_table( array( $row ) );
+		$this->assertStringContainsString( '<th scope="row"><span class="pdp-pairing-media"><img src="/b2.jpg"', $with_image );
 	}
 
 

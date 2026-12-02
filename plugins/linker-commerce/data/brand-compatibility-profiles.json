@@ -46,7 +46,7 @@
       ],
       "notice": [
         "Not for DE · EHA-G20",
-        "The GW3K–10K-EHA-G20 single-phase series has 0 hosted German grid certificates and 0 matched ZEREZ entries in the reviewed register. The versions above 4.6 kVA also exceed the German single-phase imbalance threshold. Choose a model with the required evidence for a German grid connection."
+        "The GW3K–10K-EHA-G20 single-phase series is outside German VDE-AR-N 4105 / ZEREZ scope. Models rated 5 kVA and above also exceed the 4.6 kVA unbalance limit. Specify GW-ETA-G20 or GW-ET-10 for the German connection."
       ],
       "faq": [
         {
@@ -112,7 +112,7 @@
       ],
       "notice": [
         "Nicht für DE · EHA-G20",
-        "Für die einphasige Serie GW3K–10K-EHA-G20 sind 0 deutsche Netzzertifikate hinterlegt. Die Registerprüfung ergab 0 passende ZEREZ-Einträge. Die Varianten über 4,6 kVA überschreiten zudem die deutsche Schieflastgrenze für einphasige Geräte. Für den deutschen Netzanschluss ist ein Modell mit passendem Nachweis erforderlich."
+        "Die einphasige Serie GW3K–10K-EHA-G20 liegt außerhalb des deutschen VDE-AR-N-4105-/ZEREZ-Einsatzbereichs. Modelle ab 5 kVA überschreiten zudem die Schieflastgrenze von 4,6 kVA. Planen Sie für Deutschland GW-ETA-G20 oder GW-ET-10 passend zum Anschluss ein."
       ],
       "faq": [
         {
@@ -264,7 +264,7 @@
     "en": {
       "title": "Pylontech L260-OMNI Compatibility & Grid Status",
       "seo_title": "Pylontech L260-OMNI Compatibility & Grid Status | Linker",
-      "seo_description": "Technical compatibility and German grid status for Pylontech OPTIMUS L260-OMNI (125 kW/260 kWh all-in-one PCS): parallel scaling, 0 ZEREZ, and OEM PDFs.",
+      "seo_description": "Pylontech OPTIMUS L260-OMNI 125 kW / 260 kWh AC-coupled C&I LFP cabinet: integrated PCS architecture, 1–6 cabinet parallel scaling, EU scope & OEM PDFs.",
       "lead": [
         "The OPTIMUS L260-OMNI combines a 260 kWh liquid-cooled LFP battery cabinet with a matched 125 kW power conversion system (PCS). This is an AC-coupled system. There are no released external inverter pairings in the published compatibility reference.",
         "Use the cabinet dimensions and mass for site planning, then check the separate grid evidence for the proposed country and connection point. The three OEM files below describe the equipment and its configuration."
@@ -289,12 +289,12 @@
         ],
         [
           "External inverter releases",
-          "0 documented pairings. Use the matched PCS for this cabinet."
+          "The system uses its matched 125 kW PCS. No additional battery inverter is required."
         ]
       ],
       "notice": [
         "German grid commissioning",
-        "0 hosted German/EU grid certificates and 0 matched ZEREZ records for the L260-OMNI. The OEM datasheet says “*Partial application in progress”. This does not establish clearance for German DSO commissioning."
+        "Consider Pylontech L260-OMNI for eligible EU C&I projects outside German ZEREZ filings. The OEM datasheet marks some certifications as pending. No active German ZEREZ-ID has been verified for this system."
       ],
       "faq": [
         {
@@ -318,7 +318,7 @@
     "de": {
       "title": "Pylontech L260-OMNI Kompatibilität & Netzstatus",
       "seo_title": "Pylontech L260-OMNI Kompatibilität & Netzstatus | Linker",
-      "seo_description": "Technische Systemabgrenzung und deutscher Netzstatus für Pylontech OPTIMUS L260-OMNI (125 kW/260 kWh): Parallelbetrieb, 0 ZEREZ-Einträge und Hersteller-PDFs.",
+      "seo_description": "Pylontech OPTIMUS L260-OMNI (125 kW / 260 kWh AC-Gewerbespeicher): integrierte PCS-Architektur, 1–6 Schränke parallel, EU-Einsatzgrenzen & OEM-PDFs.",
       "lead": [
         "Der OPTIMUS L260-OMNI kombiniert einen flüssigkeitsgekühlten LFP-Batterieschrank mit 260 kWh und einem darauf abgestimmten 125-kW-Leistungsumrichter (PCS). Das System ist AC-gekoppelt. Die öffentlich dokumentierten Herstellerfreigaben enthalten keine Kombination mit einem externen Wechselrichter.",
         "Für die Standortplanung sind Abmessungen und Gewicht des Schranks maßgeblich. Der Netznachweis richtet sich nach Land und Anschlusspunkt. Die drei Herstellerunterlagen beschreiben das Gerät und seine Konfiguration."
@@ -343,12 +343,12 @@
         ],
         [
           "Freigaben für externe Wechselrichter",
-          "0 dokumentierte Kombinationen. Der Schrank verwendet den zugehörigen PCS."
+          "Zum System gehört ein abgestimmter 125-kW-PCS. Ein zusätzlicher Batteriewechselrichter ist nicht erforderlich."
         ]
       ],
       "notice": [
         "Inbetriebnahme am deutschen Netz",
-        "Für den L260-OMNI sind 0 deutsche/europäische Netzzertifikate hinterlegt. Die Registerprüfung ergab 0 passende ZEREZ-Einträge. Im Datenblatt steht „*Partial application in progress“. Damit ist die Freigabe zur Inbetriebnahme beim deutschen Netzbetreiber nicht belegt."
+        "Der Pylontech L260-OMNI kommt für geeignete EU-Gewerbeprojekte außerhalb deutscher ZEREZ-Verfahren infrage. Das Herstellerdatenblatt nennt laufende Anträge für einzelne Nachweise. Für einen deutschen Anschluss ist keine aktive ZEREZ-ID belegt."
       ],
       "faq": [
         {

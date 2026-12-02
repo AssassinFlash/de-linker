@@ -63,6 +63,7 @@ final class CompatibilityMatrixPageTest extends TestCase {
 			$products[ $id ] = array(
 				'name'         => $model,
 				'url'          => 'https://linker.test/product/' . $id,
+				'thumb_url'    => 1 === $id ? '/media/inverter.webp' : '',
 				'application'  => 5 === $id ? 'commercial' : 'home',
 				'brand'        => 1 === $id ? 'SAJ' : 'GoodWe',
 				'series'       => 1 === $id ? 'SAJ H2' : 'GoodWe BAT-C',
@@ -152,6 +153,8 @@ final class CompatibilityMatrixPageTest extends TestCase {
 		$this->assertStringNotContainsString( 'Battery B', (string) $xpath->evaluate( 'string(//section[@id="residential-pairings"])' ) );
 		$this->assertStringContainsString( 'Battery B', (string) $xpath->evaluate( 'string(//section[@id="not-released-boundaries"])' ) );
 		$this->assertStringContainsString( 'SAJ H2 × GoodWe BAT-C', $html );
+		$this->assertSame( '/media/inverter.webp', $xpath->evaluate( 'string((//section[@id="residential-pairings"]//span[@class="lk-compat-thumb"]/img[@alt="" and @width="36" and @height="36" and @loading="lazy" and @decoding="async"])[1]/@src)' ) );
+		$this->assertStringNotContainsString( '<img src=""', $html );
 		$this->assertStringNotContainsString( 'GoodWe GoodWe', $html );
 		$this->assertStringNotContainsString( 'SAJ SAJ', $html );
 		$this->assertStringContainsString( 'Controller', (string) $xpath->evaluate( 'string(//section[@id="residential-pairings"])' ) );

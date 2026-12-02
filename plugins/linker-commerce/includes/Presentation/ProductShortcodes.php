@@ -990,12 +990,10 @@ final class ProductShortcodes {
 				$html .= '<a href="' . esc_url( $this->term_link( $category ) ) . '">' . esc_html( $this->category_crumb_name( $category ) ) . '</a>';
 			}
 		}
-		if ( 'utility' === $scope ) {
-			$html .= '<a href="' . esc_url( PageUrls::page( 'solution-configurator' ) ) . '">' . esc_html__( 'Solution Configurator', 'linker-commerce' ) . '</a>';
-		}
 		$capability = PageUrls::translated( 'about/capability' );
 		if ( '' !== $capability ) {
-			$html .= '<a href="' . esc_url( $capability ) . '">' . esc_html__( 'See how Linker handles pre-delivery checks, certificates, and project supply from Barleben →', 'linker-commerce' ) . '</a>';
+			$label = __( 'See how Linker handles pre-delivery checks, certificates, and project supply from Barleben →', 'linker-commerce' );
+			$html .= '<a href="' . esc_url( $capability ) . '">' . esc_html( str_replace( ' →', '', $label ) ) . '</a>';
 		}
 		foreach ( ComplianceHubs::links( array( 'enwg-14a-solarspitzengesetz', 'vde-ar-n-4105-vs-4110', 'zerez-id-nelev-4' ), Materials::locale() ) as $link ) {
 			$html .= '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
@@ -1006,13 +1004,26 @@ final class ProductShortcodes {
 	/**
 	 * Print a list of models with their current ratings.
 	 *
-	 * @param list<array{id:int,name:string,url:string,rating:string}> $rows Model links.
-	 * @param int                                                      $current Current PDP, if any.
+	 * @param list<array{id:int,url:string,model:string,brand:string,rating:string,thumb_html:string,inquiry_context:array<string,int|string>}> $rows Model links.
+	 * @param int                                                                                                                               $current Current PDP, if any.
 	 */
 	public static function model_links( array $rows, int $current = 0 ): string {
-		$html = '<ul class="lk-model-links">';
-		foreach ( $rows as $row ) {
-			$html .= '<li><a href="' . esc_url( $row['url'] ) . '"' . ( $current === $row['id'] ? ' aria-current="page"' : '' ) . '>' . esc_html( $row['name'] ) . ( '' !== $row['rating'] ? ' <small>' . esc_html( $row['rating'] ) . '</small>' : '' ) . '</a></li>';
+		$html = '<ul class="lk-model-links" data-model-count="' . count( $rows ) . '">';
+		foreach ( $rows as $index => $row ) {
+			$url   = esc_url( $row['url'] );
+			$html .= '<li class="lk-model-card"><span class="lk-arch-idx" aria-hidden="true">' . sprintf( '%02d', $index + 1 ) . '</span>';
+			if ( '' !== $row['thumb_html'] ) {
+				$html .= '<a class="lk-equipment-media" href="' . $url . '" tabindex="-1" aria-hidden="true">' . $row['thumb_html'] . '</a>';
+			}
+			$html .= '<div class="lk-equipment-meta">';
+			if ( '' !== $row['brand'] ) {
+				$html .= '<span class="lk-equipment-brand">' . esc_html( $row['brand'] ) . '</span> ';
+			}
+			$html .= '<a class="lk-model-card-link" href="' . $url . '"' . ( $current === $row['id'] ? ' aria-current="page"' : '' ) . '>' . esc_html( $row['model'] ) . '</a>';
+			if ( '' !== $row['rating'] ) {
+				$html .= ' <small>' . esc_html( $row['rating'] ) . '</small>';
+			}
+			$html .= '</div><div class="lk-inquiry-actions">' . DirectInquiryLink::compact_actions( $row['inquiry_context'] ) . '</div></li>';
 		}
 		return $html . '</ul>';
 	}
@@ -1966,7 +1977,8 @@ final class ProductShortcodes {
 		$notes = array();
 		foreach ( $rows as $row ) {
 			$status = 'released_with_accessory' === $row['verdict'] ? __( 'Released with accessory', 'linker-commerce' ) : __( 'Released', 'linker-commerce' );
-			$html  .= '<tr><th scope="row"><a class="pdp-pairing-link" href="' . esc_url( $row['url'] ) . '">' . esc_html( $row['name'] ) . '</a>';
+			$media  = ! empty( $row['product_id'] ) ? ProductThumbnail::render( (int) $row['product_id'], 'pdp-pairing-media' ) : '';
+			$html  .= '<tr><th scope="row">' . $media . '<a class="pdp-pairing-link" href="' . esc_url( $row['url'] ) . '">' . esc_html( $row['name'] ) . '</a>';
 			if ( '' !== $row['sku'] ) {
 				$html .= ' <small class="pdp-pairing-sku">' . esc_html__( 'Item number', 'linker-commerce' ) . ' ' . esc_html( $row['sku'] ) . '</small>';
 			}

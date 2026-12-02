@@ -69,7 +69,12 @@ final class CompatibilityMatrixPage {
 		$view     = new ProductView();
 		$products = BrandCompatibilityProfiles::models( $manifest, $language );
 		foreach ( $products as $source => $product ) {
-			$id      = $product['id'];
+			$id    = $product['id'];
+			$item  = wc_get_product( $id );
+			$image = $item instanceof \WC_Product ? (int) $item->get_image_id() : 0;
+			if ( ! $image && $source !== $id ) {
+				$image = (int) get_post_thumbnail_id( $source );
+			}
 			$facts   = SelectionFacts::from_figures( $source, Publication::figures_in_manifest( $source, $manifest ) );
 			$ratings = array();
 			if ( is_float( $facts->ac_power_kw ) ) {
@@ -90,6 +95,7 @@ final class CompatibilityMatrixPage {
 			}
 			$categories           = get_the_terms( $id, 'product_cat' );
 			$products[ $source ] += array(
+				'thumb_url'    => $image ? (string) wp_get_attachment_image_url( $image, 'woocommerce_thumbnail' ) : '',
 				'application'  => $facts->application,
 				'series'       => Materials::english_acf( $source )['product_series'] ?? $product['model'],
 				'rating'       => implode( ' · ', $ratings ),
@@ -356,7 +362,18 @@ final class CompatibilityMatrixPage {
 	 * @param array<string,mixed> $product Localized public model.
 	 */
 	private static function product_link( array $product ): string {
-		return '<a href="' . esc_url( $product['url'] ) . '">' . esc_html( $product['name'] ) . '</a>';
+		return '<span class="lk-compat-product">' . self::thumbnail( $product['thumb_url'], 36 )
+			. '<a class="lk-model-card-link" href="' . esc_url( $product['url'] ) . '">' . esc_html( $product['name'] ) . '</a></span>';
+	}
+
+	/**
+	 * Decorative Woo thumbnail beside the single named product link.
+	 *
+	 * @param string $url  Resolved attachment URL.
+	 * @param int    $size Square display size in pixels.
+	 */
+	public static function thumbnail( string $url, int $size ): string {
+		return '' === $url ? '' : '<span class="lk-compat-thumb"><img src="' . esc_url( $url ) . '" alt="" loading="lazy" decoding="async" width="' . $size . '" height="' . $size . '"></span>';
 	}
 
 	/**

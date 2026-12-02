@@ -12,6 +12,7 @@ namespace Linker\Commerce\Storefront;
 use Linker\Commerce\Contact\Module as Contact;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Presentation\ComparePage;
+use Linker\Commerce\Products\Materials;
 
 /** Woo page assignments and their translations own the public URLs. */
 final class PageIndexing {
@@ -19,11 +20,14 @@ final class PageIndexing {
 
 	/** Register the SEOPress and core robots policies. */
 	public function register(): void {
+		add_filter( 'the_title', array( $this, 'guide_title' ), 45, 2 );
 		add_filter( 'seopress_titles_title', array( $this, 'brand_title' ), 45 );
 		add_filter( 'pre_get_document_title', array( $this, 'brand_title' ), 45 );
 		add_filter( 'seopress_social_og_title', array( $this, 'brand_social_title' ), 45 );
 		add_filter( 'seopress_social_twitter_card_title', array( $this, 'brand_social_title' ), 45 );
 		add_filter( 'seopress_titles_desc', array( $this, 'description' ), 45 );
+		add_filter( 'seopress_social_og_desc', array( $this, 'guide_social_description' ), 45 );
+		add_filter( 'seopress_social_twitter_card_desc', array( $this, 'guide_social_description' ), 45 );
 		add_filter( 'seopress_titles_noindex_bypass', array( $this, 'noindex' ) );
 		add_filter( 'seopress_titles_robots_attrs', array( $this, 'robots' ) );
 		add_filter( 'wp_headers', array( $this, 'headers' ) );
@@ -86,12 +90,83 @@ final class PageIndexing {
 	}
 
 	/**
-	 * Use the verified hub description on product archives and fill missing discovery descriptions.
+	 * The engineering packs own the localized headings and summaries of these guides.
+	 *
+	 * @param \WP_Post $post Public page whose metadata is being rendered.
+	 * @return array{title:string,description:string}|null
+	 */
+	public static function guide_copy( \WP_Post $post ): ?array {
+		if ( 'page' !== $post->post_type ) {
+			return null;
+		}
+		if ( 'pylontech' === $post->post_name && BrandCompatibilityProfiles::is_child( $post ) ) {
+			$edition = BrandCompatibilityProfiles::pages()['pylontech'][ Materials::locale() ];
+			return array(
+				'title'       => $edition['title'],
+				'description' => $edition['seo_description'],
+			);
+		}
+		if ( str_contains( $post->post_content, '[linker_eu_grid_compliance_hub' ) ) {
+			foreach ( ComplianceHubs::definitions()['de-at-ch-dk-compliance-boundaries'] as $edition ) {
+				if ( $post->post_name === $edition['slug'] && str_contains( $post->post_content, $edition['content'] ) ) {
+					return array(
+						'title'       => $edition['title'],
+						'description' => $edition['seo_desc'],
+					);
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Use the four-country guide's heading for its native title and incoming links.
+	 *
+	 * @param string $title Native title.
+	 * @param int    $id    Post identified by the title filter.
+	 */
+	public function guide_title( string $title, int $id = 0 ): string {
+		if ( ! $id || ! str_starts_with( $title, 'DE / AT / CH / DK' ) ) {
+			return $title;
+		}
+		$post = get_post( $id );
+		$copy = $post instanceof \WP_Post ? self::guide_copy( $post ) : null;
+		return $copy['title'] ?? $title;
+	}
+
+	/**
+	 * SEOPress filters both the social description value and its final meta tag.
+	 *
+	 * @param string $value Description field or HTML tag.
+	 */
+	public function guide_social_description( string $value ): string {
+		$post = get_queried_object();
+		$copy = $post instanceof \WP_Post ? self::guide_copy( $post ) : null;
+		if ( null === $copy ) {
+			return $value;
+		}
+		if ( ! str_starts_with( ltrim( $value ), '<meta' ) ) {
+			return $copy['description'];
+		}
+		$html = new \WP_HTML_Tag_Processor( $value );
+		$html->next_tag( array( 'tag_name' => 'META' ) );
+		$html->set_attribute( 'content', $copy['description'] );
+		return $html->get_updated_html();
+	}
+
+	/**
+	 * Use the published guide and archive descriptions, and fill missing discovery descriptions.
 	 *
 	 * @param string $existing Existing expanded description.
 	 */
 	public function description( string $existing ): string {
 		$term = get_queried_object();
+		if ( $term instanceof \WP_Post ) {
+			$copy = self::guide_copy( $term );
+			if ( null !== $copy ) {
+				return $copy['description'];
+			}
+		}
 		if ( $term instanceof \WP_Term && 'product_brand' === $term->taxonomy ) {
 			if ( $this->empty_brand_archive() ) {
 				return $existing;

@@ -1001,7 +1001,7 @@
           "Active Models & Cooling",
           "Rated AC Power & 400 V Current",
           "DE Grid Threshold (30 kVA / 44 A / 135 kW)",
-          "Hosted Certs & Honest Boundary"
+          "Grid Certificates & Deployment Scope"
         ],
         "rows": [
           {
@@ -1009,35 +1009,40 @@
             "models": "SAJ CHS2-29.9K / 30K / 50K + CB2-57.3–100.3-HV5 (Air-cooled HVAC, IP55/IP66, 1,035–1,365 kg)",
             "power_current": "29.999 kVA (43.3 A) · 33.0 kVA (47.9 A) · 55.0 kVA (79.8 A)",
             "grid_threshold": "CHS2-29.9K stays ≤ 30 kVA & ≤ 44 A (no external zNAS/CT meter); 30K/50K require zNAS + CT meter; 3×50K ≥ 135 kW triggers VDE 4110",
-            "cert_status": "VDE 4105 PDF hosted (A3 50661614 0001); VDE 4110 active in ZEREZ (968/GI 2291.01/25, PDF on request); CB2 holds EU DoC"
+            "cert_status": "VDE 4105 PDF hosted (A3 50661614 0001); VDE 4110 active in ZEREZ (968/GI 2291.01/25, PDF on request); CB2 holds EU DoC",
+            "sku": "DLK-SAJ-CHS250KT6X"
           },
           {
             "tier": "60–112 kWh Modular Air-Cooled Outdoor",
             "models": "GoodWe GW61.4 / 112.6-BAT-AC-G10 + GW50K-ET-10 or ET-G10 75–100K (Air-cooled, IP55, up to 4× = 450.4 kWh)",
             "power_current": "50 kVA (72.5 A) to 99.99 / 110 kVA (144.4–158.8 A)",
             "grid_threshold": "Exceeds 30 kVA & 44 A (zNAS + CT meter required); GW99.99K stays ≤ 100 kW; ≥ 135 kW cumulative site total triggers VDE 4110",
-            "cert_status": "Full third-party pack hosted: VDE-AR-E 2510-50, IEC 62619/63056/62040/62477, UN 38.3 on BAT-AC + VDE 4105 & 4110/4120 on ET-10/ET-G10"
+            "cert_status": "Full third-party pack hosted: VDE-AR-E 2510-50, IEC 62619/63056/62040/62477, UN 38.3 on BAT-AC + VDE 4105 & 4110/4120 on ET-10/ET-G10",
+            "sku": "DLK-GOODWE-GW1126BATACG10"
           },
           {
             "tier": "101–156 kWh Modular Indoor Rack",
             "models": "GoodWe LX C101-10 / C138-10 / C156-10 + GW50K-ET-10 (IP21 indoor plant room, up to 3× = 468 kWh)",
             "power_current": "50 kVA (72.5 A) inverter · 42.24–65.28 kW nominal battery rate",
             "grid_threshold": "Indoor IP21 only; > 30 kVA & > 44 A (zNAS + CT meter); parallel units ≥ 135 kW trigger VDE 4110",
-            "cert_status": "IEC 62619/63056/62040, CE LVD & 2023/1542 DoC hosted on Lynx C (no standalone VDE 2510-50 PDF); ET-10 carries 4105 + 4110"
+            "cert_status": "Lynx C documentation covers IEC 62619/63056/62040, CE LVD and Regulation (EU) 2023/1542. Check VDE 2510-50 evidence for the project. ET-10 has VDE 4105 and 4110 certificates.",
+            "sku": "DLK-GOODWE-LXC15610"
           },
           {
             "tier": "208–261 kWh Modular Liquid-Cooled Outdoor",
             "models": "GoodWe GW208.9-BAT-LC/LCD-G10 & GW261.2-BAT-LCD-G10 + ET-G10 or ETR-G10 (IP55 liquid, up to 4× = 1,044 kWh)",
             "power_current": "75–124.99 kVA (108.3–180.5 A) or 137.5 kVA max on GW125K-ETR-G10",
             "grid_threshold": "GW124.99K-ETR-G10 stays < 135 kW (single unit LV); GW125K-ETR-G10 (137.5 kVA) crosses 135 kW VDE 4110 line; ETR 80–124.99K requires PV Voc > 813 V",
-            "cert_status": "Battery cabinets host EU DoC (2023/1542); ET-G10 hosts 4105+4110; ETR-G10 hosts 4105/03.26 + ZEREZ 4110 PTCER valid until 10 Aug 2028"
+            "cert_status": "Battery cabinets host EU DoC (2023/1542); ET-G10 hosts 4105+4110; ETR-G10 hosts 4105/03.26 + ZEREZ 4110 PTCER valid until 10 Aug 2028",
+            "sku": "DLK-GOODWE-GW2612BATLCDG10"
           },
           {
             "tier": "261 kWh All-in-One Liquid-Cooled (Multi-Cabinet MWh)",
             "models": "GoodWe GW125/261-ESA-LCN-G10 (IP54, 2,580 kg, up to 8× = 2.09 MWh) · Pylontech L260-OMNI (IP55, 2,900 kg, up to 6× = 1.56 MWh)",
             "power_current": "125 kW nominal (180.4–181 A) · 137.5 kVA maximum (198.5 A)",
             "grid_threshold": "137.5 kVA peak crosses Germany's 135 kW VDE-AR-N 4110 plant-certificate threshold (single cabinet or multi-cabinet arrays)",
-            "cert_status": "ESA-LCN hosts full VDE 4105 + 4110/4120/4130 + IEC 62619 + 2023/1542 DoC. L260-OMNI has 0 hosted certs & 0 ZEREZ records (verify before DE filing)"
+            "cert_status": "ESA-LCN documentation covers VDE 4105, VDE 4110/4120/4130, IEC 62619 and the (EU) 2023/1542 declaration of conformity. Specify ESA-LCN for German ZEREZ filings. L260-OMNI has no verified German ZEREZ entry.",
+            "sku": "DLK-GOODWE-GW125261ESALCNG10"
           }
         ]
       },
@@ -1049,7 +1054,7 @@
           "Aktive Modelle & Kühlung",
           "AC-Nennleistung & 400-V-Strom",
           "DE-Netzschwelle (30 kVA / 44 A / 135 kW)",
-          "Hinterlegte Zertifikate & ehrliche Grenze"
+          "Netzzertifikate & Einsatzgrenzen"
         ],
         "rows": [
           {
@@ -1057,35 +1062,40 @@
             "models": "SAJ CHS2-29.9K / 30K / 50K + CB2-57.3–100.3-HV5 (Luftkühlung/Klimagerät, IP55/IP66, 1.035–1.365 kg)",
             "power_current": "29,999 kVA (43,3 A) · 33,0 kVA (47,9 A) · 55,0 kVA (79,8 A)",
             "grid_threshold": "CHS2-29.9K bleibt ≤ 30 kVA & ≤ 44 A (kein externer zNAS/Wandler); 30K/50K brauchen zNAS + Wandler; 3×50K ≥ 135 kW lösen VDE 4110 aus",
-            "cert_status": "VDE-4105-PDF hinterlegt (A3 50661614 0001); VDE 4110 aktiv im ZEREZ (968/GI 2291.01/25, PDF auf Anfrage); CB2 mit EU-DoC"
+            "cert_status": "VDE-4105-PDF hinterlegt (A3 50661614 0001); VDE 4110 aktiv im ZEREZ (968/GI 2291.01/25, PDF auf Anfrage); CB2 mit EU-DoC",
+            "sku": "DLK-SAJ-CHS250KT6X"
           },
           {
             "tier": "60–112 kWh Modular Luftgekühlt Außen",
             "models": "GoodWe GW61.4 / 112.6-BAT-AC-G10 + GW50K-ET-10 oder ET-G10 75–100K (Luftkühlung, IP55, bis 4× = 450,4 kWh)",
             "power_current": "50 kVA (72,5 A) bis 99,99 / 110 kVA (144,4–158,8 A)",
             "grid_threshold": "Über 30 kVA & 44 A (zNAS + Wandlermessung); GW99.99K hält ≤ 100 kW; ≥ 135 kW Gesamtanlage löst VDE 4110 aus",
-            "cert_status": "Vollständige Drittnachweise hinterlegt: VDE-AR-E 2510-50, IEC 62619/63056/62040/62477, UN 38.3 für BAT-AC + VDE 4105 & 4110/4120 für ET-10/ET-G10"
+            "cert_status": "Vollständige Drittnachweise hinterlegt: VDE-AR-E 2510-50, IEC 62619/63056/62040/62477, UN 38.3 für BAT-AC + VDE 4105 & 4110/4120 für ET-10/ET-G10",
+            "sku": "DLK-GOODWE-GW1126BATACG10"
           },
           {
             "tier": "101–156 kWh Modular Innenraum-Rack",
             "models": "GoodWe LX C101-10 / C138-10 / C156-10 + GW50K-ET-10 (IP21 Technikraum, bis 3× = 468 kWh)",
             "power_current": "50 kVA (72,5 A) Wechselrichter · 42,24–65,28 kW Batterie-Nennleistung",
             "grid_threshold": "Nur trockener Innenraum (IP21); > 30 kVA & > 44 A (zNAS + Wandler); Parallelanlagen ≥ 135 kW erfordern VDE 4110",
-            "cert_status": "IEC 62619/63056/62040, CE LVD & 2023/1542-DoC für Lynx C hinterlegt (kein separates VDE-2510-50-PDF); ET-10 mit 4105 + 4110"
+            "cert_status": "Für Lynx C liegen Nachweise zu IEC 62619/63056/62040, CE-LVD und der Verordnung (EU) 2023/1542 vor. Prüfen Sie projektspezifische Anforderungen an VDE 2510-50. Für den ET-10 sind VDE 4105 und 4110 dokumentiert.",
+            "sku": "DLK-GOODWE-LXC15610"
           },
           {
             "tier": "208–261 kWh Modular Flüssigkeitsgekühlt Außen",
             "models": "GoodWe GW208.9-BAT-LC/LCD-G10 & GW261.2-BAT-LCD-G10 + ET-G10 oder ETR-G10 (IP55 flüssig, bis 4× = 1.044 kWh)",
             "power_current": "75–124,99 kVA (108,3–180,5 A) bzw. 137,5 kVA max. beim GW125K-ETR-G10",
             "grid_threshold": "GW124.99K-ETR-G10 bleibt < 135 kW (Einzelgerät NS); GW125K-ETR-G10 (137,5 kVA) überschreitet 135 kW (VDE 4110); ETR 80–124,99K erfordert PV-Voc > 813 V",
-            "cert_status": "Batterieschränke mit EU-DoC (2023/1542); ET-G10 mit 4105+4110-PDF; ETR-G10 mit 4105/03.26-PDF + ZEREZ-4110-PTCER gültig bis 10.08.2028"
+            "cert_status": "Batterieschränke mit EU-DoC (2023/1542); ET-G10 mit 4105+4110-PDF; ETR-G10 mit 4105/03.26-PDF + ZEREZ-4110-PTCER gültig bis 10.08.2028",
+            "sku": "DLK-GOODWE-GW2612BATLCDG10"
           },
           {
             "tier": "261 kWh All-in-One Flüssigkeitsgekühlt (MWh-Ausbau)",
             "models": "GoodWe GW125/261-ESA-LCN-G10 (IP54, 2.580 kg, bis 8× = 2,09 MWh) · Pylontech L260-OMNI (IP55, 2.900 kg, bis 6× = 1,56 MWh)",
             "power_current": "125 kW nominal (180,4–181 A) · 137,5 kVA maximal (198,5 A)",
             "grid_threshold": "137,5 kVA Maximalleistung überschreitet die deutsche 135-kW-Grenze für VDE-AR-N 4110 und Anlagenzertifikat",
-            "cert_status": "ESA-LCN mit komplettem PDF-Paket (VDE 4105 + 4110/4120/4130 + IEC 62619 + 2023/1542 DoC). L260-OMNI: 0 hinterlegte Zertifikate & 0 ZEREZ-Einträge (vor DE-Einsatz klären)"
+            "cert_status": "Für ESA-LCN liegen VDE-4105- und VDE-4110/4120/4130-Nachweise, IEC 62619 und die Konformitätserklärung nach (EU) 2023/1542 vor. Für deutsche ZEREZ-Projekte ESA-LCN einplanen. Für L260-OMNI ist kein aktiver deutscher ZEREZ-Eintrag nachgewiesen.",
+            "sku": "DLK-GOODWE-GW125261ESALCNG10"
           }
         ]
       }
@@ -1115,7 +1125,7 @@
             "grid_backup_port": "30 kW · 43.5 A rated @ 400 V · 63 A max (3L/N/PE)",
             "inverter_port_limit": "30 kW / 63 A max (single GoodWe GW5K–30K-ETA-G20)",
             "switchover": "≤ 4 ms (solid-state static transfer, natural convection)",
-            "status": "IP54 · 506 × 590 × 180 mm · 12.5 kg · 0 standalone cert PDFs hosted (datasheet cites IEC/EN 61439-1/-2)"
+            "status": "IP54 · 506 × 590 × 180 mm · 12.5 kg · The manufacturer datasheet cites IEC 61439-1/-2 and EN 61439-1. Ask us to check the declaration your project requires."
           },
           {
             "model": "GoodWe GW60K-STS-G10",
@@ -1123,7 +1133,7 @@
             "grid_backup_port": "60 kW · 87.0 A rated @ 400 V · 100 A max bypass (3L/N/PE)",
             "inverter_port_limit": "CRITICAL REDLINE: Inverter port capped at 30 kW / 63 A (single ≤ 30 kW ETA-G20 only; 60 kW / 100 A is whole-site bypass limit)",
             "switchover": "≤ 4 ms (solid-state static transfer, natural convection)",
-            "status": "IP54 · 506 × 590 × 180 mm · 15.0 kg · 0 standalone cert PDFs hosted (datasheet cites IEC/EN 61439-1/-2)"
+            "status": "IP54 · 506 × 590 × 180 mm · 15.0 kg · The manufacturer datasheet cites IEC 61439-1/-2 and EN 61439-1. Ask us to check the declaration your project requires."
           },
           {
             "model": "GoodWe GW125K-STS-G10",
@@ -1161,7 +1171,7 @@
             "grid_backup_port": "30 kW · 43,5 A nominal @ 400 V · 63 A max. (3L/N/PE)",
             "inverter_port_limit": "30 kW / 63 A max. (ein GoodWe GW5K–30K-ETA-G20)",
             "switchover": "≤ 4 ms (elektronische statische Umschaltung, Naturkonvektion)",
-            "status": "IP54 · 506 × 590 × 180 mm · 12,5 kg · 0 separate Zertifikats-PDFs hinterlegt (Datenblatt nennt IEC/EN 61439-1/-2)"
+            "status": "IP54 · 506 × 590 × 180 mm · 12,5 kg · Herstellerdatenblatt nennt IEC 61439-1/-2 und EN 61439-1. Auf Anfrage prüfen wir den für Ihr Projekt erforderlichen Konformitätsnachweis."
           },
           {
             "model": "GoodWe GW60K-STS-G10",
@@ -1169,7 +1179,7 @@
             "grid_backup_port": "60 kW · 87,0 A nominal @ 400 V · 100 A max. Bypass (3L/N/PE)",
             "inverter_port_limit": "WICHTIGE GRENZE: Wechselrichter-Port auf 30 kW / 63 A begrenzt (nur ein ETA-G20 ≤ 30 kW; 60 kW / 100 A gelten für den Gesamthaus-Bypass)",
             "switchover": "≤ 4 ms (elektronische statische Umschaltung, Naturkonvektion)",
-            "status": "IP54 · 506 × 590 × 180 mm · 15,0 kg · 0 separate Zertifikats-PDFs hinterlegt (Datenblatt nennt IEC/EN 61439-1/-2)"
+            "status": "IP54 · 506 × 590 × 180 mm · 15,0 kg · Herstellerdatenblatt nennt IEC 61439-1/-2 und EN 61439-1. Auf Anfrage prüfen wir den für Ihr Projekt erforderlichen Konformitätsnachweis."
           },
           {
             "model": "GoodWe GW125K-STS-G10",
@@ -1221,7 +1231,8 @@
                 "label": "EN 50549-1 Cert (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_EN-50549-1_EN-50549-10.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW10KETAG20"
           },
           {
             "series": "GoodWe ET-10 (GW50K-ET-10)",
@@ -1237,7 +1248,8 @@
                 "label": "VDE-AR-N 4110/4120 Cert (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4110_VDE4120.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW50KET10"
           },
           {
             "series": "GoodWe ET-G10 (75–100 kW, 4 SKUs)",
@@ -1253,7 +1265,8 @@
                 "label": "VDE-AR-N 4110/4120 Cert (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ET-75-100kW_Certificate_VDE-AR-N-4110-4120.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW75KETG10"
           },
           {
             "series": "GoodWe ETR-G10 (80–125 kW, 6 SKUs)",
@@ -1269,7 +1282,8 @@
                 "label": "EN 50549-2 Cert (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ETR-50-125kW_Certificate_EN-50549-2_EN-50549-10.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-ETR125"
           },
           {
             "series": "GoodWe GW125/261-ESA-LCN-G10 (125 kW / 261 kWh)",
@@ -1285,7 +1299,8 @@
                 "label": "VDE-AR-N 4110/4120/4130 Cert (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_Certificate_VDE-AR-N-4110-4120-4130.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW125261ESALCNG10"
           },
           {
             "series": "GoodWe HT 1100 V (GW100K-HT, GW120K-HT)",
@@ -1301,7 +1316,8 @@
                 "label": "EN 50549-1 Cert (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_HT_1100V_Certificate-EN50549-1.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW100KHT"
           },
           {
             "series": "GoodWe BAT-AC-G10 (61.4 / 112.6 kWh Battery Cabinets)",
@@ -1317,7 +1333,8 @@
                 "label": "IEC 62619/63056 Cert (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_BAT-C_Certificate-IEC62619-IEC63056-EN62477.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW1126BATACG10"
           },
           {
             "series": "SAJ CHS2 (29.9 / 30 / 50 kW, 3 SKUs)",
@@ -1333,7 +1350,8 @@
                 "label": "CHS2 30–50K Datasheet EN (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_CHS2_30-50K_Datasheet_EN-BEU.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-SAJ-CHS250KT6X"
           },
           {
             "series": "SAJ H2-T3 (10–30K), HS2 (5–10K), HS3 (5–12K)",
@@ -1349,19 +1367,21 @@
                 "label": "SAJ HS3 EU DoC (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_HS3_BU3_BC3-TV_EU-Declaration-of-Conformity_V2.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-SAJ-H210KT3"
           },
           {
             "series": "Not Cleared for German ZEREZ Filing: GoodWe EHA-G20 (1P) & Pylontech L260-OMNI",
-            "vde_4105": "0 hosted grid certificates · 0 ZEREZ records (EHA-G20 > 4.6 kVA also breaches 1P unbalance)",
-            "vde_4110": "0 hosted grid certificates · 0 ZEREZ records (L260-OMNI notes partial application in progress)",
+            "vde_4105": "Outside German ZEREZ scope. EHA-G20 models rated 5 kVA and above also exceed the 4.6 kVA single-phase unbalance limit.",
+            "vde_4110": "Outside German ZEREZ scope. The L260-OMNI datasheet marks some certifications as pending. For German filings, specify ESA-LCN or CHS2 for the connection point.",
             "status_tier": "not_for_de_grid_filing",
             "hosted_pdfs": [
               {
                 "label": "L260-OMNI Datasheet (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/pylontech-l260-omni-125kw-260kwh-datasheet-270d7e015db5.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-PYLONTECH-OPTIMUSL260OMNI"
           }
         ]
       },
@@ -1383,7 +1403,8 @@
                 "label": "EN 50549-1 Zertifikat (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_EN-50549-1_EN-50549-10.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW10KETAG20"
           },
           {
             "series": "GoodWe ET-10 (GW50K-ET-10)",
@@ -1399,7 +1420,8 @@
                 "label": "VDE-AR-N 4110/4120 Zertifikat (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_ET40-50kW_Certificate-VDE4110_VDE4120.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW50KET10"
           },
           {
             "series": "GoodWe ET-G10 (75–100 kW, 4 SKUs)",
@@ -1415,7 +1437,8 @@
                 "label": "VDE-AR-N 4110/4120 Zertifikat (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ET-75-100kW_Certificate_VDE-AR-N-4110-4120.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW75KETG10"
           },
           {
             "series": "GoodWe ETR-G10 (80–125 kW, 6 SKUs)",
@@ -1431,7 +1454,8 @@
                 "label": "EN 50549-2 Zertifikat (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ETR-50-125kW_Certificate_EN-50549-2_EN-50549-10.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-ETR125"
           },
           {
             "series": "GoodWe GW125/261-ESA-LCN-G10 (125 kW / 261 kWh)",
@@ -1447,7 +1471,8 @@
                 "label": "VDE-AR-N 4110/4120/4130 Zertifikat (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-261kWh_Certificate_VDE-AR-N-4110-4120-4130.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW125261ESALCNG10"
           },
           {
             "series": "GoodWe HT 1100 V (GW100K-HT, GW120K-HT)",
@@ -1463,7 +1488,8 @@
                 "label": "EN 50549-1 Zertifikat (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_HT_1100V_Certificate-EN50549-1.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW100KHT"
           },
           {
             "series": "GoodWe BAT-AC-G10 (61,4 / 112,6 kWh Batterieschränke)",
@@ -1479,7 +1505,8 @@
                 "label": "IEC 62619/63056 Zertifikat (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/11/GW_BAT-C_Certificate-IEC62619-IEC63056-EN62477.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-GOODWE-GW1126BATACG10"
           },
           {
             "series": "SAJ CHS2 (29,9 / 30 / 50 kW, 3 SKUs)",
@@ -1495,7 +1522,8 @@
                 "label": "CHS2 30–50K Datenblatt DE (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_CHS2_30-50K_Datasheet_DE.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-SAJ-CHS250KT6X"
           },
           {
             "series": "SAJ H2-T3 (10–30K), HS2 (5–10K), HS3 (5–12K)",
@@ -1511,19 +1539,21 @@
                 "label": "SAJ HS3 EU-DoC (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/SAJ_HS3_BU3_BC3-TV_EU-Declaration-of-Conformity_V2.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-SAJ-H210KT3"
           },
           {
             "series": "Nicht für deutsche ZEREZ-Anmeldung freigegeben: GoodWe EHA-G20 (1P) & Pylontech L260-OMNI",
-            "vde_4105": "0 hinterlegte Netzzertifikate · 0 ZEREZ-Einträge (EHA-G20 > 4,6 kVA zudem über Schieflastgrenze)",
-            "vde_4110": "0 hinterlegte Netzzertifikate · 0 ZEREZ-Einträge (L260-OMNI vermerkt laufende Zertifizierung)",
+            "vde_4105": "Außerhalb des deutschen ZEREZ-Einsatzbereichs. EHA-G20-Modelle ab 5 kVA überschreiten zudem die einphasige Schieflastgrenze von 4,6 kVA.",
+            "vde_4110": "Außerhalb des deutschen ZEREZ-Einsatzbereichs. Laut L260-OMNI-Datenblatt laufen einzelne Nachweisverfahren. Planen Sie für Deutschland ESA-LCN oder CHS2 je nach Anschlusspunkt ein.",
             "status_tier": "not_for_de_grid_filing",
             "hosted_pdfs": [
               {
                 "label": "L260-OMNI Datenblatt (PDF)",
                 "pdf_url": "https://de-linker.com/wp-content/uploads/2026/10/pylontech-l260-omni-125kw-260kwh-datasheet-270d7e015db5.pdf"
               }
-            ]
+            ],
+            "sku": "DLK-PYLONTECH-OPTIMUSL260OMNI"
           }
         ]
       }
@@ -2268,7 +2298,7 @@
               "4105 + 4110/4120/4130 hosted + ZEREZ",
               "4105 hosted + 4110 active in ZEREZ",
               "4105 hosted (≤ 30 kVA / 43.3 A)",
-              "0 hosted certs · 0 ZEREZ (in progress)"
+              "Eligible EU projects outside Germany · No verified German ZEREZ entry"
             ],
             "diff_highlight": true
           },
@@ -2356,7 +2386,7 @@
               "4105 + 4110/4120/4130 + ZEREZ",
               "4105 online + 4110 im ZEREZ aktiv",
               "4105 online (≤ 30 kVA / 43,3 A)",
-              "0 Zertifikate · 0 ZEREZ (in Prüfung)"
+              "EU-Gewerbeprojekte außerhalb Deutschlands · Kein aktiver deutscher ZEREZ-Eintrag nachgewiesen"
             ],
             "diff_highlight": true
           },
