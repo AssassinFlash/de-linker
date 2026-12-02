@@ -74,6 +74,55 @@ for (const [locale, paths] of Object.entries(routes)) {
 			).toHaveCount(8);
 			await expect(cards.locator('a button')).toHaveCount(0);
 
+			for (const [selector, size] of [
+				['.lk-equipment-media', 56],
+				['.lk-sol-row-thumb', 48],
+			] as const) {
+				const frames = page.locator(selector);
+				const measurements = await frames.evaluateAll(
+					async (elements) =>
+						Promise.all(
+							elements.map(async (frame) => {
+								const image = frame.querySelector('img')!;
+								image.loading = 'eager';
+								await image.decode();
+								const photo = image.getBoundingClientRect();
+								const box = frame.getBoundingClientRect();
+								return {
+									model: frame
+										.closest(
+											'.lk-model-card, .lk-sol-row-model'
+										)!
+										.querySelector('.lk-model-card-link')!
+										.textContent!.trim(),
+									frame: [box.width, box.height],
+									image: [photo.width, photo.height],
+									fit: getComputedStyle(image).objectFit,
+									overflow: Math.max(
+										0,
+										box.top - photo.top,
+										box.left - photo.left,
+										photo.bottom - box.bottom,
+										photo.right - box.right
+									),
+								};
+							})
+						)
+				);
+				expect(measurements.map((item) => item.model)).toContainEqual(
+					expect.stringContaining('GW112.6-BAT-AC-G10')
+				);
+				for (const item of measurements) {
+					expect(item.frame, item.model).toEqual([size, size]);
+					expect(item.image, item.model).toEqual([
+						size - 10,
+						size - 10,
+					]);
+					expect(item.fit, item.model).toBe('contain');
+					expect(item.overflow, item.model).toBeLessThanOrEqual(0.5);
+				}
+			}
+
 			const gridGap = await products.evaluate(
 				(el) =>
 					el.querySelector('.lk-model-links')!.getBoundingClientRect()

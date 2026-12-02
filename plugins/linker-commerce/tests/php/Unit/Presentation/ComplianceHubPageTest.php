@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\ComplianceHubPage;
+use Linker\Commerce\Presentation\DirectInquiryLink;
 use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
@@ -20,6 +21,54 @@ use WP_Mock;
  * @covers \Linker\Commerce\Presentation\ComplianceHubPage
  */
 final class ComplianceHubPageTest extends TestCase {
+	/**
+	 * The inquiry header and guide actions use the same title as the published guide.
+	 *
+	 * @dataProvider boundary_editions
+	 * @param string $lang   Guide language.
+	 * @param string $old    Stored WordPress title.
+	 * @param string $title  Reviewed guide title.
+	 */
+	public function test_boundary_inquiry_title( string $lang, string $old, string $title ): void {
+		$this->plain_text();
+		$pages   = ComplianceHubs::definitions();
+		$topic   = 'de-at-ch-dk-compliance-boundaries';
+		$edition = $pages[ $topic ][ $lang ];
+		$path    = $pages['overview'][ $lang ]['slug'] . '/' . $edition['slug'];
+		$post    = new \WP_Post(
+			(object) array(
+				'ID'           => 123,
+				'post_type'    => 'page',
+				'post_name'    => $edition['slug'],
+				'post_content' => $edition['content'],
+				'post_title'   => $old,
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
+		WP_Mock::userFunction( 'get_page_uri' )->with( $post )->andReturn( $path );
+		WP_Mock::userFunction( 'get_permalink' )->with( 123 )->andReturn( '/' . $path . '/' );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+		$this->assertSame( $title, DirectInquiryLink::context( 'header' )['title'] );
+		$hub = ComplianceHubs::copy( $topic, $lang );
+		$this->assertNotNull( $hub );
+		$hub['models'] = array();
+		$hub['pdfs']   = array();
+		$html          = ( new ComplianceHubPage() )->guide( $topic, $lang, $hub );
+		$this->assertStringContainsString( 'data-linker-direct-inquiry', $html );
+		$this->assertDoesNotMatchRegularExpression( '/Honest Certificate|ehrliche Zertifikatsgrenzen/iu', $html );
+	}
+
+	/** Stored and reviewed titles for the two native guide pages.
+	 *
+	 * @return array<string,array{string,string,string}>
+	 */
+	public static function boundary_editions(): array {
+		return array(
+			'English' => array( 'en', 'Honest Certificate Boundaries', 'DE / AT / CH / DK Grid Compliance & CN 2026 Scope' ),
+			'Deutsch' => array( 'de', 'Ehrliche Zertifikatsgrenzen', 'DE / AT / CH / DK Netzkonformität & EU-KN 2026' ),
+		);
+	}
+
 	/** All ten native guides include their filing checklist and published document captions. */
 	public function test_each_guide_renders_the_reviewed_edition(): void {
 		$this->plain_text();

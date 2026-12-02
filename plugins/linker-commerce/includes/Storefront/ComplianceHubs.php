@@ -40,6 +40,27 @@ final class ComplianceHubs {
 		return self::data( 'compliance-page-content' )['pages'];
 	}
 
+	/**
+	 * Reviewed heading for the guide at the native page's localized path.
+	 *
+	 * @param \WP_Post $post Public page used by the inquiry link.
+	 */
+	public static function title_for_page( \WP_Post $post ): string {
+		$pages = self::definitions();
+		foreach ( $pages as $topic => $editions ) {
+			foreach ( $editions as $lang => $edition ) {
+				if ( $post->post_name !== $edition['slug'] ) {
+					continue;
+				}
+				$path = 'overview' === $topic ? $edition['slug'] : $pages['overview'][ $lang ]['slug'] . '/' . $edition['slug'];
+				if ( get_page_uri( $post ) === $path ) {
+					return $edition['title'];
+				}
+			}
+		}
+		return '';
+	}
+
 	/** English page paths used by the site's bilingual machine-readable directories.
 	 *
 	 * @return list<string>

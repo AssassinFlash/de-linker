@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Storefront\ComplianceHubs;
 use WC_Product;
 use WP_Post;
 use WP_Post_Type;
@@ -41,8 +42,9 @@ final class DirectInquiryLink {
 			$url   = $product->get_permalink();
 			$thumb = $product->get_image_id() ? (string) wp_get_attachment_image_url( (int) $product->get_image_id(), 'woocommerce_thumbnail' ) : '';
 		} elseif ( $public && in_array( $object->post_type, array( 'page', 'post' ), true ) ) {
-			$title = $object->post_title;
-			$url   = (string) get_permalink( $object->ID );
+			$hub_title = 'page' === $object->post_type ? ComplianceHubs::title_for_page( $object ) : '';
+			$title     = '' !== $hub_title ? $hub_title : $object->post_title;
+			$url       = (string) get_permalink( $object->ID );
 		} elseif ( $object instanceof WP_Term && in_array( $object->taxonomy, get_object_taxonomies( 'product' ), true ) ) {
 			$title = $object->name;
 			$link  = get_term_link( $object );
