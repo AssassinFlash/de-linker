@@ -36,7 +36,7 @@ final class EntriesTest extends TestCase {
 		$html = ( new Entries( '/plugin/linker-tools.php' ) )->workspace_shortcode();
 		$this->assertStringContainsString( 'data-register-url="https://de-linker.test/de/mein-konto/register/"', $html );
 		$this->assertStringNotContainsString( 'data-genie-nonce-url=', $html );
-		$this->assertStringContainsString( 'data-rest-nonce=""', $html );
+		$this->assertStringNotContainsString( 'data-rest-nonce=', $html );
 		$this->assertStringContainsString( 'data-account-url=', $html );
 		$this->assertStringNotContainsString( 'linker-guest-account-links', $html );
 	}
