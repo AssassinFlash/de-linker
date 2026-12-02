@@ -46,10 +46,13 @@
 .lk-sol-row-thumb {
 	flex: none;
 	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	place-items: center;
+	box-sizing: border-box;
+	overflow: hidden;
 	width: 48px;
 	height: 48px;
-	padding: 3px;
+	padding: 4px;
 	border: 1px solid rgba(9, 23, 18, .12);
 	border-radius: 10px;
 	background: #fff;
