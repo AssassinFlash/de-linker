@@ -66,6 +66,9 @@ const overlays = [
 	'.linker-genie',
 	'.linker-genie-panel',
 	'.linker-genie-peek',
+	'.lk-glass-dock',
+	'.lk-proactive-advisor',
+	'.lk-mobile-cta-bar',
 	'.woocommerce-store-notice',
 	'[class*="skip-link"]',
 ];

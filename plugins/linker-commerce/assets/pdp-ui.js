@@ -49,14 +49,6 @@
 	var mainTrigger = root.querySelector("[data-pdp-main]");
 	var thumbs = Array.from(root.querySelectorAll("[data-pdp-thumb]"));
 	var suppressClickUntil = 0;
-	// Measure the actual bar, including localized wrapping, text zoom and safe area.
-	var actionBar = root.querySelector(".pdp-mobile-action");
-	if (actionBar && typeof ResizeObserver !== "undefined") {
-		new ResizeObserver(function () {
-			var height = actionBar.getBoundingClientRect().height;
-			if (height) document.body.style.setProperty("--pdp-action-height", height + "px");
-		}).observe(actionBar);
-	}
 	if (main && mainTrigger) {
 		var selected = 0;
 		function selectImage(index) {

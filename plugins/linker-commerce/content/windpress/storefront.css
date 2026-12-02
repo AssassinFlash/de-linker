@@ -536,9 +536,6 @@
 	font-size: 14px;
 	font-weight: 500;
 }
-.sf-card:has([data-card-gate]) .sf-card-price {
-	display: none;
-}
 #linker-products .sf-card-price-login,
 #linker-products .card-price-login {
 	color: var(--sf-fg);

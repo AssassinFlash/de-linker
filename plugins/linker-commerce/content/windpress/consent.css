@@ -133,7 +133,7 @@ body .cky-accordion-header-des {
 }
 @media (max-width: 600px) {
   body .cky-consent-container .cky-consent-bar {
-    padding: 16px 16px 12px;
+    padding: 12px 14px 10px;
     border-radius: 16px;
   }
   body .cky-notice .cky-title {
@@ -141,7 +141,7 @@ body .cky-accordion-header-des {
     font-size: 15px;
   }
   body .cky-notice-des {
-    max-height: 80px;
+    max-height: 60px;
   }
   body .cky-notice-group {
     gap: 12px;
@@ -150,14 +150,16 @@ body .cky-accordion-header-des {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: "reject accept" "purposes purposes";
+    grid-template-rows: minmax(44px, auto) auto;
     gap: 2px 10px;
     reading-flow: grid-rows;
   }
   body .cky-notice-btn-wrapper .cky-btn {
     min-width: 0;
-    min-height: 44px;
+    min-height: 40px;
+    align-self: stretch;
     margin: 0;
-    padding: 6px 8px;
+    padding: 4px 8px;
     white-space: nowrap;
   }
   body .cky-notice-btn-wrapper .cky-btn-reject {

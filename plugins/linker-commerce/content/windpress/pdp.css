@@ -459,21 +459,33 @@
 	cursor: pointer;
 }
 
-#tv-storefront-pdp .pdp-btn-dark {
+#tv-storefront-pdp .pdp-buy-inner > .lk-inquiry-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
 	margin-top: 20px;
-	background: var(--pdp-teal-dark);
-	border-color: var(--pdp-teal-dark);
+}
+
+#tv-storefront-pdp .pdp-buy-inner > .lk-inquiry-actions > a {
+	height: 100%;
+	min-width: 0;
+	min-height: 48px;
+	margin: 0;
+	padding: 8px 12px;
+	border-radius: 999px;
+	font-size: 14px;
+	text-align: center;
+}
+
+#tv-storefront-pdp .pdp-btn-dark {
+	border-color: #11261e;
+	background: #11261e;
 	color: #fff;
 }
 
 #tv-storefront-pdp .pdp-btn-dark:hover {
-	background: var(--pdp-teal);
-	border-color: var(--pdp-teal);
-}
-
-#tv-storefront-pdp .pdp-btn-dark:active {
-	background: #08443e;
-	border-color: #08443e;
+	border-color: #137a54;
+	background: #0e261d;
 }
 
 #tv-storefront-pdp .pdp-btn-secondary {
@@ -1689,17 +1701,9 @@ html[lang^="de"] #tv-storefront-pdp .pdp-section-title {
 }
 
 @media (max-width: 860px) {
-	/* The phone page keeps its own order: identity, key figures, delivery,
-	   the second action, the tool row, the project entry — the price and the
-	   primary action live in the action pill below. */
+	/* Keep the price with the product; the fixed bar offers the two inquiry channels. */
 	#tv-storefront-pdp {
 		padding-bottom: 52px;
-	}
-
-	/* Reserve the measured dock after the page's final links, not before
-	   the footer. Reuse the existing phone clearance and safe-area inset. */
-	body:has(#tv-storefront-pdp) #tv-footer-v2 .tv-footer-container {
-		padding-bottom: calc(var(--pdp-action-height, 64px) + 52px + env(safe-area-inset-bottom));
 	}
 
 	#tv-storefront-pdp .pdp-crumbs {
@@ -1813,11 +1817,6 @@ html[lang^="de"] #tv-storefront-pdp .pdp-section-title {
 
 	#tv-storefront-pdp .pdp-sku {
 		font-size: 12px;
-	}
-
-	#tv-storefront-pdp .pdp-buy-inner > .pdp-price,
-	#tv-storefront-pdp .pdp-buy-inner > .pdp-btn-dark {
-		display: none;
 	}
 
 	#tv-storefront-pdp .pdp-spec-list {
@@ -2121,68 +2120,39 @@ html[lang^="de"] #tv-storefront-pdp .pdp-section-title {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 12px;
-		padding: 6px 6px 6px 16px;
-		border: 1px solid rgba(255, 255, 255, 0.55);
+		gap: 8px;
+		padding: 6px;
+		border: 1px solid rgba(47, 208, 124, 0.42);
 		border-radius: var(--proto-radius-round);
-		background: rgba(255, 255, 255, 0.72);
+		background: rgba(9, 23, 18, 0.92);
 		-webkit-backdrop-filter: blur(20px) saturate(1.6);
 		backdrop-filter: blur(20px) saturate(1.6);
 		box-shadow: 0 8px 28px rgba(21, 53, 47, 0.14);
 	}
 
-	#tv-storefront-pdp .pdp-mobile-action .pdp-price {
-		display: block;
-		flex: 1 1 auto;
+	#tv-storefront-pdp .pdp-mobile-action :is(.lk-quote-pill, .lk-wa-pill) {
+		flex: 1 1 0;
 		min-width: 0;
-		margin: 0;
-		font-size: 13px;
-		font-weight: 600;
-		line-height: 1.25;
-	}
-
-	#tv-storefront-pdp .pdp-mobile-action .pdp-price :is(a, span) {
-		font-size: 13px;
-		font-weight: 600;
-		border-bottom: 0;
-	}
-
-	#tv-storefront-pdp .pdp-mobile-action .pdp-btn-dark {
-		flex: 0 0 auto;
 		width: auto;
-		max-width: 54%;
 		min-height: 44px;
 		margin: 0;
-		padding: 10px 8px;
-		border-radius: var(--proto-radius-round);
+		padding: 8px 10px;
+		border-radius: 999px;
 		font-size: 14px;
-		line-height: 1.15;
-		white-space: normal;
 	}
-
-	#tv-storefront-pdp .pdp-mobile-action .pdp-price-login {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-	}
-
-	#tv-storefront-pdp .pdp-mobile-action .linker-create-account {
-		display: none;
-	}
-
-	/* The assistant launcher clears the action bar. The comparison entry
-	   has its own mobile navigation row in storefront.css. */
-	body:has(#tv-storefront-pdp .pdp-mobile-action) .linker-genie:has(> .linker-genie-open[aria-expanded="false"]) {
-		bottom: calc(var(--pdp-action-height, 76px) + 32px + env(safe-area-inset-bottom));
+	#tv-storefront-pdp .pdp-mobile-action .lk-quote-pill {
+		border-color: transparent;
+		background: #fff;
+		color: #091712;
 	}
 
 	#tv-storefront-pdp .pdp-spec-deck,
 	#tv-storefront-pdp .pdp-related {
-		padding-block-end: calc(6.5rem + var(--pdp-action-height, 76px));
+		padding-block-end: calc(6.5rem + var(--lk-mobile-action-h, 76px));
 	}
 
 	#tv-storefront-pdp .pdp-spec-deck :is(.pdp-info-panel, .pdp-stat-row) {
-		scroll-margin-block-end: var(--pdp-action-height, 64px);
+		scroll-margin-block-end: var(--lk-mobile-action-h, 64px);
 	}
 }
 
@@ -2452,3 +2422,19 @@ html[lang^="de"] #tv-storefront-pdp .pdp-intro-fact dt { -webkit-hyphens: auto; 
 		grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
 	}
 }
+
+#tv-storefront-pdp .linker-contact-product {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 18px;
+	max-width: var(--pdp-container, 1328px);
+	margin: 24px auto;
+	padding: clamp(20px, 3vw, 32px);
+	border-radius: 18px;
+	background: #eef3f0;
+}
+#tv-storefront-pdp .linker-contact-product h2 { margin: 0 0 4px; font: 400 clamp(1.4rem, 2.5vw, 2rem)/1.15 var(--proto-font-editorial); }
+#tv-storefront-pdp .linker-contact-product p { margin: 0; }
+#tv-storefront-pdp .linker-contact-product .linker-contact-invitation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
