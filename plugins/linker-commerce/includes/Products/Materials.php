@@ -300,7 +300,8 @@ final class Materials {
 		if ( '' === $kind ) {
 			$kind = 'other';
 		}
-		$own_figures = \is_array( \json_decode( (string) \get_post_meta( $id, '_tv_b2b_figures', true ), true ) );
+		$raw_figures = \get_post_meta( $id, '_tv_b2b_figures', true );
+		$own_figures = \is_array( \is_string( $raw_figures ) ? \json_decode( $raw_figures, true ) : $raw_figures );
 		if ( $own_figures ) {
 			$own_model = \trim( (string) \get_post_meta( $id, '_delinker_model', true ) );
 			if ( '' !== $own_model && 'bundle' !== (string) \get_post_meta( $id, '_delinker_sku_kind', true ) ) {

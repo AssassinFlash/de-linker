@@ -64,6 +64,22 @@ final class ProductViewTest extends TestCase {
 	}
 
 	/**
+	 * Array post meta values must not raise Array to string conversion warnings.
+	 *
+	 * @covers \Linker\Commerce\Storefront\ProductView::figures
+	 */
+	public function test_figures_accepts_array_post_meta_without_string_cast(): void {
+		WP_Mock::userFunction(
+			'get_post_meta',
+			array(
+				'args'   => array( 8467, '_tv_b2b_figures', true ),
+				'return' => array(),
+			)
+		);
+		$this->assertSame( array(), ( new ProductView( new CommerceState() ) )->figures( 8467 ) );
+	}
+
+	/**
 	 * Translation and escaping return their input.
 	 */
 	public function setUp(): void {

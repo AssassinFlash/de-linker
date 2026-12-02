@@ -343,7 +343,7 @@ final class RedirectsTest extends TestCase {
 		$this->assertNotNull( $maps );
 		$this->assertCount( 326, $maps['products'] );
 		$this->assertCount( 37, $maps['categories'] );
-		$this->assertCount( 41, $maps['retired_tools'] );
+		$this->assertCount( 45, $maps['retired_tools'] );
 		$this->assertSame( array( 'checkout', 'kasse' ), $maps['checkout']['slugs'] );
 		$this->assertSame( '/proforma-request/', $maps['checkout']['target'] );
 	}
