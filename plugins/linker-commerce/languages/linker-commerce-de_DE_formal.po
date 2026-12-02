@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Linker Commerce 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/linker-commerce\n"
-"POT-Creation-Date: 2026-12-02T06:58:52+00:00\n"
+"POT-Creation-Date: 2026-12-02T13:14:28+00:00\n"
 "PO-Revision-Date: 2026-10-09 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -404,6 +404,13 @@ msgstr[1] "Produkte"
 msgid "Clear search"
 msgstr "Suche leeren"
 
+#: content/livecanvas/home-configurator/showcase-en.html:5
+#: content/livecanvas/partials/footer.html:10
+#: content/livecanvas/partials/header.html:149
+#: content/livecanvas/partials/header.html:260
+msgid "Solution Configurator"
+msgstr "Lösungskonfigurator"
+
 #: content/livecanvas/home-configurator/showcase-en.html:28
 msgid "Project"
 msgstr "Projekt"
@@ -458,7 +465,7 @@ msgid "Two product IDs: one inverter and one battery, in either order."
 msgstr ""
 
 #: includes/Abilities/CompareProducts.php:61
-#: templates/compatibility/brand.php:102
+#: templates/compatibility/brand.php:106
 msgid "Compare products"
 msgstr "Produkte vergleichen"
 
@@ -649,7 +656,7 @@ msgstr "Produkte und Anfragen von de-linker.com."
 
 #: includes/Abilities/SearchProducts.php:144
 #: includes/Presentation/ProductShortcodes.php:258
-#: includes/Presentation/ProductShortcodes.php:2410
+#: includes/Presentation/ProductShortcodes.php:2421
 msgid "Search products"
 msgstr "Produkte suchen"
 
@@ -873,7 +880,7 @@ msgstr "Gespeicherte Lösungen"
 #: includes/Admin/DocumentsMetaBox.php:56 includes/Contact/SelectionView.php:95
 #: includes/Presentation/AccountTemplates.php:522
 #: includes/Presentation/LibraryPage.php:440
-#: includes/Presentation/ProductShortcodes.php:1278
+#: includes/Presentation/ProductShortcodes.php:1288
 msgid "Documents"
 msgstr "Dokumente"
 
@@ -1299,9 +1306,9 @@ msgstr "Zugehörige Angaben"
 
 #: includes/Contact/SelectionView.php:93
 #: includes/Presentation/AccountTemplates.php:486
-#: includes/Presentation/BlogShortcodes.php:281
+#: includes/Presentation/BlogShortcodes.php:265
 #: includes/Presentation/ProductShortcodes.php:259
-#: includes/Presentation/ProductShortcodes.php:2410
+#: includes/Presentation/ProductShortcodes.php:2421
 msgid "Search"
 msgstr "Suchen"
 
@@ -2661,7 +2668,7 @@ msgid "Work email"
 msgstr "Geschäftliche E-Mail-Adresse"
 
 #: includes/Inquiry/Form.php:361
-#: includes/Presentation/ProductShortcodes.php:2134
+#: includes/Presentation/ProductShortcodes.php:2145
 #: includes/Presentation/Shortcodes.php:172
 #: includes/Presentation/Shortcodes.php:275
 #: templates/emails/linker-inquiry-received.php:23
@@ -2679,8 +2686,8 @@ msgstr "Schon Linker-Partner? Anmelden"
 #: includes/Inquiry/Form.php:364 includes/Presentation/AccountLinks.php:31
 #: includes/Presentation/AccountLinks.php:51
 #: includes/Presentation/AccountLinks.php:70
-#: includes/Presentation/ProductShortcodes.php:2415
-#: includes/Presentation/ProductShortcodes.php:2430
+#: includes/Presentation/ProductShortcodes.php:2426
+#: includes/Presentation/ProductShortcodes.php:2441
 #: includes/Presentation/Shortcodes.php:379
 #: templates/myaccount/auth/form-login.php:70
 #: templates/myaccount/auth/form-register.php:106
@@ -2688,8 +2695,8 @@ msgid "Sign in"
 msgstr "Anmelden"
 
 #: includes/Inquiry/Form.php:366 includes/Planning/Context.php:1053
-#: includes/Presentation/ProductShortcodes.php:2413
-#: includes/Presentation/ProductShortcodes.php:2416
+#: includes/Presentation/ProductShortcodes.php:2424
+#: includes/Presentation/ProductShortcodes.php:2427
 #: includes/Vocabulary/Labels.php:112 includes/Vocabulary/Labels.php:187
 #: includes/Vocabulary/Labels.php:211 includes/Vocabulary/Terms.php:31
 #: templates/emails/linker-genie-handoff.php:56
@@ -3056,7 +3063,7 @@ msgid "Planning project"
 msgstr "Planungsprojekt"
 
 #: includes/Planning/Context.php:746
-#: includes/Presentation/ProductShortcodes.php:1776
+#: includes/Presentation/ProductShortcodes.php:1786
 msgid "Project note"
 msgstr "Projekthinweis"
 
@@ -3098,7 +3105,7 @@ msgstr "PDF herunterladen"
 #: includes/Planning/LegacyRoutes.php:47
 #: includes/Presentation/AccountTemplates.php:515
 #: includes/Presentation/ProductShortcodes.php:504
-#: includes/Presentation/ProductShortcodes.php:1316
+#: includes/Presentation/ProductShortcodes.php:1326
 msgid "Open the Solution Configurator"
 msgstr "Lösungskonfigurator öffnen"
 
@@ -3120,7 +3127,7 @@ msgid "Workplace"
 msgstr "Arbeitsbereich"
 
 #: includes/Presentation/AccountTemplates.php:382
-#: includes/Presentation/ProductShortcodes.php:2404
+#: includes/Presentation/ProductShortcodes.php:2415
 msgid "Account"
 msgstr "Konto"
 
@@ -3270,67 +3277,67 @@ msgstr[1] "%s Produkte"
 msgid "Related Systems & Compatibility"
 msgstr "Passende Systeme & Kompatibilitätsmatrix"
 
-#: includes/Presentation/BlogShortcodes.php:113
+#: includes/Presentation/BlogShortcodes.php:97
 #: includes/Presentation/CompatibilityMatrixPage.php:42
-#: includes/Presentation/CompatibilityMatrixPage.php:123
+#: includes/Presentation/CompatibilityMatrixPage.php:129
 #: includes/Presentation/ExpertProfilePage.php:32
 #: includes/Presentation/ProductShortcodes.php:302
 #: includes/Storefront/PageSchema.php:142
-#: includes/Storefront/PageSchema.php:648 templates/compatibility/brand.php:18
-#: templates/compatibility/brand.php:98
+#: includes/Storefront/PageSchema.php:648 templates/compatibility/brand.php:19
+#: templates/compatibility/brand.php:102
 msgid "Compatibility matrix"
 msgstr "Kompatibilitätsmatrix"
 
-#: includes/Presentation/BlogShortcodes.php:118
+#: includes/Presentation/BlogShortcodes.php:102
 #: includes/Presentation/ExpertProfilePage.php:97
-#: includes/Presentation/ProductShortcodes.php:1253
-#: includes/Presentation/ProductShortcodes.php:1879
+#: includes/Presentation/ProductShortcodes.php:1263
+#: includes/Presentation/ProductShortcodes.php:1889
 #: includes/Presentation/Shortcodes.php:173
-#: includes/Presentation/SolutionMatrices.php:60
+#: includes/Presentation/SolutionMatrices.php:63
 msgid "Request project quote"
 msgstr "Projektangebot anfragen"
 
-#: includes/Presentation/BlogShortcodes.php:129
+#: includes/Presentation/BlogShortcodes.php:113
 msgid "Planning & Commissioning Guides"
 msgstr "Planungs- und Inbetriebnahmeleitfäden"
 
-#: includes/Presentation/BlogShortcodes.php:145
+#: includes/Presentation/BlogShortcodes.php:129
 msgid "Technical Guide"
 msgstr "Technischer Leitfaden"
 
-#: includes/Presentation/BlogShortcodes.php:173
+#: includes/Presentation/BlogShortcodes.php:157
 #: includes/Presentation/ExpertProfilePage.php:88
 msgid "Technically verified:"
 msgstr "Technisch geprüft:"
 
-#: includes/Presentation/BlogShortcodes.php:175
+#: includes/Presentation/BlogShortcodes.php:159
 msgid "Reviewed by"
 msgstr "Fachprüfung:"
 
-#: includes/Presentation/BlogShortcodes.php:260
+#: includes/Presentation/BlogShortcodes.php:244
 msgid "Talk to Chester"
 msgstr "Chester kontaktieren"
 
-#: includes/Presentation/BlogShortcodes.php:261
+#: includes/Presentation/BlogShortcodes.php:245
 msgid "View full engineering profile →"
 msgstr "Vollständiges Expertenprofil ansehen →"
 
-#: includes/Presentation/BlogShortcodes.php:279
+#: includes/Presentation/BlogShortcodes.php:263
 msgid "All posts"
 msgstr "Alle Beiträge"
 
 #. translators: %s: social network name.
-#: includes/Presentation/BlogShortcodes.php:314
+#: includes/Presentation/BlogShortcodes.php:298
 #, php-format
 msgid "Share on %s"
 msgstr "Auf %s teilen"
 
-#: includes/Presentation/BlogShortcodes.php:438
+#: includes/Presentation/BlogShortcodes.php:422
 msgid "Read the post"
 msgstr "Beitrag lesen"
 
 #: includes/Presentation/BrandCompatibilityPage.php:24
-#: includes/Presentation/CompatibilityMatrixPage.php:128
+#: includes/Presentation/CompatibilityMatrixPage.php:134
 msgid ""
 "The compatibility reference is temporarily unavailable. Please try again "
 "later or contact the Linker team."
@@ -3338,22 +3345,26 @@ msgstr ""
 "Die Kompatibilitätsübersicht ist vorübergehend nicht verfügbar. Bitte "
 "versuchen Sie es später erneut oder wenden Sie sich an das Linker-Team."
 
-#: includes/Presentation/BrandCompatibilityPage.php:70
+#: includes/Presentation/BrandCompatibilityPage.php:65
 #: includes/Products/Materials.php:927
 msgid "Rated AC power"
 msgstr "AC-Nennleistung"
 
-#: includes/Presentation/BrandCompatibilityPage.php:71
+#: includes/Presentation/BrandCompatibilityPage.php:66
 msgid "Nominal storage capacity"
 msgstr "Nennkapazität des Speichers"
 
-#: includes/Presentation/BrandCompatibilityPage.php:72
+#: includes/Presentation/BrandCompatibilityPage.php:67
 msgid "Parallel cabinets"
 msgstr "Schränke im Parallelbetrieb"
 
-#: includes/Presentation/BrandCompatibilityPage.php:73
-msgid "Matched ZEREZ records"
-msgstr "Passende ZEREZ-Einträge"
+#: includes/Presentation/BrandCompatibilityPage.php:68
+msgid "EU C&I (non-DE)"
+msgstr "EU-Gewerbe (außer DE)"
+
+#: includes/Presentation/BrandCompatibilityPage.php:68
+msgid "Grid deployment scope"
+msgstr "Netzeinsatzbereich"
 
 #. translators: %d: maximum number of products in a comparison.
 #: includes/Presentation/ComparePage.php:319
@@ -3414,18 +3425,18 @@ msgstr "Vergleichstabelle der Produkte"
 #: includes/Presentation/ProductShortcodes.php:233
 #: includes/Presentation/ProductShortcodes.php:239
 #: includes/Presentation/ProductShortcodes.php:247
-#: includes/Presentation/ProductShortcodes.php:2096
+#: includes/Presentation/ProductShortcodes.php:2107
 #: includes/Storefront/AgentMarkdown.php:130
 #: includes/Storefront/ArchiveSchema.php:375
 #: includes/Storefront/ProductView.php:738 templates/compare/presets.php:41
-#: templates/compatibility/brand.php:96
+#: templates/compatibility/brand.php:100
 #: templates/myaccount/linker-saved-solutions.php:29
 #: templates/myaccount/linker-saved-solutions.php:41
 msgid "Products"
 msgstr "Produkte"
 
 #: includes/Presentation/ComparePage.php:385
-#: includes/Presentation/ProductShortcodes.php:1971
+#: includes/Presentation/ProductShortcodes.php:1982
 #: templates/emails/linker-genie-handoff.php:64
 msgid "Item number"
 msgstr "Produktnummer"
@@ -3441,7 +3452,7 @@ msgstr "Verfügbarkeit"
 #. translators: %s: product name.
 #: includes/Presentation/ComparePage.php:481
 #: includes/Presentation/ProductShortcodes.php:794
-#: includes/Presentation/ProductShortcodes.php:1274
+#: includes/Presentation/ProductShortcodes.php:1284
 msgid "Compare"
 msgstr "Vergleichen"
 
@@ -3465,27 +3476,27 @@ msgstr "Nein"
 msgid "Yes"
 msgstr "Ja"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:79
+#: includes/Presentation/CompatibilityMatrixPage.php:84
 #: includes/Storefront/ProductSchema.php:225
 msgid "Single-phase"
 msgstr "Einphasig"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:79
+#: includes/Presentation/CompatibilityMatrixPage.php:84
 #: includes/Storefront/ProductSchema.php:225
 msgid "Three-phase"
 msgstr "Dreiphasig"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:122
+#: includes/Presentation/CompatibilityMatrixPage.php:128
 msgid "Inverter & HV Battery Compatibility Matrix"
 msgstr "Wechselrichter- & Hochvoltspeicher-Kompatibilitätsmatrix"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:123
+#: includes/Presentation/CompatibilityMatrixPage.php:129
 #: includes/Presentation/ExpertProfilePage.php:55
-#: templates/compatibility/brand.php:16
+#: templates/compatibility/brand.php:17
 msgid "Breadcrumb"
 msgstr "Brotkrumen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:123
+#: includes/Presentation/CompatibilityMatrixPage.php:129
 #: includes/Presentation/ExpertProfilePage.php:56
 #: includes/Presentation/ProductShortcodes.php:231
 #: includes/Storefront/ArchiveSchema.php:111
@@ -3498,89 +3509,89 @@ msgstr "Brotkrumen"
 #: includes/Storefront/PageSchema.php:663
 #: includes/Storefront/PageSchema.php:789
 #: includes/Storefront/PageSchema.php:833
-#: includes/Storefront/ProductView.php:734 templates/compatibility/brand.php:17
+#: includes/Storefront/ProductView.php:734 templates/compatibility/brand.php:18
 msgctxt "breadcrumb"
 msgid "Home"
 msgstr "Startseite"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:131
+#: includes/Presentation/CompatibilityMatrixPage.php:137
 msgid "Residential inverter and battery pairings"
 msgstr "Wechselrichter und Speicher für Wohngebäude"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:132
+#: includes/Presentation/CompatibilityMatrixPage.php:138
 msgid "Commercial and industrial pairings"
 msgstr "Kombinationen für Gewerbe und Industrie"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:133
+#: includes/Presentation/CompatibilityMatrixPage.php:139
 msgid "Meters, backup switches and parallel controllers"
 msgstr "Zähler, Ersatzstromumschalter und Parallelsteuerungen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:134
+#: includes/Presentation/CompatibilityMatrixPage.php:140
 msgid "European grid-code certificates"
 msgstr "Netzanschlusszertifikate für Europa"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:135
+#: includes/Presentation/CompatibilityMatrixPage.php:141
 msgid "Documented non-released combinations"
 msgstr "Dokumentierte Kombinationen ohne Freigabe"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:174
+#: includes/Presentation/CompatibilityMatrixPage.php:180
 msgid "Accessory required"
 msgstr "Zubehör erforderlich"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:174
-#: includes/Presentation/ProductShortcodes.php:1968
+#: includes/Presentation/CompatibilityMatrixPage.php:180
+#: includes/Presentation/ProductShortcodes.php:1978
 #: includes/Products/Publication/CompatibilityEditor.php:87
 #: includes/Storefront/AgentMarkdown.php:387
 msgid "Released"
 msgstr "Freigegeben"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:185
+#: includes/Presentation/CompatibilityMatrixPage.php:191
 msgid "Smart meter"
 msgstr "Smart Meter"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:186
+#: includes/Presentation/CompatibilityMatrixPage.php:192
 msgid "Backup switch"
 msgstr "Ersatzstromumschalter"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:187
+#: includes/Presentation/CompatibilityMatrixPage.php:193
 #: includes/Products/Publication/CompatibilityEditor.php:105
 #: includes/Products/Publication/CompatibilityEditor.php:399
 #: includes/Products/Publication/PackageContentsEditor.php:102
 msgid "Parallel controller"
 msgstr "Parallelsteuerung"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:198
+#: includes/Presentation/CompatibilityMatrixPage.php:204
 #: includes/Products/Publication/CompatibilityEditor.php:113
 msgid "Included"
 msgstr "Enthalten"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:198
+#: includes/Presentation/CompatibilityMatrixPage.php:204
 msgid "Supplied separately"
 msgstr "Separat erhältlich"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:217
-#: includes/Presentation/CompatibilityMatrixPage.php:258
+#: includes/Presentation/CompatibilityMatrixPage.php:223
+#: includes/Presentation/CompatibilityMatrixPage.php:264
 msgid "Certificate PDFs"
 msgstr "Zertifikate (PDF)"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:221
+#: includes/Presentation/CompatibilityMatrixPage.php:227
 msgid "Release declarations"
 msgstr "Freigabeerklärungen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:222
+#: includes/Presentation/CompatibilityMatrixPage.php:228
 msgid "Declarations requiring an accessory"
 msgstr "Freigaben mit erforderlichem Zubehör"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:223
+#: includes/Presentation/CompatibilityMatrixPage.php:229
 msgid "System requirements"
 msgstr "Systemanforderungen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:224
+#: includes/Presentation/CompatibilityMatrixPage.php:230
 msgid "Grid-code certificate PDFs"
 msgstr "Netzanschlusszertifikate (PDF)"
 
 #. translators: 1: number of distinct model pairs, 2: number requiring an accessory.
-#: includes/Presentation/CompatibilityMatrixPage.php:229
+#: includes/Presentation/CompatibilityMatrixPage.php:235
 #, php-format
 msgid ""
 "The manufacturer documents cover %1$d inverter and battery combinations. An "
@@ -3596,59 +3607,59 @@ msgstr ""
 "Unterlagen. Angaben zu Zählern, Ersatzstrom und Netzanschlusszertifikaten "
 "finden Sie in eigenen Tabellen, jeweils nach Modell aufgeschlüsselt."
 
-#: includes/Presentation/CompatibilityMatrixPage.php:246
+#: includes/Presentation/CompatibilityMatrixPage.php:252
 msgid "On this page"
 msgstr "Auf dieser Seite"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:256
-#: includes/Presentation/CompatibilityMatrixPage.php:257
-#: includes/Presentation/CompatibilityMatrixPage.php:390
+#: includes/Presentation/CompatibilityMatrixPage.php:262
+#: includes/Presentation/CompatibilityMatrixPage.php:263
+#: includes/Presentation/CompatibilityMatrixPage.php:407
 msgid "Accessory and conditions"
 msgstr "Zubehör und Bedingungen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:256
+#: includes/Presentation/CompatibilityMatrixPage.php:262
 msgid "Compatible HV battery"
 msgstr "Kompatibler Hochvoltspeicher"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:256
+#: includes/Presentation/CompatibilityMatrixPage.php:262
 msgid "Inverter (power and phase)"
 msgstr "Wechselrichter (Leistung und Phasen)"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:256
-#: includes/Presentation/CompatibilityMatrixPage.php:257
+#: includes/Presentation/CompatibilityMatrixPage.php:262
+#: includes/Presentation/CompatibilityMatrixPage.php:263
 msgid "Manufacturer document"
 msgstr "Herstellerunterlage"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:256
+#: includes/Presentation/CompatibilityMatrixPage.php:262
 #: includes/Storefront/AgentMarkdown.php:383
 msgid "Release status"
 msgstr "Freigabestatus"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:257
+#: includes/Presentation/CompatibilityMatrixPage.php:263
 msgid "Accessory role"
 msgstr "Zubehörfunktion"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:257
+#: includes/Presentation/CompatibilityMatrixPage.php:263
 msgid "Inverter"
 msgstr "Wechselrichter"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:257
+#: includes/Presentation/CompatibilityMatrixPage.php:263
 msgid "Scope"
 msgstr "Umfang"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:258
+#: includes/Presentation/CompatibilityMatrixPage.php:264
 msgid "Brand and model"
 msgstr "Hersteller und Modell"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:258
+#: includes/Presentation/CompatibilityMatrixPage.php:264
 msgid "Category and rating"
 msgstr "Kategorie und Nennleistung"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:258
+#: includes/Presentation/CompatibilityMatrixPage.php:264
 msgid "Verified standards"
 msgstr "Nachgewiesene Normen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:267
+#: includes/Presentation/CompatibilityMatrixPage.php:273
 msgid ""
 "For the specific models below, the cited documents do not establish a "
 "release. Open a series to see the exact models."
@@ -3657,32 +3668,32 @@ msgstr ""
 "keine Freigabe vor. Öffnen Sie eine Baureihe, um die genauen Modelle zu "
 "sehen."
 
-#: includes/Presentation/CompatibilityMatrixPage.php:343
-#: templates/compatibility/brand.php:101
+#: includes/Presentation/CompatibilityMatrixPage.php:349
+#: templates/compatibility/brand.php:105
 msgid "FAQ and documents"
 msgstr "FAQ und Dokumente"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:371
+#: includes/Presentation/CompatibilityMatrixPage.php:388
 msgid "per stack"
 msgstr "je Speicherturm"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:372
+#: includes/Presentation/CompatibilityMatrixPage.php:389
 msgid "per system"
 msgstr "je System"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:373
+#: includes/Presentation/CompatibilityMatrixPage.php:390
 msgid "per unit"
 msgstr "je Gerät"
 
 #. translators: 1 and 2: minimum and maximum number of battery modules.
-#: includes/Presentation/CompatibilityMatrixPage.php:380
+#: includes/Presentation/CompatibilityMatrixPage.php:397
 #, php-format
 msgid "%1$d–%2$d battery modules"
 msgstr "%1$d–%2$d Batteriemodule"
 
 #. translators: %d: PDF page number.
 #. translators: %d: page number.
-#: includes/Presentation/CompatibilityMatrixPage.php:412
+#: includes/Presentation/CompatibilityMatrixPage.php:429
 #: includes/Products/DocumentLibrary.php:336
 #, php-format
 msgid "p. %d"
@@ -3715,7 +3726,7 @@ msgstr "Guten Tag Linker-Team, ich habe eine Anfrage zu einem Speichersystem."
 #. translators: 1: product name, 2: item number.
 #. translators: 1: product title, 2: item number.
 #: includes/Presentation/DirectInquiryLink.php:78
-#: includes/Presentation/ProductShortcodes.php:1280
+#: includes/Presentation/ProductShortcodes.php:1290
 #, php-format
 msgid "Hello Linker team, I have a question about %1$s (Item %2$s)."
 msgstr "Guten Tag Linker-Team, ich habe eine Frage zu %1$s (Art.-Nr. %2$s)."
@@ -3727,12 +3738,34 @@ msgid "Hello Linker team, I would like a project quote for %s."
 msgstr "Hallo Linker-Team, ich möchte ein Projektangebot zu %s anfragen."
 
 #: includes/Presentation/DirectInquiryLink.php:120
+#: includes/Presentation/ProductShortcodes.php:834
+msgid "Quick quote"
+msgstr "Direktanfrage"
+
+#: includes/Presentation/DirectInquiryLink.php:131
 msgid "Request Grid-Compliant Quote"
 msgstr "Angebot für den Netzanschluss anfragen"
 
-#: includes/Presentation/DirectInquiryLink.php:120
+#: includes/Presentation/DirectInquiryLink.php:131
 msgid "Verify Pairing & Request Quote"
 msgstr "Kombination prüfen und Angebot anfragen"
+
+#. translators: 1: Germany desk telephone number, 2: direct WhatsApp telephone number.
+#: includes/Presentation/DirectInquiryLink.php:133
+#, php-format
+msgid "One-business-day engineering reply · Germany %1$s · WhatsApp %2$s"
+msgstr ""
+"Technische Rückmeldung innerhalb eines Werktags · Deutschland %1$s · "
+"WhatsApp %2$s"
+
+#: includes/Presentation/DirectInquiryLink.php:134
+#: templates/direct-inquiry.php:30
+msgid "Project desk"
+msgstr "Projektdesk"
+
+#: includes/Presentation/DirectInquiryLink.php:135
+msgid "Verify grid certificates & pairing before locking your project scope"
+msgstr "Netzzertifikate und Systempaarung vor Projektfreigabe prüfen"
 
 #: includes/Presentation/ExpertProfilePage.php:27
 msgid ""
@@ -3874,7 +3907,7 @@ msgid "Filter by brand"
 msgstr "Nach Marke filtern"
 
 #: includes/Presentation/LibraryPage.php:364
-#: templates/compatibility/brand.php:44
+#: templates/compatibility/brand.php:45
 msgid "All brands"
 msgstr "Alle Marken"
 
@@ -3926,8 +3959,8 @@ msgid "No documents of this type."
 msgstr "Keine Dokumente dieses Typs."
 
 #: includes/Presentation/LibraryPage.php:432
-#: includes/Presentation/ProductShortcodes.php:1276
-#: includes/Presentation/ProductShortcodes.php:1910
+#: includes/Presentation/ProductShortcodes.php:1286
+#: includes/Presentation/ProductShortcodes.php:1920
 #: includes/Presentation/Shortcodes.php:353
 msgid "Ask Genie"
 msgstr "Genie fragen"
@@ -3937,12 +3970,12 @@ msgid "Trade rule"
 msgstr "Handelsregel"
 
 #: includes/Presentation/LibraryPage.php:436
-#: includes/Presentation/ProductShortcodes.php:2061
+#: includes/Presentation/ProductShortcodes.php:2072
 msgid "Previous"
 msgstr "Zurück"
 
 #: includes/Presentation/LibraryPage.php:437
-#: includes/Presentation/ProductShortcodes.php:2070
+#: includes/Presentation/ProductShortcodes.php:2081
 msgid "Next"
 msgstr "Weiter"
 
@@ -4056,7 +4089,7 @@ msgid "Account under review"
 msgstr "Konto in Prüfung"
 
 #: includes/Presentation/LoginGate.php:50
-#: includes/Registration/Approval.php:280
+#: includes/Registration/Approval.php:286
 msgid "Restricted"
 msgstr "Eingeschränkt"
 
@@ -4122,7 +4155,7 @@ msgstr "Technische Eckdaten"
 
 #: includes/Presentation/ProductShortcodes.php:302
 #: includes/Presentation/ProductShortcodes.php:329
-#: templates/compatibility/brand.php:88
+#: templates/compatibility/brand.php:92
 msgid "Buyer Q&A"
 msgstr "Planungsfragen"
 
@@ -4160,7 +4193,7 @@ msgid "Reset"
 msgstr "Zurücksetzen"
 
 #: includes/Presentation/ProductShortcodes.php:439
-#: includes/Presentation/ProductShortcodes.php:1962
+#: includes/Presentation/ProductShortcodes.php:1972
 #: includes/Storefront/AgentMarkdown.php:355
 msgid "Category"
 msgstr "Kategorie"
@@ -4260,13 +4293,13 @@ msgstr "Alle zurücksetzen"
 
 #. translators: %s: product name.
 #: includes/Presentation/ProductShortcodes.php:793
-#: includes/Presentation/ProductShortcodes.php:2345
+#: includes/Presentation/ProductShortcodes.php:2356
 #, php-format
 msgid "Compare: %s"
 msgstr "Vergleichen: %s"
 
 #: includes/Presentation/ProductShortcodes.php:804
-#: includes/Presentation/ProductShortcodes.php:2381
+#: includes/Presentation/ProductShortcodes.php:2392
 msgid "Item no."
 msgstr "Produktnr."
 
@@ -4281,10 +4314,6 @@ msgstr "Modell"
 msgid "Key product data"
 msgstr "Produktdaten"
 
-#: includes/Presentation/ProductShortcodes.php:834
-msgid "Quick quote"
-msgstr "Direktanfrage"
-
 #: includes/Presentation/ProductShortcodes.php:836
 msgid "View product"
 msgstr "Produkt ansehen"
@@ -4293,67 +4322,63 @@ msgstr "Produkt ansehen"
 msgid "Inverters and battery systems"
 msgstr "Wechselrichter und Batteriesysteme"
 
-#: includes/Presentation/ProductShortcodes.php:994
-msgid "Solution Configurator"
-msgstr "Lösungskonfigurator"
-
-#: includes/Presentation/ProductShortcodes.php:998
+#: includes/Presentation/ProductShortcodes.php:995
 msgid ""
 "See how Linker handles pre-delivery checks, certificates, and project supply "
 "from Barleben →"
 msgstr ""
 "So begleitet Linker aus Barleben Systemprüfung, Zertifikate und Lieferung →"
 
-#: includes/Presentation/ProductShortcodes.php:1078
+#: includes/Presentation/ProductShortcodes.php:1088
 msgid "B2 battery control unit"
 msgstr "B2-Batteriesteuereinheit"
 
-#: includes/Presentation/ProductShortcodes.php:1079
+#: includes/Presentation/ProductShortcodes.php:1089
 msgid "Automatic transfer switch"
 msgstr "Automatischer Netzumschalter"
 
-#: includes/Presentation/ProductShortcodes.php:1080
+#: includes/Presentation/ProductShortcodes.php:1090
 msgid "Static transfer switch"
 msgstr "Statischer Transferschalter"
 
-#: includes/Presentation/ProductShortcodes.php:1081
+#: includes/Presentation/ProductShortcodes.php:1091
 msgid "Three-phase energy meter"
 msgstr "Drehstromzähler"
 
-#: includes/Presentation/ProductShortcodes.php:1082
+#: includes/Presentation/ProductShortcodes.php:1092
 msgid "Energy management controller"
 msgstr "Energiemanagement-Steuerung"
 
-#: includes/Presentation/ProductShortcodes.php:1083
+#: includes/Presentation/ProductShortcodes.php:1093
 msgid "Commercial battery storage cabinet"
 msgstr "Gewerbespeicherschrank"
 
-#: includes/Presentation/ProductShortcodes.php:1084
+#: includes/Presentation/ProductShortcodes.php:1094
 msgid "Lithium-ion storage battery"
 msgstr "Lithium-Ionen-Speicherbatterie"
 
-#: includes/Presentation/ProductShortcodes.php:1090
+#: includes/Presentation/ProductShortcodes.php:1100
 msgid "Hybrid inverter"
 msgstr "Hybridwechselrichter"
 
-#: includes/Presentation/ProductShortcodes.php:1090
+#: includes/Presentation/ProductShortcodes.php:1100
 msgid "Three-phase hybrid inverter"
 msgstr "Dreiphasen-Hybridwechselrichter"
 
-#: includes/Presentation/ProductShortcodes.php:1091
+#: includes/Presentation/ProductShortcodes.php:1101
 msgid "String inverter"
 msgstr "Stringwechselrichter"
 
-#: includes/Presentation/ProductShortcodes.php:1091
+#: includes/Presentation/ProductShortcodes.php:1101
 msgid "Three-phase string inverter"
 msgstr "Dreiphasen-Stringwechselrichter"
 
-#: includes/Presentation/ProductShortcodes.php:1251
+#: includes/Presentation/ProductShortcodes.php:1261
 msgid "Request Quote"
 msgstr "Angebot anfragen"
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1270
+#: includes/Presentation/ProductShortcodes.php:1280
 #, php-format
 msgid ""
 "About %s: give me the key specs, which batteries or inverters it pairs with, "
@@ -4363,37 +4388,37 @@ msgstr ""
 "passenden Batterien oder Wechselrichter, und sag mir, ob es für mein Projekt "
 "geeignet ist."
 
-#: includes/Presentation/ProductShortcodes.php:1342
+#: includes/Presentation/ProductShortcodes.php:1352
 msgid "New system"
 msgstr "Neues System"
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1344
+#: includes/Presentation/ProductShortcodes.php:1354
 #, php-format
 msgid "I am planning a new system with %s."
 msgstr "Ich plane ein neues System mit %s."
 
-#: includes/Presentation/ProductShortcodes.php:1347
+#: includes/Presentation/ProductShortcodes.php:1357
 msgid "Extend an existing system"
 msgstr "Bestehendes System erweitern"
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1349
+#: includes/Presentation/ProductShortcodes.php:1359
 #, php-format
 msgid "I am extending an existing system with %s."
 msgstr "Ich erweitere ein bestehendes System um %s."
 
-#: includes/Presentation/ProductShortcodes.php:1352
+#: includes/Presentation/ProductShortcodes.php:1362
 msgid "Replace an existing unit"
 msgstr "Gerät ersetzen"
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1354
+#: includes/Presentation/ProductShortcodes.php:1364
 #, php-format
 msgid "I am replacing a unit in an existing system with %s."
 msgstr "Ich ersetze ein Gerät in einem bestehenden System durch %s."
 
-#: includes/Presentation/ProductShortcodes.php:1357
+#: includes/Presentation/ProductShortcodes.php:1367
 msgid ""
 "Then ask one question at a time for what you still need (existing model, "
 "quantity, installation postcode, installation date) and check compatibility, "
@@ -4403,39 +4428,39 @@ msgstr ""
 "Menge, Installations-PLZ, Montagetermin) und prüfe Kompatibilität, fehlende "
 "Systemkomponenten und Lieferfenster anhand aktueller Linker-Daten."
 
-#: includes/Presentation/ProductShortcodes.php:1390
+#: includes/Presentation/ProductShortcodes.php:1400
 msgid "Product photography for this model is in preparation."
 msgstr "Die Produktfotografie für dieses Modell wird vorbereitet."
 
 #. translators: %s: product name.
-#: includes/Presentation/ProductShortcodes.php:1394
+#: includes/Presentation/ProductShortcodes.php:1404
 #, php-format
 msgid "Enlarge the product image: %s"
 msgstr "Produktbild vergrößern: %s"
 
-#: includes/Presentation/ProductShortcodes.php:1419
+#: includes/Presentation/ProductShortcodes.php:1429
 msgid "Product image 2"
 msgstr "Produktbild 2"
 
 #. translators: %s: product image description.
-#: includes/Presentation/ProductShortcodes.php:1424
+#: includes/Presentation/ProductShortcodes.php:1434
 #, php-format
 msgid "%s — alternate product view"
 msgstr "%s — weitere Produktansicht"
 
 #. translators: 1: product name, 2: view number.
-#: includes/Presentation/ProductShortcodes.php:1477
+#: includes/Presentation/ProductShortcodes.php:1487
 #, php-format
 msgid "%1$s — view %2$d"
 msgstr "%1$s — Ansicht %2$d"
 
 #. translators: %d: image number.
-#: includes/Presentation/ProductShortcodes.php:1487
+#: includes/Presentation/ProductShortcodes.php:1497
 #, php-format
 msgid "Product image %d"
 msgstr "Produktbild %d"
 
-#: includes/Presentation/ProductShortcodes.php:1511
+#: includes/Presentation/ProductShortcodes.php:1521
 msgid ""
 "Introduction in preparation. The specification below carries the values from "
 "the datasheet on file."
@@ -4443,11 +4468,11 @@ msgstr ""
 "Die Einleitung wird vorbereitet. Die Spezifikation darunter enthält die "
 "Werte des hinterlegten Datenblatts."
 
-#: includes/Presentation/ProductShortcodes.php:1693
+#: includes/Presentation/ProductShortcodes.php:1703
 msgid "Specifications"
 msgstr "Spezifikationen"
 
-#: includes/Presentation/ProductShortcodes.php:1699
+#: includes/Presentation/ProductShortcodes.php:1709
 msgid ""
 "The specification table for this product is in preparation. Ask us for the "
 "datasheet."
@@ -4455,16 +4480,16 @@ msgstr ""
 "Die Spezifikationstabelle für dieses Produkt wird vorbereitet. Fragen Sie "
 "uns nach dem Datenblatt."
 
-#: includes/Presentation/ProductShortcodes.php:1702
+#: includes/Presentation/ProductShortcodes.php:1712
 msgid "Specification group"
 msgstr "Spezifikationsgruppe"
 
-#: includes/Presentation/ProductShortcodes.php:1742
+#: includes/Presentation/ProductShortcodes.php:1752
 msgid "About these specifications"
 msgstr "Zu diesen Angaben"
 
 #. translators: %s: product name.
-#: includes/Presentation/ProductShortcodes.php:1770
+#: includes/Presentation/ProductShortcodes.php:1780
 #, php-format
 msgid ""
 "Scenarios that show which projects the %s belongs in, and the limits behind "
@@ -4473,28 +4498,28 @@ msgstr ""
 "Szenarien für %s: in welche Projekte das Produkt passt und welche Grenzen "
 "der Empfehlung unserer Ingenieure zugrunde liegen."
 
-#: includes/Presentation/ProductShortcodes.php:1776
+#: includes/Presentation/ProductShortcodes.php:1786
 msgid "Project scenario"
 msgstr "Projektszenario"
 
-#: includes/Presentation/ProductShortcodes.php:1794
+#: includes/Presentation/ProductShortcodes.php:1804
 msgid "Limits for the configuration"
 msgstr "Grenzen für die Konfiguration"
 
-#: includes/Presentation/ProductShortcodes.php:1799
+#: includes/Presentation/ProductShortcodes.php:1809
 msgid "Linker's read"
 msgstr "Unsere Einschätzung"
 
-#: includes/Presentation/ProductShortcodes.php:1826
+#: includes/Presentation/ProductShortcodes.php:1836
 msgid "No documents are available for this product."
 msgstr "Für dieses Produkt sind keine Dokumente verfügbar."
 
-#: includes/Presentation/ProductShortcodes.php:1843
+#: includes/Presentation/ProductShortcodes.php:1853
 msgid "Multilingual"
 msgstr "Mehrsprachig"
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1892
+#: includes/Presentation/ProductShortcodes.php:1902
 #, php-format
 msgid ""
 "Which inverters are compatible with %s? Please include the manufacturer "
@@ -4504,7 +4529,7 @@ msgstr ""
 "Unterlagen des Herstellers."
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1894
+#: includes/Presentation/ProductShortcodes.php:1904
 #, php-format
 msgid ""
 "Which equipment is compatible with %s? Please include the manufacturer "
@@ -4513,16 +4538,16 @@ msgstr ""
 "Welche Geräte sind mit %s kompatibel? Nennen Sie bitte die Unterlagen des "
 "Herstellers."
 
-#: includes/Presentation/ProductShortcodes.php:1895
+#: includes/Presentation/ProductShortcodes.php:1905
 msgid "Check inverter compatibility"
 msgstr "Kompatibilität mit Wechselrichtern prüfen"
 
-#: includes/Presentation/ProductShortcodes.php:1895
+#: includes/Presentation/ProductShortcodes.php:1905
 msgid "Check system compatibility"
 msgstr "Systemkompatibilität prüfen"
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1898
+#: includes/Presentation/ProductShortcodes.php:1908
 #, php-format
 msgid ""
 "Find an inverter for %s or discuss your existing equipment with our team."
@@ -4531,91 +4556,91 @@ msgstr ""
 "vorhandene Anlage mit unserem Team."
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1900
+#: includes/Presentation/ProductShortcodes.php:1910
 #, php-format
 msgid "Check which equipment works with %s in your project."
 msgstr "Prüfen Sie, welche Geräte in Ihrem Projekt mit %s zusammenarbeiten."
 
-#: includes/Presentation/ProductShortcodes.php:1911
+#: includes/Presentation/ProductShortcodes.php:1921
 msgid "Open configurator"
 msgstr "Konfigurator öffnen"
 
 #. translators: %s: manufacturer name.
-#: includes/Presentation/ProductShortcodes.php:1945
+#: includes/Presentation/ProductShortcodes.php:1955
 #: includes/Storefront/BrandCompatibilityProfiles.php:95
-#: includes/Storefront/GuideEquipmentMesh.php:86
+#: includes/Storefront/GuideEquipmentMesh.php:80
 #, php-format
 msgid "%s compatibility"
 msgstr "%s-Kompatibilität"
 
-#: includes/Presentation/ProductShortcodes.php:1947
+#: includes/Presentation/ProductShortcodes.php:1957
 msgid "View full inverter & battery compatibility matrix"
 msgstr ""
 "Vollständige Wechselrichter- und Speicher-Kompatibilitätsmatrix ansehen"
 
-#: includes/Presentation/ProductShortcodes.php:1962
+#: includes/Presentation/ProductShortcodes.php:1972
 msgid "Compatible model"
 msgstr "Kompatibles Modell"
 
-#: includes/Presentation/ProductShortcodes.php:1962
+#: includes/Presentation/ProductShortcodes.php:1972
 msgid "Rating"
 msgstr "Leistung / Kapazität"
 
-#: includes/Presentation/ProductShortcodes.php:1962
+#: includes/Presentation/ProductShortcodes.php:1972
 msgid "Status & required accessory"
 msgstr "Freigabe und erforderliches Zubehör"
 
-#: includes/Presentation/ProductShortcodes.php:1968
+#: includes/Presentation/ProductShortcodes.php:1978
 #: includes/Storefront/AgentMarkdown.php:387
 msgid "Released with accessory"
 msgstr "Mit Zubehör freigegeben"
 
 #. translators: %d: number of product families.
-#: includes/Presentation/ProductShortcodes.php:2040
+#: includes/Presentation/ProductShortcodes.php:2051
 #, php-format
 msgid "%d product family"
 msgid_plural "%d product families"
 msgstr[0] "%d Produktfamilie"
 msgstr[1] "%d Produktfamilien"
 
-#: includes/Presentation/ProductShortcodes.php:2058
+#: includes/Presentation/ProductShortcodes.php:2069
 msgid "Product pagination"
 msgstr "Seitennavigation der Produkte"
 
 #. translators: %s: product category name.
-#: includes/Presentation/ProductShortcodes.php:2099
+#: includes/Presentation/ProductShortcodes.php:2110
 #, php-format
 msgid "Category: %s"
 msgstr "Kategorie: %s"
 
 #. translators: %s: shop page title.
-#: includes/Presentation/ProductShortcodes.php:2101
+#: includes/Presentation/ProductShortcodes.php:2112
 #, php-format
 msgid "Archives: %s"
 msgstr "Archiv: %s"
 
-#: includes/Presentation/ProductShortcodes.php:2132
+#: includes/Presentation/ProductShortcodes.php:2143
 #: includes/Presentation/Shortcodes.php:273
 msgid "CONTACT LINKER"
 msgstr "KONTAKT ZU LINKER"
 
-#: includes/Presentation/ProductShortcodes.php:2133
+#: includes/Presentation/ProductShortcodes.php:2144
 msgid "Not sure which model to look for?"
 msgstr "Noch nicht sicher, welches Modell passt?"
 
-#: includes/Presentation/ProductShortcodes.php:2137
+#: includes/Presentation/ProductShortcodes.php:2148
 msgid "Need help choosing?"
 msgstr "Hilfe bei der Auswahl?"
 
-#: includes/Presentation/ProductShortcodes.php:2376
+#: includes/Presentation/ProductShortcodes.php:2387
 msgid "All models"
 msgstr "Alle Modelle"
 
-#: includes/Presentation/ProductShortcodes.php:2378
+#: includes/Presentation/ProductShortcodes.php:2389
 msgid "Selected model"
 msgstr "Ausgewähltes Modell"
 
-#: includes/Presentation/ProductShortcodes.php:2404
+#: includes/Presentation/ProductShortcodes.php:2415
 #: templates/myaccount/auth/form-lost-password.php:37
 #: templates/myaccount/auth/lost-password-confirmation.php:29
 msgid "My account"
@@ -4825,16 +4850,16 @@ msgstr ""
 "Wählen Sie Produkte für Ihren Lösungsentwurf aus. Sie können Ihre Anfrage "
 "ohne Konto senden."
 
-#: includes/Presentation/SolutionMatrices.php:54
+#: includes/Presentation/SolutionMatrices.php:57
 msgid "Equipment series"
 msgstr "Geräteserie"
 
-#: includes/Presentation/SolutionMatrices.php:54
-#: templates/compatibility/brand.php:64
+#: includes/Presentation/SolutionMatrices.php:57
+#: templates/compatibility/brand.php:65
 msgid "Manufacturer documents"
 msgstr "Herstellerunterlagen"
 
-#: includes/Presentation/SolutionMatrices.php:58
+#: includes/Presentation/SolutionMatrices.php:61
 msgid ""
 "Download the bilingual Comparison Handbook, Compatibility List, C&I Intake "
 "Sheet & 15-min Load Profile CSV"
@@ -4842,9 +4867,13 @@ msgstr ""
 "Vergleichshandbuch, Freigabeliste, Gewerbe-Projekterfassungsbogen & 15-Min-"
 "Lastgang-CSV herunterladen"
 
-#: includes/Presentation/SolutionMatrices.php:59
+#: includes/Presentation/SolutionMatrices.php:62
 msgid "Open Side-by-Side Comparison Hub →"
 msgstr "Zum Produktvergleich →"
+
+#: includes/Presentation/SolutionMatrices.php:100
+msgid "Quote"
+msgstr "Anfragen"
 
 #: includes/Products/Comparison.php:245 includes/Storefront/ProductView.php:374
 msgid "Net price after partner sign-in"
@@ -6179,24 +6208,24 @@ msgstr "Alle Konten"
 msgid "The username or the password is not correct."
 msgstr "Benutzername oder Passwort ist nicht korrekt."
 
-#: includes/Registration/Approval.php:278
+#: includes/Registration/Approval.php:284
 msgid "Pending review"
 msgstr "In Prüfung"
 
-#: includes/Registration/Approval.php:279
+#: includes/Registration/Approval.php:285
 msgid "Approved"
 msgstr "Freigegeben"
 
-#: includes/Registration/Approval.php:281
+#: includes/Registration/Approval.php:287
 msgid "Rejected"
 msgstr "Abgelehnt"
 
-#: includes/Registration/Approval.php:283
+#: includes/Registration/Approval.php:289
 msgid "No decision yet"
 msgstr "Noch nicht entschieden"
 
 #. translators: %s: public team email address.
-#: includes/Registration/Approval.php:300
+#: includes/Registration/Approval.php:306
 #, php-format
 msgid ""
 "This account is not approved for sign-in. We have emailed you the reason. "
@@ -6778,7 +6807,7 @@ msgid "Support & quotation"
 msgstr "Beratung und Angebot"
 
 #: includes/Storefront/BrandCompatibilityProfiles.php:98
-#: templates/compatibility/brand.php:43
+#: templates/compatibility/brand.php:44
 msgid "Compatibility by manufacturer"
 msgstr "Kompatibilität nach Hersteller"
 
@@ -7501,23 +7530,23 @@ msgstr "Stand: %s"
 msgid "Engineering toolkit"
 msgstr "Technische Arbeitshilfen"
 
-#: templates/compatibility/brand.php:26
+#: templates/compatibility/brand.php:27
 msgid "Verified OEM release matrix"
 msgstr "Geprüfte Hersteller-Freigabeliste"
 
-#: templates/compatibility/brand.php:60
+#: templates/compatibility/brand.php:61
 msgid ""
-"Country-specific grid PDFs hosted here: Austria (AT) 0, Switzerland (CH) 0, "
-"Denmark (DK) 0."
+"Country-specific grid declarations for Austria (AT), Switzerland (CH), and "
+"Denmark (DK) are verified per connection point upon quotation request."
 msgstr ""
-"Hier hinterlegte länderspezifische Netzunterlagen als PDF: Österreich (AT) "
-"0, Schweiz (CH) 0, Dänemark (DK) 0."
+"Länderspezifische Netznachweise für Österreich (AT), die Schweiz (CH) und "
+"Dänemark (DK) prüfen wir anschlussbezogen auf Projektanfrage."
 
-#: templates/compatibility/brand.php:73
+#: templates/compatibility/brand.php:74
 msgid "Models in this reference"
 msgstr "Modelle in dieser Übersicht"
 
-#: templates/compatibility/brand.php:80
+#: templates/compatibility/brand.php:84
 msgid "Cabinets with German grid documentation"
 msgstr "Schränke mit deutschen Netznachweisen"
 
@@ -7532,10 +7561,6 @@ msgid "We could not confirm receipt. Send again to check the same inquiry."
 msgstr ""
 "Der Eingang konnte nicht bestätigt werden. Senden Sie erneut, um den Status "
 "derselben Anfrage zu prüfen."
-
-#: templates/direct-inquiry.php:30
-msgid "Project desk"
-msgstr "Projektdesk"
 
 #: templates/direct-inquiry.php:31
 msgid "Request a 1-on-1 Project Quote"
@@ -8133,6 +8158,16 @@ msgid ""
 msgstr ""
 "Antworten Sie an %s, um dieses Angebot zu bestätigen oder anzupassen. "
 "Abrechnung und Lieferung vereinbaren wir persönlich mit Ihnen."
+
+#~ msgid "Matched ZEREZ records"
+#~ msgstr "Passende ZEREZ-Einträge"
+
+#~ msgid ""
+#~ "Country-specific grid PDFs hosted here: Austria (AT) 0, Switzerland (CH) "
+#~ "0, Denmark (DK) 0."
+#~ msgstr ""
+#~ "Hier hinterlegte länderspezifische Netzunterlagen als PDF: Österreich "
+#~ "(AT) 0, Schweiz (CH) 0, Dänemark (DK) 0."
 
 #~ msgid "Ask me a question or tell me what you’re working on."
 #~ msgstr ""

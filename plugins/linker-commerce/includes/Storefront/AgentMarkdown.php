@@ -318,7 +318,8 @@ final class AgentMarkdown {
 			$guide = $this->html_to_markdown( null, Application::static_guide() );
 			return '# ' . $title . "\n\n> URL: " . $url . "\n> Last modified: " . get_post_modified_time( 'c', true, $post ) . "\n\n" . $guide . "\n";
 		}
-		$description = (string) get_post_meta( $post->ID, '_seopress_titles_desc', true );
+		$copy        = PageIndexing::guide_copy( $post );
+		$description = $copy['description'] ?? (string) get_post_meta( $post->ID, '_seopress_titles_desc', true );
 		if ( '' === trim( $description ) ) {
 			$description = has_excerpt( $post ) ? get_the_excerpt( $post ) : wp_trim_words( wp_strip_all_tags( self::clean( $post->post_content ) ), 40 );
 		}
