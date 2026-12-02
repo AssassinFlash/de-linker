@@ -466,8 +466,8 @@ final class ProductView {
 	 * @return list<array{label: string, value: string}> One row per figure.
 	 */
 	public function figures( int $product_id ): array {
-		$raw     = (string) get_post_meta( $product_id, '_tv_b2b_figures', true );
-		$decoded = json_decode( $raw, true );
+		$meta    = get_post_meta( $product_id, '_tv_b2b_figures', true );
+		$decoded = \is_string( $meta ) ? json_decode( $meta, true ) : $meta;
 		if ( ! \is_array( $decoded ) ) {
 			return array();
 		}

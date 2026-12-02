@@ -81,7 +81,9 @@ final class SearchProducts {
 			'type'                 => 'object',
 			'properties'           => array(
 				'field' => array( 'type' => 'string' ),
-				'value' => array(),
+				'value' => array(
+					'type' => array( 'string', 'number', 'integer', 'boolean', 'object', 'array', 'null' ),
+				),
 				'match' => array(
 					'anyOf' => array(
 						array(

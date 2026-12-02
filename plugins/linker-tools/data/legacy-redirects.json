@@ -406,6 +406,8 @@
 		"/de/loesung/nutzspeicher/": "/de/loesung/grossspeicher/",
 		"/de/mein-konto/projects/": "/de/mein-konto/",
 		"/de/produkt-kategorie/ci-speicher/": "/de/produkt-kategorie/gewerbespeicher/",
+		"/de/produkt-kategorie/ci-ac-gekoppelt/": "/de/produkt-kategorie/gewerbespeicher/komplettsysteme/",
+		"/de/produkt-kategorie/ci-speicher/ci-ac-gekoppelt/": "/de/produkt-kategorie/gewerbespeicher/komplettsysteme/",
 		"/de/produkt-kategorie/ci-batterien/": "/de/produkt-kategorie/gewerbespeicher/batteriesysteme/",
 		"/de/produkt-kategorie/ci-speicher/ci-batterien/": "/de/produkt-kategorie/gewerbespeicher/batteriesysteme/",
 		"/de/produkt-kategorie/ci-speicher/ci-wechselrichter/": "/de/produkt-kategorie/wechselrichter/",
@@ -443,6 +445,8 @@
 		"/register/": "/my-account/register/",
 		"/de/register/": "/de/mein-konto/registrieren/",
 		"/registrieren/": "/de/mein-konto/registrieren/",
-		"/de/registrieren/": "/de/mein-konto/registrieren/"
+		"/de/registrieren/": "/de/mein-konto/registrieren/",
+		"/impressum/": "/de/impressum/",
+		"/wp-content/uploads/2026/07/goodwe-bt-series-official-803x1024.png/": "/product-category/inverters/"
 	}
 }

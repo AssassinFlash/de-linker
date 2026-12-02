@@ -69,6 +69,10 @@ final class SearchProductsTest extends TestCase {
 		$this->assertSame( 'object', $args['input_schema']['type'] );
 		$this->assertSame( 'object', $args['output_schema']['type'] );
 		$this->assertContains( 'qualified', $args['output_schema']['required'] );
+		$this->assertSame(
+			array( 'string', 'number', 'integer', 'boolean', 'object', 'array', 'null' ),
+			$args['output_schema']['properties']['qualified']['items']['properties']['why']['items']['properties']['value']['type']
+		);
 		$this->assertSame( 12, $args['input_schema']['properties']['limit']['maximum'] );
 	}
 
