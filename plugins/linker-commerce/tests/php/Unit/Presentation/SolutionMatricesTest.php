@@ -94,6 +94,7 @@ final class SolutionMatricesTest extends TestCase {
 			WP_Mock::expectAction( 'litespeed_tag_add', 'LK.pdf' );
 			$html = SolutionMatrices::render( array( 'scope' => $scope ) );
 			self::assertSame( $tables, substr_count( $html, '<table>' ) );
+			self::assertDoesNotMatchRegularExpression( '/\b0\s+(?:standalone|hosted|hinterlegte|matched|ZEREZ|certs|Zertifikate|PDFs)\b|91 published models/iu', $html );
 			preg_match_all( '~href="([^"]+\.pdf)" target="_blank" rel="noopener"~', $html, $links );
 			self::assertCount( 19, array_unique( $links[1] ) );
 			self::assertStringContainsString( 'en' === $lang ? '/faq-download/' : '/de/faq-dokumente/', $html );
