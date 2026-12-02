@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Contact;
 
+use Linker\Commerce\Presentation\FloatingInquiry;
+
 /**
  * The contact page's form (ticket #68, GAP-8): the shortcode that renders it,
  * the handler that takes its submission, and the shared inquiry sender. Inquiry status emails notify the team and
@@ -35,6 +37,10 @@ final class Module {
 		( new SelectionView() )->register();
 		add_action( 'rest_api_init', array( new SessionEndpoint(), 'register_routes' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_language' ) );
+		add_action( 'wp_enqueue_scripts', array( DirectInquiryModal::class, 'enqueue' ) );
+		add_action( 'wp_enqueue_scripts', array( FloatingInquiry::class, 'enqueue' ) );
+		add_action( 'wp_footer', array( DirectInquiryModal::class, 'render' ) );
+		add_action( 'wp_footer', array( FloatingInquiry::class, 'render' ) );
 		add_action( 'template_redirect', array( $this, 'prepare_form_owner' ) );
 		add_action( 'template_redirect', array( $this, 'render_article_form' ), 100 );
 		// Before do_shortcode (priority 11 on the_content, WordPress default):

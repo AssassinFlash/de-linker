@@ -9,11 +9,13 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Contact;
 
+use Linker\Commerce\Contact\DirectInquiryModal;
 use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Contact\Handler;
 use Linker\Commerce\Contact\Module;
 use Linker\Commerce\Contact\SelectionView;
 use Linker\Commerce\Contact\SessionEndpoint;
+use Linker\Commerce\Presentation\FloatingInquiry;
 use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
@@ -59,6 +61,10 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'woocommerce_privacy_remove_order_personal_data_meta', array( new WP_Mock\Matcher\AnyInstance( SelectionView::class ), 'erase' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'mount_form' ), 9 );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'enqueue_language' ) );
+		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( DirectInquiryModal::class, 'enqueue' ) );
+		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( FloatingInquiry::class, 'enqueue' ) );
+		WP_Mock::expectActionAdded( 'wp_footer', array( DirectInquiryModal::class, 'render' ) );
+		WP_Mock::expectActionAdded( 'wp_footer', array( FloatingInquiry::class, 'render' ) );
 		WP_Mock::expectActionAdded( 'template_redirect', array( $module, 'prepare_form_owner' ) );
 		WP_Mock::expectActionAdded( 'template_redirect', array( $module, 'render_article_form' ), 100 );
 
