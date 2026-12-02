@@ -43,7 +43,10 @@ function revised( string $body, string $page, bool $german ): string {
 		$label = $german ? 'Partnerportal öffnen' : 'Open Partner Portal';
 		$rules = array( '~<a\b[^>]*class="lk-btn-teal"[^>]*>\s*' . $label . '\s*(?:→|&rarr;|&#8594;)\s*</a>~' => $pair );
 	} else {
-		$rules = array( '~\[linker_whatsapp style="outline"\]~' => $pair );
+		$rules = array(
+			'~(<div class="lk-cta-actions">\s*)<a class="lk-btn-teal"~' => '$1' . $pair . ' <a class="lk-btn-outline"',
+			'~\[linker_whatsapp style="outline"\]~' => '',
+		);
 	}
 	foreach ( $rules as $pattern => $replacement ) {
 		$body = preg_replace( $pattern, $replacement, $body, -1, $count );
