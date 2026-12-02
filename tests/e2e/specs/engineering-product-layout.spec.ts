@@ -73,6 +73,13 @@ for (const width of [390, 1440]) {
 		expect(Math.abs(layout.lastRight - layout.right)).toBeLessThan(1);
 		if (width === 390) {
 			expect(Math.abs(layout.width - layout.lastWidth)).toBeLessThan(1);
+			const headers = page.locator('.lk-grid-threshold-table thead');
+			await expect(headers).toHaveCSS('clip-path', 'none');
+			const models = headers.locator('th:has(.pdp-pairing-media img)');
+			await expect(models).toHaveText([/GW29\.999K-ETA-G20/, /GW30K-ETA-G20/]);
+			for (const model of await models.all()) {
+				await expect(model.locator('img')).toBeVisible();
+			}
 			const rows = page.locator('.lk-grid-threshold-table tbody tr');
 			await expect(rows).toHaveCount(4);
 			for (const row of await rows.all()) {
