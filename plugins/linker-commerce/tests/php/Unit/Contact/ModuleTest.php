@@ -15,6 +15,7 @@ use Linker\Commerce\Contact\Handler;
 use Linker\Commerce\Contact\Module;
 use Linker\Commerce\Contact\SelectionView;
 use Linker\Commerce\Contact\SessionEndpoint;
+use Linker\Commerce\Contact\SubmitEndpoint;
 use Linker\Commerce\Presentation\FloatingInquiry;
 use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Tests\TestCase;
@@ -53,6 +54,7 @@ final class ModuleTest extends TestCase {
 		$module = $this->module();
 		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 1 ) );
 		$this->expect_action_on_any( 'rest_api_init', SessionEndpoint::class, 'register_routes' );
+		$this->expect_action_on_any( 'rest_api_init', SubmitEndpoint::class, 'register_routes' );
 		$this->expect_action_on_any( 'admin_post_nopriv_linker_contact', Handler::class, 'handle' );
 		$this->expect_action_on_any( 'admin_post_linker_contact', Handler::class, 'handle' );
 		$this->expect_action_on_any( 'woocommerce_admin_order_data_after_order_details', SelectionView::class, 'admin' );

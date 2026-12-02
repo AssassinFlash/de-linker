@@ -45,6 +45,16 @@ final class Handler {
 	private ?WC_Order $last_order = null;
 
 
+	/** The native refusal or unconfirmed result from the last submission. */
+	public function last_error(): ?WP_Error {
+		return $this->last_error;
+	}
+
+	/** The native inquiry created or recovered by the last submission. */
+	public function last_order(): ?WC_Order {
+		return $this->last_order;
+	}
+
 	/**
 	 * The action the form posts (admin_post[_nopriv]_linker_contact).
 	 */
@@ -66,7 +76,7 @@ final class Handler {
 		$post  = wp_unslash( $_POST );
 		$back  = $this->back_url( $post );
 		$state = $this->process( $post );
-		if ( ! in_array( $state, array( 'sent', 'sent_no_receipt', 'receipt_pending', 'saved_review' ), true ) ) {
+		if ( ! in_array( $state, Form::RECEIPT_STATES, true ) ) {
 			\Linker\Commerce\Protection\FormRecovery::save( 'contact', $post, $this->last_error );
 		}
 		if ( $this->last_order instanceof WC_Order ) {
@@ -111,7 +121,7 @@ final class Handler {
 			$payload['selection'] = $selection;
 		}
 		// Woo handles string slashing consistently across classic and HPOS metadata stores.
-		$order = Business::run( 'contact', $post, $payload, static fn () => ( new Sender() )->message( $submission, array() !== $selection ? array( SelectionContext::META => (string) wp_json_encode( $selection ) ) : array() ) );
+		$order = Business::run( 'contact', $post, $payload, static fn () => ( new Sender( $post ) )->message( $submission, array() !== $selection ? array( SelectionContext::META => (string) wp_json_encode( $selection ) ) : array() ) );
 		if ( $order instanceof WP_Error ) {
 			$this->last_error = $order;
 			// One shared table owns both the sentence and the recovery hint, so a

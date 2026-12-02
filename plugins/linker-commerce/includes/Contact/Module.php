@@ -33,9 +33,11 @@ final class Module {
 	 */
 	public function register(): void {
 		( new Form() )->register();
-		( new Handler() )->register();
+		$handler = new Handler();
+		$handler->register();
 		( new SelectionView() )->register();
 		add_action( 'rest_api_init', array( new SessionEndpoint(), 'register_routes' ) );
+		add_action( 'rest_api_init', array( new SubmitEndpoint( $handler ), 'register_routes' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_language' ) );
 		add_action( 'wp_enqueue_scripts', array( DirectInquiryModal::class, 'enqueue' ) );
 		add_action( 'wp_enqueue_scripts', array( FloatingInquiry::class, 'enqueue' ) );
