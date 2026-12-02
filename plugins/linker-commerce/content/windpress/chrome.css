@@ -592,6 +592,13 @@ body .lk-quote-pill, body .lk-wa-pill {
 	cursor: pointer;
 }
 .lk-inq-body .lk-inq-wa, body .lk-wa-pill { background: #168a4c; }
+/* LiveCanvas page roots inherit link ink for reading. Keep the action labels on their own fills. */
+:is(#tv-storefront-pdp, #linker-products) a.lk-quote-pill,
+:is(#tv-storefront-pdp, #linker-products, #tv-storefront-cart, #home-a, #tv-cp-page-v1, #linker-expert-profile,
+	#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, #tv-solutions-developers-v1, #installer-journal, #service-redesign) a.lk-wa-pill {
+	color: #fff;
+	text-decoration: none;
+}
 .lk-inq-body [data-inq-chat] { border-color: #a6d3bb; background: #eef3f0; color: #0e5737; }
 .lk-inq-body .lk-inq-primary:hover, body .lk-quote-pill:hover { background: #0e261d; color: #fff; }
 .lk-inq-body .lk-inq-wa:hover, body .lk-wa-pill:hover { background: #137a54; color: #fff; }
