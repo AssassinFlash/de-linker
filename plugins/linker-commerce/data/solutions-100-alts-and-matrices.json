@@ -1125,7 +1125,7 @@
             "grid_backup_port": "30 kW · 43.5 A rated @ 400 V · 63 A max (3L/N/PE)",
             "inverter_port_limit": "30 kW / 63 A max (single GoodWe GW5K–30K-ETA-G20)",
             "switchover": "≤ 4 ms (solid-state static transfer, natural convection)",
-            "status": "IP54 · 506 × 590 × 180 mm · 12.5 kg · The manufacturer datasheet cites IEC/EN 61439-1/-2. Ask us to check the declaration your project requires."
+            "status": "IP54 · 506 × 590 × 180 mm · 12.5 kg · The manufacturer datasheet cites IEC 61439-1/-2 and EN 61439-1. Ask us to check the declaration your project requires."
           },
           {
             "model": "GoodWe GW60K-STS-G10",
@@ -1133,7 +1133,7 @@
             "grid_backup_port": "60 kW · 87.0 A rated @ 400 V · 100 A max bypass (3L/N/PE)",
             "inverter_port_limit": "CRITICAL REDLINE: Inverter port capped at 30 kW / 63 A (single ≤ 30 kW ETA-G20 only; 60 kW / 100 A is whole-site bypass limit)",
             "switchover": "≤ 4 ms (solid-state static transfer, natural convection)",
-            "status": "IP54 · 506 × 590 × 180 mm · 15.0 kg · The manufacturer datasheet cites IEC/EN 61439-1/-2. Ask us to check the declaration your project requires."
+            "status": "IP54 · 506 × 590 × 180 mm · 15.0 kg · The manufacturer datasheet cites IEC 61439-1/-2 and EN 61439-1. Ask us to check the declaration your project requires."
           },
           {
             "model": "GoodWe GW125K-STS-G10",
@@ -1171,7 +1171,7 @@
             "grid_backup_port": "30 kW · 43,5 A nominal @ 400 V · 63 A max. (3L/N/PE)",
             "inverter_port_limit": "30 kW / 63 A max. (ein GoodWe GW5K–30K-ETA-G20)",
             "switchover": "≤ 4 ms (elektronische statische Umschaltung, Naturkonvektion)",
-            "status": "IP54 · 506 × 590 × 180 mm · 12,5 kg · Herstellerdatenblatt nennt IEC/EN 61439-1/-2. Auf Anfrage prüfen wir den für Ihr Projekt erforderlichen Konformitätsnachweis."
+            "status": "IP54 · 506 × 590 × 180 mm · 12,5 kg · Herstellerdatenblatt nennt IEC 61439-1/-2 und EN 61439-1. Auf Anfrage prüfen wir den für Ihr Projekt erforderlichen Konformitätsnachweis."
           },
           {
             "model": "GoodWe GW60K-STS-G10",
@@ -1179,7 +1179,7 @@
             "grid_backup_port": "60 kW · 87,0 A nominal @ 400 V · 100 A max. Bypass (3L/N/PE)",
             "inverter_port_limit": "WICHTIGE GRENZE: Wechselrichter-Port auf 30 kW / 63 A begrenzt (nur ein ETA-G20 ≤ 30 kW; 60 kW / 100 A gelten für den Gesamthaus-Bypass)",
             "switchover": "≤ 4 ms (elektronische statische Umschaltung, Naturkonvektion)",
-            "status": "IP54 · 506 × 590 × 180 mm · 15,0 kg · Herstellerdatenblatt nennt IEC/EN 61439-1/-2. Auf Anfrage prüfen wir den für Ihr Projekt erforderlichen Konformitätsnachweis."
+            "status": "IP54 · 506 × 590 × 180 mm · 15,0 kg · Herstellerdatenblatt nennt IEC 61439-1/-2 und EN 61439-1. Auf Anfrage prüfen wir den für Ihr Projekt erforderlichen Konformitätsnachweis."
           },
           {
             "model": "GoodWe GW125K-STS-G10",

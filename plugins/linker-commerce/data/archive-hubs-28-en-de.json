@@ -2078,7 +2078,7 @@
           },
           {
             "question": "Which electrical declarations apply to these four transfer cabinets?",
-            "answer": "The GoodWe GW125K-STS-G10 has TÜV Rheinland CE LVD certificate AN 50703461 0001. The SAJ ATS1-T63-A EU declaration of conformity cites EN IEC 61439-1:2021. GoodWe cites IEC/EN 61439-1/-2 in the GW30K-STS-G10 and GW60K-STS-G10 datasheets. Ask us to check the declaration for your project."
+            "answer": "The GoodWe GW125K-STS-G10 has TÜV Rheinland CE LVD certificate AN 50703461 0001. The SAJ ATS1-T63-A EU declaration of conformity cites EN IEC 61439-1:2021. GoodWe cites IEC 61439-1/-2 and EN 61439-1 in the GW30K-STS-G10 and GW60K-STS-G10 datasheets. Ask us to check the declaration for your project."
           }
         ]
       },
@@ -2143,7 +2143,7 @@
           },
           {
             "question": "Welche elektrischen Nachweise gelten für die vier Umschaltboxen?",
-            "answer": "Für den GoodWe GW125K-STS-G10 liegt das TÜV-Rheinland-CE-LVD-Zertifikat AN 50703461 0001 vor. Die EU-Konformitätserklärung der SAJ ATS1-T63-A verweist auf EN IEC 61439-1:2021. Bei GW30K- und GW60K-STS-G10 nennt das GoodWe-Datenblatt IEC/EN 61439-1/-2. Auf Anfrage prüfen wir den Nachweis für Ihr Projekt."
+            "answer": "Für den GoodWe GW125K-STS-G10 liegt das TÜV-Rheinland-CE-LVD-Zertifikat AN 50703461 0001 vor. Die EU-Konformitätserklärung der SAJ ATS1-T63-A verweist auf EN IEC 61439-1:2021. Bei GW30K- und GW60K-STS-G10 nennt das GoodWe-Datenblatt IEC 61439-1/-2 und EN 61439-1. Auf Anfrage prüfen wir den Nachweis für Ihr Projekt."
           }
         ]
       }
