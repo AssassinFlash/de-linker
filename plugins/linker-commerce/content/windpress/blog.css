@@ -113,7 +113,7 @@
 #tv-blog-single-v1 .reader-author-cta span { font-size: 1.125rem; }
 #tv-blog-single-v1 .reader-author-cta:focus-visible { outline: var(--proto-focus-ring); outline-offset: var(--proto-focus-offset); }
 #tv-blog-single-v1 .reader-actions > .lk-wa-pill,
-#tv-blog-single-body .lk-blog-equipment .lk-wa-pill {
+#tv-blog-single-body .lk-blog-equipment > .lk-inquiry-actions > .lk-wa-pill {
 	border-color: #168a4c;
 	border-radius: 999px;
 	background: #168a4c;
@@ -121,7 +121,7 @@
 	text-decoration: none;
 }
 #tv-blog-single-v1 .reader-actions > .lk-wa-pill:hover,
-#tv-blog-single-body .lk-blog-equipment .lk-wa-pill:hover { background: #137a54; color: white; }
+#tv-blog-single-body .lk-blog-equipment > .lk-inquiry-actions > .lk-wa-pill:hover { background: #137a54; color: white; }
 #tv-blog-single-body .lk-blog-equipment .lk-quote-pill { color: white; text-decoration: none; }
 #tv-blog-single-body .lk-blog-equipment .lk-inquiry-actions { margin-top: 14px; }
 #tv-blog-single-v1 .reader-share { padding-bottom: var(--proto-space-6); margin-bottom: var(--proto-space-5); border-bottom: 1px solid var(--proto-neutral-200); }
