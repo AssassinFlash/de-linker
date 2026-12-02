@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Linker Commerce 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/linker-commerce\n"
-"POT-Creation-Date: 2026-11-28T08:18:12+00:00\n"
+"POT-Creation-Date: 2026-12-02T06:58:52+00:00\n"
 "PO-Revision-Date: 2026-10-09 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -15,6 +15,157 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: linker-commerce\n"
 "X-Generator: WP-CLI 2.12.0\n"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ESA 5-30 kW all-in-one tower, angled view."
+msgstr ""
+"GoodWe ESA-Komplettsystem der Leistungsklasse 5 bis 30 kW in Schrägansicht."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ESA GW3K-10K-EHA-G20 all-in-one system, angled from the right."
+msgstr "GoodWe ESA GW3K-10K-EHA-G20, Komplettsystem von rechts vorn gesehen."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe ET 75-100 kW G10 hybrid inverter, front panel detail."
+msgstr ""
+"Detail der Frontplatte eines GoodWe ET-G10-Hybridwechselrichters der "
+"Leistungsklasse 75 bis 100 kW."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW125/261-ESA-LCN-G10, angled view."
+msgstr "GoodWe GW125/261-ESA-LCN-G10 in Schrägansicht."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW125K-ETR-G10, angled view."
+msgstr "GoodWe GW125K-ETR-G10 in Schrägansicht."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW30K/60K-STS-G10 static transfer switch, angled from the right."
+msgstr ""
+"GoodWe GW30K/60K-STS-G10, statischer Umschalter von rechts vorn gesehen."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe GW50K-ET-10 hybrid inverter side and cooling view"
+msgstr ""
+"Seitenansicht des GoodWe GW50K-ET-10-Hybridwechselrichters mit seiner Kühlung"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe HT 100–120 kW HT series inverter optional LCD fascia view"
+msgstr ""
+"Frontansicht der optionalen LCD-Blende eines GoodWe HT-Wechselrichters von "
+"100 bis 120 kW"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe Lynx C series commercial battery cabinet"
+msgstr "GoodWe Lynx C-Speicherschrank für Gewerbeanlagen"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "GoodWe Lynx D G2 battery tower and module."
+msgstr "GoodWe Lynx D G2, Batterieturm und einzelnes Modul."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: Pylontech OPTIM US L260-OMNI cabinet in a plant room"
+msgstr ""
+"Illustration eines Pylontech OPTIM US L260-OMNI-Speicherschranks in einem "
+"Technikraum"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ ATS1-T63 on a brick warehouse pillar"
+msgstr ""
+"Illustration eines SAJ ATS1-T63 an einem gemauerten Pfeiler in einer "
+"Lagerhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ BU2-HV1 battery tower in a painted-block basement"
+msgstr ""
+"Illustration eines SAJ BU2-HV1-Batterieturms in einem Keller mit "
+"gestrichenen Mauersteinen"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ BU3 battery module in a utility room"
+msgstr "Illustration eines SAJ BU3-Batteriemoduls in einem Hauswirtschaftsraum"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-100 cabinet in a concrete interior"
+msgstr ""
+"Illustration eines SAJ CB2-100-Speicherschranks in einem Raum mit Betonwänden"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-57 cabinet in a sunlit concrete room"
+msgstr ""
+"Illustration eines SAJ CB2-57-Speicherschranks in einem sonnigen Raum mit "
+"Betonwänden"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ CB2-71 cabinet in a weathered concrete bay"
+msgstr ""
+"Illustration eines SAJ CB2-71-Speicherschranks in einer verwitterten "
+"Betonnische"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a glass office corridor"
+msgstr ""
+"Illustration eines SAJ HS2-Hybridwechselrichters in einem verglasten Büroflur"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a school hallway"
+msgstr "Illustration eines SAJ HS2-Hybridwechselrichters in einem Schulflur"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS2 hybrid inverter in a sunset stairwell"
+msgstr ""
+"Illustration eines SAJ HS2-Hybridwechselrichters in einem Treppenhaus bei "
+"Sonnenuntergang"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid ""
+"Illustration: SAJ HS2-10K-T2-X hybrid inverter on a brick plant-room wall"
+msgstr ""
+"Illustration eines SAJ HS2-10K-T2-X-Hybridwechselrichters an einer "
+"Ziegelwand im Technikraum"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-10K all-in-one tower on a factory floor"
+msgstr ""
+"Illustration eines SAJ HS3-10K-Komplettsystems in Turmbauweise in einer "
+"Werkhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-12K all-in-one tower on a factory floor"
+msgstr "Illustration eines SAJ HS3-12K-Komplettsystems in einer Werkhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-5K all-in-one tower on an indoor court"
+msgstr ""
+"Illustration eines SAJ HS3-5K-Komplettsystems in Turmbauweise in einer "
+"Sporthalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-6K all-in-one tower in a timber barn"
+msgstr "Illustration eines SAJ HS3-6K-Komplettsystems in einer Holzscheune"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ HS3-8K all-in-one tower in a pantry alcove"
+msgstr ""
+"Illustration eines SAJ HS3-8K-Komplettsystems in einer Nische einer "
+"Speisekammer"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eManager 5.0 DIN module in a hallway meter cupboard"
+msgstr ""
+"Illustration eines SAJ eManager 5.0 auf der Hutschiene im Zählerschrank "
+"eines Flurs"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eManager C1 Pro on a rusted warehouse wall"
+msgstr ""
+"Illustration eines SAJ eManager C1 Pro an einer rostigen Wand in einer "
+"Lagerhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "Illustration: SAJ eSolar AIO3 data collector on a kitchen worktop"
+msgstr ""
+"Illustration eines SAJ eSolar AIO3-Datenloggers auf einer Küchenarbeitsplatte"
 
 #. Retained published message identifier; no current runtime caller.
 msgid "Model labels do not reject inquiries or stop team notifications."
@@ -27,6 +178,62 @@ msgstr ""
 #, php-format
 msgid "Product %d is not available."
 msgstr "Das Produkt %d ist nicht verfügbar."
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery mounted outdoors beside a house"
+msgstr "SAJ B2-Hochvoltspeicher im Freien neben einem Wohnhaus"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery shown at three stack capacities"
+msgstr "SAJ B2-Hochvoltspeicher in drei Ausbaustufen"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ B2 high-voltage battery stack"
+msgstr "SAJ B2-Hochvoltbatterie mit gestapelten Modulen"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid ""
+"SAJ B2 modular battery tower installed beside the hybrid inverter (installer "
+"photo)"
+msgstr ""
+"Modularer SAJ B2-Batterieturm neben dem Hybridwechselrichter "
+"(Installationsfoto)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CB2 cabinet in a warehouse plant room"
+msgstr "SAJ CB2-Speicherschrank im Technikraum einer Lagerhalle"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CHS2 all-in-one cabinet"
+msgstr "SAJ CHS2-Komplettsystem im Schaltschrank"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid ""
+"SAJ CHS2 units at a 1 MWh AC-coupling ESS project, Ljubljana, Slovenia - SAJ "
+"project photo, caption band cropped"
+msgstr ""
+"SAJ CHS2 in einem AC-gekoppelten Speichersystem mit 1 MWh in Ljubljana, "
+"Slowenien (Projektfoto von SAJ)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid "SAJ CHS2 units running on site, real installation photo"
+msgstr "SAJ CHS2-Speicherschränke im Betrieb vor Ort (Installationsfoto)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid ""
+"SAJ H2 hybrid inverter wall-mounted with safety labelling on a commissioned "
+"system (installer photo)"
+msgstr ""
+"SAJ H2 mit Sicherheitshinweisen an der Wand einer in Betrieb genommenen "
+"Anlage (Installationsfoto)"
+
+#. WooCommerce attachment description shown beside the product FAQ.
+msgid ""
+"SAJ H2 three-phase hybrid inverter underside: PV connectors, DC cabling and "
+"AC glands (installer photo)"
+msgstr ""
+"Unterseite des dreiphasigen SAJ H2 mit PV-Steckern, DC-Leitungen und AC-"
+"Kabelverschraubungen (Installationsfoto)"
 
 #. Retained published message identifier; no current runtime caller.
 #. translators: 1: count, 2: oldest age, 3: snapshot time, 4: native staff review URL.
@@ -131,7 +338,7 @@ msgstr ""
 msgid "The request failed. Please try again."
 msgstr "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 
-#: build/accounts.js:1 build/protection.js:1 includes/Inquiry/Form.php:358
+#: build/accounts.js:1 build/protection.js:2 includes/Inquiry/Form.php:359
 msgid "Try again"
 msgstr "Erneut versuchen"
 
@@ -151,7 +358,7 @@ msgstr[1] "%s Konten zu prüfen"
 msgid "Accounts waiting for you"
 msgstr "Konten zur Prüfung"
 
-#: build/accounts.js:2 includes/Presentation/BlogShortcodes.php:226
+#: build/accounts.js:2 templates/direct-inquiry.php:34
 msgid "Close"
 msgstr "Schließen"
 
@@ -159,9 +366,12 @@ msgstr "Schließen"
 msgid "Review account"
 msgstr "Konto prüfen"
 
-#. translators: %s: public team email address.
 #: build/protection.js:1
-#, javascript-format
+msgid "Verifying, please wait…"
+msgstr "Prüfung läuft, bitte warten …"
+
+#. translators: %s: public team email address.
+#: build/protection.js:2
 msgid ""
 "Verification could not be completed. No request has been sent in this "
 "attempt. Please try again or email %s."
@@ -170,41 +380,57 @@ msgstr ""
 "keine Anfrage gesendet. Bitte versuchen Sie es erneut oder schreiben Sie an "
 "%s."
 
-#: build/protection.js:1
-msgid "Verifying, please wait…"
-msgstr "Prüfung läuft, bitte warten …"
+#: build/protection.js:2 includes/Protection/Business.php:183
+msgid ""
+"Verification could not be completed. No request has been sent in this "
+"attempt. Your entries are still here. Please try again."
+msgstr ""
+"Die Prüfung konnte nicht abgeschlossen werden. Bei diesem Versuch wurde noch "
+"keine Anfrage gesendet. Ihre Angaben bleiben erhalten. Bitte versuchen Sie "
+"es erneut."
 
 #: content/livecanvas/archive_product.html:12
 msgid "Product filters"
 msgstr "Produktfilter"
 
-#: content/livecanvas/faq_page.html:14
+#: content/livecanvas/de/single_product.html:112
+#: content/livecanvas/single_product.html:112
+msgid "product"
+msgid_plural "products"
+msgstr[0] "Produkt"
+msgstr[1] "Produkte"
+
+#: content/livecanvas/faq_page.html:11
 msgid "Clear search"
 msgstr "Suche leeren"
 
-#: content/livecanvas/single_product.html:33
+#: content/livecanvas/home-configurator/showcase-en.html:28
+msgid "Project"
+msgstr "Projekt"
+
+#: content/livecanvas/single_product.html:32
 msgid "Check this model for the project"
 msgstr "Dieses Modell für das Projekt prüfen"
 
-#: content/livecanvas/single_product.html:46
-#: content/livecanvas/single_product.html:55
+#: content/livecanvas/single_product.html:45
+#: content/livecanvas/single_product.html:54
 msgid "Description"
 msgstr "Beschreibung"
 
-#: content/livecanvas/single_product.html:53
+#: content/livecanvas/single_product.html:52
 msgid "Product sections"
 msgstr "Produktbereiche"
 
-#: content/livecanvas/single_product.html:56
-#: content/livecanvas/single_product.html:72
+#: content/livecanvas/single_product.html:55
+#: content/livecanvas/single_product.html:73
 msgid "Technical data"
 msgstr "Technische Daten"
 
-#: content/livecanvas/single_product.html:57
+#: content/livecanvas/single_product.html:56
 msgid "Applications"
 msgstr "Anwendungen"
 
-#: content/livecanvas/single_product.html:91
+#: content/livecanvas/single_product.html:93
 msgid "Product questions"
 msgstr "Produktfragen"
 
@@ -232,6 +458,7 @@ msgid "Two product IDs: one inverter and one battery, in either order."
 msgstr ""
 
 #: includes/Abilities/CompareProducts.php:61
+#: templates/compatibility/brand.php:102
 msgid "Compare products"
 msgstr "Produkte vergleichen"
 
@@ -420,13 +647,13 @@ msgstr "Linker"
 msgid "Products and inquiries of de-linker.com."
 msgstr "Produkte und Anfragen von de-linker.com."
 
-#: includes/Abilities/SearchProducts.php:142
-#: includes/Presentation/ProductShortcodes.php:244
-#: includes/Presentation/ProductShortcodes.php:2188
+#: includes/Abilities/SearchProducts.php:144
+#: includes/Presentation/ProductShortcodes.php:258
+#: includes/Presentation/ProductShortcodes.php:2410
 msgid "Search products"
 msgstr "Produkte suchen"
 
-#: includes/Abilities/SearchProducts.php:143
+#: includes/Abilities/SearchProducts.php:145
 msgid ""
 "Qualifies published products against selection facts, sorts them, and "
 "explains each match."
@@ -480,13 +707,13 @@ msgid "Confirm inquiry"
 msgstr "Anfrage bestätigen"
 
 #: includes/Account/AuthTemplates.php:159
-#: templates/myaccount/auth/form-login.php:122
+#: templates/myaccount/auth/form-login.php:123
 #: templates/myaccount/auth/form-register.php:65
 msgid "Create your business account"
 msgstr "Erstellen Sie Ihr Firmenkonto"
 
 #: includes/Account/AuthTemplates.php:161
-#: templates/myaccount/auth/form-login.php:126
+#: templates/myaccount/auth/form-login.php:127
 #: templates/myaccount/auth/form-lost-password.php:21
 msgid "Reset your password"
 msgstr "Passwort zurücksetzen"
@@ -554,10 +781,10 @@ msgstr "Die Lösung konnte nicht geprüft werden. Bitte versuchen Sie es erneut.
 #: includes/Account/DocumentDownload.php:187 includes/Admin/FaqsMetaBox.php:73
 #: includes/Admin/FiguresMetaBox.php:78
 #: includes/Presentation/AccountTemplates.php:501
-#: includes/Presentation/LibraryPage.php:439
-#: includes/Presentation/LibraryPage.php:575
-#: includes/Products/DocumentLibrary.php:178
-#: includes/Products/Materials.php:1747
+#: includes/Presentation/LibraryPage.php:435
+#: includes/Presentation/LibraryPage.php:596
+#: includes/Products/DocumentLibrary.php:185
+#: includes/Products/Materials.php:1769
 #: templates/myaccount/linker-documents.php:23
 #: templates/myaccount/linker-documents.php:31
 msgid "Document"
@@ -645,16 +872,16 @@ msgstr "Gespeicherte Lösungen"
 #: includes/Account/Menu.php:51 includes/Account/Menu.php:86
 #: includes/Admin/DocumentsMetaBox.php:56 includes/Contact/SelectionView.php:95
 #: includes/Presentation/AccountTemplates.php:522
-#: includes/Presentation/LibraryPage.php:444
-#: includes/Presentation/ProductShortcodes.php:1080
+#: includes/Presentation/LibraryPage.php:440
+#: includes/Presentation/ProductShortcodes.php:1278
 msgid "Documents"
 msgstr "Dokumente"
 
 #: includes/Account/Menu.php:52 includes/Account/Menu.php:88
-#: includes/Contact/Form.php:172
+#: includes/Contact/Form.php:195
 #: includes/Inquiry/Assessment/EvidenceView.php:57
 #: includes/Inquiry/Assessment/EvidenceView.php:71
-#: includes/Inquiry/Form.php:354 includes/Registration/AccountsTable.php:43
+#: includes/Inquiry/Form.php:355 includes/Registration/AccountsTable.php:43
 msgid "Company"
 msgstr "Unternehmen"
 
@@ -667,8 +894,9 @@ msgid "Log out"
 msgstr "Abmelden"
 
 #. translators: %s: inquiry number.
-#: includes/Account/Menu.php:82 includes/Contact/Form.php:352
-#: includes/Inquiry/Checkout.php:205 includes/Vocabulary/Terms.php:115
+#: includes/Account/Menu.php:82 includes/Contact/Form.php:354
+#: includes/Contact/SubmitEndpoint.php:65 includes/Inquiry/Checkout.php:205
+#: includes/Vocabulary/Terms.php:115
 #: templates/emails/linker-inquiry-received.php:20
 #, php-format
 msgid "Inquiry #%s"
@@ -753,9 +981,9 @@ msgid "Language"
 msgstr "Sprache"
 
 #: includes/Admin/DocumentsMetaBox.php:89
-#: includes/Admin/DocumentsMetaBox.php:200 includes/Inquiry/Form.php:411
+#: includes/Admin/DocumentsMetaBox.php:200 includes/Inquiry/Form.php:412
 #: includes/Presentation/AccountTemplates.php:506
-#: includes/Presentation/ComparePage.php:337
+#: includes/Presentation/ComparePage.php:380
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -793,7 +1021,7 @@ msgstr ""
 msgid "Question"
 msgstr "Frage"
 
-#: includes/Admin/FaqsMetaBox.php:70 includes/Presentation/LibraryPage.php:438
+#: includes/Admin/FaqsMetaBox.php:70 includes/Presentation/LibraryPage.php:434
 msgid "Answer"
 msgstr "Antwort"
 
@@ -845,8 +1073,8 @@ msgid "Key"
 msgstr "Schlüssel"
 
 #: includes/Admin/FiguresMetaBox.php:76
-#: includes/Storefront/AgentMarkdown.php:235
-#: includes/Storefront/AgentMarkdown.php:243
+#: includes/Storefront/AgentMarkdown.php:366
+#: includes/Storefront/AgentMarkdown.php:374
 msgid "Value"
 msgstr "Wert"
 
@@ -869,124 +1097,141 @@ msgstr ""
 "Die Kenndaten %s behalten ihren bisherigen Wert: Ein geänderter Wert "
 "benötigt das Dokument und die Seite, auf der er steht."
 
-#: includes/Contact/Form.php:160
+#: includes/Contact/Form.php:183
 msgid "What can we help with?"
 msgstr "Wie können wir helfen?"
 
-#: includes/Contact/Form.php:168
+#: includes/Contact/Form.php:191
 #: includes/Inquiry/Assessment/EvidenceView.php:55
-#: includes/Inquiry/Form.php:352 includes/Settings/SettingsTab.php:138
+#: includes/Inquiry/Form.php:353 includes/Settings/SettingsTab.php:138
+#: templates/direct-inquiry.php:53
 msgid "Name"
 msgstr "Name"
 
-#: includes/Contact/Form.php:170
+#: includes/Contact/Form.php:193
 msgid "Email address"
 msgstr "E-Mail-Adresse"
 
-#: includes/Contact/Form.php:172 includes/Inquiry/Form.php:364
+#: includes/Contact/Form.php:195 includes/Inquiry/Form.php:365
 msgid "optional"
 msgstr "optional"
 
-#: includes/Contact/Form.php:175
+#: includes/Contact/Form.php:198
 #: includes/Inquiry/Assessment/EvidenceView.php:49
 msgid "This is about"
 msgstr "Es geht um"
 
-#: includes/Contact/Form.php:179
+#: includes/Contact/Form.php:202
 msgid "Your question"
 msgstr "Ihre Frage"
 
-#: includes/Contact/Form.php:181 includes/Presentation/BlogShortcodes.php:223
+#: includes/Contact/Form.php:204
 msgid "What would you like to know?"
 msgstr "Was möchten Sie wissen?"
 
-#: includes/Contact/Form.php:186 includes/Inquiry/Form.php:355
+#: includes/Contact/Form.php:212 includes/Inquiry/Form.php:356
+#: templates/direct-inquiry.php:64
 msgid "I agree that my details may be used to respond to this message."
 msgstr ""
 "Ich bin damit einverstanden, dass meine Angaben zur Beantwortung dieser "
 "Nachricht verwendet werden."
 
-#: includes/Contact/Form.php:188 includes/Inquiry/Form.php:356
+#: includes/Contact/Form.php:214 includes/Inquiry/Form.php:357
+#: templates/direct-inquiry.php:66
 msgid "Privacy"
 msgstr "Datenschutz"
 
-#: includes/Contact/Form.php:192
+#: includes/Contact/Form.php:221
 msgid "Send message"
 msgstr "Nachricht senden"
 
-#: includes/Contact/Form.php:241
+#: includes/Contact/Form.php:270
 msgid "Product guidance"
 msgstr "Produktberatung"
 
-#: includes/Contact/Form.php:242
+#: includes/Contact/Form.php:271
 msgid "Price & availability"
 msgstr "Preis und Verfügbarkeit"
 
-#: includes/Contact/Form.php:243
+#: includes/Contact/Form.php:272
 msgid "Product documents"
 msgstr "Produktunterlagen"
 
-#: includes/Contact/Form.php:244
+#: includes/Contact/Form.php:273
 msgid "Discuss a project"
 msgstr "Projekt besprechen"
 
-#: includes/Contact/Form.php:245
+#: includes/Contact/Form.php:274
 msgid "Support after delivery"
 msgstr "Hilfe nach der Lieferung"
 
-#: includes/Contact/Form.php:246
+#: includes/Contact/Form.php:275
 msgid "Work with Linker"
 msgstr "Zusammenarbeit mit Linker"
 
-#: includes/Contact/Form.php:247
+#: includes/Contact/Form.php:276
 msgid "A question"
 msgstr "Eine Frage"
 
-#: includes/Contact/Form.php:258
+#: includes/Contact/Form.php:287
 msgid "Sales and technical support"
 msgstr "Vertrieb und technischer Support"
 
-#: includes/Contact/Form.php:260
+#: includes/Contact/Form.php:289 includes/Presentation/ExpertProfilePage.php:73
 msgid "Germany"
 msgstr "Deutschland"
 
-#: includes/Contact/Form.php:261
+#: includes/Contact/Form.php:290
 msgid "Official channels"
 msgstr "Offizielle Kanäle"
 
-#: includes/Contact/Form.php:262
+#: includes/Contact/Form.php:291
 msgid "Direct contact"
 msgstr "Direktkontakt"
 
-#: includes/Contact/Form.php:265
+#: includes/Contact/Form.php:294
+#: includes/Presentation/DirectInquiryLink.php:109
+#: includes/Presentation/Shortcodes.php:374
 msgid "Chat on WhatsApp ↗"
-msgstr "Per WhatsApp schreiben ↗"
+msgstr "Per WhatsApp anfragen ↗"
 
-#: includes/Contact/Form.php:266
+#: includes/Contact/Form.php:295
 msgid "Chester John — Technical channels"
 msgstr "Chester John – Fachkanäle"
 
-#: includes/Contact/Form.php:267
+#: includes/Contact/Form.php:296
 msgid "The Linker team replies within one business day."
 msgstr "Das Linker-Team antwortet innerhalb eines Arbeitstags."
 
-#: includes/Contact/Form.php:270
+#: includes/Contact/Form.php:299
 msgid "Use Genie to explore the options, then return to your question."
 msgstr ""
 "Mit Genie können Sie Ihre Möglichkeiten erkunden und später zu Ihrer Frage "
 "zurückkehren."
 
-#: includes/Contact/Form.php:271
+#: includes/Contact/Form.php:300
 msgid "Explore with Genie"
 msgstr "Mit Genie weiterdenken"
 
-#: includes/Contact/Form.php:300 includes/Inquiry/Form.php:258
+#: includes/Contact/Form.php:342
+msgid "Thank you. Your message is with the Linker team."
+msgstr "Vielen Dank. Ihre Nachricht liegt beim Linker-Team."
+
+#: includes/Contact/Form.php:343
+msgid ""
+"Thank you. Your message is with the Linker team. We have not sent a "
+"confirmation email. We reply within one business day."
+msgstr ""
+"Ihre Nachricht ist beim Linker-Team eingegangen. Eine Bestätigung per E-Mail "
+"wurde nicht versendet. Sie erhalten innerhalb eines Arbeitstags eine Antwort."
+
+#: includes/Contact/Form.php:345 includes/Inquiry/Form.php:259
 #: includes/Inquiry/Handler.php:116 includes/Inquiry/Handler.php:120
 msgid "Please check your entries and send the form again."
 msgstr "Bitte prüfen Sie Ihre Angaben und senden Sie das Formular erneut."
 
 #. translators: %s: public team email address.
-#: includes/Contact/Form.php:302
+#: includes/Contact/Form.php:347
 #, php-format
 msgid ""
 "The message limit has been reached. Your entries are still here. You can try "
@@ -995,7 +1240,7 @@ msgstr ""
 "Die Nachrichtenbegrenzung ist erreicht. Ihre Angaben bleiben erhalten. Sie "
 "können es später erneut versuchen oder uns unter %s schreiben."
 
-#: includes/Contact/Form.php:305 includes/Inquiry/Form.php:144
+#: includes/Contact/Form.php:350 includes/Inquiry/Form.php:145
 #: includes/Protection/Business.php:188
 #: includes/Protection/BusinessRecord.php:138
 #: includes/Protection/BusinessRecord.php:143
@@ -1006,19 +1251,7 @@ msgstr ""
 "Der Status Ihrer Anfrage lässt sich derzeit nicht bestätigen. Bitte prüfen "
 "Sie ihn, bevor Sie die Anfrage erneut senden."
 
-#: includes/Contact/Form.php:354
-msgid ""
-"Thank you. Your message is with the Linker team. We have not sent a "
-"confirmation email. We reply within one business day."
-msgstr ""
-"Ihre Nachricht ist beim Linker-Team eingegangen. Eine Bestätigung per E-Mail "
-"wurde nicht versendet. Sie erhalten innerhalb eines Arbeitstags eine Antwort."
-
-#: includes/Contact/Form.php:355
-msgid "Thank you. Your message is with the Linker team."
-msgstr "Vielen Dank. Ihre Nachricht liegt beim Linker-Team."
-
-#: includes/Contact/Form.php:361
+#: includes/Contact/Form.php:400
 msgid "Send another message"
 msgstr "Weitere Nachricht senden"
 
@@ -1066,9 +1299,9 @@ msgstr "Zugehörige Angaben"
 
 #: includes/Contact/SelectionView.php:93
 #: includes/Presentation/AccountTemplates.php:486
-#: includes/Presentation/BlogShortcodes.php:255
-#: includes/Presentation/ProductShortcodes.php:245
-#: includes/Presentation/ProductShortcodes.php:2188
+#: includes/Presentation/BlogShortcodes.php:281
+#: includes/Presentation/ProductShortcodes.php:259
+#: includes/Presentation/ProductShortcodes.php:2410
 msgid "Search"
 msgstr "Suchen"
 
@@ -1081,27 +1314,27 @@ msgid "Product"
 msgstr "Produkt"
 
 #: includes/Contact/SelectionView.php:96
-#: includes/Presentation/ProductShortcodes.php:365
-#: includes/Presentation/ProductShortcodes.php:561
-#: includes/Storefront/AgentMarkdown.php:220
+#: includes/Presentation/ProductShortcodes.php:462
+#: includes/Presentation/ProductShortcodes.php:658
+#: includes/Storefront/AgentMarkdown.php:351
 msgid "Brand"
 msgstr "Marke"
 
 #: includes/Contact/SelectionView.php:97
-#: includes/Presentation/ProductShortcodes.php:364
-#: includes/Storefront/ProductSchema.php:219
+#: includes/Presentation/ProductShortcodes.php:461
+#: includes/Storefront/ProductSchema.php:231
 #: includes/Storefront/ProductView.php:300
 msgid "Application"
 msgstr "Anwendung"
 
 #: includes/Contact/SelectionView.php:98
-#: includes/Presentation/ProductShortcodes.php:366
-#: includes/Products/Materials.php:911
+#: includes/Presentation/ProductShortcodes.php:463
+#: includes/Products/Materials.php:930
 msgid "Phase"
 msgstr "Phase"
 
 #: includes/Contact/SelectionView.php:99
-#: includes/Presentation/ProductShortcodes.php:367
+#: includes/Presentation/ProductShortcodes.php:464
 msgid "Power"
 msgstr "Leistung"
 
@@ -1122,7 +1355,7 @@ msgid "Maximum capacity (kWh)"
 msgstr "Höchstkapazität (kWh)"
 
 #: includes/Contact/SelectionView.php:104
-#: includes/Presentation/ProductShortcodes.php:478
+#: includes/Presentation/ProductShortcodes.php:575
 #: includes/Vocabulary/Terms.php:68
 msgid "Sort products"
 msgstr "Produkte sortieren"
@@ -1132,27 +1365,27 @@ msgid "Datasheets & certificates"
 msgstr "Datenblätter und Zertifikate"
 
 #: includes/Contact/SelectionView.php:121
-#: includes/Presentation/ProductShortcodes.php:469
+#: includes/Presentation/ProductShortcodes.php:566
 msgid "Newest first"
 msgstr "Neueste zuerst"
 
 #: includes/Contact/SelectionView.php:122
-#: includes/Presentation/ProductShortcodes.php:470
+#: includes/Presentation/ProductShortcodes.php:567
 msgid "Name A-Z"
 msgstr "Name A-Z"
 
 #: includes/Contact/SelectionView.php:123
-#: includes/Presentation/ProductShortcodes.php:471
+#: includes/Presentation/ProductShortcodes.php:568
 msgid "Power high-low"
 msgstr "Leistung hoch-niedrig"
 
 #: includes/Contact/SelectionView.php:124
-#: includes/Presentation/ProductShortcodes.php:472
+#: includes/Presentation/ProductShortcodes.php:569
 msgid "Power low-high"
 msgstr "Leistung niedrig-hoch"
 
 #: includes/Contact/SelectionView.php:125
-#: includes/Presentation/ProductShortcodes.php:468
+#: includes/Presentation/ProductShortcodes.php:565
 msgid "Recommended"
 msgstr "Empfohlen"
 
@@ -1305,7 +1538,7 @@ msgstr ""
 "Sie können diesen Lösungsentwurf senden. Nettopreise sind für Ihr Konto "
 "nicht verfügbar."
 
-#: includes/Gating/DraftSummary.php:121 includes/Inquiry/Form.php:359
+#: includes/Gating/DraftSummary.php:121 includes/Inquiry/Form.php:360
 #: includes/Vocabulary/Labels.php:41 includes/Vocabulary/Terms.php:89
 msgid "Send inquiry"
 msgstr "Anfrage senden"
@@ -1773,7 +2006,6 @@ msgstr "Angabe des Kunden"
 
 #: includes/Inquiry/Assessment/EvidenceView.php:42
 #: includes/Inquiry/OrderAdmin.php:74
-#: includes/Presentation/BlogShortcodes.php:237
 #: templates/emails/linker-new-inquiry.php:62
 msgid "Contact form"
 msgstr "Kontaktformular"
@@ -2317,7 +2549,7 @@ msgstr "Nächste Schritte"
 #: includes/Inquiry/Emails/InquiryReceivedEmail.php:34
 #: includes/Inquiry/Emails/InquiryReceivedEmail.php:85
 #: includes/Protection/IntakeAdmin.php:45 includes/Vocabulary/Labels.php:108
-#: includes/Vocabulary/Terms.php:107
+#: includes/Vocabulary/Terms.php:107 templates/direct-inquiry.php:106
 msgid "Inquiry received"
 msgstr "Anfrage eingegangen"
 
@@ -2383,103 +2615,106 @@ msgstr "Neue Anfrage #{order_number} von {company}"
 msgid "New inquiry #{order_number}"
 msgstr "Neue Anfrage #{order_number}"
 
-#: includes/Inquiry/Form.php:60
+#: includes/Inquiry/Form.php:61
 msgid "Send my inquiry without this project"
 msgstr "Meine Anfrage ohne dieses Projekt senden"
 
-#: includes/Inquiry/Form.php:176
+#: includes/Inquiry/Form.php:177
 msgid "A planning report is unavailable for these products:"
 msgstr "Für diese Produkte ist ein Planungsbericht nicht verfügbar:"
 
-#: includes/Inquiry/Form.php:176
+#: includes/Inquiry/Form.php:177
 msgid "You can keep all products and quantities in your inquiry."
 msgstr "Alle Produkte und Mengen können in Ihrer Anfrage bleiben."
 
-#: includes/Inquiry/Form.php:177
+#: includes/Inquiry/Form.php:178
 msgid "Remove unavailable report links"
 msgstr "Nicht verfügbare Berichtsverknüpfungen entfernen"
 
-#: includes/Inquiry/Form.php:347 includes/Presentation/Shortcodes.php:380
+#: includes/Inquiry/Form.php:348 includes/Presentation/Shortcodes.php:375
 #: includes/Vocabulary/Labels.php:108 includes/Vocabulary/Labels.php:190
 #: includes/Vocabulary/Terms.php:40
 msgid "Send an inquiry"
 msgstr "Anfrage senden"
 
-#: includes/Inquiry/Form.php:348
+#: includes/Inquiry/Form.php:349
 msgid ""
 "Tell us what you need. The products in your solution draft will be included."
 msgstr ""
 "Teilen Sie uns Ihr Anliegen mit. Die Produkte aus Ihrem Lösungsentwurf "
 "werden mitgesendet."
 
-#: includes/Inquiry/Form.php:349
+#: includes/Inquiry/Form.php:350
 msgid "Project message"
 msgstr "Projektnachricht"
 
-#: includes/Inquiry/Form.php:350
+#: includes/Inquiry/Form.php:351
 msgid "Your reply details"
 msgstr "Ihre Kontaktdaten"
 
-#: includes/Inquiry/Form.php:351
+#: includes/Inquiry/Form.php:352
 msgid "Change"
 msgstr "Ändern"
 
-#: includes/Inquiry/Form.php:353
+#: includes/Inquiry/Form.php:354 templates/direct-inquiry.php:54
 msgid "Work email"
 msgstr "Geschäftliche E-Mail-Adresse"
 
-#: includes/Inquiry/Form.php:360 includes/Presentation/BlogShortcodes.php:234
+#: includes/Inquiry/Form.php:361
+#: includes/Presentation/ProductShortcodes.php:2134
+#: includes/Presentation/Shortcodes.php:172
+#: includes/Presentation/Shortcodes.php:275
 #: templates/emails/linker-inquiry-received.php:23
 msgid "We reply within one business day."
 msgstr "Wir antworten innerhalb eines Arbeitstags."
 
-#: includes/Inquiry/Form.php:361
+#: includes/Inquiry/Form.php:362
 msgid "No account needed."
 msgstr "Kein Konto erforderlich."
 
-#: includes/Inquiry/Form.php:362
+#: includes/Inquiry/Form.php:363
 msgid "Already a Linker partner? Sign in"
 msgstr "Schon Linker-Partner? Anmelden"
 
-#: includes/Inquiry/Form.php:363 includes/Presentation/AccountLinks.php:31
+#: includes/Inquiry/Form.php:364 includes/Presentation/AccountLinks.php:31
 #: includes/Presentation/AccountLinks.php:51
 #: includes/Presentation/AccountLinks.php:70
-#: includes/Presentation/ProductShortcodes.php:2193
-#: includes/Presentation/ProductShortcodes.php:2207
-#: includes/Presentation/Shortcodes.php:384
-#: templates/myaccount/auth/form-login.php:69
+#: includes/Presentation/ProductShortcodes.php:2415
+#: includes/Presentation/ProductShortcodes.php:2430
+#: includes/Presentation/Shortcodes.php:379
+#: templates/myaccount/auth/form-login.php:70
 #: templates/myaccount/auth/form-register.php:106
 msgid "Sign in"
 msgstr "Anmelden"
 
-#: includes/Inquiry/Form.php:365 includes/Planning/Context.php:1053
-#: includes/Presentation/ProductShortcodes.php:2191
-#: includes/Presentation/ProductShortcodes.php:2194
+#: includes/Inquiry/Form.php:366 includes/Planning/Context.php:1053
+#: includes/Presentation/ProductShortcodes.php:2413
+#: includes/Presentation/ProductShortcodes.php:2416
 #: includes/Vocabulary/Labels.php:112 includes/Vocabulary/Labels.php:187
 #: includes/Vocabulary/Labels.php:211 includes/Vocabulary/Terms.php:31
 #: templates/emails/linker-genie-handoff.php:56
 msgid "Solution draft"
 msgstr "Lösungsentwurf"
 
-#: includes/Inquiry/Form.php:366
+#: includes/Inquiry/Form.php:367
 msgid "Edit solution draft"
 msgstr "Lösungsentwurf bearbeiten"
 
-#: includes/Inquiry/Form.php:367 includes/Vocabulary/Terms.php:65
+#: includes/Inquiry/Form.php:368 includes/Vocabulary/Terms.php:65
 #: templates/emails/linker-genie-handoff.php:65
 msgid "Quantity"
 msgstr "Menge"
 
-#: includes/Inquiry/Form.php:368 includes/Vocabulary/Terms.php:32
+#: includes/Inquiry/Form.php:369 includes/Vocabulary/Terms.php:32
 msgid "Update solution draft"
 msgstr "Lösungsentwurf aktualisieren"
 
-#: includes/Inquiry/Form.php:369
+#: includes/Inquiry/Form.php:370
 msgid "Check the quantities in your solution draft and try again."
 msgstr ""
 "Prüfen Sie die Mengen in Ihrem Lösungsentwurf und versuchen Sie es erneut."
 
-#: includes/Inquiry/Form.php:370
+#: includes/Inquiry/Form.php:371
 msgid ""
 "Your browser could not save your entries. Stay on this page to avoid losing "
 "them."
@@ -2487,45 +2722,45 @@ msgstr ""
 "Ihr Browser konnte Ihre Eingaben nicht speichern. Bleiben Sie auf dieser "
 "Seite, damit sie erhalten bleiben."
 
-#: includes/Inquiry/Form.php:404 includes/Products/Comparison.php:249
+#: includes/Inquiry/Form.php:405 includes/Products/Comparison.php:249
 #: includes/Storefront/ProductView.php:120
 msgid "Currently unavailable"
 msgstr "Derzeit nicht verfügbar"
 
-#: includes/Inquiry/Form.php:404 includes/Products/Comparison.php:248
+#: includes/Inquiry/Form.php:405 includes/Products/Comparison.php:248
 #: includes/Storefront/ProductView.php:120
 msgid "In stock"
 msgstr "Auf Lager"
 
 #. translators: %s: product name.
-#: includes/Inquiry/Form.php:405
+#: includes/Inquiry/Form.php:406
 #, php-format
 msgid "Decrease quantity for %s"
 msgstr "Menge für %s verringern"
 
 #. translators: %s: product name.
-#: includes/Inquiry/Form.php:406
+#: includes/Inquiry/Form.php:407
 #, php-format
 msgid "Increase quantity for %s"
 msgstr "Menge für %s erhöhen"
 
 #. translators: %s: product name.
-#: includes/Inquiry/Form.php:408
+#: includes/Inquiry/Form.php:409
 #, php-format
 msgid "Quantity for %s"
 msgstr "Menge für %s"
 
 #. translators: %s: product name.
-#: includes/Inquiry/Form.php:412 includes/Vocabulary/Terms.php:35
+#: includes/Inquiry/Form.php:413 includes/Vocabulary/Terms.php:35
 #, php-format
 msgid "Remove %s from the solution draft"
 msgstr "%s aus dem Lösungsentwurf entfernen"
 
-#: includes/Inquiry/Form.php:418
+#: includes/Inquiry/Form.php:419
 msgid "You can send a message without products."
 msgstr "Sie können uns auch ohne Produkte eine Nachricht senden."
 
-#: includes/Inquiry/Handler.php:229 includes/Inquiry/Sender.php:216
+#: includes/Inquiry/Handler.php:229 includes/Inquiry/Sender.php:223
 #: includes/Planning/Context.php:194 includes/Planning/DraftRecovery.php:82
 #: includes/Protection/Business.php:49
 msgid ""
@@ -2587,45 +2822,81 @@ msgstr "Navigation der Anfragen"
 msgid "Inquiries list"
 msgstr "Liste der Anfragen"
 
+#: includes/Inquiry/OrderAdmin.php:90
+msgid "Inquiry attribution"
+msgstr "Anfrageherkunft"
+
+#: includes/Inquiry/OrderAdmin.php:92
+msgid "First touch"
+msgstr "Erster Kontakt"
+
 #: includes/Inquiry/OrderAdmin.php:93
+msgid "Last touch"
+msgstr "Letzter Kontakt"
+
+#: includes/Inquiry/OrderAdmin.php:108 includes/Inquiry/OrderAttribution.php:69
+msgid "How did you hear about Linker?"
+msgstr "Wie sind Sie auf Linker aufmerksam geworden?"
+
+#: includes/Inquiry/OrderAdmin.php:126
 #: templates/emails/linker-inquiry-summary.php:19
 msgid "Conversation with Genie"
 msgstr "Gespräch mit Genie"
 
-#: includes/Inquiry/OrderAdmin.php:120
+#: includes/Inquiry/OrderAdmin.php:153
 msgid "Quantities"
 msgstr "Mengen"
 
-#: includes/Inquiry/OrderAdmin.php:134
-#: includes/Storefront/AgentMarkdown.php:252
+#: includes/Inquiry/OrderAdmin.php:167
+#: includes/Storefront/AgentMarkdown.php:383
 msgid "Conditions"
 msgstr "Projektbedingungen"
 
-#: includes/Inquiry/OrderAdmin.php:139
+#: includes/Inquiry/OrderAdmin.php:172
 #: templates/emails/linker-inquiry-summary.php:46
 msgid "Latest message"
 msgstr "Letzte Nachricht"
 
 #. translators: %s: why the model summary was not used (a short cause).
-#: includes/Inquiry/OrderAdmin.php:148
+#: includes/Inquiry/OrderAdmin.php:181
 #: templates/emails/linker-inquiry-summary.php:55
 #, php-format
 msgid "Assembled from the customer's messages (%s)."
 msgstr "Aus den Nachrichten des Kunden zusammengestellt (%s)."
 
+#: includes/Inquiry/OrderAttribution.php:63
+msgid "AI Search (ChatGPT / Perplexity / Copilot / Claude)"
+msgstr "KI-Suche (ChatGPT / Perplexity / Copilot / Claude)"
+
+#: includes/Inquiry/OrderAttribution.php:65
+msgid "Manufacturer / Industry Directory"
+msgstr "Hersteller / Branchenverzeichnis"
+
+#: includes/Inquiry/OrderAttribution.php:66
+msgid "Partner / Colleague"
+msgstr "Partner / Kollege"
+
+#: includes/Inquiry/OrderAttribution.php:67
+msgid "Other"
+msgstr "Sonstiges"
+
+#: includes/Inquiry/OrderAttribution.php:69
+msgid "(Optional)"
+msgstr "(Optional)"
+
 #: includes/Inquiry/PublicGuard.php:19
 msgid "Website"
 msgstr "Website"
 
-#: includes/Inquiry/Sender.php:166 includes/Planning/DraftTransfer.php:324
+#: includes/Inquiry/Sender.php:173 includes/Planning/DraftTransfer.php:324
 msgid "Please try sending your inquiry again."
 msgstr "Bitte senden Sie Ihre Anfrage erneut."
 
-#: includes/Inquiry/Sender.php:209
+#: includes/Inquiry/Sender.php:216
 msgid "Please add a product or write a message."
 msgstr "Bitte fügen Sie ein Produkt hinzu oder schreiben Sie eine Nachricht."
 
-#: includes/Inquiry/Sender.php:388 includes/Protection/IntakeStore.php:60
+#: includes/Inquiry/Sender.php:395 includes/Protection/IntakeStore.php:60
 #: includes/Protection/IntakeStore.php:79
 #: includes/Protection/IntakeStore.php:191
 msgid ""
@@ -2785,7 +3056,7 @@ msgid "Planning project"
 msgstr "Planungsprojekt"
 
 #: includes/Planning/Context.php:746
-#: includes/Presentation/ProductShortcodes.php:1561
+#: includes/Presentation/ProductShortcodes.php:1776
 msgid "Project note"
 msgstr "Projekthinweis"
 
@@ -2819,14 +3090,15 @@ msgstr "%1$s · Eingabeversion %2$d"
 msgid "Quantities differ from the planning report."
 msgstr "Die Mengen weichen vom Planungsbericht ab."
 
-#: includes/Planning/Context.php:1164 includes/Quotation/AdminBox.php:78
+#: includes/Planning/Context.php:1164 includes/Presentation/LibraryPage.php:526
+#: includes/Quotation/AdminBox.php:78
 msgid "Download PDF"
 msgstr "PDF herunterladen"
 
 #: includes/Planning/LegacyRoutes.php:47
 #: includes/Presentation/AccountTemplates.php:515
-#: includes/Presentation/ProductShortcodes.php:407
-#: includes/Presentation/ProductShortcodes.php:1118
+#: includes/Presentation/ProductShortcodes.php:504
+#: includes/Presentation/ProductShortcodes.php:1316
 msgid "Open the Solution Configurator"
 msgstr "Lösungskonfigurator öffnen"
 
@@ -2848,7 +3120,7 @@ msgid "Workplace"
 msgstr "Arbeitsbereich"
 
 #: includes/Presentation/AccountTemplates.php:382
-#: includes/Presentation/ProductShortcodes.php:2182
+#: includes/Presentation/ProductShortcodes.php:2404
 msgid "Account"
 msgstr "Konto"
 
@@ -2900,7 +3172,7 @@ msgid "Saved on"
 msgstr "Gespeichert am"
 
 #: includes/Presentation/AccountTemplates.php:504
-#: includes/Presentation/ProductShortcodes.php:738
+#: includes/Presentation/ProductShortcodes.php:837
 #: includes/Storefront/ProductView.php:383 includes/Vocabulary/Labels.php:34
 #: includes/Vocabulary/Terms.php:43
 #: templates/myaccount/linker-saved-solutions.php:51
@@ -2939,7 +3211,7 @@ msgstr "Noch keine Anfragen."
 
 #: includes/Presentation/AccountTemplates.php:514
 #: includes/Presentation/LoginGate.php:59
-#: includes/Presentation/Shortcodes.php:382 includes/Vocabulary/Terms.php:38
+#: includes/Presentation/Shortcodes.php:377 includes/Vocabulary/Terms.php:38
 #: templates/emails/linker-approval-approved.php:26
 #: templates/emails/linker-registration-received.php:46
 msgid "Browse products"
@@ -2998,188 +3270,67 @@ msgstr[1] "%s Produkte"
 msgid "Related Systems & Compatibility"
 msgstr "Passende Systeme & Kompatibilitätsmatrix"
 
-#: includes/Presentation/BlogShortcodes.php:96
-#: includes/Presentation/CompatibilityMatrixPage.php:41
-#: includes/Presentation/CompatibilityMatrixPage.php:115
-#: includes/Storefront/PageSchema.php:133
+#: includes/Presentation/BlogShortcodes.php:113
+#: includes/Presentation/CompatibilityMatrixPage.php:42
+#: includes/Presentation/CompatibilityMatrixPage.php:123
+#: includes/Presentation/ExpertProfilePage.php:32
+#: includes/Presentation/ProductShortcodes.php:302
+#: includes/Storefront/PageSchema.php:142
+#: includes/Storefront/PageSchema.php:648 templates/compatibility/brand.php:18
+#: templates/compatibility/brand.php:98
 msgid "Compatibility matrix"
 msgstr "Kompatibilitätsmatrix"
 
-#: includes/Presentation/BlogShortcodes.php:109
+#: includes/Presentation/BlogShortcodes.php:118
+#: includes/Presentation/ExpertProfilePage.php:97
+#: includes/Presentation/ProductShortcodes.php:1253
+#: includes/Presentation/ProductShortcodes.php:1879
+#: includes/Presentation/Shortcodes.php:173
+#: includes/Presentation/SolutionMatrices.php:60
+msgid "Request project quote"
+msgstr "Projektangebot anfragen"
+
+#: includes/Presentation/BlogShortcodes.php:129
 msgid "Planning & Commissioning Guides"
 msgstr "Planungs- und Inbetriebnahmeleitfäden"
 
-#: includes/Presentation/BlogShortcodes.php:207
+#: includes/Presentation/BlogShortcodes.php:145
+msgid "Technical Guide"
+msgstr "Technischer Leitfaden"
+
+#: includes/Presentation/BlogShortcodes.php:173
+#: includes/Presentation/ExpertProfilePage.php:88
+msgid "Technically verified:"
+msgstr "Technisch geprüft:"
+
+#: includes/Presentation/BlogShortcodes.php:175
+msgid "Reviewed by"
+msgstr "Fachprüfung:"
+
+#: includes/Presentation/BlogShortcodes.php:260
 msgid "Talk to Chester"
 msgstr "Chester kontaktieren"
 
-#: includes/Presentation/BlogShortcodes.php:230
-msgid "Ask me a question or tell me what you’re working on."
-msgstr ""
-"Schreiben Sie mir, was Sie wissen möchten oder woran Sie gerade arbeiten."
+#: includes/Presentation/BlogShortcodes.php:261
+msgid "View full engineering profile →"
+msgstr "Vollständiges Expertenprofil ansehen →"
 
-#: includes/Presentation/BlogShortcodes.php:235
-msgid "Loading the form…"
-msgstr "Das Formular wird geladen …"
-
-#: includes/Presentation/BlogShortcodes.php:236
-msgid "Open the contact form"
-msgstr "Kontaktformular öffnen"
-
-#: includes/Presentation/BlogShortcodes.php:253
+#: includes/Presentation/BlogShortcodes.php:279
 msgid "All posts"
 msgstr "Alle Beiträge"
 
 #. translators: %s: social network name.
-#: includes/Presentation/BlogShortcodes.php:288
+#: includes/Presentation/BlogShortcodes.php:314
 #, php-format
 msgid "Share on %s"
 msgstr "Auf %s teilen"
 
-#: includes/Presentation/BlogShortcodes.php:404
+#: includes/Presentation/BlogShortcodes.php:438
 msgid "Read the post"
 msgstr "Beitrag lesen"
 
-#. translators: %d: maximum number of products in a comparison.
-#: includes/Presentation/ComparePage.php:304
-#, php-format
-msgid "Only the first %d products are shown."
-msgstr "Nur die ersten %d Produkte werden angezeigt."
-
-#: includes/Presentation/ComparePage.php:311
-msgid "No more matching products."
-msgstr "Keine weiteren passenden Produkte gefunden."
-
-#: includes/Presentation/ComparePage.php:311
-msgid "Search is unavailable. Try again."
-msgstr "Die Suche ist derzeit nicht verfügbar. Bitte versuchen Sie es erneut."
-
-#: includes/Presentation/ComparePage.php:312
-msgid "Add a product to compare"
-msgstr "Produkt zum Vergleich hinzufügen"
-
-#: includes/Presentation/ComparePage.php:313
-msgid "Search by model, item number or power"
-msgstr "Nach Modell, Produktnummer oder Leistung suchen"
-
-#. translators: %s: comma-separated product names.
-#: includes/Presentation/ComparePage.php:316
-#, php-format
-msgid "Hello Linker team, could you help me compare these models: %s?"
-msgstr ""
-"Guten Tag Linker-Team, können Sie mir beim Vergleich dieser Modelle helfen: "
-"%s?"
-
-#: includes/Presentation/ComparePage.php:317
-#: includes/Presentation/ProductShortcodes.php:408
-msgid "Ask via WhatsApp →"
-msgstr "Per WhatsApp anfragen →"
-
-#: includes/Presentation/ComparePage.php:319
-msgid "Choose products to compare their specifications."
-msgstr "Wählen Sie Produkte aus, um ihre technischen Daten zu vergleichen."
-
-#: includes/Presentation/ComparePage.php:323
-msgid "Show differences only"
-msgstr "Nur Unterschiede anzeigen"
-
-#: includes/Presentation/ComparePage.php:325
-msgid "Clear comparison"
-msgstr "Vergleich leeren"
-
-#: includes/Presentation/ComparePage.php:326
-msgid "Scroll sideways to compare products."
-msgstr "Scrollen Sie seitlich, um die Produkte zu vergleichen."
-
-#: includes/Presentation/ComparePage.php:327
-msgid "Product comparison table"
-msgstr "Vergleichstabelle der Produkte"
-
-#: includes/Presentation/ComparePage.php:329
-#: includes/Presentation/ProductShortcodes.php:223
-#: includes/Presentation/ProductShortcodes.php:229
-#: includes/Presentation/ProductShortcodes.php:233
-#: includes/Presentation/ProductShortcodes.php:1870
-#: includes/Storefront/ArchiveSchema.php:312
-#: includes/Storefront/ProductView.php:738
-#: templates/myaccount/linker-saved-solutions.php:29
-#: templates/myaccount/linker-saved-solutions.php:41
-msgid "Products"
-msgstr "Produkte"
-
-#: includes/Presentation/ComparePage.php:342
-#: includes/Presentation/ProductShortcodes.php:1745
-#: templates/emails/linker-genie-handoff.php:64
-msgid "Item number"
-msgstr "Produktnummer"
-
-#: includes/Presentation/ComparePage.php:343
-msgid "Net price"
-msgstr "Nettopreis"
-
-#: includes/Presentation/ComparePage.php:344
-msgid "Availability"
-msgstr "Verfügbarkeit"
-
-#. translators: %s: product name.
-#: includes/Presentation/ComparePage.php:436
-#: includes/Presentation/ProductShortcodes.php:737
-#: includes/Presentation/ProductShortcodes.php:1076
-msgid "Compare"
-msgstr "Vergleichen"
-
-#: includes/Presentation/ComparePage.php:479
-#: includes/Storefront/ProductFilters.php:774
-#: includes/Storefront/ProductView.php:301
-msgid "Home"
-msgstr "Privat"
-
-#: includes/Presentation/ComparePage.php:480
-#: includes/Storefront/ProductFilters.php:775
-#: includes/Storefront/ProductView.php:301
-msgid "Commercial"
-msgstr "Gewerbe"
-
-#: includes/Presentation/ComparePage.php:525
-msgid "No"
-msgstr "Nein"
-
-#: includes/Presentation/ComparePage.php:525
-msgid "Yes"
-msgstr "Ja"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:71
-#: includes/Storefront/ProductSchema.php:213
-msgid "Single-phase"
-msgstr "Einphasig"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:71
-#: includes/Storefront/ProductSchema.php:213
-msgid "Three-phase"
-msgstr "Dreiphasig"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:114
-msgid "Inverter & HV Battery Compatibility Matrix"
-msgstr "Wechselrichter- & Hochvoltspeicher-Kompatibilitätsmatrix"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:115
-msgid "Breadcrumb"
-msgstr "Brotkrumen"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:115
-#: includes/Presentation/ProductShortcodes.php:221
-#: includes/Storefront/ArchiveSchema.php:103
-#: includes/Storefront/ArchiveSchema.php:194
-#: includes/Storefront/PageSchema.php:393
-#: includes/Storefront/PageSchema.php:418
-#: includes/Storefront/PageSchema.php:433
-#: includes/Storefront/PageSchema.php:542
-#: includes/Storefront/ProductView.php:734
-msgctxt "breadcrumb"
-msgid "Home"
-msgstr "Startseite"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:117
+#: includes/Presentation/BrandCompatibilityPage.php:24
+#: includes/Presentation/CompatibilityMatrixPage.php:128
 msgid ""
 "The compatibility reference is temporarily unavailable. Please try again "
 "later or contact the Linker team."
@@ -3187,79 +3338,249 @@ msgstr ""
 "Die Kompatibilitätsübersicht ist vorübergehend nicht verfügbar. Bitte "
 "versuchen Sie es später erneut oder wenden Sie sich an das Linker-Team."
 
-#: includes/Presentation/CompatibilityMatrixPage.php:120
+#: includes/Presentation/BrandCompatibilityPage.php:70
+#: includes/Products/Materials.php:927
+msgid "Rated AC power"
+msgstr "AC-Nennleistung"
+
+#: includes/Presentation/BrandCompatibilityPage.php:71
+msgid "Nominal storage capacity"
+msgstr "Nennkapazität des Speichers"
+
+#: includes/Presentation/BrandCompatibilityPage.php:72
+msgid "Parallel cabinets"
+msgstr "Schränke im Parallelbetrieb"
+
+#: includes/Presentation/BrandCompatibilityPage.php:73
+msgid "Matched ZEREZ records"
+msgstr "Passende ZEREZ-Einträge"
+
+#. translators: %d: maximum number of products in a comparison.
+#: includes/Presentation/ComparePage.php:319
+#, php-format
+msgid "Only the first %d products are shown."
+msgstr "Nur die ersten %d Produkte werden angezeigt."
+
+#: includes/Presentation/ComparePage.php:326
+msgid "No more matching products."
+msgstr "Keine weiteren passenden Produkte gefunden."
+
+#: includes/Presentation/ComparePage.php:326
+msgid "Search is unavailable. Try again."
+msgstr "Die Suche ist derzeit nicht verfügbar. Bitte versuchen Sie es erneut."
+
+#: includes/Presentation/ComparePage.php:327
+msgid "Add a product to compare"
+msgstr "Produkt zum Vergleich hinzufügen"
+
+#: includes/Presentation/ComparePage.php:328
+msgid "Search by model, item number or power"
+msgstr "Nach Modell, Produktnummer oder Leistung suchen"
+
+#. translators: %s: comma-separated product names.
+#: includes/Presentation/ComparePage.php:331
+#, php-format
+msgid "Hello Linker team, could you help me compare these models: %s?"
+msgstr ""
+"Guten Tag Linker-Team, können Sie mir beim Vergleich dieser Modelle helfen: "
+"%s?"
+
+#: includes/Presentation/ComparePage.php:332
+#: includes/Presentation/ProductShortcodes.php:505
+msgid "Ask via WhatsApp →"
+msgstr "Per WhatsApp anfragen →"
+
+#: includes/Presentation/ComparePage.php:346
+msgid "Choose products to compare their specifications."
+msgstr "Wählen Sie Produkte aus, um ihre technischen Daten zu vergleichen."
+
+#: includes/Presentation/ComparePage.php:361 templates/compare/presets.php:33
+msgid "Show differences only"
+msgstr "Nur Unterschiede anzeigen"
+
+#: includes/Presentation/ComparePage.php:368
+msgid "Clear comparison"
+msgstr "Vergleich leeren"
+
+#: includes/Presentation/ComparePage.php:369 templates/compare/presets.php:37
+msgid "Scroll sideways to compare products."
+msgstr "Scrollen Sie seitlich, um die Produkte zu vergleichen."
+
+#: includes/Presentation/ComparePage.php:370
+msgid "Product comparison table"
+msgstr "Vergleichstabelle der Produkte"
+
+#: includes/Presentation/ComparePage.php:372
+#: includes/Presentation/ProductShortcodes.php:233
+#: includes/Presentation/ProductShortcodes.php:239
+#: includes/Presentation/ProductShortcodes.php:247
+#: includes/Presentation/ProductShortcodes.php:2096
+#: includes/Storefront/AgentMarkdown.php:130
+#: includes/Storefront/ArchiveSchema.php:375
+#: includes/Storefront/ProductView.php:738 templates/compare/presets.php:41
+#: templates/compatibility/brand.php:96
+#: templates/myaccount/linker-saved-solutions.php:29
+#: templates/myaccount/linker-saved-solutions.php:41
+msgid "Products"
+msgstr "Produkte"
+
+#: includes/Presentation/ComparePage.php:385
+#: includes/Presentation/ProductShortcodes.php:1971
+#: templates/emails/linker-genie-handoff.php:64
+msgid "Item number"
+msgstr "Produktnummer"
+
+#: includes/Presentation/ComparePage.php:387
+msgid "Net price"
+msgstr "Nettopreis"
+
+#: includes/Presentation/ComparePage.php:389
+msgid "Availability"
+msgstr "Verfügbarkeit"
+
+#. translators: %s: product name.
+#: includes/Presentation/ComparePage.php:481
+#: includes/Presentation/ProductShortcodes.php:794
+#: includes/Presentation/ProductShortcodes.php:1274
+msgid "Compare"
+msgstr "Vergleichen"
+
+#: includes/Presentation/ComparePage.php:525
+#: includes/Storefront/ProductFilters.php:774
+#: includes/Storefront/ProductView.php:301
+msgid "Home"
+msgstr "Privat"
+
+#: includes/Presentation/ComparePage.php:526
+#: includes/Storefront/ProductFilters.php:775
+#: includes/Storefront/ProductView.php:301
+msgid "Commercial"
+msgstr "Gewerbe"
+
+#: includes/Presentation/ComparePage.php:571
+msgid "No"
+msgstr "Nein"
+
+#: includes/Presentation/ComparePage.php:571
+msgid "Yes"
+msgstr "Ja"
+
+#: includes/Presentation/CompatibilityMatrixPage.php:79
+#: includes/Storefront/ProductSchema.php:225
+msgid "Single-phase"
+msgstr "Einphasig"
+
+#: includes/Presentation/CompatibilityMatrixPage.php:79
+#: includes/Storefront/ProductSchema.php:225
+msgid "Three-phase"
+msgstr "Dreiphasig"
+
+#: includes/Presentation/CompatibilityMatrixPage.php:122
+msgid "Inverter & HV Battery Compatibility Matrix"
+msgstr "Wechselrichter- & Hochvoltspeicher-Kompatibilitätsmatrix"
+
+#: includes/Presentation/CompatibilityMatrixPage.php:123
+#: includes/Presentation/ExpertProfilePage.php:55
+#: templates/compatibility/brand.php:16
+msgid "Breadcrumb"
+msgstr "Brotkrumen"
+
+#: includes/Presentation/CompatibilityMatrixPage.php:123
+#: includes/Presentation/ExpertProfilePage.php:56
+#: includes/Presentation/ProductShortcodes.php:231
+#: includes/Storefront/ArchiveSchema.php:111
+#: includes/Storefront/ArchiveSchema.php:257
+#: includes/Storefront/PageSchema.php:456
+#: includes/Storefront/PageSchema.php:493
+#: includes/Storefront/PageSchema.php:543
+#: includes/Storefront/PageSchema.php:582
+#: includes/Storefront/PageSchema.php:644
+#: includes/Storefront/PageSchema.php:663
+#: includes/Storefront/PageSchema.php:789
+#: includes/Storefront/PageSchema.php:833
+#: includes/Storefront/ProductView.php:734 templates/compatibility/brand.php:17
+msgctxt "breadcrumb"
+msgid "Home"
+msgstr "Startseite"
+
+#: includes/Presentation/CompatibilityMatrixPage.php:131
 msgid "Residential inverter and battery pairings"
 msgstr "Wechselrichter und Speicher für Wohngebäude"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:121
+#: includes/Presentation/CompatibilityMatrixPage.php:132
 msgid "Commercial and industrial pairings"
 msgstr "Kombinationen für Gewerbe und Industrie"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:122
+#: includes/Presentation/CompatibilityMatrixPage.php:133
 msgid "Meters, backup switches and parallel controllers"
 msgstr "Zähler, Ersatzstromumschalter und Parallelsteuerungen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:123
+#: includes/Presentation/CompatibilityMatrixPage.php:134
 msgid "European grid-code certificates"
 msgstr "Netzanschlusszertifikate für Europa"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:124
+#: includes/Presentation/CompatibilityMatrixPage.php:135
 msgid "Documented non-released combinations"
 msgstr "Dokumentierte Kombinationen ohne Freigabe"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:159
+#: includes/Presentation/CompatibilityMatrixPage.php:174
 msgid "Accessory required"
 msgstr "Zubehör erforderlich"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:159
-#: includes/Presentation/ProductShortcodes.php:1742
+#: includes/Presentation/CompatibilityMatrixPage.php:174
+#: includes/Presentation/ProductShortcodes.php:1968
 #: includes/Products/Publication/CompatibilityEditor.php:87
-#: includes/Storefront/AgentMarkdown.php:256
+#: includes/Storefront/AgentMarkdown.php:387
 msgid "Released"
 msgstr "Freigegeben"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:169
+#: includes/Presentation/CompatibilityMatrixPage.php:185
 msgid "Smart meter"
 msgstr "Smart Meter"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:170
+#: includes/Presentation/CompatibilityMatrixPage.php:186
 msgid "Backup switch"
 msgstr "Ersatzstromumschalter"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:171
+#: includes/Presentation/CompatibilityMatrixPage.php:187
 #: includes/Products/Publication/CompatibilityEditor.php:105
 #: includes/Products/Publication/CompatibilityEditor.php:399
 #: includes/Products/Publication/PackageContentsEditor.php:102
 msgid "Parallel controller"
 msgstr "Parallelsteuerung"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:181
+#: includes/Presentation/CompatibilityMatrixPage.php:198
 #: includes/Products/Publication/CompatibilityEditor.php:113
 msgid "Included"
 msgstr "Enthalten"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:181
+#: includes/Presentation/CompatibilityMatrixPage.php:198
 msgid "Supplied separately"
 msgstr "Separat erhältlich"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:200
+#: includes/Presentation/CompatibilityMatrixPage.php:217
+#: includes/Presentation/CompatibilityMatrixPage.php:258
+msgid "Certificate PDFs"
+msgstr "Zertifikate (PDF)"
+
+#: includes/Presentation/CompatibilityMatrixPage.php:221
 msgid "Release declarations"
 msgstr "Freigabeerklärungen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:201
+#: includes/Presentation/CompatibilityMatrixPage.php:222
 msgid "Declarations requiring an accessory"
 msgstr "Freigaben mit erforderlichem Zubehör"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:202
+#: includes/Presentation/CompatibilityMatrixPage.php:223
 msgid "System requirements"
 msgstr "Systemanforderungen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:203
+#: includes/Presentation/CompatibilityMatrixPage.php:224
 msgid "Grid-code certificate PDFs"
 msgstr "Netzanschlusszertifikate (PDF)"
 
 #. translators: 1: number of distinct model pairs, 2: number requiring an accessory.
-#: includes/Presentation/CompatibilityMatrixPage.php:207
+#: includes/Presentation/CompatibilityMatrixPage.php:229
 #, php-format
 msgid ""
 "The manufacturer documents cover %1$d inverter and battery combinations. An "
@@ -3275,62 +3596,59 @@ msgstr ""
 "Unterlagen. Angaben zu Zählern, Ersatzstrom und Netzanschlusszertifikaten "
 "finden Sie in eigenen Tabellen, jeweils nach Modell aufgeschlüsselt."
 
-#: includes/Presentation/CompatibilityMatrixPage.php:214
+#: includes/Presentation/CompatibilityMatrixPage.php:246
 msgid "On this page"
 msgstr "Auf dieser Seite"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:221
-#: includes/Presentation/CompatibilityMatrixPage.php:222
+#: includes/Presentation/CompatibilityMatrixPage.php:256
+#: includes/Presentation/CompatibilityMatrixPage.php:257
+#: includes/Presentation/CompatibilityMatrixPage.php:390
 msgid "Accessory and conditions"
 msgstr "Zubehör und Bedingungen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:221
+#: includes/Presentation/CompatibilityMatrixPage.php:256
 msgid "Compatible HV battery"
 msgstr "Kompatibler Hochvoltspeicher"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:221
+#: includes/Presentation/CompatibilityMatrixPage.php:256
 msgid "Inverter (power and phase)"
 msgstr "Wechselrichter (Leistung und Phasen)"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:221
-#: includes/Presentation/CompatibilityMatrixPage.php:222
+#: includes/Presentation/CompatibilityMatrixPage.php:256
+#: includes/Presentation/CompatibilityMatrixPage.php:257
 msgid "Manufacturer document"
 msgstr "Herstellerunterlage"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:221
-#: includes/Storefront/AgentMarkdown.php:252
+#: includes/Presentation/CompatibilityMatrixPage.php:256
+#: includes/Storefront/AgentMarkdown.php:383
 msgid "Release status"
 msgstr "Freigabestatus"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:222
+#: includes/Presentation/CompatibilityMatrixPage.php:257
 msgid "Accessory role"
 msgstr "Zubehörfunktion"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:222
+#: includes/Presentation/CompatibilityMatrixPage.php:257
 msgid "Inverter"
 msgstr "Wechselrichter"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:222
+#: includes/Presentation/CompatibilityMatrixPage.php:257
 msgid "Scope"
 msgstr "Umfang"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:223
+#: includes/Presentation/CompatibilityMatrixPage.php:258
 msgid "Brand and model"
 msgstr "Hersteller und Modell"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:223
+#: includes/Presentation/CompatibilityMatrixPage.php:258
 msgid "Category and rating"
 msgstr "Kategorie und Nennleistung"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:223
-msgid "Certificate PDFs"
-msgstr "Zertifikate (PDF)"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:223
+#: includes/Presentation/CompatibilityMatrixPage.php:258
 msgid "Verified standards"
 msgstr "Nachgewiesene Normen"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:229
+#: includes/Presentation/CompatibilityMatrixPage.php:267
 msgid ""
 "For the specific models below, the cited documents do not establish a "
 "release. Open a series to see the exact models."
@@ -3339,224 +3657,393 @@ msgstr ""
 "keine Freigabe vor. Öffnen Sie eine Baureihe, um die genauen Modelle zu "
 "sehen."
 
-#: includes/Presentation/CompatibilityMatrixPage.php:270
-#: includes/Presentation/ProductShortcodes.php:832
-msgid "Solution Configurator"
-msgstr "Lösungskonfigurator"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:271
+#: includes/Presentation/CompatibilityMatrixPage.php:343
+#: templates/compatibility/brand.php:101
 msgid "FAQ and documents"
 msgstr "FAQ und Dokumente"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:272
-#: includes/Registration/AccountsTable.php:44
-msgid "Contact"
-msgstr "Kontakt"
-
-#: includes/Presentation/CompatibilityMatrixPage.php:300
+#: includes/Presentation/CompatibilityMatrixPage.php:371
 msgid "per stack"
 msgstr "je Speicherturm"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:301
+#: includes/Presentation/CompatibilityMatrixPage.php:372
 msgid "per system"
 msgstr "je System"
 
-#: includes/Presentation/CompatibilityMatrixPage.php:302
+#: includes/Presentation/CompatibilityMatrixPage.php:373
 msgid "per unit"
 msgstr "je Gerät"
 
 #. translators: 1 and 2: minimum and maximum number of battery modules.
-#: includes/Presentation/CompatibilityMatrixPage.php:309
+#: includes/Presentation/CompatibilityMatrixPage.php:380
 #, php-format
 msgid "%1$d–%2$d battery modules"
 msgstr "%1$d–%2$d Batteriemodule"
 
 #. translators: %d: PDF page number.
 #. translators: %d: page number.
-#: includes/Presentation/CompatibilityMatrixPage.php:335
-#: includes/Products/DocumentLibrary.php:318
+#: includes/Presentation/CompatibilityMatrixPage.php:412
+#: includes/Products/DocumentLibrary.php:336
 #, php-format
 msgid "p. %d"
 msgstr "S. %d"
 
-#: includes/Presentation/ContactChannels.php:83
+#: includes/Presentation/ContactChannels.php:175
 msgid "Linker Energy Storage on YouTube"
 msgstr "Linker Energy Storage auf YouTube"
 
-#: includes/Presentation/ContactChannels.php:84
+#: includes/Presentation/ContactChannels.php:176
 msgid "Linker Energy Storage on Facebook"
 msgstr "Linker Energy Storage auf Facebook"
 
-#: includes/Presentation/ContactChannels.php:87
+#: includes/Presentation/ContactChannels.php:179
 msgid "Chester John on LinkedIn"
 msgstr "Chester John auf LinkedIn"
 
-#: includes/Presentation/ContactChannels.php:88
+#: includes/Presentation/ContactChannels.php:180
 msgid "Chester John on YouTube"
 msgstr "Chester John auf YouTube"
 
-#: includes/Presentation/ContactChannels.php:89
+#: includes/Presentation/ContactChannels.php:181
 msgid "Chester John on X"
 msgstr "Chester John auf X"
 
-#: includes/Presentation/ContactChannels.php:137
+#: includes/Presentation/ContactChannels.php:229
 msgid "Hello Linker team, I would like to discuss a solar storage inquiry."
 msgstr "Guten Tag Linker-Team, ich habe eine Anfrage zu einem Speichersystem."
 
+#. translators: 1: product name, 2: item number.
+#. translators: 1: product title, 2: item number.
+#: includes/Presentation/DirectInquiryLink.php:78
+#: includes/Presentation/ProductShortcodes.php:1280
+#, php-format
+msgid "Hello Linker team, I have a question about %1$s (Item %2$s)."
+msgstr "Guten Tag Linker-Team, ich habe eine Frage zu %1$s (Art.-Nr. %2$s)."
+
+#. translators: %s: page or product title.
+#: includes/Presentation/DirectInquiryLink.php:82
+#, php-format
+msgid "Hello Linker team, I would like a project quote for %s."
+msgstr "Hallo Linker-Team, ich möchte ein Projektangebot zu %s anfragen."
+
+#: includes/Presentation/DirectInquiryLink.php:120
+msgid "Request Grid-Compliant Quote"
+msgstr "Angebot für den Netzanschluss anfragen"
+
+#: includes/Presentation/DirectInquiryLink.php:120
+msgid "Verify Pairing & Request Quote"
+msgstr "Kombination prüfen und Angebot anfragen"
+
+#: includes/Presentation/ExpertProfilePage.php:27
+msgid ""
+"Chester sizes residential high-voltage stacks (5–25 kWh) and commercial "
+"cabinets (50–261 kWh). For larger projects, he reviews parallel operation "
+"and the limits of three-phase backup with an STS or ATS."
+msgstr ""
+"Chester legt Hochvoltspeicher für Wohngebäude (5–25 kWh) und "
+"Gewerbespeicherschränke (50–261 kWh) aus. Bei größeren Anlagen prüft er den "
+"Parallelbetrieb und die Einsatzgrenzen der dreiphasigen "
+"Ersatzstromversorgung mit STS oder ATS."
+
+#: includes/Presentation/ExpertProfilePage.php:27
+msgid "System sizing & architecture"
+msgstr "Speicherauslegung und Systemaufbau"
+
+#: includes/Presentation/ExpertProfilePage.php:28
+msgid ""
+"He checks GoodWe, SAJ and Pylontech release matrices and datasheets for "
+"approved inverter and battery pairs, BMS control units and meters such as "
+"the GM330 and DTSU666. Manufacturer specifications also inform the EU CN "
+"2026 and ADR classification review."
+msgstr ""
+"Anhand von Freigabelisten und Datenblättern von GoodWe, SAJ und Pylontech "
+"prüft er Wechselrichter-Speicher-Kombinationen, BMS-Steuergeräte und Zähler "
+"wie GM330 und DTSU666. Die Herstellerangaben fließen auch in die Prüfung der "
+"Einreihung nach EU-KN 2026 und ADR ein."
+
+#: includes/Presentation/ExpertProfilePage.php:28
+msgid "OEM compatibility & datasheet verification"
+msgstr "Herstellerfreigaben und Datenblattprüfung"
+
+#: includes/Presentation/ExpertProfilePage.php:29
+msgid "Grid connection documentation"
+msgstr "Nachweise für den Netzanschluss"
+
+#: includes/Presentation/ExpertProfilePage.php:29
+msgid ""
+"He reviews ZEREZ-IDs under NELEV § 4, EnWG § 14a requirements and the scope "
+"of unit and plant certificates under VDE-AR-N 4105 and 4110. The local "
+"distribution system operator approves the grid connection. A licensed "
+"electrical contractor is responsible for installation."
+msgstr ""
+"Er prüft ZEREZ-IDs nach § 4 NELEV, Anforderungen nach § 14a EnWG und den "
+"Geltungsbereich von Einheiten- und Anlagenzertifikaten nach VDE-AR-N 4105 "
+"und 4110. Der zuständige Verteilnetzbetreiber genehmigt den Netzanschluss. "
+"Für die Installation ist der eingetragene Elektrofachbetrieb verantwortlich."
+
+#: includes/Presentation/ExpertProfilePage.php:33
+msgid "EU Grid Compliance Hub"
+msgstr "EU-Netzkonformität"
+
+#: includes/Presentation/ExpertProfilePage.php:34
+msgid "Engineering Document Center"
+msgstr "Technisches Dokumentenzentrum"
+
+#: includes/Presentation/ExpertProfilePage.php:57
+#: includes/Storefront/PageSchema.php:497
+msgid "About"
+msgstr "Über uns"
+
+#: includes/Presentation/ExpertProfilePage.php:62
+msgid "Technical author & storage specialist"
+msgstr "Fachautor & Spezialist für Speicherlösungen"
+
+#: includes/Presentation/ExpertProfilePage.php:64
+msgid ""
+"Storage Solutions Specialist at Linker Technology GmbH (Barleben, Germany) — "
+"residential and C&I energy storage sizing from 5 to 261+ kWh, OEM pairing "
+"verification, and German grid documentation review."
+msgstr ""
+"Spezialist für Speicherlösungen bei der Linker Technology GmbH in Barleben. "
+"Chester John plant Heim- und Gewerbespeicher von 5 bis über 261 kWh, prüft "
+"Herstellerfreigaben für Gerätekombinationen und bewertet Unterlagen für den "
+"Netzanschluss in Deutschland."
+
+#: includes/Presentation/ExpertProfilePage.php:65
+msgid "10 Technical Guides"
+msgstr "10 Technische Leitfäden"
+
+#: includes/Presentation/ExpertProfilePage.php:65
+msgid "5–261+ kWh Sizing"
+msgstr "Speicherauslegung 5–261+ kWh"
+
+#: includes/Presentation/ExpertProfilePage.php:67
+#: includes/Presentation/Shortcodes.php:171
+#: includes/Presentation/Shortcodes.php:294
+msgid "Discuss your project"
+msgstr "Projekt besprechen"
+
+#: includes/Presentation/ExpertProfilePage.php:76
+msgid "Engineering scope & review boundaries"
+msgstr "Technische Schwerpunkte und Zuständigkeiten"
+
+#: includes/Presentation/ExpertProfilePage.php:83
+msgid "Guides written and technically reviewed by Chester"
+msgstr "Von Chester verfasste und fachlich geprüfte Leitfäden"
+
+#: includes/Presentation/ExpertProfilePage.php:93
+msgid "Engineering tools & compliance guides"
+msgstr "Planungswerkzeuge und Leitfäden zum Netzanschluss"
+
 #. translators: %d: product archive page number.
-#: includes/Presentation/FamilyNavigation.php:107
+#: includes/Presentation/FamilyNavigation.php:109
 #, php-format
 msgid "Page %d"
 msgstr "Seite %d"
 
 #: includes/Presentation/LanguageLinks.php:55
-#: includes/Presentation/LibraryPage.php:588
 msgid "English"
 msgstr "Englisch"
 
 #. translators: %d: number of questions and documents on file.
-#: includes/Presentation/LibraryPage.php:218
-#: includes/Presentation/LibraryPage.php:433
+#: includes/Presentation/LibraryPage.php:204
+#: includes/Presentation/LibraryPage.php:428
 #, php-format
 msgid "%d on file"
 msgstr "%d Einträge hinterlegt"
 
-#: includes/Presentation/LibraryPage.php:235
-#: includes/Presentation/LibraryPage.php:281
-#: includes/Presentation/LibraryPage.php:339
+#: includes/Presentation/LibraryPage.php:221
+#: includes/Presentation/LibraryPage.php:267
+#: includes/Presentation/LibraryPage.php:325
 msgid "Before your inquiry"
 msgstr "Vor Ihrer Anfrage"
 
-#: includes/Presentation/LibraryPage.php:236
-#: includes/Presentation/LibraryPage.php:282
-#: includes/Presentation/LibraryPage.php:363
+#: includes/Presentation/LibraryPage.php:222
+#: includes/Presentation/LibraryPage.php:268
+#: includes/Presentation/LibraryPage.php:350
 msgid "Product answers"
 msgstr "Produktantworten"
 
-#: includes/Presentation/LibraryPage.php:237
-#: includes/Presentation/LibraryPage.php:397
+#: includes/Presentation/LibraryPage.php:223
 #: includes/Presentation/SupplyBrands.php:72
 msgid "Brands"
 msgstr "Marken"
 
-#: includes/Presentation/LibraryPage.php:378
+#: includes/Presentation/LibraryPage.php:363
+msgid "Filter by brand"
+msgstr "Nach Marke filtern"
+
+#: includes/Presentation/LibraryPage.php:364
+#: templates/compatibility/brand.php:44
+msgid "All brands"
+msgstr "Alle Marken"
+
+#: includes/Presentation/LibraryPage.php:370
 msgid "Document type"
 msgstr "Dokumenttyp"
 
-#: includes/Presentation/LibraryPage.php:379
+#: includes/Presentation/LibraryPage.php:371
 msgid "All"
 msgstr "Alle"
 
+#: includes/Presentation/LibraryPage.php:373
+msgid "Grid Certificate (VDE · ZEREZ)"
+msgstr "Netzzertifikat (VDE · ZEREZ)"
+
+#: includes/Presentation/LibraryPage.php:390
+#: includes/Presentation/LibraryPage.php:652
+msgid "Manufacturer Certifications & Technical Document Library"
+msgstr "Herstellerzertifikate & Technische Dokumentenbibliothek"
+
 #. translators: %d: number of matching entries.
-#: includes/Presentation/LibraryPage.php:428
+#: includes/Presentation/LibraryPage.php:423
 #, php-format
 msgid "%d result"
 msgstr "%d Ergebnis"
 
 #. translators: %d: number of matching entries.
-#: includes/Presentation/LibraryPage.php:430
+#: includes/Presentation/LibraryPage.php:425
 #, php-format
 msgid "%d results"
 msgstr "%d Ergebnisse"
 
-#: includes/Presentation/LibraryPage.php:431
+#: includes/Presentation/LibraryPage.php:426
 msgid "In the answer"
 msgstr "In der Antwort"
 
-#: includes/Presentation/LibraryPage.php:434
+#: includes/Presentation/LibraryPage.php:429
 msgid "Nothing on file matches that search."
 msgstr "Zu dieser Suche liegt nichts vor."
 
-#: includes/Presentation/LibraryPage.php:435
+#: includes/Presentation/LibraryPage.php:430
+msgid "The full index could not be loaded. Please try again."
+msgstr ""
+"Das vollständige Verzeichnis konnte nicht geladen werden. Bitte versuchen "
+"Sie es erneut."
+
+#: includes/Presentation/LibraryPage.php:431
 msgid "No documents of this type."
 msgstr "Keine Dokumente dieses Typs."
 
-#: includes/Presentation/LibraryPage.php:436
-#: includes/Presentation/ProductShortcodes.php:1078
-#: includes/Presentation/ProductShortcodes.php:1699
-#: includes/Presentation/Shortcodes.php:360
+#: includes/Presentation/LibraryPage.php:432
+#: includes/Presentation/ProductShortcodes.php:1276
+#: includes/Presentation/ProductShortcodes.php:1910
+#: includes/Presentation/Shortcodes.php:353
 msgid "Ask Genie"
 msgstr "Genie fragen"
 
-#: includes/Presentation/LibraryPage.php:437
+#: includes/Presentation/LibraryPage.php:433
 msgid "Trade rule"
 msgstr "Handelsregel"
 
-#: includes/Presentation/LibraryPage.php:440
-#: includes/Presentation/ProductShortcodes.php:1835
+#: includes/Presentation/LibraryPage.php:436
+#: includes/Presentation/ProductShortcodes.php:2061
 msgid "Previous"
 msgstr "Zurück"
 
-#: includes/Presentation/LibraryPage.php:441
-#: includes/Presentation/ProductShortcodes.php:1844
+#: includes/Presentation/LibraryPage.php:437
+#: includes/Presentation/ProductShortcodes.php:2070
 msgid "Next"
 msgstr "Weiter"
 
-#: includes/Presentation/LibraryPage.php:442
+#: includes/Presentation/LibraryPage.php:438
 msgid "Pages"
 msgstr "Seiten"
 
-#: includes/Presentation/LibraryPage.php:443
+#: includes/Presentation/LibraryPage.php:439
 msgid "Questions"
 msgstr "Fragen"
 
 #. translators: %s: product name.
-#: includes/Presentation/LibraryPage.php:446
-#: includes/Presentation/LibraryPage.php:605
+#: includes/Presentation/LibraryPage.php:442
 #, php-format
 msgid "covers %s"
 msgstr "gilt für %s"
 
-#: includes/Presentation/LibraryPage.php:532
-#: templates/myaccount/linker-documents.php:25
-msgid "Download"
-msgstr "Herunterladen"
+#: includes/Presentation/LibraryPage.php:513
+msgid "Linker Engineering Toolkit"
+msgstr "Linker Planungs- & Auslegungspaket"
 
-#: includes/Presentation/LibraryPage.php:569
-#: includes/Products/Materials.php:1741
+#: includes/Presentation/LibraryPage.php:514
+msgid "Direct engineering references — no form required"
+msgstr "Praxisnahe Planungsunterlagen — direkt ohne Formular"
+
+#. translators: %d: number of pages in the PDF.
+#: includes/Presentation/LibraryPage.php:521
+#, php-format
+msgid "%d pages"
+msgstr "%d Seiten"
+
+#. translators: %d: number of measurement intervals.
+#: includes/Presentation/LibraryPage.php:522
+#, php-format
+msgid "%d intervals"
+msgstr "%d Intervalle"
+
+#: includes/Presentation/LibraryPage.php:526
+msgid "Download CSV"
+msgstr "CSV herunterladen"
+
+#: includes/Presentation/LibraryPage.php:529
+msgid ""
+"Technical parameters verified as of 2026-11. Net project pricing, "
+"availability, and delivery terms apply per formal written quotation."
+msgstr ""
+"Technische Kennwerte geprüft zum Stand 2026-11. Netto-Projektpreise, "
+"Verfügbarkeit und Lieferkonditionen gelten gemäß schriftlichem "
+"Projektangebot."
+
+#: includes/Presentation/LibraryPage.php:590
+#: includes/Products/Materials.php:1763
 msgid "Datasheet"
 msgstr "Datenblatt"
 
-#: includes/Presentation/LibraryPage.php:570
-#: includes/Products/Materials.php:1742
+#: includes/Presentation/LibraryPage.php:591
+#: includes/Products/Materials.php:1764
 msgid "Manual"
 msgstr "Handbuch"
 
-#: includes/Presentation/LibraryPage.php:571
-#: includes/Products/Materials.php:1744
+#: includes/Presentation/LibraryPage.php:592
+#: includes/Products/Materials.php:1766
 msgid "Certificate"
 msgstr "Zertifikat"
 
-#: includes/Presentation/LibraryPage.php:572
+#: includes/Presentation/LibraryPage.php:593
 msgid "Compatibility"
 msgstr "Kompatibilität"
 
-#: includes/Presentation/LibraryPage.php:573
-#: includes/Products/Materials.php:1743
+#: includes/Presentation/LibraryPage.php:594
+#: includes/Products/Materials.php:1765
 msgid "Warranty"
 msgstr "Garantie"
 
-#: includes/Presentation/LibraryPage.php:574
-#: includes/Products/Materials.php:1746
+#: includes/Presentation/LibraryPage.php:595
+#: includes/Products/Materials.php:1768
 msgid "Brochure"
 msgstr "Broschüre"
 
-#: includes/Presentation/LibraryPage.php:589
-msgid "German"
-msgstr "Deutsch"
-
-#: includes/Presentation/LibraryPage.php:590
-#: includes/Presentation/ProductShortcodes.php:1637
-msgid "Multilingual"
-msgstr "Mehrsprachig"
-
-#. translators: %d: number of products.
-#: includes/Presentation/LibraryPage.php:610
+#. translators: %d: number of manufacturer documents.
+#: includes/Presentation/LibraryPage.php:654
 #, php-format
-msgid "covers %d product"
-msgid_plural "covers %d products"
-msgstr[0] "gilt für %d Produkt"
-msgstr[1] "gilt für %d Produkte"
+msgid ""
+"%d manufacturer datasheets, installation manuals, VDE grid-connection "
+"certificates, and inverter-battery compatibility lists hosted by Linker."
+msgstr ""
+"%d hinterlegte Hersteller-Datenblätter, Installationshandbücher, VDE-"
+"Netzanschlusszertifikate und Wechselrichter-Speicher-Freigabelisten bei "
+"Linker."
+
+#: includes/Presentation/LibraryPage.php:671
+msgid "Linker Technical Document & Engineering Toolkit Library"
+msgstr "Linker Technische Dokumentenbibliothek & Planungspaket"
+
+#: includes/Presentation/LibraryPage.php:672
+msgid ""
+"Datasheets, VDE grid certificates, compatibility references, and project "
+"planning templates for installers and EPCs."
+msgstr ""
+"Datenblätter, VDE-Netzanschlusszertifikate, Freigabelisten und "
+"Planungsvorlagen für Installationsbetriebe und EPCs."
 
 #: includes/Presentation/LoginGate.php:49
 #: includes/Presentation/LoginGate.php:51
@@ -3614,88 +4101,103 @@ msgstr ""
 msgid "Our reason:"
 msgstr "Unser Grund:"
 
-#: includes/Presentation/ProductShortcodes.php:236
-#: includes/Storefront/ArchiveSchema.php:156
+#: includes/Presentation/ProductShortcodes.php:248
+#: includes/Storefront/AgentMarkdown.php:140
+#: includes/Storefront/ArchiveSchema.php:164
 msgid "Search products or filter by category and project requirements."
 msgstr ""
 "Suchen Sie Produkte oder filtern Sie nach Kategorie und Projektanforderungen."
 
-#: includes/Presentation/ProductShortcodes.php:237
+#: includes/Presentation/ProductShortcodes.php:251
 msgid "Press Search to reload the results."
 msgstr "Wählen Sie „Suchen“, um die Ergebnisse erneut zu laden."
 
-#: includes/Presentation/ProductShortcodes.php:244
+#: includes/Presentation/ProductShortcodes.php:258
 msgid "Search model or item number"
 msgstr "Modell oder Produktnummer suchen"
 
-#: includes/Presentation/ProductShortcodes.php:278
+#: includes/Presentation/ProductShortcodes.php:290
+msgid "Key technical span"
+msgstr "Technische Eckdaten"
+
+#: includes/Presentation/ProductShortcodes.php:302
+#: includes/Presentation/ProductShortcodes.php:329
+#: templates/compatibility/brand.php:88
+msgid "Buyer Q&A"
+msgstr "Planungsfragen"
+
+#: includes/Presentation/ProductShortcodes.php:311
+msgid "Project scenarios"
+msgstr "Anwendungsfälle"
+
+#: includes/Presentation/ProductShortcodes.php:375
 msgid "Product categories"
 msgstr "Produktkategorien"
 
-#: includes/Presentation/ProductShortcodes.php:279
-#: includes/Presentation/ProductShortcodes.php:351
+#: includes/Presentation/ProductShortcodes.php:376
+#: includes/Presentation/ProductShortcodes.php:448
 msgid "All products"
 msgstr "Alle Produkte"
 
-#: includes/Presentation/ProductShortcodes.php:306
+#: includes/Presentation/ProductShortcodes.php:403
 msgid "Close filters"
 msgstr "Filter schließen"
 
-#: includes/Presentation/ProductShortcodes.php:319
-#: includes/Presentation/ProductShortcodes.php:328
-#: includes/Presentation/ProductShortcodes.php:529
+#: includes/Presentation/ProductShortcodes.php:416
+#: includes/Presentation/ProductShortcodes.php:425
+#: includes/Presentation/ProductShortcodes.php:626
 msgid "Filters"
 msgstr "Filter"
 
 #. translators: %d: number of selected filters.
-#: includes/Presentation/ProductShortcodes.php:320
+#: includes/Presentation/ProductShortcodes.php:417
 #, php-format
 msgid "Filters (%d)"
 msgstr "Filter (%d)"
 
-#: includes/Presentation/ProductShortcodes.php:329
+#: includes/Presentation/ProductShortcodes.php:426
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: includes/Presentation/ProductShortcodes.php:342
-#: includes/Presentation/ProductShortcodes.php:1736
-#: includes/Storefront/AgentMarkdown.php:224
+#: includes/Presentation/ProductShortcodes.php:439
+#: includes/Presentation/ProductShortcodes.php:1962
+#: includes/Storefront/AgentMarkdown.php:355
 msgid "Category"
 msgstr "Kategorie"
 
-#: includes/Presentation/ProductShortcodes.php:392
-#: includes/Presentation/ProductShortcodes.php:553
+#: includes/Presentation/ProductShortcodes.php:489
+#: includes/Presentation/ProductShortcodes.php:650
 #: includes/Storefront/ProductView.php:308
 msgid "AC power"
 msgstr "AC-Leistung"
 
-#: includes/Presentation/ProductShortcodes.php:392
+#: includes/Presentation/ProductShortcodes.php:489
 msgid "Maximum AC power in kilowatts"
 msgstr "Maximale AC-Leistung in Kilowatt"
 
-#: includes/Presentation/ProductShortcodes.php:392
+#: includes/Presentation/ProductShortcodes.php:489
 msgid "Minimum AC power in kilowatts"
 msgstr "Minimale AC-Leistung in Kilowatt"
 
-#: includes/Presentation/ProductShortcodes.php:395
+#: includes/Presentation/ProductShortcodes.php:492
 msgid "Maximum usable energy in kilowatt hours"
 msgstr "Maximale nutzbare Energie in Kilowattstunden"
 
-#: includes/Presentation/ProductShortcodes.php:395
+#: includes/Presentation/ProductShortcodes.php:492
 msgid "Minimum usable energy in kilowatt hours"
 msgstr "Minimale nutzbare Energie in Kilowattstunden"
 
-#: includes/Presentation/ProductShortcodes.php:395
-#: includes/Presentation/ProductShortcodes.php:554
-#: includes/Products/Materials.php:915
+#: includes/Presentation/ProductShortcodes.php:492
+#: includes/Presentation/ProductShortcodes.php:651
+#: includes/Products/Materials.php:934
 msgid "Usable energy"
 msgstr "Nutzbare Energie"
 
-#: includes/Presentation/ProductShortcodes.php:405
+#: includes/Presentation/ProductShortcodes.php:502
 msgid "Plan with the Solution Configurator"
 msgstr "Mit dem Lösungskonfigurator planen"
 
-#: includes/Presentation/ProductShortcodes.php:406
+#: includes/Presentation/ProductShortcodes.php:503
 msgid ""
 "Configure a storage system from your site data; the result is a solution "
 "draft you can send as an inquiry."
@@ -3703,19 +4205,19 @@ msgstr ""
 "Konfigurieren Sie aus Ihren Standortdaten ein Speichersystem; das Ergebnis "
 "ist ein Lösungsentwurf, den Sie als Anfrage senden können."
 
-#: includes/Presentation/ProductShortcodes.php:412
+#: includes/Presentation/ProductShortcodes.php:509
 msgid "Clear"
 msgstr "Zurücksetzen"
 
-#: includes/Presentation/ProductShortcodes.php:413
+#: includes/Presentation/ProductShortcodes.php:510
 msgid "Show products"
 msgstr "Produkte anzeigen"
 
-#: includes/Presentation/ProductShortcodes.php:442
+#: includes/Presentation/ProductShortcodes.php:539
 msgid "Set"
 msgstr "Übernehmen"
 
-#: includes/Presentation/ProductShortcodes.php:501
+#: includes/Presentation/ProductShortcodes.php:598
 msgid ""
 "No products match your search and selected filters. Try another search term "
 "or change a filter."
@@ -3723,87 +4225,135 @@ msgstr ""
 "Für Ihre Suche und die ausgewählten Filter wurden keine Produkte gefunden. "
 "Versuchen Sie einen anderen Suchbegriff oder ändern Sie einen Filter."
 
-#: includes/Presentation/ProductShortcodes.php:503
+#: includes/Presentation/ProductShortcodes.php:600
 msgid "No products match your search. Try another search term."
 msgstr ""
 "Für Ihre Suche wurden keine Produkte gefunden. Versuchen Sie einen anderen "
 "Suchbegriff."
 
-#: includes/Presentation/ProductShortcodes.php:505
+#: includes/Presentation/ProductShortcodes.php:602
 msgid ""
 "No products match the selected filters. Try changing or clearing a filter."
 msgstr ""
 "Für die ausgewählten Filter wurden keine Produkte gefunden. Ändern oder "
 "entfernen Sie einen Filter."
 
-#: includes/Presentation/ProductShortcodes.php:507
+#: includes/Presentation/ProductShortcodes.php:604
 msgid "No products are listed here."
 msgstr "Hier sind keine Produkte aufgeführt."
 
-#: includes/Presentation/ProductShortcodes.php:528
+#: includes/Presentation/ProductShortcodes.php:625
 msgid "Product actions"
 msgstr "Produktaktionen"
 
-#: includes/Presentation/ProductShortcodes.php:553
+#: includes/Presentation/ProductShortcodes.php:650
 msgid "kW"
 msgstr "kW"
 
-#: includes/Presentation/ProductShortcodes.php:554
+#: includes/Presentation/ProductShortcodes.php:651
 msgid "kWh"
 msgstr "kWh"
 
-#: includes/Presentation/ProductShortcodes.php:573
+#: includes/Presentation/ProductShortcodes.php:670
 msgid "Clear all"
 msgstr "Alle zurücksetzen"
 
-#: includes/Presentation/ProductShortcodes.php:703
-#: includes/Presentation/ProductShortcodes.php:2159
-msgid "Item no."
-msgstr "Produktnr."
-
-#: includes/Presentation/ProductShortcodes.php:715
-#: includes/Storefront/AgentMarkdown.php:221
-#: includes/Storefront/AgentMarkdown.php:252
-#: templates/emails/linker-genie-conversation.php:46
-msgid "Model"
-msgstr "Modell"
-
-#: includes/Presentation/ProductShortcodes.php:719
-msgid "Key product data"
-msgstr "Produktdaten"
-
-#: includes/Presentation/ProductShortcodes.php:734
-msgid "View product"
-msgstr "Produkt ansehen"
-
 #. translators: %s: product name.
-#: includes/Presentation/ProductShortcodes.php:736
-#: includes/Presentation/ProductShortcodes.php:2123
+#: includes/Presentation/ProductShortcodes.php:793
+#: includes/Presentation/ProductShortcodes.php:2345
 #, php-format
 msgid "Compare: %s"
 msgstr "Vergleichen: %s"
 
-#: includes/Presentation/ProductShortcodes.php:740
-msgid "Log in for pricing"
-msgstr "Für Preise anmelden"
+#: includes/Presentation/ProductShortcodes.php:804
+#: includes/Presentation/ProductShortcodes.php:2381
+msgid "Item no."
+msgstr "Produktnr."
 
-#: includes/Presentation/ProductShortcodes.php:824
+#: includes/Presentation/ProductShortcodes.php:816
+#: includes/Storefront/AgentMarkdown.php:352
+#: includes/Storefront/AgentMarkdown.php:383
+#: templates/emails/linker-genie-conversation.php:46
+msgid "Model"
+msgstr "Modell"
+
+#: includes/Presentation/ProductShortcodes.php:820
+msgid "Key product data"
+msgstr "Produktdaten"
+
+#: includes/Presentation/ProductShortcodes.php:834
+msgid "Quick quote"
+msgstr "Direktanfrage"
+
+#: includes/Presentation/ProductShortcodes.php:836
+msgid "View product"
+msgstr "Produkt ansehen"
+
+#: includes/Presentation/ProductShortcodes.php:986
 msgid "Inverters and battery systems"
 msgstr "Wechselrichter und Batteriesysteme"
 
-#: includes/Presentation/ProductShortcodes.php:836
+#: includes/Presentation/ProductShortcodes.php:994
+msgid "Solution Configurator"
+msgstr "Lösungskonfigurator"
+
+#: includes/Presentation/ProductShortcodes.php:998
 msgid ""
 "See how Linker handles pre-delivery checks, certificates, and project supply "
 "from Barleben →"
 msgstr ""
 "So begleitet Linker aus Barleben Systemprüfung, Zertifikate und Lieferung →"
 
-#: includes/Presentation/ProductShortcodes.php:1055
-msgid "Ask about this product"
-msgstr "Produkt anfragen"
+#: includes/Presentation/ProductShortcodes.php:1078
+msgid "B2 battery control unit"
+msgstr "B2-Batteriesteuereinheit"
+
+#: includes/Presentation/ProductShortcodes.php:1079
+msgid "Automatic transfer switch"
+msgstr "Automatischer Netzumschalter"
+
+#: includes/Presentation/ProductShortcodes.php:1080
+msgid "Static transfer switch"
+msgstr "Statischer Transferschalter"
+
+#: includes/Presentation/ProductShortcodes.php:1081
+msgid "Three-phase energy meter"
+msgstr "Drehstromzähler"
+
+#: includes/Presentation/ProductShortcodes.php:1082
+msgid "Energy management controller"
+msgstr "Energiemanagement-Steuerung"
+
+#: includes/Presentation/ProductShortcodes.php:1083
+msgid "Commercial battery storage cabinet"
+msgstr "Gewerbespeicherschrank"
+
+#: includes/Presentation/ProductShortcodes.php:1084
+msgid "Lithium-ion storage battery"
+msgstr "Lithium-Ionen-Speicherbatterie"
+
+#: includes/Presentation/ProductShortcodes.php:1090
+msgid "Hybrid inverter"
+msgstr "Hybridwechselrichter"
+
+#: includes/Presentation/ProductShortcodes.php:1090
+msgid "Three-phase hybrid inverter"
+msgstr "Dreiphasen-Hybridwechselrichter"
+
+#: includes/Presentation/ProductShortcodes.php:1091
+msgid "String inverter"
+msgstr "Stringwechselrichter"
+
+#: includes/Presentation/ProductShortcodes.php:1091
+msgid "Three-phase string inverter"
+msgstr "Dreiphasen-Stringwechselrichter"
+
+#: includes/Presentation/ProductShortcodes.php:1251
+msgid "Request Quote"
+msgstr "Angebot anfragen"
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1072
+#: includes/Presentation/ProductShortcodes.php:1270
 #, php-format
 msgid ""
 "About %s: give me the key specs, which batteries or inverters it pairs with, "
@@ -3813,43 +4363,37 @@ msgstr ""
 "passenden Batterien oder Wechselrichter, und sag mir, ob es für mein Projekt "
 "geeignet ist."
 
-#. translators: 1: product title, 2: item number.
-#: includes/Presentation/ProductShortcodes.php:1082
-#, php-format
-msgid "Hello Linker team, I have a question about %1$s (Item %2$s)."
-msgstr "Guten Tag Linker-Team, ich habe eine Frage zu %1$s (Art.-Nr. %2$s)."
-
-#: includes/Presentation/ProductShortcodes.php:1144
+#: includes/Presentation/ProductShortcodes.php:1342
 msgid "New system"
 msgstr "Neues System"
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1146
+#: includes/Presentation/ProductShortcodes.php:1344
 #, php-format
 msgid "I am planning a new system with %s."
 msgstr "Ich plane ein neues System mit %s."
 
-#: includes/Presentation/ProductShortcodes.php:1149
+#: includes/Presentation/ProductShortcodes.php:1347
 msgid "Extend an existing system"
 msgstr "Bestehendes System erweitern"
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1151
+#: includes/Presentation/ProductShortcodes.php:1349
 #, php-format
 msgid "I am extending an existing system with %s."
 msgstr "Ich erweitere ein bestehendes System um %s."
 
-#: includes/Presentation/ProductShortcodes.php:1154
+#: includes/Presentation/ProductShortcodes.php:1352
 msgid "Replace an existing unit"
 msgstr "Gerät ersetzen"
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1156
+#: includes/Presentation/ProductShortcodes.php:1354
 #, php-format
 msgid "I am replacing a unit in an existing system with %s."
 msgstr "Ich ersetze ein Gerät in einem bestehenden System durch %s."
 
-#: includes/Presentation/ProductShortcodes.php:1159
+#: includes/Presentation/ProductShortcodes.php:1357
 msgid ""
 "Then ask one question at a time for what you still need (existing model, "
 "quantity, installation postcode, installation date) and check compatibility, "
@@ -3859,39 +4403,39 @@ msgstr ""
 "Menge, Installations-PLZ, Montagetermin) und prüfe Kompatibilität, fehlende "
 "Systemkomponenten und Lieferfenster anhand aktueller Linker-Daten."
 
-#: includes/Presentation/ProductShortcodes.php:1192
+#: includes/Presentation/ProductShortcodes.php:1390
 msgid "Product photography for this model is in preparation."
 msgstr "Die Produktfotografie für dieses Modell wird vorbereitet."
 
 #. translators: %s: product name.
-#: includes/Presentation/ProductShortcodes.php:1196
+#: includes/Presentation/ProductShortcodes.php:1394
 #, php-format
 msgid "Enlarge the product image: %s"
 msgstr "Produktbild vergrößern: %s"
 
-#: includes/Presentation/ProductShortcodes.php:1221
+#: includes/Presentation/ProductShortcodes.php:1419
 msgid "Product image 2"
 msgstr "Produktbild 2"
 
 #. translators: %s: product image description.
-#: includes/Presentation/ProductShortcodes.php:1226
+#: includes/Presentation/ProductShortcodes.php:1424
 #, php-format
 msgid "%s — alternate product view"
 msgstr "%s — weitere Produktansicht"
 
 #. translators: 1: product name, 2: view number.
-#: includes/Presentation/ProductShortcodes.php:1279
+#: includes/Presentation/ProductShortcodes.php:1477
 #, php-format
 msgid "%1$s — view %2$d"
 msgstr "%1$s — Ansicht %2$d"
 
 #. translators: %d: image number.
-#: includes/Presentation/ProductShortcodes.php:1285
+#: includes/Presentation/ProductShortcodes.php:1487
 #, php-format
 msgid "Product image %d"
 msgstr "Produktbild %d"
 
-#: includes/Presentation/ProductShortcodes.php:1309
+#: includes/Presentation/ProductShortcodes.php:1511
 msgid ""
 "Introduction in preparation. The specification below carries the values from "
 "the datasheet on file."
@@ -3899,11 +4443,11 @@ msgstr ""
 "Die Einleitung wird vorbereitet. Die Spezifikation darunter enthält die "
 "Werte des hinterlegten Datenblatts."
 
-#: includes/Presentation/ProductShortcodes.php:1478
+#: includes/Presentation/ProductShortcodes.php:1693
 msgid "Specifications"
 msgstr "Spezifikationen"
 
-#: includes/Presentation/ProductShortcodes.php:1484
+#: includes/Presentation/ProductShortcodes.php:1699
 msgid ""
 "The specification table for this product is in preparation. Ask us for the "
 "datasheet."
@@ -3911,16 +4455,16 @@ msgstr ""
 "Die Spezifikationstabelle für dieses Produkt wird vorbereitet. Fragen Sie "
 "uns nach dem Datenblatt."
 
-#: includes/Presentation/ProductShortcodes.php:1487
+#: includes/Presentation/ProductShortcodes.php:1702
 msgid "Specification group"
 msgstr "Spezifikationsgruppe"
 
-#: includes/Presentation/ProductShortcodes.php:1527
+#: includes/Presentation/ProductShortcodes.php:1742
 msgid "About these specifications"
 msgstr "Zu diesen Angaben"
 
 #. translators: %s: product name.
-#: includes/Presentation/ProductShortcodes.php:1555
+#: includes/Presentation/ProductShortcodes.php:1770
 #, php-format
 msgid ""
 "Scenarios that show which projects the %s belongs in, and the limits behind "
@@ -3929,40 +4473,28 @@ msgstr ""
 "Szenarien für %s: in welche Projekte das Produkt passt und welche Grenzen "
 "der Empfehlung unserer Ingenieure zugrunde liegen."
 
-#: includes/Presentation/ProductShortcodes.php:1561
+#: includes/Presentation/ProductShortcodes.php:1776
 msgid "Project scenario"
 msgstr "Projektszenario"
 
-#: includes/Presentation/ProductShortcodes.php:1568
-msgid "Checks"
-msgstr "Prüfpunkte"
-
-#: includes/Presentation/ProductShortcodes.php:1568
-msgid "Linker view"
-msgstr "Linker-Einschätzung"
-
-#: includes/Presentation/ProductShortcodes.php:1568
-msgid "Project"
-msgstr "Projekt"
-
-#: includes/Presentation/ProductShortcodes.php:1570
-msgid "Project information"
-msgstr "Projektinformationen"
-
-#: includes/Presentation/ProductShortcodes.php:1588
+#: includes/Presentation/ProductShortcodes.php:1794
 msgid "Limits for the configuration"
 msgstr "Grenzen für die Konfiguration"
 
-#: includes/Presentation/ProductShortcodes.php:1593
+#: includes/Presentation/ProductShortcodes.php:1799
 msgid "Linker's read"
 msgstr "Unsere Einschätzung"
 
-#: includes/Presentation/ProductShortcodes.php:1620
+#: includes/Presentation/ProductShortcodes.php:1826
 msgid "No documents are available for this product."
 msgstr "Für dieses Produkt sind keine Dokumente verfügbar."
 
+#: includes/Presentation/ProductShortcodes.php:1843
+msgid "Multilingual"
+msgstr "Mehrsprachig"
+
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1681
+#: includes/Presentation/ProductShortcodes.php:1892
 #, php-format
 msgid ""
 "Which inverters are compatible with %s? Please include the manufacturer "
@@ -3972,7 +4504,7 @@ msgstr ""
 "Unterlagen des Herstellers."
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1683
+#: includes/Presentation/ProductShortcodes.php:1894
 #, php-format
 msgid ""
 "Which equipment is compatible with %s? Please include the manufacturer "
@@ -3981,16 +4513,16 @@ msgstr ""
 "Welche Geräte sind mit %s kompatibel? Nennen Sie bitte die Unterlagen des "
 "Herstellers."
 
-#: includes/Presentation/ProductShortcodes.php:1684
+#: includes/Presentation/ProductShortcodes.php:1895
 msgid "Check inverter compatibility"
 msgstr "Kompatibilität mit Wechselrichtern prüfen"
 
-#: includes/Presentation/ProductShortcodes.php:1684
+#: includes/Presentation/ProductShortcodes.php:1895
 msgid "Check system compatibility"
 msgstr "Systemkompatibilität prüfen"
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1687
+#: includes/Presentation/ProductShortcodes.php:1898
 #, php-format
 msgid ""
 "Find an inverter for %s or discuss your existing equipment with our team."
@@ -3999,114 +4531,113 @@ msgstr ""
 "vorhandene Anlage mit unserem Team."
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1689
+#: includes/Presentation/ProductShortcodes.php:1900
 #, php-format
 msgid "Check which equipment works with %s in your project."
 msgstr "Prüfen Sie, welche Geräte in Ihrem Projekt mit %s zusammenarbeiten."
 
-#: includes/Presentation/ProductShortcodes.php:1700
+#: includes/Presentation/ProductShortcodes.php:1911
 msgid "Open configurator"
 msgstr "Konfigurator öffnen"
 
-#: includes/Presentation/ProductShortcodes.php:1701
-msgid "Contact our team"
-msgstr "Unser Team kontaktieren"
+#. translators: %s: manufacturer name.
+#: includes/Presentation/ProductShortcodes.php:1945
+#: includes/Storefront/BrandCompatibilityProfiles.php:95
+#: includes/Storefront/GuideEquipmentMesh.php:86
+#, php-format
+msgid "%s compatibility"
+msgstr "%s-Kompatibilität"
 
-#: includes/Presentation/ProductShortcodes.php:1724
+#: includes/Presentation/ProductShortcodes.php:1947
 msgid "View full inverter & battery compatibility matrix"
 msgstr ""
 "Vollständige Wechselrichter- und Speicher-Kompatibilitätsmatrix ansehen"
 
-#: includes/Presentation/ProductShortcodes.php:1736
+#: includes/Presentation/ProductShortcodes.php:1962
 msgid "Compatible model"
 msgstr "Kompatibles Modell"
 
-#: includes/Presentation/ProductShortcodes.php:1736
+#: includes/Presentation/ProductShortcodes.php:1962
 msgid "Rating"
 msgstr "Leistung / Kapazität"
 
-#: includes/Presentation/ProductShortcodes.php:1736
+#: includes/Presentation/ProductShortcodes.php:1962
 msgid "Status & required accessory"
 msgstr "Freigabe und erforderliches Zubehör"
 
-#: includes/Presentation/ProductShortcodes.php:1742
-#: includes/Storefront/AgentMarkdown.php:256
+#: includes/Presentation/ProductShortcodes.php:1968
+#: includes/Storefront/AgentMarkdown.php:387
 msgid "Released with accessory"
 msgstr "Mit Zubehör freigegeben"
 
 #. translators: %d: number of product families.
-#: includes/Presentation/ProductShortcodes.php:1814
+#: includes/Presentation/ProductShortcodes.php:2040
 #, php-format
 msgid "%d product family"
 msgid_plural "%d product families"
 msgstr[0] "%d Produktfamilie"
 msgstr[1] "%d Produktfamilien"
 
-#: includes/Presentation/ProductShortcodes.php:1832
+#: includes/Presentation/ProductShortcodes.php:2058
 msgid "Product pagination"
 msgstr "Seitennavigation der Produkte"
 
 #. translators: %s: product category name.
-#: includes/Presentation/ProductShortcodes.php:1873
+#: includes/Presentation/ProductShortcodes.php:2099
 #, php-format
 msgid "Category: %s"
 msgstr "Kategorie: %s"
 
 #. translators: %s: shop page title.
-#: includes/Presentation/ProductShortcodes.php:1875
+#: includes/Presentation/ProductShortcodes.php:2101
 #, php-format
 msgid "Archives: %s"
 msgstr "Archiv: %s"
 
-#: includes/Presentation/ProductShortcodes.php:1911
-#: includes/Presentation/Shortcodes.php:280
+#: includes/Presentation/ProductShortcodes.php:2132
+#: includes/Presentation/Shortcodes.php:273
 msgid "CONTACT LINKER"
 msgstr "KONTAKT ZU LINKER"
 
-#: includes/Presentation/ProductShortcodes.php:1912
+#: includes/Presentation/ProductShortcodes.php:2133
 msgid "Not sure which model to look for?"
 msgstr "Noch nicht sicher, welches Modell passt?"
 
-#: includes/Presentation/ProductShortcodes.php:1913
-#: includes/Presentation/Shortcodes.php:282
-msgid ""
-"Your question includes this page as context. You can remove it before "
-"sending."
-msgstr ""
-"Ihre Frage enthält den Bezug zu dieser Seite. Sie können ihn vor dem Senden "
-"entfernen."
-
-#: includes/Presentation/ProductShortcodes.php:1916
+#: includes/Presentation/ProductShortcodes.php:2137
 msgid "Need help choosing?"
 msgstr "Hilfe bei der Auswahl?"
 
-#: includes/Presentation/ProductShortcodes.php:2154
+#: includes/Presentation/ProductShortcodes.php:2376
 msgid "All models"
 msgstr "Alle Modelle"
 
-#: includes/Presentation/ProductShortcodes.php:2156
+#: includes/Presentation/ProductShortcodes.php:2378
 msgid "Selected model"
 msgstr "Ausgewähltes Modell"
 
-#: includes/Presentation/ProductShortcodes.php:2182
+#: includes/Presentation/ProductShortcodes.php:2404
 #: templates/myaccount/auth/form-lost-password.php:37
 #: templates/myaccount/auth/lost-password-confirmation.php:29
 msgid "My account"
 msgstr "Mein Konto"
 
-#: includes/Presentation/Shortcodes.php:119
+#: includes/Presentation/Shortcodes.php:103
+msgid "Get a quote"
+msgstr "Projekt anfragen"
+
+#: includes/Presentation/Shortcodes.php:128
 msgid "Contact Linker"
 msgstr "Linker kontaktieren"
 
-#: includes/Presentation/Shortcodes.php:241
+#: includes/Presentation/Shortcodes.php:234
 msgid "LÖSUNGEN FÜR GROSSSPEICHER"
 msgstr "LÖSUNGEN FÜR GROSSSPEICHER"
 
-#: includes/Presentation/Shortcodes.php:242
+#: includes/Presentation/Shortcodes.php:235
 msgid "Ihr Großspeicherprojekt als Gesamtlösung gedacht."
 msgstr "Ihr Großspeicherprojekt als Gesamtlösung gedacht."
 
-#: includes/Presentation/Shortcodes.php:243
+#: includes/Presentation/Shortcodes.php:236
 msgid ""
 "Gemeinsam mit Projektentwicklern und EPC-Teams richten wir Batteriespeicher "
 "an Energiezielen, Standort und Einbindung aus. Dabei verbinden wir die "
@@ -4116,39 +4647,36 @@ msgstr ""
 "an Energiezielen, Standort und Einbindung aus. Dabei verbinden wir die "
 "Systemauswahl mit einer umsetzbaren Planung für die Lieferung."
 
-#: includes/Presentation/Shortcodes.php:244
+#: includes/Presentation/Shortcodes.php:237
 msgid "Ihr Projekt gemeinsam entwickeln"
 msgstr "Ihr Projekt gemeinsam entwickeln"
 
-#: includes/Presentation/Shortcodes.php:247
+#: includes/Presentation/Shortcodes.php:240
 msgid "KONTAKT ZU LINKER"
 msgstr "KONTAKT ZU LINKER"
 
-#: includes/Presentation/Shortcodes.php:248
+#: includes/Presentation/Shortcodes.php:241
 msgid "Das Projekt vor dem vollständigen Briefing besprechen."
 msgstr "Das Projekt vor dem vollständigen Briefing besprechen."
 
-#: includes/Presentation/Shortcodes.php:249
-msgid ""
-"Ihre Frage enthält den Bezug zu dieser Seite. Sie können ihn vor dem Senden "
-"entfernen."
-msgstr ""
-"Ihre Frage enthält den Bezug zu dieser Seite. Sie können ihn vor dem Senden "
-"entfernen."
+#: includes/Presentation/Shortcodes.php:242 templates/direct-inquiry.php:32
+msgctxt "project desk subline"
+msgid "We reply within one business day."
+msgstr "Rückmeldung innerhalb eines Werktags."
 
-#: includes/Presentation/Shortcodes.php:250
+#: includes/Presentation/Shortcodes.php:243
 msgid "EPC-Anforderung besprechen"
 msgstr "EPC-Anforderung besprechen"
 
-#: includes/Presentation/Shortcodes.php:253
+#: includes/Presentation/Shortcodes.php:246
 msgid "TECHNISCHE ZUSAMMENARBEIT"
 msgstr "TECHNISCHE ZUSAMMENARBEIT"
 
-#: includes/Presentation/Shortcodes.php:254
+#: includes/Presentation/Shortcodes.php:247
 msgid "Ein technischer Partner in jeder Projektphase."
 msgstr "Ein technischer Partner in jeder Projektphase."
 
-#: includes/Presentation/Shortcodes.php:255
+#: includes/Presentation/Shortcodes.php:248
 msgid ""
 "Unser Team arbeitet mit Ihrem Team an Systementscheidungen, "
 "Installationsfragen und der Inbetriebnahme. Auch nach der Lieferung bleiben "
@@ -4158,19 +4686,19 @@ msgstr ""
 "Installationsfragen und der Inbetriebnahme. Auch nach der Lieferung bleiben "
 "wir bei technischen Fragen an Ihrer Seite."
 
-#: includes/Presentation/Shortcodes.php:256
+#: includes/Presentation/Shortcodes.php:249
 msgid "Mit unserem Technikteam sprechen"
 msgstr "Mit unserem Technikteam sprechen"
 
-#: includes/Presentation/Shortcodes.php:259
+#: includes/Presentation/Shortcodes.php:252
 msgid "IHR PROJEKT IN DER PRAXIS"
 msgstr "IHR PROJEKT IN DER PRAXIS"
 
-#: includes/Presentation/Shortcodes.php:260
+#: includes/Presentation/Shortcodes.php:253
 msgid "Was kann die passende Speicherlösung an Ihrem Standort leisten?"
 msgstr "Was kann die passende Speicherlösung an Ihrem Standort leisten?"
 
-#: includes/Presentation/Shortcodes.php:261
+#: includes/Presentation/Shortcodes.php:254
 msgid ""
 "Gemeinsam betrachten wir, wie ein Hybrid- oder AC-gekoppelter Speicher zu "
 "Ihrer Anlage, Ihrem Energieverbrauch und Ihren Zielen passt."
@@ -4178,15 +4706,15 @@ msgstr ""
 "Gemeinsam betrachten wir, wie ein Hybrid- oder AC-gekoppelter Speicher zu "
 "Ihrer Anlage, Ihrem Energieverbrauch und Ihren Zielen passt."
 
-#: includes/Presentation/Shortcodes.php:262
+#: includes/Presentation/Shortcodes.php:255
 msgid "Ihre Speicheroptionen besprechen"
 msgstr "Ihre Speicheroptionen besprechen"
 
-#: includes/Presentation/Shortcodes.php:266
+#: includes/Presentation/Shortcodes.php:259
 msgid "Eine frühe Frage reicht aus."
 msgstr "Eine frühe Frage reicht aus."
 
-#: includes/Presentation/Shortcodes.php:267
+#: includes/Presentation/Shortcodes.php:260
 msgid ""
 "Teilen Sie mit, was bereits feststeht. Projektstandort und Zeitraum sind im "
 "Kurzformular optional."
@@ -4194,19 +4722,19 @@ msgstr ""
 "Teilen Sie mit, was bereits feststeht. Projektstandort und Zeitraum sind im "
 "Kurzformular optional."
 
-#: includes/Presentation/Shortcodes.php:268
+#: includes/Presentation/Shortcodes.php:261
 msgid "Projekt besprechen"
 msgstr "Projekt besprechen"
 
-#: includes/Presentation/Shortcodes.php:274
+#: includes/Presentation/Shortcodes.php:267
 msgid "UTILITY-SCALE SOLUTIONS"
 msgstr "LÖSUNGEN FÜR GROSSSPEICHER"
 
-#: includes/Presentation/Shortcodes.php:275
+#: includes/Presentation/Shortcodes.php:268
 msgid "A storage solution built around the whole project."
 msgstr "Ihr Großspeicherprojekt als Gesamtlösung gedacht."
 
-#: includes/Presentation/Shortcodes.php:276
+#: includes/Presentation/Shortcodes.php:269
 msgid ""
 "We work alongside developers and EPC teams to shape battery storage around "
 "the project’s energy goals, site conditions and integration needs. Together, "
@@ -4216,27 +4744,27 @@ msgstr ""
 "an Energiezielen, Standort und Einbindung aus. Dabei verbinden wir die "
 "Systemauswahl mit einer umsetzbaren Planung für die Lieferung."
 
-#: includes/Presentation/Shortcodes.php:277
+#: includes/Presentation/Shortcodes.php:270
 msgid "Explore your project with us"
 msgstr "Ihr Projekt gemeinsam entwickeln"
 
-#: includes/Presentation/Shortcodes.php:281
+#: includes/Presentation/Shortcodes.php:274
 msgid "Discuss the project before preparing the full brief."
 msgstr "Das Projekt vor dem vollständigen Briefing besprechen."
 
-#: includes/Presentation/Shortcodes.php:283
+#: includes/Presentation/Shortcodes.php:276
 msgid "Discuss an EPC requirement"
 msgstr "EPC-Anforderung besprechen"
 
-#: includes/Presentation/Shortcodes.php:286
+#: includes/Presentation/Shortcodes.php:279
 msgid "TECHNICAL PARTNERSHIP"
 msgstr "TECHNISCHE ZUSAMMENARBEIT"
 
-#: includes/Presentation/Shortcodes.php:287
+#: includes/Presentation/Shortcodes.php:280
 msgid "A technical partner, wherever your project stands."
 msgstr "Ein technischer Partner in jeder Projektphase."
 
-#: includes/Presentation/Shortcodes.php:288
+#: includes/Presentation/Shortcodes.php:281
 msgid ""
 "Our team works with yours on system choices, installation questions and "
 "commissioning, and stays involved when support is needed after delivery."
@@ -4245,19 +4773,19 @@ msgstr ""
 "Installationsfragen und der Inbetriebnahme. Auch nach der Lieferung bleiben "
 "wir bei technischen Fragen an Ihrer Seite."
 
-#: includes/Presentation/Shortcodes.php:289
+#: includes/Presentation/Shortcodes.php:282
 msgid "Talk to our technical team"
 msgstr "Mit unserem Technikteam sprechen"
 
-#: includes/Presentation/Shortcodes.php:292
+#: includes/Presentation/Shortcodes.php:285
 msgid "YOUR PROJECT, IN PRACTICE"
 msgstr "IHR PROJEKT IN DER PRAXIS"
 
-#: includes/Presentation/Shortcodes.php:293
+#: includes/Presentation/Shortcodes.php:286
 msgid "What could the right storage solution do for your site?"
 msgstr "Was kann die passende Speicherlösung an Ihrem Standort leisten?"
 
-#: includes/Presentation/Shortcodes.php:294
+#: includes/Presentation/Shortcodes.php:287
 msgid ""
 "We’ll explore how hybrid or AC-coupled storage could work with your "
 "installation, your energy use and the outcome you want to achieve."
@@ -4265,15 +4793,15 @@ msgstr ""
 "Gemeinsam betrachten wir, wie ein Hybrid- oder AC-gekoppelter Speicher zu "
 "Ihrer Anlage, Ihrem Energieverbrauch und Ihren Zielen passt."
 
-#: includes/Presentation/Shortcodes.php:295
+#: includes/Presentation/Shortcodes.php:288
 msgid "Talk through your storage options"
 msgstr "Ihre Speicheroptionen besprechen"
 
-#: includes/Presentation/Shortcodes.php:299
+#: includes/Presentation/Shortcodes.php:292
 msgid "An early question is enough."
 msgstr "Eine frühe Frage reicht aus."
 
-#: includes/Presentation/Shortcodes.php:300
+#: includes/Presentation/Shortcodes.php:293
 msgid ""
 "Share what you already know. Project location and timing are optional in the "
 "short form."
@@ -4281,25 +4809,42 @@ msgstr ""
 "Teilen Sie mit, was bereits feststeht. Projektstandort und Zeitraum sind im "
 "Kurzformular optional."
 
-#: includes/Presentation/Shortcodes.php:301
-msgid "Discuss your project"
-msgstr "Projekt besprechen"
-
-#: includes/Presentation/Shortcodes.php:376
+#: includes/Presentation/Shortcodes.php:369
 msgid "Empty solution draft"
 msgstr "Leerer Lösungsentwurf"
 
-#: includes/Presentation/Shortcodes.php:377 includes/Vocabulary/Terms.php:37
+#: includes/Presentation/Shortcodes.php:370 includes/Vocabulary/Terms.php:37
 msgid "Your solution draft is empty."
 msgstr "Ihr Lösungsentwurf ist leer."
 
-#: includes/Presentation/Shortcodes.php:378
+#: includes/Presentation/Shortcodes.php:371
 msgid ""
 "Browse products and add them to your solution draft. You can send an inquiry "
 "without an account."
 msgstr ""
 "Wählen Sie Produkte für Ihren Lösungsentwurf aus. Sie können Ihre Anfrage "
 "ohne Konto senden."
+
+#: includes/Presentation/SolutionMatrices.php:54
+msgid "Equipment series"
+msgstr "Geräteserie"
+
+#: includes/Presentation/SolutionMatrices.php:54
+#: templates/compatibility/brand.php:64
+msgid "Manufacturer documents"
+msgstr "Herstellerunterlagen"
+
+#: includes/Presentation/SolutionMatrices.php:58
+msgid ""
+"Download the bilingual Comparison Handbook, Compatibility List, C&I Intake "
+"Sheet & 15-min Load Profile CSV"
+msgstr ""
+"Vergleichshandbuch, Freigabeliste, Gewerbe-Projekterfassungsbogen & 15-Min-"
+"Lastgang-CSV herunterladen"
+
+#: includes/Presentation/SolutionMatrices.php:59
+msgid "Open Side-by-Side Comparison Hub →"
+msgstr "Zum Produktvergleich →"
 
 #: includes/Products/Comparison.php:245 includes/Storefront/ProductView.php:374
 msgid "Net price after partner sign-in"
@@ -4316,7 +4861,7 @@ msgid "three-phase"
 msgstr "dreiphasig"
 
 #. translators: 1: document title, 2: page number.
-#: includes/Products/DocumentLibrary.php:312
+#: includes/Products/DocumentLibrary.php:330
 #, php-format
 msgid "%1$s, p. %2$d"
 msgstr "%1$s, S. %2$d"
@@ -4412,253 +4957,261 @@ msgstr "Referenzkabel"
 msgid "Engineering ID"
 msgstr "Referenzkennung"
 
-#: includes/Products/Materials.php:908
-msgid "Rated AC power"
-msgstr "AC-Nennleistung"
-
-#: includes/Products/Materials.php:909
+#: includes/Products/Materials.php:928
 msgid "Nominal apparent power"
 msgstr "Nennscheinleistung"
 
-#: includes/Products/Materials.php:910
+#: includes/Products/Materials.php:929
 msgid "Max. apparent power"
 msgstr "Max. Scheinleistung"
 
-#: includes/Products/Materials.php:912
-#: includes/Storefront/ProductSchema.php:207
+#: includes/Products/Materials.php:931
+#: includes/Storefront/ProductSchema.php:219
 msgid "MPPT trackers"
 msgstr "MPPT-Tracker"
 
-#: includes/Products/Materials.php:913
+#: includes/Products/Materials.php:932
 msgid "Max. efficiency"
 msgstr "Max. Wirkungsgrad"
 
-#: includes/Products/Materials.php:914
+#: includes/Products/Materials.php:933
 msgid "Battery voltage"
 msgstr "Batteriespannung"
 
-#: includes/Products/Materials.php:916
+#: includes/Products/Materials.php:935
 msgid "Nominal energy"
 msgstr "Nennenergie"
 
-#: includes/Products/Materials.php:917
+#: includes/Products/Materials.php:936
 msgid "Nominal voltage"
 msgstr "Nennspannung"
 
-#: includes/Products/Materials.php:918
+#: includes/Products/Materials.php:937
 msgid "Nominal AC voltage"
 msgstr "AC-Nennspannung"
 
-#: includes/Products/Materials.php:919
-#: includes/Storefront/ProductSchema.php:216
+#: includes/Products/Materials.php:938
+#: includes/Storefront/ProductSchema.php:228
 msgid "System energy range"
 msgstr "Energiebereich des Systems"
 
-#: includes/Products/Materials.php:920
+#: includes/Products/Materials.php:939
 msgid "AC output w nominal"
 msgstr "AC-Ausgang w nominal"
 
-#: includes/Products/Materials.php:921
+#: includes/Products/Materials.php:940
 msgid "Maximum AC output power"
 msgstr "Maximale AC-Ausgangsleistung"
 
-#: includes/Products/Materials.php:922
+#: includes/Products/Materials.php:941
 msgid "Corrosion protection class"
 msgstr "Korrosionsschutzklasse"
 
-#: includes/Products/Materials.php:923
+#: includes/Products/Materials.php:942
 msgid "Enclosure material"
 msgstr "Gehäusematerial"
 
-#: includes/Products/Materials.php:924
+#: includes/Products/Materials.php:943
 msgid "Cooling method"
 msgstr "Kühlmethode"
 
-#: includes/Products/Materials.php:925
+#: includes/Products/Materials.php:944
 msgid "Data logger"
 msgstr "Datenlogger"
 
-#: includes/Products/Materials.php:926
+#: includes/Products/Materials.php:945
 msgid "EV chargers"
 msgstr "Wallboxen"
 
-#: includes/Products/Materials.php:927
+#: includes/Products/Materials.php:946
 msgid "Power consumption"
 msgstr "Leistungsaufnahme"
 
-#: includes/Products/Materials.php:928 includes/Products/Materials.php:929
-#: includes/Products/Materials.php:951
+#: includes/Products/Materials.php:947 includes/Products/Materials.php:948
+#: includes/Products/Materials.php:973
 msgid "Operating temperature"
 msgstr "Betriebstemperatur"
 
-#: includes/Products/Materials.php:930
+#: includes/Products/Materials.php:949
 msgid "Measurement accuracy"
 msgstr "Messgenauigkeit"
 
-#: includes/Products/Materials.php:931
+#: includes/Products/Materials.php:950
 msgid "Measuring cycle"
 msgstr "Messzyklus"
 
-#: includes/Products/Materials.php:932
+#: includes/Products/Materials.php:951
 msgid "Current measurement"
 msgstr "Strommessung"
 
-#: includes/Products/Materials.php:933
+#: includes/Products/Materials.php:952
 msgid "AC power factor"
 msgstr "AC-Leistungsfaktor"
 
-#: includes/Products/Materials.php:934
+#: includes/Products/Materials.php:953
 msgid "Nominal current"
 msgstr "Nennstrom"
 
-#: includes/Products/Materials.php:935
+#: includes/Products/Materials.php:954
+msgid "Max. current"
+msgstr "Max. Strom"
+
+#: includes/Products/Materials.php:955
+msgid "Switching time"
+msgstr "Umschaltzeit"
+
+#: includes/Products/Materials.php:956
 msgid "Supply"
 msgstr "Anschluss"
 
-#: includes/Products/Materials.php:936
+#: includes/Products/Materials.php:957
 msgid "Dimensions (H × W × D)"
 msgstr "Abmessungen (H × B × T)"
 
-#: includes/Products/Materials.php:937
+#: includes/Products/Materials.php:958
 msgid "Communication address range"
 msgstr "Kommunikationsadressbereich"
 
-#: includes/Products/Materials.php:938
-#: includes/Storefront/ProductSchema.php:204
+#: includes/Products/Materials.php:959
+#: includes/Storefront/ProductSchema.php:216
 msgid "Maximum PV input power"
 msgstr "Maximale PV-Eingangsleistung"
 
-#: includes/Products/Materials.php:939
+#: includes/Products/Materials.php:960
 msgid "Maximum input current per MPPT"
 msgstr "Maximaler Eingangsstrom je MPPT"
 
-#: includes/Products/Materials.php:940
+#: includes/Products/Materials.php:961
 msgid "Cell chemistry"
 msgstr "Zellchemie"
 
-#: includes/Products/Materials.php:941
+#: includes/Products/Materials.php:962
+msgid "Max. fault current"
+msgstr "Max. Fehlerstrom"
+
+#: includes/Products/Materials.php:963
 msgid "Max. charge current"
 msgstr "Max. Ladestrom"
 
-#: includes/Products/Materials.php:942
+#: includes/Products/Materials.php:964
 msgid "Max. discharge current"
 msgstr "Max. Entladestrom"
 
-#: includes/Products/Materials.php:943 includes/Products/Materials.php:960
+#: includes/Products/Materials.php:965 includes/Products/Materials.php:982
 msgid "Cycle life"
 msgstr "Zyklenlebensdauer"
 
-#: includes/Products/Materials.php:944
+#: includes/Products/Materials.php:966
 msgid "Transformer ratio"
 msgstr "Übersetzungsverhältnis"
 
-#: includes/Products/Materials.php:945
+#: includes/Products/Materials.php:967
 msgid "Accuracy class"
 msgstr "Genauigkeitsklasse"
 
-#: includes/Products/Materials.php:946
+#: includes/Products/Materials.php:968
 msgid "Rated burden"
 msgstr "Nennbürde"
 
-#: includes/Products/Materials.php:947
+#: includes/Products/Materials.php:969
 msgid "Devices supported"
 msgstr "Unterstützte Geräte"
 
-#: includes/Products/Materials.php:948
+#: includes/Products/Materials.php:970
 msgid "Communication"
 msgstr "Kommunikation"
 
-#: includes/Products/Materials.php:949 includes/Products/Materials.php:950
-#: includes/Storefront/ProductSchema.php:208
+#: includes/Products/Materials.php:971 includes/Products/Materials.php:972
+#: includes/Storefront/ProductSchema.php:220
 msgid "Ingress protection"
 msgstr "Schutzart"
 
-#: includes/Products/Materials.php:952
+#: includes/Products/Materials.php:974
 msgid "Weight"
 msgstr "Gewicht"
 
-#: includes/Products/Materials.php:953
+#: includes/Products/Materials.php:975
 msgid "Dimensions"
 msgstr "Abmessungen"
 
-#: includes/Products/Materials.php:956
+#: includes/Products/Materials.php:978
 msgid "AC output (nominal)"
 msgstr "AC-Ausgang (Nennwert)"
 
-#: includes/Products/Materials.php:957
+#: includes/Products/Materials.php:979
 msgid "Backup power"
 msgstr "Notstromleistung"
 
-#: includes/Products/Materials.php:958
+#: includes/Products/Materials.php:980
 msgid "System voltage"
 msgstr "Systemspannung"
 
-#: includes/Products/Materials.php:959
+#: includes/Products/Materials.php:981
 msgid "Modules per stack"
 msgstr "Module pro Stapel"
 
-#: includes/Products/Materials.php:961
+#: includes/Products/Materials.php:983
 msgid "Role"
 msgstr "Funktion"
 
-#: includes/Products/Materials.php:962 includes/Products/Materials.php:963
+#: includes/Products/Materials.php:984 includes/Products/Materials.php:985
 msgid "Altitude"
 msgstr "Betriebshöhe"
 
-#: includes/Products/Materials.php:964
+#: includes/Products/Materials.php:986
 msgid "Ambient humidity"
 msgstr "Umgebungsfeuchte"
 
-#: includes/Products/Materials.php:965
+#: includes/Products/Materials.php:987
 msgid "Applicable standards"
 msgstr "Anwendbare Normen"
 
-#: includes/Products/Materials.php:966
+#: includes/Products/Materials.php:988
 msgid "Certification"
 msgstr "Zertifizierung"
 
-#: includes/Products/Materials.php:967
+#: includes/Products/Materials.php:989
 msgid "EMC"
 msgstr "EMV"
 
-#: includes/Products/Materials.php:968
+#: includes/Products/Materials.php:990
 msgid "Cable length"
 msgstr "Kabellänge"
 
-#: includes/Products/Materials.php:969
+#: includes/Products/Materials.php:991
 msgid "Accessory option"
 msgstr "Zubehöroption"
 
-#: includes/Products/Materials.php:970
+#: includes/Products/Materials.php:992
 msgid "AC surge protection"
 msgstr "AC-Überspannungsschutz"
 
-#: includes/Products/Materials.php:971
+#: includes/Products/Materials.php:993
 msgid "Accuracy class, reactive"
 msgstr "Genauigkeitsklasse, Blindenergie"
 
-#: includes/Products/Materials.php:972
+#: includes/Products/Materials.php:994
 msgid "Battery type"
 msgstr "Batterietyp"
 
-#: includes/Products/Materials.php:973
+#: includes/Products/Materials.php:995
 msgid "Backup apparent power"
 msgstr "Notstrom-Scheinleistung"
 
-#: includes/Products/Materials.php:974
+#: includes/Products/Materials.php:996
 msgid "Backup output frequency"
 msgstr "Notstrom-Ausgangsfrequenz"
 
-#: includes/Products/Materials.php:975
+#: includes/Products/Materials.php:997
 msgid "Nominal apparent power to grid"
 msgstr "Nennscheinleistung zum Netz"
 
-#: includes/Products/Materials.php:1310
+#: includes/Products/Materials.php:1332
 msgid "Delivery to Germany"
 msgstr "Lieferung nach Deutschland"
 
 #. translators: %s: a money amount.
-#: includes/Products/Materials.php:1313
+#: includes/Products/Materials.php:1335
 #, php-format
 msgid ""
 "Parcel rate for one eligible item within Germany: %s when you submit. "
@@ -4667,23 +5220,27 @@ msgstr ""
 "Paketpreis für ein Produkt innerhalb Deutschlands: %s bei Absenden der "
 "Anfrage. Fracht für mehrere Produkte wird gesondert bestätigt."
 
-#: includes/Products/Materials.php:1321 includes/Products/Materials.php:1331
-#: includes/Products/Materials.php:1352 includes/Products/Materials.php:1361
-#: includes/Products/Materials.php:1368
+#: includes/Products/Materials.php:1343 includes/Products/Materials.php:1353
+#: includes/Products/Materials.php:1374 includes/Products/Materials.php:1383
+#: includes/Products/Materials.php:1390
 msgid "Delivery included in your quotation"
 msgstr "Lieferung in Ihrem Angebot enthalten"
 
 #. translators: 1: minimum, 2: maximum money amounts.
-#: includes/Products/Materials.php:1376
+#: includes/Products/Materials.php:1398
 #, php-format
 msgid "Germany delivery estimate: %1$s to %2$s"
 msgstr "Voraussichtliche Lieferung innerhalb Deutschlands: %1$s bis %2$s"
 
-#: includes/Products/Materials.php:1380
+#: includes/Products/Materials.php:1402
 msgid "The final delivery charge is included in your quotation."
 msgstr "Die endgültige Lieferpauschale ist in Ihrem Angebot enthalten."
 
-#: includes/Products/Materials.php:1745
+#: includes/Products/Materials.php:1624
+msgid "Phases"
+msgstr "Phasen"
+
+#: includes/Products/Materials.php:1767
 msgid "Compatibility list"
 msgstr "Kompatibilitätsliste"
 
@@ -4957,11 +5514,11 @@ msgid "Installation conditions need English and German text."
 msgstr ""
 "Installationsbedingungen brauchen einen englischen und einen deutschen Text."
 
-#: includes/Products/Publication/Module.php:180
+#: includes/Products/Publication/Module.php:205
 msgid "Public technical document"
 msgstr "Öffentliche technische Unterlage"
 
-#: includes/Products/Publication/Module.php:183
+#: includes/Products/Publication/Module.php:208
 msgid ""
 "Requires an associated published product. Clear to withdraw this document "
 "from every product."
@@ -5210,15 +5767,6 @@ msgstr ""
 "Die Sicherheitsprüfung ist vorübergehend nicht verfügbar. Bei diesem Versuch "
 "wurde noch keine Anfrage gesendet. Ihre Angaben bleiben erhalten. Sie können "
 "es erneut versuchen oder uns unter %s schreiben."
-
-#: build/protection.js:1 includes/Protection/Business.php:183
-msgid ""
-"Verification could not be completed. No request has been sent in this "
-"attempt. Your entries are still here. Please try again."
-msgstr ""
-"Die Prüfung konnte nicht abgeschlossen werden. Bei diesem Versuch wurde noch "
-"keine Anfrage gesendet. Ihre Angaben bleiben erhalten. Bitte versuchen Sie "
-"es erneut."
 
 #. translators: %s: public team email address.
 #: includes/Protection/BusinessCapacity.php:272
@@ -5593,6 +6141,10 @@ msgid "This account is unavailable or you do not have permission to review it."
 msgstr ""
 "Dieses Konto ist nicht verfügbar oder Sie sind nicht berechtigt, es zu "
 "prüfen."
+
+#: includes/Registration/AccountsTable.php:44
+msgid "Contact"
+msgstr "Kontakt"
 
 #: includes/Registration/AccountsTable.php:45
 #: includes/Registration/ApprovalAdmin.php:40
@@ -6197,57 +6749,178 @@ msgstr ""
 msgid "The product's stock status after the push."
 msgstr ""
 
-#: includes/Storefront/AgentMarkdown.php:231
+#: includes/Storefront/AgentMarkdown.php:362
 msgid "Technical specifications"
 msgstr "Technische Daten"
 
-#: includes/Storefront/AgentMarkdown.php:235
+#: includes/Storefront/AgentMarkdown.php:366
 msgid "Specification"
 msgstr "Merkmal"
 
-#: includes/Storefront/AgentMarkdown.php:243
+#: includes/Storefront/AgentMarkdown.php:374
 msgid "Engineering data"
 msgstr "Technische Kenndaten"
 
-#: includes/Storefront/AgentMarkdown.php:251
+#: includes/Storefront/AgentMarkdown.php:382
 msgid "Verified compatibility"
 msgstr "Geprüfte Kompatibilität"
 
-#: includes/Storefront/AgentMarkdown.php:252
+#: includes/Storefront/AgentMarkdown.php:383
 msgid "Required accessory"
 msgstr "Erforderliches Zubehör"
 
-#: includes/Storefront/AgentMarkdown.php:261
+#: includes/Storefront/AgentMarkdown.php:392
 msgid "Manufacturer documentation"
 msgstr "Herstellerunterlagen"
 
-#: includes/Storefront/AgentMarkdown.php:266
+#: includes/Storefront/AgentMarkdown.php:397
 msgid "Support & quotation"
 msgstr "Beratung und Angebot"
 
-#: includes/Storefront/PageIndexing.php:48
+#: includes/Storefront/BrandCompatibilityProfiles.php:98
+#: templates/compatibility/brand.php:43
+msgid "Compatibility by manufacturer"
+msgstr "Kompatibilität nach Hersteller"
+
+#: includes/Storefront/CustomsLogistics.php:177
+msgid ""
+"UN 3481 (contained in or packed with equipment) / UN 3480 (batteries "
+"alone) · Class 9, M4"
+msgstr ""
+"UN 3481 (in Ausrüstungen oder mit Ausrüstungen verpackt) / UN 3480 (einzeln "
+"beförderte Batterien) · Klasse 9, M4"
+
+#: includes/Storefront/CustomsLogistics.php:178
+msgid "UN 3480 · Class 9, M4"
+msgstr "UN 3480 · Klasse 9, M4"
+
+#: includes/Storefront/CustomsLogistics.php:179
+msgid "Non-hazardous"
+msgstr "Kein Gefahrgut"
+
+#: includes/Storefront/CustomsLogistics.php:192
+msgid "Modules"
+msgstr "Module"
+
+#: includes/Storefront/CustomsLogistics.php:193
+msgid "with BC2-HV1"
+msgstr "mit BC2-HV1"
+
+#: includes/Storefront/CustomsLogistics.php:201
+msgid "EU customs & transport reference"
+msgstr "EU-Zolltarif und Transport"
+
+#: includes/Storefront/CustomsLogistics.php:202
+msgid "EU CN 2026"
+msgstr "EU-KN 2026"
+
+#: includes/Storefront/CustomsLogistics.php:203
+msgid "ADR by road"
+msgstr "ADR im Straßenverkehr"
+
+#: includes/Storefront/CustomsLogistics.php:205
+msgid "Equipment weight"
+msgstr "Gerätegewicht"
+
+#: includes/Storefront/CustomsLogistics.php:206
+msgid "Equipment dimensions"
+msgstr "Geräteabmessungen"
+
+#: includes/Storefront/CustomsLogistics.php:216
+msgid ""
+"Outer packaging dimensions, gross freight weight, and pallet configuration "
+"are confirmed per delivery batch packing list and formal written project "
+"quotation."
+msgstr ""
+"Außenverpackungsmaße, Bruttogewichte und Palettenbelegung gelten gemäß "
+"auslieferungsbezogener Packliste sowie schriftlichem Projektangebot."
+
+#: includes/Storefront/CustomsLogistics.php:219
+msgid "EU and Swiss customs references"
+msgstr "Zolltarifhinweise für die EU und die Schweiz"
+
+#: includes/Storefront/CustomsLogistics.php:232
+msgid ""
+"Cell-free BMS control unit. The project bill of materials determines whether "
+"the unit is an accumulator part or a control panel."
+msgstr ""
+"Zellfreie BMS-Steuereinheit. Anhand der Projektstückliste erfolgt die "
+"Einreihung als Akkumulatorenteil oder elektrische Schalttafel."
+
+#: includes/Storefront/CustomsLogistics.php:233
+msgid ""
+"Code 8507 60 00 applies where storage gives the system its essential "
+"character. For cabinets with an MPPT inverter, 8504 40 84 is an alternative "
+"subject to tariff assessment or binding tariff information. UN 3481 applies "
+"when the battery powers the equipment it accompanies."
+msgstr ""
+"Code 8507 60 00 gilt, wenn die Speicherfunktion dem System seinen "
+"wesentlichen Charakter verleiht. Für Schränke mit MPPT-Wechselrichter kommt "
+"je nach zolltariflicher Prüfung oder verbindlicher Zolltarifauskunft auch "
+"8504 40 84 in Betracht. UN 3481 gilt, wenn die Batterie die mitgeführte "
+"Ausrüstung mit Strom versorgt."
+
+#: includes/Storefront/CustomsLogistics.php:234
+msgid "Inverter with maximum power point tracking (MPPT)."
+msgstr "Wechselrichter mit Maximum Power Point Tracking (MPPT)."
+
+#: includes/Storefront/CustomsLogistics.php:235
+msgid ""
+"The control function determines the applicable panel code. Communications "
+"gateways may fall under 8517 62 00."
+msgstr ""
+"Die Steuerungsfunktion bestimmt die Einreihung des Schaltschranks. "
+"Kommunikationsgateways können unter 8517 62 00 fallen."
+
+#: includes/Storefront/CustomsLogistics.php:239
+msgid ""
+"A separately declared 125 kW PCS requires its own classification. Code 8504 "
+"40 84 requires MPPT functionality. The cabinet dimensions exclude the "
+"external PCS."
+msgstr ""
+"Für ein separat angemeldetes 125-kW-PCS ist eine eigene Einreihung "
+"erforderlich. Code 8504 40 84 setzt eine MPPT-Funktion voraus. Die "
+"Schrankabmessungen gelten ohne externes PCS."
+
+#: includes/Storefront/CustomsLogistics.php:241
+msgid ""
+"The three current transformers follow the meter where the meter gives the "
+"set its essential character (GRI 3(b))."
+msgstr ""
+"Die drei Stromwandler werden mit dem Zähler eingereiht, wenn dieser der "
+"Warenzusammenstellung ihren wesentlichen Charakter verleiht (AV 3 b)."
+
+#: includes/Storefront/CustomsLogistics.php:243
+msgid ""
+"The gateway reference applies to data communications. A control-panel "
+"configuration requires assessment under 8537 10."
+msgstr ""
+"Die Einreihung des Gateways gilt für die Datenkommunikation. Bei Ausführung "
+"als Schalttafel ist die Einreihung unter 8537 10 zu prüfen."
+
+#: includes/Storefront/PageIndexing.php:53
 msgid "GoodWe Hybrid Inverters & Storage Systems"
 msgstr "GoodWe Wechselrichter & Stromspeicher"
 
-#: includes/Storefront/PageIndexing.php:49
+#: includes/Storefront/PageIndexing.php:54
 msgid "SAJ Hybrid Inverters & Energy Storage"
 msgstr "SAJ Hybrid-Wechselrichter & Speicher"
 
-#: includes/Storefront/PageIndexing.php:50
+#: includes/Storefront/PageIndexing.php:55
 msgid "Pylontech LFP Batteries & Storage Systems"
 msgstr "Pylontech LFP-Batterien & Gewerbespeicher"
 
-#: includes/Storefront/PageIndexing.php:51
+#: includes/Storefront/PageIndexing.php:56
 msgid "Chint Smart Meters & Energy Monitoring"
 msgstr "Chint Smart Meter & Energiemessung"
 
 #. translators: %s: manufacturer brand name.
-#: includes/Storefront/PageIndexing.php:53
+#: includes/Storefront/PageIndexing.php:58
 #, php-format
 msgid "%s Solar & Storage Equipment"
 msgstr "%s Solar- & Speichertechnik"
 
-#: includes/Storefront/PageIndexing.php:87
+#: includes/Storefront/PageIndexing.php:113
 msgid ""
 "Compare hybrid inverters, battery storage systems and accessories side by "
 "side by AC power, usable capacity, phase and manufacturer datasheets."
@@ -6255,7 +6928,7 @@ msgstr ""
 "Vergleichen Sie Hybrid-Wechselrichter, Batteriespeicher und Zubehör direkt "
 "nach AC-Leistung, nutzbarer Kapazität, Phasenanzahl und Datenblatt."
 
-#: includes/Storefront/PageIndexing.php:97
+#: includes/Storefront/PageIndexing.php:119
 msgid ""
 "Read about monitoring solar and storage systems, using meter data and "
 "managing energy flows. Find practical guidance for installers working on "
@@ -6265,7 +6938,7 @@ msgstr ""
 "und Energieflüsse im Betrieb auswerten. Mit Beiträgen für die Praxis."
 
 #. translators: %s: translated blog category name.
-#: includes/Storefront/PageIndexing.php:100
+#: includes/Storefront/PageIndexing.php:122
 #, php-format
 msgid ""
 "Explore %s in the Linker journal. Read practical guidance on solar and "
@@ -6275,7 +6948,7 @@ msgstr ""
 "die Planung und den Betrieb von PV- und Speichersystemen."
 
 #. translators: %s: manufacturer brand name.
-#: includes/Storefront/PageIndexing.php:110
+#: includes/Storefront/PageIndexing.php:132
 #, php-format
 msgid ""
 "Browse %s models and datasheets for your next solar or storage project. "
@@ -6284,23 +6957,23 @@ msgstr ""
 "Finden Sie Modelle und Datenblätter von %s für Ihr nächstes Solar- oder "
 "Speicherprojekt. Linker unterstützt Installateure und EPCs in ganz Europa."
 
-#: includes/Storefront/PageSchema.php:438
+#: includes/Storefront/PageSchema.php:668
 msgid "Solar and battery storage solutions"
 msgstr "Solar- und Batteriespeicherlösungen"
 
-#: includes/Storefront/PageSchema.php:439
+#: includes/Storefront/PageSchema.php:669
 msgid "Residential Solar Battery Storage"
 msgstr "Heimspeicher"
 
-#: includes/Storefront/PageSchema.php:440
+#: includes/Storefront/PageSchema.php:670
 msgid "Commercial & Industrial Battery Storage"
 msgstr "Gewerbespeicher (C&I)"
 
-#: includes/Storefront/PageSchema.php:441
+#: includes/Storefront/PageSchema.php:671
 msgid "Utility-Scale Battery Energy Storage Systems"
 msgstr "Batteriegroßspeicher"
 
-#: includes/Storefront/PageSchema.php:489
+#: includes/Storefront/PageSchema.php:737
 msgid "Solutions"
 msgstr "Lösungen"
 
@@ -6329,36 +7002,36 @@ msgstr "15 bis 30 kW"
 msgid "Over 30 kW"
 msgstr "Über 30 kW"
 
-#: includes/Storefront/ProductSchema.php:203
+#: includes/Storefront/ProductSchema.php:215
 msgid "Rated AC output power"
 msgstr "AC-Nennleistung"
 
-#: includes/Storefront/ProductSchema.php:205
+#: includes/Storefront/ProductSchema.php:217
 msgid "Usable battery energy"
 msgstr "Nutzbare Batteriekapazität"
 
-#: includes/Storefront/ProductSchema.php:206
+#: includes/Storefront/ProductSchema.php:218
 msgid "Nominal battery energy"
 msgstr "Nennenergie der Batterie"
 
-#: includes/Storefront/ProductSchema.php:209
+#: includes/Storefront/ProductSchema.php:221
 msgid "Battery voltage range"
 msgstr "Batteriespannungsbereich"
 
-#: includes/Storefront/ProductSchema.php:210
+#: includes/Storefront/ProductSchema.php:222
 msgid "Grid compliance standards"
 msgstr "Netzanschlussnormen"
 
-#: includes/Storefront/ProductSchema.php:213
+#: includes/Storefront/ProductSchema.php:225
 #: includes/Storefront/ProductView.php:304
 msgid "Grid phases"
 msgstr "Netzphasen"
 
-#: includes/Storefront/ProductSchema.php:219
+#: includes/Storefront/ProductSchema.php:231
 msgid "Commercial & Industrial"
 msgstr "Gewerbe und Industrie"
 
-#: includes/Storefront/ProductSchema.php:219
+#: includes/Storefront/ProductSchema.php:231
 msgid "Residential"
 msgstr "Wohngebäude"
 
@@ -6800,6 +7473,192 @@ msgstr "Linker Commerce"
 msgid "Linker Technology GmbH"
 msgstr "Linker Technology GmbH"
 
+#: templates/compare/presets.php:13 templates/compare/presets.php:14
+msgid "Engineering comparisons"
+msgstr "Technische Vergleiche"
+
+#. translators: %d: number of published engineering comparisons.
+#: templates/compare/presets.php:22
+#, php-format
+msgid "Show all %d benchmarks"
+msgstr "Alle %d Vergleiche anzeigen"
+
+#: templates/compare/presets.php:34
+msgid "Load in interactive comparator"
+msgstr "In den interaktiven Vergleich laden"
+
+#: templates/compare/presets.php:36
+msgid "All specifications shown differ between models."
+msgstr "Alle aufgeführten Merkmale unterscheiden sich zwischen den Modellen."
+
+#. translators: %s: date of the published comparison, by month and year.
+#: templates/compare/presets.php:72
+#, php-format
+msgid "Checked: %s"
+msgstr "Stand: %s"
+
+#: templates/compare/presets.php:76
+msgid "Engineering toolkit"
+msgstr "Technische Arbeitshilfen"
+
+#: templates/compatibility/brand.php:26
+msgid "Verified OEM release matrix"
+msgstr "Geprüfte Hersteller-Freigabeliste"
+
+#: templates/compatibility/brand.php:60
+msgid ""
+"Country-specific grid PDFs hosted here: Austria (AT) 0, Switzerland (CH) 0, "
+"Denmark (DK) 0."
+msgstr ""
+"Hier hinterlegte länderspezifische Netzunterlagen als PDF: Österreich (AT) "
+"0, Schweiz (CH) 0, Dänemark (DK) 0."
+
+#: templates/compatibility/brand.php:73
+msgid "Models in this reference"
+msgstr "Modelle in dieser Übersicht"
+
+#: templates/compatibility/brand.php:80
+msgid "Cabinets with German grid documentation"
+msgstr "Schränke mit deutschen Netznachweisen"
+
+#: templates/direct-inquiry.php:26
+msgid "The form could not connect. Try again or open the contact page."
+msgstr ""
+"Das Formular konnte keine Verbindung herstellen. Versuchen Sie es erneut "
+"oder öffnen Sie die Kontaktseite."
+
+#: templates/direct-inquiry.php:27
+msgid "We could not confirm receipt. Send again to check the same inquiry."
+msgstr ""
+"Der Eingang konnte nicht bestätigt werden. Senden Sie erneut, um den Status "
+"derselben Anfrage zu prüfen."
+
+#: templates/direct-inquiry.php:30
+msgid "Project desk"
+msgstr "Projektdesk"
+
+#: templates/direct-inquiry.php:31
+msgid "Request a 1-on-1 Project Quote"
+msgstr "Individuelles Projektangebot anfragen"
+
+#: templates/direct-inquiry.php:39
+msgid "Project inquiry"
+msgstr "Projektanfrage"
+
+#: templates/direct-inquiry.php:41
+msgid "Contact options"
+msgstr "Kontaktmöglichkeiten"
+
+#: templates/direct-inquiry.php:42
+msgid "① Written Quote (1-Step)"
+msgstr "① Schriftliches Angebot (1 Schritt)"
+
+#: templates/direct-inquiry.php:43
+msgid "② WhatsApp Spec Builder"
+msgstr "② WhatsApp-Konfigurator"
+
+#: templates/direct-inquiry.php:47
+msgid "Project scope"
+msgstr "Projektumfang"
+
+#: templates/direct-inquiry.php:48
+msgid "0.5–5 MWh"
+msgstr "0,5–5 MWh"
+
+#: templates/direct-inquiry.php:48
+msgid "Compatibility & Grid Check"
+msgstr "Kompatibilität und Netzanschluss"
+
+#: templates/direct-inquiry.php:55
+msgid "Company & country"
+msgstr "Unternehmen und Land"
+
+#: templates/direct-inquiry.php:56
+msgid "Project capacity, quantity or notes"
+msgstr "Projektkapazität, Stückzahl oder Anmerkungen"
+
+#: templates/direct-inquiry.php:71
+msgid "Open contact page"
+msgstr "Kontaktseite öffnen"
+
+#: templates/direct-inquiry.php:74
+msgid "Send inquiry →"
+msgstr "Anfrage absenden →"
+
+#: templates/direct-inquiry.php:75
+msgid "Or chat on WhatsApp ↗"
+msgstr "Oder per WhatsApp schreiben ↗"
+
+#: templates/direct-inquiry.php:81
+msgid "Target quantity"
+msgstr "Gewünschte Stückzahl"
+
+#: templates/direct-inquiry.php:83
+msgid "1 unit"
+msgstr "1 Einheit"
+
+#: templates/direct-inquiry.php:84
+msgid "2–5 units"
+msgstr "2–5 Einheiten"
+
+#: templates/direct-inquiry.php:85
+msgid "6+ units / MW project"
+msgstr "Ab 6 Einheiten / MW-Projekt"
+
+#: templates/direct-inquiry.php:88
+msgid "Installation country / grid code"
+msgstr "Installationsland / Netzanschlussregel"
+
+#: templates/direct-inquiry.php:90
+msgid "Germany (VDE-AR-N 4105 / 4110)"
+msgstr "Deutschland (VDE-AR-N 4105 / 4110)"
+
+#: templates/direct-inquiry.php:91
+msgid "Austria (TOR Erzeuger)"
+msgstr "Österreich (TOR Erzeuger)"
+
+#: templates/direct-inquiry.php:92
+msgid "Netherlands / Belgium"
+msgstr "Niederlande / Belgien"
+
+#: templates/direct-inquiry.php:93
+msgid "Poland / CEE"
+msgstr "Polen / Mittel- und Osteuropa"
+
+#: templates/direct-inquiry.php:94
+msgid "Switzerland"
+msgstr "Schweiz"
+
+#: templates/direct-inquiry.php:95
+msgid "Other EU market"
+msgstr "Anderer EU-Markt"
+
+#: templates/direct-inquiry.php:100
+msgid "Hello Linker team,"
+msgstr "Guten Tag, Linker-Team,"
+
+#: templates/direct-inquiry.php:101
+msgid "Please send me a project quote and the relevant grid documents."
+msgstr ""
+"Bitte senden Sie mir ein Projektangebot und die passenden "
+"Netzanschlussunterlagen."
+
+#: templates/direct-inquiry.php:102
+msgid "Open WhatsApp (+86 133 1289 2178) ↗"
+msgstr "WhatsApp mit Projektdaten öffnen ↗"
+
+#: templates/direct-inquiry.php:108
+msgid "Continue on WhatsApp ↗"
+msgstr "Auf WhatsApp weiterschreiben ↗"
+
+#: templates/direct-inquiry.php:111
+msgid "Germany desk"
+msgstr "Kontakt in Deutschland"
+
+#: templates/direct-inquiry.php:115
+msgid "Direct / WhatsApp"
+msgstr "Direkt / WhatsApp"
+
 #: templates/emails/linker-approval-approved.php:23
 msgid "Your Linker partner account is approved."
 msgstr "Ihr Partner-Konto bei Linker ist freigegeben."
@@ -7044,33 +7903,33 @@ msgstr "Möchten Sie die Anfrage Nr. %s Ihrem Konto zuordnen?"
 msgid "Link inquiry to my account"
 msgstr "Anfrage meinem Konto zuordnen"
 
-#: templates/myaccount/auth/form-login.php:57
+#: templates/myaccount/auth/form-login.php:58
 msgid "Your partner account"
 msgstr "Ihr Partner-Konto"
 
-#: templates/myaccount/auth/form-login.php:58
+#: templates/myaccount/auth/form-login.php:59
 msgid "The workspace for installers, EPCs and distributors."
 msgstr ""
 "Der Arbeitsbereich für Installationsbetriebe, EPC-Unternehmen und Händler."
 
-#: templates/myaccount/auth/form-login.php:60
+#: templates/myaccount/auth/form-login.php:61
 msgid "Net prices after account approval"
 msgstr "Nettopreise nach Freigabe Ihres Kontos"
 
-#: templates/myaccount/auth/form-login.php:61
+#: templates/myaccount/auth/form-login.php:62
 msgid "Every inquiry and document in one place"
 msgstr "Alle Anfragen und Dokumente an einem Ort"
 
-#: templates/myaccount/auth/form-login.php:62
+#: templates/myaccount/auth/form-login.php:63
 #: templates/myaccount/auth/form-register.php:58
 msgid "We answer inquiries within one working day"
 msgstr "Wir beantworten Anfragen innerhalb eines Arbeitstages"
 
-#: templates/myaccount/auth/form-login.php:70
+#: templates/myaccount/auth/form-login.php:71
 msgid "Your inquiries, documents and prices in one place."
 msgstr "Ihre Anfragen, Dokumente und Preise an einem Ort."
 
-#: templates/myaccount/auth/form-login.php:127
+#: templates/myaccount/auth/form-login.php:128
 #: templates/myaccount/auth/form-lost-password.php:22
 msgid "We’ll email you a link to set a new password."
 msgstr "Sie erhalten per E-Mail einen Link, um ein neues Passwort festzulegen."
@@ -7198,6 +8057,10 @@ msgstr "Ihre Anfrage zum Zurücksetzen des Passworts ist eingegangen."
 msgid "Send reset link"
 msgstr "Link zum Zurücksetzen senden"
 
+#: templates/myaccount/linker-documents.php:25
+msgid "Download"
+msgstr "Herunterladen"
+
 #: templates/myaccount/linker-saved-solutions.php:27
 #: templates/myaccount/linker-saved-solutions.php:39
 msgid "Solution"
@@ -7271,64 +8134,59 @@ msgstr ""
 "Antworten Sie an %s, um dieses Angebot zu bestätigen oder anzupassen. "
 "Abrechnung und Lieferung vereinbaren wir persönlich mit Ihnen."
 
-#: includes/Presentation/LibraryPage.php:379
-msgid "Filter by brand"
-msgstr "Nach Marke filtern"
+#~ msgid "Ask me a question or tell me what you’re working on."
+#~ msgstr ""
+#~ "Schreiben Sie mir, was Sie wissen möchten oder woran Sie gerade arbeiten."
 
-#: includes/Presentation/LibraryPage.php:380
-msgid "All brands"
-msgstr "Alle Marken"
+#~ msgid "Loading the form…"
+#~ msgstr "Das Formular wird geladen …"
 
-#: includes/Presentation/LibraryPage.php:389
-msgid "Grid Certificate (VDE · ZEREZ)"
-msgstr "Netzzertifikat (VDE · ZEREZ)"
+#~ msgid "Open the contact form"
+#~ msgstr "Kontaktformular öffnen"
 
-#: includes/Presentation/LibraryPage.php:406
-msgid "Manufacturer Certifications & Technical Document Library"
-msgstr "Herstellerzertifikate & Technische Dokumentenbibliothek"
+#~ msgid "PV & Storage Solution Configurator"
+#~ msgstr "Lösungskonfigurator für PV und Speicher"
 
-#: includes/Presentation/LibraryPage.php:446
-msgid "The full index could not be loaded. Please try again."
-msgstr "Das vollständige Verzeichnis konnte nicht geladen werden. Bitte versuchen Sie es erneut."
+#~ msgid "Log in for pricing"
+#~ msgstr "Für Preise anmelden"
 
-#: includes/Presentation/LibraryPage.php:529
-msgid "Linker Engineering Toolkit"
-msgstr "Linker Planungs- & Auslegungspaket"
+#~ msgid "Ask about this product"
+#~ msgstr "Produkt anfragen"
 
-#: includes/Presentation/LibraryPage.php:530
-msgid "Direct engineering references — no form required"
-msgstr "Praxisnahe Planungsunterlagen — direkt ohne Formular"
+#~ msgid "Contact our team"
+#~ msgstr "Unser Team kontaktieren"
 
-#: includes/Presentation/LibraryPage.php:531
-msgid "Technical parameters verified as of 2026-11. Net project pricing, availability, and delivery terms apply per formal written quotation."
-msgstr "Technische Kennwerte geprüft zum Stand 2026-11. Netto-Projektpreise, Verfügbarkeit und Lieferkonditionen gelten gemäß schriftlichem Projektangebot."
+#~ msgid ""
+#~ "Your question includes this page as context. You can remove it before "
+#~ "sending."
+#~ msgstr ""
+#~ "Ihre Frage enthält den Bezug zu dieser Seite. Sie können ihn vor dem "
+#~ "Senden entfernen."
 
-#: includes/Presentation/LibraryPage.php:537
+#~ msgid ""
+#~ "Ihre Frage enthält den Bezug zu dieser Seite. Sie können ihn vor dem "
+#~ "Senden entfernen."
+#~ msgstr ""
+#~ "Ihre Frage enthält den Bezug zu dieser Seite. Sie können ihn vor dem "
+#~ "Senden entfernen."
+
+#~ msgid "German"
+#~ msgstr "Deutsch"
+
 #, php-format
-msgid "%d pages"
-msgstr "%d Seiten"
+#~ msgid "covers %d product"
+#~ msgid_plural "covers %d products"
+#~ msgstr[0] "gilt für %d Produkt"
+#~ msgstr[1] "gilt für %d Produkte"
 
-#: includes/Presentation/LibraryPage.php:538
-#, php-format
-msgid "%d intervals"
-msgstr "%d Intervalle"
+#~ msgid "Checks"
+#~ msgstr "Prüfpunkte"
 
-#: includes/Presentation/LibraryPage.php:542
-msgid "Download CSV"
-msgstr "CSV herunterladen"
+#~ msgid "Linker view"
+#~ msgstr "Linker-Einschätzung"
 
-#: includes/Presentation/LibraryPage.php:681
-#, php-format
-msgid "%d manufacturer datasheets, installation manuals, VDE grid-connection certificates, and inverter-battery compatibility lists hosted by Linker."
-msgstr "%d hinterlegte Hersteller-Datenblätter, Installationshandbücher, VDE-Netzanschlusszertifikate und Wechselrichter-Speicher-Freigabelisten bei Linker."
-
-#: includes/Presentation/LibraryPage.php:691
-msgid "Linker Technical Document & Engineering Toolkit Library"
-msgstr "Linker Technische Dokumentenbibliothek & Planungspaket"
-
-#: includes/Presentation/LibraryPage.php:692
-msgid "Datasheets, VDE grid certificates, compatibility references, and project planning templates for installers and EPCs."
-msgstr "Datenblätter, VDE-Netzanschlusszertifikate, Freigabelisten und Planungsvorlagen für Installationsbetriebe und EPCs."
+#~ msgid "Project information"
+#~ msgstr "Projektinformationen"
 
 #~ msgid "Other models in this series"
 #~ msgstr "Weitere Modelle dieser Serie"
@@ -8460,511 +9318,7 @@ msgstr "Datenblätter, VDE-Netzanschlusszertifikate, Freigabelisten und Planungs
 #~ msgid "no company given"
 #~ msgstr "kein Unternehmen angegeben"
 
-#~ msgid "product"
-#~ msgid_plural "products"
-#~ msgstr[0] "Produkt"
-#~ msgstr[1] "Produkte"
-
 #~ msgid "Too many failed sign-in attempts. Please try again later."
 #~ msgstr ""
 #~ "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es später "
 #~ "erneut."
-
-#: includes/Presentation/BlogShortcodes.php:113
-msgid "Technical Guide"
-msgstr "Technischer Leitfaden"
-
-#: includes/Presentation/SolutionMatrices.php:54
-msgid "Equipment series"
-msgstr "Geräteserie"
-
-#: includes/Presentation/SolutionMatrices.php:54
-msgid "Manufacturer documents"
-msgstr "Herstellerunterlagen"
-
-#: includes/Presentation/SolutionMatrices.php:58
-msgid "Download the bilingual Comparison Handbook, Compatibility List, C&I Intake Sheet & 15-min Load Profile CSV"
-msgstr "Vergleichshandbuch, Freigabeliste, Gewerbe-Projekterfassungsbogen & 15-Min-Lastgang-CSV herunterladen"
-
-#: includes/Presentation/SolutionMatrices.php:59
-msgid "Open Side-by-Side Comparison Hub →"
-msgstr "Zum Produktvergleich →"
-
-#: includes/Presentation/ProductShortcodes.php:281
-msgid "Key technical span"
-msgstr "Technische Eckdaten"
-
-#: includes/Presentation/ProductShortcodes.php:285 includes/Presentation/ProductShortcodes.php:301
-msgid "Buyer Q&A"
-msgstr "Planungsfragen"
-
-#: includes/Presentation/ProductShortcodes.php:286
-msgid "Project scenarios"
-msgstr "Anwendungsfälle"
-
-#: templates/compare/presets.php:32
-msgid "Load in interactive comparator"
-msgstr "In den interaktiven Vergleich laden"
-
-#: templates/compare/presets.php:70
-#, php-format
-msgid "Checked: %s"
-msgstr "Stand: %s"
-
-#: templates/compare/presets.php:74
-msgid "Engineering toolkit"
-msgstr "Technische Arbeitshilfen"
-
-#: templates/compare/presets.php:21
-#, php-format
-msgid "Show all %d benchmarks"
-msgstr "Alle %d Vergleiche anzeigen"
-
-#: templates/compare/presets.php:34
-msgid "All specifications shown differ between models."
-msgstr "Alle aufgeführten Merkmale unterscheiden sich zwischen den Modellen."
-
-#: includes/Storefront/CustomsLogistics.php:177
-msgid "UN 3481 (contained in or packed with equipment) / UN 3480 (batteries alone) · Class 9, M4"
-msgstr "UN 3481 (in Ausrüstungen oder mit Ausrüstungen verpackt) / UN 3480 (einzeln beförderte Batterien) · Klasse 9, M4"
-
-#: includes/Storefront/CustomsLogistics.php:178
-msgid "UN 3480 · Class 9, M4"
-msgstr "UN 3480 · Klasse 9, M4"
-
-#: includes/Storefront/CustomsLogistics.php:179
-msgid "Non-hazardous"
-msgstr "Kein Gefahrgut"
-
-#: includes/Storefront/CustomsLogistics.php:192
-msgid "Modules"
-msgstr "Module"
-
-#: includes/Storefront/CustomsLogistics.php:193
-msgid "with BC2-HV1"
-msgstr "mit BC2-HV1"
-
-#: includes/Storefront/CustomsLogistics.php:201
-msgid "EU customs & transport reference"
-msgstr "EU-Zolltarif und Transport"
-
-#: includes/Storefront/CustomsLogistics.php:202
-msgid "EU CN 2026"
-msgstr "EU-KN 2026"
-
-#: includes/Storefront/CustomsLogistics.php:203
-msgid "ADR by road"
-msgstr "ADR im Straßenverkehr"
-
-#: includes/Storefront/CustomsLogistics.php:205
-msgid "Equipment weight"
-msgstr "Gerätegewicht"
-
-#: includes/Storefront/CustomsLogistics.php:206
-msgid "Equipment dimensions"
-msgstr "Geräteabmessungen"
-
-#: includes/Storefront/CustomsLogistics.php:216
-msgid "Outer packaging dimensions, gross freight weight, and pallet configuration are confirmed per delivery batch packing list and formal written project quotation."
-msgstr "Außenverpackungsmaße, Bruttogewichte und Palettenbelegung gelten gemäß auslieferungsbezogener Packliste sowie schriftlichem Projektangebot."
-
-#: includes/Storefront/CustomsLogistics.php:219
-msgid "EU and Swiss customs references"
-msgstr "Zolltarifhinweise für die EU und die Schweiz"
-
-#: includes/Storefront/CustomsLogistics.php:232
-msgid "Cell-free BMS control unit. The project bill of materials determines whether the unit is an accumulator part or a control panel."
-msgstr "Zellfreie BMS-Steuereinheit. Anhand der Projektstückliste erfolgt die Einreihung als Akkumulatorenteil oder elektrische Schalttafel."
-
-#: includes/Storefront/CustomsLogistics.php:233
-msgid "Code 8507 60 00 applies where storage gives the system its essential character. For cabinets with an MPPT inverter, 8504 40 84 is an alternative subject to tariff assessment or binding tariff information. UN 3481 applies when the battery powers the equipment it accompanies."
-msgstr "Code 8507 60 00 gilt, wenn die Speicherfunktion dem System seinen wesentlichen Charakter verleiht. Für Schränke mit MPPT-Wechselrichter kommt je nach zolltariflicher Prüfung oder verbindlicher Zolltarifauskunft auch 8504 40 84 in Betracht. UN 3481 gilt, wenn die Batterie die mitgeführte Ausrüstung mit Strom versorgt."
-
-#: includes/Storefront/CustomsLogistics.php:234
-msgid "Inverter with maximum power point tracking (MPPT)."
-msgstr "Wechselrichter mit Maximum Power Point Tracking (MPPT)."
-
-#: includes/Storefront/CustomsLogistics.php:235
-msgid "The control function determines the applicable panel code. Communications gateways may fall under 8517 62 00."
-msgstr "Die Steuerungsfunktion bestimmt die Einreihung des Schaltschranks. Kommunikationsgateways können unter 8517 62 00 fallen."
-
-#: includes/Storefront/CustomsLogistics.php:239
-msgid "A separately declared 125 kW PCS requires its own classification. Code 8504 40 84 requires MPPT functionality. The cabinet dimensions exclude the external PCS."
-msgstr "Für ein separat angemeldetes 125-kW-PCS ist eine eigene Einreihung erforderlich. Code 8504 40 84 setzt eine MPPT-Funktion voraus. Die Schrankabmessungen gelten ohne externes PCS."
-
-#: includes/Storefront/CustomsLogistics.php:241
-msgid "The three current transformers follow the meter where the meter gives the set its essential character (GRI 3(b))."
-msgstr "Die drei Stromwandler werden mit dem Zähler eingereiht, wenn dieser der Warenzusammenstellung ihren wesentlichen Charakter verleiht (AV 3 b)."
-
-#: includes/Storefront/CustomsLogistics.php:243
-msgid "The gateway reference applies to data communications. A control-panel configuration requires assessment under 8537 10."
-msgstr "Die Einreihung des Gateways gilt für die Datenkommunikation. Bei Ausführung als Schalttafel ist die Einreihung unter 8537 10 zu prüfen."
-
-#: includes/Products/Materials.php:941
-msgid "Max. fault current"
-msgstr "Max. Fehlerstrom"
-
-#: includes/Presentation/ProductShortcodes.php:1811 includes/Storefront/BrandCompatibilityProfiles.php:95
-#, php-format
-msgid "%s compatibility"
-msgstr "%s-Kompatibilität"
-
-#: includes/Storefront/BrandCompatibilityProfiles.php:98
-msgid "Compatibility by manufacturer"
-msgstr "Kompatibilität nach Hersteller"
-
-#: templates/compatibility/brand.php:25
-msgid "Verified OEM release matrix"
-msgstr "Geprüfte Hersteller-Freigabeliste"
-
-#: includes/Presentation/BrandCompatibilityPage.php:71
-msgid "Nominal storage capacity"
-msgstr "Nennkapazität des Speichers"
-
-#: includes/Presentation/BrandCompatibilityPage.php:72
-msgid "Parallel cabinets"
-msgstr "Schränke im Parallelbetrieb"
-
-#: includes/Presentation/BrandCompatibilityPage.php:73
-msgid "Matched ZEREZ records"
-msgstr "Passende ZEREZ-Einträge"
-
-#: templates/compatibility/brand.php:72
-msgid "Models in this reference"
-msgstr "Modelle in dieser Übersicht"
-
-#: templates/compatibility/brand.php:79
-msgid "Cabinets with German grid documentation"
-msgstr "Schränke mit deutschen Netznachweisen"
-
-#: templates/compatibility/brand.php:59
-msgid "Country-specific grid PDFs hosted here: Austria (AT) 0, Switzerland (CH) 0, Denmark (DK) 0."
-msgstr "Hier hinterlegte länderspezifische Netzunterlagen als PDF: Österreich (AT) 0, Schweiz (CH) 0, Dänemark (DK) 0."
-
-#: includes/Presentation/ProductShortcodes.php:989
-msgid "B2 battery control unit"
-msgstr "B2-Batteriesteuereinheit"
-
-#: includes/Presentation/ProductShortcodes.php:990
-msgid "Automatic transfer switch"
-msgstr "Automatischer Netzumschalter"
-
-#: includes/Presentation/ProductShortcodes.php:991
-msgid "Static transfer switch"
-msgstr "Statischer Transferschalter"
-
-#: includes/Presentation/ProductShortcodes.php:992
-msgid "Three-phase energy meter"
-msgstr "Drehstromzähler"
-
-#: includes/Presentation/ProductShortcodes.php:993
-msgid "Energy management controller"
-msgstr "Energiemanagement-Steuerung"
-
-#: includes/Presentation/ProductShortcodes.php:994
-msgid "Commercial battery storage cabinet"
-msgstr "Gewerbespeicherschrank"
-
-#: includes/Presentation/ProductShortcodes.php:995
-msgid "Lithium-ion storage battery"
-msgstr "Lithium-Ionen-Speicherbatterie"
-
-#: includes/Presentation/ProductShortcodes.php:1001
-msgid "Three-phase hybrid inverter"
-msgstr "Dreiphasen-Hybridwechselrichter"
-
-#: includes/Presentation/ProductShortcodes.php:1001
-msgid "Hybrid inverter"
-msgstr "Hybridwechselrichter"
-
-#: includes/Presentation/ProductShortcodes.php:1002
-msgid "Three-phase string inverter"
-msgstr "Dreiphasen-Stringwechselrichter"
-
-#: includes/Presentation/ProductShortcodes.php:1002
-msgid "String inverter"
-msgstr "Stringwechselrichter"
-
-#: includes/Presentation/ExpertProfilePage.php:57
-msgid "Technical author & storage specialist"
-msgstr "Fachautor & Spezialist für Speicherlösungen"
-
-#: includes/Presentation/ExpertProfilePage.php:59
-msgid "Storage Solutions Specialist at Linker Technology GmbH (Barleben, Germany) — residential and C&I energy storage sizing from 5 to 261+ kWh, OEM pairing verification, and German grid documentation review."
-msgstr "Spezialist für Speicherlösungen bei der Linker Technology GmbH in Barleben. Chester John plant Heim- und Gewerbespeicher von 5 bis über 261 kWh, prüft Herstellerfreigaben für Gerätekombinationen und bewertet Unterlagen für den Netzanschluss in Deutschland."
-
-#: includes/Presentation/ExpertProfilePage.php:60
-msgid "5–261+ kWh Sizing"
-msgstr "Speicherauslegung 5–261+ kWh"
-
-#: includes/Presentation/ExpertProfilePage.php:60
-msgid "10 Technical Guides"
-msgstr "10 Technische Leitfäden"
-
-#: includes/Presentation/ExpertProfilePage.php:71
-msgid "Engineering scope & review boundaries"
-msgstr "Technische Schwerpunkte und Zuständigkeiten"
-
-#: includes/Presentation/ExpertProfilePage.php:24
-msgid "System sizing & architecture"
-msgstr "Speicherauslegung und Systemaufbau"
-
-#: includes/Presentation/ExpertProfilePage.php:24
-msgid "Chester sizes residential high-voltage stacks (5–25 kWh) and commercial cabinets (50–261 kWh). For larger projects, he reviews parallel operation and the limits of three-phase backup with an STS or ATS."
-msgstr "Chester legt Hochvoltspeicher für Wohngebäude (5–25 kWh) und Gewerbespeicherschränke (50–261 kWh) aus. Bei größeren Anlagen prüft er den Parallelbetrieb und die Einsatzgrenzen der dreiphasigen Ersatzstromversorgung mit STS oder ATS."
-
-#: includes/Presentation/ExpertProfilePage.php:25
-msgid "OEM compatibility & datasheet verification"
-msgstr "Herstellerfreigaben und Datenblattprüfung"
-
-#: includes/Presentation/ExpertProfilePage.php:25
-msgid "He checks GoodWe, SAJ and Pylontech release matrices and datasheets for approved inverter and battery pairs, BMS control units and meters such as the GM330 and DTSU666. Manufacturer specifications also inform the EU CN 2026 and ADR classification review."
-msgstr "Anhand von Freigabelisten und Datenblättern von GoodWe, SAJ und Pylontech prüft er Wechselrichter-Speicher-Kombinationen, BMS-Steuergeräte und Zähler wie GM330 und DTSU666. Die Herstellerangaben fließen auch in die Prüfung der Einreihung nach EU-KN 2026 und ADR ein."
-
-#: includes/Presentation/ExpertProfilePage.php:26
-msgid "Grid connection documentation"
-msgstr "Nachweise für den Netzanschluss"
-
-#: includes/Presentation/ExpertProfilePage.php:26
-msgid "He reviews ZEREZ-IDs under NELEV § 4, EnWG § 14a requirements and the scope of unit and plant certificates under VDE-AR-N 4105 and 4110. The local distribution system operator approves the grid connection. A licensed electrical contractor is responsible for installation."
-msgstr "Er prüft ZEREZ-IDs nach § 4 NELEV, Anforderungen nach § 14a EnWG und den Geltungsbereich von Einheiten- und Anlagenzertifikaten nach VDE-AR-N 4105 und 4110. Der zuständige Verteilnetzbetreiber genehmigt den Netzanschluss. Für die Installation ist der eingetragene Elektrofachbetrieb verantwortlich."
-
-#: includes/Presentation/ExpertProfilePage.php:78
-msgid "Guides written and technically reviewed by Chester"
-msgstr "Von Chester verfasste und fachlich geprüfte Leitfäden"
-
-#: includes/Presentation/ExpertProfilePage.php:88
-msgid "Engineering tools & compliance guides"
-msgstr "Planungswerkzeuge und Leitfäden zum Netzanschluss"
-
-#: includes/Presentation/ExpertProfilePage.php:30
-msgid "EU Grid Compliance Hub"
-msgstr "EU-Netzkonformität"
-
-#: includes/Presentation/ExpertProfilePage.php:31
-msgid "Engineering Document Center"
-msgstr "Technisches Dokumentenzentrum"
-
-#: includes/Presentation/ExpertProfilePage.php:32
-msgid "PV & Storage Solution Configurator"
-msgstr "Lösungskonfigurator für PV und Speicher"
-
-#: includes/Presentation/BlogShortcodes.php:154 includes/Presentation/ExpertProfilePage.php:83
-msgid "Technically verified:"
-msgstr "Technisch geprüft:"
-
-#: includes/Presentation/BlogShortcodes.php:156
-msgid "Reviewed by"
-msgstr "Fachprüfung:"
-
-#: includes/Presentation/BlogShortcodes.php:256
-msgid "View full engineering profile →"
-msgstr "Vollständiges Expertenprofil ansehen →"
-
-#: includes/Presentation/ExpertProfilePage.php:52 includes/Storefront/PageSchema.php:496
-msgid "About"
-msgstr "Über uns"
-
-#: includes/Inquiry/OrderAdmin.php:108 includes/Inquiry/OrderAttribution.php:46
-msgid "How did you hear about Linker?"
-msgstr "Wie sind Sie auf Linker aufmerksam geworden?"
-
-#: includes/Inquiry/OrderAttribution.php:46
-msgid "(Optional)"
-msgstr "(Optional)"
-
-#: includes/Inquiry/OrderAttribution.php:40
-msgid "AI Search (ChatGPT / Perplexity / Copilot / Claude)"
-msgstr "KI-Suche (ChatGPT / Perplexity / Copilot / Claude)"
-
-#: includes/Inquiry/OrderAttribution.php:42
-msgid "Manufacturer / Industry Directory"
-msgstr "Hersteller / Branchenverzeichnis"
-
-#: includes/Inquiry/OrderAttribution.php:43
-msgid "Partner / Colleague"
-msgstr "Partner / Kollege"
-
-#: includes/Inquiry/OrderAttribution.php:44
-msgid "Other"
-msgstr "Sonstiges"
-
-#: includes/Inquiry/OrderAdmin.php:90
-msgid "Inquiry attribution"
-msgstr "Anfrageherkunft"
-
-#: includes/Inquiry/OrderAdmin.php:92
-msgid "First touch"
-msgstr "Erster Kontakt"
-
-#: includes/Inquiry/OrderAdmin.php:93
-msgid "Last touch"
-msgstr "Letzter Kontakt"
-
-#: includes/Products/Materials.php
-msgid "Max. current"
-msgstr "Max. Strom"
-
-#: includes/Products/Materials.php
-msgid "Switching time"
-msgstr "Umschaltzeit"
-
-#: includes/Products/Materials.php
-msgid "Phases"
-msgstr "Phasen"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ H2 three-phase hybrid inverter underside: PV connectors, DC cabling and AC glands (installer photo)"
-msgstr "Unterseite des dreiphasigen SAJ H2 mit PV-Steckern, DC-Leitungen und AC-Kabelverschraubungen (Installationsfoto)"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ H2 hybrid inverter wall-mounted with safety labelling on a commissioned system (installer photo)"
-msgstr "SAJ H2 mit Sicherheitshinweisen an der Wand einer in Betrieb genommenen Anlage (Installationsfoto)"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ B2 modular battery tower installed beside the hybrid inverter (installer photo)"
-msgstr "Modularer SAJ B2-Batterieturm neben dem Hybridwechselrichter (Installationsfoto)"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ B2 high-voltage battery shown at three stack capacities"
-msgstr "SAJ B2-Hochvoltspeicher in drei Ausbaustufen"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ B2 high-voltage battery mounted outdoors beside a house"
-msgstr "SAJ B2-Hochvoltspeicher im Freien neben einem Wohnhaus"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ CHS2 all-in-one cabinet"
-msgstr "SAJ CHS2-Komplettsystem im Schaltschrank"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ CHS2 units running on site, real installation photo"
-msgstr "SAJ CHS2-Speicherschränke im Betrieb vor Ort (Installationsfoto)"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ CHS2 units at a 1 MWh AC-coupling ESS project, Ljubljana, Slovenia - SAJ project photo, caption band cropped"
-msgstr "SAJ CHS2 in einem AC-gekoppelten Speichersystem mit 1 MWh in Ljubljana, Slowenien (Projektfoto von SAJ)"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ B2 high-voltage battery stack"
-msgstr "SAJ B2-Hochvoltbatterie mit gestapelten Modulen"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ eManager 5.0 DIN module in a hallway meter cupboard"
-msgstr "Illustration eines SAJ eManager 5.0 auf der Hutschiene im Zählerschrank eines Flurs"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: Pylontech OPTIM US L260-OMNI cabinet in a plant room"
-msgstr "Illustration eines Pylontech OPTIM US L260-OMNI-Speicherschranks in einem Technikraum"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ eSolar AIO3 data collector on a kitchen worktop"
-msgstr "Illustration eines SAJ eSolar AIO3-Datenloggers auf einer Küchenarbeitsplatte"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "SAJ CB2 cabinet in a warehouse plant room"
-msgstr "SAJ CB2-Speicherschrank im Technikraum einer Lagerhalle"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS2 hybrid inverter in a sunset stairwell"
-msgstr "Illustration eines SAJ HS2-Hybridwechselrichters in einem Treppenhaus bei Sonnenuntergang"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS2 hybrid inverter in a school hallway"
-msgstr "Illustration eines SAJ HS2-Hybridwechselrichters in einem Schulflur"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS2 hybrid inverter in a glass office corridor"
-msgstr "Illustration eines SAJ HS2-Hybridwechselrichters in einem verglasten Büroflur"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS2-10K-T2-X hybrid inverter on a brick plant-room wall"
-msgstr "Illustration eines SAJ HS2-10K-T2-X-Hybridwechselrichters an einer Ziegelwand im Technikraum"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS3-10K all-in-one tower on a factory floor"
-msgstr "Illustration eines SAJ HS3-10K-Komplettsystems in Turmbauweise in einer Werkhalle"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS3-5K all-in-one tower on an indoor court"
-msgstr "Illustration eines SAJ HS3-5K-Komplettsystems in Turmbauweise in einer Sporthalle"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS3-8K all-in-one tower in a pantry alcove"
-msgstr "Illustration eines SAJ HS3-8K-Komplettsystems in einer Nische einer Speisekammer"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS3-6K all-in-one tower in a timber barn"
-msgstr "Illustration eines SAJ HS3-6K-Komplettsystems in einer Holzscheune"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ HS3-12K all-in-one tower on a factory floor"
-msgstr "Illustration eines SAJ HS3-12K-Komplettsystems in einer Werkhalle"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ BU3 battery module in a utility room"
-msgstr "Illustration eines SAJ BU3-Batteriemoduls in einem Hauswirtschaftsraum"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ BU2-HV1 battery tower in a painted-block basement"
-msgstr "Illustration eines SAJ BU2-HV1-Batterieturms in einem Keller mit gestrichenen Mauersteinen"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ CB2-100 cabinet in a concrete interior"
-msgstr "Illustration eines SAJ CB2-100-Speicherschranks in einem Raum mit Betonwänden"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ CB2-71 cabinet in a weathered concrete bay"
-msgstr "Illustration eines SAJ CB2-71-Speicherschranks in einer verwitterten Betonnische"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ CB2-57 cabinet in a sunlit concrete room"
-msgstr "Illustration eines SAJ CB2-57-Speicherschranks in einem sonnigen Raum mit Betonwänden"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ eManager C1 Pro on a rusted warehouse wall"
-msgstr "Illustration eines SAJ eManager C1 Pro an einer rostigen Wand in einer Lagerhalle"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "Illustration: SAJ ATS1-T63 on a brick warehouse pillar"
-msgstr "Illustration eines SAJ ATS1-T63 an einem gemauerten Pfeiler in einer Lagerhalle"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe GW125K-ETR-G10, angled view."
-msgstr "GoodWe GW125K-ETR-G10 in Schrägansicht."
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe GW125/261-ESA-LCN-G10, angled view."
-msgstr "GoodWe GW125/261-ESA-LCN-G10 in Schrägansicht."
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe ESA GW3K-10K-EHA-G20 all-in-one system, angled from the right."
-msgstr "GoodWe ESA GW3K-10K-EHA-G20, Komplettsystem von rechts vorn gesehen."
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe GW30K/60K-STS-G10 static transfer switch, angled from the right."
-msgstr "GoodWe GW30K/60K-STS-G10, statischer Umschalter von rechts vorn gesehen."
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe ET 75-100 kW G10 hybrid inverter, front panel detail."
-msgstr "Detail der Frontplatte eines GoodWe ET-G10-Hybridwechselrichters der Leistungsklasse 75 bis 100 kW."
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe ESA 5-30 kW all-in-one tower, angled view."
-msgstr "GoodWe ESA-Komplettsystem der Leistungsklasse 5 bis 30 kW in Schrägansicht."
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe Lynx D G2 battery tower and module."
-msgstr "GoodWe Lynx D G2, Batterieturm und einzelnes Modul."
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe GW50K-ET-10 hybrid inverter side and cooling view"
-msgstr "Seitenansicht des GoodWe GW50K-ET-10-Hybridwechselrichters mit seiner Kühlung"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe HT 100–120 kW HT series inverter optional LCD fascia view"
-msgstr "Frontansicht der optionalen LCD-Blende eines GoodWe HT-Wechselrichters von 100 bis 120 kW"
-
-#. WooCommerce attachment description shown beside the product FAQ.
-msgid "GoodWe Lynx C series commercial battery cabinet"
-msgstr "GoodWe Lynx C-Speicherschrank für Gewerbeanlagen"

@@ -14,7 +14,11 @@ use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 
-/** @covers \Linker\Commerce\Contact\DirectInquiryModal */
+/**
+ * Static guest shell and private account bootstrap.
+ *
+ * @covers \Linker\Commerce\Contact\DirectInquiryModal
+ */
 final class DirectInquiryModalTest extends TestCase {
 	/** No owner or provider is initialized by rendering the dialog. */
 	public function test_anonymous_fields_are_inert_until_opened(): void {

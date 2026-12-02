@@ -29,7 +29,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 		<header class="lk-inq-header">
 			<div><small><?php esc_html_e( 'Project desk', 'linker-commerce' ); ?></small>
 				<h2 id="lk-inq-title"><?php esc_html_e( 'Request a 1-on-1 Project Quote', 'linker-commerce' ); ?></h2>
-				<p><?php esc_html_e( 'We reply within one business day.', 'linker-commerce' ); ?></p>
+				<p><?php echo esc_html_x( 'We reply within one business day.', 'project desk subline', 'linker-commerce' ); ?></p>
 			</div>
 			<button type="button" class="lk-inq-close" data-inq-close aria-label="<?php esc_attr_e( 'Close', 'linker-commerce' ); ?>">×</button>
 		</header>
@@ -45,7 +45,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 				<section id="lk-inq-quote" class="lk-inq-panel" data-inq-panel="quote" role="tabpanel" aria-labelledby="lk-inq-tab-quote">
 					<form method="post" data-inq-form>
 						<div class="lk-inq-scopes" role="group" aria-label="<?php esc_attr_e( 'Project scope', 'linker-commerce' ); ?>">
-							<?php foreach ( array( '30–100 kWh', '100–500 kWh', '0.5–5 MWh', __( 'Compatibility & Grid Check', 'linker-commerce' ) ) as $linker_inq_scope ) : ?>
+							<?php foreach ( array( '30–100 kWh', '100–500 kWh', __( '0.5–5 MWh', 'linker-commerce' ), __( 'Compatibility & Grid Check', 'linker-commerce' ) ) as $linker_inq_scope ) : ?>
 								<button type="button" data-inq-scope aria-pressed="false"><?php echo esc_html( $linker_inq_scope ); ?></button>
 							<?php endforeach; ?>
 						</div>

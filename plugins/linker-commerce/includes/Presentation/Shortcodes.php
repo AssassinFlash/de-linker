@@ -239,7 +239,7 @@ final class Shortcodes {
 				'epc'        => array(
 					'eyebrow' => __( 'KONTAKT ZU LINKER', 'linker-commerce' ),
 					'heading' => __( 'Das Projekt vor dem vollständigen Briefing besprechen.', 'linker-commerce' ),
-					'note'    => __( 'Rückmeldung innerhalb eines Werktags.', 'linker-commerce' ),
+					'note'    => _x( 'We reply within one business day.', 'project desk subline', 'linker-commerce' ),
 					'button'  => __( 'EPC-Anforderung besprechen', 'linker-commerce' ),
 				),
 				'services'   => array(

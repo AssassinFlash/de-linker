@@ -86,7 +86,7 @@
 	function setScope(button) {
 		const notes = form.elements.namedItem('message');
 		const lines = notes.value.split('\n');
-		const previous = scope && lines.indexOf(scope);
+		const previous = lines.indexOf(scope);
 		if (scope && previous >= 0) lines.splice(previous, 1);
 		scope = scope === button.textContent ? '' : button.textContent;
 		if (scope) lines.push(scope);
@@ -100,7 +100,7 @@
 		values.linker_contact_nonce = binding.nonce;
 		values.linker_request_id = binding.requestId;
 		values.lang = document.documentElement.lang.startsWith('de') ? 'de' : 'en';
-		values.intent = context.product_id ? 'product' : 'project';
+		values.intent = context.intent || (context.product_id ? 'product' : 'project');
 		if (context.url) {
 			values.linker_contact_selection = JSON.stringify({ source: context.url, selection: context.selection || {} });
 			values.linker_contact_selection_include = '1';
@@ -119,6 +119,7 @@
 			const binding = await getSession();
 			if (!binding) return;
 			attempt ||= fields(binding);
+			for (const group of all('.lk-inq-fields, .lk-inq-scopes, .lk-inq-consent')) group.inert = true;
 			const response = await fetch(dialog.dataset.submitUrl, {
 				method: 'POST', credentials: 'same-origin', cache: 'no-store',
 				headers: { 'Content-Type': 'application/json', ...(restNonce ? { 'X-WP-Nonce': restNonce } : {}) },
@@ -149,6 +150,7 @@
 			error(dialog.dataset.submitError);
 		} finally {
 			button.disabled = false;
+			for (const group of all('.lk-inq-fields, .lk-inq-scopes, .lk-inq-consent')) group.inert = Boolean(attempt);
 			sending = false;
 		}
 	}
@@ -178,7 +180,8 @@
 		if (!trigger || event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 		const next = JSON.parse(trigger.dataset.linkerDirectInquiry || '{}');
 		event.preventDefault();
-		opener = trigger;
+		opener = trigger.closest('.tv-mobile-navigation') ? document.getElementById('tv-mobile-toggle')
+			: trigger.closest('.lk-proactive-advisor') ? document.querySelector('.lk-glass-dock .lk-quote-pill') : trigger;
 		trigger.closest('.tv-mobile-navigation[open]')?.removeAttribute('open');
 		if (!form) mount();
 		if (!attempt && !sending) {
