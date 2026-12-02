@@ -192,8 +192,10 @@ final class ComplianceHubPage {
 				break;
 			}
 			if ( '' === $representative ) {
+				// SAJ inserts the kW class between the family and edition, e.g. HS2-10K-T2-X in the HS2-T2-X series.
+				$series_code = (string) preg_replace( '/-[0-9]+(?:\.[0-9]+)?K-/', '-', $model['model'] );
 				foreach ( $series[0] as $family ) {
-					if ( str_starts_with( $model['model'] . '-', $family . '-' ) || str_contains( '-' . $model['model'] . '-', '-' . $family . '-' ) ) {
+					if ( str_starts_with( $series_code . '-', $family . '-' ) || str_contains( '-' . $series_code . '-', '-' . $family . '-' ) ) {
 						$representative = $model['thumb_url'];
 						break;
 					}

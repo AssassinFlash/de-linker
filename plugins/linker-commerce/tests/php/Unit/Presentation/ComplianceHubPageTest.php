@@ -93,11 +93,19 @@ final class ComplianceHubPageTest extends TestCase {
 		$this->assertStringNotContainsString( 'Quick quote', ( new \Linker\Commerce\Storefront\AgentMarkdown() )->html_to_markdown( null, $html ) );
 		$zerez = ComplianceHubs::copy( 'zerez-id-nelev-4', 'en' );
 		$this->assertNotNull( $zerez );
-		$zerez['models'] = $hub['models'];
-		$zerez['pdfs']   = array();
+		$zerez['models']   = $hub['models'];
+		$zerez['models'][] = array_replace(
+			$hub['models'][0],
+			array(
+				'model'     => 'HS2-10K-T2-X',
+				'thumb_url' => '/media/hs2.webp',
+			)
+		);
+		$zerez['pdfs']     = array();
 		$doc->loadHTML( '<?xml encoding="UTF-8">' . ( new ComplianceHubPage() )->guide( 'zerez-id-nelev-4', 'en', $zerez ), LIBXML_NOERROR | LIBXML_NOWARNING );
 		$series = new \DOMXPath( $doc );
 		$this->assertSame( '/media/eta.webp', $series->evaluate( 'string(//th[contains(., "GoodWe ETA-G20")]//img/@src)' ) );
 		$this->assertSame( 0.0, $series->evaluate( 'count(//th[contains(., "GoodWe EHA-G20")]//img)' ) );
+		$this->assertSame( '/media/hs2.webp', $series->evaluate( 'string(//th[contains(., "SAJ HS2-T2-X")]//img/@src)' ) );
 	}
 }
