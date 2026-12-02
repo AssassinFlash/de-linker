@@ -13,6 +13,7 @@
 /**
  * External dependencies
  */
+import { openHeaderAccount } from '../lib/account-entry';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -390,9 +391,7 @@ test.describe('first-time account and recovery journeys', () => {
 				await shot(page, `${locale}-${width}-reset-done`);
 
 				await page.goto(url(locale === 'de' ? '/de/' : '/'));
-				await page
-					.locator(`.hero-ops a[href$="${account}"]:visible`)
-					.click();
+				await openHeaderAccount(page, account);
 				await expect(page).toHaveURL(url(account));
 				await page.fill('#username', login);
 				await page.fill('#password', NEW_PASSWORD);

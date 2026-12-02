@@ -1,3 +1,4 @@
+import { openHeaderAccount } from '../lib/account-entry';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { seedConsentCookies } from '../lib/consent';
@@ -89,9 +90,7 @@ for (const locale of ['en', 'de'] as const) {
 					await seedConsentCookies(context);
 					const page = await context.newPage();
 					await page.goto(url + home);
-					await page
-						.locator(`.hero-ops a[href$="${account}"]:visible`)
-						.click();
+					await openHeaderAccount(page, account);
 					await expect(page).toHaveURL(url + account);
 					await page.locator('#username').fill(login);
 					await page.locator('#password').fill(PASSWORD);
