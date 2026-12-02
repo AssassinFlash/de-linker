@@ -195,6 +195,10 @@ final class ComplianceHubPage {
 				// SAJ inserts the kW class between the family and edition, e.g. HS2-10K-T2-X in the HS2-T2-X series.
 				$series_code = (string) preg_replace( '/-[0-9]+(?:\.[0-9]+)?K-/', '-', $model['model'] );
 				foreach ( $series[0] as $family ) {
+					// AC and DC describe a connection, not a manufacturer's series.
+					if ( in_array( $family, array( 'AC', 'DC' ), true ) ) {
+						continue;
+					}
 					if ( str_starts_with( $series_code . '-', $family . '-' ) || str_contains( '-' . $series_code . '-', '-' . $family . '-' ) ) {
 						$representative = $model['thumb_url'];
 						break;

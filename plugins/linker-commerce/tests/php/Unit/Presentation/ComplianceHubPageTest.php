@@ -108,4 +108,36 @@ final class ComplianceHubPageTest extends TestCase {
 		$this->assertSame( 0.0, $series->evaluate( 'count(//th[contains(., "GoodWe EHA-G20")]//img)' ) );
 		$this->assertSame( '/media/hs2.webp', $series->evaluate( 'string(//th[contains(., "SAJ HS2-T2-X")]//img/@src)' ) );
 	}
+
+	/** The AC connection label must not substitute a battery image for the named transfer equipment. */
+	public function test_customs_row_uses_switchgear_thumbnail(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+		$hub = ComplianceHubs::copy( 'de-at-ch-dk-compliance-boundaries', 'en' );
+		$this->assertNotNull( $hub );
+		$models        = array(
+			'GW112.6-BAT-AC-G10' => '/battery.webp',
+			'GW125K-STS-G10'     => '/switch.webp',
+		);
+		$hub['models'] = array();
+		foreach ( $models as $code => $url ) {
+			$model           = array(
+				'model'     => $code,
+				'thumb_url' => $url,
+				'title'     => $code,
+				'brand'     => 'GoodWe',
+				'sku'       => $code,
+				'url'       => '/product/' . $code,
+				'rating'    => '',
+				'status'    => '',
+			);
+			$hub['models'][] = $model + array( 'context' => $model );
+		}
+		$hub['pdfs'] = array();
+		$doc         = new \DOMDocument();
+		$doc->loadHTML( ( new ComplianceHubPage() )->guide( 'de-at-ch-dk-compliance-boundaries', 'en', $hub ), LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xp = new \DOMXPath( $doc );
+		$this->assertSame( '/switch.webp', $xp->evaluate( 'string(//th[contains(., "STS/ATS")]//img/@src)' ) );
+	}
 }
