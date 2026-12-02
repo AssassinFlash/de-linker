@@ -2,9 +2,15 @@
 import { expect, test, type Page, type BrowserContext } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { instance, REPO_ROOT, wp } from '../lib/instance';
+import {
+	applyTurnstileProfile,
+	instance,
+	REPO_ROOT,
+	wp,
+} from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
 import { mark, since } from '../lib/mail';
+import { waitForTurnstile } from '../lib/turnstile';
 
 const fixture = join(REPO_ROOT, 'tests/e2e/fixtures/pending-account.php');
 const run = (...args: string[]) => wp(['eval-file', fixture, ...args]);
@@ -39,6 +45,12 @@ async function shot(page: Page, name: string): Promise<void> {
 	});
 }
 
+let restoreTurnstile: (() => void) | undefined;
+test.beforeAll(() => {
+	restoreTurnstile = applyTurnstileProfile();
+});
+test.afterAll(() => restoreTurnstile?.());
+
 test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
 });
@@ -48,7 +60,6 @@ for (const language of ['en', 'de'] as const) {
 		test(`${language} ${width}: register → pending workspace and inquiry → approve in the same session`, async ({
 			browser,
 		}) => {
-			expect(instance().name).toBe('c222');
 			const email = `tester222-${language}-${width}-${Date.now()}@example.test`;
 			const base = instance().url;
 			const account =
@@ -108,6 +119,9 @@ for (const language of ['en', 'de'] as const) {
 				await page.fill('#reg_email', email);
 				await page.fill('#reg_password', password);
 				await shot(page, `${prefix}-register`);
+				await waitForTurnstile(
+					page.locator('form[data-linker-register]')
+				);
 				await Promise.all([
 					page.waitForURL((url) => url.pathname === account, {
 						timeout: 60_000,
@@ -258,6 +272,9 @@ for (const language of ['en', 'de'] as const) {
 					JSON.stringify(decision, null, 2)
 				);
 				expect(decision.status).toBe('approved');
+				const committed = read();
+				expect(committed.stored_status).toBe('approved');
+				expect(committed.status).toBe('approved');
 				await page.goto(base + product);
 				await expect(
 					priceBlock.locator('.woocommerce-Price-amount').first()
