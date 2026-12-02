@@ -82,9 +82,7 @@ for (const language of ['en', 'de'] as const) {
 					)
 				);
 				const page = await context.newPage();
-				const priceBlock = page.locator(
-					'.pdp-purchase .pdp-price'
-				);
+				const priceBlock = page.locator('.pdp-purchase .pdp-price');
 				await page.goto(base + account + 'register/');
 				// The two-step form (owner ruling 2026-10-17, variant B): the
 				// company first - the role is a radio group, not a select -

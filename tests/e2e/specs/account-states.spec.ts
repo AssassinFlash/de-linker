@@ -402,9 +402,7 @@ for (const language of LANGUAGES) {
 						]);
 					}
 					await page.goto(product);
-					const price = page.locator(
-						'.pdp-purchase .pdp-price'
-					);
+					const price = page.locator('.pdp-purchase .pdp-price');
 					await expect(price).toBeVisible();
 					const amount = price.locator('.woocommerce-Price-amount');
 					if (state === 'approved') {

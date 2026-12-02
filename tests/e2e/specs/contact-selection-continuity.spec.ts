@@ -65,8 +65,9 @@ for (const locale of ['en', 'de'] as const) {
 		}) => {
 			await page.setViewportSize({ width, height: 1000 });
 			const base = instance().url;
-			await page.route('**/linker-commerce/assets/direct-inquiry.js*', (route) =>
-				route.abort()
+			await page.route(
+				'**/linker-commerce/assets/direct-inquiry.js*',
+				(route) => route.abort()
 			);
 			await page.goto(
 				`${base}${paths[locale]}?q=owned-no-match-SAJ&brand=saj&phase=3&kw_min=5.5&sort=name`
