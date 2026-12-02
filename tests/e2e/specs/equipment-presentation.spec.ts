@@ -1,0 +1,153 @@
+import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { instance } from '../lib/instance';
+
+async function openPage(page: Page, path: string, width: number) {
+	await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+	const response = await page.goto(instance().url + path);
+	expect(response?.status()).toBe(200);
+	await page.evaluate(() => document.fonts.ready);
+	expect(
+		await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth -
+				document.documentElement.clientWidth
+		)
+	).toBe(0);
+}
+
+function cardsPerRow(cards: Locator) {
+	return cards.evaluateAll((elements) => {
+		const counts = new Map<number, number>();
+		for (const card of elements) {
+			const top = Math.round(card.getBoundingClientRect().top);
+			counts.set(top, (counts.get(top) ?? 0) + 1);
+		}
+		return [...counts.values()];
+	});
+}
+
+async function expectStartAligned(cells: Locator) {
+	const alignment = await cells.evaluateAll((elements) => [
+		...new Set(elements.map((el) => getComputedStyle(el).textAlign)),
+	]);
+	expect(alignment.length).toBeGreaterThan(0);
+	for (const value of alignment) expect(['start', 'left']).toContain(value);
+}
+
+const routes = {
+	en: {
+		solution: '/solution/commercial-storage/',
+		compliance: '/eu-grid-compliance/vde-ar-n-4105-vs-4110/',
+		brand: '/inverter-battery-compatibility/pylontech/',
+		compare: '/compare-products/',
+	},
+	de: {
+		solution: '/de/loesung/gewerbespeicher/',
+		compliance: '/de/eu-netzkonformitaet/vde-ar-n-4105-vs-4110/',
+		brand: '/de/wechselrichter-speicher-kompatibilitaet/pylontech/',
+		compare: '/de/produkte-vergleichen/',
+	},
+};
+
+for (const [locale, paths] of Object.entries(routes)) {
+	for (const width of [1440, 390]) {
+		test(`${locale} ${width}: commercial equipment grid and engineering tables`, async ({
+			page,
+		}) => {
+			await openPage(page, paths.solution, width);
+			const products = page.locator('.lk-solution-products');
+			const cards = products.locator('.lk-model-links > li');
+			await expect(cards).toHaveCount(8);
+			if (width === 1440)
+				expect(await cardsPerRow(cards)).toEqual([4, 4]);
+			await expect(
+				cards.locator('.lk-arch-idx[aria-hidden="true"]')
+			).toHaveCount(8);
+			await expect(
+				cards.locator('img[alt=""][loading="lazy"][decoding="async"]')
+			).toHaveCount(8);
+			await expect(
+				cards.locator(
+					'button[type="button"][data-linker-direct-inquiry]'
+				)
+			).toHaveCount(8);
+			await expect(cards.locator('a button')).toHaveCount(0);
+
+			const gridGap = await products.evaluate(
+				(el) =>
+					el.querySelector('.lk-model-links')!.getBoundingClientRect()
+						.top -
+					el.querySelector('h2')!.getBoundingClientRect().bottom
+			);
+			expect(gridGap).toBeGreaterThanOrEqual(20);
+			const matrices = page.locator('.lk-sol-matrix');
+			const gaps = await matrices.evaluateAll((items) =>
+				items.map(
+					(el) =>
+						el
+							.querySelector('.lk-sol-table-frame')!
+							.getBoundingClientRect().top -
+						el.querySelector('p')!.getBoundingClientRect().bottom
+				)
+			);
+			expect(gaps.length).toBeGreaterThan(0);
+			for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(20);
+			await expectStartAligned(matrices.locator('th, td'));
+		});
+
+		test(`${locale} ${width}: the VDE hub exposes sixteen matched project actions`, async ({
+			page,
+		}) => {
+			await openPage(page, paths.compliance, width);
+			const cards = page.locator('.lk-ch-models > article');
+			await expect(cards).toHaveCount(16);
+			if (width === 1440)
+				expect(await cardsPerRow(cards)).toEqual([4, 4, 4, 4]);
+			await expect(
+				cards.locator('button[data-linker-direct-inquiry]')
+			).toHaveCount(16);
+			await expect(
+				cards.locator('a[href^="https://wa.me/8613312892178"]')
+			).toHaveCount(16);
+			await expect(cards.locator('a button')).toHaveCount(0);
+			const actions = page.locator(
+				'.lk-handoff-copy + .lk-inquiry-actions a'
+			);
+			await expect(actions).toHaveCount(2);
+			for (const action of await actions.all()) {
+				await expect(action).toHaveCSS('text-decoration-line', 'none');
+				await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
+			}
+		});
+
+		test(`${locale} ${width}: Pylontech mark and model cards retain their contrast`, async ({
+			page,
+		}) => {
+			await openPage(page, paths.brand, width);
+			const logo = page.locator('.lk-brand-compat-logo');
+			await expect(logo).toBeVisible();
+			await expect(logo).toHaveCSS(
+				'background-color',
+				'rgba(0, 0, 0, 0)'
+			);
+			await expect(logo).toHaveCSS('filter', 'brightness(0) invert(1)');
+			const models = page.locator('.lk-brand-compat-models');
+			await models.locator('summary').click();
+			await expect(
+				models
+					.locator('li img[alt=""][loading="lazy"][decoding="async"]')
+					.first()
+			).toBeVisible();
+		});
+
+		test(`${locale} ${width}: selected comparison headers align with their values`, async ({
+			page,
+		}) => {
+			await openPage(page, paths.compare + '?ids=6321,1961,1959', width);
+			const table = page.locator('.linker-compare-table');
+			await expect(table.locator('.linker-compare-name')).toHaveCount(3);
+			await expectStartAligned(table.locator('th, td'));
+		});
+	}
+}
