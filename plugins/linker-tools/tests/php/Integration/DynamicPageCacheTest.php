@@ -190,5 +190,4 @@ final class DynamicPageCacheTest extends TestCase {
 			'body'    => (string) wp_remote_retrieve_body( $response ),
 		);
 	}
-
 }
