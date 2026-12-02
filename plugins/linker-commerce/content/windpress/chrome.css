@@ -720,7 +720,7 @@ body .lk-quote-pill, body .lk-wa-pill {
 		padding-bottom: calc(var(--lk-mobile-action-h, 68px) + 52px + env(safe-area-inset-bottom));
 	}
 }
-body:is(.product-filter-open, [data-lk-inquiry-covered], :has(dialog[open], #tv-header-v2 .tv-mobile-navigation[open], .linker-genie-open[aria-expanded="true"], .cky-consent-container:not(.cky-hide)))
+body:is(.product-filter-open, [data-lk-inquiry-covered], :has(dialog[open], .cky-modal-open, .linker-genie-hero--open, #tv-header-v2 .tv-mobile-navigation[open], .linker-genie-open[aria-expanded="true"], .cky-consent-container:not(.cky-hide)))
 	:is(.lk-glass-dock, .lk-proactive-advisor, .lk-mobile-cta-bar, .pdp-mobile-action) {
 	visibility: hidden;
 	pointer-events: none;

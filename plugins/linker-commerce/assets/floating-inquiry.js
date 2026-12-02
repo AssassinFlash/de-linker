@@ -10,7 +10,7 @@
 		const advisor = body.querySelector( '.lk-proactive-advisor' );
 		const bar = body.querySelector( '.pdp-mobile-action, .lk-mobile-cta-bar' );
 		const phone = matchMedia( '(max-width: 860px)' );
-		const popup = 'dialog[open], #tv-header-v2 .tv-mobile-navigation[open], .linker-genie-open[aria-expanded="true"]';
+		const popup = 'dialog[open], .cky-modal-open, .linker-genie-hero--open, #tv-header-v2 .tv-mobile-navigation[open], .linker-genie-open[aria-expanded="true"]';
 		const notice = '.cky-consent-container:not(.cky-hide), .linker-genie-peek:not([hidden])';
 
 		function visible( element ) {
