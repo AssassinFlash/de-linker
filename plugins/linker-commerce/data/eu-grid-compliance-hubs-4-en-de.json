@@ -42,7 +42,7 @@
       "en": {
         "eyebrow": "GERMAN GRID REGISTRY · NELEV § 4 (EFFECTIVE 1 FEBRUARY 2025)",
         "title": "ZEREZ-ID Verification & Active Lineup Certificate Hub",
-        "lead": "Under Germany's NELEV § 4 (Abs. 3 and Abs. 10), every newly commissioned PV inverter, hybrid inverter, or integrated storage PCS connected to the German public grid since 1 February 2025 must be referenced by its official ZEREZ-ID (zerez.net). Pure DC battery cabinets without grid-forming or grid-tied power electronics do not carry separate ZEREZ-IDs. Use this verified matrix to separate models with hosted third-party PDFs, models active in ZEREZ awaiting PDF upload, transitional prototype confirmations, and models with zero ZEREZ clearance.",
+        "lead": "Under Germany's NELEV § 4 (Abs. 3 and Abs. 10), every newly commissioned PV inverter, hybrid inverter, or integrated storage PCS connected to the German public grid since 1 February 2025 must be referenced by its official ZEREZ-ID (zerez.net). Pure DC battery cabinets without grid-forming or grid-tied power electronics do not carry separate ZEREZ-IDs. The matrix identifies each unit certificate and register entry, including the conditions on provisional prototype confirmations.",
         "disclaimer": "Engineering reference verified against official ZEREZ records, published statutory rules, and hosted OEM documentation as of November 2026. Final grid-connection approval rests exclusively with the local distribution system operator (DSO / VNB) and accredited certifier. Electrical installation and DSO filings remain the responsibility of the qualified installer or EPC. Commercial net pricing, project availability, freight terms, and delivery schedules apply exclusively per formal written project quotation.",
         "threshold_cards": [
           {
@@ -57,13 +57,13 @@
           },
           {
             "metric": "Firmware Match",
-            "label": "Commissioning Audit Gate",
+            "label": "Firmware at commissioning",
             "detail": "Installed inverter firmware must match the version family recorded in the referenced ZEREZ unit certificate."
           },
           {
             "metric": "4 Status Tiers",
-            "label": "Strict Documentation Honesty",
-            "detail": "Hosted PDF · ZEREZ active (PDF on inquiry) · PTCER prototype confirmation · 0 ZEREZ (blocked for DE)."
+            "label": "Evidence for the connection",
+            "detail": "Unit certificate · active ZEREZ entry with PDF on request · PTCER prototype confirmation · not listed in ZEREZ."
           }
         ],
         "workflow_steps": [
@@ -91,12 +91,12 @@
         "tables": [
           {
             "table_id": "zerez_active_lineup_matrix",
-            "title": "Verified ZEREZ-ID & Certificate Audit of All 12 Active Grid-Tied Series (Checked November 2026)",
+            "title": "ZEREZ IDs and grid certificates by equipment series (November 2026)",
             "columns": [
               "Series & Active Models",
               "VDE-AR-N 4105 Cert & ZEREZ-ID",
               "VDE-AR-N 4110/4120 Cert & ZEREZ-ID",
-              "Hosted PDF vs Registry Status"
+              "Evidence for the connection"
             ],
             "rows": [
               [
@@ -107,9 +107,9 @@
               ],
               [
                 "GoodWe EHA-G20 (GW3K–10K 1P, 6 SKUs)",
-                "0 ZEREZ records",
-                "0 ZEREZ records",
-                "Blocked for DE: 0 certs hosted, 0 ZEREZ; 5–10 kVA > 4.6 kVA 1P limit"
+                "Not listed in ZEREZ",
+                "Not listed in ZEREZ",
+                "Blocked for DE: outside ZEREZ scope. The 5–10 kVA single-phase models also exceed the 4.6 kVA unbalance limit."
               ],
               [
                 "GoodWe ET-10 (GW50K-ET-10)",
@@ -167,9 +167,9 @@
               ],
               [
                 "Pylontech OPTIMUS L260-OMNI (125 kW)",
-                "0 ZEREZ records",
-                "0 ZEREZ records",
-                "Blocked for DE: 0 certs hosted, datasheet notes partial application in progress"
+                "Not listed in ZEREZ",
+                "Not listed in ZEREZ",
+                "Blocked for DE: no verified German ZEREZ entry. The manufacturer datasheet marks some certifications as pending."
               ]
             ]
           }
@@ -200,7 +200,7 @@
       "de": {
         "eyebrow": "DEUTSCHES ZENTRALREGISTER · NELEV § 4 (PFLICHT SEIT 01.02.2025)",
         "title": "ZEREZ-ID-Prüfzentrum & Zertifikats-Matrix aktiver Geräteserien",
-        "lead": "Gemäß NELEV § 4 Abs. 3 und Abs. 10 müssen seit dem 01.02.2025 alle neu ans deutsche Stromnetz angeschlossenen PV-Wechselrichter, Hybrid-Wechselrichter und integrierten Speicher-PCS über ihre offizielle ZEREZ-ID (zerez.net) nachgewiesen werden. Reine DC-Batterieschränke ohne eigene Netzumrichtung führen keine eigene ZEREZ-ID. Diese geprüfte Matrix trennt strikt zwischen Modellen mit hinterlegten Drittzertifikaten, im ZEREZ aktiven Geräten mit nachreichbarem PDF, befristeten Prototypenbestätigungen und Modellen ohne ZEREZ-Freigabe.",
+        "lead": "Gemäß NELEV § 4 Abs. 3 und Abs. 10 müssen seit dem 01.02.2025 alle neu ans deutsche Stromnetz angeschlossenen PV-Wechselrichter, Hybrid-Wechselrichter und integrierten Speicher-PCS über ihre offizielle ZEREZ-ID (zerez.net) nachgewiesen werden. Reine DC-Batterieschränke ohne eigene Netzumrichtung führen keine eigene ZEREZ-ID. Die Matrix nennt das Einheitenzertifikat, den Registerstatus und die Anforderungen bei einer vorläufigen Prototypenbestätigung.",
         "disclaimer": "Technische Fachreferenz auf Basis offizieller ZEREZ-Registerdaten, geltender Rechtsvorschriften und hinterlegter Herstellerdokumente (Prüfstand: November 2026). Die verbindliche Netzanschlussfreigabe liegt ausschließlich beim zuständigen Verteilnetzbetreiber (VNB) und der Zertifizierungsstelle. Elektroinstallation und VNB-Anmeldung verbleiben beim beauftragten Elektrofachbetrieb oder EPC. Netto-Projektpreise, Verfügbarkeit, Frachtkonditionen und Liefertermine gelten ausschließlich gemäß individuellem schriftlichem Projektangebot.",
         "threshold_cards": [
           {
@@ -215,13 +215,13 @@
           },
           {
             "metric": "Firmware-Abgleich",
-            "label": "Inbetriebnahme-Prüfpunkt",
+            "label": "Firmwarestand bei Inbetriebnahme",
             "detail": "Der Firmwarestand des gelieferten Wechselrichters muss zur im ZEREZ-Zertifikat hinterlegten Version passen."
           },
           {
             "metric": "4 Nachweisstufen",
-            "label": "Volle Dokumententransparenz",
-            "detail": "PDF hinterlegt · ZEREZ aktiv (PDF auf Anfrage) · PTCER-Prototypenbestätigung · 0 ZEREZ (nicht für DE)."
+            "label": "Nachweise für den Netzanschluss",
+            "detail": "Einheitenzertifikat · aktiver ZEREZ-Eintrag mit PDF auf Anfrage · PTCER-Prototypenbestätigung · kein aktiver ZEREZ-Eintrag."
           }
         ],
         "workflow_steps": [
@@ -249,12 +249,12 @@
         "tables": [
           {
             "table_id": "zerez_active_lineup_matrix",
-            "title": "Geprüfte ZEREZ-ID- & Zertifikats-Matrix aller 12 aktiven Netzgeräte-Serien (Prüfstand: November 2026)",
+            "title": "ZEREZ-IDs und Netzzertifikate nach Geräteserie (Stand November 2026)",
             "columns": [
               "Serie & aktive Modelle",
               "VDE-AR-N 4105 Zertifikat & ZEREZ-ID",
               "VDE-AR-N 4110/4120 Zertifikat & ZEREZ-ID",
-              "Stand Website-PDF vs. ZEREZ-Register"
+              "Nachweis für den Netzanschluss"
             ],
             "rows": [
               [
@@ -265,9 +265,9 @@
               ],
               [
                 "GoodWe EHA-G20 (GW3K–10K 1P, 6 SKUs)",
-                "0 ZEREZ-Einträge",
-                "0 ZEREZ-Einträge",
-                "Nicht für DE: 0 Zertifikate, 0 ZEREZ; 5–10 kVA > 4,6 kVA Schieflast"
+                "Kein aktiver ZEREZ-Eintrag",
+                "Kein aktiver ZEREZ-Eintrag",
+                "Nicht für DE: kein aktiver ZEREZ-Eintrag. Die einphasigen Modelle mit 5–10 kVA überschreiten zudem die Schieflastgrenze von 4,6 kVA."
               ],
               [
                 "GoodWe ET-10 (GW50K-ET-10)",
@@ -325,9 +325,9 @@
               ],
               [
                 "Pylontech OPTIMUS L260-OMNI (125 kW)",
-                "0 ZEREZ-Einträge",
-                "0 ZEREZ-Einträge",
-                "Nicht für DE: 0 Zertifikate online, Datenblatt nennt laufende Zertifizierung"
+                "Kein aktiver ZEREZ-Eintrag",
+                "Kein aktiver ZEREZ-Eintrag",
+                "Nicht für DE: kein aktiver ZEREZ-Eintrag nachgewiesen. Das Herstellerdatenblatt nennt laufende Anträge für einzelne Nachweise."
               ]
             ]
           }
@@ -507,7 +507,7 @@
               [
                 "GoodWe EHA-G20 (3–10 kW 1P)",
                 "4.5–13.5 kW (triggers § 14a even at 3 kW)",
-                "DO NOT SPECIFY FOR GERMANY: 0 VDE 4105 certs, 0 ZEREZ records, > 4.6 kVA single-phase unbalance above 3.6 kW",
+                "Do not specify for Germany: outside VDE-AR-N 4105 and ZEREZ scope. Single-phase models rated 5 kVA and above exceed the 4.6 kVA unbalance limit.",
                 "Non-DE export markets only"
               ]
             ]
@@ -659,7 +659,7 @@
               [
                 "GoodWe EHA-G20 (3–10 kW 1P)",
                 "4,5–13,5 kW (bereits ab 3 kW über 4,2 kW)",
-                "NICHT FÜR DEUTSCHLAND EINPLANEN: 0 VDE-4105-Zertifikate, 0 ZEREZ-Einträge, Schieflast > 4,6 kVA ab 5 kW",
+                "Nicht für Deutschland einplanen: außerhalb des VDE-AR-N-4105-/ZEREZ-Einsatzbereichs. Einphasige Modelle ab 5 kVA überschreiten die Schieflastgrenze von 4,6 kVA.",
                 "Ausschließlich für Nicht-DE-Exportmärkte"
               ]
             ]
@@ -706,7 +706,10 @@
         "CHS2-29.9K-T4-X",
         "CHS2-30K-T4-X",
         "CHS2-50K-T6-X",
-        "H2-30K-T3-DE"
+        "H2-30K-T3-DE",
+        "GW10K-ETA-G20",
+        "HS2-10K-T2-X",
+        "GW125K-STS-G10"
       ],
       "hosted_pdf_urls": [
         "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_Certificate_VDE-AR-N-4105.pdf",
@@ -1047,8 +1050,8 @@
       ],
       "en": {
         "eyebrow": "CROSS-BORDER GRID & CUSTOMS · DE · AT · CH · DK",
-        "title": "DE / AT / CH / DK Grid Compliance, Customs (CN 2026) & Honest Certificate Boundaries",
-        "lead": "German VDE-AR-N 4105 or pan-European EN 50549-1 certificates do NOT automatically grant grid-connection approval in Austria, Switzerland, or Denmark. Each country enforces its own national whitelist, parameter annex, or—in non-EU Switzerland—customs and mandatory battery-recycling declarations. This hub isolates verified hosted PDFs from statutory country rules, states clearly where zero country-specific PDFs are hosted on de-linker.com today (AT: 0, CH: 0, DK: 0), and publishes exact EU CN 2026 customs and ADR dangerous-goods boundaries across all 91 active SKUs.",
+        "title": "DE / AT / CH / DK Grid Compliance & CN 2026 Scope",
+        "lead": "The rules at the connection point determine which declarations the network operator needs for the exact equipment and firmware. We check Austrian TOR requirements, Swiss NA/EEA-NE7 and the applicable Danish inverter and storage lists and Energinet requirements. Swiss projects also require separate customs and battery recycling arrangements. The table covers EU CN 2026 and ADR classifications for inverters, LFP storage and switchgear.",
         "disclaimer": "Engineering reference verified against official ZEREZ records, published statutory rules, and hosted OEM documentation as of November 2026. Final grid-connection approval rests exclusively with the local distribution system operator (DSO / VNB) and accredited certifier. Electrical installation and DSO filings remain the responsibility of the qualified installer or EPC. Commercial net pricing, project availability, freight terms, and delivery schedules apply exclusively per formal written project quotation.",
         "threshold_cards": [
           {
@@ -1057,17 +1060,17 @@
             "detail": "Third-party 4105/4110/2510-50 PDFs hosted on mainstream GoodWe + SAJ CHS2; SAJ H2/HS2/HS3 & CHS2 4110 verified in ZEREZ."
           },
           {
-            "metric": "AT · 0 Hosted PDFs",
+            "metric": "AT · TOR Erzeuger",
             "label": "Austria (TOR Typ A v1.4)",
             "detail": "BGBl. II Nr. 301/2026 effective 01 Jun 2026 + OVE R 25 + > 30 kVA external NS; verify Oesterreichs Energie whitelist per project."
           },
           {
-            "metric": "CH · Non-EU + 0 PDFs",
+            "metric": "CH · NA/EEA-NE7 · Non-EU",
             "label": "Switzerland (NA/EEA-NE7)",
             "detail": "VSE/AES NA/EEA-NE7 (> 30 kVA remote limit), Art. 14 NIV installer license, plus BAZG customs & SENS vRG / INOBAT VEG fees."
           },
           {
-            "metric": "DK · 0 Hosted PDFs",
+            "metric": "DK · Energinet / GPD",
             "label": "Denmark (GPD Positivlisten)",
             "detail": "Green Power Denmark inverter & storage whitelists + Energinet TR 3.2.1/3.2.2/3.3.1; verify exact SKU & firmware before filing."
           }
@@ -1109,31 +1112,31 @@
                 "Germany (DE)",
                 "VDE-AR-N 4105 (≤ 4.6 kVA 1P, > 30 kVA zNAS, > 44 A CT meter), VDE-AR-N 4110 (≥ 135 kW / MV), NELEV § 4 ZEREZ-ID, EnWG § 14a (> 4.2 kW), Solarspitzengesetz (60% cap)",
                 "Hosted third-party PDFs for GoodWe ETA-G20, ET-10, ET-G10, ETR-G10 (4105/03.26), HT (4110), ESA 261, BAT-AC (2510-50), and SAJ CHS2 (4105); SAJ H2/HS2/HS3 & CHS2 4110 active in ZEREZ",
-                "Do not specify GoodWe EHA-G20 or Pylontech L260-OMNI for German ZEREZ filings (0 certs, 0 ZEREZ). Confirm ETR-G10 PTCER acceptance with plant certifier."
+                "GoodWe EHA-G20 and Pylontech L260-OMNI are outside German ZEREZ scope. Confirm acceptance of the ETR-G10 prototype confirmation with the plant certifier."
               ],
               [
                 "Austria (AT)",
                 "TOR Erzeuger Typ A v1.4 (BGBl. II Nr. 301/2026, effective 01 Jun 2026, < 250 kW) + OVE R 25; ≤ 0.8 kW micro exempt, ≤ 20 kW ElWG § 96 simplified, > 30 kVA external decoupling protection",
-                "0 Austrian TOR / OVE R 25 PDFs currently hosted (EN 50549-1 / VDE 4105 base certs hosted on selected GoodWe/SAJ lines)",
+                "Project-specific Austrian TOR / OVE R 25 verification required with the local DSO",
                 "VDE 4105 alone requires supplementary OVE R 25 Q(U)/P(U) & Anhang A3 proof. Verify Oesterreichs Energie whitelist & DSO acceptance per project; Linker assists with OEM TOR requests."
               ],
               [
                 "Switzerland (CH)",
                 "VSE/AES NA/EEA-NE7 – CH 2025 (> 30 kVA requires binary stop & remote active-power control); ESTI abolished LV Plangenehmigung on 01 Jul 2021, contractor needs Art. 14 NIV license + Sicherheitsnachweis",
-                "0 Swiss NA/EEA-NE7 PDFs currently hosted",
+                "Project-specific Swiss NA/EEA-NE7 verification required",
                 "Non-EU customs territory: Swiss BAZG import duties/VAT and mandatory ChemRRV/VREG recycling fees (SENS vRG / INOBAT VEG) must be assigned to the Swiss importer of record in commercial terms—not prepaid by Linker."
               ],
               [
                 "Denmark (DK)",
                 "Green Power Denmark (GPD) Positivlisten (separate Solcelleinvertere & Elektrisk energilagring lists); Energinet TR 3.2.1 (≤ 11 kW), TR 3.2.2 (> 11 kW PV), TR 3.3.1 (storage) + DK EN 50549-1 deviations",
-                "0 Danish GPD Positivliste / Energinet TR 3.2.1 / 3.3.1 PDFs currently hosted (base EN 50549-1 hosted on selected lines)",
+                "Project-specific Danish GPD Positivliste / Energinet TR 3.2.1 / 3.3.1 verification required",
                 "EN 50549-1 does NOT equal GPD Positivliste listing. Confirm exact SKU & firmware on Positivlisten with Radius/Cerius/N1/Elnet before project sign-off; Linker requests OEM TR 3.3.1 packs per inquiry."
               ]
             ]
           },
           {
             "table_id": "eu_cn2026_adr_logistics_matrix",
-            "title": "EU CN 2026 ((EU) 2025/1926) Customs & ADR Dangerous-Goods Classification Across All 91 Active SKUs",
+            "title": "EU CN 2026 ((EU) 2025/1926) and ADR classifications across the active inverter, LFP storage and switchgear lineup",
             "columns": [
               "Equipment Class (Active SKUs)",
               "EU CN 2026 / HS Code",
@@ -1145,7 +1148,7 @@
                 "Inverters with MPPT (45 SKUs)",
                 "8504 40 84 (CN 2026 MPPT inverter line)",
                 "Non-dangerous goods",
-                "Net weights & dimensions verified in OEM PDFs; 0 of 103 OEM PDFs print outer carton dimensions, gross weight, or pallet counts (omitted until OEM packing list)."
+                "The manufacturer datasheet gives equipment dimensions and net weight. Outer dimensions, gross weight and units per pallet depend on the packing configuration for the project."
               ],
               [
                 "LFP Home & C&I Battery Modules/Cabinets (25 SKUs)",
@@ -1188,8 +1191,8 @@
         ],
         "faqs": [
           {
-            "question": "Can German VDE-AR-N 4105 or EN 50549-1 PDFs on de-linker.com be submitted directly for Austrian TOR or Danish GPD approvals?",
-            "answer": "Not on their own. Austrian DSOs check the Oesterreichs Energie whitelist and require OVE R 25 / Anhang A3 compliance alongside VDE 4105; Danish DSOs require active Green Power Denmark Positivlisten entries and Energinet TR 3.2.1/3.2.2/3.3.1 compliance. Linker currently hosts 0 AT/CH/DK country PDFs and coordinates manufacturer country packs on project inquiry."
+            "question": "Which evidence is needed for an Austrian or Danish connection?",
+            "answer": "The local network operator applies the national rules to the exact equipment and settings. Check the Austrian TOR documentation or the Danish inverter and storage lists, and agree any supplementary evidence for the site. For Austria, Switzerland and Denmark, we review the model-specific declarations for the proposed connection point on project inquiry."
           },
           {
             "question": "What extra commercial compliance steps apply when delivering storage equipment to Switzerland?",
@@ -1200,8 +1203,8 @@
             "answer": "Commission Implementing Regulation (EU) 2025/1926 (effective 1 January 2026) introduced CN 2026 subheading 8504 40 84 specifically for static converters/inverters featuring MPPT functionality, replacing the prior 2025 split between 8504 40 85 and 8504 40 86."
           },
           {
-            "question": "Why are outer box dimensions, gross weights, and units per pallet left blank on product pages?",
-            "answer": "An exhaustive audit of all 103 unique hosted OEM datasheets and manuals confirmed that zero OEM PDFs print outer packaging dimensions, packed gross weights, or pallet quantities. To prevent guessing or misreading internal pack weights and warehouse stacking limits, Linker leaves unprinted logistics fields blank until confirmed in your formal written quotation."
+            "question": "Which measurements do you need for transport planning?",
+            "answer": "Use the equipment dimensions and net weight from the datasheet for site planning. For transport, we confirm outer dimensions, gross weight and units per pallet against the proposed packing configuration."
           },
           {
             "question": "How are cross-border EXW Barleben or DAP project-site freight terms handled?",
@@ -1211,8 +1214,8 @@
       },
       "de": {
         "eyebrow": "GRENZÜBERSCHREITENDE COMPLIANCE & ZOLL · DE · AT · CH · DK",
-        "title": "DE / AT / CH / DK Netzkonformität, EU-KN 2026 & ehrliche Zertifikatsgrenzen",
-        "lead": "Deutsche VDE-AR-N-4105- oder europäische EN-50549-1-Zertifikate ersetzen keine nationale Netzzulassung in Österreich, der Schweiz oder Dänemark. Jeder Markt führt eigene Whitelists, Länderparameter-Anhänge oder – im Nicht-EU-Zollgebiet Schweiz – verbindliche Einfuhr- und Batterie-Recyclingpflichten. Dieses Prüfzentrum trennt hinterlegte Original-PDFs sauber von gesetzlichen Länderregeln, legt offen, dass derzeit 0 länderspezifische AT-/CH-/DK-PDFs auf de-linker.com gehostet sind, und liefert geprüfte EU-KN-2026-Zoll- sowie ADR-Gefahrgutklassen für alle 91 aktiven Modelle.",
+        "title": "DE / AT / CH / DK Netzkonformität & EU-KN 2026",
+        "lead": "Am Netzanschlusspunkt bestimmen die nationalen Anschlussregeln, welche Nachweise für Gerätemodell und Firmware erforderlich sind. Für Österreich prüfen wir die TOR-Unterlagen, für die Schweiz NA/EEA-NE7 und für Dänemark die einschlägigen Positivlisten und Energinet-Anforderungen. Schweizer Projekte erfordern außerdem eine Klärung von Einfuhr und Batterierücknahme. Die Tabelle nennt die EU-KN-2026- und ADR-Einstufung für Wechselrichter, LFP-Speicher und Schaltanlagen.",
         "disclaimer": "Technische Fachreferenz auf Basis offizieller ZEREZ-Registerdaten, geltender Rechtsvorschriften und hinterlegter Herstellerdokumente (Prüfstand: November 2026). Die verbindliche Netzanschlussfreigabe liegt ausschließlich beim zuständigen Verteilnetzbetreiber (VNB) und der Zertifizierungsstelle. Elektroinstallation und VNB-Anmeldung verbleiben beim beauftragten Elektrofachbetrieb oder EPC. Netto-Projektpreise, Verfügbarkeit, Frachtkonditionen und Liefertermine gelten ausschließlich gemäß individuellem schriftlichem Projektangebot.",
         "threshold_cards": [
           {
@@ -1221,17 +1224,17 @@
             "detail": "Drittzertifikate (4105/4110/2510-50) für GoodWe-Hauptserien & SAJ CHS2 online; SAJ H2/HS2/HS3 & CHS2 4110 im ZEREZ aktiv."
           },
           {
-            "metric": "AT · 0 PDFs online",
+            "metric": "AT · TOR Erzeuger",
             "label": "Österreich (TOR Typ A v1.4)",
             "detail": "BGBl. II Nr. 301/2026 ab 01.06.2026 + OVE R 25 + > 30 kVA externer Entkupplungsschutz; Oesterreichs-Energie-Liste je Projekt prüfen."
           },
           {
-            "metric": "CH · Nicht-EU · 0 PDFs",
+            "metric": "CH · NA/EEA-NE7 · Nicht-EU",
             "label": "Schweiz (NA/EEA-NE7)",
             "detail": "VSE/AES NA/EEA-NE7 (> 30 kVA Fernwirk-Limit), Art. 14 NIV-Bewilligung sowie BAZG-Zoll und SENS-vRG-/INOBAT-VEG-Gebühren."
           },
           {
-            "metric": "DK · 0 PDFs online",
+            "metric": "DK · Energinet / GPD",
             "label": "Dänemark (GPD Positivlisten)",
             "detail": "Green-Power-Denmark-Positivlisten (WR & Speicher getrennt) plus Energinet TR 3.2.1/3.2.2/3.3.1 vorab je SKU und Firmware prüfen."
           }
@@ -1273,31 +1276,31 @@
                 "Deutschland (DE)",
                 "VDE-AR-N 4105 (≤ 4,6 kVA 1P, > 30 kVA zNAS, > 44 A Wandler), VDE-AR-N 4110 (≥ 135 kW / MS), NELEV § 4 ZEREZ-ID, EnWG § 14a (> 4,2 kW), Solarspitzengesetz (60-%-Deckel)",
                 "Drittzertifikate online für GoodWe ETA-G20, ET-10, ET-G10, ETR-G10 (4105/03.26), HT (4110), ESA 261, BAT-AC (2510-50) sowie SAJ CHS2 (4105); SAJ H2/HS2/HS3 & CHS2 4110 im ZEREZ aktiv",
-                "GoodWe EHA-G20 und Pylontech L260-OMNI nicht für deutsche ZEREZ-Projekte einplanen (0 Zertifikate, 0 ZEREZ). Bei ETR-G10 PTCER-Akzeptanz mit Zertifizierer abstimmen."
+                "GoodWe EHA-G20 und Pylontech L260-OMNI liegen außerhalb des deutschen ZEREZ-Einsatzbereichs. Stimmen Sie beim ETR-G10 die Verwendung der Prototypenbestätigung mit dem Anlagenzertifizierer ab."
               ],
               [
                 "Österreich (AT)",
                 "TOR Erzeuger Typ A v1.4 (BGBl. II Nr. 301/2026 ab 01.06.2026, < 250 kW) + OVE R 25; ≤ 0,8 kW Kleinsterzeugungsanlage, ≤ 20 kW ElWG § 96 vereinfacht, > 30 kVA externer Entkupplungsschutz",
-                "Derzeit 0 österreichische TOR-/OVE-R-25-PDFs hinterlegt (EN 50549-1 / VDE 4105 Basisnachweise bei ausgewählten GoodWe/SAJ-Serien online)",
+                "Projektbezogene österreichische TOR-/OVE-R-25-Prüfung mit dem Netzbetreiber erforderlich",
                 "VDE 4105 allein erfordert Zusatzbeleg für OVE R 25 Q(U)/P(U) & Anhang A3. Maßgeblich sind Oesterreichs-Energie-Whitelist und Netzbetreiber; Linker unterstützt bei Herstelleranfragen."
               ],
               [
                 "Schweiz (CH)",
                 "VSE/AES NA/EEA-NE7 – CH 2025 (> 30 kVA erfordert Not-Aus & Wirkleistungs-Fernsteuerung); ESTI hat NS-Plangenehmigung am 01.07.2021 abgeschafft, Fachbetrieb braucht Art. 14 NIV + Sicherheitsnachweis",
-                "Derzeit 0 Schweizer NA/EEA-NE7-PDFs hinterlegt",
+                "Projektbezogene Schweizer NA/EEA-NE7-Prüfung erforderlich",
                 "Nicht-EU-Zollgebiet: BAZG-Zoll/MWST sowie gesetzliche Entsorgungsgebühren (SENS vRG / INOBAT VEG gemäß ChemRRV/VREG) trägt der Schweizer Importeur laut Projektvereinbarung – keine pauschale Vorab-Abwicklung durch Linker."
               ],
               [
                 "Dänemark (DK)",
                 "Green Power Denmark (GPD) Positivlisten (getrennt für Solcelleinvertere & Elektrisk energilagring); Energinet TR 3.2.1 (≤ 11 kW), TR 3.2.2 (> 11 kW PV), TR 3.3.1 (Speicher) + DK-Abweichungen EN 50549-1",
-                "Derzeit 0 dänische GPD-Positivliste- oder Energinet-TR-3.2.1/3.3.1-PDFs hinterlegt (Basis-EN 50549-1 bei ausgewählten Serien online)",
+                "Projektbezogene dänische Prüfung anhand der GPD-Positivlisten und Energinet TR 3.2.1 / 3.3.1 erforderlich",
                 "EN 50549-1 bedeutet keine automatische GPD-Positivlisten-Freigabe. Vor Projektfreigabe exakte SKU & Firmware beim VNB (Radius/Cerius/N1/Elnet) prüfen; TR-3.3.1-Nachweise auf Projektanfrage."
               ]
             ]
           },
           {
             "table_id": "eu_cn2026_adr_logistics_matrix",
-            "title": "EU-KN 2026 ((EU) 2025/1926) Zolltarif & ADR-Gefahrgutklassifizierung für alle 91 aktiven SKUs",
+            "title": "EU-KN 2026 ((EU) 2025/1926) und ADR-Einstufung für das Wechselrichter-, LFP-Speicher- und Schaltanlagensortiment",
             "columns": [
               "Geräteklasse (Aktive SKUs)",
               "EU-KN 2026 / HS-Code",
@@ -1309,7 +1312,7 @@
                 "Wechselrichter mit MPPT (45 SKUs)",
                 "8504 40 84 (KN 2026 MPPT-Position)",
                 "Kein Gefahrgut",
-                "Nettogewichte und -maße aus Hersteller-PDFs belegt; 0 von 103 Hersteller-PDFs drucken Kartonmaße, Bruttogewichte oder Palettenmengen (bewusst freigelassen)."
+                "Gerätemaße und Nettogewicht stehen im Herstellerdatenblatt. Außenmaße, Bruttogewicht und Stückzahl je Palette ergeben sich aus der Verpackung für das konkrete Projekt."
               ],
               [
                 "LFP-Heim- & Gewerbebatterien (25 SKUs)",
@@ -1352,8 +1355,8 @@
         ],
         "faqs": [
           {
-            "question": "Genügen deutsche VDE-AR-N-4105- oder EN-50549-1-PDFs für die Freigabe in Österreich oder Dänemark?",
-            "answer": "Allein nicht. Österreichische Netzbetreiber prüfen die Oesterreichs-Energie-Whitelist sowie OVE R 25 / Anhang A3; dänische Netzbetreiber verlangen aktive Einträge auf den Green-Power-Denmark-Positivlisten samt Energinet TR 3.2.1/3.2.2/3.3.1. Auf de-linker.com sind aktuell 0 AT-/CH-/DK-Länder-PDFs gehostet; entsprechende Herstellerpakete koordinieren wir projektbezogen."
+            "question": "Welche Nachweise sind für einen österreichischen oder dänischen Anschluss erforderlich?",
+            "answer": "Der örtliche Netzbetreiber beurteilt Gerät und Einstellungen nach den nationalen Anschlussregeln. Prüfen Sie die österreichischen TOR-Unterlagen beziehungsweise die dänischen Wechselrichter- und Speicherlisten und stimmen Sie ergänzende Nachweise ab. Für Österreich, die Schweiz und Dänemark prüfen wir die Gerätenachweise bei einer Projektanfrage am vorgesehenen Anschlusspunkt."
           },
           {
             "question": "Welche Besonderheiten gelten bei Lieferungen von Speichersystemen in die Schweiz?",
@@ -1364,8 +1367,8 @@
             "answer": "Mit der Durchführungsverordnung (EU) 2025/1926 (gültig ab 01.01.2026) führte die EU-Kommission die Position 8504 40 84 gezielt für statische Wechselrichter mit MPPT-Funktion ein und löste die frühere Leistungstrennung zwischen 8504 40 85 und 8504 40 86 ab."
           },
           {
-            "question": "Warum fehlen Außenkartonmaße, Bruttogewichte und Palettenstückzahlen auf den Produktseiten?",
-            "answer": "Unsere vollständige Auswertung aller 103 einzigartigen Hersteller-PDFs ergab, dass kein einziges Datenblatt oder Handbuch Außenverpackungsmaße, Bruttogewichte oder Palettenstückzahlen nennt. Um Verwechslungen mit Modul-Nettogewichten oder Lagerstapelgrenzen auszuschließen, bleiben diese Felder bis zur verbindlichen Angebotsprüfung frei."
+            "question": "Welche Angaben brauchen Sie zur Transportplanung?",
+            "answer": "Für die Standortplanung gelten Nettogewicht und Gerätemaße aus dem Datenblatt. Für den Transport bestätigen wir die Außenmaße, das Bruttogewicht und die Stückzahl je Palette anhand der vorgesehenen Verpackung."
           },
           {
             "question": "Wie werden grenzüberschreitende Lieferbedingungen (EXW Barleben / DAP Projektstandort) kalkuliert?",

@@ -39,10 +39,22 @@ final class ComplianceHubsTest extends TestCase {
 			}
 		}
 		$this->assertNull( ComplianceHubs::copy( 'unknown', 'en' ) );
-		$country = ComplianceHubs::copy( 'de-at-ch-dk-compliance-boundaries', 'en' );
-		$this->assertNotNull( $country );
-		foreach ( array( '0 Austrian', '0 Swiss', '0 Danish' ) as $gap ) {
-			$this->assertStringContainsString( $gap, (string) json_encode( $country['tables'] ) );
+		foreach ( array(
+			'en' => array( 'Project-specific Austrian', 'Project-specific Swiss', 'Project-specific Danish' ),
+			'de' => array( 'Projektbezogene österreichische', 'Projektbezogene Schweizer', 'Projektbezogene dänische' ),
+		) as $lang => $conditions ) {
+			$country = ComplianceHubs::copy( 'de-at-ch-dk-compliance-boundaries', $lang );
+			$this->assertNotNull( $country );
+			$this->assertLessThanOrEqual( 62, mb_strlen( $country['title'] ) );
+			foreach ( $conditions as $index => $prefix ) {
+				$requirement = $country['tables'][0]['rows'][ $index + 1 ][2];
+				$this->assertStringStartsWith( $prefix, $requirement );
+				$this->assertSame( 'blocked', ComplianceHubs::classify_status( $requirement ) );
+			}
+			$thresholds = ComplianceHubs::copy( 'vde-ar-n-4105-vs-4110', $lang );
+			$this->assertNotNull( $thresholds );
+			$this->assertCount( 16, array_unique( $thresholds['referenced_models'] ) );
+			$this->assertSame( array( 'GW10K-ETA-G20', 'HS2-10K-T2-X', 'GW125K-STS-G10' ), array_slice( $thresholds['referenced_models'], -3 ) );
 		}
 	}
 
@@ -65,7 +77,9 @@ final class ComplianceHubsTest extends TestCase {
 		$this->assertSame( 'zerez_pdf_inquiry', ComplianceHubs::model_status( 'HS2-10K-T2-X' ) );
 		$this->assertSame( 'verified', ComplianceHubs::classify_status( 'Non-dangerous goods' ) );
 		$this->assertSame( 'caution', ComplianceHubs::classify_status( 'Active in ZEREZ; PDF pending' ) );
-		$this->assertSame( 'blocked', ComplianceHubs::classify_status( '0 Schweizer Nachweise' ) );
+		foreach ( array( 'Not listed in ZEREZ', 'Kein aktiver ZEREZ-Eintrag', 'Outside German ZEREZ scope', 'Außerhalb des deutschen ZEREZ-Einsatzbereichs' ) as $exclusion ) {
+			$this->assertSame( 'blocked', ComplianceHubs::classify_status( $exclusion ) );
+		}
 		$this->assertNull( ComplianceHubs::classify_status( 'Charging power' ) );
 	}
 }
