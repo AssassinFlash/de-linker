@@ -117,8 +117,19 @@ for (const [locale, paths] of Object.entries(routes)) {
 			await expect(actions).toHaveCount(2);
 			for (const action of await actions.all()) {
 				await expect(action).toHaveCSS('text-decoration-line', 'none');
-				await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
 			}
+			const quote = page.locator('.lk-inquiry-handoff a.lk-quote-pill');
+			await expect(quote).toHaveCSS(
+				'background-color',
+				'rgb(255, 255, 255)'
+			);
+			await expect(quote).toHaveCSS('color', 'rgb(9, 23, 18)');
+			const chat = page.locator('.lk-inquiry-handoff a.lk-wa-pill');
+			await expect(chat).toHaveCSS(
+				'background-color',
+				'rgb(19, 122, 84)'
+			);
+			await expect(chat).toHaveCSS('color', 'rgb(255, 255, 255)');
 		});
 
 		test(`${locale} ${width}: Pylontech mark and model cards retain their contrast`, async ({
