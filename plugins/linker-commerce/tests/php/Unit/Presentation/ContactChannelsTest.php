@@ -77,10 +77,15 @@ final class ContactChannelsTest extends TestCase {
 				'https://firmenschau.com/firmen/czo3OiIzMzM3OTQ0Ijs=/',
 				'https://www.dasistnah.de/linker-technology-barleben-3020162.html',
 				'https://serviceorca.com/de/business/linker-technology-gmbh/detail',
+				'https://www.xing.com/pages/linker-technology-gmbh',
+				'https://solarsourcing.com/company/linker-technology-gmbh',
+				'https://greenya.de/eintrag/linker-technology-gmbh/',
+				'https://www.wermachtwas.online/listing/linker-technology-gmbh',
+				'https://supptr.com/en/c/company-detail/linker',
 			),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 49, array_unique( ContactChannels::company_same_as() ) );
+		$this->assertCount( 54, array_unique( ContactChannels::company_same_as() ) );
 		$html = ContactChannels::social_links( 'company', 'footer-socials' );
 		$this->assertStringContainsString( 'class="footer-socials"', $html );
 		$this->assertSame( 2, substr_count( $html, 'target="_blank" rel="noopener noreferrer"' ) );
