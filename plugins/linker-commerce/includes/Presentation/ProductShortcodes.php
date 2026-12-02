@@ -992,7 +992,8 @@ final class ProductShortcodes {
 		}
 		$capability = PageUrls::translated( 'about/capability' );
 		if ( '' !== $capability ) {
-			$html .= '<a class="lk-directory-with-arrow" href="' . esc_url( $capability ) . '">' . esc_html__( 'See how Linker handles pre-delivery checks, certificates, and project supply from Barleben →', 'linker-commerce' ) . '</a>';
+			$label = __( 'See how Linker handles pre-delivery checks, certificates, and project supply from Barleben →', 'linker-commerce' );
+			$html .= '<a href="' . esc_url( $capability ) . '">' . esc_html( str_replace( ' →', '', $label ) ) . '</a>';
 		}
 		foreach ( ComplianceHubs::links( array( 'enwg-14a-solarspitzengesetz', 'vde-ar-n-4105-vs-4110', 'zerez-id-nelev-4' ), Materials::locale() ) as $link ) {
 			$html .= '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';

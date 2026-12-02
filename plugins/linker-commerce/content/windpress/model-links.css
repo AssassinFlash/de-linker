@@ -120,7 +120,7 @@
 	overflow-wrap: anywhere;
 	text-decoration: none;
 }
-.lk-solution-categories a:not(.lk-directory-with-arrow)::after,
+.lk-solution-categories a::after,
 #tv-storefront-pdp .pdp-matrix-link::after {
 	content: "→";
 	display: grid;
