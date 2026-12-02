@@ -2256,7 +2256,12 @@ html[lang^="de"] #tv-storefront-pdp .pdp-intro-fact dt { -webkit-hyphens: auto; 
 }
 @media (max-width: 767px) {
 	.lk-grid-threshold-scroll { position: relative; overflow: visible; border: 0; background: transparent; }
-	.lk-grid-threshold-table thead { position: absolute; inset-inline: 0; display: table; table-layout: fixed; width: 100%; clip-path: inset(50%); }
+	.lk-grid-threshold-table thead { display: block; margin-bottom: 10px; border-radius: 14px; background: #11261e; color: #fff; }
+	.lk-grid-threshold-table thead tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; padding: 12px 14px; }
+	.lk-grid-threshold-table thead th:first-child { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.lk-grid-threshold-table thead th:has(.pdp-pairing-media) { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 4px 6px; font-size: .82rem; line-height: 1.4; overflow-wrap: anywhere; }
+	.lk-grid-threshold-table thead small { grid-column: 1 / -1; }
+	#tv-storefront-pdp .lk-grid-threshold-table thead .pdp-pairing-media { margin-inline-end: 0; }
 	.lk-grid-threshold-table tbody { display: grid; gap: 10px; }
 	.lk-grid-threshold-table tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; padding: 14px; border: 1px solid #d7dde4; border-radius: 14px; background: #fff; }
 	.lk-grid-threshold-table :is(th,td) { min-width: 0; padding: 4px; border: 0; word-break: normal; hyphens: auto; }
