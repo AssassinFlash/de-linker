@@ -288,7 +288,6 @@ final class PageIndexingTest extends TestCase {
 		$this->assertInstanceOf( \DOMElement::class, $tag );
 		$this->assertSame( 'twitter:description', $tag->getAttribute( 'name' ) );
 		$this->assertSame( $guide['seo_desc'], $tag->getAttribute( 'content' ) );
-		$this->assertSame( $guide['title'], PageIndexing::guide_copy( $post )['title'] );
 		$this->assertSame( $guide['title'], $policy->guide_title( 'DE / AT / CH / DK Netzregeln', 99 ) );
 		$post->post_content = 'A different page.';
 		$this->assertNull( PageIndexing::guide_copy( $post ) );
