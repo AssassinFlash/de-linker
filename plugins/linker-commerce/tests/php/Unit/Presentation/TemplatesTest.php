@@ -201,8 +201,8 @@ final class TemplatesTest extends TestCase {
 				'[linker_pdp_price]',
 				'[linker_pdp_key_stats]',
 				'[linker_pdp_availability]',
-				'[linker_pdp_cta]',
 				'[linker_pdp_ask]',
+				'[linker_pdp_cta]',
 				'class="pdp-project-check"',
 			);
 			$position = strpos( $html, (string) $sequence[0] );

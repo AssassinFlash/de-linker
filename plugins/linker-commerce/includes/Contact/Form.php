@@ -44,6 +44,9 @@ final class Form {
 	 */
 	public const STATE_PARAM = 'contact';
 
+	/** Handler outcomes with a native inquiry receipt. */
+	public const RECEIPT_STATES = array( 'sent', 'sent_no_receipt', 'receipt_pending', 'saved_review' );
+
 	/**
 	 * Order key of a saved contact inquiry, so the confirmation can follow its receipt.
 	 */
@@ -317,20 +320,38 @@ final class Form {
 	private function state_message( string $back ): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a state the redirect added, not an action.
 		$state = isset( $_GET[ self::STATE_PARAM ] ) ? sanitize_key( (string) wp_unslash( $_GET[ self::STATE_PARAM ] ) ) : '';
-		if ( in_array( $state, array( 'sent', 'sent_no_receipt', 'receipt_pending', 'saved_review' ), true ) ) {
+		if ( in_array( $state, self::RECEIPT_STATES, true ) ) {
 			$order = $this->receipt_order( $state );
 			return $order instanceof \WC_Order ? $this->receipt_notice( $order, $back ) : '';
 		}
-		return match ( $state ) {
-			'reception_full' => $this->notice( \Linker\Commerce\Protection\BusinessCapacity::message() ),
-			'invalid'   => $this->notice( __( 'Please check your entries and send the form again.', 'linker-commerce' ) ),
+		$text = self::status_message( $state );
+		return '' === $text ? '' : $this->notice( $text );
+	}
+
+	/**
+	 * Plain confirmation or recovery text for the contact page and the dialog.
+	 *
+	 * @param string         $state Handler outcome.
+	 * @param \WC_Order|null $order Inquiry owned by this submission, for a receipt.
+	 */
+	public static function status_message( string $state, ?\WC_Order $order = null ): string {
+		if ( 'saved_review' === $state ) {
+			return \Linker\Commerce\Protection\IntakeAdmin::saved_message( $order );
+		}
+		$text = match ( $state ) {
+			'sent', 'receipt_pending' => __( 'Thank you. Your message is with the Linker team.', 'linker-commerce' ),
+			'sent_no_receipt'         => __( 'Thank you. Your message is with the Linker team. We have not sent a confirmation email. We reply within one business day.', 'linker-commerce' ),
+			'reception_full'          => \Linker\Commerce\Protection\BusinessCapacity::message(),
+			'invalid'                 => __( 'Please check your entries and send the form again.', 'linker-commerce' ),
 			/* translators: %s: public team email address. */
-			'throttled' => $this->notice( sprintf( __( 'The message limit has been reached. Your entries are still here. You can try again later or email %s.', 'linker-commerce' ), ( new Options() )->team_mailbox() ) ),
-			'verification_failed' => $this->notice( \Linker\Commerce\Protection\Business::verification_message( 'failed' ) ),
-			'verification_unavailable' => $this->notice( \Linker\Commerce\Protection\Business::verification_message( 'unavailable' ) ),
-			'pending' => $this->notice( __( 'The request status could not be confirmed. Please check before sending it again.', 'linker-commerce' ) ),
-			default     => '',
+			'throttled'               => sprintf( __( 'The message limit has been reached. Your entries are still here. You can try again later or email %s.', 'linker-commerce' ), ( new Options() )->team_mailbox() ),
+			'verification_failed'     => \Linker\Commerce\Protection\Business::verification_message( 'failed' ),
+			'verification_unavailable' => \Linker\Commerce\Protection\Business::verification_message( 'unavailable' ),
+			'pending'                 => __( 'The request status could not be confirmed. Please check before sending it again.', 'linker-commerce' ),
+			default                   => '',
 		};
+		/* translators: %s: inquiry number. */
+		return $order ? sprintf( __( 'Inquiry #%s', 'linker-commerce' ), $order->get_order_number() ) . ' · ' . $text : $text;
 	}
 
 	/**
@@ -371,16 +392,8 @@ final class Form {
 	 * @param string    $back  Embedded view URL, or an empty string on the Contact page.
 	 */
 	private function receipt_notice( \WC_Order $order, string $back ): string {
-		if ( 'individual' === $order->get_meta( \Linker\Commerce\Protection\IntakeStore::LANE_META ) && $order->has_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED ) && \Linker\Commerce\Mail\NotificationHold::held( $order ) ) {
-			$text = \Linker\Commerce\Protection\IntakeAdmin::saved_message( $order );
-		} else {
-			/* translators: %s: inquiry number. */
-			$number = sprintf( __( 'Inquiry #%s', 'linker-commerce' ), $order->get_order_number() );
-			$text   = 'sent_no_receipt' === Handler::receipt_state( $order )
-				? __( 'Thank you. Your message is with the Linker team. We have not sent a confirmation email. We reply within one business day.', 'linker-commerce' )
-				: __( 'Thank you. Your message is with the Linker team.', 'linker-commerce' );
-			$text   = $number . ' · ' . $text;
-		}
+		$review = 'individual' === $order->get_meta( \Linker\Commerce\Protection\IntakeStore::LANE_META ) && $order->has_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED ) && \Linker\Commerce\Mail\NotificationHold::held( $order );
+		$text   = self::status_message( $review ? 'saved_review' : Handler::receipt_state( $order ), $order );
 		return '<section class="linker-form-success woocommerce-message" role="status">'
 			. '<span class="linker-form-state-icon" aria-hidden="true">✓</span>'
 			. '<p>' . esc_html( $text ) . '</p>'

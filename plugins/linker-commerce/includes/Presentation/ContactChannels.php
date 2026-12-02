@@ -238,17 +238,23 @@ final class ContactChannels {
 		return self::WHATSAPP_BASE . '?text=' . rawurlencode( '' === $message ? self::message() : $message );
 	}
 
+	/** WhatsApp mark shared by native links and in-page chat buttons. */
+	public static function whatsapp_icon(): string {
+		return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 11.6a8.8 8.8 0 0 1-13.1 7.7L3 20.6l1.3-4.4a8.8 8.8 0 1 1 16.4-4.6Z"/><path d="m8.9 7.5 1.1 2.3-.8 1.2a8.5 8.5 0 0 0 3.8 3.5l1.1-1.3 2.4 1.2c-.2 1.4-1 2.1-2.3 2-3.6-.5-7.2-4.1-7.4-7.2 0-1.1.7-1.8 2.1-1.7Z"/></svg>';
+	}
+
 	/**
-	 * Secondary link for a page or tool row.
+	 * Chat link for a page or tool row.
 	 *
 	 * @param string $label   Visible label.
 	 * @param string $message Contextual prefill.
-	 * @param string $classes   Surface-specific styling.
+	 * @param string $classes Surface-specific styling.
+	 * @param string $label_class Optional class for a responsive or screen-reader label.
 	 */
-	public static function link( string $label = 'WhatsApp', string $message = '', string $classes = '' ): string {
+	public static function link( string $label = 'WhatsApp', string $message = '', string $classes = '', string $label_class = '' ): string {
 		return '<a class="' . esc_attr( trim( 'linker-whatsapp ' . $classes ) ) . '" href="' . esc_url( self::url( $message ) )
-			. '" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 11.6a8.8 8.8 0 0 1-13.1 7.7L3 20.6l1.3-4.4a8.8 8.8 0 1 1 16.4-4.6Z"/><path d="m8.9 7.5 1.1 2.3-.8 1.2a8.5 8.5 0 0 0 3.8 3.5l1.1-1.3 2.4 1.2c-.2 1.4-1 2.1-2.3 2-3.6-.5-7.2-4.1-7.4-7.2 0-1.1.7-1.8 2.1-1.7Z"/></svg>'
-			. esc_html( $label ) . '</a>';
+			. '" target="_blank" rel="noopener noreferrer">' . self::whatsapp_icon()
+			. ( '' === $label_class ? esc_html( $label ) : '<span class="' . esc_attr( $label_class ) . '">' . esc_html( $label ) . '</span>' ) . '</a>';
 	}
 
 	/**
@@ -257,6 +263,12 @@ final class ContactChannels {
 	 * @param array<string,string>|string $attributes Shortcode attributes.
 	 */
 	public static function shortcode( $attributes ): string {
-		return self::link( classes: 'outline' === ( $attributes['style'] ?? '' ) ? 'linker-whatsapp-outline' : '' );
+		$class = match ( $attributes['style'] ?? '' ) {
+			'outline' => 'linker-whatsapp-outline',
+			'pill'    => 'lk-wa-pill',
+			default   => '',
+		};
+		$message = 'lk-wa-pill' === $class ? DirectInquiryLink::message( DirectInquiryLink::context( 'whatsapp' ) ) : '';
+		return self::link( 'WhatsApp', $message, $class );
 	}
 }

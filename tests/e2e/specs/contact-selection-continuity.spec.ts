@@ -60,11 +60,15 @@ async function capture(page: Page, name: string) {
 
 for (const locale of ['en', 'de'] as const) {
 	for (const width of [1440, 390]) {
-		test(`${locale} ${width}: actual selected archive context can be excluded without changing the question`, async ({
+		test(`${locale} ${width}: native contact fallback keeps optional archive context separate from the question`, async ({
 			page,
 		}) => {
 			await page.setViewportSize({ width, height: 1000 });
 			const base = instance().url;
+			await page.route(
+				'**/linker-commerce/assets/direct-inquiry.js*',
+				(route) => route.abort()
+			);
 			await page.goto(
 				`${base}${paths[locale]}?q=owned-no-match-SAJ&brand=saj&phase=3&kw_min=5.5&sort=name`
 			);

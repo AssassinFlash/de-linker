@@ -86,8 +86,15 @@
 				setHref( draft, member.addToCartUrl );
 			}
 		}
-		setHref( card.querySelector( '[data-card-gate]' ), member.accountUrl );
-
+		var quote = card.querySelector( '[data-linker-direct-inquiry]' );
+		if ( quote ) {
+			quote.dataset.linkerDirectInquiry = JSON.stringify( {
+				surface: 'product-card', product_id: member.id, sku: member.sku,
+				title: member.quoteTitle, thumb_url: member.image, url: member.url
+			} );
+			setHref( quote, member.quoteUrl );
+		}
+		setHref( card.querySelector( '.lk-wa-icon' ), member.whatsappUrl );
 
 		var price = card.querySelector( '[data-card-price]' );
 		if ( price && member.priceHtml ) {

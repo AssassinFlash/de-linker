@@ -68,7 +68,7 @@ body[data-page='utility-storage'].us-at-cover #tv-header-v2 .tv-header-cta{backg
 #tv-utility-page-v1 .lk-runway-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}
 #tv-utility-page-v1 .lk-runway-actions a{font-size:10px;padding:10px 15px;min-height:43px}
 /* A restrained collaboration invitation between the platform and engineering sections. */
-#tv-utility-page-v1 .linker-contact-solution{max-width:1240px;width:calc(100% - 80px);margin:0 auto 30px;padding:40px 45px;border:1px solid #d8e4da;border-radius:28px;background:linear-gradient(120deg,#eef4ed,#f8faf7);display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:65px;align-items:center}
+#tv-utility-page-v1 .linker-contact-solution{max-width:1240px;width:calc(100% - 80px);margin:0 auto 30px;padding:40px 45px;border:1px solid #d8e4da;border-radius:28px;background:linear-gradient(120deg,#eef4ed,#f8faf7);display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.7fr);gap:clamp(24px,4vw,65px);align-items:center}
 #tv-utility-page-v1 .linker-contact-solution h2{font-size:32px}
 #tv-utility-page-v1 .linker-contact-solution p{max-width:720px;margin-top:20px;color:var(--us-muted);font-size:13px}
 #tv-utility-page-v1 .linker-contact-invitation-actions{display:flex;flex-direction:column;align-items:flex-start;gap:17px}

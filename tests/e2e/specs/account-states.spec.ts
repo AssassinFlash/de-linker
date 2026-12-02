@@ -16,6 +16,7 @@
 /**
  * External dependencies
  */
+import { openHeaderAccount } from '../lib/account-entry';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -338,7 +339,7 @@ async function signIn(
 	account: string
 ): Promise<void> {
 	await page.goto(base() + (account.startsWith('/de/') ? '/de/' : '/'));
-	await page.locator(`.hero-ops a[href$="${account}"]:visible`).click();
+	await openHeaderAccount(page, account);
 	await expect(page).toHaveURL(base() + account);
 	await page.fill('#username', customer.login);
 	await page.fill('#password', PASSWORD);
@@ -402,11 +403,7 @@ for (const language of LANGUAGES) {
 						]);
 					}
 					await page.goto(product);
-					const price = page.locator(
-						width === 390
-							? '.pdp-mobile-action .pdp-price'
-							: '.pdp-purchase .pdp-price'
-					);
+					const price = page.locator('.pdp-purchase .pdp-price');
 					await expect(price).toBeVisible();
 					const amount = price.locator('.woocommerce-Price-amount');
 					if (state === 'approved') {
@@ -671,9 +668,7 @@ for (const language of LANGUAGES) {
 				await page.goto(
 					base() + (language.lang === 'de' ? '/de/' : '/')
 				);
-				await page
-					.locator(`.hero-ops a[href$="${language.account}"]:visible`)
-					.click();
+				await openHeaderAccount(page, language.account);
 				await expect(page).toHaveURL(base() + language.account);
 				await expectNoOverflow(page, width);
 				await shot(page, `${language.lang}-${width}-overview`);

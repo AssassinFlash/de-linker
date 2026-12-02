@@ -39,6 +39,7 @@ final class ShortcodesTest extends TestCase {
 	public function setUp(): void {
 		parent::setUp();
 		$this->plain_text();
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		WP_Mock::userFunction( 'is_product', array( 'return' => false ) );
 	}
 
@@ -184,6 +185,7 @@ final class ShortcodesTest extends TestCase {
 		$this->options( array( 'woocommerce_enable_myaccount_registration' => 'yes' ) );
 		WP_Mock::userFunction( 'wc_get_account_endpoint_url', array( 'return' => 'https://example.test/my-account/register/' ) );
 		WP_Mock::userFunction( 'wc_get_checkout_url', array( 'return' => 'https://example.test/proforma-request/' ) );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
 		$this->cart_is( true );
 
 		$html = $this->shortcodes()->draft_empty();
@@ -199,7 +201,9 @@ final class ShortcodesTest extends TestCase {
 		$this->assertStringNotContainsString( 'bulk-order', $html );
 		$this->assertStringNotContainsString( 'Batch item-number import', $html );
 		$this->assertStringNotContainsString( 'item-number', $html );
-		$this->assertStringContainsString( 'href="https://example.test/proforma-request/">Send an inquiry</a>', $html );
+		$this->assertStringContainsString( 'href="https://example.test/proforma-request/" data-linker-direct-inquiry=', $html );
+		$this->assertStringContainsString( '>Send an inquiry</a>', $html );
+		$this->assertStringContainsString( ContactChannels::WHATSAPP_BASE, $html );
 		$this->assertStringNotContainsString( 'style=', $html );
 	}
 
@@ -215,6 +219,7 @@ final class ShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'is_user_logged_in', array( 'return' => true ) );
 		$this->options( array( 'woocommerce_enable_myaccount_registration' => 'yes' ) );
 		WP_Mock::userFunction( 'wc_get_checkout_url', array( 'return' => 'https://example.test/proforma-request/' ) );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
 		$this->cart_is( true );
 
 		$html = $this->shortcodes()->draft_empty();
@@ -222,7 +227,9 @@ final class ShortcodesTest extends TestCase {
 		$this->assertStringContainsString( '>Sign in</a>', $html );
 		$this->assertStringNotContainsString( 'Sign in or register', $html );
 		$this->assertStringNotContainsString( 'Create account', $html );
-		$this->assertStringContainsString( 'href="https://example.test/proforma-request/">Send an inquiry</a>', $html );
+		$this->assertStringContainsString( 'href="https://example.test/proforma-request/" data-linker-direct-inquiry=', $html );
+		$this->assertStringContainsString( '>Send an inquiry</a>', $html );
+		$this->assertStringContainsString( ContactChannels::WHATSAPP_BASE, $html );
 	}
 
 
@@ -807,10 +814,10 @@ final class ShortcodesTest extends TestCase {
 	public function test_the_contact_link_without_a_label_keeps_the_chrome_words(): void {
 		$this->contact_page( 'en' );
 
-		$this->assertSame(
-			'<a class="tv-header-cta" href="https://example.test/contact/">Contact Linker</a>',
-			$this->shortcodes()->contact_link()
-		);
+		$link = $this->shortcodes()->contact_link();
+		$this->assertStringStartsWith( '<a class="tv-header-cta" href="https://example.test/contact/" data-linker-direct-inquiry="', $link );
+		$this->assertStringContainsString( '"surface":"header"', $link );
+		$this->assertStringEndsWith( '>Get a quote</a>', $link );
 	}
 
 	/**
@@ -838,6 +845,7 @@ final class ShortcodesTest extends TestCase {
 	 * @param string $language `en` or `de`.
 	 */
 	private function contact_page( string $language ): void {
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
 		WP_Mock::userFunction( 'shortcode_atts', array( 'return' => fn ( array $pairs, array $atts ): array => array_merge( $pairs, $atts ) ) );
 		WP_Mock::userFunction(
 			'get_page_by_path',
@@ -899,6 +907,15 @@ final class ShortcodesTest extends TestCase {
 	 */
 	private function invitation_page( string $language ): void {
 		WP_Mock::userFunction( 'pll_current_language', array( 'return' => $language ) );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn(
+			new \WP_Post(
+				(object) array(
+					'ID'         => 746,
+					'post_type'  => 'page',
+					'post_title' => 'Utility storage',
+				)
+			)
+		);
 		WP_Mock::userFunction( 'get_queried_object_id', array( 'return' => 746 ) );
 		WP_Mock::userFunction( 'get_the_title', array( 'return' => 'Utility storage' ) );
 		WP_Mock::userFunction( 'get_permalink', array( 'return' => 'https://example.test/solutions/utility-storage/' ) );

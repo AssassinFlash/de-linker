@@ -29,6 +29,8 @@ final class CompatibilityMatrixPageTest extends TestCase {
 	 */
 	public function test_published_declarations_and_documented_boundaries(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
 		$path = 'https://linker.test/inverter-battery-compatibility/';
@@ -163,6 +165,8 @@ final class CompatibilityMatrixPageTest extends TestCase {
 	/** A missing projection retains the page title and navigation without reporting zero releases. */
 	public function test_unavailable_declarations(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		$html = CompatibilityMatrixPage::body( array(), array( 'available' => false ), array() );
 		$this->assertStringContainsString( '<h1>', $html );
 		$this->assertStringContainsString( 'temporarily unavailable', $html );

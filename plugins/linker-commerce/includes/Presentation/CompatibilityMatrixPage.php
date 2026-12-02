@@ -338,11 +338,9 @@ final class CompatibilityMatrixPage {
 
 	/** Planning and contact destinations, including when the reference is unavailable. */
 	private static function destinations(): string {
-		$html = '<footer class="lk-matrix-handoff">';
+		$html = '<footer class="lk-matrix-handoff">' . DirectInquiryLink::handoff( 'compatibility' );
 		foreach ( array(
-			'solution-configurator' => __( 'Solution Configurator', 'linker-commerce' ),
-			'faq-download'          => __( 'FAQ and documents', 'linker-commerce' ),
-			'contact'               => __( 'Contact', 'linker-commerce' ),
+			'faq-download' => __( 'FAQ and documents', 'linker-commerce' ),
 		) as $slug => $label ) {
 			$url = PageUrls::translated( $slug );
 			if ( '' !== $url ) {

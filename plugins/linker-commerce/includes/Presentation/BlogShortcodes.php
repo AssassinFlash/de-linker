@@ -69,7 +69,6 @@ final class BlogShortcodes {
 	public function register(): void {
 		add_action( 'init', array( JournalTitles::class, 'register' ) );
 		add_filter( 'pre_get_document_title', array( $this, 'empty_search_title' ), 60 );
-		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_author_dialog' ) );
 		add_action( 'template_redirect', array( $this, 'redirect_chester_archive' ), -1 );
 		add_filter( 'seopress_disable_archives_redirect_url', array( $this, 'archive_destination' ) );
 		add_shortcode( 'linker_blog_equipment_links', array( $this, 'equipment_links' ) );
@@ -116,7 +115,7 @@ final class BlogShortcodes {
 		foreach ( $entry['references'] as $link ) {
 			$html .= '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
 		}
-		return $html . '</div></section>';
+		return $html . '</div><div class="lk-inquiry-actions">' . DirectInquiryLink::actions( __( 'Request project quote', 'linker-commerce' ), DirectInquiryLink::context( 'article-equipment' ), PageUrls::page( 'contact' ) ) . '</div></section>';
 	}
 
 	/** Guide links shared by equipment, archives and the compatibility matrix.
@@ -207,20 +206,6 @@ final class BlogShortcodes {
 		return is_author() || is_date() ? PageUrls::home() : $url;
 	}
 
-	/** Load the dialog control only on a single article by Chester. */
-	public function enqueue_author_dialog(): void {
-		if ( ! is_singular( 'post' ) ) {
-			return;
-		}
-		$post   = get_queried_object();
-		$author = $post instanceof WP_Post ? get_userdata( (int) $post->post_author ) : false;
-		if ( $author instanceof WP_User && self::CHESTER_AUTHOR === $author->user_nicename ) {
-			$root  = dirname( __DIR__, 2 );
-			$asset = 'assets/blog-author-dialog.js';
-			wp_enqueue_script( 'linker-blog-author-dialog', plugins_url( $asset, $root . '/linker-commerce.php' ), array(), (string) filemtime( $root . '/' . $asset ), true );
-		}
-	}
-
 	/**
 	 * The WordPress byline or Chester John's profile card.
 	 *
@@ -271,40 +256,12 @@ final class BlogShortcodes {
 			. '<div><dt>' . esc_html( $copy['perspective_label'] ) . '</dt><dd>' . esc_html( $copy['perspective'] ) . '</dd></div>'
 			. '<div><dt>' . esc_html( $copy['topic_label'] ) . '</dt><dd>' . esc_html( $copy['topic'] ) . '</dd></div>'
 			. '</dl>'
-			. '<a class="reader-author-cta" href="' . esc_url( $contact . '#' . Form::ANCHOR ) . '">'
+			. '<a class="reader-author-cta" href="' . esc_url( $contact . '#' . Form::ANCHOR ) . '"' . DirectInquiryLink::attribute( DirectInquiryLink::context( 'article-author' ) ) . '>'
 			. esc_html__( 'Talk to Chester', 'linker-commerce' ) . '<span aria-hidden="true">↗</span></a>'
 			. '<a class="reader-author-profile" href="' . esc_url( PageUrls::page( 'about/chester-john' ) ) . '">' . esc_html__( 'View full engineering profile →', 'linker-commerce' ) . '</a>'
 			. '<div class="reader-author-contacts">' . ContactChannels::link() . '<a href="mailto:' . esc_attr( ContactChannels::DIRECT_EMAIL ) . '">' . esc_html( ContactChannels::DIRECT_EMAIL ) . '</a></div>'
 			. ContactChannels::social_links( 'chester', 'reader-author-socials' )
-			. '</section>'
-			. $this->author_dialog( $name, $copy['role'], $portrait, $contact );
-	}
-
-	/**
-	 * The personal panel and the compact Contact view it opens.
-	 *
-	 * @param string $name     Escaped WordPress author name.
-	 * @param string $role     The role from the article template.
-	 * @param string $portrait Author portrait URL.
-	 * @param string $contact  Localized Contact page URL.
-	 */
-	private function author_dialog( string $name, string $role, string $portrait, string $contact ): string {
-		$heading = esc_html__( 'What would you like to know?', 'linker-commerce' );
-		$view    = add_query_arg( Form::ARTICLE_VIEW, '1', $contact );
-		return '<dialog id="tv-blog-author-dialog" class="reader-author-dialog" aria-labelledby="tv-blog-author-dialog-title">'
-			. '<form method="dialog" class="reader-author-dialog-close"><button type="submit" aria-label="' . esc_attr__( 'Close', 'linker-commerce' ) . '">×</button></form>'
-			. '<div class="reader-author-dialog-profile">'
-			. '<img src="' . esc_url( $portrait ) . '" alt="" width="72" height="72" loading="lazy">'
-			. '<div><p class="reader-author-dialog-name">' . $name . '</p><p class="reader-author-dialog-role">' . esc_html( $role ) . '</p></div>'
-			. '<p class="reader-author-dialog-invite">' . esc_html__( 'Ask me a question or tell me what you’re working on.', 'linker-commerce' ) . '</p>'
-			. '</div>'
-			. '<div class="reader-author-dialog-content">'
-			. '<h2 id="tv-blog-author-dialog-title" tabindex="-1" autofocus>' . $heading . '</h2>'
-			. '<p>' . esc_html__( 'We reply within one business day.', 'linker-commerce' ) . '</p>'
-			. '<div class="reader-author-dialog-loading" role="status">' . esc_html__( 'Loading the form…', 'linker-commerce' ) . '</div>'
-			. '<a class="reader-author-dialog-fallback" href="' . esc_url( $contact . '#' . Form::ANCHOR ) . '" hidden>' . esc_html__( 'Open the contact form', 'linker-commerce' ) . '</a>'
-			. '<iframe class="reader-author-dialog-frame" title="' . esc_attr__( 'Contact form', 'linker-commerce' ) . '" data-src="' . esc_url( $view ) . '" hidden></iframe>'
-			. '</div></dialog>';
+			. '</section>';
 	}
 
 	/**

@@ -1,0 +1,264 @@
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { seedConsentCookies } from '../lib/consent';
+import {
+	applyTurnstileProfile,
+	instance,
+	REPO_ROOT,
+	wp,
+} from '../lib/instance';
+import { challengeRequests, waitForTurnstile } from '../lib/turnstile';
+
+const routes = {
+	en: [
+		'/',
+		'/product/saj-h2-10k-t3/',
+		'/products/',
+		'/eu-grid-compliance/zerez-id-nelev/',
+		'/contact/',
+	],
+	de: [
+		'/de/',
+		'/de/produkt/saj-h2-10k-t3/',
+		'/de/produkte/',
+		'/de/eu-netzkonformitaet/zerez-id-nelev/',
+		'/de/kontakt/',
+	],
+} as const;
+const fixture = join(REPO_ROOT, 'tests/e2e/fixtures/public-inquiry.php');
+const run = (...args: string[]) => wp(['eval-file', fixture, ...args]);
+
+for (const lang of ['en', 'de'] as const) {
+	const paths = routes[lang];
+	for (const [index, selector] of [
+		[0, '#tv-header-v2 .tv-header-cta:not(.tv-mobile-cta)'],
+		[1, '.pdp-purchase .pdp-btn-dark'],
+		[2, '.sf-card-actions [data-linker-direct-inquiry]'],
+		[3, '.lk-inquiry-handoff [data-linker-direct-inquiry]'],
+	] as const) {
+		test(
+			lang + ' opens an inline quote from ' + paths[index],
+			async ({ page, context }) => {
+				await seedConsentCookies(context);
+				await page.setViewportSize({ width: 1440, height: 900 });
+				const challenges = challengeRequests(page);
+				const sessions: string[] = [];
+				page.on('request', (req) => {
+					if (req.url().includes('/contact-session'))
+						sessions.push(req.method());
+				});
+				await page.goto(instance().url + paths[index]);
+				const entry = page.locator(selector).first();
+				await expect(entry).toBeVisible();
+				expect(challenges).toEqual([]);
+				expect(sessions).toEqual([]);
+				expect(
+					(await context.cookies()).map((cookie) => cookie.name)
+				).not.toContain('linker_public_browser');
+				const response = page.waitForResponse(
+					(res) =>
+						res.url().includes('/contact-session') &&
+						res.request().method() === 'POST'
+				);
+				await entry.click();
+				const binding = await response;
+				expect(binding.status()).toBe(200);
+				expect(binding.headers()['cache-control']).toContain(
+					'no-store'
+				);
+				expect(await binding.json()).toMatchObject({
+					loggedIn: false,
+					customer: null,
+				});
+				const dialog = page.locator('#lk-direct-inquiry-dialog');
+				await expect(dialog).toBeVisible();
+				await expect(
+					dialog.locator('[data-inq-tab="quote"]')
+				).toHaveText(
+					lang === 'de' ? /Schriftliches Angebot/ : /Written Quote/
+				);
+				await expect(
+					dialog.locator('[data-inq-tab="quote"]')
+				).toHaveAttribute('aria-selected', 'true');
+				const sku = await dialog
+					.locator('[data-inq-ctx-sku]')
+					.innerText();
+				await dialog.locator('[data-inq-tab="wa"]').click();
+				await dialog
+					.locator('[data-inq-qty]')
+					.selectOption({ index: 1 });
+				await dialog
+					.locator('[data-inq-grid]')
+					.selectOption({ index: 1 });
+				const preview = await dialog
+					.locator('[data-inq-wa-preview]')
+					.innerText();
+				const url = new URL(
+					(await dialog
+						.locator('[data-inq-wa-launch]')
+						.getAttribute('href'))!
+				);
+				expect(url.origin + url.pathname).toBe(
+					'https://wa.me/8613312892178'
+				);
+				expect(url.searchParams.get('text')).toBe(preview);
+				expect(preview).toContain('TOR Erzeuger');
+				if (index === 1 || index === 2) expect(preview).toContain(sku);
+				await page.keyboard.press('Escape');
+				await expect(dialog).not.toBeVisible();
+				await expect(entry).toBeFocused();
+				expect(sessions).toEqual(['POST']);
+			}
+		);
+	}
+
+	test(
+		lang + ' mobile product bar and both desks fit the public pages',
+		async ({ page, context }) => {
+			await seedConsentCookies(context);
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto(instance().url + paths[1]);
+			const bar = page.locator('.pdp-mobile-action');
+			await expect(bar).toBeVisible();
+			await expect(
+				bar.getByText('WhatsApp', { exact: false })
+			).toBeVisible();
+			await expect(
+				page.locator('.pdp-purchase .pdp-price')
+			).toBeVisible();
+			await bar.locator('[data-linker-direct-inquiry]').last().click();
+			await expect(
+				page.locator('#lk-direct-inquiry-dialog')
+			).toBeVisible();
+			expect(
+				await page.evaluate(
+					() =>
+						document.documentElement.scrollWidth - window.innerWidth
+				)
+			).toBe(0);
+			await page.keyboard.press('Escape');
+			await page.goto(instance().url + paths[4]);
+			await expect(
+				page.locator('#lk-floating-cta-template, .lk-mobile-cta-bar')
+			).toHaveCount(0);
+			for (const area of ['.linker-contact-rail', '#tv-footer-v2']) {
+				const desk = page.locator(area);
+				for (const channel of [
+					'+49 174 4276991',
+					'+86 133 1289 2178',
+					'sales@de-linker.com',
+					'chester@de-linker.com',
+				]) {
+					await expect(desk).toContainText(channel);
+				}
+			}
+		}
+	);
+}
+
+test('a pending customer receives the native receipt without leaving the product', async ({
+	context,
+	page,
+}) => {
+	const site = instance().url;
+	const name = 'cta-quote-' + randomUUID();
+	const email = name + '@example.test';
+	const password = randomUUID();
+	const id = wp([
+		'user',
+		'create',
+		name,
+		email,
+		'--role=customer',
+		'--first_name=Elena',
+		'--last_name=Beispiel',
+		'--user_pass=' + password,
+		'--porcelain',
+	]).trim();
+	try {
+		wp(['user', 'meta', 'update', id, 'linker_approval_status', 'pending']);
+		wp(['user', 'meta', 'update', id, 'billing_company', 'Beispiel GmbH']);
+		run('setup', email);
+		try {
+			await seedConsentCookies(context);
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await page.goto(site + '/de/mein-konto/');
+			await page.locator('#username').fill(email);
+			await page.locator('#password').fill(password);
+			await page.locator('[name=login][type=submit]').click();
+			await expect(page.locator('body')).toHaveClass(/\blogged-in\b/);
+			const challenges = challengeRequests(page);
+			const product = site + routes.de[1];
+			await page.goto(product);
+			await page.locator('.pdp-purchase .pdp-btn-dark').click();
+			const form = page.locator('[data-inq-form]');
+			await expect(form.locator('[name=name]')).toHaveValue(
+				'Elena Beispiel'
+			);
+			await expect(form.locator('[name=email]')).toHaveValue(email);
+			await expect(form.locator('[name=company]')).toHaveValue(
+				'Beispiel GmbH'
+			);
+			await form
+				.locator('[name=message]')
+				.fill('Bitte senden Sie mir ein Angebot für zwei Systeme.');
+			await form.locator('[name=consent]').check();
+			await form.locator('[type=submit]').click();
+			const receipt = page.locator('[data-inq-receipt]');
+			await expect(receipt).toBeVisible();
+			const { orders } = JSON.parse(run('read'));
+			expect(orders).toHaveLength(1);
+			expect(orders[0].customer).toBe(Number(id));
+			await expect(receipt).toContainText(String(orders[0].number));
+			await expect(
+				receipt.locator('[data-inq-continue]')
+			).toHaveAttribute(
+				'href',
+				/^https:\/\/wa\.me\/8613312892178\?text=/
+			);
+			expect(page.url()).toBe(product);
+			expect(challenges).toEqual([]);
+		} finally {
+			run('cleanup');
+		}
+	} finally {
+		wp(['user', 'delete', id, '--yes']);
+	}
+});
+
+test('a guest submits the written quote with the product, verification and a real receipt', async ({
+	context,
+	page,
+}) => {
+	const restore = applyTurnstileProfile();
+	const email = 'quote-' + randomUUID() + '@example.test';
+	try {
+		run('setup', email);
+		try {
+			await seedConsentCookies(context);
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await page.goto(instance().url + routes.en[1]);
+			await page.locator('.pdp-purchase .pdp-btn-dark').click();
+			const form = page.locator('[data-inq-form]');
+			await form.locator('[name=name]').fill('Alex Example');
+			await form.locator('[name=email]').fill(email);
+			await form.locator('[data-inq-scope]').first().click();
+			await form.locator('[name=consent]').check();
+			await waitForTurnstile(form);
+			await form.locator('[type=submit]').click();
+			await expect(page.locator('[data-inq-receipt]')).toBeVisible();
+			const { orders } = JSON.parse(run('read'));
+			expect(orders).toHaveLength(1);
+			expect(orders[0].source).toBe('contact');
+			expect(orders[0].customer).toBe(0);
+			await expect(page.locator('[data-inq-reference]')).toHaveText(
+				'#' + orders[0].number
+			);
+		} finally {
+			run('cleanup');
+		}
+	} finally {
+		restore();
+	}
+});

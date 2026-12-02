@@ -81,20 +81,28 @@ final class Shortcodes {
 	public function contact_link( $atts = array() ): string {
 		$attributes = shortcode_atts(
 			array(
-				'placement' => 'header',
+				'placement' => '',
 				'class'     => '',
 				'label'     => '',
 				'label_de'  => '',
 			),
 			(array) $atts
 		);
-		$classes    = '' !== trim( (string) $attributes['class'] )
+		$placement  = (string) $attributes['placement'];
+		if ( '' === $placement && '' === $attributes['class'] ) {
+			$placement = 'header';
+		}
+		$classes = '' !== trim( (string) $attributes['class'] )
 			? trim( (string) $attributes['class'] )
-			: ( 'mobile' === $attributes['placement'] ? 'tv-header-cta tv-mobile-cta' : 'tv-header-cta' );
-		$product    = function_exists( 'is_product' ) && is_product() ? wc_get_product( (int) get_the_ID() ) : false;
-		$url        = $product instanceof WC_Product ? PageUrls::product_contact( $product ) : self::contact_page_url();
-		$rel        = $product instanceof WC_Product ? ' rel="nofollow"' : '';
-		return '<a class="' . esc_attr( $classes ) . '" href="' . esc_url( $url ) . '"' . $rel . '>' . esc_html( self::contact_link_label( (string) $attributes['label'], (string) $attributes['label_de'] ) ) . '</a>';
+			: ( 'mobile' === $placement ? 'tv-header-cta tv-mobile-cta' : 'tv-header-cta' );
+		$product = function_exists( 'is_product' ) && is_product() ? wc_get_product( (int) get_queried_object_id() ) : false;
+		$url     = $product instanceof WC_Product ? PageUrls::product_contact( $product ) : self::contact_page_url();
+		$rel     = $product instanceof WC_Product ? ' rel="nofollow"' : '';
+		$data    = '' !== $placement ? DirectInquiryLink::attribute( DirectInquiryLink::context( $placement, $product instanceof WC_Product ? $product : null ) ) : '';
+		$label   = '' === $attributes['label'] && '' === $attributes['label_de'] && in_array( $placement, array( 'header', 'mobile' ), true )
+			? __( 'Get a quote', 'linker-commerce' )
+			: self::contact_link_label( (string) $attributes['label'], (string) $attributes['label_de'] );
+		return '<a class="' . esc_attr( $classes ) . '" href="' . esc_url( $url ) . '"' . $rel . $data . '>' . esc_html( $label ) . '</a>';
 	}
 
 	/**
@@ -157,24 +165,34 @@ final class Shortcodes {
 		$surface = trim( $surface, "\"\'\xE2\x80\x9C\xE2\x80\x9D" );
 		$surface = sanitize_html_class( $surface );
 		$copy    = self::invitation_copy();
+		if ( in_array( $surface, array( 'product', 'products', 'installer' ), true ) ) {
+			$copy[ $surface ] = array(
+				'eyebrow' => '',
+				'heading' => __( 'Discuss your project', 'linker-commerce' ),
+				'note'    => __( 'We reply within one business day.', 'linker-commerce' ),
+				'button'  => __( 'Request project quote', 'linker-commerce' ),
+			);
+		}
 		if ( ! isset( $copy[ $surface ] ) ) {
 			return '';
 		}
-		$row     = $copy[ $surface ];
-		$intent  = self::invitation_intent( $surface );
-		$email   = ( new Options() )->team_mailbox();
-		$context = $this->invitation_context( $intent );
-		$url     = (string) add_query_arg(
+		$row               = $copy[ $surface ];
+		$intent            = self::invitation_intent( $surface );
+		$email             = ( new Options() )->team_mailbox();
+		$context           = DirectInquiryLink::context( $surface );
+		$kind              = $context['product_id'] ? 'product' : ( 'article' === $surface ? 'article' : 'page' );
+		$context['intent'] = $intent;
+		$url               = (string) add_query_arg(
 			array(
 				'intent'    => $intent,
-				'kind'      => (string) $context['kind'],
+				'kind'      => $kind,
 				'title'     => rawurlencode( (string) $context['title'] ),
 				'source'    => rawurlencode( (string) $context['url'] ),
-				'source_id' => (int) $context['source_id'],
+				'source_id' => (int) get_queried_object_id(),
 			),
 			self::contact_page_url()
 		);
-		$classes = 'linker-contact-invitation linker-contact-' . $surface;
+		$classes           = 'linker-contact-invitation linker-contact-' . $surface;
 
 		$html  = '<section class="' . esc_attr( $classes ) . '">';
 		$html .= '<div>';
@@ -185,7 +203,7 @@ final class Shortcodes {
 		$html .= '<p>' . esc_html( $row['note'] ) . '</p>';
 		$html .= '</div>';
 		$html .= '<div class="linker-contact-invitation-actions">';
-		$html .= '<a class="linker-contact-primary" rel="nofollow" href="' . esc_url( $url ) . '" data-linker-contact="' . esc_attr( (string) wp_json_encode( $context ) ) . '">' . esc_html( $row['button'] ) . '</a>';
+		$html .= '<div class="lk-inquiry-actions">' . DirectInquiryLink::actions( $row['button'], $context, $url, 'linker-contact-primary' ) . '</div>';
 		$html .= '<a class="linker-contact-email" href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>';
 		$html .= '</div>';
 		return $html . '</section>';
@@ -198,33 +216,7 @@ final class Shortcodes {
 	 * @param string $surface A known surface.
 	 */
 	private static function invitation_intent( string $surface ): string {
-		return 'article' === $surface ? 'product' : 'project';
-	}
-
-	/**
-	 * The page the band sits on, so the request keeps that page as context.
-	 *
-	 * @param string $intent `project` or `product`.
-	 * @return array{kind: string, title: string, url: string, source_id: int, intent: string}
-	 */
-	private function invitation_context( string $intent ): array {
-		$id    = function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0;
-		$title = $id > 0 ? wp_strip_all_tags( (string) get_the_title( $id ) ) : '';
-		$url   = $id > 0 ? (string) get_permalink( $id ) : '';
-		$kind  = function_exists( 'is_singular' ) && is_singular( 'post' ) ? 'article' : 'page';
-		if ( '' === $title ) {
-			$title = 'Linker';
-		}
-		if ( '' === $url ) {
-			$url = PageUrls::home();
-		}
-		return array(
-			'kind'      => $kind,
-			'title'     => $title,
-			'url'       => $url,
-			'source_id' => $id,
-			'intent'    => $intent,
-		);
+		return in_array( $surface, array( 'article', 'products', 'product' ), true ) ? 'product' : 'project';
 	}
 
 	/**
@@ -247,7 +239,7 @@ final class Shortcodes {
 				'epc'        => array(
 					'eyebrow' => __( 'KONTAKT ZU LINKER', 'linker-commerce' ),
 					'heading' => __( 'Das Projekt vor dem vollständigen Briefing besprechen.', 'linker-commerce' ),
-					'note'    => __( 'Ihre Frage enthält den Bezug zu dieser Seite. Sie können ihn vor dem Senden entfernen.', 'linker-commerce' ),
+					'note'    => _x( 'We reply within one business day.', 'project desk subline', 'linker-commerce' ),
 					'button'  => __( 'EPC-Anforderung besprechen', 'linker-commerce' ),
 				),
 				'services'   => array(
@@ -280,7 +272,7 @@ final class Shortcodes {
 			'epc'        => array(
 				'eyebrow' => __( 'CONTACT LINKER', 'linker-commerce' ),
 				'heading' => __( 'Discuss the project before preparing the full brief.', 'linker-commerce' ),
-				'note'    => __( 'Your question includes this page as context. You can remove it before sending.', 'linker-commerce' ),
+				'note'    => __( 'We reply within one business day.', 'linker-commerce' ),
 				'button'  => __( 'Discuss an EPC requirement', 'linker-commerce' ),
 			),
 			'services'   => array(
@@ -378,6 +370,8 @@ final class Shortcodes {
 				'{{title}}'        => esc_html__( 'Your solution draft is empty.', 'linker-commerce' ),
 				'{{intro}}'        => esc_html__( 'Browse products and add them to your solution draft. You can send an inquiry without an account.', 'linker-commerce' ),
 				'{{inquiry-url}}'  => esc_url( wc_get_checkout_url() ),
+				'{{inquiry-data}}' => DirectInquiryLink::attribute( DirectInquiryLink::context( 'empty-draft' ) ),
+				'{{whatsapp}}'     => ContactChannels::link( __( 'Chat on WhatsApp ↗', 'linker-commerce' ), '', 'lk-wa-pill' ),
 				'{{inquiry}}'      => esc_html__( 'Send an inquiry', 'linker-commerce' ),
 				'{{products-url}}' => esc_url( false === $products ? '' : $products ),
 				'{{products}}'     => esc_html__( 'Browse products', 'linker-commerce' ),

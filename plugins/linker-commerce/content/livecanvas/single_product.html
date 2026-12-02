@@ -27,8 +27,8 @@
 				<div class="pdp-price">[linker_pdp_price]</div>
 				<dl class="pdp-spec-list">[linker_pdp_key_stats]</dl>
 				<div class="pdp-avail">[linker_pdp_availability]</div>
-				[linker_pdp_cta]
 				[linker_pdp_ask]
+				[linker_pdp_cta]
 				<details class="pdp-project-check" data-linker-project-product-context aria-label="Check this model for the project">
 					<summary><h2>Plan with [linker_pdp_model]</h2></summary>
 					<div class="pdp-project-check__body">
@@ -109,10 +109,11 @@
 		     products, 4 columns, wc-template-functions.php); the section,
 		     heading and card design come from .pdp-related in the WindPress
 		     volume. -->
+		<div class="pdp-block sf-container">[linker_contact_invitation surface="product"]</div>
 		<div class="pdp-block sf-container pdp-related">[lc_wc_related]</div>
 	</div>
 
-	<div class="pdp-mobile-action"><div class="pdp-price">[linker_pdp_price]</div>[linker_pdp_cta]</div>
+	<div class="pdp-mobile-action">[linker_pdp_ask placement="mobile"]</div>
 
 	<dialog id="pdp-image-viewer">
 		<button type="button" class="pdp-viewer-close" data-pdp-close-image aria-label="Close">&times;</button>

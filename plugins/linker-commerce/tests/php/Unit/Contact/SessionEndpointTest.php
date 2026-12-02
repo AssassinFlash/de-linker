@@ -56,6 +56,8 @@ final class SessionEndpointTest extends TestCase {
 					array(
 						'nonce'     => 'contact-token',
 						'requestId' => '12345678-1234-4567-89ab-cdef01234567',
+						'loggedIn'  => false,
+						'customer'  => null,
 					),
 					$result->get_data()
 				);

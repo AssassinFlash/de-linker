@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Protection;
 
+use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Protection\Outcome;
 use Linker\Commerce\Tests\TestCase;
 
@@ -158,23 +159,6 @@ final class OutcomeTest extends TestCase {
 	}
 
 	/**
-	 * The contact form's own states; a partition may only name one of them or
-	 * the refusal would render no sentence at all. The `default` arm renders
-	 * nothing, so a partition that named it would be silent.
-	 *
-	 * @return list<string>
-	 */
-	private function rendered_states(): array {
-		$source = (string) file_get_contents( dirname( __DIR__, 4 ) . '/includes/Contact/Form.php' );
-		$this->assertNotSame(
-			0,
-			preg_match_all( '/\n\t\t\t\'([a-z_]+)\'\s+=> \$this->notice\(/', $source, $states ),
-			'The contact form\'s state arms moved; the partition-to-sentence link cannot be proven.'
-		);
-		return $states[1];
-	}
-
-	/**
 	 * Every distinct capture of one pattern.
 	 *
 	 * @param string $pattern Regular expression.
@@ -200,9 +184,9 @@ final class OutcomeTest extends TestCase {
 
 	/** Each partition names a state the contact form renders. */
 	public function test_each_partition_names_a_rendered_contact_state(): void {
-		$rendered = $this->rendered_states();
+		$this->plain_text();
 		foreach ( Outcome::table() as $code => $row ) {
-			$this->assertContains( $row[1], $rendered, $code . ' names a state the form cannot render.' );
+			$this->assertNotSame( '', Form::status_message( $row[1] ), $code . ' names a state the form cannot render.' );
 		}
 	}
 

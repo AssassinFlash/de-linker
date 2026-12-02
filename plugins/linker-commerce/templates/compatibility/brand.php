@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 use Linker\Commerce\Presentation\ComplianceHubPage;
 use Linker\Commerce\Presentation\PageUrls;
+use Linker\Commerce\Presentation\DirectInquiryLink;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 ?>
 <div id="linker-compatibility-matrix" class="lk-matrix lk-matrix-shell lk-brand-compat" data-brand="<?php echo esc_attr( $brand ); ?>">
@@ -90,6 +91,7 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 		<?php endforeach; ?>
 	</section>
 	<footer class="lk-matrix-handoff">
+		<?php echo DirectInquiryLink::handoff( 'compatibility' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped quote and chat links. ?>
 		<?php if ( '' !== $archive ) : ?>
 			<a href="<?php echo esc_url( $archive ); ?>"><?php echo esc_html( $profile['name'] . ' · ' . __( 'Products', 'linker-commerce' ) ); ?></a>
 		<?php endif; ?>

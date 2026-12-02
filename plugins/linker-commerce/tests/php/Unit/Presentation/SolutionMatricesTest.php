@@ -38,6 +38,8 @@ final class SolutionMatricesTest extends TestCase {
 	 */
 	public function test_visible_tables_and_documents( string $lang ): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		WP_Mock::userFunction( 'determine_locale' )->andReturn( 'en' === $lang ? 'en_US' : 'de_DE_formal' );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturnUsing( static fn( string $slug ): \WP_Post => new \WP_Post( (object) array( 'ID' => 'faq-download' === $slug ? 1 : 2 ) ) );

@@ -11,10 +11,12 @@ const map={101:101,201:101,102:102,202:102,103:103,203:103,104:104,204:104,105:1
 
 function fixture(ids,{language='en',page=null,family=false}={}){
  const label=language==='de'?'Vergleichen':'Compare';
- const rows=[{id:201,compareId:101,name:'Modell A',compareLabel:'Vergleichen: Modell A'},{id:202,addToCartUrl:'/de/loesungsentwurf/?add-to-cart=202',compareId:102,name:'Modell B',compareLabel:'Vergleichen: Modell B'}];
+ const rows=[{id:201,compareId:101,name:'Modell A',compareLabel:'Vergleichen: Modell A'},{id:202,addToCartUrl:'/de/loesungsentwurf/?add-to-cart=202',compareId:102,name:'Modell B',quoteTitle:'Modell B',sku:'B-2',url:'/de/produkt/b/',image:'/b.webp',quoteUrl:'/de/kontakt/?product_id=202',whatsappUrl:'https://wa.me/8613312892178?text=Modell%20B%20B-2',compareLabel:'Vergleichen: Modell B'}];
  const markup=family?`<article data-linker-family-card data-compare-identities='${JSON.stringify(map)}'>
   <script type="application/json" data-linker-products>${JSON.stringify(rows)}</script>
   <button data-compare-product="101" aria-pressed="false" aria-label="Vergleichen: Modell A">${label}</button>
+  <a data-linker-direct-inquiry href="/de/kontakt/">Direktanfrage</a>
+  <a class="lk-wa-icon" href="https://wa.me/8613312892178">WhatsApp</a>
   <a data-card-atc hidden>Zum Lösungsentwurf hinzufügen</a>
   <details class="card-product-picker" open><button data-linker-select-product="202">Modell B</button><button data-linker-select-product="201">Modell A</button></details></article>`:
   `<section data-compare-identities='${JSON.stringify(map)}'>${[101,102,103,104,105].map(id=>`<button data-compare-product="${id}" aria-pressed="false">${label}</button>`).join('')}</section>`;
@@ -77,6 +79,19 @@ test('the family draft action follows the selected article and disappears for an
  win.document.querySelector('[data-linker-select-product="201"]').click();
  assert.equal(draft.hidden,true);
  assert.equal(draft.hasAttribute('href'),false);
+});
+
+test('the quote and chat entries both use the selected family member',()=>{
+ const win=fixture([],{language:'de',family:true});
+ win.document.querySelector('[data-linker-select-product="202"]').click();
+ const quote=win.document.querySelector('[data-linker-direct-inquiry]');
+ assert.deepEqual(JSON.parse(quote.dataset.linkerDirectInquiry),{
+  surface:'product-card',product_id:202,sku:'B-2',title:'Modell B',thumb_url:'/b.webp',url:'/de/produkt/b/'
+ });
+ assert.equal(quote.getAttribute('href'),'/de/kontakt/?product_id=202');
+ const chat=new URL(win.document.querySelector('.lk-wa-icon').href);
+ assert.equal(chat.pathname,'/8613312892178');
+ assert.equal(chat.searchParams.get('text'),'Modell B B-2');
 });
 
 test('the visible mobile comparison row follows the header through scroll and resize',()=>{

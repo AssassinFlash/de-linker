@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { test } from 'node:test';
+
+const { JSDOM } = createRequire( import.meta.url )( '../../../linker-tools/node_modules/jsdom' );
+const client = readFileSync( new URL( '../../assets/floating-inquiry.js', import.meta.url ), 'utf8' );
+const key = 'lk_proactive_inquiry_seen';
+
+function page( phone = false, seen = false ) {
+	const dom = new JSDOM( `<main id="linker-products"><input><button data-linker-direct-inquiry>Quote</button></main>
+		<dialog></dialog><template id="lk-floating-cta-template"><aside class="lk-glass-dock"></aside>
+		<aside class="lk-proactive-advisor" hidden><button data-inq-advisor-close>Close</button></aside>
+		<aside class="lk-mobile-cta-bar"></aside></template>`, { url: 'https://linker.test/products/', runScripts: 'outside-only' } );
+	const { window } = dom;
+	const { document } = window;
+	let age = 0;
+	let dwell;
+	window.matchMedia = () => ( { matches: phone } );
+	window.ResizeObserver = class { observe() {} };
+	window.performance.now = () => age;
+	window.setTimeout = ( callback ) => { dwell = callback; return 1; };
+	Object.defineProperty( document.documentElement, 'scrollHeight', { value: 2000 } );
+	window.innerHeight = 1000;
+	if ( seen ) window.sessionStorage.setItem( key, '1' );
+	window.eval( client );
+	document.dispatchEvent( new window.Event( 'DOMContentLoaded' ) );
+	return {
+		window, document,
+		advisor: document.querySelector( '.lk-proactive-advisor' ),
+		at( ms ) { age = ms; },
+		scroll( fraction ) { window.scrollY = fraction * 1000; window.dispatchEvent( new window.Event( 'scroll' ) ); },
+		exit() { document.dispatchEvent( new window.MouseEvent( 'mouseout', { clientY: 8, relatedTarget: null } ) ); },
+		dwell() { dwell(); },
+	};
+}
+
+test( 'the scroll trigger needs both 55% depth and 12 seconds and yields to an active field', () => {
+	const p = page();
+	try {
+		p.at( 11999 );
+		p.scroll( 0.55 );
+		assert.equal( p.advisor.hidden, true );
+		p.at( 12000 );
+		p.scroll( 0.54 );
+		p.dwell();
+		assert.equal( p.advisor.hidden, true );
+		p.document.querySelector( 'input' ).focus();
+		p.scroll( 0.55 );
+		assert.equal( p.advisor.hidden, true );
+		p.document.activeElement.blur();
+		p.scroll( 0.55 );
+		assert.equal( p.advisor.hidden, false );
+		assert.equal( p.window.sessionStorage.getItem( key ), '1' );
+		p.advisor.querySelector( 'button' ).click();
+		p.exit();
+		assert.equal( p.advisor.hidden, true );
+	} finally { p.window.close(); }
+} );
+
+test( 'top exit respects six seconds, an open dialog, mobile and an already engaged session', () => {
+	for ( const [ phone, seen ] of [ [ false, false ], [ true, false ], [ false, true ] ] ) {
+		const p = page( phone, seen );
+		try {
+			p.at( 5999 );
+			p.exit();
+			assert.equal( p.advisor.hidden, true );
+			p.at( 6000 );
+			const dialog = p.document.querySelector( 'dialog' );
+			dialog.open = true;
+			p.exit();
+			assert.equal( p.advisor.hidden, true );
+			dialog.open = false;
+			p.exit();
+			assert.equal( p.advisor.hidden, phone || seen );
+		} finally { p.window.close(); }
+	}
+} );
+
+test( 'an earlier quote click suppresses the prompt on the same page and subsequent visits', () => {
+	const p = page();
+	try {
+		p.document.querySelector( '[data-linker-direct-inquiry]' ).click();
+		p.at( 13000 );
+		p.scroll( 0.8 );
+		assert.equal( p.window.sessionStorage.getItem( key ), '1' );
+		assert.equal( p.advisor.hidden, true );
+	} finally { p.window.close(); }
+} );

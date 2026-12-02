@@ -381,6 +381,24 @@ body #service-redesign a:is(.lk-btn-primary, .lk-btn-secondary, .linker-contact-
 	transition-property: border-color, box-shadow;
 }
 
+#installer-journal .lk-bottom-cta .lk-cta-actions .lk-quote-pill {
+	background: #11261e;
+	border-color: #11261e;
+	color: #fff;
+}
+
+#installer-journal .lk-bottom-cta .lk-cta-actions .lk-wa-pill {
+	background: #168a4c;
+	border-color: #168a4c;
+	color: #fff;
+}
+
+#installer-journal .lk-bottom-cta .lk-cta-actions > .lk-btn-outline {
+	background: #fff;
+	border-color: #ccdcd2;
+	color: #11261e;
+}
+
 #installer-journal .lk-bottom-cta .lk-cta-actions > a:focus-visible {
 	outline: var(--proto-focus-ring);
 	outline-offset: var(--proto-focus-offset);

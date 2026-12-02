@@ -154,17 +154,17 @@ final class OrderAttribution {
 	/**
 	 * Accept only the coarse source measurements offered by the submitting form.
 	 *
-	 * @param WC_Order $order   Customer inquiry.
-	 * @param bool     $consent Current statistics permission.
+	 * @param WC_Order            $order     Customer inquiry.
+	 * @param bool                $consent   Current statistics permission.
+	 * @param array<string,mixed> $submitted Unslashed form values.
 	 */
-	private static function apply_touchpoints( WC_Order $order, bool $consent ): void {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The intake validates the request; each attribution field is checked below.
-		$posted = static function ( string $key ): string {
-			$value = wp_unslash( $_POST[ $key ] ?? '' );
+	private static function apply_touchpoints( WC_Order $order, bool $consent, array $submitted ): void {
+		$posted = static function ( string $key ) use ( $submitted ): string {
+			$value = $submitted[ $key ] ?? '';
 			return is_string( $value ) ? trim( $value ) : '';
 		};
-		$raw    = $consent && is_string( $_COOKIE['lk_ft'] ?? null ) ? wp_unslash( $_COOKIE['lk_ft'] ) : '';
-		// phpcs:enable
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each first-touch field is validated below.
+		$raw     = $consent && is_string( $_COOKIE['lk_ft'] ?? null ) ? wp_unslash( $_COOKIE['lk_ft'] ) : '';
 		$stored  = '' === $raw ? array() : json_decode( $raw, true );
 		$keys    = array(
 			'source'      => 's',
@@ -310,16 +310,19 @@ final class OrderAttribution {
 	/**
 	 * Replace any attribution on a resumed order with this consented submission.
 	 *
-	 * @param WC_Order $order Native public inquiry, before its first save.
+	 * @param WC_Order                 $order     Native public inquiry, before its first save.
+	 * @param array<string,mixed>|null $submitted Unslashed form values, or the native POST when omitted.
 	 */
-	public static function apply_to_order( WC_Order $order ): void {
+	public static function apply_to_order( WC_Order $order, ?array $submitted = null ): void {
 		foreach ( $order->get_meta_data() as $meta ) {
 			if ( str_starts_with( (string) $meta->key, '_wc_order_attribution_' ) ) {
 				$order->delete_meta_data( $meta->key );
 			}
 		}
-		$consent = self::tracking_allowed();
-		self::apply_touchpoints( $order, $consent );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public handlers verify the request; each attribution field is validated below.
+		$submitted ??= wp_unslash( $_POST );
+		$consent     = self::tracking_allowed();
+		self::apply_touchpoints( $order, $consent, $submitted );
 		if ( ! $consent ) {
 			return;
 		}
@@ -327,8 +330,7 @@ final class OrderAttribution {
 		$values = array();
 		foreach ( self::SOURCES as $fields ) {
 			foreach ( $fields as $field ) {
-				// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Public handlers validate the submission. clean() only accepts scalar text.
-				$value = self::clean( $field, wp_unslash( $_POST[ 'wc_order_attribution_' . $field ] ?? '' ) );
+				$value = self::clean( $field, $submitted[ 'wc_order_attribution_' . $field ] ?? '' );
 				if ( '' !== $value ) {
 					$values[ $field ] = $value;
 				}

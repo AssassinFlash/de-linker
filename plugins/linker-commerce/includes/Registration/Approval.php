@@ -233,6 +233,12 @@ final class Approval {
 						// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- the hook name is this class's own constant, prefixed linker_commerce_, documented above.
 						do_action( self::CHANGED_ACTION, $user_id, $previous, $status, $reason );
 					}
+					// A reader can repopulate user_meta with the previous status until the transaction commits.
+					\Linker\Commerce\Mail\NativeTransaction::after_commit(
+						static function () use ( $user_id ): void {
+							wp_cache_delete( $user_id, 'user_meta' );
+						}
+					);
 					return true;
 				}
 			);

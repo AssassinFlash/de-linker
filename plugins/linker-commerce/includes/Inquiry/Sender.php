@@ -39,6 +39,13 @@ final class Sender {
 	public const SUMMARY_META = '_linker_genie_summary';
 
 	/**
+	 * The submitting browser's attribution can arrive in a REST or native form body.
+	 *
+	 * @param array<string,mixed>|null $submitted Unslashed form values.
+	 */
+	public function __construct( private readonly ?array $submitted = null ) {}
+
+	/**
 	 * Sends validated details with the current solution draft.
 	 * Products, prices and customer identity always come from Woo's session.
 	 *
@@ -295,7 +302,7 @@ final class Sender {
 	 * @param array<string, mixed> $context Trusted related Genie conversation/page.
 	 */
 	private function prepare( WC_Order $order, Submission $details, string $source, array $context = array() ): void {
-		OrderAttribution::apply_to_order( $order );
+		OrderAttribution::apply_to_order( $order, $this->submitted );
 		$order->set_payment_method_title( '' );
 		$order->update_meta_data( OrderLocale::META, $details->locale );
 		$order->update_meta_data( '_linker_inquiry_source', $source );

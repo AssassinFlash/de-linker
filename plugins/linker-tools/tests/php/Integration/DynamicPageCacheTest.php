@@ -104,7 +104,8 @@ final class DynamicPageCacheTest extends TestCase {
 		$this->assertStringNotContainsString( 'no-store', $first['header'], $home );
 		$this->assertStringNotContainsString( 'no-cache', $product_page['header'], $product );
 		foreach ( array( $first, $second, $product_page ) as $document ) {
-			$this->assertSame( '', $this->attr( $document['body'], 'data-rest-nonce' ) );
+			$this->assertStringContainsString( 'data-linker-app="genie"', $document['body'] );
+			$this->assertStringNotContainsString( 'data-rest-nonce=', $document['body'] );
 			$this->assertStringNotContainsString( 'data-genie-nonce-url=', $document['body'] );
 			$this->assertStringNotContainsString( 'admin-ajax.php?action=rest-nonce', $document['body'] );
 		}
@@ -188,19 +189,5 @@ final class DynamicPageCacheTest extends TestCase {
 			'header'  => is_array( $header ) ? implode( ', ', $header ) : (string) $header,
 			'body'    => (string) wp_remote_retrieve_body( $response ),
 		);
-	}
-
-	/**
-	 * One dock attribute.
-	 *
-	 * @param string $html Front-end HTML.
-	 * @param string $name Attribute name.
-	 */
-	private function attr( string $html, string $name ): string {
-		$found = preg_match( '/\s' . preg_quote( $name, '/' ) . '="([^"]*)"/', $html, $matches );
-		if ( 1 !== $found ) {
-			$this->fail( $name );
-		}
-		return $matches[1];
 	}
 }
