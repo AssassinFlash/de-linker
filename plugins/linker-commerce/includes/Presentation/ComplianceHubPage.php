@@ -113,7 +113,7 @@ final class ComplianceHubPage {
 		}
 		$html .= '</ol></section>';
 		foreach ( $hub['tables'] as $table ) {
-			$html .= self::table( $table );
+			$html .= self::table( $table, $hub['models'] );
 		}
 		$html .= '<details class="lk-ch-checklist"><summary>' . esc_html( $de ? 'Prüfliste vor der Inbetriebnahme' : 'Pre-commissioning checklist' ) . '</summary><ul>';
 		foreach ( $hub['checklist'] as $check ) {
@@ -145,9 +145,10 @@ final class ComplianceHubPage {
 	/**
 	 * Semantic, keyboard-scrollable engineering table.
 	 *
-	 * @param array<string,mixed> $table Table copy and cell rows.
+	 * @param array<string,mixed>       $table  Table copy and cell rows.
+	 * @param list<array<string,mixed>> $models Published models referenced in this guide.
 	 */
-	private static function table( array $table ): string {
+	private static function table( array $table, array $models ): string {
 		$id   = 'lk-ch-' . $table['table_id'];
 		$html = '<section class="lk-ch-table-section" aria-labelledby="' . esc_attr( $id ) . '"><h2 id="' . esc_attr( $id ) . '">' . esc_html( $table['title'] ) . '</h2><div class="lk-ch-table-card"><div class="lk-ch-table-scroll" role="region" aria-labelledby="' . esc_attr( $id ) . '" tabindex="0"><table><thead><tr>';
 		foreach ( $table['columns'] as $col ) {
@@ -158,7 +159,10 @@ final class ComplianceHubPage {
 			$html .= '<tr>';
 			foreach ( $row as $i => $text ) {
 				if ( 0 === $i ) {
-					$html .= '<th scope="row">' . esc_html( $text ) . '</th>';
+					// Threshold rows name the equipment in their second column; the other tables name it in the row header.
+					$equipment = 'vde_threshold_matched_models' === $table['table_id'] ? $row[1] : $text;
+					$thumb     = self::row_thumbnail( $equipment, $models );
+					$html     .= '<th scope="row">' . ( '' === $thumb ? esc_html( $text ) : '<span class="lk-ch-table-model">' . $thumb . '<span>' . esc_html( $text ) . '</span></span>' ) . '</th>';
 					continue;
 				}
 				$status  = ComplianceHubs::classify_status( $text );
@@ -168,6 +172,35 @@ final class ComplianceHubPage {
 			$html .= '</tr>';
 		}
 		return $html . '</tbody></table></div></div></section>';
+	}
+
+	/**
+	 * Match an exact nameplate first, then a named family to one of this guide's actual models.
+	 *
+	 * @param string                    $label  Model or series cell.
+	 * @param list<array<string,mixed>> $models Released equipment in editorial order.
+	 */
+	private static function row_thumbnail( string $label, array $models ): string {
+		$representative = '';
+		preg_match_all( '/\b[A-Z]{2,}\d*(?:-[A-Z0-9]+)*\b/', $label, $series );
+		foreach ( $models as $model ) {
+			if ( '' === $model['thumb_url'] ) {
+				continue;
+			}
+			if ( false !== stripos( $label, $model['model'] ) ) {
+				$representative = $model['thumb_url'];
+				break;
+			}
+			if ( '' === $representative ) {
+				foreach ( $series[0] as $family ) {
+					if ( str_starts_with( $model['model'] . '-', $family . '-' ) || str_contains( '-' . $model['model'] . '-', '-' . $family . '-' ) ) {
+						$representative = $model['thumb_url'];
+						break;
+					}
+				}
+			}
+		}
+		return '' === $representative ? '' : '<img class="lk-ch-row-thumb" src="' . esc_url( $representative ) . '" alt="" width="40" height="40" loading="lazy" decoding="async">';
 	}
 
 	/**
@@ -194,7 +227,11 @@ final class ComplianceHubPage {
 		);
 		$html   = '<section><h2>' . esc_html( $de ? 'Zugehörige Modelle' : 'Referenced models' ) . '</h2><div class="lk-ch-models">';
 		foreach ( $hub['models'] as $model ) {
-			$html .= '<article><div class="lk-ch-photo"><img src="' . esc_url( $model['thumb_url'] ) . '" alt="' . esc_attr( $model['title'] ) . '" loading="lazy" width="80" height="80"></div><div><small>' . esc_html( $model['brand'] ) . '</small> <a href="' . esc_url( $model['url'] ) . '">' . esc_html( $model['model'] ) . '</a>';
+			$html .= '<article>';
+			if ( '' !== $model['thumb_url'] ) {
+				$html .= '<div class="lk-ch-photo"><img src="' . esc_url( $model['thumb_url'] ) . '" alt="" width="80" height="80" loading="lazy" decoding="async"></div>';
+			}
+			$html .= '<div><small>' . esc_html( $model['brand'] ) . '</small> <a class="lk-model-card-link" href="' . esc_url( $model['url'] ) . '">' . esc_html( $model['model'] ) . '</a>';
 			if ( '' !== $model['rating'] ) {
 				$html .= ' <span class="lk-ch-rating">' . esc_html( $model['rating'] ) . '</span>';
 			}
@@ -203,7 +240,7 @@ final class ComplianceHubPage {
 				$state = 'blocked_de' === $model['status'] ? 'blocked' : ( 'hosted_vde' === $model['status'] ? 'verified' : 'caution' );
 				$html .= '<span class="lk-ch-status ' . esc_attr( $state ) . '"><i aria-hidden="true"></i>' . esc_html( $labels[ $model['status'] ] ) . '</span>';
 			}
-			$html .= '</article>';
+			$html .= '<div class="lk-ch-model-actions">' . DirectInquiryLink::compact_actions( $model['context'] ) . '</div></article>';
 		}
 		$html .= '</div></section><section><h2>' . esc_html( $de ? 'Hinterlegte Herstellerunterlagen' : 'Hosted manufacturer documents' ) . '</h2><div class="lk-ch-pdfs">';
 		foreach ( $hub['pdfs'] as $pdf ) {

@@ -593,9 +593,10 @@ body .lk-quote-pill, body .lk-wa-pill {
 }
 .lk-inq-body .lk-inq-wa, body .lk-wa-pill { background: #168a4c; }
 /* LiveCanvas page roots inherit link ink for reading. Keep the action labels on their own fills. */
-:is(#tv-storefront-pdp, #linker-products) a.lk-quote-pill,
+:is(#tv-storefront-pdp, #linker-products, #linker-compliance-hub, #linker-compatibility-matrix, #engineering-matrices, .lk-inquiry-actions) a.lk-quote-pill,
 :is(#tv-storefront-pdp, #linker-products, #tv-storefront-cart, #home-a, #tv-cp-page-v1, #linker-expert-profile,
-	#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, #tv-solutions-developers-v1, #installer-journal, #service-redesign) a.lk-wa-pill {
+	#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, #tv-solutions-developers-v1, #installer-journal, #service-redesign,
+	#linker-compliance-hub, #linker-compatibility-matrix, #engineering-matrices, .lk-inquiry-actions) a.lk-wa-pill {
 	color: #fff;
 	text-decoration: none;
 }
@@ -726,17 +727,40 @@ body:is(.product-filter-open, [data-lk-inquiry-covered], :has(dialog[open], .cky
 	pointer-events: none;
 }
 
-.lk-inquiry-handoff.lk-inquiry-actions {
+.lk-inquiry-handoff {
 	flex: 1 0 100%;
+	display: grid;
+	grid-template-columns: minmax(0, 1.3fr) auto;
+	align-items: center;
+	gap: 20px 32px;
 	box-sizing: border-box;
 	width: 100%;
-	padding: clamp(18px, 3vw, 32px);
+	padding: 28px 32px;
 	border: 1px solid #137a54;
 	border-radius: 18px;
 	background: #0e261d;
+	color: #fff;
 }
-.lk-inquiry-handoff.lk-inquiry-actions .lk-quote-pill { background: #fff; color: #091712; text-decoration: none; }
-.lk-inquiry-handoff.lk-inquiry-actions .lk-wa-pill { color: #fff; text-decoration: none; }
+.lk-handoff-copy small { color: #2fd07c; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+:is(#linker-compliance-hub, #linker-compatibility-matrix) .lk-handoff-copy h2 {
+	margin: 6px 0 9px;
+	color: white;
+	font: 400 clamp(1.5rem, 2.5vw, 2rem)/1.16 var(--proto-font-editorial);
+}
+.lk-handoff-copy p { margin: 0; color: #eef3f0; font: 400 14px/1.5 var(--proto-font-sans); }
+:is(#linker-compliance-hub, #linker-compatibility-matrix) .lk-inquiry-handoff a.lk-quote-pill { background: #fff; color: #091712; }
+:is(#linker-compliance-hub, #linker-compatibility-matrix) .lk-inquiry-handoff a.lk-quote-pill:hover { background: #eef3f0; }
+:is(#linker-compliance-hub, #linker-compatibility-matrix, .lk-inquiry-actions) a.lk-wa-pill { background: #189251; color: #fff; }
+:is(#linker-compliance-hub, #linker-compatibility-matrix, .lk-inquiry-actions) a.lk-wa-pill:hover { background: #137a54; }
+body .lk-quote-pill--sm, body .lk-quote-pill--xs { min-height: 44px; padding: 6px 12px; font-size: .8125rem; }
+body .lk-wa-icon { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; }
+@media (max-width: 960px) {
+	.lk-inquiry-handoff { grid-template-columns: minmax(0, 1fr); padding: 24px; }
+}
+@media (max-width: 480px) {
+	.lk-inquiry-handoff { padding: 20px; }
+	.lk-inquiry-handoff .lk-inquiry-actions > a { flex: 1 1 0; min-width: 0; padding-inline: 9px; }
+}
 
 .linker-contact-invitation-actions .lk-inquiry-actions {
 	display: grid;

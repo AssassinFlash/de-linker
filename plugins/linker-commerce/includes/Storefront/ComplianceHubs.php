@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
+use Linker\Commerce\Presentation\DirectInquiryLink;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\Publication;
@@ -173,7 +174,7 @@ final class ComplianceHubs {
 	 * @param string[]            $codes Model codes in editorial order.
 	 * @param string              $lang Page language.
 	 * @param array<string,mixed> $manifest Current publication.
-	 * @return list<array<string,string>>
+	 * @return list<array<string,mixed>>
 	 */
 	public static function resolve_models( array $codes, string $lang, array $manifest ): array {
 		$index = array();
@@ -194,13 +195,15 @@ final class ComplianceHubs {
 			if ( is_float( $facts->nominal_kwh ) ) {
 				$rating .= ( '' !== $rating ? ' / ' : '' ) . $facts->nominal_kwh . ' kWh';
 			}
+			$context  = DirectInquiryLink::context( 'compliance-model', $item );
 			$models[] = array(
+				'context'   => $context,
 				'model'     => $code,
-				'title'     => $item->get_name(),
+				'title'     => $context['title'],
 				'brand'     => $record['brand'],
-				'sku'       => $item->get_sku(),
-				'url'       => (string) get_permalink( $id ),
-				'thumb_url' => (string) wp_get_attachment_image_url( (int) $item->get_image_id(), 'woocommerce_thumbnail' ),
+				'sku'       => $context['sku'],
+				'url'       => $context['url'],
+				'thumb_url' => $context['thumb_url'],
 				'rating'    => 'de' === $lang ? str_replace( '.', ',', $rating ) : $rating,
 				'status'    => self::model_status( $code ),
 			);
