@@ -10,7 +10,10 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\SolutionMatrices;
+use Linker\Commerce\Storefront\AgentMarkdown;
 use Linker\Commerce\Tests\TestCase;
+use Mockery;
+use WC_Product;
 use WP_Mock;
 
 /**
@@ -52,6 +55,34 @@ final class SolutionMatricesTest extends TestCase {
 				4 => '/de/produkte-vergleichen/',
 			)[ $id ]
 		);
+		WP_Mock::passthruFunction( 'strip_shortcodes' );
+		WP_Mock::userFunction( 'esc_attr' )->andReturnUsing( static fn( string $text ): string => htmlspecialchars( $text, ENT_QUOTES ) );
+		WP_Mock::userFunction( 'wc_get_product_id_by_sku' )->andReturnUsing( static fn( string $sku ): int => 'DLK-GOODWE-GW60KSTSG10' === $sku ? 801 : 0 );
+		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturn( 'publish' );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturn( '' );
+		$product = Mockery::mock( WC_Product::class );
+		$product->allows( 'get_id' )->andReturn( 803 );
+		$product->allows( 'get_name' )->andReturn( 'GoodWe GW60K-STS-G10' );
+		$product->allows( 'get_sku' )->andReturn( 'DLK-GOODWE-GW60KSTSG10' );
+		$product->allows( 'get_permalink' )->andReturn( 'de' === $lang ? '/de/produkt/gw60k/' : '/product/gw60k/' );
+		$product->allows( 'get_image_id' )->andReturn( 900 );
+		$product->allows( 'get_catalog_visibility' )->andReturn( 'visible' );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 803 )->andReturn( $product );
+		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->with( 900, 'woocommerce_thumbnail' )->andReturn( '/uploads/gw60k.jpg' );
+		WP_Mock::userFunction( 'get_the_post_thumbnail' )->with(
+			803,
+			'woocommerce_thumbnail',
+			array(
+				'alt'      => '',
+				'loading'  => 'lazy',
+				'decoding' => 'async',
+			)
+		)
+			->andReturn( '<img src="/uploads/gw60k.jpg" alt="" loading="lazy" decoding="async">' );
 		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
 		foreach ( array(
 			'hub'         => 1,
@@ -70,6 +101,13 @@ final class SolutionMatricesTest extends TestCase {
 				self::assertStringContainsString( 'GW60K-STS-G10', $html );
 				self::assertStringContainsString( '30 kW / 63 A', $html );
 				self::assertStringContainsString( 'lk-sol-port-limit', $html );
+				self::assertStringContainsString( 'class="lk-sol-columns-5"', $html );
+				self::assertStringContainsString( 'class="lk-sol-columns-4"', $html );
+				self::assertStringContainsString( 'aria-hidden="true">01', $html );
+				self::assertStringContainsString( '<span class="lk-sol-row-thumb"><img src="/uploads/gw60k.jpg" alt="" loading="lazy" decoding="async">', $html );
+				$markdown = ( new AgentMarkdown() )->html_to_markdown( null, $html );
+				self::assertStringContainsString( '[GoodWe GW60K-STS-G10](' . $product->get_permalink() . ')', $markdown );
+				self::assertDoesNotMatchRegularExpression( '~\| 0[1-9] |\| Quote|\]\(/uploads/gw60k.jpg|\[Quote\]~', $markdown );
 			}
 		}
 	}

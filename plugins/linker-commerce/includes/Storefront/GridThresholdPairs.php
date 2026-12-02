@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
-use Linker\Commerce\Products\Publication;
+use Linker\Commerce\Presentation\ProductThumbnail;
 
 /** Electrical values describe the individual unit at the grid terminals. */
 final class GridThresholdPairs {
@@ -83,9 +83,9 @@ final class GridThresholdPairs {
 		if ( null === $current ) {
 			return '';
 		}
-		$id = (int) wc_get_product_id_by_sku( $current[4] );
-		$id = $id && function_exists( 'pll_get_post' ) ? (int) pll_get_post( $id, $lang ) : $id;
-		if ( ! $id || ! Publication::published_ids( array( $id ) ) ) {
+		$ids = SolutionProducts::localized_ids( array( $sku, $current[4] ), $lang );
+		$id  = $ids[ $current[4] ] ?? 0;
+		if ( ! $id ) {
 			return '';
 		}
 		$url = get_permalink( $id );
@@ -107,18 +107,19 @@ final class GridThresholdPairs {
 			'etr'     => $de ? 'Max. netzparallele Wirkleistung' : 'Maximum on-grid active power',
 			default   => $de ? 'Abstand zu 30 kVA (Einzelgerät)' : 'Difference from 30 kVA (one unit)',
 		};
-		$rows = array(
+		$rows          = array(
 			array( $de ? 'Max. Scheinleistung am Netz' : 'Maximum apparent power to grid', $current[1] . ' kVA', $twin[1] . ' kVA' ),
 			array( $de ? 'Max. Netzstrom bei 400 V' : 'Maximum grid current at 400 V', $current[2] . ' A', $twin[2] . ' A' ),
 			array( $limit, $current[3], $twin[3] ),
 			array( $fit, $current[6], $twin[6] ),
 		);
-		$html = '<section class="lk-grid-threshold sf-container" aria-labelledby="lk-gt-heading"><p class="pdp-kicker">'
+		$current_image = isset( $ids[ $sku ] ) ? ProductThumbnail::render( $ids[ $sku ], 'pdp-pairing-media' ) : '';
+		$html          = '<section class="lk-grid-threshold sf-container" aria-labelledby="lk-gt-heading"><p class="pdp-kicker">'
 			. ( $de ? 'Modellvergleich' : 'Model comparison' ) . '</p><h2 id="lk-gt-heading" class="pdp-section-title">'
 			. ( $de ? 'Netzanschluss-Schwellenwert im Vergleich' : 'Grid-Threshold Selection Note' ) . '</h2><p>' . esc_html( self::NOTES[ $topic ][ (int) $de ] )
 			. '</p><div class="lk-grid-threshold-scroll"><table class="lk-grid-threshold-table"><thead><tr><th scope="col">'
 			. ( $de ? 'Datenblattwert' : 'Datasheet rating' ) . '</th><th scope="col" class="lk-gt-current"><small>' . ( $de ? 'Dieses Modell' : 'Current model' ) . '</small> '
-			. esc_html( $current[0] ) . '</th><th scope="col">' . esc_html( $twin[0] ) . '</th></tr></thead><tbody>';
+			. $current_image . esc_html( $current[0] ) . '</th><th scope="col">' . ProductThumbnail::render( $id, 'pdp-pairing-media' ) . esc_html( $twin[0] ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as list( $label, $a, $b ) ) {
 			$html .= '<tr><th scope="row">' . esc_html( $label ) . '</th><td class="lk-gt-current" data-label="' . esc_attr( $current[0] ) . '">' . esc_html( $de ? str_replace( '.', ',', $a ) : $a )
 				. '</td><td data-label="' . esc_attr( $twin[0] ) . '">' . esc_html( $de ? str_replace( '.', ',', $b ) : $b ) . '</td></tr>';

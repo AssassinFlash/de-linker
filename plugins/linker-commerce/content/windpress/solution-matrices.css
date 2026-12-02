@@ -4,21 +4,24 @@
 	max-width: none;
 	margin-inline: auto;
 	padding-block: clamp(48px, 7vw, 96px);
-	color: #15352f;
+	color: #11261e;
 	font-family: var(--proto-font-sans, "Plus Jakarta Sans", sans-serif);
 	font-variant-numeric: tabular-nums;
 	scroll-margin-top: calc(var(--lk-header-h, 80px) + 24px);
 }
 .lk-sol-matrix + .lk-sol-matrix { margin-block-start: clamp(48px, 7vw, 88px); }
-.lk-sol-matrices .lk-sol-matrix h2, .lk-sol-utility-faq h2 {
+#engineering-matrices.lk-sol-matrices .lk-sol-matrix h2,
+:is(#tv-utility-page-v1, body) .lk-sol-utility-faq h2 {
 	max-width: 40ch;
-	margin: 0 0 12px;
+	margin: 0 0 16px;
 	font: 600 clamp(1.45rem, 3vw, 2.25rem)/1.18 var(--proto-font-sans, "Plus Jakarta Sans", sans-serif);
 	letter-spacing: -.025em;
-	color: #15352f;
+	color: #11261e;
 	text-wrap: balance;
 }
-.lk-sol-matrix > p { max-width: 68ch; margin: 0 0 24px; line-height: 1.6; color: #334e46; }
+#engineering-matrices.lk-sol-matrices .lk-sol-matrix > p { max-width: 68ch; margin: 0 0 28px; line-height: 1.62; color: #11261e; }
+:is(#tv-utility-page-v1, body) .lk-sol-utility-faq h2 { margin-bottom: 20px; }
+:is(#tv-utility-page-v1, body) .lk-sol-utility-faq > details { margin-top: 8px; }
 .lk-sol-table-frame { position: relative; }
 .lk-sol-table-scroll {
 	max-width: 100%;
@@ -29,33 +32,59 @@
 	box-shadow: 0 8px 28px rgb(21 53 47 / 5%);
 }
 .lk-sol-matrix table { width: 100%; min-width: 950px; margin: 0; border-collapse: separate; border-spacing: 0; table-layout: fixed; text-align: start; }
-.lk-sol-matrix th, .lk-sol-matrix td { padding: 16px; vertical-align: top; border: 0; border-block-end: 1px solid #d7dde4; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.55; }
-.lk-sol-matrix thead th { background: #15352f; color: #fff; font-weight: 600; }
-.lk-sol-matrix tbody th { color: #15352f; font-weight: 600; }
-.lk-sol-matrix tbody td { color: #344e46; }
+:is(#engineering-matrices, .lk-sol-matrices) .lk-sol-matrix :is(th, td) { text-align: start; padding: 16px 18px; vertical-align: middle; border: 0; border-block-end: 1px solid #d7dde4; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.55; }
+.lk-sol-columns-5 col:nth-child(1) { width: 24%; }
+.lk-sol-columns-5 col:nth-child(2) { width: 19%; }
+.lk-sol-columns-5 col:nth-child(3) { width: 22%; }
+.lk-sol-columns-5 col:nth-child(4) { width: 15%; }
+.lk-sol-columns-5 col:nth-child(5) { width: 20%; }
+.lk-sol-columns-4 col:nth-child(1) { width: 26%; }
+.lk-sol-columns-4 col:nth-child(2) { width: 24%; }
+.lk-sol-columns-4 col:nth-child(n+3) { width: 25%; }
+.lk-sol-row-label { display: block; margin-top: 8px; }
+.lk-sol-row-model { display: flex; gap: 10px; align-items: center; margin-block: 8px; }
+.lk-sol-row-thumb {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	padding: 3px;
+	border: 1px solid rgba(9, 23, 18, .12);
+	border-radius: 10px;
+	background: #fff;
+}
+#engineering-matrices .lk-quote-pill--xs { min-height: 44px; padding: 6px 14px; font-size: 13px; }
+.lk-sol-matrix thead th { background: #11261e; color: #fff; font-weight: 600; }
+.lk-sol-matrix tbody th { color: #11261e; font-weight: 600; }
+.lk-sol-matrix tbody td { color: #11261e; }
 .lk-sol-matrix tbody tr > * { background: #fff; }
-.lk-sol-matrix tbody tr:nth-child(even) > * { background: #f6f8fa; }
+.lk-sol-matrix tbody tr:nth-child(even) > * { background: #f5f7f6; }
 .lk-sol-matrix tbody tr:last-child > * { border-block-end: 0; }
-.lk-sol-dot { display: inline-block; width: 9px; height: 9px; margin-inline-end: 7px; border-radius: 50%; background: #c4a04a; }
-.lk-sol-dot:is(.hosted_third_party_pdf,.hosted_battery_safety_pdf) { background: #2a7a58; }
-.lk-sol-dot.not_for_de_grid_filing { background: #b85a45; }
-.lk-sol-port-limit { display: block; padding: 8px 10px; background: #fff5df; color: #70471d; border-inline-start: 3px solid #b85a45; border-radius: 4px; }
+.lk-sol-dot { display: inline-block; width: 9px; height: 9px; margin-inline-end: 7px; border-radius: 50%; border: 1px solid #137a54; background: #fff; }
+.lk-sol-dot:is(.hosted_third_party_pdf,.hosted_battery_safety_pdf) { background: #137a54; }
+.lk-sol-dot.not_for_de_grid_filing { background: #091712; }
+.lk-sol-port-limit { display: block; padding: 8px 10px; background: #eef3f0; color: #091712; border-inline-start: 3px solid #137a54; border-radius: 4px; }
 .lk-sol-pdfs { display: grid; justify-items: start; gap: 8px; }
 #engineering-matrices.lk-sol-matrices .lk-sol-pdfs a, #engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a {
 	display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px;
-	border: 1px solid #d9f0ec; border-radius: 12px; background: #f1f9f8;
-	color: #084d46; font-weight: 600; text-decoration: none; touch-action: manipulation;
+	border: 1px solid #d9f0ec; border-radius: 12px; background: #eef3f0;
+	color: #0e261d; font-weight: 600; text-decoration: none; touch-action: manipulation;
 }
 .lk-sol-pdfs a::before { content: ""; flex: none; width: 11px; height: 14px; border: 1.5px solid currentColor; border-radius: 2px; background: linear-gradient(currentColor, currentColor) center 70% / 6px 1px no-repeat; }
-.lk-sol-matrix .lk-sol-engineering-note { margin: 18px 0 0; max-width: none; padding: 16px 20px; border-inline-start: 3px solid #0c7f73; background: #f1f9f8; color: #15352f; }
+#engineering-matrices.lk-sol-matrices .lk-sol-matrix .lk-sol-engineering-note { margin: 20px 0 0; max-width: none; padding: 16px 20px; border-inline-start: 3px solid #137a54; background: #eef3f0; color: #11261e; }
 .lk-sol-toolkit-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; padding: 20px; border: 1px solid #d7dde4; border-radius: 18px; background: #fff; }
 #engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a { min-height: 48px; }
 #engineering-matrices.lk-sol-matrices .lk-sol-toolkit-bar a:first-child { color: #ffffff; background: #0a645c; border-color: #0a645c; }
-.lk-sol-matrices :is(a,[tabindex]):focus-visible, .lk-sol-utility-faq summary:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
+.lk-sol-matrices :is(a,[tabindex]):focus-visible, .lk-sol-utility-faq summary:focus-visible { outline: 2px solid #137a54; outline-offset: 2px; }
 .lk-sol-utility-faq details { max-width: 76ch; padding: 12px 0; border-bottom: 1px solid #d7dde4; }
 .lk-sol-utility-faq summary { min-height: 44px; padding-block: 12px; font-weight: 600; touch-action: manipulation; cursor: pointer; }
 .lk-sol-utility-faq details p { margin: 0 0 1rem; color: #334e46; line-height: 1.65; }
 @media (max-width: 767px) {
+	.lk-sol-matrix :is(.lk-sol-columns-5, .lk-sol-columns-4) col:nth-child(n) { width: auto; }
+	.lk-sol-matrix :is(.lk-sol-columns-5, .lk-sol-columns-4) col:first-child { width: 156px; }
+	.lk-sol-row-model { flex-wrap: wrap; gap: 4px; }
+	:where(#engineering-matrices) .lk-sol-matrix .lk-model-card-link { font-size: .82rem; }
 	.lk-sol-matrix th:first-child { position: sticky; left: 0; z-index: 1; width: 122px; box-shadow: 2px 0 6px rgb(21 53 47 / 8%); }
 	.lk-sol-table-frame::after { content: ""; position: absolute; inset: 1px 1px 1px auto; width: 12px; border-radius: 0 16px 16px 0; background: linear-gradient(to right, transparent, rgb(21 53 47 / 12%)); pointer-events: none; }
 	.lk-sol-toolkit-bar { padding: 12px; }

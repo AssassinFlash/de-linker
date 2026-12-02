@@ -1396,31 +1396,46 @@ html[lang^="de"] #tv-storefront-pdp .pdp-section-title {
 	font-weight: 400;
 }
 
-#tv-storefront-pdp .pdp-matrix-link {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 42px;
-	padding: 9px 18px;
-	border: 1px solid #c2d1c8;
-	border-radius: 999px;
+#tv-storefront-pdp .pdp-pairing-media {
+	display: inline-grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	margin-inline-end: 8px;
+	padding: 2px;
+	vertical-align: middle;
+	border: 1px solid rgba(9, 23, 18, .1);
+	border-radius: 8px;
 	background: #fff;
-	color: #0f1f18;
-	font-weight: 600;
-	text-align: center;
-	overflow-wrap: anywhere;
 }
 
 #tv-storefront-pdp .pdp-matrix-links {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 12px;
 	margin-top: 20px;
 }
-#tv-storefront-pdp .pdp-matrix-link + .pdp-matrix-link {
-	background: #e4f2ec;
-	color: #0b4f3a;
-	font-weight: 700;
+#tv-storefront-pdp .pdp-matrix-link {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-width: 0;
+	min-height: 48px;
+	padding: 12px 16px;
+	border: 1px solid rgba(9, 23, 18, .12);
+	border-radius: 14px;
+	background: #fff;
+	box-shadow: 0 2px 8px rgba(9, 23, 18, .03);
+	color: #091712;
+	font-weight: 600;
+	text-align: start;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+#tv-storefront-pdp .pdp-matrix-link:is(:hover, :focus-visible) { border-color: #137a54; background: #f5f7f6; }
+@media (max-width: 640px) {
+	#tv-storefront-pdp .pdp-matrix-links { grid-template-columns: minmax(0, 1fr); }
 }
 
 #tv-storefront-pdp .pdp-pairing-footnote {
@@ -2179,7 +2194,7 @@ html[lang^="de"] #tv-storefront-pdp .pdp-section-title {
 	margin-block: 2rem;
 	min-width: 0;
 }
-.lk-grid-threshold > p { max-width: 75ch; }
+#tv-storefront-pdp .lk-grid-threshold > p:not(.pdp-kicker) { max-width: 75ch; margin: 0 0 20px; }
 .lk-grid-threshold-scroll { border: 1px solid #d7dde4; border-radius: 18px; overflow: hidden; background: #fff; }
 .lk-grid-threshold-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .lk-grid-threshold-table :is(th, td) { padding: .75rem .9rem; text-align: start; border-bottom: 1px solid #d7dde4; }

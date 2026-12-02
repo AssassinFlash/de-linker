@@ -49,13 +49,7 @@ final class GuideEquipmentMesh {
 		if ( ! $entry ) {
 			return array();
 		}
-		$ids = array();
-		foreach ( $entry['skus'] as $sku ) {
-			$id = wc_get_product_id_by_sku( $sku );
-			if ( $id ) {
-				$ids[] = function_exists( 'pll_get_post' ) ? (int) pll_get_post( $id, $lang ) : $id;
-			}
-		}
+		$ids        = SolutionProducts::localized_ids( $entry['skus'], $lang );
 		$categories = array();
 		$sources    = get_terms(
 			array(
@@ -93,7 +87,7 @@ final class GuideEquipmentMesh {
 			'technical'  => $entry['technical'],
 			'topics'     => $entry['topics'],
 			'brands'     => $entry['brands'],
-			'products'   => SolutionProducts::links( Publication::published_ids( $ids ) ),
+			'products'   => SolutionProducts::links( array_values( $ids ), 'article-model' ),
 			'categories' => $categories,
 			'matrix'     => $entry['matrix'] ? PageUrls::translated( 'inverter-battery-compatibility', $lang ) : '',
 		);
