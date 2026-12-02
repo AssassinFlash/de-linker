@@ -63,6 +63,12 @@ final class ContactChannels {
 	public const DIRECTORY_DASISTNAH      = 'https://www.dasistnah.de/linker-technology-barleben-3020162.html';
 	public const DIRECTORY_SERVICEORCA    = 'https://serviceorca.com/de/business/linker-technology-gmbh/detail';
 
+	public const DIRECTORY_XING          = 'https://www.xing.com/pages/linker-technology-gmbh';
+	public const DIRECTORY_SOLARSOURCING = 'https://solarsourcing.com/company/linker-technology-gmbh';
+	public const DIRECTORY_GREENYA       = 'https://greenya.de/eintrag/linker-technology-gmbh/';
+	public const DIRECTORY_WERMACHTWAS   = 'https://www.wermachtwas.online/listing/linker-technology-gmbh';
+	public const DIRECTORY_SUPPTR        = 'https://supptr.com/en/c/company-detail/linker';
+
 	public const CHESTER_LINKEDIN  = 'https://www.linkedin.com/in/johnchestersr/';
 	public const CHESTER_YOUTUBE   = 'https://www.youtube.com/@chesterjohn.linker';
 	public const CHESTER_X         = 'https://x.com/chester_linker';
@@ -131,6 +137,11 @@ final class ContactChannels {
 			self::DIRECTORY_FIRMENSCHAU,
 			self::DIRECTORY_DASISTNAH,
 			self::DIRECTORY_SERVICEORCA,
+			self::DIRECTORY_XING,
+			self::DIRECTORY_SOLARSOURCING,
+			self::DIRECTORY_GREENYA,
+			self::DIRECTORY_WERMACHTWAS,
+			self::DIRECTORY_SUPPTR,
 		);
 	}
 
