@@ -112,12 +112,27 @@ final class DirectInquiryLink {
 	}
 
 	/**
+	 * A product row's in-place quote and compact chat actions.
+	 *
+	 * @param array<string,mixed> $context Selected Woo product.
+	 */
+	public static function compact_actions( array $context ): string {
+		$quote = __( 'Quick quote', 'linker-commerce' );
+		return '<button type="button" class="lk-quote-pill lk-quote-pill--sm" aria-haspopup="dialog" aria-label="' . esc_attr( $quote . ' · ' . $context['title'] ) . '"' . self::attribute( $context ) . '>' . esc_html( $quote ) . '</button>'
+			. ContactChannels::link( 'WhatsApp · ' . $context['title'], self::message( $context ), 'lk-wa-pill lk-wa-icon', 'screen-reader-text' );
+	}
+
+	/**
 	 * Engineering handoff after a compliance guide or pairing matrix.
 	 *
 	 * @param string $surface Engineering page family.
 	 */
 	public static function handoff( string $surface ): string {
 		$label = 'compliance' === $surface ? __( 'Request Grid-Compliant Quote', 'linker-commerce' ) : __( 'Verify Pairing & Request Quote', 'linker-commerce' );
-		return '<div class="lk-inquiry-handoff lk-inquiry-actions">' . self::actions( $label, self::context( $surface ), PageUrls::page( 'contact' ) ) . '</div>';
+		/* translators: 1: Germany desk telephone number, 2: direct WhatsApp telephone number. */
+		$reply = sprintf( __( 'One-business-day engineering reply · Germany %1$s · WhatsApp %2$s', 'linker-commerce' ), ContactChannels::GERMANY_PHONE, ContactChannels::DIRECT_PHONE );
+		return '<div class="lk-inquiry-handoff"><div class="lk-handoff-copy"><small>' . esc_html__( 'Project desk', 'linker-commerce' ) . '</small><h2>'
+			. esc_html__( 'Verify grid certificates & pairing before locking your project scope', 'linker-commerce' ) . '</h2><p>' . esc_html( $reply )
+			. '</p></div><div class="lk-inquiry-actions">' . self::actions( $label, self::context( $surface ), PageUrls::page( 'contact' ) ) . '</div></div>';
 	}
 }
