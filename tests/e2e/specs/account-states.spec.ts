@@ -403,9 +403,7 @@ for (const language of LANGUAGES) {
 					}
 					await page.goto(product);
 					const price = page.locator(
-						width === 390
-							? '.pdp-mobile-action .pdp-price'
-							: '.pdp-purchase .pdp-price'
+						'.pdp-purchase .pdp-price'
 					);
 					await expect(price).toBeVisible();
 					const amount = price.locator('.woocommerce-Price-amount');

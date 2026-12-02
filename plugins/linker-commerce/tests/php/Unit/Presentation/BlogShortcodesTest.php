@@ -106,7 +106,6 @@ final class BlogShortcodesTest extends TestCase {
 		);
 
 		WP_Mock::expectActionAdded( 'init', array( JournalTitles::class, 'register' ) );
-		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $codes, 'enqueue_author_dialog' ) );
 		WP_Mock::expectFilterAdded( 'pre_get_document_title', array( $codes, 'empty_search_title' ), 60 );
 		WP_Mock::expectActionAdded( 'template_redirect', array( $codes, 'redirect_chester_archive' ), -1 );
 		WP_Mock::expectFilterAdded( 'seopress_disable_archives_redirect_url', array( $codes, 'archive_destination' ) );
@@ -210,8 +209,11 @@ final class BlogShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://example.org/photo.webp' );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( $post );
 		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.org/contact/' );
-		WP_Mock::userFunction( 'add_query_arg' )->andReturn( 'https://example.org/contact/?article_contact=1' );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		$html = ( new BlogShortcodes() )->author();
+		$this->assertStringContainsString( 'data-linker-direct-inquiry=', $html );
+		$this->assertStringNotContainsString( '<iframe', $html );
 		$this->assertStringContainsString( 'class="reader-author-socials"', $html );
 		$this->assertStringContainsString( 'linkedin.com/in/johnchestersr/', $html );
 		$this->assertStringContainsString( 'youtube.com/@chesterjohn.linker', $html );

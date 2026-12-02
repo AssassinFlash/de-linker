@@ -257,7 +257,7 @@ for (const locale of ['en', 'de'] as const) {
 				const mobileProduct = surface === 'product' && width === 390;
 				if (mobileProduct) {
 					const signIn = page.locator(
-						'.pdp-mobile-action .pdp-price-login'
+						'.pdp-purchase .pdp-price-login'
 					);
 					await signIn.click();
 					const target = new URL(page.url());

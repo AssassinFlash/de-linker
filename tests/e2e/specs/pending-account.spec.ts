@@ -83,9 +83,7 @@ for (const language of ['en', 'de'] as const) {
 				);
 				const page = await context.newPage();
 				const priceBlock = page.locator(
-					width === 390
-						? '.pdp-mobile-action .pdp-price'
-						: '.pdp-purchase .pdp-price'
+					'.pdp-purchase .pdp-price'
 				);
 				await page.goto(base + account + 'register/');
 				// The two-step form (owner ruling 2026-10-17, variant B): the

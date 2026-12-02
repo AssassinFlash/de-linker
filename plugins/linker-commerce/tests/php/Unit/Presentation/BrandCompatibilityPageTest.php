@@ -95,6 +95,8 @@ final class BrandCompatibilityPageTest extends TestCase {
 	 */
 	public function test_brand_scope_and_integrated_system(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		WP_Mock::userFunction( 'get_locale' )->andReturn( 'en_US' );
 		WP_Mock::userFunction( 'get_posts' )->andReturn( array() );
 		WP_Mock::userFunction( 'get_the_terms' )->andReturn( false );

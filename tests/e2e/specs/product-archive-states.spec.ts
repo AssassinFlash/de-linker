@@ -680,8 +680,12 @@ for (const [locale, width] of [
 				'the in-stock state is the page default'
 			).toMatch(AVAILABILITY[locale][0]);
 
+			const quote = page.locator(
+				'.pdp-purchase .pdp-btn-dark[data-linker-direct-inquiry]'
+			);
+			await expect(quote).toBeVisible();
 			const add = page.locator(
-				'#tv-storefront-pdp .pdp-btn-dark[href*="add-to-cart"]'
+				'.pdp-purchase .pdp-btn-secondary[href*="add-to-cart"]'
 			);
 			const visibleAdd = add.filter({ visible: true }).first();
 			await expect(visibleAdd).toBeVisible();
@@ -714,11 +718,7 @@ for (const [locale, width] of [
 			).not.toBe(inStock.color);
 
 			await expect(add).toHaveCount(0);
-			await expect(
-				page.locator(
-					'#tv-storefront-pdp .pdp-btn-secondary[data-linker-contact]'
-				)
-			).toBeVisible();
+			await expect(quote).toBeVisible();
 			await page.goto(inStockDraftUrl.href);
 			const notices = await page.evaluate(() =>
 				Array.from(

@@ -69,7 +69,7 @@ export function measureProduct({ state, live }) {
 	const launcher = document.querySelector('.linker-genie-open');
 	if (launcher && visible(launcher)) {
 		const bubble = box(launcher);
-		for (const action of [...root.querySelectorAll('.pdp-buy-inner .pdp-btn, .pdp-mobile-action a')].filter(visible)) {
+		for (const action of [...root.querySelectorAll('.pdp-buy-inner .pdp-btn, .pdp-buy-inner .lk-wa-pill, .pdp-mobile-action a')].filter(visible)) {
 			const a = box(action);
 			if (a.left < bubble.right && bubble.left < a.right && a.top < bubble.bottom && bubble.top < a.bottom)
 				issues.push('Genie launcher covers ' + action.textContent.trim());
@@ -123,7 +123,7 @@ export function measureProduct({ state, live }) {
 		.filter((img) => visible(img) && (!img.complete || !img.naturalWidth))
 		.map((img) => img.currentSrc || img.src);
 	if (brokenImages.length) issues.push('Broken images: ' + brokenImages.length);
-	const purchase = root.querySelector(desktop ? '.pdp-purchase .pdp-price' : '.pdp-mobile-action .pdp-price');
+	const purchase = root.querySelector('.pdp-purchase .pdp-price');
 	const hasGate = [...purchase.querySelectorAll('.pdp-price-login')].some(visible);
 	const hasPrice = [...purchase.querySelectorAll('.pdp-price-net')].some(visible);
 	if (!visible(purchase) || hasGate !== (state === 'guest') || hasPrice !== (state === 'b2b'))

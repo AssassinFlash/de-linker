@@ -12,6 +12,7 @@ namespace Linker\Commerce\Tests\Unit\Presentation;
 use Linker\Commerce\Presentation\ComplianceHubPage;
 use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Tests\TestCase;
+use WP_Mock;
 
 /**
  * Check usable cards, filing steps and FAQs before JavaScript.
@@ -22,6 +23,8 @@ final class ComplianceHubPageTest extends TestCase {
 	/** All ten native guides include their filing checklist and published document captions. */
 	public function test_each_guide_renders_the_reviewed_edition(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		foreach ( array( 'en', 'de' ) as $lang ) {
 			foreach ( ComplianceHubs::definitions() as $id => $pair ) {
 				$hub = ComplianceHubs::copy( $id, $lang );
