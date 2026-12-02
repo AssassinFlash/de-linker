@@ -548,7 +548,7 @@ html:has(#lk-direct-inquiry-dialog[open]) { overflow: hidden; }
 .lk-inq-scopes button { min-height: 32px; padding: 5px 10px; border-color: #ccdcd2; background: #f5f7f6; font-size: 12px; }
 .lk-inq-scopes [aria-pressed="true"] { border-color: #137a54; background: #11261e; color: #fff; }
 .lk-inq-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
-.lk-inq-fields label { display: grid; align-content: start; gap: 4px; min-width: 0; margin: 0; color: #11261e; font-size: 13px; font-weight: 600; }
+.lk-inq-fields label { display: grid; align-content: end; gap: 4px; min-width: 0; margin: 0; color: #11261e; font-size: 13px; font-weight: 600; }
 .lk-inq-wide { grid-column: 1 / -1; }
 .lk-inq-fields :is(input, select, textarea) {
 	box-sizing: border-box;
@@ -676,7 +676,7 @@ body .lk-quote-pill, body .lk-wa-pill {
 .lk-desk-portrait { border: 1px solid #2fd07c; border-radius: 50%; object-fit: cover; }
 .lk-desk-product { padding: 3px; border-radius: 9px; background: #fff; object-fit: contain; }
 .lk-desk-label { flex: 1 1 auto; min-width: 0; }
-.lk-desk-label strong, .lk-advisor-head strong { display: block; font: 650 13px/1.3 var(--proto-font-sans); }
+.lk-desk-label strong, .lk-advisor-head strong { display: block; color: white; font: 650 13px/1.3 var(--proto-font-sans); }
 .lk-desk-label span, .lk-advisor-head span { display: block; margin-top: 2px; color: #a5edc6; font-size: 11px; line-height: 1.4; }
 .lk-glass-dock button, .lk-proactive-advisor .lk-inquiry-actions button { flex: none; font-size: 13px; }
 :is(.lk-glass-dock, .lk-proactive-advisor, .lk-mobile-cta-bar) .lk-quote-pill { background: #fff; color: #091712; }

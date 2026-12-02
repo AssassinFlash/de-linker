@@ -40,6 +40,30 @@
 	}
 }
 
+#home-a .hero-ops .lk-inquiry-actions .lk-quote-pill { color: white; }
+
+@media (max-width: 768px) {
+	#home-a .hero-ops-mobile:has(.lk-inquiry-actions) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto 44px;
+		align-items: center;
+		gap: 4px 8px;
+		padding-block: 3px 8px;
+	}
+	#home-a .hero-ops-mobile:has(.lk-inquiry-actions) .hero-ops-actions { display: contents; }
+	#home-a .hero-ops-mobile .hero-ops-info { grid-column: 1; grid-row: 1; }
+	#home-a .hero-ops-mobile .hero-ops-register { grid-column: 2; grid-row: 1; }
+	#home-a .hero-ops-mobile .hero-ops-email { grid-column: 3; grid-row: 1; }
+	#home-a .hero-ops-mobile .lk-inquiry-actions {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		display: grid;
+		grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+		gap: 8px;
+	}
+	#home-a .hero-ops-mobile .lk-inquiry-actions a { min-width: 0; padding-inline: 8px; white-space: normal; }
+}
+
 @media (max-width: 560px) {
 	#home-a .hero-ops-mobile {
 		flex-wrap: wrap;
