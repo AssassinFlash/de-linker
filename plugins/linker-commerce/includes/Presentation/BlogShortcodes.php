@@ -232,7 +232,7 @@ final class BlogShortcodes {
 
 		return '<section id="tv-blog-author" class="reader-author" aria-labelledby="tv-blog-author-name" tabindex="-1">'
 			. '<div class="reader-author-identity">'
-			. '<img src="' . esc_url( $portrait ) . '" alt="" width="56" height="56">'
+			. '<img src="' . esc_url( $portrait ) . '" alt="' . esc_attr__( 'Chester John, energy storage advisor at Linker', 'linker-commerce' ) . '" width="56" height="56">'
 			. '<div><h2 id="tv-blog-author-name">' . $name . '</h2>'
 			. '<p class="reader-author-role">' . esc_html( $copy['role'] ) . '</p></div></div>'
 			. '<p class="reader-author-focus">' . esc_html( $copy['focus'] ) . '</p>'

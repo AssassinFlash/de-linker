@@ -102,6 +102,7 @@ final class LivingProofGuidesTest extends TestCase {
 		$fresh->post_content = str_repeat( 'Modul ', 201 );
 		$html                = LivingProofGuides::render( array( 'scene' => 'home' ) );
 		$markdown            = ( new AgentMarkdown() )->html_to_markdown( null, $html );
+		self::assertStringContainsString( 'alt="Winterbetrieb planen"', $html );
 		self::assertSame( 3, substr_count( $markdown, '### [' ) );
 		self::assertStringContainsString( '### [Winterbetrieb planen](/de/inbetriebnahme-im-winter/)', $markdown );
 		self::assertStringContainsString( 'Prüfung vor Ort.', $markdown );

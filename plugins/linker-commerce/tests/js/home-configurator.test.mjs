@@ -44,7 +44,9 @@ for (const [lang, base] of [
 		tabs[3].click();
 		assert.equal(tablist.scrollLeft, 270);
 		tabs[3].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-		assert.equal(active().querySelector('figcaption a').getAttribute('href'), base + '?view=inquiry');
+		const contact = lang === 'en' ? '/contact/' : '/de/kontakt/';
+		assert.equal(active().querySelector('figcaption a').getAttribute('href'), contact);
+		assert.equal(tabs[4].getAttribute('href'), contact);
 		tabs[4].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
 		assert.equal(tablist.scrollLeft, 0);
 		tabs[2].click();

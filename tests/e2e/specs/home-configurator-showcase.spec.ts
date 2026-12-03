@@ -14,7 +14,6 @@ const queries = [
 	'?view=equipment',
 	'?step=roof',
 	'?view=project',
-	'?view=inquiry',
 ];
 const views = ['compare', 'equipment', 'roof', 'project', 'inquiry'];
 
@@ -27,7 +26,7 @@ async function reviewFromEntry(
 	const query = target.search;
 	await expect(link).toHaveAttribute('href', target.pathname + query);
 	await link.click();
-	if (query !== '?view=inquiry') await expect(page).toHaveURL(target.href);
+	await expect(page).toHaveURL(target.href);
 	const workspace = page.locator('[data-linker-planner]');
 	const directions = workspace.locator('.sc-direction-comparison tbody tr');
 	const form = page.locator('form.linker-inquiry-form:visible');
@@ -76,20 +75,16 @@ async function reviewFromEntry(
 				.click();
 			actions.push('Submit the project form for comparison');
 		}
-		if (query !== '?view=inquiry') {
-			await expect(directions.first()).toBeVisible();
-			await directions.first().getByRole('button').click();
-			actions.push('Choose the solution');
-		}
+		await expect(directions.first()).toBeVisible();
+		await directions.first().getByRole('button').click();
+		actions.push('Choose the solution');
 		await expect(form).toBeVisible({ timeout: 45_000 });
 		expect(actions, target.href).toHaveLength(
-			query === '?view=inquiry'
-				? 1
-				: query === '' ||
-					  query === '?compare=preliminary' ||
-					  query === '?scope=storage_addition'
-					? 2
-					: 3
+			query === '' ||
+				query === '?compare=preliminary' ||
+				query === '?scope=storage_addition'
+				? 2
+				: 3
 		);
 		await expect(page.locator('html')).toHaveAttribute(
 			'lang',
@@ -265,11 +260,34 @@ for (const language of ['en', 'de'] as const) {
 						),
 					animations: 'disabled',
 				});
-				await visit(
-					panel.locator('figcaption a'),
-					queries[i]!,
-					label + ' view to review'
-				);
+				if (views[i] === 'inquiry') {
+					const contact =
+						language === 'en' ? '/contact/' : '/de/kontakt/';
+					await expect(tab).toHaveAttribute('href', contact);
+					const link = panel.locator('figcaption a');
+					await expect(link).toHaveAttribute('href', contact);
+					onHome = false;
+					const [response] = await Promise.all([
+						page.waitForResponse(
+							(r) =>
+								r.request().isNavigationRequest() &&
+								r.url() === home.origin + contact
+						),
+						link.click(),
+					]);
+					expect(response.status()).toBe(200);
+					expect(response.request().redirectedFrom()).toBeNull();
+					await expect(page).toHaveURL(home.origin + contact);
+					await expect(
+						page.locator('form.linker-contact-form')
+					).toBeVisible();
+				} else {
+					await visit(
+						panel.locator('figcaption a'),
+						queries[i]!,
+						label + ' view to review'
+					);
+				}
 			}
 			await openHome();
 			const first = list.getByRole('tab').first();

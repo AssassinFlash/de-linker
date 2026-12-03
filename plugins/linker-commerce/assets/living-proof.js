@@ -69,6 +69,7 @@
 				poster.hidden = ! item.film;
 				if ( item.film ) {
 					poster.src = item.media + '.webp';
+					poster.alt = item.alt;
 				}
 				const link = stage.querySelector( '[data-lp-short-link]' );
 				link.hidden = Boolean( item.film );

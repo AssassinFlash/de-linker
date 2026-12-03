@@ -61,6 +61,20 @@ def planned(pages: dict[str, str], ids: tuple[int, int]) -> dict[str, str]:
     }
 
 
+def contact_entries(content: str, configurator: str, contact: str) -> str:
+    """Update both inquiry links inside the published showcase, retaining the rest of the page."""
+    opening = '<section id="configurator-showcase"'
+    if content.count(opening) != 1:
+        raise ValueError("Expected one published homepage showcase")
+    before, section = content.split(opening)
+    body, closing, after = section.partition("</section>")
+    old = f'href="{configurator}?view=inquiry"'
+    new = f'href="{contact}"'
+    if not closing or body.count(old) + body.count(new) != 2:
+        raise ValueError("Expected both inquiry links in the homepage showcase")
+    return before + opening + body.replace(old, new) + closing + after
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wp", required=True, help="WP-CLI command prefix")
@@ -68,6 +82,11 @@ def main() -> None:
     parser.add_argument("--de", required=True, type=int)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--remove", action="store_true", help="Replace the old form")
+    action.add_argument(
+        "--update-inquiry-links",
+        action="store_true",
+        help="Point the two links in each published showcase to the contact form",
+    )
     action.add_argument("--restore", type=Path, metavar="BACKUP")
     parser.add_argument("--backup", type=Path, help="Local pre-release page pair")
     args = parser.parse_args()
@@ -93,20 +112,33 @@ def main() -> None:
         print(f"{site} {ids}: original homepages and translation metadata restored")
         return
 
-    after = planned(current["pages"], ids)
+    if args.update_inquiry_links:
+        after = {
+            str(args.en): contact_entries(
+                current["pages"][str(args.en)], "/solution-configurator/", "/contact/"
+            ),
+            str(args.de): contact_entries(
+                current["pages"][str(args.de)],
+                "/de/loesungskonfigurator/",
+                "/de/kontakt/",
+            ),
+        }
+    else:
+        after = planned(current["pages"], ids)
+    suffix = "-contact-links" if args.update_inquiry_links else ""
     path = args.backup or (
         Path.home()
         / "de-linker-data"
         / "acceptance"
         / "home-showcase"
-        / f"{urlsplit(site).netloc.replace(':', '-')}-{args.en}-{args.de}.json"
+        / f"{urlsplit(site).netloc.replace(':', '-')}-{args.en}-{args.de}{suffix}.json"
     )
     if after == current["pages"]:
-        if args.remove and path.exists():
+        if (args.remove or args.update_inquiry_links) and path.exists():
             verify_published(json.loads(path.read_text()), current)
         print(f"{site} {ids}: localized showcases already in place")
         return
-    if not args.remove:
+    if not args.remove and not args.update_inquiry_links:
         print(
             f"{site} {ids}: replace the embedded planner and insert the EN/DE showcases"
         )

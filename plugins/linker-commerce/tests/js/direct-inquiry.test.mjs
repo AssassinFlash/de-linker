@@ -11,7 +11,7 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 function fixture(t, outcomes) {
 	const dom = new JSDOM('<html lang="en"><body><button id="trigger"></button>' +
 		'<dialog id="lk-direct-inquiry-dialog" data-session-url="/session" data-submit-url="/submit" data-whatsapp="https://wa.me/8613312892178">' +
-		'<template><button data-inq-close></button><main data-inq-editor><img data-inq-thumb><b data-inq-ctx-title></b><span data-inq-ctx-sku>Project inquiry</span>' +
+		'<template><button data-inq-close></button><main data-inq-editor><div class="lk-inq-ctx"><b data-inq-ctx-title></b><span data-inq-ctx-sku>Project inquiry</span></div>' +
 		'<button data-inq-tab="quote"></button><button data-inq-tab="wa"></button><section data-inq-panel="quote"><form data-inq-form>' +
 		'<input name="name"><input name="email"><input name="company"><textarea name="message"></textarea><button type="button" data-inq-scope>30–100 kWh</button>' +
 		'<div data-inq-error hidden><span></span></div><button type="submit"></button><button type="button" data-inq-chat></button></form></section>' +
@@ -46,6 +46,21 @@ function fixture(t, outcomes) {
 }
 
 const success = { ok: true, orderNumber: '143', message: 'Inquiry received', whatsappUrl: 'https://wa.me/8613312892178?text=143' };
+
+test('the inquiry context only creates a decorative image for a product thumbnail', async t => {
+	const { get, trigger } = fixture(t, []);
+	trigger.click();
+	assert.equal(get('.lk-inq-ctx img'), null);
+	trigger.dataset.linkerDirectInquiry = JSON.stringify({ title: 'Model X', thumb_url: 'https://linker.test/model.webp' });
+	trigger.click();
+	const image = get('.lk-inq-ctx img');
+	assert.equal(image.src, 'https://linker.test/model.webp');
+	assert.equal(image.alt, '');
+	trigger.dataset.linkerDirectInquiry = JSON.stringify({ title: 'Project' });
+	trigger.click();
+	assert.equal(get('.lk-inq-ctx img'), null);
+	await tick();
+});
 
 test('clicking mounts the native form once and the selected product travels through both tabs', async t => {
 	const { get, trigger, calls, leads, mounts, submit, window } = fixture(t, [success]);

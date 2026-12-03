@@ -215,6 +215,7 @@ final class BlogShortcodesTest extends TestCase {
 		$this->assertStringContainsString( 'data-linker-direct-inquiry=', $html );
 		$this->assertStringNotContainsString( '<iframe', $html );
 		$this->assertStringContainsString( 'class="reader-author-socials"', $html );
+		$this->assertStringContainsString( 'alt="Chester John, energy storage advisor at Linker"', $html );
 		$this->assertStringContainsString( 'linkedin.com/in/johnchestersr/', $html );
 		$this->assertStringContainsString( 'youtube.com/@chesterjohn.linker', $html );
 		$this->assertStringContainsString( 'x.com/chester_linker', $html );
