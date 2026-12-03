@@ -17,9 +17,15 @@ import { expect, test } from '@playwright/test';
 /**
  * Internal dependencies
  */
-import { instance, wp } from '../lib/instance';
+import { applyTurnstileProfile, instance, wp } from '../lib/instance';
 
 test.describe.configure({ timeout: 120_000 });
+
+let restoreTurnstile: (() => void) | undefined;
+test.beforeAll(() => {
+	restoreTurnstile = applyTurnstileProfile();
+});
+test.afterAll(() => restoreTurnstile?.());
 
 /** The shared public-connection allowance, cleared between cases. */
 const CLEAR_LIMITS =
