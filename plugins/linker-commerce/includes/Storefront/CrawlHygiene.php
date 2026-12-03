@@ -70,7 +70,7 @@ final class CrawlHygiene {
 	}
 
 	/**
-	 * Extend the site's first wildcard group without changing named crawler groups.
+	 * Keep search engines on the site policy and limit commercial audits to canonical views.
 	 *
 	 * @param string $text WordPress or SEOPress virtual robots.txt.
 	 * @param bool   $visible Site visibility.
@@ -98,13 +98,34 @@ final class CrawlHygiene {
 			}
 			$existing[] = trim( $line );
 		}
+		$rules = self::parameter_rules( array( 'redirect_to', 'intent', 'linker_contact_selection', 'wc-ajax' ) );
+		array_splice( $lines, $at, 0, array_diff( $rules, $existing ) );
+		$text = implode( "\n", $lines );
+
+		// Named groups take precedence over the wildcard, including its Woo and admin rules.
+		$site_rules = array_filter( $existing, static fn( string $line ): bool => (bool) preg_match( '/^(?:allow|disallow):/i', $line ) );
+		$audit      = array_merge(
+			array( 'User-agent: OpenSEO-Audit', 'User-agent: AhrefsBot', 'User-agent: AhrefsSiteAudit', 'User-agent: SemrushBot', 'User-agent: MJ12bot', 'User-agent: DotBot' ),
+			array_unique( array_merge( $rules, $site_rules ) ),
+			self::parameter_rules( array( 'application', 'anwendung', 'brand', 'marke', 'phase', 'stromart', 'power', 'leistung', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'ids', 'step' ) )
+		);
+		$block      = implode( "\n", $audit );
+		return str_contains( $text, $block ) ? $text : rtrim( $text ) . "\n\n" . $block . "\n";
+	}
+
+	/**
+	 * Disallow each query parameter in the first or a later position.
+	 *
+	 * @param string[] $keys Query parameter names.
+	 * @return list<string>
+	 */
+	private static function parameter_rules( array $keys ): array {
 		$rules = array();
-		foreach ( array( 'redirect_to', 'intent', 'linker_contact_selection', 'wc-ajax' ) as $key ) {
+		foreach ( $keys as $key ) {
 			$rules[] = 'Disallow: /*?' . $key . '=';
 			$rules[] = 'Disallow: /*?*' . $key . '=';
 		}
-		array_splice( $lines, $at, 0, array_diff( $rules, $existing ) );
-		return implode( "\n", $lines );
+		return $rules;
 	}
 
 	/**
