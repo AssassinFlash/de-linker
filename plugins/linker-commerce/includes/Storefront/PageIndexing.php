@@ -312,7 +312,9 @@ final class PageIndexing {
 		if ( array_intersect( array( 'ids', 'capped' ), $keys ) && ComparePage::is_comparison_page() ) {
 			return true;
 		}
-		return self::has_archive_facets( $keys ) && function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) && is_main_query() && ! is_404();
+		// Historic German facet names still reach the archive when a search engine revisits them.
+		$archive_query = self::has_archive_facets( $keys ) || (bool) array_intersect( array( 'marke', 'stromart', 'leistung' ), $keys );
+		return $archive_query && function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) && is_main_query() && ! is_404();
 	}
 
 	/**

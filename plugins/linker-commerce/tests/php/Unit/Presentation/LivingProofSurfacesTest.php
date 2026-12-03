@@ -40,6 +40,12 @@ final class LivingProofSurfacesTest extends TestCase {
 		}
 		$page = $this->markup( LivingProofSurfaces::shorts() );
 		$card = '//article[.//strong[text()="Pylontech L260-OMNI"]]';
+		self::assertSame( 0.0, $page->evaluate( 'count(//img[not(normalize-space(@alt))])' ) );
+		self::assertStringContainsString( 'CHS3', (string) $page->evaluate( 'string(//button[@data-lp-short="0"]/img/@alt)' ) );
+		self::assertStringContainsString( 'GoodWe BAT 112.6', (string) $page->evaluate( 'string(//button[@data-lp-short="1"]/img/@alt)' ) );
+		self::assertStringContainsString( 'Pylontech L260-OMNI', (string) $page->evaluate( 'string(//button[@data-lp-short="2"]/img/@alt)' ) );
+		self::assertStringContainsString( 'de' === $lang ? 'Belgien' : 'Belgium', (string) $page->evaluate( 'string(//img[@data-lp-poster]/@alt)' ) );
+		self::assertStringContainsString( 'ET50', (string) $page->evaluate( 'string(//button[@data-yt-id="T1gocp2tH34"]//img/@alt)' ) );
 		self::assertDoesNotMatchRegularExpression( EngineeringCopyTest::INVENTORY_COPY, $page->evaluate( 'string(.)' ) );
 		self::assertSame( $link, $page->evaluate( 'string(' . $card . '//a/@href)' ) );
 		self::assertSame( $icon, $page->evaluate( 'string(' . $card . '//a)' ) );
@@ -80,6 +86,7 @@ final class LivingProofSurfacesTest extends TestCase {
 			$this->destination( $path, 2 === $i ? 'product' : 'page', $i + 1, $lang, $links[ $i ] );
 		}
 		$page = $this->markup( LivingProofSurfaces::tools( array( 'default_step' => (string) $selected ) ) );
+		self::assertSame( 2.0, $page->evaluate( 'count(//img[contains(@src, "chester-john.webp") and contains(@alt, "Chester John")])' ) );
 		self::assertDoesNotMatchRegularExpression( EngineeringCopyTest::INVENTORY_COPY, $page->evaluate( 'string(.)' ) );
 		self::assertSame( 2.0, $page->evaluate( 'count(//button[@data-lp-step="' . $selected . '"][@aria-pressed="true"])' ) );
 		self::assertSame( 2.0, $page->evaluate( 'count(//a[@data-lp-tool-url][@href="' . $links[ $selected ] . '"])' ) );
@@ -109,6 +116,7 @@ final class LivingProofSurfacesTest extends TestCase {
 		WP_Mock::userFunction( 'determine_locale' )->andReturn( 'de' === $lang ? 'de_DE_formal' : 'en_US' );
 		WP_Mock::userFunction( 'plugins_url' )->andReturnUsing( static fn( string $path ): string => '/' . $path );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+		WP_Mock::userFunction( 'esc_attr__' )->andReturnArg( 0 );
 		WP_Mock::passthruFunction( 'sanitize_hex_color' );
 		WP_Mock::passthruFunction( 'wp_kses' );
 		foreach ( array( 'esc_html', 'esc_attr', 'esc_url' ) as $fn ) {

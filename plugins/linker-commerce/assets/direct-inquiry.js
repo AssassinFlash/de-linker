@@ -198,10 +198,18 @@
 			find('[data-inq-ctx-title]').textContent = context.title;
 			const badge = find('[data-inq-ctx-sku]');
 			badge.textContent = context.sku || template.content.querySelector('[data-inq-ctx-sku]').textContent;
-			const image = find('[data-inq-thumb]');
-			image.hidden = !context.thumb_url;
-			if (context.thumb_url) image.src = context.thumb_url;
-			else image.removeAttribute('src');
+			const summary = find('.lk-inq-ctx');
+			const previousImage = summary.querySelector('img');
+			if (context.thumb_url) {
+				const image = previousImage || document.createElement('img');
+				image.width = 44;
+				image.height = 44;
+				image.alt = '';
+				image.src = context.thumb_url;
+				if (!previousImage) summary.prepend(image);
+			} else {
+				previousImage?.remove();
+			}
 			error('');
 		}
 		find('[data-inq-editor]').hidden = false;

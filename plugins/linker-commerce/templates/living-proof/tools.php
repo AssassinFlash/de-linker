@@ -26,7 +26,7 @@ use Linker\Commerce\Presentation\LivingProofSurfaces;
 					<?php endforeach; ?>
 				</div>
 				<div class="lp-tool-expert">
-					<img src="<?php echo esc_url( $portrait ); ?>" alt="" loading="lazy" width="56" height="56">
+					<img src="<?php echo esc_url( $portrait ); ?>" alt="<?php echo esc_attr__( 'Chester John, energy storage advisor at Linker', 'linker-commerce' ); ?>" loading="lazy" width="56" height="56">
 					<div><strong><?php echo esc_html( $copy['expertTitle'] ); ?></strong><small><?php echo esc_html( $copy['expertSub'] ); ?></small><a href="<?php echo esc_url( $inquiry ); ?>"><?php echo esc_html( $copy['expertCta'] ); ?></a></div>
 				</div>
 			</div>
@@ -68,7 +68,7 @@ use Linker\Commerce\Presentation\LivingProofSurfaces;
 				</div>
 			</div>
 			<a class="lp-mobile-expert" href="<?php echo esc_url( $inquiry ); ?>">
-				<img src="<?php echo esc_url( $portrait ); ?>" alt="" loading="lazy" width="40" height="40">
+				<img src="<?php echo esc_url( $portrait ); ?>" alt="<?php echo esc_attr__( 'Chester John, energy storage advisor at Linker', 'linker-commerce' ); ?>" loading="lazy" width="40" height="40">
 				<span><strong><?php echo esc_html( $copy['expertTitle'] ); ?></strong><small><?php echo esc_html( $copy['expertSub'] ); ?></small></span><b aria-hidden="true">→</b>
 			</a>
 		</div>

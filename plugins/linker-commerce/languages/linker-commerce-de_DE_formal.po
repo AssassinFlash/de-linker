@@ -9336,3 +9336,6 @@ msgstr "Welche Angaben benötigen Sie für ein Angebot zur Erweiterung meiner An
 
 msgid "Send the inverter and battery model numbers, the number of installed modules and the additional capacity you need. Nameplate photos and the installed firmware version help us check the proposed extension against the manufacturer documentation."
 msgstr "Nennen Sie uns die Typbezeichnungen von Wechselrichter und Batterie, die Anzahl der installierten Batteriemodule und die gewünschte zusätzliche Speicherkapazität. Fotos der Typenschilder und der installierte Firmwarestand helfen uns, die geplante Erweiterung anhand der Herstellerunterlagen zu prüfen."
+
+msgid "Chester John, energy storage advisor at Linker"
+msgstr "Chester John, Berater für Energiespeicher bei Linker"

@@ -196,7 +196,7 @@ final class LivingProofGuides {
 		$caption = self::caption( $post, $lang );
 		$image   = wp_get_attachment_image_url( (int) get_post_thumbnail_id( $post ), 'large' );
 		$html    = '<article class="lp-guide-card' . ( $featured ? ' lp-guide-hero' : '' ) . '"><div class="lp-guide-cover">';
-		$html   .= '<img src="' . esc_url( (string) $image ) . '" alt="" loading="lazy" decoding="async"></div><div class="lp-guide-body">';
+		$html   .= '<img src="' . esc_url( (string) $image ) . '" alt="' . esc_attr( $caption['title'] ) . '" loading="lazy" decoding="async"></div><div class="lp-guide-body">';
 		$meta    = esc_html( $caption['category'] );
 		if ( $featured ) {
 			$meta = '<span class="lp-desktop-only">' . $meta . '</span><span class="lp-mobile-only" aria-hidden="true">' . ( 'de' === $lang ? 'EMPFOHLEN' : 'FEATURED GUIDE' ) . '</span>';

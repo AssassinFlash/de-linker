@@ -96,8 +96,11 @@ final class PageSchemaTest extends TestCase {
 			$this->assertSame( $url . '#article', $nodes[0]['@id'] );
 			$this->assertSame( 'Person', $nodes[0]['author']['@type'] );
 			$this->assertSame( 'Chester John', $nodes[0]['author']['name'] );
-			$this->assertSame( 'https://linker.test/#chester-john', $nodes[0]['reviewedBy']['@id'] );
-			$this->assertSame( $nodes[0]['reviewedBy']['@id'], $nodes[0]['author']['@id'] );
+			$this->assertArrayNotHasKey( 'reviewedBy', $nodes[0] );
+			$this->assertSame( 'WebPage', $nodes[0]['mainEntityOfPage']['@type'] );
+			$this->assertSame( $url . '#webpage', $nodes[0]['mainEntityOfPage']['@id'] );
+			$this->assertSame( 'https://linker.test/#chester-john', $nodes[0]['mainEntityOfPage']['reviewedBy']['@id'] );
+			$this->assertSame( $nodes[0]['mainEntityOfPage']['reviewedBy']['@id'], $nodes[0]['author']['@id'] );
 			$this->assertSame( 'ImageObject', $nodes[0]['image']['@type'] );
 			$this->assertStringEndsWith( '/cards/compliance/' . $entry['slug'] . '-' . $lang . '.jpg', $nodes[0]['image']['url'] );
 			$this->assertSame( 1200, $nodes[0]['image']['width'] );

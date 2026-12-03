@@ -109,8 +109,13 @@ final class PageSchema {
 			if ( $author && 'chester-john' === $author->user_nicename ) {
 				$node['@type']        = array( 'BlogPosting', 'TechArticle' );
 				$node['author']       = $this->author_schema( array( 'name' => 'Chester John' ) );
-				$node['reviewedBy']   = array( '@id' => self::chester_id() );
 				$node['dateModified'] = BlogShortcodes::review_date( $post, 'Y-m-d' );
+
+				$node['mainEntityOfPage']             ??= array(
+					'@type' => 'WebPage',
+					'@id'   => get_permalink( $post ),
+				);
+				$node['mainEntityOfPage']['reviewedBy'] = array( '@id' => self::chester_id() );
 			}
 		}
 		$entry = $post instanceof WP_Post ? GuideEquipmentMesh::for_post( $post ) : array();
@@ -858,7 +863,6 @@ final class PageSchema {
 				'headline'         => $title,
 				'dateModified'     => '2026-11-29',
 				'author'           => $this->author_schema( array( 'name' => 'Chester John' ) ),
-				'reviewedBy'       => array( '@id' => self::chester_id() ),
 				'image'            => array(
 					'@type'  => 'ImageObject',
 					'url'    => $card['url'],
@@ -866,9 +870,10 @@ final class PageSchema {
 					'height' => $card['height'],
 				),
 				'mainEntityOfPage' => array(
-					'@type' => 'WebPage',
-					'@id'   => $url . '#webpage',
-					'url'   => $url,
+					'@type'      => 'WebPage',
+					'@id'        => $url . '#webpage',
+					'url'        => $url,
+					'reviewedBy' => array( '@id' => self::chester_id() ),
 				),
 			);
 		}

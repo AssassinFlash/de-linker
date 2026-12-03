@@ -35,7 +35,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 		</header>
 		<div class="lk-inq-body">
 			<div data-inq-editor>
-				<div class="lk-inq-ctx"><img data-inq-thumb hidden alt="" width="44" height="44">
+				<div class="lk-inq-ctx">
 					<div><strong data-inq-ctx-title></strong><span data-inq-ctx-sku><?php esc_html_e( 'Project inquiry', 'linker-commerce' ); ?></span></div>
 				</div>
 				<div class="lk-inq-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Contact options', 'linker-commerce' ); ?>">

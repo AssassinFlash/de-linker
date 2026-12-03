@@ -53,6 +53,35 @@ def test_pair_preserves_the_existing_livecanvas_bytes_and_repeats_without_change
         assert showcase.place(expected, markup) == expected
 
 
+@pytest.mark.parametrize(
+    ("configurator", "contact"),
+    [
+        ("/solution-configurator/", "/contact/"),
+        ("/de/loesungskonfigurator/", "/de/kontakt/"),
+    ],
+)
+def test_inquiry_links_preserve_the_current_showcase_and_neighboring_sections(
+    configurator: str, contact: str
+) -> None:
+    old = f'href="{configurator}?view=inquiry"'
+    new = f'href="{contact}"'
+    widget = (
+        '<section id="configurator-showcase"><a id="showcase-tab-inquiry" '
+        + old
+        + '>Inquiry</a><figure id="showcase-view-inquiry"><a '
+        + old
+        + ">Review</a></figure></section>"
+    )
+    before = f"<a {old}>Existing bookmark</a>\n"
+    after = '\n[linker_living_shorts scene="home"]'
+    expected = before + widget.replace(old, new) + after
+    assert (
+        showcase.contact_entries(before + widget + after, configurator, contact)
+        == expected
+    )
+    assert showcase.contact_entries(expected, configurator, contact) == expected
+
+
 @pytest.mark.parametrize("synced", [False, True])
 @pytest.mark.parametrize("interruption", [None, "commit_ack", "readback"])
 def test_publish_and_restore_use_the_same_native_page_pair(

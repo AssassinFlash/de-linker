@@ -14,27 +14,32 @@
         {
           "tag": "CABINET WALKTHROUGH",
           "title": "SAJ CHS3 · 261 kWh",
-          "sub": "5 liquid-cooled 314Ah packs & CH3 inverter"
+          "sub": "5 liquid-cooled 314Ah packs & CH3 inverter",
+          "alt": "Five battery modules with orange connectors inside an open SAJ CHS3 cabinet"
         },
         {
           "tag": "CABINET WALKTHROUGH",
           "title": "GoodWe BAT 112.6",
-          "sub": "11 modular LFP packs & black-start terminal"
+          "sub": "11 modular LFP packs & black-start terminal",
+          "alt": "Orange cables connecting the stacked battery modules in a GoodWe BAT 112.6 cabinet"
         },
         {
           "tag": "PREMIERES 15:00 CST",
           "title": "Pylontech L260-OMNI",
-          "sub": "4-zone 260 kWh + 125 kW PCS cabinet"
+          "sub": "4-zone 260 kWh + 125 kW PCS cabinet",
+          "alt": "Open Pylontech L260-OMNI cabinet with battery modules above the electrical connections"
         },
         {
           "tag": "OFFICIAL CASE FILM",
           "title": "SAJ CHS3 in Belgium",
-          "sub": "Commercial solar + dynamic tariff site"
+          "sub": "Commercial solar + dynamic tariff site",
+          "alt": "Two people inspecting an outdoor SAJ CHS3 storage cabinet in Belgium"
         },
         {
           "tag": "OFFICIAL PARTNER FILM",
           "title": "GoodWe ET 50 kW Setup",
-          "sub": "Commercial hybrid inverter installation"
+          "sub": "Commercial hybrid inverter installation",
+          "alt": "GoodWe ET50 Series inverter on the cover of the installation video"
         }
       ]
     },
@@ -52,27 +57,32 @@
         {
           "tag": "SCHRANK-EINBLICK",
           "title": "SAJ CHS3 · 261 kWh",
-          "sub": "5 flüssigkeitsgekühlte 314Ah-Packs & CH3"
+          "sub": "5 flüssigkeitsgekühlte 314Ah-Packs & CH3",
+          "alt": "Fünf Batteriemodule mit orangefarbenen Anschlüssen im geöffneten SAJ-CHS3-Speicherschrank"
         },
         {
           "tag": "SCHRANK-EINBLICK",
           "title": "GoodWe BAT 112.6",
-          "sub": "11 LFP-Module & Schwarzstart-Anschluss"
+          "sub": "11 LFP-Module & Schwarzstart-Anschluss",
+          "alt": "Orangefarbene Kabel verbinden die übereinanderliegenden Batteriemodule im GoodWe BAT 112.6"
         },
         {
           "tag": "START 15:00 CST",
           "title": "Pylontech L260-OMNI",
-          "sub": "260 kWh + 125 kW PCS im 4-Zonen-Schrank"
+          "sub": "260 kWh + 125 kW PCS im 4-Zonen-Schrank",
+          "alt": "Geöffneter Pylontech L260-OMNI mit Batteriemodulen über den elektrischen Anschlüssen"
         },
         {
           "tag": "PRAXISFILM BELGIEN",
           "title": "SAJ CHS3 im Gewerbe",
-          "sub": "PV + Gewerbespeicher mit dynamischem Tarif"
+          "sub": "PV + Gewerbespeicher mit dynamischem Tarif",
+          "alt": "Zwei Personen prüfen einen SAJ-CHS3-Speicherschrank im Freien in Belgien"
         },
         {
           "tag": "HERSTELLERVIDEO",
           "title": "GoodWe ET 50 kW Montage",
-          "sub": "Gewerbe-Hybridwechselrichter im Überblick"
+          "sub": "Gewerbe-Hybridwechselrichter im Überblick",
+          "alt": "Wechselrichter der GoodWe-Serie ET50 auf dem Titelbild des Montagevideos"
         }
       ]
     }

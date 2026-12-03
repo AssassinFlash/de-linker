@@ -51,19 +51,33 @@ final class CrawlHygieneTest extends TestCase {
 		return array( array( 'none' ), array( 'blog' ), array( 'comments' ), array( 'archive' ), array( 'term' ), array( 'single' ) );
 	}
 
-	/** Add missing directives to the wildcard group exactly once. */
+	/** Search engines can revisit facets. The six audit crawlers inherit site rules and skip facets. */
 	public function test_robots_txt_keeps_crawler_groups_and_site_search(): void {
 		$policy   = new CrawlHygiene();
 		$special  = "User-agent: ArchiveBot\nDisallow: /\n";
 		$original = $special . "User-agent: *\nDisallow: /*?intent=\nAllow: /wp-admin/admin-ajax.php\n\nSitemap: https://example.test/sitemaps.xml\n";
 		$robots   = $policy->robots_txt( $original, true );
-		self::assertStringStartsWith( $special . "User-agent: *\n", $robots );
-		self::assertStringEndsWith( "Allow: /wp-admin/admin-ajax.php\n\nSitemap: https://example.test/sitemaps.xml\n", $robots );
+
+		list( $general, $audit ) = explode( "\n\nUser-agent: OpenSEO-Audit\n", $robots, 2 );
+		self::assertStringStartsWith( $special . "User-agent: *\n", $general );
+		self::assertStringEndsWith( "Allow: /wp-admin/admin-ajax.php\n\nSitemap: https://example.test/sitemaps.xml", $general );
+		self::assertStringStartsWith( "User-agent: AhrefsBot\nUser-agent: AhrefsSiteAudit\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: DotBot\n", $audit );
+		self::assertStringNotContainsString( 'Googlebot', $audit );
+		self::assertStringNotContainsString( 'Bingbot', $audit );
 		self::assertSame( $robots, $policy->robots_txt( $robots, true ) );
 		foreach ( array( 'redirect_to', 'intent', 'linker_contact_selection', 'wc-ajax' ) as $key ) {
-			self::assertSame( 1, substr_count( $robots, 'Disallow: /*?' . $key . '=' ) );
-			self::assertSame( 1, substr_count( $robots, 'Disallow: /*?*' . $key . '=' ) );
+			foreach ( array( $general, $audit ) as $group ) {
+				self::assertSame( 1, substr_count( $group, 'Disallow: /*?' . $key . '=' ) );
+				self::assertSame( 1, substr_count( $group, 'Disallow: /*?*' . $key . '=' ) );
+			}
 		}
+		foreach ( array( 'application', 'anwendung', 'brand', 'marke', 'phase', 'stromart', 'power', 'leistung', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'ids', 'step' ) as $key ) {
+			foreach ( array( '/*?', '/*?*' ) as $prefix ) {
+				self::assertStringNotContainsString( 'Disallow: ' . $prefix . $key . '=', $general );
+				self::assertStringContainsString( 'Disallow: ' . $prefix . $key . '=', $audit );
+			}
+		}
+		self::assertStringContainsString( 'Allow: /wp-admin/admin-ajax.php', $audit );
 		self::assertStringNotContainsString( '/*?s=', $robots );
 		self::assertSame( $original, $policy->robots_txt( $original, false ) );
 	}

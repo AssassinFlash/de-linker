@@ -343,7 +343,7 @@ final class RedirectsTest extends TestCase {
 		$this->assertNotNull( $maps );
 		$this->assertCount( 326, $maps['products'] );
 		$this->assertCount( 37, $maps['categories'] );
-		$this->assertCount( 53, $maps['retired_tools'] );
+		$this->assertCount( 55, $maps['retired_tools'] );
 		$this->assertSame( array( 'checkout', 'kasse' ), $maps['checkout']['slugs'] );
 		$this->assertSame( '/proforma-request/', $maps['checkout']['target'] );
 	}
@@ -354,6 +354,15 @@ final class RedirectsTest extends TestCase {
 		$path = '/wp-content/uploads/2026/07/goodwe-bt-series-official-600x765.png';
 		foreach ( array( $path, $path . '/' ) as $requested ) {
 			self::assertSame( self::HOME . '/product-category/inverters/', ( new Redirects() )->target( $requested ) );
+		}
+	}
+
+	/** External image links land directly on the published WebP attachment. */
+	public function test_original_saj_cabinet_image_redirects_to_the_webp(): void {
+		$this->wordpress();
+		$base = '/wp-content/uploads/2026/07/our-gen-saj-hs2-panel-night';
+		foreach ( array( '.png', '.png/' ) as $suffix ) {
+			self::assertSame( self::HOME . $base . '.webp', ( new Redirects() )->target( $base . $suffix ) );
 		}
 	}
 
@@ -1070,6 +1079,7 @@ final class RedirectsTest extends TestCase {
 		$this->wordpress();
 
 		$this->assertSame( self::HOME . '/solution-configurator/', ( new Redirects() )->target( '/quote-configurator/' ) );
+		$this->assertSame( self::HOME . '/de/loesungskonfigurator/', ( new Redirects() )->target( '/de/quote-configurator/' ) );
 		$this->assertSame( self::HOME . '/de/loesungskonfigurator/', ( new Redirects() )->target( '/de/angebots-konfigurator/' ) );
 		$this->assertSame( self::HOME . '/solution-configurator/', ( new Redirects() )->target( '/system-configurator/' ) );
 		$this->assertSame( self::HOME . '/de/loesungskonfigurator/', ( new Redirects() )->target( '/de/system-konfigurator/' ) );

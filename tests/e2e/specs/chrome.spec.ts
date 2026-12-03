@@ -51,11 +51,18 @@ test.describe('site chrome', () => {
 			expect(text, 'the retired tool names are gone').not.toMatch(
 				RETIRED
 			);
-			// The Site Detail card folded into the configurator's roof step.
-			expect(
-				text,
-				'the roof detail is named inside the configurator'
-			).toMatch(locale === 'de' ? /Dachdetail/ : /Roof detail/i);
+			const route =
+				locale === 'de'
+					? '/de/loesungskonfigurator/'
+					: '/solution-configurator/';
+			const roof =
+				locale === 'de'
+					? /Bei Bedarf können Sie die Dachfläche einzeichnen\./
+					: /You can add a roof layout if needed\./;
+			await expect(
+				page.locator(`header a[href="${route}"]`),
+				'the desktop and mobile configurator entries describe optional roof planning'
+			).toHaveText([roof, roof]);
 
 			const header =
 				(await page.locator('header').first().textContent()) ?? '';

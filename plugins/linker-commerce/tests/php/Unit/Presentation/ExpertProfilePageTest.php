@@ -117,7 +117,10 @@ final class ExpertProfilePageTest extends TestCase {
 		$nodes = array_map( static fn( $json ) => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $scripts[1] );
 		self::assertSame( array( 'ProfilePage', 'WebPage' ), $nodes[0]['@type'] );
 		self::assertSame( 'Person', $nodes[0]['mainEntity']['@type'] );
-		self::assertSame( $article['reviewedBy']['@id'], $nodes[0]['mainEntity']['@id'] );
+		self::assertArrayNotHasKey( 'reviewedBy', $article );
+		self::assertSame( 'WebPage', $article['mainEntityOfPage']['@type'] );
+		self::assertSame( $home . 'guide/', $article['mainEntityOfPage']['@id'] );
+		self::assertSame( $article['mainEntityOfPage']['reviewedBy']['@id'], $nodes[0]['mainEntity']['@id'] );
 		self::assertSame( $profile, $nodes[0]['mainEntity']['url'] );
 		self::assertSame( $lang, $nodes[0]['inLanguage'] );
 		self::assertSame( 'BreadcrumbList', $nodes[1]['@type'] );
