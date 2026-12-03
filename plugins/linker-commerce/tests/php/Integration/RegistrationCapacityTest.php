@@ -27,6 +27,7 @@ use Linker\Commerce\Mail\Capacity;
 use Linker\Commerce\Registration\RegistrationMessage;
 use Linker\Commerce\Registration\RegistrationNotices;
 use Linker\Commerce\Registration\RegistrationPrivacy;
+use Linker\Commerce\Tests\Fixtures\GenieVerificationFixture;
 use WP_Error;
 
 /**
@@ -95,21 +96,13 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 				}
 			}
 		);
-		$env = array();
-		foreach ( array(
-			'LINKER_PUBLIC_PROTECTION_MODE' => 'enforce',
-			'LINKER_TURNSTILE_SITE_KEY'     => '1x00000000000000000000AA',
-			'LINKER_TURNSTILE_SECRET_KEY'   => '1x0000000000000000000000000000000AA',
-			'LINKER_TURNSTILE_HOSTNAME'     => 'example.com',
-		) as $key => $value ) {
-			$env[ $key ] = getenv( $key );
-			putenv( $key . '=' . $value ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Test process only; restored below.
-		}
+		require_once dirname( __DIR__, 2 ) . '/fixtures/GenieVerificationFixture.php';
+		GenieVerificationFixture::install( $this->later( ... ) );
+		$mode = getenv( 'LINKER_PUBLIC_PROTECTION_MODE' );
+		putenv( 'LINKER_PUBLIC_PROTECTION_MODE=enforce' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Test process only; restored below.
 		$this->later(
-			static function () use ( $env, $old, $cookie ): void {
-				foreach ( $env as $key => $value ) {
-					putenv( false === $value ? $key : $key . '=' . $value ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Restore this process.
-				}
+			static function () use ( $mode, $old, $cookie ): void {
+				putenv( false === $mode ? 'LINKER_PUBLIC_PROTECTION_MODE' : 'LINKER_PUBLIC_PROTECTION_MODE=' . $mode ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Restore this process.
 				delete_option( Ledger::OPTION );
 				if ( false !== $old ) {
 					update_option( Ledger::OPTION, $old, false );
