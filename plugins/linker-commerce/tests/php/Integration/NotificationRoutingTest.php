@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Integration;
 
+use Linker\Commerce\Tests\Fixtures\GenieVerificationFixture;
 use Linker\Commerce\Tests\Fixtures\NormalMailAuthorizationFixture;
 
 use Linker\Commerce\Abilities\HandoffTeam;
@@ -117,23 +118,11 @@ final class NotificationRoutingTest extends IntegrationTestCase {
 	private function guest_form(): void {
 		$previous = $_COOKIE;
 		$_COOKIE[ \Linker\Commerce\Protection\Identity::COOKIE ] = bin2hex( random_bytes( 16 ) );
-		$env = array();
-		foreach ( array(
-			'LINKER_TURNSTILE_SITE_KEY'   => '1x00000000000000000000AA',
-			'LINKER_TURNSTILE_SECRET_KEY' => '1x0000000000000000000000000000000AA',
-			'LINKER_TURNSTILE_HOSTNAME'   => 'example.com',
-		) as $key => $value ) {
-			$env[ $key ] = getenv( $key );
-			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Use the official testing keys only for this CLI fixture.
-			putenv( $key . '=' . $value );
-		}
+		require_once dirname( __DIR__, 2 ) . '/fixtures/GenieVerificationFixture.php';
+		GenieVerificationFixture::install( $this->later( ... ) );
 		$this->later(
-			static function () use ( $previous, $env ): void {
+			static function () use ( $previous ): void {
 				$_COOKIE = $previous;
-				foreach ( $env as $key => $value ) {
-					// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Restore the original process environment.
-					putenv( false === $value ? $key : $key . '=' . $value );
-				}
 			}
 		);
 	}
