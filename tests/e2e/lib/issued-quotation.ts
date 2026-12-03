@@ -114,8 +114,9 @@ export async function salesIssue(
 		await sales.reload(); // Woo saved the product through its own order-item action.
 		const issued = sales.locator('#linker-quotation');
 		await issued.locator('button[name=linker_issue_quotation]').click();
-		await expect(issued.locator('strong')).toHaveText(/DLK-QT-\d{4}-\d+/);
-		const number = (await issued.locator('strong').innerText()).trim();
+		const quotationNumber = issued.getByText(/^DLK-QT-\d{4}-\d+$/);
+		await expect(quotationNumber).toBeVisible();
+		const number = (await quotationNumber.innerText()).trim();
 		expect(inquiry(email)).toMatchObject({
 			id: order.id,
 			quote: number,
