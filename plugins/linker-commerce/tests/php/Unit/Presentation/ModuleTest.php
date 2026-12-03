@@ -35,6 +35,20 @@ use WP_Mock\Matcher\AnyInstance;
  */
 final class ModuleTest extends TestCase {
 
+	/** The affected reference pages finish their active database reads after HTTP/2 navigation. */
+	public function test_engineering_read_rules(): void {
+		$module = new Module( new Shortcodes(), new LoginGate(), new WindPress() );
+		$rules  = $module->engineering_read_rules( "RewriteEngine On\nRewriteRule . /index.php [L]" );
+		self::assertStringContainsString( 'RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$', $rules );
+		if ( 1 !== preg_match( '/^RewriteRule (\S+) - \[E=noabort:1\]$/m', $rules, $matches ) ) {
+			self::fail( 'The LiteSpeed noabort rule is missing.' );
+		}
+		foreach ( array( 'inverter-battery-compatibility/', 'de/wechselrichter-speicher-kompatibilitaet/goodwe/', 'solution/commercial-storage/', 'de/loesung/gewerbespeicher/' ) as $route ) {
+			self::assertMatchesRegularExpression( '~' . $matches[1] . '~', $route );
+		}
+		self::assertDoesNotMatchRegularExpression( '~' . $matches[1] . '~', 'contact/' );
+	}
+
 	/** EN/DE workbench tabs keep their native identity, labels and control target. */
 	public function test_epc_stage_numbers_wrap_the_existing_label(): void {
 		$module  = new Module( new Shortcodes(), new LoginGate(), new WindPress() );
@@ -254,6 +268,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'init', array( JournalTitles::class, 'register' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'epc_stage_numbers' ), 8 );
 		WP_Mock::expectFilterAdded( 'lc_modify_header_content', array( $module, 'header_menu' ) );
+		WP_Mock::expectFilterAdded( 'mod_rewrite_rules', array( $module, 'engineering_read_rules' ) );
 		WP_Mock::expectFilterAdded( 'wp_preload_resources', array( $module, 'preload_resources' ) );
 		WP_Mock::expectFilterAdded( 'script_loader_src', array( $module, 'version_fingerprinted_scripts' ), 20, 2 );
 		WP_Mock::expectActionAdded( 'after_setup_theme', array( $module, 'disable_woo_product_gallery' ), 99 );
