@@ -2,6 +2,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** The provider puts its signed response in the native form field. */
 export async function waitForTurnstile(form: Locator): Promise<void> {
+	const marker = form.locator('[data-linker-turnstile]');
+	if (await marker.count()) {
+		await marker.scrollIntoViewIfNeeded();
+	}
 	const response = form.locator('input[name="cf-turnstile-response"]');
 	const retry = form
 		.locator('[role="status"]:visible + button:visible')
