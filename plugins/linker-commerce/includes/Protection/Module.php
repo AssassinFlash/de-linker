@@ -47,9 +47,17 @@ final class Module {
 			}
 		);
 		add_action(
+			'untrashed_post',
+			static function ( int $id ): void {
+				if ( 'shop_order' === get_post_type( $id ) ) {
+					IntakeStore::release_order( $id );
+				}
+			}
+		);
+		add_action(
 			'woocommerce_order_status_changed',
 			static function ( int $id, string $from, string $to ): void {
-				if ( in_array( $to, IntakeStore::INACTIVE_STATUSES, true ) ) {
+				if ( in_array( $to, IntakeStore::INACTIVE_STATUSES, true ) || in_array( $from, IntakeStore::INACTIVE_STATUSES, true ) ) {
 					IntakeStore::release_order( $id );
 				}
 			},
