@@ -1,6 +1,6 @@
 /**
  * The Genie card states stock the way the product page does (#415):
- * "In stock" or "Currently unavailable", never a blank badge.
+ * "Project supply — lead time in quotation" or "Availability on project request", never a blank badge.
  */
 
 /**
@@ -55,33 +55,41 @@ async function card( inStock: boolean, locale: 'en' | 'de' ) {
 	} );
 }
 
-test( 'an in-stock card says In stock', async () => {
+test( 'a card available for supply gives the quotation lead-time notice', async () => {
 	await card( true, 'en' );
-	const badge = screen.getByText( 'In stock' );
-	expect( badge.className ).toContain( 'linker-card__badge--ok' );
-	expect( screen.queryByText( 'Currently unavailable' ) ).toBeNull();
+	const badge = screen.getByText( 'Project supply — lead time in quotation' );
+	expect( badge.className ).toContain( 'linker-card__badge--info' );
+	expect(
+		screen.queryByText( 'Availability on project request' )
+	).toBeNull();
 } );
 
-test( 'an out-of-stock card says Currently unavailable', async () => {
+test( 'a card unavailable for supply invites a project request', async () => {
 	await card( false, 'en' );
-	const badge = screen.getByText( 'Currently unavailable' );
+	const badge = screen.getByText( 'Availability on project request' );
 	expect( badge.className ).toContain( 'linker-card__badge--warn' );
-	expect( screen.queryByText( 'In stock' ) ).toBeNull();
+	expect(
+		screen.queryByText( 'Project supply — lead time in quotation' )
+	).toBeNull();
 } );
 
-test( 'the German card uses the product-page stock words', async () => {
+test( 'the German card gives the product-page lead-time notice', async () => {
 	setLocaleData( germanGenie.locale_data.messages, 'linker-tools' );
 	await card( true, 'de' );
-	expect( screen.getByText( 'Auf Lager' ).className ).toContain(
-		'linker-card__badge--ok'
-	);
-	expect( screen.queryByText( 'In stock' ) ).toBeNull();
+	expect(
+		screen.getByText( 'Projektlieferung — Lieferzeit im Angebot' ).className
+	).toContain( 'linker-card__badge--info' );
+	expect(
+		screen.queryByText( 'Project supply — lead time in quotation' )
+	).toBeNull();
 } );
 
-test( 'the German out-of-stock card says Derzeit nicht verfügbar', async () => {
+test( 'the German card invites a project request when unavailable', async () => {
 	setLocaleData( germanGenie.locale_data.messages, 'linker-tools' );
 	await card( false, 'de' );
-	const badge = screen.getByText( 'Derzeit nicht verfügbar' );
+	const badge = screen.getByText( 'Verfügbarkeit auf Projektanfrage' );
 	expect( badge.className ).toContain( 'linker-card__badge--warn' );
-	expect( screen.queryByText( 'Currently unavailable' ) ).toBeNull();
+	expect(
+		screen.queryByText( 'Availability on project request' )
+	).toBeNull();
 } );

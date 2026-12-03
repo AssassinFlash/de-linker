@@ -95,17 +95,10 @@ test.describe('the Genie dock', () => {
 		page,
 	}) => {
 		await page.goto(`${instance().url}${PRODUCT}`);
-		// The product page's AI entry is the tool row's ask button
-		// (`[data-pdp-ask]`, pdp-ui.js): the page's chip group is not on the
-		// LiveCanvas product template, and the entry hands its question to the
-		// dock loader over the same `linker-genie-ask` protocol the chips use.
-		// The row asks the same thing R13 does — the entry's question reaches
-		// the service with this page's product context on it.
-		const entry = page.locator('[data-pdp-ask]').first();
-		await expect(
-			entry,
-			'the product page carries the Genie entry'
-		).toHaveCount(1);
+		const project = page.locator('.pdp-project-check');
+		await project.locator('summary').click();
+		const entry = project.getByRole('button', { name: 'New system' });
+		await expect(entry).toBeVisible();
 		const posted: Array<Record<string, unknown>> = [];
 		page.on('request', (request) => {
 			if (

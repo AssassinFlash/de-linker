@@ -19,7 +19,6 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 /**
  * Internal dependencies
  */
-import { withoutFreightEstimate } from '../lib/copy';
 import { instance, loginLink, wp } from '../lib/instance';
 import { approveCustomer } from '../lib/approval';
 import { mark, messages, type Message } from '../lib/mail';
@@ -371,9 +370,7 @@ test.describe('the commercial chain', () => {
 			// pending (docs/specs/11-commerce.md §2), and a pending account
 			// keeps its session and may add products, without seeing prices.
 			await page.goto(url(PAGES[locale].product));
-			const pendingText = withoutFreightEstimate(
-				await page.locator('body').innerText()
-			);
+			const pendingText = await page.locator('body').innerText();
 			expect(
 				pendingText,
 				'a pending account is shown no price'

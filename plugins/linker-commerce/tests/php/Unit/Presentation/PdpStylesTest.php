@@ -156,30 +156,6 @@ final class PdpStylesTest extends TestCase {
 		$this->assertDoesNotMatchRegularExpression( '/\.sf-compare-chip/', $this->rules( self::STOREFRONT_CSS ) );
 	}
 
-	/**
-	 * The availability dot carries both states: the base rule is the accepted
-	 * prototype's accent (the in-stock dot), and `is-wait` — the class the
-	 * availability shortcode now prints from `WC_Product::is_in_stock()` — is
-	 * the live page's measured wait colour (rgb(249,115,22),
-	 * docs/design/2026-10-11-replication-spec.md §2). Before the 2026-10-16
-	 * fix the shortcode printed `is-wait` on every product and this rule had
-	 * been dropped by the redesign, so an out-of-stock product showed the
-	 * in-stock dot.
-	 */
-	public function test_the_availability_dot_carries_both_states(): void {
-		$rules = $this->rules( self::PDP_CSS );
-
-		$this->assertMatchesRegularExpression(
-			'/#tv-storefront-pdp \.pdp-dot \{\s*flex: none;\s*width: 8px;\s*height: 8px;\s*border-radius: 50%;\s*background: var\(--pdp-teal\);/',
-			$rules
-		);
-		$this->assertMatchesRegularExpression(
-			'/#tv-storefront-pdp \.pdp-dot\.is-wait \{\s*background: var\(--pdp-wait\);/',
-			$rules
-		);
-		$this->assertStringContainsString( '--pdp-wait: #f97316;', $rules );
-	}
-
 	/** A second gallery image occupies a capped side card beside the FAQ. */
 	public function test_the_faq_picture_has_a_capped_side_column(): void {
 		$rules = $this->rules( self::PDP_CSS );

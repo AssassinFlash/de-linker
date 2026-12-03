@@ -1,15 +1,14 @@
-/**
- * Page-copy helpers for the suite's assertions.
- */
-
-/**
- * The page text without the freight estimate's amounts: the estimate is
- * logistics information the live page shows to guests and pending accounts
- * too (measured 2026-10-13), so it is never what the price gate covers. The
- * German page renders the amounts before the sign ("39,00 €").
- */
-export function withoutFreightEstimate(text: string): string {
-	return text
-		.replace(/Germany delivery estimate:[^·]*/i, '')
-		.replace(/Voraussichtliche Lieferung[^·]*/i, '');
-}
+export const PROJECT_SUPPLY = {
+	en: {
+		available: 'Project supply — lead time in quotation',
+		onRequest: 'Availability on project request',
+		freight:
+			'Commercial freight and delivery schedule within Europe are confirmed in your written project quotation.',
+	},
+	de: {
+		available: 'Projektlieferung — Lieferzeit im Angebot',
+		onRequest: 'Verfügbarkeit auf Projektanfrage',
+		freight:
+			'Speditions- und Lieferkonditionen innerhalb Europas werden in Ihrem schriftlichen Projektangebot bestätigt.',
+	},
+} as const;

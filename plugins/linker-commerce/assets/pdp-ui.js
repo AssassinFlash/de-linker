@@ -141,8 +141,7 @@
 		});
 	}
 
-	/* The assistant entries: the tool row's ask button and the project
-	   choices hand their message to the assistant. */
+	/* Send compatibility questions and project choices to the assistant. */
 	function ask(message, trigger) {
 		/* The Genie dock listens for linker-genie-ask
 		   (plugins/linker-tools/includes/Genie/Entries.php); the old

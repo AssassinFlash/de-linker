@@ -2507,14 +2507,12 @@ msgid ""
 "them."
 msgstr ""
 
-#: includes/Inquiry/Form.php:405 includes/Products/Comparison.php:249
-#: includes/Storefront/ProductView.php:120
-msgid "Currently unavailable"
+#: includes/Storefront/ProductView.php:134
+msgid "Availability on project request"
 msgstr ""
 
-#: includes/Inquiry/Form.php:405 includes/Products/Comparison.php:248
-#: includes/Storefront/ProductView.php:120
-msgid "In stock"
+#: includes/Storefront/ProductView.php:133
+msgid "Project supply — lead time in quotation"
 msgstr ""
 
 #. translators: %s: product name.
@@ -3452,7 +3450,6 @@ msgstr ""
 #. translators: 1: product name, 2: item number.
 #. translators: 1: product title, 2: item number.
 #: includes/Presentation/DirectInquiryLink.php:80
-#: includes/Presentation/ProductShortcodes.php:1290
 #, php-format
 msgid "Hello Linker team, I have a question about %1$s (Item %2$s)."
 msgstr ""
@@ -4066,14 +4063,6 @@ msgstr ""
 
 #: includes/Presentation/ProductShortcodes.php:1261
 msgid "Request Quote"
-msgstr ""
-
-#. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1280
-#, php-format
-msgid ""
-"About %s: give me the key specs, which batteries or inverters it pairs with, "
-"and whether it fits my project."
 msgstr ""
 
 #: includes/Presentation/ProductShortcodes.php:1352
@@ -4865,32 +4854,8 @@ msgstr ""
 msgid "Nominal apparent power to grid"
 msgstr ""
 
-#: includes/Products/Materials.php:1332
-msgid "Delivery to Germany"
-msgstr ""
-
-#. translators: %s: a money amount.
-#: includes/Products/Materials.php:1335
-#, php-format
-msgid ""
-"Parcel rate for one eligible item within Germany: %s when you submit. "
-"Freight for multiple items is confirmed separately."
-msgstr ""
-
-#: includes/Products/Materials.php:1343 includes/Products/Materials.php:1353
-#: includes/Products/Materials.php:1374 includes/Products/Materials.php:1383
-#: includes/Products/Materials.php:1390
-msgid "Delivery included in your quotation"
-msgstr ""
-
-#. translators: 1: minimum, 2: maximum money amounts.
-#: includes/Products/Materials.php:1398
-#, php-format
-msgid "Germany delivery estimate: %1$s to %2$s"
-msgstr ""
-
-#: includes/Products/Materials.php:1402
-msgid "The final delivery charge is included in your quotation."
+#: includes/Presentation/ProductShortcodes.php:1216
+msgid "Commercial freight and delivery schedule within Europe are confirmed in your written project quotation."
 msgstr ""
 
 #: includes/Products/Materials.php:1624

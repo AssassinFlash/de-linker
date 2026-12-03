@@ -84,6 +84,7 @@ for (const width of [390, 1440]) {
 			instance().url + '/de/produkt/goodwe-gw29-999k-eta-g20/'
 		);
 		const tools = page.locator('.pdp-product-tools');
+		await expect(tools.locator('.pdp-tool')).toHaveCount(2);
 		await expect(tools.getByText('Vergleichen', { exact: true })).toHaveCSS(
 			'white-space',
 			'nowrap'

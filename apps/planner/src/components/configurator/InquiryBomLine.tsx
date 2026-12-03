@@ -87,8 +87,8 @@ export function InquiryBomLine({
 				{availability && (
 					<span className="linker-inquiry-stock" data-stock={availability}>
 						{availability === "in-stock"
-							? __("In stock", "linker-tools")
-							: __("Currently unavailable", "linker-tools")}
+							? __("Project supply — lead time in quotation", "linker-tools")
+							: __("Availability on project request", "linker-tools")}
 					</span>
 				)}
 				{onProjectQuantity || (cartKey && edit) ? (

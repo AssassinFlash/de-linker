@@ -95,22 +95,6 @@
 	display: block;
 	margin-block-start: 0.25rem;
 }
-.genie-comparison__stock {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-}
-.genie-comparison__stock::before {
-	content: "";
-	inline-size: 0.45rem;
-	block-size: 0.45rem;
-	border-radius: 50%;
-	background: currentColor;
-	flex: none;
-}
-.genie-comparison__stock[data-available="true"] {
-	color: var(--sf-primary, #0c7f73);
-}
 .genie-comparison__pdf {
 	text-decoration: underline;
 	text-underline-offset: 0.15em;

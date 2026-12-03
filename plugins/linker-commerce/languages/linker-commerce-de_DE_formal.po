@@ -2729,15 +2729,13 @@ msgstr ""
 "Ihr Browser konnte Ihre Eingaben nicht speichern. Bleiben Sie auf dieser "
 "Seite, damit sie erhalten bleiben."
 
-#: includes/Inquiry/Form.php:405 includes/Products/Comparison.php:249
-#: includes/Storefront/ProductView.php:120
-msgid "Currently unavailable"
-msgstr "Derzeit nicht verfügbar"
+#: includes/Storefront/ProductView.php:134
+msgid "Availability on project request"
+msgstr "Verfügbarkeit auf Projektanfrage"
 
-#: includes/Inquiry/Form.php:405 includes/Products/Comparison.php:248
-#: includes/Storefront/ProductView.php:120
-msgid "In stock"
-msgstr "Auf Lager"
+#: includes/Storefront/ProductView.php:133
+msgid "Project supply — lead time in quotation"
+msgstr "Projektlieferung — Lieferzeit im Angebot"
 
 #. translators: %s: product name.
 #: includes/Inquiry/Form.php:406
@@ -3717,7 +3715,6 @@ msgstr "Guten Tag Linker-Team, ich habe eine Anfrage zu einem Speichersystem."
 #. translators: 1: product name, 2: item number.
 #. translators: 1: product title, 2: item number.
 #: includes/Presentation/DirectInquiryLink.php:80
-#: includes/Presentation/ProductShortcodes.php:1290
 #, php-format
 msgid "Hello Linker team, I have a question about %1$s (Item %2$s)."
 msgstr "Guten Tag Linker-Team, ich habe eine Frage zu %1$s (Art.-Nr. %2$s)."
@@ -4375,17 +4372,6 @@ msgstr "Dreiphasen-Stringwechselrichter"
 #: includes/Presentation/ProductShortcodes.php:1261
 msgid "Request Quote"
 msgstr "Angebot anfragen"
-
-#. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1280
-#, php-format
-msgid ""
-"About %s: give me the key specs, which batteries or inverters it pairs with, "
-"and whether it fits my project."
-msgstr ""
-"Zum Produkt %s: Nenne mir die wichtigsten technischen Daten und die dazu "
-"passenden Batterien oder Wechselrichter, und sag mir, ob es für mein Projekt "
-"geeignet ist."
 
 #: includes/Presentation/ProductShortcodes.php:1352
 msgid "New system"
@@ -5230,35 +5216,9 @@ msgstr "Notstrom-Ausgangsfrequenz"
 msgid "Nominal apparent power to grid"
 msgstr "Nennscheinleistung zum Netz"
 
-#: includes/Products/Materials.php:1332
-msgid "Delivery to Germany"
-msgstr "Lieferung nach Deutschland"
-
-#. translators: %s: a money amount.
-#: includes/Products/Materials.php:1335
-#, php-format
-msgid ""
-"Parcel rate for one eligible item within Germany: %s when you submit. "
-"Freight for multiple items is confirmed separately."
-msgstr ""
-"Paketpreis für ein Produkt innerhalb Deutschlands: %s bei Absenden der "
-"Anfrage. Fracht für mehrere Produkte wird gesondert bestätigt."
-
-#: includes/Products/Materials.php:1343 includes/Products/Materials.php:1353
-#: includes/Products/Materials.php:1374 includes/Products/Materials.php:1383
-#: includes/Products/Materials.php:1390
-msgid "Delivery included in your quotation"
-msgstr "Lieferung in Ihrem Angebot enthalten"
-
-#. translators: 1: minimum, 2: maximum money amounts.
-#: includes/Products/Materials.php:1398
-#, php-format
-msgid "Germany delivery estimate: %1$s to %2$s"
-msgstr "Voraussichtliche Lieferung innerhalb Deutschlands: %1$s bis %2$s"
-
-#: includes/Products/Materials.php:1402
-msgid "The final delivery charge is included in your quotation."
-msgstr "Die endgültige Lieferpauschale ist in Ihrem Angebot enthalten."
+#: includes/Presentation/ProductShortcodes.php:1216
+msgid "Commercial freight and delivery schedule within Europe are confirmed in your written project quotation."
+msgstr "Speditions- und Lieferkonditionen innerhalb Europas werden in Ihrem schriftlichen Projektangebot bestätigt."
 
 #: includes/Products/Materials.php:1624
 msgid "Phases"

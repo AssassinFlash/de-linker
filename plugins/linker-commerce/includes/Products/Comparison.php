@@ -244,9 +244,7 @@ final class Comparison {
 				? $this->view->price_html( $product )
 				: __( 'Net price after partner sign-in', 'linker-commerce' ),
 			'price_visible' => $visible,
-			'availability'  => $product instanceof WC_Product && $product->is_in_stock()
-				? __( 'In stock', 'linker-commerce' )
-				: __( 'Currently unavailable', 'linker-commerce' ),
+			'availability'  => ProductView::availability_label( $product instanceof WC_Product && $product->is_in_stock() ),
 		);
 	}
 

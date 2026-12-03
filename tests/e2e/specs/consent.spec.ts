@@ -190,22 +190,15 @@ for (const lang of ['en', 'de'] as const) {
 				expect(p!.x).toBeLessThan(r!.x);
 			}
 		}
-		const inline = page.locator('.pdp-product-tools [data-pdp-ask]');
 		const revisit = page.locator('#tv-footer-v2 .cky-banner-element');
 		await revisit.scrollIntoViewIfNeeded();
-		await expect(page.locator('body')).toHaveAttribute(
-			'data-genie-hero-away',
-			/.*/
-		);
 		await expect(dock).toBeHidden();
-
-		await inline.scrollIntoViewIfNeeded();
-		await expect(inline).toBeInViewport();
 		await reject.click();
-		await expect(dock).toBeHidden();
-		await expect(inline).toBeVisible();
-		await revisit.scrollIntoViewIfNeeded();
 		await expect(dock).toBeVisible();
+		await dock.click();
+		await expect(page.locator('.linker-genie-app__composer')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.linker-genie-panel')).toBeHidden();
 		await revisit.click();
 		await expect(page.locator('#ckyPreferenceCenter')).toBeVisible();
 		await expect(dock).toBeVisible();

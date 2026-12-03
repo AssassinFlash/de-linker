@@ -29,7 +29,9 @@ const meta = {
 		title: 'GoodWe ESA GW10K-ETA-G20 (10 kW three-phase power module)',
 		model: 'Model GW10K-ETA-G20',
 		quantity: '1 pc',
-		badges: [ { tone: 'ok', text: 'In stock' } ],
+		badges: [
+			{ tone: 'info', text: 'Project supply — lead time in quotation' },
+		],
 		image: {
 			src: 'https://de-linker.com/wp-content/uploads/2026/09/GW_ESA_product_front.png',
 			alt: '',
