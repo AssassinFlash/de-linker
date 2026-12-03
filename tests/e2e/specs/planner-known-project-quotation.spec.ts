@@ -2,6 +2,7 @@ import { launchHomepageConfigurator } from '../lib/home-configurator';
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { approveCustomer } from '../lib/approval';
+import { waitForTurnstile } from '../lib/turnstile';
 import {
 	customerMail,
 	downloadQuotation,
@@ -212,6 +213,7 @@ async function sendInquiry(page: Page, language: Language, email: string) {
 	await field(form, 'name').fill('Konstanz Review');
 	await field(form, 'email').fill(email);
 	await field(form, 'consent').check();
+	await waitForTurnstile(form);
 	await form
 		.getByRole('button', {
 			name: labels[language].send,
