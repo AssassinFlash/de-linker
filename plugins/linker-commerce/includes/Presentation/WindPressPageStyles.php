@@ -219,7 +219,7 @@ final class WindPressPageStyles {
 			'compatibility'    => $compatibility,
 			'expert_profile'   => isset( $ids['linker-expert-profile'] ) || 1 === preg_match( '/(?<!\[)\[linker_expert_profile(?=[\s\/\]])/', $content ),
 			'compliance_hub'   => isset( $ids['linker-compliance-hub'] ) || 1 === preg_match( '/(?<!\[)\[linker_eu_grid_compliance_hub(?=[\s\/\]])/', $content ),
-			'model_links'      => $product || $catalogue || $article || $compatibility || str_contains( $content, '[linker_solution_products' ),
+			'model_links'      => $product || $catalogue || $article || $compatibility || str_contains( $content, '[linker_solution_products' ) || str_contains( $content, '[linker_solution_matrices' ),
 			'catalogue'        => $catalogue,
 			'storefront'       => $catalogue || $product || $cart || $inquiry || $account || $compare,
 			'article'          => $article,

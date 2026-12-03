@@ -98,6 +98,8 @@ final class SolutionMatricesTest extends TestCase {
 			preg_match_all( '~href="([^"]+\.pdf)" target="_blank" rel="noopener"~', $html, $links );
 			self::assertCount( 19, array_unique( $links[1] ) );
 			self::assertStringContainsString( 'en' === $lang ? '/faq-download/' : '/de/faq-dokumente/', $html );
+			self::assertStringContainsString( 'en' === $lang ? '/compare-products/' : '/de/produkte-vergleichen/', $html );
+			self::assertStringContainsString( 'Open Side-by-Side Comparison Hub</a></div><div class="lk-inquiry-handoff">', $html );
 			if ( 'commercial' === $scope ) {
 				self::assertStringContainsString( 'GW60K-STS-G10', $html );
 				self::assertStringContainsString( '30 kW / 63 A', $html );

@@ -125,16 +125,25 @@ final class DirectInquiryLink {
 	}
 
 	/**
-	 * Engineering handoff after a compliance guide or pairing matrix.
+	 * Engineering handoff for the current page or selected product.
 	 *
-	 * @param string $surface Engineering page family.
+	 * @param string          $surface Engineering entry point.
+	 * @param WC_Product|null $product Selected product on a sizing handoff.
 	 */
-	public static function handoff( string $surface ): string {
-		$label = 'compliance' === $surface ? __( 'Request Grid-Compliant Quote', 'linker-commerce' ) : __( 'Verify Pairing & Request Quote', 'linker-commerce' );
+	public static function handoff( string $surface, ?WC_Product $product = null ): string {
+		$label = match ( $surface ) {
+			'compliance'    => __( 'Request Grid-Compliant Quote', 'linker-commerce' ),
+			'compatibility' => __( 'Verify Pairing & Request Quote', 'linker-commerce' ),
+			default         => __( 'Request project quote', 'linker-commerce' ),
+		};
+		$heading = 'product-sizing' === $surface
+			? __( 'Need a verified inverter, battery & meter BOM for this model?', 'linker-commerce' )
+			: __( 'Verify grid certificates & pairing before locking your project scope', 'linker-commerce' );
+		$url     = null !== $product ? PageUrls::product_contact( $product ) : PageUrls::page( 'contact' );
 		/* translators: 1: Germany desk telephone number, 2: direct WhatsApp telephone number. */
 		$reply = sprintf( __( 'One-business-day engineering reply · Germany %1$s · WhatsApp %2$s', 'linker-commerce' ), ContactChannels::GERMANY_PHONE, ContactChannels::DIRECT_PHONE );
 		return '<div class="lk-inquiry-handoff"><div class="lk-handoff-copy"><small>' . esc_html__( 'Project desk', 'linker-commerce' ) . '</small><h2>'
-			. esc_html__( 'Verify grid certificates & pairing before locking your project scope', 'linker-commerce' ) . '</h2><p>' . esc_html( $reply )
-			. '</p></div><div class="lk-inquiry-actions">' . self::actions( $label, self::context( $surface ), PageUrls::page( 'contact' ) ) . '</div></div>';
+			. esc_html( $heading ) . '</h2><p>' . esc_html( $reply )
+			. '</p></div><div class="lk-inquiry-actions">' . self::actions( $label, self::context( $surface, $product ), $url ) . '</div></div>';
 	}
 }

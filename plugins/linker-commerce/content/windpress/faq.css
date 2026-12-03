@@ -202,7 +202,7 @@
 #linker-faq-page .linker-library-ledger { background: var(--ll-card-bg); border: 1px solid var(--ll-card-border); border-radius: var(--ll-radius); box-shadow: var(--ll-shadow); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); overflow: hidden; }
 
 /* ---- pager, empty states ---- */
-#linker-faq-page .linker-library-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; padding: 10px 14px 14px; }
+#linker-faq-page .linker-library-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 20px; padding: 10px 14px 14px; }
 #linker-faq-page .linker-library-pager button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 #linker-faq-page .linker-library-pager button:hover { background: rgba(21, 53, 47, 0.05); }
 #linker-faq-page .linker-library-pager button:active { background: rgba(21, 53, 47, 0.09); }
@@ -318,7 +318,7 @@
 #linker-faq-page .linker-library-panel + .linker-library-panel { margin-top: 42px; }
 #linker-faq-page .linker-library-filters { display: grid; gap: 12px; overflow: visible; margin: 0 0 22px; }
 #linker-faq-page .linker-library-filters fieldset { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
-#linker-faq-page .linker-library-filters legend { margin: 0 0 5px; padding: 0; color: var(--ll-muted); font-size: 13px; font-weight: 600; }
+#linker-faq-page .linker-library-filters legend { margin: 0 0 12px; padding: 0; color: var(--ll-muted); font-size: 13px; font-weight: 600; }
 #linker-faq-page .linker-library-filters button { min-height: 44px; border-color: var(--ll-line); border-radius: 9px; padding: 0 14px; background: white; }
 #linker-faq-page .linker-library-filters button[aria-pressed="true"] { background: #15352f; color: white; }
 #linker-faq-page .linker-library-filters button[aria-pressed="true"] span { color: inherit; }
@@ -355,6 +355,7 @@
 #linker-faq-page .lk-library-help > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; padding-inline-end: 3px; list-style: none; cursor: pointer; color: var(--ll-accent-dark); font-size: 14px; font-weight: 600; }
 #linker-faq-page .lk-library-help > summary::-webkit-details-marker { display: none; }
 #linker-faq-page .lk-library-help > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); }
+#linker-faq-page .lk-library-help[open] > summary { margin-bottom: 12px; }
 #linker-faq-page .lk-library-help[open] > summary::after { transform: rotate(225deg); }
 #linker-faq-page .lk-library-help .linker-genie-chip { margin: 8px 6px 0 0; }
 @media (min-width:1000px) {
@@ -370,25 +371,28 @@
 
 .lk-toolkit-band .lk-matrix-brand-strip { display: flex; flex-wrap: wrap; gap: .65rem; margin-block-start: 1rem; }
 .lk-toolkit-band .lk-matrix-brand-strip a { display: inline-flex; min-height: 44px; align-items: center; padding: .4rem .85rem; border: 1px solid #b8cfc7; border-radius: .7rem; color: #15352f; font-weight: 650; }
-#linker-faq-page .lk-compliance-links {
+#linker-engineering-toolkit .lk-compliance-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  align-items: center;
+  gap: 10px;
   margin-top: 12px;
 }
-#linker-faq-page .lk-compliance-links a {
+#linker-engineering-toolkit .lk-compliance-links a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  padding-inline: 8px;
-  border-radius: 8px;
-  color: #075f56;
+  padding: 8px 16px;
+  border: 1px solid rgba(9, 23, 18, .14);
+  border-radius: 999px;
+  background: #f5f7f6;
+  color: #091712;
   font-size: .8125rem;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
-#linker-faq-page .lk-compliance-links a:hover { background: #f1f9f8; }
-#linker-faq-page .lk-compliance-links a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
+#linker-engineering-toolkit .lk-compliance-links a:hover { background: #f1f9f8; }
+#linker-engineering-toolkit .lk-compliance-links a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 
 #linker-faq-page .linker-library-hero .lk-library-help > summary,
 #linker-faq-page .linker-library-hero .linker-library-help a { color: #9ae5b7; }

@@ -99,7 +99,7 @@ final class BlogShortcodes {
 		foreach ( $entry['references'] as $link ) {
 			$html .= '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
 		}
-		return $html . '</div><div class="lk-inquiry-actions">' . DirectInquiryLink::actions( __( 'Request project quote', 'linker-commerce' ), DirectInquiryLink::context( 'article-equipment' ), PageUrls::page( 'contact' ) ) . '</div></section>';
+		return $html . '</div></section>';
 	}
 
 	/** Guide links shared by equipment, archives and the compatibility matrix.

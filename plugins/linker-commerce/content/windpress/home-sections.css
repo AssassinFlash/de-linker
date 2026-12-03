@@ -637,7 +637,7 @@
     background: var(--hero-ops-dot, #13b8a6);
     box-shadow: 0 0 6px var(--hero-ops-dot, #13b8a6);
   }
-  .hero-ops-links { display: flex; align-items: center; gap: 18px; }
+  #home-a .hero-ops-links { display: flex; align-items: center; gap: 12px; padding-block: 12px; }
   @media (max-width: 640px) {
     .hero-ops-lead { flex-wrap: wrap; gap: 8px 12px; }
   }
@@ -768,7 +768,7 @@
     margin: 0 auto;
     padding: 0 20px;
   }
-  .hero-badge {
+  #home-a .hero-badge {
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -777,7 +777,7 @@
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--hero-badge-color, #4ade80);
-    margin-bottom: 22px;
+    margin-bottom: 14px;
   }
   .hero-badge::before {
     content: "";
@@ -806,6 +806,8 @@
     letter-spacing: -0.01em;
   }
   .hero-dialog {
+    display: grid;
+    gap: 14px;
     background: var(--hero-dialog-bg, #ffffff);
     color: var(--hero-dialog-ink, #0f172a);
     border-radius: var(--hero-dialog-radius, 24px);
@@ -839,7 +841,6 @@
     justify-content: flex-end;
     align-items: center;
     gap: 12px;
-    margin-top: 10px;
     padding-top: 10px;
   }
   .hero-icon-btn {
@@ -891,11 +892,11 @@
     background: var(--hero-send-hover-bg, var(--hero-navy, #0b1f33));
     color: var(--hero-send-hover-fg, #ffffff);
   }
-  .hero-capsules {
+  #home-a .hero-capsules {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     margin-bottom: 24px;
   }
   .hero-capsule {

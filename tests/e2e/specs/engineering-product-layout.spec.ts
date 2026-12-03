@@ -13,30 +13,62 @@ const solutions = [
 ];
 
 for (const path of solutions) {
-	test(`the primary toolkit action has accessible contrast on ${path}`, async ({
+	test(`the toolkit cards open both localized engineering resources on ${path}`, async ({
 		page,
 	}) => {
 		await page.goto(instance().url + path);
-		const primary = page.locator(
-			'#engineering-matrices .lk-sol-toolkit-bar a:first-child'
+		const german = path.startsWith('/de/');
+		const cards = page.locator(
+			'#engineering-matrices .lk-sol-toolkit-bar a'
 		);
-		await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)');
-		const contrastWithWhite = await primary.evaluate((el) => {
-			const rgb = getComputedStyle(el)
-				.backgroundColor.match(/\d+/g)!
-				.slice(0, 3)
-				.map(Number);
-			const linear = rgb.map((value) => {
-				const channel = value / 255;
-				return channel <= 0.04045
-					? channel / 12.92
-					: ((channel + 0.055) / 1.055) ** 2.4;
+		await expect(cards).toHaveText(
+			german
+				? [
+						'Planungspaket: Vergleichshandbuch, Kompatibilität & Lastprofil-CSV',
+						'Direkter Modellvergleich öffnen',
+					]
+				: [
+						'Engineering Toolkit: Comparison Handbook, Compatibility & Load CSV',
+						'Open Side-by-Side Comparison Hub',
+					]
+		);
+		const destinations = german
+			? ['/de/faq-dokumente/', '/de/produkte-vergleichen/']
+			: ['/faq-download/', '/compare-products/'];
+		for (const [index, destination] of destinations.entries()) {
+			const card = cards.nth(index);
+			await expect(card).toBeVisible();
+			await expect(card).toHaveCSS('color', 'rgb(9, 23, 18)');
+			await expect(card).toHaveCSS(
+				'background-color',
+				'rgb(255, 255, 255)'
+			);
+			const result = await card.evaluate((el: HTMLAnchorElement) => {
+				const luminance = (color: string) => {
+					const linear = color.match(/\d+/g)!.map((value) => {
+						const channel = Number(value) / 255;
+						return channel <= 0.04045
+							? channel / 12.92
+							: ((channel + 0.055) / 1.055) ** 2.4;
+					});
+					return (
+						linear[0]! * 0.2126 +
+						linear[1]! * 0.7152 +
+						linear[2]! * 0.0722
+					);
+				};
+				const style = getComputedStyle(el);
+				return {
+					contrast:
+						(luminance(style.backgroundColor) + 0.05) /
+						(luminance(style.color) + 0.05),
+					url: el.href,
+				};
 			});
-			const luminance =
-				linear[0]! * 0.2126 + linear[1]! * 0.7152 + linear[2]! * 0.0722;
-			return 1.05 / (luminance + 0.05);
-		});
-		expect(contrastWithWhite).toBeGreaterThanOrEqual(6.9);
+			expect(result.contrast).toBeGreaterThanOrEqual(6.9);
+			expect(result.url).toBe(instance().url + destination);
+			await expect(await page.request.get(result.url)).toBeOK();
+		}
 	});
 }
 

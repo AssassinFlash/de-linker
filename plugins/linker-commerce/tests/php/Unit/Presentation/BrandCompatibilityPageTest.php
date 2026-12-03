@@ -114,6 +114,7 @@ final class BrandCompatibilityPageTest extends TestCase {
 			14   => 'GoodWe',
 			2003 => 'Pylontech',
 			6321 => 'GoodWe',
+			1959 => 'SAJ',
 			1961 => 'SAJ',
 		) as $id => $brand ) {
 			$products[ $id ] = array(
@@ -197,7 +198,12 @@ final class BrandCompatibilityPageTest extends TestCase {
 			if ( 'pylontech' === $slug ) {
 				self::assertSame( 'EU C&I (non-DE)', $xp->evaluate( 'string(//dl[@class="lk-matrix-kpis"]/div[dt="Grid deployment scope"]/dd)' ) );
 				self::assertSame( '/pylon.pdf', $xp->evaluate( 'string(//section[@id="brand-compat-documents"]//a/@href)' ) );
-				self::assertSame( 2.0, $xp->evaluate( 'count(//section[@class="lk-brand-compat-alternatives"]/a)' ) );
+				$alternatives = '//section[@class="lk-brand-compat-alternatives"]/a';
+				self::assertSame( 3.0, $xp->evaluate( "count($alternatives)" ) );
+				foreach ( array( 6321, 1959, 1961 ) as $id ) {
+					$image = $xp->evaluate( "string({$alternatives}[@href='/product/$id/']/span/img[@width='36' and @height='36' and @alt='' and @loading='lazy' and @decoding='async']/@src)" );
+					self::assertSame( "/media/$id.webp", $image );
+				}
 			} else {
 				self::assertSame( '/cross.pdf#page=2', $xp->evaluate( 'string(//section[@id="residential-pairings"]//a[@target="_blank"]/@href)' ) );
 			}

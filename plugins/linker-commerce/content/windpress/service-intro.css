@@ -345,7 +345,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px 18px;
+	gap: 14px;
 	letter-spacing: normal;
 	text-transform: none;
 }
@@ -353,7 +353,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px;
+	gap: 14px;
 }
 #service-redesign .lk-desk-channels > span {
 	display: inline-flex;

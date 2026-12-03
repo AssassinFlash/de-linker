@@ -210,6 +210,10 @@
   justify-content: space-between;
   border: 1px solid rgba(21,53,47,0.07);
 }
+#living-proof-tools .m3-nav-card > div:has(> .m3-step-btn) {
+  display: grid;
+  gap: 8px;
+}
 #living-proof-tools .m3-step-btn {
   width: 100%;
   text-align: left;
@@ -379,6 +383,7 @@
 }
 #living-proof-shorts .lp-caption-title { display: block; font-size: 18px; line-height: 1.4; font-weight: 700; margin-top: 3px; }
 #living-proof-shorts .lp-caption-sub { display: block; font-size: 12px; line-height: 1.5; opacity: .82; margin-top: 2px; }
+#living-proof-shorts .m1-card-caption :is(small, .lp-caption-sub) { display: block; margin-top: 6px; }
 #living-proof-shorts .m1-shape-capsule .lp-caption-title { font-size: 16.5px; line-height: 1.22; margin-top: 4px; }
 #living-proof-shorts .m1-stadium-top .m1-play-fab { top: 14px; right: 18px; }
 #living-proof-shorts .lp-stadium-caption { position: absolute; left: 50px; right: 50px; bottom: 18px; color: #fff; }
@@ -423,7 +428,7 @@
 #living-proof-tools .lp-tool-expert { display: flex; align-items: center; gap: 14px; padding-top: 22px; margin-top: 24px; }
 #living-proof-tools .lp-tool-expert img { width: 56px; height: 56px; object-fit: cover; border-radius: 14px; flex-shrink: 0; border: 1px solid rgba(21,53,47,.12); }
 #living-proof-tools .lp-tool-expert strong { display: block; font-size: 13.5px; font-weight: 600; color: var(--dlk-ink-deep); line-height: 1.35; }
-#living-proof-tools .lp-tool-expert small { display: block; font-size: 11.5px; color: var(--dlk-muted); margin-top: 2px; }
+#living-proof-tools .lp-tool-expert small { display: block; font-size: 11.5px; color: var(--dlk-muted); margin-top: 6px; }
 #living-proof-tools .lp-tool-expert a {
   display: inline-block; margin-top: 7px; font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--dlk-ink-deep);
   border-bottom: 1.5px solid currentColor; padding-bottom: 2px; text-decoration: none;
@@ -452,7 +457,7 @@
 }
 #living-proof-tools .lp-mobile-expert img { width: 40px; height: 40px; object-fit: cover; border-radius: 11px; }
 #living-proof-tools .lp-mobile-expert strong { display: block; font-size: 12.5px; font-weight: 700; }
-#living-proof-tools .lp-mobile-expert small { display: block; font-size: 11px; color: var(--dlk-muted); }
+#living-proof-tools .lp-mobile-expert small { display: block; margin-top: 6px; font-size: 11px; color: var(--dlk-muted); }
 #living-proof-tools .lp-mobile-expert b { margin-left: auto; font-size: 13px; color: var(--dlk-teal); }
 @media (min-width: 768px) {
   .lp-surface .lp-mobile-only { display: none !important; }

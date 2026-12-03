@@ -392,6 +392,7 @@
 #about-journal{--serif:var(--proto-font-sans);--font:var(--proto-font-sans)}
 #about-journal :is(h1,h2,h3,h4){font-family:var(--proto-font-sans);font-weight:600;letter-spacing:-.015em;line-height:1.3}
 #about-journal .section-head h2{font-size:var(--proto-size-display)}
+#about-journal .section-head.mt-heading p + .lk-inline-link { display: inline-flex; margin-top: 12px; }
 #about-journal :is(.c-case-paper h3,.c-backbone-text article h3,.chapter-copy h3,.c-thesis-cta h3){font-size:var(--proto-size-3xl)}
 #about-journal .closing-c h2{font-size:var(--proto-size-hero)}
 #about-journal :is(.chapter-tab span,.c-proof p b,.faq-no){font-family:var(--proto-font-sans);font-weight:600}

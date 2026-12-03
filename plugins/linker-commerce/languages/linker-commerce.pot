@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T13:24:51+00:00\n"
+"POT-Creation-Date: 2026-12-03T02:58:04+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: linker-commerce\n"
@@ -400,7 +400,7 @@ msgid "Two product IDs: one inverter and one battery, in either order."
 msgstr ""
 
 #: includes/Abilities/CompareProducts.php:61
-#: templates/compatibility/brand.php:106
+#: templates/compatibility/brand.php:109
 msgid "Compare products"
 msgstr ""
 
@@ -582,7 +582,7 @@ msgstr ""
 
 #: includes/Abilities/SearchProducts.php:144
 #: includes/Presentation/ProductShortcodes.php:258
-#: includes/Presentation/ProductShortcodes.php:2422
+#: includes/Presentation/ProductShortcodes.php:2421
 msgid "Search products"
 msgstr ""
 
@@ -800,7 +800,7 @@ msgstr ""
 #: includes/Admin/DocumentsMetaBox.php:56 includes/Contact/SelectionView.php:95
 #: includes/Presentation/AccountTemplates.php:522
 #: includes/Presentation/LibraryPage.php:440
-#: includes/Presentation/ProductShortcodes.php:1289
+#: includes/Presentation/ProductShortcodes.php:1288
 msgid "Documents"
 msgstr ""
 
@@ -1093,7 +1093,7 @@ msgid "Direct contact"
 msgstr ""
 
 #: includes/Contact/Form.php:294
-#: includes/Presentation/DirectInquiryLink.php:109
+#: includes/Presentation/DirectInquiryLink.php:111
 #: includes/Presentation/Shortcodes.php:374
 msgid "Chat on WhatsApp ↗"
 msgstr ""
@@ -1191,7 +1191,7 @@ msgstr ""
 #: includes/Presentation/AccountTemplates.php:486
 #: includes/Presentation/BlogShortcodes.php:265
 #: includes/Presentation/ProductShortcodes.php:259
-#: includes/Presentation/ProductShortcodes.php:2422
+#: includes/Presentation/ProductShortcodes.php:2421
 msgid "Search"
 msgstr ""
 
@@ -2449,7 +2449,7 @@ msgid "Work email"
 msgstr ""
 
 #: includes/Inquiry/Form.php:361
-#: includes/Presentation/ProductShortcodes.php:2146
+#: includes/Presentation/ProductShortcodes.php:2145
 #: includes/Presentation/Shortcodes.php:172
 #: includes/Presentation/Shortcodes.php:275
 #: templates/emails/linker-inquiry-received.php:23
@@ -2467,8 +2467,8 @@ msgstr ""
 #: includes/Inquiry/Form.php:364 includes/Presentation/AccountLinks.php:31
 #: includes/Presentation/AccountLinks.php:51
 #: includes/Presentation/AccountLinks.php:70
-#: includes/Presentation/ProductShortcodes.php:2427
-#: includes/Presentation/ProductShortcodes.php:2442
+#: includes/Presentation/ProductShortcodes.php:2426
+#: includes/Presentation/ProductShortcodes.php:2441
 #: includes/Presentation/Shortcodes.php:379
 #: templates/myaccount/auth/form-login.php:70
 #: templates/myaccount/auth/form-register.php:106
@@ -2476,8 +2476,8 @@ msgid "Sign in"
 msgstr ""
 
 #: includes/Inquiry/Form.php:366 includes/Planning/Context.php:1053
-#: includes/Presentation/ProductShortcodes.php:2425
-#: includes/Presentation/ProductShortcodes.php:2428
+#: includes/Presentation/ProductShortcodes.php:2424
+#: includes/Presentation/ProductShortcodes.php:2427
 #: includes/Vocabulary/Labels.php:112 includes/Vocabulary/Labels.php:187
 #: includes/Vocabulary/Labels.php:211 includes/Vocabulary/Terms.php:31
 #: templates/emails/linker-genie-handoff.php:56
@@ -2822,7 +2822,7 @@ msgid "Planning project"
 msgstr ""
 
 #: includes/Planning/Context.php:746
-#: includes/Presentation/ProductShortcodes.php:1787
+#: includes/Presentation/ProductShortcodes.php:1786
 msgid "Project note"
 msgstr ""
 
@@ -2859,7 +2859,7 @@ msgstr ""
 #: includes/Planning/LegacyRoutes.php:47
 #: includes/Presentation/AccountTemplates.php:515
 #: includes/Presentation/ProductShortcodes.php:504
-#: includes/Presentation/ProductShortcodes.php:1327
+#: includes/Presentation/ProductShortcodes.php:1326
 msgid "Open the Solution Configurator"
 msgstr ""
 
@@ -2881,7 +2881,7 @@ msgid "Workplace"
 msgstr ""
 
 #: includes/Presentation/AccountTemplates.php:382
-#: includes/Presentation/ProductShortcodes.php:2416
+#: includes/Presentation/ProductShortcodes.php:2415
 msgid "Account"
 msgstr ""
 
@@ -3032,17 +3032,8 @@ msgstr ""
 #: includes/Presentation/ProductShortcodes.php:302
 #: includes/Storefront/PageSchema.php:142
 #: includes/Storefront/PageSchema.php:648 templates/compatibility/brand.php:19
-#: templates/compatibility/brand.php:102
+#: templates/compatibility/brand.php:105
 msgid "Compatibility matrix"
-msgstr ""
-
-#: includes/Presentation/BlogShortcodes.php:102
-#: includes/Presentation/ExpertProfilePage.php:97
-#: includes/Presentation/ProductShortcodes.php:1264
-#: includes/Presentation/ProductShortcodes.php:1890
-#: includes/Presentation/Shortcodes.php:173
-#: includes/Presentation/SolutionMatrices.php:63
-msgid "Request project quote"
 msgstr ""
 
 #: includes/Presentation/BlogShortcodes.php:113
@@ -3169,18 +3160,18 @@ msgstr ""
 #: includes/Presentation/ProductShortcodes.php:233
 #: includes/Presentation/ProductShortcodes.php:239
 #: includes/Presentation/ProductShortcodes.php:247
-#: includes/Presentation/ProductShortcodes.php:2108
+#: includes/Presentation/ProductShortcodes.php:2107
 #: includes/Storefront/AgentMarkdown.php:130
 #: includes/Storefront/ArchiveSchema.php:375
 #: includes/Storefront/ProductView.php:738 templates/compare/presets.php:41
-#: templates/compatibility/brand.php:100
+#: templates/compatibility/brand.php:103
 #: templates/myaccount/linker-saved-solutions.php:29
 #: templates/myaccount/linker-saved-solutions.php:41
 msgid "Products"
 msgstr ""
 
 #: includes/Presentation/ComparePage.php:385
-#: includes/Presentation/ProductShortcodes.php:1983
+#: includes/Presentation/ProductShortcodes.php:1982
 #: templates/emails/linker-genie-handoff.php:64
 msgid "Item number"
 msgstr ""
@@ -3196,7 +3187,7 @@ msgstr ""
 #. translators: %s: product name.
 #: includes/Presentation/ComparePage.php:481
 #: includes/Presentation/ProductShortcodes.php:794
-#: includes/Presentation/ProductShortcodes.php:1285
+#: includes/Presentation/ProductShortcodes.php:1284
 msgid "Compare"
 msgstr ""
 
@@ -3283,7 +3274,7 @@ msgid "Accessory required"
 msgstr ""
 
 #: includes/Presentation/CompatibilityMatrixPage.php:180
-#: includes/Presentation/ProductShortcodes.php:1979
+#: includes/Presentation/ProductShortcodes.php:1978
 #: includes/Products/Publication/CompatibilityEditor.php:87
 #: includes/Storefront/AgentMarkdown.php:388
 msgid "Released"
@@ -3404,7 +3395,7 @@ msgid ""
 msgstr ""
 
 #: includes/Presentation/CompatibilityMatrixPage.php:349
-#: templates/compatibility/brand.php:105
+#: templates/compatibility/brand.php:108
 msgid "FAQ and documents"
 msgstr ""
 
@@ -3460,44 +3451,55 @@ msgstr ""
 
 #. translators: 1: product name, 2: item number.
 #. translators: 1: product title, 2: item number.
-#: includes/Presentation/DirectInquiryLink.php:78
-#: includes/Presentation/ProductShortcodes.php:1291
+#: includes/Presentation/DirectInquiryLink.php:80
+#: includes/Presentation/ProductShortcodes.php:1290
 #, php-format
 msgid "Hello Linker team, I have a question about %1$s (Item %2$s)."
 msgstr ""
 
 #. translators: %s: page or product title.
-#: includes/Presentation/DirectInquiryLink.php:82
+#: includes/Presentation/DirectInquiryLink.php:84
 #, php-format
 msgid "Hello Linker team, I would like a project quote for %s."
 msgstr ""
 
-#: includes/Presentation/DirectInquiryLink.php:120
+#: includes/Presentation/DirectInquiryLink.php:122
 #: includes/Presentation/ProductShortcodes.php:834
 msgid "Quick quote"
 msgstr ""
 
-#: includes/Presentation/DirectInquiryLink.php:131
+#: includes/Presentation/DirectInquiryLink.php:135
 msgid "Request Grid-Compliant Quote"
 msgstr ""
 
-#: includes/Presentation/DirectInquiryLink.php:131
+#: includes/Presentation/DirectInquiryLink.php:136
 msgid "Verify Pairing & Request Quote"
 msgstr ""
 
+#: includes/Presentation/DirectInquiryLink.php:137
+#: includes/Presentation/ExpertProfilePage.php:97
+#: includes/Presentation/ProductShortcodes.php:1263
+#: includes/Presentation/Shortcodes.php:173
+msgid "Request project quote"
+msgstr ""
+
+#: includes/Presentation/DirectInquiryLink.php:140
+msgid "Need a verified inverter, battery & meter BOM for this model?"
+msgstr ""
+
+#: includes/Presentation/DirectInquiryLink.php:141
+msgid "Verify grid certificates & pairing before locking your project scope"
+msgstr ""
+
 #. translators: 1: Germany desk telephone number, 2: direct WhatsApp telephone number.
-#: includes/Presentation/DirectInquiryLink.php:133
+#: includes/Presentation/DirectInquiryLink.php:144
 #, php-format
 msgid "One-business-day engineering reply · Germany %1$s · WhatsApp %2$s"
 msgstr ""
 
-#: includes/Presentation/DirectInquiryLink.php:134
+#: includes/Presentation/DirectInquiryLink.php:145
 #: templates/direct-inquiry.php:30
 msgid "Project desk"
-msgstr ""
-
-#: includes/Presentation/DirectInquiryLink.php:135
-msgid "Verify grid certificates & pairing before locking your project scope"
 msgstr ""
 
 #: includes/Presentation/ExpertProfilePage.php:27
@@ -3674,8 +3676,8 @@ msgid "No documents of this type."
 msgstr ""
 
 #: includes/Presentation/LibraryPage.php:432
-#: includes/Presentation/ProductShortcodes.php:1287
-#: includes/Presentation/ProductShortcodes.php:1921
+#: includes/Presentation/ProductShortcodes.php:1286
+#: includes/Presentation/ProductShortcodes.php:1920
 #: includes/Presentation/Shortcodes.php:353
 msgid "Ask Genie"
 msgstr ""
@@ -3685,12 +3687,12 @@ msgid "Trade rule"
 msgstr ""
 
 #: includes/Presentation/LibraryPage.php:436
-#: includes/Presentation/ProductShortcodes.php:2073
+#: includes/Presentation/ProductShortcodes.php:2072
 msgid "Previous"
 msgstr ""
 
 #: includes/Presentation/LibraryPage.php:437
-#: includes/Presentation/ProductShortcodes.php:2082
+#: includes/Presentation/ProductShortcodes.php:2081
 msgid "Next"
 msgstr ""
 
@@ -3855,7 +3857,7 @@ msgstr ""
 
 #: includes/Presentation/ProductShortcodes.php:302
 #: includes/Presentation/ProductShortcodes.php:329
-#: templates/compatibility/brand.php:92
+#: templates/compatibility/brand.php:95
 msgid "Buyer Q&A"
 msgstr ""
 
@@ -3893,7 +3895,7 @@ msgid "Reset"
 msgstr ""
 
 #: includes/Presentation/ProductShortcodes.php:439
-#: includes/Presentation/ProductShortcodes.php:1973
+#: includes/Presentation/ProductShortcodes.php:1972
 #: includes/Storefront/AgentMarkdown.php:356
 msgid "Category"
 msgstr ""
@@ -3985,13 +3987,13 @@ msgstr ""
 
 #. translators: %s: product name.
 #: includes/Presentation/ProductShortcodes.php:793
-#: includes/Presentation/ProductShortcodes.php:2357
+#: includes/Presentation/ProductShortcodes.php:2356
 #, php-format
 msgid "Compare: %s"
 msgstr ""
 
 #: includes/Presentation/ProductShortcodes.php:804
-#: includes/Presentation/ProductShortcodes.php:2393
+#: includes/Presentation/ProductShortcodes.php:2392
 msgid "Item no."
 msgstr ""
 
@@ -4015,190 +4017,188 @@ msgid "Inverters and battery systems"
 msgstr ""
 
 #: includes/Presentation/ProductShortcodes.php:995
-msgid ""
-"See how Linker handles pre-delivery checks, certificates, and project supply "
-"from Barleben →"
+msgid "Barleben Pre-Delivery Checks, Certificates & Project Supply"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1089
+#: includes/Presentation/ProductShortcodes.php:1088
 msgid "B2 battery control unit"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1090
+#: includes/Presentation/ProductShortcodes.php:1089
 msgid "Automatic transfer switch"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1091
+#: includes/Presentation/ProductShortcodes.php:1090
 msgid "Static transfer switch"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1092
+#: includes/Presentation/ProductShortcodes.php:1091
 msgid "Three-phase energy meter"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1093
+#: includes/Presentation/ProductShortcodes.php:1092
 msgid "Energy management controller"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1094
+#: includes/Presentation/ProductShortcodes.php:1093
 msgid "Commercial battery storage cabinet"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1095
+#: includes/Presentation/ProductShortcodes.php:1094
 msgid "Lithium-ion storage battery"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1101
+#: includes/Presentation/ProductShortcodes.php:1100
 msgid "Hybrid inverter"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1101
+#: includes/Presentation/ProductShortcodes.php:1100
 msgid "Three-phase hybrid inverter"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1102
+#: includes/Presentation/ProductShortcodes.php:1101
 msgid "String inverter"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1102
+#: includes/Presentation/ProductShortcodes.php:1101
 msgid "Three-phase string inverter"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1262
+#: includes/Presentation/ProductShortcodes.php:1261
 msgid "Request Quote"
 msgstr ""
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1281
+#: includes/Presentation/ProductShortcodes.php:1280
 #, php-format
 msgid ""
 "About %s: give me the key specs, which batteries or inverters it pairs with, "
 "and whether it fits my project."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1353
+#: includes/Presentation/ProductShortcodes.php:1352
 msgid "New system"
 msgstr ""
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1355
+#: includes/Presentation/ProductShortcodes.php:1354
 #, php-format
 msgid "I am planning a new system with %s."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1358
+#: includes/Presentation/ProductShortcodes.php:1357
 msgid "Extend an existing system"
 msgstr ""
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1360
+#: includes/Presentation/ProductShortcodes.php:1359
 #, php-format
 msgid "I am extending an existing system with %s."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1363
+#: includes/Presentation/ProductShortcodes.php:1362
 msgid "Replace an existing unit"
 msgstr ""
 
 #. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1365
+#: includes/Presentation/ProductShortcodes.php:1364
 #, php-format
 msgid "I am replacing a unit in an existing system with %s."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1368
+#: includes/Presentation/ProductShortcodes.php:1367
 msgid ""
 "Then ask one question at a time for what you still need (existing model, "
 "quantity, installation postcode, installation date) and check compatibility, "
 "missing system components and delivery windows against current Linker data."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1401
+#: includes/Presentation/ProductShortcodes.php:1400
 msgid "Product photography for this model is in preparation."
 msgstr ""
 
 #. translators: %s: product name.
-#: includes/Presentation/ProductShortcodes.php:1405
+#: includes/Presentation/ProductShortcodes.php:1404
 #, php-format
 msgid "Enlarge the product image: %s"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1430
+#: includes/Presentation/ProductShortcodes.php:1429
 msgid "Product image 2"
 msgstr ""
 
 #. translators: %s: product image description.
-#: includes/Presentation/ProductShortcodes.php:1435
+#: includes/Presentation/ProductShortcodes.php:1434
 #, php-format
 msgid "%s — alternate product view"
 msgstr ""
 
 #. translators: 1: product name, 2: view number.
-#: includes/Presentation/ProductShortcodes.php:1488
+#: includes/Presentation/ProductShortcodes.php:1487
 #, php-format
 msgid "%1$s — view %2$d"
 msgstr ""
 
 #. translators: %d: image number.
-#: includes/Presentation/ProductShortcodes.php:1498
+#: includes/Presentation/ProductShortcodes.php:1497
 #, php-format
 msgid "Product image %d"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1522
+#: includes/Presentation/ProductShortcodes.php:1521
 msgid ""
 "Introduction in preparation. The specification below carries the values from "
 "the datasheet on file."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1704
+#: includes/Presentation/ProductShortcodes.php:1703
 msgid "Specifications"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1710
+#: includes/Presentation/ProductShortcodes.php:1709
 msgid ""
 "The specification table for this product is in preparation. Ask us for the "
 "datasheet."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1713
+#: includes/Presentation/ProductShortcodes.php:1712
 msgid "Specification group"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1753
+#: includes/Presentation/ProductShortcodes.php:1752
 msgid "About these specifications"
 msgstr ""
 
 #. translators: %s: product name.
-#: includes/Presentation/ProductShortcodes.php:1781
+#: includes/Presentation/ProductShortcodes.php:1780
 #, php-format
 msgid ""
 "Scenarios that show which projects the %s belongs in, and the limits behind "
 "our engineers' recommendation."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1787
+#: includes/Presentation/ProductShortcodes.php:1786
 msgid "Project scenario"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1805
+#: includes/Presentation/ProductShortcodes.php:1804
 msgid "Limits for the configuration"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1810
+#: includes/Presentation/ProductShortcodes.php:1809
 msgid "Linker's read"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1837
+#: includes/Presentation/ProductShortcodes.php:1836
 msgid "No documents are available for this product."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1854
+#: includes/Presentation/ProductShortcodes.php:1853
 msgid "Multilingual"
 msgstr ""
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1903
+#: includes/Presentation/ProductShortcodes.php:1902
 #, php-format
 msgid ""
 "Which inverters are compatible with %s? Please include the manufacturer "
@@ -4206,113 +4206,113 @@ msgid ""
 msgstr ""
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1905
+#: includes/Presentation/ProductShortcodes.php:1904
 #, php-format
 msgid ""
 "Which equipment is compatible with %s? Please include the manufacturer "
 "documentation."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1906
+#: includes/Presentation/ProductShortcodes.php:1905
 msgid "Check inverter compatibility"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1906
+#: includes/Presentation/ProductShortcodes.php:1905
 msgid "Check system compatibility"
 msgstr ""
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1909
+#: includes/Presentation/ProductShortcodes.php:1908
 #, php-format
 msgid ""
 "Find an inverter for %s or discuss your existing equipment with our team."
 msgstr ""
 
 #. translators: %s: equipment model.
-#: includes/Presentation/ProductShortcodes.php:1911
+#: includes/Presentation/ProductShortcodes.php:1910
 #, php-format
 msgid "Check which equipment works with %s in your project."
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1922
+#: includes/Presentation/ProductShortcodes.php:1921
 msgid "Open configurator"
 msgstr ""
 
 #. translators: %s: manufacturer name.
-#: includes/Presentation/ProductShortcodes.php:1956
+#: includes/Presentation/ProductShortcodes.php:1955
 #: includes/Storefront/BrandCompatibilityProfiles.php:95
 #: includes/Storefront/GuideEquipmentMesh.php:80
 #, php-format
 msgid "%s compatibility"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1958
+#: includes/Presentation/ProductShortcodes.php:1957
 msgid "View full inverter & battery compatibility matrix"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1973
+#: includes/Presentation/ProductShortcodes.php:1972
 msgid "Compatible model"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1973
+#: includes/Presentation/ProductShortcodes.php:1972
 msgid "Rating"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1973
+#: includes/Presentation/ProductShortcodes.php:1972
 msgid "Status & required accessory"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:1979
+#: includes/Presentation/ProductShortcodes.php:1978
 #: includes/Storefront/AgentMarkdown.php:388
 msgid "Released with accessory"
 msgstr ""
 
 #. translators: %d: number of product families.
-#: includes/Presentation/ProductShortcodes.php:2052
+#: includes/Presentation/ProductShortcodes.php:2051
 #, php-format
 msgid "%d product family"
 msgid_plural "%d product families"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Presentation/ProductShortcodes.php:2070
+#: includes/Presentation/ProductShortcodes.php:2069
 msgid "Product pagination"
 msgstr ""
 
 #. translators: %s: product category name.
-#: includes/Presentation/ProductShortcodes.php:2111
+#: includes/Presentation/ProductShortcodes.php:2110
 #, php-format
 msgid "Category: %s"
 msgstr ""
 
 #. translators: %s: shop page title.
-#: includes/Presentation/ProductShortcodes.php:2113
+#: includes/Presentation/ProductShortcodes.php:2112
 #, php-format
 msgid "Archives: %s"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:2144
+#: includes/Presentation/ProductShortcodes.php:2143
 #: includes/Presentation/Shortcodes.php:273
 msgid "CONTACT LINKER"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:2145
+#: includes/Presentation/ProductShortcodes.php:2144
 msgid "Not sure which model to look for?"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:2149
+#: includes/Presentation/ProductShortcodes.php:2148
 msgid "Need help choosing?"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:2388
+#: includes/Presentation/ProductShortcodes.php:2387
 msgid "All models"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:2390
+#: includes/Presentation/ProductShortcodes.php:2389
 msgid "Selected model"
 msgstr ""
 
-#: includes/Presentation/ProductShortcodes.php:2416
+#: includes/Presentation/ProductShortcodes.php:2415
 #: templates/myaccount/auth/form-lost-password.php:37
 #: templates/myaccount/auth/lost-password-confirmation.php:29
 msgid "My account"
@@ -4510,13 +4510,11 @@ msgid "Manufacturer documents"
 msgstr ""
 
 #: includes/Presentation/SolutionMatrices.php:61
-msgid ""
-"Download the bilingual Comparison Handbook, Compatibility List, C&I Intake "
-"Sheet & 15-min Load Profile CSV"
+msgid "Engineering Toolkit: Comparison Handbook, Compatibility & Load CSV"
 msgstr ""
 
 #: includes/Presentation/SolutionMatrices.php:62
-msgid "Open Side-by-Side Comparison Hub →"
+msgid "Open Side-by-Side Comparison Hub"
 msgstr ""
 
 #: includes/Presentation/SolutionMatrices.php:100

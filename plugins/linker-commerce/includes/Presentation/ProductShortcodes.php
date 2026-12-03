@@ -992,8 +992,7 @@ final class ProductShortcodes {
 		}
 		$capability = PageUrls::translated( 'about/capability' );
 		if ( '' !== $capability ) {
-			$label = __( 'See how Linker handles pre-delivery checks, certificates, and project supply from Barleben →', 'linker-commerce' );
-			$html .= '<a href="' . esc_url( $capability ) . '">' . esc_html( str_replace( ' →', '', $label ) ) . '</a>';
+			$html .= '<a href="' . esc_url( $capability ) . '">' . esc_html__( 'Barleben Pre-Delivery Checks, Certificates & Project Supply', 'linker-commerce' ) . '</a>';
 		}
 		foreach ( ComplianceHubs::links( array( 'enwg-14a-solarspitzengesetz', 'vde-ar-n-4105-vs-4110', 'zerez-id-nelev-4' ), Materials::locale() ) as $link ) {
 			$html .= '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
@@ -1887,15 +1886,15 @@ final class ProductShortcodes {
 		if ( ! $product instanceof WC_Product ) {
 			return '';
 		}
-		$quote = '<div class="lk-inquiry-actions">' . DirectInquiryLink::actions( __( 'Request project quote', 'linker-commerce' ), DirectInquiryLink::context( 'product-sizing', $product ), (string) $view['ask_url'] ) . '</div>';
+		$handoff = DirectInquiryLink::handoff( 'product-sizing', $product );
 		if ( linker_commerce_pdp_has_pairings() ) {
-			return '<div class="pdp-block sf-container pdp-compatibility-actions">' . $quote . '</div>';
+			return '<div class="pdp-block sf-container pdp-compatibility-check">' . $handoff . '</div>';
 		}
 		$kind    = Materials::contract_type( (string) Materials::identity( $product )['kind'] );
 		$storage = in_array( $kind, array( 'battery', 'system' ), true );
 		if ( ! $storage && 'commercial' !== SelectionFacts::for_product( $id )->application ) {
 			$matrix = self::matrix_link( $view['brand'], true );
-			return '<div class="pdp-block sf-container pdp-compatibility-actions">' . $quote . $matrix . '</div>';
+			return '<div class="pdp-block sf-container pdp-compatibility-check">' . $handoff . $matrix . '</div>';
 		}
 		$model  = (string) $view['model'];
 		$prompt = $storage
@@ -1917,10 +1916,10 @@ final class ProductShortcodes {
 			self::configurator_page_url()
 		);
 		return '<section class="pdp-block sf-container pdp-compatibility-check"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>'
-			. '<p>' . esc_html( $intro ) . '</p><div class="pdp-compatibility-actions">' . $quote
+			. '<p>' . esc_html( $intro ) . '</p>' . $handoff . '<div class="pdp-compatibility-actions">'
 			. '<button type="button" class="pdp-btn pdp-btn-secondary" data-pdp-ask data-ask-message="' . esc_attr( $prompt ) . '">' . esc_html__( 'Ask Genie', 'linker-commerce' ) . '</button>'
 			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( $plan ) . '">' . esc_html__( 'Open configurator', 'linker-commerce' ) . '</a>'
-			. self::matrix_link( $view['brand'] ) . '</div></section>';
+			. '</div>' . self::matrix_link( $view['brand'] ) . '</section>';
 	}
 
 	/**

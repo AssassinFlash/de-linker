@@ -2285,6 +2285,33 @@ final class ProductShortcodesTest extends TestCase {
 
 
 	/**
+	 * The sizing desk carries the same product through the quote dialog, native contact form and chat.
+	 */
+	public function test_product_sizing_handoff_carries_selected_equipment(): void {
+		$this->escaping = true;
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'contact' )->andReturn( new WP_Post( (object) array( 'ID' => 3302 ) ) );
+		WP_Mock::userFunction( 'get_permalink' )->with( 3302 )->andReturn( 'http://linker.test/contact/' );
+		$this->pdp( true );
+		$html = \Linker\Commerce\Presentation\DirectInquiryLink::handoff( 'product-sizing', $this->pdp_product );
+		$doc  = new \DOMDocument();
+		$doc->loadHTML( $html, LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xp      = new \DOMXPath( $doc );
+		$quote   = '//div[@class="lk-inquiry-handoff"]//a[@data-linker-direct-inquiry]';
+		$context = json_decode( $xp->evaluate( 'string(' . $quote . '/@data-linker-direct-inquiry)' ), true, 512, JSON_THROW_ON_ERROR );
+		self::assertSame( 'product-sizing', $context['surface'] );
+		self::assertSame( self::PDP, $context['product_id'] );
+		self::assertSame( 'DLK-GOODWE-GW60KSTSG10', $context['sku'] );
+		self::assertSame( 'GoodWe GW60K-STS-G10', $context['title'] );
+		self::assertSame( $this->pdp_image_url( 6503 ), $context['thumb_url'] );
+		self::assertStringContainsString( 'http://linker.test/contact/?intent=product&kind=product', $xp->evaluate( 'string(' . $quote . '/@href)' ) );
+		self::assertStringContainsString( 'product_id=' . self::PDP, $xp->evaluate( 'string(' . $quote . '/@href)' ) );
+		$chat = rawurldecode( $xp->evaluate( 'string(//a[contains(@href,"wa.me")]/@href)' ) );
+		self::assertStringContainsString( 'https://wa.me/8613312892178?text=', $chat );
+		self::assertStringContainsString( $context['title'] . ' (Item ' . $context['sku'] . ')', $chat );
+	}
+
+	/**
 	 * The tool row includes a contextual WhatsApp contact. The configurator action lives in the project check.
 	 */
 	public function test_product_tools_include_whatsapp_and_the_project_check_carries_the_product(): void {

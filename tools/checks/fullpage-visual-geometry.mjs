@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { hubRoutes, measureHub, verifyHubControls, isTransaction, isLocalPlannerStartup, turnstileOrigin, turnstileDiagnostic } from './hub-visual-geometry.mjs';
 import { productPaths, measureProduct, verifyProductMarkdown, verifyTiers } from './product-visual-geometry.mjs';
 import { instance } from '../../tests/e2e/lib/instance.ts';
+import { measureVerticalRhythm } from '../../tests/e2e/lib/vertical-rhythm.ts';
 
 const { chromium } = createRequire(new URL('../../tests/e2e/package.json', import.meta.url))('playwright');
 const { values } = parseArgs({
@@ -381,6 +382,11 @@ async function check(browser, path, viewport, state) {
 				timeout: 90000,
 			});
 			result.screenshot = 'screenshots/' + scope + '/' + filename;
+			result.rhythm = await page.evaluate(measureVerticalRhythm);
+			if (result.rhythm.orphans) result.issues.push('Orphan inquiry rows: ' + result.rhythm.orphans);
+			for (const gap of result.rhythm.gaps) {
+				if (gap.px < gap.minimum) result.issues.push(`${gap.from} → ${gap.to}: ${gap.px}px (requires ${gap.minimum}px)`);
+			}
 			const isProduct = productPaths.includes(path);
 			result.geometry = await page.evaluate(kind ? measureHub : isProduct ? measureProduct : measureArchive, { live, state, kind });
 			if (!kind) result.layoutIssues = (await page.evaluate(layoutProbe, { overlaySelectors: overlays })).issues;

@@ -118,7 +118,6 @@
 	align-items: flex-start;
 	flex: 0 1 auto;
 	max-width: 100%;
-	gap: 12px;
 }
 
 #tv-blog-single-v1 .tv-blog-single-content > .linker-contact-invitation.linker-contact-article .linker-contact-eyebrow {
@@ -170,6 +169,8 @@
 }
 
 #tv-blog-single-v1 .tv-blog-single-content > .linker-contact-invitation.linker-contact-article a.linker-contact-email {
+	display: inline-block;
+	margin-top: 16px;
 	font-size: 13px;
 	color: #12664f;
 	text-decoration: underline;
