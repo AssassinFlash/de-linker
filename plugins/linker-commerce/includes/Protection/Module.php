@@ -35,6 +35,27 @@ final class Module {
 		( new \Linker\Commerce\Registration\VatNotice() )->register();
 		( new IntakeAdmin() )->register();
 		add_filter( 'linker_commerce_pending_review_summary', array( IntakeStore::class, 'pending_summary' ), 10, 0 );
+		add_action( 'woocommerce_trash_order', array( IntakeStore::class, 'release_order' ) );
+		add_action( 'woocommerce_delete_order', array( IntakeStore::class, 'release_order' ) );
+		add_action(
+			'wp_trash_post',
+			static function ( int $id ): void {
+				if ( 'shop_order' === get_post_type( $id ) ) {
+					// WordPress fires wp_trash_post before persisting the new status.
+					add_action( 'trashed_post', array( IntakeStore::class, 'release_order' ) );
+				}
+			}
+		);
+		add_action(
+			'woocommerce_order_status_changed',
+			static function ( int $id, string $from, string $to ): void {
+				if ( in_array( $to, IntakeStore::INACTIVE_STATUSES, true ) ) {
+					IntakeStore::release_order( $id );
+				}
+			},
+			10,
+			3
+		);
 		// Acquire the release boundary before other native erasure listeners write.
 		add_action( 'woocommerce_privacy_before_remove_order_personal_data', array( IntakeStore::class, 'forget' ), 0 );
 		add_action( 'woocommerce_customer_reset_password', array( \Linker\Commerce\Inquiry\ReceiptLimit::class, 'confirmed_mailbox' ) );
@@ -78,6 +99,7 @@ final class Module {
 		if ( false !== get_option( Ledger::OPTION ) ) {
 			( new Ledger() )->summary();
 		}
+		IntakeStore::prune_inactive_entries();
 		\Linker\Commerce\Inquiry\Assessment\SendAuthorization::recover_intake();
 	}
 }

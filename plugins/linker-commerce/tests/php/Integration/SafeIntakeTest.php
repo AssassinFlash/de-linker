@@ -437,6 +437,79 @@ final class SafeIntakeTest extends IntegrationTestCase {
 		);
 	}
 
+	/**
+	 * The native post-save hook makes the review capacity available immediately.
+	 *
+	 * @dataProvider closed_review_orders
+	 *
+	 * @param string $change Native operation on the held source.
+	 */
+	public function test_native_order_change_releases_the_bound_review_slot( string $change ): void {
+		$post  = $this->post();
+		$order = $this->historical_submission( $post );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$id = $order->get_id();
+		$this->later(
+			static function () use ( $id ): void {
+				$order = wc_get_order( $id );
+				if ( $order instanceof WC_Order ) {
+					$order->delete( true );
+				}
+			}
+		);
+		self::assertArrayHasKey( $post['linker_request_id'], get_option( IntakeStore::OPTION )['entries'] );
+		if ( 'delete' === $change || 'trash' === $change ) {
+			$order->delete( 'delete' === $change );
+		} else {
+			$order->update_status( $change );
+		}
+		self::assertArrayNotHasKey( $post['linker_request_id'], get_option( IntakeStore::OPTION )['entries'] );
+	}
+
+	/** Native transitions which end a review.
+	 *
+	 * @return array<string,array{string}>
+	 */
+	public static function closed_review_orders(): array {
+		$statuses = array( 'trash', 'delete', 'failed', 'completed', 'cancelled', \Linker\Commerce\Inquiry\Statuses::QUOTATION );
+		return array_combine( $statuses, array_map( static fn ( string $status ): array => array( $status ), $statuses ) );
+	}
+
+	/** Historical slots are checked against Woo in one pass. A first save may still be binding its reservation. */
+	public function test_hourly_maintenance_keeps_active_and_unbound_reviews(): void {
+		$post = $this->post();
+		self::assertInstanceOf( WC_Order::class, $this->historical_submission( $post ) );
+		$erased = new WC_Order();
+		$erased->update_meta_data( BusinessRecord::ERASED, 'erased-fixture' );
+		$erased->save();
+		$this->later(
+			static function () use ( $erased ): void {
+				$erased->delete( true );
+			}
+		);
+		$deleted = new WC_Order();
+		$deleted->save();
+		$deleted_id = $deleted->get_id();
+		$deleted->delete( true );
+		$state     = get_option( IntakeStore::OPTION );
+		$active    = $state['entries'][ $post['linker_request_id'] ];
+		$unbound   = wp_generate_uuid4();
+		$remaining = array(
+			$post['linker_request_id'] => $active,
+			$unbound                   => array_merge( $active, array( 'order' => 0 ) ),
+		);
+
+		$state['entries'] = $remaining + array(
+			wp_generate_uuid4() => array_merge( $active, array( 'order' => $erased->get_id() ) ),
+			wp_generate_uuid4() => array_merge( $active, array( 'order' => $deleted_id ) ),
+		);
+		update_option( IntakeStore::OPTION, $state, false );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound,WooCommerce.Commenting.CommentHooks.MissingHookComment -- Run the registered hourly maintenance.
+		do_action( \Linker\Commerce\Protection\Module::MAINTENANCE );
+		self::assertSame( $remaining, get_option( IntakeStore::OPTION )['entries'] );
+		self::assertSame( 0, IntakeStore::prune_inactive_entries() );
+	}
+
 	/** Native notification handoff releases one slot and preserves the completed request. */
 	public function test_normal_verification_frees_its_slot_after_notification_handoff(): void {
 		require_once dirname( __DIR__, 2 ) . '/fixtures/NormalMailAuthorizationFixture.php';

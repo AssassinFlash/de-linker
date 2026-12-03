@@ -18,7 +18,7 @@ final class BusinessRecord {
 	public const REQUEST = '_linker_public_request';
 	public const INPUT   = '_linker_public_input';
 	public const SUBJECT = '_linker_public_subject';
-	private const ERASED = '_linker_erased_submission';
+	public const ERASED  = '_linker_erased_submission';
 
 	/** Stamp before Woo's first save, including checkout-created inquiries. */
 	public function register(): void {

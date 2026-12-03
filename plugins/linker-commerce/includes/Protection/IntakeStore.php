@@ -9,7 +9,10 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Protection;
 
+use Automattic\WooCommerce\Utilities\OrderUtil;
 use Linker\Commerce\Inquiry\Assessment\Lock;
+use Linker\Commerce\Inquiry\Assessment\Reviews;
+use Linker\Commerce\Inquiry\Statuses;
 use WC_Order;
 use WP_Error;
 
@@ -38,6 +41,9 @@ final class IntakeStore {
 	 * @var array<string,mixed>|null
 	 */
 	private static ?array $active = null;
+	/** Statuses that conclude review, including the native quotation status. */
+	public const INACTIVE_STATUSES = array( 'trash', 'cancelled', 'completed', 'quotation', Statuses::QUOTATION, 'failed' );
+
 	// Initial operating allocation and separate lanes: docs/specs/542-safe-intake.md.
 	public const CAPACITY = array(
 		'verification' => 128,
@@ -203,6 +209,88 @@ final class IntakeStore {
 		wp_cache_delete( self::OPTION, 'options' );
 		wp_cache_delete( 'notoptions', 'options' );
 		wp_cache_delete( 'alloptions', 'options' );
+	}
+
+	/**
+	 * Reconcile the bound slots of an order after a native change.
+	 *
+	 * @param int $order_id Native order ID.
+	 */
+	public static function release_order( int $order_id ): void {
+		self::prune_inactive_entries( $order_id );
+	}
+
+	/**
+	 * Release only bound slots whose native order is gone, processed or erased.
+	 *
+	 * @param int|null $order_id Limit an order hook to its own entries. Hourly maintenance checks them all.
+	 * @return int|WP_Error Number of released slots, or a storage failure.
+	 */
+	public static function prune_inactive_entries( ?int $order_id = null ): int|WP_Error {
+		$result = self::edit(
+			static function ( array &$state ) use ( $order_id ): array {
+				$ids = array();
+				foreach ( $state['entries'] as $entry ) {
+					$id = (int) $entry['order'];
+					if ( $id > 0 && ( null === $order_id || $order_id === $id ) ) {
+						$ids[ $id ] = $id;
+					}
+				}
+				if ( ! $ids ) {
+					return array( 'released' => 0 );
+				}
+				$inactive = self::inactive_orders( $ids );
+				$released = 0;
+				foreach ( $state['entries'] as $key => $entry ) {
+					if ( isset( $inactive[ (int) $entry['order'] ] ) ) {
+						unset( $state['entries'][ $key ] );
+						++$released;
+					}
+				}
+				if ( $released ) {
+					self::save( $state );
+				}
+				return array( 'released' => $released );
+			}
+		);
+		return is_array( $result ) ? $result['released'] : ( $result instanceof WP_Error ? $result : self::pending() );
+	}
+
+	/**
+	 * Read status and erasure in one native query while holding the admission mutex.
+	 *
+	 * @param array<int,int> $ids Bound order IDs keyed by ID.
+	 * @return array<int,int> Missing, inactive or erased order IDs.
+	 * @throws \RuntimeException A failed read cannot establish that an order was deleted.
+	 */
+	private static function inactive_orders( array $ids ): array {
+		global $wpdb;
+		$hpos   = OrderUtil::custom_orders_table_usage_is_enabled();
+		$id_key = $hpos ? 'id' : 'ID';
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- One authoritative read for the bounded registry. Only the number of integer placeholders varies.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT o.%i AS id, o.%i AS status,
+				 EXISTS (SELECT 1 FROM %i m WHERE m.%i = o.%i AND m.meta_key IN (%s, %s) AND m.meta_value <> '') AS erased
+				 FROM %i o WHERE o.%i IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')',
+				array_merge(
+					array( $id_key, $hpos ? 'status' : 'post_status', $hpos ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta, $hpos ? 'order_id' : 'post_id', $id_key, BusinessRecord::ERASED, Reviews::ERASED, $hpos ? $wpdb->prefix . 'wc_orders' : $wpdb->posts, $id_key ),
+					array_values( $ids )
+				)
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'intake_order_status_unreadable' );
+		}
+		foreach ( $rows as $row ) {
+			$status = str_starts_with( $row['status'], 'wc-' ) ? substr( $row['status'], 3 ) : $row['status'];
+			if ( ! $row['erased'] && ! in_array( $status, self::INACTIVE_STATUSES, true ) ) {
+				unset( $ids[ (int) $row['id'] ] );
+			}
+		}
+		return $ids;
 	}
 
 	/** A bounded snapshot for reconciliation outside the capacity mutex.
