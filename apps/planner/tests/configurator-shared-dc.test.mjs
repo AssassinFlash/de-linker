@@ -472,10 +472,11 @@ test("an installer calculates the declared ports, adopts the frozen result, and 
 	await ui.click("Use this calculation in the report");
 	await until(() => commands.length === 4);
 	assert.equal(saved.inputs.shared_dc_energy_run_id, fixture.run.id);
+	const selectedForReport = () =>
+		ui.dom.element.textContent.includes("Selected for the report");
+	await until(selectedForReport);
 	await ui.render(saved, true);
-	await until(() =>
-		ui.dom.element.textContent.includes("Selected for the report"),
-	);
+	await until(selectedForReport);
 	const unitStatuses = [...ui.dom.element.querySelectorAll("summary")].map(
 		(node) => node.textContent.trim(),
 	);
