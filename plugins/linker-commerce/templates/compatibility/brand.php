@@ -84,7 +84,10 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 		<section class="lk-brand-compat-alternatives"><h2><?php esc_html_e( 'Cabinets with German grid documentation', 'linker-commerce' ); ?></h2>
 			<?php foreach ( array( 6321, 1959, 1961 ) as $alternative_id ) : ?>
 				<?php if ( isset( $products[ $alternative_id ] ) ) : ?>
-					<a href="<?php echo esc_url( $products[ $alternative_id ]['url'] ); ?>"><?php echo esc_html( $products[ $alternative_id ]['name'] ); ?></a>
+					<a href="<?php echo esc_url( $products[ $alternative_id ]['url'] ); ?>">
+						<?php echo CompatibilityMatrixPage::thumbnail( $products[ $alternative_id ]['thumb_url'], 36 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped decorative attachment. ?>
+						<?php echo esc_html( $products[ $alternative_id ]['name'] ); ?>
+					</a>
 				<?php endif; ?>
 			<?php endforeach; ?>
 		</section>

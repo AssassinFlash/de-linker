@@ -210,7 +210,7 @@
 .lk-guide-cards a:is(:hover, :focus-visible) .lk-guide-card-arrow { transform: translateX(2px); }
 .lk-guide-cards a:focus-visible, .lk-series-matrix a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 
-#linker-products .product-results .lk-guide-mesh { max-width: none; margin: 0; padding: 0; }
+#linker-products .product-results .lk-guide-mesh { max-width: none; margin: 44px 0; padding: 0; }
 #linker-products .product-results :is(.lk-guide-mesh, .lk-series-matrix) > h2 { margin: 0 0 20px; }
 #tv-storefront-pdp .lk-guide-mesh { max-width: none; padding: 0; margin: 0; }
 #tv-storefront-pdp .lk-guide-mesh h2 { margin: 0 0 20px; }

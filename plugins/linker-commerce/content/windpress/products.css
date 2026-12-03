@@ -360,6 +360,8 @@ body #linker-products.sf-products form.wbsort.woocommerce-ordering {
 #linker-products .lk-hub-copy { max-width: 860px; margin: 0 auto 28px; text-align: center; }
 #linker-products .lk-hub-copy .wb-title { margin-top: 8px; }
 #linker-products .lk-hub-slab {
+  display: grid;
+  gap: 16px;
   overflow: hidden;
   border: 1px solid var(--lk-hairline-dark);
   border-radius: 20px;
