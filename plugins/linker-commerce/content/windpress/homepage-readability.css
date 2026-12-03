@@ -47,8 +47,8 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto 44px;
 		align-items: center;
-		gap: 4px 8px;
-		padding-block: 3px 8px;
+		gap: 16px 12px;
+		padding-block: 12px;
 	}
 	#home-a .hero-ops-mobile:has(.lk-inquiry-actions) .hero-ops-actions { display: contents; }
 	#home-a .hero-ops-mobile .hero-ops-info { grid-column: 1; grid-row: 1; }
@@ -67,7 +67,7 @@
 @media (max-width: 560px) {
 	#home-a .hero-ops-mobile {
 		flex-wrap: wrap;
-		gap: var(--proto-space-1);
+		gap: 12px;
 		padding-inline: var(--proto-space-3);
 	}
 
@@ -245,6 +245,5 @@
 
 	#home-a .hero-ops-links {
 		flex-shrink: 0;
-		gap: 6px;
 	}
 }

@@ -17,6 +17,20 @@
 	resize: none;
 }
 
+#installer-journal #workflow .lk-timeline-nav,
+#service-redesign #services .ss-stage-nav {
+	gap: 8px;
+}
+
+#installer-journal .lk-pkg-portrait .lk-pkg-body { gap: 14px; }
+
+@media (max-width: 760px) {
+	#tv-solutions-developers-v1 #milestones .epc-workflow-mobile:not([hidden]) {
+		display: grid;
+		gap: 8px;
+	}
+}
+
 /* Keep the German 22-character compound Installationsprojekte. on one line in
    the 639px desktop hero column instead of breaking a trailing orphan e. */
 html[lang^="de"] #installer-journal .lk-hero-title {
@@ -352,7 +366,7 @@ body #service-redesign a:is(.lk-btn-primary, .lk-btn-secondary, .linker-contact-
 	display: flex;
 	flex-wrap: wrap;
 	align-items: stretch;
-	gap: var(--proto-space-3, 12px);
+	gap: 14px;
 	margin-top: var(--proto-space-6, 24px);
 }
 
@@ -407,6 +421,7 @@ body #service-redesign a:is(.lk-btn-primary, .lk-btn-secondary, .linker-contact-
 @media (max-width: 640px) {
 	#installer-journal .lk-bottom-cta .lk-cta-actions {
 		flex-direction: column;
+		row-gap: 16px;
 	}
 
 	#installer-journal .lk-bottom-cta .lk-cta-actions > a {
@@ -420,7 +435,7 @@ body #service-redesign a:is(.lk-btn-primary, .lk-btn-secondary, .linker-contact-
 	display: flex;
 	flex-wrap: wrap;
 	align-items: stretch;
-	gap: var(--proto-space-3, 12px);
+	gap: 14px;
 	margin-top: var(--proto-space-6, 24px);
 }
 
@@ -844,7 +859,7 @@ html[lang^="de"] #tv-utility-page-v1 .lk-hero-utility h1 {
 	#home-a .hero-ops-links { white-space: nowrap; }
 }
 #about-journal .lk-about-registration {
-	margin: 0;
+	margin: 24px 0 0;
 	padding: 12px max(24px, calc((100% - 1240px) / 2));
 	color: var(--lk-muted, #586964);
 	font-size: 13px;

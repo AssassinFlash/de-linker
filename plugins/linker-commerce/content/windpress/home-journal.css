@@ -77,6 +77,7 @@ body[data-page="home"] { overflow-x: clip; }
 #home-a #testimonials .home-story-nav { justify-content: flex-end; padding-top: 20px; }
 #home-a #testimonials .home-story-nav a { border-radius: 0; }
 #home-a .home-cta { background: #e3ebe0; }
+#home-a .home-cta small { display: block; margin-top: 6px; }
 #home-a .home-cta-media img { filter: saturate(.58) brightness(.88); }
 #home-a .home-cta-titleplate,
 #home-a .home-cta-action { border-radius: 0; background: #f7f7f1; }

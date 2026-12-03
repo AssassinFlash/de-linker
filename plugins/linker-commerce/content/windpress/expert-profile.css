@@ -48,6 +48,7 @@
 .lk-ep-date { color: #53655e; font-size: .75rem; }
 .lk-ep-arrow { position: absolute; right: 20px; top: 20px; color: var(--ep-accent); }
 .lk-ep-tools a { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 52px; padding-block: 15px; font-weight: 600; }
+#linker-expert-profile a.lk-ep-quote { width: fit-content; }
 .lk-ep-page :is(.lk-ep-guides, .lk-ep-tools, .lk-ep-socials) a:hover { border-color: var(--ep-accent); background: #f1f9f7; }
 .lk-ep-crumb a:hover, .lk-ep-guides a:hover strong { text-decoration: underline; }
 @media (min-width: 761px) {

@@ -71,8 +71,10 @@
 .lk-ch-checklist ul { padding: 4px 36px 18px; }
 .lk-ch-faq details { background: white; margin-bottom: 8px; }
 .lk-ch-faq details p { padding: 2px 18px 18px; max-width: 50rem; }
-.lk-ch-models,.lk-ch-pdfs { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,220px),1fr)); gap: 12px; }
-.lk-ch-models article { display: grid; grid-template-columns: 80px minmax(0,1fr); align-items: center; gap: 12px; padding: 12px; }
+.lk-ch-models,.lk-ch-pdfs { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,220px),1fr)); gap: 14px; }
+.lk-ch-models { gap: 16px; }
+.lk-ch-models article { display: grid; grid-template-columns: 80px minmax(0,1fr); align-items: center; gap: 10px; padding: 12px; }
+.lk-ch-models article > div:has(> .lk-model-card-link) { display: grid; gap: 10px; }
 .lk-ch-models article > .lk-ch-status { grid-column: 1/-1; }
 .lk-ch-photo { display: grid; place-items: center; width: 80px; height: 80px; border: 1px solid rgb(12 30 23 / 12%); border-radius: 12px; background: #fff; }
 .lk-ch-photo img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
@@ -80,7 +82,7 @@
 .lk-ch-models a { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; font-weight: 650; font-size: .91rem; }
 .lk-ch-table-model { display: inline-flex; align-items: center; gap: 8px; }
 .lk-ch-row-thumb { flex: none; box-sizing: border-box; width: 40px; height: 40px; padding: 3px; object-fit: contain; border: 1px solid rgb(12 30 23 / 12%); border-radius: 9px; background: white; }
-.lk-ch-model-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-block-start: auto; }
+.lk-ch-model-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-block-start: auto; padding-top: 8px; }
 .lk-ch-model-actions .lk-quote-pill { flex: 1; }
 .lk-ch-pdfs a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--ch-line); border-radius: 12px; background: white; font-size: .87rem; }
 .lk-ch-pdfs a:hover { background: #f1f9f8; border-color: var(--ch-accent); }
