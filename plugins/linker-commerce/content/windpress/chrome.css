@@ -701,7 +701,7 @@ body .lk-quote-pill, body .lk-wa-pill {
 .lk-advisor-head { display: flex; align-items: center; gap: 9px; }
 .lk-advisor-head .lk-desk-portrait { width: 42px; height: 42px; }
 .lk-advisor-head [data-inq-advisor-close] { margin-inline-start: auto; }
-.lk-proactive-advisor p { margin: 12px 0 14px; color: #eef3f0; }
+.lk-proactive-advisor p { margin: 12px 0 16px; color: #eef3f0; }
 .lk-proactive-advisor .lk-inquiry-actions > button { flex: 1 1 0; }
 @media (max-width: 860px) {
 	.lk-glass-dock, .lk-proactive-advisor { display: none; }

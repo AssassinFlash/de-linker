@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seedConsentCookies } from '../lib/consent';
 import { instance } from '../lib/instance';
 import { measureVerticalRhythm } from '../lib/vertical-rhythm';
 
@@ -35,6 +36,33 @@ const routes = [
 		'/de/solar-speicher-inbetriebnahme-checkliste/',
 	],
 ] as const;
+
+test('the desktop project desk separates its invitation from its actions', async ({
+	context,
+	page,
+}) => {
+	await seedConsentCookies(context);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.clock.install();
+	await page.goto(instance().url + '/de/produkt/saj-bc2-hv1/');
+	await expect(page.locator('.lk-glass-dock')).toBeVisible();
+	await page.clock.fastForward(13000);
+	await page.evaluate(() =>
+		scrollTo({
+			top: document.documentElement.scrollHeight * 0.7,
+			behavior: 'instant',
+		})
+	);
+	const advisor = page.locator('.lk-proactive-advisor');
+	await expect(advisor).toBeVisible();
+	const gap = await advisor.evaluate(
+		(el) =>
+			el.querySelector('.lk-inquiry-actions')!.getBoundingClientRect()
+				.top - el.querySelector('p')!.getBoundingClientRect().bottom
+	);
+	expect(gap).toBeGreaterThanOrEqual(16);
+});
 
 for (const [kind, english, german] of routes) {
 	for (const path of [english, german]) {
