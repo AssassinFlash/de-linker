@@ -24,7 +24,7 @@ final class PlannerProductCardsTest extends TestCase {
 		}
 		// The excerpt is the highlight for a product without registered engineering facts.
 		$bindings = array_column( Materials::registry()['materials'], 'bindings' );
-		$bound    = array_merge( ...array_column( $bindings, 'woo_product_ids' ) );
+		$bound    = array_merge( array( 0 ), ...array_column( $bindings, 'woo_product_ids' ) );
 		$en       = wp_insert_post(
 			array(
 				'post_type'  => 'product',
