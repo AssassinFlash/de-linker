@@ -3764,6 +3764,10 @@ msgid "Project desk"
 msgstr "Projektdesk"
 
 #: includes/Presentation/DirectInquiryLink.php:135
+msgid "Need a verified inverter, battery & meter BOM for this model?"
+msgstr "Benötigen Sie eine geprüfte Systempaarung für dieses Modell?"
+
+#: includes/Presentation/DirectInquiryLink.php:135
 msgid "Verify grid certificates & pairing before locking your project scope"
 msgstr "Netzzertifikate und Systempaarung vor Projektfreigabe prüfen"
 
@@ -4323,11 +4327,8 @@ msgid "Inverters and battery systems"
 msgstr "Wechselrichter und Batteriesysteme"
 
 #: includes/Presentation/ProductShortcodes.php:995
-msgid ""
-"See how Linker handles pre-delivery checks, certificates, and project supply "
-"from Barleben →"
-msgstr ""
-"So begleitet Linker aus Barleben Systemprüfung, Zertifikate und Lieferung →"
+msgid "Barleben Pre-Delivery Checks, Certificates & Project Supply"
+msgstr "Vorprüfung, Zertifikate & Projektlieferung ab Barleben"
 
 #: includes/Presentation/ProductShortcodes.php:1089
 msgid "B2 battery control unit"
@@ -4860,16 +4861,12 @@ msgid "Manufacturer documents"
 msgstr "Herstellerunterlagen"
 
 #: includes/Presentation/SolutionMatrices.php:61
-msgid ""
-"Download the bilingual Comparison Handbook, Compatibility List, C&I Intake "
-"Sheet & 15-min Load Profile CSV"
-msgstr ""
-"Vergleichshandbuch, Freigabeliste, Gewerbe-Projekterfassungsbogen & 15-Min-"
-"Lastgang-CSV herunterladen"
+msgid "Engineering Toolkit: Comparison Handbook, Compatibility & Load CSV"
+msgstr "Planungspaket: Vergleichshandbuch, Kompatibilität & Lastprofil-CSV"
 
 #: includes/Presentation/SolutionMatrices.php:62
-msgid "Open Side-by-Side Comparison Hub →"
-msgstr "Zum Produktvergleich →"
+msgid "Open Side-by-Side Comparison Hub"
+msgstr "Direkter Modellvergleich öffnen"
 
 #: includes/Presentation/SolutionMatrices.php:100
 msgid "Quote"

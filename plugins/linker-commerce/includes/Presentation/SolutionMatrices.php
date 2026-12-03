@@ -58,9 +58,9 @@ final class SolutionMatrices {
 				$html            .= self::table( $id, $table, array( 'series', 'vde_4105', 'vde_4110', 'hosted_pdfs' ), $lang );
 			}
 		}
-		$html .= '<div class="lk-sol-toolkit-bar"><a href="' . esc_url( PageUrls::translated( 'faq-download' ) ) . '">' . esc_html__( 'Download the bilingual Comparison Handbook, Compatibility List, C&I Intake Sheet & 15-min Load Profile CSV', 'linker-commerce' ) . '</a>';
-		$html .= '<a href="' . esc_url( PageUrls::translated( 'compare-products' ) ) . '">' . esc_html__( 'Open Side-by-Side Comparison Hub →', 'linker-commerce' ) . '</a></div>';
-		return $html . '<div class="lk-inquiry-actions">' . DirectInquiryLink::actions( __( 'Request project quote', 'linker-commerce' ), DirectInquiryLink::context( 'solution' ), PageUrls::page( 'contact' ) ) . '</div></section>';
+		$html .= '<div class="lk-sol-toolkit-bar"><a href="' . esc_url( PageUrls::translated( 'faq-download' ) ) . '">' . esc_html__( 'Engineering Toolkit: Comparison Handbook, Compatibility & Load CSV', 'linker-commerce' ) . '</a>';
+		$html .= '<a href="' . esc_url( PageUrls::translated( 'compare-products' ) ) . '">' . esc_html__( 'Open Side-by-Side Comparison Hub', 'linker-commerce' ) . '</a></div>';
+		return $html . DirectInquiryLink::handoff( 'solution' ) . '</section>';
 	}
 
 	/**

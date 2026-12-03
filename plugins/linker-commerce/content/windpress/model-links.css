@@ -1,7 +1,8 @@
 .lk-solution-products {
 	width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));
 	max-width: none;
-	margin: clamp(2.5rem, 6vw, 5rem) auto;
+	margin: clamp(40px, 6vw, 72px) auto;
+	padding-block-end: 8px;
 }
 :is(#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, body) .lk-solution-products h2 {
 	margin: 0 0 24px;
@@ -108,10 +109,11 @@
 :is(#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, .lk-blog-equipment, body) .lk-solution-categories {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 12px;
+	gap: 16px;
 }
 .lk-solution-categories .pdp-matrix-links { display: contents; }
-:is(#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, .lk-blog-equipment, body) .lk-solution-categories a {
+:is(#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, .lk-blog-equipment, body) .lk-solution-categories a,
+#engineering-matrices .lk-sol-toolkit-bar a {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -130,6 +132,8 @@
 	text-decoration: none;
 }
 .lk-solution-categories a::after,
+#engineering-matrices .lk-sol-toolkit-bar a::after,
+#linker-compatibility-matrix .lk-matrix-handoff > a::after,
 #tv-storefront-pdp .pdp-matrix-link::after {
 	content: "→";
 	display: grid;
@@ -140,7 +144,9 @@
 	background: #eef3f0;
 	color: #137a54;
 }
-:is(#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, .lk-blog-equipment, body) .lk-solution-categories a:is(:hover, :focus-visible) {
+:is(#tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, .lk-blog-equipment, body) .lk-solution-categories a:is(:hover, :focus-visible),
+#engineering-matrices .lk-sol-toolkit-bar a:is(:hover, :focus-visible),
+#linker-compatibility-matrix .lk-matrix-handoff > a:is(:hover, :focus-visible) {
 	border-color: #137a54;
 	background: #f5f7f6;
 }
