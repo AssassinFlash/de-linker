@@ -162,6 +162,11 @@ final class CompatibilityMatrixPageTest extends TestCase {
 		$this->assertStringContainsString( 'Controller', (string) $xpath->evaluate( 'string(//details[contains(@class,"lk-matrix-cond")]/summary/span[@class="lk-cond-preview"])' ) );
 		$this->assertStringContainsString( 'specified by the manufacturer', (string) $xpath->evaluate( 'string(//details[contains(@class,"lk-matrix-cond")]/div[contains(@class,"lk-drawer-body")])' ) );
 		$this->assertStringContainsString( 'EN 50549', (string) $xpath->evaluate( 'string(//section[@id="grid-certificates"])' ) );
+		foreach ( CompatibilityMatrixPage::faqs() as $i => $faq ) {
+			$row = '//section[@id="faq"]/details[' . ( $i + 1 ) . ']';
+			self::assertSame( $faq['question'], $xpath->evaluate( 'string(' . $row . '/summary)' ) );
+			self::assertSame( $faq['answer'], $xpath->evaluate( 'string(' . $row . '/p)' ) );
+		}
 		$this->assertStringContainsString( 'Supplied separately', (string) $xpath->evaluate( 'string(//section[@id="system-requirements"])' ) );
 	}
 

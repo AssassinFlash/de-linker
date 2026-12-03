@@ -9312,3 +9312,27 @@ msgstr ""
 #~ msgstr ""
 #~ "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es später "
 #~ "erneut."
+
+msgid "Has the manufacturer approved this battery for my inverter?"
+msgstr "Hat der Hersteller diese Batterie für meinen Wechselrichter freigegeben?"
+
+msgid "Find the exact inverter and battery models in the table and check their release status. Open the cited manufacturer document to check the permitted module count and any firmware or controller requirements."
+msgstr "Suchen Sie die genauen Typbezeichnungen von Wechselrichter und Batterie in der Tabelle und lesen Sie den Freigabestatus ab. Prüfen Sie im verlinkten Herstellerdokument die zulässige Modulanzahl sowie etwaige Vorgaben zur Firmware und zu den Steuergeräten."
+
+msgid "Which accessories should I include in my quotation request?"
+msgstr "Welches Zubehör sollte ich in meiner Angebotsanfrage angeben?"
+
+msgid "Include the control modules listed for the battery stack. For metering, backup power or parallel operation, check the system requirements for the inverter to see which devices are included and which are supplied separately."
+msgstr "Geben Sie die für Ihren Batterieturm aufgeführten Steuermodule an. Die Systemanforderungen Ihres Wechselrichters zeigen, welche Geräte für Messung, Ersatzstrom- oder Parallelbetrieb zum Lieferumfang gehören und welche separat erhältlich sind."
+
+msgid "Which certificate can I give my grid operator?"
+msgstr "Welches Zertifikat kann ich meinem Netzbetreiber vorlegen?"
+
+msgid "Look for the exact inverter model in the certificate table. If a certificate is listed, compare its standard and voltage level with the requirements at your grid connection point."
+msgstr "Suchen Sie in der Zertifikatstabelle nach der genauen Typbezeichnung Ihres Wechselrichters. Ist ein Zertifikat hinterlegt, vergleichen Sie die dort genannte Norm und Spannungsebene mit den Vorgaben Ihres Netzbetreibers am Netzanschlusspunkt."
+
+msgid "What do you need to quote an extension to an existing system?"
+msgstr "Welche Angaben benötigen Sie für ein Angebot zur Erweiterung meiner Anlage?"
+
+msgid "Send the inverter and battery model numbers, the number of installed modules and the additional capacity you need. Nameplate photos and the installed firmware version help us check the proposed extension against the manufacturer documentation."
+msgstr "Nennen Sie uns die Typbezeichnungen von Wechselrichter und Batterie, die Anzahl der installierten Batteriemodule und die gewünschte zusätzliche Speicherkapazität. Fotos der Typenschilder und der installierte Firmwarestand helfen uns, die geplante Erweiterung anhand der Herstellerunterlagen zu prüfen."

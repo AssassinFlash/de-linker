@@ -24,8 +24,8 @@ const HOME_COPY = array(
 		'Matched PV & LFP battery storage solutions in Germany for installers and EPCs: hybrid inverters, C&I storage systems, EMS gateways, and system integration.',
 	),
 	6913 => array(
-		'Wechselrichter & LFP-Speicherlösungen für PV | Linker',
-		'Abgestimmte PV- und LFP-Speicherlösungen in Deutschland für Installateure und EPCs: Hybridwechselrichter, Gewerbespeicher, EMS-Gateways & Systemintegration.',
+		'Gewerbespeicher & PV-Speichersysteme B2B | Linker',
+		'Gewerbespeicher und PV-Speichersysteme für Installateure und EPCs. Linker stimmt Wechselrichter, Batterien und Steuerung auf Ihr Projekt ab.',
 	),
 );
 
