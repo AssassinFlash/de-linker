@@ -717,11 +717,8 @@ body .lk-quote-pill, body .lk-wa-pill {
 	body:has(.lk-mobile-cta-bar, #tv-storefront-pdp .pdp-mobile-action) .linker-genie:has(> .linker-genie-open[aria-expanded="false"]) {
 		bottom: calc(var(--lk-mobile-action-h, 68px) + 24px + env(safe-area-inset-bottom));
 	}
-	body:has(.lk-mobile-cta-bar, .pdp-mobile-action) #tv-footer-v2 {
+	body:has(.lk-mobile-cta-bar, .pdp-mobile-action) :is(#tv-footer-v2, #linker-compatibility-matrix, .lk-ch-page) {
 		padding-bottom: calc(var(--lk-mobile-action-h, 72px) + 84px + env(safe-area-inset-bottom));
-	}
-	body:has(.lk-mobile-cta-bar, .pdp-mobile-action) :is(#linker-compatibility-matrix, .lk-ch-page) {
-		padding-bottom: 96px;
 	}
 }
 body:is(.product-filter-open, [data-lk-inquiry-covered], :has(dialog[open], .cky-modal-open, .linker-genie-hero--open, #tv-header-v2 .tv-mobile-navigation[open], .linker-genie-open[aria-expanded="true"], .cky-consent-container:not(.cky-hide)))
