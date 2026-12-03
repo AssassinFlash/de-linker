@@ -139,11 +139,15 @@ test('the business-type radios answer on the input itself, in English and German
 			page.locator('label.radio[for="linker_customer_role_epc"]')
 		).toHaveCSS('border-color', 'rgb(12, 127, 115)');
 
-		// The keyboard path: Tab from the company name reaches the group —
-		// the browser's tab stop is the checked input — and the arrows move
-		// the checked state along with focus, with the chain's focus ring on
-		// the focused pill.
+		// Tab through the country picker to the checked radio. Arrow keys move
+		// focus and selection together within the business-type group.
 		await page.locator('[name="billing_company"]').focus();
+		await page.keyboard.press('Tab');
+		await expect(
+			page.locator(
+				'[aria-labelledby="select2-billing_country-container"]'
+			)
+		).toBeFocused();
 		await page.keyboard.press('Tab');
 		expect(await page.evaluate(() => document.activeElement?.id)).toBe(
 			'linker_customer_role_epc'
