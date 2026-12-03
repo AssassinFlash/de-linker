@@ -13,6 +13,7 @@ use Linker\Commerce\Presentation\Templates;
 use Linker\Commerce\Presentation\Tokens;
 use Linker\Commerce\Presentation\WindPressCache;
 use Linker\Commerce\Presentation\WindPressVolume;
+use Linker\Commerce\Storefront\SitemapSync;
 use WP_CLI;
 
 /**
@@ -158,6 +159,7 @@ final class PresentCommand {
 			WP_CLI::log( sprintf( 'partials: stripped tokens from %d', $stripped ) );
 		}
 
+		( new SitemapSync() )->product_changed();
 		$this->check_windpress_cache( isset( $assoc_args['allow-stale'] ) );
 
 		WP_CLI::success( 'Presentation installed. A rollback copy is in the ' . self::BACKUP_OPTION . ' option.' );

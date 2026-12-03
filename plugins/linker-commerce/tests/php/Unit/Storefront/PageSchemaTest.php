@@ -466,8 +466,9 @@ final class PageSchemaTest extends TestCase {
 	 * @param string $lang Page language.
 	 * @param string $type Expected local page schema type; blank for SEOPress-owned pages.
 	 * @param int    $depth Breadcrumb depth.
+	 * @param int    $matrix_nodes Total nodes on a compatibility matrix parent.
 	 */
-	public function test_public_page_graphs( string $slug, string $lang, string $type, int $depth ): void {
+	public function test_public_page_graphs( string $slug, string $lang, string $type, int $depth, int $matrix_nodes = 0 ): void {
 		$root  = 'https://example.org/';
 		$home  = 'de' === $lang ? $root . 'de/' : $root;
 		$about = $home . ( 'de' === $lang ? 'ueber-uns/' : 'about/' );
@@ -500,11 +501,23 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( $root . 'assets/chester-john.webp' );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		WP_Mock::userFunction( '_x' )->andReturn( 'Home' );
+		WP_Mock::userFunction( '__' )->andReturnArg( 0 );
 		ob_start();
 		( new PageSchema() )->print_blocks();
 		$html = (string) ob_get_clean();
 		preg_match_all( '#<script[^>]+>(.*?)</script>#s', $html, $scripts );
 		$nodes = array_map( static fn( $json ) => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $scripts[1] );
+		if ( $matrix_nodes ) {
+			self::assertCount( $matrix_nodes, $nodes );
+			$faq = array_shift( $nodes );
+			self::assertSame( 'FAQPage', $faq['@type'] );
+			self::assertSame( $url . '#faq', $faq['@id'] );
+			self::assertSame( $lang, $faq['inLanguage'] );
+			self::assertCount( 4, $faq['mainEntity'] );
+			$rows = \Linker\Commerce\Presentation\CompatibilityMatrixPage::faqs();
+			self::assertSame( array_column( $rows, 'question' ), array_column( $faq['mainEntity'], 'name' ) );
+			self::assertSame( array_column( $rows, 'answer' ), array_column( array_column( $faq['mainEntity'], 'acceptedAnswer' ), 'text' ) );
+		}
 		$crumb = array_pop( $nodes );
 		$this->assertSame( 'BreadcrumbList', $crumb['@type'] );
 		$this->assertCount( $depth, $crumb['itemListElement'] );
@@ -550,12 +563,12 @@ final class PageSchemaTest extends TestCase {
 	/**
 	 * Public pages and the template responsible for their top-level node.
 	 *
-	 * @return list<array{string,string,string,int}>
+	 * @return list<array{string,string,string,int,4?:int}>
 	 */
 	public static function page_graphs(): array {
 		$cases = array(
-			array( 'inverter-battery-compatibility', 'en', 'WebPage', 2 ),
-			array( 'wechselrichter-speicher-kompatibilitaet', 'de', 'WebPage', 2 ),
+			array( 'inverter-battery-compatibility', 'en', 'WebPage', 2, 3 ),
+			array( 'wechselrichter-speicher-kompatibilitaet', 'de', 'WebPage', 2, 3 ),
 			array( 'solution-configurator', 'en', 'WebPage', 2 ),
 			array( 'loesungskonfigurator', 'de', 'WebPage', 2 ),
 			array( 'contact', 'en', '', 2 ),

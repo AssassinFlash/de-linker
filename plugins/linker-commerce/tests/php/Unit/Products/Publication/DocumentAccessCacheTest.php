@@ -84,6 +84,35 @@ final class DocumentAccessCacheTest extends TestCase {
 		self::assertSame( 6, $partial['length'] );
 	}
 
+	/** Only a published, unversioned original URL may redirect to its on-disk spelling. */
+	public function test_filename_case_redirect_rechecks_current_publication(): void {
+		$this->current_faq_product( 12, array() );
+		$url     = home_url() . '/wp-content/uploads/2026/manual.pdf';
+		$variant = home_url() . '/wp-content/uploads/2026/Manual.PDF';
+		$file    = DocumentFiles::resolve( $variant );
+		$public  = '1';
+		WP_Mock::userFunction( 'attachment_url_to_postid' )->with( $url )->andReturn( 31 );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 31, '_linker_document_public', true )->andReturnUsing(
+			static function () use ( &$public ): string {
+				return $public;
+			}
+		);
+		$access = new DocumentAccess();
+		foreach ( array( 'GET', 'HEAD' ) as $method ) {
+			$redirect = $access->response( $file, $method, '', '', true, $variant );
+			self::assertSame( 301, $redirect['status'] );
+			self::assertSame( $url, $redirect['headers']['Location'] );
+			self::assertSame( 0, $redirect['length'] );
+			self::assertFalse( $redirect['cacheable'] );
+			self::assertSame( 200, $access->response( DocumentFiles::resolve( $url ), $method )['status'] );
+		}
+		self::assertSame( 410, $access->response( $file, 'GET', '', str_repeat( '0', 64 ), false, $variant )['status'] );
+		$public = '0';
+		$denied = $access->response( $file, 'HEAD', '', '', true, $variant );
+		self::assertSame( 410, $denied['status'] );
+		self::assertArrayNotHasKey( 'Location', $denied['headers'] );
+	}
+
 	/** Native release metadata, not an earlier successful response, decides the next result. */
 	public function test_withdrawal_blocks_alias_and_primary_and_does_not_publish_denial(): void {
 		$this->current_faq_product( 12, array() );

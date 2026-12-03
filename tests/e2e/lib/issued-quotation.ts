@@ -21,6 +21,7 @@ export type Inquiry = {
 	note: string;
 	project: string;
 	quote: string;
+	mail_job: number;
 	edit_url: string;
 };
 export const inquiry = (email: string): Inquiry =>
@@ -114,15 +115,26 @@ export async function salesIssue(
 		await sales.reload(); // Woo saved the product through its own order-item action.
 		const issued = sales.locator('#linker-quotation');
 		await issued.locator('button[name=linker_issue_quotation]').click();
-		await expect(issued.locator('strong')).toHaveText(/DLK-QT-\d{4}-\d+/);
-		const number = (await issued.locator('strong').innerText()).trim();
+		const quotationNumber = issued.getByText(/^DLK-QT-\d{4}-\d+$/);
+		await expect(quotationNumber).toBeVisible();
+		const number = (await quotationNumber.innerText()).trim();
 		expect(inquiry(email)).toMatchObject({
 			id: order.id,
 			quote: number,
 			status: 'quotation-issued',
 			project: order.project,
 		});
-		return number;
+		const file = issued.locator('a[href*="mode=download"]');
+		const href = new URL((await file.getAttribute('href'))!, sales.url());
+		expect(href.searchParams.get('order_id')).toBe(String(order.id));
+		const response = await sales.request.get(href.toString());
+		expect(response.status()).toBe(200);
+		expect(response.headers()['content-disposition']).toContain(
+			'attachment; filename="' + number + '.pdf"'
+		);
+		const bytes = await response.body();
+		checkQuotationPdf(bytes, order, number);
+		return { number, bytes: bytes.length };
 	} finally {
 		await context.close();
 	}
@@ -220,13 +232,18 @@ export async function downloadQuotation(
 	expect(download.suggestedFilename()).toBe(number + '.pdf');
 	const path = (await download.path())!;
 	const bytes = readFileSync(path);
+	checkQuotationPdf(bytes, order, number);
+	await download.delete();
+	return { filename: download.suggestedFilename(), bytes: bytes.length };
+}
+
+function checkQuotationPdf(bytes: Buffer, order: Inquiry, number: string) {
 	expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
-	const text = execFileSync('pdftotext', ['-layout', path, '-'], {
+	const text = execFileSync('pdftotext', ['-layout', '-', '-'], {
+		input: bytes,
 		encoding: 'utf8',
 	});
 	expect(text).toContain(number);
 	expect(text).toContain(order.number);
 	expect(text).toContain('B2-5.0-HV1');
-	await download.delete();
-	return { filename: download.suggestedFilename(), bytes: bytes.length };
 }

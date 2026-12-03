@@ -318,6 +318,7 @@ def pvgis_year_csv(peak_kwp: float) -> tuple[bytes, tuple[datetime, datetime]]:
     return ("\n".join(lines) + "\n").encode(), (span_start, span_end)
 
 
+@pytest.mark.ci_expensive
 def test_official_bdew_profiles_run_through_the_real_energy_kernel(
     workspace: Workspace, owner: Actor
 ) -> None:

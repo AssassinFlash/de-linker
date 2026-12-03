@@ -40,6 +40,8 @@ it( 'uses a fresh native response after expiry and keeps typed form fields', asy
 		language: 'de',
 	} );
 	connectForms( document, widgets );
+	expect( api.render ).not.toHaveBeenCalled();
+	document.forms[ 0 ].dispatchEvent( new Event( 'focusin' ) );
 	await vi.waitFor( () => expect( api.render ).toHaveBeenCalledOnce() );
 	expect( options!.action ).toBe( 'contact' );
 	expect( options!.sitekey ).toBe( 'public-key' );
@@ -81,13 +83,14 @@ it( 'keeps an incomplete protected form on screen and allows native submission o
 		form.dispatchEvent(
 			new Event( 'submit', { bubbles: true, cancelable: true } )
 		);
-	await vi.waitFor( () =>
-		expect( window.turnstile!.render ).toHaveBeenCalledOnce()
-	);
+	expect( window.turnstile!.render ).not.toHaveBeenCalled();
 	const resume = vi
 		.spyOn( form, 'requestSubmit' )
 		.mockImplementation( () => {} );
 	expect( submit() ).toBe( false );
+	await vi.waitFor( () =>
+		expect( window.turnstile!.render ).toHaveBeenCalledOnce()
+	);
 	expect( form.querySelector( '[role="status"]' ) ).toHaveTextContent(
 		'Verifying, please wait…'
 	);
@@ -99,6 +102,111 @@ it( 'keeps an incomplete protected form on screen and allows native submission o
 	expect( submit() ).toBe( true );
 	options![ 'expired-callback' ]();
 	expect( submit() ).toBe( false );
+} );
+
+it.each( [ 'focusin', 'pointerdown', 'touchstart' ] )(
+	'starts verification once on %s within the inline form',
+	async ( type ) => {
+		document.body.innerHTML =
+			'<form><input><div data-linker-turnstile="inquiry"></div></form>';
+		const api = { render: vi.fn(), reset: vi.fn(), remove: vi.fn() };
+		window.turnstile = api;
+		connectForms(
+			document,
+			createWidgets( {
+				siteKey: 'public-key',
+				supportEmail: '',
+				language: 'en',
+			} )
+		);
+		expect( api.render ).not.toHaveBeenCalled();
+		const input = document.querySelector( 'input' )!;
+		input.dispatchEvent( new Event( type, { bubbles: true } ) );
+		input.dispatchEvent( new Event( 'focusin', { bubbles: true } ) );
+		await vi.waitFor( () => expect( api.render ).toHaveBeenCalledOnce() );
+	}
+);
+
+it( 'loads the inline widget when its slot enters the viewport', async () => {
+	document.body.innerHTML =
+		'<form><div data-linker-turnstile="contact"></div></form>';
+	let intersect: ( entries: { isIntersecting: boolean }[] ) => void;
+	const disconnect = vi.fn();
+	class Observer {
+		constructor( callback: typeof intersect ) {
+			intersect = callback;
+		}
+		observe() {}
+		disconnect = disconnect;
+	}
+	vi.stubGlobal( 'IntersectionObserver', Observer );
+	try {
+		const api = { render: vi.fn(), reset: vi.fn(), remove: vi.fn() };
+		window.turnstile = api;
+		connectForms(
+			document,
+			createWidgets( {
+				siteKey: 'public-key',
+				supportEmail: '',
+				language: 'en',
+			} )
+		);
+		intersect!( [ { isIntersecting: false } ] );
+		expect( api.render ).not.toHaveBeenCalled();
+		intersect!( [ { isIntersecting: true } ] );
+		await vi.waitFor( () => expect( api.render ).toHaveBeenCalledOnce() );
+		expect( disconnect ).toHaveBeenCalledOnce();
+	} finally {
+		vi.unstubAllGlobals();
+	}
+} );
+
+it( 'loads only for an open quote panel and waits to render if the visitor leaves it', async () => {
+	document.body.innerHTML =
+		'<dialog><section data-inq-panel="quote" hidden><form><div data-linker-turnstile="contact"></div></form></section></dialog>';
+	const dialog = document.querySelector( 'dialog' )!;
+	const panel = dialog.querySelector( 'section' )!;
+	const script = () =>
+		document.head.querySelector< HTMLScriptElement >(
+			'script[src*="challenges.cloudflare.com"]'
+		);
+	connectForms(
+		document,
+		createWidgets( {
+			siteKey: 'public-key',
+			supportEmail: '',
+			language: 'en',
+		} )
+	);
+	dialog.open = true;
+	await Promise.resolve();
+	expect( script() ).toBeNull();
+	panel.hidden = false;
+	await vi.waitFor( () => expect( script() ).not.toBeNull() );
+	panel.hidden = true;
+	const api = {
+		render: vi.fn().mockReturnValue( 'quote-widget' ),
+		reset: vi.fn(),
+		remove: vi.fn(),
+	};
+	try {
+		window.turnstile = api;
+		script()!.dispatchEvent( new Event( 'load' ) );
+		await Promise.resolve();
+		expect( api.render ).not.toHaveBeenCalled();
+		dialog.open = false;
+		panel.hidden = false;
+		await Promise.resolve();
+		expect( api.render ).not.toHaveBeenCalled();
+		dialog.open = true;
+		await vi.waitFor( () => expect( api.render ).toHaveBeenCalledOnce() );
+		dialog.open = false;
+		await vi.waitFor( () =>
+			expect( api.remove ).toHaveBeenCalledWith( 'quote-widget' )
+		);
+	} finally {
+		script()?.remove();
+	}
 } );
 
 it( 'loads on a Genie transfer, not chat, and can retry a failed script in place', async () => {

@@ -128,7 +128,7 @@ test( 'a verified comparison shows real specs by equipment class and adds the si
 		within( tables[ 0 ] ).queryByText( 'Usable energy (kWh)' )
 	).toBeNull();
 	expect(
-		within( tables[ 1 ] ).getByText( 'Currently unavailable' )
+		within( tables[ 1 ] ).getByText( 'Availability on project request' )
 	).toBeVisible();
 	expect(
 		within( tables[ 1 ] ).queryByText( 'Rated AC power (kW)' )

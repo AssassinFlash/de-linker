@@ -12,6 +12,7 @@ namespace Linker\Commerce\Inquiry;
 use Linker\Commerce\Presentation\Tokens;
 use Linker\Commerce\Planning\InquiryTransfer;
 use Linker\Commerce\Planning\DraftRecovery;
+use Linker\Commerce\Storefront\ProductView;
 use WC_Customer;
 
 /**
@@ -402,7 +403,7 @@ final class Form {
 					'{{quantity}}'           => esc_html( (string) $line['quantity'] ),
 					'{{sku}}'                => $source instanceof \WC_Product ? esc_attr( (string) $source->get_sku() ) : '',
 					'{{stock-state}}'        => $in_stock ? 'in-stock' : 'unavailable',
-					'{{availability}}'       => $in_stock ? esc_html__( 'In stock', 'linker-commerce' ) : esc_html__( 'Currently unavailable', 'linker-commerce' ),
+					'{{availability}}'       => esc_html( ProductView::availability_label( $in_stock ) ),
 					'{{decrease}}'           => esc_attr( sprintf( /* translators: %s: product name. */ __( 'Decrease quantity for %s', 'linker-commerce' ), $product->get_name() ) ),
 					'{{increase}}'           => esc_attr( sprintf( /* translators: %s: product name. */ __( 'Increase quantity for %s', 'linker-commerce' ), $product->get_name() ) ),
 					'{{key}}'                => esc_attr( $key ),

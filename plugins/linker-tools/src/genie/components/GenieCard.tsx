@@ -124,7 +124,10 @@ export function GenieCards( {
 				if ( ! product ) {
 					return (
 						<p key={ id } className="linker-product-card">
-							{ __( 'Currently unavailable', 'linker-tools' ) }
+							{ __(
+								'Availability on project request',
+								'linker-tools'
+							) }
 						</p>
 					);
 				}
@@ -192,12 +195,18 @@ function GenieCard( {
 			badges={ [
 				product.is_in_stock
 					? {
-							tone: 'ok' as const,
-							text: __( 'In stock', 'linker-tools' ),
+							tone: 'info' as const,
+							text: __(
+								'Project supply — lead time in quotation',
+								'linker-tools'
+							),
 						}
 					: {
 							tone: 'warn' as const,
-							text: __( 'Currently unavailable', 'linker-tools' ),
+							text: __(
+								'Availability on project request',
+								'linker-tools'
+							),
 						},
 			] }
 			status={ status }

@@ -131,7 +131,7 @@ final class CompatibilityMatrixPage {
 			if ( '' !== $brand ) {
 				return BrandCompatibilityPage::unavailable( $brand );
 			}
-			return $html . '<p>' . esc_html__( 'The compatibility reference is temporarily unavailable. Please try again later or contact the Linker team.', 'linker-commerce' ) . '</p></header>' . self::destinations() . '</div>';
+			return $html . '<p>' . esc_html__( 'The compatibility reference is temporarily unavailable. Please try again later or contact the Linker team.', 'linker-commerce' ) . '</p></header>' . self::faq_section() . self::destinations() . '</div>';
 		}
 		$sections               = array(
 			'residential-pairings'    => __( 'Residential inverter and battery pairings', 'linker-commerce' ),
@@ -290,7 +290,43 @@ final class CompatibilityMatrixPage {
 		if ( '' !== $brand ) {
 			return BrandCompatibilityPage::render( $brand, $products, $documents, $kpis, $html );
 		}
-		return $html . BlogShortcodes::guide_links( GuideEquipmentMesh::for_matrix() ) . self::destinations() . '</div>';
+		return $html . self::faq_section() . BlogShortcodes::guide_links( GuideEquipmentMesh::for_matrix() ) . self::destinations() . '</div>';
+	}
+
+
+	/**
+	 * Buyer questions shared by the parent matrix and its FAQPage.
+	 *
+	 * @return list<array{question:string,answer:string}>
+	 */
+	public static function faqs(): array {
+		return array(
+			array(
+				'question' => __( 'Has the manufacturer approved this battery for my inverter?', 'linker-commerce' ),
+				'answer'   => __( 'Find the exact inverter and battery models in the table and check their release status. Open the cited manufacturer document to check the permitted module count and any firmware or controller requirements.', 'linker-commerce' ),
+			),
+			array(
+				'question' => __( 'Which accessories should I include in my quotation request?', 'linker-commerce' ),
+				'answer'   => __( 'Include the control modules listed for the battery stack. For metering, backup power or parallel operation, check the system requirements for the inverter to see which devices are included and which are supplied separately.', 'linker-commerce' ),
+			),
+			array(
+				'question' => __( 'Which certificate can I give my grid operator?', 'linker-commerce' ),
+				'answer'   => __( 'Look for the exact inverter model in the certificate table. If a certificate is listed, compare its standard and voltage level with the requirements at your grid connection point.', 'linker-commerce' ),
+			),
+			array(
+				'question' => __( 'What do you need to quote an extension to an existing system?', 'linker-commerce' ),
+				'answer'   => __( 'Send the inverter and battery model numbers, the number of installed modules and the additional capacity you need. Nameplate photos and the installed firmware version help us check the proposed extension against the manufacturer documentation.', 'linker-commerce' ),
+			),
+		);
+	}
+
+	/** Render the parent matrix questions in the same disclosure style as the brand pages. */
+	private static function faq_section(): string {
+		$html = '<section id="faq"><h2>' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . '</h2>';
+		foreach ( self::faqs() as $faq ) {
+			$html .= '<details class="lk-matrix-details"><summary>' . esc_html( $faq['question'] ) . '</summary><p>' . esc_html( $faq['answer'] ) . '</p></details>';
+		}
+		return $html . '</section>';
 	}
 
 	/**

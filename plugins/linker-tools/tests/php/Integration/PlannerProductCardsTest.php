@@ -11,6 +11,7 @@ namespace Linker\Tools\Tests\Integration;
 
 use Linker\Commerce\Planning\Module;
 use Linker\Commerce\Products\EngineeringReference;
+use Linker\Commerce\Products\Materials;
 use PHPUnit\Framework\TestCase;
 
 /** Exercise publication and withdrawal with real Woo and Polylang records. */
@@ -21,13 +22,24 @@ final class PlannerProductCardsTest extends TestCase {
 		if ( ! function_exists( 'pll_set_post_language' ) || ! function_exists( 'pll_save_post_translations' ) ) {
 			self::fail( 'The native card translation test requires Polylang.' );
 		}
-		$english = new \WC_Product_Simple();
-		$english->set_name( 'Sample inverter' );
+		// The excerpt is the highlight for a product without registered engineering facts.
+		$bindings = array_column( Materials::registry()['materials'], 'bindings' );
+		$bound    = array_merge( array( 0 ), ...array_column( $bindings, 'woo_product_ids' ) );
+		$en       = wp_insert_post(
+			array(
+				'post_type'  => 'product',
+				'post_title' => 'Sample inverter',
+				'import_id'  => max( $bound ) + 1,
+			),
+			true
+		);
+		self::assertIsInt( $en );
+		$english = new \WC_Product_Simple( $en );
 		$english->set_status( 'publish' );
 		$english->set_sku( 'LINKER-TEST-BOM' );
 		$english->set_stock_status( 'outofstock' );
 		$english->set_short_description( 'Example single-phase inverter.' );
-		$en     = $english->save();
+		$english->save();
 		$german = new \WC_Product_Simple();
 		$german->set_name( 'Beispielwechselrichter' );
 		$german->set_status( 'publish' );
@@ -48,6 +60,7 @@ final class PlannerProductCardsTest extends TestCase {
 			self::assertSame( 'unavailable', $cards[ $en ]['availability'] );
 			self::assertSame( get_permalink( $de ), $cards[ $en ]['product_url'] );
 			self::assertSame( $german->get_short_description(), $cards[ $en ]['highlight'] );
+			self::assertSame( $english->get_short_description(), Module::product_cards( array( $en ), 'en' )[ $en ]['highlight'] );
 			update_post_meta( $en, EngineeringReference::ROLE_META_KEY, EngineeringReference::CABLE );
 			self::assertSame( array(), Module::product_cards( array( $en ), 'de' ) );
 			delete_post_meta( $en, EngineeringReference::ROLE_META_KEY );

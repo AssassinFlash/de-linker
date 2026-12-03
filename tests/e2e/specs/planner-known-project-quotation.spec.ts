@@ -2,6 +2,8 @@ import { launchHomepageConfigurator } from '../lib/home-configurator';
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { approveCustomer } from '../lib/approval';
+import { since } from '../lib/mail';
+import { waitForTurnstile } from '../lib/turnstile';
 import {
 	customerMail,
 	downloadQuotation,
@@ -212,6 +214,7 @@ async function sendInquiry(page: Page, language: Language, email: string) {
 	await field(form, 'name').fill('Konstanz Review');
 	await field(form, 'email').fill(email);
 	await field(form, 'consent').check();
+	await waitForTurnstile(form);
 	await form
 		.getByRole('button', {
 			name: labels[language].send,
@@ -287,22 +290,27 @@ for (const { language, width, branch } of journeys) {
 				'receipt'
 			);
 			if (branch !== 'register') fixture('account', email, password);
-			const quote = await salesIssue(browser, order, email);
-			const mail = await customerMail(
-				started,
-				email,
-				(m) =>
-					m.subject.includes(quote) &&
-					m.subject.includes(order.number),
-				'quotation'
+			const { number: quote, bytes: staffPdfBytes } = await salesIssue(
+				browser,
+				order,
+				email
 			);
-			expect(ack.file).not.toBe(mail.file);
+			expect(inquiry(email)).toMatchObject({ owner: 0, mail_job: 0 });
+			expect(
+				since(started).filter(
+					(m) => m.to.includes(email) && m.subject.includes(quote)
+				)
+			).toHaveLength(0);
 			const entry = await mailButton(
 				page,
-				mail,
-				/open quotation|angebot öffnen/i
+				ack,
+				/create an account with this email|konto mit dieser e-mail-adresse erstellen/i
 			);
-			const actions = ['Open the quotation link in the received email'];
+			expect(new URL(entry).searchParams.get('linker_inquiry')).toBe(
+				String(order.id)
+			);
+			expect(new URL(entry).searchParams.has('linker_key')).toBe(true);
+			const actions = ['Open the account link in the inquiry receipt'];
 			const account =
 				instance().url +
 				(language === 'de' ? '/de/mein-konto/' : '/my-account/');
@@ -312,6 +320,13 @@ for (const { language, width, branch } of journeys) {
 			}
 			await page.goto(entry);
 			expect(inquiry(email).owner).toBe(0);
+			if (branch === 'login' || branch === 'reset') {
+				await page
+					.getByRole('link', {
+						name: /already have a partner account|sie haben bereits ein partner-konto/i,
+					})
+					.click();
+			}
 			if (branch === 'reset') {
 				await recoverPassword(
 					page,
@@ -355,8 +370,11 @@ for (const { language, width, branch } of journeys) {
 				await shot(page, 'pending-account');
 				await approveCustomer(browser, email);
 				await page.goto(entry);
-				actions.push('Reopen the quotation email after staff approval');
+				actions.push('Reopen the inquiry receipt after staff approval');
 			}
+			await expect(quotationLink(page).first()).toBeVisible();
+			const documents = language === 'de' ? 'dokumente/' : 'documents/';
+			await page.goto(account + documents);
 			await expect(quotationLink(page).first()).toBeVisible();
 			await shot(page, 'quotation');
 			const pdf = await downloadQuotation(page, order, quote);
@@ -393,7 +411,8 @@ for (const { language, width, branch } of journeys) {
 						order: order.number,
 						project: order.project,
 						receiptSubject: ack.subject,
-						quotationSubject: mail.subject,
+						guestQuotationJobs: 0,
+						staffPdfBytes,
 						quote,
 						pdf,
 						firstVisit: 'Reject optional cookies',
@@ -459,7 +478,7 @@ test('an account-owned quotation survives native password recovery and a later p
 		const order = inquiry(email);
 		expect(order.owner).toBe(Number(owner));
 		const started = Date.now();
-		const quote = await salesIssue(browser, order, email);
+		const { number: quote } = await salesIssue(browser, order, email);
 		const mail = await customerMail(
 			started,
 			email,

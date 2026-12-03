@@ -1202,12 +1202,7 @@ final class ProductShortcodes {
 	}
 
 	/**
-	 * The availability line: the state with its dot and the delivery
-	 * sentence the freight policy derives. The dot's class follows the
-	 * product's own stock state (`WC_Product::is_in_stock()` — on a stock-
-	 * managed product WooCommerce derives the status from the quantity,
-	 * AGENTS.md §2's 2026-10-11 ruling); the stylesheet's `is-wait` rule is
-	 * the warn colour, the base dot the prototype's accent.
+	 * Project supply and freight information for the purchase panel.
 	 *
 	 * @param array<string, string>|string $atts Shortcode attributes.
 	 */
@@ -1217,14 +1212,8 @@ final class ProductShortcodes {
 		if ( null === $view ) {
 			return '';
 		}
-		$product = wc_get_product( (int) $view['id'] );
-		$dot     = 'pdp-dot' . ( $product instanceof WC_Product && ! $product->is_in_stock() ? ' is-wait' : '' );
-		$html    = '<p class="pdp-avail-label"><span class="' . esc_attr( $dot ) . '"></span>' . esc_html( (string) $view['availability'] ) . '</p>';
-		$note    = $product instanceof WC_Product ? self::delivery_note( $product ) : '';
-		if ( '' !== $note ) {
-			$html .= "\n" . '<p class="pdp-avail-note">' . esc_html( $note ) . '</p>';
-		}
-		return $html;
+		return '<p class="pdp-avail-label">' . esc_html( (string) $view['availability'] ) . '</p>'
+			. "\n" . '<p class="pdp-avail-note">' . esc_html__( 'Commercial freight and delivery schedule within Europe are confirmed in your written project quotation.', 'linker-commerce' ) . '</p>';
 	}
 
 	/**
@@ -1264,7 +1253,7 @@ final class ProductShortcodes {
 	}
 
 	/**
-	 * The three product tools: compare, ask, and documents.
+	 * Compare and document actions in the purchase panel.
 	 *
 	 * @param array<string, string>|string $atts Shortcode attributes.
 	 */
@@ -1274,25 +1263,11 @@ final class ProductShortcodes {
 		if ( null === $view ) {
 			return '';
 		}
-		$product_id  = (int) $view['id'];
-		$ask_message = sprintf(
-			/* translators: %s: product name with item number. */
-			__( 'About %s: give me the key specs, which batteries or inverters it pairs with, and whether it fits my project.', 'linker-commerce' ),
-			trim( (string) $view['title'] . ' (' . (string) $view['sku'] . ')' )
-		);
-		$html  = '<button type="button" class="pdp-tool" data-compare-identities="' . esc_attr( (string) wp_json_encode( ComparePage::identities( array( $product_id ) ) ) ) . '" data-compare-product="' . Publication::canonical_id( $product_id ) . '" aria-pressed="false">' . self::icon( 'compare' )
-			. '<span data-compare-label>' . esc_html__( 'Compare', 'linker-commerce' ) . '</span><svg class="compare-selected-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button>';
-		$html .= '<button type="button" class="pdp-tool" data-pdp-ask data-ask-message="' . esc_attr( $ask_message ) . '">' . self::icon( 'ask' )
-			. esc_html__( 'Ask Genie', 'linker-commerce' ) . '</button>';
-		$html .= '<a class="pdp-tool" href="#downloads">' . self::icon( 'file' )
+		$product_id = (int) $view['id'];
+		return '<button type="button" class="pdp-tool" data-compare-identities="' . esc_attr( (string) wp_json_encode( ComparePage::identities( array( $product_id ) ) ) ) . '" data-compare-product="' . Publication::canonical_id( $product_id ) . '" aria-pressed="false">' . self::icon( 'compare' )
+			. '<span data-compare-label>' . esc_html__( 'Compare', 'linker-commerce' ) . '</span><svg class="compare-selected-mark" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button>'
+			. '<a class="pdp-tool" href="#downloads">' . self::icon( 'file' )
 			. esc_html__( 'Documents', 'linker-commerce' ) . '</a>';
-		/* translators: 1: product title, 2: item number. */
-		$message = sprintf( __( 'Hello Linker team, I have a question about %1$s (Item %2$s).', 'linker-commerce' ), $view['title'], $view['sku'] );
-		$html   .= ContactChannels::link( 'WhatsApp', $message, 'pdp-tool' );
-		// The floating comparison chip is not copied here: ComparePage prints
-		// it from the footer on every surface that carries a selection
-		// control (spec 19 §5, one implementation).
-		return $html;
 	}
 
 	/**
@@ -2001,19 +1976,6 @@ final class ProductShortcodes {
 			$html .= '</ol>';
 		}
 		return $html . self::matrix_link( $brand );
-	}
-
-	/**
-	 * The delivery sentence of the availability line, from the product's
-	 * freight outcome.
-	 *
-	 * @param WC_Product $product The product.
-	 */
-	private static function delivery_note( WC_Product $product ): string {
-		$fact    = Materials::logistics( (int) $product->get_id(), $product );
-		$outcome = Materials::freight_outcome( $fact );
-		$parts   = array_filter( array( (string) $outcome['headline'], (string) $outcome['detail'] ) );
-		return implode( ' · ', $parts );
 	}
 
 	/**

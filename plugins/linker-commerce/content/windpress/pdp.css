@@ -20,10 +20,6 @@
 	--pdp-soft: var(--proto-neutral-100);
 	--pdp-line: var(--proto-line-journal);
 	--pdp-navy: #102c30;
-	/* The availability dot's wait state: the live page's own measure of
-	   `.pdp-dot.is-wait` (rgb(249,115,22), docs/design/2026-10-11-replication-spec.md
-	   §2); the redesign's in-stock dot is the accepted prototype's accent. */
-	--pdp-wait: #f97316;
 	--pdp-font: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
 	/* One container rule for the whole page (the four former insets collapse
 	   into this pair). */
@@ -413,25 +409,8 @@
 }
 
 #tv-storefront-pdp .pdp-avail-label {
-	display: flex;
-	align-items: center;
-	gap: 8px;
 	margin: 0;
 	font-weight: 500;
-}
-
-#tv-storefront-pdp .pdp-dot {
-	flex: none;
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--pdp-teal);
-}
-
-/* The class the availability shortcode prints for a product that is not in
-   stock (`is_in_stock()` false): the live page's wait colour. */
-#tv-storefront-pdp .pdp-dot.is-wait {
-	background: var(--pdp-wait);
 }
 
 #tv-storefront-pdp .pdp-avail-note {

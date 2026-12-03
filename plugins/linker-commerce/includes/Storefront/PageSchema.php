@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\BlogShortcodes;
+use Linker\Commerce\Presentation\CompatibilityMatrixPage;
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\CompatibilityIndex;
@@ -619,24 +620,7 @@ final class PageSchema {
 					'numberOfItems'   => count( $items ),
 					'itemListElement' => $items,
 				);
-				$this->print_node(
-					array(
-						'@type'      => 'FAQPage',
-						'@id'        => $url . '#brand-compat-faq',
-						'inLanguage' => $lang,
-						'mainEntity' => array_map(
-							static fn ( $faq ) => array(
-								'@type'          => 'Question',
-								'name'           => $faq['question'],
-								'acceptedAnswer' => array(
-									'@type' => 'Answer',
-									'text'  => $faq['answer'],
-								),
-							),
-							$edition['faq']
-						),
-					)
-				);
+				$this->print_faqs( $url . '#brand-compat-faq', $lang, $edition['faq'] );
 			}
 			$this->print_node( $node );
 			$trail = array(
@@ -713,6 +697,7 @@ final class PageSchema {
 						),
 					),
 				);
+				$this->print_faqs( $url . '#faq', $node['inLanguage'], CompatibilityMatrixPage::faqs() );
 			}
 			if ( in_array( $post->post_name, array( 'about', 'ueber-uns' ), true ) ) {
 				$this->print_node( $this->author_schema( array( 'name' => 'Chester John' ) ) );
@@ -893,8 +878,19 @@ final class PageSchema {
 		);
 		$this->print_node( $node );
 		$this->print_trail( $trail, $url );
+		$this->print_faqs( $url . '#faq', $lang, $hub['faqs'] );
+	}
+
+	/**
+	 * Publish the questions and answers shown on this page.
+	 *
+	 * @param string                                          $id   Canonical FAQ section URL.
+	 * @param string                                          $lang Page language.
+	 * @param array<int,array{question:string,answer:string}> $faqs Visible entries.
+	 */
+	private function print_faqs( string $id, string $lang, array $faqs ): void {
 		$questions = array();
-		foreach ( $hub['faqs'] as $faq ) {
+		foreach ( $faqs as $faq ) {
 			$questions[] = array(
 				'@type'          => 'Question',
 				'name'           => $faq['question'],
@@ -907,7 +903,7 @@ final class PageSchema {
 		$this->print_node(
 			array(
 				'@type'      => 'FAQPage',
-				'@id'        => $url . '#faq',
+				'@id'        => $id,
 				'inLanguage' => $lang,
 				'mainEntity' => $questions,
 			)

@@ -9,7 +9,12 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Protection;
 
+use Automattic\WooCommerce\Utilities\OrderUtil;
 use Linker\Commerce\Inquiry\Assessment\Lock;
+use Linker\Commerce\Inquiry\Assessment\Reviews;
+use Linker\Commerce\Inquiry\Statuses;
+use Linker\Commerce\Mail\NativeTransaction;
+use Linker\Commerce\Mail\NotificationHold;
 use WC_Order;
 use WP_Error;
 
@@ -18,6 +23,7 @@ final class IntakeStore {
 	public const META           = '_linker_review_intake';
 	public const LANE_META      = '_linker_review_lane';
 	public const OPTION         = 'linker_public_review_capacity';
+	private const CLOSED_SLOT   = '_linker_closed_review_slot';
 	private const MUTEX         = 'intake-capacity';
 	private const ROW_LOCK_BUSY = 3572;
 	/**
@@ -38,6 +44,9 @@ final class IntakeStore {
 	 * @var array<string,mixed>|null
 	 */
 	private static ?array $active = null;
+	/** Statuses that conclude review, including the native quotation status. */
+	public const INACTIVE_STATUSES = array( 'trash', 'cancelled', 'completed', 'quotation', Statuses::QUOTATION, 'failed' );
+
 	// Initial operating allocation and separate lanes: docs/specs/542-safe-intake.md.
 	public const CAPACITY = array(
 		'verification' => 128,
@@ -205,6 +214,171 @@ final class IntakeStore {
 		wp_cache_delete( 'alloptions', 'options' );
 	}
 
+	/**
+	 * Reconcile the bound slots of an order after a native change.
+	 *
+	 * @param int $order_id Native order ID.
+	 */
+	public static function release_order( int $order_id ): void {
+		self::prune_inactive_entries( $order_id );
+	}
+
+	/**
+	 * Release closed slots and restore the original registration when a held inquiry is reopened.
+	 *
+	 * @param int|null $order_id Limit an order hook to its own entries. Hourly maintenance checks them all.
+	 * @return int|WP_Error Number of released slots, or a storage failure.
+	 */
+	public static function prune_inactive_entries( ?int $order_id = null ): int|WP_Error {
+		$result = self::edit(
+			static function ( array &$state ) use ( $order_id ): array {
+				$bound  = array_filter( $state['entries'], static fn ( array $entry ): bool => (int) $entry['order'] > 0 && ( null === $order_id || $order_id === (int) $entry['order'] ) );
+				$closed = self::closed_slots( $order_id );
+				$ids    = array_unique( array_merge( array_column( $bound, 'order' ), array_keys( $closed ) ) );
+				if ( ! $ids ) {
+					return array( 'released' => 0 );
+				}
+				$statuses = self::order_statuses( $ids );
+				$next     = $state;
+				$updates  = array();
+				$released = 0;
+				foreach ( $bound as $request => $entry ) {
+					$id = (int) $entry['order'];
+					if ( isset( $statuses[ $id ] ) ) {
+						if ( ! in_array( $statuses[ $id ], self::INACTIVE_STATUSES, true ) ) {
+							continue;
+						}
+						$order = new WC_Order( $id );
+						$order->read_meta_data( true );
+						if ( empty( $entry['erased'] ) && $order->get_meta( self::META ) && NotificationHold::held( $order ) ) {
+							$updates[] = array(
+								$order,
+								array(
+									'request' => $request,
+									'entry'   => $entry,
+								),
+							);
+						}
+					}
+					unset( $next['entries'][ $request ] );
+					++$released;
+				}
+				foreach ( $closed as $id => $slot ) {
+					$order = new WC_Order( $id );
+					$order->read_meta_data( true );
+					if ( isset( $statuses[ $id ] ) && $order->get_meta( self::META ) && NotificationHold::held( $order ) ) {
+						if ( in_array( $statuses[ $id ], self::INACTIVE_STATUSES, true ) ) {
+							continue;
+						}
+						if ( isset( $next['entries'][ $slot['request'] ] ) ) {
+							throw new \RuntimeException( 'intake_closed_slot_already_bound' );
+						}
+						$next['entries'][ $slot['request'] ] = $slot['entry'];
+					}
+					$updates[] = array( $order, null );
+				}
+				if ( $released || $updates ) {
+					$transaction = new NativeTransaction();
+					try {
+						foreach ( $updates as list( $order, $slot ) ) {
+							self::set_closed_slot( $order, $slot );
+						}
+						self::save( $next );
+						$transaction->commit();
+						$state = $next;
+					} catch ( \Throwable $error ) {
+						$transaction->rollback();
+						throw $error;
+					}
+				}
+				return array( 'released' => $released );
+			}
+		);
+		return is_array( $result ) ? $result['released'] : ( $result instanceof WP_Error ? $result : self::pending() );
+	}
+
+	/**
+	 * The original bound registrations kept only on closed, held orders.
+	 *
+	 * @param int|null $order_id Limit a native order hook to one registration.
+	 * @return array<int,array{request:string,entry:array<string,mixed>}>
+	 * @throws \RuntimeException Failed private registry read.
+	 */
+	private static function closed_slots( ?int $order_id = null ): array {
+		global $wpdb;
+		$hpos   = OrderUtil::custom_orders_table_usage_is_enabled();
+		$id_key = $hpos ? 'order_id' : 'post_id';
+		$table  = $hpos ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- Locate this private order meta in the active Woo store while holding the capacity mutex.
+		$sql = $wpdb->prepare( 'SELECT %i AS id, meta_value FROM %i WHERE meta_key = %s', $id_key, $table, self::CLOSED_SLOT );
+		if ( null !== $order_id ) {
+			$sql .= $wpdb->prepare( ' AND %i = %d', $id_key, $order_id );
+		}
+		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:enable
+		if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'intake_closed_slots_unreadable' );
+		}
+		return array_map( 'maybe_unserialize', array_column( $rows, 'meta_value', 'id' ) );
+	}
+
+	/**
+	 * Move the private registration with the native order and confirm the write.
+	 *
+	 * @param WC_Order                 $order Native review order.
+	 * @param array<string,mixed>|null $slot Original registration, or null once reopened or erased.
+	 * @throws \RuntimeException Woo did not persist the registration.
+	 */
+	private static function set_closed_slot( WC_Order $order, ?array $slot ): void {
+		if ( null === $slot ) {
+			$order->delete_meta_data( self::CLOSED_SLOT );
+		} else {
+			$order->update_meta_data( self::CLOSED_SLOT, $slot );
+		}
+		$order->save_meta_data();
+		$order->read_meta_data( true );
+		if ( $order->get_meta( self::CLOSED_SLOT ) !== ( $slot ?? '' ) ) {
+			throw new \RuntimeException( 'intake_closed_slot_readback_failed' );
+		}
+	}
+
+	/**
+	 * Read status and erasure in one native query while holding the admission mutex.
+	 *
+	 * @param array<int,int> $ids Bound or closed order IDs.
+	 * @return array<int,string> Native statuses, excluding missing and erased orders.
+	 * @throws \RuntimeException A failed read cannot establish that an order was deleted.
+	 */
+	private static function order_statuses( array $ids ): array {
+		global $wpdb;
+		$hpos   = OrderUtil::custom_orders_table_usage_is_enabled();
+		$id_key = $hpos ? 'id' : 'ID';
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- One authoritative read for the bounded registry. Only the number of integer placeholders varies.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT o.%i AS id, o.%i AS status,
+				 EXISTS (SELECT 1 FROM %i m WHERE m.%i = o.%i AND m.meta_key IN (%s, %s) AND m.meta_value <> '') AS erased
+				 FROM %i o WHERE o.%i IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')',
+				array_merge(
+					array( $id_key, $hpos ? 'status' : 'post_status', $hpos ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta, $hpos ? 'order_id' : 'post_id', $id_key, BusinessRecord::ERASED, Reviews::ERASED, $hpos ? $wpdb->prefix . 'wc_orders' : $wpdb->posts, $id_key ),
+					array_values( $ids )
+				)
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'intake_order_status_unreadable' );
+		}
+		$statuses = array();
+		foreach ( $rows as $row ) {
+			if ( ! $row['erased'] ) {
+				$statuses[ (int) $row['id'] ] = str_starts_with( $row['status'], 'wc-' ) ? substr( $row['status'], 3 ) : $row['status'];
+			}
+		}
+		return $statuses;
+	}
+
 	/** A bounded snapshot for reconciliation outside the capacity mutex.
 	 *
 	 * @return array<string,array{lane:string,action:string,order:int,fingerprint:string,binding:string,at:int}>
@@ -254,7 +428,7 @@ final class IntakeStore {
 	}
 
 	/**
-	 * Native erasure also removes retry associations in the review registry.
+	 * Native erasure removes active and closed review registrations.
 	 *
 	 * @throws \RuntimeException Busy storage makes erasure retryable.
 	 *
@@ -277,9 +451,10 @@ final class IntakeStore {
 							$order->update_meta_data( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED, 'yes' );
 							$order->delete_meta_data( IntakeStore::META );
 							$order->delete_meta_data( IntakeStore::LANE_META );
+							$order->delete_meta_data( self::CLOSED_SLOT );
 							$order->save_meta_data();
 							$order->read_meta_data( true );
-							if ( 'yes' !== $order->get_meta( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED ) || $order->get_meta( IntakeStore::META ) || $order->get_meta( IntakeStore::LANE_META ) ) {
+							if ( 'yes' !== $order->get_meta( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED ) || $order->get_meta( IntakeStore::META ) || $order->get_meta( IntakeStore::LANE_META ) || $order->get_meta( self::CLOSED_SLOT ) ) {
 								throw new \RuntimeException( 'intake_erasure_readback_failed' );
 							}
 							foreach ( $state['entries'] as $id => $entry ) {
@@ -340,6 +515,21 @@ final class IntakeStore {
 				}
 				if ( $erase && array() !== $data ) {
 					self::save( $state );
+				}
+				foreach ( self::closed_slots() as $order_id => $slot ) {
+					$entry = $slot['entry'];
+					if ( ! array_intersect( $owners, $entry['owners'] ?? array() ) ) {
+						continue;
+					}
+					$data[] = array(
+						'id'    => $slot['request'],
+						'lane'  => $entry['lane'],
+						'order' => $order_id,
+						'at'    => $entry['at'],
+					);
+					if ( $erase ) {
+						self::set_closed_slot( new WC_Order( $order_id ), null );
+					}
 				}
 				return array(
 					'data'    => $data,

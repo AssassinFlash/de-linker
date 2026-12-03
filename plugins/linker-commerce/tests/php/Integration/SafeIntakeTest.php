@@ -120,8 +120,9 @@ final class SafeIntakeTest extends IntegrationTestCase {
 	 *
 	 * @param array<string,string> $post Original native customer input.
 	 * @param string               $action Historical form.
+	 * @param string               $lane Original review lane.
 	 */
-	private function historical_submission( array $post, string $action = 'inquiry' ): WC_Order|WP_Error {
+	private function historical_submission( array $post, string $action = 'inquiry', string $lane = 'verification' ): WC_Order|WP_Error {
 		$identity = Identity::current();
 		self::assertInstanceOf( Identity::class, $identity );
 		$details = Submission::from_post( $post, 'contact' === $action );
@@ -137,7 +138,7 @@ final class SafeIntakeTest extends IntegrationTestCase {
 		$binding                 = $identity->binding();
 		$owners                  = array_merge( $identity->owners(), array( Allowance::owner_for( Identity::recipient( $details->email ) ) ) );
 		$entry                   = array(
-			'lane'        => 'verification',
+			'lane'        => $lane,
 			'action'      => $action,
 			'order'       => 0,
 			'fingerprint' => $fingerprint,
@@ -163,21 +164,21 @@ final class SafeIntakeTest extends IntegrationTestCase {
 			'fingerprint' => $fingerprint,
 			'binding'     => $binding,
 		);
-		$metadata = static function ( WC_Order $order ): void {
+		$metadata = static function ( WC_Order $order ) use ( $lane ): void {
 			if ( 0 === $order->get_id() ) {
 				$order->update_meta_data(
 					IntakeStore::META,
 					array(
-						'lane' => 'verification',
+						'lane' => $lane,
 						'at'   => time(),
 						'rule' => '',
 					)
 				);
-				$order->update_meta_data( IntakeStore::LANE_META, 'verification' );
+				$order->update_meta_data( IntakeStore::LANE_META, $lane );
 				$order->update_meta_data(
 					NotificationHold::META,
 					array(
-						'reason' => 'verification_review',
+						'reason' => $lane . '_review',
 						'at'     => time(),
 						'rule'   => '',
 					)
@@ -435,6 +436,174 @@ final class SafeIntakeTest extends IntegrationTestCase {
 			'verified visitor'  => array( true ),
 			'historical review' => array( false ),
 		);
+	}
+
+	/**
+	 * The native post-save hook makes the review capacity available immediately.
+	 *
+	 * @dataProvider closed_review_orders
+	 *
+	 * @param string $change Native operation on the held source.
+	 */
+	public function test_native_order_change_releases_the_bound_review_slot( string $change ): void {
+		$post  = $this->post();
+		$order = $this->historical_submission( $post );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$id = $order->get_id();
+		$this->later(
+			static function () use ( $id ): void {
+				$order = wc_get_order( $id );
+				if ( $order instanceof WC_Order ) {
+					$order->delete( true );
+				}
+			}
+		);
+		self::assertArrayHasKey( $post['linker_request_id'], get_option( IntakeStore::OPTION )['entries'] );
+		if ( 'delete' === $change || 'trash' === $change ) {
+			$order->delete( 'delete' === $change );
+		} else {
+			$order->update_status( $change );
+		}
+		self::assertArrayNotHasKey( $post['linker_request_id'], get_option( IntakeStore::OPTION )['entries'] );
+	}
+
+	/** Native transitions which end a review.
+	 *
+	 * @return array<string,array{string}>
+	 */
+	public static function closed_review_orders(): array {
+		$statuses = array( 'trash', 'delete', 'failed', 'completed', 'cancelled', \Linker\Commerce\Inquiry\Statuses::QUOTATION );
+		return array_combine( $statuses, array_map( static fn ( string $status ): array => array( $status ), $statuses ) );
+	}
+
+	/** Historical slots are checked against Woo in one pass. A first save may still be binding its reservation. */
+	public function test_hourly_maintenance_keeps_active_and_unbound_reviews(): void {
+		$post = $this->post();
+		self::assertInstanceOf( WC_Order::class, $this->historical_submission( $post ) );
+		$erased = new WC_Order();
+		$erased->update_meta_data( BusinessRecord::ERASED, 'erased-fixture' );
+		$erased->save();
+		$this->later(
+			static function () use ( $erased ): void {
+				$erased->delete( true );
+			}
+		);
+		$deleted = new WC_Order();
+		$deleted->save();
+		$deleted_id = $deleted->get_id();
+		$deleted->delete( true );
+		$state     = get_option( IntakeStore::OPTION );
+		$active    = $state['entries'][ $post['linker_request_id'] ];
+		$unbound   = wp_generate_uuid4();
+		$remaining = array(
+			$post['linker_request_id'] => $active,
+			$unbound                   => array_merge( $active, array( 'order' => 0 ) ),
+		);
+
+		$state['entries'] = $remaining + array(
+			wp_generate_uuid4() => array_merge( $active, array( 'order' => $erased->get_id() ) ),
+			wp_generate_uuid4() => array_merge( $active, array( 'order' => $deleted_id ) ),
+		);
+		update_option( IntakeStore::OPTION, $state, false );
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound,WooCommerce.Commenting.CommentHooks.MissingHookComment -- Run the registered hourly maintenance.
+		do_action( \Linker\Commerce\Protection\Module::MAINTENANCE );
+		self::assertSame( $remaining, get_option( IntakeStore::OPTION )['entries'] );
+		self::assertSame( 0, IntakeStore::prune_inactive_entries() );
+	}
+
+	/**
+	 * The original review registration follows a held Woo order through a staff reopen or restore.
+	 *
+	 * @dataProvider reopened_reviews
+	 * @param string $close Native closing transition.
+	 */
+	public function test_reopened_review_recovers_the_original_registration( string $close ): void {
+		$post  = $this->post();
+		$order = $this->historical_submission( $post, 'inquiry', 'individual' );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$id      = $order->get_id();
+		$request = $post['linker_request_id'];
+		$entry   = get_option( IntakeStore::OPTION )['entries'][ $request ];
+		$marker  = self::newest_mail_job();
+		if ( 'trash' === $close ) {
+			$order->delete( false );
+		} else {
+			$order->update_status( $close );
+		}
+		self::assertArrayNotHasKey( $request, get_option( IntakeStore::OPTION )['entries'] );
+		$summary = IntakeStore::pending_summary();
+		self::assertIsArray( $summary );
+		self::assertSame( 0, $summary['count'] );
+		$order = new WC_Order( $id );
+		if ( 'trash' === $close ) {
+			self::assertTrue( $order->untrash() );
+		} else {
+			self::assertTrue( $order->update_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED ) );
+		}
+		self::assertSame( array( $request => $entry ), get_option( IntakeStore::OPTION )['entries'] );
+		$summary = IntakeStore::pending_summary();
+		self::assertIsArray( $summary );
+		self::assertSame( 1, $summary['count'] );
+		self::assertSame( 0, IntakeStore::prune_inactive_entries() );
+		self::assertSame( array( $request => $entry ), get_option( IntakeStore::OPTION )['entries'] );
+		$order = new WC_Order( $id );
+		self::assertTrue( NotificationHold::held( $order ) );
+		self::assertInstanceOf( WP_Error::class, NotificationHold::release( $id, NotificationHold::reference( $order ) ) );
+		self::assertSame( array(), self::mail_jobs_after( $marker ) );
+		$staff = $this->customer();
+		$user  = get_userdata( $staff->get_id() );
+		self::assertInstanceOf( \WP_User::class, $user );
+		$user->set_role( 'shop_manager' );
+		$this->as_user( $staff->get_id() );
+		self::assertFalse( \Linker\Commerce\Inquiry\Assessment\SendAuthorization::managed( $id ) );
+		$reference = NotificationHold::reference( $order );
+		$result    = NotificationHold::release( $id, $reference );
+		self::assertIsArray( $result );
+		self::assertSame( $result, NotificationHold::release( $id, $reference ) );
+		self::assertCount( 1, self::mail_jobs_after( $marker ) );
+		self::assertSame( array(), get_option( IntakeStore::OPTION )['entries'] );
+	}
+
+	/**
+	 * Native staff operations that reactivate an inquiry.
+	 *
+	 * @return array<string,array{string}>
+	 */
+	public static function reopened_reviews(): array {
+		return array(
+			'reopen cancelled inquiry' => array( 'cancelled' ),
+			'restore trashed inquiry'  => array( 'trash' ),
+		);
+	}
+
+	/** Hourly reconciliation repairs a restore that missed the immediate hook. */
+	public function test_maintenance_restores_a_held_order_after_a_missed_hook(): void {
+		global $wpdb;
+		$post  = $this->post();
+		$order = $this->historical_submission( $post );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$entry = get_option( IntakeStore::OPTION )['entries'][ $post['linker_request_id'] ];
+		$order->update_status( 'cancelled' );
+		self::assertSame( array(), get_option( IntakeStore::OPTION )['entries'] );
+		$hpos = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Simulate a committed Woo status followed by interruption before the status hook.
+		$wpdb->update( $hpos ? $wpdb->prefix . 'wc_orders' : $wpdb->posts, array( $hpos ? 'status' : 'post_status' => 'wc-' . \Linker\Commerce\Inquiry\Statuses::RECEIVED ), array( $hpos ? 'id' : 'ID' => $order->get_id() ) );
+		self::assertSame( 0, IntakeStore::prune_inactive_entries() );
+		self::assertSame( array( $post['linker_request_id'] => $entry ), get_option( IntakeStore::OPTION )['entries'] );
+	}
+
+	/** A privacy erasure while closed cannot be undone by a later staff reopen. */
+	public function test_reopening_a_review_after_privacy_erasure_keeps_the_slot_released(): void {
+		$post  = $this->post();
+		$order = $this->historical_submission( $post );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$order->update_status( 'cancelled' );
+		self::assertTrue( ( new \Linker\Commerce\Protection\Privacy() )->erase( $post['email'] )['items_removed'] );
+		$order->update_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED );
+		self::assertArrayNotHasKey( $post['linker_request_id'], get_option( IntakeStore::OPTION )['entries'] );
+		$summary = IntakeStore::pending_summary();
+		self::assertIsArray( $summary );
+		self::assertSame( 0, $summary['count'] );
 	}
 
 	/** Native notification handoff releases one slot and preserves the completed request. */
@@ -710,16 +879,40 @@ final class SafeIntakeTest extends IntegrationTestCase {
 		self::assertTrue( as_has_scheduled_action( Outbox::HOOK, array( $job ), Outbox::GROUP ) );
 	}
 
-	/** Native PII removal includes added registry and intake metadata. */
-	public function test_native_erasure_removes_added_links_and_review_metadata(): void {
+	/**
+	 * Native PII removal covers both active and parked registrations.
+	 *
+	 * @dataProvider erasure_states
+	 * @param bool $closed Whether staff closed the order before erasure.
+	 */
+	public function test_native_erasure_removes_added_links_and_review_metadata( bool $closed ): void {
 		$order = $this->historical_submission( $this->post() );
 		self::assertInstanceOf( WC_Order::class, $order );
+		if ( $closed ) {
+			$order->update_status( 'cancelled' );
+		}
 		\WC_Privacy_Erasers::remove_order_personal_data( $order );
+		if ( $closed ) {
+			$order->update_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED );
+		}
 		$order->read_meta_data( true );
 		self::assertSame( '', $order->get_meta( IntakeStore::META ) );
+		self::assertSame( '', $order->get_meta( '_linker_closed_review_slot' ) );
 		self::assertSame( '[deleted]', $order->get_meta( BusinessRecord::REQUEST ) );
 		self::assertSame( array(), get_option( IntakeStore::OPTION )['entries'] );
 		self::assertStringNotContainsString( 'example.test', (string) wp_json_encode( get_option( IntakeStore::OPTION ) ) );
+	}
+
+	/**
+	 * Order states covered by Woo's native personal data eraser.
+	 *
+	 * @return array<string,array{bool}>
+	 */
+	public static function erasure_states(): array {
+		return array(
+			'active' => array( false ),
+			'closed' => array( true ),
+		);
 	}
 
 	/** Public erasure cannot be undone by a later staff notification release. */

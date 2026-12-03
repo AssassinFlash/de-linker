@@ -56,7 +56,9 @@ for ( const [ name, catalog ] of [
 			'Row %1$d: %2$s': [ 'Zeile %1$d: %2$s' ],
 			'Row %d: skip': [ 'Zeile %d: überspringen' ],
 			'Skip this line': [ 'Diese Zeile überspringen' ],
-			'Currently unavailable': [ 'Derzeit nicht verfügbar' ],
+			'Availability on project request': [
+				'Verfügbarkeit auf Projektanfrage',
+			],
 		} );
 		expect( additionStatusText() ).toBe( 'Hinzufügen nicht bestätigt.' );
 		expect( additionUnconfirmedText() ).toBe(

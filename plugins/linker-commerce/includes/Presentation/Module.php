@@ -71,6 +71,7 @@ final class Module {
 		$this->blog->register();
 		add_filter( 'the_content', array( $this, 'epc_stage_numbers' ), 8 );
 		add_filter( 'lc_modify_header_content', array( $this, 'header_menu' ) );
+		add_filter( 'mod_rewrite_rules', array( $this, 'engineering_read_rules' ) );
 		add_filter( 'wp_preload_resources', array( $this, 'preload_resources' ) );
 		add_filter( 'script_loader_src', array( $this, 'version_fingerprinted_scripts' ), 20, 2 );
 		add_action( 'after_setup_theme', array( $this, 'disable_woo_product_gallery' ), 99 );
@@ -78,6 +79,21 @@ final class Module {
 		add_action( 'wp_enqueue_scripts', array( $this, 'trim_woo_assets' ), 31 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_product_scripts' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_account_scripts' ) );
+	}
+
+	/**
+	 * Let LiteSpeed finish catalog reads before WordPress runs shutdown queries.
+	 *
+	 * @param string $rules WordPress front-controller rules.
+	 */
+	public function engineering_read_rules( string $rules ): string {
+		$reads = <<<'HTACCESS'
+<IfModule LiteSpeed>
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^(?:(?:inverter-battery-compatibility|de/wechselrichter-speicher-kompatibilitaet)(?:/(?:goodwe|saj|pylontech))?|solution/commercial-storage|de/loesung/gewerbespeicher)/?$ - [E=noabort:1]
+</IfModule>
+HTACCESS;
+		return str_replace( 'RewriteEngine On', "RewriteEngine On\n" . $reads, $rules );
 	}
 
 	/**

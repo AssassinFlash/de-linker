@@ -424,6 +424,7 @@ def test_frozen_plant_phase_conflicts_identify_only_the_mismatching_hardware(
     ]
 
 
+@pytest.mark.ci_expensive
 @pytest.mark.parametrize("with_equipment_use", [False, True])
 def test_multi_converter_native_job_freezes_plant_materials_and_report_lineage(
     feed: FixtureObject,
@@ -3209,6 +3210,7 @@ def test_backup_load_and_hours_find_equipment_without_preparation(
             )
 
 
+@pytest.mark.ci_expensive
 def test_plant_backup_and_preselected_models_reach_candidate_rpc(
     feed: FixtureObject,
     engine: Engine,
@@ -4334,6 +4336,7 @@ def test_find_equipment_compiles_unsaved_demand_and_reaches_adoption_report(
         assert stale.json()["error"]["fields"] == ["existing_system.keep_inverter"]
 
 
+@pytest.mark.ci_expensive
 @pytest.mark.parametrize(
     ("fraction", "target", "interval_budget", "outage"),
     [
@@ -7461,6 +7464,7 @@ def test_requirements_read_the_prepared_declarations_a_one_screen_start_sends() 
             EquipmentRequirements.from_inputs(contradicted)
 
 
+@pytest.mark.ci_expensive
 @pytest.mark.parametrize(
     ("controller", "standard", "topology"),
     [

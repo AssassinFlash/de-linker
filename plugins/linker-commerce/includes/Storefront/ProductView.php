@@ -117,10 +117,21 @@ final class ProductView {
 			'stats'        => $this->key_numbers( $facts ),
 			'price'        => $this->price( $product, $reason ),
 			'cta_url'      => $product->is_purchasable() && $product->is_in_stock() ? $this->cta_url( $product ) : '',
-			'availability' => $product->is_in_stock() ? __( 'In stock', 'linker-commerce' ) : __( 'Currently unavailable', 'linker-commerce' ),
+			'availability' => self::availability_label( $product->is_in_stock() ),
 			'series'       => $titles['series'],
 		);
 		return $this->cards[ $key ];
+	}
+
+	/**
+	 * Project supply wording for a WooCommerce stock state.
+	 *
+	 * @param bool $in_stock Whether WooCommerce accepts this product for supply.
+	 */
+	public static function availability_label( bool $in_stock ): string {
+		return $in_stock
+			? __( 'Project supply — lead time in quotation', 'linker-commerce' )
+			: __( 'Availability on project request', 'linker-commerce' );
 	}
 
 	/**

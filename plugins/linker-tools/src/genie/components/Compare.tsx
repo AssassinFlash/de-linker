@@ -494,16 +494,13 @@ function SpecTable( {
 	const availability = row(
 		'availability',
 		__( 'Availability', 'linker-tools' ),
-		( { presentation: p } ) => (
-			<span
-				className="genie-comparison__stock"
-				data-available={ p.in_stock }
-			>
-				{ p.in_stock
-					? __( 'In stock', 'linker-tools' )
-					: __( 'Currently unavailable', 'linker-tools' ) }
-			</span>
-		)
+		( { presentation: p } ) =>
+			p.in_stock
+				? __(
+						'Project supply — lead time in quotation',
+						'linker-tools'
+					)
+				: __( 'Availability on project request', 'linker-tools' )
 	);
 	const price = row(
 		'price',

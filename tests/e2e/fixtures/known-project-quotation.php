@@ -83,6 +83,7 @@ if ( 'order' === $operation ) {
 			'note'     => $order->get_customer_note(),
 			'project'  => $order->get_meta( Context::PROJECT_META ),
 			'quote'    => $order->get_meta( Issuer::NUMBER_META ),
+			'mail_job' => (int) $order->get_meta( QuotationIssuedEmail::JOB ),
 			'edit_url' => $order->get_edit_order_url(),
 		)
 	);

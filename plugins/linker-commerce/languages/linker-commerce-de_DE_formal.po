@@ -2729,15 +2729,13 @@ msgstr ""
 "Ihr Browser konnte Ihre Eingaben nicht speichern. Bleiben Sie auf dieser "
 "Seite, damit sie erhalten bleiben."
 
-#: includes/Inquiry/Form.php:405 includes/Products/Comparison.php:249
-#: includes/Storefront/ProductView.php:120
-msgid "Currently unavailable"
-msgstr "Derzeit nicht verfügbar"
+#: includes/Storefront/ProductView.php:134
+msgid "Availability on project request"
+msgstr "Verfügbarkeit auf Projektanfrage"
 
-#: includes/Inquiry/Form.php:405 includes/Products/Comparison.php:248
-#: includes/Storefront/ProductView.php:120
-msgid "In stock"
-msgstr "Auf Lager"
+#: includes/Storefront/ProductView.php:133
+msgid "Project supply — lead time in quotation"
+msgstr "Projektlieferung — Lieferzeit im Angebot"
 
 #. translators: %s: product name.
 #: includes/Inquiry/Form.php:406
@@ -3717,7 +3715,6 @@ msgstr "Guten Tag Linker-Team, ich habe eine Anfrage zu einem Speichersystem."
 #. translators: 1: product name, 2: item number.
 #. translators: 1: product title, 2: item number.
 #: includes/Presentation/DirectInquiryLink.php:80
-#: includes/Presentation/ProductShortcodes.php:1290
 #, php-format
 msgid "Hello Linker team, I have a question about %1$s (Item %2$s)."
 msgstr "Guten Tag Linker-Team, ich habe eine Frage zu %1$s (Art.-Nr. %2$s)."
@@ -4375,17 +4372,6 @@ msgstr "Dreiphasen-Stringwechselrichter"
 #: includes/Presentation/ProductShortcodes.php:1261
 msgid "Request Quote"
 msgstr "Angebot anfragen"
-
-#. translators: %s: product name with item number.
-#: includes/Presentation/ProductShortcodes.php:1280
-#, php-format
-msgid ""
-"About %s: give me the key specs, which batteries or inverters it pairs with, "
-"and whether it fits my project."
-msgstr ""
-"Zum Produkt %s: Nenne mir die wichtigsten technischen Daten und die dazu "
-"passenden Batterien oder Wechselrichter, und sag mir, ob es für mein Projekt "
-"geeignet ist."
 
 #: includes/Presentation/ProductShortcodes.php:1352
 msgid "New system"
@@ -5230,35 +5216,9 @@ msgstr "Notstrom-Ausgangsfrequenz"
 msgid "Nominal apparent power to grid"
 msgstr "Nennscheinleistung zum Netz"
 
-#: includes/Products/Materials.php:1332
-msgid "Delivery to Germany"
-msgstr "Lieferung nach Deutschland"
-
-#. translators: %s: a money amount.
-#: includes/Products/Materials.php:1335
-#, php-format
-msgid ""
-"Parcel rate for one eligible item within Germany: %s when you submit. "
-"Freight for multiple items is confirmed separately."
-msgstr ""
-"Paketpreis für ein Produkt innerhalb Deutschlands: %s bei Absenden der "
-"Anfrage. Fracht für mehrere Produkte wird gesondert bestätigt."
-
-#: includes/Products/Materials.php:1343 includes/Products/Materials.php:1353
-#: includes/Products/Materials.php:1374 includes/Products/Materials.php:1383
-#: includes/Products/Materials.php:1390
-msgid "Delivery included in your quotation"
-msgstr "Lieferung in Ihrem Angebot enthalten"
-
-#. translators: 1: minimum, 2: maximum money amounts.
-#: includes/Products/Materials.php:1398
-#, php-format
-msgid "Germany delivery estimate: %1$s to %2$s"
-msgstr "Voraussichtliche Lieferung innerhalb Deutschlands: %1$s bis %2$s"
-
-#: includes/Products/Materials.php:1402
-msgid "The final delivery charge is included in your quotation."
-msgstr "Die endgültige Lieferpauschale ist in Ihrem Angebot enthalten."
+#: includes/Presentation/ProductShortcodes.php:1216
+msgid "Commercial freight and delivery schedule within Europe are confirmed in your written project quotation."
+msgstr "Speditions- und Lieferkonditionen innerhalb Europas werden in Ihrem schriftlichen Projektangebot bestätigt."
 
 #: includes/Products/Materials.php:1624
 msgid "Phases"
@@ -9352,3 +9312,27 @@ msgstr ""
 #~ msgstr ""
 #~ "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es später "
 #~ "erneut."
+
+msgid "Has the manufacturer approved this battery for my inverter?"
+msgstr "Hat der Hersteller diese Batterie für meinen Wechselrichter freigegeben?"
+
+msgid "Find the exact inverter and battery models in the table and check their release status. Open the cited manufacturer document to check the permitted module count and any firmware or controller requirements."
+msgstr "Suchen Sie die genauen Typbezeichnungen von Wechselrichter und Batterie in der Tabelle und lesen Sie den Freigabestatus ab. Prüfen Sie im verlinkten Herstellerdokument die zulässige Modulanzahl sowie etwaige Vorgaben zur Firmware und zu den Steuergeräten."
+
+msgid "Which accessories should I include in my quotation request?"
+msgstr "Welches Zubehör sollte ich in meiner Angebotsanfrage angeben?"
+
+msgid "Include the control modules listed for the battery stack. For metering, backup power or parallel operation, check the system requirements for the inverter to see which devices are included and which are supplied separately."
+msgstr "Geben Sie die für Ihren Batterieturm aufgeführten Steuermodule an. Die Systemanforderungen Ihres Wechselrichters zeigen, welche Geräte für Messung, Ersatzstrom- oder Parallelbetrieb zum Lieferumfang gehören und welche separat erhältlich sind."
+
+msgid "Which certificate can I give my grid operator?"
+msgstr "Welches Zertifikat kann ich meinem Netzbetreiber vorlegen?"
+
+msgid "Look for the exact inverter model in the certificate table. If a certificate is listed, compare its standard and voltage level with the requirements at your grid connection point."
+msgstr "Suchen Sie in der Zertifikatstabelle nach der genauen Typbezeichnung Ihres Wechselrichters. Ist ein Zertifikat hinterlegt, vergleichen Sie die dort genannte Norm und Spannungsebene mit den Vorgaben Ihres Netzbetreibers am Netzanschlusspunkt."
+
+msgid "What do you need to quote an extension to an existing system?"
+msgstr "Welche Angaben benötigen Sie für ein Angebot zur Erweiterung meiner Anlage?"
+
+msgid "Send the inverter and battery model numbers, the number of installed modules and the additional capacity you need. Nameplate photos and the installed firmware version help us check the proposed extension against the manufacturer documentation."
+msgstr "Nennen Sie uns die Typbezeichnungen von Wechselrichter und Batterie, die Anzahl der installierten Batteriemodule und die gewünschte zusätzliche Speicherkapazität. Fotos der Typenschilder und der installierte Firmwarestand helfen uns, die geplante Erweiterung anhand der Herstellerunterlagen zu prüfen."

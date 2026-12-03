@@ -4,6 +4,11 @@ import type { FormAction, TurnstileApi, WidgetConfig, Widgets } from './types';
 const scriptUrl =
 	'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
+function dialogVisible( container: HTMLElement ): boolean {
+	const dialog = container.closest( 'dialog' );
+	return ! dialog || ( dialog.open && ! container.closest( '[hidden]' ) );
+}
+
 function failureMessage( supportEmail: string ): string {
 	if ( supportEmail ) {
 		return sprintf(
@@ -113,7 +118,7 @@ export function createWidgets( config: WidgetConfig ): Widgets {
 		async function render() {
 			try {
 				const api = await load();
-				if ( disposed ) {
+				if ( disposed || ! dialogVisible( container ) ) {
 					return;
 				}
 				if ( registrationHidden() ) {
@@ -214,8 +219,16 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 		};
 		form.addEventListener( 'input', clearPending );
 		form.addEventListener( 'change', clearPending );
-		const start = () =>
-			widgets.mount( marker, action, ( token ) => {
+		let unmount: ( () => void ) | undefined;
+		let viewport: IntersectionObserver | undefined;
+		const interaction = new AbortController();
+		const start = () => {
+			if ( unmount || ! dialogVisible( marker ) ) {
+				return;
+			}
+			interaction.abort();
+			viewport?.disconnect();
+			unmount = widgets.mount( marker, action, ( token ) => {
 				ready = Boolean( token );
 				if ( ready && pending !== undefined ) {
 					const submitter = pending;
@@ -224,6 +237,7 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 						if (
 							form.isConnected &&
 							form.contains( marker ) &&
+							dialogVisible( marker ) &&
 							! form.matches(
 								'[data-linker-register].is-split[data-active-step="1"]'
 							)
@@ -233,7 +247,43 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 					} );
 				}
 			} );
-		start();
+		};
+		const dialog = marker.closest( 'dialog' );
+		if ( dialog ) {
+			const visibility = new MutationObserver( () => {
+				if ( dialogVisible( marker ) ) {
+					start();
+				} else {
+					pending = undefined;
+					ready = false;
+					unmount?.();
+					unmount = undefined;
+				}
+			} );
+			visibility.observe( dialog, {
+				subtree: true,
+				attributes: true,
+				attributeFilter: [ 'open', 'hidden' ],
+			} );
+			start();
+		} else if ( action === 'registration' ) {
+			start();
+		} else {
+			for ( const type of [ 'focusin', 'pointerdown', 'touchstart' ] ) {
+				form.addEventListener( type, start, {
+					passive: true,
+					signal: interaction.signal,
+				} );
+			}
+			if ( typeof IntersectionObserver !== 'undefined' ) {
+				viewport = new IntersectionObserver( ( entries ) => {
+					if ( entries.some( ( entry ) => entry.isIntersecting ) ) {
+						start();
+					}
+				} );
+				viewport.observe( marker );
+			}
+		}
 		form.addEventListener(
 			'submit',
 			( event ) => {
@@ -247,9 +297,13 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 				) {
 					return;
 				}
-				pending = event.submitter ?? null;
 				event.preventDefault();
 				event.stopImmediatePropagation();
+				if ( ! dialogVisible( marker ) ) {
+					return;
+				}
+				pending = event.submitter ?? null;
+				start();
 				const status =
 					marker.querySelector< HTMLElement >( '[role="status"]' );
 				if ( status && status.hidden ) {

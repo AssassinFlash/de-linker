@@ -2382,6 +2382,7 @@ def test_standard_profile_retry_recovers_original_without_reexpanding(
     assert changed.status_code == 409
 
 
+@pytest.mark.ci_expensive
 def test_standard_profile_publishes_expanded_template_as_owned_csv_asset(
     standard_rig: Rig,
 ) -> None:

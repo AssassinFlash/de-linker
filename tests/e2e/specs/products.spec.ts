@@ -14,7 +14,7 @@ import { expect, test } from '@playwright/test';
 /**
  * Internal dependencies
  */
-import { withoutFreightEstimate } from '../lib/copy';
+import { PROJECT_SUPPLY } from '../lib/copy';
 import { instance, loginLink, wp } from '../lib/instance';
 import { approveCustomer } from '../lib/approval';
 
@@ -175,10 +175,7 @@ test.describe('the products', () => {
 			expect(text, 'the page states the prices are gated').toMatch(
 				GATED[locale]
 			);
-			expect(
-				withoutFreightEstimate(text),
-				'no price reaches a guest'
-			).not.toMatch(PRICE);
+			expect(text, 'no price reaches a guest').not.toMatch(PRICE);
 			// Anyone can add a product for an inquiry; approval controls only
 			// prices (#246, the inquiry-open-to-all ruling) - the draft button
 			// is the guest's inquiry path, so it IS offered.
@@ -201,10 +198,6 @@ test.describe('the products', () => {
 				DRAFT_BUTTON[locale]
 			);
 
-			// The price the customer sees is the product's own price, read from
-			// the price element rather than the page text: the body carries a
-			// freight estimate (14,90 €) whose digits would otherwise satisfy
-			// any body-wide match, price or not.
 			const priceText = await page
 				.locator('.pdp-price')
 				.first()
@@ -549,17 +542,9 @@ test.describe('the products', () => {
 		});
 	}
 
-	/**
-	 * The availability line's two states (owner ruling 2026-10-11: the
-	 * storefront states the status, never the quantity): the dot is the
-	 * prototype's accent for a product in stock and the live page's wait
-	 * colour for one that is not, and the wording is WooCommerce's own status
-	 * text. The fixture flips the English product's stock status through
-	 * WP-CLI — the side an ERP push lands on; linker-i18n's projection
-	 * carries it to the German twin — and puts it back.
-	 */
+	/** Flip the English source product to check both language editions. */
 	for (const locale of ['en', 'de'] as Locale[]) {
-		test(`${locale}: the availability dot follows the stock state`, async ({
+		test(`${locale}: project supply follows the stock state`, async ({
 			page,
 		}) => {
 			const slug = PRODUCT[locale].split('/').filter(Boolean).pop()!;
@@ -580,22 +565,8 @@ test.describe('the products', () => {
 				'eval',
 				`echo wc_get_product( ${id} )->get_stock_status();`,
 			]).trim();
-			const labels: Record<Locale, [RegExp, RegExp]> = {
-				en: [/In stock/, /Currently unavailable/],
-				de: [/Auf Lager/, /Derzeit nicht verfügbar/],
-			};
-
-			const readDot = () =>
-				page.evaluate(() => {
-					const dot = document.querySelector(
-						'.pdp-avail-label .pdp-dot'
-					)!;
-					return {
-						className: dot.className,
-						color: getComputedStyle(dot).backgroundColor,
-						label: dot.parentElement!.textContent!.trim(),
-					};
-				});
+			const label = page.locator('.pdp-avail-label');
+			const note = page.locator('.pdp-avail-note');
 
 			const flip = (status: string) =>
 				wp([
@@ -606,30 +577,17 @@ test.describe('the products', () => {
 			try {
 				flip('instock');
 				await page.goto(`${instance().url}${PRODUCT[locale]}`);
-				const inStock = await readDot();
-				expect(inStock.className.trim(), 'the in-stock dot').toBe(
-					'pdp-dot'
+				await expect(label).toHaveText(
+					PROJECT_SUPPLY[locale].available
 				);
-				expect(
-					inStock.label,
-					'the in-stock word is the status text'
-				).toMatch(labels[locale][0]);
+				await expect(note).toHaveText(PROJECT_SUPPLY[locale].freight);
 
 				flip('outofstock');
 				await page.goto(`${instance().url}${PRODUCT[locale]}`);
-				const outOfStock = await readDot();
-				expect(
-					outOfStock.className,
-					'the wait dot is marked'
-				).toContain('is-wait');
-				expect(
-					outOfStock.label,
-					'a product out of stock says so'
-				).toMatch(labels[locale][1]);
-				expect(
-					outOfStock.color,
-					'the two states differ in colour'
-				).not.toBe(inStock.color);
+				await expect(label).toHaveText(
+					PROJECT_SUPPLY[locale].onRequest
+				);
+				await expect(note).toHaveText(PROJECT_SUPPLY[locale].freight);
 			} finally {
 				flip(before);
 			}

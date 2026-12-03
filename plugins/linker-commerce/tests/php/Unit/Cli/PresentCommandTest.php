@@ -76,6 +76,11 @@ final class PresentCommandTest extends TestCase {
 	/** Prepares the per-test cache and source files. */
 	public function setUp(): void {
 		parent::setUp();
+		$purge = WP_Mock::onAction( 'litespeed_purge' )->with( 'LK.pdf.sitemap' );
+		self::assertInstanceOf( \WP_Mock\Action_Responder::class, $purge );
+		$purge->perform( static fn() => null );
+		$this->filter_returns( 'seopress_sitemaps_max_posts_per_sitemap', 1000, array( 1000 ) );
+		WP_Mock::userFunction( 'delete_transient' )->with( 'seopress_sitemap_lastmod_all_product_1000' )->byDefault();
 		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array() )->byDefault();
 		$this->cache_path   = sys_get_temp_dir() . '/linker-commerce-present-command-test.css';
 		$this->source_paths = array(
@@ -309,6 +314,7 @@ final class PresentCommandTest extends TestCase {
 	 * stale-cache run below would fail instead of succeeding).
 	 */
 	public function test_the_wp_cli_dispatch_shape_reaches_the_flags(): void {
+		WP_Mock::userFunction( 'delete_transient' )->with( 'seopress_sitemap_lastmod_all_product_1000' )->once();
 		$this->mock_install();
 		file_put_contents( $this->cache_path, self::COMPILED_ALL );
 		touch( $this->cache_path, time() - 3600 );

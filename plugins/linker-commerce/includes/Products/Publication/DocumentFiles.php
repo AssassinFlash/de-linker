@@ -237,6 +237,27 @@ final class DocumentFiles {
 	 * @return array{path:string,url:string,relative:string}|null
 	 */
 	public static function locate( string $url ): ?array {
+		return self::locate_file( $url, false );
+	}
+
+	/**
+	 * Find a unique filename spelling in the requested uploads directory.
+	 *
+	 * @param string $url Hosted URL.
+	 * @return array{path:string,url:string,relative:string}|null
+	 */
+	public static function locate_case_insensitive( string $url ): ?array {
+		return self::locate_file( $url, true );
+	}
+
+	/**
+	 * Locate a PDF inside the public uploads boundary.
+	 *
+	 * @param string $url Hosted URL.
+	 * @param bool   $match_case_variant Look up the on-disk spelling of the filename.
+	 * @return array{path:string,url:string,relative:string}|null
+	 */
+	private static function locate_file( string $url, bool $match_case_variant ): ?array {
 		$uploads = wp_upload_dir();
 		$parts   = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || isset( $parts['query'] ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
@@ -260,8 +281,25 @@ final class DocumentFiles {
 			return null;
 		}
 		$root = realpath( $uploads['basedir'] );
-		$file = realpath( $uploads['basedir'] . '/' . $relative );
-		if ( false === $root || false === $file || ! str_starts_with( $file, $root . DIRECTORY_SEPARATOR ) || ! is_file( $file ) || ! is_readable( $file ) ) {
+		if ( false === $root ) {
+			return null;
+		}
+		if ( $match_case_variant ) {
+			$folder = dirname( $relative );
+			$dir    = realpath( $root . '/' . $folder );
+			if ( false === $dir || ( $dir !== $root && ! str_starts_with( $dir, $root . DIRECTORY_SEPARATOR ) ) || ! is_dir( $dir ) || ! is_readable( $dir ) ) {
+				return null;
+			}
+			$name    = basename( $relative );
+			$entries = scandir( $dir, SCANDIR_SORT_NONE );
+			$matches = array_filter( false !== $entries ? $entries : array(), static fn( string $entry ): bool => 0 === strcasecmp( $entry, $name ) );
+			if ( 1 !== count( $matches ) ) {
+				return null;
+			}
+			$relative = ( '.' === $folder ? '' : $folder . '/' ) . reset( $matches );
+		}
+		$file = realpath( $root . '/' . $relative );
+		if ( false === $file || ! str_starts_with( $file, $root . DIRECTORY_SEPARATOR ) || ! is_file( $file ) || ! is_readable( $file ) ) {
 			return null;
 		}
 		return array(

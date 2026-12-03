@@ -22,6 +22,7 @@ import { expect, test } from '@playwright/test';
 /**
  * Internal dependencies
  */
+import { PROJECT_SUPPLY } from '../lib/copy';
 import { seedConsentCookies } from '../lib/consent';
 import { instance, wp } from '../lib/instance';
 
@@ -39,10 +40,6 @@ const PRODUCT: Record<Locale, string> = {
 const COMPARE_LABEL: Record<Locale, RegExp> = {
 	en: /Compare/i,
 	de: /Vergleichen/i,
-};
-const AVAILABILITY: Record<Locale, [RegExp, RegExp]> = {
-	en: [/In stock/, /Currently unavailable/],
-	de: [/Auf Lager/, /Derzeit nicht verfügbar/],
 };
 /** WooCommerce's own refusal when the product is not purchasable. */
 const REFUSAL: Record<Locale, RegExp> = {
@@ -658,27 +655,12 @@ for (const [locale, width] of [
 				width,
 				height: width === 390 ? 844 : 900,
 			});
-			const readAvailability = () =>
-				page.evaluate(() => {
-					const line = document.querySelector('.pdp-avail-label');
-					const dot = line?.querySelector('.pdp-dot');
-					return {
-						label: line?.textContent?.trim() ?? '',
-						className: dot?.className ?? '',
-						color: dot ? getComputedStyle(dot).backgroundColor : '',
-					};
-				});
-
-			// The in-stock state the same product shows otherwise: the
-			// unavailable wording and the wait dot must be this state's, not
-			// the page's only rendering.
+			const availability = page.locator('.pdp-avail-label');
 			flip('instock');
 			await page.goto(`${instance().url}${PRODUCT[locale]}`);
-			const inStock = await readAvailability();
-			expect(
-				inStock.label,
-				'the in-stock state is the page default'
-			).toMatch(AVAILABILITY[locale][0]);
+			await expect(availability).toHaveText(
+				PROJECT_SUPPLY[locale].available
+			);
 
 			const quote = page.locator(
 				'.pdp-purchase .pdp-btn-dark[data-linker-direct-inquiry]'
@@ -701,21 +683,9 @@ for (const [locale, width] of [
 			flip('outofstock');
 			await page.goto(`${instance().url}${PRODUCT[locale]}`);
 
-			const availability = await readAvailability();
-			expect(
-				availability.label,
-				'the page names the unavailable state'
-			).toMatch(AVAILABILITY[locale][1]);
-			expect(availability.className, 'the wait dot is marked').toContain(
-				'is-wait'
+			await expect(availability).toHaveText(
+				PROJECT_SUPPLY[locale].onRequest
 			);
-			expect(availability.color, 'the wait dot has a colour').not.toBe(
-				''
-			);
-			expect(
-				availability.color,
-				'the two states differ in colour'
-			).not.toBe(inStock.color);
 
 			await expect(add).toHaveCount(0);
 			await expect(quote).toBeVisible();

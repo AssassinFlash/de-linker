@@ -403,6 +403,14 @@
 		"target": "/proforma-request/"
 	},
 	"retired_tools": {
+		"/de/eu-netzkonformitaet/zerez-id-nelev-4/": "/de/eu-netzkonformitaet/zerez-id-nelev/",
+		"/eu-grid-compliance/zerez-id-nelev-4/": "/eu-grid-compliance/zerez-id-nelev/",
+		"/de/fuer-installateure/": "/de/fuer-installateur/",
+		"/de/wechselrichter-batterie-kompatibilitaet/": "/de/wechselrichter-speicher-kompatibilitaet/",
+		"/de/wechselrichter-batterie-kompatibilitaet/goodwe/": "/de/wechselrichter-speicher-kompatibilitaet/goodwe/",
+		"/de/wechselrichter-batterie-kompatibilitaet/saj/": "/de/wechselrichter-speicher-kompatibilitaet/saj/",
+		"/de/kategorie/unkategorisiert/": "/de/blog/",
+		"/wp-content/uploads/2026/07/goodwe-bt-series-official-600x765.png/": "/product-category/inverters/",
 		"/de/loesung/nutzspeicher/": "/de/loesung/grossspeicher/",
 		"/de/mein-konto/projects/": "/de/mein-konto/",
 		"/de/produkt-kategorie/ci-speicher/": "/de/produkt-kategorie/gewerbespeicher/",

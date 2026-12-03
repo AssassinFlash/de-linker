@@ -25,10 +25,11 @@ for (const locale of ['en', 'de'] as const) {
 			);
 			await dismissConsent(page);
 			const actions = page.locator('.pdp-product-tools .pdp-tool');
-			await expect(actions).toHaveCount(4);
-			await expect(
-				actions.filter({ hasText: 'WhatsApp' })
-			).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+			await expect(actions).toHaveText(
+				locale === 'de'
+					? ['Vergleichen', 'Dokumente']
+					: ['Compare', 'Documents']
+			);
 			const compare = page.locator(
 				'.pdp-product-tools [data-compare-product]'
 			);
@@ -53,11 +54,15 @@ for (const locale of ['en', 'de'] as const) {
 					const range = document.createRange();
 					range.selectNodeContents(label!);
 					return {
+						top: node.getBoundingClientRect().top,
+						width: node.getBoundingClientRect().width,
 						height: range.getBoundingClientRect().height,
 						line: parseFloat(getComputedStyle(node).lineHeight),
 					};
 				})
 			);
+			expect(lines[0]!.top).toBe(lines[1]!.top);
+			expect(Math.abs(lines[0]!.width - lines[1]!.width)).toBeLessThan(1);
 			for (const label of lines)
 				expect(label.height).toBeLessThanOrEqual(label.line + 1);
 			await page

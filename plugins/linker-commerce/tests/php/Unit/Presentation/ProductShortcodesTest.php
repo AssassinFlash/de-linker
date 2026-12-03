@@ -1568,7 +1568,7 @@ final class ProductShortcodesTest extends TestCase {
 	 * The product page shortcodes over one product, with the WordPress and
 	 * WooCommerce reads its view makes stubbed. Everything the page's data
 	 * assembly asks for beyond the product's own fields is empty: the tests
-	 * below read the availability dot, the feature band and the FAQ side
+	 * below read the supply notice, the feature band and the FAQ side
 	 * panel, not the catalogue data around them.
 	 *
 	 * @param bool                 $in_stock Whether WooCommerce calls the product in stock.
@@ -1649,11 +1649,7 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		WP_Mock::userFunction( 'wc_get_cart_url', array( 'return' => 'http://linker.test/cart/' ) );
 		WP_Mock::userFunction( 'wc_attribute_label', array( 'return' => static fn ( string $name ): string => $name ) );
-		// The availability line's delivery note reads the product's own
-		// shipping meta through Materials::logistics (no mode and no weight in
-		// this fixture, so the note states the Proforma fallback).
 		WP_Mock::userFunction( 'sanitize_key', array( 'return' => static fn ( $value ) => $value ) );
-		WP_Mock::userFunction( 'wc_string_to_bool', array( 'return' => static fn ( $value ) => in_array( $value, array( 'yes', 'true', '1' ), true ) ) );
 		WP_Mock::userFunction( 'wc_price', array( 'return' => static fn ( float $amount ): string => '€' . number_format( $amount, 2 ) ) );
 		WP_Mock::userFunction( 'wp_strip_all_tags', array( 'return' => static fn ( $value ) => strip_tags( (string) $value ) ) );
 		// Materials::gallery_ids's WordPress half and the image tags the two
@@ -1829,25 +1825,18 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertSame( 'Smart energy controller', ModelProfile::comparison_role( array( 'model' => 'SEC3000C' ) ) );
 	}
 
-	/**
-	 * The availability dot follows the product's own stock state: the base
-	 * class for a product in stock, `is-wait` for one that is not (the live
-	 * page's own two states; the shortcode printed `is-wait` on every product
-	 * until 2026-10-16, so the dot could never leave its warn colour). The
-	 * wording stays WooCommerce's own state text.
-	 */
-	public function test_the_availability_dot_follows_the_stock_state(): void {
+	/** Project supply follows Woo stock; both states use the written quotation for freight. */
+	public function test_project_supply_and_delivery_follow_the_product_stock_state(): void {
 		unset( $GLOBALS['product'] );
-		$in_stock = $this->pdp( true )->pdp_availability();
-
-		$this->assertStringContainsString( '<span class="pdp-dot"></span>', $in_stock );
-		$this->assertStringContainsString( 'In stock', $in_stock );
-		$this->assertStringNotContainsString( 'is-wait', $in_stock );
-
-		$out_of_stock = $this->pdp( false )->pdp_availability();
-
-		$this->assertStringContainsString( '<span class="pdp-dot is-wait"></span>', $out_of_stock );
-		$this->assertStringContainsString( 'Currently unavailable', $out_of_stock );
+		$freight = '<p class="pdp-avail-note">Commercial freight and delivery schedule within Europe are confirmed in your written project quotation.</p>';
+		$this->assertSame(
+			'<p class="pdp-avail-label">Project supply — lead time in quotation</p>' . "\n" . $freight,
+			$this->pdp( true )->pdp_availability()
+		);
+		$this->assertSame(
+			'<p class="pdp-avail-label">Availability on project request</p>' . "\n" . $freight,
+			$this->pdp( false )->pdp_availability()
+		);
 	}
 
 	/**
@@ -2312,9 +2301,9 @@ final class ProductShortcodesTest extends TestCase {
 	}
 
 	/**
-	 * The tool row includes a contextual WhatsApp contact. The configurator action lives in the project check.
+	 * The tool row contains Compare and Documents. The project check carries the product into the configurator.
 	 */
-	public function test_product_tools_include_whatsapp_and_the_project_check_carries_the_product(): void {
+	public function test_product_tools_and_the_project_check_carry_their_destinations(): void {
 		unset( $GLOBALS['product'] );
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( $value ): string => (string) json_encode( $value ) ) );
 		WP_Mock::userFunction( 'has_filter' )->andReturn( true );
@@ -2333,12 +2322,10 @@ final class ProductShortcodesTest extends TestCase {
 		$xpath      = new \DOMXPath( $dom );
 		$tool_nodes = $xpath->query( '//*[@id="tools"]//*[contains(concat(" ", normalize-space(@class), " "), " pdp-tool ")]' );
 		$planner    = $xpath->query( '//*[@id="tools"]//a[contains(@href, "solution-configurator")]' );
-		$this->assertStringContainsString( 'https://wa.me/8613312892178?text=', $tools );
-		$this->assertSame( 4, $tool_nodes instanceof \DOMNodeList ? $tool_nodes->length : -1 );
+		$this->assertSame( 2, $tool_nodes instanceof \DOMNodeList ? $tool_nodes->length : -1 );
 		$this->assertSame( 0, $planner instanceof \DOMNodeList ? $planner->length : -1 );
-		$this->assertStringContainsString( 'Compare', $tools );
-		$this->assertStringContainsString( 'Ask Genie', $tools );
-		$this->assertStringContainsString( 'Documents', $tools );
+		$this->assertSame( 'Compare', $xpath->evaluate( 'string(//*[@id="tools"]/button[@data-compare-product]/span)' ) );
+		$this->assertSame( 'Documents', trim( $xpath->evaluate( 'string(//*[@id="tools"]/a[@href="#downloads"])' ) ) );
 
 		$action = $shortcodes->pdp_configurator();
 		$dom->loadHTML( '<?xml encoding="utf-8"><div id="action">' . $action . '</div>', LIBXML_NOERROR | LIBXML_NOWARNING );

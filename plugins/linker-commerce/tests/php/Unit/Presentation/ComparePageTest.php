@@ -308,7 +308,7 @@ final class ComparePageTest extends TestCase {
 		$this->assertStringContainsString( 'Battery 1832', $html );
 		$this->assertStringContainsString( 'SKU-4107', $html );
 		$this->assertStringContainsString( 'Net price after partner sign-in', $html );
-		$this->assertStringContainsString( 'In stock', $html );
+		$this->assertStringContainsString( 'Project supply — lead time in quotation', $html );
 		$this->assertStringContainsString( 'Rated AC power (kW)', $html );
 		$this->assertStringContainsString( '10.0 kW', $html );
 		$this->assertStringContainsString( 'Remove', $html );

@@ -1,29 +1,29 @@
 {
-  "_CatalogStatus-BLpww0uH.js": {
-    "file": "assets/CatalogStatus-BLpww0uH.js",
+  "_CatalogStatus-tBTLoF3c.js": {
+    "file": "assets/CatalogStatus-tBTLoF3c.js",
     "name": "CatalogStatus",
     "imports": [
-      "_planner-core-C1gmVgcF.js"
+      "_planner-core-CAi2_DSZ.js"
     ]
   },
-  "_ProductCard-DngN3_Ta.js": {
-    "file": "assets/ProductCard-DngN3_Ta.js",
+  "_ProductCard-CJWr9aES.js": {
+    "file": "assets/ProductCard-CJWr9aES.js",
     "name": "ProductCard",
     "imports": [
-      "_planner-core-C1gmVgcF.js"
+      "_planner-core-CAi2_DSZ.js"
     ]
   },
-  "_ReportLogo-qhpCwxpD.js": {
-    "file": "assets/ReportLogo-qhpCwxpD.js",
+  "_ReportLogo-DQaO-u4O.js": {
+    "file": "assets/ReportLogo-DQaO-u4O.js",
     "name": "ReportLogo",
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js",
-      "_ProductCard-DngN3_Ta.js"
+      "_planner-core-CAi2_DSZ.js",
+      "_ProductCard-CJWr9aES.js"
     ]
   },
-  "_planner-core-C1gmVgcF.js": {
-    "file": "assets/planner-core-C1gmVgcF.js",
+  "_planner-core-CAi2_DSZ.js": {
+    "file": "assets/planner-core-CAi2_DSZ.js",
     "name": "planner-core",
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js"
@@ -42,70 +42,70 @@
     "name": "rolldown-runtime"
   },
   "src/components/ProjectBriefStart.tsx": {
-    "file": "assets/ProjectBriefStart-4AOBd5Vd.js",
+    "file": "assets/ProjectBriefStart-DBwKvsBR.js",
     "name": "ProjectBriefStart",
     "src": "src/components/ProjectBriefStart.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js"
+      "_planner-core-CAi2_DSZ.js"
     ]
   },
   "src/components/SavedSolutionStart.tsx": {
-    "file": "assets/SavedSolutionStart-DWyq4_5E.js",
+    "file": "assets/SavedSolutionStart-muuU0Xb-.js",
     "name": "SavedSolutionStart",
     "src": "src/components/SavedSolutionStart.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_planner-core-C1gmVgcF.js",
-      "_CatalogStatus-BLpww0uH.js",
-      "_ProductCard-DngN3_Ta.js"
+      "_planner-core-CAi2_DSZ.js",
+      "_CatalogStatus-tBTLoF3c.js",
+      "_ProductCard-CJWr9aES.js"
     ]
   },
   "src/components/configurator/PreliminaryProject.tsx": {
-    "file": "assets/PreliminaryProject-kcvJGd-5.js",
+    "file": "assets/PreliminaryProject-BSiOuLOE.js",
     "name": "PreliminaryProject",
     "src": "src/components/configurator/PreliminaryProject.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js",
-      "_ReportLogo-qhpCwxpD.js"
+      "_planner-core-CAi2_DSZ.js",
+      "_ReportLogo-DQaO-u4O.js"
     ]
   },
   "src/components/configurator/ProjectDetails.tsx": {
-    "file": "assets/ProjectDetails-BUSOf8if.js",
+    "file": "assets/ProjectDetails-D_it3Cwm.js",
     "name": "ProjectDetails",
     "src": "src/components/configurator/ProjectDetails.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js"
+      "_planner-core-CAi2_DSZ.js"
     ]
   },
   "src/components/configurator/ProjectEquipment.tsx": {
-    "file": "assets/ProjectEquipment-DCxfUBu4.js",
+    "file": "assets/ProjectEquipment-8mSq3ZRY.js",
     "name": "ProjectEquipment",
     "src": "src/components/configurator/ProjectEquipment.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js",
-      "_CatalogStatus-BLpww0uH.js",
-      "_ProductCard-DngN3_Ta.js"
+      "_planner-core-CAi2_DSZ.js",
+      "_CatalogStatus-tBTLoF3c.js",
+      "_ProductCard-CJWr9aES.js"
     ]
   },
   "src/components/configurator/ProjectWorkbench.tsx": {
-    "file": "assets/ProjectWorkbench-CfDNbpiW.js",
+    "file": "assets/ProjectWorkbench-dojoJ8h0.js",
     "name": "ProjectWorkbench",
     "src": "src/components/configurator/ProjectWorkbench.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js",
-      "_CatalogStatus-BLpww0uH.js",
-      "_ProductCard-DngN3_Ta.js",
-      "_ReportLogo-qhpCwxpD.js",
+      "_planner-core-CAi2_DSZ.js",
+      "_CatalogStatus-tBTLoF3c.js",
+      "_ProductCard-CJWr9aES.js",
+      "_ReportLogo-DQaO-u4O.js",
       "src/components/configurator/ProjectDetails.tsx",
       "src/components/configurator/ProjectEquipment.tsx"
     ],
@@ -115,24 +115,24 @@
     ]
   },
   "src/components/design/MapViewport.tsx": {
-    "file": "assets/MapViewport-B2IC_CLT.js",
+    "file": "assets/MapViewport-DkTVd8zP.js",
     "name": "MapViewport",
     "src": "src/components/design/MapViewport.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js",
+      "_planner-core-CAi2_DSZ.js",
       "src/components/configurator/ProjectWorkbench.tsx"
     ]
   },
   "src/components/design/SceneViewport.tsx": {
-    "file": "assets/SceneViewport-XERnNe3d.js",
+    "file": "assets/SceneViewport-tVVtlSnz.js",
     "name": "SceneViewport",
     "src": "src/components/design/SceneViewport.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js",
+      "_planner-core-CAi2_DSZ.js",
       "src/components/configurator/ProjectWorkbench.tsx"
     ]
   },
@@ -143,7 +143,7 @@
     "isEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-C1gmVgcF.js"
+      "_planner-core-CAi2_DSZ.js"
     ]
   }
 }
