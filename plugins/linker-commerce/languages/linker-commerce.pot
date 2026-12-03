@@ -3051,6 +3051,14 @@ msgstr ""
 msgid "Reviewed by"
 msgstr ""
 
+#: includes/Presentation/BlogShortcodes.php:235
+#: includes/Presentation/FloatingInquiry.php:52
+#: templates/living-proof/shorts.php:56
+#: templates/living-proof/tools.php:29
+#: templates/living-proof/tools.php:71
+msgid "Chester John, energy storage advisor at Linker"
+msgstr ""
+
 #: includes/Presentation/BlogShortcodes.php:244
 msgid "Talk to Chester"
 msgstr ""
