@@ -439,6 +439,7 @@
 		"/de/design-canvas/": "/de/loesungskonfigurator/",
 		"/de/entwurfsflache/": "/de/loesungskonfigurator/",
 		"/quote-configurator/": "/solution-configurator/",
+		"/de/quote-configurator/": "/de/loesungskonfigurator/",
 		"/system-configurator/": "/solution-configurator/",
 		"/de/system-konfigurator/": "/de/loesungskonfigurator/",
 		"/de/angebots-konfigurator/": "/de/loesungskonfigurator/",
@@ -455,6 +456,7 @@
 		"/registrieren/": "/de/mein-konto/registrieren/",
 		"/de/registrieren/": "/de/mein-konto/registrieren/",
 		"/impressum/": "/de/impressum/",
+		"/wp-content/uploads/2026/07/our-gen-saj-hs2-panel-night.png/": "/wp-content/uploads/2026/07/our-gen-saj-hs2-panel-night.webp",
 		"/wp-content/uploads/2026/07/goodwe-bt-series-official-803x1024.png/": "/product-category/inverters/"
 	}
 }
