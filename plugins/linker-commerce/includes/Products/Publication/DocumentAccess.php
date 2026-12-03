@@ -51,13 +51,14 @@ final class DocumentAccess {
 		if ( $original ) {
 			$value = substr( $request_path, strlen( rtrim( $base_path, '/' ) ) + 1 );
 		}
-		$file   = DocumentFiles::resolve( rtrim( $uploads['baseurl'], '/' ) . '/' . ltrim( wp_unslash( $value ), '/' ) );
+		$url    = rtrim( $uploads['baseurl'], '/' ) . '/' . ltrim( wp_unslash( $value ), '/' );
+		$file   = DocumentFiles::resolve( $url );
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : 'GET';
 		$range  = isset( $_SERVER['HTTP_RANGE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_RANGE'] ) ) : '';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- public source identity; response() validates exact SHA-256 syntax and bytes.
 		$expected = $_GET[ self::VERSION_QUERY_VAR ] ?? '';
 		$expected = is_string( $expected ) ? wp_unslash( $expected ) : 'invalid';
-		$response = $this->response( $file, $method, $range, $expected, $original && ! str_contains( $request_uri, '?' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- response() validates method/range/version, no string is reflected.
+		$response = $this->response( $file, $method, $range, $expected, $original && ! str_contains( $request_uri, '?' ), $original ? $url : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- response() validates method/range/version, no string is reflected.
 		global $wp_query;
 		$error_response = $response['status'] >= 400;
 		if ( ! $error_response && $wp_query instanceof \WP_Query ) {
@@ -87,9 +88,10 @@ final class DocumentAccess {
 	 * @param string                    $range Optional HTTP Range header.
 	 * @param string                    $expected Optional recorded file SHA-256.
 	 * @param bool                      $clean Original uploads URL without a query string.
+	 * @param string                    $original_url Hosted uploads URL eligible for a canonical filename redirect.
 	 * @return array{status:int,headers:array<string,string>,start:int,length:int,cacheable:bool,tags:list<string>}
 	 */
-	public function response( ?array $file, string $method, string $range = '', string $expected = '', bool $clean = true ): array {
+	public function response( ?array $file, string $method, string $range = '', string $expected = '', bool $clean = true, string $original_url = '' ): array {
 		$denied = array(
 			'status'    => 410,
 			'headers'   => array(
@@ -107,19 +109,38 @@ final class DocumentAccess {
 			$denied['headers']['Allow'] = 'GET, HEAD';
 			return $denied;
 		}
-		if ( null === $file ) {
+		if ( '' !== $expected && ( null === $file || 1 !== preg_match( '/\A[a-f0-9]{64}\z/', $expected ) || ! hash_equals( $expected, $file['blob_sha256'] ) ) ) {
 			return $denied;
 		}
-		if ( '' !== $expected && ( 1 !== preg_match( '/\A[a-f0-9]{64}\z/', $expected ) || ! hash_equals( $expected, $file['blob_sha256'] ) ) ) {
-			return $denied;
-		}
+		$redirect = false;
 		try {
-			$authorization = Publication::authorize_document( $file );
+			$authorization = null !== $file ? Publication::authorize_document( $file ) : null;
+			if ( null === $authorization && '' !== $original_url && '' === $expected ) {
+				$match = DocumentFiles::locate_case_insensitive( $original_url );
+				if ( null !== $match && ( $file['url'] ?? null ) !== $match['url'] ) {
+					$file          = DocumentFiles::resolve( $match['url'] );
+					$authorization = null !== $file ? Publication::authorize_document( $file ) : null;
+					$redirect      = true;
+				}
+			}
 		} catch ( \RuntimeException $error ) {
 			return array_replace( $denied, array( 'status' => 503 ) );
 		}
-		if ( null === $authorization ) {
+		if ( null === $file || null === $authorization ) {
 			return $denied;
+		}
+		if ( $redirect ) {
+			return array_replace(
+				$denied,
+				array(
+					'status'  => 301,
+					'headers' => array(
+						'Location'       => $file['url'],
+						'Content-Length' => '0',
+						'Cache-Control'  => DocumentCache::PRIVATE_CONTROL,
+					),
+				)
+			);
 		}
 		$size   = (int) filesize( $file['path'] );
 		$bounds = DocumentStream::range( $size, $range );

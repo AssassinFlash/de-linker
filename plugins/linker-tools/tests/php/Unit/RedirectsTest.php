@@ -343,9 +343,18 @@ final class RedirectsTest extends TestCase {
 		$this->assertNotNull( $maps );
 		$this->assertCount( 326, $maps['products'] );
 		$this->assertCount( 37, $maps['categories'] );
-		$this->assertCount( 45, $maps['retired_tools'] );
+		$this->assertCount( 53, $maps['retired_tools'] );
 		$this->assertSame( array( 'checkout', 'kasse' ), $maps['checkout']['slugs'] );
 		$this->assertSame( '/proforma-request/', $maps['checkout']['target'] );
+	}
+
+	/** Retired image requests reach their published category without requiring a slash. */
+	public function test_retired_product_thumbnail_redirects_to_the_category(): void {
+		$this->wordpress();
+		$path = '/wp-content/uploads/2026/07/goodwe-bt-series-official-600x765.png';
+		foreach ( array( $path, $path . '/' ) as $requested ) {
+			self::assertSame( self::HOME . '/product-category/inverters/', ( new Redirects() )->target( $requested ) );
+		}
 	}
 
 	/**

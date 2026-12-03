@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
 import shlex
 import shutil
@@ -121,6 +122,29 @@ def stage_plugin(repository: Path, slug: str, staging: Path) -> Path:
     )
     if completed.returncode != 0:
         raise CutoverError(f"staging {slug}: {completed.stderr.strip()}")
+    if slug == "linker-commerce":
+        # Git checkouts date every file to checkout time. The product sitemap
+        # reads these shared templates' mtimes, which must survive a fresh checkout.
+        for relative in (
+            "content/livecanvas/single_product.html",
+            "content/livecanvas/de/single_product.html",
+            "includes/Presentation/ProductShortcodes.php",
+            "includes/Storefront/ProductView.php",
+        ):
+            staged_file = destination / relative
+            if not staged_file.is_file():
+                continue
+            if subprocess.check_output(
+                ["git", "status", "--porcelain", "--", relative], cwd=source
+            ):
+                # A local release can include an uncommitted edit. rsync kept its mtime.
+                continue
+            changed = int(
+                subprocess.check_output(
+                    ["git", "log", "-1", "--format=%ct", "--", relative], cwd=source
+                )
+            )
+            os.utime(staged_file, (changed, changed))
     if (destination / "composer.json").is_file():
         composer = shutil.which("composer")
         if composer is None:

@@ -840,6 +840,45 @@ def test_staging_ships_the_plugin_without_the_checkouts_baggage(tmp_path: Path) 
     assert not (staged / "phpcs.xml.dist").exists()
 
 
+def test_product_template_dates_survive_fresh_checkouts(tmp_path: Path) -> None:
+    repository = _repository(tmp_path)
+    source = repository / plan.REPO / "linker-commerce"
+    template = Path("content/livecanvas/single_product.html")
+    (source / template).parent.mkdir(parents=True)
+    (source / template).write_text("product page")
+    committed = 1730000000
+    subprocess.run(["git", "init", "-q"], cwd=repository, check=True)
+    subprocess.run(["git", "add", "."], cwd=repository, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Linker",
+            "-c",
+            "user.email=test@example.test",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-qm",
+            "Product template",
+        ],
+        cwd=repository,
+        env={**os.environ, "GIT_COMMITTER_DATE": f"{committed} +0000"},
+        check=True,
+    )
+    for checkout_time in (committed + 100, committed + 200):
+        os.utime(source / template, (checkout_time, checkout_time))
+        staged = steps.stage_plugin(
+            repository, "linker-commerce", tmp_path / str(checkout_time)
+        )
+        assert int((staged / template).stat().st_mtime) == committed
+    (source / template).write_text("edited for a local rehearsal")
+    edited = committed + 300
+    os.utime(source / template, (edited, edited))
+    staged = steps.stage_plugin(repository, "linker-commerce", tmp_path / "local")
+    assert int((staged / template).stat().st_mtime) == edited
+
+
 def test_staging_refuses_a_directory_that_is_not_the_plugin(tmp_path: Path) -> None:
     """A typo in the plugin slug must not ship an empty directory over the live plugin."""
     with pytest.raises(CutoverError, match="does not look like"):

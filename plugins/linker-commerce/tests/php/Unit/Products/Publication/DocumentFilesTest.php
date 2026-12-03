@@ -52,9 +52,21 @@ final class DocumentFilesTest extends TestCase {
 		foreach ( array( '/wp-content/uploads/2026/../2026/manual.pdf', '/wp-content/uploads/%2e%2e/manual.pdf', '/wp-content/uploads/proforma/private.pdf', '/wp-content/uploads/solution-reports/private.pdf', '/wp-content/uploads/2026/missing.pdf' ) as $path ) {
 			self::assertNull( DocumentFiles::resolve( rtrim( home_url(), '/' ) . $path ), $path );
 			self::assertNull( DocumentFiles::locate( rtrim( home_url(), '/' ) . $path ), $path );
+			self::assertNull( DocumentFiles::locate_case_insensitive( rtrim( home_url(), '/' ) . $path ), $path );
 		}
 		self::assertNull( DocumentFiles::resolve( 'https://vendor.example/wp-content/uploads/2026/manual.pdf' ) );
 		self::assertNull( DocumentFiles::resolve( rtrim( home_url(), '/' ) . '/wp-content/uploads/2026/manual.pdf?override=1' ) );
+	}
+
+	/** A directory can contain several distinct OEM filenames on the origin filesystem. */
+	public function test_ambiguous_case_variant_has_no_canonical_filename(): void {
+		$variant = $this->publication_uploads . '/2026/Manual.pdf';
+		if ( file_exists( $variant ) ) {
+			self::markTestSkipped( 'Requires an uploads volume with case-sensitive filenames.' );
+		}
+		file_put_contents( $variant, "%PDF-1.4\nsecond file\n%%EOF" );
+		$url = home_url() . '/wp-content/uploads/2026/MANUAL.PDF';
+		self::assertNull( DocumentFiles::locate_case_insensitive( $url ) );
 	}
 
 	/** Same path keeps identity while changed bytes replace its content version. */

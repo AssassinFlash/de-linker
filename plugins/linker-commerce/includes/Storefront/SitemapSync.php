@@ -189,6 +189,10 @@ final class SitemapSync {
 		if ( empty( $entry['loc'] ) || isset( $entry['linker_alternates'] ) ) {
 			return $entry;
 		}
+		if ( 'product' === $post->post_type ) {
+			$modified     = max( (int) get_post_modified_time( 'U', true, $post ), self::product_template_floor_gmt() );
+			$entry['mod'] = gmdate( DATE_ATOM, $modified );
+		}
 		$entry['linker_alternates'] = array();
 		foreach ( pll_get_post_translations( $post->ID ) as $lang => $id ) {
 			$twin = get_post( $id );
@@ -210,6 +214,17 @@ final class SitemapSync {
 			}
 		}
 		return $entry;
+	}
+
+	/** Modification time of the shared presentation served on individual product pages. */
+	private static function product_template_floor_gmt(): int {
+		static $latest   = null;
+		return $latest ??= max(
+			(int) filemtime( dirname( __DIR__, 2 ) . '/content/livecanvas/single_product.html' ),
+			(int) filemtime( dirname( __DIR__, 2 ) . '/content/livecanvas/de/single_product.html' ),
+			(int) filemtime( dirname( __DIR__ ) . '/Presentation/ProductShortcodes.php' ),
+			(int) filemtime( __DIR__ . '/ProductView.php' )
+		);
 	}
 
 	/**
@@ -260,7 +275,7 @@ final class SitemapSync {
 	}
 
 	/**
-	 * Extend native rows without changing image or post modification data.
+	 * Add alternates and term dates. SEOPress serializes post dates from the mod field.
 	 *
 	 * @param string                   $xml   Native URL element (may be empty).
 	 * @param array<string,mixed>|null $entry Native URL metadata.
@@ -313,6 +328,14 @@ final class SitemapSync {
 	 * @param string $xml Native XML index.
 	 */
 	public function index_xml( string $xml ): string {
+		$xml = (string) preg_replace_callback(
+			'~(/product-sitemap[0-9]+\.xml</loc>\s*<lastmod>)([^<]+)</lastmod>~',
+			static function ( array $matches ): string {
+				$floor = self::product_template_floor_gmt();
+				return strtotime( $matches[2] ) < $floor ? $matches[1] . gmdate( DATE_ATOM, $floor ) . '</lastmod>' : $matches[0];
+			},
+			$xml
+		);
 		$xml = (string) preg_replace_callback(
 			'~/(category|product_cat|product_brand)-sitemap[0-9]+\.xml</loc>(\s*)</sitemap>~',
 			function ( array $matches ): string {
