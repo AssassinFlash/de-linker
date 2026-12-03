@@ -531,7 +531,9 @@ final class SafeIntakeTest extends IntegrationTestCase {
 			$order->update_status( $close );
 		}
 		self::assertArrayNotHasKey( $request, get_option( IntakeStore::OPTION )['entries'] );
-		self::assertSame( 0, IntakeStore::pending_summary()['count'] );
+		$summary = IntakeStore::pending_summary();
+		self::assertIsArray( $summary );
+		self::assertSame( 0, $summary['count'] );
 		$order = new WC_Order( $id );
 		if ( 'trash' === $close ) {
 			self::assertTrue( $order->untrash() );
@@ -539,7 +541,9 @@ final class SafeIntakeTest extends IntegrationTestCase {
 			self::assertTrue( $order->update_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED ) );
 		}
 		self::assertSame( array( $request => $entry ), get_option( IntakeStore::OPTION )['entries'] );
-		self::assertSame( 1, IntakeStore::pending_summary()['count'] );
+		$summary = IntakeStore::pending_summary();
+		self::assertIsArray( $summary );
+		self::assertSame( 1, $summary['count'] );
 		self::assertSame( 0, IntakeStore::prune_inactive_entries() );
 		self::assertSame( array( $request => $entry ), get_option( IntakeStore::OPTION )['entries'] );
 		$order = new WC_Order( $id );
@@ -597,7 +601,9 @@ final class SafeIntakeTest extends IntegrationTestCase {
 		self::assertTrue( ( new \Linker\Commerce\Protection\Privacy() )->erase( $post['email'] )['items_removed'] );
 		$order->update_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED );
 		self::assertArrayNotHasKey( $post['linker_request_id'], get_option( IntakeStore::OPTION )['entries'] );
-		self::assertSame( 0, IntakeStore::pending_summary()['count'] );
+		$summary = IntakeStore::pending_summary();
+		self::assertIsArray( $summary );
+		self::assertSame( 0, $summary['count'] );
 	}
 
 	/** Native notification handoff releases one slot and preserves the completed request. */
