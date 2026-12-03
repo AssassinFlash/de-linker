@@ -32,7 +32,11 @@ const NEW_TITLE = 'Sungrow SH10RT & SH15T, GoodWe ETA-G20 und SAJ H2/HS3 im Verg
 const ACTION    = 13041;
 const LOG_IDS   = array( 35774, 35775, 35779 );
 
-/** The records retained by the snapshot, including every column needed for a restore. */
+/**
+ * The records retained by the snapshot, with their primary keys and predicates.
+ *
+ * @return array<string,array{string,string,string}>
+ */
 function tables(): array {
 	global $wpdb;
 	return array(
@@ -42,17 +46,27 @@ function tables(): array {
 	);
 }
 
-/** Read rows or fail explicitly on a database error. */
+/**
+ * Read the selected database rows with native column names.
+ *
+ * @param string $sql SQL assembled from this migration's fixed selectors.
+ * @return list<array<string,string|null>>
+ * @throws RuntimeException When the database cannot return the rows.
+ */
 function rows( string $sql ): array {
 	global $wpdb;
 	$result = $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB -- Scoped operator query; identifiers and predicates are supplied by this migration.
 	if ( '' !== $wpdb->last_error || ! is_array( $result ) ) {
 		throw new RuntimeException( 'M3 could not read the expected database rows.' );
 	}
-	return $result;
+	return array_values( $result );
 }
 
-/** Identify the live rule and translation owners before touching their data. */
+/**
+ * Identify the live rule and translation owners before touching their data.
+ *
+ * @throws RuntimeException When a rule, article, reference cable or job differs.
+ */
 function check_owners(): void {
 	global $wpdb;
 	$draft = get_post( 1015 );
@@ -79,7 +93,11 @@ function check_owners(): void {
 	}
 }
 
-/** Capture only the managed values. The translation unit is scoped to the SEO title. */
+/**
+ * Capture the redirect targets, translated SEO title and its unit, and retired database rows.
+ *
+ * @return array<string,mixed>
+ */
 function current(): array {
 	check_owners();
 	$state = array( 'redirects' => array() );
@@ -95,7 +113,13 @@ function current(): array {
 	return $state;
 }
 
-/** Derive the exact desired values from the private pre-deployment snapshot. */
+/**
+ * Derive the desired values from the private pre-deployment snapshot.
+ *
+ * @param array<string,mixed> $before Scoped origin preimage.
+ * @return array<string,mixed>
+ * @throws RuntimeException When the preimage does not contain the reviewed records.
+ */
 function target( array $before ): array {
 	$after = $before;
 	foreach ( RULES as $id => $rule ) {
@@ -137,7 +161,13 @@ function lock_rows(): void {
 	}
 }
 
-/** Apply the selected row images and retain unrelated translations, issues and jobs. */
+/**
+ * Apply or restore the selected database rows and the translated title's unit.
+ *
+ * @param array<string,mixed> $desired Scoped destination values.
+ * @param bool                $restore Restore database rows from the preimage.
+ * @throws RuntimeException When the database cannot restore or remove a record.
+ */
 function write_state( array $desired, bool $restore ): void {
 	global $wpdb;
 	foreach ( $desired['redirects'] as $id => $url ) {
@@ -156,26 +186,39 @@ function write_state( array $desired, bool $restore ): void {
 					throw new RuntimeException( esc_html( "Cannot restore $key." ) );
 				}
 			}
-		} elseif ( false === $wpdb->query( "DELETE FROM $table WHERE $selector" ) ) {
+		} elseif ( false === $wpdb->query( "DELETE FROM $table WHERE $selector" ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Both identifiers and predicates come from the fixed table list.
 			throw new RuntimeException( esc_html( "Cannot retire $key." ) );
 		}
 	}
 }
 
-/** CLI snapshot to stdout, then apply/restore from the private file. */
+/**
+ * Print an origin snapshot or apply or restore its reviewed rows.
+ *
+ * @param string[] $args WP-CLI mode and optional private preimage path.
+ * @throws RuntimeException When the arguments, preimage or stored data differ.
+ */
 function run( array $args ): void {
 	$mode = $args[0] ?? '';
 	if ( 'snapshot' === $mode && 1 === count( $args ) ) {
 		$before = current();
 		target( $before );
-		WP_CLI::line( wp_json_encode( array( 'site' => get_option( 'home' ), 'before' => $before ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+		$snapshot = array(
+			'site'   => get_option( 'home' ),
+			'before' => $before,
+		);
+		echo wp_json_encode( $snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WP-CLI writes the private JSON preimage to stdout.
 		return;
 	}
 	if ( ! in_array( $mode, array( 'apply', 'restore' ), true ) || 2 !== count( $args ) || ! is_readable( $args[1] ) ) {
 		throw new RuntimeException( 'Use snapshot, apply <snapshot.json> or restore <snapshot.json>.' );
 	}
-	$image = json_decode( file_get_contents( $args[1] ), true, 512, JSON_THROW_ON_ERROR );
-	if ( $image['site'] !== get_option( 'home' ) ) {
+	$bytes = file_get_contents( $args[1] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local private recovery file.
+	if ( false === $bytes ) {
+		throw new RuntimeException( 'Cannot read the private snapshot.' );
+	}
+	$image = json_decode( $bytes, true, 512, JSON_THROW_ON_ERROR );
+	if ( get_option( 'home' ) !== $image['site'] ) {
 		throw new RuntimeException( 'Snapshot belongs to another site.' );
 	}
 	$before = $image['before'];
@@ -189,7 +232,7 @@ function run( array $args ): void {
 			if ( $now === $desired ) {
 				return 'already current';
 			}
-			if ( $now !== ( $restore ? $after : $before ) ) {
+			if ( ( $restore ? $after : $before ) !== $now ) {
 				throw new RuntimeException( 'Scoped rows have changed since the snapshot.' );
 			}
 			write_state( $desired, $restore );
@@ -203,5 +246,5 @@ function run( array $args ): void {
 }
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
-	run( $args );
+	run( $args ?? array() );
 }
