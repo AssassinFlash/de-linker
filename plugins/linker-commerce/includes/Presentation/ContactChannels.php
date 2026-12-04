@@ -61,7 +61,6 @@ final class ContactChannels {
 	public const DIRECTORY_BRANCHEN_NEWS  = 'https://branchen-news.de/firma/linker-technology-gmbh';
 	public const DIRECTORY_FIRMENSCHAU    = 'https://firmenschau.com/firmen/czo3OiIzMzM3OTQ0Ijs=/';
 	public const DIRECTORY_DASISTNAH      = 'https://www.dasistnah.de/linker-technology-barleben-3020162.html';
-	public const DIRECTORY_SERVICEORCA    = 'https://serviceorca.com/de/business/linker-technology-gmbh/detail';
 
 	public const DIRECTORY_XING          = 'https://www.xing.com/pages/linker-technology-gmbh';
 	public const DIRECTORY_SOLARSOURCING = 'https://solarsourcing.com/company/linker-technology-gmbh';
@@ -142,7 +141,6 @@ final class ContactChannels {
 			self::DIRECTORY_BRANCHEN_NEWS,
 			self::DIRECTORY_FIRMENSCHAU,
 			self::DIRECTORY_DASISTNAH,
-			self::DIRECTORY_SERVICEORCA,
 			self::DIRECTORY_XING,
 			self::DIRECTORY_SOLARSOURCING,
 			self::DIRECTORY_GREENYA,
