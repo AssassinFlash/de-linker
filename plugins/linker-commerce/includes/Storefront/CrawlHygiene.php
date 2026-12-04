@@ -27,6 +27,7 @@ final class CrawlHygiene {
 	public function register(): void {
 		add_filter( 'the_content', array( $this, 'content_links' ), 8 );
 		add_filter( 'robots_txt', array( $this, 'robots_txt' ), 99, 2 );
+		add_filter( 'robots_txt', array( $this, 'agentmap_robots_txt' ), 100, 2 );
 		add_filter( 'seopress_agent_ready_content_signal', array( $this, 'content_signal' ) );
 		add_filter( 'wp_headers', array( $this, 'headers' ) );
 		add_action( 'template_redirect', array( $this, 'respond' ), 2 );
@@ -144,6 +145,19 @@ final class CrawlHygiene {
 	public function content_signal( array $signals ): array {
 		$signals['ai-train'] = 'yes';
 		return $signals;
+	}
+
+	/**
+	 * Advertise the public agent manifest in robots.txt.
+	 *
+	 * @param string $text    Virtual robots.txt after priority-99 filters.
+	 * @param bool   $visible Site visibility.
+	 */
+	public function agentmap_robots_txt( string $text, bool $visible ): string {
+		if ( ! $visible || false !== stripos( $text, 'Agentmap:' ) ) {
+			return $text;
+		}
+		return rtrim( $text ) . "\n\nAgentmap: " . PageUrls::root() . ".well-known/ard.json\n";
 	}
 
 	/**

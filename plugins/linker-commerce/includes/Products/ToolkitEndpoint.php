@@ -31,11 +31,19 @@ final class ToolkitEndpoint {
 		if ( ! $parse || ! str_starts_with( $path, $prefix ) ) {
 			return $parse;
 		}
-		$item   = ToolkitRegistry::find_by_filename( substr( $path, strlen( $prefix ) ) );
-		$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-		$range  = wp_unslash( $_SERVER['HTTP_RANGE'] ?? '' );
+		$filename = substr( $path, strlen( $prefix ) );
+		$item     = ToolkitRegistry::find_by_filename( $filename );
+		$method   = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+		$range    = wp_unslash( $_SERVER['HTTP_RANGE'] ?? '' );
 		// phpcs:enable
-		if ( null === $item || ! is_readable( $item['path'] ) ) {
+		if ( null === $item ) {
+			$dataset = OpenDatasetRegistry::resolve( $filename );
+			if ( null !== $dataset ) {
+				$this->serve_open_dataset( $dataset, $method );
+			}
+			$this->error( 404 );
+		}
+		if ( ! is_readable( $item['path'] ) ) {
 			$this->error( 404 );
 		}
 		if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) {
@@ -79,6 +87,44 @@ final class ToolkitEndpoint {
 		header( 'ETag: "' . substr( $item['sha256'], 0, 16 ) . '"' );
 		if ( 'GET' === $method ) {
 			DocumentStream::send( $item['path'], $start, $length );
+		}
+		exit;
+	}
+
+	/**
+	 * Serve a registered open dataset CSV with indexable headers and LiteSpeed tags.
+	 *
+	 * @param array<string,mixed> $dataset Resolved dataset payload or fail-closed error status.
+	 * @param string              $method  HTTP request verb.
+	 */
+	private function serve_open_dataset( array $dataset, string $method ): never {
+		if ( isset( $dataset['error'] ) ) {
+			$this->error( (int) $dataset['error'] );
+		}
+		if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) {
+			header( 'Allow: GET, HEAD' );
+			$this->error( 405 );
+		}
+		$body = (string) $dataset['body'];
+		status_header( 200 );
+		if ( 'GET' === $method ) {
+			DocumentCache::allow( $dataset['tags'], DAY_IN_SECONDS );
+		} else {
+			DocumentCache::forbid( false );
+		}
+		header( 'Cache-Control: ' . DocumentCache::PUBLIC_CONTROL );
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Language: en' );
+		header( 'Content-Disposition: attachment; filename="' . $dataset['filename'] . '"' );
+		header( 'Content-Length: ' . strlen( $body ) );
+		header( 'X-Robots-Tag: index, follow' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( 'Link: <' . $dataset['url'] . '>; rel="canonical"' );
+		header( 'Last-Modified: ' . gmdate( 'D, d M Y H:i:s', (int) $dataset['lastmod'] ) . ' GMT' );
+		header( 'ETag: "' . substr( hash( 'sha256', $body ), 0, 16 ) . '"' );
+		if ( 'GET' === $method ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Verified RFC 4180 CSV payload.
+			echo $body;
 		}
 		exit;
 	}

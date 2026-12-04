@@ -11,6 +11,7 @@ namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\LibraryPage;
 use Linker\Commerce\Products\DocumentLibrary;
+use Linker\Commerce\Products\OpenDatasetRegistry;
 use Linker\Commerce\Products\TradeRules;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
@@ -647,6 +648,17 @@ final class LibraryPageTest extends TestCase {
 			$this->assertSame( $nodes['Dataset']['@id'], $nodes['DataCatalog']['dataset']['@id'] );
 			$this->assertArrayNotHasKey( 'includedInDataCatalog', $nodes['Dataset'] );
 			$this->assertTrue( $nodes['Dataset']['isAccessibleForFree'] );
+			$dataset = $nodes['Dataset'];
+			$this->assertSame( $language, $dataset['inLanguage'] );
+			$this->assertSame( OpenDatasetRegistry::LICENSE_URL, $dataset['license'] );
+			$this->assertSame( OpenDatasetRegistry::SPATIAL_COVERAGE, $dataset['spatialCoverage'] );
+			$this->assertNotEmpty( $dataset['keywords'] );
+			$this->assertSame( OpenDatasetRegistry::LAST_MODIFIED, $dataset['dateModified'] );
+			$this->assertSame( array( 'text/csv', 'text/csv' ), array_column( $dataset['distribution'], 'encodingFormat' ) );
+			$this->assertSame(
+				array( OpenDatasetRegistry::url( OpenDatasetRegistry::DOCUMENTS_CSV ), OpenDatasetRegistry::url( OpenDatasetRegistry::COMPATIBILITY_CSV ) ),
+				array_column( $dataset['distribution'], 'contentUrl' )
+			);
 			$this->assertSame( 4, count( $nodes['DataCatalog']['hasPart'] ) );
 			$schema    = $nodes['FAQPage'];
 			$questions = array_column( $schema['mainEntity'], 'name' );

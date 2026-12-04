@@ -92,7 +92,7 @@ final class LlmsTxt {
 		$lines    = array(
 			'# Linker Technology GmbH',
 			'',
-			'> Linker supplies hybrid inverters, battery storage systems and energy management accessories to installers and EPC contractors in Germany and across Europe. The solutions cover residential, commercial, industrial and utility-scale projects.',
+			'> Linker supplies commercial, industrial and utility-scale (30 kW – 5 MWh) battery energy storage systems, hybrid inverters and energy management accessories to solar installers and EPC contractors in Germany and across Europe.',
 			'',
 			'Steinfeldstraße 3, 39179 Barleben, Germany · Amtsgericht Stendal HRB 33824 · VAT ID DE367367711',
 			'',
@@ -226,6 +226,9 @@ final class LlmsTxt {
 				self::link( 'MCP Server Card', $home . '/.well-known/mcp.json' ),
 				self::link( 'Public EU BESS Grid MCP Endpoint (Streamable HTTP)', AgentMarkdown::PUBLIC_MCP_ENDPOINT ),
 				self::link( 'A2A Agent Card', $home . '/.well-known/agent-card.json' ),
+				self::link( 'Agentic Resource Discovery Manifest (ARD)', $home . '/.well-known/ard.json' ),
+				self::link( 'API Linkset (RFC 9727)', $home . '/.well-known/api-catalog' ),
+				self::link( 'W3C TDM Reservation Policy (EU DSM Art. 4)', $home . '/.well-known/tdmrep.json' ),
 			),
 			self::pages( array_merge( array( 'inverter-battery-compatibility' ), ComplianceHubs::paths() ) )
 		);

@@ -1,0 +1,5 @@
+country_code,market,governing_framework,verification_boundary,reference_url
+DE,Germany,"VDE-AR-N 4105 / VDE-AR-N 4110 / VDE-AR-N 4100 / EnWG 14a / NELEV","Verify active ZEREZ-ID, cumulative kW, kVA, 44 A metering current, and NELEV route per project","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"
+AT,Austria,"TOR Erzeuger Type A v1.4 (< 250 kW, < 110 kV) / OVE R 25","VDE 4105 alone requires supplementary OVE R 25 Q(U)/P(U), Anhang A3 proof, and Oesterreichs Energie whitelist check","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"
+CH,Switzerland,"VSE/AES NA/EEA-NE7 - CH 2025","Swiss installation authorization, customs clearance, VAT, and INOBAT battery recovery apply separately from EU rules","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"
+DK,Denmark,"Energinet TR 3.2.1 / TR 3.3.1 & GPD Positivliste","Base EN 50549-1 does not equal GPD Positivliste listing; confirm exact SKU and firmware with local DSO","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"

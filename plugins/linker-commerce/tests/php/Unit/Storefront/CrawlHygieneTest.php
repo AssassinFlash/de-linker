@@ -82,6 +82,17 @@ final class CrawlHygieneTest extends TestCase {
 		self::assertSame( $original, $policy->robots_txt( $original, false ) );
 	}
 
+	/** One site-wide pointer follows the visible site's robots groups. */
+	public function test_agentmap_robots_txt_appends_ard_pointer_idempotently(): void {
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://example.test' );
+		$policy = new CrawlHygiene();
+		$before = "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\n";
+		$after  = $policy->agentmap_robots_txt( $before, true );
+		self::assertSame( $before . "\nAgentmap: https://example.test/.well-known/ard.json\n", $after );
+		self::assertSame( $after, $policy->agentmap_robots_txt( $after, true ) );
+		self::assertSame( $before, $policy->agentmap_robots_txt( $before, false ) );
+	}
+
 	/**
 	 * Historical product searches and malformed selections retire on public reads.
 	 *

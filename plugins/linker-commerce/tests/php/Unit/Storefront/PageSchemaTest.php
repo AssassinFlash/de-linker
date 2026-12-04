@@ -8,6 +8,7 @@
 namespace Linker\Commerce\Tests\Unit\Storefront;
 
 use Linker\Commerce\Presentation\ContactChannels;
+use Linker\Commerce\Products\OpenDatasetRegistry;
 use Linker\Commerce\Storefront\PageSchema;
 use Linker\Commerce\Tests\Fixtures\BenchmarkProducts;
 use WP_Mock;
@@ -80,7 +81,34 @@ final class PageSchemaTest extends TestCase {
 		$html = (string) ob_get_clean();
 		preg_match_all( '#<script[^>]*>(.*?)</script>#s', $html, $scripts );
 		$nodes = array_map( static fn( string $json ): array => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $scripts[1] );
-		$this->assertCount( 3, $nodes );
+		$files = match ( $id ) {
+			'overview' => array( 'eu-bess-vde-4105-vs-4110-thresholds.csv', 'eu-bess-de-at-ch-dk-grid-rules.csv', 'eu-bess-cn2026-adr-classification.csv' ),
+			'vde-ar-n-4105-vs-4110' => array( 'eu-bess-vde-4105-vs-4110-thresholds.csv' ),
+			'de-at-ch-dk-compliance-boundaries' => array( 'eu-bess-de-at-ch-dk-grid-rules.csv', 'eu-bess-cn2026-adr-classification.csv' ),
+			default => array(),
+		};
+		$this->assertCount( $files ? 4 : 3, $nodes );
+		if ( $files ) {
+			$dataset = $nodes[3];
+			$this->assertSame( 'Dataset', $dataset['@type'] );
+			$this->assertSame( $url . '#dataset', $dataset['@id'] );
+			$this->assertSame( $lang, $dataset['inLanguage'] );
+			$this->assertSame( 'https://creativecommons.org/licenses/by/4.0/', $dataset['license'] );
+			$this->assertTrue( $dataset['isAccessibleForFree'] );
+			$this->assertSame( 'Europe (primary), worldwide (secondary)', $dataset['spatialCoverage'] );
+			$this->assertSame( OpenDatasetRegistry::LAST_MODIFIED, $dataset['dateModified'] );
+			$this->assertNotEmpty( $dataset['keywords'] );
+			$this->assertSame( 'Organization', $dataset['creator']['@type'] );
+			$this->assertSame( 'https://linker.test/#organization', $dataset['creator']['@id'] );
+			$this->assertSame( 'Linker Technology GmbH', $dataset['creator']['name'] );
+			$this->assertCount( count( $files ), $dataset['distribution'] );
+			foreach ( $files as $index => $filename ) {
+				$download = $dataset['distribution'][ $index ];
+				$this->assertSame( 'DataDownload', $download['@type'] );
+				$this->assertSame( 'text/csv', $download['encodingFormat'] );
+				$this->assertSame( 'https://linker.test/downloads/engineering-toolkit/' . $filename, $download['contentUrl'] );
+			}
+		}
 		$this->assertSame( $url, $nodes[0]['url'] );
 		$this->assertSame( $lang, $nodes[0]['inLanguage'] );
 		$this->assertSame( 'BreadcrumbList', $nodes[1]['@type'] );
@@ -500,7 +528,6 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'is_singular' )->andReturn( false );
 		WP_Mock::userFunction( 'is_page' )->andReturnUsing( static fn( $set ) => in_array( $slug, (array) $set, true ) );
 		WP_Mock::userFunction( 'get_post_meta' )->andReturn( 'Page description' );
-		WP_Mock::userFunction( 'rest_url' )->with( 'linker/v1/engineering-feed' )->andReturn( $root . 'wp-json/linker/v1/engineering-feed' );
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( $root . 'assets/chester-john.webp' );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		WP_Mock::userFunction( '_x' )->andReturn( 'Home' );
@@ -559,7 +586,16 @@ final class PageSchemaTest extends TestCase {
 			$this->assertSame( 'Dataset', $nodes[0]['mainEntity']['@type'] );
 			$this->assertSame( $url . '#dataset', $nodes[0]['mainEntity']['@id'] );
 			$this->assertNotContains( 'TOR Erzeuger', $nodes[0]['mainEntity']['variableMeasured'] );
-			$this->assertSame( $root . 'wp-json/linker/v1/engineering-feed', $nodes[0]['mainEntity']['distribution'][0]['contentUrl'] );
+			$dataset = $nodes[0]['mainEntity'];
+			$this->assertSame( OpenDatasetRegistry::LICENSE_URL, $dataset['license'] );
+			$this->assertSame( OpenDatasetRegistry::SPATIAL_COVERAGE, $dataset['spatialCoverage'] );
+			$this->assertTrue( $dataset['isAccessibleForFree'] );
+			$this->assertNotEmpty( $dataset['keywords'] );
+			$this->assertSame( OpenDatasetRegistry::LAST_MODIFIED, $dataset['dateModified'] );
+			$this->assertSame( $root . '#organization', $dataset['creator']['@id'] );
+			$this->assertCount( 1, $dataset['distribution'] );
+			$this->assertSame( 'text/csv', $dataset['distribution'][0]['encodingFormat'] );
+			$this->assertSame( $root . 'downloads/engineering-toolkit/linker-inverter-battery-compatibility-matrix.csv', $dataset['distribution'][0]['contentUrl'] );
 		}
 	}
 

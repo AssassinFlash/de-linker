@@ -195,6 +195,12 @@ final class LlmsTxtTest extends TestCase {
 		$this->assertStringNotContainsString( 'solution-configurator', $text );
 		$this->assertStringNotContainsString( 'loesungskonfigurator', $text );
 		$this->assertStringNotContainsString( 'serviceorca.com', $text );
+		$this->assertStringContainsString( 'commercial, industrial and utility-scale (30 kW – 5 MWh)', $text );
+		$this->assertStringNotContainsString( 'The solutions cover residential', $text );
+		foreach ( array( 'ard.json', 'tdmrep.json', 'api-catalog' ) as $resource ) {
+			$this->assertStringContainsString( '(https://linker.test/.well-known/' . $resource . ')', $text );
+		}
+		$this->assertCount( 58, ContactChannels::company_same_as() );
 		$this->assertStringContainsString( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $text );
 		$this->assertStringContainsString( 'sales@de-linker.com · +49 174 4276991', $text );
 		$this->assertStringContainsString( 'chester@de-linker.com · +86 133 1289 2178', $text );
