@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Tests\Unit;
 
+use Linker\Commerce\Presentation\ContactChannels;
+use Linker\Commerce\Storefront\AgentMarkdown;
 use Linker\Tools\LlmsTxt;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
@@ -168,9 +170,6 @@ final class LlmsTxtTest extends TestCase {
 		$this->assertStringContainsString( '[ESA Two](https://linker.test/product/esa-two/)', $text );
 		$this->assertStringContainsString( '/llms-full.txt', $text );
 		$this->assertStringContainsString( '/wp-json/linker/v1/engineering-feed', $text );
-		foreach ( \Linker\Commerce\Presentation\ContactChannels::company_same_as() as $profile ) {
-			$this->assertStringContainsString( $profile, $text );
-		}
 		$this->assertStringContainsString( '[ESA Eins](https://linker.test/de/produkt/esa-eins/)', $text );
 		$this->assertStringContainsString( '[Lösungen](https://linker.test/de/loesung/)', $text );
 		$this->assertStringContainsString( '[Wechselrichter](https://linker.test/de/produkt-kategorie/wechselrichter/)', $text );
@@ -178,6 +177,29 @@ final class LlmsTxtTest extends TestCase {
 		$this->assertStringContainsString( 'Official YouTube: https://www.youtube.com/@linkerenergystorage', $text );
 		$this->assertStringContainsString( 'Official Facebook: https://www.facebook.com/people/Linker-Energy-Storage/61596580037537/', $text );
 		$this->assertStringNotContainsString( 'EcoFlow', $text );
+	}
+
+	/** The public directory lists engineering and company contacts without promoting the configurator. */
+	public function test_directory_omits_frozen_solution_configurator(): void {
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null )->byDefault();
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'solution-configurator' )->never();
+		WP_Mock::passthruFunction( 'wp_strip_all_tags' );
+		WP_Mock::userFunction( 'get_terms' )->andReturn( array() );
+		WP_Mock::userFunction( 'is_wp_error' )->andReturn( false );
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array() );
+		WP_Mock::userFunction( 'get_lastpostmodified' )->andReturn( '2026-11-19 12:00:00' );
+		WP_Mock::userFunction( 'get_option' )->andReturn( 'sales@de-linker.com' );
+		WP_Mock::userFunction( 'sanitize_email', array( 'return_arg' => 0 ) );
+		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
+		$text = LlmsTxt::document( 'https://linker.test', array( 'products' => array() ) );
+		$this->assertStringNotContainsString( 'solution-configurator', $text );
+		$this->assertStringNotContainsString( 'loesungskonfigurator', $text );
+		$this->assertStringContainsString( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $text );
+		$this->assertStringContainsString( 'sales@de-linker.com · +49 174 4276991', $text );
+		$this->assertStringContainsString( 'chester@de-linker.com · +86 133 1289 2178', $text );
+		foreach ( ContactChannels::company_same_as() as $profile ) {
+			$this->assertStringContainsString( $profile, $text );
+		}
 	}
 
 	/** Both languages share the index and its date comes from published content. */

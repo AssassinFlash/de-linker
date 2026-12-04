@@ -272,4 +272,136 @@ final class CrawlHygieneTest extends TestCase {
 		self::assertSame( 200, $response['response']['code'] );
 		self::assertFalse( $policy->skip_empty_indexnow( false, $http, $endpoint ) );
 	}
+
+	/** SEOPress keeps its other directives when training is enabled. */
+	public function test_content_signal_allows_ai_training(): void {
+		$signals = array(
+			'search'   => 'yes',
+			'ai-input' => 'yes',
+			'ai-train' => 'no',
+		);
+		self::assertSame( array_merge( $signals, array( 'ai-train' => 'yes' ) ), ( new CrawlHygiene() )->content_signal( $signals ) );
+	}
+
+	/**
+	 * Only the two main feed formats advertise the hub and their canonical URL.
+	 *
+	 * @dataProvider websub_feeds
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @param string $lang Feed language.
+	 * @param string $feed Format query variable.
+	 * @param string $scope Request context.
+	 */
+	public function test_websub_hub_tags_and_headers_output_for_active_bilingual_feeds( string $lang, string $feed, string $scope ): void {
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		WP_Mock::userFunction( 'is_feed' )->andReturn( true );
+		WP_Mock::userFunction( 'is_comment_feed' )->andReturn( 'comments' === $scope );
+		WP_Mock::userFunction( 'is_category' )->andReturn( 'category' === $scope );
+		foreach ( array( 'is_post_type_archive', 'is_tax', 'is_singular', 'is_404', 'is_search', 'is_tag', 'is_author', 'is_date' ) as $fn ) {
+			WP_Mock::userFunction( $fn )->andReturn( false );
+		}
+		WP_Mock::userFunction( 'get_query_var' )->with( 'feed', '' )->andReturn( $feed );
+		WP_Mock::userFunction( 'pll_current_language' )->with( 'slug' )->andReturn( $lang );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
+		WP_Mock::passthruFunction( 'esc_url' );
+		WP_Mock::passthruFunction( 'esc_url_raw' );
+		WP_Mock::userFunction( 'Linker\Commerce\Storefront\headers_sent' )->andReturn( false );
+		$header = 'Linker\Commerce\Storefront\header';
+		$hub    = 'https://pubsubhubbub.appspot.com/';
+		$atom   = 'atom' === $feed;
+		if ( 'main' === $scope ) {
+			$self = 'https://linker.test/' . ( 'de' === $lang ? 'de/' : '' ) . 'feed/' . ( $atom ? 'atom/' : '' );
+			WP_Mock::userFunction( $header )->with( 'Link: <' . $hub . '>; rel="hub"', false )->once();
+			WP_Mock::userFunction( $header )->with( 'Link: <' . $self . '>; rel="self"', false )->once();
+			$this->expectOutputString( "\t<" . ( $atom ? 'link' : 'atom:link' ) . ' rel="hub" href="' . $hub . '" />' . "\n" );
+		} else {
+			WP_Mock::userFunction( $header )->never();
+			$this->expectOutputString( '' );
+		}
+		$policy = new CrawlHygiene();
+		$policy->feed_link_headers();
+		if ( $atom ) {
+			$policy->atom_hub();
+		} else {
+			$policy->rss2_hub();
+		}
+	}
+
+	/**
+	 * Main and filtered blog feeds in both languages.
+	 *
+	 * @return list<array{string,string,string}>
+	 */
+	public static function websub_feeds(): array {
+		return array(
+			array( 'en', 'rss2', 'main' ),
+			array( 'de', 'rss2', 'main' ),
+			array( 'en', 'atom', 'main' ),
+			array( 'de', 'atom', 'main' ),
+			array( 'en', 'rss2', 'category' ),
+			array( 'de', 'atom', 'comments' ),
+		);
+	}
+
+	/**
+	 * Each eligible post updates both feed formats in its language.
+	 *
+	 * @dataProvider websub_posts
+	 * @param string $lang Post language.
+	 * @param string $kind Publication state.
+	 */
+	public function test_ping_websub_notifies_only_public_indexable_blog_posts_in_post_language( string $lang, string $kind ): void {
+		$post = new \WP_Post(
+			(object) array(
+				'ID'            => 7,
+				'post_status'   => 'draft' === $kind ? 'draft' : 'publish',
+				'post_type'     => 'page' === $kind ? 'page' : 'post',
+				'post_password' => 'protected' === $kind ? 'private' : '',
+			)
+		);
+		WP_Mock::userFunction( 'wp_is_post_revision' )->with( 7 )->andReturn( 'revision' === $kind ? 3 : false );
+		WP_Mock::userFunction( 'wp_is_post_autosave' )->with( 7 )->andReturn( 'autosave' === $kind ? 3 : false );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 7, '_seopress_robots_index', true )->andReturn( 'noindex' === $kind ? 'yes' : '' );
+		if ( 'public' === $kind ) {
+			WP_Mock::userFunction( 'pll_get_post_language' )->with( 7, 'slug' )->andReturn( $lang );
+			WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
+			$feed = 'de' === $lang ? 'https://linker.test/de/feed/' : 'https://linker.test/feed/';
+			foreach ( array( $feed, $feed . 'atom/' ) as $url ) {
+				WP_Mock::userFunction( 'wp_remote_post' )->with(
+					CrawlHygiene::WEBSUB_HUB,
+					array(
+						'timeout'  => 2,
+						'blocking' => false,
+						'body'     => array(
+							'hub.mode' => 'publish',
+							'hub.url'  => $url,
+						),
+					)
+				)->once();
+			}
+		} else {
+			WP_Mock::userFunction( 'wp_remote_post' )->never();
+		}
+		( new CrawlHygiene() )->ping_websub( 7, $post );
+		$this->assertConditionsMet();
+	}
+
+	/**
+	 * Publication states that can reach the WebSub callback.
+	 *
+	 * @return list<array{string,string}>
+	 */
+	public static function websub_posts(): array {
+		return array(
+			array( 'en', 'public' ),
+			array( 'de', 'public' ),
+			array( 'de', 'protected' ),
+			array( 'en', 'noindex' ),
+			array( 'en', 'draft' ),
+			array( 'en', 'page' ),
+			array( 'en', 'revision' ),
+			array( 'en', 'autosave' ),
+		);
+	}
 }

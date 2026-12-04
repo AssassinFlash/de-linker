@@ -14,6 +14,8 @@ use Linker\Commerce\Products\Publication;
 
 /** Keep editorial feeds readable and point media pages at their published owner. */
 final class CrawlHygiene {
+	public const WEBSUB_HUB = 'https://pubsubhubbub.appspot.com/';
+
 	/**
 	 * Whether SEOPress has prepared an empty IndexNow batch in this request.
 	 *
@@ -25,11 +27,16 @@ final class CrawlHygiene {
 	public function register(): void {
 		add_filter( 'the_content', array( $this, 'content_links' ), 8 );
 		add_filter( 'robots_txt', array( $this, 'robots_txt' ), 99, 2 );
+		add_filter( 'seopress_agent_ready_content_signal', array( $this, 'content_signal' ) );
 		add_filter( 'wp_headers', array( $this, 'headers' ) );
 		add_action( 'template_redirect', array( $this, 'respond' ), 2 );
 		add_action( 'init', array( $this, 'register_instant_indexing' ), 20 );
 		add_filter( 'seopress_instant_indexing_post_request_args', array( $this, 'indexnow_args' ) );
 		add_filter( 'pre_http_request', array( $this, 'skip_empty_indexnow' ), 10, 3 );
+		add_action( 'send_headers', array( $this, 'feed_link_headers' ), 15 );
+		add_action( 'rss2_head', array( $this, 'rss2_hub' ) );
+		add_action( 'atom_head', array( $this, 'atom_hub' ) );
+		add_action( 'publish_post', array( $this, 'ping_websub' ), 20, 2 );
 	}
 
 	/**
@@ -126,6 +133,17 @@ final class CrawlHygiene {
 			$rules[] = 'Disallow: /*?*' . $key . '=';
 		}
 		return $rules;
+	}
+
+	/**
+	 * Allow AI model training alongside search indexing and grounding input.
+	 *
+	 * @param array<string,string> $signals SEOPress Content-Signal directives.
+	 * @return array<string,string>
+	 */
+	public function content_signal( array $signals ): array {
+		$signals['ai-train'] = 'yes';
+		return $signals;
 	}
 
 	/**
@@ -305,6 +323,89 @@ final class CrawlHygiene {
 	/** Whether this request is for a retired commerce or comments feed. */
 	private function retired_feed(): bool {
 		return is_feed() && ( is_comment_feed() || is_post_type_archive( 'product' ) || is_tax( array( 'product_cat', 'product_brand' ) ) || is_singular( 'product' ) );
+	}
+
+	/** Whether the current request is one of the bilingual blog RSS2/Atom main feeds. */
+	private function is_websub_feed(): bool {
+		if ( ! is_feed() || $this->retired_feed() || is_404() || is_search() || is_singular() || is_category() || is_tag() || is_author() || is_date() ) {
+			return false;
+		}
+		$feed = get_query_var( 'feed', '' );
+		return is_string( $feed ) && in_array( $feed, array( '', 'feed', 'rss2', 'atom' ), true );
+	}
+
+	/** Canonical URL of the active bilingual blog feed without query parameters. */
+	private function current_websub_feed_url(): string {
+		$lang = function_exists( 'pll_current_language' ) ? pll_current_language( 'slug' ) : '';
+		if ( ! is_string( $lang ) || '' === $lang ) {
+			$raw_uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+			$path    = (string) wp_parse_url( $raw_uri, PHP_URL_PATH );
+			$lang    = '/de' === $path || str_starts_with( $path, '/de/' ) ? 'de' : 'en';
+		}
+		$prefix = 'de' === $lang ? 'de/feed/' : 'feed/';
+		$suffix = 'atom' === get_query_var( 'feed', '' ) ? 'atom/' : '';
+		return PageUrls::root() . $prefix . $suffix;
+	}
+
+	/** Advertise the WebSub hub and canonical self URL on cacheable EN/DE blog feeds. */
+	public function feed_link_headers(): void {
+		if ( is_admin() || headers_sent() || ! $this->is_websub_feed() ) {
+			return;
+		}
+		header( 'Link: <' . esc_url_raw( self::WEBSUB_HUB ) . '>; rel="hub"', false );
+		header( 'Link: <' . esc_url_raw( $this->current_websub_feed_url() ) . '>; rel="self"', false );
+	}
+
+	/** Output the Atom hub link inside the main EN/DE RSS2 channel header. */
+	public function rss2_hub(): void {
+		if ( ! $this->is_websub_feed() ) {
+			return;
+		}
+		echo "\t" . '<atom:link rel="hub" href="' . esc_url( self::WEBSUB_HUB ) . '" />' . "\n";
+	}
+
+	/** Output the hub link inside the main EN/DE Atom feed header. */
+	public function atom_hub(): void {
+		if ( ! $this->is_websub_feed() ) {
+			return;
+		}
+		echo "\t" . '<link rel="hub" href="' . esc_url( self::WEBSUB_HUB ) . '" />' . "\n";
+	}
+
+	/**
+	 * Notify the WebSub hub without blocking publishing when a public blog post goes live.
+	 *
+	 * @param int           $post_id Published post ID.
+	 * @param \WP_Post|null $post    Published post object.
+	 */
+	public function ping_websub( int $post_id, ?\WP_Post $post = null ): void {
+		if ( ( defined( 'WP_IMPORTING' ) && WP_IMPORTING ) || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+			return;
+		}
+		$post ??= get_post( $post_id );
+		if ( ! $post instanceof \WP_Post || 'post' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password || 'yes' === get_post_meta( $post_id, '_seopress_robots_index', true ) ) {
+			return;
+		}
+		$lang = function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post_id, 'slug' ) : '';
+		if ( ! is_string( $lang ) || '' === $lang ) {
+			$path = (string) wp_parse_url( (string) get_permalink( $post ), PHP_URL_PATH );
+			$lang = '/de' === $path || str_starts_with( $path, '/de/' ) ? 'de' : 'en';
+		}
+		$prefix = 'de' === $lang ? 'de/feed/' : 'feed/';
+		$root   = PageUrls::root();
+		foreach ( array( '', 'atom/' ) as $suffix ) {
+			wp_remote_post(
+				self::WEBSUB_HUB,
+				array(
+					'timeout'  => 2,
+					'blocking' => false,
+					'body'     => array(
+						'hub.mode' => 'publish',
+						'hub.url'  => $root . $prefix . $suffix,
+					),
+				)
+			);
+		}
 	}
 
 	/**

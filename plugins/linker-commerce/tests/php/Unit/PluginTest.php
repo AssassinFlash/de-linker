@@ -145,12 +145,17 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_html_to_markdown', array( $markdown, 'html_to_markdown' ), 10, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_markdown_body', array( $markdown, 'markdown_body' ), 20, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_home_markdown_body', array( $markdown, 'home_markdown_body' ), 20 ); // @phpstan-ignore argument.type
-		WP_Mock::expectFilterAdded( 'seopress_agent_ready_a2a_agent_card', array( $markdown, 'clean_well_known_card' ), 20 ); // @phpstan-ignore argument.type
+		WP_Mock::expectFilterAdded( 'seopress_agent_ready_a2a_agent_card', array( $markdown, 'a2a_card' ), 20 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_mcp_card', array( $markdown, 'mcp_card' ), 20 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_agent_skills', array( $markdown, 'clean_well_known_card' ), 20 ); // @phpstan-ignore argument.type
 		$crawl = new AnyInstance( \Linker\Commerce\Storefront\CrawlHygiene::class );
 		WP_Mock::expectFilterAdded( 'the_content', array( $crawl, 'content_links' ), 8 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'robots_txt', array( $crawl, 'robots_txt' ), 99, 2 ); // @phpstan-ignore argument.type
+		WP_Mock::expectFilterAdded( 'seopress_agent_ready_content_signal', array( $crawl, 'content_signal' ) ); // @phpstan-ignore argument.type
+		WP_Mock::expectActionAdded( 'send_headers', array( $crawl, 'feed_link_headers' ), 15 ); // @phpstan-ignore argument.type
+		WP_Mock::expectActionAdded( 'rss2_head', array( $crawl, 'rss2_hub' ) ); // @phpstan-ignore argument.type
+		WP_Mock::expectActionAdded( 'atom_head', array( $crawl, 'atom_hub' ) ); // @phpstan-ignore argument.type
+		WP_Mock::expectActionAdded( 'publish_post', array( $crawl, 'ping_websub' ), 20, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'wp_headers', array( $crawl, 'headers' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'template_redirect', array( $crawl, 'respond' ), 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'init', array( $crawl, 'register_instant_indexing' ), 20 ); // @phpstan-ignore argument.type

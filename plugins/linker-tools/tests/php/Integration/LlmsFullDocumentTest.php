@@ -41,6 +41,9 @@ final class LlmsFullDocumentTest extends TestCase {
 			self::assertStringNotContainsString( 'Draft test inverter', $text );
 			self::assertStringNotContainsString( 'Reference test cable', $text );
 			self::assertStringNotContainsString( 'not_released', $text );
+			self::assertStringNotContainsString( 'solution-configurator', $text );
+			self::assertStringNotContainsString( 'loesungskonfigurator', $text );
+			self::assertStringNotContainsString( 'Solution Configurator', $text );
 			self::assertStringContainsString( '## Verified Inverter & Battery Compatibility', $text );
 			self::assertStringContainsString( '## Meter, Backup & Parallel Controller Rules', $text );
 			update_post_meta( $fixtures[0]->get_id(), CompatibilityClaims::META_KEY, array( 'malformed' => true ) );
