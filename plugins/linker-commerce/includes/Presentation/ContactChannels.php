@@ -69,6 +69,12 @@ final class ContactChannels {
 	public const DIRECTORY_WERMACHTWAS   = 'https://www.wermachtwas.online/listing/linker-technology-gmbh';
 	public const DIRECTORY_SUPPTR        = 'https://supptr.com/en/c/company-detail/linker';
 
+	public const DIRECTORY_GITHUB      = 'https://github.com/Linker-Technology-GmbH';
+	public const DIRECTORY_CRUNCHBASE  = 'https://www.crunchbase.com/organization/linker-technology-gmbh';
+	public const DIRECTORY_ZENODO      = 'https://doi.org/10.5281/zenodo.24770020';
+	public const DIRECTORY_HUGGINGFACE = 'https://huggingface.co/Linker-Technology-GmbH';
+	public const DIRECTORY_ISSUU       = 'https://issuu.com/linker-technology-gmbh';
+
 	public const CHESTER_LINKEDIN  = 'https://www.linkedin.com/in/johnchestersr/';
 	public const CHESTER_YOUTUBE   = 'https://www.youtube.com/@chesterjohn.linker';
 	public const CHESTER_X         = 'https://x.com/chester_linker';
@@ -142,6 +148,11 @@ final class ContactChannels {
 			self::DIRECTORY_GREENYA,
 			self::DIRECTORY_WERMACHTWAS,
 			self::DIRECTORY_SUPPTR,
+			self::DIRECTORY_GITHUB,
+			self::DIRECTORY_CRUNCHBASE,
+			self::DIRECTORY_ZENODO,
+			self::DIRECTORY_HUGGINGFACE,
+			self::DIRECTORY_ISSUU,
 		);
 	}
 

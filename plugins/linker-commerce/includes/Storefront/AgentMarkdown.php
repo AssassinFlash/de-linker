@@ -21,6 +21,9 @@ use Linker\Tools\Planner\Application;
 
 /** Integrate structured content with the native Markdown negotiation and discovery endpoints. */
 final class AgentMarkdown {
+	public const B2B_DISCOVERY_DESCRIPTION = 'European B2B commercial and industrial battery energy storage systems (30 kW – 5 MWh), inverter-battery compatibility, and VDE-AR-N 4105 / 4110 grid compliance reference — Linker Technology GmbH';
+	public const PUBLIC_MCP_ENDPOINT       = 'https://eu-bess-grid-mcp.srchesterjohn.workers.dev/mcp';
+
 	/**
 	 * Register SEOPress PRO representations and their discovery headers.
 	 *
@@ -33,7 +36,7 @@ final class AgentMarkdown {
 		add_filter( 'seopress_agent_ready_html_to_markdown', array( $this, 'html_to_markdown' ), 10, 2 );
 		add_filter( 'seopress_agent_ready_markdown_body', array( $this, 'markdown_body' ), 20, 2 );
 		add_filter( 'seopress_agent_ready_home_markdown_body', array( $this, 'home_markdown_body' ), 20 );
-		add_filter( 'seopress_agent_ready_a2a_agent_card', array( $this, 'clean_well_known_card' ), 20 );
+		add_filter( 'seopress_agent_ready_a2a_agent_card', array( $this, 'a2a_card' ), 20 );
 		add_filter( 'seopress_agent_ready_mcp_card', array( $this, 'mcp_card' ), 20 );
 		add_filter( 'seopress_agent_ready_agent_skills', array( $this, 'clean_well_known_card' ), 20 );
 	}
@@ -415,17 +418,16 @@ final class AgentMarkdown {
 	}
 
 	/**
-	 * Decode HTML transport entities for JSON clients.
+	 * Decode HTML transport entities and set the pure-B2B discovery description.
 	 *
 	 * @param array<string,mixed> $card Native discovery card.
 	 * @return array<string,mixed>
 	 */
 	public function clean_well_known_card( array $card ): array {
-		foreach ( array( 'name', 'description' ) as $key ) {
-			if ( isset( $card[ $key ] ) ) {
-				$card[ $key ] = html_entity_decode( $card[ $key ], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-			}
+		if ( isset( $card['name'] ) ) {
+			$card['name'] = html_entity_decode( $card['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		}
+		$card['description'] = self::B2B_DISCOVERY_DESCRIPTION;
 		if ( isset( $card['serverInfo']['name'] ) ) {
 			$card['serverInfo']['name'] = html_entity_decode( $card['serverInfo']['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		}
@@ -433,7 +435,48 @@ final class AgentMarkdown {
 	}
 
 	/**
-	 * Register the site's two public engineering resources.
+	 * Focus the A2A Agent Card on European B2B commercial storage and grid compliance.
+	 *
+	 * @param array<string,mixed> $card Native A2A Agent Card.
+	 * @return array<string,mixed>
+	 */
+	public function a2a_card( array $card ): array {
+		$card           = $this->clean_well_known_card( $card );
+		$root           = PageUrls::root();
+		$card['skills'] = array(
+			array(
+				'id'          => 'search',
+				'name'        => 'Search European B2B BESS equipment and grid compliance',
+				'description' => 'Full-text search across commercial & industrial battery energy storage systems (30 kW – 5 MWh), hybrid inverters, compatibility declarations, and VDE-AR-N 4105 / 4110 compliance guides.',
+				'tags'        => array( 'b2b-storage', 'c-and-i-bess', 'inverters', 'vde-ar-n-4105', 'vde-ar-n-4110', 'search' ),
+				'examples'    => array( '?s=VDE-AR-N+4110', '?s=125+kW', '?s=GoodWe+compatibility' ),
+			),
+			array(
+				'id'          => 'fetch-markdown',
+				'name'        => 'Fetch technical specifications and compliance hubs as Markdown',
+				'description' => 'Return any public product specification page, compatibility matrix, or VDE-AR-N 4105 / 4110 / ZEREZ / EnWG § 14a compliance hub as structured Markdown.',
+				'tags'        => array( 'markdown', 'compatibility-matrix', 'vde-ar-n-4105', 'vde-ar-n-4110', 'zerez' ),
+				'examples'    => array(
+					$root . 'eu-grid-compliance/vde-ar-n-4105-vs-4110/?format=md',
+					$root . 'inverter-battery-compatibility/?format=md',
+				),
+			),
+			array(
+				'id'          => 'engineering-feed',
+				'name'        => 'Read machine-readable EU BESS engineering data',
+				'description' => 'Retrieve published C&I inverter and battery specifications, released pairing verdicts, and grid-standard references from the live engineering feed and /llms-full.txt.',
+				'tags'        => array( 'engineering-feed', 'llms-full', 'c-and-i-bess', 'vde-ar-n-4105', 'vde-ar-n-4110' ),
+				'examples'    => array(
+					rest_url( 'linker/v1/engineering-feed' ),
+					$root . 'llms-full.txt',
+				),
+			),
+		);
+		return $card;
+	}
+
+	/**
+	 * Register the site's two public engineering resources and public MCP server endpoint.
 	 *
 	 * @param array<string,mixed> $card Native MCP card.
 	 * @return array<string,mixed>
@@ -450,6 +493,19 @@ final class AgentMarkdown {
 				);
 			}
 		}
+		$servers = isset( $card['servers'] ) && is_array( $card['servers'] ) ? $card['servers'] : array();
+		$urls    = array_column( $servers, 'url' );
+		if ( ! in_array( self::PUBLIC_MCP_ENDPOINT, $urls, true ) ) {
+			$servers[] = array(
+				'name'        => 'io.github.Linker-Technology-GmbH/eu-bess-grid-mcp',
+				'title'       => 'EU C&I BESS Grid Compliance & Datasheet Reference',
+				'transport'   => 'streamable-http',
+				'url'         => self::PUBLIC_MCP_ENDPOINT,
+				'repository'  => 'https://github.com/Linker-Technology-GmbH/eu-bess-grid-mcp',
+				'description' => 'Read-only EU C&I BESS (30 kW – 5 MWh) grid compliance (VDE-AR-N 4105 / 4110), CN 2026 / ADR rules, and OEM compatibility reference.',
+			);
+		}
+		$card['servers'] = $servers;
 		return $card;
 	}
 }

@@ -52,22 +52,39 @@ final class AgentMarkdownTest extends TestCase {
 		$this->assertNotContains( 'page', ( new AgentMarkdown() )->markdown_post_types( array( 'page', 'post' ) ) );
 	}
 
-	/** All three card filters use decoded site text. The MCP adds unique resources. */
+	/** Discovery cards describe B2B engineering and retain distinct MCP resources and servers. */
 	public function test_discovery_resources(): void {
 		WP_Mock::userFunction( 'get_option' )->andReturn( 'https://linker.test' );
 		WP_Mock::userFunction( 'trailingslashit' )->andReturnUsing( static fn( $url ) => rtrim( $url, '/' ) . '/' );
 		WP_Mock::userFunction( 'rest_url' )->andReturn( 'https://linker.test/wp-json/linker/v1/engineering-feed' );
 		$markdown = new AgentMarkdown();
 		$card     = array(
-			'description' => 'C&amp;I',
-			'serverInfo'  => array( 'name' => 'R&amp;D' ),
-			'resources'   => array(),
+			'name'        => 'Linker R&amp;D',
+			'description' => 'Residential and C&amp;I energy storage systems',
 		);
-		$clean    = $markdown->mcp_card( $card );
-		$this->assertSame( 'C&I', $clean['description'] );
-		$this->assertSame( 'R&D', $clean['serverInfo']['name'] );
-		$this->assertSame( array( 'llms-full', 'engineering-feed' ), array_column( $clean['resources'], 'name' ) );
-		$this->assertSame( $clean, $markdown->mcp_card( $clean ) );
+		$skills   = $markdown->clean_well_known_card( $card );
+		$a2a      = $markdown->a2a_card( $card + array( 'skills' => array( array( 'examples' => array( '?s=hello' ) ) ) ) );
+		$server   = array( 'url' => 'https://example.test/mcp' );
+		$mcp      = $markdown->mcp_card(
+			$card + array(
+				'serverInfo' => array( 'name' => 'R&amp;D' ),
+				'resources'  => array(),
+				'servers'    => array( $server ),
+			)
+		);
+		foreach ( array( $skills, $a2a, $mcp ) as $result ) {
+			$this->assertSame( 'Linker R&D', $result['name'] );
+			$this->assertSame( AgentMarkdown::B2B_DISCOVERY_DESCRIPTION, $result['description'] );
+			$this->assertStringNotContainsString( 'Residential', $result['description'] );
+			$this->assertStringNotContainsString( '?s=hello', (string) json_encode( $result ) );
+		}
+		$this->assertSame( array( 'search', 'fetch-markdown', 'engineering-feed' ), array_column( $a2a['skills'], 'id' ) );
+		$this->assertSame( 'R&D', $mcp['serverInfo']['name'] );
+		$this->assertSame( array( 'llms-full', 'engineering-feed' ), array_column( $mcp['resources'], 'name' ) );
+		$this->assertSame( $server, $mcp['servers'][0] );
+		$this->assertSame( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $mcp['servers'][1]['url'] );
+		$this->assertSame( 'streamable-http', $mcp['servers'][1]['transport'] );
+		$this->assertSame( $mcp, $markdown->mcp_card( $mcp ) );
 	}
 
 	/** Both planner URLs use the live guide, including its GFM sizing table. */
