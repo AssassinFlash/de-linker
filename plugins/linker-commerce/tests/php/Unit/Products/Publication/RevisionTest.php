@@ -67,13 +67,13 @@ final class RevisionTest extends TestCase {
 	}
 
 	/** Full, HEAD and partial reads advertise the same clean public document URL. */
-	public function test_public_document_is_self_canonical_and_indexable(): void {
+	public function test_public_document_is_self_canonical_and_noindex_follow_noarchive(): void {
 		$file = DocumentFiles::resolve( 'https://de-linker.com/wp-content/uploads/2026/manual.pdf' );
 		self::assertNotNull( $file );
 		foreach ( array( array( 'GET', '', 200 ), array( 'HEAD', '', 200 ), array( 'GET', 'bytes=0-9', 206 ) ) as list( $method, $range, $status ) ) {
 			$response = ( new DocumentAccess() )->response( $file, $method, $range );
 			self::assertSame( $status, $response['status'] );
-			self::assertSame( 'index, follow', $response['headers']['X-Robots-Tag'] ?? null );
+			self::assertSame( 'noindex, follow, noarchive', $response['headers']['X-Robots-Tag'] ?? null );
 			self::assertSame( '<https://de-linker.com/wp-content/uploads/2026/manual.pdf>; rel="canonical"', $response['headers']['Link'] ?? null );
 			self::assertSame( 'inline; filename="manual.pdf"', $response['headers']['Content-Disposition'] ?? null );
 		}
