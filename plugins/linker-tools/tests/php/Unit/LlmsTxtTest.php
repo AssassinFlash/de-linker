@@ -194,6 +194,7 @@ final class LlmsTxtTest extends TestCase {
 		$text = LlmsTxt::document( 'https://linker.test', array( 'products' => array() ) );
 		$this->assertStringNotContainsString( 'solution-configurator', $text );
 		$this->assertStringNotContainsString( 'loesungskonfigurator', $text );
+		$this->assertStringNotContainsString( 'serviceorca.com', $text );
 		$this->assertStringContainsString( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $text );
 		$this->assertStringContainsString( 'sales@de-linker.com · +49 174 4276991', $text );
 		$this->assertStringContainsString( 'chester@de-linker.com · +86 133 1289 2178', $text );
