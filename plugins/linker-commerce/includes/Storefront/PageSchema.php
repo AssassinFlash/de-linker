@@ -14,6 +14,7 @@ use Linker\Commerce\Presentation\CompatibilityMatrixPage;
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\CompatibilityIndex;
+use Linker\Commerce\Products\OpenDatasetRegistry;
 use Linker\Commerce\Settings\Options;
 use WP_Post;
 
@@ -686,21 +687,20 @@ final class PageSchema {
 			if ( in_array( $post->post_name, array( 'inverter-battery-compatibility', 'wechselrichter-speicher-kompatibilitaet' ), true ) ) {
 				$node['inLanguage'] = self::is_german() ? 'de' : 'en';
 				$node['mainEntity'] = array(
-					'@type'            => 'Dataset',
-					'@id'              => $url . '#dataset',
-					'name'             => $title,
-					'url'              => $url,
-					'description'      => $node['description'],
-					'inLanguage'       => $node['inLanguage'],
-					'creator'          => $node['publisher'],
-					'variableMeasured' => array( 'Inverter-Battery Compatibility', 'Required Control Modules and Accessories', 'Smart Meter and Backup Switch Rules', 'Grid connection standard named in the manufacturer certificate' ),
-					'distribution'     => array(
-						array(
-							'@type'          => 'DataDownload',
-							'encodingFormat' => 'application/json',
-							'contentUrl'     => rest_url( 'linker/v1/engineering-feed' ),
-						),
-					),
+					'@type'               => 'Dataset',
+					'@id'                 => $url . '#dataset',
+					'name'                => $title,
+					'url'                 => $url,
+					'description'         => $node['description'],
+					'inLanguage'          => $node['inLanguage'],
+					'isAccessibleForFree' => true,
+					'license'             => OpenDatasetRegistry::LICENSE_URL,
+					'spatialCoverage'     => OpenDatasetRegistry::SPATIAL_COVERAGE,
+					'keywords'            => array( 'Inverter-Battery Compatibility', 'C&I BESS', 'GoodWe', 'SAJ', 'Pylontech', 'VDE-AR-N 4105', 'VDE-AR-N 4110', 'ZEREZ-ID' ),
+					'dateModified'        => OpenDatasetRegistry::modified_date( $post ),
+					'creator'             => self::dataset_creator(),
+					'variableMeasured'    => array( 'Inverter-Battery Compatibility', 'Required Control Modules and Accessories', 'Smart Meter and Backup Switch Rules', 'Grid connection standard named in the manufacturer certificate' ),
+					'distribution'        => array( OpenDatasetRegistry::distribution( OpenDatasetRegistry::COMPATIBILITY_CSV ) ),
 				);
 				$this->print_faqs( $url . '#faq', $node['inLanguage'], CompatibilityMatrixPage::faqs() );
 			}
@@ -884,6 +884,80 @@ final class PageSchema {
 		$this->print_node( $node );
 		$this->print_trail( $trail, $url );
 		$this->print_faqs( $url . '#faq', $lang, $hub['faqs'] );
+		$dataset = $this->compliance_dataset( $id, $lang, $url );
+		if ( $dataset ) {
+			$this->print_node( $dataset );
+		}
+	}
+
+	/**
+	 * Publisher details embedded in each dataset.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function dataset_creator(): array {
+		return array(
+			'@type' => 'Organization',
+			'@id'   => self::organization_id(),
+			'name'  => 'Linker Technology GmbH',
+			'url'   => PageUrls::root(),
+		);
+	}
+
+	/**
+	 * Reference tables published with this grid-compliance guide.
+	 *
+	 * @param string $id   Compliance hub topic key.
+	 * @param string $lang Page language ('en' or 'de').
+	 * @param string $url  Canonical hub URL.
+	 * @return array<string,mixed>
+	 */
+	private function compliance_dataset( string $id, string $lang, string $url ): array {
+		$de   = 'de' === $lang;
+		$spec = match ( $id ) {
+			'overview' => array(
+				'name'         => $de ? 'EU-Netzkonformitäts-Referenzdatensatz für Gewerbespeicher (DE, AT, CH, DK)' : 'European C&I BESS Grid Compliance, Threshold & CN 2026 / ADR Reference Dataset',
+				'description'  => $de ? 'Offene CC-BY-4.0-Referenztabellen zu VDE-AR-N 4105 vs. 4110 Grenzwerten (4,6 kVA / 30 kVA / 44 A / 135 kW), DE/AT/CH/DK-Netzanschlussregeln sowie EU-KN-2026- und ADR-Klassifizierungen für Gewerbespeicher (30 kW – 5 MWh).' : 'Open CC-BY-4.0 reference tables covering VDE-AR-N 4105 vs VDE-AR-N 4110 thresholds (4.6 kVA / 30 kVA / 44 A / 135 kW), DE/AT/CH/DK grid-connection frameworks, and EU CN 2026 / ADR battery classifications for commercial storage (30 kW – 5 MWh).',
+				'keywords'     => array( 'VDE-AR-N 4105', 'VDE-AR-N 4110', 'ZEREZ-ID', 'NELEV', 'EnWG 14a', 'TOR Erzeuger', 'VSE NA/EEA-NE7', 'Energinet TR 3.2.1', 'EU CN 2026', 'ADR UN 3480', 'C&I BESS' ),
+				'distribution' => array( OpenDatasetRegistry::VDE_THRESHOLDS_CSV, OpenDatasetRegistry::COUNTRY_RULES_CSV, OpenDatasetRegistry::CN2026_ADR_CSV ),
+				'sameAs'       => OpenDatasetRegistry::ZENODO_DOI,
+			),
+			'vde-ar-n-4105-vs-4110' => array(
+				'name'         => $de ? 'VDE-AR-N 4105 vs. VDE-AR-N 4110 Schwellenwerte für Gewerbespeicher (CSV)' : 'VDE-AR-N 4105 vs VDE-AR-N 4110 Commercial BESS Thresholds Dataset (CSV)',
+				'description'  => $de ? 'Maschinenlesbare Tabelle der deutschen Netzanschluss-Schwellenwerte nach VDE-AR-N 4105, VDE-AR-N 4110, zNAS (> 30 kVA), Wandlermessung (> 44 A) und Anlagenzertifizierung (>= 135 kW / NELEV).' : 'Machine-readable table of German commercial BESS grid-connection thresholds across VDE-AR-N 4105, VDE-AR-N 4110, central zNAS (> 30 kVA), CT metering (> 44 A), and plant certification (>= 135 kW / NELEV).',
+				'keywords'     => array( 'VDE-AR-N 4105', 'VDE-AR-N 4110', 'zNAS', 'Wandlermessung', 'NELEV', 'ZEREZ-ID', 'Germany C&I BESS' ),
+				'distribution' => array( OpenDatasetRegistry::VDE_THRESHOLDS_CSV ),
+			),
+			'de-at-ch-dk-compliance-boundaries' => array(
+				'name'         => $de ? 'DE / AT / CH / DK Netzanschlussregeln & EU-KN-2026 / ADR-Klassifizierung (CSV)' : 'DE / AT / CH / DK Grid Rules & EU CN 2026 / ADR BESS Classification Dataset (CSV)',
+				'description'  => $de ? 'Offene CSV-Tabellen zu den nationalen Netzanschluss-Regelwerken in Deutschland, Österreich, der Schweiz und Dänemark sowie zu EU-KN-2026-Warennummern und ADR UN 3480 / 3481 für BESS-Komponenten.' : 'Open CSV tables comparing national grid-connection frameworks across Germany, Austria, Switzerland, and Denmark alongside EU CN 2026 customs codes and ADR UN 3480 / 3481 classifications for BESS hardware.',
+				'keywords'     => array( 'TOR Erzeuger', 'OVE R 25', 'VSE NA/EEA-NE7', 'Energinet GPD Positivliste', 'EU CN 2026', 'ADR UN 3480', 'ADR UN 3481', 'C&I BESS' ),
+				'distribution' => array( OpenDatasetRegistry::COUNTRY_RULES_CSV, OpenDatasetRegistry::CN2026_ADR_CSV ),
+			),
+			default => null,
+		};
+		if ( null === $spec ) {
+			return array();
+		}
+		$node = array(
+			'@type'               => 'Dataset',
+			'@id'                 => $url . '#dataset',
+			'name'                => $spec['name'],
+			'url'                 => $url,
+			'description'         => $spec['description'],
+			'inLanguage'          => $lang,
+			'isAccessibleForFree' => true,
+			'license'             => OpenDatasetRegistry::LICENSE_URL,
+			'spatialCoverage'     => OpenDatasetRegistry::SPATIAL_COVERAGE,
+			'keywords'            => $spec['keywords'],
+			'dateModified'        => OpenDatasetRegistry::LAST_MODIFIED,
+			'creator'             => self::dataset_creator(),
+			'distribution'        => array_map( OpenDatasetRegistry::distribution( ... ), $spec['distribution'] ),
+		);
+		if ( isset( $spec['sameAs'] ) ) {
+			$node['sameAs'] = $spec['sameAs'];
+		}
+		return $node;
 	}
 
 	/**

@@ -1,0 +1,7 @@
+equipment_class,eu_cn_2026_hs_code,adr_transport_status,engineering_note,reference_url
+mppt_hybrid_and_pv_inverters,"8504 40 84","Non-dangerous goods","Verify gross freight weight and pallet dimensions from OEM packing list","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"
+lfp_battery_modules_and_racks,"8507 60 00","UN 3480 Class 9 (no packing group)","Separate lithium-ion battery shipment; confirm ADR P903 packaging requirements","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"
+all_in_one_ci_storage_cabinets,"8507 60 00 (verify presented configuration)","UN 3481 (with/in equipment) or UN 3480 (separate) Class 9","Assess presented assembly configuration; confirm separate PCS classification if shipped apart","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"
+hv_battery_control_top_unit_no_cells,"8507 90 80 or 8537 10 98","Non-dangerous goods","Contains no lithium cells; do not declare under UN 3480","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"
+sts_ats_switchgear_and_ac_ev_chargers,"8537 10 98","Non-dangerous goods","AC switching/control hardware without DC power conversion","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"
+three_phase_energy_meters_and_ct_kits,"9028 30 19","Non-dangerous goods","Polyphase AC energy meters; bundled CT kit follows meter classification under GRI 3(b)","https://de-linker.com/eu-grid-compliance/de-at-ch-dk-boundaries/"

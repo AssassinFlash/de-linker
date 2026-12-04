@@ -23,12 +23,12 @@ final class ToolkitRegistryTest extends TestCase {
 	public function test_approved_editions_match_original_bytes(): void {
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
 		$approved = array(
-			'linker-b2b-storage-inverter-comparison-2026-en.pdf' => array( 1856569, '45edccfcc550a00652d716b0b17000059c3d5bf681fc292187fa8e8237cf2ce4', 'en' ),
-			'linker-gewerbe-heimspeicher-vergleich-2026-de.pdf' => array( 1860444, 'c9b5761fe8fc06c8b0acf95333d4aedc23d3cb85d570baae4d1e2d7985bced8c', 'de-DE' ),
-			'linker-inverter-battery-compatibility-list-2026-11-en.pdf' => array( 362635, 'a60abc4c091c9326ad2f8ec3e4ae72cc3c2d392345861d5682e136241dfb7fc9', 'en' ),
-			'linker-speicher-freigabeliste-kompatibilitaet-2026-11-de.pdf' => array( 367300, 'dcad7e2a35c3a41ebdd4881dd7d72c8221279f3cd7cd285a0df15348ac57080f', 'de-DE' ),
-			'linker-ci-storage-project-intake-sheet-en.pdf' => array( 326737, '4631d8ec3b9388c465275c6663f358ee4aa2d2a04b94c1cff6216293e8b5b0d7', 'en' ),
-			'linker-projekterfassungsbogen-gewerbespeicher-de.pdf' => array( 334050, '2d61b49c0908fe0b122ccaff4c8290bcb205065d569b06a4d99f492b223581d3', 'de-DE' ),
+			'linker-b2b-storage-inverter-comparison-2026-en.pdf' => array( 1867569, '1e858e28cdd913618fb9784e674596f557e9a216fdf5a63c53bb2b99359be107', 'en' ),
+			'linker-gewerbe-heimspeicher-vergleich-2026-de.pdf' => array( 1871424, '4c41bc2b56908ce6354513dc86c7e398b684ce00c001ab0bec61eec300bd955a', 'de-DE' ),
+			'linker-inverter-battery-compatibility-list-2026-11-en.pdf' => array( 363845, '4cf17aafaca34d96b3c79d64bafbd85989ea722d149c36f9d819d00257ceceef', 'en' ),
+			'linker-speicher-freigabeliste-kompatibilitaet-2026-11-de.pdf' => array( 368495, '468fb3aea27aef4c31fd7d3c3973d15c51c3939cc1620892fd1021f96ab47f36', 'de-DE' ),
+			'linker-ci-storage-project-intake-sheet-en.pdf' => array( 328119, 'fd89a9d23609487e6c30441350c97a89359e72cd734d096ef5f5f8a71bffa22a', 'en' ),
+			'linker-projekterfassungsbogen-gewerbespeicher-de.pdf' => array( 335371, '46c62957f139a920ef847b18eef76880ddd2712be164b37b407003010c035275', 'de-DE' ),
 			'linker-load-profile-template-15min-en.csv' => array( 5067, 'ab90f6dd1d70da533780906d91cdfb01360a87a02fae05c37aa8700e3fe21d4b', 'en' ),
 			'linker-vorlage-lastgang-15min-de.csv'      => array( 5226, '67fd9931c1890004c1cacf602ce7f587dafb59dc36e2a2abeec54b342314f29c', 'de-DE' ),
 		);

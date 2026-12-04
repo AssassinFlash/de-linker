@@ -85,6 +85,14 @@ final class AgentMarkdownTest extends TestCase {
 		$this->assertSame( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $mcp['servers'][1]['url'] );
 		$this->assertSame( 'streamable-http', $mcp['servers'][1]['transport'] );
 		$this->assertSame( $mcp, $markdown->mcp_card( $mcp ) );
+		$api  = array(
+			'name'     => 'api-catalog',
+			'uri'      => 'https://linker.test/.well-known/api-catalog',
+			'mimeType' => 'application/json',
+		);
+		$card = $markdown->mcp_card( array( 'resources' => array( $api ) ) );
+		$this->assertSame( array( 'api-catalog', 'llms-full', 'engineering-feed' ), array_column( $card['resources'], 'name' ) );
+		$this->assertSame( 'application/linkset+json', $card['resources'][0]['mimeType'] );
 	}
 
 	/** Both planner URLs use the live guide, including its GFM sizing table. */
@@ -126,5 +134,164 @@ final class AgentMarkdownTest extends TestCase {
 		$this->assertStringContainsString( '- **Strom**: 10 A', $text );
 		$this->assertStringContainsString( '[Alpha](/a/) [Beta](/b/)', $text );
 		$this->assertDoesNotMatchRegularExpression( '/PRIVATE|HIDDEN|linker_create|lc_if/', $text );
+	}
+
+	/** Canonical site origin used by absolute links and machine-readable documents. */
+	private function site_root(): void {
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
+		WP_Mock::userFunction( 'trailingslashit' )->andReturnUsing( static fn( string $url ): string => rtrim( $url, '/' ) . '/' );
+	}
+
+	/** Frozen destinations and their wrappers disappear from rendered HTML and native Markdown. */
+	public function test_html_to_markdown_strips_frozen_en_and_de_links_without_empty_wrappers(): void {
+		$this->site_root();
+		WP_Mock::userFunction( 'strip_shortcodes', array( 'return_arg' => 0 ) );
+		WP_Mock::userFunction( 'esc_url_raw', array( 'return_arg' => 0 ) );
+		$markdown = new AgentMarkdown();
+		$frozen   = array( '/solution-configurator/?compare=preliminary', '/de/loesungskonfigurator/', '/genie/', '/de/genie/', 'https://linker.test/my-account/register/', '//linker.test/genie/', 'https://linker.test/de/mein-konto/registrieren/', '/cart/', '/de/loesungsentwurf/' );
+		$public   = array( '/contact/', 'https://wa.me/8613312892178', 'mailto:sales@de-linker.com', '/eu-grid-compliance/', 'https://other.test/my-account/', 'https://linker.test/contact/?topic=/genie/' );
+		$html     = '';
+		foreach ( $frozen as $url ) {
+			$html .= '<h2><a href="' . $url . '">Frozen</a></h2><ul><li><strong><a href="' . $url . '">Frozen</a></strong></li></ul>';
+		}
+		foreach ( $public as $url ) {
+			$html .= '<li><a href="' . $url . '">Public</a></li>';
+		}
+		$result = $markdown->html_to_markdown( null, $html );
+		$this->assertDoesNotMatchRegularExpression( '/Frozen|^\s*#|^\s*-\s*$|\*{4}/m', $result );
+		foreach ( $public as $url ) {
+			$this->assertStringContainsString( '- [Public](' . $url . ')', $result );
+		}
+
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'pll_home_url' )->andReturn( 'https://linker.test/' );
+		$source = "> URL: https://linker.test/genie/\n\n- [Frozen](/genie/)\n- [Public](/contact/)";
+		$this->assertSame( "> URL: https://linker.test/genie/\n\n- [Public](/contact/)\n", $markdown->home_markdown_body( $source ) );
+	}
+
+	/** The REST root retains native metadata and its response object. */
+	public function test_rest_index_description_uses_pure_b2b_copy(): void {
+		$native   = new \WP_REST_Response(
+			array(
+				'name'        => 'Linker',
+				'description' => 'Residential and C&amp;I',
+			)
+		);
+		$filtered = ( new AgentMarkdown() )->rest_index_description( $native );
+		$this->assertSame( $native, $filtered );
+		$this->assertSame(
+			array(
+				'name'        => 'Linker',
+				'description' => AgentMarkdown::B2B_DISCOVERY_DESCRIPTION,
+			),
+			$native->get_data()
+		);
+	}
+
+	/** TDMRep, ARD and RFC 9727 expose the B2B engineering resources in their native formats. */
+	public function test_well_known_payloads_match_w3c_tdmrep_ard_and_rfc9727(): void {
+		$this->site_root();
+		WP_Mock::userFunction( 'rest_url' )->andReturnUsing( static fn( string $path = '' ): string => 'https://linker.test/wp-json/' . $path );
+		$markdown = new AgentMarkdown();
+		$this->assertSame(
+			array(
+				array(
+					'location'        => '/',
+					'tdm-reservation' => 0,
+				),
+			),
+			$markdown->tdmrep_payload()
+		);
+		$ard = $markdown->ard_payload();
+		$this->assertSame( '1.0', $ard['specVersion'] );
+		$this->assertSame( 'Linker Technology GmbH', $ard['host']['displayName'] );
+		$this->assertSame(
+			array( AgentMarkdown::PUBLIC_MCP_ENDPOINT, 'https://linker.test/.well-known/mcp.json', 'https://linker.test/.well-known/agent-card.json', 'https://linker.test/.well-known/agent-skills/index.json', 'https://linker.test/wp-json/linker/v1/engineering-feed' ),
+			array_column( $ard['entries'], 'url' )
+		);
+		foreach ( $ard['entries'] as $entry ) {
+			$this->assertMatchesRegularExpression( '~^urn:air:de-linker\.com:[a-zA-Z0-9._:/-]+$~', $entry['identifier'] );
+			$this->assertArrayNotHasKey( 'data', $entry );
+			$this->assertGreaterThanOrEqual( 2, count( $entry['representativeQueries'] ) );
+			$this->assertLessThanOrEqual( 5, count( $entry['representativeQueries'] ) );
+		}
+		$this->assertDoesNotMatchRegularExpression( '~configurator|genie|residential~i', (string) json_encode( $ard ) );
+		$links = $markdown->api_catalog_payload()['linkset'];
+		$this->assertSame( 'https://linker.test/wp-json/linker/v1/engineering-feed', $links[0]['anchor'] );
+		$this->assertSame( 'https://linker.test/wp-json/', $links[1]['service-desc'][0]['href'] );
+		$this->assertSame( 'https://linker.test/llms.txt', $links[0]['service-doc'][0]['href'] );
+	}
+
+	/**
+	 * Discovery stays available on utility pages. Only public pages advertise a Markdown rendition.
+	 *
+	 * @dataProvider discovery_views
+	 * @param string $view Current WordPress view.
+	 */
+	public function test_print_discovery_links_mirrors_describedby_ard_and_markdown_alternate( string $view ): void {
+		$this->site_root();
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		WP_Mock::userFunction( 'is_feed' )->andReturn( false );
+		WP_Mock::userFunction( 'is_404' )->andReturn( '404' === $view );
+		WP_Mock::userFunction( 'is_search' )->andReturn( 'search' === $view );
+		WP_Mock::userFunction( 'is_tax' )->andReturn( false );
+		WP_Mock::userFunction( 'is_post_type_archive' )->andReturn( false );
+		WP_Mock::userFunction( 'is_category' )->andReturn( false );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( 'home-de' === $view );
+		WP_Mock::userFunction( 'is_home' )->andReturn( false );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'de' );
+		WP_Mock::userFunction( 'pll_home_url' )->with( 'de' )->andReturn( 'https://linker.test/de/' );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn(
+			new \WP_Post(
+				(object) array(
+					'ID'        => 42,
+					'post_type' => 'page',
+				)
+			)
+		);
+		WP_Mock::userFunction( 'pll_get_post' )->andReturn( 42 );
+		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_cart_page_id' )->andReturn( 'excluded' === $view ? 42 : 50 );
+		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_checkout_page_id' )->andReturn( 51 );
+		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_myaccount_page_id' )->andReturn( 52 );
+		WP_Mock::userFunction( 'is_singular' )->andReturnUsing( static fn( $types ): bool => in_array( 'page', (array) $types, true ) );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 42 );
+		WP_Mock::userFunction( 'get_permalink' )->with( 42 )->andReturn( 'https://linker.test/eu-grid-compliance/' );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( $key, $value, $url ) => $url . '?' . $key . '=' . $value );
+		WP_Mock::userFunction( 'esc_url', array( 'return_arg' => 0 ) );
+		WP_Mock::userFunction( 'esc_url_raw', array( 'return_arg' => 0 ) );
+		$markdown = new AgentMarkdown();
+		ob_start();
+		$markdown->print_discovery_links();
+		$head = (string) ob_get_clean();
+		$this->assertStringContainsString( '<link rel="describedby" type="text/plain" href="https://linker.test/llms.txt"', $head );
+		$this->assertStringContainsString( '<link rel="ard" type="application/json" href="https://linker.test/.well-known/ard.json"', $head );
+		$path      = 'home-de' === $view ? 'de/' : 'eu-grid-compliance/';
+		$alternate = 'https://linker.test/' . $path . '?format=md';
+		$native    = '<' . $alternate . '>; rel="alternate"; type="text/markdown"';
+		$ard       = '<https://linker.test/.well-known/ard.json>; rel="ard"';
+		$links     = $markdown->archive_links( array( $native ) );
+		if ( 'guide' === $view || 'home-de' === $view ) {
+			$this->assertStringContainsString( '<link rel="alternate" type="text/markdown" href="' . $alternate . '"', $head );
+			$this->assertSame( array( $native, $ard ), $links );
+		} else {
+			$this->assertStringNotContainsString( 'rel="alternate"', $head );
+			$this->assertSame( array( $ard ), $links );
+		}
+		$this->assertSame( $links, $markdown->archive_links( $links ) );
+	}
+
+	/**
+	 * Public and excluded WordPress views.
+	 *
+	 * @return array<string,array{string}>
+	 */
+	public static function discovery_views(): array {
+		return array(
+			'compliance guide' => array( 'guide' ),
+			'German home'      => array( 'home-de' ),
+			'not found'        => array( '404' ),
+			'search results'   => array( 'search' ),
+			'transaction page' => array( 'excluded' ),
+		);
 	}
 }

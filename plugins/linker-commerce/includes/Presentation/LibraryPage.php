@@ -11,6 +11,7 @@ namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Products\DocumentLibrary;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\OpenDatasetRegistry;
 use Linker\Commerce\Products\ToolkitRegistry;
 use Linker\Commerce\Products\TradeRules;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
@@ -653,6 +654,11 @@ final class LibraryPage {
 			'url'                 => $url,
 			'description'         => sprintf( /* translators: %d: number of manufacturer documents. */ __( '%d manufacturer datasheets, installation manuals, VDE grid-connection certificates, and inverter-battery compatibility lists hosted by Linker.', 'linker-commerce' ), $model['document_total'] ),
 			'isAccessibleForFree' => true,
+			'inLanguage'          => $this->german() ? 'de' : 'en',
+			'license'             => OpenDatasetRegistry::LICENSE_URL,
+			'spatialCoverage'     => OpenDatasetRegistry::SPATIAL_COVERAGE,
+			'keywords'            => array( 'BESS Datasheets', 'VDE-AR-N 4105 Certificates', 'VDE-AR-N 4110 Certificates', 'ZEREZ-ID', 'Inverter Manuals', 'Inverter-Battery Compatibility' ),
+			'dateModified'        => OpenDatasetRegistry::modified_date( $page ),
 			'creator'             => array(
 				'@type' => 'Organization',
 				'@id'   => $publisher['@id'],
@@ -660,9 +666,8 @@ final class LibraryPage {
 				'url'   => PageUrls::root(),
 			),
 			'distribution'        => array(
-				'@type'          => 'DataDownload',
-				'contentUrl'     => PageUrls::root() . 'pdf-sitemap1.xml',
-				'encodingFormat' => 'application/xml',
+				OpenDatasetRegistry::distribution( OpenDatasetRegistry::DOCUMENTS_CSV ),
+				OpenDatasetRegistry::distribution( OpenDatasetRegistry::COMPATIBILITY_CSV ),
 			),
 		);
 		$catalog   = array(
