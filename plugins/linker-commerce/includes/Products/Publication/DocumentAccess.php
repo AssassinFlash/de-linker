@@ -167,7 +167,7 @@ final class DocumentAccess {
 		$name                           = preg_replace( '/[^A-Za-z0-9._-]+/', '-', pathinfo( $file['path'], PATHINFO_FILENAME ) );
 		$name                           = trim( (string) $name, '.-' );
 		$headers['Content-Disposition'] = 'inline; filename="' . ( '' !== $name ? $name : 'document' ) . '.pdf"';
-		$headers['X-Robots-Tag']        = 'index, follow';
+		$headers['X-Robots-Tag']        = 'noindex, follow, noarchive';
 		$headers['Link']                = '<' . $file['url'] . '>; rel="canonical"';
 		$length                         = $end - $start + 1;
 		$headers['Content-Length']      = (string) $length;
