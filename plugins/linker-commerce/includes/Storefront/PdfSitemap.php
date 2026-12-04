@@ -1,6 +1,6 @@
 <?php
 /**
- * Public PDF sitemap for the engineering toolkit and current product documents.
+ * Public PDF sitemap for Linker's original engineering toolkit.
  *
  * @package Linker\Commerce
  */
@@ -10,13 +10,10 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\PageUrls;
-use Linker\Commerce\Products\EngineeringReference;
-use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\Publication\DocumentCache;
-use Linker\Commerce\Products\Publication\DocumentFiles;
 use Linker\Commerce\Products\ToolkitRegistry;
 
-/** Enumerate primary document URLs currently associated with sale products. */
+/** Publish the canonical engineering toolkit PDF URLs. */
 final class PdfSitemap {
 	public const NAME = 'pdf-sitemap1.xml';
 
@@ -25,21 +22,11 @@ final class PdfSitemap {
 		add_filter( 'do_parse_request', array( $this, 'serve' ), 1 );
 	}
 
-	/** Toolkit editions first, then unique OEM URLs in canonical order.
+	/** Original Linker engineering toolkit PDFs in registry order.
 	 *
 	 * @return list<array{loc:string,lastmod:string}>
 	 */
 	public function entries(): array {
-		$manifest = Publication::library_read();
-		$allowed  = array();
-		foreach ( $manifest['products'] as $product ) {
-			if ( empty( $product['published_locale_ids'] ) || EngineeringReference::is_reference( $product['product_id'] ) ) {
-				continue;
-			}
-			foreach ( $product['documents'] as $id ) {
-				$allowed[ $id ] = true;
-			}
-		}
 		$entries = array();
 		foreach ( ToolkitRegistry::pdfs() as $asset ) {
 			$entries[] = array(
@@ -47,29 +34,7 @@ final class PdfSitemap {
 				'lastmod' => $asset['lastmod'],
 			);
 		}
-		$oem = array();
-		DocumentFiles::begin_read( true, true );
-		try {
-			foreach ( $manifest['documents'] as $document ) {
-				if ( ! isset( $allowed[ $document['document_id'] ] ) ) {
-					continue;
-				}
-				$file = DocumentFiles::resolve( $document['url'] );
-				if ( null === $file ) {
-					continue;
-				}
-				$id                  = attachment_url_to_postid( $file['url'] );
-				$date                = $id ? get_post_datetime( $id, 'modified', 'gmt' ) : false;
-				$oem[ $file['url'] ] = array(
-					'loc'     => $file['url'],
-					'lastmod' => gmdate( DATE_ATOM, $date ? $date->getTimestamp() : (int) filemtime( $file['path'] ) ),
-				);
-			}
-		} finally {
-			DocumentFiles::end_read();
-		}
-		ksort( $oem, SORT_STRING );
-		return array_merge( $entries, array_values( $oem ) );
+		return $entries;
 	}
 
 	/** Modification date of the most recent listed document. */
@@ -112,7 +77,7 @@ final class PdfSitemap {
 		header( 'Content-Type: application/xml; charset=UTF-8' );
 		header( 'X-Robots-Tag: noindex, follow' );
 		header( 'Cache-Control: public, max-age=900, stale-while-revalidate=300' );
-		DocumentCache::allow( array( 'LK.pdf.sitemap', 'LK.pdf', 'LK.toolkit', 'PT.product' ), 15 * MINUTE_IN_SECONDS );
+		DocumentCache::allow( array( 'LK.pdf.sitemap', 'LK.toolkit' ), 15 * MINUTE_IN_SECONDS );
 		if ( 'GET' === $method ) {
 			echo $xml; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Document URLs and dates are XML-escaped when assembled.
 		}
