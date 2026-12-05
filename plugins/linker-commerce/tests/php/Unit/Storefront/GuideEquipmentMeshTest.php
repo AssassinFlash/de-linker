@@ -22,10 +22,10 @@ use WP_Term;
  * @covers \Linker\Commerce\Storefront\GuideEquipmentMesh
  */
 final class GuideEquipmentMeshTest extends TestCase {
-	/** Resolve each language edition of all eleven journal entries. */
+	/** Resolve the local references for every journal entry in each language. */
 	public function test_bilingual_technical_guides_reference_local_pages(): void {
 		$entries = GuideEquipmentMesh::entries();
-		self::assertCount( 11, $entries );
+		self::assertCount( 13, $entries );
 		$schema = new PageSchema();
 		$this->plain_text();
 		WP_Mock::userFunction( 'get_userdata' )->andReturn( false );
@@ -42,12 +42,14 @@ final class GuideEquipmentMeshTest extends TestCase {
 			'eu-grid-compliance/enwg-14a-solarspitzengesetz' => 12,
 			'eu-grid-compliance/zerez-id-nelev'        => 13,
 			'inverter-battery-compatibility/pylontech' => 14,
+			'solution/commercial-storage'              => 15,
 		);
 		foreach ( $reference_ids as $path => $id ) {
 			WP_Mock::userFunction( 'get_page_by_path' )->with( $path )->andReturn( new WP_Post( (object) array( 'ID' => $id ) ) );
 		}
 		$this->mock_journal( $entries );
-		$count = 0;
+		$commercial_guides = array( 'ci-storage-peak-shaving-backup-scalability', 'hybrid-inverter-vs-ac-coupled-storage', 'grid-tie-solar-inverter-guide', 'solar-panels-without-battery' );
+		$count             = 0;
 		foreach ( array( 'en', 'de' ) as $lang ) {
 			WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang )->byDefault();
 			foreach ( array_keys( $entries ) as $i => $slug ) {
@@ -62,6 +64,8 @@ final class GuideEquipmentMeshTest extends TestCase {
 				$offset = 'de' === $lang ? 100 : 0;
 				$pylon  = 'href="https://linker.test/' . ( 14 + $offset ) . '/"';
 				self::assertSame( in_array( 'pylontech', $entries[ $slug ]['brands'], true ), str_contains( $html, $pylon ) );
+				$solution = '<a href="https://linker.test/' . ( 15 + $offset ) . '/">' . ( 'de' === $lang ? 'Gewerbespeicher' : 'Commercial & Industrial Storage' ) . '</a>';
+				self::assertSame( in_array( $slug, $commercial_guides, true ), str_contains( $html, $solution ), $slug );
 				if ( $entries[ $slug ]['technical'] ) {
 					self::assertMatchesRegularExpression( '#href="https://linker.test/' . ( 'de' === $lang ? '1' : '' ) . '1[123]/"#', $html );
 				}
@@ -77,7 +81,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 				self::assertSame( 'https://linker.test/' . ( 'en' === $lang ? 100 : 200 ) . '/', $node['mentions'][0]['url'] );
 			}
 		}
-		self::assertSame( 20, $count );
+		self::assertSame( 24, $count );
 	}
 
 	/** Product and brand recommendations keep their technical card counts. */

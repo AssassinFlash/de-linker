@@ -16,6 +16,13 @@ use WP_Term;
 
 /** Resolve the editorial guide selection against published posts, terms and Woo models. */
 final class GuideEquipmentMesh {
+	private const SOLUTION_LABELS = array(
+		'solution/commercial-storage' => array(
+			'en' => 'Commercial & Industrial Storage',
+			'de' => 'Gewerbespeicher',
+		),
+	);
+
 	private const MATRIX_GUIDES = array(
 		'installer-checklist-inverter-battery-pairing',
 		'hybrid-inverter-vs-ac-coupled-storage',
@@ -25,7 +32,7 @@ final class GuideEquipmentMesh {
 
 	/** Canonical mappings for the journal.
 	 *
-	 * @return array<string,array{technical:bool,categories:list<string>,brands:list<string>,topics:list<string>,skus:list<string>,matrix:bool,compliance:list<string>}>
+	 * @return array<string,array{technical:bool,categories:list<string>,solutions?:list<string>,brands:list<string>,topics:list<string>,skus:list<string>,matrix:bool,compliance:list<string>}>
 	 */
 	public static function entries(): array {
 		static $entries = null;
@@ -72,6 +79,15 @@ final class GuideEquipmentMesh {
 			}
 		}
 		$references = ComplianceHubs::links( $entry['compliance'], $lang );
+		foreach ( $entry['solutions'] ?? array() as $solution_path ) {
+			$url = PageUrls::translated( $solution_path, $lang );
+			if ( '' !== $url ) {
+				$references[] = array(
+					'name' => self::SOLUTION_LABELS[ $solution_path ][ $lang ],
+					'url'  => $url,
+				);
+			}
+		}
 		if ( in_array( 'pylontech', $entry['brands'], true ) ) {
 			$url = BrandCompatibilityProfiles::url( 'pylontech', $lang );
 			if ( '' !== $url ) {

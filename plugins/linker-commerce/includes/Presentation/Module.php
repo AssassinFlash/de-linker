@@ -82,7 +82,7 @@ final class Module {
 	}
 
 	/**
-	 * Let LiteSpeed finish catalog reads before WordPress runs shutdown queries.
+	 * Let LiteSpeed finish public page reads before WordPress runs shutdown queries.
 	 *
 	 * @param string $rules WordPress front-controller rules.
 	 */
@@ -90,7 +90,9 @@ final class Module {
 		$reads = <<<'HTACCESS'
 <IfModule LiteSpeed>
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteRule ^(?:(?:inverter-battery-compatibility|de/wechselrichter-speicher-kompatibilitaet)(?:/(?:goodwe|saj|pylontech))?|solution/commercial-storage|de/loesung/gewerbespeicher)/?$ - [E=noabort:1]
+RewriteCond %{REQUEST_URI} !^/(?:wp-admin|wp-json|wp-content|wp-includes|wp-login\.php|wp-cron\.php|xmlrpc\.php|my-account|cart|contact|proforma-request|de/(?:mein-konto|loesungsentwurf|kontakt|proforma-anfrage))(?:/|$)
+RewriteCond %{QUERY_STRING} !(?:^|&)(?:rest_route|wc-ajax|wc-api|add-to-cart)=
+RewriteRule ^(?!.*\.(?i:php|css|m?js|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|pdf|csv|xml|txt|json|mp4|webm|vtt|zip)$) - [E=noabort:1]
 </IfModule>
 HTACCESS;
 		return str_replace( 'RewriteEngine On', "RewriteEngine On\n" . $reads, $rules );
