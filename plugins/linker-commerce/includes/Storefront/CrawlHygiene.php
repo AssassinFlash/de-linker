@@ -115,7 +115,8 @@ final class CrawlHygiene {
 		$audit      = array_merge(
 			array( 'User-agent: OpenSEO-Audit', 'User-agent: AhrefsBot', 'User-agent: AhrefsSiteAudit', 'User-agent: SemrushBot', 'User-agent: MJ12bot', 'User-agent: DotBot' ),
 			array_unique( array_merge( $rules, $site_rules ) ),
-			self::parameter_rules( array( 'application', 'anwendung', 'brand', 'marke', 'phase', 'stromart', 'power', 'leistung', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'ids', 'step' ) )
+			self::parameter_rules( array( 'application', 'anwendung', 'brand', 'marke', 'phase', 'stromart', 'power', 'leistung', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'ids', 'step' ) ),
+			array( 'Crawl-delay: 2' )
 		);
 		$block      = implode( "\n", $audit );
 		return str_contains( $text, $block ) ? $text : rtrim( $text ) . "\n\n" . $block . "\n";

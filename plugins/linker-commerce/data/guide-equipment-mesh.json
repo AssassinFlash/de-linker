@@ -5,6 +5,9 @@
       "commercial-storage",
       "all-in-one-systems"
     ],
+    "solutions": [
+      "solution/commercial-storage"
+    ],
     "brands": [
       "goodwe",
       "pylontech",
@@ -35,6 +38,9 @@
     "categories": [
       "inverters",
       "commercial-storage"
+    ],
+    "solutions": [
+      "solution/commercial-storage"
     ],
     "brands": [
       "goodwe",
@@ -296,6 +302,68 @@
     "matrix": true,
     "compliance": [
       "zerez-id-nelev-4"
+    ]
+  },
+  "grid-tie-solar-inverter-guide": {
+    "technical": true,
+    "categories": [
+      "inverters",
+      "commercial-storage"
+    ],
+    "solutions": [
+      "solution/commercial-storage"
+    ],
+    "brands": [
+      "goodwe",
+      "saj",
+      "chint"
+    ],
+    "skus": [
+      "DLK-GOODWE-GW100KHT",
+      "DLK-GOODWE-GW120KHT",
+      "DLK-SAJ-H210KT3",
+      "DLK-GOODWE-GM330",
+      "DLK-CHINT-DTSU666"
+    ],
+    "topics": [
+      "Grid-tie inverters",
+      "String sizing"
+    ],
+    "matrix": true,
+    "compliance": [
+      "vde-ar-n-4105-vs-4110",
+      "zerez-id-nelev-4"
+    ]
+  },
+  "solar-panels-without-battery": {
+    "technical": true,
+    "categories": [
+      "inverters",
+      "commercial-storage"
+    ],
+    "solutions": [
+      "solution/commercial-storage"
+    ],
+    "brands": [
+      "goodwe",
+      "saj",
+      "chint"
+    ],
+    "skus": [
+      "DLK-GOODWE-GW100KHT",
+      "DLK-GOODWE-GW10KETAG20",
+      "DLK-SAJ-H210KT3",
+      "DLK-GOODWE-GM330",
+      "DLK-CHINT-DTSU666"
+    ],
+    "topics": [
+      "Battery-free PV",
+      "Smart meter BOM"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz",
+      "vde-ar-n-4105-vs-4110"
     ]
   }
 }

@@ -62,6 +62,8 @@ final class CrawlHygieneTest extends TestCase {
 		self::assertStringStartsWith( $special . "User-agent: *\n", $general );
 		self::assertStringEndsWith( "Allow: /wp-admin/admin-ajax.php\n\nSitemap: https://example.test/sitemaps.xml", $general );
 		self::assertStringStartsWith( "User-agent: AhrefsBot\nUser-agent: AhrefsSiteAudit\nUser-agent: SemrushBot\nUser-agent: MJ12bot\nUser-agent: DotBot\n", $audit );
+		self::assertStringNotContainsString( 'Crawl-delay', $general );
+		self::assertStringEndsWith( "Crawl-delay: 2\n", $audit );
 		self::assertStringNotContainsString( 'Googlebot', $audit );
 		self::assertStringNotContainsString( 'Bingbot', $audit );
 		self::assertSame( $robots, $policy->robots_txt( $robots, true ) );
