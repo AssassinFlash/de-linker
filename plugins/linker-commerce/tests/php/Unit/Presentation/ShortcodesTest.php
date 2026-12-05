@@ -85,6 +85,7 @@ final class ShortcodesTest extends TestCase {
 				)
 			);
 		}
+		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\CommercialUtilityRouting::class, 'inject' ), 9 );
 		$codes->register();
 
 		$this->assertConditionsMet();

@@ -123,6 +123,22 @@ body[data-page="commercial-storage"].cs-at-cover #tv-header-v2 .tv-header-cta{ba
 #tv-cs-page-v1 .lk-comp-callout-panel h3{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.35}
 #tv-cs-page-v1 .lk-comp-callout-panel p{margin:20px 0 25px;color:var(--cs-muted);font-size:13px;line-height:1.85}
 #tv-cs-page-v1 .lk-comp-callout-panel .lk-btn{width:100%}
+#tv-cs-page-v1 #utility-scale-routing{padding:clamp(32px,5vw,68px) 0}
+#tv-cs-page-v1 .lk-ci-utility-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px}
+#tv-cs-page-v1 .lk-ci-tier-card{min-width:0;padding:clamp(20px,3vw,40px);border-radius:18px;overflow-wrap:anywhere}
+#tv-cs-page-v1 .lk-ci-tier-card--current{border:1px solid var(--cs-line);background:#f3f6f1;color:var(--cs-ink)}
+#tv-cs-page-v1 .lk-ci-tier-card--utility{background:#0c2e1f;color:#fff}
+#tv-cs-page-v1 .lk-ci-tier-card .lk-pill-tag{margin-bottom:12px}
+#tv-cs-page-v1 .lk-ci-tier-card--utility .lk-pill-tag{color:#a1e8bc}
+#tv-cs-page-v1 .lk-ci-tier-card h2{color:inherit;font-size:clamp(22px,2.2vw,32px);font-weight:600;line-height:1.25;text-wrap:balance}
+#tv-cs-page-v1 .lk-ci-tier-card p{margin-top:14px;font-size:15px;line-height:1.65}
+#tv-cs-page-v1 .lk-ci-tier-card--utility p{color:#e3f1e8}
+#tv-cs-page-v1 .lk-ci-utility-cta{display:inline-flex;align-items:center;min-height:44px;max-width:100%;margin-top:20px;padding:10px 16px;border-radius:10px;background:#a1e8bc;color:#0c2e1f;font-weight:600;line-height:1.5}
+#tv-cs-page-v1 .lk-ci-utility-cta:hover{background:#c8f5d8}
+#tv-cs-page-v1 .lk-ci-utility-cta:focus-visible{outline-color:#fff}
+@media(max-width:900px){
+ #tv-cs-page-v1 .lk-ci-utility-split{grid-template-columns:minmax(0,1fr)}
+}
 /* Commercial project handoff, with all five stages in reading order. */
 #tv-cs-page-v1 #services{background:var(--lk-obsidian);color:#fff}
 #tv-cs-page-v1 .lk-project-journey{display:grid;grid-template-columns:minmax(0,.36fr) minmax(0,.64fr);gap:clamp(30px,5vw,76px);align-items:start}

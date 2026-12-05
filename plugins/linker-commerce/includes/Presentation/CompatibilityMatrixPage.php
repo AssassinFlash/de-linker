@@ -14,8 +14,10 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\OpenDatasetRegistry;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
+use Linker\Commerce\Products\ToolkitRegistry;
 use Linker\Commerce\Storefront\ProductView;
 
 /** Server-rendered compatibility reference in the current page language. */
@@ -145,6 +147,8 @@ final class CompatibilityMatrixPage {
 		$accessory_pairs        = array();
 		$accessory_declarations = 0;
 		$boundaries             = array();
+		$brand_releases         = array();
+		$brand_certificates     = array();
 		foreach ( $claims['pairs'] as $pair ) {
 			$i = $pair['inverter_product_id'];
 			$b = $pair['battery_product_id'];
@@ -169,6 +173,11 @@ final class CompatibilityMatrixPage {
 			};
 			if ( '' === $section || ! in_array( $pair['verdict'], array( 'released', 'released_with_accessory' ), true ) || array_diff( array_column( $pair['accessories'], 'product_id' ), array_keys( $products ) ) ) {
 				continue;
+			}
+			if ( '' === $brand ) {
+				foreach ( array_unique( array( strtolower( $inverter['brand'] ), strtolower( $battery['brand'] ) ) ) as $slug ) {
+					$brand_releases[ $slug ] = ( $brand_releases[ $slug ] ?? 0 ) + 1;
+				}
 			}
 			$key             = $i . ':' . $b;
 			$pairs[ $key ]   = true;
@@ -214,6 +223,9 @@ final class CompatibilityMatrixPage {
 			$standards = array();
 			$links     = array();
 			foreach ( $product['certificates'] as $pdf ) {
+				if ( '' === $brand ) {
+					$brand_certificates[ strtolower( $product['brand'] ) ][ $pdf['url'] ] = true;
+				}
 				$certificate_urls[ $pdf['url'] ] = true;
 				$standards                       = array_merge( $standards, $pdf['standards'] );
 				$links[]                         = self::sources( array( $pdf ), $documents );
@@ -223,12 +235,18 @@ final class CompatibilityMatrixPage {
 				$tables['grid-certificates'][ $series ][] = array( self::product_link( $product ), esc_html( implode( ' · ', array_filter( array( $product['category'], $product['rating'] ) ) ) ), esc_html( implode( ', ', array_unique( $standards ) ) ), self::drawer( __( 'Certificate PDFs', 'linker-commerce' ), implode( '', $links ), 'lk-matrix-certs' ) );
 			}
 		}
-		$kpis = array(
+		$kpis                           = array(
 			__( 'Release declarations', 'linker-commerce' ) => array_sum( array_map( 'count', $tables['residential-pairings'] ) ) + array_sum( array_map( 'count', $tables['commercial-pairings'] ) ),
 			__( 'Declarations requiring an accessory', 'linker-commerce' ) => $accessory_declarations,
 			__( 'System requirements', 'linker-commerce' ) => array_sum( array_map( 'count', $tables['system-requirements'] ) ),
 			__( 'Grid-code certificate PDFs', 'linker-commerce' ) => count( $certificate_urls ),
 		);
+		$headers                        = array(
+			'residential-pairings' => array( __( 'Inverter (power and phase)', 'linker-commerce' ), __( 'Compatible HV battery', 'linker-commerce' ), __( 'Release status', 'linker-commerce' ), __( 'Accessory and conditions', 'linker-commerce' ), __( 'Manufacturer document', 'linker-commerce' ) ),
+			'system-requirements'  => array( __( 'Inverter', 'linker-commerce' ), __( 'Accessory role', 'linker-commerce' ), __( 'Scope', 'linker-commerce' ), __( 'Accessory and conditions', 'linker-commerce' ), __( 'Manufacturer document', 'linker-commerce' ) ),
+			'grid-certificates'    => array( __( 'Brand and model', 'linker-commerce' ), __( 'Category and rating', 'linker-commerce' ), __( 'Verified standards', 'linker-commerce' ), __( 'Certificate PDFs', 'linker-commerce' ) ),
+		);
+		$headers['commercial-pairings'] = $headers['residential-pairings'];
 		if ( '' === $brand ) {
 			$html .= '<p>' . sprintf(
 				/* translators: 1: number of distinct model pairs, 2: number requiring an accessory. */
@@ -239,14 +257,17 @@ final class CompatibilityMatrixPage {
 			foreach ( $kpis as $label => $value ) {
 				$html .= '<div><dt>' . esc_html( $label ) . '</dt><dd>' . (int) $value . '</dd></div>';
 			}
-			$html .= '</dl></header>';
-			$html .= BrandCompatibilityProfiles::links();
-		} else {
-			$html = '';
-			foreach ( array_keys( $sections ) as $id ) {
-				if ( ! $tables[ $id ] && ( 'not-released-boundaries' !== $id || ! $boundaries ) ) {
-					unset( $sections[ $id ] );
-				}
+			$html       .= '</dl></header>';
+			$series_rows = $tables['commercial-pairings'] + $tables['residential-pairings'];
+			$featured    = array_column( array_slice( $series_rows, 0, 18 ), 0 );
+			return $html . self::hub( $headers['residential-pairings'], $featured, $brand_releases, $brand_certificates )
+				. self::faq_section() . BlogShortcodes::guide_links( GuideEquipmentMesh::for_matrix() ) . self::destinations() . '</div>';
+		}
+
+		$html = '';
+		foreach ( array_keys( $sections ) as $id ) {
+			if ( ! $tables[ $id ] && ( 'not-released-boundaries' !== $id || ! $boundaries ) ) {
+				unset( $sections[ $id ] );
 			}
 		}
 		$html     .= '<nav class="lk-matrix-anchors" aria-label="' . esc_attr__( 'On this page', 'linker-commerce' ) . '">';
@@ -255,15 +276,9 @@ final class CompatibilityMatrixPage {
 			$html .= '<a href="' . esc_url( $permalink . '#' . $id ) . '">' . esc_html( $label ) . '</a>';
 		}
 		$html .= '</nav>';
-		if ( ! $sections && '' !== $brand ) {
+		if ( ! $sections ) {
 			$html = '';
 		}
-		$headers                        = array(
-			'residential-pairings' => array( __( 'Inverter (power and phase)', 'linker-commerce' ), __( 'Compatible HV battery', 'linker-commerce' ), __( 'Release status', 'linker-commerce' ), __( 'Accessory and conditions', 'linker-commerce' ), __( 'Manufacturer document', 'linker-commerce' ) ),
-			'system-requirements'  => array( __( 'Inverter', 'linker-commerce' ), __( 'Accessory role', 'linker-commerce' ), __( 'Scope', 'linker-commerce' ), __( 'Accessory and conditions', 'linker-commerce' ), __( 'Manufacturer document', 'linker-commerce' ) ),
-			'grid-certificates'    => array( __( 'Brand and model', 'linker-commerce' ), __( 'Category and rating', 'linker-commerce' ), __( 'Verified standards', 'linker-commerce' ), __( 'Certificate PDFs', 'linker-commerce' ) ),
-		);
-		$headers['commercial-pairings'] = $headers['residential-pairings'];
 		foreach ( $sections as $id => $label ) {
 			$html        .= '<section id="' . esc_attr( $id ) . '"><h2>' . esc_html( $label ) . '</h2>';
 			$is_boundary  = 'not-released-boundaries' === $id;
@@ -287,12 +302,33 @@ final class CompatibilityMatrixPage {
 			}
 			$html .= '</section>';
 		}
-		if ( '' !== $brand ) {
-			return BrandCompatibilityPage::render( $brand, $products, $documents, $kpis, $html );
-		}
-		return $html . self::faq_section() . BlogShortcodes::guide_links( GuideEquipmentMesh::for_matrix() ) . self::destinations() . '</div>';
+		return BrandCompatibilityPage::render( $brand, $products, $documents, $kpis, $html );
 	}
 
+	/**
+	 * Manufacturer entry points and one released pairing per inverter series.
+	 *
+	 * @param array<int,string>                $columns Pairing table headings.
+	 * @param array<int,list<string>>          $featured Escaped representative rows.
+	 * @param array<string,int>                $brand_releases Declarations involving each manufacturer.
+	 * @param array<string,array<string,bool>> $brand_certificates Distinct certificate URLs by manufacturer.
+	 */
+	private static function hub( array $columns, array $featured, array $brand_releases, array $brand_certificates ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- The hub template prints the per-brand counts.
+		$de             = Materials::is_de();
+		$labels         = array(
+			'manufacturer-matrices' => __( 'Compatibility by manufacturer', 'linker-commerce' ),
+			'featured-pairings'     => $de ? 'Ausgewählte Modellkombinationen' : 'Featured inverter and battery pairings',
+			'compatibility-toolkit' => $de ? 'Freigabeliste und Datensatz' : 'Compatibility list and dataset',
+			'faq'                   => __( 'Buyer Q&A', 'linker-commerce' ),
+		);
+		$permalink      = (string) get_permalink();
+		$pdf            = ToolkitRegistry::find_by_filename( $de ? 'linker-speicher-freigabeliste-kompatibilitaet-2026-11-de.pdf' : 'linker-inverter-battery-compatibility-list-2026-11-en.pdf' );
+		$csv_url        = OpenDatasetRegistry::url( OpenDatasetRegistry::COMPATIBILITY_CSV );
+		$featured_table = self::table( $labels['featured-pairings'], $columns, $featured );
+		ob_start();
+		require dirname( __DIR__, 2 ) . '/templates/compatibility/hub.php';
+		return (string) ob_get_clean();
+	}
 
 	/**
 	 * Buyer questions shared by the parent matrix and its FAQPage.

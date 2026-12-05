@@ -220,3 +220,51 @@
 	#linker-compatibility-matrix:not(.lk-brand-compat) .lk-matrix-kpis > div:nth-child(odd) { border-inline-start: 0; }
 	#linker-compatibility-matrix:not(.lk-brand-compat) .lk-matrix-kpis > div:nth-child(n + 3) { border-top: 1px solid var(--lk-hairline-dark); }
 }
+
+.lk-matrix-brand-hubs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lk-matrix-brand-hubs > h2 { grid-column: 1 / -1; margin: 0; }
+.lk-matrix-brand-card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 16px;
+	padding: clamp(18px, 2vw, 28px);
+	border: 1px solid var(--proto-color-line);
+	border-radius: 16px;
+	background: #f5f8f6;
+}
+.lk-matrix-brand-card h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0; font-size: var(--proto-size-xl); }
+.lk-matrix-brand-card h3 img { width: auto; height: 28px; filter: brightness(0); }
+.lk-matrix-brand-card p, .lk-matrix-brand-card dl { margin: 0; }
+.lk-matrix-brand-card dl { width: 100%; font-size: var(--proto-size-sm); }
+.lk-matrix-brand-card dl div { display: flex; justify-content: space-between; gap: 12px; padding-block: 4px; }
+.lk-matrix-brand-card dd { margin: 0; font-weight: 700; }
+.lk-matrix-brand-card .lk-matrix-brand-cta, .lk-matrix-toolkit-strip a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 8px 16px;
+	border-radius: 10px;
+	font-weight: 650;
+	text-decoration: none;
+}
+.lk-matrix-brand-card .lk-matrix-brand-cta { margin-top: auto; background: #15352b; color: #fff; }
+.lk-matrix-brand-card .lk-matrix-brand-cta:hover { background: #21513e; color: #fff; }
+.lk-matrix-toolkit-strip {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 16px;
+	padding: clamp(18px, 2.5vw, 32px);
+	border-radius: 16px;
+	background: #15352b;
+}
+.lk-matrix .lk-matrix-toolkit-strip h2 { margin: 0; color: #fff; }
+.lk-matrix-toolkit-strip > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.lk-matrix-toolkit-strip a { background: #fff; color: #15352b; }
+@media (max-width: 48rem) {
+	.lk-matrix-brand-hubs, .lk-matrix-toolkit-strip { grid-template-columns: minmax(0, 1fr); }
+	.lk-matrix-toolkit-strip > div { display: grid; }
+}
