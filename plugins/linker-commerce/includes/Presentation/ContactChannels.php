@@ -74,6 +74,15 @@ final class ContactChannels {
 	public const DIRECTORY_HUGGINGFACE = 'https://huggingface.co/Linker-Technology-GmbH';
 	public const DIRECTORY_ISSUU       = 'https://issuu.com/linker-technology-gmbh';
 
+	public const DIRECTORY_READTHEDOCS      = 'https://eu-ci-bess-grid-reference.readthedocs.io/en/latest/';
+	public const DIRECTORY_CONTEXT7         = 'https://context7.com/linker-technology-gmbh/eu-ci-bess-grid-reference';
+	public const DIRECTORY_GITLAB           = 'https://gitlab.com/linker-technology-gmbh';
+	public const DIRECTORY_GLAMA            = 'https://glama.ai/mcp/servers/Linker-Technology-GmbH/eu-bess-grid-mcp';
+	public const DIRECTORY_A2A_REGISTRY     = 'https://www.a2a-registry.org/agent/com.de_linker.linker';
+	public const DIRECTORY_HASHNODE         = 'https://delinker.hashnode.dev/';
+	public const DIRECTORY_CLOUDFLARE_PAGES = 'https://de-linker.pages.dev/';
+	public const DIRECTORY_GITHUB_PAGES     = 'https://linker-technology-gmbh.github.io/';
+
 	public const CHESTER_LINKEDIN  = 'https://www.linkedin.com/in/johnchestersr/';
 	public const CHESTER_YOUTUBE   = 'https://www.youtube.com/@chesterjohn.linker';
 	public const CHESTER_X         = 'https://x.com/chester_linker';
@@ -151,6 +160,14 @@ final class ContactChannels {
 			self::DIRECTORY_ZENODO,
 			self::DIRECTORY_HUGGINGFACE,
 			self::DIRECTORY_ISSUU,
+			self::DIRECTORY_READTHEDOCS,
+			self::DIRECTORY_CONTEXT7,
+			self::DIRECTORY_GITLAB,
+			self::DIRECTORY_GLAMA,
+			self::DIRECTORY_A2A_REGISTRY,
+			self::DIRECTORY_HASHNODE,
+			self::DIRECTORY_CLOUDFLARE_PAGES,
+			self::DIRECTORY_GITHUB_PAGES,
 		);
 	}
 

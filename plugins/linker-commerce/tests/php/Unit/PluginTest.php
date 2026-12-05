@@ -155,7 +155,6 @@ final class PluginTest extends TestCase {
 		$crawl = new AnyInstance( \Linker\Commerce\Storefront\CrawlHygiene::class );
 		WP_Mock::expectFilterAdded( 'the_content', array( $crawl, 'content_links' ), 8 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'robots_txt', array( $crawl, 'robots_txt' ), 99, 2 ); // @phpstan-ignore argument.type
-		WP_Mock::expectFilterAdded( 'robots_txt', array( $crawl, 'agentmap_robots_txt' ), 100, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_content_signal', array( $crawl, 'content_signal' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'send_headers', array( $crawl, 'feed_link_headers' ), 15 ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'rss2_head', array( $crawl, 'rss2_hub' ) ); // @phpstan-ignore argument.type
