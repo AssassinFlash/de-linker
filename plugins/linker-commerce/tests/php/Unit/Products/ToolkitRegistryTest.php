@@ -1,6 +1,6 @@
 <?php
 /**
- * The November engineering toolkit files approved for publication.
+ * The engineering toolkit files approved for publication.
  *
  * @package Linker\Commerce
  */
@@ -31,6 +31,8 @@ final class ToolkitRegistryTest extends TestCase {
 			'linker-projekterfassungsbogen-gewerbespeicher-de.pdf' => array( 335371, '46c62957f139a920ef847b18eef76880ddd2712be164b37b407003010c035275', 'de-DE' ),
 			'linker-load-profile-template-15min-en.csv' => array( 5067, 'ab90f6dd1d70da533780906d91cdfb01360a87a02fae05c37aa8700e3fe21d4b', 'en' ),
 			'linker-vorlage-lastgang-15min-de.csv'      => array( 5226, '67fd9931c1890004c1cacf602ce7f587dafb59dc36e2a2abeec54b342314f29c', 'de-DE' ),
+			'linker-eu-ci-battery-cabinets-100-261-kwh-2026-en.pdf' => array( 5982997, '30faae980156af7f121e6c68f84a5a33a08ad7938634fc9f4644400aff258aec', 'en' ),
+			'linker-eu-gewerbespeicher-100-261-kwh-2026-de.pdf' => array( 6027733, 'd2769ebcb06a332cf6b59616d080c4aa7d09f2f2bf4a938e5169c95b6423c15c', 'de-DE' ),
 		);
 		$items    = ToolkitRegistry::all();
 		self::assertSame( array_keys( $approved ), array_column( $items, 'filename' ) );
@@ -46,12 +48,13 @@ final class ToolkitRegistryTest extends TestCase {
 			self::assertSame( 'https://linker.test/downloads/engineering-toolkit/' . $name, $asset['url'] );
 			self::assertSame( $asset, ToolkitRegistry::find_by_filename( $name ) );
 		}
-		self::assertCount( 6, ToolkitRegistry::pdfs() );
+		self::assertCount( 8, ToolkitRegistry::pdfs() );
 		foreach ( array( 'en', 'de' ) as $lang ) {
 			$cards = ToolkitRegistry::cards_for_locale( $lang );
-			self::assertSame( array( 'comparison', 'compatibility', 'intake', 'load-profile' ), array_column( $cards, 'suite' ) );
+			self::assertSame( array( 'comparison', 'compatibility', 'intake', 'load-profile', 'ci-cabinets' ), array_column( $cards, 'suite' ) );
 			foreach ( $cards as $card ) {
 				self::assertSame( $lang, $card['lang'] );
+				self::assertSame( 'ci-cabinets' === $card['suite'] ? '2026-12' : '2026-11', $card['revision'] );
 				self::assertNotSame( $lang, $card['alt_lang'] );
 				self::assertSame( ToolkitRegistry::find_by_filename( $card['alt_filename'] )['url'] ?? null, $card['alt_url'] );
 			}
