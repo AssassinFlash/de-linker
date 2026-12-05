@@ -52,6 +52,9 @@ final class CompatibilityMatrixPageTest extends TestCase {
 			}
 		);
 		WP_Mock::userFunction( 'get_locale' )->andReturn( 'en_US' );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array() );
+		WP_Mock::userFunction( 'get_the_terms' )->andReturn( false );
 		$products = array();
 		foreach ( array(
 			1 => 'Home inverter',
@@ -61,6 +64,8 @@ final class CompatibilityMatrixPageTest extends TestCase {
 			5 => 'Commercial inverter',
 		) as $id => $model ) {
 			$products[ $id ] = array(
+				'id'           => $id,
+				'model'        => $model,
 				'name'         => $model,
 				'url'          => 'https://linker.test/product/' . $id,
 				'thumb_url'    => 1 === $id ? '/media/inverter.webp' : '',
@@ -74,8 +79,10 @@ final class CompatibilityMatrixPageTest extends TestCase {
 		}
 		$url                           = 'https://linker.test/uploads/manual.pdf';
 		$pdf                           = array(
-			'url'  => $url,
-			'name' => 'Document',
+			'url'         => $url,
+			'name'        => 'Document',
+			'product_ids' => array( 1 ),
+			'brand_kind'  => 'certificate',
 		);
 		$products[1]['certificates'][] = array(
 			'url'       => $url,
@@ -141,33 +148,71 @@ final class CompatibilityMatrixPageTest extends TestCase {
 		$html                          = CompatibilityMatrixPage::body( $products, $claims, array( '/uploads/manual.pdf' => $pdf ) );
 		$dom                           = new DOMDocument();
 		$dom->loadHTML( $html, LIBXML_NOERROR | LIBXML_NOWARNING );
-		$xpath = new DOMXPath( $dom );
-		$this->assertSame( 4.0, $xpath->evaluate( 'count(//section//table)' ) );
-		foreach ( array( 'residential-pairings', 'commercial-pairings', 'system-requirements', 'grid-certificates' ) as $section ) {
-			$this->assertSame( 'residential-pairings' === $section ? 2.0 : 1.0, $xpath->evaluate( 'count(//section[@id="' . $section . '"]//tbody/tr)' ) );
-		}
+		$xpath    = new DOMXPath( $dom );
+		$featured = '//section[@id="featured-pairings"]';
+		$this->assertLessThan( 110000, strlen( $html ) );
 		$this->assertStringContainsString( 'cover 2 inverter and battery combinations. An accessory is required for 1 of them.', $html );
-		$this->assertSame( '3', $xpath->evaluate( 'string(//dt[.="Release declarations"]/following-sibling::dd)' ) );
-		$this->assertSame( '2', $xpath->evaluate( 'string(//dt[.="Declarations requiring an accessory"]/following-sibling::dd)' ) );
-		$this->assertSame( 5.0, $xpath->evaluate( 'count(//nav[@class="lk-matrix-anchors"]/a[starts-with(@href,"https://linker.test/inverter-battery-compatibility/#")])' ) );
-		$this->assertStringNotContainsString( 'Battery B', (string) $xpath->evaluate( 'string(//section[@id="residential-pairings"])' ) );
-		$this->assertStringContainsString( 'Battery B', (string) $xpath->evaluate( 'string(//section[@id="not-released-boundaries"])' ) );
-		$this->assertStringContainsString( 'SAJ H2 × GoodWe BAT-C', $html );
-		$this->assertSame( '/media/inverter.webp', $xpath->evaluate( 'string((//section[@id="residential-pairings"]//span[@class="lk-compat-thumb"]/img[@alt="" and @width="36" and @height="36" and @loading="lazy" and @decoding="async"])[1]/@src)' ) );
+		$this->assertSame( 4.0, $xpath->evaluate( 'count(//dl[@class="lk-matrix-kpis"]/div)' ) );
+		$this->assertSame( '3', $xpath->evaluate( 'string(//header//dt[.="Release declarations"]/following-sibling::dd)' ) );
+		$this->assertSame( '2', $xpath->evaluate( 'string(//header//dt[.="Declarations requiring an accessory"]/following-sibling::dd)' ) );
+		foreach ( array( 'manufacturer-matrices', 'featured-pairings', 'compatibility-toolkit', 'faq' ) as $id ) {
+			$this->assertSame( 1.0, $xpath->evaluate( 'count(//nav[@class="lk-matrix-anchors"]/a[@href="' . $path . '#' . $id . '"])' ) );
+		}
+		foreach ( array(
+			'goodwe'    => 3,
+			'saj'       => 2,
+			'pylontech' => 0,
+		) as $slug => $releases ) {
+			$card = '//section[@id="manufacturer-matrices"]/article[a[@class="lk-matrix-brand-cta" and @href="' . $path . $slug . '/"]]';
+			$this->assertSame( 1.0, $xpath->evaluate( 'count(' . $card . ')' ) );
+			if ( 'pylontech' === $slug ) {
+				$this->assertStringContainsString( '260 kWh', (string) $xpath->evaluate( 'string(' . $card . ')' ) );
+				$this->assertSame( 0.0, $xpath->evaluate( 'count(' . $card . '//dl)' ) );
+			} else {
+				$this->assertSame( (string) $releases, $xpath->evaluate( 'string(' . $card . '//dt[.="Release declarations"]/following-sibling::dd)' ) );
+				$this->assertSame( 'saj' === $slug ? '1' : '0', $xpath->evaluate( 'string(' . $card . '//dt[.="Grid-code certificate PDFs"]/following-sibling::dd)' ) );
+			}
+		}
+		$this->assertSame( 1.0, $xpath->evaluate( 'count(//table)' ) );
+		$this->assertSame( 2.0, $xpath->evaluate( 'count(' . $featured . '//tbody/tr)' ) );
+		$this->assertSame( 2.0, $xpath->evaluate( 'count(' . $featured . '//span[contains(@class,"lk-matrix-status")])' ) );
+		$this->assertStringNotContainsString( 'Battery B', (string) $xpath->evaluate( 'string(' . $featured . ')' ) );
+		$this->assertSame( '/media/inverter.webp', $xpath->evaluate( 'string(' . $featured . '//span[@class="lk-compat-thumb"]/img[@alt="" and @width="36" and @height="36" and @loading="lazy" and @decoding="async"]/@src)' ) );
 		$this->assertStringNotContainsString( '<img src=""', $html );
-		$this->assertStringNotContainsString( 'GoodWe GoodWe', $html );
-		$this->assertStringNotContainsString( 'SAJ SAJ', $html );
-		$this->assertStringContainsString( 'Controller', (string) $xpath->evaluate( 'string(//section[@id="residential-pairings"])' ) );
-		$this->assertSame( $url . '#page=7', $xpath->evaluate( 'string(//section[@id="residential-pairings"]//a[@target="_blank"]/@href)' ) );
-		$this->assertStringContainsString( 'Controller', (string) $xpath->evaluate( 'string(//details[contains(@class,"lk-matrix-cond")]/summary/span[@class="lk-cond-preview"])' ) );
-		$this->assertStringContainsString( 'specified by the manufacturer', (string) $xpath->evaluate( 'string(//details[contains(@class,"lk-matrix-cond")]/div[contains(@class,"lk-drawer-body")])' ) );
-		$this->assertStringContainsString( 'EN 50549', (string) $xpath->evaluate( 'string(//section[@id="grid-certificates"])' ) );
+		$this->assertSame( $url . '#page=7', $xpath->evaluate( 'string(' . $featured . '//a[@target="_blank"]/@href)' ) );
+		$this->assertStringContainsString( 'Controller', (string) $xpath->evaluate( 'string(' . $featured . '//details[contains(@class,"lk-matrix-cond")]/summary/span[@class="lk-cond-preview"][contains(.,"Controller")])' ) );
+		$this->assertStringContainsString( 'specified by the manufacturer', (string) $xpath->evaluate( 'string(' . $featured . '//details[contains(@class,"lk-matrix-cond")]/div[contains(@class,"lk-drawer-body")])' ) );
+		foreach ( array( 'linker-inverter-battery-compatibility-list-2026-11-en.pdf', 'linker-inverter-battery-compatibility-matrix.csv' ) as $filename ) {
+			$this->assertSame( 1.0, $xpath->evaluate( 'count(//section[@id="compatibility-toolkit"]//a[@href="https://linker.test/downloads/engineering-toolkit/' . $filename . '"])' ) );
+		}
+		$this->assertSame( 0.0, $xpath->evaluate( 'count(//section[@id="manufacturer-matrices" or @id="compatibility-toolkit" or @id="featured-pairings"]//a[contains(@rel,"nofollow")])' ) );
+		$this->assertSame( 4.0, $xpath->evaluate( 'count(//section[@id="faq"]/details)' ) );
 		foreach ( CompatibilityMatrixPage::faqs() as $i => $faq ) {
 			$row = '//section[@id="faq"]/details[' . ( $i + 1 ) . ']';
 			self::assertSame( $faq['question'], $xpath->evaluate( 'string(' . $row . '/summary)' ) );
 			self::assertSame( $faq['answer'], $xpath->evaluate( 'string(' . $row . '/p)' ) );
 		}
+		$brand_html = CompatibilityMatrixPage::body( $products, $claims, array( '/uploads/manual.pdf' => $pdf ), 'saj' );
+		$dom->loadHTML( $brand_html, LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xpath = new DOMXPath( $dom );
+		$this->assertSame( 2.0, $xpath->evaluate( 'count(//section[@id="residential-pairings"]//tbody/tr)' ) );
 		$this->assertStringContainsString( 'Supplied separately', (string) $xpath->evaluate( 'string(//section[@id="system-requirements"])' ) );
+		$this->assertStringContainsString( 'EN 50549', (string) $xpath->evaluate( 'string(//section[@id="grid-certificates"])' ) );
+		$this->assertStringContainsString( 'Battery B', (string) $xpath->evaluate( 'string(//section[@id="not-released-boundaries"])' ) );
+		$this->assertStringContainsString( 'SAJ H2 × GoodWe BAT-C', $brand_html );
+		$this->assertStringNotContainsString( 'GoodWe GoodWe', $brand_html );
+		$this->assertStringNotContainsString( 'SAJ SAJ', $brand_html );
+
+		// Commercial series keep their place when more than 18 series have releases.
+		foreach ( range( 10, 28 ) as $id ) {
+			$products[ $id ]   = array( 'series' => "Home series $id" ) + $products[1];
+			$claims['pairs'][] = array( 'inverter_product_id' => $id ) + $pair;
+		}
+		$html = CompatibilityMatrixPage::body( $products, $claims, array( '/uploads/manual.pdf' => $pdf ) );
+		$dom->loadHTML( $html, LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xpath = new DOMXPath( $dom );
+		$this->assertSame( 18.0, $xpath->evaluate( 'count(' . $featured . '//tbody/tr)' ) );
+		$this->assertStringContainsString( 'Commercial inverter', (string) $xpath->evaluate( 'string(' . $featured . '//tbody)' ) );
 	}
 
 	/** A missing projection retains the page title and navigation without reporting zero releases. */

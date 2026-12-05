@@ -48,6 +48,7 @@ final class Shortcodes {
 		// template-functions.php (linker_commerce_draft_empty/_filled):
 		// LiveCanvas resolves a condition with function_exists(), never a
 		// filter under the condition's name.
+		add_filter( 'the_content', array( CommercialUtilityRouting::class, 'inject' ), 9 );
 	}
 
 	/** Public team address for LC contact links and the footer copy button. */

@@ -102,7 +102,10 @@ export function measureHub({ kind, live, state }) {
 	collect(shells[kind], ['compare', 'account', 'cart', 'inquiry'].includes(kind));
 	if (kind === 'planner') collect('[data-linker-planner] .sc-tool-identity', true);
 	if (kind === 'article') collect('.reader-topbar', true);
-	if (kind === 'commercial') collect('#services .lk-project-journey');
+	if (kind === 'commercial') {
+		collect('#services .lk-project-journey');
+		collect('#utility-scale-routing .lk-container');
+	}
 	if (['solution', 'commercial', 'utility'].includes(kind)) {
 		for (const selector of ['#engineering-matrices.lk-sol-matrices', '.lk-solution-products']) {
 			if (document.querySelector(selector)) collect(selector);
@@ -136,7 +139,7 @@ export function measureHub({ kind, live, state }) {
 		.map((e) => e.currentSrc || e.src);
 	if (brokenImages.length) issues.push('Broken images: ' + brokenImages.length);
 	const pillGaps = [];
-	const groups = '.lk-matrix-brand-strip, .lk-matrix-filters, .linker-library-tablist, .lk-sol-toolkit-bar';
+	const groups = '.lk-matrix-brand-strip, .lk-matrix-filters, .linker-library-tablist, .lk-sol-toolkit-bar, .lk-matrix-toolkit-strip > div';
 	for (const group of document.querySelectorAll(groups)) {
 		const controls = [...group.querySelectorAll('a,button')].filter(visible);
 		for (let i = 1; i < controls.length; i++) {
@@ -307,6 +310,13 @@ export async function verifyHubControls(page, kind) {
 		await clickInView(toggle);
 	}
 	if (kind === 'matrix') {
+		const disclosure = page.locator('#featured-pairings details.lk-matrix-cond').first();
+		await clickInView(disclosure.locator(':scope > summary'));
+		if (!(await disclosure.locator('.lk-cond-full').isVisible()))
+			issues.push('Featured pairing conditions remain hidden');
+		await clickInView(disclosure.locator(':scope > summary'));
+	}
+	if (kind === 'brand') {
 		const filters = page.locator('.lk-matrix-filters').first();
 		const choice = filters.locator('button[data-series-filter]').nth(1);
 		await clickInView(choice);
