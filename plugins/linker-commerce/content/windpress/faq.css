@@ -297,7 +297,7 @@
 #linker-faq-page .lk-toolkit-eyebrow { margin-bottom: 6px; color: var(--ll-accent-dark); font-size: 12px; font-weight: 700; letter-spacing: .085em; text-transform: uppercase; }
 #linker-faq-page .lk-toolkit-intro h2 { font-size: clamp(22px,2.1vw,32px); line-height: 1.2; letter-spacing: -.035em; text-wrap: balance; }
 #linker-faq-page .lk-toolkit-note { grid-area: note; max-width: 43ch; font-size: 13px; line-height: 1.55; color: var(--ll-muted); }
-#linker-faq-page .lk-toolkit-grid { grid-area: cards; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+#linker-faq-page .lk-toolkit-grid { grid-area: cards; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
 #linker-faq-page .lk-toolkit-card { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; padding: 24px; background: #fff; border: 1px solid #d7dde4; border-radius: 22px; box-shadow: var(--ll-shadow); }
 #linker-faq-page .lk-toolkit-card h3 { font-size: clamp(18px,1.5vw,22px); line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
 #linker-faq-page .lk-toolkit-card > p { color: var(--ll-muted); font-size: 13px; line-height: 1.55; letter-spacing: -.012em; hyphens: auto; }
@@ -311,6 +311,7 @@
 #linker-faq-page .lk-file-symbol[data-suite="compatibility"]::before { background: repeating-linear-gradient(90deg,transparent 0 4px,currentColor 4px 5px) center/16px 16px no-repeat; }
 #linker-faq-page .lk-file-symbol[data-suite="comparison"]::before { background: linear-gradient(90deg,currentColor 0 18%,transparent 18% 35%,currentColor 35% 65%,transparent 65% 82%,currentColor 82%) center/13px 12px no-repeat; }
 #linker-faq-page .lk-file-symbol[data-suite="load-profile"]::before { background: repeating-linear-gradient(90deg,transparent 0 5px,currentColor 5px 6px) center/16px 15px no-repeat,repeating-linear-gradient(0deg,transparent 0 5px,currentColor 5px 6px) center/16px 15px no-repeat; }
+#linker-faq-page .lk-file-symbol[data-suite="ci-cabinets"]::before { background: linear-gradient(90deg,currentColor 0 26%,transparent 26% 37%,currentColor 37% 63%,transparent 63% 74%,currentColor 74%) center/16px 18px no-repeat; }
 #linker-faq-page .lk-file-links { justify-content: space-between; border-top: 1px solid var(--ll-line); padding-top: 12px; }
 #linker-faq-page .lk-file-links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--ll-accent-dark); font-size: 13px; font-weight: 600; }
 #linker-faq-page .lk-file-links .lk-toolkit-cta { height: 48px; border-radius: 8px; padding: 0 14px; background: #15352f; color: white; text-decoration: none; }

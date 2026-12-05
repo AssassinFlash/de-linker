@@ -143,8 +143,8 @@ def main() -> None:
         if parsed[:2] != urlsplit(site)[:2] or not parsed.path.lower().endswith(".pdf") or parsed.query or parsed.fragment:
             raise ValueError(f"Invalid PDF sitemap location: {url}")
     toolkit = [url for url in pdfs if url.startswith(site + TOOLKIT_PATH)]
-    if len(set(toolkit)) != 6 or len(pdfs) != len(set(pdfs)):
-        raise ValueError("Expected six toolkit PDFs and unique PDF locations")
+    if len(set(toolkit)) != 8 or len(pdfs) != len(set(pdfs)):
+        raise ValueError("Expected eight toolkit PDFs and unique PDF locations")
     oem = [url for url in pdfs if not url.startswith(site + TOOLKIT_PATH)]
     documents = toolkit + [site + path for path in TOOLKIT_CSVS] + (oem[:args.pdf_limit] if args.pdf_limit else oem)
     public = dict.fromkeys(url for urls in maps.values() for url in urls)

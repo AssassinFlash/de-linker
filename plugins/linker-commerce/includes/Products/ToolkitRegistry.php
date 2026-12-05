@@ -11,7 +11,7 @@ namespace Linker\Commerce\Products;
 
 use Linker\Commerce\Presentation\PageUrls;
 
-/** Frozen bilingual editions grouped into four engineering tools. */
+/** Frozen bilingual editions grouped into five engineering tools. */
 final class ToolkitRegistry {
 	public const ROUTE_PREFIX = 'downloads/engineering-toolkit/';
 	public const REVISION     = '2026-11';
@@ -96,6 +96,28 @@ final class ToolkitRegistry {
 			'bytes'       => 5226,
 			'title'       => 'Vorlage 15-Minuten-Lastgang (CSV)',
 			'description' => 'Excel-kompatible 15-Minuten-RLM-Vorlage (Semikolon, UTF-8 BOM) mit 24-Stunden-Beispiel und kWh-zu-kW-Hinweis.',
+		),
+		'linker-eu-ci-battery-cabinets-100-261-kwh-2026-en.pdf' => array(
+			'suite'       => 'ci-cabinets',
+			'lang'        => 'en',
+			'doc_code'    => 'DLK-REF-CAB-2026-12-EN',
+			'revision'    => '2026-12',
+			'unit_count'  => 8,
+			'sha256'      => '30faae980156af7f121e6c68f84a5a33a08ad7938634fc9f4644400aff258aec',
+			'bytes'       => 5982997,
+			'title'       => '100–261 kWh C&I Battery Cabinets Benchmark 2026',
+			'description' => '8-page datasheet comparison of 9 European outdoor BESS cabinets: 4h runtime math, TA Lärm setbacks, VDE 4105/4110, and warranty clauses.',
+		),
+		'linker-eu-gewerbespeicher-100-261-kwh-2026-de.pdf' => array(
+			'suite'       => 'ci-cabinets',
+			'lang'        => 'de',
+			'doc_code'    => 'DLK-REF-CAB-2026-12-DE',
+			'revision'    => '2026-12',
+			'unit_count'  => 8,
+			'sha256'      => 'd2769ebcb06a332cf6b59616d080c4aa7d09f2f2bf4a938e5169c95b6423c15c',
+			'bytes'       => 6027733,
+			'title'       => 'Gewerbespeicher 100–261 kWh Vergleich 2026',
+			'description' => '8-seitiger Datenblatt-Vergleich von 9 Outdoor-Gewerbespeichern: 4h-Laufzeit, TA-Lärm-Abstände, VDE 4105/4110 und Garantieklauseln.',
 		),
 	);
 

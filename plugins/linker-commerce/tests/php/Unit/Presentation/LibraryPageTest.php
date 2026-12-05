@@ -259,8 +259,8 @@ final class LibraryPageTest extends TestCase {
 	/** Each primary planning file and its counterpart are linked in the static page. */
 	public function test_toolkit_links_both_editions_of_every_resource(): void {
 		$html = ( new LibraryPage() )->toolkit();
-		$this->assertSame( 4, substr_count( $html, 'class="lk-toolkit-card"' ) );
-		$this->assertSame( 8, substr_count( $html, 'href="https://de-linker.test/downloads/engineering-toolkit/' ) );
+		$this->assertSame( 5, substr_count( $html, 'class="lk-toolkit-card"' ) );
+		$this->assertSame( 10, substr_count( $html, 'href="https://de-linker.test/downloads/engineering-toolkit/' ) );
 		$this->assertSame( 2, substr_count( $html, ' download>' ) );
 	}
 
@@ -659,7 +659,7 @@ final class LibraryPageTest extends TestCase {
 				array( OpenDatasetRegistry::url( OpenDatasetRegistry::DOCUMENTS_CSV ), OpenDatasetRegistry::url( OpenDatasetRegistry::COMPATIBILITY_CSV ) ),
 				array_column( $dataset['distribution'], 'contentUrl' )
 			);
-			$this->assertSame( 4, count( $nodes['DataCatalog']['hasPart'] ) );
+			$this->assertSame( 5, count( $nodes['DataCatalog']['hasPart'] ) );
 			$schema    = $nodes['FAQPage'];
 			$questions = array_column( $schema['mainEntity'], 'name' );
 			$this->assertContains( $prefix . '1', $questions );
