@@ -86,10 +86,23 @@ final class ContactChannelsTest extends TestCase {
 				'https://doi.org/10.5281/zenodo.24770020',
 				'https://huggingface.co/Linker-Technology-GmbH',
 				'https://issuu.com/linker-technology-gmbh',
+				'https://eu-ci-bess-grid-reference.readthedocs.io/en/latest/',
+				'https://context7.com/linker-technology-gmbh/eu-ci-bess-grid-reference',
+				'https://gitlab.com/linker-technology-gmbh',
+				'https://glama.ai/mcp/servers/Linker-Technology-GmbH/eu-bess-grid-mcp',
+				'https://www.a2a-registry.org/agent/com.de_linker.linker',
+				'https://delinker.hashnode.dev/',
+				'https://de-linker.pages.dev/',
+				'https://linker-technology-gmbh.github.io/',
 			),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 58, array_unique( ContactChannels::company_same_as() ) );
+		$this->assertCount( 66, array_unique( ContactChannels::company_same_as() ) );
+		$hosts = array_map(
+			static fn( string $url ): string => strtolower( (string) parse_url( $url, PHP_URL_HOST ) ),
+			ContactChannels::company_same_as()
+		);
+		$this->assertCount( 66, array_unique( $hosts ) );
 		$html = ContactChannels::social_links( 'company', 'footer-socials' );
 		$this->assertStringContainsString( 'class="footer-socials"', $html );
 		$this->assertSame( 2, substr_count( $html, 'target="_blank" rel="noopener noreferrer"' ) );
