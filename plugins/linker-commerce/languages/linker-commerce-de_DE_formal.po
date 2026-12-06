@@ -4617,6 +4617,12 @@ msgstr "Noch nicht sicher, welches Modell passt?"
 msgid "Need help choosing?"
 msgstr "Hilfe bei der Auswahl?"
 
+#. translators: %d: number of models in the series.
+#: includes/Presentation/ProductShortcodes.php
+#, php-format
+msgid "Models in this series (%d)"
+msgstr "Modelle dieser Serie (%d)"
+
 #: includes/Presentation/ProductShortcodes.php:2387
 msgid "All models"
 msgstr "Alle Modelle"

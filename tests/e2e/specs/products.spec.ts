@@ -170,7 +170,24 @@ test.describe('the products', () => {
 		test(`${locale}: a guest sees no price, and the page says how to get one`, async ({
 			page,
 		}) => {
-			await page.goto(`${instance().url}${PRODUCT[locale]}`);
+			const response = await page.goto(
+				`${instance().url}${PRODUCT[locale]}`
+			);
+			const source = await response!.text();
+			const currency =
+				/€|&(?:amp;)?(?:euro|#8364|#x20ac);|\\u20ac|\bEUR\b/i;
+			expect(
+				currency.test(source),
+				'anonymous HTML and embedded data contain no currency'
+			).toBe(false);
+			const models = page.locator('.pdp-buy-inner .pdp-mcard');
+			await expect(models).toHaveCount(6);
+			await expect(
+				models.filter({ has: page.locator('.pdp-mcard-price') })
+			).toHaveCount(0);
+			await expect(
+				page.locator('#stats + #series-models tbody tr')
+			).toHaveCount(6);
 			const text = await page.locator('body').innerText();
 			expect(text, 'the page states the prices are gated').toMatch(
 				GATED[locale]
@@ -203,6 +220,38 @@ test.describe('the products', () => {
 				.first()
 				.innerText();
 			expect(priceText, 'the customer sees a price').toMatch(PRICE);
+
+			const modelPrices = await page
+				.locator('.pdp-mcard')
+				.evaluateAll((links) =>
+					links.map((link) => ({
+						url: (link as HTMLAnchorElement).href,
+						text: link.textContent ?? '',
+					}))
+				);
+			expect(modelPrices).toHaveLength(6);
+			for (const model of modelPrices) {
+				const memberPage = await page.request.get(model.url);
+				expect(memberPage.status()).toBe(200);
+				const memberPrice = await page.evaluate(
+					(source) =>
+						new DOMParser()
+							.parseFromString(source, 'text/html')
+							.querySelector('.pdp-price')?.textContent ?? '',
+					await memberPage.text()
+				);
+				const amount = /(?:€|EUR)\s*[\d.,]+|[\d.,]+\s*(?:€|EUR)/;
+				const expected = memberPrice.match(amount)?.[0];
+				expect(
+					Boolean(expected),
+					'the member has its own net price'
+				).toBe(true);
+				expect(
+					model.text.includes(expected!),
+					'the microcard matches that member’s price'
+				).toBe(true);
+			}
+
 			// An amount, not a placeholder: four digits or more once the
 			// separators are gone (1.234,56 € or €1,234.56 — a battery module is
 			// never cheaper than 100).

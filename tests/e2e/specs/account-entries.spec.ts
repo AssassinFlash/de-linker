@@ -209,7 +209,9 @@ for (const locale of ['en', 'de'] as const) {
 			const selectedId = await choice.getAttribute(
 				'data-linker-select-product'
 			);
-			await card.locator('.card-product-picker>summary').click();
+			if (!(await choice.isVisible())) {
+				await card.locator('.sf-card-pills-more > summary').click();
+			}
 			await choice.click();
 			await expect(card).toHaveAttribute('data-product-id', selectedId!);
 			await card

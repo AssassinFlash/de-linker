@@ -4301,6 +4301,12 @@ msgstr ""
 msgid "Need help choosing?"
 msgstr ""
 
+#. translators: %d: number of models in the series.
+#: includes/Presentation/ProductShortcodes.php
+#, php-format
+msgid "Models in this series (%d)"
+msgstr ""
+
 #: includes/Presentation/ProductShortcodes.php:2387
 msgid "All models"
 msgstr ""
