@@ -23,6 +23,133 @@ require_once dirname( __DIR__, 4 ) . '/linker-commerce/vendor/autoload.php';
  * @covers \Linker\Tools\LlmsTxt
  */
 final class LlmsTxtTest extends TestCase {
+	/**
+	 * The equipment lists show each series once while declarations retain every released pairing.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @dataProvider published_product_translations
+	 * @param int[] $german_sources Source IDs with published German pages.
+	 * @param int   $german_lead German inverter representative, or zero.
+	 */
+	public function test_canonical_equipment_retains_variant_compatibility_and_controller_rules( array $german_sources, int $german_lead ): void {
+		$models   = array(
+			9101 => 'GW100K-ET-G10',
+			9102 => 'GW75K-ET-G10',
+			9103 => 'GW8.3-BAT-D-G21',
+			9104 => 'GW5.1-BAT-D-G20',
+		);
+		$skus     = array(
+			9101 => 'DLK-GOODWE-GW100KETG10',
+			9102 => 'DLK-GOODWE-GW75KETG10',
+			9103 => 'DLK-GOODWE-GW83BATDG21',
+			9104 => 'DLK-GOODWE-GW51BATDG20',
+		);
+		$products = array();
+		foreach ( $models as $id => $model ) {
+			$products[] = array(
+				'product_id'         => $id,
+				'model'              => $model,
+				'brand'              => 'GoodWe',
+				'engineering_role'   => '',
+				'locale_product_ids' => array( 'en' => $id ) + ( in_array( $id, $german_sources, true ) ? array( 'de' => $id + 10 ) : array() ),
+				'documents'          => array(),
+			);
+		}
+		$manifest    = array(
+			'products'  => $products,
+			'documents' => array(),
+		);
+		$publication = \Mockery::mock( 'alias:Linker\Commerce\Products\Publication' );
+		$publication->shouldReceive( 'manifest' )->once()->andReturn( $manifest );
+		$publication->shouldReceive( 'canonical_id' )->andReturnUsing( static fn( int $id ) => $id > 9110 ? $id - 10 : $id );
+		$publication->shouldReceive( 'published_ids' )->andReturn( array_merge( array_keys( $models ), array_map( static fn( int $id ) => $id + 10, $german_sources ) ) );
+		$publication->shouldReceive( 'figures_in_manifest' )->andReturnUsing(
+			static fn( int $id ) => array(
+				'rated_power_kw' => array(
+					'value'    => 9102 === $id ? 75 : 100,
+					'unit'     => 'kW',
+					'citation' => array(),
+				),
+			)
+		);
+		$proof = \Mockery::mock( 'alias:Linker\Commerce\Products\CompatibilityIndex' );
+		$pair  = array(
+			'verdict'     => 'released',
+			'accessories' => array(),
+			'conditions'  => array(),
+		);
+		$proof->shouldReceive( 'declarations' )->with( $manifest )->once()->andReturn(
+			array(
+				'available'    => true,
+				'pairs'        => array(
+					$pair + array(
+						'inverter_product_id' => 9101,
+						'battery_product_id'  => 9104,
+					),
+					$pair + array(
+						'inverter_product_id' => 9102,
+						'battery_product_id'  => 9103,
+					),
+				),
+				'requirements' => array(
+					$pair + array(
+						'inverter_product_id' => 9102,
+						'kind'                => 'meter',
+						'included'            => true,
+					),
+				),
+			)
+		);
+		$proof->shouldReceive( 'grid_standards' )->andReturn( array() );
+		WP_Mock::userFunction( 'pll_get_post_language' )->andReturnUsing( static fn( int $id ) => $id > 9110 ? 'de' : 'en' );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( static fn( int $id, string $key ) => '_sku' === $key ? $skus[ $id ] : '' );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
+		WP_Mock::userFunction( 'get_terms' )->andReturn( array() );
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array() );
+		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array() );
+		WP_Mock::userFunction( 'is_wp_error' )->andReturn( false );
+		WP_Mock::userFunction( 'get_lastpostmodified' )->andReturn( '2026-12-06 12:00:00' );
+		WP_Mock::userFunction( 'get_option' )->andReturn( 'sales@de-linker.com' );
+		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
+		WP_Mock::userFunction( 'get_the_title' )->andReturnUsing( static fn( int $id ) => $models[ $id > 9110 ? $id - 10 : $id ] );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ) => 'https://linker.test/' . $id . '/' );
+		WP_Mock::passthruFunction( 'wp_strip_all_tags' );
+		WP_Mock::passthruFunction( 'sanitize_email' );
+
+		$home  = 'https://linker.test';
+		$short = LlmsTxt::document( $home, $manifest );
+		$full  = LlmsTxt::full_document( $home );
+		foreach ( array( $short, $full ) as $document ) {
+			foreach ( array_filter( array( 9101, 9103, 9113, $german_lead ) ) as $lead ) {
+				self::assertStringContainsString( $home . '/' . $lead . '/', $document );
+			}
+			foreach ( array_diff( array( 9102, 9111, 9112, 9104, 9114 ), array( $german_lead ) ) as $variant ) {
+				self::assertStringNotContainsString( $home . '/' . $variant . '/', $document );
+			}
+		}
+		if ( 9112 === $german_lead ) {
+			self::assertStringContainsString( '[GW100K-ET-G10](https://linker.test/9101/) · 100 kW · [GW75K-ET-G10](https://linker.test/9112/) · 75 kW', $short );
+			self::assertStringContainsString( '| https://linker.test/9101/ | [GW75K-ET-G10](https://linker.test/9112/) |', $full );
+		}
+		self::assertSame( 2, substr_count( $full, '| GoodWe |' ) );
+		self::assertStringContainsString( '| GW100K-ET-G10 | GW5.1-BAT-D-G20 | released |', $full );
+		self::assertStringContainsString( '| GW75K-ET-G10 | GW8.3-BAT-D-G21 | released |', $full );
+		self::assertStringContainsString( '| GW75K-ET-G10 | meter | Included |', $full );
+	}
+
+	/** Published language combinations for the two families.
+	 *
+	 * @return array<string,array{list<int>,int}>
+	 */
+	public static function published_product_translations(): array {
+		return array(
+			'matching leads' => array( array( 9101, 9102, 9103, 9104 ), 9111 ),
+			'German 75 kW'   => array( array( 9102, 9103, 9104 ), 9112 ),
+			'no German ET'   => array( array( 9103, 9104 ), 0 ),
+		);
+	}
+
 	/** The curated document is a cacheable plain-text resource, outside search results. */
 	public function test_document_headers(): void {
 		$this->assertSame(

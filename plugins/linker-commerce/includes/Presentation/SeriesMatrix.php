@@ -34,6 +34,7 @@ final class SeriesMatrix {
 			$rating          = $index->rating( $member );
 			$rows[ $member ] = array(
 				'model' => $rating['model'],
+				'sku'   => (string) get_post_meta( $rating['product_id'], '_sku', true ),
 				'role'  => ModelProfile::comparison_role( $rating ),
 				'cells' => ModelProfile::cells( $member, $rating, $manifest ),
 			);
@@ -44,10 +45,10 @@ final class SeriesMatrix {
 	/**
 	 * Compare like equipment within the canonical series roster.
 	 *
-	 * @param int                                                                   $id Current localized product.
-	 * @param string                                                                $series Canonical series name.
-	 * @param array<int,array{model:string,role:string,cells:array<string,string>}> $models Published model facts in rating order.
-	 * @param bool                                                                  $de German page.
+	 * @param int                                                                              $id Current localized product.
+	 * @param string                                                                           $series Canonical series name.
+	 * @param array<int,array{model:string,sku:string,role:string,cells:array<string,string>}> $models Published model facts in rating order.
+	 * @param bool                                                                             $de German page.
 	 */
 	private static function comparison( int $id, string $series, array $models, bool $de ): string {
 		$groups = array();
@@ -88,10 +89,10 @@ final class SeriesMatrix {
 	/**
 	 * Compare shared figures in columns and keep model-specific figures with their model.
 	 *
-	 * @param string                                                                $title Accessible table name.
-	 * @param array<int,array{model:string,role:string,cells:array<string,string>}> $models Models in rating order.
-	 * @param int                                                                   $id Current product.
-	 * @param bool                                                                  $de German page.
+	 * @param string                                                                           $title Accessible table name.
+	 * @param array<int,array{model:string,sku:string,role:string,cells:array<string,string>}> $models Models in rating order.
+	 * @param int                                                                              $id Current product.
+	 * @param bool                                                                             $de German page.
 	 */
 	private static function model_table( string $title, array $models, int $id, bool $de ): string {
 		$rows   = array_map( static fn( array $model ): array => $model['cells'], $models );
@@ -117,7 +118,8 @@ final class SeriesMatrix {
 				}
 			}
 		}
-		$html = '';
+		$sku_label = $de ? 'Produktnr.' : 'Item no.';
+		$html      = '';
 		foreach ( $rows as $member => $cells ) {
 			$model = ProductThumbnail::render( $member, 'lk-series-chip-thumb', (string) $models[ $member ]['model'] ) . esc_html( $models[ $member ]['model'] );
 			$html .= '<tr' . ( $member === $id ? ' class="is-current" aria-current="page"' : '' ) . '><th scope="row">';
@@ -130,13 +132,13 @@ final class SeriesMatrix {
 				}
 				$html .= '</dl>';
 			}
-			$html .= '</th>';
+			$html .= '</th><td data-label="' . esc_attr( $sku_label ) . '">' . esc_html( $models[ $member ]['sku'] ) . '</td>';
 			foreach ( array_keys( $shared ) as $label ) {
 				$html .= '<td data-label="' . esc_attr( $label ) . '">' . self::cell_value( $label, $cells[ $label ] ) . '</td>';
 			}
 			$html .= '</tr>';
 		}
-		return self::grid( $title, array_merge( array( $de ? 'Modell' : 'Model' ), array_keys( $shared ) ), $html );
+		return self::grid( $title, array_merge( array( $de ? 'Modell' : 'Model', $sku_label ), array_keys( $shared ) ), $html );
 	}
 
 	/** Series and representative models in the current term archive. */
@@ -206,7 +208,8 @@ final class SeriesMatrix {
 	 * @param bool   $standalone Use the shared outer container on a product page.
 	 */
 	private static function table( string $title, string $grids, bool $standalone = true ): string {
-		return '<section class="lk-series-matrix pdp-block' . ( $standalone ? ' sf-container' : '' ) . '"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>' . $grids . '</section>';
+		$section = $standalone ? '<section id="series-models" class="pdp-block sf-container lk-series-matrix">' : '<section class="lk-series-matrix pdp-block">';
+		return $section . '<h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>' . $grids . '</section>';
 	}
 
 	/**

@@ -18,7 +18,8 @@ function fixture(ids,{language='en',page=null,family=false}={}){
   <a data-linker-direct-inquiry href="/de/kontakt/">Direktanfrage</a>
   <a class="lk-wa-icon" href="https://wa.me/8613312892178">WhatsApp</a>
   <a data-card-atc hidden>Zum Lösungsentwurf hinzufügen</a>
-  <details class="card-product-picker" open><button data-linker-select-product="202">Modell B</button><button data-linker-select-product="201">Modell A</button></details></article>`:
+  <div class="sf-card-pills-wrap"><a class="sf-card-pill" href="/de/produkt/a/" aria-current="true" data-linker-select-product="201">Modell A</a>
+  <details class="sf-card-pills-more card-product-picker" open><summary>+1</summary><div class="sf-card-pills-drawer"><a class="sf-card-pill" href="/de/produkt/b/" data-linker-select-product="202">Modell B</a></div></details></div></article>`:
   `<section data-compare-identities='${JSON.stringify(map)}'>${[101,102,103,104,105].map(id=>`<button data-compare-product="${id}" aria-pressed="false">${label}</button>`).join('')}</section>`;
  const dom=new JSDOM(`${markup}<a data-compare-chip data-compare-page="/${language}/compare/" data-compare-max="4" hidden><span data-compare-count></span></a>${page===null?'':`<div id="linker-compare" data-compare-ids="${page}"></div>`}`,{url:'https://linker.test/',runScripts:'outside-only'});
  const {window}=dom;
@@ -61,11 +62,16 @@ test('an opened comparison replaces stale tab selection with normalized server i
 test('choosing a family model immediately repaints its selection and localized accessible name',()=>{
  const win=fixture(['202'],{language:'de',family:true});
  assert.equal(control(win,101).getAttribute('aria-pressed'),'false');
- win.document.querySelector('[data-linker-select-product]').click();
+ win.document.querySelector('.sf-card-pills-drawer [data-linker-select-product="202"]').click();
  const selected=control(win,102);
  assert.equal(selected.getAttribute('aria-pressed'),'true');
  assert.equal(selected.getAttribute('aria-label'),'Vergleichen: Modell B');
  assert.equal(win.document.querySelector('details').open,false);
+ const current=win.document.querySelector('.sf-card-pills-wrap > .sf-card-pill[aria-current="true"]');
+ assert.equal(current.getAttribute('href'),'/de/produkt/b/');
+ assert.equal(current.hasAttribute('rel'),false);
+ assert.equal(win.document.activeElement,current);
+ assert.equal(win.document.querySelector('.sf-card-pills-drawer .sf-card-pill').dataset.linkerSelectProduct,'201');
  selected.click();
  assert.deepEqual(stored(win),[]);
 });

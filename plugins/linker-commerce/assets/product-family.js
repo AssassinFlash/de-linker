@@ -120,7 +120,8 @@
 		var link = event.target.closest?.( '[data-linker-select-product]' );
 		var card = link?.closest( '[data-linker-family-card]' );
 		if ( ! card ) return;
-		var member = memberById( memberRows( card ), link.getAttribute( 'data-linker-select-product' ) );
+		var rows = memberRows( card );
+		var member = memberById( rows, link.getAttribute( 'data-linker-select-product' ) );
 		if ( ! member ) return;
 		event.preventDefault();
 		select( card, member );
@@ -131,7 +132,21 @@
 				other.removeAttribute( 'aria-current' );
 			}
 		} );
-		var picker = card.querySelector( '.card-product-picker' );
-		if ( picker ) picker.open = false;
+		var drawer = link.closest( '.sf-card-pills-drawer' );
+		if ( drawer ) {
+			var more = drawer.parentElement;
+			var lastVisible = more.previousElementSibling;
+			var ids = rows.map( function ( row ) { return String( row.id ); } );
+			var position = ids.indexOf( lastVisible.dataset.linkerSelectProduct );
+			var next = Array.from( drawer.children ).find( function ( pill ) {
+				return ids.indexOf( pill.dataset.linkerSelectProduct ) > position;
+			} );
+			drawer.insertBefore( lastVisible, next || null );
+			more.before( link );
+			link.focus( { preventScroll: true } );
+		}
+		card.querySelectorAll( '.card-product-picker, .sf-card-pills-more' ).forEach( function ( picker ) {
+			picker.open = false;
+		} );
 	} );
 } )( window, document );

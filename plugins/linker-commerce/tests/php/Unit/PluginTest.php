@@ -167,8 +167,10 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'pre_http_request', array( $crawl, 'skip_empty_indexnow' ), 10, 3 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'wp_headers', array( new AnyInstance( PageIndexing::class ), 'headers' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'pll_rel_hreflang_attributes', array( new AnyInstance( PageIndexing::class ), 'alternates' ), 50 ); // @phpstan-ignore argument.type
+		WP_Mock::expectActionAdded( 'wp_head', array( new AnyInstance( PageIndexing::class ), 'unpaired_product_alternates' ), 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_titles_canonical_on_noindex', array( new AnyInstance( PageIndexing::class ), 'canonical' ), 50 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_titles_canonical', array( new AnyInstance( PageIndexing::class ), 'canonical_tag' ), 20 ); // @phpstan-ignore argument.type
+		WP_Mock::expectFilterAdded( 'seopress_social_og_url', array( new AnyInstance( PageIndexing::class ), 'product_og_url' ), 20 ); // @phpstan-ignore argument.type
 		foreach ( array( \Linker\Commerce\Storefront\PdfSitemap::class, \Linker\Commerce\Products\ToolkitEndpoint::class ) as $endpoint ) {
 			WP_Mock::expectFilterAdded( 'do_parse_request', array( new AnyInstance( $endpoint ), 'serve' ), 1 ); // @phpstan-ignore argument.type
 		}

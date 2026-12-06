@@ -35,17 +35,21 @@ final class SeriesMatrixTest extends TestCase {
 				1961 => array(
 					'role'  => 'All-in-One ESS',
 					'model' => 'CHS2-50K-T6-X',
+					'sku'   => 'DLK-SAJ-CHS250KT6X',
 					'cells' => array( 'AC limit' => '55 kVA maximum' ),
 				),
 				4103 => array(
 					'role'  => 'C&I Battery',
 					'model' => 'CB2-57.3-HV5',
+					'sku'   => 'DLK-SAJ-CB2573HV5',
 					'cells' => array( 'Usable energy' => '51.5 kWh' ),
 				),
 			),
 			false
 		);
-		$this->assertSame( 1, substr_count( $html, '<section' ) );
+		$this->assertSame( 1, substr_count( $html, 'id="series-models"' ) );
+		$this->assertSame( 2, substr_count( $html, '<th scope="col">Item no.</th>' ) );
+		$this->assertStringContainsString( '<td data-label="Item no.">DLK-SAJ-CHS250KT6X</td>', $html );
 		$this->assertSame( 2, substr_count( $html, '<table' ) );
 		$this->assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
 		$this->assertStringContainsString( '<h3 class="lk-series-role-label lk-series-matrix-subhead">All-in-One Systems</h3>', $html );
@@ -69,6 +73,7 @@ final class SeriesMatrixTest extends TestCase {
 				3611 => array(
 					'role'  => 'LFP Battery',
 					'model' => 'GW6.0-BAT-D-G20',
+					'sku'   => 'DLK-GOODWE-GW60BATDG20',
 					'cells' => array(
 						'Battery voltage' => '700–950 V',
 						'Module voltage'  => '16.2–21.9 V',
@@ -77,6 +82,7 @@ final class SeriesMatrixTest extends TestCase {
 				6519 => array(
 					'role'  => 'LFP Battery',
 					'model' => 'GW5.1-BAT-D-G20',
+					'sku'   => 'DLK-GOODWE-GW51BATDG20',
 					'cells' => array( 'Battery voltage' => '700–950 V' ),
 				),
 			),

@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\I18n;
 
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
+
 /**
  * The search-engine side of the two languages. Polylang writes the hreflang
  * links of every translated page; this adds the x-default, leaves them off
@@ -104,6 +106,9 @@ final class Seo {
 			return array();
 		}
 		$object = get_queried_object();
+		if ( $object instanceof \WP_Post && 'product' === $object->post_type && class_exists( CanonicalProductFamilies::class ) && ! CanonicalProductFamilies::is_canonical_product( $object->ID ) ) {
+			return array();
+		}
 		if ( $object instanceof \WP_Post && ( 'yes' === get_post_meta( $object->ID, '_seopress_robots_index', true ) || $this->source_says_noindex() ) ) {
 			return array();
 		}

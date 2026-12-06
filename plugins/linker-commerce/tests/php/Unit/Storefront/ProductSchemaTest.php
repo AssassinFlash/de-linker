@@ -59,20 +59,47 @@ final class ProductSchemaTest extends TestCase {
 	/** The curated model map covers the approved languages and title lengths. */
 	public function test_localized_model_title_contract(): void {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Bundled product copy.
-		$map = json_decode( (string) file_get_contents( dirname( __DIR__, 4 ) . '/data/product-seo-titles.json' ), true, 512, JSON_THROW_ON_ERROR );
-		$this->assertCount( 50, $map );
+		$map    = json_decode( (string) file_get_contents( dirname( __DIR__, 4 ) . '/data/product-seo-titles.json' ), true, 512, JSON_THROW_ON_ERROR );
+		$series = array(
+			'GW29.999K-ETA-G20'   => '5–30 kW',
+			'GW5K-EHA-G20'        => '3–10 kW',
+			'GW8.3-BAT-D-G21'     => '5.12–9 kWh',
+			'GW100K-ET-G10'       => '75–100 kW',
+			'GW100K-ETR-G10'      => '80–125 kW',
+			'GW120K-HT'           => '100–120 kW',
+			'LX C156-10'          => '101.38–156.67 kWh',
+			'GW112.6-BAT-AC-G10'  => '61.4–112.6 kWh',
+			'GW261.2-BAT-LCD-G10' => '208.9–261.2 kWh',
+			'GW22K-HCA-20'        => '7–22 kW',
+			'H2-25K-T3'           => '10–29.999 kW',
+			'HS2-10K-T2-X'        => '5–10 kW',
+			'HS3-8K-T2-W/G-PX'    => '5–12 kW',
+			'CHS2-50K-T6-X'       => '29.999–50 kW',
+			'CB2-100.3-HV5'       => '57.3–100.3 kWh',
+			'B2-25.0-HV1'         => '5–25 kWh',
+		);
+		foreach ( $series as $model => $range ) {
+			$this->assertStringContainsString( $range, $map[ $model ]['en'] );
+			$this->assertStringContainsString( str_replace( '.', ',', $range ), $map[ $model ]['de'] );
+		}
+		$this->assertCount( 56, $map );
 		$count = 0;
-		foreach ( $map as $languages ) {
+		foreach ( $map as $model => $languages ) {
 			foreach ( $languages as $locale => $title ) {
 				++$count;
 				$this->assertContains( $locale, array( 'en', 'de' ) );
-				$this->assertGreaterThanOrEqual( 49, mb_strlen( $title ) );
-				$this->assertLessThanOrEqual( 58, mb_strlen( $title ) );
+				if ( isset( $series[ $model ] ) ) {
+					$this->assertStringContainsString( $model, $title );
+					$this->assertLessThanOrEqual( 65, mb_strlen( $title ) );
+				} else {
+					$this->assertGreaterThanOrEqual( 49, mb_strlen( $title ) );
+					$this->assertLessThanOrEqual( 58, mb_strlen( $title ) );
+				}
 				$this->assertStringEndsWith( ' | Linker', $title );
 				$this->assertDoesNotMatchRegularExpression( '/[()]|wholesal|distributor|supplier|gro[ßs]s?h[aä]ndl|gro[ßs]s?handel/iu', $title );
 			}
 		}
-		$this->assertSame( 81, $count );
+		$this->assertSame( 97, $count );
 	}
 
 	private const PRODUCT = 6521;

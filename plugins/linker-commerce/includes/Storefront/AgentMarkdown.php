@@ -97,7 +97,8 @@ final class AgentMarkdown {
 
 	/** Excluded views advertise the site resources but have no indexable Markdown alternate. */
 	private static function excludes_markdown_alternate(): bool {
-		return is_404() || is_search() || '1' === ( new PageIndexing() )->noindex( false );
+		return is_404() || is_search() || '1' === ( new PageIndexing() )->noindex( false )
+			|| ( is_singular( 'product' ) && ! CanonicalProductFamilies::is_canonical_product( get_queried_object_id() ) );
 	}
 
 	/** Canonical Markdown alternate URL for public indexable pages. */

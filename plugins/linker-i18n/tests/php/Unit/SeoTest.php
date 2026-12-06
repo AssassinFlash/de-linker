@@ -183,6 +183,30 @@ final class SeoTest extends TestCase {
 	}
 
 	/**
+	 * A translated variant cannot advertise itself as a canonical language alternate.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_product_language_alternates_follow_the_canonical_family(): void {
+		$families = Mockery::mock( 'alias:Linker\Commerce\Storefront\CanonicalProductFamilies' );
+		$families->shouldReceive( 'is_canonical_product' )->with( 23 )->once()->andReturn( false );
+		$families->shouldReceive( 'is_canonical_product' )->with( 24 )->once()->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( PolylangDouble::post( 23, array( 'post_type' => 'product' ) ), PolylangDouble::post( 24, array( 'post_type' => 'product' ) ) );
+		foreach ( array( 'is_search', 'is_404', 'is_attachment', 'is_admin', 'is_singular', 'seopress_titles_noindex_bypass' ) as $flag ) {
+			WP_Mock::userFunction( $flag )->andReturn( false );
+		}
+		WP_Mock::userFunction( 'get_post_meta' )->with( 24, '_seopress_robots_index', true )->andReturn( '' );
+		$links = array(
+			'en' => '/product/et/',
+			'de' => '/de/produkt/et/',
+		);
+		$seo   = new Seo();
+		self::assertSame( array(), $seo->hreflangs( $links ) );
+		self::assertSame( $links + array( 'x-default' => '/product/et/' ), $seo->hreflangs( $links ) );
+	}
+
+	/**
 	 * All effective noindex decisions suppress language alternates.
 	 *
 	 * @dataProvider excluded_documents
@@ -194,7 +218,7 @@ final class SeoTest extends TestCase {
 		}
 		$object = null;
 		if ( 'post' === $reason ) {
-			$object = PolylangDouble::post( 7 );
+			$object = PolylangDouble::post( 7, array( 'post_type' => 'post' ) );
 			WP_Mock::userFunction( 'get_post_meta' )->with( 7, '_seopress_robots_index', true )->andReturn( 'yes' );
 		} elseif ( 'term' === $reason ) {
 			$object = PolylangDouble::term( 8 );

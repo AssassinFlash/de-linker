@@ -536,21 +536,23 @@ for (const [locale, width] of [
 		const first = await archiveFacts(page);
 		expect(
 			first.cards,
-			'the filter leaves a full first page'
+			'the filtered listing contains products'
 		).toBeGreaterThan(0);
 		expect(first.applied, 'the filter is applied').toBe('1');
 		expect(first.chips.length, 'the filtered view names its facet').toBe(1);
-		expect(first.lastPage, 'the filtered view paginates').not.toBeNull();
-		expect(
-			first.nextHref ?? '',
-			'the next link carries the filter'
-		).toContain('application=home');
-
-		await expect(page.locator('.tv-woo-pagination a.next')).toHaveAttribute(
-			'rel',
-			'nofollow'
-		);
-		const filteredPages = first.lastPage!;
+		if (first.cards < pageSize) {
+			expect(first.lastPage).toBeNull();
+		}
+		if (first.lastPage !== null) {
+			expect(first.cards).toBe(pageSize);
+			expect(first.nextHref).toContain('application=home');
+			await expect(
+				page.locator('.tv-woo-pagination a.next')
+			).toHaveAttribute('rel', 'nofollow');
+		} else {
+			expect(first.nextHref).toBeNull();
+		}
+		const filteredPages = first.lastPage ?? 1;
 		expect(
 			filteredPages,
 			'the filter narrows the pagination below the open archive'
@@ -585,16 +587,18 @@ for (const [locale, width] of [
 			`${base}?application=home&product-page=${filteredPages + 1}`
 		);
 		await page.waitForLoadState('load');
-		expect(
-			page.url(),
-			'the page past the last one lands on the last one'
-		).toContain(`product-page=${filteredPages}`);
-		expect(page.url(), 'the redirect keeps the filter').toContain(
-			'application=home'
+		const url = new URL(page.url());
+		expect(url.pathname).toBe(new URL(base).pathname);
+		expect(url.searchParams.get('product-page')).toBe(
+			filteredPages === 1 ? null : String(filteredPages)
 		);
+		expect(url.searchParams.get('application')).toBe('home');
 		const landed = await archiveFacts(page);
 		expect(landed.cards, 'the landed page is not empty').toBeGreaterThan(0);
 		expect(landed.applied, 'the landed page keeps the filter').toBe('1');
+		if (first.lastPage === null) {
+			expect(landed.ids).toEqual(first.ids);
+		}
 
 		// One facet more than the listing can fill a page: no pagination at
 		// all, and the count still names both facets.

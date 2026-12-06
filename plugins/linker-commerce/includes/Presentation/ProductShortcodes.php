@@ -10,7 +10,10 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Storefront\ArchiveHubs;
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
+use Linker\Commerce\Storefront\ProductGroupIndex;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
@@ -121,6 +124,7 @@ final class ProductShortcodes {
 		add_shortcode( 'linker_pdp_brand_class', array( $this, 'pdp_brand_class' ) );
 		add_shortcode( 'linker_pdp_brand', array( $this, 'pdp_brand' ) );
 		add_shortcode( 'linker_archive_series_matrix', array( SeriesMatrix::class, 'archive' ) );
+		add_shortcode( 'linker_pdp_family_cards', array( $this, 'pdp_family_cards' ) );
 		add_shortcode( 'linker_pdp_family', array( $this, 'pdp_family' ) );
 		add_shortcode( 'linker_solution_products', array( $this, 'solution_products' ) );
 		add_shortcode( 'linker_pdp_model', array( $this, 'pdp_model' ) );
@@ -816,9 +820,7 @@ final class ProductShortcodes {
 		$html .= '</div>';
 		$facts = $product instanceof WC_Product ? Materials::card_facts( $product, 4 ) : array();
 		if ( $multi ) {
-			// The live page's family card: the model picker replaces the
-			// single-article model row.
-			$html .= $this->family_picker( $payload, $product_id, $this->selection_line( $facts, $card ) );
+			$html .= $this->family_picker( $payload, $product_id );
 		} else {
 			$model_terms = get_the_terms( $product_id, 'pa_model' );
 			$model       = \is_array( $model_terms ) && array() !== $model_terms ? (string) reset( $model_terms )->name : '';
@@ -968,6 +970,110 @@ final class ProductShortcodes {
 		}
 		$term = get_queried_object();
 		return BlogShortcodes::guide_links( GuideEquipmentMesh::for_archive( $term instanceof WP_Term ? $term : null ) );
+	}
+
+	/** Same-language models, ratings and permitted net prices in the purchase rail. */
+	public function pdp_family_cards(): string {
+		do_action( 'litespeed_tag_add', 'PT.product' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Model links share the product archive cache tag.
+		$id     = get_queried_object_id();
+		$family = CanonicalProductFamilies::for_product( $id );
+		if ( null === $family || count( $family['ids'] ) < 2 ) {
+			return '';
+		}
+
+		$index = ProductGroupIndex::current();
+		$state = new CommerceState();
+		$rows  = array();
+		foreach ( $family['ids'] as $member_id ) {
+			$product = wc_get_product( $member_id );
+			if ( ! $product instanceof WC_Product ) {
+				continue;
+			}
+			$rating = $index->rating( $member_id );
+			$rows[] = array(
+				'id'    => $member_id,
+				'model' => $rating['model'] ?? $product->get_name(),
+				'url'   => get_permalink( $member_id ),
+				'note'  => self::model_note( $rating ),
+				'price' => self::model_price( $product, $state ),
+			);
+		}
+		if ( count( $rows ) < 2 ) {
+			return '';
+		}
+		$rows                   = self::with_model_labels( $rows );
+		list( $visible, $more ) = self::split_models( $rows, 6, array( $id, $family['lead'] ) );
+		/* translators: %d: number of models in the series. */
+		$heading = sprintf( __( 'Models in this series (%d)', 'linker-commerce' ), count( $rows ) );
+		$html    = '<nav class="pdp-family-switcher" aria-label="' . esc_attr( $heading ) . '"><p class="pdp-family-heading">' . esc_html( $heading ) . '</p>';
+		$html   .= self::model_cards( $visible, $id );
+		if ( $more ) {
+			$html .= '<details class="pdp-mcards-more"><summary>+' . count( $more ) . ' <span>' . ( Materials::is_de() ? 'weitere' : 'more' ) . '</span></summary>' . self::model_cards( $more, $id ) . '</details>';
+		}
+		return $html . '</nav>';
+	}
+
+	/**
+	 * Price text for one microcard, including the approved partner's project-only model.
+	 *
+	 * @param WC_Product    $product Series member.
+	 * @param CommerceState $state   Visitor and product price rules.
+	 */
+	private static function model_price( WC_Product $product, CommerceState $state ): string {
+		if ( $state->shows_price( $product ) ) {
+			return wp_strip_all_tags( $product->get_price_html() );
+		}
+		return CommerceState::PROJECT === $state->reason( $product, CommerceState::PAGE )
+			? __( 'Quoted per project', 'linker-commerce' )
+			: '';
+	}
+
+	/**
+	 * Engineering details accompanying a model's rating.
+	 *
+	 * @param array<string,mixed> $rating Published model figures.
+	 */
+	private static function model_note( array $rating ): string {
+		$de       = Materials::is_de();
+		$figures  = $rating['figures'] ?? array();
+		$notes    = array();
+		$apparent = $figures['nominal_apparent_power_kva']['value'] ?? $figures['max_apparent_power_kva']['value'] ?? null;
+		if ( is_numeric( $apparent ) ) {
+			$notes[] = Materials::de_number( (string) (float) $apparent ) . ' kVA';
+		} elseif ( is_numeric( $rating['usable_kwh'] ?? null ) ) {
+			$notes[] = Materials::de_number( (string) $rating['usable_kwh'] ) . ( $de ? ' kWh nutzbar' : ' kWh usable' );
+		}
+
+		$mppt    = $figures['n_mppt']['value'] ?? null;
+		$modules = $figures['modules_per_stack_min']['value'] ?? null;
+		if ( is_numeric( $mppt ) ) {
+			$notes[] = $mppt . ' MPPT';
+		} elseif ( is_numeric( $modules ) && ( $figures['modules_per_stack_max']['value'] ?? null ) === $modules ) {
+			$notes[] = $modules . ( $de ? ( 1 === (int) $modules ? ' Modul' : ' Module' ) : ( 1 === (int) $modules ? ' module' : ' modules' ) );
+		} elseif ( 1 === ( $rating['phase'] ?? null ) || 3 === ( $rating['phase'] ?? null ) ) {
+			$notes[] = $de ? $rating['phase'] . '-phasig' : $rating['phase'] . '-phase';
+		}
+		return implode( ' · ', $notes );
+	}
+
+	/**
+	 * Render the same link structure in the primary grid and overflow drawer.
+	 *
+	 * @param array<int,array<string,mixed>> $rows       Displayed models.
+	 * @param int                            $current_id Current page product.
+	 */
+	private static function model_cards( array $rows, int $current_id ): string {
+		$html = '<div class="pdp-microcards">';
+		foreach ( $rows as $row ) {
+			$html .= '<a class="pdp-mcard" href="' . esc_url( $row['url'] ) . '" title="' . esc_attr( $row['model'] ) . '"' . ( $row['id'] === $current_id ? ' aria-current="page"' : '' ) . '>';
+			$html .= '<span class="pdp-mcard-top"><strong class="pdp-mcard-kw">' . esc_html( $row['shortLabel'] ) . '</strong>';
+			if ( '' !== $row['price'] ) {
+				$html .= '<span class="pdp-mcard-price">' . esc_html( $row['price'] ) . '</span>';
+			}
+			$note  = implode( ' · ', array_filter( array( $row['note'], $row['gridBadge'] ) ) );
+			$html .= '</span><span class="pdp-mcard-note">' . esc_html( '' === $note ? $row['model'] : $note ) . '</span></a>';
+		}
+		return $html . '</div>';
 	}
 
 	/** Published sibling links on the current product page. */
@@ -2250,22 +2356,19 @@ final class ProductShortcodes {
 	}
 
 	/**
-	 * The catalogue's family rows: one row per family, first row wins,
-	 * over the given product ids in their order.
-	 *
-	 * A product's family is the article list the product data carries
-	 * (`_tv_legacy_acf_json`'s `family_variants`, the same field the product
-	 * page's model selector reads) plus the product itself; products that
-	 * list no sibling are their own family. Measured on the live shop
-	 * 2026-10-11: 65 families over its 104 catalog-visible articles, 24 to a
-	 * page, the family card's payload carrying the member articles.
+	 * Group the filtered products before sorting and paginating the family cards.
 	 *
 	 * @param array<int> $ids The catalogue's product ids, in display order.
 	 * @return array<int, array{lead: int, ids: array<int>}>
 	 */
 	private function family_rows( array $ids ): array {
 		$rows = $this->filters->families( $this->filters->archive_product_ids() )->rows( $ids );
-		if ( 'name' === $this->filters->requested_sort() ) {
+		$sort = $this->filters->requested_sort();
+		if ( 'power-asc' === $sort || 'power-desc' === $sort ) {
+			$position = array_flip( $ids );
+			usort( $rows, static fn( array $a, array $b ): int => $position[ $a['lead'] ] <=> $position[ $b['lead'] ] );
+		}
+		if ( 'name' === $sort ) {
 			// Sort complete families before pagination by the title the card prints.
 			$titles = array();
 			foreach ( $rows as $row ) {
@@ -2345,25 +2448,94 @@ final class ProductShortcodes {
 				'factsHtml'    => $factshtml,
 			);
 		}
-		return $payload;
+		return self::with_model_labels( $payload );
 	}
 
 	/**
-	 * Render the model links from the same rows used for in-card selection.
+	 * Format the public rating and distinguish equal-capacity models by their differing model tokens.
 	 *
-	 * @param array<int,array<string,mixed>> $payload    Family articles.
-	 * @param int                            $current_id Selected article.
-	 * @param string                         $selection  Selected model line.
+	 * @param array<int,array<string,mixed>> $rows Models in family order.
+	 * @return array<int,array<string,mixed>>
 	 */
-	private function family_picker( array $payload, int $current_id, string $selection ): string {
-		$heading = __( 'All models', 'linker-commerce' );
-		$html    = '<details class="sf-card-variants card-product-picker" data-picker-heading="' . esc_attr( $heading ) . '">';
-		$html   .= '<summary><span class="card-selection-copy"><small>' . esc_html__( 'Selected model', 'linker-commerce' ) . '</small> <strong data-card-selection>' . esc_html( $selection ) . '</strong></span> <span class="card-selection-action">' . esc_html( $heading ) . '</span></summary>';
-		$html   .= '<div class="card-product-picker__list" data-picker-heading="' . esc_attr( $heading ) . '">';
-		foreach ( $payload as $row ) {
-			$html .= '<a class="sf-card-variant" href="' . esc_url( $row['url'] ) . '" data-linker-select-product="' . esc_attr( (string) $row['id'] ) . '"' . ( $row['id'] === $current_id ? ' aria-current="true"' : '' ) . '><span>' . esc_html( $row['model'] ) . '</span> <small>' . esc_html__( 'Item no.', 'linker-commerce' ) . ' ' . esc_html( $row['sku'] ) . '</small></a>';
+	private static function with_model_labels( array $rows ): array {
+		$groups = array();
+		foreach ( $rows as $i => $row ) {
+			$facts = SelectionFacts::for_product( $row['id'] );
+			$label = $row['model'];
+			foreach ( array( array( $facts->ac_power_kw, 'kW' ), array( $facts->ac_apparent_kva, 'kVA' ), array( $facts->nominal_kwh, 'kWh' ), array( $facts->usable_kwh, 'kWh' ) ) as list( $value, $unit ) ) {
+				if ( is_numeric( $value ) ) {
+					$label = ( Materials::is_de() ? wc_format_localized_decimal( (string) $value ) : (string) $value ) . ' ' . $unit;
+					break;
+				}
+			}
+			$sku                      = (string) get_post_meta( Publication::canonical_id( $row['id'] ), '_sku', true );
+			$rows[ $i ]['gridBadge']  = GridThresholdPairs::threshold_badge( $sku );
+			$rows[ $i ]['shortLabel'] = $label;
+			$groups[ $label ][ $i ]   = explode( '-', $row['model'] );
 		}
-		return $html . '</div></details>';
+		foreach ( $groups as $models ) {
+			if ( count( $models ) < 2 ) {
+				continue;
+			}
+			$common = array_intersect( ...array_values( $models ) );
+			foreach ( $models as $i => $parts ) {
+				$suffix                    = implode( '-', array_diff( $parts, $common ) );
+				$rows[ $i ]['shortLabel'] .= ' ' . ( '' === $suffix ? $rows[ $i ]['model'] : $suffix );
+			}
+		}
+		return $rows;
+	}
+
+	/**
+	 * Keep selected and primary models in view while preserving the power order in each group.
+	 *
+	 * @param array<int,array<string,mixed>> $rows     Family models.
+	 * @param int                            $limit    Visible slots.
+	 * @param int[]                          $required Models that must stay visible.
+	 * @return array{list<array<string,mixed>>,list<array<string,mixed>>}
+	 */
+	private static function split_models( array $rows, int $limit, array $required ): array {
+		$ids      = array_column( $rows, 'id' );
+		$required = array_intersect( $ids, $required );
+		$visible  = array_merge( $required, array_slice( array_diff( $ids, $required ), 0, $limit - count( $required ) ) );
+		$groups   = array( array(), array() );
+		foreach ( $rows as $row ) {
+			$groups[ in_array( $row['id'], $visible, true ) ? 0 : 1 ][] = $row;
+		}
+		return $groups;
+	}
+
+	/**
+	 * Model links for in-card selection, with native links for navigation without JavaScript.
+	 *
+	 * @param array<int,array<string,mixed>> $payload    Models and their ratings.
+	 * @param int                            $current_id Selected model.
+	 */
+	private function family_picker( array $payload, int $current_id ): string {
+		list( $visible, $more ) = self::split_models( $payload, 5, array( $current_id ) );
+		$html                   = '<div class="sf-card-variants sf-card-pills-wrap">' . self::model_pills( $visible, $current_id );
+		if ( $more ) {
+			$html .= '<details class="sf-card-pills-more card-product-picker"><summary aria-label="' . esc_attr__( 'All models', 'linker-commerce' ) . '">+' . count( $more ) . '</summary><div class="sf-card-pills-drawer">' . self::model_pills( $more, $current_id ) . '</div></details>';
+		}
+		return $html . '</div>';
+	}
+
+	/**
+	 * The archive's compact rating links, including each model's grid threshold.
+	 *
+	 * @param array<int,array<string,mixed>> $rows       Displayed models.
+	 * @param int                            $current_id Selected model.
+	 */
+	private static function model_pills( array $rows, int $current_id ): string {
+		$html = '';
+		foreach ( $rows as $row ) {
+			$html .= '<a class="sf-card-pill" href="' . esc_url( $row['url'] ) . '" title="' . esc_attr( $row['model'] ) . '" data-linker-select-product="' . (int) $row['id'] . '"' . ( $row['id'] === $current_id ? ' aria-current="true"' : '' ) . '>' . esc_html( $row['shortLabel'] );
+			if ( '' !== $row['gridBadge'] ) {
+				$html .= ' <small>' . esc_html( $row['gridBadge'] ) . '</small>';
+			}
+			$html .= '</a>';
+		}
+		return $html;
 	}
 
 	/**

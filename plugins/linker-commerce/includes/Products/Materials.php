@@ -1609,7 +1609,16 @@ final class Materials {
 		$type  = (string) self::identity( $product )['kind'];
 		$keys  = $order[ $type ] ?? $order[ self::contract_type( $type ) ] ?? $order['other'];
 		$specs = self::specs( $product );
-		$out   = array();
+		if ( in_array( 'phase', $keys, true ) && ! isset( $specs['phase'] ) ) {
+			$phase = SelectionFacts::for_product( $product->get_id() )->phase;
+			if ( is_int( $phase ) ) {
+				$specs['phase'] = array(
+					'label' => __( 'Phase', 'linker-commerce' ),
+					'value' => 1 === $phase ? __( 'Single-phase', 'linker-commerce' ) : __( 'Three-phase', 'linker-commerce' ),
+				);
+			}
+		}
+		$out = array();
 		foreach ( $keys as $key ) {
 			if ( ! isset( $specs[ $key ] ) ) {
 				continue;

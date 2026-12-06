@@ -12,6 +12,7 @@ namespace Linker\Commerce\Storefront;
 use Linker\Commerce\Contact\Module as Contact;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Presentation\ComparePage;
+use Linker\Commerce\Products\EngineeringReference;
 use Linker\Commerce\Products\Materials;
 
 /** Woo page assignments and their translations own the public URLs. */
@@ -33,8 +34,10 @@ final class PageIndexing {
 		add_filter( 'wp_headers', array( $this, 'headers' ) );
 		add_filter( 'wp_robots', array( $this, 'native_robots' ) );
 		add_filter( 'pll_rel_hreflang_attributes', array( $this, 'alternates' ), 50 );
+		add_action( 'wp_head', array( $this, 'unpaired_product_alternates' ), 2 );
 		add_filter( 'seopress_titles_canonical_on_noindex', array( $this, 'canonical' ), 50 );
 		add_filter( 'seopress_titles_canonical', array( $this, 'canonical_tag' ), 20 );
+		add_filter( 'seopress_social_og_url', array( $this, 'product_og_url' ), 20 );
 		add_filter( 'seopress_sitemaps_single_url', array( $this, 'sitemap' ), 20, 2 );
 	}
 
@@ -243,13 +246,51 @@ final class PageIndexing {
 	}
 
 	/**
-	 * Omit language alternates on pages excluded from indexing.
+	 * Only indexable, canonical pages advertise language alternates.
 	 *
 	 * @param array<string,string> $links Language alternates.
 	 * @return array<string,string>
 	 */
 	public function alternates( array $links ): array {
-		return $this->excluded() ? array() : $links;
+		if ( ! $links || $this->excluded() ) {
+			return array();
+		}
+		return is_singular( 'product' ) ? self::product_language_urls() ?? $links : $links;
+	}
+
+	/** Polylang skips its hreflang filter when a product has no published direct translation. */
+	public function unpaired_product_alternates(): void {
+		if ( ! is_singular( 'product' ) || did_filter( 'pll_rel_hreflang_attributes' ) || is_paged() || (int) get_query_var( 'page' ) > 1 ) {
+			return;
+		}
+		$urls = self::product_language_urls();
+		if ( ! $urls ) {
+			return;
+		}
+		// phpcs:ignore WooCommerce.Commenting.CommentHooks, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Apply the site's language and noindex policies before publishing the family pair.
+		foreach ( apply_filters( 'pll_rel_hreflang_attributes', $urls ) as $lang => $url ) {
+			printf( '<link rel="alternate" hreflang="%s" href="%s" />' . "\n", esc_attr( $lang ), esc_url( $url ) );
+		}
+	}
+
+	/**
+	 * Reciprocal URLs of the actual English and German representatives.
+	 *
+	 * @return array<string,string>|null Null preserves native alternates for unregistered models.
+	 */
+	private static function product_language_urls(): ?array {
+		$id     = get_queried_object_id();
+		$family = CanonicalProductFamilies::for_product( $id );
+		if ( null === $family ) {
+			return null;
+		}
+		if ( $id !== $family['lead'] || ! isset( $family['leads']['en'], $family['leads']['de'] ) ) {
+			return array();
+		}
+		return array(
+			'en' => (string) get_permalink( $family['leads']['en'] ),
+			'de' => (string) get_permalink( $family['leads']['de'] ),
+		);
 	}
 
 	/**
@@ -262,7 +303,7 @@ final class PageIndexing {
 	}
 
 	/**
-	 * Contact handoffs share their localized form's canonical address.
+	 * Resolve family variants and contact handoffs to their localized canonical page.
 	 *
 	 * @param string $tag SEOPress canonical element.
 	 */
@@ -270,10 +311,34 @@ final class PageIndexing {
 		if ( $this->parameterized_view() || $this->transaction() ) {
 			return '';
 		}
-		if ( ! $this->parameterized_contact() ) {
+		$url = self::variant_lead_url();
+		if ( '' === $url && $this->parameterized_contact() ) {
+			$url = (string) get_permalink( get_queried_object_id() );
+		}
+		return '' !== $url ? '<link rel="canonical" href="' . esc_url( $url ) . '">' : $tag;
+	}
+
+	/**
+	 * Share the same model URL in Open Graph and the canonical link.
+	 *
+	 * @param string $tag SEOPress Open Graph URL element.
+	 */
+	public function product_og_url( string $tag ): string {
+		$url = self::variant_lead_url();
+		if ( '' === $url ) {
 			return $tag;
 		}
-		return '<link rel="canonical" href="' . esc_url( (string) get_permalink( get_queried_object_id() ) ) . '">';
+		return '<meta property="og:url" content="' . esc_url( $url ) . '">';
+	}
+
+	/** A secondary model links to the published lead in its own language. */
+	private static function variant_lead_url(): string {
+		if ( ! is_singular( 'product' ) ) {
+			return '';
+		}
+		$id   = get_queried_object_id();
+		$lead = CanonicalProductFamilies::lead_id_for( $id );
+		return $lead > 0 && $lead !== $id ? (string) get_permalink( $lead ) : '';
 	}
 
 	/**
@@ -340,6 +405,9 @@ final class PageIndexing {
 	 * @return mixed
 	 */
 	public function sitemap( mixed $url, mixed $post ): mixed {
+		if ( $post instanceof \WP_Post && 'product' === $post->post_type ) {
+			return EngineeringReference::is_reference( $post->ID ) || ! CanonicalProductFamilies::is_canonical_product( $post->ID ) ? null : $url;
+		}
 		if ( ! $post instanceof \WP_Post || 'page' !== $post->post_type ) {
 			return $url;
 		}
