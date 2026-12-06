@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { instance } from '../lib/instance';
 
 const hubs = [
+	'/product-category/inverters/',
+	'/de/produkt-kategorie/wechselrichter/',
 	'/product-category/commercial-storage/',
 	'/de/produkt-kategorie/gewerbespeicher/',
 	'/brand/goodwe/',
@@ -12,7 +14,7 @@ const hubs = [
 
 for (const path of [
 	...hubs,
-	'/brand/goodwe/page/2/',
+	'/products/page/2/',
 	'/product-category/inverters/?kw_min=50',
 	'/products/',
 ]) {
@@ -65,6 +67,13 @@ for (const path of [
 			(node: { '@type': string }) => node['@type'] === 'FAQPage'
 		);
 		if (firstPage) {
+			const raw = await response!.text();
+			const currency =
+				/€|&(?:amp;)?(?:euro|#8364|#x20ac);|\\u20ac|\bEUR\b/i;
+			expect(
+				currency.test(raw),
+				'public archive HTML and JSON contain no currency'
+			).toBe(false);
 			await expect(
 				page.locator('head meta[name="description"]')
 			).toHaveAttribute('content', collection.description);
@@ -112,7 +121,7 @@ for (const path of [
 for (const path of [
 	'/de/produkte/',
 	'/de/produkt-kategorie/gewerbespeicher/',
-	'/brand/goodwe/page/2/',
+	'/products/page/2/',
 	'/product-category/inverters/?kw_min=50',
 ]) {
 	test(`Markdown and HTML share the public catalogue at ${path}`, async ({
