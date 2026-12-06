@@ -24,6 +24,27 @@ final class EntryAssets {
 	);
 
 	/**
+	 * Content version of a local asset for this request.
+	 *
+	 * @param string $file Absolute file path.
+	 */
+	public static function file_version( string $file ): string {
+		static $versions = array();
+		if ( isset( $versions[ $file ] ) ) {
+			return $versions[ $file ];
+		}
+		if ( ! is_file( $file ) || ! is_readable( $file ) ) {
+			return '';
+		}
+		$hash = md5_file( $file );
+		if ( false === $hash ) {
+			return '';
+		}
+		$versions[ $file ] = substr( $hash, 0, 12 );
+		return $versions[ $file ];
+	}
+
+	/**
 	 * Queue the bootstrap, with no eager WordPress application dependencies.
 	 *
 	 * @param string   $entry Entry name.
@@ -37,7 +58,7 @@ final class EntryAssets {
 			"linker-tools-{$entry}-loader",
 			plugins_url( $file, $root . '/linker-tools.php' ),
 			$deps,
-			substr( (string) md5_file( $root . '/' . $file ), 0, 12 ),
+			self::file_version( $root . '/' . $file ),
 			array(
 				'in_footer' => true,
 				'strategy'  => 'defer',

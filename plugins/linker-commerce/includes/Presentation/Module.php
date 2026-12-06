@@ -154,7 +154,8 @@ HTACCESS;
 			return add_query_arg( 'ver', $match[1], $src );
 		}
 		$file = WP_PLUGIN_DIR . '/' . $directory . $filename;
-		return is_file( $file ) && is_readable( $file ) ? add_query_arg( 'ver', (string) filemtime( $file ), $src ) : $src;
+		$ver  = AssetVersion::of( $file );
+		return '' !== $ver ? add_query_arg( 'ver', $ver, $src ) : $src;
 	}
 
 	/**
@@ -303,7 +304,7 @@ HTACCESS;
 		$deps = AuthTemplates::is_register_request()
 			? array( 'jquery', 'selectWoo', 'wc-country-select' )
 			: array();
-		wp_enqueue_script( 'linker-account-ui', $base . 'account-ui.js', $deps, (string) filemtime( dirname( __DIR__, 2 ) . '/assets/account-ui.js' ), true );
+		wp_enqueue_script( 'linker-account-ui', $base . 'account-ui.js', $deps, AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/account-ui.js' ), true );
 	}
 
 	/**
@@ -315,22 +316,22 @@ HTACCESS;
 	 */
 	public function enqueue_product_scripts(): void {
 		$base = plugins_url( 'assets/', dirname( __DIR__, 2 ) . '/linker-commerce.php' );
-		wp_enqueue_script( 'linker-header-menu', $base . 'header-menu.js', array(), (string) filemtime( dirname( __DIR__, 2 ) . '/assets/header-menu.js' ), true );
+		wp_enqueue_script( 'linker-header-menu', $base . 'header-menu.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/header-menu.js' ), true );
 		// Every page can be switched from its own header or footer, and the
 		// section a visitor is reading lives in the fragment no request
 		// carries. This runs unconditionally: the guard is inside the script,
 		// which only carries a hash the target page actually has.
-		wp_enqueue_script( 'linker-language-hash', $base . 'language-hash.js', array(), (string) filemtime( dirname( __DIR__, 2 ) . '/assets/language-hash.js' ), true );
+		wp_enqueue_script( 'linker-language-hash', $base . 'language-hash.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/language-hash.js' ), true );
 		if ( is_front_page() ) {
-			wp_enqueue_script( 'linker-home-configurator', $base . 'home-configurator.js', array(), (string) filemtime( dirname( __DIR__, 2 ) . '/assets/home-configurator.js' ), true );
+			wp_enqueue_script( 'linker-home-configurator', $base . 'home-configurator.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/home-configurator.js' ), true );
 		}
 		if ( function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) ) {
 			// The catalogue's family cards: the model picker switches the
 			// article a card shows (spec: the live shop's family grid).
-			wp_enqueue_script( 'linker-product-family', $base . 'product-family.js', array(), (string) filemtime( dirname( __DIR__, 2 ) . '/assets/product-family.js' ), true );
+			wp_enqueue_script( 'linker-product-family', $base . 'product-family.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/product-family.js' ), true );
 			// Bind before the first filter button is painted, without a blocking network request.
 			$drawer_script = dirname( __DIR__, 2 ) . '/assets/catalog-ui.js';
-			wp_register_script( 'linker-catalog-ui', false, array(), (string) filemtime( $drawer_script ), false );
+			wp_register_script( 'linker-catalog-ui', false, array(), AssetVersion::of( $drawer_script ), false );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Bundled local script.
 			wp_add_inline_script( 'linker-catalog-ui', (string) file_get_contents( $drawer_script ) );
 			wp_enqueue_script( 'linker-catalog-ui' );
@@ -340,6 +341,6 @@ HTACCESS;
 		}
 		// The one registration point for the page's script; the version follows
 		// the asset file, as the sibling handles' do.
-		wp_enqueue_script( 'linker-pdp-ui', $base . 'pdp-ui.js', array(), (string) filemtime( dirname( __DIR__, 2 ) . '/assets/pdp-ui.js' ), true );
+		wp_enqueue_script( 'linker-pdp-ui', $base . 'pdp-ui.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/pdp-ui.js' ), true );
 	}
 }

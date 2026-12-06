@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
+use Linker\Commerce\Presentation\AssetVersion;
 use Linker\Commerce\Products\Materials;
 
 /** Resolve the editorial media published for an individual model. */
@@ -53,7 +54,7 @@ final class PdpMultimodal {
 	}
 
 	/**
-	 * Version the URL with this release's media modification time.
+	 * Version the URL with the media content.
 	 *
 	 * @param string $path File within the multimodal asset directory.
 	 */
@@ -61,6 +62,7 @@ final class PdpMultimodal {
 		$root = dirname( __DIR__, 2 );
 		$file = 'assets/pdp-multimodal/' . $path;
 		$url  = plugins_url( $file, $root . '/linker-commerce.php' );
-		return is_file( $root . '/' . $file ) ? add_query_arg( 'ver', (string) filemtime( $root . '/' . $file ), $url ) : $url;
+		$ver  = AssetVersion::of( $root . '/' . $file );
+		return '' !== $ver ? add_query_arg( 'ver', $ver, $url ) : $url;
 	}
 }

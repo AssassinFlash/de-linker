@@ -66,7 +66,7 @@ final class CompatibilityMatrixPage {
 			return self::body( array(), $claims, array(), $brand );
 		}
 		$asset = 'assets/compatibility-matrix.js';
-		wp_enqueue_script( 'linker-matrix-filter', plugins_url( $asset, dirname( __DIR__, 2 ) . '/linker-commerce.php' ), array(), (string) filemtime( dirname( __DIR__, 2 ) . '/' . $asset ), true );
+		wp_enqueue_script( 'linker-matrix-filter', plugins_url( $asset, dirname( __DIR__, 2 ) . '/linker-commerce.php' ), array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/' . $asset ), true );
 		$language = Materials::locale();
 		$view     = new ProductView();
 		$products = BrandCompatibilityProfiles::models( $manifest, $language );

@@ -198,7 +198,7 @@ final class ModuleTest extends TestCase {
 			'linker-account-ui',
 			'https://example.test/assets/account-ui.js',
 			array(),
-			(string) filemtime( dirname( __DIR__, 4 ) . '/assets/account-ui.js' ),
+			substr( (string) md5_file( dirname( __DIR__, 4 ) . '/assets/account-ui.js' ), 0, 12 ),
 			true
 		);
 		( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->enqueue_account_scripts();
@@ -287,6 +287,8 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'after_setup_theme', array( $module, 'disable_woo_product_gallery' ), 99 );
 		WP_Mock::expectActionAdded( 'wp', array( $module, 'position_related_price' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'trim_woo_assets' ), 31 );
+		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
+		WP_Mock::expectFilterAdded( 'style_loader_src', array( new AnyInstance( WindPressPageStyles::class ), 'stable_tailwind_cache_version' ), 20, 2 );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_css_cache.before', WindPressPageStyles::class, 'before_cache' );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_css_cache.after', WindPressPageStyles::class, 'after_cache' );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_play_cdn.before', WindPressPageStyles::class, 'before_cache' );

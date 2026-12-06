@@ -462,7 +462,7 @@ final class ComparePage {
 			'linker-commerce-compare',
 			plugins_url( 'assets/compare-selection.js', dirname( __DIR__, 2 ) . '/linker-commerce.php' ),
 			array(),
-			(string) filemtime( $path ),
+			AssetVersion::of( $path ),
 			array( 'in_footer' => true )
 		);
 	}

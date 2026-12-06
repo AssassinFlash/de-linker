@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Consent;
 
+use Linker\Commerce\Presentation\AssetVersion;
+
 /**
  * Leaves the banner, preference storage and Woo attribution to their plugins.
  */
@@ -177,7 +179,7 @@ final class BasicMode {
 			'linker-consent-withdrawal',
 			plugins_url( 'assets/consent.js', dirname( __DIR__, 2 ) . '/linker-commerce.php' ),
 			array( 'wp-consent-api' ),
-			(string) filemtime( dirname( __DIR__, 2 ) . '/assets/consent.js' ),
+			AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/consent.js' ),
 			false
 		);
 		$settings = get_option( 'googlesitekit_analytics-4_settings', array() );

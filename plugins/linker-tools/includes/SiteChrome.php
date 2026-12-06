@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools;
 
+use Linker\Tools\Genie\EntryAssets;
+
 /**
  * The site chrome's script (#12, docs/specs/12-site-chrome.md item 7):
  * the marketing pages' content modules also switch on desktop hover (a
@@ -69,7 +71,7 @@ final class SiteChrome {
 			'linker-tools-marketing-hover',
 			plugins_url( 'assets/marketing-hover.js', $this->plugin_file ),
 			array(),
-			(string) filemtime( $base . 'assets/marketing-hover.js' ),
+			EntryAssets::file_version( $base . 'assets/marketing-hover.js' ),
 			array( 'in_footer' => true )
 		);
 		wp_add_inline_script(
