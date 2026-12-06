@@ -21,6 +21,26 @@ use WP_Mock;
  */
 final class BasicModeTest extends TestCase {
 
+	/** The banner keeps other images and its local close labels intact. */
+	public function test_banner_close_alt_populates_localized_close_label(): void {
+		$consent = new BasicMode();
+		$src     = 'https://de-linker.com/wp-content/plugins/cookie-law-info/lite/frontend/images/close.svg';
+		$other   = '<img src="/logo.svg" alt=""><img src="' . $src . '" alt="Dismiss">';
+		$input   = array(
+			'en' => array( 'html' => '<img src="' . $src . '" alt="">' . $other ),
+			'de' => array(
+				'html'   => "<img alt='' src='{$src}' />",
+				'styles' => 'img { width: 12px; }',
+			),
+		);
+
+		$expect               = $input;
+		$expect['en']['html'] = '<img src="' . $src . '" alt="Close">' . $other;
+		$expect['de']['html'] = "<img alt='Schließen' src='{$src}' />";
+		$this->assertSame( $expect, $consent->banner_close_alt( $input ) );
+		$this->assertSame( false, $consent->banner_close_alt( false ) );
+	}
+
 	/** The vendor hook prints only the enabled project identifier into the cacheable page. */
 	public function test_clarity_tag_is_deferred_to_the_consent_choice(): void {
 		WP_Mock::userFunction( 'get_option' )->with( 'seopress_google_analytics_option_name', array() )->andReturn(

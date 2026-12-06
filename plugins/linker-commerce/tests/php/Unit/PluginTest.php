@@ -222,6 +222,7 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_footer', array( new AnyInstance( \Linker\Commerce\Presentation\BlockStyles::class ), 'drop_global_styles' ), 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'should_load_separate_core_block_assets', '__return_true' );
 		WP_Mock::expectFilterAdded( 'googlesitekit_consent_category_map', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'without_ads' ) ); // @phpstan-ignore argument.type
+		WP_Mock::expectFilterAdded( 'option_cky_banner_template', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'banner_close_alt' ) ); // @phpstan-ignore argument.type
 
 		$publication = \Linker\Commerce\Products\Publication\Module::class;
 		$visibility  = \Linker\Commerce\Products\Publication\Visibility::class;

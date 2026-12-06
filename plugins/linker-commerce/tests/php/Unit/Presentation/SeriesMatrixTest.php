@@ -22,6 +22,7 @@ final class SeriesMatrixTest extends TestCase {
 	/** Cabinets and all-in-one systems share a single section with distinct, labelled grids. */
 	public function test_mixed_roles(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		WP_Mock::userFunction( 'get_the_post_thumbnail' )->andReturn( '' );
 		WP_Mock::userFunction( 'wc_get_product' )->andReturn( false );
 		WP_Mock::userFunction( 'get_permalink' )->with( 4103 )->andReturn( '/cb2/' );
@@ -56,6 +57,7 @@ final class SeriesMatrixTest extends TestCase {
 	/** A system voltage can be compared without inventing a module voltage for a sibling. */
 	public function test_only_published_module_voltages_are_compared(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		WP_Mock::userFunction( 'get_the_post_thumbnail' )->andReturn( '' );
 		WP_Mock::userFunction( 'wc_get_product' )->andReturn( false );
 		WP_Mock::userFunction( 'get_permalink' )->with( 6519 )->andReturn( '/bat5/' );

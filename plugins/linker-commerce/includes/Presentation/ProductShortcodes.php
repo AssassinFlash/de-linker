@@ -190,9 +190,19 @@ final class ProductShortcodes {
 	 * @return array<string,string> Attributes with a stable Woo thumbnail size.
 	 */
 	public function related_image_attributes( array $attr, $attachment, $size ): array {
-		unset( $attachment );
-		if ( 'woocommerce_thumbnail' === $size ) {
-			$attr['sizes'] = '300px';
+		if ( 'woocommerce_thumbnail' !== $size ) {
+			return $attr;
+		}
+		$attr['sizes'] = '300px';
+		if ( '' === trim( (string) ( $attr['alt'] ?? '' ) ) ) {
+			global $product;
+			$fallback = $product instanceof \WC_Product ? trim( wp_strip_all_tags( (string) $product->get_name() ) ) : '';
+			if ( '' === $fallback && $attachment instanceof \WP_Post ) {
+				$fallback = trim( wp_strip_all_tags( (string) $attachment->post_title ) );
+			}
+			if ( '' !== $fallback ) {
+				$attr['alt'] = $fallback;
+			}
 		}
 		return $attr;
 	}
@@ -1951,7 +1961,7 @@ final class ProductShortcodes {
 		$notes = array();
 		foreach ( $rows as $row ) {
 			$status = 'released_with_accessory' === $row['verdict'] ? __( 'Released with accessory', 'linker-commerce' ) : __( 'Released', 'linker-commerce' );
-			$media  = ! empty( $row['product_id'] ) ? ProductThumbnail::render( (int) $row['product_id'], 'pdp-pairing-media' ) : '';
+			$media  = ! empty( $row['product_id'] ) ? ProductThumbnail::render( (int) $row['product_id'], 'pdp-pairing-media', (string) $row['name'] ) : '';
 			$html  .= '<tr><th scope="row">' . $media . '<a class="pdp-pairing-link" href="' . esc_url( $row['url'] ) . '">' . esc_html( $row['name'] ) . '</a>';
 			if ( '' !== $row['sku'] ) {
 				$html .= ' <small class="pdp-pairing-sku">' . esc_html__( 'Item number', 'linker-commerce' ) . ' ' . esc_html( $row['sku'] ) . '</small>';

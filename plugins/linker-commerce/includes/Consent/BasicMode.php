@@ -46,6 +46,31 @@ final class BasicMode {
 		add_filter( 'script_loader_tag', array( $this, 'hold_google_tag' ), 30, 2 );
 		add_filter( 'googlesitekit_consent_defaults', array( $this, 'deny_everywhere' ) );
 		add_filter( 'googlesitekit_consent_category_map', array( $this, 'without_ads' ) );
+		add_filter( 'option_cky_banner_template', array( $this, 'banner_close_alt' ) );
+	}
+
+	/**
+	 * Label the close icon in each language's stored CookieYes banner.
+	 *
+	 * @param mixed $templates CookieYes banner templates keyed by language.
+	 */
+	public function banner_close_alt( mixed $templates ): mixed {
+		if ( ! is_array( $templates ) ) {
+			return $templates;
+		}
+
+		foreach ( $templates as $lang => $entry ) {
+			if ( ! is_array( $entry ) || ! isset( $entry['html'] ) || ! is_string( $entry['html'] ) ) {
+				continue;
+			}
+			$label                      = str_starts_with( strtolower( (string) $lang ), 'de' ) ? 'Schließen' : 'Close';
+			$templates[ $lang ]['html'] = preg_replace(
+				'~(<img\b(?=[^>]*\ssrc\s*=\s*["\'](?:[^"\'<>]*/)?close\.svg["\'])[^>]*?\salt\s*=\s*)(["\'])\2~i',
+				'${1}${2}' . $label . '${2}',
+				$entry['html']
+			);
+		}
+		return $templates;
 	}
 
 	/** CookieYes's Site Kit branch skips its first empty choice event.

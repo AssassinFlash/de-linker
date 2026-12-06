@@ -13,6 +13,7 @@ use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Presentation\FamilyPage;
 use Linker\Commerce\Presentation\LanguageLinks;
 use Linker\Commerce\Presentation\ProductShortcodes;
+use Linker\Commerce\Presentation\ProductThumbnail;
 use Linker\Commerce\Presentation\SeriesMatrix;
 use Linker\Commerce\Storefront\ModelProfile;
 use Linker\Commerce\Storefront\ProductFilters;
@@ -2081,6 +2082,41 @@ final class ProductShortcodesTest extends TestCase {
 		);
 	}
 
+	/** Woo loop images keep their custom alt or take the best available label. */
+	public function test_related_product_thumbnail_fills_empty_alt_from_product_or_attachment(): void {
+		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
+		$attachment = new WP_Post( (object) array( 'post_title' => ' <em>Battery module</em> ' ) );
+		$product    = Mockery::mock( WC_Product::class );
+		$product->expects( 'get_name' )->once()->andReturn( ' <b>B2-10.0</b> ' );
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
+
+		$GLOBALS['product'] = $product; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce owns the loop global.
+		try {
+			$this->assertSame( 'B2-10.0', $shortcodes->related_image_attributes( array( 'alt' => ' ' ), $attachment, 'woocommerce_thumbnail' )['alt'] );
+			$this->assertSame( 'Manufacturer photo', $shortcodes->related_image_attributes( array( 'alt' => 'Manufacturer photo' ), $attachment, 'woocommerce_thumbnail' )['alt'] );
+			$this->assertSame( array(), $shortcodes->related_image_attributes( array(), $attachment, 'large' ) );
+		} finally {
+			unset( $GLOBALS['product'] );
+		}
+		$this->assertSame( 'Battery module', $shortcodes->related_image_attributes( array(), $attachment, 'woocommerce_thumbnail' )['alt'] );
+	}
+
+	/** A caller without a display label uses the localized product title. */
+	public function test_thumbnail_uses_localized_product_title_without_a_label(): void {
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
+		WP_Mock::userFunction( 'get_the_title' )->once()->with( 77 )->andReturn( ' <b>Batteriemodul</b> ' );
+		WP_Mock::userFunction( 'get_the_post_thumbnail' )->once()->with(
+			77,
+			'woocommerce_thumbnail',
+			array(
+				'alt'      => 'Batteriemodul',
+				'loading'  => 'lazy',
+				'decoding' => 'async',
+			)
+		)->andReturn( '<img alt="Batteriemodul">' );
+		$this->assertSame( '<img alt="Batteriemodul">', ProductThumbnail::render( 77 ) );
+	}
+
 	/**
 	 * Brand logos carry the attachment's computed size as well as its candidates.
 	 *
@@ -2258,16 +2294,17 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertStringContainsString( 'href="#pdp-pairing-note-1"', $html );
 		$this->assertSame( 1, substr_count( $html, 'Use the specified control unit.' ) );
 		$row['product_id'] = 77;
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		WP_Mock::userFunction( 'get_the_post_thumbnail' )->with(
 			77,
 			'woocommerce_thumbnail',
 			array(
-				'alt'      => '',
+				'alt'      => 'B2-10.0',
 				'loading'  => 'lazy',
 				'decoding' => 'async',
 			)
 		)
-			->andReturn( '<img src="/b2.jpg" alt="" loading="lazy" decoding="async">' );
+			->andReturn( '<img src="/b2.jpg" alt="B2-10.0" loading="lazy" decoding="async">' );
 		$with_image = ProductShortcodes::pairings_table( array( $row ) );
 		$this->assertStringContainsString( '<th scope="row"><span class="pdp-pairing-media"><img src="/b2.jpg"', $with_image );
 	}

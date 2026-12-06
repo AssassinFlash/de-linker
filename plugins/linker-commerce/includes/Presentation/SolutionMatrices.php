@@ -95,7 +95,7 @@ final class SolutionMatrices {
 					if ( $visible ) {
 						$context = DirectInquiryLink::context( 'solution-matrix', $product );
 						$title   = 'model' === $key ? $row[ $key ] : $context['title'];
-						$html   .= '<div class="lk-sol-row-model">' . ProductThumbnail::render( $product_id, 'lk-sol-row-thumb' )
+						$html   .= '<div class="lk-sol-row-model">' . ProductThumbnail::render( $product_id, 'lk-sol-row-thumb', (string) $title )
 							. '<a class="lk-model-card-link" href="' . esc_url( $context['url'] ) . '">' . esc_html( $title ) . '</a></div>';
 						$html   .= '<button type="button" class="lk-quote-pill lk-quote-pill--xs" aria-haspopup="dialog" aria-label="' . esc_attr( __( 'Quote', 'linker-commerce' ) . ' · ' . $context['title'] ) . '"' . DirectInquiryLink::attribute( $context ) . '>' . esc_html__( 'Quote', 'linker-commerce' ) . '</button>';
 					}

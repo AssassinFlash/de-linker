@@ -89,12 +89,16 @@ test('the project choices ask Genie and the retired nameplate entry is gone',()=
 
 test('current product context follows thumbnail selection and keyboard into the viewer',()=>{
  const caption='The current product introduction.';
- const dom=new JSDOM(`<div id="tv-storefront-pdp"><button data-pdp-image data-pdp-main data-src="a" data-caption="${caption}"><img class="pdp-gallery-main" alt="Product" src="a"></button><button data-pdp-thumb data-src="a" data-caption="${caption}"></button><button data-pdp-thumb data-src="b" data-caption="Other image context"></button><dialog id="pdp-image-viewer"><img><p data-viewer-caption></p></dialog></div>`,{runScripts:'outside-only'});
+ const dom=new JSDOM(`<div id="tv-storefront-pdp"><button data-pdp-image data-pdp-main data-src="a" data-caption="${caption}"><img class="pdp-gallery-main" alt="Product" src="a"></button><button data-pdp-thumb data-src="a" data-caption="${caption}"><img alt="Product front"></button><button data-pdp-thumb data-src="b" data-caption="Other image context"><img alt="Product rear"></button><dialog id="pdp-image-viewer"><img><p data-viewer-caption></p></dialog></div>`,{runScripts:'outside-only'});
  const {window}=dom;window.matchMedia=()=>({matches:true});const doc=window.document,main=doc.querySelector('[data-pdp-main]'),viewer=doc.querySelector('dialog');viewer.showModal=()=>{viewer.open=true;};
  window.eval(readFileSync(new URL('../../assets/pdp-ui.js',import.meta.url),'utf8'));
  main.click();assert.equal(doc.querySelector('[data-viewer-caption]').textContent,caption);
+ assert.equal(viewer.querySelector('img').alt, 'Product');
  doc.querySelectorAll('[data-pdp-thumb]')[1].click();main.click();assert.equal(doc.querySelector('[data-viewer-caption]').textContent,'Other image context');
+ assert.equal(main.querySelector('img').alt, 'Product rear');
+ assert.equal(viewer.querySelector('img').alt, 'Product rear');
  main.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));main.click();assert.equal(doc.querySelector('[data-viewer-caption]').textContent,caption);
+ assert.equal(viewer.querySelector('img').alt, 'Product front');
 });
 
 test('specification tabs collapse one deck on mobile and restore every panel on desktop', () => {
@@ -180,6 +184,7 @@ for (const reduced of [false, true]) {
   doc.querySelector('.pdp-mm-media-btn').click();
   assert.ok(viewer.open);
   assert.equal(viewer.querySelector('img').getAttribute('src'), '/schematic.webp');
+  assert.equal(viewer.querySelector('img').alt, 'Ports');
   assert.equal(viewer.querySelector('[data-viewer-caption]').textContent, 'Port diagram');
   if (reduced) {
    assert.equal(observed.size, 0);

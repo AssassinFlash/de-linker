@@ -62,6 +62,8 @@
 				main.removeAttribute("srcset");
 				main.removeAttribute("sizes");
 				main.src = source;
+				var thumbnail = thumbs[selected].querySelector("img");
+				if (thumbnail && thumbnail.alt) main.alt = thumbnail.alt;
 				mainTrigger.setAttribute("aria-label", thumbs[selected].getAttribute("aria-label") || main.alt);
 				// Viewer always opens the image currently selected, including desktop.
 				mainTrigger.setAttribute("data-src", source);
@@ -110,8 +112,9 @@
 			}
 			viewerTrigger = trigger;
 			viewerImage.src = trigger.getAttribute("data-src") || "";
+			var picture = trigger.querySelector("img");
+			if (picture && picture.alt) viewerImage.alt = picture.alt;
 			if (viewerCaption) {
-				var picture = trigger.querySelector("img");
 				viewerCaption.textContent = trigger.getAttribute("data-caption") || trigger.getAttribute("aria-label") || (picture ? picture.alt : "");
 			}
 			if (typeof viewer.showModal === "function") {

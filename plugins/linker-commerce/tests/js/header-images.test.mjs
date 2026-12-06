@@ -75,3 +75,11 @@ test( 'only the visible brand logo loads eagerly; every menu photo is native laz
 		}
 	}
 } );
+
+test( 'every header image carries a non-empty alt attribute in both languages', () => {
+	for ( const lang of Object.keys( partials ) ) {
+		for ( const img of images( lang ) ) {
+			assert.ok( ( img.getAttribute( 'alt' ) || '' ).trim().length > 0, `missing alt text in the ${ lang } header: ${ img.outerHTML }` );
+		}
+	}
+} );
