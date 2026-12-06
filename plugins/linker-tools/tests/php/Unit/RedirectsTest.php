@@ -342,8 +342,8 @@ final class RedirectsTest extends TestCase {
 		$maps = Redirects::maps();
 		$this->assertNotNull( $maps );
 		$this->assertCount( 326, $maps['products'] );
-		$this->assertCount( 37, $maps['categories'] );
-		$this->assertCount( 55, $maps['retired_tools'] );
+		$this->assertCount( 38, $maps['categories'] );
+		$this->assertCount( 57, $maps['retired_tools'] );
 		$this->assertSame( array( 'checkout', 'kasse' ), $maps['checkout']['slugs'] );
 		$this->assertSame( '/proforma-request/', $maps['checkout']['target'] );
 	}
@@ -484,6 +484,8 @@ final class RedirectsTest extends TestCase {
 			'/de/produkt-kategorie/heimspeicher/res-zubehoer/' => '/de/produkt-kategorie/zubehoer/',
 			'/de/produkt-kategorie/res-zubehoer/' => '/de/produkt-kategorie/zubehoer/',
 			'/de/produkt-kategorie/ci-speicher/'  => '/de/produkt-kategorie/gewerbespeicher/',
+			'/de/produkt-kategorie/ci-speicher/ci-zubehoer/' => '/de/produkt-kategorie/zubehoer/',
+			'/de/produkt-kategorie/ci-zubehoer/'  => '/de/produkt-kategorie/zubehoer/',
 			'/my-account/projects/'               => '/my-account/',
 			'/de/mein-konto/projects/'            => '/de/mein-konto/',
 		) as $path => $expected ) {
