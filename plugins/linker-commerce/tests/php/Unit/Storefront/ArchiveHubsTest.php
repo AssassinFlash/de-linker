@@ -65,6 +65,7 @@ final class ArchiveHubsTest extends TestCase {
 						$this->assertStringEndsWith( '?kw_min=50', $link['url'] );
 					}
 				}
+				$this->assertDoesNotMatchRegularExpression( '/\bEUR\b|€/u', implode( "\n", array_column( $hub['faqs'], 'answer' ) ) );
 				++$pages;
 				$faqs += count( $hub['faqs'] );
 			}
