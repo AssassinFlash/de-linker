@@ -137,6 +137,25 @@ test.describe('the products', () => {
 				).toMatch(/SAJ/);
 			}
 
+			for (const direction of ['asc', 'desc']) {
+				await page.goto(
+					`${instance().url}${SHOP[locale]}?brand=goodwe&sort=power-${direction}`
+				);
+				const powers = await cards.evaluateAll((items) =>
+					items
+						.map((item) => Number(item.getAttribute('data-power')))
+						.filter((kw) => kw > 0)
+				);
+				expect(powers.length).toBeGreaterThan(1);
+				const sorted = [...powers].sort((a, b) =>
+					direction === 'asc' ? a - b : b - a
+				);
+				expect(
+					powers,
+					'the visible family representatives follow the power sort'
+				).toEqual(sorted);
+			}
+
 			// The numeric range: a 15 kW floor leaves no card whose stated AC
 			// power is below it. (The open page is paginated, so the filtered
 			// list is not smaller in cards — the facet is what must hold.)

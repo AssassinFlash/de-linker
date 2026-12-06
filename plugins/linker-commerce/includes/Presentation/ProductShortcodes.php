@@ -2363,7 +2363,12 @@ final class ProductShortcodes {
 	 */
 	private function family_rows( array $ids ): array {
 		$rows = $this->filters->families( $this->filters->archive_product_ids() )->rows( $ids );
-		if ( 'name' === $this->filters->requested_sort() ) {
+		$sort = $this->filters->requested_sort();
+		if ( 'power-asc' === $sort || 'power-desc' === $sort ) {
+			$position = array_flip( $ids );
+			usort( $rows, static fn( array $a, array $b ): int => $position[ $a['lead'] ] <=> $position[ $b['lead'] ] );
+		}
+		if ( 'name' === $sort ) {
 			// Sort complete families before pagination by the title the card prints.
 			$titles = array();
 			foreach ( $rows as $row ) {
