@@ -73,6 +73,24 @@ final class GridThresholdPairs {
 	}
 
 	/**
+	 * Compact comparison with the connection threshold for this unit's rating.
+	 *
+	 * @param string $sku English WooCommerce item number.
+	 */
+	public static function threshold_badge( string $sku ): string {
+		$model = self::MODELS[ $sku ] ?? null;
+		if ( null === $model ) {
+			return '';
+		}
+		return match ( $model[5] ) {
+			'ten'     => (float) $model[1] < 10 ? '<10 kVA' : '10 kVA',
+			'hundred' => (float) $model[6] < 100 ? '<100 kW' : '100 kW',
+			'etr'     => (float) $model[6] < 135 ? '<135 kW' : '>135 kW',
+			default   => (float) $model[1] <= 30 ? '≤30 kVA' : '>30 kVA',
+		};
+	}
+
+	/**
 	 * The two published models in the page language.
 	 *
 	 * @param string $sku Current product SKU.

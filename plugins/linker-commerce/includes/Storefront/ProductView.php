@@ -145,7 +145,7 @@ final class ProductView {
 		return array(
 			'title'  => Materials::apply_terms( $product->get_name() ),
 			'brand'  => $this->term_name( $product_id, 'pa_brand' ),
-			'series' => self::series_label( $this->legacy_field( $product_id, 'product_series' ), Materials::is_de() ),
+			'series' => CanonicalProductFamilies::for_product( $product_id )['name'] ?? self::series_label( $this->legacy_field( $product_id, 'product_series' ), Materials::is_de() ),
 		);
 	}
 
