@@ -22,6 +22,63 @@ use WP_Post;
 final class WindPressPageStylesTest extends TestCase {
 
 	/**
+	 * The compiled rules determine the version in the stylesheet URL.
+	 *
+	 * @dataProvider compiled_styles
+	 * @param string $css  Complete published file.
+	 * @param string $body Rules that contribute to the version.
+	 */
+	public function test_stable_tailwind_cache_version_ignores_header_timestamp_comment( string $css, string $body ): void {
+		$dir   = sys_get_temp_dir() . '/linker-tailwind-' . uniqid();
+		$cache = $dir . '/windpress/cache';
+		$file  = $cache . '/tailwind.css';
+		$base  = 'https://linker.test/uploads/windpress/cache/tailwind.css?lang=de';
+		$src   = $base . '&ver=1700000000';
+		mkdir( $cache, 0777, true );
+		file_put_contents( $file, $css );
+		try {
+			WP_Mock::userFunction( 'wp_get_upload_dir' )->andReturn( array( 'basedir' => $dir ) );
+			WP_Mock::userFunction( 'remove_query_arg' )->with( 'ver', $src )->andReturn( $base );
+			WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn ( $key, $value, $url ) => $url . '&' . $key . '=' . $value );
+			$styles = new WindPressPageStyles();
+			self::assertSame( $base . '&ver=' . substr( md5( $body ), 0, 12 ), $styles->stable_tailwind_cache_version( $src, 'windpress-cached' ) );
+		} finally {
+			unlink( $file );
+			rmdir( $cache );
+			rmdir( dirname( $cache ) );
+			rmdir( $dir );
+		}
+	}
+
+	/** Compilations with equivalent rules and edits to the rules themselves.
+	 *
+	 * @return array<string,array{string,string}>
+	 */
+	public static function compiled_styles(): array {
+		$body = ".site { color: red; }\n";
+		$edit = ".site { color: blue; }\n";
+		$line = "/*! license */ .site { color: blue; } /* theme */\n";
+		return array(
+			'first compilation'   => array( "/*! generated 1700000000 */\n" . $body, $body ),
+			'next compilation'    => array( "/*! generated 1700000123 */\r\n" . $body, $body ),
+			'edited rules'        => array( "/*! generated 1700000123 */\n" . $edit, $edit ),
+			'no banner'           => array( $body, $body ),
+			'rules on first line' => array( $line, $line ),
+		);
+	}
+
+	/** An unrelated stylesheet or a missing local cache keeps its registered URL. */
+	public function test_only_versions_the_published_tailwind_cache(): void {
+		$styles = new WindPressPageStyles();
+		$src    = '/uploads/windpress/cache/tailwind.css?ver=123';
+		$other  = '/uploads/windpress/cache/linker/pdp.css?ver=456';
+		WP_Mock::userFunction( 'wp_get_upload_dir' )->once()->andReturn( array( 'basedir' => __DIR__ ) );
+		self::assertSame( $src, $styles->stable_tailwind_cache_version( $src, 'other-handle' ) );
+		self::assertSame( $other, $styles->stable_tailwind_cache_version( $other, 'windpress-cached' ) );
+		self::assertSame( $src, $styles->stable_tailwind_cache_version( $src, 'windpress-cached' ) );
+	}
+
+	/**
 	 * The visible consumer chooses the published stylesheet, including pages
 	 * that mount a shortcode outside its usual permalink.
 	 *

@@ -70,8 +70,18 @@ final class PdpMultimodalTest extends TestCase {
 		$media = PdpMultimodal::for_product( $id );
 		self::assertNotNull( $media );
 		self::assertSame( 'de' === $lang ? 'Technische Auswahlhilfe' : 'Engineering Decision Proof', $media['kicker'] );
-		self::assertMatchesRegularExpression( '~cards/' . $model . '-' . $lang . '\.webp\?ver=\d+$~', $media['card_url'] );
-		self::assertMatchesRegularExpression( '~loops/' . $loop . '/loop\.webm\?ver=\d+$~', $media['webm_url'] );
+		$paths = array(
+			'card_url'   => "cards/{$model}-{$lang}.webp",
+			'webm_url'   => "loops/{$loop}/loop.webm",
+			'mp4_url'    => "loops/{$loop}/loop.mp4",
+			'poster_url' => "loops/{$loop}/poster.webp",
+		);
+		foreach ( $paths as $key => $path ) {
+			$asset = 'assets/pdp-multimodal/' . $path;
+			$ver   = substr( (string) md5_file( dirname( __DIR__, 4 ) . '/' . $asset ), 0, 12 );
+			self::assertMatchesRegularExpression( '/\?ver=[a-f0-9]{12}$/', $media[ $key ] );
+			self::assertSame( 'https://linker.test/wp-content/plugins/linker-commerce/' . $asset . '?ver=' . $ver, $media[ $key ] );
+		}
 	}
 
 	/** English product pairs and their German editions.

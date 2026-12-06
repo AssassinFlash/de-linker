@@ -24,7 +24,7 @@ final class FloatingInquiry {
 		}
 		$file = 'assets/floating-inquiry.js';
 		$root = dirname( __DIR__, 2 );
-		wp_enqueue_script( self::SCRIPT, plugins_url( $file, $root . '/linker-commerce.php' ), array(), (string) filemtime( $root . '/' . $file ), true );
+		wp_enqueue_script( self::SCRIPT, plugins_url( $file, $root . '/linker-commerce.php' ), array(), AssetVersion::of( $root . '/' . $file ), true );
 	}
 
 	/** Match the native route or the commercial page's LiveCanvas content in either language. */

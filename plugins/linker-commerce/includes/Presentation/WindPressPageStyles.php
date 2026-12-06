@@ -97,17 +97,47 @@ final class WindPressPageStyles {
 	 * @param string $file Published stylesheet.
 	 */
 	private static function asset_version( string $file ): string {
-		static $versions            = array();
-		return $versions[ $file ] ??= is_file( $file ) ? substr( (string) md5_file( $file ), 0, 12 ) : '';
+		return AssetVersion::of( $file );
 	}
 
 	/** Both the cached frontend and LiveCanvas's live compiler use the same page styles. */
 	public function register(): void {
+		add_filter( 'style_loader_src', array( $this, 'stable_tailwind_cache_version' ), 20, 2 );
 		add_shortcode( 'linker_marketing_style', array( $this, 'marketing_style' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_css_cache.before', array( $this, 'before_cache' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_css_cache.after', array( $this, 'after_cache' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_play_cdn.before', array( $this, 'before_cache' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_play_cdn.after', array( $this, 'after_cache' ) );
+	}
+
+	/**
+	 * Version the compiled stylesheet by its rules across WindPress rebuilds.
+	 *
+	 * @param string $src    Stylesheet URL.
+	 * @param string $handle WordPress style handle.
+	 */
+	public function stable_tailwind_cache_version( string $src, string $handle ): string {
+		$relative = '/windpress/cache/tailwind.css';
+		if ( 'windpress-cached' !== $handle || ! str_contains( $src, $relative ) ) {
+			return $src;
+		}
+		$file            = wp_get_upload_dir()['basedir'] . $relative;
+		static $versions = array();
+		if ( ! isset( $versions[ $file ] ) ) {
+			if ( ! is_file( $file ) || ! is_readable( $file ) ) {
+				return $src;
+			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Hash the local compiled stylesheet.
+			$body = file_get_contents( $file );
+			if ( false === $body ) {
+				return $src;
+			}
+			if ( preg_match( '~^(?>/\*![^\n]*?\*/)\r?\n~', $body, $header ) ) {
+				$body = substr( $body, strlen( $header[0] ) );
+			}
+			$versions[ $file ] = substr( md5( $body ), 0, 12 );
+		}
+		return add_query_arg( 'ver', $versions[ $file ], remove_query_arg( 'ver', $src ) );
 	}
 
 	/**

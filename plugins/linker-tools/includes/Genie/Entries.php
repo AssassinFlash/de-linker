@@ -207,7 +207,7 @@ class Entries {
 			self::SEARCH_HANDLE,
 			plugins_url( 'assets/search-ask.js', $this->plugin_file ),
 			array(),
-			(string) filemtime( $base . 'assets/search-ask.js' ),
+			EntryAssets::file_version( $base . 'assets/search-ask.js' ),
 			array( 'in_footer' => true )
 		);
 		$config = array(

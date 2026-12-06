@@ -31,7 +31,7 @@ final class LegalNavigation {
 			}
 		}
 		$file = dirname( __DIR__, 2 ) . '/assets/legal-navigation.js';
-		wp_enqueue_script( 'linker-legal-navigation', plugins_url( 'assets/legal-navigation.js', dirname( __DIR__, 2 ) . '/linker-commerce.php' ), array(), (string) filemtime( $file ), true );
+		wp_enqueue_script( 'linker-legal-navigation', plugins_url( 'assets/legal-navigation.js', dirname( __DIR__, 2 ) . '/linker-commerce.php' ), array(), AssetVersion::of( $file ), true );
 		wp_add_inline_script( 'linker-legal-navigation', 'window.LinkerLegalRoutes = ' . wp_json_encode( $routes ) . ';', 'before' );
 	}
 }
