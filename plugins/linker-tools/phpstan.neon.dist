@@ -26,6 +26,7 @@ parameters:
 		- ../linker-commerce/includes/Presentation/ContactChannels.php
 		- ../linker-commerce/includes/Settings/Options.php
 		- ../linker-commerce/includes/Storefront/ProductFamilies.php
+		- ../linker-commerce/includes/Storefront/CanonicalProductFamilies.php
 		- ../linker-commerce/includes/Storefront/AgentMarkdown.php
 		- ../linker-commerce/includes/Storefront/ComplianceHubs.php
 		- ../linker-commerce/includes/Storefront/SitemapSync.php

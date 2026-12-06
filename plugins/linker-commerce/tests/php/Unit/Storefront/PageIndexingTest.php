@@ -20,6 +20,80 @@ use WP_Post;
  */
 final class PageIndexingTest extends TestCase {
 
+	/**
+	 * A mixed-language sitemap and both PDP heads use the localized published lead.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_canonical_models_and_variant_discovery(): void {
+		$skus = array(
+			11 => 'DLK-GOODWE-GW75KETG10',
+			12 => 'DLK-GOODWE-GW100KETG10',
+			13 => 'DLK-GOODWE-GW30KSTSG10',
+			14 => 'CABLE',
+		);
+		$urls = array(
+			12 => 'https://linker.test/product/goodwe-gw100k-et-g10/',
+			22 => 'https://linker.test/de/produkt/goodwe-gw100k-et-g10/',
+			23 => 'https://linker.test/de/produkt/goodwe-gw30k-sts-g10/',
+		);
+		$ids  = array( 11, 21, 12, 22, 13, 23, 14, 24 );
+		WP_Mock::userFunction( 'has_filter' )->andReturn( true );
+		foreach ( $ids as $id ) {
+			$responder = WP_Mock::onFilter( 'linker_commerce_facts_product_id' )->with( $id );
+			self::assertInstanceOf( \WP_Mock\Filter_Responder::class, $responder );
+			$responder->reply( $id > 20 ? $id - 10 : $id );
+		}
+		WP_Mock::userFunction( 'get_posts' )->andReturn( $ids );
+		WP_Mock::userFunction( '_prime_post_caches' );
+		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturn( 'publish' );
+		WP_Mock::userFunction( 'pll_get_post_language' )->andReturnUsing( static fn( int $id ) => $id > 20 ? 'de' : 'en' );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing(
+			static fn( int $id, string $key ) => '_sku' === $key ? $skus[ $id ] : ( 14 === $id ? 'reference_cable' : '' )
+		);
+		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'GoodWe GW30K-STS-G10' );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( new WP_Post( (object) array( 'post_type' => 'product' ) ) );
+		WP_Mock::userFunction( 'is_singular' )->with( 'product' )->andReturn( true );
+		WP_Mock::userFunction( 'is_tax' )->andReturn( false );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ) => $urls[ $id ] );
+		WP_Mock::passthruFunction( 'esc_url' );
+		$policy = new PageIndexing();
+		$links  = array(
+			'en' => $urls[12],
+			'de' => $urls[22],
+		);
+		foreach ( $ids as $id ) {
+			$post = new WP_Post(
+				(object) array(
+					'ID'        => $id,
+					'post_type' => 'product',
+				)
+			);
+			$row  = array( 'loc' => '/product/' . $id . '/' );
+			self::assertSame( in_array( $id, array( 12, 22, 13, 23 ), true ) ? $row : null, $policy->sitemap( $row, $post ) );
+		}
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturnUsing(
+			static function () use ( &$id ): int {
+				return $id;
+			}
+		);
+		foreach ( array(
+			11 => 12,
+			21 => 22,
+			12 => 12,
+			23 => 23,
+		) as $id => $lead ) {
+			self::assertSame( $id === $lead ? 'native' : '<link rel="canonical" href="' . $urls[ $lead ] . '">', $policy->canonical_tag( 'native' ) );
+			self::assertSame( $id === $lead ? 'native' : '<meta property="og:url" content="' . $urls[ $lead ] . '">', $policy->product_og_url( 'native' ) );
+			self::assertSame( $id === $lead ? $links : array(), $policy->alternates( $links ) );
+			self::assertSame( array( 'index', 'follow' ), $policy->robots( array( 'index', 'follow' ) ) );
+		}
+	}
+
 	/** Authored descriptions take precedence over the translated comparison summary. */
 	public function test_comparison_fills_only_an_empty_description(): void {
 		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
@@ -54,6 +128,7 @@ final class PageIndexingTest extends TestCase {
 			)
 		);
 		WP_Mock::userFunction( 'is_tax', array( 'return' => false ) );
+		WP_Mock::userFunction( 'is_singular' )->with( 'product' )->andReturn( false );
 		$options = array(
 			'woocommerce_cart_page_id'      => 10,
 			'woocommerce_myaccount_page_id' => 11,
@@ -94,6 +169,7 @@ final class PageIndexingTest extends TestCase {
 		);
 		$url     = 'https://de-linker.test' . $path;
 		WP_Mock::userFunction( 'is_admin', array( 'return' => false ) );
+		WP_Mock::userFunction( 'is_singular' )->with( 'product' )->andReturn( false );
 		WP_Mock::userFunction( 'is_main_query', array( 'return' => true ) );
 		WP_Mock::userFunction( 'is_404', array( 'return' => false ) );
 		WP_Mock::userFunction( 'is_tax', array( 'return' => $brand ) );

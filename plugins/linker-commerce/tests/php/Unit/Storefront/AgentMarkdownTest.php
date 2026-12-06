@@ -19,6 +19,41 @@ use WP_Mock\Tools\TestCase;
  * @covers \Linker\Commerce\Storefront\AgentMarkdown
  */
 final class AgentMarkdownTest extends TestCase {
+	/**
+	 * Variant pages still serve requested Markdown while omitting both discovery links.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_secondary_model_markdown_is_available_without_alternates(): void {
+		$this->site_root();
+		$families = \Mockery::mock( 'alias:Linker\Commerce\Storefront\CanonicalProductFamilies' );
+		$families->shouldReceive( 'is_canonical_product' )->with( 31 )->andReturn( false );
+		foreach ( array( 'is_admin', 'is_feed', 'is_404', 'is_search', 'is_tax' ) as $flag ) {
+			WP_Mock::userFunction( $flag )->andReturn( false );
+		}
+		WP_Mock::userFunction( 'is_singular' )->andReturnUsing( static fn( string $type ): bool => 'product' === $type );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( new \WP_Post( (object) array( 'post_type' => 'product' ) ) );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 31 );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturn( 'publish' );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturn( '' );
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
+		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
+		WP_Mock::passthruFunction( 'esc_url' );
+		WP_Mock::passthruFunction( 'esc_url_raw' );
+		$markdown = new AgentMarkdown();
+		$native   = '<https://linker.test/product/variant/?format=md>; rel="alternate"; type="text/markdown"';
+		self::assertContains( 'product', $markdown->markdown_post_types( array( 'post', 'page' ) ) );
+		self::assertNotContains( $native, $markdown->archive_links( array( $native ) ) );
+		ob_start();
+		$markdown->print_discovery_links();
+		$head = (string) ob_get_clean();
+		self::assertStringNotContainsString( 'text/markdown', $head );
+		self::assertStringContainsString( 'llms.txt', $head );
+	}
+
 	/** Product publication and sales scope decide whether the alternate is advertised. */
 	public function test_product_scope(): void {
 		WP_Mock::userFunction( 'is_singular' )->andReturnUsing( static fn( string $type ): bool => 'product' === $type );

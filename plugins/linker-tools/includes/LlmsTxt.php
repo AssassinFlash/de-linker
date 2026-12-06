@@ -18,6 +18,7 @@ use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\SelectionFactSet;
 use Linker\Commerce\Storefront\AgentMarkdown;
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
 use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Storefront\SitemapSync;
 
@@ -194,10 +195,18 @@ final class LlmsTxt {
 	private static function product_families( array $products, array $manifest ): array {
 		$rows = array();
 		foreach ( $products as $product ) {
-			$id               = $product['product_id'];
+			$id     = $product['product_id'];
+			$family = CanonicalProductFamilies::for_product( $id );
+			if ( null !== $family && $id !== $family['lead'] ) {
+				continue;
+			}
+			if ( null !== $family ) {
+				$label = $family['name'];
+			} else {
+				$series = Materials::english_acf( $id )['product_series'] ?? '';
+				$label  = implode( ' · ', array_unique( array_filter( array( $product['brand'], is_string( $series ) ? trim( $series ) : '' ) ) ) );
+			}
 			$de               = $product['locale_product_ids']['de'] ?? 0;
-			$series           = Materials::english_acf( $id )['product_series'] ?? '';
-			$label            = implode( ' · ', array_unique( array_filter( array( $product['brand'], is_string( $series ) ? trim( $series ) : '' ) ) ) );
 			$figures          = Publication::figures_in_manifest( $id, $manifest );
 			$facts            = SelectionFacts::from_figures( $id, $figures );
 			$ratings          = array_filter( array( self::power( $facts, $figures ), self::energy( $facts ) ) );
@@ -335,11 +344,14 @@ final class LlmsTxt {
 			}
 			$id           = $product['product_id'];
 			$names[ $id ] = '' !== $product['model'] ? $product['model'] : $product['title'];
-			$locales      = $product['locale_product_ids'];
-			$figures      = Publication::figures_in_manifest( $id, $manifest );
-			$facts        = SelectionFacts::from_figures( $id, $figures );
-			$material     = Materials::material_for_product( $id );
-			$downloads    = array();
+			if ( ! CanonicalProductFamilies::is_canonical_product( $id ) ) {
+				continue;
+			}
+			$locales   = $product['locale_product_ids'];
+			$figures   = Publication::figures_in_manifest( $id, $manifest );
+			$facts     = SelectionFacts::from_figures( $id, $figures );
+			$material  = Materials::material_for_product( $id );
+			$downloads = array();
 			foreach ( $product['documents'] as $key ) {
 				$downloads[] = $documents[ $key ];
 			}

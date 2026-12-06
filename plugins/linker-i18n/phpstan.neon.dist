@@ -14,6 +14,7 @@ parameters:
 		# Runtime stand-in for WP-CLI. PHPStan reads tests/phpstan/wp-cli.php.
 		- tests/php/Doubles
 	scanFiles:
+		- ../linker-commerce/includes/Storefront/CanonicalProductFamilies.php
 		# Optional commerce digest boundary; no runtime dependency before its filter runs.
 		- ../linker-commerce/includes/Digest/Block.php
 		# Polylang's API (pll_*() and PLL()); the plugin requires Polylang.
