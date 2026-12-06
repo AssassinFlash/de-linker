@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ToolkitRegistry;
 use Linker\Commerce\Storefront\ComplianceHubs;
 
 /** Server-rendered guides and the shared reference navigation. */
@@ -100,6 +101,9 @@ final class ComplianceHubPage {
 			$html .= '<article><strong>' . esc_html( $threshold['metric'] ) . '</strong><h2>' . esc_html( $threshold['label'] ) . '</h2><p>' . esc_html( $threshold['detail'] ) . '</p></article>';
 		}
 		$html .= '</div>';
+		if ( 'zerez-id-nelev-4' === $id ) {
+			$html .= self::zerez_toolkit( $de );
+		}
 		if ( $overview ) {
 			$html .= '<section class="lk-ch-topics"><h2>' . esc_html( $de ? 'Leitfäden nach Planungsthema' : 'Guides by project decision' ) . '</h2><div>';
 			foreach ( $cards as $card ) {
@@ -251,6 +255,41 @@ final class ComplianceHubPage {
 		$html .= '</div></section><section><h2>' . esc_html( $de ? 'Hinterlegte Herstellerunterlagen' : 'Hosted manufacturer documents' ) . '</h2><div class="lk-ch-pdfs">';
 		foreach ( $hub['pdfs'] as $pdf ) {
 			$html .= '<a href="' . esc_url( $pdf['url'] ) . '" target="_blank" rel="noopener"><span>' . esc_html( $pdf['title'] ) . '</span> <small>PDF ↗</small></a>';
+		}
+		return $html . '</div></section>';
+	}
+
+	/**
+	 * Bilingual ZEREZ-ID & NELEV § 4 field guide PDF strip from the registered engineering toolkit.
+	 *
+	 * @param bool $de German page edition.
+	 */
+	private static function zerez_toolkit( bool $de ): string {
+		$primary = ToolkitRegistry::find_by_filename(
+			$de ? 'linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf' : 'linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf'
+		);
+		$alt     = ToolkitRegistry::find_by_filename(
+			$de ? 'linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf' : 'linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf'
+		);
+		if ( null === $primary ) {
+			return '';
+		}
+		$heading = $de ? '8-Seiten-Praxisleitfaden als PDF' : '8-page ZEREZ-ID & NELEV § 4 guide (PDF)';
+		$summary = (string) $primary['description'];
+		$meta    = $de
+			? 'PDF · 8 Seiten · Rev. ' . (string) $primary['revision'] . ' · ' . (string) $primary['doc_code']
+			: 'PDF · 8 pages · Rev. ' . (string) $primary['revision'] . ' · ' . (string) $primary['doc_code'];
+		$cta     = $de ? '8-Seiten-PDF laden' : 'Download 8-page PDF';
+		$html    = '<section id="zerez-toolkit-guide" class="lk-ch-toolkit" aria-labelledby="lk-ch-toolkit-title">'
+			. '<div class="lk-ch-toolkit-copy"><p class="lk-ch-toolkit-meta">' . esc_html( $meta ) . '</p>'
+			. '<h2 id="lk-ch-toolkit-title">' . esc_html( $heading ) . '</h2><p>' . esc_html( $summary ) . '</p></div>'
+			. '<div class="lk-ch-toolkit-actions">'
+			. '<a class="lk-ch-toolkit-cta" href="' . esc_url( (string) $primary['url'] ) . '" target="_blank" rel="noopener">'
+			. esc_html( $cta ) . ' <span aria-hidden="true">→</span></a>';
+		if ( null !== $alt ) {
+			$alt_label = $de ? 'EN-Ausgabe (PDF)' : 'DE edition (PDF)';
+			$html     .= '<a class="lk-ch-toolkit-alt" href="' . esc_url( (string) $alt['url'] ) . '" hreflang="' . esc_attr( (string) $alt['lang'] ) . '" target="_blank" rel="noopener">'
+				. esc_html( $alt_label ) . ' <span aria-hidden="true">↗</span></a>';
 		}
 		return $html . '</div></section>';
 	}

@@ -312,6 +312,7 @@
 #linker-faq-page .lk-file-symbol[data-suite="comparison"]::before { background: linear-gradient(90deg,currentColor 0 18%,transparent 18% 35%,currentColor 35% 65%,transparent 65% 82%,currentColor 82%) center/13px 12px no-repeat; }
 #linker-faq-page .lk-file-symbol[data-suite="load-profile"]::before { background: repeating-linear-gradient(90deg,transparent 0 5px,currentColor 5px 6px) center/16px 15px no-repeat,repeating-linear-gradient(0deg,transparent 0 5px,currentColor 5px 6px) center/16px 15px no-repeat; }
 #linker-faq-page .lk-file-symbol[data-suite="ci-cabinets"]::before { background: linear-gradient(90deg,currentColor 0 26%,transparent 26% 37%,currentColor 37% 63%,transparent 63% 74%,currentColor 74%) center/16px 18px no-repeat; }
+#linker-faq-page .lk-file-symbol[data-suite="zerez-nelev"]::before { background: linear-gradient(currentColor,currentColor) 50% 5px/14px 3px no-repeat,repeating-linear-gradient(0deg,transparent 0 4px,currentColor 4px 5.5px) 50% 10px/14px 11px no-repeat; }
 #linker-faq-page .lk-file-links { justify-content: space-between; border-top: 1px solid var(--ll-line); padding-top: 12px; }
 #linker-faq-page .lk-file-links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--ll-accent-dark); font-size: 13px; font-weight: 600; }
 #linker-faq-page .lk-file-links .lk-toolkit-cta { height: 48px; border-radius: 8px; padding: 0 14px; background: #15352f; color: white; text-decoration: none; }

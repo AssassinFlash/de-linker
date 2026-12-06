@@ -21,6 +21,12 @@ use WP_Mock;
  * @covers \Linker\Commerce\Presentation\ComplianceHubPage
  */
 final class ComplianceHubPageTest extends TestCase {
+	/** Provide the canonical site root for toolkit PDF links on the ZEREZ guide. */
+	public function setUp(): void {
+		parent::setUp();
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' )->byDefault();
+	}
+
 	/**
 	 * The inquiry header and guide actions use the same title as the published guide.
 	 *
@@ -188,5 +194,44 @@ final class ComplianceHubPageTest extends TestCase {
 		$doc->loadHTML( ( new ComplianceHubPage() )->guide( 'de-at-ch-dk-compliance-boundaries', 'en', $hub ), LIBXML_NOERROR | LIBXML_NOWARNING );
 		$xp = new \DOMXPath( $doc );
 		$this->assertSame( '/switch.webp', $xp->evaluate( 'string(//th[contains(., "STS/ATS")]//img/@src)' ) );
+	}
+
+	/** Only the ZEREZ-ID guide mounts the Group 6 bilingual PDF strip, which also carries into Markdown. */
+	public function test_zerez_guide_mounts_bilingual_toolkit_pdfs(): void {
+		$this->plain_text();
+		WP_Mock::passthruFunction( 'strip_shortcodes' );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+		$cases = array(
+			'en' => array(
+				'primary' => 'https://linker.test/downloads/engineering-toolkit/linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf',
+				'alt'     => 'https://linker.test/downloads/engineering-toolkit/linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf',
+			),
+			'de' => array(
+				'primary' => 'https://linker.test/downloads/engineering-toolkit/linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf',
+				'alt'     => 'https://linker.test/downloads/engineering-toolkit/linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf',
+			),
+		);
+		foreach ( $cases as $lang => $urls ) {
+			$hub = ComplianceHubs::copy( 'zerez-id-nelev-4', $lang );
+			$this->assertNotNull( $hub );
+			$hub['models'] = array();
+			$hub['pdfs']   = array();
+			$html          = ( new ComplianceHubPage() )->guide( 'zerez-id-nelev-4', $lang, $hub );
+			$doc           = new \DOMDocument();
+			$doc->loadHTML( '<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_NOWARNING );
+			$xp = new \DOMXPath( $doc );
+			$this->assertSame( 1.0, $xp->evaluate( 'count(//section[@id="zerez-toolkit-guide" and contains(@class,"lk-ch-toolkit")])' ) );
+			$this->assertSame( $urls['primary'], $xp->evaluate( 'string(//section[@id="zerez-toolkit-guide"]//a[contains(@class,"lk-ch-toolkit-cta")]/@href)' ) );
+			$this->assertSame( $urls['alt'], $xp->evaluate( 'string(//section[@id="zerez-toolkit-guide"]//a[contains(@class,"lk-ch-toolkit-alt")]/@href)' ) );
+			$markdown = ( new \Linker\Commerce\Storefront\AgentMarkdown() )->html_to_markdown( null, $html );
+			$this->assertStringContainsString( $urls['primary'], $markdown );
+			$this->assertStringContainsString( $urls['alt'], $markdown );
+		}
+		$other = ComplianceHubs::copy( 'vde-ar-n-4105-vs-4110', 'en' );
+		$this->assertNotNull( $other );
+		$other['models'] = array();
+		$other['pdfs']   = array();
+		$this->assertStringNotContainsString( 'zerez-toolkit-guide', ( new ComplianceHubPage() )->guide( 'vde-ar-n-4105-vs-4110', 'en', $other ) );
 	}
 }

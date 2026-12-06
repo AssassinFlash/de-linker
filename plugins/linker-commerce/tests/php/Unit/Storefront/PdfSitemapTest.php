@@ -21,13 +21,13 @@ use WP_Mock;
  */
 final class PdfSitemapTest extends TestCase {
 	/** Each toolkit PDF supplies its canonical URL and modification date in registry order. */
-	public function test_entries_list_the_eight_toolkit_editions(): void {
+	public function test_entries_list_the_ten_toolkit_editions(): void {
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
 		$sitemap  = new PdfSitemap();
 		$entries  = $sitemap->entries();
 		$editions = ToolkitRegistry::pdfs();
 
-		self::assertCount( 8, $entries );
+		self::assertCount( 10, $entries );
 		self::assertSame( array_column( $editions, 'url' ), array_column( $entries, 'loc' ) );
 		$dates = array_column( $entries, 'lastmod' );
 		self::assertSame( array_column( $editions, 'lastmod' ), $dates );
@@ -42,7 +42,7 @@ final class PdfSitemapTest extends TestCase {
 		self::assertSame( max( $dates ), $latest );
 	}
 
-	/** The public sitemap serializes exactly the eight toolkit URLs. */
+	/** The public sitemap serializes exactly the ten toolkit URLs. */
 	public function test_xml_publishes_only_toolkit_pdfs(): void {
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
 		WP_Mock::passthruFunction( 'esc_xml' );
@@ -51,7 +51,7 @@ final class PdfSitemapTest extends TestCase {
 		self::assertInstanceOf( \SimpleXMLElement::class, $doc );
 		self::assertSame( 'urlset', $doc->getName() );
 		$urls = $doc->children( 'http://www.sitemaps.org/schemas/sitemap/0.9' )->url;
-		self::assertCount( 8, $urls );
+		self::assertCount( 10, $urls );
 		$locations = array();
 		foreach ( $urls as $url ) {
 			$locations[] = (string) $url->loc;
