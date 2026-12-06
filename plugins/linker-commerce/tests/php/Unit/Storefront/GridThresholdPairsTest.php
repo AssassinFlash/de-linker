@@ -33,7 +33,8 @@ final class GridThresholdPairsTest extends TestCase {
 		);
 		$ids   = array_flip( array_merge( ...$pairs ) );
 		$this->plain_text();
-		WP_Mock::userFunction( 'get_the_post_thumbnail' )->andReturnUsing( static fn( int $id ): string => '<img src="/image-' . $id . '.jpg" alt="" loading="lazy" decoding="async">' );
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
+		WP_Mock::userFunction( 'get_the_post_thumbnail' )->andReturnUsing( static fn( int $id, string $size, array $attrs ): string => '<img src="/image-' . $id . '.jpg" alt="' . $attrs['alt'] . '" loading="lazy" decoding="async">' );
 		WP_Mock::userFunction( 'wc_get_product_id_by_sku' )->andReturnUsing( static fn( string $sku ): int => $ids[ $sku ] + 1 );
 		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( int $id, string $lang ): int => $id + ( 'de' === $lang ? 100 : 0 ) );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ): string => "/product-{$id}/" );
@@ -63,6 +64,7 @@ final class GridThresholdPairsTest extends TestCase {
 					self::assertStringContainsString( 'href="/product-' . $target . '/"', $html );
 					self::assertStringContainsString( ( 'de' === $lang ? 'Dieses Modell' : 'Current model' ) . '</small> ', $html );
 					self::assertSame( 2, substr_count( $html, 'class="pdp-pairing-media"' ) );
+					self::assertSame( 2, preg_match_all( '/<img [^>]*alt="[^"]+"/', $html ) );
 					self::assertStringContainsString( '/image-' . $target . '.jpg', $html );
 					$offset = 'de' === $lang ? 100 : 0;
 					foreach ( array( 20, $index < 4 ? 21 : 22 ) as $id ) {

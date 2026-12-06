@@ -41,6 +41,7 @@ final class SolutionMatricesTest extends TestCase {
 	 */
 	public function test_visible_tables_and_documents( string $lang ): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		WP_Mock::userFunction( 'determine_locale' )->andReturn( 'en' === $lang ? 'en_US' : 'de_DE_formal' );
@@ -77,12 +78,12 @@ final class SolutionMatricesTest extends TestCase {
 			803,
 			'woocommerce_thumbnail',
 			array(
-				'alt'      => '',
+				'alt'      => 'GoodWe GW60K-STS-G10',
 				'loading'  => 'lazy',
 				'decoding' => 'async',
 			)
 		)
-			->andReturn( '<img src="/uploads/gw60k.jpg" alt="" loading="lazy" decoding="async">' );
+			->andReturn( '<img src="/uploads/gw60k.jpg" alt="GoodWe GW60K-STS-G10" loading="lazy" decoding="async">' );
 		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
 		foreach ( array(
 			'hub'         => 1,
@@ -107,7 +108,7 @@ final class SolutionMatricesTest extends TestCase {
 				self::assertStringContainsString( 'class="lk-sol-columns-5"', $html );
 				self::assertStringContainsString( 'class="lk-sol-columns-4"', $html );
 				self::assertStringContainsString( 'aria-hidden="true">01', $html );
-				self::assertStringContainsString( '<span class="lk-sol-row-thumb"><img src="/uploads/gw60k.jpg" alt="" loading="lazy" decoding="async">', $html );
+				self::assertStringContainsString( '<span class="lk-sol-row-thumb"><img src="/uploads/gw60k.jpg" alt="GoodWe GW60K-STS-G10" loading="lazy" decoding="async">', $html );
 				$markdown = ( new AgentMarkdown() )->html_to_markdown( null, $html );
 				self::assertStringContainsString( '[GoodWe GW60K-STS-G10](' . $product->get_permalink() . ')', $markdown );
 				self::assertDoesNotMatchRegularExpression( '~\| 0[1-9] |\| Quote|\]\(/uploads/gw60k.jpg|\[Quote\]~', $markdown );

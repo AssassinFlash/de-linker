@@ -65,7 +65,9 @@ for (const [locale, paths] of Object.entries(routes)) {
 				cards.locator('.lk-arch-idx[aria-hidden="true"]')
 			).toHaveCount(8);
 			await expect(
-				cards.locator('img[alt=""][loading="lazy"][decoding="async"]')
+				cards.locator(
+					'img[alt]:not([alt=""])[loading="lazy"][decoding="async"]'
+				)
 			).toHaveCount(8);
 			await expect(
 				cards.locator(

@@ -119,7 +119,7 @@ final class SeriesMatrix {
 		}
 		$html = '';
 		foreach ( $rows as $member => $cells ) {
-			$model = ProductThumbnail::render( $member, 'lk-series-chip-thumb' ) . esc_html( $models[ $member ]['model'] );
+			$model = ProductThumbnail::render( $member, 'lk-series-chip-thumb', (string) $models[ $member ]['model'] ) . esc_html( $models[ $member ]['model'] );
 			$html .= '<tr' . ( $member === $id ? ' class="is-current" aria-current="page"' : '' ) . '><th scope="row">';
 			$html .= $member === $id ? $model : '<a href="' . esc_url( (string) get_permalink( $member ) ) . '">' . $model . '</a>';
 			$extra = array_diff_key( $cells, $shared );
@@ -173,7 +173,7 @@ final class SeriesMatrix {
 					$voltage[ (string) $band ] = Materials::de_number( str_replace( '~', '–', (string) $band ) );
 				}
 				if ( 0 === $pos || '' !== GridThresholdPairs::badge( (string) get_post_meta( $r['product_id'], '_sku', true ), Materials::locale() ) ) {
-					$links[] = '<a href="' . esc_url( (string) get_permalink( $id ) ) . '">' . ProductThumbnail::render( $id, 'lk-series-chip-thumb' ) . esc_html( $r['model'] ) . '</a>';
+					$links[] = '<a href="' . esc_url( (string) get_permalink( $id ) ) . '">' . ProductThumbnail::render( $id, 'lk-series-chip-thumb', (string) $r['model'] ) . esc_html( $r['model'] ) . '</a>';
 				}
 			}
 			$span = array();

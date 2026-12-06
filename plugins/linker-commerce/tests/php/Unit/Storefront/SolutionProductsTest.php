@@ -28,6 +28,7 @@ final class SolutionProductsTest extends TestCase {
 	/** Available thumbnails use the native Woo size; missing images leave no empty links. */
 	public function test_model_links_keep_identity_and_controls_separate(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		WP_Mock::userFunction( 'esc_attr' )->andReturnUsing( static fn( string $text ): string => htmlspecialchars( $text, ENT_QUOTES ) );
 		WP_Mock::passthruFunction( 'strip_shortcodes' );
 		WP_Mock::passthruFunction( 'wp_specialchars_decode' );
@@ -36,12 +37,11 @@ final class SolutionProductsTest extends TestCase {
 		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array() );
 		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->with( 514, 'woocommerce_thumbnail' )->andReturn( '/uploads/a.jpg' );
 		$attributes = array(
-			'alt'      => '',
 			'loading'  => 'lazy',
 			'decoding' => 'async',
 		);
-		WP_Mock::userFunction( 'get_the_post_thumbnail' )->once()->with( 14, 'woocommerce_thumbnail', $attributes )->andReturn( '<img src="/uploads/a.jpg" alt="" loading="lazy" decoding="async">' );
-		WP_Mock::userFunction( 'get_the_post_thumbnail' )->once()->with( 15, 'woocommerce_thumbnail', $attributes )->andReturn( '' );
+		WP_Mock::userFunction( 'get_the_post_thumbnail' )->once()->with( 14, 'woocommerce_thumbnail', array( 'alt' => 'SAJ M14' ) + $attributes )->andReturn( '<img src="/uploads/a.jpg" alt="SAJ M14" loading="lazy" decoding="async">' );
+		WP_Mock::userFunction( 'get_the_post_thumbnail' )->once()->with( 15, 'woocommerce_thumbnail', array( 'alt' => 'SAJ M15' ) + $attributes )->andReturn( '' );
 		foreach ( array( 14, 15 ) as $id ) {
 			$model = 'M' . $id;
 			$item  = Mockery::mock( WC_Product::class );

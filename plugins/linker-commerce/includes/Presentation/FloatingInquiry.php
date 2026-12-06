@@ -55,7 +55,7 @@ final class FloatingInquiry {
 		?>
 		<template id="lk-floating-cta-template">
 			<aside class="lk-glass-dock" aria-label="<?php echo esc_attr( $desk ); ?>" data-nosnippet>
-				<img class="<?php echo '' === $thumbnail ? 'lk-desk-portrait' : 'lk-desk-product'; ?>" src="<?php echo esc_url( '' === $thumbnail ? $portrait : $thumbnail ); ?>" width="36" height="36" alt="<?php echo esc_attr( '' === $thumbnail ? $advisor : '' ); ?>">
+				<img class="<?php echo '' === $thumbnail ? 'lk-desk-portrait' : 'lk-desk-product'; ?>" src="<?php echo esc_url( '' === $thumbnail ? $portrait : $thumbnail ); ?>" width="36" height="36" alt="<?php echo esc_attr( '' === $thumbnail ? $advisor : ( '' !== trim( $context['title'] ) ? $context['title'] : $advisor ) ); ?>">
 				<div class="lk-desk-label"><strong><?php echo esc_html( $desk ); ?></strong><span>DE <?php echo esc_html( ContactChannels::GERMANY_PHONE ); ?> · WA <?php echo esc_html( ContactChannels::DIRECT_PHONE ); ?></span></div>
 				<?php self::buttons( $context, 'dock', $de ? 'Projektangebot' : '1-Step Quote' ); ?>
 			</aside>

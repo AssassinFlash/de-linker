@@ -95,15 +95,16 @@ final class SolutionProducts {
 			if ( ! is_float( $value ) ) {
 				$value = $facts->usable_kwh;
 			}
-			$rows[] = array(
+			$display_name = '' !== $model ? trim( $brand . ' ' . $model ) : $title;
+			$rows[]       = array(
 				'id'              => $id,
 				'brand'           => $brand,
 				'model'           => '' !== $model ? $model : $title,
-				'name'            => '' !== $model ? trim( $brand . ' ' . $model ) : $title,
+				'name'            => $display_name,
 				'url'             => $product->get_permalink(),
 				'rating'          => is_float( $value ) ? wc_format_localized_decimal( (string) $value ) . ( $power ? ' kW' : ' kWh' ) : '',
 				'sku'             => $product->get_sku(),
-				'thumb_html'      => ProductThumbnail::render( $id ),
+				'thumb_html'      => ProductThumbnail::render( $id, '', $display_name ),
 				'inquiry_context' => DirectInquiryLink::context( $surface, $product ),
 			);
 		}
