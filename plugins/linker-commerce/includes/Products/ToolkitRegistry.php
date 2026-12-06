@@ -11,7 +11,7 @@ namespace Linker\Commerce\Products;
 
 use Linker\Commerce\Presentation\PageUrls;
 
-/** Frozen bilingual editions grouped into five engineering tools. */
+/** Frozen bilingual editions grouped into six engineering tools. */
 final class ToolkitRegistry {
 	public const ROUTE_PREFIX = 'downloads/engineering-toolkit/';
 	public const REVISION     = '2026-11';
@@ -57,7 +57,7 @@ final class ToolkitRegistry {
 			'title'       => 'Wechselrichter × HV-Batterie Freigabeliste & ZEREZ',
 			'description' => 'Herstellerfreigegebene Kombinationen, Pflicht-Zähler/EMS, Firmware-Hinweise und ZEREZ-ID-Zertifikatsprüfung.',
 		),
-		'linker-ci-storage-project-intake-sheet-en.pdf' => array(
+		'linker-ci-storage-project-intake-sheet-en.pdf'    => array(
 			'suite'       => 'intake',
 			'lang'        => 'en',
 			'doc_code'    => 'DLK-FORM-CI-2026-11-EN',
@@ -77,7 +77,7 @@ final class ToolkitRegistry {
 			'title'       => 'Projekterfassungsbogen Gewerbespeicher',
 			'description' => 'Strukturierte zweiseitige Checkliste für Netzanschlusspunkt, Transformator, Messkonzept, Peak Shaving und Aufstellungsort.',
 		),
-		'linker-load-profile-template-15min-en.csv'     => array(
+		'linker-load-profile-template-15min-en.csv'        => array(
 			'suite'       => 'load-profile',
 			'lang'        => 'en',
 			'doc_code'    => '',
@@ -87,7 +87,7 @@ final class ToolkitRegistry {
 			'title'       => '15-Minute Load Profile Template (CSV)',
 			'description' => 'Ready-to-fill 15-minute RLM interval structure with 24-hour example and kWh-to-kW conversion notes.',
 		),
-		'linker-vorlage-lastgang-15min-de.csv'          => array(
+		'linker-vorlage-lastgang-15min-de.csv'             => array(
 			'suite'       => 'load-profile',
 			'lang'        => 'de',
 			'doc_code'    => '',
@@ -118,6 +118,28 @@ final class ToolkitRegistry {
 			'bytes'       => 6027733,
 			'title'       => 'Gewerbespeicher 100–261 kWh Vergleich 2026',
 			'description' => '8-seitiger Datenblatt-Vergleich von 9 Outdoor-Gewerbespeichern: 4h-Laufzeit, TA-Lärm-Abstände, VDE 4105/4110 und Garantieklauseln.',
+		),
+		'linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf' => array(
+			'suite'       => 'zerez-nelev',
+			'lang'        => 'en',
+			'doc_code'    => 'DLK-REF-ZEREZ-2026-12-EN',
+			'revision'    => '2026-12',
+			'unit_count'  => 8,
+			'sha256'      => '63e24c4156f03ce5a110e83cc794f5557a6bfeaef0194953a75d4922ee222a39',
+			'bytes'       => 1676706,
+			'title'       => 'ZEREZ-ID & NELEV § 4 Grid Compliance Guide 2026',
+			'description' => '8-page German grid compliance guide: NELEV § 4 cutover, 4-step zerez.net verification, VDE 4105/4110 Annex E roles, and 12-series / 50-SKU matrix.',
+		),
+		'linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf' => array(
+			'suite'       => 'zerez-nelev',
+			'lang'        => 'de',
+			'doc_code'    => 'DLK-REF-ZEREZ-2026-12-DE',
+			'revision'    => '2026-12',
+			'unit_count'  => 8,
+			'sha256'      => '02971ff0de7585ceeabdd5415758e0146e88298d94ac2838c1c672721ee8d150',
+			'bytes'       => 1704289,
+			'title'       => 'ZEREZ-ID & NELEV § 4 Leitfaden Netzanschluss 2026',
+			'description' => '8-seitiger Praxisleitfaden für Deutschland: NELEV § 4, 4-Schritte-Prüfung auf zerez.net, VDE 4105/4110 Anhang E und 12-Serien/50-SKU-Matrix.',
 		),
 	);
 

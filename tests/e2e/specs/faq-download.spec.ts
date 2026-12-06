@@ -167,10 +167,10 @@ test.describe('the FAQ + document library', () => {
 			});
 			await open(page, locale);
 			const toolkit = page.locator('#linker-engineering-toolkit');
-			await expect(toolkit.locator('.lk-toolkit-card')).toHaveCount(5);
+			await expect(toolkit.locator('.lk-toolkit-card')).toHaveCount(6);
 			await expect(
 				toolkit.locator('a[href*="/downloads/engineering-toolkit/"]')
-			).toHaveCount(10);
+			).toHaveCount(12);
 			await expect(
 				page.locator('[data-library-panel="documents"]')
 			).toBeVisible();
@@ -405,7 +405,7 @@ test.describe('the FAQ + document library', () => {
 			).toHaveLength(1);
 			expect(
 				schemas.filter((node) => node['@type'] === 'DigitalDocument')
-			).toHaveLength(5);
+			).toHaveLength(6);
 			const faq = schemas.find(
 				(
 					schema
