@@ -1,6 +1,6 @@
 <?php
 /**
- * Reciprocal Woo model families used by catalogue cards and facet counts.
+ * Woo model families used by product cards and facet counts.
  *
  * @package Linker\Commerce
  */
@@ -15,14 +15,21 @@ use Linker\Commerce\Products\Publication;
 /** A family of models is one visible card in the current catalogue language. */
 final class ProductFamilies {
 	/**
-	 * Manufacturer model lists keyed by the product's locale ID.
+	 * Model lists keyed by the localized product ID.
 	 *
 	 * @var array<int,list<int>>
 	 */
 	private array $variants = array();
 
 	/**
-	 * Read the English model lists once for this archive.
+	 * Representative of each registered family in the requested language.
+	 *
+	 * @var array<int,int>
+	 */
+	private array $leads = array();
+
+	/**
+	 * Resolve each model in this archive once, before applying facets.
 	 *
 	 * @param int[]       $ids Archive product IDs.
 	 * @param string|null $locale Language of the requested family rows.
@@ -31,6 +38,12 @@ final class ProductFamilies {
 		$lang = $locale ?? ( function_exists( 'pll_current_language' ) ? (string) pll_current_language() : '' );
 		$pair = '' !== $lang && function_exists( 'pll_get_post' );
 		foreach ( $ids as $id ) {
+			$family = CanonicalProductFamilies::for_product( $id );
+			if ( null !== $family ) {
+				$this->variants[ $id ] = $family['ids'];
+				$this->leads[ $id ]    = $family['lead'];
+				continue;
+			}
 			$source = $pair ? (int) pll_get_post( $id, 'en' ) : $id;
 			$data   = Materials::english_acf( $source > 0 ? $source : $id );
 			$list   = array();
@@ -49,12 +62,16 @@ final class ProductFamilies {
 	}
 
 	/**
-	 * The current PDP and its published reciprocal models in the same language.
+	 * The current PDP and its published models in the same language.
 	 *
 	 * @param int $id Product page ID.
 	 * @return list<int>
 	 */
 	public static function published_members( int $id ): array {
+		$canonical = CanonicalProductFamilies::for_product( $id );
+		if ( null !== $canonical ) {
+			return in_array( $id, $canonical['ids'], true ) ? $canonical['ids'] : array();
+		}
 		$family = new self( array( $id ) );
 		if ( empty( $family->variants[ $id ] ) ) {
 			return array();
@@ -67,7 +84,7 @@ final class ProductFamilies {
 	}
 
 	/**
-	 * Group only matching IDs in display order, with their lead model first.
+	 * Keep archive order between families and rating order within registered families.
 	 *
 	 * @param int[] $ids Matching archive models.
 	 * @return list<array{lead:int,ids:list<int>}>
@@ -80,15 +97,23 @@ final class ProductFamilies {
 			if ( isset( $seen[ $id ] ) ) {
 				continue;
 			}
-			$members = array( $id );
-			foreach ( $this->variants[ $id ] as $member ) {
-				if ( $id !== $member && isset( $present[ $member ] ) && in_array( $id, $this->variants[ $member ], true ) ) {
-					$members[] = $member;
+			$lead = $this->leads[ $id ] ?? $id;
+			if ( isset( $this->leads[ $id ] ) ) {
+				$members = array_values( array_filter( $this->variants[ $id ], static fn( int $member ): bool => isset( $present[ $member ] ) ) );
+				if ( ! in_array( $id, $members, true ) ) {
+					continue;
+				}
+			} else {
+				$members = array( $id );
+				foreach ( $this->variants[ $id ] as $member ) {
+					if ( $id !== $member && isset( $present[ $member ] ) && in_array( $id, $this->variants[ $member ], true ) ) {
+						$members[] = $member;
+					}
 				}
 			}
 			$seen  += array_fill_keys( $members, true );
 			$rows[] = array(
-				'lead' => $id,
+				'lead' => in_array( $lead, $members, true ) ? $lead : $members[0],
 				'ids'  => $members,
 			);
 		}

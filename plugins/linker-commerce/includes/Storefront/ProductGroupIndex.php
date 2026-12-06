@@ -30,11 +30,17 @@ final class ProductGroupIndex {
 	 */
 	private array $ids = array();
 	/**
-	 * Group members.
+	 * Group members, keyed by their authored rating position for registered families.
 	 *
-	 * @var array<string,list<int>>
+	 * @var array<string,array<int,int>>
 	 */
 	private array $members = array();
+	/**
+	 * Groups whose names and rating order come from the family registry.
+	 *
+	 * @var array<string,bool>
+	 */
+	private array $registered = array();
 	/**
 	 * Group names.
 	 *
@@ -65,11 +71,24 @@ final class ProductGroupIndex {
 	 * @param array<string,mixed> $manifest Published snapshot.
 	 */
 	private function __construct( private readonly array $manifest ) {
+		$language = Materials::locale();
 		$records  = array_column( $manifest['products'], null, 'product_id' );
 		$fallback = array();
 		foreach ( $records as $source => $record ) {
-			$id = $record['locale_product_ids'][ Materials::locale() ] ?? 0;
+			$id = $record['locale_product_ids'][ $language ] ?? 0;
 			if ( empty( $id ) || ! in_array( $id, $record['published_locale_ids'], true ) || ! empty( $record['engineering_role'] ) ) {
+				continue;
+			}
+			$this->records[ $id ] = $record;
+			$sku                  = (string) get_post_meta( $source, '_sku', true );
+			$family               = CanonicalProductFamilies::definition( $sku );
+			if ( null !== $family ) {
+				$key                                = PageUrls::root() . '#product-group-' . $family['key'];
+				$position                           = (int) array_search( $sku, $family['member_skus'], true );
+				$this->ids[ $id ]                   = $key;
+				$this->names[ $key ]                = $family[ 'de' === $language ? 'de' : 'en' ] ?? get_the_title( $id );
+				$this->members[ $key ][ $position ] = $id;
+				$this->registered[ $key ]           = true;
 				continue;
 			}
 			$terms  = get_the_terms( $source, 'pa_series' );
@@ -89,12 +108,15 @@ final class ProductGroupIndex {
 				}
 				$series = $fallback[ $source ];
 			}
-			$brand                   = $record['brand'];
-			$prefixed                = str_starts_with( strtolower( $series ), strtolower( $brand . ' ' ) );
-			$key                     = PageUrls::root() . '#product-group-' . sanitize_title( $prefixed ? $series : $brand . '-' . $series );
+			$brand    = $record['brand'];
+			$prefixed = str_starts_with( strtolower( $series ), strtolower( $brand . ' ' ) );
+			$slug     = sanitize_title( $prefixed ? $series : $brand . '-' . $series );
+			if ( isset( CanonicalProductFamilies::FAMILIES[ $slug ] ) || in_array( strtoupper( $slug ), CanonicalProductFamilies::STANDALONE_SKUS, true ) ) {
+				$slug = 'series-' . $slug;
+			}
+			$key                     = PageUrls::root() . '#product-group-' . $slug;
 			$this->ids[ $id ]        = $key;
 			$this->names[ $key ]     = trim( ( $prefixed ? '' : $brand . ' ' ) . $series );
-			$this->records[ $id ]    = $record;
 			$this->members[ $key ][] = $id;
 		}
 	}
@@ -129,7 +151,12 @@ final class ProductGroupIndex {
 	 * @return list<int>
 	 */
 	public function members_for( int $id ): array {
-		$ids = $this->members[ $this->ids[ $id ] ?? '' ] ?? array();
+		$key = $this->identity( $id );
+		$ids = $this->members[ $key ] ?? array();
+		if ( isset( $this->registered[ $key ] ) ) {
+			ksort( $ids );
+			return array_values( $ids );
+		}
 		usort(
 			$ids,
 			function ( int $a, int $b ): int {
@@ -176,14 +203,17 @@ final class ProductGroupIndex {
 		if ( '' === $key ) {
 			return array();
 		}
-		$de   = Materials::is_de();
+		$name = $this->names[ $key ];
+		if ( ! isset( $this->registered[ $key ] ) ) {
+			$name .= Materials::is_de() ? '-Serie' : ' Series';
+		}
 		$node = array(
 			'@context'       => 'https://schema.org',
 			'@type'          => 'ProductGroup',
 			'@id'            => $key,
 			'productGroupID' => $key,
 			'inLanguage'     => Materials::locale(),
-			'name'           => $this->names[ $key ] . ( $de ? '-Serie' : ' Series' ),
+			'name'           => $name,
 			'brand'          => array(
 				'@type' => 'Brand',
 				'name'  => $this->records[ $id ]['brand'],
