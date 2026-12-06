@@ -189,12 +189,14 @@ final class SitemapSync {
 		if ( empty( $entry['loc'] ) || isset( $entry['linker_alternates'] ) ) {
 			return $entry;
 		}
+		$translations = null;
 		if ( 'product' === $post->post_type ) {
 			$modified     = max( (int) get_post_modified_time( 'U', true, $post ), self::product_template_floor_gmt() );
 			$entry['mod'] = gmdate( DATE_ATOM, $modified );
+			$translations = CanonicalProductFamilies::for_product( $post->ID )['leads'] ?? null;
 		}
 		$entry['linker_alternates'] = array();
-		foreach ( pll_get_post_translations( $post->ID ) as $lang => $id ) {
+		foreach ( $translations ?? pll_get_post_translations( $post->ID ) as $lang => $id ) {
 			$twin = get_post( $id );
 			if ( ! in_array( $lang, array( 'en', 'de' ), true ) || ! $twin || 'publish' !== $twin->post_status || '' !== $twin->post_password ) {
 				continue;

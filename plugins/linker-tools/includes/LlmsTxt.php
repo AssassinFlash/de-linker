@@ -206,12 +206,17 @@ final class LlmsTxt {
 				$series = Materials::english_acf( $id )['product_series'] ?? '';
 				$label  = implode( ' · ', array_unique( array_filter( array( $product['brand'], is_string( $series ) ? trim( $series ) : '' ) ) ) );
 			}
-			$de               = $product['locale_product_ids']['de'] ?? 0;
-			$figures          = Publication::figures_in_manifest( $id, $manifest );
-			$facts            = SelectionFacts::from_figures( $id, $figures );
-			$ratings          = array_filter( array( self::power( $facts, $figures ), self::energy( $facts ) ) );
-			$rating           = $ratings ? ' · ' . implode( ' · ', $ratings ) : '';
-			$rows[ $label ][] = $de ? self::post_pair( $id, $de, $rating ) : self::link( get_the_title( $id ), (string) get_permalink( $id ) ) . $rating;
+			$locales = $family['leads'] ?? $product['locale_product_ids'];
+			$de      = $locales['de'] ?? 0;
+			$rating  = self::product_rating( $id, $manifest );
+			$row     = self::link( get_the_title( $id ), (string) get_permalink( $id ) ) . $rating;
+			if ( $de ) {
+				if ( ( $product['locale_product_ids']['de'] ?? 0 ) !== $de ) {
+					$rating = self::product_rating( Publication::canonical_id( $de ), $manifest );
+				}
+				$row .= ' · ' . self::link( get_the_title( $de ), (string) get_permalink( $de ) ) . str_replace( '.', ',', $rating );
+			}
+			$rows[ $label ][] = $row;
 		}
 		ksort( $rows, SORT_NATURAL | SORT_FLAG_CASE );
 		$lines = array();
@@ -219,6 +224,19 @@ final class LlmsTxt {
 			$lines[] = ( '' === $label ? '' : $label . ': ' ) . implode( ' / ', $models );
 		}
 		return $lines;
+	}
+
+	/**
+	 * Ratings of the model named in a directory link.
+	 *
+	 * @param int                 $id English source model.
+	 * @param array<string,mixed> $manifest Published product data.
+	 */
+	private static function product_rating( int $id, array $manifest ): string {
+		$figures = Publication::figures_in_manifest( $id, $manifest );
+		$facts   = SelectionFacts::from_figures( $id, $figures );
+		$ratings = array_filter( array( self::power( $facts, $figures ), self::energy( $facts ) ) );
+		return $ratings ? ' · ' . implode( ' · ', $ratings ) : '';
 	}
 
 	/**
@@ -344,10 +362,16 @@ final class LlmsTxt {
 			}
 			$id           = $product['product_id'];
 			$names[ $id ] = '' !== $product['model'] ? $product['model'] : $product['title'];
-			if ( ! CanonicalProductFamilies::is_canonical_product( $id ) ) {
+			$family       = CanonicalProductFamilies::for_product( $id );
+			if ( null !== $family && $family['lead'] !== $id ) {
 				continue;
 			}
-			$locales   = $product['locale_product_ids'];
+			$locales = $family['leads'] ?? $product['locale_product_ids'];
+			$de      = $locales['de'] ?? 0;
+			$de_url  = $de ? (string) get_permalink( $de ) : '';
+			if ( $de && ( $product['locale_product_ids']['de'] ?? 0 ) !== $de ) {
+				$de_url = self::link( get_the_title( $de ), $de_url );
+			}
 			$figures   = Publication::figures_in_manifest( $id, $manifest );
 			$facts     = SelectionFacts::from_figures( $id, $figures );
 			$material  = Materials::material_for_product( $id );
@@ -368,7 +392,7 @@ final class LlmsTxt {
 					(string) ( $figures['ip_rating']['value'] ?? '' ),
 					implode( ', ', CompatibilityIndex::grid_standards( $id, $downloads ) ),
 					isset( $locales['en'] ) ? (string) get_permalink( $locales['en'] ) : '',
-					isset( $locales['de'] ) ? (string) get_permalink( $locales['de'] ) : '',
+					$de_url,
 				)
 			);
 		}
@@ -476,12 +500,11 @@ final class LlmsTxt {
 	/**
 	 * Pair the native titles and permalinks.
 	 *
-	 * @param int    $en English post ID.
-	 * @param int    $de German post ID.
-	 * @param string $rating Published rating, using English decimal notation.
+	 * @param int $en English post ID.
+	 * @param int $de German post ID.
 	 */
-	private static function post_pair( int $en, int $de, string $rating = '' ): string {
-		return self::link( get_the_title( $en ), (string) get_permalink( $en ) ) . $rating . ' · ' . self::link( get_the_title( $de ), (string) get_permalink( $de ) ) . str_replace( '.', ',', $rating );
+	private static function post_pair( int $en, int $de ): string {
+		return self::link( get_the_title( $en ), (string) get_permalink( $en ) ) . ' · ' . self::link( get_the_title( $de ), (string) get_permalink( $de ) );
 	}
 
 	/**

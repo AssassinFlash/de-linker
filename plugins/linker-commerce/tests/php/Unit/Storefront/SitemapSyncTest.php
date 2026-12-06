@@ -261,6 +261,8 @@ final class SitemapSyncTest extends TestCase {
 			filemtime( $root . '/includes/Storefront/ProductView.php' )
 		);
 		self::assertIsInt( $floor );
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 42, '_sku', true )->andReturn( '' );
 		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 42 )->andReturn( array() );
 		WP_Mock::userFunction( 'get_post_modified_time' )->with( 'U', true, $product )->andReturn( $floor - 60, $floor + 60 );
 		foreach ( array( $floor, $floor + 60 ) as $expected ) {

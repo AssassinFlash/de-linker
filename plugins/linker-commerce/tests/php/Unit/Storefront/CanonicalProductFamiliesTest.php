@@ -12,8 +12,10 @@ namespace Linker\Commerce\Tests\Unit\Storefront;
 use Linker\Commerce\Products\EngineeringReference;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Storefront\CanonicalProductFamilies;
+use Linker\Commerce\Storefront\PageIndexing;
 use Linker\Commerce\Storefront\ProductFamilies;
 use Linker\Commerce\Storefront\ProductGroupIndex;
+use Linker\Commerce\Storefront\SitemapSync;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 
@@ -87,6 +89,83 @@ final class CanonicalProductFamiliesTest extends TestCase {
 		$this->statuses[114] = 'publish';
 		Materials::reset_cache();
 		self::assertSame( 114, CanonicalProductFamilies::lead_id_for( 111 ) );
+	}
+
+	/** The English lead and published German replacement advertise each other in HTML and XML. */
+	public function test_language_links_with_an_unpublished_lead_translation(): void {
+		$this->published_products();
+		$this->statuses[114] = 'draft';
+		$urls                = array(
+			'en' => 'https://linker.test/product/100-kw/',
+			'de' => 'https://linker.test/de/produkt/75-kw/',
+		);
+		$leads               = array(
+			'en' => 14,
+			'de' => 111,
+		);
+		$posts               = array();
+		foreach ( $leads as $lead ) {
+			$posts[ $lead ] = new \WP_Post(
+				(object) array(
+					'ID'        => $lead,
+					'post_type' => 'product',
+				)
+			);
+			self::assertSame( $leads, CanonicalProductFamilies::for_product( $lead )['leads'] ?? null );
+		}
+		WP_Mock::userFunction( 'get_post' )->andReturnUsing( static fn( int $id ) => $posts[ $id ] );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing(
+			static fn( $post ) => $urls[ ( $post instanceof \WP_Post ? $post->ID : $post ) === 14 ? 'en' : 'de' ]
+		);
+		WP_Mock::userFunction( 'get_post_modified_time' )->andReturn( 1 );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $posts[14] );
+		WP_Mock::userFunction( 'is_singular' )->with( 'product' )->andReturn( true );
+		WP_Mock::userFunction( 'is_tax' )->andReturn( false );
+		$id = 14;
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturnUsing(
+			static function () use ( &$id ): int {
+				return $id;
+			}
+		);
+		$policy = new PageIndexing();
+		$sync   = new SitemapSync();
+		foreach ( $leads as $lang => $id ) {
+			$other     = 'en' === $lang ? 'de' : 'en';
+			$candidate = array(
+				'loc'               => $urls[ $other ],
+				'linker_alternates' => array(),
+			);
+			$this->filter_returns( 'seopress_sitemaps_single_url', $candidate, array( $candidate, $posts[ $leads[ $other ] ] ) );
+			$entry = $sync->post_entry( array( 'loc' => $urls[ $lang ] ), $posts[ $id ] );
+			self::assertSame( $urls, $entry['linker_alternates'] ?? null );
+			$xml = $sync->entry_xml( '<url></url>', $entry );
+			self::assertStringContainsString( 'hreflang="x-default" href="' . $urls['en'] . '"', $xml );
+			self::assertStringContainsString( 'hreflang="de" href="' . $urls['de'] . '"', $xml );
+			self::assertSame( $urls, $policy->alternates( array( 'en' => '/native-75-kw/' ) ) );
+		}
+		$id = 11;
+		self::assertSame( array(), $policy->alternates( $urls ) );
+
+		$id = 14;
+		WP_Mock::userFunction( 'did_filter' )->with( 'pll_rel_hreflang_attributes' )->andReturn( 0, 1 );
+		WP_Mock::userFunction( 'is_paged' )->andReturn( false );
+		WP_Mock::userFunction( 'get_query_var' )->with( 'page' )->andReturn( 0 );
+		WP_Mock::passthruFunction( 'esc_attr' );
+		WP_Mock::passthruFunction( 'esc_url' );
+		$this->filter_returns( 'pll_rel_hreflang_attributes', $urls + array( 'x-default' => $urls['en'] ), array( $urls ) );
+		ob_start();
+		$policy->unpaired_product_alternates();
+		$policy->unpaired_product_alternates();
+		$head = (string) ob_get_clean();
+		self::assertSame( 3, substr_count( $head, 'hreflang=' ) );
+		self::assertStringContainsString( 'hreflang="x-default" href="' . $urls['en'] . '"', $head );
+		self::assertStringContainsString( 'hreflang="de" href="' . $urls['de'] . '"', $head );
+
+		$this->statuses[111] = 'draft';
+		$this->statuses[113] = 'draft';
+		Materials::reset_cache();
+		self::assertSame( array( 'en' => 14 ), CanonicalProductFamilies::for_product( 14 )['leads'] ?? null );
+		self::assertSame( array(), $policy->alternates( $urls ) );
 	}
 
 	/** Reciprocal legacy links and a reused taxonomy term cannot absorb a registered model. */

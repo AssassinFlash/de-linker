@@ -28,8 +28,11 @@ final class LlmsTxtTest extends TestCase {
 	 *
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
+	 * @dataProvider published_product_translations
+	 * @param int[] $german_sources Source IDs with published German pages.
+	 * @param int   $german_lead German inverter representative, or zero.
 	 */
-	public function test_canonical_equipment_retains_variant_compatibility_and_controller_rules(): void {
+	public function test_canonical_equipment_retains_variant_compatibility_and_controller_rules( array $german_sources, int $german_lead ): void {
 		$models   = array(
 			9101 => 'GW100K-ET-G10',
 			9102 => 'GW75K-ET-G10',
@@ -49,10 +52,7 @@ final class LlmsTxtTest extends TestCase {
 				'model'              => $model,
 				'brand'              => 'GoodWe',
 				'engineering_role'   => '',
-				'locale_product_ids' => array(
-					'en' => $id,
-					'de' => $id + 10,
-				),
+				'locale_product_ids' => array( 'en' => $id ) + ( in_array( $id, $german_sources, true ) ? array( 'de' => $id + 10 ) : array() ),
 				'documents'          => array(),
 			);
 		}
@@ -62,9 +62,17 @@ final class LlmsTxtTest extends TestCase {
 		);
 		$publication = \Mockery::mock( 'alias:Linker\Commerce\Products\Publication' );
 		$publication->shouldReceive( 'manifest' )->once()->andReturn( $manifest );
-		$publication->shouldReceive( 'canonical_id' )->andReturnUsing( static fn( int $id ) => $id );
-		$publication->shouldReceive( 'published_ids' )->andReturn( array_keys( $models ) );
-		$publication->shouldReceive( 'figures_in_manifest' )->andReturn( array() );
+		$publication->shouldReceive( 'canonical_id' )->andReturnUsing( static fn( int $id ) => $id > 9110 ? $id - 10 : $id );
+		$publication->shouldReceive( 'published_ids' )->andReturn( array_merge( array_keys( $models ), array_map( static fn( int $id ) => $id + 10, $german_sources ) ) );
+		$publication->shouldReceive( 'figures_in_manifest' )->andReturnUsing(
+			static fn( int $id ) => array(
+				'rated_power_kw' => array(
+					'value'    => 9102 === $id ? 75 : 100,
+					'unit'     => 'kW',
+					'citation' => array(),
+				),
+			)
+		);
 		$proof = \Mockery::mock( 'alias:Linker\Commerce\Products\CompatibilityIndex' );
 		$pair  = array(
 			'verdict'     => 'released',
@@ -94,6 +102,7 @@ final class LlmsTxtTest extends TestCase {
 			)
 		);
 		$proof->shouldReceive( 'grid_standards' )->andReturn( array() );
+		WP_Mock::userFunction( 'pll_get_post_language' )->andReturnUsing( static fn( int $id ) => $id > 9110 ? 'de' : 'en' );
 		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( static fn( int $id, string $key ) => '_sku' === $key ? $skus[ $id ] : '' );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
 		WP_Mock::userFunction( 'get_terms' )->andReturn( array() );
@@ -112,17 +121,33 @@ final class LlmsTxtTest extends TestCase {
 		$short = LlmsTxt::document( $home, $manifest );
 		$full  = LlmsTxt::full_document( $home );
 		foreach ( array( $short, $full ) as $document ) {
-			foreach ( array( 9101, 9111, 9103, 9113 ) as $lead ) {
+			foreach ( array_filter( array( 9101, 9103, 9113, $german_lead ) ) as $lead ) {
 				self::assertStringContainsString( $home . '/' . $lead . '/', $document );
 			}
-			foreach ( array( 9102, 9112, 9104, 9114 ) as $variant ) {
+			foreach ( array_diff( array( 9102, 9111, 9112, 9104, 9114 ), array( $german_lead ) ) as $variant ) {
 				self::assertStringNotContainsString( $home . '/' . $variant . '/', $document );
 			}
+		}
+		if ( 9112 === $german_lead ) {
+			self::assertStringContainsString( '[GW100K-ET-G10](https://linker.test/9101/) · 100 kW · [GW75K-ET-G10](https://linker.test/9112/) · 75 kW', $short );
+			self::assertStringContainsString( '| https://linker.test/9101/ | [GW75K-ET-G10](https://linker.test/9112/) |', $full );
 		}
 		self::assertSame( 2, substr_count( $full, '| GoodWe |' ) );
 		self::assertStringContainsString( '| GW100K-ET-G10 | GW5.1-BAT-D-G20 | released |', $full );
 		self::assertStringContainsString( '| GW75K-ET-G10 | GW8.3-BAT-D-G21 | released |', $full );
 		self::assertStringContainsString( '| GW75K-ET-G10 | meter | Included |', $full );
+	}
+
+	/** Published language combinations for the two families.
+	 *
+	 * @return array<string,array{list<int>,int}>
+	 */
+	public static function published_product_translations(): array {
+		return array(
+			'matching leads' => array( array( 9101, 9102, 9103, 9104 ), 9111 ),
+			'German 75 kW'   => array( array( 9102, 9103, 9104 ), 9112 ),
+			'no German ET'   => array( array( 9103, 9104 ), 0 ),
+		);
 	}
 
 	/** The curated document is a cacheable plain-text resource, outside search results. */

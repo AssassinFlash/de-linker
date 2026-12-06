@@ -35,6 +35,7 @@ final class PageIndexingTest extends TestCase {
 		);
 		$urls = array(
 			12 => 'https://linker.test/product/goodwe-gw100k-et-g10/',
+			13 => 'https://linker.test/product/goodwe-gw30k-sts-g10/',
 			22 => 'https://linker.test/de/produkt/goodwe-gw100k-et-g10/',
 			23 => 'https://linker.test/de/produkt/goodwe-gw30k-sts-g10/',
 		);
@@ -89,7 +90,11 @@ final class PageIndexingTest extends TestCase {
 		) as $id => $lead ) {
 			self::assertSame( $id === $lead ? 'native' : '<link rel="canonical" href="' . $urls[ $lead ] . '">', $policy->canonical_tag( 'native' ) );
 			self::assertSame( $id === $lead ? 'native' : '<meta property="og:url" content="' . $urls[ $lead ] . '">', $policy->product_og_url( 'native' ) );
-			self::assertSame( $id === $lead ? $links : array(), $policy->alternates( $links ) );
+			$canonical_links = 23 === $id ? array(
+				'en' => $urls[13],
+				'de' => $urls[23],
+			) : $links;
+			self::assertSame( $id === $lead ? $canonical_links : array(), $policy->alternates( $links ) );
 			self::assertSame( array( 'index', 'follow' ), $policy->robots( array( 'index', 'follow' ) ) );
 		}
 	}

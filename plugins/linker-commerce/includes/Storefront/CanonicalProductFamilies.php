@@ -16,7 +16,7 @@ use Linker\Commerce\Products\Publication;
  * Family membership is authored against the English Woo item number.
  *
  * @phpstan-type Definition array{key:string,en?:string,de?:string,lead_sku:string,member_skus:list<string>}
- * @phpstan-type Family array{key:string,name:string,lead:int,ids:list<int>}
+ * @phpstan-type Family array{key:string,name:string,lead:int,ids:list<int>,leads:array<string,int>}
  */
 final class CanonicalProductFamilies {
 	public const FAMILIES = array(
@@ -174,18 +174,28 @@ final class CanonicalProductFamilies {
 			return null;
 		}
 		$language = self::language( $id );
-		$local    = self::published_models()[ $language ] ?? array();
 		$ids      = array();
-		foreach ( $family['member_skus'] as $member ) {
-			if ( isset( $local[ $member ] ) ) {
-				$ids[] = $local[ $member ];
+		$leads    = array();
+		foreach ( self::published_models() as $lang => $models ) {
+			$members = array();
+			foreach ( $family['member_skus'] as $member ) {
+				if ( isset( $models[ $member ] ) ) {
+					$members[] = $models[ $member ];
+				}
+			}
+			if ( $members ) {
+				$leads[ $lang ] = $models[ $family['lead_sku'] ] ?? $members[0];
+			}
+			if ( $lang === $language ) {
+				$ids = $members;
 			}
 		}
 		return array(
-			'key'  => $family['key'],
-			'name' => $family[ 'de' === $language ? 'de' : 'en' ] ?? get_the_title( $id ),
-			'lead' => $local[ $family['lead_sku'] ] ?? $ids[0] ?? 0,
-			'ids'  => $ids,
+			'key'   => $family['key'],
+			'name'  => $family[ 'de' === $language ? 'de' : 'en' ] ?? get_the_title( $id ),
+			'lead'  => $leads[ $language ] ?? 0,
+			'ids'   => $ids,
+			'leads' => $leads,
 		);
 	}
 
