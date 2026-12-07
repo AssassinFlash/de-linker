@@ -9,8 +9,7 @@
  * reads back through the gateway and the engine unchanged.
  *
  * Asserted here:
- * - the form does not exist before declared grid evidence (a reading needs a
- *   declared connection to be about);
+ * - an untouched site has no declared rule reading or electrical values;
  * - every offered basis and its order, the country mismatch notice, the
  *   EEG § 9(2) declarations, the invalid-date alert and the offered verified
  *   source date;
@@ -33,6 +32,7 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { plannerPost, type PlannerPrincipal } from '../lib/engine';
+import { startSolarProject } from '../lib/configurator-site';
 import { seedConsentCookies } from '../lib/consent';
 import { instance, wp } from '../lib/instance';
 
@@ -42,14 +42,14 @@ type Lang = 'en' | 'de';
 const WORDS = {
 	en: {
 		configurator: '/solution-configurator/',
-		newProject: 'New project',
-		createProject: 'Create project',
-		saveProject: 'Save project',
+		projectStep: 'Project & direction',
+		gridReview: 'Grid connection review',
+		saveProject: 'Save snapshot',
 		saved: 'Saved',
 		country: 'Country',
-		location: 'Address or location reference',
-		latitude: 'Latitude',
-		longitude: 'Longitude',
+		location: 'Town or site',
+		findSite: 'Find site coordinates',
+		foundSite: 'Site coordinates found',
 		gridHeading: 'Grid connection information',
 		addGrid: 'Add grid connection information',
 		dso: 'Responsible distribution system operator (DSO)',
@@ -85,14 +85,14 @@ const WORDS = {
 	},
 	de: {
 		configurator: '/de/loesungskonfigurator/',
-		newProject: 'Neues Projekt',
-		createProject: 'Projekt anlegen',
-		saveProject: 'Projekt speichern',
+		projectStep: 'Projekt & Richtung',
+		gridReview: 'Netzanschlussprüfung',
+		saveProject: 'Projektstand speichern',
 		saved: 'Gespeichert',
 		country: 'Land',
-		location: 'Adresse oder Standortbezeichnung',
-		latitude: 'Breitengrad',
-		longitude: 'Längengrad',
+		location: 'Ort oder Standort',
+		findSite: 'Standortkoordinaten suchen',
+		foundSite: 'Standortkoordinaten gefunden',
 		gridHeading: 'Angaben zum Netzanschluss',
 		addGrid: 'Angaben zum Netzanschluss ergänzen',
 		dso: 'Zuständiger Verteilnetzbetreiber (VNB)',
@@ -156,20 +156,18 @@ function ruleForm(page: Page, heading: string): Locator {
  */
 async function openProject(page: Page, lang: Lang, title: string) {
 	const words = WORDS[lang];
-	await page.goto(instance().url + words.configurator, {
-		waitUntil: 'domcontentloaded',
-	});
-	await page.getByRole('button', { name: words.newProject }).first().click();
-	await page.locator('input[maxlength="256"]').first().fill(title);
-	await page.getByRole('button', { name: words.createProject }).click();
-	await expect(page).toHaveURL(/project=/, { timeout: 60_000 });
+	await startSolarProject(page, lang, title);
+	await page
+		.getByRole('button', { name: words.projectStep, exact: true })
+		.click();
+	await expect(page.locator('#sc-project')).toBeVisible();
 	return new URL(page.url()).searchParams.get('project') ?? '';
 }
 
 for (const lang of ['en', 'de'] as const) {
 	const words = WORDS[lang];
 
-	test(`${lang}: the national rule form gates on grid evidence and saves one dated reading`, async ({
+	test(`${lang}: a national rule starts undeclared and reopens with its dated grid evidence`, async ({
 		page,
 	}) => {
 		test.setTimeout(180_000);
@@ -180,18 +178,35 @@ for (const lang of ['en', 'de'] as const) {
 		);
 
 		const brief = page.locator('#sc-project');
-		await brief.getByLabel(words.country).selectOption('DE');
-		await brief.getByLabel(words.location).fill('Triftstrasse 5');
-		await brief.getByLabel(words.latitude).fill(num(lang, '48.1689'));
-		await brief.getByLabel(words.longitude).fill(num(lang, '11.5844'));
-
-		// A rule reading without declared grid evidence has no project scope at
-		// all, so the form does not exist until that evidence is entered.
+		await brief
+			.getByRole('combobox', { name: words.country, exact: true })
+			.selectOption('DE');
+		await brief
+			.getByLabel(words.location)
+			.fill('Triftstraße 5, 80538 München');
+		await brief
+			.getByRole('button', { name: words.findSite, exact: true })
+			.click();
 		await expect(
-			page.getByRole('heading', { name: words.ruleHeading, exact: true })
-		).toHaveCount(0);
+			brief.getByText(words.foundSite, { exact: true })
+		).toBeVisible();
 
-		await page.getByRole('button', { name: words.addGrid }).click();
+		const locatedAddress = await brief
+			.getByLabel(words.location)
+			.inputValue();
+		expect(locatedAddress).toMatch(/^Triftstraße 5, 80538 München/);
+
+		await brief
+			.locator('summary')
+			.filter({ hasText: words.gridReview })
+			.click();
+		const rule = ruleForm(page, words.ruleHeading);
+		const basis = rule.getByLabel(words.basis);
+		const addGrid = brief.getByRole('button', { name: words.addGrid });
+		await expect(addGrid).toBeVisible();
+		await expect(basis).toHaveValue('');
+		await expect(rule.getByLabel(words.dateLabel)).toHaveCount(0);
+		await addGrid.click();
 		const grid = section(page, words.gridHeading);
 		await grid.getByLabel(words.dso).fill('Netz Oranienburg');
 		await grid
@@ -204,9 +219,7 @@ for (const lang of ['en', 'de'] as const) {
 			.fill('https://www.netz-oranienburg.de/tab.pdf');
 		await grid.getByLabel(words.tabEdition).fill('2026-01');
 
-		const rule = ruleForm(page, words.ruleHeading);
 		await expect(rule).toBeVisible();
-		const basis = rule.locator('select').first();
 		expect(await basis.locator('option').allInnerTexts()).toEqual([
 			words.noRule,
 			words.fr,
@@ -245,19 +258,23 @@ for (const lang of ['en', 'de'] as const) {
 		await rule.locator('input').nth(1).fill(num(lang, '120'));
 
 		await page.getByRole('button', { name: words.saveProject }).click();
-		await expect(page.locator('.sc-save-state')).toContainText(
-			words.saved,
-			{
-				timeout: 90_000,
-			}
-		);
+		await expect(
+			page.locator('.sc-project-heading').getByRole('status')
+		).toContainText(words.saved, {
+			timeout: 90_000,
+		});
 
 		// The saved revision reads back through the gateway and the engine: the
 		// form is rebuilt from `country_rule_inputs`, not from local state.
-		await page.goto(
-			`${instance().url}${words.configurator}?project=${project}#sc-project`,
-			{ waitUntil: 'domcontentloaded' }
+		expect(new URL(page.url()).searchParams.get('project')).toBe(project);
+		await page.reload({ waitUntil: 'domcontentloaded' });
+		await expect(brief.getByLabel(words.location)).toHaveValue(
+			locatedAddress
 		);
+		await page
+			.locator('#sc-project summary')
+			.filter({ hasText: words.gridReview })
+			.click();
 		const reopened = ruleForm(page, words.ruleHeading);
 		await expect(reopened).toBeVisible({ timeout: 60_000 });
 		await expect(reopened.locator('select').first()).toHaveValue(
