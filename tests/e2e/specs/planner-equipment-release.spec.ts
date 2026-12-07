@@ -1,536 +1,328 @@
-/**
- * The compatibility contract and the engineering overlay, as the customer
- * sees them.
- *
- * Domain 6 of the #548 matrix (docs/acceptance/2026-11-11/548-domain-gap-matrix.md)
- * had runtime evidence for the contract — 377 pairs in the production feed —
- * but no post-2026-11-05 native acceptance: nothing proved that a released
- * pairing reaches the screen with its conditions and its documents, or that a
- * pair the documents do not list fails to pass for one.
- *
- * So this spec drives the real workbench on a real instance: a project is
- * created through the interface, the equipment workspace is opened, a pair is
- * picked by hand, saved and checked, and the rendered result is compared with
- * the engine's own answer for that run (captured from `runs/read`, never
- * re-derived here). The assertions are therefore "the screen shows what the
- * contract answered", not "the screen shows what this spec expected".
- *
- * The engineering overlay is asserted at the two layers where it is real: the
- * published Woo equipment remains available without a panel product record.
- */
-/**
- * External dependencies
- */
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-
-/**
- * Internal dependencies
- */
-import { enginePost, plannerPost } from '../lib/engine';
 import { seedConsentCookies } from '../lib/consent';
+import { enginePost, plannerPost } from '../lib/engine';
+import { launchHomepageConfigurator } from '../lib/home-configurator';
 import { instance } from '../lib/instance';
+import { resumePlannerProject } from '../lib/resume-planner-project';
 
-test.beforeEach(async ({ context }) => {
-	await seedConsentCookies(context);
-});
-
-type Lang = 'en' | 'de';
-
-/** Each language's own words, from the shipped linker-tools catalog. */
-const WORDS = {
+const words = {
 	en: {
-		configurator: '/solution-configurator/',
-		newProject: 'New project',
-		createProject: 'Create project',
-		country: 'Country',
-		location: 'Address or location reference',
-		saveProject: 'Save project',
-		saved: /^Saved/i,
-		singleSystem: 'Single system',
-		operatingMode: 'Choose an operating mode',
-		gridConnection: 'Grid connection',
-		threePhase: '3',
-		pvArray: 'PV array kWp',
-		usableEnergy: 'Required usable energy kWh',
-		dischargePower: 'Required continuous AC discharge power kW',
-		reloadProducts: 'Reload product data',
-		manualPicker: 'Choose equipment manually',
+		home: '/',
+		title: 'Project name',
+		town: 'Town or site',
+		use: 'Site use',
+		phase: 'Grid connection',
 		inverter: 'Inverter or integrated storage system',
 		battery: 'Battery or storage system',
-		modulesPerStack: 'Battery modules per stack',
-		prepareSelection: 'Prepare equipment selection',
-		checkSelection: 'Check saved equipment selection',
+		batteryUse: 'Battery use',
+		modules: 'Modules per stack',
+		stacks: 'Parallel stacks',
+		compare: 'Compare systems',
+		power: 'Continuous discharge power',
+		capacity: 'Usable storage capacity',
+		save: 'Save snapshot',
+		saved: 'Saved',
+		review: 'Review & send',
+		report: 'Project report',
+		appendix: 'Technical & Compliance Appendix',
+		preview: 'Preview report',
 		pairing: 'Manufacturer pairing',
 		conditions: 'Components and manufacturer conditions',
 		met: 'Checked requirements met',
 		further: 'Further checks required',
 		notMet: 'Requirements not met',
-		sourceDocument: 'Source document',
-		page: (page: number) => `Page ${page}`,
+		document: 'Open document',
+		source: 'Source document',
+		page: 'Page',
 	},
 	de: {
-		configurator: '/de/loesungskonfigurator/',
-		newProject: 'Neues Projekt',
-		createProject: 'Projekt anlegen',
-		country: 'Land',
-		location: 'Adresse oder Standortbezeichnung',
-		saveProject: 'Projekt speichern',
-		saved: /^Gespeichert/i,
-		singleSystem: 'Einzelnes System',
-		operatingMode: 'Betriebsart auswählen',
-		gridConnection: 'Netzanschluss',
-		threePhase: '3',
-		pvArray: 'PV-Leistung kWp',
-		usableEnergy: 'Benötigte nutzbare Speicherenergie kWh',
-		dischargePower: 'Benötigte AC-Dauerleistung bei Entladung kW',
-		reloadProducts: 'Produktdaten neu laden',
-		manualPicker: 'Geräte manuell auswählen',
+		home: '/de/',
+		title: 'Projektname',
+		town: 'Ort oder Standort',
+		use: 'Nutzung des Standorts',
+		phase: 'Netzanschluss',
 		inverter: 'Wechselrichter oder integriertes Speichersystem',
 		battery: 'Batterie oder Speichersystem',
-		modulesPerStack: 'Batteriemodule je Stack',
-		prepareSelection: 'Geräteauswahl vorbereiten',
-		checkSelection: 'Gespeicherte Geräteauswahl prüfen',
+		batteryUse: 'Umgang mit der Batterie',
+		modules: 'Batteriemodule je Batteriestapel',
+		stacks: 'Parallel geschaltete Batteriestapel',
+		compare: 'Systeme vergleichen',
+		power: 'Kontinuierliche Entladeleistung',
+		capacity: 'Nutzbare Speicherkapazität',
+		save: 'Projektstand speichern',
+		saved: 'Gespeichert',
+		review: 'Prüfen & anfragen',
+		report: 'Projektbericht',
+		appendix: 'Technischer & rechtlicher Anhang',
+		preview: 'Berichtsvorschau',
 		pairing: 'Herstellerangaben zur Kombination',
 		conditions: 'Komponenten und Herstellervorgaben',
 		met: 'Geprüfte Anforderungen erfüllt',
 		further: 'Weitere Prüfung erforderlich',
 		notMet: 'Anforderungen nicht erfüllt',
-		sourceDocument: 'Quelldokument',
-		page: (page: number) => `Seite ${page}`,
+		document: 'Dokument öffnen',
+		source: 'Quelldokument',
+		page: 'Seite',
 	},
 } as const;
-
-/** Collapses the wrapping differences of two widths onto one comparable line. */
-const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
-
-/** One document reference as the engine publishes it. */
+type Language = keyof typeof words;
 interface DocumentRef {
 	url: string;
 	page?: number | null;
 }
-
-/** The `manufacturer_pair` object frozen into an equipment assessment. */
-interface ManufacturerPair {
-	verdict:
-		'released' | 'released_with_accessory' | 'not_released' | 'unknown';
-	conditions: Array<{ en: string; de: string }>;
+interface Evidence {
+	conditions: Array<Record<Language, string>>;
 	documents: DocumentRef[];
 }
-
 interface Assessment {
-	manufacturer_pair: ManufacturerPair | null;
-	installation_requirements?: Array<{
-		kind: string;
-		conditions: Array<{ en: string; de: string }>;
-		documents: DocumentRef[];
-	}>;
+	manufacturer_pair: Evidence & { verdict: string };
+	installation_requirements?: Evidence[];
 	checks: Array<{ id: string; status: string }>;
 }
 
-/** A saved project on the equipment workspace, created through the interface. */
-async function equipmentProject(page: Page, lang: Lang): Promise<void> {
-	const words = WORDS[lang];
-	await page.goto(instance().url + words.configurator, {
+const pairings = [
+	{
+		title: 'a released pairing shows its manufacturer conditions and every cited document',
+		inverter: 'GoodWe GW80K-ET-G10',
+		battery: 'GoodWe GW61.4-BAT-AC-G10',
+		projectUse: 'commercial',
+		pv: '8',
+		power: '5',
+		modules: null,
+		verdict: 'released',
+		check: 'satisfied',
+	},
+	{
+		title: 'a document set that does not list the pair does not pass for released',
+		inverter: 'GoodWe GW6K-ETA-G20',
+		battery: 'SAJ B2-10.0-HV1',
+		projectUse: 'residential',
+		pv: '6',
+		power: '3',
+		modules: null,
+		verdict: 'not_released',
+		check: 'unresolved',
+	},
+	{
+		title: 'a released pair cites its pages and judges the module count the condition names',
+		inverter: 'SAJ HS2-6K-T2-X',
+		battery: 'SAJ BU2-5.0-HV1',
+		projectUse: 'residential',
+		pv: '6',
+		power: '3',
+		modules: '2',
+		verdict: 'released',
+		check: 'satisfied',
+	},
+	{
+		title: 'a released pair whose condition this configuration breaks is not reported as met',
+		inverter: 'SAJ HS2-6K-T2-X',
+		battery: 'SAJ BU2-5.0-HV1',
+		projectUse: 'residential',
+		pv: '6',
+		power: '3',
+		modules: '1',
+		verdict: 'released',
+		check: 'violated',
+	},
+] as const;
+
+test.beforeEach(async ({ context, page }) => {
+	await seedConsentCookies(context);
+	page.setDefaultTimeout(20_000);
+});
+async function showDetails(details: Locator) {
+	if ((await details.getAttribute('open')) === null)
+		await details.locator('summary').first().click();
+}
+
+async function reviewedEquipment(
+	page: Page,
+	lang: Language,
+	pair: (typeof pairings)[number]
+) {
+	const text = words[lang];
+	const title = 'Compatibility ' + lang + ' ' + randomUUID();
+	await page.goto(instance().url + text.home, {
 		waitUntil: 'domcontentloaded',
 	});
-	await page.getByRole('button', { name: words.newProject }).first().click();
-	await page
-		.locator('input[maxlength="256"]')
-		.first()
-		.fill(`Compatibility ${lang} ${Date.now()}`);
-	await page.getByRole('button', { name: words.createProject }).click();
-	await expect(page).toHaveURL(/project=[a-f0-9]{32}/, { timeout: 60_000 });
-
-	// A German site is what makes the pair reachable: the country decides which
-	// grid rules apply, and the address is the only declared location a
-	// characterisation needs before saving.
-	const site = page.locator('#sc-project');
-	await site.getByLabel(words.country).selectOption('DE');
-	await site.getByLabel(words.location).fill('80331 München');
-	await page.getByRole('button', { name: words.saveProject }).click();
-	await expect(page.locator('.sc-save-state')).toContainText(words.saved, {
-		timeout: 120_000,
-	});
-
-	// The workspace is read from the hash when the app mounts, and a
-	// fragment-only navigation does not remount it (the same reason
-	// `planner-commercial-chain` reloads here).
-	const url = new URL(page.url());
-	url.hash = 'sc-system';
-	await page.goto(url.toString());
-	await page.reload({ waitUntil: 'networkidle' });
-	await expect(page.locator('#sc-equipment-title')).toBeVisible({
-		timeout: 120_000,
-	});
-}
-
-/**
- * Picks one inverter and one battery by their published names, saves the
- * selection and runs the qualification. Returns the run's own assessment.
- */
-async function checkedPair(
-	page: Page,
-	lang: Lang,
-	pair: {
-		inverter: string;
-		battery: string;
-		pvKwp: string;
-		usableKwh: string;
-		dischargeKw: string;
-		/** Battery modules in one stack, when the pair's condition names a count. */
-		modulesPerStack?: string;
+	const intake = await launchHomepageConfigurator(page, lang);
+	await intake.getByLabel(text.title).fill(title);
+	await intake.locator('[name=country]').selectOption('DE');
+	await intake.getByLabel(text.town).fill('80331 München');
+	await intake.locator('[name=system_scope]').selectOption('new_pv_storage');
+	await intake.getByLabel(text.use).selectOption(pair.projectUse);
+	await intake.locator('[name=project_purpose]').selectOption('self');
+	await intake
+		.getByRole('combobox', { name: text.phase, exact: true })
+		.selectOption('3');
+	await intake.locator('[name=pv_dc_kw]').fill(pair.pv);
+	const arrangement = intake.locator('details.sc-project-equipment');
+	await showDetails(arrangement);
+	await arrangement
+		.getByRole('combobox', { name: text.inverter, exact: true })
+		.selectOption({ label: pair.inverter });
+	await arrangement
+		.getByRole('combobox', { name: text.battery, exact: true })
+		.selectOption({ label: pair.battery });
+	if (pair.modules) {
+		await arrangement
+			.getByRole('combobox', { name: text.batteryUse, exact: true })
+			.selectOption('retain');
+		await arrangement
+			.getByRole('spinbutton', { name: text.modules, exact: true })
+			.fill(pair.modules);
+		await arrangement
+			.getByRole('spinbutton', { name: text.stacks, exact: true })
+			.fill('1');
 	}
-): Promise<Assessment> {
-	const words = WORDS[lang];
-	const calculation = page.locator('#sc-review');
-
-	// One system, grid-connected, three-phase: the configuration the pairs
-	// below are released for.
-	await page
-		.locator('#sc-review button', { hasText: words.singleSystem })
-		.first()
+	await intake
+		.getByRole('button', { name: text.compare, exact: true })
 		.click();
-	await calculation
-		.getByLabel(words.operatingMode)
-		.selectOption({ index: 1 });
-	await calculation
-		.getByLabel(words.gridConnection)
-		.selectOption(words.threePhase);
-	await calculation.getByLabel(words.pvArray).fill(pair.pvKwp);
-	await calculation.getByLabel(words.usableEnergy).fill(pair.usableKwh);
-	await calculation.getByLabel(words.dischargePower).fill(pair.dischargeKw);
-	await page
-		.locator('#sc-review button', { hasText: words.reloadProducts })
-		.first()
+	await expect(page).toHaveURL(/project=[a-f0-9]{32}/);
+	const projectId = new URL(page.url()).searchParams.get('project');
+	const nav = await resumePlannerProject(page, lang, title, 'energy');
+	const workspace = page.locator('[data-linker-planner]');
+	const demand = workspace.locator('details.sc-demand-requirements');
+	await showDetails(demand);
+	await demand.getByLabel(text.power).fill(pair.power);
+	await demand.getByLabel(text.capacity).fill('10');
+	await workspace
+		.getByRole('button', { name: text.save, exact: true })
 		.click();
-	await page
-		.locator('#sc-review summary', { hasText: words.manualPicker })
-		.first()
-		.click({ force: true, noWaitAfter: true });
-	// The picker lists what the published product record carries. Waiting for a
-	// real option is what proves the catalogue arrived; a fixed pause would
-	// assert nothing and fail on a slower instance.
-	const inverter = calculation.getByLabel(words.inverter);
-	await expect(inverter.locator('option')).not.toHaveCount(1, {
-		timeout: 120_000,
-	});
-	await inverter.selectOption({ label: pair.inverter });
-	const battery = calculation.getByLabel(words.battery);
-	await expect(battery.locator('option')).not.toHaveCount(1, {
-		timeout: 60_000,
-	});
-	await battery.selectOption({ label: pair.battery });
-	// A battery system with fixed internal modules has no stack field; the
-	// count that a condition names travels in `modulesPerStack` only where the
-	// product leaves it open (the picker shows the field then).
-	if (pair.modulesPerStack) {
-		await calculation
-			.locator('label.sc-field', { hasText: words.modulesPerStack })
-			.locator('input')
-			.first()
-			.fill(pair.modulesPerStack);
-	}
-	// Any numeric field the customer has not touched would keep the selection
-	// unprepared; the engine's own defaults are not written for them.
-	for (const field of await page
-		.locator('#sc-review input:visible:not([type="checkbox"])')
-		.all()) {
-		const mode = await field.getAttribute('inputmode');
-		if (mode !== 'decimal' && mode !== 'numeric') continue;
-		if (!(await field.inputValue())) await field.fill('1');
-	}
-	await page.getByRole('button', { name: words.saveProject }).click();
-	await expect(page.locator('.sc-save-state')).toContainText(words.saved, {
-		timeout: 120_000,
-	});
+	await expect(
+		workspace.locator('.sc-project-heading').getByRole('status')
+	).toContainText(text.saved, { timeout: 60000 });
 
-	const prepare = page
-		.locator('#sc-review button:visible', {
-			hasText: words.prepareSelection,
+	const checked = page.waitForResponse(
+		async (response) => {
+			if (
+				!new URL(response.url()).pathname.endsWith('/runs/read') ||
+				!response.ok()
+			)
+				return false;
+			const update = await response.json();
+			return (
+				update.project_id === projectId &&
+				update.state === 'succeeded' &&
+				Boolean(update.result?.assessment?.manufacturer_pair)
+			);
+		},
+		{ timeout: 90000 }
+	);
+	await nav.getByRole('button', { name: new RegExp(text.review) }).click();
+	const report = workspace
+		.locator('details.sc-review-details')
+		.filter({
+			has: page.locator('summary').filter({ hasText: text.report }),
 		})
 		.first();
-	await expect(prepare).toBeEnabled({ timeout: 120_000 });
-	await prepare.click();
-	await page.waitForTimeout(1500);
-	await page.getByRole('button', { name: words.saveProject }).click();
-	await expect(page.locator('.sc-save-state')).toContainText(words.saved, {
-		timeout: 120_000,
+	await showDetails(report);
+	const reply = await checked;
+	const result = (await reply.json()).result.assessment as Assessment;
+	await expect(
+		workspace.getByRole('button', { name: text.preview, exact: true })
+	).toBeEnabled({ timeout: 90000 });
+	const appendix = report.locator('details').filter({
+		has: page.locator('summary').filter({ hasText: text.appendix }),
 	});
-
-	// The result lands on the runs view; the run's own answer is captured from
-	// the poll the screen itself makes, so the comparison below is against the
-	// engine's reply for this project, not a second call that could differ.
-	let assessment: Assessment | null = null;
-	await page.route('**/rpc/runs/read', async (route) => {
-		const response = await route.fetch();
-		const body = (await response.json().catch(() => null)) as {
-			result?: { assessment?: Assessment | null } | null;
-		} | null;
-		const found = body?.result?.assessment ?? null;
-		if (found && Array.isArray(found.checks)) assessment = found;
-		await route.fulfill({ response, body: JSON.stringify(body) });
-	});
-	await page
-		.locator('#sc-review button:visible', {
-			hasText: words.checkSelection,
-		})
-		.first()
-		.click({ force: true });
-	await expect
-		.poll(() => assessment !== null, { timeout: 180_000 })
-		.toBe(true);
-	await page.unroute('**/rpc/runs/read');
-	return assessment!;
-}
-
-/** The details block whose summary names `text`, opened. */
-async function openedDetails(page: Page, text: string): Promise<Locator> {
-	const details = page
-		.locator('#sc-review details', { hasText: text })
-		.last();
-	await expect(details).toBeVisible({ timeout: 60_000 });
-	await details.locator('summary').first().click({ force: true });
-	return details;
+	await showDetails(appendix);
+	return { report, assessment: result };
 }
 
 for (const lang of ['en', 'de'] as const) {
-	const words = WORDS[lang];
-
-	test(`${lang}: a released pairing shows its manufacturer conditions and every cited document`, async ({
-		page,
-	}) => {
-		test.setTimeout(480_000);
-		await page.setViewportSize({ width: 1440, height: 900 });
-		await equipmentProject(page, lang);
-
-		// The GoodWe pair the production walk of 2026-11-11 released: an
-		// 80 kW hybrid inverter against the 61.4 kWh battery system.
-		const assessment = await checkedPair(page, lang, {
-			inverter: 'GoodWe GW80K-ET-G10',
-			battery: 'GoodWe GW61.4-BAT-AC-G10',
-			pvKwp: '8',
-			usableKwh: '10',
-			dischargeKw: '5',
-		});
-		const pairing = assessment.manufacturer_pair!;
-		expect(pairing, 'the run answers with a pairing').not.toBeNull();
-		expect(pairing.verdict).toBe('released');
-		expect(pairing.conditions.length).toBeGreaterThan(0);
-
-		// The check line: the screen names the pairing and reports what the
-		// contract said, not a stricter or looser verdict of its own.
-		const pairingLine = page
-			.locator('#sc-review summary', { hasText: words.pairing })
-			.first();
-		await expect(pairingLine).toBeVisible({ timeout: 60_000 });
-		await expect(pairingLine).toContainText(words.met);
-		await expect(pairingLine).not.toContainText(words.notMet);
-
-		// Conditions and documents, in the block that exists for them.
-		const block = await openedDetails(page, words.conditions);
-		const shown = flat(await block.innerText());
-
-		// Each condition the contract carries is on the screen, in the page's
-		// own language. The contract's text is the source; this spec does not
-		// restate it.
-		for (const condition of pairing.conditions) {
-			const text = lang === 'de' ? condition.de : condition.en;
-			expect(
-				shown,
-				`condition rendered: ${text.slice(0, 60)}…`
-			).toContain(flat(text));
-		}
-
-		// Every document is a real link with the contract's own address, and
-		// nothing is rendered that the contract did not name.
-		const expected = [
-			...new Set(
-				(assessment.installation_requirements ?? []).flatMap(
-					(requirement) =>
-						requirement.documents.map((document) => document.url)
-				)
-			),
-			...new Set(pairing.documents.map((document) => document.url)),
-		];
-		const links = await block
-			.locator('a')
-			.evaluateAll((anchors) =>
-				anchors.map((anchor) => [
-					anchor.textContent?.trim() ?? '',
-					anchor.getAttribute('href') ?? '',
-					anchor.getAttribute('rel') ?? '',
-					anchor.getAttribute('target') ?? '',
-				])
+	for (const pair of pairings) {
+		test(`${lang}: ${pair.title}`, async ({ page }) => {
+			test.setTimeout(180000);
+			await page.setViewportSize({ width: 1440, height: 900 });
+			const text = words[lang];
+			const { report, assessment } = await reviewedEquipment(
+				page,
+				lang,
+				pair
 			);
-		expect(
-			links.map((link) => link[1]),
-			'the cited documents, in the contract order'
-		).toEqual(expected);
-		for (const [label, href, rel, target] of links) {
-			expect(label).toBe(words.sourceDocument);
-			expect(href).toMatch(/^https:\/\/de-linker\.com\/.+\.pdf$/);
-			expect(rel).toBe('noreferrer');
-			expect(target).toBe('_blank');
-		}
-
-		// Where the contract cites a page, the screen says which page. Both
-		// sources of documents inside this block count: the pairing itself and
-		// the installation requirements rendered beside it.
-		const everyDocument = [
-			...(assessment.installation_requirements ?? []).flatMap(
-				(requirement) => requirement.documents
-			),
-			...pairing.documents,
-		];
-		const paged = everyDocument.filter(
-			(document) => typeof document.page === 'number'
-		);
-		if (paged.length) {
-			for (const document of paged) {
-				expect(shown).toContain(words.page(document.page!));
+			const manufacturer = assessment.manufacturer_pair;
+			expect(manufacturer.verdict).toBe(pair.verdict);
+			expect(manufacturer.conditions.length).toBeGreaterThan(0);
+			const status = assessment.checks.find(
+				(check) => check.id === 'manufacturer_pair'
+			);
+			expect(status?.status).toBe(pair.check);
+			const result = report
+				.locator('section')
+				.filter({
+					has: page.getByRole('heading', {
+						name: text.pairing,
+						exact: true,
+					}),
+				})
+				.last();
+			const label =
+				pair.check === 'satisfied'
+					? text.met
+					: pair.check === 'unresolved'
+						? text.further
+						: text.notMet;
+			await expect(result).toContainText(label);
+			const rejected =
+				pair.check === 'satisfied' ? text.notMet : text.met;
+			await expect(result).not.toContainText(rejected);
+			const section = report
+				.locator('section')
+				.filter({
+					has: page.getByRole('heading', {
+						name: text.conditions,
+						exact: true,
+					}),
+				})
+				.last();
+			await expect(section).toBeVisible();
+			const evidence = [
+				...(assessment.installation_requirements ?? []),
+				manufacturer,
+			];
+			for (const requirement of evidence) {
+				for (const condition of requirement.conditions)
+					await expect(section).toContainText(condition[lang]);
 			}
-		} else {
-			// No page may be invented for a document the contract leaves
-			// unpaged: the GoodWe conditions carry the page inside their own
-			// sentence, and a bare "Page N" would be a claim nobody made.
-			expect(shown).not.toMatch(/\bPage \d+\b|\bSeite \d+\b/);
-		}
-	});
-
-	test(`${lang}: a document set that does not list the pair does not pass for released`, async ({
-		page,
-	}) => {
-		test.setTimeout(480_000);
-		await page.setViewportSize({ width: 1440, height: 900 });
-		await equipmentProject(page, lang);
-
-		// The feed carries this pair as `not_released`: the cited documents do
-		// not list it. The screen must therefore report a further check, and
-		// must still show the honest wording behind it.
-		const assessment = await checkedPair(page, lang, {
-			inverter: 'GoodWe GW6K-ETA-G20',
-			battery: 'SAJ B2-10.0-HV1',
-			pvKwp: '6',
-			usableKwh: '10',
-			dischargeKw: '3',
+			const unique = new Map<string, DocumentRef>();
+			for (const requirement of evidence) {
+				for (const document of requirement.documents)
+					unique.set(
+						JSON.stringify([document.url, document.page ?? null]),
+						document
+					);
+			}
+			const documents = [...unique.values()];
+			const rows = section.locator('.sc-report-citation');
+			await expect(rows).toHaveCount(documents.length);
+			if (pair.modules === '2')
+				expect(
+					manufacturer.documents.some(
+						(document) => typeof document.page === 'number'
+					)
+				).toBe(true);
+			for (const [i, document] of documents.entries()) {
+				const row = rows.nth(i);
+				const expected =
+					document.page == null
+						? text.source
+						: text.source + ' · ' + text.page + ' ' + document.page;
+				await expect(row.locator('dt')).toHaveText(expected);
+				const link = row.getByRole('link', {
+					name: text.document,
+					exact: true,
+				});
+				await expect(link).toHaveAttribute('href', document.url);
+				expect(document.url).toMatch(
+					/^https:\/\/de-linker\.com\/.+\.pdf$/
+				);
+				await expect(link).toHaveAttribute('target', '_blank');
+				await expect(link).toHaveAttribute('rel', /\bnoreferrer\b/);
+			}
 		});
-		const pairing = assessment.manufacturer_pair!;
-		expect(pairing.verdict).toBe('not_released');
-
-		const pairingLine = page
-			.locator('#sc-review summary', { hasText: words.pairing })
-			.first();
-		await expect(pairingLine).toBeVisible({ timeout: 60_000 });
-		await expect(
-			pairingLine,
-			'an unreleased pair is never reported as met'
-		).toContainText(words.further);
-		await expect(pairingLine).not.toContainText(words.met);
-
-		const block = await openedDetails(page, words.conditions);
-		const shown = flat(await block.innerText());
-		for (const condition of pairing.conditions) {
-			expect(shown).toContain(
-				flat(lang === 'de' ? condition.de : condition.en)
-			);
-		}
-	});
-
-	// A released verdict is the documents' answer about the pair, not a
-	// statement that this configuration satisfies their conditions. The SAJ
-	// pair below is released and its documents name a page — and the screen
-	// has to report the page and judge the module count separately.
-	test(`${lang}: a released pair cites its pages and judges the module count the condition names`, async ({
-		page,
-	}) => {
-		test.setTimeout(480_000);
-		await page.setViewportSize({ width: 1440, height: 900 });
-		await equipmentProject(page, lang);
-
-		// Two modules: the smallest stack the HS2 manual documents, so the
-		// pairing check is met and the pages are the only new subject.
-		const assessment = await checkedPair(page, lang, {
-			inverter: 'SAJ HS2-6K-T2-X',
-			battery: 'SAJ BU2-5.0-HV1',
-			pvKwp: '6',
-			usableKwh: '10',
-			dischargeKw: '3',
-			modulesPerStack: '2',
-		});
-		const pairing = assessment.manufacturer_pair!;
-		expect(pairing.verdict).toBe('released');
-
-		const paged = pairing.documents.filter(
-			(document) => typeof document.page === 'number'
-		);
-		expect(paged.length, 'this pair cites pages').toBeGreaterThan(0);
-
-		const pairingLine = page
-			.locator('#sc-review summary', { hasText: words.pairing })
-			.first();
-		await expect(pairingLine).toContainText(words.met);
-
-		const block = await openedDetails(page, words.conditions);
-		const shown = flat(await block.innerText());
-		// Every page the contract cites is on the screen, beside its document.
-		for (const document of paged) {
-			expect(shown).toContain(words.page(document.page!));
-		}
-		// The links are the contract's, in its order.
-		const expected = [
-			...new Set(
-				(assessment.installation_requirements ?? []).flatMap(
-					(requirement) =>
-						requirement.documents.map((document) => document.url)
-				)
-			),
-			...new Set(pairing.documents.map((document) => document.url)),
-		];
-		await expect(block.locator('a')).toHaveCount(expected.length);
-		for (const [index, href] of (
-			await block
-				.locator('a')
-				.evaluateAll((anchors) =>
-					anchors.map((anchor) => anchor.getAttribute('href') ?? '')
-				)
-		).entries()) {
-			expect(href).toBe(expected[index]);
-		}
-	});
-
-	test(`${lang}: a released pair whose condition this configuration breaks is not reported as met`, async ({
-		page,
-	}) => {
-		test.setTimeout(480_000);
-		await page.setViewportSize({ width: 1440, height: 900 });
-		await equipmentProject(page, lang);
-
-		// One module is below the two-to-five the same documents require, so
-		// the pair is still released while the check must fail — the screen
-		// may not repeat "released" as if it were a pass.
-		const assessment = await checkedPair(page, lang, {
-			inverter: 'SAJ HS2-6K-T2-X',
-			battery: 'SAJ BU2-5.0-HV1',
-			pvKwp: '6',
-			usableKwh: '10',
-			dischargeKw: '3',
-			modulesPerStack: '1',
-		});
-		const pairing = assessment.manufacturer_pair!;
-		expect(pairing.verdict, 'the documents still release the pair').toBe(
-			'released'
-		);
-
-		const pairingLine = page
-			.locator('#sc-review summary', { hasText: words.pairing })
-			.first();
-		await expect(pairingLine).toBeVisible({ timeout: 60_000 });
-		await expect(
-			pairingLine,
-			'a released verdict never hides a broken condition'
-		).toContainText(words.notMet);
-		await expect(pairingLine).not.toContainText(words.met);
-	});
+	}
 }
 
 test('the current Woo equipment feed keeps panel specifications out of the catalogue', async () => {
@@ -559,6 +351,7 @@ test('a design without panel electrical data leaves string layout unknown', asyn
 	}>('/design/residential', {
 		locale: 'en',
 		plz: '80538',
+		country: 'DE',
 		annual_kwh: 5000,
 		pv_kwp: 10,
 		phase: 3,
