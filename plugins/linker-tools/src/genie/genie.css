@@ -2423,6 +2423,17 @@ body:has(dialog[open]) :is(.linker-genie, [data-linker-genie-peek]) {
 	white-space: nowrap;
 }
 
+/* Keep the answer's line breaks stable when the jump control appears. */
+@media (min-width: 601px) {
+	.linker-genie-app
+		.linker-genie-reading:has(.linker-genie-app__message)
+		> .linker-genie-app__transcript {
+		margin-inline-end: calc(
+			var(--proto-control-height) + var(--proto-space-3)
+		);
+	}
+}
+
 @media (max-width: 600px) {
 	.linker-genie-reading:has(.linker-genie-jump)
 		> .linker-genie-app__transcript {
