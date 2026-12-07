@@ -377,11 +377,20 @@ for (const lang of ['en', 'de'] as Lang[]) {
 			await cardShots(page, `${tag}-4-parts-card`);
 
 			// One click: every confirmed row into the solution draft.
-			await page
-				.getByRole('button', {
-					name: words.addButton,
-				})
-				.click();
+			const [saved] = await Promise.all([
+				page.waitForResponse(
+					(response) =>
+						response.request().method() === 'POST' &&
+						new URL(response.url()).pathname.endsWith(
+							'/genie/draft'
+						),
+					{ timeout: 60_000 }
+				),
+				page.getByRole('button', { name: words.addButton }).click(),
+			]);
+			expect(saved.ok(), 'Woo accepted the confirmed parts list').toBe(
+				true
+			);
 			await expect(
 				page.locator('.linker-genie-parts__add')
 			).toContainText(words.added);
