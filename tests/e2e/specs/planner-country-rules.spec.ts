@@ -34,7 +34,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { plannerPost, type PlannerPrincipal } from '../lib/engine';
 import { seedConsentCookies } from '../lib/consent';
-import { instance } from '../lib/instance';
+import { instance, wp } from '../lib/instance';
 
 type Lang = 'en' | 'de';
 
@@ -487,15 +487,22 @@ test('the engine keeps one dated rule reading per revision and refuses an unscop
 		},
 	});
 
-	const removed = await plannerPost<Record<string, unknown>>(
-		'projects/delete',
-		{
-			schema_version: 1,
-			key: 'cleanup',
-			project_id: projectId,
-			expected_revision: 2,
-		},
-		principal
+	const removed = JSON.parse(
+		wp([
+			'eval',
+			String.raw`
+			$reply = \Linker\Tools\Planner\ProjectDelete::checked(
+				new \Linker\Tools\Planner\Principal( 'guest', '${principal.subject}' ),
+				array( 'schema_version' => 1, 'key' => 'cleanup', 'project_id' => '${projectId}', 'expected_revision' => 2 ),
+				new \Linker\Tools\Planner\Transport()
+			);
+			if ( is_wp_error( $reply ) ) { throw new RuntimeException( $reply->get_error_code() ); }
+			echo wp_json_encode( array( 'status' => $reply['status'], 'body' => json_decode( $reply['body'], true ) ) );
+		`,
+		])
 	);
-	expect(removed.status).toBe(200);
+	expect(removed).toEqual({
+		status: 200,
+		body: { project_id: projectId, revision: 2, deleted: true },
+	});
 });
