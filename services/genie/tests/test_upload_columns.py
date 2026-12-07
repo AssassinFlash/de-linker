@@ -214,6 +214,8 @@ def test_explicit_file_question_uses_its_verified_reading(
     [
         "Find the manufacturer's online manual for H2-10K-T3.",
         "Please find the manufacturer's online manual for H2-10K-T3 instead of this datasheet.",
+        "Find the manufacturer's online manual for H2-10K-T3 instead of the attached PDF.",
+        "Bitte suchen Sie das Online-Handbuch für H2-10K-T3 statt des angehängten Datenblatts.",
     ],
 )
 def test_catalog_document_request_keeps_its_publication_checks(
@@ -228,7 +230,7 @@ def test_catalog_document_request_keeps_its_publication_checks(
     )
     assert result.route.name == "documents"
     assert "linker/search-knowledge" in {call.ability for call in result.route.calls}
-    if "instead of" in question:
+    if "instead of" in question or "statt" in question:
         assert not result.attachments
 
 

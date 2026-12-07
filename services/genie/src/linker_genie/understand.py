@@ -89,7 +89,9 @@ _UPLOAD_REFERENCE = re.compile(
     re.IGNORECASE,
 )
 _EXCLUDED_SOURCE = re.compile(
-    r"\b(?:instead\s+of|rather\s+than|anstelle(?:\s+von)?|statt)\s*$", re.IGNORECASE
+    r"\b(?:instead\s+of|rather\s+than|anstelle(?:\s+von)?|statt)\s+"
+    r"(?:(?:the|der|die|das|den|dem|des)\s+)?$",
+    re.IGNORECASE,
 )
 
 
