@@ -27,7 +27,7 @@ import {
 	wp,
 } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
-import { waitForTurnstile } from '../lib/turnstile';
+import { submitRegistration } from '../lib/turnstile';
 import { approveCustomer } from '../lib/approval';
 import { mark, messages, type Message } from '../lib/mail';
 
@@ -269,11 +269,7 @@ async function register(
 	await page.fill('#billing_last_name', 'Mustermann');
 	await page.fill('#reg_email', email);
 	await page.fill('#reg_password', PASSWORD);
-	await waitForTurnstile(page.locator('form[data-linker-register]'));
-	await page.locator('button[name="register"]').click();
-	await expect(page).toHaveURL(url(PAGES[locale].account), {
-		timeout: 60_000,
-	});
+	await submitRegistration(page, url(PAGES[locale].account));
 	await expect(page.locator('body')).toHaveClass(/\blogged-in\b/);
 	return email;
 }

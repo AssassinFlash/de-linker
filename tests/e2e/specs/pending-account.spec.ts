@@ -10,7 +10,7 @@ import {
 } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
 import { mark, since } from '../lib/mail';
-import { waitForTurnstile } from '../lib/turnstile';
+import { submitRegistration } from '../lib/turnstile';
 
 const fixture = join(REPO_ROOT, 'tests/e2e/fixtures/pending-account.php');
 const run = (...args: string[]) => wp(['eval-file', fixture, ...args]);
@@ -119,15 +119,7 @@ for (const language of ['en', 'de'] as const) {
 				await page.fill('#reg_email', email);
 				await page.fill('#reg_password', password);
 				await shot(page, `${prefix}-register`);
-				await waitForTurnstile(
-					page.locator('form[data-linker-register]')
-				);
-				await Promise.all([
-					page.waitForURL((url) => url.pathname === account, {
-						timeout: 60_000,
-					}),
-					page.locator('button[name="register"]').click(),
-				]);
+				await submitRegistration(page, base + account);
 				await expect(
 					page.locator('.linker-account-status')
 				).toBeVisible();

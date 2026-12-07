@@ -27,7 +27,7 @@ import {
 	REPO_ROOT,
 } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
-import { waitForTurnstile } from '../lib/turnstile';
+import { submitRegistration } from '../lib/turnstile';
 import { mark, since } from '../lib/mail';
 
 // The CookieYes banner covers the reset card until answered; pre-seed the
@@ -50,21 +50,6 @@ const REGISTER = '/my-account/register/';
 
 function url(path: string): string {
 	return `${instance().url}${path}`;
-}
-
-async function submitRegistration(page: Page, account: string): Promise<void> {
-	const registerUrl = page.url();
-	await waitForTurnstile(page.locator('form[data-linker-register]'));
-	await Promise.all([
-		page.waitForResponse(
-			(response) =>
-				response.url() === registerUrl &&
-				response.request().method() === 'POST',
-			{ timeout: 120_000 }
-		),
-		page.locator('button[name="register"]').click(),
-	]);
-	await expect(page).toHaveURL(url(account), { timeout: 60_000 });
 }
 
 /**
@@ -241,7 +226,7 @@ test.describe('first-time account and recovery journeys', () => {
 					.pressSequentially(email, { delay: 50 });
 				await page.fill('#reg_password', PASSWORD);
 				await shot(page, `${locale}-${width}-register-person`);
-				await submitRegistration(page, account);
+				await submitRegistration(page, url(account));
 				await expect(page.locator('body')).toHaveClass(/\blogged-in\b/);
 				await expect(register).toHaveCount(0);
 				await shot(page, `${locale}-${width}-register-confirmation`);
@@ -938,7 +923,7 @@ async function registerPartner(
 	await page.fill('#billing_last_name', 'Mustermann');
 	await page.fill('#reg_email', email);
 	await page.fill('#reg_password', PASSWORD);
-	await submitRegistration(page, '/my-account/');
+	await submitRegistration(page, url('/my-account/'));
 }
 
 /** The registered account's id, read through WP-CLI, never the UI. */
