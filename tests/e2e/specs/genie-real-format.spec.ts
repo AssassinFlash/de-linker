@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { instance, REPO_ROOT } from '../lib/instance';
+import { seedConsentCookies } from '../lib/consent';
 
 for (const locale of ['en', 'de'] as const) {
 	test(`${locale}: real multi-part guidance uses readable Markdown`, async ({
@@ -11,6 +12,7 @@ for (const locale of ['en', 'de'] as const) {
 		test.setTimeout(240_000);
 		const german = locale === 'de';
 		const base = instance().url;
+		await seedConsentCookies(page.context());
 		const question = german
 			? 'Welche Angaben brauchen Sie zur Auswahl eines Hybrid-Wechselrichters mit Batterie, wie vergleiche ich die Modelle auf dieser Seite und wie sende ich eine Anfrage?'
 			: 'What information helps choose a hybrid inverter with a battery, how can I compare models on this page, and how do I send an inquiry?';
@@ -24,23 +26,36 @@ for (const locale of ['en', 'de'] as const) {
 		try {
 			await page.setViewportSize({ width: 1440, height: 900 });
 			await page.goto(base + (german ? '/de/produkte/' : '/products/'));
-			await page.locator('.linker-genie-open').first().click();
+			await page.locator('.linker-genie-chip:visible').click();
 			nonce =
 				(await page
 					.locator('[data-linker-app="genie"]')
 					.getAttribute('data-rest-nonce')) ?? '';
-			const response = page.waitForResponse(
-				(r) =>
-					r.url().endsWith('/wp-json/linker-ai/v1/genie/turn') &&
-					r.request().method() === 'POST',
-				{ timeout: 180_000 }
-			);
 			await page.locator('.linker-genie-app__input').fill(question);
-			await page.locator('.linker-genie-app__send').click();
-			const result = await response;
+			const [result] = await Promise.all([
+				page.waitForResponse(
+					async (reply) => {
+						if (
+							reply.request().method() !== 'GET' ||
+							!reply.url().startsWith(
+								base + '/wp-json/linker-ai/v1/genie/turn/'
+							)
+						) {
+							return false;
+						}
+						return (
+							!reply.ok() ||
+							(await reply.json()).status !== 'running'
+						);
+					},
+					{ timeout: 180_000 }
+				),
+				page.locator('.linker-genie-app__send').click(),
+			]);
 			expect(result.ok()).toBe(true);
 			const payload = await result.json();
 			conversation = payload.conversation_id;
+			expect(payload.status).toBe('completed');
 			writeFileSync(
 				join(evidence, `${locale}-received.json`),
 				JSON.stringify({ question, stream: payload.stream }, null, 2) +
