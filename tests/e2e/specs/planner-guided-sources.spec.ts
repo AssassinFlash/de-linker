@@ -580,6 +580,7 @@ for (const [lang, width] of matrix) {
 				lang === 'de' ? 'Dach in Rotterdam' : 'Rotterdam roof'
 			);
 			const workspace = page.locator('[data-linker-planner]');
+			const generated = post(page, 'runs/report');
 			await button(workspace, text.choose).first().click();
 			await button(
 				workspace,
@@ -587,12 +588,11 @@ for (const [lang, width] of matrix) {
 					? 'Review the proposal'
 					: 'Lösungsvorschlag prüfen'
 			).click();
-			await button(
-				workspace,
-				lang === 'en'
-					? 'Generate project report'
-					: 'Projektbericht erstellen'
-			).click();
+			const currentReport = await generated;
+			expect(currentReport.ok()).toBe(true);
+			expect(currentReport.request().postDataJSON().project_id).toBe(
+				new URL(page.url()).searchParams.get('project')
+			);
 			const consent = button(
 				page,
 				lang === 'en' ? 'Reject all' : 'Alle ablehnen'
@@ -608,12 +608,30 @@ for (const [lang, width] of matrix) {
 			const retired = /Trina|TSM[-_ ]?460|Vertex[- ]?S/i;
 			const layoutTitle =
 				lang === 'en' ? 'Solar panel layout' : 'PV-Modulbelegung';
-			await expect(
-				workspace.getByRole('heading', {
-					name: layoutTitle,
-					exact: true,
+			const reportDetails = workspace
+				.locator('details.sc-review-details')
+				.filter({
+					has: page
+						.locator('summary')
+						.filter({
+							hasText:
+								lang === 'en'
+									? /^Project report$/
+									: /^Projektbericht$/,
+						}),
 				})
-			).toBeVisible();
+				.first();
+			await reportDetails.locator('summary').first().click();
+			const layout = reportDetails.getByRole('heading', {
+				name: layoutTitle,
+				exact: true,
+			});
+			if (!(await layout.isVisible())) {
+				await reportDetails
+					.locator('details.sc-disclosure > summary')
+					.click();
+			}
+			await expect(layout).toBeVisible();
 			const pdfButton = button(workspace, text.report);
 			for (const [format, control] of [
 				['pdf', pdfButton],
