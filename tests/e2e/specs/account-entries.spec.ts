@@ -374,7 +374,18 @@ for (const locale of ['en', 'de'] as const) {
 					expect(response?.status()).toBe(403);
 				if (surface === 'draft' && locale === 'de' && width === 390) {
 					const actions = page.locator('.sf-cart-empty__actions > a');
-					await expect(actions).toHaveCount(4);
+					await expect(actions).toHaveText([
+						'Anfrage senden',
+						/Per WhatsApp anfragen/,
+						'Zu den Produkten',
+						'Anmelden',
+						'Konto erstellen',
+					]);
+					await expect(actions.nth(1)).toHaveAttribute(
+						'href',
+						/^https:\/\/wa\.me\//
+					);
+					await page.evaluate(() => document.fonts.ready);
 					const rows = await actions.evaluateAll((links) =>
 						links.map((link) => {
 							const { y, height } = link.getBoundingClientRect();
@@ -383,9 +394,14 @@ for (const locale of ['en', 'de'] as const) {
 					);
 					for (const action of rows)
 						expect(action.height).toBeGreaterThanOrEqual(44);
-					expect(rows[1]!.y).toBe(rows[0]!.y);
 					expect(rows[3]!.y).toBe(rows[2]!.y);
-					expect(rows[2]!.y - rows[0]!.y - rows[0]!.height).toBe(12);
+					for (const [above, below] of [
+						[rows[0]!, rows[1]!],
+						[rows[1]!, rows[2]!],
+						[rows[2]!, rows[4]!],
+					] as const) {
+						expect(below.y - above.y - above.height).toBe(14);
+					}
 				}
 				const create = page
 					.locator(selector!)
