@@ -145,7 +145,8 @@ async function openProduct(page: Page, id: number, locale: 'en' | 'de') {
 	await page.goto(instance().url + '/?post_type=product&p=' + id);
 	if (locale === 'de') {
 		const alternate = await page
-			.locator('link[rel="alternate"][hreflang^="de"]')
+			.locator('a[hreflang="de"]')
+			.first()
 			.getAttribute('href');
 		if (!alternate) throw new Error(`Product ${id} has no German page`);
 		await page.goto(alternate);
