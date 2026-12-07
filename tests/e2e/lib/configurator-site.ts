@@ -1,4 +1,10 @@
-import { expect, type Page } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Locator,
+	type Page,
+	type Response,
+} from '@playwright/test';
 import { instance } from './instance';
 
 export type SiteLanguage = 'en' | 'de';
@@ -61,6 +67,10 @@ export async function removeSiteProject(
 			exact: true,
 		}),
 	});
+	await removeProjectRow(row, lang);
+}
+
+async function removeProjectRow(row: Locator, lang: SiteLanguage) {
 	await row
 		.getByRole('button', {
 			name: new RegExp(
@@ -76,3 +86,47 @@ export async function removeSiteProject(
 		.click();
 	await expect(row).toHaveCount(0);
 }
+
+/** Remove only projects created by this browser during this test. */
+export const ownedPlannerTest = test.extend<{ cleanupOwnProjects: void }>({
+	cleanupOwnProjects: [
+		async ({ page }, use) => {
+			const created: Promise<string>[] = [];
+			const remember = (response: Response) => {
+				if (
+					response.ok() &&
+					response.request().method() === 'POST' &&
+					new URL(response.url()).pathname.endsWith(
+						'/rpc/projects/create'
+					)
+				)
+					created.push(
+						response.json().then(({ id }) => {
+							expect(id).toMatch(/^[a-f0-9]{32}$/);
+							return id;
+						})
+					);
+			};
+			page.on('response', remember);
+			try {
+				await use();
+			} finally {
+				page.off('response', remember);
+				const ids = new Set(await Promise.all(created));
+				if (ids.size) {
+					await page.goto(
+						instance().url + entry.en.configurator + '?projects=1',
+						{ waitUntil: 'domcontentloaded' }
+					);
+					for (const id of ids) {
+						const row = page
+							.getByRole('listitem')
+							.filter({ has: page.locator('#sc-project-' + id) });
+						await removeProjectRow(row, 'en');
+					}
+				}
+			}
+		},
+		{ auto: true },
+	],
+});

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { ownedPlannerTest } from '../lib/configurator-site';
 import { seedConsentCookies } from '../lib/consent';
 import { enginePost, plannerPost } from '../lib/engine';
 import { launchHomepageConfigurator } from '../lib/home-configurator';
@@ -76,16 +77,34 @@ interface Evidence {
 	documents: DocumentRef[];
 }
 interface Assessment {
+	selected_products: Array<{
+		product_id: number;
+		brand: string;
+		model: string;
+	}>;
 	manufacturer_pair: Evidence & { verdict: string };
 	installation_requirements?: Evidence[];
 	checks: Array<{ id: string; status: string }>;
 }
+
+const sajDocuments = [
+	{
+		url: 'https://de-linker.com/wp-content/uploads/2026/10/SAJ_HS2-AS2_5-10K-T2_User-Manual_DE_V0.3.pdf',
+		page: 12,
+	},
+	{
+		url: 'https://de-linker.com/wp-content/uploads/2026/09/B2-5-25K-HV1HV5-datasheet-EN-BEU.pdf',
+		page: 2,
+	},
+];
 
 const pairings = [
 	{
 		title: 'a released pairing shows its manufacturer conditions and every cited document',
 		inverter: 'GoodWe GW80K-ET-G10',
 		battery: 'GoodWe GW61.4-BAT-AC-G10',
+		inverterId: 1946,
+		batteryId: 1954,
 		projectUse: 'commercial',
 		pv: '8',
 		power: '5',
@@ -97,6 +116,8 @@ const pairings = [
 		title: 'a document set that does not list the pair does not pass for released',
 		inverter: 'GoodWe GW6K-ETA-G20',
 		battery: 'SAJ B2-10.0-HV1',
+		inverterId: 6513,
+		batteryId: 2067,
 		projectUse: 'residential',
 		pv: '6',
 		power: '3',
@@ -108,6 +129,8 @@ const pairings = [
 		title: 'a released pair cites its pages and judges the module count the condition names',
 		inverter: 'SAJ HS2-6K-T2-X',
 		battery: 'SAJ BU2-5.0-HV1',
+		inverterId: 1183,
+		batteryId: 2090,
 		projectUse: 'residential',
 		pv: '6',
 		power: '3',
@@ -119,6 +142,8 @@ const pairings = [
 		title: 'a released pair whose condition this configuration breaks is not reported as met',
 		inverter: 'SAJ HS2-6K-T2-X',
 		battery: 'SAJ BU2-5.0-HV1',
+		inverterId: 1183,
+		batteryId: 2090,
 		projectUse: 'residential',
 		pv: '6',
 		power: '3',
@@ -160,12 +185,18 @@ async function reviewedEquipment(
 	await intake.locator('[name=pv_dc_kw]').fill(pair.pv);
 	const arrangement = intake.locator('details.sc-project-equipment');
 	await showDetails(arrangement);
-	await arrangement
-		.getByRole('combobox', { name: text.inverter, exact: true })
-		.selectOption({ label: pair.inverter });
-	await arrangement
-		.getByRole('combobox', { name: text.battery, exact: true })
-		.selectOption({ label: pair.battery });
+	const inverter = arrangement.getByRole('combobox', {
+		name: text.inverter,
+		exact: true,
+	});
+	const battery = arrangement.getByRole('combobox', {
+		name: text.battery,
+		exact: true,
+	});
+	await inverter.selectOption({ label: pair.inverter });
+	await battery.selectOption({ label: pair.battery });
+	await expect(inverter).toHaveValue(String(pair.inverterId));
+	await expect(battery).toHaveValue(String(pair.batteryId));
 	if (pair.modules) {
 		await arrangement
 			.getByRole('combobox', { name: text.batteryUse, exact: true })
@@ -211,6 +242,11 @@ async function reviewedEquipment(
 		},
 		{ timeout: 90000 }
 	);
+	const reportRequest = page.waitForRequest(
+		(r) =>
+			r.method() === 'POST' &&
+			new URL(r.url()).pathname.endsWith('/runs/report')
+	);
 	await nav.getByRole('button', { name: new RegExp(text.review) }).click();
 	const report = workspace
 		.locator('details.sc-review-details')
@@ -220,7 +256,23 @@ async function reviewedEquipment(
 		.first();
 	await showDetails(report);
 	const reply = await checked;
-	const result = (await reply.json()).result.assessment as Assessment;
+	const checkedRun = await reply.json();
+	const result = checkedRun.result.assessment as Assessment;
+	for (const [id, label] of [
+		[pair.inverterId, pair.inverter],
+		[pair.batteryId, pair.battery],
+	] as const) {
+		const selected = result.selected_products.find(
+			(product) => product.product_id === id
+		);
+		expect(selected).toBeDefined();
+		expect(selected!.brand + ' ' + selected!.model).toBe(label);
+	}
+	expect((await reportRequest).postDataJSON()).toMatchObject({
+		project_id: projectId,
+		expected_revision: checkedRun.revision,
+		options: { equipment_run_id: checkedRun.id },
+	});
 	await expect(
 		workspace.getByRole('button', { name: text.preview, exact: true })
 	).toBeEnabled({ timeout: 90000 });
@@ -233,7 +285,7 @@ async function reviewedEquipment(
 
 for (const lang of ['en', 'de'] as const) {
 	for (const pair of pairings) {
-		test(`${lang}: ${pair.title}`, async ({ page }) => {
+		ownedPlannerTest(`${lang}: ${pair.title}`, async ({ page }) => {
 			test.setTimeout(180000);
 			await page.setViewportSize({ width: 1440, height: 900 });
 			const text = words[lang];
@@ -297,12 +349,10 @@ for (const lang of ['en', 'de'] as const) {
 			const documents = [...unique.values()];
 			const rows = section.locator('.sc-report-citation');
 			await expect(rows).toHaveCount(documents.length);
-			if (pair.modules === '2')
+			if (pair.modules)
 				expect(
-					manufacturer.documents.some(
-						(document) => typeof document.page === 'number'
-					)
-				).toBe(true);
+					manufacturer.documents.filter((doc) => doc.page != null)
+				).toEqual(sajDocuments);
 			for (const [i, document] of documents.entries()) {
 				const row = rows.nth(i);
 				const expected =

@@ -1,16 +1,17 @@
+import { join } from 'node:path';
 import {
 	expect,
-	test,
 	type Locator,
 	type Page,
 	type Response,
 } from '@playwright/test';
 import {
-	removeSiteProject,
+	ownedPlannerTest as test,
 	startSolarProject,
 	type SiteLanguage,
 } from '../lib/configurator-site';
 import { seedConsentCookies } from '../lib/consent';
+import { REPO_ROOT } from '../lib/instance';
 
 const address = '80538 München, Triftstraße 5';
 const provider = 'geoservices.bayern.de';
@@ -35,6 +36,11 @@ const labels = {
 		map: 'Aerial map',
 		show: 'Show aerial map',
 		hide: 'Hide aerial map',
+		zoomOut: 'Zoom out',
+		importRoof: 'Import roof geometry',
+		next: 'Continue',
+		prepare: 'Prepare roof preview',
+		attach: 'Add roof to current design',
 		draw: 'Draw polygon',
 		finish: 'Finish outline',
 		select: 'Select plane',
@@ -72,6 +78,11 @@ const labels = {
 		map: 'Luftbildkarte',
 		show: 'Luftbildkarte anzeigen',
 		hide: 'Luftbildkarte ausblenden',
+		zoomOut: 'Verkleinern',
+		importRoof: 'Dachgeometrie importieren',
+		next: 'Weiter',
+		prepare: 'Dachvorschau vorbereiten',
+		attach: 'Dachfläche in den Entwurf übernehmen',
 		draw: 'Polygon',
 		finish: 'Umriss abschließen',
 		select: 'Auswahl',
@@ -192,8 +203,7 @@ async function startMeasuredRoof(page: Page, lang: SiteLanguage) {
 	await button(editor, text.map).click();
 	const map = editor.locator('[data-map-status]');
 	await expect(button(map, text.show)).toBeVisible();
-	const title = await page.locator('.sc-project-heading h1').innerText();
-	return { editor, map, geometry, title };
+	return { editor, map, geometry };
 }
 async function allowAerial(page: Page, map: Locator, text: Words) {
 	const image = page.waitForResponse(isOfficialTile, { timeout: 60_000 });
@@ -237,6 +247,124 @@ async function reopen(page: Page, hash: string) {
 	};
 }
 
+async function editRoofWithOpening(page: Page, lang: SiteLanguage) {
+	const text = labels[lang];
+	const editor = await startSolarProject(page, lang, '50667 Köln');
+	await button(editor, text.importRoof).click();
+	const form = editor
+		.locator('form')
+		.filter({ has: page.locator('input[type="file"]') });
+	await form
+		.locator('input[type="file"]')
+		.setInputFiles(
+			join(REPO_ROOT, 'fixtures/planning/source-roof-wgs84.geojson')
+		);
+	await form.locator('[name=roof]').fill('Courtyard roof');
+	await button(form, text.next).click();
+	await form.locator('[name=pitch]').fill(lang === 'de' ? '36,87' : '36.87');
+	await form.locator('[name=bearing]').fill('180');
+	await form.locator('[name=height]').fill('5');
+	await form
+		.locator('[name=basis]')
+		.fill('Owned WGS 84 test drawing with a courtyard');
+	await button(form, text.next).click();
+	await form.locator('[name=source]').fill('Owned GeoJSON drawing');
+	await form
+		.locator('[name=rights]')
+		.fill('Owner permits saving and editing this drawing.');
+	await form.locator('[name=export]').selectOption('permitted');
+	await form.locator('[name=retention]').check();
+	await button(form, text.prepare).click();
+	const imported = geometryWrite(page, 'roofs', 1);
+	await button(editor, text.attach).click();
+	const original = (await savedGeometry(await imported)).roofs[0];
+	expect(original.holes_uv).toHaveLength(1);
+	const location = new URL(page.url());
+	location.hash = 'sc-map-roof-properties';
+	await page.goto(location.href, { waitUntil: 'domcontentloaded' });
+	const views = editor.getByRole('group', {
+		name: text.controls,
+		exact: true,
+	});
+	await button(views, text.plan).click();
+	await button(editor, text.select).click();
+	const drawable = editor.getByRole('img', {
+		name: text.planImage,
+		exact: true,
+	});
+	const outline = drawable.locator('path[fill-rule="evenodd"]');
+	await expect(outline).toBeVisible();
+	const beforePath = await outline.getAttribute('d');
+	const point = drawable.locator('.sc-roof-vertex').first();
+	await point.scrollIntoViewIfNeeded();
+	const drag = await point.evaluate((node: SVGCircleElement) => {
+		const svg = node.ownerSVGElement!;
+		const transform = svg.getScreenCTM()!;
+		const start = new DOMPoint(
+			node.cx.baseVal.value,
+			node.cy.baseVal.value
+		);
+		const middle = svg.viewBox.baseVal;
+		const end = new DOMPoint(
+			start.x + (middle.x + middle.width / 2 - start.x) * 0.12,
+			start.y + (middle.y + middle.height / 2 - start.y) * 0.12
+		);
+		const from = start.matrixTransform(transform);
+		const to = end.matrixTransform(transform);
+		return {
+			from: [from.x, from.y] as const,
+			to: [to.x, to.y] as const,
+			expected: [end.x, end.y] as const,
+		};
+	});
+	const revised = page.waitForResponse((r) => {
+		if (!new URL(r.url()).pathname.endsWith('/projects/revise'))
+			return false;
+		const face = r.request().postDataJSON()?.inputs?.geometry?.roofs?.[0];
+		return (
+			face?.id === original.id &&
+			JSON.stringify(face.boundary_uv) !==
+				JSON.stringify(original.boundary_uv)
+		);
+	});
+	await page.mouse.move(...drag.from);
+	await page.mouse.down();
+	await page.mouse.move(...drag.to, { steps: 6 });
+	await page.mouse.up();
+	const changed = (await savedGeometry(await revised)).roofs[0];
+	expect(changed.id).toBe(original.id);
+	expect(changed.boundary_uv.slice(1)).toEqual(original.boundary_uv.slice(1));
+	expect(changed.holes_uv).toEqual(original.holes_uv);
+	for (const i of [0, 1] as const)
+		expect(
+			Math.abs(changed.boundary_uv[0][i] - drag.expected[i])
+		).toBeLessThan(0.15);
+	await expect(outline).not.toHaveAttribute('d', beforePath!);
+	const afterPath = await outline.getAttribute('d');
+	const restored = await reopen(page, '#sc-map-roof-properties');
+	try {
+		expect(
+			restored.project.inputs.geometry.roofs.find(
+				(face: { id: string }) => face.id === original.id
+			)
+		).toEqual(changed);
+		await button(
+			restored.editor.getByRole('group', {
+				name: text.controls,
+				exact: true,
+			}),
+			text.plan
+		).click();
+		await expect(
+			restored.editor
+				.getByRole('img', { name: text.planImage, exact: true })
+				.locator('path[fill-rule="evenodd"]')
+		).toHaveAttribute('d', afterPath!);
+	} finally {
+		await restored.other.close();
+	}
+}
+
 test.beforeEach(async ({ context, page }) => {
 	await seedConsentCookies(context);
 	page.setDefaultTimeout(20_000);
@@ -251,7 +379,6 @@ for (const lang of ['en', 'de'] as const) {
 			editor,
 			map,
 			geometry: first,
-			title,
 		} = await startMeasuredRoof(page, lang);
 		await allowAerial(page, map, text);
 		const canvas = await collect(editor, map, text);
@@ -354,7 +481,6 @@ for (const lang of ['en', 'de'] as const) {
 		} finally {
 			await reopened.other.close();
 		}
-		await removeSiteProject(page, lang, title);
 	});
 
 	test(`${lang}: the disclosed aerial provider waits for consent and recovers from tile failure`, async ({
@@ -364,10 +490,7 @@ for (const lang of ['en', 'de'] as const) {
 		page.on('request', (r) => {
 			if (new URL(r.url()).hostname === provider) requests.push(r.url());
 		});
-		const { editor, map, title, geometry } = await startMeasuredRoof(
-			page,
-			lang
-		);
+		const { editor, map, geometry } = await startMeasuredRoof(page, lang);
 		expect(requests).toHaveLength(0);
 		await allowAerial(page, map, text);
 		const canvas = await collect(editor, map, text);
@@ -375,13 +498,31 @@ for (const lang of ['en', 'de'] as const) {
 			await canvas.click({ position: await pointOn(canvas, pt) });
 		const finish = button(editor, text.finish);
 		await expect(finish).toHaveCount(0);
-		await button(map, text.hide).click();
 		const atWithdrawal = requests.length;
+		await button(map, text.hide).click();
 		await expect(button(map, text.show)).toHaveAttribute(
 			'aria-pressed',
 			'false'
 		);
 		await expect(map).toHaveAttribute('data-map-status', 'ready');
+		const marker = map.locator('.sc-map-height-reference');
+		await expect(marker).toBeVisible();
+		const markerPosition = () =>
+			marker.evaluate((node) => {
+				const box = node.getBoundingClientRect();
+				const viewport = node
+					.closest('.sc-map-surface')!
+					.getBoundingClientRect();
+				return [box.x - viewport.x, box.y - viewport.y] as const;
+			});
+		const [beforeX, beforeY] = await markerPosition();
+		await button(map, text.zoomOut).click();
+		await expect
+			.poll(async () => {
+				const [x, y] = await markerPosition();
+				return Math.hypot(x - beforeX, y - beforeY);
+			})
+			.toBeGreaterThan(5);
 		expect(requests).toHaveLength(atWithdrawal);
 		const pattern = 'https://geoservices.bayern.de/**';
 		await page.route(pattern, (r) => r.abort());
@@ -393,7 +534,11 @@ for (const lang of ['en', 'de'] as const) {
 			timeout: 60000,
 		});
 		await button(warning, text.retry).click();
-		await recovered;
+		const restoredTile = await recovered;
+		expect((await restoredTile.body()).subarray(1, 4).toString()).toBe(
+			'PNG'
+		);
+		expect(requests.length).toBeGreaterThan(atWithdrawal);
 		await expect(warning).toBeHidden({ timeout: 30000 });
 		await expect(map.locator('.sc-map-surface')).toHaveAttribute(
 			'data-collecting',
@@ -406,16 +551,12 @@ for (const lang of ['en', 'de'] as const) {
 		const saved = await savedGeometry(await write);
 		expect(saved.roofs[0]).toEqual(geometry.roofs[0]);
 		expect(saved.roofs[1].boundary_uv).toHaveLength(3);
-		await removeSiteProject(page, lang, title);
 	});
 
 	test(`${lang}: the design view triad carries the geometry across plan, map and 3D`, async ({
 		page,
 	}) => {
-		const { editor, map, title, geometry } = await startMeasuredRoof(
-			page,
-			lang
-		);
+		const { editor, map, geometry } = await startMeasuredRoof(page, lang);
 		await allowAerial(page, map, text);
 		await collect(editor, map, text);
 		await button(editor, text.select).click();
@@ -451,14 +592,14 @@ for (const lang of ['en', 'de'] as const) {
 		} finally {
 			await later.other.close();
 		}
-		await removeSiteProject(page, lang, title);
+		await editRoofWithOpening(page, lang);
 	});
 	test.describe(`phone viewport ${lang}`, () => {
 		test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 		test(`${lang}: tap roof corners on the aerial map and scroll in selection mode`, async ({
 			page,
 		}) => {
-			const { editor, map, title } = await startMeasuredRoof(page, lang);
+			const { editor, map } = await startMeasuredRoof(page, lang);
 			await allowAerial(page, map, text);
 			const canvas = await collect(editor, map, text);
 			for (const pt of rectangle.slice(0, 3))
@@ -505,7 +646,6 @@ for (const lang of ['en', 'de'] as const) {
 			} finally {
 				await later.other.close();
 			}
-			await removeSiteProject(page, lang, title);
 		});
 	});
 }
