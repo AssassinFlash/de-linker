@@ -188,21 +188,15 @@ async function openDock(page: Page): Promise<void> {
 
 /** Asks one question and waits until its answer has replaced the placeholder. */
 async function ask(page: Page, question: string): Promise<string> {
-	const messages = page.locator('.linker-genie-app__message');
-	const before = await messages.count();
+	const answers = page.locator(
+		'.linker-genie-app__message--assistant .linker-genie-message-body'
+	);
+	const before = await answers.count();
 	await page.fill('#linker-genie-input', question);
 	await page.locator('.linker-genie-app__send').click();
-	const answered = async (): Promise<string> => {
-		if ((await messages.count()) < before + 2) {
-			return '';
-		}
-		const last = (await messages.last().innerText()).trim();
-		return /Genie is thinking|Genie denkt nach/.test(last) ? '' : last;
-	};
-	await expect
-		.poll(answered, { message: 'the answer arrives', timeout: 180_000 })
-		.not.toBe('');
-	return answered();
+	await expect(answers).toHaveCount(before + 1, { timeout: 180_000 });
+	await expect(page.locator('.linker-genie-wait')).toHaveCount(0);
+	return answers.last().innerText();
 }
 
 /**
@@ -217,11 +211,6 @@ async function newConversation(page: Page): Promise<void> {
 	await expect(page.locator('.linker-genie-app__message')).toHaveCount(0);
 }
 
-/** A new conversation, so the dock opens on its welcome. */
-async function fresh(page: Page): Promise<void> {
-	await page.context().clearCookies();
-}
-
 test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
 });
@@ -231,7 +220,6 @@ for (const lang of ['en', 'de'] as const) {
 		const visit = PAGES[lang][kind];
 		test.describe(`${kind} page (${lang})`, () => {
 			test.beforeEach(async ({ page }) => {
-				await fresh(page);
 				if (SIGNED_IN.includes(kind)) {
 					await page.goto(loginLink(undefined, CUSTOMER));
 				}
