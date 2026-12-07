@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { applyTurnstileProfile } from './instance';
 
 type Language = 'en' | 'de';
 
@@ -65,4 +66,27 @@ export async function compareSavedFromHome(
 		})
 		.click();
 	await expect(page).toHaveURL(new RegExp('[?&]project=' + projectId));
+}
+
+/** The inline inquiry is ready to send with its report once the native form binds that run. */
+export function reportedInquiryForm(page: Page) {
+	return page.waitForResponse(
+		(response) => {
+			const request = response.request();
+			return (
+				request.method() === 'POST' &&
+				new URL(response.url()).pathname.endsWith('/inquiry/form') &&
+				typeof request.postDataJSON()?.report_run_id === 'string'
+			);
+		},
+		{ timeout: 120_000 }
+	);
+}
+
+export function useGuestInquiryVerification() {
+	let restore: (() => void) | undefined;
+	test.beforeAll(() => {
+		restore = applyTurnstileProfile();
+	});
+	test.afterAll(() => restore?.());
 }
