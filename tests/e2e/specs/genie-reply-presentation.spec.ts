@@ -109,6 +109,7 @@ for (const locale of ['en', 'de'] as const) {
 				);
 				await page.setViewportSize({ width, height: 900 });
 				await page.emulateMedia({ reducedMotion: 'no-preference' });
+				await page.clock.install();
 				await page.goto(
 					instance().url +
 						(surface === 'workspace'
@@ -154,6 +155,8 @@ for (const locale of ['en', 'de'] as const) {
 				await page.screenshot({
 					path: join(evidence, `${name}-waiting.png`),
 				});
+				// Hold the 1.2-second reveal while measuring its skip control.
+				await page.clock.pauseAt(new Date(Date.now() + 10_000));
 				release();
 				const showFull = page.getByRole('button', {
 					name: german
@@ -162,11 +165,12 @@ for (const locale of ['en', 'de'] as const) {
 				});
 				await expect(showFull).toBeVisible();
 				const initialControl = await showFull.boundingBox();
-				await page.waitForTimeout(100);
+				await page.clock.runFor(100);
 				const laterControl = await showFull.boundingBox();
 				expect(laterControl?.x).toBe(initialControl?.x);
 				expect(laterControl?.y).toBe(initialControl?.y);
 				await showFull.click();
+				await page.clock.resume();
 				await expect(
 					page.getByRole('heading', {
 						name: german
