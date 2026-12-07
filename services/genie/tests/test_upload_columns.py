@@ -261,6 +261,7 @@ def test_selected_source_values_and_their_physical_page_are_hydrated_by_the_serv
 
     def answer(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         assert not info.function_tools
+        assert "json" in (info.instructions or "").casefold()
         return ModelResponse(
             parts=[ToolCallPart("final_result", {"row_ids": selected})]
         )

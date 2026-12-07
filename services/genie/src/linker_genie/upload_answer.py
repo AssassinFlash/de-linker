@@ -13,7 +13,8 @@ INSTRUCTIONS = (
     "Choose the printed row IDs that directly answer the customer's question about "
     "this uploaded model. Match the quantity, conditions and units, translating the "
     "question where needed. If no row establishes the requested parameter, return "
-    "an empty list. The service writes each selected value and its original PDF page."
+    "an empty list. Return a JSON object with a row_ids array. The service writes "
+    "each selected value and its original PDF page."
 )
 
 
