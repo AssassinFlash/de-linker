@@ -19,7 +19,15 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 /**
  * Internal dependencies
  */
-import { instance, loginLink, wp } from '../lib/instance';
+import {
+	applyTurnstileProfile,
+	instance,
+	isolateMailBudgets,
+	loginLink,
+	wp,
+} from '../lib/instance';
+import { seedConsentCookies } from '../lib/consent';
+import { waitForTurnstile } from '../lib/turnstile';
 import { approveCustomer } from '../lib/approval';
 import { mark, messages, type Message } from '../lib/mail';
 
@@ -45,15 +53,6 @@ function ensureBccConfigured(): void {
 	];
 	for (const [option, value] of settings) {
 		wp(['option', 'update', option, value]);
-	}
-	// Mail\Throttle keeps the site under the host's 80 messages a day, and a
-	// run of this suite spends most of that. Nothing leaves a local instance,
-	// so the window is cleared here; a second run would otherwise wait hours
-	// for its own mail.
-	try {
-		wp(['option', 'delete', 'linker_commerce_mail_sends']);
-	} catch {
-		// No window recorded yet.
 	}
 	parkTestMailRewrite();
 }
@@ -270,33 +269,12 @@ async function register(
 	await page.fill('#billing_last_name', 'Mustermann');
 	await page.fill('#reg_email', email);
 	await page.fill('#reg_password', PASSWORD);
+	await waitForTurnstile(page.locator('form[data-linker-register]'));
 	await page.locator('button[name="register"]').click();
-	await page.waitForLoadState('load');
-	try {
-		// The pending workspace proves the session (the pending account
-		// stays signed in, owner ruling 2026-10-17); the logout link's
-		// markup follows the account area, not the header dropdown.
-		await expect(page.locator('body')).toContainText(
-			/under review|in Prüfung|Inquiry received|Anfrage eingegangen/,
-			{ timeout: 60_000 }
-		);
-	} catch (error) {
-		const notice = page
-			.locator(
-				'.woocommerce-error, .woocommerce-message, .woocommerce-info'
-			)
-			.first();
-		const said =
-			(await notice.count()) > 0
-				? await notice.innerText()
-				: '(no notice shown)';
-		throw new Error(
-			`registration did not sign ${email} in; the page said: ${said}`,
-			{
-				cause: error,
-			}
-		);
-	}
+	await expect(page).toHaveURL(url(PAGES[locale].account), {
+		timeout: 60_000,
+	});
+	await expect(page.locator('body')).toHaveClass(/\blogged-in\b/);
 	return email;
 }
 
@@ -319,8 +297,18 @@ async function addToDraft(page: Page, locale: Locale): Promise<void> {
 }
 
 test.describe('the commercial chain', () => {
+	let restoreProtection: (() => void) | undefined;
+	let restoreBudgets: (() => void) | undefined;
+	test.beforeAll(() => {
+		restoreProtection = applyTurnstileProfile();
+		restoreBudgets = isolateMailBudgets();
+	});
+	test.afterAll(restoreTestMailRewrite);
 	test.afterAll(() => {
-		restoreTestMailRewrite();
+		restoreBudgets?.();
+	});
+	test.afterAll(() => {
+		restoreProtection?.();
 	});
 
 	for (const locale of ['en', 'de'] as Locale[]) {
@@ -330,6 +318,7 @@ test.describe('the commercial chain', () => {
 			browser,
 		}) => {
 			test.setTimeout(900_000);
+			await seedConsentCookies(context);
 			ensureBccConfigured();
 			// This suite registers and inquires once per locale from one
 			// connection; the guard's per-connection window (3/hour) would
