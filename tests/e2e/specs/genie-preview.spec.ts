@@ -427,15 +427,25 @@ for (const lang of ['en', 'de'] as const) {
 			}) => {
 				await page.setViewportSize(PHONE);
 				await arrive(page, PAGES[lang][kind]);
+				const launcher = page.locator('.linker-genie-open');
 				await expect(
-					page.locator('.linker-genie-open'),
-					'no button at rest, as on the live page'
-				).toBeHidden();
+					dock(page),
+					'the preview mark is absent on arrival'
+				).not.toHaveClass(/linker-genie--peek/);
+				if (kind === 'product') {
+					await expect(launcher).toBeVisible();
+					await expect(launcher).toHaveAttribute(
+						'aria-expanded',
+						'false'
+					);
+				} else {
+					await expect(launcher).toBeHidden();
+				}
 				await scrollPast(page);
 				await page.clock.runFor(DWELL + 500);
 				await expect(dock(page)).toHaveClass(/linker-genie--peek/);
 				await expect(card(page), 'no card on a phone').toBeHidden();
-				await expect(page.locator('.linker-genie-open')).toBeVisible();
+				await expect(launcher).toBeVisible();
 				if (kind === 'product') {
 					const product = page.locator('#tv-storefront-pdp');
 					await expect(
@@ -474,7 +484,7 @@ for (const lang of ['en', 'de'] as const) {
 
 				// The mark opens Genie, and goes with it.
 				await page.clock.resume();
-				await page.locator('.linker-genie-open').click();
+				await launcher.click();
 				await expect(
 					page.locator('.linker-genie-app__composer')
 				).toBeVisible({ timeout: 30_000 });
