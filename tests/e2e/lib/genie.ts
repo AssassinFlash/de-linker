@@ -1,19 +1,8 @@
-/**
- * One Genie turn, as the shell sends it (docs/specs/13-genie.md §B).
- *
- * The suite talks to the service directly for the behaviour panel: the
- * question, the page context and whether the customer is signed in are the
- * service's own contract, so a turn can be pinned to an entry exactly and the
- * answer is not entangled with a browser's rendering. The chips, the dock and
- * the SSE handling in the page are separate specs, which drive them through
- * the proxy.
- */
+/** Genie behaviour-panel turns and completed WordPress dock jobs. */
 
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 
-/**
- * Internal dependencies
- */
+import { seedConsentCookies } from './consent';
 import { instance } from './instance';
 
 /** Send through the dock and read the completed native job. */
@@ -99,24 +88,13 @@ export interface Turn {
 	meta: TurnMeta | null;
 	blocks: Block[];
 	/** The conversation the turn belongs to. */
-	conversationId: string;
+	conversationId: number;
 }
 
 export type PageContext =
-	| { type: 'category' | 'account' | 'other' }
-	| { type: 'draft'; draft_ids?: number[] }
+	| { type: 'category' | 'account' }
+	| { type: 'draft'; draft_ids: number[] }
 	| { type: 'product'; product_id: number };
-
-export interface TurnOptions {
-	locale?: 'en' | 'de';
-	page?: PageContext;
-	conversationId?: string;
-	/** The thread so far, oldest first; omitted for a fresh question. */
-	messages?: Array<{ role: 'user' | 'assistant'; content: string }>;
-	loggedIn?: boolean;
-	/** Per-turn wall clock; one real-model turn runs for up to a minute. */
-	timeoutMs?: number;
-}
 
 /**
  * The ids the product data itself classifies as a device class (and,
@@ -162,56 +140,106 @@ export async function productIds(query: {
 		.map((product) => product.id);
 }
 
-/** A conversation id that cannot collide with the browser's cookie-bound one. */
-export function conversationId(label: string): string {
-	return `e2e-${label}-${Date.now()}`;
+/** Open the published Woo product in the requested language, preserving its canonical ID. */
+async function openProduct(page: Page, id: number, locale: 'en' | 'de') {
+	await page.goto(instance().url + '/?post_type=product&p=' + id);
+	if (locale === 'de') {
+		const alternate = await page
+			.locator('link[rel="alternate"][hreflang^="de"]')
+			.getAttribute('href');
+		if (!alternate) throw new Error(`Product ${id} has no German page`);
+		await page.goto(alternate);
+	}
+	const raw = await page
+		.locator('[data-linker-app="genie"]')
+		.getAttribute('data-page');
+	const product = JSON.parse(raw ?? '{}') as {
+		product_id?: number;
+		post_id?: number;
+	};
+	expect(
+		product.product_id,
+		'the published page identifies the protocol product'
+	).toBe(id);
+	expect(product.post_id).toBeGreaterThan(0);
+	return product.post_id!;
 }
 
-/**
- * Sends one message to the Genie service and returns the parsed turn.
- */
+/** Ask as a new guest on the row's real page and read that guest's completed job. */
 export async function turn(
+	browser: Browser,
 	question: string,
-	options: TurnOptions = {}
+	locale: 'en' | 'de',
+	entry: PageContext
 ): Promise<Turn> {
-	const target = instance();
-	const conversation = options.conversationId ?? conversationId('turn');
-	const body = {
-		conversation_id: conversation,
-		messages: [
-			...(options.messages ?? []),
-			{ role: 'user', content: question },
-		],
-		locale: options.locale ?? 'en',
-		page_context: options.page ?? { type: 'other' },
-		user: { logged_in: options.loggedIn ?? false },
-	};
-
-	const controller = new AbortController();
-	const timer = setTimeout(
-		() => controller.abort(),
-		options.timeoutMs ?? 180_000
-	);
-	let stream: string;
+	const base = instance().url;
+	const page = await browser.newPage();
 	try {
-		const response = await fetch(`${target.genieUrl}/turn`, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Accept: 'text/event-stream',
-			},
-			body: JSON.stringify(body),
-			signal: controller.signal,
-		});
-		if (!response.ok) {
-			throw new Error(`the Genie service answered ${response.status}`);
+		await seedConsentCookies(page.context(), base);
+		if (entry.type === 'product') {
+			await openProduct(page, entry.product_id, locale);
+		} else if (entry.type === 'draft') {
+			for (const id of entry.draft_ids) {
+				const post = await openProduct(page, id, locale);
+				await page
+					.locator(`a.pdp-btn[href$="add-to-cart=${post}"]`)
+					.click();
+			}
+			await page.goto(
+				base + (locale === 'de' ? '/de/loesungsentwurf/' : '/cart/')
+			);
+			const cart = await page.request.get(
+				base + '/wp-json/wc/store/v1/cart'
+			);
+			expect(cart.ok(), 'the guest can read their own Woo cart').toBe(
+				true
+			);
+			const { items } = (await cart.json()) as {
+				items: Array<{ id: number; quantity: number }>;
+			};
+			expect(
+				items
+					.map(({ id, quantity }) => ({ id, quantity }))
+					.sort((a, b) => a.id - b.id)
+			).toEqual(
+				[...entry.draft_ids]
+					.sort((a, b) => a - b)
+					.map((id) => ({ id, quantity: 1 }))
+			);
+		} else if (entry.type === 'account') {
+			await page.goto(
+				base + (locale === 'de' ? '/de/mein-konto/' : '/my-account/')
+			);
+		} else {
+			await page.goto(
+				base + (locale === 'de' ? '/de/produkte/' : '/products/')
+			);
 		}
-		stream = await response.text();
+		const app = page.locator('[data-linker-app="genie"]');
+		await expect(app).toHaveAttribute('data-page-type', entry.type);
+		await expect(app).toHaveAttribute('data-locale', locale);
+		await expect(app).toHaveAttribute('data-signed-in', '0');
+		await page.locator('.linker-genie-open').first().click();
+		await page.locator('.linker-genie-app__input').fill(question);
+		const result = await sendDockTurn(page);
+		const conversations = await app.getAttribute('data-conversations-url');
+		if (!conversations)
+			throw new Error('The guest page has no conversation endpoint');
+		const removed = await page.request.delete(
+			conversations + '/' + result.conversation_id
+		);
+		expect(
+			removed.ok(),
+			'the guest can remove their own test conversation'
+		).toBe(true);
+		return {
+			stream: result.stream,
+			...parseStream(result.stream),
+			conversationId: result.conversation_id,
+		};
 	} finally {
-		clearTimeout(timer);
+		await page.close();
 	}
-
-	return { stream, ...parseStream(stream), conversationId: conversation };
 }
 
 /** The service's SSE text -> meta and blocks. */
