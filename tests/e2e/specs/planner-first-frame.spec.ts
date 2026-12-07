@@ -1,12 +1,15 @@
 /** The planner's first rendered frame must already speak the page language. */
 import { expect, test } from '@playwright/test';
+import { seedConsentCookies } from '../lib/consent';
 import { instance } from '../lib/instance';
 
 test.setTimeout(180_000);
 
 test('de: the first New project dialog is German while the catalog load is delayed', async ({
 	page,
+	context,
 }) => {
+	await seedConsentCookies(context);
 	expect(instance().url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
 	// Hold the full translation catalog back until the unmounted shell state
 	// has been observed; the loader promise is bounded, but nothing else in
@@ -21,36 +24,56 @@ test('de: the first New project dialog is German while the catalog load is delay
 	});
 	await page.goto(`${instance().url}/de/loesungskonfigurator/`);
 
-	// The footer loader has run and the module has executed, yet the React
-	// workspace must not mount with an untranslated form while the catalog is
-	// still in flight: the server-rendered German status is all there is.
+	// A first-time guest already sees the translated shell while the full
+	// catalog is pending. Interactive planner controls wait for that catalog.
 	await page.waitForFunction(
 		() =>
 			typeof (window as { linkerToolsCatalog?: unknown })
 				.linkerToolsCatalog !== 'undefined'
 	);
-	await expect(
-		page.locator('[data-linker-planner] [role="status"]')
-	).toHaveText(/Ihr Arbeitsbereich wird geöffnet/);
-	await expect(page.locator('[data-linker-planner] button')).toHaveCount(0);
-	await expect(page.locator('[data-linker-planner]')).not.toContainText(
-		'New project'
+	const planner = page.locator('[data-linker-planner]');
+	await expect(planner.getByRole('heading', { level: 1 })).toHaveText(
+		'Passendes PV- und Speichersystem konfigurieren'
 	);
-
+	await expect(planner.locator('button')).toHaveCount(0);
+	await expect(planner).not.toContainText(
+		'Configure a matched PV & storage system'
+	);
 	release();
-	// The shell button itself is inline-translated; the dialog strings come
-	// from the now-loaded full catalog, and the first dialog render must
-	// already be German — not an English frame that translates afterwards.
+
+	const open = planner.getByRole('button', {
+		name: 'Projektdaten eingeben',
+		exact: true,
+	});
+	await expect(open).toBeVisible({ timeout: 120_000 });
+	const [firstForm] = await Promise.all([
+		planner.evaluate(
+			(root) =>
+				new Promise<string>((resolve) => {
+					const observer = new MutationObserver(() => {
+						const form = root.querySelector('form');
+						if (form) {
+							observer.disconnect();
+							resolve(form.textContent ?? '');
+						}
+					});
+					observer.observe(root, { subtree: true, childList: true });
+				})
+		),
+		open.click(),
+	]);
+	expect(firstForm).toContain('Projektname');
+	expect(firstForm).toContain('Systeme vergleichen');
+	expect(firstForm).not.toContain('Project name');
+	expect(firstForm).not.toContain('Compare systems');
+	const form = planner.getByRole('form', {
+		name: 'Projektoptionen vergleichen',
+		exact: true,
+	});
 	await expect(
-		page.getByRole('button', { name: 'Neues Projekt' })
-	).toBeVisible({ timeout: 120_000 });
-	await page.getByRole('button', { name: 'Neues Projekt' }).click();
-	const dialog = page.locator('.sc-new-project');
-	await expect(dialog).toBeVisible();
-	await expect(dialog).toContainText('Projektname');
-	const actions = dialog.locator('.sc-actions button');
-	await expect(actions.filter({ hasText: 'Projekt anlegen' })).toBeVisible();
-	await expect(actions.filter({ hasText: 'Abbrechen' })).toBeVisible();
-	await expect(dialog).not.toContainText('Create project');
-	await expect(dialog).not.toContainText('Cancel');
+		form.getByRole('button', { name: 'Systeme vergleichen', exact: true })
+	).toBeVisible();
+	await expect(
+		form.getByRole('button', { name: 'Varianten vergleichen', exact: true })
+	).toBeVisible();
 });
