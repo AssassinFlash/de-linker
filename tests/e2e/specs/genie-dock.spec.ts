@@ -72,9 +72,11 @@ test.describe('the Genie dock', () => {
 	}) => {
 		await page.goto(`${instance().url}${PRODUCT}`);
 		await openDock(page);
-		await expect(page.locator('.linker-genie-footnote')).toContainText(
-			'Genie is an AI assistant.'
-		);
+		const title = page.locator('.linker-genie-app__title');
+		await expect(title).toBeVisible();
+		await expect(title).toContainText('AI assistant', {
+			useInnerText: true,
+		});
 		await page.locator('.linker-genie-help>summary').click();
 		const disclosure = page.locator('.linker-genie-app__disclosure');
 		await expect(disclosure, 'the AI disclosure is there').toHaveCount(1);
@@ -281,6 +283,13 @@ for (const locale of LOCALES) {
 			await expect(handover, 'the way into the side panel').toBeVisible({
 				timeout: 15_000,
 			});
+			const hero = page.locator('.linker-genie-hero__surface');
+			await expect(
+				hero.locator('.linker-genie-reply').last()
+			).toBeVisible({
+				timeout: 120_000,
+			});
+			await expect(hero.locator('.linker-genie-wait')).toHaveCount(0);
 			await handover.click();
 
 			// The sheet: the mount is the dialog, modal at this width, with
@@ -333,7 +342,7 @@ for (const locale of LOCALES) {
 						'[data-linker-genie-mount]'
 					),
 					guest: !!document.activeElement?.closest(
-						'.linker-guest-account-links'
+						'.linker-genie-guest-actions a'
 					),
 					active: document.activeElement?.outerHTML.slice(0, 120),
 				}));

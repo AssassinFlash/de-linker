@@ -24,8 +24,28 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 /**
  * Internal dependencies
  */
-import { REPO_ROOT, instance, wp } from '../lib/instance';
+import {
+	REPO_ROOT,
+	applyTurnstileProfile,
+	instance,
+	wp,
+} from '../lib/instance';
+import { waitForTurnstile } from '../lib/turnstile';
 import { seedConsentCookies } from '../lib/consent';
+
+const transferTest = test.extend<{ localProtection: void }>({
+	localProtection: [
+		async ({}, use) => {
+			const restore = applyTurnstileProfile();
+			try {
+				await use();
+			} finally {
+				restore();
+			}
+		},
+		{ auto: true },
+	],
+});
 
 type Lang = 'en' | 'de';
 
@@ -154,11 +174,6 @@ async function enter(page: Page, question: string): Promise<void> {
 	await unfolded(page);
 }
 
-/** Reads the hero's conversation title and AI line. */
-async function header(page: Page): Promise<string> {
-	return page.locator('.linker-genie-hero__bar').innerText();
-}
-
 /**
  * Waits for a real answer, and for the turn to settle behind it.
  *
@@ -194,6 +209,10 @@ async function scrollTranscript(page: Page, top: 'start' | 'end') {
 }
 
 for (const lang of LANGS) {
+	const continueLabel =
+		lang === 'de'
+			? 'In der Seitenleiste fortsetzen'
+			: 'Continue in the side panel';
 	for (const viewport of VIEWPORTS) {
 		const at = `${lang}-${viewport.name}`;
 
@@ -264,17 +283,23 @@ for (const lang of LANGS) {
 
 				// The header says who is answering and offers both exits,
 				// and the hero's own words fold away (review round 1, item 7).
-				const bar = await header(page);
-				expect(bar).toContain(
-					'de' === lang
+				const title = page.locator('.linker-genie-hero__title');
+				await expect(
+					title.locator('.linker-genie-full-title')
+				).toHaveText(
+					lang === 'de'
 						? 'Genie – der KI-Assistent von Linker'
-						: "Genie - Linker's AI assistant"
+						: "Genie – Linker's AI assistant"
 				);
-				expect(bar).toContain(
-					'de' === lang
-						? 'In der Seitenleiste fortsetzen'
-						: 'Continue in the side panel'
-				);
+				await expect(title).toContainText('Genie', {
+					useInnerText: true,
+				});
+				await expect(
+					page.getByRole('button', {
+						name: continueLabel,
+						exact: true,
+					})
+				).toBeVisible();
 				await expect(
 					page.getByRole('button', {
 						name: 'de' === lang ? 'Schließen' : 'Close',
@@ -420,7 +445,9 @@ for (const lang of LANGS) {
 				await enter(page, 'saj');
 				await answered(page);
 
-				await page.click('.linker-genie-hero__continue');
+				await page
+					.getByRole('button', { name: continueLabel, exact: true })
+					.click();
 				await expect(
 					page.locator('.linker-genie-app__composer')
 				).toBeVisible({ timeout: 30_000 });
@@ -535,111 +562,117 @@ for (const lang of LANGS) {
 				await page.context().close();
 			});
 
-			test('the #243 contact and #250 inquiry cards send from the hero', async ({
-				browser,
-			}) => {
-				test.setTimeout(900_000);
-				freshCounters();
+			transferTest(
+				'the #243 contact and #250 inquiry cards send from the hero',
+				async ({ browser }) => {
+					test.setTimeout(900_000);
+					freshCounters();
 
-				// "Let Linker contact me": the guest leaves an address, the
-				// card sends and confirms.
-				let page = await fresh(browser, lang, viewport);
-				await enter(
-					page,
-					'de' === lang
-						? 'Ich möchte mit einem Mitarbeiter sprechen'
-						: 'Can I talk to a person?'
-				);
-				const contact = page.locator('.linker-genie-contact');
-				await expect(contact).toBeVisible({ timeout: 240_000 });
-				await expect(contact).toContainText(/business day|Arbeitstag/);
-				await contact
-					.locator('.linker-genie-contact__email')
-					.fill(TESTER);
-				await contact
-					.getByLabel(/I agree|Ich bin damit einverstanden/)
-					.check();
-				await contact.locator('.linker-genie-contact__send').click();
-				await expect(contact).toContainText(
-					/Your request is with the Linker team|Ihre Kontaktanfrage liegt beim Linker-Team/,
-					{ timeout: 30_000 }
-				);
-				await contact.scrollIntoViewIfNeeded();
-				await shot(page, `hero-${at}-contact`);
-				await page.context().close();
+					// "Let Linker contact me": the guest leaves an address, the
+					// card sends and confirms.
+					let page = await fresh(browser, lang, viewport);
+					await enter(
+						page,
+						'de' === lang
+							? 'Ich möchte mit einem Mitarbeiter sprechen'
+							: 'Can I talk to a person?'
+					);
+					const contact = page.locator('.linker-genie-contact');
+					await expect(contact).toBeVisible({ timeout: 240_000 });
+					await expect(contact).toContainText(
+						/business day|Arbeitstag/
+					);
+					await contact
+						.locator('.linker-genie-contact__email')
+						.fill(TESTER);
+					await contact
+						.getByLabel(/I agree|Ich bin damit einverstanden/)
+						.check();
+					await waitForTurnstile(contact);
+					await contact
+						.locator('.linker-genie-contact__send')
+						.click();
+					await expect(contact).toContainText(
+						/Your request is with the Linker team|Ihre Kontaktanfrage liegt beim Linker-Team/,
+						{ timeout: 30_000 }
+					);
+					await contact.scrollIntoViewIfNeeded();
+					await shot(page, `hero-${at}-contact`);
+					await page.context().close();
 
-				// The inquiry confirmation card (#250): draft a product, ask
-				// for an inquiry, confirm the card, and keep the record.
-				page = await fresh(browser, lang, viewport);
-				await enter(
-					page,
-					'de' === lang
-						? 'saj h2 10k Wechselrichter'
-						: 'saj h2 10k inverter'
-				);
-				await answered(page);
-				const add = page.getByRole('button', {
-					name: /Add to solution draft|Zum Lösungsentwurf hinzufügen/,
-				});
-				await expect(add.first()).toBeVisible({ timeout: 60_000 });
-				const product = (
-					await page
-						.locator(
-							'.linker-genie-hero__cards .linker-card__title'
+					// The inquiry confirmation card (#250): draft a product, ask
+					// for an inquiry, confirm the card, and keep the record.
+					page = await fresh(browser, lang, viewport);
+					await enter(
+						page,
+						'de' === lang
+							? 'saj h2 10k Wechselrichter'
+							: 'saj h2 10k inverter'
+					);
+					await answered(page);
+					const add = page.getByRole('button', {
+						name: /Add to solution draft|Zum Lösungsentwurf hinzufügen/,
+					});
+					await expect(add.first()).toBeVisible({ timeout: 60_000 });
+					const product = (
+						await page
+							.locator(
+								'.linker-genie-hero__cards .linker-card__title'
+							)
+							.first()
+							.innerText()
+					).trim();
+					await add.first().click();
+					await expect(
+						page.getByText(
+							/In your solution draft\.|Im Lösungsentwurf\./
 						)
-						.first()
-						.innerText()
-				).trim();
-				await add.first().click();
-				await expect(
-					page.getByText(
-						/In your solution draft\.|Im Lösungsentwurf\./
-					)
-				).toBeVisible({ timeout: 30_000 });
-				await page.waitForTimeout(3_000);
+					).toBeVisible({ timeout: 30_000 });
+					await page.waitForTimeout(3_000);
 
-				await enter(
-					page,
-					'de' === lang
-						? 'Bitte senden Sie eine Anfrage für dieses Produkt.'
-						: 'Please send an inquiry for this product.'
-				);
-				const card = page.locator('.linker-genie-inquiry');
-				await expect(card).toBeVisible({ timeout: 60_000 });
-				await expect(card).toContainText(product);
-				await expect(card).toContainText(
-					/We reply within one business day|Wir antworten innerhalb eines Arbeitstags/
-				);
-				await card
-					.getByRole('textbox', { name: /^Name$/ })
-					.fill('Maria Weber');
-				await card
-					.getByRole('textbox', {
-						name: /Reply email|E-Mail für die Antwort/,
-					})
-					.fill(TESTER);
-				await card
-					.getByRole('textbox', {
-						name: /Company \(optional\)|Unternehmen \(optional\)/,
-					})
-					.fill('Weber Solar');
-				await card
-					.getByLabel(/I agree|Ich bin damit einverstanden/)
-					.check();
-				await page.waitForTimeout(3_000);
-				await card.locator('.linker-genie-inquiry__send').click();
-				const sent = page.locator('.linker-genie-inquiry--sent');
-				await expect(sent).toContainText(
-					/Your inquiry is with the Linker team|Ihre Anfrage liegt beim Linker-Team/,
-					{ timeout: 30_000 }
-				);
-				await expect(sent).toContainText(
-					/Inquiry #\d+ · Inquiry received|Anfrage Nr\. \d+ · Anfrage eingegangen/
-				);
-				await sent.scrollIntoViewIfNeeded();
-				await shot(page, `hero-${at}-inquiry`);
-				await page.context().close();
-			});
+					await enter(
+						page,
+						'de' === lang
+							? 'Bitte senden Sie eine Anfrage für dieses Produkt.'
+							: 'Please send an inquiry for this product.'
+					);
+					const card = page.locator('.linker-genie-inquiry');
+					await expect(card).toBeVisible({ timeout: 60_000 });
+					await expect(card).toContainText(product);
+					await expect(card).toContainText(
+						/We reply within one business day|Wir antworten innerhalb eines Arbeitstags/
+					);
+					await card
+						.getByRole('textbox', { name: /^Name$/ })
+						.fill('Maria Weber');
+					await card
+						.getByRole('textbox', {
+							name: /Reply email|E-Mail für die Antwort/,
+						})
+						.fill(TESTER);
+					await card
+						.getByRole('textbox', {
+							name: /Company \(optional\)|Unternehmen \(optional\)/,
+						})
+						.fill('Weber Solar');
+					await card
+						.getByLabel(/I agree|Ich bin damit einverstanden/)
+						.check();
+					await waitForTurnstile(card);
+					await card.locator('.linker-genie-inquiry__send').click();
+					const sent = page.locator('.linker-genie-inquiry--sent');
+					await expect(sent).toContainText(
+						/Your inquiry is with the Linker team|Ihre Anfrage liegt beim Linker-Team/,
+						{ timeout: 30_000 }
+					);
+					await expect(sent).toContainText(
+						/Inquiry #\d+ · Inquiry received|Anfrage Nr\. \d+ · Anfrage eingegangen/
+					);
+					await sent.scrollIntoViewIfNeeded();
+					await shot(page, `hero-${at}-inquiry`);
+					await page.context().close();
+				}
+			);
 		});
 	}
 }
