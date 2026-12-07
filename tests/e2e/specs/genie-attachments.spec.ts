@@ -118,8 +118,11 @@ async function arriveForPhoto(
 	await page.goto(instance().url + HOME[lang]);
 	if (desktop) {
 		await page.evaluate(() => document.fonts.ready);
-		await page.evaluate(() =>
-			window.scrollTo(0, document.body.scrollHeight)
+		await page.locator('#home-a .hero-cinematic').evaluate((hero) =>
+			window.scrollBy({
+				top: hero.getBoundingClientRect().bottom + 1,
+				behavior: 'instant',
+			})
 		);
 		await page.clock.runFor(8_500);
 		const card = page.locator('[data-linker-genie-peek]');
