@@ -111,7 +111,7 @@ async function arrive(
 	await page.evaluate(() => document.fonts.ready);
 }
 
-/** Scrolls the anchor the card names well above the 40% line. */
+/** Scroll the named content past the preview threshold. The home hero must leave the viewport. */
 async function scrollPast(page: Page): Promise<void> {
 	const found = await page.evaluate(() => {
 		const card = document.querySelector<HTMLElement>(
@@ -124,7 +124,10 @@ async function scrollPast(page: Page): Promise<void> {
 			return false;
 		}
 		const bottom = anchor.getBoundingClientRect().bottom + window.scrollY;
-		window.scrollTo(0, Math.max(0, bottom - window.innerHeight * 0.3));
+		const y = anchor.matches('.hero-cinematic')
+			? bottom + 1
+			: bottom - window.innerHeight * 0.3;
+		window.scrollTo(0, Math.max(0, y));
 		return true;
 	});
 	// A selector that misses the live template would fall back silently.
@@ -140,19 +143,19 @@ for (const lang of ['en', 'de'] as const) {
 			page,
 		}) => {
 			await page.setViewportSize(DESKTOP);
-			await arrive(page, PAGES[lang].product);
+			await arrive(page, PAGES[lang].solution);
 			await page.clock.runFor(DWELL * 3);
 			await expect(card(page), 'not on arrival').toBeHidden();
-			await shot(page, `${lang}-1440-product-1-arrival`);
+			await shot(page, `${lang}-1440-solution-1-arrival`);
 
 			await scrollPast(page);
 			await page.clock.runFor(DWELL - 1_000);
 			await expect(card(page), 'not before the dwell').toBeHidden();
-			await shot(page, `${lang}-1440-product-2-scrolled-7s`);
+			await shot(page, `${lang}-1440-solution-2-scrolled-7s`);
 
 			await page.clock.runFor(1_000);
 			await expect(card(page)).toBeVisible();
-			await expect(card(page)).toContainText(NAMED[lang].product);
+			await expect(card(page)).toContainText(NAMED[lang].solution);
 			await page.clock.runFor(500); // the entrance
 			expect(
 				await page.evaluate(
@@ -160,10 +163,10 @@ for (const lang of ['en', 'de'] as const) {
 				),
 				'the focus stays where it was'
 			).toBe(true);
-			await shot(page, `${lang}-1440-product-3-card`);
+			await shot(page, `${lang}-1440-solution-3-card`);
 		});
 
-		for (const kind of ['home', 'category', 'solution'] as const) {
+		for (const kind of ['home', 'solution'] as const) {
 			test(`names the ${kind} page`, async ({ page }) => {
 				await page.setViewportSize(DESKTOP);
 				await arrive(page, PAGES[lang][kind]);
@@ -184,6 +187,30 @@ for (const lang of ['en', 'de'] as const) {
 				await shot(page, `${lang}-1440-${kind}-card`);
 			});
 		}
+
+		test('the inverter category keeps Genie in its page actions', async ({
+			page,
+		}) => {
+			await page.setViewportSize(DESKTOP);
+			await arrive(page, PAGES[lang].category);
+			const catalogue = page.locator('#linker-products');
+			await expect(
+				catalogue.getByRole('heading', { level: 1 })
+			).toContainText(NAMED[lang].category);
+			await scrollPast(page);
+			await page.clock.runFor(DWELL + 500);
+			await expect(card(page)).toHaveClass(/is-in/);
+			await expect(card(page)).toBeHidden();
+			await expect(dock(page)).toBeHidden();
+			const ask = catalogue.locator(
+				'.wb-acts .linker-genie-chip[data-linker-genie-open]'
+			);
+			await expect(ask).toHaveAccessibleName(/Genie/);
+			await ask.click();
+			await expect(
+				page.locator('.linker-genie-app__composer')
+			).toBeVisible();
+		});
 
 		test('the open home preview gives way to search and returns on close', async ({
 			page,
@@ -209,6 +236,7 @@ for (const lang of ['en', 'de'] as const) {
 		}) => {
 			await page.setViewportSize(DESKTOP);
 			await arrive(page, PAGES[lang].home);
+			await expect(page.locator('.hero-prompt')).toBeVisible();
 			await page.evaluate(() => window.scrollTo(0, 200));
 			await page.clock.runFor(DWELL * 2);
 			await expect(card(page), 'still inside the hero').toBeHidden();
@@ -217,17 +245,17 @@ for (const lang of ['en', 'de'] as const) {
 
 		test('once per visit, across tabs', async ({ context, page }) => {
 			await page.setViewportSize(DESKTOP);
-			await arrive(page, PAGES[lang].product);
+			await arrive(page, PAGES[lang].solution);
 			await scrollPast(page);
 			await page.clock.runFor(DWELL + 500);
 			await expect(card(page)).toBeVisible();
 
 			// The next page of the same visit, in the same tab.
-			await page.goto(`${instance().url}${PAGES[lang].category}`);
+			await page.goto(`${instance().url}${PAGES[lang].home}`);
 			await scrollPast(page);
 			await page.clock.runFor(DWELL * 2);
 			await expect(card(page), 'not twice in one visit').toBeHidden();
-			await shot(page, `${lang}-1440-category-once-per-visit`);
+			await shot(page, `${lang}-1440-home-once-per-visit`);
 
 			// A second tab of the same visit, ten minutes later.
 			const tab = await context.newPage();
@@ -286,19 +314,19 @@ for (const lang of ['en', 'de'] as const) {
 			page,
 		}) => {
 			await page.setViewportSize(DESKTOP);
-			await arrive(page, PAGES[lang].category);
+			await arrive(page, PAGES[lang].solution);
 			await scrollPast(page);
 			await page.clock.runFor(DWELL + 500);
 			await page.locator('[data-linker-genie-peek-close]').click();
 			await expect(card(page)).toBeHidden();
-			await shot(page, `${lang}-1440-category-closed`);
+			await shot(page, `${lang}-1440-solution-closed`);
 
 			// A new visit (a new tab has its own session) 29 days later …
 			const later = await context.newPage();
 			await later.setViewportSize(DESKTOP);
 			await arrive(
 				later,
-				PAGES[lang].product,
+				PAGES[lang].solution,
 				new Date(START.getTime() + 29 * DAY)
 			);
 			await scrollPast(later);
@@ -307,7 +335,7 @@ for (const lang of ['en', 'de'] as const) {
 				card(later),
 				'still closed after 29 days'
 			).toBeHidden();
-			await shot(later, `${lang}-1440-product-closed-29-days`);
+			await shot(later, `${lang}-1440-solution-closed-29-days`);
 			await later.close();
 
 			// … and one 31 days later.
@@ -315,19 +343,25 @@ for (const lang of ['en', 'de'] as const) {
 			await after.setViewportSize(DESKTOP);
 			await arrive(
 				after,
-				PAGES[lang].product,
+				PAGES[lang].solution,
 				new Date(START.getTime() + 31 * DAY)
 			);
 			await scrollPast(after);
 			await after.clock.runFor(DWELL + 500);
 			await expect(card(after), 'back after 30 days').toBeVisible();
-			await shot(after, `${lang}-1440-product-back-after-31-days`);
+			await shot(after, `${lang}-1440-solution-back-after-31-days`);
+			await after.locator('[data-linker-genie-peek-close]').focus();
+			await after.keyboard.press('Escape');
+			await expect(
+				card(after),
+				'Escape closes the focused card'
+			).toBeHidden();
 			await after.close();
 		});
 
 		test('never during a conversation', async ({ page }) => {
 			await page.setViewportSize(DESKTOP);
-			await arrive(page, PAGES[lang].product);
+			await arrive(page, PAGES[lang].solution);
 			await page.locator('.linker-genie-open').click();
 			await expect(
 				page.locator('.linker-genie-app__composer')
@@ -335,12 +369,12 @@ for (const lang of ['en', 'de'] as const) {
 			await scrollPast(page);
 			await page.clock.runFor(DWELL * 2);
 			await expect(card(page), 'not while Genie is open').toBeHidden();
-			await shot(page, `${lang}-1440-product-conversation-open`);
+			await shot(page, `${lang}-1440-solution-conversation-open`);
 		});
 
 		test('waits while the visitor types', async ({ page }) => {
 			await page.setViewportSize(DESKTOP);
-			await arrive(page, PAGES[lang].category);
+			await arrive(page, PAGES[lang].solution);
 			await scrollPast(page);
 			await page.evaluate(() => {
 				const field = document.createElement('input');
@@ -353,7 +387,7 @@ for (const lang of ['en', 'de'] as const) {
 			await page.clock.runFor(DWELL * 2);
 			await expect(card(page), 'not while typing').toBeHidden();
 			await expect(page.locator('#e2e-field')).toBeFocused();
-			await shot(page, `${lang}-1440-category-typing`);
+			await shot(page, `${lang}-1440-solution-typing`);
 
 			await page.locator('#e2e-field').blur();
 			await page.clock.runFor(100);
@@ -363,7 +397,7 @@ for (const lang of ['en', 'de'] as const) {
 		test('a suggestion asks Genie through the dock', async ({ page }) => {
 			test.setTimeout(240_000);
 			await page.setViewportSize(DESKTOP);
-			await arrive(page, PAGES[lang].product);
+			await arrive(page, PAGES[lang].solution);
 			await scrollPast(page);
 			await page.clock.runFor(DWELL + 500);
 			const first = page.locator('[data-linker-genie-peek-ask]').first();
@@ -384,7 +418,7 @@ for (const lang of ['en', 'de'] as const) {
 					{ message: 'Genie answers', timeout: 180_000 }
 				)
 				.toBeGreaterThan(0);
-			await shot(page, `${lang}-1440-product-suggestion-answered`);
+			await shot(page, `${lang}-1440-solution-suggestion-answered`);
 		});
 
 		for (const kind of ['product', 'home'] as const) {
@@ -402,6 +436,24 @@ for (const lang of ['en', 'de'] as const) {
 				await expect(dock(page)).toHaveClass(/linker-genie--peek/);
 				await expect(card(page), 'no card on a phone').toBeHidden();
 				await expect(page.locator('.linker-genie-open')).toBeVisible();
+				if (kind === 'product') {
+					const product = page.locator('#tv-storefront-pdp');
+					await expect(
+						product.getByRole('heading', { level: 1 })
+					).toContainText(NAMED[lang].product);
+					await page.setViewportSize(DESKTOP);
+					await expect(card(page)).toHaveClass(/is-in/);
+					await expect(card(page)).toHaveCSS('display', 'none');
+					// This published model's purchase panel links to its quote and draft.
+					const add = product.locator(
+						'.pdp-layout a.pdp-btn[href*="add-to-cart="]'
+					);
+					await expect(add).toHaveAccessibleName(
+						/Add to solution draft|Zum Lösungsentwurf hinzufügen/i
+					);
+					await add.click({ trial: true });
+					await page.setViewportSize(PHONE);
+				}
 				const mark = await page.evaluate(
 					() =>
 						getComputedStyle(
