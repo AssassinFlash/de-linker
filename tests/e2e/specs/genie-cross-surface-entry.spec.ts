@@ -95,17 +95,7 @@ for (const lang of ['en', 'de'] as const) {
 			await page.goto(instance().url + WORDS[lang].products, {
 				waitUntil: 'load',
 			});
-			// Below the dock's 860px breakpoint the standing ask button is
-			// hidden; the phone chip opens the same dock (genie-card-actions'
-			// selector).
-			await page
-				.locator(
-					viewport.width === 390
-						? '.linker-genie-chip:visible'
-						: '.linker-genie-open'
-				)
-				.first()
-				.click();
+			await page.locator('.linker-genie-chip:visible').click();
 			const app = page.locator('.linker-genie-app:visible');
 			await expect(app).toBeVisible({ timeout: 30_000 });
 			const asked = app.getByText(QUESTION, { exact: true });
