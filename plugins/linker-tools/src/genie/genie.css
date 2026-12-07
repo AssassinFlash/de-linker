@@ -2274,6 +2274,18 @@ body:has(dialog[open]) :is(.linker-genie, [data-linker-genie-peek]) {
 	cursor: default;
 }
 
+#home-a
+	.linker-genie-hero__surface
+	:is(.linker-genie-contact__send, .linker-genie-inquiry__send) {
+	color: var(--proto-color-surface);
+}
+
+#home-a
+	.linker-genie-hero__surface
+	:is(.linker-genie-contact__send, .linker-genie-inquiry__send):disabled {
+	color: var(--proto-neutral-300);
+}
+
 .linker-genie-inquiry__edit {
 	font-size: 13px;
 	color: var(--proto-teal-600);
