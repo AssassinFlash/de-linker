@@ -220,7 +220,13 @@ export async function turn(
 		await expect(app).toHaveAttribute('data-page-type', entry.type);
 		await expect(app).toHaveAttribute('data-locale', locale);
 		await expect(app).toHaveAttribute('data-signed-in', '0');
-		await page.locator('.linker-genie-open').first().click();
+		const opener =
+			entry.type === 'category'
+				? page.locator(
+						'#linker-products .wb-acts .linker-genie-chip:visible'
+					)
+				: page.locator('.linker-genie-open:visible');
+		await opener.click();
 		await page.locator('.linker-genie-app__input').fill(question);
 		const result = await sendDockTurn(page);
 		const conversations = await app.getAttribute('data-conversations-url');
