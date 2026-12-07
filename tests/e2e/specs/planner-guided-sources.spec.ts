@@ -7,7 +7,7 @@ import {
 import { resumePlannerProject } from '../lib/resume-planner-project';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { instance, isolateMailBudgets, wp } from '../lib/instance';
@@ -608,6 +608,10 @@ for (const [lang, width] of matrix) {
 			const retired = /Trina|TSM[-_ ]?460|Vertex[- ]?S/i;
 			const layoutTitle =
 				lang === 'en' ? 'Solar panel layout' : 'PV-Modulbelegung';
+			const panelModel =
+				lang === 'en'
+					? 'Generic 430 W PV module'
+					: 'Generisches 430-W-PV-Modul';
 			const reportDetails = workspace
 				.locator('details.sc-review-details')
 				.filter({
@@ -643,22 +647,62 @@ for (const [lang, width] of matrix) {
 				const bytes = readFileSync(path!);
 				const content =
 					format === 'pdf'
-						? spawnSync('pdftotext', ['-layout', '-', '-'], {
+						? execFileSync('pdftotext', ['-layout', '-', '-'], {
 								input: bytes,
 								encoding: 'utf8',
-							}).stdout
+							})
 						: bytes.toString('utf8');
-				expect(content).toMatch(/430\s*Wp/);
 				expect(content).not.toMatch(retired);
 				expect(content).not.toMatch(
 					/PV reference module · project quotation|PV-Referenzmodul · Projektangebot/i
 				);
-				if (format === 'csv') {
-					const row = content
-						.split(/\r?\n/)
-						.find((line) => /430\s*Wp/.test(line));
-					expect(row).toMatch(/[;,"]4(?:[;,"]|$)/);
-					expect(row).toContain(layoutTitle);
+				if (format === 'pdf') {
+					const lines = content.split(/\r?\n/);
+					const section = lines.findIndex(
+						(line) => line.trim() === layoutTitle
+					);
+					expect(section).toBeGreaterThanOrEqual(0);
+					const columns =
+						lang === 'en'
+							? /^Quantity\s+Panel parameters\s+Module power \(STC\)$/
+							: /^Menge\s+Moduldaten\s+Modulleistung \(STC\)$/;
+					const header = lines.findIndex(
+						(line, index) =>
+							index > section && columns.test(line.trim())
+					);
+					expect(header).toBeGreaterThan(section);
+					expect(lines[header + 1]!.trim().split(/\s{2,}/)).toEqual([
+						'4',
+						expect.stringContaining(panelModel),
+						'430 W',
+					]);
+				} else {
+					const rows = JSON.parse(
+						execFileSync(
+							'python3',
+							[
+								'-c',
+								'import csv,sys,json; print(json.dumps(list(csv.reader(sys.stdin))))',
+							],
+							{ input: bytes, encoding: 'utf8' }
+						)
+					) as string[][];
+					const roof = rows.filter(
+						(row) => row.at(-1) === layoutTitle
+					);
+					expect(roof).toHaveLength(1);
+					expect(roof[0]!.slice(2, 6)).toEqual([
+						'4',
+						expect.stringContaining(panelModel),
+						'',
+						lang === 'en'
+							? 'Placed on the project roof'
+							: 'In der Dachbelegung platziert',
+					]);
+					expect(JSON.parse(roof[0]![6]!)).toMatchObject({
+						basis: 'saved_layout',
+						scope: 'saved_roof',
+					});
 				}
 			}
 			await workspace
