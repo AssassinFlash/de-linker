@@ -81,6 +81,14 @@ _PAIRING_ASK = re.compile(
 )
 
 
+_UPLOAD_REFERENCE = re.compile(
+    r"\b(?:this|my|uploaded|attached)\s+(?:data\s?sheet|document|file|pdf)\b"
+    r"|\b(?:diese[msrn]?|mein(?:e[msrn]?)?|hochgeladen\w*|angehängt\w*|beigefügt\w*)"
+    r"\s+(?:datenblatt|dokument|datei|pdf)\b",
+    re.IGNORECASE,
+)
+
+
 class Reader(Protocol):
     def read(
         self,
@@ -466,6 +474,24 @@ class Understander:
                     no_handoff=True,
                     reasons=("verified saved material explanation",),
                 )
+        files = fresh or request.readings
+        if (
+            route.name in {"documents", "products"}
+            and len(files) == 1
+            and files[0].kind == "document"
+            and files[0].pages is not None
+            and files[0].model
+            and _UPLOAD_REFERENCE.search(message)
+        ):
+            route = Route(
+                "model",
+                no_cards=True,
+                no_handoff=True,
+                hint="Answer from the named model's verified cells in the uploaded file. "
+                "Use the attachment's figure and its unit. If the requested property "
+                "is absent, explain that the uploaded file does not establish it.",
+                reasons=("customer asks about the verified upload",),
+            )
         log.update(route.as_log())
         # A catalog-wide recommendation or a pairing can discover products that
         # were not named. A model lookup and a technical comparison use the

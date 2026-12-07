@@ -34,6 +34,7 @@ def _turn(
     pdf: bytes | None = None,
     earlier: list[AttachmentReading] | None = None,
     models: dict[str, str] | None = None,
+    intent: str = "other",
 ) -> Prepared:
     request = _request(message)
     if pdf is not None:
@@ -47,7 +48,10 @@ def _turn(
     request.readings = earlier or []
     woo = authority(manifest(), extra_models=MODELS if models is None else models)
     return Understander(
-        lambda: vocab, FakeJev(_reading("other")), publication=woo
+        lambda: vocab,
+        FakeJev(_reading(intent)),
+        search=lambda _: {"hits": []},
+        publication=woo,
     ).prepare(request, _abilities([]))
 
 
@@ -158,3 +162,35 @@ def test_a_merged_value_cell_has_no_model_owner(
         )
         assert withheld.route.name == "scripted"
         assert not withheld.attachments and not withheld.facts.facts
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        QUESTION,
+        "Welche maximale PV-Leistung hat der H2-10K-T3 laut diesem Datenblatt?",
+    ],
+)
+def test_explicit_file_question_uses_its_verified_reading(
+    vocabulary: Vocabulary, question: str
+) -> None:
+    result = _turn(
+        vocabulary, question, pdf=DATASHEET.read_bytes(), intent="documents_specs"
+    )
+    assert result.route.name == "model"
+    assert result.route.calls == ()
+    assert not result.knowledge_error
+    assert "20000 Wp" in {fact.value for fact in result.facts.facts.values()}
+
+
+def test_catalog_document_request_keeps_its_publication_checks(
+    vocabulary: Vocabulary,
+) -> None:
+    result = _turn(
+        vocabulary,
+        "Find the manufacturer's online manual for H2-10K-T3.",
+        pdf=DATASHEET.read_bytes(),
+        intent="documents_specs",
+    )
+    assert result.route.name == "documents"
+    assert "linker/search-knowledge" in {call.ability for call in result.route.calls}
