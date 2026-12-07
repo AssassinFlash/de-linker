@@ -321,6 +321,35 @@ def test_a_page_read_without_a_reader_is_absent_from_the_record() -> None:
     assert "model.tool.linker/read-page" not in clock.as_log()
 
 
+@pytest.mark.parametrize(
+    ("locale", "statuses", "obsolete_status"),
+    [
+        (
+            "en",
+            ("Inquiry received", "Quotation in preparation", "Completed", "Cancelled"),
+            "Proforma invoice issued",
+        ),
+        (
+            "de",
+            (
+                "Anfrage eingegangen",
+                "Angebot in Vorbereitung",
+                "Abgeschlossen",
+                "Storniert",
+            ),
+            "Proformarechnung ausgestellt",
+        ),
+    ],
+)
+def test_inquiry_guidance_uses_the_account_statuses(
+    locale: str, statuses: tuple[str, ...], obsolete_status: str
+) -> None:
+    prompt = instructions(locale)
+    for status in statuses:
+        assert status in prompt
+    assert obsolete_status not in prompt
+
+
 def test_the_prompt_tells_a_guest_inquiry_to_ask_for_a_login() -> None:
     """C2-anon-de: both prompts and the per-turn reminder name the login
     placeholder. The service fills the sentence in the answer language."""
