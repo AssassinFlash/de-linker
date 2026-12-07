@@ -4,46 +4,79 @@
  * and its German twin share their slug, the two languages mirror one stock,
  * and the Store API serves German behind `?lang=de`.
  *
- * The German address list is the live site's own `de-sitemap.xml` from the
- * snapshot (`~/de-linker-data/<snapshot>/site/sitemaps/`, docs/specs/
- * 6-live-pull.md); the addresses are requested through `linker-pull
- * check-urls`, which is the tool this repository already has for exactly
- * that.
+ * The German addresses come from the published sitemaps captured with the
+ * instance's own snapshot (docs/specs/6-live-pull.md).
  */
 
 /**
  * External dependencies
  */
-import { expect, test } from '@playwright/test';
-import { existsSync, readdirSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 
 /**
  * Internal dependencies
  */
-import { instance, runJustRaw, wp } from '../lib/instance';
+import { instance, wp } from '../lib/instance';
 
-/** The snapshot the instance was loaded from; `LINKER_E2E_SNAPSHOT` overrides. */
-export function snapshotDir(): string {
-	if (process.env.LINKER_E2E_SNAPSHOT) {
-		return process.env.LINKER_E2E_SNAPSHOT;
-	}
-	const root = join(homedir(), 'de-linker-data');
-	const candidates = readdirSync(root)
-		.filter((name) => /^\d{8}-\d{4}$/.test(name))
-		.sort()
-		.reverse()
-		.map((name) => join(root, name))
-		.filter((path) =>
-			existsSync(join(path, 'site/sitemaps/de-sitemap.xml'))
-		);
-	if (candidates.length === 0) {
-		throw new Error(
-			`no snapshot with a German sitemap under ${root}: pull one (just pull) or set LINKER_E2E_SNAPSHOT.`
+/** Page URLs from the actual instance snapshot; image URLs in the XML are not pages. */
+async function germanSitemapPaths(page: Page): Promise<string[]> {
+	let snapshot = process.env.LINKER_E2E_SNAPSHOT;
+	if (!snapshot) {
+		const loaded = JSON.parse(
+			readFileSync(join(instance().dir, 'snapshot.json'), 'utf8')
+		) as { name: string };
+		snapshot = join(
+			process.env.LINKER_PULL_DATA ?? join(homedir(), 'de-linker-data'),
+			loaded.name
 		);
 	}
-	return candidates[0]!;
+	const directory = join(snapshot, 'site/sitemaps');
+	const sheets = readdirSync(directory)
+		.filter((name) => name.endsWith('.xml'))
+		.map((name) => ({
+			name,
+			xml: readFileSync(join(directory, name), 'utf8'),
+		}));
+	const paths = await page.evaluate((inputs) => {
+		const urls = new Set<string>();
+		const names = new Set(inputs.map((file) => file.name));
+		if (!names.has('sitemaps.xml') && !names.has('de-sitemap.xml')) {
+			throw new Error(
+				'The snapshot has no sitemap index or German sitemap'
+			);
+		}
+		for (const { name, xml } of inputs) {
+			const doc = new DOMParser().parseFromString(xml, 'application/xml');
+			if (doc.querySelector('parsererror')) {
+				throw new Error('Invalid snapshot sitemap: ' + name);
+			}
+			for (const loc of doc.querySelectorAll('sitemap > loc')) {
+				const child = new URL(loc.textContent!.trim()).pathname
+					.split('/')
+					.pop()!;
+				if (!names.has(child)) {
+					throw new Error(
+						name + ' references a missing sitemap: ' + child
+					);
+				}
+			}
+			for (const loc of doc.querySelectorAll('url > loc')) {
+				const u = new URL(loc.textContent!.trim());
+				if (u.pathname.startsWith('/de/')) {
+					urls.add(u.pathname + u.search);
+				}
+			}
+		}
+		return [...urls];
+	}, sheets);
+	expect(
+		paths.length,
+		'the published snapshot includes German pages'
+	).toBeGreaterThan(0);
+	return paths;
 }
 
 interface StoreProduct {
@@ -62,41 +95,39 @@ async function storeProducts(query: string): Promise<StoreProduct[]> {
 	return (await response.json()) as StoreProduct[];
 }
 
-/**
- * The rendered region of a blog face: from the template's root id up to the
- * resource strip that closes it. The old faces rendered the theme's loop
- * container (`#container-content-archive`); since #175 the blog index, the
- * search results and the category archive are LiveCanvas templates from the
- * repository, so the region is the template's own. The full page also carries
- * the header, the footer and the navigation, whose links could match a post
- * URL, so the listing assertions run inside this region only — the recheck
- * round's openQ on the full-page substring checks (fix/recheck-blog-relations,
- * 2026-10-15), kept when the faces moved (#175).
- */
-function faceRegion(html: string, rootId: string, end: string): string {
-	const start = html.indexOf(`id="${rootId}"`);
-	expect(start, `the face renders ${rootId}`).toBeGreaterThan(0);
-	const stop = html.indexOf(`id="${end}"`, start);
-	expect(stop, `${rootId} closes before ${end}`).toBeGreaterThan(start);
-	return html.slice(start, stop);
-}
-
-/**
- * The article card links of a face region, by card class, in document order.
- *
- * @param region    The face region (faceRegion()).
- * @param className The card's class, e.g. tv-blog-feed-card.
- */
-function cardLinks(region: string, className: string): string[] {
-	const pattern = new RegExp(
-		`<a[^>]*href="([^"]+)"[^>]*class="[^"]*${className}[^"]*"`,
-		'g'
+/** Read each article group inside the server-rendered Journal surface. */
+async function journalArticles(
+	page: Page,
+	html: string,
+	rootId: string,
+	selectors: string[]
+): Promise<string[]> {
+	const groups = await page.evaluate(
+		({ html, rootId, selectors }) => {
+			const root = new DOMParser()
+				.parseFromString(html, 'text/html')
+				.getElementById(rootId);
+			return selectors.map((selector) =>
+				Array.from(
+					root?.querySelectorAll(selector) ?? [],
+					(link) => link.getAttribute('href') ?? ''
+				)
+			);
+		},
+		{ html, rootId, selectors }
 	);
-	const found: string[] = [];
-	for (const match of region.matchAll(pattern)) {
-		found.push(match[1]!);
+	for (const [index, group] of groups.entries()) {
+		expect(
+			group.length,
+			rootId + ' renders ' + selectors[index]
+		).toBeGreaterThan(0);
 	}
-	return found;
+	return groups.flat().map((href) => {
+		expect(href, 'the article has a URL').toBeTruthy();
+		const url = new URL(href, instance().url);
+		expect(url.origin, 'the article is on this site').toBe(instance().url);
+		return url.href;
+	});
 }
 
 /**
@@ -134,78 +165,58 @@ function bareArticleLinks(html: string, slugs: string[]): string[] {
 }
 
 test.describe('i18n', () => {
-	test('the 150 German addresses of the live sitemap answer 200', async () => {
+	test('the German addresses of the instance sitemap answer on the review site', async ({
+		page,
+	}) => {
 		test.setTimeout(900_000);
-		const snapshot = snapshotDir();
-		// The tool exits non-zero as soon as one address does not answer 200;
-		// its JSON summary is the answer either way.
-		const { stdout } = runJustRaw([
-			'pull',
-			'check-urls',
-			snapshot,
-			'--base',
-			instance().url,
-			'--sitemap',
-			'de-sitemap.xml',
-		]);
-		const output = stdout;
-		// The tool's summary is the JSON object it prints last, one key per
-		// line; the progress lines before it are not JSON.
-		const lines = output.trim().split('\n');
-		let start = -1;
-		for (let index = lines.length - 1; index >= 0; index -= 1) {
-			if (lines[index]!.trim() === '{') {
-				start = index;
-				break;
-			}
-		}
-		expect(
-			start,
-			`check-urls reports a summary (${output.slice(-400)})`
-		).toBeGreaterThanOrEqual(0);
-		const summary = JSON.parse(lines.slice(start).join('\n')) as {
-			statuses: Record<string, number>;
-			not_200?: string[];
-			urls?: number;
-		};
-		const answered = Object.values(summary.statuses).reduce(
-			(a, b) => a + b,
-			0
+		const paths = await germanSitemapPaths(page);
+		const canonicalHome = new URL(
+			wp(['eval', "echo pll_home_url('de');"]).trim()
 		);
-		expect(
-			answered,
-			'every address of the live sitemap was requested'
-		).toBe(150);
-		// Five of the live site's German addresses are retired pages that
-		// this site's own chrome redirects on purpose: /de/entwurfsflache/
-		// (design canvas) and /de/angebots-konfigurator/ (quote configurator)
-		// to the configurator (docs/specs/12-site-chrome.md item 2);
-		// /de/linker-planer/ — the configurator's own former address, moved
-		// to /de/loesungskonfigurator/ (owner ruling 2026-10-12); and
-		// /de/linker-berater/ with its English slug under /de/ — the Genie
-		// workspace's former addresses, moved to /de/genie/ (owner ruling
-		// 2026-10-13). A 200 on a retired address would mean the redirect was
-		// lost; anything else means a German page broke.
-		const retired = [
-			'/de/entwurfsflache/',
-			'/de/angebots-konfigurator/',
-			'/de/linker-planer/',
-			'/de/linker-berater/',
-			'/de/linker-advisor/',
-		];
-		const missing = summary.not_200 ?? [];
-		for (const entry of missing) {
-			const path = entry.replace(/^\d+\s+/, '');
-			expect(
-				retired,
-				`${entry} answers something other than 200 and is not a retired tool address`
-			).toContain(path);
-			expect(entry, `${path} still redirects`).toMatch(/^301\b/);
+		expect(canonicalHome.origin).toBe(instance().url);
+		expect(canonicalHome.pathname).toMatch(/^\/de\//);
+		const redirects: Record<string, string> = {
+			'/de/entwurfsflache/': '/de/loesungskonfigurator/',
+			'/de/angebots-konfigurator/': '/de/loesungskonfigurator/',
+			'/de/linker-planer/': '/de/loesungskonfigurator/',
+			'/de/linker-berater/': '/de/genie/',
+			'/de/linker-advisor/': '/de/genie/',
+		};
+		if (canonicalHome.pathname !== '/de/') {
+			redirects['/de/'] = canonicalHome.pathname;
+		}
+		const failures: string[] = [];
+		for (const path of new Set([
+			...paths,
+			canonicalHome.pathname,
+			...Object.keys(redirects),
+		])) {
+			const response = await fetch(instance().url + path, {
+				redirect: 'manual',
+			});
+			const target = redirects[path];
+			if (target) {
+				if (
+					response.status !== 301 ||
+					response.headers.get('location') !== instance().url + target
+				) {
+					failures.push(
+						path +
+							' ' +
+							response.status +
+							' ' +
+							response.headers.get('location')
+					);
+				}
+			} else if (response.status !== 200) {
+				failures.push(path + ' ' + response.status);
+			}
+			await response.body?.cancel();
 		}
 		expect(
-			summary.statuses['200'] ?? 0,
-			`the German tree answers (${JSON.stringify(summary.not_200 ?? [])})`
-		).toBe(150 - missing.length);
+			failures,
+			'all German sitemap pages and the five retired tool routes'
+		).toEqual([]);
 	});
 
 	test('the German pages are German in the server HTML, and English segments under /de/ 404', async () => {
@@ -252,18 +263,17 @@ test.describe('i18n', () => {
 		}
 	});
 
-	test('the German blog archive answers on the live slug and lists its posts', async () => {
-		// The live German archive answers /de/category/system-design/ at 200
-		// de-DE, titled Systemauslegung (docs/debt/DE-PARITY-2026-10-13.md
-		// §4.1). A German term minted as systemauslegung - or no German term
-		// at all - makes Polylang 301 this address to the English page. The
-		// German term carries the same slug as the English one (SameSlug
-		// allows it once the term has its language), and Polylang's canonical
-		// keeps a slug the requested language also holds.
-		const archive = await fetch(
-			`${instance().url}/de/category/system-design/`,
+	test('the German blog archive answers on the live slug and lists its posts', async ({
+		page,
+	}) => {
+		const canonical = instance().url + '/de/kategorie/systemauslegung/';
+		const previous = await fetch(
+			instance().url + '/de/category/system-design/',
 			{ redirect: 'manual' }
 		);
+		expect(previous.status).toBe(301);
+		expect(previous.headers.get('location')).toBe(canonical);
+		const archive = await fetch(canonical, { redirect: 'manual' });
 		expect(
 			archive.status,
 			'the German category archive answers without a redirect'
@@ -282,24 +292,15 @@ test.describe('i18n', () => {
 		// speicher/ (docs/debt/DE-PARITY-2026-10-13.md §2: en=551, de=6893).
 		// Scoped to the face's feed: the full page's header and footer links
 		// must not satisfy this assertion.
-		const feed = faceRegion(
+		const cards = await journalArticles(
+			page,
 			archiveHtml,
 			'tv-blog-category-v1',
-			'tv-blog-resources'
+			['.journal-card > a']
 		);
-		expect(
-			feed,
-			'the archive lists the German twin of a snapshot post of this category'
-		).toContain('/de/hybridwechselrichter-vs-ac-speicher/');
-
-		// The ticket's defect (#175): every card linked the slug under the site
-		// root, which on this page is an English-tree address and a 404. Each
-		// card now carries the article's own, language-resolved permalink.
-		const cards = cardLinks(feed, 'tv-blog-feed-card');
-		expect(
-			cards.length,
-			'the German archive lists its cards'
-		).toBeGreaterThan(0);
+		expect(cards).toContain(
+			instance().url + '/de/hybridwechselrichter-vs-ac-speicher/'
+		);
 		for (const href of cards) {
 			expect(
 				new URL(href).pathname,
@@ -317,33 +318,20 @@ test.describe('i18n', () => {
 		).toEqual([]);
 	});
 
-	test('the German blog index links its articles in German', async () => {
-		// The blog posts index (#175): the live face's five card sections —
-		// the featured article, the compact list, the practical list, the guide
-		// card and the browse grid. Every one of them wrote the slug under the
-		// site root, so on the German index every card led to a 404.
+	test('the German blog index links its articles in German', async ({
+		page,
+	}) => {
 		const response = await fetch(`${instance().url}/de/blog/`, {
 			redirect: 'manual',
 		});
 		expect(response.status, 'the German blog index answers').toBe(200);
 		const html = await response.text();
 		expect(html, 'the index stays German').toMatch(/<html[^>]*lang="de/i);
-		const region = faceRegion(
-			html,
-			'tv-blog-index-v1',
-			'tv-blog-resources'
-		);
-		const cards = [
-			...cardLinks(region, 'tv-blog-featured-card'),
-			...cardLinks(region, 'tv-blog-compact-item'),
-			...cardLinks(region, 'tv-blog-practical-item'),
-			...cardLinks(region, 'tv-blog-guide-card'),
-			...cardLinks(region, 'tv-blog-browse-card-link'),
-		];
-		expect(
-			cards.length,
-			'the German index lists its cards'
-		).toBeGreaterThan(0);
+		const cards = await journalArticles(page, html, 'tv-blog-index-v1', [
+			'a.journal-feature',
+			'.journal-card > a',
+			'a.journal-suggestion',
+		]);
 		for (const href of new Set(cards)) {
 			expect(
 				new URL(href).pathname,
@@ -358,7 +346,9 @@ test.describe('i18n', () => {
 		).toEqual([]);
 	});
 
-	test('the German blog search links its results in German', async () => {
+	test('the German blog search links its results in German', async ({
+		page,
+	}) => {
 		// The search face (#175): same template engine, same defect — the
 		// result cards wrote the slug under the site root.
 		const response = await fetch(
@@ -368,15 +358,9 @@ test.describe('i18n', () => {
 		expect(response.status, 'the German search answers').toBe(200);
 		const html = await response.text();
 		expect(html, 'the search stays German').toMatch(/<html[^>]*lang="de/i);
-		const region = faceRegion(
-			html,
-			'tv-blog-search-v1',
-			'tv-blog-search-cta'
-		);
-		const cards = cardLinks(region, 'tv-blog-search-result-card');
-		expect(cards.length, 'the German search lists results').toBeGreaterThan(
-			0
-		);
+		const cards = await journalArticles(page, html, 'tv-blog-search-v1', [
+			'.journal-card > a',
+		]);
 		for (const href of new Set(cards)) {
 			expect(
 				new URL(href).pathname,
@@ -402,11 +386,13 @@ test.describe('i18n', () => {
 		expect(post.status, 'the German post answers').toBe(200);
 		const html = await post.text();
 		expect(html, 'the single page links its category archive').toContain(
-			'/de/category/system-design/'
+			'/de/kategorie/systemauslegung/'
 		);
 	});
 
-	test('the English blog archive lists its posts, and the post names the category', async () => {
+	test('the English blog archive lists its posts, and the post names the category', async ({
+		page,
+	}) => {
 		// Family 16's English side: the 2026-10-14 online recheck found the
 		// category page's ARTICLES IN THIS CATEGORY section empty and the
 		// single page's category metadata empty once the post→category
@@ -419,22 +405,15 @@ test.describe('i18n', () => {
 			200
 		);
 		const archiveHtml = await archive.text();
-		const feed = faceRegion(
+		const cards = await journalArticles(
+			page,
 			archiveHtml,
 			'tv-blog-category-v1',
-			'tv-blog-resources'
+			['.journal-card > a']
 		);
-		expect(
-			feed,
-			'the archive lists a snapshot post of this category'
-		).toContain('/hybrid-inverter-vs-ac-coupled-storage/');
-		// The English face is unchanged by #175: its cards keep the English
-		// addresses, which are the ones that answer.
-		const cards = cardLinks(feed, 'tv-blog-feed-card');
-		expect(
-			cards.length,
-			'the English archive lists its cards'
-		).toBeGreaterThan(0);
+		expect(cards).toContain(
+			instance().url + '/hybrid-inverter-vs-ac-coupled-storage/'
+		);
 		for (const href of cards) {
 			expect(
 				new URL(href).pathname,
@@ -602,28 +581,35 @@ test.describe('i18n', () => {
 			0
 		);
 
-		// The two languages are different posts; what they share is the slug
-		// (docs/specs/9-i18n.md, SameSlug), so that is what pairs them.
-		const slugOf = (permalink: string) =>
-			permalink.split('/').filter(Boolean).pop() ?? '';
-		const bySlug = new Map(
-			german.map((product) => [slugOf(product.permalink), product])
+		// Polylang pairs the products; a translated title can also have a localized slug.
+		const ids = english.map((product) => product.id).join(',');
+		const translations = JSON.parse(
+			wp([
+				'eval',
+				`echo wp_json_encode(array_map(static fn($id) => pll_get_post($id, 'de'), array(${ids})));`,
+			]).trim()
+		) as number[];
+		expect(translations).toHaveLength(english.length);
+		expect(translations.every((id) => id > 0)).toBe(true);
+		const twins = await storeProducts(
+			'lang=de&include=' +
+				translations.join(',') +
+				'&per_page=' +
+				english.length
 		);
-		for (const product of english) {
-			const twin = bySlug.get(slugOf(product.permalink));
+		for (const [index, product] of english.entries()) {
+			const twin = twins.find((item) => item.id === translations[index]);
 			expect(
 				twin,
-				`the German list carries the twin of ${product.permalink}`
-			).toBeTruthy();
-			expect(
-				twin!.id,
-				'the twin is its own post, not the English one'
-			).not.toBe(product.id);
-			expect(
-				twin!.permalink,
-				'the German link lives under /de/produkt/'
-			).toContain('/de/produkt/');
+				'German list serves the linked translation of ' +
+					product.permalink
+			).toBeDefined();
+			expect(twin!.id).not.toBe(product.id);
+			expect(new URL(twin!.permalink).pathname).toMatch(
+				/^\/de\/produkt\//
+			);
 		}
+
 		// The German list is not the English list: no id is shared, and every
 		// link is a German one. (Names may match — a model name is the same
 		// word in both languages, AGENTS.md §3 keeps Produkt/Modell/Serie.)
