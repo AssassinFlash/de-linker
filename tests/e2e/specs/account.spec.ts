@@ -27,6 +27,7 @@ import {
 	REPO_ROOT,
 } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
+import { waitForTurnstile } from '../lib/turnstile';
 import { mark, since } from '../lib/mail';
 
 // The CookieYes banner covers the reset card until answered; pre-seed the
@@ -923,9 +924,17 @@ async function registerPartner(
 	await page.fill('#billing_last_name', 'Mustermann');
 	await page.fill('#reg_email', email);
 	await page.fill('#reg_password', PASSWORD);
-	await page.waitForTimeout(3_300);
-	await page.locator('button[name="register"]').click();
-	await page.waitForLoadState('load');
+	await waitForTurnstile(page.locator('form[data-linker-register]'));
+	await Promise.all([
+		page.waitForResponse(
+			(response) =>
+				response.url() === url(REGISTER) &&
+				response.request().method() === 'POST',
+			{ timeout: 120_000 }
+		),
+		page.locator('button[name="register"]').click(),
+	]);
+	await expect(page).toHaveURL(url('/my-account/'), { timeout: 60_000 });
 }
 
 /** The registered account's id, read through WP-CLI, never the UI. */
