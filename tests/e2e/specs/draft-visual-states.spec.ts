@@ -63,7 +63,7 @@ for (const locale of ['en', 'de'] as const) {
 				.click();
 			await page.goto(base + draft);
 			const summary = page.locator('.linker-login-box');
-			const primary = summary.locator('a.button');
+			const primary = summary.locator('button[name="proceed"]');
 			await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)');
 			await expect(summary).toHaveCSS(
 				'background-color',
@@ -72,7 +72,7 @@ for (const locale of ['en', 'de'] as const) {
 			const geometry = await summary.evaluate((node) => {
 				const intro = node.querySelector('p')!.getBoundingClientRect();
 				const action = node
-					.querySelector('a.button')!
+					.querySelector('button[name="proceed"]')!
 					.getBoundingClientRect();
 				const account = node
 					.querySelector('.linker-create-account')!
