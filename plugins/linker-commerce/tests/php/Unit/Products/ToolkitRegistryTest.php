@@ -35,6 +35,8 @@ final class ToolkitRegistryTest extends TestCase {
 			'linker-eu-gewerbespeicher-100-261-kwh-2026-de.pdf' => array( 6027733, 'd2769ebcb06a332cf6b59616d080c4aa7d09f2f2bf4a938e5169c95b6423c15c', 'de-DE' ),
 			'linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf' => array( 1676706, '63e24c4156f03ce5a110e83cc794f5557a6bfeaef0194953a75d4922ee222a39', 'en' ),
 			'linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf' => array( 1704289, '02971ff0de7585ceeabdd5415758e0146e88298d94ac2838c1c672721ee8d150', 'de-DE' ),
+			'linker-eu-enwg-14a-solarspitzengesetz-guide-2026-en.pdf' => array( 2130027, 'cd6eea0e6ce1a9f53bb606ceb286642713d6e1432bcecbe39e60acbe23d5c9f3', 'en' ),
+			'linker-eu-enwg-14a-solarspitzengesetz-leitfaden-2026-de.pdf' => array( 2157794, 'f88c829047379ae76d45b47b7f438d0c4ee98c31e23b0b3fa347aff8100edad1', 'de-DE' ),
 		);
 		$items    = ToolkitRegistry::all();
 		self::assertSame( array_keys( $approved ), array_column( $items, 'filename' ) );
@@ -50,13 +52,13 @@ final class ToolkitRegistryTest extends TestCase {
 			self::assertSame( 'https://linker.test/downloads/engineering-toolkit/' . $name, $asset['url'] );
 			self::assertSame( $asset, ToolkitRegistry::find_by_filename( $name ) );
 		}
-		self::assertCount( 10, ToolkitRegistry::pdfs() );
+		self::assertCount( 12, ToolkitRegistry::pdfs() );
 		foreach ( array( 'en', 'de' ) as $lang ) {
 			$cards = ToolkitRegistry::cards_for_locale( $lang );
-			self::assertSame( array( 'comparison', 'compatibility', 'intake', 'load-profile', 'ci-cabinets', 'zerez-nelev' ), array_column( $cards, 'suite' ) );
+			self::assertSame( array( 'comparison', 'compatibility', 'intake', 'load-profile', 'ci-cabinets', 'zerez-nelev', 'enwg-14a' ), array_column( $cards, 'suite' ) );
 			foreach ( $cards as $card ) {
 				self::assertSame( $lang, $card['lang'] );
-				self::assertSame( in_array( $card['suite'], array( 'ci-cabinets', 'zerez-nelev' ), true ) ? '2026-12' : '2026-11', $card['revision'] );
+				self::assertSame( in_array( $card['suite'], array( 'ci-cabinets', 'zerez-nelev', 'enwg-14a' ), true ) ? '2026-12' : '2026-11', $card['revision'] );
 				self::assertNotSame( $lang, $card['alt_lang'] );
 				self::assertSame( ToolkitRegistry::find_by_filename( $card['alt_filename'] )['url'] ?? null, $card['alt_url'] );
 			}

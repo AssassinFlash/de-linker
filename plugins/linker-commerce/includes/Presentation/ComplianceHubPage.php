@@ -101,9 +101,7 @@ final class ComplianceHubPage {
 			$html .= '<article><strong>' . esc_html( $threshold['metric'] ) . '</strong><h2>' . esc_html( $threshold['label'] ) . '</h2><p>' . esc_html( $threshold['detail'] ) . '</p></article>';
 		}
 		$html .= '</div>';
-		if ( 'zerez-id-nelev-4' === $id ) {
-			$html .= self::zerez_toolkit( $de );
-		}
+		$html .= self::guide_toolkit( $id, $de );
 		if ( $overview ) {
 			$html .= '<section class="lk-ch-topics"><h2>' . esc_html( $de ? 'Leitfäden nach Planungsthema' : 'Guides by project decision' ) . '</h2><div>';
 			foreach ( $cards as $card ) {
@@ -254,33 +252,51 @@ final class ComplianceHubPage {
 		}
 		$html .= '</div></section><section><h2>' . esc_html( $de ? 'Hinterlegte Herstellerunterlagen' : 'Hosted manufacturer documents' ) . '</h2><div class="lk-ch-pdfs">';
 		foreach ( $hub['pdfs'] as $pdf ) {
-			$html .= '<a href="' . esc_url( $pdf['url'] ) . '" target="_blank" rel="noopener"><span>' . esc_html( $pdf['title'] ) . '</span> <small>PDF ↗</small></a>';
+			$title = str_replace( 'Baumusterprüfbescheinigung', 'Baumusterprüf<wbr>bescheinigung', esc_html( $pdf['title'] ) );
+			$html .= '<a href="' . esc_url( $pdf['url'] ) . '" target="_blank" rel="noopener"><span>' . $title . '</span> <small>PDF ↗</small></a>';
 		}
 		return $html . '</div></section>';
 	}
 
 	/**
-	 * Bilingual ZEREZ-ID & NELEV § 4 field guide PDF strip from the registered engineering toolkit.
+	 * Topic-specific 8-page bilingual PDF strip from the registered engineering toolkit.
 	 *
-	 * @param bool $de German page edition.
+	 * @param string $id Topic ID.
+	 * @param bool   $de German page edition.
 	 */
-	private static function zerez_toolkit( bool $de ): string {
-		$primary = ToolkitRegistry::find_by_filename(
-			$de ? 'linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf' : 'linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf'
+	private static function guide_toolkit( string $id, bool $de ): string {
+		$guides = array(
+			'zerez-id-nelev-4'            => array(
+				'section_id' => 'zerez-toolkit-guide',
+				'en_file'    => 'linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf',
+				'de_file'    => 'linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf',
+				'heading_en' => '8-page ZEREZ-ID & NELEV § 4 guide (PDF)',
+				'heading_de' => '8-Seiten-Praxisleitfaden als PDF',
+			),
+			'enwg-14a-solarspitzengesetz' => array(
+				'section_id' => 'enwg-14a-toolkit-guide',
+				'en_file'    => 'linker-eu-enwg-14a-solarspitzengesetz-guide-2026-en.pdf',
+				'de_file'    => 'linker-eu-enwg-14a-solarspitzengesetz-leitfaden-2026-de.pdf',
+				'heading_en' => '8-page EnWG § 14a & Solarspitzengesetz guide (PDF)',
+				'heading_de' => '8-Seiten-Leitfaden § 14a EnWG & Solarspitzengesetz (PDF)',
+			),
 		);
-		$alt     = ToolkitRegistry::find_by_filename(
-			$de ? 'linker-eu-zerez-id-nelev-4-compliance-2026-en.pdf' : 'linker-eu-zerez-id-nelev-4-leitfaden-2026-de.pdf'
-		);
+		if ( ! isset( $guides[ $id ] ) ) {
+			return '';
+		}
+		$guide   = $guides[ $id ];
+		$primary = ToolkitRegistry::find_by_filename( $de ? $guide['de_file'] : $guide['en_file'] );
+		$alt     = ToolkitRegistry::find_by_filename( $de ? $guide['en_file'] : $guide['de_file'] );
 		if ( null === $primary ) {
 			return '';
 		}
-		$heading = $de ? '8-Seiten-Praxisleitfaden als PDF' : '8-page ZEREZ-ID & NELEV § 4 guide (PDF)';
+		$heading = $de ? $guide['heading_de'] : $guide['heading_en'];
 		$summary = (string) $primary['description'];
 		$meta    = $de
 			? 'PDF · 8 Seiten · Rev. ' . (string) $primary['revision'] . ' · ' . (string) $primary['doc_code']
 			: 'PDF · 8 pages · Rev. ' . (string) $primary['revision'] . ' · ' . (string) $primary['doc_code'];
 		$cta     = $de ? '8-Seiten-PDF laden' : 'Download 8-page PDF';
-		$html    = '<section id="zerez-toolkit-guide" class="lk-ch-toolkit" aria-labelledby="lk-ch-toolkit-title">'
+		$html    = '<section id="' . esc_attr( $guide['section_id'] ) . '" class="lk-ch-toolkit" aria-labelledby="lk-ch-toolkit-title">'
 			. '<div class="lk-ch-toolkit-copy"><p class="lk-ch-toolkit-meta">' . esc_html( $meta ) . '</p>'
 			. '<h2 id="lk-ch-toolkit-title">' . esc_html( $heading ) . '</h2><p>' . esc_html( $summary ) . '</p></div>'
 			. '<div class="lk-ch-toolkit-actions">'

@@ -41,7 +41,7 @@ def run_warmer(tmp_path, monkeypatch, *, bad_route=None, discover=True, extra_li
             names = list(main.__globals__["SITEMAPS"]) + ([] if omit_pdf_map else ["pdf"])
             body = "<sitemapindex>" + "".join(f"<sitemap><loc>{SITE}/{n}-sitemap1.xml</loc></sitemap>" for n in names) + "</sitemapindex>"
         elif read_body and route == "/pdf-sitemap1.xml":
-            paths = [f"/downloads/engineering-toolkit/file-{i}.pdf" for i in range(10)] + ["/uploads/a.pdf", "/uploads/b.pdf"]
+            paths = [f"/downloads/engineering-toolkit/file-{i}.pdf" for i in range(12)] + ["/uploads/a.pdf", "/uploads/b.pdf"]
             body = "<urlset>" + "".join(f"<url><loc>{SITE}{path}</loc></url>" for path in paths) + "</urlset>"
         elif read_body and urlsplit(url).path.endswith(".xml"):
             body = f"<urlset><url><loc>{SITE}/blog/</loc></url><url><loc>{SITE}/contact/</loc></url></urlset>"
@@ -95,7 +95,7 @@ def test_reports_a_wrong_destination_or_cache_policy(tmp_path, monkeypatch, rout
     assert report["failed"] == [SITE + route]
 
 
-@pytest.mark.parametrize("limit,expected", [(1, 13), (0, 14)])
+@pytest.mark.parametrize("limit,expected", [(1, 15), (0, 16)])
 def test_document_cache_covers_both_editions_and_oem_sample(tmp_path, monkeypatch, limit, expected):
     report, requests = run_warmer(tmp_path, monkeypatch, pdf_limit=limit)
     assert len(report["sitemaps"]) == 7
