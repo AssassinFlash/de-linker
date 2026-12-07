@@ -2,6 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { seedConsentCookies } from '../lib/consent';
 import { instance, REPO_ROOT, wp } from '../lib/instance';
 
 const PRODUCT = 3573;
@@ -24,6 +25,9 @@ function eventStream(events: StreamEvent[]): string {
 
 test.use({ reducedMotion: 'reduce' });
 test.describe.configure({ timeout: 50_000 });
+test.beforeEach(async ({ context }) => {
+	await seedConsentCookies(context);
+});
 
 for (const locale of ['en', 'de'] as const) {
 	for (const width of [1440, 390]) {
@@ -212,12 +216,9 @@ for (const locale of ['en', 'de'] as const) {
 						})
 				);
 				await page.goto(
-					`${instance().url}${surface === 'hero' ? (german ? '/de/' : '/') : surface === 'dock' ? (german ? '/de/produkte/' : '/products/') : german ? '/de/genie/' : '/genie/'}`
+					`${instance().url}${surface === 'hero' ? (german ? '/de/' : '/') : surface === 'dock' ? (german ? '/de/produkte/' : '/products/') : german ? '/de/genie/' : '/genie/'}`,
+					{ waitUntil: 'domcontentloaded' }
 				);
-				const reject = page.getByRole('button', {
-					name: /^(Reject all|Alle ablehnen)$/,
-				});
-				if (await reject.isVisible()) await reject.click();
 				async function currentApp() {
 					if (surface === 'hero') {
 						await page.locator('.hero-prompt').focus();
@@ -444,7 +445,7 @@ for (const locale of ['en', 'de'] as const) {
 					),
 				});
 				expect(turns).toBe(1);
-				await page.reload();
+				await page.reload({ waitUntil: 'domcontentloaded' });
 				const restoredApp = await currentApp();
 				await expect(
 					restoredApp.locator('.linker-genie-app__document')
