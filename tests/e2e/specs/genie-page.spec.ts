@@ -22,6 +22,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 import { instance, loginLink } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
+import { sendDockTurn } from '../lib/genie';
 
 type Lang = 'en' | 'de';
 type Kind =
@@ -54,7 +55,7 @@ const PAGES: Record<Lang, Record<Kind, Visit>> = {
 			path: '/product/saj-h2-10k-t3/',
 			named: /SAJ H2-10K-T3/,
 			question: 'How many MPPTs does this one have?',
-			answer: /MPPT/,
+			answer: /\b3\s+(?:independent\s+)?MPPTs?\b/i,
 		},
 		category: {
 			path: '/product-category/inverters/',
@@ -101,7 +102,7 @@ const PAGES: Record<Lang, Record<Kind, Visit>> = {
 			path: '/de/produkt/saj-h2-10k-t3/',
 			named: /SAJ H2-10K-T3/,
 			question: 'Wie viele MPPT hat dieses Gerät?',
-			answer: /MPPT/,
+			answer: /\b3\s+(?:unabhängige\s+)?(?:MPP-Tracker|MPPTs?)\b/i,
 		},
 		category: {
 			path: '/de/produkt-kategorie/wechselrichter/',
@@ -188,15 +189,18 @@ async function openDock(page: Page): Promise<void> {
 
 /** Asks one question and waits until its answer has replaced the placeholder. */
 async function ask(page: Page, question: string): Promise<string> {
-	const answers = page.locator(
-		'.linker-genie-app__message--assistant .linker-genie-message-body'
-	);
-	const before = await answers.count();
 	await page.fill('#linker-genie-input', question);
-	await page.locator('.linker-genie-app__send').click();
-	await expect(answers).toHaveCount(before + 1, { timeout: 180_000 });
-	await expect(page.locator('.linker-genie-wait')).toHaveCount(0);
-	return answers.last().innerText();
+	await sendDockTurn(page);
+	const thread = page.locator('.linker-genie-app__thread:visible');
+	await expect(
+		thread.locator('.linker-genie-app__message--user:nth-last-child(2)')
+	).toHaveText(question);
+	const reply = thread
+		.locator('.linker-genie-app__message--assistant:last-child')
+		.getByTestId('reply-reveal');
+	await expect(reply).toBeVisible();
+	await expect(reply).not.toHaveAttribute('aria-hidden', 'true');
+	return reply.innerText();
 }
 
 /**
@@ -268,6 +272,15 @@ for (const lang of ['en', 'de'] as const) {
 				}
 				const answer = await ask(page, visit.question);
 				expect(answer).toMatch(visit.answer);
+				if (kind === 'product') {
+					const source = page.locator(
+						'.linker-genie-app__message--assistant:last-child .linker-genie-app__document'
+					);
+					await expect(source).toHaveAttribute(
+						'href',
+						/\/H2-10-30K-T2T3-datasheet-EN-BEU\.pdf#page=2$/i
+					);
+				}
 				await shot(page, `${lang}-1440-${kind}-answered`);
 			});
 		});
