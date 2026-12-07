@@ -27,8 +27,8 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Internal dependencies
  */
+import { startSolarProject } from '../lib/configurator-site';
 import { seedConsentCookies } from '../lib/consent';
-import { instance } from '../lib/instance';
 
 test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
@@ -40,8 +40,6 @@ type Lang = 'en' | 'de';
 const CONTRACT = {
 	en: {
 		configurator: '/solution-configurator/',
-		newProject: 'New project',
-		create: 'Continue with solar',
 		product: 'Solution Configurator',
 		owner: 'by Linker',
 		summary: 'About this tool',
@@ -73,8 +71,6 @@ const CONTRACT = {
 	},
 	de: {
 		configurator: '/de/loesungskonfigurator/',
-		newProject: 'Neues Projekt',
-		create: 'Weiter zur PV-Anlage',
 		product: 'Lösungskonfigurator',
 		owner: 'von Linker',
 		summary: 'Über dieses Werkzeug',
@@ -116,22 +112,10 @@ const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 /** A saved project, created through the interface, with the identity below it. */
 async function savedProject(page: Page, lang: Lang): Promise<void> {
-	const words = CONTRACT[lang];
-	await page.goto(instance().url + words.configurator, {
-		waitUntil: 'networkidle',
-	});
-	const form = page.getByRole('form', { name: words.newProject });
-	await form
-		.locator('input[name="project_title"]')
-		.fill(`Identity ${lang} e2e`);
-	await form.getByRole('button', { name: words.create }).click();
-	await expect(page).toHaveURL(/project=[a-f0-9]{32}/, { timeout: 60_000 });
-	// The save-state line is the hydrated editor's own chrome.
+	await startSolarProject(page, lang, `Identity ${lang} e2e`);
 	await expect(
 		page.locator('.sc-project-heading').getByRole('status')
-	).toBeVisible({
-		timeout: 30_000,
-	});
+	).toBeVisible({ timeout: 30_000 });
 }
 
 /** Expands the disclosure the way a customer does. */
