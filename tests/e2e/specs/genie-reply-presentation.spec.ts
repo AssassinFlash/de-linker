@@ -5,6 +5,38 @@ import { join } from 'node:path';
 import { instance, REPO_ROOT } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
 
+function coveredAnswerText(button: Element): string | null {
+	const bounds = button.getBoundingClientRect();
+	const reader = button.closest('.linker-genie-reading')!;
+	const range = document.createRange();
+	for (const message of reader.querySelectorAll(
+		'.linker-genie-message-body'
+	)) {
+		const words = document.createTreeWalker(message, NodeFilter.SHOW_TEXT);
+		while (words.nextNode()) {
+			const node = words.currentNode;
+			const text = node.textContent ?? '';
+			for (let i = 0; i < text.length; i++) {
+				if (!text[i]!.trim()) continue;
+				range.setStart(node, i);
+				range.setEnd(node, i + 1);
+				const glyph = range.getBoundingClientRect();
+				const x = glyph.x + glyph.width / 2;
+				const y = glyph.y + glyph.height / 2;
+				if (
+					x >= bounds.left &&
+					x < bounds.right &&
+					y >= bounds.top &&
+					y < bounds.bottom &&
+					button.contains(document.elementFromPoint(x, y))
+				)
+					return text;
+			}
+		}
+	}
+	return null;
+}
+
 const releases = new WeakMap<Page, () => void>();
 test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
@@ -54,7 +86,7 @@ for (const locale of ['en', 'de'] as const) {
 					messages: Array<{ role: string; content: string }>;
 				} = { messages: [] };
 				await page.route(
-					'**/wp-json/linker-ai/v1/genie/conversation',
+					/\/wp-json\/linker-ai\/v1\/genie\/conversation\?/,
 					(route) => route.fulfill({ json: { messages: [] } })
 				);
 				await page.route(
@@ -86,14 +118,7 @@ for (const locale of ['en', 'de'] as const) {
 								: '/products/')
 				);
 				if (surface === 'dock')
-					await page
-						.locator(
-							width === 390
-								? '.product-mobile-actions .linker-genie-chip'
-								: '.linker-genie-open'
-						)
-						.first()
-						.click();
+					await page.locator('.linker-genie-chip:visible').click();
 				const composer = page.locator('.linker-genie-app__input');
 				await composer.fill(
 					german ? 'Welche Produkte passen?' : 'Which products fit?'
@@ -156,15 +181,29 @@ for (const locale of ['en', 'de'] as const) {
 				const transcript = page.locator(
 					'.linker-genie-app__transcript'
 				);
-				await expect
-					.poll(() =>
-						transcript.evaluate(
-							(el) =>
-								el.scrollHeight - el.clientHeight - el.scrollTop
-						)
-					)
-					.toBeGreaterThan(48);
+				const remaining = () =>
+					transcript.evaluate(
+						(el) => el.scrollHeight - el.clientHeight - el.scrollTop
+					);
+				const finalLine = page
+					.locator('.linker-genie-message-body p')
+					.last();
+				const linePosition = () =>
+					finalLine.evaluate((el) => {
+						const reader = el.closest(
+							'.linker-genie-app__transcript'
+						)!;
+						return (
+							el.getBoundingClientRect().top -
+							reader.getBoundingClientRect().top +
+							reader.scrollTop
+						);
+					});
+				await expect.poll(remaining).toBeGreaterThan(48);
 				await transcript.focus();
+				await transcript.press('End');
+				await expect.poll(remaining).toBeLessThan(2);
+				const initialLinePosition = await linePosition();
 				await transcript.press('Home');
 				const jump = page.getByRole('button', {
 					name: german ? 'Zur neuesten Nachricht' : 'Jump to latest',
@@ -176,9 +215,22 @@ for (const locale of ['en', 'de'] as const) {
 				const composerBox = await page
 					.locator('.linker-genie-app__composer')
 					.boundingBox();
-				expect(jumpBox!.y).toBeGreaterThanOrEqual(
-					readingBox!.y + readingBox!.height
-				);
+				await expect(transcript).toHaveJSProperty('scrollTop', 0);
+				await transcript.hover();
+				await page.mouse.wheel(0, 20);
+				await expect
+					.poll(() => transcript.evaluate((el) => el.scrollTop))
+					.toBeGreaterThanOrEqual(19);
+				expect(
+					await jump.evaluate(coveredAnswerText),
+					'the jump button leaves the answer text readable'
+				).toBeNull();
+				if (width === 1440) {
+					expect(await linePosition()).toBeCloseTo(
+						initialLinePosition,
+						0
+					);
+				}
 				expect(jumpBox!.y + jumpBox!.height).toBeLessThanOrEqual(
 					composerBox!.y
 				);
@@ -197,14 +249,13 @@ for (const locale of ['en', 'de'] as const) {
 							: 'Jump to latest',
 					})
 					.click();
-				await expect
-					.poll(() =>
-						transcript.evaluate(
-							(el) =>
-								el.scrollHeight - el.clientHeight - el.scrollTop
-						)
-					)
-					.toBeLessThan(2);
+				await expect.poll(remaining).toBeLessThan(2);
+				if (width === 1440) {
+					expect(await linePosition()).toBeCloseTo(
+						initialLinePosition,
+						0
+					);
+				}
 				const choices = page.getByRole('group', {
 					name: german ? 'Antwort auswählen' : 'Reply with an option',
 				});
@@ -220,9 +271,6 @@ for (const locale of ['en', 'de'] as const) {
 				await expect(
 					choices.locator('.linker-genie-ask-send')
 				).toHaveText(german ? ['Senden', 'Senden'] : ['Send', 'Send']);
-				const finalLine = page
-					.locator('.linker-genie-message-body p')
-					.last();
 				// A narrow dock ends with the taller choice panel. The final prose
 				// line and the final controls must each be fully reachable by native
 				// scrolling; they need not occupy the small viewport simultaneously.
@@ -268,8 +316,9 @@ test('reduced-motion: waiting stays static and a received answer appears immedia
 }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.setViewportSize({ width: 390, height: 900 });
-	await page.route('**/wp-json/linker-ai/v1/genie/conversation', (route) =>
-		route.fulfill({ json: { messages: [] } })
+	await page.route(
+		/\/wp-json\/linker-ai\/v1\/genie\/conversation\?/,
+		(route) => route.fulfill({ json: { messages: [] } })
 	);
 	await page.route('**/wp-json/linker-ai/v1/genie/conversations', (route) =>
 		route.fulfill({ json: { conversations: [] } })
