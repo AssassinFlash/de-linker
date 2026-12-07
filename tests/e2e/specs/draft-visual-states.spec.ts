@@ -1,7 +1,9 @@
 /** Filled drafts must inherit the same usable actions as the empty state. */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { join } from 'node:path';
-import { instance, loginLink, REPO_ROOT, wp } from '../lib/instance';
+import { seedConsentCookies } from '../lib/consent';
+import { instance, REPO_ROOT, wp } from '../lib/instance';
+import { signIn } from '../lib/issued-quotation';
 
 test.setTimeout(60_000);
 
@@ -42,6 +44,7 @@ for (const locale of ['en', 'de'] as const) {
 	for (const width of [1440, 390]) {
 		test(`${locale} ${width}: filled draft actions, quantity and inquiry entry`, async ({
 			page,
+			browser,
 		}) => {
 			await page.setViewportSize({ width, height: 900 });
 			const base = instance().url;
@@ -119,19 +122,67 @@ for (const locale of ['en', 'de'] as const) {
 				.locator('.linker-login-box .linker-create-account')
 				.click();
 			await expect(page).toHaveURL(/\/(?:register|registrieren)\/$/);
-			// Existing local staff has approved price access; no account is created.
 			const fixture = join(
 				REPO_ROOT,
 				'tests/e2e/fixtures/draft-staff-session.php'
 			);
-			wp(['eval-file', fixture, 'snapshot']);
+			const staff = JSON.parse(wp(['eval-file', fixture, 'create'])) as {
+				id: number;
+				email: string;
+				password: string;
+			};
+			async function signInToAccount(target: Page) {
+				await target.goto(
+					base +
+						(locale === 'en' ? '/my-account/' : '/de/mein-konto/'),
+					{ waitUntil: 'domcontentloaded' }
+				);
+				await signIn(target, staff.email, staff.password);
+				await expect
+					.poll(async () =>
+						(await target.context().cookies()).some((cookie) =>
+							cookie.name.startsWith('wordpress_logged_in_')
+						)
+					)
+					.toBe(true);
+			}
 			try {
-				await page.goto(loginLink(instance().name, '857558227@qq.com'));
+				// A returning partner already has a different product in their saved draft.
+				const saved = await browser.newContext();
+				try {
+					await seedConsentCookies(saved);
+					const previous = await saved.newPage();
+					await signInToAccount(previous);
+					await previous.goto(
+						base +
+							(locale === 'en'
+								? '/product/saj-h2-10k-t3/'
+								: '/de/produkt/saj-h2-10k-t3/')
+					);
+					await previous
+						.locator('a[href*="add-to-cart="]:visible')
+						.first()
+						.click();
+					await expect(
+						previous
+							.locator('.cart_item')
+							.filter({ hasText: 'SAJ H2-10K-T3' })
+					).toBeVisible();
+				} finally {
+					await saved.close();
+				}
+				await signInToAccount(page);
 				await page.goto(base + draft);
 				await expect(page.locator('.linker-login-box')).toHaveCount(0);
+				await expect(
+					page
+						.locator('.cart_item')
+						.filter({ hasText: 'SAJ H2-10K-T3' })
+				).toBeVisible();
 				const priced = page
 					.locator('.cart_item')
 					.filter({ hasText: 'SAJ BU2-5.0-HV1' });
+				await expect(priced.locator('input.qty')).toHaveValue('2');
 				await expect(
 					priced.locator('.product-price .woocommerce-Price-amount')
 				).toBeVisible();
@@ -139,7 +190,7 @@ for (const locale of ['en', 'de'] as const) {
 				try {
 					await page.goto('about:blank');
 				} finally {
-					wp(['eval-file', fixture, 'restore']);
+					wp(['eval-file', fixture, 'remove', String(staff.id)]);
 				}
 			}
 		});
