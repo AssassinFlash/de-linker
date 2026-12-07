@@ -27,17 +27,38 @@ import {
 	type ResidentialResult,
 	type RoofResult,
 } from '../lib/engine';
-import { instance } from '../lib/instance';
 
 const PLZ = '80538';
+const MUNICH = { plz: PLZ, country: 'DE' };
+const RESIDENTIAL = {
+	...MUNICH,
+	annual_kwh: 5000,
+	pv_kwp: 10,
+	phase: 3,
+	module: {
+		pmax_w: 460,
+		voc_v: 52,
+		vmpp_v: 45,
+		isc_a: 10.8,
+		impp_a: 10.2,
+		beta_voc_pct_per_c: -0.24,
+		max_series_fuse_a: 25,
+	},
+};
+const MUNICH_ROOF = {
+	...MUNICH,
+	location: TRIFTSTRASSE_5,
+	module: {
+		pmax_w: RESIDENTIAL.module.pmax_w,
+		length_m: 1.76,
+		width_m: 1.13,
+	},
+};
 
 function design(fields: Record<string, unknown>): Promise<ResidentialResult> {
 	return enginePost<ResidentialResult>('/design/residential', {
+		...RESIDENTIAL,
 		locale: 'en',
-		plz: PLZ,
-		annual_kwh: 5000,
-		pv_kwp: 10,
-		phase: 3,
 		...fields,
 	});
 }
@@ -77,16 +98,7 @@ test.describe('Solution Configurator', () => {
 	}
 
 	test('the German design answers with German labels on the same contract', async () => {
-		const result = await enginePost<ResidentialResult>(
-			'/design/residential',
-			{
-				locale: 'de',
-				plz: PLZ,
-				annual_kwh: 5000,
-				pv_kwp: 10,
-				phase: 3,
-			}
-		);
+		const result = await design({ locale: 'de' });
 		expect(result.status).toBe('solution');
 		expect(result.selected, 'a system is selected').not.toBeNull();
 		const labels = result
@@ -308,8 +320,7 @@ test.describe('Solution Configurator', () => {
 
 	test('roof step: a real Munich address yields an outline and a module count', async () => {
 		const outline = await enginePost<RoofResult>('/roof/outline', {
-			plz: PLZ,
-			location: TRIFTSTRASSE_5,
+			...MUNICH_ROOF,
 			locale: 'en',
 		});
 		expect(outline.found).toBe(true);
@@ -337,10 +348,10 @@ test.describe('Solution Configurator', () => {
 		// The PLZ's own centre is not on a building: the step must say so
 		// rather than invent a roof.
 		const place = await engineGet<{ latitude: number; longitude: number }>(
-			`/geo/plz/${PLZ}`
+			`/geo/plz/${PLZ}?country=${MUNICH.country}`
 		);
 		const beside = await enginePost<RoofResult>('/roof/outline', {
-			plz: PLZ,
+			...MUNICH_ROOF,
 			location: { latitude: place.latitude, longitude: place.longitude },
 			locale: 'en',
 		});
@@ -349,16 +360,14 @@ test.describe('Solution Configurator', () => {
 
 	test('the German roof step answers in German on the same geometry', async () => {
 		const outline = await enginePost<RoofResult>('/roof/outline', {
-			plz: PLZ,
-			location: TRIFTSTRASSE_5,
+			...MUNICH_ROOF,
 			locale: 'de',
 		});
 		expect(outline.found).toBe(true);
 		expect(outline.modules, 'the same roof carries the same count').toBe(
 			(
 				await enginePost<RoofResult>('/roof/outline', {
-					plz: PLZ,
-					location: TRIFTSTRASSE_5,
+					...MUNICH_ROOF,
 					locale: 'en',
 				})
 			).modules
@@ -375,27 +384,16 @@ test.describe('Solution Configurator', () => {
 		for (const locale of ['en', 'de']) {
 			// The report is tied to a confirmed selection: design first and
 			// carry the selection fingerprint into the report request.
+			const input = { ...RESIDENTIAL, locale };
 			const design = await enginePost<ResidentialResult>(
 				'/design/residential',
-				{
-					locale,
-					plz: PLZ,
-					annual_kwh: 5000,
-					pv_kwp: 10,
-					phase: 3,
-				}
+				input
 			);
 			const response = await engineFetch('/report/pdf', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
-					input: {
-						locale,
-						plz: PLZ,
-						annual_kwh: 5000,
-						pv_kwp: 10,
-						phase: 3,
-					},
+					input,
 					selection_fingerprint: design.selection_fingerprint,
 				}),
 			});
