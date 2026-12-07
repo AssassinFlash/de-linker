@@ -61,9 +61,10 @@ function ensureBccConfigured(): void {
 async function openInquiries(page: Page, locale: Locale): Promise<number> {
 	await page.goto(url(PAGES[locale].account));
 	await page
-		.getByRole('link', { name: PAGES[locale].inquiries })
-		.first()
-		.click();
+		.locator('.linker-account-nav')
+		.getByRole('link', { name: PAGES[locale].inquiries, exact: true })
+		.click({ timeout: 15_000 });
+	await expect(page).toHaveURL(url(PAGES[locale].inquiryList));
 	// The endpoint is Woo's view-order, which this site names "inquiry"
 	// (EN) and "anfrage" (DE).
 	const link = page
@@ -225,7 +226,8 @@ const PAGES = {
 		request: '/proforma-request/',
 		priceNote: /sign in for partner pricing/i,
 		draftButton: /add to solution draft/i,
-		inquiries: /inquiries/i,
+		inquiries: 'Inquiries',
+		inquiryList: '/my-account/inquiries/',
 	},
 	de: {
 		account: '/de/mein-konto/',
@@ -235,7 +237,8 @@ const PAGES = {
 		request: '/de/proforma-anfrage/',
 		priceNote: /Preise nach Anmeldung/i,
 		draftButton: /Zum Lösungsentwurf/i,
-		inquiries: /Anfragen/i,
+		inquiries: 'Anfragen',
+		inquiryList: '/de/mein-konto/anfragen/',
 	},
 } as const;
 
@@ -455,11 +458,8 @@ test.describe('the commercial chain', () => {
 			// date, amount and View — ticket #184's compact row).
 			await openInquiries(page, locale);
 			await page
-				.locator(
-					'a[href*="/inquiry/"], a[href*="/anfrage/"], a[href*="view-order/"]'
-				)
-				.first()
-				.click();
+				.locator(`.linker-account-row[data-inquiry="${orderId}"]`)
+				.click({ timeout: 15_000 });
 			const download = page.locator('[data-action="quotation"]').first();
 			await expect(
 				download,
