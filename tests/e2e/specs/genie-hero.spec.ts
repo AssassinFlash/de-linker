@@ -509,7 +509,11 @@ for (const lang of LANGS) {
 				page = await fresh(browser, lang, viewport);
 				await page.click('[data-linker-assistant-open="nameplate"]');
 				await unfolded(page);
-				await sendAttachment(page, PHOTO_UNREADABLE, 'hero-nameplate-unreadable.jpg');
+				await sendAttachment(
+					page,
+					PHOTO_UNREADABLE,
+					'hero-nameplate-unreadable.jpg'
+				);
 				await expect(
 					page.locator('.linker-genie-attachment')
 				).toBeVisible({ timeout: 240_000 });

@@ -37,9 +37,11 @@ for (const locale of ['en', 'de'] as const) {
 					async (reply) => {
 						if (
 							reply.request().method() !== 'GET' ||
-							!reply.url().startsWith(
-								base + '/wp-json/linker-ai/v1/genie/turn/'
-							)
+							!reply
+								.url()
+								.startsWith(
+									base + '/wp-json/linker-ai/v1/genie/turn/'
+								)
 						) {
 							return false;
 						}

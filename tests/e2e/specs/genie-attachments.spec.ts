@@ -254,10 +254,15 @@ for (const lang of ['en', 'de'] as Lang[]) {
 			await picker.setInputFiles(BLANK_MODEL);
 			await send(page);
 			const reading = page.locator('.linker-genie-attachment');
-			await expect(reading.locator('.linker-genie-attachment__status'))
-				.toHaveText(words.unreadable, { timeout: 30_000 });
-			await expect(page.locator('.linker-genie-app__panel .linker-card')).toHaveCount(0);
-			const enterModel = reading.getByRole('button', { name: words.typeModel });
+			await expect(
+				reading.locator('.linker-genie-attachment__status')
+			).toHaveText(words.unreadable, { timeout: 30_000 });
+			await expect(
+				page.locator('.linker-genie-app__panel .linker-card')
+			).toHaveCount(0);
+			const enterModel = reading.getByRole('button', {
+				name: words.typeModel,
+			});
 			await expect(enterModel).toBeVisible();
 			await shot(page, `${tag}-6-nameplate-unreadable`);
 			await enterModel.click();
