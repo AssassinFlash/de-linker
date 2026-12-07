@@ -23,7 +23,15 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from linker_genie import attachments, knowledge, page, planning, solution, timing
+from linker_genie import (
+    attachments,
+    knowledge,
+    page,
+    planning,
+    solution,
+    timing,
+    upload_answer,
+)
 from linker_genie.abilities import ABILITY_NAMES, Abilities, AbilityError
 from linker_genie.conversation import customer_messages, last_customer_message
 from linker_genie.embedding import EmbeddingError
@@ -344,16 +352,28 @@ def make_generate(
             "openai_reasoning_effort": "low",
         }
         chosen_model: Any = model or build_model()
-        agent: Agent[None, TurnOutput] = Agent(
+        table = (
+            upload_answer.UploadTable.read(prepared.attachments[0])
+            if prepared and prepared.route.name == "upload"
+            else None
+        )
+        agent: Agent[None, TurnOutput | upload_answer.UploadSelection] = Agent(
             chosen_model,
-            output_type=TurnOutput,
-            instructions=instructions(expected),
+            output_type=upload_answer.UploadSelection if table else TurnOutput,
+            instructions=upload_answer.INSTRUCTIONS
+            if table
+            else instructions(expected),
             tools=tools,
             model_settings=settings,
             retries={"output": 1, "tools": TOOL_RETRIES},
         )
         try:
-            result = agent.run_sync(_user_prompt(request, retry_reason, prepared))
+            prompt = (
+                table.prompt(last_customer_message(request))
+                if table
+                else _user_prompt(request, retry_reason, prepared)
+            )
+            result = agent.run_sync(prompt)
         except Exception as error:
             # The SDK wraps transport failures. Budget refusal must remain an
             # explicit refusal, rather than a generated degraded answer.
@@ -366,6 +386,9 @@ def make_generate(
                 cause = cause.__cause__
             raise
         output = result.output
+        if isinstance(output, upload_answer.UploadSelection):
+            assert table is not None
+            return table.answer(output, expected), budget.facts()
         if not isinstance(output, TurnOutput):
             output = TurnOutput.model_validate(output)
         return output, budget.facts()

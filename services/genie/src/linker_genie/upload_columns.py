@@ -13,6 +13,7 @@ import pypdfium2.raw as raw
 from PIL import Image, ImageChops
 
 from linker_genie.imaging import TARGET_PIXELS
+from linker_genie.pdfwork import active_unclipped
 from linker_genie.source_models import model_pattern
 from linker_genie.table_projection import row_text_is_safe
 
@@ -44,17 +45,6 @@ def _intersects(a: Box, b: Box) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-def _ordinary(obj: Any) -> bool:
-    active = ctypes.c_int()
-    clip = raw.FPDFPageObj_GetClipPath(obj.raw)
-    return bool(
-        raw.FPDFPageObj_GetIsActive(obj.raw, ctypes.byref(active))
-        and active.value
-        and clip
-        and raw.FPDFClipPath_CountPaths(clip) == -1
-    )
-
-
 def _rules(
     page: Any,
 ) -> tuple[dict[Span, set[float]], list[tuple[float, float, float]], list[Any]]:
@@ -65,7 +55,7 @@ def _rules(
     for obj in page.get_objects(filter=[raw.FPDF_PAGEOBJ_PATH], max_depth=1):
         fill, stroke = ctypes.c_int(), ctypes.c_int()
         if not (
-            _ordinary(obj)
+            active_unclipped(obj.raw)
             and raw.FPDFPath_GetDrawMode(
                 obj.raw, ctypes.byref(fill), ctypes.byref(stroke)
             )
@@ -196,6 +186,14 @@ def _visible(
     return seen == objects.keys()
 
 
+def _model_label(value: str) -> bool:
+    return bool(
+        re.fullmatch(r"[A-Za-z0-9][\w./–-]*", value)
+        and re.search(r"\d", value)
+        and re.search(r"[A-Za-z]", value)
+    )
+
+
 def _table(
     fields: list[Field],
     left: float,
@@ -215,10 +213,7 @@ def _table(
         return None
     labels = [f.text for f in headings[1:]]
     if len({label.casefold() for label in labels}) != len(labels) or not all(
-        re.fullmatch(r"[A-Za-z0-9][\w./–-]*", label)
-        and re.search(r"\d", label)
-        and re.search(r"[A-Za-z]", label)
-        for label in labels
+        _model_label(label) for label in labels
     ):
         return None
     target = next(
@@ -242,11 +237,20 @@ def _table(
         if data is None:
             break
         cuts, cells = data
+        if not all(any(abs(cut - base) <= JOIN for base in axis) for cut in cuts):
+            break
         if len(cells[0]) != 1:
+            if any(cells[1:]):
+                continue
             break
         label = cells[0][0]
+        if label.text.casefold() in {"model", "modell"} or (
+            len(cells) >= 3
+            and all(len(cell) == 1 and _model_label(cell[0].text) for cell in cells[1:])
+        ):
+            break
         if not any(cells[1:]):
-            if not re.fullmatch(r"[^\W\d_][^\d|*†‡[\]]{0,79}", label.text):
+            if not re.fullmatch(r"[^\W\d_][^\d|*†‡]{0,79}", label.text):
                 break
             section = label
             continue
@@ -259,7 +263,9 @@ def _table(
                 for cell in cells[1:]
             )
         ):
-            break
+            # A shared or qualified value belongs to no individual model.
+            # A later row can resume only on the same physical header axis.
+            continue
         value = cells[target][0]
         context = " ".join((section.text if section else "", label.text, value.text))
         if not row_text_is_safe(context, model.casefold(), labels):
@@ -284,7 +290,7 @@ def project(page: Any, textpage: Any, model: str) -> list[str]:
         for obj in page.get_objects(
             filter=[raw.FPDF_PAGEOBJ_TEXT], max_depth=1, textpage=textpage
         )
-        if _ordinary(obj)
+        if active_unclipped(obj.raw)
         and raw.FPDFTextObj_GetTextRenderMode(obj.raw) in (0, 1, 2)
         and _inside(obj.get_bounds(), crop)
     ]

@@ -120,6 +120,23 @@ def convert(
         raise PdfRefused("pdf_failed") from error
 
 
+def active_unclipped(obj: Any) -> bool:
+    """An active native PDFium object without an explicit clipping path."""
+    import ctypes
+
+    import pypdfium2.raw as raw
+
+    active = ctypes.c_int()
+    clip = raw.FPDFPageObj_GetClipPath(obj)
+    # PDFium reports -1 for an uninitialized (empty) clip path.
+    return bool(
+        raw.FPDFPageObj_GetIsActive(obj, ctypes.byref(active))
+        and active.value
+        and clip
+        and raw.FPDFClipPath_CountPaths(clip) == -1
+    )
+
+
 def rows(textpage: Any) -> str:
     """A page's text layer as rows: each line's cells left to right, " | " between.
 

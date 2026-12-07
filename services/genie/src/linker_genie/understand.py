@@ -22,7 +22,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from linker_genie import (
     attachments,
@@ -83,10 +83,27 @@ _PAIRING_ASK = re.compile(
 
 _UPLOAD_REFERENCE = re.compile(
     r"\b(?:this|my|uploaded|attached)\s+(?:data\s?sheet|document|file|pdf)\b"
-    r"|\b(?:diese[msrn]?|mein(?:e[msrn]?)?|hochgeladen\w*|angehängt\w*|beigefügt\w*)"
-    r"\s+(?:datenblatt|dokument|datei|pdf)\b",
+    r"|\b(?:(?:the|my|this)\s+attachment|(?:the\s+)?(?:data\s?sheet|document|file|pdf)\s+(?:I|we)\s+(?:just\s+)?(?:uploaded|attached))\b"
+    r"|\b(?:diese[msrn]?|mein(?:e[msrn]?)?|hochgeladen\w*|angehängt\w*|beigefügt\w*)\s+(?:datenblatt(?:s|es)?|dokument|datei|pdf)\b"
+    r"|\b(?:laut|im|dem|meinem|diesem)\s+anhang\b",
     re.IGNORECASE,
 )
+_EXCLUDED_SOURCE = re.compile(
+    r"\b(?:instead\s+of|rather\s+than|anstelle(?:\s+von)?|statt)\s*$", re.IGNORECASE
+)
+
+
+def _upload_reference(message: str) -> Literal["selected", "excluded"] | None:
+    choice: Literal["excluded"] | None = None
+    for ref in _UPLOAD_REFERENCE.finditer(message):
+        if not _EXCLUDED_SOURCE.search(message[: ref.start()]):
+            return "selected"
+        choice = "excluded"
+    return choice
+
+
+def _scoped_pdf(item: AttachmentReading) -> bool:
+    return item.kind == "document" and item.pages is not None and bool(item.model)
 
 
 class Reader(Protocol):
@@ -225,17 +242,32 @@ class Understander:
                         model=_requested_model(message, typed_statuses, vocabulary),
                     )
                 ]
+        reference = _upload_reference(message)
         if self._publication and request.readings:
-            # Empty documents retained by the proxy reserve their IDs but supply no facts.
-            request = request.model_copy(
-                update={
-                    "readings": [
-                        item
-                        for item in request.readings
-                        if _reading_applies(item, message, typed_statuses)
-                    ]
-                }
-            )
+            previous = [
+                item
+                for item in request.readings
+                if _reading_applies(item, message, typed_statuses)
+            ]
+            if reference == "selected":
+                if len(fresh) == 1 and _scoped_pdf(fresh[0]):
+                    # The new ID already follows the kept files. Only this upload
+                    # contributes facts when a customer supplies a new revision.
+                    previous = []
+                elif (
+                    not fresh
+                    and previous
+                    and all(
+                        _scoped_pdf(item) and item.model == previous[-1].model
+                        for item in previous
+                    )
+                ):
+                    previous = previous[-1:]
+            request = request.model_copy(update={"readings": previous})
+        files = fresh or request.readings
+        file_question = (
+            reference == "selected" and len(files) == 1 and _scoped_pdf(files[0])
+        )
         plate = _first_nameplate(fresh, vocabulary)
         source = (
             None
@@ -474,22 +506,11 @@ class Understander:
                     no_handoff=True,
                     reasons=("verified saved material explanation",),
                 )
-        files = fresh or request.readings
-        if (
-            route.name in {"documents", "products"}
-            and len(files) == 1
-            and files[0].kind == "document"
-            and files[0].pages is not None
-            and files[0].model
-            and _UPLOAD_REFERENCE.search(message)
-        ):
+        if file_question and route.name in {"documents", "products"}:
             route = Route(
                 "upload",
                 no_cards=True,
                 no_handoff=True,
-                hint="Answer from the named model's verified cells in the uploaded file. "
-                "Use the attachment's figure and its unit. If the requested property "
-                "is absent, explain that the uploaded file does not establish it.",
                 reasons=("customer asks about the verified upload",),
             )
         log.update(route.as_log())
@@ -548,9 +569,12 @@ class Understander:
             for item in request.readings
             if not (item.kind == "list" and item.pages is not None)
         ]
+        supplied = [*historical, *fresh]
+        if reference == "excluded":
+            supplied = [item for item in supplied if not _scoped_pdf(item)]
         _add_readings(
             prepared,
-            [*historical, *fresh],
+            supplied,
             fresh,
             plate,
             vocabulary,

@@ -56,11 +56,14 @@ def _turn(
 
 
 @pytest.mark.parametrize(
-    ("model", "value", "neighbor"),
-    [("H2-10K-T3", "20000", "24000"), ("H2-12K-T3", "24000", "20000")],
+    ("model", "value", "neighbor", "ac_power"),
+    [
+        ("H2-10K-T3", "20000", "24000", "10000"),
+        ("H2-12K-T3", "24000", "20000", "12000"),
+    ],
 )
 def test_named_published_model_gets_its_own_uploaded_datasheet_column(
-    vocabulary: Vocabulary, model: str, value: str, neighbor: str
+    vocabulary: Vocabulary, model: str, value: str, neighbor: str, ac_power: str
 ) -> None:
     result = _turn(
         vocabulary, QUESTION.replace("H2-10K-T3", model), pdf=DATASHEET.read_bytes()
@@ -69,6 +72,8 @@ def test_named_published_model_gets_its_own_uploaded_datasheet_column(
     assert reading.model == model
     assert reading.text.startswith(f"--- page 2 ---\n| MODEL | {model} |")
     assert f"| Max. PV Array Power [Wp]@STC | {value} |" in reading.text
+    assert "| AC Output [On-grid] | |" in reading.text
+    assert f"| Rated AC Power [W] | {ac_power} |" in reading.text
     assert value + " Wp" in {fact.value for fact in result.facts.facts.values()}
     surface = json.dumps(
         [reading.model_dump(), result.attachments, result.facts.tool_calls]
@@ -152,6 +157,24 @@ def test_a_merged_value_cell_has_no_model_owner(
     )
     bound = _turn(vocabulary, QUESTION, pdf=_pdf(tmp_path, source).read_bytes())
     assert "18500 Wp" in {fact.value for fact in bound.facts.facts.values()}
+    replacement = source.replace("18500", "17500")
+    revised = _turn(
+        vocabulary,
+        QUESTION,
+        pdf=_pdf(tmp_path, replacement).read_bytes(),
+        earlier=bound.readings,
+        intent="documents_specs",
+    )
+    assert [r["id"] for r in revised.attachments] == ["att2"]
+    assert "17500 Wp" in {fact.value for fact in revised.facts.facts.values()}
+    assert "18500 Wp" not in {fact.value for fact in revised.facts.facts.values()}
+    later = _turn(
+        vocabulary,
+        QUESTION,
+        earlier=[*bound.readings, *revised.readings],
+        intent="documents_specs",
+    )
+    assert [item["id"] for item in later.attachments] == ["att2"]
     for ambiguous in (
         source.replace(header_rule, "225 620 m 225 640 l S"),
         source.replace("H2-12K-T3", "H2-10K-T3"),
@@ -169,6 +192,9 @@ def test_a_merged_value_cell_has_no_model_owner(
     [
         QUESTION,
         "Welche maximale PV-Leistung hat der H2-10K-T3 laut diesem Datenblatt?",
+        "According to the attachment, what is the maximum PV array power of H2-10K-T3?",
+        "Wie hoch ist laut Anhang die maximale PV-Leistung des H2-10K-T3?",
+        "What is the maximum PV power of H2-10K-T3 in the PDF I uploaded?",
     ],
 )
 def test_explicit_file_question_uses_its_verified_reading(
@@ -183,56 +209,83 @@ def test_explicit_file_question_uses_its_verified_reading(
     assert "20000 Wp" in {fact.value for fact in result.facts.facts.values()}
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Find the manufacturer's online manual for H2-10K-T3.",
+        "Please find the manufacturer's online manual for H2-10K-T3 instead of this datasheet.",
+    ],
+)
 def test_catalog_document_request_keeps_its_publication_checks(
     vocabulary: Vocabulary,
+    question: str,
 ) -> None:
     result = _turn(
         vocabulary,
-        "Find the manufacturer's online manual for H2-10K-T3.",
+        question,
         pdf=DATASHEET.read_bytes(),
         intent="documents_specs",
     )
     assert result.route.name == "documents"
     assert "linker/search-knowledge" in {call.ability for call in result.route.calls}
+    if "instead of" in question:
+        assert not result.attachments
 
 
-def test_model_only_receives_the_uploaded_source_for_a_file_question(
-    vocabulary: Vocabulary,
+@pytest.mark.parametrize(("language", "page_word"), [("en", "page"), ("de", "Seite")])
+def test_selected_source_values_and_their_physical_page_are_hydrated_by_the_service(
+    vocabulary: Vocabulary, language: str, page_word: str
 ) -> None:
     from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
     from pydantic_ai.models.function import AgentInfo, FunctionModel
     from test_cycle import _event_loop
 
     from linker_genie.agent import make_generate
+    from linker_genie.ground import check
+    from linker_genie.hydrate import hydrate
+    from linker_genie.schema import TextBlock
 
-    prepared = _turn(
-        vocabulary, QUESTION, pdf=DATASHEET.read_bytes(), intent="documents_specs"
+    message = (
+        QUESTION
+        if language == "en"
+        else "Welche maximale PV-Leistung hat der H2-10K-T3 laut diesem Datenblatt?"
     )
-    offered: list[str] = []
+    prepared = _turn(
+        vocabulary, message, pdf=DATASHEET.read_bytes(), intent="documents_specs"
+    )
+    req = _request(message, language)
+    value = next(
+        ref for ref, fact in prepared.facts.facts.items() if fact.value == "20000 Wp"
+    )
+    selected = [value]
 
     def answer(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        offered.extend(tool.name for tool in info.function_tools)
+        assert not info.function_tools
         return ModelResponse(
-            parts=[
-                ToolCallPart(
-                    "final_result",
-                    {
-                        "language": "en",
-                        "blocks": [
-                            {
-                                "type": "text",
-                                "text": "The uploaded datasheet gives the maximum.",
-                            }
-                        ],
-                    },
-                )
-            ]
+            parts=[ToolCallPart("final_result", {"row_ids": selected})]
         )
 
     with _event_loop():
         generate = make_generate(
             _abilities([]), model=FunctionModel(answer), prepared=prepared
         )
-        generate(_request(QUESTION), None)
-        generate(_request(QUESTION), "Use the corresponding attachment's figure.")
-    assert offered == []
+        for reason in (None, "Use the corresponding row of the uploaded data sheet."):
+            output, _ = generate(req, reason)
+            assert not check(
+                output, prepared.facts, prepared.route, question=message
+            ).failures
+            [block] = hydrate(output, prepared.facts, language).blocks
+            assert isinstance(block, TextBlock)
+            for expected in (
+                "H2-10K-T3",
+                "DC Input",
+                "Max. PV Array Power [Wp]@STC",
+                "20000 Wp",
+                page_word + " 2",
+            ):
+                assert expected in block.text
+            assert page_word + " 1" not in block.text
+        selected[:] = ["att1.n999"]
+        output, _ = generate(req, None)
+        [unproved] = hydrate(output, prepared.facts, language).blocks
+        assert isinstance(unproved, TextBlock) and "20000" not in unproved.text
