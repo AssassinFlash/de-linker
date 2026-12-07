@@ -9,10 +9,37 @@
  * the proxy.
  */
 
+import { expect, type Page } from '@playwright/test';
+
 /**
  * Internal dependencies
  */
 import { instance } from './instance';
+
+/** Send through the dock and read the completed native job. */
+export async function sendDockTurn(
+	page: Page
+): Promise<{ conversation_id: number; stream: string }> {
+	const jobs = instance().url + '/wp-json/linker-ai/v1/genie/turn/';
+	const [result] = await Promise.all([
+		page.waitForResponse(
+			async (reply) => {
+				if (
+					reply.request().method() !== 'GET' ||
+					!reply.url().startsWith(jobs)
+				)
+					return false;
+				return !reply.ok() || (await reply.json()).status !== 'running';
+			},
+			{ timeout: 180_000 }
+		),
+		page.locator('.linker-genie-app__send').click(),
+	]);
+	expect(result.ok(), 'Genie job response ' + result.status()).toBe(true);
+	const payload = await result.json();
+	expect(payload.status).toBe('completed');
+	return payload;
+}
 
 /** A text block; its `{fact:ID}` placeholders are already filled. */
 export interface TextBlock {

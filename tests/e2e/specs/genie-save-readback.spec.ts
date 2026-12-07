@@ -20,7 +20,7 @@ import { expect, test, type Page } from '@playwright/test';
  * Internal dependencies
  */
 import { instance, loginLink, wp } from '../lib/instance';
-import { parseStream } from '../lib/genie';
+import { parseStream, sendDockTurn } from '../lib/genie';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { seedConsentCookies } from '../lib/consent';
@@ -83,33 +83,23 @@ async function askGenie(
 		.filter({ visible: true })
 		.first()
 		.click();
-	const votes = page.locator('.linker-genie-app__votes');
-	const previous = await votes.count();
 	await page.locator('#linker-genie-input').fill(launch);
-	const result = page.waitForResponse(
-		(r) =>
-			r.url().includes('/genie/turn') && r.request().method() === 'POST',
-		{ timeout: 180_000 }
-	);
-	await page.locator('.linker-genie-app__send').click();
-	const answer = await result;
-	expect(
-		answer.ok(),
-		'the newly requested quantities have an answered turn: ' +
-			answer.status()
-	).toBe(true);
-	const { blocks } = parseStream((await answer.json()).stream);
+	const { stream } = await sendDockTurn(page);
+	const { blocks } = parseStream(stream);
 	const savedCard = blocks.find((block) => block.type === 'cards');
 	expect(savedCard?.product_ids).toHaveLength(1);
 	expect(
 		savedCard?.quantities?.[savedCard.product_ids[0]!],
 		'requested units in the new answer'
 	).toBe(3);
-	await expect(votes).toHaveCount(previous + 1);
+	const reply = page.locator('.linker-genie-app__message--assistant').last();
+	await expect(reply.locator('.linker-genie-app__votes')).toBeVisible();
 	const card = page
 		.locator('.linker-genie-app article.linker-card')
-		.filter({ hasText: 'H2-10K-T3' })
-		.last();
+		.filter({
+			hasText: 'H2-10K-T3',
+			has: page.getByRole('button', { name: saveLabel }),
+		});
 	await expect(card.locator('.linker-card__quantity')).toHaveText('× 3', {
 		timeout: 35_000,
 	});

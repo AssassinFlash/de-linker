@@ -121,12 +121,12 @@ const PAGES: Record<Lang, Record<Kind, Visit>> = {
 			answer: /Batteriewechselrichter|bestehend|separat|getrennt/i,
 		},
 		faq: {
-			path: '/de/faq-download/',
+			path: '/de/faq-dokumente/',
 			question: 'Was sagt diese Seite über Kompatibilitätslisten?',
 			answer: /prüf|Kombination|kombinier/i,
 		},
 		draft: {
-			path: '/de/warenkorb/',
+			path: '/de/loesungsentwurf/',
 			question: 'Meinen Entwurf prüfen',
 			answer: /GW10K-EHA-G20|BAT-D-G20|H2-10K-T3|L260/,
 		},

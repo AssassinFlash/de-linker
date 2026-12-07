@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { instance, REPO_ROOT } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
+import { sendDockTurn } from '../lib/genie';
 
 for (const locale of ['en', 'de'] as const) {
 	test(`${locale}: real multi-part guidance uses readable Markdown`, async ({
@@ -32,32 +33,8 @@ for (const locale of ['en', 'de'] as const) {
 					.locator('[data-linker-app="genie"]')
 					.getAttribute('data-rest-nonce')) ?? '';
 			await page.locator('.linker-genie-app__input').fill(question);
-			const [result] = await Promise.all([
-				page.waitForResponse(
-					async (reply) => {
-						if (
-							reply.request().method() !== 'GET' ||
-							!reply
-								.url()
-								.startsWith(
-									base + '/wp-json/linker-ai/v1/genie/turn/'
-								)
-						) {
-							return false;
-						}
-						return (
-							!reply.ok() ||
-							(await reply.json()).status !== 'running'
-						);
-					},
-					{ timeout: 180_000 }
-				),
-				page.locator('.linker-genie-app__send').click(),
-			]);
-			expect(result.ok()).toBe(true);
-			const payload = await result.json();
+			const payload = await sendDockTurn(page);
 			conversation = payload.conversation_id;
-			expect(payload.status).toBe('completed');
 			writeFileSync(
 				join(evidence, `${locale}-received.json`),
 				JSON.stringify({ question, stream: payload.stream }, null, 2) +
