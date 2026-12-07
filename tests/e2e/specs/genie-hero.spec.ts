@@ -192,6 +192,19 @@ async function answered(page: Page): Promise<void> {
 	});
 }
 
+/** Submit the prepared file from the hero's own composer. */
+async function sendAttachment(
+	page: Page,
+	file: string,
+	preparedName: string
+): Promise<void> {
+	await page.locator('input[type="file"]').setInputFiles(file);
+	await expect(page.locator('.linker-genie-app__attachment-name')).toHaveText(
+		preparedName
+	);
+	await page.locator('.hero-send').click();
+}
+
 /** Scrolls one attachment card into view inside the transcript. */
 async function scrollAttachment(page: Page): Promise<void> {
 	await page.locator('.linker-genie-attachment').scrollIntoViewIfNeeded();
@@ -221,11 +234,9 @@ for (const lang of LANGS) {
 				browser,
 			}) => {
 				test.setTimeout(600_000);
-				const path = pageBase(lang);
-				const expectedUrl = instance().url + path;
-
 				// Typing + Enter.
 				let page = await fresh(browser, lang, viewport);
+				const expectedUrl = page.url();
 				await enter(page, 'saj');
 				expect(page.url()).toBe(expectedUrl);
 				await shot(page, `hero-${at}-enter`);
@@ -278,7 +289,7 @@ for (const lang of LANGS) {
 			}) => {
 				test.setTimeout(600_000);
 				const page = await fresh(browser, lang, viewport);
-				const path = pageBase(lang);
+				const expectedUrl = page.url();
 				await enter(page, 'saj');
 
 				// The header says who is answering and offers both exits,
@@ -326,7 +337,7 @@ for (const lang of LANGS) {
 				await expect
 					.poll(() => cards.count(), { timeout: 60_000 })
 					.toBeGreaterThan(0);
-				expect(page.url()).toBe(instance().url + path);
+				expect(page.url()).toBe(expectedUrl);
 
 				// Four columns above the dock's 860px breakpoint, two down to
 				// the prototype's 600px, and one full-width column below it
@@ -481,9 +492,7 @@ for (const lang of LANGS) {
 				let page = await fresh(browser, lang, viewport);
 				await page.click('[data-linker-assistant-open="nameplate"]');
 				await unfolded(page);
-				await page
-					.locator('input[type="file"]')
-					.setInputFiles(PHOTO_EXACT);
+				await sendAttachment(page, PHOTO_EXACT, 'nameplate-probe.jpg');
 				await expect(
 					page.locator('.linker-genie-attachment')
 				).toBeVisible({ timeout: 240_000 });
@@ -500,9 +509,7 @@ for (const lang of LANGS) {
 				page = await fresh(browser, lang, viewport);
 				await page.click('[data-linker-assistant-open="nameplate"]');
 				await unfolded(page);
-				await page
-					.locator('input[type="file"]')
-					.setInputFiles(PHOTO_UNREADABLE);
+				await sendAttachment(page, PHOTO_UNREADABLE, 'hero-nameplate-unreadable.jpg');
 				await expect(
 					page.locator('.linker-genie-attachment')
 				).toBeVisible({ timeout: 240_000 });
@@ -539,7 +546,7 @@ for (const lang of LANGS) {
 				page = await fresh(browser, lang, viewport);
 				await page.click('[data-linker-assistant-open="attach"]');
 				await unfolded(page);
-				await page.locator('input[type="file"]').setInputFiles(PDF);
+				await sendAttachment(page, PDF, 'datasheet-probe.pdf');
 				await expect(
 					page.locator('.linker-genie-attachment')
 				).toBeVisible({ timeout: 240_000 });
