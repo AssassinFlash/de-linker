@@ -40,6 +40,10 @@ from linker_genie.conversation import (
     last_customer_message,
     without_upload_footer,
 )
+from linker_genie.datasheet_parameter import (
+    datasheet_parameter_answer,
+    page_parameter_question,
+)
 from linker_genie.embedding import EmbeddingError
 from linker_genie.facts import TurnFacts, merge
 from linker_genie.failure import note
@@ -62,6 +66,7 @@ from linker_genie.schema import (
     MAX_READINGS,
     AttachmentReading,
     PageContext,
+    TurnOutput,
     TurnRequest,
 )
 from linker_genie.source_models import model_pattern, unknown_models
@@ -148,6 +153,7 @@ class Prepared:
     timing: timing.Timing | None = None
     product_scope: tuple[int, ...] = ()
     discover_pairings: bool = False
+    page_parameter: TurnOutput | None = None
 
     @property
     def calls_made(self) -> int:
@@ -232,6 +238,7 @@ class Understander:
             return found
 
         # This turn's files are read first (#236): a nameplate decides the route.
+        has_files = bool(request.attachments or request.readings)
         fresh: list[AttachmentReading] = []
         if request.attachments:
             with timing.phase(clock, timing.ATTACHMENTS):
@@ -431,6 +438,7 @@ class Understander:
                 route=route, log=log, timing=clock, card_quantities=selection
             )
         reading: Reading | None = None
+        about_page = False
         if plate is not None:
             # A nameplate is confirmed before anything else is answered about it, so
             # Jev is not asked: the route is the nameplate's (route.nameplate).
@@ -545,7 +553,33 @@ class Understander:
         search = self._search
         if isinstance(search, knowledge.KnowledgeSearch) and permission is not None:
             search = partial(search.search, snapshot=permission)
-        _run_calls(prepared, request, client, search, self._pages, clock)
+        calls = route.calls
+        page_id = request.page_context.product_id
+        if (
+            route.name == "documents"
+            and not route.named_models
+            and request.page_context.type == "product"
+            and page_id is not None
+            and subject.ids == (page_id,)
+            and about_page
+            and not has_files
+            and page_parameter_question(message)
+        ):
+            # A cited Woo field can answer the whole question. Read it before
+            # starting the document search it may already satisfy.
+            native = tuple(call for call in calls if call.ability != knowledge.NAME)
+            _run_calls(
+                prepared, request, client, search, self._pages, clock, calls=native
+            )
+            prepared.page_parameter = datasheet_parameter_answer(
+                prepared.facts, route, message, language, page_product_id=page_id
+            )
+            if prepared.page_parameter is not None:
+                prepared.route = replace(route, calls=native)
+                log.update(prepared.route.as_log())
+                return prepared
+            calls = tuple(call for call in calls if call.ability == knowledge.NAME)
+        _run_calls(prepared, request, client, search, self._pages, clock, calls=calls)
         if route.name == "requirements" and not any(
             fact.source == "product-requirement"
             for fact in prepared.facts.facts.values()

@@ -1032,7 +1032,7 @@ def _answer(
         clock=clock,
         publication=publication,
     )
-    catalog = (
+    catalog = prepared.page_parameter or (
         prepared_answer(
             prepared.facts,
             prepared.route,
