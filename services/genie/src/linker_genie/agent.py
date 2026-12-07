@@ -305,7 +305,8 @@ def make_generate(
             else frozenset(scope)
         )
         tools = []
-        for name in TOOL_NAMES:
+        names = () if prepared and prepared.route.name == "upload" else TOOL_NAMES
+        for name in names:
             if name == knowledge.NAME:
                 runner = _knowledge_runner(
                     document_search, budget, expected, clock, prepared, allowed, scope

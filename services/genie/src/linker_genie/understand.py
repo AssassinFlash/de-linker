@@ -484,7 +484,7 @@ class Understander:
             and _UPLOAD_REFERENCE.search(message)
         ):
             route = Route(
-                "model",
+                "upload",
                 no_cards=True,
                 no_handoff=True,
                 hint="Answer from the named model's verified cells in the uploaded file. "

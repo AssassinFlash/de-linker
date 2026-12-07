@@ -177,7 +177,7 @@ def test_explicit_file_question_uses_its_verified_reading(
     result = _turn(
         vocabulary, question, pdf=DATASHEET.read_bytes(), intent="documents_specs"
     )
-    assert result.route.name == "model"
+    assert result.route.name == "upload"
     assert result.route.calls == ()
     assert not result.knowledge_error
     assert "20000 Wp" in {fact.value for fact in result.facts.facts.values()}
@@ -194,3 +194,45 @@ def test_catalog_document_request_keeps_its_publication_checks(
     )
     assert result.route.name == "documents"
     assert "linker/search-knowledge" in {call.ability for call in result.route.calls}
+
+
+def test_model_only_receives_the_uploaded_source_for_a_file_question(
+    vocabulary: Vocabulary,
+) -> None:
+    from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
+    from pydantic_ai.models.function import AgentInfo, FunctionModel
+    from test_cycle import _event_loop
+
+    from linker_genie.agent import make_generate
+
+    prepared = _turn(
+        vocabulary, QUESTION, pdf=DATASHEET.read_bytes(), intent="documents_specs"
+    )
+    offered: list[str] = []
+
+    def answer(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        offered.extend(tool.name for tool in info.function_tools)
+        return ModelResponse(
+            parts=[
+                ToolCallPart(
+                    "final_result",
+                    {
+                        "language": "en",
+                        "blocks": [
+                            {
+                                "type": "text",
+                                "text": "The uploaded datasheet gives the maximum.",
+                            }
+                        ],
+                    },
+                )
+            ]
+        )
+
+    with _event_loop():
+        generate = make_generate(
+            _abilities([]), model=FunctionModel(answer), prepared=prepared
+        )
+        generate(_request(QUESTION), None)
+        generate(_request(QUESTION), "Use the corresponding attachment's figure.")
+    assert offered == []
