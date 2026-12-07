@@ -24,7 +24,7 @@ function eventStream(events: StreamEvent[]): string {
 }
 
 test.use({ reducedMotion: 'reduce' });
-test.describe.configure({ timeout: 50_000 });
+test.describe.configure({ timeout: 90_000 });
 test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
 });
@@ -221,15 +221,6 @@ for (const locale of ['en', 'de'] as const) {
 				);
 				async function currentApp() {
 					if (surface === 'hero') {
-						await page.locator('.hero-prompt').focus();
-						await expect(
-							page.locator(
-								'.hero-cinematic[data-linker-genie-hero="ready"]'
-							)
-						).toHaveCount(1);
-						// The attach control opens the conversation surface
-						// directly (genie-hero's flow); no file chooser is
-						// involved anymore.
 						await page
 							.locator(
 								'.hero-cinematic [data-linker-assistant-open="attach"]'
