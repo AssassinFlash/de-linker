@@ -42,7 +42,9 @@ async function sizeStorage(
 		.locator('select[name=system_scope]')
 		.selectOption('storage_only');
 	await form.locator('select[name=project_purpose]').selectOption('peak');
-	await form.getByRole('combobox', { name: 'Grid connection', exact: true }).selectOption('3');
+	await form
+		.getByRole('combobox', { name: 'Grid connection', exact: true })
+		.selectOption('3');
 	await form.locator('[name=annual_load_kwh]').fill('380000');
 	await form.locator('[name=annual_load_basis]').selectOption('bill_total');
 	const target = form.locator('[name=peak_import_kw]');
