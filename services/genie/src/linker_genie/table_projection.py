@@ -1331,12 +1331,12 @@ def safe_rows(
         text = " ".join(
             [*(context[1:2] if context else ()), *pair, *(n["text"] for n in notes)]
         )
-        if not _row_text_is_safe(text, own, known_labels):
+        if not row_text_is_safe(text, own, known_labels):
             return False
     return True
 
 
-def _row_text_is_safe(text: str, own: str, labels: Sequence[str]) -> bool:
+def row_text_is_safe(text: str, own: str, labels: Sequence[str]) -> bool:
     """A row's full text names no other model and no unresolved model code."""
     known = {label.casefold() for label in labels if label}
     # The manufacturer's capacity-test note gives a charge/discharge C-rate.
@@ -1377,7 +1377,7 @@ def safe_rows_single(
         text = " ".join(
             [*(context[1:2] if context else ()), *pair, *(n["text"] for n in notes)]
         )
-        if not _row_text_is_safe(text, own, known_labels):
+        if not row_text_is_safe(text, own, known_labels):
             return False
     return True
 

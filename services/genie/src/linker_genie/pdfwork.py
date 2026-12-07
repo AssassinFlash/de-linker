@@ -67,18 +67,23 @@ class Converted:
     pages: int
     texts: dict[int, str] = field(default_factory=dict)
     renders: list[tuple[int, bytes]] = field(default_factory=list)
+    model: str | None = None
     unread: list[int] = field(default_factory=list)
     # The first page past the page cap, when the file has more.
     beyond: int | None = None
 
 
 def convert(
-    raw: bytes, max_pages: int, max_rendered: int, text_chars: int
+    raw: bytes,
+    max_pages: int,
+    max_rendered: int,
+    text_chars: int,
+    model: str | None = None,
 ) -> Converted:
     """The PDF read in its own process, or `PdfRefused` saying why it was not."""
     try:
         done = subprocess.run(
-            [*COMMAND, str(max_pages), str(max_rendered), str(text_chars)],
+            [*COMMAND, str(max_pages), str(max_rendered), str(text_chars), model or ""],
             input=raw,
             capture_output=True,
             timeout=SECONDS,
@@ -101,6 +106,7 @@ def convert(
         answer = json.loads(done.stdout)
         return Converted(
             pages=int(answer["pages"]),
+            model=answer.get("model"),
             texts={int(k): str(v) for k, v in answer["texts"].items()},
             renders=[
                 (int(item["page"]), base64.b64decode(item["jpeg"]))
@@ -144,13 +150,16 @@ def _clean(text: str) -> str:
     return re.sub(r"[ \t]+\n", "\n", re.sub(r"\n{3,}", "\n\n", text)).strip()
 
 
-def _read(raw: bytes, max_pages: int, max_rendered: int, text_chars: int) -> int:
+def _read(
+    raw: bytes, max_pages: int, max_rendered: int, text_chars: int, model: str | None
+) -> int:
     """The child's work: read `raw`, write the JSON answer; return the exit status."""
     import math
 
     import pypdfium2 as pdfium
 
     from linker_genie.imaging import TARGET_PIXELS, encode
+    from linker_genie.upload_columns import project
 
     try:
         document = pdfium.PdfDocument(raw)
@@ -158,6 +167,7 @@ def _read(raw: bytes, max_pages: int, max_rendered: int, text_chars: int) -> int
         return UNREADABLE
     answer: dict[str, Any] = {"texts": {}, "renders": [], "unread": [], "beyond": None}
     try:
+        columns: list[tuple[int, str]] = []
         answer["pages"] = len(document)
         for number in range(1, len(document) + 1):
             if number > max_pages:
@@ -168,6 +178,10 @@ def _read(raw: bytes, max_pages: int, max_rendered: int, text_chars: int) -> int
             try:
                 textpage = page.get_textpage()
                 try:
+                    if model:
+                        columns.extend(
+                            (number, text) for text in project(page, textpage, model)
+                        )
                     text = _clean(rows(textpage))
                 finally:
                     textpage.close()
@@ -187,6 +201,13 @@ def _read(raw: bytes, max_pages: int, max_rendered: int, text_chars: int) -> int
                     answer["texts"][number] = text
             finally:
                 page.close()
+        if columns:
+            # A scoped reading contains only the proved cells. The other pages
+            # and their OCR must not become facts on this turn or later ones.
+            answer.update(texts={}, renders=[], unread=[], beyond=None)
+            if len(columns) == 1 and len(document) <= max_pages and columns[0][1]:
+                number, text = columns[0]
+                answer.update(model=model, texts={number: text})
     finally:
         document.close()
     sys.stdout.write(json.dumps(answer))
@@ -199,7 +220,13 @@ def main() -> int:
 
         resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
     max_pages, max_rendered, text_chars = (int(value) for value in sys.argv[1:4])
-    return _read(sys.stdin.buffer.read(), max_pages, max_rendered, text_chars)
+    return _read(
+        sys.stdin.buffer.read(),
+        max_pages,
+        max_rendered,
+        text_chars,
+        sys.argv[4] or None,
+    )
 
 
 if __name__ == "__main__":

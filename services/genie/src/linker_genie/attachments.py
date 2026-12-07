@@ -215,13 +215,18 @@ class _File:
     list_raw: bytes | None = None
     # A PDF's text pages by page number, and its pages left unread.
     texts: dict[int, str] = field(default_factory=dict)
+    model: str | None = None
     unread: list[int] = field(default_factory=list)
     # The first page past MAX_PDF_PAGES, when the file has more.
     beyond: int | None = None
 
 
 def read(
-    uploads: Sequence[Upload], earlier: Sequence[AttachmentReading], see: See | None
+    uploads: Sequence[Upload],
+    earlier: Sequence[AttachmentReading],
+    see: See | None,
+    *,
+    model: str | None = None,
 ) -> list[AttachmentReading]:
     """Read this turn's files; their ids continue after the highest `earlier` one.
 
@@ -244,7 +249,7 @@ def read(
                 raise Refused("turn_too_large")
             item.kind = _sniff(raw, item.upload.type)
             if item.kind == "pdf":
-                jobs.extend(_pdf(item, index, raw))
+                jobs.extend(_pdf(item, index, raw, model))
             elif item.kind in ("csv", "xlsx"):
                 item.list_raw = raw
             else:
@@ -344,7 +349,7 @@ def _jpeg(raw: bytes) -> bytes:
         raise Refused("unreadable_image") from error
 
 
-def _pdf(item: _File, index: int, raw: bytes) -> list[_Job]:
+def _pdf(item: _File, index: int, raw: bytes, model: str | None) -> list[_Job]:
     """The text of a PDF's text pages, and a job for each page that has none.
 
     PDFium runs in a process of its own (pdfwork.py): it is not thread-safe, and a
@@ -352,12 +357,13 @@ def _pdf(item: _File, index: int, raw: bytes) -> list[_Job]:
     """
     try:
         converted = pdfwork.convert(
-            raw, MAX_PDF_PAGES, MAX_RENDERED_PAGES, TEXT_PAGE_CHARS
+            raw, MAX_PDF_PAGES, MAX_RENDERED_PAGES, TEXT_PAGE_CHARS, model
         )
     except pdfwork.PdfRefused as error:
         raise Refused(_pdf_reason(str(error))) from error
     item.pages = converted.pages
     item.texts = converted.texts
+    item.model = converted.model
     item.unread = converted.unread
     item.beyond = converted.beyond
     return [_Job(index, page, jpeg) for page, jpeg in converted.renders]
@@ -542,6 +548,7 @@ def _pdf_reading(item: _File, jobs: list[_Job]) -> AttachmentReading:
         id=item.id,
         name=item.upload.name,
         kind="document",
+        model=item.model,
         text=text,
         pages=item.pages,
         pages_read=len(pages),

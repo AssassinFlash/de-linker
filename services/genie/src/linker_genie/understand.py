@@ -211,7 +211,10 @@ class Understander:
                 fresh = [
                     with_known_brand(item, vocabulary)
                     for item in attachments.read(
-                        request.attachments, request.readings, self._see
+                        request.attachments,
+                        request.readings,
+                        self._see,
+                        model=_requested_model(message, typed_statuses, vocabulary),
                     )
                 ]
         if self._publication and request.readings:
@@ -221,10 +224,7 @@ class Understander:
                     "readings": [
                         item
                         for item in request.readings
-                        if item.kind != "document"
-                        or item.text
-                        or item.ratings
-                        or item.product_type
+                        if _reading_applies(item, message, typed_statuses)
                     ]
                 }
             )
@@ -655,6 +655,45 @@ def _text_statuses(text: str, authority: PublicationClient) -> dict[str, str]:
         if start + 4000 >= len(text):
             break
     return statuses
+
+
+def _reading_applies(
+    item: AttachmentReading, message: str, statuses: dict[str, str]
+) -> bool:
+    if item.kind != "document":
+        return True
+    if not (item.text or item.ratings or item.product_type):
+        return False
+    if item.pages is None or not item.model:
+        return True
+    # A stored PDF column answers follow-ups for that model only.
+    own = {item.model.casefold()}
+    return set(statuses) <= own and not unknown_models(
+        message, own, set(), section=True
+    )
+
+
+def _requested_model(
+    message: str, statuses: dict[str, str], vocabulary: Vocabulary | None
+) -> str | None:
+    """One literal model in the customer's own question, currently published by Woo."""
+    if vocabulary is None or len(statuses) != 1:
+        return None
+    label, status = next(iter(statuses.items()))
+    literal = model_pattern(label).search(message)
+    if (
+        status != "published"
+        or not literal
+        or unknown_models(message, {label}, set(), section=True)
+    ):
+        return None
+    ids = {
+        pid
+        for m in vocabulary.match(label)
+        if m.kind == "model"
+        for pid in m.product_ids
+    }
+    return literal[0] if len(ids) == 1 else None
 
 
 def _document_status(
