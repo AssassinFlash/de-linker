@@ -15,7 +15,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Fixtures;
 
 /**
- * Answers handoffs/read and assets/content for one stored report.
+ * Answers handoff, file and asset metadata reads for one stored report.
  *
  * Installed by a temporary mu-plugin, so the PHP process that serves the
  * download sees the same answer as the test that prepared it.
@@ -143,7 +143,7 @@ final class PlanningReportEngineFixture {
 	}
 
 	/**
-	 * Answer this fixture's two service calls and pass every other request on.
+	 * Answer the service reads for this fixture's report.
 	 *
 	 * @param mixed                $pre  Earlier short-circuit.
 	 * @param array<string, mixed> $args Request arguments.
@@ -168,6 +168,23 @@ final class PlanningReportEngineFixture {
 				return self::reply( 404, 'application/json', (string) wp_json_encode( array( 'error' => array( 'code' => 'not_found' ) ) ) );
 			}
 			return self::reply( 200, 'application/json', (string) wp_json_encode( $state['handoff'] ) );
+		}
+		if ( 'assets/read' === $path ) {
+			$snapshot = $state['handoff']['snapshot'];
+			$pdf      = $snapshot['pdf'];
+			$request  = json_decode( (string) $args['body'], true );
+			if ( ( $request['project_id'] ?? null ) !== $snapshot['project_id'] || ( $request['asset_id'] ?? null ) !== $pdf['asset_id'] ) {
+				return $pre;
+			}
+			$asset = array(
+				'id'             => $pdf['asset_id'],
+				'project_id'     => $snapshot['project_id'],
+				'content_sha256' => $pdf['sha256'],
+				'media_type'     => $pdf['media_type'],
+				'purpose'        => 'planning_report_pdf_v1',
+				'metadata'       => array( 'report_model_sha256' => $snapshot['report_sha256'] ),
+			);
+			return self::reply( 200, 'application/json', (string) wp_json_encode( $asset ) );
 		}
 		if ( 'assets/content' === $path ) {
 			if ( ! empty( $state['refuse_content'] ) ) {
