@@ -42,6 +42,7 @@ const labels = {
 		review: 'Review & send',
 		viewDraft: 'View solution draft',
 		previous: 'Check previous request',
+		projectStep: 'Project & direction',
 		strings: 'PV strings and inputs',
 		setStrings: 'Set up PV strings',
 		minimum: 'Lowest design ambient temperature',
@@ -81,6 +82,7 @@ const labels = {
 		review: 'Prüfen & anfragen',
 		viewDraft: 'Lösungsentwurf ansehen',
 		previous: 'Vorherigen Vorgang prüfen',
+		projectStep: 'Projekt & Richtung',
 		strings: 'PV-Strings und Eingänge',
 		setStrings: 'PV-Strings planen',
 		minimum: 'Niedrigste Auslegungs-Umgebungstemperatur',
@@ -587,9 +589,11 @@ async function reviewedEngineeringReport(
 	expect(original.status).toBe(200);
 	expect(original.command.key).toEqual(expect.any(String));
 	expect(original.run.id).toMatch(/^[a-f0-9]{32}$/);
-	const landing = new URL(page.url());
-	landing.hash = 'sc-project';
-	await page.goto(landing.href, { waitUntil: 'domcontentloaded' });
+	await navigation
+		.getByRole('button', { name: text.projectStep, exact: true })
+		.click();
+	await expect(page).toHaveURL(/#sc-project$/);
+	await page.reload({ waitUntil: 'domcontentloaded' });
 	const retry = projectResponse(page, 'runs/check-equipment');
 	const generated = projectResponse(page, 'runs/report');
 	const form = reportedInquiryForm(page);
