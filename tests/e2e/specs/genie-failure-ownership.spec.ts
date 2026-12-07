@@ -1,7 +1,7 @@
 /** Published LC + real App/controller/preparation/native guest authority; model/history are fixtures. */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { instance, loginLink, REPO_ROOT } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
 
@@ -73,33 +73,24 @@ async function navigate(page: Page, path: string) {
 	});
 	if (await reject.isVisible()) await reject.click();
 }
-async function nativeOwner(page: Page) {
-	return page.evaluate(async () => {
-		const mount = document.querySelector<HTMLElement>(
-			'[data-linker-app="genie"]'
-		)!;
-		const tab = sessionStorage.getItem('linker-genie-entry-tab');
-		const response = await fetch(
-			`${mount.dataset.restUrl}linker-ai/v1/genie/entry-context`,
-			{
-				method: 'POST',
-				credentials: 'same-origin',
-				cache: 'no-store',
-				headers: {
-					'Content-Type': 'application/json',
-					'X-WP-Nonce': mount.dataset.restNonce ?? '',
-				},
-				body: JSON.stringify({ tab }),
-			}
-		);
-		const value = await response.json();
-		return {
-			scope: value.scope as string,
-			status: response.status,
-			cache: response.headers.get('cache-control'),
-			vary: response.headers.get('vary'),
-		};
-	});
+async function openEditorAsOwner(page: Page, path: string, field: Locator) {
+	const [response] = await Promise.all([
+		page.waitForResponse(
+			(reply) =>
+				new URL(reply.url()).pathname.endsWith(
+					'/genie/entry-context'
+				) && reply.request().method() === 'POST'
+		),
+		(async () => {
+			await navigate(page, path);
+			await expect(field).toBeEnabled();
+			await field.focus();
+		})(),
+	]);
+	expect(response.status()).toBe(200);
+	const { scope }: { scope: string } = await response.json();
+	expect(scope).toMatch(/^[a-f0-9]{64}$/);
+	return { scope, status: response.status() };
 }
 async function capture(page: Page, name: string) {
 	mkdirSync(OUTPUT, { recursive: true });
@@ -162,6 +153,7 @@ async function fixtures(page: Page, locale: 'en' | 'de') {
 	let fail = true;
 	let unavailable = false;
 	let forbidden = false;
+	let beforeHistoryReply: (() => Promise<void>) | undefined;
 	await page.route('**/wp-json/linker-ai/v1/genie/entry-context', (route) =>
 		unavailable
 			? route.fulfill({
@@ -170,13 +162,19 @@ async function fixtures(page: Page, locale: 'en' | 'de') {
 				})
 			: route.continue()
 	);
-	await page.route('**/wp-json/linker-ai/v1/genie/conversation', (route) =>
-		forbidden
-			? route.fulfill({
-					status: 403,
-					json: { code: 'fixture_history_forbidden' },
-				})
-			: route.fulfill({ json: { messages: [], stream: '' } })
+	await page.route(
+		(url) => url.pathname.endsWith('/linker-ai/v1/genie/conversation'),
+		async (route) => {
+			const beforeReply = beforeHistoryReply;
+			beforeHistoryReply = undefined;
+			await beforeReply?.();
+			return forbidden
+				? route.fulfill({
+						status: 403,
+						json: { code: 'fixture_history_forbidden' },
+					})
+				: route.fulfill({ json: { messages: [], stream: '' } });
+		}
 	);
 	await page.route('**/wp-json/linker-ai/v1/genie/conversations', (route) =>
 		route.fulfill({ json: { current_id: 0, conversations: [] } })
@@ -231,6 +229,9 @@ async function fixtures(page: Page, locale: 'en' | 'de') {
 		denyHistory: () => {
 			forbidden = true;
 		},
+		beforeNextHistoryReply: (action: () => Promise<void>) => {
+			beforeHistoryReply = action;
+		},
 	};
 }
 for (const locale of ['en', 'de'] as const)
@@ -250,17 +251,14 @@ for (const locale of ['en', 'de'] as const)
 						? 'Private Projektfrage von Gast A'
 						: 'Private project question from guest A';
 				const filename = 'guest-A-private-plan.pdf';
-				await navigate(
-					page,
-					surface === 'home' ? home(locale) : workspace(locale)
-				);
 				const field = page.locator(
 					surface === 'home' ? '.hero-prompt' : '#linker-genie-input'
 				);
-				await expect(field).toBeEnabled();
-				const a = await nativeOwner(page);
-				expect(a.status).toBe(200);
-				expect(a.scope).toMatch(/^[a-f0-9]{64}$/);
+				const a = await openEditorAsOwner(
+					page,
+					surface === 'home' ? home(locale) : workspace(locale),
+					field
+				);
 				const cookieA = (await page.context().cookies()).find(
 					(cookie) => cookie.name === 'linker_genie_browser'
 				);
@@ -275,6 +273,11 @@ for (const locale of ['en', 'de'] as const)
 							mimeType: 'application/pdf',
 							buffer: Buffer.from('%PDF-1.4\nPRIVATE-A-PLANNING'),
 						});
+					await expect(
+						page.getByText(filename, { exact: true })
+					).toBeVisible();
+					expect(fixture.turns).toHaveLength(0);
+					await page.locator('.hero-send').click();
 				} else await page.locator('.linker-genie-app__send').click();
 				await expect.poll(() => fixture.turns.length).toBe(1);
 				await expect(
@@ -293,10 +296,12 @@ for (const locale of ['en', 'de'] as const)
 					.context()
 					.clearCookies({ name: 'linker_genie_browser' });
 				if (width === 390) fixture.denyHistory();
-				await navigate(page, workspace(locale));
 				const current = page.locator('#linker-genie-input');
-				await expect(current).toBeEnabled();
-				const b = await nativeOwner(page);
+				const b = await openEditorAsOwner(
+					page,
+					workspace(locale),
+					current
+				);
 				expect(b.scope).not.toBe(a.scope);
 				await expect(current).toHaveValue('');
 				await expect(page.locator('body')).not.toContainText(privateA);
@@ -310,6 +315,11 @@ for (const locale of ['en', 'de'] as const)
 				);
 				await page.locator('.linker-genie-app__send').click();
 				await expect.poll(() => fixture.turns.length).toBe(2);
+				await expect(
+					page.getByRole('button', {
+						name: /^(Try again|Erneut versuchen)$/,
+					})
+				).toBeVisible();
 				expect(
 					await page.evaluate(
 						(key) => sessionStorage.getItem(key),
@@ -326,15 +336,23 @@ for (const locale of ['en', 'de'] as const)
 					.context()
 					.clearCookies({ name: 'linker_genie_browser' });
 				await page.context().addCookies([cookieA!]);
-				await navigate(page, workspace(locale));
-				await expect(current).toBeEnabled();
-				const returned = await nativeOwner(page);
+				const newQuestion =
+					locale === 'de'
+						? 'Eine neue Frage von Gast A'
+						: 'A new question from guest A';
+				fixture.beforeNextHistoryReply(() => current.fill(newQuestion));
+				const returned = await openEditorAsOwner(
+					page,
+					workspace(locale),
+					current
+				);
 				expect(returned.scope).toBe(a.scope);
 				await expect(
 					page.getByRole('button', {
 						name: /^(Restore unsent draft|Bisherigen Entwurf wiederherstellen)$/,
 					})
 				).toBeVisible();
+				await expect(current).toHaveValue(newQuestion);
 				expect(fixture.turns.length).toBe(2);
 				await capture(page, label + '-A-explicit-recovery');
 				await page
@@ -436,10 +454,8 @@ for (const locale of ['en', 'de'] as const) {
 		});
 		const fixture = await fixtures(page, locale);
 		await page.goto(loginLink(undefined, 'customer-18'));
-		await navigate(page, workspace(locale));
 		const field = page.locator('#linker-genie-input');
-		await expect(field).toBeEnabled();
-		const first = await nativeOwner(page);
+		const first = await openEditorAsOwner(page, workspace(locale), field);
 		const privateText =
 			'Same-account earlier authenticated session private plan';
 		await field.fill(privateText);
@@ -454,16 +470,12 @@ for (const locale of ['en', 'de'] as const) {
 			.getAttribute('href');
 		expect(logout).toBeTruthy();
 		await page.goto(logout!);
-		await navigate(page, workspace(locale));
-		await expect(field).toBeEnabled();
-		const guest = await nativeOwner(page);
+		const guest = await openEditorAsOwner(page, workspace(locale), field);
 		expect(guest.scope).not.toBe(first.scope);
 		await expect(field).toHaveValue('');
 		await expect(page.locator('body')).not.toContainText(privateText);
 		await page.goto(loginLink(undefined, 'customer-18'));
-		await navigate(page, workspace(locale));
-		await expect(field).toBeEnabled();
-		const next = await nativeOwner(page);
+		const next = await openEditorAsOwner(page, workspace(locale), field);
 		expect(next.scope).not.toBe(first.scope);
 		await expect(field).toHaveValue('');
 		await expect(page.locator('body')).not.toContainText(privateText);
