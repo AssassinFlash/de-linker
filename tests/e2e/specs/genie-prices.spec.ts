@@ -85,13 +85,16 @@ function productPath(lang: 'en' | 'de'): string {
 
 /** The page's own price line, as text. */
 async function pagePrice(page: Page): Promise<string> {
-	return (await page.locator('.pdp-price').first().innerText()).trim();
+	const line = page
+		.locator('.pdp-price')
+		.first()
+		.locator(':scope > :is(.pdp-price-login, .pdp-price-net)');
+	return (await line.innerText()).trim();
 }
 
 /**
  * Asks Genie through the dock loader's own event, the entry the product
- * page's ask button uses (pdp-ui.js): at 390 px the standing button is hidden
- * (docs/specs/13-genie.md §C, 860 px).
+ * page's ask button uses (pdp-ui.js).
  */
 async function askGenie(page: Page, question: string): Promise<void> {
 	await page.evaluate((message) => {
@@ -151,6 +154,9 @@ for (const lang of ['en', 'de'] as const) {
 				} else {
 					expect(onCard).toBe(LINES[who][lang]);
 					expect(onPage).toBe(LINES[who][lang]);
+					await expect(
+						page.locator('.pdp-price').first()
+					).not.toContainText(/€|1[.,]680/);
 					await expect(line).toHaveClass(/linker-card__price--note/);
 					expect(
 						await page.locator('.linker-genie-app').innerText(),
