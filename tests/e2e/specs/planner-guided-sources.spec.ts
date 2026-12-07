@@ -1,5 +1,7 @@
 import {
+	useGuestInquiryVerification,
 	launchHomepageConfigurator,
+	reportedInquiryForm,
 	compareSavedFromHome,
 } from '../lib/home-configurator';
 import { resumePlannerProject } from '../lib/resume-planner-project';
@@ -9,6 +11,9 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { instance, isolateMailBudgets, wp } from '../lib/instance';
+import { waitForTurnstile } from '../lib/turnstile';
+
+useGuestInquiryVerification();
 
 const words = {
 	en: {
@@ -167,7 +172,7 @@ async function prepareSavedRoof(
 	text: Text,
 	title: string
 ) {
-	await page.goto(url + text.home);
+	await page.goto(url + text.home, { waitUntil: 'domcontentloaded' });
 	const lang = text === words.en ? 'en' : 'de';
 	const workspace = page.locator('[data-linker-planner]');
 	const project = await launchHomepageConfigurator(page, lang);
@@ -209,7 +214,12 @@ async function prepareSavedRoof(
 		.fill('Installer survey of the review fixture');
 	await measured.getByRole('checkbox').check();
 	await button(measured, text.addRoof).click();
-	const controls = workspace.locator('.sc-roof-props');
+	const moduleTab = lang === 'de' ? 'Module' : 'Modules';
+	await workspace.getByRole('tab', { name: moduleTab, exact: true }).click();
+	const controls = workspace.getByRole('tabpanel', {
+		name: moduleTab,
+		exact: true,
+	});
 	await controls.getByLabel(text.rows, { exact: true }).fill('2');
 	await controls.getByLabel(text.columns, { exact: true }).fill('2');
 	await controls.getByLabel(text.gap).fill('0');
@@ -221,7 +231,9 @@ async function prepareSavedRoof(
 	await workspace.getByText(text.properties, { exact: true }).click();
 	await workspace.getByLabel(text.export).selectOption('permitted');
 	await button(workspace, text.energy).click();
-	await workspace.getByLabel(text.phase).selectOption('3');
+	await workspace
+		.getByRole('combobox', { name: text.phase, exact: true })
+		.selectOption('3');
 	const previous = post(page, 'runs/find-equipment');
 	await button(workspace, text.compare).click();
 	const reply = await previous;
@@ -263,7 +275,7 @@ async function chooseAndSend(
 	const prepared =
 		await test.step('2. Choose the configuration', async () => {
 			const generated = post(page, 'runs/report');
-			const reply = post(page, 'inquiry/form');
+			const reply = reportedInquiryForm(page);
 			const saved = roof ? post(page, 'projects/revise') : undefined;
 			await button(page, text.choose).first().click({ timeout: 120_000 });
 			const [report, form] = await Promise.all([generated, reply]);
@@ -298,6 +310,7 @@ async function chooseAndSend(
 				{ delay: 32 }
 			);
 		await form.locator('[name=consent]').check();
+		await waitForTurnstile(form);
 		await button(form, text.send).click();
 		await expect(
 			page.getByRole('heading', { name: text.received, exact: true })
@@ -409,7 +422,7 @@ for (const [lang, width] of matrix) {
 			const previous =
 				await test.step('Earlier visit creates and saves a roof with four placed modules', () =>
 					prepareSavedRoof(page, url, text, title));
-			await page.goto(url + text.home);
+			await page.goto(url + text.home, { waitUntil: 'domcontentloaded' });
 			await test.step('1. Bring the rooftop project and compare', async () => {
 				await compareSavedFromHome(page, lang, previous.projectId);
 				await expect(page).toHaveURL(
@@ -442,7 +455,7 @@ for (const [lang, width] of matrix) {
 				width,
 				height: width === 390 ? 844 : 900,
 			});
-			await page.goto(url + text.home);
+			await page.goto(url + text.home, { waitUntil: 'domcontentloaded' });
 			const tag = randomUUID();
 			const projectId =
 				await test.step('1. Supply site measurements and compare', async () => {
@@ -455,7 +468,12 @@ for (const [lang, width] of matrix) {
 						scope: 'storage_only',
 						purpose: 'peak',
 					});
-					await form.getByLabel(text.phase).selectOption('3');
+					await form
+						.getByRole('combobox', {
+							name: text.phase,
+							exact: true,
+						})
+						.selectOption('3');
 					await form.locator('input[name=peak_import_kw]').fill('5');
 					await fillMeasuredLoad(form, text);
 					const imported = post(page, 'profiles/csv');
@@ -509,7 +527,7 @@ for (const [lang, width] of matrix) {
 							name: text.profile,
 							exact: true,
 						})
-					).toBeVisible();
+					).toBeVisible({ timeout: 120_000 });
 					await expect(
 						profile.getByText(text.peakBeforeStorage, {
 							exact: true,
