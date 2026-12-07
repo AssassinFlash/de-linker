@@ -1,11 +1,19 @@
 import {
+	useGuestInquiryVerification,
 	launchHomepageConfigurator,
+	draftLines,
+	expectReviewedProducts,
+	type ReviewLine,
+	reportedInquiryForm,
 	compareSavedFromHome,
 } from '../lib/home-configurator';
 import { resumePlannerProject } from '../lib/resume-planner-project';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { instance, isolateMailBudgets, wp } from '../lib/instance';
+import { waitForTurnstile } from '../lib/turnstile';
+
+useGuestInquiryVerification();
 
 const words = {
 	en: {
@@ -166,7 +174,9 @@ async function enterProject(
 	await intake
 		.locator('select[name=project_purpose]')
 		.selectOption(scenario.backup ? 'backup' : 'self');
-	await intake.getByLabel(text.phase).selectOption('3');
+	await intake
+		.getByRole('combobox', { name: text.phase, exact: true })
+		.selectOption('3');
 	if (scenario.backup) {
 		await intake.getByLabel(text.load).fill(scenario.backup[0]);
 		await intake.getByLabel(text.duration).fill(scenario.backup[1]);
@@ -210,32 +220,6 @@ async function enterProject(
 	}
 }
 
-interface ReviewLine {
-	label: string;
-	quantity: number;
-}
-
-async function draftLines(draft: Locator): Promise<ReviewLine[]> {
-	return draft.locator('.linker-inquiry-line').evaluateAll((rows) =>
-		rows.map((row) => {
-			const label = row.querySelector(
-				'.linker-inquiry-identity strong'
-			)?.textContent;
-			const controls = row.querySelector('.linker-inquiry-line-controls');
-			const text = controls?.querySelector(
-				'.linker-inquiry-stepper span, :scope > span:last-child'
-			)?.textContent;
-			const match = text?.match(/^(?:× )?(\d+)$/);
-			if (!label || !match)
-				throw new Error('Expected a product name and its quantity');
-			return { label, quantity: Number(match[1]) };
-		})
-	);
-}
-
-const lineOrder = (a: ReviewLine, b: ReviewLine) =>
-	a.label.localeCompare(b.label) || a.quantity - b.quantity;
-
 function reply(page: Page, operation: string) {
 	return page.waitForResponse(
 		(response) =>
@@ -258,6 +242,46 @@ async function screen(page: Page, width: number, name?: string) {
 	}
 }
 
+async function submitReviewedInquiry(
+	form: Locator,
+	text: (typeof words)[Locale]
+) {
+	const page = form.page();
+	const receipt = page.getByRole('heading', {
+		name: text.received,
+		exact: true,
+	});
+	const unavailable = page.getByRole('alert').filter({
+		hasText:
+			/Verification is temporarily unavailable\. No request has been sent in this attempt\.|Die Sicherheitsprüfung ist vorübergehend nicht verfügbar\. Bei diesem Versuch wurde noch keine Anfrage gesendet\./,
+	});
+	const send = async () => {
+		await waitForTurnstile(form);
+		await form
+			.getByRole('button', { name: text.send, exact: true })
+			.click();
+	};
+	await send();
+	await expect
+		.poll(
+			async () =>
+				(await receipt.isVisible()) || (await unavailable.isVisible()),
+			{
+				timeout: 90_000,
+			}
+		)
+		.toBe(true);
+	if (await unavailable.isVisible()) {
+		test.info().annotations.push({
+			type: 'verification retry',
+			description:
+				'The form confirmed that the first attempt sent no inquiry.',
+		});
+		await send();
+	}
+	await expect(receipt).toBeVisible({ timeout: 90_000 });
+}
+
 function receivedOrder(email: string) {
 	return JSON.parse(
 		wp([
@@ -272,7 +296,7 @@ function receivedOrder(email: string) {
 			$stored = \Linker\Commerce\Planning\Context::stored( $order );
 			$lines = array();
 			foreach ( $order->get_items() as $line ) {
-				$lines[] = array( 'product_id' => $line->get_product_id(), 'label' => $line->get_name(), 'quantity' => $line->get_quantity() );
+				$lines[] = array( 'product_id' => $line->get_product_id(), 'label' => $line->get_name(), 'sku' => $line->get_product()->get_sku(), 'quantity' => $line->get_quantity() );
 			}
 			echo wp_json_encode( array(
 				'id' => $order->get_id(), 'number' => $order->get_order_number(), 'locale' => \Linker\Commerce\Inquiry\OrderLocale::of( $order ),
@@ -424,7 +448,7 @@ for (const scenario of scenarios) {
 							);
 
 							const reportReply = reply(page, 'runs/report');
-							const formReply = reply(page, 'inquiry/form');
+							const formReply = reportedInquiryForm(page);
 							await select.click();
 							const [reportResponse, formResponse] =
 								await Promise.all([reportReply, formReply]);
@@ -493,19 +517,7 @@ for (const scenario of scenarios) {
 								delay: 28,
 							});
 						await form.locator('[name=consent]').check();
-						await form
-							.getByRole('button', {
-								name: text.send,
-								exact: true,
-							})
-							.click();
-						await expect(
-							page.getByRole('heading', {
-								name: text.received,
-								exact: true,
-							})
-						).toBeVisible({ timeout: 90_000 });
-
+						await submitReviewedInquiry(form, text);
 						const order = receivedOrder(email);
 						expect(order).toMatchObject({
 							locale: locale === 'de' ? 'de_DE_formal' : 'en_US',
@@ -527,14 +539,7 @@ for (const scenario of scenarios) {
 									product_id > 0
 							)
 						).toBe(true);
-						expect(
-							order.lines
-								.map(({ label, quantity }: ReviewLine) => ({
-									label,
-									quantity,
-								}))
-								.sort(lineOrder)
-						).toEqual(selected.lines.sort(lineOrder));
+						expectReviewedProducts(selected.lines, order.lines);
 						await expect(
 							page.locator(
 								'.woocommerce-order-overview__order strong'
@@ -583,9 +588,7 @@ const draftWords = {
 		newProject: 'New project',
 		storage: 'Continue with storage',
 		proposal: 'Review the proposal',
-		generate: 'Generate project report',
-		add: 'Add selected products to solution draft',
-		confirm: 'Confirm and continue to inquiry',
+		add: 'Add to solution draft',
 		decline: 'Reject all',
 	},
 	de: {
@@ -593,9 +596,7 @@ const draftWords = {
 		newProject: 'Neues Projekt',
 		storage: 'Weiter zum Speicher',
 		proposal: 'Lösungsvorschlag prüfen',
-		generate: 'Projektbericht erstellen',
-		add: 'Ausgewählte Produkte zum Lösungsentwurf hinzufügen',
-		confirm: 'Bestätigen und weiter zur Anfrage',
+		add: 'Zum Lösungsentwurf hinzufügen',
 		decline: 'Alle ablehnen',
 	},
 } as const;
@@ -611,7 +612,7 @@ async function keepEarlierProjectInDraft(
 ) {
 	const text = words[locale];
 	const draftText = draftWords[locale];
-	await page.goto(url + text.home);
+	await page.goto(url + text.home, { waitUntil: 'domcontentloaded' });
 	const decline = exactButton(page, draftText.decline);
 	if (await decline.isVisible()) await decline.click();
 	const workspace = page.locator('[data-linker-planner]');
@@ -629,22 +630,34 @@ async function keepEarlierProjectInDraft(
 	await exactButton(project, text.compare).click();
 	await expect(page).toHaveURL(/[?&]project=[a-f0-9]{32}/);
 	await resumePlannerProject(page, locale, title, 'energy');
-	await workspace.getByLabel(text.phase).selectOption('3');
+	await workspace
+		.getByRole('combobox', { name: text.phase, exact: true })
+		.selectOption('3');
 	await workspace.getByLabel(text.load).fill('3');
 	await workspace.getByLabel(text.duration).fill('2');
 	await exactButton(workspace, text.compare).click();
+	const generated = reply(page, 'runs/report');
 	await exactButton(workspace, text.select)
 		.first()
 		.click({ timeout: 90_000 });
 	await exactButton(workspace, draftText.proposal).click();
-	await exactButton(workspace, draftText.generate).click();
-	await exactButton(workspace, draftText.add).click({ timeout: 90_000 });
-	const applied = reply(page, 'draft/apply');
-	await exactButton(workspace, draftText.confirm).click();
-	const transfer = await applied;
+	expect((await generated).ok()).toBe(true);
+	const [planned, transfer] = await Promise.all([
+		reply(page, 'draft/preview').then((response) => {
+			expect(response.ok()).toBe(true);
+			return response.json();
+		}),
+		reply(page, 'draft/apply'),
+		exactButton(workspace, draftText.add).click({ timeout: 90_000 }),
+	]);
+	expect(planned.changes.length).toBeGreaterThan(0);
+	expect(
+		planned.changes.every((row: { before: number }) => row.before === 0)
+	).toBe(true);
 	expect(transfer.ok()).toBe(true);
 	const request = transfer.request().postDataJSON();
 	expect(request).toMatchObject({
+		expected_draft_sha256: planned.draft_sha256,
 		project_id: expect.stringMatching(/^[a-f0-9]{32}$/),
 		report_run_id: expect.stringMatching(/^[a-f0-9]{32}$/),
 	});
@@ -720,7 +733,7 @@ for (const [locale, width] of [
 					return { ...retained, shared, mixed };
 				});
 
-			await page.goto(url + text.home);
+			await page.goto(url + text.home, { waitUntil: 'domcontentloaded' });
 			await test.step('1. Enter a different project and compare', async () => {
 				const intake = await launchHomepageConfigurator(page, locale);
 				await enterProject(intake, scenarios[0]!, title, text);
@@ -730,7 +743,7 @@ for (const [locale, width] of [
 			});
 			const selected =
 				await test.step('2. Choose one configuration and review only that project', async () => {
-					const pending = reply(page, 'inquiry/form');
+					const pending = reportedInquiryForm(page);
 					await exactButton(page, text.select)
 						.first()
 						.click({ timeout: 90_000 });
@@ -761,13 +774,7 @@ for (const [locale, width] of [
 					.locator('textarea[name=message]')
 					.pressSequentially(text.message, { delay: 28 });
 				await form.locator('[name=consent]').check();
-				await exactButton(form, text.send).click();
-				await expect(
-					page.getByRole('heading', {
-						name: text.received,
-						exact: true,
-					})
-				).toBeVisible({ timeout: 90_000 });
+				await submitReviewedInquiry(form, text);
 				const order = receivedOrder(email);
 				expect(order).toMatchObject({
 					status: 'inquiry-received',
@@ -783,11 +790,7 @@ for (const [locale, width] of [
 						({ product_id }) => product_id === earlier.shared.id
 					)
 				).toBe(true);
-				expect(
-					order.lines
-						.map(({ label, quantity }) => ({ label, quantity }))
-						.sort(lineOrder)
-				).toEqual(selected.lines.sort(lineOrder));
+				expectReviewedProducts(selected.lines, order.lines);
 				const report = page.getByRole('link', {
 					name: text.report,
 					exact: true,

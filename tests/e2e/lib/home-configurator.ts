@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { applyTurnstileProfile } from './instance';
 
 type Language = 'en' | 'de';
@@ -81,6 +81,51 @@ export function reportedInquiryForm(page: Page) {
 		},
 		{ timeout: 120_000 }
 	);
+}
+
+export interface ReviewLine {
+	label: string;
+	sku: string;
+	quantity: number;
+}
+
+export async function draftLines(draft: Locator): Promise<ReviewLine[]> {
+	return draft.locator('.linker-inquiry-line').evaluateAll((rows) =>
+		rows.map((row) => {
+			const label = row.querySelector(
+				'.linker-inquiry-identity strong'
+			)?.textContent;
+			const sku = row
+				.querySelector('.linker-inquiry-sku')
+				?.textContent?.trim();
+			const controls = row.querySelector('.linker-inquiry-line-controls');
+			const text = controls?.querySelector(
+				'.linker-inquiry-stepper span, :scope > span:last-child'
+			)?.textContent;
+			const match = text?.match(/^(?:× )?(\d+)$/);
+			if (!label || !sku || !match)
+				throw new Error('Expected the product name, SKU and quantity');
+			return { label, sku, quantity: Number(match[1]) };
+		})
+	);
+}
+
+export function expectReviewedProducts(
+	reviewed: ReviewLine[],
+	ordered: ReviewLine[]
+) {
+	const identity = ({ sku, quantity }: ReviewLine) => ({ sku, quantity });
+	const bySku = (a: { sku: string }, b: { sku: string }) =>
+		a.sku.localeCompare(b.sku);
+	expect(ordered.map(identity).sort(bySku)).toEqual(
+		reviewed.map(identity).sort(bySku)
+	);
+	for (const line of reviewed) {
+		const published = ordered.find((item) => item.sku === line.sku)!;
+		for (const part of line.label.split(/\s+/)) {
+			expect(published.label).toContain(part);
+		}
+	}
 }
 
 export function useGuestInquiryVerification() {
