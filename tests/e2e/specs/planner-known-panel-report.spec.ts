@@ -25,6 +25,7 @@ const labels = {
 		close: 'Close',
 		csv: 'Download bill of materials (CSV)',
 		declared: 'Customer-entered panel data',
+		perSiteLayout: 'Per site layout',
 		unknown: 'Not defined for this calculation',
 		generic: 'Generic PV module (reference only — not supplied by Linker)',
 		question: 'How many solar panels did I enter in this saved report?',
@@ -52,6 +53,7 @@ const labels = {
 		close: 'Schließen',
 		csv: 'Stückliste herunterladen (CSV)',
 		declared: 'Vom Kunden angegebene Moduldaten',
+		perSiteLayout: 'Nach Anlagenplanung',
 		unknown: 'Für diese Berechnung nicht definiert',
 		generic:
 			'Generisches PV-Modul (nur Referenz — nicht im Lieferumfang von Linker)',
@@ -184,7 +186,9 @@ for (const lang of ['en', 'de'] as const)
 					count === null ? '' : '16',
 					panelLabel,
 					'',
-					t.declared,
+					count === null
+						? `${t.declared} · ${t.perSiteLayout}`
+						: t.declared,
 				]);
 				const pdf = await file(page, button(workspace, t.pdf));
 				const document = execFileSync(
