@@ -4,6 +4,7 @@ import {
 	reportedInquiryForm,
 	useGuestInquiryVerification,
 } from '../lib/home-configurator';
+import { capturePlannerReply } from '../lib/configurator-site';
 import { resumePlannerProject } from '../lib/resume-planner-project';
 import { expect, test } from '@playwright/test';
 import { instance, isolateMailBudgets, wp } from '../lib/instance';
@@ -186,19 +187,13 @@ for (const locale of ['en', 'de'] as const) {
 						documents.push(request.url());
 				});
 				const projectUrl = page.url();
-				const previewReply = page
-					.waitForResponse((response) =>
-						new URL(response.url()).pathname.endsWith(
-							'/draft/preview'
-						)
-					)
-					.then(async (response) => {
-						expect(response.ok()).toBe(true);
-						return {
-							request: response.request().postDataJSON(),
-							result: await response.json(),
-						};
-					});
+				const readPreview = await capturePlannerReply(
+					page,
+					'draft/preview'
+				);
+				const previewReply = page.waitForResponse((response) =>
+					new URL(response.url()).pathname.endsWith('/draft/preview')
+				);
 				const applyReply = page.waitForResponse(
 					(response) =>
 						new URL(response.url()).pathname.endsWith(
@@ -207,8 +202,10 @@ for (const locale of ['en', 'de'] as const) {
 					{ timeout: 90_000 }
 				);
 				await add.click();
-				const { request: preview, result: previewBody } =
-					await previewReply;
+				const previewResponse = await previewReply;
+				expect(previewResponse.ok()).toBe(true);
+				const preview = previewResponse.request().postDataJSON();
+				const previewBody = await readPreview();
 				expect(preview).toMatchObject({
 					project_id: projectId,
 					report_run_id: expect.stringMatching(/^[a-f0-9]{32}$/),

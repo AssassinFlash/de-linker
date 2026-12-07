@@ -2,14 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-	expect,
-	type Locator,
-	type Page,
-	type Response,
-} from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { seedConsentCookies } from '../lib/consent';
-import { ownedPlannerTest as test } from '../lib/configurator-site';
+import {
+	capturePlannerReply,
+	ownedPlannerTest as test,
+	plannerProjectSession,
+	savedPlannerRevision,
+	type ProjectSession,
+} from '../lib/configurator-site';
 import { fixture } from '../lib/issued-quotation';
 import {
 	compareSavedFromHome,
@@ -129,53 +130,6 @@ function projectResponse(page: Page, operation: string) {
 		{ timeout: 120_000 }
 	);
 }
-
-async function projectSession(
-	page: Page,
-	session: Response,
-	projectId: string
-) {
-	const sessionData = await session.json();
-	const headers: Record<string, string> = {
-		'X-Linker-Planner-Nonce': sessionData.nonce,
-	};
-	const rest = await session.request().headerValue('x-wp-nonce');
-	if (rest) headers['X-WP-Nonce'] = rest;
-	const root = new URL('.', session.url());
-	const post = async (operation: string, body: Record<string, unknown>) => {
-		const result = await page.request.post(
-			new URL('rpc/' + operation, root).href,
-			{ headers, data: { schema_version: 1, ...body } }
-		);
-		expect(result.status(), operation).toBe(200);
-		return result.json();
-	};
-	const completed = async (id: string) => {
-		await expect
-			.poll(async () => (await post('runs/read', { run_id: id })).state, {
-				timeout: 120000,
-			})
-			.toBe('succeeded');
-		return post('runs/read', { run_id: id });
-	};
-	const download = async (asset: string) => {
-		const reply = await page.request.post(
-			new URL('rpc/assets/content', root).href,
-			{
-				headers,
-				data: {
-					schema_version: 1,
-					project_id: projectId,
-					asset_id: asset,
-				},
-			}
-		);
-		expect(reply.ok()).toBe(true);
-		return reply.body();
-	};
-	return { post, completed, download };
-}
-type ProjectSession = Awaited<ReturnType<typeof projectSession>>;
 
 /** A retained independent-AC calculation under the returning visitor's own project. */
 async function earlierCalculation(
@@ -450,8 +404,7 @@ async function assignRoofModules(
 		.getByRole('button', { name: text.save, exact: true })
 		.click();
 	const response = await saved;
-	expect(response.ok()).toBe(true);
-	const wired = await response.json();
+	const wired = await savedPlannerRevision(page, response);
 	const plan = wired.inputs.pv_string_plan;
 	expect(plan).toMatchObject({
 		inverter_product_id: inverter,
@@ -582,7 +535,7 @@ async function reviewedEngineeringReport(
 	await page.route(
 		'**/rpc/runs/check-equipment',
 		async (route) => {
-			const reply = await route.fetch();
+			const reply = await route.fetch({ maxRedirects: 0, maxRetries: 0 });
 			const body = await reply.json();
 			attempts.push({
 				command: route.request().postDataJSON(),
@@ -607,16 +560,41 @@ async function reviewedEngineeringReport(
 		.click();
 	await expect(page).toHaveURL(/#sc-project$/);
 	await page.reload({ waitUntil: 'domcontentloaded' });
+	const recoveryReply = await capturePlannerReply(
+		page,
+		'runs/check-equipment'
+	);
+	const reportReply = await capturePlannerReply(page, 'runs/report');
 	const retry = projectResponse(page, 'runs/check-equipment');
 	const generated = projectResponse(page, 'runs/report');
-	const form = reportedInquiryForm(page);
+	const queuedReport = generated.then(async (response) => {
+		expect(response.ok()).toBe(true);
+		return reportReply();
+	});
+	const form = page.waitForResponse(
+		async (response) => {
+			const request = response.request();
+			if (
+				request.method() !== 'POST' ||
+				!new URL(response.url()).pathname.endsWith('/inquiry/form')
+			)
+				return false;
+			const bound = request.postDataJSON();
+			return (
+				bound?.project_id === projectId &&
+				typeof bound.report_run_id === 'string' &&
+				bound.report_run_id === (await queuedReport).id
+			);
+		},
+		{ timeout: 120000 }
+	);
 	await page
 		.getByRole('button', { name: text.previous, exact: true })
 		.click();
 	const replay = await retry;
 	expect(replay.ok()).toBe(true);
 	expect(replay.request().postDataJSON()).toEqual(original.command);
-	const recovered = await replay.json();
+	const recovered = await recoveryReply();
 	expect(recovered.run).toMatchObject({
 		id: original.run.id,
 		project_id: projectId,
@@ -638,11 +616,9 @@ async function reviewedEngineeringReport(
 			.map((r: { id: string }) => r.id)
 	).toEqual([equipment.id]);
 	const issued = await generated;
-	expect(issued.ok()).toBe(true);
-	const queued = await issued.json();
+	const queued = await queuedReport;
 	const report = await api.completed(queued.id);
 	const prepared = await form;
-	expect(prepared.ok()).toBe(true);
 	const binding = prepared.request().postDataJSON();
 	expect(binding).toMatchObject({
 		project_id: projectId,
@@ -653,6 +629,7 @@ async function reviewedEngineeringReport(
 		equipment,
 		report,
 		binding,
+		formStatus: prepared.status(),
 		options: issued.request().postDataJSON().options,
 	};
 }
@@ -725,12 +702,6 @@ for (const locale of ['en', 'de'] as const) {
 			await page.goto(base + text.home, {
 				waitUntil: 'domcontentloaded',
 			});
-			const session = page.waitForResponse(
-				async (r) =>
-					new URL(r.url()).pathname.endsWith('/bootstrap') &&
-					r.ok() &&
-					(await r.json()).cookie_confirmed === true
-			);
 			const intake = await launchHomepageConfigurator(page, locale);
 			await intake.getByLabel(text.title).fill(title);
 			await intake.locator('[name=country]').selectOption('DE');
@@ -763,7 +734,11 @@ for (const locale of ['en', 'de'] as const) {
 				.getByRole('button', { name: text.choose, exact: true })
 				.first();
 			await expect(choose).toBeEnabled({ timeout: 120000 });
-			const api = await projectSession(page, await session, projectId);
+			const api = await plannerProjectSession(
+				page,
+				searchReply,
+				projectId
+			);
 			const contract = searchReply
 				.request()
 				.postDataJSON().input_contract;
@@ -818,7 +793,7 @@ for (const locale of ['en', 'de'] as const) {
 				wired,
 				pv.result.prepared_asset.id
 			);
-			const { equipment, report, binding, options } =
+			const { equipment, report, binding, formStatus, options } =
 				await reviewedEngineeringReport(
 					page,
 					api,
@@ -916,6 +891,7 @@ for (const locale of ['en', 'de'] as const) {
 							csv: report.result.prepared_attachments
 								.bill_of_materials_csv.id,
 							sources: options,
+							inquiry_form_status: formStatus,
 						},
 					},
 					null,
@@ -1008,10 +984,6 @@ for (const locale of ['en', 'de'] as const) {
 				await previous.close();
 			}
 
-			const reviewed = await draftLines(
-				page.locator('.linker-inquiry-draft').filter({ visible: true })
-			);
-			expect(reviewed.length).toBeGreaterThan(0);
 			const sourceValues = [pv.id, energy.id, equipment.id];
 			const solarSection = sections.find(
 				(s) => s.id === 'pvgis-roof-reference-0'
@@ -1092,6 +1064,21 @@ for (const locale of ['en', 'de'] as const) {
 					)
 				)
 			).toBe(true);
+			await test.info().attach('engineering-report.pdf', {
+				body: currentPdf,
+				contentType: 'application/pdf',
+			});
+			await test.info().attach('engineering-materials.csv', {
+				body: materials,
+				contentType: 'text/csv',
+			});
+			expect(formStatus, 'Woo inquiry form for report ' + report.id).toBe(
+				200
+			);
+			const reviewed = await draftLines(
+				page.locator('.linker-inquiry-draft').filter({ visible: true })
+			);
+			expect(reviewed.length).toBeGreaterThan(0);
 			checkPurchasedCsv(
 				materials,
 				sections,
@@ -1246,10 +1233,12 @@ for (const locale of ['en', 'de'] as const) {
 				)
 				.then((response) => {
 					expect(response.ok()).toBe(true);
-					return response.json();
 				});
 			const navigation = await resumePlannerProject(page, locale, title);
-			const project = await reopened;
+			await reopened;
+			const project = await api.post('projects/read', {
+				project_id: projectId,
+			});
 			expect(project.inputs.equipment_setup.pv_dc_kw).toBe(8);
 			expect(order.products).toContain(
 				project.inputs.equipment_selection.inverter_product_id
