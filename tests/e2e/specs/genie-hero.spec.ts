@@ -19,7 +19,13 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Browser,
+	type Locator,
+	type Page,
+} from '@playwright/test';
 
 /**
  * Internal dependencies
@@ -155,6 +161,13 @@ async function fresh(
 
 function pageBase(lang: Lang): string {
 	return 'de' === lang ? '/de/' : '/';
+}
+
+async function sendCard(button: Locator): Promise<void> {
+	await button.scrollIntoViewIfNeeded();
+	await expect(button).toBeInViewport({ ratio: 1 });
+	await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
+	await button.click();
 }
 
 /** Waits for the conversation to unfold in the hero. */
@@ -600,9 +613,9 @@ for (const lang of LANGS) {
 						.getByLabel(/I agree|Ich bin damit einverstanden/)
 						.check();
 					await waitForTurnstile(contact);
-					await contact
-						.locator('.linker-genie-contact__send')
-						.click();
+					await sendCard(
+						contact.locator('.linker-genie-contact__send')
+					);
 					await expect(contact).toContainText(
 						/Your request is with the Linker team|Ihre Kontaktanfrage liegt beim Linker-Team/,
 						{ timeout: 30_000 }
@@ -670,7 +683,7 @@ for (const lang of LANGS) {
 						.getByLabel(/I agree|Ich bin damit einverstanden/)
 						.check();
 					await waitForTurnstile(card);
-					await card.locator('.linker-genie-inquiry__send').click();
+					await sendCard(card.locator('.linker-genie-inquiry__send'));
 					const sent = page.locator('.linker-genie-inquiry--sent');
 					await expect(sent).toContainText(
 						/Your inquiry is with the Linker team|Ihre Anfrage liegt beim Linker-Team/,
