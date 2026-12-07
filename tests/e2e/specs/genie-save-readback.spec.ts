@@ -94,12 +94,10 @@ async function askGenie(
 	).toBe(3);
 	const reply = page.locator('.linker-genie-app__message--assistant').last();
 	await expect(reply.locator('.linker-genie-app__votes')).toBeVisible();
-	const card = page
-		.locator('.linker-genie-app article.linker-card')
-		.filter({
-			hasText: 'H2-10K-T3',
-			has: page.getByRole('button', { name: saveLabel }),
-		});
+	const card = page.locator('.linker-genie-app article.linker-card').filter({
+		hasText: 'H2-10K-T3',
+		has: page.getByRole('button', { name: saveLabel }),
+	});
 	await expect(card.locator('.linker-card__quantity')).toHaveText('× 3', {
 		timeout: 35_000,
 	});
