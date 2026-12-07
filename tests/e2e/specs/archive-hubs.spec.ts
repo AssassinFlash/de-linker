@@ -143,9 +143,23 @@ for (const path of [
 		expect(cards.length).toBeGreaterThan(0);
 		const alternate = new URL(url);
 		alternate.searchParams.set('format', 'md');
-		expect(html?.headers()['link']).toContain(
-			`<${alternate.href}>; rel="alternate"; type="text/markdown"`
+		const markdownLink = page.locator(
+			'head link[rel="alternate"][type="text/markdown"]'
 		);
+		if (alternate.searchParams.has('kw_min')) {
+			await expect(
+				page.locator('head meta[name="robots"]')
+			).toHaveAttribute('content', /\bnoindex\b/);
+			expect(html?.headers()['link']).not.toContain(
+				'type="text/markdown"'
+			);
+			await expect(markdownLink).toHaveCount(0);
+		} else {
+			expect(html?.headers()['link']).toContain(
+				`<${alternate.href}>; rel="alternate"; type="text/markdown"`
+			);
+			await expect(markdownLink).toHaveAttribute('href', alternate.href);
+		}
 		const markdown = await request.get(url, {
 			headers: { Accept: 'text/markdown' },
 		});

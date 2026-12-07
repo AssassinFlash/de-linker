@@ -156,59 +156,48 @@ test.describe('site chrome', () => {
 		).toBeGreaterThan(0);
 	});
 
-	test('every page carries one set of language alternates, all on this host', async () => {
-		const paths = [
-			'/',
-			'/de/',
-			'/product/saj-h2-10k-t3/',
-			'/de/produkt/saj-h2-10k-t3/',
-		];
-		const failures: string[] = [];
-		for (const path of paths) {
-			const html = await (await get(path)).text();
-			const alternates = [
-				...html.matchAll(/<link[^>]*rel="alternate"[^>]*>/g),
-			].map((match) => match[0]);
-			const hosts = new Set(
-				alternates
-					.map((tag) => /href="([^"]+)"/.exec(tag)?.[1] ?? '')
-					.map((href) => {
-						try {
-							return new URL(href).host;
-						} catch {
-							return '';
-						}
-					})
-					.filter((host) => host !== '')
-			);
-			const canonical =
-				/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/.exec(html)?.[1];
-			if (canonical === undefined) {
-				failures.push(`${path}: no canonical`);
-			}
-			const languages = alternates
-				.map((tag) => /hreflang="([^"]+)"/.exec(tag)?.[1])
-				.filter(Boolean);
-			for (const wanted of ['en', 'de', 'x-default']) {
-				if (!languages.includes(wanted)) {
-					failures.push(`${path}: no hreflang="${wanted}"`);
-				}
-			}
-			if (languages.length !== new Set(languages).size) {
-				failures.push(
-					`${path}: ${languages.length} alternates for ${[...new Set(languages)].join('/')} — more than one set`
+	test('homepages and product families publish reciprocal language alternates', async () => {
+		const origin = instance().url;
+		const canonicalTag = /<link[^>]*rel="canonical"[^>]*href="([^"]+)"/;
+		for (const [enPath, dePath] of [
+			['/', '/de/'],
+			['/product/saj-h2-25k-t3/', '/de/produkt/saj-h2-25k-t3/'],
+		] as const) {
+			const [en, de] = await Promise.all([
+				fetch(origin + enPath),
+				fetch(origin + dePath),
+			]);
+			for (const response of [en, de]) {
+				expect(response.status, response.url).toBe(200);
+				expect(new URL(response.url).origin, response.url).toBe(origin);
+				const html = await response.text();
+				expect(canonicalTag.exec(html)?.[1], response.url).toBe(
+					response.url
 				);
-			}
-			for (const host of hosts) {
-				if (!instance().url.includes(host)) {
-					failures.push(`${path}: an alternate points at ${host}`);
+				const languages = [];
+				for (const [tag] of html.matchAll(
+					/<link[^>]*rel="alternate"[^>]*>/g
+				)) {
+					const href = /href="([^"]+)"/.exec(tag)![1]!;
+					expect(new URL(href).origin, tag).toBe(origin);
+					const language = /hreflang="([^"]+)"/.exec(tag)?.[1];
+					if (language) languages.push([language, href]);
 				}
+				expect(languages.sort(), response.url).toEqual([
+					['de', de.url],
+					['en', en.url],
+					['x-default', en.url],
+				]);
 			}
 		}
-		// One set of three alternates, all on this host, asserted outright:
-		// the snapshot's SEOPress meta no longer carries the live site's own
-		// alternates (measured 2026-10-16 on the snapshot instance the suite
-		// runs against: en, de, x-default, every href on the instance host).
-		expect(failures).toEqual([]);
+		for (const prefix of ['/product/', '/de/produkt/']) {
+			const variant = await get(prefix + 'saj-h2-10k-t3/');
+			expect(variant.status, variant.url).toBe(200);
+			const html = await variant.text();
+			expect(canonicalTag.exec(html)?.[1], variant.url).toBe(
+				origin + prefix + 'saj-h2-25k-t3/'
+			);
+			expect(html, variant.url).not.toMatch(/<link[^>]*\bhreflang=/);
+		}
 	});
 });
