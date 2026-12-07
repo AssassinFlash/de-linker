@@ -10,6 +10,7 @@ import {
 import { resumePlannerProject } from '../lib/resume-planner-project';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { capturePlannerReply } from '../lib/configurator-site';
 import { instance, isolateMailBudgets, wp } from '../lib/instance';
 import { waitForTurnstile } from '../lib/turnstile';
 
@@ -642,14 +643,14 @@ async function keepEarlierProjectInDraft(
 		.click({ timeout: 90_000 });
 	await exactButton(workspace, draftText.proposal).click();
 	expect((await generated).ok()).toBe(true);
-	const [planned, transfer] = await Promise.all([
-		reply(page, 'draft/preview').then((response) => {
-			expect(response.ok()).toBe(true);
-			return response.json();
-		}),
+	const preview = await capturePlannerReply(page, 'draft/preview');
+	const [acknowledged, transfer] = await Promise.all([
+		reply(page, 'draft/preview'),
 		reply(page, 'draft/apply'),
 		exactButton(workspace, draftText.add).click({ timeout: 90_000 }),
 	]);
+	expect(acknowledged.ok()).toBe(true);
+	const planned = await preview();
 	expect(planned.changes.length).toBeGreaterThan(0);
 	expect(
 		planned.changes.every((row: { before: number }) => row.before === 0)

@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ownedPlannerTest } from '../lib/configurator-site';
+import {
+	ownedPlannerTest,
+	plannerProjectSession,
+} from '../lib/configurator-site';
 import { seedConsentCookies } from '../lib/consent';
 import { enginePost, plannerPost } from '../lib/engine';
 import { launchHomepageConfigurator } from '../lib/home-configurator';
@@ -208,11 +211,20 @@ async function reviewedEquipment(
 			.getByRole('spinbutton', { name: text.stacks, exact: true })
 			.fill('1');
 	}
+	const discovery = page.waitForResponse((response) =>
+		new URL(response.url()).pathname.endsWith('/runs/find-equipment')
+	);
 	await intake
 		.getByRole('button', { name: text.compare, exact: true })
 		.click();
 	await expect(page).toHaveURL(/project=[a-f0-9]{32}/);
-	const projectId = new URL(page.url()).searchParams.get('project');
+	const searchReply = await discovery;
+	expect(searchReply.ok()).toBe(true);
+	const projectId = new URL(page.url()).searchParams.get('project')!;
+	const api = await plannerProjectSession(page, searchReply, projectId);
+	await expect(page.locator('.sc-system-options')).toBeVisible({
+		timeout: 90000,
+	});
 	const nav = await resumePlannerProject(page, lang, title, 'energy');
 	const workspace = page.locator('[data-linker-planner]');
 	const demand = workspace.locator('details.sc-demand-requirements');
@@ -226,22 +238,6 @@ async function reviewedEquipment(
 		workspace.locator('.sc-project-heading').getByRole('status')
 	).toContainText(text.saved, { timeout: 60000 });
 
-	const checked = page.waitForResponse(
-		async (response) => {
-			if (
-				!new URL(response.url()).pathname.endsWith('/runs/read') ||
-				!response.ok()
-			)
-				return false;
-			const update = await response.json();
-			return (
-				update.project_id === projectId &&
-				update.state === 'succeeded' &&
-				Boolean(update.result?.assessment?.manufacturer_pair)
-			);
-		},
-		{ timeout: 90000 }
-	);
 	const reportRequest = page.waitForRequest(
 		(r) =>
 			r.method() === 'POST' &&
@@ -255,8 +251,11 @@ async function reviewedEquipment(
 		})
 		.first();
 	await showDetails(report);
-	const reply = await checked;
-	const checkedRun = await reply.json();
+	const request = (await reportRequest).postDataJSON();
+	expect(request.project_id).toBe(projectId);
+	expect(request.options.equipment_run_id).toMatch(/^[a-f0-9]{32}$/);
+	const checkedRun = await api.completed(request.options.equipment_run_id);
+	expect(checkedRun.project_id).toBe(projectId);
 	const result = checkedRun.result.assessment as Assessment;
 	for (const [id, label] of [
 		[pair.inverterId, pair.inverter],
@@ -268,7 +267,7 @@ async function reviewedEquipment(
 		expect(selected).toBeDefined();
 		expect(selected!.brand + ' ' + selected!.model).toBe(label);
 	}
-	expect((await reportRequest).postDataJSON()).toMatchObject({
+	expect(request).toMatchObject({
 		project_id: projectId,
 		expected_revision: checkedRun.revision,
 		options: { equipment_run_id: checkedRun.id },
@@ -280,6 +279,17 @@ async function reviewedEquipment(
 		has: page.locator('summary').filter({ hasText: text.appendix }),
 	});
 	await showDetails(appendix);
+	await test.info().attach('manufacturer-pairing.json', {
+		body: JSON.stringify({
+			project: projectId,
+			equipmentRun: checkedRun.id,
+			revision: checkedRun.revision,
+			selected: result.selected_products,
+			manufacturer: result.manufacturer_pair,
+			modulesPerStack: pair.modules,
+		}),
+		contentType: 'application/json',
+	});
 	return { report, assessment: result };
 }
 

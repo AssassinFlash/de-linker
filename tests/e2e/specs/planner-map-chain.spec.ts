@@ -7,6 +7,8 @@ import {
 } from '@playwright/test';
 import {
 	ownedPlannerTest as test,
+	plannerProjectSession,
+	savedPlannerRevision,
 	startSolarProject,
 	type SiteLanguage,
 } from '../lib/configurator-site';
@@ -130,9 +132,8 @@ function geometryWrite(
 				?.length === count
 	);
 }
-async function savedGeometry(response: Response) {
-	expect(response.ok()).toBe(true);
-	return (await response.json()).inputs.geometry;
+async function savedGeometry(page: Page, response: Response) {
+	return (await savedPlannerRevision(page, response)).inputs.geometry;
 }
 async function pointOn(surface: Locator, [x, y]: Point) {
 	await surface.scrollIntoViewIfNeeded();
@@ -177,7 +178,7 @@ async function startMeasuredRoof(page: Page, lang: SiteLanguage) {
 	await button(measured, text.anchor).click();
 	const firstWrite = geometryWrite(page, 'roofs', 1);
 	await button(measured, text.rectangular).click();
-	const geometry = await savedGeometry(await firstWrite);
+	const geometry = await savedGeometry(page, await firstWrite);
 	expect(geometry.coordinate_system).toMatchObject({
 		north_reference: 'true_north',
 		anchor: {
@@ -217,6 +218,21 @@ async function allowAerial(page: Page, map: Locator, text: Words) {
 	await expect(
 		map.getByRole('link', { name: text.attribution, exact: true })
 	).toHaveAttribute('href', licence);
+	await test.info().attach('bayern-aerial-tile.png', {
+		body: png,
+		contentType: 'image/png',
+	});
+	await test.info().attach('bayern-aerial-source.json', {
+		body: JSON.stringify({
+			project: new URL(page.url()).searchParams.get('project'),
+			url: tile.url(),
+			status: tile.status(),
+			bytes: png.length,
+			credit,
+			licence,
+		}),
+		contentType: 'application/json',
+	});
 }
 async function collect(editor: Locator, map: Locator, text: Words) {
 	await button(editor, text.draw).click();
@@ -240,9 +256,11 @@ async function reopen(page: Page, hash: string) {
 	await other.goto(destination.href, { waitUntil: 'domcontentloaded' });
 	const response = await loaded;
 	expect(response.ok()).toBe(true);
+	const projectId = destination.searchParams.get('project')!;
+	const api = await plannerProjectSession(other, response, projectId);
 	return {
 		other,
-		project: await response.json(),
+		project: await api.post('projects/read', { project_id: projectId }),
 		editor: other.locator('[data-linker-planner]'),
 	};
 }
@@ -277,7 +295,7 @@ async function editRoofWithOpening(page: Page, lang: SiteLanguage) {
 	await button(form, text.prepare).click();
 	const imported = geometryWrite(page, 'roofs', 1);
 	await button(editor, text.attach).click();
-	const original = (await savedGeometry(await imported)).roofs[0];
+	const original = (await savedGeometry(page, await imported)).roofs[0];
 	expect(original.holes_uv).toHaveLength(1);
 	const location = new URL(page.url());
 	location.hash = 'sc-map-roof-properties';
@@ -331,7 +349,7 @@ async function editRoofWithOpening(page: Page, lang: SiteLanguage) {
 	await page.mouse.down();
 	await page.mouse.move(...drag.to, { steps: 6 });
 	await page.mouse.up();
-	const changed = (await savedGeometry(await revised)).roofs[0];
+	const changed = (await savedGeometry(page, await revised)).roofs[0];
 	expect(changed.id).toBe(original.id);
 	expect(changed.boundary_uv.slice(1)).toEqual(original.boundary_uv.slice(1));
 	expect(changed.holes_uv).toEqual(original.holes_uv);
@@ -360,6 +378,18 @@ async function editRoofWithOpening(page: Page, lang: SiteLanguage) {
 				.getByRole('img', { name: text.planImage, exact: true })
 				.locator('path[fill-rule="evenodd"]')
 		).toHaveAttribute('d', afterPath!);
+		await test.info().attach('courtyard-survey.json', {
+			body: JSON.stringify({
+				project: restored.project.id,
+				revision: restored.project.revision,
+				original,
+				saved: changed,
+				reopened: restored.project.inputs.geometry.roofs.find(
+					(face: { id: string }) => face.id === original.id
+				),
+			}),
+			contentType: 'application/json',
+		});
 	} finally {
 		await restored.other.close();
 	}
@@ -400,7 +430,7 @@ for (const lang of ['en', 'de'] as const) {
 		await pitch.fill('30');
 		const roofWrite = geometryWrite(page, 'roofs', 2);
 		await finish.click();
-		const roofs = await savedGeometry(await roofWrite);
+		const roofs = await savedGeometry(page, await roofWrite);
 		expect(roofs.roofs[0]).toEqual(first.roofs[0]);
 		const aerial = roofs.roofs[1];
 		expect(aerial.boundary_uv).toHaveLength(4);
@@ -432,7 +462,7 @@ for (const lang of ['en', 'de'] as const) {
 		await modulePanel.getByLabel(text.gap).fill('0');
 		const arrayWrite = geometryWrite(page, 'arrays', 1);
 		await canvas.click({ position: await pointOn(canvas, [0.49, 0.51]) });
-		const layout = await savedGeometry(await arrayWrite);
+		const layout = await savedGeometry(page, await arrayWrite);
 		expect(layout.arrays[0]).toMatchObject({
 			roof_id: aerial.id,
 			rows: 2,
@@ -463,7 +493,7 @@ for (const lang of ['en', 'de'] as const) {
 			await canvas.click({ position: await pointOn(canvas, pt) });
 		const obstacleWrite = geometryWrite(page, 'obstacles', 1);
 		await finish.click();
-		const saved = await savedGeometry(await obstacleWrite);
+		const saved = await savedGeometry(page, await obstacleWrite);
 		expect(saved.obstacles[0]).toMatchObject({
 			roof_id: aerial.id,
 			source_id: aerial.source_id,
@@ -474,6 +504,14 @@ for (const lang of ['en', 'de'] as const) {
 		const reopened = await reopen(page, '#sc-map-feature-properties');
 		try {
 			expect(reopened.project.inputs.geometry).toEqual(saved);
+			await test.info().attach('saved-aerial-roof.json', {
+				body: JSON.stringify({
+					project: reopened.project.id,
+					revision: reopened.project.revision,
+					geometry: reopened.project.inputs.geometry,
+				}),
+				contentType: 'application/json',
+			});
 			await expect(reopened.editor).toContainText('4 ' + text.placed);
 			await expect(
 				button(reopened.editor.locator('[data-map-status]'), text.show)
@@ -524,6 +562,17 @@ for (const lang of ['en', 'de'] as const) {
 			})
 			.toBeGreaterThan(5);
 		expect(requests).toHaveLength(atWithdrawal);
+		await test.info().attach('aerial-consent-withdrawn.json', {
+			body: JSON.stringify({
+				project: new URL(page.url()).searchParams.get('project'),
+				provider,
+				requestsBeforeWithdrawal: atWithdrawal,
+				requestsAfterZoom: requests.length,
+				markerBefore: [beforeX, beforeY],
+				markerAfter: await markerPosition(),
+			}),
+			contentType: 'application/json',
+		});
 		const pattern = 'https://geoservices.bayern.de/**';
 		await page.route(pattern, (r) => r.abort());
 		await button(map, text.show).click();
@@ -548,7 +597,7 @@ for (const lang of ['en', 'de'] as const) {
 		await expect(finish).toBeEnabled();
 		const write = geometryWrite(page, 'roofs', 2);
 		await finish.click();
-		const saved = await savedGeometry(await write);
+		const saved = await savedGeometry(page, await write);
 		expect(saved.roofs[0]).toEqual(geometry.roofs[0]);
 		expect(saved.roofs[1].boundary_uv).toHaveLength(3);
 	});
@@ -606,7 +655,7 @@ for (const lang of ['en', 'de'] as const) {
 				await canvas.tap({ position: await pointOn(canvas, pt) });
 			const write = geometryWrite(page, 'roofs', 2);
 			await button(editor, text.finish).click();
-			const saved = await savedGeometry(await write);
+			const saved = await savedGeometry(page, await write);
 			expect(saved.roofs[1].boundary_uv).toHaveLength(3);
 			await button(editor, text.select).click();
 			await canvas.evaluate((element) =>
