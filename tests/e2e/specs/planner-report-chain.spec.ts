@@ -502,6 +502,14 @@ async function measuredEnergy(
 		rights_note:
 			'Open Power System Data Household Data release 2020-04-15, CC BY 4.0.',
 	});
+	expect(load).toMatchObject({
+		project_id: projectId,
+		metadata: {
+			csv_mapping: { timezone: 'UTC', origin: 'measured' },
+			interpretation: { interval_count: 54, measurement: 'gross_load' },
+		},
+	});
+
 	const { energy_replay: _previousReplay, ...inputs } = wired.inputs;
 	const scenario = {
 		...inputs.energy_scenario,
@@ -544,7 +552,12 @@ async function measuredEnergy(
 		pv_available_asset_id: pvAsset,
 		aux_ac_kw: 0,
 	});
-	return energy;
+	expect(frozen.inputs.energy_replay.schedule).toHaveLength(1);
+	const period = frozen.inputs.energy_replay.schedule[0];
+	expect([Date.parse(period.start_utc), Date.parse(period.end_utc)]).toEqual(
+		loadInterval.map((instant) => Date.parse(instant))
+	);
+	return { energy, load };
 }
 
 async function reviewedEngineeringReport(
@@ -798,7 +811,7 @@ for (const locale of ['en', 'de'] as const) {
 				projectId,
 				inverter
 			);
-			const energy = await measuredEnergy(
+			const { energy, load } = await measuredEnergy(
 				api,
 				projectId,
 				contract,
@@ -843,6 +856,72 @@ for (const locale of ['en', 'de'] as const) {
 					expect.objectContaining({ status: 'violated' }),
 				])
 			);
+			const pvManifest = JSON.parse(
+				(await api.download(pv.result.prepared_asset.id)).toString(
+					'utf8'
+				)
+			);
+			expect(pvManifest.arrays).toHaveLength(1);
+			const capture = pvManifest.arrays[0].source_document.capture;
+			expect(capture).toMatchObject({
+				capture_basis: 'official_jrc_https_get_original_v1',
+				source_identifiers: {
+					provider: 'EC_JRC_PVGIS',
+					api_version: '5.3',
+				},
+			});
+			await test.info().attach('engineering-sources.json', {
+				contentType: 'application/json',
+				body: JSON.stringify(
+					{
+						project_id: projectId,
+						locale,
+						site_timezone: 'Europe/Berlin',
+						measured_load: {
+							asset: load.id,
+							source: load.metadata.provenance,
+							timezone: load.metadata.csv_mapping.timezone,
+							interval: load.metadata.interpretation,
+						},
+						pv: {
+							run: pv.id,
+							project_id: pv.project_id,
+							revision: pv.revision,
+							asset: pv.result.prepared_asset.id,
+							summary: pv.result.profile_summary,
+							official_url: capture.requested_url,
+							capture_basis: capture.capture_basis,
+						},
+						energy: {
+							run: energy.id,
+							project_id: energy.project_id,
+							revision: energy.revision,
+							period_utc: loadInterval,
+							interval_count: energy.result.interval_count,
+							load_kwh: energy.result.metrics.gross_load_kwh,
+							solar_to_load_kwh:
+								energy.result.metrics.solar_load_kwh,
+						},
+						equipment: {
+							run: equipment.id,
+							project_id: equipment.project_id,
+							revision: equipment.revision,
+							inverter,
+							wiring: wired.inputs.pv_string_plan,
+						},
+						report: {
+							id: report.id,
+							revision: report.revision,
+							pdf: report.result.prepared_asset.id,
+							csv: report.result.prepared_attachments
+								.bill_of_materials_csv.id,
+							sources: options,
+						},
+					},
+					null,
+					2
+				),
+			});
 			const sections = report.result.report.sections as ReportSection[];
 			const wiring = sections.find((s) => s.id === 'pv-strings')!;
 			expect(wiring.table!.rows[0]!.slice(0, 4)).toEqual([
