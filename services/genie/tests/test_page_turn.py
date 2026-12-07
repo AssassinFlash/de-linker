@@ -268,6 +268,39 @@ def test_an_answer_from_the_page_is_grounded_and_hydrated(
     )
 
 
+def test_general_page_answer_retries_without_an_unrequested_warranty_aside(
+    vocabulary: Vocabulary,
+) -> None:
+    answer = "Check each pairing against the compatibility lists on file before sending your inquiry."
+    page = {"type": "faq", "url": "/faq-download/", "title": "FAQ Download"}
+    pages = Pages({**page, "text": answer, "outline": ["Warranty & service"]})
+    understander = Understander(lambda: vocabulary, Jev("other", 0.93), pages=pages)
+    request = _request("What does this page say about compatibility lists?", page)
+    prepared = understander.prepare(request, _abilities([]))
+    feedback: list[str | None] = []
+
+    def generate(
+        _request: TurnRequest, retry: str | None
+    ) -> tuple[TurnOutput, TurnFacts]:
+        feedback.append(retry)
+        text = (
+            answer
+            if retry
+            else f"{answer} The page also has a Warranty & service section."
+        )
+        return TurnOutput(
+            language="en", blocks=[TextBlock(text=text, refs=["page"])]
+        ), TurnFacts()
+
+    result = run(request, generate, prepared.route, prepared.facts)
+    assert len(feedback) == 2 and feedback[0] is None
+    instruction = feedback[1] or ""
+    assert "warranty" in instruction and "current page" in instruction
+    assert "warranty_answers" not in instruction
+    assert result.grounded and not result.fallback
+    assert result.output.blocks[0] == TextBlock(text=answer, refs=["page"])
+
+
 def test_a_page_figure_that_was_not_read_is_refused(vocabulary: Vocabulary) -> None:
     understander = Understander(
         lambda: vocabulary, Jev("other", 0.95), pages=Pages(PAGE_RESULT)

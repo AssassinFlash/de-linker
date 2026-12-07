@@ -121,6 +121,7 @@ from linker_genie.schema import (
 from linker_genie.source_models import model_pattern
 from linker_genie.stock import phrase as stock_phrase
 from linker_genie.template import NOT_IN_RANGE_DE, NOT_IN_RANGE_EN
+from linker_genie.tools import READ_PAGE
 
 BARE_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 PLACEHOLDER = re.compile(r"\{fact:[^}]+\}")
@@ -600,6 +601,19 @@ def _warranty_sources(
     question_policy = bool(_WARRANTY_CONTEXT.search(question))
     if not _warranty_turn(output, facts, question):
         return []
+    if (
+        not question_policy
+        and not policy_chunks
+        and route is not None
+        and route.name == "model"
+        and any(call.ability == READ_PAGE for call in route.calls)
+        and "page.text" in facts.facts
+        and {call.get("name") for call in facts.tool_calls} == {READ_PAGE}
+    ):
+        return [
+            "Remove the unrequested warranty or guarantee commentary. Answer the original "
+            "question using the relevant text from the current page and cite page."
+        ]
     expected = {
         pid
         for note in (route.named_models if route else ())
