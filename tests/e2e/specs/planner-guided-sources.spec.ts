@@ -611,14 +611,12 @@ for (const [lang, width] of matrix) {
 			const reportDetails = workspace
 				.locator('details.sc-review-details')
 				.filter({
-					has: page
-						.locator('summary')
-						.filter({
-							hasText:
-								lang === 'en'
-									? /^Project report$/
-									: /^Projektbericht$/,
-						}),
+					has: page.locator('summary').filter({
+						hasText:
+							lang === 'en'
+								? /^Project report$/
+								: /^Projektbericht$/,
+					}),
 				})
 				.first();
 			await reportDetails.locator('summary').first().click();
