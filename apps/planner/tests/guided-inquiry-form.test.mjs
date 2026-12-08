@@ -290,7 +290,11 @@ test("contact fields remain editable until Woo returns the report-bound form and
 	);
 });
 
-test("adding the report equipment refreshes the first inquiry submission and keeps the customer's edits", async (t) => {
+for (const focus of ["message", "source choice", "contact summary"])
+	test(`adding the report equipment keeps the first submission and the focused ${focus}`, (t) =>
+		checkRenewedInquiry(t, focus));
+
+async function checkRenewedInquiry(t, focus) {
 	const page = setupDom();
 	const { createRoot } = await import("react-dom/client");
 	const { ReviewInquiry } =
@@ -321,9 +325,12 @@ test("adding the report equipment refreshes the first inquiry submission and kee
 				inquiry_form_html: `<form class="linker-inquiry-form" method="post" action="/wp-admin/admin-post.php">
 					<input type="hidden" name="linker_preliminary_project" value="${project.id}:3">
 					<input type="hidden" name="linker_draft_hash" value="${state}">
-					<input type="hidden" name="linker_report_transfer" value="${run}:${state}">
+					<input type="hidden" name="linker_report_transfer" value="${input.report_run_id}:${state}">
 					<input type="hidden" name="linker_inquiry_nonce" value="nonce-${state}">
-					<input name="name"><input name="email"><textarea name="message"></textarea>
+					<details class="linker-inquiry-details"><summary>Contact details</summary>
+						<input name="name" value="${focus === "contact summary" ? "Installer" : ""}"><input name="email" value="${focus === "contact summary" ? "installer@example.test" : ""}"></details>
+					<textarea name="message"></textarea>
+					<fieldset><input type="radio" name="heard_from" value="google"><input type="radio" name="heard_from" value="bing"></fieldset>
 					<input type="checkbox" name="consent" value="1"><button type="submit">Send inquiry</button></form>`,
 			};
 		},
@@ -337,10 +344,14 @@ test("adding the report equipment refreshes the first inquiry submission and kee
 		active: true,
 		recheck() {},
 	};
-	const show = (submitReady) =>
+	const show = (submitReady, reportRunId = run) =>
 		act(async () =>
 			root.render(
-				React.createElement(ReviewInquiry, { ...props, submitReady }),
+				React.createElement(ReviewInquiry, {
+					...props,
+					submitReady,
+					reportRunId,
+				}),
 			),
 		);
 	await show(true);
@@ -350,11 +361,24 @@ test("adding the report equipment refreshes the first inquiry submission and kee
 	const originalRow = equipment();
 	const originalForm = send().form;
 	assert.match(originalRow.textContent, /Selected inverter/);
-	field("name").value = "Installer";
-	field("email").value = "installer@example.test";
+	const details = () => page.element.querySelector(".linker-inquiry-details");
+	const source = () =>
+		page.element.querySelector('[name="heard_from"][value="bing"]');
+	const focusedField = () =>
+		focus === "source choice"
+			? source()
+			: focus === "contact summary"
+				? details().querySelector("summary")
+				: field("message");
+	details().open = true;
+	source().checked = true;
+	if (focus !== "contact summary") {
+		field("name").value = "Installer";
+		field("email").value = "installer@example.test";
+	}
 	field("message").value = "Keep the existing inverter.";
 	field("consent").checked = true;
-	field("message").focus();
+	focusedField().focus();
 	await show(false);
 	assert.equal(send().disabled, true);
 	assert.equal(equipment(), originalRow);
@@ -369,7 +393,7 @@ test("adding the report equipment refreshes the first inquiry submission and kee
 	assert.equal(send().disabled, true);
 	assert.equal(equipment(), originalRow);
 	assert.equal(send().form, originalForm);
-	assert.equal(document.activeElement, field("message"));
+	assert.equal(document.activeElement, focusedField());
 	const staleSubmit = new window.Event("submit", {
 		bubbles: true,
 		cancelable: true,
@@ -377,15 +401,18 @@ test("adding the report equipment refreshes the first inquiry submission and kee
 	originalForm.dispatchEvent(staleSubmit);
 	assert.equal(staleSubmit.defaultPrevented, true);
 	field("message").value += " The roof is ready.";
-	field("message").setSelectionRange(5, 8);
+	if (focus === "message") field("message").setSelectionRange(5, 8);
 	await act(async () => updated.resolve());
 	assert.equal(send().disabled, false);
 	assert.equal(equipment(), originalRow);
-	assert.equal(document.activeElement, field("message"));
-	assert.deepEqual(
-		[field("message").selectionStart, field("message").selectionEnd],
-		[5, 8],
-	);
+	assert.equal(source().checked, true);
+	assert.equal(details().open, true);
+	assert.equal(document.activeElement, focusedField());
+	if (focus === "message")
+		assert.deepEqual(
+			[field("message").selectionStart, field("message").selectionEnd],
+			[5, 8],
+		);
 	const submissions = [];
 	document.addEventListener(
 		"submit",
@@ -407,6 +434,12 @@ test("adding the report equipment refreshes the first inquiry submission and kee
 			email: "installer@example.test",
 			message: "Keep the existing inverter. The roof is ready.",
 			consent: "1",
+			heard_from: "bing",
 		},
 	]);
-});
+	if (focus === "contact summary") {
+		await show(true, "4".repeat(32));
+		assert.equal(details().open, false);
+		assert.equal(source().checked, false);
+	}
+}

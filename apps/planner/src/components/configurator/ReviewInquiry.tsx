@@ -152,6 +152,38 @@ function takeNavigationDraft(
 	}
 }
 
+function restoreReportControls(
+	previous: HTMLFormElement,
+	form: HTMLFormElement,
+	focused: Element | null,
+): HTMLElement | undefined {
+	const radios = 'input[type="radio"][name="heard_from"]:enabled';
+	const selected = previous.querySelector<HTMLInputElement>(
+		radios + ":checked",
+	);
+	const choices = Array.from(form.querySelectorAll<HTMLInputElement>(radios));
+	const choice = choices.find((field) => field.value === selected?.value);
+	if (choice) choice.checked = true;
+
+	const details = form.querySelector<HTMLDetailsElement>(
+		".linker-inquiry-details",
+	);
+	const previousDetails = previous.querySelector<HTMLDetailsElement>(
+		".linker-inquiry-details",
+	);
+	const summary = details?.querySelector<HTMLElement>("summary:not([hidden])");
+	if (previousDetails && details && summary) {
+		details.open = previousDetails.open;
+		if (focused === previousDetails.querySelector("summary")) return summary;
+	}
+	if (
+		focused instanceof window.HTMLInputElement &&
+		previous.contains(focused) &&
+		focused.matches(radios)
+	)
+		return choices.find((field) => field.value === focused.value);
+}
+
 export function ReviewInquiry({
 	project,
 	reportRunId,
@@ -472,6 +504,7 @@ export function ReviewInquiry({
 					node.replaceChildren();
 					return;
 				}
+				const previous = node.querySelector("form");
 				if (replay && payload) {
 					expiry = window.setTimeout(
 						() => setAttempt((value) => value + 1),
@@ -483,13 +516,24 @@ export function ReviewInquiry({
 					if (send)
 						send.textContent = __("Check inquiry status", "linker-tools");
 				} else {
-					const previous = node.querySelector("form");
 					retained.current = previous
 						? readCustomerFields(previous, retained.current)
 						: (takeNavigationDraft(scope, projectId) ?? retained.current);
 					restoreCustomerFields(form, retained.current);
 				}
 				const focused = document.activeElement;
+				const reportControl =
+					!replay &&
+					!retry &&
+					previous &&
+					reportRunId &&
+					previous
+						.querySelector<HTMLInputElement>(
+							'input[name="linker_report_transfer"]',
+						)
+						?.value.startsWith(reportRunId + ":")
+						? restoreReportControls(previous, form, focused)
+						: undefined;
 				const focusName =
 					focused && node.contains(focused)
 						? focused.getAttribute("name")
@@ -510,10 +554,10 @@ export function ReviewInquiry({
 					.querySelector('button[type="submit"]')
 					?.classList.add("sc-primary");
 				node.replaceChildren(template.content);
-				if (focusName) {
-					const replacement = customerFields(form).find(
-						(field) => field.name === focusName,
-					);
+				if (reportControl || focusName) {
+					const replacement =
+						reportControl ??
+						customerFields(form).find((field) => field.name === focusName);
 					replacement?.focus({ preventScroll: true });
 					if (
 						selection &&
