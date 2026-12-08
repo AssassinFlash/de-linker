@@ -78,14 +78,27 @@ def _synthesized_publication(basis: Object) -> Object:
     }
 
 
-def publication_scope(workspace: Workspace, source: Object) -> Object:
+def publication_scope(
+    workspace: Workspace, source: Object, *, report_only: bool = False
+) -> Object | None:
     """Retain every consumed product/document reference without a second source."""
     bases = source.get("woo_bases")
     if not isinstance(bases, dict) or not bases:
         raise HandoffIncomplete("the report has no selected equipment")
-    scopes: list[Object] = []
-    for sha in dict.fromkeys(cast(dict[str, str], bases).values()):
+    scopes: dict[str, Object] = {}
+    for role, sha in cast(dict[str, str], bases).items():
+        if sha in scopes:
+            continue
         basis = workspace.blobs.object(sha)
+        if (
+            basis == {"kind": "project_panel_parameters", "schema_version": 1}
+            and type(basis["schema_version"]) is int
+            and (
+                role in {"pv", "equipment_pv", "direct_beam"}
+                or (role.startswith("energy.") and role.endswith(".metadata"))
+            )
+        ):
+            continue
         raw_scope = basis.get("publication")
         if not isinstance(raw_scope, dict):
             if isinstance(basis.get("compatibility_revision"), str) and isinstance(
@@ -96,7 +109,7 @@ def publication_scope(workspace: Workspace, source: Object) -> Object:
                 raise VersionUnavailable("report Woo permission proof is missing")
         if raw_scope.get("engineering_contract", 2) != 2:
             raise VersionUnavailable("report Woo permission proof is missing")
-        scope: Object = {
+        scopes[sha] = {
             **raw_scope,
             "engineering_contract": 2,
             "compatibility_revision": raw_scope.get(
@@ -104,8 +117,11 @@ def publication_scope(workspace: Workspace, source: Object) -> Object:
             ),
             "reference_inputs": raw_scope.get("reference_inputs", []),
         }
-        scopes.append(scope)
-    revisions = {scope.get("compatibility_revision") for scope in scopes}
+    if not scopes:
+        if report_only:
+            return None
+        raise VersionUnavailable("report Woo permission proof is missing")
+    revisions = {scope.get("compatibility_revision") for scope in scopes.values()}
     if len(revisions) != 1 or not isinstance(next(iter(revisions)), str):
         raise VersionUnavailable("report Woo permission proofs disagree")
     result: Object = {
@@ -118,7 +134,7 @@ def publication_scope(workspace: Workspace, source: Object) -> Object:
         ("reference_inputs", ("reference_input_id",)),
     ):
         rows: dict[bytes, Object] = {}
-        for scope in scopes:
+        for scope in scopes.values():
             values = scope.get(kind)
             if not isinstance(values, list):
                 raise VersionUnavailable("report Woo dependency scope is invalid")
@@ -306,7 +322,7 @@ class Handoffs:
             else source_hash
         )
         publication = (
-            publication_scope(self.workspace, source)
+            publication_scope(self.workspace, source, report_only=report_only)
             if not report_only or source.get("woo_bases")
             else None
         )

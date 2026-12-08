@@ -2656,6 +2656,29 @@ def test_native_command_worker_receipt_and_inflight_withdrawal_use_one_frozen_po
         )
 
 
+def test_declared_panels_do_not_supply_a_woo_publication_proof(
+    workspace: Workspace,
+) -> None:
+    from linker_engine.planning.handoffs import publication_scope
+
+    declared = workspace.blobs.put_object(panel_basis())
+    source: Object = {"woo_bases": {"pv": declared}}
+    assert publication_scope(workspace, source, report_only=True) is None
+    with pytest.raises(VersionUnavailable):
+        publication_scope(workspace, source)
+
+    unproven: tuple[tuple[str, Object], ...] = (
+        ("equipment", panel_basis()),
+        ("pv", {"kind": "project_panel_parameters"}),
+        ("pv", {"kind": "project_panel_parameters", "schema_version": 2}),
+        ("pv", {"kind": "project_panel_parameters", "schema_version": True}),
+    )
+    for role, basis in unproven:
+        frozen: Object = {"pv": declared, role: workspace.blobs.put_object(basis)}
+        with pytest.raises(VersionUnavailable):
+            publication_scope(workspace, {"woo_bases": frozen}, report_only=True)
+
+
 @pytest.mark.parametrize("plant", [False, True])
 def test_current_equipment_check_freezes_unsaved_manual_hardware_and_pv_wiring_for_report(
     feed: FixtureObject,
@@ -2902,6 +2925,28 @@ def test_current_equipment_check_freezes_unsaved_manual_hardware_and_pv_wiring_f
         assert completed.state == "succeeded", completed.error
         pdf = json_object(completed.result)["prepared_asset"]["content_sha256"]
         assert workspace.blobs.read(pdf).startswith(b"%PDF-")
+        handoff = rig.post(
+            "/handoffs/prepare",
+            {
+                "project_id": pid,
+                "expected_revision": completed.revision,
+                "report_run_id": completed.id,
+                "key": "manual-wiring-handoff",
+            },
+        )["snapshot"]
+        purchased = {item["product_id"] for item in handoff["items"]}
+        assert purchased == {4107, 2090, 2092}
+        published = {
+            row["product_id"]: row["product_revision"]
+            for row in handoff["publication"]["products"]
+            if row["product_id"] in purchased
+        }
+        assert published == {
+            item["id"]: item["product_revision"]
+            for item in feed["products"]
+            if item["id"] in purchased
+        }
+        assert handoff["publication"]["reference_inputs"] == []
         pinned = json_object(checked.result)["pinned_assets"]
         assert "pv_module_inputs" in workspace.blobs.object(
             pinned["woo.equipment_inputs"]
