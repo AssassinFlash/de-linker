@@ -197,6 +197,12 @@ final class AgentMarkdown {
 			foreach ( $hub['kpi_pills'] as $kpi ) {
 				$out[] = '- **' . $kpi['label'] . '**: ' . $kpi['value'];
 			}
+			$replacement = ArchiveHubs::replacement_banner( $hub );
+			if ( null !== $replacement ) {
+				foreach ( $replacement['cards'] as $card ) {
+					$out[] = '- **' . $card['legacy'] . '** (' . $card['status'] . ') → [' . $card['active_name'] . '](' . $card['pdp_url'] . ') · [' . $card['doc_text'] . '](' . $card['doc_url'] . ')';
+				}
+			}
 		} else {
 			$out[] = $hub ? ArchiveHubs::meta_description( $hub ) : __( 'Search products or filter by category and project requirements.', 'linker-commerce' );
 		}

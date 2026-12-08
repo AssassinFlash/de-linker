@@ -74,6 +74,41 @@ final class ArchiveHubsTest extends TestCase {
 		$this->assertSame( 124, $faqs );
 	}
 
+	/** Only the two affected categories have localized replacement links, on both language sites. */
+	public function test_replacement_banners_for_the_localized_archives(): void {
+		$root = 'https://linker.test/';
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( $root );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Bundled archive pairs.
+		$data = json_decode( (string) file_get_contents( dirname( __DIR__, 4 ) . '/data/archive-hubs-28-en-de.json' ), true, 512, JSON_THROW_ON_ERROR );
+		foreach ( array_merge( $data['categories'], $data['brands'] ) as $pair ) {
+			foreach ( array( 'en', 'de' ) as $lang ) {
+				$term = new WP_Term(
+					(object) array(
+						'taxonomy' => $pair['taxonomy'],
+						'slug'     => $pair[ 'slug_' . $lang ],
+					)
+				);
+				$hub  = ArchiveHubs::for_term( $term, $lang );
+				$this->assertNotNull( $hub );
+				$this->assertSame( $pair['pair_id'], $hub['pair_id'] );
+				$banner = ArchiveHubs::replacement_banner( $hub );
+				if ( ! in_array( $pair['pair_id'], array( 'cat-inverters', 'cat-home-storage' ), true ) ) {
+					$this->assertNull( $banner );
+					continue;
+				}
+				$this->assertNotNull( $banner );
+				$this->assertNotSame( '', $banner['aria_label'] );
+				$this->assertSame( array( 'dark', 'light' ), array_column( $banner['cards'], 'theme' ) );
+				foreach ( $banner['cards'] as $card ) {
+					$this->assertStringStartsWith( $root . ( 'de' === $lang ? 'de/produkt/' : 'product/' ), $card['pdp_url'] );
+					$this->assertStringStartsWith( $root, $card['doc_url'] );
+					$this->assertStringNotContainsString( '?', $card['pdp_url'] . $card['doc_url'] );
+					$this->assertDoesNotMatchRegularExpression( '/\bEUR\b|€/u', implode( ' ', $card ) );
+				}
+			}
+		}
+	}
+
 	/** Each aliased product chip follows the Woo product permalink in the requested language. */
 	public function test_product_chip_uses_the_localized_live_product(): void {
 		WP_Mock::userFunction( 'pll_get_post' )->with( 3557, 'de' )->andReturn( 6661 );

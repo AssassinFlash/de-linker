@@ -14,7 +14,7 @@ use Linker\Commerce\Presentation\PageUrls;
 /**
  * The verified archive pack, indexed by Woo taxonomy and localized term slug.
  *
- * @phpstan-type Hub array{lang?:string,brand_slug?:string,eyebrow:string,h1:string,seo_title?:string,meta_description:string,hero_lead:string,kpi_pills:list<array{value:string,label:string}>,topology_chips:list<array{label:string,anchor_or_url:string,filter_hint:string}>,faqs:list<array{question:string,answer:string}>}
+ * @phpstan-type Hub array{pair_id?:string,lang?:string,brand_slug?:string,eyebrow:string,h1:string,seo_title?:string,meta_description:string,hero_lead:string,kpi_pills:list<array{value:string,label:string}>,topology_chips:list<array{label:string,anchor_or_url:string,filter_hint:string}>,faqs:list<array{question:string,answer:string}>}
  * @phpstan-type Pair array{pair_id:string,taxonomy:string,slug_en:string,slug_de:string,en:Hub,de:Hub}
  */
 final class ArchiveHubs {
@@ -34,6 +34,121 @@ final class ArchiveHubs {
 		'brand-saj:de'              => '34 aktive dreiphasige SAJ-Modelle (5–50 kW): H2-, HS2- und HS3-Heimspeicher, CHS2/CB2-Gewerbeschränke (57,3–100,3 kWh), eManager-C1 Pro und ATS1-T63-A.',
 		'brand-chint:en'            => 'Chint DTSU666 three-phase 3P4W DIN-rail smart energy meter (0.25–5(80) A, RS485 Modbus) for SAJ hybrid inverters, zero-export control, and EMS telemetry.',
 		'brand-chint:de'            => 'Chint DTSU666 dreiphasiger 3P4W-Hutschienen-Energiezähler (0,25–5(80) A, RS485 Modbus) für SAJ-Hybrid-Wechselrichter, Nulleinspeisung und Eigenverbrauch.',
+	);
+
+	/**
+	 * Always-open two-column generation handoff cards (Variant C) for the two
+	 * shelves receiving retired-series 301 traffic (inverters and home storage).
+	 */
+	private const REPLACEMENT_BANNERS = array(
+		'cat-inverters:de'    => array(
+			'aria_label' => 'B2B-Ersatzleitfaden für abgekündigte Wechselrichterserien',
+			'cards'      => array(
+				array(
+					'theme'       => 'dark',
+					'status'      => 'Herstellerseitig abgelöst',
+					'legacy'      => 'SAJ Elekeeper CH3-75K..125K-T6/T8',
+					'active_name' => 'GoodWe GW100K-ETR-G10 (100 kW) / SAJ CHS2-50K-T6-X (50 kW)',
+					'active_spec' => 'Dreiphasiger Gewerbe-Hybridwechselrichter · ZEREZ-Prototypenbestätigung nach VDE-AR-N 4110 für GoodWe ETR-G10',
+					'pdp_path'    => 'de/produkt/goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter/',
+					'pdp_text'    => 'Zum GW100K-ETR Nachfolger →',
+					'doc_path'    => 'downloads/engineering-toolkit/linker-eu-gewerbespeicher-100-261-kwh-2026-de.pdf',
+					'doc_text'    => '100–261 kWh C&I-Leitfaden (PDF)',
+				),
+				array(
+					'theme'       => 'light',
+					'status'      => 'Nicht mehr im Linker-B2B-Sortiment',
+					'legacy'      => 'EcoFlow PowerOcean / Ocean 2 (HD-P1 / HD-P3)',
+					'active_name' => 'GoodWe ESA GW29.999K-ETA-G20 (5–30 kW) / SAJ HS3-8K-T2-W-P',
+					'active_spec' => '5–30 kW 3-Phasen Hybrid + § 14a EnWG / EMS-Steuerung',
+					'pdp_path'    => 'de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/',
+					'pdp_text'    => 'Zum GoodWe ESA G20 System →',
+					'doc_path'    => 'de/ecoflow-goodwe-saj-pylontech-speicherrouten-europa-2026/',
+					'doc_text'    => 'Systemvergleich 2026 lesen',
+				),
+			),
+		),
+		'cat-inverters:en'    => array(
+			'aria_label' => 'B2B replacement guide for discontinued inverter series',
+			'cards'      => array(
+				array(
+					'theme'       => 'dark',
+					'status'      => 'Superseded C&I series',
+					'legacy'      => 'SAJ Elekeeper CH3-75K..125K-T6/T8',
+					'active_name' => 'GoodWe GW100K-ETR-G10 (100 kW) / SAJ CHS2-50K-T6-X (50 kW)',
+					'active_spec' => 'Three-phase C&I hybrid · ZEREZ prototype confirmation under VDE-AR-N 4110 for GoodWe ETR-G10',
+					'pdp_path'    => 'product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/',
+					'pdp_text'    => 'Open GW100K-ETR Successor →',
+					'doc_path'    => 'downloads/engineering-toolkit/linker-eu-ci-battery-cabinets-100-261-kwh-2026-en.pdf',
+					'doc_text'    => '100–261 kWh C&I Guide (PDF)',
+				),
+				array(
+					'theme'       => 'light',
+					'status'      => 'Retired from Linker B2B range',
+					'legacy'      => 'EcoFlow PowerOcean / Ocean 2 (HD-P1 / HD-P3)',
+					'active_name' => 'GoodWe ESA GW29.999K-ETA-G20 (5–30 kW) / SAJ HS3-8K-T2-W-P',
+					'active_spec' => '5–30 kW 3-phase hybrid + EnWG § 14a / EMS ready',
+					'pdp_path'    => 'product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/',
+					'pdp_text'    => 'Open GoodWe ESA G20 Series →',
+					'doc_path'    => 'ecoflow-goodwe-saj-pylontech-europe-storage-2026/',
+					'doc_text'    => 'Read 2026 Route Benchmark',
+				),
+			),
+		),
+		'cat-home-storage:de' => array(
+			'aria_label' => 'B2B-Ersatzleitfaden für abgekündigte Hochvolt-Heimspeicher',
+			'cards'      => array(
+				array(
+					'theme'       => 'dark',
+					'status'      => 'Nicht mehr im Linker-B2B-Sortiment',
+					'legacy'      => 'EcoFlow Ocean 2 Batterie (EF-BD-8-S2 8,0 kWh / EF-BD-5-S2 5,0 kWh)',
+					'active_name' => 'GoodWe ESA 8,32 kWh (GW8.3-BAT-D-G21) / SAJ B2-25.0-HV1',
+					'active_spec' => 'GoodWe GW8.3-BAT-D-G21 · 8,32 kWh nominal, 8,0 kWh nutzbar · stapelbares LFP-HV-Modul, IP66',
+					'pdp_path'    => 'de/produkt/goodwe-gw8-3-bat-d-g21-esa-batteriemodul-8-32-kwh/',
+					'pdp_text'    => 'Zum 8,32 kWh GoodWe ESA Modul →',
+					'doc_path'    => 'de/wechselrichter-speicher-kompatibilitaet/',
+					'doc_text'    => 'HV-Kompatibilitätsmatrix öffnen',
+				),
+				array(
+					'theme'       => 'light',
+					'status'      => 'Vorserie durch ESA G20/G21 abgelöst',
+					'legacy'      => 'GoodWe Lynx Home F / F Plus+ (LX-F6.6-H .. LX-F16.4-H)',
+					'active_name' => 'GoodWe GW8.3-BAT-D-G21 (5,1–49,9 kWh) / SAJ HS2-10K-T2-X',
+					'active_spec' => 'Direkte modulare GoodWe-HV-Nachfolgegeneration mit schnellerer Montage',
+					'pdp_path'    => 'de/produkt/goodwe-gw8-3-bat-d-g21-esa-batteriemodul-8-32-kwh/',
+					'pdp_text'    => 'Zum GoodWe G21 Nachfolger →',
+					'doc_path'    => 'de/wechselrichter-speicher-kompatibilitaet/goodwe/',
+					'doc_text'    => 'GoodWe Freigabeliste prüfen',
+				),
+			),
+		),
+		'cat-home-storage:en' => array(
+			'aria_label' => 'B2B replacement guide for discontinued high-voltage home batteries',
+			'cards'      => array(
+				array(
+					'theme'       => 'dark',
+					'status'      => 'Retired from Linker B2B range',
+					'legacy'      => 'EcoFlow Ocean 2 Battery (EF-BD-8-S2 8.0 kWh / EF-BD-5-S2 5.0 kWh)',
+					'active_name' => 'GoodWe ESA 8.32 kWh (GW8.3-BAT-D-G21) / SAJ B2-25.0-HV1',
+					'active_spec' => 'GoodWe GW8.3-BAT-D-G21 · 8.32 kWh nominal, 8.0 kWh usable · stackable LFP HV module, IP66',
+					'pdp_path'    => 'product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/',
+					'pdp_text'    => 'Open 8.32 kWh GoodWe ESA Module →',
+					'doc_path'    => 'inverter-battery-compatibility/',
+					'doc_text'    => 'Open HV Compatibility Matrix',
+				),
+				array(
+					'theme'       => 'light',
+					'status'      => 'Superseded by GoodWe ESA G20/G21',
+					'legacy'      => 'GoodWe Lynx Home F / F Plus+ (LX-F6.6-H .. LX-F16.4-H)',
+					'active_name' => 'GoodWe GW8.3-BAT-D-G21 (5.1–49.9 kWh) / SAJ HS2-10K-T2-X',
+					'active_spec' => 'Next-generation modular GoodWe HV architecture with pre-wired stack',
+					'pdp_path'    => 'product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/',
+					'pdp_text'    => 'Open GoodWe G21 Successor →',
+					'doc_path'    => 'inverter-battery-compatibility/goodwe/',
+					'doc_text'    => 'Check GoodWe Pairing Table',
+				),
+			),
+		),
 	);
 
 	/** Product chips resolved through their native WooCommerce translation pairs. */
@@ -137,9 +252,45 @@ final class ArchiveHubs {
 			$hub['faqs'][ $index ]['answer'] = $faq['answer'];
 		}
 		$hub['meta_description'] = self::DESCRIPTIONS[ $key ] ?? $hub['meta_description'];
+		$hub['pair_id']          = $pair['pair_id'];
 		$hub['lang']             = $lang;
 		$hub['brand_slug']       = 'product_brand' === $term->taxonomy ? $pair['slug_en'] : '';
 		return $hub;
+	}
+
+	/**
+	 * Resolve the localized Variant C two-column replacement banner for shelves
+	 * carrying discontinued-series traffic, or null for all other hubs.
+	 *
+	 * @param array<string,mixed> $hub Localized hub record from for_term().
+	 * @return array{aria_label:string,cards:list<array{theme:string,status:string,legacy:string,active_name:string,active_spec:string,pdp_url:string,pdp_text:string,doc_url:string,doc_text:string}>}|null
+	 */
+	public static function replacement_banner( array $hub ): ?array {
+		$pair_id = (string) ( $hub['pair_id'] ?? '' );
+		$lang    = (string) ( $hub['lang'] ?? 'en' );
+		$spec    = self::REPLACEMENT_BANNERS[ $pair_id . ':' . $lang ] ?? null;
+		if ( null === $spec ) {
+			return null;
+		}
+		$root  = PageUrls::root();
+		$cards = array();
+		foreach ( $spec['cards'] as $card ) {
+			$cards[] = array(
+				'theme'       => $card['theme'],
+				'status'      => $card['status'],
+				'legacy'      => $card['legacy'],
+				'active_name' => $card['active_name'],
+				'active_spec' => $card['active_spec'],
+				'pdp_url'     => $root . ltrim( $card['pdp_path'], '/' ),
+				'pdp_text'    => $card['pdp_text'],
+				'doc_url'     => $root . ltrim( $card['doc_path'], '/' ),
+				'doc_text'    => $card['doc_text'],
+			);
+		}
+		return array(
+			'aria_label' => $spec['aria_label'],
+			'cards'      => $cards,
+		);
 	}
 
 	/**

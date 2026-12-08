@@ -256,6 +256,7 @@ final class ProductShortcodes {
 		$html .= '<div class="wb-bar sf-container">';
 		if ( $show_hub ) {
 			$html .= $this->hub_hero( $hub );
+			$html .= $this->hub_replacements( $hub );
 			$html .= '<div class="wb-hub-dock">' . $this->hub_chips( $hub );
 		} else {
 			$title = $is_term ? $queried->name : __( 'Products', 'linker-commerce' );
@@ -314,6 +315,32 @@ final class ProductShortcodes {
 			$matrix_url = PageUrls::translated( BrandCompatibilityProfiles::PARENT );
 		}
 		return $html . '</div><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( $matrix_url ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . ' <span aria-hidden="true">→</span></a></div></div></div>';
+	}
+
+	/**
+	 * Always-open two-column generation handoff banner (Variant C) below the hub hero.
+	 *
+	 * @param array<string,mixed> $hub Verified localized hub record.
+	 */
+	private function hub_replacements( array $hub ): string {
+		$banner = ArchiveHubs::replacement_banner( $hub );
+		if ( null === $banner ) {
+			return '';
+		}
+		$html = '<section class="lk-hub-replacements" aria-label="' . esc_attr( $banner['aria_label'] ) . '">';
+		foreach ( $banner['cards'] as $card ) {
+			$mod   = 'dark' === $card['theme'] ? 'lk-hub-rep-card--dark' : 'lk-hub-rep-card--light';
+			$html .= '<div class="lk-hub-rep-card ' . $mod . '"><div class="lk-hub-rep-body">'
+				. '<span class="lk-hub-rep-status">' . esc_html( $card['status'] ) . '</span>'
+				. '<p class="lk-hub-rep-legacy">' . esc_html( $card['legacy'] ) . '</p>'
+				. '<h2 class="lk-hub-rep-active">' . esc_html( $card['active_name'] ) . '</h2>'
+				. '<p class="lk-hub-rep-spec">' . esc_html( $card['active_spec'] ) . '</p>'
+				. '</div><div class="lk-hub-rep-actions">'
+				. '<a class="lk-hub-rep-btn lk-hub-rep-btn--primary" href="' . esc_url( $card['pdp_url'] ) . '">' . esc_html( $card['pdp_text'] ) . '</a>'
+				. '<a class="lk-hub-rep-btn lk-hub-rep-btn--ghost" href="' . esc_url( $card['doc_url'] ) . '">' . esc_html( $card['doc_text'] ) . '</a>'
+				. '</div></div>';
+		}
+		return $html . '</section>';
 	}
 
 	/**
