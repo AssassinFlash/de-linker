@@ -274,8 +274,9 @@ for (const lang of ['en', 'de'] as const) {
 				expect(answer).toMatch(visit.answer);
 				if (kind === 'product') {
 					const source = page.locator(
-						'.linker-genie-app__message--assistant:last-child .linker-genie-app__document'
+						'.linker-genie-transcript-content:visible > .linker-genie-document-row a'
 					);
+					await expect(source).toBeVisible();
 					await expect(source).toHaveAttribute(
 						'href',
 						/\/H2-10-30K-T2T3-datasheet-EN-BEU\.pdf#page=2$/i
