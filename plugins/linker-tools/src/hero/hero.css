@@ -522,10 +522,7 @@
 		grid-column: 1;
 		margin-inline: 12px;
 	}
-	#home-a
-		.hero-cinematic.linker-genie-hero--open
-		.hero-dialog[data-genie-view="expanded"]
-		.hero-prompt {
+	#home-a .hero-cinematic.linker-genie-hero--open .hero-dialog .hero-prompt {
 		height: calc(2lh + 12px);
 	}
 	.linker-genie-home-history {
