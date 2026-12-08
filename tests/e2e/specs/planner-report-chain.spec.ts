@@ -1127,7 +1127,7 @@ for (const locale of ['en', 'de'] as const) {
 				)
 			);
 			await page
-				.getByRole('link', { name: text.send, exact: true })
+				.getByRole('button', { name: text.send, exact: true })
 				.click();
 			await expect(page).toHaveURL(new RegExp(text.inquiry));
 			const form = page.locator('form.linker-inquiry-form');
