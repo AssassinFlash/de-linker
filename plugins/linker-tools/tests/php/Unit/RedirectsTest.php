@@ -341,9 +341,9 @@ final class RedirectsTest extends TestCase {
 	public function test_the_maps_load_with_the_ticket_counts(): void {
 		$maps = Redirects::maps();
 		$this->assertNotNull( $maps );
-		$this->assertCount( 326, $maps['products'] );
-		$this->assertCount( 38, $maps['categories'] );
-		$this->assertCount( 57, $maps['retired_tools'] );
+		$this->assertCount( 327, $maps['products'] );
+		$this->assertCount( 39, $maps['categories'] );
+		$this->assertCount( 66, $maps['retired_tools'] );
 		$this->assertSame( array( 'checkout', 'kasse' ), $maps['checkout']['slugs'] );
 		$this->assertSame( '/proforma-request/', $maps['checkout']['target'] );
 	}
@@ -478,18 +478,28 @@ final class RedirectsTest extends TestCase {
 		$this->wordpress();
 		$redirects = new Redirects();
 		foreach ( array(
-			'/product/'                           => '/products/',
-			'/produkte/'                          => '/de/produkte/',
-			'/de/loesung/nutzspeicher/'           => '/de/loesung/grossspeicher/',
+			'/product/'                              => '/products/',
+			'/produkte/'                             => '/de/produkte/',
+			'/de/loesung/nutzspeicher/'              => '/de/loesung/grossspeicher/',
 			'/de/produkt-kategorie/heimspeicher/res-zubehoer/' => '/de/produkt-kategorie/zubehoer/',
-			'/de/produkt-kategorie/res-zubehoer/' => '/de/produkt-kategorie/zubehoer/',
-			'/de/produkt-kategorie/ci-speicher/'  => '/de/produkt-kategorie/gewerbespeicher/',
+			'/de/produkt-kategorie/res-zubehoer/'    => '/de/produkt-kategorie/zubehoer/',
+			'/de/produkt-kategorie/ci-speicher/'     => '/de/produkt-kategorie/gewerbespeicher/',
 			'/de/produkt-kategorie/ci-speicher/ci-zubehoer/' => '/de/produkt-kategorie/zubehoer/',
-			'/de/produkt-kategorie/ci-zubehoer/'  => '/de/produkt-kategorie/zubehoer/',
-			'/my-account/projects/'               => '/my-account/',
-			'/de/mein-konto/projects/'            => '/de/mein-konto/',
+			'/de/produkt-kategorie/ci-zubehoer/'     => '/de/produkt-kategorie/zubehoer/',
+			'/my-account/projects/'                  => '/my-account/',
+			'/de/mein-konto/projects/'               => '/de/mein-konto/',
+			'/de/produkt-kategorie/ci-speicher/ci-wechselrichtergekoppelt/' => '/de/produkt-kategorie/gewerbespeicher/komplettsysteme/',
+			'/de/produkt-kategorie/ci-wechselrichtergekoppelt/' => '/de/produkt-kategorie/gewerbespeicher/komplettsysteme/',
+			'/de/produkt/goodwe-lynx-home-f-f-plus-hv-batteriesystem-6-6-16-4-kwh/' => '/de/produkt-kategorie/heimspeicher/',
+			'/de/produkt/'                           => '/de/produkte/',
+			'/produkt/'                              => '/products/',
+			'/de/mein-konto/projekte/'               => '/de/mein-konto/',
+			'/de/projekte/'                          => '/de/produkte/',
+			'/de/produkt-kategorie/unkategorisiert/' => '/de/produkte/',
+			'/product-category-sitemap1.xml'         => '/product_cat-sitemap1.xml',
+			'/product-category-sitemap1.xml/'        => '/product_cat-sitemap1.xml',
 		) as $path => $expected ) {
-			$this->assertSame( self::HOME . $expected, $redirects->target( $path ) );
+			$this->assertSame( self::HOME . $expected, $redirects->target( $path ), $path );
 		}
 	}
 
@@ -560,6 +570,7 @@ final class RedirectsTest extends TestCase {
 			array( 'ecoflow-ocean-2-hd-p3-8k0-s2-8-kw-dreiphasiger-hybridwechselrichter-2026-spitzenmodell', 'inverters', 'wechselrichter' ),
 			array( 'ecoflow-ef-bd-jc-s1', 'accessories', 'zubehoer' ),
 			array( 'goodwe-lynx-home-a-g4-stackable-lfp-battery-module-3-3-kwh', 'home-storage', 'heimspeicher' ),
+			array( 'goodwe-lynx-home-f-f-plus-hv-battery-system-6-6-16-4-kwh', 'home-storage', 'heimspeicher' ),
 			array( 'mbs-kbu-58-400-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
 			array( 'mbs-kbu-58-800-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
 			array( 'mbs-kbu-58-1000-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
