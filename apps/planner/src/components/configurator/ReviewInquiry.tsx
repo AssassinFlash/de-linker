@@ -165,17 +165,22 @@ function restoreReportControls(
 	const choice = choices.find((field) => field.value === selected?.value);
 	if (choice) choice.checked = true;
 
-	const details = form.querySelector<HTMLDetailsElement>(
-		".linker-inquiry-details",
-	);
-	const previousDetails = previous.querySelector<HTMLDetailsElement>(
-		".linker-inquiry-details",
-	);
-	const summary = details?.querySelector<HTMLElement>("summary:not([hidden])");
-	if (previousDetails && details && summary) {
-		details.open = previousDetails.open;
-		if (focused === previousDetails.querySelector("summary")) return summary;
+	let focusedSummary: HTMLElement | undefined;
+	for (const selector of [
+		"details.linker-inquiry-guest:not([hidden])",
+		"details.linker-inquiry-details:not([hidden])",
+	]) {
+		const before = previous.querySelector<HTMLDetailsElement>(selector);
+		const after = form.querySelector<HTMLDetailsElement>(selector);
+		const summary = after?.querySelector<HTMLElement>(
+			":scope > summary:not([hidden])",
+		);
+		if (!before || !after || !summary) continue;
+		after.open = before.open;
+		if (focused === before.querySelector(":scope > summary"))
+			focusedSummary = summary;
 	}
+	if (focusedSummary) return focusedSummary;
 	if (
 		focused instanceof window.HTMLInputElement &&
 		previous.contains(focused) &&

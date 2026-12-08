@@ -290,11 +290,17 @@ test("contact fields remain editable until Woo returns the report-bound form and
 	);
 });
 
-for (const focus of ["message", "source choice", "contact summary"])
+for (const focus of [
+	"message",
+	"source choice",
+	"contact summary",
+	"guest summary",
+])
 	test(`adding the report equipment keeps the first submission and the focused ${focus}`, (t) =>
 		checkRenewedInquiry(t, focus));
 
 async function checkRenewedInquiry(t, focus) {
+	const isGuest = focus === "guest summary";
 	const page = setupDom();
 	const { createRoot } = await import("react-dom/client");
 	const { ReviewInquiry } =
@@ -327,7 +333,9 @@ async function checkRenewedInquiry(t, focus) {
 					<input type="hidden" name="linker_draft_hash" value="${state}">
 					<input type="hidden" name="linker_report_transfer" value="${input.report_run_id}:${state}">
 					<input type="hidden" name="linker_inquiry_nonce" value="nonce-${state}">
-					<details class="linker-inquiry-details"><summary>Contact details</summary>
+					<details class="linker-inquiry-guest" ${isGuest ? "" : "hidden"}><summary>Already a Linker partner? Sign in</summary>
+						<a href="/my-account/">Sign in</a> <a href="/register/">Create an account</a></details>
+					<details class="linker-inquiry-details" ${isGuest ? "open" : ""}><summary ${isGuest ? "hidden" : ""}>Contact details</summary>
 						<input name="name" value="${focus === "contact summary" ? "Installer" : ""}"><input name="email" value="${focus === "contact summary" ? "installer@example.test" : ""}"></details>
 					<textarea name="message"></textarea>
 					<fieldset><input type="radio" name="heard_from" value="google"><input type="radio" name="heard_from" value="bing"></fieldset>
@@ -362,15 +370,18 @@ async function checkRenewedInquiry(t, focus) {
 	const originalForm = send().form;
 	assert.match(originalRow.textContent, /Selected inverter/);
 	const details = () => page.element.querySelector(".linker-inquiry-details");
+	const guestDetails = () =>
+		page.element.querySelector(".linker-inquiry-guest");
 	const source = () =>
 		page.element.querySelector('[name="heard_from"][value="bing"]');
-	const focusedField = () =>
-		focus === "source choice"
-			? source()
-			: focus === "contact summary"
-				? details().querySelector("summary")
-				: field("message");
+	const focusedField = () => {
+		if (focus === "source choice") return source();
+		if (focus === "contact summary") return details().querySelector("summary");
+		if (isGuest) return guestDetails().querySelector("summary");
+		return field("message");
+	};
 	details().open = true;
+	guestDetails().open = isGuest;
 	source().checked = true;
 	if (focus !== "contact summary") {
 		field("name").value = "Installer";
@@ -407,6 +418,7 @@ async function checkRenewedInquiry(t, focus) {
 	assert.equal(equipment(), originalRow);
 	assert.equal(source().checked, true);
 	assert.equal(details().open, true);
+	assert.equal(guestDetails().open, isGuest);
 	assert.equal(document.activeElement, focusedField());
 	if (focus === "message")
 		assert.deepEqual(
@@ -437,9 +449,10 @@ async function checkRenewedInquiry(t, focus) {
 			heard_from: "bing",
 		},
 	]);
-	if (focus === "contact summary") {
+	if (focus === "contact summary" || isGuest) {
 		await show(true, "4".repeat(32));
-		assert.equal(details().open, false);
+		assert.equal(guestDetails().open, false);
+		assert.equal(details().open, isGuest);
 		assert.equal(source().checked, false);
 	}
 }
