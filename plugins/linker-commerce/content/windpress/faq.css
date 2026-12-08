@@ -313,6 +313,7 @@
 #linker-faq-page .lk-file-symbol[data-suite="load-profile"]::before { background: repeating-linear-gradient(90deg,transparent 0 5px,currentColor 5px 6px) center/16px 15px no-repeat,repeating-linear-gradient(0deg,transparent 0 5px,currentColor 5px 6px) center/16px 15px no-repeat; }
 #linker-faq-page .lk-file-symbol[data-suite="ci-cabinets"]::before { background: linear-gradient(90deg,currentColor 0 26%,transparent 26% 37%,currentColor 37% 63%,transparent 63% 74%,currentColor 74%) center/16px 18px no-repeat; }
 #linker-faq-page .lk-file-symbol[data-suite="zerez-nelev"]::before { background: linear-gradient(currentColor,currentColor) 50% 5px/14px 3px no-repeat,repeating-linear-gradient(0deg,transparent 0 4px,currentColor 4px 5.5px) 50% 10px/14px 11px no-repeat; }
+#linker-faq-page .lk-file-symbol[data-suite="enwg-14a"]::before { background: linear-gradient(currentColor,currentColor) 50% 5px/14px 1.5px no-repeat,linear-gradient(currentColor,currentColor) 4px 9px/3.5px 11px no-repeat,linear-gradient(currentColor,currentColor) 9px 13px/3.5px 7px no-repeat,linear-gradient(currentColor,currentColor) 14px 16px/3.5px 4px no-repeat; }
 #linker-faq-page .lk-file-links { justify-content: space-between; border-top: 1px solid var(--ll-line); padding-top: 12px; }
 #linker-faq-page .lk-file-links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--ll-accent-dark); font-size: 13px; font-weight: 600; }
 #linker-faq-page .lk-file-links .lk-toolkit-cta { height: 48px; border-radius: 8px; padding: 0 14px; background: #15352f; color: white; text-decoration: none; }
@@ -338,6 +339,52 @@
 	#linker-faq-page .lk-file-links { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width:1199px) { #linker-faq-page .lk-toolkit-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (min-width:720px) {
+	/* Span the 7th suite full-width across 2-col and 3-col grids to avoid an orphan final card. */
+	#linker-faq-page .lk-toolkit-card:has([data-suite="enwg-14a"]) {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: minmax(0,1fr) auto;
+		align-items: center;
+		gap: 8px 32px;
+	}
+	#linker-faq-page .lk-toolkit-card:has([data-suite="enwg-14a"]) .lk-file-meta {
+		grid-column: 1;
+		grid-row: 1;
+		justify-content: flex-start;
+		gap: 12px;
+	}
+	#linker-faq-page .lk-toolkit-card:has([data-suite="enwg-14a"]) h3 {
+		grid-column: 1;
+		grid-row: 2;
+	}
+	#linker-faq-page .lk-toolkit-card:has([data-suite="enwg-14a"]) > p {
+		grid-column: 1;
+		grid-row: 3;
+		max-width: 68ch;
+		align-self: start;
+	}
+	#linker-faq-page .lk-toolkit-card:has([data-suite="enwg-14a"]) .lk-file-revision {
+		grid-column: 2;
+		grid-row: 1;
+		margin-top: 0;
+		padding-top: 0;
+		justify-content: flex-end;
+		gap: 12px;
+	}
+	#linker-faq-page .lk-toolkit-card:has([data-suite="enwg-14a"]) .lk-file-links {
+		grid-column: 2;
+		grid-row: 2 / 4;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		align-self: center;
+		border-top: 0;
+		padding-top: 0;
+		gap: 12px;
+	}
+}
 @media (max-width:719px) {
 	#linker-faq-page .lk-toolkit-grid { grid-template-columns: minmax(0,1fr); }
 	#linker-faq-page .lk-toolkit-band { grid-template-columns: minmax(0,1fr); grid-template-areas: "heading" "cards" "note"; gap: 16px; }

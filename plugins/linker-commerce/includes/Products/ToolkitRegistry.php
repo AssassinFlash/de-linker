@@ -11,7 +11,7 @@ namespace Linker\Commerce\Products;
 
 use Linker\Commerce\Presentation\PageUrls;
 
-/** Frozen bilingual editions grouped into six engineering tools. */
+/** Frozen bilingual editions grouped into seven engineering tools. */
 final class ToolkitRegistry {
 	public const ROUTE_PREFIX = 'downloads/engineering-toolkit/';
 	public const REVISION     = '2026-11';
@@ -140,6 +140,28 @@ final class ToolkitRegistry {
 			'bytes'       => 1704289,
 			'title'       => 'ZEREZ-ID & NELEV § 4 Leitfaden Netzanschluss 2026',
 			'description' => '8-seitiger Praxisleitfaden für Deutschland: NELEV § 4, 4-Schritte-Prüfung auf zerez.net, VDE 4105/4110 Anhang E und 12-Serien/50-SKU-Matrix.',
+		),
+		'linker-eu-enwg-14a-solarspitzengesetz-guide-2026-en.pdf' => array(
+			'suite'       => 'enwg-14a',
+			'lang'        => 'en',
+			'doc_code'    => 'DLK-REF-ENWG14A-2026-12-EN',
+			'revision'    => '2026-12',
+			'unit_count'  => 8,
+			'sha256'      => 'cd6eea0e6ce1a9f53bb606ceb286642713d6e1432bcecbe39e60acbe23d5c9f3',
+			'bytes'       => 2130027,
+			'title'       => 'EnWG § 14a & Solarspitzengesetz Storage Guide 2026',
+			'description' => '8-page German sizing guide: > 4.2 kW controllable loads, Module 1–3 grid fees, 60% cap, 573 negative-price hours, iMSys/Steuerbox wiring, and RLM.',
+		),
+		'linker-eu-enwg-14a-solarspitzengesetz-leitfaden-2026-de.pdf' => array(
+			'suite'       => 'enwg-14a',
+			'lang'        => 'de',
+			'doc_code'    => 'DLK-REF-ENWG14A-2026-12-DE',
+			'revision'    => '2026-12',
+			'unit_count'  => 8,
+			'sha256'      => 'f88c829047379ae76d45b47b7f438d0c4ee98c31e23b0b3fa347aff8100edad1',
+			'bytes'       => 2157794,
+			'title'       => 'EnWG § 14a & Solarspitzengesetz Leitfaden 2026',
+			'description' => '8-seitiger Praxisleitfaden für Deutschland: SteuVE > 4,2 kW, Module 1–3, 60-%-Deckel, 573 Negativstunden, iMSys/Steuerbox und Gewerbe-RLM.',
 		),
 	);
 

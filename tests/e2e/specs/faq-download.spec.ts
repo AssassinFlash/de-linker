@@ -167,10 +167,13 @@ test.describe('the FAQ + document library', () => {
 			});
 			await open(page, locale);
 			const toolkit = page.locator('#linker-engineering-toolkit');
-			await expect(toolkit.locator('.lk-toolkit-card')).toHaveCount(6);
+			await expect(toolkit.locator('.lk-toolkit-card')).toHaveCount(7);
 			await expect(
 				toolkit.locator('a[href*="/downloads/engineering-toolkit/"]')
-			).toHaveCount(12);
+			).toHaveCount(14);
+			await expect(
+				toolkit.locator('.lk-toolkit-card:has([data-suite="enwg-14a"])')
+			).toHaveCSS('grid-column', '1 / -1');
 			await expect(
 				page.locator('[data-library-panel="documents"]')
 			).toBeVisible();
@@ -405,7 +408,7 @@ test.describe('the FAQ + document library', () => {
 			).toHaveLength(1);
 			expect(
 				schemas.filter((node) => node['@type'] === 'DigitalDocument')
-			).toHaveLength(6);
+			).toHaveLength(7);
 			const faq = schemas.find(
 				(
 					schema
@@ -590,4 +593,20 @@ test.describe('the FAQ + document library', () => {
 			}
 		});
 	}
+});
+
+test('the German EnWG guide fits the tablet viewport', async ({ page }) => {
+	await page.setViewportSize({ width: 768, height: 1024 });
+	await page.goto(
+		instance().url + '/de/eu-netzkonformitaet/enwg-14a-solarspitzengesetz/'
+	);
+	await expect(page.locator('#enwg-14a-toolkit-guide')).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+	expect(
+		await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth -
+				document.documentElement.clientWidth
+		)
+	).toBe(0);
 });
