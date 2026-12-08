@@ -16,6 +16,7 @@ import pytest
 
 from linker_genie.cycle import run
 from linker_genie.facts import TurnFacts, collect, merge
+from linker_genie.lexicon import Vocabulary
 from linker_genie.route import SEARCH_LIMIT, Route
 from linker_genie.schema import (
     AskBlock,
@@ -42,6 +43,117 @@ INVERTER = int(CASE["inverter"])
 RELEASED = [int(product_id) for product_id in CASE["released"]]
 BATTERIES = [product_id for product_id in RELEASED if product_id != INVERTER]
 NOT_RELEASED = 9999
+
+
+@pytest.mark.parametrize(
+    ("lang", "question"),
+    [
+        ("en", "Which batteries have documented pairing with this model?"),
+        ("de", "Welche Batterien haben ein dokumentiertes Pairing mit diesem Modell?"),
+    ],
+)
+@pytest.mark.parametrize("follow_up", [False, True])
+def test_page_pairing_lists_the_published_systems_and_keeps_the_module_conditions(
+    lang: Locale, question: str, follow_up: bool, vocabulary: Vocabulary
+) -> None:
+    import httpx
+    from fastapi import FastAPI, Request
+    from test_page_turn import Jev, Pages
+
+    from linker_genie.abilities import AbilityClient
+    from linker_genie.app import _answer
+    from linker_genie.schema import PageContext
+    from linker_genie.understand import Understander
+
+    sales_units = {
+        2067: ("B2-10.0-HV1", "battery_system"),
+        2068: ("B2-15.0-HV1", "battery_system"),
+        2069: ("B2-20.0-HV1", "battery_system"),
+        2070: ("B2-25.0-HV1", "battery_system"),
+        2090: ("BU2-5.0-HV1", "battery_module"),
+        2092: ("BC2-HV1", None),
+    }
+    condition = {
+        "en": "The listing does not cover the one-module B2-5.0. The B2 can only be used as a set with the BC2-HV1 control module.",
+        "de": "Die Listung umfasst die B2-5.0 mit einem Modul nicht. Die B2 kann nur als Set mit dem Steuermodul BC2-HV1 eingesetzt werden.",
+    }
+    source = {"url": "https://site.test/H2-manual.pdf", "page": 37}
+    payload = _payload(batteries=list(sales_units))
+    for pair in payload["qualified"][0]["pairings"]:
+        pair.update(conditions=[condition], documents=[source])
+
+    def handle(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("linker/search-products/run"):
+            return httpx.Response(200, json=payload)
+        pid = int(req.url.params["input[product_id]"])
+        model, kind = sales_units[pid]
+        figures = {"sales_unit_kind": {"value": kind}} if kind else {}
+        return httpx.Response(
+            200, json={"product_id": pid, "model": model, "figures": figures}
+        )
+
+    messages = [TurnMessage(role="user", content=question)]
+    if follow_up:
+        messages = [
+            *messages,
+            TurnMessage(role="assistant", content="H2-10K-T3."),
+            *messages,
+        ]
+    request = _request(lang, messages)
+    request.page_context = PageContext(
+        type="product", product_id=INVERTER, url="/product/saj-h2-10k-t3/"
+    )
+    reader = Understander(
+        lambda: vocabulary,
+        Jev("pairing_compatibility", 0.98),
+        pages=Pages({"type": "product", "text": "", "figures": {}}),
+    )
+    abilities = AbilityClient(
+        "https://site.test", transport=httpx.MockTransport(handle)
+    )
+    try:
+        prepared = reader.prepare(request, abilities)
+
+        def products(ids: list[int]) -> tuple[TurnFacts, list[str]]:
+            return merge(
+                [
+                    abilities.record(
+                        "linker/get-product", {"product_id": pid}, locale=lang
+                    )[1]
+                    for pid in ids
+                ]
+            ), []
+
+        runtime = FastAPI()
+        runtime.state.generate = lambda *_: pytest.fail(
+            "the published pairing answers this request"
+        )
+        result, _ = _answer(
+            request,
+            prepared,
+            Request({"type": "http", "app": runtime}),
+            products,
+            abilities=abilities,
+        )
+    finally:
+        abilities.close()
+    assert result.grounded and not result.fallback
+    text = next(b.text for b in result.output.blocks if isinstance(b, TextBlock))
+    lead = text.split("\n\n", 1)[0]
+    assert all(
+        model in lead
+        for model, kind in sales_units.values()
+        if kind == "battery_system"
+    )
+    assert not any(code in lead for code in ("B2-5.0", "BU2-5.0", "BC2-HV1"))
+    assert "BU2-5.0-HV1" in text and condition[lang] in text
+    assert any(
+        isinstance(b, DocumentBlock) and b.url == source["url"] + "#page=37"
+        for b in result.output.blocks
+    )
+    assert next(
+        b.product_ids for b in result.output.blocks if isinstance(b, CardsBlock)
+    ) == [INVERTER, *sales_units]
 
 
 def _payload(

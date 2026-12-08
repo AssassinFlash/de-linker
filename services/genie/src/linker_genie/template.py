@@ -73,11 +73,12 @@ from linker_genie.facts import (
     checked_backup_refs,
     checked_condition_refs,
     pairing_card_sets,
+    pairing_sets_in_search,
     single_released_check,
     stock_rows,
 )
 from linker_genie.failure import FailureClass
-from linker_genie.figures import chunk_of, is_code
+from linker_genie.figures import chunk_of
 from linker_genie.grid_certificates import grid_certificate_listing
 from linker_genie.hydrate import PLACEHOLDER, hydrate
 from linker_genie.manual_evidence import clearance_question as clearance_question
@@ -295,14 +296,6 @@ ESA_BATTERY = {
         "GW3K–10K-EHA-G20."
     ),
 }
-# `compat.condition.{partner_id}.{index}` from a search pairing. A check's
-# `compat.condition.0` has no partner id and is not this pattern.
-_PAIR_CONDITION = re.compile(r"^compat\.condition\.(\d+)\.(\d+)$")
-_CODE_MARK = re.compile(r"[-/–—]")
-# A slash or a dash that is not a hyphen marks a family of codes (GW5.1/8.3…,
-# GW3K–10K-EHA-G20). A hyphenated prose compound (G20-Module) has neither.
-_RANGE_MARK = re.compile(r"[/–—]")
-_CODE_EDGE = ".,;:()[]\"'“”„"
 # Document links the document shape shows: search-knowledge ranks its hits, and three
 # keep the answer short (the trial's failures were answers that listed too much).
 FALLBACK_DOCUMENTS = 3
@@ -416,7 +409,12 @@ def _released_pair(facts: TurnFacts, language: Locale) -> TurnOutput | None:
     if not conditions:
         return None
     refs = [str(product_id) for product_id in sets[0]]
-    blocks: list[Block] = [TextBlock(text=" ".join(conditions), refs=refs)]
+    text = (
+        conditions[0]
+        if len(conditions) == 1
+        else "\n".join(f"- {item}" for item in conditions)
+    )
+    blocks: list[Block] = [TextBlock(text=text, refs=refs)]
     seen_documents: set[tuple[str, int | None]] = set()
     for partner_id in partner_ids:
         for fact_id in sorted(
@@ -2012,12 +2010,10 @@ def finish(
     send_inquiry; the remit and the weather gain the application ask.
     An ESA battery-fit sentence replaces the model's prose the same way and
     keeps a card already shown. A missing card is filled only when the tool
-    results hold exactly one released set. A released pairing condition's
-    model code is named when a card shows that partner and the text left the
-    code out. Naming runs before a compare question's cards become a compare
-    block of those same ids. One card is not a comparison, and more than four
-    is not a subset this function invents. A prose compound such as G20-Module is not a code. Cards do not
-    replace the code. Login, a degraded handoff and the team sentence are
+    results hold exactly one released set. A shown pairing partner is named from its own published
+    product and sales unit. Naming runs before a compare question's cards
+    become a compare block of those same ids. One card is not a comparison,
+    and more than four is not a subset this function invents. Login, a degraded handoff and the team sentence are
     returned before that naming.
     The gate is one clickable block; two or three is the product target when
     the answer already has cards, a document or an action.
@@ -2057,7 +2053,7 @@ def finish(
         )
     if route.answer and "esa battery" in route.reasons:
         replaced = _replace_prose(output, route.answer)
-        return _named(_ensure_released_cards(replaced, facts, route), facts, question)
+        return _ensure_compare(_ensure_released_cards(replaced, facts, route), question)
     if route.name == "inquiry" and not _has_next_step(output):
         return _named(_ensure_view(output), facts, question)
     if route.name == "sizing":
@@ -2186,45 +2182,77 @@ def _ensure_inquiry(output: TurnOutput) -> TurnOutput:
 
 
 def _name_released_partners(output: TurnOutput, facts: TurnFacts) -> TurnOutput:
-    """Name a released partner code the text left out, when its card is shown.
-
-    The code is a whitespace token of `compat.condition.{id}.{index}` that
-    `_model_code` accepts. A slash or an en dash keeps a family code. A
-    hyphenated token needs two digit-bearing segments, so GW6.0-BAT-D-G20
-    stays and G20-Module does not. The verdict `compat.verdict.{id}` must be
-    released. A bare "G21", a page range and a check's `compat.condition.0`
-    stay out. No card of that partner, no line.
-    """
-    by_partner = _partner_codes(facts)
-    if not by_partner:
+    """Show a released card's published sales unit alongside its assembly conditions."""
+    sets = [
+        partners
+        for call in facts.tool_calls
+        if call["name"] == "linker/search-products" and call.get("ok")
+        for partners in pairing_sets_in_search(call["result"])
+    ]
+    if len(sets) != 1:
         return output
     shown = {
-        product_id
+        pid
         for block in output.blocks
         if isinstance(block, CardsBlock)
-        for product_id in block.product_ids
-        if product_id in by_partner
+        for pid in block.product_ids
     }
-    if not shown:
-        return output
-    present = " ".join(
-        block.text for block in output.blocks if isinstance(block, TextBlock)
-    ).casefold()
-    missing: list[str] = []
-    seen: set[str] = set()
-    for partner_id, codes in by_partner.items():
-        if partner_id not in shown:
+    products = {
+        call["result"].get("product_id"): call["result"]
+        for call in facts.tool_calls
+        if call["name"] == "linker/get-product" and call.get("ok")
+    }
+    systems: list[str] = []
+    modules: list[str] = []
+    inverters: list[str] = []
+    for pid in sets[0][1:]:
+        if pid not in shown:
             continue
-        for code in codes:
-            key = code.casefold()
-            if key in seen or key in present:
-                continue
-            seen.add(key)
-            missing.append(code)
-    if not missing:
+        product = products.get(pid)
+        if not product or not (model := product.get("model")):
+            # An incomplete card lookup cannot name the set. Keep its signed conditions.
+            return output
+        kind = product.get("figures", {}).get("sales_unit_kind", {}).get("value")
+        if kind == "battery_system":
+            systems.append(model)
+        elif kind == "battery_module":
+            modules.append(model)
+        elif product.get("facts", {}).get("device_class") == "inverters":
+            inverters.append(model)
+
+    german = output.language == "de"
+    statements = []
+    if systems:
+        names = ", ".join(dict.fromkeys(systems))
+        statements.append(
+            f"Unter den folgenden Bedingungen sind die Batteriesysteme {names} aufgeführt."
+            if german
+            else f"The documented battery systems are {names}, subject to the conditions below."
+        )
+    if modules:
+        names = ", ".join(dict.fromkeys(modules))
+        statements.append(
+            f"Beim Aufbau mit Batteriemodulen nennen die Unterlagen {names}."
+            if german
+            else f"The battery modules listed for assembly are {names}."
+        )
+    if inverters:
+        statements.append(
+            PARTNER_CODES[output.language].format(
+                codes=", ".join(dict.fromkeys(inverters))
+            )
+        )
+    if not statements:
         return output
-    sentence = PARTNER_CODES[output.language].format(codes=", ".join(missing))
-    return _append_sentence(output, sentence)
+    lead = "\n\n".join(statements)
+    blocks = list(output.blocks)
+    for index, block in enumerate(blocks):
+        if isinstance(block, TextBlock):
+            if block.text.startswith(lead):
+                return output
+            blocks[index] = block.model_copy(update={"text": f"{lead}\n\n{block.text}"})
+            return output.model_copy(update={"blocks": blocks})
+    return output
 
 
 def _ensure_compare(output: TurnOutput, question: str) -> TurnOutput:
@@ -2250,45 +2278,6 @@ def _ensure_compare(output: TurnOutput, question: str) -> TurnOutput:
 def _named(output: TurnOutput, facts: TurnFacts, question: str) -> TurnOutput:
     """Name released partners while the cards are still cards, then compare."""
     return _ensure_compare(_name_released_partners(output, facts), question)
-
-
-def _model_code(token: str) -> bool:
-    """A model code, not a hyphenated prose compound.
-
-    `is_code` treats G20-Module as a code because G20 mixes a letter and a
-    digit. A family written with a slash or an en dash is a code. A hyphenated
-    token is a code only when two segments carry a digit, which a prose
-    compound (G20-Module, Force-H3, BU5-Module) does not.
-    """
-    if not token or _CODE_MARK.search(token) is None or not is_code(token):
-        return False
-    if _RANGE_MARK.search(token):
-        return True
-    segments = [part for part in token.split("-") if part]
-    return sum(any(character.isdigit() for character in part) for part in segments) >= 2
-
-
-def _partner_codes(facts: TurnFacts) -> dict[int, list[str]]:
-    by_partner: dict[int, list[str]] = {}
-    seen: dict[int, set[str]] = {}
-    for fact_id, fact in facts.facts.items():
-        match = _PAIR_CONDITION.fullmatch(fact_id)
-        if match is None:
-            continue
-        partner_id = int(match.group(1))
-        verdict = facts.facts.get(f"compat.verdict.{partner_id}")
-        if verdict is None or verdict.value not in RELEASED_VERDICTS:
-            continue
-        for token in fact.value.split():
-            code = token.strip(_CODE_EDGE)
-            if not _model_code(code):
-                continue
-            key = code.casefold()
-            if key in seen.setdefault(partner_id, set()):
-                continue
-            seen[partner_id].add(key)
-            by_partner.setdefault(partner_id, []).append(code)
-    return by_partner
 
 
 def _has_next_step(output: TurnOutput) -> bool:
