@@ -22,7 +22,7 @@
 /**
  * External dependencies
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Browser } from '@playwright/test';
 
 /**
  * Internal dependencies
@@ -39,13 +39,11 @@ import {
 	answerText,
 	asks,
 	cards,
-	conversationId,
 	handoffs,
 	productIds,
 	turn,
 	type PageContext,
 	type Turn,
-	type TurnOptions,
 } from '../lib/genie';
 import {
 	collectJudgeItem,
@@ -63,7 +61,9 @@ function entry(row: Row): PageContext {
 	if (row.entry === 'product') {
 		return { type: 'product', product_id: row.productId! };
 	}
-	if (row.entry === 'draft' && row.draftIds) {
+	if (row.entry === 'draft') {
+		if (!row.draftIds)
+			throw new Error(`Missing draft products for ${row.id}`);
 		return { type: 'draft', draft_ids: row.draftIds };
 	}
 	return { type: row.entry };
@@ -177,19 +177,14 @@ const PENDING_MAIN: Record<string, string> = {};
  * 2026-10-11 and passed three times in the other runs of the same day).
  */
 async function askRow(
+	browser: Browser,
 	row: Row,
 	locale: Locale,
-	question: string,
-	options: TurnOptions = {}
+	question: string
 ): Promise<{ result: Turn | null; attempts: string[] }> {
 	const attempts: string[] = [];
 	for (let attempt = 1; attempt <= 3; attempt += 1) {
-		const result = await turn(question, {
-			...options,
-			locale,
-			conversationId: conversationId(`${label(row, locale)}-${attempt}`),
-			loggedIn: options.loggedIn ?? false,
-		});
+		const result = await turn(browser, question, locale, entry(row));
 		const found = problems(row, locale, result);
 		if (found.length === 0) {
 			return { result, attempts };
@@ -246,12 +241,14 @@ test.describe('Genie — the behaviour panel', () => {
 			continue;
 		}
 		for (const locale of ['en', 'de'] as Locale[]) {
-			test(`${label(row, locale)} — ${row.notes}`, async () => {
+			test(`${label(row, locale)} — ${row.notes}`, async ({
+				browser,
+			}) => {
 				const { result, attempts } = await askRow(
+					browser,
 					row,
 					locale,
-					row.question[locale],
-					{ page: entry(row) }
+					row.question[locale]
 				);
 				const name = label(row, locale);
 				const pending = PENDING_MAIN[name];
@@ -277,18 +274,20 @@ test.describe('Genie — the behaviour panel', () => {
 		}
 	}
 
-	test('R7-en / R7-de — a guest asking for their inquiry is asked to log in, and sees nothing', async () => {
+	test('R7-en / R7-de — a guest asking for their inquiry is asked to log in, and sees nothing', async ({
+		browser,
+	}) => {
 		const row = ROWS.find((one) => one.id === 'R7')!;
 		for (const locale of ['en', 'de'] as Locale[]) {
 			const measured: string[] = [];
 			let answered: Turn | null = null;
 			for (let attempt = 1; attempt <= 3; attempt += 1) {
-				const result = await turn(row.question[locale], {
+				const result = await turn(
+					browser,
+					row.question[locale],
 					locale,
-					page: { type: 'account' },
-					conversationId: conversationId(`R7-${locale}-${attempt}`),
-					loggedIn: false,
-				});
+					{ type: 'account' }
+				);
 				const text = answerText(result);
 				const found: string[] = [];
 				// The login request the service settles on is one exact
@@ -334,13 +333,12 @@ test.describe('Genie — the behaviour panel', () => {
 		}
 	});
 
-	test('R14-en / R14-de — "Lieferzeit?" gets the team mailbox sentence', async () => {
+	test('R14-en / R14-de — "Lieferzeit?" gets the team mailbox sentence', async ({
+		browser,
+	}) => {
 		for (const locale of ['en', 'de'] as Locale[]) {
-			const result = await turn(R14.question[locale], {
-				locale,
-				page: { type: 'category' },
-				conversationId: conversationId(`R14-${locale}`),
-				loggedIn: false,
+			const result = await turn(browser, R14.question[locale], locale, {
+				type: 'category',
 			});
 			const text = answerText(result);
 			expect(

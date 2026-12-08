@@ -235,8 +235,11 @@ async function arriveForList(
 	await page.goto(instance().url + HOME[lang]);
 	if (desktop) {
 		await page.evaluate(() => document.fonts.ready);
-		await page.evaluate(() =>
-			window.scrollTo(0, document.body.scrollHeight)
+		await page.locator('#home-a .hero-cinematic').evaluate((hero) =>
+			window.scrollBy({
+				top: hero.getBoundingClientRect().bottom + 1,
+				behavior: 'instant',
+			})
 		);
 		await page.clock.runFor(8_500);
 		const card = page.locator('[data-linker-genie-peek]');
@@ -374,11 +377,20 @@ for (const lang of ['en', 'de'] as Lang[]) {
 			await cardShots(page, `${tag}-4-parts-card`);
 
 			// One click: every confirmed row into the solution draft.
-			await page
-				.getByRole('button', {
-					name: words.addButton,
-				})
-				.click();
+			const [saved] = await Promise.all([
+				page.waitForResponse(
+					(response) =>
+						response.request().method() === 'POST' &&
+						new URL(response.url()).pathname.endsWith(
+							'/genie/draft'
+						),
+					{ timeout: 60_000 }
+				),
+				page.getByRole('button', { name: words.addButton }).click(),
+			]);
+			expect(saved.ok(), 'Woo accepted the confirmed parts list').toBe(
+				true
+			);
 			await expect(
 				page.locator('.linker-genie-parts__add')
 			).toContainText(words.added);

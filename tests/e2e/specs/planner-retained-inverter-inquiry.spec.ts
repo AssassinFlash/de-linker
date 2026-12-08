@@ -1,6 +1,13 @@
+import {
+	reportedInquiryForm,
+	useGuestInquiryVerification,
+} from '../lib/home-configurator';
 import { resumePlannerProject } from '../lib/resume-planner-project';
 import { expect, test } from '@playwright/test';
 import { instance, isolateMailBudgets, wp } from '../lib/instance';
+import { waitForTurnstile } from '../lib/turnstile';
+
+useGuestInquiryVerification();
 
 const local = /^http:\/\/127\.0\.0\.1:\d+$/;
 
@@ -29,13 +36,7 @@ const de = {
 	'Required duration': 'Gewünschte Dauer',
 	'Compare systems': 'Systeme vergleichen',
 	'Review the proposal': 'Lösungsvorschlag prüfen',
-	'Generate project report': 'Projektbericht erstellen',
-	'Attach report to inquiry': 'Bericht an Anfrage anhängen',
-	'Add selected products to solution draft':
-		'Ausgewählte Produkte zum Lösungsentwurf hinzufügen',
-	'Report ready to include with your inquiry.':
-		'Der Bericht ist zur Anfrage hinzugefügt.',
-	'Continue to inquiry': 'Weiter zur Anfrage',
+	'Add to solution draft': 'Zum Lösungsentwurf hinzufügen',
 	'Include planning reports and project notes with this inquiry':
 		'Planungsberichte und Projektnotizen mit dieser Anfrage senden',
 	'Send inquiry': 'Anfrage senden',
@@ -125,52 +126,34 @@ for (const locale of ['en', 'de'] as const) {
 					name: name('Keep the existing inverter'),
 				})
 			).toBeVisible({ timeout: 90_000 });
-			await workspace
-				.getByRole('button', { name: name('Review the proposal') })
-				.click();
-			await workspace
-				.getByRole('button', { name: name('Generate project report') })
-				.click();
-			const attach = workspace.getByRole('button', {
-				name: name('Attach report to inquiry'),
-				exact: true,
-			});
-			await expect(attach).toBeVisible({ timeout: 90_000 });
-			await expect(
-				workspace.getByRole('button', {
-					name: name('Add selected products to solution draft'),
-				})
-			).toHaveCount(0);
 			const emptyCart = await context.request.get(
 				`${url}/wp-json/wc/store/v1/cart`
 			);
 			expect(emptyCart.ok()).toBe(true);
 			expect((await emptyCart.json()).items).toEqual([]);
-			const applied = page.waitForResponse((response) =>
-				new URL(response.url()).pathname.endsWith('/draft/apply')
-			);
-			await attach.click();
-			const transfer = await applied;
-			expect(transfer.ok()).toBe(true);
-			const attached = transfer.request().postDataJSON();
+			const prepared = reportedInquiryForm(page);
+			await workspace
+				.getByRole('button', { name: name('Review the proposal') })
+				.click();
+			const response = await prepared;
+			expect(response.ok()).toBe(true);
+			const attached = response.request().postDataJSON();
 			expect(attached).toMatchObject({
 				project_id: new URL(page.url()).searchParams.get('project'),
 				report_run_id: expect.stringMatching(/^[a-f0-9]{32}$/),
-				expected_revision: expect.any(Number),
+				revision: expect.any(Number),
 			});
 			await expect(
-				workspace.getByText(
-					name('Report ready to include with your inquiry.')
-				)
-			).toBeVisible();
+				workspace.getByRole('button', {
+					name: name('Add to solution draft'),
+					exact: true,
+				})
+			).toHaveCount(0);
 			const attachedCart = await context.request.get(
 				`${url}/wp-json/wc/store/v1/cart`
 			);
 			expect(attachedCart.ok()).toBe(true);
 			expect((await attachedCart.json()).items).toEqual([]);
-			await workspace
-				.getByRole('link', { name: name('Continue to inquiry') })
-				.click();
 			const form = page.locator('form.linker-inquiry-form');
 			await expect(form).toBeVisible();
 			await expect(page.locator('html')).toHaveAttribute(
@@ -193,6 +176,7 @@ for (const locale of ['en', 'de'] as const) {
 			await form.locator('[name="name"]').fill('E2E Report Guest');
 			await form.locator('[name="email"]').fill(email);
 			await form.locator('[name="consent"]').check();
+			await waitForTurnstile(form);
 			await form
 				.getByRole('button', { name: name('Send inquiry') })
 				.click();
@@ -219,7 +203,7 @@ for (const locale of ['en', 'de'] as const) {
 				reference: {
 					title,
 					project_id: attached.project_id,
-					revision: attached.expected_revision,
+					revision: attached.revision,
 					report_run_id: attached.report_run_id,
 					report_only: true,
 					items: [],

@@ -1,4 +1,4 @@
-/** The unchanged four-card hero still reads as a comparison after singleton repair. */
+/** Restored product identities and fresh answer actions in the four-column desktop hero. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -10,7 +10,13 @@ const OUTPUT = join(
 	'docs/acceptance/2026-10-22/genie-history-locale'
 );
 // Four published local products; cards/model/images/commerce stay native.
-const PRODUCTS = [3573, 3556, 4107, 1957];
+const PRODUCTS = [
+	{ id: 3573, model: 'eSolar AIO3' },
+	{ id: 3556, model: 'GW10K-ETA-G20' },
+	{ id: 4107, model: 'H2-10K-T3' },
+	{ id: 1957, model: 'GW208.9-BAT-LCD-G10' },
+];
+const productIds = PRODUCTS.map(({ id }) => id);
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -23,39 +29,62 @@ for (const locale of ['en', 'de'] as const) {
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1440, height: 1000 });
-		const stream = [
+		const guestPrice =
+			locale === 'de'
+				? 'Nettopreis nach Partner-Anmeldung'
+				: 'Net price after partner sign-in';
+		const card = { type: 'cards', product_ids: productIds };
+		const stream = (cards: typeof card) =>
 			[
-				'meta',
-				{
-					language: locale,
-					grounded: true,
-					fallback: false,
-					attempts: 1,
-					failures: [],
-				},
-			],
-			[
-				'block',
-				{
-					type: 'text',
-					text: locale === 'de' ? 'Vier Produkte.' : 'Four products.',
-					refs: [],
-				},
-			],
-			['block', { type: 'cards', product_ids: PRODUCTS }],
-			['done', { ok: true }],
-		]
-			.map(
-				([event, data]) =>
-					`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
-			)
-			.join('');
+				[
+					'meta',
+					{
+						language: locale,
+						grounded: true,
+						fallback: false,
+						attempts: 1,
+						failures: [],
+					},
+				],
+				[
+					'block',
+					{
+						type: 'text',
+						text:
+							locale === 'de'
+								? 'Vier Produkte.'
+								: 'Four products.',
+						refs: [],
+					},
+				],
+				['block', cards],
+				['done', { ok: true }],
+			]
+				.map(
+					([event, data]) =>
+						`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+				)
+				.join('');
+		const selected = {
+			...card,
+			quantities: Object.fromEntries(productIds.map((id) => [id, 1])),
+			draft_proofs: Object.fromEntries(
+				productIds.map((id) => [id, `fixture-proof-${id}`])
+			),
+			prices: productIds.map((id) => ({
+				product_id: id,
+				text: guestPrice,
+				reason: 'login',
+			})),
+		};
 		let turns = 0;
 		await page.route(
 			'**/wp-json/linker-ai/v1/genie/turn/start',
 			(route) => {
 				turns++;
-				return route.abort();
+				return route.fulfill({
+					json: { conversation_id: 7, stream: stream(selected) },
+				});
 			}
 		);
 		// The app asks /genie/conversation?locale=..; anchor on the query
@@ -68,7 +97,7 @@ for (const locale of ['en', 'de'] as const) {
 						messages: [
 							{ role: 'user', content: 'Four fixture products' },
 						],
-						stream,
+						stream: stream(card),
 					},
 				})
 		);
@@ -98,28 +127,44 @@ for (const locale of ['en', 'de'] as const) {
 		const grid = surface.locator('.linker-genie-hero__cards');
 		const cards = grid.locator('.linker-card');
 		await expect(cards).toHaveCount(4);
-		await expect(cards.first().locator('.linker-card__price')).toHaveText(
-			locale === 'de'
-				? 'Nettopreis nach Partner-Anmeldung'
-				: 'Net price after partner sign-in'
+		await expect(cards.locator('.linker-card__price')).toHaveText(
+			productIds.map(() => guestPrice)
 		);
-		await expect(cards.locator('.linker-card__model')).toHaveCount(4);
-		const primaryRows = await cards
-			.locator('.linker-genie-app__card-action--primary')
-			.evaluateAll((elements) =>
-				elements.map((element) =>
-					Math.round(element.getBoundingClientRect().top)
-				)
-			);
-		const secondaryRows = await cards
-			.locator(
-				'.linker-genie-app__card-action:not(.linker-genie-app__card-action--primary)'
+		const modelNames = PRODUCTS.map(({ model }) => model);
+		await expect(cards.locator('.linker-card__title a')).toHaveText(
+			modelNames
+		);
+		await expect(cards.locator('.linker-card__actions')).toHaveCount(0);
+		expect(turns).toBe(0);
+
+		const prompt = page.locator('.hero-prompt');
+		await prompt.fill(
+			locale === 'de'
+				? 'Vergleichen Sie bitte je ein Gerät dieser vier Modelle.'
+				: 'Compare one unit of each of these four models.'
+		);
+		await prompt.press('Enter');
+		const primary = cards.locator(
+			'.linker-genie-app__card-action--primary'
+		);
+		const secondary = cards.locator(
+			'.linker-genie-app__card-action:not(.linker-genie-app__card-action--primary)'
+		);
+		await expect(primary).toHaveCount(4);
+		await expect(secondary).toHaveCount(4);
+		await expect(cards.locator('.linker-card__title a')).toHaveText(
+			modelNames
+		);
+		const primaryRows = await primary.evaluateAll((elements) =>
+			elements.map((element) =>
+				Math.round(element.getBoundingClientRect().top)
 			)
-			.evaluateAll((elements) =>
-				elements.map((element) =>
-					Math.round(element.getBoundingClientRect().top)
-				)
-			);
+		);
+		const secondaryRows = await secondary.evaluateAll((elements) =>
+			elements.map((element) =>
+				Math.round(element.getBoundingClientRect().top)
+			)
+		);
 		expect(
 			new Set(primaryRows).size,
 			'all Add actions align on one comparison row'
@@ -163,7 +208,7 @@ for (const locale of ['en', 'de'] as const) {
 			join(OUTPUT, `hero-${locale}-1440-four-products-geometry.json`),
 			JSON.stringify(
 				{
-					products: PRODUCTS,
+					products: productIds,
 					columns: boxes,
 					primaryRows,
 					secondaryRows,
@@ -183,7 +228,7 @@ for (const locale of ['en', 'de'] as const) {
 		await surface.screenshot({
 			path: join(OUTPUT, `hero-${locale}-1440-four-products-actions.png`),
 		});
-		expect(turns).toBe(0);
+		expect(turns).toBe(1);
 		await page.unrouteAll({ behavior: 'wait' });
 	});
 }

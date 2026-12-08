@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { instance, loginLink, REPO_ROOT, wp } from '../lib/instance';
+import { seedConsentCookies } from '../lib/consent';
 
 test.setTimeout(60_000);
 
@@ -175,7 +176,9 @@ for (const language of ['en', 'de'] as const) {
 
 test('User Switching: switch to customer, read explanation, switch back to staff', async ({
 	page,
+	context,
 }) => {
+	await seedConsentCookies(context);
 	const stamp = Date.now();
 	const customer = `c245-switch-customer-${stamp}`;
 	const staff = `c245-switch-staff-${stamp}`;

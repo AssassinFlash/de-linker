@@ -18,6 +18,7 @@ import { expect, test } from '@playwright/test';
  * Internal dependencies
  */
 import { applyTurnstileProfile, instance, wp } from '../lib/instance';
+import { submitRegistration } from '../lib/turnstile';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -88,10 +89,7 @@ for (const [label, website, stored] of [
 
 			// The actual button, not a scripted form.submit(): the browser runs
 			// its constraint validation and WooCommerce's own handler.
-			await Promise.all([
-				page.waitForURL(/\/my-account\/?$/, { timeout: 60_000 }),
-				page.locator('button[name="register"]').click(),
-			]);
+			await submitRegistration(page, instance().url + '/my-account/');
 
 			// The pending account stays signed in and reads its review status.
 			await expect(page.locator('body')).toContainText(

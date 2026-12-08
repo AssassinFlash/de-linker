@@ -32,7 +32,10 @@ type Lang = 'en' | 'de';
 
 const HOME: Record<Lang, string> = { en: '/', de: '/de/' };
 const SHOTS = process.env.LINKER_E2E_SHOTS ?? '';
-const PHOTOS = join(REPO_ROOT, 'services/genie/eval/attachments/photos');
+const BLANK_MODEL = join(
+	REPO_ROOT,
+	'tests/e2e/fixtures/hero-nameplate-unreadable.jpg'
+);
 /** The research's synthetic label of a model we carry (SAJ H2-10K-T3). */
 const EXACT = join(
 	REPO_ROOT,
@@ -53,7 +56,6 @@ const WORDS: Record<
 		works: string;
 		typeModel: string;
 		unreadable: string;
-		outOfRange: string;
 		refused: string;
 		question: string;
 		sent: RegExp;
@@ -65,7 +67,6 @@ const WORDS: Record<
 		works: 'Yes, what works with it?',
 		typeModel: 'Type the model',
 		unreadable: 'The model could not be read.',
-		outOfRange: 'outside our current product range',
 		refused:
 			'This file type cannot be sent. Genie reads photos (JPEG, PNG, WebP or HEIC), PDFs and parts lists (CSV or .xlsx).',
 		question:
@@ -78,7 +79,6 @@ const WORDS: Record<
 		works: 'Ja, was passt dazu?',
 		typeModel: 'Modell eingeben',
 		unreadable: 'Das Modell konnte nicht gelesen werden.',
-		outOfRange: 'nicht zu unserem Produktangebot',
 		refused:
 			'Dieser Dateityp kann nicht gesendet werden. Genie liest Fotos (JPEG, PNG, WebP oder HEIC), PDFs und Teilelisten (CSV oder .xlsx).',
 		question:
@@ -118,8 +118,11 @@ async function arriveForPhoto(
 	await page.goto(instance().url + HOME[lang]);
 	if (desktop) {
 		await page.evaluate(() => document.fonts.ready);
-		await page.evaluate(() =>
-			window.scrollTo(0, document.body.scrollHeight)
+		await page.locator('#home-a .hero-cinematic').evaluate((hero) =>
+			window.scrollBy({
+				top: hero.getBoundingClientRect().bottom + 1,
+				behavior: 'instant',
+			})
 		);
 		await page.clock.runFor(8_500);
 		const card = page.locator('[data-linker-genie-peek]');
@@ -246,36 +249,28 @@ for (const lang of ['en', 'de'] as Lang[]) {
 				.toBeGreaterThan(before);
 			await shot(page, `${tag}-5-confirmed`);
 
-			// A nameplate whose model is borderline: the vision sometimes
-			// reads US3000C (not carried) and the out-of-range script answers
-			// instead. Both are the product's answers; only the unreadable
-			// branch continues with the type-the-model flow.
+			// A nameplate with a blank model field offers manual entry.
 			await newConversation(page, lang);
-			await picker.setInputFiles(
-				join(PHOTOS, 'pylontech-us3000c-thumbnail.jpg')
-			);
+			await picker.setInputFiles(BLANK_MODEL);
 			await send(page);
-			const unreadableStatus = page.locator(
-				'.linker-genie-attachment__status'
-			);
-			const outOfRange = page.getByText(words.outOfRange);
-			await expect(unreadableStatus.or(outOfRange.first())).toBeVisible({
-				timeout: 30_000,
+			const reading = page.locator('.linker-genie-attachment');
+			await expect(
+				reading.locator('.linker-genie-attachment__status')
+			).toHaveText(words.unreadable, { timeout: 30_000 });
+			await expect(
+				page.locator('.linker-genie-app__panel .linker-card')
+			).toHaveCount(0);
+			const enterModel = reading.getByRole('button', {
+				name: words.typeModel,
 			});
-			if (await unreadableStatus.isVisible()) {
-				await expect(unreadableStatus).toHaveText(words.unreadable);
-				await expect(
-					page.getByRole('button', { name: words.typeModel })
-				).toBeVisible();
-				await shot(page, `${tag}-6-nameplate-unreadable`);
-				await page
-					.getByRole('button', { name: words.typeModel })
-					.click();
-				await expect(page.locator('#linker-genie-input')).toBeFocused();
-				await shot(page, `${tag}-7-type-the-model`);
-			} else {
-				await shot(page, `${tag}-6-nameplate-out-of-range`);
-			}
+			await expect(enterModel).toBeVisible();
+			await shot(page, `${tag}-6-nameplate-unreadable`);
+			await enterModel.click();
+			const input = page.locator('#linker-genie-input');
+			await expect(input).toBeFocused();
+			await input.pressSequentially('H2-10K-T3');
+			await expect(input).toHaveValue(/H2-10K-T3$/);
+			await shot(page, `${tag}-7-type-the-model`);
 
 			// A datasheet PDF and a question about it.
 			await newConversation(page, lang);

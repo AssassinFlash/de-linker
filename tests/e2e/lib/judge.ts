@@ -19,7 +19,6 @@ import {
 	readFileSync,
 	writeFileSync,
 } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 /**
@@ -57,11 +56,10 @@ export interface Verdict {
 /** The judges project: its own uv environment, beside the service's. */
 export const JUDGES_DIR = join(REPO_ROOT, 'services/genie/eval/judges');
 
-/** Where the Genie service logs its turns (`GENIE_LOG`, app.py `_log_path()`). */
+/** The turn log used by the Genie service on this review instance. */
 export function turnLogPath(): string {
 	return (
-		process.env.GENIE_LOG ??
-		join(homedir(), '.cache', 'linker-genie', 'turns.sqlite')
+		process.env.GENIE_LOG ?? join(instance().dir, 'genie', 'turns.sqlite')
 	);
 }
 

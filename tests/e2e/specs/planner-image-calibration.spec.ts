@@ -18,8 +18,9 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Internal dependencies
  */
+import { startSolarProject, removeSiteProject } from '../lib/configurator-site';
 import { seedConsentCookies } from '../lib/consent';
-import { instance, REPO_ROOT } from '../lib/instance';
+import { REPO_ROOT } from '../lib/instance';
 
 test.setTimeout(240_000);
 
@@ -31,11 +32,6 @@ type Lang = 'en' | 'de';
 
 const WORDS = {
 	en: {
-		configurator: '/solution-configurator/',
-		newProject: 'New project',
-		create: 'Create project',
-		overview: 'Project overview',
-		sections: 'Project sections',
 		calibrate: 'Calibrate a roof image',
 		stepImage: 'Image and roof',
 		stepScale: 'Scale',
@@ -63,16 +59,12 @@ const WORDS = {
 		area: 'Roof-plane area',
 		outlinePoints: 'Outline points',
 		sourceProperties: 'Source properties',
-		saveProject: 'Save project',
+		saveProject: 'Save snapshot',
 		savedState: 'Saved',
-		deleteProject: 'Delete project',
+		selectedRoof: 'Selected roof',
+		precision: 'Declared spatial precision (m)',
 	},
 	de: {
-		configurator: '/de/loesungskonfigurator/',
-		newProject: 'Neues Projekt',
-		create: 'Projekt anlegen',
-		overview: 'Projektübersicht',
-		sections: 'Projektbereiche',
 		calibrate: 'Dachbild kalibrieren',
 		stepImage: 'Bild und Dach',
 		stepScale: 'Maßstab',
@@ -100,9 +92,10 @@ const WORDS = {
 		area: 'Fläche in der Dachebene',
 		outlinePoints: 'Umrisspunkte',
 		sourceProperties: 'Quelleneigenschaften',
-		saveProject: 'Projekt speichern',
+		saveProject: 'Projektstand speichern',
 		savedState: 'Gespeichert',
-		deleteProject: 'Projekt löschen',
+		selectedRoof: 'Ausgewählte Dachfläche',
+		precision: 'Angegebene räumliche Genauigkeit (m)',
 	},
 } as const;
 
@@ -113,28 +106,6 @@ function num(lang: Lang, value: string): string {
 
 /** The repository's own 1200 x 800 fixture plan; 600 px is declared as 12 m. */
 const DRAWING = join(REPO_ROOT, 'tests/e2e/fixtures/roof-plan-calibration.png');
-
-async function emptyRoofWorkspace(page: Page, lang: Lang, title: string) {
-	const words = WORDS[lang];
-	await page.goto(instance().url + words.configurator, {
-		waitUntil: 'networkidle',
-	});
-	await page.getByRole('button', { name: words.newProject }).first().click();
-	await page.locator('input[maxlength="256"]').first().fill(title);
-	await page.getByRole('button', { name: words.create }).click();
-	await expect(page).toHaveURL(/project=/, { timeout: 60_000 });
-	await expect(page.locator('.sc-save-state')).toBeVisible({
-		timeout: 30_000,
-	});
-	const overviewLink = page.getByRole('link', { name: words.overview });
-	if (await overviewLink.isVisible()) await overviewLink.click();
-	else
-		await page
-			.getByRole('combobox', { name: words.sections })
-			.selectOption('overview');
-	await page.locator('.sc-overview-empty .sc-button').click();
-	await expect(page).toHaveURL(/#sc-solar/, { timeout: 15_000 });
-}
 
 /**
  * A click at an image pixel. The surface uses `xMidYMid meet`, so the
@@ -172,7 +143,7 @@ test.describe('native image calibration', () => {
 					height: width === 390 ? 844 : 900,
 				});
 				const title = `m-image calibration ${lang} ${width}`;
-				await emptyRoofWorkspace(page, lang, title);
+				await startSolarProject(page, lang, title);
 
 				await page
 					.getByRole('button', { name: words.calibrate, exact: true })
@@ -220,8 +191,13 @@ test.describe('native image calibration', () => {
 				await panel
 					.locator('[name="check_length"]')
 					.fill(num(lang, '9.6'));
-				await expect(panel).toContainText(words.recordedScale);
-				await expect(panel).toContainText('0.02');
+				const scale = panel
+					.getByRole('term')
+					.filter({ hasText: words.recordedScale })
+					.locator('+ dd');
+				await expect(scale).toHaveText(
+					lang === 'de' ? '0,02 m je Pixel' : '0.02 m per pixel'
+				);
 				await expect(panel).toContainText(words.usable);
 				await panel
 					.getByRole('button', { name: words.continue, exact: true })
@@ -266,57 +242,43 @@ test.describe('native image calibration', () => {
 				await page
 					.getByRole('button', { name: words.saveProject })
 					.click();
-				await expect(page.locator('.sc-save-state')).toContainText(
-					words.savedState,
-					{ timeout: 120_000 }
-				);
+				await expect(
+					page.locator('.sc-project-heading').getByRole('status')
+				).toContainText(words.savedState, { timeout: 120_000 });
 
 				// Reopen from the server: the drawing-derived roof and the source
 				// declarations it was measured from survive the round trip.
-				await page.reload({ waitUntil: 'networkidle' });
-				await expect(page.locator('#sc-solar')).toContainText(
-					'Calibrated drawing roof',
-					{ timeout: 120_000 }
+				await page.reload({ waitUntil: 'domcontentloaded' });
+				const roof = page.getByRole('combobox', {
+					name: words.selectedRoof,
+					exact: true,
+				});
+				await expect(roof.locator('option:checked')).toHaveText(
+					'Calibrated drawing roof'
 				);
-				// The roof carries the calibrated source: select it, then open
-				// that source's properties and read the stored calibration back.
-				await page
-					.locator('.sc-object-tree')
-					.getByRole('button', {
-						name: 'Calibrated drawing roof',
-						exact: true,
-					})
-					.click();
-				await page
-					.getByRole('button', {
-						name: words.sourceProperties,
-						exact: true,
-					})
-					.click();
-				const properties = page.locator('.sc-geometry-form');
-				await expect(properties).toContainText(
-					'Synthetic calibration fixture; not a survey',
-					{ timeout: 15_000 }
-				);
+				const properties = page.locator('#sc-solar details').filter({
+					has: page
+						.locator('summary')
+						.filter({ hasText: words.sourceProperties }),
+				});
+				await properties.locator('summary').click();
+				const calibratedSource = properties.getByRole('group', {
+					name: 'roof-plan-calibration.png',
+					exact: true,
+				});
 				await expect(
-					properties.locator('[name="precision"]')
-				).toHaveValue(num(lang, '0.05'));
-
-				// Leave the instance as it was found.
-				await page.goto(instance().url + words.configurator, {
-					waitUntil: 'networkidle',
-				});
-				const row = page.locator('.sc-project-entry', {
-					hasText: title,
-				});
-				await row.locator('.sc-project-delete').click();
-				await page
-					.getByRole('button', {
-						name: words.deleteProject,
-						exact: true,
-					})
-					.click();
-				await expect(row).toHaveCount(0, { timeout: 60_000 });
+					calibratedSource
+						.getByRole('term')
+						.filter({ hasText: words.precision })
+						.locator('+ dd')
+				).toHaveText(num(lang, '0.05'));
+				await expect(calibratedSource).toContainText(
+					'Synthetic calibration fixture; not a survey'
+				);
+				await expect(calibratedSource).toContainText(
+					'Own synthetic fixture; deriving and retaining is permitted'
+				);
+				await removeSiteProject(page, lang, title);
 			});
 		}
 	}

@@ -167,6 +167,7 @@ async function prepare(
 				: '#system-search .lk-send-btn'
 	);
 	if (path === '/' || path === '/de/') {
+		await source.focus();
 		await expect(page.locator('.hero-cinematic')).toHaveAttribute(
 			'data-linker-genie-hero',
 			'ready'
@@ -939,15 +940,32 @@ for (const locale of ['en', 'de'] as const) {
 		});
 	}
 }
-async function nativeScope(page: Page, nonce?: string) {
-	return page.evaluate(async (forced) => {
+async function nativeScope(page: Page, open: () => Promise<unknown>) {
+	const [response] = await Promise.all([
+		page.waitForResponse(
+			(reply) =>
+				new URL(reply.url()).pathname.endsWith(
+					'/genie/entry-context'
+				) && reply.request().method() === 'POST'
+		),
+		open(),
+	]);
+	expect(response.status()).toBe(200);
+	const body = await response.json();
+	expect(body.scope).toMatch(/^[a-f0-9]{64}$/);
+	return {
+		scope: body.scope as string,
+		keys: Object.keys(body),
+		cache: response.headers()['cache-control'],
+		vary: response.headers().vary,
+	};
+}
+async function expiredScopeStatus(page: Page) {
+	return page.evaluate(async () => {
 		const mount = document.querySelector<HTMLElement>(
 			'[data-linker-app="genie"]'
 		)!;
-		const tab =
-			sessionStorage.getItem('linker-genie-entry-tab') ??
-			crypto.randomUUID();
-		sessionStorage.setItem('linker-genie-entry-tab', tab);
+		const tab = sessionStorage.getItem('linker-genie-entry-tab');
 		const response = await fetch(
 			`${mount.dataset.restUrl}linker-ai/v1/genie/entry-context`,
 			{
@@ -956,26 +974,21 @@ async function nativeScope(page: Page, nonce?: string) {
 				cache: 'no-store',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': forced ?? mount.dataset.restNonce ?? '',
+					'X-WP-Nonce': 'deliberately-expired-nonce',
 				},
 				body: JSON.stringify({ tab }),
 			}
 		);
-		const body = await response.json();
-		return {
-			status: response.status,
-			keys: Object.keys(body),
-			scope: body.scope as string | undefined,
-			cache: response.headers.get('cache-control'),
-			vary: response.headers.get('vary'),
-		};
-	}, nonce);
+		return response.status;
+	});
 }
 for (const locale of ['en', 'de'] as const) {
 	test(`native-scope-${locale}: guest epoch, native login/logout, stale nonce and zero cached private rendering`, async ({
 		page,
 	}) => {
 		const width = locale === 'en' ? 1440 : 390;
+		const navigation = { waitUntil: 'domcontentloaded' } as const;
+		const residentialUrl = `${instance().url}${paths.residential[locale]}`;
 		const { source, composer, requests, errors } = await prepare(
 			page,
 			locale,
@@ -983,22 +996,17 @@ for (const locale of ['en', 'de'] as const) {
 			paths.residential[locale]
 		);
 		const note = `PRIVATE ${locale} UNSENT ENTRY`;
+		const attach = page.locator(
+			'#system-search [data-linker-assistant-open="attach"]'
+		);
 		await source.fill(note);
-		await page
-			.locator('#system-search [data-linker-assistant-open="attach"]')
-			.click();
+		const guest = await nativeScope(page, () => attach.click());
 		await expect(composer).toHaveValue(note);
-		const guest = await nativeScope(page);
-		expect(guest.status).toBe(200);
 		expect(guest.keys).toEqual(['scope']);
 		expect(guest.cache).toContain('no-store');
 		expect(guest.vary).toMatch(/Cookie/i);
-		expect(
-			(await nativeScope(page, 'deliberately-expired-nonce')).status
-		).toBe(403);
+		expect(await expiredScopeStatus(page)).toBe(403);
 		await page.context().clearCookies({ name: 'linker_genie_browser' });
-		const nextGuest = await nativeScope(page);
-		expect(nextGuest.scope).not.toBe(guest.scope);
 		await page.addInitScript(() => {
 			const seen: string[] = [];
 			const descriptor = Object.getOwnPropertyDescriptor(
@@ -1014,7 +1022,10 @@ for (const locale of ['en', 'de'] as const) {
 			});
 			Object.assign(window, { __entryPainted: seen });
 		});
-		await page.reload();
+		const nextGuest = await nativeScope(page, () =>
+			page.reload(navigation)
+		);
+		expect(nextGuest.scope).not.toBe(guest.scope);
 		await expect(source).toHaveAttribute('data-genie-entry-bound', '1');
 		await expect
 			.poll(() =>
@@ -1023,13 +1034,7 @@ for (const locale of ['en', 'de'] as const) {
 				)
 			)
 			.toBeNull();
-		await page.evaluate(() =>
-			window.dispatchEvent(
-				new CustomEvent('linker-genie-ask', {
-					detail: { refresh: true },
-				})
-			)
-		);
+		await attach.click();
 		await expect(composer).toHaveValue('');
 		expect(
 			await page.evaluate(() =>
@@ -1038,26 +1043,21 @@ for (const locale of ['en', 'de'] as const) {
 				).__entryPainted.some((text) => text.includes('PRIVATE'))
 			)
 		).toBe(false);
-		await page.goto(loginLink(undefined, 'customer-18'));
-		await page.goto(`${instance().url}${paths.residential[locale]}`);
-		const signed = await nativeScope(page);
-		expect(signed.status).toBe(200);
-		expect(signed.scope).not.toBe(nextGuest.scope);
+		await page.goto(loginLink(undefined, 'customer-18'), navigation);
+		await page.goto(residentialUrl, navigation);
+		await expect(source).toHaveAttribute('data-genie-entry-bound', '1');
 		await source.fill(note);
-		await page
-			.locator('#system-search [data-linker-assistant-open="attach"]')
-			.click();
+		const signed = await nativeScope(page, () => attach.click());
+		expect(signed.scope).not.toBe(nextGuest.scope);
 		await expect(composer).toHaveValue(note);
 		const logout = await page
 			.locator('a[href*="action=logout"]')
 			.first()
 			.getAttribute('href');
 		expect(logout).toBeTruthy();
-		await page.goto(logout!);
-		await page.goto(`${instance().url}${paths.residential[locale]}`);
-		const loggedOut = await nativeScope(page);
-		expect(loggedOut.status).toBe(200);
-		expect(loggedOut.scope).not.toBe(signed.scope);
+		await page.goto(logout!, navigation);
+		await page.goto(residentialUrl, navigation);
+		await expect(source).toHaveAttribute('data-genie-entry-bound', '1');
 		await expect
 			.poll(() =>
 				page.evaluate(() =>
@@ -1065,13 +1065,8 @@ for (const locale of ['en', 'de'] as const) {
 				)
 			)
 			.toBeNull();
-		await page.evaluate(() =>
-			window.dispatchEvent(
-				new CustomEvent('linker-genie-ask', {
-					detail: { refresh: true },
-				})
-			)
-		);
+		const loggedOut = await nativeScope(page, () => attach.click());
+		expect(loggedOut.scope).not.toBe(signed.scope);
 		await expect(composer).toHaveValue('');
 		expect(
 			await page.evaluate(() =>
@@ -1176,6 +1171,10 @@ for (const locale of ['en', 'de'] as const) {
 				}
 			);
 			const surface = page.locator('#linker-genie-hero-surface');
+			// A pointer press on the unavailable editor opens its recovery notice.
+			await source.hover();
+			await page.mouse.down();
+			await page.mouse.up();
 			await expect(surface).toBeVisible();
 			await expect(source).toBeDisabled();
 			await expect(source).toHaveValue('');

@@ -1,3 +1,5 @@
+import { reportedInquiryForm } from '../lib/home-configurator';
+import { resumePlannerProject } from '../lib/resume-planner-project';
 import { openHeaderAccount } from '../lib/account-entry';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -7,7 +9,8 @@ import { instance, isolateMailBudgets, wp } from '../lib/instance';
 const PASSWORD = 'e2e-Report-Account-2026!';
 
 const de = {
-	'New project': 'Neues Projekt',
+	'Enter project details': 'Projektdaten eingeben',
+	'Compare project options': 'Projektoptionen vergleichen',
 	'Project name': 'Projektname',
 	'Town or site': 'Ort oder Standort',
 	'Site use': 'Nutzung des Standorts',
@@ -16,16 +19,11 @@ const de = {
 	'Existing inverter power (kW)':
 		'Leistung des vorhandenen Wechselrichters (kW)',
 	'Keep the existing inverter': 'Vorhandenen Wechselrichter beibehalten',
-	'Continue with solar': 'Weiter zur PV-Anlage',
-	'Continue with energy use': 'Weiter zum Energiebedarf',
 	'Grid connection': 'Netzanschluss',
 	'Backup load': 'Ersatzstromlast',
 	'Required duration': 'Gewünschte Dauer',
 	'Compare systems': 'Systeme vergleichen',
 	'Review the proposal': 'Lösungsvorschlag prüfen',
-	'Generate project report': 'Projektbericht erstellen',
-	'Attach report to inquiry': 'Bericht an Anfrage anhängen',
-	'Continue to inquiry': 'Weiter zur Anfrage',
 	'Include planning reports and project notes with this inquiry':
 		'Planungsberichte und Projektnotizen mit dieser Anfrage senden',
 	'Send inquiry': 'Anfrage senden',
@@ -106,8 +104,15 @@ for (const locale of ['en', 'de'] as const) {
 
 					await page.goto(url + planner);
 					const workspace = page.locator('[data-linker-planner]');
+					await workspace
+						.getByRole('button', {
+							name: name('Enter project details'),
+							exact: true,
+						})
+						.click();
 					const project = workspace.getByRole('form', {
-						name: name('New project'),
+						name: name('Compare project options'),
+						exact: true,
 					});
 					await project.getByLabel(name('Project name')).fill(title);
 					await project
@@ -139,18 +144,14 @@ for (const locale of ['en', 'de'] as const) {
 						.check();
 					await project
 						.getByRole('button', {
-							name: name('Continue with solar'),
+							name: name('Compare systems'),
 						})
 						.click();
 					await expect(page).toHaveURL(/[?&]project=[a-f0-9]{32}/);
 					const projectId = new URL(page.url()).searchParams.get(
 						'project'
 					);
-					await workspace
-						.getByRole('button', {
-							name: name('Continue with energy use'),
-						})
-						.click();
+					await resumePlannerProject(page, locale, title, 'energy');
 					await workspace
 						.getByLabel(name('Grid connection'))
 						.selectOption('3');
@@ -166,21 +167,18 @@ for (const locale of ['en', 'de'] as const) {
 							name: name('Keep the existing inverter'),
 						})
 					).toBeVisible({ timeout: 90_000 });
+					const prepared = reportedInquiryForm(page);
 					await workspace
 						.getByRole('button', {
 							name: name('Review the proposal'),
 						})
 						.click();
-					await workspace
-						.getByRole('button', {
-							name: name('Generate project report'),
-						})
-						.click();
-					const attach = workspace.getByRole('button', {
-						name: name('Attach report to inquiry'),
-						exact: true,
+					const response = await prepared;
+					expect(response.ok()).toBe(true);
+					expect(response.request().postDataJSON()).toMatchObject({
+						project_id: projectId,
+						report_run_id: expect.stringMatching(/^[a-f0-9]{32}$/),
 					});
-					await expect(attach).toBeVisible({ timeout: 90_000 });
 					const original = await downloadPdf(
 						page,
 						workspace.getByRole('button', {
@@ -195,12 +193,6 @@ for (const locale of ['en', 'de'] as const) {
 					);
 					expect(fileRun).not.toBeNull();
 					const reviewedRevision = `${title} · ${name('input revision')} ${fileRun![1]}`;
-					await attach.click();
-					await workspace
-						.getByRole('link', {
-							name: name('Continue to inquiry'),
-						})
-						.click();
 					const form = page.locator('form.linker-inquiry-form');
 					await expect(
 						form.getByText(reviewedRevision)
@@ -247,7 +239,7 @@ for (const locale of ['en', 'de'] as const) {
 					);
 					await inquiry.locator('.linker-account-row-view').click();
 					await expect(
-						page.getByText(reviewedRevision)
+						page.getByText(reviewedRevision, { exact: true })
 					).toBeVisible();
 					await expect(
 						page.getByRole('link', {

@@ -24,6 +24,7 @@ for (const path of ['/services-support/', '/de/kundendienst/']) {
 		}) => {
 			// 900 is the site's established acceptance height.
 			await page.setViewportSize({ width, height: 900 });
+			await seedConsentCookies(page.context());
 			await page.goto(`${instance().url}${path}`);
 			await page.evaluate(() => document.fonts.ready);
 			const hero = page.locator('#service-redesign .lk-hero-ss');

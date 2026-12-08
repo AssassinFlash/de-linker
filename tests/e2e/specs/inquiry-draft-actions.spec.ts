@@ -143,6 +143,7 @@ for (const locale of ['en', 'de'] as const) {
 				release();
 			}
 			await expect(update).toBeDisabled();
+			await expect(quantity).toHaveAttribute('value', '2');
 			await expect(quantity).toHaveValue('2');
 			await expect(main.locator('button[type="submit"]')).toBeEnabled();
 			await unchanged();

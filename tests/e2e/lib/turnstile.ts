@@ -33,6 +33,48 @@ export async function waitForTurnstile(form: Locator): Promise<void> {
 	await expect(response).toHaveValue(/\S/, { timeout: 60_000 });
 }
 
+/** Submit the real registration and follow the site's recovery for a provider outage. */
+export async function submitRegistration(page: Page, accountUrl: string) {
+	const form = page.locator('form[data-linker-register]');
+	const registerUrl = page.url();
+	async function submit() {
+		await waitForTurnstile(form);
+		await Promise.all([
+			page.waitForResponse(
+				(response) =>
+					response.url() === registerUrl &&
+					response.request().method() === 'POST',
+				{ timeout: 120_000 }
+			),
+			form.locator('button[name="register"]').click(),
+		]);
+	}
+	await submit();
+	const unavailable = page
+		.getByRole('alert')
+		.filter({
+			hasText:
+				/Verification is temporarily unavailable\. No request has been sent in this attempt\.|Die Sicherheitsprüfung ist vorübergehend nicht verfügbar\. Bei diesem Versuch wurde noch keine Anfrage gesendet\./,
+		})
+		.first();
+	await expect
+		.poll(
+			async () =>
+				page.url() === accountUrl || (await unavailable.isVisible()),
+			{ timeout: 60_000 }
+		)
+		.toBe(true);
+	if (await unavailable.isVisible()) {
+		test.info().annotations.push({
+			type: 'verification retry',
+			description:
+				'The form confirmed that the previous attempt sent no request.',
+		});
+		await submit();
+	}
+	await expect(page).toHaveURL(accountUrl, { timeout: 60_000 });
+}
+
 /** Observe third-party traffic before navigating or opening a Genie transfer. */
 export function challengeRequests(page: Page): string[] {
 	const requests: string[] = [];

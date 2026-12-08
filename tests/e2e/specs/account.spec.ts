@@ -27,6 +27,7 @@ import {
 	REPO_ROOT,
 } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
+import { submitRegistration } from '../lib/turnstile';
 import { mark, since } from '../lib/mail';
 
 // The CookieYes banner covers the reset card until answered; pre-seed the
@@ -225,8 +226,7 @@ test.describe('first-time account and recovery journeys', () => {
 					.pressSequentially(email, { delay: 50 });
 				await page.fill('#reg_password', PASSWORD);
 				await shot(page, `${locale}-${width}-register-person`);
-				await page.locator('button[name="register"]').click();
-				await expect(page).toHaveURL(url(account));
+				await submitRegistration(page, url(account));
 				await expect(page.locator('body')).toHaveClass(/\blogged-in\b/);
 				await expect(register).toHaveCount(0);
 				await shot(page, `${locale}-${width}-register-confirmation`);
@@ -923,9 +923,7 @@ async function registerPartner(
 	await page.fill('#billing_last_name', 'Mustermann');
 	await page.fill('#reg_email', email);
 	await page.fill('#reg_password', PASSWORD);
-	await page.waitForTimeout(3_300);
-	await page.locator('button[name="register"]').click();
-	await page.waitForLoadState('load');
+	await submitRegistration(page, url('/my-account/'));
 }
 
 /** The registered account's id, read through WP-CLI, never the UI. */

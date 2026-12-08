@@ -37,17 +37,25 @@ const WORDS = {
 		confirmed: 'Confirmed',
 		threePhase: 'Three-phase',
 		notNeeded: 'Not needed',
-		create: 'Create project',
+		details: 'Enter project details',
+		compare: 'Compare systems',
 		carryFailed: 'The project note could not be carried over.',
 		useValues: 'Use these values',
-		newProject: 'New project',
-		saveProject: 'Save project',
+		projectStep: 'Project & direction',
+		fineTune: 'Fine-tune (optional)',
+		energyTab: 'Energy profile & CSV',
+		review: 'Review & send',
+		report: 'Project report',
+		siteSection: 'Site and project inputs',
+		reportNote: 'Project note',
+		saveProject: 'Save snapshot',
 		savedState: 'Saved',
-		useSaved: 'Use saved revision',
-		keptOpen: 'Open changes have been kept alongside the saved revision.',
+		useSaved: 'Use saved project',
+		keptOpen:
+			'This project was changed elsewhere. Choose which inputs to continue with.',
 		projects: 'Projects',
-		annualConsumption: 'Annual consumption',
-		address: 'Address or location reference',
+		annualConsumption: 'Annual electricity use',
+		address: 'Town or site',
 	},
 	de: {
 		entry: '/de/fuer-installateur/',
@@ -60,18 +68,25 @@ const WORDS = {
 		confirmed: 'Bestätigt',
 		threePhase: 'Dreiphasig',
 		notNeeded: 'Nicht benötigt',
-		create: 'Projekt anlegen',
+		details: 'Projektdaten eingeben',
+		compare: 'Systeme vergleichen',
 		carryFailed: 'Die Projektnotiz konnte nicht übernommen werden.',
 		useValues: 'Angaben übernehmen',
-		newProject: 'Neues Projekt',
-		saveProject: 'Projekt speichern',
+		projectStep: 'Projekt & Richtung',
+		fineTune: 'Verfeinern (optional)',
+		energyTab: 'Lastprofil & CSV',
+		review: 'Prüfen & anfragen',
+		report: 'Projektbericht',
+		siteSection: 'Standort und Projekteingaben',
+		reportNote: 'Projektnotiz',
+		saveProject: 'Projektstand speichern',
 		savedState: 'Gespeichert',
-		useSaved: 'Gespeicherte Version verwenden',
+		useSaved: 'Gespeicherten Stand verwenden',
 		keptOpen:
-			'Die offenen Änderungen und die gespeicherte Version sind erhalten geblieben.',
+			'Das Projekt wurde an anderer Stelle geändert. Wählen Sie den Stand, mit dem Sie weiterarbeiten möchten.',
 		projects: 'Projekte',
-		annualConsumption: 'Jahresverbrauch',
-		address: 'Adresse oder Standortbezeichnung',
+		annualConsumption: 'Jährlicher Stromverbrauch',
+		address: 'Ort oder Standort',
 	},
 } as const;
 
@@ -79,17 +94,38 @@ test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
 });
 
-async function openSection(page: Page, section: 'site' | 'energy') {
-	const mobile = page.locator('.sc-mobile-workspace');
-	if (await mobile.isVisible()) await mobile.selectOption(section);
-	else {
-		const hash = section === 'site' ? 'sc-project' : 'sc-energy';
-		await page.locator(`.sc-project-aside a[href="#${hash}"]`).click();
+async function openSection(page: Page, lang: Lang, section: 'site' | 'energy') {
+	const words = WORDS[lang];
+	if (section === 'site') {
+		await page
+			.getByRole('button', { name: words.projectStep, exact: true })
+			.click();
+		await expect(page.locator('#sc-project')).toBeVisible();
+	} else {
+		await page
+			.getByRole('button', { name: words.fineTune, exact: true })
+			.click();
+		await page
+			.getByRole('button', { name: words.energyTab, exact: true })
+			.click();
+		await expect(page.locator('#sc-energy')).toBeVisible();
 	}
-	await expect(page.locator('.sc-project')).toHaveAttribute(
-		'data-workspace',
-		section
-	);
+}
+
+async function createProject(page: Page, lang: Lang, title: string) {
+	const words = WORDS[lang];
+	await page.goto(instance().url + words.configurator);
+	await page.locator('[name="project_start"]').selectOption('known');
+	await page.locator('[name="project_name"]').fill(title);
+	await page
+		.getByRole('button', { name: words.details, exact: true })
+		.click();
+	await page.locator('[name="system_scope"]').selectOption('new_pv_storage');
+	await page.locator('[name="grid_phase"]').selectOption('3');
+	await page
+		.getByRole('button', { name: words.compare, exact: true })
+		.click();
+	await expect(page).toHaveURL(/project=/, { timeout: 60_000 });
 }
 
 /** Stages a brief from the language's installer entry and returns its id from
@@ -137,7 +173,9 @@ for (const lang of ['en', 'de'] as const) {
 			.getByRole('button', { name: words.save, exact: true })
 			.click();
 		await expect(
-			page.locator('.sc-project-brief-start [role="status"]')
+			page
+				.getByRole('region', { name: words.noteLabel, exact: true })
+				.getByRole('status')
 		).toContainText(words.saved);
 
 		// The scope boundary: without URL hints there is nothing to confirm,
@@ -183,28 +221,44 @@ for (const lang of ['en', 'de'] as const) {
 	});
 
 	test(`${lang}: the note never sizes the project`, async ({ page }) => {
-		await stageBrief(
-			page,
-			lang,
-			'Please quote 99 kWp and 45000 kWh for our workshop in Munich'
-		);
+		const originalNote =
+			'Please quote 99 kWp and 45000 kWh for our workshop in Munich';
+		await stageBrief(page, lang, originalNote);
+		await page
+			.locator('select[name="system_scope"]')
+			.selectOption('storage_only');
+		await page.locator('[name="grid_phase"]').selectOption('3');
 
 		// A free-text note is preserved, not parsed into numeric design inputs.
-		await page.getByRole('button', { name: words.create }).click();
+		await page
+			.getByRole('button', { name: words.compare, exact: true })
+			.click();
 		await expect(page).toHaveURL(/project=/, { timeout: 60_000 });
-		await openSection(page, 'energy');
+		await openSection(page, lang, 'energy');
 		await expect(
 			page.locator('#sc-energy').getByLabel(words.annualConsumption)
 		).toHaveValue('');
-		await openSection(page, 'site');
+		await openSection(page, lang, 'site');
 		await expect(
 			page
 				.locator('#sc-project')
 				.getByLabel(words.address, { exact: true })
 		).toHaveValue('');
-		await expect(page.locator('#sc-project textarea')).toHaveValue(
-			'Please quote 99 kWp and 45000 kWh for our workshop in Munich'
-		);
+		await page
+			.getByRole('button', { name: words.review, exact: true })
+			.click();
+		await page
+			.locator('summary')
+			.filter({ hasText: new RegExp('^' + words.report + '$') })
+			.click();
+		const siteSection = page
+			.getByRole('heading', { name: words.siteSection, exact: true })
+			.locator('..');
+		await expect(
+			siteSection
+				.getByText(words.reportNote, { exact: true })
+				.locator('+ dd')
+		).toHaveText(originalNote, { timeout: 60_000 });
 	});
 
 	test(`${lang}: a failed note save keeps the text and retries on its own`, async ({
@@ -235,7 +289,9 @@ for (const lang of ['en', 'de'] as const) {
 			.getByRole('button', { name: words.save, exact: true })
 			.click();
 		await expect(
-			page.locator('.sc-project-brief-start [role="status"]')
+			page
+				.getByRole('region', { name: words.noteLabel, exact: true })
+				.getByRole('status')
 		).toContainText(words.saved);
 	});
 
@@ -244,22 +300,8 @@ for (const lang of ['en', 'de'] as const) {
 	}) => {
 		const create = async (title: string) => {
 			const p = await context.newPage();
-			await p.goto(instance().url + words.configurator);
-			// The first successful index read opens the form for an empty workspace.
-			await expect(
-				p.locator('.sc-index-heading button[aria-label]')
-			).toBeEnabled();
-			if (!(await p.locator('select[name="system_scope"]').isVisible())) {
-				await p
-					.getByRole('button', { name: words.newProject })
-					.first()
-					.click();
-			}
-			await p.locator('select[name="solar_entry"]').selectOption('known');
-			await p.locator('input[name="project_title"]').fill(title);
-			await p.getByRole('button', { name: words.create }).click();
-			await expect(p).toHaveURL(/project=/, { timeout: 60_000 });
-			await openSection(p, 'site');
+			await createProject(p, lang, title);
+			await openSection(p, lang, 'site');
 			return p;
 		};
 
@@ -278,10 +320,9 @@ for (const lang of ['en', 'de'] as const) {
 			.getByLabel(words.address, { exact: true });
 		await address.fill('Triftstrasse 15');
 		await other.getByRole('button', { name: words.saveProject }).click();
-		await expect(other.locator('.sc-save-state')).toContainText(
-			words.savedState,
-			{ timeout: 30_000 }
-		);
+		await expect(
+			other.locator('.sc-project-heading').getByRole('status')
+		).toContainText(words.savedState, { timeout: 30_000 });
 
 		// The stale tab edits the same field and saves into a conflict: the
 		// revision it knew is gone, its change is kept alongside it.
@@ -332,22 +373,7 @@ for (const lang of ['en', 'de'] as const) {
 		]);
 
 		// The guest plans a project of their own.
-		await page.goto(instance().url + words.configurator);
-		await expect(
-			page.locator('.sc-index-heading button[aria-label]')
-		).toBeEnabled();
-		if (!(await page.locator('select[name="system_scope"]').isVisible())) {
-			await page
-				.getByRole('button', { name: words.newProject })
-				.first()
-				.click();
-		}
-		await page.locator('select[name="solar_entry"]').selectOption('known');
-		await page
-			.locator('input[name="project_title"]')
-			.fill('Guest to claim');
-		await page.getByRole('button', { name: words.create }).click();
-		await expect(page).toHaveURL(/project=/, { timeout: 60_000 });
+		await createProject(page, lang, 'Guest to claim');
 		const projectUrl = page.url();
 
 		// The identity switch: signing in inside the same browser session
@@ -366,22 +392,23 @@ for (const lang of ['en', 'de'] as const) {
 		// The claimed project stays reachable under the account, and the
 		// projects screen lists it there.
 		await page.goto(projectUrl);
-		await expect(page.locator('.sc-project-navigation')).toContainText(
-			'Guest to claim',
-			{ timeout: 60_000 }
-		);
-		await page
-			.locator('.sc-project-navigation button', {
-				hasText: words.projects,
+		await expect(
+			page.getByRole('heading', {
+				name: 'Guest to claim',
+				exact: true,
+				level: 1,
 			})
+		).toBeVisible({ timeout: 60_000 });
+		await openSection(page, lang, 'site');
+		await page
+			.locator('.sc-project-heading')
+			.getByRole('button', { name: words.projects, exact: true })
 			.click();
-		await expect(page.locator('.sc-workspace')).toBeVisible();
-		await expect(page.locator('.sc-project-rows')).toContainText(
-			'Guest to claim',
-			{
-				timeout: 30_000,
-			}
-		);
+		await expect(
+			page
+				.getByRole('listitem')
+				.getByRole('heading', { name: 'Guest to claim', exact: true })
+		).toBeVisible({ timeout: 30_000 });
 	});
 }
 
@@ -395,7 +422,9 @@ test('the staged brief survives refresh and the language switch (English root)',
 		.getByRole('button', { name: WORDS.en.save, exact: true })
 		.click();
 	await expect(
-		page.locator('.sc-project-brief-start [role="status"]')
+		page
+			.getByRole('region', { name: WORDS.en.noteLabel, exact: true })
+			.getByRole('status')
 	).toContainText(WORDS.en.saved);
 
 	// A cold reload re-reads the staged source by its id: the edited note,

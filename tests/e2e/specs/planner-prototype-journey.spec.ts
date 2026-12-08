@@ -31,12 +31,10 @@ const labels = {
 		duration: 'Required duration',
 		compare: 'Compare systems',
 		review: 'Review the proposal',
-		report: 'Generate project report',
 		preview: 'Preview report',
 		download: 'Download PDF',
 		materials: 'Download bill of materials (CSV)',
 		removeLogo: 'Remove logo',
-		updateReport: 'Update project report',
 		history: 'Calculation history',
 		logo: 'Your logo on the PDF (optional)',
 		openPdf: 'Open report PDF',
@@ -70,12 +68,10 @@ const labels = {
 		duration: 'Gewünschte Dauer',
 		compare: 'Systeme vergleichen',
 		review: 'Lösungsvorschlag prüfen',
-		report: 'Projektbericht erstellen',
 		preview: 'Berichtsvorschau',
 		download: 'PDF herunterladen',
 		materials: 'Stückliste herunterladen (CSV)',
 		removeLogo: 'Logo entfernen',
-		updateReport: 'Projektbericht aktualisieren',
 		history: 'Bisherige Berechnungen',
 		logo: 'Ihr Logo im PDF (optional)',
 		openPdf: 'Berichts-PDF öffnen',
@@ -97,15 +93,12 @@ async function importLoadProfile(energy: ReturnType<Page['locator']>) {
 		const time = new Date(Date.UTC(2026, 0, 20, 0, index * 15));
 		return `${time.toISOString()};${index === 40 ? 8 : 2}`;
 	});
-	await energy
-		.getByRole('button', { name: 'CSV importieren', exact: true })
-		.click();
-	await energy.getByLabel('Zeitzone').fill('UTC');
 	await energy.getByLabel('CSV-Datei').setInputFiles({
 		name: 'privater-lastgang.csv',
 		mimeType: 'text/csv',
 		buffer: Buffer.from(['Zeit;Last', ...intervals].join('\n')),
 	});
+	await energy.getByLabel('Zeitzone').fill('UTC');
 	await energy.getByLabel('Spaltentrennzeichen').selectOption(';');
 	await energy.getByRole('button', { name: 'CSV-Spalten einlesen' }).click();
 	await energy.getByLabel('Zeitstempelspalte').selectOption('Zeit');
@@ -318,19 +311,19 @@ for (const lang of ['en', 'de'] as const) {
 				mimeType: 'image/png',
 				buffer: testLogo,
 			});
-			await workspace.getByRole('button', { name: words.report }).click();
+
 			const preview = workspace.getByRole('button', {
 				name: words.preview,
 				exact: true,
 			});
 			await expect(preview).toBeVisible({ timeout: 90_000 });
 			const logoPicker = workspace.locator(
-				'.sc-report-logo .sc-file-picker'
+				'.sc-report-logo .lk-dropzone'
 			);
-			await expect(logoPicker.locator('.sc-file-button')).toHaveText(
+			await expect(logoPicker.locator('.lk-dropzone-action')).toHaveText(
 				lang === 'de' ? 'Logo auswählen' : 'Choose logo'
 			);
-			await expect(logoPicker.locator('.sc-file-name')).toHaveText(
+			await expect(logoPicker.locator('[aria-live="polite"]')).toHaveText(
 				'test-logo.png'
 			);
 			await page.evaluate(() =>
@@ -415,9 +408,20 @@ for (const lang of ['en', 'de'] as const) {
 			await workspace
 				.getByRole('button', { name: words.removeLogo, exact: true })
 				.click();
+			const unbrandedFile = page.waitForEvent('download');
 			await workspace
-				.getByRole('button', { name: words.updateReport, exact: true })
+				.getByRole('button', { name: words.download, exact: true })
 				.click();
+			const unbranded = await unbrandedFile;
+			expect(unbranded.suggestedFilename()).toBe(pdf.suggestedFilename());
+			const unbrandedImages = execFileSync(
+				'pdfimages',
+				['-list', (await unbranded.path())!],
+				{ encoding: 'utf8' }
+			);
+			expect(unbrandedImages).not.toMatch(
+				/^\s*1\s+\d+\s+image\s+12\s+8\s+rgb\b/m
+			);
 			const history = workspace.getByRole('region', {
 				name: words.history,
 				exact: true,
@@ -425,7 +429,7 @@ for (const lang of ['en', 'de'] as const) {
 			const earlier = history.getByRole('button', {
 				name: new RegExp(`^(?:Revision|Version) ${revision}\\b`),
 			});
-			await earlier.click({ timeout: 90_000 });
+			await earlier.first().click({ timeout: 90_000 });
 			await expect(page).toHaveURL(/[?&]run=[a-f0-9]{32}/);
 			await page.reload();
 			const historicalFile = page.waitForEvent('download');

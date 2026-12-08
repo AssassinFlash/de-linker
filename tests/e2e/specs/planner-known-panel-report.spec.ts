@@ -25,12 +25,12 @@ const labels = {
 		close: 'Close',
 		csv: 'Download bill of materials (CSV)',
 		declared: 'Customer-entered panel data',
+		perSiteLayout: 'Per site layout',
 		unknown: 'Not defined for this calculation',
 		generic: 'Generic PV module (reference only — not supplied by Linker)',
 		question: 'How many solar panels did I enter in this saved report?',
 		countAnswer: 'You entered 16 solar panels',
 		unknownAnswer: 'The panel count is unknown',
-		expand: 'Show full response',
 		consent: 'Reject all',
 	},
 	de: {
@@ -52,6 +52,7 @@ const labels = {
 		close: 'Schließen',
 		csv: 'Stückliste herunterladen (CSV)',
 		declared: 'Vom Kunden angegebene Moduldaten',
+		perSiteLayout: 'Nach Anlagenplanung',
 		unknown: 'Für diese Berechnung nicht definiert',
 		generic:
 			'Generisches PV-Modul (nur Referenz — nicht im Lieferumfang von Linker)',
@@ -59,7 +60,6 @@ const labels = {
 			'Wie viele PV-Module habe ich in diesem gespeicherten Bericht angegeben?',
 		countAnswer: 'haben Sie 16 PV-Module angegeben',
 		unknownAnswer: 'Die Modulanzahl ist offen',
-		expand: 'Vollständige Antwort anzeigen',
 		consent: 'Alle ablehnen',
 	},
 };
@@ -184,7 +184,9 @@ for (const lang of ['en', 'de'] as const)
 					count === null ? '' : '16',
 					panelLabel,
 					'',
-					t.declared,
+					count === null
+						? `${t.declared} · ${t.perSiteLayout}`
+						: t.declared,
 				]);
 				const pdf = await file(page, button(workspace, t.pdf));
 				const document = execFileSync(
@@ -231,11 +233,13 @@ for (const lang of ['en', 'de'] as const)
 				await expect
 					.poll(() => votes.count(), { timeout: 120_000 })
 					.toBeGreaterThan(previous);
-				const expand = button(panel, t.expand);
-				if (await expand.isVisible()) await expand.click();
-				await expect(
-					panel.locator('.linker-genie-message-body').last()
-				).toContainText(
+				const answer = panel
+					.locator('.linker-genie-app__message--assistant')
+					.last()
+					.getByTestId('reply-reveal');
+				await expect(answer).toBeVisible();
+				await expect(answer).not.toHaveAttribute('aria-hidden', 'true');
+				await expect(answer).toContainText(
 					count === null ? t.unknownAnswer : t.countAnswer
 				);
 				if (variant === 'both')

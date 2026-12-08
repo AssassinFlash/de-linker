@@ -169,7 +169,7 @@ async function titles(page: Page): Promise<string[]> {
 	return page.locator('.linker-genie-rail__item').allInnerTexts();
 }
 
-/** Run only this visitor's due native delivery in the local mail sink. */
+/** Run this visitor's due assessment and delivery in the local mail sink. */
 async function receiveMail(address: string, after: number, subject: string) {
 	const received = () =>
 		since(after, subject).filter((mail) => mail.to.includes(address));
@@ -181,6 +181,10 @@ async function receiveMail(address: string, after: number, subject: string) {
 						'eval',
 						String.raw`
 				$store = new \Linker\Commerce\Mail\JobStore();
+				$hooks = [
+					\Linker\Commerce\Inquiry\Assessment\ConversationAuthorization::PROCESS,
+					\Linker\Commerce\Mail\Outbox::HOOK,
+				];
 				$ids = get_posts([
 					'post_type' => $store::POST_TYPE, 'post_status' => 'private',
 					'title' => '${subject}', 'fields' => 'ids', 'posts_per_page' => -1
@@ -188,13 +192,15 @@ async function receiveMail(address: string, after: number, subject: string) {
 				foreach ($ids as $id) {
 					$message = $store->load($id)['message'] ?? null;
 					if (!$message || $message->to !== ['${address}']) continue;
-					$actions = as_get_scheduled_actions([
-						'hook' => \Linker\Commerce\Mail\Outbox::HOOK,
-						'group' => \Linker\Commerce\Mail\Outbox::GROUP, 'args' => [$id],
-						'status' => 'pending', 'date' => time(), 'date_compare' => '<=',
-					], 'ids');
-					foreach ($actions as $action_id) {
-						\ActionScheduler_QueueRunner::instance()->process_action($action_id, 'Genie conversation test');
+					foreach ($hooks as $hook) {
+						$actions = as_get_scheduled_actions([
+							'hook' => $hook,
+							'group' => \Linker\Commerce\Mail\Outbox::GROUP, 'args' => [$id],
+							'status' => 'pending', 'date' => time(), 'date_compare' => '<=',
+						], 'ids');
+						foreach ($actions as $action_id) {
+							\ActionScheduler_QueueRunner::instance()->process_action($action_id, 'Genie conversation test');
+						}
 					}
 				}
 			`,
@@ -317,7 +323,11 @@ for (const lang of ['en', 'de'] as Lang[]) {
 				if (width >= 860) {
 					// The dock on any other page lists the same three.
 					await page.goto(`${instance().url}${CATEGORY[lang]}`);
-					await page.locator('.linker-genie-open').first().click();
+					await page
+						.locator(
+							'#linker-products .wb-acts .linker-genie-chip:visible'
+						)
+						.click({ timeout: 15_000 });
 					await page
 						.locator('.linker-genie-app__bar-actions')
 						.getByRole('button', { name: label.conversations })

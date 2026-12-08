@@ -1,6 +1,16 @@
+import {
+	draftLines,
+	expectReviewedProducts,
+	reportedInquiryForm,
+	useGuestInquiryVerification,
+} from '../lib/home-configurator';
+import { capturePlannerReply } from '../lib/configurator-site';
 import { resumePlannerProject } from '../lib/resume-planner-project';
 import { expect, test } from '@playwright/test';
 import { instance, isolateMailBudgets, wp } from '../lib/instance';
+import { waitForTurnstile } from '../lib/turnstile';
+
+useGuestInquiryVerification();
 
 const de = {
 	'Reject all': 'Alle ablehnen',
@@ -15,11 +25,8 @@ const de = {
 	'Compare systems': 'Systeme vergleichen',
 	'Use this configuration': 'Konfiguration übernehmen',
 	'Review the proposal': 'Lösungsvorschlag prüfen',
-	'Generate project report': 'Projektbericht erstellen',
-	'Add selected products to solution draft':
-		'Ausgewählte Produkte zum Lösungsentwurf hinzufügen',
-	'New quantity': 'Neue Menge',
-	'Confirm and continue to inquiry': 'Bestätigen und weiter zur Anfrage',
+	'Add to solution draft': 'Zum Lösungsentwurf hinzufügen',
+	'Inquiry received': 'Anfrage eingegangen',
 	'Send inquiry': 'Anfrage senden',
 	'Download PDF': 'PDF herunterladen',
 } as const;
@@ -92,7 +99,10 @@ for (const locale of ['en', 'de'] as const) {
 				await expect(page).toHaveURL(/[?&]project=[a-f0-9]{32}/);
 				await resumePlannerProject(page, locale, title, 'energy');
 				await workspace
-					.getByLabel(name('Grid connection'))
+					.getByRole('combobox', {
+						name: name('Grid connection'),
+						exact: true,
+					})
 					.selectOption('3');
 				await workspace.getByLabel(name('Backup load')).fill('3');
 				await workspace.getByLabel(name('Required duration')).fill('2');
@@ -106,6 +116,14 @@ for (const locale of ['en', 'de'] as const) {
 					})
 					.first();
 				await expect(use).toBeEnabled({ timeout: 90_000 });
+				const reportReply = page.waitForResponse(
+					(response) =>
+						new URL(response.url()).pathname.endsWith(
+							'/runs/report'
+						),
+					{ timeout: 90_000 }
+				);
+				const formReady = reportedInquiryForm(page);
 				await use.click();
 				await workspace
 					.getByRole('button', { name: name('Review the proposal') })
@@ -115,18 +133,6 @@ for (const locale of ['en', 'de'] as const) {
 					'project'
 				);
 				expect(projectId).toMatch(/^[a-f0-9]{32}$/);
-				const reportReply = page.waitForResponse(
-					(response) =>
-						new URL(response.url()).pathname.endsWith(
-							'/runs/report'
-						),
-					{ timeout: 90_000 }
-				);
-				await workspace
-					.getByRole('button', {
-						name: name('Generate project report'),
-					})
-					.click();
 				const reportResponse = await reportReply;
 				expect(reportResponse.ok()).toBe(true);
 				const report = reportResponse.request().postDataJSON();
@@ -135,52 +141,30 @@ for (const locale of ['en', 'de'] as const) {
 					expected_revision: expect.any(Number),
 				});
 				const add = workspace.getByRole('button', {
-					name: name('Add selected products to solution draft'),
+					name: name('Add to solution draft'),
 					exact: true,
 				});
 				await expect(add).toBeEnabled({ timeout: 90_000 });
-				const previewReply = page.waitForResponse((response) =>
-					new URL(response.url()).pathname.endsWith('/draft/preview')
-				);
-				await add.click();
-				const previewResponse = await previewReply;
-				expect(previewResponse.ok()).toBe(true);
-				const preview = previewResponse.request().postDataJSON();
-				expect(preview).toMatchObject({
+				const reviewedDraft = workspace
+					.locator('.linker-inquiry-draft')
+					.filter({ visible: true });
+				const prepared = await formReady;
+				expect(prepared.ok()).toBe(true);
+				expect(prepared.request().postDataJSON()).toMatchObject({
 					project_id: projectId,
-					report_run_id: expect.stringMatching(/^[a-f0-9]{32}$/),
-					expected_revision: report.expected_revision,
+					revision: report.expected_revision,
 				});
-				const table = workspace.getByRole('table').filter({
-					has: page.getByRole('columnheader', {
-						name: name('New quantity'),
-						exact: true,
-					}),
-				});
-				await expect(table).toBeVisible();
-				const reviewed = await table
-					.locator('tbody tr')
-					.evaluateAll((rows) =>
-						rows.map((row) => {
-							const cells = row.querySelectorAll('td');
-							return {
-								label: cells[0]!.textContent!.trim(),
-								quantity: Number(cells[2]!.textContent),
-							};
-						})
-					);
+				await expect(
+					reviewedDraft.locator('.linker-inquiry-line').first()
+				).toBeVisible();
+				const reviewed = await draftLines(reviewedDraft);
 				expect(reviewed.length).toBeGreaterThan(0);
 				expect(
 					reviewed.every(
 						({ label, quantity }) => label && quantity > 0
 					)
 				).toBe(true);
-				const confirm = workspace.getByRole('button', {
-					name: name('Confirm and continue to inquiry'),
-					exact: true,
-				});
-				await expect(confirm).toBeVisible();
-				await confirm.scrollIntoViewIfNeeded();
+				await add.scrollIntoViewIfNeeded();
 				await page.evaluate(() =>
 					document.fonts.ready.then(() => undefined)
 				);
@@ -202,6 +186,14 @@ for (const locale of ['en', 'de'] as const) {
 					)
 						documents.push(request.url());
 				});
+				const projectUrl = page.url();
+				const readPreview = await capturePlannerReply(
+					page,
+					'draft/preview'
+				);
+				const previewReply = page.waitForResponse((response) =>
+					new URL(response.url()).pathname.endsWith('/draft/preview')
+				);
 				const applyReply = page.waitForResponse(
 					(response) =>
 						new URL(response.url()).pathname.endsWith(
@@ -209,28 +201,33 @@ for (const locale of ['en', 'de'] as const) {
 						),
 					{ timeout: 90_000 }
 				);
-				await confirm.click();
+				await add.click();
+				const previewResponse = await previewReply;
+				expect(previewResponse.ok()).toBe(true);
+				const preview = previewResponse.request().postDataJSON();
+				const previewBody = await readPreview();
+				expect(preview).toMatchObject({
+					project_id: projectId,
+					report_run_id: expect.stringMatching(/^[a-f0-9]{32}$/),
+					expected_revision: report.expected_revision,
+				});
+				expect(previewBody.draft_sha256).toMatch(/^[a-f0-9]{64}$/);
 				const applyResponse = await applyReply;
 				expect(applyResponse.ok()).toBe(true);
 				expect(applyResponse.request().postDataJSON()).toMatchObject({
 					project_id: projectId,
 					report_run_id: preview.report_run_id,
 					expected_revision: report.expected_revision,
-					expected_draft_sha256:
-						expect.stringMatching(/^[a-f0-9]{64}$/),
+					expected_draft_sha256: previewBody.draft_sha256,
 				});
-				const inquiryUrl =
-					locale === 'de'
-						? '/de/proforma-anfrage/'
-						: '/proforma-request/';
-				const form = page.locator('form.linker-inquiry-form');
+				const form = workspace.locator('form.linker-inquiry-form');
 				await expect(form).toBeVisible({ timeout: 20_000 });
-				await expect(page).toHaveURL(url + inquiryUrl);
+				await expect(page).toHaveURL(projectUrl);
 				await expect(page.locator('html')).toHaveAttribute(
 					'lang',
 					new RegExp('^' + locale)
 				);
-				expect(documents).toEqual([url + inquiryUrl]);
+				expect(documents).toEqual([]);
 				expect(
 					await page.evaluate(
 						() => document.documentElement.scrollWidth
@@ -243,40 +240,28 @@ for (const locale of ['en', 'de'] as const) {
 					path: test.info().outputPath('native-product-inquiry.png'),
 					animations: 'disabled',
 				});
-				const nativeDraft = page.locator(
-					'.linker-inquiry-lines .linker-inquiry-line'
-				);
-				await expect(nativeDraft).toHaveCount(reviewed.length);
-				const shown = await nativeDraft.evaluateAll((rows) =>
-					rows.map((row) => ({
-						label: row
-							.querySelector(
-								'.linker-inquiry-product > span:last-child'
-							)!
-							.textContent!.trim(),
-						quantity:
-							row.querySelector<HTMLInputElement>('input.qty')!
-								.valueAsNumber,
-					}))
-				);
-				expect(shown.sort(byLabel)).toEqual(
+				await expect(
+					reviewedDraft.locator('.linker-inquiry-line')
+				).toHaveCount(reviewed.length);
+				expect((await draftLines(reviewedDraft)).sort(byLabel)).toEqual(
 					[...reviewed].sort(byLabel)
 				);
 				const nativeCart = await context.request.get(
 					`${url}/wp-json/wc/store/v1/cart`
 				);
 				expect(nativeCart.ok()).toBe(true);
-				const cartItems: (ProductQuantity & { name: string })[] = (
-					await nativeCart.json()
-				).items;
-				expect(
-					cartItems
-						.map(({ name, quantity }) => ({
-							label: name,
-							quantity,
-						}))
-						.sort(byLabel)
-				).toEqual([...reviewed].sort(byLabel));
+				const cartItems: (ProductQuantity & {
+					name: string;
+					sku: string;
+				})[] = (await nativeCart.json()).items;
+				expectReviewedProducts(
+					reviewed,
+					cartItems.map(({ name, sku, quantity }) => ({
+						label: name,
+						sku,
+						quantity,
+					}))
+				);
 				const lines = cartItems
 					.map(({ id, quantity }) => ({ id, quantity }))
 					.sort(byId);
@@ -286,13 +271,19 @@ for (const locale of ['en', 'de'] as const) {
 					.fill('E2E Product Report Guest');
 				await form.locator('[name="email"]').fill(email);
 				await form.locator('[name="consent"]').check();
+				await waitForTurnstile(form);
 				await form
 					.getByRole('button', {
 						name: name('Send inquiry'),
 						exact: true,
 					})
 					.click();
-				await expect(page.locator('.linker-form-success')).toBeVisible({
+				await expect(
+					page.getByRole('heading', {
+						name: name('Inquiry received'),
+						exact: true,
+					})
+				).toBeVisible({
 					timeout: 60_000,
 				});
 				const order = JSON.parse(

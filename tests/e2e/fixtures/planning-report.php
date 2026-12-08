@@ -3,8 +3,8 @@
  * A local inquiry carrying one frozen planning report.
  *
  * The stored context is written the way the planner writes it
- * (Context::reference over an engine-owned handoff), and the engine's two
- * calls are answered by PlanningReportEngineFixture. Everything the browser
+ * (Context::reference over an engine-owned handoff), and the engine's report
+ * reads are answered by PlanningReportEngineFixture. Everything the browser
  * then touches is production: the inquiry page, the download route, the
  * Tools reader and its hash comparisons.
  *

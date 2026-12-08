@@ -15,7 +15,7 @@
  *   the frozen PDF are refused instead of served as a file.
  *
  * The fixture writes the stored context exactly as the planner writes it and
- * stubs only the engine's two calls; the inquiry page, the route, the Tools
+ * stubs the engine's report reads. The inquiry page, the route, the Tools
  * reader and every hash comparison are the shipped code.
  */
 

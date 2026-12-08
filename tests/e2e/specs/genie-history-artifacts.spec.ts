@@ -2,7 +2,8 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { instance, REPO_ROOT } from '../lib/instance';
+import { seedConsentCookies } from '../lib/consent';
+import { instance, REPO_ROOT, wp } from '../lib/instance';
 
 const PRODUCT = 3573;
 const OUTPUT = join(
@@ -11,8 +12,22 @@ const OUTPUT = join(
 	new Date().toISOString().replaceAll(/[-:.]/g, '')
 );
 
+type StreamEvent = [string, unknown];
+
+function eventStream(events: StreamEvent[]): string {
+	return events
+		.map(
+			([event, data]) =>
+				`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+		)
+		.join('');
+}
+
 test.use({ reducedMotion: 'reduce' });
-test.describe.configure({ timeout: 50_000 });
+test.describe.configure({ timeout: 90_000 });
+test.beforeEach(async ({ context }) => {
+	await seedConsentCookies(context);
+});
 
 for (const locale of ['en', 'de'] as const) {
 	for (const width of [1440, 390]) {
@@ -58,7 +73,33 @@ for (const locale of ['en', 'de'] as const) {
 				const oldLabel = german
 					? 'SAJ eSolar AIO3 Datasheet (EN) · p. 1'
 					: 'SAJ eSolar AIO3 Datenblatt (EN), Seite 1';
-				const stream = [
+				const documentBlock = {
+					type: 'document',
+					ref: `p${PRODUCT}.document.0`,
+					label: oldLabel,
+					url: pdf,
+					document_id: source.document_id,
+					document_revision: source.document_revision,
+				};
+				const rawLive = {
+					...documentBlock,
+					label: 'SAJ eSolar AIO3 Datasheet (EN) · p. 1',
+				};
+				const encoded = Buffer.from(JSON.stringify(rawLive)).toString(
+					'base64'
+				);
+				const liveDocument = JSON.parse(
+					wp([
+						'eval',
+						String.raw`
+							switch_to_locale('${german ? 'de_DE_formal' : 'en_US'}');
+							$block = json_decode(base64_decode('${encoded}'), true);
+							echo wp_json_encode(\Linker\Tools\Genie\LiveDocuments::present(
+								$block, \Linker\Commerce\Products\Publication::manifest(), [${PRODUCT}], '${locale}'
+							));`,
+					])
+				);
+				const stream = eventStream([
 					[
 						'meta',
 						{
@@ -75,29 +116,16 @@ for (const locale of ['en', 'de'] as const) {
 						{
 							type: 'cards',
 							product_ids: [PRODUCT],
+							quantities: { [PRODUCT]: 1 },
+							draft_proofs: { [PRODUCT]: 'expired' },
 							prices: [
 								{ product_id: PRODUCT, text: '9.999,99 €' },
 							],
 						},
 					],
-					[
-						'block',
-						{
-							type: 'document',
-							ref: `p${PRODUCT}.document.0`,
-							label: oldLabel,
-							url: pdf,
-							document_id: source.document_id,
-							document_revision: source.document_revision,
-						},
-					],
+					['block', documentBlock],
 					['done', { ok: true }],
-				]
-					.map(
-						([event, data]) =>
-							`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
-					)
-					.join('');
+				]);
 				let turns = 0;
 				let savedStream = stream;
 				let savedMessages = [
@@ -108,9 +136,7 @@ for (const locale of ['en', 'de'] as const) {
 					(route) => {
 						turns++;
 						savedMessages = route.request().postDataJSON().messages;
-						// The current service returns the canonical English document title,
-						// even on a German turn. Live and restored UI must still agree.
-						savedStream = [
+						const events: StreamEvent[] = [
 							[
 								'meta',
 								{
@@ -147,26 +173,19 @@ for (const locale of ['en', 'de'] as const) {
 									],
 								},
 							],
-							[
-								'block',
-								{
-									type: 'document',
-									ref: `p${PRODUCT}.document.0`,
-									label: 'SAJ eSolar AIO3 Datasheet (EN) · p. 1',
-									url: pdf,
-									document_id: source.document_id,
-									document_revision: source.document_revision,
-								},
-							],
-							['done', { ok: true }],
-						]
-							.map(
-								([event, data]) =>
-									`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
-							)
-							.join('');
+						];
+						const followup = (document: typeof rawLive) =>
+							eventStream([
+								...events,
+								['block', document],
+								['done', { ok: true }],
+							]);
+						savedStream = followup(rawLive);
 						return route.fulfill({
-							json: { conversation_id: 1, stream: savedStream },
+							json: {
+								conversation_id: 7,
+								stream: followup(liveDocument),
+							},
 						});
 					}
 				);
@@ -179,6 +198,7 @@ for (const locale of ['en', 'de'] as const) {
 					(route) =>
 						route.fulfill({
 							json: {
+								conversation_id: 7,
 								messages: savedMessages,
 								stream: savedStream,
 							},
@@ -196,23 +216,11 @@ for (const locale of ['en', 'de'] as const) {
 						})
 				);
 				await page.goto(
-					`${instance().url}${surface === 'hero' ? (german ? '/de/' : '/') : surface === 'dock' ? (german ? '/de/produkte/' : '/products/') : german ? '/de/genie/' : '/genie/'}`
+					`${instance().url}${surface === 'hero' ? (german ? '/de/' : '/') : surface === 'dock' ? (german ? '/de/produkte/' : '/products/') : german ? '/de/genie/' : '/genie/'}`,
+					{ waitUntil: 'domcontentloaded' }
 				);
-				const reject = page.getByRole('button', {
-					name: /^(Reject all|Alle ablehnen)$/,
-				});
-				if (await reject.isVisible()) await reject.click();
 				async function currentApp() {
 					if (surface === 'hero') {
-						await page.locator('.hero-prompt').focus();
-						await expect(
-							page.locator(
-								'.hero-cinematic[data-linker-genie-hero="ready"]'
-							)
-						).toHaveCount(1);
-						// The attach control opens the conversation surface
-						// directly (genie-hero's flow); no file chooser is
-						// involved anymore.
 						await page
 							.locator(
 								'.hero-cinematic [data-linker-assistant-open="attach"]'
@@ -225,11 +233,7 @@ for (const locale of ['en', 'de'] as const) {
 					}
 					if (surface === 'dock') {
 						await page
-							.locator(
-								width === 390
-									? '.linker-genie-chip:visible'
-									: '.linker-genie-open'
-							)
+							.locator('.linker-genie-chip:visible')
 							.click();
 					}
 					return page.locator('.linker-genie-app:visible');
@@ -283,25 +287,25 @@ for (const locale of ['en', 'de'] as const) {
 					);
 					expect(reading.listStyle).toBe('disc');
 					expect(reading.listInset).toBeGreaterThan(0);
-					const intro = app.locator('.linker-genie-hero__intro');
-					const separation = await intro.evaluate((element) => {
-						const reader = element.parentElement!.querySelector(
-							'.linker-genie-app__transcript'
-						)!;
-						return (
-							reader.getBoundingClientRect().top -
-							element.getBoundingClientRect().bottom
-						);
-					});
-					expect(separation).toBeGreaterThan(0);
-					const topControls = app.locator(
-						'.linker-genie-hero__bar button'
+					await expect(
+						app.locator('.linker-genie-hero__intro')
+					).toHaveCount(0);
+					const header = app.locator('.linker-genie-hero__bar');
+					const headerBox = await header.boundingBox();
+					const transcriptBox = await app
+						.locator('.linker-genie-app__transcript')
+						.boundingBox();
+					expect(transcriptBox!.y).toBeGreaterThanOrEqual(
+						headerBox!.y + headerBox!.height
 					);
-					await expect(topControls).toHaveCount(2);
-					for (const control of await topControls.all()) {
-						const target = await control.boundingBox();
-						expect(target!.width).toBeGreaterThanOrEqual(44);
-						expect(target!.height).toBeGreaterThanOrEqual(44);
+					const heroControls = page.locator(
+						'#home-a :is(.linker-genie-hero__close, .linker-genie-hero__continue):visible'
+					);
+					await expect(heroControls).toHaveCount(3);
+					for (const control of await heroControls.all()) {
+						const box = await control.boundingBox();
+						expect(box!.width).toBeGreaterThanOrEqual(44);
+						expect(box!.height).toBeGreaterThanOrEqual(44);
 					}
 					const grid = app.locator('.linker-genie-hero__cards');
 					const geometry = await card.evaluate((element) => {
@@ -324,28 +328,20 @@ for (const locale of ['en', 'de'] as const) {
 					if (width === 1440)
 						expect(geometry.media).toBeLessThanOrEqual(121);
 				}
+				const productLink = card.locator('.linker-card__title a');
+				await expect(productLink).toHaveText('eSolar AIO3');
+				await expect(productLink).toHaveAccessibleName(/Bluetooth/);
 				if (surface === 'dock') {
-					const wordLines = await card
-						.locator('.linker-card__title a')
-						.evaluate((element) => {
-							const node = element.firstChild!;
-							const start =
-								node.textContent!.indexOf('Bluetooth');
-							const range = element.ownerDocument.createRange();
-							range.setStart(node, start);
-							range.setEnd(node, start + 'Bluetooth'.length);
-							return range.getClientRects().length;
-						});
-					expect(
-						wordLines,
-						'Bluetooth remains a whole title word at the dock’s actual width'
-					).toBe(1);
-				}
-				for (const action of await card
-					.locator('.linker-genie-app__card-action')
-					.all()) {
-					const box = await action.boundingBox();
-					expect(box!.height).toBeGreaterThanOrEqual(44);
+					const wordLines = await productLink.evaluate((element) => {
+						const node = element.firstChild!;
+						const word = 'eSolar';
+						const start = node.textContent!.indexOf(word);
+						const range = element.ownerDocument.createRange();
+						range.setStart(node, start);
+						range.setEnd(node, start + word.length);
+						return range.getClientRects().length;
+					});
+					expect(wordLines).toBe(1);
 				}
 
 				await expect(
@@ -375,13 +371,11 @@ for (const locale of ['en', 'de'] as const) {
 					'SAJ eSolar AIO3 Datasheet (EN)'
 				);
 				await expect(
-					card.getByRole('button', {
-						name: german
-							? 'Zum Lösungsentwurf hinzufügen'
-							: 'Add to solution draft',
-						exact: true,
-					})
-				).toBeVisible();
+					card.locator('.linker-genie-app__card-action')
+				).toHaveCount(0);
+				expect(
+					(await document.boundingBox())!.height
+				).toBeGreaterThanOrEqual(44);
 				expect(
 					turns,
 					'history restoration makes no new model request'
@@ -399,11 +393,8 @@ for (const locale of ['en', 'de'] as const) {
 						`${surface}-${locale}-${width}-transcript.png`
 					),
 				});
-				const primary = card.locator(
-					'.linker-genie-app__card-action--primary'
-				);
-				await primary.scrollIntoViewIfNeeded();
-				await expect(primary).toBeInViewport();
+				await productLink.scrollIntoViewIfNeeded();
+				await expect(productLink).toBeInViewport();
 				await expect(
 					card.locator('.linker-card__price')
 				).toBeInViewport();
@@ -445,7 +436,7 @@ for (const locale of ['en', 'de'] as const) {
 					),
 				});
 				expect(turns).toBe(1);
-				await page.reload();
+				await page.reload({ waitUntil: 'domcontentloaded' });
 				const restoredApp = await currentApp();
 				await expect(
 					restoredApp.locator('.linker-genie-app__document')

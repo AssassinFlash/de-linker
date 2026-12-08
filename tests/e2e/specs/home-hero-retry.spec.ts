@@ -71,8 +71,8 @@ for (const lang of ['en', 'de'] as const) {
 			browser,
 		}) => {
 			test.setTimeout(400_000);
-			const home = instance().url + WORDS[lang].home;
 			const page = await fresh(browser, lang, viewport);
+			const home = page.url();
 
 			// The first turn never leaves the browser; every later one passes.
 			let refused = true;

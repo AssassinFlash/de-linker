@@ -62,6 +62,7 @@ async function fixtures(page: Page, locale: 'en' | 'de') {
 			{
 				type: 'cards',
 				product_ids: [PRODUCT_ID],
+				quantities: { [PRODUCT_ID]: 1 },
 				draft_proofs: { [PRODUCT_ID]: 'fixture-proof' },
 				prices: [
 					{
@@ -112,6 +113,7 @@ async function fixtures(page: Page, locale: 'en' | 'de') {
 					},
 				],
 				add: {
+					proof: 'fixture-parts-proof',
 					products: 1,
 					rows: 1,
 					items: [{ product_id: PRODUCT_ID, quantity: 1 }],
@@ -174,22 +176,25 @@ async function fixtures(page: Page, locale: 'en' | 'de') {
 		'**/wp-json/wp-abilities/v1/abilities/linker/get-product/run?*',
 		(route) => route.fulfill({ json: { result: { model: 'eSolar AIO3' } } })
 	);
-	await page.route('**/wp-json/wc/store/v1/cart', (route) => {
-		if (outcome === 'retry') {
-			// The new write contract reaches retry only when the write never
-			// leaves the browser; a failed cart read is that pre-submit failure.
-			return route.fulfill({ status: 500 });
+	await page.route(
+		/\/wp-json\/wc\/store\/v1\/cart(?:\?_fields=items)?$/,
+		(route) => {
+			if (outcome === 'retry') {
+				// The new write contract reaches retry only when the write never
+				// leaves the browser; a failed cart read is that pre-submit failure.
+				return route.fulfill({ status: 500 });
+			}
+			return route.fulfill({
+				headers: { Nonce: 'fixture-nonce' },
+				json: {
+					items:
+						wrote && outcome === 'added'
+							? [{ id: PRODUCT_ID, quantity: 1 }]
+							: [],
+				},
+			});
 		}
-		return route.fulfill({
-			headers: { Nonce: 'fixture-nonce' },
-			json: {
-				items:
-					wrote && outcome === 'added'
-						? [{ id: PRODUCT_ID, quantity: 1 }]
-						: [],
-			},
-		});
-	});
+	);
 	await page.route('**/wp-json/linker-ai/v1/genie/draft*', async (route) => {
 		await new Promise<void>((resolve) => {
 			release = resolve;
@@ -272,13 +277,7 @@ async function answer(
 		return page.locator('.linker-genie-hero__surface');
 	}
 	if (surface === 'dock') {
-		await page
-			.locator(
-				width === 390
-					? '.linker-genie-chip:visible'
-					: '.linker-genie-open'
-			)
-			.click();
+		await page.locator('.linker-genie-chip:visible').click();
 	}
 	const app = page.locator('.linker-genie-app:visible');
 	await app.locator('.linker-genie-app__input').fill('SAJ eSolar AIO3');
@@ -319,7 +318,7 @@ for (const locale of ['en', 'de'] as const) {
 					.nth(1);
 				await expect(primary).toHaveCSS(
 					'background-color',
-					'rgb(24, 24, 24)'
+					'rgb(12, 15, 15)'
 				);
 				await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)');
 				await expect(secondary).toHaveCSS(
@@ -420,7 +419,7 @@ for (const locale of ['en', 'de'] as const) {
 				await primary.hover();
 				await expect(primary).toHaveCSS(
 					'background-color',
-					'rgb(48, 48, 48)'
+					'rgb(47, 53, 53)'
 				);
 				await secondary.hover();
 				await expect(secondary).toHaveCSS(
@@ -467,9 +466,9 @@ for (const locale of ['en', 'de'] as const) {
 					await expect(secondary).toBeDisabled();
 					await expect(primary).toHaveCSS(
 						'background-color',
-						'rgb(237, 237, 237)'
+						'rgb(238, 240, 240)'
 					);
-					await expect(primary).toHaveCSS('color', 'rgb(93, 93, 93)');
+					await expect(primary).toHaveCSS('color', 'rgb(90, 99, 99)');
 					if (outcome === 'added')
 						await shotTarget.screenshot({
 							path: join(
@@ -537,7 +536,7 @@ for (const locale of ['en', 'de'] as const) {
 				await fits(action);
 				await expect(action).toHaveCSS(
 					'background-color',
-					'rgb(24, 24, 24)'
+					'rgb(12, 15, 15)'
 				);
 				await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
 				const parts = app.locator(

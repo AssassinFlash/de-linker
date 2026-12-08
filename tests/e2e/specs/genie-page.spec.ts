@@ -22,6 +22,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 import { instance, loginLink } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
+import { sendDockTurn } from '../lib/genie';
 
 type Lang = 'en' | 'de';
 type Kind =
@@ -54,7 +55,7 @@ const PAGES: Record<Lang, Record<Kind, Visit>> = {
 			path: '/product/saj-h2-10k-t3/',
 			named: /SAJ H2-10K-T3/,
 			question: 'How many MPPTs does this one have?',
-			answer: /MPPT/,
+			answer: /\b3\s+(?:independent\s+)?MPPTs?\b/i,
 		},
 		category: {
 			path: '/product-category/inverters/',
@@ -101,7 +102,7 @@ const PAGES: Record<Lang, Record<Kind, Visit>> = {
 			path: '/de/produkt/saj-h2-10k-t3/',
 			named: /SAJ H2-10K-T3/,
 			question: 'Wie viele MPPT hat dieses Gerät?',
-			answer: /MPPT/,
+			answer: /\b3\s+(?:unabhängige\s+)?(?:MPP-Tracker|MPPTs?)\b/i,
 		},
 		category: {
 			path: '/de/produkt-kategorie/wechselrichter/',
@@ -121,12 +122,12 @@ const PAGES: Record<Lang, Record<Kind, Visit>> = {
 			answer: /Batteriewechselrichter|bestehend|separat|getrennt/i,
 		},
 		faq: {
-			path: '/de/faq-download/',
+			path: '/de/faq-dokumente/',
 			question: 'Was sagt diese Seite über Kompatibilitätslisten?',
 			answer: /prüf|Kombination|kombinier/i,
 		},
 		draft: {
-			path: '/de/warenkorb/',
+			path: '/de/loesungsentwurf/',
 			question: 'Meinen Entwurf prüfen',
 			answer: /GW10K-EHA-G20|BAT-D-G20|H2-10K-T3|L260/,
 		},
@@ -188,21 +189,18 @@ async function openDock(page: Page): Promise<void> {
 
 /** Asks one question and waits until its answer has replaced the placeholder. */
 async function ask(page: Page, question: string): Promise<string> {
-	const messages = page.locator('.linker-genie-app__message');
-	const before = await messages.count();
 	await page.fill('#linker-genie-input', question);
-	await page.locator('.linker-genie-app__send').click();
-	const answered = async (): Promise<string> => {
-		if ((await messages.count()) < before + 2) {
-			return '';
-		}
-		const last = (await messages.last().innerText()).trim();
-		return /Genie is thinking|Genie denkt nach/.test(last) ? '' : last;
-	};
-	await expect
-		.poll(answered, { message: 'the answer arrives', timeout: 180_000 })
-		.not.toBe('');
-	return answered();
+	await sendDockTurn(page);
+	const thread = page.locator('.linker-genie-app__thread:visible');
+	await expect(
+		thread.locator('.linker-genie-app__message--user:nth-last-child(2)')
+	).toHaveText(question);
+	const reply = thread
+		.locator('.linker-genie-app__message--assistant:last-child')
+		.getByTestId('reply-reveal');
+	await expect(reply).toBeVisible();
+	await expect(reply).not.toHaveAttribute('aria-hidden', 'true');
+	return reply.innerText();
 }
 
 /**
@@ -217,11 +215,6 @@ async function newConversation(page: Page): Promise<void> {
 	await expect(page.locator('.linker-genie-app__message')).toHaveCount(0);
 }
 
-/** A new conversation, so the dock opens on its welcome. */
-async function fresh(page: Page): Promise<void> {
-	await page.context().clearCookies();
-}
-
 test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
 });
@@ -231,7 +224,6 @@ for (const lang of ['en', 'de'] as const) {
 		const visit = PAGES[lang][kind];
 		test.describe(`${kind} page (${lang})`, () => {
 			test.beforeEach(async ({ page }) => {
-				await fresh(page);
 				if (SIGNED_IN.includes(kind)) {
 					await page.goto(loginLink(undefined, CUSTOMER));
 				}
@@ -280,6 +272,16 @@ for (const lang of ['en', 'de'] as const) {
 				}
 				const answer = await ask(page, visit.question);
 				expect(answer).toMatch(visit.answer);
+				if (kind === 'product') {
+					const source = page.locator(
+						'.linker-genie-transcript-content:visible > .linker-genie-document-row a'
+					);
+					await expect(source).toBeVisible();
+					await expect(source).toHaveAttribute(
+						'href',
+						/\/H2-10-30K-T2T3-datasheet-EN-BEU\.pdf#page=2$/i
+					);
+				}
 				await shot(page, `${lang}-1440-${kind}-answered`);
 			});
 		});
