@@ -104,7 +104,7 @@ const labels = {
 		csv: 'Stückliste herunterladen (CSV)',
 		energy: 'Berechnung abgeschlossen',
 		solar: 'Solarenergie zur Lastversorgung',
-		draft: '/de/warenkorb/',
+		draft: '/de/loesungsentwurf/',
 		inquiry: '/de/proforma-anfrage/',
 	},
 } as const;
