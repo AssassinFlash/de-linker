@@ -90,7 +90,7 @@ final class ArchiveHubsTest extends TestCase {
 				);
 				$hub  = ArchiveHubs::for_term( $term, $lang );
 				$this->assertNotNull( $hub );
-				$this->assertSame( $pair['pair_id'], $hub['pair_id'] );
+				$this->assertSame( $pair['pair_id'], $hub['pair_id'] ?? null );
 				$banner = ArchiveHubs::replacement_banner( $hub );
 				if ( ! in_array( $pair['pair_id'], array( 'cat-inverters', 'cat-home-storage' ), true ) ) {
 					$this->assertNull( $banner );

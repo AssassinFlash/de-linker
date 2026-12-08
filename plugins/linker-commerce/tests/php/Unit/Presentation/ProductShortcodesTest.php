@@ -791,6 +791,7 @@ final class ProductShortcodesTest extends TestCase {
 		$doc->loadHTML( $head, LIBXML_NOERROR | LIBXML_NOWARNING );
 		$xpath  = new \DOMXPath( $doc );
 		$banner = '//div[@class="lk-hub-hero"]/following-sibling::*[1][self::section[@class="lk-hub-replacements"]]';
+		$this->assertSame( 1.0, $xpath->evaluate( 'count(//div[@class="lk-hub-hero"]/details[not(@open)]/summary)' ) );
 		$this->assertSame( 1.0, $xpath->evaluate( 'count(' . $banner . '/following-sibling::*[1][@class="wb-hub-dock"])' ) );
 		$this->assertStringContainsString( 'lk-hub-rep-card--dark', $xpath->evaluate( 'string(' . $banner . '/*[1]/@class)' ) );
 		$this->assertStringContainsString( 'lk-hub-rep-card--light', $xpath->evaluate( 'string(' . $banner . '/*[2]/@class)' ) );
