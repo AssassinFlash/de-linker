@@ -203,13 +203,25 @@ function ReportBody({ report }: { report: PlanningReport }) {
 	);
 }
 
+function recheckReportAccess(cause: unknown, recheck: () => void) {
+	if (
+		cause instanceof ApiError &&
+		([401, 403].includes(cause.status) || cause.code === "session_changed")
+	)
+		recheck();
+}
+
 function ReportPreview({
 	report,
 	allowed,
+	disabled = false,
+	recheck,
 	loadPdf,
 }: {
 	report: PlanningReport;
 	allowed: boolean;
+	disabled?: boolean;
+	recheck: () => void;
 	loadPdf: (signal: AbortSignal) => Promise<Blob | null>;
 }) {
 	const dialog = useRef<HTMLDialogElement>(null);
@@ -242,8 +254,11 @@ function ReportPreview({
 			} else {
 				setPdfFailed(true);
 			}
-		} catch {
-			if (!controller.signal.aborted) setPdfFailed(true);
+		} catch (cause) {
+			if (!controller.signal.aborted) {
+				recheckReportAccess(cause, recheck);
+				setPdfFailed(true);
+			}
 		} finally {
 			if (request.current === controller) request.current = null;
 		}
@@ -253,7 +268,7 @@ function ReportPreview({
 			<button
 				type="button"
 				className="sc-button sc-report-preview-button"
-				disabled={!allowed}
+				disabled={!allowed || disabled}
 				onClick={() => {
 					dialog.current?.showModal();
 					setOpen(true);
@@ -396,21 +411,9 @@ function ReportDownloads({
 			String(file.content_sha256),
 		);
 	}
-	function recheckAccess(cause: unknown) {
-		if (
-			cause instanceof ApiError &&
-			([401, 403].includes(cause.status) || cause.code === "session_changed")
-		)
-			recheck();
-	}
 	async function loadPreviewPdf(signal: AbortSignal) {
-		try {
-			const blob = await readPdf(signal);
-			return client.isCurrentScope(scope) ? blob : null;
-		} catch (cause) {
-			if (!signal.aborted) recheckAccess(cause);
-			throw cause;
-		}
+		const blob = await readPdf(signal);
+		return client.isCurrentScope(scope) ? blob : null;
 	}
 	async function download(format: "pdf" | "materials" | "rules" | "series") {
 		if (!run.result || busy || flight.current || !client.isCurrentScope(scope))
@@ -443,7 +446,7 @@ function ReportDownloads({
 				});
 		} catch (cause) {
 			if (instance !== lifetime.current) return;
-			recheckAccess(cause);
+			recheckReportAccess(cause, recheck);
 			if (client.isCurrentScope(scope)) setError(true);
 		} finally {
 			if (flight.current === controller) flight.current = null;
@@ -462,21 +465,24 @@ function ReportDownloads({
 	);
 	const actions = (
 		<>
-			<ReportPreview
-				key={`${run.id}:${scope}`}
-				report={report}
-				allowed={client.isCurrentScope(scope)}
-				loadPdf={loadPreviewPdf}
-			/>
 			{!extraActionsOnly && (
-				<button
-					type="button"
-					className="sc-button"
-					disabled={busy || !client.isCurrentScope(scope)}
-					onClick={() => void download("pdf")}
-				>
-					{__("Download PDF", "linker-tools")}
-				</button>
+				<>
+					<ReportPreview
+						key={`${run.id}:${scope}`}
+						report={report}
+						allowed={client.isCurrentScope(scope)}
+						recheck={recheck}
+						loadPdf={loadPreviewPdf}
+					/>
+					<button
+						type="button"
+						className="sc-button"
+						disabled={busy || !client.isCurrentScope(scope)}
+						onClick={() => void download("pdf")}
+					>
+						{__("Download PDF", "linker-tools")}
+					</button>
+				</>
 			)}
 			{Boolean(attachments?.country_rule_review_csv) && (
 				<button
@@ -851,6 +857,18 @@ export function ReviewProposal({
 					blocked={!ready || blocked || logoPending}
 					logo={logo?.data ?? null}
 					logoField={logoField}
+					preview={(readPdf, disabled) =>
+						ready && (
+							<ReportPreview
+								key={`${project.id}:${run.revision}:${scope}`}
+								report={report}
+								allowed={client.isCurrentScope(scope)}
+								disabled={disabled}
+								recheck={recheck}
+								loadPdf={readPdf}
+							/>
+						)
+					}
 				>
 					{ready ? (
 						<ReportDownloads

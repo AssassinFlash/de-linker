@@ -551,7 +551,7 @@ test("a preliminary review exports PDF and materials on demand from the same pro
 	]);
 });
 
-test("the first PDF download after picking a logo uses the new branded file", async (t) => {
+test("the preview and download use the same PDF after selecting, replacing and removing a logo", async (t) => {
 	const { until } = await import("./dom-fixture.mjs");
 	const page = setupDom(),
 		root = createRoot(page.element),
@@ -560,9 +560,13 @@ test("the first PDF download after picking a logo uses the new branded file", as
 		downloads = [];
 	t.after(() => page.dispose(root));
 	value.project.revision = value.run.revision;
+	value.locale = value.run.result.report.locale;
 	const branded = structuredClone(value.run);
 	branded.id = "e".repeat(32);
 	branded.result.prepared_asset.id = "b".repeat(32);
+	const replacement = structuredClone(branded);
+	replacement.id = "f".repeat(32);
+	replacement.result.prepared_asset.id = "c".repeat(32);
 	value.client.reportPdf = async (_project, asset) => {
 		downloads.push(asset);
 		return new Blob(["pdf"]);
@@ -576,49 +580,64 @@ test("the first PDF download after picking a logo uses the new branded file", as
 		globalThis.FileReader = lastReader;
 		anchors.click = click;
 	});
-	await act(async () =>
-		root.render(
-			React.createElement(ReviewProposal, {
-				...value,
-				inquiry: React.createElement("form"),
-				prepareExport: async (logo) => {
-					logos.push(logo);
-					return branded;
-				},
-			}),
-		),
-	);
-	const input = document.querySelector('input[type="file"]');
-	Object.defineProperty(input, "files", {
-		value: [new window.File(["mark"], "mark.png", { type: "image/png" })],
-	});
-	await act(async () =>
-		input.dispatchEvent(new window.Event("change", { bubbles: true })),
-	);
-	await until(() => button("Remove logo"));
-	await act(async () => button("Download PDF").click());
-	assert.deepEqual(logos, ["data:image/png;base64,bWFyaw=="]);
-	assert.deepEqual(downloads, [branded.result.prepared_asset.id]);
-	await act(async () =>
-		root.render(
-			React.createElement(ReviewProposal, {
-				...value,
-				run: branded,
-				inquiry: React.createElement("form"),
-				prepareExport: async (logo) => {
-					logos.push(logo);
-					return value.run;
-				},
-			}),
-		),
-	);
+	const firstLogo = "data:image/png;base64,bWFyaw==";
+	const secondLogo = "data:image/png;base64,bmV3";
+	async function render(run) {
+		await act(async () =>
+			root.render(
+				React.createElement(ReviewProposal, {
+					...value,
+					run,
+					inquiry: React.createElement("form"),
+					prepareExport: async (logo) => {
+						logos.push(logo);
+						if (logo === firstLogo) return branded;
+						if (logo === secondLogo) return replacement;
+						assert.equal(logo, null);
+						return value.run;
+					},
+				}),
+			),
+		);
+	}
+	async function setLogo(contents) {
+		const input = document.querySelector('input[type="file"]');
+		Object.defineProperty(input, "files", {
+			configurable: true,
+			value: [new window.File([contents], "mark.png", { type: "image/png" })],
+		});
+		await act(async () =>
+			input.dispatchEvent(new window.Event("change", { bubbles: true })),
+		);
+		await until(
+			() => !button("Preview report").disabled && button("Remove logo"),
+		);
+	}
+	async function previewAndDownload(asset) {
+		const dialog = document.querySelector("dialog");
+		dialog.showModal = () => {
+			dialog.open = true;
+		};
+		dialog.close = () => {
+			dialog.open = false;
+			dialog.dispatchEvent(new window.Event("close"));
+		};
+		await act(async () => button("Preview report").click());
+		assert.ok(dialog.open && dialog.querySelector('a[href^="blob:"]'));
+		await act(async () => button("Close").click());
+		await act(async () => button("Download PDF").click());
+		assert.deepEqual(downloads.splice(0), [asset, asset]);
+	}
+	await render(value.run);
+	await setLogo("mark");
+	await previewAndDownload(branded.result.prepared_asset.id);
+	await render(branded);
+	await setLogo("new");
+	await previewAndDownload(replacement.result.prepared_asset.id);
+	await render(replacement);
 	await act(async () => button("Remove logo").click());
-	await act(async () => button("Download PDF").click());
-	assert.deepEqual(logos, ["data:image/png;base64,bWFyaw==", null]);
-	assert.deepEqual(downloads, [
-		branded.result.prepared_asset.id,
-		value.run.result.prepared_asset.id,
-	]);
+	await previewAndDownload(value.run.result.prepared_asset.id);
+	assert.deepEqual(logos, [firstLogo, secondLogo, null]);
 });
 
 test("generating with the chosen logo then downloading PDF and CSV creates only one report", async (t) => {

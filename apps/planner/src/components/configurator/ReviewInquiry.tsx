@@ -152,6 +152,43 @@ function takeNavigationDraft(
 	}
 }
 
+function restoreReportControls(
+	previous: HTMLFormElement,
+	form: HTMLFormElement,
+	focused: Element | null,
+): HTMLElement | undefined {
+	const radios = 'input[type="radio"][name="heard_from"]:enabled';
+	const selected = previous.querySelector<HTMLInputElement>(
+		radios + ":checked",
+	);
+	const choices = Array.from(form.querySelectorAll<HTMLInputElement>(radios));
+	const choice = choices.find((field) => field.value === selected?.value);
+	if (choice) choice.checked = true;
+
+	let focusedSummary: HTMLElement | undefined;
+	for (const selector of [
+		"details.linker-inquiry-guest:not([hidden])",
+		"details.linker-inquiry-details:not([hidden])",
+	]) {
+		const before = previous.querySelector<HTMLDetailsElement>(selector);
+		const after = form.querySelector<HTMLDetailsElement>(selector);
+		const summary = after?.querySelector<HTMLElement>(
+			":scope > summary:not([hidden])",
+		);
+		if (!before || !after || !summary) continue;
+		after.open = before.open;
+		if (focused === before.querySelector(":scope > summary"))
+			focusedSummary = summary;
+	}
+	if (focusedSummary) return focusedSummary;
+	if (
+		focused instanceof window.HTMLInputElement &&
+		previous.contains(focused) &&
+		focused.matches(radios)
+	)
+		return choices.find((field) => field.value === focused.value);
+}
+
 export function ReviewInquiry({
 	project,
 	reportRunId,
@@ -193,9 +230,15 @@ export function ReviewInquiry({
 }) {
 	const [failed, setFailed] = useState(false);
 	const [cartBusy, setCartBusy] = useState(false);
-	const [review, setReview] = useState<ReturnType<
-		typeof readInquiryForm
-	> | null>(null);
+	const [loaded, setLoaded] = useState<{
+		scope: string;
+		projectId: string;
+		revision: number;
+		reportRunId: string | undefined;
+		locale: string;
+		review: ReturnType<typeof readInquiryForm>;
+	} | null>(null);
+	const [refreshing, setRefreshing] = useState(true);
 	const [navigationFailed, setNavigationFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
 	const host = useRef<HTMLDivElement>(null);
@@ -213,15 +256,16 @@ export function ReviewInquiry({
 	}, []);
 	const projectId = project.id;
 	const revision = project.revision;
-	const loadedBinding = useRef<{
-		revision: number;
-		reportRunId: string | undefined;
-	} | null>(null);
-	const canSubmit =
-		submitReady &&
-		Boolean(review) &&
-		loadedBinding.current?.revision === revision &&
-		loadedBinding.current?.reportRunId === reportRunId;
+	const review =
+		ready &&
+		loaded?.scope === scope &&
+		loaded.projectId === projectId &&
+		loaded.revision === revision &&
+		loaded.reportRunId === reportRunId &&
+		loaded.locale === locale
+			? loaded.review
+			: null;
+	const canSubmit = submitReady && !refreshing && Boolean(review);
 	const retained = useRef<CustomerDraft>(new Map());
 	const posting = useRef(false);
 	const volatile = useRef<{
@@ -235,6 +279,27 @@ export function ReviewInquiry({
 	const [checkingInquiry, setCheckingInquiry] = useState(() =>
 		Boolean(pendingInquiry(scope, project)),
 	);
+	const refreshDraft = useCallback(() => {
+		setRefreshing(true);
+		setAttempt((value) => value + 1);
+	}, []);
+	useEffect(() => {
+		if (!active || !ready || !reportRunId || checkingInquiry) return;
+		const cartChanged = () => {
+			if (!posting.current && client.isCurrentScope(scope)) refreshDraft();
+		};
+		document.addEventListener("wc-blocks_added_to_cart", cartChanged);
+		return () =>
+			document.removeEventListener("wc-blocks_added_to_cart", cartChanged);
+	}, [
+		active,
+		ready,
+		reportRunId,
+		checkingInquiry,
+		client,
+		scope,
+		refreshDraft,
+	]);
 	// The next form consumes the draft only for the same owned project.
 	const save = useCallback(
 		(form = host.current?.querySelector("form")) => {
@@ -347,7 +412,7 @@ export function ReviewInquiry({
 		let expiry: number | undefined;
 		const abort = () => request.abort();
 		window.addEventListener("pagehide", abort, { once: true });
-		setReview(null);
+		setRefreshing(true);
 		setFailed(false);
 		const local = volatile.current;
 		const pending =
@@ -431,12 +496,20 @@ export function ReviewInquiry({
 				setOutcomeUnconfirmed(unavailable);
 				setCheckingInquiry(Boolean(replay) || serverReplay);
 				inquiryPending?.(Boolean(replay) || serverReplay);
-				loadedBinding.current = { revision, reportRunId };
-				setReview(response);
+				setLoaded({
+					scope,
+					projectId,
+					revision,
+					reportRunId,
+					locale,
+					review: response,
+				});
+				setRefreshing(false);
 				if (unavailable) {
 					node.replaceChildren();
 					return;
 				}
+				const previous = node.querySelector("form");
 				if (replay && payload) {
 					expiry = window.setTimeout(
 						() => setAttempt((value) => value + 1),
@@ -448,25 +521,61 @@ export function ReviewInquiry({
 					if (send)
 						send.textContent = __("Check inquiry status", "linker-tools");
 				} else {
-					const previous = node.querySelector("form");
 					retained.current = previous
 						? readCustomerFields(previous, retained.current)
 						: (takeNavigationDraft(scope, projectId) ?? retained.current);
 					restoreCustomerFields(form, retained.current);
 				}
 				const focused = document.activeElement;
+				const reportControl =
+					!replay &&
+					!retry &&
+					previous &&
+					reportRunId &&
+					previous
+						.querySelector<HTMLInputElement>(
+							'input[name="linker_report_transfer"]',
+						)
+						?.value.startsWith(reportRunId + ":")
+						? restoreReportControls(previous, form, focused)
+						: undefined;
 				const focusName =
 					focused && node.contains(focused)
 						? focused.getAttribute("name")
+						: null;
+				const selection =
+					focusName &&
+					(focused instanceof window.HTMLInputElement ||
+						focused instanceof window.HTMLTextAreaElement) &&
+					focused.selectionStart !== null &&
+					focused.selectionEnd !== null
+						? {
+								start: focused.selectionStart,
+								end: focused.selectionEnd,
+								direction: focused.selectionDirection,
+							}
 						: null;
 				form
 					.querySelector('button[type="submit"]')
 					?.classList.add("sc-primary");
 				node.replaceChildren(template.content);
-				if (focusName)
-					customerFields(form)
-						.find((field) => field.name === focusName)
-						?.focus({ preventScroll: true });
+				if (reportControl || focusName) {
+					const replacement =
+						reportControl ??
+						customerFields(form).find((field) => field.name === focusName);
+					replacement?.focus({ preventScroll: true });
+					if (
+						selection &&
+						(replacement instanceof window.HTMLInputElement ||
+							replacement instanceof window.HTMLTextAreaElement) &&
+						replacement.selectionStart !== null
+					)
+						replacement.setSelectionRange(
+							selection.start,
+							selection.end,
+							selection.direction ?? undefined,
+						);
+				}
 				form.dispatchEvent(
 					new Event("linker:inquiry-form-mounted", { bubbles: true }),
 				);
@@ -519,7 +628,7 @@ export function ReviewInquiry({
 		retrofitOptions(project.inputs)?.find(
 			(option) => option.keep === inverter.keep_inverter,
 		);
-	const visibleReview = canSubmit ? review : null;
+	const visibleReview = reportRunId || canSubmit ? review : null;
 	const changes = visibleReview?.changes ?? [];
 	const lines = visibleReview?.lines;
 	return (
@@ -566,8 +675,7 @@ export function ReviewInquiry({
 					</details>
 					{!equipmentDetails &&
 						!checkingInquiry &&
-						canSubmit &&
-						review &&
+						visibleReview &&
 						!lines?.length &&
 						!changes.length && (
 							<p className="sc-empty-supply">
@@ -598,12 +706,9 @@ export function ReviewInquiry({
 										<InquiryBomLine
 											line={line}
 											edit={review?.draftEdit ?? null}
-											pending={cartBusy || checkingInquiry}
+											pending={cartBusy || checkingInquiry || !canSubmit}
 											onBusy={setCartBusy}
-											onUpdated={() => {
-												setReview(null);
-												setAttempt((value) => value + 1);
-											}}
+											onUpdated={refreshDraft}
 											onProjectQuantity={
 												reportRunId &&
 												line.projectId === projectId &&
