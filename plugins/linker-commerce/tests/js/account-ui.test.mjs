@@ -160,7 +160,7 @@ test('agreeing passwords post and a cached return restores only the submitted re
  assert.equal(submit(form).defaultPrevented,false);
 });
 
-function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-tick',retained=false,retry='',storageUnavailable=false,closed=false,defaultName='',defaultEmail=''}={}){
+function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-tick',retained=false,retry='',storageUnavailable=false,closed=false,defaultName='',defaultEmail='',jquery}={}){
  const dom=new JSDOM(`<div class="linker-inquiry">
  <form class="linker-inquiry-form" data-inquiry-context="${context}"><input type="hidden" name="linker_inquiry_nonce" value="${nonce}"><input type="hidden" name="linker_inquiry_retained" value="${retained?'1':'0'}"><input type="hidden" name="linker_inquiry_retry" value="${retry}">
  <textarea name="message"></textarea><details class="linker-inquiry-details" ${closed?'':'open'}><summary><small>${defaultName} · ${defaultEmail}</small></summary><input name="name" value="${defaultName}"><input name="email" type="email" value="${defaultEmail}"><input name="company"></details><input type="checkbox" name="consent">
@@ -170,12 +170,34 @@ function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-t
  <aside><form class="woocommerce-cart-form"><input class="qty" name="cart[line][qty]" type="number" min="0" step="1" value="1"><button type="submit" name="update_cart">Update solution draft</button></form>
  <a data-inquiry-edit href="/cart/">Edit solution draft</a></aside></div><nav><a lang="de" href="/de/proforma-anfrage/">DE</a></nav>`,{runScripts:'outside-only',url:'https://example.test/proforma-request/'});
  const win=dom.window;
+ if(jquery) win.jQuery=jquery;
  for(const [key,value] of saved)win.sessionStorage.setItem(key,value);
  if(storageUnavailable)Object.defineProperty(win,'sessionStorage',{get(){throw new Error('Storage unavailable');}});
  win.eval(script);
  const form=win.document.querySelector('.linker-inquiry-form');
  return {win,form,draft:win.document.querySelector('.woocommerce-cart-form'),send:form.querySelector('button'),field:(name)=>form.querySelector(`[name="${name}"]`)};
 }
+
+test('a draft update before Woo binds runs once after ready and keeps the unsent inquiry', () => {
+ let ready;
+ const {win, draft, field} = inquiryDraft({jquery: callback => { ready = callback; }});
+ const quantity = draft.querySelector('.qty');
+ const update = draft.querySelector('[name="update_cart"]');
+ field('message').value = 'Keep my project note.';
+ quantity.value = '2';
+ assert.equal(submit(draft).defaultPrevented, true);
+ update.disabled = true;
+ quantity.addEventListener('change', () => { update.disabled = false; });
+ const updates = [];
+ draft.addEventListener('submit', event => {
+  event.preventDefault();
+  updates.push([event.submitter.name, quantity.value]);
+ });
+ win.document.dispatchEvent(new win.Event('DOMContentLoaded'));
+ ready();
+ assert.deepEqual(updates, [['update_cart', '2']]);
+ assert.equal(field('message').value, 'Keep my project note.');
+});
 
 test('a valid edit submits the native update once, then sends the inquiry once after Woo confirms the quantity', async () => {
  const {win, form, draft, send} = inquiryDraft();

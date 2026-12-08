@@ -1213,7 +1213,8 @@ body.woocommerce-account:not(.logged-in) .linker-account #container-content-acco
 }
 .linker-inquiry-line:last-child { border: 0; }
 .linker-inquiry-product { display: flex; min-width: 0; align-items: center; gap: var(--proto-space-3); color: inherit; text-decoration: none; }
-.linker-inquiry-product:is(:hover, :focus-visible) { color: var(--proto-teal-700); text-decoration: underline; }
+:is(#tv-woo-b2b-checkout, .linker-inquiry) .linker-inquiry-product:is(:hover, :focus-visible) { color: var(--proto-teal-700); text-decoration: underline; }
+.linker-inquiry-product:is(:hover, :focus-visible) strong { color: inherit; }
 .linker-inquiry-product:focus-visible { outline: var(--proto-focus-ring); outline-offset: 3px; }
 .linker-inquiry-identity { display: grid; gap: var(--proto-space-1); min-width: 0; }
 .linker-inquiry-identity strong { font-size: var(--proto-size-sm); line-height: 1.4; }
