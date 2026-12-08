@@ -83,16 +83,14 @@ for (const locale of ['en', 'de'] as const) {
 			).toBeVisible();
 			for (const width of [1440, 390]) {
 				await page.setViewportSize({ width, height: 900 });
-				const close = page
-					.getByRole('button', {
-						name: german
-							? 'Seitenleiste schließen'
-							: 'Close sidebar',
-						exact: true,
-					})
-					.first();
-				if (width === 390 && (await close.isVisible()))
-					await close.click();
+				if (width === 390) {
+					await expect(
+						page.getByRole('button', {
+							name: german ? 'Gespräche' : 'Conversations',
+							exact: true,
+						})
+					).toHaveAttribute('aria-expanded', 'false');
+				}
 				await page.screenshot({
 					path: join(evidence, `${locale}-${width}-workspace.png`),
 				});
