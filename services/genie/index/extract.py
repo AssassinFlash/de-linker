@@ -27,6 +27,7 @@ from docling_core.types.doc.items.table.table import TableItem
 from docling_core.types.doc.items.text import SectionHeaderItem, TextItem, TitleItem
 
 from index import et_datasheet
+from linker_genie.pdfwork import active_unclipped
 from linker_genie.table_projection import (
     MIN_WRAPPED_STEM,
     TOKEN,
@@ -295,16 +296,7 @@ def _visible_pdf_line(
             # Text clipping modes can affect later page objects when removed.
             if raw.FPDFTextObj_GetTextRenderMode(obj) not in (0, 1, 2):
                 return False
-            active = ctypes.c_int()
-            if (
-                not raw.FPDFPageObj_GetIsActive(obj, ctypes.byref(active))
-                or not active.value
-            ):
-                return False
-            clip = raw.FPDFPageObj_GetClipPath(obj)
-            # PDFium reports -1 for the uninitialized clip path in both the
-            # original EHA and unclipped fixtures. Any explicit path is unknown.
-            if not clip or raw.FPDFClipPath_CountPaths(clip) != -1:
+            if not active_unclipped(obj):
                 return False
             box: box_type = text_page.get_charbox(i)
             if not all(math.isfinite(v) for v in box) or not (

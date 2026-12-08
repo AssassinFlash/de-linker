@@ -17,6 +17,10 @@ _FRAME = frozenset(
     "für wie viel viele welche welchen ist hat beträgt gibt an nennt laut datenblatt "
     "batterieschrank batterie wechselrichter".split()
 )
+_PAGE_PRODUCT = re.compile(
+    r"\b(?:this (?:one|device|inverter|model)|dieses (?:Gerät|Modell)|dieser Wechselrichter)\b",
+    re.IGNORECASE,
+)
 _PARAMETERS = (
     (
         r"usable (?:energy|capacity)|nutzbare (?:energie|kapazität)",
@@ -39,18 +43,43 @@ _PARAMETERS = (
 )
 
 
+def _asks_for(text: str, metric: str, field: str) -> bool:
+    rest, count = re.subn(rf"\b(?:{metric})\b", " ", text)
+    if field == "system_usable_energy_kwh":
+        rest = re.sub(r"\bin kwh\b", " ", rest)
+    return count == 1 and set(re.findall(r"\w+", rest)) <= _FRAME
+
+
+def page_parameter_question(question: str) -> bool:
+    text, count = _PAGE_PRODUCT.subn(" ", question.casefold())
+    return count == 1 and any(
+        _asks_for(text, metric, field) for metric, field, _, _ in _PARAMETERS
+    )
+
+
 def datasheet_parameter_answer(
-    facts: TurnFacts, route: Route, question: str, language: Locale
+    facts: TurnFacts,
+    route: Route,
+    question: str,
+    language: Locale,
+    *,
+    page_product_id: int | None = None,
 ) -> TurnOutput | None:
-    if route.show_products or len(route.named_models) != 1:
+    if route.show_products:
         return None
-    model = route.named_models[0]
-    if model.is_conflict or not model.searched_known or len(model.product_ids) != 1:
+    if not route.named_models and page_product_id is not None:
+        pid = page_product_id
+        reference = _PAGE_PRODUCT
+    elif len(route.named_models) == 1:
+        model = route.named_models[0]
+        if model.is_conflict or not model.searched_known or len(model.product_ids) != 1:
+            return None
+        pid = model.product_ids[0]
+        reference = model_pattern(model.code)
+    else:
         return None
-    model_match = model_pattern(model.code)
-    if not model_match.search(question):
+    if not reference.search(question):
         return None
-    pid = model.product_ids[0]
     product = next(
         (
             call["result"]
@@ -62,15 +91,15 @@ def datasheet_parameter_answer(
     )
     if not product:
         return None
-    text = model_match.sub(" ", question).casefold()
+    label = route.named_models[0].code if route.named_models else product.get("model")
+    if not label:
+        return None
+    text = reference.sub(" ", question).casefold()
     brand = product.get("brand")
     if brand:
         text = re.sub(rf"\b{re.escape(brand.casefold())}\b", " ", text)
     for metric, field, en, de in _PARAMETERS:
-        rest, count = re.subn(rf"\b(?:{metric})\b", " ", text)
-        if field == "system_usable_energy_kwh":
-            rest = re.sub(r"\bin kwh\b", " ", rest)
-        if count != 1 or not set(re.findall(r"\w+", rest)) <= _FRAME:
+        if not _asks_for(text, metric, field):
             continue
         key = f"p{pid}.{field}"
         figure = facts.facts.get(key)
@@ -89,7 +118,7 @@ def datasheet_parameter_answer(
         ):
             return None
         answer = (de if language == "de" else en).format(
-            model=model.code, value=f"{{fact:{key}}}"
+            model=label, value=f"{{fact:{key}}}"
         )
         if figure.qualifier:
             condition = figure.qualifier.get(language)

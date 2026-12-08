@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from conftest import SHELL
 from fastapi.testclient import TestClient
@@ -13,6 +14,7 @@ from test_turn_abilities import clients, manifest
 import linker_genie.app as app_module
 from linker_genie.app import app
 from linker_genie.facts import Fact, TurnFacts, collect, merge
+from linker_genie.lexicon import Vocabulary
 from linker_genie.log import TurnLog
 from linker_genie.route import NamedModel, Route
 from linker_genie.schema import (
@@ -83,6 +85,151 @@ def test_assistant_turn_streams_blocks(log: TurnLog) -> None:
     assert "event: block" in body
     assert "event: done" in body
     assert "10 kW" in body
+
+
+@pytest.mark.parametrize(
+    ("case", "locale", "page_id", "question"),
+    [
+        ("cited", "en", 4107, "How many MPPTs does this one have?"),
+        ("cited", "de", 6628, "Wie viele MPPT hat dieses Gerät?"),
+        (
+            "voltage",
+            "en",
+            4107,
+            "What is the MPPT operating voltage range of this one?",
+        ),
+        ("no_citation", "en", 4107, "How many MPPTs does this one have?"),
+        ("previous_upload", "en", 4107, "How many MPPTs does this one have?"),
+        (
+            "several_parameters",
+            "en",
+            4107,
+            "How many MPPTs does this one have and what is its voltage range?",
+        ),
+        ("other_model", "en", 4107, "How many MPPTs does the H2-12K-T3 have?"),
+        (
+            "two_models",
+            "en",
+            4107,
+            "How many MPPTs do the H2-10K-T3 and H2-12K-T3 have?",
+        ),
+    ],
+)
+def test_product_page_parameter_uses_its_citation_or_requires_document_search(
+    case: str,
+    locale: Locale,
+    page_id: int,
+    question: str,
+    log: TurnLog,
+    vocabulary: Vocabulary,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from test_page_turn import Jev, Pages
+    from test_publication import authority as publication_authority
+
+    from linker_genie.embedding import EmbeddingError
+    from linker_genie.publication import Snapshot
+    from linker_genie.understand import Understander
+
+    raw = manifest(4107)
+    raw["products"][0].update(model="H2-10K-T3", published_locale_ids=[4107, 6628])
+    raw["products"].append({**manifest(4108)["products"][0], "model": "H2-12K-T3"})
+    doc = raw["documents"][0]
+    doc.update(
+        type="datasheet",
+        product_ids=[4107, 4108],
+        title="SAJ H2 Series (10-30K) T2/T3 Datasheet",
+        url="https://wp.test/wp-content/uploads/2026/09/H2-10-30K-T2T3-datasheet-EN-BEU.pdf",
+    )
+
+    def product(request: httpx.Request) -> dict[str, Any]:
+        pid = int(request.url.params["input[product_id]"])
+        return {
+            "product_id": pid,
+            "model": "H2-12K-T3" if pid == 4108 else "H2-10K-T3",
+            "figures": {
+                "n_mppt": {"value": "3", "citation": {"url": doc["url"], "page": 2}},
+                "mppt_voltage_range_v": {
+                    "value": "180~900",
+                    "unit": "V",
+                    "citation": {"url": doc["url"], "page": 2},
+                },
+            },
+            "documents": [] if case == "no_citation" else [doc],
+        }
+
+    searches: list[dict[str, Any] | None] = []
+
+    def unavailable(arguments: dict[str, Any] | None) -> dict[str, Any]:
+        searches.append(arguments)
+        raise EmbeddingError("google/gemini-embedding-2: HTTP 403 on attempt 1 of 2")
+
+    pages = Pages(
+        {
+            "type": "product",
+            "title": "SAJ H2-10K-T3",
+            "text": "Number of MPPTs [n73=3]",
+            "figures": {"page.n73": "3"},
+        }
+    )
+    lookup = publication_authority(raw)
+    reader = Understander(
+        lambda: vocabulary,
+        Jev("documents_specs", 0.98),
+        pages=pages,
+        search=unavailable,
+        publication=lookup,
+    )
+    path = "/de/produkt/saj-h2-10k-t3/" if locale == "de" else "/product/saj-h2-10k-t3/"
+    readings = (
+        [{"id": "att1", "name": "datasheet.pdf", "kind": "document"}]
+        if case == "previous_upload"
+        else []
+    )
+    with clients(raw, product) as (abilities, authority, _):
+        monkeypatch.setattr(app.state, "publication", authority)
+        monkeypatch.setattr(app_module, "ability_client", lambda: abilities)
+        monkeypatch.setattr(
+            app.state,
+            "prepare",
+            lambda body: reader.prepare(body, abilities.for_turn(Snapshot.read(raw))),
+        )
+        monkeypatch.setattr(app.state, "generate", _generate, raising=False)
+        response = TestClient(app, headers=SHELL).post(
+            "/assistant/turn",
+            json={
+                "conversation_id": "product-page",
+                "messages": [{"role": "user", "content": question}],
+                "locale": locale,
+                "page_context": {"type": "product", "product_id": page_id, "url": path},
+                "readings": readings,
+            },
+        )
+    assert response.status_code == 200
+    lookup.close()
+    if case not in {"cited", "voltage"}:
+        assert len(searches) == 1 and searches[0] is not None
+        assert searches[0]["lang"] == locale and searches[0]["query"] == question
+        assert (4108 if case in {"other_model", "two_models"} else page_id) in searches[
+            0
+        ]["product_ids"]
+        assert _meta(response.text)["fallback"] and not _meta(response.text)["grounded"]
+        assert "HTTP 403" in log._db.execute("SELECT failures FROM turns").fetchone()[0]
+        return
+    assert not searches
+    assert _meta(response.text)["grounded"] and not _meta(response.text)["fallback"]
+    blocks = _blocks(response.text)
+    value = "has 3 MPPTs." if locale == "en" else "hat 3 MPP-Tracker."
+    if case == "voltage":
+        value = "180~900 V"
+    assert any("H2-10K-T3" in b.get("text", "") and value in b["text"] for b in blocks)
+    assert any(
+        b["type"] == "document"
+        and b["url"] == doc["url"] + "#page=2"
+        and b["evidence_product_id"] == 4107
+        and b["document_id"] == doc["document_id"]
+        for b in blocks
+    )
 
 
 @pytest.mark.parametrize(

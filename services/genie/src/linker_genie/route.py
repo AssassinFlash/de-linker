@@ -349,6 +349,7 @@ _NOT_SEARCHED_HINT = (
 RouteName = Literal[
     "card_selection",
     "nameplate",
+    "upload",
     "parts",
     "products",
     "documents",
@@ -1963,7 +1964,8 @@ _PAIRING_WORDS = frozenset(
     "which what is are the a an can does with for my this and battery batteries inverter inverters "
     "fits fit works work compatible support supported pairing pair i combine together use my "
     "welche welcher welches welchen ist sind der die das den dem ein eine mit zu zum für und "
-    "batterie batterien speicher wechselrichter wechselrichtern ich kann einer einem kombinieren passt passen funktioniert funktionieren kompatibel".split()
+    "batterie batterien speicher wechselrichter wechselrichtern ich kann einer einem kombinieren passt passen funktioniert funktionieren kompatibel "
+    "have documented model haben dokumentiertes diesem modell".split()
 )
 
 
@@ -3219,6 +3221,17 @@ def with_page(
         named_models=named,
         answer=route.answer,
         shape=route.shape,
+        catalog_only=route.name == "pairing"
+        and page.type == "product"
+        and subject.ids == (page.product_id,)
+        and (
+            route.catalog_only
+            or (
+                re.search(r"\b(?:this model|diesem modell)\b", message, re.I)
+                is not None
+                and _catalog_request(message, [], _PAIRING_WORDS)
+            )
+        ),
     )
 
 

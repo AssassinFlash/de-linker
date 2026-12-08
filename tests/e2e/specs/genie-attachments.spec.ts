@@ -282,9 +282,14 @@ for (const lang of ['en', 'de'] as Lang[]) {
 			).toContainText(
 				lang === 'de' ? 'Gelesen: H2-10-30K' : 'Read: H2-10-30K'
 			);
-			await expect(
-				page.locator('.linker-genie-app__message--assistant').last()
-			).toContainText(/20[.,\s]?000/);
+			const datasheetAnswer = page
+				.locator('.linker-genie-app__message--assistant')
+				.last();
+			await expect(datasheetAnswer).toContainText('H2-10K-T3');
+			await expect(datasheetAnswer).toContainText(/20[.,\s]?000\s*Wp/);
+			await expect(datasheetAnswer).toContainText(
+				lang === 'de' ? /\bSeite\s+2\b/ : /\bpage\s+2\b/i
+			);
 			await shot(page, `${tag}-8-datasheet`);
 		});
 	}

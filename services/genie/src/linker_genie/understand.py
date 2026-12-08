@@ -22,7 +22,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from linker_genie import (
     attachments,
@@ -39,6 +39,10 @@ from linker_genie.conversation import (
     customer_messages,
     last_customer_message,
     without_upload_footer,
+)
+from linker_genie.datasheet_parameter import (
+    datasheet_parameter_answer,
+    page_parameter_question,
 )
 from linker_genie.embedding import EmbeddingError
 from linker_genie.facts import TurnFacts, merge
@@ -62,6 +66,7 @@ from linker_genie.schema import (
     MAX_READINGS,
     AttachmentReading,
     PageContext,
+    TurnOutput,
     TurnRequest,
 )
 from linker_genie.source_models import model_pattern, unknown_models
@@ -79,6 +84,33 @@ _PAIRING_ASK = re.compile(
     r"(?:passt|passen|(?:ist|sind)\s+kompatibel)\b",
     re.IGNORECASE,
 )
+
+
+_UPLOAD_REFERENCE = re.compile(
+    r"\b(?:this|my|uploaded|attached)\s+(?:data\s?sheet|document|file|pdf)\b"
+    r"|\b(?:(?:the|my|this)\s+attachment|(?:the\s+)?(?:data\s?sheet|document|file|pdf)\s+(?:I|we)\s+(?:just\s+)?(?:uploaded|attached))\b"
+    r"|\b(?:diese[msrn]?|mein(?:e[msrn]?)?|hochgeladen\w*|angehängt\w*|beigefügt\w*)\s+(?:datenblatt(?:s|es)?|dokument|datei|pdf)\b"
+    r"|\b(?:laut|im|dem|meinem|diesem)\s+anhang\b",
+    re.IGNORECASE,
+)
+_EXCLUDED_SOURCE = re.compile(
+    r"\b(?:instead\s+of|rather\s+than|anstelle(?:\s+von)?|statt)\s+"
+    r"(?:(?:the|der|die|das|den|dem|des)\s+)?$",
+    re.IGNORECASE,
+)
+
+
+def _upload_reference(message: str) -> Literal["selected", "excluded"] | None:
+    choice: Literal["excluded"] | None = None
+    for ref in _UPLOAD_REFERENCE.finditer(message):
+        if not _EXCLUDED_SOURCE.search(message[: ref.start()]):
+            return "selected"
+        choice = "excluded"
+    return choice
+
+
+def _scoped_pdf(item: AttachmentReading) -> bool:
+    return item.kind == "document" and item.pages is not None and bool(item.model)
 
 
 class Reader(Protocol):
@@ -121,6 +153,7 @@ class Prepared:
     timing: timing.Timing | None = None
     product_scope: tuple[int, ...] = ()
     discover_pairings: bool = False
+    page_parameter: TurnOutput | None = None
 
     @property
     def calls_made(self) -> int:
@@ -205,29 +238,45 @@ class Understander:
             return found
 
         # This turn's files are read first (#236): a nameplate decides the route.
+        has_files = bool(request.attachments or request.readings)
         fresh: list[AttachmentReading] = []
         if request.attachments:
             with timing.phase(clock, timing.ATTACHMENTS):
                 fresh = [
                     with_known_brand(item, vocabulary)
                     for item in attachments.read(
-                        request.attachments, request.readings, self._see
+                        request.attachments,
+                        request.readings,
+                        self._see,
+                        model=_requested_model(message, typed_statuses, vocabulary),
                     )
                 ]
+        reference = _upload_reference(message)
         if self._publication and request.readings:
-            # Empty documents retained by the proxy reserve their IDs but supply no facts.
-            request = request.model_copy(
-                update={
-                    "readings": [
-                        item
-                        for item in request.readings
-                        if item.kind != "document"
-                        or item.text
-                        or item.ratings
-                        or item.product_type
-                    ]
-                }
-            )
+            previous = [
+                item
+                for item in request.readings
+                if _reading_applies(item, message, typed_statuses)
+            ]
+            if reference == "selected":
+                if len(fresh) == 1 and _scoped_pdf(fresh[0]):
+                    # The new ID already follows the kept files. Only this upload
+                    # contributes facts when a customer supplies a new revision.
+                    previous = []
+                elif (
+                    not fresh
+                    and previous
+                    and all(
+                        _scoped_pdf(item) and item.model == previous[-1].model
+                        for item in previous
+                    )
+                ):
+                    previous = previous[-1:]
+            request = request.model_copy(update={"readings": previous})
+        files = fresh or request.readings
+        file_question = (
+            reference == "selected" and len(files) == 1 and _scoped_pdf(files[0])
+        )
         plate = _first_nameplate(fresh, vocabulary)
         source = (
             None
@@ -389,6 +438,7 @@ class Understander:
                 route=route, log=log, timing=clock, card_quantities=selection
             )
         reading: Reading | None = None
+        about_page = False
         if plate is not None:
             # A nameplate is confirmed before anything else is answered about it, so
             # Jev is not asked: the route is the nameplate's (route.nameplate).
@@ -466,6 +516,13 @@ class Understander:
                     no_handoff=True,
                     reasons=("verified saved material explanation",),
                 )
+        if file_question and route.name in {"documents", "products"}:
+            route = Route(
+                "upload",
+                no_cards=True,
+                no_handoff=True,
+                reasons=("customer asks about the verified upload",),
+            )
         log.update(route.as_log())
         # A catalog-wide recommendation or a pairing can discover products that
         # were not named. A model lookup and a technical comparison use the
@@ -496,7 +553,33 @@ class Understander:
         search = self._search
         if isinstance(search, knowledge.KnowledgeSearch) and permission is not None:
             search = partial(search.search, snapshot=permission)
-        _run_calls(prepared, request, client, search, self._pages, clock)
+        calls = route.calls
+        page_id = request.page_context.product_id
+        if (
+            route.name == "documents"
+            and not route.named_models
+            and request.page_context.type == "product"
+            and page_id is not None
+            and subject.ids == (page_id,)
+            and about_page
+            and not has_files
+            and page_parameter_question(message)
+        ):
+            # A cited Woo field can answer the whole question. Read it before
+            # starting the document search it may already satisfy.
+            native = tuple(call for call in calls if call.ability != knowledge.NAME)
+            _run_calls(
+                prepared, request, client, search, self._pages, clock, calls=native
+            )
+            prepared.page_parameter = datasheet_parameter_answer(
+                prepared.facts, route, message, language, page_product_id=page_id
+            )
+            if prepared.page_parameter is not None:
+                prepared.route = replace(route, calls=native)
+                log.update(prepared.route.as_log())
+                return prepared
+            calls = tuple(call for call in calls if call.ability == knowledge.NAME)
+        _run_calls(prepared, request, client, search, self._pages, clock, calls=calls)
         if route.name == "requirements" and not any(
             fact.source == "product-requirement"
             for fact in prepared.facts.facts.values()
@@ -522,9 +605,12 @@ class Understander:
             for item in request.readings
             if not (item.kind == "list" and item.pages is not None)
         ]
+        supplied = [*historical, *fresh]
+        if reference == "excluded":
+            supplied = [item for item in supplied if not _scoped_pdf(item)]
         _add_readings(
             prepared,
-            [*historical, *fresh],
+            supplied,
             fresh,
             plate,
             vocabulary,
@@ -655,6 +741,45 @@ def _text_statuses(text: str, authority: PublicationClient) -> dict[str, str]:
         if start + 4000 >= len(text):
             break
     return statuses
+
+
+def _reading_applies(
+    item: AttachmentReading, message: str, statuses: dict[str, str]
+) -> bool:
+    if item.kind != "document":
+        return True
+    if not (item.text or item.ratings or item.product_type):
+        return False
+    if item.pages is None or not item.model:
+        return True
+    # A stored PDF column answers follow-ups for that model only.
+    own = {item.model.casefold()}
+    return set(statuses) <= own and not unknown_models(
+        message, own, set(), section=True
+    )
+
+
+def _requested_model(
+    message: str, statuses: dict[str, str], vocabulary: Vocabulary | None
+) -> str | None:
+    """One literal model in the customer's own question, currently published by Woo."""
+    if vocabulary is None or len(statuses) != 1:
+        return None
+    label, status = next(iter(statuses.items()))
+    literal = model_pattern(label).search(message)
+    if (
+        status != "published"
+        or not literal
+        or unknown_models(message, {label}, set(), section=True)
+    ):
+        return None
+    ids = {
+        pid
+        for m in vocabulary.match(label)
+        if m.kind == "model"
+        for pid in m.product_ids
+    }
+    return literal[0] if len(ids) == 1 else None
 
 
 def _document_status(

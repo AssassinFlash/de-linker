@@ -1032,7 +1032,7 @@ def _answer(
         clock=clock,
         publication=publication,
     )
-    catalog = (
+    catalog = prepared.page_parameter or (
         prepared_answer(
             prepared.facts,
             prepared.route,
@@ -1040,7 +1040,11 @@ def _answer(
             question=last_customer_message(body),
             page_product_id=body.page_context.product_id,
         )
-        if not prepared.attachments and len(body.messages) == 1
+        if not prepared.attachments
+        and (
+            len(body.messages) == 1
+            or (prepared.route.name == "pairing" and prepared.route.catalog_only)
+        )
         else None
     )
 

@@ -29,6 +29,7 @@ from linker_genie.schema import (
     AskBlock,
     CardsBlock,
     HandoffBlock,
+    Locale,
     PageContext,
     TextBlock,
     TurnMessage,
@@ -40,7 +41,6 @@ from linker_genie.template import (
     ESA_BATTERY,
     LOGIN_REQUIRED,
     PARTNER,
-    PARTNER_CODES,
     PROMISE,
     REPLY_PROMISE,
     ROOF,
@@ -1261,65 +1261,43 @@ def test_a_roof_answer_without_the_size_hint_fact_has_no_action() -> None:
     assert [item.type for item in output.blocks] == ["text"]
 
 
-def test_a_released_partner_code_is_named_when_its_card_is_shown() -> None:
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_a_released_partner_is_named_from_its_own_published_product(
+    lang: Locale,
+) -> None:
+    model = "GW5.1-BAT-D-G20"
     facts = _pairing_facts()
-    bare = finish(
-        TurnOutput(
-            language="en",
-            blocks=[
-                TextBlock(text="These batteries pair with the ESA."),
-                CardsBlock(product_ids=[BATTERY, 3611]),
-            ],
-        ),
-        facts,
-        Route("products"),
+    row = {
+        "product_id": INVERTER,
+        "pairings": [{"product_id": BATTERY, "verdict": "released"}],
+    }
+    facts.tool_calls.append(
+        {"name": "linker/search-products", "ok": True, "result": {"qualified": [row]}}
     )
-    text = bare.blocks[0]
-    assert isinstance(text, TextBlock)
-    assert "GW5.1/8.3/6.0/9.0-BAT-D-G20" in text.text
-    assert "GW3K–10K-EHA-G20" in text.text
-    assert "G21" not in text.text.split("Compatible models:")[-1]
-    assert text.text.endswith(
-        PARTNER_CODES["en"].format(
-            codes="GW5.1/8.3/6.0/9.0-BAT-D-G20, GW3K–10K-EHA-G20"
-        )
+    card = {
+        "product_id": BATTERY,
+        "model": model,
+        "figures": {"sales_unit_kind": {"value": "battery_module"}},
+    }
+    output = TurnOutput(
+        language=lang,
+        blocks=[TextBlock(text="ESA."), CardsBlock(product_ids=[BATTERY])],
     )
-    assert "2–3" not in text.text.split("Compatible models:")[-1]
-    assert "12" not in text.text.split("Compatible models:")[-1]
+    # A condition can mention whole ranges, earlier revisions and the inverter.
+    # Until the shown partner's own Woo record arrives there is no partner name.
+    assert finish(output, facts, Route("products")) == output
+    facts.tool_calls.append({"name": "linker/get-product", "ok": True, "result": card})
+    filled = finish(output, facts, Route("products"))
+    text = filled.blocks[0]
+    assert isinstance(text, TextBlock) and model in text.text
+    assert "GW5.1/8.3/6.0/9.0-BAT-D-G20" not in text.text
+    assert "GW3K–10K-EHA-G20" not in text.text and "G21" not in text.text
     assert untraceable_numbers(text.text, ["10"]) == []
-    assert finish(bare, facts, Route("products")) == bare
-
-    already = finish(
-        TurnOutput(
-            language="en",
-            blocks=[
-                TextBlock(
-                    text="The condition names GW5.1/8.3/6.0/9.0-BAT-D-G20 and GW3K–10K-EHA-G20."
-                ),
-                CardsBlock(product_ids=[BATTERY]),
-            ],
-        ),
-        facts,
-        Route("pairing"),
+    assert finish(filled, facts, Route("products")) == filled
+    hidden = output.model_copy(
+        update={"blocks": [TextBlock(text="ESA."), CardsBlock(product_ids=[INVERTER])]}
     )
-    assert "Compatible models:" not in already.blocks[0].text  # type: ignore[union-attr]
-
-    one_missing = finish(
-        TurnOutput(
-            language="de",
-            blocks=[
-                TextBlock(text="Die Bedingung nennt GW5.1/8.3/6.0/9.0-BAT-D-G20."),
-                CardsBlock(product_ids=[BATTERY]),
-            ],
-        ),
-        facts,
-        Route("products"),
-    )
-    german = one_missing.blocks[0]
-    assert isinstance(german, TextBlock)
-    assert german.text.endswith(PARTNER_CODES["de"].format(codes="GW3K–10K-EHA-G20"))
-    assert german_is_clean(german.text)
-    assert " and " not in f" {german.text.lower()} "
+    assert finish(hidden, facts, Route("products")) == hidden
 
 
 def test_partner_codes_stay_off_when_the_card_or_the_verdict_does_not_qualify() -> None:
@@ -1634,15 +1612,11 @@ def test_a_german_condition_does_not_append_prose_compounds() -> None:
     )
     text = done.blocks[0]
     assert isinstance(text, TextBlock)
-    frame = text.text.split("Passende Modelle:")[-1]
-    assert "G20-Module" not in frame
-    assert "G21-Varianten" not in frame
-    assert "GW5.1/8.3/6.0/9.0-BAT-D-G20" in frame
-    assert "GW3K–10K-EHA-G20" in frame
+    assert text.text == "Die Bedingung nennt die Module."
     assert german_is_clean(text.text)
 
 
-def test_a_two_segment_code_is_kept_and_a_prose_compound_is_not() -> None:
+def test_condition_codes_alone_cannot_license_an_additional_partner() -> None:
     done = finish(
         TurnOutput(
             language="en",
@@ -1661,10 +1635,4 @@ def test_a_two_segment_code_is_kept_and_a_prose_compound_is_not() -> None:
     )
     text = done.blocks[0]
     assert isinstance(text, TextBlock)
-    frame = text.text.split("Compatible models:")[-1]
-    assert "GW6.0-BAT-D-G20" in frame
-    assert "H2-3K~6K-S2" in frame
-    assert "B2-5.0" in frame
-    assert "G20-Module" not in frame
-    assert "Force-H3" not in frame
-    assert "BU5-Module" not in frame
+    assert text.text == "The condition names a battery."
