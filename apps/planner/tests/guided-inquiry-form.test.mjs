@@ -328,36 +328,64 @@ test("adding the report equipment refreshes the first inquiry submission and kee
 			};
 		},
 	};
-	await act(async () =>
-		root.render(
-			React.createElement(ReviewInquiry, {
-				project,
-				reportRunId: run,
-				client,
-				scope: "visitor",
-				locale: "en",
-				active: true,
-				recheck() {},
-			}),
-		),
-	);
+	const props = {
+		project,
+		reportRunId: run,
+		client,
+		scope: "visitor",
+		locale: "en",
+		active: true,
+		recheck() {},
+	};
+	const show = (submitReady) =>
+		act(async () =>
+			root.render(
+				React.createElement(ReviewInquiry, { ...props, submitReady }),
+			),
+		);
+	await show(true);
 	const field = (name) => page.element.querySelector(`[name="${name}"]`);
 	const send = () => page.element.querySelector("button[type=submit]");
+	const equipment = () => page.element.querySelector(".linker-inquiry-line");
+	const originalRow = equipment();
+	const originalForm = send().form;
+	assert.match(originalRow.textContent, /Selected inverter/);
 	field("name").value = "Installer";
 	field("email").value = "installer@example.test";
 	field("message").value = "Keep the existing inverter.";
 	field("consent").checked = true;
+	field("message").focus();
+	await show(false);
+	assert.equal(send().disabled, true);
+	assert.equal(equipment(), originalRow);
 	await act(async () =>
 		document.body.dispatchEvent(
 			new window.CustomEvent("wc-blocks_added_to_cart", { bubbles: true }),
 		),
 	);
+	await show(true);
 	assert.equal(requests.length, 2);
 	assert.deepEqual(requests[1], requests[0]);
 	assert.equal(send().disabled, true);
+	assert.equal(equipment(), originalRow);
+	assert.equal(send().form, originalForm);
+	assert.equal(document.activeElement, field("message"));
+	const staleSubmit = new window.Event("submit", {
+		bubbles: true,
+		cancelable: true,
+	});
+	originalForm.dispatchEvent(staleSubmit);
+	assert.equal(staleSubmit.defaultPrevented, true);
 	field("message").value += " The roof is ready.";
+	field("message").setSelectionRange(5, 8);
 	await act(async () => updated.resolve());
 	assert.equal(send().disabled, false);
+	assert.equal(equipment(), originalRow);
+	assert.equal(document.activeElement, field("message"));
+	assert.deepEqual(
+		[field("message").selectionStart, field("message").selectionEnd],
+		[5, 8],
+	);
 	const submissions = [];
 	document.addEventListener(
 		"submit",

@@ -193,9 +193,15 @@ export function ReviewInquiry({
 }) {
 	const [failed, setFailed] = useState(false);
 	const [cartBusy, setCartBusy] = useState(false);
-	const [review, setReview] = useState<ReturnType<
-		typeof readInquiryForm
-	> | null>(null);
+	const [loaded, setLoaded] = useState<{
+		scope: string;
+		projectId: string;
+		revision: number;
+		reportRunId: string | undefined;
+		locale: string;
+		review: ReturnType<typeof readInquiryForm>;
+	} | null>(null);
+	const [refreshing, setRefreshing] = useState(true);
 	const [navigationFailed, setNavigationFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
 	const host = useRef<HTMLDivElement>(null);
@@ -213,15 +219,16 @@ export function ReviewInquiry({
 	}, []);
 	const projectId = project.id;
 	const revision = project.revision;
-	const loadedBinding = useRef<{
-		revision: number;
-		reportRunId: string | undefined;
-	} | null>(null);
-	const canSubmit =
-		submitReady &&
-		Boolean(review) &&
-		loadedBinding.current?.revision === revision &&
-		loadedBinding.current?.reportRunId === reportRunId;
+	const review =
+		ready &&
+		loaded?.scope === scope &&
+		loaded.projectId === projectId &&
+		loaded.revision === revision &&
+		loaded.reportRunId === reportRunId &&
+		loaded.locale === locale
+			? loaded.review
+			: null;
+	const canSubmit = submitReady && !refreshing && Boolean(review);
 	const retained = useRef<CustomerDraft>(new Map());
 	const posting = useRef(false);
 	const volatile = useRef<{
@@ -236,7 +243,7 @@ export function ReviewInquiry({
 		Boolean(pendingInquiry(scope, project)),
 	);
 	const refreshDraft = useCallback(() => {
-		setReview(null);
+		setRefreshing(true);
 		setAttempt((value) => value + 1);
 	}, []);
 	useEffect(() => {
@@ -368,7 +375,7 @@ export function ReviewInquiry({
 		let expiry: number | undefined;
 		const abort = () => request.abort();
 		window.addEventListener("pagehide", abort, { once: true });
-		setReview(null);
+		setRefreshing(true);
 		setFailed(false);
 		const local = volatile.current;
 		const pending =
@@ -452,8 +459,15 @@ export function ReviewInquiry({
 				setOutcomeUnconfirmed(unavailable);
 				setCheckingInquiry(Boolean(replay) || serverReplay);
 				inquiryPending?.(Boolean(replay) || serverReplay);
-				loadedBinding.current = { revision, reportRunId };
-				setReview(response);
+				setLoaded({
+					scope,
+					projectId,
+					revision,
+					reportRunId,
+					locale,
+					review: response,
+				});
+				setRefreshing(false);
 				if (unavailable) {
 					node.replaceChildren();
 					return;
@@ -480,14 +494,39 @@ export function ReviewInquiry({
 					focused && node.contains(focused)
 						? focused.getAttribute("name")
 						: null;
+				const selection =
+					focusName &&
+					(focused instanceof window.HTMLInputElement ||
+						focused instanceof window.HTMLTextAreaElement) &&
+					focused.selectionStart !== null &&
+					focused.selectionEnd !== null
+						? {
+								start: focused.selectionStart,
+								end: focused.selectionEnd,
+								direction: focused.selectionDirection,
+							}
+						: null;
 				form
 					.querySelector('button[type="submit"]')
 					?.classList.add("sc-primary");
 				node.replaceChildren(template.content);
-				if (focusName)
-					customerFields(form)
-						.find((field) => field.name === focusName)
-						?.focus({ preventScroll: true });
+				if (focusName) {
+					const replacement = customerFields(form).find(
+						(field) => field.name === focusName,
+					);
+					replacement?.focus({ preventScroll: true });
+					if (
+						selection &&
+						(replacement instanceof window.HTMLInputElement ||
+							replacement instanceof window.HTMLTextAreaElement) &&
+						replacement.selectionStart !== null
+					)
+						replacement.setSelectionRange(
+							selection.start,
+							selection.end,
+							selection.direction ?? undefined,
+						);
+				}
 				form.dispatchEvent(
 					new Event("linker:inquiry-form-mounted", { bubbles: true }),
 				);
@@ -540,7 +579,7 @@ export function ReviewInquiry({
 		retrofitOptions(project.inputs)?.find(
 			(option) => option.keep === inverter.keep_inverter,
 		);
-	const visibleReview = canSubmit ? review : null;
+	const visibleReview = reportRunId || canSubmit ? review : null;
 	const changes = visibleReview?.changes ?? [];
 	const lines = visibleReview?.lines;
 	return (
@@ -587,8 +626,7 @@ export function ReviewInquiry({
 					</details>
 					{!equipmentDetails &&
 						!checkingInquiry &&
-						canSubmit &&
-						review &&
+						visibleReview &&
 						!lines?.length &&
 						!changes.length && (
 							<p className="sc-empty-supply">
@@ -619,7 +657,7 @@ export function ReviewInquiry({
 										<InquiryBomLine
 											line={line}
 											edit={review?.draftEdit ?? null}
-											pending={cartBusy || checkingInquiry}
+											pending={cartBusy || checkingInquiry || !canSubmit}
 											onBusy={setCartBusy}
 											onUpdated={refreshDraft}
 											onProjectQuantity={
