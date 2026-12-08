@@ -77,10 +77,10 @@ def test_page_pairing_lists_the_published_systems_and_keeps_the_module_condition
         "en": "The listing does not cover the one-module B2-5.0. The B2 can only be used as a set with the BC2-HV1 control module.",
         "de": "Die Listung umfasst die B2-5.0 mit einem Modul nicht. Die B2 kann nur als Set mit dem Steuermodul BC2-HV1 eingesetzt werden.",
     }
-    source = {"url": "https://site.test/H2-manual.pdf", "page": 37}
+    manual_url = "https://site.test/H2-manual.pdf"
     payload = _payload(batteries=list(sales_units))
     for pair in payload["qualified"][0]["pairings"]:
-        pair.update(conditions=[condition], documents=[source])
+        pair.update(conditions=[condition], documents=[{"url": manual_url, "page": 37}])
 
     def handle(req: httpx.Request) -> httpx.Response:
         if req.url.path.endswith("linker/search-products/run"):
@@ -148,7 +148,7 @@ def test_page_pairing_lists_the_published_systems_and_keeps_the_module_condition
     assert not any(code in lead for code in ("B2-5.0", "BU2-5.0", "BC2-HV1"))
     assert "BU2-5.0-HV1" in text and condition[lang] in text
     assert any(
-        isinstance(b, DocumentBlock) and b.url == source["url"] + "#page=37"
+        isinstance(b, DocumentBlock) and b.url == manual_url + "#page=37"
         for b in result.output.blocks
     )
     assert next(
