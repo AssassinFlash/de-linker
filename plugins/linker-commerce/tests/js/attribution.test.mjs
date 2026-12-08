@@ -28,6 +28,7 @@ test('unanswered and denied landings keep only safe fields in one tab', () => {
 	for (const status of ['', 'consent:no,analytics:yes', 'analytics:yes,analytics:no']) {
 		const w = visit('/eu-grid-compliance/?token=topsecret&utm_source=chatgpt', 'https://chatgpt.com/c/private?q=hidden', status ? {'cookieyes-consent':status} : {});
 		assert.equal(w.localStorage.length, 0);
+		assert.equal(w.localStorage.getItem('lk_lt'), null);
 		assert.doesNotMatch(w.document.cookie, /(?:lk_ft|sbjs_)/);
 		assert.equal(w.wc_order_attribution.params.allowTracking, false);
 		const saved = w.sessionStorage.getItem('lk_tt');
@@ -54,12 +55,61 @@ test('statistics preserves the first visit across days, recovers a missing cooki
 	assert.equal(c.localStorage.getItem('lk_ft'), saved);
 	assert.equal(fields(c).linker_attr_first_source, 'perplexity');
 	assert.equal(fields(c).linker_attr_last_source, 'bing');
+	assert.equal(JSON.parse(c.localStorage.getItem('lk_lt')).s, 'bing');
 	c.document.cookie = 'cookieyes-consent=consent:yes,action:yes,analytics:no; Path=/; Secure';
 	c.linkerAttribution.onConsentChange(false);
 	assert.equal(c.localStorage.length, 0);
+	assert.equal(c.localStorage.getItem('lk_ft'), null);
+	assert.equal(c.localStorage.getItem('lk_lt'), null);
 	assert.doesNotMatch(c.document.cookie, /lk_ft=/);
 	assert.equal(fields(c).linker_attr_first_ts, '');
 	c.close(); w.close();
+});
+
+const statistics = {'cookieyes-consent':'action:yes,analytics:yes',lk_attr_consent:'1'};
+
+test('three independent visits retain the first external discovery and last non-direct touch', () => {
+	const first = visit('/about/', '', statistics);
+	const direct = first.localStorage.getItem('lk_ft');
+	assert.equal(JSON.parse(direct).s, 'direct');
+	assert.equal(first.localStorage.getItem('lk_lt'), null);
+	first.close();
+
+	const second = visit('/huawei-luna2000-alternative/', 'https://chatgpt.com/', {...statistics,lk_ft:direct}, {lk_ft:direct});
+	const persisted = {lk_ft:second.localStorage.getItem('lk_ft'), lk_lt:second.localStorage.getItem('lk_lt')};
+	assert.equal(JSON.parse(persisted.lk_ft).s, 'chatgpt');
+	assert.match(JSON.parse(persisted.lk_lt).t, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+	second.close();
+
+	const third = visit('/contact/', '', {...statistics,lk_ft:persisted.lk_ft}, persisted);
+	third.document.querySelector('form').dispatchEvent(new third.Event('submit', {bubbles:true}));
+	assert.equal(fields(third).linker_attr_first_source, 'chatgpt');
+	assert.equal(fields(third).linker_attr_last_source, 'chatgpt');
+	assert.equal(fields(third).linker_attr_last_landing_url, '/huawei-luna2000-alternative/');
+	assert.equal(third.localStorage.getItem('lk_lt'), persisted.lk_lt);
+	third.close();
+});
+
+test('direct visits prefer unexpired local last touch and can recover an earlier session-only record', () => {
+	const row = {s:'google',r:'https://www.google.de/',u:'',l:'/guide/'};
+	const local = JSON.stringify({...row,t:new Date(Date.now() - 179 * 86400000).toISOString()});
+	const expired = JSON.stringify({...row,t:new Date(Date.now() - 181 * 86400000).toISOString()});
+	const legacy = JSON.stringify({...row,s:'referral',r:'https://example.com/'});
+	for (const [stored, session, expected] of [[local, legacy, 'google'], [expired, legacy, 'referral'], [expired, expired, 'direct']]) {
+		const w = visit('/contact/', '', statistics, {lk_lt:stored}, {lk_lt:session});
+		assert.equal(fields(w).linker_attr_last_source, expected);
+		if (stored === local) assert.equal(w.localStorage.getItem('lk_lt'), local);
+		if (expected === 'direct') assert.equal(w.localStorage.getItem('lk_lt'), null);
+		w.close();
+	}
+});
+
+test('withdrawal also erases a last touch when the first-touch cookie and mirror are already missing', () => {
+	const old = JSON.stringify({s:'google',r:'',u:'',l:'/old/',t:new Date().toISOString()});
+	const w = visit('/contact/', '', {'cookieyes-consent':'action:yes,analytics:no'}, {lk_lt:old});
+	assert.equal(w.localStorage.getItem('lk_lt'), null);
+	assert.equal(fields(w).linker_attr_last_source, 'direct');
+	w.close();
 });
 
 test('source classification, optional second click and forms mounted after navigation', () => {

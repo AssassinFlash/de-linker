@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Storefront;
 
 use Linker\Commerce\Presentation\BlogShortcodes;
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
 use Linker\Commerce\Storefront\PageSchema;
 use Linker\Commerce\Tests\TestCase;
@@ -25,7 +26,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 	/** Resolve the local references for every journal entry in each language. */
 	public function test_bilingual_technical_guides_reference_local_pages(): void {
 		$entries = GuideEquipmentMesh::entries();
-		self::assertCount( 13, $entries );
+		self::assertCount( 21, $entries );
 		$schema = new PageSchema();
 		$this->plain_text();
 		WP_Mock::userFunction( 'get_userdata' )->andReturn( false );
@@ -43,12 +44,14 @@ final class GuideEquipmentMeshTest extends TestCase {
 			'eu-grid-compliance/zerez-id-nelev'        => 13,
 			'inverter-battery-compatibility/pylontech' => 14,
 			'solution/commercial-storage'              => 15,
+			'inverter-battery-compatibility/goodwe'    => 16,
+			'inverter-battery-compatibility/saj'       => 17,
 		);
 		foreach ( $reference_ids as $path => $id ) {
 			WP_Mock::userFunction( 'get_page_by_path' )->with( $path )->andReturn( new WP_Post( (object) array( 'ID' => $id ) ) );
 		}
 		$this->mock_journal( $entries );
-		$commercial_guides = array( 'ci-storage-peak-shaving-backup-scalability', 'hybrid-inverter-vs-ac-coupled-storage', 'grid-tie-solar-inverter-guide', 'solar-panels-without-battery' );
+		$commercial_guides = array( 'ci-storage-peak-shaving-backup-scalability', 'hybrid-inverter-vs-ac-coupled-storage', 'grid-tie-solar-inverter-guide', 'solar-panels-without-battery', 'commercial-solar-backup-retrofit-europe', 'commercial-battery-storage-cabinet-100-261-kwh-europe' );
 		$count             = 0;
 		foreach ( array( 'en', 'de' ) as $lang ) {
 			WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang )->byDefault();
@@ -62,8 +65,11 @@ final class GuideEquipmentMeshTest extends TestCase {
 				WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post )->byDefault();
 				$html   = ( new BlogShortcodes() )->equipment_links();
 				$offset = 'de' === $lang ? 100 : 0;
-				$pylon  = 'href="https://linker.test/' . ( 14 + $offset ) . '/"';
-				self::assertSame( in_array( 'pylontech', $entries[ $slug ]['brands'], true ), str_contains( $html, $pylon ) );
+				foreach ( array( 'goodwe', 'saj', 'pylontech' ) as $brand ) {
+					$id   = $reference_ids[ 'inverter-battery-compatibility/' . $brand ] + $offset;
+					$link = '<a href="https://linker.test/' . $id . '/">';
+					self::assertSame( in_array( $brand, $entries[ $slug ]['brands'], true ), str_contains( $html, $link ), $slug );
+				}
 				$solution = '<a href="https://linker.test/' . ( 15 + $offset ) . '/">' . ( 'de' === $lang ? 'Gewerbespeicher' : 'Commercial & Industrial Storage' ) . '</a>';
 				self::assertSame( in_array( $slug, $commercial_guides, true ), str_contains( $html, $solution ), $slug );
 				if ( $entries[ $slug ]['technical'] ) {
@@ -81,7 +87,19 @@ final class GuideEquipmentMeshTest extends TestCase {
 				self::assertSame( 'https://linker.test/' . ( 'en' === $lang ? 100 : 200 ) . '/', $node['mentions'][0]['url'] );
 			}
 		}
-		self::assertSame( 24, $count );
+		self::assertSame( 40, $count );
+	}
+
+	/** Every canonical family lead and standalone has an editorial link. */
+	public function test_links_cover_all_family_leads_without_duplicates(): void {
+		$leads = array_merge( array_column( CanonicalProductFamilies::FAMILIES, 'lead_sku' ), CanonicalProductFamilies::STANDALONE_SKUS );
+		$used  = array();
+		foreach ( GuideEquipmentMesh::entries() as $slug => $entry ) {
+			self::assertSame( array_values( array_unique( $entry['skus'] ) ), $entry['skus'], $slug );
+			$used = array_merge( $used, $entry['skus'] );
+		}
+		self::assertCount( 34, $leads );
+		self::assertEqualsCanonicalizing( $leads, array_unique( $used ) );
 	}
 
 	/** Product and brand recommendations keep their technical card counts. */
