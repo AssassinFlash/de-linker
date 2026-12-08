@@ -235,6 +235,27 @@ export function ReviewInquiry({
 	const [checkingInquiry, setCheckingInquiry] = useState(() =>
 		Boolean(pendingInquiry(scope, project)),
 	);
+	const refreshDraft = useCallback(() => {
+		setReview(null);
+		setAttempt((value) => value + 1);
+	}, []);
+	useEffect(() => {
+		if (!active || !ready || !reportRunId || checkingInquiry) return;
+		const cartChanged = () => {
+			if (!posting.current && client.isCurrentScope(scope)) refreshDraft();
+		};
+		document.addEventListener("wc-blocks_added_to_cart", cartChanged);
+		return () =>
+			document.removeEventListener("wc-blocks_added_to_cart", cartChanged);
+	}, [
+		active,
+		ready,
+		reportRunId,
+		checkingInquiry,
+		client,
+		scope,
+		refreshDraft,
+	]);
 	// The next form consumes the draft only for the same owned project.
 	const save = useCallback(
 		(form = host.current?.querySelector("form")) => {
@@ -600,10 +621,7 @@ export function ReviewInquiry({
 											edit={review?.draftEdit ?? null}
 											pending={cartBusy || checkingInquiry}
 											onBusy={setCartBusy}
-											onUpdated={() => {
-												setReview(null);
-												setAttempt((value) => value + 1);
-											}}
+											onUpdated={refreshDraft}
 											onProjectQuantity={
 												reportRunId &&
 												line.projectId === projectId &&

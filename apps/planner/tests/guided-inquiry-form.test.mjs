@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import React, { act } from "react";
-import { setupDom, until } from "./dom-fixture.mjs";
+import { deferred, setupDom, until } from "./dom-fixture.mjs";
 
 test("a selected report shows the quantities to send in the only inquiry form", async (t) => {
 	const fixture = setupDom();
@@ -288,4 +288,97 @@ test("contact fields remain editable until Woo returns the report-bound form and
 		page.element.querySelector("input[name=linker_report_transfer]").value,
 		run + ":owned",
 	);
+});
+
+test("adding the report equipment refreshes the first inquiry submission and keeps the customer's edits", async (t) => {
+	const page = setupDom();
+	const { createRoot } = await import("react-dom/client");
+	const { ReviewInquiry } =
+		await import("../src/components/configurator/ReviewInquiry.tsx");
+	const root = createRoot(page.element);
+	t.after(() => page.dispose(root));
+	const project = { id: "2".repeat(32), revision: 3, inputs: {} };
+	const run = "3".repeat(32);
+	const updated = deferred();
+	const requests = [];
+	const client = {
+		origin: location.origin,
+		isCurrentScope: (scope) => scope === "visitor",
+		async query(path, input, scope) {
+			requests.push({ path, input, scope });
+			const state = requests.length === 1 ? "empty" : "applied";
+			if (state === "applied") await updated.promise;
+			return {
+				schema_version: 1,
+				inquiry_lines: [
+					{
+						product_id: 42,
+						label: "Selected inverter",
+						quantity: 1,
+						project_id: project.id,
+					},
+				],
+				inquiry_form_html: `<form class="linker-inquiry-form" method="post" action="/wp-admin/admin-post.php">
+					<input type="hidden" name="linker_preliminary_project" value="${project.id}:3">
+					<input type="hidden" name="linker_draft_hash" value="${state}">
+					<input type="hidden" name="linker_report_transfer" value="${run}:${state}">
+					<input type="hidden" name="linker_inquiry_nonce" value="nonce-${state}">
+					<input name="name"><input name="email"><textarea name="message"></textarea>
+					<input type="checkbox" name="consent" value="1"><button type="submit">Send inquiry</button></form>`,
+			};
+		},
+	};
+	await act(async () =>
+		root.render(
+			React.createElement(ReviewInquiry, {
+				project,
+				reportRunId: run,
+				client,
+				scope: "visitor",
+				locale: "en",
+				active: true,
+				recheck() {},
+			}),
+		),
+	);
+	const field = (name) => page.element.querySelector(`[name="${name}"]`);
+	const send = () => page.element.querySelector("button[type=submit]");
+	field("name").value = "Installer";
+	field("email").value = "installer@example.test";
+	field("message").value = "Keep the existing inverter.";
+	field("consent").checked = true;
+	await act(async () =>
+		document.body.dispatchEvent(
+			new window.CustomEvent("wc-blocks_added_to_cart", { bubbles: true }),
+		),
+	);
+	assert.equal(requests.length, 2);
+	assert.deepEqual(requests[1], requests[0]);
+	assert.equal(send().disabled, true);
+	field("message").value += " The roof is ready.";
+	await act(async () => updated.resolve());
+	assert.equal(send().disabled, false);
+	const submissions = [];
+	document.addEventListener(
+		"submit",
+		(event) => {
+			if (!event.defaultPrevented)
+				submissions.push(Object.fromEntries(new window.FormData(event.target)));
+			event.preventDefault();
+		},
+		{ once: true },
+	);
+	await act(async () => send().click());
+	assert.deepEqual(submissions, [
+		{
+			linker_preliminary_project: project.id + ":3",
+			linker_draft_hash: "applied",
+			linker_report_transfer: run + ":applied",
+			linker_inquiry_nonce: "nonce-applied",
+			name: "Installer",
+			email: "installer@example.test",
+			message: "Keep the existing inverter. The roof is ready.",
+			consent: "1",
+		},
+	]);
 });
