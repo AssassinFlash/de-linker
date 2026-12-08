@@ -255,8 +255,9 @@ final class ProductShortcodes {
 		$html .= '</span></div>';
 		$html .= '<div class="wb-bar sf-container">';
 		if ( $show_hub ) {
-			$html .= $this->hub_hero( $hub );
-			$html .= '<div class="wb-hub-dock">' . $this->hub_chips( $hub );
+			$replacements = $this->hub_replacements( $hub );
+			$html        .= $this->hub_hero( $hub, '' !== $replacements ) . $replacements;
+			$html        .= '<div class="wb-hub-dock">' . $this->hub_chips( $hub );
 		} else {
 			$title = $is_term ? $queried->name : __( 'Products', 'linker-commerce' );
 			$intro = null !== $hub ? ArchiveHubs::meta_description( $hub ) : __( 'Search products or filter by category and project requirements.', 'linker-commerce' );
@@ -297,11 +298,16 @@ final class ProductShortcodes {
 	/**
 	 * Technical span and paths through the localized product range.
 	 *
-	 * @param array<string,mixed> $hub Verified copy and metrics.
+	 * @param array<string,mixed> $hub     Verified copy and metrics.
+	 * @param bool                $compact Fold technical details above a replacement guide.
 	 */
-	private function hub_hero( array $hub ): string {
+	private function hub_hero( array $hub, bool $compact ): string {
+		$label = esc_html__( 'Key technical span', 'linker-commerce' );
 		$html  = '<div class="lk-hub-hero"><div class="lk-hub-copy"><span class="lk-hub-eyebrow">' . esc_html( $hub['eyebrow'] ) . '</span><h1 class="wb-title">' . esc_html( $hub['h1'] ) . '</h1></div>';
-		$html .= '<div class="lk-hub-slab"><p class="lk-hub-eyebrow">' . esc_html__( 'Key technical span', 'linker-commerce' ) . '</p><dl class="lk-hub-kpis">';
+		$html .= $compact
+			? '<details class="lk-hub-slab"><summary class="lk-hub-eyebrow">' . $label . '</summary>'
+			: '<div class="lk-hub-slab"><p class="lk-hub-eyebrow">' . $label . '</p>';
+		$html .= '<dl class="lk-hub-kpis">';
 		foreach ( $hub['kpi_pills'] as $kpi ) {
 			$html .= '<div><dt>' . esc_html( $kpi['label'] ) . '</dt><dd>' . esc_html( $kpi['value'] ) . '</dd></div>';
 		}
@@ -313,7 +319,34 @@ final class ProductShortcodes {
 		if ( '' === $matrix_url ) {
 			$matrix_url = PageUrls::translated( BrandCompatibilityProfiles::PARENT );
 		}
-		return $html . '</div><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( $matrix_url ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . ' <span aria-hidden="true">→</span></a></div></div></div>';
+		$html .= '</div><div class="lk-hub-actions"><a href="#archive-faq">' . esc_html__( 'Buyer Q&A', 'linker-commerce' ) . ' <span aria-hidden="true">↓</span></a><a href="' . esc_url( $matrix_url ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . ' <span aria-hidden="true">→</span></a></div>';
+		return $html . ( $compact ? '</details>' : '</div>' ) . '</div>';
+	}
+
+	/**
+	 * Always-open two-column generation handoff banner (Variant C) below the hub hero.
+	 *
+	 * @param array<string,mixed> $hub Verified localized hub record.
+	 */
+	private function hub_replacements( array $hub ): string {
+		$banner = ArchiveHubs::replacement_banner( $hub );
+		if ( null === $banner ) {
+			return '';
+		}
+		$html = '<section class="lk-hub-replacements" aria-label="' . esc_attr( $banner['aria_label'] ) . '">';
+		foreach ( $banner['cards'] as $card ) {
+			$mod   = 'dark' === $card['theme'] ? 'lk-hub-rep-card--dark' : 'lk-hub-rep-card--light';
+			$html .= '<div class="lk-hub-rep-card ' . $mod . '"><div class="lk-hub-rep-body">'
+				. '<span class="lk-hub-rep-status">' . esc_html( $card['status'] ) . '</span>'
+				. '<p class="lk-hub-rep-legacy">' . esc_html( $card['legacy'] ) . '</p>'
+				. '<h2 class="lk-hub-rep-active">' . esc_html( $card['active_name'] ) . '</h2>'
+				. '<p class="lk-hub-rep-spec">' . esc_html( $card['active_spec'] ) . '</p>'
+				. '</div><div class="lk-hub-rep-actions">'
+				. '<a class="lk-hub-rep-btn lk-hub-rep-btn--primary" href="' . esc_url( $card['pdp_url'] ) . '">' . esc_html( $card['pdp_text'] ) . '</a>'
+				. '<a class="lk-hub-rep-btn lk-hub-rep-btn--ghost" href="' . esc_url( $card['doc_url'] ) . '">' . esc_html( $card['doc_text'] ) . '</a>'
+				. '</div></div>';
+		}
+		return $html . '</section>';
 	}
 
 	/**

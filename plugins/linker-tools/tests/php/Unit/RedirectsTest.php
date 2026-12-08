@@ -1183,4 +1183,30 @@ final class RedirectsTest extends TestCase {
 			( new Redirects() )->target( '/de/produkt/pylontech-force-h2-system-7-1/' )
 		);
 	}
+
+	/** Former SAJ and GoodWe model addresses resolve directly to the active product in each language. */
+	public function test_same_brand_discontinued_models_redirect_to_active_successors(): void {
+		$this->wordpress();
+		$this->default_language = 'en';
+		$this->languages        = array( 'en', 'de' );
+		$routes                 = new Redirects();
+		$models                 = array(
+			'saj-ek90-hs5-8kt3-x-8-kw-three-phase-all-in-one' => array( 'saj-hs2-10k-t2-x', 'saj-hs2-10k-t2-x' ),
+			'saj-ek90-bu5-9-0-tv-battery-pack-9-kwh-314-ah-lfp' => array( 'saj-bu2-5-0-hv1', 'saj-bu2-5-0-hv1' ),
+			'saj-cb3-l261'     => array( 'saj-cb2-100-3-hv5', 'saj-cb2-100-3-hv5' ),
+			'goodwe-gw50k-btc' => array( 'goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter', 'goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter' ),
+		);
+		foreach ( $models as $old => list( $english, $german ) ) {
+			$en                     = self::HOME . '/product/' . $english . '/';
+			$de                     = self::HOME . '/de/produkt/' . $german . '/';
+			$this->product          = $old;
+			$this->post_ids[ $en ]  = 61;
+			$this->post_twins[61]   = array( 'de' => 62 );
+			$this->permalinks[62]   = $de;
+			$this->current_language = 'en';
+			$this->assertSame( $en, $routes->target( '/product/' . $old . '/' ) );
+			$this->current_language = 'de';
+			$this->assertSame( $de, $routes->target( '/de/produkt/' . $old . '/' ) );
+		}
+	}
 }

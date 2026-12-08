@@ -785,13 +785,29 @@ final class ProductShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'get_query_var' )->with( 'paged', 1 )->andReturn( 1 );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'http://linker.test/' );
 		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
-		$this->assertStringContainsString( 'class="lk-hub-hero"', $shortcodes->products_head() );
+		$head       = $shortcodes->products_head();
+		$this->assertStringContainsString( 'class="lk-hub-hero"', $head );
+		$doc = new \DOMDocument();
+		$doc->loadHTML( $head, LIBXML_NOERROR | LIBXML_NOWARNING );
+		$xpath  = new \DOMXPath( $doc );
+		$banner = '//div[@class="lk-hub-hero"]/following-sibling::*[1][self::section[@class="lk-hub-replacements"]]';
+		$this->assertSame( 1.0, $xpath->evaluate( 'count(//div[@class="lk-hub-hero"]/details[not(@open)]/summary)' ) );
+		$this->assertSame( 1.0, $xpath->evaluate( 'count(' . $banner . '/following-sibling::*[1][@class="wb-hub-dock"])' ) );
+		$this->assertStringContainsString( 'lk-hub-rep-card--dark', $xpath->evaluate( 'string(' . $banner . '/*[1]/@class)' ) );
+		$this->assertStringContainsString( 'lk-hub-rep-card--light', $xpath->evaluate( 'string(' . $banner . '/*[2]/@class)' ) );
+		$this->assertSame( 4.0, $xpath->evaluate( 'count(' . $banner . '//a[@href])' ) );
+		$this->assertSame( 0.0, $xpath->evaluate( 'count(' . $banner . '//a[@rel or @data-card-title or contains(@class, "wb-title")])' ) );
 		$this->assertStringContainsString( 'kw_min=50" rel="nofollow"', $shortcodes->products_head() );
 		$this->assertStringContainsString( 'id="archive-faq"', $shortcodes->archive_faqs() );
 		$original = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preserve the fixture request.
 		try {
 			$_GET['filter_colour'] = 'green';
 			$this->assertStringNotContainsString( 'class="lk-hub-hero"', $shortcodes->products_head() );
+			$this->assertStringNotContainsString( 'lk-hub-replacements', $shortcodes->products_head() );
+			$this->assertSame( '', $shortcodes->archive_faqs() );
+			unset( $_GET['filter_colour'] );
+			$_GET['product-page'] = '2';
+			$this->assertStringNotContainsString( 'lk-hub-replacements', $shortcodes->products_head() );
 			$this->assertSame( '', $shortcodes->archive_faqs() );
 		} finally {
 			$_GET = $original;
