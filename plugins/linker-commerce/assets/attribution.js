@@ -33,6 +33,10 @@
 	function persist(value, age) {
 		document.cookie = 'lk_ft=' + value + '; Path=/; SameSite=Lax; Secure; Max-Age=' + age;
 	}
+	function remainingAge(touch) {
+		const seconds = lifetime - Math.floor((Date.now() - Date.parse(touch?.t)) / 1000);
+		return seconds > 0 && seconds <= lifetime ? seconds : 0;
+	}
 	function channel(host, token) {
 		const raw = token;
 		token = token.replace('openai', 'chatgpt').replace('anthropic', 'claude');
@@ -59,14 +63,16 @@
 	}
 	const l = /@|%40/i.test(location.pathname) ? '' : location.pathname.slice(0, 300);
 	const entry = { s: channel(host, u), r, u, l };
+	const enteredAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 	const tab = store(session, 'lk_tt') || { first: entry, last: entry };
 	if (entry.s !== 'direct') tab.last = entry;
 	let first, last, consented;
 
 	function update(consent) {
-		if (consent === false && (consented || cookie('lk_ft') || store(local, 'lk_ft'))) {
-			persist('', 0);
+		if (consent === false && (consented || cookie('lk_ft') || store(local, 'lk_ft') || store(local, 'lk_lt') || store(session, 'lk_lt'))) {
+			if (cookie('lk_ft')) persist('', 0);
 			store(local, 'lk_ft', null);
+			store(local, 'lk_lt', null);
 			store(session, 'lk_lt', null);
 			tab.first = tab.last = entry;
 		}
@@ -76,17 +82,25 @@
 			const mirror = store(local, 'lk_ft');
 			let saved = mirror;
 			try { saved = JSON.parse(cookie('lk_ft')) || mirror; } catch { }
-			let age = lifetime - Math.floor((Date.now() - Date.parse(saved?.t)) / 1000);
-			if (!(age > 0 && age <= lifetime)) {
-				saved = { ...first, t: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') };
+			let age = remainingAge(saved);
+			const promote = (age ? saved : first).s === 'direct' && entry.s !== 'direct';
+			if (!age || promote) {
+				saved = { ...(promote ? entry : first), t: enteredAt };
 				age = lifetime;
 			}
 			first = saved;
 			const value = JSON.stringify(first);
 			if (cookie('lk_ft') !== value) persist(encodeURIComponent(value), age);
 			if (JSON.stringify(mirror) !== value) store(local, 'lk_ft', first);
-			if (entry.s === 'direct') last = store(session, 'lk_lt') || last;
-			store(session, 'lk_lt', last);
+			const localLast = store(local, 'lk_lt');
+			if (entry.s === 'direct') {
+				last = remainingAge(localLast) ? localLast : store(session, 'lk_lt') || last;
+				// Older session-only records have no timestamp.
+				if (last.t && !remainingAge(last)) last = tab.last = entry;
+			}
+			const nonDirect = last.s === 'direct' ? null : { ...last, t: last.t || enteredAt };
+			if (JSON.stringify(localLast) !== JSON.stringify(nonDirect)) store(local, 'lk_lt', nonDirect);
+			store(session, 'lk_lt', nonDirect);
 		}
 		consented = consent;
 		window.linkerWooConsent?.(consent);

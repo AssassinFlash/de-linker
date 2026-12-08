@@ -88,12 +88,15 @@ final class GuideEquipmentMesh {
 				);
 			}
 		}
-		if ( in_array( 'pylontech', $entry['brands'], true ) ) {
-			$url = BrandCompatibilityProfiles::url( 'pylontech', $lang );
+		foreach ( BrandCompatibilityProfiles::pages() as $brand => $profile ) {
+			if ( ! in_array( $brand, $entry['brands'], true ) ) {
+				continue;
+			}
+			$url = BrandCompatibilityProfiles::url( $brand, $lang );
 			if ( '' !== $url ) {
 				$references[] = array(
 					/* translators: %s: manufacturer name. */
-					'name' => sprintf( __( '%s compatibility', 'linker-commerce' ), 'Pylontech' ),
+					'name' => sprintf( __( '%s compatibility', 'linker-commerce' ), $profile['name'] ),
 					'url'  => $url,
 				);
 			}

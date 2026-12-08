@@ -35,6 +35,52 @@ use WP_Mock\Matcher\AnyInstance;
  */
 final class ModuleTest extends TestCase {
 
+	/**
+	 * Only Woo batch cleanup is skipped on an aborted public request.
+	 *
+	 * @dataProvider shutdown_requests
+	 * @param int  $aborted Client connection status.
+	 * @param bool $cron    Cron request.
+	 * @param bool $admin   Administrative request.
+	 * @param int  $removals Expected removals.
+	 */
+	public function test_guard_aborted_shutdown_queries( int $aborted, bool $cron, bool $admin, int $removals ): void {
+		$scope   = \Mockery::mock( 'alias:Automattic\WooCommerce\Internal\BatchProcessing\BatchProcessingController' );
+		$cleanup = \Closure::bind( static fn() => null, null, get_class( $scope ) );
+		self::assertInstanceOf( \Closure::class, $cleanup );
+		$other                            = static fn() => null;
+		$previous                         = $GLOBALS['wp_filter']['shutdown'] ?? null;
+		$callbacks                        = array( 10 => array( array( 'function' => $other ), array( 'function' => $cleanup ), array( 'function' => 'wp_ob_end_flush_all' ) ) );
+		$GLOBALS['wp_filter']['shutdown'] = (object) array( 'callbacks' => $callbacks );
+		try {
+			WP_Mock::userFunction( 'Linker\Commerce\Presentation\connection_aborted' )->andReturn( $aborted );
+			WP_Mock::userFunction( 'wp_doing_cron' )->andReturn( $cron );
+			WP_Mock::userFunction( 'is_admin' )->andReturn( $admin );
+			WP_Mock::userFunction( 'remove_action' )->with( 'shutdown', $cleanup, 10 )->times( $removals );
+			( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->guard_aborted_shutdown_queries();
+		} finally {
+			if ( null === $previous ) {
+				unset( $GLOBALS['wp_filter']['shutdown'] );
+			} else {
+				$GLOBALS['wp_filter']['shutdown'] = $previous;
+			}
+		}
+	}
+
+	/**
+	 * Requests with Woo batch cleanup registered.
+	 *
+	 * @return array<string,array{int,bool,bool,int}>
+	 */
+	public static function shutdown_requests(): array {
+		return array(
+			'connected'     => array( 0, false, false, 0 ),
+			'aborted'       => array( 1, false, false, 1 ),
+			'aborted cron'  => array( 1, true, false, 0 ),
+			'aborted admin' => array( 1, false, true, 0 ),
+		);
+	}
+
 	/** Only public page reads receive the LiteSpeed noabort flag. */
 	public function test_engineering_read_rules(): void {
 		$module = new Module( new Shortcodes(), new LoginGate(), new WindPress() );
@@ -283,6 +329,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'epc_stage_numbers' ), 8 );
 		WP_Mock::expectFilterAdded( 'lc_modify_header_content', array( $module, 'header_menu' ) );
 		WP_Mock::expectFilterAdded( 'mod_rewrite_rules', array( $module, 'engineering_read_rules' ) );
+		WP_Mock::expectActionAdded( 'shutdown', array( $module, 'guard_aborted_shutdown_queries' ), 0 );
 		WP_Mock::expectFilterAdded( 'wp_preload_resources', array( $module, 'preload_resources' ) );
 		WP_Mock::expectFilterAdded( 'script_loader_src', array( $module, 'version_fingerprinted_scripts' ), 20, 2 );
 		WP_Mock::expectActionAdded( 'after_setup_theme', array( $module, 'disable_woo_product_gallery' ), 99 );

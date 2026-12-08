@@ -72,6 +72,7 @@ final class Module {
 		add_filter( 'the_content', array( $this, 'epc_stage_numbers' ), 8 );
 		add_filter( 'lc_modify_header_content', array( $this, 'header_menu' ) );
 		add_filter( 'mod_rewrite_rules', array( $this, 'engineering_read_rules' ) );
+		add_action( 'shutdown', array( $this, 'guard_aborted_shutdown_queries' ), 0 );
 		add_filter( 'wp_preload_resources', array( $this, 'preload_resources' ) );
 		add_filter( 'script_loader_src', array( $this, 'version_fingerprinted_scripts' ), 20, 2 );
 		add_action( 'after_setup_theme', array( $this, 'disable_woo_product_gallery' ), 99 );
@@ -79,6 +80,21 @@ final class Module {
 		add_action( 'wp_enqueue_scripts', array( $this, 'trim_woo_assets' ), 31 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_product_scripts' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_account_scripts' ) );
+	}
+
+	/** Let Woo retry its batch cleanup on a later request when the public client disconnected. */
+	public function guard_aborted_shutdown_queries(): void {
+		if ( 0 === connection_aborted() || ( defined( 'WP_CLI' ) && WP_CLI ) || wp_doing_cron() || is_admin() ) {
+			return;
+		}
+		foreach ( $GLOBALS['wp_filter']['shutdown']->callbacks ?? array() as $priority => $callbacks ) {
+			foreach ( $callbacks as $hook ) {
+				$callback = $hook['function'];
+				if ( $callback instanceof \Closure && ( new \ReflectionFunction( $callback ) )->getClosureScopeClass()?->getName() === 'Automattic\WooCommerce\Internal\BatchProcessing\BatchProcessingController' ) {
+					remove_action( 'shutdown', $callback, $priority );
+				}
+			}
+		}
 	}
 
 	/**
