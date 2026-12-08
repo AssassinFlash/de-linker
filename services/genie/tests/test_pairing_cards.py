@@ -156,6 +156,168 @@ def test_page_pairing_lists_the_published_systems_and_keeps_the_module_condition
     ) == [INVERTER, *sales_units]
 
 
+@pytest.mark.parametrize("follow_up", [False, True])
+def test_empty_battery_page_reads_the_datasheet_family_without_releasing_a_sibling(
+    follow_up: bool, vocabulary: Vocabulary
+) -> None:
+    import asyncio
+
+    import httpx
+    from fastapi import FastAPI, Request
+    from pydantic_ai.messages import (
+        ModelMessage,
+        ModelResponse,
+        ToolCallPart,
+        ToolReturnPart,
+    )
+    from pydantic_ai.models.function import AgentInfo, FunctionModel
+    from test_page_turn import Jev, Pages
+
+    from linker_genie.abilities import AbilityClient
+    from linker_genie.agent import make_generate
+    from linker_genie.app import _answer
+    from linker_genie.schema import PageContext
+    from linker_genie.understand import Understander
+
+    title = "GoodWe ESA Series 5–30 kW Datasheet (EN)"
+    url = "https://site.test/GW_ESA-5-30kW_Datasheet-EN.pdf"
+    requests: list[tuple[str, str]] = []
+
+    def woo(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("linker/get-product/run"):
+            pid = int(req.url.params["input[product_id]"])
+            requests.append(("product", str(pid)))
+            return httpx.Response(
+                200,
+                json={
+                    "product_id": pid,
+                    "model": "GW5.1-BAT-D-G21",
+                    "documents": [{"type": "datasheet", "title": title, "url": url}],
+                },
+            )
+        text = req.url.params["input[text]"]
+        requests.append(("search", text))
+        row = (
+            {
+                "product_id": 6528,
+                "pairings": [
+                    {
+                        "product_id": 6519,
+                        "verdict": "released",
+                        "conditions": [],
+                        "documents": [],
+                    }
+                ],
+            }
+            if text == "ESA"
+            else {"product_id": 6521, "pairings": []}
+        )
+        return httpx.Response(200, json={"qualified": [row]})
+
+    def reply(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        returned = [
+            p.content
+            for m in messages
+            for p in m.parts
+            if isinstance(p, ToolReturnPart)
+        ]
+        if not returned:
+            return ModelResponse(
+                parts=[
+                    ToolCallPart(
+                        "linker_get_product", {"arguments": {"product_id": 6521}}
+                    )
+                ]
+            )
+        if len(returned) == 1:
+            assert title in str(returned[0])
+            return ModelResponse(
+                parts=[
+                    ToolCallPart(
+                        "linker_search_products",
+                        {
+                            "arguments": {
+                                "text": "ESA",
+                                "device_class": "inverters",
+                                "with_pairings": True,
+                            }
+                        },
+                    )
+                ]
+            )
+        assert "6519" in str(returned[-1])
+        return ModelResponse(
+            parts=[
+                ToolCallPart(
+                    "final_result",
+                    {
+                        "language": "en",
+                        "blocks": [
+                            {
+                                "type": "text",
+                                "text": "The datasheet identifies the ESA series. No individual inverter pairing is listed for this battery.",
+                                "refs": ["6521"],
+                            },
+                            {"type": "document", "ref": "p6521.document.0"},
+                        ],
+                    },
+                )
+            ]
+        )
+
+    question = TurnMessage(
+        role="user", content="Which inverters have documented pairing with this model?"
+    )
+    messages = (
+        [question, TurnMessage(role="assistant", content="GoodWe ESA."), question]
+        if follow_up
+        else [question]
+    )
+    request = _request("en", messages)
+    request.page_context = PageContext(
+        type="product",
+        product_id=6521,
+        url="/product/goodwe-gw5-1-bat-d-g21-esa-battery-module-5-12-kwh/",
+    )
+    abilities = AbilityClient("https://site.test", transport=httpx.MockTransport(woo))
+    try:
+        prepared = Understander(
+            lambda: vocabulary,
+            Jev("pairing_compatibility", 0.98),
+            pages=Pages({"type": "product", "text": "", "figures": {}}),
+        ).prepare(request, abilities)
+        runtime = FastAPI()
+        runtime.state.generate = make_generate(
+            abilities, model=FunctionModel(reply), prepared=prepared
+        )
+        with asyncio.Runner() as runner:
+            runner.get_loop()
+            result, _ = _answer(
+                request,
+                prepared,
+                Request({"type": "http", "app": runtime}),
+                lambda _: (TurnFacts(), []),
+                abilities=abilities,
+            )
+    finally:
+        abilities.close()
+    assert requests == [
+        ("search", "GW5.1-BAT-D-G21"),
+        ("product", "6521"),
+        ("search", "ESA"),
+    ]
+    assert result.grounded and not result.fallback
+    assert any(
+        isinstance(block, DocumentBlock) and block.url == url
+        for block in result.output.blocks
+    )
+    assert all(
+        not isinstance(block, CardsBlock)
+        or not {6519, 6528}.intersection(block.product_ids)
+        for block in result.output.blocks
+    )
+
+
 def _payload(
     inverter: int = INVERTER, batteries: list[int] | None = None
 ) -> dict[str, Any]:

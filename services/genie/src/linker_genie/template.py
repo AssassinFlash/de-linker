@@ -73,7 +73,6 @@ from linker_genie.facts import (
     checked_backup_refs,
     checked_condition_refs,
     pairing_card_sets,
-    pairing_sets_in_search,
     single_released_check,
     stock_rows,
 )
@@ -731,6 +730,9 @@ def prepared_answer(
                     "home-storage",
                     "battery-systems",
                 ):
+                    if pid == page_product_id:
+                        # The battery's own datasheet can still identify the inverter series.
+                        return None
                     sentence = (
                         "Für diese Batterie ist kein Wechselrichter als freigegeben aufgeführt. Welches Wechselrichtermodell möchten Sie prüfen?"
                         if language == "de"
@@ -2183,12 +2185,7 @@ def _ensure_inquiry(output: TurnOutput) -> TurnOutput:
 
 def _name_released_partners(output: TurnOutput, facts: TurnFacts) -> TurnOutput:
     """Show a released card's published sales unit alongside its assembly conditions."""
-    sets = [
-        partners
-        for call in facts.tool_calls
-        if call["name"] == "linker/search-products" and call.get("ok")
-        for partners in pairing_sets_in_search(call["result"])
-    ]
+    sets = pairing_card_sets(facts, search_only=True)
     if len(sets) != 1:
         return output
     shown = {

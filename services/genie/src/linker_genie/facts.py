@@ -321,7 +321,9 @@ def released_pair(call: dict[str, Any]) -> list[int] | None:
     return [first, second]
 
 
-def pairing_card_sets(facts: TurnFacts) -> list[list[int]]:
+def pairing_card_sets(
+    facts: TurnFacts, *, search_only: bool = False
+) -> list[list[int]]:
     """Each independent pairing set in this turn's tool calls, in call order.
 
     One search-products row with a pairings list is one set. One released
@@ -329,6 +331,8 @@ def pairing_card_sets(facts: TurnFacts) -> list[list[int]]:
     list holds a single set: two sets are two answers and are not merged.
     """
     sets: list[list[int]] = []
+    first_pairing_search = True
+    battery: int | None = None
     for call in facts.tool_calls:
         if not isinstance(call, dict):
             continue
@@ -336,10 +340,32 @@ def pairing_card_sets(facts: TurnFacts) -> list[list[int]]:
         if name.endswith("search-products"):
             result = call.get("result")
             if isinstance(result, dict):
-                sets.extend(pairing_sets_in_search(result))
+                arguments = call.get("arguments", {})
+                if first_pairing_search and arguments.get("with_pairings"):
+                    first_pairing_search = False
+                    rows = result.get("qualified", [])
+                    if (
+                        arguments.get("device_class")
+                        in ("home-storage", "battery-systems")
+                        and arguments.get("limit") == 1
+                        and len(rows) == 1
+                        and rows[0].get("pairings") == []
+                    ):
+                        battery = _as_product_id(rows[0].get("product_id"))
+                for ids in pairing_sets_in_search(result):
+                    if battery is None:
+                        sets.append(ids)
+                    elif battery in ids[1:]:
+                        # An inverter found through the datasheet family must release
+                        # the original battery. Its other partners stay in the tool record.
+                        sets.append([ids[0], battery])
             continue
         pair = released_pair(call)
-        if pair is not None:
+        if (
+            not search_only
+            and pair is not None
+            and (battery is None or battery in pair)
+        ):
             sets.append(pair)
     return sets
 
