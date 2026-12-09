@@ -38,6 +38,7 @@ final class FamilyPageTest extends TestCase {
 		$first = new FamilyPage( $rows, '1', 24 );
 		$next  = new FamilyPage( $rows, '2', 24 );
 		$last  = new FamilyPage( $rows, '3', 24 );
+		self::assertSame( array_column( $rows, 'lead' ), $first->leads );
 		self::assertSame( $rows, array_merge( $first->rows, $next->rows, $last->rows ) );
 		self::assertSame( array( 1, 24, 25, 48, 49, 65 ), array( $first->from, $first->to, $next->from, $next->to, $last->from, $last->to ) );
 		self::assertSame( 65, \count( array_unique( array_column( array_merge( $first->rows, $next->rows, $last->rows ), 'lead' ) ) ) );

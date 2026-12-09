@@ -51,11 +51,11 @@ final class CrawlHygieneTest extends TestCase {
 		return array( array( 'none' ), array( 'blog' ), array( 'comments' ), array( 'archive' ), array( 'term' ), array( 'single' ) );
 	}
 
-	/** Search engines can revisit facets. The six audit crawlers inherit site rules and skip facets. */
+	/** Keep retired root searches reachable while both groups skip dynamic archive URLs. */
 	public function test_robots_txt_keeps_crawler_groups_and_site_search(): void {
 		$policy   = new CrawlHygiene();
 		$special  = "User-agent: ArchiveBot\nDisallow: /\n";
-		$original = $special . "User-agent: *\nDisallow: /*?intent=\nAllow: /wp-admin/admin-ajax.php\n\nSitemap: https://example.test/sitemaps.xml\n";
+		$original = $special . "User-agent: *\nDisallow: /*?intent=\nDisallow: /*?add-to-cart=\nDisallow: /*?*add-to-cart=\nAllow: /wp-admin/admin-ajax.php\n\nSitemap: https://example.test/sitemaps.xml\n";
 		$robots   = $policy->robots_txt( $original, true );
 
 		list( $general, $audit ) = explode( "\n\nUser-agent: OpenSEO-Audit\n", $robots, 2 );
@@ -67,12 +67,22 @@ final class CrawlHygieneTest extends TestCase {
 		self::assertStringNotContainsString( 'Googlebot', $audit );
 		self::assertStringNotContainsString( 'Bingbot', $audit );
 		self::assertSame( $robots, $policy->robots_txt( $robots, true ) );
-		foreach ( array( 'redirect_to', 'intent', 'linker_contact_selection', 'wc-ajax' ) as $key ) {
+		foreach ( array( 'redirect_to', 'intent', 'linker_contact_selection', 'wc-ajax', 'add-to-cart' ) as $key ) {
 			foreach ( array( $general, $audit ) as $group ) {
 				self::assertSame( 1, substr_count( $group, 'Disallow: /*?' . $key . '=' ) );
 				self::assertSame( 1, substr_count( $group, 'Disallow: /*?*' . $key . '=' ) );
 			}
 		}
+		foreach ( array( $general, $audit ) as $group ) {
+			self::assertSame( 1, substr_count( $group, "Allow: /*?format=md\n" ) );
+			foreach ( array( '/products/', '/de/produkte/', '/product-category/*', '/de/produkt-kategorie/*', '/brand/*', '/de/marke/*', '/compare-products/', '/de/produkte-vergleichen/', '/solution-configurator/', '/de/loesungskonfigurator/' ) as $path ) {
+				self::assertSame( 1, substr_count( $group, 'Disallow: ' . $path . "?\n" ) );
+				self::assertStringContainsString( 'Allow: ' . $path . '?format=md$', $group );
+			}
+		}
+		$bare = $policy->robots_txt( "User-agent: *\n", true );
+		self::assertSame( 2, substr_count( $bare, 'Disallow: /*?add-to-cart=' ) );
+		self::assertSame( 2, substr_count( $bare, 'Disallow: /*?*add-to-cart=' ) );
 		foreach ( array( 'application', 'anwendung', 'brand', 'marke', 'phase', 'stromart', 'power', 'leistung', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'ids', 'step' ) as $key ) {
 			foreach ( array( '/*?', '/*?*' ) as $prefix ) {
 				self::assertStringNotContainsString( 'Disallow: ' . $prefix . $key . '=', $general );

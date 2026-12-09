@@ -105,7 +105,13 @@ final class CrawlHygiene {
 			}
 			$existing[] = trim( $line );
 		}
-		$rules = self::parameter_rules( array( 'redirect_to', 'intent', 'linker_contact_selection', 'wc-ajax' ) );
+		$rules   = self::parameter_rules( array( 'redirect_to', 'intent', 'linker_contact_selection', 'wc-ajax', 'add-to-cart' ) );
+		$rules[] = 'Allow: /*?format=md';
+		foreach ( array( '/products/', '/de/produkte/', '/product-category/*', '/de/produkt-kategorie/*', '/brand/*', '/de/marke/*', '/compare-products/', '/de/produkte-vergleichen/', '/solution-configurator/', '/de/loesungskonfigurator/' ) as $path ) {
+			$rules[] = 'Disallow: ' . $path . '?';
+			// A longer path rule can outrank the generic Markdown allowance.
+			$rules[] = 'Allow: ' . $path . '?format=md$';
+		}
 		array_splice( $lines, $at, 0, array_diff( $rules, $existing ) );
 		$text = implode( "\n", $lines );
 

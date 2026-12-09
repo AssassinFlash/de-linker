@@ -55,7 +55,10 @@
 				var hub = document.querySelector('.wb-hub-context');
 				var nextHub = source.content.querySelector('.wb-hub-context');
 				if (hub && nextHub) hub.replaceWith(nextHub);
+				document.querySelector('.lk-equipment-index')?.remove();
+				var index = source.content.querySelector('.lk-equipment-index');
 				listing.replaceWith(result);
+				if (index) result.after(index);
 				sidebar.replaceChildren(...filters.childNodes);
 				if (focused) {
 					var replacement = focused.isConnected ? focused : focused.id && document.getElementById(focused.id);

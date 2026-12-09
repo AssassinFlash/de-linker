@@ -140,3 +140,18 @@ test('sorting submits once on the original shelf and after replacing an empty re
  assert.deepEqual(submitted,[{q:'',brand:'saj',sort:'power-asc'},{q:'H2',brand:'saj',sort:'power-asc'}]);
  win.close();
 });
+
+test('instant search removes the equipment index and restores it after clearing the query', async () => {
+ const win=fixture(),doc=win.document;
+ const index='<nav class="lk-equipment-index">Models</nav>';
+ doc.body.insertAdjacentHTML('beforeend','<form action="https://linker.test/products/"><input id="search-box" name="q"></form><div data-catalog-listing></div>'+index+'<footer></footer>');
+ const search=doc.querySelector('#search-box');
+ for(const q of ['SAJ','']) {
+  const updated=new Promise(resolve=>{const observer=new win.MutationObserver(()=>{if(doc.querySelector('[data-catalog-listing]').dataset.term===q){observer.disconnect();resolve()}});observer.observe(doc.body,{subtree:true,childList:true})});
+  win.fetch=async()=>({ok:true,text:async()=>'<aside id="sidebar-filters"></aside><div data-catalog-listing data-term="'+q+'"></div>'+(q?'':index)});
+  search.value=q;search.dispatchEvent(new win.Event('input',{bubbles:true}));await updated;
+  assert.equal(doc.querySelectorAll('.lk-equipment-index').length,q?0:1);
+ }
+ assert.ok(doc.querySelector('[data-catalog-listing] + .lk-equipment-index + footer'));
+ win.close();
+});

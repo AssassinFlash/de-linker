@@ -24,6 +24,7 @@ use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\EngineeringReference;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
+use Linker\Commerce\Products\ToolkitRegistry;
 use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Storefront\CustomsLogistics;
 use Linker\Commerce\Storefront\GridThresholdPairs;
@@ -120,6 +121,7 @@ final class ProductShortcodes {
 		add_shortcode( 'linker_language_switch', array( $this, 'language_switch' ) );
 		add_shortcode( 'linker_products_family_count', array( $this, 'products_family_count' ) );
 		add_shortcode( 'linker_products_family_pagination', array( $this, 'products_family_pagination' ) );
+		add_shortcode( 'linker_products_equipment_index', array( $this, 'products_equipment_index' ) );
 		add_shortcode( 'linker_products_contact', array( $this, 'products_contact' ) );
 		add_shortcode( 'linker_pdp_brand_class', array( $this, 'pdp_brand_class' ) );
 		add_shortcode( 'linker_pdp_brand', array( $this, 'pdp_brand' ) );
@@ -822,7 +824,13 @@ final class ProductShortcodes {
 		$html    = '<article class="sf-card product-card" data-linker-family-card ' . implode( ' ', $data ) . '>';
 		$payload = $multi ? $this->family_payload( (array) $family['ids'] ) : array();
 		if ( $multi ) {
-			$html .= '<script type="application/json" data-linker-products>' . wp_json_encode( $payload ) . '</script>';
+			// Keep the rating labels for the server-rendered picker only.
+			$members = array();
+			foreach ( $payload as $member ) {
+				unset( $member['model'], $member['shortLabel'], $member['gridBadge'] );
+				$members[] = $member;
+			}
+			$html .= '<script type="application/json" data-linker-products>' . wp_json_encode( $members, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ) . '</script>';
 		}
 		$html .= '<div class="sf-card-media card-media">';
 		$html .= '<a data-card-media-link href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $title ) . '">';
@@ -2194,6 +2202,85 @@ final class ProductShortcodes {
 		return $html . '</nav>';
 	}
 
+	/** Direct links from the unfiltered shop to all published families and engineering resources. */
+	public function products_equipment_index(): string {
+		if ( ! is_shop() || is_paged() || get_queried_object() instanceof WP_Term || ! ArchiveHubs::is_first_page() || $this->filters->requested() ) {
+			return '';
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Legacy German facet names are also excluded from indexing.
+		if ( array_intersect( array( 'marke', 'stromart', 'leistung' ), array_keys( $_GET ) ) || 1 !== $this->family_page()->current ) {
+			return '';
+		}
+		$lang       = Materials::locale();
+		$de         = 'de' === $lang;
+		$categories = array();
+		$terms      = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'hide_empty' => true,
+				'lang'       => $lang,
+			)
+		);
+		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+			$categories[ $this->term_link( $term ) ] = $term->name;
+		}
+
+		$brands = array();
+		$terms  = get_terms(
+			array(
+				'taxonomy'   => 'product_brand',
+				'hide_empty' => true,
+			)
+		);
+		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+			$brands[ PageUrls::brand_archive( $term->slug, $lang ) ] = $term->name;
+		}
+		foreach ( BrandCompatibilityProfiles::pages() as $slug => $profile ) {
+			$brands[ BrandCompatibilityProfiles::url( $slug, $lang ) ] = $profile['name'] . ( $de ? ' – Kompatibilität' : ' compatibility' );
+		}
+
+		$models = array();
+		foreach ( $this->family_page()->leads as $id ) {
+			$product = wc_get_product( $id );
+			if ( $product instanceof WC_Product ) {
+				$model                               = $product->get_attribute( 'pa_model' );
+				$models[ $product->get_permalink() ] = '' !== $model ? trim( $product->get_attribute( 'pa_brand' ) . ' ' . $model ) : $product->get_name();
+			}
+		}
+		natcasesort( $models );
+
+		$guides = array();
+		foreach ( ToolkitRegistry::pdfs() as $item ) {
+			if ( $lang === $item['lang'] ) {
+				$guides[ $item['url'] ] = $item['title'] . ' (PDF)';
+			}
+		}
+
+		$html  = '<nav class="lk-equipment-index" aria-labelledby="lk-equipment-index-heading">';
+		$html .= '<h2 id="lk-equipment-index-heading">' . esc_html( $de ? 'Geräte und technische Unterlagen' : 'Equipment and engineering resources' ) . '</h2>';
+		$html .= self::equipment_group( $de ? 'Produktkategorien' : 'Product categories', $categories );
+		$html .= self::equipment_group( $de ? 'Marken und Kompatibilität' : 'Brands and compatibility', $brands );
+		$html .= self::equipment_group( $de ? 'Alle Modelle nach Serie' : 'Models by series', $models );
+		$html .= self::equipment_group( $de ? 'Technische Leitfäden und Netzanschluss' : 'Engineering and grid compliance', $guides );
+		return $html . '</nav>';
+	}
+
+	/**
+	 * One group of public, localized destinations.
+	 *
+	 * @param string               $heading Group heading.
+	 * @param array<string,string> $links   Labels keyed by canonical URL.
+	 */
+	private static function equipment_group( string $heading, array $links ): string {
+		$html = '';
+		foreach ( $links as $url => $label ) {
+			if ( '' !== $url && ! str_contains( $url, '?' ) ) {
+				$html .= '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+			}
+		}
+		return '' === $html ? '' : '<section><h3>' . esc_html( $heading ) . '</h3><div>' . $html . '</div></section>';
+	}
+
 	/**
 	 * The catalogue's contact invitation: the live page's own
 	 * `section.linker-contact-invitation.linker-contact-products`, the last
@@ -2474,9 +2561,7 @@ final class ProductShortcodes {
 					? '<a class="sf-card-price-login" data-card-gate rel="nofollow" href="' . esc_url( (string) $card['price']['url'] ) . '">' . esc_html( (string) $card['price']['html'] ) . '</a>'
 					: '<span class="sf-card-price-net">' . esc_html( wp_strip_all_tags( (string) $card['price']['html'] ) ) . '</span>',
 				'availability' => (string) $card['availability'],
-				'canPurchase'  => ! $gated,
 				'addToCartUrl' => (string) $card['cta_url'],
-				'accountUrl'   => (string) $card['price']['url'],
 				'selection'    => $this->selection_line( $facts, $card ),
 				'factsHtml'    => $factshtml,
 			);
@@ -2554,7 +2639,7 @@ final class ProductShortcodes {
 	}
 
 	/**
-	 * The archive's compact rating links, including each model's grid threshold.
+	 * The archive's compact rating buttons, including each model's grid threshold.
 	 *
 	 * @param array<int,array<string,mixed>> $rows       Displayed models.
 	 * @param int                            $current_id Selected model.
@@ -2562,11 +2647,11 @@ final class ProductShortcodes {
 	private static function model_pills( array $rows, int $current_id ): string {
 		$html = '';
 		foreach ( $rows as $row ) {
-			$html .= '<a class="sf-card-pill" href="' . esc_url( $row['url'] ) . '" title="' . esc_attr( $row['model'] ) . '" data-linker-select-product="' . (int) $row['id'] . '"' . ( $row['id'] === $current_id ? ' aria-current="true"' : '' ) . '>' . esc_html( $row['shortLabel'] );
+			$html .= '<button type="button" class="sf-card-pill" title="' . esc_attr( $row['model'] ) . '" data-linker-select-product="' . (int) $row['id'] . '"' . ( $row['id'] === $current_id ? ' aria-current="true"' : '' ) . '>' . esc_html( $row['shortLabel'] );
 			if ( '' !== $row['gridBadge'] ) {
 				$html .= ' <small>' . esc_html( $row['gridBadge'] ) . '</small>';
 			}
-			$html .= '</a>';
+			$html .= '</button>';
 		}
 		return $html;
 	}

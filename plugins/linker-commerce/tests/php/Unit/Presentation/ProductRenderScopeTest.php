@@ -69,6 +69,8 @@ final class ProductRenderScopeTest extends TestCase {
 				$product->allows( 'get_parent_id' )->andReturn( 0 );
 				$product->allows( 'get_name' )->andReturn( 'Fixture model ' . $id );
 				$product->allows( 'get_sku' )->andReturn( 'FIXTURE-' . $id );
+				$product->allows( 'get_attribute' )->with( 'pa_brand' )->andReturn( 'Fixture' );
+				$product->allows( 'get_attribute' )->with( 'pa_model' )->andReturn( 'M' . $id );
 				$product->allows( 'get_permalink' )->andReturn( 'http://linker.test/product/model-' . $id . '/' );
 				$product->allows( 'get_image_id' )->andReturn( 1000 + $id );
 				$product->allows( 'get_gallery_image_ids' )->andReturn( array() );
@@ -110,7 +112,7 @@ final class ProductRenderScopeTest extends TestCase {
 			}
 		);
 		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( false );
-		WP_Mock::userFunction( 'get_option' )->andReturn( 'no' );
+		WP_Mock::userFunction( 'get_option' )->andReturn( 'no' )->byDefault();
 		WP_Mock::userFunction( 'sanitize_key' )->andReturnUsing( static fn ( string $value ): string => $value );
 		WP_Mock::userFunction( 'get_posts' )->andReturn( array_keys( $this->products ) );
 		WP_Mock::userFunction( 'get_post_time' )->andReturn( 0 );
@@ -131,10 +133,10 @@ final class ProductRenderScopeTest extends TestCase {
 		);
 		WP_Mock::userFunction( 'wp_reset_postdata' );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn ( int $id ): string => 'http://linker.test/product/model-' . $id . '/' );
-		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( static fn ( mixed $value ): string => (string) json_encode( $value ) );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( static fn ( mixed $value, int $flags = 0 ): string => (string) json_encode( $value, $flags ) );
 		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( static fn ( string $value ): string => strip_tags( $value ) );
 		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'Fixture' );
-		WP_Mock::userFunction( 'get_term_link' )->andReturn( '' );
+		WP_Mock::userFunction( 'get_term_link' )->andReturn( '' )->byDefault();
 		WP_Mock::userFunction( 'wp_get_attachment_image_srcset' )->andReturn( false );
 		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->andReturn( '' );
 		WP_Mock::userFunction( 'wp_get_attachment_image_src' )->andReturnUsing(
@@ -165,6 +167,10 @@ final class ProductRenderScopeTest extends TestCase {
 		$this->assertSame( 2, substr_count( $html, 'data-linker-products>' ) );
 		$this->assertSame( 5, substr_count( $html, 'data-linker-select-product=' ) );
 		preg_match_all( '#<script type="application/json" data-linker-products>(.*?)</script>#s', $html, $matches );
+		foreach ( $matches[1] as $json ) {
+			$this->assertStringContainsString( 'http://linker.test/', $json );
+			$this->assertDoesNotMatchRegularExpression( '/[<>&]/', $json );
+		}
 		$payloads = array_map( static fn ( string $json ): array => json_decode( $json, true ), $matches[1] );
 		$this->assertCount( 3, $payloads[0] );
 		$this->assertCount( 2, $payloads[1] );
@@ -175,6 +181,8 @@ final class ProductRenderScopeTest extends TestCase {
 			$this->assertSame( 'http://linker.test/media/' . ( 1000 + $member['id'] ) . '.png', $member['image'] );
 			$this->assertSame( 300, $member['imageWidth'] );
 			$this->assertSame( 200, $member['imageHeight'] );
+			$this->assertArrayNotHasKey( 'canPurchase', $member );
+			$this->assertArrayNotHasKey( 'accountUrl', $member );
 			$this->assertArrayHasKey( 'selection', $member );
 			$this->assertArrayHasKey( 'priceHtml', $member );
 			$this->assertArrayHasKey( 'availability', $member );
@@ -184,6 +192,52 @@ final class ProductRenderScopeTest extends TestCase {
 			$this->assertStringContainsString( 'FIXTURE-' . $id, $html );
 		}
 		$this->assertSame( 0, $reads, 'Lead cards, model JSON and model pickers must all avoid the PDF reader.' );
+	}
+
+	/** The overview links one lead per family and only the current language's PDFs. */
+	public function test_equipment_index_excludes_variants_and_filtered_views(): void {
+		WP_Mock::userFunction( 'is_shop' )->andReturn( true );
+		WP_Mock::userFunction( 'is_paged' )->andReturn( false );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'http://linker.test' );
+		WP_Mock::userFunction( 'get_terms' )->andReturnUsing(
+			static function ( array $args ): array {
+				$slug = 'product_cat' === $args['taxonomy'] ? 'inverters' : 'goodwe';
+				return array(
+					new \WP_Term(
+						(object) array(
+							'name' => ucfirst( $slug ),
+							'slug' => $slug,
+						)
+					),
+				);
+			}
+		);
+		WP_Mock::userFunction( 'get_term_link' )->andReturn( 'http://linker.test/product-category/inverters/' );
+		WP_Mock::userFunction( 'is_wp_error' )->andReturn( false );
+		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
+		$html       = $shortcodes->products_equipment_index();
+		$this->assertStringContainsString( '<nav class="lk-equipment-index" aria-labelledby="lk-equipment-index-heading">', $html );
+		$this->assertStringContainsString( '/product-category/inverters/', $html );
+		$this->assertStringContainsString( '/brand/goodwe/', $html );
+		$this->assertSame( 2, substr_count( $html, '/product/model-' ) );
+		$this->assertStringContainsString( '/product/model-11/">Fixture M11</a>', $html );
+		$this->assertStringContainsString( '/product/model-21/">Fixture M21</a>', $html );
+		$this->assertSame( 6, substr_count( $html, '.pdf">' ) );
+		$this->assertStringContainsString( 'Grid Compliance Guide', $html );
+		$this->assertStringNotContainsString( 'Leitfaden', $html );
+		$this->assertStringNotContainsString( 'data-card-title', $html );
+		$this->assertStringNotContainsString( '?', $html );
+		foreach ( array(
+			'brand'  => 'goodwe',
+			'marke'  => 'goodwe',
+			'kw_min' => '5',
+			'q'      => 'M21',
+			'sort'   => 'name',
+		) as $key => $value ) {
+			$_GET = array( $key => $value );
+			$this->assertSame( '', $shortcodes->products_equipment_index() );
+		}
+		$_GET = array();
 	}
 
 	/** Multiple PDP shortcodes share only their explicit presentation assembly. */

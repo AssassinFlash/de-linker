@@ -98,7 +98,7 @@ final class WooPageAssetsTest extends IntegrationTestCase {
 		$scripts = wp_scripts();
 		$scripts->all_deps( $scripts->queue );
 		$this->assertContains( 'linker-pdp-ui', $scripts->to_do );
-		foreach ( array( 'wc-zoom', 'wc-flexslider', 'wc-photoswipe', 'wc-photoswipe-ui-default', 'wc-single-product' ) as $handle ) {
+		foreach ( array( 'wc-zoom', 'wc-flexslider', 'wc-photoswipe', 'wc-photoswipe-ui-default', 'wc-single-product', 'wc-add-to-cart', 'woocommerce', 'wc-jquery-blockui', 'wc-js-cookie' ) as $handle ) {
 			$this->assertNotContains( $handle, $scripts->to_do );
 		}
 		$styles = wp_styles();

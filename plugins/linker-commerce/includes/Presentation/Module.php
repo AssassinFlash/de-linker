@@ -252,15 +252,19 @@ HTACCESS;
 			foreach ( array( 'woocommerce-general', 'woocommerce-layout', 'woocommerce-smallscreen', 'brands-styles', 'photoswipe', 'photoswipe-default-skin' ) as $handle ) {
 				wp_dequeue_style( $handle );
 			}
-			foreach ( array( 'wc-photoswipe', 'photoswipe', 'wc-photoswipe-ui-default', 'photoswipe-ui-default', 'wc-flexslider', 'flexslider', 'wc-zoom', 'zoom', 'wc-single-product' ) as $handle ) {
+			foreach ( array( 'wc-photoswipe', 'photoswipe', 'wc-photoswipe-ui-default', 'photoswipe-ui-default', 'wc-flexslider', 'flexslider', 'wc-zoom', 'zoom', 'wc-single-product', 'wc-add-to-cart', 'woocommerce' ) as $handle ) {
 				wp_dequeue_script( $handle );
 			}
 			remove_action( 'wp_footer', 'woocommerce_photoswipe' );
 			return;
 		}
 		if ( function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() || ComparePage::is_comparison_page() ) ) {
-			// WindPress supplies the catalog and comparison styles.
+			// WindPress supplies the archive styles. Draft links use native navigation.
 			wp_dequeue_style( 'woocommerce-general' );
+			wp_dequeue_style( 'woocommerce-layout' );
+			wp_dequeue_style( 'woocommerce-smallscreen' );
+			wp_dequeue_script( 'wc-add-to-cart' );
+			wp_dequeue_script( 'woocommerce' );
 			return;
 		}
 		if ( ! function_exists( 'is_woocommerce' ) || is_woocommerce() || is_cart() || is_checkout() || is_account_page() || ComparePage::is_comparison_page() ) {
