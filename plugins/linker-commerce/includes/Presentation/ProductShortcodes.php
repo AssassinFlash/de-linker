@@ -2260,7 +2260,7 @@ final class ProductShortcodes {
 		$html .= '<h2 id="lk-equipment-index-heading">' . esc_html( $de ? 'Geräte und technische Unterlagen' : 'Equipment and engineering resources' ) . '</h2>';
 		$html .= self::equipment_group( $de ? 'Produktkategorien' : 'Product categories', $categories );
 		$html .= self::equipment_group( $de ? 'Marken und Kompatibilität' : 'Brands and compatibility', $brands );
-		$html .= self::equipment_group( $de ? 'Alle Modelle nach Serie' : 'Models by series', $models );
+		$html .= self::equipment_group( ( $de ? 'Referenzmodelle nach Marke' : 'Reference models by brand' ) . ' (' . count( $models ) . ')', $models );
 		$html .= self::equipment_group( $de ? 'Technische Leitfäden und Netzanschluss' : 'Engineering and grid compliance', $guides );
 		return $html . '</nav>';
 	}

@@ -122,6 +122,18 @@ test('a delayed catalogue response keeps edited numeric fields, focus and the cu
  win.close();
 });
 
+function listingUpdated(win,term) {
+ return new Promise(resolve=>{
+  const observer=new win.MutationObserver(()=>{
+   if(win.document.querySelector('[data-catalog-listing]').dataset.term===term){
+    observer.disconnect();
+    resolve();
+   }
+  });
+  observer.observe(win.document.body,{subtree:true,childList:true});
+ });
+}
+
 test('sorting submits once on the original shelf and after replacing an empty result with new search results', async () => {
  const win=fixture(),doc=win.document;
  const form=q=>`<form class="wbsort woocommerce-ordering"><input type="hidden" name="q" value="${q}"><input type="hidden" name="brand" value="saj"><select id="sort-select" name="sort"><option value="name">Name</option><option value="power-asc">Power</option></select></form>`;
@@ -132,7 +144,7 @@ test('sorting submits once on the original shelf and after replacing an empty re
  sort();
  const search=doc.querySelector('#search-box');
  for(const [q,html] of [['no-match','Empty'],['H2',form('H2')]]) {
-  const updated=new Promise(resolve=>{const observer=new win.MutationObserver(()=>{if(doc.querySelector('[data-catalog-listing]').dataset.term===q){observer.disconnect();resolve()}});observer.observe(doc.body,{subtree:true,childList:true})});
+  const updated=listingUpdated(win,q);
   win.fetch=async()=>({ok:true,text:async()=>'<aside id="sidebar-filters"></aside><div data-catalog-listing data-term="'+q+'">'+html+'</div>'});
   search.value=q;search.dispatchEvent(new win.Event('input',{bubbles:true}));await updated;
  }
@@ -147,7 +159,7 @@ test('instant search removes the equipment index and restores it after clearing 
  doc.body.insertAdjacentHTML('beforeend','<form action="https://linker.test/products/"><input id="search-box" name="q"></form><div data-catalog-listing></div>'+index+'<footer></footer>');
  const search=doc.querySelector('#search-box');
  for(const q of ['SAJ','']) {
-  const updated=new Promise(resolve=>{const observer=new win.MutationObserver(()=>{if(doc.querySelector('[data-catalog-listing]').dataset.term===q){observer.disconnect();resolve()}});observer.observe(doc.body,{subtree:true,childList:true})});
+  const updated=listingUpdated(win,q);
   win.fetch=async()=>({ok:true,text:async()=>'<aside id="sidebar-filters"></aside><div data-catalog-listing data-term="'+q+'"></div>'+(q?'':index)});
   search.value=q;search.dispatchEvent(new win.Event('input',{bubbles:true}));await updated;
   assert.equal(doc.querySelectorAll('.lk-equipment-index').length,q?0:1);

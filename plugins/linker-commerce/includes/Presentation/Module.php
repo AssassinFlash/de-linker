@@ -249,22 +249,18 @@ HTACCESS;
 			return;
 		}
 		if ( function_exists( 'is_product' ) && is_product() ) {
-			foreach ( array( 'woocommerce-general', 'woocommerce-layout', 'woocommerce-smallscreen', 'brands-styles', 'photoswipe', 'photoswipe-default-skin' ) as $handle ) {
+			$this->dequeue_woo_storefront();
+			foreach ( array( 'brands-styles', 'photoswipe', 'photoswipe-default-skin' ) as $handle ) {
 				wp_dequeue_style( $handle );
 			}
-			foreach ( array( 'wc-photoswipe', 'photoswipe', 'wc-photoswipe-ui-default', 'photoswipe-ui-default', 'wc-flexslider', 'flexslider', 'wc-zoom', 'zoom', 'wc-single-product', 'wc-add-to-cart', 'woocommerce' ) as $handle ) {
+			foreach ( array( 'wc-photoswipe', 'photoswipe', 'wc-photoswipe-ui-default', 'photoswipe-ui-default', 'wc-flexslider', 'flexslider', 'wc-zoom', 'zoom', 'wc-single-product' ) as $handle ) {
 				wp_dequeue_script( $handle );
 			}
 			remove_action( 'wp_footer', 'woocommerce_photoswipe' );
 			return;
 		}
 		if ( function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() || ComparePage::is_comparison_page() ) ) {
-			// WindPress supplies the archive styles. Draft links use native navigation.
-			wp_dequeue_style( 'woocommerce-general' );
-			wp_dequeue_style( 'woocommerce-layout' );
-			wp_dequeue_style( 'woocommerce-smallscreen' );
-			wp_dequeue_script( 'wc-add-to-cart' );
-			wp_dequeue_script( 'woocommerce' );
+			$this->dequeue_woo_storefront();
 			return;
 		}
 		if ( ! function_exists( 'is_woocommerce' ) || is_woocommerce() || is_cart() || is_checkout() || is_account_page() || ComparePage::is_comparison_page() ) {
@@ -283,11 +279,16 @@ HTACCESS;
 				}
 			}
 		}
+		// Site Kit enqueues its cart/purchase event adapter at priority 30, with Woo as a dependency.
+		wp_dequeue_script( 'googlesitekit-events-provider-woocommerce' );
+		$this->dequeue_woo_storefront();
+	}
+
+	/** These surfaces use WindPress styles and native links for draft actions. */
+	private function dequeue_woo_storefront(): void {
 		foreach ( array( 'woocommerce-layout', 'woocommerce-smallscreen', 'woocommerce-general' ) as $handle ) {
 			wp_dequeue_style( $handle );
 		}
-		// Site Kit enqueues its cart/purchase event adapter at priority 30, with Woo as a dependency.
-		wp_dequeue_script( 'googlesitekit-events-provider-woocommerce' );
 		wp_dequeue_script( 'wc-add-to-cart' );
 		wp_dequeue_script( 'woocommerce' );
 	}
