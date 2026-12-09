@@ -267,7 +267,9 @@ final class SitemapSyncTest extends TestCase {
 		self::assertSame( 1, $doc->getElementsByTagName( 'lastmod' )->length );
 		$index = '<sitemap><loc>https://example.test/product-sitemap1.xml</loc><lastmod>2026-11-25T09:00:00Z</lastmod></sitemap>';
 		self::assertSame( $index, $sync->index_xml( $index ) );
-		self::assertArrayNotHasKey( 'mod', $sync->post_entry( array( 'loc' => $entry['loc'] ), $product ) );
+		$undated = $sync->post_entry( array( 'loc' => $entry['loc'] ), $product );
+		self::assertNotNull( $undated );
+		self::assertArrayNotHasKey( 'mod', $undated );
 	}
 
 	/** Post and page twins retain their native lastmod when alternates are added. */
