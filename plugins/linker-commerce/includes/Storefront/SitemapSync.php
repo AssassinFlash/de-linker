@@ -191,8 +191,10 @@ final class SitemapSync {
 		}
 		$translations = null;
 		if ( 'product' === $post->post_type ) {
-			$modified     = max( (int) get_post_modified_time( 'U', true, $post ), self::product_template_floor_gmt() );
-			$entry['mod'] = gmdate( DATE_ATOM, $modified );
+			$modified = (int) get_post_modified_time( 'U', true, $post );
+			if ( $modified > 0 ) {
+				$entry['mod'] = gmdate( DATE_ATOM, $modified );
+			}
 			$translations = CanonicalProductFamilies::for_product( $post->ID )['leads'] ?? null;
 		}
 		$entry['linker_alternates'] = array();
@@ -216,17 +218,6 @@ final class SitemapSync {
 			}
 		}
 		return $entry;
-	}
-
-	/** Modification time of the shared presentation served on individual product pages. */
-	private static function product_template_floor_gmt(): int {
-		static $latest   = null;
-		return $latest ??= max(
-			(int) filemtime( dirname( __DIR__, 2 ) . '/content/livecanvas/single_product.html' ),
-			(int) filemtime( dirname( __DIR__, 2 ) . '/content/livecanvas/de/single_product.html' ),
-			(int) filemtime( dirname( __DIR__ ) . '/Presentation/ProductShortcodes.php' ),
-			(int) filemtime( __DIR__ . '/ProductView.php' )
-		);
 	}
 
 	/**
@@ -330,14 +321,6 @@ final class SitemapSync {
 	 * @param string $xml Native XML index.
 	 */
 	public function index_xml( string $xml ): string {
-		$xml = (string) preg_replace_callback(
-			'~(/product-sitemap[0-9]+\.xml</loc>\s*<lastmod>)([^<]+)</lastmod>~',
-			static function ( array $matches ): string {
-				$floor = self::product_template_floor_gmt();
-				return strtotime( $matches[2] ) < $floor ? $matches[1] . gmdate( DATE_ATOM, $floor ) . '</lastmod>' : $matches[0];
-			},
-			$xml
-		);
 		$xml = (string) preg_replace_callback(
 			'~/(category|product_cat|product_brand)-sitemap[0-9]+\.xml</loc>(\s*)</sitemap>~',
 			function ( array $matches ): string {

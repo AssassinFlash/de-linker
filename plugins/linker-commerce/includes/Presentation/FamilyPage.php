@@ -24,6 +24,13 @@ final class FamilyPage {
 	public readonly array $rows;
 
 	/**
+	 * All matching lead IDs before pagination, in the same order as the grid.
+	 *
+	 * @var list<int>
+	 */
+	public readonly array $leads;
+
+	/**
 	 * Total matching families.
 	 *
 	 * @var int
@@ -74,6 +81,7 @@ final class FamilyPage {
 		if ( $per_page < 1 ) {
 			throw new \InvalidArgumentException( 'A family page needs a positive page size.' );
 		}
+		$this->leads   = array_column( $rows, 'lead' );
 		$this->total   = \count( $rows );
 		$this->last    = max( 1, (int) ceil( $this->total / $per_page ) );
 		$this->current = $this->page_number( $requested );

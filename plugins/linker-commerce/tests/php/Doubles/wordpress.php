@@ -160,6 +160,7 @@ if ( ! class_exists( 'WP_Session_Tokens' ) ) {
 		public $post_excerpt = '';
 		public $post_name    = '';
 		public $post_date    = '';
+		public $post_modified_gmt = '';
 		public function __construct( $post ) {
 			foreach ( get_object_vars( $post ) as $key => $value ) {
 				$this->$key = $value;

@@ -1832,7 +1832,8 @@ final class ProductShortcodesTest extends TestCase {
 		$html                     = $picker->invoke( $shortcodes, $rows, 10 );
 		list( $visible, $drawer ) = explode( '<details', $html );
 		$this->assertSame( 5, substr_count( $visible, 'class="sf-card-pill"' ) );
-		$this->assertStringContainsString( 'href="/product/m10/" title="M10" data-linker-select-product="10" aria-current="true"', $visible );
+		$this->assertStringContainsString( '<button type="button" class="sf-card-pill" title="M10" data-linker-select-product="10" aria-current="true"', $visible );
+		$this->assertStringNotContainsString( 'href=', $html );
 		$this->assertStringContainsString( '>+6</summary>', $drawer );
 		$this->assertSame( 6, substr_count( $drawer, 'class="sf-card-pill"' ) );
 		$this->assertStringNotContainsString( 'nofollow', $html );

@@ -244,37 +244,32 @@ final class SitemapSyncTest extends TestCase {
 		}
 	}
 
-	/** A changed product page template dates older products; a later product edit wins. */
-	public function test_product_lastmod_uses_the_latest_product_or_template_time(): void {
+	/** Deploying template changes must not advance a product or the native product index. */
+	public function test_product_lastmod_uses_the_database_edit_time(): void {
 		$sync    = new SitemapSync();
 		$product = new \WP_Post(
 			(object) array(
-				'ID'        => 42,
-				'post_type' => 'product',
+				'ID'                => 42,
+				'post_type'         => 'product',
+				'post_modified_gmt' => '2026-11-20 10:00:00',
 			)
 		);
-		$root    = dirname( __DIR__, 4 );
-		$floor   = max(
-			filemtime( $root . '/content/livecanvas/single_product.html' ),
-			filemtime( $root . '/content/livecanvas/de/single_product.html' ),
-			filemtime( $root . '/includes/Presentation/ProductShortcodes.php' ),
-			filemtime( $root . '/includes/Storefront/ProductView.php' )
-		);
-		self::assertIsInt( $floor );
 		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
 		WP_Mock::userFunction( 'get_post_meta' )->with( 42, '_sku', true )->andReturn( '' );
 		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 42 )->andReturn( array() );
-		WP_Mock::userFunction( 'get_post_modified_time' )->with( 'U', true, $product )->andReturn( $floor - 60, $floor + 60 );
-		foreach ( array( $floor, $floor + 60 ) as $expected ) {
-			$entry = $sync->post_entry( array( 'loc' => 'https://example.test/product/model/' ), $product );
-			self::assertNotNull( $entry );
-			self::assertSame( gmdate( DATE_ATOM, $expected ), $entry['mod'] ?? null );
-			$row = '<url><loc>' . $entry['loc'] . '</loc><lastmod>' . $entry['mod'] . '</lastmod></url>';
-			$doc = $this->xml( $sync, $sync->entry_xml( $row, $entry ) );
-			self::assertSame( 1, $doc->getElementsByTagName( 'lastmod' )->length );
-			$index = '<sitemap><loc>https://example.test/product-sitemap1.xml</loc><lastmod>' . gmdate( DATE_ATOM, $expected === $floor ? $floor - 60 : $expected ) . '</lastmod></sitemap>';
-			self::assertStringContainsString( '<lastmod>' . $entry['mod'] . '</lastmod>', $sync->index_xml( $index ) );
-		}
+		WP_Mock::userFunction( 'get_post_modified_time' )->with( 'U', true, $product )->andReturn( strtotime( $product->post_modified_gmt . ' UTC' ), false );
+
+		$entry = $sync->post_entry( array( 'loc' => 'https://example.test/product/model/' ), $product );
+		self::assertNotNull( $entry );
+		self::assertSame( '2026-11-20T10:00:00+00:00', $entry['mod'] );
+		$row = '<url><loc>' . $entry['loc'] . '</loc><lastmod>' . $entry['mod'] . '</lastmod></url>';
+		$doc = $this->xml( $sync, $sync->entry_xml( $row, $entry ) );
+		self::assertSame( 1, $doc->getElementsByTagName( 'lastmod' )->length );
+		$index = '<sitemap><loc>https://example.test/product-sitemap1.xml</loc><lastmod>2026-11-25T09:00:00Z</lastmod></sitemap>';
+		self::assertSame( $index, $sync->index_xml( $index ) );
+		$undated = $sync->post_entry( array( 'loc' => $entry['loc'] ), $product );
+		self::assertNotNull( $undated );
+		self::assertArrayNotHasKey( 'mod', $undated );
 	}
 
 	/** Post and page twins retain their native lastmod when alternates are added. */
