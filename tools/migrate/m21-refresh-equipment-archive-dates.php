@@ -2,19 +2,28 @@
 /**
  * Refresh the two assigned equipment archive pages at the actual release time.
  *
+ * Run with WP-CLI.
+ *
  * wp eval-file m21-refresh-equipment-archive-dates.php 2026-12-11T08:15:00+00:00
  * Repeat with the same release timestamp if the command needs to be retried.
  *
  * @package Linker\Migrate
  */
 
+namespace Linker\Commerce\Migrate\M21ArchiveDates;
+
+use DateTimeImmutable;
 use Linker\Commerce\Mail\NativeTransaction;
+use RuntimeException;
+use WP_CLI;
 
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
-	return;
-}
-
-try {
+/**
+ * Refresh the two published archive pages and expire their sitemap dates.
+ *
+ * @param string[] $args Actual release time, including its offset.
+ * @throws RuntimeException When either the release, the assignments or the readback is invalid.
+ */
+function run( array $args ): void {
 	$release = DateTimeImmutable::createFromFormat( DATE_ATOM, $args[0] ?? '' );
 	if ( ! $release || 1 !== count( $args ) || $release->format( DATE_ATOM ) !== $args[0] || $release->getTimestamp() > time() ) {
 		throw new RuntimeException( 'Supply the actual release timestamp in ISO 8601 format with its UTC offset.' );
@@ -71,13 +80,19 @@ try {
 		}
 		$receipt['after'][ $id ] = $page->post_modified_gmt;
 	}
-	$size = (int) apply_filters( 'seopress_sitemaps_max_posts_per_sitemap', 1000 );
+	$size = (int) apply_filters( 'seopress_sitemaps_max_posts_per_sitemap', 1000 ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Read the existing SEOPress page size used in its transient names.
 	foreach ( array_unique( array( 1000, $size ) ) as $limit ) {
 		foreach ( array( 'product', 'page' ) as $type ) {
 			delete_transient( "seopress_sitemap_lastmod_all_{$type}_{$limit}" );
 		}
 	}
-	WP_CLI::line( wp_json_encode( $receipt ) );
-} catch ( Throwable $error ) {
-	WP_CLI::error( $error->getMessage() );
+	echo wp_json_encode( $receipt ) . "\n";
+}
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	try {
+		run( $args ?? array() );
+	} catch ( \Throwable $error ) {
+		WP_CLI::error( $error->getMessage() );
+	}
 }
