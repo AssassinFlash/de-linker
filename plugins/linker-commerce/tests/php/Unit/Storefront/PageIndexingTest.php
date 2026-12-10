@@ -29,6 +29,8 @@ final class PageIndexingTest extends TestCase {
 	/**
 	 * Both pagination query variables and both published languages are supported.
 	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
 	 * @dataProvider paged_descriptions
 	 * @param string $lang Language slug.
 	 * @param string $key Native query variable.
