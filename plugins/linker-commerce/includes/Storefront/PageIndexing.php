@@ -163,6 +163,28 @@ final class PageIndexing {
 	 * @param string $existing Existing expanded description.
 	 */
 	public function description( string $existing ): string {
+		$description = $this->base_description( $existing );
+		$paged       = max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+		if ( 1 === $paged || '' === trim( $description ) || ! ( is_home() || is_archive() || ( function_exists( 'is_shop' ) && is_shop() ) ) ) {
+			return $description;
+		}
+
+		$suffix = Materials::is_de() ? " (Seite {$paged})" : " (Page {$paged})";
+		$limit  = 165 - mb_strlen( $suffix );
+		$text   = trim( $description );
+		if ( mb_strlen( $text ) > $limit ) {
+			$excerpt = mb_substr( $text, 0, $limit - 1 );
+			$text    = rtrim( (string) preg_replace( '/\s+\S*$/u', '', $excerpt ) ) . '…';
+		}
+		return $text . $suffix;
+	}
+
+	/**
+	 * Select the authored or generated description before adding pagination.
+	 *
+	 * @param string $existing Existing expanded description.
+	 */
+	private function base_description( string $existing ): string {
 		$term = get_queried_object();
 		if ( $term instanceof \WP_Post ) {
 			$copy = self::guide_copy( $term );

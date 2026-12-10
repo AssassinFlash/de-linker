@@ -28,6 +28,7 @@ final class PageIndexing {
 		add_filter( 'seopress_titles_robots_attrs', array( $this, 'seopress_robots' ) );
 		add_filter( 'pll_rel_hreflang_attributes', array( $this, 'alternates' ), 50 );
 		add_filter( 'seopress_titles_desc', array( $this, 'description' ), 50 );
+		add_filter( 'wp_headers', array( $this, 'headers' ) );
 		add_filter( 'wp_robots', array( $this, 'robots' ) );
 		add_filter( 'seopress_sitemaps_single_url', array( $this, 'drop_from_sitemap' ), 10, 2 );
 	}
@@ -78,6 +79,19 @@ final class PageIndexing {
 			$robots['noindex'] = true;
 		}
 		return $robots;
+	}
+
+	/**
+	 * Send the workspace indexing policy with the HTTP response.
+	 *
+	 * @param array<string,string|false> $headers Existing response headers.
+	 * @return array<string,string|false>
+	 */
+	public function headers( array $headers ): array {
+		if ( $this->request_is_workspace() ) {
+			$headers['X-Robots-Tag'] = 'noindex, follow';
+		}
+		return $headers;
 	}
 
 	/**

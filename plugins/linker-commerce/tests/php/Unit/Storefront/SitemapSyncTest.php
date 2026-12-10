@@ -324,6 +324,7 @@ final class SitemapSyncTest extends TestCase {
 		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_shop_page_id' )->andReturn( 12 );
 		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 12 )->andReturn( $ids );
 		WP_Mock::userFunction( 'get_post' )->andReturnUsing( static fn( $id ) => new \WP_Post( (object) array( 'ID' => $id ) ) );
+		WP_Mock::userFunction( 'get_post_modified_time' )->andReturnUsing( static fn( $format, $gmt, $post ) => strtotime( 12 === $post->ID ? '2026-12-11 06:15:00 UTC' : '2026-10-01 12:00:00 UTC' ) );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $post ) => $links[ 12 === $post->ID ? 'en' : 'de' ] );
 		WP_Mock::userFunction( 'esc_url', array( 'return_arg' => 0 ) );
 		WP_Mock::userFunction( 'get_post_meta' )->andReturn( '' );
@@ -332,7 +333,8 @@ final class SitemapSyncTest extends TestCase {
 			$url = $doc->getElementsByTagName( 'url' )->item( 0 );
 			self::assertNotNull( $url );
 			$this->assert_links( $url, $links );
-			$this->assert_date( $url, $lang );
+			$this->assertSame( 1, $url->getElementsByTagName( 'lastmod' )->length );
+			$this->assertSame( 'en' === $lang ? '2026-12-11T06:15:00+00:00' : '2026-11-25T12:00:00+00:00', $url->getElementsByTagName( 'lastmod' )->item( 0 )?->textContent );
 		}
 	}
 

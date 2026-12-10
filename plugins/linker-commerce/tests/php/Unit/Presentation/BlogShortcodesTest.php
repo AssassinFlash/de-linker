@@ -276,16 +276,15 @@ final class BlogShortcodesTest extends TestCase {
 		$this->assertStringNotContainsString( 'btn-outline-dark', $html );
 		$this->assertStringNotContainsString( 'd-lg-inline', $html );
 		$this->assertStringContainsString( 'title="Share on LinkedIn"', $html );
-		$this->assertSame( 5, substr_count( $html, 'rel="nofollow noopener noreferrer"' ) );
+		$this->assertSame( 5, substr_count( $html, 'rel="noopener noreferrer"' ) );
 		$this->assertLessThan( strpos( $html, 'www.facebook.com' ), strpos( $html, 'www.linkedin.com/sharing/share-offsite/?url=' ) );
 		$this->assertStringContainsString( 'telegram.me/share/url?url=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F&text=Ein%20Beitrag', $html );
-		$this->assertStringContainsString( '&via=chester_linker', $html );
 		$this->assertStringContainsString( 'title="Share on Facebook" aria-label="Share on Facebook"', $html );
 		$this->assertStringContainsString( 'title="Share on WhatsApp" aria-label="Share on WhatsApp"', $html );
 		$this->assertStringContainsString( 'title="Share on Telegram" aria-label="Share on Telegram"', $html );
-		$this->assertStringContainsString( 'title="Share on Twitter" aria-label="Share on Twitter"', $html );
+		$this->assertStringContainsString( 'title="Share on X" aria-label="Share on X"', $html );
 		$this->assertStringContainsString( 'https://www.facebook.com/sharer.php?u=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F', $html );
-		$this->assertStringContainsString( 'https://twitter.com/share?url=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F&text=Ein%20Beitrag', $html );
+		$this->assertStringContainsString( 'https://x.com/intent/post?url=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F&text=Ein%20Beitrag', $html );
 		// The unit process renders the English source; the German sentence the
 		// instance prints is the catalog's (the coverage gate holds it).
 		$catalog = (string) file_get_contents( \dirname( __DIR__, 4 ) . '/languages/linker-commerce-de_DE_formal.po' );

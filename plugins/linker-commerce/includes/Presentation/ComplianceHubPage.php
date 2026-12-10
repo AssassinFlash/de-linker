@@ -237,7 +237,7 @@ final class ComplianceHubPage {
 		foreach ( $hub['models'] as $model ) {
 			$html .= '<article>';
 			if ( '' !== $model['thumb_url'] ) {
-				$html .= '<div class="lk-ch-photo"><img src="' . esc_url( $model['thumb_url'] ) . '" alt="" width="80" height="80" loading="lazy" decoding="async"></div>';
+				$html .= '<div class="lk-ch-photo"><img src="' . esc_url( $model['thumb_url'] ) . '" alt="' . esc_attr( trim( $model['brand'] . ' ' . $model['model'] ) ) . '" width="80" height="80" loading="lazy" decoding="async"></div>';
 			}
 			$html .= '<div><small>' . esc_html( $model['brand'] ) . '</small> <a class="lk-model-card-link" href="' . esc_url( $model['url'] ) . '">' . esc_html( $model['model'] ) . '</a>';
 			if ( '' !== $model['rating'] ) {

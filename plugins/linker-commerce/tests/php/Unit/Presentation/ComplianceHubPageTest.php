@@ -141,6 +141,7 @@ final class ComplianceHubPageTest extends TestCase {
 		$doc->loadHTML( '<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR | LIBXML_NOWARNING );
 		$xp     = new \DOMXPath( $doc );
 		$button = $xp->evaluate( 'string(//*[@class="lk-ch-models"]//article//button/@data-linker-direct-inquiry)' );
+		$this->assertSame( 'GoodWe GW29.999K-ETA-G20', $xp->evaluate( 'string(//*[@class="lk-ch-photo"]/img/@alt)' ) );
 		$this->assertSame( $context, json_decode( $button, true ) );
 		$this->assertSame( 0.0, $xp->evaluate( 'count(//*[@class="lk-ch-models"]//a//button)' ) );
 		$this->assertSame( '/media/eta.webp', $xp->evaluate( 'string(//table//th[@scope="row"]//img[@width="40" and @alt="" and @loading="lazy" and @decoding="async"]/@src)' ) );
