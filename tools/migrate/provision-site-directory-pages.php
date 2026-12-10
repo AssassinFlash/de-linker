@@ -24,7 +24,10 @@ $linker_commerce_directory_editions = array(
 
 $linker_commerce_directory_receipt = NativeTransaction::run(
 	static function () use ( $linker_commerce_directory_editions ): array {
-		$ids     = array();
+		$ids     = array(
+			'en' => 0,
+			'de' => 0,
+		);
 		$changed = array();
 		foreach ( $linker_commerce_directory_editions as $lang => list( $slug, $title, $description ) ) {
 			$page = get_page_by_path( $slug, OBJECT, array( 'page' ) );
@@ -85,4 +88,4 @@ $linker_commerce_directory_receipt = NativeTransaction::run(
 		);
 	}
 );
-WP_CLI::line( wp_json_encode( $linker_commerce_directory_receipt, JSON_THROW_ON_ERROR ) );
+echo wp_json_encode( $linker_commerce_directory_receipt, JSON_THROW_ON_ERROR ) . "\n";
