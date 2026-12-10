@@ -12,6 +12,11 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 	return;
 }
 
+// Polylang stores translation pairs as terms. Keep this CLI run's cache refresh URL-specific.
+foreach ( array( 'create_term', 'edit_terms', 'delete_term' ) as $linker_commerce_term_hook ) {
+	remove_action( $linker_commerce_term_hook, 'LiteSpeed\Purge::purge_all' );
+}
+
 $linker_commerce_directory_editions = array(
 	'en' => array( 'sitemap', 'Site Directory', 'Complete directory of European solar-plus-storage solutions, EU grid connection guides, compatibility matrices, all 34 equipment series and technical guides.' ),
 	'de' => array( 'seitenverzeichnis', 'Seitenverzeichnis', 'Vollständiges Seitenverzeichnis aller Systemlösungen, EU-Netzanschluss-Leitfäden, Kompatibilitätslisten, 34 Referenz-Geräteserien und Praxisleitfäden.' ),
