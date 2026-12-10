@@ -166,6 +166,8 @@ final class WindPressPageStylesTest extends TestCase {
 			'custom showcase'          => array( '', '<section id="configurator-showcase">', '', array(), array( 'home-configurator.css' ) ),
 
 			'product category'         => array( 'is_product_taxonomy', '', '', array( 'model-links.css', 'products-mounts.css', 'products.css', 'storefront.css' ), array() ),
+			'site directory shortcode' => array( '', '[linker_site_directory]', '', array(), array( 'site-directory.css' ) ),
+			'rendered site directory'  => array( '', '', '<div id="linker-site-directory">', array(), array( 'site-directory.css' ) ),
 			'expert profile'           => array( '', '[linker_expert_profile]', '', array(), array( 'expert-profile.css' ) ),
 			'compliance hub'           => array( '', '[linker_eu_grid_compliance_hub topic="zerez-id-nelev-4"]', '', array(), array( 'compliance-hub.css' ) ),
 			'matrix body'              => array( '', '[linker_compatibility_matrix]', '', array( 'compatibility-matrix.css', 'model-links.css' ), array() ),

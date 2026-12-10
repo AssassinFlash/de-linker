@@ -60,6 +60,7 @@ final class LivingProofGuidesTest extends TestCase {
 		);
 		$cover = new WP_Post( (object) array( 'ID' => 92 ) );
 		WP_Mock::expectAction( 'litespeed_tag_add', 'PT.post' );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
 		WP_Mock::userFunction( 'shortcode_atts' )->andReturnUsing( 'array_replace' );
 		WP_Mock::userFunction( 'sanitize_hex_color' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
@@ -93,6 +94,7 @@ final class LivingProofGuidesTest extends TestCase {
 			6885  => 552,
 		);
 		WP_Mock::expectAction( 'litespeed_tag_add', 'PT.post' );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
 		WP_Mock::userFunction( 'shortcode_atts' )->andReturnUsing( 'array_replace' );
 		WP_Mock::userFunction( 'sanitize_hex_color' )->andReturn( '#ffffff' );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'de' );
