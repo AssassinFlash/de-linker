@@ -164,7 +164,7 @@ final class LivingProofGuides {
 	 *
 	 * @param WP_Post $post Published guide in the requested language.
 	 * @param string  $lang Reader's edition.
-	 * @return array{title:string,summary:string,category:string,reading:string}
+	 * @return array{title:string,summary:string,category:string,reading:string,cover?:string}
 	 */
 	private static function caption( WP_Post $post, string $lang ): array {
 		static $captions = null;
@@ -216,10 +216,16 @@ final class LivingProofGuides {
 	 */
 	private static function card( WP_Post $post, string $lang, bool $featured ): string {
 		$caption = self::caption( $post, $lang );
-		$image   = wp_get_attachment_image_url( (int) get_post_thumbnail_id( $post ), 'large' );
+		$id      = isset( $caption['cover'] )
+			? (int) ( get_page_by_path( $caption['cover'], OBJECT, 'attachment' )->ID ?? 0 )
+			: (int) get_post_thumbnail_id( $post );
+		$image   = wp_get_attachment_image_url( $id, 'large' );
 		$html    = '<article class="lp-guide-card' . ( $featured ? ' lp-guide-hero' : '' ) . '"><div class="lp-guide-cover">';
-		$html   .= '<img src="' . esc_url( (string) $image ) . '" alt="' . esc_attr( $caption['title'] ) . '" loading="lazy" decoding="async"></div><div class="lp-guide-body">';
-		$meta    = esc_html( $caption['category'] );
+		if ( $image ) {
+			$html .= '<img src="' . esc_url( $image ) . '" alt="' . esc_attr( $caption['title'] ) . '" loading="lazy" decoding="async">';
+		}
+		$html .= '</div><div class="lp-guide-body">';
+		$meta  = esc_html( $caption['category'] );
 		if ( $featured ) {
 			$meta = '<span class="lp-desktop-only">' . $meta . '</span><span class="lp-mobile-only" aria-hidden="true">' . ( 'de' === $lang ? 'EMPFOHLEN' : 'FEATURED GUIDE' ) . '</span>';
 		}

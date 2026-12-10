@@ -1,12 +1,14 @@
 {
   "best-solar-inverter-europe": {
     "en": {
+      "cover": "goodwe-hybrid-inverter-and-twin-lynx-battery-stacks-exterior-brick-wall",
       "title": "Best Solar Inverters in Europe (2026): 7 Leading Brands Tested & Compared",
       "summary": "Compare inverters from 3 to 125 kW using HTW Berlin lab results, battery compatibility and German grid connection requirements.",
       "category": "System Design",
       "reading": "35 min read"
     },
     "de": {
+      "cover": "goodwe-hybrid-inverter-and-twin-lynx-battery-stacks-exterior-brick-wall",
       "title": "Bester Solarwechselrichter in Europa (2026): 7 führende Marken im Test & Vergleich",
       "summary": "Vergleichen Sie Wechselrichter von 3 bis 125 kW anhand von Labordaten der HTW Berlin, Speicherkompatibilität und deutschen Netzanschlussregeln.",
       "category": "Systemauslegung",
