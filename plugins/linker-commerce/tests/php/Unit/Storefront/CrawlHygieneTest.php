@@ -32,6 +32,9 @@ final class CrawlHygieneTest extends TestCase {
 		WP_Mock::userFunction( 'is_post_type_archive' )->with( 'product' )->andReturn( 'archive' === $kind );
 		WP_Mock::userFunction( 'is_tax' )->with( array( 'product_cat', 'product_brand' ) )->andReturn( 'term' === $kind );
 		WP_Mock::userFunction( 'is_singular' )->with( 'product' )->andReturn( 'single' === $kind );
+		foreach ( array( 'product_cat', 'product_brand', 'product' ) as $name ) {
+			WP_Mock::userFunction( 'get_query_var' )->with( $name, '' )->andReturn( $kind === 'removed-' . $name ? 'previous-model' : '' );
+		}
 		$policy = new CrawlHygiene();
 		if ( in_array( $kind, array( 'none', 'blog', 'archive' ), true ) ) {
 			self::assertSame( 'none' !== $kind ? array( 'X-Robots-Tag' => 'noindex, follow' ) : array(), $policy->headers( array() ) );
@@ -49,7 +52,7 @@ final class CrawlHygieneTest extends TestCase {
 	 * @return list<array{string}>
 	 */
 	public function feed_requests(): array {
-		return array( array( 'none' ), array( 'blog' ), array( 'comments' ), array( 'archive' ), array( 'term' ), array( 'single' ) );
+		return array( array( 'none' ), array( 'blog' ), array( 'comments' ), array( 'archive' ), array( 'term' ), array( 'single' ), array( 'removed-product_cat' ), array( 'removed-product_brand' ), array( 'removed-product' ) );
 	}
 
 	/** Keep retired root searches reachable while both groups skip dynamic archive URLs. */
@@ -328,6 +331,9 @@ final class CrawlHygieneTest extends TestCase {
 		WP_Mock::userFunction( 'is_post_type_archive' )->andReturn( 'equipment' === $scope );
 		foreach ( array( 'is_tax', 'is_singular', 'is_404', 'is_search', 'is_tag', 'is_author', 'is_date' ) as $fn ) {
 			WP_Mock::userFunction( $fn )->andReturn( false );
+		}
+		foreach ( array( 'product_cat', 'product_brand', 'product' ) as $name ) {
+			WP_Mock::userFunction( 'get_query_var' )->with( $name, '' )->andReturn( '' );
 		}
 		WP_Mock::userFunction( 'get_query_var' )->with( 'feed', '' )->andReturn( $feed );
 		WP_Mock::userFunction( 'pll_current_language' )->with( 'slug' )->andReturn( $lang );

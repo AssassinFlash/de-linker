@@ -357,7 +357,9 @@ final class CrawlHygiene {
 
 	/** Whether this request is for a retired commerce or comments feed. */
 	private function retired_feed(): bool {
-		return is_feed() && ( is_comment_feed() || is_tax( array( 'product_cat', 'product_brand' ) ) || is_singular( 'product' ) );
+		// A removed term still matches its feed rewrite but has no queried object for is_tax().
+		return is_feed() && ( is_comment_feed() || is_tax( array( 'product_cat', 'product_brand' ) ) || is_singular( 'product' )
+			|| get_query_var( 'product_cat', '' ) || get_query_var( 'product_brand', '' ) || get_query_var( 'product', '' ) );
 	}
 
 	/**
