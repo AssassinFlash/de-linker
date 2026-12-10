@@ -295,8 +295,12 @@ final class BlogShortcodes {
 		$html     = '<div class="lc-sharing-buttons ' . esc_attr( (string) $attributes['class'] ) . '">';
 		foreach ( $networks as $network => list( $label, $href ) ) {
 			/* translators: %s: social network name. */
-			$text  = sprintf( __( 'Share on %s', 'linker-commerce' ), $label );
-			$html .= '<a href="' . esc_url( $href ) . '" target="_blank" rel="noopener noreferrer" title="' . esc_attr( $text ) . '" aria-label="' . esc_attr( $text ) . '">' . $this->share_icon( $network ) . '</a>';
+			$text = sprintf( __( 'Share on %s', 'linker-commerce' ), $label );
+			if ( 'x' === $network ) {
+				$html .= '<a href="' . esc_url( $href ) . '" target="_blank" rel="noopener noreferrer" title="' . esc_attr( $text ) . '" aria-label="' . esc_attr( $text ) . '">' . $this->share_icon( $network ) . '</a>';
+				continue;
+			}
+			$html .= '<a href="' . esc_url( $href ) . '" target="_blank" rel="nofollow noopener noreferrer" title="' . esc_attr( $text ) . '" aria-label="' . esc_attr( $text ) . '">' . $this->share_icon( $network ) . '</a>';
 		}
 		return $html . '</div>';
 	}

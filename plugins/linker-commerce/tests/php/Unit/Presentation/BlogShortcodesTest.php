@@ -276,7 +276,8 @@ final class BlogShortcodesTest extends TestCase {
 		$this->assertStringNotContainsString( 'btn-outline-dark', $html );
 		$this->assertStringNotContainsString( 'd-lg-inline', $html );
 		$this->assertStringContainsString( 'title="Share on LinkedIn"', $html );
-		$this->assertSame( 5, substr_count( $html, 'rel="noopener noreferrer"' ) );
+		$this->assertSame( 1, substr_count( $html, 'rel="noopener noreferrer"' ) );
+		$this->assertStringContainsString( 'rel="noopener noreferrer" title="Share on X"', $html );
 		$this->assertLessThan( strpos( $html, 'www.facebook.com' ), strpos( $html, 'www.linkedin.com/sharing/share-offsite/?url=' ) );
 		$this->assertStringContainsString( 'telegram.me/share/url?url=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F&text=Ein%20Beitrag', $html );
 		$this->assertStringContainsString( 'title="Share on Facebook" aria-label="Share on Facebook"', $html );
