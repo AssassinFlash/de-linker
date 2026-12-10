@@ -162,7 +162,9 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'self_link', array( $crawl, 'feed_self_link' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'rss2_head', array( $crawl, 'rss2_hub' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'atom_head', array( $crawl, 'atom_hub' ) ); // @phpstan-ignore argument.type
-		WP_Mock::expectActionAdded( 'publish_product', array( $crawl, 'queue_product' ) ); // @phpstan-ignore argument.type
+		foreach ( array( 'publish_product', 'woocommerce_new_product', 'woocommerce_update_product' ) as $hook ) {
+			WP_Mock::expectActionAdded( $hook, array( $crawl, 'queue_product' ) ); // @phpstan-ignore argument.type
+		}
 		WP_Mock::expectActionAdded( 'shutdown', array( $crawl, 'ping_changed_products' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'publish_post', array( $crawl, 'ping_websub' ), 20, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'wp_headers', array( $crawl, 'headers' ) ); // @phpstan-ignore argument.type

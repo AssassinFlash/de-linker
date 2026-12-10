@@ -429,10 +429,14 @@ final class CrawlHygieneTest extends TestCase {
 		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'de', 'en' );
 		$policy = new CrawlHygiene();
-		foreach ( array( $available ? array( 107 ) : array( 0 ), $available ? array( 7, 10 ) : array( 0 ) ) as $ids ) {
+		foreach ( array(
+			'atom' => $available ? array( 107 ) : array( 0 ),
+			'rss2' => $available ? array( 7, 10 ) : array( 0 ),
+		) as $format => $ids ) {
 			$query = Mockery::mock( \WP_Query::class );
 			$query->allows( 'is_main_query' )->andReturn( true );
-			$query->allows( 'is_feed' )->andReturn( true );
+			$query->allows( 'is_feed' )->withNoArgs()->andReturn( true );
+			$query->allows( 'is_feed' )->with( 'atom' )->andReturn( 'atom' === $format );
 			$query->allows( 'is_post_type_archive' )->with( 'product' )->andReturn( true );
 			foreach ( array(
 				'post__in'      => $ids,
@@ -447,6 +451,10 @@ final class CrawlHygieneTest extends TestCase {
 			WP_Mock::expectFilterAdded( 'pre_option_rss_use_excerpt', '__return_true' );
 			WP_Mock::expectFilterAdded( 'the_excerpt_rss', 'get_the_title_rss', 20, 0 );
 			WP_Mock::expectFilterAdded( 'the_guid', 'get_the_permalink', 20, 0 );
+			WP_Mock::expectFilterAdded( 'pre_get_lastpostmodified', array( $policy, 'equipment_feed_modified' ), 10, 3 );
+			if ( 'atom' === $format ) {
+				WP_Mock::expectFilterAdded( 'bloginfo_url', array( $policy, 'equipment_atom_id' ), 20, 2 );
+			}
 			$policy->product_feed( $query );
 		}
 		$this->assertConditionsMet();
@@ -459,6 +467,39 @@ final class CrawlHygieneTest extends TestCase {
 	 */
 	public static function equipment_feed_availability(): array {
 		return array( array( true ), array( false ) );
+	}
+
+	/** Equipment Atom IDs differ from the journal and from the single-model identities. */
+	public function test_equipment_atom_has_its_own_identity_in_each_language(): void {
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'de', 'en' );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
+		WP_Mock::passthruFunction( 'esc_url' );
+		$policy = new CrawlHygiene();
+		self::assertSame( 'https://linker.test/de/produkte/feed/atom/', $policy->equipment_atom_id( 'https://linker.test/de/feed/atom/', 'atom_url' ) );
+		self::assertSame( 'https://linker.test/products/feed/atom/', $policy->equipment_atom_id( 'https://linker.test/feed/atom/', 'atom_url' ) );
+		self::assertSame( 'https://linker.test/', $policy->equipment_atom_id( 'https://linker.test/', 'url' ) );
+	}
+
+	/** A model updated by Woo can have a fresher date than the cached site-wide validator. */
+	public function test_conditional_feed_reads_the_current_representatives(): void {
+		global $wp_query;
+		$original = $wp_query;
+		try {
+			$policy   = new CrawlHygiene();
+			$cached   = '2026-11-25 10:00:00';
+			$updated  = '2026-11-27 19:43:02';
+			$wp_query = (object) array( 'posts' => array() );
+			self::assertFalse( $policy->equipment_feed_modified( false, 'GMT', 'any' ) );
+			$wp_query->posts = array(
+				(object) array( 'post_modified_gmt' => $cached ),
+				(object) array( 'post_modified_gmt' => $updated ),
+			);
+			self::assertSame( $updated, $policy->equipment_feed_modified( $cached, 'GMT', 'any' ) );
+			self::assertSame( $cached, $policy->equipment_feed_modified( $cached, 'blog', 'any' ) );
+			self::assertSame( $cached, $policy->equipment_feed_modified( $cached, 'GMT', 'post' ) );
+		} finally {
+			$wp_query = $original;
+		}
 	}
 
 	/** Final SKU, visibility and language decide which published models notify the hub. */

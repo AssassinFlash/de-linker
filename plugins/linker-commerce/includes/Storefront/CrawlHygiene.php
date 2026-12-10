@@ -47,6 +47,8 @@ final class CrawlHygiene {
 		add_action( 'atom_head', array( $this, 'atom_hub' ) );
 		add_action( 'publish_post', array( $this, 'ping_websub' ), 20, 2 );
 		add_action( 'publish_product', array( $this, 'queue_product' ) );
+		add_action( 'woocommerce_new_product', array( $this, 'queue_product' ) );
+		add_action( 'woocommerce_update_product', array( $this, 'queue_product' ) );
 		add_action( 'shutdown', array( $this, 'ping_changed_products' ) );
 	}
 
@@ -385,6 +387,38 @@ final class CrawlHygiene {
 		add_filter( 'pre_option_rss_use_excerpt', '__return_true' );
 		add_filter( 'the_excerpt_rss', 'get_the_title_rss', 20, 0 );
 		add_filter( 'the_guid', 'get_the_permalink', 20, 0 );
+		add_filter( 'pre_get_lastpostmodified', array( $this, 'equipment_feed_modified' ), 10, 3 );
+		if ( $query->is_feed( 'atom' ) ) {
+			add_filter( 'bloginfo_url', array( $this, 'equipment_atom_id' ), 20, 2 );
+		}
+	}
+
+	/**
+	 * Core derives its conditional GET validators before wp_headers runs.
+	 * Woo metadata saves refresh the model date without a WP status transition.
+	 *
+	 * @param string|false $previous Earlier native date override.
+	 * @param string       $timezone Requested clock.
+	 * @param string       $post_type Requested scope.
+	 * @return string|false
+	 */
+	public function equipment_feed_modified( string|false $previous, string $timezone, string $post_type ): string|false {
+		if ( 'GMT' !== $timezone || 'any' !== $post_type ) {
+			return $previous;
+		}
+		global $wp_query;
+		$dates = array_column( $wp_query->posts ?? array(), 'post_modified_gmt' );
+		return $dates ? max( $dates ) : $previous;
+	}
+
+	/**
+	 * The native Atom template uses bloginfo for the identity of the feed itself.
+	 *
+	 * @param string $url Native URL.
+	 * @param string $show Requested site information.
+	 */
+	public function equipment_atom_id( string $url, string $show ): string {
+		return 'atom_url' === $show ? esc_url( self::feed_url( $this->feed_language(), true ) . 'atom/' ) : $url;
 	}
 
 	/** Whether this request is a bilingual journal or equipment RSS2/Atom main feed. */
