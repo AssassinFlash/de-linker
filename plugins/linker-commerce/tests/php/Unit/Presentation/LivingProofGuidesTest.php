@@ -49,6 +49,33 @@ final class LivingProofGuidesTest extends TestCase {
 		self::assertFalse( LivingProofGuides::is_clean_engineering_guide( $local ) );
 	}
 
+	/** The guide card displays its selected installation photo. */
+	public function test_inverter_guide_uses_its_project_photo(): void {
+		$this->plain_text();
+		$guide = new WP_Post(
+			(object) array(
+				'ID'        => 91,
+				'post_name' => 'best-solar-inverter-europe',
+			)
+		);
+		$cover = new WP_Post( (object) array( 'ID' => 92 ) );
+		WP_Mock::expectAction( 'litespeed_tag_add', 'PT.post' );
+		WP_Mock::userFunction( 'shortcode_atts' )->andReturnUsing( 'array_replace' );
+		WP_Mock::userFunction( 'sanitize_hex_color' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'get_terms' )->andReturn( array( 1 ) );
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array( $guide ) );
+		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( $guide )->andReturn( 93 );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 93, '_wp_attached_file', true )->andReturn( 'guide.webp' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 93, '_wp_attachment_image_alt', true )->andReturn( '' );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null )->byDefault();
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'goodwe-hybrid-inverter-and-twin-lynx-battery-stacks-exterior-brick-wall', OBJECT, 'attachment' )->andReturn( $cover );
+		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->with( 92, 'large' )->andReturn( '/installation.webp' );
+		WP_Mock::userFunction( 'get_permalink' )->with( $guide )->andReturn( '/guide/' );
+		self::assertStringContainsString( 'src="/installation.webp"', LivingProofGuides::render( array( 'scene' => 'home' ) ) );
+	}
+
 	/** The latest German guide leads, followed by its scene's distinct curated editions. */
 	public function test_new_post_leads_and_markdown_links_only_the_heading(): void {
 		$this->plain_text();

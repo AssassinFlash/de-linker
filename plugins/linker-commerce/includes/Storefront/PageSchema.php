@@ -12,6 +12,7 @@ namespace Linker\Commerce\Storefront;
 use Linker\Commerce\Presentation\BlogShortcodes;
 use Linker\Commerce\Presentation\CompatibilityMatrixPage;
 use Linker\Commerce\Presentation\ContactChannels;
+use Linker\Commerce\Presentation\LivingProofGuides;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\OpenDatasetRegistry;
@@ -472,6 +473,10 @@ final class PageSchema {
 			);
 			return;
 		}
+		if ( is_front_page() ) {
+			$this->front_page( $post instanceof WP_Post ? $post : null );
+			return;
+		}
 		if ( ! $post instanceof WP_Post ) {
 			return;
 		}
@@ -804,6 +809,102 @@ final class PageSchema {
 		if ( $trail ) {
 			$this->print_trail( $trail, $url );
 		}
+	}
+
+	/**
+	 * Describe the services and resources visitors can see on this homepage.
+	 *
+	 * @param WP_Post|null $post Localized front page.
+	 */
+	private function front_page( ?WP_Post $post ): void {
+		$de           = self::is_german();
+		$lang         = $de ? 'de' : 'en';
+		$home         = PageUrls::home();
+		$name         = null !== $post ? trim( wp_strip_all_tags( html_entity_decode( get_the_title( $post ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) ) : '';
+		$description  = null !== $post ? trim( (string) get_post_meta( $post->ID, '_seopress_titles_desc', true ) ) : '';
+		$organization = array( '@id' => self::organization_id() );
+		$items        = $this->front_page_items( $lang, $home );
+		$page         = array(
+			'@type'       => 'WebPage',
+			'@id'         => $home . '#webpage',
+			'url'         => $home,
+			'name'        => '' !== $name ? $name : 'Linker Technology GmbH',
+			'description' => '' !== $description ? $description : self::site_description(),
+			'inLanguage'  => $lang,
+			'isPartOf'    => array( '@id' => $home . '#website' ),
+			'about'       => $organization,
+			'publisher'   => $organization,
+			'mainEntity'  => array( '@id' => $home . '#service' ),
+		);
+		if ( $items ) {
+			$page['mentions'] = array( '@id' => $home . '#featured-resources' );
+		}
+		$this->print_node( $page );
+		$this->print_node(
+			array(
+				'@type'       => 'Service',
+				'@id'         => $home . '#service',
+				'name'        => $de
+					? 'PV- und Batteriespeichersysteme, Kompatibilitätsprüfung und Projektunterstützung'
+					: 'Solar and Battery Energy Storage Supply, Compatibility Verification and Technical Support',
+				'url'         => $home,
+				'description' => self::site_description(),
+				'provider'    => $organization,
+				'areaServed'  => array( 'DE', 'AT', 'CH', 'EU' ),
+				'serviceType' => $de
+					? 'Photovoltaik- und Batteriespeichersysteme für Wohngebäude, Gewerbe und Industrie'
+					: 'Residential, Commercial and Industrial Solar and Battery Energy Storage Systems',
+			)
+		);
+		if ( $items ) {
+			$this->print_node(
+				array(
+					'@type'           => 'ItemList',
+					'@id'             => $home . '#featured-resources',
+					'name'            => $de ? 'Speicherlösungen, Netzkonformität und Praxisleitfäden' : 'Energy Storage Solutions, Grid Compliance and Engineering Guides',
+					'numberOfItems'   => count( $items ),
+					'itemListElement' => $items,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Resolved solution, engineering and spotlight links in their displayed sequence.
+	 *
+	 * @param string $lang Homepage edition.
+	 * @param string $home Homepage URL.
+	 * @return list<array{'@type':string,position:int,name:string,url:string}>
+	 */
+	private function front_page_items( string $lang, string $home ): array {
+		$de    = 'de' === $lang;
+		$hubs  = array(
+			'solution/residential-storage'   => $de ? 'Heimspeichersysteme' : 'Residential Storage Systems',
+			'solution/commercial-storage'    => $de ? 'Gewerbe- und Industriespeicher (30 kW – 5 MWh)' : 'Commercial and Industrial Energy Storage (30 kW – 5 MWh)',
+			'solution/utility-storage'       => $de ? 'Großspeichersysteme' : 'Utility-Scale Battery Energy Storage Systems',
+			'inverter-battery-compatibility' => $de ? 'Wechselrichter-Speicher-Kompatibilitätsmatrix' : 'Inverter-Battery Compatibility Matrix',
+			'eu-grid-compliance'             => $de ? 'EU-Netzkonformität (VDE-AR-N 4105 / 4110, ZEREZ, EnWG § 14a)' : 'EU Grid Compliance (VDE-AR-N 4105 / 4110, ZEREZ, EnWG § 14a)',
+		);
+		$links = array();
+		foreach ( $hubs as $slug => $name ) {
+			$links[] = array(
+				'name' => $name,
+				'url'  => PageUrls::translated( $slug, $lang ),
+			);
+		}
+		$items = array();
+		foreach ( array_merge( $links, LivingProofGuides::spotlight_items( 'home', $lang ) ) as $link ) {
+			$url = $link['url'];
+			if ( '' !== $url && $home !== $url && ! isset( $items[ $url ] ) ) {
+				$items[ $url ] = array(
+					'@type'    => 'ListItem',
+					'position' => count( $items ) + 1,
+					'name'     => $link['name'],
+					'url'      => $url,
+				);
+			}
+		}
+		return array_values( $items );
 	}
 
 	/**

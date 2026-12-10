@@ -23,6 +23,9 @@ use Linker\Tools\Planner\Application;
 final class AgentMarkdown {
 	public const B2B_DISCOVERY_DESCRIPTION = 'European B2B commercial and industrial battery energy storage systems (30 kW – 5 MWh), inverter-battery compatibility, and VDE-AR-N 4105 / 4110 grid compliance reference — Linker Technology GmbH';
 	public const PUBLIC_MCP_ENDPOINT       = 'https://eu-bess-grid-mcp.srchesterjohn.workers.dev/mcp';
+	public const PUBLIC_MCP_NAME           = 'io.github.Linker-Technology-GmbH/eu-bess-grid-mcp';
+	public const PUBLIC_MCP_TITLE          = 'EU C&I BESS Grid Compliance & Datasheet Reference';
+	public const PUBLIC_MCP_VERSION        = '1.1.0';
 
 	/**
 	 * Register SEOPress PRO representations and their discovery headers.
@@ -528,7 +531,7 @@ final class AgentMarkdown {
 	}
 
 	/**
-	 * Serve the reservation policy, agent manifest and API linkset.
+	 * Serve the reservation policy, agent manifest, MCP server card and API linkset.
 	 *
 	 * @param bool $parse Whether WordPress should continue parsing the request.
 	 */
@@ -555,6 +558,10 @@ final class AgentMarkdown {
 			'.well-known/ard.json' => array(
 				'content_type' => 'application/json; charset=utf-8',
 				'payload'      => $this->ard_payload(),
+			),
+			'.well-known/mcp/server-card.json' => array(
+				'content_type' => 'application/json; charset=utf-8',
+				'payload'      => $this->mcp_server_card_payload(),
 			),
 			'.well-known/api-catalog' => array(
 				'content_type' => 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"; charset=utf-8',
@@ -641,7 +648,7 @@ final class AgentMarkdown {
 					'identifier'            => 'urn:air:de-linker.com:mcp/server-card',
 					'displayName'           => 'Linker MCP Server Card',
 					'type'                  => 'application/mcp-server-card+json',
-					'url'                   => $root . '.well-known/mcp.json',
+					'url'                   => $root . '.well-known/mcp/server-card.json',
 					'description'           => self::B2B_DISCOVERY_DESCRIPTION,
 					'capabilities'          => array( 'MCPServerDiscovery', 'EngineeringResources' ),
 					'tags'                  => array( 'mcp', 'discovery', 'c-and-i-bess', 'b2b-storage' ),
@@ -804,13 +811,157 @@ final class AgentMarkdown {
 	}
 
 	/**
+	 * The public server shared by both discovery cards.
+	 *
+	 * @return array<string,string>
+	 */
+	private function public_mcp_server_entry(): array {
+		return array(
+			'name'        => self::PUBLIC_MCP_NAME,
+			'title'       => self::PUBLIC_MCP_TITLE,
+			'version'     => self::PUBLIC_MCP_VERSION,
+			'transport'   => 'streamable-http',
+			'url'         => self::PUBLIC_MCP_ENDPOINT,
+			'endpoint'    => self::PUBLIC_MCP_ENDPOINT,
+			'repository'  => 'https://github.com/Linker-Technology-GmbH/eu-bess-grid-mcp',
+			'description' => 'Read-only EU C&I BESS (30 kW – 5 MWh) grid compliance (VDE-AR-N 4105 / 4110), CN 2026 / ADR rules, and OEM compatibility reference.',
+		);
+	}
+
+	/**
+	 * Connection details advertised by both discovery cards.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function public_mcp_connection(): array {
+		return array(
+			'endpoint'  => self::PUBLIC_MCP_ENDPOINT,
+			'serverUrl' => self::PUBLIC_MCP_ENDPOINT,
+			'transport' => array(
+				'type'     => 'streamable-http',
+				'endpoint' => self::PUBLIC_MCP_ENDPOINT,
+				'url'      => self::PUBLIC_MCP_ENDPOINT,
+			),
+			'remotes'   => array(
+				array(
+					'type' => 'streamable-http',
+					'url'  => self::PUBLIC_MCP_ENDPOINT,
+				),
+			),
+		);
+	}
+
+	/**
+	 * Read-only tools exposed by the public MCP server.
+	 *
+	 * @return list<array{name:string,description:string}>
+	 */
+	private function public_mcp_tools(): array {
+		return array(
+			array(
+				'name'        => 'lookup_eu_bess_grid_standard',
+				'description' => 'Look up grid connection thresholds and standards for commercial battery storage projects in Germany, Austria, Switzerland and Denmark.',
+			),
+			array(
+				'name'        => 'lookup_bess_customs_adr_classification',
+				'description' => 'Look up EU CN 2026 customs codes and ADR dangerous goods classifications for battery storage equipment.',
+			),
+			array(
+				'name'        => 'search_ci_bess_specs',
+				'description' => 'Find commercial inverter and battery specifications with manufacturer datasheet links and page references.',
+			),
+			array(
+				'name'        => 'check_inverter_battery_pairing',
+				'description' => 'Check commercial inverter and battery pairings against manufacturer compatibility documents and identify required equipment.',
+			),
+		);
+	}
+
+	/**
+	 * SEP-1649 discovery card for the public engineering server.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function mcp_server_card_payload(): array {
+		$root = PageUrls::root();
+		return array(
+			'schemaVersion'    => '2025-06-18',
+			'protocolVersion'  => '2025-03-26',
+			'name'             => self::PUBLIC_MCP_NAME,
+			'title'            => self::PUBLIC_MCP_TITLE,
+			'version'          => self::PUBLIC_MCP_VERSION,
+			'description'      => self::B2B_DISCOVERY_DESCRIPTION,
+			'homepage'         => $root,
+			'documentationUrl' => $root . 'llms.txt',
+			...$this->public_mcp_connection(),
+			'authentication'   => array(
+				'required' => false,
+				'type'     => 'none',
+			),
+			'serverInfo'       => array(
+				'name'    => self::PUBLIC_MCP_NAME,
+				'title'   => self::PUBLIC_MCP_TITLE,
+				'version' => self::PUBLIC_MCP_VERSION,
+			),
+			'capabilities'     => array(
+				'tools'     => array( 'listChanged' => false ),
+				'resources' => array( 'listChanged' => false ),
+			),
+			'tools'            => $this->public_mcp_tools(),
+			'resources'        => array(
+				array(
+					'name'     => 'sitemap',
+					'uri'      => $root . 'sitemaps.xml',
+					'mimeType' => 'application/xml',
+				),
+				array(
+					'name'     => 'llms',
+					'uri'      => $root . 'llms.txt',
+					'mimeType' => 'text/plain',
+				),
+				array(
+					'name'     => 'llms-full',
+					'uri'      => $root . 'llms-full.txt',
+					'mimeType' => 'text/plain',
+				),
+				array(
+					'name'     => 'api-catalog',
+					'uri'      => $root . '.well-known/api-catalog',
+					'mimeType' => 'application/linkset+json',
+				),
+				array(
+					'name'     => 'agent-skills',
+					'uri'      => $root . '.well-known/agent-skills/index.json',
+					'mimeType' => 'application/json',
+				),
+				array(
+					'name'     => 'rest-api',
+					'uri'      => rest_url(),
+					'mimeType' => 'application/json',
+				),
+				array(
+					'name'     => 'engineering-feed',
+					'uri'      => rest_url( 'linker/v1/engineering-feed' ),
+					'mimeType' => 'application/json',
+				),
+			),
+			'servers'          => array( $this->public_mcp_server_entry() ),
+		);
+	}
+
+	/**
 	 * Register the site's two public engineering resources and public MCP server endpoint.
 	 *
 	 * @param array<string,mixed> $card Native MCP card.
 	 * @return array<string,mixed>
 	 */
 	public function mcp_card( array $card ): array {
-		$card = $this->clean_well_known_card( $card );
+		$card                        = array_replace( $this->clean_well_known_card( $card ), $this->public_mcp_connection() );
+		$capabilities                = is_array( $card['capabilities'] ?? null ) ? $card['capabilities'] : array();
+		$capabilities['tools']       = array( 'listChanged' => false );
+		$capabilities['resources'] ??= array( 'listChanged' => false );
+		$card['capabilities']        = $capabilities;
+		$card['resources']         ??= array();
 		foreach ( $card['resources'] as $index => $resource ) {
 			if ( 'api-catalog' === ( $resource['name'] ?? '' ) ) {
 				$card['resources'][ $index ]['mimeType'] = 'application/linkset+json';
@@ -826,18 +977,16 @@ final class AgentMarkdown {
 				);
 			}
 		}
-		$servers = isset( $card['servers'] ) && is_array( $card['servers'] ) ? $card['servers'] : array();
-		$urls    = array_column( $servers, 'url' );
-		if ( ! in_array( self::PUBLIC_MCP_ENDPOINT, $urls, true ) ) {
-			$servers[] = array(
-				'name'        => 'io.github.Linker-Technology-GmbH/eu-bess-grid-mcp',
-				'title'       => 'EU C&I BESS Grid Compliance & Datasheet Reference',
-				'transport'   => 'streamable-http',
-				'url'         => self::PUBLIC_MCP_ENDPOINT,
-				'repository'  => 'https://github.com/Linker-Technology-GmbH/eu-bess-grid-mcp',
-				'description' => 'Read-only EU C&I BESS (30 kW – 5 MWh) grid compliance (VDE-AR-N 4105 / 4110), CN 2026 / ADR rules, and OEM compatibility reference.',
-			);
+		$servers       = is_array( $card['servers'] ?? null ) ? $card['servers'] : array();
+		$public_server = $this->public_mcp_server_entry();
+		foreach ( $servers as $index => $server ) {
+			if ( self::PUBLIC_MCP_ENDPOINT === ( $server['url'] ?? null ) ) {
+				$servers[ $index ] = array_replace( $server, $public_server );
+				$card['servers']   = $servers;
+				return $card;
+			}
 		}
+		$servers[]       = $public_server;
 		$card['servers'] = $servers;
 		return $card;
 	}
