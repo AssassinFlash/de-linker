@@ -282,15 +282,18 @@ HTACCESS;
 		// Site Kit enqueues its cart/purchase event adapter at priority 30, with Woo as a dependency.
 		wp_dequeue_script( 'googlesitekit-events-provider-woocommerce' );
 		$this->dequeue_woo_storefront();
+		remove_filter( 'body_class', 'wc_body_class' );
+		remove_action( 'wp_footer', 'wc_no_js' );
 	}
 
 	/** These surfaces use WindPress styles and native links for draft actions. */
 	private function dequeue_woo_storefront(): void {
-		foreach ( array( 'woocommerce-layout', 'woocommerce-smallscreen', 'woocommerce-general' ) as $handle ) {
+		foreach ( array( 'woocommerce-layout', 'woocommerce-smallscreen', 'woocommerce-general', 'woocommerce-inline' ) as $handle ) {
 			wp_dequeue_style( $handle );
 		}
 		wp_dequeue_script( 'wc-add-to-cart' );
 		wp_dequeue_script( 'woocommerce' );
+		remove_action( 'wp_head', 'wc_gallery_noscript' );
 	}
 
 	/**

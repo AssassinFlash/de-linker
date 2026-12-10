@@ -81,6 +81,15 @@ final class WooPageAssetsTest extends IntegrationTestCase {
 		foreach ( array( 'woocommerce', 'wc-jquery-blockui', 'wc-js-cookie' ) as $handle ) {
 			$this->assertSame( $uses_cart, in_array( $handle, $scripts->to_do, true ), $handle );
 		}
+		$this->assertSame( $uses_cart, is_int( has_filter( 'body_class', 'wc_body_class' ) ) );
+		$this->assertSame( $uses_cart, in_array( 'woocommerce-no-js', get_body_class(), true ) );
+		$this->assertSame( $uses_cart, is_int( has_action( 'wp_footer', 'wc_no_js' ) ) );
+		if ( ! $uses_cart ) {
+			$styles = wp_styles();
+			$styles->all_deps( $styles->queue );
+			$this->assertNotContains( 'woocommerce-inline', $styles->to_do );
+			$this->assertFalse( has_action( 'wp_head', 'wc_gallery_noscript' ) );
+		}
 	}
 
 	/**
@@ -103,9 +112,10 @@ final class WooPageAssetsTest extends IntegrationTestCase {
 		}
 		$styles = wp_styles();
 		$styles->all_deps( $styles->queue );
-		foreach ( array( 'woocommerce-general', 'woocommerce-layout', 'woocommerce-smallscreen', 'brands-styles', 'photoswipe', 'photoswipe-default-skin' ) as $handle ) {
+		foreach ( array( 'woocommerce-general', 'woocommerce-layout', 'woocommerce-smallscreen', 'woocommerce-inline', 'brands-styles', 'photoswipe', 'photoswipe-default-skin' ) as $handle ) {
 			$this->assertNotContains( $handle, $styles->to_do );
 		}
+		$this->assertFalse( has_action( 'wp_head', 'wc_gallery_noscript' ) );
 		$this->assertFalse( has_action( 'wp_footer', 'woocommerce_photoswipe' ) );
 
 		ob_start();
