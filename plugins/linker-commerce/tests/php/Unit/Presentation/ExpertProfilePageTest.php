@@ -96,6 +96,7 @@ final class ExpertProfilePageTest extends TestCase {
 		WP_Mock::userFunction( 'get_userdata' )->with( 37 )->andReturn( $author );
 		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $native, $guide, $native );
 		WP_Mock::userFunction( 'is_home' )->andReturn( false );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
 		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		$html = ( new ExpertProfilePage() )->render();
