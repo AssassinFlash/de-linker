@@ -470,14 +470,14 @@ function migrate( array $before, bool $apply ): void {
 
 $linker_commerce_t4_operation = $args[0] ?? '';
 if ( 'edge-only' === $linker_commerce_t4_operation && isset( $args[1] ) ) {
-	$linker_file     = ABSPATH . '.htaccess';
-	$linker_before   = bytes( $args[1] );
-	$linker_expected = retired_archives( $linker_before );
-	if ( ! in_array( bytes( $linker_file ), array( $linker_before, $linker_expected ), true ) ) {
+	$linker_commerce_file     = ABSPATH . '.htaccess';
+	$linker_commerce_before   = bytes( $args[1] );
+	$linker_commerce_expected = retired_archives( $linker_commerce_before );
+	if ( ! in_array( bytes( $linker_commerce_file ), array( $linker_commerce_before, $linker_commerce_expected ), true ) ) {
 		WP_CLI::error( 'The rewrite file changed since its snapshot.' );
 	}
-	install_file( $linker_file, $linker_expected, fileperms( $linker_file ) & 0777 );
-	WP_CLI::success( 'Installed archive rules: ' . hash( 'sha256', bytes( $linker_file ) ) );
+	install_file( $linker_commerce_file, $linker_commerce_expected, fileperms( $linker_commerce_file ) & 0777 );
+	WP_CLI::success( 'Installed archive rules: ' . hash( 'sha256', bytes( $linker_commerce_file ) ) );
 } elseif ( 'snapshot' === $linker_commerce_t4_operation ) {
 	echo wp_json_encode( snapshot(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR ) . "\n";
 } elseif ( in_array( $linker_commerce_t4_operation, array( 'apply', 'restore' ), true ) && isset( $args[1] ) ) {
