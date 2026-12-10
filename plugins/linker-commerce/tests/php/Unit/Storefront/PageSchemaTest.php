@@ -26,6 +26,125 @@ final class PageSchemaTest extends TestCase {
 	public function setUp(): void {
 		parent::setUp();
 		WP_Mock::userFunction( 'is_home' )->andReturn( false )->byDefault();
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false )->byDefault();
+	}
+
+	/**
+	 * The localized homepage identifies its service, visible hubs and current guide.
+	 *
+	 * @dataProvider public_languages
+	 * @param string $lang Public language.
+	 * @param string $home Localized homepage URL.
+	 */
+	public function test_front_page_graph_describes_services_and_featured_resources( string $lang, string $home ): void {
+		$root = 'https://example.org/';
+		$de   = 'de' === $lang;
+		$page = new WP_Post( (object) array( 'ID' => 90 ) );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $page );
+		WP_Mock::userFunction( 'get_the_title' )->with( $page )->andReturn( '<b>Linker &amp; Partner</b>' );
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 90, '_seopress_titles_desc', true )->andReturn( 'Linker BESS' );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
+		WP_Mock::userFunction( 'pll_home_url' )->with( $lang )->andReturn( $home );
+		WP_Mock::userFunction( 'trailingslashit' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( $root );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+
+		$paths = array(
+			'solution/residential-storage'   => 'loesung/heimspeicher',
+			'solution/commercial-storage'    => 'loesung/gewerbespeicher',
+			'solution/utility-storage'       => 'loesung/grossspeicher',
+			'inverter-battery-compatibility' => 'wechselrichter-speicher-kompatibilitaet',
+			'eu-grid-compliance'             => 'eu-netzkonformitaet',
+		);
+		$urls  = array();
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null )->byDefault();
+		foreach ( $paths as $slug => $translation ) {
+			$id            = count( $urls ) + 1;
+			$twin          = $de ? $id + 10 : $id;
+			$urls[ $twin ] = $home . ( $de ? $translation : $slug ) . '/';
+			WP_Mock::userFunction( 'get_page_by_path' )->with( $slug )->andReturn( new WP_Post( (object) array( 'ID' => $id ) ) );
+			WP_Mock::userFunction( 'pll_get_post' )->with( $id, $lang )->andReturn( $twin );
+		}
+		$guide              = new WP_Post(
+			(object) array(
+				'ID'        => 70,
+				'post_name' => 'installer-checklist-inverter-battery-pairing',
+			)
+		);
+		$urls[ $guide->ID ] = $home . ( $de ? 'checkliste' : 'checklist' ) . '/';
+		WP_Mock::userFunction( 'get_terms' )->andReturn( array( 20 ) );
+		WP_Mock::userFunction( 'pll_get_term' )->with( 20, 'de' )->andReturn( 21 );
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array( $guide ) );
+		WP_Mock::userFunction( 'pll_get_post' )->with( 70, 'en' )->andReturn( 70 );
+		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( $guide )->andReturn( 80 );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 80, '_wp_attached_file', true )->andReturn( 'guide.webp' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 80, '_wp_attachment_image_alt', true )->andReturn( '' );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $post ): string => $urls[ $post instanceof WP_Post ? $post->ID : $post ] );
+
+		ob_start();
+		( new PageSchema() )->print_blocks();
+		$html = (string) ob_get_clean();
+		preg_match_all( '#<script[^>]*>(.*?)</script>#s', $html, $scripts );
+		$nodes = array_map( static fn( string $json ): array => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $scripts[1] );
+		self::assertSame( array( 'WebPage', 'Service', 'ItemList' ), array_column( $nodes, '@type' ) );
+		list( $page, $service, $list ) = $nodes;
+		self::assertSame( $home . '#webpage', $page['@id'] );
+		self::assertSame( $home, $page['url'] );
+		self::assertSame( 'Linker & Partner', $page['name'] );
+		self::assertSame( 'Linker BESS', $page['description'] );
+		self::assertSame( $lang, $page['inLanguage'] );
+		self::assertSame( array( '@id' => $home . '#website' ), $page['isPartOf'] );
+		self::assertSame( array( '@id' => $root . '#organization' ), $service['provider'] );
+		self::assertSame( $service['provider'], $page['about'] );
+		self::assertSame( $service['provider'], $page['publisher'] );
+		self::assertSame( $home . '#service', $service['@id'] );
+		self::assertSame( $home, $service['url'] );
+		self::assertSame( array( '@id' => $service['@id'] ), $page['mainEntity'] );
+		self::assertSame( $home . '#featured-resources', $list['@id'] );
+		self::assertSame( array( '@id' => $list['@id'] ), $page['mentions'] );
+		$items = $list['itemListElement'];
+		self::assertSame( count( $urls ), $list['numberOfItems'] );
+		self::assertSame( array_values( $urls ), array_column( $items, 'url' ) );
+		self::assertSame( range( 1, count( $urls ) ), array_column( $items, 'position' ) );
+		self::assertSame( array( 'ListItem' ), array_values( array_unique( array_column( $items, '@type' ) ) ) );
+		self::assertSame( $de ? 'Heimspeichersysteme' : 'Residential Storage Systems', $items[0]['name'] );
+		self::assertSame( $de ? 'Wechselrichter-Speicher-Kompatibilitätsmatrix' : 'Inverter-Battery Compatibility Matrix', $items[3]['name'] );
+		self::assertSame( $de ? 'Checkliste Wechselrichter & Speicher: 4 Prüfungen vor Montage' : 'Inverter & Battery Pairing Checklist: 4 Pre-Install Checks', $items[5]['name'] );
+		preg_match_all( '/"@type":"([^"]+)"/', $html, $types );
+		self::assertEqualsCanonicalizing( array( 'WebPage', 'Service', 'ItemList', 'ListItem' ), array_unique( $types[1] ) );
+		preg_match_all( '/"([\w@]+)"\s*:/', $html, $properties );
+		self::assertEqualsCanonicalizing(
+			array( '@context', '@type', '@id', 'url', 'name', 'description', 'inLanguage', 'isPartOf', 'about', 'publisher', 'mainEntity', 'mentions', 'provider', 'areaServed', 'serviceType', 'numberOfItems', 'itemListElement', 'position' ),
+			array_unique( $properties[1] )
+		);
+	}
+
+	/** A homepage without resolved destinations still describes its service. */
+	public function test_front_page_without_resources_omits_the_list_and_its_reference(): void {
+		$home = 'https://example.org/';
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'pll_home_url' )->andReturn( $home );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( $home );
+		WP_Mock::userFunction( 'trailingslashit' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null )->byDefault();
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'solution/residential-storage' )->andReturn( new WP_Post( (object) array( 'ID' => 8 ) ) );
+		WP_Mock::userFunction( 'pll_get_post' )->with( 8, 'en' )->andReturn( 8 );
+		WP_Mock::userFunction( 'get_permalink' )->with( 8 )->andReturn( $home );
+		WP_Mock::userFunction( 'get_terms' )->andReturn( array() );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+		ob_start();
+		( new PageSchema() )->print_blocks();
+		$html = (string) ob_get_clean();
+		preg_match_all( '#<script[^>]*>(.*?)</script>#s', $html, $scripts );
+		$nodes = array_map( static fn( string $json ): array => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $scripts[1] );
+		self::assertSame( array( 'WebPage', 'Service' ), array_column( $nodes, '@type' ) );
+		self::assertArrayNotHasKey( 'mentions', $nodes[0] );
+		self::assertSame( 'Linker Technology GmbH', $nodes[0]['name'] );
+		self::assertSame( $nodes[1]['description'], $nodes[0]['description'] );
 	}
 
 	/** Native language/topic pairs.

@@ -186,6 +186,28 @@ final class LivingProofGuides {
 	}
 
 	/**
+	 * Public headings and links from the guides shown in this scene.
+	 *
+	 * @param string $scene Scene on the page.
+	 * @param string $lang Reader's edition.
+	 * @return list<array{name:string,url:string}>
+	 */
+	public static function spotlight_items( string $scene, string $lang ): array {
+		$items = array();
+		foreach ( self::selection( $scene, $lang ) as $guide ) {
+			$name = self::caption( $guide, $lang )['title'];
+			$url  = (string) get_permalink( $guide );
+			if ( '' !== trim( $name ) && '' !== $url ) {
+				$items[] = array(
+					'name' => $name,
+					'url'  => $url,
+				);
+			}
+		}
+		return $items;
+	}
+
+	/**
 	 * A linked heading and separate summary for the native and Markdown editions.
 	 *
 	 * @param WP_Post $post Published guide.
