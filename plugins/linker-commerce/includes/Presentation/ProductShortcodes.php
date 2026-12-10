@@ -521,7 +521,7 @@ final class ProductShortcodes {
 			$html .= '<div class="filter-options">';
 			foreach ( $facets[ $facet ] as $value => $option ) {
 				if ( $option['count'] > 0 ) {
-					$active = isset( $selected[ $facet ] ) && $selected[ $facet ] === (string) $value;
+					$active = isset( $selected[ $facet ] ) && in_array( (string) $value, explode( ',', (string) $selected[ $facet ] ), true );
 					$html  .= '<a class="filter-option' . ( $active ? ' active' : '' ) . '" href="' . esc_url( $this->filter_url( $facet, (string) $value ) ) . '" rel="nofollow">';
 					$html  .= '<span class="filter-checkbox-wrap"><span class="filter-checkbox"></span><span>' . esc_html( $option['label'] ) . '</span></span>';
 					$html  .= '<span class="filter-count">' . esc_html( (string) $option['count'] ) . '</span></a>';
@@ -704,6 +704,9 @@ final class ProductShortcodes {
 				continue;
 			}
 			$value = (string) $selected[ $facet ];
+			if ( str_contains( $value, ',' ) ) {
+				$labels[ $facet ][ $value ] = implode( ', ', array_map( static fn( string $item ): string => $labels[ $facet ][ $item ] ?? $item, explode( ',', $value ) ) );
+			}
 			$html .= '<a class="wbchip" href="' . esc_url( $this->facet_remove_url( $facet ) ) . '" rel="nofollow">' . esc_html( $labels[ $facet ][ $value ] ?? ( 'brand' === $facet ? __( 'Brand', 'linker-commerce' ) : $value ) ) . ' <span aria-hidden="true">&times;</span></a>';
 		}
 		foreach ( $range_keys as $range ) {

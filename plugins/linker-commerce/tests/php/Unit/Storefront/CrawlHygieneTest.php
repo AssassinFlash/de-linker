@@ -11,6 +11,7 @@ namespace Linker\Commerce\Tests\Unit\Storefront;
 
 use Linker\Commerce\Storefront\CrawlHygiene;
 use Linker\Commerce\Tests\TestCase;
+use Mockery;
 use WP_Mock;
 
 /**
@@ -20,7 +21,7 @@ use WP_Mock;
  */
 final class CrawlHygieneTest extends TestCase {
 	/**
-	 * Product and comment feeds retire, while blog RSS remains readable.
+	 * Equipment and journal feeds remain readable, while item, term and comment feeds retire.
 	 *
 	 * @dataProvider feed_requests
 	 * @param string $kind Request type.
@@ -32,8 +33,8 @@ final class CrawlHygieneTest extends TestCase {
 		WP_Mock::userFunction( 'is_tax' )->with( array( 'product_cat', 'product_brand' ) )->andReturn( 'term' === $kind );
 		WP_Mock::userFunction( 'is_singular' )->with( 'product' )->andReturn( 'single' === $kind );
 		$policy = new CrawlHygiene();
-		if ( in_array( $kind, array( 'none', 'blog' ), true ) ) {
-			self::assertSame( 'blog' === $kind ? array( 'X-Robots-Tag' => 'noindex, follow' ) : array(), $policy->headers( array() ) );
+		if ( in_array( $kind, array( 'none', 'blog', 'archive' ), true ) ) {
+			self::assertSame( 'none' !== $kind ? array( 'X-Robots-Tag' => 'noindex, follow' ) : array(), $policy->headers( array() ) );
 			return;
 		}
 		WP_Mock::userFunction( 'status_header' )->with( 410 )->once()->andThrow( new \RuntimeException( 'Gone' ) );
@@ -80,6 +81,14 @@ final class CrawlHygieneTest extends TestCase {
 				self::assertStringContainsString( 'Allow: ' . $path . '?format=md$', $group );
 			}
 		}
+		foreach ( array( '/products/', '/de/produkte/', '/product-category/*', '/de/produkt-kategorie/*' ) as $path ) {
+			foreach ( array( 'filter_', 'query_type_', 'min_price=', 'max_price=', 'rating_filter=', 'orderby=' ) as $prefix ) {
+				$allow = 'Allow: ' . $path . '?' . $prefix;
+				self::assertStringContainsString( $allow, $general );
+				self::assertStringNotContainsString( $allow, $audit );
+			}
+		}
+		self::assertStringNotContainsString( 'Allow: /brand/*?filter_', $robots );
 		$bare = $policy->robots_txt( "User-agent: *\n", true );
 		self::assertSame( 2, substr_count( $bare, 'Disallow: /*?add-to-cart=' ) );
 		self::assertSame( 2, substr_count( $bare, 'Disallow: /*?*add-to-cart=' ) );
@@ -138,6 +147,11 @@ final class CrawlHygieneTest extends TestCase {
 			array( 'phase=3,1,1', true, true ),
 			array( 'phase=3,1,1', false, false ),
 			array( 'phase=3,1', true, false ),
+			array( 'marke=goodwe,goodwe', true, true ),
+			array( 'stromart=3,3', true, true ),
+			array( 'anwendung=home,home', true, true ),
+			array( 'leistung=mid,mid', true, true ),
+			array( 'anwendung=home%2Ccommercial', true, false ),
 		);
 	}
 
@@ -311,7 +325,8 @@ final class CrawlHygieneTest extends TestCase {
 		WP_Mock::userFunction( 'is_feed' )->andReturn( true );
 		WP_Mock::userFunction( 'is_comment_feed' )->andReturn( 'comments' === $scope );
 		WP_Mock::userFunction( 'is_category' )->andReturn( 'category' === $scope );
-		foreach ( array( 'is_post_type_archive', 'is_tax', 'is_singular', 'is_404', 'is_search', 'is_tag', 'is_author', 'is_date' ) as $fn ) {
+		WP_Mock::userFunction( 'is_post_type_archive' )->andReturn( 'equipment' === $scope );
+		foreach ( array( 'is_tax', 'is_singular', 'is_404', 'is_search', 'is_tag', 'is_author', 'is_date' ) as $fn ) {
 			WP_Mock::userFunction( $fn )->andReturn( false );
 		}
 		WP_Mock::userFunction( 'get_query_var' )->with( 'feed', '' )->andReturn( $feed );
@@ -323,8 +338,10 @@ final class CrawlHygieneTest extends TestCase {
 		$header = 'Linker\Commerce\Storefront\header';
 		$hub    = 'https://pubsubhubbub.appspot.com/';
 		$atom   = 'atom' === $feed;
-		if ( 'main' === $scope ) {
-			$self = 'https://linker.test/' . ( 'de' === $lang ? 'de/' : '' ) . 'feed/' . ( $atom ? 'atom/' : '' );
+		$self   = 'https://linker.test/native/';
+		if ( in_array( $scope, array( 'main', 'equipment' ), true ) ) {
+			$path = 'equipment' === $scope ? ( 'de' === $lang ? 'de/produkte/' : 'products/' ) : ( 'de' === $lang ? 'de/' : '' );
+			$self = 'https://linker.test/' . $path . 'feed/' . ( $atom ? 'atom/' : '' );
 			WP_Mock::userFunction( $header )->with( 'Link: <' . $hub . '>; rel="hub"', false )->once();
 			WP_Mock::userFunction( $header )->with( 'Link: <' . $self . '>; rel="self"', false )->once();
 			$this->expectOutputString( "\t<" . ( $atom ? 'link' : 'atom:link' ) . ' rel="hub" href="' . $hub . '" />' . "\n" );
@@ -333,6 +350,7 @@ final class CrawlHygieneTest extends TestCase {
 			$this->expectOutputString( '' );
 		}
 		$policy = new CrawlHygiene();
+		self::assertSame( $self, $policy->feed_self_link( 'https://linker.test/native/' ) );
 		$policy->feed_link_headers();
 		if ( $atom ) {
 			$policy->atom_hub();
@@ -352,9 +370,128 @@ final class CrawlHygieneTest extends TestCase {
 			array( 'de', 'rss2', 'main' ),
 			array( 'en', 'atom', 'main' ),
 			array( 'de', 'atom', 'main' ),
+			array( 'en', 'feed', 'equipment' ),
+			array( 'de', 'rss2', 'equipment' ),
+			array( 'en', 'atom', 'equipment' ),
+			array( 'de', 'atom', 'equipment' ),
 			array( 'en', 'rss2', 'category' ),
 			array( 'de', 'atom', 'comments' ),
 		);
+	}
+
+	/**
+	 * The two editions include a member, an unlisted model and an EN-only model.
+	 *
+	 * @param bool $available The equipment collection contains any models.
+	 */
+	private function equipment_fixtures( bool $available = true ): void {
+		$skus = array(
+			7   => 'DLK-GOODWE-GW120KHT',
+			8   => 'DLK-GOODWE-GW100KHT',
+			9   => 'DLK-CHINT-DTSU666',
+			10  => 'DLK-SAJ-ESOLAR-AIO3',
+			11  => 'DLK-GOODWE-GM330',
+			107 => 'DLK-GOODWE-GW120KHT',
+			108 => 'DLK-GOODWE-GW100KHT',
+			109 => 'DLK-CHINT-DTSU666',
+		);
+		WP_Mock::userFunction( 'get_posts' )->andReturn( $available ? array_keys( $skus ) : array() );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturn( 'publish' );
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
+		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
+		WP_Mock::userFunction( 'pll_get_post_language' )->andReturnUsing( static fn( int $id ): string => $id >= 100 ? 'de' : 'en' );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing(
+			static fn( int $id, string $key ): string => match ( $key ) {
+				'_sku' => $skus[ $id ] ?? '',
+				'_seopress_robots_index' => 11 === $id ? 'yes' : '',
+				default => '',
+			}
+		);
+		WP_Mock::userFunction( 'has_term' )->andReturnUsing( static fn( $term, $taxonomy, $id ): bool => in_array( $id, array( 9, 109 ), true ) );
+	}
+
+	/**
+	 * The native feed contains only public representatives in the requested language.
+	 *
+	 * @dataProvider equipment_feed_availability
+	 * @param bool $available The equipment collection contains any models.
+	 */
+	public function test_product_feed_limits_membership_and_content( bool $available ): void {
+		$this->equipment_fixtures( $available );
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'de', 'en' );
+		$policy = new CrawlHygiene();
+		foreach ( array( $available ? array( 107 ) : array( 0 ), $available ? array( 7, 10 ) : array( 0 ) ) as $ids ) {
+			$query = Mockery::mock( \WP_Query::class );
+			$query->allows( 'is_main_query' )->andReturn( true );
+			$query->allows( 'is_feed' )->andReturn( true );
+			$query->allows( 'is_post_type_archive' )->with( 'product' )->andReturn( true );
+			foreach ( array(
+				'post__in'      => $ids,
+				'has_password'  => false,
+				'post_status'   => 'publish',
+				'orderby'       => 'modified',
+				'order'         => 'DESC',
+				'posts_per_rss' => 34,
+			) as $key => $value ) {
+				$query->expects( 'set' )->with( $key, $value );
+			}
+			WP_Mock::expectFilterAdded( 'pre_option_rss_use_excerpt', '__return_true' );
+			WP_Mock::expectFilterAdded( 'the_excerpt_rss', 'get_the_title_rss', 20, 0 );
+			WP_Mock::expectFilterAdded( 'the_guid', 'get_the_permalink', 20, 0 );
+			$policy->product_feed( $query );
+		}
+		$this->assertConditionsMet();
+	}
+
+	/**
+	 * Populated and empty equipment collections.
+	 *
+	 * @return list<array{bool}>
+	 */
+	public static function equipment_feed_availability(): array {
+		return array( array( true ), array( false ) );
+	}
+
+	/** Final SKU, visibility and language decide which published models notify the hub. */
+	public function test_equipment_updates_ping_the_localized_representative_once(): void {
+		$this->equipment_fixtures();
+		WP_Mock::userFunction( 'wp_is_post_revision' )->andReturn( false );
+		WP_Mock::userFunction( 'wp_is_post_autosave' )->andReturn( false );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
+		WP_Mock::userFunction( 'get_post' )->andReturnUsing(
+			static fn( int $id ): \WP_Post => new \WP_Post(
+				(object) array(
+					'ID'          => $id,
+					'post_type'   => 'product',
+					'post_status' => 'publish',
+				)
+			)
+		);
+		foreach ( array( 'products/feed/', 'de/produkte/feed/' ) as $path ) {
+			foreach ( array( '', 'atom/' ) as $format ) {
+				WP_Mock::userFunction( 'wp_remote_post' )->with(
+					CrawlHygiene::WEBSUB_HUB,
+					array(
+						'timeout'  => 2,
+						'blocking' => false,
+						'body'     => array(
+							'hub.mode' => 'publish',
+							'hub.url'  => 'https://linker.test/' . $path . $format,
+						),
+					)
+				)->once();
+			}
+		}
+		$policy = new CrawlHygiene();
+		foreach ( array( 7, 8, 9, 11, 107, 107, 108, 109 ) as $id ) {
+			$policy->queue_product( $id );
+		}
+		$policy->ping_changed_products();
+		$policy->ping_changed_products();
+		$this->assertConditionsMet();
 	}
 
 	/**

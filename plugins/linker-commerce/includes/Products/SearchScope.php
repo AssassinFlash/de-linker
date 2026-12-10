@@ -25,6 +25,7 @@ final class SearchScope {
 	 * Adds the plugin's hook.
 	 */
 	public function register(): void {
+		add_filter( 'woocommerce_redirect_single_search_result', '__return_false' );
 		add_action( 'pre_get_posts', array( $this, 'scope' ) );
 		add_filter( 'posts_search', array( $this, 'include_models' ), 10, 2 );
 	}

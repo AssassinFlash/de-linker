@@ -233,6 +233,7 @@ final class GermanRoutes {
 			}
 		}
 		return array(
+			'de/kategorie/(.+?)/(?:feed/)?(feed|rdf|rss|rss2|atom)/?$' => 'index.php?category_name=$matches[1]&feed=$matches[2]&lang=de',
 			'de/kategorie/(.+?)/seite/?([0-9]{1,})/?$' => 'index.php?category_name=$matches[1]&paged=$matches[2]&lang=de',
 			'de/kategorie/(.+?)/?$'                    => 'index.php?category_name=$matches[1]&lang=de',
 		) + $aliases + $rules;

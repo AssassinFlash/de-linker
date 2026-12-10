@@ -198,7 +198,7 @@ final class ProductFilters {
 			if ( \array_key_exists( $key, $query ) || ! \is_scalar( $value ) ) {
 				continue;
 			}
-			$value = sanitize_key( (string) $value );
+			$value = self::facet_value( (string) $value );
 			if ( '' !== $value ) {
 				$folded[ $key ] = $value;
 			}
@@ -208,6 +208,16 @@ final class ProductFilters {
 			$target = (string) add_query_arg( $key, rawurlencode( $value ), $target );
 		}
 		return $target;
+	}
+
+	/**
+	 * Keep each distinct selection when normalizing a comma-separated facet.
+	 *
+	 * @param string $value Incoming facet value.
+	 */
+	private static function facet_value( string $value ): string {
+		$values = array_map( 'sanitize_key', explode( ',', $value ) );
+		return implode( ',', array_unique( array_diff( $values, array( '' ) ) ) );
 	}
 
 	/**
@@ -285,7 +295,7 @@ final class ProductFilters {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the filter rail is a plain GET navigation, like the addresses it keeps.
 		$get = self::canonical_query( wp_unslash( $_GET ) );
 		foreach ( array( 'application', 'brand', 'phase', 'power' ) as $facet ) {
-			$value = isset( $get[ $facet ] ) && \is_scalar( $get[ $facet ] ) ? sanitize_key( (string) $get[ $facet ] ) : '';
+			$value = isset( $get[ $facet ] ) && \is_scalar( $get[ $facet ] ) ? self::facet_value( (string) $get[ $facet ] ) : '';
 			if ( '' !== $value ) {
 				$selected[ $facet ] = $value;
 			}
@@ -349,21 +359,22 @@ final class ProductFilters {
 				return false;
 			}
 		}
-		if ( isset( $selected['application'] ) && $facts->application !== (string) $selected['application'] ) {
+		if ( isset( $selected['application'] ) && ! in_array( $facts->application, explode( ',', (string) $selected['application'] ), true ) ) {
 			return false;
 		}
 		if ( isset( $selected['brand'] ) ) {
-			$brand = (string) $selected['brand'];
-			if ( null === $brands ? ! has_term( $brand, 'pa_brand', $product_id ) : ! isset( $brands[ $brand ] ) ) {
+			$values = explode( ',', (string) $selected['brand'] );
+			$found  = null === $brands ? has_term( $values, 'pa_brand', $product_id ) : array_intersect_key( $brands, array_flip( $values ) );
+			if ( ! $found ) {
 				return false;
 			}
 		}
-		if ( isset( $selected['phase'] ) && (string) $facts->phase !== (string) $selected['phase'] ) {
+		if ( isset( $selected['phase'] ) && ! in_array( (string) $facts->phase, explode( ',', (string) $selected['phase'] ), true ) ) {
 			return false;
 		}
 		if ( isset( $selected['power'] ) ) {
-			$bucket = (string) $selected['power'];
-			if ( ! isset( self::POWER_BUCKETS[ $bucket ] ) || ! \is_float( $facts->ac_power_kw ) || ! $this->in_bucket( $facts->ac_power_kw, self::POWER_BUCKETS[ $bucket ] ) ) {
+			$buckets = array_intersect_key( self::POWER_BUCKETS, array_flip( explode( ',', (string) $selected['power'] ) ) );
+			if ( ! \is_float( $facts->ac_power_kw ) || ! array_filter( $buckets, fn( array $range ): bool => $this->in_bucket( $facts->ac_power_kw, $range ) ) ) {
 				return false;
 			}
 		}

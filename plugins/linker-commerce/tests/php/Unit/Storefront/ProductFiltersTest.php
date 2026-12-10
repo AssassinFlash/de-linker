@@ -294,6 +294,35 @@ final class ProductFiltersTest extends TestCase {
 		$this->assertSame( 'https://example.test/de/produkte/?brand=goodwe&product-page=2&cbq=1&application=home', $target );
 	}
 
+	/** German multi-select links retain their values and select the union of matches. */
+	public function test_multivalue_alias_and_filtered_results(): void {
+		$this->mock_query_args();
+		$filters = new ProductFilters();
+		$aliased = array( 'anwendung' => 'commercial,,home,home' );
+		self::assertSame(
+			'https://example.test/de/produkte/?application=commercial%2Chome',
+			$filters->normalized_target( 'https://example.test/de/produkte/?anwendung=commercial,,home,home', $aliased )
+		);
+		$_GET = array( 'application' => 'commercial,home' );
+		$this->mock_facts(
+			array(
+				1 => array(
+					'brand'       => 'goodwe',
+					'application' => 'home',
+					'phase'       => 1,
+					'kw'          => 5.0,
+				),
+				2 => array(
+					'brand'       => 'saj',
+					'application' => 'commercial',
+					'phase'       => 3,
+					'kw'          => 30.0,
+				),
+			)
+		);
+		self::assertSame( array( 1, 2 ), $filters->matching( array( 1, 2 ), $filters->requested() ) );
+	}
+
 	/**
 	 * An address already speaking the contract is never redirected; one that
 	 * carries both names is corrected to the contract key the rail applied.
