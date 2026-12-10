@@ -38,13 +38,13 @@ final class BlogShortcodesTest extends TestCase {
 
 	/** The guide card identifies the primary category assigned to this article. */
 	public function test_guide_card_uses_primary_category_and_links_the_reviewed_title(): void {
-		$post = $this->post( 41, 'Commissioning an inverter', 'commissioning' );
+		$post = $this->post( 41, 'Commissioning an inverter (from &#8364;200/kWh)', 'commissioning' );
 		WP_Mock::userFunction( 'get_the_terms' )->with( 41, 'category' )->andReturn( array( $this->term( 2, 'Storage', 'storage' ), $this->term( 4, 'Commissioning', 'commissioning' ) ) );
 		WP_Mock::userFunction( 'get_post_meta' )->with( 41, '_seopress_robots_primary_cat', true )->andReturn( '4' );
 		WP_Mock::userFunction( 'get_permalink' )->with( $post )->andReturn( 'https://linker.test/commissioning/' );
 		WP_Mock::userFunction( 'get_the_title' )->with( $post )->andReturn( $post->post_title );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( '' );
-		$html = BlogShortcodes::guide_links( array( $post ) );
+		$html = BlogShortcodes::guide_links( array( $post ), true );
 		$this->assertStringContainsString( '<ul class="lk-guide-cards">', $html );
 		$this->assertStringContainsString( 'class="lk-guide-card-badge">Commissioning</span>', $html );
 		$this->assertStringContainsString( 'class="lk-guide-card-title">Commissioning an inverter</span>', $html );

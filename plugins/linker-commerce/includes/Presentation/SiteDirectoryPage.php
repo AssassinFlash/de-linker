@@ -187,9 +187,8 @@ final class SiteDirectoryPage {
 					break;
 				}
 			}
-			$name = html_entity_decode( get_the_title( $post ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-			// Keep the technical guide title when its trailing parenthesis quotes a market amount.
-			$groups[ $group ][ $url ] = 'post' === $post->post_type ? (string) preg_replace( '/\s*\([^()]*\p{Sc}[^()]*\)\s*$/u', '', $name ) : $name;
+			$name                     = (string) get_the_title( $post );
+			$groups[ $group ][ $url ] = 'post' === $post->post_type ? JournalTitles::technical_topic( $name ) : html_entity_decode( $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		}
 		foreach ( self::BRANDS as $brand ) {
 			$groups['archives'][ PageUrls::brand_archive( strtolower( $brand ), $lang ) ] = $brand;

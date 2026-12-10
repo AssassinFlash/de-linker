@@ -37,6 +37,16 @@ final class JournalTitles {
 	}
 
 	/**
+	 * Keep the technical topic when a guide headline ends with a market quotation.
+	 *
+	 * @param string $title Display title.
+	 */
+	public static function technical_topic( string $title ): string {
+		$decoded = html_entity_decode( $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return (string) preg_replace( '/\s*\([^()]*\p{Sc}[^()]*\)\s*$/u', '', $decoded );
+	}
+
+	/**
 	 * Resolve copy by English source identity and the post's own native language.
 	 *
 	 * @param \WP_Post $post Native post, never a title inferred from the request.

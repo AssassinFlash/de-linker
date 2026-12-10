@@ -105,15 +105,20 @@ final class BlogShortcodes {
 	/** Guide links shared by equipment, archives and the compatibility matrix.
 	 *
 	 * @param WP_Post[] $guides Published language-specific posts.
+	 * @param bool      $equipment Whether the cards appear on an equipment detail page.
 	 */
-	public static function guide_links( array $guides ): string {
+	public static function guide_links( array $guides, bool $equipment = false ): string {
 		if ( ! $guides ) {
 			return '';
 		}
 		$html = '<section class="lk-guide-mesh"><h2>' . esc_html__( 'Planning & Commissioning Guides', 'linker-commerce' ) . '</h2><ul class="lk-guide-cards">';
 		foreach ( $guides as $post ) {
 			$badge = self::guide_category( $post );
-			$html .= '<li><a href="' . esc_url( (string) get_permalink( $post ) ) . '"><span class="lk-guide-card-badge">' . esc_html( $badge ) . '</span><span class="lk-guide-card-title">' . esc_html( JournalTitles::label( $post ) ) . '</span><span class="lk-guide-card-arrow" aria-hidden="true">→</span></a></li>';
+			$title = JournalTitles::label( $post );
+			if ( $equipment ) {
+				$title = JournalTitles::technical_topic( $title );
+			}
+			$html .= '<li><a href="' . esc_url( (string) get_permalink( $post ) ) . '"><span class="lk-guide-card-badge">' . esc_html( $badge ) . '</span><span class="lk-guide-card-title">' . esc_html( $title ) . '</span><span class="lk-guide-card-arrow" aria-hidden="true">→</span></a></li>';
 		}
 		return $html . '</ul></section>';
 	}

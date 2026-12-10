@@ -1003,7 +1003,7 @@ final class ProductShortcodes {
 
 	/** Planning guides matching the displayed product. */
 	public function pdp_guides(): string {
-		$guides = BlogShortcodes::guide_links( GuideEquipmentMesh::for_product( get_queried_object_id() ) );
+		$guides = BlogShortcodes::guide_links( GuideEquipmentMesh::for_product( get_queried_object_id() ), true );
 		return '' === $guides ? '' : '<div class="pdp-block sf-container">' . $guides . '</div>';
 	}
 
