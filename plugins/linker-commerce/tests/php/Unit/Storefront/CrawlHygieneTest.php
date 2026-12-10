@@ -33,7 +33,7 @@ final class CrawlHygieneTest extends TestCase {
 		WP_Mock::userFunction( 'is_tax' )->with( array( 'product_cat', 'product_brand' ) )->andReturn( 'term' === $kind );
 		WP_Mock::userFunction( 'is_singular' )->with( 'product' )->andReturn( 'single' === $kind );
 		foreach ( array( 'product_cat', 'product_brand', 'product' ) as $name ) {
-			WP_Mock::userFunction( 'get_query_var' )->with( $name, '' )->andReturn( $kind === 'removed-' . $name ? 'previous-model' : '' );
+			WP_Mock::userFunction( 'get_query_var' )->with( $name, '' )->andReturn( 'removed-' . $name === $kind ? 'previous-model' : '' );
 		}
 		$policy = new CrawlHygiene();
 		if ( in_array( $kind, array( 'none', 'blog', 'archive' ), true ) ) {
