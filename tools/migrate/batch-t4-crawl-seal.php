@@ -4,6 +4,7 @@
  *
  * Usage: wp eval-file batch-t4-crawl-seal.php snapshot > before-t4.json
  * wp eval-file batch-t4-crawl-seal.php apply|restore before-t4.json
+ * wp eval-file batch-t4-crawl-seal.php edge-only <private .htaccess preimage>
  *
  * @package Linker\Migrate
  */
@@ -72,6 +73,26 @@ RewriteRule ^my-account/projects/?$ {site}/my-account/ [R=301,L,QSD,NE]
 RewriteRule ^de/mein-konto/projects/?$ {site}/de/mein-konto/ [R=301,L,QSD,NE]
 </IfModule>
 # END Linker edge crawl seal
+RULE;
+
+const RETIRED_ARCHIVES = <<<'RULE'
+ErrorDocument 410 "Gone"
+
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{REQUEST_URI} !^/(?:wp-admin|wp-json)(?:/|$) [NC]
+RewriteCond %{QUERY_STRING} !(?:^|&)(?:rest_route|wc-ajax)= [NC]
+RewriteCond %{QUERY_STRING} (?:^|&)(?:filter_[a-z0-9_-]+|query_type_[a-z0-9_-]+|min_price|max_price|rating_filter|orderby)= [NC]
+RewriteRule ^ - [E=LINKER_RETIRED_ARCHIVE:1,G,L]
+
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{QUERY_STRING} (?:^|&)(?:phase|power|brand|application|stromart|leistung|marke|anwendung)=(?:[a-z0-9_-]+(?:,|%2c))*([a-z0-9_-]+)(?:,|%2c)\1(?:&|,|%2c|$) [NC]
+RewriteRule ^(?:de/)?(?:products|produkte|product-category|produkt-kategorie|brand|marke)(?:/|$) - [E=LINKER_RETIRED_ARCHIVE:1,G,L,NC]
+
+RewriteRule ^(?:de/)?(?:tag|author)(?:/|$) - [E=LINKER_RETIRED_ARCHIVE:1,G,L,NC]
+
+<IfModule mod_headers.c>
+Header always set Cache-Control "public, max-age=3600" env=LINKER_RETIRED_ARCHIVE
+</IfModule>
 RULE;
 
 const OPTION       = 'seopress_titles_option_name';
@@ -230,6 +251,22 @@ function entry( string $type, string $slug, string $field ): array {
 }
 
 /**
+ * Extend only the installed crawl block, preserving the host's other rules.
+ *
+ * @param string $original Complete rewrite file.
+ * @throws RuntimeException When the managed block cannot be identified.
+ */
+function retired_archives( string $original ): string {
+	$nl     = str_contains( $original, "\r\n" ) ? "\r\n" : "\n";
+	$anchor = implode( $nl, array( '# BEGIN Linker edge crawl seal', '<IfModule mod_rewrite.c>', 'RewriteEngine On', '' ) );
+	if ( 1 !== substr_count( $original, $anchor ) || 1 !== substr_count( $original, '# END Linker edge crawl seal' ) ) {
+		throw new RuntimeException( 'Cannot locate the managed crawl block.' );
+	}
+	$rules = $anchor . $nl . str_replace( "\n", $nl, RETIRED_ARCHIVES ) . $nl;
+	return str_contains( $original, $rules ) ? $original : str_replace( $anchor, $rules, $original );
+}
+
+/**
  * Capture the rewrite file, pagination option, editorial fields and translation state.
  *
  * @return array<string,mixed>
@@ -268,7 +305,7 @@ function edge( array $before ): string {
 	}
 	$nl    = str_contains( $original, "\r\n" ) ? "\r\n" : "\n";
 	$block = str_replace( array( '{site}', "\n" ), array( untrailingslashit( $before['home'] ), $nl ), EDGE );
-	return substr_replace( $original, $block . $nl . $nl, $pos, 0 );
+	return retired_archives( substr_replace( $original, $block . $nl . $nl, $pos, 0 ) );
 }
 
 /**
@@ -432,7 +469,16 @@ function migrate( array $before, bool $apply ): void {
 }
 
 $linker_commerce_t4_operation = $args[0] ?? '';
-if ( 'snapshot' === $linker_commerce_t4_operation ) {
+if ( 'edge-only' === $linker_commerce_t4_operation && isset( $args[1] ) ) {
+	$linker_file     = ABSPATH . '.htaccess';
+	$linker_before   = bytes( $args[1] );
+	$linker_expected = retired_archives( $linker_before );
+	if ( ! in_array( bytes( $linker_file ), array( $linker_before, $linker_expected ), true ) ) {
+		WP_CLI::error( 'The rewrite file changed since its snapshot.' );
+	}
+	install_file( $linker_file, $linker_expected, fileperms( $linker_file ) & 0777 );
+	WP_CLI::success( 'Installed archive rules: ' . hash( 'sha256', bytes( $linker_file ) ) );
+} elseif ( 'snapshot' === $linker_commerce_t4_operation ) {
 	echo wp_json_encode( snapshot(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR ) . "\n";
 } elseif ( in_array( $linker_commerce_t4_operation, array( 'apply', 'restore' ), true ) && isset( $args[1] ) ) {
 	try {
@@ -442,5 +488,5 @@ if ( 'snapshot' === $linker_commerce_t4_operation ) {
 	}
 	WP_CLI::success( 'Crawl seal: ' . $linker_commerce_t4_operation );
 } else {
-	WP_CLI::error( 'Usage: snapshot | apply <snapshot> | restore <snapshot>' );
+	WP_CLI::error( 'Usage: snapshot | apply <snapshot> | restore <snapshot> | edge-only <rewrite preimage>' );
 }
