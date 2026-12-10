@@ -250,7 +250,7 @@ final class LlmsTxt {
 			array(
 				self::link( 'Full equipment & compatibility reference', $home . '/llms-full.txt' ),
 				self::link( 'Live engineering feed JSON', $home . '/wp-json/linker/v1/engineering-feed' ),
-				self::link( 'MCP Server Card', $home . '/.well-known/mcp.json' ),
+				self::link( 'MCP Server Card (SEP-1649)', $home . '/.well-known/mcp/server-card.json' ),
 				self::link( 'Public EU BESS Grid MCP Endpoint (Streamable HTTP)', AgentMarkdown::PUBLIC_MCP_ENDPOINT ),
 				self::link( 'A2A Agent Card', $home . '/.well-known/agent-card.json' ),
 				self::link( 'Agentic Resource Discovery Manifest (ARD)', $home . '/.well-known/ard.json' ),

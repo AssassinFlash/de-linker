@@ -324,7 +324,7 @@ final class LlmsTxtTest extends TestCase {
 		$this->assertStringNotContainsString( 'serviceorca.com', $text );
 		$this->assertStringContainsString( 'commercial, industrial and utility-scale (30 kW – 5 MWh)', $text );
 		$this->assertStringNotContainsString( 'The solutions cover residential', $text );
-		foreach ( array( 'ard.json', 'tdmrep.json', 'api-catalog' ) as $resource ) {
+		foreach ( array( 'ard.json', 'tdmrep.json', 'api-catalog', 'mcp/server-card.json' ) as $resource ) {
 			$this->assertStringContainsString( '(https://linker.test/.well-known/' . $resource . ')', $text );
 		}
 		$this->assertCount( 66, ContactChannels::company_same_as() );

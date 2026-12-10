@@ -119,15 +119,91 @@ final class AgentMarkdownTest extends TestCase {
 		$this->assertSame( $server, $mcp['servers'][0] );
 		$this->assertSame( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $mcp['servers'][1]['url'] );
 		$this->assertSame( 'streamable-http', $mcp['servers'][1]['transport'] );
+		$this->assertSame( '1.1.0', $mcp['servers'][1]['version'] );
+		$this->assertSame( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $mcp['servers'][1]['endpoint'] );
+		$this->assertSame( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $mcp['endpoint'] );
+		$this->assertSame( $mcp['endpoint'], $mcp['serverUrl'] );
+		$this->assertSame( $mcp['endpoint'], $mcp['transport']['endpoint'] );
+		$this->assertSame( $mcp['endpoint'], $mcp['remotes'][0]['url'] );
+		$this->assertSame( array( 'listChanged' => false ), $mcp['capabilities']['tools'] );
+		$this->assertSame( array( 'listChanged' => false ), $mcp['capabilities']['resources'] );
 		$this->assertSame( $mcp, $markdown->mcp_card( $mcp ) );
+		$legacy = $mcp;
+		unset( $legacy['servers'][1]['version'], $legacy['servers'][1]['endpoint'] );
+		$updated = $markdown->mcp_card( $legacy );
+		$this->assertSame( $mcp['servers'][1]['version'], $updated['servers'][1]['version'] );
+		$this->assertSame( $mcp['endpoint'], $updated['servers'][1]['endpoint'] );
+		$this->assertCount( 2, $updated['servers'] );
 		$api  = array(
 			'name'     => 'api-catalog',
 			'uri'      => 'https://linker.test/.well-known/api-catalog',
 			'mimeType' => 'application/json',
 		);
-		$card = $markdown->mcp_card( array( 'resources' => array( $api ) ) );
+		$card = $markdown->mcp_card(
+			array(
+				'resources'    => array( $api ),
+				'capabilities' => array( 'resources' => array( 'subscribe' => false ) ),
+			)
+		);
 		$this->assertSame( array( 'api-catalog', 'llms-full', 'engineering-feed' ), array_column( $card['resources'], 'name' ) );
 		$this->assertSame( 'application/linkset+json', $card['resources'][0]['mimeType'] );
+		$this->assertSame( array( 'subscribe' => false ), $card['capabilities']['resources'] );
+	}
+
+	/** The public MCP card describes the live connection, its four tools and the site resources. */
+	public function test_public_mcp_server_card(): void {
+		$this->site_root();
+		$root = 'https://linker.test/';
+		WP_Mock::userFunction( 'rest_url' )->andReturnUsing( static fn( string $path = '' ): string => $root . 'wp-json/' . $path );
+		$card = ( new AgentMarkdown() )->mcp_server_card_payload();
+		$this->assertEqualsCanonicalizing(
+			array( 'schemaVersion', 'protocolVersion', 'name', 'title', 'version', 'description', 'homepage', 'documentationUrl', 'endpoint', 'serverUrl', 'transport', 'remotes', 'authentication', 'serverInfo', 'capabilities', 'tools', 'resources', 'servers' ),
+			array_keys( $card )
+		);
+		$this->assertSame( '2025-06-18', $card['schemaVersion'] );
+		$this->assertSame( '2025-03-26', $card['protocolVersion'] );
+		$this->assertSame( 'io.github.Linker-Technology-GmbH/eu-bess-grid-mcp', $card['name'] );
+		$this->assertSame( 'EU C&I BESS Grid Compliance & Datasheet Reference', $card['title'] );
+		$this->assertSame( '1.1.0', $card['version'] );
+		$this->assertSame( AgentMarkdown::B2B_DISCOVERY_DESCRIPTION, $card['description'] );
+		$this->assertSame( $root, $card['homepage'] );
+		$this->assertSame( $root . 'llms.txt', $card['documentationUrl'] );
+		$this->assertSame( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $card['endpoint'] );
+		$this->assertSame( $card['endpoint'], $card['serverUrl'] );
+		$this->assertSame( 'streamable-http', $card['transport']['type'] );
+		$this->assertSame( $card['endpoint'], $card['transport']['url'] );
+		$this->assertSame( $card['endpoint'], $card['transport']['endpoint'] );
+		$this->assertCount( 1, $card['remotes'] );
+		$this->assertSame( 'streamable-http', $card['remotes'][0]['type'] );
+		$this->assertSame( $card['endpoint'], $card['remotes'][0]['url'] );
+		$this->assertFalse( $card['authentication']['required'] );
+		$this->assertSame( 'none', $card['authentication']['type'] );
+		foreach ( array( 'name', 'title', 'version' ) as $key ) {
+			$this->assertSame( $card[ $key ], $card['serverInfo'][ $key ] );
+			$this->assertSame( $card[ $key ], $card['servers'][0][ $key ] );
+		}
+		$this->assertSame( array( 'listChanged' => false ), $card['capabilities']['tools'] );
+		$this->assertSame( array( 'listChanged' => false ), $card['capabilities']['resources'] );
+		$this->assertSame(
+			array( 'lookup_eu_bess_grid_standard', 'lookup_bess_customs_adr_classification', 'search_ci_bess_specs', 'check_inverter_battery_pairing' ),
+			array_column( $card['tools'], 'name' )
+		);
+		foreach ( $card['tools'] as $tool ) {
+			$this->assertNotSame( '', trim( $tool['description'] ) );
+		}
+		$this->assertSame(
+			array(
+				'sitemap'          => $root . 'sitemaps.xml',
+				'llms'             => $root . 'llms.txt',
+				'llms-full'        => $root . 'llms-full.txt',
+				'api-catalog'      => $root . '.well-known/api-catalog',
+				'agent-skills'     => $root . '.well-known/agent-skills/index.json',
+				'rest-api'         => $root . 'wp-json/',
+				'engineering-feed' => $root . 'wp-json/linker/v1/engineering-feed',
+			),
+			array_column( $card['resources'], 'uri', 'name' )
+		);
+		$this->assertSame( array( 'application/xml', 'text/plain', 'text/plain', 'application/linkset+json', 'application/json', 'application/json', 'application/json' ), array_column( $card['resources'], 'mimeType' ) );
 	}
 
 	/** Both planner URLs use the live guide, including its GFM sizing table. */
@@ -241,7 +317,7 @@ final class AgentMarkdownTest extends TestCase {
 		$this->assertSame( '1.0', $ard['specVersion'] );
 		$this->assertSame( 'Linker Technology GmbH', $ard['host']['displayName'] );
 		$this->assertSame(
-			array( AgentMarkdown::PUBLIC_MCP_ENDPOINT, 'https://linker.test/.well-known/mcp.json', 'https://linker.test/.well-known/agent-card.json', 'https://linker.test/.well-known/agent-skills/index.json', 'https://linker.test/wp-json/linker/v1/engineering-feed' ),
+			array( AgentMarkdown::PUBLIC_MCP_ENDPOINT, 'https://linker.test/.well-known/mcp/server-card.json', 'https://linker.test/.well-known/agent-card.json', 'https://linker.test/.well-known/agent-skills/index.json', 'https://linker.test/wp-json/linker/v1/engineering-feed' ),
 			array_column( $ard['entries'], 'url' )
 		);
 		foreach ( $ard['entries'] as $entry ) {
