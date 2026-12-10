@@ -200,6 +200,31 @@ final class CanonicalProductFamilies {
 	}
 
 	/**
+	 * Published representatives by series key, including standalone equipment.
+	 *
+	 * @param string $lang Requested language.
+	 * @return array<string,int>
+	 */
+	public static function representatives( string $lang ): array {
+		$models = self::published_models()[ $lang ] ?? array();
+		$leads  = array();
+		foreach ( self::FAMILIES as $key => $family ) {
+			foreach ( array_merge( array( $family['lead_sku'] ), $family['member_skus'] ) as $sku ) {
+				if ( isset( $models[ $sku ] ) ) {
+					$leads[ $key ] = $models[ $sku ];
+					break;
+				}
+			}
+		}
+		foreach ( self::STANDALONE_SKUS as $sku ) {
+			if ( isset( $models[ $sku ] ) ) {
+				$leads[ strtolower( $sku ) ] = $models[ $sku ];
+			}
+		}
+		return $leads;
+	}
+
+	/**
 	 * Published representative URL owner for a localized product.
 	 *
 	 * @param int $id Localized product ID.

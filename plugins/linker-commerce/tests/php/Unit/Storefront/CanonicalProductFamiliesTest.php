@@ -68,6 +68,11 @@ final class CanonicalProductFamiliesTest extends TestCase {
 		self::assertFalse( CanonicalProductFamilies::is_canonical_product( 11 ) );
 		self::assertSame( 111, CanonicalProductFamilies::lead_id_for( 113 ) );
 		self::assertTrue( CanonicalProductFamilies::is_canonical_product( 111 ) );
+		self::assertSame(
+			array( 'goodwe-et-g10' => 111, 'dlk-goodwe-sec3000c' => 131, 'dlk-goodwe-ezmanager3000' => 132 ),
+			CanonicalProductFamilies::representatives( 'de' )
+		);
+		self::assertSame( 14, CanonicalProductFamilies::representatives( 'en' )['goodwe-et-g10'] );
 		self::assertSame( array( 111, 113 ), ProductFamilies::published_members( 111 ) );
 		self::assertSame( 'GoodWe ET-G10-Serie', CanonicalProductFamilies::for_product( 111 )['name'] ?? null );
 
