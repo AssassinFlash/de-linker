@@ -200,6 +200,7 @@ final class SiteDirectoryPage {
 		) as $slug => $group ) {
 			$url = PageUrls::translated( $slug, $lang );
 			if ( '' !== $url ) {
+				unset( $groups['pages'][ $url ] );
 				$groups[ $group ][ $url ] = 'blog' === $slug ? ( $de ? 'Alle Praxisleitfäden' : 'All engineering guides' ) : ( $de ? 'Alle Geräteserien' : 'All equipment series' );
 			}
 		}

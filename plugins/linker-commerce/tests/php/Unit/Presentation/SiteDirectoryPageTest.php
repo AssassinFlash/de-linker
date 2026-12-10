@@ -135,6 +135,8 @@ final class SiteDirectoryPageTest extends TestCase {
 		self::assertSame( 34.0, $tree->evaluate( 'count(//section[@class="lsd-series"]//a)' ) );
 		self::assertSame( 5.0, $tree->evaluate( 'count(//section[@class="lsd-references"]//a)' ) );
 		self::assertSame( 6.0, $tree->evaluate( 'count(//section[@class="lsd-guides"]//a[contains(@href, ".pdf")])' ) );
+		self::assertSame( 1.0, $tree->evaluate( 'count(//a[@href="' . $base . $prefix . 'blog/"])' ) );
+		self::assertSame( 1.0, $tree->evaluate( 'count(//a[@href="' . $base . $prefix . 'products/"])' ) );
 		self::assertStringContainsString( 'Sizing a cabinet</a>', $html );
 		self::assertStringNotContainsString( '/hidden/', $html );
 		self::assertStringNotContainsString( '/moved/', $html );
