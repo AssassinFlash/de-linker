@@ -269,21 +269,27 @@
 	const siteKitMap = window._googlesitekitConsentCategoryMap;
 	const marketingSignals = siteKitMap?.marketing;
 	let advertising;
+	let lastAnalytics;
 	function syncAdConsent(notifyTabs = false) {
+		const analytics = cookieValue('cookieyes-consent') ? cookieAllowsAnalytics() : statistics === true;
 		const ads = adsAllowed();
 		// Site Kit independently reads and processes WP marketing updates. Only
 		// expose its PHP-mapped signals when both current purposes permit them.
 		if (siteKitMap && marketingSignals) siteKitMap.marketing = ads ? marketingSignals : [];
 		if (!ads) clearAdCookies();
-		if (advertising === ads) return;
+		if (advertising === ads && lastAnalytics === analytics) return;
 		if (notifyTabs && advertising && statistics) consentChannel?.postMessage('withdrawn');
 		advertising = ads;
+		lastAnalytics = analytics;
 		if (typeof window.gtag !== 'function') return;
 		// Site Kit may already have queued its first config while the tag was
 		// inert. Refresh that queued context and the live tag on later changes.
 		pageContext.page_location = analyticsUrl(location.href, true);
 		window.gtag('set', pageContext);
+		// The first collect can run as soon as this update is processed.
+		// Send statistics with advertising before Site Kit mirrors each choice.
 		window.gtag('consent', 'update', {
+			analytics_storage: analytics ? 'granted' : 'denied',
 			ad_storage: ads ? 'granted' : 'denied',
 			ad_user_data: ads ? 'granted' : 'denied',
 			ad_personalization: 'denied',

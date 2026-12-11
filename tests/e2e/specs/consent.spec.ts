@@ -112,6 +112,19 @@ async function trackingCookies(page: Page): Promise<string[]> {
 		.map((cookie) => cookie.name);
 }
 
+async function expectHeldAfterReload(page: Page): Promise<void> {
+	const response = await page.reload();
+	expect(await response!.text()).toMatch(
+		/<script\b(?=[^>]*id="google_gtagjs-js")(?=[^>]*type="text\/plain")(?=[^>]*data-cookieyes="cookieyes-analytics")[^>]*>/
+	);
+	// CookieYes can remove the parser-inert placeholder from the live DOM.
+	await expect(
+		page.locator(
+			'script[src*="googletagmanager.com/gtag/js"]:not([type="text/plain"]):not([type="javascript/blocked"])'
+		)
+	).toHaveCount(0);
+}
+
 for (const lang of ['en', 'de'] as const) {
 	for (const width of [1440, 390]) {
 		test(`${lang} ${width}: first visit and rejection never measure`, async ({
@@ -327,7 +340,7 @@ test('accepting both purposes preserves the click ID and keeps ad personalizatio
 	expect(hit.get('gcs')).toBe('G111');
 	// Fourth Consent Mode v2 field: denied by default, either unchanged (p)
 	// or explicitly updated to denied (q).
-	expect(hit.get('gcd')).toMatch(/^\d+[a-z]\d+[a-z]\d+[a-z]\d+[pq]\d+$/);
+	expect(hit.get('gcd')).toMatch(/^\d+[a-z]\d+[a-z]\d+[a-z]\d+[pq](?:\d|$)/);
 	expect(new URL(hit.get('dl')!).searchParams.get('gclid')).toBe(click);
 	await expect
 		.poll(async () =>
@@ -338,15 +351,13 @@ test('accepting both purposes preserves the click ID and keeps ad personalizatio
 		.toBe(true);
 	// The local GA fixture has no Ads destination, so also exercise cleanup
 	// when the conversion linker has previously stored both cookies.
-	await page
-		.context()
-		.addCookies(
-			['_gcl_au', '_gcl_aw'].map((name) => ({
-				name,
-				value: 'test',
-				url: target.url,
-			}))
-		);
+	await page.context().addCookies(
+		['_gcl_au', '_gcl_aw'].map((name) => ({
+			name,
+			value: 'test',
+			url: target.url,
+		}))
+	);
 	await page
 		.getByRole('button', { name: 'Cookie-Einstellungen', exact: true })
 		.last()
@@ -354,11 +365,7 @@ test('accepting both purposes preserves the click ID and keeps ad personalizatio
 	const before = requests.length;
 	await page.locator('[data-cky-tag="detail-reject-button"]').click();
 	await expect.poll(() => trackingCookies(page)).toEqual([]);
-	await page.reload();
-	await expect(page.locator('#google_gtagjs-js')).toHaveAttribute(
-		'type',
-		'text/plain'
-	);
+	await expectHeldAfterReload(page);
 	expect(requests.slice(before)).toEqual([]);
 });
 
@@ -370,11 +377,7 @@ test('choosing advertising alone keeps the Google tag inert', async ({
 	await page.locator('[data-cky-tag="settings-button"]').click();
 	await page.locator('#ckySwitchadvertisement').check();
 	await page.locator('[data-cky-tag="detail-save-button"]').click();
-	await page.reload();
-	await expect(page.locator('#google_gtagjs-js')).toHaveAttribute(
-		'type',
-		'text/plain'
-	);
+	await expectHeldAfterReload(page);
 	expect(requests).toEqual([]);
 	expect(await trackingCookies(page)).toEqual([]);
 });
