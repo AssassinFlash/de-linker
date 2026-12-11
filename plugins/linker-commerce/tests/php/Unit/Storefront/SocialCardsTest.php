@@ -100,6 +100,7 @@ final class SocialCardsTest extends TestCase {
 	public static function card_requests(): array {
 		return array(
 			'front de'            => array( 'front', 'de', '/de/', '/de/', 'hubs/home-de.jpg', '/de/' ),
+			'front de page slug'  => array( 'front', 'de', '/de/startseite/', '/de/startseite/', 'hubs/home-de.jpg', '/de/' ),
 			'front en'            => array( 'front', 'en', '/', '/', 'hubs/home-en.jpg', '/' ),
 			'profile'             => array( 'page', 'en', '/about/chester-john/', '/about/chester-john/', 'hubs/chester-john-en.jpg', '/about/chester-john/' ),
 			'product'             => array( 'product', 'de', '/de/produkt/goodwe-gw100k-ht/', '/?p=17', 'products/de/goodwe-gw100k-ht.jpg', '/de/produkt/goodwe-gw100k-ht/' ),

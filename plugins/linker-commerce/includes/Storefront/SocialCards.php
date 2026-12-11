@@ -120,7 +120,8 @@ final class SocialCards {
 		$lang = function_exists( 'pll_current_language' ) && 'de' === pll_current_language() ? 'de' : 'en';
 		$url  = '';
 		if ( is_front_page() ) {
-			$url = PageUrls::home();
+			// A translated front page can have its own permalink while sharing the language root's card.
+			$url = 'de' === $lang ? '/de/' : '/';
 		} elseif ( is_home() ) {
 			$id = (int) get_option( 'page_for_posts' );
 			if ( $id && 'de' === $lang ) {
@@ -138,14 +139,14 @@ final class SocialCards {
 				$url  = is_string( $link ) ? $link : '';
 			}
 		}
-		if ( '' === $url ) {
+		if ( '' === $url && ! is_404() ) {
 			$url = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 		}
 		$path  = (string) wp_parse_url( $url, PHP_URL_PATH );
 		$path  = (string) preg_replace( '#/(?:page|seite)/[0-9]+/?$#', '/', $path );
 		$path  = '/' . ltrim( trailingslashit( $path ), '/' );
 		$cards = self::manifest_by_path();
-		if ( isset( $cards[ $path ] ) && ! is_404() ) {
+		if ( '' !== $url && isset( $cards[ $path ] ) ) {
 			$entry = $cards[ $path ];
 		} else {
 			$kind  = is_home() || is_category() || is_singular( 'post' ) ? 'blog' : 'default';
