@@ -1,0 +1,442 @@
+import React, { useRef, useState } from "react";
+import {
+	ArrowRight,
+	CheckCircle2,
+	FileUp,
+	MessageCircle,
+	Paperclip,
+	ShieldCheck,
+	X,
+} from "lucide-react";
+import { SiteCopy } from "../data/copy";
+import { CountryCode } from "../data/systems";
+
+export interface LeadFormState {
+	scale: string;
+	name: string;
+	email: string;
+	country: CountryCode;
+	notes: string;
+	gdpr: boolean;
+	attachedBlueprint: string;
+	attachment?: File;
+	pending: boolean;
+	reference: string;
+	error: string;
+	submitted: boolean;
+}
+
+interface Props {
+	t: SiteCopy;
+	form: LeadFormState;
+	setForm: (
+		updater: LeadFormState | ((prev: LeadFormState) => LeadFormState),
+	) => void;
+	onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+	waUrl: string;
+	dark?: boolean;
+	idPrefix: string;
+}
+
+export const ExpressForm: React.FC<Props> = ({
+	t,
+	form,
+	setForm,
+	onSubmit,
+	waUrl,
+	dark = false,
+	idPrefix,
+}) => {
+	const isDe = t.langCode === "de";
+	const [dragOver, setDragOver] = useState(false);
+	const fileRef = useRef<HTMLInputElement | null>(null);
+
+	const cardCls = dark
+		? "h-full flex flex-col justify-between rounded-[30px] border border-white/15 bg-white/[0.04] p-7 md:p-11 text-white backdrop-blur-2xl"
+		: "h-full flex flex-col justify-between rounded-[30px] bg-[#f4f3ee] p-7 sm:p-10 text-[#0b1913]";
+
+	const inputCls = dark
+		? "w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none transition"
+		: "w-full rounded-xl border border-stone-900/10 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-[#0b1d16] focus:outline-none transition";
+
+	function acceptFiles(files: FileList | null) {
+		if (!files || !files.length) return;
+		if (files.length !== 1 || files[0].size > 10 * 1024 * 1024) {
+			setForm((p) => ({
+				...p,
+				error: isDe
+					? "Bitte wählen Sie eine Datei mit maximal 10 MB."
+					: "Please select one file of up to 10 MB.",
+			}));
+			return;
+		}
+		setForm((p) => ({ ...p, attachment: files[0], error: "" }));
+	}
+
+	if (form.submitted) {
+		return (
+			<div className={cardCls}>
+				<div className="flex flex-col items-start gap-4 py-6">
+					<CheckCircle2 className="h-11 w-11 text-emerald-500" />
+					<h3 className="text-2xl font-bold">{t.form.okTitle}</h3>
+					<p
+						className={`text-sm leading-relaxed ${dark ? "text-slate-300" : "text-stone-600"}`}
+					>
+						{t.form.okBody} <strong>{form.reference}</strong>
+					</p>
+					<div className="mt-2 flex flex-wrap gap-3">
+						<a
+							href={waUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="inline-flex items-center gap-2 rounded-full bg-[#158549] px-5 py-3 text-xs font-bold text-white hover:bg-[#12703d]"
+						>
+							<MessageCircle className="h-4 w-4" />
+							{t.form.whatsapp}
+						</a>
+						<button
+							type="button"
+							onClick={() => setForm((p) => ({ ...p, submitted: false }))}
+							className={`rounded-full border px-5 py-3 text-xs font-semibold cursor-pointer ${
+								dark
+									? "border-white/20 text-slate-200"
+									: "border-stone-300 text-stone-700"
+							}`}
+						>
+							{t.form.resetBtn}
+						</button>
+					</div>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<form
+			onSubmit={onSubmit}
+			data-lp-form={idPrefix}
+			aria-busy={form.pending}
+			noValidate
+			className={cardCls}
+		>
+			<input
+				name="website"
+				type="text"
+				hidden
+				aria-hidden="true"
+				tabIndex={-1}
+				autoComplete="off"
+			/>
+			<div>
+				<span
+					className={`font-mono-tech text-[11px] font-bold uppercase tracking-[0.14em] ${
+						dark ? "text-emerald-400" : "text-emerald-800"
+					}`}
+				>
+					{t.form.kicker}
+				</span>
+				<h3 className="mt-1.5 font-serif-editorial text-3xl font-normal tracking-tight">
+					{t.form.title}
+				</h3>
+
+				{form.attachedBlueprint && (
+					<div
+						className={`mt-3.5 flex items-center justify-between gap-2 rounded-2xl border px-4 py-2 text-xs font-medium ${
+							dark
+								? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+								: "border-emerald-800/20 bg-emerald-50 text-emerald-950"
+						}`}
+					>
+						<span className="truncate">
+							<strong>{t.form.attachedLabel}</strong> {form.attachedBlueprint}
+						</span>
+						<button
+							type="button"
+							onClick={() => setForm((p) => ({ ...p, attachedBlueprint: "" }))}
+							className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer"
+							aria-label="Clear blueprint"
+						>
+							<X className="h-3.5 w-3.5" />
+						</button>
+					</div>
+				)}
+
+				{/* Power Tier Selector */}
+				<div className="mt-4 grid grid-cols-3 gap-2">
+					{t.form.scales.map((sc) => {
+						const active = form.scale === sc.id;
+						return (
+							<button
+								key={sc.id}
+								type="button"
+								onClick={() => setForm((p) => ({ ...p, scale: sc.id }))}
+								className={`rounded-2xl border px-3 py-2.5 text-left transition cursor-pointer ${
+									active
+										? dark
+											? "border-emerald-400 bg-emerald-400 text-slate-950"
+											: "border-[#0b1d16] bg-[#0b1d16] text-white"
+										: dark
+											? "border-white/12 bg-white/[0.04] text-slate-300 hover:border-white/25"
+											: "border-stone-200 bg-[#faf9f6] text-stone-800 hover:border-stone-400"
+								}`}
+							>
+								<div className="text-xs font-bold">{sc.title}</div>
+								<div
+									className={`mt-0.5 text-[10px] ${active ? "opacity-85" : "opacity-60"}`}
+								>
+									{sc.sub}
+								</div>
+							</button>
+						);
+					})}
+				</div>
+
+				<div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+					<div className="flex flex-col justify-between">
+						<label
+							htmlFor={`${idPrefix}-name`}
+							className="mb-1 block text-xs font-bold"
+						>
+							{t.form.nameLabel}
+						</label>
+						<input
+							id={`${idPrefix}-name`}
+							type="text"
+							value={form.name}
+							onChange={(e) =>
+								setForm((p) => ({ ...p, name: e.target.value, error: "" }))
+							}
+							placeholder={t.form.namePh}
+							className={inputCls}
+							required
+						/>
+					</div>
+
+					<div className="flex flex-col justify-between">
+						<label
+							htmlFor={`${idPrefix}-email`}
+							className="mb-1 block text-xs font-bold"
+						>
+							{t.form.emailLabel}
+						</label>
+						<input
+							id={`${idPrefix}-email`}
+							type="email"
+							value={form.email}
+							onChange={(e) =>
+								setForm((p) => ({ ...p, email: e.target.value, error: "" }))
+							}
+							placeholder={t.form.emailPh}
+							className={inputCls}
+							required
+						/>
+					</div>
+				</div>
+
+				<div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+					<div className="flex flex-col justify-between">
+						<label
+							htmlFor={`${idPrefix}-country`}
+							className="mb-1 block text-xs font-bold"
+						>
+							{t.form.countryLabel}
+						</label>
+						<select
+							id={`${idPrefix}-country`}
+							value={form.country}
+							onChange={(e) =>
+								setForm((p) => ({
+									...p,
+									country: e.target.value as CountryCode,
+								}))
+							}
+							className={inputCls}
+						>
+							{t.form.countries.map((c) => (
+								<option key={c.code} value={c.code} className="text-stone-900">
+									{c.label}
+								</option>
+							))}
+						</select>
+					</div>
+
+					<div className="flex flex-col justify-between">
+						<label
+							htmlFor={`${idPrefix}-notes`}
+							className="mb-1 block text-xs font-bold"
+						>
+							{t.form.notesLabel}
+						</label>
+						<input
+							id={`${idPrefix}-notes`}
+							type="text"
+							value={form.notes}
+							onChange={(e) =>
+								setForm((p) => ({ ...p, notes: e.target.value }))
+							}
+							placeholder={t.form.notesPh}
+							className={inputCls}
+						/>
+					</div>
+				</div>
+
+				{/* HLIDA-Inspired Tactile Drag-and-Drop Engineering File / RLM CSV Dropzone */}
+				<div
+					onDragOver={(e) => {
+						e.preventDefault();
+						setDragOver(true);
+					}}
+					onDragLeave={() => setDragOver(false)}
+					onDrop={(e) => {
+						e.preventDefault();
+						setDragOver(false);
+						acceptFiles(e.dataTransfer.files);
+					}}
+					onClick={() => fileRef.current?.click()}
+					data-testid={`${idPrefix}-dropzone`}
+					className={`mt-3.5 flex items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-2.5 text-xs transition cursor-pointer ${
+						dragOver
+							? "border-emerald-600 bg-emerald-50 text-emerald-950"
+							: form.attachment?.name
+								? "border-emerald-800/35 bg-emerald-50/75 text-emerald-950"
+								: "border-stone-900/18 bg-white/75 text-stone-600 hover:border-[#0b1d16] hover:bg-white"
+					}`}
+				>
+					<div className="flex min-w-0 items-center gap-2">
+						{form.attachment?.name ? (
+							<Paperclip className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+						) : (
+							<FileUp className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+						)}
+						<span className="truncate font-medium">
+							{form.attachment?.name
+								? `${isDe ? "Angehängt:" : "Attached:"} ${form.attachment?.name}`
+								: isDe
+									? "Optional: Einlinienschema (.pdf / .dwg) oder 15-Min-Lastgang (.csv) hier ablegen"
+									: "Optional: drop single-line diagram (.pdf / .dwg) or 15-min RLM (.csv) here"}
+						</span>
+					</div>
+
+					{form.attachment?.name ? (
+						<button
+							type="button"
+							onClick={(e) => {
+								e.stopPropagation();
+								setForm((p) => ({ ...p, attachment: undefined }));
+							}}
+							aria-label="Remove file"
+							className="shrink-0 rounded-full p-0.5 text-stone-500 hover:text-stone-950 cursor-pointer"
+						>
+							<X className="h-3.5 w-3.5" />
+						</button>
+					) : (
+						<span className="shrink-0 font-mono-tech text-[10px] font-bold uppercase text-emerald-800">
+							{isDe ? "+ Datei" : "+ File"}
+						</span>
+					)}
+
+					<input
+						ref={fileRef}
+						type="file"
+						accept=".pdf,.csv,.xlsx,.xls,.dwg,.dxf,.png,.jpg,.jpeg"
+						className="hidden"
+						onChange={(e) => {
+							acceptFiles(e.target.files);
+							e.target.value = "";
+						}}
+					/>
+				</div>
+
+				<label className="mt-3.5 flex items-start gap-2.5 text-xs leading-relaxed opacity-85 cursor-pointer">
+					<input
+						type="checkbox"
+						checked={form.gdpr}
+						onChange={(e) =>
+							setForm((p) => ({ ...p, gdpr: e.target.checked, error: "" }))
+						}
+						className="mt-1 accent-emerald-600"
+					/>
+					<span>{t.form.gdpr}</span>
+				</label>
+
+				{form.error && (
+					<div
+						role="alert"
+						className="mt-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-600"
+					>
+						{form.error}
+					</div>
+				)}
+			</div>
+
+			<div>
+				<div className="mt-5 space-y-2.5">
+					<button
+						type="submit"
+						disabled={form.pending}
+						className={`flex w-full items-center justify-center gap-2 rounded-full py-4 text-sm font-bold transition cursor-pointer ${
+							dark
+								? "bg-emerald-400 text-slate-950 hover:bg-emerald-300 shadow-[0_12px_34px_rgba(52,211,153,0.28)]"
+								: "bg-[#0b1d16] text-white hover:bg-emerald-900 shadow-[0_12px_30px_rgba(11,29,22,0.16)]"
+						}`}
+					>
+						{form.pending
+							? isDe
+								? "Wird gesendet …"
+								: "Sending…"
+							: t.form.submit}
+						<ArrowRight className="h-4 w-4" />
+					</button>
+
+					<a
+						href={waUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						className={`flex w-full items-center justify-center gap-2 rounded-full border py-3.5 text-xs font-bold transition ${
+							dark
+								? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+								: "border-emerald-800/20 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100"
+						}`}
+					>
+						<MessageCircle className="h-4 w-4" />
+						{t.form.whatsapp}
+					</a>
+				</div>
+
+				<div
+					className={`mt-4 border-t pt-3.5 text-xs ${
+						dark
+							? "border-white/10 text-slate-400"
+							: "border-stone-200 text-stone-600"
+					}`}
+				>
+					{idPrefix === "drawer" ? (
+						<div className="space-y-1">
+							<div className="flex items-center gap-1.5 font-semibold text-emerald-700">
+								<ShieldCheck className="h-3.5 w-3.5" />
+								<span>SGS VDE-AR-N 4110 &amp; ZEREZ Verified</span>
+							</div>
+							<div>{t.form.lineDe}</div>
+							<div>{t.form.lineEng}</div>
+						</div>
+					) : (
+						<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+							<div className="flex items-center gap-1.5 font-semibold text-emerald-800">
+								<ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+								<span>SGS VDE-AR-N 4110 &amp; ZEREZ</span>
+							</div>
+							<div className="font-medium text-stone-600">
+								{isDe
+									? "Werktags-Rückmeldung ab Barleben"
+									: "Weekday Engineering Response"}
+							</div>
+							<div className="font-medium text-stone-600 sm:text-right">
+								{isDe ? "Reines B2B ab 30 kW" : "Strictly B2B ≥ 30 kW"}
+							</div>
+						</div>
+					)}
+				</div>
+			</div>
+		</form>
+	);
+};
