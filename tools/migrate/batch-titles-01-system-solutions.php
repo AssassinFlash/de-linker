@@ -20,12 +20,12 @@ const PAIRS     = array(
 );
 const HOME_COPY = array(
 	13   => array(
-		'Solar Inverters & LFP Battery Storage Solutions | Linker',
-		'Matched PV & LFP battery storage solutions in Germany for installers and EPCs: hybrid inverters, C&I storage systems, EMS gateways, and system integration.',
+		'C&I BESS 30 kW–5 MWh & LFP Solar Storage B2B | Linker',
+		'Matched 30 kW–5 MWh C&I BESS, hybrid inverters & LFP storage (GoodWe, SAJ, Pylontech) from Barleben, Germany: VDE 4105/4110, EnWG § 14a & EPC engineering.',
 	),
 	6913 => array(
-		'Gewerbespeicher & PV-Speichersysteme B2B | Linker',
-		'Gewerbespeicher und PV-Speichersysteme für Installateure und EPCs. Linker stimmt Wechselrichter, Batterien und Steuerung auf Ihr Projekt ab.',
+		'Gewerbespeicher 30 kW–5 MWh & PV-Speicher B2B | Linker',
+		'Abgestimmte 30 kW–5 MWh Gewerbespeicher & Dreiphasen-PV (GoodWe, SAJ, Pylontech) aus Barleben: VDE-AR-N 4105/4110, § 14a EnWG & Projektangebot für EPCs.',
 	),
 );
 
