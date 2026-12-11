@@ -96,7 +96,7 @@ final class SocialCards {
 	/**
 	 * Published JPEGs indexed by their canonical page paths.
 	 *
-	 * @return array<string,array{file:string,alt:string,width:int,height:int,mime:string}>
+	 * @return array<string,array{card_id:string,file:string,alt:string,width:int,height:int,mime:string}>
 	 */
 	public static function manifest_by_path(): array {
 		static $by_path = null;
@@ -120,7 +120,8 @@ final class SocialCards {
 		$lang = function_exists( 'pll_current_language' ) && 'de' === pll_current_language() ? 'de' : 'en';
 		$url  = '';
 		if ( is_front_page() ) {
-			$url = PageUrls::home();
+			// A translated front page can have its own permalink while sharing the language root's card.
+			$url = 'de' === $lang ? '/de/' : '/';
 		} elseif ( is_home() ) {
 			$id = (int) get_option( 'page_for_posts' );
 			if ( $id && 'de' === $lang ) {
@@ -138,20 +139,19 @@ final class SocialCards {
 				$url  = is_string( $link ) ? $link : '';
 			}
 		}
-		if ( '' === $url ) {
+		if ( '' === $url && ! is_404() ) {
 			$url = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 		}
 		$path  = (string) wp_parse_url( $url, PHP_URL_PATH );
 		$path  = (string) preg_replace( '#/(?:page|seite)/[0-9]+/?$#', '/', $path );
 		$path  = '/' . ltrim( trailingslashit( $path ), '/' );
 		$cards = self::manifest_by_path();
-		if ( isset( $cards[ $path ] ) ) {
+		if ( '' !== $url && isset( $cards[ $path ] ) ) {
 			$entry = $cards[ $path ];
 		} else {
-			$entry = $cards[ 'de' === $lang ? '/de/' : '/' ];
-			if ( is_home() || is_category() || is_singular( 'post' ) ) {
-				$entry['file'] = 'cards/hubs/blog-' . $lang . '.jpg';
-			}
+			$kind  = is_home() || is_category() || is_singular( 'post' ) ? 'blog' : 'default';
+			$by_id = array_column( $cards, null, 'card_id' );
+			$entry = $by_id[ 'hub-' . $kind . '-' . $lang ];
 		}
 		return array(
 			'url'    => plugins_url( 'assets/social/' . $entry['file'], dirname( __DIR__, 2 ) . '/linker-commerce.php' ),

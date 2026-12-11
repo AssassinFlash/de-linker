@@ -83,6 +83,17 @@ final class ContactChannels {
 	public const DIRECTORY_CLOUDFLARE_PAGES = 'https://de-linker.pages.dev/';
 	public const DIRECTORY_GITHUB_PAGES     = 'https://linker-technology-gmbh.github.io/';
 
+	public const DIRECTORY_GOOGLE_SITES_EN = 'https://sites.google.com/view/linker-technology-gmbh';
+	public const DIRECTORY_GOOGLE_SITES_DE = 'https://sites.google.com/view/de-linker-gewerbespeicher';
+	public const DIRECTORY_BLOGSPOT        = 'https://linker-technology-gmbh.blogspot.com/';
+	public const DIRECTORY_GODOC_BESSGRID  = 'https://pkg.go.dev/github.com/Linker-Technology-GmbH/eu-ci-bess-grid-reference/bessgrid';
+	public const DIRECTORY_CF_WORKER       = 'https://eu-bess-grid-mcp.srchesterjohn.workers.dev/';
+	public const DIRECTORY_HF_DATASET      = 'https://huggingface.co/datasets/Linker-Technology-GmbH/eu-ci-bess-grid-reference';
+	public const DIRECTORY_NETLIFY         = 'https://linker-eu-bess-grid.netlify.app/';
+	public const DIRECTORY_CODEBERG_PAGES  = 'https://linker-technology.codeberg.page/';
+	public const DIRECTORY_POCKETCASTS     = 'https://pca.st/854o6q04';
+	public const DIRECTORY_PODCHASER       = 'https://www.podchaser.com/podcasts/european-ci-bess-grid-complian-6704604';
+
 	public const CHESTER_LINKEDIN  = 'https://www.linkedin.com/in/johnchestersr/';
 	public const CHESTER_YOUTUBE   = 'https://www.youtube.com/@chesterjohn.linker';
 	public const CHESTER_X         = 'https://x.com/chester_linker';
@@ -168,6 +179,16 @@ final class ContactChannels {
 			self::DIRECTORY_HASHNODE,
 			self::DIRECTORY_CLOUDFLARE_PAGES,
 			self::DIRECTORY_GITHUB_PAGES,
+			self::DIRECTORY_GOOGLE_SITES_EN,
+			self::DIRECTORY_GOOGLE_SITES_DE,
+			self::DIRECTORY_BLOGSPOT,
+			self::DIRECTORY_GODOC_BESSGRID,
+			self::DIRECTORY_CF_WORKER,
+			self::DIRECTORY_HF_DATASET,
+			self::DIRECTORY_NETLIFY,
+			self::DIRECTORY_CODEBERG_PAGES,
+			self::DIRECTORY_POCKETCASTS,
+			self::DIRECTORY_PODCHASER,
 		);
 	}
 

@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-11-29T08:56:56Z",
+  "generated_at": "2026-12-11T17:03:38Z",
   "spec": "Design-Maximal B2B Spec §3.2 #6 (1200x630 sRGB JPEG, 2x Lanczos supersampled)",
   "total_sitemap_urls_covered": 294,
-  "unique_cards_generated": 284,
+  "unique_cards_generated": 286,
   "by_family": {
-    "hub": 28,
+    "hub": 30,
     "archive": 28,
     "solution": 8,
     "product": 182,
@@ -12,9 +12,9 @@
     "compliance": 10,
     "compatibility": 6
   },
-  "total_disk_mb": 21.59,
+  "total_disk_mb": 21.79,
   "size_kb_min": 65.1,
-  "size_kb_median": 71.3,
+  "size_kb_median": 71.4,
   "size_kb_max": 157.7,
   "geometry_warnings_count": 0,
   "urls": [
@@ -595,26 +595,26 @@
       "path": "/de/",
       "lang": "de",
       "family": "hub",
-      "card_id": "hub-default-de",
-      "file": "cards/hubs/default-de.jpg",
+      "card_id": "hub-home-de",
+      "file": "cards/hubs/home-de.jpg",
       "width": 1200,
       "height": 630,
       "mime": "image/jpeg",
-      "bytes": 98718,
-      "alt": "Linker Technology GmbH — Heim- und Gewerbespeichersysteme, Barleben, Deutschland"
+      "bytes": 105015,
+      "alt": "Linker Technology GmbH — Abgestimmte 30 kW–5 MWh Gewerbespeicher & PV-Speichersysteme (GoodWe, SAJ, Pylontech) aus Barleben"
     },
     {
       "url": "https://de-linker.com/",
       "path": "/",
       "lang": "en",
       "family": "hub",
-      "card_id": "hub-default-en",
-      "file": "cards/hubs/default-en.jpg",
+      "card_id": "hub-home-en",
+      "file": "cards/hubs/home-en.jpg",
       "width": 1200,
       "height": 630,
       "mime": "image/jpeg",
-      "bytes": 98014,
-      "alt": "Linker Technology GmbH — Residential and C&I energy storage systems, Barleben, Germany"
+      "bytes": 104964,
+      "alt": "Linker Technology GmbH — Pre-verified 30 kW–5 MWh C&I BESS & LFP storage systems (GoodWe, SAJ, Pylontech) from Barleben, Germany"
     },
     {
       "url": "https://de-linker.com/de/wechselrichter-speicher-kompatibilitaet/",

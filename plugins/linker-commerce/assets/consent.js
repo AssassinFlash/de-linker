@@ -256,6 +256,31 @@
 		page_referrer: analyticsUrl(document.referrer, false),
 	};
 	if (searchPath(new URL(location.href))) pageContext.page_title = 'Search';
+	const isAccountSurface = /^\/(?:de\/mein-konto|my-account)(?:\/|$)/i.test(location.pathname);
+	if (isAccountSurface && typeof window.gtag === 'function') {
+		// Enhanced Measurement installs its own DOM listeners, independently of gtag('event').
+		window.gtag('policy', 'detect_form_interaction_events', () => false);
+		window.gtag('policy', 'detect_form_submit_events', () => false);
+
+		// Site Kit redeclares gtag after this script. Both versions write to the
+		// same queue, where the Google tag later installs its live push handler.
+		const layer = window.dataLayer ||= [];
+		function filterFormEvents(push) {
+			return function (...items) {
+				const kept = items.filter(item => {
+					const name = item?.[0] === 'event' ? item[1] : item?.event;
+					return name !== 'form_start' && name !== 'form_submit';
+				});
+				return kept.length ? push.apply(this, kept) : this.length;
+			};
+		}
+		let push = filterFormEvents(layer.push);
+		Object.defineProperty(layer, 'push', {
+			configurable: true,
+			get: () => push,
+			set: next => { push = filterFormEvents(next); },
+		});
+	}
 	if (typeof window.gtag === 'function') {
 		// Enhanced measurement reads the raw query independently of page_location.
 		const privateKeys = ['q', 's', 'search', 'query', 'keyword', 'contact_order', 'linker_key', 'key', 'login'];
@@ -323,6 +348,7 @@
 		sign_up: ['business_type', 'country'],
 	};
 	window.linkerTrack = function (name, params = {}) {
+		if (isAccountSurface && name === 'form_start') return false;
 		const allowed = cookieValue('cookieyes-consent') ? cookieAllowsAnalytics() : statistics === true;
 		if (optedOut || !allowed || statistics === false || typeof window.gtag !== 'function' || !Object.hasOwn(eventFields, name)) return false;
 		const payload = { page_lang: document.documentElement.lang.startsWith('de') ? 'de' : 'en' };
