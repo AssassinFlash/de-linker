@@ -327,7 +327,7 @@ final class LlmsTxtTest extends TestCase {
 		foreach ( array( 'ard.json', 'tdmrep.json', 'api-catalog', 'mcp/server-card.json' ) as $resource ) {
 			$this->assertStringContainsString( '(https://linker.test/.well-known/' . $resource . ')', $text );
 		}
-		$this->assertCount( 66, ContactChannels::company_same_as() );
+		$this->assertCount( 76, ContactChannels::company_same_as() );
 		$this->assertStringContainsString( AgentMarkdown::PUBLIC_MCP_ENDPOINT, $text );
 		$this->assertStringContainsString( 'sales@de-linker.com · +49 174 4276991', $text );
 		$this->assertStringContainsString( 'chester@de-linker.com · +86 133 1289 2178', $text );

@@ -94,15 +94,25 @@ final class ContactChannelsTest extends TestCase {
 				'https://delinker.hashnode.dev/',
 				'https://de-linker.pages.dev/',
 				'https://linker-technology-gmbh.github.io/',
+				'https://sites.google.com/view/linker-technology-gmbh',
+				'https://sites.google.com/view/de-linker-gewerbespeicher',
+				'https://linker-technology-gmbh.blogspot.com/',
+				'https://pkg.go.dev/github.com/Linker-Technology-GmbH/eu-ci-bess-grid-reference/bessgrid',
+				'https://eu-bess-grid-mcp.srchesterjohn.workers.dev/',
+				'https://huggingface.co/datasets/Linker-Technology-GmbH/eu-ci-bess-grid-reference',
+				'https://linker-eu-bess-grid.netlify.app/',
+				'https://linker-technology.codeberg.page/',
+				'https://pca.st/854o6q04',
+				'https://www.podchaser.com/podcasts/european-ci-bess-grid-complian-6704604',
 			),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 66, array_unique( ContactChannels::company_same_as() ) );
+		$this->assertCount( 76, array_unique( ContactChannels::company_same_as() ) );
 		$hosts = array_map(
 			static fn( string $url ): string => strtolower( (string) parse_url( $url, PHP_URL_HOST ) ),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 66, array_unique( $hosts ) );
+		$this->assertCount( 74, array_unique( $hosts ) );
 		$html = ContactChannels::social_links( 'company', 'footer-socials' );
 		$this->assertStringContainsString( 'class="footer-socials"', $html );
 		$this->assertSame( 2, substr_count( $html, 'target="_blank" rel="noopener noreferrer"' ) );
