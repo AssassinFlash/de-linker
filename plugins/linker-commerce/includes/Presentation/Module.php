@@ -63,6 +63,7 @@ final class Module {
 		( new CompatibilityMatrixPage() )->register();
 		( new ComplianceHubPage() )->register();
 		( new ExpertProfilePage() )->register();
+		add_shortcode( 'linker_site_directory', array( SiteDirectoryPage::class, 'render' ) );
 		add_shortcode( 'linker_solution_matrices', array( SolutionMatrices::class, 'render' ) );
 		add_shortcode( 'linker_living_shorts', array( LivingProofSurfaces::class, 'shorts' ) );
 		add_shortcode( 'linker_tool_walkthrough', array( LivingProofSurfaces::class, 'tools' ) );

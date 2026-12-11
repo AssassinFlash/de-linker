@@ -70,7 +70,7 @@ trait MocksSelectionFacts {
 		WP_Mock::userFunction(
 			'has_term',
 			array(
-				'return' => static fn ( string $slug, string $taxonomy, int $id ): bool => 'pa_brand' === $taxonomy && $products[ $id ]['brand'] === $slug,
+				'return' => static fn ( string|array $slug, string $taxonomy, int $id ): bool => 'pa_brand' === $taxonomy && in_array( $products[ $id ]['brand'], (array) $slug, true ),
 			)
 		);
 		WP_Mock::userFunction(

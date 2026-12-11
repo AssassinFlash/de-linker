@@ -38,13 +38,13 @@ final class BlogShortcodesTest extends TestCase {
 
 	/** The guide card identifies the primary category assigned to this article. */
 	public function test_guide_card_uses_primary_category_and_links_the_reviewed_title(): void {
-		$post = $this->post( 41, 'Commissioning an inverter', 'commissioning' );
+		$post = $this->post( 41, 'Commissioning an inverter (from &#8364;200/kWh)', 'commissioning' );
 		WP_Mock::userFunction( 'get_the_terms' )->with( 41, 'category' )->andReturn( array( $this->term( 2, 'Storage', 'storage' ), $this->term( 4, 'Commissioning', 'commissioning' ) ) );
 		WP_Mock::userFunction( 'get_post_meta' )->with( 41, '_seopress_robots_primary_cat', true )->andReturn( '4' );
 		WP_Mock::userFunction( 'get_permalink' )->with( $post )->andReturn( 'https://linker.test/commissioning/' );
 		WP_Mock::userFunction( 'get_the_title' )->with( $post )->andReturn( $post->post_title );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( '' );
-		$html = BlogShortcodes::guide_links( array( $post ) );
+		$html = BlogShortcodes::guide_links( array( $post ), true );
 		$this->assertStringContainsString( '<ul class="lk-guide-cards">', $html );
 		$this->assertStringContainsString( 'class="lk-guide-card-badge">Commissioning</span>', $html );
 		$this->assertStringContainsString( 'class="lk-guide-card-title">Commissioning an inverter</span>', $html );
@@ -276,16 +276,16 @@ final class BlogShortcodesTest extends TestCase {
 		$this->assertStringNotContainsString( 'btn-outline-dark', $html );
 		$this->assertStringNotContainsString( 'd-lg-inline', $html );
 		$this->assertStringContainsString( 'title="Share on LinkedIn"', $html );
-		$this->assertSame( 5, substr_count( $html, 'rel="nofollow noopener noreferrer"' ) );
+		$this->assertSame( 1, substr_count( $html, 'rel="noopener noreferrer"' ) );
+		$this->assertStringContainsString( 'rel="noopener noreferrer" title="Share on X"', $html );
 		$this->assertLessThan( strpos( $html, 'www.facebook.com' ), strpos( $html, 'www.linkedin.com/sharing/share-offsite/?url=' ) );
 		$this->assertStringContainsString( 'telegram.me/share/url?url=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F&text=Ein%20Beitrag', $html );
-		$this->assertStringContainsString( '&via=chester_linker', $html );
 		$this->assertStringContainsString( 'title="Share on Facebook" aria-label="Share on Facebook"', $html );
 		$this->assertStringContainsString( 'title="Share on WhatsApp" aria-label="Share on WhatsApp"', $html );
 		$this->assertStringContainsString( 'title="Share on Telegram" aria-label="Share on Telegram"', $html );
-		$this->assertStringContainsString( 'title="Share on Twitter" aria-label="Share on Twitter"', $html );
+		$this->assertStringContainsString( 'title="Share on X" aria-label="Share on X"', $html );
 		$this->assertStringContainsString( 'https://www.facebook.com/sharer.php?u=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F', $html );
-		$this->assertStringContainsString( 'https://twitter.com/share?url=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F&text=Ein%20Beitrag', $html );
+		$this->assertStringContainsString( 'https://x.com/intent/post?url=https%3A%2F%2Flinker.test%2Fde%2Fbeitrag%2F&text=Ein%20Beitrag', $html );
 		// The unit process renders the English source; the German sentence the
 		// instance prints is the catalog's (the coverage gate holds it).
 		$catalog = (string) file_get_contents( \dirname( __DIR__, 4 ) . '/languages/linker-commerce-de_DE_formal.po' );

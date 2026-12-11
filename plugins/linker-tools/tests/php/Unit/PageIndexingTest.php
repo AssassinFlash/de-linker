@@ -55,6 +55,7 @@ final class PageIndexingTest extends TestCase {
 
 		WP_Mock::expectFilterAdded( 'seopress_titles_noindex_bypass', array( $rule, 'noindex' ) );
 		WP_Mock::expectFilterAdded( 'seopress_titles_robots_attrs', array( $rule, 'seopress_robots' ) );
+		WP_Mock::expectFilterAdded( 'wp_headers', array( $rule, 'headers' ) );
 		WP_Mock::expectFilterAdded( 'wp_robots', array( $rule, 'robots' ) );
 		WP_Mock::expectFilterAdded( 'pll_rel_hreflang_attributes', array( $rule, 'alternates' ), 50 );
 		WP_Mock::expectFilterAdded( 'seopress_titles_desc', array( $rule, 'description' ), 50 );
@@ -63,6 +64,15 @@ final class PageIndexingTest extends TestCase {
 		$rule->register();
 
 		$this->assertConditionsMet();
+	}
+
+	/** The HTTP policy follows the same top-level, bilingual workspace identity. */
+	public function test_workspace_http_header(): void {
+		WP_Mock::userFunction( 'is_page' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $this->page(), $this->page( 'genie', 12 ) );
+		$headers = array( 'Content-Type' => 'text/html' );
+		$this->assertSame( $headers + array( 'X-Robots-Tag' => 'noindex, follow' ), $this->rule()->headers( $headers ) );
+		$this->assertSame( $headers, $this->rule()->headers( $headers ) );
 	}
 
 	/**

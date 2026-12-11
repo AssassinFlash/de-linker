@@ -1,0 +1,52 @@
+#linker-site-directory {
+  background: #f6f8f5;
+  color: #15352f;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  line-height: 1.5;
+  padding-block: clamp(24px, 4vw, 52px);
+}
+#linker-site-directory * { box-sizing: border-box; }
+#linker-site-directory .lsd-inner {
+  width: min(var(--lk-shell-net, 1328px), calc(100% - 2 * var(--lk-shell-gutter, 1rem)));
+  margin-inline: auto;
+}
+#linker-site-directory header,
+#linker-site-directory section {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 28px);
+  border: 1px solid #dce3e0;
+  border-radius: 16px;
+  background: #fff;
+}
+#linker-site-directory header { margin-bottom: 20px; }
+#linker-site-directory h1 { margin: 0; font: 700 clamp(28px, 3vw, 40px)/1.2 "Plus Jakarta Sans", sans-serif; }
+#linker-site-directory header p { max-width: 70ch; margin: 8px 0 0; color: #586561; font-size: 15px; }
+#linker-site-directory .lsd-sections { display: grid; gap: 16px; }
+#linker-site-directory h2 {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e3eae7;
+  font: 700 17px/1.4 "Plus Jakarta Sans", sans-serif;
+}
+#linker-site-directory h2 span { color: #586561; font-size: .85em; }
+#linker-site-directory ul { display: grid; align-content: start; gap: 8px 22px; margin: 0; padding: 0; list-style: none; }
+#linker-site-directory li { min-width: 0; margin: 0; }
+#linker-site-directory li a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  color: #15352f;
+  font-size: 14px;
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+#linker-site-directory li a::after { content: "→"; color: #56766e; }
+#linker-site-directory a:is(:hover, :focus-visible) { color: #096b61; text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 800px) {
+  #linker-site-directory .lsd-sections,
+  #linker-site-directory ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #linker-site-directory :is(.lsd-archives, .lsd-series, .lsd-guides) { grid-column: 1 / -1; }
+  #linker-site-directory :is(.lsd-archives, .lsd-series) ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

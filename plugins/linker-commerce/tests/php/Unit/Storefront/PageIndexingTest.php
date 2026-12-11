@@ -20,6 +20,48 @@ use WP_Post;
  */
 final class PageIndexingTest extends TestCase {
 
+	/** Regular requests default to the first page of results. */
+	public function setUp(): void {
+		parent::setUp();
+		WP_Mock::userFunction( 'get_query_var' )->andReturn( '' )->byDefault();
+	}
+
+	/**
+	 * Both pagination query variables and both published languages are supported.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @dataProvider paged_descriptions
+	 * @param string $lang Language slug.
+	 * @param string $key Native query variable.
+	 * @param string $suffix Localized pagination.
+	 */
+	public function test_paged_description( string $lang, string $key, string $suffix ): void {
+		WP_Mock::userFunction( 'get_query_var' )->andReturnUsing( static fn( $name ) => $key === $name ? 3 : 0 );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
+		WP_Mock::userFunction( 'is_home' )->andReturn( 'en' === $lang );
+		WP_Mock::userFunction( 'is_archive' )->andReturn( true );
+		WP_Mock::userFunction( 'linker_i18n_is_de' )->andReturn( 'de' === $lang );
+
+		$policy = new PageIndexing();
+		$this->assertSame( 'Geräteserien' . $suffix, $policy->description( 'Geräteserien' ) );
+		$description = $policy->description( str_repeat( 'Geräteserien ', 18 ) );
+		$this->assertLessThanOrEqual( 165, mb_strlen( $description ) );
+		$this->assertStringEndsWith( 'Geräteserien…' . $suffix, $description );
+	}
+
+	/**
+	 * Localized archive cases.
+	 *
+	 * @return array<string,array{string,string,string}>
+	 */
+	public function paged_descriptions(): array {
+		return array(
+			'journal'   => array( 'en', 'paged', ' (Page 3)' ),
+			'equipment' => array( 'de', 'page', ' (Seite 3)' ),
+		);
+	}
+
 	/**
 	 * A mixed-language sitemap and both PDP heads use the localized published lead.
 	 *

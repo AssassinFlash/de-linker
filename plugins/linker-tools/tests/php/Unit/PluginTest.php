@@ -151,6 +151,7 @@ final class PluginTest extends TestCase {
 		// The workspace page stays out of the index and the XML sitemap.
 		WP_Mock::expectFilterAdded( 'seopress_titles_noindex_bypass', array( $page_indexing, 'noindex' ) );
 		WP_Mock::expectFilterAdded( 'seopress_titles_robots_attrs', array( $page_indexing, 'seopress_robots' ) );
+		WP_Mock::expectFilterAdded( 'wp_headers', array( $page_indexing, 'headers' ) );
 		WP_Mock::expectFilterAdded( 'wp_robots', array( $page_indexing, 'robots' ) );
 		WP_Mock::expectFilterAdded( 'pll_rel_hreflang_attributes', array( $page_indexing, 'alternates' ), 50 );
 		WP_Mock::expectFilterAdded( 'seopress_titles_desc', array( $page_indexing, 'description' ), 50 );

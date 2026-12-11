@@ -653,7 +653,7 @@ final class Templates {
 		 *
 		 * @throws \RuntimeException When a source is missing or empty, the German twin cannot be resolved, or WordPress refuses the update.
 		 */
-	private function sync_footer_partials(): int {
+	public function sync_footer_partials(): int {
 		$ids = $this->footer_partial_ids();
 		if ( array() === $ids ) {
 			return 0;

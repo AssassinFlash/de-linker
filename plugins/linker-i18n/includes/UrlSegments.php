@@ -176,12 +176,16 @@ final class UrlSegments {
 		$base = Languages::TARGET . '/';
 		$lang = '&lang=' . Languages::TARGET;
 		return array(
+			$base . self::PRODUCT . '/([^/]+)/(?:feed/)?(feed|rdf|rss|rss2|atom)/?$' => 'index.php?product=$matches[1]&feed=$matches[2]' . $lang,
 			$base . self::PRODUCT . '/([^/]+)/?$'        => 'index.php?product=$matches[1]' . $lang,
-			$base . self::PRODUCT_CATEGORY . '/(.+?)/page/?([0-9]{1,})/?$' => 'index.php?product_cat=$matches[1]&paged=$matches[2]' . $lang,
+			$base . self::PRODUCT_CATEGORY . '/(.+?)/(?:feed/)?(feed|rdf|rss|rss2|atom)/?$' => 'index.php?product_cat=$matches[1]&feed=$matches[2]' . $lang,
+			$base . self::PRODUCT_CATEGORY . '/(.+?)/(?:page|seite)/?([0-9]{1,})/?$' => 'index.php?product_cat=$matches[1]&paged=$matches[2]' . $lang,
 			$base . self::PRODUCT_CATEGORY . '/(.+?)/?$' => 'index.php?product_cat=$matches[1]' . $lang,
-			$base . self::PRODUCT_BRAND . '/([^/]+)/page/?([0-9]{1,})/?$' => 'index.php?product_brand=$matches[1]&paged=$matches[2]' . $lang,
+			$base . self::PRODUCT_BRAND . '/([^/]+)/(?:feed/)?(feed|rdf|rss|rss2|atom)/?$' => 'index.php?product_brand=$matches[1]&feed=$matches[2]' . $lang,
+			$base . self::PRODUCT_BRAND . '/([^/]+)/(?:page|seite)/?([0-9]{1,})/?$' => 'index.php?product_brand=$matches[1]&paged=$matches[2]' . $lang,
 			$base . self::PRODUCT_BRAND . '/([^/]+)/?$'  => 'index.php?product_brand=$matches[1]' . $lang,
-			$base . self::SHOP . '/page/?([0-9]{1,})/?$' => 'index.php?post_type=product&paged=$matches[1]' . $lang,
+			$base . self::SHOP . '/(?:feed/)?(feed|rdf|rss|rss2|atom)/?$' => 'index.php?post_type=product&feed=$matches[1]' . $lang,
+			$base . self::SHOP . '/(?:page|seite)/?([0-9]{1,})/?$' => 'index.php?post_type=product&paged=$matches[1]' . $lang,
 			$base . self::SHOP . '/?$'                   => 'index.php?post_type=product' . $lang,
 		);
 	}

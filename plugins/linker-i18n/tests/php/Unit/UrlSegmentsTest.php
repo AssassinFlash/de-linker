@@ -109,19 +109,54 @@ final class UrlSegmentsTest extends TestCase {
 	public function test_rules_come_first(): void {
 		$rules = $this->segments()->rules( array( '(.?.+?)(?:/([0-9]+))?/?$' => 'index.php?pagename=$matches[1]' ) );
 
-		$this->assertSame(
-			array(
-				'de/produkt/([^/]+)/?$'                 => 'index.php?product=$matches[1]&lang=de',
-				'de/produkt-kategorie/(.+?)/page/?([0-9]{1,})/?$' => 'index.php?product_cat=$matches[1]&paged=$matches[2]&lang=de',
-				'de/produkt-kategorie/(.+?)/?$'         => 'index.php?product_cat=$matches[1]&lang=de',
-				'de/marke/([^/]+)/page/?([0-9]{1,})/?$' => 'index.php?product_brand=$matches[1]&paged=$matches[2]&lang=de',
-				'de/marke/([^/]+)/?$'                   => 'index.php?product_brand=$matches[1]&lang=de',
-				'de/produkte/page/?([0-9]{1,})/?$'      => 'index.php?post_type=product&paged=$matches[1]&lang=de',
-				'de/produkte/?$'                        => 'index.php?post_type=product&lang=de',
-				'(.?.+?)(?:/([0-9]+))?/?$'              => 'index.php?pagename=$matches[1]',
-			),
-			$rules
-		);
+		foreach ( array(
+			'de/produkt/model/'                   => 'product=model',
+			'de/produkt/model/feed/'              => 'product=model&feed=feed',
+			'de/produkt-kategorie/a/b/'           => 'product_cat=a/b',
+			'de/produkt-kategorie/a/b/feed/atom/' => 'product_cat=a/b&feed=atom',
+			'de/produkt-kategorie/a/b/seite/2/'   => 'product_cat=a/b&paged=2',
+			'de/produkt-kategorie/a/page/2/'      => 'product_cat=a&paged=2',
+			'de/marke/goodwe/'                    => 'product_brand=goodwe',
+			'de/marke/goodwe/feed/'               => 'product_brand=goodwe&feed=feed',
+			'de/marke/goodwe/seite/3/'            => 'product_brand=goodwe&paged=3',
+			'de/marke/goodwe/page/3/'             => 'product_brand=goodwe&paged=3',
+			'de/produkte/'                        => 'post_type=product',
+			'de/produkte/feed/'                   => 'post_type=product&feed=feed',
+			'de/produkte/feed/atom/'              => 'post_type=product&feed=atom',
+			'de/produkte/seite/2/'                => 'post_type=product&paged=2',
+			'de/produkte/page/2/'                 => 'post_type=product&paged=2',
+		) as $path => $query ) {
+			$this->assertSame( 'index.php?' . $query . '&lang=de', $this->first_matching_rule( $rules, $path ), $path );
+		}
+	}
+
+	/** The journal's German term Feed wins over the generic term rule. */
+	public function test_journal_category_feed_routes(): void {
+		WP_Mock::userFunction( 'get_option' )->with( GermanUrlMigration::ACTIVE )->andReturn( true );
+		$query = \Mockery::mock();
+		$query->allows( 'get_query_vars' )->andReturn( array() );
+		WP_Mock::userFunction( 'WC' )->andReturn( (object) array( 'query' => $query ) );
+		$rules = ( new GermanRoutes() )->rules( array() );
+		self::assertSame( 'index.php?category_name=technical-guides&feed=feed&lang=de', $this->first_matching_rule( $rules, 'de/kategorie/technical-guides/feed/' ) );
+		self::assertSame( 'index.php?category_name=a/b&feed=atom&lang=de', $this->first_matching_rule( $rules, 'de/kategorie/a/b/feed/atom/' ) );
+	}
+
+	/**
+	 * Resolve a path using WordPress's first matching persisted rule.
+	 *
+	 * @param array<string,string> $rules Ordered rewrite rules.
+	 * @param string               $path Requested path.
+	 */
+	private function first_matching_rule( array $rules, string $path ): string {
+		foreach ( $rules as $pattern => $target ) {
+			if ( preg_match( '#^' . $pattern . '#', $path, $matches ) ) {
+				foreach ( $matches as $index => $match ) {
+					$target = str_replace( '$matches[' . $index . ']', $match, $target );
+				}
+				return $target;
+			}
+		}
+		return '';
 	}
 
 	/**

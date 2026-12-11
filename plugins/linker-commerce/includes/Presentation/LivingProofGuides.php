@@ -254,8 +254,9 @@ final class LivingProofGuides {
 		);
 		$lang  = function_exists( 'pll_current_language' ) && 'de' === pll_current_language() ? 'de' : 'en';
 		$posts = self::selection( $atts['scene'], $lang );
+		$strip = is_front_page() ? SiteDirectoryPage::home_strip( $lang ) : '';
 		if ( ! $posts ) {
-			return '';
+			return $strip;
 		}
 		$de    = 'de' === $lang;
 		$lead  = array_shift( $posts );
@@ -270,6 +271,6 @@ final class LivingProofGuides {
 			}
 			$html .= '</div></div>';
 		}
-		return $html . '</div></div></section>';
+		return $html . '</div></div></section>' . $strip;
 	}
 }

@@ -308,7 +308,8 @@ final class SitemapSync {
 			if ( $url ) {
 				$links[ $lang ] = $url;
 				if ( str_contains( $xml, '<loc>' . esc_url( $url ) . '</loc>' ) ) {
-					$date = $this->dates()->latest( $type, 0, $lang );
+					$modified = (int) get_post_modified_time( 'U', true, $page );
+					$date     = max( $this->dates()->latest( $type, 0, $lang ), $modified > 0 ? gmdate( DATE_ATOM, $modified ) : '' );
 				}
 			}
 		}

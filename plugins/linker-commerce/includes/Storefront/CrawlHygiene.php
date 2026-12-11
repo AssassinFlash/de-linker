@@ -23,6 +23,13 @@ final class CrawlHygiene {
 	 */
 	private bool $skip_next_indexnow = false;
 
+	/**
+	 * Published equipment awaiting its final SKU, visibility and language.
+	 *
+	 * @var array<int,int>
+	 */
+	private array $changed_products = array();
+
 	/** Resolve after the site's retired aliases and before core attachment handling. */
 	public function register(): void {
 		add_filter( 'the_content', array( $this, 'content_links' ), 8 );
@@ -34,9 +41,15 @@ final class CrawlHygiene {
 		add_filter( 'seopress_instant_indexing_post_request_args', array( $this, 'indexnow_args' ) );
 		add_filter( 'pre_http_request', array( $this, 'skip_empty_indexnow' ), 10, 3 );
 		add_action( 'send_headers', array( $this, 'feed_link_headers' ), 15 );
+		add_action( 'pre_get_posts', array( $this, 'product_feed' ), 100 );
+		add_filter( 'self_link', array( $this, 'feed_self_link' ) );
 		add_action( 'rss2_head', array( $this, 'rss2_hub' ) );
 		add_action( 'atom_head', array( $this, 'atom_hub' ) );
 		add_action( 'publish_post', array( $this, 'ping_websub' ), 20, 2 );
+		add_action( 'publish_product', array( $this, 'queue_product' ) );
+		add_action( 'woocommerce_new_product', array( $this, 'queue_product' ) );
+		add_action( 'woocommerce_update_product', array( $this, 'queue_product' ) );
+		add_action( 'shutdown', array( $this, 'ping_changed_products' ) );
 	}
 
 	/**
@@ -107,10 +120,18 @@ final class CrawlHygiene {
 		}
 		$rules   = self::parameter_rules( array( 'redirect_to', 'intent', 'linker_contact_selection', 'wc-ajax', 'add-to-cart' ) );
 		$rules[] = 'Allow: /*?format=md';
+		$retired = array();
 		foreach ( array( '/products/', '/de/produkte/', '/product-category/*', '/de/produkt-kategorie/*', '/brand/*', '/de/marke/*', '/compare-products/', '/de/produkte-vergleichen/', '/solution-configurator/', '/de/loesungskonfigurator/' ) as $path ) {
 			$rules[] = 'Disallow: ' . $path . '?';
 			// A longer path rule can outrank the generic Markdown allowance.
 			$rules[] = 'Allow: ' . $path . '?format=md$';
+			if ( in_array( $path, array( '/products/', '/de/produkte/', '/product-category/*', '/de/produkt-kategorie/*' ), true ) ) {
+				foreach ( array( 'filter_', 'query_type_', 'min_price=', 'max_price=', 'rating_filter=', 'orderby=' ) as $prefix ) {
+					$line      = 'Allow: ' . $path . '?' . $prefix;
+					$rules[]   = $line;
+					$retired[] = $line;
+				}
+			}
 		}
 		array_splice( $lines, $at, 0, array_diff( $rules, $existing ) );
 		$text = implode( "\n", $lines );
@@ -119,7 +140,7 @@ final class CrawlHygiene {
 		$site_rules = array_filter( $existing, static fn( string $line ): bool => (bool) preg_match( '/^(?:allow|disallow):/i', $line ) );
 		$audit      = array_merge(
 			array( 'User-agent: OpenSEO-Audit', 'User-agent: AhrefsBot', 'User-agent: AhrefsSiteAudit', 'User-agent: SemrushBot', 'User-agent: MJ12bot', 'User-agent: DotBot' ),
-			array_unique( array_merge( $rules, $site_rules ) ),
+			array_unique( array_diff( array_merge( $rules, $site_rules ), $retired ) ),
 			self::parameter_rules( array( 'application', 'anwendung', 'brand', 'marke', 'phase', 'stromart', 'power', 'leistung', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'ids', 'step' ) ),
 			array( 'Crawl-delay: 2' )
 		);
@@ -192,7 +213,7 @@ final class CrawlHygiene {
 		if ( array_key_exists( 's', $_GET ) && 'product' === ( $_GET['post_type'] ?? null ) ) {
 			return true;
 		}
-		foreach ( array( 'phase', 'power', 'brand', 'application' ) as $facet ) {
+		foreach ( array( 'phase', 'power', 'brand', 'application', 'stromart', 'leistung', 'marke', 'anwendung' ) as $facet ) {
 			$value = $_GET[ $facet ] ?? '';
 			if ( ! is_string( $value ) || ! str_contains( $value, ',' ) ) {
 				continue;
@@ -229,7 +250,16 @@ final class CrawlHygiene {
 	 * @param int $id Product ID.
 	 */
 	private static function listed_product( int $id ): bool {
-		return (bool) Publication::published_ids( array( $id ), true ) && ! has_term( 'exclude-from-catalog', 'product_visibility', $id );
+		return (bool) Publication::published_ids( array( $id ), true ) && self::visible_in_listing( $id );
+	}
+
+	/**
+	 * Whether Woo includes this equipment in public listings.
+	 *
+	 * @param int $id Localized product ID.
+	 */
+	private static function visible_in_listing( int $id ): bool {
+		return ! has_term( 'exclude-from-catalog', 'product_visibility', $id );
 	}
 
 	/** Preserve SEOPress's publishing callback for eligible pages. */
@@ -329,32 +359,115 @@ final class CrawlHygiene {
 
 	/** Whether this request is for a retired commerce or comments feed. */
 	private function retired_feed(): bool {
-		return is_feed() && ( is_comment_feed() || is_post_type_archive( 'product' ) || is_tax( array( 'product_cat', 'product_brand' ) ) || is_singular( 'product' ) );
+		// A removed term still matches its feed rewrite but has no queried object for is_tax().
+		return is_feed() && ( is_comment_feed() || is_tax( array( 'product_cat', 'product_brand' ) ) || is_singular( 'product' )
+			|| get_query_var( 'product_cat', '' ) || get_query_var( 'product_brand', '' ) || get_query_var( 'product', '' ) );
 	}
 
-	/** Whether the current request is one of the bilingual blog RSS2/Atom main feeds. */
+	/**
+	 * Limit the native equipment feed to the current language's public models.
+	 *
+	 * @param \WP_Query $query Native query.
+	 */
+	public function product_feed( \WP_Query $query ): void {
+		if ( is_admin() || ! $query->is_main_query() || ! $query->is_feed() || ! $query->is_post_type_archive( 'product' ) ) {
+			return;
+		}
+		$leads = array_filter(
+			CanonicalProductFamilies::representatives( $this->feed_language() ),
+			static fn( int $id ): bool => self::visible_in_listing( $id ) && 'yes' !== get_post_meta( $id, '_seopress_robots_index', true )
+		);
+		$query->set( 'post__in', $leads ? array_values( $leads ) : array( 0 ) );
+		$query->set( 'post_status', 'publish' );
+		$query->set( 'has_password', false );
+		$query->set( 'orderby', 'modified' );
+		$query->set( 'order', 'DESC' );
+		$query->set( 'posts_per_rss', 34 );
+		// Feed subscribers receive the public model name and permalink.
+		add_filter( 'pre_option_rss_use_excerpt', '__return_true' );
+		add_filter( 'the_excerpt_rss', 'get_the_title_rss', 20, 0 );
+		add_filter( 'the_guid', 'get_the_permalink', 20, 0 );
+		add_filter( 'pre_get_lastpostmodified', array( $this, 'equipment_feed_modified' ), 10, 3 );
+		if ( $query->is_feed( 'atom' ) ) {
+			add_filter( 'bloginfo_url', array( $this, 'equipment_atom_id' ), 20, 2 );
+		}
+	}
+
+	/**
+	 * Core derives its conditional GET validators before wp_headers runs.
+	 * Woo metadata saves refresh the model date without a WP status transition.
+	 *
+	 * @param string|false $previous Earlier native date override.
+	 * @param string       $timezone Requested clock.
+	 * @param string       $post_type Requested scope.
+	 * @return string|false
+	 */
+	public function equipment_feed_modified( string|false $previous, string $timezone, string $post_type ): string|false {
+		if ( 'GMT' !== $timezone || 'any' !== $post_type ) {
+			return $previous;
+		}
+		global $wp_query;
+		$dates = array_column( $wp_query->posts ?? array(), 'post_modified_gmt' );
+		return $dates ? max( $dates ) : $previous;
+	}
+
+	/**
+	 * The native Atom template uses bloginfo for the identity of the feed itself.
+	 *
+	 * @param string $url Native URL.
+	 * @param string $show Requested site information.
+	 */
+	public function equipment_atom_id( string $url, string $show ): string {
+		return 'atom_url' === $show ? esc_url( self::feed_url( $this->feed_language(), true ) . 'atom/' ) : $url;
+	}
+
+	/** Whether this request is a bilingual journal or equipment RSS2/Atom main feed. */
 	private function is_websub_feed(): bool {
-		if ( ! is_feed() || $this->retired_feed() || is_404() || is_search() || is_singular() || is_category() || is_tag() || is_author() || is_date() ) {
+		if ( ! is_feed() || $this->retired_feed() || is_404() || is_search() || is_singular() || is_category() || is_tag() || is_author() || is_date() || is_tax() || ( is_post_type_archive() && ! is_post_type_archive( 'product' ) ) ) {
 			return false;
 		}
 		$feed = get_query_var( 'feed', '' );
 		return is_string( $feed ) && in_array( $feed, array( '', 'feed', 'rss2', 'atom' ), true );
 	}
 
-	/** Canonical URL of the active bilingual blog feed without query parameters. */
-	private function current_websub_feed_url(): string {
+	/** Language of the requested feed, including requests before Polylang is ready. */
+	private function feed_language(): string {
 		$lang = function_exists( 'pll_current_language' ) ? pll_current_language( 'slug' ) : '';
 		if ( ! is_string( $lang ) || '' === $lang ) {
 			$raw_uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 			$path    = (string) wp_parse_url( $raw_uri, PHP_URL_PATH );
 			$lang    = '/de' === $path || str_starts_with( $path, '/de/' ) ? 'de' : 'en';
 		}
-		$prefix = 'de' === $lang ? 'de/feed/' : 'feed/';
-		$suffix = 'atom' === get_query_var( 'feed', '' ) ? 'atom/' : '';
-		return PageUrls::root() . $prefix . $suffix;
+		return $lang;
 	}
 
-	/** Advertise the WebSub hub and canonical self URL on cacheable EN/DE blog feeds. */
+	/**
+	 * RSS URL shared by discovery headers, XML and publish notifications.
+	 *
+	 * @param string $lang Feed language.
+	 * @param bool   $equipment Equipment archive feed.
+	 */
+	private static function feed_url( string $lang, bool $equipment ): string {
+		$path = $equipment ? ( 'de' === $lang ? 'de/produkte/' : 'products/' ) : ( 'de' === $lang ? 'de/' : '' );
+		return PageUrls::root() . $path . 'feed/';
+	}
+
+	/** Canonical URL of the active feed, including its format. */
+	private function current_websub_feed_url(): string {
+		$base = self::feed_url( $this->feed_language(), is_post_type_archive( 'product' ) );
+		return 'atom' === get_query_var( 'feed', '' ) ? $base . 'atom/' : $base;
+	}
+
+	/**
+	 * Give the native XML self link the same address as the HTTP header.
+	 *
+	 * @param string $url WordPress feed URL.
+	 */
+	public function feed_self_link( string $url ): string {
+		return $this->is_websub_feed() ? $this->current_websub_feed_url() : $url;
+	}
+
+	/** Advertise the WebSub hub and canonical self URL on the bilingual main feeds. */
 	public function feed_link_headers(): void {
 		if ( is_admin() || headers_sent() || ! $this->is_websub_feed() ) {
 			return;
@@ -380,7 +493,24 @@ final class CrawlHygiene {
 	}
 
 	/**
-	 * Notify the WebSub hub without blocking publishing when a public blog post goes live.
+	 * Woo persists the SKU after the initial publish transition on creation.
+	 *
+	 * @param int $id Published product.
+	 */
+	public function queue_product( int $id ): void {
+		$this->changed_products[ $id ] = $id;
+	}
+
+	/** Resolve each saved model against the final public edition of the archive. */
+	public function ping_changed_products(): void {
+		foreach ( $this->changed_products as $id ) {
+			$this->ping_websub( $id );
+		}
+		$this->changed_products = array();
+	}
+
+	/**
+	 * Notify the WebSub hub when a public journal post or representative is published.
 	 *
 	 * @param int           $post_id Published post ID.
 	 * @param \WP_Post|null $post    Published post object.
@@ -390,7 +520,7 @@ final class CrawlHygiene {
 			return;
 		}
 		$post ??= get_post( $post_id );
-		if ( ! $post instanceof \WP_Post || 'post' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password || 'yes' === get_post_meta( $post_id, '_seopress_robots_index', true ) ) {
+		if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, array( 'post', 'product' ), true ) || 'publish' !== $post->post_status || '' !== $post->post_password || 'yes' === get_post_meta( $post_id, '_seopress_robots_index', true ) ) {
 			return;
 		}
 		$lang = function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post_id, 'slug' ) : '';
@@ -398,8 +528,11 @@ final class CrawlHygiene {
 			$path = (string) wp_parse_url( (string) get_permalink( $post ), PHP_URL_PATH );
 			$lang = '/de' === $path || str_starts_with( $path, '/de/' ) ? 'de' : 'en';
 		}
-		$prefix = 'de' === $lang ? 'de/feed/' : 'feed/';
-		$root   = PageUrls::root();
+		$equipment = 'product' === $post->post_type;
+		if ( $equipment && ( ! in_array( $post_id, CanonicalProductFamilies::representatives( $lang ), true ) || ! self::listed_product( $post_id ) ) ) {
+			return;
+		}
+		$feed = self::feed_url( $lang, $equipment );
 		foreach ( array( '', 'atom/' ) as $suffix ) {
 			wp_remote_post(
 				self::WEBSUB_HUB,
@@ -408,7 +541,7 @@ final class CrawlHygiene {
 					'blocking' => false,
 					'body'     => array(
 						'hub.mode' => 'publish',
-						'hub.url'  => $root . $prefix . $suffix,
+						'hub.url'  => $feed . $suffix,
 					),
 				)
 			);
