@@ -25,9 +25,10 @@ final class PrivateFiles {
 	/**
 	 * Sets up the storage.
 	 *
-	 * @param string $directory Directory under uploads, e.g. "proforma".
+	 * @param string      $directory Storage directory name, e.g. "proforma".
+	 * @param string|null $base      Private base directory; existing customer documents use uploads.
 	 */
-	public function __construct( private readonly string $directory ) {}
+	public function __construct( private readonly string $directory, private readonly ?string $base = null ) {}
 
 	/**
 	 * Writes a file.
@@ -123,7 +124,7 @@ final class PrivateFiles {
 	 * The directory.
 	 */
 	private function root(): string {
-		return wp_upload_dir( null, false )['basedir'] . '/' . $this->directory;
+		return ( $this->base ?? wp_upload_dir( null, false )['basedir'] ) . '/' . $this->directory;
 	}
 
 	/**

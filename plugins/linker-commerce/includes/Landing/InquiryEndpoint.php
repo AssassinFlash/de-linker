@@ -243,7 +243,7 @@ final class InquiryEndpoint {
 	public function persist( array $row, ?array $upload, ?callable $inspect = null ): array {
 		global $wpdb;
 		$table    = $wpdb->prefix . 'linker_lp_inquiries';
-		$storage  = new PrivateFiles( 'linker-lp-attachments' );
+		$storage  = new PrivateFiles( 'linker-lp-attachments', dirname( rtrim( ABSPATH, '/\\' ) ) );
 		$relative = '';
 		$id       = 0;
 		try {
