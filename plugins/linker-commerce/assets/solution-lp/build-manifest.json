@@ -109,7 +109,7 @@
     "src/components/SmartConversionPopups.tsx": "c901fa0bd03d780ee710b160bdc85201e5590a70828ed527dd6ee7930cb28f9c",
     "src/components/SpotlightCard.tsx": "9eb13e6ca63c812457ab73496465d3ee20793f9a29b93ae3413a99ead274b2e3",
     "src/components/SystemArchitect.tsx": "2d8eef031063015ff35435bb4cda42363dd2a539592e03834944234228cdbe59",
-    "src/components/SystemPortfolio.tsx": "6eca5f7df9eb33524aaf9ca0bb4110f5e81c24c8141d40a686d70323a0b5bd58",
+    "src/components/SystemPortfolio.tsx": "cbe223edc1ed4e4abd38279f2ba08c29422a23fa970d2599538d9153db7297d9",
     "src/data/copy.ts": "a5c38d7dae48698fe8b488cac54aedffdf6646da14f6af66167fe7007290d774",
     "src/data/portfolio.ts": "989b9022ca9dbfad3c26e22730f3414226999edb30a2d7e16b8afb034628a73a",
     "src/data/rlmEngine.ts": "74f46bf116c61ab17a366d1826692d7862852e5a00129059117bc02ab6029532",
@@ -122,7 +122,7 @@
   },
   "build": {
     "app.css": "2ec31df1d225c6b8e5d90c35fd09c381862e78a0c039b30cb164b66990bdec01",
-    "app.js": "f192e5ee8afd7d48d4263577c7ee293050d23b2f21000416a7471c77829e0cfb",
+    "app.js": "1ec6818f2a1d98caec757f940ee6e3e26c0ef4696423db8fa5832d05adf8901e",
     "media/chester-hub-hd.jpg": "ed98f8b0f0cf476abfa69d8ce05dc37b40bf308f9f8a36f22304956734edf88f",
     "media/field/be-beloaded-carport-ev.webp": "d6155b84af41d9a6a2e88dc42bfc05f994986af06e64b1b98a7278ad64bb077e",
     "media/field/de-eibelstadt-hpc-fastcharger.jpg": "9600ce8f0d60de56c053256a51e80b857e42fba99663c7c5a2c24eb0b0e31a23",

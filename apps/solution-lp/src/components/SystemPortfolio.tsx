@@ -1,10 +1,17 @@
 import { lpAsset } from "../landing";
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
 	ArrowLeft,
 	ArrowRight,
 	ArrowUpRight,
+	Camera,
 	Check,
 	ChevronDown,
 	Copy,
@@ -65,6 +72,53 @@ const BRAND_HERO_PHOTO: Record<
 		},
 	},
 };
+
+// Other chapters change their photos independently as the visitor switches scenes or systems.
+function usePhotosInOtherChapters() {
+	const section = useRef<HTMLElement>(null);
+	const [sources, setSources] = useState<string[]>([]);
+	useLayoutEffect(() => {
+		const gallery = section.current;
+		const root = gallery?.closest("#root");
+		if (!gallery || !root) return;
+		const read = () => {
+			const images = [...root.querySelectorAll<HTMLImageElement>("img[src]")];
+			setSources(
+				images
+					.filter((img) => !gallery.contains(img))
+					.map((img) => img.getAttribute("src")!),
+			);
+		};
+		function containsImage(node: Node) {
+			return (
+				node instanceof Element &&
+				(node.matches("img") || node.querySelector("img") !== null)
+			);
+		}
+		const observer = new MutationObserver((records) => {
+			if (
+				records.some(
+					(record) =>
+						!gallery.contains(record.target) &&
+						(record.type === "attributes" ||
+							[...record.addedNodes, ...record.removedNodes].some(
+								containsImage,
+							)),
+				)
+			)
+				read();
+		});
+		read();
+		observer.observe(root, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ["src"],
+		});
+		return () => observer.disconnect();
+	}, []);
+	return { section, sources };
+}
 
 export const SystemPortfolio: React.FC<Props> = ({
 	lang,
@@ -223,10 +277,26 @@ export const SystemPortfolio: React.FC<Props> = ({
 	const activeMatrix =
 		ENGINEERING_MATRICES[matrixTab] || ENGINEERING_MATRICES[0];
 	const heroMedia = BRAND_HERO_PHOTO[brandFilter];
+	const { section, sources } = usePhotosInOtherChapters();
+	const usedPhotos = new Set(sources);
+	usedPhotos.add(lpAsset(heroMedia.img));
+	for (const family of visibleFamilies) usedPhotos.add(lpAsset(family.img));
+	if (activeDetail && detailStageMode === "field")
+		usedPhotos.add(lpAsset(activeDetail.fieldImg));
+
+	const thumbnailIds = new Set<string>();
+	for (const family of visibleFamilies) {
+		const src = lpAsset(family.fieldImg);
+		if (!usedPhotos.has(src)) {
+			thumbnailIds.add(family.id);
+			usedPhotos.add(src);
+		}
+	}
 
 	return (
 		<section
 			id="systemportfolio"
+			ref={section}
 			className="border-t border-stone-900/8 bg-white py-24 md:py-32 text-[#0b1913]"
 		>
 			<div className="mx-auto max-w-[1640px] px-6 md:px-14">
@@ -420,7 +490,9 @@ export const SystemPortfolio: React.FC<Props> = ({
 				<div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
 					{visibleFamilies.map((fam) => {
 						const isShortlisted = shortlistIds.includes(fam.id);
-						const isFieldPreview = hoveredFieldPreviewId === fam.id;
+						const hasThumbnail = thumbnailIds.has(fam.id);
+						const isFieldPreview =
+							hasThumbnail && hoveredFieldPreviewId === fam.id;
 						const brandTag = (fam.brandLabel || fam.brand).replace(
 							/\s*\(.*\)/,
 							"",
@@ -465,25 +537,40 @@ export const SystemPortfolio: React.FC<Props> = ({
 									<div className="flex items-center gap-2">
 										<button
 											type="button"
-											onMouseEnter={() => setHoveredFieldPreviewId(fam.id)}
+											onMouseEnter={() =>
+												setHoveredFieldPreviewId(hasThumbnail ? fam.id : null)
+											}
 											onMouseLeave={() => setHoveredFieldPreviewId(null)}
 											onClick={() => openFamilyDetail(fam, "field")}
+											aria-label={
+												(isDe
+													? "Baustellenbild öffnen: "
+													: "Open field image: ") + fam.name[lang]
+											}
 											title={
 												isDe
-													? "Überfahren für Praxisansicht / Klicken für Details"
-													: "Hover for field preview / click for details"
+													? hasThumbnail
+														? "Überfahren für Praxisansicht / Klicken für Details"
+														: "Baustellenbild öffnen"
+													: hasThumbnail
+														? "Hover for field preview / click for details"
+														: "Open field image"
 											}
-											className={`h-9 w-13 overflow-hidden rounded-lg border-2 shadow-2xs transition cursor-pointer ${
+											className={`inline-flex h-9 w-13 items-center justify-center overflow-hidden rounded-lg border-2 shadow-2xs transition cursor-pointer ${
 												isFieldPreview
 													? "border-emerald-400 scale-105"
 													: "border-white/90"
 											}`}
 										>
-											<img
-												src={lpAsset(fam.fieldImg)}
-												alt={fam.name[lang]}
-												className="h-full w-full object-cover"
-											/>
+											{hasThumbnail && !isFieldPreview ? (
+												<img
+													src={lpAsset(fam.fieldImg)}
+													alt={fam.name[lang]}
+													className="h-full w-full object-cover"
+												/>
+											) : (
+												<Camera aria-hidden="true" className="h-4 w-4" />
+											)}
 										</button>
 
 										<button
