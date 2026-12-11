@@ -330,7 +330,7 @@ test('accepting both purposes preserves the click ID and keeps ad personalizatio
 }) => {
 	const requests = await observe(page);
 	const click = 'EAIaIQobChMI_TEST_LP';
-	await page.goto(target.url + '/de/lp/projektanfrage/?gclid=' + click);
+	await page.goto(target.url + '/de/gewerbespeicher-systeme/?gclid=' + click);
 	await page.locator('[data-cky-tag="accept-button"]').click();
 	await expect
 		.poll(() => requests.some((url) => url.includes('/g/collect')))

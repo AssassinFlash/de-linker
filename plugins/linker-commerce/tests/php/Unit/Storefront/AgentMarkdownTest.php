@@ -249,6 +249,7 @@ final class AgentMarkdownTest extends TestCase {
 
 	/** Canonical site origin used by absolute links and machine-readable documents. */
 	private function site_root(): void {
+		WP_Mock::passthruFunction( 'wp_unslash' );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
 		WP_Mock::userFunction( 'trailingslashit' )->andReturnUsing( static fn( string $url ): string => rtrim( $url, '/' ) . '/' );
 	}

@@ -23,8 +23,9 @@ export function lpAsset(path: string): string {
 
 export function otherLanguageUrl(): string {
 	return (
-		(config.lang === "de" ? "/lp/project-inquiry/" : "/de/lp/projektanfrage/") +
-		window.location.search
+		(config.lang === "de"
+			? "/commercial-energy-storage/"
+			: "/de/gewerbespeicher-systeme/") + window.location.search
 	);
 }
 

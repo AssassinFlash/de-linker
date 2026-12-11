@@ -50,7 +50,8 @@ final class InquiryEndpointTest extends TestCase {
 			);
 			$row    = InquiryEndpoint::fields( $fields );
 			self::assertSame( 'engineer [Quick Popup Intake]', $row['name_company'] );
-			self::assertSame( '/de/lp/projektanfrage/', $row['landing_path'] );
+			self::assertSame( '/de/gewerbespeicher-systeme/', $row['landing_path'] );
+			self::assertSame( '/commercial-energy-storage/', InquiryEndpoint::fields( array( 'surface' => 'en' ) + $fields )['landing_path'] );
 			self::assertSame( 'A-1', $row['gclid'] );
 			self::assertSame( 'Köln Süd', $row['utm_campaign'] );
 			self::assertSame( 1, $row['analytics_consented'] );
