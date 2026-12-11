@@ -190,7 +190,7 @@ final class HomeSeoMetaTest extends TestCase {
 	}
 
 	/** A current page keeps a current fingerprint while other unit state stays intact. */
-	public function test_preserves_other_segments_and_updates_a_current_source_hash(): void {
+	public function test_synced_snapshot_replays_across_an_unrelated_homepage_edit(): void {
 		$unit                                   = array(
 			'src'      => array( 'previous' ),
 			'out'      => array( 'manual' ),
@@ -203,10 +203,30 @@ final class HomeSeoMetaTest extends TestCase {
 		run( array( 'apply', $path ) );
 		$units = json_decode( $this->meta[6913][ State::UNITS ][0], true, 512, JSON_THROW_ON_ERROR );
 		$this->assertSame( $unit, $units['post_content'] );
+		$english_home = get_post( 13 );
+		$this->assertInstanceOf( \WP_Post::class, $english_home );
+		$english_home->post_content = 'Edited independently after apply';
 		$this->assertNotSame( $before[6913][ State::SOURCE_HASH ], $this->meta[6913][ State::SOURCE_HASH ] );
 		$this->assertSame( 'four fields already current', run( array( 'apply', $path ) ) );
 		run( array( 'restore', $path ) );
 		$this->assertSame( $before, $this->meta );
+		$this->assertSame( 'Edited independently after apply', get_post( 13 )?->post_content );
+	}
+
+	/** A malformed recorded fingerprint must not replace the German synchronization metadata. */
+	public function test_rejects_a_malformed_captured_fingerprint(): void {
+		$before                             = $this->meta;
+		$path                               = $this->snapshot_path();
+		$image                              = json_decode( (string) file_get_contents( $path ), true, 512, JSON_THROW_ON_ERROR );
+		$image['source_hashes']['reviewed'] = 'invalid';
+		file_put_contents( $path, wp_json_encode( $image ) );
+		$this->expectException( \RuntimeException::class );
+		$this->expectExceptionMessage( 'Invalid homepage translation fingerprint' );
+		try {
+			run( array( 'apply', $path ) );
+		} finally {
+			$this->assertSame( $before, $this->meta );
+		}
 	}
 
 	/**

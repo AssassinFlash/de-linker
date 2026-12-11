@@ -39,7 +39,7 @@ function keys( int $id ): array {
  * Fingerprint the translatable page with the original or reviewed English metadata.
  * Keep the field sequence from Fields, including newly populated or removed SEO fields.
  *
- * @param array<string,array{exists:bool,value:string|null}> $english Page SEO fields.
+ * @param array<string,string> $english Reviewed SEO replacements, or empty for the persisted page.
  * @throws RuntimeException When the homepage is missing.
  */
 function source_hash( array $english ): string {
@@ -57,7 +57,7 @@ function source_hash( array $english ): string {
 	}
 	foreach ( $fields->meta_keys( $page ) as $key ) {
 		$field = Fields::META . $key;
-		$value = isset( $english[ $key ] ) ? $english[ $key ]['value'] : ( $live[ $field ][0] ?? null );
+		$value = $english[ $key ] ?? $live[ $field ][0] ?? null;
 		if ( is_string( $value ) && '' !== trim( $value ) ) {
 			$parts[] = $field . "\0" . $value;
 		}
@@ -69,10 +69,12 @@ function source_hash( array $english ): string {
  * Adopt just the two reviewed translations. A pre-existing unsynced page stays unsynced.
  *
  * @param array<int,array<string,array{exists:bool,value:string|null}>> $before Recovery image.
+ * @param string                                                        $original_hash Fingerprint of the whole English page when the snapshot was captured.
+ * @param string                                                        $reviewed_hash Fingerprint of that same page with the reviewed English wording.
  * @return array<int,array<string,array{exists:bool,value:string|null}>>
  * @throws RuntimeException When German segment data cannot be preserved.
  */
-function published( array $before ): array {
+function published( array $before, string $original_hash, string $reviewed_hash ): array {
 	$target = $before;
 	foreach ( COPY as $id => $fields ) {
 		foreach ( $fields as $key => $value ) {
@@ -98,8 +100,8 @@ function published( array $before ): array {
 		'exists' => true,
 		'value'  => json_encode( $units, JSON_THROW_ON_ERROR ), // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Preserve the recoverable JSON or fail.
 	);
-	if ( source_hash( $before[13] ) === $before[6913][ State::SOURCE_HASH ]['value'] ) {
-		$target[6913][ State::SOURCE_HASH ]['value'] = source_hash( $target[13] );
+	if ( $original_hash === $before[6913][ State::SOURCE_HASH ]['value'] ) {
+		$target[6913][ State::SOURCE_HASH ]['value'] = $reviewed_hash;
 	}
 	return $target;
 }
@@ -132,7 +134,7 @@ function current(): array {
  * Read the original SEO fields and translation baseline from the private recovery image.
  *
  * @param string $file Snapshot path.
- * @return array<int,array<string,array{exists:bool,value:string|null}>>
+ * @return array{before:array<int,array<string,array{exists:bool,value:string|null}>>,after:array<int,array<string,array{exists:bool,value:string|null}>>}
  * @throws RuntimeException When the original fields cannot be restored exactly.
  */
 function load_snapshot( string $file ): array {
@@ -158,7 +160,17 @@ function load_snapshot( string $file ): array {
 			);
 		}
 	}
-	return $before;
+	$original_hash = $image['source_hashes']['original'] ?? null;
+	$reviewed_hash = $image['source_hashes']['reviewed'] ?? null;
+	foreach ( array( $original_hash, $reviewed_hash ) as $hash ) {
+		if ( ! is_string( $hash ) || ! preg_match( '/^[0-9a-f]{40}$/D', $hash ) ) {
+			throw new RuntimeException( 'Invalid homepage translation fingerprint in snapshot.' );
+		}
+	}
+	return array(
+		'before' => $before,
+		'after'  => published( $before, $original_hash, $reviewed_hash ),
+	);
 }
 
 /**
@@ -170,9 +182,9 @@ function load_snapshot( string $file ): array {
 function run( array $args ): string {
 	$mode = $args[0] ?? '';
 	if ( array( 'snapshot' ) === $args ) {
-		$before = array();
+		$images = null;
 	} elseif ( in_array( $mode, array( 'apply', 'restore' ), true ) && 2 === count( $args ) && is_readable( $args[1] ) ) {
-		$before = load_snapshot( $args[1] );
+		$images = load_snapshot( $args[1] );
 	} else {
 		throw new RuntimeException( 'Use snapshot, apply <snapshot.json> or restore <snapshot.json>.' );
 	}
@@ -184,7 +196,7 @@ function run( array $args ): string {
 	add_filter( 'query', $isolation, PHP_INT_MAX );
 	try {
 		return NativeTransaction::run(
-			static function () use ( $mode, $before ): string {
+			static function () use ( $mode, $images ): string {
 				global $wpdb;
 				if ( 2 !== $wpdb->query( "SELECT ID FROM $wpdb->posts WHERE ID IN (13,6913) AND post_type = 'page' AND post_status = 'publish' FOR UPDATE" ) ||
 					'page' !== get_option( 'show_on_front' ) || ! isset( COPY[ (int) get_option( 'page_on_front' ) ] ) ||
@@ -195,19 +207,23 @@ function run( array $args ): string {
 					throw new RuntimeException( 'Cannot lock the homepage SEO fields.' );
 				}
 				$now = current();
-				if ( 'snapshot' === $mode ) {
+				if ( null === $images ) {
+					wp_cache_delete( 13, 'posts' );
 					$image = array(
-						'site'   => get_option( 'home' ),
-						'before' => $now,
+						'site'          => get_option( 'home' ),
+						'before'        => $now,
+						'source_hashes' => array(
+							'original' => source_hash( array() ),
+							'reviewed' => source_hash( COPY[13] ),
+						),
 					);
 					return json_encode( $image, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- The recovery image must encode exactly or fail.
 				}
-				$published = published( $before );
-				$desired   = 'apply' === $mode ? $published : $before;
+				$desired = 'apply' === $mode ? $images['after'] : $images['before'];
 				if ( $desired === $now ) {
 					return 'four fields already current';
 				}
-				if ( ( 'apply' === $mode ? $before : $published ) !== $now ) {
+				if ( ( 'apply' === $mode ? $images['before'] : $images['after'] ) !== $now ) {
 					throw new RuntimeException( 'Homepage SEO fields have changed since the snapshot.' );
 				}
 				foreach ( $desired as $id => $fields ) {
