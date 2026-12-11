@@ -91,8 +91,9 @@
 				// Older banners used this checkbox for the visit source. Ask again
 				// with its current purpose switched off until the visitor selects it.
 				const ads = panel.querySelector('#ckySwitchadvertisement');
-				if (ads && cookieAllowsAds() && !currentAdReceipt()) {
+				if (ads?.checked && cookieAllowsAds() && !currentAdReceipt()) {
 					ads.checked = false;
+					ads.dispatchEvent(new Event('change', { bubbles: true }));
 				}
 				focusPanel();
 			} else {

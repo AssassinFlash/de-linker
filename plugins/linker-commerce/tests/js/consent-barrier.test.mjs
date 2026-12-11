@@ -269,6 +269,7 @@ test('withdrawing marketing only leaves analytics denied', () => {
 test('late CookieYes preferences receive focus and return to their real opener', async () => {
 	const window = page('<button class="cky-banner-element">Cookie-Einstellungen</button>');
 	await new Promise((resolve) => window.document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+	window.document.cookie = 'cookieyes-consent=consent:yes,analytics:yes,advertisement:yes';
 	const opener = window.document.querySelector('button');
 	// CookieYes inserts its modal after loading configuration. Its native
 	// revisit handler toggles this class but does not move or retain focus.
@@ -277,16 +278,23 @@ test('late CookieYes preferences receive focus and return to their real opener',
 			<h2 data-cky-tag="detail-title">Ihre Cookie-Auswahl</h2>
 			<button data-cky-tag="detail-close">Schließen</button>
 			<input type="checkbox" checked>
+			<input id="ckySwitchadvertisement" type="checkbox" checked>
 		</section></div>`);
 	const modal = window.document.querySelector('.cky-modal');
 	const panel = window.document.querySelector('#ckyPreferenceCenter');
 	const close = panel.querySelector('button');
+	const ads = panel.querySelector('#ckySwitchadvertisement');
+	// The native change listener updates the switch colour and accessible name.
+	let legacySwitchChange = 0;
+	ads.addEventListener('change', () => { legacySwitchChange++; });
 	close.addEventListener('click', () => modal.classList.remove('cky-modal-open'));
 	await new Promise(window.queueMicrotask);
 	opener.focus();
 	modal.classList.add('cky-modal-open');
 	await new Promise(window.queueMicrotask);
 	assert.equal(panel.ownerDocument.activeElement, close);
+	assert.equal(ads.checked, false);
+	assert.equal(legacySwitchChange, 1);
 	assert.equal(panel.getAttribute('aria-labelledby'), panel.querySelector('h2').id);
 	close.click();
 	await new Promise(window.queueMicrotask);
