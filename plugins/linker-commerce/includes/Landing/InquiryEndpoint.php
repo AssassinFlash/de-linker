@@ -17,7 +17,9 @@ use Linker\Commerce\Contact\SessionEndpoint;
 use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Inquiry\PublicGuard;
 use Linker\Commerce\Mail\Message;
+use Linker\Commerce\Mail\NativeOrigin;
 use Linker\Commerce\Mail\NativeTransaction;
+use Linker\Commerce\Mail\Prepared;
 use Linker\Commerce\Settings\Options;
 use RuntimeException;
 use WP_REST_Request;
@@ -236,7 +238,7 @@ final class InquiryEndpoint {
 	 *
 	 * @param array<string,string|int>                    $row     Validated fields.
 	 * @param array{name:string,size:int,tmp:string}|null $upload  Optional attachment.
-	 * @param callable(array<string,mixed>):void|null     $inspect CLI mail inspection; takes the place of wp_mail.
+	 * @param callable(Message):void|null                 $inspect CLI mail inspection; takes the place of wp_mail.
 	 * @return array{reference:string,id:int} Stored inquiry identity.
 	 * @throws \Throwable Native transaction or attachment persistence failure.
 	 */
@@ -282,10 +284,10 @@ final class InquiryEndpoint {
 					if ( ! Schema::increment( 'inquiries', (string) $row['surface'], Schema::click_kind( $row ), false ) ) {
 						throw new RuntimeException( 'inquiry_counter_failed' );
 					}
-					$mail = self::notification( $row );
+					$mail = self::notification( $row, $id );
 					if ( null !== $inspect ) {
 						$inspect( $mail );
-					} elseif ( ! wp_mail( $mail['to'], $mail['subject'], $mail['body'], $mail['headers'] ) ) {
+					} elseif ( ! Prepared::within( $mail, static fn (): bool => wp_mail( $mail->to, $mail->subject, $mail->body, $mail->headers ) ) ) {
 						throw new RuntimeException( 'inquiry_mail_queue_failed' );
 					}
 					return array(
@@ -309,9 +311,9 @@ final class InquiryEndpoint {
 	/** Build the internal notification from the same fields stored in the transaction.
 	 *
 	 * @param array<string,string|int> $row Stored inquiry and its reference.
-	 * @return array{to:string,subject:string,body:string,headers:array<string>} Internal mail.
+	 * @param int                      $id  Server-generated LP inquiry ID.
 	 */
-	private static function notification( array $row ): array {
+	private static function notification( array $row, int $id ): Message {
 		$options = new Options();
 		$sender  = $options->notify_sender();
 		$headers = array( 'Content-Type: text/html; charset=UTF-8', 'From: ' . $sender->name . ' <' . $sender->email . '>', 'Reply-To: ' . $row['work_email'] );
@@ -331,11 +333,24 @@ final class InquiryEndpoint {
 			}
 			$body .= '</table>';
 		}
-		return array(
-			'to'      => $options->notify_to(),
-			'subject' => sprintf( '[Track A B2B LP · %s] %s — %s (%s) — %s', strtoupper( (string) $row['surface'] ), $row['reference_code'], $row['scale'], $row['country'], $row['name_company'] ),
-			'body'    => $body,
-			'headers' => Message::mark_internal( $headers ),
+		// A queued native notification needs a signed producer. Bind its internal
+		// recipients, complete body and saved record to the ordinary mail budget.
+		return NativeOrigin::seal(
+			new Message(
+				array( $options->notify_to() ),
+				sprintf( '[Track A B2B LP · %s] %s — %s (%s) — %s', strtoupper( (string) $row['surface'] ), $row['reference_code'], $row['scale'], $row['country'], $row['name_company'] ),
+				$body,
+				Message::mark_internal( $headers ),
+				array(),
+				false,
+				Message::STANDARD,
+				array(
+					'kind'      => 'transaction',
+					'producer'  => 'linker_lp_team_notice',
+					'record'    => $id,
+					'reference' => $row['reference_code'],
+				)
+			)
 		);
 	}
 

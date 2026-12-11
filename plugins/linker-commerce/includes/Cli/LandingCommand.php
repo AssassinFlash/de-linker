@@ -14,6 +14,7 @@ use DateTimeZone;
 use Linker\Commerce\Landing\InquiryEndpoint;
 use Linker\Commerce\Landing\Schema;
 use Linker\Commerce\Mail\Message;
+use Linker\Commerce\Mail\NativeOrigin;
 use Linker\Commerce\Mail\NativeTransaction;
 use RuntimeException;
 use WP_CLI;
@@ -135,9 +136,10 @@ final class LandingCommand {
 			$stored  = ( new InquiryEndpoint() )->persist(
 				InquiryEndpoint::fields( $source ),
 				null,
-				static function ( array $mail ) use ( &$checked, $source ): void {
-					$checked = in_array( Message::INTERNAL_HEADER, $mail['headers'], true ) && in_array( 'Reply-To: ' . $source['work_email'], $mail['headers'], true )
-						&& '' !== $mail['to'] && str_contains( $mail['subject'], 'DLK-LP-' ) && str_contains( $mail['body'], $source['gclid'] ) && str_contains( $mail['body'], $source['utm_campaign'] );
+				static function ( Message $mail ) use ( &$checked, $source ): void {
+					$checked = NativeOrigin::valid( $mail ) && $mail->is_internal() && in_array( 'Reply-To: ' . $source['work_email'], $mail->headers, true )
+						&& array() !== $mail->to && 'linker_lp_team_notice' === $mail->origin['producer'] && $mail->origin['record'] > 0
+						&& str_contains( $mail->subject, 'DLK-LP-' ) && str_contains( $mail->body, $source['gclid'] ) && str_contains( $mail->body, $source['utm_campaign'] );
 				}
 			);
 			$row     = $wpdb->get_row( $wpdb->prepare( 'SELECT reference_code, gclid, utm_campaign FROM %i WHERE id = %d', $inquiries, $stored['id'] ), ARRAY_A );
