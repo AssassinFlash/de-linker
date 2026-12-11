@@ -62,6 +62,8 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_abilities_api_categories_init', array( $abilities, 'register_category' ) );
 		WP_Mock::expectActionAdded( 'wp_abilities_api_init', array( $abilities, 'register_abilities' ) );
 		WP_Mock::expectActionAdded( 'rest_api_init', array( $selection_facts, 'register_routes' ) );
+		WP_Mock::expectActionAdded( 'rest_api_init', array( new AnyInstance( \Linker\Commerce\Landing\ArrivalEndpoint::class ), 'register_routes' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
+		WP_Mock::expectActionAdded( 'rest_api_init', array( new AnyInstance( \Linker\Commerce\Landing\InquiryEndpoint::class ), 'register_routes' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		WP_Mock::expectActionAdded( 'plugins_loaded', array( $plugin, 'register_commerce' ) );
 		WP_Mock::expectFilterAdded( 'rest_post_dispatch', array( new AnyInstance( \Linker\Commerce\Products\Publication\FreshRest::class ), 'response' ), 20, 3 ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		WP_Mock::expectActionAdded( 'rest_api_init', array( $engineering, 'register_routes' ) );
@@ -223,6 +225,7 @@ final class PluginTest extends TestCase {
 
 		WP_Mock::expectActionAdded( 'template_redirect', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'read_conversion' ), 99 ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'enqueue_withdrawal' ), 0 ); // @phpstan-ignore argument.type
+		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'google_loader_purpose' ), 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'seopress_clarity_tracking_js', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'clarity_project' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'wp_get_consent_type', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'opt_in' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'script_loader_tag', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'hold_google_tag' ), 30, 2 ); // @phpstan-ignore argument.type
@@ -230,7 +233,7 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( new AnyInstance( \Linker\Commerce\Presentation\BlockStyles::class ), 'drop_global_styles' ), 100 ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'wp_footer', array( new AnyInstance( \Linker\Commerce\Presentation\BlockStyles::class ), 'drop_global_styles' ), 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'should_load_separate_core_block_assets', '__return_true' );
-		WP_Mock::expectFilterAdded( 'googlesitekit_consent_category_map', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'without_ads' ) ); // @phpstan-ignore argument.type
+		WP_Mock::expectFilterAdded( 'googlesitekit_consent_category_map', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'without_personalized_ads' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'option_cky_banner_template', array( new AnyInstance( \Linker\Commerce\Consent\BasicMode::class ), 'banner_close_alt' ) ); // @phpstan-ignore argument.type
 
 		$publication = \Linker\Commerce\Products\Publication\Module::class;

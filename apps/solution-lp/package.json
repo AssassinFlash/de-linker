@@ -1,0 +1,31 @@
+{
+	"name": "@linker/solution-lp",
+	"private": true,
+	"version": "1.0.0",
+	"type": "module",
+	"scripts": {
+		"lint:js": "node --check bin/build-manifest.mjs",
+		"lint:types": "tsc --noEmit",
+		"lint:format": "prettier --check src bin vite.config.ts package.json tsconfig.json",
+		"build": "npm run lint:types && vite build && node bin/build-manifest.mjs write",
+		"build:check": "node bin/build-manifest.mjs check",
+		"test": "node --experimental-strip-types --test tests/*.mjs"
+	},
+	"dependencies": {
+		"framer-motion": "12.43.0",
+		"lucide-react": "0.475.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "4.3.5",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"@vitejs/plugin-react": "4.7.0",
+		"tailwindcss": "4.3.5",
+		"typescript": "5.9.3",
+		"vite": "6.4.6",
+		"prettier": "3.9.6"
+	},
+	"license": "UNLICENSED"
+}

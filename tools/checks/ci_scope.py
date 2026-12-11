@@ -303,7 +303,9 @@ def selected_modules(changes, base="", head=""):
         if test_owner is not None:
             selected.add("js:" + test_owner)
             continue
-        if path.startswith(("apps/planner/", "plugins/linker-tools/build/planner/")):
+        if path.startswith(("apps/solution-lp/", "plugins/linker-commerce/assets/solution-lp/")):
+            selected.update(("js:commerce", "build:commerce"))
+        elif path.startswith(("apps/planner/", "plugins/linker-tools/build/planner/")):
             selected.add("planner")
             # Native Engine contracts read browser schemas and shared fixtures
             # directly, beyond the solar preparation-flow fixture family.
@@ -576,6 +578,7 @@ def module_inputs(module):
             return (
                 *shared,
                 commerce,
+                "apps/solution-lp/",
                 tools + "bin/build-manifest.mjs",
                 tools + "package.json",
                 tools + "package-lock.json",

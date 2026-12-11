@@ -7,7 +7,7 @@ mod build "tools/build.just"
 
 # Composer projects: the plugins, the production mu-plugins, and tools/local for
 # its local mu-plugins and router.
-js_projects := "plugins/linker-tools plugins/linker-commerce apps/planner"
+js_projects := "plugins/linker-tools plugins/linker-commerce apps/planner apps/solution-lp"
 
 php_projects := "plugins/linker-commerce plugins/linker-i18n plugins/linker-tools mu-plugins tools/local"
 
@@ -97,8 +97,8 @@ ci-build:
     just --justfile "{{ justfile() }}" js-install
     just --justfile "{{ justfile() }}" build::check
     just --justfile "{{ justfile() }}" build
-    git status --porcelain -- plugins/linker-tools/build plugins/linker-commerce/build
-    test -z "$(git status --porcelain -- plugins/linker-tools/build plugins/linker-commerce/build)"
+    git status --porcelain -- plugins/linker-tools/build plugins/linker-commerce/build plugins/linker-commerce/assets/solution-lp
+    test -z "$(git status --porcelain -- plugins/linker-tools/build plugins/linker-commerce/build plugins/linker-commerce/assets/solution-lp)"
 
 # Shared phases keep local preflight and hosted CI on the same commands.
 ci-planner: ci-planner-deps
@@ -221,7 +221,7 @@ ci-php-deps project:
 ci-node-deps project:
     #!/usr/bin/env bash
     set -euo pipefail
-    case "$1" in plugins/linker-commerce|plugins/linker-tools|apps/planner|tests/e2e) ;; *) exit 2 ;; esac
+    case "$1" in plugins/linker-commerce|plugins/linker-tools|apps/planner|apps/solution-lp|tests/e2e) ;; *) exit 2 ;; esac
     cd "{{ justfile_directory() }}/$1"
     if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ] || [ package.json -nt node_modules/.package-lock.json ]; then npm ci --no-audit --no-fund; fi
 
@@ -248,6 +248,9 @@ ci-js-package package:
         npm run test:unit
         just --justfile "{{ justfile() }}" ci-node-deps plugins/linker-tools
         node --test tests/js/*.test.mjs
+        just --justfile "{{ justfile() }}" ci-node-deps apps/solution-lp
+        cd "{{ justfile_directory() }}/apps/solution-lp"
+        npm run lint:js && npm run lint:types && npm run lint:format && npm test
     fi
 
 [positional-arguments]
@@ -263,6 +266,12 @@ ci-build-package package:
     npm run build:check
     git diff --exit-code -- build
     test -z "$(git status --porcelain -- build)"
+    if [ "$1" = commerce ]; then
+        just --justfile "{{ justfile() }}" ci-node-deps apps/solution-lp
+        cd "{{ justfile_directory() }}/apps/solution-lp"
+        npm run build:check && npm run build && npm run build:check
+        test -z "$(git status --porcelain -- ../../plugins/linker-commerce/assets/solution-lp)"
+    fi
 
 [positional-arguments]
 ci-python-package project:
@@ -309,7 +318,7 @@ ci-native groups name:
         (cd "$root/plugins/linker-commerce" && LINKER_WP_ROOT="$wordpress" {{ php }} vendor/bin/phpunit -c phpunit.integration.xml.dist --filter 'ReviewReminderTest|PublicationHooksTest|MailBudgetRollbackTest|MailBudgetTest|InternalSmtpTest|NotificationRoutingTest|MailRetryTest|DigestTest|HealthMonitorTest|LanguageLinksInMailTest|MessageIdWitnessTest')
     }
     run_mail() {
-        local filter='GlobalBusinessCapacityTest|SummaryEnvelopeTest|BusinessDispositionTest|MailCapacityTest|AtomicMailConnectionTest|ConnectionFenceTest|CriticalNotificationCapacityTest|VatNotificationCapacityTest|ConversationConfirmationCapacityTest|RegistrationCapacityTest|PreSendAuthorizationTest|ReviewReminderTest'
+        local filter='GlobalBusinessCapacityTest|SummaryEnvelopeTest|BusinessDispositionTest|MailCapacityTest|AtomicMailConnectionTest|ConnectionFenceTest|CriticalNotificationCapacityTest|VatNotificationCapacityTest|ConversationConfirmationCapacityTest|RegistrationCapacityTest|PreSendAuthorizationTest|ReviewReminderTest|LandingInquiryMailTest'
         (cd "$root/plugins/linker-commerce" && LINKER_WP_ROOT="$wordpress" {{ php }} vendor/bin/phpunit -c phpunit.integration.xml.dist --filter "$filter")
         just --justfile "$root/justfile" wp "$name" wc hpos sync --user=1
         just --justfile "$root/justfile" wp "$name" option update woocommerce_custom_orders_table_enabled yes
@@ -772,6 +781,7 @@ js-test: js-install
     npm run test:unit
     cd "{{ justfile_directory() }}/plugins/linker-commerce" && npm run test:unit
     cd "{{ justfile_directory() }}/apps/planner" && npm test
+    cd "{{ justfile_directory() }}/apps/solution-lp" && npm test
     # The commerce plugins' script tests are plain node:test files (jsdom
     # resolves through this project's node_modules); this gate is what runs
     # them in CI.

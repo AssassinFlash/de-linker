@@ -105,9 +105,24 @@ async function observe(page: Page): Promise<string[]> {
 async function trackingCookies(page: Page): Promise<string[]> {
 	return (await page.context().cookies())
 		.filter((cookie) =>
-			/^(_ga(?:_|$)|sbjs_|lk_ft$|lk_attr_consent$)/.test(cookie.name)
+			/^(_ga(?:_|$)|_gcl_|sbjs_|lk_ft$|lk_attr_consent$|lk_ads_consent$)/.test(
+				cookie.name
+			)
 		)
 		.map((cookie) => cookie.name);
+}
+
+async function expectHeldAfterReload(page: Page): Promise<void> {
+	const response = await page.reload();
+	expect(await response!.text()).toMatch(
+		/<script\b(?=[^>]*id="google_gtagjs-js")(?=[^>]*type="text\/plain")(?=[^>]*data-cookieyes="cookieyes-analytics")[^>]*>/
+	);
+	// CookieYes can remove the parser-inert placeholder from the live DOM.
+	await expect(
+		page.locator(
+			'script[src*="googletagmanager.com/gtag/js"]:not([type="text/plain"]):not([type="javascript/blocked"])'
+		)
+	).toHaveCount(0);
 }
 
 for (const lang of ['en', 'de'] as const) {
@@ -238,7 +253,15 @@ for (const lang of ['en', 'de'] as const) {
 		await expect(
 			necessary.getByText('lk_attr_consent', { exact: true })
 		).toBeVisible();
-		await expect(page.locator('#ckySwitchadvertisement')).toHaveCount(0);
+		const adSwitch = page.locator('#ckySwitchadvertisement');
+		await expect(adSwitch).toHaveCount(1);
+		await expect(adSwitch).not.toBeChecked();
+		const ads = page.locator('#ckyDetailCategoryadvertisement');
+		await expect(ads).toContainText('ad_personalization = denied');
+		await ads.locator('[data-cky-tag="detail-category-title"]').click();
+		for (const cookie of ['_gcl_au', '_gcl_aw']) {
+			await expect(ads.getByText(cookie, { exact: true })).toBeVisible();
+		}
 	});
 }
 
@@ -247,7 +270,7 @@ test('analytics grants site measurement and visit-source attribution together', 
 }) => {
 	const requests = await observe(page);
 	await page.goto(
-		`${target.url}/?utm_source=consent-fixture&utm_medium=acceptance`
+		`${target.url}/?utm_source=consent-fixture&utm_medium=acceptance&gclid=no-ad-consent`
 	);
 	await page.locator('[data-cky-tag="settings-button"]').click();
 	await page.locator('#ckySwitchanalytics').check();
@@ -257,7 +280,9 @@ test('analytics grants site measurement and visit-source attribution together', 
 		.poll(() => requests.some((url) => url.includes('/g/collect')))
 		.toBe(true);
 	const collect = requests.find((url) => url.includes('/g/collect'))!;
-	expect(new URL(collect).searchParams.get('gcs')).toBe('G101');
+	const analyticsHit = new URL(collect).searchParams;
+	expect(analyticsHit.get('gcs')).toBe('G101');
+	expect(analyticsHit.get('dl')).not.toContain('no-ad-consent');
 	await expect
 		.poll(async () =>
 			(await page.context().cookies()).some(
@@ -297,5 +322,62 @@ test('analytics grants site measurement and visit-source attribution together', 
 	await page.goto(`${target.url}/`);
 	await page.waitForTimeout(900);
 	expect(requests.slice(before)).toEqual([]);
+	expect(await trackingCookies(page)).toEqual([]);
+});
+
+test('accepting both purposes preserves the click ID and keeps ad personalization denied', async ({
+	page,
+}) => {
+	const requests = await observe(page);
+	const click = 'EAIaIQobChMI_TEST_LP';
+	await page.goto(target.url + '/de/lp/projektanfrage/?gclid=' + click);
+	await page.locator('[data-cky-tag="accept-button"]').click();
+	await expect
+		.poll(() => requests.some((url) => url.includes('/g/collect')))
+		.toBe(true);
+	const hit = new URL(requests.find((url) => url.includes('/g/collect'))!)
+		.searchParams;
+	expect(hit.get('gcs')).toBe('G111');
+	// Fourth Consent Mode v2 field: denied by default, either unchanged (p)
+	// or explicitly updated to denied (q).
+	expect(hit.get('gcd')).toMatch(/^\d+[a-z]\d+[a-z]\d+[a-z]\d+[pq](?:\d|$)/);
+	expect(new URL(hit.get('dl')!).searchParams.get('gclid')).toBe(click);
+	await expect
+		.poll(async () =>
+			(await page.context().cookies()).some(
+				(c) => c.name === 'lk_ads_consent' && c.value === '1'
+			)
+		)
+		.toBe(true);
+	// The local GA fixture has no Ads destination, so also exercise cleanup
+	// when the conversion linker has previously stored both cookies.
+	await page.context().addCookies(
+		['_gcl_au', '_gcl_aw'].map((name) => ({
+			name,
+			value: 'test',
+			url: target.url,
+		}))
+	);
+	await page
+		.getByRole('button', { name: 'Cookie-Einstellungen', exact: true })
+		.last()
+		.click();
+	const before = requests.length;
+	await page.locator('[data-cky-tag="detail-reject-button"]').click();
+	await expect.poll(() => trackingCookies(page)).toEqual([]);
+	await expectHeldAfterReload(page);
+	expect(requests.slice(before)).toEqual([]);
+});
+
+test('choosing advertising alone keeps the Google tag inert', async ({
+	page,
+}) => {
+	const requests = await observe(page);
+	await page.goto(target.url + '/?gclid=ads-without-statistics');
+	await page.locator('[data-cky-tag="settings-button"]').click();
+	await page.locator('#ckySwitchadvertisement').check();
+	await page.locator('[data-cky-tag="detail-save-button"]').click();
+	await expectHeldAfterReload(page);
+	expect(requests).toEqual([]);
 	expect(await trackingCookies(page)).toEqual([]);
 });

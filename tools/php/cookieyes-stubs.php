@@ -14,6 +14,7 @@ namespace CookieYes\Lite\Includes {
      * @method void set_name(mixed $value)
      * @method void set_description(mixed $value)
      * @method string get_slug()
+     * @method void set_slug(string $value)
      * @method int get_id()
      * @method bool get_visibility()
      * @method void set_visibility(bool $value)
@@ -55,10 +56,25 @@ namespace CookieYes\Lite\Admin\Modules\Cookies\Includes {
         /** @return array<string, string> */
         public function get_duration(): array { return []; }
     }
-    class Cookie_Categories extends \CookieYes\Lite\Includes\Store {}
+    class Cookie_Categories extends \CookieYes\Lite\Includes\Store {
+        public function get_priority(): int { return 0; }
+        public function set_priority(int $value): void {}
+        public function get_prior_consent(): bool { return false; }
+        public function set_prior_consent(bool $value): void {}
+    }
     class Category_Controller extends \CookieYes\Lite\Includes\Base_Controller {}
     class Cookie_Controller extends \CookieYes\Lite\Includes\Base_Controller {
         /** @return \stdClass[] */
         public function get_items_by_category(int|false $category = false): array { return []; }
+    }
+}
+
+namespace CookieYes\Lite\Admin\Modules\Gcm\Includes {
+    class Gcm_Settings extends \CookieYes\Lite\Includes\Store {
+        /** @return array<string, mixed> */
+        public function get(): array { return []; }
+        /** @param array<string, mixed> $settings */
+        public function update(array $settings): void {}
+        public function is_gcm_enabled(): bool { return false; }
     }
 }

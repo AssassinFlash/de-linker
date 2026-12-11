@@ -117,6 +117,77 @@ test('GA attribution preserves campaign tags and excludes private receipt, searc
 	assert.equal(config.page_referrer, 'https://linker.test/search/');
 });
 
+test('Google click IDs only enter the first location after both current choices, with bounded safe values', () => {
+	const url = new URL('https://linker.test/contact/?gclid=ABC._~-123&gbraid=GB1&wbraid=WB1&utm_id=camp.1&linker_key=secret');
+	const window = page(held, { url: url.href, beforeParse(win) {
+		win._googlesitekitConsentCategoryMap = { marketing: ['ad_storage', 'ad_user_data'] };
+		win.document.cookie = 'cookieyes-consent=action:yes,analytics:yes,advertisement:yes';
+	}});
+	const context = window.calls.find(([kind]) => kind === 'set')[1];
+	const policy = window.calls.find(([kind]) => kind === 'policy')[2];
+	const marketing = () => Array.from(window._googlesitekitConsentCategoryMap.marketing);
+	const updates = () => window.calls.filter(([kind]) => kind === 'consent').map(call => call[2]);
+	assert.deepEqual(marketing(), []);
+	assert.equal(context.page_location, 'https://linker.test/contact/?utm_id=camp.1');
+	assert.equal(policy(null, null, {component: 'query', queryKey: 'gclid'}), false);
+
+	window.document.cookie = 'lk_ads_consent=1; Path=/; Secure';
+	consent(window, { marketing: 'allow' });
+	assert.deepEqual(marketing(), ['ad_storage', 'ad_user_data']);
+	assert.deepEqual([...new URL(context.page_location).searchParams], [
+		['utm_id', 'camp.1'], ['gclid', 'ABC._~-123'], ['gbraid', 'GB1'], ['wbraid', 'WB1'],
+	]);
+	assert.equal(policy(null, null, {component: 'query', queryKey: 'gclid'}), true);
+	assert.equal(updates().at(-1).ad_storage, 'granted');
+	assert.equal(updates().at(-1).ad_user_data, 'granted');
+	assert.ok(updates().every(state => state.ad_personalization === 'denied'));
+	for (const [key, value] of [['url_passthrough', true], ['ads_data_redaction', true], ['allow_google_signals', false], ['allow_ad_personalization_signals', false]]) {
+		assert.ok(window.calls.some(call => call[0] === 'set' && call[1] === key && call[2] === value));
+	}
+
+	for (const invalid of ['x'.repeat(129), 'has space', 'id@address']) {
+		const bad = new URL('https://linker.test/');
+		for (const tag of ['gclid', 'gbraid', 'wbraid', 'utm_campaign']) bad.searchParams.set(tag, invalid);
+		const other = page(held, { url: bad.href, beforeParse(win) {
+			win.document.cookie = 'cookieyes-consent=analytics:yes,advertisement:yes';
+			win.document.cookie = 'lk_ads_consent=1; Path=/; Secure';
+		}});
+		assert.equal(other.calls.find(([kind]) => kind === 'set')[1].page_location, 'https://linker.test/');
+		other.close();
+	}
+	window.close();
+});
+
+test('withdrawing either purpose clears linker cookies on host and parent domain and locks Site Kit marketing', () => {
+	for (const refusal of ['analytics:no,advertisement:yes', 'analytics:yes,advertisement:no']) {
+		const window = page(held, { url: 'https://www.linker.test/', beforeParse(win) {
+			win._googlesitekitConsentCategoryMap = { marketing: ['ad_storage', 'ad_user_data'] };
+			win.document.cookie = 'cookieyes-consent=action:yes,analytics:yes,advertisement:yes';
+			win.document.cookie = 'lk_ads_consent=1; Path=/; Secure';
+		}});
+		const { document } = window;
+		for (const key of ['au', 'aw', 'dc', 'gb', 'gs']) {
+			document.cookie = '_gcl_' + key + '=test; Path=/';
+			document.cookie = '_gcl_' + key + '=parent; Path=/; Domain=linker.test';
+		}
+		document.cookie = '_ga=fixture; Path=/';
+		document.cookie = 'unrelated=keep; Path=/';
+		document.cookie = 'cookieyes-consent=action:yes,' + refusal;
+		document.dispatchEvent(new window.CustomEvent('cookieyes_consent_update'));
+		consent(window, { marketing: 'allow' }); // A vendor marketing-only update follows the CMP.
+		assert.ok(!document.cookie.includes('_gcl_'));
+		assert.ok(!document.cookie.includes('lk_ads_consent='));
+		assert.ok(document.cookie.includes('_ga=') === refusal.startsWith('analytics:yes'));
+		assert.ok(document.cookie.includes('unrelated=keep'));
+		assert.deepEqual(Array.from(window._googlesitekitConsentCategoryMap.marketing), []);
+		const last = window.calls.filter(([kind]) => kind === 'consent').at(-1)[2];
+		assert.equal(last.ad_storage, 'denied');
+		assert.equal(last.ad_user_data, 'denied');
+		assert.equal(last.ad_personalization, 'denied');
+		window.close();
+	}
+});
+
 test('search terms never reach GA page titles, locations, or the following page referrer', () => {
 	for (const prefix of ['/', '/de/']) {
 		const base = 'https://linker.test' + prefix;
@@ -198,6 +269,7 @@ test('withdrawing marketing only leaves analytics denied', () => {
 test('late CookieYes preferences receive focus and return to their real opener', async () => {
 	const window = page('<button class="cky-banner-element">Cookie-Einstellungen</button>');
 	await new Promise((resolve) => window.document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+	window.document.cookie = 'cookieyes-consent=consent:yes,analytics:yes,advertisement:yes';
 	const opener = window.document.querySelector('button');
 	// CookieYes inserts its modal after loading configuration. Its native
 	// revisit handler toggles this class but does not move or retain focus.
@@ -206,16 +278,23 @@ test('late CookieYes preferences receive focus and return to their real opener',
 			<h2 data-cky-tag="detail-title">Ihre Cookie-Auswahl</h2>
 			<button data-cky-tag="detail-close">Schließen</button>
 			<input type="checkbox" checked>
+			<input id="ckySwitchadvertisement" type="checkbox" checked>
 		</section></div>`);
 	const modal = window.document.querySelector('.cky-modal');
 	const panel = window.document.querySelector('#ckyPreferenceCenter');
 	const close = panel.querySelector('button');
+	const ads = panel.querySelector('#ckySwitchadvertisement');
+	// The native change listener updates the switch colour and accessible name.
+	let legacySwitchChange = 0;
+	ads.addEventListener('change', () => { legacySwitchChange++; });
 	close.addEventListener('click', () => modal.classList.remove('cky-modal-open'));
 	await new Promise(window.queueMicrotask);
 	opener.focus();
 	modal.classList.add('cky-modal-open');
 	await new Promise(window.queueMicrotask);
 	assert.equal(panel.ownerDocument.activeElement, close);
+	assert.equal(ads.checked, false);
+	assert.equal(legacySwitchChange, 1);
 	assert.equal(panel.getAttribute('aria-labelledby'), panel.querySelector('h2').id);
 	close.click();
 	await new Promise(window.queueMicrotask);
@@ -401,6 +480,11 @@ test('contact events send only their surface under the current CookieYes choice'
 		['event', 'mailto_click', { page_lang: 'en', surface: 'body' }],
 		['event', 'form_start', { page_lang: 'en', lead_surface: 'contact_shell' }],
 	];
+	assert.deepEqual(events(), expected);
+	mail.textContent = 'sales@de-linker.com';
+	window.getSelection().selectAllChildren(mail);
+	document.dispatchEvent(new window.Event('copy'));
+	expected.push(['event', 'copy_email', { page_lang: 'en', surface: '/contact/' }]);
 	assert.deepEqual(events(), expected);
 	window.getSelection().selectAllChildren(document.querySelector('span'));
 	document.dispatchEvent(new window.Event('copy'));

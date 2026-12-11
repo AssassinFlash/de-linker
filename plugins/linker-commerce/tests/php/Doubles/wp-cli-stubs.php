@@ -52,3 +52,8 @@ namespace WP_CLI {
 	class ExitException extends \Exception {
 	}
 }
+
+namespace WP_CLI\Utils {
+	/** @param array<int,array<string,mixed>> $items */
+	function format_items( string $format, array $items, array $fields ): void {}
+}

@@ -500,7 +500,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if ci_scope.module_lane(module) == "js"
     }
     if "plugins/linker-commerce" in node_projects:
-        node_projects.add("plugins/linker-tools")
+        node_projects.update(("plugins/linker-tools", "apps/solution-lp"))
     for project in sorted(node_projects):
         if not run_one("node-dependencies", ("just", "ci-node-deps", project), 600):
             return 1

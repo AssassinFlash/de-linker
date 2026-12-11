@@ -20,12 +20,15 @@ use RuntimeException;
  */
 final class PrivateFiles {
 
+	private const DENY_ACCESS = "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n";
+
 	/**
 	 * Sets up the storage.
 	 *
-	 * @param string $directory Directory under uploads, e.g. "proforma".
+	 * @param string      $directory Storage directory name, e.g. "proforma".
+	 * @param string|null $base      Private base directory; existing customer documents use uploads.
 	 */
-	public function __construct( private readonly string $directory ) {}
+	public function __construct( private readonly string $directory, private readonly ?string $base = null ) {}
 
 	/**
 	 * Writes a file.
@@ -46,6 +49,24 @@ final class PrivateFiles {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- uploads is written directly, as WordPress does for media.
 		if ( false === file_put_contents( $path, $bytes ) ) {
 			throw new RuntimeException( 'Cannot write ' . $path ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a log message, not output.
+		}
+		return $relative;
+	}
+
+	/**
+	 * Move a verified HTTP upload into protected storage under an opaque name.
+	 *
+	 * @param int    $owner_id Inquiry row that owns the attachment.
+	 * @param string $upload   PHP's temporary upload path.
+	 * @throws RuntimeException When the access rule or move cannot be confirmed.
+	 */
+	public function store_upload( int $owner_id, string $upload ): string {
+		$this->protect();
+		$root     = $this->root();
+		$relative = $owner_id . '/' . bin2hex( random_bytes( 16 ) ) . '.bin';
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Verify the local LiteSpeed deny rule before moving customer bytes.
+		if ( self::DENY_ACCESS !== file_get_contents( $root . '/.htaccess' ) || ! wp_mkdir_p( dirname( $root . '/' . $relative ) ) || ! move_uploaded_file( $upload, $root . '/' . $relative ) ) {
+			throw new RuntimeException( 'Private upload storage unavailable.' );
 		}
 		return $relative;
 	}
@@ -103,7 +124,7 @@ final class PrivateFiles {
 	 * The directory.
 	 */
 	private function root(): string {
-		return wp_upload_dir( null, false )['basedir'] . '/' . $this->directory;
+		return ( $this->base ?? wp_upload_dir( null, false )['basedir'] ) . '/' . $this->directory;
 	}
 
 	/**
@@ -117,7 +138,7 @@ final class PrivateFiles {
 			throw new RuntimeException( 'Cannot create ' . $root ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a log message, not output.
 		}
 		$files = array(
-			'.htaccess'  => "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n",
+			'.htaccess'  => self::DENY_ACCESS,
 			'index.html' => '',
 		);
 		foreach ( $files as $name => $content ) {
