@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Migrate;
 
 use Linker\Commerce\Tests\TestCase;
+use Linker\I18n\Translation\{Fields, State};
 use Mockery;
 use WP_Mock;
 use function Linker\Commerce\Migrate\MonitoringM24\run;
@@ -55,6 +56,8 @@ final class HomeSeoMetaTest extends TestCase {
 	/** The database and the four persisted field values are the command's boundaries. */
 	public function setUp(): void {
 		parent::setUp();
+		$loader = require dirname( __DIR__, 4 ) . '/vendor/autoload.php';
+		$loader->addPsr4( 'Linker\\I18n\\', dirname( __DIR__, 5 ) . '/linker-i18n/includes' );
 		require_once dirname( __DIR__, 6 ) . '/tools/migrate/m24-home-seo-meta.php';
 		global $wpdb;
 		$wpdb           = Mockery::mock( \wpdb::class );
@@ -62,6 +65,7 @@ final class HomeSeoMetaTest extends TestCase {
 		$wpdb->postmeta = 'wp_postmeta';
 		$wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^SELECT .* FROM wp_posts .*FOR UPDATE$/' ) )->andReturn( 2 );
 		$wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^SELECT .* FROM wp_postmeta .*FOR UPDATE$/' ) )->andReturnUsing( fn() => $this->can_lock_meta ? 3 : false );
+		Mockery::mock( 'alias:Linker\Commerce\Mail\Capacity' )->shouldReceive( 'transaction_active' )->andReturn( false );
 		Mockery::mock( 'alias:Linker\Commerce\Mail\NativeTransaction' )->shouldReceive( 'run' )->andReturnUsing( static fn( callable $work ) => $work() );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
 		WP_Mock::userFunction( 'get_option' )->with( 'page_on_front' )->andReturn( '13' );
@@ -69,8 +73,22 @@ final class HomeSeoMetaTest extends TestCase {
 		WP_Mock::userFunction( 'pll_get_post' )->with( 13, 'de' )->andReturn( 6913 );
 		WP_Mock::userFunction( 'pll_get_post' )->with( 6913, 'en' )->andReturn( 13 );
 		WP_Mock::userFunction( 'wp_cache_delete' )->andReturn( true );
+		WP_Mock::expectFilterAdded( 'query', \Closure::class, PHP_INT_MAX );
+		WP_Mock::userFunction( 'remove_filter' )->andReturn( true );
+		$home   = new \WP_Post(
+			(object) array(
+				'ID'           => 13,
+				'post_type'    => 'page',
+				'post_title'   => 'English home',
+				'post_content' => 'Body',
+			)
+		);
+		$filter = WP_Mock::onFilter( 'linker_i18n_translatable_meta' )->withAnyArgs();
+		$this->assertInstanceOf( WP_Mock\Filter_Responder::class, $filter );
+		$filter->reply( Fields::SEO_META );
+		WP_Mock::userFunction( 'get_post' )->with( 13 )->andReturn( $home );
 		WP_Mock::userFunction( 'metadata_exists' )->andReturnUsing( fn( $type, $id, $key ) => isset( $this->meta[ $id ][ $key ] ) );
-		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( fn( $id, $key ) => $this->meta[ $id ][ $key ] ?? array( 'Registered default' ) );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( fn( $id, $key, $single ) => $single ? ( $this->meta[ $id ][ $key ][0] ?? '' ) : ( $this->meta[ $id ][ $key ] ?? array( 'Registered default' ) ) );
 		WP_Mock::passthruFunction( 'wp_slash' );
 		WP_Mock::userFunction( 'update_post_meta' )->andReturnUsing(
 			function ( $id, $key, $value ) {
@@ -100,6 +118,21 @@ final class HomeSeoMetaTest extends TestCase {
 	public function test_snapshot_identifies_the_site_and_four_persisted_fields(): void {
 		$image = json_decode( run( array( 'snapshot' ) ), true, 512, JSON_THROW_ON_ERROR );
 		$this->assertSame( 'https://linker.test', $image['site'] );
+		$this->assertSame(
+			array(
+				'exists' => false,
+				'value'  => null,
+			),
+			$image['before'][6913][ State::UNITS ]
+		);
+		$this->assertSame(
+			array(
+				'exists' => false,
+				'value'  => null,
+			),
+			$image['before'][6913][ State::SOURCE_HASH ]
+		);
+		unset( $image['before'][6913][ State::UNITS ], $image['before'][6913][ State::SOURCE_HASH ] );
 		$this->assertSame(
 			array(
 				13   => array(
@@ -132,6 +165,10 @@ final class HomeSeoMetaTest extends TestCase {
 		$before = $this->meta;
 		$path   = $this->snapshot_path();
 		$this->assertSame( 'four fields written and verified', run( array( 'apply', $path ) ) );
+		$seo   = $this->meta;
+		$units = json_decode( $seo[6913][ State::UNITS ][0], true, 512, JSON_THROW_ON_ERROR );
+		$this->assertSame( array( 'meta:' . self::TITLE, 'meta:' . self::DESC ), array_keys( $units ) );
+		unset( $seo[6913][ State::UNITS ] );
 		$this->assertSame(
 			array(
 				13   => array(
@@ -144,12 +181,32 @@ final class HomeSeoMetaTest extends TestCase {
 					self::DESC  => array( 'Abgestimmte 30 kW–5 MWh Gewerbespeicher & Dreiphasen-PV (GoodWe, SAJ, Pylontech) aus Barleben: VDE-AR-N 4105/4110, § 14a EnWG & Projektangebot für EPCs.' ),
 				),
 			),
-			$this->meta
+			$seo
 		);
 		$this->assertSame( 'four fields already current', run( array( 'apply', $path ) ) );
 		$this->assertSame( 'four fields written and verified', run( array( 'restore', $path ) ) );
 		$this->assertSame( $before, $this->meta );
 		$this->assertSame( 'four fields already current', run( array( 'restore', $path ) ) );
+	}
+
+	/** A current page keeps a current fingerprint while other unit state stays intact. */
+	public function test_preserves_other_segments_and_updates_a_current_source_hash(): void {
+		$unit                                   = array(
+			'src'      => array( 'previous' ),
+			'out'      => array( 'manual' ),
+			'conflict' => true,
+		);
+		$this->meta[6913][ State::UNITS ]       = array( (string) wp_json_encode( array( 'post_content' => $unit ) ) );
+		$this->meta[6913][ State::SOURCE_HASH ] = array( sha1( "post_title\0English home\1post_excerpt\0\1post_content\0Body" ) );
+		$before                                 = $this->meta;
+		$path                                   = $this->snapshot_path();
+		run( array( 'apply', $path ) );
+		$units = json_decode( $this->meta[6913][ State::UNITS ][0], true, 512, JSON_THROW_ON_ERROR );
+		$this->assertSame( $unit, $units['post_content'] );
+		$this->assertNotSame( $before[6913][ State::SOURCE_HASH ], $this->meta[6913][ State::SOURCE_HASH ] );
+		$this->assertSame( 'four fields already current', run( array( 'apply', $path ) ) );
+		run( array( 'restore', $path ) );
+		$this->assertSame( $before, $this->meta );
 	}
 
 	/**

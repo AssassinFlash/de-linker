@@ -8,7 +8,8 @@
 
 namespace Linker\Commerce\Migrate\MonitoringM24;
 
-use Linker\Commerce\Mail\NativeTransaction;
+use Linker\Commerce\Mail\{Capacity, NativeTransaction};
+use Linker\I18n\Translation\{Fields, HtmlTokenizer, Segmenter, State};
 use RuntimeException;
 use WP_CLI;
 
@@ -24,6 +25,86 @@ const COPY = array(
 );
 
 /**
+ * The public SEO fields and the German baseline used on subsequent English saves.
+ *
+ * @param int $id Home page ID.
+ * @return string[]
+ */
+function keys( int $id ): array {
+	$keys = array_keys( COPY[ $id ] );
+	return 6913 === $id ? array_merge( $keys, array( State::UNITS, State::SOURCE_HASH ) ) : $keys;
+}
+
+/**
+ * Fingerprint the translatable page with the original or reviewed English metadata.
+ * Keep the field sequence from Fields, including newly populated or removed SEO fields.
+ *
+ * @param array<string,array{exists:bool,value:string|null}> $english Page SEO fields.
+ * @throws RuntimeException When the homepage is missing.
+ */
+function source_hash( array $english ): string {
+	$page = get_post( 13 );
+	if ( ! $page ) {
+		throw new RuntimeException( 'The English homepage is missing.' );
+	}
+	$fields = new Fields();
+	$live   = $fields->of_post( $page );
+	$parts  = array();
+	foreach ( $live as $key => list( $value ) ) {
+		if ( ! str_starts_with( $key, Fields::META ) ) {
+			$parts[] = $key . "\0" . $value;
+		}
+	}
+	foreach ( $fields->meta_keys( $page ) as $key ) {
+		$field = Fields::META . $key;
+		$value = isset( $english[ $key ] ) ? $english[ $key ]['value'] : ( $live[ $field ][0] ?? null );
+		if ( is_string( $value ) && '' !== trim( $value ) ) {
+			$parts[] = $field . "\0" . $value;
+		}
+	}
+	return sha1( implode( "\1", $parts ) );
+}
+
+/**
+ * Adopt just the two reviewed translations. A pre-existing unsynced page stays unsynced.
+ *
+ * @param array<int,array<string,array{exists:bool,value:string|null}>> $before Recovery image.
+ * @return array<int,array<string,array{exists:bool,value:string|null}>>
+ * @throws RuntimeException When German segment data cannot be preserved.
+ */
+function published( array $before ): array {
+	$target = $before;
+	foreach ( COPY as $id => $fields ) {
+		foreach ( $fields as $key => $value ) {
+			$target[ $id ][ $key ] = array(
+				'exists' => true,
+				'value'  => $value,
+			);
+		}
+	}
+	$units = json_decode( $before[6913][ State::UNITS ]['value'] ?? '{}', true, 512, JSON_THROW_ON_ERROR );
+	if ( ! is_array( $units ) ) {
+		throw new RuntimeException( 'Invalid German translation units.' );
+	}
+	$segmenter = new Segmenter( new HtmlTokenizer() );
+	foreach ( COPY[13] as $key => $english ) {
+		$units[ Fields::META . $key ] = array(
+			'src'      => $segmenter->text( $english )->hashes(),
+			'out'      => $segmenter->text( COPY[6913][ $key ] )->hashes(),
+			'conflict' => false,
+		);
+	}
+	$target[6913][ State::UNITS ] = array(
+		'exists' => true,
+		'value'  => json_encode( $units, JSON_THROW_ON_ERROR ), // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Preserve the recoverable JSON or fail.
+	);
+	if ( source_hash( $before[13] ) === $before[6913][ State::SOURCE_HASH ]['value'] ) {
+		$target[6913][ State::SOURCE_HASH ]['value'] = source_hash( $target[13] );
+	}
+	return $target;
+}
+
+/**
  * Read each single-value field while preserving the distinction between empty and absent.
  *
  * @return array<int,array<string,array{exists:bool,value:string|null}>>
@@ -31,9 +112,9 @@ const COPY = array(
  */
 function current(): array {
 	$rows = array();
-	foreach ( COPY as $id => $fields ) {
+	foreach ( array_keys( COPY ) as $id ) {
 		wp_cache_delete( $id, 'post_meta' );
-		foreach ( array_keys( $fields ) as $key ) {
+		foreach ( keys( $id ) as $key ) {
 			$values = metadata_exists( 'post', $id, $key ) ? get_post_meta( $id, $key, false ) : array();
 			if ( ! is_array( $values ) || count( $values ) > 1 || ( $values && ! is_string( $values[0] ) ) ) {
 				throw new RuntimeException( 'Expected a single homepage SEO value.' );
@@ -48,7 +129,7 @@ function current(): array {
 }
 
 /**
- * Read the four original values from this site's private recovery image.
+ * Read the original SEO fields and translation baseline from the private recovery image.
  *
  * @param string $file Snapshot path.
  * @return array<int,array<string,array{exists:bool,value:string|null}>>
@@ -64,8 +145,8 @@ function load_snapshot( string $file ): array {
 		throw new RuntimeException( 'Snapshot belongs to another site.' );
 	}
 	$before = array();
-	foreach ( COPY as $id => $fields ) {
-		foreach ( array_keys( $fields ) as $key ) {
+	foreach ( array_keys( COPY ) as $id ) {
+		foreach ( keys( $id ) as $key ) {
 			$row = $image['before'][ $id ][ $key ] ?? null;
 			if ( ! is_bool( $row['exists'] ?? null ) || ! array_key_exists( 'value', $row ) ||
 				( $row['exists'] ? ! is_string( $row['value'] ) : null !== $row['value'] ) ) {
@@ -95,6 +176,12 @@ function run( array $args ): string {
 	} else {
 		throw new RuntimeException( 'Use snapshot, apply <snapshot.json> or restore <snapshot.json>.' );
 	}
+	if ( Capacity::transaction_active() ) {
+		throw new RuntimeException( 'The homepage migration needs its own transaction to lock missing metadata.' );
+	}
+	// The command owns its WP-CLI transaction. Protect missing rows until commit.
+	$isolation = static fn( string $sql ): string => 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED' === $sql ? 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE' : $sql;
+	add_filter( 'query', $isolation, PHP_INT_MAX );
 	try {
 		return NativeTransaction::run(
 			static function () use ( $mode, $before ): string {
@@ -104,7 +191,7 @@ function run( array $args ): string {
 					6913 !== (int) pll_get_post( 13, 'de' ) || 13 !== (int) pll_get_post( 6913, 'en' ) ) {
 					throw new RuntimeException( 'The published bilingual homepage pair has changed.' );
 				}
-				if ( false === $wpdb->query( "SELECT meta_id FROM $wpdb->postmeta WHERE post_id IN (13,6913) AND meta_key IN ('_seopress_titles_title','_seopress_titles_desc') FOR UPDATE" ) ) {
+				if ( false === $wpdb->query( "SELECT meta_id FROM $wpdb->postmeta FORCE INDEX (post_id) WHERE post_id IN (13,6913) FOR UPDATE" ) ) {
 					throw new RuntimeException( 'Cannot lock the homepage SEO fields.' );
 				}
 				$now = current();
@@ -115,16 +202,8 @@ function run( array $args ): string {
 					);
 					return json_encode( $image, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- The recovery image must encode exactly or fail.
 				}
-				$published = array();
-				foreach ( COPY as $id => $fields ) {
-					foreach ( $fields as $key => $value ) {
-						$published[ $id ][ $key ] = array(
-							'exists' => true,
-							'value'  => $value,
-						);
-					}
-				}
-				$desired = 'apply' === $mode ? $published : $before;
+				$published = published( $before );
+				$desired   = 'apply' === $mode ? $published : $before;
 				if ( $desired === $now ) {
 					return 'four fields already current';
 				}
@@ -150,6 +229,7 @@ function run( array $args ): string {
 			}
 		);
 	} finally {
+		remove_filter( 'query', $isolation, PHP_INT_MAX );
 		foreach ( array_keys( COPY ) as $id ) {
 			wp_cache_delete( $id, 'post_meta' );
 		}

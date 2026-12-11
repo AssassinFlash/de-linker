@@ -224,9 +224,9 @@ function run( array $args ): void {
 					}
 					return 'unchanged';
 				}
-				write_rows( $now, $apply ? target_rows( $before ) : $before );
+				write_rows( $now, $apply ? ( $after ?? target_rows( $before ) ) : $before );
 				if ( $apply ) {
-					check_pairs( true );
+					check_pairs( null === $after );
 					$image['after'] = state();
 					if ( null !== $after && $after !== $image['after'] ) {
 						throw new RuntimeException( 'Reapplied translation state differs.' );
