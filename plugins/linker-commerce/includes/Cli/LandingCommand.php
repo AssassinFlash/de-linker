@@ -94,7 +94,7 @@ final class LandingCommand {
 	 *
 	 * ## OPTIONS
 	 *
-	 * --dry-run
+	 * [--dry-run]
 	 * : Mandatory rollback-only check.
 	 *
 	 * @subcommand verify-intake
