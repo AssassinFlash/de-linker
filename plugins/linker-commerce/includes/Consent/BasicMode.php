@@ -177,7 +177,7 @@ final class BasicMode {
 	public function google_loader_purpose(): void {
 		wp_add_inline_script(
 			'cookie-law-info',
-			'window._ckyConfig?._providersToBlock?.unshift({re:"googletagmanager.com/gtag/js",categories:["analytics"]});',
+			'window.linkerConsentGoogleLoader?.(window._ckyConfig);',
 			'before'
 		);
 	}

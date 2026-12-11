@@ -196,6 +196,12 @@
 			(window.linkerAttribution?.choice() === false && /^(?:lk_ft$|lk_attr_consent$|sbjs_)/.test(name)));
 	}
 
+	// Native CookieYes localizes this configuration immediately before loading
+	// its blocker. Its first matching provider decides whether a script runs.
+	window.linkerConsentGoogleLoader = function (config) {
+		config?._providersToBlock?.unshift({ re: 'googletagmanager.com/gtag/js', categories: ['analytics'] });
+	};
+
 	const googleTag = 'script[src*="googletagmanager.com/gtag/js"]';
 	const liveTag = googleTag + ':not([type="text/plain"]):not([type="javascript/blocked"])';
 	const optedOut = window['ga-disable-' + measurementId()] === true;
@@ -278,10 +284,13 @@
 		if (siteKitMap && marketingSignals) siteKitMap.marketing = ads ? marketingSignals : [];
 		if (!ads) clearAdCookies();
 		if (advertising === ads && lastAnalytics === analytics) return;
+		const firstVisit = advertising === undefined;
 		if (notifyTabs && advertising && statistics) consentChannel?.postMessage('withdrawn');
 		advertising = ads;
 		lastAnalytics = analytics;
-		if (typeof window.gtag !== 'function') return;
+		// The global denied defaults hold the first config until the visitor
+		// decides. An early denied update would end Google's wait before then.
+		if ((firstVisit && !analytics) || typeof window.gtag !== 'function') return;
 		// Site Kit may already have queued its first config while the tag was
 		// inert. Refresh that queued context and the live tag on later changes.
 		pageContext.page_location = analyticsUrl(location.href, true);
