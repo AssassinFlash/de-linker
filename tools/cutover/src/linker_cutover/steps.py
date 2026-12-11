@@ -654,6 +654,9 @@ def _post_deploy(
         target.wp("plugin", "activate", *plan.NEW_PLUGINS)
         phase_actions.append("wp plugin activate " + " ".join(plan.NEW_PLUGINS))
         phase_actions += deploy_language_packs(target)
+        # An already active plugin receives no activation hook on a file deploy.
+        target.wp("eval", r"\Linker\Commerce\Landing\Schema::ensure_tables();")
+        phase_actions.append("landing: independent inquiry and daily tables verified")
         phase_actions += configure_consent(target, repository=repository)
         return phase_actions
 

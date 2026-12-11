@@ -100,7 +100,9 @@ final class AgentMarkdown {
 
 	/** Excluded views advertise the site resources but have no indexable Markdown alternate. */
 	private static function excludes_markdown_alternate(): bool {
-		return is_404() || is_search() || '1' === ( new PageIndexing() )->noindex( false )
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only checks the reserved public path prefix.
+		$path = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+		return str_starts_with( $path, '/lp/' ) || str_starts_with( $path, '/de/lp/' ) || is_404() || is_search() || '1' === ( new PageIndexing() )->noindex( false )
 			|| ( is_singular( 'product' ) && ! CanonicalProductFamilies::is_canonical_product( get_queried_object_id() ) );
 	}
 

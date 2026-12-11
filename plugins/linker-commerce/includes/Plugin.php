@@ -114,6 +114,9 @@ final class Plugin {
 		( new Storefront\PdfSitemap() )->register();
 		( new Products\ToolkitEndpoint() )->register();
 		( new Consent\BasicMode() )->register();
+		( new Landing\SolutionLandingPage() )->register();
+		( new Landing\ArrivalEndpoint() )->register();
+		( new Landing\InquiryEndpoint() )->register();
 		( new Presentation\BlockStyles() )->register();
 		( new Products\Publication\Module() )->register();
 		( new Monitor( $this->file, new Settings\Options() ) )->register();
@@ -147,6 +150,7 @@ final class Plugin {
 			return;
 		}
 		\WP_CLI::add_command( 'linker-commerce', new Cli\PresentCommand() );
+		\WP_CLI::add_command( 'linker-lp', new Cli\LandingCommand() );
 		\WP_CLI::add_command( 'linker-commerce inquiry-assessments', new Inquiry\Assessment\RecoveryCommand() );
 		\WP_CLI::add_command( 'linker-commerce publication', new Cli\PublicationCommand() );
 		\WP_CLI::add_command( 'linker-commerce stock-key', new Cli\StockKeyCommand() );
