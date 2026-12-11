@@ -96,7 +96,7 @@ final class SocialCards {
 	/**
 	 * Published JPEGs indexed by their canonical page paths.
 	 *
-	 * @return array<string,array{file:string,alt:string,width:int,height:int,mime:string}>
+	 * @return array<string,array{card_id:string,file:string,alt:string,width:int,height:int,mime:string}>
 	 */
 	public static function manifest_by_path(): array {
 		static $by_path = null;
@@ -145,13 +145,12 @@ final class SocialCards {
 		$path  = (string) preg_replace( '#/(?:page|seite)/[0-9]+/?$#', '/', $path );
 		$path  = '/' . ltrim( trailingslashit( $path ), '/' );
 		$cards = self::manifest_by_path();
-		if ( isset( $cards[ $path ] ) ) {
+		if ( isset( $cards[ $path ] ) && ! is_404() ) {
 			$entry = $cards[ $path ];
 		} else {
-			$entry = $cards[ 'de' === $lang ? '/de/' : '/' ];
-			if ( is_home() || is_category() || is_singular( 'post' ) ) {
-				$entry['file'] = 'cards/hubs/blog-' . $lang . '.jpg';
-			}
+			$kind  = is_home() || is_category() || is_singular( 'post' ) ? 'blog' : 'default';
+			$by_id = array_column( $cards, null, 'card_id' );
+			$entry = $by_id[ 'hub-' . $kind . '-' . $lang ];
 		}
 		return array(
 			'url'    => plugins_url( 'assets/social/' . $entry['file'], dirname( __DIR__, 2 ) . '/linker-commerce.php' ),

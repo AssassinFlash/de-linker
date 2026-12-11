@@ -34,6 +34,7 @@ final class SocialCardsTest extends TestCase {
 	public function test_manifest_serves_the_localized_image_group( string $surface, string $lang, string $native, string $request_path, string $file, string $alt_path ): void {
 		$root = 'https://linker.test';
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang );
+		WP_Mock::userFunction( 'is_404' )->andReturn( '404' === $surface );
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( 'front' === $surface );
 		WP_Mock::userFunction( 'is_home' )->andReturn( 'blog' === $surface );
 		WP_Mock::userFunction( 'is_shop' )->andReturn( 'shop' === $surface );
@@ -80,7 +81,6 @@ final class SocialCardsTest extends TestCase {
 			self::assertSame( '<meta name="twitter:image" content="' . $url . '">', $cards->twitter_image( '' ) );
 			self::assertSame( $cards->twitter_image( '' ), ( new SocialCards() )->twitter_image( '' ) );
 			if ( '404' === $surface ) {
-				WP_Mock::userFunction( 'is_404' )->andReturn( true );
 				ob_start();
 				$cards->not_found_card();
 				$head = (string) ob_get_clean();
@@ -99,15 +99,18 @@ final class SocialCardsTest extends TestCase {
 	 */
 	public static function card_requests(): array {
 		return array(
-			'front'               => array( 'front', 'de', '/de/', '/de/', 'hubs/default-de.jpg', '/de/' ),
+			'front de'            => array( 'front', 'de', '/de/', '/de/', 'hubs/home-de.jpg', '/de/' ),
+			'front en'            => array( 'front', 'en', '/', '/', 'hubs/home-en.jpg', '/' ),
 			'profile'             => array( 'page', 'en', '/about/chester-john/', '/about/chester-john/', 'hubs/chester-john-en.jpg', '/about/chester-john/' ),
 			'product'             => array( 'product', 'de', '/de/produkt/goodwe-gw100k-ht/', '/?p=17', 'products/de/goodwe-gw100k-ht.jpg', '/de/produkt/goodwe-gw100k-ht/' ),
 			'journal'             => array( 'blog', 'de', '/de/blog/', '/de/blog/seite/2/', 'hubs/blog-de.jpg', '/de/blog/' ),
 			'brand pagination'    => array( 'product_brand', 'de', '/brand/goodwe/', '/de/marke/goodwe/seite/2/', 'archives/brand-de-goodwe.jpg', '/de/marke/goodwe/' ),
 			'shop pagination'     => array( 'shop', 'en', '/products/page/2/', '/products/page/2/', 'hubs/products-en.jpg', '/products/' ),
 			'category'            => array( 'product_cat', 'en', '/product-category/inverters/', '/product-category/inverters/page/2/', 'archives/cat-en-inverters.jpg', '/product-category/inverters/' ),
-			'future post'         => array( 'post', 'en', '/new-article/', '/new-article/', 'hubs/blog-en.jpg', '/' ),
-			'404 fallback'        => array( '404', 'de', '', '/de/nicht-vorhanden/', 'hubs/default-de.jpg', '/de/' ),
+			'future post'         => array( 'post', 'en', '/new-guide/', '/new-guide/', 'hubs/blog-en.jpg', '/blog/' ),
+			'404 fallback'        => array( '404', 'de', '', '/de/nicht-vorhanden/', 'hubs/default-de.jpg', '/de/impressum/' ),
+			'404 pagination'      => array( '404', 'de', '', '/de/seite/999/', 'hubs/default-de.jpg', '/de/impressum/' ),
+			'unmapped page'       => array( 'page', 'en', '/help/', '/help/', 'hubs/default-en.jpg', '/imprint/' ),
 			'fallback with query' => array( 'other', 'en', '', '/products/page/2/?view=grid', 'hubs/products-en.jpg', '/products/' ),
 		);
 	}
