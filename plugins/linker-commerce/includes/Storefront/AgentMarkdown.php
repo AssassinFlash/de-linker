@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
+use Linker\Commerce\Landing\SolutionLandingPage;
 use Linker\Commerce\Presentation\ComparePage;
 use Linker\Commerce\Presentation\JournalTitles;
 use Linker\Commerce\Presentation\PageUrls;
@@ -100,9 +101,9 @@ final class AgentMarkdown {
 
 	/** Excluded views advertise the site resources but have no indexable Markdown alternate. */
 	private static function excludes_markdown_alternate(): bool {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compare only the two literal ASCII prefixes on the wire; the URI is never output.
-		$path = $_SERVER['REQUEST_URI'] ?? '';
-		return str_starts_with( $path, '/lp/' ) || str_starts_with( $path, '/de/lp/' ) || is_404() || is_search() || '1' === ( new PageIndexing() )->noindex( false )
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compare literal request paths only.
+		$path = explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), 2 )[0];
+		return null !== SolutionLandingPage::surface( $path ) || str_starts_with( $path, '/lp/' ) || str_starts_with( $path, '/de/lp/' ) || is_404() || is_search() || '1' === ( new PageIndexing() )->noindex( false )
 			|| ( is_singular( 'product' ) && ! CanonicalProductFamilies::is_canonical_product( get_queried_object_id() ) );
 	}
 

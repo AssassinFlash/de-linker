@@ -8,7 +8,7 @@ const config = {
 	arrivalUrl: "/wp-json/linker/v1/lp-arrival",
 };
 const { origin, pathname, search } = new URL(
-	"https://example.test/de/lp/projektanfrage/?gclid=Click.1&wbraid=other&utm_campaign=PV+Fr%C3%BChjahr&q=private",
+	"https://example.test/de/gewerbespeicher-systeme/?gclid=Click.1&wbraid=other&utm_campaign=PV+Fr%C3%BChjahr&q=private",
 );
 globalThis.location = { origin, pathname, search };
 const events = [];
@@ -21,7 +21,13 @@ const { lpAsset, otherLanguageUrl, recordArrival, submitInquiry } =
 	await import("../src/landing.ts");
 
 test("language navigation preserves the exact query and media resolves beside the compiled bundle", () => {
-	assert.equal(otherLanguageUrl(), "/lp/project-inquiry/" + search);
+	assert.equal(otherLanguageUrl(), "/commercial-energy-storage/" + search);
+	config.lang = "en";
+	try {
+		assert.equal(otherLanguageUrl(), "/de/gewerbespeicher-systeme/" + search);
+	} finally {
+		config.lang = "de";
+	}
 	assert.equal(
 		lpAsset("assets/raw/site.webp"),
 		config.assetBaseUrl + "raw/site.webp",

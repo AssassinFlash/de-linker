@@ -124,7 +124,7 @@ final class InquiryEndpoint {
 			'notes'               => sanitize_textarea_field( $notes ),
 			'attached_blueprint'  => sanitize_text_field( $blueprint ),
 			'attachment_meta'     => '',
-			'landing_path'        => 'de' === $surface ? '/de/lp/projektanfrage/' : '/lp/project-inquiry/',
+			'landing_path'        => SolutionLandingPage::PATHS[ $surface ],
 			'analytics_consented' => (int) $analytics,
 			'ads_consented'       => (int) BasicMode::ads_attribution_allowed(),
 		) + Schema::attribution( $input );

@@ -17,14 +17,19 @@ use Linker\Commerce\Products\Publication\DocumentCache;
 
 /** Serve only the two campaign routes, outside the post, theme and catalogue lifecycles. */
 final class SolutionLandingPage {
-	private const PATHS = array(
+	public const PATHS = array(
+		'en' => '/commercial-energy-storage/',
+		'de' => '/de/gewerbespeicher-systeme/',
+	);
+
+	private const LEGACY_PATHS = array(
 		'en' => '/lp/project-inquiry/',
 		'de' => '/de/lp/projektanfrage/',
 	);
 
 	/** Install the virtual route before WordPress attempts to resolve a post. */
 	public function register(): void {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only matches two literal paths. The original query is preserved on the slash redirect.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compare registered literal paths and preserve the original query on redirects.
 		$uri     = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
 		$path    = explode( '?', $uri, 2 )[0];
 		$surface = self::surface( $path );
@@ -46,13 +51,14 @@ final class SolutionLandingPage {
 	}
 
 	/**
-	 * Match the canonical spelling or its single missing trailing slash.
+	 * Match a canonical or legacy path, with or without its trailing slash.
 	 *
 	 * @param string $path Raw request path without query.
 	 */
 	public static function surface( string $path ): ?string {
 		foreach ( self::PATHS as $surface => $canonical ) {
-			if ( $path === $canonical || $path . '/' === $canonical ) {
+			$legacy = self::LEGACY_PATHS[ $surface ];
+			if ( $path === $canonical || $path . '/' === $canonical || $path === $legacy || $path . '/' === $legacy ) {
 				return $surface;
 			}
 		}
@@ -78,7 +84,13 @@ final class SolutionLandingPage {
 		}
 		if ( self::PATHS[ $surface ] !== $path ) {
 			$location = rtrim( PageUrls::root(), '/' ) . self::PATHS[ $surface ] . substr( $uri, strlen( $path ) );
-			wp_safe_redirect( $location, 301 );
+			// The origin and path are fixed. The WordPress redirect sanitizer strips
+			// legitimate query characters such as apostrophes and dollar signs.
+			if ( preg_match( '/[\x00-\x20\x7f]/', $location ) ) {
+				status_header( 400 );
+				exit;
+			}
+			header( 'Location: ' . $location, true, 301 );
 			exit;
 		}
 
