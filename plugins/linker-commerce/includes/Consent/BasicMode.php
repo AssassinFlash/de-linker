@@ -43,6 +43,7 @@ final class BasicMode {
 	public function register(): void {
 		add_action( 'template_redirect', array( $this, 'read_conversion' ), 99 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_withdrawal' ), 0 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'google_loader_purpose' ), 2 );
 		add_filter( 'seopress_clarity_tracking_js', array( $this, 'clarity_project' ) );
 		add_filter( 'wp_get_consent_type', array( $this, 'opt_in' ) );
 		add_filter( 'script_loader_tag', array( $this, 'hold_google_tag' ), 30, 2 );
@@ -166,6 +167,19 @@ final class BasicMode {
 		$options = get_option( 'seopress_google_analytics_option_name', array() );
 		$id      = $options['seopress_google_analytics_clarity_project_id'] ?? '';
 		return 'window.linkerClarityProject = ' . wp_json_encode( $id, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';';
+	}
+
+	/**
+	 * CookieYes matches its first provider rule. Both purposes audit cookies
+	 * from the same host; only the GA loader itself is released on statistics.
+	 * The host-wide rule still applies to other scripts on that host.
+	 */
+	public function google_loader_purpose(): void {
+		wp_add_inline_script(
+			'cookie-law-info',
+			'window._ckyConfig?._providersToBlock?.unshift({re:"googletagmanager.com/gtag/js",categories:["analytics"]});',
+			'before'
+		);
 	}
 
 	/** Enqueues before Site Kit's consent-update listener. */
