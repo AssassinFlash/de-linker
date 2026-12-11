@@ -47,7 +47,7 @@ final class BasicMode {
 		add_filter( 'wp_get_consent_type', array( $this, 'opt_in' ) );
 		add_filter( 'script_loader_tag', array( $this, 'hold_google_tag' ), 30, 2 );
 		add_filter( 'googlesitekit_consent_defaults', array( $this, 'deny_everywhere' ) );
-		add_filter( 'googlesitekit_consent_category_map', array( $this, 'without_ads' ) );
+		add_filter( 'googlesitekit_consent_category_map', array( $this, 'without_personalized_ads' ) );
 		add_filter( 'option_cky_banner_template', array( $this, 'banner_close_alt' ) );
 	}
 
@@ -135,10 +135,30 @@ final class BasicMode {
 
 	/** CookieYes stores comma-separated categories in the same first-party cookie on every page. */
 	public static function statistics_allowed(): bool {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Comparing an exact CMP category; no request text is stored or printed.
+		return self::category_allowed( 'analytics' );
+	}
+
+	/** The advertisement choice recorded by the native CookieYes banner. */
+	public static function ads_allowed(): bool {
+		return self::category_allowed( 'advertisement' );
+	}
+
+	/** Earlier banners used the same advertising slug for the first-party visit source. */
+	public static function ads_attribution_allowed(): bool {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only the exact string '1' is accepted; nothing is stored or printed.
+		return self::statistics_allowed() && self::ads_allowed() && '1' === ( $_COOKIE['lk_ads_consent'] ?? '' );
+	}
+
+	/**
+	 * Read the CMP's categorical opt-in, with an explicit refusal taking precedence.
+	 *
+	 * @param string $category CookieYes category slug.
+	 */
+	private static function category_allowed( string $category ): bool {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Comparing exact CMP flags; no request text is stored or printed.
 		$choice = isset( $_COOKIE['cookieyes-consent'] ) && is_string( $_COOKIE['cookieyes-consent'] ) ? wp_unslash( $_COOKIE['cookieyes-consent'] ) : '';
 		$flags  = explode( ',', $choice );
-		return in_array( 'analytics:yes', $flags, true ) && ! in_array( 'analytics:no', $flags, true ) && ! in_array( 'consent:no', $flags, true );
+		return in_array( $category . ':yes', $flags, true ) && ! in_array( $category . ':no', $flags, true ) && ! in_array( 'consent:no', $flags, true );
 	}
 
 	/** Supply SEOPress's enabled project to the consent bridge without starting its tracker. */
@@ -249,17 +269,19 @@ final class BasicMode {
 		foreach ( array( 'analytics_storage', 'ad_storage', 'ad_user_data', 'ad_personalization' ) as $key ) {
 			$defaults[ $key ] = 'denied';
 		}
+		$defaults['url_passthrough']    = true;
+		$defaults['ads_data_redaction'] = true;
 		return $defaults;
 	}
 
 	/**
-	 * Statistics controls analytics storage. Google advertising stays disabled.
+	 * Marketing maps only to search conversion attribution.
 	 *
 	 * @param array<string, string[]> $map Consent categories.
 	 * @return array<string, string[]>
 	 */
-	public function without_ads( array $map ): array {
-		unset( $map['marketing'] );
+	public function without_personalized_ads( array $map ): array {
+		$map['marketing'] = array( 'ad_storage', 'ad_user_data' );
 		return $map;
 	}
 }

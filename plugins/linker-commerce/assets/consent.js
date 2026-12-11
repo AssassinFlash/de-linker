@@ -88,6 +88,12 @@
 				opener = panel.contains(active) ? null : active;
 				// CookieYes resets its English name whenever the panel opens.
 				labelPanels();
+				// Older banners used this checkbox for the visit source. Ask again
+				// with its current purpose switched off until the visitor selects it.
+				const ads = panel.querySelector('#ckySwitchadvertisement');
+				if (ads && cookieAllowsAds() && !currentAdReceipt()) {
+					ads.checked = false;
+				}
 				focusPanel();
 			} else {
 				if (opener && opener.isConnected) {
@@ -161,7 +167,7 @@
 		return url.searchParams.get('id');
 	}
 
-	function clearAnalyticsCookies() {
+	function clearCookies(matches) {
 		const domains = [''];
 		const parts = location.hostname.split('.');
 		while (parts.length > 1) {
@@ -170,8 +176,7 @@
 		}
 		document.cookie.split(';').forEach(function (cookie) {
 			const name = cookie.trim().split('=')[0];
-			const revokedSource = window.linkerAttribution?.choice() === false && /^(?:lk_ft$|lk_attr_consent$|sbjs_)/.test(name);
-			if (!revokedSource && !/^_ga(?:_|$)|^_cl(?:ck|sk)$/.test(name)) {
+			if (!matches(name)) {
 				return;
 			}
 			domains.forEach(function (domain) {
@@ -183,6 +188,14 @@
 		});
 	}
 
+	function clearAdCookies() {
+		clearCookies(name => /^_gcl_(?:au|aw|dc|gb|gs)$/.test(name));
+	}
+	function clearAnalyticsCookies() {
+		clearCookies(name => /^_ga(?:_|$)|^_cl(?:ck|sk)$/.test(name) ||
+			(window.linkerAttribution?.choice() === false && /^(?:lk_ft$|lk_attr_consent$|sbjs_)/.test(name)));
+	}
+
 	const googleTag = 'script[src*="googletagmanager.com/gtag/js"]';
 	const liveTag = googleTag + ':not([type="text/plain"]):not([type="javascript/blocked"])';
 	const optedOut = window['ga-disable-' + measurementId()] === true;
@@ -191,9 +204,21 @@
 		const cookie = document.cookie.split('; ').find((entry) => entry.startsWith(name + '='));
 		return cookie ? cookie.slice(name.length + 1) : '';
 	}
-	function cookieAllowsAnalytics() {
+	function cookieAllowsCategory(category) {
 		const flags = cookieValue('cookieyes-consent').split(',');
-		return flags.includes('analytics:yes') && !flags.includes('analytics:no') && !flags.includes('consent:no');
+		return flags.includes(category + ':yes') && !flags.includes(category + ':no') && !flags.includes('consent:no');
+	}
+	function cookieAllowsAnalytics() {
+		return cookieAllowsCategory('analytics');
+	}
+	function cookieAllowsAds() {
+		return cookieAllowsCategory('advertisement');
+	}
+	function currentAdReceipt() {
+		return cookieValue('lk_ads_consent') === '1';
+	}
+	function adsAllowed() {
+		return cookieAllowsAnalytics() && cookieAllowsAds() && currentAdReceipt();
 	}
 	// Site Kit queues its config after this script. Keep private search terms,
 	// password reset and receipt keys out of the first page_view as well as events.
@@ -203,31 +228,66 @@
 		}
 		return '';
 	}
+	const clickKeys = ['gclid', 'gbraid', 'wbraid'];
+	const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_id', 'utm_term', 'utm_content'];
+	const validTag = /^[a-zA-Z0-9._~-]{1,128}$/;
 	function analyticsUrl(value, campaign) {
 		if (!value) return '';
 		const url = new URL(value);
 		if (url.origin !== location.origin) return url.origin + '/';
 		const safe = new URL(searchPath(url) || url.pathname, url.origin);
 		if (campaign) {
-			for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_id', 'utm_term', 'utm_content']) {
+			for (const key of adsAllowed() ? campaignKeys.concat(clickKeys) : campaignKeys) {
 				const tag = url.searchParams.get(key);
-				if (tag && /^[a-z0-9._~-]+$/i.test(tag)) safe.searchParams.set(key, tag);
+				if (tag && validTag.test(tag)) safe.searchParams.set(key, tag);
 			}
 		}
 		return safe.href;
 	}
+	const pageContext = {
+		page_location: analyticsUrl(location.href, true),
+		page_referrer: analyticsUrl(document.referrer, false),
+	};
+	if (searchPath(new URL(location.href))) pageContext.page_title = 'Search';
 	if (typeof window.gtag === 'function') {
 		// Enhanced measurement reads the raw query independently of page_location.
-		const searchKeys = ['q', 's', 'search', 'query', 'keyword'];
+		const privateKeys = ['q', 's', 'search', 'query', 'keyword', 'contact_order', 'linker_key', 'key', 'login'];
 		window.gtag('policy', 'get_url', function (_container, _permission, data) {
-			return data.component !== 'query' || !searchKeys.includes(data.queryKey);
+			if (data.component !== 'query') return true;
+			if (clickKeys.includes(data.queryKey)) {
+				return adsAllowed() && validTag.test(new URL(location.href).searchParams.get(data.queryKey) || '');
+			}
+			return !privateKeys.includes(data.queryKey);
 		});
-		const context = {
-			page_location: analyticsUrl(location.href, true),
-			page_referrer: analyticsUrl(document.referrer, false),
-		};
-		if (searchPath(new URL(location.href))) context.page_title = 'Search';
-		window.gtag('set', context);
+		window.gtag('set', pageContext);
+		window.gtag('set', 'allow_google_signals', false);
+		window.gtag('set', 'allow_ad_personalization_signals', false);
+		window.gtag('set', 'url_passthrough', true);
+		window.gtag('set', 'ads_data_redaction', true);
+	}
+
+	const siteKitMap = window._googlesitekitConsentCategoryMap;
+	const marketingSignals = siteKitMap?.marketing;
+	let advertising;
+	function syncAdConsent(notifyTabs = false) {
+		const ads = adsAllowed();
+		// Site Kit independently reads and processes WP marketing updates. Only
+		// expose its PHP-mapped signals when both current purposes permit them.
+		if (siteKitMap && marketingSignals) siteKitMap.marketing = ads ? marketingSignals : [];
+		if (!ads) clearAdCookies();
+		if (advertising === ads) return;
+		if (notifyTabs && advertising && statistics) consentChannel?.postMessage('withdrawn');
+		advertising = ads;
+		if (typeof window.gtag !== 'function') return;
+		// Site Kit may already have queued its first config while the tag was
+		// inert. Refresh that queued context and the live tag on later changes.
+		pageContext.page_location = analyticsUrl(location.href, true);
+		window.gtag('set', pageContext);
+		window.gtag('consent', 'update', {
+			ad_storage: ads ? 'granted' : 'denied',
+			ad_user_data: ads ? 'granted' : 'denied',
+			ad_personalization: 'denied',
+		});
 	}
 
 	const eventFields = {
@@ -270,7 +330,7 @@
 
 	document.addEventListener('copy', function () {
 		const selected = String(window.getSelection?.() || '').trim().toLowerCase();
-		if (selected.includes('chester@de-linker.com')) {
+		if (selected.includes('chester@de-linker.com') || selected.includes('sales@de-linker.com')) {
 			window.linkerTrack('copy_email', { surface: searchPath(new URL(location.href)) || location.pathname });
 		}
 	});
@@ -333,6 +393,7 @@
 	const consentChannel = window.BroadcastChannel ? new BroadcastChannel('linker-analytics-consent') : null;
 	if (consentChannel) consentChannel.onmessage = function () {
 		if (!cookieAllowsAnalytics()) setStatistics(false);
+		else syncAdConsent();
 	};
 	function setStatistics(allowed, notifyTabs = false) {
 		const id = measurementId();
@@ -340,6 +401,7 @@
 		statistics = allowed;
 		if (window.linkerAttribution) window.linkerAttribution.onConsentChange();
 		if (id) window['ga-disable-' + id] = optedOut || !allowed;
+		syncAdConsent(notifyTabs);
 		if (allowed) {
 			releaseTag();
 			releaseClarity();
@@ -350,19 +412,28 @@
 			if (clarityTag || document.querySelector(liveTag)) location.reload();
 		}
 	}
+	syncAdConsent();
 	document.addEventListener('DOMContentLoaded', function () {
 		if (cookieAllowsAnalytics()) setStatistics(true);
+		else syncAdConsent();
 	});
-	let confirmingSource;
+	let confirmingChoice;
 	let renewalShown = false;
 	function currentDisclosure() {
 		const category = document.querySelector('#ckyDetailCategoryanalytics [data-cky-tag="detail-category-description"]');
 		return category?.textContent.includes('lk_ft') || false;
 	}
+	function adDisclosure() {
+		const category = document.querySelector('#ckyDetailCategoryadvertisement [data-cky-tag="detail-category-description"]');
+		return category?.textContent.includes('ad_user_data') || false;
+	}
 	function renewSourceConsent() {
 		const version = window.linkerAttributionConfig?.version;
 		const flags = cookieValue('cookieyes-consent').split(',');
-		if (!version || renewalShown || !currentDisclosure() || !flags.includes('action:yes') || !cookieAllowsAnalytics() || cookieValue('lk_attr_consent') === version) return;
+		if (renewalShown || !flags.includes('action:yes') || !cookieAllowsAnalytics()) return;
+		const renewSource = version && currentDisclosure() && cookieValue('lk_attr_consent') !== version;
+		const renewAds = adDisclosure() && cookieAllowsAds() && !currentAdReceipt();
+		if (!renewSource && !renewAds) return;
 		if (typeof window.revisitCkyConsent === 'function') {
 			renewalShown = true;
 			window.revisitCkyConsent();
@@ -370,8 +441,8 @@
 	}
 	document.addEventListener('click', event => {
 		const button = event.target.closest?.('[data-cky-tag]');
-		if (!event.isTrusted || !['accept-button', 'detail-accept-button', 'detail-save-button'].includes(button?.dataset.ckyTag) || !currentDisclosure()) return;
-		confirmingSource = event;
+		if (!event.isTrusted || !['accept-button', 'detail-accept-button', 'detail-save-button'].includes(button?.dataset.ckyTag)) return;
+		confirmingChoice = event;
 	}, true);
 	document.addEventListener('DOMContentLoaded', renewSourceConsent);
 	document.addEventListener('cookieyes_consent_update', function (event) {
@@ -379,17 +450,24 @@
 		const flags = cookieValue('cookieyes-consent').split(',');
 		const version = window.linkerAttributionConfig?.version;
 		if (version && flags.includes('action:yes')) {
-			if (confirmingSource?.eventPhase && currentDisclosure() && cookieAllowsAnalytics() && accepted?.includes('analytics')) {
+			if (confirmingChoice?.eventPhase && currentDisclosure() && cookieAllowsAnalytics() && accepted?.includes('analytics')) {
 				document.cookie = 'lk_attr_consent=' + version + '; Path=/; SameSite=Lax; Secure; Max-Age=15552000';
 			} else if (!cookieAllowsAnalytics() && cookieValue('lk_attr_consent')) {
 				document.cookie = 'lk_attr_consent=; Path=/; SameSite=Lax; Secure; Max-Age=0';
 			}
+		}
+		if (confirmingChoice?.eventPhase && adDisclosure() && cookieAllowsAnalytics() && cookieAllowsAds() && accepted?.includes('advertisement')) {
+			document.cookie = 'lk_ads_consent=1; Path=/; SameSite=Lax; Secure; Max-Age=31536000';
+		} else if (currentAdReceipt() && (!cookieAllowsAnalytics() || !cookieAllowsAds())) {
+			document.cookie = 'lk_ads_consent=; Path=/; SameSite=Lax; Secure; Max-Age=0';
 		}
 		setStatistics(cookieValue('cookieyes-consent') ? cookieAllowsAnalytics() : Array.isArray(accepted) && accepted.includes('analytics'), true);
 	}, true);
 	document.addEventListener('wp_listen_for_consent_change', function (event) {
 		if (Object.hasOwn(event.detail || {}, 'statistics')) {
 			setStatistics(cookieValue('cookieyes-consent') ? cookieAllowsAnalytics() : event.detail.statistics === 'allow', true);
+		} else if (Object.hasOwn(event.detail || {}, 'marketing')) {
+			syncAdConsent(true);
 		}
 	}, true);
 })();

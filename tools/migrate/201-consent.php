@@ -9,6 +9,8 @@
 // appear there (same transport as the engineering-data migration).
 
 use CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie;
+use CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie_Categories;
+use CookieYes\Lite\Admin\Modules\Gcm\Includes\Gcm_Settings;
 use Linker\I18n\Languages;
 use Linker\I18n\LinkLocalizer;
 use Linker\I18n\Twins;
@@ -128,43 +130,66 @@ try {
 				$banner->set_contents( $contents );
 				$banner->save(); }
 		}
+		// Site Kit owns the Google signals. CookieYes's standalone GCM script
+		// would independently grant personalization with the advertisement choice.
+		$gcm = new Gcm_Settings();
+		if ( $gcm->is_gcm_enabled() ) {
+			$drift[] = 'disable duplicate CookieYes Google consent signals';
+			if ( $write ) {
+				$gcm->update( array( 'status' => false ) );
+			}
+		}
 		$category_ids = array();
-		$obsolete     = null;
+		$managed      = array();
+		$last_order   = 0;
+		$keys         = array(
+			'necessary'     => array( 'category_functional', 'functional_text' ),
+			'analytics'     => array( 'category_stats', 'statistics_text' ),
+			'advertisement' => array( 'category_ads', 'ads_text' ),
+		);
 		foreach ( $categories->get_items() as $row ) {
-			$category              = new \CookieYes\Lite\Admin\Modules\Cookies\Includes\Cookie_Categories( $row );
-			$slug                  = $category->get_slug();
-			$category_ids[ $slug ] = $category->get_id();
-			$labels                = array();
-			$descriptions          = array();
-			$keys                  = array(
-				'necessary' => array( 'category_functional', 'functional_text' ),
-				'analytics' => array( 'category_stats', 'statistics_text' ),
-			);
-			if ( 'advertisement' === $slug ) {
-				$obsolete = $category;
-				continue;
-			}
-			if ( ! isset( $keys[ $slug ] ) ) {
-				if ( $category->get_visibility() ) {
-					$drift[] = 'hide unused category: ' . $slug;
-					if ( $write ) {
-						$category->set_visibility( false );
-						$category->save(); }
+			$category   = new Cookie_Categories( $row );
+			$slug       = $category->get_slug();
+			$last_order = max( $last_order, $category->get_priority() );
+			if ( isset( $keys[ $slug ] ) ) {
+				$managed[ $slug ] = $category;
+			} elseif ( $category->get_visibility() ) {
+				$drift[] = 'hide unused category: ' . $slug;
+				if ( $write ) {
+					$category->set_visibility( false );
+					$category->save();
 				}
-				continue;
 			}
+		}
+		if ( ! isset( $managed['advertisement'] ) ) {
+			$drift[] = 'restore category: advertisement';
+			if ( $write ) {
+				$category = new Cookie_Categories();
+				$category->set_slug( 'advertisement' );
+				$category->set_priority( $last_order + 1 );
+				$managed['advertisement'] = $category;
+			}
+		}
+		foreach ( $managed as $slug => $category ) {
+			$labels       = array();
+			$descriptions = array();
 			foreach ( $plan['copy'] as $lang => $copy ) {
 				$labels[ $lang ]       = $copy[ $keys[ $slug ][0] ];
 				$descriptions[ $lang ] = '<p>' . $copy[ $keys[ $slug ][1] ] . '</p>';
 			}
-			if ( $category->get_name() !== $labels || $category->get_description() !== $descriptions || ! $category->get_visibility() ) {
+			if ( ! $category->get_id() || $category->get_name() !== $labels || $category->get_description() !== $descriptions || ! $category->get_visibility() || ( 'advertisement' === $slug && $category->get_prior_consent() ) ) {
 				$drift[] = 'category: ' . $slug;
 				if ( $write ) {
 					$category->set_name( $labels );
 					$category->set_description( $descriptions );
 					$category->set_visibility( true );
-					$category->save(); }
+					if ( 'advertisement' === $slug ) {
+						$category->set_prior_consent( false );
+					}
+					$category->save();
+				}
 			}
+			$category_ids[ $slug ] = $category->get_id();
 		}
 		$existing = array();
 		foreach ( $cookies->get_items() as $row ) {
@@ -172,7 +197,10 @@ try {
 		}
 		foreach ( $plan['cookies'] as $name => $definition ) {
 			$cookie   = new Cookie( $existing[ $name ] ?? 0 );
-			$category = $category_ids[ $definition['category'] ];
+			$category = $category_ids[ $definition['category'] ] ?? 0;
+			if ( $write && ! $category ) {
+				throw new RuntimeException( 'A required cookie category could not be saved.' );
+			}
 			if ( $cookie->get_id() && $category === $cookie->get_category() && $definition['url_pattern'] === $cookie->get_url_pattern() && $definition['duration'] === $cookie->get_duration() && $definition['description'] === $cookie->get_description() ) {
 				continue;
 			}
@@ -186,17 +214,6 @@ try {
 				$cookie->save();
 			}
 		}
-		// CookieYes includes hidden categories in the consent recorded by Accept all.
-		if ( $obsolete ) {
-			$drift[] = 'remove visit source as a separate purpose';
-			if ( $write ) {
-				if ( $cookies->get_items_by_category( $obsolete->get_id() ) ) {
-					throw new RuntimeException( 'The old visit-source category still has registered cookies.' );
-				}
-				$obsolete->delete();
-			}
-		}
-
 		// Change only the two GA4-related sections. Keep the surrounding LC
 		// document, other processors, page language and Polylang pair intact.
 		$english = get_page_by_path( 'privacy-policy' );
@@ -350,6 +367,7 @@ try {
 						'de'    => $german->post_content,
 					),
 					'googlesitekit_consent_mode' => get_option( 'googlesitekit_consent_mode', array() ),
+					'cky_gcm_settings'           => $gcm->get(),
 					'cky_banner_template'        => get_option( 'cky_banner_template', null ),
 				)
 			);

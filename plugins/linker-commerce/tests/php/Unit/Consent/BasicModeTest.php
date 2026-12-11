@@ -116,16 +116,19 @@ final class BasicModeTest extends TestCase {
 			$this->assertSame( 'denied', $defaults[ $key ] );
 		}
 		$this->assertSame( 500, $defaults['wait_for_update'] );
+		$this->assertTrue( $defaults['url_passthrough'] );
+		$this->assertTrue( $defaults['ads_data_redaction'] );
 	}
 
-	/** Local source attribution must never authorize Google advertising. */
-	public function test_attribution_consent_does_not_authorize_ads(): void {
+	/** Search click measurement never maps the personalization signal. */
+	public function test_marketing_only_maps_search_attribution(): void {
 		$this->assertSame(
 			array(
 				'statistics' => array( 'analytics_storage' ),
+				'marketing'  => array( 'ad_storage', 'ad_user_data' ),
 				'functional' => array( 'security_storage' ),
 			),
-			( new BasicMode() )->without_ads(
+			( new BasicMode() )->without_personalized_ads(
 				array(
 					'statistics' => array( 'analytics_storage' ),
 					'marketing'  => array( 'ad_storage', 'ad_user_data', 'ad_personalization' ),
@@ -133,6 +136,27 @@ final class BasicModeTest extends TestCase {
 				)
 			)
 		);
+	}
+
+	/** The old visit-source checkbox cannot supply consent to the new purpose. */
+	public function test_attribution_requires_both_choices_and_the_current_disclosure(): void {
+		WP_Mock::passthruFunction( 'wp_unslash' );
+		try {
+			$_COOKIE['cookieyes-consent'] = 'analytics:yes,advertisement:yes';
+			unset( $_COOKIE['lk_ads_consent'] );
+			$this->assertTrue( BasicMode::ads_allowed() );
+			$this->assertFalse( BasicMode::ads_attribution_allowed() );
+			$_COOKIE['lk_ads_consent'] = '1';
+			$this->assertTrue( BasicMode::ads_attribution_allowed() );
+			foreach ( array( 'analytics:no', 'advertisement:no', 'consent:no' ) as $refusal ) {
+				$_COOKIE['cookieyes-consent'] = 'analytics:yes,advertisement:yes,' . $refusal;
+				$this->assertFalse( BasicMode::ads_attribution_allowed() );
+			}
+			$_COOKIE['cookieyes-consent'] = 'advertisement:yes,consent:no';
+			$this->assertFalse( BasicMode::ads_allowed() );
+		} finally {
+			unset( $_COOKIE['cookieyes-consent'], $_COOKIE['lk_ads_consent'] );
+		}
 	}
 
 	/**
