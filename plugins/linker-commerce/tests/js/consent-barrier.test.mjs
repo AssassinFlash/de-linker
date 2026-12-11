@@ -23,8 +23,8 @@ function page(html, options = {}) {
 	const { window } = dom;
 	window.linkerConsentMeasurementID = 'G-TEST201123';
 	window.__reloads = 0;
-	window.calls = [];
-	window.gtag = (...args) => window.calls.push(args);
+	window.calls = window.dataLayer = [];
+	window.gtag = (...args) => window.dataLayer.push(args);
 	window.eval(source.replace('location.reload()', 'window.__reloads += 1'));
 	return window;
 }
@@ -105,6 +105,47 @@ test('only consented Genie funnel events send their approved fields and language
 	consent(window, { statistics: 'deny' });
 	send();
 	assert.deepEqual(measured(), approved);
+});
+
+test('account pages exclude form activity and still measure partner registration and page views', () => {
+	for (const path of ['/my-account/', '/de/mein-konto/', '/de/mein-konto/kontodaten/']) {
+		const window = page(held, { url: 'https://linker.test' + path });
+		const policies = new Map(window.calls.filter(c => c[0] === 'policy').map(c => [c[1], c[2]]));
+		for (const name of ['detect_form_interaction_events', 'detect_form_submit_events']) {
+			assert.equal(policies.get(name)?.('GT-TAG', name, {}), false);
+		}
+		// Site Kit defines gtag again and the Google loader attaches its own queue reader.
+		const pending = window.dataLayer.push;
+		const received = [];
+		window.dataLayer.push = function (...items) {
+			received.push(...items);
+			return pending.apply(this, items);
+		};
+		window.gtag = function () { window.dataLayer.push(arguments); };
+
+		consent(window, { statistics: 'allow' });
+		assert.equal(window.linkerTrack('form_start', { lead_surface: 'inquiry' }), false);
+		assert.equal(window.linkerTrack('sign_up', { country: 'DE' }), true);
+		window.gtag('event', 'form_start');
+		window.gtag('event', 'form_submit');
+		window.gtag('event', 'page_view');
+		window.gtag('event', 'user_engagement');
+		assert.deepEqual(received.filter(c => c[0] === 'event').map(c => c[1]), ['sign_up', 'page_view', 'user_engagement']);
+		window.close();
+	}
+});
+
+test('business forms continue measuring starts, submissions and leads', () => {
+	for (const path of ['/contact/', '/de/kontakt/', '/for-epc/', '/my-account-help/']) {
+		const window = page(held, { url: 'https://linker.test' + path });
+		assert.equal(window.calls.some(c => c[0] === 'policy' && c[1].startsWith('detect_form_')), false);
+		consent(window, { statistics: 'allow' });
+		assert.equal(window.linkerTrack('form_start', { lead_surface: 'inquiry' }), true);
+		window.gtag('event', 'form_submit');
+		assert.equal(window.linkerTrack('generate_lead', { lead_surface: 'inquiry' }), true);
+		assert.deepEqual(window.calls.filter(c => c[0] === 'event').map(c => c[1]), ['form_start', 'form_submit', 'generate_lead']);
+		window.close();
+	}
 });
 
 test('GA attribution preserves campaign tags and excludes private receipt, search and referral values', () => {
