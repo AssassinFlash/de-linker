@@ -51,5 +51,13 @@ def test_saved_report_exposes_only_verified_display_fields() -> None:
     assert "The panel count is unknown" in report_summary(
         source, page, "en", "How many panels?"
     )
+    source["rows"][1] = {"label": "equipment_setup.pv_dc_kw", "value": "100 kW"}
+    answer = report_summary(source, page, "en", "PV capacity and demand?")
+    assert "100 kWp" in answer and "250,000 kWh" in answer
+    source["rows"][1] = {
+        "label": "equipment_setup.required_discharge_ac_kw",
+        "value": "100 kW",
+    }
+    assert "100 kWp" not in report_summary(source, page, "de", "PV-Leistung?")
     source["project"]["revision"] = 4
     assert "250,000" not in report_summary(source, page, "en", "How much?")

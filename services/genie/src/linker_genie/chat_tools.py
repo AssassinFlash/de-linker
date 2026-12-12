@@ -122,6 +122,14 @@ def report_summary(
                 and re.fullmatch(r"\d[\d.,\s]*\s*kWh", value)
             ):
                 figures["kWh"].add(value)
+            # Match the configurator's ProjectFacts display for the owner's PV
+            # array input only. A battery discharge or AC rating is not PV power.
+            if (
+                owner is raw
+                and label == "equipment_setup.pv_dc_kw"
+                and re.fullmatch(r"\d[\d.,\s]*\s*kW", value)
+            ):
+                figures["kWp"].add(value + "p")
             if label.split(".")[-1] in {
                 "peak_power_kwp",
                 "pv_kwp",
