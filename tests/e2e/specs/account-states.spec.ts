@@ -403,13 +403,20 @@ for (const language of LANGUAGES) {
 						]);
 					}
 					await page.goto(product);
-					const price = page.locator('.pdp-purchase .pdp-price');
+					const prices = page.locator(
+						'.pdp-purchase .pdp-price, .pdp-mobile-action .pdp-price'
+					);
+					const price = prices.filter({ visible: true });
+					await expect(price).toHaveCount(1);
 					await expect(price).toBeVisible();
-					const amount = price.locator('.woocommerce-Price-amount');
 					if (state === 'approved') {
-						await expect(amount.first()).toBeVisible();
+						await expect(
+							price.locator('.woocommerce-Price-amount').first()
+						).toBeVisible();
 					} else {
-						await expect(amount).toHaveCount(0);
+						await expect(
+							prices.locator('.woocommerce-Price-amount')
+						).toHaveCount(0);
 						await expect(price).toContainText(/\S/);
 					}
 					await page.goto(base() + language.account);

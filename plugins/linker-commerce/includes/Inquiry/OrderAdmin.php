@@ -75,6 +75,7 @@ final class OrderAdmin {
 		if ( $is_contact ) {
 			echo ' · ' . esc_html( \Linker\Commerce\Contact\Form::intent_label( (string) $order->get_meta( '_linker_inquiry_topic' ) ) );
 		}
+		Assessment\NotificationHoldView::stopped( $order );
 	}
 
 	/**

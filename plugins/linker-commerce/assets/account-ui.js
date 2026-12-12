@@ -636,6 +636,8 @@
 		const challenge = register.querySelector( '[data-linker-turnstile="registration"]' );
 		const registrationError = register.querySelector( '[data-registration-error]' );
 		if ( registrationError && typeof window.fetch === 'function' ) {
+			const wait = register.querySelector( '[data-registration-wait]' );
+			const check = register.querySelector( '[data-registration-check]' );
 			const success = '[data-registration-pending], [data-registration-success], .woocommerce-message, .wc-block-components-notice-banner.is-success';
 			const visible = ( node ) => ! node.closest( '[hidden], [aria-hidden="true"]' ) && node.textContent.trim();
 			const confirmRegistration = ( text ) => {
@@ -659,15 +661,68 @@
 				const body = new FormData( register );
 				body.set( submitter.name, submitter.value );
 				registrationError.hidden = true;
-				let message = registrationError.dataset.failure;
+				if ( check ) {
+					check.hidden = true;
+				}
+				if ( back ) {
+					back.disabled = true;
+				}
+				const controller = new AbortController();
+				const { signal } = controller;
+				const slow = setTimeout( () => {
+					if ( wait && register.isConnected ) {
+						wait.hidden = false;
+					}
+				}, 4000 );
+				const showProblem = ( refusal ) => {
+					if ( ! register.isConnected ) {
+						return;
+					}
+					registrationError.textContent = refusal || registrationError.dataset.failure;
+					registrationError.hidden = false;
+					if ( check ) {
+						check.hidden = !! refusal;
+					}
+					delete register.dataset.accountState;
+					submitter.classList.remove( 'is-loading' );
+					submitter.removeAttribute( 'aria-busy' );
+					submittingButtons.delete( register );
+					if ( challenge ) {
+						window.linkerTurnstile?.refresh( challenge );
+					}
+				};
+				const stopWaiting = () => {
+					clearTimeout( slow );
+					clearTimeout( deadline );
+					window.removeEventListener( 'pagehide', cancel );
+					if ( wait ) {
+						wait.hidden = true;
+					}
+					if ( back ) {
+						back.disabled = false;
+					}
+				};
+				// A timed-out POST may already have created the account. Never replay it.
+				const cancel = () => {
+					controller.abort();
+					stopWaiting();
+					showProblem();
+				};
+				const deadline = setTimeout( cancel, 25000 );
+				window.addEventListener( 'pagehide', cancel );
 				try {
-					const response = await window.fetch( register.action, { method: 'POST', body, credentials: 'same-origin' } );
-					if ( response.ok ) {
-						const page = new DOMParser().parseFromString( await response.text(), 'text/html' );
+					const response = await window.fetch( register.action, { method: 'POST', body, credentials: 'same-origin', signal } );
+					if ( response.ok && ! signal.aborted && register.isConnected ) {
+						const html = await response.text();
+						if ( signal.aborted || ! register.isConnected ) {
+							return;
+						}
+						const page = new DOMParser().parseFromString( html, 'text/html' );
 						const error = [ ...page.querySelectorAll( '.woocommerce-error, .wc-block-components-notice-banner.is-error' ) ].find( visible ) ||
 							[ ...page.querySelectorAll( ':is([data-registration-notices], [data-linker-register], .woocommerce-notices-wrapper) [role="alert"]' ) ].find( ( node ) => visible( node ) && ! node.closest( success ) );
 						if ( error ) {
-							message = error.textContent.trim();
+							showProblem( error.textContent.trim() );
+							return;
 						} else if ( response.redirected && new URL( response.url ).origin === window.location.origin ) {
 							window.location.assign( response.url );
 							return;
@@ -682,15 +737,13 @@
 					}
 				} catch {
 					// A disconnected response can leave the creation result unknown.
+				} finally {
+					if ( ! signal.aborted ) {
+						stopWaiting();
+					}
 				}
-				registrationError.textContent = message;
-				registrationError.hidden = false;
-				delete register.dataset.accountState;
-				submitter.classList.remove( 'is-loading' );
-				submitter.removeAttribute( 'aria-busy' );
-				submittingButtons.delete( register );
-				if ( challenge ) {
-					window.linkerTurnstile?.refresh( challenge );
+				if ( ! signal.aborted ) {
+					showProblem();
 				}
 			} );
 		}

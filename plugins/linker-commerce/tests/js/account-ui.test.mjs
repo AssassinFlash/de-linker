@@ -695,6 +695,82 @@ test('a registration without a challenge sends once and preserves input on a nat
  win.close();
 });
 
+function delayedRegistration(t){
+ t.mock.timers.enable({apis:['setTimeout']});
+ const html=registerMarkup().replace('<button type="submit" name="register">',
+  '<input type="password" name="password"><p data-registration-wait hidden role="status">Still waiting</p><p data-registration-error data-failure="Sign in to check" hidden></p><a href="/my-account/" data-registration-check hidden>Sign in</a><button type="submit" name="register" value="Register">');
+ const {window:win}=new JSDOM(html,{runScripts:'outside-only',url:'https://shop.example.test/register/'});
+ t.after(()=>win.close());
+ const attempts=[];
+ win.fetch=(_url,options)=>new Promise((respond)=>attempts.push({options,respond}));
+ win.eval(script);
+ const form=win.document.querySelector('form');
+ completeCompany(form);
+ form.querySelector('[data-next]').click();
+ form.elements.email.value='test@example.test';
+ form.elements.password.value='Stay here';
+ const button=form.querySelector('[name=register]');
+ return {win,form,button,attempts,wait:form.querySelector('[data-registration-wait]'),error:form.querySelector('[data-registration-error]'),signin:form.querySelector('[data-registration-check]'),post:()=>form.requestSubmit(button)};
+}
+
+test('a slow registration shows progress and lets the buyer check their account without reposting',async(t)=>{
+ const {form,button,attempts,wait,error,signin,post}=delayedRegistration(t);
+ post();
+ assert.equal(wait.hidden,true);
+ t.mock.timers.tick(5000);
+ assert.equal(wait.hidden,false);
+ assert.equal(button.getAttribute('aria-busy'),'true');
+ post();
+ t.mock.timers.tick(25000);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(attempts.length,1);
+ assert.equal(attempts[0].options.signal.aborted,true);
+ assert.equal(wait.hidden,true);
+ assert.equal(error.textContent,'Sign in to check');
+ assert.equal(signin.hidden,false);
+ assert.equal(form.elements.email.value,'test@example.test');
+ assert.equal(form.elements.password.value,'Stay here');
+ assert.equal(button.hasAttribute('aria-busy'),false);
+ assert.equal(form.dataset.accountState,undefined);
+ post();
+ assert.equal(attempts.length,2);
+ assert.equal(signin.hidden,true);
+ attempts[0].respond({ok:true,text:async()=>'<div class="woocommerce-message">Account created</div>'});
+ attempts[1].respond({ok:true,text:async()=>'<div class="woocommerce-error">Check your details</div>'});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(form.isConnected,true);
+ assert.equal(error.textContent,'Check your details');
+ assert.equal(signin.hidden,true);
+});
+
+for(const interrupted of ['the deadline expires','the page goes into history']){
+ test('registration cannot confirm a late response body after '+interrupted,async(t)=>{
+  const {win,form,button,attempts,wait,error,signin,post}=delayedRegistration(t);
+  post();
+  let finishBody;
+  attempts[0].respond({ok:true,text:()=>new Promise(resolve=>{finishBody=resolve;})});
+  await new Promise(resolve=>setImmediate(resolve));
+  t.mock.timers.tick(5000);
+  assert.equal(wait.hidden,false);
+  if(interrupted==='the page goes into history'){
+   win.dispatchEvent(new win.PageTransitionEvent('pagehide',{persisted:true}));
+   win.dispatchEvent(new win.PageTransitionEvent('pageshow',{persisted:true}));
+  }else{
+   t.mock.timers.tick(20000);
+  }
+  assert.equal(attempts[0].options.signal.aborted,true);
+  assert.equal(signin.hidden,false);
+  assert.equal(wait.hidden,true);
+  assert.equal(button.hasAttribute('aria-busy'),false);
+  assert.equal(form.querySelector('[data-back]').disabled,false);
+  finishBody('<div class="woocommerce-message">Account created</div>');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(form.isConnected,true);
+  assert.equal(error.textContent,'Sign in to check');
+  assert.equal(attempts.length,1);
+ });
+}
+
 async function registrationResponse(responseHtml){
  const html=registerMarkup().replace('<button type="submit" name="register">','<input type="password" name="password"><div data-linker-turnstile="registration"></div><input name="cf-turnstile-response" value="test-token"><p data-registration-error data-failure="Retry" hidden></p><button type="submit" name="register" value="Register">');
  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://shop.example.test/register/'});

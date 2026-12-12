@@ -82,6 +82,20 @@ final class Outbox {
 	private bool $smtp_attempt = false;
 
 	/**
+	 * A separately authorized customer receipt using the private sender.
+	 *
+	 * @var bool
+	 */
+	private bool $customer_attempt = false;
+
+	/**
+	 * Preserve the reusable mailer's stream context outside this one attempt.
+	 *
+	 * @var array<mixed>|null
+	 */
+	private ?array $previous_options = null;
+
+	/**
 	 * Message-ID of the transport that just returned success, empty otherwise.
 	 *
 	 * @var string
@@ -96,13 +110,15 @@ final class Outbox {
 	 * @param TestMode     $test_mode The test-mode switch of outgoing mail.
 	 * @param InternalSmtp $smtp      Internal authenticated transport (#297).
 	 * @param SmtpOutcome  $outcome   The last SMTP result for health reporting.
+	 * @param CustomerSmtp $customer Optional customer acknowledgement transport.
 	 */
 	public function __construct(
 		private readonly JobStore $jobs,
 		private readonly Throttle $throttle,
 		private readonly TestMode $test_mode = new TestMode(),
 		private readonly InternalSmtp $smtp = new InternalSmtp(),
-		private readonly SmtpOutcome $outcome = new SmtpOutcome()
+		private readonly SmtpOutcome $outcome = new SmtpOutcome(),
+		private readonly CustomerSmtp $customer = new CustomerSmtp()
 	) {
 	}
 
@@ -225,8 +241,21 @@ final class Outbox {
 		if ( $this->delivering ) {
 			// SMTP server replies may echo authentication data. Only this fixed
 			// diagnostic enters the retry queue, logger and digest (#297).
-			$this->error = $this->internal ? InternalSmtp::FAILURE_MESSAGE : $error->get_error_message();
+			$this->error = $this->failure_message( $error->get_error_message() );
 		}
+	}
+
+	/**
+	 * Never copy SMTP server text into the retry ledger or digest.
+	 *
+	 * @param string $detail Original PHP mail diagnostic.
+	 */
+	private function failure_message( string $detail ): string {
+		return match ( true ) {
+			$this->internal => InternalSmtp::FAILURE_MESSAGE,
+			$this->customer_attempt => CustomerSmtp::FAILURE_MESSAGE,
+			default => $detail,
+		};
 	}
 
 	/**
@@ -261,6 +290,10 @@ final class Outbox {
 			$this->smtp_attempt = $this->internal;
 			if ( ! $this->smtp->configure( $mailer, $this->smtp_attempt ) && $this->smtp_attempt ) {
 				throw new Exception( esc_html( InternalSmtp::FAILURE_MESSAGE ) );
+			}
+			if ( $this->customer_attempt ) {
+				$this->previous_options = $mailer->SMTPOptions; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer public API.
+				$this->customer->configure( $mailer );
 			}
 		}
 	}
@@ -343,9 +376,11 @@ final class Outbox {
 			return false;
 		}
 
-		$this->delivering = true;
-		$this->error      = '';
-		$this->internal   = $message->is_internal();
+		// Keep the existing customer allowance independent of the staff SMTP reserve.
+		$this->customer_attempt = CustomerSmtp::receipt( $message ) && $this->customer->present();
+		$this->delivering       = true;
+		$this->internal         = $message->is_internal();
+		$this->error            = $this->failure_message( '' );
 		// Test mode rewrites the recipients on the way out alone. $message is
 		// what was queued, and it keeps the recipients the routing data names
 		// (Mail\TestMode); only this attempt's copy is redirected.
@@ -354,11 +389,14 @@ final class Outbox {
 			$sent = $this->deliver( $delivery );
 			if ( $this->smtp_attempt ) {
 				$this->outcome->record( $sent, $this->smtp->failure_reason() );
+			} elseif ( $this->customer_attempt ) {
+				$this->outcome->record( $sent, $this->customer->failure_reason(), true );
 			}
 		} finally {
-			$this->delivering   = false;
-			$this->internal     = false;
-			$this->smtp_attempt = false;
+			$this->delivering       = false;
+			$this->internal         = false;
+			$this->smtp_attempt     = false;
+			$this->customer_attempt = false;
 		}
 
 		if ( $sent ) {
@@ -521,12 +559,16 @@ final class Outbox {
 		} catch ( Exception $error ) {
 			// phpmailer_init runs outside WordPress's send() catch. Both this
 			// path and wp_mail_failed use one secret-free diagnostic (#297).
-			$this->error = $this->internal ? InternalSmtp::FAILURE_MESSAGE : $error->getMessage();
+			$this->error = $this->failure_message( $error->getMessage() );
 			return false;
 		} finally {
 			if ( isset( $GLOBALS['phpmailer'] ) && $GLOBALS['phpmailer'] instanceof PHPMailer ) {
 				$this->smtp->reset( $GLOBALS['phpmailer'] );
+				if ( null !== $this->previous_options ) {
+					$GLOBALS['phpmailer']->SMTPOptions = $this->previous_options; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer public API.
+				}
 			}
+			$this->previous_options = null;
 		}
 	}
 

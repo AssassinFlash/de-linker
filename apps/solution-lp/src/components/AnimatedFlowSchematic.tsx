@@ -342,7 +342,7 @@ export const AnimatedFlowSchematic: React.FC<Props> = ({
 						fontSize="8.8"
 						fontWeight="600"
 					>
-						{primaryMatch.totalKw} kW / ZEREZ OK
+						{primaryMatch.totalKw} kW AC
 					</text>
 
 					{/* Optional Node 5: Unthrottled Commercial PV */}

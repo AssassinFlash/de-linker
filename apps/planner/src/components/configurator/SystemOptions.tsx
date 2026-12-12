@@ -1,3 +1,4 @@
+import { BuyerTrace, cancelled } from "../../data/buyerOutcome.ts";
 import { CountryRuleResult } from "../equipment/CountryRuleResult.tsx";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,6 +38,7 @@ function assessmentQuery(
 	scope: string,
 	run: PlanningRun | null,
 	candidate?: EquipmentCandidate,
+	trace?: BuyerTrace,
 ) {
 	return {
 		queryKey: [
@@ -61,6 +63,7 @@ function assessmentQuery(
 					},
 					scope,
 					signal,
+					trace,
 				),
 				run!.id,
 				candidate!,
@@ -356,7 +359,8 @@ export function SystemOptions({
 	onSelect: (
 		candidate: EquipmentCandidate,
 		source: PlanningRun,
-	) => Promise<void>;
+		trace: BuyerTrace,
+	) => Promise<void | boolean>;
 }) {
 	const search = run.result?.search ? readObject(run.result.search) : null;
 	const candidates = (search?.candidates ?? []) as EquipmentCandidate[];
@@ -640,12 +644,21 @@ export function SystemOptions({
 		onSelectionPending?.(true);
 		setSelectionError(false);
 		setPreview({ runId: source.id, candidateId: item.id });
+		const trace = new BuyerTrace(client, scope);
 		try {
-			await cache.fetchQuery(assessmentQuery(client, scope, source, item));
-			if (client.isCurrentScope(scope)) await onSelect(item, source);
-		} catch {
+			await trace.check("candidate", () =>
+				cache.fetchQuery(assessmentQuery(client, scope, source, item, trace)),
+			);
+			if (
+				client.isCurrentScope(scope) &&
+				(await onSelect(item, source, trace)) !== false
+			)
+				trace.record("selection", "ok");
+		} catch (error) {
 			if (client.isCurrentScope(scope)) {
 				setPreview(null);
+				if (cancelled(error)) return;
+				trace.record("selection", "failed", error);
 				setSelectionError(true);
 			}
 		} finally {

@@ -1697,6 +1697,10 @@ test("one guided configuration choice saves it and prepares its report", async (
 	await untilRun(() =>
 		app.button("Use this configuration")?.matches(":enabled"),
 	);
+	const observed = [];
+	window.addEventListener("linker:buyer-outcome", ({ detail }) =>
+		observed.push(detail),
+	);
 	await act(async () => app.button("Use this configuration").click());
 	await untilRun(() => app.requests.some(({ path }) => path === "runs/report"));
 	assert.deepEqual(
@@ -1707,6 +1711,11 @@ test("one guided configuration choice saves it and prepares its report", async (
 	assert.equal(saved.run_id, app.serverRunId());
 	assert.equal(app.requests[2].body.expected_revision, 3);
 	assert.equal(window.location.hash, "#sc-review");
+	assert.deepEqual(
+		observed.map((v) => [v.stage, v.outcome, v.reason]),
+		[["selection", "ok", "ok"]],
+	);
+	assert.equal(new Set(observed.map((v) => v.trace)).size, 1);
 });
 
 test("after losing the selection receipt, retrying keeps the same save and opens review", async (t) => {
@@ -1725,6 +1734,10 @@ test("after losing the selection receipt, retrying keeps the same save and opens
 	await untilRun(() =>
 		app.button("Use this configuration")?.matches(":enabled"),
 	);
+	const observed = [];
+	window.addEventListener("linker:buyer-outcome", ({ detail }) =>
+		observed.push(detail),
+	);
 	await act(async () => app.button("Use this configuration").click());
 	await untilRun(() => app.button("Try again")?.matches(":enabled"));
 	await act(async () => app.button("Try again").click());
@@ -1733,6 +1746,17 @@ test("after losing the selection receipt, retrying keeps the same save and opens
 	const saves = app.requests.filter(({ path }) => path === "projects/revise");
 	assert.equal(saves.length, 2);
 	assert.deepEqual(saves[0].body, saves[1].body);
+	assert.deepEqual(
+		observed.map((v) => [v.stage, v.outcome, v.reason]),
+		[
+			["revision", "failed", "network"],
+			["selection", "failed", "network"],
+			["revision", "retry", "network"],
+			["revision", "recovered", "ok"],
+			["selection", "recovered", "ok"],
+		],
+	);
+	assert.equal(new Set(observed.map((v) => v.trace)).size, 1);
 });
 
 test("a failed guided report can be prepared again without reselecting the proposal", async (t) => {
@@ -2303,3 +2327,57 @@ test("the review retry confirms the original report request after a lost respons
 	const reports = app.requests.filter(({ path }) => path === "runs/report");
 	assert.deepEqual(reports[0].body, reports[1].body);
 });
+
+for (const [path, stage] of [
+	["products/current", "products"],
+	["runs/inputs", "inputs"],
+]) {
+	test(
+		"selection identifies a failed " + stage + " read before saving",
+		async (t) => {
+			let armed = false;
+			const app = await equipmentApp(t, {
+				projectId: "b".repeat(32),
+				guided: true,
+				hash: "#sc-system",
+				inputs: {
+					equipment_setup: { ...savedSetup, equipment_use: null },
+					equipment_requirements: savedRequirements,
+				},
+				readGate: {
+					path,
+					wait() {
+						if (armed) throw new TypeError("private upstream body");
+					},
+				},
+			});
+			await untilRun(
+				() => searchRequests(app).length === 1 && app.serverRunId(),
+			);
+			app.setServerRun("succeeded");
+			await untilRun(() =>
+				app.button("Use this configuration")?.matches(":enabled"),
+			);
+			const observed = [];
+			window.addEventListener("linker:buyer-outcome", ({ detail }) =>
+				observed.push(detail),
+			);
+			armed = true;
+			await act(async () => app.button("Use this configuration").click());
+			await untilRun(() => observed.some((item) => item.stage === "selection"));
+			assert.deepEqual(
+				observed.map((item) => [item.stage, item.outcome, item.reason]),
+				[
+					[stage, "failed", "network"],
+					["selection", "failed", "network"],
+				],
+			);
+			assert.equal(observed[0].trace, observed[1].trace);
+			assert.equal(
+				app.requests.some((item) => item.path === "projects/revise"),
+				false,
+			);
+			assert.doesNotMatch(JSON.stringify(observed), /private upstream body/);
+		},
+	);
+}

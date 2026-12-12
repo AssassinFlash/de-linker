@@ -50,11 +50,15 @@ function fixture(replies: Response[]) {
 }
 const guest = () => new Response("0", { status: 400 });
 
-test("project reads recover once from a transient gateway failure without replaying writes", async () => {
+test("project and equipment reads recover once from a transient gateway failure without replaying writes", async () => {
 	for (const path of [
 		"projects/list",
 		"projects/read",
 		"projects/runs",
+		"products/current",
+		"runs/inputs",
+		"equipment/candidates/read",
+		"runs/read",
 	] as const) {
 		const { client, calls } = fixture([
 			guest(),
@@ -72,6 +76,10 @@ test("project reads recover once from a transient gateway failure without replay
 		["projects/list", 503, 2],
 		["projects/read", 403, 1],
 		["projects/revise", 503, 1],
+		["runs/report", 503, 1],
+		["products/current", 409, 1],
+		["runs/inputs", 503, 2],
+		["equipment/candidates/read", 403, 1],
 		["projects/create", 503, 1],
 	] as const) {
 		const { client, calls } = fixture([
@@ -574,4 +582,146 @@ test("the optional larger-roof budget is strictly read alongside the ordinary bu
 		context,
 		"older sessions keep the ordinary contract",
 	);
+});
+
+test("candidate read recovery never reuses a changed session or an aborted request", async () => {
+	for (const kind of ["cancel", "scope", "lost"]) {
+		const abort = new AbortController();
+		let calls = 0;
+		const client = new PlannerClient({
+			baseUrl: ORIGIN + "/wp-json/linker/v1/planner",
+			origin: ORIGIN,
+			nonceUrl: "",
+			fetch: async (_url, init) => {
+				if (calls++ === 0) return json(context);
+				if (calls === 2) {
+					if (kind === "cancel") abort.abort();
+					if (kind === "scope") client.invalidate();
+					throw new TypeError("connection stopped");
+				}
+				assert.equal(init?.body, '{"schema_version":1}');
+				return json({ prepared: true });
+			},
+		});
+		await client.bootstrap();
+		const read = client.query(
+			"products/current",
+			{ schema_version: 1 },
+			context.query_scope,
+			abort.signal,
+		);
+		if (kind === "lost") assert.deepEqual(await read, { prepared: true });
+		else await assert.rejects(read);
+		assert.equal(calls, kind === "lost" ? 3 : 2);
+	}
+});
+
+test("a stalled selection read has a deadline including the response body", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	let count = 0;
+	const client = new PlannerClient({
+		baseUrl: ORIGIN + "/wp-json/linker/v1/planner",
+		origin: ORIGIN,
+		nonceUrl: "",
+		fetch: async (_url, init) => {
+			if (count++ === 0) return json(context);
+			if (count > 2) return json({ prepared: true });
+			return new Response(
+				new ReadableStream({
+					start(s) {
+						init?.signal?.addEventListener(
+							"abort",
+							() => s.error(new DOMException("aborted", "AbortError")),
+							{ once: true },
+						);
+					},
+				}),
+				{ headers: { "content-type": "application/json" } },
+			);
+		},
+	});
+	await client.bootstrap();
+	const read = client.query("products/current", {}, context.query_scope);
+	await new Promise((done) => setImmediate(done));
+	t.mock.timers.tick(20000);
+	assert.deepEqual(await read, { prepared: true });
+	assert.equal(count, 3);
+});
+
+test("failed reads and retries share a private trace and one native outcome batch", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	const { client, calls } = fixture([
+		guest(),
+		json(context),
+		json({ code: "private_supplier_detail", project_id: "SECRET" }, 503),
+		json({ ok: true }),
+		json({}, 403),
+	]);
+	await client.bootstrap();
+	await client.query(
+		"products/current",
+		{ project_id: "SECRET" },
+		context.query_scope,
+	);
+	assert.equal(calls.length, 4);
+	t.mock.timers.tick(1000);
+	await new Promise((resolve) => setImmediate(resolve));
+	assert.equal(calls.length, 5);
+	const request = calls[4]!;
+	assert.equal(request.url, ORIGIN + "/wp-json/linker/v1/planner/outcome");
+	assert.equal(
+		new Headers(request.init.headers).get("X-Linker-Planner-Nonce"),
+		context.nonce,
+	);
+	const { events } = JSON.parse(String(request.init.body));
+	assert.match(events[0].trace, /^[0-9a-f]{32}$/);
+	assert.deepEqual(
+		events,
+		["failed", "retry", "recovered"].map((outcome) => ({
+			trace: events[0].trace,
+			stage: "products",
+			outcome,
+			reason: outcome === "recovered" ? "ok" : "gateway",
+		})),
+	);
+	assert.ok(
+		client.isCurrentScope(context.query_scope),
+		"a failed observation does not sign the buyer out",
+	);
+});
+
+test("outcomes flush at twelve and do not outlive a session", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	const { client, calls } = fixture([
+		guest(),
+		json(context),
+		json({ ok: true }),
+	]);
+	await client.bootstrap();
+	for (let i = 0; i < 13; i++)
+		client.recordOutcome({
+			trace: "0".repeat(32),
+			stage: "selection",
+			outcome: "ok",
+			reason: "ok",
+		});
+	assert.equal(calls.length, 3);
+	assert.equal(JSON.parse(String(calls[2]!.init.body)).events.length, 12);
+	client.invalidate();
+	t.mock.timers.tick(2000);
+	assert.equal(calls.length, 3);
+});
+
+test("a cancelled read never becomes a retry or an observation", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	const { client, calls } = fixture([guest(), json(context)]);
+	await client.bootstrap();
+	const abort = new AbortController();
+	abort.abort();
+	await assert.rejects(
+		client.query("runs/inputs", {}, context.query_scope, abort.signal),
+		{ name: "AbortError" },
+	);
+	t.mock.timers.tick(2000);
+	assert.equal(calls.length, 2);
 });

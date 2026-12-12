@@ -16,11 +16,41 @@ use WC_Order;
 /** The separate footer form avoids nesting inside Woo's order editor form. */
 final class NotificationHoldView {
 	/**
+	 * Show stopped notifications on both Woo list screens, including pre-migration records.
+	 * A changed source is never a releasable, pre-approved message.
+	 *
+	 * @param WC_Order $order Current native inquiry.
+	 * @param bool     $detail Include the time and the server-side diagnostic in the editor.
+	 */
+	public static function stopped( WC_Order $order, bool $detail = false ): bool {
+		if ( ! current_user_can( 'manage_woocommerce' ) || $order->get_meta( Reviews::ERASED ) ) {
+			return false;
+		}
+		$state = AuthorizationStore::read( $order->get_id() );
+		if ( ! is_array( $state ) || 'invalidated' !== ( $state['status'] ?? '' ) || ! empty( $state['jobs']['team']['delivered_at'] ) ) {
+			return false;
+		}
+		echo '<p><strong>' . esc_html__( 'Notification on hold', 'linker-commerce' ) . '</strong> · ' . esc_html__( 'Staff review', 'linker-commerce' ) . '</p>';
+		if ( $detail ) {
+			echo '<p>' . esc_html__( 'The original notification is unavailable. It has not been recreated.', 'linker-commerce' ) . '</p>';
+			echo '<p>' . esc_html__( 'Hold reason', 'linker-commerce' ) . ' · <code>' . esc_html( (string) ( $state['invalidation_reason'] ?? 'invalidated' ) ) . '</code>';
+			if ( ! empty( $state['invalidated_at'] ) ) {
+				echo ' · ' . esc_html( EvidenceView::date( (int) $state['invalidated_at'] ) );
+			}
+			echo '</p>';
+		}
+		return true;
+	}
+
+	/**
 	 * Show the independent notification state without changing model evidence.
 	 *
 	 * @param WC_Order $order Staff-visible native inquiry.
 	 */
 	public static function render( WC_Order $order ): void {
+		if ( self::stopped( $order, true ) ) {
+			return;
+		}
 		$released = $order->get_meta( NotificationHold::RELEASED );
 		if ( SendAuthorization::awaiting_staff_receipt( $order ) ) {
 			echo '<p>' . esc_html__( 'Jev: manual review required', 'linker-commerce' ) . '</p>';
