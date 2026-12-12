@@ -8,6 +8,7 @@ import {
 	ShieldCheck,
 	X,
 } from "lucide-react";
+import { verificationSlot } from "../landing";
 import { SiteCopy } from "../data/copy";
 import { CountryCode } from "../data/systems";
 
@@ -358,6 +359,8 @@ export const ExpressForm: React.FC<Props> = ({
 					/>
 					<span>{t.form.gdpr}</span>
 				</label>
+
+				<div data-lp-verification ref={verificationSlot} />
 
 				{form.error && (
 					<div

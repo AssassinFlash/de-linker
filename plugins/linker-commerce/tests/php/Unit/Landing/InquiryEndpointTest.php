@@ -93,7 +93,30 @@ final class InquiryEndpointTest extends TestCase {
 		}
 	}
 
-	/** The sixth valid form in 15 minutes cannot touch the inquiry table or mail. */
+	/** A caller cannot skip the challenge with a probe header or a posted flag. */
+	public function test_anonymous_post_requires_lp_verification(): void {
+		$this->plain_text();
+		$request = Mockery::mock( WP_REST_Request::class )->makePartial();
+		$request->set_header( 'origin', 'http://linker.test' );
+		$request->set_header( 'x-linker-probe', '1' );
+		$request->expects( 'is_json_content_type' )->andReturn( true );
+		$request->expects( 'get_json_params' )->andReturn(
+			array(
+				'surface'     => 'de',
+				'source_slot' => 'side_card',
+				'gdpr'        => true,
+				'work_email'  => 'epc@example.com',
+				'logged_in'   => true,
+				'dry_run'     => true,
+			)
+		);
+		$outcome = ( new InquiryEndpoint() )->submit( $request );
+		self::assertSame( 400, $outcome->get_status() );
+		self::assertSame( 'linker_admission_proof', $outcome->get_data()['code'] );
+		self::assertArrayNotHasKey( 'Set-Cookie', $outcome->get_headers() );
+	}
+
+	/** The hourly flood limit remains in force even for a signed-in account. */
 	public function test_source_quota_uses_only_an_expiring_digest(): void {
 		$request = Mockery::mock( WP_REST_Request::class )->makePartial();
 		$request->set_header( 'origin', 'http://linker.test' );
@@ -108,8 +131,9 @@ final class InquiryEndpointTest extends TestCase {
 			)
 		);
 		$request->expects( 'get_file_params' )->andReturn( array() );
+		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( true );
 		WP_Mock::userFunction( 'wp_salt' )->with( 'nonce' )->andReturn( 'test-salt' );
-		WP_Mock::userFunction( 'get_transient' )->with( 'linker_lp_' . hash_hmac( 'sha256', '192.0.2.1', 'test-salt' ) )->once()->andReturn( array_fill( 0, 5, time() ) );
+		WP_Mock::userFunction( 'get_transient' )->with( 'linker_lp_' . hash_hmac( 'sha256', '192.0.2.1', 'test-salt' ) )->once()->andReturn( array_fill( 0, 30, time() - 1800 ) );
 		$db         = Mockery::mock( \stdClass::class );
 		$db->prefix = 'wp_';
 		$db->allows( 'prepare' )->andReturn( 'mutex' );

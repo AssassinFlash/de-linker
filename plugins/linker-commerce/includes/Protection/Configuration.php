@@ -47,7 +47,7 @@ final class Configuration {
 	 * @param string $action Server-selected form action.
 	 */
 	public static function verification_required( string $action ): bool {
-		return in_array( $action, array( 'contact', 'inquiry', 'registration', 'genie_contact', 'genie_inquiry' ), true );
+		return in_array( $action, array( 'contact', 'inquiry', 'registration', 'genie_contact', 'genie_inquiry', 'lp_inquiry' ), true );
 	}
 
 	/** Do not treat an invalid mode or incomplete key pair as usable protection. */

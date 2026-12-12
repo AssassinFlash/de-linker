@@ -243,12 +243,12 @@ export const App: React.FC = () => {
 		focusInlineDesk();
 	}
 
-	async function sendLead(fields: InquiryFields) {
+	async function sendLead(fields: InquiryFields, element: HTMLFormElement) {
 		if (sending.current) return;
 		sending.current = true;
 		setForm((p) => ({ ...p, pending: true, error: "" }));
 		try {
-			const reference = await submitInquiry(fields);
+			const reference = await submitInquiry(fields, element);
 			setForm((p) => ({ ...p, submitted: true, reference }));
 			return reference;
 		} finally {
@@ -266,19 +266,22 @@ export const App: React.FC = () => {
 			return;
 		}
 		try {
-			await sendLead({
-				source_slot:
-					element.dataset.lpForm === "drawer" ? "drawer_form" : "desk_form",
-				work_email: form.email.trim(),
-				name_company: form.name.trim(),
-				gdpr: form.gdpr,
-				scale: form.scale,
-				country: form.country,
-				notes: form.notes,
-				attached_blueprint: form.attachedBlueprint,
-				attachment: form.attachment,
-				website: String(new FormData(element).get("website") || ""),
-			});
+			await sendLead(
+				{
+					source_slot:
+						element.dataset.lpForm === "drawer" ? "drawer_form" : "desk_form",
+					work_email: form.email.trim(),
+					name_company: form.name.trim(),
+					gdpr: form.gdpr,
+					scale: form.scale,
+					country: form.country,
+					notes: form.notes,
+					attached_blueprint: form.attachedBlueprint,
+					attachment: form.attachment,
+					website: String(new FormData(element).get("website") || ""),
+				},
+				element,
+			);
 		} catch (error) {
 			setForm((p) => ({ ...p, error: (error as Error).message }));
 		}
@@ -723,6 +726,29 @@ export const App: React.FC = () => {
 					</div>
 				</div>
 
+				<div className="lk-lp-dock">
+					<SmartConversionPopups
+						t={t}
+						lang={lang}
+						form={form}
+						setForm={setForm}
+						waUrl={waUrl}
+						shortlistedFamilies={shortlistedFamilies}
+						onClearShortlist={() => setShortlistIds([])}
+						onJumpToShortlistInquiry={() => handleInquireWithShortlist()}
+						activeContextLabel={activeContextLabel}
+						hasOtherModalOpen={Boolean(
+							drawerOpen ||
+							lightbox ||
+							videoModalIdx !== null ||
+							portfolioModalOpen,
+						)}
+						onQuickSubmitLead={sendLead}
+						toastMsg={toastMsg}
+						onCopyText={copyToClipboard}
+						externalOpenFullCounter={openFullPopupCounter}
+					/>
+				</div>
 				{renderFlushProofLedger()}
 			</section>
 			{/* =====================================================================
@@ -1246,29 +1272,6 @@ export const App: React.FC = () => {
 						</motion.div>
 					)}
 				</AnimatePresence>
-
-				{/* ================= BEHAVIOR-MONITORED POPUP SUITE, SCROLL-SPY & DOCKED TAB ================= */}
-				<SmartConversionPopups
-					t={t}
-					lang={lang}
-					form={form}
-					setForm={setForm}
-					waUrl={waUrl}
-					shortlistedFamilies={shortlistedFamilies}
-					onClearShortlist={() => setShortlistIds([])}
-					onJumpToShortlistInquiry={() => handleInquireWithShortlist()}
-					activeContextLabel={activeContextLabel}
-					hasOtherModalOpen={Boolean(
-						drawerOpen ||
-						lightbox ||
-						videoModalIdx !== null ||
-						portfolioModalOpen,
-					)}
-					onQuickSubmitLead={sendLead}
-					toastMsg={toastMsg}
-					onCopyText={copyToClipboard}
-					externalOpenFullCounter={openFullPopupCounter}
-				/>
 			</div>
 
 			{/* ================= PRINT-ONLY 1-PAGE A4 ENGINEERING SPEC SHEET ================= */}

@@ -23,7 +23,23 @@ final class Assets {
 
 	/** Native consumers enqueue this shared client on their own surfaces. */
 	public function enqueue(): void {
-		if ( is_user_logged_in() || wp_script_is( self::HANDLE, 'enqueued' ) ) {
+		if ( is_user_logged_in() ) {
+			return;
+		}
+		$this->enqueue_public(
+			str_starts_with( determine_locale(), 'de' ) ? 'de' : 'en',
+			is_page( array( 'faq-download', 'faq-dokumente' ) ) ? '' : ( new \Linker\Commerce\Settings\Options() )->team_mailbox()
+		);
+	}
+
+	/**
+	 * A public REST form also needs a widget on an isolated page without a WP query.
+	 *
+	 * @param string $language Public page language.
+	 * @param string $support_email Optional customer support address.
+	 */
+	public function enqueue_public( string $language, string $support_email ): void {
+		if ( wp_script_is( self::HANDLE, 'enqueued' ) ) {
 			return;
 		}
 		$path = plugin_dir_path( $this->file ) . 'build/protection.asset.php';
@@ -38,8 +54,8 @@ final class Assets {
 			'window.linkerTurnstileConfig=' . wp_json_encode(
 				array(
 					'siteKey'      => $this->configuration->site_key,
-					'language'     => str_starts_with( determine_locale(), 'de' ) ? 'de' : 'en',
-					'supportEmail' => is_page( array( 'faq-download', 'faq-dokumente' ) ) ? '' : ( new \Linker\Commerce\Settings\Options() )->team_mailbox(),
+					'language'     => $language,
+					'supportEmail' => $support_email,
 				),
 				JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 			) . ';',

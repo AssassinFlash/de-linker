@@ -1,5 +1,10 @@
 export type FormAction =
-	'contact' | 'inquiry' | 'registration' | 'genie_contact' | 'genie_inquiry';
+	| 'contact'
+	| 'inquiry'
+	| 'registration'
+	| 'genie_contact'
+	| 'genie_inquiry'
+	| 'lp_inquiry';
 
 export interface WidgetConfig {
 	siteKey: string;

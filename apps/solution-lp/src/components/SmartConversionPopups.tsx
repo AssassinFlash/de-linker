@@ -1,4 +1,4 @@
-import { lpAsset } from "../landing";
+import { lpAsset, verificationSlot } from "../landing";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -38,10 +38,18 @@ interface Props {
 	onJumpToShortlistInquiry: () => void;
 	activeContextLabel: string;
 	hasOtherModalOpen: boolean;
-	onQuickSubmitLead: (fields: InquiryFields) => Promise<string | undefined>;
+	onQuickSubmitLead: (
+		fields: InquiryFields,
+		element: HTMLFormElement,
+	) => Promise<string | undefined>;
 	toastMsg: string;
 	onCopyText: (val: string, label: string) => void;
 	externalOpenFullCounter: number;
+}
+
+// A small screen has room for the two inline launchers, not an unsolicited overlay.
+function canAutoOpen() {
+	return window.matchMedia("(min-width: 64rem)").matches;
 }
 
 export const SmartConversionPopups: React.FC<Props> = ({
@@ -155,6 +163,7 @@ export const SmartConversionPopups: React.FC<Props> = ({
 			if (
 				pct >= 46 &&
 				pct < 84 &&
+				canAutoOpen() &&
 				!sideAutoShownRef.current &&
 				!form.submitted &&
 				!hasOtherModalOpen &&
@@ -190,6 +199,7 @@ export const SmartConversionPopups: React.FC<Props> = ({
 
 				if (
 					secs >= 14 &&
+					canAutoOpen() &&
 					!sideAutoShownRef.current &&
 					!form.submitted &&
 					!hasOtherModalOpen &&
@@ -245,6 +255,7 @@ export const SmartConversionPopups: React.FC<Props> = ({
 	useEffect(() => {
 		if (
 			shortlistedFamilies.length >= 2 &&
+			canAutoOpen() &&
 			!sideAutoShownRef.current &&
 			!form.submitted &&
 			!hasOtherModalOpen &&
@@ -329,17 +340,20 @@ export const SmartConversionPopups: React.FC<Props> = ({
 				: activeContextLabel;
 
 		try {
-			const reference = await onQuickSubmitLead({
-				work_email: cleanEmail,
-				name_company: popName.trim(),
-				scale: popScale,
-				country: popCountry,
-				notes: contextNote,
-				source_slot: source,
-				gdpr: popGdpr,
-				attached_blueprint: form.attachedBlueprint || contextNote,
-				website: String(new FormData(e.currentTarget).get("website") || ""),
-			});
+			const reference = await onQuickSubmitLead(
+				{
+					work_email: cleanEmail,
+					name_company: popName.trim(),
+					scale: popScale,
+					country: popCountry,
+					notes: contextNote,
+					source_slot: source,
+					gdpr: popGdpr,
+					attached_blueprint: form.attachedBlueprint || contextNote,
+					website: String(new FormData(e.currentTarget).get("website") || ""),
+				},
+				e.currentTarget,
+			);
 			if (reference) {
 				setForm((prev) => ({
 					...prev,
@@ -503,7 +517,7 @@ export const SmartConversionPopups: React.FC<Props> = ({
 							setConciergeOpen(false);
 						}}
 						data-testid="smart-docked-tab"
-						className="fixed top-[63%] right-0 z-40 flex -translate-y-1/2 items-center gap-2 rounded-l-2xl border border-r-0 border-emerald-400/30 bg-[#0b1d16] px-2.5 py-4 text-white shadow-[0_18px_45px_rgba(6,21,15,0.28)] transition hover:bg-emerald-950 hover:pr-3.5 cursor-pointer"
+						className="lg:fixed lg:top-[63%] lg:right-0 z-40 flex lg:-translate-y-1/2 items-center gap-2 rounded-full lg:rounded-l-2xl lg:rounded-r-none border lg:border-r-0 border-emerald-400/30 bg-[#0b1d16] px-4 lg:px-2.5 py-4 text-white shadow-[0_18px_45px_rgba(6,21,15,0.28)] transition hover:bg-emerald-950 lg:hover:pr-3.5 cursor-pointer"
 					>
 						<span className="lk-vertical-tab flex items-center gap-2 font-mono-tech text-[11px] font-bold tracking-wider uppercase">
 							<span className="inline-block h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -530,7 +544,7 @@ export const SmartConversionPopups: React.FC<Props> = ({
 								isDe ? "Technische Vorprüfung" : "Engineering Pre-Check"
 							}
 							data-testid="smart-side-card"
-							className="fixed right-5 bottom-18 z-40 w-[calc(100vw-2.5rem)] max-w-[430px] overflow-hidden rounded-[26px] border border-white/15 bg-[#0b1d16] p-4 text-white shadow-[0_30px_85px_rgba(4,15,10,0.48)]"
+							className="fixed right-5 bottom-18 z-40 w-[calc(100vw-2.5rem)] max-w-[430px] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-[26px] border border-white/15 bg-[#0b1d16] p-4 text-white shadow-[0_30px_85px_rgba(4,15,10,0.48)]"
 						>
 							{/* Top Monitor Telemetry Bar */}
 							<div className="mb-3 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -692,6 +706,8 @@ export const SmartConversionPopups: React.FC<Props> = ({
 										</span>
 									</label>
 
+									<div data-lp-verification ref={verificationSlot} />
+
 									{popErr && (
 										<p
 											role="alert"
@@ -751,14 +767,14 @@ export const SmartConversionPopups: React.FC<Props> = ({
 
 			{/* ================= 6. BOTTOM-RIGHT BARLEBEN ENGINEERING QUICK-LAUNCHER BUBBLE ================= */}
 			{sideState === "docked" && !fullModalOpen && (
-				<div className="fixed right-5 bottom-16 z-40">
+				<div className="lg:fixed lg:right-5 lg:bottom-16 z-40">
 					<AnimatePresence>
 						{conciergeOpen && (
 							<motion.div
 								initial={{ opacity: 0, y: 12, scale: 0.95 }}
 								animate={{ opacity: 1, y: 0, scale: 1 }}
 								exit={{ opacity: 0, y: 12, scale: 0.95 }}
-								className="mb-3 w-[328px] overflow-hidden rounded-[24px] border border-stone-900/12 bg-white text-[#0b1913] shadow-[0_24px_70px_rgba(11,25,19,0.22)]"
+								className="max-lg:fixed max-lg:right-5 max-lg:bottom-5 max-lg:max-w-[calc(100vw-2.5rem)] max-lg:max-h-[calc(100dvh-3rem)] lg:mb-3 w-[328px] overflow-y-auto rounded-[24px] border border-stone-900/12 bg-white text-[#0b1913] shadow-[0_24px_70px_rgba(11,25,19,0.22)]"
 							>
 								<div className="relative h-38 w-full overflow-hidden">
 									<img
@@ -1186,6 +1202,8 @@ export const SmartConversionPopups: React.FC<Props> = ({
 												/>
 												<span>{t.form.gdpr}</span>
 											</label>
+
+											<div data-lp-verification ref={verificationSlot} />
 
 											{popErr && (
 												<div
