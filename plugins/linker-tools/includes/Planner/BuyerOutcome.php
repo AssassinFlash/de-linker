@@ -60,15 +60,16 @@ final class BuyerOutcome {
 		}
 		foreach ( $events as $event ) {
 			$key = 'linker_planner_event_' . $event['stage'] . '_' . $event['outcome'];
-			set_transient(
-				$key,
-				array(
-					'at'     => (int) ( microtime( true ) * 1000000 ),
-					'trace'  => substr( hash( 'sha256', $event['trace'] ), 0, 16 ),
-					'reason' => $event['reason'],
-				),
-				DAY_IN_SECONDS
+			// A cache purge between submission and collection must not hide a stopped step.
+			$row = array(
+				'at'     => (int) ( microtime( true ) * 1000000 ),
+				'reason' => $event['reason'],
 			);
+			if ( ! update_option( $key, $row, false ) && get_option( $key ) !== $row ) {
+				return Failure::make( 'unavailable', 503 );
+			}
+			$row['trace'] = substr( hash( 'sha256', $event['trace'] ), 0, 16 );
+			set_transient( $key, $row, DAY_IN_SECONDS );
 		}
 		return new WP_REST_Response( array( 'ok' => true ) );
 	}
@@ -80,10 +81,17 @@ final class BuyerOutcome {
 	 */
 	public static function recent(): array {
 		$signals = array();
+		$cutoff  = (int) ( ( microtime( true ) - DAY_IN_SECONDS ) * 1000000 );
 		foreach ( self::STAGES as $stage ) {
 			foreach ( self::OUTCOMES as $outcome ) {
-				$row = get_transient( 'linker_planner_event_' . $stage . '_' . $outcome );
-				if ( is_array( $row ) ) {
+				$key    = 'linker_planner_event_' . $stage . '_' . $outcome;
+				$cached = get_transient( $key );
+				$row    = get_option( $key );
+				// Keep pre-upgrade observations and correlate only the matching attempt.
+				if ( is_array( $cached ) && ( $cached['at'] ?? 0 ) >= ( $row['at'] ?? 0 ) ) {
+					$row = $cached;
+				}
+				if ( is_array( $row ) && ( $row['at'] ?? 0 ) > $cutoff ) {
 					$signals[ $stage ][ $outcome ] = $row;
 				}
 			}
