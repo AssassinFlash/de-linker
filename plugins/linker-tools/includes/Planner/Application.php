@@ -245,10 +245,21 @@ final class Application {
 		if ( ! $this->catalog_url ) {
 			return;
 		}
-		// An anonymous fetch preload uses CORS mode with same-origin credentials.
-		echo '<link rel="preload" as="fetch" href="' . esc_url( $this->catalog_url ) . '" crossorigin="anonymous">' . "\n";
+		// On streamed pages Chromium can scan the link again after the inline fetch
+		// has consumed it. Install and consume one preload in the same script.
+		$script = <<<'JS'
+window.linkerPlannerCatalogRequest = (url => {
+	const link = document.createElement("link");
+	link.rel = "preload";
+	link.as = "fetch";
+	link.crossOrigin = "anonymous";
+	link.href = url;
+	document.head.append(link);
+	return fetch(url, { mode: "cors", credentials: "same-origin" }).then(r => r.ok ? r.json() : null).catch(() => null);
+})(%s);
+JS;
 		wp_print_inline_script_tag(
-			'window.linkerPlannerCatalogRequest = fetch(' . wp_json_encode( $this->catalog_url, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) . ', { mode: "cors", credentials: "same-origin" }).then(r => r.ok ? r.json() : null).catch(() => null);',
+			sprintf( $script, wp_json_encode( $this->catalog_url, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ) ),
 			array( 'id' => 'linker-planner-catalog-request' )
 		);
 	}
