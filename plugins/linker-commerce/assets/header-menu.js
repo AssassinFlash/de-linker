@@ -78,14 +78,15 @@
 	const frame = header.querySelector( '.tv-nav-frame' );
 	const nav = header.querySelector( '.tv-desktop-nav' );
 	const german = document.documentElement.lang.startsWith( 'de' );
-	const searchLink = header.querySelector( '[data-tv-header-search]' );
+	const searchLinks = header.querySelectorAll( '[data-tv-header-search]' );
 	const dialog = header.querySelector( '#tv-site-search' );
 	const form = dialog?.querySelector( 'form' );
 	const input = form?.elements.s;
 	const matches = dialog?.querySelector( '.tv-search-matches' );
 	const status = dialog?.querySelector( '[role="status"]' );
 	const closeSearch = dialog?.querySelector( '[data-tv-search-close]' );
-	if ( searchLink && typeof dialog?.showModal === 'function' && input && matches && status && closeSearch ) {
+	if ( searchLinks.length && typeof dialog?.showModal === 'function' && input && matches && status && closeSearch ) {
+		let searchLink = searchLinks[ 0 ];
 		let request;
 		let timer;
 		function resetMatches() {
@@ -95,15 +96,18 @@
 			matches.hidden = true;
 			status.textContent = '';
 		}
-		const heading = dialog.querySelector( 'h2' );
-		if ( heading ) searchLink.setAttribute( 'aria-label', heading.textContent );
-		searchLink.setAttribute( 'aria-haspopup', 'dialog' );
-		searchLink.setAttribute( 'aria-controls', dialog.id );
-		searchLink.addEventListener( 'click', event => {
-			if ( event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
-			event.preventDefault();
-			dialog.showModal();
-			input.focus();
+		const heading = dialog.querySelector( '#tv-search-title' );
+		searchLinks.forEach( link => {
+			if ( heading ) link.setAttribute( 'aria-label', heading.textContent );
+			link.setAttribute( 'aria-haspopup', 'dialog' );
+			link.setAttribute( 'aria-controls', dialog.id );
+			link.addEventListener( 'click', event => {
+				if ( event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
+				event.preventDefault();
+				searchLink = link;
+				dialog.showModal();
+				input.focus();
+			} );
 		} );
 		closeSearch.addEventListener( 'click', () => dialog.close() );
 		dialog.addEventListener( 'keydown', event => {
@@ -167,6 +171,46 @@
 	function closeOthers( current ) {
 		disclosures.forEach( item => { if ( item !== current ) setOpen( item, false ); } );
 	}
+	function bindGroups( item, menu ) {
+		const tabs = [ ...menu.querySelectorAll( '[data-mega-subtab]' ) ].filter( tab => {
+			const panel = document.getElementById( tab.getAttribute( 'aria-controls' ) );
+			tab.hidden = ! panel?.querySelector( 'a[href]' );
+			return ! tab.hidden;
+		} );
+		if ( ! tabs.length ) return;
+		// The source template renders the supply overview shortcode first.
+		// Match reading and keyboard order to its visible position below the cards.
+		const overview = menu.querySelector( ':scope > .tv-mega-footer' );
+		if ( overview ) menu.append( overview );
+		let active = tabs.find( tab => tab.getAttribute( 'aria-selected' ) === 'true' ) || tabs[ 0 ];
+		function select( next ) {
+			active = next;
+			for ( const tab of tabs ) {
+				const selected = tab === next;
+				tab.setAttribute( 'aria-selected', String( selected ) );
+				tab.tabIndex = selected ? 0 : -1;
+				const panel = document.getElementById( tab.getAttribute( 'aria-controls' ) );
+				if ( ! selected && panel.contains( document.activeElement ) ) next.focus();
+				panel.hidden = ! selected;
+			}
+		}
+		select( active );
+		for ( const tab of tabs ) {
+			tab.addEventListener( 'pointerenter', event => {
+				if ( event.pointerType !== 'touch' ) select( tab );
+			} );
+			tab.addEventListener( 'click', () => select( tab ) );
+		}
+		item.addEventListener( 'keydown', event => {
+			if ( ! [ 'ArrowLeft', 'ArrowRight' ].includes( event.key ) ) return;
+			event.preventDefault();
+			closeOthers( item );
+			setOpen( item, true );
+			const step = event.key === 'ArrowRight' ? 1 : -1;
+			select( tabs[ ( tabs.indexOf( active ) + step + tabs.length ) % tabs.length ] );
+			active.focus();
+		} );
+	}
 	disclosures.forEach( item => {
 		const button = buttonFor( item );
 		const isOpen = () => button.getAttribute( 'aria-expanded' ) === 'true';
@@ -175,6 +219,7 @@
 		// the one other disclosure.
 		if ( ! menu.id ) menu.id = 'linker-menu-' + ( item.dataset.tvNavPrimary || 'account' );
 		button.setAttribute( 'aria-controls', menu.id );
+		bindGroups( item, menu );
 		// Account visibility follows `hidden`; mega-menu display follows
 		// aria-expanded through WindPress. Keep the initial account state
 		// consistent even when its markup arrives without `hidden`.
@@ -199,19 +244,18 @@
 		item.addEventListener( 'focusout', event => {
 			if ( ! item.contains( event.relatedTarget ) ) setOpen( item, false );
 		} );
-			item.addEventListener( 'keydown', event => {
-				const links = [ ...menu.querySelectorAll( 'a[href]' ) ];
-				if ( ! links.length || ! [ 'ArrowDown', 'ArrowUp', 'Home', 'End' ].includes( event.key ) ) return;
-				event.preventDefault();
-				closeOthers( item );
-				setOpen( item, true );
-				const at = links.indexOf( document.activeElement );
-				const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 : event.key === 'ArrowDown' ? ( at + 1 ) % links.length : ( at <= 0 ? links.length : at ) - 1;
-				// Opening now makes the native menu visible immediately. Focus
-				// must follow this key, without a delayed callback that can
-				// override a later selection or a closed disclosure.
-				links[ next ].focus();
-			} );
+		item.addEventListener( 'keydown', event => {
+			if ( ! [ 'ArrowDown', 'ArrowUp', 'Home', 'End' ].includes( event.key ) ) return;
+			event.preventDefault();
+			closeOthers( item );
+			setOpen( item, true );
+			const links = [ ...menu.querySelectorAll( 'a[href]' ) ].filter( link => ! link.closest( '[hidden]' ) );
+			if ( ! links.length ) return;
+			const at = links.indexOf( document.activeElement );
+			const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 : event.key === 'ArrowDown' ? ( at + 1 ) % links.length : ( at <= 0 ? links.length : at ) - 1;
+			// Focus synchronously so a subsequent key or close always wins.
+			links[ next ].focus();
+		} );
 	} );
 	function setPanel( open ) {
 		if ( ! toggle || ! panel ) return;
@@ -259,14 +303,19 @@
 		}
 	} );
 	if ( frame && nav ) {
+		const topbar = header.querySelector( '.tv-topbar > .tv-container' );
+		const sticky = topbar && header.closest( '#lc-header' );
 		// The initial CSS offers the native panel before this enhancement can
 		// measure the row. Do not dismiss a desktop opening made in that gap.
 		let keepEarlyDesktopPanel = Boolean( mobile?.open ) && matchMedia( '(min-width:1280px)' ).matches;
-		function fits() {
-			const style = getComputedStyle( frame );
-			const children = [ ...frame.children ].filter( child => getComputedStyle( child ).display !== 'none' );
+		function fits( row ) {
+			const style = getComputedStyle( row );
+			const children = [ ...row.children ].filter( child => getComputedStyle( child ).display !== 'none' );
 			const required = children.reduce( ( sum, child ) => sum + child.getBoundingClientRect().width + ( parseFloat( getComputedStyle( child ).marginRight ) || 0 ), 0 ) + ( children.length - 1 ) * ( parseFloat( style.columnGap ) || 0 );
-			return Math.ceil( required ) <= Math.floor( frame.clientWidth - parseFloat( style.paddingLeft ) - parseFloat( style.paddingRight ) );
+			return Math.ceil( required ) <= Math.floor( row.clientWidth - parseFloat( style.paddingLeft ) - parseFloat( style.paddingRight ) );
+		}
+		function rowsFit() {
+			return fits( frame ) && ( ! topbar || fits( topbar ) );
 		}
 		let pending = false;
 		function fit() {
@@ -278,10 +327,12 @@
 			if ( keepEarlyDesktopPanel && matchMedia( '(min-width:1280px)' ).matches ) {
 				header.dataset.tvActionsCompact = 'true';
 				header.dataset.tvNavFolded = 'true';
-			} else if ( matchMedia( '(min-width:1280px)' ).matches && ! fits() ) {
+			} else if ( matchMedia( '(min-width:1280px)' ).matches && ! rowsFit() ) {
 				header.dataset.tvActionsCompact = 'true';
-				if ( ! fits() ) header.dataset.tvNavFolded = 'true';
+				if ( ! rowsFit() ) header.dataset.tvNavFolded = 'true';
 			}
+			// Share the same measured offset as the product and planner navigation.
+			if ( sticky ) document.documentElement.style.setProperty( '--lk-header-h', sticky.offsetHeight + 'px' );
 			if ( getComputedStyle( nav ).display === 'none' ) closeOthers( account );
 			else if ( panel ) setPanel( false );
 			if ( restorePrimaryFocus && getComputedStyle( mobile ).display === 'none' ) {
@@ -292,7 +343,8 @@
 		function schedule() { if ( ! pending ) { pending = true; requestAnimationFrame( fit ); } }
 		const observer = new ResizeObserver( schedule );
 		observer.observe( frame );
-		const actions = frame.querySelector( '.tv-desktop-actions' );
+		if ( sticky ) observer.observe( sticky );
+		const actions = header.querySelector( '.tv-desktop-actions' );
 		if ( actions ) observer.observe( actions );
 		if ( mobile ) mobile.addEventListener( 'toggle', schedule );
 		window.addEventListener( 'resize', schedule, { passive: true } );

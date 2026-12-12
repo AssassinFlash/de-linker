@@ -73,6 +73,54 @@ test( 'Home and End move to the first and last menu links', () => {
 	assert.equal( window.document.activeElement, first );
 } );
 
+test( 'grouped menus follow the visible cards, then the overview, on pointer and keyboard', () => {
+	const dom = new JSDOM( `<header id="tv-header-v2"><div class="tv-nav-item">
+		<button class="tv-nav-link" aria-expanded="false">Products</button>
+		<div class="tv-mega-menu">
+			<div class="tv-mega-footer"><a href="/products/">All products</a></div>
+			<div role="tablist">
+				<button data-mega-subtab="storage" aria-controls="a" aria-selected="true">Storage</button>
+				<button data-mega-subtab="brands" aria-controls="b" aria-selected="false">Brands</button>
+			</div>
+			<div id="a" role="tabpanel"><a href="/storage/">Storage</a></div>
+			<div id="b" role="tabpanel" hidden><a href="/brand/">Brand</a></div>
+		</div>
+	</div></header>`, { url: 'https://linker.test/', runScripts: 'outside-only' } );
+	const { window } = dom;
+	try {
+		const doc = window.document;
+		window.eval( source );
+		const primary = doc.querySelector( '.tv-nav-link' );
+		const [ storage, brands ] = doc.querySelectorAll( '[data-mega-subtab]' );
+		const key = name => doc.activeElement.dispatchEvent( new window.KeyboardEvent( 'keydown', { key: name, bubbles: true, cancelable: true } ) );
+		primary.focus();
+		key( 'ArrowDown' );
+		assert.equal( doc.activeElement.pathname, '/storage/' );
+		key( 'ArrowRight' );
+		assert.equal( doc.activeElement, brands );
+		assert.equal( brands.getAttribute( 'aria-selected' ), 'true' );
+		assert.equal( storage.tabIndex, -1 );
+		assert.equal( doc.querySelector( '#a' ).hidden, true );
+		assert.equal( doc.querySelector( '#b' ).hidden, false );
+		key( 'ArrowDown' );
+		assert.equal( doc.activeElement.pathname, '/brand/' );
+		key( 'ArrowDown' );
+		assert.equal( doc.activeElement.pathname, '/products/' );
+		key( 'ArrowDown' );
+		assert.equal( doc.activeElement.pathname, '/brand/' );
+		key( 'ArrowLeft' );
+		assert.equal( doc.activeElement, storage );
+		brands.click();
+		assert.equal( doc.querySelector( '#a' ).hidden, true );
+		storage.dispatchEvent( new window.Event( 'pointerenter' ) );
+		assert.equal( doc.querySelector( '#a' ).hidden, false );
+		assert.equal( doc.querySelector( '#b' ).hidden, true );
+		key( 'Escape' );
+		assert.equal( doc.activeElement, primary );
+		assert.equal( primary.getAttribute( 'aria-expanded' ), 'false' );
+	} finally { window.close(); }
+} );
+
 test( 'an account menu served without hidden is closed on load', () => {
 	const dom = new JSDOM( `<!doctype html><html lang="en"><body>
 		<header id="tv-header-v2">
@@ -216,10 +264,75 @@ test( 'unfolding after an outside focus change does not take that focus', async 
 	window.close();
 } );
 
+test( 'the two-tier header measures the main row separately and exposes the full sticky height', async () => {
+	const { window } = new JSDOM( `<style>
+		.tv-nav-frame, .tv-container { column-gap: 10px; padding: 0; }
+		.tv-mobile-navigation { display: none; }
+	</style><header id="lc-header"><section id="tv-header-v2" class="tv-header-two-tier">
+		<div class="tv-topbar"><div class="tv-container">
+			<div data-width="300"></div><div class="tv-desktop-actions" data-width="830"></div>
+		</div></div>
+		<nav class="tv-nav-frame"><div data-width="90"></div><div class="tv-desktop-nav" data-width="715"></div>
+			<div class="tv-primary-ctas" data-width="280"></div><div class="tv-mobile-navigation" data-width="44"></div>
+		</nav>
+	</section></header>`, { runScripts: 'outside-only', pretendToBeVisual: true } );
+	try {
+		const doc = window.document;
+		const header = doc.querySelector( 'section' );
+		let height = 120;
+		Object.defineProperty( doc.querySelector( '#lc-header' ), 'offsetHeight', { get: () => height } );
+		window.HTMLElement.prototype.getBoundingClientRect = function () { return { width: Number( this.dataset.width ) }; };
+		for ( const row of doc.querySelectorAll( '.tv-nav-frame,.tv-container' ) ) {
+			Object.defineProperty( row, 'clientWidth', { value: 1200 } );
+		}
+		window.matchMedia = () => ( { matches: true } );
+		window.ResizeObserver = class { observe() {} };
+		Object.defineProperty( doc, 'fonts', { value: { ready: Promise.resolve() } } );
+		window.eval( source );
+		assert.equal( header.dataset.tvActionsCompact, 'false' );
+		assert.equal( doc.documentElement.style.getPropertyValue( '--lk-header-h' ), '120px' );
+		height = 64;
+		window.matchMedia = () => ( { matches: false } );
+		window.dispatchEvent( new window.Event( 'resize' ) );
+		await new Promise( resolve => window.requestAnimationFrame( () => window.requestAnimationFrame( resolve ) ) );
+		assert.equal( doc.documentElement.style.getPropertyValue( '--lk-header-h' ), '64px' );
+	} finally { window.close(); }
+} );
+
+test( 'both search shortcuts use the same named dialog and recover focus on close', () => {
+	const dom = new JSDOM( `<header id="tv-header-v2">
+		<div class="tv-topbar"><a href="#search-box" data-tv-header-search>Search</a></div>
+		<div class="tv-mobile-actions"><a href="#search-box" data-tv-header-search>Search</a></div>
+		<dialog id="tv-site-search" aria-labelledby="tv-search-title">
+			<p id="tv-search-title">Search the site</p><button data-tv-search-close>Close</button>
+			<form><input type="search" name="s"></form><ul class="tv-search-matches" hidden></ul><p role="status"></p>
+		</dialog>
+	</header>`, { url: 'https://example.test/', runScripts: 'outside-only' } );
+	const { window } = dom;
+	try {
+		const doc = window.document;
+		const dialog = doc.querySelector( 'dialog' );
+		dialog.showModal = () => { dialog.open = true; };
+		dialog.close = () => { dialog.open = false; dialog.dispatchEvent( new window.Event( 'close' ) ); };
+		window.eval( source );
+		for ( const trigger of doc.querySelectorAll( '[data-tv-header-search]' ) ) {
+			assert.equal( trigger.getAttribute( 'aria-label' ), 'Search the site' );
+			assert.equal( trigger.getAttribute( 'aria-controls' ), dialog.id );
+			assert.equal( trigger.getAttribute( 'aria-haspopup' ), 'dialog' );
+			trigger.click();
+			assert.equal( dialog.open, true );
+			assert.equal( doc.activeElement, doc.querySelector( 'input' ) );
+			doc.querySelector( '[data-tv-search-close]' ).click();
+			assert.equal( dialog.open, false );
+			assert.equal( doc.activeElement, trigger );
+		}
+	} finally { window.close(); }
+} );
+
 test( 'site search shows linked model suggestions and preserves native search submission', async () => {
 	const dom = new JSDOM( `<html lang="de"><body><header id="tv-header-v2">
 		<a href="/de/produkte/#search-box" data-tv-header-search data-search-min="2" data-search-url="/wp-json/linker/v1/catalog-search">Suche</a>
-		<dialog id="tv-site-search"><h2>Website durchsuchen</h2><button data-tv-search-close></button><form action="/de/"><input type="search" name="s"></form>
+		<dialog id="tv-site-search"><p id="tv-search-title">Website durchsuchen</p><button data-tv-search-close></button><form action="/de/"><input type="search" name="s"></form>
 		<ul class="tv-search-matches" hidden></ul><p role="status"></p></dialog></header></body></html>`,
 		{ url: 'https://example.test/de/', runScripts: 'outside-only' } );
 	try {
