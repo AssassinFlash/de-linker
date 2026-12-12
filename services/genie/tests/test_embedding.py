@@ -18,7 +18,6 @@ from linker_genie.embedding import (
     E5_SMALL,
     GEMINI_BATCH,
     OPEN_MODELS,
-    QUERY_ATTEMPTS,
     QUERY_TIMEOUT,
     EmbeddingError,
     GeminiEmbedder,
@@ -30,22 +29,23 @@ from linker_genie.embedding import (
 
 
 class FakeApi:
-    """Answers OpenAI-compatible /v1/embeddings requests with one-hot vectors."""
+    """Observe real SDK wire requests. No provider connection is opened."""
 
     def __init__(self) -> None:
         self.requests: list[dict[str, Any]] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
-        body = json.loads(request.content)
-        self.requests.append(
-            {"url": str(request.url), "auth": request.headers["Authorization"], **body}
+        assert request.url.host == "generativelanguage.googleapis.com"
+        assert request.url.path.endswith(
+            "/models/gemini-embedding-2:batchEmbedContents"
         )
-        data = [
-            {"index": i, "embedding": [float(i), 1.0]}
-            for i in range(len(body["input"]))
-        ]
+        assert "authorization" not in request.headers
+        entries = json.loads(request.content)["requests"]
+        self.requests.append(
+            {"key": request.headers["x-goog-api-key"], "inputs": entries}
+        )
         return httpx.Response(
-            200, json={"data": list(reversed(data)), "usage": {"total_tokens": 7}}
+            200, json={"embeddings": [{"values": [3, 4] + [0] * 3070} for _ in entries]}
         )
 
 
@@ -53,164 +53,84 @@ def test_pack_writes_float32_little_endian() -> None:
     assert pack([1.0, -2.5]) == struct.pack("<2f", 1.0, -2.5)
 
 
-def test_gemini_documents_carry_title_and_text_and_go_in_batches_of_100() -> None:
+def test_sdk_batches_distinct_contents_preserving_prefix_and_fingerprint() -> None:
     api = FakeApi()
-    gemini = GeminiEmbedder(
-        "secret",
-        "https://aihubmix.example/",
-        client=httpx.Client(transport=httpx.MockTransport(api)),
+    encoder = GeminiEmbedder("fixture", transport=httpx.MockTransport(api))
+    passages = [Passage(title="ET", text=f"chunk {i}") for i in range(GEMINI_BATCH)] + [
+        Passage(title="", text="last")
+    ]
+    vectors = encoder.embed_documents(passages)
+    assert len(vectors) == 101
+    assert vectors[0] == pack([0.6, 0.8] + [0] * 3070)
+    assert sorted(len(row["inputs"]) for row in api.requests) == [1, 100]
+    entries = [item for row in api.requests for item in row["inputs"]]
+    assert all(
+        entry["outputDimensionality"] == 3072 and "taskType" not in entry
+        for entry in entries
     )
-    passages = [
-        Passage(title="ET datasheet", text=f"chunk {i}")
-        for i in range(GEMINI_BATCH + 1)
-    ]
-
-    vectors = gemini.embed_documents(passages)
-
-    assert [len(request["input"]) for request in api.requests] == [GEMINI_BATCH, 1]
-    assert api.requests[0]["input"][0] == "title: ET datasheet | text: chunk 0"
-    assert api.requests[0]["url"] == "https://aihubmix.example/v1/embeddings"
-    assert api.requests[0]["auth"] == "Bearer secret"
-    assert api.requests[0]["model"] == "gemini-embedding-2"
-    assert vectors[1] == pack([1.0, 1.0])  # re-ordered by the response's index
-    assert gemini.tokens == 14
+    assert {item["content"]["parts"][0]["text"] for item in entries} == {
+        f"title: ET | text: chunk {i}" for i in range(100)
+    } | {"title: none | text: last"}
+    assert encoder.fingerprint["model"] == "gemini-embedding-2"
+    assert encoder.embed_queries(["A", "B"]) == vectors[:2]
+    assert [
+        item["content"]["parts"][0]["text"] for item in api.requests[-1]["inputs"]
+    ] == ["task: question answering | query: A", "task: question answering | query: B"]
 
 
-def test_gemini_queries_carry_the_question_answering_task() -> None:
+@pytest.mark.parametrize("code", [401, 403, 429, 502, 503])
+def test_only_the_other_paid_key_can_retry_in_the_same_query_budget(
+    code: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     api = FakeApi()
+    debits: list[str] = []
+    monkeypatch.setattr(embedding, "take", debits.append)
 
-    GeminiEmbedder(
-        "secret",
-        "https://aihubmix.example",
-        client=httpx.Client(transport=httpx.MockTransport(api)),
-    ).embed_query("Wie schwer ist der GW10K-ET?")
+    def handle(r: httpx.Request) -> httpx.Response:
+        assert r.extensions["timeout"]["read"] <= QUERY_TIMEOUT
+        if r.headers["x-goog-api-key"] == "fixture":
+            return httpx.Response(
+                code, json={"error": {"code": code, "message": "sensitive"}}
+            )
+        return api(r)
 
-    assert api.requests[0]["input"] == [
-        "task: question answering | query: Wie schwer ist der GW10K-ET?"
-    ]
-
-
-def test_a_document_without_title_is_marked_none() -> None:
-    api = FakeApi()
-
-    GeminiEmbedder(
-        "k",
-        "https://a.example",
-        client=httpx.Client(transport=httpx.MockTransport(api)),
-    ).embed_documents([Passage(title="", text="t")])
-
-    assert api.requests[0]["input"] == ["title: none | text: t"]
-
-
-class FailingApi:
-    def __init__(self, error: httpx.TransportError | int) -> None:
-        self.error = error
-        self.timeouts: list[float] = []
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.timeouts.append(request.extensions["timeout"]["read"])
-        if isinstance(self.error, int):
-            return httpx.Response(self.error)
-        raise self.error
-
-
-def test_a_query_that_never_encodes_raises_after_its_attempts() -> None:
-    api = FailingApi(httpx.ConnectError("proxy 503"))
-    waits: list[float] = []
     encoder = GeminiEmbedder(
-        "k",
-        "https://a.example",
-        client=httpx.Client(transport=httpx.MockTransport(api)),
-        sleep=waits.append,
+        "fixture", "standby", transport=httpx.MockTransport(handle)
     )
-
-    with pytest.raises(EmbeddingError, match=f"after {QUERY_ATTEMPTS} attempts"):
-        encoder.embed_query("How many MPPT?")
-
-    assert api.timeouts == [QUERY_TIMEOUT] * QUERY_ATTEMPTS
-    assert waits == [0.5 * 2**n for n in range(QUERY_ATTEMPTS - 1)]
-    assert QUERY_ATTEMPTS >= 2
-
-
-@pytest.mark.parametrize("code", [429, 502, 503])
-def test_a_throttled_or_failing_endpoint_is_tried_again(code: int) -> None:
-    api = FailingApi(code)
-
-    with pytest.raises(EmbeddingError, match=f"HTTP {code}"):
-        GeminiEmbedder(
-            "k",
-            "https://a.example",
-            client=httpx.Client(transport=httpx.MockTransport(api)),
-            sleep=lambda _: None,
-        ).embed_query("q")
-
-    assert len(api.timeouts) == QUERY_ATTEMPTS
-
-
-@pytest.mark.parametrize("code", [400, 401, 404])
-def test_a_refused_request_fails_at_once(code: int) -> None:
-    api = FailingApi(code)
-
-    with pytest.raises(EmbeddingError, match=f"HTTP {code} on attempt 1"):
-        GeminiEmbedder(
-            "k",
-            "https://a.example",
-            client=httpx.Client(transport=httpx.MockTransport(api)),
-            sleep=lambda _: None,
-        ).embed_query("q")
-
-    assert len(api.timeouts) == 1
-
-
-def test_an_answer_without_vectors_fails_at_once() -> None:
-    class EmptyApi:
-        calls = 0
-
-        def __call__(self, request: httpx.Request) -> httpx.Response:
-            EmptyApi.calls += 1
-            return httpx.Response(200, json={"error": "no data"})
-
-    with pytest.raises(EmbeddingError, match="unexpected response"):
-        GeminiEmbedder(
-            "k",
-            "https://a.example",
-            client=httpx.Client(transport=httpx.MockTransport(EmptyApi())),
-        ).embed_query("q")
-
-    assert EmptyApi.calls == 1
+    assert encoder.embed_query("CHS2") == pack([0.6, 0.8] + [0] * 3070)
+    assert api.requests[0]["key"] == "standby"
+    assert (
+        api.requests[0]["inputs"][0]["content"]["parts"][0]["text"]
+        == "task: question answering | query: CHS2"
+    )
+    assert debits == ["embedding", "embedding"]
 
 
 @pytest.mark.parametrize(
-    "error",
-    [
-        httpx.ConnectError("proxy 503"),
-        httpx.RemoteProtocolError("incomplete chunked body"),
-    ],
+    "values", [[1.0], [0.0] * 3072, ["nan"] * 3072], ids=["wrong_dim", "zero", "nan"]
 )
-def test_gemini_retries_once_on_a_transport_error(error: Exception) -> None:
-    class FlakyApi:
-        def __init__(self) -> None:
-            self.calls = 0
+def test_bad_vectors_and_missing_batch_rows_do_not_enter_the_index(
+    values: list[Any],
+) -> None:
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(200, json={"embeddings": [{"values": values}]})
+    )
+    encoder = GeminiEmbedder("fixture", transport=transport)
+    with pytest.raises(EmbeddingError):
+        encoder.embed_query("q")
+    with pytest.raises(EmbeddingError, match="1 embeddings for 2"):
+        encoder.embed_queries(["a", "b"])
 
-        def __call__(self, request: httpx.Request) -> httpx.Response:
-            self.calls += 1
-            if self.calls == 1:
-                raise error
-            return httpx.Response(
-                200, json={"data": [{"index": 0, "embedding": [1.0]}]}
-            )
 
-    api = FlakyApi()
+def test_provider_exception_does_not_leak_payload_or_key() -> None:
+    def fail(r: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("sensitive")
 
-    vector = GeminiEmbedder(
-        "k",
-        "https://a.example",
-        client=httpx.Client(transport=httpx.MockTransport(api)),
-        sleep=lambda _: None,
-    ).embed_query("q")
-
-    assert api.calls == 2
-    assert vector == pack([1.0])
+    encoder = GeminiEmbedder("fixture", transport=httpx.MockTransport(fail))
+    with pytest.raises(EmbeddingError) as exc:
+        encoder.embed_query("sensitive")
+    assert "sensitive" not in str(exc.value)
+    assert "fixture" not in str(exc.value)
 
 
 class FakeSession:
@@ -330,65 +250,27 @@ def test_mean_pooling_averages_the_tokens_the_mask_keeps(onnx_model: list[Any]) 
     )
 
 
-def test_without_a_key_there_is_no_gemini_query_encoder(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
+def test_only_dedicated_paid_credentials_enable_the_encoder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # No OpenRouter credentials anywhere: no key in the process env and no
-    # credentials file (the owner's real file must not leak into tests).
-    monkeypatch.delenv("AIHUBMIX_API_KEY", raising=False)
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-    monkeypatch.setattr(embedding, "_OPENROUTER_FILE", tmp_path / "absent.env")
-
+    for name in ("GEMINI_API_KEY", "GEMINI_API_KEY_FALLBACK"):
+        monkeypatch.delenv(name, raising=False)
+    for name in (
+        "GOOGLE_API_KEY",
+        "GEMINI_API_KEY_FREE",
+        "OPENROUTER_API_KEY",
+        "AIHUBMIX_API_KEY",
+    ):
+        monkeypatch.setenv(name, "unrelated")
+    env = tmp_path / "gemini.env"
+    monkeypatch.setattr(embedding, "GEMINI_FILE", env)
     assert query_encoder("gemini-embedding-2") is None
-
-
-def test_the_gemini_encoder_defaults_to_openrouter(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    monkeypatch.delenv("LINKER_EMBEDDING_PROVIDER", raising=False)
-    monkeypatch.delenv("AIHUBMIX_API_KEY", raising=False)
-    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
-    monkeypatch.delenv("OPENROUTER_BASE_URL", raising=False)
-    monkeypatch.setattr(embedding, "_OPENROUTER_FILE", tmp_path / "absent.env")
-
-    encoder = query_encoder("gemini-embedding-2")
-
-    assert isinstance(encoder, embedding.GeminiEmbedder)
-    assert encoder.model == "google/gemini-embedding-2"
-    assert encoder._url == "https://openrouter.ai/api/v1/embeddings"
-    assert encoder.fingerprint["model"] == "gemini-embedding-2"
-
-
-def test_aihubmix_serves_only_behind_the_explicit_switch(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("LINKER_EMBEDDING_PROVIDER", "aihubmix")
-    monkeypatch.setenv("AIHUBMIX_API_KEY", "k")
-    monkeypatch.setenv("AIHUBMIX_BASE_URL", "https://aihubmix.example")
-
-    encoder = query_encoder("gemini-embedding-2")
-
-    assert isinstance(encoder, embedding.GeminiEmbedder)
-    assert encoder.model == "gemini-embedding-2"
-    assert encoder._url == "https://aihubmix.example/v1/embeddings"
+    env.write_text("GEMINI_API_KEY=fixture\n")
+    assert isinstance(query_encoder("gemini-embedding-2"), GeminiEmbedder)
 
 
 def test_an_unknown_model_has_no_query_encoder() -> None:
     assert query_encoder("voyage-4") is None
-
-
-def test_an_openrouter_base_already_carries_v1() -> None:
-    api = FakeApi()
-
-    GeminiEmbedder(
-        "k",
-        "https://openrouter.example/api/v1/",
-        client=httpx.Client(transport=httpx.MockTransport(api)),
-    ).embed_query("q")
-
-    assert api.requests[0]["url"] == "https://openrouter.example/api/v1/embeddings"
 
 
 def _write_env(path: pathlib.Path, *lines: str) -> pathlib.Path:
@@ -421,8 +303,7 @@ def test_repeated_queries_reuse_only_successful_vectors_until_expiry(
     api = FakeApi()
     encoder = GeminiEmbedder(
         "key",
-        "https://example.test",
-        client=httpx.Client(transport=httpx.MockTransport(api)),
+        transport=httpx.MockTransport(api),
     )
     first = encoder.embed_query("same question")
     assert encoder.embed_query("same question") == first
@@ -430,56 +311,3 @@ def test_repeated_queries_reuse_only_successful_vectors_until_expiry(
     now[0] += embedding.QUERY_CACHE_SECONDS + 1
     assert encoder.embed_query("same question") == first
     assert len(api.requests) == 2
-
-
-def test_default_embedding_connections_are_reused_and_closed(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-    from threading import Event, Thread
-
-    ports: list[int] = []
-    closed = Event()
-
-    class Endpoint(BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"
-
-        def do_POST(self) -> None:
-            ports.append(self.client_address[1])
-            assert self.path == "/v1/embeddings"
-            assert self.headers["Authorization"] == "Bearer fixture"
-            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            assert body["input"][0].startswith("task: question answering | query: ")
-            self.send_response(200)
-            self.send_header("Transfer-Encoding", "chunked")
-            self.end_headers()
-            content = b'{"data":[{"index":0,"embedding":[1.0]}]}'
-            if self.headers.get("Connection", "").lower() == "close":
-                self.wfile.write(b"29\r\n" + content[:8])
-                self.close_connection = True
-            else:
-                self.wfile.write(
-                    f"{len(content):x}\r\n".encode() + content + b"\r\n0\r\n\r\n"
-                )
-
-        def finish(self) -> None:
-            super().finish()
-            closed.set()
-
-    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
-    monkeypatch.setenv("no_proxy", "127.0.0.1")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Endpoint)
-    thread = Thread(target=server.serve_forever)
-    thread.start()
-    try:
-        enc = GeminiEmbedder(
-            "fixture", f"http://127.0.0.1:{server.server_port}", sleep=lambda _: None
-        )
-        assert enc.embed_query("first") == enc.embed_query("second") == pack([1.0])
-        assert len(ports) == 2 and ports[1] == ports[0]
-        embedding.close_embedding_http()
-        assert closed.wait(2)
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(2)

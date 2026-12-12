@@ -8,13 +8,8 @@ chunks; each formats them as its model card or documentation prescribes.
 - Open models (`OPEN_MODELS`) run their ONNX export through ONNX Runtime: the build
   embeds chunks on the Mac with all cores, the VPS encodes queries with one thread and
   no spinning (1 vCPU shared with the engine, no PyTorch there; owner, 2026-10-09).
-- `gemini-embedding-2` through an OpenAI-compatible `/v1/embeddings`: OpenRouter
-  by default (OPENROUTER_API_KEY, OPENROUTER_BASE_URL — the owner's model routing
-  law of 2026-10-11); AIHubMix only behind the explicit
-  `LINKER_EMBEDDING_PROVIDER=aihubmix` switch (AIHUBMIX_API_KEY,
-  AIHUBMIX_BASE_URL), never as an automatic fallback. One client embeds chunks
-  and queries alike. Keys come from the environment or the owner's files under
-  ~/.config/terravolt-builder/ and never enter the repository.
+- `gemini-embedding-2` uses Google's official paid Gemini API for query
+  text and locally extracted passages. No raw files enter this encoder.
 docs/research/2026-10-09/embedding-bakeoff.md compares the models.
 
 Vectors travel as float32 little-endian bytes, the form sqlite-vec stores.
@@ -22,21 +17,22 @@ Vectors travel as float32 little-endian bytes, the form sqlite-vec stores.
 
 from __future__ import annotations
 
-import atexit
 import hashlib
-import json
+import math
 import os
 import struct
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
 import httpx
+from google import genai
+from google.genai import types
 from linker_judges.budget import take
 
 ARCTIC_M = "Snowflake/snowflake-arctic-embed-m-v2.0"
@@ -275,38 +271,8 @@ class OnnxEmbedder:
         return self._vectors([self.spec.query_prefix + text])[0]
 
 
-_http: httpx.Client | None = None
-_http_lock = threading.Lock()
-
-
-def _embedding_http() -> httpx.Client:
-    """One provider connection pool for the worker, including concurrent document batches."""
-    global _http
-    with _http_lock:
-        if _http is None:
-            _http = httpx.Client()
-        return _http
-
-
-@atexit.register
-def close_embedding_http() -> None:
-    global _http
-    with _http_lock:
-        if _http is not None:
-            _http.close()
-            _http = None
-
-
 class EmbeddingError(RuntimeError):
-    """The embedding endpoint did not return vectors after every attempt.
-
-    Raised, never swallowed: the model routing law of 2026-10-11 forbids a silent
-    fallback when OpenRouter fails, so a search whose query cannot be encoded fails
-    with this error instead of ranking by keywords.
-
-    `failure_kind` is the class the turn records (#410). The message is for
-    the log. A new sentence is still a retrieval failure.
-    """
+    """A provider failed to return a complete, usable batch. Contains no input."""
 
     failure_kind = "retrieval"
 
@@ -342,42 +308,27 @@ def sentence_is_encoder_failure(text: str) -> bool:
     )
 
 
-# gemini-embedding-2: 3072 dimensions by default (Gemini embeddings guide); the API
-# rejects more than 100 inputs per request ("at most 100 requests can be in one batch",
-# AIHubMix error, 2026-10-09). Task formats from the guide's asymmetric retrieval table:
-# queries "task: question answering | query: {content}", documents
-# "title: {title} | text: {content}".
 GEMINI_DIMENSIONS = 3072
 GEMINI_BATCH = 100
-# A query is encoded while a customer waits. OpenRouter encodes one in 0.46 s median,
-# 0.83 s at most from the VPS, and 3.8 s median, 5.35 s at most from the Mac
-# (12 requests each, measured 2026-10-17, issue #257), so an attempt may take 10 s.
-# Two attempts with 0.5 s between them end within 20.5 s; a failed turn searches
-# twice (cycle.run retries the generation once), 41 s, inside the shell's 60 s
-# proxy budget for the whole turn. A third attempt would pass it (63 s).
-QUERY_TIMEOUT = 10.0
-QUERY_ATTEMPTS = 2
-QUERY_BACKOFF = 0.5
-# Reuse repeated questions within a conversation; never cache provider failures.
+QUERY_TIMEOUT = 1.2
 QUERY_CACHE_SECONDS = 120.0
 QUERY_CACHE_SIZE = 128
-# A corpus build waits for big batches: one request of 100 chunks takes about 4 s
-# through AIHubMix (measured 2026-10-09) and the build has no customer waiting, so a
-# request may take minutes; one retry has covered every endpoint blip of a build.
 BUILD_TIMEOUT = 300.0
-BUILD_ATTEMPTS = 2
-# Requests in flight while embedding many texts. One request takes about 4 s through
-# AIHubMix (measured 2026-10-09); four keep a corpus build to minutes.
 GEMINI_WORKERS = 4
+GEMINI_FILE = Path("~/.config/de-linker/gemini.env").expanduser()
+
+
+def _normalized(values: list[float] | None) -> bytes:
+    if not values or len(values) != GEMINI_DIMENSIONS:
+        raise EmbeddingError("unexpected response (embedding dimensions)")
+    norm = math.hypot(*values)
+    if not math.isfinite(norm) or not norm:
+        raise EmbeddingError("unexpected response (invalid embedding)")
+    return pack([v / norm for v in values])
 
 
 class GeminiEmbedder:
-    """gemini-embedding-2 through an OpenAI-compatible endpoint.
-
-    OpenRouter (the default) names the model google/gemini-embedding-2; the
-    fingerprint below keeps the bake-off's provider-neutral name because the
-    index was built with it and the fingerprint check compares names.
-    """
+    """Same encoder and fingerprint for the Mac builder, evaluations and VPS."""
 
     model = GEMINI
     dimensions = GEMINI_DIMENSIONS
@@ -391,84 +342,88 @@ class GeminiEmbedder:
     def __init__(
         self,
         api_key: str,
-        base_url: str,
-        client: httpx.Client | None = None,
-        model: str = GEMINI,
-        # The clock of the query retry backoff; injected so tests need no waiting.
-        sleep: Callable[[float], None] = time.sleep,
+        fallback: str = "",
+        *,
+        transport: httpx.BaseTransport | None = None,
     ) -> None:
-        self._api_key = api_key
-        self.model = model
-        # Bases may carry their own /v1 (OpenRouter does); keep exactly one.
-        stem = base_url.rstrip("/").removesuffix("/v1")
-        self._url = stem + "/v1/embeddings"
-        self._client = client
-        self._sleep = sleep
+        if not api_key:
+            raise EmbeddingError("Missing paid Gemini API key")
         self._lock = threading.Lock()
         self._queries: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
         self.tokens = 0
+        self._clients = [
+            genai.Client(
+                vertexai=False,
+                api_key=key,
+                http_options=types.HttpOptions(
+                    base_url="https://generativelanguage.googleapis.com",
+                    api_version="v1beta",
+                    client_args={"follow_redirects": False, "transport": transport},
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                ),
+            )
+            for key in dict.fromkeys((api_key, fallback))
+            if key
+        ]
+
+    def close(self) -> None:
+        for client in self._clients:
+            client.close()
 
     def _embed(
-        self,
-        texts: Sequence[str],
-        timeout: float = BUILD_TIMEOUT,
-        attempts: int = BUILD_ATTEMPTS,
-        backoff: float = 0.0,
-        runtime: bool = False,
+        self, texts: Sequence[str], *, deadline: float | None = None
     ) -> list[bytes]:
-        """Vectors of `texts`, or EmbeddingError once every attempt has failed.
-
-        A transport error, a timeout, a 429 or a 5xx is tried again; any other HTTP
-        error and an answer without the right vectors are final at once.
-        """
-        body = json.dumps({"model": self.model, "input": list(texts)}).encode()
-        headers = {
-            "Authorization": f"Bearer {self._api_key}",
-            "Content-Type": "application/json",
-        }
-        client = self._client or _embedding_http()
-        for attempt in range(1, attempts + 1):
-            if runtime:
+        # A list of plain strings is a *single* multimodal input for Embedding 2.
+        # Content boundaries cause one ordered batchEmbedContents entry per text.
+        contents = [
+            types.Content(parts=[types.Part.from_text(text=text)]) for text in texts
+        ]
+        for attempt, client in enumerate(self._clients, start=1):
+            timeout = BUILD_TIMEOUT
+            if deadline is not None:
                 take("embedding")
+                timeout = deadline - time.monotonic()
+                if timeout <= 0:
+                    raise EmbeddingError("gemini-embedding-2: query deadline exceeded")
             try:
-                response = client.post(
-                    self._url, headers=headers, content=body, timeout=timeout
+                response = client.models.embed_content(
+                    model=GEMINI,
+                    contents=contents,
+                    config=types.EmbedContentConfig(
+                        output_dimensionality=GEMINI_DIMENSIONS,
+                        http_options=types.HttpOptions(
+                            timeout=max(1, int(timeout * 1000))
+                        ),
+                    ),
                 )
-                response.raise_for_status()
-                payload = response.json()
-                rows = sorted(payload["data"], key=lambda row: int(row["index"]))
-                vectors = [
-                    pack([float(value) for value in row["embedding"]]) for row in rows
-                ]
-            except httpx.HTTPStatusError as error:
-                status = error.response.status_code
-                if (status != 429 and status < 500) or attempt == attempts:
-                    raise EmbeddingError(
-                        f"{self.model}: {_HTTP_ON_ATTEMPT}{status}{_ON_ATTEMPT}"
-                        f"{attempt} of {attempts}"
-                    ) from error
-            except httpx.TransportError as error:
-                if attempt == attempts:
-                    raise EmbeddingError(
-                        f"{self.model}: {type(error).__name__}{_AFTER_ATTEMPTS}"
-                        f"{attempts}{_ATTEMPTS}: {error}"
-                    ) from error
-            except (ValueError, KeyError, TypeError) as error:
+            except Exception as exc:
+                status = getattr(exc, "code", None)
+                if attempt < len(self._clients) and (
+                    status is None
+                    or status in (401, 403, 429)
+                    or isinstance(status, int)
+                    and status >= 500
+                ):
+                    continue
+                reason = (
+                    f"HTTP {status} on attempt {attempt}"
+                    if isinstance(status, int)
+                    else f"ConnectionError after {attempt} attempts"
+                )
+                raise EmbeddingError(f"{GEMINI}: {reason}") from None
+            if response.embeddings is None or response.truncated:
                 raise EmbeddingError(
-                    f"{self.model}: {_UNEXPECTED}{type(error).__name__}: {error})"
-                ) from error
-            else:
-                if len(vectors) != len(texts):
-                    raise EmbeddingError(
-                        f"{self.model} returned {len(vectors)}{_COUNT_FOR}"
-                        f"{len(texts)} texts"
-                    )
+                    "unexpected response (missing or truncated embeddings)"
+                )
+            if len(response.embeddings) != len(texts):
+                raise EmbeddingError(
+                    f"{GEMINI} returned {len(response.embeddings)} embeddings for {len(texts)} texts"
+                )
+            if response.usage_metadata:
                 with self._lock:
-                    self.tokens += int(payload.get("usage", {}).get("total_tokens", 0))
-                return vectors
-            if backoff:
-                self._sleep(backoff * 2 ** (attempt - 1))
-        raise EmbeddingError(f"{self.model}: no attempt was made")
+                    self.tokens += response.usage_metadata.total_token_count or 0
+            return [_normalized(row.values) for row in response.embeddings]
+        raise EmbeddingError(f"{GEMINI}: no attempt was made")
 
     def _embed_all(self, texts: Sequence[str]) -> list[bytes]:
         batches = [
@@ -496,19 +451,16 @@ class GeminiEmbedder:
             [f"task: question answering | query: {text}" for text in texts]
         )
 
-    def embed_query(self, text: str) -> bytes:
-        """One query, on the customer's clock: QUERY_TIMEOUT, QUERY_ATTEMPTS."""
+    def embed_query(self, text: str, *, fresh: bool = False) -> bytes:
+        """A 1.2 s shared deadline for both paid credentials."""
         with self._lock:
             cached = self._queries.get(text)
-            if cached is not None and time.monotonic() < cached[0]:
+            if not fresh and cached is not None and time.monotonic() < cached[0]:
                 self._queries.move_to_end(text)
                 return cached[1]
         value = self._embed(
             [f"task: question answering | query: {text}"],
-            timeout=QUERY_TIMEOUT,
-            attempts=QUERY_ATTEMPTS,
-            backoff=QUERY_BACKOFF,
-            runtime=True,
+            deadline=time.monotonic() + QUERY_TIMEOUT,
         )[0]
         with self._lock:
             self._queries[text] = (time.monotonic() + QUERY_CACHE_SECONDS, value)
@@ -518,21 +470,9 @@ class GeminiEmbedder:
         return value
 
 
-_OPENROUTER_FILE = Path("~/.config/terravolt-builder/openrouter.env").expanduser()
 # The escalation endpoint's key file, same rule as the file above; read by
 # whoever calls DeepSeek (index.eval.rerank) through `credentials` below.
 DEEPSEEK_FILE = Path("~/.config/terravolt-builder/deepseek.env").expanduser()
-
-
-def _load_openrouter_env() -> None:
-    """The owner's OpenRouter credentials, when the process env has none."""
-    if not _OPENROUTER_FILE.exists():
-        return
-    for line in _OPENROUTER_FILE.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            name, value = line.split("=", 1)
-            os.environ.setdefault(name.strip(), value.strip().strip("\"'"))
 
 
 def credentials(
@@ -555,19 +495,20 @@ def credentials(
 
 
 def gemini_from_env() -> GeminiEmbedder | None:
-    """The gemini encoder per the model routing law: OpenRouter by default.
-
-    AIHubMix serves only behind LINKER_EMBEDDING_PROVIDER=aihubmix - an explicit
-    manual switch, never an automatic fallback (owner 2026-10-11).
-    """
-    if os.environ.get("LINKER_EMBEDDING_PROVIDER", "") == "aihubmix":
-        key = os.environ.get("AIHUBMIX_API_KEY", "")
-        base = os.environ.get("AIHUBMIX_BASE_URL", "")
-        return GeminiEmbedder(key, base) if key and base else None
-    _load_openrouter_env()
-    key = os.environ.get("OPENROUTER_API_KEY", "")
-    base = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    return GeminiEmbedder(key, base, model="google/gemini-embedding-2") if key else None
+    """Only dedicated paid keys. Never let the SDK infer generic Google credentials."""
+    keys = {"GEMINI_API_KEY", "GEMINI_API_KEY_FALLBACK"}
+    values = {name: os.environ[name] for name in keys if name in os.environ}
+    if "GEMINI_API_KEY" not in values and GEMINI_FILE.is_file():
+        for line in GEMINI_FILE.read_text().splitlines():
+            key, _, value = line.strip().removeprefix("export ").partition("=")
+            if key.strip() in keys:
+                values.setdefault(key.strip(), value.strip().strip("'\""))
+    primary = values.get("GEMINI_API_KEY", "").strip()
+    return (
+        GeminiEmbedder(primary, values.get("GEMINI_API_KEY_FALLBACK", "").strip())
+        if primary
+        else None
+    )
 
 
 MODELS = (*OPEN_MODELS, GEMINI)

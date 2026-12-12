@@ -304,13 +304,43 @@ class BrokenEncoder(AxisEncoder):
         raise EmbeddingError("toy: URLError after 3 attempts")
 
 
-def test_a_failed_encoding_raises_instead_of_ranking_by_keywords(
+def test_a_failed_encoding_opens_circuit_and_preserves_scope(
     index_path: Path,
 ) -> None:
     index = DocumentIndex(index_path, encoder=BrokenEncoder())
 
-    with pytest.raises(EmbeddingError, match="after 3 attempts"):
-        index.search("maximum input power GW10K-ET", "en")
+    hits = index.search("maximum input power GW10K-ET", "en", doc_types=["certificate"])
+    assert [hit.chunk_id for hit in hits] == ["cert-1"]
+    assert index.ranking == "keywords"
+    assert index.rag_health()["vec_circuit_state"] == "open_fallback"
+    assert index.rag_health()["fts5_chunks"] == 4
+
+
+def test_query_time_is_bounded_and_open_circuit_skips_the_provider(
+    index_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from threading import Event
+
+    from linker_genie import retrieval
+
+    unblock = Event()
+    attempts = []
+
+    class Slow(AxisEncoder):
+        def embed_query(self, text: str) -> bytes:
+            attempts.append(text)
+            if not unblock.wait(1):
+                pytest.fail("request blocked beyond the circuit deadline")
+            return pack(AXES["battery"])
+
+    monkeypatch.setattr(retrieval, "QUERY_TIMEOUT", 0.05)
+    index = DocumentIndex(index_path, encoder=Slow())
+    try:
+        assert index.search("Zertifikat", "de")[0].chunk_id == "cert-1"
+        assert index.search("GW10K-ET", "en")
+        assert attempts == ["Zertifikat"]
+    finally:
+        unblock.set()
 
 
 def test_without_an_encoder_bm25_ranks_and_the_log_says_so(
@@ -326,8 +356,8 @@ def test_without_an_encoder_bm25_ranks_and_the_log_says_so(
     assert "document search by BM25: no query encoder for toy" in caplog.text
 
 
-def test_with_an_encoder_the_ranking_is_vector(index_path: Path) -> None:
-    assert DocumentIndex(index_path, encoder=AxisEncoder()).ranking == "vector"
+def test_with_an_encoder_the_ranking_is_hybrid(index_path: Path) -> None:
+    assert DocumentIndex(index_path, encoder=AxisEncoder()).ranking == "rrf"
 
 
 @pytest.mark.parametrize(

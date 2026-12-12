@@ -18,7 +18,8 @@ dependencies = [
     # scanned or drawn pages are rendered (PDFium). Neither runs a model; both
     # versions were already locked through Docling's `index` group.
     "pillow>=12.3.0",
-    "pydantic-ai-slim[openai]>=1.0.0",
+    "pydantic-ai-slim[openai,ui]>=2.81.0",
+    "google-genai==3.9.0",
     "pypdfium2>=5.14.0",
     # sqlite-vec is pre-v1 and its README says to expect breaking changes: pinned exactly.
     "sqlite-vec==0.1.9",

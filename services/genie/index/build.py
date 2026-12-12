@@ -69,9 +69,7 @@ CHUNK_TOKENIZER = "BAAI/bge-m3"
 # The model `just index` builds with: the bake-off's choice. gemini-embedding-2 beat
 # the best open model by 13.0 points of recall@5 (docs/research/2026-10-09/
 # embedding-bakeoff.md), so the index ships with API vectors (location A); building
-# needs OPENROUTER_API_KEY/OPENROUTER_BASE_URL (the model routing law: aihubmix
-# serves only behind LINKER_EMBEDDING_PROVIDER=aihubmix, never as an automatic
-# fallback). The open models remain one flag away
+# needs a paid GEMINI_API_KEY. The open models remain one flag away
 # (--model) for a VPS-only index.
 DEFAULT_MODEL = "gemini-embedding-2"
 
@@ -200,11 +198,8 @@ def passage(chunk: Chunk, title: str) -> Passage:
 def model_identity(embedder: Embedder) -> str:
     """The name the index records for `embedder`: its fingerprint's, not its wire name.
 
-    GeminiEmbedder's `model` is what the provider's API expects - google/gemini-embedding-2
-    on OpenRouter - while the fingerprint carries the provider-neutral name the index was
-    built under (linker_genie.embedding.GeminiEmbedder). `retrieval.query_encoder` resolves
-    a stored index by that identity, so recording the wire name would open the index with
-    no query encoder and silently degrade every search to keywords.
+    The stable identity preserves the existing Gemini index and embedding cache
+    through the migration to the official SDK.
     """
     return str(embedder.fingerprint.get("model") or embedder.model)
 
@@ -726,9 +721,8 @@ def document_embedder(model: str) -> Embedder:
     found = gemini_from_env()
     if found is None:
         raise SystemExit(
-            "gemini-embedding-2 needs OPENROUTER_API_KEY/OPENROUTER_BASE_URL "
-            "(env or ~/.config/terravolt-builder/openrouter.env); AIHubMix serves "
-            "only behind LINKER_EMBEDDING_PROVIDER=aihubmix"
+            "gemini-embedding-2 needs a paid GEMINI_API_KEY "
+            "(environment or ~/.config/de-linker/gemini.env)"
         )
     return found
 

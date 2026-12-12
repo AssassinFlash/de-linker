@@ -11,11 +11,8 @@ as `{fact:CHUNK_ID.nK}` and a passage by its chunk ID, and hydration writes the 
 and the "title, page" citation. The full result, URL and figure table included, goes to
 `facts.collect`.
 
-A search that cannot run fails loudly: a query the encoder cannot encode raises
-`EmbeddingError` (after its retries, `embedding.QUERY_ATTEMPTS`), an index that cannot
-be read raises `KnowledgeUnavailable`; both are logged here and surface in the turn's
-failures. Which ranking served each search, and which encoder, is logged and recorded
-on the turn's tool call.
+A provider outage leaves scoped FTS5 available. Unavailable permission or
+an unreadable index still stops the search. The result records its ranking.
 """
 
 from __future__ import annotations
@@ -81,6 +78,10 @@ class KnowledgeSearch:
     def loaded(self) -> dict[str, Any]:
         with self._lock:
             return self._index().loaded()
+
+    def rag_health(self) -> dict[str, Any]:
+        with self._lock:
+            return self._index().rag_health()
 
     def __call__(self, arguments: dict[str, Any] | None) -> dict[str, Any]:
         return self.search(arguments)

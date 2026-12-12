@@ -6,8 +6,7 @@ client elsewhere) — owner ruling 2026-10-11, and the only chat model Genie
 has: there is no provider switch. The earlier Anthropic option
 (claude-haiku-4-5 through the aihubmix OpenAI-compatible endpoint,
 docs/acceptance/2026-10-10/13/panel-results.md) was withdrawn by the same
-ruling; the aihubmix key keeps serving only the Jev review cascade and the
-gemini-embedding-2 index (tickets 33/10), not Genie conversation. The key
+ruling. The separate embedding channel only receives text. The key
 comes from the environment (DEEPSEEK_API_KEY, GENIE_API_KEY to override),
 backfilled from ~/.config/terravolt-builder/deepseek.env. Nothing here
 writes a secret.

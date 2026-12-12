@@ -248,7 +248,7 @@ def test_turn_keeps_model_scope_with_or_without_jev(
             for part in message.parts:
                 if isinstance(part, ToolReturnPart):
                     assert isinstance(part.content, dict)
-                    returns.append(part.content)
+                    returns.append(dict(part.content))
         if returns and scenario in denied:
             assert "error" in returns[0]
         if len(returns) < len(calls):

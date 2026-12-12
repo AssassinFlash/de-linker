@@ -42,7 +42,7 @@ Intent = Literal[
 ]
 
 MODEL = "typesafe/jev-1.13"
-# The owner's OpenRouter key file, the one embedding.py reads for gemini-embedding-2;
+# Jev uses its own OpenRouter credentials. Embeddings use a separate provider.
 # on the VPS the key comes from the service environment (/etc/linker-genie.env).
 OPENROUTER_FILE = Path("~/.config/terravolt-builder/openrouter.env").expanduser()
 DEFAULT_BASE = "https://openrouter.ai/api/v1"

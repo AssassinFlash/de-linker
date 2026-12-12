@@ -561,6 +561,55 @@ class PairedPublisher:
         return result
 
 
+def reuse_digest(path: Path, version: str, epoch: int) -> tuple[int, str]:
+    """Compare existing chunk and vector bytes independently of lease metadata."""
+    import hashlib
+    import sqlite3
+    from contextlib import closing
+
+    import sqlite_vec
+
+    from linker_genie.embedding import GeminiEmbedder
+
+    with closing(
+        sqlite3.connect(f"{path.resolve(strict=True).as_uri()}?mode=ro", uri=True)
+    ) as db:
+        db.enable_load_extension(True)
+        sqlite_vec.load(db)
+        db.enable_load_extension(False)
+        meta = dict(db.execute("SELECT key,value FROM meta"))
+        if (
+            meta["version"] != version
+            or int(meta["activation_epoch"]) != epoch
+            or json.loads(meta["embedding_fingerprint"]) != GeminiEmbedder.fingerprint
+        ):
+            raise RuntimeError("reuse requires the exact Gemini generation")
+        chunks = dict(
+            db.execute("SELECT rowid, json_array(id,header,text) FROM chunks")
+        )
+        rows = []
+        for row, vector in db.execute("SELECT rowid,embedding FROM chunks_vec"):
+            if row not in chunks or len(vector) != 4 * GeminiEmbedder.dimensions:
+                raise RuntimeError("invalid vector in Gemini generation")
+            rows.append(hashlib.sha256(chunks.pop(row).encode() + vector).digest())
+        if chunks or not rows:
+            raise RuntimeError("incomplete Gemini generation")
+        return len(rows), hashlib.sha256(b"".join(sorted(rows))).hexdigest()
+
+
+def verify_reuse(
+    original: Path, directory: Path, before: dict[str, Any], epoch: int
+) -> None:
+    old = reuse_digest(original, before["index_version"], before["activation_epoch"])
+    new = reuse_digest(directory / "index.sqlite", directory.name, epoch)
+    if old != new or epoch <= before["activation_epoch"]:
+        raise RuntimeError("paired generation did not retain existing vectors")
+    print(
+        json.dumps({"reused_vectors": new[0], "chunk_vector_sha256": new[1]}),
+        flush=True,
+    )
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -599,6 +648,11 @@ def main(
     parser.add_argument(
         "--wp-root", help="Verified existing WordPress root; confirm-ready only"
     )
+    parser.add_argument(
+        "--verify-reuse",
+        type=Path,
+        help="Require byte-identical chunks and vectors from the current local index",
+    )
     parser.add_argument("--host", required=True)
     parser.add_argument("--runtime-root", default="/opt/linker-genie")
     parser.add_argument("--candidate", required=True)
@@ -611,6 +665,12 @@ def main(
         "--rest-config", type=Path, default=inventory.DEFAULT_REST_CONFIG
     )
     args = parser.parse_args(argv)
+    if args.verify_reuse is not None:
+        from functools import partial
+
+        if guard is not None:
+            raise ValueError("cannot replace an existing publication guard")
+        guard = partial(verify_reuse, args.verify_reuse.resolve(strict=True))
     index_only = args.candidate == args.previous
     if index_only and args.command == "publish" and guard is None:
         raise ValueError("index-only publication requires a pre-activation guard")
@@ -631,6 +691,14 @@ def main(
     runtime = Runtime(args.host, request)
     selected = runtime.call("status")
     if args.command == "preflight":
+        if args.verify_reuse is not None:
+            before = worker_module.read_loaded(
+                args.loaded_url, os.environ["GENIE_SERVICE_TOKEN"], args.host
+            )
+            count, digest = reuse_digest(
+                args.verify_reuse, before["index_version"], before["activation_epoch"]
+            )
+            selected.update(original_vectors=count, chunk_vector_sha256=digest)
         print(json.dumps(selected))
         return 0
     if not args.journal.is_absolute() or not args.journal.parent.is_dir():

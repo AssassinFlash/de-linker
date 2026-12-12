@@ -56,6 +56,7 @@ from linker_genie.agent import (
     model_name,
     provider_name,
 )
+from linker_genie.chat import chat
 from linker_genie.conversation import last_customer_message, without_upload_footer
 from linker_genie.cycle import TurnResult, fatal_class, run
 from linker_genie.facts import TurnFacts
@@ -124,6 +125,8 @@ async def refresh_vocabulary(stop: asyncio.Event) -> None:
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     path = _log_path()
+    application.state.chat_jev = jev.from_env()
+    application.state.callbacks = httpx.Client(base_url=_wp_url(), timeout=15.0)
     stop = asyncio.Event()
     task = asyncio.create_task(
         retention.run(path, retention.judgments_path(path), stop),
@@ -136,6 +139,10 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        if application.state.chat_jev is not None:
+            application.state.chat_jev.close()
+            application.state.chat_jev = None
+        application.state.callbacks.close()
         stop.set()
         application.state.turn_workers.close()
         application.state.turn_workers = TurnWorkers()
@@ -265,6 +272,34 @@ def provider_debit(body: ProviderDebit) -> dict[str, int | None]:
 def health() -> dict[str, str]:
     """Report liveness and the immutable release the process actually loaded."""
     return {"status": "ok", "serving_revision": RUNTIME_SERVING_REVISION}
+
+
+@app.post("/api/genie/chat")
+async def chat_stream(request: Request) -> StreamingResponse:
+    return await chat(
+        request,
+        client=ability_client(),
+        authority=getattr(request.app.state, "publication", None) or current(),
+        callbacks=request.app.state.callbacks,
+        ledger=turn_log,
+        vocabulary=store_vocabulary(),
+        vision=vision,
+    )
+
+
+@app.get("/health/rag")
+@app.get("/genie/health/rag")
+def rag_health() -> dict[str, Any]:
+    try:
+        return SEARCH.rag_health()
+    except (OSError, sqlite3.Error, RuntimeError, ValueError) as error:
+        logger.error("genie.rag_probe_failed cause=%s", type(error).__name__)
+        raise HTTPException(503, detail="rag_unavailable") from None
+
+
+@app.get("/api/genie/health")
+def public_health() -> dict[str, str]:
+    return {"status": "ok"}
 
 
 @app.exception_handler(WorkError)

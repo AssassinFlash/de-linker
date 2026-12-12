@@ -3,14 +3,8 @@
 Document search over the built index (docs/specs/10-knowledge-index.md, Retrieval):
 when product IDs are given, the search first narrows to the documents tagged with
 those products' models (the whole library when none are tagged, or when the narrowed
-search finds nothing). The vector ranking (sqlite-vec KNN over the query encoded by
-the index's model) stands alone: the embedding bake-off measured that fusing it with
-BM25 loses 11.6 points of recall@5 (docs/research/2026-10-09/embedding-bakeoff.md).
-Without a query encoder for the index's model on this host (no API key for a
-gemini-embedding-2 index; no ONNX model files, as on the VPS) BM25 over FTS5 is the
-ranking, and every such search says so in the log (AGENTS.md §4). With an encoder a
-failed encoding raises `EmbeddingError`: it never falls back to BM25 (the model
-routing law: OpenRouter failures are loud).
+search finds nothing). The two top-30 rankings share a single scoped permission set.
+Failure to encode leaves those same rows eligible for keyword search.
 
 This index is Genie's one document source (docs/specs/10-knowledge-index.md, "唯一检索源").
 
@@ -25,7 +19,9 @@ import logging
 import os
 import re
 import sqlite3
+import time
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -42,7 +38,12 @@ from linker_genie.compatibility_physical import (
     physical_key,
     valid_physical_evidence,
 )
-from linker_genie.embedding import Embedder, query_encoder
+from linker_genie.embedding import (
+    QUERY_TIMEOUT,
+    Embedder,
+    GeminiEmbedder,
+    query_encoder,
+)
 from linker_genie.hs3_evidence import DATA_MODELS, MANUAL_MODEL, SOURCES, hs3_anchors
 from linker_genie.manual_evidence import cabinet_clearance, clearance_question
 from linker_genie.preparation import RUNTIME_SERVING_REVISION
@@ -66,10 +67,8 @@ from linker_genie.warranty_scope import (
 DEFAULT_INDEX = Path("/opt/linker-genie/index/current/index.sqlite")
 # The index layout this module reads; index/store.py writes the same number.
 SCHEMA_VERSION = 3
-# How deep each ranking reads: the vector ranking's KNN window, and BM25's when it
-# stands in for it. The spec's top-30 survived the bake-off's fusion experiments:
-# fusing the two at this depth still lost to the vector ranking alone
-# (docs/research/2026-10-09/embedding-bakeoff.md §2).
+_ENCODERS = ThreadPoolExecutor(max_workers=4, thread_name_prefix="genie-query")
+CIRCUIT_SECONDS = 60
 CANDIDATES = 30
 # Reciprocal rank fusion constant. 60 is the value of the method's paper (Cormack,
 # Clarke and Büttcher, SIGIR 2009); LanceDB's RRF docs: "k = 60 was near-optimal, but
@@ -231,6 +230,7 @@ class DocumentIndex:
 
     def __init__(self, path: Path, encoder: Embedder | None | _Auto = AUTO) -> None:
         self.path = path
+        self._retry_at = 0.0
         self._proof_products: dict[int, dict[str, Any]] = {}
         self._model_proofs: dict[str, bool] = {}
         self._table_headers: dict[str, str | None] = {}
@@ -343,6 +343,8 @@ class DocumentIndex:
 
     def close(self) -> None:
         self._db.close()
+        if isinstance(self.encoder, GeminiEmbedder):
+            self.encoder.close()
 
     def _require_serving(self) -> None:
         # Imported rules can tighten what older compiler proofs established.
@@ -499,8 +501,54 @@ class DocumentIndex:
 
     @property
     def ranking(self) -> str:
-        """`vector` when this host encodes queries for the index's model, else `keywords`."""
-        return "vector" if self.encoder is not None else "keywords"
+        return (
+            "rrf"
+            if self.encoder is not None and time.monotonic() >= self._retry_at
+            else "keywords"
+        )
+
+    def _query_vector(self, query: str, *, fresh: bool) -> bytes | None:
+        encoder = self.encoder
+        if encoder is None or time.monotonic() < self._retry_at:
+            return None
+        # The SDK's socket timeout applies per operation. Bound total wall time,
+        # including local budget admission, DNS, handshakes and the hot spare.
+        future = (
+            _ENCODERS.submit(encoder.embed_query, query, fresh=True)
+            if fresh and isinstance(encoder, GeminiEmbedder)
+            else _ENCODERS.submit(encoder.embed_query, query)
+        )
+        try:
+            return future.result(timeout=QUERY_TIMEOUT)
+        except Exception as error:
+            future.cancel()
+            self._retry_at = time.monotonic() + CIRCUIT_SECONDS
+            log.warning(
+                "genie.retrieval.embed_fallback_fts5 cause=%s cooldown=%ds",
+                type(error).__name__,
+                CIRCUIT_SECONDS,
+            )
+            return None
+
+    def rag_health(self) -> dict[str, Any]:
+        """Probe the active generation without exposing any document content."""
+        start = time.monotonic()
+        count = int(self._db.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
+        hits = self.search(
+            "SAJ CHS2 backup power", "en", k=3, neighbours=False, fresh=True
+        )
+        elapsed = round((time.monotonic() - start) * 1000, 2)
+        valid = count >= 20_000 and hits and elapsed < 2000
+        return {
+            "status": ("ok" if self.ranking == "rrf" else "degraded")
+            if valid
+            else "error",
+            "fts5_chunks": count,
+            "hits": len(hits),
+            "elapsed_ms": elapsed,
+            "ranking": self.ranking,
+            "vec_circuit_state": "closed" if self.ranking == "rrf" else "open_fallback",
+        }
 
     def search(
         self,
@@ -512,17 +560,13 @@ class DocumentIndex:
         query_vector: bytes | None = None,
         neighbours: bool = True,
         publication: Snapshot | None = None,
+        *,
+        fresh: bool = False,
     ) -> list[DocumentHit]:
         """The k best chunks for `query`; `lang` (en|de) picks the title language.
 
-        The vector ranking stands alone when a query encoder is available: fusing it
-        with BM25 by reciprocal rank fusion cost the bake-off's best model 11.6 points
-        of recall@5 and 3.2 points of citation page accuracy (docs/research/
-        2026-10-09/embedding-bakeoff.md), because pages of other models' parameter
-        tables match the query's words just as well. BM25 is what remains when this
-        host has no encoder for the index's model, exactly the fallback the spec names,
-        and the log states it on every search. An encoder that fails raises
-        `EmbeddingError` out of this method; nothing here retries it by keywords.
+        Both rankings are restricted before fusion. A provider outage changes
+        only the ranking, never the permitted source, products or neighbours.
         `query_vector` is `query` already encoded by the index's model (`index.eval`
         encodes the golden set in batched requests instead of one request per
         question). Parsing scraps (`is_passage`) are left out of the hits. With
@@ -539,8 +583,9 @@ class DocumentIndex:
         )
         if permits == {} or product_ids == []:
             return []
-        dense = query_vector is not None or self.encoder is not None
-        if not dense:
+        if query_vector is None:
+            query_vector = self._query_vector(query, fresh=fresh)
+        if query_vector is None and self.encoder is None:
             log.warning(
                 "document search by BM25: no query encoder for %s on this host "
                 "(index %s)",
@@ -565,11 +610,10 @@ class DocumentIndex:
                 )
             if scope == []:
                 continue
-            ranked = (
-                self.vector_ranking(query, scope, query_vector)
-                if dense
-                else self.keyword_ranking(query, scope)
-            )
+            ranked = self.keyword_ranking(query, scope)
+            if query_vector is not None:
+                vectors = self.vector_ranking(query, scope, query_vector)
+                ranked = [row for row, _ in rrf([vectors, ranked])]
             if publication and permits and product_ids and clearance_question(query):
                 # A compound question can rank inverter documents above the cabinet
                 # drawing. Keep its exact, currently permitted figure with those hits.

@@ -1249,7 +1249,10 @@ def _recover(language: Locale) -> FunctionModel:
     def respond(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
         last = messages[-1]
         parts = getattr(last, "parts", [])
-        if any(isinstance(part, ToolReturnPart) for part in parts):
+        if any(
+            isinstance(part, ToolReturnPart) and part.outcome == "success"
+            for part in parts
+        ):
             return ModelResponse(
                 parts=[
                     ToolCallPart(

@@ -760,8 +760,10 @@ def test_named_document_turn_cites_the_evidence_for_its_models(
             assert product_result.get("product_id") == figure_id
         search_result = returns[-1].content if returns else {}
         assert isinstance(search_result, dict)
+        hits = search_result.get("hits", [])
+        assert isinstance(hits, list)
         other_found = page_comparison or any(
-            item["chunk_id"] == other_ref for item in search_result.get("hits", [])
+            item["chunk_id"] == other_ref for item in hits
         )
         text = (
             f"The SAJ inverter has {{fact:{figure_id}.n_battery_ports}} battery inputs."
