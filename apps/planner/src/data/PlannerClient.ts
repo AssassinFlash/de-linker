@@ -17,6 +17,18 @@ const MAX_SERIES_BYTES = 128 * 1024 * 1024;
 const INITIAL_BODY_BYTES = 16 * 1024 * 1024;
 const INITIAL_DEPTH = 32;
 
+// These reads precede choosing a system. Never repeat a creation or a revision.
+const RETRYABLE_READS = new Set<JsonRpcPath>([
+	"projects/list",
+	"projects/read",
+	"projects/runs",
+	"products/current",
+	"equipment/candidates/read",
+	"runs/inputs",
+	"runs/read",
+]);
+const READ_DEADLINE_MS = 18000;
+
 export interface ClientOptions {
 	baseUrl: string;
 	nonceUrl: string;
@@ -104,26 +116,50 @@ export class PlannerClient {
 			session.runtime.limits.max_json_depth,
 			session.runtime.limits.max_body_bytes,
 		);
-		try {
-			return await this.send(path, body, expectedScope, signal);
-		} catch (error) {
-			const projectRead =
-				path === "projects/list" ||
-				path === "projects/read" ||
-				path === "projects/runs";
-			const transient =
-				error instanceof TypeError ||
-				(error instanceof ApiError &&
-					[502, 503, 504].includes(error.status) &&
-					error.code !== "linker_planner_configuration");
-			if (
-				!projectRead ||
-				!transient ||
-				signal?.aborted ||
-				!this.isCurrentScope(expectedScope)
-			)
-				throw error;
+		if (!RETRYABLE_READS.has(path))
 			return this.send(path, body, expectedScope, signal);
+		const generation = this.generation;
+		for (let attempt = 0; ; attempt++) {
+			this.checkGeneration(generation);
+			if (signal?.aborted) throw new DOMException("aborted", "AbortError");
+			const controller = new AbortController();
+			const cancel = () => controller.abort();
+			signal?.addEventListener("abort", cancel, { once: true });
+			const timer = setTimeout(cancel, READ_DEADLINE_MS);
+			try {
+				const response = await this.send(
+					path,
+					body,
+					expectedScope,
+					controller.signal,
+				);
+				if (controller.signal.aborted)
+					throw new DOMException("aborted", "AbortError");
+				return response;
+			} catch (error) {
+				if (
+					signal?.aborted ||
+					generation !== this.generation ||
+					!this.isCurrentScope(expectedScope)
+				)
+					throw error;
+				const failure = controller.signal.aborted
+					? new ApiError(504, "read_timeout")
+					: error;
+				const transient =
+					failure instanceof TypeError ||
+					(failure instanceof ApiError &&
+						[502, 503, 504].includes(failure.status) &&
+						![
+							"linker_planner_configuration",
+							"reply_too_large",
+							"invalid_reply_encoding",
+						].includes(failure.code));
+				if (attempt !== 0 || !transient) throw failure;
+			} finally {
+				clearTimeout(timer);
+				signal?.removeEventListener("abort", cancel);
+			}
 		}
 	}
 

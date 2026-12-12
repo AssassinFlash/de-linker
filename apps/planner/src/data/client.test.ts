@@ -50,11 +50,15 @@ function fixture(replies: Response[]) {
 }
 const guest = () => new Response("0", { status: 400 });
 
-test("project reads recover once from a transient gateway failure without replaying writes", async () => {
+test("project and equipment reads recover once from a transient gateway failure without replaying writes", async () => {
 	for (const path of [
 		"projects/list",
 		"projects/read",
 		"projects/runs",
+		"products/current",
+		"runs/inputs",
+		"equipment/candidates/read",
+		"runs/read",
 	] as const) {
 		const { client, calls } = fixture([
 			guest(),
@@ -72,6 +76,10 @@ test("project reads recover once from a transient gateway failure without replay
 		["projects/list", 503, 2],
 		["projects/read", 403, 1],
 		["projects/revise", 503, 1],
+		["runs/report", 503, 1],
+		["products/current", 409, 1],
+		["runs/inputs", 503, 2],
+		["equipment/candidates/read", 403, 1],
 		["projects/create", 503, 1],
 	] as const) {
 		const { client, calls } = fixture([
@@ -574,4 +582,68 @@ test("the optional larger-roof budget is strictly read alongside the ordinary bu
 		context,
 		"older sessions keep the ordinary contract",
 	);
+});
+
+test("candidate read recovery never reuses a changed session or an aborted request", async () => {
+	for (const kind of ["cancel", "scope", "lost"]) {
+		const abort = new AbortController();
+		let calls = 0;
+		const client = new PlannerClient({
+			baseUrl: ORIGIN + "/wp-json/linker/v1/planner",
+			origin: ORIGIN,
+			nonceUrl: "",
+			fetch: async (_url, init) => {
+				if (calls++ === 0) return json(context);
+				if (calls === 2) {
+					if (kind === "cancel") abort.abort();
+					if (kind === "scope") client.invalidate();
+					throw new TypeError("connection stopped");
+				}
+				assert.equal(init?.body, '{"schema_version":1}');
+				return json({ prepared: true });
+			},
+		});
+		await client.bootstrap();
+		const read = client.query(
+			"products/current",
+			{ schema_version: 1 },
+			context.query_scope,
+			abort.signal,
+		);
+		if (kind === "lost") assert.deepEqual(await read, { prepared: true });
+		else await assert.rejects(read);
+		assert.equal(calls, kind === "lost" ? 3 : 2);
+	}
+});
+
+test("a stalled selection read has a deadline including the response body", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	let count = 0;
+	const client = new PlannerClient({
+		baseUrl: ORIGIN + "/wp-json/linker/v1/planner",
+		origin: ORIGIN,
+		nonceUrl: "",
+		fetch: async (_url, init) => {
+			if (count++ === 0) return json(context);
+			if (count > 2) return json({ prepared: true });
+			return new Response(
+				new ReadableStream({
+					start(s) {
+						init?.signal?.addEventListener(
+							"abort",
+							() => s.error(new DOMException("aborted", "AbortError")),
+							{ once: true },
+						);
+					},
+				}),
+				{ headers: { "content-type": "application/json" } },
+			);
+		},
+	});
+	await client.bootstrap();
+	const read = client.query("products/current", {}, context.query_scope);
+	await new Promise((done) => setImmediate(done));
+	t.mock.timers.tick(20000);
+	assert.deepEqual(await read, { prepared: true });
+	assert.equal(count, 3);
 });

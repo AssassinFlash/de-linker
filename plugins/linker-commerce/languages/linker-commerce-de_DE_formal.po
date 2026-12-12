@@ -9342,3 +9342,11 @@ msgstr "Nennen Sie uns die Typbezeichnungen von Wechselrichter und Batterie, die
 
 msgid "Chester John, energy storage advisor at Linker"
 msgstr "Chester John, Berater für Energiespeicher bei Linker"
+
+#: templates/myaccount/auth/form-register.php:158
+msgid "We’re still processing your registration. Please keep this page open."
+msgstr "Ihre Registrierung wird noch bearbeitet. Bitte lassen Sie diese Seite geöffnet."
+
+#: includes/Presentation/LibraryPage.php:431
+msgid "Searching the full library…"
+msgstr "Alle Fragen und Dokumente werden durchsucht…"
