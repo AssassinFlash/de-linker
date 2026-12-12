@@ -18,11 +18,14 @@ final class DraftCountEndpointTest extends IntegrationTestCase {
 	/** A guest near expiry can read only their own row. */
 	public function test_private_read_never_creates_renews_or_migrates_sessions(): void {
 		$cookies = $_COOKIE;
+		$server  = $_SERVER;
 		$this->later(
-			static function () use ( $cookies ): void {
+			static function () use ( $cookies, $server ): void {
 				$_COOKIE = $cookies;
+				$_SERVER = $server;
 			}
 		);
+		$_SERVER['REQUEST_METHOD'] = 'GET';
 		wp_set_current_user( 0 );
 		$cookie = 'wp_woocommerce_session_' . constant( 'COOKIEHASH' );
 		unset( $_COOKIE[ $cookie ], $_COOKIE[ constant( 'LOGGED_IN_COOKIE' ) ] );
