@@ -15,6 +15,7 @@ SYSTEMD="${SYSTEMD#/}"
 MANAGED=(
     "$OPS_DIR/site-alert.py"
     "$OPS_DIR/site-probe.sh"
+    "$OPS_DIR/genie_probe.py"
     "$SYSTEMD/linker-site-probe.service"
     "$SYSTEMD/linker-site-probe.timer"
     "$SYSTEMD/linker-site-alert.service"
@@ -63,6 +64,7 @@ case "$1" in
             echo "Run apply from a separate directory containing the reviewed release files." >&2
             exit 1
         fi
+        install -m 644 "$HERE/genie_probe.py" "$ROOT/$OPS_DIR/genie_probe.py"
         install -m 755 "$HERE/site-probe.sh" "$ROOT/$OPS_DIR/site-probe.sh"
         install -m 644 "$HERE/linker-site-probe.service" "$ROOT/$SYSTEMD/linker-site-probe.service"
         install -m 644 "$HERE/linker-site-probe.timer" "$ROOT/$SYSTEMD/linker-site-probe.timer"

@@ -1,10 +1,11 @@
 [Unit]
-Description=Probe WordPress and the local Engine, Planner worker and Genie services
+Description=Probe WordPress, Engine, Planner, Genie retrieval and the live customer stream
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
+TimeoutStartSec=120s
 ExecStart=/opt/linker-engine/ops/site-probe.sh
 StandardOutput=journal
 StandardError=journal

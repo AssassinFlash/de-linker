@@ -23,6 +23,7 @@ MANAGED = (
     "etc/systemd/system/linker-site-alert.service",
     "etc/systemd/system/linker-site-alert.timer",
     "opt/linker-engine/ops/site-probe.sh",
+    "opt/linker-engine/ops/genie_probe.py",
     "etc/systemd/system/linker-site-probe.service",
     "etc/systemd/system/linker-site-probe.timer",
 )

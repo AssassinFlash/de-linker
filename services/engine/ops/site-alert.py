@@ -85,7 +85,8 @@ SMTP_TIMEOUT_S = 20
 DEFAULT_RECIPIENT = "sales@sunriverinverter.com"
 
 WITNESS_LINES = 8
-BACKENDS = ("Quick Engine", "Planner HTTP/worker", "Genie API")
+GENIE_CHECKS = ("Genie retrieval", "Genie stream")
+BACKENDS = ("Quick Engine", "Planner HTTP/worker", "Genie API", *GENIE_CHECKS)
 
 
 @dataclass(frozen=True)
@@ -154,9 +155,9 @@ def duration(seconds: float) -> str:
 
 
 def parse_reading(line: str) -> Reading | None:
-    """Read complete four-target cycles and the original WordPress-only records."""
+    """Read the six-target probe plus complete four-target and original site-only records."""
     parts = line.split()
-    if len(parts) not in (2, 5) or not all(
+    if len(parts) not in (2, 5, 7) or not all(
         (value.isascii() and value.isdigit()) or value == "200/invalid"
         for value in parts[1:]
     ):
@@ -492,10 +493,10 @@ def advance(
             elif not since:
                 failed = []
                 for sample in reversed(readings):
-                    if not sample.backends or sample.backends[index] == "200":
+                    if len(sample.backends) <= index or sample.backends[index] == "200":
                         break
                     failed.append(sample)
-                if len(failed) >= FAILURES_BEFORE_ALERT:
+                if name in GENIE_CHECKS or len(failed) >= FAILURES_BEFORE_ALERT:
                     first_failure = iso(failed[-1].when)
                     state.backend_outages[name] = first_failure
                     codes = ", ".join(
