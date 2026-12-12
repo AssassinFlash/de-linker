@@ -148,5 +148,55 @@ class BuyerTests(unittest.TestCase):
             self.assertIn("cleared", sent[1][0])
 
 
+class RecoveryTests(unittest.TestCase):
+    def test_unavailable_wordpress_cannot_clear_unchecked_mailbox(self):
+        old = {"inbox_unavailable": [1], "wrong_mailbox": [1], "woo_invalidated": [13]}
+        now = {"wp_unavailable": [1]}
+        self.assertEqual(
+            watch.transition(old, now, watch.checked_delivery(now)), old | now
+        )
+        self.assertEqual(watch.transition(old, {}, watch.checked_delivery({})), {})
+
+    def test_flapping_during_mail_outage_preserves_every_affected_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "state"
+
+            def fail(_t, _b):
+                raise OSError()
+
+            rows = {"woo_invalidated": list(range(4871, 4895))}
+            for i in range(18):
+                with self.assertRaises(OSError):
+                    watch.publish(
+                        p, rows | ({"catalog_de": [1]} if i % 2 else {}), fail
+                    )
+            sent = []
+            watch.publish(p, rows, lambda t, b: sent.append(b))
+            for n in rows["woo_invalidated"]:
+                self.assertIn(str(n), "\n".join(sent))
+            self.assertLessEqual(len(sent), 4)
+
+    def test_only_same_endpoint_restores_a_planner_incident(self):
+        hits = b'POST /planning/products/current HTTP/1.1" 503\nPOST /planning/projects/list HTTP/1.1" 200'
+        failed, ok = watch.planner_paths(hits)
+        self.assertTrue(failed)
+        self.assertTrue(failed.isdisjoint(ok))
+        self.assertEqual(
+            watch.planner_paths(b'POST /planning/products/current HTTP/1.1" 200')[1],
+            failed,
+        )
+
+    def test_failed_selection_cannot_be_cleared_by_unrelated_data(self):
+        prior = {"step_products": [42]}
+        bad = {"products": {"failed": {"at": 42}, "ok": {"at": 30}}}
+        obs, done = watch.stages(bad)
+        self.assertEqual(watch.transition(prior, obs, done), prior)
+        obs, done = watch.stages({"selection": {"ok": {"at": 60}}})
+        self.assertEqual(watch.transition(prior, obs, done), prior)
+        bad["products"]["recovered"] = {"at": 99}
+        obs, done = watch.stages(bad)
+        self.assertEqual(watch.transition(prior, obs, done), {})
+
+
 if __name__ == "__main__":
     unittest.main()

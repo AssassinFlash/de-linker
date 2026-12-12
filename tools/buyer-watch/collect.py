@@ -13,7 +13,7 @@ from email import message_from_bytes, policy
 from pathlib import Path
 
 import tomllib
-from watch import compare, store
+from watch import UI, compare, stages, store
 
 HERE = Path(__file__).resolve().parent
 CONFIG = Path.home() / ".config/de-linker-playbook/config.toml"
@@ -96,10 +96,53 @@ def scan():
     return ids, refs
 
 
+def meter_check():
+    path = HERE / "meter.json"
+    if not path.exists():
+        return {"meter_check_unavailable": [1]}, set()
+    try:
+        data = json.loads(path.read_bytes())
+        if not -90 <= dt.datetime.now(dt.UTC).timestamp() - data["time"] < 5400:
+            raise ValueError("stale")
+        if len(data["result"]) != 2 or any(
+            data["result"][lang] not in ("ok", "mismatch") for lang in ("en", "de")
+        ):
+            raise ValueError("unknown")
+        bad = {
+            "meter_" + lang: [1]
+            for lang in ("en", "de")
+            if data["result"][lang] == "mismatch"
+        }
+        return bad, UI - bad.keys()
+    except (ValueError, OSError, KeyError, TypeError):
+        return {"meter_check_unavailable": [1]}, set()
+
+
+def refresh_meter():
+    path = HERE / "meter.json"
+    if (
+        path.exists()
+        and 0 <= dt.datetime.now(dt.UTC).timestamp() - path.stat().st_mtime < 3300
+    ):
+        return
+    try:
+        subprocess.run(
+            ["/opt/homebrew/opt/node@24/bin/node", str(HERE / "meter.mjs"), "--record"],
+            capture_output=True,
+            check=False,
+            timeout=240,
+        )
+    except (OSError, subprocess.SubprocessError):
+        store(path, {"time": dt.datetime.now(dt.UTC).timestamp(), "result": {}})
+
+
 def run(push):
     checked = {"time": dt.datetime.now(dt.UTC).isoformat()}
+    signals = {}
+    good = set()
     try:
         records = source()
+        signals, good = stages(records["signals"] or {})
         checked.update(woo=len(records["orders"]), landing=len(records["landing"]))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as e:
         issues = {"wp_unavailable": [1]}
@@ -119,10 +162,21 @@ def run(push):
         ) as e:
             issues = {"inbox_unavailable": [1]}
             checked["failure"] = type(e).__name__
+    issues.update(signals)
+    if push:
+        refresh_meter()
+        extra, passed = meter_check()
+        issues.update(extra)
+        good.update(passed)
     checked["issues"] = issues
+    checked["verified"] = sorted(good)
     if push:
         try:
-            ssh("linker-services", RECEIVE, json.dumps(issues).encode())
+            ssh(
+                "linker-services",
+                RECEIVE,
+                json.dumps({"issues": issues, "verified": sorted(good)}).encode(),
+            )
         except (OSError, subprocess.SubprocessError) as e:
             checked["upload_error"] = type(e).__name__
         store(HERE / "last.json", checked)

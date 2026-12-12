@@ -27,11 +27,22 @@ if ( $wpdb->last_error || count( $orders ) > 500 ) {
 	throw new RuntimeException( 'Inquiry window unavailable' );
 }
 $report = array(
+	'signals'       => \Linker\Tools\Planner\BuyerOutcome::recent(),
 	'orders'        => array(),
 	'landing'       => array(),
 	'wrong_mailbox' => 'chester@de-linker.com' !== strtolower( ( new Options() )->notify_to() ),
 );
-foreach ( $orders as $id ) {
+$stopped = array();
+$cursor  = 0;
+do {
+	$page = \Linker\Commerce\Inquiry\Assessment\PendingNotifications::ids( $cursor, 100 );
+	if ( ! is_array( $page ) || count( $page ) + count( $stopped ) > 500 ) {
+		throw new RuntimeException( 'Stopped handoffs unavailable' );
+	}
+	$stopped = array_merge( $stopped, $page );
+	$cursor  = $page ? max( $page ) : $cursor;
+} while ( 100 === count( $page ) );
+foreach ( array_unique( array_merge( $orders, $stopped ) ) as $id ) {
 	$order = wc_get_order( $id );
 	if ( ! $order ) {
 		throw new RuntimeException( 'Order unreadable' );

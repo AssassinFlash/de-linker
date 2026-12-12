@@ -9350,3 +9350,7 @@ msgstr "Ihre Registrierung wird noch bearbeitet. Bitte lassen Sie diese Seite ge
 #: includes/Presentation/LibraryPage.php:431
 msgid "Searching the full library…"
 msgstr "Suche läuft…"
+
+#: includes/Inquiry/Assessment/PendingNotifications.php:95
+msgid "Pending inquiry counts could not be verified."
+msgstr "Die Anzahl der offenen Anfragen konnte nicht überprüft werden."

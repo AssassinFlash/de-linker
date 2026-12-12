@@ -1,6 +1,7 @@
 """Correlate saved buyer requests, receipt evidence and actual service outcomes."""
 
 import datetime as dt
+import hashlib
 import importlib.util
 import json
 import os
@@ -27,8 +28,15 @@ INBOX = {
     "inbox_unavailable",
 }
 RETRIEVAL = {"genie_retrieval", "genie_answer"}
+STEPS = {
+    "step_" + name
+    for name in ("candidate", "products", "inputs", "selection", "revision", "run")
+}
+UI = {"meter_en", "meter_de", "meter_check_unavailable"}
 KINDS = (
-    INBOX
+    STEPS
+    | UI
+    | INBOX
     | RETRIEVAL
     | {
         "collector_stale",
@@ -40,6 +48,13 @@ KINDS = (
     }
 )
 GUIDE = {
+    **{
+        stage: "Selection did not finish this step. Review anonymous planner events and retry that operation."
+        for stage in STEPS
+    },
+    "meter_en": "The live English estimator did not preserve a known import or attached demand.",
+    "meter_de": "The live German estimator did not preserve a known import or attached demand.",
+    "meter_check_unavailable": "Could not complete the independent browser check of the live meter templates.",
     "woo_missing": "Team mail absent from the expected inbox. Verify the Woo inquiry and mail queue.",
     "woo_not_started": "No team notification was recorded. Inspect the request before any resend.",
     "woo_invalidated": "Notification stopped before delivery. Review the source and staff disposition.",
@@ -135,6 +150,49 @@ def retrieval_ok(path, after):
         )
 
 
+def checked_delivery(delivery):
+    if "wp_unavailable" in delivery:
+        return {"wp_unavailable"}
+    if "inbox_unavailable" in delivery:
+        return {"inbox_unavailable", "wp_unavailable"}
+    if "wrong_mailbox" in delivery:
+        return {"wp_unavailable", "wrong_mailbox"}
+    return INBOX
+
+
+def stages(signals):
+    failed = {}
+    checked = set()
+    for name, row in signals.items():
+        key = "step_" + name
+        if key not in STEPS:
+            raise ValueError("invalid planner event")
+        stamp = row.get("failed", {}).get("at", 0)
+        passed = max(
+            row.get(outcome, {}).get("at", 0) for outcome in ("ok", "recovered")
+        )
+        if stamp > passed:
+            failed[key] = [stamp]
+        elif passed:
+            checked.add(key)
+    return failed, checked
+
+
+def planner_paths(log):
+    # The same path must succeed. Health checks and unrelated writes cannot resolve an error.
+    failed = set()
+    passed = set()
+    for path, code in re.findall(
+        rb'POST ([^\s?"]+)(?:\?[^\s"]+)? HTTP/[\d.]+" ([1-5]\d\d)', log
+    ):
+        ident = int.from_bytes(hashlib.sha256(path).digest()[:7], "big") or 1
+        if code.startswith(b"5"):
+            failed.add(ident)
+        elif code.startswith(b"2"):
+            passed.add(ident)
+    return failed, passed - failed
+
+
 def transition(prior, observed, checked):
     return validate(
         {**{k: v for k, v in prior.items() if k not in checked}, **observed}
@@ -168,14 +226,30 @@ def publish(path, active, send):
     cleared = sorted(set(old) - set(active))
     pending = state["queue"]
     if added or cleared:
-        pending.append(
-            {
-                "added": added,
-                "cleared": cleared,
-                "date": dt.datetime.now(dt.UTC).isoformat(),
-            }
-        )
-    state = {"active": active, "queue": pending[-12:]}
+        # Coalesce unsent transitions instead of dropping old active requests.
+        # Keep a notice of a failure even if the transport returns after it cleared.
+        first = next((n for n in pending if n["added"]), None)
+        timestamp = dt.datetime.now(dt.UTC).isoformat()
+        outstanding = dict(first["added"] if first else {})
+        outstanding.update(added)
+        outstanding.update({k: v for k, v in active.items() if k in outstanding})
+        recovered = (
+            set(cleared) | {k for n in pending for k in n["cleared"]}
+        ) - active.keys()
+        pending = []
+        if outstanding:
+            pending.append(
+                {
+                    "added": outstanding,
+                    "cleared": [],
+                    "date": first["date"] if first else timestamp,
+                }
+            )
+        if recovered:
+            pending.append(
+                {"added": {}, "cleared": sorted(recovered), "date": timestamp}
+            )
+    state = {"active": active, "queue": pending}
     store(path, state)
     while state["queue"]:
         notice = state["queue"][0]
@@ -183,7 +257,7 @@ def publish(path, active, send):
         for key, values in validate(notice["added"]).items():
             lines.append(f"{key}   {GUIDE[key]}")
             if key.startswith(("woo_", "landing_", "genie_")):
-                lines.append("Records  " + ", ".join(map(str, values[-12:])))
+                lines.append("Records  " + ", ".join(map(str, values)))
         if notice["cleared"]:
             lines.append(
                 "No longer detected in the current checks  "
@@ -247,17 +321,16 @@ def service(now):
         snapshot = json.loads((STATE / "delivery.json").read_bytes())
         if not -90 <= now.timestamp() - snapshot["time"] <= 3600:
             raise ValueError("outdated")
-        delivery = validate(snapshot["issues"], INBOX)
+        delivery = validate(snapshot["issues"], INBOX | STEPS | UI)
+        good = set(snapshot["verified"])
+        if not good <= STEPS | UI:
+            raise ValueError("invalid status")
     except (OSError, KeyError, ValueError, TypeError):
         observed["collector_stale"] = [1]
     else:
-        checked.update(
-            {"collector_stale", "wp_unavailable", "inbox_unavailable", "wrong_mailbox"}
-        )
-        if not (
-            {"wp_unavailable", "inbox_unavailable", "wrong_mailbox"} & delivery.keys()
-        ):
-            checked.update(INBOX)
+        checked.add("collector_stale")
+        checked.update(checked_delivery(delivery))
+        checked.update(good)
         observed.update(delivery)
     try:
         recent = turns(TURNS, now)
@@ -308,14 +381,13 @@ def service(now):
             check=True,
         )
         checked.add("planner_logs_unavailable")
-        replies = re.findall(
-            rb'(?:POST|GET) [^\r\n]*?HTTP/[\d.]+" ([1-5]\d\d)', proc.stdout
-        )
-        if any(code.startswith(b"5") for code in replies):
-            observed["planner_gateway"] = [1]
-        elif re.search(rb'POST [^\r\n]*?HTTP/[\d.]+" 200', proc.stdout):
+        failed, passed = planner_paths(proc.stdout)
+        active_paths = failed | (set(prior.get("planner_gateway", [])) - passed)
+        if active_paths:
+            observed["planner_gateway"] = sorted(active_paths)
+        elif passed:
             checked.add("planner_gateway")
-        planner_count = len(replies)
+        planner_count = len(failed | passed)
     except (OSError, subprocess.SubprocessError):
         observed["planner_logs_unavailable"] = [1]
         planner_count = None
@@ -336,10 +408,24 @@ def service(now):
 def receive(raw):
     if len(raw) > 65536:
         raise ValueError("oversize observation")
-    result = validate(json.loads(raw), INBOX)
+    data = json.loads(raw)
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"issues", "verified"}
+        or not isinstance(data["verified"], list)
+    ):
+        raise ValueError("invalid status")
+    result = validate(data["issues"], INBOX | STEPS | UI)
+    verified = set(data["verified"])
+    if not verified <= STEPS | UI or verified & result.keys():
+        raise ValueError("invalid verification")
     store(
         STATE / "delivery.json",
-        {"time": dt.datetime.now(dt.UTC).timestamp(), "issues": result},
+        {
+            "time": dt.datetime.now(dt.UTC).timestamp(),
+            "issues": result,
+            "verified": sorted(verified),
+        },
     )
 
 
