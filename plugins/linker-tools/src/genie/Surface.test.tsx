@@ -131,3 +131,56 @@ it( 'accepts the cold question, keeps first-turn tools on disconnect, and retrie
 	);
 	expect( localStorage.length + sessionStorage.length ).toBe( 0 );
 } );
+
+it( 'restores the submitted handoff on its own tool call instead of asking again', async () => {
+	const fetcher = vi.fn< typeof fetch >().mockResolvedValueOnce(
+		Response.json( {
+			...auth,
+			contacts: [
+				{
+					tool_call_id: 'contact-1',
+					order_number: 'L-241',
+					email: 'buyer@example.test',
+				},
+			],
+			messages: [
+				{
+					role: 'user',
+					id: 'u',
+					parts: [ { type: 'text', text: 'Speak to a person' } ],
+				},
+				{
+					role: 'assistant',
+					id: 'a',
+					parts: [
+						{
+							type: 'tool-open_b2b_handoff_or_draft_inquiry',
+							state: 'output-available',
+							input: {},
+							output: { kind: 'handoff', summary: 'SAJ' },
+							toolCallId: 'contact-1',
+						},
+					],
+				},
+			],
+		} )
+	);
+	vi.stubGlobal( 'fetch', fetcher );
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		}
+	);
+	render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( '' );
+	expect( await screen.findByText( /L-241/ ) ).toHaveTextContent(
+		'buyer@example.test'
+	);
+	expect( screen.queryByRole( 'checkbox' ) ).toBeNull();
+	expect( fetcher ).toHaveBeenCalledTimes( 1 );
+} );

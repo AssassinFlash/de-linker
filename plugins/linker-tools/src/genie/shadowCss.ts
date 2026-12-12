@@ -28,7 +28,7 @@ button, input { font-family: inherit; }
 @media (max-width: 680px) { .g-head { flex-wrap: wrap; padding: 12px 14px; } .g-head-id { flex: 1 1 100%; } .g-head-btns { flex-wrap: wrap; flex-shrink: 1; min-width: 0; } }
 .g-head-id { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .g-head-dot { width: 9px; height: 9px; border-radius: 9999px; background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.2); flex-shrink: 0; }
-.g-head-title { font-size: 13.5px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-head-title { font-size: 13.5px; font-weight: 700; color: #ffffff; line-height:1.25; }
 .g-head-sub { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .g-head-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .g-hbtn { border-radius: 9999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08); color: #ffffff; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }

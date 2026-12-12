@@ -186,6 +186,7 @@ function failureText( failure: InquiryFailure, pageUrl: string ): string {
 
 export interface InquiryCardProps {
 	conversation?: number;
+	toolCallId?: string;
 	inquiryUrl: string;
 	nonce: string;
 	locale: Locale;
@@ -198,6 +199,7 @@ export interface InquiryCardProps {
 }
 
 export function InquiryCard( {
+	toolCallId,
 	conversation,
 	inquiryUrl,
 	nonce,
@@ -299,6 +301,7 @@ export function InquiryCard( {
 			nonce,
 			{
 				source: state.source,
+				toolCallId,
 				...( account
 					? {}
 					: {
@@ -345,7 +348,10 @@ export function InquiryCard( {
 				locale,
 				fetcher
 			);
-			if ( again ) {
+			if (
+				again &&
+				( ! conversation || conversation === again.conversation )
+			) {
 				setState( again );
 				if ( again.sent ) {
 					setSent( again.sent );

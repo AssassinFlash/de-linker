@@ -474,6 +474,7 @@ function Thread( {
 					config,
 					auth,
 					busy,
+					draft,
 					ask: send,
 					add,
 					current: capability.current,

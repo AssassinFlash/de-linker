@@ -3,6 +3,7 @@ import { MarkdownTextPrimitive } from '@assistant-ui/react-markdown';
 import {
 	createContext,
 	useContext,
+	useEffect,
 	useState,
 	useId,
 	type ReactNode,
@@ -16,6 +17,7 @@ import { post, siteLink, type Session } from './transport';
 interface Actions {
 	config: GenieConfig;
 	auth: Session;
+	draft: Session[ 'draft' ];
 	current: () => Promise< Session >;
 	busy: boolean;
 	ask: ( value: string ) => void;
@@ -138,11 +140,13 @@ function DraftButton( {
 	call: string;
 	productId?: number;
 } ) {
-	const { add, busy } = useActions();
+	const { add, busy, draft } = useActions();
 	const [ state, setState ] = useState<
 		'ready' | 'added' | 'adding' | 'error'
 	>( 'ready' );
-	const done = state === 'added';
+	const done =
+		state === 'added' ||
+		draft.some( ( item ) => item.product_id === productId );
 	return (
 		<>
 			<button
@@ -429,14 +433,17 @@ const PartsCard = makeAssistantToolUI<
 		) : null,
 } );
 
-function HandoffCard( { summary }: { summary: string } ) {
+function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 	const { config, auth, current, busy } = useActions();
+	const existing = auth.contacts?.find(
+		( record ) => record.tool_call_id === call
+	);
 	const [ started ] = useState( () => Math.floor( Date.now() / 1000 ) );
 	const [ state, setState ] = useState<
 		'ready' | 'sending' | 'error' | 'later' | 'sent'
-	>( 'ready' );
-	const [ email, setEmail ] = useState( auth.email || '' );
-	const [ receipt, setReceipt ] = useState( '' );
+	>( existing ? 'sent' : 'ready' );
+	const [ email, setEmail ] = useState( existing?.email || auth.email || '' );
+	const [ receipt, setReceipt ] = useState( existing?.order_number || '' );
 	const [ consent, setConsent ] = useState( false );
 	const consentId = useId();
 	const widget = useTransferWidget(
@@ -499,6 +506,7 @@ function HandoffCard( { summary }: { summary: string } ) {
 									started_at: started,
 									page_url:
 										location.origin + location.pathname,
+									tool_call_id: call,
 									project_brief: summary,
 								},
 								{ 'X-Linker-Chat-Cap': cap }
@@ -594,9 +602,41 @@ function HandoffCard( { summary }: { summary: string } ) {
 	);
 }
 
-function Transfer( { kind, summary }: { kind: string; summary: string } ) {
+function Transfer( {
+	kind,
+	summary,
+	call,
+}: {
+	kind: string;
+	summary: string;
+	call: string;
+} ) {
 	const { auth, config, busy } = useActions();
+	// The native inquiry preview must read the revision committed at stream finish.
+	const [ ready, setReady ] = useState( ! busy );
+	useEffect( () => {
+		if ( ! busy ) {
+			setReady( true );
+		}
+	}, [ busy ] );
+	if ( ! ready ) {
+		return null;
+	}
 	if ( kind === 'inquiry' ) {
+		const existing = auth.inquiries?.find(
+			( record ) => record.tool_call_id === call
+		);
+		if ( existing ) {
+			return (
+				<section className="g-ai-card linker-genie-inquiry--sent">
+					{ __(
+						'Your inquiry is with the Linker team',
+						'linker-tools'
+					) }{ ' ' }
+					#{ existing.order_number } · { existing.email }
+				</section>
+			);
+		}
 		return (
 			<fieldset className="g-transfer" disabled={ busy }>
 				<InquiryCard
@@ -605,11 +645,12 @@ function Transfer( { kind, summary }: { kind: string; summary: string } ) {
 					page={ config.page }
 					locale={ config.locale }
 					conversation={ auth.conversation_id }
+					toolCallId={ call }
 				/>
 			</fieldset>
 		);
 	}
-	return <HandoffCard summary={ summary } />;
+	return <HandoffCard call={ call } summary={ summary } />;
 }
 const TransferUI = makeAssistantToolUI<
 	unknown,
@@ -617,10 +658,14 @@ const TransferUI = makeAssistantToolUI<
 >( {
 	toolName: 'open_b2b_handoff_or_draft_inquiry',
 	display: 'standalone',
-	render: ( { result } ) =>
+	render: ( { result, toolCallId } ) =>
 		result?.kind ? (
 			<>
-				<Transfer kind={ result.kind } summary={ result.summary } />
+				<Transfer
+					call={ toolCallId }
+					kind={ result.kind }
+					summary={ result.summary }
+				/>
 				<Options items={ result.follow_ups } />
 			</>
 		) : null,

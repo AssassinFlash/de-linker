@@ -4,7 +4,14 @@ import type { Locale } from './types';
 import type { PageContext } from './api/turn';
 import { genieFetch } from './api/restFetch';
 
+interface Receipt {
+	tool_call_id: string;
+	order_number: string;
+	email: string;
+}
 export interface Session {
+	contacts?: Receipt[];
+	inquiries?: Receipt[];
 	cap: string;
 	expires_at: number;
 	stream_url: string;
