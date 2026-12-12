@@ -211,11 +211,15 @@ for (const lang of ['en', 'de'] as const) {
 		await reject.click();
 		await expect(dock).toBeVisible();
 		await dock.click();
-		await expect(page.locator('.linker-genie-app__composer')).toBeVisible();
+		await expect(page.locator('.g-shell--dock .g-comp-in')).toBeVisible();
 		await page.keyboard.press('Escape');
-		await expect(page.locator('.linker-genie-panel')).toBeHidden();
+		await expect(page.locator('.g-shell--dock')).toBeHidden();
 		await revisit.click();
 		await expect(page.locator('#ckyPreferenceCenter')).toBeVisible();
+		// An open consent modal owns focus. Restore the launcher on dismissal.
+		await expect(dock).toBeHidden();
+		await page.locator('[data-cky-tag="detail-reject-button"]').click();
+		await expect(page.locator('#ckyPreferenceCenter')).toBeHidden();
 		await expect(dock).toBeVisible();
 	});
 }

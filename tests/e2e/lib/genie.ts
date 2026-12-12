@@ -3,6 +3,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 
 import { seedConsentCookies } from './consent';
+import { observeChat } from './chatStream';
 import { instance } from './instance';
 
 interface Product {
@@ -30,6 +31,7 @@ export interface Turn {
 }
 
 export async function sendDockTurn(page: Page): Promise<Turn> {
+	const readStream = await observeChat(page);
 	const [reply] = await Promise.all([
 		page.waitForResponse(
 			(response) =>
@@ -44,7 +46,7 @@ export async function sendDockTurn(page: Page): Promise<Turn> {
 	expect(reply.headers()['content-type']).toContain('text/event-stream');
 	const body = reply.request().postDataJSON();
 	expect(reply.request().headers()['x-linker-chat-cap']).toBeTruthy();
-	const stream = await reply.text();
+	const stream = await readStream();
 	const result = parseStream(stream);
 	await expect(page.locator('.g-turn-ai').last()).toBeVisible();
 	expect(body.messages.at(-1).role).toBe('user');

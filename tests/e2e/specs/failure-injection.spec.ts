@@ -156,44 +156,21 @@ for (const lang of ['en', 'de'] as const) {
 				page.locator('button[name="update_cart"]')
 			).toBeDisabled();
 			await page.goto(base + (lang === 'de' ? '/de/genie/' : '/genie/'));
-			const handoff = {
-				type: 'handoff',
-				summary:
-					lang === 'de'
-						? 'Ihre Anfrage konnte gerade nicht beantwortet werden.'
-						: 'I could not answer this time.',
-			};
-			const stream =
-				'event: meta\ndata: ' +
-				JSON.stringify({
-					grounded: false,
-					fallback: true,
-					attempts: 1,
-					failures: ['model unavailable'],
-					language: lang,
-				}) +
-				'\n\nevent: block\ndata: ' +
-				JSON.stringify(handoff) +
-				'\n\nevent: done\ndata: {"ok":true}\n\n';
 			await page.route(
-				'**/wp-json/linker-ai/v1/genie/turn/start',
-				(route) => route.fulfill({ json: { stream } }),
+				'**/wp-json/linker/v1/genie/chat',
+				(route) => route.abort(),
 				{ times: 1 }
 			);
 			await page
-				.locator('#linker-genie-input:visible')
+				.locator('.g-comp-in')
 				.fill(
 					lang === 'de'
 						? 'Ich möchte eine Anfrage senden.'
 						: 'Please send an inquiry.'
 				);
-			await page.locator('.linker-genie-app__send:visible').click();
-			const link = page
-				.locator('.linker-genie-app__prompt:visible')
-				.filter({
-					hasText:
-						lang === 'de' ? 'Anfrage senden' : 'Send an inquiry',
-				});
+			await page.locator('.g-comp-btn').click();
+			const link = page.locator('.g-fault a.g-link');
+			await expect(link).toBeVisible();
 			await link.click();
 			const form = page.locator('form.linker-inquiry-form');
 			await expect(form).toBeVisible();
