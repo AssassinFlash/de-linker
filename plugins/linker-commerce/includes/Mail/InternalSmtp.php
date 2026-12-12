@@ -50,7 +50,7 @@ final class InternalSmtp {
 	 */
 	public function authenticated(): bool {
 		$config = $this->configuration();
-		return null !== $config && $this->options->notify_sender()->email === $config['user'];
+		return null !== $config && $this->options->notify_sender()->email === $config->user;
 	}
 
 	/**
@@ -82,19 +82,11 @@ final class InternalSmtp {
 		if ( null === $config ) {
 			return false;
 		}
-		if ( $mailer->From !== $config['user'] || $this->options->notify_sender()->email !== $config['user'] ) {
+		if ( $mailer->From !== $config->user || $this->options->notify_sender()->email !== $config->user ) {
 			$this->failure_reason = SmtpOutcome::IDENTITY_MISMATCH;
 			throw new Exception( esc_html( self::FAILURE_MESSAGE ) );
 		}
-		$mailer->isSMTP();
-		$mailer->Host        = $config['host'];
-		$mailer->Port        = $config['port'];
-		$mailer->SMTPAuth    = true;
-		$mailer->Username    = $config['user'];
-		$mailer->Password    = $config['password'];
-		$mailer->Sender      = $config['user'];
-		$mailer->SMTPSecure  = $config['secure'];
-		$mailer->SMTPAutoTLS = '' !== $config['secure'];
+		$config->apply( $mailer );
 		return true;
 	}
 
@@ -120,59 +112,8 @@ final class InternalSmtp {
 		$mailer->ErrorInfo     = '';
 	}
 
-	/**
-	 * Reads literal KEY=VALUE lines without interpolation or INI comment rules.
-	 *
-	 * @return array{host: string, port: int, user: string, password: string, secure: string}|null
-	 */
-	private function configuration(): ?array {
-		$path = '' !== $this->path ? $this->path : PrivateConfigDirectory::path( 'sunriver-smtp.env' );
-		if ( '' === $path || ! is_readable( $path ) ) {
-			return null;
-		}
-		$bytes = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- private config file outside the website.
-		if ( false === $bytes ) {
-			return null;
-		}
-		$env = array();
-		foreach ( explode( "\n", $bytes ) as $line ) {
-			$line = trim( $line );
-			if ( '' === $line || str_starts_with( $line, '#' ) || ! str_contains( $line, '=' ) ) {
-				continue;
-			}
-			list( $key, $value ) = explode( '=', $line, 2 );
-			$key                 = trim( $key );
-			$value               = trim( $value );
-			if ( ( str_starts_with( $value, "'" ) && str_ends_with( $value, "'" ) ) || ( str_starts_with( $value, '"' ) && str_ends_with( $value, '"' ) ) ) {
-				$value = substr( $value, 1, -1 );
-			}
-			$env[ $key ] = $value;
-		}
-		foreach ( array( 'LINKER_SMTP_HOST', 'LINKER_SMTP_PORT', 'LINKER_SMTP_USER', 'LINKER_SMTP_PASS' ) as $key ) {
-			if ( ! isset( $env[ $key ] ) || '' === trim( $env[ $key ] ) ) {
-				return null;
-			}
-		}
-		$port = filter_var( $env['LINKER_SMTP_PORT'], FILTER_VALIDATE_INT );
-		// TCP port bounds (IANA); SMTP encryption follows PHPMailer's 465/587 conventions.
-		if ( false === $port || $port < 1 || $port > 65535 ) {
-			return null;
-		}
-		// PHPMailer accepts host lists and URI prefixes; this file names one host (#297).
-		if ( 1 !== preg_match( '/^[a-zA-Z0-9.-]+$/D', $env['LINKER_SMTP_HOST'] ) ) {
-			return null;
-		}
-		// PHPMailer's encryption names: implicit TLS on 465, STARTTLS otherwise.
-		$secure = $env['LINKER_SMTP_SECURE'] ?? ( 465 === $port ? 'ssl' : 'tls' );
-		if ( ! in_array( $secure, array( '', 'ssl', 'tls' ), true ) ) {
-			return null;
-		}
-		return array(
-			'host'     => $env['LINKER_SMTP_HOST'],
-			'port'     => $port,
-			'user'     => $env['LINKER_SMTP_USER'],
-			'password' => $env['LINKER_SMTP_PASS'],
-			'secure'   => $secure,
-		);
+	/** Read the internal sender settings only. */
+	private function configuration(): ?SmtpProfile {
+		return SmtpProfile::read( '' !== $this->path ? $this->path : PrivateConfigDirectory::path( 'sunriver-smtp.env' ) );
 	}
 }
