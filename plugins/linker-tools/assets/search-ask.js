@@ -57,11 +57,31 @@
 		);
 	}
 
+	// On phones the catalogue has its own action row. Let its ordinary
+	// launcher handle an empty search, and submit a real question only once.
+	const mobile = document.querySelector(
+		'.product-mobile-actions .linker-genie-chip[data-page-type="category"]'
+	);
+	const desktop = document.querySelector(
+		'.wb-acts .linker-genie-chip[data-page-type="category"]'
+	);
+
 	function updateChip() {
+		const question = isQuestion( input.value );
 		if ( chip ) {
-			chip.hidden = ! isQuestion( input.value );
+			chip.hidden = ! question;
+			if ( desktop ) {
+				desktop.hidden = question;
+			}
 		}
+		mobile?.toggleAttribute( 'data-linker-ask-genie', question );
 	}
+
+	mobile?.addEventListener( 'click', function () {
+		if ( mobile.hasAttribute( 'data-linker-ask-genie' ) ) {
+			askGenie( input.value.trim() );
+		}
+	} );
 
 	input.addEventListener( 'input', updateChip );
 	updateChip();

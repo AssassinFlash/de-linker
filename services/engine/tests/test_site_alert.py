@@ -628,3 +628,16 @@ def test_dry_run_reports_each_endpoint_and_named_incidents_without_sending(
     )
     assert any("Planner HTTP/worker recovered" in line for line in emitted)
     assert "active backend incidents: none" in emitted[-1]
+
+
+def test_genie_retrieval_and_stream_failures_alert_immediately_once_across_upgrade(
+    alert: ModuleType, tmp_path: Path
+) -> None:
+    log = ["200 200 200 200", "200 200 200 200 200/invalid 503"]
+    _, delivery, _ = run_alert(alert, tmp_path, record(log))
+    assert len(delivery.sent) == 2
+    assert any("Genie retrieval" in subject for subject, _ in delivery.sent)
+    assert any("Genie stream" in subject for subject, _ in delivery.sent)
+    assert not run_alert(alert, tmp_path, record(log))[1].sent
+    healthy = [*log, "200 200 200 200 200 200"]
+    assert len(run_alert(alert, tmp_path, record(healthy))[1].sent) == 2

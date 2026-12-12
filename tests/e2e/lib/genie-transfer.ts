@@ -16,6 +16,7 @@ import {
 import { seedConsentCookies } from './consent';
 import { since } from './mail';
 import { waitForTurnstile } from './turnstile';
+import { sendDockTurn } from './genie';
 
 export type Role = 'guest' | 'approved' | 'pending';
 export type Transfer = 'contact' | 'inquiry';
@@ -64,6 +65,16 @@ export const test = base.extend<{ customer: Customer }, { officialKeys: void }>(
 			const read = (): Record[] =>
 				JSON.parse(fixture('read', String([...turns][0] ?? 0)));
 			page.on('response', async (response) => {
+				if (
+					response.ok() &&
+					new URL(response.url()).pathname.endsWith(
+						'/genie/session-cap'
+					)
+				) {
+					const result = await response.json().catch(() => ({}));
+					if (result.conversation_id)
+						turns.add(result.conversation_id);
+				}
 				if (
 					response.ok() &&
 					response.request().method() === 'GET' &&
@@ -116,22 +127,20 @@ export const test = base.extend<{ customer: Customer }, { officialKeys: void }>(
 );
 
 export async function ask(page: Page, question: string): Promise<void> {
-	const answers = page.locator('.linker-genie-app__votes');
+	const answers = page.locator('.g-turn-ai');
 	const before = await answers.count();
-	await page.locator('#linker-genie-input:visible').fill(question);
-	const incoming = page.waitForResponse(
-		(r) =>
-			r.url().includes('/genie/turn') && r.request().method() === 'POST',
-		{ timeout: 120_000 }
+	await page.locator('.g-comp-in').fill(question);
+	await sendDockTurn(page);
+	await expect(answers).toHaveCount(before + 1);
+}
+
+function endpoint(action: Transfer) {
+	return action === 'contact' ? 'handoff' : 'inquiry';
+}
+function submit(card: Locator, action: Transfer) {
+	return card.locator(
+		action === 'contact' ? '.g-handoff-sub' : '.linker-genie-inquiry__send'
 	);
-	await page.locator('.linker-genie-app__send:visible').click();
-	const response = await incoming;
-	const result = await response.json();
-	expect(
-		response.ok(),
-		'Genie turn: ' + response.status() + ' ' + (result.code ?? '')
-	).toBe(true);
-	await expect(answers).toHaveCount(before + 1, { timeout: 120_000 });
 }
 
 /** Give the local HTTP workers their configured interval to reload wp-config.php. */
@@ -155,10 +164,10 @@ export async function rejected(
 		const [response] = await Promise.all([
 			page.waitForResponse(
 				(r) =>
-					r.url().includes(`/genie/${action}`) &&
+					r.url().includes(`/genie/${endpoint(action)}`) &&
 					r.request().method() === 'POST'
 			),
-			card.locator(`.linker-genie-${action}__send`).click(),
+			submit(card, action).click(),
 		]);
 		expect(response.status()).toBe(400);
 		expect((await response.json()).code).toBe('linker_admission_proof');
@@ -179,9 +188,9 @@ export async function loseAcknowledgement(
 	card: Locator,
 	action: Transfer
 ): Promise<void> {
-	const endpoint = new RegExp(`/genie/${action}(?:\\?|$)`);
+	const routePattern = new RegExp(`/genie/${endpoint(action)}(?:\\?|$)`);
 	await page.route(
-		endpoint,
+		routePattern,
 		async (route) => {
 			const saved = await route.fetch();
 			expect(
@@ -192,6 +201,6 @@ export async function loseAcknowledgement(
 		},
 		{ times: 1 }
 	);
-	await card.locator(`.linker-genie-${action}__send`).click();
+	await submit(card, action).click();
 	await expect(card.getByRole('alert')).toBeVisible();
 }

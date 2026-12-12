@@ -4,6 +4,7 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { observeChat } from '../lib/chatStream';
 import { instance } from '../lib/instance';
 
 const retiredPanel = /Trina|TSM[-_ ]?(?:45|46)0NEG|Vertex[- ]S\+/i;
@@ -143,49 +144,34 @@ for (const locale of ['en', 'de'] as const) {
 							.click();
 					}
 					const input = page.locator(
-						entry === 'home'
-							? '.hero-prompt'
-							: '#linker-genie-input'
+						entry === 'home' ? '.hero-prompt' : '.g-comp-in'
 					);
 					await expect(input).toBeEnabled();
 					await input.fill(question);
+					const readStream = await observeChat(page);
 					const response = page.waitForResponse(
-						async (reply) => {
-							const url = new URL(reply.url());
-							const path =
-								url.searchParams.get('rest_route') ??
-								url.pathname;
-							if (
-								reply.request().method() !== 'GET' ||
-								!/\/genie\/turn\/[a-f0-9-]{36}$/.test(path)
-							)
-								return false;
-							return (
-								!reply.ok() ||
-								(await reply.json()).status !== 'running'
-							);
-						},
-						{ timeout: 100_000 }
+						(r) =>
+							r.request().method() === 'POST' &&
+							new URL(r.url()).pathname.endsWith('/genie/chat'),
+						{ timeout: 100000 }
 					);
 					await input.press('Enter');
 					const received = await response;
 					expect(received.ok()).toBeTruthy();
-					const body = await received.json();
-					expect(body.status).toBe('completed');
-					const { stream } = body;
-					const meta = /^event: meta\r?\ndata: ([^\n]+)/m.exec(
-						stream
+					expect(received.request().postDataJSON().locale).toBe(
+						locale
 					);
-					if (!meta?.[1])
-						throw new Error('Missing Genie turn metadata');
-					expect(JSON.parse(meta[1])).toMatchObject({
-						grounded: true,
-						fallback: false,
-						language: locale,
-					});
-					const answer = page
-						.locator('.linker-genie-reply:visible')
-						.last();
+					expect(
+						received.headers()['x-vercel-ai-ui-message-stream']
+					).toBe('v1');
+					const stream = await readStream();
+					expect(stream).toMatch(/"type":\s*"finish"/);
+					expect(stream).toMatch(/"turn_id":\s*[1-9]\d*/);
+					expect(stream).toContain('data: [DONE]');
+					expect(stream).not.toMatch(
+						/"type":\s*"(?:error|abort|tool-output-error)"/
+					);
+					const answer = page.locator('.g-turn-ai:visible').last();
 					await expect(answer).toContainText(
 						german
 							? /nicht|keine/i

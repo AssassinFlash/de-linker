@@ -2,21 +2,10 @@
 /**
  * The thread of one conversation, kept on the conversation post.
  *
- * A reload must not throw the conversation away (docs/specs/13-genie.md, the
- * message-reload row of #16): the customer opens Genie from a category page,
- * follows a link to a product and opens it again, and the thread they built
- * is still there. The store is the site's own: the `linker_conversation`
- * post the cookie or the signed-in user already identifies
- * (Conversations), and two pieces of its meta — the messages the browser
- * sent with the answered turn, and that turn's SSE stream, exactly as the
- * service wrote it. Two turns in flight at once used to each write that
- * whole snapshot, so the later write erased the earlier turn (#373). The
- * commit now keeps both: a snapshot that already contains the stored
- * history is written from that history, and a stale snapshot appends only
- * its new user turn. Assistant text is compared with whitespace folded,
- * so a client that rendered the same answer differently still lines up.
- * The stream is stored raw so the shell parses it with the same reader it
- * uses for a live turn; nothing here re-implements what an answer's text is.
+ * The signed browser cookie or account resolves one private conversation post.
+ * Streaming callbacks append a verified UI message pair under its commit lock.
+ * Persisted cards stay attached to that answer. Legacy synchronous turns retain
+ * their original SSE and snapshot merge rules during a rolling release.
  *
  * @package Linker\Tools
  */
@@ -27,16 +16,18 @@ namespace Linker\Tools\Genie;
 
 /**
  * Reads and writes the thread meta of a conversation post.
+ *
+ * @phpstan-type StoredMessage array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>, id?:string, parts?:list<array<string,mixed>>,revision?:string,turnId?:int}
  */
 class Thread {
 
 	/**
-	 * Meta key: the messages of the last answered turn.
+	 * Meta key: committed messages including complete UI tool parts.
 	 */
 	public const MESSAGES = 'linker_genie_thread';
 
 	/**
-	 * Meta key: the last answered turn's SSE stream.
+	 * Meta key: the last synchronous legacy turn's SSE stream.
 	 */
 	public const STREAM = 'linker_genie_turn';
 
@@ -121,6 +112,92 @@ class Thread {
 	}
 
 	/**
+	 * Append only a service-verified pair. A race appends in lock order. A retried
+	 * callback cannot duplicate a turn, replace it or append the same reading.
+	 *
+	 * @param int                       $conversation Owned post.
+	 * @param array<string,mixed>       $user Current user message.
+	 * @param array<string,mixed>       $assistant Completed assistant message.
+	 * @param string                    $revision Current Woo generation.
+	 * @param list<array<string,mixed>> $readings Newly extracted text only.
+	 * @param int                       $turn Service log ID.
+	 */
+	public function append( int $conversation, array $user, array $assistant, string $revision, array $readings = array(), int $turn = 0 ): bool {
+		$question = ChatMessages::stored( $user, 'user', $revision );
+		$answer   = ChatMessages::stored( $assistant, 'assistant', $revision );
+		if ( $conversation < 1 || '' === $revision || null === $question || null === $answer || $question['id'] === $answer['id'] || ! $this->lock( $conversation, 3 ) ) {
+			return false;
+		}
+		if ( $turn > 0 ) {
+			$answer['turnId'] = $turn;
+		}
+		try {
+			wp_cache_delete( $conversation, 'post_meta' );
+			$stored  = $this->read( $conversation );
+			$history = self::history( $stored['messages'], $stored['stream'] );
+			foreach ( $history as $index => $message ) {
+				if ( ( $message['id'] ?? null ) === $question['id'] ) {
+					return self::completion_digest( array_slice( $history, $index, 2 ), '' ) === self::completion_digest( array( $question, $answer ), '' );
+				}
+				if ( ( $message['id'] ?? null ) === $answer['id'] ) {
+					return false;
+				}
+			}
+			if ( true !== $this->owns( $conversation ) ) {
+				return false;
+			}
+			$history[] = $question;
+			$history[] = $answer;
+			return $this->write( $conversation, self::cap( $history ), '', $readings, '', '' );
+		} catch ( \Throwable $failure ) {
+			return false;
+		} finally {
+			$this->unlock( $conversation );
+		}
+	}
+
+	/**
+	 * Browser and service read the same canonical messages, with live authorization.
+	 *
+	 * @param int    $conversation Already authorized conversation.
+	 * @param string $revision Current Woo generation.
+	 * @param string $locale Browser language or empty for service history.
+	 * @return list<array<string,mixed>>
+	 */
+	public function ui_messages( int $conversation, string $revision, string $locale = '' ): array {
+		$stored = $this->read( $conversation );
+		return ChatMessages::view( self::history( $stored['messages'], $stored['stream'] ), $revision, $locale );
+	}
+
+	/**
+	 * Resolve a uniquely identifiable offer in current authorized history.
+	 *
+	 * @param int    $conversation Owned conversation.
+	 * @param string $tool Tool call ID.
+	 * @param int    $product Product ID, or zero for a whole parts list.
+	 * @param string $revision Current Woo generation.
+	 * @return list<array{product_id:int,quantity:int}>
+	 */
+	public function draft_items( int $conversation, string $tool, int $product, string $revision ): array {
+		$found = null;
+		foreach ( $this->read( $conversation )['messages'] as $message ) {
+			if ( 'assistant' !== $message['role'] || ( $message['revision'] ?? null ) !== $revision ) {
+				continue;
+			}
+			foreach ( $message['parts'] ?? array() as $part ) {
+				if ( ( $part['toolCallId'] ?? null ) !== $tool ) {
+					continue;
+				}
+				if ( null !== $found ) {
+					return array();
+				}
+				$found = ChatMessages::lines( $part, $product );
+			}
+		}
+		return $found ?? array();
+	}
+
+	/**
 	 * Records one answered turn onto the stored thread.
 	 *
 	 * A single writer sends a thread that already contains what is stored,
@@ -198,7 +275,7 @@ class Thread {
 	 *
 	 * @param int                     $conversation Conversation post ID.
 	 * @param array<array-key, mixed> $messages     The browser's snapshot.
-	 * @return list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}>|null
+	 * @return list<StoredMessage>|null
 	 */
 	private function plan( int $conversation, array $messages ): ?array {
 		wp_cache_delete( $conversation, 'post_meta' );
@@ -231,7 +308,7 @@ class Thread {
 	 * @param list<array<string, mixed>> $stored_messages Messages already stored.
 	 * @param string                     $stored_stream   The previous turn's stream.
 	 * @param array<array-key, mixed>    $request_messages The browser's snapshot, including its new user turn.
-	 * @return list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}>|null
+	 * @return list<StoredMessage>|null
 	 */
 	private static function committed( array $stored_messages, string $stored_stream, array $request_messages ): ?array {
 		$history = self::history( $stored_messages, $stored_stream );
@@ -288,7 +365,7 @@ class Thread {
 	 *
 	 * @param array<array-key, mixed> $stored_messages Stored messages.
 	 * @param string                  $stored_stream   Stored stream.
-	 * @return list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}>
+	 * @return list<StoredMessage>
 	 */
 	private static function history( array $stored_messages, string $stored_stream ): array {
 		$history = self::normalize( $stored_messages, true );
@@ -318,7 +395,7 @@ class Thread {
 	 *
 	 * @param array<array-key, mixed> $messages Entries as sent, or as stored.
 	 * @param bool                    $from_store Whether these are committed server records.
-	 * @return list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}>
+	 * @return list<StoredMessage>
 	 */
 	private static function normalize( array $messages, bool $from_store = false ): array {
 		$kept = array();
@@ -332,6 +409,17 @@ class Thread {
 			}
 			$role   = self::role( $message['role'] ?? '' );
 			$source = $from_store && 'assistant' === $role && is_array( $message['planning_sources'] ?? null ) ? $message['planning_sources'] : null;
+			if ( $from_store && is_string( $message['id'] ?? null ) && is_array( $message['parts'] ?? null ) && is_string( $message['revision'] ?? null ) ) {
+				$kept[] = array(
+					'role'     => $role,
+					'id'       => $message['id'],
+					'content'  => $content,
+					'parts'    => array_values( $message['parts'] ),
+					'revision' => $message['revision'],
+					...( is_int( $message['turnId'] ?? null ) ? array( 'turnId' => $message['turnId'] ) : array() ),
+				);
+				continue;
+			}
 			$kept[] = array(
 				'role'    => $role,
 				'content' => $content,
@@ -347,8 +435,10 @@ class Thread {
 	 * Where `$span` sits in `$request`, preferring the rightmost match so
 	 * the stored tail lines up with the end of the snapshot.
 	 *
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $request Snapshot.
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $span    Stored history.
+	 * @param array $request Snapshot.
+	 * @phpstan-param list<StoredMessage> $request
+	 * @param array $span Stored history.
+	 * @phpstan-param list<StoredMessage> $span
 	 */
 	private static function find_span( array $request, array $span ): ?int {
 		$width = count( $span );
@@ -374,8 +464,10 @@ class Thread {
 	/**
 	 * How far the two lists are the same from the start.
 	 *
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $history Stored history.
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $request Snapshot.
+	 * @param array $history Stored history.
+	 * @phpstan-param list<StoredMessage> $history
+	 * @param array $request Snapshot.
+	 * @phpstan-param list<StoredMessage> $request
 	 */
 	private static function prefix_length( array $history, array $request ): int {
 		$width = min( count( $history ), count( $request ) );
@@ -394,8 +486,10 @@ class Thread {
 	 * spaces still means that answer. Byte equality made any such gap a
 	 * permanent 409 until reload (#373).
 	 *
-	 * @param array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>} $left  One message.
-	 * @param array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>} $right The other.
+	 * @param array $left One message.
+	 * @phpstan-param StoredMessage $left
+	 * @param array $right The other.
+	 * @phpstan-param StoredMessage $right
 	 */
 	private static function same_message( array $left, array $right ): bool {
 		return $left['role'] === $right['role'] && self::flat( $left['content'] ) === self::flat( $right['content'] );
@@ -414,7 +508,8 @@ class Thread {
 	/**
 	 * True when the only unseen stored entry is the answer in the stream.
 	 *
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $messages Entries.
+	 * @param array $messages Entries.
+	 * @phpstan-param list<StoredMessage> $messages
 	 */
 	private static function answer_only( array $messages ): bool {
 		return 1 === count( $messages ) && 'assistant' === $messages[0]['role'];
@@ -427,8 +522,9 @@ class Thread {
 	 * it again, so the tail is the question twice and neither was
 	 * answered. One of them is the turn (#373).
 	 *
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $messages Entries.
-	 * @return list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}>
+	 * @param array $messages Entries.
+	 * @phpstan-param list<StoredMessage> $messages
+	 * @return list<StoredMessage>
 	 */
 	private static function collapse_users( array $messages ): array {
 		$out = array();
@@ -446,9 +542,11 @@ class Thread {
 	 * True when every new entry repeats the user message the matched
 	 * prefix already ends with.
 	 *
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $history   Stored history.
-	 * @param int                                                                                                                                           $shared    How far the prefix matched.
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $collapsed The request's new entries.
+	 * @param array $history Stored history.
+	 * @phpstan-param list<StoredMessage> $history
+	 * @param int   $shared    How far the prefix matched.
+	 * @param array $collapsed The request's new entries.
+	 * @phpstan-param list<StoredMessage> $collapsed
 	 */
 	private static function repeats_stored_user( array $history, int $shared, array $collapsed ): bool {
 		if ( $shared < 1 || array() === $collapsed ) {
@@ -473,9 +571,11 @@ class Thread {
 	 * Null when an assistant entry is not in the stored history, or when
 	 * nothing new was asked. The caller appends the list it returns.
 	 *
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $history Stored history.
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $request Snapshot.
-	 * @return list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}>|null
+	 * @param array $history Stored history.
+	 * @phpstan-param list<StoredMessage> $history
+	 * @param array $request Snapshot.
+	 * @phpstan-param list<StoredMessage> $request
+	 * @return list<StoredMessage>|null
 	 */
 	private static function merged_tail( array $history, array $request ): ?array {
 		$cursor  = 0;
@@ -511,7 +611,8 @@ class Thread {
 	 * True when every entry is a user message. An assistant entry means
 	 * the snapshot carries an answer the store does not have in that place.
 	 *
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $messages Entries.
+	 * @param array $messages Entries.
+	 * @phpstan-param list<StoredMessage> $messages
 	 */
 	private static function users_only( array $messages ): bool {
 		foreach ( $messages as $message ) {
@@ -525,8 +626,9 @@ class Thread {
 	/**
 	 * The newest messages, within LIMIT.
 	 *
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $messages Entries.
-	 * @return list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}>
+	 * @param array $messages Entries.
+	 * @phpstan-param list<StoredMessage> $messages
+	 * @return list<StoredMessage>
 	 */
 	private static function cap( array $messages ): array {
 		if ( count( $messages ) > self::LIMIT ) {
@@ -636,12 +738,13 @@ class Thread {
 	 * around post meta, so a crash between the writes can still leave a
 	 * gap. A returned success means every key was checked.
 	 *
-	 * @param int                                                                                                                                           $conversation Conversation post ID.
-	 * @param list<array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}> $kept         Messages to store.
-	 * @param string                                                                                                                                        $stream       The turn's stream.
-	 * @param list<array<string, mixed>>                                                                                                                    $readings     Readings to append.
-	 * @param string                                                                                                                                        $operation    Trusted completed operation UUID.
-	 * @param string                                                                                                                                        $fingerprint  Internal input fingerprint.
+	 * @param int                        $conversation Conversation post ID.
+	 * @param array                      $kept Messages to store.
+	 * @phpstan-param list<StoredMessage> $kept
+	 * @param string                     $stream       The turn's stream.
+	 * @param list<array<string, mixed>> $readings     Readings to append.
+	 * @param string                     $operation    Trusted completed operation UUID.
+	 * @param string                     $fingerprint  Internal input fingerprint.
 	 */
 	private function write( int $conversation, array $kept, string $stream, array $readings, string $operation, string $fingerprint ): bool {
 		$answer   = self::answer( $stream );
@@ -812,16 +915,47 @@ class Thread {
 	 * @return list<array{role: 'user'|'assistant', content: string, products: list<int>}>
 	 */
 	public function transcript( int $conversation ): array {
+		return $this->project( $conversation, null );
+	}
+
+	/**
+	 * Keep the internal transcript unchanged. A customer email includes the
+	 * visible tool results from a single current publication generation.
+	 *
+	 * @param int               $conversation Conversation post ID.
+	 * @param callable():string $current Authoritative Woo generation.
+	 * @return list<array{role:'user'|'assistant',content:string,products:list<int>}>
+	 */
+	public function mail_transcript( int $conversation, callable $current ): array {
+		return $this->project( $conversation, $current );
+	}
+
+	/**
+	 * A single read also preserves the final answer of an older SSE thread.
+	 *
+	 * @param int                      $conversation Conversation post ID.
+	 * @param (callable():string)|null $current Current Woo revision for mail only.
+	 * @return list<array{role:'user'|'assistant',content:string,products:list<int>}>
+	 */
+	private function project( int $conversation, ?callable $current ): array {
 		$stored   = $this->read( $conversation );
 		$products = $this->products( $conversation );
 		$messages = array();
 		foreach ( $stored['messages'] as $message ) {
-			$role       = self::role( $message['role'] ?? '' );
+			$role = self::role( $message['role'] ?? '' );
+			if ( null !== $current && 'assistant' === $role && array_column( $message['parts'] ?? array(), 'toolCallId' ) ) {
+				$revision ??= $current();
+				$answer     = ChatMessages::mail( $message, $revision );
+				if ( '' !== $answer['content'] ) {
+					$messages[] = $answer;
+				}
+				continue;
+			}
 			$content    = (string) ( $message['content'] ?? '' );
 			$messages[] = array(
 				'role'     => $role,
 				'content'  => $content,
-				'products' => 'assistant' === $role ? ( $products[ self::key( $content ) ] ?? array() ) : array(),
+				'products' => isset( $message['parts'] ) ? ChatMessages::products( $message ) : ( 'assistant' === $role ? ( $products[ self::key( $content ) ] ?? array() ) : array() ),
 			);
 		}
 		$answer = self::answer( $stored['stream'] );
@@ -906,7 +1040,7 @@ class Thread {
 	 * empty when it did not finish.
 	 *
 	 * @param string $stream SSE text.
-	 * @return array{text: string, products: list<int>, quantities: array<int, int>, turnId?: int, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>}
+	 * @return array{text: string, products: list<int>, quantities: array<int, int>, turnId?: int, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>, id?:string, parts?:list<array<string,mixed>>,revision?:string,turnId?:int}
 	 */
 	private static function answer( string $stream ): array {
 		$texts       = array();

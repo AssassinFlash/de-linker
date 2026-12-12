@@ -34,6 +34,7 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from index import build, inventory, parse  # noqa: E402
+from index.native_reuse import NativeCorpus  # noqa: E402
 from index.paths import INDEX_DIR, INVENTORY_PATH, PARSED_DIR, PDF_DIR  # noqa: E402
 from index.preparation import recipe_revision  # noqa: E402
 from index.publication import inventory as fetch_inventory  # noqa: E402
@@ -804,6 +805,7 @@ def main(
     embedding_factory: Callable[[str], Embedder] = build.document_embedder,
     busy_exit: int = 0,
     resume_index: dict[str, Any] | None = None,
+    native: NativeCorpus | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -880,12 +882,19 @@ def main(
                     raise RuntimeError(
                         "inventory and publication queue belong to different sites"
                     )
-                stage("inventory")
-                fetch_inventory(source, INVENTORY_PATH, PDF_DIR, manifest)
-                stage("parse")
-                parse.run(INVENTORY_PATH, PDF_DIR, PARSED_DIR, parse.WORKERS)
-                stage("language_setup")
-                import py3langid
+                if native is None:
+                    stage("inventory")
+                    fetch_inventory(source, INVENTORY_PATH, PDF_DIR, manifest)
+                    stage("parse")
+                    parse.run(INVENTORY_PATH, PDF_DIR, PARSED_DIR, parse.WORKERS)
+                else:
+                    stage("native_corpus")
+                    native.authorize(source.base, manifest, worker.activation())
+
+                def detect_language(text: str) -> str:
+                    import py3langid
+
+                    return str(py3langid.classify(text)[0])
 
                 from index.tokenizer import HFTokenizer
 
@@ -901,7 +910,10 @@ def main(
                     INDEX_DIR,
                     embedder,
                     tokenizer,
-                    lambda text: str(py3langid.classify(text)[0]),
+                    detect_language,
+                    native_input=(native, source.base, manifest)
+                    if native is not None
+                    else None,
                     activation_epoch=worker.activation()["epoch"],
                     publication_deadline=worker.lease_expiry(),
                     publication_lease=worker.activation(),

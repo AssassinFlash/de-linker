@@ -79,20 +79,6 @@ final class ProxyTest extends TestCase {
 			'get_post_type',
 			array( 'return' => static fn( int $id ): string => in_array( $id, array( 51, 52, 53 ), true ) ? Conversations::POST_TYPE : 'post' )
 		);
-		WP_Mock::userFunction(
-			'get_post_meta',
-			array(
-				'args'   => array( 52, \Linker\Tools\Genie\PendingTurns::PENDING, true ),
-				'return' => '',
-			)
-		);
-		WP_Mock::userFunction(
-			'get_post_meta',
-			array(
-				'args'   => array( 53, \Linker\Tools\Genie\PendingTurns::PENDING, true ),
-				'return' => array( 'job_id' => 'pending-test-job' ),
-			)
-		);
 		$calls  = array();
 		$thread = new RecordingThread();
 		$proxy  = $this->proxy(
@@ -118,7 +104,7 @@ final class ProxyTest extends TestCase {
 		$proxy->forget( 51 );
 
 		$this->assertSame(
-			array( array( 'http://127.0.0.1:8890/assistant/conversation/53/forget', array( Proxy::TOKEN_HEADER => 'token' ) ), array( 'http://127.0.0.1:8890/assistant/conversation/51/forget', array( Proxy::TOKEN_HEADER => 'token' ) ) ),
+			array( array( 'http://127.0.0.1:8890/assistant/conversation/51/forget', array( Proxy::TOKEN_HEADER => 'token' ) ) ),
 			$calls
 		);
 	}
@@ -1140,13 +1126,6 @@ final class ProxyTest extends TestCase {
 	 * The conversation route hands the stored thread back.
 	 */
 	public function test_conversation_returns_the_stored_thread(): void {
-		WP_Mock::userFunction(
-			'get_post_meta',
-			array(
-				'args'   => array( 51, \Linker\Tools\Genie\PendingTurns::PENDING, true ),
-				'return' => '',
-			)
-		);
 		$this->wp_functions();
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn( mixed $value ): string|false => json_encode( $value ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Native wire fixture.
 		$thread         = new RecordingThread();
@@ -1313,6 +1292,51 @@ final class ProxyTest extends TestCase {
 		$this->assertSame( 51, $data['current_id'] );
 		$this->assertSame( 'Which inverter fits?', $data['conversations'][0]['title'] );
 		$this->assertConditionsMet();
+	}
+
+	/** Deleting the active guest thread resumes an owned one without spawning a blank post. */
+	public function test_guest_deletion_can_resume_the_first_remaining_conversation(): void {
+		$conversations = new class() extends Conversations {
+			/** Return a fresh empty selection. */
+			public function existing_id(): int {
+				return 0;
+			}
+
+			/** Remove the fixture's active thread.
+			 *
+			 * @param int $id Owned post.
+			 */
+			public function delete( int $id ): bool {
+				return 51 === $id;
+			}
+
+			/** The remaining owned thread.
+			 *
+			 * @return list<array{id:int,title:string,updated:string}>
+			 */
+			public function list_for_visitor(): array {
+				return array(
+					array(
+						'id'      => 12,
+						'title'   => 'Earlier question',
+						'updated' => '2026-12-01',
+					),
+				);
+			}
+
+			/** Only this owned conversation can be selected.
+			 *
+			 * @param int $id Owned post.
+			 */
+			public function activate( int $id ): bool {
+				return 12 === $id;
+			}
+		};
+		$request       = new WP_REST_Request( 'DELETE' );
+		$request->set_param( 'id', 51 );
+		$response = ( new Proxy( $conversations ) )->delete_conversation( $request );
+		$this->assertInstanceOf( WP_REST_Response::class, $response );
+		$this->assertSame( 12, $response->get_data()['current_id'] );
 	}
 
 	/**

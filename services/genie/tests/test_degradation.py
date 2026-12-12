@@ -108,16 +108,15 @@ def _encoder(kind: str) -> EmbeddingError:
         if kind == "unexpected":
             return httpx.Response(200, json={"error": "no data"})
         if kind == "count":
-            return httpx.Response(200, json={"data": []})
+            return httpx.Response(200, json={"embeddings": []})
         raise AssertionError(kind)
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        try:
-            GeminiEmbedder(
-                "k", "https://a.example", client=client, sleep=lambda _: None
-            ).embed_query("q")
-        except EmbeddingError as error:
-            return error
+    try:
+        GeminiEmbedder("fixture", transport=httpx.MockTransport(handler)).embed_query(
+            "q"
+        )
+    except EmbeddingError as error:
+        return error
     raise AssertionError(kind)
 
 

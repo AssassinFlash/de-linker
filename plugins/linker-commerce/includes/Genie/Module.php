@@ -88,6 +88,7 @@ final class Module {
 	 * Adds the module's hooks.
 	 */
 	public function register(): void {
+		( new WeComNotifier() )->register();
 		add_filter( 'woocommerce_email_classes', array( $this, 'add_emails' ) );
 		add_filter( self::SEND_FILTER, array( $this, 'send' ), 10, 2 );
 		add_filter( self::CONFIRM_FILTER, array( $this, 'confirm' ), 10, 2 );
@@ -133,7 +134,20 @@ final class Module {
 		if ( $details instanceof WP_Error ) {
 			return null;
 		}
-		$order = ( new Sender() )->message( $details, array( self::HANDOFF_META => $handoff ) );
+		$meta = array( self::HANDOFF_META => $handoff );
+		if ( ! empty( $handoff['conversation']['id'] ) && isset( $handoff['transcript'] ) ) {
+			$brief                                       = self::project_brief( $handoff );
+			$meta[ self::HANDOFF_META ]['project_brief'] = $brief;
+			$meta['_linker_genie_thread_id']             = (int) $handoff['conversation']['id'];
+			$meta[ Sender::SUMMARY_META ]                = array(
+				'summary'    => $brief,
+				'quantities' => array(),
+				'conditions' => array(),
+				'note'       => mb_substr( $details->message, 0, 500 ),
+				'source'     => 'rule',
+			);
+		}
+		$order = ( new Sender() )->message( $details, $meta );
 		if ( $order instanceof WP_Error ) {
 			return $order;
 		}
@@ -141,6 +155,29 @@ final class Module {
 			'order'   => $order->get_id(),
 			'receipt' => self::receipt_sent( $order ),
 		);
+	}
+
+	/**
+	 * Reserve space for each source even on a short notification. Use the
+	 * customer's actual questions, the saved selection cards and the Woo draft.
+	 *
+	 * @param array<string,mixed> $handoff Server-owned intake.
+	 * @param bool                $short   The 225-byte WeCom excerpt.
+	 */
+	public static function project_brief( array $handoff, bool $short = false ): string {
+		$draft = array();
+		foreach ( $handoff['draft'] ?? array() as $line ) {
+			$sku     = trim( (string) ( $line['sku'] ?? '' ) );
+			$draft[] = (int) $line['quantity'] . ' × ' . ( '' !== $sku ? $sku : (string) $line['name'] );
+		}
+		$parts = array(
+			mb_strcut( sanitize_text_field( implode( ', ', $handoff['selections'] ?? array() ) ), 0, $short ? 54 : 200, 'UTF-8' ),
+			mb_strcut( sanitize_text_field( implode( ', ', $draft ) ), 0, $short ? 54 : 200, 'UTF-8' ),
+		);
+		foreach ( array_slice( $handoff['summary'] ?? array(), 0, $short ? 2 : 3 ) as $question ) {
+			$parts[] = mb_strcut( sanitize_text_field( $question ), 0, $short ? 52 : 126, 'UTF-8' );
+		}
+		return implode( ' · ', array_filter( $parts ) );
 	}
 
 	/**

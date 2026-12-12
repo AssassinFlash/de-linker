@@ -1,0 +1,715 @@
+"""Genie v2 public wire, private callbacks and real SDK without paid requests."""
+
+from __future__ import annotations
+
+import base64
+import hmac
+import json
+import time
+from collections.abc import Iterator, MutableMapping
+from pathlib import Path
+from typing import Any
+
+import httpx
+import httpx2
+import pytest
+from fastapi.testclient import TestClient
+from test_publication import authority, manifest
+from test_publication import path as path
+
+import linker_genie.app as service
+from linker_genie.abilities import AbilityClient
+from linker_genie.log import TurnLog
+
+URL = "/api/genie/chat"
+ORIGIN = "https://de-linker.com"
+SECRET = "chat-test-secret" * 2
+Json = dict[str, Any]
+
+
+def b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def headers(**changes: Any) -> dict[str, str]:
+    now = int(time.time())
+    signed = {
+        "conv_id": 42,
+        "uid": 0,
+        "sees_prices": False,
+        "locale": "en",
+        "scope": "genie:chat",
+        "iat": now,
+        "exp": now + 600,
+        "subject": "a" * 64,
+        "jti": "b" * 32,
+        **changes,
+    }
+    body = b64(json.dumps(signed).encode())
+    sig = b64(hmac.digest(SECRET.encode(), body.encode(), "sha256"))
+    return {
+        "Origin": ORIGIN,
+        "X-Linker-Chat-Cap": f"{body}.{sig}",
+        "X-Linker-Service-Token": "shell-test-token",
+    }
+
+
+def ask(text: str, identifier: str = "abc") -> Json:
+    return {
+        "id": "42",
+        "trigger": "submit-message",
+        "messages": [
+            {
+                "id": identifier,
+                "role": "user",
+                "parts": [{"type": "text", "text": text}],
+            }
+        ],
+    }
+
+
+def events(response: httpx2.Response) -> list[Json]:
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.headers["x-vercel-ai-ui-message-stream"] == "v1"
+    assert response.headers["x-accel-buffering"] == "no"
+    assert "no-store" in response.headers["cache-control"]
+    lines = response.text.rstrip().split("\n\n")
+    assert lines[-1] == "data: [DONE]"
+    return [json.loads(line.removeprefix("data: ")) for line in lines[:-1]]
+
+
+class WP:
+    def __init__(self) -> None:
+        self.manifest = manifest()
+        self.manifest["documents"][0]["url"] = ORIGIN + "/saj.pdf"
+        self.calls: list[str] = []
+        self.history: list[Json] = []
+        self.commits: list[Json] = []
+        self.context: Json = {
+            "user_context": "",
+            "draft": [],
+            "page_context": {},
+            "readings": [],
+        }
+        self.rows: list[Json] = []
+        for pid in [1, 2]:
+            self.rows.append(
+                {
+                    "product_id": pid,
+                    "sku": f"sku-{pid}",
+                    "title": f"SAJ MODEL-{pid}",
+                    "brand": "SAJ",
+                    "model": f"MODEL-{pid}",
+                    "url": f"{ORIGIN}/product/{pid}/",
+                    "image_url": f"{ORIGIN}/i-{pid}.png",
+                    "datasheet_url": f"{ORIGIN}/saj.pdf",
+                    "facts": {"ac_power_kw": 50, "usable_kwh": 215},
+                    "commerce": {
+                        "price_visible": True,
+                        "price": "1234.56",
+                        "price_line": "1234.56 EUR",
+                        "in_stock": True,
+                        "rfq_only": False,
+                    },
+                }
+            )
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        self.calls.append(path)
+        if path.startswith("/wp-json/linker/v1/genie/"):
+            assert request.headers["X-Linker-Service-Token"] == "shell-test-token"
+            assert "X-Linker-Chat-Cap" in request.headers
+            assert "X-Linker-User-Context" not in request.headers
+            if path.endswith("/context"):
+                return httpx.Response(
+                    200,
+                    json={
+                        **self.context,
+                        "messages": self.history,
+                        "publication": self.manifest,
+                    },
+                )
+            assert path.endswith("/commit")
+            body = json.loads(request.content)
+            assert body["source_revision"] == self.manifest["source_revision"]
+            self.commits.append(body)
+            self.history.extend((body["user"], body["assistant"]))
+            return httpx.Response(200, json={"ok": True})
+        assert "X-Linker-Service-Token" not in request.headers
+        assert "X-Linker-Chat-Cap" not in request.headers
+        if path.endswith("/inquiry-status/run"):
+            assert (
+                not request.url.params
+                and request.headers["X-Linker-User-Context"] == "private-user"
+            )
+            return httpx.Response(
+                200,
+                json={
+                    "inquiries": [
+                        {"number": "A-987", "status_label": "Inquiry received"}
+                    ]
+                },
+            )
+        if path.endswith("/search-products/run"):
+            assert request.url.params["input[brand]"] == "saj"
+            return httpx.Response(200, json={"qualified": self.rows})
+        if path.endswith("/compare-products/run"):
+            assert request.url.params["input[product_ids][0]"] == "1"
+            assert "X-Linker-User-Context" not in request.headers
+            return httpx.Response(
+                200,
+                json={
+                    "products": self.rows,
+                    "rows": [
+                        {
+                            "field": "ac_power_kw",
+                            "label": "AC",
+                            "values": {"1": "50 kW", "2": "50 kW"},
+                        }
+                    ],
+                },
+            )
+        if path.endswith("/check-compatibility/run"):
+            return httpx.Response(
+                200, json={"verdict": "unknown", "conditions": [], "documents": []}
+            )
+        if path.endswith("/get-product/run"):
+            return httpx.Response(
+                200, json=self.rows[int(request.url.params["input[product_id]"]) - 1]
+            )
+        raise AssertionError(path)
+
+
+@pytest.fixture
+def wp(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[WP]:
+    server = WP()
+    monkeypatch.setenv("LINKER_GENIE_CHAT_SECRET", SECRET)
+    monkeypatch.setenv("GENIE_CHAT_ORIGIN", ORIGIN)
+    monkeypatch.setattr(service.app.state, "chat_jev", None, raising=False)
+
+    def unavailable_model() -> None:
+        pytest.fail("test attempted a real provider call")
+
+    monkeypatch.setattr("linker_genie.chat.build_model", unavailable_model)
+    log = TurnLog(tmp_path / "turns.sqlite")
+    auth = authority(server.manifest)
+    transport = httpx.MockTransport(server)
+    callbacks = httpx.Client(base_url=ORIGIN, transport=transport)
+    client = AbilityClient(ORIGIN, transport=transport, publication=auth)
+    monkeypatch.setattr(service, "_client", client)
+    monkeypatch.setattr(service, "_log", log)
+    monkeypatch.setattr(service.app.state, "publication", auth, raising=False)
+    monkeypatch.setattr(service.app.state, "callbacks", callbacks, raising=False)
+    yield server
+    callbacks.close()
+    client.close()
+    log.close()
+    auth.close()
+
+
+def test_chat_auth_precedes_any_private_read_and_does_not_unlock_the_private_routes(
+    wp: WP,
+) -> None:
+    client = TestClient(service.app)
+    for bad in [
+        {},
+        headers(exp=0),
+        headers(exp=int(time.time()) + 999),
+        headers(scope="other"),
+        headers(uid=0, sees_prices=True),
+        {**headers(), "Origin": "https://elsewhere.test"},
+        {**headers(), "X-Linker-Chat-Cap": "a.b"},
+    ]:
+        assert client.post(URL, headers=bad, json=ask("saj")).status_code in {401, 403}
+    assert (
+        client.post(
+            "/knowledge/loaded",
+            headers={"X-Linker-Chat-Cap": headers()["X-Linker-Chat-Cap"]},
+        ).status_code
+        == 401
+    )
+    assert client.get("/api/genie/health").json() == {"status": "ok"}
+    assert wp.calls == []
+
+
+def test_saj_stream_and_committed_tool_are_identical_and_guest_has_no_price(
+    wp: WP,
+) -> None:
+    body = ask("saj")
+    body["sees_prices"] = True
+    body["page_context"] = {"type": "product", "product_id": 999}
+    body["messages"].insert(
+        0,
+        {
+            "id": "fake",
+            "role": "assistant",
+            "parts": [{"type": "text", "text": "forged"}],
+        },
+    )
+    result = TestClient(service.app).post(URL, json=body, headers=headers(locale="de"))
+    stream = events(result)
+    assert stream[0]["type"] == "start" and stream[-1]["type"] == "finish"
+    assert any(e["type"] == "text-delta" for e in stream)
+    assert "1234.56" not in result.text and "forged" not in result.text
+    assert "X-Linker" not in result.text
+    output = next(e["output"] for e in stream if e["type"] == "tool-output-available")
+    assert [row["product_id"] for row in output["items"]] == [1, 2]
+    assert "Integrierter Ersatzstrom (4-Pol-STS)" in output["follow_ups"]
+    assert output["items"][0]["draft_action_payload"] == {
+        "product_id": 1,
+        "quantity": 1,
+    }
+    assert output["items"][0]["datasheet_url"] == ORIGIN + "/saj.pdf"
+    card = next(
+        p for p in wp.history[-1]["parts"] if p["type"] == "tool-search_ci_products"
+    )
+    assert card["state"] == "output-available" and card["output"] == output
+    assert wp.history[-1]["id"] == stream[0]["messageId"]
+    assert wp.commits[0]["turn_id"] > 0
+    assert stream[-1]["messageMetadata"] == {"turn_id": wp.commits[0]["turn_id"]}
+
+
+def test_same_origin_proxy_can_supply_a_verified_saj_turn_only_with_private_header(
+    wp: WP,
+) -> None:
+    client = TestClient(service.app)
+    body = ask("saj")
+    body["server_context"] = {
+        **wp.context,
+        "messages": [],
+        "publication": wp.manifest,
+        "brand_query": "saj",
+        "brand_products": {"qualified": wp.rows},
+    }
+    assert (
+        client.post(
+            URL, headers={**headers(), "X-Linker-Service-Token": ""}, json=body
+        ).status_code
+        == 401
+    )
+    assert wp.calls == []
+    result = client.post(URL, headers=headers(), json=body)
+    assert events(result)[-1]["type"] == "finish"
+    assert wp.calls == ["/wp-json/linker/v1/genie/commit"]
+
+
+def test_signed_probe_runs_only_the_verified_guest_search_without_writes(
+    wp: WP,
+) -> None:
+    client = TestClient(service.app)
+    body = ask("saj")
+    cap = headers(scope="genie:probe", conv_id=0, exp=int(time.time()) + 45)
+    body["server_context"] = {
+        **wp.context,
+        "messages": [],
+        "publication": wp.manifest,
+        "brand_query": "saj",
+        "brand_products": {"qualified": wp.rows},
+    }
+    assert events(client.post(URL, json=body, headers=cap))[-1]["type"] == "finish"
+    assert wp.calls == [] and wp.commits == []
+    assert client.post(URL, json=ask("other"), headers=cap).status_code == 403
+    body["messages"].insert(0, {"role": "assistant", "id": "wrong", "parts": []})
+    assert client.post(URL, json=body, headers=cap).status_code == 403
+
+
+def test_backup_uses_committed_products_persists_old_cards_and_cites_a_real_page(
+    wp: WP, path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from linker_genie.knowledge import KnowledgeSearch
+    from linker_genie.retrieval import DocumentIndex
+
+    client = TestClient(service.app)
+    assert (
+        events(client.post(URL, json=ask("saj"), headers=headers()))[-1]["type"]
+        == "finish"
+    )
+    original = json.dumps(wp.history)
+    index = DocumentIndex(path, encoder=None)
+    search = KnowledgeSearch(lambda: index, service.app.state.publication)
+    monkeypatch.setattr(service.app.state, "chat_search", search, raising=False)
+    try:
+        follow = ask("Built-in backup", "follow")
+        stream = events(client.post(URL, json=follow, headers=headers()))
+        assert stream[-1]["type"] == "finish"
+        compare, docs = [
+            e["output"] for e in stream if e["type"] == "tool-output-available"
+        ]
+        assert [m["product_id"] for m in compare["models"]] == [1, 2]
+        assert compare["rows"][0]["values"] == {"MODEL-1": "50 kW", "MODEL-2": "50 kW"}
+        assert docs["citations"][0]["page_url"].startswith(ORIGIN + "/saj.pdf#page=")
+        assert json.dumps(wp.history[:2]) == original
+    finally:
+        index.close()
+
+
+def test_model_stream_gets_trusted_tool_history_and_filters_hidden_outputs(
+    wp: WP, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from collections.abc import AsyncIterator
+
+    from pydantic_ai.messages import ModelMessage, ToolReturnPart
+    from pydantic_ai.models.function import AgentInfo, DeltaThinkingPart, FunctionModel
+
+    client = TestClient(service.app)
+    wp.context["user_context"] = "private-user-context"
+    signed = headers(uid=7, sees_prices=True)
+    first = client.post(URL, json=ask("saj"), headers=signed)
+    assert "1234.56" in first.text
+    observed = []
+
+    async def respond(
+        messages: list[ModelMessage], info: AgentInfo
+    ) -> AsyncIterator[Any]:
+        assert len(info.function_tools) == 6
+        assert "1234.56" not in repr(messages) and "private-user-context" not in repr(
+            messages
+        )
+        assert any(
+            isinstance(p, ToolReturnPart) and "MODEL-1" in str(p.content)
+            for m in messages
+            for p in m.parts
+        )
+        observed.append(1)
+        yield {0: DeltaThinkingPart(content="hidden reasoning")}
+        yield "First sentence. "
+        yield "Second sentence."
+
+    monkeypatch.setattr(
+        service.app.state,
+        "chat_model",
+        FunctionModel(stream_function=respond),
+        raising=False,
+    )
+    next_turn = client.post(
+        URL, json=ask("Why these options?", "follow"), headers=signed
+    )
+    stream = events(next_turn)
+    assert stream[-1]["type"] == "finish" and observed == [1]
+    assert "hidden reasoning" not in next_turn.text
+    assert (
+        "".join(e["delta"] for e in stream if e["type"] == "text-delta")
+        == "First sentence. Second sentence."
+    )
+
+
+def test_model_tool_results_use_sdk7_and_never_send_private_prices_back_to_the_model(
+    wp: WP, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from collections.abc import AsyncIterator
+
+    from pydantic_ai.messages import ModelMessage, ToolReturnPart
+    from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
+
+    wp.context["user_context"] = "server-only"
+    replies = []
+
+    async def respond(
+        messages: list[ModelMessage], info: AgentInfo
+    ) -> AsyncIterator[Any]:
+        tools = [p for m in messages for p in m.parts if isinstance(p, ToolReturnPart)]
+        if not tools:
+            yield {
+                0: DeltaToolCall(
+                    name="search_ci_products",
+                    json_args='{"query":"saj"}',
+                    tool_call_id="call-abc",
+                )
+            }
+            return
+        assert "1234.56" not in repr(tools)
+        replies.append(1)
+        yield "The listed models are suitable for comparison. "
+        yield "I have sent your inquiry. "
+        yield "The price is 1234.56 EUR. "
+        yield "[More](https://de-linker.com/commercial-energy-storage/) "
+        yield "[More](https://foreign.test/ad)"
+
+    monkeypatch.setattr(
+        service.app.state,
+        "chat_model",
+        FunctionModel(stream_function=respond),
+        raising=False,
+    )
+    response = TestClient(service.app).post(
+        URL,
+        json=ask("What systems might work?"),
+        headers=headers(uid=7, sees_prices=True),
+    )
+    stream = events(response)
+    assert stream[-1]["type"] == "finish" and replies == [1]
+    card = next(e["output"] for e in stream if e["type"] == "tool-output-available")
+    assert card["items"][0]["price"] == "1234.56"
+    answer = "".join(e["delta"] for e in stream if e["type"] == "text-delta")
+    assert "listed models" in answer
+    assert all(
+        token not in answer
+        for token in ("1234.56", "foreign.test", "sent", "commercial-energy-storage")
+    )
+
+
+def test_commit_failure_never_streams_a_success_or_the_private_error(
+    wp: WP, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wp.context["user_context"] = "private"
+
+    def fail(request: httpx.Request) -> httpx.Response:
+        return (
+            httpx.Response(503, json={"message": "private-error"})
+            if request.url.path.endswith("/commit")
+            else wp(request)
+        )
+
+    with httpx.Client(base_url=ORIGIN, transport=httpx.MockTransport(fail)) as callback:
+        monkeypatch.setattr(service.app.state, "callbacks", callback)
+        result = TestClient(service.app).post(URL, json=ask("saj"), headers=headers())
+    assert events(result)[-1]["type"] == "error"
+    assert "private-error" not in result.text and 'finish"' not in result.text
+
+
+def test_inquiry_status_is_a_read_only_signed_ability_not_a_handoff(wp: WP) -> None:
+    wp.context["user_context"] = "private-user"
+    result = TestClient(service.app).post(
+        URL, json=ask("Where is my inquiry?"), headers=headers(uid=15)
+    )
+    assert any(
+        e["type"] == "text-delta" and "A-987" in e["delta"] for e in events(result)
+    )
+    assert (
+        "private-user" not in result.text and "tool-output-available" not in result.text
+    )
+
+
+def test_csv_stays_local_and_confirmed_quantity_survives_the_stream(
+    wp: WP, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from linker_genie.lexicon import Entry, Vocabulary, normalize
+
+    words = Vocabulary()
+    words.add(
+        normalize("MODEL-1"), Entry("model", "MODEL-1", "MODEL-1", frozenset([1]))
+    )
+
+    class Catalog:
+        def get(self, permission: Any) -> Vocabulary:
+            return words
+
+    monkeypatch.setattr(service, "_vocabulary", Catalog())
+    monkeypatch.setattr(service, "vision", lambda: None)
+    body = ask("Check these parts")
+    raw = base64.b64encode(b"Model,Quantity\nMODEL-1,3\n").decode()
+    body["messages"][0]["parts"].append(
+        {
+            "type": "file",
+            "mediaType": "text/csv",
+            "filename": "list.csv",
+            "url": "data:text/csv;base64," + raw,
+        }
+    )
+    reply = TestClient(service.app).post(URL, headers=headers(), json=body)
+    stream = events(reply)
+    output = next(e["output"] for e in stream if e["type"] == "tool-output-available")
+    assert output["items"][0]["quantity"] == 3
+    assert output["items"][0]["draft_action_payload"] == {
+        "product_id": 1,
+        "quantity": 3,
+    }
+    assert raw not in reply.text and raw not in json.dumps(wp.commits)
+    assert wp.commits[0]["readings"][0]["kind"] == "list"
+    assert "list.csv" in wp.history[0]["parts"][0]["text"]
+
+
+def test_authorized_contact_is_an_offer_only_and_draft_request_keeps_its_type(
+    wp: WP,
+) -> None:
+    client = TestClient(service.app)
+    wp.context["draft"] = [{"product_id": 1, "quantity": 2}]
+    for i, (question, kind) in enumerate(
+        [("Ask an engineer", "handoff"), ("Submit my inquiry", "inquiry")]
+    ):
+        result = client.post(URL, json=ask(question, str(i)), headers=headers())
+        stream = events(result)
+        assert any(
+            e["type"] == "tool-output-available" and e["output"]["kind"] == kind
+            for e in stream
+        )
+        assert all(call.endswith(("/context", "/commit")) for call in wp.calls)
+
+
+def test_rejects_remote_file_urls_before_private_lookup(wp: WP) -> None:
+    body = ask("check")
+    body["messages"][0]["parts"].append(
+        {
+            "type": "file",
+            "mediaType": "image/jpeg",
+            "url": "https://foreign.test/image.jpg",
+        }
+    )
+    assert (
+        TestClient(service.app).post(URL, json=body, headers=headers()).status_code
+        == 422
+    )
+    assert wp.calls == []
+
+
+def test_probe_endpoint_fails_closed_without_an_index(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("GENIE_INDEX", str(tmp_path / "missing.sqlite"))
+    monkeypatch.setattr(
+        "linker_genie.knowledge.current", lambda: service.app.state.publication
+    )
+    result = TestClient(service.app).get("/genie/health/rag")
+    assert result.status_code == 503
+    assert str(tmp_path) not in result.text
+
+
+def test_exact_model_resolves_its_published_id_without_a_brand_guess(wp: WP) -> None:
+    body = ask("MODEL-2")
+    stream = events(TestClient(service.app).post(URL, headers=headers(), json=body))
+    card = next(e["output"] for e in stream if e["type"] == "tool-output-available")
+    assert [row["product_id"] for row in card["items"]] == [2]
+    assert any(path.endswith("/get-product/run") for path in wp.calls)
+
+
+def test_current_approval_is_required_even_if_a_tool_returns_old_price_fields(
+    wp: WP,
+) -> None:
+    wp.context["user_context"] = "verified"
+    wp.rows[0]["commerce"]["price_reason"] = "restricted"
+    stream = events(
+        TestClient(service.app).post(
+            URL, headers=headers(uid=3, sees_prices=True), json=ask("saj")
+        )
+    )
+    card = next(e["output"] for e in stream if e["type"] == "tool-output-available")
+    assert not card["items"][0]["price_visible"] and "price" not in card["items"][0]
+    assert (
+        card["items"][1]["price_visible"]
+        and card["items"][1]["price_line"] == "1234.56 EUR"
+    )
+
+
+def test_publication_revocation_stops_the_tool_before_any_guest_receipt(
+    wp: WP, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    revoked = authority(wp.manifest, valid=False)
+    monkeypatch.setattr(service.app.state, "publication", revoked)
+    try:
+        result = TestClient(service.app).post(URL, headers=headers(), json=ask("saj"))
+        assert events(result)[-1]["type"] == "error"
+        assert "MODEL-1" not in result.text and wp.commits == []
+    finally:
+        revoked.close()
+
+
+def test_stream_releases_a_real_link_before_waiting_for_the_private_commit(
+    wp: WP,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio
+    from threading import Event
+
+    delivered = Event()
+    committed = Event()
+    body = ask("saj")
+    body["server_context"] = {
+        **wp.context,
+        "messages": [],
+        "publication": wp.manifest,
+        "brand_query": "saj",
+        "brand_products": {"qualified": wp.rows},
+    }
+
+    async def receive() -> Json:
+        return {
+            "type": "http.request",
+            "body": json.dumps(body).encode(),
+            "more_body": False,
+        }
+
+    async def send(event: MutableMapping[str, Any]) -> None:
+        for line in event.get("body", b"").decode().splitlines():
+            if not line.startswith("data: {"):
+                continue
+            data = json.loads(line.removeprefix("data: "))
+            if data["type"] == "text-delta" and "/product/1/" in data["delta"]:
+                assert not committed.is_set()
+                delivered.set()
+            if data["type"] == "finish":
+                assert committed.is_set()
+
+    def wait_for_text(request: httpx.Request) -> httpx.Response:
+        assert delivered.wait(1.0)
+        result = wp(request)
+        committed.set()
+        return result
+
+    with httpx.Client(
+        base_url=ORIGIN, transport=httpx.MockTransport(wait_for_text)
+    ) as callback:
+        monkeypatch.setattr(service.app.state, "callbacks", callback)
+        signed = {**headers(), "Content-Type": "application/json"}
+        scope: Json = {
+            "type": "http",
+            "asgi": {"spec_version": "2.4"},
+            "method": "POST",
+            "path": URL,
+            "query_string": b"",
+            "headers": [(k.lower().encode(), v.encode()) for k, v in signed.items()],
+        }
+        asyncio.run(service.app(scope, receive, send))
+        assert committed.is_set() and delivered.is_set()
+
+
+def test_unavailable_index_keeps_verified_comparison_and_explicitly_reports_no_citations(
+    wp: WP, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from linker_genie.knowledge import KnowledgeSearch
+    from linker_genie.retrieval import DocumentIndex
+
+    client = TestClient(service.app)
+    client.post(URL, json=ask("saj"), headers=headers())
+    search = KnowledgeSearch(
+        lambda: DocumentIndex(tmp_path / "missing.sqlite"),
+        service.app.state.publication,
+    )
+    monkeypatch.setattr(service.app.state, "chat_search", search, raising=False)
+    response = client.post(
+        URL, json=ask("Built-in backup", "follow"), headers=headers()
+    )
+    stream = events(response)
+    assert stream[-1]["type"] == "finish"
+    comparison, docs = [
+        event["output"] for event in stream if event["type"] == "tool-output-available"
+    ]
+    assert comparison["rows"] and docs["citations"] == []
+    assert "documents" in docs["summary"] and "#page=" not in response.text
+    assert len(wp.commits) == 2 and wp.history[-1]["parts"][-1]["output"] == docs
+
+
+@pytest.mark.parametrize(
+    ("lang", "question", "page"),
+    [
+        ("en", "How long does shipping take?", {"type": "product", "product_id": 1}),
+        ("de", "Welche Lieferzeit gilt?", {"type": "draft", "draft_ids": [1]}),
+    ],
+)
+def test_shipping_uses_team_contact_even_with_product_context(
+    wp: WP, lang: str, question: str, page: Json
+) -> None:
+    wp.context["page_context"] = page
+    frames = events(
+        TestClient(service.app).post(
+            URL, json=ask(question), headers=headers(locale=lang)
+        )
+    )
+    assert not any(f["type"] == "tool-output-available" for f in frames)
+    text = "".join(f["delta"] for f in frames if f["type"] == "text-delta")
+    assert text == (
+        "Bitte wenden Sie sich an unser Team unter sales@de-linker.com."
+        if lang == "de"
+        else "Please contact our team at sales@de-linker.com."
+    )

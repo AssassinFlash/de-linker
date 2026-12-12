@@ -708,20 +708,20 @@ for (const [lang, width] of matrix) {
 			await workspace
 				.locator('#sc-review [data-linker-genie-planning]')
 				.click();
-			const panel = page.locator('.linker-genie-app__panel');
-			const input = panel.locator('.linker-genie-app__input');
+			const panel = page.locator('.g-shell--dock');
+			const input = panel.locator('.g-comp-in');
 			await input.fill(
 				lang === 'en'
 					? 'How many solar panels are on the roof in my saved report?'
 					: 'Wie viele PV-Module sind laut meinem gespeicherten Bericht auf dem Dach?'
 			);
-			const votes = panel.locator('.linker-genie-app__votes');
-			const before = await votes.count();
-			await panel.locator('.linker-genie-app__send').click();
+			const replies = panel.locator('.g-turn-ai .g-ai-card');
+			const before = await replies.count();
+			await panel.locator('.g-comp-btn').click();
 			await expect
-				.poll(() => votes.count(), { timeout: 120000 })
+				.poll(() => replies.count(), { timeout: 120000 })
 				.toBeGreaterThan(before);
-			const answer = panel.locator('.linker-genie-message-body').last();
+			const answer = panel.locator('.g-turn-ai .g-ai-card').last();
 			await expect(answer).toContainText(
 				/(?:4|four|vier)\s*(?:solar\s*|PV[- ]?)?(?:panels?|modules?|Module)|(?:panel count|module count|Anzahl[^.]{0,16})\s*[:|]?\s*4\b/i
 			);

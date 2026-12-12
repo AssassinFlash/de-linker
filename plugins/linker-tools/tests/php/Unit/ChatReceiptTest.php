@@ -1,0 +1,148 @@
+<?php
+/**
+ * The receipt stays with the card the customer submitted.
+ *
+ * @package Linker\Tools
+ */
+
+declare( strict_types = 1 );
+
+namespace Linker\Tools\Tests\Unit;
+
+use Linker\Tools\Genie\ChatMessages;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Bind an explicit confirmation to stored tool output.
+ *
+ * @covers \Linker\Tools\Genie\ChatMessages
+ */
+final class ChatReceiptTest extends TestCase {
+	/** A later turn or a same-shaped card cannot move an old receipt. */
+	public function test_receipt_belongs_to_the_named_card(): void {
+		$messages = array();
+		foreach ( array( 'first', 'last' ) as $id ) {
+			$messages[] = array(
+				'role' => 'user',
+				'id'   => 'question-' . $id,
+			);
+			$messages[] = array(
+				'role'  => 'assistant',
+				'id'    => 'answer-' . $id,
+				'parts' => array(
+					array(
+						'type'       => 'tool-open_b2b_handoff_or_draft_inquiry',
+						'toolCallId' => 'tool-' . $id,
+						'state'      => 'output-available',
+						'output'     => array( 'kind' => 'handoff' ),
+					),
+				),
+			);
+		}
+		$anchor = ChatMessages::anchor( $messages, 'handoff', 'tool-first' );
+		$this->assertSame( 'answer-first', $anchor['assistant_message_id'] );
+		$this->assertSame( 'question-first', $anchor['user_message_id'] );
+		$this->assertSame( 'tool-first', $anchor['tool_call_id'] );
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', null ) );
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', array( 'tool-first' ) ) );
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'inquiry', 'tool-first' ) );
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'forged' ) );
+		$messages[3]['parts'][0]['toolCallId'] = 'tool-first';
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'tool-first' ) );
+		$messages[3]['parts'][0]['toolCallId'] = 'tool-last';
+		$messages[3]['parts'][0]['state']      = 'input-available';
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'tool-last' ) );
+		$messages[1]['parts'][0]['output']['kind'] = 'inquiry';
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'tool-first' ) );
+		$this->assertSame( 'tool-first', ChatMessages::anchor( $messages, 'inquiry', null )['tool_call_id'] );
+	}
+
+	/** Capture real selection evidence without inviting the customer a second time. */
+	public function test_selection_ignores_invitation_and_private_metadata(): void {
+		$parts = array(
+			array(
+				'type'   => 'tool-compare_ci_products',
+				'output' => array(
+					'models' => array(
+						array( 'model' => 'CHS2' ),
+						array( 'model' => 'CHS3' ),
+					),
+				),
+			),
+			array(
+				'type'   => 'tool-match_bom_or_nameplate',
+				'output' => array(
+					'items' => array(
+						array(
+							'sku'      => 'PACK-99',
+							'quantity' => 4,
+							'price'    => 'private',
+						),
+					),
+				),
+			),
+			array(
+				'type'   => 'tool-open_b2b_handoff_or_draft_inquiry',
+				'output' => array(
+					'kind'    => 'handoff',
+					'summary' => 'May we contact you?',
+				),
+			),
+		);
+		$this->assertSame(
+			array( 'CHS2', 'CHS3', '4 × PACK-99' ),
+			ChatMessages::selections(
+				array(
+					array(
+						'role'  => 'assistant',
+						'parts' => $parts,
+					),
+				)
+			)
+		);
+	}
+
+	/** Quality review keeps the actual card evidence separate from private prices and runtime fields. */
+	public function test_staff_can_read_stored_comparisons_and_documents(): void {
+		$parts  = array(
+			array(
+				'output' => array(
+					'items'     => array(
+						array(
+							'model'     => 'CHS2',
+							'quantity'  => 3,
+							'price'     => 'private',
+							'key_specs' => array(
+								array(
+									'label' => 'AC',
+									'value' => '50 kW',
+								),
+							),
+						),
+					),
+					'rows'      => array(
+						array(
+							'parameter' => 'Power',
+							'values'    => array(
+								'A' => '50 kW',
+								'B' => '60 kW',
+							),
+						),
+					),
+					'citations' => array(
+						array(
+							'title'    => 'Manual',
+							'page_url' => 'https://shop.example.test/manual.pdf#page=9',
+						),
+					),
+				),
+			),
+		);
+		$review = ChatMessages::review( $parts );
+		$this->assertStringContainsString( '3 × CHS2', $review );
+		$this->assertStringContainsString( 'AC 50 kW', $review );
+		$this->assertStringContainsString( 'Power · A 50 kW · B 60 kW', $review );
+		$this->assertStringContainsString( 'Manual · https://shop.example.test/manual.pdf#page=9', $review );
+		$this->assertStringNotContainsString( 'private', $review );
+	}
+}

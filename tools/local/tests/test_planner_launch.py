@@ -129,7 +129,16 @@ def test_genie_launch_omits_weather_credential_and_keeps_its_own_model_environme
     monkeypatch.setenv("APIFY_TOKEN_PRIMARY", "synthetic-research-alias")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "synthetic-private-genie-model")
     monkeypatch.setattr(services, "_uv", lambda: Path(sys.executable))
-    monkeypatch.setattr(services, "service_token", lambda _: "synthetic-service")
+
+    def fixture_token(
+        _wp: WpCli, constant: str = services.SERVICE_TOKEN_CONSTANT
+    ) -> str:
+        return {
+            services.SERVICE_TOKEN_CONSTANT: "synthetic-service",
+            "LINKER_GENIE_CHAT_SECRET": "synthetic-chat",
+        }[constant]
+
+    monkeypatch.setattr(services, "service_token", fixture_token)
     monkeypatch.setattr(
         services,
         "genie_index",
@@ -146,6 +155,10 @@ def test_genie_launch_omits_weather_credential_and_keeps_its_own_model_environme
     services.serve(instance, checkout, wp, only="genie")
     assert len(launches) == 1
     assert not any(key.startswith("APIFY_") for key in launches[0])
+    assert launches[0]["GENIE_SERVICE_TOKEN"] == "synthetic-service"
+    assert launches[0]["LINKER_GENIE_CHAT_SECRET"] == "synthetic-chat"
+    assert launches[0]["GENIE_CHAT_ORIGIN"] == instance.url.rstrip("/")
+    assert "synthetic-chat" not in " ".join(commands[0])
     assert launches[0]["DEEPSEEK_API_KEY"] == "synthetic-private-genie-model"
     assert "--no-sync" in commands[0] and "--offline" in commands[0]
     assert "synthetic-private-weather" not in " ".join(commands[0])

@@ -39,6 +39,7 @@ import {
 import { instance, isolateMailBudgets, wp } from '../lib/instance';
 import { mark, since } from '../lib/mail';
 import { seedConsentCookies } from '../lib/consent';
+import { sendDockTurn } from '../lib/genie';
 
 type Lang = 'en' | 'de';
 
@@ -79,7 +80,6 @@ interface Labels {
 	address: string;
 	send: string;
 	delete: string;
-	deleteRow: string;
 }
 const LABEL: Record<Lang, Labels> = {
 	en: {
@@ -89,7 +89,6 @@ const LABEL: Record<Lang, Labels> = {
 		address: 'Your email address',
 		send: 'Send email',
 		delete: 'Delete',
-		deleteRow: 'Delete conversation:',
 	},
 	de: {
 		newConversation: 'Neues Gespräch',
@@ -98,7 +97,6 @@ const LABEL: Record<Lang, Labels> = {
 		address: 'Ihre E-Mail-Adresse',
 		send: 'E-Mail senden',
 		delete: 'Löschen',
-		deleteRow: 'Gespräch löschen:',
 	},
 };
 const SHOTS = process.env.LINKER_E2E_SHOTS ?? '';
@@ -136,37 +134,28 @@ async function mailShot(
 
 /** The rail, open: on a phone it is an overlay the bar's toggle opens. */
 async function openRail(page: Page, lang: Lang): Promise<void> {
-	const rail = page.locator('.linker-genie-rail');
-	if (await rail.evaluate((node) => node.classList.contains('is-open'))) {
-		return;
-	}
+	await expect(page.locator('.g-comp-in')).toBeVisible();
+	const rail = page.locator('.g-rail');
+	if (await rail.isVisible()) return;
 	await page
-		.locator('.linker-genie-app__rail-toggle')
+		.locator('.g-head .g-ws-rail-btn')
 		.filter({ hasText: LABEL[lang].conversations })
 		.click();
-	await expect(rail).toHaveClass(/is-open/);
+	await expect(rail).toBeVisible();
 }
-
-/** Asks one question and returns once the answer has landed. */
-async function ask(page: Page, question: string): Promise<void> {
-	const votes = page.locator('.linker-genie-app__votes');
-	const before = await votes.count();
-	await page.fill('#linker-genie-input', question);
-	await page.locator('.linker-genie-app__send').click();
-	await expect
-		.poll(async () => votes.count(), {
-			message: 'the answer arrives',
-			timeout: 180_000,
-		})
-		.toBeGreaterThan(before);
+async function ask(page: Page, question: string) {
+	await page.locator('.g-comp-in').fill(question);
+	await sendDockTurn(page);
 }
-
-/** The titles the list shows, top to bottom. */
-async function titles(page: Page): Promise<string[]> {
-	await expect(page.locator('.linker-genie-rail__item').first()).toBeVisible({
-		timeout: 20_000,
+async function titles(page: Page) {
+	await expect(page.locator('.g-titem-title').first()).toBeVisible({
+		timeout: 20000,
 	});
-	return page.locator('.linker-genie-rail__item').allInnerTexts();
+	return page
+		.locator('.g-titem-title')
+		.evaluateAll((nodes) =>
+			nodes.map((node) => node.firstChild?.textContent?.trim())
+		);
 }
 
 /** Run this visitor's due assessment and delivery in the local mail sink. */
@@ -275,7 +264,7 @@ for (const lang of ['en', 'de'] as Lang[]) {
 			try {
 				const page = guest.page;
 				await page.goto(`${instance().url}${WORKSPACE[lang]}`);
-				await expect(page.locator('#linker-genie-input')).toBeVisible({
+				await expect(page.locator('.g-comp-in')).toBeVisible({
 					timeout: 30_000,
 				});
 
@@ -283,15 +272,13 @@ for (const lang of ['en', 'de'] as Lang[]) {
 				for (const [index, question] of questions.entries()) {
 					if (index > 0) {
 						await openRail(page, lang);
-						await page.locator('.linker-genie-rail__new').click();
+						await page.locator('.g-new-btn').click();
 						await expect(
-							page.locator('.linker-genie-app__message')
+							page.locator('.g-turn-user, .g-turn-ai')
 						).toHaveCount(0);
 						if (width >= 768) {
 							// Docked, the rail stays open (#235).
-							await expect(
-								page.locator('.linker-genie-rail')
-							).toHaveClass(/is-open/);
+							await expect(page.locator('.g-rail')).toBeVisible();
 							if (index === 1) {
 								await shot(page, `${tag}-1-new-keeps-rail`);
 							}
@@ -305,46 +292,46 @@ for (const lang of ['en', 'de'] as Lang[]) {
 					.poll(() => titles(page))
 					.toEqual([...questions].reverse());
 				await expect(
-					page.locator('.linker-genie-rail__note')
-				).toBeVisible();
+					page.locator('[data-linker-app=genie]')
+				).toHaveAttribute('data-retention-days', '90');
 				await shot(page, `${tag}-2-guest-three`);
 
 				// The first one can be continued.
 				await page
-					.locator('.linker-genie-rail__item', {
+					.locator('.g-titem-title', {
 						hasText: questions[0],
 					})
 					.click();
-				await expect(
-					page.locator('.linker-genie-app__message--user').first()
-				).toHaveText(questions[0]!);
+				await expect(page.locator('.g-turn-user').first()).toHaveText(
+					questions[0]!
+				);
 				await shot(page, `${tag}-3-switched-back`);
 
 				if (width >= 860) {
-					// The dock on any other page lists the same three.
+					// Expand the active dock back into the same three workspace conversations.
 					await page.goto(`${instance().url}${CATEGORY[lang]}`);
 					await page
 						.locator(
 							'#linker-products .wb-acts .linker-genie-chip:visible'
 						)
 						.click({ timeout: 15_000 });
-					await page
-						.locator('.linker-genie-app__bar-actions')
-						.getByRole('button', { name: label.conversations })
-						.click();
+					await expect(
+						page.locator('.g-turn-user').first()
+					).toHaveText(questions[0]!);
+					await page.locator('.g-head a').click();
 					await expect
 						.poll(() => titles(page))
 						.toEqual([...questions].reverse());
 					await shot(page, `${tag}-3b-dock-three`);
-					await page.goto(`${instance().url}${WORKSPACE[lang]}`);
 					await expect(
-						page.locator('.linker-genie-app__message--user').first()
+						page.locator('.g-turn-user').first()
 					).toHaveText(questions[0]!, { timeout: 30_000 });
 				}
 
 				// Email it to the guest's own address. First only a confirmation
 				// reaches that mailbox (fixed words and a link, nothing of the
 				// conversation); the requested transcript follows the confirmation.
+				await openRail(page, lang);
 				const before = mark();
 				await page.getByRole('button', { name: label.email }).click();
 				await page.getByLabel(label.address).fill(address);
@@ -414,8 +401,8 @@ for (const lang of ['en', 'de'] as Lang[]) {
 					.poll(() => titles(page))
 					.toEqual([...questions].reverse());
 				await expect(
-					page.locator('.linker-genie-rail__note')
-				).toHaveCount(0);
+					page.locator('[data-linker-app=genie]')
+				).toHaveAttribute('data-signed-in', '1');
 				await shot(page, `${tag}-9-signed-in-three`);
 
 				// Another browser, the same customer: all three are there.
@@ -429,21 +416,17 @@ for (const lang of ['en', 'de'] as Lang[]) {
 				await shot(second, `${tag}-10-other-device-three`);
 
 				// Deleting one there: confirm in place, then it is gone.
-				const row = second.locator('.linker-genie-rail__row', {
+				const row = second.locator('.g-titem', {
 					hasText: questions[1]!,
 				});
 				await row.hover();
-				await second
-					.getByRole('button', {
-						name: `${label.deleteRow} ${questions[1]}`,
-					})
-					.click();
+				await row.locator('.g-tdel').click();
 				await shot(second, `${tag}-11-delete-confirm`);
-				await second
-					.locator('.linker-genie-rail__confirm-delete')
+				await row
+					.getByRole('button', { name: label.delete, exact: true })
 					.click();
 				await expect(
-					second.locator('.linker-genie-rail__item', {
+					second.locator('.g-titem-title', {
 						hasText: questions[1]!,
 					})
 				).toHaveCount(0);

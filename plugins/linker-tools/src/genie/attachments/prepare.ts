@@ -8,19 +8,17 @@
  * kilobytes on the wire, and without the camera's metadata — a canvas carries
  * no EXIF, so the GPS position never leaves the phone. A PDF goes as it is;
  * the service reads it. Anything else is refused here, before it is sent; the
- * proxy (Attachments.php) and the service check again.
- *
- * Both the dock and the home page's hero use this (the hero entry, #232).
+ * service checks again.
  */
 
-/** The limits of the proxy (includes/Genie/Attachments.php), mirrored; prepare.test.ts locks them. */
+/** Reserve space for base64 encoding and message history under the 20 MiB gateway limit. */
 export const MAX_FILES = 3;
 export const MAX_IMAGE_BYTES = 6291456;
-export const MAX_PDF_BYTES = 16777216;
+export const MAX_PDF_BYTES = 14680064;
 /** A parts list (#251): one mebibyte of CSV, or a workbook at the image ceiling. */
 export const MAX_CSV_BYTES = 1048576;
 export const MAX_XLSX_BYTES = 6291456;
-export const MAX_TURN_BYTES = 20971520;
+export const MAX_TURN_BYTES = 14680064;
 export const NAME_LENGTH = 255;
 /** The Excel wire type the proxy and the service take (an .xlsx is a zip of XML). */
 export const XLSX =

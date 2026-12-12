@@ -172,9 +172,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     encoder = gemini_from_env()
     if encoder is None:
         raise SystemExit(
-            "gemini-embedding-2 needs OPENROUTER_API_KEY/OPENROUTER_BASE_URL "
-            "(env or ~/.config/terravolt-builder/openrouter.env); AIHubMix serves "
-            "only behind LINKER_EMBEDDING_PROVIDER=aihubmix"
+            "gemini-embedding-2 needs a paid GEMINI_API_KEY "
+            "(environment or ~/.config/de-linker/gemini.env)"
         )
     if args.batch:
         from linker_genie import embedding as embedding_mod

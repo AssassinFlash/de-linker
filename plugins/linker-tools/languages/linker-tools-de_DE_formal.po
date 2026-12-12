@@ -448,31 +448,20 @@ msgstr "%1$s · Antwortadresse: %2$s · Grund: %3$s"
 msgid "%1$s: %2$s (%3$s)"
 msgstr "%1$s: %2$s (%3$s)"
 
-#. translators: %d is how many of this product the customer listed.
-#: build/genie.js build/hero.js
-msgid "%d ×"
-msgstr "%d ×"
-
-# #236 attachments and nameplates: copy review docs/acceptance/2026-10-18/236/copy-review.md
-#. translators: %s is the name of the file the customer attached.
-#: build/genie.js build/hero.js
-msgid "%s could not be read."
-msgstr "%s konnte nicht gelesen werden."
-
 #. translators: %s: the product category's name as the page shows it.
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:226
 #, php-format
 msgid "%s: how do the series differ?"
 msgstr "%s: Worin unterscheiden sich die Serien?"
 
 #. translators: %s: the product category's name as the page shows it.
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:224
 #, php-format
 msgid "%s: which model fits my project?"
 msgstr "%s: Welches Modell passt zu meinem Projekt?"
 
 #. translators: %s is the email address the confirmation link went to.
-#: build/genie.js:7 build/hero.js
+#: build/genie.js:1
 msgid "A confirmation link is on its way to %s."
 msgstr "Ein Bestätigungslink an %s ist unterwegs."
 
@@ -480,41 +469,15 @@ msgstr "Ein Bestätigungslink an %s ist unterwegs."
 msgid "A wrong product was judged the better answer."
 msgstr "Ein falsches Produkt wurde als bessere Antwort bewertet."
 
-#: includes/Genie/Preview.php build/genie.js build/hero.js
-msgid "AI assistant"
-msgstr "KI-Assistent"
-
-#. translators: %d is the number of distinct products.
-#: build/genie.js build/hero.js
-msgid "Add %d products to the solution draft"
-msgstr "%d Produkte dem Lösungsentwurf hinzufügen"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Add a product to your solution draft or write a message."
 msgstr ""
 "Fügen Sie Ihrem Lösungsentwurf ein Produkt hinzu oder schreiben Sie eine "
 "Nachricht."
 
-#: build/genie.js build/hero.js
-msgid "Add the product to the solution draft"
-msgstr "Das Produkt dem Lösungsentwurf hinzufügen"
-
-#: src/genie/components/EntryInbox.tsx build/genie.js
-msgid "Add to current draft"
-msgstr "Zum Entwurf hinzufügen"
-
-#: build/genie.js:1 build/hero.js build/planner/assets/planner.js
-#: ../../apps/planner/src/components/energy/DraftTransferButton.tsx
+#: build/planner/assets/planner.js ../../apps/planner/src/components/energy/DraftTransferButton.tsx
 msgid "Add to solution draft"
 msgstr "Zum Lösungsentwurf hinzufügen"
-
-#: build/genie.js:13 build/hero.js src/genie/shared/cardActions.ts build/genie.js
-msgid "Adding…"
-msgstr "Wird hinzugefügt …"
-
-#: build/genie.js build/hero.js
-msgid "Addition not confirmed."
-msgstr "Hinzufügen nicht bestätigt."
 
 #: includes/Genie/QualityPage.php
 msgid "All"
@@ -532,28 +495,17 @@ msgstr "Jahresverbrauch"
 msgid "Answer against a wrong pick"
 msgstr "Antwort gegen eine falsche Auswahl"
 
-#: build/hero.js
-msgid ""
-"Answers come from our product data and documents, and can still be wrong."
-msgstr ""
-"Antworten stammen aus unseren Produktdaten und Dokumenten und können "
-"trotzdem falsch sein."
-
 #: includes/Genie/QualityPage.php
 msgid "Answers judged"
 msgstr "Bewertete Antworten"
 
-#: includes/Genie/Entries.php build/genie.js:19 build/hero.js ../../apps/planner/src/components/ProjectEditor.tsx build/planner/assets/planner.js:1
+#: includes/Genie/Entries.php ../../apps/planner/src/components/ProjectEditor.tsx build/planner/assets/planner.js:1 build/genie.js:1
 msgid "Ask Genie"
 msgstr "Genie fragen"
 
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:256
 msgid "Ask Genie about our products"
 msgstr "Fragen Sie Genie zu unseren Produkten"
-
-#: build/hero.js
-msgid "Ask a follow-up…"
-msgstr "Stellen Sie eine Rückfrage …"
 
 #: includes/Genie/QualityPage.php
 msgid "Asked"
@@ -563,10 +515,6 @@ msgstr "Gefragt"
 msgid "Asked about the company, delivery or service"
 msgstr "Fragte nach Unternehmen, Lieferung oder Service"
 
-#: build/hero.js build/genie.js
-msgid "Asked from the homepage"
-msgstr "Auf der Startseite begonnen"
-
 #: includes/Genie/ContactRequest.php
 msgid "Asked the same question three times in a row"
 msgstr "Stellte dieselbe Frage dreimal hintereinander"
@@ -575,36 +523,14 @@ msgstr "Stellte dieselbe Frage dreimal hintereinander"
 msgid "Asked to talk to a person"
 msgstr "Wollte mit einem Menschen sprechen"
 
-#. translators: %s is the file name. The plural does not repeat names.
-#: build/genie.js build/hero.js
-msgid "Attach %s again. It could not be kept for another try."
-msgid_plural ""
-"Attach these files again. They could not be kept for another try."
-msgstr[0] ""
-"Bitte hängen Sie %s erneut an. Die Datei konnte für einen weiteren Versuch "
-"nicht gespeichert werden."
-msgstr[1] ""
-"Bitte hängen Sie diese Dateien erneut an. Sie konnten für einen weiteren "
-"Versuch nicht gespeichert werden."
-
-#: build/genie.js:19 build/hero.js
-msgid "Attach a file"
-msgstr "Datei anhängen"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Attach the conversation summary"
 msgstr "Zusammenfassung des Gesprächs anhängen"
-
-#. translators: %s is the name of a file the visitor attached.
-#: build/genie.js:13 build/hero.js
-msgid "Attached: %s"
-msgstr "Anhang: %s"
 
 #: ../../apps/planner/src/components/commercial/CommercialSizing.tsx build/planner/assets/planner.js:1
 msgid "Average power in kW"
 msgstr "Mittlere Leistung in kW"
 
-#: build/genie.js:16 build/hero.js
 #: build/planner/assets/planner.js:1
 msgid "Back"
 msgstr "Zurück"
@@ -613,52 +539,29 @@ msgstr "Zurück"
 msgid "Backup supply"
 msgstr "Notstromversorgung"
 
-#: build/genie.js build/hero.js
-msgid "Brand"
-msgstr "Marke"
-
-#: src/genie/api/historyArtifacts.ts build/genie.js build/hero.js
-msgid "Brochure"
-msgstr "Broschüre"
-
 #: ../../apps/planner/src/components/commercial/CommercialSizing.tsx build/planner/assets/planner.js:1
 msgid "Calculating…"
 msgstr "Wird berechnet …"
 
-#: ../../apps/planner/src/components/NewProject.tsx
-#: build/planner/assets/planner.js
-#: build/genie.js:10 build/genie.js:19 build/hero.js
-#: ../../apps/planner/src/components/installation/NetworkForms.tsx:446
+#: ../../apps/planner/src/components/NewProject.tsx build/planner/assets/planner.js ../../apps/planner/src/components/installation/NetworkForms.tsx:446 build/genie.js:1
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Cancelled"
 msgstr "Storniert"
-
-#: src/genie/api/historyArtifacts.ts build/genie.js build/hero.js
-msgid "Certificate"
-msgstr "Zertifikat"
 
 #: includes/Genie/Entries.php
 msgid "Check my draft"
 msgstr "Meinen Entwurf prüfen"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Check the details and send the inquiry to the Linker team."
 msgstr "Prüfen Sie die Angaben und senden Sie die Anfrage an das Linker-Team."
 
-#: src/genie/components/MissingFiles.tsx src/hero/Hero.tsx ../../apps/planner/src/components/design/ImageCalibrationWorkspace.tsx build/genie.js build/hero.js build/planner/assets/planner.js:1
+#: ../../apps/planner/src/components/design/ImageCalibrationWorkspace.tsx build/planner/assets/planner.js:1
 msgid "Choose a file"
 msgstr "Datei auswählen"
-
-#: build/genie.js build/hero.js
-msgid "Choose a photo"
-msgstr "Foto auswählen"
-
-#: build/genie.js build/hero.js
-msgid "Choose another photo"
-msgstr "Anderes Foto auswählen"
 
 #: build/planner/assets/planner.js:1
 msgid "Choose file"
@@ -678,32 +581,20 @@ msgstr "Quellenprüfung: %s"
 msgid "Your inquiry uses the current report (revision %d)."
 msgstr "Für Ihre Anfrage wird der aktuelle Bericht (Revision %d) verwendet."
 
-#: build/genie.js:16 build/hero.js build/planner/assets/planner.js
+#: build/planner/assets/planner.js build/genie.js:1
 msgid "Close"
 msgstr "Schließen"
 
-#: build/genie.js:16 build/genie.js:19 build/hero.js
-msgid "Close sidebar"
-msgstr "Seitenleiste schließen"
-
-# Genie's preview card (ticket #249). German written on its own, not
-# translated; review record docs/acceptance/2026-10-18/249/copy-review.md.
-# A German name cannot be inflected, so the placeholder stands before a
-# colon or in apposition ("zur Kategorie %s") wherever case would matter.
-#: includes/Genie/Preview.php
-msgid "Close. Suggestion cards stay hidden for 30 days."
-msgstr "Schließen. Vorschlagskarten bleiben 30 Tage lang ausgeblendet."
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Company (optional)"
 msgstr "Unternehmen (optional)"
 
-#: includes/Genie/Preview.php
+#: includes/Genie/Entries.php:526 includes/Genie/Preview.php:254
 msgid "Compare SAJ and GoodWe hybrid inverters"
 msgstr "Wie unterscheiden sich die Hybrid-Wechselrichter von SAJ und GoodWe?"
 
 #. translators: %s: the product's name.
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:214
 #, php-format
 msgid "Compare the %s with similar models"
 msgstr "%s mit ähnlichen Modellen vergleichen"
@@ -712,33 +603,17 @@ msgstr "%s mit ähnlichen Modellen vergleichen"
 msgid "Compare with…"
 msgstr "Vergleichen mit …"
 
-#: src/genie/api/historyArtifacts.ts build/genie.js build/hero.js
-msgid "Compatibility list"
-msgstr "Kompatibilitätsliste"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Completed"
 msgstr "Abgeschlossen"
 
-#: build/genie.js:19 build/hero.js
+#: build/genie.js:1
 msgid "Contact Linker"
 msgstr "Linker kontaktieren"
-
-#: build/genie.js build/hero.js
-msgid "Contact me"
-msgstr "Kontakt anfordern"
 
 #: includes/Genie/QualityPage.php
 msgid "Contact requests"
 msgstr "Kontaktanfragen"
-
-#: build/hero.js
-msgid "Continue in the side panel"
-msgstr "In der Seitenleiste fortsetzen"
-
-#: build/genie.js build/hero.js
-msgid "Continue with your project"
-msgstr "Weiter mit Ihrem Projekt"
 
 #: includes/Genie/QualityPage.php
 msgid "Contradicts what Genie looked up."
@@ -753,57 +628,11 @@ msgstr "Unterhaltung"
 msgid "Conversation %d"
 msgstr "Unterhaltung %d"
 
-#: build/genie.js:16 build/genie.js:19 build/hero.js
+#: build/genie.js:1
 msgid "Conversations"
 msgstr "Gespräche"
 
-#: build/genie.js:19 build/hero.js
-msgid "Conversations could not be loaded."
-msgstr "Gespräche konnten nicht geladen werden."
-
-#: src/genie/components/CopyReply.tsx build/genie.js build/hero.js
-msgid "Copied"
-msgstr "Kopiert"
-
-#: src/genie/components/CopyReply.tsx build/genie.js build/hero.js
-msgid "Copy failed. Select the text and copy it manually."
-msgstr ""
-"Kopieren fehlgeschlagen. Markieren Sie den Text und kopieren Sie ihn manuell."
-
-#: src/genie/components/CopyReply.tsx build/genie.js build/hero.js
-msgid "Copy response"
-msgstr "Antwort kopieren"
-
-#: src/genie/components/CopyReply.tsx build/genie.js
-msgid "Copy question"
-msgstr "Frage kopieren"
-
-#: src/genie/App.tsx build/genie.js
-msgid "Continue with this report"
-msgstr "Mit diesem Bericht fortfahren"
-
-#: src/genie/App.tsx build/genie.js
-msgid "Copy your question and open the report in a new tab. Choose Ask Genie, paste your question and send it."
-msgstr "Kopieren Sie Ihre Frage und öffnen Sie den Bericht in einem neuen Tab. Wählen Sie „Genie fragen“, fügen Sie Ihre Frage ein und senden Sie sie."
-
-#: src/genie/App.tsx build/genie.js
-msgid "The report selection has changed. Return to the original saved report before opening a new tab."
-msgstr "Die Berichtsauswahl hat sich geändert. Kehren Sie zum ursprünglichen gespeicherten Bericht zurück, bevor Sie einen neuen Tab öffnen."
-
-#: src/genie/App.tsx build/genie.js
-msgid "Attachments stay in this tab. Attach them again in the new tab."
-msgstr "Anhänge bleiben in diesem Tab. Fügen Sie sie im neuen Tab erneut hinzu."
-
-#: src/genie/App.tsx build/genie.js
-msgid "Open saved report in a new tab"
-msgstr "Gespeicherten Bericht in neuem Tab öffnen"
-
-#: src/genie/components/EntryInbox.tsx src/hero/Hero.tsx build/genie.js
-#: build/hero.js
-msgid "Current unsent draft"
-msgstr "Bisheriger ungesendeter Entwurf"
-
-#: build/genie.js build/hero.js src/genie/components/GenieCard.tsx ../../apps/planner/src/components/configurator/InquiryBomLine.tsx build/planner/assets/planner.js
+#: ../../apps/planner/src/components/configurator/InquiryBomLine.tsx build/planner/assets/planner.js
 msgid "Availability on project request"
 msgstr "Verfügbarkeit auf Projektanfrage"
 
@@ -816,46 +645,13 @@ msgstr "Kunde"
 msgid "Customer: %1$s · Started: %2$s · Conversation %3$d"
 msgstr "Kunde: %1$s · Begonnen: %2$s · Unterhaltung %3$d"
 
-#: src/genie/api/historyArtifacts.ts build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Datasheet"
 msgstr "Datenblatt"
 
-#: build/genie.js:19 build/hero.js
+#: build/genie.js:1
 msgid "Delete"
 msgstr "Löschen"
-
-#. translators: %s is the conversation's title (its first message).
-#: build/genie.js:22 build/hero.js
-msgid "Delete conversation: %s"
-msgstr "Gespräch löschen: %s"
-
-#: build/genie.js:19 build/hero.js
-msgid "Delete this conversation permanently?"
-msgstr "Dieses Gespräch endgültig löschen?"
-
-#: build/genie.js build/hero.js
-msgid "Device"
-msgstr "Geräteart"
-
-#: build/genie.js:19 build/hero.js
-msgid "Dictate"
-msgstr "Diktieren"
-
-#: src/genie/App.tsx build/genie.js
-msgid "Dictation could not start. You can type your question."
-msgstr ""
-"Die Spracheingabe konnte nicht gestartet werden. Sie können Ihre Frage "
-"eintippen."
-
-#: src/genie/App.tsx build/genie.js
-msgid "Dictation is not available in this browser. You can type your question."
-msgstr ""
-"Dieser Browser unterstützt keine Spracheingabe. Sie können Ihre Frage "
-"eintippen."
-
-#: src/genie/api/historyArtifacts.ts build/genie.js build/hero.js
-msgid "Document"
-msgstr "Dokument"
 
 #: includes/Genie/Entries.php
 msgid "Documents"
@@ -865,26 +661,11 @@ msgstr "Unterlagen"
 msgid "Download PDF"
 msgstr "PDF herunterladen"
 
-#. translators: %d is the number of days a guest's conversation is kept from its start (Retention::RETENTION_DAYS).
-#: build/genie.js:16 build/hero.js
-msgid ""
-"Each conversation stays in this browser for %d day from its start. Signing "
-"in moves all of them to your account."
-msgid_plural ""
-"Each conversation stays in this browser for %d days from its start. Signing "
-"in moves all of them to your account."
-msgstr[0] ""
-"Jedes Gespräch bleibt ab Beginn %d Tag in diesem Browser gespeichert. Wenn "
-"Sie sich anmelden, werden alle in Ihr Konto übernommen."
-msgstr[1] ""
-"Jedes Gespräch bleibt ab Beginn %d Tage in diesem Browser gespeichert. Wenn "
-"Sie sich anmelden, werden alle in Ihr Konto übernommen."
-
-#: build/genie.js:10 build/hero.js
+#: build/genie.js:1
 msgid "Email address confirmed. The conversation is on its way."
 msgstr "E-Mail-Adresse bestätigt. Das Gespräch ist unterwegs."
 
-#: build/genie.js:10 build/hero.js
+#: build/genie.js:1
 msgid "Email me this conversation"
 msgstr "Gespräch per E-Mail erhalten"
 
@@ -903,7 +684,7 @@ msgstr ""
 "und ob ein falsches Produkt besser abgeschnitten hätte. Markierte Antworten "
 "sollten Sie sich ansehen."
 
-#: build/genie.js:19 build/hero.js
+#: build/genie.js:1
 msgid "FAQ & Downloads"
 msgstr "FAQ & Downloads"
 
@@ -919,45 +700,18 @@ msgstr "Markiert"
 msgid "For how long"
 msgstr "Dauer"
 
-#: build/genie.js:16 build/genie.js:19 build/hero.js
-msgid "Genie"
-msgstr "Genie"
-
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:207
 msgid "Genie answers from our product data and the manufacturers' documents."
 msgstr ""
 "Genie antwortet auf Grundlage unserer Produktdaten und der "
 "Herstellerunterlagen."
 
-#: build/genie.js build/hero.js
-#, javascript-format
-msgid ""
-"Genie cannot pass on your request right now. Please try again later or write "
-"to %s."
-msgstr ""
-"Genie kann Ihre Kontaktanfrage gerade nicht weitergeben. Bitte versuchen Sie "
-"es später erneut oder schreiben Sie an %s."
-
-#: build/genie.js build/hero.js
-msgid "Genie cannot pass on your request right now. Please try again later."
-msgstr ""
-"Genie kann Ihre Kontaktanfrage gerade nicht weitergeben. Bitte versuchen Sie "
-"es später erneut."
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Genie cannot send an inquiry right now. Please use the inquiry page."
 msgstr ""
 "Genie kann gerade keine Anfrage senden. Bitte nutzen Sie die Anfrageseite."
 
-#: build/genie.js
-msgid ""
-"Genie checks every line of a parts list against our products. You can use a "
-"CSV or Excel (.xlsx) file, or a photo of the list."
-msgstr ""
-"Genie gleicht jede Zeile einer Teileliste mit unseren Produkten ab. Sie "
-"können eine CSV- oder Excel-Datei (.xlsx) oder ein Foto der Liste verwenden."
-
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:221
 msgid ""
 "Genie compares the models in this category and checks which suit your "
 "project."
@@ -965,32 +719,16 @@ msgstr ""
 "Genie vergleicht die Modelle dieser Kategorie und prüft, welche zu Ihrem "
 "Projekt passen."
 
-#: build/genie.js:1 build/hero.js
-msgid "Genie could not load this product."
-msgstr "Genie konnte dieses Produkt nicht laden."
-
-#: includes/Genie/Entries.php build/marketing.js build/genie.js build/hero.js
+#: includes/Genie/Entries.php build/marketing.js
 msgid "Genie could not load."
 msgstr "Genie konnte nicht geladen werden."
 
-#: build/genie.js:16 build/hero.js
-msgid "Genie did not answer. Please try again."
-msgstr "Genie hat nicht geantwortet. Bitte versuchen Sie es erneut."
-
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:257
 msgid "Genie finds any model in our range and checks what works with it."
 msgstr ""
 "Genie findet jedes Modell aus unserem Sortiment und prüft, was dazu passt."
 
-#: build/hero.js
-msgid "Genie is Linker's AI assistant."
-msgstr "Genie ist der KI-Assistent von Linker."
-
-#: src/genie/components/HelperFooter.tsx build/genie.js build/hero.js
-msgid "Genie is an AI assistant."
-msgstr "Genie ist ein KI-Assistent."
-
-#: includes/Genie/Proxy.php build/genie.js build/hero.js
+#: includes/Genie/Proxy.php
 msgid ""
 "Genie is temporarily unavailable. Your message is still here. You can send "
 "an inquiry to our team."
@@ -998,16 +736,15 @@ msgstr ""
 "Genie ist vorübergehend nicht verfügbar. Ihre Nachricht ist erhalten. Über "
 "das Anfrageformular erreichen Sie unser Team."
 
-#: build/genie.js:16 build/hero.js
+#: build/genie.js:1
 msgid "Genie is thinking…"
 msgstr "Genie denkt nach …"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Genie keeps answering your questions in the meantime."
 msgstr "Genie beantwortet Ihre Fragen in der Zwischenzeit weiter."
 
-#: includes/Genie/DraftProof.php:204 src/genie/shared/cardActions.ts:93
-#: src/genie/components/PartsCard.tsx:98 build/genie.js build/hero.js
+#: includes/Genie/DraftProof.php:204
 msgid ""
 "Genie needs to check this product list again before it can be saved or added."
 msgstr ""
@@ -1034,22 +771,10 @@ msgstr ""
 "markiert, %3$d vom zweiten Prüfer entschieden, %4$d konnten nicht bewertet "
 "werden."
 
-#: build/genie.js build/hero.js
-msgid ""
-"Genie reads the brand and model from a nameplate photo and checks them "
-"against our range."
-msgstr ""
-"Genie liest Marke und Modell vom Foto des Typenschilds und gleicht sie mit "
-"unserem Sortiment ab."
-
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:234
 msgid "Genie sizes the system and picks the products with you."
 msgstr ""
 "Genie legt die Anlage mit Ihnen aus und wählt die passenden Produkte dazu."
-
-#: build/genie.js:16 build/hero.js
-msgid "Get help with your solar project"
-msgstr "Hilfe bei Ihrem Solarprojekt"
 
 #: ../../apps/planner/src/components/commercial/CommercialSizing.tsx build/planner/assets/planner.js:1
 msgid "Goals"
@@ -1059,7 +784,7 @@ msgstr "Ziele"
 msgid "Goes beyond Genie's remit."
 msgstr "Geht über den Aufgabenbereich von Genie hinaus."
 
-#: ../../apps/planner/src/components/NewProject.tsx build/planner/assets/planner.js build/hero.js build/genie.js ../../apps/planner/src/components/equipment/PlantSetup.tsx:214
+#: ../../apps/planner/src/components/NewProject.tsx build/planner/assets/planner.js ../../apps/planner/src/components/equipment/PlantSetup.tsx:214
 msgid "Grid connection"
 msgstr "Netzanschluss"
 
@@ -1071,58 +796,32 @@ msgstr "Netzanschlussleistung"
 msgid "Guest"
 msgstr "Gast"
 
-#: src/genie/components/HelperFooter.tsx build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Help & privacy"
 msgstr "Hilfe & Datenschutz"
 
-#: build/genie.js:10 build/hero.js
-msgid "Helpful"
-msgstr "Hilfreich"
-
-#: build/genie.js build/hero.js src/genie/shared/conversation.ts
-msgid "Here is my parts list."
-msgstr "Hier ist meine Teileliste."
-
-#: build/genie.js:16 build/hero.js
-msgid "Hide"
-msgstr "Ausblenden"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "I agree that my details may be used to respond to this message."
 msgstr ""
 "Ich bin damit einverstanden, dass meine Angaben zur Beantwortung dieser "
 "Nachricht verwendet werden."
 
-#. translators: %s is our model name, as the product titles write it.
-#: build/genie.js build/hero.js
-msgid "In our range: %s"
-msgstr "In unserem Sortiment: %s"
-
-#. translators: %s is one of our models, e.g. "SAJ H2-10K-T3".
-#: build/genie.js build/hero.js
-msgid "In our range: %s. Is this your device?"
-msgstr "In unserem Sortiment: %s. Ist das Ihr Gerät?"
-
-#: build/genie.js:1 build/hero.js src/genie/components/Compare.tsx:55 src/genie/components/GenieCard.tsx:86 ../../apps/planner/src/components/configurator/InquiryBomLine.tsx build/planner/assets/planner.js
+#: ../../apps/planner/src/components/configurator/InquiryBomLine.tsx build/planner/assets/planner.js
 msgid "Project supply — lead time in quotation"
 msgstr "Projektlieferung — Lieferzeit im Angebot"
 
-#: build/genie.js src/genie/shared/cardActions.ts build/hero.js
-msgid "In your solution draft."
-msgstr "Im Lösungsentwurf."
-
 # "The inquiry confirmation card" (#250): copy review docs/acceptance/2026-10-18/250/copy-review.md.
 #. translators: 1: inquiry number, 2: the inquiry's status.
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Inquiry #%1$s · %2$s"
 msgstr "Anfrage Nr. %1$s · %2$s"
 
 #. translators: %s: inquiry number.
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Inquiry #%s"
 msgstr "Anfrage Nr. %s"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Inquiry received"
 msgstr "Anfrage eingegangen"
 
@@ -1154,16 +853,6 @@ msgstr "Für welche Modelle liegen Netzanschlusszertifikate nach VDE-AR-N 4105 o
 msgid "Is there a datasheet for my model?"
 msgstr "Gibt es ein Datenblatt zu meinem Modell?"
 
-#. translators: %s is one of our models, e.g. "H2-10K-T3".
-#: build/genie.js build/hero.js
-msgid "It's the %s"
-msgstr "Es ist das Modell %s"
-
-#. translators: %s is the chosen model, e.g. "SAJ H2-10K-T3".
-#: build/genie.js build/hero.js
-msgid "It's the %s."
-msgstr "Es ist das Modell %s."
-
 #: includes/Genie/QualityPage.php
 #, php-format
 msgid ""
@@ -1172,14 +861,6 @@ msgid ""
 msgstr ""
 "Prüfer: %1$s; bei Unsicherheit: %2$s. Letzte Meldung: %3$s. Warten auf einen "
 "neuen Versuch: %4$d. Aufgegeben: %5$d."
-
-#: src/genie/components/Transcript.tsx build/genie.js build/hero.js
-msgid "Jump to latest"
-msgstr "Zur neuesten Nachricht"
-
-#: src/genie/components/EntryInbox.tsx build/genie.js
-msgid "Keep current draft"
-msgstr "Bisherigen Entwurf behalten"
 
 #: includes/Genie/QualityPage.php
 #, php-format
@@ -1190,84 +871,47 @@ msgstr "Letzter Fehler der Prüfung (%1$s): %2$s"
 msgid "Last verdict"
 msgstr "Letzte Bewertung"
 
-#: build/genie.js build/hero.js
-msgid "Leave your email address and the team replies within one business day."
-msgstr ""
-"Hinterlassen Sie Ihre E-Mail-Adresse, und das Team schreibt Ihnen innerhalb "
-"eines Arbeitstags."
-
-#: build/genie.js build/hero.js
-msgid "Let the Linker team contact you"
-msgstr "Rückmeldung vom Linker-Team"
-
 #: ../../apps/planner/src/components/commercial/CommercialSizing.tsx build/planner/assets/planner.js:1
 msgid "Load to keep running"
 msgstr "Zu versorgende Last"
 
-#: build/genie.js:19 build/hero.js
-msgid "Loading conversations…"
-msgstr "Gespräche werden geladen …"
-
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:259
 msgid "Look up my device from a nameplate photo"
 msgstr "Welches Modell steht auf meinem Typenschild?"
 
 #. translators: %s: the product category's name as the page shows it, e.g. "Inverters".
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:220
 #, php-format
 msgid "Looking at %s?"
 msgstr "Fragen zur Kategorie %s?"
 
 #. translators: %s: the product's name, e.g. "SAJ H2-10K-T3".
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:206
 #, php-format
 msgid "Looking at the %s?"
 msgstr "Fragen zu %s?"
 
-#: src/genie/api/historyArtifacts.ts build/genie.js build/hero.js
-msgid "Manual"
-msgstr "Handbuch"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Message"
 msgstr "Nachricht"
 
-#: build/genie.js:1 build/hero.js
+#: build/genie.js:1
 msgid "Model"
 msgstr "Modell"
 
-#. translators: %s stays empty: the customer types the model after the words.
-#: build/genie.js build/hero.js
-msgid "My device is the %s"
-msgstr "Mein Gerät ist das Modell %s"
-
-#: build/genie.js build/hero.js
-#: ../../apps/planner/src/components/installation/InstallationEditor.tsx:506
-#: ../../apps/planner/src/components/installation/NetworkForms.tsx:154
-#: ../../apps/planner/src/components/installation/NetworkForms.tsx:304
-#: ../../apps/planner/src/components/installation/NetworkForms.tsx:392
-#: ../../apps/planner/src/components/installation/NetworkForms.tsx:531
-#: build/planner/assets/planner.js
+#: ../../apps/planner/src/components/installation/InstallationEditor.tsx:506 ../../apps/planner/src/components/installation/NetworkForms.tsx:154 ../../apps/planner/src/components/installation/NetworkForms.tsx:304 ../../apps/planner/src/components/installation/NetworkForms.tsx:392 ../../apps/planner/src/components/installation/NetworkForms.tsx:531 build/planner/assets/planner.js build/genie.js:1
 msgid "Name"
 msgstr "Name"
 
-#: build/genie.js:16 build/genie.js:19 build/hero.js
+#: build/genie.js:1
 msgid "New conversation"
 msgstr "Neues Gespräch"
-
-#: build/genie.js:19 build/hero.js
-msgid "No earlier conversation."
-msgstr "Kein früheres Gespräch."
-
-#: build/genie.js build/hero.js
-msgid "No exact match. Is it one of these?"
-msgstr "Kein genauer Treffer. Ist es eines dieser Modelle?"
 
 #: ../../apps/planner/src/components/commercial/CommercialSizing.tsx build/planner/assets/planner.js:1
 msgid "No file chosen"
 msgstr "Keine Datei ausgewählt"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "No products in your solution draft."
 msgstr "Keine Produkte im Lösungsentwurf."
 
@@ -1275,38 +919,12 @@ msgstr "Keine Produkte im Lösungsentwurf."
 msgid "No verdicts yet."
 msgstr "Noch keine Bewertungen."
 
-#: build/genie.js build/hero.js
-msgid "No, type the model"
-msgstr "Nein, Modell eingeben"
-
 #: ../../apps/planner/src/components/commercial/CommercialSizing.tsx build/planner/assets/planner.js:1
 msgid "None"
 msgstr "Keiner"
 
-#: build/genie.js src/genie/shared/cardActions.ts build/hero.js
-msgid "Not added. Try again."
-msgstr "Nicht hinzugefügt. Bitte erneut versuchen."
-
-#. #302: retain the configurator wording independently of Genie.
-#: build/hero.js
-msgctxt "configurator"
-msgid "Not added. Try again."
-msgstr "Nicht hinzugefügt. Versuchen Sie es erneut."
-
-#: build/genie.js:19 build/hero.js
-msgid "Not deleted. Try again."
-msgstr "Nicht gelöscht. Bitte erneut versuchen."
-
 msgid "Not everything was added. Try again."
 msgstr "Nicht alles wurde hinzugefügt. Bitte erneut versuchen."
-
-#: build/genie.js:10 build/hero.js
-msgid "Not helpful"
-msgstr "Nicht hilfreich"
-
-#: build/genie.js build/hero.js
-msgid "Not in our range."
-msgstr "Nicht in unserem Sortiment."
 
 #: includes/Genie/QualityPage.php
 msgid "Not judged"
@@ -1316,11 +934,11 @@ msgstr "Nicht bewertet"
 msgid "Not needed"
 msgstr "Nicht benötigt"
 
-#: build/genie.js src/genie/shared/cardActions.ts build/hero.js
+#: includes/Genie/DraftActions.php:116
 msgid "Not saved. Try again."
 msgstr "Nicht gespeichert. Bitte erneut versuchen."
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Not sent"
 msgstr "Nicht gesendet"
 
@@ -1332,27 +950,14 @@ msgstr ""
 "Ein Wert pro Zeile, gegebenenfalls nach einem Zeitstempel; es zählt die "
 "letzte Zahl jeder Zeile."
 
-#: build/genie.js:16 build/hero.js
+#: includes/Genie/QualityDigestBlock.php:49
 msgid "Open"
 msgstr "Öffnen"
 
-#: src/genie/components/EntryInbox.tsx build/genie.js
-msgid "Open as draft"
-msgstr "Als Entwurf öffnen"
-
-#: build/genie.js:16 build/hero.js
-msgid "Open full page"
-msgstr "Vollständige Seite öffnen"
-
-#: build/genie.js:1 build/hero.js
-msgid "Open the configurator"
-msgstr "Konfigurator öffnen"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Open the inquiry page"
 msgstr "Anfrageseite öffnen"
 
-#: src/genie/App.tsx src/hero/Hero.tsx build/genie.js build/hero.js
 #: ../../apps/planner/src/components/equipment/CertificateEvidence.tsx:1 build/planner/assets/planner.js:1
 msgid "One moment…"
 msgstr "Einen Moment …"
@@ -1370,24 +975,24 @@ msgid "Peak shaving"
 msgstr "Spitzenlastkappung"
 
 #. translators: %s: the solution's name, e.g. "residential storage".
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:233
 #, php-format
 msgid "Planning a %s project?"
 msgstr "%s in Planung?"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Please add an email address we can reply to."
 msgstr "Bitte geben Sie eine E-Mail-Adresse an, an die wir antworten können."
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Please add your name."
 msgstr "Bitte geben Sie Ihren Namen an."
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Please agree to the use of your details for the reply."
 msgstr "Bitte stimmen Sie der Verwendung Ihrer Angaben für die Antwort zu."
 
-#: build/genie.js:7 build/hero.js
+#: build/genie.js:1
 msgid "Please enter a valid email address."
 msgstr "Bitte geben Sie eine gültige E-Mail-Adresse ein."
 
@@ -1403,28 +1008,19 @@ msgstr "Leistung"
 msgid "Preparing PDF…"
 msgstr "PDF wird erstellt …"
 
-#: build/genie.js build/hero.js
-msgid "Preparing file…"
-msgstr "Datei wird vorbereitet …"
-
-#: build/genie.js:19 build/hero.js
+#: build/genie.js:1
 msgid "Privacy Policy"
 msgstr "Datenschutzerklärung"
 
 #: build/planner/assets/planner.js
-#: build/genie.js:1 build/hero.js
 msgid "Product"
 msgstr "Produkt"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Products and quantities"
 msgstr "Produkte und Mengen"
 
-#: build/genie.js:16 build/hero.js
-msgid "Products, documents and your next step."
-msgstr "Produkte, Unterlagen und Ihr nächster Schritt."
-
-#: src/genie/components/InquiryCard.tsx build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Quotation in preparation"
 msgstr "Angebot in Vorbereitung"
 
@@ -1649,62 +1245,25 @@ msgstr "Menge"
 msgid "Question and answer"
 msgstr "Frage und Antwort"
 
-#: src/genie/components/EntryInbox.tsx build/genie.js
-msgid "Question from this page"
-msgstr "Frage von dieser Seite"
-
-#: build/genie.js build/hero.js
-msgid "Read from your nameplate photo"
-msgstr "Vom Foto Ihres Typenschilds gelesen"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Read the summary"
 msgstr "Zusammenfassung lesen"
 
-#. translators: 1: the file's name, 2: pages read, 3: pages in the file.
-#: build/genie.js build/hero.js
-msgid "Read: %1$s (%2$d of %3$d page)"
-msgid_plural "Read: %1$s (%2$d of %3$d pages)"
-msgstr[0] "Gelesen: %1$s (%2$d von %3$d Seite)"
-msgstr[1] "Gelesen: %1$s (%2$d von %3$d Seiten)"
-
-#. translators: %s is the name of the file the customer attached.
-#: build/genie.js build/hero.js
-msgid "Read: %s"
-msgstr "Gelesen: %s"
-
-#: src/genie/components/EntryInbox.tsx src/hero/Hero.tsx build/genie.js
-#: build/hero.js
-#: ../../apps/planner/src/components/installation/InstallationEditor.tsx:437
-#: build/planner/assets/planner.js
+#: ../../apps/planner/src/components/installation/InstallationEditor.tsx:437 build/planner/assets/planner.js
 msgid "Remove"
 msgstr "Entfernen"
 
-#. translators: %s is the attached file's name.
-#: build/genie.js:19 build/hero.js
-msgid "Remove attachment %s"
-msgstr "Anhang %s entfernen"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Reply email"
 msgstr "E-Mail für die Antwort"
 
-#: build/genie.js build/hero.js
-msgid "Reply with an option"
-msgstr "Antwort auswählen"
-
-#: build/genie.js build/hero.js build/planner/assets/planner.js:1
+#: build/planner/assets/planner.js:1
 msgid "Residential"
 msgstr "Wohngebäude"
 
 #: includes/Protection/ReplyPrivacy.php
 msgid "Response"
 msgstr "Antwort"
-
-#: src/genie/components/EntryInbox.tsx src/hero/Hero.tsx build/genie.js
-#: build/hero.js
-msgid "Restore unsent draft"
-msgstr "Bisherigen Entwurf wiederherstellen"
 
 #: build/planner/assets/planner.js
 msgid "Result"
@@ -1714,36 +1273,7 @@ msgstr "Ergebnis"
 msgid "Roof"
 msgstr "Dach"
 
-#. translators: 1: the line's number, 2: our model name.
-#: build/genie.js build/hero.js
-msgid "Row %1$d: %2$s"
-msgstr "Zeile %1$d: %2$s"
-
-#. translators: %d is the line's number.
-#: build/genie.js build/hero.js
-msgid "Row %d: skip"
-msgstr "Zeile %d: überspringen"
-
-#: build/genie.js:1 build/hero.js src/genie/components/GenieCard.tsx:109
-msgid "Save solution"
-msgstr "Lösung speichern"
-
-#: src/genie/App.tsx src/genie/shared/cardActions.ts build/genie.js
-#: build/hero.js
-msgid "Saved in this browser for now."
-msgstr "Vorerst in diesem Browser gespeichert."
-
-#: build/genie.js src/genie/shared/cardActions.ts build/hero.js
-msgid "Saved to your account."
-msgstr "Im Konto gespeichert."
-
-#. #302: retain the configurator wording independently of Genie.
-#: build/hero.js
-msgctxt "configurator"
-msgid "Saved to your account."
-msgstr "In Ihrem Konto gespeichert."
-
-#: build/genie.js:13 build/hero.js src/genie/shared/cardActions.ts build/genie.js build/planner/assets/planner.js
+#: build/planner/assets/planner.js
 msgid "Saving…"
 msgstr "Wird gespeichert …"
 
@@ -1755,12 +1285,6 @@ msgstr "Zweiter Prüfer"
 msgid "Seemed frustrated or wanted a person"
 msgstr "Wirkte unzufrieden oder wollte einen Menschen"
 
-#. translators: %s is the name of a file that must be selected again.
-#: src/genie/components/EntryInbox.tsx src/hero/Hero.tsx build/genie.js
-#: build/hero.js
-msgid "Select %s again before sending."
-msgstr "Wählen Sie %s vor dem Senden erneut aus."
-
 #: ../../apps/planner/src/components/energy/SimpleEnergySetup.tsx build/planner/assets/planner.js:1
 msgid "Self-consumption"
 msgstr "Eigenverbrauchsanteil"
@@ -1769,38 +1293,30 @@ msgstr "Eigenverbrauchsanteil"
 msgid "Self-consumption of PV"
 msgstr "Eigenverbrauch von PV-Strom"
 
-#: build/genie.js:19 build/hero.js
+#: build/genie.js:1
 msgid "Send"
 msgstr "Senden"
 
-#: build/genie.js build/hero.js
-msgid "Send an inquiry"
-msgstr "Anfrage senden"
-
-#: build/genie.js:10 build/hero.js
+#: build/genie.js:1
 msgid "Send email"
 msgstr "E-Mail senden"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Send inquiry"
 msgstr "Anfrage senden"
 
-#: src/genie/components/EntryInbox.tsx build/genie.js
-msgid "Send question separately"
-msgstr "Frage separat senden"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Sending did not work. Please try again, or use the inquiry page."
 msgstr ""
 "Das Senden ist fehlgeschlagen. Bitte versuchen Sie es erneut oder nutzen Sie "
 "die Anfrageseite."
 
 # "Let Linker contact me" (#243): copy review docs/acceptance/2026-10-18/243/copy-review.md.
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Sending did not work. Please try again."
 msgstr "Das Senden ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 
-#: build/genie.js:1 build/hero.js
+#: build/genie.js:1
 msgid "Sending…"
 msgstr "Wird gesendet …"
 
@@ -1821,21 +1337,13 @@ msgstr ""
 msgid "Sent, but the solution draft does not show the change yet."
 msgstr "Gesendet, aber der Lösungsentwurf zeigt die Änderung noch nicht."
 
-#: build/genie.js build/hero.js
-msgid "Should someone from the Linker team get in touch?"
-msgstr "Soll sich jemand aus dem Linker-Team bei Ihnen melden?"
-
-#: src/genie/components/Reply.tsx build/genie.js build/hero.js
-msgid "Show full response"
-msgstr "Vollständige Antwort anzeigen"
-
 #. translators: %s: the product's name.
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:212
 #, php-format
 msgid "Show the documents for the %s"
 msgstr "%s: Unterlagen anzeigen"
 
-#: build/genie.js
+#: build/genie.js:1
 msgid "Sign in"
 msgstr "Anmelden"
 
@@ -1844,22 +1352,14 @@ msgid "Single-phase"
 msgstr "Einphasig"
 
 #. translators: %s: the solution's name.
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:239
 #, php-format
 msgid "Size a %s system for my project"
 msgstr "%s: Anlage für mein Projekt auslegen"
 
-#: build/genie.js build/hero.js
-msgid "Skip this line"
-msgstr "Diese Zeile überspringen"
-
 #: includes/Genie/QualityPage.php
 msgid "Skipped"
 msgstr "Übersprungen"
-
-#: build/genie.js build/hero.js
-msgid "Skipped."
-msgstr "Übersprungen."
 
 #: build/planner/assets/planner.js:1
 msgid "Solution Configurator"
@@ -1879,7 +1379,7 @@ msgstr "Nennt Fakten, die Genie nicht nachgeschlagen hat."
 msgid "States or cites something no lookup returned."
 msgstr "Nennt oder zitiert etwas, das keine Abfrage geliefert hat."
 
-#: build/genie.js:19 build/hero.js
+#: build/genie.js:1
 msgid "Stop dictation"
 msgstr "Diktat beenden"
 
@@ -1904,38 +1404,17 @@ msgid "Target peak"
 msgstr "Zielhöchstlast"
 
 #. translators: %s: an inverter from the current product range, e.g. "SAJ H2-10K-T3".
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:246
 #, php-format
 msgid "Tell me about the %s"
 msgstr "%s: Was sind die wichtigsten Daten?"
 
-#: build/genie.js build/hero.js
-msgid ""
-"The addition could not be confirmed. The solution draft may already contain "
-"these products."
-msgstr ""
-"Das Hinzufügen konnte nicht bestätigt werden. Die Produkte können bereits im "
-"Lösungsentwurf stehen."
-
-#: build/genie.js:16 build/hero.js
-msgid ""
-"The conversation changed while Genie was answering. Send your question again."
-msgstr ""
-"Während Genie geantwortet hat, ist in diesem Gespräch eine weitere Nachricht "
-"eingegangen. Stellen Sie Ihre Frage noch einmal."
-
-#: build/genie.js:10 build/hero.js
+#: build/genie.js:1
 msgid "The email could not be sent. Please try again."
 msgstr ""
 "Die E-Mail konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
 
-#: build/genie.js build/hero.js src/genie/components/AttachmentChips.tsx
-msgid "The files are too large in total. Use fewer or smaller files."
-msgstr ""
-"Die Dateien sind insgesamt zu groß. Verwenden Sie weniger oder kleinere "
-"Dateien."
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid ""
 "The inquiry could not be sent. Please check your solution draft on the "
 "inquiry page."
@@ -1947,12 +1426,7 @@ msgstr ""
 msgid "The judges could not decide."
 msgstr "Die Prüfer konnten nicht entscheiden."
 
-#: build/genie.js build/hero.js
-msgid "The model could not be read."
-msgstr "Das Modell konnte nicht gelesen werden."
-
-#: src/genie/App.tsx src/genie/shared/cardActions.ts build/genie.js
-#: build/hero.js
+#: includes/Genie/PublicationGuard.php:172
 msgid ""
 "The product information changed while Genie was answering. Your message is "
 "still here."
@@ -1969,7 +1443,7 @@ msgstr "Die Qualitätsprüfung meldet sich nicht mehr."
 msgid "The quality check has stopped reporting. Last report: %s."
 msgstr "Die Qualitätsprüfung meldet sich nicht mehr. Letzte Meldung: %s."
 
-#: includes/Protection/Replies.php build/genie.js build/hero.js
+#: includes/Protection/Replies.php
 msgid ""
 "The request status could not be confirmed. Please check before sending it "
 "again."
@@ -1977,59 +1451,17 @@ msgstr ""
 "Der Status Ihrer Anfrage konnte nicht bestätigt werden. Bitte prüfen Sie ihn "
 "vor einem erneuten Absenden."
 
-#: build/genie.js build/hero.js
-#, javascript-format
-msgid "The team replies to %s within one business day."
-msgstr "Das Team schreibt Ihnen innerhalb eines Arbeitstags an %s."
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "The team replies within one business day."
 msgstr "Das Team schreibt Ihnen innerhalb eines Arbeitstags."
-
-#: build/genie.js build/hero.js
-msgid ""
-"This browser cannot open HEIC photos. Please attach the photo as a JPEG."
-msgstr ""
-"Dieser Browser kann HEIC-Fotos nicht öffnen. Bitte hängen Sie das Foto als "
-"JPEG an."
 
 #: includes/Genie/QualityPage.php
 msgid "This conversation no longer exists."
 msgstr "Diese Unterhaltung gibt es nicht mehr."
 
-#. translators: 1: the largest PDF in megabytes, 2: a photo, 3: an Excel file, 4: a CSV file.
-#: build/genie.js build/hero.js src/genie/components/AttachmentChips.tsx
-msgid ""
-"This file is too large. A PDF can be up to %1$d MB, a photo up to %2$d MB, "
-"an Excel list up to %3$d MB and a CSV list up to %4$d MB."
-msgstr ""
-"Diese Datei ist zu groß. Ein PDF darf bis zu %1$d MB haben, ein Foto bis zu "
-"%2$d MB, eine Excel-Liste bis zu %3$d MB und eine CSV-Liste bis zu %4$d MB."
-
-#: build/genie.js build/hero.js
-msgid ""
-"This file type cannot be sent. Genie reads photos (JPEG, PNG, WebP or HEIC), "
-"PDFs and parts lists (CSV or .xlsx)."
-msgstr ""
-"Dieser Dateityp kann nicht gesendet werden. Genie liest Fotos (JPEG, PNG, "
-"WebP oder HEIC), PDFs und Teilelisten (CSV oder .xlsx)."
-
-#: build/genie.js build/hero.js
-msgid "This line needs your confirmation."
-msgstr "Diese Zeile braucht Ihre Bestätigung."
-
-#: build/genie.js:10 build/hero.js
+#: build/genie.js:1
 msgid "This link has expired or has already been used."
 msgstr "Dieser Link ist abgelaufen oder wurde bereits verwendet."
-
-#: build/genie.js build/hero.js
-msgid "This model is not in our product range."
-msgstr "Dieses Modell führen wir nicht."
-
-#: build/genie.js build/hero.js
-msgid "This photo could not be opened. Please choose another one."
-msgstr ""
-"Dieses Foto konnte nicht geöffnet werden. Bitte wählen Sie ein anderes."
 
 #: ../../apps/planner/src/components/NewProject.tsx build/planner/assets/planner.js ../../apps/planner/src/components/equipment/PlantSetup.tsx:236
 msgid "Three-phase"
@@ -2039,7 +1471,7 @@ msgstr "Dreiphasig"
 msgid "Tilt"
 msgstr "Neigung"
 
-#: includes/Genie/Entries.php build/genie.js:19 build/hero.js src/genie/App.tsx:1351 build/planner/assets/planner.js:1
+#: includes/Genie/Entries.php build/planner/assets/planner.js:1 build/genie.js:1
 msgid "Try again"
 msgstr "Erneut versuchen"
 
@@ -2048,13 +1480,9 @@ msgstr "Erneut versuchen"
 msgid "Turn %d"
 msgstr "Runde %d"
 
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:260
 msgid "Turn a parts list into products"
 msgstr "Teileliste in Produkte umwandeln"
-
-#: build/genie.js build/hero.js
-msgid "Type the model"
-msgstr "Modell eingeben"
 
 #: build/planner/assets/planner.js:1
 msgid "Usable energy"
@@ -2072,24 +1500,20 @@ msgstr "Bewertung"
 msgid "Verdicts"
 msgstr "Bewertungen"
 
-#: build/genie.js:1 build/hero.js
+#: build/genie.js:1
 msgid "View your inquiry"
 msgstr "Anfrage ansehen"
 
-#: src/genie/api/historyArtifacts.ts build/genie.js build/hero.js
-msgid "Warranty"
-msgstr "Garantie"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "We have not sent a confirmation email."
 msgstr "Es wurde keine Bestätigungs-E-Mail versendet."
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "We reply within one business day."
 msgstr "Wir antworten innerhalb eines Arbeitstags."
 
 #. translators: %s: the solution's name.
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:237
 #, php-format
 msgid "What do I need for a %s system?"
 msgstr "%s: Welche Produkte brauche ich?"
@@ -2099,7 +1523,7 @@ msgid "What happens next?"
 msgstr "Wie geht es weiter?"
 
 #. translators: %s: the product's name.
-#: includes/Genie/Preview.php
+#: includes/Genie/Preview.php:210
 #, php-format
 msgid "What pairs with the %s?"
 msgstr "%s: Was passt dazu?"
@@ -2112,17 +1536,9 @@ msgstr "Was passt zu diesem Modell?"
 msgid "Where is my quotation?"
 msgstr "Wo bleibt mein Angebot?"
 
-#: build/genie.js:16 build/hero.js
-msgid "Where should we begin?"
-msgstr "Womit möchten Sie beginnen?"
-
-#: includes/Genie/Preview.php
+#: includes/Genie/Entries.php:552 includes/Genie/Preview.php:252
 msgid "Which batteries work with my inverter?"
 msgstr "Welche Batterien passen zu meinem Wechselrichter?"
-
-#: build/genie.js build/hero.js
-msgid "Which model does this line mean?"
-msgstr "Welches Modell ist mit dieser Zeile gemeint?"
 
 #: includes/Genie/Entries.php
 msgid "Which model fits my project?"
@@ -2148,48 +1564,11 @@ msgstr "Im Aufgabenbereich von Genie"
 msgid "Yes"
 msgstr "Ja"
 
-#. translators: %s is the confirmed model, e.g. "SAJ H2-10K-T3".
-#: build/genie.js build/hero.js
-msgid "Yes, it's the %s. Show me its documents."
-msgstr "Ja, es ist das Modell %s. Bitte zeigen Sie mir die Unterlagen dazu."
-
-#. translators: %s is the confirmed model, e.g. "SAJ H2-10K-T3".
-#: build/genie.js build/hero.js
-msgid "Yes, it's the %s. What works with it?"
-msgstr "Ja, es ist das Modell %s. Was passt dazu?"
-
-#: build/genie.js build/hero.js
-msgid "Yes, show its documents"
-msgstr "Ja, Unterlagen anzeigen"
-
-#: build/genie.js build/hero.js
-msgid "Yes, what works with it?"
-msgstr "Ja, was passt dazu?"
-
-#. translators: %d is the number of files one message can carry.
-#: build/genie.js build/hero.js
-msgid "You can attach up to %d file at a time."
-msgid_plural "You can attach up to %d files at a time."
-msgstr[0] "Sie können bis zu %d Datei auf einmal anhängen."
-msgstr[1] "Sie können bis zu %d Dateien auf einmal anhängen."
-
-#: build/genie.js build/hero.js
-msgid ""
-"You have reached the hourly limit for files. Please try again later; typed "
-"questions still work."
-msgstr ""
-"Sie haben das stündliche Limit für Dateien erreicht. Bitte versuchen Sie es "
-"später erneut. Fragen per Text beantwortet Genie weiterhin."
-
-#: build/hero.js
-msgid "Your Genie conversation · continue"
-msgstr "Ihre Genie-Unterhaltung · fortsetzen"
-
-#: build/genie.js:10 build/hero.js
+#: build/genie.js:1
 msgid "Your email address"
 msgstr "Ihre E-Mail-Adresse"
 
-#: build/genie.js:1 build/hero.js
+#: build/genie.js:1
 msgid ""
 "Your email request is saved and awaiting automatic checks. You do not need "
 "to submit it again."
@@ -2198,25 +1577,21 @@ msgstr ""
 "Bitte senden Sie sie nicht erneut."
 
 #. translators: %s is the email address the conversation goes to.
-#: build/genie.js:4 build/hero.js
+#: build/genie.js:1
 msgid "Your email to %s is on its way."
 msgstr "Die E-Mail an %s ist unterwegs."
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Your inquiry"
 msgstr "Ihre Anfrage"
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Your inquiry is with the Linker team"
 msgstr "Ihre Anfrage liegt beim Linker-Team"
 
 #: ../../apps/planner/src/components/energy/PlanningReportForm.tsx:129 build/planner/assets/planner.js
 msgid "Your logo on the PDF (optional)"
 msgstr "Ihr Logo im PDF (optional)"
-
-#: build/genie.js build/hero.js
-msgid "Your parts list"
-msgstr "Ihre Teileliste"
 
 #: includes/Protection/Resources.php
 msgid ""
@@ -2226,14 +1601,6 @@ msgstr ""
 "Ihre Anfrage konnte nicht verarbeitet werden. Ihre Eingaben sind erhalten. "
 "Bitte versuchen Sie es erneut."
 
-#: build/genie.js build/hero.js
-msgid "Your request is with the Linker team"
-msgstr "Ihre Kontaktanfrage liegt beim Linker-Team"
-
-#: build/genie.js build/hero.js
-msgid "Your selection is sent to Genie."
-msgstr "Ihre Auswahl wird an Genie gesendet."
-
 #: build/planner/assets/planner.js:1
 #: ../../apps/planner/src/components/SessionBoundary.tsx
 msgid ""
@@ -2242,16 +1609,12 @@ msgstr ""
 "Ihre Sitzung konnte nicht erneut geprüft werden. Ihre Änderungen bleiben "
 "erhalten."
 
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid ""
 "Your solution draft changed. Check the lines and send the inquiry again."
 msgstr ""
 "Ihr Lösungsentwurf hat sich geändert. Prüfen Sie die Angaben und senden Sie "
 "die Anfrage erneut."
-
-#: includes/Genie/Preview.php
-msgid "answers can contain mistakes"
-msgstr "Antworten können Fehler enthalten"
 
 #: includes/Genie/QualityPage.php
 msgid "contradicted"
@@ -2273,10 +1636,6 @@ msgstr "kein Unterschied"
 msgid "not verifiable"
 msgstr "nicht überprüfbar"
 
-#: build/genie.js build/hero.js
-msgid "page %d"
-msgstr "Seite %d"
-
 #: includes/Genie/QualityPage.php
 msgid "second judge"
 msgstr "zweiter Prüfer"
@@ -2294,17 +1653,9 @@ msgid "yes"
 msgstr "ja"
 
 #. translators: %d: quantity of a product in the solution draft.
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "× %d"
 msgstr "× %d"
-
-#: src/genie/App.tsx src/hero/Hero.tsx build/genie.js build/hero.js
-msgid ""
-"This question could not be saved. It may be lost if you refresh or leave "
-"this page."
-msgstr ""
-"Ihre Frage konnte nicht gespeichert werden. Wenn Sie diese Seite neu laden "
-"oder verlassen, kann sie verloren gehen."
 
 #: build/planner/assets/planner.js
 #: ../../apps/planner/src/components/design/LayoutReviewPanel.tsx:245
@@ -3381,7 +2732,6 @@ msgstr "Komma"
 msgid "Comma · 12,5"
 msgstr "Komma · 12,5"
 
-#: build/genie.js build/hero.js
 #: build/planner/assets/planner.js:1
 msgid "Commercial"
 msgstr "Gewerbe"
@@ -4761,8 +4111,6 @@ msgstr "Messpunkt"
 msgid "Met"
 msgstr "Erfüllt"
 
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
 #: build/planner/assets/planner.js
 msgid "Meteorological database"
 msgstr "Meteorologische Datenbank"
@@ -5705,8 +5053,6 @@ msgstr "Projekte aus der Gastsitzung werden noch Ihrem Konto zugeordnet."
 msgid "Queued"
 msgstr "In der Warteschlange"
 
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
 #: build/planner/assets/planner.js
 msgid "Radiation database"
 msgstr "Strahlungsdatenbank"
@@ -6299,9 +5645,7 @@ msgstr ""
 msgid "Save the source file with UTF-8 encoding."
 msgstr "Die Quelldatei muss UTF-8-kodiert sein."
 
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js build/hero.js
-#: build/planner/assets/planner.js
-#: ../../apps/planner/src/components/energy/RunResult.tsx:93
+#: build/planner/assets/planner.js ../../apps/planner/src/components/energy/RunResult.tsx:93
 msgid "Saved calculation"
 msgstr "Gespeicherte Berechnung"
 
@@ -6896,8 +6240,6 @@ msgid "Surface length, greater than 0; this is not its horizontal projection."
 msgstr ""
 "Oberflächenlänge, größer als 0. Dieser Wert ist keine horizontale Projektion."
 
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
 #: build/planner/assets/planner.js
 msgid "Synthetic calculation year"
 msgstr "Synthetisches Berechnungsjahr"
@@ -8630,15 +7972,7 @@ msgstr ""
 "werden entfernt. Neue Teilfelder benötigen Modelleinstellungen und eine "
 "Zuordnung zur Leistungsumwandlung."
 
-#: build/genie.js build/hero.js
-#: ../../apps/planner/src/components/ProjectEditor.tsx:325
-#: ../../apps/planner/src/components/ProjectEditor.tsx:481
-#: ../../apps/planner/src/components/energy/EnergyWorkspace.tsx:576
-#: ../../apps/planner/src/components/equipment/EquipmentSetup.tsx:180
-#: ../../apps/planner/src/components/equipment/EquipmentSetup.tsx:183
-#: build/planner/assets/planner.js
-#: ../../apps/planner/src/components/equipment/EquipmentWorkspace.tsx:52
-#: ../../apps/planner/src/components/equipment/EquipmentWorkspace.tsx:55
+#: ../../apps/planner/src/components/ProjectEditor.tsx:325 ../../apps/planner/src/components/ProjectEditor.tsx:481 ../../apps/planner/src/components/energy/EnergyWorkspace.tsx:576 ../../apps/planner/src/components/equipment/EquipmentSetup.tsx:180 ../../apps/planner/src/components/equipment/EquipmentSetup.tsx:183 build/planner/assets/planner.js ../../apps/planner/src/components/equipment/EquipmentWorkspace.tsx:52 ../../apps/planner/src/components/equipment/EquipmentWorkspace.tsx:55
 msgid "Equipment"
 msgstr "Geräte"
 
@@ -9652,8 +8986,6 @@ msgstr ""
 "Die Werte oder Einheiten der ausgewählten Produkttabelle ließen sich nicht "
 "konsistent zuordnen. Die Berechnung konnte nicht vorbereitet werden."
 
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
 #: build/planner/assets/planner.js
 msgid "Baseline calculation"
 msgstr "Referenzberechnung"
@@ -9690,8 +9022,6 @@ msgstr ""
 msgid "Comparison basis"
 msgstr "Vergleichsgrundlage"
 
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
 #: build/planner/assets/planner.js
 msgid "Comparison calculation"
 msgstr "Vergleichsberechnung"
@@ -9798,7 +9128,6 @@ msgstr "Geforderte Mindestenergie am Ende"
 msgid "Save comparison in planning report"
 msgstr "Vergleich im Planungsbericht speichern"
 
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js build/hero.js
 #: build/planner/assets/planner.js
 msgid "Saved calculation comparison"
 msgstr "Vergleich gespeicherter Berechnungen"
@@ -11673,15 +11002,6 @@ msgstr "Einige gespeicherte Angaben werden nicht automatisch übernommen. Sie bl
 msgid "Download original inputs (JSON)"
 msgstr "Ursprüngliche Angaben herunterladen (JSON)"
 
-#: src/genie/App.tsx build/genie.js
-#, javascript-format
-msgid "Saved project · revision %d"
-msgstr "Gespeichertes Projekt · Stand %d"
-
-#: src/genie/App.tsx build/genie.js
-msgid "Save your changes so Genie can read the updated project."
-msgstr "Speichern Sie Ihre Änderungen, damit Genie den aktualisierten Projektstand lesen kann."
-
 #: ../../apps/planner/src/components/equipment/CertificateEvidence.tsx:1 build/planner/assets/planner.js:1
 msgid "Certificates and related product documents"
 msgstr "Zertifikate und zugehörige Produktunterlagen"
@@ -12312,81 +11632,9 @@ msgstr "PV-DC-Stromkreis nicht verfügbar: %s"
 msgid "The saved project changed. Your edits remain open. Reopen the project before reviewing routes or string links."
 msgstr "Das gespeicherte Projekt wurde geändert. Ihre Eingaben bleiben hier geöffnet. Öffnen Sie das Projekt erneut, bevor Sie Leitungswege oder Stringzuordnungen prüfen."
 
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Calculation sources and periods"
-msgstr "Quellen und Zeiträume der Berechnung"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "From the selected saved result."
-msgstr "Aus dem ausgewählten gespeicherten Ergebnis."
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-#, javascript-format
-msgid "Saved revision %d"
-msgstr "Gespeicherter Stand %d"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Weather selection period"
-msgstr "Auswahlzeitraum der Wetterdaten"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "PV calculation period (UTC)"
-msgstr "PV-Berechnungszeitraum (UTC)"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Energy calculation period (UTC)"
-msgstr "Zeitraum der Energieberechnung (UTC)"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Saved project time zone"
-msgstr "Zeitzone des gespeicherten Projekts"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Not recorded in this saved result"
-msgstr "In diesem gespeicherten Ergebnis nicht erfasst"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Open saved result"
-msgstr "Gespeichertes Ergebnis öffnen"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js build/planner/assets/planner.js
+#: build/planner/assets/planner.js
 msgid "The saved calculation details could not be verified for this response."
 msgstr "Die Angaben zur gespeicherten Berechnung konnten für diese Antwort nicht geprüft werden."
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "PV input to the calculation"
-msgstr "PV-Eingangsgröße der Berechnung"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "PV source scope"
-msgstr "Umfang der PV-Quelle"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Whole PV reference"
-msgstr "Gesamte PV-Referenz"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Selected DC group"
-msgstr "Ausgewählte DC-Gruppe"
-
-#: build/hero.js
-#: src/genie/components/PlanningSourcesCard.tsx build/genie.js
-msgid "Not identified in this saved result"
-msgstr "In diesem gespeicherten Ergebnis nicht eindeutig angegeben"
 
 #: ../../apps/planner/src/components/ProjectEditor.tsx ../../apps/planner/src/components/NewProject.tsx build/planner/assets/planner.js
 msgid "This workspace version cannot safely save projects with PV string connection data. Keep your local draft and reload the workspace before saving again."
@@ -12800,10 +12048,6 @@ msgstr "Berichtssprache: Deutsch"
 msgid "Saved weather source"
 msgstr "Gespeicherte Wetterquelle"
 
-#: build/genie.js build/hero.js
-msgid "Verification could not be completed. No request has been sent in this attempt. Please try again."
-msgstr "Die Prüfung konnte nicht abgeschlossen werden. Bei diesem Versuch wurde noch keine Anfrage gesendet. Bitte versuchen Sie es erneut."
-
 #: build/planner/assets/planner.js:1
 msgid "Conductor"
 msgstr "Leiter"
@@ -13039,11 +12283,6 @@ msgstr "Diese Quellen dienen als Hintergrund. Sie belegen weder die für dieses 
 #: build/planner/assets/planner.js:1
 msgid "Evidence snapshot date"
 msgstr "Stand der Quellenprüfung"
-
-#: build/hero.js
-#: build/genie.js:1
-msgid "This source card belongs to an earlier response, not the current request."
-msgstr "Diese Quellenkarte gehört zu einer früheren Antwort und bezieht sich nicht auf die aktuelle Anfrage."
 
 #: build/planner/assets/planner.js:1
 msgid "All conditions include a plug-in solar device behind the consumer's withdrawal point, up to 2 kW installed power and up to 800 VA inverter power."
@@ -16148,7 +15387,6 @@ msgstr "Installationsdetails"
 msgid "Inverter model"
 msgstr "Wechselrichtermodell"
 
-#: build/genie.js build/hero.js
 #: build/planner/assets/planner.js:1
 msgid "Inverters"
 msgstr "Wechselrichter"
@@ -16773,97 +16011,17 @@ msgstr "Dieses Produkt auswählen"
 msgid "Use a roof plan or measurements"
 msgstr "Dachplan oder Aufmaß verwenden"
 
-#: build/genie.js
-msgid "Net prices & history sync:"
-msgstr "Nettopreise und Verlauf:"
-
-#: build/genie.js
+#: build/genie.js:1
 msgid "Register"
 msgstr "Registrieren"
 
-#: build/genie.js
-msgid "Return to side dock"
-msgstr "Zur Seitenansicht"
-
-#: build/genie.js build/hero.js
-msgid "Expand full view"
-msgstr "Großansicht öffnen"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Genie – Linker's AI assistant"
 msgstr "Genie – der KI-Assistent von Linker"
 
-#: build/genie.js build/hero.js
-msgid "Dismiss"
-msgstr "Schließen"
-
-#: build/genie.js build/hero.js
-msgid "Loading comparison…"
-msgstr "Vergleich wird geladen…"
-
-#: build/genie.js build/hero.js
-msgid "Could not load this comparison."
-msgstr "Der Vergleich konnte nicht geladen werden."
-
-#: build/genie.js build/hero.js
-msgid "These products are no longer available for comparison."
-msgstr "Diese Produkte stehen für den Vergleich nicht mehr zur Verfügung."
-
-#: build/genie.js build/hero.js
-msgid "Battery storage"
-msgstr "Batteriespeicher"
-
-#: build/genie.js build/hero.js
-msgid "Product comparison"
-msgstr "Produktvergleich"
-
-#: build/genie.js build/hero.js
-msgid "Specification"
-msgstr "Merkmal"
-
-#: build/genie.js build/hero.js
-msgid "Brand / Series"
-msgstr "Marke / Serie"
-
-#: build/genie.js build/hero.js
-msgid "Compatible storage"
-msgstr "Kompatible Speicher"
-
-#: build/genie.js build/hero.js
-msgid "Accessory required"
-msgstr "Zubehör erforderlich"
-
-#: build/genie.js build/hero.js
-msgid "Availability"
-msgstr "Verfügbarkeit"
-
-#: build/genie.js build/hero.js
-msgid "Partner pricing"
-msgstr "Partnerpreise"
-
-#: build/genie.js build/hero.js
-msgid "Net price after sign-in"
-msgstr "Nettopreis nach Anmeldung"
-
-#: build/genie.js build/hero.js build/planner/assets/planner.js
+#: build/planner/assets/planner.js build/genie.js:1
 msgid "Solution draft"
 msgstr "Lösungsentwurf"
-
-#: build/genie.js build/hero.js
-msgid "View product"
-msgstr "Produkt ansehen"
-
-#: build/genie.js build/hero.js
-msgid "✓ In draft"
-msgstr "✓ Im Lösungsentwurf"
-
-#: build/genie.js build/hero.js
-msgid "+ Add to draft"
-msgstr "+ Zum Lösungsentwurf hinzufügen"
-
-#: build/genie.js build/hero.js
-msgid "Notes"
-msgstr "Hinweise"
 
 #: ../../apps/planner/src/components/FileDropzone.tsx build/planner/assets/planner.js
 msgid "Drop a file here"
@@ -17125,35 +16283,7 @@ msgstr "Passen Sie die Mengen für Ihre Anfrage an. Die Auslegung der Anlage ble
 msgid "Choose a project direction to download a report."
 msgstr "Wählen Sie eine Projektrichtung, um einen Bericht herunterzuladen."
 
-#: build/genie.js build/hero.js
-msgid "Reading your file…"
-msgstr "Ihre Datei wird gelesen…"
-
-#: build/genie.js build/hero.js
-msgid "Your question is queued…"
-msgstr "Ihre Frage ist in der Warteschlange …"
-
-#: build/genie.js build/hero.js
-msgid "Understanding your question…"
-msgstr "Ihre Frage wird eingeordnet…"
-
-#: build/genie.js build/hero.js
-msgid "Checking products and compatibility…"
-msgstr "Produkte und Kompatibilität werden geprüft…"
-
-#: build/genie.js build/hero.js
-msgid "Searching manufacturer manuals…"
-msgstr "Herstellerunterlagen werden durchsucht…"
-
-#: build/genie.js build/hero.js
-msgid "Preparing your answer…"
-msgstr "Antwort wird erstellt…"
-
-#: build/genie.js build/hero.js
-msgid "Verifying figures and sources…"
-msgstr "Angaben und Quellen werden geprüft…"
-
-#: build/genie.js build/hero.js
+#: build/genie.js:1
 msgid "Quotation issued"
 msgstr "Angebot ausgestellt"
 
@@ -17412,10 +16542,6 @@ msgstr "Ausgangssituation"
 msgid "Combined usable battery capacity"
 msgstr "Summe der nutzbaren Batteriekapazitäten"
 
-#: build/genie.js build/hero.js
-msgid "Or chat on WhatsApp ↗"
-msgstr "Oder per WhatsApp schreiben ↗"
-
 #: ../../apps/planner/src/components/configurator/ReviewInquiry.tsx build/planner/assets/planner.js:1
 msgid "Open inquiry page"
 msgstr "Anfrageseite öffnen"
@@ -17428,66 +16554,87 @@ msgstr "Während Ihr PDF erstellt wird, können Sie unten Ihre Anfrage ausfülle
 msgid "Preparing your workspace…"
 msgstr "Arbeitsbereich wird vorbereitet…"
 
+#: includes/Planner/Application.php:492
 msgid "How the Linker Solution Configurator works"
 msgstr "So funktioniert der Linker Lösungskonfigurator"
 
+#: includes/Planner/Application.php:493
 msgid "Start with the PV capacity you know or describe the system you want to build. For an existing installation, compare keeping the inverter with replacing it. If you have a roof plan, draw the usable area and mark obstacles that cast shade. You can also work from the site figures alone."
 msgstr "Beginnen Sie mit der bekannten PV-Leistung oder beschreiben Sie Ihre geplante Anlage. Bei einer Nachrüstung können Sie vergleichen, ob der vorhandene Wechselrichter bleibt oder ersetzt wird. Liegt ein Dachplan vor, zeichnen Sie die nutzbare Fläche ein und markieren Sie Hindernisse, die Schatten werfen. Auch mit den bekannten Anlagendaten allein können Sie weiterplanen."
 
+#: includes/Planner/Application.php:494
 msgid "Compare the inverter and high-voltage battery together. Open the manufacturer document to check the model, required control module and conditions for backup operation. Select a system to prepare a parts list and a PDF for your client. You can send the same selection to Linker Technology GmbH in Barleben, Germany, for a quotation."
 msgstr "Vergleichen Sie Wechselrichter und Hochvoltspeicher als Kombination. Im Herstellerdokument finden Sie das genaue Modell, das erforderliche Steuermodul und die Bedingungen für den Ersatzstrombetrieb. Wählen Sie ein System, um eine Stückliste und ein PDF für Ihren Kunden zu erstellen. Für ein Angebot können Sie dieselbe Auswahl an die Linker Technology GmbH in Barleben senden."
 
+#: includes/Planner/Application.php:495
 msgid "Project segment"
 msgstr "Projektbereich"
 
+#: includes/Planner/Application.php:495
 msgid "Typical sizing range"
 msgstr "Typische Anlagengröße"
 
+#: includes/Planner/Application.php:495
 msgid "Manufacturers and planning outputs"
 msgstr "Hersteller und Planungsergebnisse"
 
+#: includes/Planner/Application.php:472
 msgid "Residential hybrid storage"
 msgstr "Hybridspeicher für Wohngebäude"
 
+#: includes/Planner/Application.php:473
 msgid "3–30 kW inverters · 5–40 kWh storage"
 msgstr "3–30 kW Wechselrichterleistung · 5–40 kWh Speicher"
 
+#: includes/Planner/Application.php:474
 msgid "GoodWe and SAJ. Compare battery combinations and check the backup switch."
 msgstr "GoodWe und SAJ. Vergleichen Sie Speicherkombinationen und prüfen Sie den Ersatzstromschalter."
 
+#: includes/Planner/Application.php:477
 msgid "Commercial and industrial storage"
 msgstr "Gewerbe- und Industriespeicher"
 
+#: includes/Planner/Application.php:478
 msgid "25–125 kW inverters or PCS · 60–500+ kWh storage"
 msgstr "25–125 kW Wechselrichter- oder PCS-Leistung · 60–500+ kWh Speicher"
 
+#: includes/Planner/Application.php:479
 msgid "GoodWe, SAJ and Pylontech. Review peak demand, metering and transfer switches."
 msgstr "GoodWe, SAJ und Pylontech. Prüfen Sie Lastspitzen, Zähler und Umschalteinrichtungen."
 
+#: includes/Planner/Application.php:482
 msgid "Utility-scale storage"
 msgstr "Großspeicher"
 
+#: includes/Planner/Application.php:483
 msgid "Multiple cabinets · 200 kWh to MWh-scale projects"
 msgstr "Mehrere Speicherschränke · 200 kWh bis in den MWh-Bereich"
 
+#: includes/Planner/Application.php:484
 msgid "Review the site layout, power requirements and project documentation with the engineering team."
 msgstr "Stimmen Sie Aufstellung, Leistungsbedarf und Projektunterlagen mit dem Planungsteam ab."
 
+#: includes/Planner/Application.php:487
 msgid "Grid connection and quotation"
 msgstr "Netzanschluss und Angebot"
 
+#: includes/Planner/Application.php:488
 msgid "Germany, Austria, Switzerland and other European markets"
 msgstr "Deutschland, Österreich, die Schweiz und weitere europäische Märkte"
 
+#: includes/Planner/Application.php:489
 msgid "Open the VDE-AR-N 4105, VDE-AR-N 4110 or EN 50549 certificate for the model. For Austria, ask for the applicable TOR Erzeuger document."
 msgstr "Öffnen Sie das zum Modell gehörende Zertifikat für VDE-AR-N 4105, VDE-AR-N 4110 oder EN 50549. Fragen Sie für Österreich nach dem passenden Nachweis zu TOR Erzeuger."
 
+#: includes/Planner/Application.php:503
 msgid "Inverter and battery compatibility"
 msgstr "Kompatibilität von Wechselrichtern und Speichern"
 
+#: includes/Planner/Application.php:504
 msgid "Products"
 msgstr "Produkte"
 
+#: includes/Planner/Application.php:505
 msgid "FAQ and documents"
 msgstr "FAQ und Dokumente"
 
@@ -17498,3 +16645,115 @@ msgstr "Ihre Eingaben bleiben auf dieser Seite erhalten."
 #: ../../apps/planner/src/components/LanguageFallback.tsx build/planner/assets/planner.js:1
 msgid "Open the other language in a new tab"
 msgstr "Andere Sprachversion in einem neuen Tab öffnen"
+
+#: build/genie.js:1
+msgid "Add all matches to solution draft"
+msgstr "Alle Treffer zum Lösungsentwurf hinzufügen"
+
+#: build/genie.js:1
+msgid "Check your solution draft before trying again."
+msgstr "Prüfen Sie Ihren Lösungsentwurf, bevor Sie es erneut versuchen."
+
+#: build/genie.js:1
+msgid "In stock"
+msgstr "Auf Lager"
+
+#: build/genie.js:1
+msgid "Temporarily out of stock"
+msgstr "Vorübergehend nicht auf Lager"
+
+#: build/genie.js:1
+msgid "One model checked"
+msgstr "Ein Modell geprüft"
+
+#: build/genie.js:1
+msgid "%d models checked"
+msgstr "%d Modelle geprüft"
+
+#: build/genie.js:1
+msgid "Technical comparison"
+msgstr "Technischer Vergleich"
+
+#: build/genie.js:1
+msgid "Open Solution Configurator"
+msgstr "Lösungskonfigurator öffnen"
+
+#: build/genie.js:1
+msgid "Parts list"
+msgstr "Stückliste"
+
+#: build/genie.js:1
+msgid "No match"
+msgstr "Keine Übereinstimmung"
+
+#: build/genie.js:1
+msgid "We already received inquiry #%s. Your changes were not saved. To add details, email our team and include the inquiry number."
+msgstr "Ihre Anfrage Nr. %s liegt uns bereits vor. Ihre Änderungen wurden nicht übernommen. Bitte senden Sie Ergänzungen unter Angabe der Anfragenummer per E-Mail an unser Team."
+
+#: build/genie.js:1
+msgid "Talk to our engineering team"
+msgstr "Sprechen Sie mit unserem Technikteam"
+
+#: build/genie.js:1
+msgid "Business email"
+msgstr "Geschäftliche E-Mail-Adresse"
+
+#: build/genie.js:1
+msgid "I agree to share this conversation and my solution draft with Linker so the team can contact me."
+msgstr "Ich bin einverstanden, dass Linker dieses Gespräch und meinen Lösungsentwurf erhält und mich dazu kontaktiert."
+
+#: build/genie.js:1
+msgid "Send to Linker"
+msgstr "An Linker senden"
+
+#: build/genie.js:1
+msgid "Please wait a minute before trying again."
+msgstr "Bitte warten Sie eine Minute, bevor Sie es erneut versuchen."
+
+#: build/genie.js:1
+msgid "We could not confirm receipt. Please try again."
+msgstr "Wir konnten den Eingang nicht bestätigen. Bitte versuchen Sie es erneut."
+
+#: build/genie.js:1
+msgid "Voice input is unavailable. Type your question instead."
+msgstr "Die Spracheingabe ist nicht verfügbar. Bitte tippen Sie Ihre Frage ein."
+
+#: build/genie.js:1
+msgid "Choose up to 3 photos, PDFs or CSV/XLSX files, 14 MB in total."
+msgstr "Wählen Sie bis zu 3 Fotos, PDFs oder CSV-/XLSX-Dateien mit insgesamt höchstens 14 MB aus."
+
+#: build/genie.js:1
+msgid "Attach / CSV"
+msgstr "Anhang / CSV"
+
+#: build/genie.js:1
+msgid "You are chatting with AI. Check technical details against the datasheets."
+msgstr "Sie chatten mit einer KI. Prüfen Sie technische Angaben anhand der Datenblätter."
+
+#: build/genie.js:1
+msgid "Home"
+msgstr "Startseite"
+
+#: build/genie.js:1
+msgid "Could not load conversations."
+msgstr "Die Gespräche konnten nicht geladen werden."
+
+#: build/genie.js:1
+msgid "Delete this conversation?"
+msgstr "Dieses Gespräch löschen?"
+
+#: build/genie.js:1
+msgid "Delete %s"
+msgstr "%s löschen"
+
+#: build/genie.js:1
+msgid "Connection interrupted. Your earlier replies are still here."
+msgstr "Verbindung unterbrochen. Die bisherigen Antworten bleiben erhalten."
+
+#: build/genie.js:1
+msgid "Expand"
+msgstr "Vollbild"
+
+#: build/genie.js:1
+msgid "Open inquiry form"
+msgstr "Anfrageformular öffnen"

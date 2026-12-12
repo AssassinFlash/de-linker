@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { instance, REPO_ROOT } from '../lib/instance';
+import { instance } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
 import { sendDockTurn } from '../lib/genie';
 
@@ -17,10 +17,7 @@ for (const locale of ['en', 'de'] as const) {
 		const question = german
 			? 'Welche Angaben brauchen Sie zur Auswahl eines Hybrid-Wechselrichters mit Batterie, wie vergleiche ich die Modelle auf dieser Seite und wie sende ich eine Anfrage?'
 			: 'What information helps choose a hybrid inverter with a battery, how can I compare models on this page, and how do I send an inquiry?';
-		const evidence = join(
-			REPO_ROOT,
-			'docs/acceptance/2026-10-18/223/replies-real'
-		);
+		const evidence = test.info().outputPath('real-format');
 		mkdirSync(evidence, { recursive: true });
 		let conversation = 0;
 		let nonce = '';
@@ -32,22 +29,16 @@ for (const locale of ['en', 'de'] as const) {
 				(await page
 					.locator('[data-linker-app="genie"]')
 					.getAttribute('data-rest-nonce')) ?? '';
-			await page.locator('.linker-genie-app__input').fill(question);
+			await page.locator('.g-comp-in').fill(question);
 			const payload = await sendDockTurn(page);
-			conversation = payload.conversation_id;
+			conversation = payload.conversationId;
 			writeFileSync(
 				join(evidence, `${locale}-received.json`),
 				JSON.stringify({ question, stream: payload.stream }, null, 2) +
 					'\n'
 			);
-			const body = page.locator('.linker-genie-message-body').last();
+			const body = page.locator('.g-turn-ai .g-ai-card').last();
 			await expect(body).toBeVisible();
-			const full = page.getByRole('button', {
-				name: german
-					? 'Vollständige Antwort anzeigen'
-					: 'Show full response',
-			});
-			if (await full.isVisible()) await full.click();
 			await page.screenshot({
 				path: join(evidence, `${locale}-1440-dock.png`),
 			});
@@ -60,26 +51,22 @@ for (const locale of ['en', 'de'] as const) {
 				await page.screenshot({
 					path: join(evidence, `${locale}-${width}-dock.png`),
 				});
-				await page
-					.locator('.linker-genie-app__transcript')
-					.evaluate((el) => {
-						el.scrollTop = el.scrollHeight;
-					});
+				await page.locator('.g-stream').evaluate((el) => {
+					el.scrollTop = el.scrollHeight;
+				});
 				await page.screenshot({
 					path: join(evidence, `${locale}-${width}-dock-latest.png`),
 				});
-				await page
-					.locator('.linker-genie-app__transcript')
-					.evaluate((el) => {
-						el.scrollTop = 0;
-					});
+				await page.locator('.g-stream').evaluate((el) => {
+					el.scrollTop = 0;
+				});
 			}
 			await page.goto(base + (german ? '/de/genie/' : '/genie/'));
 			await expect(
-				page.locator('.linker-genie-message-body').last()
+				page.locator('.g-turn-ai .g-ai-card').last()
 			).toHaveText(original!);
 			await expect(
-				page.locator('.linker-genie-message-body h3').first()
+				page.locator('.g-turn-ai .g-ai-card h3').first()
 			).toBeVisible();
 			for (const width of [1440, 390]) {
 				await page.setViewportSize({ width, height: 900 });
@@ -94,22 +81,18 @@ for (const locale of ['en', 'de'] as const) {
 				await page.screenshot({
 					path: join(evidence, `${locale}-${width}-workspace.png`),
 				});
-				await page
-					.locator('.linker-genie-app__transcript')
-					.evaluate((el) => {
-						el.scrollTop = el.scrollHeight;
-					});
+				await page.locator('.g-stream').evaluate((el) => {
+					el.scrollTop = el.scrollHeight;
+				});
 				await page.screenshot({
 					path: join(
 						evidence,
 						`${locale}-${width}-workspace-latest.png`
 					),
 				});
-				await page
-					.locator('.linker-genie-app__transcript')
-					.evaluate((el) => {
-						el.scrollTop = 0;
-					});
+				await page.locator('.g-stream').evaluate((el) => {
+					el.scrollTop = 0;
+				});
 			}
 		} finally {
 			if (conversation > 0) {

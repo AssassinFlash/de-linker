@@ -40,7 +40,7 @@ _PUBLIC_TREES = ("assets", "build")
 # WordPress names JS translations after the MD5 of the public script path.
 _CATALOG_HASHES = "|".join(
     hashlib.md5(path.encode(), usedforsecurity=False).hexdigest()
-    for path in ("build/planner/assets/planner.js", "build/genie.js", "build/hero.js")
+    for path in ("build/planner/assets/planner.js", "build/genie.js")
 )
 _PUBLIC_CATALOGS = re.compile(
     rf"linker-tools-[a-zA-Z0-9_]+-(?:{_CATALOG_HASHES})\.json"

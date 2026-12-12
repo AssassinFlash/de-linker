@@ -92,7 +92,16 @@ def test_serve_acknowledges_the_generation_its_genie_opened(
             order.append("genie-started")
 
     monkeypatch.setattr(services, "_uv", lambda: Path(sys.executable))
-    monkeypatch.setattr(services, "service_token", lambda _: "synthetic-service")
+
+    def fixture_token(
+        _wp: WpCli, constant: str = services.SERVICE_TOKEN_CONSTANT
+    ) -> str:
+        return {
+            services.SERVICE_TOKEN_CONSTANT: "synthetic-service",
+            "LINKER_GENIE_CHAT_SECRET": "synthetic-chat",
+        }[constant]
+
+    monkeypatch.setattr(services, "service_token", fixture_token)
     monkeypatch.setattr(
         services,
         "genie_index",

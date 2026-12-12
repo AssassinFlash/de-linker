@@ -24,10 +24,14 @@
 		"storybook": "storybook dev"
 	},
 	"dependencies": {
+		"@ai-sdk/react": "4.0.201",
+		"@assistant-ui/ai-sdk": "0.0.21",
+		"@assistant-ui/react": "0.15.40",
+		"@assistant-ui/react-markdown": "0.14.27",
 		"@wordpress/dom-ready": "4.51.0",
 		"@wordpress/element": "8.3.0",
 		"@wordpress/i18n": "6.24.0",
-		"markdown-it": "14.3.2",
+		"ai": "7.1.5",
 		"react": "18.3.1",
 		"react-dom": "18.3.1"
 	},
@@ -37,7 +41,6 @@
 		"@testing-library/dom": "^10.4.1",
 		"@testing-library/jest-dom": "^7.0.1",
 		"@testing-library/react": "^16.3.3",
-		"@types/markdown-it": "^14.2.0",
 		"@types/react": "^18.3.31",
 		"@types/react-dom": "^18.3.7",
 		"@wordpress/eslint-plugin": "^27.0.0",

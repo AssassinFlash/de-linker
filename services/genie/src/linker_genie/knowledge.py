@@ -11,11 +11,8 @@ as `{fact:CHUNK_ID.nK}` and a passage by its chunk ID, and hydration writes the 
 and the "title, page" citation. The full result, URL and figure table included, goes to
 `facts.collect`.
 
-A search that cannot run fails loudly: a query the encoder cannot encode raises
-`EmbeddingError` (after its retries, `embedding.QUERY_ATTEMPTS`), an index that cannot
-be read raises `KnowledgeUnavailable`; both are logged here and surface in the turn's
-failures. Which ranking served each search, and which encoder, is logged and recorded
-on the turn's tool call.
+A provider outage leaves scoped FTS5 available. Unavailable permission or
+an unreadable index still stops the search. The result records its ranking.
 """
 
 from __future__ import annotations
@@ -25,6 +22,7 @@ import re
 import sqlite3
 import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from linker_genie.embedding import EmbeddingError
@@ -66,6 +64,23 @@ def is_index_failure(text: str) -> bool:
     return INDEX_UNAVAILABLE in text
 
 
+# The external probe allows 15 s. Give each read-only Woo round trip its
+# own wall-clock deadline without changing the shared customer's HTTP client.
+PROBE_WOO_SECONDS = 5.0
+_PROBE_READS = ThreadPoolExecutor(
+    max_workers=2, thread_name_prefix="genie-rag-permission"
+)
+
+
+def _probe_read[T](read: Callable[[], T]) -> T:
+    future = _PROBE_READS.submit(read)
+    try:
+        return future.result(timeout=PROBE_WOO_SECONDS)
+    except TimeoutError:
+        future.cancel()
+        raise KnowledgeUnavailable("Woo probe deadline exceeded") from None
+
+
 class KnowledgeSearch:
     """Searches the published index; one search at a time on its one connection."""
 
@@ -81,6 +96,19 @@ class KnowledgeSearch:
     def loaded(self) -> dict[str, Any]:
         with self._lock:
             return self._index().loaded()
+
+    def rag_health(self) -> dict[str, Any]:
+        """Check both sides of the same read permission used for a real turn."""
+        authority = self._publication or current()
+        permission = _probe_read(authority.snapshot)
+        if not self._lock.acquire(timeout=2.0):
+            raise KnowledgeUnavailable("index busy during health check")
+        try:
+            result = self._index().rag_health(publication=permission)
+        finally:
+            self._lock.release()
+        _probe_read(lambda: authority.validate(permission))
+        return result
 
     def __call__(self, arguments: dict[str, Any] | None) -> dict[str, Any]:
         return self.search(arguments)

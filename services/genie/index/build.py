@@ -24,7 +24,10 @@ import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from index.native_reuse import NativeCorpus
 
 from index import corpus, extract, inventory, mariadb, parse, store
 from index.chunking import (
@@ -69,9 +72,7 @@ CHUNK_TOKENIZER = "BAAI/bge-m3"
 # The model `just index` builds with: the bake-off's choice. gemini-embedding-2 beat
 # the best open model by 13.0 points of recall@5 (docs/research/2026-10-09/
 # embedding-bakeoff.md), so the index ships with API vectors (location A); building
-# needs OPENROUTER_API_KEY/OPENROUTER_BASE_URL (the model routing law: aihubmix
-# serves only behind LINKER_EMBEDDING_PROVIDER=aihubmix, never as an automatic
-# fallback). The open models remain one flag away
+# needs a paid GEMINI_API_KEY. The open models remain one flag away
 # (--model) for a VPS-only index.
 DEFAULT_MODEL = "gemini-embedding-2"
 
@@ -200,11 +201,8 @@ def passage(chunk: Chunk, title: str) -> Passage:
 def model_identity(embedder: Embedder) -> str:
     """The name the index records for `embedder`: its fingerprint's, not its wire name.
 
-    GeminiEmbedder's `model` is what the provider's API expects - google/gemini-embedding-2
-    on OpenRouter - while the fingerprint carries the provider-neutral name the index was
-    built under (linker_genie.embedding.GeminiEmbedder). `retrieval.query_encoder` resolves
-    a stored index by that identity, so recording the wire name would open the index with
-    no query encoder and silently degrade every search to keywords.
+    The stable identity preserves the existing Gemini index and embedding cache
+    through the migration to the official SDK.
     """
     return str(embedder.fingerprint.get("model") or embedder.model)
 
@@ -531,12 +529,28 @@ def build(
     activation_epoch: int = 0,
     publication_deadline: int | None = None,
     publication_lease: dict[str, Any] | None = None,
+    native_input: tuple[NativeCorpus, str, dict[str, Any]] | None = None,
 ) -> Path:
     """Chunk, embed and store; report the newly created generation before writing it."""
     started = time.monotonic()
     recipe = recipe_revision()
     serving = serving_revision()
-    source = json.loads(inventory_path.read_text(encoding="utf-8"))
+    source: dict[str, Any]
+    if native_input is not None:
+        native, origin, leased_manifest = native_input
+        if (
+            not publication_lease
+            or not publication_deadline
+            or publication_lease.get("epoch") != activation_epoch
+            or embedder is None
+        ):
+            raise RuntimeError("native reuse requires a leased build")
+        native.authorize(origin, leased_manifest, publication_lease)
+        # The old proof never enters the new build. Only the current job can
+        # grant document associations and recognize supplied model labels.
+        source = {"source": origin, "publication_manifest": leased_manifest}
+    else:
+        source = json.loads(inventory_path.read_text(encoding="utf-8"))
     if "publication_manifest" in source and not source["publication_manifest"].get(
         "model_identity_revision"
     ):
@@ -544,7 +558,11 @@ def build(
             "knowledge compilation requires current model identity; refresh inventory"
         )
     knowledge_progress("chunk", "start")
-    chunked = chunk_all(inventory_path, pdf_dir, parsed_dir, tokenizer, detect_lang)
+    chunked = (
+        native_input[0].chunked
+        if native_input is not None
+        else chunk_all(inventory_path, pdf_dir, parsed_dir, tokenizer, detect_lang)
+    )
     after_chunking = time.monotonic()
     knowledge_progress(
         "chunk", "done", seconds=after_chunking - started, chunks=len(chunked.chunks)
@@ -594,7 +612,9 @@ def build(
     )
     vectors: list[bytes] | None = None
     knowledge_progress("embed", "start")
-    if embedder is not None:
+    if native_input is not None:
+        vectors = native_input[0].reattach(chunks)
+    elif embedder is not None:
         titles = {document.sha256: document.title_en for document in chunked.documents}
         out_root.mkdir(parents=True, exist_ok=True)
         cache = EmbeddingCache(out_root / "embedding-cache.sqlite")
@@ -726,9 +746,8 @@ def document_embedder(model: str) -> Embedder:
     found = gemini_from_env()
     if found is None:
         raise SystemExit(
-            "gemini-embedding-2 needs OPENROUTER_API_KEY/OPENROUTER_BASE_URL "
-            "(env or ~/.config/terravolt-builder/openrouter.env); AIHubMix serves "
-            "only behind LINKER_EMBEDDING_PROVIDER=aihubmix"
+            "gemini-embedding-2 needs a paid GEMINI_API_KEY "
+            "(environment or ~/.config/de-linker/gemini.env)"
         )
     return found
 

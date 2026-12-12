@@ -183,6 +183,7 @@ export async function readInquiry(
  * @param url                   The inquiry route.
  * @param nonce                 wp_rest nonce.
  * @param request               What the card sends.
+ * @param request.toolCallId    The exact tool message being confirmed.
  * @param request.source        The stored conversation revision the customer reviewed.
  * @param request.name          A guest's name; omitted for a signed-in customer.
  * @param request.email         A guest's reply address.
@@ -201,6 +202,7 @@ export async function sendInquiry(
 	nonce: string,
 	request: {
 		source: string;
+		toolCallId?: string;
 		'cf-turnstile-response'?: string;
 		name?: string;
 		email?: string;
@@ -226,6 +228,7 @@ export async function sendInquiry(
 			},
 			body: JSON.stringify( {
 				source: request.source,
+				tool_call_id: request.toolCallId,
 				...( request[ 'cf-turnstile-response' ] !== undefined
 					? {
 							'cf-turnstile-response':

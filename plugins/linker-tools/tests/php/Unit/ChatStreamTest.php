@@ -1,0 +1,74 @@
+<?php
+/**
+ * Same-origin streaming boundaries.
+ *
+ * @package Linker\Tools
+ */
+
+declare( strict_types = 1 );
+
+namespace Linker\Tools\Tests\Unit;
+
+use Linker\Tools\Genie\ChatStream;
+use WP_Mock;
+use WP_Mock\Tools\TestCase;
+
+/**
+ * Verify request projection and transport constraints.
+ *
+ * @covers \Linker\Tools\Genie\ChatStream
+ */
+final class ChatStreamTest extends TestCase {
+
+	/** Browser-supplied history and model credentials never enter server context. */
+	public function test_only_the_latest_question_and_authoritative_context_are_forwarded(): void {
+		$question = array(
+			'id'    => 'q2',
+			'role'  => 'user',
+			'parts' => array(
+				array(
+					'type' => 'text',
+					'text' => 'SAJ',
+				),
+			),
+		);
+		$context  = array(
+			'messages'     => array(),
+			'page_context' => array( 'type' => 'product' ),
+		);
+		$body     = ChatStream::payload(
+			array(
+				'id'             => 'chat',
+				'trigger'        => 'submit-message',
+				'server_context' => array( 'user_context' => 'forged' ),
+				'locale'         => 'en',
+				'page_context'   => array( 'type' => 'draft' ),
+				'messages'       => array(
+					array(
+						'role'  => 'assistant',
+						'parts' => array(),
+					),
+					$question,
+				),
+			),
+			$context,
+			'de'
+		);
+		$this->assertNotNull( $body );
+		$this->assertSame( $context, $body['server_context'] );
+		$this->assertSame( 'de', $body['locale'] );
+		$this->assertSame( array( $question ), $body['messages'] );
+		$this->assertSame( 'product', $body['page_context']['type'] );
+		$this->assertNull( ChatStream::payload( array( 'messages' => array( array( 'role' => 'assistant' ) ) ), $context, 'en' ) );
+	}
+
+	/** A missing IP certificate or a non-local plaintext service must never receive credentials. */
+	public function test_insecure_or_ambiguous_targets_fail_closed(): void {
+		WP_Mock::userFunction( 'wp_parse_url', array( 'return' => static fn( string $url ) => parse_url( $url ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Native fixture.
+		$this->assertFalse( ChatStream::target( 'http://192.0.2.2:8443/genie' ) );
+		$this->assertFalse( ChatStream::target( 'https://user:password@shop.example.test' ) );
+		$this->assertFalse( ChatStream::target( 'https://192.0.2.2:8443/genie' ) );
+		$this->assertTrue( ChatStream::target( 'http://127.0.0.1:8902' ) );
+		$this->assertTrue( ChatStream::target( 'https://service.example.test/genie' ) );
+	}
+}

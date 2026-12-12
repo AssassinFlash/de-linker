@@ -76,6 +76,48 @@ final class SearchProductsTest extends TestCase {
 		$this->assertSame( 12, $args['input_schema']['properties']['limit']['maximum'] );
 	}
 
+	/** A bare brand should yield published engineering choices before low-priced parts. */
+	public function test_brand_search_prefers_commercial_systems_and_respects_explicit_models(): void {
+		$ids = array( 4109, 1960, 1961, 4103, 4106 );
+		$this->mock_live_products(
+			$ids,
+			true,
+			false,
+			array(
+				1960 => 'DLK-SAJ-CHS230KT4X',
+				1961 => 'DLK-SAJ-CHS250KT6X',
+				4103 => 'DLK-SAJ-CB2573HV5',
+				4106 => 'DLK-SAJ-CB21003HV5',
+				4109 => 'DLK-SAJ-HS25KT2X',
+			)
+		);
+		$search = new SearchProducts( $this->publication_data() );
+		$cards  = $search->select( $ids, array( 'brand' => 'SAJ' ), 'en', 3 )['qualified'];
+		self::assertSame( array( 1961, 4106, 1960 ), array_column( $cards, 'product_id' ) );
+		self::assertSame( 'DLK-SAJ-CHS250KT6X', $cards[0]['sku'] );
+		foreach ( $cards as $card ) {
+			foreach ( array( 'image_url', 'datasheet_url', 'model', 'brand' ) as $field ) {
+				self::assertIsString( $card[ $field ] );
+			}
+			self::assertFalse( $card['commerce']['price_visible'] );
+			self::assertArrayNotHasKey( 'price', $card['commerce'] );
+		}
+		foreach ( array(
+			'CHS2-30K'           => 1960,
+			'DLK-SAJ-CHS230KT4X' => 1960,
+			'HS2-5K'             => 4109,
+		) as $needle => $id ) {
+			$hit = $search->select( $ids, array( 'text' => $needle ), 'en', 1 );
+			self::assertSame( $id, $hit['qualified'][0]['product_id'] );
+		}
+		$hit = $search->select( $ids, array( 'product_id' => 4109 ), 'en', 3 );
+		self::assertSame( array( 4109 ), array_column( $hit['qualified'], 'product_id' ) );
+		$hit = $search->select( $ids, array( 'product_id' => 999999 ), 'en', 3 );
+		self::assertSame( array(), $hit['qualified'] );
+		$hit = $search->select( $ids, array( 'application' => 'residential' ), 'en', 3 );
+		self::assertContains( 4109, array_column( $hit['qualified'], 'product_id' ) );
+	}
+
 	/**
 	 * R1: residential three-phase 10 kWp. Qualified ⊆ the 28-inverter set,
 	 * minus HS2-5K/HS2-6K whose PV input is below 10 kW. No ETR, no ESA.

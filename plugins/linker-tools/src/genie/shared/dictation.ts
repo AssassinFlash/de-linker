@@ -31,13 +31,6 @@ export interface DictationSession {
 	stop: () => void;
 }
 
-declare global {
-	interface Window {
-		SpeechRecognition?: DictationCtor;
-		webkitSpeechRecognition?: DictationCtor;
-	}
-}
-
 /**
  * Starts dictation in the browser's own engine.
  *
@@ -56,7 +49,11 @@ export function startDictation(
 	onEnd: () => void,
 	onError?: () => void
 ): DictationSession | null {
-	const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+	const browser = win as unknown as {
+		SpeechRecognition?: DictationCtor;
+		webkitSpeechRecognition?: DictationCtor;
+	};
+	const Ctor = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
 	if ( ! Ctor ) {
 		return null;
 	}

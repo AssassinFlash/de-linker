@@ -61,6 +61,67 @@
 	let loaded = false;
 	let ready = false;
 	let pendingOpen = false;
+	let pendingMode;
+	let initialText = '';
+	let warm;
+	let preloaded = false;
+	// Run the same-origin bootstrap alongside the lazy bundle, only on first intent.
+	function prefetch() {
+		if (
+			ready ||
+			warm ||
+			payload.open ||
+			pendingSolution ||
+			pendingOpener?.hasAttribute?.( 'data-linker-genie-planning' )
+		) {
+			return;
+		}
+		const host = document.querySelector( '[data-linker-app="genie"]' );
+		if ( ! host?.dataset.restUrl ) {
+			return;
+		}
+		const { locale, page, restUrl, restNonce } = host.dataset;
+		const endpoint = new URL(
+			restUrl + 'linker/v1/genie/session-cap',
+			document.baseURI
+		);
+		if ( endpoint.origin !== window.location.origin ) {
+			return;
+		}
+		warm = fetch( endpoint.href, {
+			method: 'POST',
+			credentials: 'same-origin',
+			cache: 'no-store',
+			headers: {
+				'Content-Type': 'application/json',
+				...( restNonce ? { 'X-WP-Nonce': restNonce } : {} ),
+			},
+			body: JSON.stringify( {
+				locale,
+				page: JSON.parse( page || '{}' ),
+			} ),
+		} )
+			.then( ( response ) => ( response.ok ? response.json() : null ) )
+			.catch( () => null );
+	}
+	document.addEventListener( 'focusin', ( event ) => {
+		if (
+			event.target.matches?.(
+				'.hero-cinematic .hero-prompt, #system-search .lk-dialog-prompt, #installer-mobile-query'
+			)
+		) {
+			prefetch();
+			if ( ! loaded && ! ready && ! preloaded ) {
+				preloaded = true;
+				const link = document.createElement( 'link' );
+				link.rel = 'preload';
+				link.as = 'script';
+				link.href = payload.src;
+				document.head.appendChild( link );
+			}
+		}
+	} );
+
 	let pendingAsk = '';
 	let pendingEntries = Object.create( null );
 	let pendingOpener = null;
@@ -305,6 +366,7 @@
 				new CustomEvent( 'linker-genie-open', {
 					detail: {
 						entry: pendingEntries[ id ],
+						warm,
 						opener: pendingOpener,
 					},
 				} )
@@ -327,6 +389,9 @@
 			new CustomEvent( 'linker-genie-open', {
 				detail: {
 					message,
+					warm,
+					mode: pendingMode,
+					...( initialText ? { initialText } : {} ),
 					attach,
 					list,
 					refresh,
@@ -336,6 +401,9 @@
 				},
 			} )
 		);
+		warm = undefined;
+		pendingMode = undefined;
+		initialText = '';
 	}
 	let preview = null;
 	function showPendingQuestion( message ) {
@@ -392,7 +460,12 @@
 		// page context of every later turn.
 		if ( typeof solution === 'number' && solution > 0 ) {
 			pendingSolution = solution;
+			const host = document.querySelector( '[data-linker-app="genie"]' );
+			if ( host ) {
+				host.dataset.solutionId = String( solution );
+			}
 		}
+		prefetch();
 		boot();
 		showPendingQuestion( pendingAsk );
 		deliver();
@@ -414,16 +487,11 @@
 			delete pendingEntries[ event.detail.id ];
 		}
 	} );
-	window.addEventListener( 'linker-genie-hero-view', function () {
-		if ( document.querySelector( '[data-genie-hero-history]' ) ) {
-			boot();
-		}
-	} );
 	window.addEventListener( 'linker-genie-ask', function ( event ) {
 		const detail = event.detail;
 		pendingOpener =
-			detail && detail.opener instanceof HTMLElement
-				? detail.opener
+			detail && ( detail.opener || detail.trigger ) instanceof HTMLElement
+				? detail.opener || detail.trigger
 				: config.ownerDocument.activeElement;
 		if ( detail && detail.entry && typeof detail.entry.id === 'string' ) {
 			pendingEntries[ detail.entry.id ] = detail.entry;
@@ -458,6 +526,56 @@
 			open( '', true, fromHome, solution );
 		}
 	} );
+	// The LiveCanvas hero remains an editor. Its fallback anchors still work without JavaScript.
+	const hero = document.querySelector( '.hero-cinematic' );
+	const field = hero?.querySelector( '.hero-prompt' );
+	function fromEditor( trigger ) {
+		pendingOpener = trigger;
+		const value = field?.value.trim() || '';
+		pendingMode =
+			trigger.getAttribute( 'data-linker-assistant-open' ) || undefined;
+		initialText = pendingMode ? value : '';
+		open( pendingMode ? '' : value, false, true );
+	}
+	if ( field ) {
+		field.addEventListener( 'keydown', ( event ) => {
+			if (
+				event.key === 'Enter' &&
+				! event.shiftKey &&
+				! event.isComposing &&
+				event.keyCode !== 229
+			) {
+				event.preventDefault();
+				fromEditor( field );
+			}
+		} );
+	}
+	document.addEventListener(
+		'click',
+		( event ) => {
+			const capsule = event.target.closest?.(
+				'.hero-cinematic .hero-capsule, #system-search .lk-capsule, [data-lk-ask]'
+			);
+			const trigger = event.target.closest?.(
+				'.hero-cinematic .hero-send, .hero-cinematic [data-linker-assistant-open]'
+			);
+			if ( ! capsule && ! trigger ) {
+				return;
+			}
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			if ( capsule ) {
+				pendingOpener = capsule;
+				open(
+					capsule.getAttribute( 'data-lk-ask' ) ||
+						capsule.textContent.trim()
+				);
+			} else {
+				fromEditor( trigger );
+			}
+		},
+		true
+	);
 	const scripts = new Map();
 	function script( url ) {
 		if ( ! scripts.has( url ) ) {
@@ -488,31 +606,8 @@
 			! path || ! path.reduce( ( value, key ) => value?.[ key ], window )
 		);
 	}
-	// Both entries share the native runtimes, even when opened in the same turn.
+	// Load the native runtimes before the single application.
 	window.linkerLoadGenieEntry = async function ( entry ) {
-		const styles = ( entry.styles || [] )
-			.filter(
-				( url ) =>
-					url &&
-					! Array.from( document.styleSheets ).some(
-						( sheet ) =>
-							sheet.href === new URL( url, document.baseURI ).href
-					)
-			)
-			.map(
-				( url ) =>
-					new Promise( ( resolve, reject ) => {
-						const link = document.createElement( 'link' );
-						link.rel = 'stylesheet';
-						link.href = url;
-						link.onload = resolve;
-						link.onerror = () => {
-							link.remove();
-							reject( new Error( url ) );
-						};
-						document.head.appendChild( link );
-					} )
-			);
 		const deps = entry.deps
 			.filter( ( url ) => missingDependency( url, entry ) )
 			.map( script );
@@ -533,7 +628,7 @@
 			}
 		);
 		const [ , catalogs ] = await Promise.all( [
-			Promise.all( [ ...styles, ...deps ] ),
+			Promise.all( deps ),
 			Promise.all( translations ),
 		] );
 		for ( const messages of catalogs ) {
@@ -590,7 +685,10 @@
 			const trigger = event.target.closest?.(
 				'[data-linker-genie-open]'
 			);
-			if ( ! trigger ) {
+			if (
+				! trigger ||
+				trigger.getAttribute( 'data-linker-ask-genie' ) !== null
+			) {
 				return;
 			}
 			// An anchor opener (the empty Proforma request's Genie

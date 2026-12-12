@@ -29,6 +29,12 @@ $linker_page_title   = (string) ( $linker_page['title'] ?? '' );
 		<th class="td" scope="row" style="text-align: left;"><?php esc_html_e( 'Reason', 'linker-commerce' ); ?></th>
 		<td class="td" style="text-align: left;"><?php echo esc_html( (string) ( $handoff['reason_label'] ?? '' ) ); ?></td>
 	</tr>
+	<?php if ( ! empty( $handoff['selections'] ) ) : ?>
+		<tr>
+			<th class="td" scope="row" style="text-align: left;"><?php esc_html_e( 'Product selection', 'linker-commerce' ); ?></th>
+			<td class="td" style="text-align: left;"><?php echo esc_html( implode( ', ', $handoff['selections'] ) ); ?></td>
+		</tr>
+	<?php endif; ?>
 	<tr>
 		<th class="td" scope="row" style="text-align: left;"><?php esc_html_e( 'Page', 'linker-commerce' ); ?></th>
 		<td class="td" style="text-align: left;">

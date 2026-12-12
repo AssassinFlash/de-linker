@@ -216,7 +216,13 @@ class InquiryRequest {
 			'summary'  => $attach,
 			'page'     => $this->own_url( (string) ( $page['url'] ?? '' ) ),
 		);
-		$order   = NativeTransfer::send(
+		$tool    = $request->get_param( 'tool_call_id' );
+		$anchor  = ChatMessages::anchor( $thread['messages'], 'inquiry', $tool );
+		if ( null !== $tool && array() === $anchor ) {
+			return $this->error( 'linker_genie_inquiry_changed', 409 );
+		}
+		$note += $anchor;
+		$order = NativeTransfer::send(
 			'genie_inquiry',
 			$conversation,
 			self::NOTE,
@@ -281,6 +287,7 @@ class InquiryRequest {
 				continue;
 			}
 			$cards[] = array(
+				...array_intersect_key( $note, array_flip( array( 'assistant_message_id', 'user_message_id', 'tool_call_id', 'order_number' ) ) ),
 				'after'   => (int) ( $note['messages'] ?? 0 ),
 				'order'   => $order->get_id(),
 				'number'  => (string) $order->get_order_number(),

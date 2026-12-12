@@ -47,10 +47,13 @@ POST_START_SETTLE_SECONDS = 3.0
 class CachedEmbedder:
     """The complete native encoder interface, refusing every computed vector."""
 
-    def __init__(self, underlying: Embedder) -> None:
-        self.fingerprint = underlying.fingerprint
-        self.model = underlying.model
-        self.dimensions = underlying.dimensions
+    def __init__(self, underlying: Embedder | None = None) -> None:
+        from linker_genie.embedding import GeminiEmbedder
+
+        encoder = underlying or GeminiEmbedder
+        self.fingerprint = encoder.fingerprint
+        self.model = encoder.model
+        self.dimensions = encoder.dimensions
 
     def embed_documents(self, passages: Sequence[Passage]) -> list[bytes]:
         raise RuntimeError("paired cached-only release refused missing embeddings")
@@ -561,6 +564,55 @@ class PairedPublisher:
         return result
 
 
+def reuse_digest(path: Path, version: str, epoch: int) -> tuple[int, str]:
+    """Compare existing chunk and vector bytes independently of lease metadata."""
+    import hashlib
+    import sqlite3
+    from contextlib import closing
+
+    import sqlite_vec
+
+    from linker_genie.embedding import GeminiEmbedder
+
+    with closing(
+        sqlite3.connect(f"{path.resolve(strict=True).as_uri()}?mode=ro", uri=True)
+    ) as db:
+        db.enable_load_extension(True)
+        sqlite_vec.load(db)
+        db.enable_load_extension(False)
+        meta = dict(db.execute("SELECT key,value FROM meta"))
+        if (
+            meta["version"] != version
+            or int(meta["activation_epoch"]) != epoch
+            or json.loads(meta["embedding_fingerprint"]) != GeminiEmbedder.fingerprint
+        ):
+            raise RuntimeError("reuse requires the exact Gemini generation")
+        chunks = dict(
+            db.execute("SELECT rowid, json_array(id,header,text) FROM chunks")
+        )
+        rows = []
+        for row, vector in db.execute("SELECT rowid,embedding FROM chunks_vec"):
+            if row not in chunks or len(vector) != 4 * GeminiEmbedder.dimensions:
+                raise RuntimeError("invalid vector in Gemini generation")
+            rows.append(hashlib.sha256(chunks.pop(row).encode() + vector).digest())
+        if chunks or not rows:
+            raise RuntimeError("incomplete Gemini generation")
+        return len(rows), hashlib.sha256(b"".join(sorted(rows))).hexdigest()
+
+
+def verify_reuse(
+    original: Path, directory: Path, before: dict[str, Any], epoch: int
+) -> None:
+    old = reuse_digest(original, before["index_version"], before["activation_epoch"])
+    new = reuse_digest(directory / "index.sqlite", directory.name, epoch)
+    if old != new or epoch <= before["activation_epoch"]:
+        raise RuntimeError("paired generation did not retain existing vectors")
+    print(
+        json.dumps({"reused_vectors": new[0], "chunk_vector_sha256": new[1]}),
+        flush=True,
+    )
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -599,6 +651,11 @@ def main(
     parser.add_argument(
         "--wp-root", help="Verified existing WordPress root; confirm-ready only"
     )
+    parser.add_argument(
+        "--verify-reuse",
+        type=Path,
+        help="Require byte-identical chunks and vectors from the current local index",
+    )
     parser.add_argument("--host", required=True)
     parser.add_argument("--runtime-root", default="/opt/linker-genie")
     parser.add_argument("--candidate", required=True)
@@ -611,6 +668,12 @@ def main(
         "--rest-config", type=Path, default=inventory.DEFAULT_REST_CONFIG
     )
     args = parser.parse_args(argv)
+    if args.verify_reuse is not None:
+        from functools import partial
+
+        if guard is not None:
+            raise ValueError("cannot replace an existing publication guard")
+        guard = partial(verify_reuse, args.verify_reuse.resolve(strict=True))
     index_only = args.candidate == args.previous
     if index_only and args.command == "publish" and guard is None:
         raise ValueError("index-only publication requires a pre-activation guard")
@@ -630,7 +693,44 @@ def main(
     }
     runtime = Runtime(args.host, request)
     selected = runtime.call("status")
+    native = None
+    before = None
+    if args.verify_reuse is not None and args.command in (
+        "preflight",
+        "publish",
+        "resume-candidate",
+    ):
+        from index.native_reuse import read_native
+        from index.paths import PARSED_DIR, PDF_DIR
+        from publish_index import release
+
+        before = worker_module.read_loaded(
+            args.loaded_url, os.environ["GENIE_SERVICE_TOKEN"], args.host
+        )
+        root = str(Path(args.runtime_root) / "index")
+        active = release(args.host, "status", root, "--locked", timeout=30)
+        native = read_native(
+            args.verify_reuse,
+            before,
+            active,
+            PDF_DIR,
+            PARSED_DIR,
+        )
+        if native.origin.rstrip("/") != inventory.RestClient(
+            args.rest_config
+        ).base.rstrip("/"):
+            raise RuntimeError("original corpus belongs to another site")
     if args.command == "preflight":
+        if native is not None and before is not None:
+            count, digest = reuse_digest(
+                args.verify_reuse, before["index_version"], before["activation_epoch"]
+            )
+            selected.update(
+                original_vectors=count,
+                chunk_vector_sha256=digest,
+                native_chunks=len(native.chunked.chunks),
+                original_documents=len(native.chunked.documents),
+            )
         print(json.dumps(selected))
         return 0
     if not args.journal.is_absolute() or not args.journal.parent.is_dir():
@@ -643,6 +743,8 @@ def main(
         "worker_id": args.worker_id,
         "phase": "prepared",
     }
+    if args.verify_reuse is not None:
+        state["reuse"] = str(args.verify_reuse.resolve(strict=True))
     if args.command == "publish":
         if args.journal.exists() or selected["current"] != args.previous:
             raise RuntimeError(
@@ -651,7 +753,10 @@ def main(
     else:
         if args.journal.is_symlink() or args.journal.stat().st_mode & 0o077:
             raise ValueError("lease journal must be a private regular file")
+        expected_reuse = state.get("reuse")
         state = json.loads(args.journal.read_text())
+        if state.get("reuse") != expected_reuse:
+            raise RuntimeError("recovery must preserve the original corpus guard")
         if any(
             state.get(k) != v
             for k, v in (
@@ -767,6 +872,8 @@ def main(
                 raise RuntimeError(
                     "paired release requires the actual original loaded pair"
                 )
+            if before is not None and loaded_receipt != before:
+                raise RuntimeError("active release changed before the native claim")
             next_job = super().claim(loaded_receipt, loaded_unavailable)
             if next_job is not None:
                 state["before_loaded"] = loaded_receipt
@@ -789,6 +896,8 @@ def main(
                 save(args.journal, state)
 
     def cached_embedder(model: str) -> Embedder:
+        if native is not None:
+            return CachedEmbedder()
         return CachedEmbedder(build.document_embedder(model))
 
     worker_args = [
@@ -820,6 +929,7 @@ def main(
         ),
         worker_factory=ReleaseWorker,
         embedding_factory=cached_embedder,
+        native=native,
         busy_exit=1,
         resume_index=state.get("index") if args.command == "resume-candidate" else None,
     )

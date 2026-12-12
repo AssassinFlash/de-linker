@@ -477,9 +477,12 @@ def test_tools_catalog_fetch_is_readable_after_private_staging(tmp_path: Path) -
         for digest in (
             "cf89287c9001d7518d0d20e58c3eb721",
             "c2be3a742ec1f5e619cd2beb8d234138",
-            "6796211aef57736d0923df38ef696ad2",
         )
     ]
+    retired = (
+        languages / "linker-tools-de_DE_formal-6796211aef57736d0923df38ef696ad2.json"
+    )
+    private_file(retired, "{}")
     for catalog in catalogs:
         private_file(catalog, '{"locale_data":{"messages":{}}}')
     private_file(languages / "internal.json", "{}")
@@ -489,6 +492,7 @@ def test_tools_catalog_fetch_is_readable_after_private_staging(tmp_path: Path) -
 
     proof = public_assets.prepare(target, [(relative, True)])
     assert all(mode(catalog) == 0o644 for catalog in catalogs)
+    assert mode(retired) == 0o600  # The removed hero no longer has a public entry.
     assert mode(languages) == 0o755
     assert mode(languages / "internal.json") == 0o600
     assert mode(languages / "linker-tools-de_DE_formal.po") == 0o600

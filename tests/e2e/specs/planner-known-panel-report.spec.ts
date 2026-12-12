@@ -223,20 +223,15 @@ for (const lang of ['en', 'de'] as const)
 				await workspace
 					.locator('#sc-review [data-linker-genie-planning]')
 					.click();
-				const panel = page.locator('.linker-genie-app__panel');
-				await panel
-					.locator('.linker-genie-app__input')
-					.fill(t.question);
-				const votes = panel.locator('.linker-genie-app__votes');
-				const previous = await votes.count();
-				await panel.locator('.linker-genie-app__send').click();
+				const panel = page.locator('.g-shell--dock');
+				await panel.locator('.g-comp-in').fill(t.question);
+				const replies = panel.locator('.g-turn-ai .g-ai-card');
+				const previous = await replies.count();
+				await panel.locator('.g-comp-btn').click();
 				await expect
-					.poll(() => votes.count(), { timeout: 120_000 })
+					.poll(() => replies.count(), { timeout: 120_000 })
 					.toBeGreaterThan(previous);
-				const answer = panel
-					.locator('.linker-genie-app__message--assistant')
-					.last()
-					.getByTestId('reply-reveal');
+				const answer = replies.last();
 				await expect(answer).toBeVisible();
 				await expect(answer).not.toHaveAttribute('aria-hidden', 'true');
 				await expect(answer).toContainText(

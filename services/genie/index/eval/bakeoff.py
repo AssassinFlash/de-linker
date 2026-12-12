@@ -230,7 +230,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="a built index per text model",
     )
     parser.add_argument(
-        "--images", action="store_true", help="add the gemini page-image ranking"
+        "--images",
+        action="store_true",
+        help="read existing page vectors and rank them by text query",
     )
     parser.add_argument(
         "--page-text",
@@ -272,9 +274,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             encoders.prefill(index.encoder, texts, TIMED_API_QUERIES)
         rank(f"dense {model}", dense_ranker(index, pages, encoders, scopes))
     if args.images:
+        if not PAGE_VECTORS.is_file():
+            raise SystemExit("--images requires the existing local page-vector cache")
         gemini = gemini_from_env()
         if gemini is None:
-            raise SystemExit("--images needs AIHUBMIX_API_KEY and AIHUBMIX_BASE_URL")
+            raise SystemExit("--images needs a paid GEMINI_API_KEY for text queries")
         encoders.prefill(gemini, texts, TIMED_API_QUERIES)
         images = Matrix.from_store(PAGE_VECTORS)
         rank(f"{GEMINI} page images", matrix_ranker(images, gemini, encoders, scopes))

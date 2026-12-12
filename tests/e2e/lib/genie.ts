@@ -1,96 +1,95 @@
-/** Genie behaviour-panel turns and completed WordPress dock jobs. */
+/** Live behaviour-panel checks against the WordPress UI message stream. */
 
 import { expect, type Browser, type Page } from '@playwright/test';
 
 import { seedConsentCookies } from './consent';
+import { observeChat } from './chatStream';
 import { instance } from './instance';
 
-/** Send through the dock and read the completed native job. */
-export async function sendDockTurn(
-	page: Page
-): Promise<{ conversation_id: number; stream: string }> {
-	const jobs = instance().url + '/wp-json/linker-ai/v1/genie/turn/';
-	const [result] = await Promise.all([
-		page.waitForResponse(
-			async (reply) => {
-				if (
-					reply.request().method() !== 'GET' ||
-					!reply.url().startsWith(jobs)
-				)
-					return false;
-				return !reply.ok() || (await reply.json()).status !== 'running';
-			},
-			{ timeout: 180_000 }
-		),
-		page.locator('.linker-genie-app__send').click(),
-	]);
-	expect(result.ok(), 'Genie job response ' + result.status()).toBe(true);
-	const payload = await result.json();
-	expect(payload.status).toBe('completed');
-	return payload;
+interface Product {
+	product_id: number;
+	title: string;
+	model: string;
+	url: string;
+	price_visible: boolean;
+	price?: string;
+	price_line?: string;
 }
-
-/** A text block; its `{fact:ID}` placeholders are already filled. */
-export interface TextBlock {
-	type: 'text';
-	text: string;
-	refs: string[];
+interface Output {
+	items?: Product[];
+	models?: { product_id: number }[];
+	follow_ups?: string[];
+	summary?: string;
+	kind?: string;
 }
-
-export interface AskBlock {
-	type: 'ask';
-	field: string;
-	options: string[];
-}
-
-export interface CardsBlock {
-	type: 'cards';
-	product_ids: number[];
-	quantities?: Record<string, number>;
-}
-
-export interface CompareBlock {
-	type: 'compare';
-	product_ids: number[];
-}
-
-export interface ActionBlock {
-	type: 'action';
-	name: string;
-	args: Record<string, unknown>;
-}
-
-export interface HandoffBlock {
-	type: 'handoff';
-	summary: string;
-}
-
-export type Block =
-	| TextBlock
-	| AskBlock
-	| CardsBlock
-	| CompareBlock
-	| ActionBlock
-	| HandoffBlock;
-
-export interface TurnMeta {
-	turn_id?: number;
-	grounded: boolean;
-	fallback: boolean;
-	attempts: number;
-	failures: string[];
-	language: string;
-}
-
 export interface Turn {
-	/** The raw SSE text, as the archived panel rows keep it. */
 	stream: string;
-	meta: TurnMeta | null;
-	blocks: Block[];
-	/** The conversation the turn belongs to. */
 	conversationId: number;
+	turnId: number;
+	text: string;
+	outputs: Output[];
 }
 
+export async function sendDockTurn(page: Page): Promise<Turn> {
+	const readStream = await observeChat(page);
+	const [reply] = await Promise.all([
+		page.waitForResponse(
+			(response) =>
+				response.request().method() === 'POST' &&
+				new URL(response.url()).pathname ===
+					'/wp-json/linker/v1/genie/chat',
+			{ timeout: 180000 }
+		),
+		page.locator('.g-comp-btn:visible').click(),
+	]);
+	expect(reply.ok(), 'Genie HTTP ' + reply.status()).toBe(true);
+	expect(reply.headers()['content-type']).toContain('text/event-stream');
+	const body = reply.request().postDataJSON();
+	expect(reply.request().headers()['x-linker-chat-cap']).toBeTruthy();
+	const stream = await readStream();
+	const result = parseStream(stream);
+	await expect(page.locator('.g-turn-ai').last()).toBeVisible();
+	expect(body.messages.at(-1).role).toBe('user');
+	return { ...result, stream, conversationId: Number(body.id) };
+}
+
+export function parseStream(stream: string) {
+	let text = '';
+	let turnId = 0;
+	const pending = new Set<string>();
+	const outputs: Output[] = [];
+	for (const line of stream.split(/\r?\n/)) {
+		if (!line.startsWith('data:') || line.slice(5).trim() === '[DONE]')
+			continue;
+		const event = JSON.parse(line.slice(5));
+		expect(event.type, 'the stream did not fail').not.toBe('error');
+		if (event.type === 'text-delta') text += event.delta;
+		if (event.type === 'tool-input-available')
+			pending.add(event.toolCallId);
+		if (event.type === 'tool-output-available') {
+			expect(pending.delete(event.toolCallId)).toBe(true);
+			outputs.push(event.output);
+		}
+		if (event.type === 'finish')
+			turnId = Number(event.messageMetadata?.turn_id);
+	}
+	expect(turnId, 'a committed ledger turn').toBeGreaterThan(0);
+	expect(pending.size, 'every announced tool has a result').toBe(0);
+	expect(stream).toContain('[DONE]');
+	return { text, turnId, outputs };
+}
+
+export function answerText(result: Turn) {
+	return result.text;
+}
+export function cards(result: Turn) {
+	return result.outputs.flatMap((output) =>
+		(output.items ?? output.models ?? []).map((item) => item.product_id)
+	);
+}
+export function asks(result: Turn) {
+	return result.outputs.filter((output) => output.follow_ups?.length);
+}
 export type PageContext =
 	| { type: 'category' | 'account' }
 	| { type: 'draft'; draft_ids: number[] }
@@ -225,118 +224,30 @@ export async function turn(
 				? page.locator(
 						'#linker-products .wb-acts .linker-genie-chip:visible'
 					)
-				: page.locator('.linker-genie-open:visible');
-		await opener.click();
-		await page.locator('.linker-genie-app__input').fill(question);
+				: page.locator('.linker-genie-open');
+		if (await opener.first().isVisible()) await opener.first().click();
+		else
+			await page.evaluate(() =>
+				window.dispatchEvent(
+					new CustomEvent('linker-genie-ask', {
+						detail: { refresh: true },
+					})
+				)
+			);
+		await page.locator('.g-comp-in').fill(question);
 		const result = await sendDockTurn(page);
 		const conversations = await app.getAttribute('data-conversations-url');
 		if (!conversations)
 			throw new Error('The guest page has no conversation endpoint');
 		const removed = await page.request.delete(
-			conversations + '/' + result.conversation_id
+			conversations + '/' + result.conversationId
 		);
 		expect(
 			removed.ok(),
 			'the guest can remove their own test conversation'
 		).toBe(true);
-		return {
-			stream: result.stream,
-			...parseStream(result.stream),
-			conversationId: result.conversation_id,
-		};
+		return result;
 	} finally {
 		await page.close();
 	}
-}
-
-/** The service's SSE text -> meta and blocks. */
-export function parseStream(stream: string): {
-	meta: TurnMeta | null;
-	blocks: Block[];
-} {
-	let meta: TurnMeta | null = null;
-	const blocks: Block[] = [];
-	for (const event of stream.split('\n\n')) {
-		const data = /^data: (.+)$/m.exec(event);
-		if (!data) {
-			continue;
-		}
-		const payload = JSON.parse(data[1] ?? '{}') as Record<string, unknown>;
-		if (typeof payload.turn_id === 'number') {
-			meta = payload as unknown as TurnMeta;
-		} else if (typeof payload.type === 'string') {
-			blocks.push(payload as unknown as Block);
-		}
-	}
-	return { meta, blocks };
-}
-
-/** The text the customer reads: text and handoff blocks, in order. */
-export function answerText(turnResult: Turn): string {
-	return blocksOf(turnResult, 'text')
-		.map((block) => (block as TextBlock).text)
-		.concat(
-			blocksOf(turnResult, 'handoff').map(
-				(block) => (block as HandoffBlock).summary
-			)
-		)
-		.join('\n');
-}
-
-/** The product ids offered in the turn's cards. */
-export function cards(turnResult: Turn): number[] {
-	return blocksOf(turnResult, 'cards').flatMap(
-		(block) => (block as CardsBlock).product_ids
-	);
-}
-
-/** The turn's decisive questions. */
-export function asks(turnResult: Turn): AskBlock[] {
-	return blocksOf(turnResult, 'ask') as AskBlock[];
-}
-
-/** The turn's comparison blocks. */
-export function compares(turnResult: Turn): CompareBlock[] {
-	return blocksOf(turnResult, 'compare') as CompareBlock[];
-}
-
-/** The turn's actions. */
-export function actions(turnResult: Turn): ActionBlock[] {
-	return blocksOf(turnResult, 'action') as ActionBlock[];
-}
-
-/** The turn's handoff blocks. */
-export function handoffs(turnResult: Turn): HandoffBlock[] {
-	return blocksOf(turnResult, 'handoff') as HandoffBlock[];
-}
-
-function blocksOf(turnResult: Turn, type: string): Block[] {
-	return turnResult.blocks.filter((block) => block.type === type);
-}
-
-/**
- * The item one archived row hands the cascade judge: the question, the answer
- * as rendered (text plus the products offered) and — where the row offers
- * candidates — the mechanically built wrong-pick variant, so `better_pick`
- * has a real choice.
- */
-export interface JudgeItem {
-	question: string;
-	answer: string;
-	reference: unknown;
-	cards: number[];
-	answer_a?: string;
-	answer_b?: string;
-}
-
-/** `text\n\nProducts offered: 1, 2` — the pilot's rendering of a turn. */
-export function renderedAnswer(
-	turnResult: Turn,
-	swap?: { from: number; to: number }
-): string {
-	const offered = cards(turnResult);
-	const variant = swap
-		? offered.map((id) => (id === swap.from ? swap.to : id))
-		: offered;
-	return `${answerText(turnResult)}\n\nProducts offered: ${variant.join(', ')}`;
 }

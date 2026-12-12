@@ -11,7 +11,6 @@ namespace Linker\Tools\Genie;
 
 use Linker\Commerce\Account\AuthTemplates;
 use Linker\Commerce\Presentation\ContactChannels;
-use Linker\Commerce\Presentation\PageUrls;
 
 /**
  * Prints the opening prompts per page type and the dock on every page. The
@@ -238,14 +237,7 @@ class Entries {
 			&& has_shortcode( (string) $post->post_content, 'linker_genie_ask' );
 	}
 
-	/**
-	 * Standing dock: the open button and the hidden mount the app renders into.
-	 * The button is the live page's resting Advisor bubble (50×50, bottom-right
-	 * 20/20, hidden under 861px — the live's own switch sits between 860 and
-	 * 865, measured 2026-10-12); the word rides in a label the stylesheet keeps
-	 * out of sight, as the live button's own label does. The dock adds no flow
-	 * height to the page (the live page's bubble is fixed).
-	 */
+	/** Load the existing workspace or place a single, progressively enhanced launcher. */
 	public function dock(): void {
 		if ( is_admin() ) {
 			return;
@@ -259,25 +251,18 @@ class Entries {
 		}
 		$mount = 'linker-genie-mount';
 		echo '<div class="linker-genie">';
-		$page = $this->page_context();
-		if ( ! in_array( $page['type'], array( 'draft', 'account' ), true ) && null === $this->preview->card_page( $page ) ) {
-			echo '<div class="linker-genie-peek">';
-			foreach ( array_slice( $this->prompts( $page ), 0, 2 ) as $prompt ) {
-				printf( '<button type="button" class="linker-genie-peek__prompt" data-linker-genie-open data-ask-message="%1$s" aria-controls="%2$s">%3$s</button>', esc_attr( $prompt ), esc_attr( $mount ), esc_html( $prompt ) );
-			}
-			echo '</div>';
-		}
 		printf(
-			'<button type="button" class="linker-genie-open" data-linker-genie-open aria-expanded="false" aria-controls="%1$s" aria-label="%2$s"><span class="linker-genie-open-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 5v10.9a1.8 1.8 0 0 0 1.8 1.8H17" stroke-width="3.1"/><path d="M8.8 8.4C11.8 4.5 16.4 3.1 19.6 3.5" stroke-width="1.5" opacity="0.62"/><circle cx="20.7" cy="4.9" r="1.5" fill="currentColor" stroke="none"/></svg></span><span class="linker-genie-open-label">%2$s</span></button>',
+			'<a href="%3$s" class="linker-genie-open" data-linker-genie-open aria-expanded="false" aria-controls="%1$s" rel="nofollow">%2$s</a>',
 			esc_attr( $mount ),
-			esc_html__( 'Ask Genie', 'linker-tools' )
+			esc_html__( 'Ask Genie', 'linker-tools' ),
+			esc_attr( esc_url_raw( $this->workspace_url() ) )
 		);
 		printf(
 			'<div id="%1$s" class="linker-genie-panel" data-linker-genie-mount hidden>',
 			esc_attr( $mount )
 		);
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- mount_markup() escapes every attribute.
-		echo $this->mount_markup( 'helper' );
+		echo $this->mount_markup( 'dock' );
 		echo '</div>';
 		$this->print_loader( false );
 		echo '</div>';
@@ -315,22 +300,19 @@ class Entries {
 	 * The mount the app renders into. One markup for the dock and the
 	 * workspace, so both carry the same routes and the same nonce.
 	 *
-	 * @param string $surface `helper` on every page, `workspace` on the advisor page.
+	 * @param string $surface `dock` on every page, `workspace` on the advisor page.
 	 */
 	private function mount_markup( string $surface ): string {
 		$signed_in = is_user_logged_in();
 		$locale    = $this->locale();
 		$page      = $this->page_context();
 		return sprintf(
-			'<div data-linker-app="genie" data-surface="%1$s" data-locale="%2$s" data-page-type="%3$s" data-product-id="%4$s" data-turn-url="%5$s" data-thread-url="%6$s" data-conversations-url="%7$s" data-vote-url="%8$s" data-rest-url="%9$s"%10$s data-disclosure="%11$s" data-account-url="%12$s" data-workspace-url="%13$s" data-prompts=\'%14$s\' data-page=\'%15$s\' data-signed-in="%16$s" data-retention-days="%17$s" data-contact-url="%18$s" data-inquiry-url="%19$s" data-request-page-url="%20$s" data-configurator-en-url="%21$s" data-configurator-de-url="%22$s" data-register-url="%23$s" %24$s data-whatsapp-url="%25$s"></div>',
+			'<div data-linker-app="genie" data-surface="%1$s" data-locale="%2$s" data-page-type="%3$s" data-product-id="%4$s" data-solution-id="" data-conversations-url="%5$s" data-rest-url="%6$s"%7$s data-disclosure="%8$s" data-account-url="%9$s" data-workspace-url="%10$s" data-prompts=\'%11$s\' data-page=\'%12$s\' data-signed-in="%13$s" data-retention-days="%14$s" data-inquiry-url="%15$s" data-register-url="%16$s" %17$s data-whatsapp-url="%18$s" data-request-page-url="%19$s" data-support-phone="%20$s"></div>',
 			esc_attr( $surface ),
 			esc_attr( $locale ),
 			esc_attr( $page['type'] ),
 			esc_attr( (string) ( $page['product_id'] ?? 0 ) ),
-			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . Proxy::ROUTE ) ) ),
-			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . Proxy::THREAD_ROUTE ) ) ),
 			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . Proxy::CONVERSATIONS_ROUTE ) ) ),
-			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . Proxy::ROUTE ) ) ),
 			esc_attr( esc_url_raw( rest_url() ) ),
 			$signed_in ? ' data-rest-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"' : '',
 			esc_attr( $this->disclosure( $locale ) ),
@@ -341,16 +323,13 @@ class Entries {
 			esc_attr( (string) wp_json_encode( $page ) ),
 			$signed_in ? '1' : '0',
 			esc_attr( (string) Retention::RETENTION_DAYS ),
-			// The contact card's route, "Let Linker contact me" (#243).
-			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . ContactRequest::ROUTE ) ) ),
 			// The inquiry confirmation card's route (#250).
 			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . InquiryRequest::ROUTE ) ) ),
-			esc_attr( esc_url_raw( (string) apply_filters( 'linker_genie_inquiry_page', '', $locale ) ) ), // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Existing native inquiry-page seam owned by InquiryRequest.
-			esc_attr( esc_url_raw( class_exists( PageUrls::class ) ? PageUrls::translated( 'solution-configurator', 'en' ) : '' ) ),
-			esc_attr( esc_url_raw( class_exists( PageUrls::class ) ? PageUrls::translated( 'solution-configurator', 'de' ) : '' ) ),
 			esc_attr( esc_url_raw( ! $signed_in && class_exists( AuthTemplates::class ) && 'yes' === get_option( 'woocommerce_enable_myaccount_registration' ) ? AuthTemplates::register_url() : '' ) ),
 			$signed_in ? 'data-genie-nonce-url="' . esc_url( admin_url( 'admin-ajax.php?action=rest-nonce' ) ) . '"' : '',
-			esc_attr( esc_url_raw( class_exists( ContactChannels::class ) ? ContactChannels::url() : '' ) )
+			esc_attr( esc_url_raw( class_exists( ContactChannels::class ) ? ContactChannels::url() : '' ) ),
+			esc_attr( esc_url_raw( (string) apply_filters( 'linker_genie_inquiry_page', '', $locale ) ) ), // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Existing native inquiry-page seam owned by InquiryRequest.
+			esc_attr( class_exists( ContactChannels::class ) ? ContactChannels::GERMANY_PHONE : '' )
 		);
 	}
 

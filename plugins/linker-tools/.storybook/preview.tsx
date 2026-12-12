@@ -17,14 +17,12 @@ import { resetLocaleData, setLocaleData } from '@wordpress/i18n';
  * Internal dependencies
  */
 import genieGerman from '../languages/linker-tools-de_DE_formal-c2be3a742ec1f5e619cd2beb8d234138.json';
-import heroGerman from '../languages/linker-tools-de_DE_formal-6796211aef57736d0923df38ef696ad2.json';
 
 const withLocale: Decorator = ( Story, context ) => {
 	const locale = context.globals.locale === 'de' ? 'de' : 'en';
 	resetLocaleData( {}, 'linker-tools' );
 	if ( locale === 'de' ) {
 		setLocaleData( genieGerman.locale_data.messages, 'linker-tools' );
-		setLocaleData( heroGerman.locale_data.messages, 'linker-tools' );
 	}
 	document.documentElement.lang = locale === 'de' ? 'de-DE' : 'en-GB';
 	return <Story key={ locale } />;

@@ -9,6 +9,7 @@ from linker_genie.app import app
 from linker_genie.gate import Gate, Message
 
 POSTS = {
+    "/api/genie/chat",
     "/budget/take",
     "/turn",
     "/turn/start",

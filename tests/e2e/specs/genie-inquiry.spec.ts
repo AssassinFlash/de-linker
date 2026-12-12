@@ -38,19 +38,10 @@ for (const lang of ['en', 'de'] as const) {
 				if (role !== 'guest') await customer.login(role);
 				await page.goto(instance().url + words[lang].page);
 				await ask(page, words[lang].product);
-				const add = page
-					.getByRole('button', {
-						name: /Add to solution draft|Zum Lösungsentwurf hinzufügen/,
-					})
-					.first();
+				const add = page.locator('.g-pcard-draft').first();
+				await expect(add).toBeEnabled();
 				await add.click();
-				await expect(
-					page
-						.getByText(
-							/In your solution draft\.|Im Lösungsentwurf\./
-						)
-						.last()
-				).toBeVisible();
+				await expect(add).toContainText('✓');
 				expect(
 					calls,
 					'chat, product lookup and draft addition'

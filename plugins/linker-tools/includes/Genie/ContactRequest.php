@@ -198,8 +198,20 @@ class ContactRequest {
 		if ( ! has_filter( self::CONTACT_FILTER ) ) {
 			return $this->error( 'linker_genie_contact_unavailable', 503 );
 		}
-		$handoff = $this->handoff( $conversation, $customer, $request );
-		$note    = array(
+		$order = $this->submit( $this->handoff( $conversation, $customer, $request ), $request );
+		return is_wp_error( $order ) ? $order : $this->reply( $customer['email'], self::current_receipt( array( 'order' => $order->get_id() ) ) );
+	}
+
+	/**
+	 * One writer, confirmation fingerprint and history note for both card formats.
+	 *
+	 * @param array<string,mixed> $handoff Server-built conversation and offer.
+	 * @param WP_REST_Request     $request Customer confirmation.
+	 */
+	public function submit( array $handoff, WP_REST_Request $request ): \WC_Order|WP_Error {
+		$customer     = $handoff['customer'];
+		$conversation = (int) $handoff['conversation']['id'];
+		$note         = array(
 			'reason'   => $handoff['reason'],
 			'label'    => $handoff['reason_label'],
 			'email'    => $customer['email'],
@@ -208,7 +220,17 @@ class ContactRequest {
 			'messages' => $handoff['conversation']['messages'],
 			'source'   => $handoff['conversation']['source'],
 		);
-		$order   = NativeTransfer::send(
+		if ( isset( $handoff['transcript'] ) ) {
+			$note['handoff'] = true;
+			$tool            = $request->get_param( 'tool_call_id' );
+			$anchor          = ChatMessages::anchor( $this->thread->read( $conversation )['messages'], 'handoff', $tool );
+			$confirmation    = $handoff['conversation']['confirmation'] ?? null;
+			if ( array() === $anchor || $anchor !== $confirmation ) {
+				return $this->error( 'linker_genie_contact_retry', 409 );
+			}
+			$note += $anchor;
+		}
+		return NativeTransfer::send(
 			'genie_contact',
 			$conversation,
 			self::NOTE,
@@ -217,12 +239,12 @@ class ContactRequest {
 				'reason' => $handoff['reason'],
 				'locale' => $handoff['locale'],
 				'page'   => $handoff['page'],
+				...( $anchor ?? array() ),
 			),
 			$request,
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound,WooCommerce.Commenting.CommentHooks.MissingHookComment -- Native contact handoff to Commerce.
 			static fn () => apply_filters( self::CONTACT_FILTER, null, $handoff )
 		);
-		return is_wp_error( $order ) ? $order : $this->reply( $customer['email'], self::current_receipt( array( 'order' => $order->get_id() ) ) );
 	}
 
 	/**
@@ -293,7 +315,7 @@ class ContactRequest {
 	 * which is the index of the answer that showed the card).
 	 *
 	 * @param int $conversation Conversation post ID.
-	 * @return list<array{after: int, email: string, receipt: bool|null}>
+	 * @return list<array<string,mixed>>
 	 */
 	public static function cards( int $conversation ): array {
 		$cards = array();
@@ -304,6 +326,7 @@ class ContactRequest {
 					'email'   => (string) $note['email'],
 					// Asynchronous authorization can update the receipt after this note.
 					'receipt' => self::current_receipt( $note ),
+					...array_intersect_key( $note, array_flip( array( 'assistant_message_id', 'user_message_id', 'tool_call_id', 'order_number' ) ) ),
 				);
 			}
 		}
@@ -342,7 +365,7 @@ class ContactRequest {
 	/**
 	 * The team mailbox customers see, '' when no plugin names it.
 	 */
-	private function mailbox(): string {
+	public function mailbox(): string {
 		/**
 		 * The team mailbox customers see (linker-commerce answers).
 		 *

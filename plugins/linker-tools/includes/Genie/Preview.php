@@ -9,49 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
-/**
- * Prints the preview card hidden on the home page, product pages, product
- * categories and the solution pages, and loads the script that decides when
- * it appears (src/preview/; docs/specs/13-genie.md, 目标 4 and "主动预览卡").
- *
- * The card names the page from the page context Genie's turns carry
- * (PageContext, ticket #234): the product's title, the category's name, the
- * solution page's title.
- *
- * Every other page — the solution draft, the Proforma request, the account,
- * sign-in and registration, contact and the rest — gets no card: the list of
- * page types below is the whole list (目标 4: "表单、询盘、登录页不出现").
- */
+/** Contextual questions shown inside the dock or workspace. */
 final class Preview {
-
-	/**
-	 * Handle of the built `preview` entry (registered by Assets on init).
-	 */
-	public const HANDLE = 'linker-tools-preview';
-
-	/**
-	 * What counts as "scrolled past the main content", per page type: the
-	 * element whose bottom edge must rise above 40% of the viewport
-	 * (src/preview/rules.ts). Selectors of the live LiveCanvas templates,
-	 * read on de-linker.com 2026-10-18:
-	 * - home: the hero (目标 4: "首页在滚过 hero 之后出现");
-	 * - product: the gallery and buy box (`.pdp-layout`); the description
-	 *   below it is then on screen (INTL.md §0.3: "技术参数区进入视口");
-	 * - category: the first product card, i.e. the first row of products
-	 *   (INTL.md §0.3: "第一行产品之后");
-	 * - solution: the first section after the hero (residential and
-	 *   commercial pages: `.lk-hero-cinematic`, then the capabilities strip;
-	 *   utility pages: `.lk-hero-utility`, then the systems section), so the
-	 *   hero alone is not "the main content".
-	 *
-	 * @var array<string, string>
-	 */
-	private const ANCHORS = array(
-		'home'     => '.hero-cinematic',
-		'product'  => '.pdp-layout',
-		'category' => '.product-card',
-		'solution' => ':is(.lk-hero-cinematic, .lk-hero-utility) ~ section',
-	);
 
 	/**
 	 * Path of the solution hub in English; its German twin is found through
@@ -63,73 +22,6 @@ final class Preview {
 	 * The product category the home card's example model comes from.
 	 */
 	private const EXAMPLE_CATEGORY = 'inverters';
-
-	/**
-	 * Hooks the script and the card.
-	 */
-	public function register(): void {
-		add_action( 'wp_enqueue_scripts', array( $this, 'assets' ) );
-		add_action( 'wp_footer', array( $this, 'card' ) );
-	}
-
-	/**
-	 * Loads the card's script and stylesheet on the pages that carry it.
-	 */
-	public function assets(): void {
-		if ( null === $this->context() ) {
-			return;
-		}
-		wp_enqueue_script( self::HANDLE );
-		wp_enqueue_style( self::HANDLE );
-	}
-
-	/**
-	 * Prints the card, hidden; the script shows it. Without JavaScript it
-	 * never appears. The card takes no focus: it is not a dialog, and
-	 * `aria-live` lets a screen reader announce it when it appears
-	 * (INTL.md §0.3 "无障碍").
-	 */
-	public function card(): void {
-		$context = $this->context();
-		if ( null === $context ) {
-			return;
-		}
-		$copy = $this->copy( $context );
-		$asks = '';
-		foreach ( $copy['asks'] as $ask ) {
-			$asks .= sprintf(
-				'<li><button type="button" class="linker-genie-peek__ask" data-linker-genie-peek-ask="%1$s">%2$s</button></li>',
-				esc_attr( $ask ),
-				esc_html( $ask )
-			);
-		}
-		if ( isset( $copy['photo'] ) ) {
-			// Opens Genie with the photo picker on offer (#236): a file picker
-			// opens only on the visitor's own click, so the card asks no
-			// question; the dock shows the button that opens it.
-			$asks .= sprintf(
-				'<li><button type="button" class="linker-genie-peek__ask" data-linker-genie-peek-attach>%s</button></li>',
-				esc_html( $copy['photo'] )
-			);
-		}
-		if ( isset( $copy['list'] ) ) {
-			// The parts list (#251): the same picker, offered for a list file.
-			$asks .= sprintf(
-				'<li><button type="button" class="linker-genie-peek__ask" data-linker-genie-peek-attach-list>%s</button></li>',
-				esc_html( $copy['list'] )
-			);
-		}
-		printf(
-			'<aside class="linker-genie-peek" data-linker-genie-peek data-anchor="%1$s" aria-labelledby="linker-genie-peek-title" aria-live="polite" hidden><div class="linker-genie-peek__head"><span class="linker-genie-peek__mark" aria-hidden="true">&#10022;</span><span class="linker-genie-peek__name">Genie</span><button type="button" class="linker-genie-peek__close" data-linker-genie-peek-close aria-label="%2$s"><span aria-hidden="true">&times;</span></button></div><p class="linker-genie-peek__title" id="linker-genie-peek-title">%3$s</p><p class="linker-genie-peek__lead">%4$s</p><ul class="linker-genie-peek__asks">%5$s</ul><p class="linker-genie-peek__ai">%6$s<span aria-hidden="true"> · </span>%7$s</p></aside>',
-			esc_attr( self::ANCHORS[ $context['type'] ] ),
-			esc_attr__( 'Close. Suggestion cards stay hidden for 30 days.', 'linker-tools' ),
-			esc_html( $copy['title'] ),
-			esc_html( $copy['lead'] ),
-			$asks, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part escaped above.
-			esc_html__( 'AI assistant', 'linker-tools' ),
-			esc_html__( 'answers can contain mistakes', 'linker-tools' )
-		);
-	}
 
 	/**
 	 * Sets up the card.

@@ -77,12 +77,13 @@ trait MocksLiveProducts {
 	/**
 	 * Mocks the given fixture products (and nothing else).
 	 *
-	 * @param int[] $ids         Product IDs.
-	 * @param bool  $migrated    Whether tools/migrate/7-facts.json is applied.
-	 * @param bool  $sees_prices Whether the visitor is an approved account.
+	 * @param int[]             $ids         Product IDs.
+	 * @param bool              $migrated    Whether tools/migrate/7-facts.json is applied.
+	 * @param bool              $sees_prices Whether the visitor is an approved account.
+	 * @param array<int,string> $skus Explicit SKUs when a test exercises canonical model groups.
 	 * @throws \LogicException When WP_Mock answers with another responder.
 	 */
-	protected function mock_live_products( array $ids, bool $migrated = false, bool $sees_prices = false ): void {
+	protected function mock_live_products( array $ids, bool $migrated = false, bool $sees_prices = false, array $skus = array() ): void {
 		$this->live_products_mocked = true;
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn( mixed $value, int $flags = 0 ): string|false => json_encode( $value, $flags ) ) );
 		WP_Mock::userFunction( 'wp_cache_supports', array( 'return' => true ) );
@@ -231,7 +232,7 @@ trait MocksLiveProducts {
 		WP_Mock::userFunction(
 			'wc_get_product',
 			array(
-				'return' => static function ( int $id ) use ( $products ) {
+				'return' => static function ( int $id ) use ( $products, $skus ) {
 					if ( ! isset( $products[ $id ] ) ) {
 						return false;
 					}
@@ -239,7 +240,7 @@ trait MocksLiveProducts {
 					$product->allows( 'get_id' )->andReturn( $id );
 					$product->allows( 'get_parent_id' )->andReturn( 0 );
 					$product->allows( 'get_price' )->with( 'edit' )->andReturn( (string) $id );
-					$product->allows( 'get_sku' )->andReturn( '' );
+					$product->allows( 'get_sku' )->andReturn( $skus[ $id ] ?? '' );
 					$product->allows( 'get_price_html' )->andReturn( '<span class="woocommerce-Price-amount">' . $id . '</span>' );
 					$product->allows( 'is_in_stock' )->andReturn( true );
 

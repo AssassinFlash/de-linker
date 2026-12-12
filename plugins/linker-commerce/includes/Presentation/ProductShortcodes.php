@@ -2026,21 +2026,20 @@ final class ProductShortcodes {
 			return '';
 		}
 		$handoff = DirectInquiryLink::handoff( 'product-sizing', $product );
-		if ( linker_commerce_pdp_has_pairings() ) {
-			return '<div class="pdp-block sf-container pdp-compatibility-check">' . $handoff . '</div>';
-		}
 		$kind    = Materials::contract_type( (string) Materials::identity( $product )['kind'] );
 		$storage = in_array( $kind, array( 'battery', 'system' ), true );
-		if ( ! $storage && 'commercial' !== SelectionFacts::for_product( $id )->application ) {
-			$matrix = self::matrix_link( $view['brand'], true );
-			return '<div class="pdp-block sf-container pdp-compatibility-check">' . $handoff . $matrix . '</div>';
-		}
-		$model  = (string) $view['model'];
-		$prompt = $storage
+		$model   = (string) $view['model'];
+		$prompt  = $storage
 			/* translators: %s: equipment model. */
 			? sprintf( __( 'Which inverters are compatible with %s? Please include the manufacturer documentation.', 'linker-commerce' ), $model )
 			/* translators: %s: equipment model. */
 			: sprintf( __( 'Which equipment is compatible with %s? Please include the manufacturer documentation.', 'linker-commerce' ), $model );
+		$ask    = '<button type="button" class="pdp-btn pdp-btn-secondary" data-pdp-ask data-ask-message="' . esc_attr( $prompt ) . '">' . esc_html__( 'Ask Genie', 'linker-commerce' ) . '</button>';
+		$paired = linker_commerce_pdp_has_pairings();
+		if ( $paired || ( ! $storage && 'commercial' !== SelectionFacts::for_product( $id )->application ) ) {
+			$matrix = $paired ? '' : self::matrix_link( $view['brand'], true );
+			return '<div class="pdp-block sf-container pdp-compatibility-check">' . $handoff . '<div class="pdp-compatibility-actions">' . $ask . '</div>' . $matrix . '</div>';
+		}
 		$title = $storage ? __( 'Check inverter compatibility', 'linker-commerce' ) : __( 'Check system compatibility', 'linker-commerce' );
 		$intro = $storage
 			/* translators: %s: equipment model. */
@@ -2056,7 +2055,7 @@ final class ProductShortcodes {
 		);
 		return '<section class="pdp-block sf-container pdp-compatibility-check"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>'
 			. '<p>' . esc_html( $intro ) . '</p>' . $handoff . '<div class="pdp-compatibility-actions">'
-			. '<button type="button" class="pdp-btn pdp-btn-secondary" data-pdp-ask data-ask-message="' . esc_attr( $prompt ) . '">' . esc_html__( 'Ask Genie', 'linker-commerce' ) . '</button>'
+			. $ask
 			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( $plan ) . '">' . esc_html__( 'Open configurator', 'linker-commerce' ) . '</a>'
 			. '</div>' . self::matrix_link( $view['brand'] ) . '</section>';
 	}

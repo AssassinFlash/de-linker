@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Tools\Tests\Unit;
 
 use Linker\Tools\Genie\Thread;
+use Linker\Tools\Tests\Fixtures\ConversationCards;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
 
@@ -194,6 +195,136 @@ final class ThreadTest extends TestCase {
 		} else {
 			unset( $GLOBALS['wpdb'] );
 		}
+	}
+
+	/** Tool cards survive follow-ups and idempotent service retries, without cached prices or files. */
+	public function test_ui_turns_survive_reload_and_legacy_transcript(): void {
+		$this->remember_meta();
+		$thread    = new Thread();
+		$user      = array(
+			'role'  => 'user',
+			'id'    => 'u1',
+			'parts' => array(
+				array(
+					'type' => 'text',
+					'text' => 'saj',
+				),
+			),
+		);
+		$search    = array(
+			'type'       => 'tool-search_ci_products',
+			'toolCallId' => 'search1',
+			'state'      => 'output-available',
+			'input'      => array( 'query' => 'saj' ),
+			'output'     => array(
+				'items' => array(
+					array(
+						'product_id'           => 37,
+						'sku'                  => 'SAJ',
+						'price_visible'        => true,
+						'price'                => '3333',
+						'price_line'           => '€3333',
+						'draft_action_payload' => array(
+							'product_id' => 37,
+							'quantity'   => 2,
+						),
+					),
+				),
+			),
+		);
+		$assistant = array(
+			'role'  => 'assistant',
+			'id'    => 'a1',
+			'parts' => array(
+				$search,
+				array(
+					'type' => 'text',
+					'text' => 'SAJ systems',
+				),
+			),
+		);
+		$this->assertTrue( $thread->append( 51, $user, $assistant, 'revision', array( array( 'id' => 'f1' ) ), 24 ) );
+		$this->assertTrue( $thread->append( 51, $user, $assistant, 'revision', array( array( 'id' => 'f1' ) ), 24 ) );
+		$this->assertCount( 1, $thread->readings( 51 ) );
+		$user['id']               = 'u2';
+		$user['parts'][0]['text'] = 'Built-in backup?';
+		$assistant['id']          = 'a2';
+		$assistant['parts']       = array(
+			array(
+				'type' => 'text',
+				'text' => '4-Pol-STS',
+			),
+		);
+		$this->assertTrue( $thread->append( 51, $user, $assistant, 'revision' ) );
+		$view = $thread->ui_messages( 51, 'revision' );
+		$this->assertSame( array( 'u1', 'a1', 'u2', 'a2' ), array_column( $view, 'id' ) );
+		$this->assertSame( 'search1', $view[1]['parts'][0]['toolCallId'] );
+		$this->assertSame( 37, $view[1]['parts'][0]['output']['items'][0]['product_id'] );
+		$this->assertFalse( $view[1]['parts'][0]['output']['items'][0]['price_visible'] );
+		$this->assertArrayNotHasKey( 'price', $view[1]['parts'][0]['output']['items'][0] );
+		$this->assertArrayNotHasKey( 'price_line', $view[1]['parts'][0]['output']['items'][0] );
+		$this->assertSame( array( 37 ), $thread->transcript( 51 )[1]['products'] );
+		$this->assertSame( 'SAJ systems', $thread->transcript( 51 )[1]['content'] );
+		$mail = $thread->mail_transcript( 51, static fn(): string => 'revision' );
+		$this->assertSame( "SAJ systems\nSAJ", $mail[1]['content'] );
+		$this->assertSame( array( 37 ), $mail[1]['products'] );
+		$this->assertSame( '4-Pol-STS', $mail[3]['content'] );
+		$expired = $thread->mail_transcript( 51, static fn(): string => 'withdrawn' );
+		$this->assertSame( 'SAJ systems', $expired[1]['content'] );
+		$this->assertSame( array(), $expired[1]['products'] );
+		$this->assertSame( 'text', $thread->ui_messages( 51, 'withdrawn' )[1]['parts'][0]['type'] );
+		$this->assertSame(
+			array(
+				array(
+					'product_id' => 37,
+					'quantity'   => 2,
+				),
+			),
+			$thread->draft_items( 51, 'search1', 37, 'revision' )
+		);
+		$this->assertSame( array(), $thread->draft_items( 51, 'search1', 38, 'revision' ) );
+		$this->assertSame( array(), $thread->draft_items( 51, 'search1', 37, 'withdrawn' ) );
+		$assistant['id'] = 'a3';
+		$this->assertFalse( $thread->append( 51, $user, $assistant, 'revision' ) );
+		$user['id']    = 'u3';
+		$user['parts'] = array( $search );
+		$this->assertFalse( $thread->append( 51, $user, $assistant, 'revision' ) );
+		$user['parts'] = array(
+			array(
+				'type' => 'file',
+				'url'  => 'data:image/png;base64,AAAA',
+			),
+		);
+		$this->assertFalse( $thread->append( 51, $user, $assistant, 'revision' ) );
+	}
+
+	/** A customer copy is plain text and current evidence, including tool-only answers. */
+	public function test_mail_shows_a_comparison_document_and_bom_without_private_or_duplicate_content(): void {
+		$this->remember_meta();
+		$thread                = new Thread();
+		[ $question, $answer ] = ConversationCards::turn();
+		$this->assertTrue( $thread->append( 51, $question, $answer, 'revision' ) );
+		$question['id']                   = 'question2';
+		$answer['id']                     = 'answer2';
+		$answer['parts']                  = array( $answer['parts'][3] );
+		$answer['parts'][0]['toolCallId'] = 'private-call-4';
+		$this->assertTrue( $thread->append( 51, $question, $answer, 'revision' ) );
+		$calls = 0;
+		$mail  = $thread->mail_transcript(
+			51,
+			static function () use ( &$calls ): string {
+				++$calls;
+				return 'revision';
+			}
+		);
+		$this->assertSame( 1, $calls );
+		$this->assertSame( "Check the rating.\nPower · A 50 kW · B 60 kW\nManual · https://shop.example.test/manual.pdf#page=9\n3 × CHS2", $mail[1]['content'] );
+		$this->assertSame( '3 × CHS2', $mail[3]['content'] );
+		$this->assertSame( array( 37 ), $mail[3]['products'] );
+		$expired = $thread->mail_transcript( 51, static fn(): string => 'withdrawn' );
+		$this->assertSame( array( 'Compare my list.', 'Check the rating.', 'Compare my list.' ), array_column( $expired, 'content' ) );
+		$this->assertSame( array(), $expired[1]['products'] );
+		$this->assertSame( 'Check the rating.', $thread->transcript( 51 )[1]['content'] );
 	}
 
 	/**

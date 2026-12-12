@@ -322,11 +322,13 @@ class QualityPage {
 		// stream (Thread::transcript()): the team mail of a contact request
 		// links here (#243).
 		echo '<table class="widefat fixed striped"><tbody>';
-		foreach ( $this->thread->transcript( $conversation ) as $message ) {
+		$stored = $this->thread->read( $conversation )['messages'];
+		foreach ( $this->thread->transcript( $conversation ) as $index => $message ) {
+			$detail = ChatMessages::review( $stored[ $index ]['parts'] ?? array() );
 			printf(
 				'<tr><th scope="row">%s</th><td>%s</td></tr>',
 				esc_html( 'assistant' === $message['role'] ? 'Genie' : __( 'Customer', 'linker-tools' ) ),
-				nl2br( esc_html( $message['content'] ) )
+				nl2br( esc_html( $message['content'] . ( '' === $detail ? '' : "\n\n" . $detail ) ) )
 			);
 		}
 		echo '</tbody></table>';

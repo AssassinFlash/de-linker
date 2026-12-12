@@ -18,6 +18,7 @@ import { expect, test, type Page } from '@playwright/test';
  * Internal dependencies
  */
 import { instance } from '../lib/instance';
+import { completed, stream } from '../lib/genieMock';
 
 type Locale = 'en' | 'de';
 
@@ -98,15 +99,12 @@ test.describe('the FAQ + document library', () => {
 					width,
 					height: width === 390 ? 844 : 900,
 				});
-				await page.route(
-					'**/wp-json/linker-ai/v1/genie/turn/start',
-					(route) =>
-						route.fulfill({
-							json: {
-								conversation_id: 1,
-								stream: 'event: done\ndata: {"ok":true}\n\n',
-							},
-						})
+				await page.route('**/wp-json/linker/v1/genie/chat', (route) =>
+					route.fulfill({
+						contentType: 'text/event-stream',
+						headers: { 'x-vercel-ai-ui-message-stream': 'v1' },
+						body: stream(completed('faq', 'OK', [])),
+					})
 				);
 				await open(page, locale);
 				const reject = page.locator('[data-cky-tag="reject-button"]');
@@ -144,15 +142,18 @@ test.describe('the FAQ + document library', () => {
 				const firstTurn = page.waitForRequest(
 					(request) =>
 						request.method() === 'POST' &&
-						new URL(request.url()).pathname.endsWith(
-							'/genie/turn/start'
-						)
+						new URL(request.url()).pathname.endsWith('/genie/chat')
 				);
 				await chips.nth(1).click();
-				await expect(page.locator('.linker-genie-panel')).toBeVisible();
+				await expect(page.locator('.g-shell--dock')).toBeVisible();
 				expect((await firstTurn).postDataJSON()).toMatchObject({
-					page: { type: 'faq' },
-					messages: [{ role: 'user', content: expected }],
+					page_context: { type: 'faq' },
+					messages: [
+						{
+							role: 'user',
+							parts: [{ type: 'text', text: expected }],
+						},
+					],
 				});
 			});
 		}

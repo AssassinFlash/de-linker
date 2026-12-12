@@ -23,6 +23,7 @@ MANAGED = (
     "etc/systemd/system/linker-site-alert.service",
     "etc/systemd/system/linker-site-alert.timer",
     "opt/linker-engine/ops/site-probe.sh",
+    "opt/linker-engine/ops/genie_probe.py",
     "etc/systemd/system/linker-site-probe.service",
     "etc/systemd/system/linker-site-probe.timer",
 )
@@ -92,6 +93,18 @@ def test_backup_streams_managed_paths_and_config(tmp_path: Path) -> None:
         ]
     assert names == set(MANAGED) | {CONFIG, "timer-state"}
     assert all("is-" in line for line in calls.read_text().splitlines())
+
+
+def test_rollback_restores_install_before_stream_probes(tmp_path: Path) -> None:
+    env, root, _ = setup(tmp_path)
+    helper = root / "opt/linker-engine/ops/genie_probe.py"
+    helper.unlink()
+    archive = run(env, "backup")
+    run(env, "apply")
+    assert helper.is_file()
+    run(env, "rollback", archive)
+    assert not helper.exists()
+    assert (root / MANAGED[3]).read_text().startswith("previous ")
 
 
 def test_apply_installs_reviewed_files_and_enables_the_timer(tmp_path: Path) -> None:

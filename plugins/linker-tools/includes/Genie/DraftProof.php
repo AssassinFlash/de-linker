@@ -134,6 +134,26 @@ class DraftProof {
 	}
 
 	/**
+	 * Mint only a list selected from a service-committed card at the current revision.
+	 *
+	 * @param list<array{product_id:int,quantity:int}> $items Stored complete offer.
+	 * @param array<string,mixed>                      $manifest Current Woo generation.
+	 */
+	public function offer( array $items, array $manifest ): string|WP_Error {
+		$owner = $this->owner();
+		if ( $owner instanceof WP_Error ) {
+			return $owner;
+		}
+		$guard        = new PublicationGuard( static fn(): array => $manifest );
+		$dependencies = $guard->dependencies();
+		if ( $dependencies instanceof WP_Error ) {
+			return $dependencies;
+		}
+		$token = $this->mint( $items, $dependencies, Publication::revision( $dependencies ), $manifest, $owner );
+		return '' === $token ? self::changed() : $token;
+	}
+
+	/**
 	 * Verify HMAC, browser/account binding, lifetime and all current dependencies.
 	 *
 	 * @phpstan-impure Every call observes current identity and source, even within one request.

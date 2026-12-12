@@ -105,9 +105,7 @@ test('a commercial quick start downloads its planning report PDF', async ({
 	expect(run).toMatch(/^[a-f0-9]{32}$/);
 	await ask.click();
 	await expect(
-		page
-			.locator('[data-linker-genie-mount] .linker-genie-app__input')
-			.first()
+		page.locator('.g-shell--dock .g-comp-in').first()
 	).toBeVisible();
 	await expect(page.locator('html')).toHaveAttribute(
 		'data-observed-run',

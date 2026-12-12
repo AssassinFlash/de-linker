@@ -5,7 +5,7 @@
  * account and a guest ask Genie what the product costs, in English and in
  * German, at 1440 and 390 px. The card's price line must be the product page's
  * own: the approved account reads the page's net price word for word, the
- * others the page's own sentence and no amount. With LINKER_ACCEPTANCE_DIR set, each card is
+ * others see neither an amount nor sales copy on the Genie card. With LINKER_ACCEPTANCE_DIR set, each card is
  * photographed there (docs/acceptance/2026-10-18/242/).
  *
  * The three accounts are made for the run and removed afterwards.
@@ -102,7 +102,7 @@ async function askGenie(page: Page, question: string): Promise<void> {
 			new CustomEvent('linker-genie-ask', { detail: { message } })
 		);
 	}, question);
-	await expect(page.locator('.linker-genie-app__votes').first()).toBeVisible({
+	await expect(page.locator('.g-turn-ai').first()).toBeVisible({
 		timeout: 180_000,
 	});
 }
@@ -134,34 +134,22 @@ for (const lang of ['en', 'de'] as const) {
 				await page.goto(`${instance().url}${productPath(lang)}`);
 				const onPage = await pagePrice(page);
 				await askGenie(page, QUESTION[lang]);
-				const card = page
-					.locator('.linker-genie-app article.linker-card')
-					.first();
+				const card = page.locator('.g-pcard').first();
 				await expect(card).toBeVisible({ timeout: 30_000 });
-				const line = card.locator('.linker-card__price');
-				await expect(line).toBeVisible();
-				// The card is complete once its model line has come in too.
-				await expect(card.locator('.linker-card__model')).toBeVisible({
-					timeout: 30_000,
-				});
-				const onCard = (await line.innerText()).trim();
-				if ('approved' === who) {
-					expect(onCard, 'the net price, as the page prints it').toBe(
-						onPage
-					);
-					expect(onCard).toMatch(/1[.,]680/);
-					await expect(line).toHaveClass(/linker-card__price--net/);
+				const line = card.locator('.g-pcard-body > strong');
+				await expect(card.locator('.g-pcard-sku')).toBeVisible();
+				if (who === 'approved') {
+					await expect(line).toHaveText(onPage);
+					await expect(line).toContainText(/€/);
 				} else {
-					expect(onCard).toBe(LINES[who][lang]);
 					expect(onPage).toBe(LINES[who][lang]);
 					await expect(
 						page.locator('.pdp-price').first()
 					).not.toContainText(/€|1[.,]680/);
-					await expect(line).toHaveClass(/linker-card__price--note/);
-					expect(
-						await page.locator('.linker-genie-app').innerText(),
-						'no amount anywhere in the conversation'
-					).not.toMatch(/€|1[.,]680/);
+					await expect(line).toHaveCount(0);
+					await expect(page.locator('.g-stream')).not.toContainText(
+						/€|1[.,]680|Approved partner accounts|Net price after partner sign-in/i
+					);
 				}
 				const dir = process.env.LINKER_ACCEPTANCE_DIR;
 				if (dir) {

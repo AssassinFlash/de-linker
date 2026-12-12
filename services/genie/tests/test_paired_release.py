@@ -1163,3 +1163,43 @@ def test_activation_health_failure_automatically_restores_the_previous_pair(
     assert (tmp_path / "current").resolve().name == OLD
     assert events.count("start") == 2
     assert events.count("stop") == 2
+
+
+def test_reuse_guard_reads_index_vectors_not_just_build_counts(tmp_path: Path) -> None:
+    import sqlite3
+
+    import sqlite_vec
+
+    from linker_genie.embedding import GeminiEmbedder, pack
+
+    path = tmp_path / "index.sqlite"
+    with sqlite3.connect(path) as db:
+        db.enable_load_extension(True)
+        sqlite_vec.load(db)
+        db.execute("create virtual table chunks_vec using vec0(embedding float[3072])")
+        db.execute("create table chunks(id,header,text)")
+        db.execute("insert into chunks values('c-1','header','text')")
+        db.execute(
+            "insert into chunks_vec(rowid,embedding) values(1,?)",
+            (pack([1.0] + [0.0] * 3071),),
+        )
+        db.execute("create table meta(key,value)")
+        db.executemany(
+            "insert into meta values(?,?)",
+            [
+                ("embedding_fingerprint", json.dumps(GeminiEmbedder.fingerprint)),
+                ("version", "1"),
+                ("activation_epoch", "1"),
+            ],
+        )
+        db.commit()
+        first = paired.reuse_digest(path, "1", 1)
+        db.execute(
+            "update chunks_vec set embedding=? where rowid=1",
+            (pack([0.0] * 3071 + [1.0]),),
+        )
+        db.commit()
+        assert first != paired.reuse_digest(path, "1", 1)
+        with pytest.raises(RuntimeError, match="generation"):
+            paired.reuse_digest(path, "1", 2)
+    db.close()
