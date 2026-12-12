@@ -268,6 +268,13 @@
 	}
 	if ( toggle && panel ) {
 		toggle.setAttribute( 'aria-controls', panel.id );
+		// Native tabbing can stop once just part of a link appears above
+		// the drawer actions. Reveal its full focus ring in the list.
+		panel.querySelector( '.tv-mobile-scroll' )?.addEventListener( 'focusin', event => {
+			if ( event.target.matches( ':focus-visible' ) ) {
+				event.target.scrollIntoView( { block: 'nearest', inline: 'nearest' } );
+			}
+		} );
 		if ( mobile ) {
 			// Adopt an opening made before this enhancement arrived. The browser
 			// already owns summary activation and the panel's first disclosure.

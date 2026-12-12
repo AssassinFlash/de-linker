@@ -446,7 +446,7 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 	min-height: calc(var(--tv-main-height) - 1px);
 	height: calc(var(--tv-main-height) - 1px);
 	padding: 0;
-	gap: 16px;
+	gap: clamp(8px, 5vw - 56px, 16px);
 }
 #lc-header #tv-header-v2 .tv-mainbar .tv-brand-logo { filter: none; height: 42px; }
 #lc-header #tv-header-v2 .tv-mainbar .tv-desktop-nav { align-items: stretch; align-self: stretch; gap: 4px; }
@@ -563,9 +563,20 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 	transition: background .18s, border-color .18s, color .18s;
 }
 #tv-header-v2 .tv-mega-thumb { width: 64px; height: 48px; flex: none; border-radius: 10px; background: #f5f4ef; object-fit: cover; }
+#tv-header-v2 .tv-mega-hardware .tv-mega-thumb { object-fit: contain; padding: 3px; }
 #tv-header-v2 .tv-mainbar :is(.tv-mega-footer, [data-tv-nav-primary="about"]) .tv-mega-thumb { width: 56px; height: 42px; }
-#tv-header-v2 .tv-mega-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#tv-header-v2 .tv-mega-text {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	flex: 1;
+	min-width: 0;
+	-webkit-hyphens: manual;
+	hyphens: manual;
+	overflow-wrap: anywhere;
+}
 #tv-header-v2 .tv-mega-title { font-size: 13.5px; line-height: 1.35; font-weight: 700; }
+#tv-header-v2 .tv-mega-title :is(.tv-tool-name, .tv-mobile-link-title) { color: inherit; font: inherit; }
 #tv-header-v2 .tv-mega-desc { color: #ffffffb5; font-size: 12px; line-height: 1.5; }
 #tv-header-v2 .tv-mega-desc :is(.tv-tool-desc, .tv-mobile-link-desc) { color: inherit; font: inherit; margin: 0; }
 #tv-header-v2 .tv-mega-arrow { width: 15px; height: 15px; flex: none; opacity: .65; }
@@ -622,6 +633,7 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 	min-height: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
+	scroll-padding-block: 6px;
 	padding: 6px clamp(16px, 4vw, 40px) 12px;
 }
 #tv-header-v2 .tv-mobile-scroll .tv-mobile-summary { min-height: 48px; color: var(--tv-ink); font-size: 15px; text-decoration: none; }
@@ -668,8 +680,8 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 	min-height: 44px;
 	width: 100%;
 }
-#lc-header #tv-header-v2 #tv-mobile-panel .tv-mobile-ctas .tv-header-cta { background: var(--tv-ink); border-color: transparent; }
-#lc-header #tv-header-v2 #tv-mobile-panel .tv-mobile-ctas .tv-header-cta:hover { background: var(--tv-accent); }
+#lc-header #tv-header-v2.tv-header-two-tier #tv-mobile-panel .tv-mobile-ctas .tv-header-cta { background: var(--tv-ink); border-color: transparent; }
+#lc-header #tv-header-v2.tv-header-two-tier #tv-mobile-panel .tv-mobile-ctas .tv-header-cta:hover { background: var(--tv-accent); }
 
 /* Match the workspace rail's existing 860px overlay breakpoint. Its prototype
  * had a static header; the live sticky header must stay clear of the close
