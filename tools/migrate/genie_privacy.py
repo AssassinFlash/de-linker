@@ -16,18 +16,18 @@ COPY = {
     "en": (
         "China",
         "International processing",
-        "Your question, the relevant conversation and product information help compose replies and summaries. DeepSeek also reads equipment photos you attach.",
+        "Your question, the relevant conversation and product information help compose replies and summaries. DeepSeek reads equipment photos you attach. When a PDF page contains too little readable text, our system converts that page to an image for DeepSeek to read.",
         "We use the paid Gemini API to turn short search queries and passages from published technical documents into numerical vectors. These help us find relevant manuals and pages.",
         "Jev helps identify the question and check the quality of replies and inquiries. It receives relevant text for these checks.",
-        "We process PDF files and CSV or Excel parts lists on our own system. We do not send original attachments to Google for document search. Please leave personal details out of questions and attachments. Use the contact form to share your business email. Processing by the services listed above may take place outside the European Economic Area. You can also email our team directly.",
+        "Our system extracts text from PDFs and reads CSV or Excel parts lists. We do not send original attachments to Google for document search. Please leave personal details out of questions and attachments. Use the contact form to share your business email. Processing by the services listed above may take place outside the European Economic Area. You can also email our team directly.",
     ),
     "de": (
         "China",
         "Internationale Verarbeitung",
-        "Ihre Frage, der relevante Gesprächsverlauf und Produktinformationen dienen dazu, Antworten und Zusammenfassungen zu erstellen. DeepSeek liest auch die von Ihnen angehängten Gerätefotos aus.",
+        "Ihre Frage, der relevante Gesprächsverlauf und Produktinformationen dienen dazu, Antworten und Zusammenfassungen zu erstellen. DeepSeek liest auch die von Ihnen angehängten Gerätefotos aus. Enthält eine PDF-Seite zu wenig lesbaren Text, wandelt unser System diese Seite in ein Bild um und übermittelt es zur Erkennung an DeepSeek.",
         "Über die kostenpflichtige Gemini API wandeln wir kurze Suchanfragen und Auszüge aus veröffentlichten technischen Unterlagen in Zahlenvektoren um. Damit finden wir passende Handbücher und Seiten.",
         "Jev hilft, die Anfrage einzuordnen und die Qualität von Antworten und Anfragen zu prüfen. Dafür erhält der Dienst die relevanten Textauszüge.",
-        "PDF-Dateien und Stücklisten im CSV- oder Excel-Format verarbeiten wir auf unserem eigenen System. Für die Dokumentensuche senden wir keine Originalanhänge an Google. Bitte vermeiden Sie persönliche Angaben in Fragen und Anhängen. Für Ihre geschäftliche E-Mail-Adresse nutzen Sie bitte das Kontaktformular. Die genannten Dienste können Daten außerhalb des Europäischen Wirtschaftsraums verarbeiten. Sie können unserem Team auch direkt per E-Mail schreiben.",
+        "Unser System extrahiert Text aus PDF-Dateien und liest Stücklisten im CSV- oder Excel-Format aus. Für die Dokumentensuche senden wir keine Originalanhänge an Google. Bitte vermeiden Sie persönliche Angaben in Fragen und Anhängen. Für Ihre geschäftliche E-Mail-Adresse nutzen Sie bitte das Kontaktformular. Die genannten Dienste können Daten außerhalb des Europäischen Wirtschaftsraums verarbeiten. Sie können unserem Team auch direkt per E-Mail schreiben.",
     ),
 }
 ROWS = re.compile(
