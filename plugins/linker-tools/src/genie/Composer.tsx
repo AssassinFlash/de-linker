@@ -8,7 +8,7 @@ import {
 	MAX_TURN_BYTES,
 } from './attachments/prepare';
 import { startDictation, type DictationSession } from './shared/dictation';
-import type { Locale } from './types';
+import type { GenieConfig } from './config';
 import type { EntryMode } from './shared/entryDraft';
 
 interface Pick {
@@ -24,15 +24,16 @@ export function Composer( {
 	visible,
 	busy,
 	send,
-	locale,
+	config,
 	prompt,
 }: {
 	busy: boolean;
 	send: ( text: string, files: FileUIPart[] ) => void;
-	locale: Locale;
+	config: GenieConfig;
 	prompt: Prompt;
 	visible: boolean;
 } ) {
+	const { locale } = config;
 	const [ text, setText ] = useState( '' );
 	const [ files, setFiles ] = useState< Pick[] >( [] );
 	const [ preparing, setPreparing ] = useState( false );
@@ -237,7 +238,72 @@ export function Composer( {
 					'You are chatting with AI. Check technical details against the datasheets.',
 					'linker-tools'
 				) }
+				<Help config={ config } />
 			</div>
 		</footer>
+	);
+}
+
+function Help( { config }: { config: GenieConfig } ) {
+	const german = config.locale === 'de';
+
+	const details = useRef< HTMLDetailsElement >( null );
+	useEffect( () => {
+		const node = details.current;
+		function escape( event: KeyboardEvent ) {
+			if ( node?.open && event.key === 'Escape' ) {
+				event.preventDefault();
+				event.stopPropagation();
+				node.open = false;
+				node.querySelector( 'summary' )?.focus();
+			}
+		}
+		node?.addEventListener( 'keydown', escape );
+		return () => node?.removeEventListener( 'keydown', escape );
+	}, [] );
+	return (
+		<details ref={ details } className="g-help">
+			<summary>{ __( 'Help & privacy', 'linker-tools' ) }</summary>
+			<nav>
+				{ ! config.signedIn && config.accountUrl && (
+					<a href={ config.accountUrl }>
+						{ __( 'Sign in', 'linker-tools' ) }
+					</a>
+				) }
+				{ ! config.signedIn && config.registerUrl && (
+					<a href={ config.registerUrl }>
+						{ __( 'Register', 'linker-tools' ) }
+					</a>
+				) }
+				<a href={ german ? '/de/faq-dokumente/' : '/faq-download/' }>
+					{ __( 'FAQ & Downloads', 'linker-tools' ) }
+				</a>
+				<a href={ german ? '/de/kontakt/' : '/contact/' }>
+					{ __( 'Contact Linker', 'linker-tools' ) }
+				</a>
+				{ config.whatsappUrl && (
+					<a
+						href={ config.whatsappUrl }
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						WhatsApp
+					</a>
+				) }
+				<a href="mailto:sales@de-linker.com">sales@de-linker.com</a>
+				{ config.supportPhone && (
+					<a
+						href={
+							'tel:' + config.supportPhone.replace( /\s/g, '' )
+						}
+					>
+						{ config.supportPhone }
+					</a>
+				) }
+				<a href={ german ? '/de/datenschutz/' : '/privacy-policy/' }>
+					{ __( 'Privacy Policy', 'linker-tools' ) }
+				</a>
+			</nav>
+		</details>
 	);
 }

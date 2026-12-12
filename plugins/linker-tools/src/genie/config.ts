@@ -22,6 +22,7 @@ export interface GenieConfig {
 	inquiryUrl: string;
 	requestPageUrl?: string;
 	whatsappUrl?: string;
+	supportPhone?: string;
 }
 
 function readPage(
@@ -76,6 +77,7 @@ export function readConfig( element: HTMLElement ): GenieConfig {
 		// mount without them names none, and the note stays away.
 		retentionDays: Number( data.retentionDays ) || 0,
 		whatsappUrl: data.whatsappUrl,
+		supportPhone: data.supportPhone,
 		requestPageUrl: data.requestPageUrl,
 		inquiryUrl: data.inquiryUrl ?? '/wp-json/linker-ai/v1/genie/inquiry',
 	};

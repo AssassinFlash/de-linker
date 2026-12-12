@@ -141,7 +141,12 @@ button:disabled, [aria-disabled="true"] { opacity: .55; cursor: default; }
 .g-comp-in { resize:none; line-height: 20px; padding: 5px 0; field-sizing:content; max-height:105px; }
 .g-handoff-in { min-width:0; }
 .g-foot, .g-head { flex-shrink:0; }
-.g-legal { justify-content:center; text-align:center; }
+.g-legal { justify-content:center; text-align:center; gap:3px 14px; align-items:center; position:relative; }
+.g-help { color:#065f46; font-weight:700; }
+.g-help summary { cursor:pointer; padding:3px 8px; font-size:11.5px; }
+.g-help nav { position:absolute; right:2px; bottom:100%; z-index:2; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; width:min(390px,100%); max-height:45dvh; overflow:auto; border-radius:18px; box-shadow:0 10px 36px #0b1d1630; background:white; border:1px solid #d7e3dc; padding:8px; }
+.g-help a { color:inherit; text-align:start; display:flex; align-items:center; font-size:12px; min-height:44px; padding:4px 8px; border-radius:12px; }
+.g-help a:hover { background:#ecfdf5; }
 .g-foot .g-fault { margin:8px auto; max-width:960px; }
 .g-grounding { line-height:1.45; }
 fieldset { min-width:0; border:0; padding:0; margin:0; }

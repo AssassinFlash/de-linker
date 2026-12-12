@@ -630,7 +630,7 @@ function Thread( {
 							</div>
 						</ThreadPrimitive.Viewport>
 						<Composer
-							locale={ config.locale }
+							config={ config }
 							{ ...{ busy, send, prompt, visible } }
 						/>
 					</ThreadPrimitive.Root>
