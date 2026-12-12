@@ -37,7 +37,13 @@ final class PlannerTranslationCatalogTest extends TestCase {
 		}
 		$this->assertStringContainsString( 'rel="modulepreload"', $head );
 		$this->assertStringContainsString( 'assets/planner.js?ver=', $head );
-		$this->assertMatchesRegularExpression( '~<link rel="preload" as="fetch" href="[^"]+" crossorigin="anonymous">~', $head );
+		$this->assertStringNotContainsString( '<link rel="preload" as="fetch"', $head, 'The HTML scanner must not enqueue the same preload again.' );
+		$this->assertStringContainsString( 'link.rel = "preload"', $head );
+		$this->assertStringContainsString( 'link.as = "fetch"', $head );
+		$this->assertStringContainsString( 'link.crossOrigin = "anonymous"', $head );
+		$this->assertStringContainsString( 'link.href = url', $head );
+		$this->assertSame( 1, substr_count( $head, 'document.head.append(link)' ) );
+		$this->assertSame( 1, substr_count( $head, 'fetch(url,' ) );
 		$this->assertStringContainsString( 'mode: "cors", credentials: "same-origin"', $head );
 		$this->assertStringContainsString( 'linker-planner-catalog-request', $head );
 
