@@ -350,6 +350,34 @@ export function Surface( { config }: { config: GenieConfig } ) {
 				if ( event.key === 'Escape' ) {
 					event.preventDefault();
 					close();
+					return;
+				}
+				const panel = event.currentTarget;
+				if ( event.key !== 'Tab' || ! panel.matches( ':modal' ) ) {
+					return;
+				}
+				// Keep keyboard traversal inside the mobile sheet, including across the shadow boundary.
+				const controls = Array.from(
+					panel.querySelectorAll< HTMLElement >(
+						'a[href], button, textarea, input, select, summary, [tabindex]'
+					)
+				).filter(
+					( node ) =>
+						node.tabIndex >= 0 &&
+						! node.matches( ':disabled' ) &&
+						! node.closest(
+							'details:not([open]) > :not(summary)'
+						) &&
+						node.getClientRects().length > 0
+				);
+				const first = controls[ 0 ],
+					last = controls.at( -1 );
+				if ( ! first || ! last ) {
+					return;
+				}
+				if ( event.target === ( event.shiftKey ? first : last ) ) {
+					event.preventDefault();
+					( event.shiftKey ? last : first ).focus();
 				}
 			} }
 		>

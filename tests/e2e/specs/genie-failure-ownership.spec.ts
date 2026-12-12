@@ -55,8 +55,11 @@ for (const { tag, viewport, home, lang } of matrix) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
 			await page.locator('.hero-cinematic .hero-send').click();
 			await expect(page.locator('.g-comp-in')).toHaveValue('');
+			await expect(page.locator('.g-turn-user,.g-turn-ai')).toHaveCount(
+				0
+			);
 			await expect(page.locator('.g-stream')).not.toContainText(
-				/saj|Check backup|My next project/i
+				/Check backup|My next project/i
 			);
 			expect(state.requests).toHaveLength(4);
 		}

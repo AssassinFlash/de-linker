@@ -18,7 +18,8 @@ for (const { tag, lang, viewport } of matrix) {
 					? '/de/produkt/saj-h2-10k-t3/'
 					: '/product/saj-h2-10k-t3/');
 			await page.goto(url, { waitUntil: 'domcontentloaded' });
-			const opener = page.locator('[data-pdp-ask]:visible').first();
+			await expect(page.locator('[data-pdp-ask]')).toHaveCount(1);
+			const opener = page.locator('[data-pdp-ask]');
 			await opener.click();
 			await expect(page.locator('.g-pcard')).toHaveCount(3);
 			expect(state.requests).toHaveLength(1);
