@@ -421,7 +421,15 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 #lc-header #tv-header-v2 .tv-topbar .tv-b2b-acct-count { height: 19px; background: var(--tv-mint); color: var(--tv-ink); }
 #lc-header #tv-header-v2 .tv-topbar :is(.tv-header-utility, .tv-topbar-tel, .tv-b2b-acct-avatar) svg { width: 16px; height: 16px; }
 #tv-header-v2 .tv-topbar-contacts svg { color: var(--tv-mint); }
-#tv-header-v2 .tv-topbar .tv-b2b-acct-menu { z-index: 80; top: calc(100% + 4px); }
+#tv-header-v2 .tv-topbar .tv-b2b-acct-menu {
+	z-index: 80;
+	top: calc(100% + 4px);
+	max-height: calc(var(--tv-menu-bottom, 100dvh) - var(--lk-toolbar-offset, 0px) - 56px);
+	overflow-y: auto;
+}
+#tv-header-v2 .tv-topbar .tv-b2b-acct:has([aria-expanded="true"])::after {
+	content: ""; position: absolute; inset-inline: 0; top: 100%; height: 4px;
+}
 #lc-header #tv-header-v2 .tv-topbar :is(.tv-header-utility, .tv-topbar-tel, .tv-b2b-acct-btn):is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--tv-mint); }
 #tv-header-v2.tv-header-two-tier .tv-topbar :focus-visible { outline-offset: -3px; outline-color: var(--tv-mint); }
 #tv-header-v2 .tv-topbar .tv-b2b-acct-menu :focus-visible { outline-color: var(--tv-accent); }
@@ -499,7 +507,7 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 	left: 50%;
 	transform: translateX(-50%);
 	width: min(1120px, 100vw - 48px);
-	max-height: calc(100dvh - var(--tv-total-height) - var(--lk-toolbar-offset, 0px) - 24px);
+	max-height: calc(var(--tv-menu-bottom, 100dvh) - var(--tv-total-height) - var(--lk-toolbar-offset, 0px) - 24px);
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	z-index: 50;
@@ -620,8 +628,12 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 	#lc-header #tv-header-v2 .tv-mainbar .tv-brand-logo { height: 32px; }
 	#tv-header-v2 .tv-mainbar .lnk-lang-toggle--mobile { min-width: 88px; width: 88px; padding: 0; }
 }
+/* Before the menu enhancement loads, allow for the stacked CookieYes notice. */
+body:has(> .cky-consent-container:not(.cky-hide, [hidden])) #tv-header-v2.tv-header-two-tier:not([data-tv-actions-compact]) {
+	--tv-menu-bottom: calc(100dvh - 272px);
+}
 #tv-header-v2 .tv-mainbar .tv-mobile-navigation > .tv-mobile-panel {
-	height: calc(100dvh - var(--tv-total-height) - var(--lk-toolbar-offset, 0px));
+	height: calc(var(--tv-menu-bottom, 100dvh) - var(--tv-total-height) - var(--lk-toolbar-offset, 0px));
 	max-height: none;
 	padding: 0;
 	overflow: hidden;
@@ -682,6 +694,19 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 }
 #lc-header #tv-header-v2.tv-header-two-tier #tv-mobile-panel .tv-mobile-ctas .tv-header-cta { background: var(--tv-ink); border-color: transparent; }
 #lc-header #tv-header-v2.tv-header-two-tier #tv-mobile-panel .tv-mobile-ctas .tv-header-cta:hover { background: var(--tv-accent); }
+@media (max-height: 460px) {
+	#tv-header-v2 .tv-mobile-ctas { padding-block: 5px calc(5px + env(safe-area-inset-bottom)); }
+}
+/* On very short screens the notice can leave less than a toolbar and
+   one link. Share the toolbar row with the native close button instead. */
+#tv-header-v2[data-tv-menu-tight] .tv-nav-frame:has(.tv-mobile-navigation[open]) > :not(.tv-mobile-navigation) { visibility: hidden; }
+#tv-header-v2[data-tv-menu-tight] .tv-mobile-navigation[open] > .tv-mobile-panel {
+	top: 0;
+	right: 64px;
+	height: var(--tv-menu-bottom);
+	overflow-y: auto;
+}
+#tv-header-v2[data-tv-menu-tight] .tv-mobile-scroll { flex: none; overflow: visible; }
 
 /* Match the workspace rail's existing 860px overlay breakpoint. Its prototype
  * had a static header; the live sticky header must stay clear of the close

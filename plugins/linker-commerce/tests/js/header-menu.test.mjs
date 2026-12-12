@@ -241,6 +241,54 @@ test( 'an early desktop opening stays usable even when the full row fits', () =>
 	window.close();
 } );
 
+test( 'an open drawer tracks a late, resized or dismissed cookie notice without changing it', async () => {
+	const { window } = new JSDOM( `<header id="tv-header-v2" class="tv-header-two-tier">
+		<details class="tv-mobile-navigation"><summary id="tv-mobile-toggle">Menu</summary>
+			<div id="tv-mobile-panel"></div></details></header>`, { runScripts: 'outside-only', pretendToBeVisual: true } );
+	try {
+		const doc = window.document;
+		const header = doc.querySelector( 'header' );
+		const toggle = doc.querySelector( 'summary' );
+		const settle = () => new Promise( resolve => window.setTimeout( resolve, 0 ) );
+		const limit = () => header.style.getPropertyValue( '--tv-menu-bottom' );
+		let resize;
+		let reads = 0;
+		let top = 587.8;
+		window.ResizeObserver = class {
+			constructor( cb ) { resize = cb; }
+			observe() {}
+			disconnect() {}
+		};
+		window.eval( source );
+		toggle.click();
+		await settle();
+		const banner = doc.createElement( 'div' );
+		banner.className = 'cky-consent-container';
+		banner.getBoundingClientRect = () => { reads++; return { top, height: 210 }; };
+		doc.body.append( banner );
+		await settle();
+		assert.equal( limit(), '579px' );
+		top = 241;
+		resize();
+		assert.equal( limit(), '233px' );
+		assert.equal( banner.className, 'cky-consent-container' );
+		banner.classList.add( 'cky-hide' );
+		await settle();
+		assert.equal( limit(), '' );
+		banner.classList.remove( 'cky-hide' );
+		await settle();
+		assert.equal( limit(), '233px' );
+		toggle.click();
+		await settle();
+		assert.equal( limit(), '' );
+		const before = reads;
+		window.dispatchEvent( new window.Event( 'resize' ) );
+		banner.style.bottom = '16px';
+		await settle();
+		assert.equal( reads, before );
+	} finally { window.close(); }
+} );
+
 test( 'closing an early desktop opening restores the full row and keyboard focus', async () => {
 	const { window, toggle, details, header, primary } = wideEarlyPage();
 	assert.equal( details.open, true );

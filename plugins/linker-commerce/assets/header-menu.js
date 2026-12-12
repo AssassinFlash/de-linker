@@ -309,6 +309,51 @@
 			toggle?.focus();
 		}
 	} );
+	// CookieYes owns the fixed notice. Only an open navigation surface needs
+	// its upper edge, including when the notice arrives after the first tap.
+	if ( header.classList.contains( 'tv-header-two-tier' ) ) {
+		let notice;
+		let watching = false;
+		function measureNotice() {
+			const rect = notice?.getBoundingClientRect();
+			if ( rect?.height && rect.top < window.innerHeight && getComputedStyle( notice ).visibility === 'visible' ) {
+				header.style.setProperty( '--tv-menu-bottom', Math.max( 0, Math.floor( rect.top ) - 8 ) + 'px' );
+				header.toggleAttribute( 'data-tv-menu-tight', rect.top < 164 );
+			} else {
+				header.style.removeProperty( '--tv-menu-bottom' );
+				header.removeAttribute( 'data-tv-menu-tight' );
+			}
+		}
+		const size = new ResizeObserver( measureNotice );
+		const changes = new MutationObserver( connectNotice );
+		function connectNotice() {
+			changes.disconnect();
+			changes.observe( document.body, { childList: true } );
+			const container = document.querySelector( '.cky-consent-container' );
+			if ( container ) changes.observe( container, { attributes: true, attributeFilter: [ 'class', 'style', 'hidden' ] } );
+			notice = container?.matches( ':not(.cky-hide):not([hidden])' ) ? container : null;
+			size.disconnect();
+			if ( notice ) size.observe( notice );
+			measureNotice();
+		}
+		function watchMenu() {
+			const open = mobile?.open || disclosures.some( item => buttonFor( item ).getAttribute( 'aria-expanded' ) === 'true' );
+			if ( open === watching ) return;
+			watching = open;
+			if ( open ) {
+				connectNotice();
+				window.addEventListener( 'resize', measureNotice, { passive: true } );
+			} else {
+				window.removeEventListener( 'resize', measureNotice );
+				size.disconnect();
+				changes.disconnect();
+				notice = null;
+				measureNotice();
+			}
+		}
+		new MutationObserver( watchMenu ).observe( header, { subtree: true, attributes: true, attributeFilter: [ 'open', 'aria-expanded' ] } );
+		watchMenu();
+	}
 	if ( frame && nav ) {
 		const topbar = header.querySelector( '.tv-topbar > .tv-container' );
 		const sticky = topbar && header.closest( '#lc-header' );
