@@ -39,17 +39,21 @@
 		// A cached page may have only an HttpOnly Woo cookie, including after a Genie add.
 		const { cartCountUrl, draftCountUrl } = cartLinks[ 0 ].dataset;
 		let internalVisit = document.referrer && new URL( document.referrer ).origin === location.origin;
-		let checked;
+		let lastSignal;
+		let pendingChange = false;
 		async function syncCart( changed = false ) {
 			const cookies = document.cookie;
 			const signal = cookies.match( /(?:^|;\s*)woocommerce_cart_hash=([^;]+)/ )?.[ 1 ] || /(?:^|;\s*)woocommerce_items_in_cart=/.test( cookies );
-			if ( ! changed && checked === signal ) return;
-			if ( ! changed && ! ( internalVisit && draftCountUrl ) && ! signal && ! draftActive() && ! cartLinks.some( link => link.querySelector( '.tv-b2b-acct-count' ) ) ) return;
-			checked = signal;
+			if ( ! changed && lastSignal === signal ) return;
+			// Once checked, only a Woo change can trigger another refresh during this visit.
+			const refresh = changed || lastSignal !== undefined || signal || draftActive() || cartLinks.some( link => link.querySelector( '.tv-b2b-acct-count' ) );
+			if ( ! refresh && ! ( internalVisit && draftCountUrl ) ) return;
+			pendingChange = false;
+			lastSignal = signal;
 			read?.abort();
 			const controller = new AbortController();
 			read = controller;
-			const url = new URL( changed || ! draftCountUrl ? cartCountUrl : draftCountUrl, document.baseURI );
+			const url = new URL( refresh ? cartCountUrl : draftCountUrl, document.baseURI );
 			url.searchParams.set( '_fields', 'items_count' );
 			const timeout = setTimeout( () => {
 				if ( controller.signal.aborted ) return;
@@ -71,18 +75,39 @@
 				clearTimeout( timeout );
 			}
 		}
+		// Announce a mutation only. Every tab reads its own authenticated Woo result.
+		let channel;
+		function listenForChanges() {
+			if ( ! window.BroadcastChannel || channel ) return;
+			try { channel = new BroadcastChannel( 'linker-draft-changed' ); }
+			catch { return; } // Browser policy may block cross-tab messages.
+			channel.onmessage = () => {
+				if ( document.hidden ) {
+					read?.abort();
+					pendingChange = true;
+				} else syncCart( true );
+			};
+		}
+		listenForChanges();
 		syncCart();
 		window.addEventListener( 'pagehide', event => {
-			if ( ! event.persisted ) return;
+			channel?.close();
+			channel = undefined;
 			read?.abort();
-			checked = undefined;
+			if ( ! event.persisted ) return;
+			lastSignal = undefined;
 			internalVisit = true;
 		} );
-		window.addEventListener( 'pageshow', event => { if ( event.persisted ) syncCart(); } );
-		document.addEventListener( 'visibilitychange', () => { if ( ! document.hidden ) syncCart(); } );
+		window.addEventListener( 'pageshow', event => {
+			if ( ! event.persisted ) return;
+			listenForChanges();
+			syncCart( pendingChange );
+		} );
+		document.addEventListener( 'visibilitychange', () => { if ( ! document.hidden ) syncCart( pendingChange ); } );
 		const changed = () => {
 			rememberDraft( true );
 			syncCart( true );
+			channel?.postMessage( null );
 		};
 		document.addEventListener( 'wc-blocks_added_to_cart', changed );
 		document.addEventListener( 'wc-blocks_removed_from_cart', changed );

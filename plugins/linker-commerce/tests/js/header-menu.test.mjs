@@ -513,6 +513,118 @@ function draftPage( referrer, badge = '' ) {
 
 const settleDraft = () => new Promise( resolve => setTimeout( resolve, 0 ) );
 
+test( 'another tab’s Genie changes refresh both badges once on return without sending counts or writing storage', async () => {
+	const receiver = draftPage( 'https://linker.test/' );
+	const sender = draftPage();
+	const channels = new Set();
+	const messages = [];
+	const requests = [];
+	let count = 1;
+	class Channel {
+		constructor( name ) { this.name = name; channels.add( this ); }
+		postMessage( data ) {
+			messages.push( data );
+			for ( const peer of channels ) {
+				if ( peer !== this && peer.name === this.name ) peer.onmessage( { data } );
+			}
+		}
+		close() { channels.delete( this ); }
+	}
+	const visible = show => {
+		const { window } = receiver;
+		Object.defineProperty( window.document, 'hidden', { configurable: true, value: ! show } );
+		window.document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+	};
+	const change = event => sender.window.document.body.dispatchEvent( new sender.window.CustomEvent( event, { bubbles: true } ) );
+	try {
+		for ( const { window } of [ receiver, sender ] ) {
+			window.BroadcastChannel = Channel;
+			window.fetch = async url => {
+				if ( window === receiver.window ) requests.push( url.pathname );
+				return { ok: true, json: async () => ( { items_count: count } ) };
+			};
+			window.eval( source );
+		}
+		await settleDraft();
+		visible( false );
+		visible( true );
+		assert.equal( requests.length, 1 );
+		visible( false );
+		count = 2;
+		change( 'wc-blocks_added_to_cart' );
+		count = 3;
+		change( 'wc-blocks_added_to_cart' );
+		await settleDraft();
+		assert.equal( requests.length, 1 );
+		visible( true );
+		visible( true );
+		await settleDraft();
+		assert.deepEqual( receiver.badges(), [ '3', '3' ] );
+		count = 0;
+		change( 'wc-blocks_removed_from_cart' );
+		await settleDraft();
+		assert.deepEqual( receiver.badges(), [ undefined, undefined ] );
+		assert.deepEqual( messages, [ null, null, null ] );
+		assert.deepEqual( requests, [ '/store/wp-json/linker/v1/draft-count', '/wp-json/wc/store/v1/cart', '/wp-json/wc/store/v1/cart' ] );
+		assert.equal( receiver.window.sessionStorage.length + sender.window.sessionStorage.length, 0 );
+		receiver.window.dispatchEvent( new receiver.window.PageTransitionEvent( 'pagehide', { persisted: true } ) );
+		assert.equal( channels.size, 1 );
+		receiver.resume();
+		await settleDraft();
+		assert.equal( channels.size, 2 );
+	} finally { receiver.window.close(); sender.window.close(); }
+} );
+
+test( 'a rendered quantity, Woo cookie or consented signal uses the regular cart refresh on navigation', async () => {
+	for ( const signal of [ 'badge', 'cookie', 'marker' ] ) {
+		const { window, badges, resume } = draftPage( 'https://linker.test/', signal === 'badge' ? '<span class="tv-b2b-acct-count">3</span>' : '' );
+		if ( signal === 'cookie' ) window.document.cookie = 'woocommerce_cart_hash=active; path=/';
+		if ( signal === 'marker' ) {
+			window.linkerFunctionalConsent = () => true;
+			window.sessionStorage.setItem( 'linker-draft-active', '1' );
+		}
+		const calls = [];
+		window.fetch = async url => {
+			calls.push( url.pathname );
+			return { ok: true, json: async () => ( { items_count: 2 } ) };
+		};
+		try {
+			window.eval( source );
+			await settleDraft();
+			resume();
+			assert.deepEqual( calls, [ '/wp-json/wc/store/v1/cart' ], signal );
+			assert.deepEqual( badges(), [ '2', '2' ] );
+		} finally { window.close(); }
+	}
+} );
+
+test( 'only one private lookup per restored visit, even when Woo signals appear and disappear', async () => {
+	const { window, resume } = draftPage( 'https://linker.test/' );
+	const calls = [];
+	window.fetch = async url => {
+		calls.push( url.pathname );
+		return { ok: true, json: async () => ( { items_count: 0 } ) };
+	};
+	try {
+		window.eval( source );
+		await settleDraft();
+		window.document.cookie = 'woocommerce_cart_hash=new; path=/';
+		resume();
+		await settleDraft();
+		window.document.cookie = 'woocommerce_cart_hash=; path=/; max-age=0';
+		resume();
+		await settleDraft();
+		window.dispatchEvent( new window.PageTransitionEvent( 'pagehide', { persisted: true } ) );
+		resume();
+		await settleDraft();
+		resume();
+		assert.deepEqual( calls, [
+			'/store/wp-json/linker/v1/draft-count', '/wp-json/wc/store/v1/cart',
+			'/wp-json/wc/store/v1/cart', '/store/wp-json/linker/v1/draft-count',
+		] );
+	} finally { window.close(); }
+} );
+
 test( 'a same-origin visit after Genie recovers both draft badges once without touching unconsented storage', async () => {
 	const { window, badges, labels, resume } = draftPage( 'https://linker.test/de/' );
 	const calls = [];
