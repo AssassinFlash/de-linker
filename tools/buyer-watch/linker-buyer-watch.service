@@ -1,0 +1,14 @@
+[Unit]
+Description=Check buyer outcomes and notify the team independently of WordPress
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /opt/linker-buyer-watch/watch.py --timer
+TimeoutStartSec=150
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=read-only
+ProtectSystem=strict
+ReadWritePaths=/opt/linker-buyer-watch/state
