@@ -2660,12 +2660,8 @@ final class ProductShortcodes {
 	}
 
 	/**
-	 * The header's utility cluster: search, cart (with its count), account and
-	 * the language toggle — the four controls the live header carries in
-	 * `[data-tv-account-slot]` (measured 2026-10-12: 46 + 46 + 44 + 88 px in
-	 * one row). Markup only, with the live classes; the header partial's own
-	 * stylesheet lays them out. `part="mobile-language"` renders only the
-	 * toggle the header shows beside the hamburger under 1280px.
+	 * The two desktop clusters and the compact bar share a single search dialog
+	 * and account menu. The original single-row partial still calls part=all.
 	 *
 	 * @param array<string, string>|string $atts Shortcode attributes.
 	 */
@@ -2674,6 +2670,11 @@ final class ProductShortcodes {
 		if ( 'mobile-language' === $attributes['part'] ) {
 			return $this->language_toggle( 'lnk-lang-toggle--mobile' );
 		}
+		if ( 'contacts' === $attributes['part'] ) {
+			$phone = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3h4l2 5-3 2a16 16 0 0 0 7 7l2-3 5 2v4a2 2 0 0 1-2 2C10 21 3 14 2 5a2 2 0 0 1 2-2Z"/></svg>';
+			return '<a class="tv-topbar-tel" href="tel:' . esc_attr( ContactChannels::value( array( 'channel' => 'germany_tel' ) ) ) . '">' . $phone . esc_html( ContactChannels::value( array( 'channel' => 'germany_phone' ) ) ) . '</a>'
+				. ContactChannels::link( 'WhatsApp', '', 'tv-header-utility tv-header-whatsapp', 'tv-header-utility-label' );
+		}
 		$cart_url      = function_exists( 'wc_get_cart_url' ) ? (string) wc_get_cart_url() : '';
 		$account       = function_exists( 'wc_get_account_endpoint_url' ) ? (string) wc_get_account_endpoint_url( 'dashboard' ) : '';
 		$logged_in     = is_user_logged_in();
@@ -2681,7 +2682,7 @@ final class ProductShortcodes {
 		$count         = function_exists( 'WC' ) && null !== WC()->cart ? (int) WC()->cart->get_cart_contents_count() : 0;
 		$shop          = function_exists( 'wc_get_page_permalink' ) ? (string) wc_get_page_permalink( 'shop' ) : PageUrls::home();
 		$search_icon   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-		$cart_icon     = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 6L5 3H2"/></svg>';
+		$cart_icon     = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 12h.5m3.5 0h4M8 17h.5m3.5 0h4"/></svg>';
 		$user_icon     = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path stroke-linecap="round" d="M5.2 19.4a7 7 0 0 1 13.6 0"/></svg>';
 		$html          = '<a href="' . esc_url( $shop . '#search-box' ) . '" class="tv-header-utility tv-header-search" data-tv-header-search data-search-min="' . \Linker\Commerce\Products\ProductSearch::MIN_LENGTH . '" data-search-url="' . esc_url( rest_url( 'linker/v1/catalog-search' ) ) . '" aria-label="' . esc_attr__( 'Search products', 'linker-commerce' ) . '">' . $search_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Search', 'linker-commerce' ) . '</span></a>';
 		$count_url     = esc_url( rest_url( 'wc/store/v1/cart' ) );
@@ -2691,7 +2692,13 @@ final class ProductShortcodes {
 			$account_label = $logged_in ? $account_label : __( 'Sign in', 'linker-commerce' );
 			return '<a href="' . esc_url( $cart_url ) . '" class="tv-mobile-utility tv-header-cart-link" rel="nofollow" data-cart-count-url="' . $count_url . '" aria-label="' . esc_attr__( 'Solution draft', 'linker-commerce' ) . '">' . $cart_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Solution draft', 'linker-commerce' ) . '</span>' . $badge . '</a>' . ContactChannels::link( 'WhatsApp', '', 'tv-mobile-utility tv-header-whatsapp', 'tv-header-utility-label' ) . '<a href="' . esc_url( $account ) . '" class="tv-mobile-utility tv-b2b-mobile-portal-link" rel="nofollow" aria-label="' . esc_attr( $account_label ) . '">' . $user_icon . '<span class="tv-header-utility-label">' . esc_html( $account_label ) . '</span></a>' . AccountLinks::create();
 		}
-		$html .= ContactChannels::link( 'WhatsApp', '', 'tv-header-utility tv-header-whatsapp', 'tv-header-utility-label' );
+		$desktop = 'desktop' === $attributes['part'];
+		$html   .= $desktop
+			? $this->language_toggle( 'lnk-lang-toggle--desktop' )
+			: ContactChannels::link( 'WhatsApp', '', 'tv-header-utility tv-header-whatsapp', 'tv-header-utility-label' );
+		if ( 'mobile-bar' === $attributes['part'] ) {
+			return $html;
+		}
 		$html .= '<div class="tv-b2b-acct"><button type="button" class="tv-b2b-acct-btn" aria-haspopup="true" aria-controls="linker-header-account-menu" aria-expanded="false" aria-label="' . esc_attr( $account_label ) . '"><span class="tv-b2b-acct-avatar">' . $user_icon . '</span><span class="tv-header-utility-label">' . esc_html( $account_label ) . '</span><span class="tv-b2b-acct-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>';
 		$html .= '<div id="linker-header-account-menu" class="tv-b2b-acct-menu" hidden>';
 		if ( $logged_in ) {
@@ -2706,7 +2713,7 @@ final class ProductShortcodes {
 			$html .= '<a class="tv-b2b-acct-link" rel="nofollow" href="' . esc_url( $account ) . '">' . esc_html__( 'Sign in', 'linker-commerce' ) . '</a>' . AccountLinks::create();
 		}
 		$html .= '</div></div>';
-		return $html . $this->language_toggle( 'lnk-lang-toggle--desktop' );
+		return $desktop ? $html : $html . $this->language_toggle( 'lnk-lang-toggle--desktop' );
 	}
 
 	/**

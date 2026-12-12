@@ -14,6 +14,14 @@ use Linker\Commerce\Storefront\SitemapSync;
 
 /** Aggregate native product attributes without reading technical documents. */
 final class SupplyBrands {
+	/** Menu thumbnails are independent of whether a brand is currently for sale. */
+	private const MENU_PHOTOS = array(
+		'goodwe'    => array( 'goodwe-e807b4136c.webp', 214, 120 ),
+		'saj'       => array( 'saj-1781276fc8.webp', 214, 120 ),
+		'pylontech' => array( 'pylontech-e45c261dfb.webp', 214, 120 ),
+		'chint'     => array( 'chint-eaab85fe9a.webp', 160, 120 ),
+	);
+
 	/**
 	 * Active archive destinations for the current frontend language.
 	 *
@@ -68,16 +76,39 @@ final class SupplyBrands {
 		if ( empty( $this->archives ) ) {
 			return '';
 		}
+		$cards = is_array( $atts ) && 'yes' === ( $atts['cards'] ?? '' ) && in_array( $variant, array( 'header', 'mobile' ), true );
 		$scope = 'scope' === $variant;
 		$label = esc_html__( 'Brands', 'linker-commerce' );
 		$html  = $scope ? '<nav class="wb-scope wb-brands sf-container" aria-label="' . esc_attr( $label ) . '">' : '<div class="brand-links"><strong>' . $label . '</strong>';
-		foreach ( $this->archives as $brand ) {
+		foreach ( $this->archives as $slug => $brand ) {
+			if ( $cards && isset( self::MENU_PHOTOS[ $slug ] ) ) {
+				$html .= self::menu_card( $brand, $slug, $atts[ $slug ] ?? '', 'mobile' === $variant );
+				continue;
+			}
 			$active = $scope && is_tax( 'product_brand', $brand['id'] );
 			$class  = $scope ? ' class="wbs' . ( $active ? ' on' : '' ) . '"' : '';
 			$role   = 'header' === $variant ? ' role="menuitem"' : '';
 			$html  .= '<a' . $class . $role . ( $active ? ' aria-current="page"' : '' ) . ' href="' . esc_url( $brand['url'] ) . '">' . esc_html( $brand['label'] ) . '</a>';
 		}
 		return $html . ( $scope ? '</nav>' : '</div>' );
+	}
+
+	/**
+	 * The partial supplies the localized product line, Woo owns the link.
+	 *
+	 * @param array{label:string,url:string,id:int} $brand   Published archive.
+	 * @param string                                $slug    Brand key.
+	 * @param string                                $caption Summary for this locale.
+	 * @param bool                                  $mobile  Native drawer instead of the menu.
+	 */
+	private static function menu_card( array $brand, string $slug, string $caption, bool $mobile ): string {
+		list( $file, $width, $height ) = self::MENU_PHOTOS[ $slug ];
+		$attrs                         = $mobile ? 'class="tv-mega-photo-card tv-mobile-link"' : 'class="tv-mega-photo-card" role="menuitem"';
+		$photo                         = '/wp-content/uploads/linker/header/' . $file;
+		return '<a href="' . esc_url( $brand['url'] ) . '" ' . $attrs . '>'
+			. '<img class="tv-mega-thumb" src="' . esc_url( $photo ) . '" width="' . $width . '" height="' . $height . '" loading="lazy" decoding="async" alt="' . esc_attr( $brand['label'] ) . '">'
+			. '<span class="tv-mega-text"><span class="tv-mega-title">' . esc_html( $brand['label'] ) . '</span><span class="tv-mega-desc">' . esc_html( $caption ) . '</span></span>'
+			. '<svg class="tv-mega-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#tv-ic-forward"/></svg></a>';
 	}
 
 	/**

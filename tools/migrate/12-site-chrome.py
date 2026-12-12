@@ -6,6 +6,11 @@ Runs against a WordPress through WP-CLI (the pattern of 9-i18n.py):
     python3 tools/migrate/12-site-chrome.py --wp ~/de-linker-local/t12/wp.sh plan
     python3 tools/migrate/12-site-chrome.py --wp ~/de-linker-local/t12/wp.sh --user local-admin apply --write
     python3 tools/migrate/12-site-chrome.py --wp ~/de-linker-local/t12/wp.sh verify
+    python3 tools/migrate/12-site-chrome.py --wp ~/de-linker-local/t12/wp.sh verify-header
+
+Use verify-header after a scoped header release. It compares the two
+published LiveCanvas exports and the source's German mirror without
+planning or writing any of the historic full-site changes below.
 
 What changes (docs/specs/12-site-chrome.md items 1, 2, 4 and the ticket's
 German-twin line; the copy decisions and their adversarial review are
@@ -80,6 +85,7 @@ import shlex
 import subprocess
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any, overload
 
 # The old tool names that must not survive in any published post body or
@@ -1812,6 +1818,42 @@ def seo_meta(
     return meta
 
 
+HEADER_READ_PHP = """
+$header = get_page_by_path('header', OBJECT, 'lc_partial');
+$de = $header ? get_post(pll_get_post($header->ID, 'de')) : null;
+if (!$header || !$de || $de->post_type !== 'lc_partial'
+    || $header->post_status !== 'publish' || $de->post_status !== 'publish'
+    || pll_get_post_language($header->ID) !== 'en' || pll_get_post_language($de->ID) !== 'de'
+    || pll_get_post($de->ID, 'en') !== $header->ID) {
+    WP_CLI::error('Expected the published header partial and its German twin');
+}
+echo wp_json_encode(array(
+    'en' => $header->post_content,
+    'de' => $de->post_content,
+    'mirror' => get_post_meta($header->ID, '_linker_de_content', false),
+    'twin_mirror' => get_post_meta($de->ID, '_linker_de_content', false),
+));
+"""
+
+
+def verify_header_pair(wp: WP) -> int:
+    """Check the complete header payload, including a missing or misplaced mirror."""
+    partials = (
+        Path(__file__).resolve().parents[2]
+        / "plugins/linker-commerce/content/livecanvas/partials"
+    )
+    en = (partials / "header.html").read_text()
+    de = (partials / "de/header.html").read_text()
+    saved = wp.eval_php(HEADER_READ_PHP, [])
+    expected = {"en": en, "de": de, "mirror": [de], "twin_mirror": []}
+    mismatches = [k for k, v in expected.items() if not saved or saved.get(k) != v]
+    if mismatches:
+        print("FAIL header readback: " + ", ".join(mismatches))
+        return 1
+    print("verify-header: OK")
+    return 0
+
+
 def do_verify(wp: WP) -> int:
     ids = resolve(wp)
     plan = steps(ids)
@@ -1953,10 +1995,12 @@ def main() -> int:
     parser.add_argument(
         "--user", default=None, help="administrator login, for unfiltered writes"
     )
-    parser.add_argument("command", choices=["plan", "apply", "verify"])
+    parser.add_argument("command", choices=["plan", "apply", "verify", "verify-header"])
     parser.add_argument("--write", action="store_true", help="apply for real")
     args = parser.parse_args()
     wp = WP(args.wp, args.user)
+    if args.command == "verify-header":
+        return verify_header_pair(wp)
     if args.command == "plan":
         return do_plan(wp)
     if args.command == "apply":
