@@ -32,9 +32,9 @@ interface Props {
 		updater: ArchitectInputs | ((prev: ArchitectInputs) => ArchitectInputs),
 	) => void;
 	result: ArchitectResult;
-	selectedSystemId: string | null;
-	setSelectedSystemId: (id: string | null) => void;
-	onSendBlueprint: (chosen: MatchedOption) => void;
+	chosenMatch: MatchedOption | null;
+	setSelectedSystemId: (id: string) => void;
+	onSendBlueprint: () => void;
 	onOpen8BrandMatrix: () => void;
 }
 
@@ -45,7 +45,7 @@ export const SystemArchitect: React.FC<Props> = ({
 	inputs,
 	setInputs,
 	result,
-	selectedSystemId,
+	chosenMatch,
 	setSelectedSystemId,
 	onSendBlueprint,
 	onOpen8BrandMatrix,
@@ -61,22 +61,14 @@ export const SystemArchitect: React.FC<Props> = ({
 	const [activePreset, setActivePreset] = useState<string>("metal_de");
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-	const chosenMatch: MatchedOption = useMemo(() => {
-		if (selectedSystemId) {
-			const found = result.matched.find(
-				(m) => m.system.id === selectedSystemId,
-			);
-			if (found) return found;
-		}
-		return result.primaryMatch;
-	}, [result, selectedSystemId]);
+	const pendingRead = useRef<FileReader | null>(null);
 
 	function loadSamplePreset(key: string) {
 		const pr = SAMPLE_RLM_PROFILES[key];
 		if (!pr) return;
 		const maxKw = Math.max(...pr.series96);
+		pendingRead.current?.abort();
 		setActivePreset(key);
-		setSelectedSystemId(null);
 		setInputs((prev) => ({
 			...prev,
 			country: pr.country,
@@ -86,31 +78,54 @@ export const SystemArchitect: React.FC<Props> = ({
 			existingPvKwp: pr.existingPvKwp,
 			requireSts: pr.requireSts,
 			customSeries: pr.series96,
-			csvSourceLabel: pr.label[lang],
+			csvSourceLabel: undefined,
+			csvStatus: undefined,
 		}));
 	}
 
 	function handleCsvFile(file: File) {
+		pendingRead.current?.abort();
+		setActivePreset("");
+		setInputs((prev) => ({
+			...prev,
+			csvStatus: "loading",
+			csvSourceLabel: undefined,
+			customSeries: undefined,
+		}));
+		const fail = () => setInputs((prev) => ({ ...prev, csvStatus: "invalid" }));
+		if (file.size > 10 * 1024 * 1024) {
+			fail();
+			return;
+		}
 		const reader = new FileReader();
+		pendingRead.current = reader;
+		reader.onerror = fail;
 		reader.onload = () => {
-			const txt = String(reader.result || "");
-			const parsed = parseRlmCsvText(txt);
-			if (parsed) {
-				setActivePreset("");
-				setSelectedSystemId(null);
-				setInputs((prev) => ({
-					...prev,
-					peakKw: Math.max(80, parsed.detectedPeakKw),
-					customSeries: parsed.series96,
-					csvSourceLabel: `${file.name} (Peak ${parsed.detectedPeakKw} kW)`,
-				}));
-				setActiveView("rlm");
+			const parsed = parseRlmCsvText(String(reader.result || ""));
+			if (!parsed) {
+				fail();
+				return;
 			}
+			setInputs((prev) => ({
+				...prev,
+				peakKw: parsed.detectedPeakKw,
+				customSeries: parsed.series96,
+				csvSourceLabel: file.name,
+				csvStatus: undefined,
+			}));
+			setActiveView("rlm");
 		};
 		reader.readAsText(file);
 	}
 
-	const fmt = (n: number) => n.toLocaleString(isDe ? "de-DE" : "en-US");
+	const fmt = (n: number) =>
+		n.toLocaleString(isDe ? "de-DE" : "en-US", { maximumFractionDigits: 6 });
+	const sourcePeak = inputs.customSeries
+		? Math.max(...inputs.customSeries)
+		: null;
+	const noMatch = isDe
+		? "Keine Anlage erfüllt alle Anforderungen. Lassen Sie die Eckdaten von unserem Team prüfen."
+		: "No system meets all your requirements. Ask our team to review your project.";
 
 	const chartGeom = useMemo(() => {
 		const W = 580;
@@ -228,7 +243,6 @@ export const SystemArchitect: React.FC<Props> = ({
 												key={g.id}
 												type="button"
 												onClick={() => {
-													setSelectedSystemId(null);
 													setInputs((p) => ({
 														...p,
 														goal: g.id,
@@ -265,7 +279,6 @@ export const SystemArchitect: React.FC<Props> = ({
 													key={cc}
 													type="button"
 													onClick={() => {
-														setSelectedSystemId(null);
 														setInputs((p) => ({ ...p, country: cc }));
 													}}
 													className={`rounded-xl py-2.5 text-center font-mono-tech text-xs font-bold transition cursor-pointer ${
@@ -302,7 +315,6 @@ export const SystemArchitect: React.FC<Props> = ({
 												key={flt.key}
 												type="button"
 												onClick={() => {
-													setSelectedSystemId(null);
 													setInputs((p) => ({ ...p, [flt.key]: !p[flt.key] }));
 												}}
 												className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition cursor-pointer ${
@@ -354,20 +366,23 @@ export const SystemArchitect: React.FC<Props> = ({
 												{t.architect.peakLabel}
 											</span>
 											<span className="font-mono-tech font-bold text-emerald-700">
-												{fmt(inputs.peakKw)} kW
+												{inputs.csvStatus ? "—" : fmt(inputs.peakKw)} kW
 											</span>
 										</div>
 										<input
 											type="range"
-											min={80}
-											max={2400}
-											step={10}
+											min={0}
+											max={Math.max(2400, sourcePeak ?? 0)}
+											aria-label={t.architect.peakLabel}
+											step={inputs.peakKw % 10 === 0 ? 10 : "any"}
+											disabled={!!inputs.csvStatus}
 											value={inputs.peakKw}
 											onChange={(e) => {
 												setActivePreset("");
 												setInputs((p) => ({
 													...p,
-													peakKw: Number(e.target.value),
+													peakKw:
+														Number(e.target.value) || Math.min(1, p.peakKw),
 												}));
 											}}
 											className="lk-slider w-full bg-stone-200"
@@ -413,6 +428,14 @@ export const SystemArchitect: React.FC<Props> = ({
 												const f = e.dataTransfer.files?.[0];
 												if (f) handleCsvFile(f);
 											}}
+											role="button"
+											tabIndex={0}
+											onKeyDown={(e) => {
+												if (e.key === "Enter" || e.key === " ") {
+													e.preventDefault();
+													fileInputRef.current?.click();
+												}
+											}}
 											onClick={() => fileInputRef.current?.click()}
 											className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-3 text-xs font-bold transition cursor-pointer ${
 												isDragging
@@ -425,9 +448,9 @@ export const SystemArchitect: React.FC<Props> = ({
 											) : (
 												<Upload className="h-4 w-4 shrink-0 text-emerald-600" />
 											)}
-											<span className="truncate">
+											<span className="min-w-0 break-words">
 												{inputs.csvSourceLabel
-													? `${t.architect.csvDropActive} ${inputs.csvSourceLabel}`
+													? `${t.architect.csvDropActive} ${inputs.csvSourceLabel} (${isDe ? "Spitze" : "Peak"} ${fmt(sourcePeak!)} kW)`
 													: t.architect.csvDropIdle}
 											</span>
 											<input
@@ -437,6 +460,7 @@ export const SystemArchitect: React.FC<Props> = ({
 												className="hidden"
 												onChange={(e) => {
 													const f = e.target.files?.[0];
+													e.target.value = "";
 													if (f) handleCsvFile(f);
 												}}
 											/>
@@ -444,6 +468,30 @@ export const SystemArchitect: React.FC<Props> = ({
 									</div>
 								</div>
 
+								{inputs.csvStatus === "loading" && (
+									<p role="status" className="mt-3 text-sm">
+										{isDe
+											? "Lastgang wird gelesen …"
+											: "Reading the load profile…"}
+									</p>
+								)}
+								{inputs.csvStatus === "invalid" && (
+									<p
+										role="alert"
+										className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950"
+									>
+										{isDe
+											? "Die Datei konnte nicht verwendet werden. Verwenden Sie eine CSV bis 10 MB mit 96 Viertelstundenwerten je Tag ab 00:00 Uhr und einer eindeutigen Bezugsspalte in kW oder kWh. Sie können auch ein Beispielprofil wählen."
+											: "We could not use this file. Upload a CSV up to 10 MB with 96 consecutive 15-minute readings per day from midnight and one import column in kW or kWh, or select a sample profile."}
+									</p>
+								)}
+								{inputs.csvSourceLabel && sourcePeak !== inputs.peakKw && (
+									<p role="status" className="mt-3 text-sm">
+										{isDe
+											? "Die Kurve ist auf die gewählte Spitzenlast skaliert."
+											: "The curve is scaled to your selected peak."}
+									</p>
+								)}
 								{/* Row 4: Exact 4-Column Sample European Industry RLM Profiles (100% Width Filled!) */}
 								<div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
 									{Object.entries(SAMPLE_RLM_PROFILES).map(([key, pr]) => (
@@ -464,7 +512,13 @@ export const SystemArchitect: React.FC<Props> = ({
 							</div>
 
 							{/* ================= MAIN EXPANSIVE SPLIT: VISUAL HARDWARE STAGE + SEOUL-EXPLORER LIST ================= */}
-							<div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+							<div
+								className={
+									inputs.csvStatus
+										? "hidden"
+										: "grid grid-cols-1 gap-8 lg:grid-cols-12"
+								}
+							>
 								{/* LEFT 7 COLS: Large Visual Hardware / Live SLD / RLM Stage */}
 								<div
 									className={`lg:col-span-7 flex flex-col justify-between overflow-hidden rounded-[36px] border p-7 md:p-9 ${
@@ -541,7 +595,10 @@ export const SystemArchitect: React.FC<Props> = ({
 									{/* Center Visual Stage */}
 									<div className="my-8 min-h-[380px] flex flex-col justify-center">
 										<AnimatePresence mode="wait">
-											{activeView === "hardware" && (
+											{activeView !== "rlm" && !chosenMatch && (
+												<p className="text-center font-medium">{noMatch}</p>
+											)}
+											{activeView === "hardware" && chosenMatch && (
 												<motion.div
 													key={`hw-${chosenMatch.system.id}`}
 													initial={{ opacity: 0, scale: 0.97 }}
@@ -619,7 +676,7 @@ export const SystemArchitect: React.FC<Props> = ({
 												</motion.div>
 											)}
 
-											{activeView === "schematic" && (
+											{activeView === "schematic" && chosenMatch && (
 												<motion.div
 													key="view-schematic"
 													initial={{ opacity: 0, y: 8 }}
@@ -818,59 +875,60 @@ export const SystemArchitect: React.FC<Props> = ({
 										</AnimatePresence>
 									</div>
 
-									{/* Bottom 3 Frosted KPI Readouts */}
-									<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-										<div
-											className={`rounded-2xl border p-4 ${
-												dark
-													? "border-emerald-400/35 bg-emerald-500/12"
-													: "border-emerald-900/15 bg-[#0b1d16] text-white"
-											}`}
-										>
-											<span className="block text-[10.5px] font-bold uppercase tracking-wider opacity-75">
-												{t.architect.kpiSizing}
-											</span>
-											<strong className="mt-1 block font-mono-tech text-lg font-bold text-emerald-300 whitespace-nowrap">
-												{fmt(chosenMatch.totalKw)} kW /{" "}
-												{fmt(chosenMatch.totalNetKwh)} kWh
-											</strong>
-										</div>
+									{chosenMatch && (
+										<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+											<div
+												className={`rounded-2xl border p-4 ${
+													dark
+														? "border-emerald-400/35 bg-emerald-500/12"
+														: "border-emerald-900/15 bg-[#0b1d16] text-white"
+												}`}
+											>
+												<span className="block text-[10.5px] font-bold uppercase tracking-wider opacity-75">
+													{t.architect.kpiSizing}
+												</span>
+												<strong className="mt-1 block font-mono-tech text-lg font-bold text-emerald-300 whitespace-nowrap">
+													{fmt(chosenMatch.totalKw)} kW /{" "}
+													{fmt(chosenMatch.totalNetKwh)} kWh
+												</strong>
+											</div>
 
-										<div
-											className={`rounded-2xl border p-4 ${
-												dark
-													? "border-white/10 bg-white/[0.04]"
-													: "border-stone-200 bg-stone-50"
-											}`}
-										>
-											<span className="block text-[10.5px] font-bold uppercase tracking-wider opacity-65">
-												{t.architect.kpiRule}
-											</span>
-											<strong className="mt-1 block font-mono-tech text-sm font-bold text-emerald-500 whitespace-nowrap">
-												{result.verdict.codeBadge}
-											</strong>
-											<span className="text-[11px] opacity-70">
-												Trafo {result.trafoBeforePct}% &rarr;{" "}
-												{result.trafoAfterPct}%
-											</span>
-										</div>
+											<div
+												className={`rounded-2xl border p-4 ${
+													dark
+														? "border-white/10 bg-white/[0.04]"
+														: "border-stone-200 bg-stone-50"
+												}`}
+											>
+												<span className="block text-[10.5px] font-bold uppercase tracking-wider opacity-65">
+													{t.architect.kpiRule}
+												</span>
+												<strong className="mt-1 block font-mono-tech text-sm font-bold text-emerald-500 whitespace-nowrap">
+													{result.verdict.codeBadge}
+												</strong>
+												<span className="text-[11px] opacity-70">
+													Trafo {result.trafoBeforePct}% &rarr;{" "}
+													{result.trafoAfterPct}%
+												</span>
+											</div>
 
-										<div
-											className={`rounded-2xl border p-4 ${
-												dark
-													? "border-white/10 bg-white/[0.04]"
-													: "border-stone-200 bg-stone-50"
-											}`}
-										>
-											<span className="block text-[10.5px] font-bold uppercase tracking-wider opacity-65">
-												{t.architect.kpiPad}
-											</span>
-											<strong className="mt-1 block font-mono-tech text-sm font-bold whitespace-nowrap">
-												{chosenMatch.units}&times; / {chosenMatch.totalAreaM2}{" "}
-												m&sup2; / {chosenMatch.totalWeightTons} t
-											</strong>
+											<div
+												className={`rounded-2xl border p-4 ${
+													dark
+														? "border-white/10 bg-white/[0.04]"
+														: "border-stone-200 bg-stone-50"
+												}`}
+											>
+												<span className="block text-[10.5px] font-bold uppercase tracking-wider opacity-65">
+													{t.architect.kpiPad}
+												</span>
+												<strong className="mt-1 block font-mono-tech text-sm font-bold whitespace-nowrap">
+													{chosenMatch.units}&times; / {chosenMatch.totalAreaM2}{" "}
+													m&sup2; / {chosenMatch.totalWeightTons} t
+												</strong>
+											</div>
 										</div>
-									</div>
+									)}
 								</div>
 
 								{/* RIGHT 5 COLS: Seoul-Explorer (Pin 3) Photographic Hardware Selector + Direct Inquiry Action */}
@@ -888,11 +946,18 @@ export const SystemArchitect: React.FC<Props> = ({
 											</h3>
 										</div>
 
-										{/* Spacious Photographic Hardware Rows (Pin 3 Seoul Explorer Craft!) */}
+										{!chosenMatch && (
+											<p
+												role="status"
+												className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950"
+											>
+												{noMatch}
+											</p>
+										)}
 										<div className="space-y-3">
 											{result.matched.slice(0, 4).map((opt) => {
 												const isSelected =
-													chosenMatch.system.id === opt.system.id;
+													chosenMatch?.system.id === opt.system.id;
 												return (
 													<button
 														key={opt.system.id}
@@ -994,15 +1059,23 @@ export const SystemArchitect: React.FC<Props> = ({
 									<div className="mt-7 space-y-2.5 border-t border-current/10 pt-6">
 										<button
 											type="button"
-											onClick={() => onSendBlueprint(chosenMatch)}
+											onClick={onSendBlueprint}
 											className={`flex w-full items-center justify-center gap-2 rounded-full py-4 text-sm font-bold transition cursor-pointer ${
 												dark
 													? "bg-emerald-400 text-slate-950 hover:bg-emerald-300 shadow-[0_12px_34px_rgba(52,211,153,0.3)]"
 													: "bg-[#0b1d16] text-white hover:bg-emerald-900 shadow-[0_12px_30px_rgba(11,29,22,0.18)]"
 											}`}
 										>
-											{t.architect.sendBlueprintBtn} ({chosenMatch.units}&times;{" "}
-											{chosenMatch.system.brand})
+											{chosenMatch ? (
+												<>
+													{t.architect.sendBlueprintBtn} ({chosenMatch.units}
+													&times; {chosenMatch.system.brand})
+												</>
+											) : isDe ? (
+												"Eckdaten zur Prüfung übernehmen"
+											) : (
+												"Attach requirements for review"
+											)}
 											<ArrowRight className="h-4 w-4" />
 										</button>
 

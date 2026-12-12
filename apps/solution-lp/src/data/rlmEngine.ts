@@ -1,10 +1,5 @@
-import {
-	AUDITED_SYSTEMS,
-	AuditedSystem,
-	CountryCode,
-	GoalId,
-	Lang,
-} from "./systems";
+import { AUDITED_SYSTEMS } from "./systems.ts";
+import type { AuditedSystem, CountryCode, GoalId, Lang } from "./systems.ts";
 
 export interface ArchitectInputs {
 	goal: GoalId;
@@ -17,6 +12,7 @@ export interface ArchitectInputs {
 	requireLowNoise: boolean; // <= 65 dB
 	customSeries?: number[]; // 96 x 15-min kW values from real CSV or preset
 	csvSourceLabel?: string;
+	csvStatus?: "loading" | "invalid";
 }
 
 export interface DisqualifiedItem {
@@ -60,7 +56,7 @@ export interface ArchitectResult {
 	verdict: GridComplianceVerdict;
 	matched: MatchedOption[];
 	disqualified: DisqualifiedItem[];
-	primaryMatch: MatchedOption;
+	primaryMatch: MatchedOption | null;
 	series: RlmPoint[];
 }
 
@@ -154,73 +150,7 @@ export const SAMPLE_RLM_PROFILES: Record<
 	},
 };
 
-/**
- * Parses real German/European 15-min RLM CSV/TSV files client-side (handles ';' or ',', decimal ',', kW or kWh/15m)
- */
-export function parseRlmCsvText(rawText: string): {
-	series96: number[];
-	detectedPeakKw: number;
-	totalRows: number;
-} | null {
-	const lines = rawText
-		.split(/\r?\n/)
-		.map((l) => l.trim())
-		.filter((l) => l.length > 0);
-	if (lines.length < 16) return null;
-
-	// Detect whether header mentions kWh (15-min energy -> multiply by 4 for kW)
-	const headerSample = lines.slice(0, 4).join(" ").toLowerCase();
-	const isKwhInterval =
-		headerSample.includes("kwh") &&
-		!headerSample.includes("kw ") &&
-		!headerSample.includes("(kw)");
-
-	const values: number[] = [];
-	for (const line of lines) {
-		const parts = line.includes(";") ? line.split(";") : line.split(/,|\t/);
-		// Scan right-to-left for numeric measurement column (skipping date/time on left)
-		for (let c = parts.length - 1; c >= Math.max(0, parts.length - 3); c--) {
-			const cleaned = parts[c].replace(/["'\s]/g, "").replace(",", ".");
-			if (/^-?\d+(\.\d+)?$/.test(cleaned)) {
-				const num = parseFloat(cleaned);
-				if (!isNaN(num) && num >= 0 && num < 50000) {
-					values.push(isKwhInterval ? num * 4 : num);
-					break;
-				}
-			}
-		}
-	}
-
-	if (values.length < 24) return null;
-
-	// Find the peak day (96-slot window surrounding the global maximum)
-	let maxVal = -1;
-	let maxIdx = 0;
-	for (let i = 0; i < values.length; i++) {
-		if (values[i] > maxVal) {
-			maxVal = values[i];
-			maxIdx = i;
-		}
-	}
-
-	const dayStart = Math.max(
-		0,
-		Math.min(values.length - 96, Math.floor(maxIdx / 96) * 96),
-	);
-	const slice = values.slice(dayStart, dayStart + 96);
-	const series96 =
-		slice.length === 96
-			? slice.map((v) => Math.round(v))
-			: Array.from({ length: 96 }, (_, idx) =>
-					Math.round(values[idx % values.length]),
-				);
-
-	return {
-		series96,
-		detectedPeakKw: Math.round(maxVal),
-		totalRows: values.length,
-	};
-}
+export { parseRlmCsvText } from "./loadProfile.ts";
 
 export function runSystemArchitect(
 	inp: ArchitectInputs,
@@ -230,14 +160,15 @@ export function runSystemArchitect(
 	// Safe continuous transformer limit (90% of kVA at cos phi ~0.95 -> ~0.88 * kVA)
 	const limitKw = Math.round(inp.trafoKva * 0.88);
 
-	// Build 96-slot 15-min series
+	// Keep measured decimals unless the buyer explicitly changes the target peak.
+	const sourcePeak = inp.customSeries ? Math.max(...inp.customSeries) : 0;
 	const baseSeries: number[] =
 		inp.customSeries && inp.customSeries.length === 96
-			? inp.customSeries.map((v) => {
-					// Scale custom series proportionally if user manually adjusted peakKw slider/input
-					const currentMax = Math.max(...inp.customSeries!, 1);
-					return Math.round((v / currentMax) * inp.peakKw);
-				})
+			? inp.customSeries.map((v) =>
+					sourcePeak > 0 && inp.peakKw !== sourcePeak
+						? v * (inp.peakKw / sourcePeak)
+						: v,
+				)
 			: Array.from({ length: 96 }, (_, i) => {
 					const h = i / 4;
 					const base = Math.round(limitKw * 0.56);
@@ -303,8 +234,14 @@ export function runSystemArchitect(
 		(shavedPeak / Math.max(1, inp.trafoKva * 0.95)) * 100,
 	);
 
-	const avgKw = baseSeries.reduce((a, b) => a + b, 0) / 96;
-	const fullLoadHoursEst = Math.round((avgKw * 8760) / Math.max(1, shavedPeak));
+	// Project this one modeled day consistently. Metered annual eligibility is unknown.
+	const avgNetKw =
+		series.reduce((sum, point) => sum + point.netKw, 0) / series.length;
+	const fullLoadHoursEst =
+		shavedPeak > 0 ? Math.round((avgNetKw / shavedPeak) * 8760) : 0;
+	const hoursNote = isDe
+		? `Benutzungsdauer nach Kappung bei 365 gleichen Tagen · ca. ${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
+		: `Estimated post-shave utilization over 365 identical days · ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`;
 
 	// Cumulative active power at PCC (PV + BESS) determines German VDE 4105 vs NELEV § 2(4) vs VDE 4110!
 	const cumulativePccKw = inp.existingPvKwp + recPowerKw;
@@ -327,9 +264,7 @@ export function runSystemArchitect(
 				meteringRule: isDe
 					? "Zweizonen-Trennung (§ 14a EnWG MSB-Raum vs. 50-ms-RS485-EMS) + zNAS"
 					: "Two-zone decoupling (EnWG § 14a utility bay vs. 50 ms RS485 EMS) + central NA protection",
-				stromNev2500hNote: isDe
-					? `Geschätzte Benutzungsdauer nach Kappung: ~${fullLoadHoursEst.toLocaleString("de-DE")} h/a (${fullLoadHoursEst >= 2500 ? "§ 19 Abs. 2 StromNEV Schwelle ≥ 2.500 h erreichbar" : "unter 2.500-h-Schwelle"})`
-					: `Est. post-shave utilization: ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr (${fullLoadHoursEst >= 2500 ? "meets ≥ 2,500 h § 19(2) StromNEV grid-fee tier" : "below 2,500 h tier"})`,
+				stromNev2500hNote: hoursNote,
 			};
 		} else if (cumulativePccKw >= 135) {
 			verdict = {
@@ -343,9 +278,7 @@ export function runSystemArchitect(
 				meteringRule: isDe
 					? "40-mA-/5-A-Wandlermessung + § 14a EnWG Zweizonen-Entkopplung (Dach-PV bleibt ungedrosselt)"
 					: "40 mA / 5 A CT metering + EnWG § 14a two-zone decoupling (rooftop PV stays unthrottled)",
-				stromNev2500hNote: isDe
-					? `Benutzungsdauer nach Kappung: ~${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
-					: `Est. post-shave utilization: ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`,
+				stromNev2500hNote: hoursNote,
 			};
 		} else {
 			verdict = {
@@ -359,9 +292,7 @@ export function runSystemArchitect(
 				meteringRule: isDe
 					? "zNAS ab > 30 kVA Scheinleistung + § 14a EnWG Zweizonen-Steuerbox-Trennung"
 					: "Central NA protection > 30 kVA + EnWG § 14a two-zone control decoupling",
-				stromNev2500hNote: isDe
-					? `Benutzungsdauer nach Kappung: ~${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
-					: `Est. post-shave utilization: ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`,
+				stromNev2500hNote: hoursNote,
 			};
 		}
 	} else if (inp.country === "NL") {
@@ -426,8 +357,8 @@ export function runSystemArchitect(
 			disqualified.push({
 				system: sys,
 				reason: isDe
-					? "Für > 650 kW / MS wird die 20-Fuß-MS-Skid-Klasse benötigt"
-					: "Site scale > 650 kW requires 20-ft MV Skid tier",
+					? "Der Leistungs- oder Energiebedarf liegt im Bereich der Mittelspannungsanlagen."
+					: "The power or energy target calls for a medium-voltage system.",
 			});
 			continue;
 		}
@@ -504,10 +435,16 @@ export function runSystemArchitect(
 
 		const unitsByKw = Math.ceil(recPowerKw / sys.unitKw);
 		const unitsByKwh = Math.ceil(recNetKwh / sys.unitNetKwh);
-		const units = Math.max(
-			1,
-			Math.min(sys.maxUnits, Math.max(unitsByKw, unitsByKwh)),
-		);
+		const units = Math.max(1, unitsByKw, unitsByKwh);
+		if (units > sys.maxUnits) {
+			disqualified.push({
+				system: sys,
+				reason: isDe
+					? "Die verfügbare Speicherkapazität reicht auch beim maximalen Ausbau nicht aus."
+					: "The largest supported cluster falls short of the required storage capacity.",
+			});
+			continue;
+		}
 
 		matched.push({
 			system: sys,
@@ -516,29 +453,6 @@ export function runSystemArchitect(
 			totalNetKwh: Math.round(units * sys.unitNetKwh),
 			totalAreaM2: Number((units * sys.padW * sys.padD * 1.15).toFixed(1)),
 			totalWeightTons: Number(((units * sys.weightKg) / 1000).toFixed(1)),
-		});
-	}
-
-	// Fallback if user combined ultra-strict conflicting filters (e.g. MV + DC-PV)
-	if (matched.length === 0) {
-		const mvSys =
-			AUDITED_SYSTEMS.find((s) => s.tier === "mv") || AUDITED_SYSTEMS[0];
-		const ciSys =
-			AUDITED_SYSTEMS.find((s) => s.id === "goodwe-etr-bat") ||
-			AUDITED_SYSTEMS[0];
-		const fallbackSys = isMvScale ? mvSys : ciSys;
-		const units = Math.max(1, Math.ceil(recNetKwh / fallbackSys.unitNetKwh));
-		matched.push({
-			system: fallbackSys,
-			units,
-			totalKw: units * fallbackSys.unitKw,
-			totalNetKwh: Math.round(units * fallbackSys.unitNetKwh),
-			totalAreaM2: Number(
-				(units * fallbackSys.padW * fallbackSys.padD * 1.15).toFixed(1),
-			),
-			totalWeightTons: Number(
-				((units * fallbackSys.weightKg) / 1000).toFixed(1),
-			),
 		});
 	}
 
@@ -559,7 +473,7 @@ export function runSystemArchitect(
 		verdict,
 		matched,
 		disqualified,
-		primaryMatch: matched[0],
+		primaryMatch: matched[0] ?? null,
 		series,
 	};
 }

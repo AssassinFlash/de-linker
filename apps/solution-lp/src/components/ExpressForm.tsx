@@ -8,6 +8,7 @@ import {
 	ShieldCheck,
 	X,
 } from "lucide-react";
+import { selectionText, type Selection } from "../data/estimate";
 import { verificationSlot } from "../landing";
 import { SiteCopy } from "../data/copy";
 import { CountryCode } from "../data/systems";
@@ -19,7 +20,8 @@ export interface LeadFormState {
 	country: CountryCode;
 	notes: string;
 	gdpr: boolean;
-	attachedBlueprint: string;
+	selection?: Selection;
+	estimateRemoved?: boolean;
 	attachment?: File;
 	pending: boolean;
 	reference: string;
@@ -140,7 +142,14 @@ export const ExpressForm: React.FC<Props> = ({
 					{t.form.title}
 				</h3>
 
-				{form.attachedBlueprint && (
+				{form.estimateRemoved && !form.selection && (
+					<p role="status" className="mt-3 text-sm">
+						{isDe
+							? "Die Eingaben haben sich geändert. Übernehmen Sie die aktualisierten Eckdaten bei Bedarf erneut."
+							: "Your inputs changed. Attach the updated estimate again to include it in this inquiry."}
+					</p>
+				)}
+				{form.selection && (
 					<div
 						className={`mt-3.5 flex items-center justify-between gap-2 rounded-2xl border px-4 py-2 text-xs font-medium ${
 							dark
@@ -148,14 +157,21 @@ export const ExpressForm: React.FC<Props> = ({
 								: "border-emerald-800/20 bg-emerald-50 text-emerald-950"
 						}`}
 					>
-						<span className="truncate">
-							<strong>{t.form.attachedLabel}</strong> {form.attachedBlueprint}
+						<span className="min-w-0 break-words">
+							<strong>{t.form.attachedLabel}</strong>{" "}
+							{selectionText(form.selection)}
 						</span>
 						<button
 							type="button"
-							onClick={() => setForm((p) => ({ ...p, attachedBlueprint: "" }))}
+							onClick={() =>
+								setForm((p) => ({
+									...p,
+									selection: undefined,
+									estimateRemoved: false,
+								}))
+							}
 							className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer"
-							aria-label="Clear blueprint"
+							aria-label={isDe ? "Auswahl entfernen" : "Clear blueprint"}
 						>
 							<X className="h-3.5 w-3.5" />
 						</button>
