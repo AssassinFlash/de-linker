@@ -15,6 +15,7 @@ use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Inquiry\Sender;
 use Linker\Commerce\Inquiry\Assessment\Queue;
 use Linker\Commerce\Inquiry\Assessment\AuthorizationStore;
+use Linker\Commerce\Inquiry\Assessment\PendingNotifications;
 use Linker\Commerce\Inquiry\Assessment\SendAuthorization;
 use Linker\Commerce\Inquiry\Assessment\StructuredMeta;
 use Linker\Commerce\Registration\CustomerRole;
@@ -261,6 +262,57 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 		self::assertSame( 'invalidated', $state['status'] );
 		self::assertSame( 'team_notification_disabled', $state['invalidation_reason'] );
 		self::assertArrayNotHasKey( 'team', $state['jobs'] );
+	}
+
+	/** The staff exception list is paged, read-only, and never reopens historic mail. */
+	public function test_pending_notification_list_includes_active_exceptions_only(): void {
+		$first = $this->submit();
+		$last  = $this->submit();
+		$old   = $first->get_id();
+		$next  = $last->get_id();
+		self::assertSame( array(), PendingNotifications::ids( $old - 1 ) );
+		foreach ( array( $old, $next ) as $id ) {
+			self::assertTrue(
+				AuthorizationStore::edit(
+					$id,
+					static function ( array &$state ): void {
+						$state['status'] = 'invalidated';
+					}
+				)
+			);
+		}
+		$before = $this->permissions( $old );
+		self::assertSame( array( $old ), PendingNotifications::ids( $old - 1, 1 ) );
+		self::assertSame( array( $next ), PendingNotifications::ids( $old, 1 ) );
+		wp_set_current_user( 0 );
+		ob_start();
+		PendingNotifications::render();
+		self::assertSame( '', ob_get_clean() );
+		wp_set_current_user( 1 );
+		ob_start();
+		PendingNotifications::render();
+		$view = (string) ob_get_clean();
+		self::assertStringContainsString( esc_url( $first->get_edit_order_url() ), $view );
+		self::assertStringNotContainsString( $first->get_billing_email(), $view );
+		self::assertSame( $before, $this->permissions( $old ) );
+		$first->update_meta_data( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED, 'yes' );
+		$first->save_meta_data();
+		$last->set_status( 'completed' );
+		$last->save();
+		self::assertSame( array(), PendingNotifications::ids( $old - 1 ) );
+	}
+
+	/** A settled state without an internal job is actionable, while a real handoff leaves the list. */
+	public function test_pending_notification_list_detects_missing_team_task(): void {
+		$order = $this->submit();
+		$id    = $order->get_id();
+		$order->set_date_created( time() - Queue::RECOVERY_STALE - 5 );
+		$order->save();
+		self::assertSame( array( $id ), PendingNotifications::ids( $id - 1 ) );
+		$this->provider( 'normal' );
+		do_action( Queue::PROCESS, $id );
+		self::assertArrayHasKey( 'team', $this->permissions( $id )['jobs'] );
+		self::assertSame( array(), PendingNotifications::ids( $id - 1 ) );
 	}
 
 	/** Woo email copies and attachments cannot receive the customer's personal receipt link. */

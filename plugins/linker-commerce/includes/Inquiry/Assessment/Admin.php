@@ -18,6 +18,7 @@ final class Admin {
 
 	/** Add the box and the protected correction endpoint. */
 	public function register(): void {
+		add_action( 'admin_menu', array( PendingNotifications::class, 'menu' ), 60 );
 		add_action( 'add_meta_boxes', array( $this, 'boxes' ) );
 		add_action( 'admin_post_linker_inquiry_assessment_correct', array( $this, 'correct' ) );
 		add_action( 'admin_post_linker_inquiry_notification_release', array( $this, 'release' ) );

@@ -61,6 +61,7 @@ final class ModuleTest extends TestCase {
 		$this->expect_action_on_any( \Linker\Commerce\Inquiry\Assessment\Queue::EXPIRE, \Linker\Commerce\Inquiry\Assessment\Queue::class, 'expire' );
 		$this->expect_action_on_any( \Linker\Commerce\Inquiry\Assessment\Queue::FINISH, \Linker\Commerce\Inquiry\Assessment\Queue::class, 'finish', 10, 2 );
 		$this->expect_action_on_any( 'add_meta_boxes', \Linker\Commerce\Inquiry\Assessment\Admin::class, 'boxes' );
+		WP_Mock::expectActionAdded( 'admin_menu', array( \Linker\Commerce\Inquiry\Assessment\PendingNotifications::class, 'menu' ), 60 );
 		$this->expect_action_on_any( 'admin_post_linker_inquiry_assessment_correct', \Linker\Commerce\Inquiry\Assessment\Admin::class, 'correct' );
 		$this->expect_action_on_any( 'admin_post_linker_inquiry_notification_release', \Linker\Commerce\Inquiry\Assessment\Admin::class, 'release' );
 		// @phpstan-ignore argument.type (WP_Mock accepts its AnyInstance matcher for array callbacks, as in TestCase::plain_text.)
