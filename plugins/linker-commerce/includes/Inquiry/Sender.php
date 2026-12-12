@@ -308,6 +308,9 @@ final class Sender {
 		$order->update_meta_data( '_linker_inquiry_source', $source );
 		$order->update_meta_data( '_linker_inquiry_topic', $details->intent );
 		if ( 'inquiry' === $source ) {
+			if ( is_int( $context['conversation'] ?? null ) && $context['conversation'] > 0 ) {
+				$order->update_meta_data( '_linker_genie_thread_id', (string) $context['conversation'] );
+			}
 			( new \Linker\Commerce\Planning\Context() )->capture( $order );
 		}
 		Assessment\Queue::prepare( $order, $context );
@@ -331,7 +334,7 @@ final class Sender {
 			$this->prepare( $order, $details, $source, $context );
 		}
 		NativeTransaction::run(
-			function () use ( $order ): void {
+			function () use ( $order, $source ): void {
 				$expected = self::prepared_meta( $order );
 				// A real native id stabilizes the receipt reservation across a resumed save.
 				$order->save();
@@ -348,6 +351,18 @@ final class Sender {
 				$read = Assessment\CurrentSource::order( $order->get_id() );
 				if ( ! $read instanceof WC_Order || ! $read->has_status( Statuses::RECEIVED ) ) {
 					throw new \RuntimeException( 'inquiry_received_readback_failed' );
+				}
+				if ( $read->get_meta( '_linker_genie_thread_id' ) ) {
+					NativeTransaction::after_commit(
+						static function () use ( $read, $source ): void {
+							/**
+							 * A confirmed Genie submission, after the outermost native commit.
+							 *
+							 * @since 0.1.0
+							 */
+							do_action( 'linker_commerce_inquiry_received', $read->get_id(), $source );
+						}
+					);
 				}
 			}
 		);

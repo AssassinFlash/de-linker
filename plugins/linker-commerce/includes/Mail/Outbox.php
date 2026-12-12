@@ -366,6 +366,14 @@ final class Outbox {
 			if ( $job_id > 0 ) {
 				$this->jobs->delete( $job_id );
 			}
+			if ( $message->is_internal() && 'inquiry' === ( $message->origin['kind'] ?? '' ) && 'team' === ( $message->origin['purpose'] ?? '' ) ) {
+				/**
+				 * Recover an unclaimed post-response notification for the same native record.
+				 *
+				 * @since 0.1.0
+				 */
+				do_action( 'linker_commerce_internal_inquiry_mail_delivered', (int) ( $message->origin['record'] ?? 0 ), $this->test_mode->enabled() );
+			}
 			// The one record of a delivery that every PHP the site runs on
 			// writes. The host's mail.log is written by the web PHP alone: the
 			// cron runner (`wp cron event run --due-now`, docs/specs/17-cutover.md)

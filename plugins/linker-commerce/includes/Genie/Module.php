@@ -88,6 +88,7 @@ final class Module {
 	 * Adds the module's hooks.
 	 */
 	public function register(): void {
+		( new WeComNotifier() )->register();
 		add_filter( 'woocommerce_email_classes', array( $this, 'add_emails' ) );
 		add_filter( self::SEND_FILTER, array( $this, 'send' ), 10, 2 );
 		add_filter( self::CONFIRM_FILTER, array( $this, 'confirm' ), 10, 2 );

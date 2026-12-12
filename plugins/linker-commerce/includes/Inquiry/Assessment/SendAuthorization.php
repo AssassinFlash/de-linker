@@ -370,6 +370,14 @@ final class SendAuthorization {
 			},
 			true
 		);
+		if ( $written ) {
+			/**
+			 * The notification consumer must recheck the actual native team grant.
+			 *
+			 * @since 0.1.0
+			 */
+			do_action( 'linker_commerce_inquiry_team_authorized', $id );
+		}
 		if ( ! $written ) {
 			// No caller transaction is committed or rolled back; native recovery retains approval.
 			AuthorizationStore::edit(
@@ -749,6 +757,18 @@ final class SendAuthorization {
 		}
 		return ! NotificationHold::held( $order ) && ! $order->get_meta( Reviews::ERASED ) && 'normal' === ( $state['status'] ?? '' ) && self::current( $order, $state );
 	}
+	/**
+	 * A supplemental team notification follows the same live source, review,
+	 * routing and hold checks as the approved internal email.
+	 *
+	 * @param WC_Order $order Fresh native record.
+	 */
+	public static function team_notice_allowed( WC_Order $order ): bool {
+		$state = AuthorizationStore::read( $order->get_id() );
+		return is_array( $state ) && 'normal' === ( $state['status'] ?? '' ) && ! empty( $state['jobs']['team']['id'] )
+			&& ! NotificationHold::held( $order ) && ! $order->get_meta( Reviews::ERASED ) && self::current( $order, $state );
+	}
+
 	/**
 	 * Commit the original receipt's public allowance only when Outbox has a transport slot.
 	 *
