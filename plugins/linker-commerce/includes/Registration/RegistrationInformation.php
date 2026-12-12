@@ -41,7 +41,7 @@ final class RegistrationInformation {
 	 */
 	public function facts( WP_User $user ): array {
 		$facts = array();
-		foreach ( $this->saved_fields( new WC_Customer( $user->ID ) ) as $key => [ , $value ] ) {
+		foreach ( $this->saved_fields( new WC_Customer( $user->ID ), 'edit' ) as $key => [ , $value ] ) {
 			$facts[ $key ] = $value;
 		}
 		$facts['user_email']      = $user->user_email;
@@ -73,18 +73,19 @@ final class RegistrationInformation {
 	 * Only populated public fields, before applying presentation labels.
 	 *
 	 * @param WC_Customer $customer Native customer values; never saved here.
+	 * @param string      $context Woo read context. Only the staff-facing rows apply view filters.
 	 * @return \Generator<string,array{array<string,mixed>,string}>
 	 */
-	private function saved_fields( WC_Customer $customer ): \Generator {
-		$country = $customer->get_billing_country();
-		$billing = $customer->get_billing();
+	private function saved_fields( WC_Customer $customer, string $context = 'view' ): \Generator {
+		$country = $customer->get_billing_country( $context );
+		$billing = $customer->get_billing( $context );
 		$fields  = $this->fields->fields( $country ) + WC()->countries->get_address_fields( $country, 'billing_' );
 		foreach ( $fields as $key => $field ) {
 			if ( in_array( $field['type'] ?? '', array( 'password', 'hidden' ), true ) ) {
 				continue;
 			}
 			$property = str_starts_with( $key, 'billing_' ) ? substr( $key, strlen( 'billing_' ) ) : '';
-			$value    = '' !== $property && array_key_exists( $property, $billing ) ? $billing[ $property ] : $customer->get_meta( $key );
+			$value    = '' !== $property && array_key_exists( $property, $billing ) ? $billing[ $property ] : $customer->get_meta( $key, true, $context );
 			if ( ! is_scalar( $value ) || '' === (string) $value ) {
 				continue;
 			}

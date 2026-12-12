@@ -102,6 +102,10 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 
 	/** A deployment may change registration labels between capture and a worker's first attempt. */
 	public function test_translated_registration_labels_do_not_stop_team_delivery(): void {
+		$display   = static function ( array $billing ): array {
+			$billing['country'] = 'Deutschland';
+			return $billing;
+		};
 		$translate = static fn ( $translated, $text ) => match ( $text ) {
 			'Electrical installer' => 'Installationsbetrieb',
 			'Company name' => 'Firma',
@@ -109,11 +113,13 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 			default => $translated,
 		};
 		add_filter( 'gettext_linker-commerce', $translate, 20, 2 );
+		add_filter( 'woocommerce_customer_get_billing', $display );
 		try {
 			self::assertSame( 'Installationsbetrieb', CustomerRole::label( 'installer' ) );
 			$order = $this->registered_contact();
 		} finally {
 			remove_filter( 'gettext_linker-commerce', $translate, 20 );
+			remove_filter( 'woocommerce_customer_get_billing', $display );
 		}
 		$id = $order->get_id();
 		$this->provider( 'normal' );
