@@ -27,6 +27,171 @@ use WP_REST_Request;
  * @coversNothing
  */
 final class EngineeringReferenceTest extends IntegrationTestCase {
+	/**
+	 * A direct ID follows the same rules as a collection, except for product editors.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_rest_reference_item_is_private_to_product_editors(): void {
+		$reference = $this->reference_product();
+		$sale      = $this->product( '1' )->get_id();
+		$buyer     = $this->customer()->get_id();
+		$editors   = get_users(
+			array(
+				'role'   => 'administrator',
+				'fields' => 'ID',
+				'number' => 1,
+			)
+		);
+		define( 'REST_REQUEST', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Simulate a REST request.
+
+		$route = '/wp/v2/product/';
+		foreach ( array( 0, $buyer ) as $user_id ) {
+			$this->as_user( $user_id );
+			foreach ( array( 'GET', 'HEAD' ) as $method ) {
+				self::assertSame( 404, rest_do_request( new WP_REST_Request( $method, $route . $reference ) )->get_status() );
+				self::assertSame( 200, rest_do_request( new WP_REST_Request( $method, $route . $sale ) )->get_status() );
+			}
+			$request = new WP_REST_Request( 'GET', $route . $sale );
+			$request->set_query_params( array( 'id' => $reference ) );
+			self::assertSame( 404, rest_do_request( $request )->get_status() );
+		}
+
+		// A contributor may edit some products without access to this published reference.
+		$contributor = new \WP_User( $buyer );
+		$contributor->add_cap( 'edit_products' );
+		$this->as_user( 0 );
+		$this->as_user( $buyer );
+		self::assertTrue( current_user_can( 'edit_products' ) ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- This fixture grants Woo's edit_products capability above.
+		self::assertFalse( current_user_can( 'edit_post', $reference ) );
+		foreach ( array( '/wp/v2/product', '/wp/v2/search' ) as $path ) {
+			$selection = new WP_REST_Request( 'GET', $path );
+			$selection->set_query_params( array( 'include' => array( $reference, $sale ) ) );
+			self::assertSame( array( $sale ), array_column( rest_do_request( $selection )->get_data(), 'id' ) );
+		}
+
+		$this->as_user( (int) $editors[0] );
+		$edit = new WP_REST_Request( 'GET', $route . $reference );
+		$edit->set_query_params( array( 'context' => 'edit' ) );
+		self::assertSame( 200, rest_do_request( $edit )->get_status() );
+		$list = new WP_REST_Request( 'GET', '/wp/v2/product' );
+		$list->set_query_params(
+			array(
+				'include' => array( $reference ),
+				'context' => 'edit',
+			)
+		);
+		self::assertSame( array( $reference ), array_column( rest_do_request( $list )->get_data(), 'id' ) );
+	}
+
+	/**
+	 * A user can find ordinary pages and sale products together, never the reference link.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_rest_search_keeps_other_types_and_supports_product_only_queries(): void {
+		$reference = $this->reference_product();
+		$sale      = $this->product( '1' )->get_id();
+		$term      = get_the_title( $reference );
+		$expected  = array( $sale );
+		self::assertSame(
+			$sale,
+			wp_update_post(
+				array(
+					'ID'         => $sale,
+					'post_title' => $term,
+				)
+			)
+		);
+		foreach ( array( 'page', 'post' ) as $type ) {
+			$id = wp_insert_post(
+				array(
+					'post_type'   => $type,
+					'post_status' => 'publish',
+					'post_title'  => $term,
+				)
+			);
+			self::assertGreaterThan( 0, $id );
+			$expected[] = $id;
+			$this->later(
+				static function () use ( $id ): void {
+					wp_delete_post( $id, true );
+				}
+			);
+		}
+		define( 'REST_REQUEST', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Simulate a REST request.
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/search' );
+		$request->set_query_params( array( 'include' => array_merge( $expected, array( $reference ) ) ) );
+		$response = rest_do_request( $request );
+		self::assertSame( 200, $response->get_status() );
+		self::assertEqualsCanonicalizing( $expected, array_column( $response->get_data(), 'id' ) );
+		self::assertSame( 3, (int) $response->get_headers()['X-WP-Total'] );
+
+		$request->set_query_params(
+			array(
+				'subtype' => 'product',
+				'include' => array( $reference ),
+			)
+		);
+		self::assertSame( array(), rest_do_request( $request )->get_data() );
+		$keyword = new WP_REST_Request( 'GET', '/wp/v2/search' );
+		$keyword->set_query_params( array( 'search' => $term ) );
+		self::assertEqualsCanonicalizing( $expected, array_column( rest_do_request( $keyword )->get_data(), 'id' ) );
+	}
+
+	/**
+	 * The REST controller must count only visible products, even for a caller's explicit selection.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_rest_product_collection_filters_references_before_paging(): void {
+		$reference = $this->reference_product();
+		$sale      = $this->product( '1' )->get_id();
+		define( 'REST_REQUEST', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Model an actual REST read in this isolated process.
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/product' );
+		$request->set_query_params(
+			array(
+				'include'  => array( $reference, $sale ),
+				'orderby'  => 'include',
+				'per_page' => 1,
+				'_fields'  => 'id',
+			)
+		);
+		$response = rest_do_request( $request );
+		self::assertSame( 200, $response->get_status() );
+		self::assertSame( array( $sale ), array_column( $response->get_data(), 'id' ) );
+		self::assertSame( 1, (int) $response->get_headers()['X-WP-Total'] );
+		self::assertSame( 1, (int) $response->get_headers()['X-WP-TotalPages'] );
+
+		$head = new WP_REST_Request( 'HEAD', '/wp/v2/product' );
+		$head->set_query_params( $request->get_query_params() );
+		$headers = rest_do_request( $head )->get_headers();
+		self::assertSame( 1, (int) $headers['X-WP-Total'] );
+		self::assertSame( 1, (int) $headers['X-WP-TotalPages'] );
+
+		$request->set_query_params(
+			array(
+				'search'  => get_the_title( $sale ),
+				'exclude' => array( $sale ),
+				'_fields' => 'id',
+			)
+		);
+		self::assertSame( array(), rest_do_request( $request )->get_data() );
+	}
+
+	/** Keep a published engineering input available to the calculation feed. */
+	private function reference_product(): int {
+		$product = $this->product( '1' );
+		EngineeringReference::configure( $product );
+		$product->update_meta_data( EngineeringReference::ROLE_META_KEY, EngineeringReference::CABLE );
+		return $product->save();
+	}
+
 	/** Actual main-query SQL retains public content without reintroducing forbidden products. */
 	public function test_mixed_site_search_keeps_pages_and_posts_with_current_product_permission(): void {
 		$tag      = 'sitesearch' . self::tag();

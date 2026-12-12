@@ -75,6 +75,7 @@ final class VisibilityReadTest extends TestCase {
 		$query   = Mockery::mock( \WP_Query::class );
 		$query->allows( 'get' )->with( 'post_type' )->andReturn( 'product' );
 		$query->allows( 'get' )->with( 'linker_publication_internal' )->andReturn( false );
+		$query->allows( 'get' )->with( 'linker_rest_product_read' )->andReturn( false );
 		$query->allows( 'get' )->with( 'post__in' )->andReturn( array( 11, 12, 13, 14 ) );
 		$query->allows( 'is_preview' )->andReturn( false );
 		$query->allows( 'set' )->with( 'post__in', Mockery::any() )->andReturnUsing(
@@ -120,6 +121,7 @@ final class VisibilityReadTest extends TestCase {
 		$mixed   = Mockery::mock( \WP_Query::class );
 		$mixed->allows( 'get' )->with( 'post_type' )->andReturn( array( 'post', 'page', 'product' ) );
 		$mixed->allows( 'get' )->with( 'linker_publication_internal' )->andReturn( false );
+		$mixed->allows( 'get' )->with( 'linker_rest_product_read' )->andReturn( false );
 		$mixed->allows( 'get' )->with( 'post__in' )->andReturnUsing(
 			static function () use ( &$include ): array {
 				return $include;
