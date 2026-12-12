@@ -16687,6 +16687,10 @@ msgid "No match"
 msgstr "Keine Übereinstimmung"
 
 #: build/genie.js:1
+msgid "We already received inquiry #%s. Your changes were not saved. To add details, email our team and include the inquiry number."
+msgstr "Ihre Anfrage Nr. %s liegt uns bereits vor. Ihre Änderungen wurden nicht übernommen. Bitte senden Sie Ergänzungen unter Angabe der Anfragenummer per E-Mail an unser Team."
+
+#: build/genie.js:1
 msgid "Talk to our engineering team"
 msgstr "Sprechen Sie mit unserem Technikteam"
 
