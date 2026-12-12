@@ -14,6 +14,21 @@ use Linker\Commerce\Storefront\SitemapSync;
 
 /** Aggregate native product attributes without reading technical documents. */
 final class SupplyBrands {
+	/** Menu thumbnails are independent of whether a brand is currently for sale. */
+	private const MENU_PHOTOS = array(
+		'goodwe'    => array( 'goodwe-e807b4136c.webp', 214, 120 ),
+		'saj'       => array( 'saj-1781276fc8.webp', 214, 120 ),
+		'pylontech' => array( 'pylontech-e45c261dfb.webp', 214, 120 ),
+		'chint'     => array( 'chint-eaab85fe9a.webp', 160, 120 ),
+	);
+
+	/**
+	 * Only the two photo menus share these per-request details.
+	 *
+	 * @var array<string,array{caption:string,photo:array{string,int,int}}>
+	 */
+	private array $details = array();
+
 	/**
 	 * Active archive destinations for the current frontend language.
 	 *
@@ -68,16 +83,104 @@ final class SupplyBrands {
 		if ( empty( $this->archives ) ) {
 			return '';
 		}
+		$cards = is_array( $atts ) && 'yes' === ( $atts['cards'] ?? '' ) && in_array( $variant, array( 'header', 'mobile' ), true );
 		$scope = 'scope' === $variant;
 		$label = esc_html__( 'Brands', 'linker-commerce' );
 		$html  = $scope ? '<nav class="wb-scope wb-brands sf-container" aria-label="' . esc_attr( $label ) . '">' : '<div class="brand-links"><strong>' . $label . '</strong>';
-		foreach ( $this->archives as $brand ) {
+		if ( $cards && 'mobile' === $variant && ! empty( $atts['heading'] ) ) {
+			$html = '<p class="tv-mobile-group">' . esc_html( $atts['heading'] ) . '</p>' . $html;
+		}
+		foreach ( $this->archives as $slug => $brand ) {
+			if ( $cards ) {
+				$this->details[ $slug ] ??= self::menu_details( $slug, $brand['id'] );
+				$html                    .= self::menu_card( $brand, $this->details[ $slug ], 'mobile' === $variant );
+				continue;
+			}
 			$active = $scope && is_tax( 'product_brand', $brand['id'] );
 			$class  = $scope ? ' class="wbs' . ( $active ? ' on' : '' ) . '"' : '';
 			$role   = 'header' === $variant ? ' role="menuitem"' : '';
 			$html  .= '<a' . $class . $role . ( $active ? ' aria-current="page"' : '' ) . ' href="' . esc_url( $brand['url'] ) . '">' . esc_html( $brand['label'] ) . '</a>';
 		}
 		return $html . ( $scope ? '</nav>' : '</div>' );
+	}
+
+	/**
+	 * Use the categories of the current archive, including when only batteries
+	 * remain. A new brand takes its photo from its own published products.
+	 *
+	 * @param string $slug Brand key.
+	 * @param int    $id   Current archive.
+	 * @return array{caption:string,photo:array{string,int,int}}
+	 */
+	private static function menu_details( string $slug, int $id ): array {
+		$hidden = array( 'exclude-from-catalog' );
+		if ( 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ) {
+			$hidden[] = 'outofstock';
+		}
+		$products = get_posts(
+			array(
+				'post_type'        => 'product',
+				'post_status'      => 'publish',
+				'has_password'     => false,
+				'fields'           => 'ids',
+				'posts_per_page'   => -1,
+				'suppress_filters' => false,
+				'tax_query'        => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Reuse the native brand archive in both layouts.
+					array(
+						'taxonomy' => 'product_brand',
+						'terms'    => array( $id ),
+					),
+					array(
+						'taxonomy' => 'product_visibility',
+						'field'    => 'name',
+						'terms'    => $hidden,
+						'operator' => 'NOT IN',
+					),
+				),
+			)
+		);
+		$terms    = $products ? wp_get_object_terms( $products, 'product_cat' ) : array();
+		$lines    = array();
+		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+			$lines[ $term->slug ] = $term->name;
+		}
+		$priority = array_flip( array( 'inverters', 'wechselrichter', 'battery-systems', 'batteriesysteme', 'home-storage', 'heimspeicher' ) );
+		uksort( $lines, static fn( string $a, string $b ): int => ( $priority[ $a ] ?? 6 ) <=> ( $priority[ $b ] ?? 6 ) );
+		$caption = $lines ? implode( ' · ', array_slice( $lines, 0, 2 ) ) : __( 'Products', 'linker-commerce' );
+		if ( isset( self::MENU_PHOTOS[ $slug ] ) ) {
+			list( $file, $width, $height ) = self::MENU_PHOTOS[ $slug ];
+			$photo                         = array( '/wp-content/uploads/linker/header/' . $file, $width, $height );
+		} else {
+			$photo = array( '/wp-content/uploads/linker/header/products-a538369998.webp', 161, 120 );
+			foreach ( $products as $product_id ) {
+				$source = wp_get_attachment_image_src( (int) get_post_thumbnail_id( $product_id ), 'thumbnail' );
+				if ( $source ) {
+					$photo = array( $source[0], $source[1], $source[2] );
+					break;
+				}
+			}
+		}
+		return array(
+			'caption' => $caption,
+			'photo'   => $photo,
+		);
+	}
+
+	/**
+	 * Render the same image and current range in the two navigation layouts.
+	 *
+	 * @param array{label:string,url:string,id:int}             $brand Published archive.
+	 * @param array{caption:string,photo:array{string,int,int}} $details Current lines and thumbnail.
+	 * @param bool                                              $mobile Native drawer instead of the menu.
+	 */
+	private static function menu_card( array $brand, array $details, bool $mobile ): string {
+		list( $photo, $width, $height ) = $details['photo'];
+		$caption                        = $details['caption'];
+		$attrs                          = $mobile ? 'class="tv-mega-photo-card tv-mobile-link"' : 'class="tv-mega-photo-card" role="menuitem"';
+		return '<a href="' . esc_url( $brand['url'] ) . '" ' . $attrs . '>'
+			. '<img class="tv-mega-thumb" src="' . esc_url( $photo ) . '" width="' . $width . '" height="' . $height . '" loading="lazy" decoding="async" alt="' . esc_attr( $brand['label'] ) . '">'
+			. '<span class="tv-mega-text"><span class="tv-mega-title">' . esc_html( $brand['label'] ) . '</span><span class="tv-mega-desc">' . esc_html( $caption ) . '</span></span>'
+			. '<svg class="tv-mega-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#tv-ic-forward"/></svg></a>';
 	}
 
 	/**

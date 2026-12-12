@@ -1132,7 +1132,12 @@ final class TemplatesTest extends TestCase {
 		$this->assertSame( (string) file_get_contents( $files[1] ), $written[6919] );
 		$this->assertStringContainsString( 'href="/de/loesung/heimspeicher/"', $written[6919] );
 		$this->assertStringNotContainsString( 'href="/solution/', $written[6919] );
-			$this->assertSame( 35, substr_count( $written[17], '<rect x=' ) );
+		foreach ( array( $written[17], $written[6919] ) as $partial ) {
+			// The photo cards replace the old roof illustration. Woo adds the brand cards.
+			$this->assertSame( 70, substr_count( $partial, 'class="tv-mega-thumb"' ) );
+			$this->assertSame( 2, substr_count( $partial, '[linker_brand_links ' ) );
+			$this->assertSame( 1, substr_count( $partial, 'id="tv-site-search"' ) );
+		}
 	}
 
 		/**

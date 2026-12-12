@@ -32,17 +32,9 @@ HEADER_PARTIALS = {
     / "plugins/linker-commerce/content/livecanvas/partials/de/header.html",
 }
 
-# Keep the original seven desktop and five drawer photos, resolving through
-# their own src. The full-site loading repair makes both sets native lazy;
-# the visible brand logo remains eager. See navigation-image-loading/spec.md
-# under docs/acceptance/2026-10-22/full-site for the measured request evidence.
-LAZY_CLASSES = (
-    "tv-mega-featured-img",
-    "tv-mega-link-thumb",
-    "tv-app-mega-stack-thumb",
-)
-DESKTOP_IMAGES = 7
-RAIL_IMAGES = 5
+# Four additional brand cards are rendered per surface by the Woo shortcode.
+# The HTML exports alone own the 35 remaining business links, including footers.
+STATIC_CARDS = 35
 
 # (Original, previously published, current) descriptions, desktop then mobile.
 ROOF_COPY = {
@@ -296,17 +288,37 @@ def test_a_re_run_keeps_both_closed_menu_photo_sets_native_lazy(step_key: str) -
     tags = image_tags(html)
     lazy = [tag for tag in tags if 'loading="lazy"' in tag]
     eager = [tag for tag in tags if 'loading="eager"' in tag]
-    desktop = [
-        tag for tag in tags if any(f'class="{name}"' in tag for name in LAZY_CLASSES)
-    ]
-    rails = re.findall(
-        r'<a[^>]*class="tv-mobile-rail-card"[^>]*>(<img\b[^>]*>)', html, re.S
-    )
+    desktop, drawer = html.split('id="tv-mobile-panel"', 1)
+    for surface in (desktop, drawer):
+        photos = [tag for tag in image_tags(surface) if "tv-mega-thumb" in tag]
+        assert len(photos) == STATIC_CARDS
+        assert all(tag in lazy for tag in photos)
+        assert all('decoding="async"' in tag for tag in photos)
+        assert all('width="' in tag and 'height="' in tag for tag in photos)
+        assert surface.count("[linker_brand_links ") == 1
 
     assert all('src="' in tag for tag in tags)
-    assert len(desktop) == DESKTOP_IMAGES
-    assert len(rails) == RAIL_IMAGES
-    assert len(lazy) == DESKTOP_IMAGES + RAIL_IMAGES
-    assert set(lazy) == set(desktop) | set(rails)
+    assert len(lazy) == 2 * STATIC_CARDS
     assert len(tags) == len(lazy) + len(eager)
     assert len(eager) == 1 and "tv-brand-logo" in eager[0]
+
+
+@pytest.mark.parametrize("fault", ["", "en", "de", "missing-mirror", "wrong-owner"])
+def test_header_only_readback_compares_exports_and_the_original_mirror(
+    fault: str,
+) -> None:
+    """Release verification needs neither a site-wide import nor any other template."""
+    en = HEADER_PARTIALS["header-en"].read_text()
+    de = HEADER_PARTIALS["header-de"].read_text()
+
+    class HeaderReader:
+        def eval_php(self, source: str, payload: object) -> dict[str, object]:
+            assert source == chrome.HEADER_READ_PHP
+            return {
+                "en": "old" if fault == "en" else en,
+                "de": "old" if fault == "de" else de,
+                "mirror": [] if fault == "missing-mirror" else [de],
+                "twin_mirror": [de] if fault == "wrong-owner" else [],
+            }
+
+    assert chrome.verify_header_pair(HeaderReader()) == (1 if fault else 0)

@@ -73,6 +73,54 @@ test( 'Home and End move to the first and last menu links', () => {
 	assert.equal( window.document.activeElement, first );
 } );
 
+test( 'grouped menus follow the visible cards, then the overview, on pointer and keyboard', () => {
+	const dom = new JSDOM( `<header id="tv-header-v2"><div class="tv-nav-item">
+		<button class="tv-nav-link" aria-expanded="false">Products</button>
+		<div class="tv-mega-menu">
+			<div class="tv-mega-footer"><a href="/products/">All products</a></div>
+			<div role="tablist">
+				<button data-mega-subtab="storage" aria-controls="a" aria-selected="true">Storage</button>
+				<button data-mega-subtab="brands" aria-controls="b" aria-selected="false">Brands</button>
+			</div>
+			<div id="a" role="tabpanel"><a href="/storage/">Storage</a></div>
+			<div id="b" role="tabpanel" hidden><a href="/brand/">Brand</a></div>
+		</div>
+	</div></header>`, { url: 'https://linker.test/', runScripts: 'outside-only' } );
+	const { window } = dom;
+	try {
+		const doc = window.document;
+		window.eval( source );
+		const primary = doc.querySelector( '.tv-nav-link' );
+		const [ storage, brands ] = doc.querySelectorAll( '[data-mega-subtab]' );
+		const key = name => doc.activeElement.dispatchEvent( new window.KeyboardEvent( 'keydown', { key: name, bubbles: true, cancelable: true } ) );
+		primary.focus();
+		key( 'ArrowDown' );
+		assert.equal( doc.activeElement.pathname, '/storage/' );
+		key( 'ArrowRight' );
+		assert.equal( doc.activeElement, brands );
+		assert.equal( brands.getAttribute( 'aria-selected' ), 'true' );
+		assert.equal( storage.tabIndex, -1 );
+		assert.equal( doc.querySelector( '#a' ).hidden, true );
+		assert.equal( doc.querySelector( '#b' ).hidden, false );
+		key( 'ArrowDown' );
+		assert.equal( doc.activeElement.pathname, '/brand/' );
+		key( 'ArrowDown' );
+		assert.equal( doc.activeElement.pathname, '/products/' );
+		key( 'ArrowDown' );
+		assert.equal( doc.activeElement.pathname, '/brand/' );
+		key( 'ArrowLeft' );
+		assert.equal( doc.activeElement, storage );
+		brands.click();
+		assert.equal( doc.querySelector( '#a' ).hidden, true );
+		storage.dispatchEvent( new window.Event( 'pointerenter' ) );
+		assert.equal( doc.querySelector( '#a' ).hidden, false );
+		assert.equal( doc.querySelector( '#b' ).hidden, true );
+		key( 'Escape' );
+		assert.equal( doc.activeElement, primary );
+		assert.equal( primary.getAttribute( 'aria-expanded' ), 'false' );
+	} finally { window.close(); }
+} );
+
 test( 'an account menu served without hidden is closed on load', () => {
 	const dom = new JSDOM( `<!doctype html><html lang="en"><body>
 		<header id="tv-header-v2">
@@ -193,6 +241,54 @@ test( 'an early desktop opening stays usable even when the full row fits', () =>
 	window.close();
 } );
 
+test( 'an open drawer tracks a late, resized or dismissed cookie notice without changing it', async () => {
+	const { window } = new JSDOM( `<header id="tv-header-v2" class="tv-header-two-tier">
+		<details class="tv-mobile-navigation"><summary id="tv-mobile-toggle">Menu</summary>
+			<div id="tv-mobile-panel"></div></details></header>`, { runScripts: 'outside-only', pretendToBeVisual: true } );
+	try {
+		const doc = window.document;
+		const header = doc.querySelector( 'header' );
+		const toggle = doc.querySelector( 'summary' );
+		const settle = () => new Promise( resolve => window.setTimeout( resolve, 0 ) );
+		const limit = () => header.style.getPropertyValue( '--tv-menu-bottom' );
+		let resize;
+		let reads = 0;
+		let top = 587.8;
+		window.ResizeObserver = class {
+			constructor( cb ) { resize = cb; }
+			observe() {}
+			disconnect() {}
+		};
+		window.eval( source );
+		toggle.click();
+		await settle();
+		const banner = doc.createElement( 'div' );
+		banner.className = 'cky-consent-container';
+		banner.getBoundingClientRect = () => { reads++; return { top, height: 210 }; };
+		doc.body.append( banner );
+		await settle();
+		assert.equal( limit(), '579px' );
+		top = 241;
+		resize();
+		assert.equal( limit(), '233px' );
+		assert.equal( banner.className, 'cky-consent-container' );
+		banner.classList.add( 'cky-hide' );
+		await settle();
+		assert.equal( limit(), '' );
+		banner.classList.remove( 'cky-hide' );
+		await settle();
+		assert.equal( limit(), '233px' );
+		toggle.click();
+		await settle();
+		assert.equal( limit(), '' );
+		const before = reads;
+		window.dispatchEvent( new window.Event( 'resize' ) );
+		banner.style.bottom = '16px';
+		await settle();
+		assert.equal( reads, before );
+	} finally { window.close(); }
+} );
+
 test( 'closing an early desktop opening restores the full row and keyboard focus', async () => {
 	const { window, toggle, details, header, primary } = wideEarlyPage();
 	assert.equal( details.open, true );
@@ -216,10 +312,86 @@ test( 'unfolding after an outside focus change does not take that focus', async 
 	window.close();
 } );
 
+test( 'the two-tier header measures the main row separately and exposes the full sticky height', async () => {
+	const { window } = new JSDOM( `<style>
+		.tv-nav-frame, .tv-container { column-gap: 10px; padding: 0; }
+		.tv-mobile-navigation { display: none; }
+	</style><header id="lc-header"><section id="tv-header-v2" class="tv-header-two-tier">
+		<div class="tv-topbar"><div class="tv-container">
+			<div data-width="300"></div><div class="tv-desktop-actions" data-width="830"></div>
+		</div></div>
+		<nav class="tv-nav-frame"><div data-width="90"></div><div class="tv-desktop-nav" data-width="715"></div>
+			<div class="tv-primary-ctas" data-width="280"></div><div class="tv-mobile-navigation" data-width="44"></div>
+		</nav>
+	</section></header>`, { runScripts: 'outside-only', pretendToBeVisual: true } );
+	try {
+		const doc = window.document;
+		const header = doc.querySelector( 'section' );
+		let height = 120;
+		Object.defineProperty( doc.querySelector( '#lc-header' ), 'offsetHeight', { get: () => height } );
+		window.HTMLElement.prototype.getBoundingClientRect = function () { return { width: Number( this.dataset.width ) }; };
+		for ( const row of doc.querySelectorAll( '.tv-nav-frame,.tv-container' ) ) {
+			Object.defineProperty( row, 'clientWidth', { value: 1200 } );
+		}
+		window.matchMedia = () => ( { matches: true } );
+		window.ResizeObserver = class { observe() {} };
+		Object.defineProperty( doc, 'fonts', { value: { ready: Promise.resolve() } } );
+		window.eval( source );
+		assert.equal( header.dataset.tvActionsCompact, 'false' );
+		assert.equal( doc.documentElement.style.getPropertyValue( '--lk-header-h' ), '120px' );
+		height = 64;
+		window.matchMedia = () => ( { matches: false } );
+		window.dispatchEvent( new window.Event( 'resize' ) );
+		await new Promise( resolve => window.requestAnimationFrame( () => window.requestAnimationFrame( resolve ) ) );
+		assert.equal( doc.documentElement.style.getPropertyValue( '--lk-header-h' ), '64px' );
+	} finally { window.close(); }
+} );
+
+test( 'both search shortcuts use the same named dialog and recover focus on close', () => {
+	const dom = new JSDOM( `<header id="tv-header-v2">
+		<div class="tv-topbar"><a href="#search-box" data-tv-header-search>Search</a></div>
+		<div class="tv-mobile-actions"><a href="#search-box" data-tv-header-search>Search</a></div>
+		<dialog id="tv-site-search" aria-labelledby="tv-search-title">
+			<p id="tv-search-title">Search the site</p><button data-tv-search-close>Close</button>
+			<form><input type="search" name="s"></form><ul class="tv-search-matches" hidden></ul><p role="status"></p>
+		</dialog>
+	</header>`, { url: 'https://example.test/', runScripts: 'outside-only' } );
+	const { window } = dom;
+	try {
+		const doc = window.document;
+		const dialog = doc.querySelector( 'dialog' );
+		dialog.showModal = () => { dialog.open = true; };
+		dialog.close = () => { dialog.open = false; dialog.dispatchEvent( new window.Event( 'close' ) ); };
+		window.eval( source );
+		for ( const trigger of doc.querySelectorAll( '[data-tv-header-search]' ) ) {
+			assert.equal( trigger.getAttribute( 'aria-label' ), 'Search the site' );
+			assert.equal( trigger.getAttribute( 'aria-controls' ), dialog.id );
+			assert.equal( trigger.getAttribute( 'aria-haspopup' ), 'dialog' );
+			trigger.click();
+			assert.equal( dialog.open, true );
+			assert.equal( doc.activeElement, doc.querySelector( 'input' ) );
+			doc.querySelector( '[data-tv-search-close]' ).click();
+			assert.equal( dialog.open, false );
+			assert.equal( doc.activeElement, trigger );
+		}
+		// JSDOM does not lay out breakpoints. Give only the current shortcut
+		// a layout box when the viewport changes while search is open.
+		const triggers = [ ...doc.querySelectorAll( '[data-tv-header-search]' ) ];
+		let visible = triggers[ 0 ];
+		for ( const link of triggers ) link.getClientRects = () => link === visible ? [ {} ] : [];
+		for ( const next of [ triggers[ 1 ], triggers[ 0 ] ] ) {
+			visible.click();
+			visible = next;
+			dialog.close();
+			assert.equal( doc.activeElement, next );
+		}
+	} finally { window.close(); }
+} );
+
 test( 'site search shows linked model suggestions and preserves native search submission', async () => {
 	const dom = new JSDOM( `<html lang="de"><body><header id="tv-header-v2">
 		<a href="/de/produkte/#search-box" data-tv-header-search data-search-min="2" data-search-url="/wp-json/linker/v1/catalog-search">Suche</a>
-		<dialog id="tv-site-search"><h2>Website durchsuchen</h2><button data-tv-search-close></button><form action="/de/"><input type="search" name="s"></form>
+		<dialog id="tv-site-search"><p id="tv-search-title">Website durchsuchen</p><button data-tv-search-close></button><form action="/de/"><input type="search" name="s"></form>
 		<ul class="tv-search-matches" hidden></ul><p role="status"></p></dialog></header></body></html>`,
 		{ url: 'https://example.test/de/', runScripts: 'outside-only' } );
 	try {
@@ -330,6 +502,255 @@ test( 'a Genie-only guest carries the draft into a fresh cached header, then cle
 		assert.equal( badge(), '2' );
 		await settle();
 		assert.equal( badge(), '2' );
+	} finally { window.close(); }
+} );
+
+function draftPage( referrer, badge = '' ) {
+	const link = `<a class="tv-header-cart-link" data-cart-count-url="/wp-json/wc/store/v1/cart" data-draft-count-url="/store/wp-json/linker/v1/draft-count"><span class="tv-header-utility-label">Lösungsentwurf</span>${ badge }</a>`;
+	const { window } = new JSDOM( `<header id="tv-header-v2">${ link }${ link }</header>`, {
+		url: 'https://linker.test/de/kontakt/', referrer, runScripts: 'outside-only', pretendToBeVisual: true,
+	} );
+	const links = Array.from( window.document.querySelectorAll( 'a' ) );
+	return {
+		window,
+		badges: () => links.map( node => node.querySelector( '.tv-b2b-acct-count' )?.textContent ),
+		labels: () => links.map( node => node.getAttribute( 'aria-label' ) ),
+		resume: () => {
+			window.dispatchEvent( new window.PageTransitionEvent( 'pageshow', { persisted: true } ) );
+			window.document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+		},
+	};
+}
+
+const settleDraft = () => new Promise( resolve => setTimeout( resolve, 0 ) );
+
+test( 'another tab’s Genie changes refresh both badges once on return without sending counts or writing storage', async () => {
+	const receiver = draftPage( 'https://linker.test/' );
+	const sender = draftPage();
+	const channels = new Set();
+	const messages = [];
+	const requests = [];
+	let count = 1;
+	class Channel {
+		constructor( name ) { this.name = name; channels.add( this ); }
+		postMessage( data ) {
+			messages.push( data );
+			for ( const peer of channels ) {
+				if ( peer !== this && peer.name === this.name ) peer.onmessage( { data } );
+			}
+		}
+		close() { channels.delete( this ); }
+	}
+	const visible = show => {
+		const { window } = receiver;
+		Object.defineProperty( window.document, 'hidden', { configurable: true, value: ! show } );
+		window.document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+	};
+	const change = event => sender.window.document.body.dispatchEvent( new sender.window.CustomEvent( event, { bubbles: true } ) );
+	try {
+		for ( const { window } of [ receiver, sender ] ) {
+			window.BroadcastChannel = Channel;
+			window.fetch = async url => {
+				if ( window === receiver.window ) requests.push( url.pathname );
+				return { ok: true, json: async () => ( { items_count: count } ) };
+			};
+			window.eval( source );
+		}
+		await settleDraft();
+		visible( false );
+		visible( true );
+		assert.equal( requests.length, 1 );
+		visible( false );
+		count = 2;
+		change( 'wc-blocks_added_to_cart' );
+		count = 3;
+		change( 'wc-blocks_added_to_cart' );
+		await settleDraft();
+		assert.equal( requests.length, 1 );
+		visible( true );
+		visible( true );
+		await settleDraft();
+		assert.deepEqual( receiver.badges(), [ '3', '3' ] );
+		count = 0;
+		change( 'wc-blocks_removed_from_cart' );
+		await settleDraft();
+		assert.deepEqual( receiver.badges(), [ undefined, undefined ] );
+		assert.deepEqual( messages, [ null, null, null ] );
+		assert.deepEqual( requests, [ '/store/wp-json/linker/v1/draft-count', '/wp-json/wc/store/v1/cart', '/wp-json/wc/store/v1/cart' ] );
+		assert.equal( receiver.window.sessionStorage.length + sender.window.sessionStorage.length, 0 );
+		receiver.window.dispatchEvent( new receiver.window.PageTransitionEvent( 'pagehide', { persisted: true } ) );
+		assert.equal( channels.size, 1 );
+		receiver.resume();
+		await settleDraft();
+		assert.equal( channels.size, 2 );
+	} finally { receiver.window.close(); sender.window.close(); }
+} );
+
+test( 'a rendered quantity, Woo cookie or consented signal uses the regular cart refresh on navigation', async () => {
+	for ( const signal of [ 'badge', 'cookie', 'marker' ] ) {
+		const { window, badges, resume } = draftPage( 'https://linker.test/', signal === 'badge' ? '<span class="tv-b2b-acct-count">3</span>' : '' );
+		if ( signal === 'cookie' ) window.document.cookie = 'woocommerce_cart_hash=active; path=/';
+		if ( signal === 'marker' ) {
+			window.linkerFunctionalConsent = () => true;
+			window.sessionStorage.setItem( 'linker-draft-active', '1' );
+		}
+		const calls = [];
+		window.fetch = async url => {
+			calls.push( url.pathname );
+			return { ok: true, json: async () => ( { items_count: 2 } ) };
+		};
+		try {
+			window.eval( source );
+			await settleDraft();
+			resume();
+			assert.deepEqual( calls, [ '/wp-json/wc/store/v1/cart' ], signal );
+			assert.deepEqual( badges(), [ '2', '2' ] );
+		} finally { window.close(); }
+	}
+} );
+
+test( 'only one private lookup per restored visit, even when Woo signals appear and disappear', async () => {
+	const { window, resume } = draftPage( 'https://linker.test/' );
+	const calls = [];
+	window.fetch = async url => {
+		calls.push( url.pathname );
+		return { ok: true, json: async () => ( { items_count: 0 } ) };
+	};
+	try {
+		window.eval( source );
+		await settleDraft();
+		window.document.cookie = 'woocommerce_cart_hash=new; path=/';
+		resume();
+		await settleDraft();
+		window.document.cookie = 'woocommerce_cart_hash=; path=/; max-age=0';
+		resume();
+		await settleDraft();
+		window.dispatchEvent( new window.PageTransitionEvent( 'pagehide', { persisted: true } ) );
+		resume();
+		await settleDraft();
+		resume();
+		assert.deepEqual( calls, [
+			'/store/wp-json/linker/v1/draft-count', '/wp-json/wc/store/v1/cart',
+			'/wp-json/wc/store/v1/cart', '/store/wp-json/linker/v1/draft-count',
+		] );
+	} finally { window.close(); }
+} );
+
+test( 'a same-origin visit after Genie recovers both draft badges once without touching unconsented storage', async () => {
+	const { window, badges, labels, resume } = draftPage( 'https://linker.test/de/' );
+	const calls = [];
+	let storageAccesses = 0;
+	Object.defineProperty( window, 'sessionStorage', { get() { storageAccesses++; throw new Error( 'No consent' ); } } );
+	window.linkerFunctionalConsent = () => false;
+	window.fetch = async ( url, options ) => {
+		calls.push( [ url.pathname, options.credentials, options.cache ] );
+		return { ok: true, json: async () => ( { items_count: 2 } ) };
+	};
+	try {
+		window.eval( source );
+		resume();
+		await settleDraft();
+		resume();
+		assert.deepEqual( calls, [ [ '/store/wp-json/linker/v1/draft-count', 'same-origin', 'no-store' ] ] );
+		assert.deepEqual( badges(), [ '2', '2' ] );
+		assert.deepEqual( labels(), [ 'Lösungsentwurf (2)', 'Lösungsentwurf (2)' ] );
+		assert.equal( storageAccesses, 0 );
+	} finally { window.close(); }
+} );
+
+test( 'an external arrival without a draft signal makes no automatic request', async () => {
+	const { window } = draftPage( 'https://linker.test.example.org/products/' );
+	let calls = 0;
+	window.fetch = async () => { calls++; };
+	try {
+		window.eval( source );
+		window.document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+		await settleDraft();
+		assert.equal( calls, 0 );
+	} finally { window.close(); }
+} );
+
+test( 'an unverified count hides both old numbers without treating the draft as empty or retrying', async () => {
+	for ( const result of [ null, -1, 1.5, '2', undefined ] ) {
+		const { window, badges, labels, resume } = draftPage( 'https://linker.test/', '<span class="tv-b2b-acct-count">3</span>' );
+		window.linkerFunctionalConsent = () => true;
+		window.sessionStorage.setItem( 'linker-draft-active', '1' );
+		let calls = 0;
+		window.fetch = async () => {
+			calls++;
+			return { ok: result !== undefined, status: 503, json: async () => ( { items_count: result } ) };
+		};
+		try {
+			window.eval( source );
+			await settleDraft();
+			resume();
+			assert.deepEqual( badges(), [ undefined, undefined ] );
+			assert.deepEqual( labels(), [ 'Lösungsentwurf', 'Lösungsentwurf' ] );
+			assert.equal( window.sessionStorage.getItem( 'linker-draft-active' ), '1' );
+			assert.equal( calls, 1 );
+		} finally { window.close(); }
+	}
+} );
+
+test( 'a timed out read drops stale badges and ignores a late response', async () => {
+	const { window, badges, resume } = draftPage( 'https://linker.test/', '<span class="tv-b2b-acct-count">4</span>' );
+	const pending = Promise.withResolvers();
+	let expire;
+	let calls = 0;
+	window.setTimeout = ( callback, delay ) => {
+		if ( delay > 0 ) expire = callback;
+	};
+	window.fetch = () => { calls++; return pending.promise; };
+	try {
+		window.eval( source );
+		assert.equal( typeof expire, 'function' );
+		expire();
+		resume();
+		pending.resolve( { ok: true, json: async () => ( { items_count: 7 } ) } );
+		await settleDraft();
+		assert.deepEqual( badges(), [ undefined, undefined ] );
+		assert.equal( calls, 1 );
+	} finally { window.close(); }
+} );
+
+test( 'returning to a previously empty page after adding through Genie checks the restored visit once', async () => {
+	const { window, badges, resume } = draftPage();
+	let calls = 0;
+	window.fetch = async () => { calls++; return { ok: true, json: async () => ( { items_count: 2 } ) }; };
+	try {
+		window.eval( source );
+		assert.equal( calls, 0 );
+		window.dispatchEvent( new window.PageTransitionEvent( 'pagehide', { persisted: true } ) );
+		resume();
+		await settleDraft();
+		resume();
+		assert.deepEqual( badges(), [ '2', '2' ] );
+		assert.equal( calls, 1 );
+	} finally { window.close(); }
+} );
+
+test( 'a removal supersedes pending adds and navigation reads even if their responses arrive last', async () => {
+	const { window, badges, labels, resume } = draftPage( 'https://linker.test/' );
+	const calls = [];
+	window.fetch = () => {
+		const pending = Promise.withResolvers();
+		calls.push( items_count => pending.resolve( { ok: true, json: async () => ( { items_count } ) } ) );
+		return pending.promise;
+	};
+	try {
+		window.eval( source );
+		for ( const event of [ 'wc-blocks_added_to_cart', 'wc-blocks_removed_from_cart' ] ) {
+			window.document.body.dispatchEvent( new window.CustomEvent( event, { bubbles: true } ) );
+		}
+		resume();
+		assert.equal( calls.length, 3 );
+		calls[ 2 ]( 0 );
+		await settleDraft();
+		calls[ 1 ]( 4 );
+		calls[ 0 ]( 2 );
+		await settleDraft();
+		assert.deepEqual( badges(), [ undefined, undefined ] );
+		assert.deepEqual( labels(), [ 'Lösungsentwurf', 'Lösungsentwurf' ] );
 	} finally { window.close(); }
 } );
 
