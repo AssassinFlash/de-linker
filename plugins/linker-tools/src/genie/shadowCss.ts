@@ -140,7 +140,7 @@ button:disabled, [aria-disabled="true"] { opacity: .55; cursor: default; }
 .g-pcard-acts { margin-top:auto; padding-top:6px; }
 .g-comp-in { resize:none; line-height: 20px; padding: 5px 0; field-sizing:content; max-height:105px; }
 .g-handoff-in { min-width:0; }
-.g-foot, .g-head { flex-shrink:0; }
+.g-foot, .g-head, .g-ctx-bar { flex-shrink:0; }
 .g-legal { justify-content:center; text-align:center; gap:3px 14px; align-items:center; position:relative; }
 .g-help { color:#065f46; font-weight:700; }
 .g-help summary { cursor:pointer; padding:3px 8px; font-size:11.5px; }

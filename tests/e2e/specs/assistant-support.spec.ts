@@ -6,6 +6,49 @@ import { matrix, expectNoStorage, homeAsk } from '../lib/genieMock';
 
 for (const { lang, tag, viewport, home, workspace } of matrix) {
 	test(
+		tag + ' the visible catalogue action sends the typed question once',
+		async ({ page }) => {
+			const base = instance().url;
+			const question =
+				lang === 'de'
+					? 'Wie hoch sind die Versandkosten?'
+					: 'What is the shipping cost?';
+			await page.setViewportSize(viewport);
+			await page.goto(
+				base + (lang === 'de' ? '/de/produkte/' : '/products/'),
+				{ waitUntil: 'domcontentloaded' }
+			);
+			const decline = page
+				.locator('[data-cky-tag="reject-button"]')
+				.first();
+			if (await decline.isVisible()) await decline.click();
+			const search = page.locator('#search-box');
+			const trigger = page.locator('[data-linker-ask-genie]:visible');
+			await search.fill('CHS2-50K-T6-X');
+			await expect(trigger).toHaveCount(0);
+			await search.fill(question);
+			await expect(trigger).toHaveCount(1);
+			await search.clear();
+			await expect(trigger).toHaveCount(0);
+			await search.fill(question);
+			const asks: string[] = [];
+			page.on('request', (r) => {
+				if (
+					r.method() === 'POST' &&
+					r.url() === base + '/wp-json/linker/v1/genie/chat'
+				)
+					asks.push(r.postDataJSON().messages.at(-1).parts[0].text);
+			});
+			await trigger.click();
+			await expect(page.locator('.g-turn-ai').last()).toContainText(
+				'sales@de-linker.com',
+				{ timeout: 55000 }
+			);
+			expect(asks).toEqual([question]);
+			await expectNoStorage(page);
+		}
+	);
+	test(
 		tag +
 			' SAJ comparison keeps its source pages and product cards through a reload',
 		async ({ page }) => {
@@ -53,6 +96,13 @@ for (const { lang, tag, viewport, home, workspace } of matrix) {
 			expect(output).toContain('compare_ci_products');
 			expect(output).toContain('check_compatibility_and_docs');
 			expect(output).toContain('data: [DONE]');
+			const contextBar = page.locator('.g-shell--dock .g-ctx-bar');
+			await expect(contextBar).toBeVisible();
+			expect(
+				await contextBar.evaluate(
+					(el) => el.clientHeight >= el.scrollHeight - 1
+				)
+			).toBe(true);
 			const restored = async () => {
 				await expect(page.locator('.g-cmp-tbl').first()).toBeVisible();
 				await expect(cards).toHaveCount(3);
