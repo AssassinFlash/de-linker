@@ -1,6 +1,6 @@
 <?php
 /**
- * Native Store API and existing draft sessions follow canonical publication.
+ * Native WordPress and WooCommerce reads follow canonical publication.
  *
  * @package Linker\Commerce
  */
@@ -29,6 +29,8 @@ final class Visibility {
 	public function register(): void {
 		add_filter( 'rest_request_before_callbacks', array( $this, 'enter' ), 1, 3 );
 		add_filter( 'rest_request_after_callbacks', array( $this, 'leave' ), 1, 3 );
+		add_filter( 'rest_product_query', array( $this, 'mark_public_read' ), 100 );
+		add_filter( 'rest_post_search_query', array( $this, 'mark_public_read' ), 100 );
 		add_action( 'pre_get_posts', array( $this, 'query' ), 100 );
 		add_action( 'template_redirect', array( $this, 'single_product' ), 0 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'prune' ), 1 );
@@ -39,7 +41,7 @@ final class Visibility {
 	}
 
 	/**
-	 * Enter public Store API product reads, including a stale direct ID.
+	 * Single-item reads bypass WP_Query in the WordPress REST controller.
 	 *
 	 * @param mixed               $response Earlier callback response.
 	 * @param array<string,mixed> $handler Handler.
@@ -48,7 +50,15 @@ final class Visibility {
 	 * @return mixed
 	 */
 	public function enter( mixed $response, array $handler, WP_REST_Request $request ): mixed {
-		$this->store_products = in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) && 1 === preg_match( '#^/wc/store/v[0-9]+/products(?:/[^/]+)?$#D', $request->get_route() );
+		$read                 = in_array( $request->get_method(), array( 'GET', 'HEAD' ), true );
+		$this->store_products = $read && 1 === preg_match( '#^/wc/store/v[0-9]+/products(?:/[^/]+)?$#D', $request->get_route() );
+		if ( $read && preg_match( '#^/wp/v2/product/[0-9]+/?$#iD', $request->get_route() ) ) {
+			// Read the same resolved ID as WP_REST_Posts_Controller, including query parameters.
+			$id = (int) $request->get_param( 'id' );
+			if ( ! current_user_can( 'edit_post', $id ) && ! self::sales_product( $id ) ) {
+				return new WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.' ), array( 'status' => 404 ) ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- Reuse the core REST translation.
+			}
+		}
 		if ( $this->store_products && preg_match( '#/products/([0-9]+)$#D', $request->get_route(), $matches ) && ! self::sales_product( (int) $matches[1] ) ) {
 			return new WP_Error( 'woocommerce_rest_product_invalid_id', 'Invalid product ID.', array( 'status' => 404 ) );
 		}
@@ -77,13 +87,27 @@ final class Visibility {
 	}
 
 	/**
+	 * Mark only the REST controller's product query, never unrelated lookups in the same request.
+	 *
+	 * @param array<string,mixed> $args WordPress query arguments.
+	 * @return array<string,mixed>
+	 */
+	public function mark_public_read( array $args ): array {
+		// phpcs:ignore WordPress.WP.Capabilities.Unknown -- WooCommerce registers edit_products for its product post type.
+		if ( in_array( 'product', (array) ( $args['post_type'] ?? array() ), true ) && ! current_user_can( 'edit_products' ) ) {
+			$args['linker_public_product_read'] = true;
+		}
+		return $args;
+	}
+
+	/**
 	 * Constrain collection pagination/counts before the native query runs.
 	 *
 	 * @param WP_Query $query Native query.
 	 */
 	public function query( WP_Query $query ): void {
 		$front = ! is_admin() && ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) && ( ! defined( 'WP_CLI' ) || ! WP_CLI );
-		if ( ( ! $this->store_products && ! $front ) || $query->get( 'linker_publication_internal' ) || ! in_array( 'product', (array) $query->get( 'post_type' ), true ) || ( $query->is_preview() && current_user_can( 'manage_woocommerce' ) ) ) {
+		if ( ( ! $this->store_products && ! $front && ! $query->get( 'linker_public_product_read' ) ) || $query->get( 'linker_publication_internal' ) || ! in_array( 'product', (array) $query->get( 'post_type' ), true ) || ( $query->is_preview() && current_user_can( 'manage_woocommerce' ) ) ) {
 			return;
 		}
 		$mixed   = array() !== array_diff( (array) $query->get( 'post_type' ), array( 'product' ) );
@@ -119,6 +143,12 @@ final class Visibility {
 		}
 		if ( is_array( $include ) && array() !== $include ) {
 			$allowed = array_values( array_intersect( $include, $allowed ) );
+		} else {
+			// Introducing post__in would otherwise override the caller's exclusions.
+			$exclude = $query->get( 'post__not_in' );
+			if ( is_array( $exclude ) && $exclude ) {
+				$allowed = array_values( array_diff( $allowed, array_map( 'absint', $exclude ) ) );
+			}
 		}
 		$query->set( 'post__in', array() === $allowed ? array( 0 ) : $allowed );
 	}
