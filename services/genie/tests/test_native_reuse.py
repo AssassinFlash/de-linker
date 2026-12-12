@@ -1,0 +1,352 @@
+"""A paired release can reuse verified native data but never its old authority."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from contextlib import closing
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from index import build, native_reuse
+
+
+def test_parser_profile_covers_native_code_and_locked_dependencies(
+    tmp_path: Path,
+) -> None:
+    from shutil import copyfile
+
+    root = Path(__file__).resolve().parents[1]
+    baseline = native_reuse.parser_profile(root)
+    for name in [*native_reuse.PARSER_FILES, "uv.lock"]:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        copyfile(root / name, tmp_path / name)
+    lock = tmp_path / "uv.lock"
+    lock.write_text(
+        lock.read_text().replace(
+            'name = "docling"\nversion = "2.136.0"',
+            'name = "docling"\nversion = "2.136.1"',
+        )
+    )
+    assert native_reuse.parser_profile(tmp_path) != baseline
+    copyfile(root / "uv.lock", lock)
+    (tmp_path / "index/parse.py").write_text("changed")
+    assert native_reuse.parser_profile(tmp_path) != baseline
+
+
+def test_reuse_only_accepts_a_newer_lease_for_the_original_content() -> None:
+    native = native_reuse.NativeCorpus(
+        "https://site.test", "s", "m", 42, build.Chunked([], [], [], [], set(), 0.0), {}
+    )
+    for field, wrong in [
+        ("epoch", 42),
+        ("model_identity_revision", "other"),
+        ("source_revision", "other"),
+    ]:
+        lease = {
+            "epoch": 43,
+            "source_revision": "s",
+            "model_identity_revision": "m",
+            field: wrong,
+        }
+        with pytest.raises(RuntimeError):
+            native.authorize(
+                "https://site.test",
+                {"source_revision": "s", "model_identity_revision": "m"},
+                lease,
+            )
+
+
+def archived(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, dict[str, Any], dict[str, Any], dict[str, Any]]:
+    from test_publication import manifest
+
+    from index import corpus, parse, store
+    from index.chunking import Chunk
+    from linker_genie.embedding import GeminiEmbedder, pack, sha256_of
+    from linker_genie.preparation import RUNTIME_SERVING_REVISION
+    from linker_genie.retrieval import DocumentIndex
+
+    data = manifest()
+    pdf = b"fixture"
+    sha = hashlib.sha256(pdf).hexdigest()
+    data["documents"][0]["blob_sha256"] = sha
+    base = tmp_path / "builds" / "original"
+    docs = base / "corpus"
+    path = base / "index.sqlite"
+    (tmp_path / f"{sha}.pdf").write_bytes(pdf)
+    (tmp_path / sha).mkdir()
+    stamp = parse.ParseStatus(
+        sha,
+        "docling 2.136.0",
+        "success",
+        1,
+        parser_revision=native_reuse.PARSER_REVISION,
+    )
+    (tmp_path / sha / "status.json").write_text(json.dumps(asdict(stamp)))
+    row = corpus.DocumentRow(
+        sha,
+        ("https://site.test/shared.pdf",),
+        "Shared",
+        "Gemeinsam",
+        (),
+        ("MODEL-1", "MODEL-2"),
+        "datasheet",
+        "en",
+        1,
+        "indexed",
+    )
+    text = "MODEL-1 stores nominal energy"
+    chunk = Chunk("A", sha, 1, "", "text", "", text, "en", 10)
+    # A stale proof from the input generation must never grant a passage.
+    meta = corpus.Meta(
+        "original",
+        GeminiEmbedder.model,
+        3072,
+        "docling 2.136.0",
+        512,
+        embedding=GeminiEmbedder.fingerprint,
+        publication={"manifest": data, "chunk_products": {}, "chunk_scopes": {}},
+        serving_revision=RUNTIME_SERVING_REVISION,
+        recipe_revision="old",
+        model_identity_revision=data["model_identity_revision"],
+        activation_epoch=42,
+    )
+    corpus.write(
+        docs,
+        meta,
+        [row],
+        [(1, "MODEL-1"), (2, "MODEL-2")],
+        [chunk],
+        [pack([1.0] + [0.0] * 3071)],
+    )
+    store.export(docs, path)
+    with closing(DocumentIndex(path, encoder=None)) as idx:
+        loaded = idx.loaded()
+    checksum = sha256_of(path)
+    original = {
+        "source": "https://site.test",
+        "version": base.name,
+        "file": {"name": path.name, "sha256": checksum, "bytes": path.stat().st_size},
+        "parser": meta.parser,
+        "activation_epoch": 42,
+        "permission_coverage": {"total_chunks": 1, "projected_chunks": 0},
+        "chunks": 1,
+        **{
+            k: loaded[k]
+            for k in (
+                "source_revision",
+                "model_identity_revision",
+                "recipe_revision",
+                "serving_revision",
+            )
+        },
+    }
+    (base / "manifest.json").write_text(json.dumps(original))
+    (base / "coverage.json").write_text(
+        json.dumps([asdict(build.Coverage(sha, row.urls[0], "indexed", 1, 1, 1, {}))])
+    )
+    monkeypatch.setattr(
+        native_reuse,
+        "CORPUS_SEAL",
+        native_reuse.digest(
+            {name: sha256_of(base / name) for name in native_reuse.CORPUS_FILES}
+        ),
+    )
+    remote = {
+        "current": base.name,
+        "index_version": base.name,
+        "sha256": checksum,
+        "sha256_ok": True,
+        "activation": {
+            **loaded,
+            "epoch": 42,
+            "sha256": checksum,
+            "consumer": "knowledge",
+        },
+    }
+    return path, loaded, remote, data
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "checksum",
+        "epoch",
+        "parser",
+        "origin",
+        "intermediate",
+        "manifest",
+        "active",
+        "pdf",
+    ],
+)
+def test_reuse_refuses_unverified_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    path, loaded, remote, _ = archived(tmp_path, monkeypatch)
+    match change:
+        case "checksum":
+            remote["sha256"] = "wrong"
+        case "epoch":
+            remote["activation"]["epoch"] = 43
+        case "parser":
+            next(tmp_path.glob("*/status.json")).write_text("{}")
+        case "origin":
+            loaded["source_revision"] = "wrong"
+        case "intermediate":
+            (path.parent / "corpus/chunks.jsonl").write_text("[]")
+        case "manifest":
+            (path.parent / "manifest.json").write_text("{}")
+        case "active":
+            remote["current"] = "other"
+        case "pdf":
+            next(tmp_path.glob("*.pdf")).write_bytes(b"changed")
+    with pytest.raises((RuntimeError, KeyError)):
+        native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+
+
+def test_reuse_runs_fresh_leased_identification_without_a_parser_cache_write_or_model_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import httpx
+    from test_chunking import Words
+
+    import paired_release
+    import publication_worker
+    import publish_index
+    from index import corpus, parse, paths, tokenizer
+    from linker_genie.retrieval import DocumentIndex
+
+    path, loaded, remote, manifest = archived(tmp_path, monkeypatch)
+    tmp_path.chmod(0o700)
+    rest = tmp_path / "rest.json"
+    rest.write_text(
+        json.dumps(
+            {
+                "site_url": "https://site.test",
+                "username": "fixture",
+                "application_password": "unused",
+            }
+        )
+    )
+    for key, value in {
+        "LINKER_PUBLICATION_JOBS_URL": "https://site.test/wp-json/linker/v1/publication/jobs",
+        "LINKER_PUBLICATION_USER": "user",
+        "LINKER_PUBLICATION_PASSWORD": "fixture",
+        "GENIE_SERVICE_TOKEN": "fixture",
+    }.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(paths, "PDF_DIR", tmp_path)
+    monkeypatch.setattr(paths, "PARSED_DIR", tmp_path)
+    monkeypatch.setattr(publication_worker, "INDEX_DIR", tmp_path)
+    monkeypatch.setattr("publication_worker.sys.platform", "darwin")
+    monkeypatch.setattr(publication_worker, "read_loaded", lambda *_: dict(loaded))
+    monkeypatch.setattr(publish_index, "release", lambda *a, **k: remote)
+    monkeypatch.setattr(tokenizer.HFTokenizer, "from_pretrained", lambda *_: Words())
+    for owner, name in [
+        (parse, "run"),
+        (build, "chunk_all"),
+        (build, "EmbeddingCache"),
+        (build, "document_embedder"),
+        (publication_worker, "fetch_inventory"),
+    ]:
+        monkeypatch.setattr(
+            owner,
+            name,
+            lambda *a, **k: pytest.fail("unexpected extraction or provider access"),
+        )
+    trace = []
+    selected = ["old"]
+
+    def runtime(_: Any, action: str) -> dict[str, Any]:
+        if action == "activate":
+            trace.append("activate")
+            selected[0] = "new"
+        return {"current": selected[0]}
+
+    monkeypatch.setattr(paired_release.Runtime, "call", runtime)
+
+    def service(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        endpoint = request.url.path.split("/")[-1]
+        trace.append(endpoint)
+        if endpoint == "claim":
+            return httpx.Response(
+                200,
+                json={
+                    "job": {
+                        "manifest": manifest,
+                        "job_id": "job",
+                        "lease_token": "lease",
+                        "activation_epoch": 43,
+                        "lease_expires_at": int(time.time()) + 300,
+                        "source_revision": manifest["source_revision"],
+                        "model_identity_revision": manifest["model_identity_revision"],
+                        "recipe_revision": body["recipe_revision"],
+                    }
+                },
+            )
+        assert body["lease_token"] == "lease" and body["activation_epoch"] == 43
+        if endpoint == "identify":
+            assert "MODEL-1" in body["texts"][0]
+            return httpx.Response(
+                200,
+                json={
+                    "model_identity_revision": manifest["model_identity_revision"],
+                    "models": [{"model": "MODEL-1", "status": "published"}],
+                },
+            )
+        assert endpoint == "ack" and body["status"] == "ready"
+        return httpx.Response(200, json={"accepted": True, "complete": True})
+
+    original = httpx.Client
+    monkeypatch.setattr(
+        httpx,
+        "Client",
+        lambda *a, **k: original(
+            *a, **{**k, "transport": httpx.MockTransport(service)}
+        ),
+    )
+
+    def publish(directory: Path, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        assert kwargs["activation"]["epoch"] == 43
+        meta = corpus.read_meta(directory / "corpus")
+        assert meta.publication["chunk_products"] == {"A": [1]}
+        kwargs["before_activate"]()
+        with closing(DocumentIndex(directory / "index.sqlite", encoder=None)) as idx:
+            loaded.update(idx.loaded())
+        return {"index_version": directory.name}
+
+    monkeypatch.setattr(publish_index, "publish", publish)
+    args = [
+        "--host",
+        "synthetic",
+        "--previous",
+        "old",
+        "--candidate",
+        "new",
+        "--worker-id",
+        "test",
+        "--journal",
+        str(tmp_path / "journal"),
+        "--loaded-url",
+        "http://localhost/knowledge/loaded",
+        "--verify-reuse",
+        str(path),
+        "--rest-config",
+        str(rest),
+    ]
+    assert paired_release.main(["preflight", *args]) == 0 and trace == []
+    assert paired_release.main(["publish", *args]) == 0
+    assert trace == ["claim", "identify", "activate", "ack"]
+    assert loaded["activation_epoch"] == 43
+    assert (
+        not (tmp_path / "journal").exists()
+        and not (tmp_path / "embedding-cache.sqlite").exists()
+    )

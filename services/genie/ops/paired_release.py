@@ -47,10 +47,13 @@ POST_START_SETTLE_SECONDS = 3.0
 class CachedEmbedder:
     """The complete native encoder interface, refusing every computed vector."""
 
-    def __init__(self, underlying: Embedder) -> None:
-        self.fingerprint = underlying.fingerprint
-        self.model = underlying.model
-        self.dimensions = underlying.dimensions
+    def __init__(self, underlying: Embedder | None = None) -> None:
+        from linker_genie.embedding import GeminiEmbedder
+
+        encoder = underlying or GeminiEmbedder
+        self.fingerprint = encoder.fingerprint
+        self.model = encoder.model
+        self.dimensions = encoder.dimensions
 
     def embed_documents(self, passages: Sequence[Passage]) -> list[bytes]:
         raise RuntimeError("paired cached-only release refused missing embeddings")
@@ -690,15 +693,44 @@ def main(
     }
     runtime = Runtime(args.host, request)
     selected = runtime.call("status")
+    native = None
+    before = None
+    if args.verify_reuse is not None and args.command in (
+        "preflight",
+        "publish",
+        "resume-candidate",
+    ):
+        from index.native_reuse import read_native
+        from index.paths import PARSED_DIR, PDF_DIR
+        from publish_index import release
+
+        before = worker_module.read_loaded(
+            args.loaded_url, os.environ["GENIE_SERVICE_TOKEN"], args.host
+        )
+        root = str(Path(args.runtime_root) / "index")
+        active = release(args.host, "status", root, "--locked", timeout=30)
+        native = read_native(
+            args.verify_reuse,
+            before,
+            active,
+            PDF_DIR,
+            PARSED_DIR,
+        )
+        if native.origin.rstrip("/") != inventory.RestClient(
+            args.rest_config
+        ).base.rstrip("/"):
+            raise RuntimeError("original corpus belongs to another site")
     if args.command == "preflight":
-        if args.verify_reuse is not None:
-            before = worker_module.read_loaded(
-                args.loaded_url, os.environ["GENIE_SERVICE_TOKEN"], args.host
-            )
+        if native is not None and before is not None:
             count, digest = reuse_digest(
                 args.verify_reuse, before["index_version"], before["activation_epoch"]
             )
-            selected.update(original_vectors=count, chunk_vector_sha256=digest)
+            selected.update(
+                original_vectors=count,
+                chunk_vector_sha256=digest,
+                native_chunks=len(native.chunked.chunks),
+                original_documents=len(native.chunked.documents),
+            )
         print(json.dumps(selected))
         return 0
     if not args.journal.is_absolute() or not args.journal.parent.is_dir():
@@ -711,6 +743,8 @@ def main(
         "worker_id": args.worker_id,
         "phase": "prepared",
     }
+    if args.verify_reuse is not None:
+        state["reuse"] = str(args.verify_reuse.resolve(strict=True))
     if args.command == "publish":
         if args.journal.exists() or selected["current"] != args.previous:
             raise RuntimeError(
@@ -719,7 +753,10 @@ def main(
     else:
         if args.journal.is_symlink() or args.journal.stat().st_mode & 0o077:
             raise ValueError("lease journal must be a private regular file")
+        expected_reuse = state.get("reuse")
         state = json.loads(args.journal.read_text())
+        if state.get("reuse") != expected_reuse:
+            raise RuntimeError("recovery must preserve the original corpus guard")
         if any(
             state.get(k) != v
             for k, v in (
@@ -835,6 +872,8 @@ def main(
                 raise RuntimeError(
                     "paired release requires the actual original loaded pair"
                 )
+            if before is not None and loaded_receipt != before:
+                raise RuntimeError("active release changed before the native claim")
             next_job = super().claim(loaded_receipt, loaded_unavailable)
             if next_job is not None:
                 state["before_loaded"] = loaded_receipt
@@ -857,6 +896,8 @@ def main(
                 save(args.journal, state)
 
     def cached_embedder(model: str) -> Embedder:
+        if native is not None:
+            return CachedEmbedder()
         return CachedEmbedder(build.document_embedder(model))
 
     worker_args = [
@@ -888,6 +929,7 @@ def main(
         ),
         worker_factory=ReleaseWorker,
         embedding_factory=cached_embedder,
+        native=native,
         busy_exit=1,
         resume_index=state.get("index") if args.command == "resume-candidate" else None,
     )

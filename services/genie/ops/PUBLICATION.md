@@ -359,11 +359,49 @@ credentials and the official DeepSeek credentials. Google receives only text
 queries and text passages extracted locally. Page-image evaluation can read an
 existing local vector cache. It cannot upload images or PDFs.
 
-For a runtime-only cutover, append `--verify-reuse /absolute/path/to/index.sqlite`
-to the paired operator arguments above, using the exact current generation on
-the Mac. Preflight reads the live loaded receipt and checks the local generation,
-epoch and embedding fingerprint. During publish and candidate recovery, the
-guard compares all chunk IDs, headers, texts and float32 vector bytes before the
-runtime switch. The new lease still compiles its own current Woo permission proofs.
-A missing embedding cache entry or any changed chunk refuses this cached-only
-release. Do not alter the old SQLite file or its recorded identities in place.
+### Reuse the checked native corpus under a fresh lease
+
+The old parser identity includes the entire dependency lock. SDK-only updates
+therefore invalidate the ordinary Docling parse cache. Keep the existing parse
+stamps intact. Use the paired operator with `--verify-reuse` only for the
+reviewed corpus. The ordinary worker still performs its usual inventory, parse
+and embedding steps.
+
+1. Prepare the final immutable Mac and VPS sources from the same commit. Keep
+   the previous runtime, its selected index and the old WP plugin release
+   available. Use the locked Mac interpreter with tokenizers and the pinned
+   BGE-M3 tokenizer available offline. Verify the shared worker environment and
+   credential file permissions, WP origin, idle lock and absent unresolved
+   journal before claiming. The existing old WP deployment can continue using
+   its private turn routes during compilation.
+2. From the candidate Mac service root, use the arguments in the paired release
+   section above, adding
+   `--verify-reuse "$HOME/de-linker-data/index/builds/20261208T050500Z-626595000/index.sqlite"`.
+   Keep that exact argument on all recovery commands. First run `preflight`.
+   The expected counts are 179 documents, 18,502 native chunks and 23,006 vectors.
+   The operator reads the VPS index status under the activation lock and the
+   actual process's loaded receipt. The local file, manifest, durable fence,
+   active version, epoch, old source and runtime identity must agree.
+3. The independently checked corpus files include original PDF anchors absent
+   from SQLite. The pinned digest covers the chunk, document and product JSONL
+   files and coverage report. The parser profile covers the parser, extractor,
+   chunker, physical evidence, tokenizer and their locked dependency graph.
+   Every original PDF must match its SHA and successful parser stamp. A mismatch
+   requires separate review. Never relabel cached artifacts or refresh a digest
+   to force a release.
+4. Run `publish` once. The signed current Woo claim must match the old content
+   and model identity and have a greater epoch. The compiler receives only the
+   native prefix and the new claim. It repeats leased model identification and
+   builds fresh applicability proofs and projections. Original vector bytes are
+   reattached by chunk ID only after checking exact input text. The operator
+   never calls the PDF parser or an embedding provider on this path. Before the
+   runtime switch it compares the complete chunk and vector set again, after
+   the VPS has verified the upload. The normal activation and ready ACK checks
+   remain in force.
+5. Verify the loaded and acknowledged generation, the original private endpoints,
+   both processes and the RAG probe before enabling the new same-origin WP
+   stream. Verify a signed anonymous probe and an owned conversation after WP
+   switches. On a WP issue restore the previous WP release first. Handle a
+   confirmed runtime/index rollback through the native retired-recipe process
+   above. A lost activation or ACK response must follow the journal recovery
+   procedure before any new lease.
