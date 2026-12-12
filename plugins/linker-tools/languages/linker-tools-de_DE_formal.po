@@ -607,6 +607,10 @@ msgstr "Vergleichen mit …"
 msgid "Completed"
 msgstr "Abgeschlossen"
 
+#: build/genie.js:1
+msgid "Contact Linker"
+msgstr "Linker kontaktieren"
+
 #: includes/Genie/QualityPage.php
 msgid "Contact requests"
 msgstr "Kontaktanfragen"
@@ -679,6 +683,10 @@ msgstr ""
 "nachgeschlagen hat, sie deckt, ob sie im Aufgabenbereich von Genie bleibt "
 "und ob ein falsches Produkt besser abgeschnitten hätte. Markierte Antworten "
 "sollten Sie sich ansehen."
+
+#: build/genie.js:1
+msgid "FAQ & Downloads"
+msgstr "FAQ & Downloads"
 
 #: includes/Genie/QualityPage.php
 msgid "Fine"
@@ -787,6 +795,10 @@ msgstr "Netzanschlussleistung"
 #: includes/Genie/QualityPage.php
 msgid "Guest"
 msgstr "Gast"
+
+#: build/genie.js:1
+msgid "Help & privacy"
+msgstr "Hilfe & Datenschutz"
 
 #: build/genie.js:1
 msgid "I agree that my details may be used to respond to this message."
@@ -995,6 +1007,10 @@ msgstr "Leistung"
 #: ../../apps/planner/src/components/configurator/ReviewProposal.tsx build/planner/assets/planner.js:1
 msgid "Preparing PDF…"
 msgstr "PDF wird erstellt …"
+
+#: build/genie.js:1
+msgid "Privacy Policy"
+msgstr "Datenschutzerklärung"
 
 #: build/planner/assets/planner.js
 msgid "Product"
@@ -1326,6 +1342,10 @@ msgstr "Gesendet, aber der Lösungsentwurf zeigt die Änderung noch nicht."
 #, php-format
 msgid "Show the documents for the %s"
 msgstr "%s: Unterlagen anzeigen"
+
+#: build/genie.js:1
+msgid "Sign in"
+msgstr "Anmelden"
 
 #: ../../apps/planner/src/components/NewProject.tsx build/planner/assets/planner.js ../../apps/planner/src/components/equipment/PlantSetup.tsx:235
 msgid "Single-phase"
@@ -15990,6 +16010,10 @@ msgstr "Dieses Produkt auswählen"
 #: ../../apps/planner/src/components/RoofStart.tsx build/planner/assets/planner.js:1
 msgid "Use a roof plan or measurements"
 msgstr "Dachplan oder Aufmaß verwenden"
+
+#: build/genie.js:1
+msgid "Register"
+msgstr "Registrieren"
 
 #: build/genie.js:1
 msgid "Genie – Linker's AI assistant"
