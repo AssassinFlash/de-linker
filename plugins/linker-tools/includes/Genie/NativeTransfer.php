@@ -55,7 +55,11 @@ final class NativeTransfer {
 		}
 		// This reference locates a retry. The private owner and exact input are
 		// independently matched on the native Woo record before returning it.
-		$hex   = hash_hmac( 'sha256', $action . '|' . $source . '|' . $note['user_id'] . '|' . strtolower( $note['email'] ), wp_salt( 'nonce' ) );
+		// One streamed handoff per conversation, even after a crash between the
+		// native write and the history note. The fingerprint below still binds
+		// the original card, draft, owner and email. Legacy cards keep their IDs.
+		$key   = ! empty( $note['handoff'] ) ? 'thread|' . $conversation : $source . '|' . $note['user_id'] . '|' . strtolower( $note['email'] );
+		$hex   = hash_hmac( 'sha256', $action . '|' . $key, wp_salt( 'nonce' ) );
 		$id    = substr( $hex, 0, 8 ) . '-' . substr( $hex, 8, 4 ) . '-4' . substr( $hex, 13, 3 ) . '-a' . substr( $hex, 17, 3 ) . '-' . substr( $hex, 20, 12 );
 		$owner = new Identity( hash_hmac( 'sha256', 'owned-genie-conversation|' . $conversation, wp_salt( 'auth' ) ), Identity::account( get_current_user_id() ) );
 		return Business::write_once(

@@ -33,6 +33,7 @@ final class ChatReceiptTest extends TestCase {
 					array(
 						'type'       => 'tool-open_b2b_handoff_or_draft_inquiry',
 						'toolCallId' => 'tool-' . $id,
+						'state'      => 'output-available',
 						'output'     => array( 'kind' => 'handoff' ),
 					),
 				),
@@ -42,9 +43,63 @@ final class ChatReceiptTest extends TestCase {
 		$this->assertSame( 'answer-first', $anchor['assistant_message_id'] );
 		$this->assertSame( 'question-first', $anchor['user_message_id'] );
 		$this->assertSame( 'tool-first', $anchor['tool_call_id'] );
-		$this->assertSame( 'tool-last', ChatMessages::anchor( $messages, 'handoff', null )['tool_call_id'] );
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', null ) );
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', array( 'tool-first' ) ) );
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'inquiry', 'tool-first' ) );
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'forged' ) );
+		$messages[3]['parts'][0]['toolCallId'] = 'tool-first';
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'tool-first' ) );
+		$messages[3]['parts'][0]['toolCallId'] = 'tool-last';
+		$messages[3]['parts'][0]['state']      = 'input-available';
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'tool-last' ) );
+		$messages[1]['parts'][0]['output']['kind'] = 'inquiry';
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'tool-first' ) );
+		$this->assertSame( 'tool-first', ChatMessages::anchor( $messages, 'inquiry', null )['tool_call_id'] );
+	}
+
+	/** Capture real selection evidence without inviting the customer a second time. */
+	public function test_selection_ignores_invitation_and_private_metadata(): void {
+		$parts = array(
+			array(
+				'type'   => 'tool-compare_ci_products',
+				'output' => array(
+					'models' => array(
+						array( 'model' => 'CHS2' ),
+						array( 'model' => 'CHS3' ),
+					),
+				),
+			),
+			array(
+				'type'   => 'tool-match_bom_or_nameplate',
+				'output' => array(
+					'items' => array(
+						array(
+							'sku'      => 'PACK-99',
+							'quantity' => 4,
+							'price'    => 'private',
+						),
+					),
+				),
+			),
+			array(
+				'type'   => 'tool-open_b2b_handoff_or_draft_inquiry',
+				'output' => array(
+					'kind'    => 'handoff',
+					'summary' => 'May we contact you?',
+				),
+			),
+		);
+		$this->assertSame(
+			array( 'CHS2', 'CHS3', '4 × PACK-99' ),
+			ChatMessages::selections(
+				array(
+					array(
+						'role'  => 'assistant',
+						'parts' => $parts,
+					),
+				)
+			)
+		);
 	}
 
 	/** Quality review keeps the actual card evidence separate from private prices and runtime fields. */

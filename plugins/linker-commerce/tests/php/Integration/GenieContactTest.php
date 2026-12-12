@@ -186,6 +186,13 @@ final class GenieContactTest extends IntegrationTestCase {
 
 	/** A verified streaming callback and a retried guest handoff own one reviewed pair of queued messages. */
 	public function test_streamed_guest_handoff_queues_one_reviewed_pair(): void {
+		$product = $this->product( '1000' );
+		$product->set_sku( 'LINKER-IT-' . strtoupper( self::tag() ) );
+		$product->save();
+		wc_load_cart();
+		WC()->cart->empty_cart();
+		$line = WC()->cart->add_to_cart( $product->get_id(), 2 );
+		$this->assertIsString( $line );
 		$guest              = 'linker-it-' . self::tag() . '@example.test';
 		$marker             = self::newest_mail_job();
 		$cookie             = \Linker\Commerce\Protection\Identity::COOKIE;
@@ -239,36 +246,68 @@ final class GenieContactTest extends IntegrationTestCase {
 		$this->assertInstanceOf( WP_REST_Response::class, $context );
 		$this->assertSame( '', $context->get_data()['user_context'] );
 		$request->set_param( 'source_revision', $context->get_data()['publication']['source_revision'] );
-		$request->set_param(
-			'user',
+		$turn = function ( int $number, string $question, array $tool ) use ( $request, $routes ): void {
+			$request->set_param(
+				'user',
+				array(
+					'role'  => 'user',
+					'id'    => 'u' . $number,
+					'parts' => array(
+						array(
+							'type' => 'text',
+							'text' => $question,
+						),
+					),
+				)
+			);
+			$request->set_param(
+				'assistant',
+				array(
+					'role'  => 'assistant',
+					'id'    => 'a' . $number,
+					'parts' => array(
+						array(
+							'type' => 'text',
+							'text' => 'Please check this card.',
+						),
+						array(
+							'toolCallId' => 'card-' . $number,
+							'state'      => 'output-available',
+							...$tool,
+						),
+					),
+				)
+			);
+			$commit = $routes->commit( $request );
+			$this->assertInstanceOf( WP_REST_Response::class, $commit );
+			$this->assertEquals( $commit, $routes->commit( $request ) );
+		};
+		$turn(
+			1,
+			'Please size 100 kW / 215 kWh for this project.',
 			array(
-				'role'  => 'user',
-				'id'    => 'u1',
-				'parts' => array(
-					array(
-						'type' => 'text',
-						'text' => 'Please contact me.',
+				'type'   => 'tool-search_ci_products',
+				'output' => array(
+					'items' => array(
+						array(
+							'product_id' => $product->get_id(),
+							'model'      => 'CHS2-100K',
+							'sku'        => $product->get_sku(),
+							'price'      => 'private-price',
+						),
 					),
 				),
 			)
 		);
-		$request->set_param(
-			'assistant',
-			array(
-				'role'  => 'assistant',
-				'id'    => 'a1',
-				'parts' => array(
-					array(
-						'type' => 'text',
-						'text' => 'You can confirm your email here.',
-					),
-				),
-			)
+		$offer = array(
+			'type'   => 'tool-open_b2b_handoff_or_draft_inquiry',
+			'output' => array(
+				'kind'    => 'handoff',
+				'summary' => 'Soll unser Technikteam in Barleben Ihr Projekt prüfen?',
+			),
 		);
-		$commit = $routes->commit( $request );
-		$this->assertInstanceOf( WP_REST_Response::class, $commit );
-		$this->assertEquals( $commit, $routes->commit( $request ) );
-		$this->assertCount( 2, $thread->transcript( $this->conversation ) );
+		$turn( 2, 'Please contact me.', $offer );
+		$this->assertCount( 4, $thread->transcript( $this->conversation ) );
 		$handoff = new ChatHandoff( $owner, $thread, $pages, $signer );
 		$form    = new WP_REST_Request( 'POST' );
 		$form->set_header( 'Origin', untrailingslashit( (string) get_option( 'home' ) ) );
@@ -280,7 +319,17 @@ final class GenieContactTest extends IntegrationTestCase {
 		$form->set_param( 'started_at', time() - 4 );
 		$form->set_param( 'page_url', home_url( '/de/' ) . '?private=discard' );
 		$form->set_param( 'email', $guest );
-		$form->set_param( 'project_brief', '100 kW / 215 kWh' );
+		$form->set_param( 'project_brief', 'Forged project brief' );
+		foreach ( array( null, 'missing', 'card-1' ) as $tool ) {
+			$form->set_param( 'tool_call_id', $tool );
+			$refused = $handoff->send( $form );
+			$this->assertInstanceOf( \WP_Error::class, $refused );
+			$this->assertSame( 409, $refused->get_error_data()['status'] );
+			$this->assertArrayNotHasKey( 'order_number', $refused->get_error_data() );
+		}
+		$this->assertSame( array(), ContactRequest::cards( $this->conversation ) );
+		$this->assertSame( array(), $this->jobs_after( $marker ) );
+		$form->set_param( 'tool_call_id', 'card-2' );
 		$first = $handoff->send( $form );
 		$this->assertInstanceOf( WP_REST_Response::class, $first );
 		$this->assertSame( 200, $first->get_status() );
@@ -289,16 +338,50 @@ final class GenieContactTest extends IntegrationTestCase {
 		$this->assertSame( $first->get_data(), $replay->get_data() );
 		$record = $this->record( $guest );
 		$this->assertSame( $this->conversation, (int) $record->get_meta( '_linker_genie_thread_id' ) );
-		$this->assertSame( '100 kW / 215 kWh', $record->get_meta( '_linker_genie_summary' )['summary'] );
-		$this->assertCount( 2, $record->get_meta( Module::HANDOFF_META )['transcript'] );
+		$brief = $record->get_meta( '_linker_genie_summary' )['summary'];
+		$this->assertSame( $brief, $record->get_meta( Module::HANDOFF_META )['project_brief'] );
+		$this->assertStringContainsString( '100 kW / 215 kWh', $brief );
+		$this->assertStringContainsString( 'CHS2-100K', $brief );
+		$this->assertStringContainsString( '2 × ' . $product->get_sku(), $brief );
+		$this->assertStringNotContainsString( 'Forged', $brief );
+		$this->assertStringNotContainsString( 'Barleben', $brief );
+		$this->assertStringNotContainsString( 'private-price', $brief );
+		$this->assertCount( 4, $record->get_meta( Module::HANDOFF_META )['transcript'] );
 		$this->assertSame( home_url( '/de/' ), $record->get_meta( Module::HANDOFF_META )['page']['url'] );
 		$this->assertFalse( \Linker\Commerce\Inquiry\Assessment\SendAuthorization::team_notice_allowed( $record ) );
 		$this->authorization->drain();
 		$this->assertTrue( \Linker\Commerce\Inquiry\Assessment\SendAuthorization::team_notice_allowed( $record ) );
+		$turn( 3, 'Can we talk again?', $offer );
+		$conflict = function () use ( $form, $handoff, $record ): void {
+			$result = $handoff->send( $form );
+			$this->assertInstanceOf( \WP_Error::class, $result );
+			$this->assertSame( 'linker_genie_handoff_received', $result->get_error_code() );
+			$this->assertSame(
+				array(
+					'status'       => 409,
+					'order_number' => (string) $record->get_order_number(),
+					'contact'      => ( new Options() )->team_mailbox(),
+				),
+				$result->get_error_data()
+			);
+		};
+		$form->set_param( 'tool_call_id', 'card-3' );
+		$conflict();
+		$form->set_param( 'tool_call_id', 'card-2' );
+		$form->set_param( 'email', 'other-' . self::tag() . '@example.test' );
+		$conflict();
+		$form->set_param( 'email', $guest );
+		$this->assertTrue( WC()->cart->set_quantity( $line, 3 ) );
+		$conflict();
+		$this->assertTrue( WC()->cart->set_quantity( $line, 2 ) );
+		$this->assertEquals( $first, $handoff->send( $form ) );
+		$this->assertSame( $record->get_id(), $this->record( $guest )->get_id() );
+		$this->assertSame( array( 'card-2' ), array_column( ContactRequest::cards( $this->conversation ), 'tool_call_id' ) );
 		$rows = $this->jobs_after( $marker );
 		$this->assertCount( 2, $rows );
 		$team = $this->row_to( $rows, self::INTERNAL );
 		$this->assertStringContainsString( 'linker-genie-quality&conversation=' . $this->conversation, html_entity_decode( $team['body'] ) );
+		$this->assertStringContainsString( 'CHS2-100K', $team['body'] );
 		$receipt = $this->row_to( $rows, $guest );
 		$this->assertStringContainsString( '#' . $record->get_order_number(), $receipt['subject'] );
 		$this->assertStringNotContainsString( 'private=discard', $receipt['body'] );
@@ -309,6 +392,9 @@ final class GenieContactTest extends IntegrationTestCase {
 		$this->assertNotNull( $card );
 		$this->assertStringContainsString( $guest, $card['description'] );
 		$this->assertStringContainsString( '100 kW', $card['description'] );
+		$this->assertStringContainsString( 'CHS2-100K', $card['description'] );
+		$this->assertStringContainsString( '2 × ' . $product->get_sku(), $card['description'] );
+		$this->assertStringNotContainsString( 'Forged', $card['description'] );
 		$this->assertStringContainsString( 'linker-genie-quality&conversation=' . $this->conversation, $card['url'] );
 		$this->assertEmpty( $record->get_meta( \Linker\Commerce\Genie\WeComNotifier::SENT ) );
 	}

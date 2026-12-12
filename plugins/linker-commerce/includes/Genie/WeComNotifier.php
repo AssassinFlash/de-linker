@@ -217,7 +217,9 @@ final class WeComNotifier {
 		foreach ( $handoff['draft'] ?? array() as $line ) {
 			$lines[] = (int) ( $line['quantity'] ?? 0 ) . ' × ' . (string) ( $line['sku'] ?? '' );
 		}
-		$brief = trim( implode( ', ', $lines ) . ' ' . (string) ( $summary['summary'] ?? $order->get_customer_note() ) );
+		$brief = isset( $handoff['selections'] )
+			? Module::project_brief( $handoff, true )
+			: trim( implode( ', ', $lines ) . ' ' . (string) ( $summary['summary'] ?? $order->get_customer_note() ) );
 		$clean = static fn( string $text, int $bytes ): string => mb_strcut( (string) preg_replace( '~https?://\S+|[<>\r\n]~i', ' ', wp_strip_all_tags( $text ) ), 0, $bytes, 'UTF-8' );
 		$email = $clean( (string) $order->get_billing_email(), 150 );
 		$lang  = str_starts_with( OrderLocale::of( $order ), 'de' ) ? 'DE' : 'EN';

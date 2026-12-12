@@ -224,7 +224,8 @@ class ContactRequest {
 			$note['handoff'] = true;
 			$tool            = $request->get_param( 'tool_call_id' );
 			$anchor          = ChatMessages::anchor( $this->thread->read( $conversation )['messages'], 'handoff', $tool );
-			if ( null !== $tool && array() === $anchor ) {
+			$confirmation    = $handoff['conversation']['confirmation'] ?? null;
+			if ( array() === $anchor || $anchor !== $confirmation ) {
 				return $this->error( 'linker_genie_contact_retry', 409 );
 			}
 			$note += $anchor;
@@ -238,7 +239,7 @@ class ContactRequest {
 				'reason' => $handoff['reason'],
 				'locale' => $handoff['locale'],
 				'page'   => $handoff['page'],
-				...( isset( $handoff['project_brief'] ) ? array( 'project_brief' => $handoff['project_brief'] ) : array() ),
+				...( $anchor ?? array() ),
 			),
 			$request,
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound,WooCommerce.Commenting.CommentHooks.MissingHookComment -- Native contact handoff to Commerce.
@@ -364,7 +365,7 @@ class ContactRequest {
 	/**
 	 * The team mailbox customers see, '' when no plugin names it.
 	 */
-	private function mailbox(): string {
+	public function mailbox(): string {
 		/**
 		 * The team mailbox customers see (linker-commerce answers).
 		 *

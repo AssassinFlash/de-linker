@@ -11,6 +11,7 @@ namespace Linker\Tools\Genie;
 
 use Linker\Commerce\Contact\SessionEndpoint;
 use Linker\Commerce\Inquiry\Assessment\Lock;
+use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Protection\Identity;
 use WP_Error;
 use WP_REST_Request;
@@ -109,42 +110,75 @@ final class ChatHandoff {
 	 */
 	private function submit( int $id, WP_REST_Request $request, string $email, string $address ): WP_REST_Response|WP_Error {
 		wp_cache_delete( $id, 'post_meta' );
-		if ( ! $this->conversations->may_use( $id ) ) {
+		if ( ! $this->conversations->may_use( $id ) || 'private' !== get_post_status( $id ) ) {
 			return ChatRoutes::error( 403 );
 		}
+		$messages = $this->thread->read( $id )['messages'];
+		$tool     = $request->get_param( 'tool_call_id' );
+		$anchor   = ChatMessages::anchor( $messages, 'handoff', $tool );
+		if ( array() === $anchor ) {
+			return ChatRoutes::error( 409 );
+		}
+		$contact  = new ContactRequest( $this->conversations, $this->thread, $this->pages );
+		$customer = array(
+			'user_id' => get_current_user_id(),
+			'email'   => $email,
+			'name'    => is_user_logged_in() ? (string) wp_get_current_user()->display_name : '',
+		);
+		$handoff  = $contact->handoff( $id, $customer, $request );
 		foreach ( (array) get_post_meta( $id, ContactRequest::NOTE, false ) as $note ) {
 			if ( empty( $note['handoff'] ) ) {
 				continue;
 			}
-			$order = wc_get_order( (int) $note['order'] );
-			if ( ! $order instanceof \WC_Order || strtolower( (string) $order->get_billing_email() ) !== $email || $id !== (int) $order->get_meta( '_linker_genie_thread_id' ) ) {
+			$order = wc_get_order( (int) ( $note['order'] ?? 0 ) );
+			if ( ! $order instanceof \WC_Order || $id !== (int) $order->get_meta( '_linker_genie_thread_id' ) ) {
 				return ChatRoutes::error( 409 );
 			}
-			return self::received( $email, $order );
+			$original = $order->get_meta( '_linker_genie_handoff' );
+			$thread   = (int) ( $original['conversation']['id'] ?? 0 );
+			if ( ! is_array( $original ) || $id !== $thread ) {
+				return ChatRoutes::error( 409 );
+			}
+			// Earlier receipts kept their card IDs only in the private note.
+			$confirmation = $original['conversation']['confirmation'] ?? array_intersect_key( $note, $anchor );
+			if ( $confirmation === $anchor && array() === array_diff_assoc( $anchor, $note )
+				&& ( $original['customer']['user_id'] ?? null ) === $customer['user_id']
+				&& ( $original['customer']['email'] ?? null ) === $email && strtolower( (string) $order->get_billing_email() ) === $email
+				&& ( $original['draft'] ?? null ) === $handoff['draft'] ) {
+				return self::received( $email, $order );
+			}
+			// The existing assessment and recipient are immutable. A fresh card or
+			// changed draft must never look like a newly accepted submission.
+			return new WP_Error(
+				'linker_genie_handoff_received',
+				'This conversation already has an inquiry.',
+				array(
+					'status'       => 409,
+					'order_number' => (string) $order->get_order_number(),
+					'contact'      => $contact->mailbox(),
+				)
+			);
 		}
 		$key = 'linker_genie_handoff_' . $id . '_' . $address;
 		if ( get_transient( $key ) ) {
 			return ChatRoutes::error( 429 );
 		}
-		$records = $this->thread->transcript( $id );
-		if ( ! in_array( 'user', array_column( $records, 'role' ), true ) || ! in_array( 'assistant', array_column( $records, 'role' ), true ) ) {
-			return ChatRoutes::error( 409 );
+		try {
+			$current = ChatMessages::view( $messages, Publication::catalog()['source_revision'] );
+		} catch ( \RuntimeException $error ) {
+			return PublicationGuard::refused( 503 );
 		}
-		$contact                  = new ContactRequest( $this->conversations, $this->thread, $this->pages );
-		$customer                 = array(
-			'user_id' => get_current_user_id(),
-			'email'   => $email,
-			'name'    => is_user_logged_in() ? (string) wp_get_current_user()->display_name : '',
-		);
-		$handoff                  = $contact->handoff( $id, $customer, $request );
-		$brief                    = $request->get_param( 'project_brief' );
-		$handoff['project_brief'] = is_string( $brief ) ? mb_substr( sanitize_textarea_field( $brief ), 0, 800 ) : '';
-		$handoff['transcript']    = array_map(
+		if ( ChatMessages::anchor( $current, 'handoff', $tool ) !== $anchor ) {
+			return PublicationGuard::refused();
+		}
+		$handoff['conversation']['confirmation'] = $anchor;
+		$handoff['selections']                   = ChatMessages::selections( $current );
+		$handoff['transcript']                   = array_map(
 			static fn( array $message ): array => array(
 				'role' => $message['role'],
 				'text' => mb_substr( wp_strip_all_tags( $message['content'] ), 0, 1000 ),
 			),
-			array_slice( $records, -20 )
+			array_slice( $messages, -20 )
 		);
 		$request->set_param( 'source', $handoff['conversation']['source'] );
 		$order = $contact->submit( $handoff, $request );
