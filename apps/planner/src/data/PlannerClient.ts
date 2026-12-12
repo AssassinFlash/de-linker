@@ -1,3 +1,4 @@
+import { BuyerTrace, type BuyerOutcome } from "./buyerOutcome.ts";
 import { boundedBody } from "./boundedBody.ts";
 import {
 	ApiError,
@@ -47,6 +48,32 @@ export class PlannerClient {
 	private restNonce = "";
 	private session: Session | null = null;
 	private generation = 0;
+	private readonly outcomes: BuyerOutcome[] = [];
+	private outcomeTimer: ReturnType<typeof setTimeout> | undefined;
+
+	recordOutcome(detail: BuyerOutcome) {
+		if (!this.session) return;
+		this.outcomes.push(detail);
+		if (this.outcomes.length >= 12) this.flushOutcomes();
+		else if (!this.outcomeTimer)
+			this.outcomeTimer = setTimeout(() => this.flushOutcomes(), 1000);
+	}
+
+	private clearOutcomes() {
+		clearTimeout(this.outcomeTimer);
+		this.outcomeTimer = undefined;
+		this.outcomes.length = 0;
+	}
+
+	private flushOutcomes() {
+		const events = this.outcomes.slice();
+		this.clearOutcomes();
+		if (!events.length || !this.session) return;
+		void this.post(
+			new URL("outcome", this.base),
+			JSON.stringify({ events }),
+		).catch(() => undefined);
+	}
 
 	constructor(options: ClientOptions) {
 		this.base = new URL(options.baseUrl);
@@ -68,6 +95,7 @@ export class PlannerClient {
 
 	/** Rechecks native identity without resubmitting any saved or pending mutation. */
 	async bootstrap(signal?: AbortSignal): Promise<Session> {
+		this.clearOutcomes();
 		const generation = ++this.generation;
 		this.session = null;
 		this.restNonce = "";
@@ -109,6 +137,7 @@ export class PlannerClient {
 		command: JsonObject,
 		expectedScope: string,
 		signal?: AbortSignal,
+		selection?: BuyerTrace,
 	): Promise<unknown> {
 		const session = this.requireSession();
 		const body = wire(
@@ -119,6 +148,15 @@ export class PlannerClient {
 		if (!RETRYABLE_READS.has(path))
 			return this.send(path, body, expectedScope, signal);
 		const generation = this.generation;
+		const stage =
+			path === "products/current"
+				? "products"
+				: path === "runs/inputs"
+					? "inputs"
+					: path === "equipment/candidates/read"
+						? "candidate"
+						: "run";
+		let trace = selection;
 		for (let attempt = 0; ; attempt++) {
 			this.checkGeneration(generation);
 			if (signal?.aborted) throw new DOMException("aborted", "AbortError");
@@ -135,6 +173,7 @@ export class PlannerClient {
 				);
 				if (controller.signal.aborted)
 					throw new DOMException("aborted", "AbortError");
+				if (attempt > 0) trace?.record(stage, "recovered");
 				return response;
 			} catch (error) {
 				if (
@@ -155,7 +194,21 @@ export class PlannerClient {
 							"reply_too_large",
 							"invalid_reply_encoding",
 						].includes(failure.code));
-				if (attempt !== 0 || !transient) throw failure;
+				if (attempt !== 0 || !transient) {
+					if (
+						!selection &&
+						(attempt > 0 || stage !== "run" || path === "runs/read")
+					)
+						(trace ?? new BuyerTrace(this, expectedScope)).record(
+							stage,
+							"failed",
+							failure,
+						);
+					throw failure;
+				}
+				trace ??= new BuyerTrace(this, expectedScope);
+				trace.record(stage, "failed", failure);
+				trace.record(stage, "retry", failure);
 			} finally {
 				clearTimeout(timer);
 				signal?.removeEventListener("abort", cancel);
@@ -327,6 +380,7 @@ export class PlannerClient {
 	}
 
 	invalidate(): void {
+		this.clearOutcomes();
 		this.generation++;
 		this.session = null;
 		this.restNonce = "";
@@ -406,7 +460,12 @@ export class PlannerClient {
 			...(signal ? { signal } : {}),
 		});
 		this.checkGeneration(generation);
-		if (response.status === 401 || response.status === 403) this.invalidate();
+		// A rejected monitoring batch cannot change the active buyer session.
+		if (
+			(response.status === 401 || response.status === 403) &&
+			url.pathname !== this.base.pathname + "outcome"
+		)
+			this.invalidate();
 		const text = await boundedBody(response, MAX_REPLY_BYTES);
 		if (response.status !== 401 && response.status !== 403)
 			this.checkGeneration(generation);
