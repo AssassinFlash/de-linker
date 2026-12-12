@@ -46,4 +46,48 @@ final class ChatReceiptTest extends TestCase {
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'inquiry', 'tool-first' ) );
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'forged' ) );
 	}
+
+	/** Quality review keeps the actual card evidence separate from private prices and runtime fields. */
+	public function test_staff_can_read_stored_comparisons_and_documents(): void {
+		$parts  = array(
+			array(
+				'output' => array(
+					'items'     => array(
+						array(
+							'model'     => 'CHS2',
+							'quantity'  => 3,
+							'price'     => 'private',
+							'key_specs' => array(
+								array(
+									'label' => 'AC',
+									'value' => '50 kW',
+								),
+							),
+						),
+					),
+					'rows'      => array(
+						array(
+							'parameter' => 'Power',
+							'values'    => array(
+								'A' => '50 kW',
+								'B' => '60 kW',
+							),
+						),
+					),
+					'citations' => array(
+						array(
+							'title'    => 'Manual',
+							'page_url' => 'https://shop.example.test/manual.pdf#page=9',
+						),
+					),
+				),
+			),
+		);
+		$review = ChatMessages::review( $parts );
+		$this->assertStringContainsString( '3 × CHS2', $review );
+		$this->assertStringContainsString( 'AC 50 kW', $review );
+		$this->assertStringContainsString( 'Power · A 50 kW · B 60 kW', $review );
+		$this->assertStringContainsString( 'Manual · https://shop.example.test/manual.pdf#page=9', $review );
+		$this->assertStringNotContainsString( 'private', $review );
+	}
 }

@@ -177,6 +177,43 @@ final class ChatMessages {
 	}
 
 	/**
+	 * Readable staff evidence from the saved tool output. Only named display
+	 * fields are included. Credentials, prices and raw JSON stay out of review.
+	 *
+	 * @param list<array<string,mixed>> $parts Stored answer parts.
+	 */
+	public static function review( array $parts ): string {
+		$lines = array();
+		foreach ( $parts as $part ) {
+			$output = $part['output'] ?? array();
+			if ( is_string( $output['summary'] ?? null ) ) {
+				$lines[] = $output['summary'];
+			}
+			foreach ( $output['items'] ?? $output['models'] ?? array() as $item ) {
+				$line   = array();
+				$name   = (string) ( $item['model'] ?? $item['title'] ?? '' );
+				$line[] = isset( $item['quantity'] ) ? (int) $item['quantity'] . ' × ' . $name : $name;
+				$line[] = (string) ( $item['sku'] ?? '' );
+				foreach ( $item['key_specs'] ?? array() as $spec ) {
+					$line[] = trim( (string) ( $spec['label'] ?? '' ) . ' ' . (string) ( $spec['value'] ?? '' ) );
+				}
+				$lines[] = implode( ' · ', array_filter( $line ) );
+			}
+			foreach ( $output['rows'] ?? array() as $row ) {
+				$line = array( (string) ( $row['parameter'] ?? '' ) );
+				foreach ( $row['values'] ?? array() as $name => $value ) {
+					$line[] = $name . ' ' . $value;
+				}
+				$lines[] = implode( ' · ', array_filter( $line ) );
+			}
+			foreach ( $output['citations'] ?? array() as $citation ) {
+				$lines[] = (string) ( $citation['title'] ?? '' ) . ' · ' . (string) ( $citation['page_url'] ?? '' );
+			}
+		}
+		return implode( "\n", array_filter( $lines ) );
+	}
+
+	/**
 	 * Bind the native receipt to the confirmed tool, independently of the
 	 * rolling history limit or subsequent replies.
 	 *

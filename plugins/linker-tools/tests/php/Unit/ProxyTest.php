@@ -1294,6 +1294,51 @@ final class ProxyTest extends TestCase {
 		$this->assertConditionsMet();
 	}
 
+	/** Deleting the active guest thread resumes an owned one without spawning a blank post. */
+	public function test_guest_deletion_can_resume_the_first_remaining_conversation(): void {
+		$conversations = new class() extends Conversations {
+			/** Return a fresh empty selection. */
+			public function existing_id(): int {
+				return 0;
+			}
+
+			/** Remove the fixture's active thread.
+			 *
+			 * @param int $id Owned post.
+			 */
+			public function delete( int $id ): bool {
+				return 51 === $id;
+			}
+
+			/** The remaining owned thread.
+			 *
+			 * @return list<array{id:int,title:string,updated:string}>
+			 */
+			public function list_for_visitor(): array {
+				return array(
+					array(
+						'id'      => 12,
+						'title'   => 'Earlier question',
+						'updated' => '2026-12-01',
+					),
+				);
+			}
+
+			/** Only this owned conversation can be selected.
+			 *
+			 * @param int $id Owned post.
+			 */
+			public function activate( int $id ): bool {
+				return 12 === $id;
+			}
+		};
+		$request       = new WP_REST_Request( 'DELETE' );
+		$request->set_param( 'id', 51 );
+		$response = ( new Proxy( $conversations ) )->delete_conversation( $request );
+		$this->assertInstanceOf( WP_REST_Response::class, $response );
+		$this->assertSame( 12, $response->get_data()['current_id'] );
+	}
+
 	/**
 	 * Selecting a conversation the visitor owns returns that id. An id
 	 * they may not use is a 404, not a new conversation.

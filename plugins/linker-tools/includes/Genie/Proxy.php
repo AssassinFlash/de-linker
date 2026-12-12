@@ -311,7 +311,15 @@ class Proxy {
 		if ( ! $this->conversations->delete( (int) $request->get_param( 'id' ) ) ) {
 			return new WP_Error( 'linker_genie_conversation', 'Unknown conversation.', array( 'status' => 404 ) );
 		}
-		return $this->conversations();
+		$reply = $this->conversations();
+		$list  = $reply->get_data();
+		$next  = (int) ( $list['conversations'][0]['id'] ?? 0 );
+		if ( 0 === $list['current_id'] && $next > 0 && $this->conversations->activate( $next ) ) {
+			// Without a selection a guest workspace would mint another empty thread on reload.
+			$list['current_id'] = $next;
+			$reply->set_data( $list );
+		}
+		return $reply;
 	}
 
 	/**
