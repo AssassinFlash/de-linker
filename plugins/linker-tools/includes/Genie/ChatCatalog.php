@@ -56,39 +56,106 @@ final class ChatCatalog {
 	 * @param string $brand Exact brand, empty for retrieval or multimodal turns.
 	 * @param string $locale Customer language.
 	 * @return array<string,mixed>
+	 * @throws \RuntimeException When the fresh permission check is unavailable.
 	 */
 	public static function context( string $brand, string $locale ): array {
-		if ( '' !== $brand ) {
-			$catalog = Publication::catalog();
-			$ids     = array();
+		if ( '' === $brand ) {
+			return array( 'publication' => Publication::manifest() + array( 'revision_check' => 1 ) );
+		}
+
+		// A previous public catalogue is only a starting point. Never share a
+		// cart, price, selection, capability or customer-specific result.
+		$key     = 'linker_genie_catalog_1';
+		$seed    = get_transient( $key );
+		$catalog = is_array( $seed ) && isset( $seed['source_revision'], $seed['products'], $seed['documents'] )
+			? $seed
+			: Publication::catalog();
+
+		for ( $attempt = 0; $attempt < 2; ++$attempt ) {
+			$ids = array();
 			foreach ( $catalog['products'] as $product ) {
 				if ( mb_convert_case( $product['brand'], MB_CASE_FOLD, 'UTF-8' ) === $brand ) {
 					$ids[] = $product['product_id'];
 				}
 			}
-			if ( array() !== $ids ) {
-				$initial = true;
-				$source  = new PublicationData(
-					static function () use ( &$initial, $catalog ): array {
-						if ( $initial ) {
-							$initial = false;
-							return $catalog;
-						}
-						return Publication::catalog();
-					}
-				);
-				$input   = array(
-					'brand' => $brand,
-					'lang'  => $locale,
-					'limit' => 3,
-				);
-				return array(
-					'publication'    => $catalog + array( 'revision_check' => 1 ),
-					'brand_query'    => $brand,
-					'brand_products' => ( new SearchProducts( $source ) )->select( $ids, $input, 'de' === $locale ? 'de' : 'en', 3 ),
-				);
+			if ( array() === $ids ) {
+				break;
 			}
+
+			// SearchProducts always calls unchanged() after selecting. Force
+			// that read to use a new native permission and physical file walk.
+			$initial = true;
+			$fresh   = null;
+			$source  = new PublicationData(
+				static function () use ( &$initial, $catalog, &$fresh ): array {
+					if ( $initial ) {
+						$initial = false;
+						return $catalog;
+					}
+					$fresh = Publication::catalog();
+					return $fresh;
+				}
+			);
+			$input   = array(
+				'brand' => $brand,
+				'lang'  => $locale,
+				'limit' => 3,
+			);
+			$result  = ( new SearchProducts( $source ) )->select( $ids, $input, 'de' === $locale ? 'de' : 'en', 3 );
+			if ( ! is_array( $fresh ) || empty( $fresh['source_revision'] ) ) {
+				throw new \RuntimeException( 'Missing current catalogue permission.' );
+			}
+			if ( $fresh['source_revision'] !== $catalog['source_revision'] ) {
+				// Never release a stale choice, including a freshly withdrawn
+				// item or a new higher-ranked item outside the original set.
+				$catalog = $fresh;
+				continue;
+			}
+			if ( ! is_array( $seed ) || ( $seed['source_revision'] ?? '' ) !== $fresh['source_revision'] ) {
+				set_transient( $key, $fresh, HOUR_IN_SECONDS );
+			}
+			return array(
+				'publication'    => $fresh + array( 'revision_check' => 1 ),
+				'brand_query'    => $brand,
+				'brand_products' => $result,
+			);
 		}
 		return array( 'publication' => Publication::manifest() + array( 'revision_check' => 1 ) );
+	}
+
+	/**
+	 * Limit a standalone brand reply to its already checked items. Keep the
+	 * complete source revision for the independent commit-time reread.
+	 *
+	 * @param array<string,mixed> $catalog Current authoritative catalogue.
+	 * @param array<string,mixed> $result Verified selection in this session.
+	 * @return array<string,mixed>
+	 */
+	public static function scope( array $catalog, array $result ): array {
+		$missing = array_fill_keys( array_column( $result['qualified'] ?? array(), 'product_id' ), true );
+		if ( ! $missing ) {
+			return $catalog;
+		}
+		$products = array();
+		$ids      = array();
+		foreach ( $catalog['products'] as $product ) {
+			$matches = array_intersect( array_keys( $missing ), array_merge( array( $product['product_id'] ), $product['published_locale_ids'] ?? array() ) );
+			if ( ! $matches ) {
+				continue;
+			}
+			foreach ( $matches as $id ) {
+				unset( $missing[ $id ] );
+			}
+			$products[] = $product;
+			$ids[]      = $product['product_id'];
+		}
+		if ( $missing ) {
+			return $catalog;
+		}
+		$catalog['products']  = $products;
+		$catalog['documents'] = array_values(
+			array_filter( $catalog['documents'], static fn( array $row ): bool => (bool) array_intersect( $row['product_ids'], $ids ) )
+		);
+		return $catalog;
 	}
 }
