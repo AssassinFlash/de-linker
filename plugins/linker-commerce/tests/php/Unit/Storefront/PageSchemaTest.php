@@ -76,6 +76,7 @@ final class PageSchemaTest extends TestCase {
 		$urls[ $guide->ID ] = $home . ( $de ? 'checkliste' : 'checklist' ) . '/';
 		WP_Mock::userFunction( 'get_terms' )->andReturn( array( 20 ) );
 		WP_Mock::userFunction( 'pll_get_term' )->with( 20, 'de' )->andReturn( 21 );
+		WP_Mock::userFunction( 'get_term_field' )->with( 'term_taxonomy_id', 'de' === $lang ? 21 : 20, 'category', 'raw' )->andReturn( 30 );
 		WP_Mock::userFunction( 'get_posts' )->andReturn( array( $guide ) );
 		WP_Mock::userFunction( 'pll_get_post' )->with( 70, 'en' )->andReturn( 70 );
 		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( $guide )->andReturn( 80 );

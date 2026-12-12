@@ -66,6 +66,7 @@ final class LivingProofGuidesTest extends TestCase {
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
 		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'get_terms' )->andReturn( array( 1 ) );
+		WP_Mock::userFunction( 'get_term_field' )->with( 'term_taxonomy_id', 1, 'category', 'raw' )->andReturn( 91 );
 		WP_Mock::userFunction( 'get_posts' )->andReturn( array( $guide ) );
 		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( $guide )->andReturn( 93 );
 		WP_Mock::userFunction( 'get_post_meta' )->with( 93, '_wp_attached_file', true )->andReturn( 'guide.webp' );
@@ -100,6 +101,8 @@ final class LivingProofGuidesTest extends TestCase {
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'de' );
 		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( $id, $lang ) => ( 'en' === $lang ? $twins : array_flip( $twins ) )[ $id ] ?? $id );
 		WP_Mock::userFunction( 'get_terms' )->andReturn( array( 21, 22 ) );
+		WP_Mock::userFunction( 'get_term_field' )->with( 'term_taxonomy_id', 61, 'category', 'raw' )->andReturn( 161 );
+		WP_Mock::userFunction( 'get_term_field' )->with( 'term_taxonomy_id', 62, 'category', 'raw' )->andReturn( 162 );
 		WP_Mock::userFunction( 'pll_get_term' )->andReturnUsing( static fn( $id, $lang ) => 'de' === $lang ? $id + 40 : $id );
 		WP_Mock::userFunction( 'get_page_by_path' )->with( $commercial->post_name, OBJECT, 'post' )->andReturn( $commercial );
 		WP_Mock::userFunction( 'get_page_by_path' )->with( $pairing->post_name, OBJECT, 'post' )->andReturn( $pairing );
@@ -108,7 +111,10 @@ final class LivingProofGuidesTest extends TestCase {
 		WP_Mock::userFunction( 'get_posts' )->andReturnUsing(
 			static function ( $query ) use ( $fresh, $de_ci ): array {
 				self::assertSame( 'de', $query['lang'] );
-				self::assertSame( array( 61, 62 ), $query['category__in'] );
+				self::assertSame( 'category', $query['tax_query'][0]['taxonomy'] );
+				self::assertSame( 'term_taxonomy_id', $query['tax_query'][0]['field'] );
+				self::assertSame( array( 161, 162 ), $query['tax_query'][0]['terms'] );
+				self::assertFalse( $query['tax_query'][0]['include_children'] );
 				self::assertSame( '2026-11-30 23:59:59', $query['date_query'][0]['after'] );
 				self::assertSame( 'post_date_gmt', $query['date_query'][0]['column'] );
 				self::assertSame( 'date', $query['orderby'] );

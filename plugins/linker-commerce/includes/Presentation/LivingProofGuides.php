@@ -97,8 +97,10 @@ final class LivingProofGuides {
 		$ids = array();
 		foreach ( $terms as $term ) {
 			$id = 'de' === $lang ? (int) pll_get_term( (int) $term, $lang ) : (int) $term;
-			if ( $id ) {
-				$ids[] = $id;
+			// Avoid a second language-filtered term lookup inside WP_Tax_Query on mixed-language sitemap requests.
+			$taxonomy_id = $id ? get_term_field( 'term_taxonomy_id', $id, 'category', 'raw' ) : null;
+			if ( is_numeric( $taxonomy_id ) && (int) $taxonomy_id > 0 ) {
+				$ids[] = (int) $taxonomy_id;
 			}
 		}
 		if ( ! $ids ) {
@@ -111,7 +113,14 @@ final class LivingProofGuides {
 				'has_password'     => false,
 				'lang'             => $lang,
 				'suppress_filters' => false,
-				'category__in'     => $ids,
+				'tax_query'        => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Same scene categories as category__in, already resolved for this language.
+					array(
+						'taxonomy'         => 'category',
+						'field'            => 'term_taxonomy_id',
+						'terms'            => $ids,
+						'include_children' => false,
+					),
+				),
 				'date_query'       => array(
 					array(
 						'column' => 'post_date_gmt',
