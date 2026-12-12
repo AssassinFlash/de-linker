@@ -1,22 +1,55 @@
 /** Guest sign-in surfaces also offer the native registration endpoint (#223). */
-import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import { instance, loginLink, wp } from '../lib/instance';
+import { seedConsentCookies } from '../lib/consent';
 
 /** Dismiss the cookie banner when it covers the page. */
-async function rejectCookies(
-	page: import('@playwright/test').Page
-): Promise<void> {
+async function rejectCookies(page: Page): Promise<void> {
 	const reject = page.getByRole('button', {
 		name: /^(Reject all|Alle ablehnen)$/,
 	});
 	if (await reject.isVisible()) await reject.click();
 }
 
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { instance, loginLink, REPO_ROOT, wp } from '../lib/instance';
-import { seedConsentCookies } from '../lib/consent';
+test.describe.configure({ timeout: 90_000 });
 
-test.describe.configure({ timeout: 60_000 });
+const historyRoute = '/wp-json/linker-ai/v1/genie/conversations';
+const capRoute = '/wp-json/linker/v1/genie/session-cap';
+
+async function openSession(page: Page, action: () => Promise<unknown>) {
+	const [response] = await Promise.all([
+		page.waitForResponse(
+			(r) =>
+				new URL(r.url()).pathname === capRoute &&
+				r.request().method() === 'POST'
+		),
+		action(),
+	]);
+	expect(response.status()).toBe(200);
+	expect(response.headers()['cache-control']).toContain('no-store');
+	const session = (await response.json()) as {
+		conversation_id: number;
+		stream_url: string;
+	};
+	expect(session.conversation_id).toBeGreaterThan(0);
+	expect(session.stream_url).toBe(
+		instance().url + '/wp-json/linker/v1/genie/chat'
+	);
+	return session.conversation_id;
+}
+
+async function revealHistory(page: Page, width: number) {
+	const host = page.locator(
+		'[data-linker-app="genie"][data-surface="workspace"]'
+	);
+	const history = host.locator('.g-rail');
+	await expect(host.locator('.g-new-btn')).toHaveCount(1);
+	if (width === 390 && !(await history.isVisible()))
+		await host.locator('.g-head .g-ws-rail-btn').click();
+	await expect(history).toBeVisible();
+	return history;
+}
 
 // The CookieYes banner covers the page until answered; these tests pre-seed
 // the consent cookies it reads, so every goto starts from an answered page.
@@ -28,113 +61,286 @@ for (const locale of ['en', 'de'] as const) {
 	const home = locale === 'de' ? '/de/' : '/';
 	const account = locale === 'de' ? '/de/mein-konto/' : '/my-account/';
 	for (const width of [1440, 390]) {
-		for (const surface of ['dock', 'workspace']) {
+		for (const surface of ['dock', 'workspace'] as const) {
 			test(`${locale}-${width}: Genie ${surface} has native guest entries`, async ({
 				page,
 			}) => {
-				await page.setViewportSize({ width, height: 900 });
-				await page.goto(
-					instance().url +
-						(surface === 'workspace'
-							? home + 'genie/'
-							: width === 390
-								? locale === 'de'
-									? '/de/produkte/'
-									: '/products/'
-								: home)
-				);
-				// The cookie banner covers the page until answered.
-				const reject = page.getByRole('button', {
-					name: /^(Reject all|Alle ablehnen)$/,
+				await page.setViewportSize({
+					width,
+					height: width === 390 ? 844 : 900,
 				});
-				if (await reject.isVisible()) await reject.click();
-				if (surface === 'dock' && width === 1440) {
-					await page
-						.locator('#tv-footer-v2')
-						.scrollIntoViewIfNeeded();
-				}
-				if (surface === 'workspace' && width === 390) {
-					await page
-						.locator('.linker-genie-app__rail-toggle')
-						.click();
-				}
-				if (surface === 'dock')
-					await page
-						.locator(
+				const site = instance().url;
+				const workspace = site + home + 'genie/';
+				let id = 0;
+				try {
+					if (surface === 'dock') {
+						await page.goto(
+							site +
+								(width === 390
+									? locale === 'de'
+										? '/de/produkte/'
+										: '/products/'
+									: home)
+						);
+						await rejectCookies(page);
+						const launcher = page.locator(
+							'.linker-genie > .linker-genie-open'
+						);
+						await expect(launcher).toHaveAttribute(
+							'href',
+							workspace
+						);
+						if (width === 1440)
+							await page
+								.locator('#tv-footer-v2')
+								.scrollIntoViewIfNeeded();
+						const opener =
 							width === 390
-								? '.product-mobile-actions .linker-genie-chip'
-								: '.linker-genie-open'
+								? page.locator(
+										'.product-mobile-actions .linker-genie-chip'
+									)
+								: launcher;
+						await expect(opener).toBeVisible();
+						id = await openSession(page, () => opener.click());
+					} else {
+						id = await openSession(page, () =>
+							page.goto(workspace)
+						);
+						await expect(
+							page.locator('.linker-genie > .linker-genie-open')
+						).toHaveCount(0);
+					}
+					const host = page.locator(
+						`[data-linker-app="genie"][data-surface="${surface}"]`
+					);
+					await expect(host).toHaveCount(1);
+					const shell = host.locator('.g-shell--' + surface);
+					await expect(shell).toBeVisible();
+					expect(
+						await host.evaluate(
+							(element) => element.shadowRoot?.mode
 						)
-						.click();
-				if (surface === 'dock') {
-					// The sheet is opaque; its own scrim must only dim the page behind it.
-					await expect(
-						page.locator('.linker-genie-app__main')
-					).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-					await page.locator('.linker-genie-app__input').click();
-					await expect(
-						page.locator('.linker-genie-app__input')
-					).toBeFocused();
-				}
-				const entries = page.locator(
-					surface === 'dock'
-						? '.linker-genie-footnote .linker-genie-guest-links'
-						: '.linker-genie-rail .linker-genie-guest-links'
-				);
-				await expect(entries).toBeVisible();
-				const signIn = entries.getByRole('link', {
-					name: locale === 'de' ? 'Anmelden' : 'Sign in',
-					exact: true,
-				});
-				const create = entries.getByRole('link', {
-					name: locale === 'de' ? 'Registrieren' : 'Register',
-					exact: true,
-				});
-				for (const link of [signIn, create]) {
-					await expect(link).toBeVisible();
-					await expect(link).toHaveCSS('color', 'rgb(12, 127, 115)');
-				}
-				if (surface === 'dock') {
-					await expect(
-						page.locator('.linker-genie-app__welcome-greeting')
-					).toHaveCSS('font-weight', '400');
-					const main = await page
-						.locator('.linker-genie-app__main')
-						.boundingBox();
-					const links = await page
-						.locator('.linker-genie-footnote')
-						.boundingBox();
-					// The legal/support footer finishes at the sheet bottom (A7, 16px rhythm).
-					const bottomGap =
-						main!.y + main!.height - (links!.y + links!.height);
-					expect(bottomGap).toBeGreaterThanOrEqual(0);
-					expect(bottomGap).toBeLessThanOrEqual(16);
-					const support = page.locator('.linker-genie-help');
-					await expect(support.locator('a').first()).toBeHidden();
-					await support.locator('summary').click();
-					await expect(support.locator('a')).toHaveCount(4);
-					await expect(
-						support.getByRole('link', { name: 'WhatsApp' })
-					).toBeVisible();
-					for (const link of await support.locator('a').all())
-						await expect(link).toBeVisible();
-					await support.locator('a').last().focus();
-					await page.keyboard.press('Escape');
-					await expect(support).not.toHaveAttribute('open');
-					await expect(support.locator('summary')).toBeFocused();
-				}
-				await expect(signIn).toHaveAttribute(
-					'href',
-					instance().url + account
-				);
-				await create.click();
-				await expect(page).toHaveURL(
-					instance().url +
+					).toBe('open');
+					await expect(shell).toHaveCSS(
+						'background-color',
+						'rgb(255, 255, 255)'
+					);
+					await expect(shell.locator('.g-stream')).toHaveCSS(
+						'background-color',
+						'rgb(246, 245, 240)'
+					);
+					const composer = shell.locator('.g-comp-in');
+					await composer.click();
+					await expect(composer).toBeFocused();
+					await expect(shell.locator('.g-legal')).toContainText(
+						locale === 'de' ? /KI/ : /AI/
+					);
+					if (surface === 'dock') {
+						const main = await shell.boundingBox();
+						const foot = await shell
+							.locator('.g-foot')
+							.boundingBox();
+						const gap =
+							main!.y + main!.height - (foot!.y + foot!.height);
+						expect(gap).toBeGreaterThanOrEqual(-1);
+						expect(gap).toBeLessThanOrEqual(16);
+						await expect(
+							shell.locator('.g-head a')
+						).toHaveAttribute('href', workspace);
+					}
+					const help = shell.locator('details.g-help');
+					const summary = help.locator('summary');
+					await expect(summary).toHaveText(
+						locale === 'de'
+							? 'Hilfe & Datenschutz'
+							: 'Help & privacy'
+					);
+					await expect(help.locator('a').first()).toBeHidden();
+					await summary.click();
+					const signIn = help.getByRole('link', {
+						name: locale === 'de' ? 'Anmelden' : 'Sign in',
+						exact: true,
+					});
+					const create = help.getByRole('link', {
+						name: locale === 'de' ? 'Registrieren' : 'Register',
+						exact: true,
+					});
+					const register =
+						site +
 						account +
-						(locale === 'de' ? 'registrieren/' : 'register/')
-				);
+						(locale === 'de' ? 'registrieren/' : 'register/');
+					await expect(signIn).toHaveAttribute(
+						'href',
+						site + account
+					);
+					await expect(create).toHaveAttribute('href', register);
+					for (const link of [signIn, create]) {
+						await expect(link).toBeVisible();
+						await expect(link).toHaveCSS('color', 'rgb(6, 95, 70)');
+					}
+					const urls = await help
+						.locator('a')
+						.evaluateAll((links) =>
+							links.map(
+								(a) =>
+									new URL(
+										a.getAttribute('href')!,
+										document.baseURI
+									).href
+							)
+						);
+					expect(urls).toEqual(
+						expect.arrayContaining([
+							site +
+								(locale === 'de'
+									? '/de/datenschutz/'
+									: '/privacy-policy/'),
+							site +
+								(locale === 'de'
+									? '/de/faq-dokumente/'
+									: '/faq-download/'),
+							site +
+								(locale === 'de'
+									? '/de/kontakt/'
+									: '/contact/'),
+							'mailto:sales@de-linker.com',
+							'tel:+491744276991',
+							expect.stringMatching(/^https:\/\/wa\.me\//),
+						])
+					);
+					for (const link of await help.locator('a').all())
+						await expect(link).toBeVisible();
+					await help.locator('a').last().focus();
+					await page.keyboard.press('Escape');
+					await expect(help).not.toHaveAttribute('open');
+					await expect(summary).toBeFocused();
+					await expect(shell).toBeVisible();
+					await summary.click();
+					await create.click();
+					await expect(page).toHaveURL(register);
+					await expect(page.locator('form.register')).toBeVisible();
+				} finally {
+					if (id)
+						expect(
+							(
+								await page.request.delete(
+									site + historyRoute + '/' + id
+								)
+							).status()
+						).toBe(200);
+				}
 			});
 		}
+		test(`${locale}-${width}: Genie guest history is private across browsers and shared by both surfaces`, async ({
+			page,
+			request,
+			context,
+		}) => {
+			await page.setViewportSize({
+				width,
+				height: width === 390 ? 844 : 900,
+			});
+			const site = instance().url;
+			const created = new Set<number>();
+			try {
+				await page.goto(site + home);
+				await rejectCookies(page);
+				expect(
+					(await context.cookies()).some(
+						(c) => c.name === 'linker_conversation'
+					)
+				).toBe(false);
+				await page.locator('#tv-footer-v2').scrollIntoViewIfNeeded();
+				await expect(
+					page.locator('.linker-genie > .linker-genie-open')
+				).toBeVisible();
+				const id = await openSession(page, () =>
+					page.locator('.linker-genie > .linker-genie-open').click()
+				);
+				created.add(id);
+				const cookie = (await context.cookies()).find(
+					(c) => c.name === 'linker_conversation'
+				);
+				expect(cookie?.httpOnly).toBe(true);
+				expect(cookie?.sameSite).toBe('Lax');
+				const expanded = await openSession(page, () =>
+					page.locator('.g-dialog .g-head a').click()
+				);
+				expect(expanded).toBe(id);
+				await expect(page).toHaveURL(site + home + 'genie/');
+				const history = await revealHistory(page, width);
+				await expect(history.locator('.g-titem--active')).toHaveCount(
+					1
+				);
+				await expect(history.locator('.g-titem')).toHaveCount(1);
+				const other = await request.get(site + historyRoute);
+				expect(other.status()).toBe(200);
+				expect((await other.json()).conversations).toEqual([]);
+				const refused = await request.post(site + capRoute, {
+					headers: { Origin: site },
+					data: { conversation_id: id, locale },
+				});
+				expect(refused.status()).toBe(404);
+				const second = await openSession(page, () =>
+					history.locator('.g-new-btn').click()
+				);
+				created.add(second);
+				expect(second).not.toBe(id);
+				await revealHistory(page, width);
+				await expect(history.locator('.g-titem')).toHaveCount(2);
+				const selected = await openSession(page, () =>
+					history
+						.locator(
+							'.g-titem:not(.g-titem--active) .g-titem-title'
+						)
+						.click()
+				);
+				expect(selected).toBe(id);
+				await revealHistory(page, width);
+				const active = history.locator('.g-titem--active');
+				await active.locator('.g-tdel').click();
+				await expect(active.locator('.g-tdel')).toHaveCount(2);
+				await active.locator('.g-tdel').last().click();
+				await expect(history.locator('.g-titem')).toHaveCount(2);
+				await active.locator('.g-tdel').click();
+				const [removed, resumed] = await Promise.all([
+					page.waitForResponse(
+						(r) =>
+							r.request().method() === 'DELETE' &&
+							r.url() === site + historyRoute + '/' + id
+					),
+					openSession(page, () =>
+						active.locator('.g-tdel').first().click()
+					),
+				]);
+				expect(removed.status()).toBe(200);
+				created.add(resumed);
+				expect(resumed).toBe(second);
+				await revealHistory(page, width);
+				await expect(history.locator('.g-titem')).toHaveCount(1);
+				await expect(history.locator('.g-titem--active')).toHaveCount(
+					1
+				);
+				created.delete(id);
+				const deleted = (await removed.json()) as {
+					conversations: { id: number }[];
+				};
+				expect(deleted.conversations.map((c) => c.id)).toEqual([
+					second,
+				]);
+				expect(
+					await page.evaluate(() =>
+						[
+							...Object.keys(localStorage),
+							...Object.keys(sessionStorage),
+						].filter((key) => /genie/i.test(key))
+					)
+				).toEqual([]);
+			} finally {
+				for (const id of created)
+					await page.request.delete(site + historyRoute + '/' + id);
+			}
+		});
 		test(`${locale}-${width}: filled draft pairs every guest price prompt`, async ({
 			page,
 			context,
@@ -170,13 +376,10 @@ for (const locale of ['en', 'de'] as const) {
 			await expect(
 				page.locator('.linker-login-box .linker-create-account')
 			).toBeVisible();
-			const evidence = join(
-				REPO_ROOT,
-				'docs/acceptance/2026-10-18/223/filled-draft'
-			);
-			mkdirSync(evidence, { recursive: true });
 			await page.screenshot({
-				path: join(evidence, `${locale}-${width}.png`),
+				path: test
+					.info()
+					.outputPath(`filled-draft-${locale}-${width}.png`),
 				fullPage: true,
 			});
 			// The gate's own create-account link is a screen-reader/hidden
@@ -509,25 +712,68 @@ for (const locale of ['en', 'de'] as const) {
 test('a separate newly created account cannot read another account document or Genie inquiry', async ({
 	page,
 }) => {
+	const tag = 'g223_' + randomUUID().replaceAll('-', '').slice(0, 12);
 	const fixture = JSON.parse(
 		wp([
 			'eval',
-			`$a = wp_insert_user( [ 'user_login' => 'c223_document_owner', 'user_email' => 'c223-owner@example.test', 'role' => 'customer', 'user_pass' => wp_generate_password() ] ); $b = wp_insert_user( [ 'user_login' => 'c223_document_other', 'user_email' => 'c223-other@example.test', 'role' => 'customer', 'user_pass' => wp_generate_password() ] ); if ( is_wp_error( $a ) || is_wp_error( $b ) ) { throw new Exception( 'fixture account already exists' ); } $o = wc_create_order( [ 'customer_id' => $a ] ); update_user_meta( $b, 'linker_approval_status', 'approved' ); echo json_encode( [ 'owner' => $a, 'other' => $b, 'order' => $o->get_id() ] );`,
+			`add_filter( 'pre_wp_mail', '__return_true', 1 );
+			$a = wp_insert_user( [ 'user_login' => '${tag}_owner', 'user_email' => '${tag}-owner@example.test', 'role' => 'customer', 'user_pass' => wp_generate_password() ] );
+			$b = wp_insert_user( [ 'user_login' => '${tag}_other', 'user_email' => '${tag}-other@example.test', 'role' => 'customer', 'user_pass' => wp_generate_password() ] );
+			if ( is_wp_error( $a ) || is_wp_error( $b ) ) { throw new Exception( 'fixture account unavailable' ); }
+			$o = wc_create_order( [ 'customer_id' => $a ] );
+			update_user_meta( $b, 'linker_approval_status', 'approved' );
+			echo json_encode( [ 'owner' => $a, 'other' => $b, 'order' => $o->get_id() ] );`,
 		])
 	) as { owner: number; other: number; order: number };
+	const site = instance().url;
 	try {
 		const route = `${instance().url}/?linker-document=report&id=${fixture.order}`;
 		expect((await page.goto(route))?.status()).toBe(403);
 		await expect(page.locator('.linker-create-account')).toBeVisible();
-		const inquiryIds = async () => {
-			await page.goto(instance().url + '/genie/');
+		const guest = await openSession(page, () =>
+			page.goto(site + '/genie/')
+		);
+		const inquiryIds = async (expectOwner: boolean) => {
+			const current = await openSession(page, () =>
+				page.goto(site + '/genie/')
+			);
+			if (expectOwner) expect(current).toBe(guest);
+			else expect(current).not.toBe(guest);
+			const help = page.locator('.g-help');
+			await expect(help).toBeVisible();
+			await help.locator('summary').click();
+			await expect(
+				help.getByRole('link', { name: /^(Sign in|Register)$/ })
+			).toHaveCount(0);
+			await expect(
+				help.locator('a[href="/privacy-policy/"]')
+			).toBeVisible();
 			const nonce = await page
 				.locator('[data-linker-app="genie"]')
 				.getAttribute('data-rest-nonce');
+			expect(Boolean(nonce)).toBe(true);
+			const headers = { 'X-WP-Nonce': nonce! };
+			const history = await page.request.get(site + historyRoute, {
+				headers,
+			});
+			expect(history.status()).toBe(200);
+			const own = (await history.json()) as {
+				conversations: { id: number }[];
+			};
+			expect(own.conversations.some((row) => row.id === guest)).toBe(
+				expectOwner
+			);
+			if (!expectOwner) {
+				const denied = await page.request.post(site + capRoute, {
+					headers: { ...headers, Origin: site },
+					data: { conversation_id: guest, locale: 'en' },
+				});
+				expect(denied.status()).toBe(404);
+			}
 			const response = await page.request.get(
 				instance().url +
 					'/wp-json/wp-abilities/v1/abilities/linker/inquiry-status/run',
-				{ headers: nonce ? { 'X-WP-Nonce': nonce } : {} }
+				{ headers }
 			);
 			expect(response.status()).toBe(200);
 			const body = (await response.json()) as {
@@ -535,16 +781,22 @@ test('a separate newly created account cannot read another account document or G
 			};
 			return body.inquiries.map((inquiry) => inquiry.id);
 		};
-		await page.goto(loginLink(undefined, 'c223_document_owner'));
-		expect(await inquiryIds()).toContain(fixture.order);
-		await page.goto(loginLink(undefined, 'c223_document_other'));
-		expect(await inquiryIds()).not.toContain(fixture.order);
+		await page.goto(loginLink(undefined, tag + '_owner'));
+		expect(await inquiryIds(true)).toContain(fixture.order);
+		await page.goto(loginLink(undefined, tag + '_other'));
+		expect(await inquiryIds(false)).not.toContain(fixture.order);
 		expect((await page.goto(route))?.status()).toBe(403);
 		await expect(page.locator('.linker-create-account')).toHaveCount(0);
 	} finally {
 		wp([
 			'eval',
-			`$o = wc_get_order( ${fixture.order} ); if ( $o ) { $o->delete( true ); } require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user( ${fixture.owner} ); wp_delete_user( ${fixture.other} );`,
+			`$o = wc_get_order( ${fixture.order} ); if ( $o ) { $o->delete( true ); }
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+			foreach ( [ ${fixture.owner}, ${fixture.other} ] as $customer ) {
+				$owned = get_posts( [ 'post_type' => 'linker_conversation', 'post_status' => 'private', 'author' => $customer, 'fields' => 'ids', 'posts_per_page' => -1 ] );
+				foreach ( $owned as $id ) wp_delete_post( $id, true );
+				wp_delete_user( $customer );
+			}`,
 		]);
 	}
 });
