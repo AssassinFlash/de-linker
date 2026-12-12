@@ -428,6 +428,8 @@ final class LibraryPage {
 				/* translators: %d: number of questions and documents on file. */
 				'onFile'        => __( '%d on file', 'linker-commerce' ),
 				'empty'         => __( 'Nothing on file matches that search.', 'linker-commerce' ),
+				'indexLoading'  => __( 'Searching the full library…', 'linker-commerce' ),
+				'retry'         => __( 'Try again', 'linker-commerce' ),
 				'indexError'    => __( 'The full index could not be loaded. Please try again.', 'linker-commerce' ),
 				'emptySoft'     => __( 'No documents of this type.', 'linker-commerce' ),
 				'askGenie'      => __( 'Ask Genie', 'linker-commerce' ),

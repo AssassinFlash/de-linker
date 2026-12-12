@@ -106,7 +106,7 @@ function page(rows) {
     </div>
    </div>
   </div>
-  <script type="application/json" id="linker-library-config">{"pageSize":20,"faqPageSize":1,"indexUrl":"/wp-json/linker/v1/library-index?lang=en","genieUrl":"/genie/","i18n":{"resultsOne":"%d result","resultsOther":"%d results","onFile":"%d on file","empty":"Nothing on file matches that search.","emptySoft":"No documents of this type.","askGenie":"Ask Genie","previous":"Previous","next":"Next","pages":"Pages","questions":"Questions","documents":"Documents","trade":"Trade rule","answer":"Answer","document":"Document","inAnswer":"In the answer","clear":"Clear search"}}</script>
+  <script type="application/json" id="linker-library-config">{"pageSize":20,"faqPageSize":1,"indexUrl":"/wp-json/linker/v1/library-index?lang=en","genieUrl":"/genie/","i18n":{"resultsOne":"%d result","resultsOther":"%d results","onFile":"%d on file","empty":"Nothing on file matches that search.","indexLoading":"Searching the full library…","indexError":"Full search unavailable.","retry":"Try again","emptySoft":"No documents of this type.","askGenie":"Ask Genie","previous":"Previous","next":"Next","pages":"Pages","questions":"Questions","documents":"Documents","trade":"Trade rule","answer":"Answer","document":"Document","inAnswer":"In the answer","clear":"Clear search"}}</script>
  </div></body></html>`;
 }
 
@@ -383,6 +383,61 @@ test('a type chip filters the rows, the card count and the rail link together', 
  assert.ok(empty && empty.hidden, 'the soft empty stays hidden while rows match');
 });
 
+test('a pending SKU lookup never announces zero hits and Escape keeps the query without reopening suggestions', async () => {
+ const dom = fixture();
+ let finish;
+ dom.window.fetch = () => new Promise(resolve => {finish=resolve;});
+ const doc = boot(dom);
+ doc.querySelector('#linker-library-tab-documents').click();
+ const input = doc.querySelector('.linker-library-q');
+ input.value = 'dlksajxyz';
+ input.dispatchEvent(new dom.window.Event('input', {bubbles:true}));
+ const count = doc.querySelector('#linker-library-result-count');
+ assert.equal(count.getAttribute('aria-busy'), 'true');
+ assert.equal(count.textContent, 'Searching the full library…');
+ assert.notEqual(doc.querySelector('#linker-library-tab-documents .linker-library-n').textContent, '0');
+ assert.equal(doc.querySelector('[data-library-results] .linker-library-empty'), null);
+ assert.equal(doc.querySelector('[data-library-results] .linker-library-genie'), null);
+ const escape=new dom.window.KeyboardEvent('keydown', {key: 'Escape', bubbles:true,cancelable:true});
+ input.dispatchEvent(escape);
+ assert.equal(escape.defaultPrevented,true);
+ finish({ok:true,json:async()=>({skus:{'https://de-linker.test/a.pdf':['DLK-SAJ-XYZ']},extraFaqs:{}})});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(input.value, 'dlksajxyz');
+ assert.equal(doc.querySelector('#linker-library-suggest').hidden,true);
+ assert.equal(count.getAttribute('aria-busy'), 'false');
+ assert.equal(count.textContent,'25 results');
+ assert.equal(doc.querySelectorAll('[data-library-results] li').length,20);
+ dom.window.close();
+});
+
+test('a failed full search keeps the query and filters, then retries once without sending it to Genie', async () => {
+ const dom = fixture();
+ let calls = 0;
+ dom.window.fetch = async () => ++calls === 1 ? {ok:false,status:503} :
+  {ok:true,json:async()=>({skus:{'https://de-linker.test/a.pdf':['DLK-SAJ-XYZ']},extraFaqs:{}})};
+ const doc = boot(dom);
+ doc.querySelector('#linker-library-tab-documents').click();
+ doc.querySelector('button[data-library-type="manual"]').click();
+ const input = doc.querySelector('.linker-library-q');
+ input.value = 'dlksajxyz';
+ input.dispatchEvent(new dom.window.Event('input', {bubbles:true}));
+ await new Promise(resolve=>setImmediate(resolve));
+ const results = doc.querySelector('[data-library-results]');
+ assert.match(results.textContent,/Full search unavailable/);
+ assert.equal(results.querySelector('.linker-library-empty'),null);
+ assert.equal(results.querySelector('[data-linker-genie-open]'),null);
+ const retry = results.querySelector('[data-library-retry]');
+ assert.equal(retry.textContent,'Try again');
+ retry.click();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(calls,2);
+ assert.equal(input.value,'dlksajxyz');
+ assert.equal(results.querySelectorAll('.linker-library-hit').length,12);
+ assert.equal(doc.querySelector('#linker-library-result-count').textContent,'12 results');
+ dom.window.close();
+});
+
 test('the first search loads the shared SKU index once and combines brand, type and model', async () => {
  const dom = fixture();
  let calls = 0;
@@ -404,6 +459,69 @@ test('the first search loads the shared SKU index once and combines brand, type 
  assert.equal(new URL(dom.window.location.href).searchParams.get('brand'),'chint');
  assert.equal(doc.querySelectorAll('[data-library-results] li').length,12);
  assert.ok([...doc.querySelectorAll('[data-library-results] li')].every(row=>row.dataset.t==='manual' && row.querySelector('a').href.endsWith('.pdf')));
+ dom.window.close();
+});
+
+test('a failed FAQ page request offers a retry on the current card, preserving page one',async()=>{
+ const dom=fixture();
+ const card=dom.window.document.querySelector('#linker-library-answers-chint');
+ card.dataset.libraryTotal='2';
+ let calls=0;
+ dom.window.fetch=async()=>++calls===1?{ok:false,status:503}:{ok:true,json:async()=>({skus:{},extraFaqs:{'linker-library-answers-chint':[{product:'Chint',question:'Second?',answer:'Second answer',url:'/product/chint/'}]}})};
+ boot(dom);
+ card.querySelector('[data-library-page="next"]').click();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(card.querySelector('details:not([hidden]) .linker-library-qa-q').textContent,'Is the Chint module stackable?');
+ const retry=card.querySelector('[data-library-retry]');
+ assert.ok(retry);
+ retry.click();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(calls,2);
+ assert.equal(card.querySelector('details:not([hidden]) .linker-library-qa-q').textContent,'Second?');
+ dom.window.close();
+});
+
+test('a stalled response body cannot leave the full library busy indefinitely',async(t)=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const dom=fixture();
+ t.after(()=>dom.window.close());
+ let controllerSignal;
+ dom.window.fetch=async (_url,{signal})=>{
+  controllerSignal=signal;
+  return {ok:true,json:()=>new Promise((_resolve,reject)=>signal?.addEventListener('abort',()=>reject(new Error('timed out'))))};
+ };
+ const doc=boot(dom);
+ const input=doc.querySelector('.linker-library-q');
+ input.value='DLK-TEST';
+ input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(doc.querySelector('#linker-library-result-count').getAttribute('aria-busy'),'true');
+ t.mock.timers.tick(20000);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(doc.querySelector('#linker-library-result-count').getAttribute('aria-busy'),'false');
+ assert.equal(controllerSignal.aborted,true);
+ assert.ok(doc.querySelector('[data-library-retry]'));
+ assert.equal(input.value,'DLK-TEST');
+});
+
+test('a model with documents but no FAQ stays searchable without opening Genie',async()=>{
+ const dom=fixture();
+ const doc=boot(dom);
+ doc.querySelector('#linker-library-tab-faq').click();
+ const input=doc.querySelector('.linker-library-q');
+ let handedOff=false;
+ dom.window.addEventListener('linker-genie-ask',()=>{handedOff=true;});
+ input.value='dtsu666';
+ input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+ await new Promise(resolve=>setImmediate(resolve));
+ const empty=doc.querySelector('[data-library-results] .linker-library-empty');
+ assert.doesNotMatch(empty.textContent,/Nothing on file/);
+ assert.match(empty.textContent,/Documents.*25/);
+ input.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(handedOff,false);
+ assert.equal(doc.querySelectorAll('[data-library-results] .linker-library-hit').length,20);
+ assert.equal(input.value,'dtsu666');
  dom.window.close();
 });
 
@@ -468,13 +586,14 @@ test('the rail keeps the explicit zone identities printed by the fragments', () 
  doc.querySelector('#linker-faq-page').dispatchEvent(new dom.window.Event('scroll'));
 });
 
-test('the search lists the active tab\'s hits, marked and paginated, and splits the counts', () => {
+test('the search lists the active tab\'s hits, marked and paginated, and splits the counts', async () => {
  const dom = fixture();
  const doc = boot(dom);
  doc.querySelector('#linker-library-tab-faq').click();
  const input = doc.querySelector('.linker-library-q');
  input.value = 'dtsu666';
  input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+ await new Promise(resolve => setImmediate(resolve));
  // The FAQ tab holds no match at all: its list is the empty state, and its
  // count says 0 while the documents tab keeps the 25 hits.
  assert.equal(doc.querySelectorAll('[data-library-results] .linker-library-doc').length, 0);
@@ -499,7 +618,7 @@ test('the search lists the active tab\'s hits, marked and paginated, and splits 
  assert.equal(doc.querySelectorAll('[data-library-results] .linker-library-hit').length, 5);
 });
 
-test('a selected document type stays visible and filters search, counts and suggestions', () => {
+test('a selected document type stays visible and filters search, counts and suggestions', async () => {
  const dom = fixture();
  const doc = boot(dom);
  const filters = doc.querySelector('[data-library-filters]');
@@ -509,6 +628,7 @@ test('a selected document type stays visible and filters search, counts and sugg
  filters.querySelector('[data-library-type="manual"]').click();
  input.value = 'chint';
  input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+ await new Promise(resolve => setImmediate(resolve));
 
  assert.equal(filters.closest('[hidden]'), null, 'type remains available while searching');
  assert.equal(doc.querySelectorAll('[data-library-results] [data-library-type="manual"]').length, 12);
@@ -578,7 +698,7 @@ test('keyboard type changes reset suggestion selection before Enter can activate
  dom.window.close();
 });
 
-test('a type-filtered empty search can recover by changing the type', () => {
+test('a type-filtered empty search can recover by changing the type', async () => {
  const dom = fixture();
  const doc = boot(dom);
  doc.querySelector('#linker-library-tab-documents').click();
@@ -587,6 +707,7 @@ test('a type-filtered empty search can recover by changing the type', () => {
  const input = doc.querySelector('.linker-library-q');
  input.value = 'datasheet';
  input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+ await new Promise(resolve => setImmediate(resolve));
  assert.ok(doc.querySelector('[data-library-results] .linker-library-empty'));
  assert.equal(doc.querySelector('#linker-library-tab-documents .linker-library-n').textContent, '0');
  assert.equal(filters.querySelector('[data-library-type="manual"] .linker-library-n').textContent, '0');
@@ -611,7 +732,7 @@ test('a question searched in the answer shows where it matched', () => {
  assert.equal(where.textContent, 'In the answer');
 });
 
-test('a tab switch re-halves the search results, not just the counts', () => {
+test('a tab switch re-halves the search results, not just the counts', async () => {
  const dom = fixture();
  const doc = boot(dom);
  doc.querySelector('#linker-library-tab-faq').click();
@@ -623,6 +744,7 @@ test('a tab switch re-halves the search results, not just the counts', () => {
  // A documents-only query.
  input.value = 'dtsu666';
  input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+ await new Promise(resolve => setImmediate(resolve));
  assert.equal(docs().length, 0, 'the FAQ tab lists no document');
  tabTo('documents');
  assert.ok(docs().length > 0, 'the documents tab lists them');
@@ -645,12 +767,13 @@ test('a tab switch re-halves the search results, not just the counts', () => {
  assert.equal(doc.querySelector('#linker-library-tab-documents .linker-library-n').textContent, '25');
 });
 
-test('an empty result offers Genie, and clearing restores the tabs', () => {
+test('an empty result offers Genie, and clearing restores the tabs', async () => {
  const dom = fixture();
  const doc = boot(dom);
  const input = doc.querySelector('.linker-library-q');
  input.value = 'zzzz';
  input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
+ await new Promise(resolve => setImmediate(resolve));
  const empty = doc.querySelector('[data-library-results] .linker-library-empty');
  assert.ok(empty);
  const ask = empty.querySelector('.linker-library-genie');
@@ -665,7 +788,7 @@ test('an empty result offers Genie, and clearing restores the tabs', () => {
  assert.equal(doc.querySelector('#linker-library-tab-documents .linker-library-n').textContent, '25');
 });
 
-test('Genie receives the selected brand and document filter with exact search punctuation', () => {
+test('Genie receives the selected brand and document filter with exact search punctuation', async () => {
  const dom = fixture();
  const doc = boot(dom);
  doc.querySelector('#linker-library-tab-documents').click();
@@ -675,6 +798,7 @@ test('Genie receives the selected brand and document filter with exact search pu
  const query = 'Where is "A+B & C" #7?';
  input.value = query;
  input.dispatchEvent(new dom.window.Event('input', {bubbles:true}));
+ await new Promise(resolve => setImmediate(resolve));
  let detail;
  dom.window.addEventListener('linker-genie-ask', e => { detail=e.detail; });
  input.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));

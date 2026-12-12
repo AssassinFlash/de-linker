@@ -155,7 +155,9 @@ $active_step     = Fields::active_step();
 						do_action( 'woocommerce_register_form' );
 						?>
 
+						<p class="linker-auth-note" role="status" data-registration-wait hidden><?php esc_html_e( 'We’re still processing your registration. Please keep this page open.', 'linker-commerce' ); ?></p>
 						<p class="linker-auth-error" role="alert" data-registration-error data-failure="<?php /* translators: %s: public team email address. */ echo esc_attr( sprintf( __( 'The registration status could not be confirmed. Please try signing in before registering again, or email %s. You can send inquiries without an account.', 'linker-commerce' ), ( new Options() )->team_mailbox() ) ); ?>" hidden></p>
+						<p class="linker-auth-note" data-registration-check hidden><a href="<?php echo esc_url( $signin_url ); ?>"><?php esc_html_e( 'Sign in', 'linker-commerce' ); ?></a></p>
 						<p class="woocommerce-form-row form-row linker-auth-submit">
 							<?php wp_nonce_field( 'woocommerce-register', 'woocommerce-register-nonce' ); ?>
 							<?php /* phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Woo native label. */ ?>

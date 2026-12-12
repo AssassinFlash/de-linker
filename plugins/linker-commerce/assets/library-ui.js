@@ -190,6 +190,7 @@
 	var filterFollowing = filters && filters.nextSibling;
 	var indexRequest;
 	var indexReady = false;
+	var indexFailed = false;
 
 	/** A native anchor may already have been followed while this script loaded. */
 	function hashTarget() {
@@ -345,11 +346,16 @@
 
 	function loadIndex() {
 		if (indexRequest) return indexRequest;
+		indexFailed = false;
 		if (resultCount) resultCount.setAttribute("aria-busy", "true");
-		indexRequest = scope.fetch(config.indexUrl, {credentials: "omit"}).then(function (response) {
+		var controller = new scope.AbortController();
+		var deadline = scope.setTimeout(function () { controller.abort(); }, 15000);
+		indexRequest = scope.fetch(config.indexUrl, {credentials: "omit", signal: controller.signal}).then(function (response) {
 			if (!response.ok) throw new Error(String(response.status));
 			return response.json();
 		}).then(function (payload) {
+			if (!root.isConnected) return false;
+			if (controller.signal.aborted || !payload.skus || !payload.extraFaqs) throw new Error("incomplete_index");
 			documents.forEach(function (hit) {
 				var link = hit.el.querySelector(".linker-library-dl");
 				var names = payload.skus[link.href] || [];
@@ -366,12 +372,15 @@
 			return true;
 		}).catch(function () {
 			indexRequest = null;
-			if (resultCount) {
-				resultCount.setAttribute("aria-busy", "false");
-				resultCount.textContent = label("indexError");
-			}
+			if (!root.isConnected) return false;
+			indexFailed = true;
+			if (resultCount) resultCount.setAttribute("aria-busy", "false");
+			if (state.q.trim()) renderSearch();
 			return false;
+		}).finally(function () {
+			scope.clearTimeout(deadline);
 		});
+		if (state.q.trim()) renderSearch();
 		return indexRequest;
 	}
 
@@ -715,19 +724,20 @@
 		if (!filters) {
 			return;
 		}
+		var incomplete = query.trim() && !indexReady;
 		var hits = documents.filter(function (hit) {
 			return hitMatches(hit, query);
 		});
 		slice.call(filters.querySelectorAll("button[data-library-type]")).forEach(function (chip) {
 			var type = chip.getAttribute("data-library-type");
-			countOf(chip.querySelector(".linker-library-n"), hits.filter(function (hit) {
+			countOf(chip.querySelector(".linker-library-n"), incomplete ? indexPlaceholder() : hits.filter(function (hit) {
 				return (type === "all" || hit.type === type) && (state.brand === "all" || hit.card.brand === state.brand);
 			}).length);
 		});
 		slice.call(filters.querySelectorAll("button[data-library-brand]")).forEach(function (chip) {
 			var brand = chip.dataset.libraryBrand;
 			chip.setAttribute("aria-pressed", String(brand === state.brand));
-			countOf(chip.querySelector(".linker-library-n"),hits.filter(function (hit) {
+			countOf(chip.querySelector(".linker-library-n"), incomplete ? indexPlaceholder() : hits.filter(function (hit) {
 				return (brand === "all" || hit.card.brand === brand) && (state.type === "all" || hit.type === state.type);
 			}).length);
 		});
@@ -808,17 +818,54 @@
 		return link;
 	}
 
+	function otherTab() {
+		return state.tab === "documents" ? "faq" : "documents";
+	}
+
+	function showOtherTab() {
+		closeSuggestions();
+		setTab(otherTab(), {url: true});
+	}
+
 	function emptyResult(query) {
 		var ledger = scope.document.createElement("div");
 		ledger.className = "linker-library-ledger";
 		var empty = scope.document.createElement("div");
 		empty.className = "linker-library-empty";
-		var text = scope.document.createElement("p");
-		text.textContent = label("empty");
-		empty.appendChild(text);
-		empty.appendChild(genieAction(query));
+		var matchesElsewhere = hitsOfTab(query, otherTab()).length;
+		if (matchesElsewhere) {
+			var button = scope.document.createElement("button");
+			button.type = "button";
+			button.className = "linker-library-chip";
+			button.textContent = label(otherTab() === "documents" ? "documents" : "questions", matchesElsewhere);
+			button.addEventListener("click", showOtherTab);
+			empty.appendChild(button);
+		} else {
+			var text = scope.document.createElement("p");
+			text.textContent = label("empty");
+			empty.appendChild(text);
+			empty.appendChild(genieAction(query));
+		}
 		ledger.appendChild(empty);
 		return ledger;
+	}
+
+	function indexPlaceholder() {
+		return indexFailed ? "—" : "…";
+	}
+
+	function retryNotice(retryAction) {
+		var notice = scope.document.createElement("div");
+		notice.className = "linker-library-pager";
+		notice.setAttribute("role", "alert");
+		notice.textContent = label("indexError");
+		var retry = scope.document.createElement("button");
+		retry.type = "button";
+		retry.setAttribute("data-library-retry", "");
+		retry.textContent = label("retry");
+		retry.addEventListener("click", retryAction);
+		notice.appendChild(retry);
+		return notice;
 	}
 
 	function renderSearch() {
@@ -832,8 +879,9 @@
 		var window_ = paginate(hits, state.searchPage, pageSize);
 		state.searchPage = window_.page;
 		clear(host);
+		if (indexFailed) host.appendChild(retryNotice(loadIndex));
 		if (!hits.length) {
-			host.appendChild(emptyResult(query));
+			if (indexReady) host.appendChild(emptyResult(query));
 		} else {
 			if (isQuestion(query)) {
 				var bar = scope.document.createElement("div");
@@ -859,6 +907,12 @@
 			}
 		}
 		host.hidden = false;
+		if (!indexReady) {
+			countOf(resultCount, indexFailed ? indexPlaceholder() : label("indexLoading"));
+			countOf(tabCount("faq"), indexPlaceholder());
+			countOf(tabCount("documents"), indexPlaceholder());
+			return;
+		}
 		countOf(resultCount, plural("resultsOne", "resultsOther", searchHits(query).length));
 		countOf(tabCount("faq"), hitsOfTab(query, "faq").length);
 		countOf(tabCount("documents"), hitsOfTab(query, "documents").length);
@@ -1243,12 +1297,14 @@
 					} else if (asked.length >= 2 && !hitsOfTab(asked, state.tab).length) {
 						event.preventDefault();
 						loadIndex().then(function (ok) {
-							if (ok && state.q.trim() === asked && !hitsOfTab(asked, state.tab).length) askGenie();
+							if (!ok || state.q.trim() !== asked || hitsOfTab(asked, state.tab).length) return;
+							if (hitsOfTab(asked, otherTab()).length) showOtherTab();
+							else askGenie();
 						});
 					}
 					return;
 				}
-				if (event.key === "Escape" && state.suggestOpen) {
+				if (event.key === "Escape" && state.q.trim()) {
 					// The dropdown closes; the query stays (the prototype's own
 					// rule — Escape dismisses the overlay, not the search).
 					event.preventDefault();
@@ -1305,9 +1361,15 @@
 				var next = movedPage(list, page.getAttribute("data-library-page"));
 				if (next > 1 && !indexReady && list.startsWith("linker-library-answers-")) {
 					loadIndex().then(function (ok) {
-						if (!ok) return;
-						var pager = scope.document.getElementById(list);
-						pager.querySelector('[data-library-page="' + next + '"]')?.click();
+						if (!root.isConnected || state.q.trim()) return;
+						var pager = scope.document.getElementById(list).querySelector(".linker-library-pager");
+						var requested = pager.querySelector('[data-library-page="' + next + '"]');
+						if (!requested) return;
+						if (ok) {
+							requested.click();
+						} else if (!pager.querySelector("[data-library-retry]")) {
+							pager.appendChild(retryNotice(function () { requested.click(); }));
+						}
 					});
 					return;
 				}
