@@ -34,6 +34,23 @@ final class RegistrationInformation {
 	}
 
 	/**
+	 * Bind an assessment to the saved codes, never to translated labels or option order.
+	 *
+	 * @param WP_User $user Customer.
+	 * @return array<string,string>
+	 */
+	public function facts( WP_User $user ): array {
+		$facts = array();
+		foreach ( $this->saved_fields( new WC_Customer( $user->ID ) ) as $key => [ , $value ] ) {
+			$facts[ $key ] = $value;
+		}
+		$facts['user_email']      = $user->user_email;
+		$facts['user_registered'] = $user->user_registered;
+		ksort( $facts, SORT_STRING );
+		return $facts;
+	}
+
+	/**
 	 * Render prospective native fields without creating a user or checking VIES.
 	 *
 	 * @param array<string,string> $values Validated public business fields.
@@ -53,17 +70,15 @@ final class RegistrationInformation {
 	}
 
 	/**
-	 * Both native saved and prospective messages use the same field definitions.
+	 * Only populated public fields, before applying presentation labels.
 	 *
 	 * @param WC_Customer $customer Native customer values; never saved here.
-	 * @param WP_User     $user Public identity.
-	 * @return list<array{key:string,label:string,value:string,website:bool}>
+	 * @return \Generator<string,array{array<string,mixed>,string}>
 	 */
-	private function customer_rows( WC_Customer $customer, WP_User $user ): array {
+	private function saved_fields( WC_Customer $customer ): \Generator {
 		$country = $customer->get_billing_country();
 		$billing = $customer->get_billing();
 		$fields  = $this->fields->fields( $country ) + WC()->countries->get_address_fields( $country, 'billing_' );
-		$rows    = array();
 		foreach ( $fields as $key => $field ) {
 			if ( in_array( $field['type'] ?? '', array( 'password', 'hidden' ), true ) ) {
 				continue;
@@ -73,7 +88,20 @@ final class RegistrationInformation {
 			if ( ! is_scalar( $value ) || '' === (string) $value ) {
 				continue;
 			}
-			$value = (string) $value;
+			yield $key => array( $field, (string) $value );
+		}
+	}
+
+	/**
+	 * Both native saved and prospective messages use the same field definitions.
+	 *
+	 * @param WC_Customer $customer Native customer values; never saved here.
+	 * @param WP_User     $user Public identity.
+	 * @return list<array{key:string,label:string,value:string,website:bool}>
+	 */
+	private function customer_rows( WC_Customer $customer, WP_User $user ): array {
+		$rows = array();
+		foreach ( $this->saved_fields( $customer ) as $key => [ $field, $value ] ) {
 			if ( CustomerRole::META === $key ) {
 				$value = CustomerRole::label( $value );
 			} elseif ( 'billing_country' === $key ) {
