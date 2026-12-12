@@ -12,7 +12,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { InquiryCard } from './components/InquiryCard';
 import { useTransferWidget } from './shared/useTransferWidget';
 import type { GenieConfig } from './config';
-import { post, siteLink, type Session } from './transport';
+import { ExistingHandoff, post, siteLink, type Session } from './transport';
 
 interface Actions {
 	config: GenieConfig;
@@ -446,11 +446,31 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 	const [ receipt, setReceipt ] = useState( existing?.order_number || '' );
 	const [ consent, setConsent ] = useState( false );
 	const consentId = useId();
+	const [ prior, setPrior ] = useState< ExistingHandoff >();
 	const widget = useTransferWidget(
 		'genie_contact',
-		! auth.email && state !== 'sent',
+		! auth.email && state !== 'sent' && ! prior,
 		String( auth.conversation_id )
 	);
+	if ( prior ) {
+		return (
+			<section role="status" className="g-fault">
+				<span>
+					{ sprintf(
+						/* translators: %s is the number of the inquiry already received. */
+						__(
+							'We already received inquiry #%s. Your changes were not saved. To add details, email our team and include the inquiry number.',
+							'linker-tools'
+						),
+						prior.number
+					) }
+				</span>
+				<a className="g-link" href={ 'mailto:' + prior.contact }>
+					{ prior.contact }
+				</a>
+			</section>
+		);
+	}
 	return (
 		<section className="g-handoff">
 			<div>
@@ -507,7 +527,6 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 									page_url:
 										location.origin + location.pathname,
 									tool_call_id: call,
-									project_brief: summary,
 								},
 								{ 'X-Linker-Chat-Cap': cap }
 							);
@@ -523,6 +542,10 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 								lead_surface: 'genie_contact',
 							} );
 						} catch ( error ) {
+							if ( error instanceof ExistingHandoff ) {
+								setPrior( error );
+								return;
+							}
 							widget.refresh();
 							setState(
 								error instanceof Error &&

@@ -49,6 +49,16 @@ export function siteLink( href?: string ) {
 	}
 }
 
+/** Only a verified native receipt can identify an existing handoff. */
+export class ExistingHandoff extends Error {
+	constructor(
+		readonly number: string,
+		readonly contact: string
+	) {
+		super( 'linker_genie_handoff_received' );
+	}
+}
+
 export async function post< T >(
 	config: GenieConfig,
 	path: string,
@@ -72,6 +82,19 @@ export async function post< T >(
 		}
 	);
 	if ( ! response.ok ) {
+		if ( path === 'handoff' && response.status === 409 ) {
+			const refused = await response.json().catch( () => null );
+			const { order_number: number, contact } = refused?.data ?? {};
+			if (
+				refused?.code === 'linker_genie_handoff_received' &&
+				typeof number === 'string' &&
+				number.trim() &&
+				typeof contact === 'string' &&
+				/^[^@\s?#]+@[^@\s?#]+$/.test( contact )
+			) {
+				throw new ExistingHandoff( number, contact );
+			}
+		}
 		throw new Error( String( response.status ) );
 	}
 	return ( await response.json() ) as T;

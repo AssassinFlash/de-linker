@@ -184,3 +184,114 @@ it( 'restores the submitted handoff on its own tool call instead of asking again
 	expect( screen.queryByRole( 'checkbox' ) ).toBeNull();
 	expect( fetcher ).toHaveBeenCalledTimes( 1 );
 } );
+
+async function submitHandoff( response: Response ) {
+	const track = vi.fn();
+	vi.stubGlobal( 'linkerTrack', track );
+	const fetcher = vi
+		.fn< typeof fetch >()
+		.mockResolvedValueOnce( Response.json( auth ) )
+		.mockResolvedValueOnce(
+			stream(
+				'open_b2b_handoff_or_draft_inquiry',
+				{ kind: 'handoff', summary: 'We can help with your project.' },
+				7
+			)
+		)
+		.mockResolvedValueOnce( response );
+	vi.stubGlobal( 'fetch', fetcher );
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		}
+	);
+	render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( 'Can I talk to an engineer?' );
+	const email = await screen.findByRole( 'textbox', {
+		name: 'Business email',
+	} );
+	fireEvent.change( email, {
+		target: { value: 'updated@example.test' },
+	} );
+	const send = screen.getByRole( 'button', { name: 'Send to Linker' } );
+	expect( send ).toBeDisabled();
+	fireEvent.click( screen.getByRole( 'checkbox' ) );
+	fireEvent.click( send );
+
+	await waitFor( () => expect( fetcher ).toHaveBeenCalledTimes( 3 ) );
+	const [ , init ] = fetcher.mock.calls[ 2 ];
+	const body = JSON.parse( String( init?.body ) );
+	expect( body ).toMatchObject( {
+		tool_call_id: 'action-7',
+		email: 'updated@example.test',
+		consent: '1',
+	} );
+	expect( body ).not.toHaveProperty( 'project_brief' );
+	return { send, track };
+}
+
+function conflict( code: string ) {
+	return Response.json(
+		{
+			code,
+			data: {
+				status: 409,
+				order_number: 'L-123',
+				contact: 'team@example.test',
+			},
+		},
+		{ status: 409 }
+	);
+}
+
+it( 'reports a lead only for a confirmed handoff', async () => {
+	const { track } = await submitHandoff(
+		Response.json( { ok: true, status: 'received', order_number: 'L-987' } )
+	);
+	expect(
+		await screen.findByText( /Inquiry received #L-987/ )
+	).toHaveTextContent( 'updated@example.test' );
+	expect( track ).toHaveBeenCalledWith( 'generate_lead', {
+		lead_surface: 'genie_contact',
+	} );
+} );
+
+it( 'shows the original reference and team contact without claiming any update', async () => {
+	const { track } = await submitHandoff(
+		conflict( 'linker_genie_handoff_received' )
+	);
+	expect(
+		await screen.findByText( /already received inquiry #L-123/i )
+	).toHaveTextContent( 'Your changes were not saved.' );
+	expect(
+		screen.getByRole( 'link', { name: 'team@example.test' } )
+	).toHaveAttribute( 'href', 'mailto:team@example.test' );
+	expect( screen.queryByText( /updated@example.test/ ) ).toBeNull();
+	expect(
+		screen.queryByRole( 'button', { name: 'Send to Linker' } )
+	).toBeNull();
+	expect( track ).not.toHaveBeenCalledWith(
+		'generate_lead',
+		expect.anything()
+	);
+} );
+
+it( 'keeps unrelated conflicts retryable without displaying a receipt', async () => {
+	const { track, send } = await submitHandoff(
+		conflict( 'linker_genie_chat_409' )
+	);
+	expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+		'We could not confirm receipt.'
+	);
+	expect( screen.queryByText( /L-123/ ) ).toBeNull();
+	expect( send ).toBeEnabled();
+	expect( track ).not.toHaveBeenCalledWith(
+		'generate_lead',
+		expect.anything()
+	);
+} );
