@@ -58,17 +58,43 @@ final class BuyerOutcome {
 		if ( ! $events ) {
 			return Failure::make( 'input', 400 );
 		}
+		global $wpdb;
 		foreach ( $events as $event ) {
 			$key = 'linker_planner_event_' . $event['stage'] . '_' . $event['outcome'];
-			set_transient(
-				$key,
-				array(
-					'at'     => (int) ( microtime( true ) * 1000000 ),
-					'trace'  => substr( hash( 'sha256', $event['trace'] ), 0, 16 ),
-					'reason' => $event['reason'],
-				),
-				DAY_IN_SECONDS
+			// A cache purge between submission and collection must not hide a stopped step.
+			$row  = array(
+				'at'     => (int) ( microtime( true ) * 1000000 ),
+				'reason' => $event['reason'],
 			);
+			$json = wp_json_encode( $row );
+			if ( false === $json ) {
+				return Failure::make( 'unavailable', 503 );
+			}
+			// An older HTTP worker may resume after a newer observation for this same slot.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- update_option cannot condition the write on the stored timestamp.
+			$written = $wpdb->query(
+				$wpdb->prepare(
+					"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')
+					ON DUPLICATE KEY UPDATE option_value = IF(CAST(JSON_EXTRACT(option_value, '$.at') AS UNSIGNED) < %d, %s, option_value)",
+					$key,
+					$json,
+					$row['at'],
+					$json
+				)
+			);
+			// phpcs:enable
+			if ( false === $written ) {
+				return Failure::make( 'unavailable', 503 );
+			}
+			if ( 0 === $written ) {
+				continue;
+			}
+			wp_cache_delete( $key, 'options' );
+			if ( 1 === $written ) {
+				wp_cache_delete( 'notoptions', 'options' );
+			}
+			$row['trace'] = substr( hash( 'sha256', $event['trace'] ), 0, 16 );
+			set_transient( $key, $row, DAY_IN_SECONDS );
 		}
 		return new WP_REST_Response( array( 'ok' => true ) );
 	}
@@ -80,10 +106,18 @@ final class BuyerOutcome {
 	 */
 	public static function recent(): array {
 		$signals = array();
+		$cutoff  = (int) ( ( microtime( true ) - DAY_IN_SECONDS ) * 1000000 );
 		foreach ( self::STAGES as $stage ) {
 			foreach ( self::OUTCOMES as $outcome ) {
-				$row = get_transient( 'linker_planner_event_' . $stage . '_' . $outcome );
-				if ( is_array( $row ) ) {
+				$key    = 'linker_planner_event_' . $stage . '_' . $outcome;
+				$cached = get_transient( $key );
+				$stored = get_option( $key );
+				$row    = is_string( $stored ) ? json_decode( $stored, true ) : null;
+				// Keep pre-upgrade observations and correlate only the matching attempt.
+				if ( is_array( $cached ) && ( $cached['at'] ?? 0 ) >= ( $row['at'] ?? 0 ) ) {
+					$row = $cached;
+				}
+				if ( is_array( $row ) && ( $row['at'] ?? 0 ) > $cutoff ) {
 					$signals[ $stage ][ $outcome ] = $row;
 				}
 			}
