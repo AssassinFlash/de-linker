@@ -2687,11 +2687,18 @@ final class ProductShortcodes {
 		$html          = '<a href="' . esc_url( $shop . '#search-box' ) . '" class="tv-header-utility tv-header-search" data-tv-header-search data-search-min="' . \Linker\Commerce\Products\ProductSearch::MIN_LENGTH . '" data-search-url="' . esc_url( rest_url( 'linker/v1/catalog-search' ) ) . '" aria-label="' . esc_attr__( 'Search products', 'linker-commerce' ) . '">' . $search_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Search', 'linker-commerce' ) . '</span></a>';
 		$count_url     = esc_url( rest_url( 'wc/store/v1/cart' ) );
 		$badge         = $count > 0 ? '<span class="tv-b2b-acct-count">' . esc_html( (string) $count ) . '</span>' : '';
-		$html         .= '<a href="' . esc_url( $cart_url ) . '" class="tv-header-utility tv-header-cart-link" rel="nofollow" data-cart-count-url="' . $count_url . '" data-draft-count-url="' . esc_url( rest_url( 'linker/v1/draft-count' ) ) . '" aria-label="' . esc_attr__( 'Solution draft', 'linker-commerce' ) . '">' . $cart_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Solution draft', 'linker-commerce' ) . '</span>' . $badge . '</a>';
-		if ( 'mobile' === $attributes['part'] ) {
-			$account_label = $logged_in ? $account_label : __( 'Sign in', 'linker-commerce' );
-			return '<a href="' . esc_url( $cart_url ) . '" class="tv-mobile-utility tv-header-cart-link" rel="nofollow" data-cart-count-url="' . $count_url . '" data-draft-count-url="' . esc_url( rest_url( 'linker/v1/draft-count' ) ) . '" aria-label="' . esc_attr__( 'Solution draft', 'linker-commerce' ) . '">' . $cart_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Solution draft', 'linker-commerce' ) . '</span>' . $badge . '</a>' . ContactChannels::link( 'WhatsApp', '', 'tv-mobile-utility tv-header-whatsapp', 'tv-header-utility-label' ) . '<a href="' . esc_url( $account ) . '" class="tv-mobile-utility tv-b2b-mobile-portal-link" rel="nofollow" aria-label="' . esc_attr( $account_label ) . '">' . $user_icon . '<span class="tv-header-utility-label">' . esc_html( $account_label ) . '</span></a>' . AccountLinks::create();
+		$mobile        = 'mobile' === $attributes['part'];
+		$utility       = $mobile ? 'tv-mobile-utility' : 'tv-header-utility';
+		$draft         = '<a href="' . esc_url( $cart_url ) . '" class="' . $utility . ' tv-header-cart-link" rel="nofollow" data-cart-count-url="' . $count_url . '" data-draft-count-url="' . esc_url( rest_url( 'linker/v1/draft-count' ) ) . '" aria-label="' . esc_attr__( 'Solution draft', 'linker-commerce' ) . '">' . $cart_icon . '<span class="tv-header-utility-label">' . esc_html__( 'Solution draft', 'linker-commerce' ) . '</span>' . $badge . '</a>';
+		if ( $mobile ) {
+			$links = $draft . ContactChannels::link( 'WhatsApp', '', 'tv-mobile-utility tv-header-whatsapp', 'tv-header-utility-label' );
+			if ( $logged_in ) {
+				return $links . '<details class="tv-mobile-account"><summary class="tv-mobile-summary">' . esc_html( $account_label ) . '</summary>' . self::account_menu_links() . '</details>';
+			}
+			$account_label = __( 'Sign in', 'linker-commerce' );
+			return $links . '<a href="' . esc_url( $account ) . '" class="tv-mobile-utility tv-b2b-mobile-portal-link" rel="nofollow" aria-label="' . esc_attr( $account_label ) . '">' . $user_icon . '<span class="tv-header-utility-label">' . esc_html( $account_label ) . '</span></a>' . AccountLinks::create();
 		}
+		$html   .= $draft;
 		$desktop = 'desktop' === $attributes['part'];
 		$html   .= $desktop
 			? $this->language_toggle( 'lnk-lang-toggle--desktop' )
@@ -2702,18 +2709,25 @@ final class ProductShortcodes {
 		$html .= '<div class="tv-b2b-acct"><button type="button" class="tv-b2b-acct-btn" aria-haspopup="true" aria-controls="linker-header-account-menu" aria-expanded="false" aria-label="' . esc_attr( $account_label ) . '"><span class="tv-b2b-acct-avatar">' . $user_icon . '</span><span class="tv-header-utility-label">' . esc_html( $account_label ) . '</span><span class="tv-b2b-acct-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>';
 		$html .= '<div id="linker-header-account-menu" class="tv-b2b-acct-menu" hidden>';
 		if ( $logged_in ) {
-			// Account\\Menu filters Woo's one menu; every account surface reads it.
-			// The sign-out entry is Woo's nonce-carrying URL (one click, ticket
-			// #184); the plain endpoint URL would ask for confirmation first.
-			foreach ( wc_get_account_menu_items() as $endpoint => $label ) {
-				$url   = 'customer-logout' === $endpoint && function_exists( 'linker_commerce_logout_url' ) ? linker_commerce_logout_url() : esc_url_raw( wc_get_account_endpoint_url( $endpoint ) );
-				$html .= '<a class="tv-b2b-acct-link' . ( 'customer-logout' === $endpoint ? ' is-out' : '' ) . '" rel="nofollow" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
-			}
+			$html .= self::account_menu_links();
 		} else {
 			$html .= '<a class="tv-b2b-acct-link" rel="nofollow" href="' . esc_url( $account ) . '">' . esc_html__( 'Sign in', 'linker-commerce' ) . '</a>' . AccountLinks::create();
 		}
 		$html .= '</div></div>';
 		return $desktop ? $html : $html . $this->language_toggle( 'lnk-lang-toggle--desktop' );
+	}
+
+	/** Woo supplies one set of signed-in destinations for the desktop and native drawer. */
+	private static function account_menu_links(): string {
+		$html = '';
+		// Account\\Menu filters Woo's one menu; every account surface reads it.
+		// The sign-out entry is Woo's nonce-carrying URL (one click, ticket
+		// #184); the plain endpoint URL would ask for confirmation first.
+		foreach ( wc_get_account_menu_items() as $endpoint => $label ) {
+			$url   = 'customer-logout' === $endpoint && function_exists( 'linker_commerce_logout_url' ) ? linker_commerce_logout_url() : esc_url_raw( wc_get_account_endpoint_url( $endpoint ) );
+			$html .= '<a class="tv-b2b-acct-link' . ( 'customer-logout' === $endpoint ? ' is-out' : '' ) . '" rel="nofollow" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+		}
+		return $html;
 	}
 
 	/**

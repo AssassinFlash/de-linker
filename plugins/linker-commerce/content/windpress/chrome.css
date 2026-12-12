@@ -676,6 +676,8 @@ body:has(> .cky-consent-container:not(.cky-hide, [hidden])) #tv-header-v2.tv-hea
 #tv-header-v2 .tv-mobile-panel .tv-mega-text { gap: 2px; }
 #tv-header-v2 .tv-mobile-panel .tv-mega-title { font-size: 14px; }
 #tv-header-v2 .tv-mobile-panel .tv-mega-desc { color: #56655f; }
+#tv-header-v2 .tv-mobile-account { flex-basis: 100%; }
+#tv-header-v2 .tv-mobile-account .tv-b2b-acct-link { display: flex; align-items: center; min-height: 44px; color: var(--tv-ink); }
 #tv-header-v2 .tv-mobile-scroll .tv-mobile-utility-row { justify-content: center; margin-top: 16px; }
 #tv-header-v2 .tv-mobile-scroll .tv-direct-contacts { justify-content: center; border: 0; padding: 12px 0; }
 #tv-header-v2 .tv-mobile-scroll .tv-direct-contacts a { display: inline-flex; align-items: center; min-height: 44px; }

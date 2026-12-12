@@ -9,12 +9,31 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Integration;
 
+use Linker\Commerce\Presentation\ProductShortcodes;
+use Linker\Commerce\Storefront\ProductFilters;
+use Linker\Commerce\Storefront\ProductView;
+
 /**
  * Dispatch through the native REST server with Woo's signed cookies.
  *
  * @coversNothing
  */
 final class DraftCountEndpointTest extends IntegrationTestCase {
+	/** Both layouts expose the same authenticated account links and draft data sources. */
+	public function test_signed_in_account_has_native_sign_out_in_both_layouts(): void {
+		wp_set_current_user( $this->customer()->get_id() );
+		require_once dirname( __DIR__, 3 ) . '/includes/Presentation/template-functions.php';
+		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
+		foreach ( array( 'desktop', 'mobile' ) as $part ) {
+			$html = $shortcodes->header_utilities( array( 'part' => $part ) );
+			self::assertStringContainsString( 'data-cart-count-url=', $html );
+			self::assertStringContainsString( 'data-draft-count-url=', $html );
+			self::assertStringContainsString( esc_url( linker_commerce_logout_url() ), $html );
+			self::assertStringContainsString( '_wpnonce=', $html );
+			self::assertStringNotContainsString( 'linker-create-account', $html );
+		}
+	}
+
 	/** A guest near expiry can read only their own row. */
 	public function test_private_read_never_creates_renews_or_migrates_sessions(): void {
 		$cookies = $_COOKIE;
