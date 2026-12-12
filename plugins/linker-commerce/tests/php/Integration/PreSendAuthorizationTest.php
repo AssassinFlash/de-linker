@@ -14,6 +14,10 @@ namespace Linker\Commerce\Tests\Integration;
 use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Inquiry\Sender;
 use Linker\Commerce\Inquiry\Assessment\Queue;
+use Linker\Commerce\Inquiry\Assessment\AuthorizationStore;
+use Linker\Commerce\Inquiry\Assessment\SendAuthorization;
+use Linker\Commerce\Inquiry\Assessment\StructuredMeta;
+use Linker\Commerce\Registration\CustomerRole;
 use Linker\Commerce\Mail\OptionBudgetLedger;
 use Linker\Commerce\Mail\Throttle;
 use WC_Order;
@@ -82,6 +86,106 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 		$permissions = \Linker\Commerce\Inquiry\Assessment\AuthorizationStore::read( $id );
 		self::assertIsArray( $permissions );
 		return $permissions;
+	}
+
+	/** A registered contact with real Woo account fields and a native business role. */
+	private function registered_contact(): WC_Order {
+		$customer = $this->customer();
+		update_user_meta( $customer->get_id(), CustomerRole::META, 'installer' );
+		wp_set_current_user( $customer->get_id() );
+		try {
+			return $this->submit( $customer->get_email() );
+		} finally {
+			wp_set_current_user( 0 );
+		}
+	}
+
+	/** A deployment may change registration labels between capture and a worker's first attempt. */
+	public function test_translated_registration_labels_do_not_stop_team_delivery(): void {
+		$translate = static fn ( $translated, $text ) => match ( $text ) {
+			'Electrical installer' => 'Installationsbetrieb',
+			'Company name' => 'Firma',
+			'Login email' => 'Anmelde-E-Mail',
+			default => $translated,
+		};
+		add_filter( 'gettext_linker-commerce', $translate, 20, 2 );
+		try {
+			self::assertSame( 'Installationsbetrieb', CustomerRole::label( 'installer' ) );
+			$order = $this->registered_contact();
+		} finally {
+			remove_filter( 'gettext_linker-commerce', $translate, 20 );
+		}
+		$id = $order->get_id();
+		$this->provider( 'normal' );
+		do_action( Queue::PROCESS, $id );
+		$state = $this->permissions( $id );
+		self::assertSame( 'normal', $state['status'] );
+		self::assertSame( 1, $state['attempts'] );
+		self::assertEqualsCanonicalizing( array( 'team', 'receipt' ), array_keys( $state['jobs'] ) );
+		$team = $state['jobs']['team']['id'];
+		add_filter( 'gettext_linker-commerce', $translate, 20, 2 );
+		try {
+			do_action( \Linker\Commerce\Mail\Outbox::HOOK, $team );
+		} finally {
+			remove_filter( 'gettext_linker-commerce', $translate, 20 );
+		}
+		self::assertNotEmpty( $this->permissions( $id )['jobs']['team']['delivered_at'] );
+	}
+
+	/**
+	 * A real change needs a visible staff decision and no automatic replay.
+	 *
+	 * @testWith ["billing_country", "AT"]
+	 *           ["billing_company", "Changed GmbH"]
+	 *           ["linker_customer_role", "epc"]
+	 * @param string $field Changed native field.
+	 * @param string $value New stored value.
+	 */
+	public function test_changed_registration_requires_manual_follow_up( string $field, string $value ): void {
+		$order = $this->registered_contact();
+		$id    = $order->get_id();
+		update_user_meta( $order->get_customer_id(), $field, $value );
+		$this->provider( 'normal' );
+		do_action( Queue::PROCESS, $id );
+		$state = $this->permissions( $id );
+		self::assertSame( 'invalidated', $state['status'] );
+		self::assertSame( 'source_changed', $state['invalidation_reason'] );
+		self::assertGreaterThan( 0, $state['invalidated_at'] );
+		self::assertSame( 0, $state['attempts'] );
+		self::assertSame( array(), $state['jobs'] );
+		wp_set_current_user( 1 );
+		ob_start();
+		( new \Linker\Commerce\Inquiry\Assessment\Admin() )->box( $order );
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'source_changed', $html );
+		self::assertStringNotContainsString( 'linker-notification-release-', $html );
+		SendAuthorization::recover( $id );
+		do_action( Queue::PROCESS, $id );
+		self::assertSame( $state, $this->permissions( $id ) );
+	}
+
+	/** Persisted display-row snapshots retain their original exact hash until resolved. */
+	public function test_legacy_registration_snapshot_can_finish_without_rebinding(): void {
+		$order = $this->registered_contact();
+		$id    = $order->get_id();
+		$user  = get_userdata( $order->get_customer_id() );
+		self::assertInstanceOf( \WP_User::class, $user );
+		$fields                                      = new \Linker\Commerce\Registration\Fields( new \Linker\Commerce\Registration\VatProfile( new \Linker\Commerce\Registration\ViesClient() ) );
+		$legacy                                      = ( new \Linker\Commerce\Registration\RegistrationInformation( $fields ) )->rows( $user );
+		$data                                        = Queue::data( $order );
+		$data['snapshot']['account']['registration'] = $legacy;
+		StructuredMeta::update( $order, Queue::META, $data );
+		$order->save_meta_data();
+		delete_option( AuthorizationStore::PREFIX . $id );
+		SendAuthorization::defer( $order );
+		$before = $this->permissions( $id );
+		$this->provider( 'normal' );
+		do_action( Queue::PROCESS, $id );
+		$after = $this->permissions( $id );
+		self::assertSame( 'normal', $after['status'] );
+		self::assertArrayHasKey( 'team', $after['jobs'] );
+		self::assertSame( $before['source_sha256'], $after['source_sha256'] );
+		self::assertSame( $before['snapshot_sha256'], $after['snapshot_sha256'] );
 	}
 
 	/** Woo email copies and attachments cannot receive the customer's personal receipt link. */
