@@ -101,7 +101,7 @@ def run(push):
     try:
         records = source()
         checked.update(woo=len(records["orders"]), landing=len(records["landing"]))
-    except Exception as e:
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as e:
         issues = {"wp_unavailable": [1]}
         checked["failure"] = type(e).__name__
     else:
@@ -109,7 +109,14 @@ def run(push):
             ids, refs = scan()
             issues = compare(records, ids, refs)
             checked.update(messages=len(ids), references=len(refs))
-        except Exception as e:
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            imaplib.IMAP4.error,
+            EOFError,
+        ) as e:
             issues = {"inbox_unavailable": [1]}
             checked["failure"] = type(e).__name__
     checked["issues"] = issues
