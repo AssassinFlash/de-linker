@@ -9,10 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
-use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Protection\Identity;
 use Linker\Tools\Cache\DynamicHtml;
-use Linker\Tools\Protection\Replies;
 use Linker\Tools\Protection\Resources;
 use WP_Error;
 use WP_REST_Request;
@@ -128,12 +126,6 @@ class Proxy {
 	 */
 	private readonly string $token;
 
-	/** Service start duration for the current short REST request.
-	 *
-	 * @var float|null
-	 */
-	private ?float $service_start_ms = null;
-
 	/**
 	 * Checks a turn's files (#236).
 	 *
@@ -174,6 +166,7 @@ class Proxy {
 	 */
 	public function register(): void {
 		( new DraftActions() )->register();
+		( new ChatRoutes( $this->conversations, $this->thread, $this->pages, $this->user_context, $this->token ) )->register();
 		add_filter( 'linker_tools_restored_reply', array( PublicationGuard::class, 'restored' ), 10, 2 );
 		add_filter( 'linker_tools_restored_reply', array( \Linker\Tools\Planner\GenieSources::class, 'replayed' ), 11, 2 );
 		add_filter( 'rest_post_dispatch', array( $this, 'turn_headers' ), 99, 3 );
@@ -195,28 +188,14 @@ class Proxy {
 				'type' => 'array',
 			),
 		);
-		foreach ( array(
-			self::ROUTE            => 'turn',
-			self::ROUTE . '/start' => 'start',
-		) as $path => $callback ) {
-			register_rest_route(
-				self::NAMESPACE,
-				$path,
-				array(
-					'methods'             => 'POST',
-					'callback'            => array( $this, $callback ),
-					'permission_callback' => '__return_true',
-					'args'                => $turn_args,
-				)
-			);
-		}
 		register_rest_route(
 			self::NAMESPACE,
-			self::ROUTE . '/(?P<job_id>[a-f0-9-]{36})',
+			self::ROUTE,
 			array(
-				'methods'             => 'GET',
-				'callback'            => array( $this, 'poll' ),
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'turn' ),
 				'permission_callback' => '__return_true',
+				'args'                => $turn_args,
 			)
 		);
 		register_rest_route(
@@ -391,15 +370,15 @@ class Proxy {
 		$locale          = 'de' === $request?->get_param( 'locale' ) ? 'de' : 'en';
 		$store['stream'] = $source->restore( PublicationGuard::history_prices( $store['stream'] ), $owner_request, $locale );
 		foreach ( $store['messages'] as $index => $message ) {
+			// The legacy endpoint exposes only its text format. Interactive cards require a fresh v2 session.
+			unset( $store['messages'][ $index ]['parts'], $store['messages'][ $index ]['revision'] );
 			if ( is_array( $message['planning_sources'] ?? null ) ) {
 				$store['messages'][ $index ]['planning_sources'] = $source->restore_block( $message['planning_sources'], $owner_request, $locale );
 			}
 		}
-		$pending = $this->pending_view( $id );
-		$reply   = new WP_REST_Response(
+		$reply = new WP_REST_Response(
 			array(
 				'conversation_id' => $id,
-				...( array() !== $pending ? array( 'pending_job' => $pending ) : array() ),
 				'messages'        => $store['messages'],
 				'stream'          => $store['stream'],
 				...( isset( $store['operation_id'] ) && Resources::completed_genie_operation( $store['operation_id'], $store['operation_fingerprint'] ?? '' ) ? array( 'operation_id' => $store['operation_id'] ) : array() ),
@@ -477,52 +456,33 @@ class Proxy {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function turn( WP_REST_Request $request ) {
-		return $this->begin( $request, false );
+		return $this->begin( $request );
 	}
 
-	/** Start an asynchronous turn using the native request contract.
-	 *
-	 * @param WP_REST_Request $request Turn request.
-	 */
-	public function start( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		return $this->begin( $request, true );
-	}
-
-	/** Never cache a private job response, including native REST errors. Measure the PHP request separately from network latency.
+	/** Keep conversation and capability reads private, including error responses.
 	 *
 	 * @param WP_REST_Response $response Native response.
-	 * @param \WP_REST_Server  $server REST server.
+	 * @param mixed            $server REST server.
 	 * @param WP_REST_Request  $request Native request.
 	 */
 	public function turn_headers( WP_REST_Response $response, $server, WP_REST_Request $request ): WP_REST_Response {
 		unset( $server );
 		$route = rtrim( strtolower( $request->get_route() ), '/' );
-		$base  = '/' . self::NAMESPACE . self::ROUTE;
-		if ( $route === $base || $route === $base . '/start' || ( str_starts_with( $route, $base . '/' ) && wp_is_uuid( substr( $route, strlen( $base ) + 1 ), 4 ) ) ) {
-			// LiteSpeed can serve an earlier poll before WordPress or the ownership check runs.
+		if ( str_starts_with( $route, '/linker/v1/genie/' ) || str_starts_with( $route, '/' . self::NAMESPACE . '/genie/' ) ) {
 			if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
 				DynamicHtml::forbid( 'private Genie turn' );
 			}
 			$response->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
 			$response->header( 'Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0' );
-			if ( isset( $_SERVER['REQUEST_TIME_FLOAT'] ) ) {
-				$timing = 'php;dur=' . number_format( ( microtime( true ) - (float) $_SERVER['REQUEST_TIME_FLOAT'] ) * 1000, 2, '.', '' );
-				if ( $route === $base . '/start' && null !== $this->service_start_ms ) {
-					$timing                .= ', genie;dur=' . number_format( $this->service_start_ms, 1, '.', '' );
-					$this->service_start_ms = null;
-				}
-				$response->header( 'Server-Timing', $timing );
-			}
 		}
 		return $response;
 	}
 
-	/** Prepare the shared turn input for either service endpoint.
+	/** Prepare a synchronous legacy turn during a rolling release.
 	 *
 	 * @param WP_REST_Request $request Frontend turn.
-	 * @param bool            $async Whether to return the service job immediately.
 	 */
-	private function begin( WP_REST_Request $request, bool $async ): WP_REST_Response|WP_Error {
+	private function begin( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$base = $this->base();
 		if ( '' === $base ) {
 			return self::unrecorded( new WP_Error( 'linker_genie_unconfigured', 'Genie is not configured.', array( 'status' => 503 ) ) );
@@ -538,12 +498,9 @@ class Proxy {
 			return self::unrecorded( new WP_Error( 'linker_genie_conversation', 'Could not open a conversation.', array( 'status' => 500 ) ) );
 		}
 		try {
-			$reply = $this->answer( $request, $base, $files, $conversation, $async );
-			return $reply;
+			return $this->answer( $request, $base, $files, $conversation );
 		} finally {
-			if ( ! isset( $reply ) || ! $reply instanceof WP_REST_Response || 202 !== $reply->get_status() ) {
-				$this->conversations->discard_unanswered_guest();
-			}
+			$this->conversations->discard_unanswered_guest();
 		}
 	}
 
@@ -553,10 +510,9 @@ class Proxy {
 	 * @param string                    $base Private transport base.
 	 * @param list<array<string,mixed>> $files Verified attachments.
 	 * @param int                       $conversation Existing or provisional conversation.
-	 * @param bool                      $async Release the request after the job is accepted.
 	 * @return WP_Error|WP_REST_Response The recorded answer or the native refusal.
 	 */
-	private function answer( WP_REST_Request $request, string $base, array $files, int $conversation, bool $async ): WP_Error|WP_REST_Response {
+	private function answer( WP_REST_Request $request, string $base, array $files, int $conversation ): WP_Error|WP_REST_Response {
 		$locale = $this->locale( $request->get_param( 'locale' ) );
 		// The page the browser names, checked key by key; the service reads
 		// the page's content itself from it (#234). A solution draft's
@@ -615,10 +571,7 @@ class Proxy {
 			return self::unrecorded( $publication );
 		}
 		$started = microtime( true );
-		if ( $async ) {
-			return $this->start_job( $base, $body, $publication, $started );
-		}
-		$stream = $this->post( $base . '/assistant/turn', $body );
+		$stream  = $this->post( $base . '/assistant/turn', $body );
 		if ( is_wp_error( $stream ) ) {
 			return self::unrecorded( $stream );
 		}
@@ -695,309 +648,6 @@ class Proxy {
 		return $reply;
 	}
 
-	/** Start work while the native operation lock and receipt are owned by Resources.
-	 *
-	 * @param string              $base Service URL.
-	 * @param array<string,mixed> $body Prepared input.
-	 * @param array<string,mixed> $publication Current publication dependencies.
-	 * @param float               $started Start of the turn budget.
-	 */
-	private function start_job( string $base, array $body, array $publication, float $started ): WP_REST_Response|WP_Error {
-		$conversation = (int) $body['conversation_id'];
-		$operation    = Resources::genie_operation();
-		$receipt      = ( new Replies() )->operation( $operation );
-		if ( '' === $operation || $receipt < 1 ) {
-			return self::unrecorded( new WP_Error( 'linker_resource_result', 'The operation could not be confirmed.', array( 'status' => 503 ) ) );
-		}
-		$active = PendingTurns::current( $conversation );
-		if ( $active ) {
-			$this->expire( $conversation, $active['job_id'] );
-			if ( PendingTurns::current( $conversation ) ) {
-				return self::unrecorded( new WP_Error( 'linker_resource_pending', 'This conversation has a turn in progress.', array( 'status' => 409 ) ) );
-			}
-		}
-		$subject = $this->resource_subject( $body );
-		$job     = $this->job_request( $base . '/assistant/turn/start', $subject, $body );
-		if ( is_wp_error( $job ) ) {
-			return self::unrecorded( $job );
-		}
-		if ( ! wp_is_uuid( $job['job_id'] ?? '', 4 ) || 'running' !== ( $job['status'] ?? null ) || ! is_string( $job['stage'] ?? null ) ) {
-			return self::unrecorded( self::job_error( 502 ) );
-		}
-		$turn = array(
-			'job_id'          => $job['job_id'],
-			'stage'           => $job['stage'],
-			'started_at'      => $started,
-			'conversation_id' => $conversation,
-			'receipt'         => $receipt,
-			'subject_hash'    => $subject,
-			'owner_binding'   => get_post_meta( $receipt, '_linker_binding', true ),
-			'operation_id'    => $operation,
-			'fingerprint'     => Resources::genie_fingerprint(),
-			'locale'          => $body['locale'],
-			'partner'         => $body['user']['partner'],
-			'messages'        => $body['messages'],
-			'publication'     => $publication,
-		);
-		if ( ! PendingTurns::save( $turn ) ) {
-			return self::unrecorded( self::job_error( 503 ) );
-		}
-				$this->conversations->select_pending_guest();
-		return new WP_REST_Response( PendingTurns::progress( $turn ), 202 );
-	}
-
-	/** Restore only the active owner's question and progress.
-	 *
-	 * @param int $id Currently selected conversation.
-	 * @return array<string,mixed>
-	 */
-	private function pending_view( int $id ): array {
-		$turn = PendingTurns::current( $id );
-		if ( ! $turn ) {
-			return array();
-		}
-		$identity = Identity::current();
-		if ( is_wp_error( $identity ) || ! hash_equals( $turn['owner_binding'], $identity->binding() ) ) {
-			return array();
-		}
-		$progress = $this->pending_progress( $turn, true );
-		if ( ! $progress ) {
-			return array();
-		}
-		$last = end( $turn['messages'] );
-		return $progress + array(
-			'operation_id' => $turn['operation_id'],
-			'user_message' => $last['content'] ?? '',
-		);
-	}
-
-	/** Expire an abandoned turn against its execution time, including jobs with no open browser.
-	 *
-	 * @param int    $id Pending conversation.
-	 * @param string $job Service job that scheduled this event.
-	 */
-	public function expire( int $id, string $job ): void {
-		$turn = PendingTurns::current( $id );
-		if ( ( $turn['job_id'] ?? null ) === $job ) {
-			$this->pending_progress( $turn );
-		}
-	}
-
-	/** Resume or reap a persisted turn. Only the service knows when queued work actually started.
-	 *
-	 * @param array<string,mixed> $turn Original service acceptance.
-	 * @param bool                $resume A customer is reopening an active turn.
-	 * @return array<string,mixed> Public progress, or empty after expiry.
-	 */
-	private function pending_progress( array $turn, bool $resume = false ): array {
-		$due = microtime( true ) >= PendingTurns::deadline( $turn );
-		if ( 'waiting' === $turn['stage'] && ( $due || $resume ) ) {
-			$state = $this->job_request( $this->base() . '/assistant/turn/' . $turn['job_id'], $turn['subject_hash'] );
-			if ( is_wp_error( $state ) && 'linker_genie_connection' === $state->get_error_code() ) {
-				if ( $due ) {
-					wp_schedule_single_event( time() + self::TURN_BUDGET, 'linker_tools_expire_genie_turn', array( $turn['conversation_id'], $turn['job_id'] ) );
-				}
-				return PendingTurns::progress( $turn );
-			}
-			if ( ! is_wp_error( $state ) ) {
-				$deadline = PendingTurns::deadline( $turn, $state );
-				if ( microtime( true ) < $deadline ) {
-					if ( $due ) {
-						wp_schedule_single_event( (int) ceil( $deadline ), 'linker_tools_expire_genie_turn', array( $turn['conversation_id'], $turn['job_id'] ) );
-					}
-					return PendingTurns::progress( $turn, $state );
-				}
-			}
-		}
-		if ( ! $due ) {
-			return PendingTurns::progress( $turn );
-		}
-		PendingTurns::abandon( $turn );
-		return array();
-	}
-
-	/** Read or finalize one owned service job.
-	 *
-	 * @param WP_REST_Request $request Native GET.
-	 */
-	public function poll( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$job          = (string) $request->get_url_params()['job_id'];
-		$receipt      = PendingTurns::receipt( $job );
-		$conversation = $receipt > 0 ? PendingTurns::conversation( $receipt, $job ) : 0;
-		if ( $conversation < 1 || ! $this->conversations->may_use( $conversation ) ) {
-			return self::unknown_job();
-		}
-		$identity = Identity::current();
-		$binding  = (string) get_post_meta( $receipt, '_linker_binding', true );
-		if ( is_wp_error( $identity ) || ! hash_equals( $binding, $identity->binding() ) ) {
-			return self::unknown_job();
-		}
-		$turn = PendingTurns::polling( $conversation, $job );
-		if ( ! $turn ) {
-			return ( new Replies() )->read( $receipt, $binding );
-		}
-		$completion = get_post_meta( $conversation, Thread::COMPLETION, true );
-		if ( ( $completion['operation_id'] ?? null ) === $turn['operation_id'] || ( 'waiting' !== $turn['stage'] && microtime( true ) >= PendingTurns::deadline( $turn ) ) ) {
-			$result = self::job_error( 503 );
-		} else {
-			// Only an authenticated owner poll can renew the ability credential. Cron reads carry none.
-			$context = 'waiting' === $turn['stage'] && microtime( true ) - $turn['started_at'] >= UserContext::TTL - self::TURN_BUDGET ? $this->user_context->mint() : '';
-			$result  = $this->job_request( $this->base() . '/assistant/turn/' . $job, $turn['subject_hash'], null, $context );
-			if ( ! is_wp_error( $result ) && microtime( true ) >= PendingTurns::deadline( $turn, $result ) ) {
-				$result = self::job_error( 503 );
-			}
-		}
-		if ( ! is_wp_error( $result ) && 'running' === $result['status'] && is_string( $result['stage'] ?? null ) ) {
-			return new WP_REST_Response( PendingTurns::progress( $turn, $result ) );
-		}
-
-		// Re-read ownership and the full original input under the operation lock before any terminal write.
-		$reply = new WP_REST_Response( PendingTurns::progress( $turn ) );
-		Lock::run(
-			'genie-operation-' . $turn['operation_id'],
-			function () use ( &$reply, $job, $conversation, $receipt, $binding, $result ): void {
-				wp_cache_delete( $conversation, 'posts' );
-				wp_cache_delete( $conversation, 'post_meta' );
-				wp_cache_delete( $receipt, 'post_meta' );
-				if ( ! $this->conversations->may_use( $conversation ) || PendingTurns::conversation( $receipt, $job ) !== $conversation ) {
-					$reply = self::unknown_job();
-					return;
-				}
-				$current = PendingTurns::current( $conversation );
-				$reply   = ( $current['job_id'] ?? null ) === $job ? $this->poll_owned( $current, $result ) : ( new Replies() )->read( $receipt, $binding );
-			}
-		);
-		return $reply;
-	}
-
-	/** Finish a checked result under its operation lock.
-	 *
-	 * @param array<string,mixed>          $turn Pending native turn.
-	 * @param array<string,mixed>|WP_Error $result Service response.
-	 */
-	private function poll_owned( array $turn, array|WP_Error $result ): WP_REST_Response|WP_Error {
-		$id        = $turn['conversation_id'];
-		$recovered = PendingTurns::recover( $turn );
-		if ( null !== $recovered ) {
-			return is_wp_error( $recovered ) ? $recovered : ( new Replies() )->read( $turn['receipt'], $turn['owner_binding'] );
-		}
-		if ( is_wp_error( $result ) ) {
-			if ( 'linker_genie_connection' === $result->get_error_code() ) {
-				return $result;
-			}
-			PendingTurns::fail( $turn );
-			return self::unrecorded( $result );
-		}
-		if ( 'completed' !== $result['status'] || ! is_string( $result['stream'] ?? null ) ) {
-			$error = self::job_error( (int) ( $result['http_status'] ?? 502 ), (string) ( $result['code'] ?? '' ) );
-			PendingTurns::fail( $turn );
-			return self::unrecorded( $error );
-		}
-		if ( $turn['partner'] && ! PublicationGuard::sees_prices() ) {
-			PendingTurns::fail( $turn );
-			return self::unrecorded( PublicationGuard::refused() );
-		}
-		$this->conversations->resume_pending_guest( $id );
-		$reply = $this->finish( $id, $turn['messages'], $result['stream'], $turn['publication'], $turn['locale'], $turn['started_at'] + ( $result['queued_seconds'] ?? 0 ), $turn['operation_id'], $turn['fingerprint'] );
-		if ( is_wp_error( $reply ) ) {
-			if ( ! empty( $reply->get_error_data()['unrecorded'] ) ) {
-				PendingTurns::fail( $turn );
-				return $reply;
-			}
-			$reply = rest_convert_error_to_response( $reply );
-		} else {
-			$reply->set_data(
-				$reply->get_data() + array(
-					'job_id' => $turn['job_id'],
-					'status' => 'completed',
-				)
-			);
-		}
-		if ( ( new Replies() )->finish( $turn['receipt'], $reply ) !== $turn['receipt'] ) {
-			return self::job_error( 503 );
-		}
-		PendingTurns::clear( $turn );
-		return $reply;
-	}
-
-	/** Public error independent of whether another visitor owns the ID. */
-	private static function unknown_job(): WP_Error {
-		return new WP_Error( 'linker_genie_job', 'Unknown turn.', array( 'status' => 404 ) );
-	}
-
-	/** Convert the private typed service failure to the public API.
-	 *
-	 * @param int    $status Service status.
-	 * @param string $code Service failure code.
-	 */
-	private static function job_error( int $status, string $code = '' ): WP_Error {
-		if ( 'publication_changed' === $code || 'publication_unavailable' === $code ) {
-			return PublicationGuard::refused( $status );
-		}
-		return new WP_Error( 429 === $status ? 'linker_genie_quota' : 'linker_genie_upstream', 'Genie did not answer.', array( 'status' => $status ) );
-	}
-
-	/** Authenticated short service request. The browser never receives the raw upstream body.
-	 *
-	 * @param string                   $url Private URL.
-	 * @param string                   $subject Native identity hash.
-	 * @param array<string,mixed>|null $body Start payload or null for a poll.
-	 * @param string                   $context Short-lived account credential from the checked owner.
-	 * @return array<string,mixed>|WP_Error
-	 */
-	private function job_request( string $url, string $subject, ?array $body = null, string $context = '' ): array|WP_Error {
-		$headers = $this->headers() + array(
-			'Accept'                    => 'application/json',
-			'X-Linker-Resource-Subject' => $subject,
-		);
-		if ( '' !== $context ) {
-			$headers[ UserContext::HEADER ] = $context;
-		}
-		if ( is_callable( $this->fetch ) ) {
-			$raw = ( $this->fetch )( $url, $body ?? array(), $headers );
-		} else {
-			$response = null === $body
-				? wp_remote_get(
-					$url,
-					array(
-						'headers' => $headers,
-						'timeout' => 10,
-					)
-				)
-				: wp_remote_post(
-					$url,
-					array(
-						'headers' => $headers + array( 'Content-Type' => 'application/json' ),
-						'timeout' => 15,
-						'body'    => (string) wp_json_encode( $body ),
-					)
-				);
-			if ( is_wp_error( $response ) ) {
-				return new WP_Error( 'linker_genie_connection', 'Could not reach Genie.', array( 'status' => 503 ) );
-			}
-			if ( null !== $body ) {
-				$timing = wp_remote_retrieve_header( $response, 'server-timing' );
-				if ( is_string( $timing ) && preg_match( '/(?:^|,)\s*genie;dur=(\d+(?:\.\d+)?)(?=,|$)/', $timing, $duration ) ) {
-					$this->service_start_ms = (float) $duration[1];
-				}
-			}
-			$raw  = wp_remote_retrieve_body( $response );
-			$code = (int) wp_remote_retrieve_response_code( $response );
-			if ( null === $body && $code >= 500 ) {
-				return new WP_Error( 'linker_genie_connection', 'Could not reach Genie.', array( 'status' => 503 ) );
-			}
-			if ( $code >= 400 ) {
-				$error = json_decode( $raw, true );
-				return self::job_error( $code, (string) ( $error['code'] ?? ( is_string( $error['detail'] ?? null ) ? $error['detail'] : '' ) ) );
-			}
-		}
-		if ( is_wp_error( $raw ) ) {
-			return $raw;
-		}
-		$state = is_string( $raw ) ? json_decode( $raw, true ) : null;
-		return is_array( $state ) && isset( $state['status'] ) ? $state : self::job_error( 502 );
-	}
-
 	/**
 	 * A turn this proxy refused before it stored an answer.
 	 *
@@ -1021,14 +671,14 @@ class Proxy {
 	 * staff): the reading text of its files leaves the service's turn log
 	 * too (#236, review round 1 of PR #309, item 6). Hooked on
 	 * `before_delete_post`, while the conversation's readings can still be
-	 * read; a pending turn can still be producing its first reading. A failure
+	 * read. A failure
 	 * is logged, never fatal to the deletion: the turn log's own retention
 	 * removes the turn later.
 	 *
 	 * @param int $post_id The post being deleted.
 	 */
 	public function forget( int $post_id ): void {
-		if ( Conversations::POST_TYPE !== get_post_type( $post_id ) || ( array() === $this->thread->readings( $post_id ) && ! PendingTurns::current( $post_id ) ) ) {
+		if ( Conversations::POST_TYPE !== get_post_type( $post_id ) || array() === $this->thread->readings( $post_id ) ) {
 			return;
 		}
 		$base = $this->base();

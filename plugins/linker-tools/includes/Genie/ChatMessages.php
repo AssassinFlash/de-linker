@@ -1,0 +1,227 @@
+<?php
+/**
+ * Genie UI messages and their text transcript.
+ *
+ * @package Linker\Tools
+ */
+
+declare( strict_types = 1 );
+
+namespace Linker\Tools\Genie;
+
+use Linker\Commerce\Abilities\ProductCommerce;
+
+/** Only completed service tool results may become interactive history. */
+final class ChatMessages {
+	private const TOOLS = array(
+		'search_ci_products',
+		'compare_ci_products',
+		'check_compatibility_and_docs',
+		'build_configurator_prefill',
+		'match_bom_or_nameplate',
+		'open_b2b_handoff_or_draft_inquiry',
+	);
+
+	/**
+	 * Preserve a single completed message. Raw uploads, reasoning, private metadata
+	 * and incomplete tools have no place in the persistent conversation.
+	 *
+	 * @param array<string,mixed> $message One UIMessage from the authenticated callback.
+	 * @param string              $role Expected role.
+	 * @param string              $revision Woo generation used for this answer.
+	 * @return array{role:'user'|'assistant',id:string,content:string,parts:list<array<string,mixed>>,revision:string}|null
+	 */
+	public static function stored( array $message, string $role, string $revision ): ?array {
+		$id = $message['id'] ?? null;
+		if ( ! self::identifier( $id ) || ( $message['role'] ?? null ) !== $role || ! is_array( $message['parts'] ?? null ) || count( $message['parts'] ) > 80 ) {
+			return null;
+		}
+		$parts = array();
+		$text  = array();
+		$notes = array();
+		foreach ( $message['parts'] as $part ) {
+			if ( ! is_array( $part ) ) {
+				return null;
+			}
+			$type = $part['type'] ?? '';
+			if ( 'text' === $type && is_string( $part['text'] ?? null ) ) {
+				$parts[] = array(
+					'type' => 'text',
+					'text' => $part['text'],
+				);
+				$text[]  = $part['text'];
+				continue;
+			}
+			if ( 'step-start' === $type && 'assistant' === $role ) {
+				$parts[] = array( 'type' => 'step-start' );
+				continue;
+			}
+			if ( 'assistant' !== $role || 'output-available' !== ( $part['state'] ?? null )
+				|| ! self::identifier( $part['toolCallId'] ?? null ) || ! is_array( $part['output'] ?? null ) ) {
+				return null;
+			}
+			$name = 'dynamic-tool' === $type ? ( $part['toolName'] ?? '' ) : ( is_string( $type ) && str_starts_with( $type, 'tool-' ) ? substr( $type, 5 ) : '' );
+			if ( ! in_array( $name, self::TOOLS, true ) ) {
+				return null;
+			}
+			$output  = self::without_prices( $part['output'] );
+			$parts[] = array(
+				'type'       => 'tool-' . $name,
+				'toolCallId' => $part['toolCallId'],
+				'state'      => 'output-available',
+				'input'      => self::without_prices( is_array( $part['input'] ?? null ) ? $part['input'] : array() ),
+				'output'     => $output,
+			);
+			if ( is_string( $output['summary'] ?? null ) ) {
+				$notes[] = $output['summary'];
+			}
+			foreach ( (array) ( $output['items'] ?? $output['models'] ?? array() ) as $item ) {
+				$notes[] = (string) ( $item['model'] ?? $item['sku'] ?? $item['title'] ?? '' );
+			}
+		}
+		$content = trim( implode( "\n", $text ) );
+		if ( '' === $content ) {
+			$content = trim( implode( "\n", array_filter( $notes ) ) );
+		}
+		if ( '' === $content && ( 'user' === $role || ! array_filter( $parts, static fn( array $part ): bool => isset( $part['toolCallId'] ) ) ) ) {
+			return null;
+		}
+		return array(
+			'role'     => Thread::role( $role ),
+			'id'       => (string) $id,
+			'content'  => '' !== $content ? $content : Conversations::UNTITLED,
+			'parts'    => $parts,
+			'revision' => $revision,
+		);
+	}
+
+	/** Validate an opaque SDK identifier.
+	 *
+	 * @param mixed $id UI message or tool call ID.
+	 */
+	private static function identifier( mixed $id ): bool {
+		return is_string( $id ) && 1 === preg_match( '/\A[a-zA-Z0-9_.:-]{1,160}\z/', $id );
+	}
+
+	/**
+	 * Never reuse a price or authorization returned to a different session.
+	 *
+	 * @param array<array-key,mixed> $data Tool arguments or result.
+	 * @return array<array-key,mixed>
+	 */
+	private static function without_prices( array $data ): array {
+		unset( $data['price'], $data['price_line'], $data['price_html'], $data['price_reason'], $data['prices'], $data['proof'], $data['draft_proofs'], $data['user_context'] );
+		if ( isset( $data['price_visible'] ) ) {
+			$data['price_visible'] = false;
+		}
+		foreach ( $data as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$data[ $key ] = self::without_prices( $value );
+			}
+		}
+		return $data;
+	}
+
+	/**
+	 * Restore old text-only messages and all still-current tool cards. The service
+	 * receives no price data in its history. Approved browsers read today's Woo price.
+	 *
+	 * @param list<array<string,mixed>> $messages Trusted stored records.
+	 * @param string                    $revision Current Woo generation.
+	 * @param string                    $locale Page language or empty for a service read.
+	 * @return list<array<string,mixed>>
+	 */
+	public static function view( array $messages, string $revision, string $locale = '' ): array {
+		$prices   = '' !== $locale && PublicationGuard::sees_prices();
+		$products = array();
+		$view     = array();
+		foreach ( $messages as $i => $message ) {
+			$parts = array();
+			foreach ( $message['parts'] ?? array() as $part ) {
+				if ( isset( $part['toolCallId'] ) ) {
+					if ( '' === $revision || ( $message['revision'] ?? '' ) !== $revision ) {
+						continue;
+					}
+					if ( array() === $part['input'] ) {
+						$part['input'] = new \stdClass();
+					}
+					foreach ( $part['output']['items'] ?? array() as $index => $item ) {
+						$id = (int) ( $item['product_id'] ?? 0 );
+						if ( $prices && $id > 0 && class_exists( ProductCommerce::class ) ) {
+							$products[ $id ] ??= ProductCommerce::of( $id, null, 'de' === $locale ? 'de' : 'en' );
+							$current           = $products[ $id ];
+							if ( $current['price_visible'] ) {
+								$part['output']['items'][ $index ] = $current + $item;
+							}
+						}
+					}
+				}
+				$parts[] = $part;
+			}
+			if ( ! array_filter( $parts, static fn( array $part ): bool => 'step-start' !== $part['type'] ) ) {
+				$parts = array(
+					array(
+						'type' => 'text',
+						'text' => $message['content'],
+					),
+				);
+			}
+			$view[] = array(
+				'id'    => $message['id'] ?? 'legacy-' . $i . '-' . substr( hash( 'sha256', $message['content'] ), 0, 16 ),
+				'role'  => $message['role'],
+				'parts' => $parts,
+			);
+		}
+		return $view;
+	}
+
+	/**
+	 * The product references of each individual answer for the transcript and team.
+	 *
+	 * @param array<string,mixed> $message Trusted stored message.
+	 * @return list<int>
+	 */
+	public static function products( array $message ): array {
+		$ids = array();
+		foreach ( $message['parts'] ?? array() as $part ) {
+			foreach ( $part['output']['items'] ?? $part['output']['models'] ?? array() as $item ) {
+				if ( is_int( $item['product_id'] ?? null ) && $item['product_id'] > 0 ) {
+					$ids[] = $item['product_id'];
+				}
+			}
+		}
+		return array_values( array_unique( $ids ) );
+	}
+
+	/**
+	 * Derive an exact list from a single saved tool call. A browser cannot supply
+	 * quantities or add a row outside the offer. A BOM must be complete.
+	 *
+	 * @param array<string,mixed> $part Stored tool part.
+	 * @param int                 $product Single product ID, zero for a BOM.
+	 * @return list<array{product_id:int,quantity:int}>
+	 */
+	public static function lines( array $part, int $product ): array {
+		$bom = 'tool-match_bom_or_nameplate' === $part['type'];
+		if ( ( ! $bom && 'tool-search_ci_products' !== $part['type'] ) || ( 0 === $product && ( ! $bom || ! empty( $part['output']['unmatched'] ) ) ) ) {
+			return array();
+		}
+		$lines = array();
+		foreach ( $part['output']['items'] ?? array() as $item ) {
+			$id = $item['product_id'] ?? null;
+			if ( $product > 0 && $product !== $id ) {
+				continue;
+			}
+			$line = $item['draft_action_payload'] ?? null;
+			$qty  = $line['quantity'] ?? null;
+			if ( ! is_int( $id ) || $id < 1 || ( $line['product_id'] ?? null ) !== $id || ! is_int( $qty ) || $qty < 1 || ( $bom && ( $item['quantity'] ?? null ) !== $qty ) ) {
+				return array();
+			}
+			$lines[] = array(
+				'product_id' => $id,
+				'quantity'   => $qty,
+			);
+		}
+		return $lines;
+	}
+}

@@ -79,20 +79,6 @@ final class ProxyTest extends TestCase {
 			'get_post_type',
 			array( 'return' => static fn( int $id ): string => in_array( $id, array( 51, 52, 53 ), true ) ? Conversations::POST_TYPE : 'post' )
 		);
-		WP_Mock::userFunction(
-			'get_post_meta',
-			array(
-				'args'   => array( 52, \Linker\Tools\Genie\PendingTurns::PENDING, true ),
-				'return' => '',
-			)
-		);
-		WP_Mock::userFunction(
-			'get_post_meta',
-			array(
-				'args'   => array( 53, \Linker\Tools\Genie\PendingTurns::PENDING, true ),
-				'return' => array( 'job_id' => 'pending-test-job' ),
-			)
-		);
 		$calls  = array();
 		$thread = new RecordingThread();
 		$proxy  = $this->proxy(
@@ -118,7 +104,7 @@ final class ProxyTest extends TestCase {
 		$proxy->forget( 51 );
 
 		$this->assertSame(
-			array( array( 'http://127.0.0.1:8890/assistant/conversation/53/forget', array( Proxy::TOKEN_HEADER => 'token' ) ), array( 'http://127.0.0.1:8890/assistant/conversation/51/forget', array( Proxy::TOKEN_HEADER => 'token' ) ) ),
+			array( array( 'http://127.0.0.1:8890/assistant/conversation/51/forget', array( Proxy::TOKEN_HEADER => 'token' ) ) ),
 			$calls
 		);
 	}
@@ -1140,13 +1126,6 @@ final class ProxyTest extends TestCase {
 	 * The conversation route hands the stored thread back.
 	 */
 	public function test_conversation_returns_the_stored_thread(): void {
-		WP_Mock::userFunction(
-			'get_post_meta',
-			array(
-				'args'   => array( 51, \Linker\Tools\Genie\PendingTurns::PENDING, true ),
-				'return' => '',
-			)
-		);
 		$this->wp_functions();
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn( mixed $value ): string|false => json_encode( $value ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Native wire fixture.
 		$thread         = new RecordingThread();

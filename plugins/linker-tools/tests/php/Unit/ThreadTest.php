@@ -196,6 +196,100 @@ final class ThreadTest extends TestCase {
 		}
 	}
 
+	/** Tool cards survive follow-ups and idempotent service retries, without cached prices or files. */
+	public function test_ui_turns_survive_reload_and_legacy_transcript(): void {
+		$this->remember_meta();
+		$thread    = new Thread();
+		$user      = array(
+			'role'  => 'user',
+			'id'    => 'u1',
+			'parts' => array(
+				array(
+					'type' => 'text',
+					'text' => 'saj',
+				),
+			),
+		);
+		$search    = array(
+			'type'       => 'tool-search_ci_products',
+			'toolCallId' => 'search1',
+			'state'      => 'output-available',
+			'input'      => array( 'query' => 'saj' ),
+			'output'     => array(
+				'items' => array(
+					array(
+						'product_id'           => 37,
+						'sku'                  => 'SAJ',
+						'price_visible'        => true,
+						'price'                => '3333',
+						'price_line'           => '€3333',
+						'draft_action_payload' => array(
+							'product_id' => 37,
+							'quantity'   => 2,
+						),
+					),
+				),
+			),
+		);
+		$assistant = array(
+			'role'  => 'assistant',
+			'id'    => 'a1',
+			'parts' => array(
+				$search,
+				array(
+					'type' => 'text',
+					'text' => 'SAJ systems',
+				),
+			),
+		);
+		$this->assertTrue( $thread->append( 51, $user, $assistant, 'revision', array( array( 'id' => 'f1' ) ), 24 ) );
+		$this->assertTrue( $thread->append( 51, $user, $assistant, 'revision', array( array( 'id' => 'f1' ) ), 24 ) );
+		$this->assertCount( 1, $thread->readings( 51 ) );
+		$user['id']               = 'u2';
+		$user['parts'][0]['text'] = 'Built-in backup?';
+		$assistant['id']          = 'a2';
+		$assistant['parts']       = array(
+			array(
+				'type' => 'text',
+				'text' => '4-Pol-STS',
+			),
+		);
+		$this->assertTrue( $thread->append( 51, $user, $assistant, 'revision' ) );
+		$view = $thread->ui_messages( 51, 'revision' );
+		$this->assertSame( array( 'u1', 'a1', 'u2', 'a2' ), array_column( $view, 'id' ) );
+		$this->assertSame( 'search1', $view[1]['parts'][0]['toolCallId'] );
+		$this->assertSame( 37, $view[1]['parts'][0]['output']['items'][0]['product_id'] );
+		$this->assertFalse( $view[1]['parts'][0]['output']['items'][0]['price_visible'] );
+		$this->assertArrayNotHasKey( 'price', $view[1]['parts'][0]['output']['items'][0] );
+		$this->assertArrayNotHasKey( 'price_line', $view[1]['parts'][0]['output']['items'][0] );
+		$this->assertSame( array( 37 ), $thread->transcript( 51 )[1]['products'] );
+		$this->assertSame( 'SAJ systems', $thread->transcript( 51 )[1]['content'] );
+		$this->assertSame( 'text', $thread->ui_messages( 51, 'withdrawn' )[1]['parts'][0]['type'] );
+		$this->assertSame(
+			array(
+				array(
+					'product_id' => 37,
+					'quantity'   => 2,
+				),
+			),
+			$thread->draft_items( 51, 'search1', 37, 'revision' )
+		);
+		$this->assertSame( array(), $thread->draft_items( 51, 'search1', 38, 'revision' ) );
+		$this->assertSame( array(), $thread->draft_items( 51, 'search1', 37, 'withdrawn' ) );
+		$assistant['id'] = 'a3';
+		$this->assertFalse( $thread->append( 51, $user, $assistant, 'revision' ) );
+		$user['id']    = 'u3';
+		$user['parts'] = array( $search );
+		$this->assertFalse( $thread->append( 51, $user, $assistant, 'revision' ) );
+		$user['parts'] = array(
+			array(
+				'type' => 'file',
+				'url'  => 'data:image/png;base64,AAAA',
+			),
+		);
+		$this->assertFalse( $thread->append( 51, $user, $assistant, 'revision' ) );
+	}
+
 	/**
 	 * Reading a conversation that does not exist answers empty, without a write.
 	 */

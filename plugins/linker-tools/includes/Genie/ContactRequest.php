@@ -198,8 +198,20 @@ class ContactRequest {
 		if ( ! has_filter( self::CONTACT_FILTER ) ) {
 			return $this->error( 'linker_genie_contact_unavailable', 503 );
 		}
-		$handoff = $this->handoff( $conversation, $customer, $request );
-		$note    = array(
+		$order = $this->submit( $this->handoff( $conversation, $customer, $request ), $request );
+		return is_wp_error( $order ) ? $order : $this->reply( $customer['email'], self::current_receipt( array( 'order' => $order->get_id() ) ) );
+	}
+
+	/**
+	 * One writer, confirmation fingerprint and history note for both card formats.
+	 *
+	 * @param array<string,mixed> $handoff Server-built conversation and offer.
+	 * @param WP_REST_Request     $request Customer confirmation.
+	 */
+	public function submit( array $handoff, WP_REST_Request $request ): \WC_Order|WP_Error {
+		$customer     = $handoff['customer'];
+		$conversation = (int) $handoff['conversation']['id'];
+		$note         = array(
 			'reason'   => $handoff['reason'],
 			'label'    => $handoff['reason_label'],
 			'email'    => $customer['email'],
@@ -208,7 +220,10 @@ class ContactRequest {
 			'messages' => $handoff['conversation']['messages'],
 			'source'   => $handoff['conversation']['source'],
 		);
-		$order   = NativeTransfer::send(
+		if ( isset( $handoff['transcript'] ) ) {
+			$note['handoff'] = true;
+		}
+		return NativeTransfer::send(
 			'genie_contact',
 			$conversation,
 			self::NOTE,
@@ -217,12 +232,12 @@ class ContactRequest {
 				'reason' => $handoff['reason'],
 				'locale' => $handoff['locale'],
 				'page'   => $handoff['page'],
+				...( isset( $handoff['project_brief'] ) ? array( 'project_brief' => $handoff['project_brief'] ) : array() ),
 			),
 			$request,
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound,WooCommerce.Commenting.CommentHooks.MissingHookComment -- Native contact handoff to Commerce.
 			static fn () => apply_filters( self::CONTACT_FILTER, null, $handoff )
 		);
-		return is_wp_error( $order ) ? $order : $this->reply( $customer['email'], self::current_receipt( array( 'order' => $order->get_id() ) ) );
 	}
 
 	/**

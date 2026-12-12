@@ -133,7 +133,19 @@ final class Module {
 		if ( $details instanceof WP_Error ) {
 			return null;
 		}
-		$order = ( new Sender() )->message( $details, array( self::HANDOFF_META => $handoff ) );
+		$meta = array( self::HANDOFF_META => $handoff );
+		if ( ! empty( $handoff['conversation']['id'] ) && isset( $handoff['transcript'] ) ) {
+			$meta['_linker_genie_thread_id'] = (int) $handoff['conversation']['id'];
+			$brief                           = trim( (string) ( $handoff['project_brief'] ?? '' ) );
+			$meta[ Sender::SUMMARY_META ]    = array(
+				'summary'    => mb_substr( '' !== $brief ? $brief : implode( ' · ', $summary ), 0, 800 ),
+				'quantities' => array(),
+				'conditions' => array(),
+				'note'       => mb_substr( $details->message, 0, 500 ),
+				'source'     => 'rule',
+			);
+		}
+		$order = ( new Sender() )->message( $details, $meta );
 		if ( $order instanceof WP_Error ) {
 			return $order;
 		}
