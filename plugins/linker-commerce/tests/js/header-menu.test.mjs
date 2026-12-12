@@ -374,6 +374,17 @@ test( 'both search shortcuts use the same named dialog and recover focus on clos
 			assert.equal( dialog.open, false );
 			assert.equal( doc.activeElement, trigger );
 		}
+		// JSDOM does not lay out breakpoints. Give only the current shortcut
+		// a layout box when the viewport changes while search is open.
+		const triggers = [ ...doc.querySelectorAll( '[data-tv-header-search]' ) ];
+		let visible = triggers[ 0 ];
+		for ( const link of triggers ) link.getClientRects = () => link === visible ? [ {} ] : [];
+		for ( const next of [ triggers[ 1 ], triggers[ 0 ] ] ) {
+			visible.click();
+			visible = next;
+			dialog.close();
+			assert.equal( doc.activeElement, next );
+		}
 	} finally { window.close(); }
 } );
 

@@ -650,7 +650,7 @@ body:has(> .cky-consent-container:not(.cky-hide, [hidden])) #tv-header-v2.tv-hea
 }
 #tv-header-v2 .tv-mobile-scroll .tv-mobile-summary { min-height: 48px; color: var(--tv-ink); font-size: 15px; text-decoration: none; }
 #tv-header-v2 .tv-mobile-scroll [open] > .tv-mobile-summary { color: var(--tv-accent); }
-#tv-header-v2 .tv-mobile-scroll .tv-mobile-links { padding-top: 0; gap: 0; }
+#tv-header-v2 .tv-mobile-scroll .tv-mobile-links { padding-top: 8px; gap: 0; }
 #tv-header-v2 .tv-mobile-scroll .brand-links { display: contents; }
 #tv-header-v2 .tv-mobile-group {
 	margin: 12px 0 5px;
@@ -697,16 +697,37 @@ body:has(> .cky-consent-container:not(.cky-hide, [hidden])) #tv-header-v2.tv-hea
 @media (max-height: 460px) {
 	#tv-header-v2 .tv-mobile-ctas { padding-block: 5px calc(5px + env(safe-area-inset-bottom)); }
 }
-/* On very short screens the notice can leave less than a toolbar and
-   one link. Share the toolbar row with the native close button instead. */
+/* When only a toolbar fits above CookieYes, reserve the trailing edge
+   for the native close button. Only the list scrolls beside the actions. */
 #tv-header-v2[data-tv-menu-tight] .tv-nav-frame:has(.tv-mobile-navigation[open]) > :not(.tv-mobile-navigation) { visibility: hidden; }
 #tv-header-v2[data-tv-menu-tight] .tv-mobile-navigation[open] > .tv-mobile-panel {
 	top: 0;
 	right: 64px;
 	height: var(--tv-menu-bottom);
-	overflow-y: auto;
+	flex-direction: row;
 }
-#tv-header-v2[data-tv-menu-tight] .tv-mobile-scroll { flex: none; overflow: visible; }
+#tv-header-v2[data-tv-menu-tight] .tv-mobile-scroll { flex: 1; min-width: 0; padding: 4px 8px; overflow: hidden auto; overflow-wrap: anywhere; }
+#tv-header-v2[data-tv-menu-tight] .tv-mobile-ctas {
+	align-self: flex-end;
+	grid-template-columns: 80px 136px;
+	gap: 6px;
+	padding: 4px;
+	border: 0;
+}
+@media (max-width: 499px) {
+	#tv-header-v2[data-tv-menu-tight] .tv-mobile-ctas { grid-template-columns: 50px 76px; gap: 4px; }
+	#lc-header #tv-header-v2[data-tv-menu-tight] #tv-mobile-panel .tv-mobile-ctas :is(.tv-header-genie-btn, .tv-header-cta) {
+		font-size: 12px !important;
+		white-space: normal;
+		text-align: center;
+		padding-inline: 2px;
+	}
+	#tv-header-v2[data-tv-menu-tight] .tv-mobile-ctas svg,
+	#tv-header-v2[data-tv-menu-tight] .tv-mega-arrow { display: none; }
+	#lc-header #tv-header-v2[data-tv-menu-tight] .tv-mainbar .tv-mobile-panel .tv-mega-photo-card { flex-wrap: wrap; gap: 4px; }
+	#tv-header-v2[data-tv-menu-tight] .tv-mega-text { flex-basis: 100%; }
+	#tv-header-v2[data-tv-menu-tight] .tv-direct-contacts a { white-space: normal; }
+}
 
 /* Match the workspace rail's existing 860px overlay breakpoint. Its prototype
  * had a static header; the live sticky header must stay clear of the close

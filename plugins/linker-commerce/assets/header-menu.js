@@ -161,7 +161,13 @@
 				dialog.close();
 			}
 		} );
-		dialog.addEventListener( 'close', () => { resetMatches(); form.reset(); searchLink.focus(); } );
+		dialog.addEventListener( 'close', () => {
+			resetMatches();
+			form.reset();
+			// A viewport change can replace the visible shortcut while search is open.
+			const visible = [ ...searchLinks ].find( link => link.getClientRects().length );
+			( visible || searchLink ).focus();
+		} );
 		input.addEventListener( 'input', () => {
 			resetMatches();
 			const term = input.value.trim();
