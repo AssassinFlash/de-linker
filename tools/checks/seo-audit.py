@@ -5,6 +5,7 @@ The input is the compact JSON produced by the URL/SEO sweep, plus one or more
 existing curl caches for hreflang counterparts. Checks:
 
 * sitemap page status, final URL, canonical and indexability;
+* public links whose cached targets returned 404 or 410;
 * title uniqueness and length, description length and retired PDP copy;
 * explicit EN/DE indexability symmetry;
 * structured data required by indexable customer page type;
@@ -435,6 +436,19 @@ def audit(parsed: dict[str, Page], cache_pages: dict[str, Page]) -> Audit:
         # at this URL; an alias's own schema is not evidence about the alias.
         if page.status != 200 or (url not in sitemap and page.final != url):
             continue
+        # An unpublished reference may intentionally answer 404. Report the
+        # referring page only when a cached response proves its link is broken.
+        for href in page.internal_links:
+            target = urllib.parse.urldefrag(urllib.parse.urljoin(page.final, href)).url
+            response = pages.get(target)
+            if response and response.status in (404, 410):
+                findings.append(
+                    Finding(
+                        "internal-link-status",
+                        url,
+                        f"{target} answered {response.status}",
+                    )
+                )
         if page.retired_labels:
             findings.append(
                 Finding("retired-label", url, ", ".join(page.retired_labels))

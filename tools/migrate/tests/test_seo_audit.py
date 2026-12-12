@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -43,6 +44,25 @@ def page(
         else jsonld,
         internal_links=(),
     )
+
+
+def test_unlisted_reference_is_not_a_dead_link_until_a_public_page_links_it() -> None:
+    source = page("https://de-linker.com/guide/")
+    target = "https://de-linker.com/product/engineering-reference/"
+    reference = replace(page(target), status=404)
+    cache = {target: reference}
+    assert not audit_module.audit({source.url: source}, cache).findings
+
+    linked = replace(
+        source,
+        internal_links=(target + "#specs", target, "https://de-linker.com/unknown/"),
+    )
+    findings = audit_module.audit({source.url: linked}, cache).findings
+    assert [(item.kind, item.url, item.detail) for item in findings] == [
+        ("internal-link-status", source.url, f"{target} answered 404")
+    ]
+    indexed = audit_module.audit({target: reference}, {})
+    assert [item.kind for item in indexed.findings] == ["sitemap-status"]
 
 
 def test_noindex_and_unclassified_pages_do_not_require_schema() -> None:
