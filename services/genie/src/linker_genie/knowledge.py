@@ -22,6 +22,7 @@ import re
 import sqlite3
 import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from linker_genie.embedding import EmbeddingError
@@ -63,6 +64,23 @@ def is_index_failure(text: str) -> bool:
     return INDEX_UNAVAILABLE in text
 
 
+# The external probe allows 15 s. Give each read-only Woo round trip its
+# own wall-clock deadline without changing the shared customer's HTTP client.
+PROBE_WOO_SECONDS = 5.0
+_PROBE_READS = ThreadPoolExecutor(
+    max_workers=2, thread_name_prefix="genie-rag-permission"
+)
+
+
+def _probe_read[T](read: Callable[[], T]) -> T:
+    future = _PROBE_READS.submit(read)
+    try:
+        return future.result(timeout=PROBE_WOO_SECONDS)
+    except TimeoutError:
+        future.cancel()
+        raise KnowledgeUnavailable("Woo probe deadline exceeded") from None
+
+
 class KnowledgeSearch:
     """Searches the published index; one search at a time on its one connection."""
 
@@ -80,8 +98,17 @@ class KnowledgeSearch:
             return self._index().loaded()
 
     def rag_health(self) -> dict[str, Any]:
-        with self._lock:
-            return self._index().rag_health()
+        """Check both sides of the same read permission used for a real turn."""
+        authority = self._publication or current()
+        permission = _probe_read(authority.snapshot)
+        if not self._lock.acquire(timeout=2.0):
+            raise KnowledgeUnavailable("index busy during health check")
+        try:
+            result = self._index().rag_health(publication=permission)
+        finally:
+            self._lock.release()
+        _probe_read(lambda: authority.validate(permission))
+        return result
 
     def __call__(self, arguments: dict[str, Any] | None) -> dict[str, Any]:
         return self.search(arguments)

@@ -530,15 +530,45 @@ class DocumentIndex:
             )
             return None
 
-    def rag_health(self) -> dict[str, Any]:
-        """Probe the active generation without exposing any document content."""
+    def rag_health(self, publication: Snapshot | None = None) -> dict[str, Any]:
+        """Exercise an authorized SAJ source page. Bare index probes stay diagnostic."""
         start = time.monotonic()
         count = int(self._db.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
-        hits = self.search(
-            "SAJ CHS2 backup power", "en", k=3, neighbours=False, fresh=True
+        ids = (
+            None
+            if publication is None
+            else [
+                pid
+                for pid, product in publication.products.items()
+                if str(product.get("brand", "")).casefold() == "saj"
+                and str(product.get("model", "")).upper().startswith("CHS2-")
+            ]
         )
+        hits = self.search(
+            "SAJ CHS2 backup power",
+            "en",
+            product_ids=ids,
+            doc_types=["datasheet", "manual"] if publication is not None else None,
+            k=3,
+            neighbours=False,
+            fresh=True,
+            publication=publication,
+        )
+        if ids is not None:
+            hits = [
+                hit
+                for hit in hits
+                if hit.document_id
+                and hit.document_revision
+                and hit.evidence_product_id in ids
+                and hit.doc_url.partition("?")[0].lower().endswith(".pdf")
+                and self._db.execute(
+                    "SELECT 1 FROM documents WHERE sha256=? AND status='indexed' AND ? BETWEEN 1 AND pages",
+                    (hit.doc_sha256, hit.page),
+                ).fetchone()
+            ]
         elapsed = round((time.monotonic() - start) * 1000, 2)
-        valid = count >= 20_000 and hits and elapsed < 2000
+        valid = publication is not None and count >= 20_000 and hits and elapsed < 2000
         return {
             "status": ("ok" if self.ranking == "rrf" else "degraded")
             if valid

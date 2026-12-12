@@ -558,6 +558,9 @@ def test_probe_endpoint_fails_closed_without_an_index(
     wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("GENIE_INDEX", str(tmp_path / "missing.sqlite"))
+    monkeypatch.setattr(
+        "linker_genie.knowledge.current", lambda: service.app.state.publication
+    )
     result = TestClient(service.app).get("/genie/health/rag")
     assert result.status_code == 503
     assert str(tmp_path) not in result.text
