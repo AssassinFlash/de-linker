@@ -307,12 +307,11 @@ class Entries {
 		$locale    = $this->locale();
 		$page      = $this->page_context();
 		return sprintf(
-			'<div data-linker-app="genie" data-surface="%1$s" data-locale="%2$s" data-page-type="%3$s" data-product-id="%4$s" data-solution-id="%5$s" data-conversations-url="%6$s" data-rest-url="%7$s"%8$s data-disclosure="%9$s" data-account-url="%10$s" data-workspace-url="%11$s" data-prompts=\'%12$s\' data-page=\'%13$s\' data-signed-in="%14$s" data-retention-days="%15$s" data-inquiry-url="%16$s" data-register-url="%17$s" %18$s data-whatsapp-url="%19$s" data-request-page-url="%20$s"></div>',
+			'<div data-linker-app="genie" data-surface="%1$s" data-locale="%2$s" data-page-type="%3$s" data-product-id="%4$s" data-solution-id="" data-conversations-url="%5$s" data-rest-url="%6$s"%7$s data-disclosure="%8$s" data-account-url="%9$s" data-workspace-url="%10$s" data-prompts=\'%11$s\' data-page=\'%12$s\' data-signed-in="%13$s" data-retention-days="%14$s" data-inquiry-url="%15$s" data-register-url="%16$s" %17$s data-whatsapp-url="%18$s" data-request-page-url="%19$s"></div>',
 			esc_attr( $surface ),
 			esc_attr( $locale ),
 			esc_attr( $page['type'] ),
 			esc_attr( (string) ( $page['product_id'] ?? 0 ) ),
-			esc_attr( (string) ( $page['solution_id'] ?? 0 ) ),
 			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . Proxy::CONVERSATIONS_ROUTE ) ) ),
 			esc_attr( esc_url_raw( rest_url() ) ),
 			$signed_in ? ' data-rest-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"' : '',

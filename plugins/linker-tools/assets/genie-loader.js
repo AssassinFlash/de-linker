@@ -460,6 +460,10 @@
 		// page context of every later turn.
 		if ( typeof solution === 'number' && solution > 0 ) {
 			pendingSolution = solution;
+			const host = document.querySelector( '[data-linker-app="genie"]' );
+			if ( host ) {
+				host.dataset.solutionId = String( solution );
+			}
 		}
 		prefetch();
 		boot();
