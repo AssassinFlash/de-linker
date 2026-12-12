@@ -9349,4 +9349,4 @@ msgstr "Ihre Registrierung wird noch bearbeitet. Bitte lassen Sie diese Seite ge
 
 #: includes/Presentation/LibraryPage.php:431
 msgid "Searching the full library…"
-msgstr "Alle Fragen und Dokumente werden durchsucht…"
+msgstr "Suche läuft…"
