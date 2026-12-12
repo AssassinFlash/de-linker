@@ -519,7 +519,7 @@
 				mark( row, empty );
 				if ( empty ) {
 					bad = true;
-					first = first || ( radios.length ? row.querySelector( 'label' ) : control );
+					first = first || control;
 				}
 			}
 			const site = website ? website.value.trim() : '';
@@ -543,7 +543,7 @@
 				}
 			}
 			if ( clientError ) {
-				clientError.hidden = ! bad;
+				clientError.hidden = ! bad || ( ! one && first === website );
 			}
 			if ( first && typeof first.focus === 'function' ) {
 				first.focus();
@@ -618,6 +618,19 @@
 		const challenge = register.querySelector( '[data-linker-turnstile="registration"]' );
 		const registrationError = register.querySelector( '[data-registration-error]' );
 		if ( challenge && registrationError && typeof window.fetch === 'function' ) {
+			const success = '[data-registration-pending], [data-registration-success], .woocommerce-message, .wc-block-components-notice-banner.is-success';
+			const visible = ( node ) => ! node.closest( '[hidden], [aria-hidden="true"]' ) && node.textContent.trim();
+			const confirmRegistration = ( text ) => {
+				const card = register.closest( '.linker-auth-register' );
+				const confirmation = card.querySelector( '[data-registration-confirmation]' ).content;
+				const status = confirmation.querySelector( '[role="status"]' );
+				status.textContent = text;
+				for ( const password of register.querySelectorAll( 'input[type="password"]' ) ) {
+					password.value = '';
+				}
+				card.replaceChildren( confirmation );
+				status.focus();
+			};
 			register.addEventListener( 'submit', async ( event ) => {
 				if ( event.defaultPrevented || step !== 2 ) {
 					return;
@@ -632,12 +645,20 @@
 					const response = await window.fetch( register.action, { method: 'POST', body, credentials: 'same-origin' } );
 					if ( response.ok ) {
 						const page = new DOMParser().parseFromString( await response.text(), 'text/html' );
-						const notices = page.querySelector( '[data-registration-notices] .woocommerce-error, [data-registration-notices] .wc-block-components-notice-banner.is-error' );
-						if ( notices?.textContent.trim() ) {
-							message = notices.textContent.trim();
+						const error = [ ...page.querySelectorAll( '.woocommerce-error, .wc-block-components-notice-banner.is-error' ) ].find( visible ) ||
+							[ ...page.querySelectorAll( ':is([data-registration-notices], [data-linker-register], .woocommerce-notices-wrapper) [role="alert"]' ) ].find( ( node ) => visible( node ) && ! node.closest( success ) );
+						if ( error ) {
+							message = error.textContent.trim();
 						} else if ( response.redirected && new URL( response.url ).origin === window.location.origin ) {
 							window.location.assign( response.url );
 							return;
+						} else if ( ! response.redirected ) {
+							const notice = [ ...page.querySelectorAll( success ) ].find( visible );
+							const pending = page.querySelector( '.linker-account-status:has(.linker-gate-badge.is-pending)' );
+							if ( notice || ( pending && visible( pending ) ) ) {
+								confirmRegistration( ( notice || pending.querySelector( '.linker-gate-body p' ) || pending ).textContent.trim() );
+								return;
+							}
 						}
 					}
 				} catch {

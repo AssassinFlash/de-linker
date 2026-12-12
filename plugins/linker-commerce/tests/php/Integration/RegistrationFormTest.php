@@ -115,7 +115,7 @@ final class RegistrationFormTest extends IntegrationTestCase {
 		);
 		$this->assertCount( 1, $team, 'One team notification.' );
 		$body = $team[0]['body'];
-		foreach ( array( 'Company name', 'Business type', 'Installer', 'Country / Region', 'Company website', 'VAT ID', 'First name', 'Last name', 'Login email' ) as $label ) {
+		foreach ( array( 'Company name', 'Business type', 'Electrical installer', 'Country / Region', 'Company website', 'VAT ID', 'First name', 'Last name', 'Login email' ) as $label ) {
 			$this->assertStringContainsString( $label, $body, 'The team letter reads the same registration fields as the accounts page.' );
 		}
 		$this->assertStringContainsString( 'https://example.com', $body, 'The website is in the notification.' );

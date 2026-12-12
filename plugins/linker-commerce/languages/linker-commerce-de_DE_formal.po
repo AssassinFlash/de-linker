@@ -6242,12 +6242,16 @@ msgid "Other countries"
 msgstr "Weitere Länder"
 
 #: includes/Registration/CustomerRole.php:31
-msgid "Installer"
-msgstr "Installationsbetrieb"
+msgid "Electrical installer"
+msgstr "Elektroinstallateur"
 
 #: includes/Registration/CustomerRole.php:32
-msgid "EPC contractor"
-msgstr "EPC-Unternehmen"
+msgid "EPC contractor & system integrator"
+msgstr "EPC-Auftragnehmer & Systemintegrator"
+
+#: includes/Registration/CustomerRole.php:31
+msgid "Commercial & industrial operator"
+msgstr "Gewerbe- & Industriebetreiber"
 
 #: includes/Registration/CustomerRole.php:33
 msgid "Distributor"
@@ -7894,9 +7898,8 @@ msgid "Your partner account"
 msgstr "Ihr Partner-Konto"
 
 #: templates/myaccount/auth/form-login.php:59
-msgid "The workspace for installers, EPCs and distributors."
-msgstr ""
-"Der Arbeitsbereich für Installationsbetriebe, EPC-Unternehmen und Händler."
+msgid "The workspace for installers, system integrators and plant operators."
+msgstr "Der Arbeitsbereich für Installationsbetriebe, Systemintegratoren und Anlagenbetreiber."
 
 #: templates/myaccount/auth/form-login.php:61
 msgid "Net prices after account approval"
@@ -7930,12 +7933,8 @@ msgid "Create your partner account"
 msgstr "Legen Sie Ihr Partner-Konto an"
 
 #: templates/myaccount/auth/form-register.php:54
-msgid ""
-"For installers, EPCs and distributors: net prices, documents and inquiries "
-"in one workspace."
-msgstr ""
-"Für Installationsbetriebe, EPC-Unternehmen und Händler: Nettopreise, "
-"Dokumente und Anfragen in einem Arbeitsbereich."
+msgid "Manage your inquiries, view net prices and find documents in one place."
+msgstr "Verwalten Sie Ihre Anfragen und finden Sie Nettopreise und Dokumente an einem Ort."
 
 #: templates/myaccount/auth/form-register.php:57
 msgid "You see net prices on every product after approval"
@@ -7969,10 +7968,8 @@ msgid "Your company"
 msgstr "Ihr Unternehmen"
 
 #: templates/myaccount/auth/form-register.php:96
-msgid "We use one of these to verify your company. Enter at least one."
-msgstr ""
-"Mit einem dieser Werte prüfen wir Ihr Unternehmen. Bitte tragen Sie "
-"mindestens einen ein."
+msgid "Provide at least one: Company website or EU VAT ID (required for B2B verification)"
+msgstr "Mindestens eine Angabe erforderlich: Unternehmenswebsite oder USt-IdNr. (für die B2B-Prüfung)"
 
 #: templates/myaccount/auth/form-register.php:102
 msgid "Please complete the required fields."

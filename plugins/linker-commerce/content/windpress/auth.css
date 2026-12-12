@@ -1428,7 +1428,7 @@ body.woocommerce-account:not(.logged-in) .linker-account #container-content-acco
 .linker-auth-register .select2-container .select2-selection--single .select2-selection__arrow { right: 14px; height: 45px; }
 .linker-auth .linker-auth-register .form-row label.radio,
 .linker-auth .linker-auth-register :is(.button, .linker-auth-btn) { min-height: var(--proto-form-control-height); }
-.linker-auth-register .form-row .optional { float: inline-end; white-space: nowrap; }
+.linker-auth-register .form-row label.radio { overflow-wrap: anywhere; padding-block: 8px; }
 @media (max-width: 600px) {
 	.linker-auth-register .linker-auth-fields { grid-template-columns: minmax(0, 1fr); }
 }

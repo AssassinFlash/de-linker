@@ -21,20 +21,21 @@ use WP_Mock;
 final class CustomerRoleTest extends TestCase {
 
 	/**
-	 * Installer, EPC contractor and distributor (AGENTS.md §1: the site's customers); unknown keys have no name.
+	 * Only current roles are offered. Staff can still read older accounts.
 	 */
 	public function test_options(): void {
 		WP_Mock::passthruFunction( '__' );
 
 		$this->assertSame(
 			array(
-				'installer'   => 'Installer',
-				'epc'         => 'EPC contractor',
-				'distributor' => 'Distributor',
+				'installer'   => 'Electrical installer',
+				'epc'         => 'EPC contractor & system integrator',
+				'ci_operator' => 'Commercial & industrial operator',
 			),
 			CustomerRole::options()
 		);
-		$this->assertSame( 'EPC contractor', CustomerRole::label( 'epc' ) );
+		$this->assertSame( 'EPC contractor & system integrator', CustomerRole::label( 'epc' ) );
+		$this->assertSame( 'Distributor', CustomerRole::label( 'distributor' ) );
 		$this->assertSame( '', CustomerRole::label( 'wholesaler' ) );
 	}
 }

@@ -51,7 +51,7 @@ $active_step     = Fields::active_step();
 				<img class="linker-auth-brand-logo" src="<?php echo esc_url( $brand_logo ); ?>" alt="" width="124" height="47" decoding="async">
 				<div>
 					<p class="linker-auth-brand-title"><?php esc_html_e( 'Create your partner account', 'linker-commerce' ); ?></p>
-					<p class="linker-auth-brand-sub"><?php esc_html_e( 'For installers, EPCs and distributors: net prices, documents and inquiries in one workspace.', 'linker-commerce' ); ?></p>
+					<p class="linker-auth-brand-sub"><?php esc_html_e( 'Manage your inquiries, view net prices and find documents in one place.', 'linker-commerce' ); ?></p>
 				</div>
 				<ul class="linker-auth-brand-points">
 					<li><?php echo $brand_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup. ?><span><?php esc_html_e( 'You see net prices on every product after approval', 'linker-commerce' ); ?></span></li>
@@ -92,13 +92,13 @@ $active_step     = Fields::active_step();
 							<?php echo $register_blocks['company']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Woo's own register field markup, buffered from woocommerce_register_form_start; kses would strip the inputs. ?>
 						</div>
 
-						<div class="linker-auth-verify">
-							<p class="linker-auth-note"><?php esc_html_e( 'We use one of these to verify your company. Enter at least one.', 'linker-commerce' ); ?></p>
+						<div class="linker-auth-verify" role="group" aria-labelledby="linker-verification-label">
+							<p class="linker-auth-note" id="linker-verification-label"><?php esc_html_e( 'Provide at least one: Company website or EU VAT ID (required for B2B verification)', 'linker-commerce' ); ?></p>
 							<div class="linker-auth-fields">
 								<?php echo $register_blocks['verify']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Woo's own register field markup, buffered from woocommerce_register_form_start; kses would strip the inputs. ?>
 							</div>
+							<p class="linker-auth-error" id="linker-verification-error" data-oneof-error role="alert" hidden><?php esc_html_e( 'Enter your company website or VAT ID, so we can verify your company.', 'linker-commerce' ); ?></p>
 						</div>
-						<p class="linker-auth-error" data-oneof-error role="alert" hidden><?php esc_html_e( 'Enter your company website or VAT ID, so we can verify your company.', 'linker-commerce' ); ?></p>
 						<p class="linker-auth-error" data-client-error role="alert" hidden><?php esc_html_e( 'Please complete the required fields.', 'linker-commerce' ); ?></p>
 
 						<button type="button" class="linker-auth-btn" data-next hidden><span><?php esc_html_e( 'Continue', 'linker-commerce' ); ?></span></button>
@@ -170,6 +170,11 @@ $active_step     = Fields::active_step();
 					?>
 
 				</form>
+				<template data-registration-confirmation>
+					<h1 id="linker-auth-register-heading"><?php esc_html_e( 'Your account is under review', 'linker-commerce' ); ?></h1>
+					<p class="woocommerce-message" role="status" tabindex="-1"></p>
+					<a class="linker-auth-btn" href="<?php echo esc_url( $signin_url ); ?>"><?php esc_html_e( 'My account', 'linker-commerce' ); ?></a>
+				</template>
 			</section>
 
 		</div>

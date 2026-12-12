@@ -10,9 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Registration;
 
 /**
- * The customer's business type, asked at registration: installer, EPC
- * contractor or distributor (docs/specs/11-commerce.md, journey step 2; the
- * site's customers, AGENTS.md §1).
+ * The customer's business type at registration and on staff review cards.
  */
 final class CustomerRole {
 
@@ -28,9 +26,9 @@ final class CustomerRole {
 	 */
 	public static function options(): array {
 		return array(
-			'installer'   => __( 'Installer', 'linker-commerce' ),
-			'epc'         => __( 'EPC contractor', 'linker-commerce' ),
-			'distributor' => __( 'Distributor', 'linker-commerce' ),
+			'installer'   => __( 'Electrical installer', 'linker-commerce' ),
+			'epc'         => __( 'EPC contractor & system integrator', 'linker-commerce' ),
+			'ci_operator' => __( 'Commercial & industrial operator', 'linker-commerce' ),
 		);
 	}
 
@@ -40,6 +38,9 @@ final class CustomerRole {
 	 * @param string $key Stored key.
 	 */
 	public static function label( string $key ): string {
+		if ( 'distributor' === $key ) {
+			return __( 'Distributor', 'linker-commerce' );
+		}
 		return self::options()[ $key ] ?? '';
 	}
 }

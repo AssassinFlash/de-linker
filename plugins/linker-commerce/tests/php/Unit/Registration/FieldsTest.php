@@ -118,7 +118,7 @@ final class FieldsTest extends TestCase {
 		$this->assertTrue( $fields['billing_company']['required'] );
 		$this->assertSame( RoleField::TYPE, $fields[ CustomerRole::META ]['type'], 'RoleField renders the options so each input stays a clickable native control (#351).' );
 		$this->assertTrue( $fields[ CustomerRole::META ]['required'] );
-		$this->assertSame( array( 'installer', 'epc', 'distributor' ), array_keys( $fields[ CustomerRole::META ]['options'] ) );
+		$this->assertSame( array( 'installer', 'epc', 'ci_operator' ), array_keys( $fields[ CustomerRole::META ]['options'] ) );
 		$this->assertSame( 'linker_country', $fields['billing_country']['type'] );
 		$this->assertSame( array( 'DE', 'AT', 'FR', 'CH' ), array_keys( $fields['billing_country']['options'] ) );
 		$this->assertSame( 'text', $fields[ Website::META ]['type'], 'A bare host is an accepted value, so the browser must not apply the type=url rule.' );
@@ -232,6 +232,10 @@ final class FieldsTest extends TestCase {
 		$fields = new Fields( new VatProfile( new ViesClient(), new \Linker\Commerce\Tests\Fixtures\VatNoticeMemory() ) );
 
 		$this->assertFalse( $fields->validate( new WP_Error() )->has_errors() );
+		$_POST[ CustomerRole::META ] = 'ci_operator';
+		$this->assertFalse( $fields->validate( new WP_Error() )->has_errors() );
+		$_POST[ CustomerRole::META ] = 'distributor';
+		$this->assertSame( array( CustomerRole::META ), $fields->validate( new WP_Error() )->get_error_codes() );
 		( new Fields( new VatProfile( new ViesClient(), new \Linker\Commerce\Tests\Fixtures\VatNoticeMemory() ) ) )->save( 7 );
 		$this->assertConditionsMet();
 	}

@@ -165,7 +165,7 @@ final class Fields {
 				$errors->add( $key, sprintf( __( '%s is a required field.', 'linker-commerce' ), '<strong>' . esc_html( (string) ( $field['label'] ?? $key ) ) . '</strong>' ) );
 			}
 		}
-		if ( '' !== $values[ CustomerRole::META ] && '' === CustomerRole::label( $values[ CustomerRole::META ] ) ) {
+		if ( '' !== $values[ CustomerRole::META ] && ! isset( CustomerRole::options()[ $values[ CustomerRole::META ] ] ) ) {
 			$errors->add( CustomerRole::META, __( 'Please choose a business type.', 'linker-commerce' ) );
 		}
 		if ( '' !== $country && ! array_key_exists( $country, CountryOptions::all() ) ) {
