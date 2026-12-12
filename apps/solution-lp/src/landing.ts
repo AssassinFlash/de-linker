@@ -5,6 +5,7 @@ type LandingConfig = {
 	assetBaseUrl: string;
 	arrivalUrl: string;
 	inquiryUrl: string;
+	turnstileEnabled: boolean;
 };
 
 declare global {
@@ -174,7 +175,9 @@ export async function submitInquiry(
 	form: HTMLFormElement,
 ): Promise<string> {
 	const body = new FormData();
-	body.set("cf-turnstile-response", await verify(form));
+	if (config.turnstileEnabled) {
+		body.set("cf-turnstile-response", await verify(form));
+	}
 	const values = {
 		...fields,
 		...attribution,

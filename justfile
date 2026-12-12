@@ -458,6 +458,7 @@ turnstile-test name:
     #!/usr/bin/env bash
     set -euo pipefail
     just --justfile "{{ justfile() }}" wp "$1" config set LINKER_PUBLIC_PROTECTION_MODE enforce --type=constant --add --quiet
+    just --justfile "{{ justfile() }}" wp "$1" config set LINKER_TURNSTILE_ENABLED 1 --type=constant --add --quiet
     just --justfile "{{ justfile() }}" wp "$1" config set LINKER_TURNSTILE_SITE_KEY 1x00000000000000000000AA --type=constant --add --quiet
     just --justfile "{{ justfile() }}" wp "$1" config set LINKER_TURNSTILE_SECRET_KEY 1x0000000000000000000000000000000AA --type=constant --add --quiet
     just --justfile "{{ justfile() }}" wp "$1" config set LINKER_TURNSTILE_HOSTNAME example.com --type=constant --add --quiet

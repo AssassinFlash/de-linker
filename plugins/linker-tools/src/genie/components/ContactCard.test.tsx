@@ -70,6 +70,28 @@ afterEach( () => {
 	delete window.linkerTurnstile;
 } );
 
+test( 'a guest can send without a challenge when the site has it disabled', async () => {
+	delete window.linkerTurnstile;
+	const { calls, fetcher } = route( {
+		email: null,
+		sent: null,
+		mailbox: 'sales@de-linker.com',
+	} );
+	card( fetcher );
+	const email = await screen.findByRole( 'textbox', { name: /email/i } );
+	fireEvent.change( email, { target: { value: 'maria@example.test' } } );
+	fireEvent.click( screen.getByRole( 'checkbox' ) );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Contact me' } ) );
+	await waitFor( () =>
+		expect( calls.filter( ( row ) => row.method === 'POST' ) ).toHaveLength(
+			1
+		)
+	);
+	expect( calls.at( -1 )?.body ).not.toHaveProperty(
+		'cf-turnstile-response'
+	);
+} );
+
 test( 'one guest click waits for verification and an edit cancels that intent', async () => {
 	const { calls, fetcher } = route( {
 		email: null,

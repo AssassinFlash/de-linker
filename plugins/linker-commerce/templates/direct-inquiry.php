@@ -11,6 +11,7 @@ use Linker\Commerce\Contact\SubmitEndpoint;
 use Linker\Commerce\Inquiry\PublicGuard;
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
+use Linker\Commerce\Protection\Configuration;
 use Linker\Commerce\Settings\Options;
 
 $linker_inq_email   = ( new Options() )->team_mailbox();
@@ -57,7 +58,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 						</div>
 						<?php echo PublicGuard::fields(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared escaped native honeypot. ?>
 						<wc-order-attribution-inputs></wc-order-attribution-inputs><div class="lk-attr-inputs" data-linker-attribution-inputs hidden></div>
-						<?php if ( ! is_user_logged_in() ) : ?>
+						<?php if ( Configuration::turnstile_enabled() && ! is_user_logged_in() ) : ?>
 							<div data-linker-turnstile="contact" data-action="contact"></div>
 						<?php endif; ?>
 						<label class="lk-inq-consent"><input type="checkbox" name="consent" value="1" required>

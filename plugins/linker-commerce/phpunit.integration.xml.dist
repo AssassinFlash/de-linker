@@ -19,6 +19,8 @@
 	convertNoticesToExceptions="false"
 >
 	<php>
+		<!-- The provider-specific fixtures exercise the explicitly enabled mode. -->
+		<env name="LINKER_TURNSTILE_ENABLED" value="1"/>
 		<!-- dompdf renders a Proforma in memory; PHP's 128M default fatals there
 			(the phpstan memory note of the root justfile is the same measure). -->
 		<ini name="memory_limit" value="2048M"/>

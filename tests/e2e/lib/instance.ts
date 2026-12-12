@@ -178,6 +178,7 @@ export function runJustRaw(args: string[]): { stdout: string; status: number } {
 
 /** Cloudflare's official testing keys, limited to the local WordPress mail sink. */
 export const TURNSTILE_PROFILE: Record<string, string> = {
+	LINKER_TURNSTILE_ENABLED: '1',
 	LINKER_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
 	LINKER_TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
 	LINKER_TURNSTILE_HOSTNAME: 'example.com',
@@ -185,7 +186,7 @@ export const TURNSTILE_PROFILE: Record<string, string> = {
 
 export function applyTurnstileProfile(
 	name: string = instanceName(),
-	outcome: 'pass' | 'fail' | 'spent' = 'pass'
+	outcome: 'pass' | 'fail' | 'spent' | 'disabled' = 'pass'
 ): () => void {
 	const isolated = wp(
 		[
@@ -199,6 +200,7 @@ export function applyTurnstileProfile(
 			'The Turnstile test profile requires a loopback WordPress instance with a file mail sink.'
 		);
 	const profile = { ...TURNSTILE_PROFILE };
+	if (outcome === 'disabled') profile.LINKER_TURNSTILE_ENABLED = '0';
 	if (outcome === 'fail')
 		profile.LINKER_TURNSTILE_SECRET_KEY =
 			'2x0000000000000000000000000000000AA';

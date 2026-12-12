@@ -25,7 +25,9 @@ final class Module {
 		$assets        = new Assets( $this->file, $configuration );
 		$health        = new HealthPage( $configuration );
 		add_action( 'linker_commerce_public_protection_assets', array( $assets, 'enqueue' ) );
-		add_action( 'admin_menu', array( $health, 'menu' ) );
+		if ( Configuration::turnstile_enabled() ) {
+			add_action( 'admin_menu', array( $health, 'menu' ) );
+		}
 		add_action( 'init', array( $this, 'schedule' ) );
 		add_action( self::MAINTENANCE, array( $this, 'maintain' ) );
 		( new Privacy() )->register();

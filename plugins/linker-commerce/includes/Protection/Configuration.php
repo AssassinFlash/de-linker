@@ -26,6 +26,11 @@ final class Configuration {
 		public readonly string $hostname
 	) {}
 
+	/** External challenges are opt-in, independent of the native intake safeguards. */
+	public static function turnstile_enabled(): bool {
+		return '1' === self::value( 'LINKER_TURNSTILE_ENABLED' );
+	}
+
 	/** Constants in private wp-config take precedence over the process environment. */
 	public static function current(): self {
 		return new self(

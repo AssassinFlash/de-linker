@@ -207,10 +207,7 @@ export function ContactCard( {
 			setFailure( 'consent' );
 			return;
 		}
-		if ( ! account && ! widget.token.current ) {
-			if ( ! widget.wait( () => void submit() ) ) {
-				setFailure( 'unavailable' );
-			}
+		if ( ! account && widget.wait( () => void submit() ) ) {
 			return;
 		}
 		setPhase( 'sending' );
@@ -222,7 +219,12 @@ export function ContactCard( {
 				...( account
 					? {}
 					: {
-							'cf-turnstile-response': widget.token.current,
+							...( widget.token.current
+								? {
+										'cf-turnstile-response':
+											widget.token.current,
+									}
+								: {} ),
 							email: email.trim(),
 							...( consent ? { consent: '1' as const } : {} ),
 						} ),

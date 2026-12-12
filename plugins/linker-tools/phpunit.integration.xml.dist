@@ -18,6 +18,8 @@
 	convertNoticesToExceptions="false"
 >
 	<php>
+		<!-- The provider-specific fixtures exercise the explicitly enabled mode. -->
+		<env name="LINKER_TURNSTILE_ENABLED" value="1"/>
 		<ini name="memory_limit" value="2048M"/>
 		<env name="LINKER_INTEGRATION" value="1"/>
 	</php>

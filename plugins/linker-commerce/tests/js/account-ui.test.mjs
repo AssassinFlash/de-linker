@@ -669,6 +669,32 @@ test('a pasted password triggers the strength meter before the field is left',()
 
 
 
+test('a registration without a challenge sends once and preserves input on a native refusal', async () => {
+ const html=registerMarkup().replace('<button type="submit" name="register">','<input type="password" name="password"><p data-registration-error data-failure="Retry" hidden></p><button type="submit" name="register" value="Register">');
+ const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://shop.example.test/register/'});
+ const win=dom.window;
+ let calls=0;
+ win.fetch=async(url,options)=>{
+  calls++;
+  assert.equal(options.body.has('cf-turnstile-response'),false);
+  return {ok:true,redirected:false,text:async()=>'<ul class="woocommerce-error"><li>Invalid email</li></ul>'};
+ };
+ win.eval(script);
+ const form=win.document.querySelector('form');
+ completeCompany(form);
+ form.querySelector('[data-next]').click();
+ form.elements.email.value='x@y';
+ form.elements.password.value='Local draft';
+ const send=()=>form.dispatchEvent(new win.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:form.querySelector('[name="register"]')}));
+ send();send();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(calls,1);
+ assert.equal(form.querySelector('[data-registration-error]').textContent,'Invalid email');
+ assert.equal(form.elements.password.value,'Local draft');
+ assert.equal(form.dataset.accountState,undefined);
+ win.close();
+});
+
 async function registrationResponse(responseHtml){
  const html=registerMarkup().replace('<button type="submit" name="register">','<input type="password" name="password"><div data-linker-turnstile="registration"></div><input name="cf-turnstile-response" value="test-token"><p data-registration-error data-failure="Retry" hidden></p><button type="submit" name="register" value="Register">');
  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://shop.example.test/register/'});

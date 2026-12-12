@@ -39,7 +39,7 @@ final class Assets {
 	 * @param string $support_email Optional customer support address.
 	 */
 	public function enqueue_public( string $language, string $support_email ): void {
-		if ( wp_script_is( self::HANDLE, 'enqueued' ) ) {
+		if ( ! Configuration::turnstile_enabled() || wp_script_is( self::HANDLE, 'enqueued' ) ) {
 			return;
 		}
 		$path = plugin_dir_path( $this->file ) . 'build/protection.asset.php';
