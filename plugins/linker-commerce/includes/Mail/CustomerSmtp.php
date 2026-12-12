@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Mail;
 
-use Linker\Commerce\Registration\Emails\RegistrationReceivedEmail;
 use Linker\Commerce\Registration\RegistrationMessage;
 use Linker\Commerce\Settings\PrivateConfigDirectory;
 use PHPMailer\PHPMailer\Exception;
@@ -48,8 +47,9 @@ final class CustomerSmtp {
 		$source = $message->origin;
 		return match ( $source['kind'] ?? '' ) {
 			'inquiry' => 'receipt' === ( $source['purpose'] ?? '' ),
+			// The persisted producer ID is available before cron boots Woo's WC_Email classes.
 			'transaction' => RegistrationMessage::POLICY === ( $source['policy'] ?? '' )
-				&& RegistrationReceivedEmail::ID === ( $source['producer'] ?? '' )
+				&& 'linker_registration_received' === ( $source['producer'] ?? '' )
 				&& 'received' === ( $source['purpose'] ?? '' ),
 			default => false,
 		};
