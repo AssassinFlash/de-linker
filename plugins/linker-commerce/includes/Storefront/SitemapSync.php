@@ -287,6 +287,34 @@ final class SitemapSync {
 	}
 
 	/**
+	 * Use the same public translations for archive entries and their sitemap index.
+	 *
+	 * @param string $type Archive post type.
+	 * @return array<string,array{url:string,modified:int}>
+	 */
+	private function archive_pages( string $type ): array {
+		$id = (int) get_option( 'post' === $type ? 'page_for_posts' : 'woocommerce_shop_page_id' );
+		if ( $id <= 0 || ! function_exists( 'pll_get_post_translations' ) ) {
+			return array();
+		}
+		$pages = array();
+		foreach ( pll_get_post_translations( $id ) as $lang => $page_id ) {
+			$page = get_post( $page_id );
+			if ( ! $page || 'publish' !== $page->post_status || '' !== $page->post_password || 'yes' === get_post_meta( $page_id, '_seopress_robots_index', true ) ) {
+				continue;
+			}
+			$url = get_permalink( $page );
+			if ( $url ) {
+				$pages[ $lang ] = array(
+					'url'      => $url,
+					'modified' => (int) get_post_modified_time( 'U', true, $page ),
+				);
+			}
+		}
+		return $pages;
+	}
+
+	/**
 	 * SEOPress emits shop and journal archives outside the post-entry filter.
 	 *
 	 * @param string $xml  Native archive URL element.
@@ -296,21 +324,12 @@ final class SitemapSync {
 		if ( ! $xml || ! in_array( $type, array( 'post', 'product' ), true ) ) {
 			return $xml;
 		}
-		$id    = (int) get_option( 'post' === $type ? 'page_for_posts' : 'woocommerce_shop_page_id' );
 		$links = array();
 		$date  = '';
-		foreach ( pll_get_post_translations( $id ) as $lang => $page_id ) {
-			$page = get_post( $page_id );
-			if ( ! $page || 'publish' !== $page->post_status || '' !== $page->post_password || 'yes' === get_post_meta( $page_id, '_seopress_robots_index', true ) ) {
-				continue;
-			}
-			$url = get_permalink( $page );
-			if ( $url ) {
-				$links[ $lang ] = $url;
-				if ( str_contains( $xml, '<loc>' . esc_url( $url ) . '</loc>' ) ) {
-					$modified = (int) get_post_modified_time( 'U', true, $page );
-					$date     = max( $this->dates()->latest( $type, 0, $lang ), $modified > 0 ? gmdate( DATE_ATOM, $modified ) : '' );
-				}
+		foreach ( $this->archive_pages( $type ) as $lang => $page ) {
+			$links[ $lang ] = $page['url'];
+			if ( str_contains( $xml, '<loc>' . esc_url( $page['url'] ) . '</loc>' ) ) {
+				$date = max( $this->dates()->latest( $type, 0, $lang ), $page['modified'] > 0 ? gmdate( DATE_ATOM, $page['modified'] ) : '' );
 			}
 		}
 		return str_replace( '</url>', ( $date ? '<lastmod>' . $date . '</lastmod>' : '' ) . $this->links_xml( $links ) . '</url>', $xml );
@@ -322,6 +341,29 @@ final class SitemapSync {
 	 * @param string $xml Native XML index.
 	 */
 	public function index_xml( string $xml ): string {
+		// Only the first product sitemap contains the shop pages. SEOPress dates it from products alone.
+		$xml = (string) preg_replace_callback(
+			'~(<loc>(https?://[^<]+/)product-sitemap1\.xml</loc>\s*<lastmod>)([^<]+)</lastmod>~',
+			function ( array $matches ): string {
+				$native = strtotime( $matches[3] );
+				if ( false === $native || ( function_exists( 'seopress_get_service' ) && '1' === seopress_get_service( 'TitleOption' )->getTitlesCptNoIndexByPath( 'product' ) ) ) {
+					return $matches[0];
+				}
+				$pages = $this->archive_pages( 'product' );
+				if ( ! $pages ) {
+					return $matches[0];
+				}
+				$active = wp_list_pluck( pll_languages_list( array( 'fields' => '' ) ), 'active', 'slug' );
+				$latest = $native;
+				foreach ( $pages as $lang => $page ) {
+					if ( ! empty( $active[ $lang ] ) && str_starts_with( $page['url'], $matches[2] ) ) {
+						$latest = max( $latest, $page['modified'] );
+					}
+				}
+				return $latest > $native ? $matches[1] . gmdate( DATE_ATOM, $latest ) . '</lastmod>' : $matches[0];
+			},
+			$xml
+		);
 		$xml = (string) preg_replace_callback(
 			'~/(category|product_cat|product_brand)-sitemap[0-9]+\.xml</loc>(\s*)</sitemap>~',
 			function ( array $matches ): string {

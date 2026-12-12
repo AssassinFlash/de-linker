@@ -265,6 +265,7 @@ final class SitemapSyncTest extends TestCase {
 		$row = '<url><loc>' . $entry['loc'] . '</loc><lastmod>' . $entry['mod'] . '</lastmod></url>';
 		$doc = $this->xml( $sync, $sync->entry_xml( $row, $entry ) );
 		self::assertSame( 1, $doc->getElementsByTagName( 'lastmod' )->length );
+		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_shop_page_id' )->andReturn( 0 );
 		$index = '<sitemap><loc>https://example.test/product-sitemap1.xml</loc><lastmod>2026-11-25T09:00:00Z</lastmod></sitemap>';
 		self::assertSame( $index, $sync->index_xml( $index ) );
 		$undated = $sync->post_entry( array( 'loc' => $entry['loc'] ), $product );
@@ -336,6 +337,50 @@ final class SitemapSyncTest extends TestCase {
 			$this->assertSame( 1, $url->getElementsByTagName( 'lastmod' )->length );
 			$this->assertSame( 'en' === $lang ? '2026-12-11T06:15:00+00:00' : '2026-11-25T12:00:00+00:00', $url->getElementsByTagName( 'lastmod' )->item( 0 )?->textContent );
 		}
+
+		WP_Mock::userFunction( 'pll_languages_list' )->with( array( 'fields' => '' ) )->andReturn( array() );
+		WP_Mock::userFunction( 'wp_list_pluck' )->with( array(), 'active', 'slug' )->andReturn(
+			array(
+				'en' => true,
+				'de' => true,
+			)
+		);
+		$native = '2026-11-27T10:07:43+08:00';
+		$index  = "<sitemap><loc>https://linker.test/product-sitemap1.xml</loc>\n<lastmod>$native</lastmod></sitemap>";
+		$fresh  = str_replace( $native, '2026-12-11T06:15:00+00:00', $index );
+		self::assertSame( $fresh, $sync->index_xml( $index ) );
+		foreach ( array( '2026-12-11T14:15:00+08:00', '2026-12-11T05:16:00-01:00' ) as $date ) {
+			$current = str_replace( $native, $date, $index );
+			self::assertSame( $current, $sync->index_xml( $current ) );
+		}
+		$next = str_replace( 'sitemap1.xml', 'sitemap2.xml', $index );
+		self::assertSame( $next, $sync->index_xml( $next ) );
+		$other = str_replace( 'linker.test', 'other.test', $index );
+		self::assertSame( $other, $sync->index_xml( $other ) );
+	}
+
+	/** A noindex or inactive translation is absent from the shop sitemap. */
+	public function test_hidden_shop_translations_do_not_advance_the_product_index(): void {
+		$index = '<sitemap><loc>https://linker.test/product-sitemap1.xml</loc><lastmod>2026-11-27T02:07:43Z</lastmod></sitemap>';
+		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_shop_page_id' )->andReturn( 12 );
+		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 12 )->andReturn(
+			array(
+				'en' => 12,
+				'de' => 13,
+			)
+		);
+		WP_Mock::userFunction( 'get_post' )->andReturnUsing( static fn( $id ) => new \WP_Post( (object) array( 'ID' => $id ) ) );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( static fn( $id ) => 12 === $id ? 'yes' : '' );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://linker.test/de/produkte/' );
+		WP_Mock::userFunction( 'get_post_modified_time' )->andReturn( strtotime( '2026-12-11 06:15:00 UTC' ) );
+		WP_Mock::userFunction( 'pll_languages_list' )->with( array( 'fields' => '' ) )->andReturn( array() );
+		WP_Mock::userFunction( 'wp_list_pluck' )->with( array(), 'active', 'slug' )->andReturn(
+			array(
+				'en' => true,
+				'de' => false,
+			)
+		);
+		self::assertSame( $index, ( new SitemapSync() )->index_xml( $index ) );
 	}
 
 	/** SEOPress also calls the XML hook when an omitted Woo page has no entry. */
