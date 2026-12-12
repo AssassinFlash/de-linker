@@ -37,12 +37,14 @@ async function expectStartAligned(cells: Locator) {
 
 const routes = {
 	en: {
+		residential: '/solution/residential-storage/',
 		solution: '/solution/commercial-storage/',
 		compliance: '/eu-grid-compliance/vde-ar-n-4105-vs-4110/',
 		brand: '/inverter-battery-compatibility/pylontech/',
 		compare: '/compare-products/',
 	},
 	de: {
+		residential: '/de/loesung/heimspeicher/',
 		solution: '/de/loesung/gewerbespeicher/',
 		compliance: '/de/eu-netzkonformitaet/vde-ar-n-4105-vs-4110/',
 		brand: '/de/wechselrichter-speicher-kompatibilitaet/pylontech/',
@@ -52,6 +54,71 @@ const routes = {
 
 for (const [locale, paths] of Object.entries(routes)) {
 	for (const width of [1440, 390]) {
+		test(`${locale} ${width}: readable residential equipment cards`, async ({
+			page,
+		}) => {
+			await openPage(page, paths.residential, width);
+			const cards = page.locator('.lk-solution-products .lk-model-card');
+			await expect(cards).toHaveCount(9);
+			expect(await cardsPerRow(cards)).toEqual(
+				width === 1440 ? [3, 3, 3] : Array(9).fill(1)
+			);
+			const geometry = await cards.evaluateAll((elements) =>
+				elements.map((card) => {
+					const rect = card.getBoundingClientRect();
+					const meta = card
+						.querySelector('.lk-equipment-meta')!
+						.getBoundingClientRect();
+					const text = [
+						'.lk-equipment-brand',
+						'.lk-model-card-link',
+						'button[data-linker-direct-inquiry]',
+					].map((key) => {
+						const el = card.querySelector<HTMLElement>(key)!;
+						const box = el.getBoundingClientRect();
+						const range = document.createRange();
+						range.selectNodeContents(el);
+						const lines = new Set(
+							Array.from(range.getClientRects()).map((r) =>
+								Math.round(r.top)
+							)
+						);
+						return {
+							lines: lines.size,
+							width: box.width,
+							height: box.height,
+							overflow: Math.max(
+								box.right - rect.right,
+								rect.left - box.left,
+								rect.top - box.top,
+								box.bottom - rect.bottom,
+								el.scrollWidth - el.clientWidth
+							),
+						};
+					});
+					return {
+						model: card.querySelector('.lk-model-card-link')!
+							.textContent,
+						metaWidth: meta.width,
+						text,
+					};
+				})
+			);
+			for (const row of geometry) {
+				const label = row.model ?? 'model';
+				expect(row.metaWidth, label).toBeGreaterThanOrEqual(150);
+				for (const box of row.text) {
+					expect(box.overflow, label).toBeLessThanOrEqual(1);
+					expect(box.lines, label).toBeGreaterThan(0);
+					expect(box.lines, label).toBeLessThanOrEqual(2);
+				}
+				const quote = row.text[2]!;
+				expect(quote.lines, label).toBe(1);
+				expect(quote.height, label).toBeGreaterThanOrEqual(44);
+				expect(quote.width, label).toBeGreaterThanOrEqual(88);
+			}
+		});
+
 		test(`${locale} ${width}: commercial equipment grid and engineering tables`, async ({
 			page,
 		}) => {

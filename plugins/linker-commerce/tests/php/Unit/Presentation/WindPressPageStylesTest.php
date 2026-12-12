@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\WindPressPageStyles;
+use Linker\Commerce\Presentation\WindPressVolume;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 use WP_Post;
@@ -67,6 +68,45 @@ final class WindPressPageStylesTest extends TestCase {
 		);
 	}
 
+	/** A cached five-column layout must never render current equipment cards. */
+	public function test_equipment_cards_use_current_source_when_public_copy_is_stale_or_missing(): void {
+		$dir     = sys_get_temp_dir() . '/linker-cards-' . uniqid();
+		$path    = $dir . '/windpress/cache/linker';
+		$asset   = 'content/windpress/model-links.css';
+		$url     = 'https://linker.test/plugins/linker-commerce/' . $asset;
+		$version = substr( (string) md5_file( WindPressVolume::path() . '/model-links.css' ), 0, 12 );
+		WP_Mock::userFunction( 'wp_get_upload_dir' )->andReturn(
+			array(
+				'basedir' => $dir,
+				'baseurl' => 'https://linker.test/uploads',
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( new WP_Post( (object) array( 'post_content' => '[linker_solution_products scope="residential"]' ) ) );
+		foreach ( array( 'is_shop', 'is_product_taxonomy', 'is_cart', 'is_checkout', 'is_account_page', 'is_front_page', 'is_home', 'is_category', 'is_search', 'is_404', 'is_singular' ) as $query ) {
+			WP_Mock::userFunction( $query )->andReturn( false );
+		}
+		WP_Mock::userFunction( 'plugins_url' )->with( $asset, dirname( __DIR__, 4 ) . '/linker-commerce.php' )->andReturn( $url );
+		WP_Mock::userFunction( 'wp_enqueue_style' )->twice()->with( 'linker-volume-model-links', $url, array(), $version );
+		WP_Mock::userFunction( 'wp_print_styles' )->twice()->with( array( 'linker-volume-model-links' ) );
+		mkdir( $path, 0777, true );
+		try {
+			( new WindPressPageStyles() )->before_cache();
+			self::assertFileDoesNotExist( $path . '/model-links.css' );
+			$old = '.lk-model-links{grid-template-columns:repeat(5,1fr)}';
+			file_put_contents( $path . '/model-links.css', $old );
+			( new WindPressPageStyles() )->before_cache();
+			self::assertStringEqualsFile( $path . '/model-links.css', $old );
+		} finally {
+			if ( file_exists( $path . '/model-links.css' ) ) {
+				unlink( $path . '/model-links.css' );
+			}
+			rmdir( $path );
+			rmdir( dirname( $path ) );
+			rmdir( dirname( $path, 2 ) );
+			rmdir( $dir );
+		}
+	}
+
 	/** An unrelated stylesheet or a missing local cache keeps its registered URL. */
 	public function test_only_versions_the_published_tailwind_cache(): void {
 		$styles = new WindPressPageStyles();
@@ -94,7 +134,11 @@ final class WindPressPageStylesTest extends TestCase {
 		$path = $dir . '/windpress/cache/linker';
 		mkdir( $path, 0777, true );
 		foreach ( array_merge( $before, $after ) as $file ) {
-			file_put_contents( $path . '/' . $file, $file );
+			if ( 'model-links.css' === $file ) {
+				copy( WindPressVolume::path() . '/' . $file, $path . '/' . $file );
+			} else {
+				file_put_contents( $path . '/' . $file, $file );
+			}
 		}
 
 		$post = new WP_Post( (object) array( 'post_content' => $body ) );
@@ -115,7 +159,8 @@ final class WindPressPageStylesTest extends TestCase {
 				$file      = basename( $url );
 				$emitted[] = $file;
 				$this->assertSame( 'https://linker.test/uploads/windpress/cache/linker/' . $file, $url );
-				$this->assertSame( substr( md5( $file ), 0, 12 ), $version );
+				$hash = 'model-links.css' === $file ? md5_file( WindPressVolume::path() . '/' . $file ) : md5( $file );
+				$this->assertSame( substr( (string) $hash, 0, 12 ), $version );
 			}
 		);
 		if ( in_array( 'living-proof.css', $after, true ) ) {
