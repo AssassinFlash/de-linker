@@ -20,7 +20,7 @@
 		const dock = launcher.parentElement;
 		const targets =
 			region.id === 'linker-compatibility-matrix'
-				? '.lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
+				? '.lk-matrix-kpis, .lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
 				: 'button, input, textarea, select, a[href], [role="button"]';
 		let frame;
 		function update() {
@@ -339,7 +339,9 @@
 	}
 	let preview = null;
 	function showPendingQuestion( message ) {
-		const report = pendingOpener?.hasAttribute?.( 'data-linker-genie-planning' );
+		const report = pendingOpener?.hasAttribute?.(
+			'data-linker-genie-planning'
+		);
 		if ( ( ! message && ! report ) || ready || preview ) {
 			return;
 		}
@@ -359,7 +361,9 @@
 		status.setAttribute( 'role', 'status' );
 		status.textContent = payload.waiting;
 		preview.append( title );
-		if ( message ) preview.append( bubble );
+		if ( message ) {
+			preview.append( bubble );
+		}
 		preview.append( status );
 		panel.appendChild( preview );
 		shell( true );
@@ -426,7 +430,10 @@
 			open( '' );
 			return;
 		}
-		if ( detail?.planning && pendingOpener?.hasAttribute?.( 'data-linker-genie-planning' ) ) {
+		if (
+			detail?.planning &&
+			pendingOpener?.hasAttribute?.( 'data-linker-genie-planning' )
+		) {
 			open( '' );
 			return;
 		}
@@ -598,12 +605,18 @@
 			if ( ! failure || ! failure.contains( trigger ) ) {
 				pendingOpener = trigger;
 			}
-			if ( trigger.hasAttribute( 'data-linker-genie-planning' ) ) {
+			if (
+				trigger.getAttribute( 'data-linker-genie-planning' ) !== null
+			) {
 				// Keep the original report opener through cold boot. The planner
 				// resolves the selected run against its own project and revision.
 				window.dispatchEvent(
 					new CustomEvent( 'linker-genie-ask', {
-						detail: { opener: trigger, planning: true, locale: document.documentElement.lang },
+						detail: {
+							opener: trigger,
+							planning: true,
+							locale: document.documentElement.lang,
+						},
 					} )
 				);
 				return;

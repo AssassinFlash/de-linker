@@ -13,7 +13,7 @@
 		"src/contact-language/navigation.ts": "663bfa5136a37162b085ce682a077897ab497393cf5222e919fd9d81bebaa253",
 		"src/css.d.ts": "da5bf71d48cf909584a01c80b445f730507068f5b34c920f352e2bfcf0315e4c",
 		"src/protection/index.ts": "40b4dcc2a2bed55be056492d8984d8229fdac7d6d6042662489e7bc20aa46963",
-		"src/protection/types.ts": "cf68a494842eb67d985e35ee96f14b915079f2f3694c9431b0d9a6ce570ca8c5",
+		"src/protection/types.ts": "dada8e7aa078b23b2e95eb58282b2c613661c9145607b0fae55b382f16d3da2a",
 		"src/protection/widget.ts": "a4554a1e5365543e183f2fc856182d4d524af926a95259c7eab094c7bb8a4c80",
 		"webpack.config.js": "d5a7aa4228fb1358c3ffcf141babbc80e3765a35203947ee8639090918797a07"
 	},

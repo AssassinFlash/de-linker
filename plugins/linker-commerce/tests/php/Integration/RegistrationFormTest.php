@@ -153,7 +153,7 @@ final class RegistrationFormTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * The real rendered form: company, business type, country, website, VAT ID,
+	 * The real rendered form: company, country, business type, website, VAT ID,
 	 * then the names; Germany is selected and leads the EU group; the three
 	 * address fields are gone.
 	 */
@@ -164,13 +164,14 @@ final class RegistrationFormTest extends IntegrationTestCase {
 		$html = (string) ob_get_clean();
 
 		$positions = array();
-		foreach ( array( 'billing_company', CustomerRole::META, 'billing_country', Website::META, VatProfile::VAT_META, 'billing_first_name', 'billing_last_name' ) as $key ) {
+		foreach ( array( 'billing_company', 'billing_country', CustomerRole::META, Website::META, VatProfile::VAT_META, 'billing_first_name', 'billing_last_name' ) as $key ) {
 			$positions[ $key ] = strpos( $html, 'name="' . $key . '"' );
 			$this->assertNotFalse( $positions[ $key ], $key . ' renders.' );
 		}
-		$this->assertTrue( $positions['billing_company'] < $positions[ CustomerRole::META ] );
-		$this->assertTrue( $positions[ CustomerRole::META ] < $positions['billing_country'] );
-		$this->assertTrue( $positions['billing_country'] < $positions[ Website::META ] );
+		$this->assertTrue( $positions['billing_company'] < $positions['billing_country'] );
+		$this->assertTrue( $positions['billing_country'] < $positions[ CustomerRole::META ] );
+		$this->assertTrue( $positions[ CustomerRole::META ] < $positions[ Website::META ] );
+		$this->assertStringNotContainsString( 'value="distributor"', $html );
 		$this->assertTrue( $positions[ Website::META ] < $positions[ VatProfile::VAT_META ] );
 		$this->assertTrue( $positions[ VatProfile::VAT_META ] < $positions['billing_first_name'] );
 		$this->assertTrue( $positions['billing_first_name'] < $positions['billing_last_name'] );

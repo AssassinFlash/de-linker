@@ -107,14 +107,21 @@ for ( const initial of [
 		assert.deepEqual( requested, [] );
 		opener.setAttribute( 'data-linker-genie-planning', 'a'.repeat( 32 ) );
 		const events = [];
-		win.addEventListener( 'linker-genie-open', ( event ) => events.push( event.detail ) );
+		win.addEventListener( 'linker-genie-open', ( event ) =>
+			events.push( event.detail )
+		);
 		opener.click();
-		assert.ok( doc.querySelector( '.linker-genie-loading-preview [role="status"]' ) );
+		assert.ok(
+			doc.querySelector( '.linker-genie-loading-preview [role="status"]' )
+		);
 		await new Promise( ( resolve ) => setImmediate( resolve ) );
 		assert.equal( events.length, 1 );
 		assert.equal( events[ 0 ].opener, opener );
 		assert.equal( events[ 0 ].message, '' );
-		assert.equal( doc.querySelector( '.linker-genie-loading-preview' ), null );
+		assert.equal(
+			doc.querySelector( '.linker-genie-loading-preview' ),
+			null
+		);
 	}
 	await new Promise( ( resolve ) => setImmediate( resolve ) );
 	if ( failFallback || failCatalog ) {
