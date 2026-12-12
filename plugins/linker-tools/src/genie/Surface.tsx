@@ -82,11 +82,64 @@ function Retry( {
 	);
 }
 
+// CookieYes inserts its fixed notice asynchronously. Leave it reachable even on the mobile sheet.
+function useConsentInset( visible: boolean ) {
+	const [ inset, setInset ] = useState( 0 );
+	useEffect( () => {
+		if ( ! visible ) {
+			return;
+		}
+		const measure = () => {
+			const notice = document.querySelector< HTMLElement >(
+				'.cky-consent-container:not(.cky-hide,[hidden])'
+			);
+			const box = notice?.getBoundingClientRect();
+			const space =
+				notice &&
+				box?.height &&
+				getComputedStyle( notice ).visibility === 'visible'
+					? window.innerHeight - box.top
+					: 0;
+			setInset( Math.max( 0, Math.ceil( space ) ) );
+		};
+		const size = window.ResizeObserver
+			? new window.ResizeObserver( measure )
+			: undefined;
+		const connect = () => {
+			changes.disconnect();
+			changes.observe( document.body, { childList: true } );
+			size?.disconnect();
+			const notice = document.querySelector( '.cky-consent-container' );
+			if ( notice ) {
+				changes.observe( notice, {
+					attributes: true,
+					attributeFilter: [ 'class', 'style', 'hidden' ],
+				} );
+				size?.observe( notice );
+			}
+			measure();
+		};
+		const changes = new window.MutationObserver( connect );
+		connect();
+		window.addEventListener( 'resize', measure );
+		return () => {
+			size?.disconnect();
+			changes.disconnect();
+			window.removeEventListener( 'resize', measure );
+		};
+	}, [ visible ] );
+	return inset;
+}
+
 export function Surface( { config }: { config: GenieConfig } ) {
 	const [ auth, setAuth ] = useState< Session >();
 	const [ loading, setLoading ] = useState( false );
 	const [ error, setError ] = useState( false );
 	const [ visible, setVisible ] = useState( config.surface === 'workspace' );
+	const inset = useConsentInset( visible );
+	const surfaceStyle = {
+		'--consent-inset': inset + 'px',
+	} as React.CSSProperties;
 	const [ queue, setQueue ] = useState< Opening[] >( [] );
 	const context = useRef< Context >( { page: config.page } );
 	const opener = useRef< HTMLElement >();
@@ -191,7 +244,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 			if ( node.open ) {
 				node.close?.();
 			}
-			if ( media?.matches && node.showModal ) {
+			if ( ! inset && media?.matches && node.showModal ) {
 				node.showModal();
 			} else {
 				node.setAttribute( 'open', '' );
@@ -204,7 +257,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 			node.close?.();
 			node.removeAttribute( 'open' );
 		};
-	}, [ visible, workspace ] );
+	}, [ visible, workspace, inset ] );
 	const header = (
 		<header className="g-head">
 			<div className="g-head-id">
@@ -283,10 +336,13 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		);
 	}
 	return workspace ? (
-		<div className="g-ws">{ body }</div>
+		<div className="g-ws" style={ surfaceStyle }>
+			{ body }
+		</div>
 	) : (
 		<dialog
 			className="g-dialog"
+			style={ surfaceStyle }
 			aria-label={ title() }
 			ref={ dialog }
 			onCancel={ close }
@@ -484,7 +540,7 @@ function Thread( {
 					<Cards />
 					<ThreadPrimitive.Root className={ classes }>
 						{ header }
-						{ context.current.page.title && (
+						{ ! workspace && context.current.page.title && (
 							<div className="g-ctx-bar">
 								{ context.current.page.title }
 							</div>
