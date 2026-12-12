@@ -109,7 +109,7 @@ export const SystemArchitect: React.FC<Props> = ({
 			setInputs((prev) => ({
 				...prev,
 				peakKw: parsed.detectedPeakKw,
-				customSeries: parsed.series96,
+				customSeries: parsed.readingsKw,
 				csvSourceLabel: file.name,
 				csvStatus: undefined,
 			}));
@@ -120,9 +120,7 @@ export const SystemArchitect: React.FC<Props> = ({
 
 	const fmt = (n: number) =>
 		n.toLocaleString(isDe ? "de-DE" : "en-US", { maximumFractionDigits: 6 });
-	const sourcePeak = inputs.customSeries
-		? Math.max(...inputs.customSeries)
-		: null;
+	const sourcePeak = result.sourcePeakKw;
 	const noMatch = isDe
 		? "Keine Anlage erfüllt alle Anforderungen. Lassen Sie die Eckdaten von unserem Team prüfen."
 		: "No system meets all your requirements. Ask our team to review your project.";
@@ -372,7 +370,7 @@ export const SystemArchitect: React.FC<Props> = ({
 										<input
 											type="range"
 											min={0}
-											max={Math.max(2400, sourcePeak ?? 0)}
+											max={Math.max(2400, sourcePeak)}
 											aria-label={t.architect.peakLabel}
 											step={inputs.peakKw % 10 === 0 ? 10 : "any"}
 											disabled={!!inputs.csvStatus}
@@ -450,7 +448,7 @@ export const SystemArchitect: React.FC<Props> = ({
 											)}
 											<span className="min-w-0 break-words">
 												{inputs.csvSourceLabel
-													? `${t.architect.csvDropActive} ${inputs.csvSourceLabel} (${isDe ? "Spitze" : "Peak"} ${fmt(sourcePeak!)} kW)`
+													? `${t.architect.csvDropActive} ${inputs.csvSourceLabel} (${isDe ? "Spitze" : "Peak"} ${fmt(sourcePeak)} kW)`
 													: t.architect.csvDropIdle}
 											</span>
 											<input
@@ -490,6 +488,14 @@ export const SystemArchitect: React.FC<Props> = ({
 										{isDe
 											? "Die Kurve ist auf die gewählte Spitzenlast skaliert."
 											: "The curve is scaled to your selected peak."}
+									</p>
+								)}
+								{result.profileSummary && (
+									<p
+										role="status"
+										className="mt-3 text-sm leading-relaxed text-emerald-950"
+									>
+										{result.profileSummary}
 									</p>
 								)}
 								{/* Row 4: Exact 4-Column Sample European Industry RLM Profiles (100% Width Filled!) */}
@@ -887,9 +893,13 @@ export const SystemArchitect: React.FC<Props> = ({
 												<span className="block text-[10.5px] font-bold uppercase tracking-wider opacity-75">
 													{t.architect.kpiSizing}
 												</span>
-												<strong className="mt-1 block font-mono-tech text-lg font-bold text-emerald-300 whitespace-nowrap">
-													{fmt(chosenMatch.totalKw)} kW /{" "}
-													{fmt(chosenMatch.totalNetKwh)} kWh
+												<strong className="mt-1 flex flex-wrap gap-x-1 font-mono-tech text-lg font-bold text-emerald-300">
+													<span className="whitespace-nowrap">
+														{fmt(chosenMatch.totalKw)} kW /
+													</span>
+													<span className="whitespace-nowrap">
+														{fmt(chosenMatch.totalNetKwh)} kWh
+													</span>
 												</strong>
 											</div>
 

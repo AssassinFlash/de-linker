@@ -10,7 +10,7 @@ export interface ArchitectInputs {
 	requireSts: boolean;
 	requireDcPv: boolean;
 	requireLowNoise: boolean; // <= 65 dB
-	customSeries?: number[]; // 96 x 15-min kW values from real CSV or preset
+	customSeries?: number[]; // One or more complete days, 96 quarter-hour readings per day.
 	csvSourceLabel?: string;
 	csvStatus?: "loading" | "invalid";
 }
@@ -53,6 +53,11 @@ export interface ArchitectResult {
 	trafoBeforePct: number;
 	trafoAfterPct: number;
 	fullLoadHoursEst: number;
+	days: number;
+	peakDay: number;
+	capacityDay: number;
+	sourcePeakKw: number;
+	profileSummary: string;
 	verdict: GridComplianceVerdict;
 	matched: MatchedOption[];
 	disqualified: DisqualifiedItem[];
@@ -161,12 +166,15 @@ export function runSystemArchitect(
 	const limitKw = Math.round(inp.trafoKva * 0.88);
 
 	// Keep measured decimals unless the buyer explicitly changes the target peak.
-	const sourcePeak = inp.customSeries ? Math.max(...inp.customSeries) : 0;
+	const sourcePeakKw =
+		inp.customSeries?.reduce((max, kw) => Math.max(max, kw), 0) ?? 0;
 	const baseSeries: number[] =
-		inp.customSeries && inp.customSeries.length === 96
+		inp.customSeries &&
+		inp.customSeries.length > 0 &&
+		inp.customSeries.length % 96 === 0
 			? inp.customSeries.map((v) =>
-					sourcePeak > 0 && inp.peakKw !== sourcePeak
-						? v * (inp.peakKw / sourcePeak)
+					sourcePeakKw > 0 && inp.peakKw !== sourcePeakKw
+						? v * (inp.peakKw / sourcePeakKw)
 						: v,
 				)
 			: Array.from({ length: 96 }, (_, i) => {
@@ -184,7 +192,10 @@ export function runSystemArchitect(
 					return base + ((i * 7) % 18);
 				});
 
-	const actualPeak = Math.max(...baseSeries, inp.peakKw);
+	const measuredPeak = baseSeries.reduce((max, kw) => Math.max(max, kw), 0);
+	const actualPeak = Math.max(measuredPeak, inp.peakKw);
+	const peakDay = Math.floor(baseSeries.indexOf(measuredPeak) / 96) + 1;
+	const days = baseSeries.length / 96;
 	const rawShaveKw = Math.max(0, actualPeak - limitKw);
 	const recPowerKw =
 		inp.goal === "ups"
@@ -199,27 +210,40 @@ export function runSystemArchitect(
 					) * 5,
 				);
 
-	// Integrate actual energy above limitKw across 15-min slots + 12% chiller/DoD reserve
-	let energyAboveKwh = 0;
-	const series: RlmPoint[] = baseSeries.map((raw, idx) => {
-		const hh = String(Math.floor(idx / 4)).padStart(2, "0");
-		const mm = String((idx % 4) * 15).padStart(2, "0");
-		let bess = 0;
-		if (raw > limitKw) {
-			bess = -Math.min(recPowerKw, raw - limitKw);
-			energyAboveKwh += Math.abs(bess) * 0.25;
-		} else if (idx >= 44 && idx <= 58 && raw < limitKw * 0.82) {
-			bess = Math.round(Math.min(recPowerKw * 0.35, limitKw * 0.82 - raw));
+	// Use the largest daily energy deficit for capacity. The displayed
+	// 96-point curve is the peak-power day, which can be a different day.
+	let energyAboveKwh = 0,
+		capacityDay = 1,
+		shavedPeak = 0,
+		netTotalKw = 0;
+	const series: RlmPoint[] = [];
+	for (let day = 1; day <= days; day++) {
+		let dailyKwh = 0;
+		for (let slot = 0; slot < 96; slot++) {
+			const rawKw = baseSeries[(day - 1) * 96 + slot];
+			let bessKw = 0;
+			if (rawKw > limitKw) {
+				bessKw = -Math.min(recPowerKw, rawKw - limitKw);
+				dailyKwh += (rawKw - limitKw) * 0.25;
+			} else if (slot >= 44 && slot <= 58 && rawKw < limitKw * 0.82) {
+				bessKw = Math.round(
+					Math.min(recPowerKw * 0.35, limitKw * 0.82 - rawKw),
+				);
+			}
+			const netKw = Math.max(0, rawKw + bessKw);
+			netTotalKw += netKw;
+			shavedPeak = Math.max(shavedPeak, netKw);
+			if (day === peakDay) {
+				const hh = String(Math.floor(slot / 4)).padStart(2, "0");
+				const mm = String((slot % 4) * 15).padStart(2, "0");
+				series.push({ slot, time: `${hh}:${mm}`, rawKw, netKw, bessKw });
+			}
 		}
-		return {
-			slot: idx,
-			time: `${hh}:${mm}`,
-			rawKw: raw,
-			netKw: Math.max(0, raw + bess),
-			bessKw: bess,
-		};
-	});
-
+		if (dailyKwh > energyAboveKwh) {
+			energyAboveKwh = dailyKwh;
+			capacityDay = day;
+		}
+	}
 	const minHours = inp.goal === "ups" || inp.goal === "pv14a" ? 2.0 : 1.7;
 	const recNetKwh = Math.max(
 		60,
@@ -229,21 +253,33 @@ export function runSystemArchitect(
 	const trafoBeforePct = Math.round(
 		(actualPeak / Math.max(1, inp.trafoKva * 0.95)) * 100,
 	);
-	const shavedPeak = Math.max(...series.map((s) => s.netKw));
+
 	const trafoAfterPct = Math.round(
 		(shavedPeak / Math.max(1, inp.trafoKva * 0.95)) * 100,
 	);
 
-	// Project this one modeled day consistently. Metered annual eligibility is unknown.
-	const avgNetKw =
-		series.reduce((sum, point) => sum + point.netKw, 0) / series.length;
+	// Annualize the average and peak from the same post-shave intervals.
+	const avgNetKw = netTotalKw / baseSeries.length;
 	const fullLoadHoursEst =
 		shavedPeak > 0 ? Math.round((avgNetKw / shavedPeak) * 8760) : 0;
 	const hoursNote = isDe
-		? `Benutzungsdauer nach Kappung bei 365 gleichen Tagen · ca. ${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
-		: `Estimated post-shave utilization over 365 identical days · ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`;
+		? `Hochgerechnete Benutzungsdauer nach Kappung · ca. ${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
+		: `Annualized post-shave utilization · ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`;
+	const energyNote =
+		energyAboveKwh > 0
+			? isDe
+				? `Den größten täglichen Kappungsbedarf hat Tag ${capacityDay}.`
+				: `Day ${capacityDay} needs the most energy for peak shaving.`
+			: isDe
+				? "Alle Messwerte liegen innerhalb der Leistungsgrenze."
+				: "All readings are within the power limit.";
+	const profileSummary =
+		days === 1
+			? ""
+			: isDe
+				? `${days} Tage ausgewertet. Die Kurve zeigt Tag ${peakDay} mit der höchsten Last. ${energyNote} Geschätzter Speicherbedarf ${recNetKwh} kWh.`
+				: `${days} days analyzed. The chart shows day ${peakDay} with the highest load. ${energyNote} Estimated storage requirement ${recNetKwh} kWh.`;
 
-	// Cumulative active power at PCC (PV + BESS) determines German VDE 4105 vs NELEV § 2(4) vs VDE 4110!
 	const cumulativePccKw = inp.existingPvKwp + recPowerKw;
 	const needsVde4110Cert =
 		inp.country === "DE" &&
@@ -252,7 +288,19 @@ export function runSystemArchitect(
 
 	let verdict: GridComplianceVerdict;
 	if (inp.country === "DE") {
-		if (isMvScale || cumulativePccKw > 500) {
+		if (isMvScale && cumulativePccKw <= 500) {
+			verdict = {
+				codeBadge: isDe ? "Netzprüfung offen" : "Grid review needed",
+				routeTitle: isDe
+					? `Der Speicherbedarf von ${recNetKwh} kWh bestimmt die Systemklasse. Geschätzter Leistungsbedarf des Speichers ${recPowerKw} kW.`
+					: `The ${recNetKwh} kWh storage requirement determines the system size. Estimated storage power required is ${recPowerKw} kW.`,
+				routeDetail: isDe
+					? "Bitte klären Sie den Netzanschluss mit dem Netzbetreiber."
+					: "Confirm connection requirements with the grid operator.",
+				meteringRule: isDe ? "Messkonzept prüfen" : "Metering review required",
+				stromNev2500hNote: hoursNote,
+			};
+		} else if (cumulativePccKw > 500) {
 			verdict = {
 				codeBadge: "VDE-AR-N 4110 (E.15)",
 				routeTitle: isDe
@@ -470,6 +518,11 @@ export function runSystemArchitect(
 		trafoBeforePct,
 		trafoAfterPct,
 		fullLoadHoursEst,
+		days,
+		peakDay,
+		capacityDay,
+		sourcePeakKw,
+		profileSummary,
 		verdict,
 		matched,
 		disqualified,

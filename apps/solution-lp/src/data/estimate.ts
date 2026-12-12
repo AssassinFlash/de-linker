@@ -37,6 +37,7 @@ export function attachEstimate(
 		(site.requireSts || site.goal === "ups") && "STS < 20 ms",
 		site.requireDcPv && "DC-PV (MPPT)",
 		site.requireLowNoise && "≤ 65 dB",
+		result.profileSummary,
 	]
 		.filter(Boolean)
 		.join(", ");

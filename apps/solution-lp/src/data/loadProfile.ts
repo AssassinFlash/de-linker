@@ -48,7 +48,7 @@ function headerKey(label: string) {
 		.trim();
 }
 
-/** Read full 15-minute days in local meter time and display the day of maximum grid import. */
+/** Read full 15-minute days in local meter time without discarding lower peaks that last longer. */
 export function parseRlmCsvText(rawText: string) {
 	const [header, ...records] = rawText.trim().split(/\r?\n/);
 	if (!records.length || records.length % 96 !== 0) return null;
@@ -68,27 +68,34 @@ export function parseRlmCsvText(rawText: string) {
 		/^(?:timestamp end|zeitstempel ende)$/.test(h),
 	);
 	if (time < 0) return null;
-	const columns = fields.flatMap((h, index) => {
-		const unit = /\b(kwh|kw)(?: (?:per )?15 ?m(?:in)?)?$/.exec(h);
-		if (!unit || /export|einspeis|feed in|erzeugung|generation/.test(h))
-			return [];
-		const imported = /\bimport\b|bezug/.test(h);
-		if (
-			!imported &&
-			!/^(?:kw|kwh)\b|\b(load|last|leistung|power|consumption|verbrauch)\b/.test(
-				h,
-			)
+	// Identify the meter channel first. An unsupported grid-import unit must
+	// stop the upload, even if another channel happens to be expressed in kW.
+	const imports = fields.flatMap((key, index) =>
+		/\bimport\b|bezug/.test(key) ? [index] : [],
+	);
+	const candidates = imports.length
+		? imports
+		: fields.flatMap((key, index) =>
+				/^(?:(?:load|site load|last|leistung|power|consumption|verbrauch|stromverbrauch) )?kw(?:h)?\b/.test(
+					key,
+				)
+					? [index]
+					: [],
+			);
+	if (candidates.length !== 1) return null;
+	const index = candidates[0];
+	const label = fields[index];
+	if (
+		/export|einspeis|feed in|erzeugung|generation|\bpv\b|photovoltaic|solar/.test(
+			label,
 		)
-			return [];
-		return [{ index, imported, multiplier: unit[1] === "kwh" ? 4 : 1 }];
-	});
-	const imports = columns.filter((c) => c.imported);
-	const selected = imports.length ? imports : columns;
-	if (selected.length !== 1) return null;
-	const { index, multiplier } = selected[0];
+	)
+		return null;
+	const unit = /\b(kwh|kw)(?: (?:per )?15 ?m(?:in)?)?$/.exec(label);
+	if (!unit) return null;
+	const multiplier = unit[1] === "kwh" ? 4 : 1;
 	const values: number[] = [];
-	let peak = 0,
-		peakDay = 0;
+	let peak = 0;
 	let firstDay: number | null = null;
 	for (const [i, line] of records.entries()) {
 		const row = cells(line, separator);
@@ -109,14 +116,11 @@ export function parseRlmCsvText(rawText: string) {
 		const kw = Number(number) * multiplier;
 		if (!Number.isFinite(kw) || kw >= 50000) return null;
 		values.push(kw);
-		if (kw > peak) {
-			peak = kw;
-			peakDay = Math.floor(i / 96) * 96;
-		}
+		peak = Math.max(peak, kw);
 	}
 	if (peak <= 0) return null;
 	return {
-		series96: values.slice(peakDay, peakDay + 96),
+		readingsKw: values,
 		detectedPeakKw: peak,
 		totalRows: values.length,
 	};

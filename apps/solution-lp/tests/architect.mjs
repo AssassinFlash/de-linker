@@ -38,11 +38,11 @@ for (const [lang, file, sep] of [
 			const csv = template(file);
 			const original = parseRlmCsvText(csv);
 			assert.equal(original.detectedPeakKw, 74.2);
-			assert.equal(original.series96[0], 18.2);
+			assert.equal(original.readingsKw[0], 18.2);
 			const sampled = runSystemArchitect(
 				{
 					...base,
-					customSeries: original.series96,
+					customSeries: original.readingsKw,
 					peakKw: original.detectedPeakKw,
 				},
 				lang,
@@ -65,7 +65,7 @@ for (const [lang, file, sep] of [
 					.join("\n");
 				const profile = parseRlmCsvText(modified);
 				assert.equal(profile.detectedPeakKw, 600);
-				assert.equal(profile.series96[32], 600);
+				assert.equal(profile.readingsKw[32], 600);
 			}
 		},
 	);
@@ -91,14 +91,14 @@ test("uses the unit of the import column even with export and quoted text", () =
 		),
 	);
 	assert.equal(profile.detectedPeakKw, 60);
-	assert.equal(profile.series96[29], 30);
+	assert.equal(profile.readingsKw[29], 30);
 	assert.deepEqual(
-		profile.series96,
-		parseRlmCsvText(csv("kW", (i) => (i === 30 ? 60 : 30))).series96,
+		profile.readingsKw,
+		parseRlmCsvText(csv("kW", (i) => (i === 30 ? 60 : 30))).readingsKw,
 	);
 	assert.equal(
 		parseRlmCsvText(csv("Load_kW", (i) => (i === 123 ? 100 : 12), 192))
-			.series96[27],
+			.readingsKw[123],
 		100,
 	);
 });
@@ -162,4 +162,78 @@ test("a flat load beyond the largest cluster has no fabricated match", () => {
 	);
 	assert.equal(result.matched.length, 0);
 	assert.equal(result.primaryMatch, null);
+});
+
+test("never substitutes another channel for an unsupported or ambiguous grid import", () => {
+	for (const [labels, values] of [
+		["Import_W;PV_Power_kW", "600000;35"],
+		["Import_MW;Load_kW", "0.6;35"],
+		["Wirkleistung_Bezug_W;Leistung_kW", "600000;35"],
+		["Import_W;Import_kW", "600000;35"],
+		["PV_Power_kW", "35"],
+		["PV_Leistung_kW;Export_kW", "35;20"],
+	])
+		assert.equal(parseRlmCsvText(csv(labels, () => values)), null, labels);
+	assert.equal(
+		parseRlmCsvText(csv("PV_Power_kW;Import_kW", () => "35;600"))
+			.detectedPeakKw,
+		600,
+	);
+});
+
+test("sizes for every measured day even when the peak and largest energy deficit occur on different days", () => {
+	for (const swap of [false, true]) {
+		const profile = parseRlmCsvText(
+			csv(
+				"Import_kW",
+				(i) => (i < 96 !== swap ? (i % 96 === 32 ? 600 : 160) : 500),
+				192,
+			),
+		);
+		const result = runSystemArchitect(
+			{
+				...base,
+				existingPvKwp: 0,
+				customSeries: profile.readingsKw,
+				peakKw: profile.detectedPeakKw,
+			},
+			"en",
+		);
+		// 500 - 352 = 148 kW for 24 hours, with 15% reserve = 4084.8 kWh.
+		assert.equal(result.recNetKwh, 4085);
+		assert.equal(result.recPowerKw, 270);
+		assert.equal(result.series.length, 96);
+		assert.equal(result.series[32].rawKw, 600);
+		assert.equal(result.days, 2);
+		assert.equal(result.peakDay, swap ? 2 : 1);
+		assert.equal(result.capacityDay, swap ? 1 : 2);
+		assert.ok(result.primaryMatch.totalNetKwh >= 4085);
+		// First day net = 80 × 160 + 15 × (160 + 95) + 352. Second day = 96 × 352.
+		assert.equal(
+			result.fullLoadHoursEst,
+			Math.round(((16977 + 33792) / 192 / 352) * 8760),
+		);
+	}
+});
+
+test("a capacity-driven tier below 500 kW does not assert the power threshold or statutory approval", () => {
+	for (const lang of ["en", "de"]) {
+		const result = runSystemArchitect(
+			{
+				...base,
+				existingPvKwp: 0,
+				peakKw: 500,
+				customSeries: Array(96).fill(500),
+			},
+			lang,
+		);
+		assert.equal(result.recNetKwh, 4085);
+		assert.equal(result.recPowerKw, 160);
+		assert.match(result.verdict.routeTitle, /4[.,]?085 kWh/);
+		assert.match(result.verdict.routeTitle, /160 kW\b/);
+		assert.doesNotMatch(
+			JSON.stringify(result.verdict),
+			/500 kW|Mandatory|Pflicht|ZEREZ OK|E\.15/,
+		);
+	}
 });

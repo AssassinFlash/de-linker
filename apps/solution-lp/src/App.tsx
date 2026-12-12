@@ -1332,6 +1332,9 @@ export const App: React.FC = () => {
 							<div>Peak Load: {archInputs.peakKw} kW</div>
 						)}
 						<div>Existing PV: {archInputs.existingPvKwp} kWp</div>
+						{archResult.profileSummary && (
+							<div>{archResult.profileSummary}</div>
+						)}
 					</div>
 					<div
 						style={{ border: "1px solid #ccc", borderRadius: 8, padding: 12 }}
