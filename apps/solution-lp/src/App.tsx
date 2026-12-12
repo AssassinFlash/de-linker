@@ -594,7 +594,7 @@ export const App: React.FC = () => {
 
 								<div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3 text-xs text-white/90">
 									<div className="flex items-center gap-3">
-										<div className="flex -space-x-2">
+										<div className="flex shrink-0 -space-x-2">
 											<img
 												src={lpAsset("assets/chester-hub-hd.jpg")}
 												alt="Chester John"
