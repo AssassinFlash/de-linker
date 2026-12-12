@@ -35,7 +35,7 @@ export interface Widgets {
 	mount: (
 		container: HTMLElement,
 		action: FormAction,
-		onToken?: ( token: string ) => void
+		onToken?: ( token: string, state?: 'retrying' ) => void
 	) => () => void;
 	refresh: ( container: HTMLElement ) => void;
 }

@@ -72,6 +72,7 @@ test("a fresh LP proof accompanies each attempt and only a confirmed HTTP 200 co
 		mount(node, action, callback) {
 			assert.equal(node, slot);
 			assert.equal(action, "lp_inquiry");
+			queueMicrotask(() => callback("", "retrying"));
 			queueMicrotask(() => callback("proof-" + ++issued));
 			return () => releases++;
 		},
@@ -145,7 +146,10 @@ test("a missing widget, expired proof or closed form never sends inquiry data", 
 		gdpr: true,
 		work_email: "epc@example.test",
 	};
-	await assert.rejects(submitInquiry(fields, element), /Überprüfung/);
+	await assert.rejects(
+		submitInquiry(fields, element),
+		/Überprüfung.*sales@de-linker\.com/,
+	);
 	let cleanup = 0;
 	let deliver;
 	window.linkerTurnstile = {

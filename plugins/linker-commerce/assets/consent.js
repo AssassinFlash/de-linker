@@ -218,8 +218,15 @@
 	window.linkerFunctionalConsent = function () {
 		// The site's CMP lists statistics but can hide the separate functional category.
 		try {
-			const category = document.querySelector('#ckySwitchfunctional') ? 'functional' : 'analytics';
-			return cookieAllowsCategory('action') && cookieAllowsCategory(category);
+			if (!cookieAllowsCategory('action')) return false;
+			if (document.querySelector('#ckySwitchfunctional')) return cookieAllowsCategory('functional');
+			// CookieYes inserts the panel asynchronously. Until it is present, respect an
+			// explicit functional choice even if statistics were enabled separately.
+			if (!document.querySelector('#ckyPreferenceCenter #ckySwitchanalytics') &&
+				cookieValue('cookieyes-consent').split(',').some((flag) => flag.startsWith('functional:'))) {
+				return cookieAllowsCategory('functional');
+			}
+			return cookieAllowsAnalytics();
 		} catch {
 			return false;
 		}
@@ -501,14 +508,24 @@
 		if (!window.linkerFunctionalConsent()) {
 			try {
 				for (const key of ['linkerCompareIds', 'linker-draft-active', 'lk_proactive_inquiry_seen',
-					'linker-comparison-draft', 'linker-roof-imagery-choice', 'linker-preliminary-inquiry']) {
+					'linker-comparison-draft', 'linker-roof-imagery-choice', 'linker-preliminary-inquiry',
+					'linker-inquiry-edit', 'linker.contact.language.v1', 'linker-project-brief-draft',
+					'linker-genie-entry-tab', 'linker-genie-entry-draft', 'linker-genie-turn-failure']) {
 					if (sessionStorage.getItem(key) !== null) sessionStorage.removeItem(key);
 				}
 				for (let i = sessionStorage.length - 1; i >= 0; i--) {
 					const key = sessionStorage.key(i);
-					if (key?.startsWith('linker-preliminary-inquiry-pending:')) sessionStorage.removeItem(key);
+					if (key?.startsWith('linker-preliminary-inquiry-pending:') || key?.startsWith('linker-genie-turn-failure:v2:')) {
+						sessionStorage.removeItem(key);
+					}
 				}
 			} catch { /* An inaccessible store cannot be used. */ }
+			try {
+				for (const key of ['linker-genie-peek-visit', 'linker-genie-peek-dismissed-until']) {
+					if (localStorage.getItem(key) !== null) localStorage.removeItem(key);
+				}
+			} catch { /* Local storage can be unavailable independently. */ }
+			try { window.indexedDB?.deleteDatabase('linker-genie-attachments'); } catch { /* Private browsing. */ }
 		}
 		const flags = cookieValue('cookieyes-consent').split(',');
 		const version = window.linkerAttributionConfig?.version;

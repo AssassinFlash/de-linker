@@ -61,7 +61,7 @@ export function createWidgets( config: WidgetConfig ): Widgets {
 	function mount(
 		container: HTMLElement,
 		action: FormAction,
-		onToken?: ( token: string ) => void
+		onToken?: ( token: string, state?: 'retrying' ) => void
 	): () => void {
 		let id: string | undefined;
 		let disposed = false;
@@ -141,7 +141,7 @@ export function createWidgets( config: WidgetConfig ): Widgets {
 						retry.hidden = true;
 						onToken?.( token );
 					},
-					'expired-callback': () => onToken?.( '' ),
+					'expired-callback': () => onToken?.( '', 'retrying' ),
 					'error-callback': ( code ) => {
 						container.dataset.turnstileError = code;
 						// Cloudflare retries network errors, timeouts and challenge failures.
@@ -150,7 +150,7 @@ export function createWidgets( config: WidgetConfig ): Widgets {
 							[ '200500', '110600', '110620' ].includes( code );
 						if ( temporary && ! retrying ) {
 							retrying = true;
-							onToken?.( '' );
+							onToken?.( '', 'retrying' );
 							return true;
 						}
 						return failed();
@@ -222,13 +222,11 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 				return;
 			}
 			queueMicrotask( () => {
-				if ( pending !== attempt ) {
+				if ( pending !== attempt || ! ready || ! sessionReady() ) {
 					return;
 				}
 				pending = undefined;
 				if (
-					ready &&
-					sessionReady() &&
 					form.isConnected &&
 					form.contains( marker ) &&
 					dialogVisible( marker ) &&
@@ -262,11 +260,11 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 			}
 			interaction.abort();
 			viewport?.disconnect();
-			unmount = widgets.mount( marker, action, ( token ) => {
+			unmount = widgets.mount( marker, action, ( token, state ) => {
 				ready = Boolean( token );
 				if ( ready ) {
 					resume();
-				} else {
+				} else if ( state !== 'retrying' ) {
 					pending = undefined;
 				}
 			} );

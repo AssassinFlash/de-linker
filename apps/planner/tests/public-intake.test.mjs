@@ -152,6 +152,13 @@ for (const invalidWhileWaiting of [false, true])
 				assert.equal(intercepted, false);
 			}
 			language.target = "_self";
+			window.linkerFunctionalConsent = () => false;
+			await act(async () => language.click());
+			const fallback = document.querySelector('.sc-notice a[target="_blank"]');
+			assert.equal(fallback?.href, language.href);
+			assert.equal(name.value, "Rooftop");
+			assert.equal(window.sessionStorage.length, 0);
+			window.linkerFunctionalConsent = () => true;
 			const click = new window.MouseEvent("click", {
 				bubbles: true,
 				cancelable: true,

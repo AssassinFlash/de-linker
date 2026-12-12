@@ -674,8 +674,10 @@ async function registrationResponse(responseHtml){
  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://shop.example.test/register/'});
  const win=dom.window;
  let submitted;
+ let attempts=0;
  let refreshes=0;
  win.fetch=async(url,options)=>{
+  attempts++;
   submitted=options.body;
   return {ok:true,redirected:false,text:async()=>responseHtml};
  };
@@ -687,10 +689,22 @@ async function registrationResponse(responseHtml){
  form.elements.email.value='installer@example.test';
  form.elements.password.value='Local-only draft';
  const button=form.querySelector('[name="register"]');
+ // Reject a stale hidden proof during capture, then replay with a fresh proof.
+ const proof=form.querySelector('[name="cf-turnstile-response"]');
+ proof.value='stale';
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  event.stopImmediatePropagation();
+ },{capture:true,once:true});
+ form.requestSubmit(button);
+ assert.equal(form.dataset.accountState,undefined);
+ assert.equal(attempts,0);
+ proof.value='test-token';
  const ev=new win.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button});
  form.dispatchEvent(ev);
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(ev.defaultPrevented,true);
+ assert.equal(attempts,1);
  assert.equal(submitted.get('register'),'Register');
  assert.equal(submitted.get('cf-turnstile-response'),'test-token');
  return {win,form,button,refreshes};

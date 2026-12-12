@@ -413,19 +413,18 @@
 			if ( form.matches( '.linker-inquiry-form' ) && saveBeforeContinuing( event, () => form.requestSubmit( send ) ) ) {
 				return;
 			}
-			if ( form.querySelector( '[data-linker-turnstile]' ) &&
-				( form.matches( '.linker-inquiry-form' ) || ! form.querySelector( '[name="cf-turnstile-response"]' )?.value ) ) {
+			if ( form.querySelector( '[data-linker-turnstile]' ) ) {
 				return;
 			}
 			markSubmitting( form );
 		},
 		true
 	);
-	// A protected inquiry reaches bubble only after the widget has accepted
+	// A protected form reaches bubble only after the widget has accepted
 	// its proof. An old hidden response alone cannot authorize this transition.
 	document.addEventListener( 'submit', ( event ) => {
 		const form = event.target;
-		if ( ! event.defaultPrevented && form.matches?.( '.linker-inquiry-form' ) && form.querySelector( '[data-linker-turnstile]' ) ) {
+		if ( ! event.defaultPrevented && form.matches?.( FORMS ) && form.querySelector( '[data-linker-turnstile]' ) ) {
 			markSubmitting( form );
 		}
 	} );
@@ -655,6 +654,7 @@
 					return;
 				}
 				event.preventDefault();
+				markSubmitting( register );
 				const submitter = event.submitter || register.querySelector( '[name="register"]' );
 				const body = new FormData( register );
 				body.set( submitter.name, submitter.value );

@@ -143,6 +143,9 @@ it( 'keeps an incomplete protected form on screen and allows native submission o
 		'Verifying, please wait…'
 	);
 	expect( new FormData( form ).get( 'message' ) ).toBe( 'My battery' );
+	options![ 'error-callback' ]( '200500' );
+	options![ 'expired-callback' ]();
+	expect( resume ).not.toHaveBeenCalled();
 	options!.callback( 'response-token' );
 	await vi.waitFor( () => expect( resume ).toHaveBeenCalledTimes( 1 ) );
 	options!.callback( 'next-token' );

@@ -14,7 +14,7 @@ declare global {
 			mount: (
 				node: HTMLElement,
 				action: "lp_inquiry",
-				onToken: (token: string) => void,
+				onToken: (token: string, state?: "retrying") => void,
 			) => () => void;
 		};
 		linkerTrack?: (event: string, fields: Record<string, string>) => void;
@@ -136,8 +136,8 @@ export function verificationSlot(slot: HTMLDivElement | null) {
 function verificationError() {
 	return new Error(
 		config.lang === "de"
-			? "Die Überprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
-			: "Verification failed. Please try again.",
+			? "Die Überprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut oder schreiben Sie an sales@de-linker.com."
+			: "Verification failed. Please try again or email sales@de-linker.com.",
 	);
 }
 
@@ -156,9 +156,9 @@ async function verify(form: HTMLFormElement): Promise<string> {
 			slot.addEventListener("cancel", cancel, { signal });
 			form.addEventListener("input", cancel, { signal });
 			form.addEventListener("change", cancel, { signal });
-			dispose = widget.mount(slot, "lp_inquiry", (token) => {
+			dispose = widget.mount(slot, "lp_inquiry", (token, state) => {
 				if (token) resolve(token);
-				else cancel();
+				else if (state !== "retrying") cancel();
 			});
 			slot.scrollIntoView?.({ block: "nearest" });
 		});

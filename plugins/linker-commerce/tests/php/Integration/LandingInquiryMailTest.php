@@ -90,6 +90,12 @@ final class LandingInquiryMailTest extends IntegrationTestCase {
 		$endpoint = new InquiryEndpoint();
 		$outer    = new NativeTransaction();
 		try {
+			$this->as_user( 1 );
+			self::assertTrue( is_user_logged_in() );
+			$request->set_body_params( $input );
+			self::assertSame( 400, $endpoint->submit( $request )->get_status() );
+			self::assertSame( $history, get_transient( $key ) );
+			$this->as_user( 0 );
 			$request->set_body_params( $input + array( 'cf-turnstile-response' => 'wrong-action' ) );
 			self::assertSame( 400, $endpoint->submit( $request )->get_status() );
 			self::assertSame( $history, get_transient( $key ) );

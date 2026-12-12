@@ -17490,3 +17490,11 @@ msgstr "Produkte"
 
 msgid "FAQ and documents"
 msgstr "FAQ und Dokumente"
+
+#: ../../apps/planner/src/components/LanguageFallback.tsx build/planner/assets/planner.js:1
+msgid "Your entries will stay on this page."
+msgstr "Ihre Eingaben bleiben auf dieser Seite erhalten."
+
+#: ../../apps/planner/src/components/LanguageFallback.tsx build/planner/assets/planner.js:1
+msgid "Open the other language in a new tab"
+msgstr "Andere Sprachversion in einem neuen Tab öffnen"

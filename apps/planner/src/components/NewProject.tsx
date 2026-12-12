@@ -1,3 +1,4 @@
+import { LanguageFallback } from "./LanguageFallback.tsx";
 import {
 	readComparisonDraft,
 	writeComparisonDraft,
@@ -169,6 +170,7 @@ export function NewProject({
 	> | null>(restored?.scene ?? null);
 	const savedDraft = useRef<ComparisonDraft | null>(null);
 	const [draftUnavailable, setDraftUnavailable] = useState(false);
+	const [languagePage, setLanguagePage] = useState("");
 	const [languageIssue, setLanguageIssue] = useState<LanguageIssue | null>(
 		null,
 	);
@@ -429,6 +431,11 @@ export function NewProject({
 				return;
 			}
 			if (!record) return;
+			if (window.linkerFunctionalConsent?.() !== true) {
+				setLanguagePage(destination);
+				showLanguageIssue(event, "storage");
+				return;
+			}
 			let owner = scope;
 			if (!admitted) {
 				if (!ensureSession) return;
@@ -447,9 +454,15 @@ export function NewProject({
 			}
 			const latest = currentDraft(owner);
 			if (!latest) return;
+			if (window.linkerFunctionalConsent?.() !== true) {
+				setLanguagePage(destination);
+				showLanguageIssue(event, "storage");
+				return;
+			}
 			try {
 				save(latest, destination);
 			} catch {
+				setLanguagePage(destination);
 				showLanguageIssue(event, "storage");
 				return;
 			}
@@ -1056,15 +1069,13 @@ export function NewProject({
 						"linker-tools",
 					);
 
-	const draftNotice = draftUnavailable && (
+	const draftNotice = (draftUnavailable ||
+		(languageIssue === "storage" && languagePage)) && (
 		<Notice
 			error
 			focusTarget={languageIssue === "storage" ? languageNotice : undefined}
 		>
-			{__(
-				"Your browser could not save your entries. Stay on this page to avoid losing them.",
-				"linker-tools",
-			)}
+			<LanguageFallback href={languagePage} />
 		</Notice>
 	);
 
