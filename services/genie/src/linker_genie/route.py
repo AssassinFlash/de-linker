@@ -83,6 +83,12 @@ _LOGISTICS = re.compile(
     re.IGNORECASE,
 )
 
+
+def asks_delivery(question: str) -> bool:
+    """Reuse the English/German delivery boundary for all Genie surfaces."""
+    return _LOGISTICS.search(question) is not None
+
+
 PAGE_HINT = (
     " The customer asks about the page they are on; its text is here: the page's "
     "opening and the passages nearest the question, with its outline. "

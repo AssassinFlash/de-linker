@@ -37,6 +37,7 @@ from linker_genie.publication import (
     Snapshot,
     product_ids,
 )
+from linker_genie.route import asks_delivery
 from linker_genie.schema import (
     MAX_FILES,
     AttachmentReading,
@@ -255,6 +256,11 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
                     {"query": query, "product_ids": ids},
                 ),
             ]
+    return []
+
+
+def page_actions(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
+    """Resolve the signed page only after classifying free-form customer questions."""
     if desk.page.product_id:
         return [
             (desk.search_ci_products, {"product_id": desk.page.product_id}),
@@ -610,9 +616,10 @@ async def chat(
                     attachments.read, uploads, prior, vision(), model=model_name()
                 )
             status = bool(_STATUS.search(question)) and not uploads
-            actions = [] if status else shortcuts(desk)
+            delivery = not uploads and asks_delivery(question)
+            actions = [] if status or delivery else shortcuts(desk)
             reader = getattr(request.app.state, "chat_jev", None)
-            if not (actions or status) and reader is not None:
+            if not (actions or status or delivery) and reader is not None:
                 try:
                     await asyncio.to_thread(desk.classify, reader)
                 except jev.JevError:
@@ -622,6 +629,14 @@ async def chat(
                 if desk.intent and desk.intent.confidence >= 0.8
                 else None
             )
+            if not (actions or status or delivery) and intent not in {
+                "company_logistics_service",
+                "small_talk",
+                "inquiry_status",
+                "talk_to_person",
+                "sizing",
+            }:
+                actions = page_actions(desk)
             if intent == "talk_to_person":
                 actions = [(desk.open_b2b_handoff_or_draft_inquiry, {})]
             if intent == "sizing":
@@ -629,7 +644,7 @@ async def chat(
             generated = False
             if status or intent == "inquiry_status":
                 source = text_reply(await asyncio.to_thread(desk.inquiry_status))
-            elif intent == "company_logistics_service":
+            elif delivery or intent == "company_logistics_service":
                 source = text_reply(
                     desk.wording(
                         "Please contact our team at sales@de-linker.com.",

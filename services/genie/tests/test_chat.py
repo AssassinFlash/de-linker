@@ -688,3 +688,28 @@ def test_unavailable_index_keeps_verified_comparison_and_explicitly_reports_no_c
     assert comparison["rows"] and docs["citations"] == []
     assert "documents" in docs["summary"] and "#page=" not in response.text
     assert len(wp.commits) == 2 and wp.history[-1]["parts"][-1]["output"] == docs
+
+
+@pytest.mark.parametrize(
+    ("lang", "question", "page"),
+    [
+        ("en", "How long does shipping take?", {"type": "product", "product_id": 1}),
+        ("de", "Welche Lieferzeit gilt?", {"type": "draft", "draft_ids": [1]}),
+    ],
+)
+def test_shipping_uses_team_contact_even_with_product_context(
+    wp: WP, lang: str, question: str, page: Json
+) -> None:
+    wp.context["page_context"] = page
+    frames = events(
+        TestClient(service.app).post(
+            URL, json=ask(question), headers=headers(locale=lang)
+        )
+    )
+    assert not any(f["type"] == "tool-output-available" for f in frames)
+    text = "".join(f["delta"] for f in frames if f["type"] == "text-delta")
+    assert text == (
+        "Bitte wenden Sie sich an unser Team unter sales@de-linker.com."
+        if lang == "de"
+        else "Please contact our team at sales@de-linker.com."
+    )
