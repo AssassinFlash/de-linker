@@ -1,4 +1,20 @@
-for (const form of document.querySelectorAll('form[data-linker-contact-shell="1"]')) {
+for (const form of document.querySelectorAll('form.linker-contact-form, form[data-linker-contact-shell="1"]')) {
+	// The proof coordinator runs in capture. Only its accepted native POST
+	// reaches this listener, also used by signed-in customers without a widget.
+	const release = () => { delete form.dataset.lkSubmitting; };
+	form.addEventListener('submit', event => {
+		if (event.defaultPrevented) return;
+		if (form.dataset.lkSubmitting === '1') {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			return;
+		}
+		form.dataset.lkSubmitting = '1';
+		queueMicrotask(() => { if (event.defaultPrevented) release(); });
+	});
+	window.addEventListener('pageshow', event => { if (event.persisted) release(); });
+	if (form.dataset.linkerContactShell !== '1') continue;
+
 	const nonce = form.elements.namedItem('linker_contact_nonce');
 	const requestId = form.elements.namedItem('linker_request_id');
 	const alert = form.querySelector('[data-contact-session-error]');
@@ -6,7 +22,10 @@ for (const form of document.querySelectorAll('form[data-linker-contact-shell="1"
 	let submitting = false;
 
 	function hydrate() {
-		if (nonce.value && requestId.value) return Promise.resolve(true);
+		if (nonce.value && requestId.value) {
+			form.dataset.linkerContactReady = '1';
+			return Promise.resolve(true);
+		}
 		if (!pending) {
 			pending = fetch(form.dataset.linkerContactSessionUrl, {
 				method: 'POST', credentials: 'same-origin', cache: 'no-store',
@@ -39,14 +58,22 @@ for (const form of document.querySelectorAll('form[data-linker-contact-shell="1"
 			}
 		});
 	}
+	if (form.querySelector('[data-linker-turnstile="contact"]')) {
+		// The widget awaits both prerequisites before its one native replay.
+		form.linkerPrepareContact = hydrate;
+		continue;
+	}
 	form.addEventListener('submit', async event => {
+		if (event.defaultPrevented) return;
 		if (form.dataset.linkerContactReady === '1' && nonce.value && requestId.value) return;
 		event.preventDefault();
 		event.stopImmediatePropagation();
 		if (submitting) return;
 		submitting = true;
-		const ready = await hydrate();
-		submitting = false;
-		if (ready) form.requestSubmit(event.submitter ?? undefined);
+		try {
+			if (await hydrate() && form.isConnected) form.requestSubmit(event.submitter ?? undefined);
+		} finally {
+			submitting = false;
+		}
 	}, true);
 }

@@ -47,6 +47,20 @@ function fixture(t, outcomes) {
 
 const success = { ok: true, orderNumber: '143', message: 'Inquiry received', whatsappUrl: 'https://wa.me/8613312892178?text=143' };
 
+test('a cancelled attempt never posts and overlapping clicks and Enter share one native request identity', async t => {
+	const {get, trigger, calls, submit, window} = fixture(t, [success]);
+	trigger.click();
+	window.document.addEventListener('submit', event => event.preventDefault(), {capture: true, once: true});
+	submit();
+	await tick();
+	assert.equal(calls.filter(call => call.url === '/submit').length, 0);
+	get('[type="submit"]').click();
+	submit();
+	submit();
+	await tick();
+	assert.deepEqual(calls.filter(call => call.url === '/submit').map(call => call.body.linker_request_id), ['request-1']);
+});
+
 test('the inquiry context only creates a decorative image for a product thumbnail', async t => {
 	const { get, trigger } = fixture(t, []);
 	trigger.click();

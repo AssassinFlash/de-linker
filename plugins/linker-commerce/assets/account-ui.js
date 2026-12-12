@@ -359,13 +359,34 @@
 	// One submission at a time: the pressed button reports that it is working.
 	// Woo's login form uses novalidate. Report native constraints here so a
 	// missing field stays on this page, before verification or loading state.
-	// The button is never disabled: WooCommerce reads the pressed button's own
-	// name and value (`login`, `register`, `save_account_details`), and a
+	// Keep the button enabled so WooCommerce receives its name and value.
+	function markSubmitting( form ) {
+		form.dataset.accountState = 'submitting';
+		if ( form.matches( '.linker-inquiry-form' ) && canStore() ) {
+			try {
+				window.sessionStorage.removeItem( inquiryStorageKey );
+			} catch {
+				// Storage is optional; the native inquiry transport still works.
+			}
+		}
+		const button = form.querySelector( 'button[type="submit"], input[type="submit"]' );
+		if ( ! button ) {
+			return;
+		}
+		submittingButtons.set( form, { button, disabled: button.disabled } );
+		button.classList.add( 'is-loading' );
+		button.setAttribute( 'aria-busy', 'true' );
+	}
+
 	document.addEventListener(
 		'submit',
 		( event ) => {
 			const form = event.target;
-			if ( ! ( form instanceof HTMLFormElement ) || ! form.matches( FORMS ) ) {
+			if ( event.defaultPrevented || ! ( form instanceof HTMLFormElement ) || ! form.matches( FORMS ) ) {
+				return;
+			}
+			if ( 'submitting' === form.dataset.accountState ) {
+				event.preventDefault();
 				return;
 			}
 			// The register card's step 1 is not a submission: the step script
@@ -392,34 +413,22 @@
 			if ( form.matches( '.linker-inquiry-form' ) && saveBeforeContinuing( event, () => form.requestSubmit( send ) ) ) {
 				return;
 			}
-			if ( event.defaultPrevented ) {
+			if ( form.querySelector( '[data-linker-turnstile]' ) &&
+				( form.matches( '.linker-inquiry-form' ) || ! form.querySelector( '[name="cf-turnstile-response"]' )?.value ) ) {
 				return;
 			}
-			if ( form.querySelector( '[data-linker-turnstile]' ) && ! form.querySelector( '[name="cf-turnstile-response"]' )?.value ) {
-				return;
-			}
-			if ( 'submitting' === form.dataset.accountState ) {
-				event.preventDefault();
-				return;
-			}
-			form.dataset.accountState = 'submitting';
-			if ( form.matches( '.linker-inquiry-form' ) && canStore() ) {
-				try {
-					window.sessionStorage.removeItem( inquiryStorageKey );
-				} catch {
-					// Storage is optional; the native inquiry transport still works.
-				}
-			}
-			const button = form.querySelector( 'button[type="submit"], input[type="submit"]' );
-			if ( ! button ) {
-				return;
-			}
-			submittingButtons.set( form, { button, disabled: button.disabled } );
-			button.classList.add( 'is-loading' );
-			button.setAttribute( 'aria-busy', 'true' );
+			markSubmitting( form );
 		},
 		true
 	);
+	// A protected inquiry reaches bubble only after the widget has accepted
+	// its proof. An old hidden response alone cannot authorize this transition.
+	document.addEventListener( 'submit', ( event ) => {
+		const form = event.target;
+		if ( ! event.defaultPrevented && form.matches?.( '.linker-inquiry-form' ) && form.querySelector( '[data-linker-turnstile]' ) ) {
+			markSubmitting( form );
+		}
+	} );
 
 	// Back/forward-cache restoration resumes this document without its old
 	// request. Keep entered values and unrelated disabled controls intact.

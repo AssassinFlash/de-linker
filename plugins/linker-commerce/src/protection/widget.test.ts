@@ -2,6 +2,54 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createWidgets, connectForms } from './widget';
 import type { TurnstileOptions } from './types';
 
+it.each( [ 'contact', 'inquiry' ] )(
+	'cancels stale %s proof replays and respects a native draft update',
+	async ( action ) => {
+		document.body.innerHTML = `<form><input name="message"><div data-linker-turnstile="${ action }"></div><button>Send</button></form>`;
+		const form = document.forms[ 0 ];
+		let proof: ( token: string ) => void;
+		const mount = vi.fn( ( _marker, _action, onToken ) => {
+			proof = onToken;
+			return () => {};
+		} );
+		connectForms( document, { mount, refresh: vi.fn() } );
+		const resume = vi
+			.spyOn( form, 'requestSubmit' )
+			.mockImplementation( () => {} );
+		const button = form.querySelector( 'button' )!;
+		const submit = ( submitter?: HTMLButtonElement ) =>
+			form.dispatchEvent(
+				new SubmitEvent( 'submit', {
+					bubbles: true,
+					cancelable: true,
+					submitter,
+				} )
+			);
+		document.addEventListener(
+			'submit',
+			( event ) => event.preventDefault(),
+			{ capture: true, once: true }
+		);
+		expect( submit() ).toBe( false );
+		expect( mount ).not.toHaveBeenCalled();
+		expect( submit( button ) ).toBe( false );
+		expect( submit() ).toBe( false );
+		proof!( 'token' );
+		form.querySelector( 'input' )!.dispatchEvent(
+			new Event( 'input', { bubbles: true } )
+		);
+		await Promise.resolve();
+		expect( resume ).not.toHaveBeenCalled();
+		proof!( '' );
+		expect( submit( button ) ).toBe( false );
+		expect( submit() ).toBe( false );
+		proof!( 'fresh' );
+		proof!( 'second callback' );
+		await Promise.resolve();
+		expect( resume ).toHaveBeenCalledExactlyOnceWith( button );
+	}
+);
+
 afterEach( () => {
 	document.body.replaceChildren();
 	delete window.turnstile;
