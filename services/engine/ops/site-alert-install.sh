@@ -49,7 +49,12 @@ case "$1" in
         saved=$(mktemp -d)
         trap 'rm -rf "$saved"' EXIT
         timer_state > "$saved/timer-state"
-        tar -C "$ROOT" -cpf - "${existing[@]}" -C "$saved" timer-state
+        metadata=(timer-state)
+        if [[ ! -e "$ROOT/$OPS_DIR/genie_probe.py" ]]; then
+            printf '%s\n' absent > "$saved/genie-probe-before"
+            metadata+=(genie-probe-before)
+        fi
+        tar -C "$ROOT" -cpf - "${existing[@]}" -C "$saved" "${metadata[@]}"
         ;;
     apply)
         [[ -f "$CONFIG" ]] || {
@@ -91,7 +96,14 @@ case "$1" in
         saved=$(mktemp -d)
         trap 'rm -rf "$saved"' EXIT
         tar -C "$saved" -xpf -
+        helper="$OPS_DIR/genie_probe.py"
+        remove_helper=0
+        if [[ -f "$saved/genie-probe-before" && ! -e "$saved/$helper" ]] &&
+            [[ "$(< "$saved/genie-probe-before")" == absent ]]; then
+            remove_helper=1
+        fi
         for relative in "${MANAGED[@]}"; do
+            if [[ "$relative" == "$helper" && "$remove_helper" == 1 ]]; then continue; fi
             # The deployed SMTP configuration stays in place when an operator
             # excludes private credentials from the code recovery archive.
             if [[ "$relative" != 'etc/linker-site-alert.env' && ! -f "$saved/$relative" ]]; then
@@ -117,6 +129,9 @@ case "$1" in
             fi
         done
         systemctl daemon-reload
+        if [[ "$remove_helper" == 1 && -f "$ROOT/$helper" ]]; then
+            unlink "$ROOT/$helper"
+        fi
         while read -r unit enabled active; do
             if [[ "$enabled" == 1 ]]; then systemctl enable --quiet "$unit"; fi
             if [[ "$active" != 1 ]]; then continue; fi
