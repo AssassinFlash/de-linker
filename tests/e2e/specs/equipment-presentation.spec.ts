@@ -52,6 +52,54 @@ const routes = {
 	},
 };
 
+test('German utility engineering headings leave room for the disclosure controls', async ({
+	page,
+}) => {
+	await openPage(page, '/de/loesung/grossspeicher/', 1024);
+	const summaries = page.locator(
+		'#engineering .us-engineering-feature > summary'
+	);
+	await expect(summaries).toHaveCount(4);
+	const decline = page.getByRole('button', {
+		name: 'Alle ablehnen',
+		exact: true,
+	});
+	if (await decline.isVisible()) await decline.click();
+	for (const width of [1024, 1140, 1440, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		const visible = summaries.filter({ visible: true });
+		const controls = page.locator(
+			'#engineering .us-engineering-dock button'
+		);
+		const steps = width === 390 ? 4 : 1;
+		for (let index = 0; index < steps; index++) {
+			if (width === 390) {
+				await controls.nth(index).click();
+				await expect(summaries.nth(index)).toBeVisible();
+			}
+			await expect(visible).toHaveCount(width === 390 ? 1 : 4);
+			const collisions = await visible.evaluateAll((nodes) =>
+				nodes
+					.filter((node) => {
+						const title = node.querySelector('h3')!;
+						const right = node.getBoundingClientRect().right;
+						const marker = parseFloat(
+							getComputedStyle(node, '::after').width
+						);
+						return (
+							title.scrollWidth > title.clientWidth + 1 ||
+							title.getBoundingClientRect().right + marker >
+								right + 1 ||
+							right > document.documentElement.clientWidth + 1
+						);
+					})
+					.map((n) => n.textContent?.trim())
+			);
+			expect(collisions, String(width)).toEqual([]);
+		}
+	}
+});
+
 for (const [locale, paths] of Object.entries(routes)) {
 	for (const width of [1440, 390]) {
 		test(`${locale} ${width}: readable residential equipment cards`, async ({
