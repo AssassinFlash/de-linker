@@ -1,4 +1,5 @@
 /** One marketing attempt owns one delivery before it enters the turn lane. */
+import { entryStorage } from './functionalConsent';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import type { DraftContext } from './draftContext';
 import type { GenieConfig } from '../config';
@@ -45,7 +46,7 @@ export function useEntryInbox( options: Options ) {
 	const current = useRef( options );
 	current.current = options;
 	const nativeOwner = useCallback( async ( fresh = false ) => {
-		// Entry authority remains a fresh durable read. Its accepted bytes must also
+		// Entry authority remains a fresh server read. Its accepted bytes must also
 		// join the same current native owner as ordinary editing in this surface.
 		const verified = await entryScope(
 			current.current.config,
@@ -234,7 +235,7 @@ export function useEntryInbox( options: Options ) {
 	useEffect( () => {
 		live.current = true;
 		try {
-			if ( sessionStorage.getItem( ENTRY_KEY ) ) {
+			if ( entryStorage().getItem( ENTRY_KEY ) ) {
 				void initialise().catch( () => undefined );
 			}
 		} catch {

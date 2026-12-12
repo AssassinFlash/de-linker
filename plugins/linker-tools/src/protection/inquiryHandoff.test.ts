@@ -6,6 +6,7 @@ const key = `linker-genie-inquiry-handoff:v2:${ scope }`;
 const config = { restUrl: '/wp-json/', restNonce: 'native-current' };
 
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	window.sessionStorage.clear();
 	delete ( window as unknown as Record< string, unknown > )
 		.__linkerGenieNativeScope;
@@ -97,4 +98,15 @@ test( 'expiry, different destination and customer edits cannot overwrite the nat
 	expect( field.value ).toBe( field.defaultValue );
 	expect( window.sessionStorage.getItem( key ) ).toBeNull();
 	clock.mockRestore();
+} );
+
+test( 'a refusal keeps the unsent inquiry on the current page', async () => {
+	window.linkerFunctionalConsent = () => false;
+	const write = vi.spyOn( Storage.prototype, 'setItem' );
+	expect( rememberInquiry( window.location.href, 'Sample', scope ) ).toBe(
+		false
+	);
+	await restoreInquiry( config );
+	expect( write ).not.toHaveBeenCalled();
+	expect( fetch ).not.toHaveBeenCalled();
 } );

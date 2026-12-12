@@ -13,6 +13,7 @@ const first = {
 	entryScope: 'a'.repeat( 64 ),
 };
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	delete ( window as unknown as Record< string, unknown > )
 		.__linkerGenieFailureJournal;
 	delete ( window as unknown as Record< string, unknown > )

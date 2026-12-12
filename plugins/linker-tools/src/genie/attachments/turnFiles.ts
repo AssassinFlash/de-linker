@@ -1,4 +1,5 @@
 /** Large draft uploads are held by the browser. The session journal keeps their owner and order. */
+import { functionalConsent } from '../shared/functionalConsent';
 import type { Upload } from './prepare';
 
 interface FileRef {
@@ -50,11 +51,14 @@ function database(): Promise< IDBDatabase > {
 }
 
 async function write( snapshot: Snapshot ): Promise< boolean > {
-	if ( typeof indexedDB === 'undefined' ) {
+	if ( ! functionalConsent() || typeof indexedDB === 'undefined' ) {
 		return false;
 	}
 	try {
 		const db = await database();
+		if ( ! functionalConsent() ) {
+			return false;
+		}
 		await new Promise< void >( ( resolve, reject ) => {
 			const tx = db.transaction( 'snapshots', 'readwrite' );
 			const store = tx.objectStore( 'snapshots' );
@@ -80,11 +84,14 @@ async function write( snapshot: Snapshot ): Promise< boolean > {
 }
 
 async function read( id: string ): Promise< Snapshot | undefined > {
-	if ( typeof indexedDB === 'undefined' ) {
+	if ( ! functionalConsent() || typeof indexedDB === 'undefined' ) {
 		return undefined;
 	}
 	try {
 		const db = await database();
+		if ( ! functionalConsent() ) {
+			return undefined;
+		}
 		return await new Promise< Snapshot | undefined >(
 			( resolve, reject ) => {
 				const request = db
@@ -109,10 +116,13 @@ export async function removeFiles(
 	id: string,
 	checkJobReferences = false
 ): Promise< void > {
-	if ( typeof indexedDB === 'undefined' ) {
+	if ( ! functionalConsent() || typeof indexedDB === 'undefined' ) {
 		return;
 	}
 	const db = await database();
+	if ( ! functionalConsent() ) {
+		return;
+	}
 	const tx = db.transaction( 'snapshots', 'readwrite' );
 	const store = tx.objectStore( 'snapshots' );
 	let retained = false;
@@ -220,6 +230,9 @@ export function expandFiles( key: string, raw: string | null ): string | null {
 }
 
 export async function restorePickedFiles( scope: string ) {
+	if ( ! functionalConsent() ) {
+		return;
+	}
 	let raw: string | null;
 	try {
 		raw = sessionStorage.getItem( prefix + scope );
@@ -267,6 +280,10 @@ export function releasePickedFiles( uploads: Upload[], scope?: string ) {
 }
 
 async function releasePick( id: string ) {
+	if ( ! functionalConsent() ) {
+		loaded.delete( id );
+		return;
+	}
 	try {
 		const journal = sessionStorage.getItem( prefix + id.split( ':' )[ 0 ] );
 		if ( journal?.includes( JSON.stringify( id ) ) ) {
@@ -279,10 +296,13 @@ async function releasePick( id: string ) {
 }
 
 export async function forgetConversationFiles( conversationId: number ) {
-	if ( typeof indexedDB === 'undefined' ) {
+	if ( ! functionalConsent() || typeof indexedDB === 'undefined' ) {
 		return;
 	}
 	const db = await database();
+	if ( ! functionalConsent() ) {
+		return;
+	}
 	const tx = db.transaction( 'snapshots', 'readwrite' );
 	const picks = new Set< string >();
 	const query = tx.objectStore( 'snapshots' ).openCursor();

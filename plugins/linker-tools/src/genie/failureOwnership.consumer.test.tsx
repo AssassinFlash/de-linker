@@ -75,6 +75,7 @@ const captures: Array< {
 	request: Parameters< typeof sendTurn >[ 0 ];
 } > = [];
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	sessionStorage.clear();
 	delete ( window as unknown as Record< string, unknown > )
 		.__linkerGenieFailureJournal;

@@ -31,6 +31,7 @@ const answer = {
 let stop = () => {};
 
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	sessionStorage.clear();
 	for ( const key of [
 		'__linkerGenieFailureJournal',

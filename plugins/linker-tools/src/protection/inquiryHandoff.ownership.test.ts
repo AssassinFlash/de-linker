@@ -39,6 +39,7 @@ function currentIdentity( scope = A ) {
 }
 
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	window.sessionStorage.clear();
 	delete ( window as unknown as Record< string, unknown > )
 		.__linkerGenieNativeScope;

@@ -1,3 +1,4 @@
+import { entryStorage, functionalConsent } from './functionalConsent';
 import { genieFetch } from '../api/restFetch';
 /** Native principal comparison shared by the independently built Hero and dock. */
 import type { GenieConfig } from '../config';
@@ -13,7 +14,7 @@ interface SharedScope {
 	knownTab?: string;
 	generation: number;
 	pending: Map< string, Promise< NativeScope > >;
-	durable: WeakMap< Promise< NativeScope >, Promise< string > >;
+	entries: WeakMap< Promise< NativeScope >, Promise< string > >;
 }
 const WINDOW_KEY = '__linkerGenieNativeScope';
 export const TAB_KEY = 'linker-genie-entry-tab';
@@ -34,7 +35,7 @@ function shared(): SharedScope {
 		target[ WINDOW_KEY ] = {
 			generation: 0,
 			pending: new Map(),
-			durable: new WeakMap(),
+			entries: new WeakMap(),
 		};
 	}
 	const lifecycleKey = '__linkerGenieNativeScopeLifecycle';
@@ -57,16 +58,19 @@ function tabIdentity(): { tab: string; persistent: boolean } {
 		return { tab: state.memoryTab, persistent: false };
 	}
 	try {
-		let tab = window.sessionStorage.getItem( TAB_KEY );
+		let tab = entryStorage().getItem( TAB_KEY );
 		if ( ! tab ) {
 			tab = crypto.randomUUID();
-			window.sessionStorage.setItem( TAB_KEY, tab );
-			if ( window.sessionStorage.getItem( TAB_KEY ) !== tab ) {
+			entryStorage().setItem( TAB_KEY, tab );
+			if ( entryStorage().getItem( TAB_KEY ) !== tab ) {
 				throw new Error( 'tab-readback' );
 			}
 		}
-		state.knownTab = tab;
-		return { tab, persistent: true };
+		const persistent = functionalConsent();
+		if ( persistent ) {
+			state.knownTab = tab;
+		}
+		return { tab, persistent };
 	} catch {
 		state.memoryTab = state.knownTab ?? crypto.randomUUID();
 		return { tab: state.memoryTab, persistent: false };
@@ -152,27 +156,27 @@ export function nativeScope(
 }
 
 /**
- * Preserve coalescing at the marketing adapter while forbidding a false durable claim.
+ * Allow an in-page handoff without consent. Refuse a failed opted-in write.
  * @param config The currently mounted native routes and REST nonce.
  * @param fresh  Always request a new native identity when true.
  */
-export function durableNativeScope(
+export function entryNativeScope(
 	config: Config,
 	fresh = false
 ): Promise< string > {
 	const read = nativeScope( config, fresh );
 	const state = shared();
-	const existing = state.durable.get( read );
+	const existing = state.entries.get( read );
 	if ( existing ) {
 		return existing;
 	}
 	const adapted = read.then( ( identity ) => {
-		if ( ! identity.persistent ) {
+		if ( ! identity.persistent && functionalConsent() ) {
 			throw new Error( 'entry-storage' );
 		}
 		return identity.scope;
 	} );
-	state.durable.set( read, adapted );
+	state.entries.set( read, adapted );
 	return adapted;
 }
 

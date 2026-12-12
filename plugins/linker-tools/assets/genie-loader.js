@@ -8,6 +8,56 @@
 		config.textContent ||
 			config.getAttribute( 'data-linker-genie-boot-payload' )
 	);
+	// The resting launcher must yield to form controls and matrix rows before
+	// the lazy app starts. Keep its box measurable while it is hidden.
+	const launcher = document.querySelector(
+		'.linker-genie > .linker-genie-open'
+	);
+	const region = document.querySelector(
+		'#tv-storefront-cart, .woocommerce-account .woocommerce, #customer_login, #linker-compatibility-matrix, .linker-inquiry-form, [data-linker-contact-shell]'
+	);
+	if ( launcher && region ) {
+		const dock = launcher.parentElement;
+		const targets =
+			region.id === 'linker-compatibility-matrix'
+				? '.lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
+				: 'button, input, textarea, select, a[href], [role="button"]';
+		let frame;
+		function update() {
+			frame = undefined;
+			const box = launcher.getBoundingClientRect();
+			const covered =
+				box.width > 0 &&
+				Array.from( region.querySelectorAll( targets ) ).some(
+					( element ) => {
+						const rect = element.getBoundingClientRect();
+						return (
+							rect.right > box.left &&
+							rect.left < box.right &&
+							rect.bottom > box.top &&
+							rect.top < box.bottom
+						);
+					}
+				);
+			dock.toggleAttribute( 'data-genie-overlap', covered );
+		}
+		function schedule() {
+			if ( frame === undefined ) {
+				frame = requestAnimationFrame( update );
+			}
+		}
+		window.addEventListener( 'scroll', schedule, {
+			passive: true,
+			capture: true,
+		} );
+		window.addEventListener( 'resize', schedule );
+		if ( window.ResizeObserver ) {
+			const sizes = new window.ResizeObserver( schedule );
+			sizes.observe( launcher );
+			sizes.observe( region );
+		}
+		schedule();
+	}
 	let loaded = false;
 	let ready = false;
 	let pendingOpen = false;

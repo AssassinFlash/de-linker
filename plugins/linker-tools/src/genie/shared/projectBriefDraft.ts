@@ -1,3 +1,4 @@
+import { entryStorage } from './functionalConsent';
 import { genieFetch } from '../api/restFetch';
 /** Installer desktop project-brief staging and same-tab recovery. */
 import type { GenieConfig } from '../config';
@@ -110,13 +111,13 @@ export function readProjectBrief( scope: string ): ProjectBriefV1 | null {
 		return null;
 	}
 	try {
-		const raw = sessionStorage.getItem( PROJECT_BRIEF_KEY );
+		const raw = entryStorage().getItem( PROJECT_BRIEF_KEY );
 		if ( ! raw ) {
 			return null;
 		}
 		const parsed: unknown = JSON.parse( raw );
 		if ( ! isProjectBrief( parsed ) || parsed.contextScope !== scope ) {
-			sessionStorage.removeItem( PROJECT_BRIEF_KEY );
+			entryStorage().removeItem( PROJECT_BRIEF_KEY );
 			return null;
 		}
 		return parsed;
@@ -131,8 +132,8 @@ export function writeProjectBrief( brief: ProjectBriefV1 ): boolean {
 	}
 	try {
 		const encoded = JSON.stringify( brief );
-		sessionStorage.setItem( PROJECT_BRIEF_KEY, encoded );
-		return sessionStorage.getItem( PROJECT_BRIEF_KEY ) === encoded;
+		entryStorage().setItem( PROJECT_BRIEF_KEY, encoded );
+		return entryStorage().getItem( PROJECT_BRIEF_KEY ) === encoded;
 	} catch {
 		return false;
 	}
@@ -140,7 +141,7 @@ export function writeProjectBrief( brief: ProjectBriefV1 ): boolean {
 
 export function clearProjectBrief( scope: string, id?: string ): boolean {
 	try {
-		const raw = sessionStorage.getItem( PROJECT_BRIEF_KEY );
+		const raw = entryStorage().getItem( PROJECT_BRIEF_KEY );
 		if ( ! raw ) {
 			return true;
 		}
@@ -152,22 +153,22 @@ export function clearProjectBrief( scope: string, id?: string ): boolean {
 		) {
 			return false;
 		}
-		if ( sessionStorage.getItem( PROJECT_BRIEF_KEY ) !== raw ) {
+		if ( entryStorage().getItem( PROJECT_BRIEF_KEY ) !== raw ) {
 			return false;
 		}
-		sessionStorage.removeItem( PROJECT_BRIEF_KEY );
-		return sessionStorage.getItem( PROJECT_BRIEF_KEY ) === null;
+		entryStorage().removeItem( PROJECT_BRIEF_KEY );
+		return entryStorage().getItem( PROJECT_BRIEF_KEY ) === null;
 	} catch {
 		return false;
 	}
 }
 
 function ensureTabToken(): string {
-	let tab = sessionStorage.getItem( TAB_KEY );
+	let tab = entryStorage().getItem( TAB_KEY );
 	if ( ! tab || ! /^[0-9a-f-]{36}$/.test( tab ) ) {
 		tab = crypto.randomUUID();
-		sessionStorage.setItem( TAB_KEY, tab );
-		if ( sessionStorage.getItem( TAB_KEY ) !== tab ) {
+		entryStorage().setItem( TAB_KEY, tab );
+		if ( entryStorage().getItem( TAB_KEY ) !== tab ) {
 			throw new Error( 'project-brief-tab' );
 		}
 	}

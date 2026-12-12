@@ -28,6 +28,7 @@ function planPage( value = '' ): void {
 }
 
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	sessionStorage.clear();
 	navigations = [];
 	stageReply = ( body ) => ( {

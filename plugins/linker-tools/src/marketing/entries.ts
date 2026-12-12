@@ -1,4 +1,5 @@
 /** Bind only the real marketing editors; ordinary Genie links remain navigation. */
+import { entryStorage } from '../genie/shared/functionalConsent';
 import { __ } from '@wordpress/i18n';
 import type { GenieConfig } from '../genie/config';
 import {
@@ -31,7 +32,7 @@ function defaultNavigate( url: string ): void {
 
 function hasSavedDraft( key: string ): boolean {
 	try {
-		return sessionStorage.getItem( key ) !== null;
+		return entryStorage().getItem( key ) !== null;
 	} catch {
 		return false;
 	}

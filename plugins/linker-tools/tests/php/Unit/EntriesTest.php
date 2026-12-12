@@ -115,6 +115,25 @@ final class EntriesTest extends TestCase {
 	}
 
 	/**
+	 * Form pages still offer the explicit trigger and the in-panel prompts.
+	 *
+	 * @testWith ["draft"]
+	 *           ["account"]
+	 * @param string $type Page context.
+	 */
+	public function test_forms_do_not_float_prompt_buttons_over_their_controls( string $type ): void {
+		$this->frontend( 'en', array( 'type' => $type ) );
+		WP_Mock::userFunction( 'wp_scripts', array( 'return' => static fn() => new FakeScripts() ) );
+
+		$html = $this->capture( array( new Entries( '/plugin/linker-tools.php' ), 'dock' ) );
+
+		$this->assertStringNotContainsString( 'linker-genie-peek', $html );
+		$this->assertStringContainsString( 'class="linker-genie-open"', $html );
+		$this->assertStringContainsString( 'data-prompts=', $html );
+		$this->assertConditionsMet();
+	}
+
+	/**
 	 * German pages get the German disclosure; the prompts are translated
 	 * through the German catalogue (msgids here, the catalogue's coverage is
 	 * `just i18n-coverage`).

@@ -6,7 +6,7 @@
  * React state, so a reload dropped it: an unfinished stream left the
  * question with no error, and a 502 left nothing, including the field.
  *
- * One machine for the dock and the home hero. The record lives in
+ * One machine for the dock and the home hero. With functional consent it uses
  * sessionStorage, which a reload of this tab keeps and a later visit does
  * not. The failure sentence is the reviewed one. A file the record cannot
  * hold is named in a separate notice, because the retry will not send it.
@@ -39,6 +39,7 @@ import {
 } from './resourceFailure';
 import { isTurnConflict, isUnfinishedStream } from '../api/turn';
 import { UPLOAD_TYPES, type Upload } from '../attachments/prepare';
+import { functionalConsent } from './functionalConsent';
 import { attachmentRefusalReason } from './conversation';
 
 /** sessionStorage key. One tab, both surfaces. */
@@ -679,8 +680,13 @@ export function browserStore( storage: FailureStore ): FailureStore {
 export function pageFailureStore(): FailureStore {
 	return {
 		getItem: ( key ) =>
-			expandFiles( key, window.sessionStorage.getItem( key ) ),
+			functionalConsent()
+				? expandFiles( key, window.sessionStorage.getItem( key ) )
+				: null,
 		setItem: ( key, value ) => {
+			if ( ! functionalConsent() ) {
+				throw new Error( 'entry-storage' );
+			}
 			try {
 				window.sessionStorage.setItem( key, value );
 			} catch ( error ) {
@@ -696,8 +702,13 @@ export function pageFailureStore(): FailureStore {
 				);
 			}
 		},
-		removeItem: ( key ) => window.sessionStorage.removeItem( key ),
-		keys: () => Object.keys( window.sessionStorage ),
+		removeItem: ( key ) => {
+			if ( functionalConsent() ) {
+				window.sessionStorage.removeItem( key );
+			}
+		},
+		keys: () =>
+			functionalConsent() ? Object.keys( window.sessionStorage ) : [],
 	};
 }
 

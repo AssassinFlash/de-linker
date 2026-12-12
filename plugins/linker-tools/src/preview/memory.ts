@@ -1,7 +1,6 @@
 /**
- * What the preview card remembers, in the visitor's own browser
- * (localStorage, shared by every tab of the site; nothing leaves the
- * browser):
+ * The preview remembers activity on this page. With functional consent,
+ * localStorage shares it between tabs.
  *
  * - the visit: when the visitor was last active, and whether the card has
  *   appeared or Genie was opened during it. A visit ends after
@@ -12,6 +11,8 @@
  * getter itself, not only on getItem. Unreadable storage answers "yes, shown"
  * and "closed", so the card stays away.
  */
+
+import { functionalConsent } from '../genie/shared/functionalConsent';
 
 /**
  * Inactivity that ends a visit: 30 minutes, Google Analytics 4's default
@@ -47,6 +48,8 @@ export interface Visit {
  * The browser storage the card reads and writes.
  */
 export class Memory {
+	private readonly page = new Map< string, string >();
+
 	/**
 	 * @param win The window whose storage is used.
 	 */
@@ -185,6 +188,9 @@ export class Memory {
 	 */
 	private read( key: string ): string | null {
 		try {
+			if ( ! functionalConsent( this.win ) ) {
+				return this.page.get( key ) ?? '';
+			}
 			return this.win.localStorage.getItem( key ) ?? '';
 		} catch {
 			return null;
@@ -199,7 +205,11 @@ export class Memory {
 	 */
 	private write( key: string, value: string ): void {
 		try {
-			this.win.localStorage.setItem( key, value );
+			if ( functionalConsent( this.win ) ) {
+				this.win.localStorage.setItem( key, value );
+			} else {
+				this.page.set( key, value );
+			}
 		} catch {
 			// Unwritable storage reads back as unreadable or absent; the
 			// gate already treats that as "do not show".

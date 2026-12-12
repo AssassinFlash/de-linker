@@ -1,6 +1,7 @@
 /** Actual LC editor → lazy dock → rendered user message and one intercepted turn. */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { allowGenieStorage } from '../lib/genieStorage';
 import { expect, test, type Page } from '@playwright/test';
 import { instance, loginLink, REPO_ROOT } from '../lib/instance';
 
@@ -598,6 +599,7 @@ for (const locale of ['en', 'de'] as const) {
 		test(`draft-${locale}-${width}: real attachment preparation, refusal, reload and voice capability`, async ({
 			page,
 		}) => {
+			await allowGenieStorage(page.context());
 			await page.addInitScript(() => {
 				for (const key of [
 					'SpeechRecognition',
@@ -986,6 +988,7 @@ for (const locale of ['en', 'de'] as const) {
 	test(`native-scope-${locale}: guest epoch, native login/logout, stale nonce and zero cached private rendering`, async ({
 		page,
 	}) => {
+		await allowGenieStorage(page.context());
 		const width = locale === 'en' ? 1440 : 390;
 		const navigation = { waitUntil: 'domcontentloaded' } as const;
 		const residentialUrl = `${instance().url}${paths.residential[locale]}`;
@@ -1099,6 +1102,7 @@ for (const locale of ['en', 'de'] as const) {
 		test(`home-recovery-${locale}-${width}: actual controller outage, new draft preserved, explicit recovery`, async ({
 			page,
 		}) => {
+			await allowGenieStorage(page.context());
 			let available = false;
 			let holdConversation = false;
 			let releaseConversation: (() => void) | null = null;

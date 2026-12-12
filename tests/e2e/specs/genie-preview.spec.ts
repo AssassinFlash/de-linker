@@ -18,6 +18,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { allowGenieStorage } from '../lib/genieStorage';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -244,6 +245,7 @@ for (const lang of ['en', 'de'] as const) {
 		});
 
 		test('once per visit, across tabs', async ({ context, page }) => {
+			await allowGenieStorage(context);
 			await page.setViewportSize(DESKTOP);
 			await arrive(page, PAGES[lang].solution);
 			await scrollPast(page);
@@ -313,6 +315,7 @@ for (const lang of ['en', 'de'] as const) {
 			context,
 			page,
 		}) => {
+			await allowGenieStorage(context);
 			await page.setViewportSize(DESKTOP);
 			await arrive(page, PAGES[lang].solution);
 			await scrollPast(page);
@@ -495,12 +498,29 @@ for (const lang of ['en', 'de'] as const) {
 	});
 }
 
+test('a declined preview stays on the page without writing either store', async ({
+	page,
+}) => {
+	await page.setViewportSize(DESKTOP);
+	await arrive(page, PAGES.en.solution);
+	await scrollPast(page);
+	await page.clock.runFor(DWELL + 500);
+	await page.locator('[data-linker-genie-peek-close]').click();
+	await expect(card(page)).toBeHidden();
+	expect(
+		await page.evaluate(() => [localStorage.length, sessionStorage.length])
+	).toEqual([0, 0]);
+});
+
 test.describe('pages without the card', () => {
 	for (const path of NEVER) {
 		test(`${path} carries no card`, async ({ page }) => {
 			await page.setViewportSize(DESKTOP);
 			await page.goto(`${instance().url}${path}`);
 			await expect(card(page)).toHaveCount(0);
+			if (path === '/cart/' || path === '/my-account/') {
+				await expect(page.locator('.linker-genie-peek')).toHaveCount(0);
+			}
 		});
 	}
 });

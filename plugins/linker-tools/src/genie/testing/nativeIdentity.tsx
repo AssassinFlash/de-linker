@@ -11,6 +11,7 @@ import { pageFailureStore, type StoredFailure } from '../shared/failure';
 export const NATIVE_SCOPE = 'a'.repeat( 64 );
 export function installNativeIdentityFixture(): void {
 	beforeEach( () => {
+		window.linkerFunctionalConsent = () => true;
 		delete ( window as unknown as Record< string, unknown > )
 			.__linkerGenieFailureJournal;
 		delete ( window as unknown as Record< string, unknown > )
