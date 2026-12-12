@@ -9,6 +9,7 @@
 	// The account chain's forms: the guest cards, the workspace and the gates.
 	const FORMS = '.linker-auth form, .linker-account form, .linker-gate form, .linker-inquiry-form';
 	const submittingButtons = new WeakMap();
+	const canStore = () => window.linkerFunctionalConsent?.() === true;
 
 	const recovery = document.querySelector( '#linker-auth-recovery-panel' );
 	if ( recovery ) {
@@ -197,8 +198,8 @@
 		// this tab, uses the native authentication context, and never writes an inquiry or
 		// sends personal details to another endpoint. Server error values win.
 		try {
-			const raw = window.sessionStorage.getItem( inquiryStorageKey );
-			window.sessionStorage.removeItem( inquiryStorageKey );
+			const raw = canStore() ? window.sessionStorage.getItem( inquiryStorageKey ) : null;
+			if ( raw !== null ) window.sessionStorage.removeItem( inquiryStorageKey );
 			const kept = raw ? JSON.parse( raw ) : null;
 			if ( context && kept?.context === context && ( kept.retry || '' ) === retry && names.every( ( name ) => typeof kept.fields?.[ name ] === 'string' ) && ( field( 'linker_inquiry_retained' )?.value !== '1' || ( retry && ! retryPending ) ) ) {
 				let detailsChanged = false;
@@ -253,6 +254,15 @@
 			if ( ! consent && includeProjectNotes !== false && names.every( ( name ) => fields[ name ] === '' ) ) {
 				return;
 			}
+			if ( ! canStore() ) {
+				// Keep the only copy of the draft in the current document.
+				const target = link.target;
+				const rel = link.rel;
+				link.target = '_blank';
+				link.relList.add( 'noopener' );
+				setTimeout( () => { link.target = target; link.rel = rel; }, 0 );
+				return;
+			}
 			try {
 				if ( ! context ) {
 					throw new Error( 'Missing native inquiry context' );
@@ -276,7 +286,7 @@
 				}
 			} );
 		}
-	} else {
+	} else if ( canStore() ) {
 		// Account and confirmation pages retire the bridge; editing the draft keeps it.
 		try {
 			window.sessionStorage.removeItem( inquiryStorageKey );
@@ -286,7 +296,7 @@
 	}
 
 	const retirePreliminaryInquiry = () => {
-		if ( ! document.querySelector( '.linker-account, .linker-inquiry-success' ) ) {
+		if ( ! document.querySelector( '.linker-account, .linker-inquiry-success' ) || ! canStore() ) {
 			return;
 		}
 		const received = document.querySelector( '.linker-inquiry-success[data-linker-received-request]' )?.dataset.linkerReceivedRequest;
@@ -393,7 +403,7 @@
 				return;
 			}
 			form.dataset.accountState = 'submitting';
-			if ( form.matches( '.linker-inquiry-form' ) ) {
+			if ( form.matches( '.linker-inquiry-form' ) && canStore() ) {
 				try {
 					window.sessionStorage.removeItem( inquiryStorageKey );
 				} catch {

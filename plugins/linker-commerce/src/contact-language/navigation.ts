@@ -1,4 +1,10 @@
 const STORAGE_KEY = 'linker.contact.language.v1';
+declare global {
+	interface Window {
+		linkerFunctionalConsent?: () => boolean;
+	}
+}
+const canStore = () => window.linkerFunctionalConsent?.() === true;
 const FORM_SELECTOR = 'form[data-linker-contact-draft-owner]';
 const TEXT_FIELDS = [
 	'message',
@@ -111,6 +117,9 @@ export function connectContactLanguage(): () => void {
 		);
 	};
 	const clear = () => {
+		if ( ! canStore() ) {
+			return;
+		}
 		try {
 			window.sessionStorage.removeItem( STORAGE_KEY );
 		} catch {
@@ -123,6 +132,9 @@ export function connectContactLanguage(): () => void {
 		}
 		consumed = true;
 		observer.disconnect();
+		if ( ! canStore() ) {
+			return;
+		}
 		try {
 			const raw = window.sessionStorage.getItem( STORAGE_KEY );
 			// Once the native form is complete, consume before inspecting any state.
@@ -280,7 +292,7 @@ export function connectContactLanguage(): () => void {
 		if ( ! dirty ) {
 			return;
 		}
-		if ( ! complete( form ) ) {
+		if ( ! canStore() || ! complete( form ) ) {
 			// Keep a partial parser edit here; never serialize missing controls.
 			event.preventDefault();
 			fallback( form, link );

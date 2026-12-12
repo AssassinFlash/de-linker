@@ -69,6 +69,7 @@ function saveEdit() {
 }
 
 beforeEach( () => {
+	vi.stubGlobal( 'linkerFunctionalConsent', () => true );
 	window.sessionStorage.clear();
 	window.history.replaceState( null, '', '/contact/?intent=document' );
 } );
@@ -76,7 +77,29 @@ afterEach( () => {
 	disconnect();
 	document.body.replaceChildren();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 } );
+
+test.each( [ undefined, false ] )(
+	'keeps private fields on the current page without storage when consent is %s',
+	( consent ) => {
+		vi.stubGlobal(
+			'linkerFunctionalConsent',
+			consent === undefined ? undefined : () => consent
+		);
+		const storage = vi.spyOn( window, 'sessionStorage', 'get' );
+		const form = fixture();
+		disconnect = connectContactLanguage();
+		field( 'message' ).value = 'Private draft';
+		expect( languageClick().defaultPrevented ).toBe( true );
+		expect( field( 'message' ) ).toHaveValue( 'Private draft' );
+		expect(
+			form.querySelector( '[data-linker-contact-draft-new-tab]' )
+		).toHaveFocus();
+		form.dispatchEvent( new Event( 'submit', { bubbles: true } ) );
+		expect( storage ).not.toHaveBeenCalled();
+	}
+);
 
 test( 'an actual language click carries only editable values and restores current server context', () => {
 	const stored = saveEdit();

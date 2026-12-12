@@ -160,7 +160,7 @@ test('agreeing passwords post and a cached return restores only the submitted re
  assert.equal(submit(form).defaultPrevented,false);
 });
 
-function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-tick',retained=false,retry='',storageUnavailable=false,closed=false,defaultName='',defaultEmail='',jquery}={}){
+function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-tick',retained=false,retry='',storageUnavailable=false,closed=false,defaultName='',defaultEmail='',jquery,storageConsent=true,accesses}={}){
  const dom=new JSDOM(`<div class="linker-inquiry">
  <form class="linker-inquiry-form" data-inquiry-context="${context}"><input type="hidden" name="linker_inquiry_nonce" value="${nonce}"><input type="hidden" name="linker_inquiry_retained" value="${retained?'1':'0'}"><input type="hidden" name="linker_inquiry_retry" value="${retry}">
  <textarea name="message"></textarea><details class="linker-inquiry-details" ${closed?'':'open'}><summary><small>${defaultName} · ${defaultEmail}</small></summary><input name="name" value="${defaultName}"><input name="email" type="email" value="${defaultEmail}"><input name="company"></details><input type="checkbox" name="consent">
@@ -170,6 +170,8 @@ function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-t
  <aside><form class="woocommerce-cart-form"><input class="qty" name="cart[line][qty]" type="number" min="0" step="1" value="1"><button type="submit" name="update_cart">Update solution draft</button></form>
  <a data-inquiry-edit href="/cart/">Edit solution draft</a></aside></div><nav><a lang="de" href="/de/proforma-anfrage/">DE</a></nav>`,{runScripts:'outside-only',url:'https://example.test/proforma-request/'});
  const win=dom.window;
+ if(storageConsent !== null) win.linkerFunctionalConsent=()=>storageConsent;
+ if(accesses) Object.defineProperty(win,'sessionStorage',{get(){accesses.push('storage');throw new Error('Blocked');}});
  if(jquery) win.jQuery=jquery;
  for(const [key,value] of saved)win.sessionStorage.setItem(key,value);
  if(storageUnavailable)Object.defineProperty(win,'sessionStorage',{get(){throw new Error('Storage unavailable');}});
@@ -177,6 +179,33 @@ function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-t
  const form=win.document.querySelector('.linker-inquiry-form');
  return {win,form,draft:win.document.querySelector('.woocommerce-cart-form'),send:form.querySelector('button'),field:(name)=>form.querySelector(`[name="${name}"]`)};
 }
+
+test('undecided and declined visitors can edit in a new tab without touching inquiry storage',()=>{
+ for(const storageConsent of [null,false]){
+  const accesses=[];
+  const {win,field,form}=inquiryDraft({storageConsent,accesses});
+  field('message').value='Private draft';
+  win.document.addEventListener('click', event=>event.preventDefault());
+  const link=win.document.querySelector('[data-inquiry-edit]');
+  link.click();
+  assert.equal(link.target,'_blank');
+  assert.equal(link.relList.contains('noopener'),true);
+  assert.equal(field('message').value,'Private draft');
+  assert.equal(submit(form).defaultPrevented,false);
+  assert.deepEqual(accesses,[]);
+  win.close();
+ }
+});
+
+test('account and confirmation pages do not inspect or clear drafts without consent',()=>{
+ const dom=new JSDOM('<div class="linker-account"></div><div class="linker-inquiry-success" data-linker-received-request="one"></div>',{runScripts:'outside-only'});
+ let reads=0;
+ Object.defineProperty(dom.window,'sessionStorage',{get(){reads++;throw Error('blocked');}});
+ dom.window.eval(script);
+ dom.window.dispatchEvent(new dom.window.PageTransitionEvent('pageshow',{persisted:true}));
+ assert.equal(reads,0);
+ dom.window.close();
+});
 
 test('a draft update before Woo binds runs once after ready and keeps the unsent inquiry', () => {
  let ready;
