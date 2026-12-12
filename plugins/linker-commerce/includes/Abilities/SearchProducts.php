@@ -10,14 +10,16 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Abilities;
 
 use Linker\Commerce\Gating\CommerceState;
+use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Products\SelectionFactSet;
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
 use WC_Product;
 
 /**
  * Deterministic product selection (docs/specs/13-genie.md): qualify, sort, why,
  * excluded counts, unknown_fields. unknown is kept, never treated as a conflict.
- * Sorting is full match before any unknown, then |ac_power_kw − pv_kwp|, then price.
+ * Match the requested model and system size first. Broad searches favour commercial family leads.
  * future=['battery'] only annotates pairing on inverters; it does not search batteries.
  *
  * An extreme request (#368) aggregates that qualified set instead: ac_power_min
@@ -103,16 +105,21 @@ final class SearchProducts {
 		$qualified = array(
 			'type'                 => 'object',
 			'properties'           => array(
-				'product_id' => array( 'type' => 'integer' ),
-				'title'      => array( 'type' => 'string' ),
-				'url'        => array( 'type' => 'string' ),
-				'why'        => array(
+				'product_id'    => array( 'type' => 'integer' ),
+				'title'         => array( 'type' => 'string' ),
+				'url'           => array( 'type' => 'string' ),
+				'sku'           => array( 'type' => 'string' ),
+				'model'         => array( 'type' => 'string' ),
+				'brand'         => array( 'type' => 'string' ),
+				'image_url'     => array( 'type' => 'string' ),
+				'datasheet_url' => array( 'type' => 'string' ),
+				'why'           => array(
 					'type'  => 'array',
 					'items' => $why,
 				),
-				'facts'      => array( 'type' => 'object' ),
-				'commerce'   => ProductCommerce::schema(),
-				'pairings'   => array(
+				'facts'         => array( 'type' => 'object' ),
+				'commerce'      => ProductCommerce::schema(),
+				'pairings'      => array(
 					'type'  => 'array',
 					'items' => array(
 						'type'                 => 'object',
@@ -152,7 +159,7 @@ final class SearchProducts {
 					),
 					'application'    => array(
 						'type' => 'string',
-						'enum' => SelectionFacts::APPLICATIONS,
+						'enum' => array_merge( SelectionFacts::APPLICATIONS, array( 'residential' ) ),
 					),
 					'phase'          => array(
 						'type' => 'integer',
@@ -197,6 +204,10 @@ final class SearchProducts {
 							'type' => 'string',
 							'enum' => array( 'battery' ),
 						),
+					),
+					'product_id'     => array(
+						'type'    => 'integer',
+						'minimum' => 1,
 					),
 					'text'           => array( 'type' => 'string' ),
 					'with_pairings'  => array( 'type' => 'boolean' ),
@@ -315,21 +326,31 @@ final class SearchProducts {
 	 * @return array{qualified: list<array<string, mixed>>, excluded: array{by_reason: array<string, int>}, unknown_fields: string[], extreme?: array<string, mixed>}
 	 */
 	public function select( array $ids, array $input, string $lang, int $limit ): array {
+		if ( 'residential' === ( $input['application'] ?? '' ) ) {
+			$input['application'] = 'home';
+		}
 		$this->publication_snapshot = $this->publication->manifest();
-		$ids                        = $this->publication->published( $ids, $this->publication_snapshot, $lang );
-		$dependencies               = $this->publication->dependencies( $ids, $this->publication_snapshot );
-		$excluded                   = array();
-		$qualified                  = array();
-		$want_pairings              = ! empty( $input['with_pairings'] );
-		$want_future                = in_array( 'battery', (array) ( $input['future'] ?? array() ), true );
-		$batteries                  = array();
-		$inverters                  = array();
+		// A translated Woo post and its source represent a single piece of equipment.
+		$published     = $this->publication->published( $ids, $this->publication_snapshot, $lang );
+		$canonical     = array_unique( array_map( array( Publication::class, 'canonical_id' ), $published ) );
+		$ids           = $this->publication->published( $canonical, $this->publication_snapshot, $lang );
+		$selected      = isset( $input['product_id'] ) ? Publication::canonical_id( (int) $input['product_id'] ) : null;
+		$dependencies  = $this->publication->dependencies( $ids, $this->publication_snapshot );
+		$excluded      = array();
+		$qualified     = array();
+		$want_pairings = ! empty( $input['with_pairings'] );
+		$want_future   = in_array( 'battery', (array) ( $input['future'] ?? array() ), true );
+		$batteries     = array();
+		$inverters     = array();
 		foreach ( $ids as $id ) {
 			$facts = $this->publication->facts( $id, $this->publication_snapshot );
 			if ( ( $want_pairings || $want_future ) && in_array( $facts->device_class, self::BATTERY_CLASSES, true ) ) {
 				$batteries[] = $id;
 			} elseif ( $want_pairings && in_array( $facts->device_class, self::INVERTER_CLASSES, true ) ) {
 				$inverters[] = $id;
+			}
+			if ( null !== $selected && $selected !== $id ) {
+				continue;
 			}
 			$reason = $this->exclusion( $facts, $id, $input );
 			if ( null !== $reason ) {
@@ -347,12 +368,11 @@ final class SearchProducts {
 		if ( null === $kind ) {
 			$state       = null;
 			$prices_open = false;
-			usort(
-				$qualified,
-				function ( array $a, array $b ) use ( $input ): int {
-					return $this->order( $a, $b, $input );
-				}
-			);
+			$rank        = array();
+			foreach ( $qualified as $row ) {
+				$rank[ $row['id'] ] = $this->rank( $row, $input );
+			}
+			usort( $qualified, static fn( array $a, array $b ): int => $rank[ $a['id'] ] <=> $rank[ $b['id'] ] );
 		} elseif ( 'cheapest' === $kind ) {
 			$state       = new CommerceState();
 			$prices_open = $state->visitor_sees_prices();
@@ -620,24 +640,37 @@ final class SearchProducts {
 	}
 
 	/**
-	 * Sort: fewer unknowns first, then closer AC power to pv_kwp, then cheaper, then ID.
+	 * Prefer a named model or SKU. Otherwise compare evidence and requested PV
+	 * size before ranking systems, family leads and components. Stored prices
+	 * play no part here, even when two equally sized products tie.
 	 *
-	 * @param array{id: int, facts: SelectionFactSet, product: WC_Product|null} $a     Left.
-	 * @param array{id: int, facts: SelectionFactSet, product: WC_Product|null} $b     Right.
-	 * @param array<string, mixed>                                              $input Filters.
+	 * @param array{id: int, facts: SelectionFactSet, product: WC_Product|null} $row Candidate.
+	 * @param array<string,mixed>                                               $input Search filters.
+	 * @return list<int|float>
 	 */
-	private function order( array $a, array $b, array $input ): int {
-		$unknown = $this->unknowns( $a['facts'], $a['id'], $input ) <=> $this->unknowns( $b['facts'], $b['id'], $input );
-		if ( 0 !== $unknown ) {
-			return $unknown;
+	private function rank( array $row, array $input ): array {
+		$id    = $row['id'];
+		$facts = $row['facts'];
+		$sku   = $row['product'] instanceof WC_Product ? (string) $row['product']->get_sku() : '';
+		$text  = strtolower( trim( (string) ( $input['text'] ?? '' ) ) );
+		$exact = '' !== $text && ( strtolower( $sku ) === $text || strtolower( (string) ProductText::term_name( $id, 'pa_model' ) ) === $text );
+		$rank  = array( (int) ! $exact, $this->unknowns( $facts, $id, $input ), $this->distance( $facts, $input ) );
+		if ( 'home' !== ( $input['application'] ?? '' ) ) {
+			$power     = is_float( $facts->ac_power_kw ) ? $facts->ac_power_kw : 0.0;
+			$storage   = is_float( $facts->usable_kwh ) ? $facts->usable_kwh : 0.0;
+			$inverter  = in_array( $facts->device_class, self::INVERTER_CLASSES, true );
+			$equipment = $inverter || in_array( $facts->device_class, self::BATTERY_CLASSES, true );
+			$family    = CanonicalProductFamilies::definition( $sku );
+			$rank[]    = (int) ! $equipment;
+			$rank[]    = (int) ( $power < 30 && $storage < 50 );
+			$rank[]    = (int) ( 'commercial' !== $facts->application );
+			$rank[]    = (int) ( null === $family || $sku !== $family['lead_sku'] );
+			$rank[]    = (int) ! $inverter;
+			$rank[]    = -$power;
+			$rank[]    = -$storage;
 		}
-		$distance = $this->distance( $a['facts'], $input ) <=> $this->distance( $b['facts'], $input );
-		if ( 0 !== $distance ) {
-			return $distance;
-		}
-		$price = $this->price( $a['product'] ) <=> $this->price( $b['product'] );
-
-		return 0 !== $price ? $price : $a['id'] <=> $b['id'];
+		$rank[] = $id;
+		return $rank;
 	}
 
 	/**
@@ -676,18 +709,27 @@ final class SearchProducts {
 	}
 
 	/**
-	 * Stored price for sorting; products without a number sort last. Visibility
-	 * does not change the order (CommerceState still hides the number on the card).
+	 * Use only datasheets associated by the active publication, preferring the
+	 * requested language. A missing datasheet never becomes a guessed PDF URL.
 	 *
-	 * @param WC_Product|null $product Product.
+	 * @param int       $id   Product ID.
+	 * @param 'en'|'de' $lang Requested language.
 	 */
-	private function price( ?WC_Product $product ): float {
-		if ( ! $product instanceof WC_Product ) {
-			return PHP_FLOAT_MAX;
+	private function datasheet( int $id, string $lang ): string {
+		$fallback = '';
+		foreach ( $this->publication->documents( $id, $this->publication_snapshot ) as $document ) {
+			if ( 'datasheet' !== ( $document['type'] ?? null ) ) {
+				continue;
+			}
+			$url = (string) ( $document['url'] ?? '' );
+			if ( ( $document['lang'] ?? null ) === $lang ) {
+				return $url;
+			}
+			if ( '' === $fallback || 'en' === ( $document['lang'] ?? null ) ) {
+				$fallback = $url;
+			}
 		}
-		$raw = $product->get_price( 'edit' );
-
-		return is_numeric( $raw ) ? (float) $raw : PHP_FLOAT_MAX;
+		return $fallback;
 	}
 
 	/**
@@ -976,12 +1018,17 @@ final class SearchProducts {
 	private function card( array $row, array $input, string $lang, bool $want_pairings, bool $want_future, array $batteries, array $inverters ): array {
 		$id   = $row['id'];
 		$card = array(
-			'product_id' => $id,
-			'title'      => ProductText::title( $id, $lang, $this->publication_snapshot ),
-			'url'        => ProductText::url( $id, $lang, $this->publication_snapshot ),
-			'why'        => $this->why( $row['facts'], $id, $input, $want_future, $batteries ),
-			'facts'      => $row['facts']->to_array(),
-			'commerce'   => ProductCommerce::of( $id, $row['product'], $lang ),
+			'product_id'    => $id,
+			'title'         => ProductText::title( $id, $lang, $this->publication_snapshot ),
+			'url'           => ProductText::url( $id, $lang, $this->publication_snapshot ),
+			'sku'           => $row['product'] instanceof WC_Product ? (string) $row['product']->get_sku() : '',
+			'model'         => (string) ProductText::term_name( $id, 'pa_model' ),
+			'brand'         => (string) ProductText::term_name( $id, 'pa_brand' ),
+			'image_url'     => (string) get_the_post_thumbnail_url( $id, 'woocommerce_thumbnail' ),
+			'datasheet_url' => $this->datasheet( $id, $lang ),
+			'why'           => $this->why( $row['facts'], $id, $input, $want_future, $batteries ),
+			'facts'         => $row['facts']->to_array(),
+			'commerce'      => ProductCommerce::of( $id, $row['product'], $lang ),
 		);
 		if ( $want_pairings ) {
 			$card['pairings'] = $this->pairings( $id, $row['facts']->device_class, $batteries, $inverters );
