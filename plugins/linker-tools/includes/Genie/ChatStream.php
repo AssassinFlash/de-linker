@@ -51,6 +51,15 @@ final class ChatStream {
 				return null;
 			}
 		}
+		// All other requests keep full document and product scope, including
+		// follow-ups, product pages, saved projects and Woo drafts.
+		if ( ! empty( $context['brand_products'] ) && ! empty( $context['brand_query'] ) &&
+			empty( $context['messages'] ) && empty( $context['readings'] ) && empty( $context['draft'] ) &&
+			empty( $context['planning_context'] ) && empty( $context['page_context']['product_id'] ) &&
+			empty( $context['page_context']['solution_id'] ) && empty( $context['page_context']['draft_ids'] )
+		) {
+			$context['publication'] = ChatCatalog::scope( $context['publication'], $context['brand_products'] );
+		}
 		return array(
 			'id'             => is_string( $input['id'] ?? null ) ? $input['id'] : $question['id'],
 			'trigger'        => 'submit-message',
