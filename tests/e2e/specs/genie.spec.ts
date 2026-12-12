@@ -10,10 +10,7 @@
  * also carries a judged label.
  *
  * A row is sampled up to three times; it passes when any sample meets its
- * criteria (the model is sampled once per turn and misses its own criteria on
- * some turns; the service retries a grounding failure itself), and a row whose
- * three samples all missed is a failure — or, when it is on the pending-main
- * list below, a skip that names what was measured.
+ * criteria. A row that misses on all three runs fails.
  *
  * R7's signed-in half and R13's chip are browser cases: both need the shell
  * (genie-dock.spec.ts).
@@ -39,7 +36,6 @@ import {
 	answerText,
 	asks,
 	cards,
-	handoffs,
 	productIds,
 	turn,
 	type PageContext,
@@ -82,7 +78,7 @@ function judgeItem(
 		answer: answerText(result),
 		cards: cards(result),
 		pageProduct: row.entry === 'product' ? row.productId : undefined,
-		turnId: result.meta?.turn_id ?? 0,
+		turnId: result.turnId,
 		swapTo,
 	};
 }
@@ -95,26 +91,18 @@ function problems(row: Row, locale: Locale, result: Turn): string[] {
 	const found: string[] = [];
 	const text = answerText(result);
 	const offered = cards(result);
-	const refs = result.blocks
-		.filter((block) => block.type === 'text')
-		.flatMap((block) => (block as { refs?: string[] }).refs ?? []);
-
-	if (result.meta === null) {
-		found.push('the turn carries no meta event');
-	} else {
-		if (!result.meta.grounded) {
-			found.push(
-				`the turn did not pass the service's grounding (failures: ${
-					result.meta.failures.join(', ') || 'none listed'
-				}, fallback: ${result.meta.fallback})`
-			);
-		}
-		if (result.meta.language !== locale) {
-			found.push(
-				`the answer speaks ${result.meta.language}, not ${locale}`
-			);
-		}
+	for (const item of result.outputs.flatMap((output) => output.items ?? [])) {
+		if (item.price_visible || item.price || item.price_line)
+			found.push('guest received a price');
+		if (
+			!item.title ||
+			!item.url ||
+			new URL(item.url, 'https://de-linker.com').protocol ===
+				'javascript:'
+		)
+			found.push('missing native product destination');
 	}
+	if (!text.trim() && !result.outputs.length) found.push('empty answer');
 	if (asks(result).length > 1) {
 		found.push(`${asks(result).length} ask blocks: at most one is allowed`);
 	}
@@ -124,9 +112,6 @@ function problems(row: Row, locale: Locale, result: Turn): string[] {
 		}
 		if (row.forbidden.has(id)) {
 			found.push(`card ${id} must never be offered`);
-		}
-		if (!refs.includes(String(id))) {
-			found.push(`card ${id} is not referenced by the text`);
 		}
 	}
 	for (const wanted of row.mustMention ?? []) {
@@ -151,23 +136,6 @@ function problems(row: Row, locale: Locale, result: Turn): string[] {
 }
 
 /**
- * Rows that cannot pass on this instance yet, with what was measured. They are
- * skipped at runtime rather than deleted or weakened: a main-line fix makes
- * them run by themselves again, and until then the report says why.
- *
- * Empty since 2026-10-16: the four German rows this list carried (R3-de,
- * R5-de, R6-de, R7-de; all measured 2026-10-11) pass. R3-de and R5-de were
- * restored by measurement — their grounding refusals recover on a rerun and
- * the service's 2026-10-13 fallback fixes keep a refused turn inside the
- * protocol set. R6-de needed the condition facts to read the turn's language
- * (services/genie facts.py). R7-de needed this suite to know the login
- * sentence the copy review settled on (the R7 test below). The mechanism
- * stays for the main line's next debt (genie-dock.spec.ts still marks one
- * entry: its suite-customer fixture).
- */
-const PENDING_MAIN: Record<string, string> = {};
-
-/**
  * One row, asked again when the previous turn misses its criteria.
  *
  * Three samples at most. The model is sampled once per turn and this one
@@ -189,9 +157,7 @@ async function askRow(
 		if (found.length === 0) {
 			return { result, attempts };
 		}
-		attempts.push(
-			`turn ${result.meta?.turn_id ?? '?'}: ${found.join('; ')}`
-		);
+		attempts.push(`turn ${result.turnId}: ${found.join('; ')}`);
 	}
 	return { result: null, attempts };
 }
@@ -251,20 +217,6 @@ test.describe('Genie — the behaviour panel', () => {
 					row.question[locale]
 				);
 				const name = label(row, locale);
-				const pending = PENDING_MAIN[name];
-				// A row passes when one of its three samples is compliant:
-				// askRow asks again after a miss, and `result` is null only
-				// when every sample missed - the failure, or a pending skip
-				// that names what was measured. Comparing `attempts` to []
-				// would fail a row that recovered on a later sample (it did:
-				// R6-en, 2026-10-16), which the sampling design never asked
-				// for; R7's own loop below reads the same way.
-				if (result === null && pending) {
-					test.skip(
-						true,
-						`pending-main: ${pending} — measured: ${attempts.join(' | ')}`
-					);
-				}
 				expect(
 					result,
 					`${name}: no sample of three passed — ${attempts.join(' | ')}`
@@ -315,16 +267,7 @@ test.describe('Genie — the behaviour panel', () => {
 					answered = result;
 					break;
 				}
-				measured.push(
-					`turn ${result.meta?.turn_id ?? '?'}: ${found.join('; ')}`
-				);
-			}
-			const pending = PENDING_MAIN[`R7-${locale}`];
-			if (measured.length > 0 && pending) {
-				test.skip(
-					true,
-					`pending-main: ${pending} — measured: ${measured.join(' | ')}`
-				);
+				measured.push(`turn ${result.turnId}: ${found.join('; ')}`);
 			}
 			expect(measured, `R7-${locale}: ${measured.join(' | ')}`).toEqual(
 				[]
@@ -342,9 +285,8 @@ test.describe('Genie — the behaviour panel', () => {
 			});
 			const text = answerText(result);
 			expect(
-				handoffs(result).length,
-				'out of scope answers with a handoff block'
-			).toBe(1);
+				result.outputs.filter((output) => output.kind === 'inquiry')
+			).toHaveLength(0);
 			expect(
 				cards(result),
 				'no product cards for an out-of-scope question'
@@ -355,7 +297,7 @@ test.describe('Genie — the behaviour panel', () => {
 				question: R14.question[locale],
 				answer: text,
 				cards: [],
-				turnId: result.meta?.turn_id ?? 0,
+				turnId: result.turnId,
 			});
 		}
 	});

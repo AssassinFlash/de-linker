@@ -21,8 +21,7 @@ const words = {
 		person: 'Ich möchte mit einem Mitarbeiter sprechen.',
 	},
 };
-const sent =
-	/Your request is with the Linker team|Ihre Kontaktanfrage liegt beim Linker-Team/;
+const sent = /Inquiry received|Anfrage eingegangen/;
 
 for (const lang of ['en', 'de'] as const) {
 	for (const width of [1440, 390]) {
@@ -41,9 +40,7 @@ for (const lang of ['en', 'de'] as const) {
 				await ask(page, words[lang].chat);
 				expect(calls, 'ordinary chat').toEqual([]);
 				await ask(page, words[lang].person);
-				const card = page
-					.locator('.linker-genie-contact:visible')
-					.last();
+				const card = page.locator('.g-handoff:visible').last();
 				const email = card.locator('input[type=email]');
 				const consent = card.getByRole('checkbox');
 				if (role === 'guest') {
@@ -55,9 +52,12 @@ for (const lang of ['en', 'de'] as const) {
 					expect(customer.read()).toEqual([]);
 					expect(calls.length).toBeGreaterThan(0);
 				} else {
-					await expect(card).toContainText(customer.email);
-					await expect(email).toHaveCount(0);
+					await expect(email).toHaveValue(customer.email);
+					await expect(email).not.toBeEditable();
+					await expect(card.locator('.g-handoff-sub')).toBeDisabled();
+					await consent.check();
 				}
+				await expect(card.locator('.g-handoff-ok')).toHaveCount(0);
 				const at = mark();
 				await loseAcknowledgement(page, card, 'contact');
 				const original = customer.read();
@@ -70,15 +70,15 @@ for (const lang of ['en', 'de'] as const) {
 					locale: lang === 'de' ? 'de_DE_formal' : 'en_US',
 					lines: [],
 				});
-				await card.locator('.linker-genie-contact__send').click();
+				await card.locator('.g-handoff-sub').click();
 				await expect(card).toContainText(sent);
 				await expect(card).toContainText(customer.email);
 				expect(customer.read().map((r) => r.id)).toEqual([order.id]);
 				await customer.mail(order.id, at);
 				await page.reload();
 				await expect(
-					page.locator('.linker-genie-contact__title:visible').last()
-				).toHaveText(sent);
+					page.locator('.g-handoff-ok:visible').last()
+				).toContainText(sent);
 				if (role !== 'guest') expect(calls).toEqual([]);
 				await info.attach('contact-receipt', {
 					body: await page.screenshot({ animations: 'disabled' }),

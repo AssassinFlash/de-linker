@@ -154,7 +154,8 @@ const TYPES: Record<Kind, string> = {
 
 /** The draft and the account are the signed-in customer's own pages. */
 const SIGNED_IN: Kind[] = ['draft', 'account'];
-const CUSTOMER = process.env.LINKER_E2E_CUSTOMER ?? '857558227@qq.com';
+const CUSTOMER =
+	process.env.LINKER_E2E_CUSTOMER ?? 'e2e-catalogue@example.test';
 
 const VIEWPORTS = {
 	1440: { width: 1440, height: 900 },
@@ -182,37 +183,34 @@ async function openDock(page: Page): Promise<void> {
 	await page.evaluate(() =>
 		document.querySelector<HTMLElement>('.linker-genie-open')?.click()
 	);
-	await expect(page.locator('.linker-genie-app__composer')).toBeVisible({
+	await expect(page.locator('.g-comp')).toBeVisible({
 		timeout: 30_000,
 	});
 }
 
 /** Asks one question and waits until its answer has replaced the placeholder. */
 async function ask(page: Page, question: string): Promise<string> {
-	await page.fill('#linker-genie-input', question);
+	await page.locator('.g-comp-in').fill(question);
 	await sendDockTurn(page);
-	const thread = page.locator('.linker-genie-app__thread:visible');
-	await expect(
-		thread.locator('.linker-genie-app__message--user:nth-last-child(2)')
-	).toHaveText(question);
-	const reply = thread
-		.locator('.linker-genie-app__message--assistant:last-child')
-		.getByTestId('reply-reveal');
-	await expect(reply).toBeVisible();
-	await expect(reply).not.toHaveAttribute('aria-hidden', 'true');
-	return reply.innerText();
+	await expect(page.locator('.g-turn-user').last()).toHaveText(question);
+	return page.locator('.g-turn-ai').last().innerText();
 }
-
-/**
- * A signed-in customer's dock restores their last conversation; the test
- * starts a new one so the welcome and its suggestions show.
- */
-async function newConversation(page: Page): Promise<void> {
-	await page
-		.locator('.linker-genie-app__bar-actions .linker-genie-app__icon')
-		.first()
-		.click();
-	await expect(page.locator('.linker-genie-app__message')).toHaveCount(0);
+async function newConversation(page: Page) {
+	const mount = page.locator('[data-linker-app=genie]');
+	const workspace = await mount.getAttribute('data-workspace-url');
+	if (!workspace) throw new Error('Missing workspace');
+	const origin = page.url();
+	await page.goto(workspace);
+	await expect(page.locator('.g-comp-in')).toBeVisible();
+	if (!(await page.locator('.g-rail').isVisible()))
+		await page.locator('.g-head .g-ws-rail-btn').click();
+	await Promise.all([
+		page.waitForResponse((r) => r.url().endsWith('/genie/session-cap')),
+		page.locator('.g-new-btn').click(),
+	]);
+	await expect(page.locator('.g-turn-user')).toHaveCount(0);
+	await page.goto(origin);
+	await openDock(page);
 }
 
 test.beforeEach(async ({ context }) => {
@@ -247,7 +245,7 @@ for (const lang of ['en', 'de'] as const) {
 					if (SIGNED_IN.includes(kind)) {
 						await newConversation(page);
 					}
-					const prompts = page.locator('.linker-genie-app__prompt');
+					const prompts = page.locator('.g-opt-btn');
 					const count = await prompts.count();
 					expect(count).toBeGreaterThanOrEqual(2);
 					expect(count).toBeLessThanOrEqual(3);
@@ -273,11 +271,9 @@ for (const lang of ['en', 'de'] as const) {
 				const answer = await ask(page, visit.question);
 				expect(answer).toMatch(visit.answer);
 				if (kind === 'product') {
-					const source = page.locator(
-						'.linker-genie-transcript-content:visible > .linker-genie-document-row a'
-					);
-					await expect(source).toBeVisible();
-					await expect(source).toHaveAttribute(
+					const source = page.locator('.g-doc[href*="#page="]');
+					await expect(source.first()).toBeVisible();
+					await expect(source.first()).toHaveAttribute(
 						'href',
 						/\/H2-10-30K-T2T3-datasheet-EN-BEU\.pdf#page=2$/i
 					);
