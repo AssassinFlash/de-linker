@@ -53,7 +53,7 @@ final class PendingNotifications {
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- One indexed active-order page with its private authorization. No per-order lookup for healthy records.
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT o.id, o.%i AS created, a.option_value AS decision,
+					"SELECT o.id AS order_id, o.%i AS created, a.option_value AS decision,
 						EXISTS (SELECT 1 FROM %i d WHERE d.%i=o.id AND d.meta_key=%s) AS disposition
 					 FROM %i o LEFT JOIN {$wpdb->options} a ON a.option_name=CONCAT(%s,o.id)
 					 WHERE o.id>%d AND o.%i='shop_order' AND o.%i IN (%s,%s)
@@ -96,7 +96,7 @@ final class PendingNotifications {
 			}
 			$more = count( $rows ) === Queue::RECOVERY_BATCH;
 			foreach ( $rows as $row ) {
-				$after = (int) $row['id'];
+				$after = (int) $row['order_id'];
 				$state = json_decode( (string) ( $row['decision'] ?? '{}' ), true );
 				if ( ! is_array( $state ) ) {
 					return new WP_Error( 'authorization_corrupt', __( 'Pending inquiry counts could not be verified.', 'linker-commerce' ) );
