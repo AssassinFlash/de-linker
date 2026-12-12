@@ -65,22 +65,19 @@ class GenieIndex:
 SERVICE_TOKEN_CONSTANT = "LINKER_GENIE_SERVICE_TOKEN"
 
 
-def service_token(wp: WpCli) -> str:
+def service_token(wp: WpCli, constant: str = SERVICE_TOKEN_CONSTANT) -> str:
     """This instance's shared token: read from wp-config.php, made when missing."""
     try:
-        token = wp.run("config", "get", SERVICE_TOKEN_CONSTANT, "--type=constant")
+        token = wp.run("config", "get", constant, "--type=constant")
     except WpCliError:
         token = ""
     if not token:
         token = secrets.token_hex(32)
-        wp.run(
-            "config",
-            "set",
-            SERVICE_TOKEN_CONSTANT,
-            token,
-            "--type=constant",
-            "--quiet",
-        )
+        try:
+            wp.run("config", "set", constant, token, "--type=constant", "--quiet")
+        except WpCliError:
+            # The WP CLI error includes argv. Do not surface even local test keys.
+            raise WpCliError(f"could not initialize {constant}") from None
     return token
 
 
@@ -239,7 +236,8 @@ def _serve(
             )
         else:
             assert index is not None
-            env.update(genie_environment(instance, index.path, token))
+            chat_secret = service_token(wp, "LINKER_GENIE_CHAT_SECRET")
+            env.update(genie_environment(instance, index.path, token, chat_secret))
         service.process(instance).restart(
             [
                 str(uv),
@@ -334,7 +332,9 @@ def _acknowledge_knowledge(wp: WpCli, genie: str, token: str) -> str:
     return "knowledge readiness: acknowledged"
 
 
-def genie_environment(instance: Instance, index: Path, token: str) -> dict[str, str]:
+def genie_environment(
+    instance: Instance, index: Path, token: str, chat_secret: str
+) -> dict[str, str]:
     """Where this instance's Genie calls back to, logs its turns and reads documents,
     and the token the instance's shell sends it (`service_token`).
 
@@ -351,6 +351,8 @@ def genie_environment(instance: Instance, index: Path, token: str) -> dict[str, 
         "GENIE_LOG": str(instance.genie_log),
         "GENIE_INDEX": str(index),
         "GENIE_SERVICE_TOKEN": token,
+        "LINKER_GENIE_CHAT_SECRET": chat_secret,
+        "GENIE_CHAT_ORIGIN": instance.url.rstrip("/"),
         "LINKER_GENIE_WORK_MODE": "enforce",
         "LINKER_GENIE_WORK_PATH": str(instance.dir / "genie/private/work.sqlite"),
     }
