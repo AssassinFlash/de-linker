@@ -191,9 +191,10 @@ final class ChatMessages {
 			}
 			foreach ( $output['items'] ?? $output['models'] ?? array() as $item ) {
 				$line   = array();
-				$name   = (string) ( $item['model'] ?? $item['title'] ?? '' );
+				$sku    = (string) ( $item['sku'] ?? '' );
+				$name   = (string) ( $item['model'] ?? $item['title'] ?? $sku );
 				$line[] = isset( $item['quantity'] ) ? (int) $item['quantity'] . ' × ' . $name : $name;
-				$line[] = (string) ( $item['sku'] ?? '' );
+				$line[] = $sku === $name ? '' : $sku;
 				foreach ( $item['key_specs'] ?? array() as $spec ) {
 					$line[] = trim( (string) ( $spec['label'] ?? '' ) . ' ' . (string) ( $spec['value'] ?? '' ) );
 				}
@@ -211,6 +212,42 @@ final class ChatMessages {
 			}
 		}
 		return implode( "\n", array_filter( $lines ) );
+	}
+
+	/**
+	 * A tool-only message's stored content is generated from the cards. Use
+	 * actual text parts here so a withdrawn card cannot return as fallback text.
+	 * Keep explicit text and add only the display lines it did not already say.
+	 *
+	 * @param array<string,mixed> $message An assistant message from the owned thread.
+	 * @param string              $revision Authority at capture or source recheck.
+	 * @return array{role:'assistant',content:string,products:list<int>}
+	 */
+	public static function mail( array $message, string $revision ): array {
+		$text    = array();
+		$tools   = array();
+		$current = '' !== $revision && ( $message['revision'] ?? null ) === $revision;
+		foreach ( $message['parts'] as $part ) {
+			if ( 'text' === $part['type'] ) {
+				$text[] = $part['text'];
+			} elseif ( $current && 'output-available' === ( $part['state'] ?? null ) && isset( $part['toolCallId'] ) ) {
+				$tools[] = $part;
+			}
+		}
+		$content = trim( implode( "\n", $text ) );
+		$known   = array_fill_keys( array_map( 'trim', explode( "\n", $content ) ), true );
+		foreach ( explode( "\n", self::review( $tools ) ) as $line ) {
+			$line = trim( $line );
+			if ( '' !== $line && ! isset( $known[ $line ] ) ) {
+				$content       .= "\n" . $line;
+				$known[ $line ] = true;
+			}
+		}
+		return array(
+			'role'     => 'assistant',
+			'content'  => trim( $content ),
+			'products' => self::products( array( 'parts' => $tools ) ),
+		);
 	}
 
 	/**

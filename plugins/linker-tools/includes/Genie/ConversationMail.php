@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
+use Linker\Commerce\Products\Publication;
+
 /**
  * A visitor can have any of their conversations emailed to themselves
  * (docs/specs/13-genie.md, goal 7; acceptance A12).
@@ -125,7 +127,25 @@ class ConversationMail {
 		$post = get_post( $id );
 		return $post instanceof \WP_Post && Conversations::POST_TYPE === $post->post_type &&
 			'private' === $post->post_status && ! ( new Retention( dirname( __DIR__, 2 ) . '/linker-tools.php' ) )->is_deletable( $id ) &&
-			array() !== $messages && $messages === $this->thread->transcript( $id );
+			array() !== $messages && $messages === $this->messages( $id );
+	}
+
+	/**
+	 * Project the same current, price-free display fields at capture and on
+	 * every subsequent check of the frozen job, including a guest confirmation.
+	 *
+	 * @param int $id Conversation post ID.
+	 * @return list<array{role:'user'|'assistant',content:string,products:list<int>}>
+	 */
+	private function messages( int $id ): array {
+		if ( ! class_exists( Publication::class ) ) {
+			return array();
+		}
+		try {
+			return $this->thread->mail_transcript( $id, static fn(): string => Publication::catalog()['source_revision'] );
+		} catch ( \RuntimeException $error ) {
+			return array();
+		}
 	}
 
 	/**
@@ -287,7 +307,7 @@ class ConversationMail {
 	 * @return array{status: string, to: string}
 	 */
 	private function deliver( int $id, string $to, string $locale, ?callable $accepted = null ): array {
-		$messages = $this->thread->transcript( $id );
+		$messages = $this->messages( $id );
 		if ( '' === $to || array() === $messages ) {
 			return self::outcome( self::UNAVAILABLE );
 		}

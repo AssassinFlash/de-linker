@@ -915,11 +915,42 @@ class Thread {
 	 * @return list<array{role: 'user'|'assistant', content: string, products: list<int>}>
 	 */
 	public function transcript( int $conversation ): array {
+		return $this->project( $conversation, null );
+	}
+
+	/**
+	 * Keep the internal transcript unchanged. A customer email includes the
+	 * visible tool results from a single current publication generation.
+	 *
+	 * @param int               $conversation Conversation post ID.
+	 * @param callable():string $current Authoritative Woo generation.
+	 * @return list<array{role:'user'|'assistant',content:string,products:list<int>}>
+	 */
+	public function mail_transcript( int $conversation, callable $current ): array {
+		return $this->project( $conversation, $current );
+	}
+
+	/**
+	 * A single read also preserves the final answer of an older SSE thread.
+	 *
+	 * @param int                      $conversation Conversation post ID.
+	 * @param (callable():string)|null $current Current Woo revision for mail only.
+	 * @return list<array{role:'user'|'assistant',content:string,products:list<int>}>
+	 */
+	private function project( int $conversation, ?callable $current ): array {
 		$stored   = $this->read( $conversation );
 		$products = $this->products( $conversation );
 		$messages = array();
 		foreach ( $stored['messages'] as $message ) {
-			$role       = self::role( $message['role'] ?? '' );
+			$role = self::role( $message['role'] ?? '' );
+			if ( null !== $current && 'assistant' === $role && array_column( $message['parts'] ?? array(), 'toolCallId' ) ) {
+				$revision ??= $current();
+				$answer     = ChatMessages::mail( $message, $revision );
+				if ( '' !== $answer['content'] ) {
+					$messages[] = $answer;
+				}
+				continue;
+			}
 			$content    = (string) ( $message['content'] ?? '' );
 			$messages[] = array(
 				'role'     => $role,

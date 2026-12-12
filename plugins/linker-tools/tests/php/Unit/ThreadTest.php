@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Tools\Tests\Unit;
 
 use Linker\Tools\Genie\Thread;
+use Linker\Tools\Tests\Fixtures\ConversationCards;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
 
@@ -264,6 +265,13 @@ final class ThreadTest extends TestCase {
 		$this->assertArrayNotHasKey( 'price_line', $view[1]['parts'][0]['output']['items'][0] );
 		$this->assertSame( array( 37 ), $thread->transcript( 51 )[1]['products'] );
 		$this->assertSame( 'SAJ systems', $thread->transcript( 51 )[1]['content'] );
+		$mail = $thread->mail_transcript( 51, static fn(): string => 'revision' );
+		$this->assertSame( "SAJ systems\nSAJ", $mail[1]['content'] );
+		$this->assertSame( array( 37 ), $mail[1]['products'] );
+		$this->assertSame( '4-Pol-STS', $mail[3]['content'] );
+		$expired = $thread->mail_transcript( 51, static fn(): string => 'withdrawn' );
+		$this->assertSame( 'SAJ systems', $expired[1]['content'] );
+		$this->assertSame( array(), $expired[1]['products'] );
 		$this->assertSame( 'text', $thread->ui_messages( 51, 'withdrawn' )[1]['parts'][0]['type'] );
 		$this->assertSame(
 			array(
@@ -288,6 +296,35 @@ final class ThreadTest extends TestCase {
 			),
 		);
 		$this->assertFalse( $thread->append( 51, $user, $assistant, 'revision' ) );
+	}
+
+	/** A customer copy is plain text and current evidence, including tool-only answers. */
+	public function test_mail_shows_a_comparison_document_and_bom_without_private_or_duplicate_content(): void {
+		$this->remember_meta();
+		$thread                = new Thread();
+		[ $question, $answer ] = ConversationCards::turn();
+		$this->assertTrue( $thread->append( 51, $question, $answer, 'revision' ) );
+		$question['id']                   = 'question2';
+		$answer['id']                     = 'answer2';
+		$answer['parts']                  = array( $answer['parts'][3] );
+		$answer['parts'][0]['toolCallId'] = 'private-call-4';
+		$this->assertTrue( $thread->append( 51, $question, $answer, 'revision' ) );
+		$calls = 0;
+		$mail  = $thread->mail_transcript(
+			51,
+			static function () use ( &$calls ): string {
+				++$calls;
+				return 'revision';
+			}
+		);
+		$this->assertSame( 1, $calls );
+		$this->assertSame( "Check the rating.\nPower · A 50 kW · B 60 kW\nManual · https://shop.example.test/manual.pdf#page=9\n3 × CHS2", $mail[1]['content'] );
+		$this->assertSame( '3 × CHS2', $mail[3]['content'] );
+		$this->assertSame( array( 37 ), $mail[3]['products'] );
+		$expired = $thread->mail_transcript( 51, static fn(): string => 'withdrawn' );
+		$this->assertSame( array( 'Compare my list.', 'Check the rating.', 'Compare my list.' ), array_column( $expired, 'content' ) );
+		$this->assertSame( array(), $expired[1]['products'] );
+		$this->assertSame( 'Check the rating.', $thread->transcript( 51 )[1]['content'] );
 	}
 
 	/**

@@ -9,10 +9,12 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Tests\Integration;
 
+use Linker\Commerce\Products\Publication;
 use Linker\Tools\Genie\Conversations;
 use Linker\Tools\Genie\ConversationMail;
 use Linker\Tools\Genie\Retention;
 use Linker\Tools\Genie\Thread;
+use Linker\Tools\Tests\Fixtures\ConversationCards;
 use PHPUnit\Framework\TestCase;
 use WP_REST_Request;
 
@@ -314,7 +316,11 @@ final class ConversationRoutesTest extends TestCase {
 		$this->assertIsInt( $user );
 		$this->created['users'][] = $user;
 		wp_set_current_user( $user );
-		$id = $this->answered( 'Where is my Proforma?' );
+		$id                    = $this->answered( 'Where is my Proforma?' );
+		$thread                = new Thread();
+		[ $question, $answer ] = ConversationCards::turn();
+		$revision              = Publication::catalog()['source_revision'];
+		$this->assertTrue( $thread->append( $id, $question, $answer, $revision ) );
 
 		$response = $this->call(
 			'POST',
@@ -333,6 +339,24 @@ final class ConversationRoutesTest extends TestCase {
 		$this->assertSame( array( 'linker-it-account@example.test' ), (array) $this->mail[0]['to'] );
 		$this->assertSame( 'Your conversation with Genie', $this->mail[0]['subject'] );
 		$this->assert_pending_copy( $id, 'linker-it-account@example.test', (string) $this->mail[0]['message'] );
+		$body = html_entity_decode( wp_strip_all_tags( (string) $this->mail[0]['message'] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$this->assertSame( 1, substr_count( $body, 'Check the rating.' ) );
+		$this->assertStringContainsString( 'Power · A 50 kW · B 60 kW', $body );
+		$this->assertStringContainsString( 'Manual · https://shop.example.test/manual.pdf#page=9', $body );
+		$this->assertStringContainsString( '3 × CHS2', $body );
+		$this->assertStringNotContainsString( 'private-', $body );
+		$this->assertStringNotContainsString( 'toolCallId', $body );
+
+		$source = $thread->mail_transcript( $id, static fn(): string => $revision );
+		wp_set_current_user( 0 );
+		$_COOKIE = array();
+		$mail    = new ConversationMail( new Conversations(), $thread );
+		$this->assertTrue( $mail->source_current( false, $id, $source ) );
+		$this->assertFalse( $mail->source_current( true, $id, $thread->transcript( $id ) ) );
+		$messages                                       = $thread->read( $id )['messages'];
+		$messages[ count( $messages ) - 1 ]['revision'] = 'withdrawn';
+		update_post_meta( $id, Thread::MESSAGES, wp_slash( $messages ) );
+		$this->assertFalse( $mail->source_current( true, $id, $source ), 'The frozen job loses authorization with its card evidence.' );
 	}
 
 	/** A saved automatic check is acknowledged without claiming the email is on its way. */
