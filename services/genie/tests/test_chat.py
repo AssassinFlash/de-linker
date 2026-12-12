@@ -659,3 +659,29 @@ def test_stream_releases_a_real_link_before_waiting_for_the_private_commit(
         }
         asyncio.run(service.app(scope, receive, send))
         assert committed.is_set() and delivered.is_set()
+
+
+def test_unavailable_index_keeps_verified_comparison_and_explicitly_reports_no_citations(
+    wp: WP, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from linker_genie.knowledge import KnowledgeSearch
+    from linker_genie.retrieval import DocumentIndex
+
+    client = TestClient(service.app)
+    client.post(URL, json=ask("saj"), headers=headers())
+    search = KnowledgeSearch(
+        lambda: DocumentIndex(tmp_path / "missing.sqlite"),
+        service.app.state.publication,
+    )
+    monkeypatch.setattr(service.app.state, "chat_search", search, raising=False)
+    response = client.post(
+        URL, json=ask("Built-in backup", "follow"), headers=headers()
+    )
+    stream = events(response)
+    assert stream[-1]["type"] == "finish"
+    comparison, docs = [
+        event["output"] for event in stream if event["type"] == "tool-output-available"
+    ]
+    assert comparison["rows"] and docs["citations"] == []
+    assert "documents" in docs["summary"] and "#page=" not in response.text
+    assert len(wp.commits) == 2 and wp.history[-1]["parts"][-1]["output"] == docs

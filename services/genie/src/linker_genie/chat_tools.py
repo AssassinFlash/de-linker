@@ -341,7 +341,27 @@ class Desk:
                 ]
             )
         arguments: Json = {"query": query[:500], "lang": self.lang, "product_ids": ids}
-        payload = self.knowledge_search.search(arguments, snapshot=self.permission)
+        try:
+            payload = self.knowledge_search.search(arguments, snapshot=self.permission)
+        except knowledge.KnowledgeUnavailable:
+            # A generation mismatch must never grant access to stale passages.
+            # Keep independently verified Woo results only if still current.
+            self.authority.validate(self.permission)
+            self.calls.append(
+                {
+                    "name": knowledge.NAME,
+                    "arguments": arguments,
+                    "ok": False,
+                    "result": {"error": "index_unavailable"},
+                }
+            )
+            return {
+                "summary": self.wording(
+                    "I couldn’t verify this in the engineering documents. Please confirm the requirements with our team.",
+                    "Ich konnte das in den technischen Unterlagen nicht bestätigen. Bitte klären Sie die Anforderungen mit unserem Team.",
+                ),
+                "citations": [],
+            }
         self.calls.append(
             {
                 "name": knowledge.NAME,
