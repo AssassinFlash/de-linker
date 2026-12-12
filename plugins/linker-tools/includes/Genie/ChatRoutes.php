@@ -9,8 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
-use Linker\Commerce\Abilities\SearchProducts;
-use Linker\Commerce\Abilities\PublicationData;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Contact\SessionEndpoint;
 use Linker\Commerce\Products\Publication;
@@ -194,8 +192,9 @@ final class ChatRoutes {
 	 *
 	 * @param WP_REST_Request $request Service callback.
 	 * @param bool            $commit Write a completed service answer.
+	 * @param string          $brand Exact bare brand on the current authenticated stream.
 	 */
-	private function service_call( WP_REST_Request $request, bool $commit ): WP_REST_Response|WP_Error {
+	private function service_call( WP_REST_Request $request, bool $commit, string $brand = '' ): WP_REST_Response|WP_Error {
 		if ( '' === $this->service || ! hash_equals( $this->service, (string) $request->get_header( Proxy::TOKEN_HEADER ) ) ) {
 			return self::error( 403 );
 		}
@@ -222,14 +221,14 @@ final class ChatRoutes {
 			if ( get_current_user_id() !== $uid || PublicationGuard::sees_prices() !== $claims['sees_prices'] ) {
 				return self::error( 403 );
 			}
-			$manifest = Publication::manifest();
 			if ( $commit ) {
-				return $this->store( $request, $id, $manifest['source_revision'] );
+				// The release check binds the whole public source, independent of worker readiness.
+				return $this->store( $request, $id, Publication::catalog()['source_revision'] );
 			}
 			unset( $context['digest'], $context['session'] );
-			$context['publication']  = $manifest + array( 'revision_check' => 1 );
+			$context                += ChatCatalog::context( $brand, $claims['locale'] );
 			$context['user_context'] = $this->users->mint();
-			$context['messages']     = $this->thread->ui_messages( $id, $manifest['source_revision'] );
+			$context['messages']     = $this->thread->ui_messages( $id, $context['publication']['source_revision'] );
 			$context['readings']     = $this->thread->readings( $id );
 			return SessionEndpoint::private_response( $context );
 		} catch ( \RuntimeException $error ) {
@@ -349,8 +348,7 @@ final class ChatRoutes {
 				),
 			);
 			try {
-				$context = array(
-					'publication'  => Publication::manifest() + array( 'revision_check' => 1 ),
+				$context = ChatCatalog::context( 'saj', 'en' ) + array(
 					'page_context' => array( 'type' => 'home' ),
 					'draft'        => array(),
 					'messages'     => array(),
@@ -376,7 +374,7 @@ final class ChatRoutes {
 			$internal = new WP_REST_Request( 'POST' );
 			$internal->set_header( ChatCapability::HEADER, $token );
 			$internal->set_header( Proxy::TOKEN_HEADER, $this->service );
-			$read = $this->context( $internal );
+			$read = $this->service_call( $internal, false, ChatCatalog::brand( $input['messages'] ?? null ) );
 			if ( $read instanceof WP_Error ) {
 				return $read;
 			}
@@ -390,35 +388,6 @@ final class ChatRoutes {
 		$body = ChatStream::payload( $input, $context, $claims['locale'] );
 		if ( null === $body ) {
 			return self::error( 400 );
-		}
-		$parts = $body['messages'][0]['parts'];
-		$query = 1 === count( $parts ) && is_string( $parts[0]['text'] ?? null ) ? mb_strtolower( trim( $parts[0]['text'] ) ) : '';
-		if ( '' !== $query && mb_strlen( $query ) <= 80 ) {
-			foreach ( $context['publication']['products'] as $product ) {
-				if ( mb_strtolower( (string) ( $product['brand'] ?? '' ) ) === $query ) {
-					// Share the initial publication read, but let SearchProducts perform
-					// its normal second, fresh check before releasing the selected rows.
-					$initial                                  = true;
-					$source                                   = new PublicationData(
-						static function () use ( &$initial, $context ): array {
-							if ( $initial ) {
-								$initial = false;
-								return $context['publication'];
-							}
-							return Publication::catalog();
-						}
-					);
-					$body['server_context']['brand_query']    = $query;
-					$body['server_context']['brand_products'] = ( new SearchProducts( $source ) )->execute(
-						array(
-							'brand' => $query,
-							'lang'  => $claims['locale'],
-							'limit' => 3,
-						)
-					);
-					break;
-				}
-			}
 		}
 		$wire = wp_json_encode( $body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		if ( ! is_string( $wire ) ) {

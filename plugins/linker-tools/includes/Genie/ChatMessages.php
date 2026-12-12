@@ -170,6 +170,7 @@ final class ChatMessages {
 				'id'    => $message['id'] ?? 'legacy-' . $i . '-' . substr( hash( 'sha256', $message['content'] ), 0, 16 ),
 				'role'  => $message['role'],
 				'parts' => $parts,
+				...( '' !== $locale && isset( $message['turnId'] ) ? array( 'metadata' => array( 'turn_id' => $message['turnId'] ) ) : array() ),
 			);
 		}
 		return $view;
