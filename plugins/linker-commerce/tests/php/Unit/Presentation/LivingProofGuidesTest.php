@@ -128,6 +128,10 @@ final class LivingProofGuidesTest extends TestCase {
 		WP_Mock::userFunction( 'wp_trim_words' )->andReturnUsing( static fn( $text ) => $text );
 		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array() );
 		WP_Mock::userFunction( 'get_post_meta' )->with( 20001, '_seopress_robots_primary_cat', true )->andReturn( '' );
+		WP_Mock::userFunction( 'get_post_time' )->with( 'U', true, $fresh )->once()->andReturn( 130 );
+		WP_Mock::userFunction( 'get_post_time' )->with( 'U', true, $de_ci )->once()->andReturn( 110 );
+		WP_Mock::userFunction( 'get_post_time' )->with( 'U', true, $de_pairing )->once()->andReturn( 120 );
+		self::assertSame( 130, LivingProofGuides::latest_publication( 'home', 'de' ) );
 		$fresh->post_content = str_repeat( 'Modul ', 201 );
 		$html                = LivingProofGuides::render( array( 'scene' => 'home' ) );
 		$markdown            = ( new AgentMarkdown() )->html_to_markdown( null, $html );

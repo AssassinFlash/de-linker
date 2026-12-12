@@ -9,7 +9,9 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
+use Linker\Commerce\Presentation\LivingProofGuides;
 use Linker\Commerce\Presentation\PageUrls;
+use Linker\Commerce\Presentation\SiteDirectoryPage;
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\DocumentLibrary;
 use Linker\Commerce\Products\DocumentThumbnails;
@@ -22,6 +24,13 @@ final class SitemapSync {
 	 * @var SitemapDates|null
 	 */
 	private ?SitemapDates $dates = null;
+
+	/**
+	 * Latest public guide by page, computed once per sitemap request.
+	 *
+	 * @var array<int,array{url:string,time:int}>|null
+	 */
+	private ?array $guides = null;
 
 	/** Attach to the native sitemap serializers and content lifecycle. */
 	public function register(): void {
@@ -163,7 +172,8 @@ final class SitemapSync {
 
 	/** Relationship and publication changes affect archive membership. */
 	public function clear_dates(): void {
-		$this->dates = null;
+		$this->dates  = null;
+		$this->guides = null;
 	}
 
 	/**
@@ -173,6 +183,55 @@ final class SitemapSync {
 	 */
 	public function xmlns( string $tag ): string {
 		return str_contains( $tag, 'xmlns:xhtml=' ) ? $tag : str_replace( '>', ' xmlns:xhtml="http://www.w3.org/1999/xhtml">', $tag );
+	}
+
+	/**
+	 * Published home and directory translations include guides outside post_content.
+	 * Resolve the same links as the front end, without changing the stored edit time.
+	 *
+	 * @return array<int,array{url:string,time:int}>
+	 */
+	private function guide_dates(): array {
+		if ( null !== $this->guides ) {
+			return $this->guides;
+		}
+		$this->guides = array();
+		$directory    = get_page_by_path( 'sitemap' );
+		$sources      = array(
+			'linker_site_directory'    => $directory->ID ?? 0,
+			'linker_journal_spotlight' => (int) get_option( 'page_on_front' ),
+		);
+		foreach ( array_filter( $sources ) as $tag => $source ) {
+			foreach ( pll_get_post_translations( $source ) as $lang => $id ) {
+				$page = get_post( $id );
+				if ( ! in_array( $lang, array( 'en', 'de' ), true ) || ! $page || 'publish' !== $page->post_status ) {
+					continue;
+				}
+				$url = SiteDirectoryPage::public_url( $page );
+				if ( '' === $url || ! preg_match_all( '/' . get_shortcode_regex( array( $tag ) ) . '/s', $page->post_content, $matches, PREG_SET_ORDER ) ) {
+					continue;
+				}
+				$latest = 0;
+				foreach ( $matches as $match ) {
+					if ( '[' === $match[1] && ']' === $match[6] ) {
+						continue;
+					}
+					if ( 'linker_site_directory' === $tag ) {
+						$latest = SiteDirectoryPage::latest_guide_publication( $lang );
+						break;
+					}
+					$attrs  = shortcode_parse_atts( $match[3] );
+					$latest = max( $latest, LivingProofGuides::latest_publication( $attrs['scene'] ?? 'home', $lang ) );
+				}
+				if ( $latest > 0 ) {
+					$this->guides[ $id ] = array(
+						'url'  => $url,
+						'time' => $latest,
+					);
+				}
+			}
+		}
+		return $this->guides;
 	}
 
 	/**
@@ -188,6 +247,13 @@ final class SitemapSync {
 		}
 		if ( empty( $entry['loc'] ) || isset( $entry['linker_alternates'] ) ) {
 			return $entry;
+		}
+		if ( 'page' === $post->post_type && isset( $entry['mod'] ) ) {
+			$guide  = $this->guide_dates()[ $post->ID ] ?? null;
+			$native = strtotime( $entry['mod'] );
+			if ( $guide && $guide['url'] === $entry['loc'] && false !== $native && $guide['time'] > $native ) {
+				$entry['mod'] = gmdate( DATE_ATOM, $guide['time'] );
+			}
 		}
 		$translations = null;
 		if ( 'product' === $post->post_type ) {
@@ -341,6 +407,26 @@ final class SitemapSync {
 	 * @param string $xml Native XML index.
 	 */
 	public function index_xml( string $xml ): string {
+		// A split page sitemap needs its own membership query. Never date another chunk by guesswork.
+		if ( ! str_contains( $xml, '/page-sitemap2.xml' ) ) {
+			$xml = (string) preg_replace_callback(
+				'~(<loc>(https?://[^<]+/)page-sitemap1\.xml</loc>\s*<lastmod>)([^<]+)</lastmod>~',
+				function ( array $matches ): string {
+					$native = strtotime( $matches[3] );
+					if ( false === $native ) {
+						return $matches[0];
+					}
+					$latest = $native;
+					foreach ( $this->guide_dates() as $page ) {
+						if ( str_starts_with( $page['url'], $matches[2] ) ) {
+							$latest = max( $latest, $page['time'] );
+						}
+					}
+					return $latest > $native ? $matches[1] . gmdate( DATE_ATOM, $latest ) . '</lastmod>' : $matches[0];
+				},
+				$xml
+			);
+		}
 		// Only the first product sitemap contains the shop pages. SEOPress dates it from products alone.
 		$xml = (string) preg_replace_callback(
 			'~(<loc>(https?://[^<]+/)product-sitemap1\.xml</loc>\s*<lastmod>)([^<]+)</lastmod>~',

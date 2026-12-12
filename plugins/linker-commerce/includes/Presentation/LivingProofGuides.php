@@ -160,6 +160,20 @@ final class LivingProofGuides {
 	}
 
 	/**
+	 * Latest publication among the guides selected for the visible cards.
+	 *
+	 * @param string $scene Shortcode scene.
+	 * @param string $lang Page language.
+	 */
+	public static function latest_publication( string $scene, string $lang ): int {
+		$latest = 0;
+		foreach ( self::selection( $scene, $lang ) as $guide ) {
+			$latest = max( $latest, (int) get_post_time( 'U', true, $guide ) );
+		}
+		return $latest;
+	}
+
+	/**
 	 * Approved captions for existing editions and native editorial text for new guides.
 	 *
 	 * @param WP_Post $post Published guide in the requested language.
