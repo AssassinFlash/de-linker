@@ -635,7 +635,7 @@
 		// Keep credentials in the current form if its native POST is refused.
 		const challenge = register.querySelector( '[data-linker-turnstile="registration"]' );
 		const registrationError = register.querySelector( '[data-registration-error]' );
-		if ( challenge && registrationError && typeof window.fetch === 'function' ) {
+		if ( registrationError && typeof window.fetch === 'function' ) {
 			const success = '[data-registration-pending], [data-registration-success], .woocommerce-message, .wc-block-components-notice-banner.is-success';
 			const visible = ( node ) => ! node.closest( '[hidden], [aria-hidden="true"]' ) && node.textContent.trim();
 			const confirmRegistration = ( text ) => {
@@ -689,7 +689,9 @@
 				submitter.classList.remove( 'is-loading' );
 				submitter.removeAttribute( 'aria-busy' );
 				submittingButtons.delete( register );
-				window.linkerTurnstile?.refresh( challenge );
+				if ( challenge ) {
+					window.linkerTurnstile?.refresh( challenge );
+				}
 			} );
 		}
 

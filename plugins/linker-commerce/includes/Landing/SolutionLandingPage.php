@@ -143,10 +143,11 @@ final class SolutionLandingPage {
 			'linker-solution-lp',
 			'window.linkerSolutionLpConfig = ' . wp_json_encode(
 				array(
-					'lang'         => $surface,
-					'assetBaseUrl' => $base . 'media/',
-					'arrivalUrl'   => rest_url( 'linker/v1/lp-arrival' ),
-					'inquiryUrl'   => rest_url( 'linker/v1/lp-inquiry' ),
+					'lang'             => $surface,
+					'turnstileEnabled' => Configuration::turnstile_enabled(),
+					'assetBaseUrl'     => $base . 'media/',
+					'arrivalUrl'       => rest_url( 'linker/v1/lp-arrival' ),
+					'inquiryUrl'       => rest_url( 'linker/v1/lp-inquiry' ),
 				),
 				JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 			) . ';',

@@ -285,10 +285,7 @@ export function InquiryCard( {
 				return;
 			}
 		}
-		if ( ! account && ! widget.token.current ) {
-			if ( ! widget.wait( () => void submit() ) ) {
-				setFailure( 'unavailable' );
-			}
+		if ( ! account && widget.wait( () => void submit() ) ) {
 			return;
 		}
 		setPhase( 'sending' );
@@ -301,7 +298,12 @@ export function InquiryCard( {
 					? {}
 					: {
 							name: name.trim(),
-							'cf-turnstile-response': widget.token.current,
+							...( widget.token.current
+								? {
+										'cf-turnstile-response':
+											widget.token.current,
+									}
+								: {} ),
 							email: email.trim(),
 							company: company.trim(),
 							...( consent ? { consent: '1' as const } : {} ),

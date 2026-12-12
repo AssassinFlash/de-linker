@@ -14,6 +14,8 @@
 	failOnWarning="true"
 >
 	<php>
+		<!-- The provider-specific fixtures exercise the explicitly enabled mode. -->
+		<env name="LINKER_TURNSTILE_ENABLED" value="1"/>
 		<!-- Match phpunit.integration.xml.dist: Proforma rendering and the complete suite exceed PHP's 128M CLI default. -->
 		<ini name="memory_limit" value="2048M"/>
 	</php>

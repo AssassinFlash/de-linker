@@ -60,8 +60,32 @@ test("arrival is a cookie-free aggregate, excluding reload and history traversal
 	});
 });
 
+test("a landing inquiry can send with verification disabled and no provider", async (t) => {
+	const requests = [];
+	t.mock.method(globalThis, "fetch", async (url, { body }) => {
+		requests.push(body);
+		return Response.json({ ok: true, reference: "DLK-LP-20261211-TEST" });
+	});
+	const id = await submitInquiry(
+		{
+			source_slot: "side_card",
+			work_email: "project@example.test",
+			country: "DE",
+			gdpr: true,
+			website: "",
+		},
+		new EventTarget(),
+	);
+	assert.equal(id, "DLK-LP-20261211-TEST");
+	assert.equal(requests.length, 1);
+	assert.equal(requests[0].has("cf-turnstile-response"), false);
+	events.length = 0;
+});
+
 test("a fresh LP proof accompanies each attempt and only a confirmed HTTP 200 counts", async (t) => {
 	const requests = [];
+	config.turnstileEnabled = true;
+	t.after(() => delete config.turnstileEnabled);
 	const statuses = [422, 201, 200];
 	const element = new EventTarget();
 	const slot = new EventTarget();
@@ -134,7 +158,9 @@ test("a fresh LP proof accompanies each attempt and only a confirmed HTTP 200 co
 	});
 });
 
-test("a missing widget, expired proof or closed form never sends inquiry data", async (t) => {
+test("when enabled, a missing widget, expired proof or closed form never sends inquiry data", async (t) => {
+	config.turnstileEnabled = true;
+	t.after(() => delete config.turnstileEnabled);
 	const fetch = t.mock.method(globalThis, "fetch", async () =>
 		Response.json({ ok: true, reference: "unexpected" }),
 	);

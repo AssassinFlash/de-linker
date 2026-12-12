@@ -11,7 +11,7 @@ namespace Linker\Commerce\Protection;
 
 use Linker\Commerce\Settings\Options;
 
-/** Anonymous visitors verify when they send a message or register. */
+/** Keep the native request identity independent of optional provider fields. */
 final class FormFields {
 	/**
 	 * The request ID connects an inquiry retry to its original submission.
@@ -28,7 +28,7 @@ final class FormFields {
 			$id   = null === $id ? '' : ( wp_is_uuid( $id, 4 ) ? $id : wp_generate_uuid4() );
 			$html = '<input type="hidden" name="linker_request_id" value="' . esc_attr( $id ) . '" />';
 		}
-		if ( is_user_logged_in() ) {
+		if ( ! Configuration::turnstile_enabled() || is_user_logged_in() ) {
 			return $html;
 		}
 		do_action( 'linker_commerce_public_protection_assets' ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- Shared native client registered by Protection\Module.

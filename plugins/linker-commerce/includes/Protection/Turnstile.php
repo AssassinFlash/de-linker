@@ -37,6 +37,9 @@ final class Turnstile {
 		if ( ! Configuration::verification_required( $action ) ) {
 			return new WP_Error( 'linker_admission_configuration', Business::verification_message( 'unavailable' ), array( 'status' => 503 ) );
 		}
+		if ( ! Configuration::turnstile_enabled() ) {
+			return true;
+		}
 		// The standalone landing page uses the same public form for every visitor.
 		if ( 'lp_inquiry' !== $action && is_user_logged_in() ) {
 			return true;

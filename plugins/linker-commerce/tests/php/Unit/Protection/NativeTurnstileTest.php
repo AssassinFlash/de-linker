@@ -20,6 +20,24 @@ use WP_Mock;
  */
 final class NativeTurnstileTest extends TestCase {
 
+	/** Retained provider keys do not opt a site into an external challenge. */
+	public function test_default_guest_paths_submit_without_a_provider_but_unknown_actions_are_rejected(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( false );
+		$prior = getenv( 'LINKER_TURNSTILE_ENABLED' );
+		// phpcs:disable WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Isolate the default deployment from the opt-in verification suite.
+		putenv( 'LINKER_TURNSTILE_ENABLED' );
+		try {
+			foreach ( array( 'contact', 'inquiry', 'registration', 'genie_contact', 'genie_inquiry', 'lp_inquiry' ) as $action ) {
+				$this->assertTrue( Turnstile::check( $action, array() ), $action );
+			}
+			$this->assertInstanceOf( \WP_Error::class, Turnstile::check( 'unknown', array() ) );
+		} finally {
+			putenv( false === $prior ? 'LINKER_TURNSTILE_ENABLED' : 'LINKER_TURNSTILE_ENABLED=' . $prior );
+		}
+		// phpcs:enable WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv
+	}
+
 	/** An approved or pending signed-in account needs no provider request. */
 	public function test_signed_in_contact_needs_no_token(): void {
 		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( true );

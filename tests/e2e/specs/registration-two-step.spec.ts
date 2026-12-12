@@ -18,13 +18,13 @@ import { expect, test } from '@playwright/test';
  * Internal dependencies
  */
 import { applyTurnstileProfile, instance, wp } from '../lib/instance';
-import { submitRegistration } from '../lib/turnstile';
+import { challengeRequests } from '../lib/turnstile';
 
 test.describe.configure({ timeout: 120_000 });
 
 let restoreTurnstile: (() => void) | undefined;
 test.beforeAll(() => {
-	restoreTurnstile = applyTurnstileProfile();
+	restoreTurnstile = applyTurnstileProfile(undefined, 'disabled');
 });
 test.afterAll(() => restoreTurnstile?.());
 
@@ -59,6 +59,7 @@ for (const [label, website, stored] of [
 			'-'
 		)}@example.test`;
 		try {
+			const challenges = challengeRequests(page);
 			await page.goto(instance().url + '/my-account/register/');
 			// The step script is live: the panes are split and the bar is shown.
 			await expect(
@@ -89,7 +90,14 @@ for (const [label, website, stored] of [
 
 			// The actual button, not a scripted form.submit(): the browser runs
 			// its constraint validation and WooCommerce's own handler.
-			await submitRegistration(page, instance().url + '/my-account/');
+			await expect(page.locator('[data-linker-turnstile]')).toHaveCount(
+				0
+			);
+			await page.locator('button[name="register"]').click();
+			await expect(page).toHaveURL(instance().url + '/my-account/', {
+				timeout: 60000,
+			});
+			expect(challenges).toEqual([]);
 
 			// The pending account stays signed in and reads its review status.
 			await expect(page.locator('body')).toContainText(

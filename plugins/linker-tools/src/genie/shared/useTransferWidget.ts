@@ -56,7 +56,7 @@ export function useTransferWidget(
 		container,
 		token,
 		wait: ( send: () => void ) => {
-			if ( ! window.linkerTurnstile ) {
+			if ( ! window.linkerTurnstile || token.current ) {
 				return false;
 			}
 			pending.current = send;
