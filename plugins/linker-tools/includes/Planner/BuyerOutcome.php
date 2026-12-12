@@ -58,15 +58,40 @@ final class BuyerOutcome {
 		if ( ! $events ) {
 			return Failure::make( 'input', 400 );
 		}
+		global $wpdb;
 		foreach ( $events as $event ) {
 			$key = 'linker_planner_event_' . $event['stage'] . '_' . $event['outcome'];
 			// A cache purge between submission and collection must not hide a stopped step.
-			$row = array(
+			$row  = array(
 				'at'     => (int) ( microtime( true ) * 1000000 ),
 				'reason' => $event['reason'],
 			);
-			if ( ! update_option( $key, $row, false ) && get_option( $key ) !== $row ) {
+			$json = wp_json_encode( $row );
+			if ( false === $json ) {
 				return Failure::make( 'unavailable', 503 );
+			}
+			// An older HTTP worker may resume after a newer observation for this same slot.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- update_option cannot condition the write on the stored timestamp.
+			$written = $wpdb->query(
+				$wpdb->prepare(
+					"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')
+					ON DUPLICATE KEY UPDATE option_value = IF(CAST(JSON_EXTRACT(option_value, '$.at') AS UNSIGNED) < %d, %s, option_value)",
+					$key,
+					$json,
+					$row['at'],
+					$json
+				)
+			);
+			// phpcs:enable
+			if ( false === $written ) {
+				return Failure::make( 'unavailable', 503 );
+			}
+			if ( 0 === $written ) {
+				continue;
+			}
+			wp_cache_delete( $key, 'options' );
+			if ( 1 === $written ) {
+				wp_cache_delete( 'notoptions', 'options' );
 			}
 			$row['trace'] = substr( hash( 'sha256', $event['trace'] ), 0, 16 );
 			set_transient( $key, $row, DAY_IN_SECONDS );
@@ -86,7 +111,8 @@ final class BuyerOutcome {
 			foreach ( self::OUTCOMES as $outcome ) {
 				$key    = 'linker_planner_event_' . $stage . '_' . $outcome;
 				$cached = get_transient( $key );
-				$row    = get_option( $key );
+				$stored = get_option( $key );
+				$row    = is_string( $stored ) ? json_decode( $stored, true ) : null;
 				// Keep pre-upgrade observations and correlate only the matching attempt.
 				if ( is_array( $cached ) && ( $cached['at'] ?? 0 ) >= ( $row['at'] ?? 0 ) ) {
 					$row = $cached;
