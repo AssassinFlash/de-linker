@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 from dataclasses import dataclass, field
@@ -53,6 +54,104 @@ def untag(text: str) -> str:
     return re.sub(r"\[n\d+=([^\]]+)\]", r"\1", text)
 
 
+def display_value(value: Any, lang: Locale) -> str:
+    """Woo sends raw comparison values, including ranges and the unknown sentinel."""
+    if isinstance(value, bool):
+        if lang == "de":
+            return "Ja" if value else "Nein"
+        return "Yes" if value else "No"
+    if isinstance(value, (int, float)) and math.isfinite(value):
+        number = str(value).removesuffix(".0")
+        return number.replace(".", ",") if lang == "de" else number
+    if isinstance(value, dict) and all(
+        type(value.get(k)) in (float, int) and math.isfinite(value[k])
+        for k in ("min", "max")
+    ):
+        return "–".join(display_value(value[k], lang) for k in ("min", "max"))
+    if isinstance(value, str) and value.strip().lower() not in {"", "unknown", "null"}:
+        return value
+    return "—"
+
+
+def report_summary(
+    raw: Json | None, page: PageContext, lang: Locale, question: str
+) -> str:
+    """Project only displayable fields from the owner's exact saved revision and runs."""
+    de = lang == "de"
+    if not raw or planning.view(raw, page).get("status") != "available":
+        return (
+            "Bitte öffnen Sie das gespeicherte Projekt erneut."
+            if de
+            else "Please reopen the saved project so I can read the selected report."
+        )
+    if re.search(
+        r"material|stückliste|parts list", question, re.I
+    ) and planning.is_material_report(raw, page):
+        return planning.material_answer(raw, page, lang)
+    if re.search(
+        r"protection|schutz", question, re.I
+    ) and planning.is_protection_report(raw, page):
+        return planning.protection_answer(raw, page, lang)
+    count = planning.saved_panel_count(raw, page)
+    if count is not None and re.search(
+        r"how many|wie viele|anzahl|count|number of", question, re.I
+    ):
+        return planning.panel_count_answer(count, lang)
+    output = []
+    if re.search(r"panel|modul|watt|Wp\b", question, re.I):
+        rating = planning.saved_panel_rating_answer(raw, page, lang)
+        if rating:
+            output.append(rating)
+    if count is not None and not output:
+        output.append(planning.panel_count_answer(count, lang))
+    figures: dict[str, set[str]] = {"kWh": set(), "kWp": set()}
+    for owner in (raw, *raw["runs"]):
+        if owner is not raw and (
+            owner.get("state") != "succeeded"
+            or owner.get("revision") != page.planning_revision
+        ):
+            continue
+        for row in owner.get("rows") or []:
+            if not isinstance(row, dict):
+                continue
+            label = str(row.get("label", ""))
+            value = str(row.get("value", "")).strip()
+            if (
+                owner is raw
+                and label == "annual_load.kwh"
+                and re.fullmatch(r"\d[\d.,\s]*\s*kWh", value)
+            ):
+                figures["kWh"].add(value)
+            if label.split(".")[-1] in {
+                "peak_power_kwp",
+                "pv_kwp",
+                "capacity_kwp",
+                "system_kwp",
+                "pv_capacity_kwp",
+            } and re.fullmatch(r"\d[\d.,\s]*\s*kWp", value):
+                figures["kWp"].add(value)
+    # Never add together array figures or guess which of two conflicting values is the total.
+    if len(figures["kWp"]) == 1:
+        pv = next(iter(figures["kWp"]))
+        output.append(
+            f"Die gespeicherte PV-Leistung beträgt {pv}."
+            if de
+            else f"The saved PV capacity is {pv}."
+        )
+    if len(figures["kWh"]) == 1:
+        load = next(iter(figures["kWh"]))
+        output.append(
+            f"Als Jahresverbrauch haben Sie {load} angegeben."
+            if de
+            else f"You entered an annual consumption of {load}."
+        )
+    return " ".join(output) or (
+        "Die ausgewählten Werte sind im gespeicherten Projekt nicht angegeben."
+        if de
+        else "I couldn’t verify these figures in the saved project."
+    )
+
+
 def product_specs(facts: Json, lang: Locale) -> list[Json]:
     labels = [
         ("ac_power_kw", "AC-Leistung", "AC output", "kW"),
@@ -62,7 +161,10 @@ def product_specs(facts: Json, lang: Locale) -> list[Json]:
         ("phase", "Phasen", "Phases", ""),
     ]
     return [
-        {"label": de if lang == "de" else en, "value": f"{value:g} {unit}".rstrip()}
+        {
+            "label": de if lang == "de" else en,
+            "value": f"{display_value(value, lang)} {unit}".rstrip(),
+        }
         for key, de, en, unit in labels
         if type(value := facts.get(key)) in (int, float)
     ][:4]
@@ -281,8 +383,8 @@ class Desk:
             {
                 "parameter": row["label"],
                 "values": {
-                    entry["model"]: str(
-                        row["values"].get(str(entry["product_id"])) or "—"
+                    entry["model"]: display_value(
+                        row["values"].get(str(entry["product_id"])), self.lang
                     )
                     for entry in models
                 },
@@ -412,8 +514,8 @@ class Desk:
             else:
                 summary = untag(solution.view(saved, self.lang).get("text", ""))
         elif self.page.planning_project_id:
-            summary = untag(
-                planning.view(self.planning_context, self.page).get("text", "")
+            summary = report_summary(
+                self.planning_context, self.page, self.lang, self.question
             )
         return {"url": public_url(size.get("configurator_url")), "summary": summary}
 

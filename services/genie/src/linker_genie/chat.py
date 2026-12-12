@@ -303,6 +303,9 @@ def introduction(desk: Desk, output: Json) -> str:
             f"Compare the technical data for {links}. A four-pole transfer switch needs separate confirmation.",
             f"Vergleichen Sie die technischen Daten von {links}. Ein vierpoliger Umschalter muss gesondert bestätigt werden.",
         )
+    # The configurator card already contains its localised summary and action.
+    if "url" in output and "summary" in output:
+        return ""
     return str(output.get("summary") or "")
 
 

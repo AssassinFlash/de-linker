@@ -155,6 +155,28 @@ def saved_panel_count(raw: Any, page: PageContext) -> tuple[int | None, str] | N
     return None
 
 
+def panel_count_answer(saved_count: tuple[int | None, str], language: str) -> str:
+    """Distinguish owner declarations from module placements in the selected report."""
+    count, basis = saved_count
+    if count is None:
+        text = (
+            "Im gespeicherten Bericht ist die Leistung je Modul angegeben. Die Modulanzahl ist offen."
+            if language == "de"
+            else "Your saved report records the power per panel. The panel count is unknown."
+        )
+    elif basis == "declared":
+        text = (
+            f"Im gespeicherten Bericht haben Sie {count} PV-{'Modul' if count == 1 else 'Module'} angegeben."
+            if language == "de"
+            else f"You entered {count} solar {'panel' if count == 1 else 'panels'} in the saved report."
+        )
+    elif language == "de":
+        text = f"Die Dachbelegung im gespeicherten Bericht enthält {count} PV-{'Modul' if count == 1 else 'Module'}."
+    else:
+        text = f"The roof layout in your saved report contains {count} solar {'panel' if count == 1 else 'panels'}."
+    return text
+
+
 def _panel_rating(value: Any) -> int | float | None:
     if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
         return value
