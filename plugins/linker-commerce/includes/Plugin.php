@@ -85,6 +85,7 @@ final class Plugin {
 		add_action( 'wp_abilities_api_categories_init', array( $this->abilities, 'register_category' ) );
 		add_action( 'wp_abilities_api_init', array( $this->abilities, 'register_abilities' ) );
 		add_action( 'rest_api_init', array( $this->selection_facts, 'register_routes' ) );
+		add_action( 'rest_api_init', array( Presentation\DraftCountEndpoint::class, 'register' ) );
 		add_action( 'plugins_loaded', array( $this, 'register_commerce' ) );
 		add_action( 'rest_api_init', array( $this->engineering, 'register_routes' ) );
 		add_action( 'rest_api_init', array( $this->product_search, 'register_routes' ) );

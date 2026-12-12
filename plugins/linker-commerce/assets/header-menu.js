@@ -24,7 +24,7 @@
 				let badge = link.querySelector( '.tv-b2b-acct-count' );
 				const label = link.querySelector( '.tv-header-utility-label' )?.textContent;
 				if ( label ) link.setAttribute( 'aria-label', count ? label + ' (' + count + ')' : label );
-				if ( count === 0 ) {
+				if ( ! count ) {
 					badge?.remove();
 					return;
 				}
@@ -36,29 +36,48 @@
 				badge.textContent = String( count );
 			} );
 		}
+		// A cached page may have only an HttpOnly Woo cookie, including after a Genie add.
+		const { cartCountUrl, draftCountUrl } = cartLinks[ 0 ].dataset;
+		let internalVisit = document.referrer && new URL( document.referrer ).origin === location.origin;
+		let checked;
 		async function syncCart( changed = false ) {
+			const cookies = document.cookie;
+			const signal = cookies.match( /(?:^|;\s*)woocommerce_cart_hash=([^;]+)/ )?.[ 1 ] || /(?:^|;\s*)woocommerce_items_in_cart=/.test( cookies );
+			if ( ! changed && checked === signal ) return;
+			if ( ! changed && ! ( internalVisit && draftCountUrl ) && ! signal && ! draftActive() && ! cartLinks.some( link => link.querySelector( '.tv-b2b-acct-count' ) ) ) return;
+			checked = signal;
 			read?.abort();
-			const hasWooCookie = /(?:^|;\s*)woocommerce_(?:items_in_cart|cart_hash)=/.test( document.cookie );
-			if ( ! changed && ! hasWooCookie && ! draftActive() && ! cartLinks.some( link => link.querySelector( '.tv-b2b-acct-count' ) ) ) {
-				return;
-			}
 			const controller = new AbortController();
 			read = controller;
-			const url = new URL( cartLinks[ 0 ].dataset.cartCountUrl, document.baseURI );
+			const url = new URL( changed || ! draftCountUrl ? cartCountUrl : draftCountUrl, document.baseURI );
 			url.searchParams.set( '_fields', 'items_count' );
+			const timeout = setTimeout( () => {
+				if ( controller.signal.aborted ) return;
+				controller.abort();
+				showCount( null );
+			}, 5000 );
 			try {
-				const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal } );
+				const response = await fetch( url, { credentials: 'same-origin', cache: 'no-store', referrerPolicy: 'strict-origin', signal: controller.signal } );
 				if ( ! response.ok ) throw new Error( String( response.status ) );
 				const { items_count: count } = await response.json();
-				if ( ! controller.signal.aborted && Number.isInteger( count ) ) {
+				if ( controller.signal.aborted ) return;
+				if ( Number.isSafeInteger( count ) && count >= 0 ) {
 					showCount( count );
 					rememberDraft( count > 0 );
-				}
-			} catch ( error ) {
-				if ( ! controller.signal.aborted ) console.warn( 'Solution draft count unavailable', error );
+				} else showCount( null );
+			} catch {
+				if ( ! controller.signal.aborted ) showCount( null );
+			} finally {
+				clearTimeout( timeout );
 			}
 		}
 		syncCart();
+		window.addEventListener( 'pagehide', event => {
+			if ( ! event.persisted ) return;
+			read?.abort();
+			checked = undefined;
+			internalVisit = true;
+		} );
 		window.addEventListener( 'pageshow', event => { if ( event.persisted ) syncCart(); } );
 		document.addEventListener( 'visibilitychange', () => { if ( ! document.hidden ) syncCart(); } );
 		const changed = () => {

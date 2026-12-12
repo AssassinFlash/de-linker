@@ -494,6 +494,143 @@ test( 'a Genie-only guest carries the draft into a fresh cached header, then cle
 	} finally { window.close(); }
 } );
 
+function draftPage( referrer, badge = '' ) {
+	const link = `<a class="tv-header-cart-link" data-cart-count-url="/wp-json/wc/store/v1/cart" data-draft-count-url="/store/wp-json/linker/v1/draft-count"><span class="tv-header-utility-label">Lösungsentwurf</span>${ badge }</a>`;
+	const { window } = new JSDOM( `<header id="tv-header-v2">${ link }${ link }</header>`, {
+		url: 'https://linker.test/de/kontakt/', referrer, runScripts: 'outside-only', pretendToBeVisual: true,
+	} );
+	const links = Array.from( window.document.querySelectorAll( 'a' ) );
+	return {
+		window,
+		badges: () => links.map( node => node.querySelector( '.tv-b2b-acct-count' )?.textContent ),
+		labels: () => links.map( node => node.getAttribute( 'aria-label' ) ),
+		resume: () => {
+			window.dispatchEvent( new window.PageTransitionEvent( 'pageshow', { persisted: true } ) );
+			window.document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+		},
+	};
+}
+
+const settleDraft = () => new Promise( resolve => setTimeout( resolve, 0 ) );
+
+test( 'a same-origin visit after Genie recovers both draft badges once without touching unconsented storage', async () => {
+	const { window, badges, labels, resume } = draftPage( 'https://linker.test/de/' );
+	const calls = [];
+	let storageAccesses = 0;
+	Object.defineProperty( window, 'sessionStorage', { get() { storageAccesses++; throw new Error( 'No consent' ); } } );
+	window.linkerFunctionalConsent = () => false;
+	window.fetch = async ( url, options ) => {
+		calls.push( [ url.pathname, options.credentials, options.cache ] );
+		return { ok: true, json: async () => ( { items_count: 2 } ) };
+	};
+	try {
+		window.eval( source );
+		resume();
+		await settleDraft();
+		resume();
+		assert.deepEqual( calls, [ [ '/store/wp-json/linker/v1/draft-count', 'same-origin', 'no-store' ] ] );
+		assert.deepEqual( badges(), [ '2', '2' ] );
+		assert.deepEqual( labels(), [ 'Lösungsentwurf (2)', 'Lösungsentwurf (2)' ] );
+		assert.equal( storageAccesses, 0 );
+	} finally { window.close(); }
+} );
+
+test( 'an external arrival without a draft signal makes no automatic request', async () => {
+	const { window } = draftPage( 'https://linker.test.example.org/products/' );
+	let calls = 0;
+	window.fetch = async () => { calls++; };
+	try {
+		window.eval( source );
+		window.document.dispatchEvent( new window.Event( 'visibilitychange' ) );
+		await settleDraft();
+		assert.equal( calls, 0 );
+	} finally { window.close(); }
+} );
+
+test( 'an unverified count hides both old numbers without treating the draft as empty or retrying', async () => {
+	for ( const result of [ null, -1, 1.5, '2', undefined ] ) {
+		const { window, badges, labels, resume } = draftPage( 'https://linker.test/', '<span class="tv-b2b-acct-count">3</span>' );
+		window.linkerFunctionalConsent = () => true;
+		window.sessionStorage.setItem( 'linker-draft-active', '1' );
+		let calls = 0;
+		window.fetch = async () => {
+			calls++;
+			return { ok: result !== undefined, status: 503, json: async () => ( { items_count: result } ) };
+		};
+		try {
+			window.eval( source );
+			await settleDraft();
+			resume();
+			assert.deepEqual( badges(), [ undefined, undefined ] );
+			assert.deepEqual( labels(), [ 'Lösungsentwurf', 'Lösungsentwurf' ] );
+			assert.equal( window.sessionStorage.getItem( 'linker-draft-active' ), '1' );
+			assert.equal( calls, 1 );
+		} finally { window.close(); }
+	}
+} );
+
+test( 'a timed out read drops stale badges and ignores a late response', async () => {
+	const { window, badges, resume } = draftPage( 'https://linker.test/', '<span class="tv-b2b-acct-count">4</span>' );
+	const pending = Promise.withResolvers();
+	let expire;
+	let calls = 0;
+	window.setTimeout = ( callback, delay ) => {
+		if ( delay > 0 ) expire = callback;
+	};
+	window.fetch = () => { calls++; return pending.promise; };
+	try {
+		window.eval( source );
+		assert.equal( typeof expire, 'function' );
+		expire();
+		resume();
+		pending.resolve( { ok: true, json: async () => ( { items_count: 7 } ) } );
+		await settleDraft();
+		assert.deepEqual( badges(), [ undefined, undefined ] );
+		assert.equal( calls, 1 );
+	} finally { window.close(); }
+} );
+
+test( 'returning to a previously empty page after adding through Genie checks the restored visit once', async () => {
+	const { window, badges, resume } = draftPage();
+	let calls = 0;
+	window.fetch = async () => { calls++; return { ok: true, json: async () => ( { items_count: 2 } ) }; };
+	try {
+		window.eval( source );
+		assert.equal( calls, 0 );
+		window.dispatchEvent( new window.PageTransitionEvent( 'pagehide', { persisted: true } ) );
+		resume();
+		await settleDraft();
+		resume();
+		assert.deepEqual( badges(), [ '2', '2' ] );
+		assert.equal( calls, 1 );
+	} finally { window.close(); }
+} );
+
+test( 'a removal supersedes pending adds and navigation reads even if their responses arrive last', async () => {
+	const { window, badges, labels, resume } = draftPage( 'https://linker.test/' );
+	const calls = [];
+	window.fetch = () => {
+		const pending = Promise.withResolvers();
+		calls.push( items_count => pending.resolve( { ok: true, json: async () => ( { items_count } ) } ) );
+		return pending.promise;
+	};
+	try {
+		window.eval( source );
+		for ( const event of [ 'wc-blocks_added_to_cart', 'wc-blocks_removed_from_cart' ] ) {
+			window.document.body.dispatchEvent( new window.CustomEvent( event, { bubbles: true } ) );
+		}
+		resume();
+		assert.equal( calls.length, 3 );
+		calls[ 2 ]( 0 );
+		await settleDraft();
+		calls[ 1 ]( 4 );
+		calls[ 0 ]( 2 );
+		await settleDraft();
+		assert.deepEqual( badges(), [ undefined, undefined ] );
+		assert.deepEqual( labels(), [ 'Lösungsentwurf', 'Lösungsentwurf' ] );
+	} finally { window.close(); }
+} );
+
 test( 'a delayed intersection notification uses the current product hero bounds', () => {
 	const dom = new JSDOM( '<header id="tv-header-v2"></header><main id="tv-storefront-pdp"><section class="pdp-layout"><button data-pdp-ask>Ask Genie</button></section></main>', { runScripts: 'outside-only' } );
 	const { window } = dom;
