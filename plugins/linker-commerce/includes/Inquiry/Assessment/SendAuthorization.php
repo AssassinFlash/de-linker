@@ -468,6 +468,8 @@ final class SendAuthorization {
 	}
 
 	/**
+	 * Return the first failed binding, keeping the same checks at dispatch and classification.
+	 *
 	 * @param WC_Order            $order Native inquiry.
 	 * @param array<string,mixed> $state Stored authorization.
 	 */

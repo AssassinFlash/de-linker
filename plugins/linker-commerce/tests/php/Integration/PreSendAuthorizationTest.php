@@ -121,6 +121,10 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 		$state = $this->permissions( $id );
 		self::assertSame( 'normal', $state['status'] );
 		self::assertSame( 1, $state['attempts'] );
+		$registration = Queue::data( $order )['snapshot']['account']['registration'];
+		self::assertSame( 'DE', $registration['billing_country'] );
+		self::assertSame( 'installer', $registration[ CustomerRole::META ] );
+		self::assertArrayNotHasKey( 'user_pass', $registration );
 		self::assertEqualsCanonicalizing( array( 'team', 'receipt' ), array_keys( $state['jobs'] ) );
 		$team = $state['jobs']['team']['id'];
 		add_filter( 'gettext_linker-commerce', $translate, 20, 2 );
@@ -186,6 +190,71 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 		self::assertArrayHasKey( 'team', $after['jobs'] );
 		self::assertSame( $before['source_sha256'], $after['source_sha256'] );
 		self::assertSame( $before['snapshot_sha256'], $after['snapshot_sha256'] );
+	}
+
+	/** A pre-existing stopped record has no reason code and must never be replayed on read or review. */
+	public function test_legacy_invalidated_registration_is_visible_without_replay(): void {
+		$order = $this->registered_contact();
+		$id    = $order->get_id();
+		self::assertTrue(
+			AuthorizationStore::edit(
+				$id,
+				static function ( array &$state ): void {
+					$state['status'] = 'invalidated';
+				}
+			)
+		);
+		$before = $this->permissions( $id );
+		$admin  = new \Linker\Commerce\Inquiry\OrderAdmin();
+		ob_start();
+		$admin->source( 'linker_source', $order );
+		$public = (string) ob_get_clean();
+		self::assertStringNotContainsString( __( 'Notification on hold', 'linker-commerce' ), $public );
+		wp_set_current_user( 1 );
+		ob_start();
+		$admin->source( 'linker_source', $id );
+		$staff = (string) ob_get_clean();
+		self::assertStringContainsString( __( 'Notification on hold', 'linker-commerce' ), $staff );
+		ob_start();
+		\Linker\Commerce\Inquiry\Assessment\NotificationHoldView::render( $order );
+		$detail = (string) ob_get_clean();
+		self::assertStringContainsString( '<code>invalidated</code>', $detail );
+		self::assertStringNotContainsString( 'linker-notification-release-', $detail );
+		SendAuthorization::reviewed( $id, 'withdraw', '' );
+		SendAuthorization::recover( $id );
+		do_action( Queue::PROCESS, $id );
+		self::assertSame( $before, $this->permissions( $id ) );
+	}
+
+	/** Tampering with the frozen registration cannot be excused by a locale change. */
+	public function test_changed_registration_snapshot_stops_before_classification(): void {
+		$order = $this->registered_contact();
+		$data  = Queue::data( $order );
+		$data['snapshot']['account']['registration']['billing_country'] = 'AT';
+		StructuredMeta::update( $order, Queue::META, $data );
+		$order->save_meta_data();
+		do_action( Queue::PROCESS, $order->get_id() );
+		$state = $this->permissions( $order->get_id() );
+		self::assertSame( 'invalidated', $state['status'] );
+		self::assertSame( 'snapshot_changed', $state['invalidation_reason'] );
+		self::assertSame( 0, $state['attempts'] );
+		self::assertSame( array(), $state['jobs'] );
+	}
+
+	/** Disabled Woo notification must not be recorded as a successful team handoff. */
+	public function test_disabled_team_notification_needs_staff_review(): void {
+		$order = $this->registered_contact();
+		$this->provider( 'normal' );
+		add_filter( 'woocommerce_email_enabled_linker_new_inquiry', '__return_false' );
+		try {
+			do_action( Queue::PROCESS, $order->get_id() );
+		} finally {
+			remove_filter( 'woocommerce_email_enabled_linker_new_inquiry', '__return_false' );
+		}
+		$state = $this->permissions( $order->get_id() );
+		self::assertSame( 'invalidated', $state['status'] );
+		self::assertSame( 'team_notification_disabled', $state['invalidation_reason'] );
+		self::assertArrayNotHasKey( 'team', $state['jobs'] );
 	}
 
 	/** Woo email copies and attachments cannot receive the customer's personal receipt link. */
