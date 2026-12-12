@@ -24,22 +24,31 @@ function fields(window) {
 	return Object.fromEntries(new window.FormData(window.document.querySelector('form')));
 }
 
-test('unanswered and denied landings keep only safe fields in one tab', () => {
+test('unanswered and denied landings keep only safe fields in the active form', () => {
 	for (const status of ['', 'consent:no,analytics:yes', 'analytics:yes,analytics:no']) {
 		const w = visit('/eu-grid-compliance/?token=topsecret&utm_source=chatgpt', 'https://chatgpt.com/c/private?q=hidden', status ? {'cookieyes-consent':status} : {});
 		assert.equal(w.localStorage.length, 0);
 		assert.equal(w.localStorage.getItem('lk_lt'), null);
 		assert.doesNotMatch(w.document.cookie, /(?:lk_ft|sbjs_)/);
 		assert.equal(w.wc_order_attribution.params.allowTracking, false);
-		const saved = w.sessionStorage.getItem('lk_tt');
-		assert.doesNotMatch(saved, /private|topsecret|hidden|\/c\/|[?@]/);
-		const c = visit('/contact/', 'https://de-linker.com/about/', {}, {}, {lk_tt:saved});
-		assert.equal(fields(c).linker_attr_first_source, 'chatgpt');
-		assert.equal(fields(c).linker_attr_first_referrer, 'https://chatgpt.com/');
-		assert.equal(fields(c).linker_attr_first_landing_url, '/eu-grid-compliance/');
-		assert.equal(fields(c).linker_attr_first_ts, '');
-		w.close(); c.close();
+		assert.equal(w.sessionStorage.length, 0);
+		assert.doesNotMatch(JSON.stringify(fields(w)), /private|topsecret|hidden|\/c\/|[?@]/);
+		assert.equal(fields(w).linker_attr_first_source, 'chatgpt');
+		assert.equal(fields(w).linker_attr_first_referrer, 'https://chatgpt.com/');
+		assert.equal(fields(w).linker_attr_first_landing_url, '/eu-grid-compliance/');
+		assert.equal(fields(w).linker_attr_first_ts, '');
+		w.close();
 	}
+});
+
+test('unanswered visits ignore a previous tab touch and withdrawal removes it', () => {
+	const old = { s:'bing', r:'', u:'', l:'/old/' };
+	const w = visit('/contact/', '', {}, {}, {lk_tt: JSON.stringify({first:old,last:old})});
+	assert.equal(fields(w).linker_attr_first_source, 'direct');
+	w.document.cookie = 'cookieyes-consent=action:yes,analytics:no; Path=/; Secure';
+	w.linkerAttribution.onConsentChange();
+	assert.equal(w.sessionStorage.length, 0);
+	w.close();
 });
 
 test('statistics preserves the first visit across days, recovers a missing cookie and clears on withdrawal', () => {
@@ -59,6 +68,7 @@ test('statistics preserves the first visit across days, recovers a missing cooki
 	c.document.cookie = 'cookieyes-consent=consent:yes,action:yes,analytics:no; Path=/; Secure';
 	c.linkerAttribution.onConsentChange(false);
 	assert.equal(c.localStorage.length, 0);
+	assert.equal(c.sessionStorage.length, 0);
 	assert.equal(c.localStorage.getItem('lk_ft'), null);
 	assert.equal(c.localStorage.getItem('lk_lt'), null);
 	assert.doesNotMatch(c.document.cookie, /lk_ft=/);

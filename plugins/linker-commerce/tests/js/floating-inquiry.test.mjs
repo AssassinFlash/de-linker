@@ -22,7 +22,10 @@ function page( phone = false, seen = false ) {
 	window.setTimeout = ( callback ) => { dwell = callback; return 1; };
 	Object.defineProperty( document.documentElement, 'scrollHeight', { value: 2000 } );
 	window.innerHeight = 1000;
-	if ( seen ) window.sessionStorage.setItem( key, '1' );
+	if ( seen ) {
+		window.linkerFunctionalConsent = () => true;
+		window.sessionStorage.setItem( key, '1' );
+	}
 	window.eval( client );
 	document.dispatchEvent( new window.Event( 'DOMContentLoaded' ) );
 	return {
@@ -51,7 +54,7 @@ test( 'the scroll trigger needs both 55% depth and 12 seconds and yields to an a
 		p.document.activeElement.blur();
 		p.scroll( 0.55 );
 		assert.equal( p.advisor.hidden, false );
-		assert.equal( p.window.sessionStorage.getItem( key ), '1' );
+		assert.equal( p.window.sessionStorage.length, 0 );
 		p.advisor.querySelector( 'button' ).click();
 		p.exit();
 		assert.equal( p.advisor.hidden, true );
@@ -77,13 +80,13 @@ test( 'top exit respects six seconds, an open dialog, mobile and an already enga
 	}
 } );
 
-test( 'an earlier quote click suppresses the prompt on the same page and subsequent visits', () => {
+test( 'an earlier quote click suppresses the prompt on the same page without writing a marker', () => {
 	const p = page();
 	try {
 		p.document.querySelector( '[data-linker-direct-inquiry]' ).click();
 		p.at( 13000 );
 		p.scroll( 0.8 );
-		assert.equal( p.window.sessionStorage.getItem( key ), '1' );
+		assert.equal( p.window.sessionStorage.length, 0 );
 		assert.equal( p.advisor.hidden, true );
 	} finally { p.window.close(); }
 } );

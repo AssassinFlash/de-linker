@@ -289,7 +289,8 @@
 	}
 	let preview = null;
 	function showPendingQuestion( message ) {
-		if ( ! message || ready || preview ) {
+		const report = pendingOpener?.hasAttribute?.( 'data-linker-genie-planning' );
+		if ( ( ! message && ! report ) || ready || preview ) {
 			return;
 		}
 		const panel = document.querySelector( '[data-linker-genie-mount]' );
@@ -307,7 +308,9 @@
 		const status = document.createElement( 'p' );
 		status.setAttribute( 'role', 'status' );
 		status.textContent = payload.waiting;
-		preview.append( title, bubble, status );
+		preview.append( title );
+		if ( message ) preview.append( bubble );
+		preview.append( status );
 		panel.appendChild( preview );
 		shell( true );
 	}
@@ -370,6 +373,10 @@
 				: config.ownerDocument.activeElement;
 		if ( detail && detail.entry && typeof detail.entry.id === 'string' ) {
 			pendingEntries[ detail.entry.id ] = detail.entry;
+			open( '' );
+			return;
+		}
+		if ( detail?.planning && pendingOpener?.hasAttribute?.( 'data-linker-genie-planning' ) ) {
 			open( '' );
 			return;
 		}
@@ -540,6 +547,16 @@
 			// opener (the bubble, a retry) has no payload and must not ask.
 			if ( ! failure || ! failure.contains( trigger ) ) {
 				pendingOpener = trigger;
+			}
+			if ( trigger.hasAttribute( 'data-linker-genie-planning' ) ) {
+				// Keep the original report opener through cold boot. The planner
+				// resolves the selected run against its own project and revision.
+				window.dispatchEvent(
+					new CustomEvent( 'linker-genie-ask', {
+						detail: { opener: trigger, planning: true, locale: document.documentElement.lang },
+					} )
+				);
+				return;
 			}
 			open( trigger.getAttribute( 'data-ask-message' ) || '' );
 		},

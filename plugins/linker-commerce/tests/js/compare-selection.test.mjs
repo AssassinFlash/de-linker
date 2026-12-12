@@ -9,7 +9,7 @@ const script=readFileSync(new URL('../../assets/compare-selection.js',import.met
 const familyScript=readFileSync(new URL('../../assets/product-family.js',import.meta.url),'utf8');
 const map={101:101,201:101,102:102,202:102,103:103,203:103,104:104,204:104,105:105,205:105};
 
-function fixture(ids,{language='en',page=null,family=false}={}){
+function fixture(ids,{language='en',page=null,family=false,allowed=true}={}){
  const label=language==='de'?'Vergleichen':'Compare';
  const rows=[{id:201,compareId:101,name:'Modell A',compareLabel:'Vergleichen: Modell A'},{id:202,addToCartUrl:'/de/loesungsentwurf/?add-to-cart=202',compareId:102,name:'Modell B',quoteTitle:'Modell B',sku:'B-2',url:'/de/produkt/b/',image:'/b.webp',quoteUrl:'/de/kontakt/?product_id=202',whatsappUrl:'https://wa.me/8613312892178?text=Modell%20B%20B-2',compareLabel:'Vergleichen: Modell B'}];
  const markup=family?`<article data-linker-family-card data-compare-identities='${JSON.stringify(map)}'>
@@ -23,13 +23,30 @@ function fixture(ids,{language='en',page=null,family=false}={}){
   `<section data-compare-identities='${JSON.stringify(map)}'>${[101,102,103,104,105].map(id=>`<button data-compare-product="${id}" aria-pressed="false">${label}</button>`).join('')}</section>`;
  const dom=new JSDOM(`${markup}<a data-compare-chip data-compare-page="/${language}/compare/" data-compare-max="4" hidden><span data-compare-count></span></a>${page===null?'':`<div id="linker-compare" data-compare-ids="${page}"></div>`}`,{url:'https://linker.test/',runScripts:'outside-only'});
  const {window}=dom;
- window.sessionStorage.setItem('linkerCompareIds',JSON.stringify(ids));
+ window.linkerFunctionalConsent=()=>allowed;
+ if(ids.length) window.sessionStorage.setItem('linkerCompareIds',JSON.stringify(ids));
  window.eval(script);
  if(family)window.eval(familyScript);
  return window;
 }
 const stored=win=>JSON.parse(win.sessionStorage.getItem('linkerCompareIds'));
 const control=(win,id)=>win.document.querySelector(`[data-compare-product="${id}"]`);
+
+test('no empty tab key and no pre-consent writes even after selection and repaint',()=>{
+ const win=fixture([],{allowed:false});
+ assert.equal(win.sessionStorage.length,0);
+ control(win,101).click();
+ win.linkerComparePaint();
+ control(win,102).click();
+ assert.equal(win.document.querySelector('[data-compare-chip]').getAttribute('href'),'/en/compare/?ids=101,102');
+ assert.equal(win.sessionStorage.length,0);
+ const cleared=fixture([]);
+ assert.equal(cleared.sessionStorage.length,0);
+ control(cleared,101).click();
+ assert.deepEqual(stored(cleared),['101']);
+ control(cleared,101).click();
+ assert.equal(cleared.sessionStorage.length,0);
+});
 
 test('a list language change keeps the same selected physical products',()=>{
  const en=fixture([]);control(en,101).click();control(en,102).click();
@@ -45,7 +62,7 @@ test('a list language change keeps the same selected physical products',()=>{
 
 test('legacy locale aliases deduplicate before the four-product limit and toggle once',()=>{
  const win=fixture(['201','101','202','203','204']);
- assert.deepEqual(stored(win),['101','102','103','104']);
+ assert.equal(win.document.querySelector('[data-compare-chip]').getAttribute('href'),'/en/compare/?ids=101,102,103,104');
  assert.equal(control(win,105).disabled,true);
  assert.equal(win.document.querySelector('[data-compare-count]').textContent,'4/4');
  control(win,101).click();
@@ -74,7 +91,7 @@ test('choosing a family model immediately repaints its selection and localized a
  assert.equal(win.document.activeElement,current);
  assert.equal(win.document.querySelector('.sf-card-pills-drawer .sf-card-pill').dataset.linkerSelectProduct,'201');
  selected.click();
- assert.deepEqual(stored(win),[]);
+ assert.equal(stored(win),null);
 });
 
 test('the family draft action follows the selected article and disappears for an unavailable model',()=>{

@@ -45,19 +45,14 @@
 		}
 
 		const key = 'lk_proactive_inquiry_seen';
-		let storage;
-		try {
-			storage = window.sessionStorage;
-			if ( storage.getItem( key ) === '1' ) return;
-		} catch {
-			// Without session storage the desktop prompt cannot be limited to one appearance.
-			return;
-		}
-
 		let seen = false;
+		try {
+			seen = window.linkerFunctionalConsent?.() && window.sessionStorage.getItem( key ) === '1';
+		} catch { /* Keep the page-local limit. */ }
 		function markSeen() {
 			seen = true;
-			storage.setItem( key, '1' );
+			if ( ! window.linkerFunctionalConsent?.() ) return;
+			try { window.sessionStorage.setItem( key, '1' ); } catch { /* Page-local only. */ }
 		}
 		document.addEventListener( 'click', ( event ) => {
 			if ( event.target.closest( '[data-inq-advisor-close], [data-linker-direct-inquiry], .linker-whatsapp, .tv-header-whatsapp, [data-inq-wa-launch]' ) ) {

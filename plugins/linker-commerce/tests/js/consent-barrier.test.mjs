@@ -565,3 +565,22 @@ test('solution dwell checks visibility and consent at 90 seconds and cancels on 
 		window.close();
 	}
 });
+
+test('functional storage requires an explicit choice for that category', () => {
+	const w = page('');
+	for (const [choice, allowed] of [
+		['', false], ['action:yes,consent:no,functional:yes', false],
+		['functional:yes', false], ['action:yes,analytics:yes', true],
+		['action:yes,consent:no,analytics:yes', false],
+		['action:yes,functional:no', false],
+	]) {
+		w.document.cookie = 'cookieyes-consent=' + choice + '; path=/';
+		assert.equal(w.linkerFunctionalConsent(), allowed);
+	}
+	w.document.body.innerHTML = '<input id="ckySwitchfunctional">';
+	w.document.cookie = 'cookieyes-consent=action:yes,analytics:yes,functional:no; path=/';
+	assert.equal(w.linkerFunctionalConsent(),false);
+	w.document.cookie = 'cookieyes-consent=action:yes,analytics:no,functional:yes; path=/';
+	assert.equal(w.linkerFunctionalConsent(),true);
+	w.close();
+});

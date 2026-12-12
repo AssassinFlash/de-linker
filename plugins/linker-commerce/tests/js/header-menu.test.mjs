@@ -281,6 +281,7 @@ test( 'cached headers show the native draft total on both links, and a clean vis
 	window.document.body.dispatchEvent( new window.CustomEvent( 'wc-blocks_added_to_cart', { bubbles: true } ) );
 	await new Promise( resolve => setTimeout( resolve, 0 ) );
 	assert.deepEqual( badges(), [ '5', '5' ] );
+	assert.equal( window.sessionStorage.length, 0 );
 	count = 0;
 	window.document.cookie = 'woocommerce_items_in_cart=; path=/; max-age=0';
 	window.dispatchEvent( new window.PageTransitionEvent( 'pageshow', { persisted: true } ) );
@@ -292,6 +293,7 @@ test( 'cached headers show the native draft total on both links, and a clean vis
 test( 'a Genie-only guest carries the draft into a fresh cached header, then clears the signal when Woo is empty', async () => {
 	const dom = new JSDOM( '<header id="tv-header-v2"></header>', { url: 'https://linker.test/', runScripts: 'outside-only' } );
 	const { window } = dom;
+	window.linkerFunctionalConsent = () => true;
 	let count = 1;
 	let calls = 0;
 	window.fetch = async () => { calls++; return { ok: true, json: async () => ( { items_count: count } ) }; };

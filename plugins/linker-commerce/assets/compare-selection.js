@@ -1,11 +1,9 @@
 /**
  * The comparison selection of this browser tab.
  *
- * One rule, one place: the tab's sessionStorage holds an ordered list of
- * product IDs and nothing else, and the comparison page's own address is the
- * server-normalized source of truth — opening the page writes its list back
- * into the tab. Everything the script changes is state, never design: a
- * product's compare control gets `data-compare-selected` and `aria-pressed`,
+ * Without a functional choice the selection stays on this page. The
+ * comparison address carries the normalized IDs to the next page.
+ * With consent a tab may keep the selection. The product control gets `data-compare-selected` and `aria-pressed`,
  * the chip gets its visibility, its address, its count and its position below
  * the current header
  * (docs/specs/19-tool-pages.md). The words and the look of both belong to the
@@ -136,19 +134,23 @@
 		return out.slice(0, max());
 	}
 
-	function read() {
+	var selection = [];
+	function restore() {
+		if (!window.linkerFunctionalConsent?.()) return;
 		try {
-			return clean(JSON.parse(window.sessionStorage.getItem(storageKey) || '[]'));
-		} catch (error) {
-			return [];
+			selection = clean(JSON.parse(window.sessionStorage.getItem(storageKey) || '[]'));
+		} catch {
+			// A denied storage API does not prevent an in-page comparison.
 		}
 	}
-
 	function write(ids) {
+		selection = clean(ids);
+		if (!window.linkerFunctionalConsent?.()) return;
 		try {
-			window.sessionStorage.setItem(storageKey, JSON.stringify(clean(ids)));
-		} catch (error) {
-			// A tab that refuses storage keeps no selection; the page still works.
+			if (selection.length) window.sessionStorage.setItem(storageKey, JSON.stringify(selection));
+			else window.sessionStorage.removeItem(storageKey);
+		} catch {
+			// The chip still carries the selected IDs.
 		}
 	}
 
@@ -162,8 +164,7 @@
 
 	function paint() {
 		aliases = identities();
-		var ids = read();
-		write(ids);
+		var ids = clean(selection);
 		var limit = max();
 		var full = ids.length >= limit;
 		var selected = {};
@@ -208,7 +209,7 @@
 		if (!/^[1-9][0-9]*$/.test(id)) {
 			return;
 		}
-		var ids = read();
+		var ids = clean(selection);
 		var at = ids.indexOf(id);
 		if (at >= 0) {
 			ids.splice(at, 1);
@@ -249,6 +250,7 @@
 
 	window.addEventListener('pageshow', function (event) {
 		if (event.persisted) {
+			restore();
 			syncFromPage();
 			paint();
 		}
@@ -256,6 +258,7 @@
 
 	window.linkerComparePaint = paint;
 	aliases = identities();
+	restore();
 	syncFromPage();
 	paint();
 

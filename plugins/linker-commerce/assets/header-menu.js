@@ -8,10 +8,12 @@
 		let read;
 		const draftMarker = 'linker-draft-active';
 		function draftActive() {
+			if ( ! window.linkerFunctionalConsent?.() ) return false;
 			try { return window.sessionStorage.getItem( draftMarker ) === '1'; }
 			catch { return false; } // Browser storage can be disabled for this visit.
 		}
 		function rememberDraft( active ) {
+			if ( ! window.linkerFunctionalConsent?.() ) return;
 			try {
 				if ( active ) window.sessionStorage.setItem( draftMarker, '1' );
 				else window.sessionStorage.removeItem( draftMarker );

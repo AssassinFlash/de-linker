@@ -215,6 +215,15 @@
 		const flags = cookieValue('cookieyes-consent').split(',');
 		return flags.includes(category + ':yes') && !flags.includes(category + ':no') && !flags.includes('consent:no');
 	}
+	window.linkerFunctionalConsent = function () {
+		// The site's CMP lists statistics but can hide the separate functional category.
+		try {
+			const category = document.querySelector('#ckySwitchfunctional') ? 'functional' : 'analytics';
+			return cookieAllowsCategory('action') && cookieAllowsCategory(category);
+		} catch {
+			return false;
+		}
+	};
 	function cookieAllowsAnalytics() {
 		return cookieAllowsCategory('analytics');
 	}
@@ -489,6 +498,18 @@
 	document.addEventListener('DOMContentLoaded', renewSourceConsent);
 	document.addEventListener('cookieyes_consent_update', function (event) {
 		const accepted = event.detail?.accepted;
+		if (!window.linkerFunctionalConsent()) {
+			try {
+				for (const key of ['linkerCompareIds', 'linker-draft-active', 'lk_proactive_inquiry_seen',
+					'linker-comparison-draft', 'linker-roof-imagery-choice', 'linker-preliminary-inquiry']) {
+					if (sessionStorage.getItem(key) !== null) sessionStorage.removeItem(key);
+				}
+				for (let i = sessionStorage.length - 1; i >= 0; i--) {
+					const key = sessionStorage.key(i);
+					if (key?.startsWith('linker-preliminary-inquiry-pending:')) sessionStorage.removeItem(key);
+				}
+			} catch { /* An inaccessible store cannot be used. */ }
+		}
 		const flags = cookieValue('cookieyes-consent').split(',');
 		const version = window.linkerAttributionConfig?.version;
 		if (version && flags.includes('action:yes')) {

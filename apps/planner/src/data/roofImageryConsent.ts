@@ -1,3 +1,4 @@
+import { tabStorage } from "./tabStorage.ts";
 import { imagerySourceKey, type PlaceImagery } from "../domain/place.ts";
 
 const storageKey = "linker-roof-imagery-choice";
@@ -7,7 +8,7 @@ export function allowRoofImagery(
 	source: PlaceImagery,
 ): void {
 	try {
-		window.sessionStorage.setItem(
+		tabStorage().setItem(
 			storageKey,
 			JSON.stringify([projectId, imagerySourceKey(source)]),
 		);
@@ -18,7 +19,7 @@ export function allowRoofImagery(
 
 export function clearRoofImageryConsent(): void {
 	try {
-		window.sessionStorage.removeItem(storageKey);
+		tabStorage().removeItem(storageKey);
 	} catch {
 		// No stored permission is available in this browser.
 	}
@@ -29,8 +30,8 @@ export function takeRoofImageryConsent(
 	source: PlaceImagery,
 ): boolean {
 	try {
-		const choice = window.sessionStorage.getItem(storageKey);
-		window.sessionStorage.removeItem(storageKey);
+		const choice = tabStorage().getItem(storageKey);
+		tabStorage().removeItem(storageKey);
 		return choice === JSON.stringify([projectId, imagerySourceKey(source)]);
 	} catch {
 		return false;
