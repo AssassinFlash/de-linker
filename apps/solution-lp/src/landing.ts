@@ -10,6 +10,13 @@ type LandingConfig = {
 declare global {
 	interface Window {
 		linkerSolutionLpConfig: LandingConfig;
+		linkerTurnstile?: {
+			mount: (
+				node: HTMLElement,
+				action: "lp_inquiry",
+				onToken: (token: string, state?: "retrying") => void,
+			) => () => void;
+		};
 		linkerTrack?: (event: string, fields: Record<string, string>) => void;
 		revisitCkyConsent?: () => void;
 	}
@@ -118,13 +125,56 @@ export interface InquiryFields {
 	attachment?: File;
 }
 
-export async function submitInquiry({
-	attachment,
-	country,
-	gdpr,
-	...fields
-}: InquiryFields): Promise<string> {
+// React detaches the slot when a visitor closes a drawer or switches forms.
+export function verificationSlot(slot: HTMLDivElement | null) {
+	if (slot)
+		return () => {
+			slot.dispatchEvent(new Event("cancel"));
+		};
+}
+
+function verificationError() {
+	return new Error(
+		config.lang === "de"
+			? "Die Überprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut oder schreiben Sie an sales@de-linker.com."
+			: "Verification failed. Please try again or email sales@de-linker.com.",
+	);
+}
+
+async function verify(form: HTMLFormElement): Promise<string> {
+	const slot = form.querySelector<HTMLElement>("[data-lp-verification]");
+	const widget = window.linkerTurnstile;
+	if (!widget || !slot) throw verificationError();
+	const controller = new AbortController();
+	const { signal } = controller;
+	let dispose: (() => void) | undefined;
+	const timer = setTimeout(() => controller.abort(), 60000);
+	try {
+		return await new Promise<string>((resolve, reject) => {
+			const cancel = () => controller.abort();
+			signal.addEventListener("abort", () => reject(verificationError()));
+			slot.addEventListener("cancel", cancel, { signal });
+			form.addEventListener("input", cancel, { signal });
+			form.addEventListener("change", cancel, { signal });
+			dispose = widget.mount(slot, "lp_inquiry", (token, state) => {
+				if (token) resolve(token);
+				else if (state !== "retrying") cancel();
+			});
+			slot.scrollIntoView?.({ block: "nearest" });
+		});
+	} finally {
+		clearTimeout(timer);
+		controller.abort();
+		dispose?.();
+	}
+}
+
+export async function submitInquiry(
+	{ attachment, country, gdpr, ...fields }: InquiryFields,
+	form: HTMLFormElement,
+): Promise<string> {
 	const body = new FormData();
+	body.set("cf-turnstile-response", await verify(form));
 	const values = {
 		...fields,
 		...attribution,
@@ -148,6 +198,15 @@ export async function submitInquiry({
 			body,
 		});
 		result = await response.json();
+		if (
+			result?.code === "linker_admission_proof" ||
+			result?.code === "linker_admission_configuration"
+		) {
+			throw verificationError();
+		}
+		if (config.lang === "de" && result?.code === "rate_limit") {
+			throw new Error("Bitte versuchen Sie es später erneut.");
+		}
 		if (
 			response.status !== 200 ||
 			result?.ok !== true ||

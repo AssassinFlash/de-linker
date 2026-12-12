@@ -565,3 +565,40 @@ test('solution dwell checks visibility and consent at 90 seconds and cancels on 
 		window.close();
 	}
 });
+
+test('functional storage requires an explicit choice for that category', () => {
+	const w = page('');
+	for (const [choice, allowed] of [
+		['', false], ['action:yes,consent:no,functional:yes', false],
+		['functional:yes', false], ['action:yes,analytics:yes', true],
+		['action:yes,consent:no,analytics:yes', false],
+		['action:yes,functional:no', false],
+		['action:yes,analytics:yes,functional:no', false],
+	]) {
+		w.document.cookie = 'cookieyes-consent=' + choice + '; path=/';
+		assert.equal(w.linkerFunctionalConsent(), allowed);
+	}
+	w.document.body.innerHTML = '<div id="ckyPreferenceCenter"><input id="ckySwitchanalytics"></div>';
+	assert.equal(w.linkerFunctionalConsent(), true);
+	w.document.body.innerHTML = '<input id="ckySwitchfunctional">';
+	w.document.cookie = 'cookieyes-consent=action:yes,analytics:yes,functional:no; path=/';
+	assert.equal(w.linkerFunctionalConsent(),false);
+	w.document.cookie = 'cookieyes-consent=action:yes,analytics:no,functional:yes; path=/';
+	assert.equal(w.linkerFunctionalConsent(),true);
+	w.close();
+});
+
+test('withdrawing browser storage removes site drafts without touching unrelated data', () => {
+	const w = page('');
+	w.sessionStorage.setItem('linker-inquiry-edit', 'details');
+	w.sessionStorage.setItem('linker.contact.language.v1', 'message');
+	w.sessionStorage.setItem('linker-genie-entry-tab', 'tab');
+	w.sessionStorage.setItem('linker-genie-turn-failure:v2:attempt', 'turn');
+	w.sessionStorage.setItem('unrelated', 'keep');
+	w.localStorage.setItem('linker-genie-peek-visit', 'status');
+	w.document.cookie = 'cookieyes-consent=action:yes,consent:no,analytics:no; path=/';
+	w.document.dispatchEvent(new w.Event('cookieyes_consent_update'));
+	assert.deepEqual(Object.keys(w.sessionStorage), ['unrelated']);
+	assert.equal(w.localStorage.getItem('linker-genie-peek-visit'), null);
+	w.close();
+});

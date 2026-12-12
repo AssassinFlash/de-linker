@@ -56,7 +56,7 @@ $brand_panel = static function ( string $title, string $subtitle, array $points 
 			<?php
 			$brand_panel(
 				__( 'Your partner account', 'linker-commerce' ),
-				__( 'The workspace for installers, EPCs and distributors.', 'linker-commerce' ),
+				__( 'The workspace for installers, system integrators and plant operators.', 'linker-commerce' ),
 				array(
 					__( 'Net prices after account approval', 'linker-commerce' ),
 					__( 'Every inquiry and document in one place', 'linker-commerce' ),

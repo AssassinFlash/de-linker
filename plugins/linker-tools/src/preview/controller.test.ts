@@ -62,6 +62,7 @@ function scrollHeroTo( bottom: number ) {
 }
 
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	vi.useFakeTimers();
 	vi.setSystemTime( new Date( '2026-10-18T10:00:00Z' ) );
 	window.localStorage.clear();
@@ -330,3 +331,30 @@ describe( 'storage', () => {
 		expect( card().hidden ).toBe( true );
 	} );
 } );
+
+test.each( [ 'unanswered', 'declined', 'unavailable' ] )(
+	'preview and dismissal stay in memory when consent is %s',
+	( choice ) => {
+		delete window.linkerFunctionalConsent;
+		if ( choice === 'declined' ) {
+			window.linkerFunctionalConsent = () => false;
+		} else if ( choice === 'unavailable' ) {
+			window.linkerFunctionalConsent = () => {
+				throw new Error( 'blocked' );
+			};
+		}
+		const write = vi.spyOn( Storage.prototype, 'setItem' );
+		start();
+		scrollHeroTo( 0 );
+		vi.advanceTimersByTime( DWELL_MS );
+		expect( card().hidden ).toBe( false );
+		card()
+			.querySelector< HTMLButtonElement >(
+				'[data-linker-genie-peek-close]'
+			)!
+			.click();
+		expect( card().hidden ).toBe( true );
+		expect( write ).not.toHaveBeenCalled();
+		expect( localStorage.length ).toBe( 0 );
+	}
+);

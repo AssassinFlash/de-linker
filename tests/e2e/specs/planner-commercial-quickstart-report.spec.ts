@@ -87,4 +87,37 @@ test('a commercial quick start downloads its planning report PDF', async ({
 	expect(file.suggestedFilename()).toMatch(
 		/^linker-planning-[a-f0-9]{32}-r\d+-en\.pdf$/
 	);
+
+	// The selected project and report travel through the real loader even on a cold open.
+	await page.evaluate(() => {
+		window.addEventListener('linker-genie-planning-context', (event) => {
+			const detail = (event as CustomEvent).detail;
+			if (detail?.page?.planning_run_ids?.length) {
+				document.documentElement.dataset.observedRun =
+					detail.page.planning_run_ids[0];
+				document.documentElement.dataset.observedProject =
+					detail.page.planning_project_id;
+			}
+		});
+	});
+	const ask = page.locator('#sc-review [data-linker-genie-planning]').first();
+	const run = await ask.getAttribute('data-linker-genie-planning');
+	expect(run).toMatch(/^[a-f0-9]{32}$/);
+	await ask.click();
+	await expect(
+		page
+			.locator('[data-linker-genie-mount] .linker-genie-app__input')
+			.first()
+	).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute(
+		'data-observed-run',
+		run!
+	);
+	await expect(page.locator('html')).toHaveAttribute(
+		'data-observed-project',
+		new URL(page.url()).searchParams.get('project')!
+	);
+	expect(
+		await page.evaluate(() => [localStorage.length, sessionStorage.length])
+	).toEqual([0, 0]);
 });

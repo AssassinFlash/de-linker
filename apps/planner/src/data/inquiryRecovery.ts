@@ -1,3 +1,4 @@
+import { tabStorage } from "./tabStorage.ts";
 import type { Project } from "./protocol.ts";
 
 const pendingPrefix = "linker-preliminary-inquiry-pending:";
@@ -90,7 +91,7 @@ export function rememberInquiry(
 		fields: Object.fromEntries(payload),
 	};
 	try {
-		window.sessionStorage.setItem(key(scope, project), JSON.stringify(attempt));
+		tabStorage().setItem(key(scope, project), JSON.stringify(attempt));
 		return { saved: true, attempt };
 	} catch {
 		return { saved: false, attempt };
@@ -98,9 +99,7 @@ export function rememberInquiry(
 }
 
 function readPending(storageKey: string): PendingInquiry | null {
-	const record = JSON.parse(
-		window.sessionStorage.getItem(storageKey) ?? "null",
-	);
+	const record = JSON.parse(tabStorage().getItem(storageKey) ?? "null");
 	return record &&
 		typeof record.requestId === "string" &&
 		uuid4.test(record.requestId) &&
@@ -116,8 +115,8 @@ export function pendingInquiryRevision(
 	const prefix = pendingPrefix + scope + ":" + projectId + ":";
 	let oldest: { revision: number; expiresAt: number } | null = null;
 	try {
-		for (let i = 0; i < window.sessionStorage.length; i++) {
-			const name = window.sessionStorage.key(i);
+		for (let i = 0; i < tabStorage().length; i++) {
+			const name = tabStorage().key(i);
 			if (!name?.startsWith(prefix)) continue;
 			const revision = Number(name.slice(prefix.length));
 			if (!Number.isSafeInteger(revision) || revision < 1) continue;
@@ -144,7 +143,7 @@ export function pendingInquiry(
 		if (Date.now() >= expiresAt) {
 			const expired = { requestId, expiresAt };
 			try {
-				window.sessionStorage.setItem(storageKey, JSON.stringify(expired));
+				tabStorage().setItem(storageKey, JSON.stringify(expired));
 			} catch {
 				// Expired values are not used even if this tab cannot write the marker.
 			}
@@ -165,7 +164,7 @@ export function pendingInquiry(
 /** Once Woo has definitely refused an attempt, its revised form can send anew. */
 export function forgetInquiry(scope: string, project: ProjectVersion): void {
 	try {
-		window.sessionStorage.removeItem(key(scope, project));
+		tabStorage().removeItem(key(scope, project));
 	} catch {
 		// Storage may be unavailable; the native retry still holds this tab's fields.
 	}

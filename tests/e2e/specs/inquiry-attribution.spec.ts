@@ -18,7 +18,7 @@ test.beforeAll(() => {
 test.afterAll(() => restore?.());
 
 for (const door of ['contact', 'draft'] as const) {
-	test(`${door} keeps the landing source and the optional answer through native intake`, async ({
+	test(`${door} respects the source consent choice and the optional answer at native intake`, async ({
 		page,
 		context,
 	}) => {
@@ -77,12 +77,19 @@ for (const door of ['contact', 'draft'] as const) {
 					? 'form.linker-contact-form'
 					: 'form.linker-inquiry-form'
 			);
+			const expectedSource = consented ? source : 'direct';
+			const expectedPath = consented ? landing : '/contact/';
+			if (!consented) {
+				expect(
+					await page.evaluate(() => sessionStorage.getItem('lk_tt'))
+				).toBeNull();
+			}
 			await expect(
 				form.locator('[name=linker_attr_first_source]')
-			).toHaveValue(source);
+			).toHaveValue(expectedSource);
 			await expect(
 				form.locator('[name=linker_attr_first_landing_url]')
-			).toHaveValue(landing);
+			).toHaveValue(expectedPath);
 			const cookies = (await context.cookies()).map((c) => c.name);
 			expect(cookies.includes('lk_ft')).toBe(consented);
 			expect(cookies.includes('lk_attr_consent')).toBe(consented);
@@ -135,16 +142,16 @@ for (const door of ['contact', 'draft'] as const) {
 				])
 			);
 			expect(fields).toEqual({
-				_linker_first_source: source,
-				_linker_first_landing_url: landing,
-				_linker_first_utm_source: source,
+				_linker_first_source: expectedSource,
+				_linker_first_landing_url: expectedPath,
+				_linker_first_utm_source: consented ? source : '',
 				_linker_first_referrer: '',
 				_linker_first_ts: consented
 					? expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/)
 					: '',
-				_linker_last_source: source,
-				_linker_last_landing_url: landing,
-				_linker_last_utm_source: source,
+				_linker_last_source: expectedSource,
+				_linker_last_landing_url: expectedPath,
+				_linker_last_utm_source: consented ? source : '',
 				_linker_last_referrer: '',
 				_linker_heard_from: contact
 					? 'AI Search (ChatGPT / Perplexity / Copilot / Claude)'

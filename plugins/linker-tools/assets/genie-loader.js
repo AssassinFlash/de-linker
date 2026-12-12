@@ -8,6 +8,56 @@
 		config.textContent ||
 			config.getAttribute( 'data-linker-genie-boot-payload' )
 	);
+	// The resting launcher must yield to form controls and matrix rows before
+	// the lazy app starts. Keep its box measurable while it is hidden.
+	const launcher = document.querySelector(
+		'.linker-genie > .linker-genie-open'
+	);
+	const region = document.querySelector(
+		'#tv-storefront-cart, .woocommerce-account .woocommerce, #customer_login, #linker-compatibility-matrix, .linker-inquiry-form, [data-linker-contact-shell]'
+	);
+	if ( launcher && region ) {
+		const dock = launcher.parentElement;
+		const targets =
+			region.id === 'linker-compatibility-matrix'
+				? '.lk-matrix-kpis, .lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
+				: 'button, input, textarea, select, a[href], [role="button"]';
+		let frame;
+		function update() {
+			frame = undefined;
+			const box = launcher.getBoundingClientRect();
+			const covered =
+				box.width > 0 &&
+				Array.from( region.querySelectorAll( targets ) ).some(
+					( element ) => {
+						const rect = element.getBoundingClientRect();
+						return (
+							rect.right > box.left &&
+							rect.left < box.right &&
+							rect.bottom > box.top &&
+							rect.top < box.bottom
+						);
+					}
+				);
+			dock.toggleAttribute( 'data-genie-overlap', covered );
+		}
+		function schedule() {
+			if ( frame === undefined ) {
+				frame = requestAnimationFrame( update );
+			}
+		}
+		window.addEventListener( 'scroll', schedule, {
+			passive: true,
+			capture: true,
+		} );
+		window.addEventListener( 'resize', schedule );
+		if ( window.ResizeObserver ) {
+			const sizes = new window.ResizeObserver( schedule );
+			sizes.observe( launcher );
+			sizes.observe( region );
+		}
+		schedule();
+	}
 	let loaded = false;
 	let ready = false;
 	let pendingOpen = false;
@@ -289,7 +339,10 @@
 	}
 	let preview = null;
 	function showPendingQuestion( message ) {
-		if ( ! message || ready || preview ) {
+		const report = pendingOpener?.hasAttribute?.(
+			'data-linker-genie-planning'
+		);
+		if ( ( ! message && ! report ) || ready || preview ) {
 			return;
 		}
 		const panel = document.querySelector( '[data-linker-genie-mount]' );
@@ -307,7 +360,11 @@
 		const status = document.createElement( 'p' );
 		status.setAttribute( 'role', 'status' );
 		status.textContent = payload.waiting;
-		preview.append( title, bubble, status );
+		preview.append( title );
+		if ( message ) {
+			preview.append( bubble );
+		}
+		preview.append( status );
 		panel.appendChild( preview );
 		shell( true );
 	}
@@ -370,6 +427,13 @@
 				: config.ownerDocument.activeElement;
 		if ( detail && detail.entry && typeof detail.entry.id === 'string' ) {
 			pendingEntries[ detail.entry.id ] = detail.entry;
+			open( '' );
+			return;
+		}
+		if (
+			detail?.planning &&
+			pendingOpener?.hasAttribute?.( 'data-linker-genie-planning' )
+		) {
 			open( '' );
 			return;
 		}
@@ -540,6 +604,22 @@
 			// opener (the bubble, a retry) has no payload and must not ask.
 			if ( ! failure || ! failure.contains( trigger ) ) {
 				pendingOpener = trigger;
+			}
+			if (
+				trigger.getAttribute( 'data-linker-genie-planning' ) !== null
+			) {
+				// Keep the original report opener through cold boot. The planner
+				// resolves the selected run against its own project and revision.
+				window.dispatchEvent(
+					new CustomEvent( 'linker-genie-ask', {
+						detail: {
+							opener: trigger,
+							planning: true,
+							locale: document.documentElement.lang,
+						},
+					} )
+				);
+				return;
 			}
 			open( trigger.getAttribute( 'data-ask-message' ) || '' );
 		},

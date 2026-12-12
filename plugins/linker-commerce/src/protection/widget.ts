@@ -61,7 +61,7 @@ export function createWidgets( config: WidgetConfig ): Widgets {
 	function mount(
 		container: HTMLElement,
 		action: FormAction,
-		onToken?: ( token: string ) => void
+		onToken?: ( token: string, state?: 'retrying' ) => void
 	): () => void {
 		let id: string | undefined;
 		let disposed = false;
@@ -141,7 +141,7 @@ export function createWidgets( config: WidgetConfig ): Widgets {
 						retry.hidden = true;
 						onToken?.( token );
 					},
-					'expired-callback': () => onToken?.( '' ),
+					'expired-callback': () => onToken?.( '', 'retrying' ),
 					'error-callback': ( code ) => {
 						container.dataset.turnstileError = code;
 						// Cloudflare retries network errors, timeouts and challenge failures.
@@ -150,7 +150,7 @@ export function createWidgets( config: WidgetConfig ): Widgets {
 							[ '200500', '110600', '110620' ].includes( code );
 						if ( temporary && ! retrying ) {
 							retrying = true;
-							onToken?.( '' );
+							onToken?.( '', 'retrying' );
 							return true;
 						}
 						return failed();
@@ -202,13 +202,45 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 		const action = actions.find(
 			( name ) => name === marker.dataset.linkerTurnstile
 		);
-		const form = marker.closest( 'form' );
+		const form = marker.closest<
+			HTMLFormElement & {
+				linkerPrepareContact?: () => Promise< boolean >;
+			}
+		>( 'form' );
 		if ( ! action || ! form || mounted.has( marker ) ) {
 			continue;
 		}
 		mounted.add( marker );
 		let ready = false;
-		let pending: HTMLElement | null | undefined;
+		let pending: { submitter: HTMLElement | null } | undefined;
+		const sessionReady = () =>
+			! form.linkerPrepareContact ||
+			form.dataset.linkerContactReady === '1';
+		const resume = () => {
+			const attempt = pending;
+			if ( ! attempt || ! ready || ! sessionReady() ) {
+				return;
+			}
+			queueMicrotask( () => {
+				if ( pending !== attempt || ! ready || ! sessionReady() ) {
+					return;
+				}
+				pending = undefined;
+				if (
+					form.isConnected &&
+					form.contains( marker ) &&
+					dialogVisible( marker ) &&
+					form.dataset.lkSubmitting !== '1' &&
+					( ! attempt.submitter ||
+						form.contains( attempt.submitter ) ) &&
+					! form.matches(
+						'[data-linker-register].is-split[data-active-step="1"]'
+					)
+				) {
+					form.requestSubmit( attempt.submitter ?? undefined );
+				}
+			} );
+		};
 		const clearPending = ( event: Event ) => {
 			if (
 				event.target instanceof HTMLElement &&
@@ -228,23 +260,12 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 			}
 			interaction.abort();
 			viewport?.disconnect();
-			unmount = widgets.mount( marker, action, ( token ) => {
+			unmount = widgets.mount( marker, action, ( token, state ) => {
 				ready = Boolean( token );
-				if ( ready && pending !== undefined ) {
-					const submitter = pending;
+				if ( ready ) {
+					resume();
+				} else if ( state !== 'retrying' ) {
 					pending = undefined;
-					queueMicrotask( () => {
-						if (
-							form.isConnected &&
-							form.contains( marker ) &&
-							dialogVisible( marker ) &&
-							! form.matches(
-								'[data-linker-register].is-split[data-active-step="1"]'
-							)
-						) {
-							form.requestSubmit( submitter ?? undefined );
-						}
-					} );
 				}
 			} );
 		};
@@ -288,7 +309,7 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 			'submit',
 			( event ) => {
 				if (
-					ready ||
+					event.defaultPrevented ||
 					! form.contains( marker ) ||
 					( action === 'registration' &&
 						form.matches(
@@ -297,13 +318,42 @@ export function connectForms( root: ParentNode, widgets: Widgets ): void {
 				) {
 					return;
 				}
-				event.preventDefault();
-				event.stopImmediatePropagation();
-				if ( ! dialogVisible( marker ) ) {
+				if (
+					ready &&
+					sessionReady() &&
+					form.dataset.lkSubmitting !== '1'
+				) {
+					// A real submit can arrive before a queued proof callback.
+					pending = undefined;
 					return;
 				}
-				pending = event.submitter ?? null;
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				if (
+					pending ||
+					form.dataset.lkSubmitting === '1' ||
+					! dialogVisible( marker )
+				) {
+					return;
+				}
+				const attempt = { submitter: event.submitter ?? null };
+				pending = attempt;
+				if ( form.linkerPrepareContact && ! sessionReady() ) {
+					void form.linkerPrepareContact().then( ( hydrated ) => {
+						if ( pending !== attempt ) {
+							return;
+						}
+						if ( hydrated ) {
+							resume();
+						} else {
+							pending = undefined;
+						}
+					} );
+				}
 				start();
+				if ( ready ) {
+					return;
+				}
 				const status =
 					marker.querySelector< HTMLElement >( '[role="status"]' );
 				if ( status && status.hidden ) {

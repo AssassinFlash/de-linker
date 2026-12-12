@@ -12,7 +12,6 @@
 	let restNonce;
 	let bootstrap;
 	let attempt;
-	let sending = false;
 	let mounted = false;
 	let completed = false;
 	let scope = '';
@@ -109,9 +108,10 @@
 	}
 
 	async function submit(event) {
+		if (event.defaultPrevented) return;
 		event.preventDefault();
-		if (sending || completed) return;
-		sending = true;
+		if (form.dataset.lkSubmitting === '1' || completed) return;
+		form.dataset.lkSubmitting = '1';
 		const button = find('[type="submit"]');
 		button.disabled = true;
 		error('');
@@ -151,7 +151,7 @@
 		} finally {
 			button.disabled = false;
 			for (const group of all('.lk-inq-fields, .lk-inq-scopes, .lk-inq-consent')) group.inert = Boolean(attempt);
-			sending = false;
+			delete form.dataset.lkSubmitting;
 		}
 	}
 
@@ -184,7 +184,7 @@
 			: trigger.closest('.lk-proactive-advisor') ? document.querySelector('.lk-glass-dock .lk-quote-pill') : trigger;
 		trigger.closest('.tv-mobile-navigation[open]')?.removeAttribute('open');
 		if (!form) mount();
-		if (!attempt && !sending) {
+		if (!attempt && form.dataset.lkSubmitting !== '1') {
 			if (completed) {
 				form.reset();
 				scope = '';

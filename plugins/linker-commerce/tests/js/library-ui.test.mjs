@@ -665,6 +665,26 @@ test('an empty result offers Genie, and clearing restores the tabs', () => {
  assert.equal(doc.querySelector('#linker-library-tab-documents .linker-library-n').textContent, '25');
 });
 
+test('Genie receives the selected brand and document filter with exact search punctuation', () => {
+ const dom = fixture();
+ const doc = boot(dom);
+ doc.querySelector('#linker-library-tab-documents').click();
+ doc.querySelector('button[data-library-brand="chint"]').click();
+ doc.querySelector('button[data-library-type="manual"]').click();
+ const input = doc.querySelector('.linker-library-q');
+ const query = 'Where is "A+B & C" #7?';
+ input.value = query;
+ input.dispatchEvent(new dom.window.Event('input', {bubbles:true}));
+ let detail;
+ dom.window.addEventListener('linker-genie-ask', e => { detail=e.detail; });
+ input.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+ const ask = doc.querySelector('.linker-library-genie');
+ assert.equal(detail.message,query+'\nChint · Manual');
+ assert.equal(ask.dataset.askMessage,detail.message);
+ assert.equal(new URL(ask.href).searchParams.get('q'),detail.message);
+ dom.window.close();
+});
+
 test('Genie recognizes installer questions in both languages and leaves models searchable', () => {
  for (const question of ['How are quotations processed?', 'Gibt es ein Datenblatt', 'Können Sie helfen?']) {
   assert.equal(library.isQuestion(question), true);

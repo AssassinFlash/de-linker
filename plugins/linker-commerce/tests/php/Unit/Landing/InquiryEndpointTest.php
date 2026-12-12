@@ -93,23 +93,53 @@ final class InquiryEndpointTest extends TestCase {
 		}
 	}
 
-	/** The sixth valid form in 15 minutes cannot touch the inquiry table or mail. */
+	/** A caller cannot skip the challenge with a probe header or a posted flag. */
+	public function test_anonymous_post_requires_lp_verification(): void {
+		$this->plain_text();
+		$request = Mockery::mock( WP_REST_Request::class )->makePartial();
+		$request->set_header( 'origin', 'http://linker.test' );
+		$request->set_header( 'x-linker-probe', '1' );
+		$request->expects( 'is_json_content_type' )->andReturn( true );
+		$request->expects( 'get_json_params' )->andReturn(
+			array(
+				'surface'     => 'de',
+				'source_slot' => 'side_card',
+				'gdpr'        => true,
+				'work_email'  => 'epc@example.com',
+				'logged_in'   => true,
+				'dry_run'     => true,
+			)
+		);
+		$outcome = ( new InquiryEndpoint() )->submit( $request );
+		self::assertSame( 400, $outcome->get_status() );
+		self::assertSame( 'linker_admission_proof', $outcome->get_data()['code'] );
+		self::assertArrayNotHasKey( 'Set-Cookie', $outcome->get_headers() );
+	}
+
+	/** The hourly flood limit remains in force even for a signed-in account. */
 	public function test_source_quota_uses_only_an_expiring_digest(): void {
 		$request = Mockery::mock( WP_REST_Request::class )->makePartial();
 		$request->set_header( 'origin', 'http://linker.test' );
 		$request->expects( 'is_json_content_type' )->andReturn( false );
 		$request->expects( 'get_body_params' )->andReturn(
 			array(
-				'surface'      => 'de',
-				'source_slot'  => 'drawer_form',
-				'gdpr'         => '1',
-				'name_company' => 'EPC',
-				'work_email'   => 'epc@example.com',
+				'surface'               => 'de',
+				'source_slot'           => 'drawer_form',
+				'gdpr'                  => '1',
+				'name_company'          => 'EPC',
+				'work_email'            => 'epc@example.com',
+				'cf-turnstile-response' => 'valid-proof',
 			)
 		);
 		$request->expects( 'get_file_params' )->andReturn( array() );
+		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_get_environment_type' )->andReturn( 'local' );
+		WP_Mock::userFunction( 'is_wp_error' )->andReturn( false );
+		WP_Mock::userFunction( 'wp_remote_post' )->once()->andReturn( array() );
+		WP_Mock::userFunction( 'wp_remote_retrieve_response_code' )->andReturn( 200 );
+		WP_Mock::userFunction( 'wp_remote_retrieve_body' )->andReturn( '{"success":true,"action":"lp_inquiry","hostname":"linker.test"}' );
 		WP_Mock::userFunction( 'wp_salt' )->with( 'nonce' )->andReturn( 'test-salt' );
-		WP_Mock::userFunction( 'get_transient' )->with( 'linker_lp_' . hash_hmac( 'sha256', '192.0.2.1', 'test-salt' ) )->once()->andReturn( array_fill( 0, 5, time() ) );
+		WP_Mock::userFunction( 'get_transient' )->with( 'linker_lp_' . hash_hmac( 'sha256', '192.0.2.1', 'test-salt' ) )->once()->andReturn( array_fill( 0, 30, time() - 1800 ) );
 		$db         = Mockery::mock( \stdClass::class );
 		$db->prefix = 'wp_';
 		$db->allows( 'prepare' )->andReturn( 'mutex' );
@@ -119,9 +149,24 @@ final class InquiryEndpointTest extends TestCase {
 		$peer                   = $_SERVER['REMOTE_ADDR'] ?? null;
 		$GLOBALS['wpdb']        = $db;
 		$_SERVER['REMOTE_ADDR'] = '192.0.2.1';
+		$settings               = array(
+			'LINKER_TURNSTILE_SITE_KEY'   => 'local-site',
+			'LINKER_TURNSTILE_SECRET_KEY' => 'local-secret',
+			'LINKER_TURNSTILE_HOSTNAME'   => 'linker.test',
+		);
+		$original               = array();
+		// phpcs:disable WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Restore local verification fixtures in finally.
 		try {
+			foreach ( $settings as $name => $value ) {
+				$original[ $name ] = getenv( $name );
+				putenv( $name . '=' . $value );
+			}
 			self::assertSame( 429, ( new InquiryEndpoint() )->submit( $request )->get_status() );
 		} finally {
+			foreach ( $original as $name => $value ) {
+				putenv( false === $value ? $name : $name . '=' . $value );
+			}
+			// phpcs:enable WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv
 			$GLOBALS['wpdb'] = $previous;
 			if ( null === $peer ) {
 				unset( $_SERVER['REMOTE_ADDR'] );

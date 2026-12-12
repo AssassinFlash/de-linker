@@ -165,6 +165,34 @@ async function scenario( width, workspace ) {
 	dom.window.close();
 	return { width, workspace, ok: true };
 }
+// A closed launcher yields while a form action or matrix card crosses it.
+for ( const [ region, action ] of [
+	[ 'tv-storefront-cart', 'button' ],
+	[ 'linker-compatibility-matrix', '.lk-matrix-brand-card' ],
+] ) {
+	const dom = new JSDOM(
+		`<main id="${ region }"><section class="lk-matrix-brand-card"><button>Choose</button></section></main>
+		<div class="linker-genie"><button class="linker-genie-open" aria-expanded="false">Ask</button></div>
+		<script data-linker-genie-loader>{}</script>`,
+		{ runScripts: 'outside-only', pretendToBeVisual: true }
+	);
+	const win = dom.window;
+	const doc = win.document;
+	const dock = doc.querySelector( '.linker-genie' );
+	dock.firstElementChild.getBoundingClientRect = () =>
+		new win.DOMRect( 268, 690, 100, 44 );
+	let top = 710;
+	doc.querySelector( action ).getBoundingClientRect = () =>
+		new win.DOMRect( 20, top, 350, 72 );
+	win.eval( code );
+	await new Promise( ( resolve ) => win.requestAnimationFrame( resolve ) );
+	assert.equal( dock.hasAttribute( 'data-genie-overlap' ), true );
+	top = 400;
+	win.dispatchEvent( new win.Event( 'scroll' ) );
+	await new Promise( ( resolve ) => win.requestAnimationFrame( resolve ) );
+	assert.equal( dock.hasAttribute( 'data-genie-overlap' ), false );
+	dom.window.close();
+}
 const results = [];
 for ( const width of [ 1440, 390 ] ) {
 	for ( const workspace of [ false, true ] ) {

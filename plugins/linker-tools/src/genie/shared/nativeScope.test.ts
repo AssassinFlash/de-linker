@@ -3,6 +3,7 @@ import { nativeScope, invalidateNativeScope, TAB_KEY } from './nativeScope';
 const config = { restUrl: '/wp-json/', restNonce: 'native' };
 const stateKey = '__linkerGenieNativeScope';
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	delete ( window as unknown as Record< string, unknown > )[ stateKey ];
 	sessionStorage.clear();
 } );
@@ -106,4 +107,48 @@ test( 'the entry-context budget is the 20-second native-read budget, not the ret
 	// Conversations::BROWSER_CLAIM_SECONDS in the same batch.
 	const { CONTEXT_BUDGET_MS } = await import( './nativeScope' );
 	expect( CONTEXT_BUDGET_MS ).toBe( 20_000 );
+} );
+
+test( 'a guest has one in-page tab across bundles without reading or writing a stored identity', async () => {
+	delete window.linkerFunctionalConsent;
+	sessionStorage.setItem( TAB_KEY, 'prior-id' );
+	const get = vi.spyOn( Storage.prototype, 'getItem' );
+	const set = vi.spyOn( Storage.prototype, 'setItem' );
+	const tabs: string[] = [];
+	vi.stubGlobal(
+		'fetch',
+		vi.fn( async ( _url, init ) => {
+			tabs.push( JSON.parse( init.body ).tab );
+			return reply();
+		} )
+	);
+	expect( ( await nativeScope( config ) ).persistent ).toBe( false );
+	vi.resetModules();
+	const dock = await import( './nativeScope' );
+	await dock.nativeScope( config, true );
+	expect( tabs[ 0 ] ).not.toBe( 'prior-id' );
+	expect( tabs[ 0 ] ).toBeTruthy();
+	expect( tabs[ 0 ] ).toBe( tabs[ 1 ] );
+	expect( get ).not.toHaveBeenCalled();
+	expect( set ).not.toHaveBeenCalled();
+} );
+
+test( 'withdrawal stops a previously authorised tab from reading a stored identity', async () => {
+	const tabs: string[] = [];
+	vi.stubGlobal(
+		'fetch',
+		vi.fn( async ( _url, init ) => {
+			tabs.push( JSON.parse( init.body ).tab );
+			return reply();
+		} )
+	);
+	expect( ( await nativeScope( config ) ).persistent ).toBe( true );
+	expect( sessionStorage.getItem( TAB_KEY ) ).toBe( tabs[ 0 ] );
+	window.linkerFunctionalConsent = () => false;
+	const get = vi.spyOn( Storage.prototype, 'getItem' );
+	const set = vi.spyOn( Storage.prototype, 'setItem' );
+	expect( ( await nativeScope( config, true ) ).persistent ).toBe( false );
+	expect( tabs[ 1 ] ).not.toBe( tabs[ 0 ] );
+	expect( get ).not.toHaveBeenCalled();
+	expect( set ).not.toHaveBeenCalled();
 } );

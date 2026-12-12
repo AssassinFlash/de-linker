@@ -1,6 +1,7 @@
 /** Marketing handoff ownership. Text/filenames only; never prepared bytes. */
+import { entryStorage } from './functionalConsent';
 import type { GenieConfig } from '../config';
-import { durableNativeScope } from './nativeScope';
+import { entryNativeScope } from './nativeScope';
 
 export type EntryMode = 'compose' | 'attach' | 'nameplate' | 'voice';
 export interface EntryDraft {
@@ -48,7 +49,7 @@ export function newEntryId(): string {
 }
 
 /**
- * Marketing durable handoff cannot acknowledge a memory-only tab.
+ * Marketing sends use the same verified tab as the dock.
  * @param config
  * @param fresh
  */
@@ -56,7 +57,7 @@ export function entryScope(
 	config: Pick< GenieConfig, 'restUrl' | 'restNonce' >,
 	fresh = false
 ): Promise< string > {
-	return durableNativeScope( config, fresh );
+	return entryNativeScope( config, fresh );
 }
 
 export function readEntryRecovery( scope: string ): Recovery {
@@ -70,10 +71,10 @@ export function readEntryRecovery( scope: string ): Recovery {
 	};
 	try {
 		const stored = JSON.parse(
-			sessionStorage.getItem( ENTRY_KEY ) ?? 'null'
+			entryStorage().getItem( ENTRY_KEY ) ?? 'null'
 		) as Recovery | null;
 		if ( ! stored || stored.v !== 1 || stored.scope !== scope ) {
-			sessionStorage.removeItem( ENTRY_KEY );
+			entryStorage().removeItem( ENTRY_KEY );
 			return empty;
 		}
 		return {
@@ -120,8 +121,8 @@ export function updateEntryRecovery(
 ): boolean {
 	try {
 		const encoded = JSON.stringify( change( readEntryRecovery( scope ) ) );
-		sessionStorage.setItem( ENTRY_KEY, encoded );
-		return sessionStorage.getItem( ENTRY_KEY ) === encoded;
+		entryStorage().setItem( ENTRY_KEY, encoded );
+		return entryStorage().getItem( ENTRY_KEY ) === encoded;
 	} catch {
 		// Source/editor stays the owner if storage is unavailable. No false acknowledgement.
 		return false;
@@ -139,7 +140,7 @@ export function rememberEntry( draft: EntryDraft ): boolean {
 export function finishEntry( draft: EntryDraft ): boolean {
 	try {
 		// Completion is exact removal, never a foreign-scope read with cleanup side effects.
-		const raw = sessionStorage.getItem( ENTRY_KEY );
+		const raw = entryStorage().getItem( ENTRY_KEY );
 		const record = JSON.parse( raw ?? 'null' ) as Recovery | null;
 		if (
 			! record ||
@@ -164,11 +165,11 @@ export function finishEntry( draft: EntryDraft ): boolean {
 			...record,
 			entries: record.entries.filter( ( item ) => item.id !== draft.id ),
 		} );
-		if ( sessionStorage.getItem( ENTRY_KEY ) !== raw ) {
+		if ( entryStorage().getItem( ENTRY_KEY ) !== raw ) {
 			return false;
 		}
-		sessionStorage.setItem( ENTRY_KEY, encoded );
-		return sessionStorage.getItem( ENTRY_KEY ) === encoded;
+		entryStorage().setItem( ENTRY_KEY, encoded );
+		return entryStorage().getItem( ENTRY_KEY ) === encoded;
 	} catch {
 		return false;
 	}

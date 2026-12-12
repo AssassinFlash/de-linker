@@ -27,6 +27,13 @@ const STORY = '/iframe.html?id=genie-app--english&viewMode=story';
 
 test.use( { reducedMotion: 'reduce' } );
 
+// Storybook has no Commerce plugin. These reload checks exercise a visitor who opted in.
+test.beforeEach( async ( { page } ) => {
+	await page.addInitScript( () => {
+		window.linkerFunctionalConsent = () => true;
+	} );
+} );
+
 type Mode = 'cut' | 'down' | 'ok' | 'hang';
 
 interface TurnBody {

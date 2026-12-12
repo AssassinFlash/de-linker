@@ -345,6 +345,8 @@ final class AuthTemplates {
 	public static function split_field_blocks( string $html ): array {
 		list( $company_and_verify, $you ) = self::split_before( $html, 'id="billing_first_name_field"' );
 		list( $company, $verify )         = self::split_before( $company_and_verify, 'id="linker_company_website_field"' );
+		// Woo adds a localized optional marker to each field. The pair has a single requirement.
+		$verify = preg_replace( '/&nbsp;<span class="optional">[^<]*<\/span>/', '', $verify ) ?? $verify;
 		return array(
 			'company' => $company,
 			'verify'  => $verify,

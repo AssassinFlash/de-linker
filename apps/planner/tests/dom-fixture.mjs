@@ -23,11 +23,12 @@ timeoutManager.setTimeoutProvider({
 	},
 });
 
-export function setupDom() {
+export function setupDom({ functional = true } = {}) {
 	const dom = new JSDOM(
 		'<!doctype html><header id="lc-header"></header><section data-linker-planner></section>',
 		{ url: "https://fixture.invalid/workspace/?project=" + "1".repeat(32) },
 	);
+	dom.window.linkerFunctionalConsent = () => functional;
 	// JSDOM has no layout/scroll implementation. Actual sticky-header clearance
 	// and scrolling are independently verified in the native browser matrix.
 	dom.window.HTMLElement.prototype.scrollIntoView = function () {};

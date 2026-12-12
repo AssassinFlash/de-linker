@@ -175,11 +175,27 @@ body {
 	opacity: 1;
 }
 
-/* Vertical text for docked right-edge smart tab (Superpower smc-tab craft) */
-.lk-vertical-tab {
-	writing-mode: vertical-rl;
-	text-orientation: mixed;
-	transform: rotate(180deg);
+/* Narrow screens keep the two contact actions in the page flow above the trust ledger. */
+.lk-lp-dock {
+	display: flex;
+	min-height: 5.5rem;
+	align-items: center;
+	justify-content: center;
+	gap: 1rem;
+	padding: 0 max(1rem, env(safe-area-inset-right));
+	background: white;
+}
+
+@media (min-width: 64rem) {
+	.lk-lp-dock {
+		display: contents;
+	}
+
+	.lk-vertical-tab {
+		writing-mode: vertical-rl;
+		text-orientation: mixed;
+		transform: rotate(180deg);
+	}
 }
 
 /* Range slider styling */

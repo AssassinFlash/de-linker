@@ -1,3 +1,4 @@
+import { tabStorage } from "./tabStorage.ts";
 import type { JsonObject } from "./protocol.ts";
 
 const key = "linker-comparison-draft";
@@ -17,7 +18,7 @@ export interface ComparisonDraft {
 
 export function hasComparisonDraft(): boolean {
 	try {
-		const saved = JSON.parse(window.sessionStorage.getItem(key) ?? "null");
+		const saved = JSON.parse(tabStorage().getItem(key) ?? "null");
 		return Boolean(
 			saved?.id &&
 			(saved.id === window.history.state?.[key] ||
@@ -33,7 +34,7 @@ export function readComparisonDraft(
 	source: string,
 ): ComparisonDraft | null {
 	try {
-		const saved = JSON.parse(window.sessionStorage.getItem(key) ?? "null");
+		const saved = JSON.parse(tabStorage().getItem(key) ?? "null");
 		if (
 			saved?.scope === scope &&
 			saved.source === source &&
@@ -51,7 +52,7 @@ export function writeComparisonDraft(
 	draft: ComparisonDraft,
 	languageUrl?: string,
 ): void {
-	window.sessionStorage.setItem(key, JSON.stringify({ ...draft, languageUrl }));
+	tabStorage().setItem(key, JSON.stringify({ ...draft, languageUrl }));
 	if (window.history.state?.[key] !== draft.id)
 		window.history.replaceState(
 			{ ...window.history.state, [key]: draft.id },
@@ -61,8 +62,8 @@ export function writeComparisonDraft(
 
 export function forgetComparisonDraft(draft: ComparisonDraft): void {
 	try {
-		const saved = JSON.parse(window.sessionStorage.getItem(key) ?? "null");
-		if (saved?.id === draft.id) window.sessionStorage.removeItem(key);
+		const saved = JSON.parse(tabStorage().getItem(key) ?? "null");
+		if (saved?.id === draft.id) tabStorage().removeItem(key);
 	} catch {
 		// The completed request no longer depends on writable tab storage.
 	}

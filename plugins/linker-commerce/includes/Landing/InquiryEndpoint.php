@@ -20,8 +20,10 @@ use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\NativeOrigin;
 use Linker\Commerce\Mail\NativeTransaction;
 use Linker\Commerce\Mail\Prepared;
+use Linker\Commerce\Protection\Turnstile;
 use Linker\Commerce\Settings\Options;
 use RuntimeException;
+use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use ZipArchive;
@@ -59,7 +61,19 @@ final class InquiryEndpoint {
 		}
 		$input = $request->is_json_content_type() ? $request->get_json_params() : $request->get_body_params();
 		try {
-			$row    = self::fields( (array) $input );
+			$row      = self::fields( (array) $input );
+			$verified = Turnstile::check( 'lp_inquiry', (array) $input );
+			if ( $verified instanceof WP_Error ) {
+				$code = (string) $verified->get_error_code();
+				return ArrivalEndpoint::response(
+					array(
+						'ok'      => false,
+						'code'    => $code,
+						'message' => $verified->get_error_message(),
+					),
+					'linker_admission_proof' === $code ? 400 : 503
+				);
+			}
 			$upload = self::upload( $request->get_file_params() );
 			if ( ! self::admit() ) {
 				return self::failure( 'rate_limit', 429 );
@@ -130,7 +144,7 @@ final class InquiryEndpoint {
 		) + Schema::attribution( $input );
 	}
 
-	/** A salted source key lives only in an expiring transient. Serialize the five sliding-window slots. */
+	/** A shared office keeps 30 verified submissions per rolling hour under an expiring digest. */
 	private static function admit(): bool {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Use only the direct peer as HMAC input; never record or print it.
 		$peer = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? wp_unslash( $_SERVER['REMOTE_ADDR'] ) : '';
@@ -144,10 +158,10 @@ final class InquiryEndpoint {
 			static function () use ( $key, &$allowed ): void {
 				$now     = time();
 				$history = get_transient( $key );
-				$recent  = is_array( $history ) ? array_values( array_filter( $history, static fn( $at ): bool => is_int( $at ) && $at > $now - 900 ) ) : array();
-				if ( count( $recent ) < 5 ) {
+				$recent  = is_array( $history ) ? array_values( array_filter( $history, static fn( $at ): bool => is_int( $at ) && $at > $now - HOUR_IN_SECONDS ) ) : array();
+				if ( count( $recent ) < 30 ) {
 					$recent[] = $now;
-					$allowed  = set_transient( $key, $recent, 900 );
+					$allowed  = set_transient( $key, $recent, HOUR_IN_SECONDS );
 				}
 			},
 			1
@@ -362,7 +376,7 @@ final class InquiryEndpoint {
 	private static function failure( string $code, int $status ): WP_REST_Response {
 		$message = match ( $code ) {
 			'invalid_input'  => 'Please check the form fields and attachment.',
-			'rate_limit'     => 'Please try again in 15 minutes.',
+			'rate_limit'     => 'Please try again later.',
 			'invalid_origin' => 'Invalid origin.',
 			default          => 'Project intake is temporarily unavailable.',
 		};

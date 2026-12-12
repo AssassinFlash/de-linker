@@ -1,6 +1,7 @@
 /** Published LC + real App/controller/preparation/native guest authority; model/history are fixtures. */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { allowGenieStorage } from '../lib/genieStorage';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { instance, loginLink, REPO_ROOT } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
@@ -15,6 +16,7 @@ const scopeKey = 'linker-genie-turn-failure:v2:';
 test.use({ reducedMotion: 'reduce' });
 test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
+	await allowGenieStorage(context);
 });
 
 test.describe.configure({ timeout: 60000 });

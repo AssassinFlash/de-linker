@@ -28,9 +28,9 @@ const css = readFileSync(
 
 /** The business types of the card (CustomerRole::options). */
 const OPTIONS = [
-	['installer', 'Installer'],
-	['epc', 'EPC contractor'],
-	['distributor', 'Distributor'],
+	['installer', 'Electrical installer'],
+	['epc', 'EPC contractor & system integrator'],
+	['ci_operator', 'Commercial & industrial operator'],
 ];
 
 /** The row as RoleField renders it (the unit suite asserts the same shape). */

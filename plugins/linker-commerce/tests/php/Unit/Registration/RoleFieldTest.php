@@ -76,7 +76,7 @@ final class RoleFieldTest extends TestCase {
 		}
 		$this->assertMatchesRegularExpression( '/value="epc"[^>]*checked=\'checked\'/', $html, 'The posted value stays checked.' );
 		$this->assertDoesNotMatchRegularExpression( '/value="installer"[^>]*checked=\'checked\'/', $html );
-		$this->assertDoesNotMatchRegularExpression( '/value="distributor"[^>]*checked=\'checked\'/', $html );
+		$this->assertStringNotContainsString( 'distributor', strtolower( $html ) );
 	}
 
 	/**

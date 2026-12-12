@@ -1,4 +1,5 @@
 /** One explicit fallback navigation carries only the customer's unsent text. */
+import { functionalConsent } from '../genie/shared/functionalConsent';
 import type { GenieConfig } from '../genie/config';
 import { nativeScope } from '../genie/shared/nativeScope';
 
@@ -59,7 +60,7 @@ export function rememberInquiry(
 	message: string,
 	scope: string
 ): boolean {
-	if ( ! /^[a-f0-9]{64}$/.test( scope ) ) {
+	if ( ! functionalConsent() || ! /^[a-f0-9]{64}$/.test( scope ) ) {
 		return false;
 	}
 	try {
@@ -106,7 +107,12 @@ export async function restoreInquiry( config?: Config ): Promise< void > {
 	const field =
 		document.querySelector< HTMLTextAreaElement >( '#inquiry-message' );
 	const routes = config ?? nativeConfig();
-	if ( ! field || ! routes || field.value !== field.defaultValue ) {
+	if (
+		! functionalConsent() ||
+		! field ||
+		! routes ||
+		field.value !== field.defaultValue
+	) {
 		return;
 	}
 	const initialValue = field.value;
@@ -144,6 +150,7 @@ export async function restoreInquiry( config?: Config ): Promise< void > {
 		const key = PREFIX + identity.scope;
 		const raw = snapshot.get( key );
 		if (
+			! functionalConsent() ||
 			! identity.persistent ||
 			raw === undefined ||
 			storage.getItem( key ) !== raw ||

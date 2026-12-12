@@ -152,6 +152,13 @@ for (const invalidWhileWaiting of [false, true])
 				assert.equal(intercepted, false);
 			}
 			language.target = "_self";
+			window.linkerFunctionalConsent = () => false;
+			await act(async () => language.click());
+			const fallback = document.querySelector('.sc-notice a[target="_blank"]');
+			assert.equal(fallback?.href, language.href);
+			assert.equal(name.value, "Rooftop");
+			assert.equal(window.sessionStorage.length, 0);
+			window.linkerFunctionalConsent = () => true;
 			const click = new window.MouseEvent("click", {
 				bubbles: true,
 				cancelable: true,
@@ -390,3 +397,21 @@ for (const clean of [false, true])
 			assert.deepEqual(sent, [body]);
 		},
 	);
+
+test("comparison drafts stay available without writing a tab before consent", async (t) => {
+	const dom = setupDom({ functional: false });
+	t.after(() => dom.dispose({ unmount() {} }));
+	const { writeComparisonDraft, readComparisonDraft } =
+		await import("../src/data/comparisonDraft.ts");
+	const draft = {
+		id: "test",
+		scope: "guest",
+		source: "project",
+		title: "Test",
+		inputs: null,
+		useHints: false,
+	};
+	writeComparisonDraft(draft);
+	assert.equal(window.sessionStorage.length, 0);
+	assert.equal(readComparisonDraft("guest", "project").id, "test");
+});

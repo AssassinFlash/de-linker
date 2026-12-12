@@ -638,6 +638,7 @@
 
 	function setType(type) {
 		state.type = type || "all";
+		updateQuestions();
 		updateFilterCounts(state.q);
 		// The rows carry `data-library-type` too (it is what they are filtered
 		// by); aria-pressed is the chips' alone, so the selector is scoped to
@@ -769,14 +770,41 @@
 		return hit.kind === "document" ? label("document") : hit.kind === "trade" ? label("trade") : label("answer");
 	}
 
+	function genieQuestion(query) {
+		var selected = [];
+		["brand", "type"].forEach(function (key) {
+			if (!filters || state[key] === "all") return;
+			var attribute = "data-library-" + key;
+			var button = slice.call(filters.querySelectorAll("button[" + attribute + "]")).find(function (item) {
+				return item.getAttribute(attribute) === state[key];
+			});
+			if (!button) return;
+			var copy = button.cloneNode(true);
+			var count = copy.querySelector(".linker-library-n");
+			if (count) count.remove();
+			selected.push(copy.textContent.trim());
+		});
+		return [query, selected.join(" · ")].filter(Boolean).join("\n");
+	}
+
+	function updateQuestions() {
+		slice.call(scope.document.querySelectorAll('.linker-genie-chip[data-page-type="faq"][data-ask-message]')).forEach(function (chip) {
+			if (!chip.dataset.libraryQuestion) chip.dataset.libraryQuestion = chip.dataset.askMessage;
+			chip.dataset.askMessage = genieQuestion(chip.dataset.libraryQuestion);
+		});
+	}
+
 	function genieAction(query) {
 		var link = scope.document.createElement("a");
 		link.className = "linker-library-genie";
 		link.setAttribute("data-linker-genie-open", "");
 		link.setAttribute("data-page-type", "faq");
-		link.href = genieUrl;
+		var message = genieQuestion(query);
+		var address = new URL(genieUrl, scope.location.href);
+		address.searchParams.set("q", message);
+		link.href = address.href;
 		link.textContent = label("askGenie");
-		link.setAttribute("data-ask-message", query);
+		link.setAttribute("data-ask-message", message);
 		return link;
 	}
 
@@ -1206,7 +1234,7 @@
 					function askGenie() {
 						closeSuggestions();
 						scope.dispatchEvent(new scope.CustomEvent("linker-genie-ask", {
-							detail: { message: asked, opener: input },
+							detail: { message: genieQuestion(asked), opener: input },
 						}));
 					}
 					if (isQuestion(asked)) {

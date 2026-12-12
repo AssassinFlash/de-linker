@@ -714,11 +714,14 @@ body .lk-quote-pill, body .lk-wa-pill {
 		padding: 6px;
 	}
 	.lk-mobile-cta-bar > button { flex: 1 1 0; min-width: 0; }
-	body:has(.lk-mobile-cta-bar, #tv-storefront-pdp .pdp-mobile-action) .linker-genie:has(> .linker-genie-open[aria-expanded="false"]) {
-		bottom: calc(var(--lk-mobile-action-h, 68px) + 24px + env(safe-area-inset-bottom));
+	body:has(.lk-mobile-cta-bar, .pdp-mobile-action) {
+		--lk-bottom-bar-offset: calc(var(--lk-mobile-action-h, 72px) + 24px + env(safe-area-inset-bottom));
+	}
+	body:has(.lk-mobile-cta-bar, .pdp-mobile-action) .linker-genie:has(> .linker-genie-open[aria-expanded="false"]) {
+		bottom: var(--lk-bottom-bar-offset);
 	}
 	body:has(.lk-mobile-cta-bar, .pdp-mobile-action) :is(#tv-footer-v2, #linker-compatibility-matrix, .lk-ch-page) {
-		padding-bottom: calc(var(--lk-mobile-action-h, 72px) + 84px + env(safe-area-inset-bottom));
+		padding-bottom: calc(var(--lk-bottom-bar-offset) + 60px);
 	}
 }
 body:is(.product-filter-open, [data-lk-inquiry-covered], :has(dialog[open], .cky-modal-open, .linker-genie-hero--open, #tv-header-v2 .tv-mobile-navigation[open], .linker-genie-open[aria-expanded="true"], .cky-consent-container:not(.cky-hide)))

@@ -60,9 +60,24 @@ test("arrival is a cookie-free aggregate, excluding reload and history traversal
 	});
 });
 
-test("inquiry sends only contact and campaign fields and counts a confirmed HTTP 200 once", async (t) => {
+test("a fresh LP proof accompanies each attempt and only a confirmed HTTP 200 counts", async (t) => {
 	const requests = [];
 	const statuses = [422, 201, 200];
+	const element = new EventTarget();
+	const slot = new EventTarget();
+	element.querySelector = () => slot;
+	let releases = 0;
+	let issued = 0;
+	window.linkerTurnstile = {
+		mount(node, action, callback) {
+			assert.equal(node, slot);
+			assert.equal(action, "lp_inquiry");
+			queueMicrotask(() => callback("", "retrying"));
+			queueMicrotask(() => callback("proof-" + ++issued));
+			return () => releases++;
+		},
+	};
+	t.after(() => delete window.linkerTurnstile);
 	t.mock.method(globalThis, "fetch", async (...args) => {
 		requests.push(args);
 		const status = statuses.shift();
@@ -84,11 +99,16 @@ test("inquiry sends only contact and campaign fields and counts a confirmed HTTP
 		website: "",
 		attachment: new File(["load"], "load.csv"),
 	};
-	await assert.rejects(submitInquiry(fields), /Invalid input/);
-	await assert.rejects(submitInquiry(fields));
+	await assert.rejects(submitInquiry(fields, element), /Invalid input/);
+	await assert.rejects(submitInquiry(fields, element));
 	assert.deepEqual(events, []);
-	assert.equal(await submitInquiry(fields), "DLK-LP-20261211-TEST");
+	assert.equal(await submitInquiry(fields, element), "DLK-LP-20261211-TEST");
 	assert.deepEqual(events, [["generate_lead", { lead_surface: "lp_de" }]]);
+	assert.equal(releases, 3);
+	assert.deepEqual(
+		requests.map(([, req]) => req.body.get("cf-turnstile-response")),
+		["proof-1", "proof-2", "proof-3"],
+	);
 	const [[url, init]] = requests;
 	assert.equal(url, config.inquiryUrl);
 	assert.equal(init.credentials, "same-origin");
@@ -96,6 +116,7 @@ test("inquiry sends only contact and campaign fields and counts a confirmed HTTP
 	const { attachment, ...post } = Object.fromEntries(init.body);
 	assert.equal(attachment.name, "load.csv");
 	assert.deepEqual(post, {
+		"cf-turnstile-response": "proof-1",
 		source_slot: "desk_form",
 		scale: "135-500kw",
 		country: "OTHER",
@@ -111,4 +132,45 @@ test("inquiry sends only contact and campaign fields and counts a confirmed HTTP
 		surface: "de",
 		landing_path: pathname,
 	});
+});
+
+test("a missing widget, expired proof or closed form never sends inquiry data", async (t) => {
+	const fetch = t.mock.method(globalThis, "fetch", async () =>
+		Response.json({ ok: true, reference: "unexpected" }),
+	);
+	const element = new EventTarget();
+	const slot = new EventTarget();
+	element.querySelector = () => slot;
+	const fields = {
+		source_slot: "concierge_popover",
+		gdpr: true,
+		work_email: "epc@example.test",
+	};
+	await assert.rejects(
+		submitInquiry(fields, element),
+		/Überprüfung.*sales@de-linker\.com/,
+	);
+	let cleanup = 0;
+	let deliver;
+	window.linkerTurnstile = {
+		mount(node, action, onToken) {
+			deliver = onToken;
+			return () => cleanup++;
+		},
+	};
+	t.after(() => delete window.linkerTurnstile);
+	const { verificationSlot } = await import("../src/landing.ts");
+	const detach = verificationSlot(slot);
+	for (const cancel of [
+		() => deliver(""),
+		() => element.dispatchEvent(new Event("input")),
+		detach,
+	]) {
+		const pending = submitInquiry(fields, element);
+		cancel();
+		deliver("stale-late-token");
+		await assert.rejects(pending, /Überprüfung/);
+	}
+	assert.equal(cleanup, 3);
+	assert.equal(fetch.mock.callCount(), 0);
 });

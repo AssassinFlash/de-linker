@@ -64,16 +64,17 @@
 	const l = /@|%40/i.test(location.pathname) ? '' : location.pathname.slice(0, 300);
 	const entry = { s: channel(host, u), r, u, l };
 	const enteredAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-	const tab = store(session, 'lk_tt') || { first: entry, last: entry };
+	const tab = (choice() === true && store(session, 'lk_tt')) || { first: entry, last: entry };
 	if (entry.s !== 'direct') tab.last = entry;
 	let first, last, consented;
 
 	function update(consent) {
-		if (consent === false && (consented || cookie('lk_ft') || store(local, 'lk_ft') || store(local, 'lk_lt') || store(session, 'lk_lt'))) {
+		if (consent === false && (consented || cookie('lk_ft') || store(local, 'lk_ft') || store(local, 'lk_lt') || store(session, 'lk_lt') || store(session, 'lk_tt'))) {
 			if (cookie('lk_ft')) persist('', 0);
 			store(local, 'lk_ft', null);
 			store(local, 'lk_lt', null);
 			store(session, 'lk_lt', null);
+			store(session, 'lk_tt', null);
 			tab.first = tab.last = entry;
 		}
 		first = tab.first;
@@ -101,10 +102,10 @@
 			const nonDirect = last.s === 'direct' ? null : { ...last, t: last.t || enteredAt };
 			if (JSON.stringify(localLast) !== JSON.stringify(nonDirect)) store(local, 'lk_lt', nonDirect);
 			store(session, 'lk_lt', nonDirect);
+			store(session, 'lk_tt', tab);
 		}
 		consented = consent;
 		window.linkerWooConsent?.(consent);
-		store(session, 'lk_tt', tab);
 		document.querySelectorAll(slot).forEach(hydrate);
 	}
 	function hydrate(container) {

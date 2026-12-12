@@ -160,7 +160,7 @@ test('agreeing passwords post and a cached return restores only the submitted re
  assert.equal(submit(form).defaultPrevented,false);
 });
 
-function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-tick',retained=false,retry='',storageUnavailable=false,closed=false,defaultName='',defaultEmail='',jquery}={}){
+function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-tick',retained=false,retry='',storageUnavailable=false,closed=false,defaultName='',defaultEmail='',jquery,storageConsent=true,accesses}={}){
  const dom=new JSDOM(`<div class="linker-inquiry">
  <form class="linker-inquiry-form" data-inquiry-context="${context}"><input type="hidden" name="linker_inquiry_nonce" value="${nonce}"><input type="hidden" name="linker_inquiry_retained" value="${retained?'1':'0'}"><input type="hidden" name="linker_inquiry_retry" value="${retry}">
  <textarea name="message"></textarea><details class="linker-inquiry-details" ${closed?'':'open'}><summary><small>${defaultName} · ${defaultEmail}</small></summary><input name="name" value="${defaultName}"><input name="email" type="email" value="${defaultEmail}"><input name="company"></details><input type="checkbox" name="consent">
@@ -170,6 +170,8 @@ function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-t
  <aside><form class="woocommerce-cart-form"><input class="qty" name="cart[line][qty]" type="number" min="0" step="1" value="1"><button type="submit" name="update_cart">Update solution draft</button></form>
  <a data-inquiry-edit href="/cart/">Edit solution draft</a></aside></div><nav><a lang="de" href="/de/proforma-anfrage/">DE</a></nav>`,{runScripts:'outside-only',url:'https://example.test/proforma-request/'});
  const win=dom.window;
+ if(storageConsent !== null) win.linkerFunctionalConsent=()=>storageConsent;
+ if(accesses) Object.defineProperty(win,'sessionStorage',{get(){accesses.push('storage');throw new Error('Blocked');}});
  if(jquery) win.jQuery=jquery;
  for(const [key,value] of saved)win.sessionStorage.setItem(key,value);
  if(storageUnavailable)Object.defineProperty(win,'sessionStorage',{get(){throw new Error('Storage unavailable');}});
@@ -177,6 +179,33 @@ function inquiryDraft({saved=[],context='same-auth-session',nonce='first-nonce-t
  const form=win.document.querySelector('.linker-inquiry-form');
  return {win,form,draft:win.document.querySelector('.woocommerce-cart-form'),send:form.querySelector('button'),field:(name)=>form.querySelector(`[name="${name}"]`)};
 }
+
+test('undecided and declined visitors can edit in a new tab without touching inquiry storage',()=>{
+ for(const storageConsent of [null,false]){
+  const accesses=[];
+  const {win,field,form}=inquiryDraft({storageConsent,accesses});
+  field('message').value='Private draft';
+  win.document.addEventListener('click', event=>event.preventDefault());
+  const link=win.document.querySelector('[data-inquiry-edit]');
+  link.click();
+  assert.equal(link.target,'_blank');
+  assert.equal(link.relList.contains('noopener'),true);
+  assert.equal(field('message').value,'Private draft');
+  assert.equal(submit(form).defaultPrevented,false);
+  assert.deepEqual(accesses,[]);
+  win.close();
+ }
+});
+
+test('account and confirmation pages do not inspect or clear drafts without consent',()=>{
+ const dom=new JSDOM('<div class="linker-account"></div><div class="linker-inquiry-success" data-linker-received-request="one"></div>',{runScripts:'outside-only'});
+ let reads=0;
+ Object.defineProperty(dom.window,'sessionStorage',{get(){reads++;throw Error('blocked');}});
+ dom.window.eval(script);
+ dom.window.dispatchEvent(new dom.window.PageTransitionEvent('pageshow',{persisted:true}));
+ assert.equal(reads,0);
+ dom.window.close();
+});
 
 test('a draft update before Woo binds runs once after ready and keeps the unsent inquiry', () => {
  let ready;
@@ -387,14 +416,15 @@ test('a public inquiry cannot submit twice while navigation is in flight',()=>{
 });
 
 // ── The two-step register card (ticket #225) ──────────────────────────────
-const registerMarkup=()=>`<div class="linker-auth"><form method="post" data-linker-register data-active-step="1">
+const registerMarkup=()=>`<div class="linker-auth"><section class="linker-auth-register"><form method="post" data-linker-register data-active-step="1">
  <div data-progress hidden role="progressbar" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1" aria-label="Registration step"><span data-progress-segment="1"></span><span data-progress-segment="2"></span></div>
  <p data-stepnote="1" hidden>step one</p><p data-stepnote="2" hidden>step two</p>
  <div data-pane="1">
   <div class="form-row validate-required"><input name="billing_company" aria-required="true"></div>
   <div class="form-row validate-required">
-   <input type="radio" name="linker_customer_role" value="installer" aria-required="true"><label class="radio">Installer</label>
-   <input type="radio" name="linker_customer_role" value="epc" aria-required="true"><label class="radio">EPC contractor</label>
+   <input type="radio" name="linker_customer_role" value="installer" aria-required="true"><label class="radio">Electrical installer</label>
+   <input type="radio" name="linker_customer_role" value="epc" aria-required="true"><label class="radio">EPC contractor &amp; system integrator</label>
+   <input type="radio" name="linker_customer_role" value="ci_operator" aria-required="true"><label class="radio">Commercial &amp; industrial operator</label>
   </div>
   <div class="form-row validate-required"><select name="billing_country" aria-required="true"><option value="DE">Germany</option><option value="AT">Austria</option></select></div>
   <div class="form-row"><input name="linker_company_website"></div>
@@ -409,7 +439,7 @@ const registerMarkup=()=>`<div class="linker-auth"><form method="post" data-link
   <button type="submit" name="register">Register</button>
   <button type="button" data-back hidden>Back</button>
  </div>
-</form></div>`;
+</form><template data-registration-confirmation><h1>Under review</h1><p role="status" tabindex="-1"></p><a href="/my-account/">My account</a></template></section></div>`;
 
 function registerForm(){
  const dom=new JSDOM(registerMarkup(),{runScripts:'outside-only'});
@@ -454,6 +484,17 @@ test('continue refuses an incomplete company step and names the missing verifica
  assert.equal(form.querySelector('[name="linker_customer_role"]').getAttribute('aria-invalid'),'true');
  // Germany is preselected, so the country is never empty on the card.
  assert.equal(form.querySelector('[name="billing_country"]').getAttribute('aria-invalid'),null);
+});
+
+test('an empty verification pair shows just the group error and focuses the company website',()=>{
+ const {win,form,field}=registerForm();
+ completeCompany(form,{site:'',vat:''});
+ form.querySelector('[data-next]').click();
+ assert.equal(form.querySelector('[data-oneof-error]').hidden,false);
+ assert.equal(form.querySelector('[data-client-error]').hidden,true);
+ assert.equal(win.document.activeElement,field('linker_company_website'));
+ assert.equal(form.dataset.activeStep,'1');
+ win.close();
 });
 
 test('a complete company step opens the sign-in step and enables its controls',()=>{
@@ -628,15 +669,17 @@ test('a pasted password triggers the strength meter before the field is left',()
 
 
 
-test('a rejected native registration keeps the entered password and reopens verification', async () => {
+async function registrationResponse(responseHtml){
  const html=registerMarkup().replace('<button type="submit" name="register">','<input type="password" name="password"><div data-linker-turnstile="registration"></div><input name="cf-turnstile-response" value="test-token"><p data-registration-error data-failure="Retry" hidden></p><button type="submit" name="register" value="Register">');
  const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://shop.example.test/register/'});
  const win=dom.window;
  let submitted;
+ let attempts=0;
  let refreshes=0;
  win.fetch=async(url,options)=>{
+  attempts++;
   submitted=options.body;
-  return {ok:true,redirected:false,text:async()=>'<div data-registration-notices><ul class="woocommerce-error"><li>Verification unavailable</li></ul></div>'};
+  return {ok:true,redirected:false,text:async()=>responseHtml};
  };
  win.linkerTurnstile={refresh:()=>{refreshes++;}};
  win.eval(script);
@@ -646,18 +689,62 @@ test('a rejected native registration keeps the entered password and reopens veri
  form.elements.email.value='installer@example.test';
  form.elements.password.value='Local-only draft';
  const button=form.querySelector('[name="register"]');
+ // Reject a stale hidden proof during capture, then replay with a fresh proof.
+ const proof=form.querySelector('[name="cf-turnstile-response"]');
+ proof.value='stale';
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  event.stopImmediatePropagation();
+ },{capture:true,once:true});
+ form.requestSubmit(button);
+ assert.equal(form.dataset.accountState,undefined);
+ assert.equal(attempts,0);
+ proof.value='test-token';
  const ev=new win.SubmitEvent('submit',{bubbles:true,cancelable:true,submitter:button});
  form.dispatchEvent(ev);
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(ev.defaultPrevented,true);
+ assert.equal(attempts,1);
  assert.equal(submitted.get('register'),'Register');
  assert.equal(submitted.get('cf-turnstile-response'),'test-token');
+ return {win,form,button,refreshes};
+}
+
+for(const [name,html] of [
+ ['Woo notice','<div class="woocommerce-message" role="alert">Account created</div>'],
+ ['pending marker','<div data-registration-pending>Account created</div>'],
+ ['pending account card','<section class="linker-account-status"><header><span class="linker-gate-badge is-pending">Under review</span><h2>Account created</h2></header></section>'],
+ ['block notice','<div class="wc-block-components-notice-banner is-success" role="alert">Account created</div>'],
+]){
+ test(`a non-redirected HTTP 200 registration with a ${name} confirms success without keeping credentials`,async()=>{
+  const {win,refreshes}=await registrationResponse(`<div data-registration-notices>${html}</div><form data-linker-register><p hidden role="alert">Invalid field</p></form>`);
+  const confirmation=win.document.querySelector('[role="status"]');
+  assert.match(confirmation.textContent,/Account created/);
+  assert.equal(win.document.activeElement,confirmation);
+  assert.equal(win.document.querySelector('[name="password"]'),null);
+  assert.equal(win.document.querySelector('[data-registration-error]'),null);
+  assert.equal(refreshes,0);
+  win.close();
+ });
+}
+
+for(const [name,html,expected] of [
+ ['a Woo field error','<div data-registration-notices><ul class="woocommerce-error"><li>Verification unavailable</li></ul></div>','Verification unavailable'],
+ ['an error alongside a success notice','<div class="woocommerce-message" role="alert">Account created</div><form data-linker-register><p role="alert">Email already registered</p></form>','Email already registered'],
+ ['a Woo error outside the card','<ul class="woocommerce-error" role="alert"><li>Enter a valid email address</li></ul>','Enter a valid email address'],
+ ['no proof of creation','<div hidden><div class="woocommerce-message">Account created</div></div>','Retry'],
+]){
+test(`a non-redirected HTTP 200 registration with ${name} keeps the password and reopens verification`, async () => {
+ const {win,form,button,refreshes}=await registrationResponse(html);
  assert.equal(form.elements.password.value,'Local-only draft');
  assert.equal(form.dataset.activeStep,'2');
- assert.equal(form.querySelector('[data-registration-error]').textContent,'Verification unavailable');
+ assert.equal(form.querySelector('[data-registration-error]').textContent,expected);
+ assert.equal(form.querySelector('[data-registration-error]').hidden,false);
  assert.equal(button.hasAttribute('aria-busy'),false);
  assert.equal(refreshes,1);
+ win.close();
 });
+}
 
 test('inquiry quantity controls update the native Woo line without submitting either form', () => {
  const {win,draft,send}=inquiryDraft();

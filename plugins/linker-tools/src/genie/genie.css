@@ -1727,6 +1727,17 @@ body:has(.linker-genie-hero--open)
 	box-shadow: none;
 }
 
+.linker-genie[data-genie-overlap]:has(
+		> .linker-genie-open[aria-expanded="false"]
+	) {
+	visibility: hidden;
+	pointer-events: none;
+}
+
+body:has(#linker-compatibility-matrix) .linker-genie-peek {
+	display: none;
+}
+
 body:has(dialog[open]) :is(.linker-genie, [data-linker-genie-peek]) {
 	display: none;
 }

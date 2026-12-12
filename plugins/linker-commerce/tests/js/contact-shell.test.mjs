@@ -49,6 +49,23 @@ test('focus and repeated submits await one session and replay the native submit 
 	assert.equal(form.elements.linker_contact_nonce.value, 'native');
 	assert.equal(form.elements.linker_request_id.value, 'unique');
 	assert.equal(form.dataset.linkerContactReady, '1');
+	assert.equal(submit(), false, 'double click after the session loaded');
+	assert.equal(form.dispatchEvent(new window.SubmitEvent('submit', { cancelable: true })), false, 'Enter during native navigation');
+	window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
+	assert.equal(submit(), true, 'a restored contact page can submit again');
+	window.close();
+});
+
+test('native contact also locks authenticated forms and releases a cancelled submission', async () => {
+	const {window} = new JSDOM('<form class="linker-contact-form"><button>Send</button></form>', { runScripts: 'outside-only' });
+	const form = window.document.forms[0];
+	window.eval(script);
+	const submit = () => form.dispatchEvent(new window.SubmitEvent('submit', { cancelable: true, bubbles: true }));
+	window.document.addEventListener('submit', event => event.preventDefault(), { once: true });
+	assert.equal(submit(), false);
+	await settled();
+	assert.equal(submit(), true);
+	assert.equal(submit(), false);
 	window.close();
 });
 

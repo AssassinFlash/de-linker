@@ -14,6 +14,8 @@ use Linker\Commerce\Consent\BasicMode;
 use Linker\Commerce\Presentation\AssetVersion;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Publication\DocumentCache;
+use Linker\Commerce\Protection\Assets;
+use Linker\Commerce\Protection\Configuration;
 
 /** Serve only the two campaign routes, outside the post, theme and catalogue lifecycles. */
 final class SolutionLandingPage {
@@ -133,6 +135,8 @@ final class SolutionLandingPage {
 		wp_enqueue_scripts();
 		$root = dirname( __DIR__, 2 );
 		$base = plugins_url( 'assets/solution-lp/', $root . '/linker-commerce.php' );
+		// This public REST form has no signed-in nonce, even when a visitor has a WP cookie.
+		( new Assets( $root . '/linker-commerce.php', Configuration::current() ) )->enqueue_public( $surface, '' );
 		wp_enqueue_style( 'linker-solution-lp', $base . 'app.css', array(), AssetVersion::of( $root . '/assets/solution-lp/app.css' ) );
 		wp_enqueue_script( 'linker-solution-lp', $base . 'app.js', array(), AssetVersion::of( $root . '/assets/solution-lp/app.js' ), array( 'strategy' => 'defer' ) );
 		wp_add_inline_script(
@@ -170,7 +174,7 @@ final class SolutionLandingPage {
 <body><div id="root"></div>
 		<?php
 		wp_footer();
-		wp_scripts()->do_items( array( 'googlesitekit-consent-mode', 'linker-solution-lp' ) );
+		wp_scripts()->do_items( array( 'googlesitekit-consent-mode', Assets::HANDLE, 'linker-solution-lp' ) );
 		?>
 </body></html>
 		<?php

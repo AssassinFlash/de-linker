@@ -438,7 +438,8 @@ final class AuthTemplatesTest extends TestCase {
 			. '<p class="form-row" id="billing_vat_id_field">vat</p>' . "\n";
 		$you     = '<p class="form-row" id="billing_first_name_field">first</p>' . "\n"
 			. '<p class="form-row" id="billing_last_name_field">last</p>';
-		$blocks  = AuthTemplates::split_field_blocks( $company . $verify . $you );
+		$labels  = str_replace( '</p>', '&nbsp;<span class="optional">(optional)</span></p>', $verify );
+		$blocks  = AuthTemplates::split_field_blocks( $company . $labels . $you );
 		$this->assertSame( $company, $blocks['company'] );
 		$this->assertSame( $verify, $blocks['verify'] );
 		$this->assertSame( $you, $blocks['you'] );

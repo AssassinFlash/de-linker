@@ -44,6 +44,7 @@ let stop: () => void;
 let currentScope = SCOPE;
 let scopeOK = true;
 beforeEach( () => {
+	window.linkerFunctionalConsent = () => true;
 	delete ( window as unknown as Record< string, unknown > )
 		.__linkerGenieFailureJournal;
 	delete ( window as unknown as Record< string, unknown > )
@@ -1285,4 +1286,17 @@ test( 'unlabelled marketing prompt adopts its trimmed placeholder as aria-label'
 	expect( prompt.getAttribute( 'aria-label' ) ).toBe(
 		'Search outdoor cabinets, peak-shaving, or datasheets'
 	);
+} );
+
+test( 'a first visit can send from the page to the dock entirely in memory', async () => {
+	delete window.linkerFunctionalConsent;
+	const write = vi.spyOn( Storage.prototype, 'setItem' );
+	const { source, send } = setup();
+	source.value = 'Which battery works with SAJ H2?';
+	await act( async () => send() );
+	await screen.findByText( 'A grounded answer.' );
+	expect( sendTurn ).toHaveBeenCalledTimes( 1 );
+	expect( source.value ).toBe( '' );
+	expect( write ).not.toHaveBeenCalled();
+	expect( sessionStorage.length ).toBe( 0 );
 } );

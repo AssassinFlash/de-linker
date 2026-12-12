@@ -1,3 +1,5 @@
+import { LanguageFallback } from "../LanguageFallback.tsx";
+import { tabStorage } from "../../data/tabStorage.ts";
 import { ProductCard } from "../shared/ProductCard.tsx";
 import {
 	createContext,
@@ -129,12 +131,10 @@ function takeNavigationDraft(
 	projectId: string,
 ): CustomerDraft | null {
 	try {
-		const draft = JSON.parse(
-			window.sessionStorage.getItem(DRAFT_KEY) ?? "null",
-		);
+		const draft = JSON.parse(tabStorage().getItem(DRAFT_KEY) ?? "null");
 		if (!draft) return null;
 		if (draft.scope === scope && draft.projectId !== projectId) return null;
-		window.sessionStorage.removeItem(DRAFT_KEY);
+		tabStorage().removeItem(DRAFT_KEY);
 		if (
 			draft.scope !== scope ||
 			!draft.fields ||
@@ -240,6 +240,7 @@ export function ReviewInquiry({
 	} | null>(null);
 	const [refreshing, setRefreshing] = useState(true);
 	const [navigationFailed, setNavigationFailed] = useState(false);
+	const [languagePage, setLanguagePage] = useState("");
 	const [attempt, setAttempt] = useState(0);
 	const host = useRef<HTMLDivElement>(null);
 	const heading = useRef<HTMLHeadingElement>(null);
@@ -307,7 +308,7 @@ export function ReviewInquiry({
 			const values = readCustomerFields(form, retained.current);
 			retained.current = values;
 			if (values.size)
-				window.sessionStorage.setItem(
+				tabStorage().setItem(
 					DRAFT_KEY,
 					JSON.stringify({
 						scope,
@@ -315,6 +316,7 @@ export function ReviewInquiry({
 						fields: Object.fromEntries(values),
 					}),
 				);
+			return values.size > 0;
 		},
 		[client, projectId, scope],
 	);
@@ -361,11 +363,13 @@ export function ReviewInquiry({
 			)
 				return;
 			try {
-				save();
+				if (!save() || window.linkerFunctionalConsent?.() === true) return;
 			} catch {
-				event.preventDefault();
-				setNavigationFailed(true);
+				// Inaccessible storage also leaves the draft in the current form.
 			}
+			event.preventDefault();
+			setLanguagePage(target.href);
+			setNavigationFailed(true);
 		};
 		document.addEventListener("click", saveForLanguage);
 		window.addEventListener("pagehide", onPageHide);
@@ -905,10 +909,7 @@ export function ReviewInquiry({
 			</div>
 			{navigationFailed && (
 				<p role="alert">
-					{__(
-						"Your browser could not save your entries. Stay on this page to avoid losing them.",
-						"linker-tools",
-					)}
+					<LanguageFallback href={languagePage} />
 				</p>
 			)}
 		</section>

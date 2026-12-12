@@ -9,6 +9,7 @@
 	// The account chain's forms: the guest cards, the workspace and the gates.
 	const FORMS = '.linker-auth form, .linker-account form, .linker-gate form, .linker-inquiry-form';
 	const submittingButtons = new WeakMap();
+	const canStore = () => window.linkerFunctionalConsent?.() === true;
 
 	const recovery = document.querySelector( '#linker-auth-recovery-panel' );
 	if ( recovery ) {
@@ -197,8 +198,8 @@
 		// this tab, uses the native authentication context, and never writes an inquiry or
 		// sends personal details to another endpoint. Server error values win.
 		try {
-			const raw = window.sessionStorage.getItem( inquiryStorageKey );
-			window.sessionStorage.removeItem( inquiryStorageKey );
+			const raw = canStore() ? window.sessionStorage.getItem( inquiryStorageKey ) : null;
+			if ( raw !== null ) window.sessionStorage.removeItem( inquiryStorageKey );
 			const kept = raw ? JSON.parse( raw ) : null;
 			if ( context && kept?.context === context && ( kept.retry || '' ) === retry && names.every( ( name ) => typeof kept.fields?.[ name ] === 'string' ) && ( field( 'linker_inquiry_retained' )?.value !== '1' || ( retry && ! retryPending ) ) ) {
 				let detailsChanged = false;
@@ -253,6 +254,15 @@
 			if ( ! consent && includeProjectNotes !== false && names.every( ( name ) => fields[ name ] === '' ) ) {
 				return;
 			}
+			if ( ! canStore() ) {
+				// Keep the only copy of the draft in the current document.
+				const target = link.target;
+				const rel = link.rel;
+				link.target = '_blank';
+				link.relList.add( 'noopener' );
+				setTimeout( () => { link.target = target; link.rel = rel; }, 0 );
+				return;
+			}
 			try {
 				if ( ! context ) {
 					throw new Error( 'Missing native inquiry context' );
@@ -276,7 +286,7 @@
 				}
 			} );
 		}
-	} else {
+	} else if ( canStore() ) {
 		// Account and confirmation pages retire the bridge; editing the draft keeps it.
 		try {
 			window.sessionStorage.removeItem( inquiryStorageKey );
@@ -286,7 +296,7 @@
 	}
 
 	const retirePreliminaryInquiry = () => {
-		if ( ! document.querySelector( '.linker-account, .linker-inquiry-success' ) ) {
+		if ( ! document.querySelector( '.linker-account, .linker-inquiry-success' ) || ! canStore() ) {
 			return;
 		}
 		const received = document.querySelector( '.linker-inquiry-success[data-linker-received-request]' )?.dataset.linkerReceivedRequest;
@@ -349,13 +359,34 @@
 	// One submission at a time: the pressed button reports that it is working.
 	// Woo's login form uses novalidate. Report native constraints here so a
 	// missing field stays on this page, before verification or loading state.
-	// The button is never disabled: WooCommerce reads the pressed button's own
-	// name and value (`login`, `register`, `save_account_details`), and a
+	// Keep the button enabled so WooCommerce receives its name and value.
+	function markSubmitting( form ) {
+		form.dataset.accountState = 'submitting';
+		if ( form.matches( '.linker-inquiry-form' ) && canStore() ) {
+			try {
+				window.sessionStorage.removeItem( inquiryStorageKey );
+			} catch {
+				// Storage is optional; the native inquiry transport still works.
+			}
+		}
+		const button = form.querySelector( 'button[type="submit"], input[type="submit"]' );
+		if ( ! button ) {
+			return;
+		}
+		submittingButtons.set( form, { button, disabled: button.disabled } );
+		button.classList.add( 'is-loading' );
+		button.setAttribute( 'aria-busy', 'true' );
+	}
+
 	document.addEventListener(
 		'submit',
 		( event ) => {
 			const form = event.target;
-			if ( ! ( form instanceof HTMLFormElement ) || ! form.matches( FORMS ) ) {
+			if ( event.defaultPrevented || ! ( form instanceof HTMLFormElement ) || ! form.matches( FORMS ) ) {
+				return;
+			}
+			if ( 'submitting' === form.dataset.accountState ) {
+				event.preventDefault();
 				return;
 			}
 			// The register card's step 1 is not a submission: the step script
@@ -382,34 +413,21 @@
 			if ( form.matches( '.linker-inquiry-form' ) && saveBeforeContinuing( event, () => form.requestSubmit( send ) ) ) {
 				return;
 			}
-			if ( event.defaultPrevented ) {
+			if ( form.querySelector( '[data-linker-turnstile]' ) ) {
 				return;
 			}
-			if ( form.querySelector( '[data-linker-turnstile]' ) && ! form.querySelector( '[name="cf-turnstile-response"]' )?.value ) {
-				return;
-			}
-			if ( 'submitting' === form.dataset.accountState ) {
-				event.preventDefault();
-				return;
-			}
-			form.dataset.accountState = 'submitting';
-			if ( form.matches( '.linker-inquiry-form' ) ) {
-				try {
-					window.sessionStorage.removeItem( inquiryStorageKey );
-				} catch {
-					// Storage is optional; the native inquiry transport still works.
-				}
-			}
-			const button = form.querySelector( 'button[type="submit"], input[type="submit"]' );
-			if ( ! button ) {
-				return;
-			}
-			submittingButtons.set( form, { button, disabled: button.disabled } );
-			button.classList.add( 'is-loading' );
-			button.setAttribute( 'aria-busy', 'true' );
+			markSubmitting( form );
 		},
 		true
 	);
+	// A protected form reaches bubble only after the widget has accepted
+	// its proof. An old hidden response alone cannot authorize this transition.
+	document.addEventListener( 'submit', ( event ) => {
+		const form = event.target;
+		if ( ! event.defaultPrevented && form.matches?.( FORMS ) && form.querySelector( '[data-linker-turnstile]' ) ) {
+			markSubmitting( form );
+		}
+	} );
 
 	// Back/forward-cache restoration resumes this document without its old
 	// request. Keep entered values and unrelated disabled controls intact.
@@ -519,7 +537,7 @@
 				mark( row, empty );
 				if ( empty ) {
 					bad = true;
-					first = first || ( radios.length ? row.querySelector( 'label' ) : control );
+					first = first || control;
 				}
 			}
 			const site = website ? website.value.trim() : '';
@@ -543,7 +561,7 @@
 				}
 			}
 			if ( clientError ) {
-				clientError.hidden = ! bad;
+				clientError.hidden = ! bad || ( ! one && first === website );
 			}
 			if ( first && typeof first.focus === 'function' ) {
 				first.focus();
@@ -618,11 +636,25 @@
 		const challenge = register.querySelector( '[data-linker-turnstile="registration"]' );
 		const registrationError = register.querySelector( '[data-registration-error]' );
 		if ( challenge && registrationError && typeof window.fetch === 'function' ) {
+			const success = '[data-registration-pending], [data-registration-success], .woocommerce-message, .wc-block-components-notice-banner.is-success';
+			const visible = ( node ) => ! node.closest( '[hidden], [aria-hidden="true"]' ) && node.textContent.trim();
+			const confirmRegistration = ( text ) => {
+				const card = register.closest( '.linker-auth-register' );
+				const confirmation = card.querySelector( '[data-registration-confirmation]' ).content;
+				const status = confirmation.querySelector( '[role="status"]' );
+				status.textContent = text;
+				for ( const password of register.querySelectorAll( 'input[type="password"]' ) ) {
+					password.value = '';
+				}
+				card.replaceChildren( confirmation );
+				status.focus();
+			};
 			register.addEventListener( 'submit', async ( event ) => {
 				if ( event.defaultPrevented || step !== 2 ) {
 					return;
 				}
 				event.preventDefault();
+				markSubmitting( register );
 				const submitter = event.submitter || register.querySelector( '[name="register"]' );
 				const body = new FormData( register );
 				body.set( submitter.name, submitter.value );
@@ -632,12 +664,20 @@
 					const response = await window.fetch( register.action, { method: 'POST', body, credentials: 'same-origin' } );
 					if ( response.ok ) {
 						const page = new DOMParser().parseFromString( await response.text(), 'text/html' );
-						const notices = page.querySelector( '[data-registration-notices] .woocommerce-error, [data-registration-notices] .wc-block-components-notice-banner.is-error' );
-						if ( notices?.textContent.trim() ) {
-							message = notices.textContent.trim();
+						const error = [ ...page.querySelectorAll( '.woocommerce-error, .wc-block-components-notice-banner.is-error' ) ].find( visible ) ||
+							[ ...page.querySelectorAll( ':is([data-registration-notices], [data-linker-register], .woocommerce-notices-wrapper) [role="alert"]' ) ].find( ( node ) => visible( node ) && ! node.closest( success ) );
+						if ( error ) {
+							message = error.textContent.trim();
 						} else if ( response.redirected && new URL( response.url ).origin === window.location.origin ) {
 							window.location.assign( response.url );
 							return;
+						} else if ( ! response.redirected ) {
+							const notice = [ ...page.querySelectorAll( success ) ].find( visible );
+							const pending = page.querySelector( '.linker-account-status:has(.linker-gate-badge.is-pending)' );
+							if ( notice || ( pending && visible( pending ) ) ) {
+								confirmRegistration( ( notice || pending.querySelector( '.linker-gate-body p' ) || pending ).textContent.trim() );
+								return;
+							}
 						}
 					}
 				} catch {

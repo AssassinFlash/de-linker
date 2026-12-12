@@ -112,18 +112,18 @@ final class Form {
 	 * @param string $back Embedded view URL, or an empty string on the Contact page.
 	 */
 	private function card( string $back ): string {
+		$root = dirname( __DIR__, 2 );
+		wp_enqueue_script(
+			'linker-contact-shell',
+			plugins_url( 'assets/contact-shell.js', $root . '/linker-commerce.php' ),
+			array(),
+			substr( (string) md5_file( $root . '/assets/contact-shell.js' ), 0, 12 ),
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
 		if ( Module::is_cacheable_shell( $back ) ) {
-			$root = dirname( __DIR__, 2 );
-			wp_enqueue_script(
-				'linker-contact-shell',
-				plugins_url( 'assets/contact-shell.js', $root . '/linker-commerce.php' ),
-				array(),
-				substr( (string) md5_file( $root . '/assets/contact-shell.js' ), 0, 12 ),
-				array(
-					'in_footer' => true,
-					'strategy'  => 'defer',
-				)
-			);
 			return '<div class="linker-contact-card">' . $this->form( '', '', true ) . $this->rail() . '</div>';
 		}
 		\Linker\Commerce\Cache\DynamicHtml::forbid( 'contact form' );

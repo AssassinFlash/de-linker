@@ -260,7 +260,7 @@ class Entries {
 		$mount = 'linker-genie-mount';
 		echo '<div class="linker-genie">';
 		$page = $this->page_context();
-		if ( null === $this->preview->card_page( $page ) ) {
+		if ( ! in_array( $page['type'], array( 'draft', 'account' ), true ) && null === $this->preview->card_page( $page ) ) {
 			echo '<div class="linker-genie-peek">';
 			foreach ( array_slice( $this->prompts( $page ), 0, 2 ) as $prompt ) {
 				printf( '<button type="button" class="linker-genie-peek__prompt" data-linker-genie-open data-ask-message="%1$s" aria-controls="%2$s">%3$s</button>', esc_attr( $prompt ), esc_attr( $mount ), esc_html( $prompt ) );

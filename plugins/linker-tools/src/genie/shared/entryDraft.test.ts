@@ -35,6 +35,7 @@ test( 'the native auxiliary request is bounded and coalesces only pending guest 
 	await expect( entryScope( config ) ).resolves.toBe( 'a'.repeat( 64 ) );
 } );
 test( 'only matching verified scope can read recovery text', () => {
+	window.linkerFunctionalConsent = () => true;
 	sessionStorage.setItem(
 		ENTRY_KEY,
 		JSON.stringify( {

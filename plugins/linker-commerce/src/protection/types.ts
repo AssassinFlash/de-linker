@@ -1,5 +1,10 @@
 export type FormAction =
-	'contact' | 'inquiry' | 'registration' | 'genie_contact' | 'genie_inquiry';
+	| 'contact'
+	| 'inquiry'
+	| 'registration'
+	| 'genie_contact'
+	| 'genie_inquiry'
+	| 'lp_inquiry';
 
 export interface WidgetConfig {
 	siteKey: string;
@@ -30,7 +35,7 @@ export interface Widgets {
 	mount: (
 		container: HTMLElement,
 		action: FormAction,
-		onToken?: ( token: string ) => void
+		onToken?: ( token: string, state?: 'retrying' ) => void
 	) => () => void;
 	refresh: ( container: HTMLElement ) => void;
 }

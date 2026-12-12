@@ -6,7 +6,7 @@
  * - multiple-filters — the phone's filter drawer applies one facet, then a
  *   second on top of it, and the listing carries both.
  * - compare-selection — two cards fill the tab's tray, the chip counts them,
- *   and the selection survives a reload.
+ *   and the chip carries the selection without writing browser storage.
  * - filtered-pagination-count-consistency — a filtered listing's declared
  *   pages, its last page and the page past it agree, and the filter survives
  *   every one of them.
@@ -276,7 +276,7 @@ test('en 390: the filter drawer stacks two facets on the listing', async ({
  * compare-selection, EN and DE 390: two cards' compare controls fill the
  * tab's tray. The chip is the only feedback on the phone, so it must count,
  * address the comparison page with both ids, sit directly under the header,
- * and survive a reload (the selection is the tab's, not the page's).
+ * and work without writing to an unconsented tab.
  */
 for (const locale of ['en', 'de'] as Locale[]) {
 	test(`${locale} 390: two cards fill the comparison tray and the chip counts them`, async ({
@@ -337,21 +337,14 @@ for (const locale of ['en', 'de'] as Locale[]) {
 			tray.href,
 			'the chip addresses the comparison with both ids'
 		).toContain(`ids=${first},${second}`);
-		expect(tray.storage, 'the tab holds the selection').toBe(
-			JSON.stringify([first, second])
-		);
+		expect(
+			tray.storage,
+			'no selection stored before functional consent'
+		).toBeNull();
 		expect(
 			Math.abs(tray.top - tray.headerBottom),
 			`the chip sits under the header (${tray.top} vs ${tray.headerBottom})`
 		).toBeLessThanOrEqual(1);
-
-		// A reload keeps the tray: the selection belongs to the tab.
-		await page.reload();
-		await page.waitForLoadState('load');
-		await expect(
-			page.locator('#compare-chip'),
-			'the selection survives a reload'
-		).toContainText('2/');
 
 		// Unpicking one card leaves the other counted.
 		await page.locator('[data-compare-product]').nth(0).click();
