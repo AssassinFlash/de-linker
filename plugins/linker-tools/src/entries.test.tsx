@@ -17,11 +17,8 @@ const titles: Record< string, string > = {
 };
 const scripts: Record< string, string > = {
 	marketing: './src/marketing/index.ts',
-	preview: './src/preview/index.ts',
+
 	'inquiry-handoff': './src/protection/inquiryEntry.ts',
-	// The home hero mounts into the page's own `.hero-cinematic` (ticket #232),
-	// not into a `data-linker-app` mount.
-	hero: './src/hero/index.tsx',
 };
 const entries = Object.keys( webpackConfig.entry ).filter(
 	( entry ) => ! ( entry in scripts )
@@ -68,7 +65,7 @@ test.each( entries )(
 		const shown = entries.map( ( name ) => {
 			const text =
 				document.querySelector( `[data-linker-app="${ name }"]` )
-					?.textContent ?? '';
+					?.shadowRoot?.textContent ?? '';
 			return name === entry
 				? text.includes( titles[ entry ] )
 				: text === '';

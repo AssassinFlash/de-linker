@@ -228,8 +228,9 @@ final class EntriesTest extends TestCase {
 		$html = $this->capture( array( new Entries( '/plugin/linker-tools.php' ), 'dock' ) );
 
 		$this->assertStringContainsString( 'data-linker-genie-open', $html );
-		$this->assertSame( 2, substr_count( $html, 'class="linker-genie-peek__prompt"' ) );
-		$this->assertStringContainsString( 'data-surface="helper"', $html );
+		$this->assertStringNotContainsString( 'linker-genie-peek', $html );
+		$this->assertStringContainsString( '<a href="https://de-linker.test/genie/" class="linker-genie-open"', $html );
+		$this->assertStringContainsString( 'data-surface="dock"', $html );
 		$this->assertStringNotContainsString( 'data-surface="workspace"', $html );
 		$this->assertConditionsMet();
 	}

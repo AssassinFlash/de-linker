@@ -25,13 +25,11 @@ use Linker\Tools\Genie\ContactRequest;
 use Linker\Tools\Genie\ConversationMail;
 use Linker\Tools\Genie\Conversations;
 use Linker\Tools\Genie\Entries;
-use Linker\Tools\Genie\Hero;
 use Linker\Tools\Genie\InquiryRequest;
 use Linker\Tools\Genie\InquirySummary;
 use Linker\Tools\Genie\PageCache;
 use Linker\Tools\Genie\PageContext;
 use Linker\Tools\Genie\PageIndexing;
-use Linker\Tools\Genie\Preview;
 use Linker\Tools\Genie\Proxy;
 use Linker\Tools\Genie\QualityPage;
 use Linker\Tools\Genie\QualityRoute;
@@ -65,14 +63,13 @@ $thread        = new Thread(); // phpcs:ignore WordPress.NamingConventions.Prefi
 $mail          = new ConversationMail( $conversations, $thread ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- bootstrap scope, used twice below.
 $quality       = new QualityStore(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- bootstrap scope, used three times below.
 $page_context  = new PageContext(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- bootstrap scope, used four times below.
-$genie_preview = new Preview( $page_context ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- bootstrap scope, used twice below.
 ( new Plugin(
 	new Assets( __FILE__ ),
 	new Redirects(),
 	new SiteChrome( __FILE__ ),
 	$conversations,
 	new Proxy( $conversations, null, $thread, null, $page_context, $mail ),
-	new Entries( __FILE__, $page_context, $genie_preview ),
+	new Entries( __FILE__, $page_context ),
 	new Retention( __FILE__ ),
 	new BrowserClaim( __FILE__ ),
 	new UserContext(),
@@ -82,12 +79,10 @@ $genie_preview = new Preview( $page_context ); // phpcs:ignore WordPress.NamingC
 	$quality,
 	new QualityRoute( $quality ),
 	new QualityPage( $quality, $thread ),
-	$genie_preview,
 	$mail,
 	new ContactRequest( $conversations, $thread, $page_context ),
 	new InquirySummary( $conversations, $thread ),
 	new InquiryRequest( $conversations, $thread, $page_context ),
-	new Hero(),
 	new PageCache(),
 	new PageIndexing()
 ) )->register();

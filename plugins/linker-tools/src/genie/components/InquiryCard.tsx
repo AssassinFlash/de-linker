@@ -185,6 +185,7 @@ function failureText( failure: InquiryFailure, pageUrl: string ): string {
 }
 
 export interface InquiryCardProps {
+	conversation?: number;
 	inquiryUrl: string;
 	nonce: string;
 	locale: Locale;
@@ -197,6 +198,7 @@ export interface InquiryCardProps {
 }
 
 export function InquiryCard( {
+	conversation,
 	inquiryUrl,
 	nonce,
 	locale,
@@ -230,6 +232,9 @@ export function InquiryCard( {
 			if ( ! live ) {
 				return;
 			}
+			if ( conversation && read?.conversation !== conversation ) {
+				read = null;
+			}
 			setState( read );
 			if ( ! read ) {
 				setFailure( 'unavailable' );
@@ -250,7 +255,7 @@ export function InquiryCard( {
 		return () => {
 			live = false;
 		};
-	}, [ inquiryUrl, nonce, locale, fetcher ] );
+	}, [ conversation, inquiryUrl, nonce, locale, fetcher ] );
 
 	const account = state?.account ?? null;
 	const widget = useTransferWidget(

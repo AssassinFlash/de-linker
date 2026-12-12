@@ -72,10 +72,6 @@ final class FakeScripts {
 				'deps' => array( 'wp-hooks' ),
 			),
 		);
-		if ( 'linker-tools-hero' === $handle ) {
-			$deps[ $handle ]        = $deps['linker-tools-genie'];
-			$deps[ $handle ]['src'] = '/build/hero.js';
-		}
 		if ( ! $this->registered || ! isset( $deps[ $handle ] ) ) {
 			return false;
 		}

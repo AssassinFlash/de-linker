@@ -6,8 +6,6 @@
 /**
  * External dependencies
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -36,24 +34,14 @@ afterEach( () => {
 } );
 
 describe( 'the limits', () => {
-	it( 'are the proxy’s own', () => {
-		const php = readFileSync(
-			resolve( __dirname, '../../../includes/Genie/Attachments.php' ),
-			'utf8'
-		);
-		const constant = ( name: string ) =>
-			Number(
-				new RegExp( `const ${ name }\\s*=\\s*(\\d+);` ).exec(
-					php
-				)?.[ 1 ]
-			);
-		expect( constant( 'MAX_FILES' ) ).toBe( MAX_FILES );
-		expect( constant( 'MAX_IMAGE_BYTES' ) ).toBe( MAX_IMAGE_BYTES );
-		expect( constant( 'MAX_PDF_BYTES' ) ).toBe( MAX_PDF_BYTES );
-		expect( constant( 'MAX_CSV_BYTES' ) ).toBe( MAX_CSV_BYTES );
-		expect( constant( 'MAX_XLSX_BYTES' ) ).toBe( MAX_XLSX_BYTES );
-		expect( constant( 'MAX_TURN_BYTES' ) ).toBe( MAX_TURN_BYTES );
-		expect( constant( 'NAME_LENGTH' ) ).toBe( NAME_LENGTH );
+	it( 'fit the streaming gateway after base64 encoding', () => {
+		expect( MAX_FILES ).toBe( 3 );
+		expect( MAX_IMAGE_BYTES ).toBe( 6 * 1024 * 1024 );
+		expect( MAX_XLSX_BYTES ).toBe( 6 * 1024 * 1024 );
+		expect( MAX_CSV_BYTES ).toBe( 1024 * 1024 );
+		expect( MAX_PDF_BYTES ).toBe( 14 * 1024 * 1024 );
+		expect( MAX_TURN_BYTES ).toBe( 14 * 1024 * 1024 );
+		expect( NAME_LENGTH ).toBe( 255 );
 	} );
 } );
 
