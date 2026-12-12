@@ -78,6 +78,7 @@ ci-presentation: warehouse-claims
 
 # Fast, source-only gates shared by CI and the local preflight.
 ci-content: warehouse-claims
+    python3 -B -m unittest discover -s "{{ justfile_directory() }}/tools/buyer-watch" -p "test_*.py"
     python3 "{{ justfile_directory() }}/tools/checks/legacy-surfaces.py" --source-only
     python3 -m unittest discover -s "{{ justfile_directory() }}/tools/checks" -p "test_ci_*.py"
     just --justfile "{{ justfile() }}" german-copy

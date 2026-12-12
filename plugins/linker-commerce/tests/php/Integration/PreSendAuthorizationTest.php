@@ -14,6 +14,11 @@ namespace Linker\Commerce\Tests\Integration;
 use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Inquiry\Sender;
 use Linker\Commerce\Inquiry\Assessment\Queue;
+use Linker\Commerce\Inquiry\Assessment\AuthorizationStore;
+use Linker\Commerce\Inquiry\Assessment\PendingNotifications;
+use Linker\Commerce\Inquiry\Assessment\SendAuthorization;
+use Linker\Commerce\Inquiry\Assessment\StructuredMeta;
+use Linker\Commerce\Registration\CustomerRole;
 use Linker\Commerce\Mail\OptionBudgetLedger;
 use Linker\Commerce\Mail\Throttle;
 use WC_Order;
@@ -82,6 +87,232 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 		$permissions = \Linker\Commerce\Inquiry\Assessment\AuthorizationStore::read( $id );
 		self::assertIsArray( $permissions );
 		return $permissions;
+	}
+
+	/** A registered contact with real Woo account fields and a native business role. */
+	private function registered_contact(): WC_Order {
+		$customer = $this->customer();
+		update_user_meta( $customer->get_id(), CustomerRole::META, 'installer' );
+		wp_set_current_user( $customer->get_id() );
+		try {
+			return $this->submit( $customer->get_email() );
+		} finally {
+			wp_set_current_user( 0 );
+		}
+	}
+
+	/** A deployment may change registration labels between capture and a worker's first attempt. */
+	public function test_translated_registration_labels_do_not_stop_team_delivery(): void {
+		$display   = static function ( array $billing ): array {
+			$billing['country'] = 'Deutschland';
+			return $billing;
+		};
+		$translate = static fn ( $translated, $text ) => match ( $text ) {
+			'Electrical installer' => 'Installationsbetrieb',
+			'Company name' => 'Firma',
+			'Login email' => 'Anmelde-E-Mail',
+			default => $translated,
+		};
+		add_filter( 'gettext_linker-commerce', $translate, 20, 2 );
+		add_filter( 'woocommerce_customer_get_billing', $display );
+		try {
+			self::assertSame( 'Installationsbetrieb', CustomerRole::label( 'installer' ) );
+			$order = $this->registered_contact();
+		} finally {
+			remove_filter( 'gettext_linker-commerce', $translate, 20 );
+			remove_filter( 'woocommerce_customer_get_billing', $display );
+		}
+		$id = $order->get_id();
+		$this->provider( 'normal' );
+		do_action( Queue::PROCESS, $id );
+		$state = $this->permissions( $id );
+		self::assertSame( 'normal', $state['status'] );
+		self::assertSame( 1, $state['attempts'] );
+		$registration = Queue::data( $order )['snapshot']['account']['registration'];
+		self::assertSame( 'DE', $registration['billing_country'] );
+		self::assertSame( 'installer', $registration[ CustomerRole::META ] );
+		self::assertArrayNotHasKey( 'user_pass', $registration );
+		self::assertEqualsCanonicalizing( array( 'team', 'receipt' ), array_keys( $state['jobs'] ) );
+		$team = $state['jobs']['team']['id'];
+		add_filter( 'gettext_linker-commerce', $translate, 20, 2 );
+		try {
+			do_action( \Linker\Commerce\Mail\Outbox::HOOK, $team );
+		} finally {
+			remove_filter( 'gettext_linker-commerce', $translate, 20 );
+		}
+		self::assertNotEmpty( $this->permissions( $id )['jobs']['team']['delivered_at'] );
+	}
+
+	/**
+	 * A real change needs a visible staff decision and no automatic replay.
+	 *
+	 * @testWith ["billing_country", "AT"]
+	 *           ["billing_company", "Changed GmbH"]
+	 *           ["linker_customer_role", "epc"]
+	 * @param string $field Changed native field.
+	 * @param string $value New stored value.
+	 */
+	public function test_changed_registration_requires_manual_follow_up( string $field, string $value ): void {
+		$order = $this->registered_contact();
+		$id    = $order->get_id();
+		update_user_meta( $order->get_customer_id(), $field, $value );
+		$this->provider( 'normal' );
+		do_action( Queue::PROCESS, $id );
+		$state = $this->permissions( $id );
+		self::assertSame( 'invalidated', $state['status'] );
+		self::assertSame( 'source_changed', $state['invalidation_reason'] );
+		self::assertGreaterThan( 0, $state['invalidated_at'] );
+		self::assertSame( 0, $state['attempts'] );
+		self::assertSame( array(), $state['jobs'] );
+		wp_set_current_user( 1 );
+		ob_start();
+		( new \Linker\Commerce\Inquiry\Assessment\Admin() )->box( $order );
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'source_changed', $html );
+		self::assertStringNotContainsString( 'linker-notification-release-', $html );
+		SendAuthorization::recover( $id );
+		do_action( Queue::PROCESS, $id );
+		self::assertSame( $state, $this->permissions( $id ) );
+	}
+
+	/** Persisted display-row snapshots retain their original exact hash until resolved. */
+	public function test_legacy_registration_snapshot_can_finish_without_rebinding(): void {
+		$order = $this->registered_contact();
+		$id    = $order->get_id();
+		$user  = get_userdata( $order->get_customer_id() );
+		self::assertInstanceOf( \WP_User::class, $user );
+		$fields                                      = new \Linker\Commerce\Registration\Fields( new \Linker\Commerce\Registration\VatProfile( new \Linker\Commerce\Registration\ViesClient() ) );
+		$legacy                                      = ( new \Linker\Commerce\Registration\RegistrationInformation( $fields ) )->rows( $user );
+		$data                                        = Queue::data( $order );
+		$data['snapshot']['account']['registration'] = $legacy;
+		StructuredMeta::update( $order, Queue::META, $data );
+		$order->save_meta_data();
+		delete_option( AuthorizationStore::PREFIX . $id );
+		SendAuthorization::defer( $order );
+		$before = $this->permissions( $id );
+		$this->provider( 'normal' );
+		do_action( Queue::PROCESS, $id );
+		$after = $this->permissions( $id );
+		self::assertSame( 'normal', $after['status'] );
+		self::assertArrayHasKey( 'team', $after['jobs'] );
+		self::assertSame( $before['source_sha256'], $after['source_sha256'] );
+		self::assertSame( $before['snapshot_sha256'], $after['snapshot_sha256'] );
+	}
+
+	/** A pre-existing stopped record has no reason code and must never be replayed on read or review. */
+	public function test_legacy_invalidated_registration_is_visible_without_replay(): void {
+		$order = $this->registered_contact();
+		$id    = $order->get_id();
+		self::assertTrue(
+			AuthorizationStore::edit(
+				$id,
+				static function ( array &$state ): void {
+					$state['status'] = 'invalidated';
+				}
+			)
+		);
+		$before = $this->permissions( $id );
+		$admin  = new \Linker\Commerce\Inquiry\OrderAdmin();
+		ob_start();
+		$admin->source( 'linker_source', $order );
+		$public = (string) ob_get_clean();
+		self::assertStringNotContainsString( __( 'Notification on hold', 'linker-commerce' ), $public );
+		wp_set_current_user( 1 );
+		ob_start();
+		$admin->source( 'linker_source', $id );
+		$staff = (string) ob_get_clean();
+		self::assertStringContainsString( __( 'Notification on hold', 'linker-commerce' ), $staff );
+		ob_start();
+		\Linker\Commerce\Inquiry\Assessment\NotificationHoldView::render( $order );
+		$detail = (string) ob_get_clean();
+		self::assertStringContainsString( '<code>invalidated</code>', $detail );
+		self::assertStringNotContainsString( 'linker-notification-release-', $detail );
+		SendAuthorization::reviewed( $id, 'withdraw', '' );
+		SendAuthorization::recover( $id );
+		do_action( Queue::PROCESS, $id );
+		self::assertSame( $before, $this->permissions( $id ) );
+	}
+
+	/** Tampering with the frozen registration cannot be excused by a locale change. */
+	public function test_changed_registration_snapshot_stops_before_classification(): void {
+		$order = $this->registered_contact();
+		$data  = Queue::data( $order );
+		$data['snapshot']['account']['registration']['billing_country'] = 'AT';
+		StructuredMeta::update( $order, Queue::META, $data );
+		$order->save_meta_data();
+		do_action( Queue::PROCESS, $order->get_id() );
+		$state = $this->permissions( $order->get_id() );
+		self::assertSame( 'invalidated', $state['status'] );
+		self::assertSame( 'snapshot_changed', $state['invalidation_reason'] );
+		self::assertSame( 0, $state['attempts'] );
+		self::assertSame( array(), $state['jobs'] );
+	}
+
+	/** Disabled Woo notification must not be recorded as a successful team handoff. */
+	public function test_disabled_team_notification_needs_staff_review(): void {
+		$order = $this->registered_contact();
+		$this->provider( 'normal' );
+		add_filter( 'woocommerce_email_enabled_linker_new_inquiry', '__return_false' );
+		try {
+			do_action( Queue::PROCESS, $order->get_id() );
+		} finally {
+			remove_filter( 'woocommerce_email_enabled_linker_new_inquiry', '__return_false' );
+		}
+		$state = $this->permissions( $order->get_id() );
+		self::assertSame( 'invalidated', $state['status'] );
+		self::assertSame( 'team_notification_disabled', $state['invalidation_reason'] );
+		self::assertArrayNotHasKey( 'team', $state['jobs'] );
+	}
+
+	/** The staff exception list is paged, read-only, and never reopens historic mail. */
+	public function test_pending_notification_list_includes_active_exceptions_only(): void {
+		$first = $this->submit();
+		$last  = $this->submit();
+		$old   = $first->get_id();
+		$next  = $last->get_id();
+		self::assertSame( array(), PendingNotifications::ids( $old - 1 ) );
+		foreach ( array( $old, $next ) as $id ) {
+			self::assertTrue(
+				AuthorizationStore::edit(
+					$id,
+					static function ( array &$state ): void {
+						$state['status'] = 'invalidated';
+					}
+				)
+			);
+		}
+		$before = $this->permissions( $old );
+		self::assertSame( array( $old ), PendingNotifications::ids( $old - 1, 1 ) );
+		self::assertSame( array( $next ), PendingNotifications::ids( $old, 1 ) );
+		wp_set_current_user( 0 );
+		ob_start();
+		PendingNotifications::render();
+		self::assertSame( '', ob_get_clean() );
+		wp_set_current_user( 1 );
+		ob_start();
+		PendingNotifications::render();
+		$view = (string) ob_get_clean();
+		self::assertStringContainsString( esc_url( $first->get_edit_order_url() ), $view );
+		self::assertStringNotContainsString( $first->get_billing_email(), $view );
+		self::assertSame( $before, $this->permissions( $old ) );
+		$first->update_meta_data( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED, 'yes' );
+		$first->save_meta_data();
+		$last->set_status( 'completed' );
+		$last->save();
+		self::assertSame( array(), PendingNotifications::ids( $old - 1 ) );
+	}
+
+	/** A settled state without an internal job is actionable, while a real handoff leaves the list. */
+	public function test_pending_notification_list_detects_missing_team_task(): void {
+		$order = $this->submit();
+		$id    = $order->get_id();
+		$order->set_date_created( time() - Queue::RECOVERY_STALE - 5 );
+		$order->save();
+		self::assertSame( array( $id ), PendingNotifications::ids( $id - 1 ) );
+		$this->provider( 'normal' );
+		do_action( Queue::PROCESS, $id );
+		self::assertArrayHasKey( 'team', $this->permissions( $id )['jobs'] );
+		self::assertSame( array(), PendingNotifications::ids( $id - 1 ) );
 	}
 
 	/** Woo email copies and attachments cannot receive the customer's personal receipt link. */

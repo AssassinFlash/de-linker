@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Tools\Tests\Unit;
 
 use Linker\Tools\Planner\Gateway;
+use Linker\Tools\Planner\BuyerOutcome;
 use Linker\Tools\Planner\NativeIdentity;
 use Linker\Tools\Planner\Transport;
 use WP_Error;
@@ -26,13 +27,45 @@ use WP_Mock\Tools\TestCase;
  */
 final class PlannerTaskGatewayTest extends TestCase {
 
+		/** Diagnostics are closed vocabulary, with a bounded anonymous attempt ID only. */
+	public function test_outcome_accepts_no_project_fields_or_unbounded_events(): void {
+		$event = array(
+			'stage'   => 'products',
+			'outcome' => 'retry',
+			'reason'  => 'gateway',
+			'trace'   => str_repeat( 'f', 16 ),
+		);
+		$this->assertSame( array( $event ), BuyerOutcome::events( array( 'events' => array( $event ) ) ) );
+		foreach ( array(
+			'trace'   => 'not-an-id',
+			'reason'  => 'private',
+			'stage'   => 'foreign',
+			'outcome' => 'retry later',
+			'extra'   => 'not allowed',
+		) as $key => $value ) {
+			$changed         = $event;
+			$changed[ $key ] = $value;
+			$this->assertSame( array(), BuyerOutcome::events( array( 'events' => array( $changed ) ) ) );
+		}
+		$this->assertSame( array(), BuyerOutcome::events( array( 'events' => array_fill( 0, 13, $event ) ) ) );
+		$this->assertSame(
+			array(),
+			BuyerOutcome::events(
+				array(
+					'events'  => array( $event ),
+					'project' => 12,
+				)
+			)
+		);
+	}
+
 	/** Native registration accepts customer tasks and refuses private control. */
 	public function test_registered_task_routes_keep_operator_actions_private(): void {
 		$registered = array();
 		WP_Mock::userFunction(
 			'register_rest_route',
 			array(
-				'times'  => 3,
+				'times'  => 4,
 				'return' => static function ( string $route_namespace, string $route, array $args ) use ( &$registered ): bool {
 					$registered[] = array( $route_namespace, $route, $args );
 					return true;
@@ -40,7 +73,9 @@ final class PlannerTaskGatewayTest extends TestCase {
 			)
 		);
 		( new Gateway() )->register();
-		$this->assertCount( 3, $registered );
+		$this->assertCount( 4, $registered );
+		$this->assertSame( '/planner/outcome', $registered[3][1] );
+		$this->assertSame( 'permission', $registered[3][2]['permission_callback'][1] );
 		$this->assertSame( 'linker/v1', $registered[2][0] );
 		$this->assertSame( 'POST', $registered[2][2]['methods'] );
 		$this->assertSame( 'permission', $registered[2][2]['permission_callback'][1] );

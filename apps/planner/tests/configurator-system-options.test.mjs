@@ -1001,3 +1001,49 @@ test("a grid-connected plant compares its total installed battery capacity with 
 	assert.match(capacities[1], /^40 kWh/);
 	assert.match(capacities[2], /confirm/);
 });
+
+test("a failed candidate check reports its own stage and never adopts the selection", async (t) => {
+	const observed = [];
+	const client = {
+		isCurrentScope: () => true,
+		async query(path, body) {
+			assert.equal(path, "equipment/candidates/read");
+			const current = candidates.find((c) => c.id === body.candidate_id);
+			if (current === candidates[1])
+				throw new TypeError("private candidate error");
+			return {
+				run_id: run.id,
+				candidate_id: current.id,
+				assessment_sha256: current.assessment_sha256,
+				assessment: assessment(current),
+			};
+		},
+	};
+	await mount(t, {
+		run,
+		client,
+		scope: "test",
+		locale: "en-GB",
+		disabled: false,
+		selectedId: null,
+		onSelect: async () => assert.fail("unconfirmed candidate"),
+	});
+	window.addEventListener("linker:buyer-outcome", ({ detail }) =>
+		observed.push(detail),
+	);
+	await until(() => document.body.textContent.includes("Retained on site"));
+	const button = document
+		.querySelectorAll(".sc-package")[1]
+		.querySelector("button");
+	assert.equal(button.disabled, false);
+	await act(async () => button.click());
+	await until(() => observed.length > 0);
+	assert.deepEqual(
+		observed.map((item) => [item.stage, item.outcome, item.reason]),
+		[
+			["candidate", "failed", "network"],
+			["selection", "failed", "network"],
+		],
+	);
+	assert.equal(observed[0].trace, observed[1].trace);
+});

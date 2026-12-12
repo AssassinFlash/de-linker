@@ -20,8 +20,9 @@ final class Snapshot {
 	 * @param array<string, mixed> $context Trusted originating Genie link, if present.
 	 * @return array<string, mixed>
 	 * @param bool                 $owned_context Include only the trusted current browser context.
+	 * @param bool                 $legacy_rows Reproduce an existing pre-migration display-row digest.
 	 */
-	public static function make( WC_Order $order, array $context = array(), bool $owned_context = true ): array {
+	public static function make( WC_Order $order, array $context = array(), bool $owned_context = true, bool $legacy_rows = false ): array {
 		$products = array();
 		foreach ( $order->get_items() as $item ) {
 			if ( $item instanceof WC_Order_Item_Product ) {
@@ -55,7 +56,8 @@ final class Snapshot {
 		$registration = array();
 		if ( $account instanceof \WP_User ) {
 			$fields       = new \Linker\Commerce\Registration\Fields( new \Linker\Commerce\Registration\VatProfile( new \Linker\Commerce\Registration\ViesClient() ), new \Linker\Commerce\Registration\Approval() );
-			$registration = ( new \Linker\Commerce\Registration\RegistrationInformation( $fields ) )->rows( $account );
+			$reader       = new \Linker\Commerce\Registration\RegistrationInformation( $fields );
+			$registration = $legacy_rows ? $reader->rows( $account ) : $reader->facts( $account );
 		}
 		return array(
 			'submission' => array(

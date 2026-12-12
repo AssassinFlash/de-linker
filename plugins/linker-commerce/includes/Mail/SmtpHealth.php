@@ -21,8 +21,9 @@ final class SmtpHealth {
 	 *
 	 * @param InternalSmtp $smtp    Internal configuration status.
 	 * @param SmtpOutcome  $outcome Last SMTP attempt.
+	 * @param CustomerSmtp $customer Optional customer receipt relay.
 	 */
-	public function __construct( private readonly InternalSmtp $smtp = new InternalSmtp(), private readonly SmtpOutcome $outcome = new SmtpOutcome() ) {}
+	public function __construct( private readonly InternalSmtp $smtp = new InternalSmtp(), private readonly SmtpOutcome $outcome = new SmtpOutcome(), private readonly CustomerSmtp $customer = new CustomerSmtp() ) {}
 
 	/**
 	 * Registers this module's sole staff health route.
@@ -58,6 +59,10 @@ final class SmtpHealth {
 				'label'            => $configured ? __( 'SMTP configured', 'linker-commerce' ) : __( 'SMTP not configured', 'linker-commerce' ),
 				'last_outcome'     => $this->outcome->last(),
 				'capacity_failure' => get_option( CapacityHealth::OPTION, null ),
+				'customer_smtp'    => array(
+					'readiness'    => $this->customer->readiness(),
+					'last_outcome' => $this->outcome->last( true ),
+				),
 			)
 		);
 	}

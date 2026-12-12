@@ -22,7 +22,6 @@ import { PORTFOLIO_FAMILIES, PortfolioFamily } from "./data/portfolio";
 import { CountryCode, GoalId } from "./data/systems";
 import {
 	ArchitectInputs,
-	MatchedOption,
 	runSystemArchitect,
 	SAMPLE_RLM_PROFILES,
 } from "./data/rlmEngine";
@@ -33,6 +32,12 @@ import {
 import { LinkerIdentitySection } from "./components/LinkerIdentitySection";
 import { SystemPortfolio } from "./components/SystemPortfolio";
 import { SystemArchitect } from "./components/SystemArchitect";
+import {
+	attachEstimate,
+	detachEstimate,
+	inquiryText,
+	selectionText,
+} from "./data/estimate";
 import { ExpressForm, LeadFormState } from "./components/ExpressForm";
 import { SmartConversionPopups } from "./components/SmartConversionPopups";
 
@@ -61,29 +66,47 @@ export const App: React.FC = () => {
 		[archInputs, lang],
 	);
 
-	const chosenMatch: MatchedOption = useMemo(() => {
-		if (selectedSystemId) {
-			const found = archResult.matched.find(
-				(m) => m.system.id === selectedSystemId,
-			);
-			if (found) return found;
-		}
-		return archResult.primaryMatch;
-	}, [archResult, selectedSystemId]);
+	const chosenMatch = archInputs.csvStatus
+		? null
+		: (archResult.matched.find((m) => m.system.id === selectedSystemId) ??
+			archResult.primaryMatch);
 
-	const [form, setForm] = useState<LeadFormState>({
+	const [form, updateForm] = useState<LeadFormState>({
 		scale: "135-500kw",
 		name: "",
 		email: "",
 		country: "DE",
 		notes: "",
 		gdpr: false,
-		attachedBlueprint: "",
 		error: "",
 		submitted: false,
 		reference: "",
 		pending: false,
 	});
+	function setForm(edit: React.SetStateAction<LeadFormState>) {
+		updateForm((prev) => {
+			const next = typeof edit === "function" ? edit(prev) : edit;
+			if (
+				next.selection === prev.selection &&
+				(next.country !== prev.country || next.scale !== prev.scale)
+			)
+				return detachEstimate(next);
+			return next;
+		});
+	}
+
+	function changeSite(edit: React.SetStateAction<ArchitectInputs>) {
+		setForm(detachEstimate);
+		setSelectedSystemId(null);
+		setArchInputs(edit);
+	}
+
+	function chooseSystem(id: string) {
+		if (id === chosenMatch?.system.id) return;
+		setForm(detachEstimate);
+		setSelectedSystemId(id);
+	}
+
 	const sending = useRef(false);
 
 	const [drawerOpen, setDrawerOpen] = useState(false);
@@ -147,7 +170,7 @@ export const App: React.FC = () => {
 
 	const waUrl = useMemo(() => {
 		const bp =
-			form.attachedBlueprint ||
+			selectionText(form.selection) ||
 			`${form.scale} (${t.architect.goals.find((g) => g.id === archInputs.goal)?.label || "C&I Storage"})`;
 		const msg =
 			lang === "de"
@@ -155,7 +178,7 @@ export const App: React.FC = () => {
 				: `Hello Chester, C&I battery project inquiry (${form.country}): ${bp}.`;
 		return `https://wa.me/8613312892178?text=${encodeURIComponent(msg)}`;
 	}, [
-		form.attachedBlueprint,
+		form.selection,
 		form.country,
 		form.scale,
 		archInputs.goal,
@@ -178,28 +201,18 @@ export const App: React.FC = () => {
 			t.architect.goals.find((g) => g.id === archInputs.goal)?.label || "";
 		setForm((prev) => ({
 			...prev,
-			attachedBlueprint: prev.attachedBlueprint || goalLabel,
+			selection: prev.selection || { title: goalLabel },
 			submitted: false,
 		}));
 		focusInlineDesk();
 	}
 
-	function handleSendBlueprint(chosen: MatchedOption) {
-		const tierScale =
-			chosen.totalKw < 135
-				? "30-135kw"
-				: chosen.totalKw <= 500
-					? "135-500kw"
-					: "500kw-5mwh";
-		const summary = `${chosen.units}x ${chosen.system.brand} ${chosen.system.model} (${chosen.totalKw} kW / ${chosen.totalNetKwh} kWh)`;
+	function handleSendBlueprint() {
+		if (archInputs.csvStatus) return;
 		setForm((prev) => ({
 			...prev,
-			scale: tierScale,
-			country: archInputs.country,
-			attachedBlueprint: summary,
-			notes:
-				prev.notes ||
-				`Trafo ${archInputs.trafoKva} kVA, Peak ${archInputs.peakKw} kW, PV ${archInputs.existingPvKwp} kWp`,
+			...attachEstimate(lang, archInputs, archResult, chosenMatch),
+			estimateRemoved: false,
 			submitted: false,
 		}));
 		focusInlineDesk();
@@ -226,7 +239,7 @@ export const App: React.FC = () => {
 			.join(" + ");
 		setForm((prev) => ({
 			...prev,
-			attachedBlueprint: summary || prev.attachedBlueprint,
+			selection: summary ? { title: summary } : prev.selection,
 			submitted: false,
 		}));
 		focusInlineDesk();
@@ -237,7 +250,7 @@ export const App: React.FC = () => {
 		setForm((prev) => ({
 			...prev,
 			scale,
-			attachedBlueprint: `${scene.title}: ${scene.hardwareName}`,
+			selection: { title: `${scene.title}: ${scene.hardwareName}` },
 			submitted: false,
 		}));
 		focusInlineDesk();
@@ -275,8 +288,7 @@ export const App: React.FC = () => {
 					gdpr: form.gdpr,
 					scale: form.scale,
 					country: form.country,
-					notes: form.notes,
-					attached_blueprint: form.attachedBlueprint,
+					...inquiryText(form),
 					attachment: form.attachment,
 					website: String(new FormData(element).get("website") || ""),
 				},
@@ -416,7 +428,7 @@ export const App: React.FC = () => {
 						value={archInputs.goal}
 						onChange={(e) => {
 							const g = e.target.value as GoalId;
-							setArchInputs((p) => ({
+							changeSite((p) => ({
 								...p,
 								goal: g,
 								requireSts: g === "ups" ? true : p.requireSts,
@@ -460,7 +472,7 @@ export const App: React.FC = () => {
 						onChange={(e) => {
 							const cc = e.target.value as CountryCode;
 							setForm((p) => ({ ...p, country: cc }));
-							setArchInputs((p) => ({ ...p, country: cc }));
+							changeSite((p) => ({ ...p, country: cc }));
 						}}
 						className="mt-0.5 w-full bg-transparent text-sm font-bold text-[#0b1913] focus:outline-none cursor-pointer"
 					>
@@ -760,7 +772,7 @@ export const App: React.FC = () => {
 				onJumpToInquiry={(note) => {
 					setForm((prev) => ({
 						...prev,
-						attachedBlueprint: note,
+						selection: { title: note },
 						submitted: false,
 					}));
 					focusInlineDesk();
@@ -1023,10 +1035,10 @@ export const App: React.FC = () => {
 						lang={lang}
 						dark={false}
 						inputs={archInputs}
-						setInputs={setArchInputs}
+						setInputs={changeSite}
 						result={archResult}
-						selectedSystemId={selectedSystemId}
-						setSelectedSystemId={setSelectedSystemId}
+						chosenMatch={chosenMatch}
+						setSelectedSystemId={chooseSystem}
 						onSendBlueprint={handleSendBlueprint}
 						onOpen8BrandMatrix={() =>
 							setLightbox({
@@ -1310,8 +1322,19 @@ export const App: React.FC = () => {
 							Transformer: {archInputs.trafoKva} kVA (Limit {archResult.limitKw}{" "}
 							kW)
 						</div>
-						<div>Peak Load: {archInputs.peakKw} kW</div>
+						{archInputs.csvStatus ? (
+							<div>
+								{lang === "de"
+									? "Kein gültiger Lastgang"
+									: "No valid load profile"}
+							</div>
+						) : (
+							<div>Peak Load: {archInputs.peakKw} kW</div>
+						)}
 						<div>Existing PV: {archInputs.existingPvKwp} kWp</div>
+						{archResult.profileSummary && (
+							<div>{archResult.profileSummary}</div>
+						)}
 					</div>
 					<div
 						style={{ border: "1px solid #ccc", borderRadius: 8, padding: 12 }}
@@ -1321,19 +1344,29 @@ export const App: React.FC = () => {
 								? "Systemorientierung"
 								: "Preliminary System Match"}
 						</strong>
-						<div>
-							{chosenMatch.units}&times; {chosenMatch.system.brand}{" "}
-							{chosenMatch.system.model}
-						</div>
-						<div>
-							Net Output: {chosenMatch.totalKw} kW / {chosenMatch.totalNetKwh}{" "}
-							kWh Net AC
-						</div>
-						<div>
-							Pad &amp; Mass: {chosenMatch.totalAreaM2} m&sup2; /{" "}
-							{chosenMatch.totalWeightTons} t
-						</div>
-						<div>Grid Rule: {archResult.verdict.codeBadge}</div>
+						{chosenMatch ? (
+							<>
+								<div>
+									{chosenMatch.units}&times; {chosenMatch.system.brand}{" "}
+									{chosenMatch.system.model}
+								</div>
+								<div>
+									Net Output: {chosenMatch.totalKw} kW /{" "}
+									{chosenMatch.totalNetKwh} kWh Net AC
+								</div>
+								<div>
+									Pad &amp; Mass: {chosenMatch.totalAreaM2} m&sup2; /{" "}
+									{chosenMatch.totalWeightTons} t
+								</div>
+								<div>Grid Rule: {archResult.verdict.codeBadge}</div>
+							</>
+						) : (
+							<p>
+								{lang === "de"
+									? "Keine Geräteauswahl. Bitte lassen Sie die Anforderungen überprüfen."
+									: "No equipment selected. Please request an engineering review."}
+							</p>
+						)}
 					</div>
 				</div>
 			</section>

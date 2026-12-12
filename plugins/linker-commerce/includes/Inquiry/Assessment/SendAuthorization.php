@@ -98,7 +98,7 @@ final class SendAuthorization {
 			return;
 		}
 		$state = AuthorizationStore::read( $id );
-		if ( ! is_array( $state ) ) {
+		if ( ! is_array( $state ) || 'invalidated' === ( $state['status'] ?? '' ) ) {
 			return;
 		}
 		if ( array() === $state ) {
@@ -278,16 +278,10 @@ final class SendAuthorization {
 				if ( ( NotificationHold::held( $order ) && ! self::owns_hold( $order ) ) || $order->get_meta( Reviews::ERASED ) || 'pending' !== ( $state['status'] ?? '' ) || (int) ( $state['next_at'] ?? 0 ) > time() ) {
 					return;
 				}
-				if ( ! self::current( $order, $state ) ) {
-					$state['status'] = 'invalidated';
+				if ( ! self::validate_pending( $order, $state ) ) {
 					return;
 				}
-				$data     = Queue::data( $order );
-				$snapshot = $data['snapshot'] ?? null;
-				if ( ! is_array( $snapshot ) || self::hash( $snapshot ) !== ( $state['snapshot_sha256'] ?? '' ) ) {
-					$state['status'] = 'invalidated';
-					return;
-				}
+				$snapshot           = Queue::data( $order )['snapshot'];
 				$attempt            = (int) ( $state['attempts'] ?? 0 );
 				$deadline           = microtime( true ) + Queue::WAIT_SECONDS;
 				$state['attempts']  = $attempt + 1;
@@ -322,12 +316,11 @@ final class SendAuthorization {
 				}
 				$order = CurrentSource::order( $id );
 				if ( ! $order instanceof WC_Order ) {
-					$state['status'] = 'invalidated';
+					self::invalidate( $state, 'order_unavailable' );
 					return;
 				}
 				$order->read_meta_data( true );
-				if ( ! self::current( $order, $state ) || ( NotificationHold::held( $order ) && ! self::owns_hold( $order ) ) || $order->get_meta( Reviews::ERASED ) ) {
-					$state['status'] = 'invalidated';
+				if ( ! self::validate_pending( $order, $state ) ) {
 					return;
 				}
 				$result = microtime( true ) >= $input['deadline'] ? SendVerdict::unknown( 'deadline' ) : $result;
@@ -355,16 +348,16 @@ final class SendAuthorization {
 				}
 				$order = CurrentSource::order( $id );
 				if ( ! $order instanceof WC_Order ) {
-					$state['status'] = 'invalidated';
-						return;
-				}
-				$order->read_meta_data( true );
-				if ( ! self::current( $order, $state ) || $order->get_meta( Reviews::ERASED ) || ( NotificationHold::held( $order ) && ! self::owns_hold( $order ) ) ) {
-					$state['status'] = 'invalidated';
+					self::invalidate( $state, 'order_unavailable' );
 					return;
 				}
-				if ( ! isset( $state['jobs']['team'] ) ) {
-					self::capture_job( $order, $state, 'team' );
+				$order->read_meta_data( true );
+				if ( ! self::validate_pending( $order, $state ) ) {
+					return;
+				}
+				if ( ! isset( $state['jobs']['team'] ) && 'disabled' === self::capture_job( $order, $state, 'team' ) ) {
+					self::invalidate( $state, 'team_notification_disabled' );
+					return;
 				}
 				$state['status'] = 'normal';
 			},
@@ -438,15 +431,80 @@ final class SendAuthorization {
 	 * @param array<string,mixed> $state Server decision.
 	 */
 	private static function current( WC_Order $order, array $state ): bool {
-		return SendVerdict::POLICY === ( $state['policy'] ?? '' ) && self::source( $order ) === ( $state['source_sha256'] ?? '' ) && self::review( $order ) === ( $state['review'] ?? '' ) && self::routing() === ( $state['routing'] ?? '' );
+		return '' === self::mismatch( $order, $state );
 	}
-	/** Native business facts without unrelated browser history.
+
+	/**
+	 * Preserve the failed decision for staff without creating a new grant or overwriting an existing hold.
+	 *
+	 * @param array<string,mixed> $state Locked authorization.
+	 * @param string              $reason Fixed diagnostic code, no submitted content.
+	 */
+	private static function invalidate( array &$state, string $reason ): void {
+		$state['status']              = 'invalidated';
+		$state['invalidation_reason'] = $reason;
+		$state['invalidated_at']      = time();
+	}
+
+	/**
+	 * A classifier response cannot authorize a different source, snapshot or destination.
+	 *
+	 * @param WC_Order            $order Fresh native inquiry.
+	 * @param array<string,mixed> $state Locked authorization.
+	 */
+	private static function validate_pending( WC_Order $order, array &$state ): bool {
+		$snapshot = Queue::data( $order )['snapshot'] ?? null;
+		$reason   = match ( true ) {
+			(bool) $order->get_meta( Reviews::ERASED ) => 'erased',
+			NotificationHold::held( $order ) && ! self::owns_hold( $order ) => 'notification_held',
+			! is_array( $snapshot ) || self::hash( $snapshot ) !== ( $state['snapshot_sha256'] ?? null ) => 'snapshot_changed',
+			default => self::mismatch( $order, $state ),
+		};
+		if ( '' === $reason ) {
+			return true;
+		}
+		self::invalidate( $state, $reason );
+		return false;
+	}
+
+	/**
+	 * Return the first failed binding, keeping the same checks at dispatch and classification.
+	 *
+	 * @param WC_Order            $order Native inquiry.
+	 * @param array<string,mixed> $state Stored authorization.
+	 */
+	private static function mismatch( WC_Order $order, array $state ): string {
+		$expected = $state['source_sha256'] ?? null;
+		return match ( true ) {
+			SendVerdict::POLICY !== ( $state['policy'] ?? '' ) => 'policy_changed',
+			! is_string( $expected ) || '' === $expected || self::source( $order, $expected ) !== $expected => 'source_changed',
+			self::review( $order ) !== ( $state['review'] ?? '' ) => 'review_changed',
+			self::routing() !== ( $state['routing'] ?? '' ) => 'routing_changed',
+			default => '',
+		};
+	}
+
+	/** The old shape can only pass with its original exact digest, never by rebinding changed data.
 	 *
 	 * @param WC_Order $order Native business facts without unrelated browser history.
+	 * @param string   $expected Frozen digest for an existing permission.
 	 */
-	private static function source( WC_Order $order ): string {
+	private static function source( WC_Order $order, string $expected = '' ): string {
 		$current = CurrentSource::order( $order->get_id() );
-		return $current instanceof WC_Order ? self::snapshot_source( Snapshot::make( $current, array(), false ) ) : '';
+		if ( ! $current instanceof WC_Order ) {
+			return '';
+		}
+		$registration = Queue::data( $current )['snapshot']['account']['registration'] ?? null;
+		$legacy       = is_array( $registration ) && array() !== $registration && array_is_list( $registration );
+		$hash         = self::snapshot_source( Snapshot::make( $current, array(), false, $legacy ) );
+		if ( ! $legacy || '' === $expected || $hash === $expected || ! switch_to_locale( \Linker\Commerce\Inquiry\OrderLocale::of( $current ) ) ) {
+			return $hash;
+		}
+		try {
+			return self::snapshot_source( Snapshot::make( $current, array(), false, true ) );
+		} finally {
+			restore_previous_locale();
+		}
 	}
 
 	/** Compare exactly the classified business source; unrelated live browser context is excluded.
@@ -584,7 +642,7 @@ final class SendAuthorization {
 	 * @param array<string,mixed> $state Stored permissions.
 	 */
 	public static function receipt_source( WC_Order $order, array $state ): bool {
-		if ( SendVerdict::POLICY !== ( $state['policy'] ?? '' ) || ! $order->has_status( array( Statuses::RECEIVED, Statuses::QUOTATION, 'completed' ) ) || ! empty( $state['team_only'] ) || $order->get_meta( Reviews::ERASED ) ) {
+		if ( SendVerdict::POLICY !== ( $state['policy'] ?? '' ) || 'invalidated' === ( $state['status'] ?? '' ) || ! $order->has_status( array( Statuses::RECEIVED, Statuses::QUOTATION, 'completed' ) ) || ! empty( $state['team_only'] ) || $order->get_meta( Reviews::ERASED ) ) {
 			return false;
 		}
 		$receipt_due = ! empty( $state['jobs']['receipt']['fixed'] ) || self::intake_awaits_receipt( $order );
@@ -922,7 +980,8 @@ final class SendAuthorization {
 					return;
 				}
 				$order->read_meta_data( true );
-				if ( $order->get_meta( Reviews::ERASED ) || ( NotificationHold::held( $order ) && ! self::policy_hold( $order ) ) || self::source( $order ) !== ( $state['source_sha256'] ?? '' ) ) {
+				$expected = $state['source_sha256'] ?? null;
+				if ( 'invalidated' === ( $state['status'] ?? '' ) || $order->get_meta( Reviews::ERASED ) || ( NotificationHold::held( $order ) && ! self::policy_hold( $order ) ) || ! is_string( $expected ) || '' === $expected || self::source( $order, $expected ) !== $expected ) {
 					return;
 				}
 				$state['review'] = self::review( $order );

@@ -1,10 +1,5 @@
-import {
-	AUDITED_SYSTEMS,
-	AuditedSystem,
-	CountryCode,
-	GoalId,
-	Lang,
-} from "./systems";
+import { AUDITED_SYSTEMS } from "./systems.ts";
+import type { AuditedSystem, CountryCode, GoalId, Lang } from "./systems.ts";
 
 export interface ArchitectInputs {
 	goal: GoalId;
@@ -15,8 +10,9 @@ export interface ArchitectInputs {
 	requireSts: boolean;
 	requireDcPv: boolean;
 	requireLowNoise: boolean; // <= 65 dB
-	customSeries?: number[]; // 96 x 15-min kW values from real CSV or preset
+	customSeries?: number[]; // One or more complete days, 96 quarter-hour readings per day.
 	csvSourceLabel?: string;
+	csvStatus?: "loading" | "invalid";
 }
 
 export interface DisqualifiedItem {
@@ -57,10 +53,15 @@ export interface ArchitectResult {
 	trafoBeforePct: number;
 	trafoAfterPct: number;
 	fullLoadHoursEst: number;
+	days: number;
+	peakDay: number;
+	capacityDay: number;
+	sourcePeakKw: number;
+	profileSummary: string;
 	verdict: GridComplianceVerdict;
 	matched: MatchedOption[];
 	disqualified: DisqualifiedItem[];
-	primaryMatch: MatchedOption;
+	primaryMatch: MatchedOption | null;
 	series: RlmPoint[];
 }
 
@@ -154,73 +155,7 @@ export const SAMPLE_RLM_PROFILES: Record<
 	},
 };
 
-/**
- * Parses real German/European 15-min RLM CSV/TSV files client-side (handles ';' or ',', decimal ',', kW or kWh/15m)
- */
-export function parseRlmCsvText(rawText: string): {
-	series96: number[];
-	detectedPeakKw: number;
-	totalRows: number;
-} | null {
-	const lines = rawText
-		.split(/\r?\n/)
-		.map((l) => l.trim())
-		.filter((l) => l.length > 0);
-	if (lines.length < 16) return null;
-
-	// Detect whether header mentions kWh (15-min energy -> multiply by 4 for kW)
-	const headerSample = lines.slice(0, 4).join(" ").toLowerCase();
-	const isKwhInterval =
-		headerSample.includes("kwh") &&
-		!headerSample.includes("kw ") &&
-		!headerSample.includes("(kw)");
-
-	const values: number[] = [];
-	for (const line of lines) {
-		const parts = line.includes(";") ? line.split(";") : line.split(/,|\t/);
-		// Scan right-to-left for numeric measurement column (skipping date/time on left)
-		for (let c = parts.length - 1; c >= Math.max(0, parts.length - 3); c--) {
-			const cleaned = parts[c].replace(/["'\s]/g, "").replace(",", ".");
-			if (/^-?\d+(\.\d+)?$/.test(cleaned)) {
-				const num = parseFloat(cleaned);
-				if (!isNaN(num) && num >= 0 && num < 50000) {
-					values.push(isKwhInterval ? num * 4 : num);
-					break;
-				}
-			}
-		}
-	}
-
-	if (values.length < 24) return null;
-
-	// Find the peak day (96-slot window surrounding the global maximum)
-	let maxVal = -1;
-	let maxIdx = 0;
-	for (let i = 0; i < values.length; i++) {
-		if (values[i] > maxVal) {
-			maxVal = values[i];
-			maxIdx = i;
-		}
-	}
-
-	const dayStart = Math.max(
-		0,
-		Math.min(values.length - 96, Math.floor(maxIdx / 96) * 96),
-	);
-	const slice = values.slice(dayStart, dayStart + 96);
-	const series96 =
-		slice.length === 96
-			? slice.map((v) => Math.round(v))
-			: Array.from({ length: 96 }, (_, idx) =>
-					Math.round(values[idx % values.length]),
-				);
-
-	return {
-		series96,
-		detectedPeakKw: Math.round(maxVal),
-		totalRows: values.length,
-	};
-}
+export { parseRlmCsvText } from "./loadProfile.ts";
 
 export function runSystemArchitect(
 	inp: ArchitectInputs,
@@ -230,14 +165,18 @@ export function runSystemArchitect(
 	// Safe continuous transformer limit (90% of kVA at cos phi ~0.95 -> ~0.88 * kVA)
 	const limitKw = Math.round(inp.trafoKva * 0.88);
 
-	// Build 96-slot 15-min series
+	// Keep measured decimals unless the buyer explicitly changes the target peak.
+	const sourcePeakKw =
+		inp.customSeries?.reduce((max, kw) => Math.max(max, kw), 0) ?? 0;
 	const baseSeries: number[] =
-		inp.customSeries && inp.customSeries.length === 96
-			? inp.customSeries.map((v) => {
-					// Scale custom series proportionally if user manually adjusted peakKw slider/input
-					const currentMax = Math.max(...inp.customSeries!, 1);
-					return Math.round((v / currentMax) * inp.peakKw);
-				})
+		inp.customSeries &&
+		inp.customSeries.length > 0 &&
+		inp.customSeries.length % 96 === 0
+			? inp.customSeries.map((v) =>
+					sourcePeakKw > 0 && inp.peakKw !== sourcePeakKw
+						? v * (inp.peakKw / sourcePeakKw)
+						: v,
+				)
 			: Array.from({ length: 96 }, (_, i) => {
 					const h = i / 4;
 					const base = Math.round(limitKw * 0.56);
@@ -253,7 +192,10 @@ export function runSystemArchitect(
 					return base + ((i * 7) % 18);
 				});
 
-	const actualPeak = Math.max(...baseSeries, inp.peakKw);
+	const measuredPeak = baseSeries.reduce((max, kw) => Math.max(max, kw), 0);
+	const actualPeak = Math.max(measuredPeak, inp.peakKw);
+	const peakDay = Math.floor(baseSeries.indexOf(measuredPeak) / 96) + 1;
+	const days = baseSeries.length / 96;
 	const rawShaveKw = Math.max(0, actualPeak - limitKw);
 	const recPowerKw =
 		inp.goal === "ups"
@@ -268,27 +210,40 @@ export function runSystemArchitect(
 					) * 5,
 				);
 
-	// Integrate actual energy above limitKw across 15-min slots + 12% chiller/DoD reserve
-	let energyAboveKwh = 0;
-	const series: RlmPoint[] = baseSeries.map((raw, idx) => {
-		const hh = String(Math.floor(idx / 4)).padStart(2, "0");
-		const mm = String((idx % 4) * 15).padStart(2, "0");
-		let bess = 0;
-		if (raw > limitKw) {
-			bess = -Math.min(recPowerKw, raw - limitKw);
-			energyAboveKwh += Math.abs(bess) * 0.25;
-		} else if (idx >= 44 && idx <= 58 && raw < limitKw * 0.82) {
-			bess = Math.round(Math.min(recPowerKw * 0.35, limitKw * 0.82 - raw));
+	// Use the largest daily energy deficit for capacity. The displayed
+	// 96-point curve is the peak-power day, which can be a different day.
+	let energyAboveKwh = 0,
+		capacityDay = 1,
+		shavedPeak = 0,
+		netTotalKw = 0;
+	const series: RlmPoint[] = [];
+	for (let day = 1; day <= days; day++) {
+		let dailyKwh = 0;
+		for (let slot = 0; slot < 96; slot++) {
+			const rawKw = baseSeries[(day - 1) * 96 + slot];
+			let bessKw = 0;
+			if (rawKw > limitKw) {
+				bessKw = -Math.min(recPowerKw, rawKw - limitKw);
+				dailyKwh += (rawKw - limitKw) * 0.25;
+			} else if (slot >= 44 && slot <= 58 && rawKw < limitKw * 0.82) {
+				bessKw = Math.round(
+					Math.min(recPowerKw * 0.35, limitKw * 0.82 - rawKw),
+				);
+			}
+			const netKw = Math.max(0, rawKw + bessKw);
+			netTotalKw += netKw;
+			shavedPeak = Math.max(shavedPeak, netKw);
+			if (day === peakDay) {
+				const hh = String(Math.floor(slot / 4)).padStart(2, "0");
+				const mm = String((slot % 4) * 15).padStart(2, "0");
+				series.push({ slot, time: `${hh}:${mm}`, rawKw, netKw, bessKw });
+			}
 		}
-		return {
-			slot: idx,
-			time: `${hh}:${mm}`,
-			rawKw: raw,
-			netKw: Math.max(0, raw + bess),
-			bessKw: bess,
-		};
-	});
-
+		if (dailyKwh > energyAboveKwh) {
+			energyAboveKwh = dailyKwh;
+			capacityDay = day;
+		}
+	}
 	const minHours = inp.goal === "ups" || inp.goal === "pv14a" ? 2.0 : 1.7;
 	const recNetKwh = Math.max(
 		60,
@@ -298,15 +253,33 @@ export function runSystemArchitect(
 	const trafoBeforePct = Math.round(
 		(actualPeak / Math.max(1, inp.trafoKva * 0.95)) * 100,
 	);
-	const shavedPeak = Math.max(...series.map((s) => s.netKw));
+
 	const trafoAfterPct = Math.round(
 		(shavedPeak / Math.max(1, inp.trafoKva * 0.95)) * 100,
 	);
 
-	const avgKw = baseSeries.reduce((a, b) => a + b, 0) / 96;
-	const fullLoadHoursEst = Math.round((avgKw * 8760) / Math.max(1, shavedPeak));
+	// Annualize the average and peak from the same post-shave intervals.
+	const avgNetKw = netTotalKw / baseSeries.length;
+	const fullLoadHoursEst =
+		shavedPeak > 0 ? Math.round((avgNetKw / shavedPeak) * 8760) : 0;
+	const hoursNote = isDe
+		? `Hochgerechnete Benutzungsdauer nach Kappung · ca. ${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
+		: `Annualized post-shave utilization · ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`;
+	const energyNote =
+		energyAboveKwh > 0
+			? isDe
+				? `Den größten täglichen Kappungsbedarf hat Tag ${capacityDay}.`
+				: `Day ${capacityDay} needs the most energy for peak shaving.`
+			: isDe
+				? "Alle Messwerte liegen innerhalb der Leistungsgrenze."
+				: "All readings are within the power limit.";
+	const profileSummary =
+		days === 1
+			? ""
+			: isDe
+				? `${days} Tage ausgewertet. Die Kurve zeigt Tag ${peakDay} mit der höchsten Last. ${energyNote} Geschätzter Speicherbedarf ${recNetKwh} kWh.`
+				: `${days} days analyzed. The chart shows day ${peakDay} with the highest load. ${energyNote} Estimated storage requirement ${recNetKwh} kWh.`;
 
-	// Cumulative active power at PCC (PV + BESS) determines German VDE 4105 vs NELEV § 2(4) vs VDE 4110!
 	const cumulativePccKw = inp.existingPvKwp + recPowerKw;
 	const needsVde4110Cert =
 		inp.country === "DE" &&
@@ -315,7 +288,19 @@ export function runSystemArchitect(
 
 	let verdict: GridComplianceVerdict;
 	if (inp.country === "DE") {
-		if (isMvScale || cumulativePccKw > 500) {
+		if (isMvScale && cumulativePccKw <= 500) {
+			verdict = {
+				codeBadge: isDe ? "Netzprüfung offen" : "Grid review needed",
+				routeTitle: isDe
+					? `Der Speicherbedarf von ${recNetKwh} kWh bestimmt die Systemklasse. Geschätzter Leistungsbedarf des Speichers ${recPowerKw} kW.`
+					: `The ${recNetKwh} kWh storage requirement determines the system size. Estimated storage power required is ${recPowerKw} kW.`,
+				routeDetail: isDe
+					? "Bitte klären Sie den Netzanschluss mit dem Netzbetreiber."
+					: "Confirm connection requirements with the grid operator.",
+				meteringRule: isDe ? "Messkonzept prüfen" : "Metering review required",
+				stromNev2500hNote: hoursNote,
+			};
+		} else if (cumulativePccKw > 500) {
 			verdict = {
 				codeBadge: "VDE-AR-N 4110 (E.15)",
 				routeTitle: isDe
@@ -327,9 +312,7 @@ export function runSystemArchitect(
 				meteringRule: isDe
 					? "Zweizonen-Trennung (§ 14a EnWG MSB-Raum vs. 50-ms-RS485-EMS) + zNAS"
 					: "Two-zone decoupling (EnWG § 14a utility bay vs. 50 ms RS485 EMS) + central NA protection",
-				stromNev2500hNote: isDe
-					? `Geschätzte Benutzungsdauer nach Kappung: ~${fullLoadHoursEst.toLocaleString("de-DE")} h/a (${fullLoadHoursEst >= 2500 ? "§ 19 Abs. 2 StromNEV Schwelle ≥ 2.500 h erreichbar" : "unter 2.500-h-Schwelle"})`
-					: `Est. post-shave utilization: ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr (${fullLoadHoursEst >= 2500 ? "meets ≥ 2,500 h § 19(2) StromNEV grid-fee tier" : "below 2,500 h tier"})`,
+				stromNev2500hNote: hoursNote,
 			};
 		} else if (cumulativePccKw >= 135) {
 			verdict = {
@@ -343,9 +326,7 @@ export function runSystemArchitect(
 				meteringRule: isDe
 					? "40-mA-/5-A-Wandlermessung + § 14a EnWG Zweizonen-Entkopplung (Dach-PV bleibt ungedrosselt)"
 					: "40 mA / 5 A CT metering + EnWG § 14a two-zone decoupling (rooftop PV stays unthrottled)",
-				stromNev2500hNote: isDe
-					? `Benutzungsdauer nach Kappung: ~${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
-					: `Est. post-shave utilization: ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`,
+				stromNev2500hNote: hoursNote,
 			};
 		} else {
 			verdict = {
@@ -359,9 +340,7 @@ export function runSystemArchitect(
 				meteringRule: isDe
 					? "zNAS ab > 30 kVA Scheinleistung + § 14a EnWG Zweizonen-Steuerbox-Trennung"
 					: "Central NA protection > 30 kVA + EnWG § 14a two-zone control decoupling",
-				stromNev2500hNote: isDe
-					? `Benutzungsdauer nach Kappung: ~${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
-					: `Est. post-shave utilization: ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`,
+				stromNev2500hNote: hoursNote,
 			};
 		}
 	} else if (inp.country === "NL") {
@@ -426,8 +405,8 @@ export function runSystemArchitect(
 			disqualified.push({
 				system: sys,
 				reason: isDe
-					? "Für > 650 kW / MS wird die 20-Fuß-MS-Skid-Klasse benötigt"
-					: "Site scale > 650 kW requires 20-ft MV Skid tier",
+					? "Der Leistungs- oder Energiebedarf liegt im Bereich der Mittelspannungsanlagen."
+					: "The power or energy target calls for a medium-voltage system.",
 			});
 			continue;
 		}
@@ -504,10 +483,16 @@ export function runSystemArchitect(
 
 		const unitsByKw = Math.ceil(recPowerKw / sys.unitKw);
 		const unitsByKwh = Math.ceil(recNetKwh / sys.unitNetKwh);
-		const units = Math.max(
-			1,
-			Math.min(sys.maxUnits, Math.max(unitsByKw, unitsByKwh)),
-		);
+		const units = Math.max(1, unitsByKw, unitsByKwh);
+		if (units > sys.maxUnits) {
+			disqualified.push({
+				system: sys,
+				reason: isDe
+					? "Die verfügbare Speicherkapazität reicht auch beim maximalen Ausbau nicht aus."
+					: "The largest supported cluster falls short of the required storage capacity.",
+			});
+			continue;
+		}
 
 		matched.push({
 			system: sys,
@@ -516,29 +501,6 @@ export function runSystemArchitect(
 			totalNetKwh: Math.round(units * sys.unitNetKwh),
 			totalAreaM2: Number((units * sys.padW * sys.padD * 1.15).toFixed(1)),
 			totalWeightTons: Number(((units * sys.weightKg) / 1000).toFixed(1)),
-		});
-	}
-
-	// Fallback if user combined ultra-strict conflicting filters (e.g. MV + DC-PV)
-	if (matched.length === 0) {
-		const mvSys =
-			AUDITED_SYSTEMS.find((s) => s.tier === "mv") || AUDITED_SYSTEMS[0];
-		const ciSys =
-			AUDITED_SYSTEMS.find((s) => s.id === "goodwe-etr-bat") ||
-			AUDITED_SYSTEMS[0];
-		const fallbackSys = isMvScale ? mvSys : ciSys;
-		const units = Math.max(1, Math.ceil(recNetKwh / fallbackSys.unitNetKwh));
-		matched.push({
-			system: fallbackSys,
-			units,
-			totalKw: units * fallbackSys.unitKw,
-			totalNetKwh: Math.round(units * fallbackSys.unitNetKwh),
-			totalAreaM2: Number(
-				(units * fallbackSys.padW * fallbackSys.padD * 1.15).toFixed(1),
-			),
-			totalWeightTons: Number(
-				((units * fallbackSys.weightKg) / 1000).toFixed(1),
-			),
 		});
 	}
 
@@ -556,10 +518,15 @@ export function runSystemArchitect(
 		trafoBeforePct,
 		trafoAfterPct,
 		fullLoadHoursEst,
+		days,
+		peakDay,
+		capacityDay,
+		sourcePeakKw,
+		profileSummary,
 		verdict,
 		matched,
 		disqualified,
-		primaryMatch: matched[0],
+		primaryMatch: matched[0] ?? null,
 		series,
 	};
 }

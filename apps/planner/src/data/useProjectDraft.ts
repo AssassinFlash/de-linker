@@ -203,7 +203,9 @@ export function useProjectDraft(
 
 	/** The saved project, so a caller that must act on a confirmed revision
 	 * (a weather request) does not read a stale baseline from its own render. */
-	async function save(): Promise<Project | null> {
+	async function save(
+		onFailure?: (error: unknown) => void,
+	): Promise<Project | null> {
 		if (busy || recoveries.length || !latest.current || latest.current.conflict)
 			return null;
 		const prepared = prepareSave(latest.current, crypto.randomUUID(), {
@@ -283,6 +285,7 @@ export function useProjectDraft(
 					/* Local input and exact uncertain intent remain available. */
 				}
 			}
+			onFailure?.(error);
 			if (isPreMutationInputRefusal(error)) {
 				// These are explicit pre-mutation input refusals, not lost replies.
 				update((previous) => ({ ...previous, pending: null }));

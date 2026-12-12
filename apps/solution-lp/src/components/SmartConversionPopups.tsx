@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import { SiteCopy } from "../data/copy";
 import { PortfolioFamily } from "../data/portfolio";
-import { CountryCode, Lang } from "../data/systems";
+import { inquiryText, selectionText } from "../data/estimate";
+import { Lang } from "../data/systems";
 import { LeadFormState } from "./ExpressForm";
 import { EngineeringDocuments } from "./EngineeringDocuments";
 import type { InquiryFields, SourceSlot } from "../landing";
@@ -92,22 +93,16 @@ export const SmartConversionPopups: React.FC<Props> = ({
 	// Quick-Concierge Bottom-Right Popover (Barleben Direct Desk)
 	const [conciergeOpen, setConciergeOpen] = useState(false);
 
-	// Local popup form fields (pre-synced with main form)
-	const [popEmail, setPopEmail] = useState(form.email);
-	const [popName, setPopName] = useState(form.name);
-	const [popScale, setPopScale] = useState(form.scale);
-	const [popCountry, setPopCountry] = useState<CountryCode>(form.country);
+	// All forms share the buyer's current site and selection. Consent stays local.
 	const [popGdpr, setPopGdpr] = useState(false);
 	const [popErr, setPopErr] = useState("");
-
-	useEffect(() => {
-		if (form.email && !popEmail) setPopEmail(form.email);
-		if (form.name && !popName) setPopName(form.name);
-	}, [form.email, form.name, popEmail, popName]);
-
-	useEffect(() => {
-		setPopScale(form.scale);
-	}, [form.scale]);
+	const contextNote =
+		shortlistedFamilies.length > 0
+			? shortlistedFamilies
+					.map((f) => `${f.brand} ${f.chipLabel || f.models[0]}`)
+					.join(" + ")
+			: activeContextLabel;
+	const summary = selectionText(form.selection) || contextNote;
 
 	// External manual triggers from header / prototype dock
 	useEffect(() => {
@@ -321,7 +316,7 @@ export const SmartConversionPopups: React.FC<Props> = ({
 		source: SourceSlot,
 	) {
 		e.preventDefault();
-		const cleanEmail = popEmail.trim();
+		const cleanEmail = form.email.trim();
 		const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail);
 		if (!okEmail || !popGdpr) {
 			setPopErr(
@@ -332,36 +327,21 @@ export const SmartConversionPopups: React.FC<Props> = ({
 			return;
 		}
 		setPopErr("");
-		const contextNote =
-			shortlistedFamilies.length > 0
-				? shortlistedFamilies
-						.map((f) => `${f.brand} ${f.chipLabel || f.models[0]}`)
-						.join(" + ")
-				: activeContextLabel;
-
 		try {
 			const reference = await onQuickSubmitLead(
 				{
 					work_email: cleanEmail,
-					name_company: popName.trim(),
-					scale: popScale,
-					country: popCountry,
-					notes: contextNote,
+					name_company: form.name.trim(),
+					scale: form.scale,
+					country: form.country,
+					...inquiryText(form, contextNote),
 					source_slot: source,
 					gdpr: popGdpr,
-					attached_blueprint: form.attachedBlueprint || contextNote,
 					website: String(new FormData(e.currentTarget).get("website") || ""),
 				},
 				e.currentTarget,
 			);
 			if (reference) {
-				setForm((prev) => ({
-					...prev,
-					email: cleanEmail,
-					name: popName.trim(),
-					scale: popScale,
-					country: popCountry,
-				}));
 				setSideState("done");
 			}
 		} catch (error) {
@@ -655,6 +635,12 @@ export const SmartConversionPopups: React.FC<Props> = ({
 									noValidate
 									className="space-y-2.5"
 								>
+									<p className="break-words text-xs">{summary}</p>
+									{form.notes && (
+										<p className="max-h-16 overflow-y-auto whitespace-pre-wrap break-words text-xs">
+											{form.notes}
+										</p>
+									)}
 									<input
 										type="text"
 										name="website"
@@ -667,9 +653,9 @@ export const SmartConversionPopups: React.FC<Props> = ({
 											<button
 												key={sc.id}
 												type="button"
-												onClick={() => setPopScale(sc.id)}
+												onClick={() => setForm((p) => ({ ...p, scale: sc.id }))}
 												className={`rounded-xl px-2.5 py-1.5 text-center font-mono-tech text-[10.5px] font-bold transition cursor-pointer ${
-													popScale === sc.id
+													form.scale === sc.id
 														? "bg-emerald-400 text-[#07150f]"
 														: "bg-white/8 text-white/75 hover:bg-white/15"
 												}`}
@@ -681,9 +667,9 @@ export const SmartConversionPopups: React.FC<Props> = ({
 
 									<input
 										type="email"
-										value={popEmail}
+										value={form.email}
 										onChange={(e) => {
-											setPopEmail(e.target.value);
+											setForm((p) => ({ ...p, email: e.target.value }));
 											setPopErr("");
 										}}
 										placeholder={t.form.emailPh}
@@ -1025,14 +1011,8 @@ export const SmartConversionPopups: React.FC<Props> = ({
 											+49 174 4276991
 										</a>
 									</div>
-									<strong className="mt-1 block truncate text-sm font-bold text-[#0b1913]">
-										{shortlistedFamilies.length > 0
-											? shortlistedFamilies
-													.map(
-														(f) => `${f.brand} ${f.chipLabel || f.models[0]}`,
-													)
-													.join(" + ")
-											: activeContextLabel}
+									<strong className="mt-1 block break-words text-sm font-bold text-[#0b1913]">
+										{summary}
 									</strong>
 									<span className="mt-1 block text-[11px] text-stone-600">
 										{isDe
@@ -1081,6 +1061,11 @@ export const SmartConversionPopups: React.FC<Props> = ({
 										noValidate
 										className="flex h-full flex-col justify-between"
 									>
+										{form.notes && (
+											<p className="max-h-16 overflow-y-auto whitespace-pre-wrap break-words text-xs">
+												{form.notes}
+											</p>
+										)}
 										<input
 											type="text"
 											name="website"
@@ -1111,12 +1096,14 @@ export const SmartConversionPopups: React.FC<Props> = ({
 											{/* 3-Column Power Tier Selector (100% Width) */}
 											<div className="mt-5 grid grid-cols-3 gap-2.5">
 												{t.form.scales.map((sc) => {
-													const active = popScale === sc.id;
+													const active = form.scale === sc.id;
 													return (
 														<button
 															key={sc.id}
 															type="button"
-															onClick={() => setPopScale(sc.id)}
+															onClick={() =>
+																setForm((p) => ({ ...p, scale: sc.id }))
+															}
 															className={`rounded-2xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
 																active
 																	? "border-[#0b1d16] bg-[#0b1d16] text-white"
@@ -1145,9 +1132,9 @@ export const SmartConversionPopups: React.FC<Props> = ({
 													</label>
 													<input
 														type="email"
-														value={popEmail}
+														value={form.email}
 														onChange={(e) => {
-															setPopEmail(e.target.value);
+															setForm((p) => ({ ...p, email: e.target.value }));
 															setPopErr("");
 														}}
 														placeholder={t.form.emailPh}
@@ -1163,8 +1150,10 @@ export const SmartConversionPopups: React.FC<Props> = ({
 													</label>
 													<input
 														type="text"
-														value={popName}
-														onChange={(e) => setPopName(e.target.value)}
+														value={form.name}
+														onChange={(e) =>
+															setForm((p) => ({ ...p, name: e.target.value }))
+														}
 														placeholder={t.form.namePh}
 														className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm focus:border-[#0b1d16] focus:outline-none"
 													/>
@@ -1180,9 +1169,11 @@ export const SmartConversionPopups: React.FC<Props> = ({
 														<button
 															key={c.code}
 															type="button"
-															onClick={() => setPopCountry(c.code)}
+															onClick={() =>
+																setForm((p) => ({ ...p, country: c.code }))
+															}
 															className={`rounded-xl py-2 font-mono-tech text-xs font-bold transition cursor-pointer ${
-																popCountry === c.code
+																form.country === c.code
 																	? "bg-emerald-800 text-white"
 																	: "bg-[#f4f3ee] text-stone-700 hover:bg-stone-200"
 															}`}

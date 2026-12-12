@@ -73,6 +73,15 @@ final class Gateway {
 				'permission_callback' => array( $this, 'permission' ),
 			)
 		);
+		register_rest_route(
+			self::NAMESPACE,
+			self::ROUTE . '/outcome',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( BuyerOutcome::class, 'record' ),
+				'permission_callback' => array( $this, 'permission' ),
+			)
+		);
 	}
 
 	/** Registered before any REST dispatch, so unknown routes/errors are private. */

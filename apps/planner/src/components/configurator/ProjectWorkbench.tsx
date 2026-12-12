@@ -1,3 +1,4 @@
+import { BuyerTrace, cancelled } from "../../data/buyerOutcome.ts";
 import {
 	useCallback,
 	useEffect,
@@ -389,10 +390,12 @@ export default function ProjectWorkbench({
 	const latest = useRef(draft);
 	latest.current = draft;
 	const lifetime = useRef(0);
+	const failedRevision = useRef<BuyerTrace | null>(null);
 	useEffect(() => {
 		lifetime.current++;
 		setPreparingReport(false);
 		return () => {
+			failedRevision.current = null;
 			reportPreparation.current?.abort();
 			reportPreparation.current = null;
 			lifetime.current++;
@@ -987,17 +990,36 @@ export default function ProjectWorkbench({
 		setStep(next);
 		setNavigationRefused(false);
 	}
-	async function saveGuidedSelection() {
+	async function saveGuidedSelection(attempt?: BuyerTrace) {
 		const instance = lifetime.current;
-		const saved = await controller.save();
+		const retry = !attempt && failedRevision.current;
+		const trace =
+			attempt || retry || new BuyerTrace(client, session.query_scope);
+		if (retry) trace.record("revision", "retry");
+		let failure: unknown;
+		const saved = await controller.save((cause) => {
+			failure = cause;
+		});
 		if (
-			!saved ||
 			instance !== lifetime.current ||
-			!client.isCurrentScope(session.query_scope)
+			!client.isCurrentScope(session.query_scope) ||
+			cancelled(failure)
 		)
-			return;
+			return false;
+		if (!saved) {
+			failedRevision.current = trace;
+			trace.record("revision", "failed", failure);
+			trace.record("selection", "failed", failure);
+			return false;
+		}
+		failedRevision.current = null;
+		if (retry) {
+			trace.record("revision", "recovered");
+			trace.record("selection", "recovered");
+		} else if (!attempt) trace.record("selection", "ok");
 		setSubmittedReport(null);
 		showStep("review");
+		return true;
 	}
 	async function startSharedDc(
 		path: "runs/calculate" | "runs/weather" | "runs/pv",
@@ -1096,36 +1118,54 @@ export default function ProjectWorkbench({
 		searchId,
 	]);
 
-	async function select(candidate: EquipmentCandidate, run: PlanningRun) {
+	async function select(
+		candidate: EquipmentCandidate,
+		run: PlanningRun,
+		trace: BuyerTrace,
+	) {
 		if (
 			blocked ||
 			modelsUnavailable ||
 			!latest.current ||
 			run.project_id !== project.id
 		)
-			return;
+			return false;
 		setSelecting(true);
 		setError(null);
 		const snapshot = latest.current.history.current,
 			instance = lifetime.current;
+		let checkedReads = false;
 		try {
 			const [products, frozen] = await Promise.all([
-				client
-					.query("products/current", { schema_version: 1 }, session.query_scope)
-					.then(readEquipmentProducts),
-				client
-					.query(
-						"runs/inputs",
-						{ schema_version: 1, project_id: project.id, run_id: run.id },
-						session.query_scope,
-					)
-					.then((raw) => readRunInputs(raw, run)),
+				trace.check("products", () =>
+					client
+						.query(
+							"products/current",
+							{ schema_version: 1 },
+							session.query_scope,
+							undefined,
+							trace,
+						)
+						.then(readEquipmentProducts),
+				),
+				trace.check("inputs", () =>
+					client
+						.query(
+							"runs/inputs",
+							{ schema_version: 1, project_id: project.id, run_id: run.id },
+							session.query_scope,
+							undefined,
+							trace,
+						)
+						.then((raw) => readRunInputs(raw, run)),
+				),
 			]);
 			if (
 				instance !== lifetime.current ||
 				!client.isCurrentScope(session.query_scope)
 			)
-				return;
+				return false;
+			checkedReads = true;
 			if (!products.prepared)
 				throw new ApiError(409, "product_evidence_changed");
 			const authoredSnapshot =
@@ -1178,12 +1218,24 @@ export default function ProjectWorkbench({
 			if (!edit(() => next))
 				throw new ApiError(409, "equipment_selection_changed");
 			setSubmittedSearch(run.id);
-			if (guided) await saveGuidedSelection();
+			if (guided) return await saveGuidedSelection(trace);
+			return true;
 		} catch (cause) {
-			if (instance === lifetime.current) {
+			if (
+				instance === lifetime.current &&
+				client.isCurrentScope(session.query_scope) &&
+				!cancelled(cause)
+			) {
+				if (
+					checkedReads &&
+					cause instanceof ApiError &&
+					cause.code === "product_evidence_changed"
+				)
+					trace.record("products", "failed", cause);
 				setError(cause);
 				throw cause;
 			}
+			return false;
 		} finally {
 			if (instance === lifetime.current) setSelecting(false);
 		}

@@ -12,6 +12,10 @@ namespace Linker\Commerce\Tests\Integration;
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- native PHPMailer property names.
 
 use Linker\Commerce\Mail\InternalSmtp;
+use Linker\Commerce\Mail\CustomerSmtp;
+use Linker\Commerce\Mail\NativeOrigin;
+use Linker\Commerce\Mail\SmtpOutcome;
+use Linker\Commerce\Registration\RegistrationMessage;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\LocaleSwitch;
@@ -26,6 +30,102 @@ use WP_PHPMailer;
  * @coversNothing
  */
 final class InternalSmtpTest extends IntegrationTestCase {
+	private const RECEIPT_PROFILE = "LINKER_SMTP_HOST=smtp.exmail.qq.com\nLINKER_SMTP_PORT=465\nLINKER_SMTP_USER=sales@de-linker.com\nLINKER_SMTP_PASS='synthetic-customer-secret'\n";
+
+	/** Simulate an already accepted, sealed registration receipt. No actual network connection. */
+	private function customer_job(): int {
+		$message = new Message(
+			array( 'original@example.test' ),
+			'Customer transport fixture',
+			'Customer receipt',
+			array( 'From: Linker <sales@de-linker.com>', 'Cc: old-copy@example.test', 'Bcc: hidden@example.test' ),
+			array(),
+			false,
+			Message::STANDARD,
+			array(
+				'kind'     => 'transaction',
+				'producer' => 'linker_registration_received',
+				'policy'   => RegistrationMessage::POLICY,
+				'purpose'  => 'received',
+			)
+		);
+		$id      = ( new JobStore() )->create( NativeOrigin::seal( $message ) );
+		self::assertGreaterThan( 0, $id );
+		return $id;
+	}
+
+	/** Only the controlled, redirected envelope reaches the fixture. No credentials or settings remain. */
+	public function test_customer_smtp_scopes_authenticated_delivery_to_one_receipt(): void {
+		$directory = $this->fixture();
+		$file      = $directory . '/customer-smtp.env';
+		$missing   = $this->customer_job();
+		/** This action is documented in Mail\Module::register(). */
+		do_action( 'linker_commerce_mail_attempt', $missing );
+		self::assertFileExists( $directory . '/mail.eml' );
+		self::assertFileDoesNotExist( $directory . '/customer.eml' );
+		unlink( $directory . '/mail.eml' );
+		file_put_contents( $file, self::RECEIPT_PROFILE );
+		chmod( $file, 0600 );
+		$id = $this->customer_job();
+		/** This action is documented in Mail\Module::register(). */
+		do_action( 'linker_commerce_mail_attempt', $id );
+		self::assertNull( ( new JobStore() )->load( $id ) );
+		$sent = (string) file_get_contents( $directory . '/customer.eml' );
+		self::assertStringContainsString( 'From: Linker <sales@de-linker.com>', $sent );
+		self::assertStringContainsString( 'tester@example.test', $sent );
+		foreach ( array( 'original@example.test', 'old-copy@example.test', 'hidden@example.test', 'synthetic-customer-secret' ) as $excluded ) {
+			self::assertStringNotContainsString( $excluded, $sent );
+		}
+		self::assertFileDoesNotExist( $directory . '/mail.eml' );
+		self::assertFileDoesNotExist( $directory . '/smtp.jsonl' );
+		self::assertSame( '', $GLOBALS['phpmailer']->Password );
+		self::assertSame( '', $GLOBALS['phpmailer']->Username );
+		self::assertSame( array(), $GLOBALS['phpmailer']->SMTPOptions );
+		self::assertSame( 'success', ( new SmtpOutcome() )->last( true )['status'] ?? '' );
+		self::assertNull( ( new SmtpOutcome() )->last() );
+		$this->transaction_mail( 'tester@example.test', 'Other mail', 'Other fixture.', array( 'From: Linker <sales@de-linker.com>' ) );
+		self::assertFileExists( $directory . '/mail.eml' );
+		$this->transaction_mail( 'tester@example.test', 'Team mail', 'Staff fixture.', array( Message::INTERNAL_HEADER, 'From: Linker <sales@sunriverinverter.com>' ) );
+		self::assertFileExists( $directory . '/smtp.jsonl' );
+		self::assertSame( $sent, file_get_contents( $directory . '/customer.eml' ) );
+	}
+
+	/**
+	 * Failure retains the approved message with its original recipients for retry.
+	 *
+	 * @testWith ["smtp.exmail.qq.com", "wrong.test", "configuration_invalid"]
+	 *           ["sales@de-linker.com", "other@example.test", "identity_mismatch"]
+	 *           ["synthetic-customer-secret", "fake-rejection", "smtp_failure"]
+	 * @param string $old Fixture setting.
+	 * @param string $replacement Changed setting.
+	 * @param string $reason Fixed failure category.
+	 */
+	public function test_customer_smtp_failure_retries_original_without_secret_or_fallback( string $old, string $replacement, string $reason ): void {
+		$directory = $this->fixture();
+		$file      = $directory . '/customer-smtp.env';
+		file_put_contents( $file, str_replace( $old, $replacement, self::RECEIPT_PROFILE ) );
+		chmod( $file, 0600 );
+		$id    = $this->customer_job();
+		$store = new JobStore();
+		/** This action is documented in Mail\Module::register(). */
+		do_action( 'linker_commerce_mail_attempt', $id );
+		$job = $store->load( $id );
+		self::assertNotNull( $job );
+		self::assertSame( 1, $job['attempts'] );
+		self::assertSame( array( 'original@example.test' ), $job['message']->to );
+		self::assertSame( CustomerSmtp::FAILURE_MESSAGE, $store->error( $id ) );
+		self::assertFileDoesNotExist( $directory . '/mail.eml' );
+		self::assertFileDoesNotExist( $directory . '/customer.eml' );
+		self::assertSame( '', $GLOBALS['phpmailer']->Password );
+		self::assertSame( $reason, ( new SmtpOutcome() )->last( true )['reason'] ?? '' );
+		self::assertNull( ( new SmtpOutcome() )->last() );
+		file_put_contents( $file, self::RECEIPT_PROFILE );
+		/** This action is documented in Mail\Module::register(). */
+		do_action( 'linker_commerce_mail_attempt', $id );
+		self::assertNull( $store->load( $id ) );
+		self::assertFileExists( $directory . '/customer.eml' );
+		self::assertFileDoesNotExist( $directory . '/mail.eml' );
+	}
 
 	/** Transport fixtures use the actual ordinary native Woo producer boundary.
 	 *
@@ -330,7 +430,7 @@ final class InternalSmtpTest extends IntegrationTestCase {
 		\Linker\Commerce\Mail\CapacityHealth::failed();
 		$directory = $this->fixture();
 		$server    = rest_get_server();
-		$health    = new \Linker\Commerce\Mail\SmtpHealth( new InternalSmtp( $directory . '/smtp.env' ) );
+		$health    = new \Linker\Commerce\Mail\SmtpHealth( new InternalSmtp( $directory . '/smtp.env' ), new SmtpOutcome(), new CustomerSmtp( $directory . '/customer-smtp.env' ) );
 		$health->register_routes();
 		$this->later(
 			static function (): void {
@@ -345,7 +445,14 @@ final class InternalSmtpTest extends IntegrationTestCase {
 		$data = $response->get_data();
 		$this->assertTrue( $data['smtp_configured'] );
 		$this->assertSame( 'SMTP configured', $data['label'] );
-		$this->assertSame( array( 'smtp_configured', 'label', 'last_outcome', 'capacity_failure' ), array_keys( $data ) );
+		$this->assertSame( array( 'smtp_configured', 'label', 'last_outcome', 'capacity_failure', 'customer_smtp' ), array_keys( $data ) );
+		$this->assertSame(
+			array(
+				'readiness'    => 'php',
+				'last_outcome' => null,
+			),
+			$data['customer_smtp']
+		);
 		$this->assertSame( array( 'at', 'reason' ), array_keys( $data['capacity_failure'] ) );
 		$this->assertIsInt( $data['capacity_failure']['at'] );
 		$this->assertSame( 'notification_not_accepted', $data['capacity_failure']['reason'] );
@@ -359,6 +466,16 @@ final class InternalSmtpTest extends IntegrationTestCase {
 	 * @param int    $mail_failures Number of initial file deliveries to reject.
 	 */
 	private function fixture( string $password = 'fake-password', int $mail_failures = 0 ): string {
+		foreach ( array( SmtpOutcome::CUSTOMER_OPTION, 'woocommerce_email_from_address' ) as $key ) {
+			$old = get_option( $key );
+			$this->later(
+				static function () use ( $key, $old ): void {
+					false === $old ? delete_option( $key ) : update_option( $key, $old );
+				}
+			);
+		}
+		delete_option( SmtpOutcome::CUSTOMER_OPTION );
+		update_option( 'woocommerce_email_from_address', 'sales@de-linker.com' );
 		$previous_to     = get_option( TestMode::OPTION );
 		$previous_digest = get_option( 'linker_commerce_team_locale' );
 		update_option( 'linker_commerce_team_locale', 'en_US', false );
@@ -657,6 +774,16 @@ final class InternalSmtpTest extends IntegrationTestCase {
 			 */
 			public function postSend(): bool {
 				if ( 'smtp' === $this->Mailer ) {
+					if ( 'smtp.exmail.qq.com' === $this->Host ) {
+						if ( ! $this->SMTPAuth || 'ssl' !== $this->SMTPSecure || 465 !== $this->Port || 'sales@de-linker.com' !== $this->Username || $this->Username !== $this->Sender || $this->Username !== $this->From || empty( $this->SMTPOptions['ssl']['verify_peer'] ) || empty( $this->SMTPOptions['ssl']['verify_peer_name'] ) || ! empty( $this->SMTPOptions['ssl']['allow_self_signed'] ) ) {
+							throw new \RuntimeException( 'Customer sender or encryption changed.' );
+						}
+						if ( 'synthetic-customer-secret' !== $this->Password ) {
+							throw new \PHPMailer\PHPMailer\Exception( 'Simulated rejection containing fake-rejection.' );
+						}
+						file_put_contents( $this->directory . '/customer.eml', $this->getSentMIMEMessage(), FILE_APPEND );
+						return true;
+					}
 					if ( '127.0.0.1' !== $this->Host ) {
 						throw new \RuntimeException( 'SMTP fixture refuses non-loopback hosts.' );
 					}
@@ -670,7 +797,7 @@ final class InternalSmtpTest extends IntegrationTestCase {
 				return true;
 			}
 		};
-		$outbox               = new Outbox( new JobStore(), new Throttle( new \Linker\Commerce\Mail\OptionBudgetLedger() ), new TestMode(), $smtp );
+		$outbox               = new Outbox( new JobStore(), new Throttle( new \Linker\Commerce\Mail\OptionBudgetLedger() ), new TestMode(), $smtp, new SmtpOutcome(), new CustomerSmtp( $directory . '/customer-smtp.env' ) );
 		add_filter( 'pre_wp_mail', array( $outbox, 'intercept' ), 10, 2 );
 		add_action( 'wp_mail_failed', array( $outbox, 'remember_error' ) );
 		add_action( 'phpmailer_init', array( $outbox, 'configure_mailer' ) );
