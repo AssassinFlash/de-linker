@@ -71,4 +71,56 @@ final class ChatStreamTest extends TestCase {
 		$this->assertTrue( ChatStream::target( 'http://127.0.0.1:8902' ) );
 		$this->assertTrue( ChatStream::target( 'https://service.example.test/genie' ) );
 	}
+
+	/** A current brand result may expose just its on-site link, once per turn. */
+	public function test_native_link_and_stream_are_one_message(): void {
+		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => \Closure::fromCallable( 'json_encode' ) ) );
+		$origin  = 'https://example.test';
+		$first   = array(
+			'title'      => 'A',
+			'model'      => 'H-32',
+			'product_id' => 7,
+			'url'        => $origin . '/product/h-32/',
+		);
+		$body    = array(
+			'locale'         => 'en',
+			'messages'       => array( array( 'id' => 'q1' ) ),
+			'server_context' => array(
+				'brand_query'    => 'brand',
+				'brand_products' => array( 'qualified' => array( $first, $first ) ),
+				'publication'    => array( 'products' => array( array( 'product_id' => 7 ) ) ),
+			),
+		);
+		$opening = ChatStream::opening( $body, 88, $origin );
+		$this->assertSame( 'genie-' . substr( hash( 'sha256', '88:q1' ), 0, 32 ), $opening[0]['messageId'] );
+		$this->assertSame( 'Start with [H-32](https://example.test/product/h-32/)', $opening[3]['delta'] );
+		$body['locale'] = 'de';
+		$this->assertStringStartsWith( 'Sehen Sie sich zuerst [H-32]', ChatStream::opening( $body, 88, $origin )[3]['delta'] );
+		$sent                 = '';
+		$write                = static function ( string $s ) use ( &$sent ): bool {
+			$sent .= $s;
+			return true;
+		};
+		$relay                = ChatStream::continuation( $opening, $write );
+		$opening[3]['delta'] .= '. Which backup option do you need?';
+		$tail                 = "data: {\"type\":\"text-end\",\"id\":\"0\"}\n\ndata: [DONE]\n\n";
+		$wire                 = '';
+		foreach ( $opening as $event ) {
+			$wire .= 'data: ' . wp_json_encode( $event ) . "\r\n\r\n";
+		}
+		foreach ( str_split( $wire . $tail, 7 ) as $part ) {
+			$this->assertTrue( $relay( $part ) );
+		}
+		$this->assertStringNotContainsString( 'H-32', $sent );
+		$this->assertStringContainsString( '. Which backup option do you need?', $sent );
+		$this->assertStringEndsWith( $tail, $sent );
+		$relay = ChatStream::continuation( $opening, $write );
+		$this->assertFalse( $relay( str_replace( 'H-32', 'B-45', $wire ) ) );
+		$body['server_context']['messages'] = array( array( 'role' => 'assistant' ) );
+		$this->assertSame( array(), ChatStream::opening( $body, 88, $origin ) );
+		unset( $body['server_context']['messages'] );
+		$this->assertSame( array(), ChatStream::opening( $body, 88, $origin . '.other' ) );
+		$body['server_context']['publication']['products'] = array();
+		$this->assertSame( array(), ChatStream::opening( $body, 88, $origin ) );
+	}
 }
