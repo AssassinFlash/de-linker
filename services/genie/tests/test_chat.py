@@ -6,7 +6,7 @@ import base64
 import hmac
 import json
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, MutableMapping
 from pathlib import Path
 from typing import Any
 
@@ -268,6 +268,7 @@ def test_saj_stream_and_committed_tool_are_identical_and_guest_has_no_price(
     assert card["state"] == "output-available" and card["output"] == output
     assert wp.history[-1]["id"] == stream[0]["messageId"]
     assert wp.commits[0]["turn_id"] > 0
+    assert stream[-1]["messageMetadata"] == {"turn_id": wp.commits[0]["turn_id"]}
 
 
 def test_same_origin_proxy_can_supply_a_verified_saj_turn_only_with_private_header(
@@ -599,3 +600,62 @@ def test_publication_revocation_stops_the_tool_before_any_guest_receipt(
         assert "MODEL-1" not in result.text and wp.commits == []
     finally:
         revoked.close()
+
+
+def test_stream_releases_a_real_link_before_waiting_for_the_private_commit(
+    wp: WP,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio
+    from threading import Event
+
+    delivered = Event()
+    committed = Event()
+    body = ask("saj")
+    body["server_context"] = {
+        **wp.context,
+        "messages": [],
+        "publication": wp.manifest,
+        "brand_query": "saj",
+        "brand_products": {"qualified": wp.rows},
+    }
+
+    async def receive() -> Json:
+        return {
+            "type": "http.request",
+            "body": json.dumps(body).encode(),
+            "more_body": False,
+        }
+
+    async def send(event: MutableMapping[str, Any]) -> None:
+        for line in event.get("body", b"").decode().splitlines():
+            if not line.startswith("data: {"):
+                continue
+            data = json.loads(line.removeprefix("data: "))
+            if data["type"] == "text-delta" and "/product/1/" in data["delta"]:
+                assert not committed.is_set()
+                delivered.set()
+            if data["type"] == "finish":
+                assert committed.is_set()
+
+    def wait_for_text(request: httpx.Request) -> httpx.Response:
+        assert delivered.wait(1.0)
+        result = wp(request)
+        committed.set()
+        return result
+
+    with httpx.Client(
+        base_url=ORIGIN, transport=httpx.MockTransport(wait_for_text)
+    ) as callback:
+        monkeypatch.setattr(service.app.state, "callbacks", callback)
+        signed = {**headers(), "Content-Type": "application/json"}
+        scope: Json = {
+            "type": "http",
+            "asgi": {"spec_version": "2.4"},
+            "method": "POST",
+            "path": URL,
+            "query_string": b"",
+            "headers": [(k.lower().encode(), v.encode()) for k, v in signed.items()],
+        }
+        asyncio.run(service.app(scope, receive, send))
+        assert committed.is_set() and delivered.is_set()

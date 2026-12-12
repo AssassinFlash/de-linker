@@ -681,7 +681,10 @@ async def chat(
                 )
                 if outcome.get("ok") is not True:
                     raise RuntimeError("conversation_commit_failed")
-            yield ui.FinishChunk(finish_reason="stop")
+            yield ui.FinishChunk(
+                finish_reason="stop",
+                message_metadata=None if probe else {"turn_id": turn_id},
+            )
         except Exception as error:
             log.error("genie.chat_failed cause=%s", type(error).__name__)
             yield ui.ErrorChunk(

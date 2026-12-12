@@ -338,3 +338,32 @@ source/runtime within current+previous and index KEEP3, protecting the shared
 keeps the current release, its rollback target and one spare, and never touches
 `index`, `state` or `ops`. Publication is not complete until this
 readback and resource cleanup are recorded by the release owner.
+
+
+## Genie v2 stream and text encoder
+
+Keep the service on loopback behind the existing private TLS proxy. WordPress relays
+the same-origin stream to `POST /api/genie/chat` with the existing service token,
+the site's exact origin and a signed chat capability. Set `LINKER_GENIE_CHAT_SECRET`
+to the same independent private secret on both hosts. A review installation sets
+`GENIE_CHAT_ORIGIN` to its site origin without a trailing slash. Keep
+`GENIE_WP_URL` on that same installation for protected context and commit calls.
+`/health` and `POST /knowledge/loaded` retain their existing response contracts.
+`GET /genie/health/rag` on loopback and `GET /health/rag` behind the private
+prefix exercise the loaded index. Treat `open_fallback` and `degraded` as alerts.
+
+The VPS uses the dedicated paid `GEMINI_API_KEY` and optional paid
+`GEMINI_API_KEY_FALLBACK`. The Mac reads the same names from its environment
+or the owner's private `~/.config/de-linker/gemini.env`. Keep Jev's OpenRouter
+credentials and the official DeepSeek credentials. Google receives only text
+queries and text passages extracted locally. Page-image evaluation can read an
+existing local vector cache. It cannot upload images or PDFs.
+
+For a runtime-only cutover, append `--verify-reuse /absolute/path/to/index.sqlite`
+to the paired operator arguments above, using the exact current generation on
+the Mac. Preflight reads the live loaded receipt and checks the local generation,
+epoch and embedding fingerprint. During publish and candidate recovery, the
+guard compares all chunk IDs, headers, texts and float32 vector bytes before the
+runtime switch. The new lease still compiles its own current Woo permission proofs.
+A missing embedding cache entry or any changed chunk refuses this cached-only
+release. Do not alter the old SQLite file or its recorded identities in place.
