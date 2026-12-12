@@ -11,6 +11,7 @@ namespace Linker\Commerce\Products;
 
 use Linker\Commerce\Abilities\ProductText;
 use Linker\Commerce\Gating\CommerceState;
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
 use Linker\Commerce\Storefront\ProductView;
 
 /**
@@ -165,8 +166,9 @@ final class DocumentLibrary {
 	 * @return list<array{title: string, url: string, type: string, language: string, brand: string, covers: list<string>, product_links:list<array{title:string,url:string}>, skus: array<string,string>}>
 	 */
 	private function documents_in( array $manifest, array $products, string $lang ): array {
-		$files    = array();
-		$previous = array();
+		$files     = array();
+		$previous  = array();
+		$preferred = array();
 		foreach ( $products as $id ) {
 			$source = self::source( $id );
 			$title  = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
@@ -193,10 +195,17 @@ final class DocumentLibrary {
 					);
 				}
 				if ( '' !== $link ) {
-					$files[ $key ]['product_links'][ $link ] = array(
+					// Keep the first family and only promote its lead if this file actually covers it.
+					$preferred[ $key ] ??= CanonicalProductFamilies::lead_id_for( $id );
+					$item                = array(
 						'title' => $title,
 						'url'   => $link,
 					);
+					if ( $preferred[ $key ] === $id ) {
+						$files[ $key ]['product_links'] = array( $link => $item ) + $files[ $key ]['product_links'];
+					} else {
+						$files[ $key ]['product_links'][ $link ] = $item;
+					}
 				}
 				if ( '' !== $sku ) {
 					$files[ $key ]['skus'][ $sku ] = $title;

@@ -620,9 +620,17 @@ body[data-page]:is(
 	min-height: 44px;
 }
 
-#tv-utility-page-v1 #engineering .us-engineering-feature > summary > h4 {
+/* Give German compound headings and the disclosure icon a full row on tablets. */
+@media (min-width: 801px) and (max-width: 1199px) {
+	#tv-utility-page-v1:lang(de) #engineering .us-engineering-features {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+#tv-utility-page-v1 #engineering .us-engineering-feature > summary > :is(h3, h4) {
 	flex: 1;
 	min-width: 0;
+	hyphens: auto;
 	overflow-wrap: anywhere;
 }
 

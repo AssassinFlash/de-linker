@@ -199,7 +199,17 @@ final class WindPressPageStyles {
 			}
 			$relative = '/windpress/cache/linker/' . $file;
 			$handle   = 'linker-volume-' . basename( $file, '.css' );
-			wp_enqueue_style( $handle, $uploads['baseurl'] . $relative, array(), self::asset_version( $uploads['basedir'] . $relative ) );
+			$url      = $uploads['baseurl'] . $relative;
+			$version  = self::asset_version( $uploads['basedir'] . $relative );
+			if ( 'model-links.css' === $file ) {
+				// The previous equipment grid splits current card markup into narrow columns.
+				$source = self::asset_version( WindPressVolume::path() . '/' . $file );
+				if ( '' !== $source && $source !== $version ) {
+					$url     = plugins_url( 'content/windpress/' . $file, dirname( __DIR__, 2 ) . '/linker-commerce.php' );
+					$version = $source;
+				}
+			}
+			wp_enqueue_style( $handle, $url, array(), $version );
 			$handles[] = $handle;
 		}
 		if ( array() !== $handles ) {

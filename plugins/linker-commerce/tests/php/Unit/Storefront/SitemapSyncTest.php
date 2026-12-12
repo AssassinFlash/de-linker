@@ -244,6 +244,78 @@ final class SitemapSyncTest extends TestCase {
 		}
 	}
 
+	/** Publication dates belong only to the matching directory and its own sitemap. */
+	public function test_directory_skips_excluded_guides_and_respects_native_dates(): void {
+		$sync   = new SitemapSync();
+		$url    = 'https://linker.test/de/seitenverzeichnis/';
+		$page   = new \WP_Post(
+			(object) array(
+				'ID'           => 14,
+				'post_type'    => 'page',
+				'post_content' => '[linker_site_directory]',
+			)
+		);
+		$hidden = new \WP_Post(
+			(object) array(
+				'ID'        => 21,
+				'post_type' => 'post',
+			)
+		);
+		$guide  = new \WP_Post(
+			(object) array(
+				'ID'        => 22,
+				'post_type' => 'post',
+			)
+		);
+		WP_Mock::userFunction( 'get_shortcode_regex' )->with( array( 'linker_site_directory' ) )->andReturn( '(\\[?)\\[(linker_site_directory)()()()\\](\\]?)' );
+		WP_Mock::userFunction( 'get_option' )->with( 'page_on_front' )->andReturn( 0 );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'sitemap' )->andReturn( $page );
+		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 14 )->andReturn( array( 'de' => 14 ) );
+		WP_Mock::userFunction( 'get_post' )->with( 14 )->andReturn( $page );
+		WP_Mock::userFunction( 'get_posts' )->once()->andReturnUsing(
+			static function ( array $args ) use ( $hidden, $guide ) {
+				self::assertSame( 'de', $args['lang'] );
+				self::assertSame( 'publish', $args['post_status'] );
+				self::assertFalse( $args['has_password'] );
+				return array( $hidden, $guide );
+			}
+		);
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( static fn( int $id ): string => 21 === $id ? 'yes' : '' );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $post ): string => 14 === $post->ID ? $url : 'https://linker.test/de/guide/' );
+		WP_Mock::userFunction( 'get_post_time' )->with( 'U', true, $guide )->andReturn( strtotime( '2026-12-10 10:00:00 UTC' ) );
+		foreach ( array( $page, $guide ) as $post ) {
+			$row = array(
+				'loc'               => get_permalink( $post ),
+				'linker_alternates' => array(),
+			);
+			$this->filter_returns( 'seopress_sitemaps_single_url', $row, array( $row, $post ) );
+		}
+		$old   = '2026-12-09T12:00:00+00:00';
+		$fresh = '2026-12-10T10:00:00+00:00';
+		$row   = $sync->post_entry(
+			array(
+				'loc' => $url,
+				'mod' => $old,
+			),
+			$page
+		);
+		self::assertSame( $fresh, $row['mod'] ?? '' );
+		$newer = '2026-12-11T01:00:00+00:00';
+		$row   = $sync->post_entry(
+			array(
+				'loc' => $url,
+				'mod' => $newer,
+			),
+			$page
+		);
+		self::assertSame( $newer, $row['mod'] ?? '' );
+		$index = "<sitemap><loc>https://linker.test/page-sitemap1.xml</loc><lastmod>$old</lastmod></sitemap>";
+		self::assertSame( str_replace( $old, $fresh, $index ), $sync->index_xml( $index ) );
+		foreach ( array( str_replace( 'linker.test', 'elsewhere.test', $index ), str_replace( 'page-sitemap1', 'post-sitemap1', $index ), str_replace( $old, $newer, $index ) ) as $unchanged ) {
+			self::assertSame( $unchanged, $sync->index_xml( $unchanged ) );
+		}
+	}
+
 	/** Deploying template changes must not advance a product or the native product index. */
 	public function test_product_lastmod_uses_the_database_edit_time(): void {
 		$sync    = new SitemapSync();

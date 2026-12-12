@@ -1167,15 +1167,19 @@ final class ProductShortcodes {
 	 * @param int                                                                                                                               $current Current PDP, if any.
 	 */
 	public static function model_links( array $rows, int $current = 0 ): string {
-		$html = '<ul class="lk-model-links" data-model-count="' . count( $rows ) . '">';
+		$show_series = ! $current && ! ( function_exists( 'is_product' ) && is_product() );
+		$html        = '<ul class="lk-model-links" data-model-count="' . count( $rows ) . '">';
 		foreach ( $rows as $index => $row ) {
 			$url   = esc_url( $row['url'] );
 			$html .= '<li class="lk-model-card"><span class="lk-arch-idx" aria-hidden="true">' . sprintf( '%02d', $index + 1 ) . '</span>';
 			if ( '' !== $row['thumb_html'] ) {
 				$html .= '<a class="lk-equipment-media" href="' . $url . '" tabindex="-1" aria-hidden="true">' . $row['thumb_html'] . '</a>';
 			}
-			$html .= '<div class="lk-equipment-meta">';
-			if ( '' !== $row['brand'] ) {
+			$html  .= '<div class="lk-equipment-meta">';
+			$series = $show_series ? CanonicalProductFamilies::series_link( $row['id'] ) : null;
+			if ( $series ) {
+				$html .= '<a class="lk-equipment-brand" href="' . esc_url( $series['url'] ) . '">' . esc_html( $series['name'] ) . '</a> ';
+			} elseif ( '' !== $row['brand'] ) {
 				$html .= '<span class="lk-equipment-brand">' . esc_html( $row['brand'] ) . '</span> ';
 			}
 			$html .= '<a class="lk-model-card-link" href="' . $url . '"' . ( $current === $row['id'] ? ' aria-current="page"' : '' ) . '>' . esc_html( $row['model'] ) . '</a>';

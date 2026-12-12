@@ -38,6 +38,13 @@ final class DocumentLibraryTest extends TestCase {
 	private array $managed_faqs = array();
 
 	/**
+	 * Published item numbers, keyed by the source post.
+	 *
+	 * @var array<int,string>
+	 */
+	private array $skus = array();
+
+	/**
 	 * Two products of one brand: their download entries and their FAQ field.
 	 *
 	 * @var array<int, array<string, mixed>>
@@ -201,7 +208,7 @@ final class DocumentLibraryTest extends TestCase {
 				'return' => function ( int $id, string $key ) {
 					$product = self::PRODUCTS[ $id ];
 					return match ( $key ) {
-						'_sku'                => 'DLK-' . $id,
+						'_sku'                => $this->skus[ $id ] ?? 'DLK-' . $id,
 						'_tv_legacy_acf_json' => (string) json_encode(
 							array(
 								'downloads' => $product['downloads'],
@@ -324,6 +331,35 @@ final class DocumentLibraryTest extends TestCase {
 		);
 		$this->assertSame( array( 'GoodWe GW5.1-BAT-D-G21' ), $documents['ESA battery manual (DE)']['covers'] );
 		$this->assertSame( 'GoodWe', $documents['ESA battery manual (DE)']['brand'] );
+	}
+
+	/** Unpublished leads use the same localized fallback as the catalogue. */
+	public function test_shared_file_uses_published_fallback_in_its_language(): void {
+		WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( 'de' );
+		$this->skus = array(
+			6521 => 'DLK-GOODWE-GW10KETAG20',
+			6522 => 'DLK-GOODWE-GW5KETAG20',
+		);
+		$library    = new DocumentLibrary( $this->published_document_view(), fn (): array => $this->manifest() );
+		$files      = array_column( $library->documents( 'de' ), null, 'title' );
+		self::assertSame( 'https://de-linker.test/produkt/6522/', $files['ESA battery datasheet (EN)']['product_links'][0]['url'] );
+	}
+
+	/** A shared file leads with the covered series model. A narrower manual keeps its own model. */
+	public function test_shared_file_prefers_its_covered_representative(): void {
+		WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( 'en' );
+		$this->skus = array(
+			6521 => 'DLK-GOODWE-GW51BATDG21',
+			6522 => 'DLK-GOODWE-GW83BATDG21',
+		);
+		$library    = new DocumentLibrary( $this->published_document_view(), fn (): array => $this->manifest() );
+		$files      = array_column( $library->documents(), null, 'title' );
+		$links      = $files['ESA battery datasheet (EN)']['product_links'];
+		self::assertSame( 'GoodWe GW8.3-BAT-D-G21', $links[0]['title'] );
+		self::assertSame( 'https://de-linker.test/produkt/6522/', $links[0]['url'] );
+		self::assertSame( 'https://de-linker.test/produkt/6521/', $links[1]['url'] );
+		self::assertCount( 1, $files['ESA battery manual (DE)']['product_links'] );
+		self::assertSame( $links[1], $files['ESA battery manual (DE)']['product_links'][0] );
 	}
 
 	/**

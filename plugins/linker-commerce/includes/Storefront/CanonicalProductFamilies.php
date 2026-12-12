@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
+use Linker\Commerce\Presentation\SiteDirectoryPage;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\Publication;
 
@@ -222,6 +223,30 @@ final class CanonicalProductFamilies {
 			}
 		}
 		return $leads;
+	}
+
+	/**
+	 * A model card can also lead to its published series in the same language.
+	 *
+	 * @param int $id Localized model.
+	 * @return array{name:string,url:string}|null
+	 */
+	public static function series_link( int $id ): ?array {
+		$family = self::for_product( $id );
+		$lead   = $family['lead'] ?? 0;
+		if ( ! $family || ! $lead || $lead === $id ) {
+			return null;
+		}
+		$post    = get_post( $lead );
+		$product = wc_get_product( $lead );
+		if ( ! $post || ! $product || in_array( $product->get_catalog_visibility(), array( 'search', 'hidden' ), true ) ) {
+			return null;
+		}
+		$url = SiteDirectoryPage::public_url( $post );
+		return '' !== $url ? array(
+			'name' => $family['name'],
+			'url'  => $url,
+		) : null;
 	}
 
 	/**

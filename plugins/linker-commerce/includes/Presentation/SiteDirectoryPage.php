@@ -43,7 +43,7 @@ final class SiteDirectoryPage {
 	 *
 	 * @param WP_Post $post Published object.
 	 */
-	private static function public_url( WP_Post $post ): string {
+	public static function public_url( WP_Post $post ): string {
 		if ( '' !== $post->post_password || 'yes' === get_post_meta( $post->ID, '_seopress_robots_index', true ) || 'yes' === get_post_meta( $post->ID, '_seopress_redirections_enabled', true ) ) {
 			return '';
 		}
@@ -149,6 +149,42 @@ final class SiteDirectoryPage {
 		return $html . '</ul></div></section>';
 	}
 
+	/**
+	 * Read public entries in date order for both the index and its HTML directory.
+	 *
+	 * @param string   $lang Page language.
+	 * @param string[] $types Object types to list.
+	 * @return array<int,WP_Post>
+	 */
+	private static function publications( string $lang, array $types ): array {
+		return get_posts(
+			array(
+				'post_type'        => $types,
+				'orderby'          => 'date',
+				'order'            => 'DESC',
+				'post_status'      => 'publish',
+				'has_password'     => false,
+				'lang'             => $lang,
+				'suppress_filters' => false,
+				'posts_per_page'   => -1,
+			)
+		);
+	}
+
+	/**
+	 * Publication of the latest guide actually linked from this directory.
+	 *
+	 * @param string $lang Page language.
+	 */
+	public static function latest_guide_publication( string $lang ): int {
+		foreach ( self::publications( $lang, array( 'post' ) ) as $post ) {
+			if ( '' !== self::public_url( $post ) ) {
+				return (int) get_post_time( 'U', true, $post );
+			}
+		}
+		return 0;
+	}
+
 	/** Assemble the five sections from the same public objects as the XML sitemaps. */
 	public static function render(): string {
 		$lang = function_exists( 'pll_current_language' ) && 'de' === pll_current_language() ? 'de' : 'en';
@@ -165,16 +201,7 @@ final class SiteDirectoryPage {
 		);
 		$groups = array_fill_keys( array_keys( $titles ), array() );
 		$roots  = array_filter( array( ComplianceHubs::url( 'overview', $lang ), PageUrls::translated( BrandCompatibilityProfiles::PARENT, $lang ) ) );
-		$posts  = get_posts(
-			array(
-				'post_type'        => array( 'page', 'post' ),
-				'post_status'      => 'publish',
-				'has_password'     => false,
-				'lang'             => $lang,
-				'suppress_filters' => false,
-				'posts_per_page'   => -1,
-			)
-		);
+		$posts  = self::publications( $lang, array( 'page', 'post' ) );
 		foreach ( $posts as $post ) {
 			$url = self::public_url( $post );
 			if ( '' === $url ) {

@@ -58,6 +58,49 @@ final class CanonicalProductFamiliesTest extends TestCase {
 		}
 	}
 
+	/** Series links stay local and never substitute another language or a hidden product. */
+	public function test_local_series_link_preserves_model_identity(): void {
+		$this->published_products();
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $post ): string => "https://linker.test/model/$post->ID/" );
+		foreach ( array( 14, 114 ) as $id ) {
+			$post = new \WP_Post(
+				(object) array(
+					'ID'        => $id,
+					'post_type' => 'product',
+				)
+			);
+			WP_Mock::userFunction( 'get_post' )->with( $id )->andReturn( $post );
+			$row = array(
+				'loc'               => get_permalink( $post ),
+				'linker_alternates' => array(),
+			);
+			$this->filter_returns( 'seopress_sitemaps_single_url', $row, array( $row, $post ) );
+		}
+		$allowed = \Mockery::mock( \WC_Product::class );
+		$allowed->allows( 'get_catalog_visibility' )->andReturn( 'visible' );
+		$hidden = \Mockery::mock( \WC_Product::class );
+		$hidden->allows( 'get_catalog_visibility' )->andReturn( 'hidden' );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 14 )->andReturn( $allowed );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 114 )->andReturn( $allowed, $hidden );
+		self::assertSame(
+			array(
+				'name' => 'GoodWe ET-G10 Series',
+				'url'  => 'https://linker.test/model/14/',
+			),
+			CanonicalProductFamilies::series_link( 11 )
+		);
+		self::assertNull( CanonicalProductFamilies::series_link( 14 ) );
+		self::assertNull( CanonicalProductFamilies::series_link( 51 ) );
+		self::assertSame(
+			array(
+				'name' => 'GoodWe ET-G10-Serie',
+				'url'  => 'https://linker.test/model/114/',
+			),
+			CanonicalProductFamilies::series_link( 113 )
+		);
+		self::assertNull( CanonicalProductFamilies::series_link( 113 ) );
+	}
+
 	/** The series chooses one representative per language, including partial translations. */
 	public function test_lead_fallback_and_filtered_family_order(): void {
 		$this->published_products();
