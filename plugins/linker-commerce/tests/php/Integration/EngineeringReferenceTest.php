@@ -58,6 +58,19 @@ final class EngineeringReferenceTest extends IntegrationTestCase {
 			self::assertSame( 404, rest_do_request( $request )->get_status() );
 		}
 
+		// A contributor may edit some products without access to this published reference.
+		$contributor = new \WP_User( $buyer );
+		$contributor->add_cap( 'edit_products' );
+		$this->as_user( 0 );
+		$this->as_user( $buyer );
+		self::assertTrue( current_user_can( 'edit_products' ) ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- This fixture grants Woo's edit_products capability above.
+		self::assertFalse( current_user_can( 'edit_post', $reference ) );
+		foreach ( array( '/wp/v2/product', '/wp/v2/search' ) as $path ) {
+			$selection = new WP_REST_Request( 'GET', $path );
+			$selection->set_query_params( array( 'include' => array( $reference, $sale ) ) );
+			self::assertSame( array( $sale ), array_column( rest_do_request( $selection )->get_data(), 'id' ) );
+		}
+
 		$this->as_user( (int) $editors[0] );
 		$edit = new WP_REST_Request( 'GET', $route . $reference );
 		$edit->set_query_params( array( 'context' => 'edit' ) );
@@ -81,27 +94,41 @@ final class EngineeringReferenceTest extends IntegrationTestCase {
 	public function test_rest_search_keeps_other_types_and_supports_product_only_queries(): void {
 		$reference = $this->reference_product();
 		$sale      = $this->product( '1' )->get_id();
-		$page      = wp_insert_post(
-			array(
-				'post_type'   => 'page',
-				'post_status' => 'publish',
-				'post_title'  => 'Search fixture ' . self::tag(),
+		$term      = get_the_title( $reference );
+		$expected  = array( $sale );
+		self::assertSame(
+			$sale,
+			wp_update_post(
+				array(
+					'ID'         => $sale,
+					'post_title' => $term,
+				)
 			)
 		);
-		self::assertGreaterThan( 0, $page );
-		$this->later(
-			static function () use ( $page ): void {
-				wp_delete_post( $page, true );
-			}
-		);
+		foreach ( array( 'page', 'post' ) as $type ) {
+			$id = wp_insert_post(
+				array(
+					'post_type'   => $type,
+					'post_status' => 'publish',
+					'post_title'  => $term,
+				)
+			);
+			self::assertGreaterThan( 0, $id );
+			$expected[] = $id;
+			$this->later(
+				static function () use ( $id ): void {
+					wp_delete_post( $id, true );
+				}
+			);
+		}
 		define( 'REST_REQUEST', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Simulate a REST request.
 
 		$request = new WP_REST_Request( 'GET', '/wp/v2/search' );
-		$request->set_query_params( array( 'include' => array( $reference, $sale, $page ) ) );
+		$request->set_query_params( array( 'include' => array_merge( $expected, array( $reference ) ) ) );
 		$response = rest_do_request( $request );
 		self::assertSame( 200, $response->get_status() );
-		self::assertEqualsCanonicalizing( array( $sale, $page ), array_column( $response->get_data(), 'id' ) );
-		self::assertSame( 2, (int) $response->get_headers()['X-WP-Total'] );
+		self::assertEqualsCanonicalizing( $expected, array_column( $response->get_data(), 'id' ) );
+		self::assertSame( 3, (int) $response->get_headers()['X-WP-Total'] );
 
 		$request->set_query_params(
 			array(
@@ -111,8 +138,8 @@ final class EngineeringReferenceTest extends IntegrationTestCase {
 		);
 		self::assertSame( array(), rest_do_request( $request )->get_data() );
 		$keyword = new WP_REST_Request( 'GET', '/wp/v2/search' );
-		$keyword->set_query_params( array( 'search' => get_the_title( $reference ) ) );
-		self::assertSame( array(), rest_do_request( $keyword )->get_data() );
+		$keyword->set_query_params( array( 'search' => $term ) );
+		self::assertEqualsCanonicalizing( $expected, array_column( rest_do_request( $keyword )->get_data(), 'id' ) );
 	}
 
 	/**
@@ -140,6 +167,12 @@ final class EngineeringReferenceTest extends IntegrationTestCase {
 		self::assertSame( array( $sale ), array_column( $response->get_data(), 'id' ) );
 		self::assertSame( 1, (int) $response->get_headers()['X-WP-Total'] );
 		self::assertSame( 1, (int) $response->get_headers()['X-WP-TotalPages'] );
+
+		$head = new WP_REST_Request( 'HEAD', '/wp/v2/product' );
+		$head->set_query_params( $request->get_query_params() );
+		$headers = rest_do_request( $head )->get_headers();
+		self::assertSame( 1, (int) $headers['X-WP-Total'] );
+		self::assertSame( 1, (int) $headers['X-WP-TotalPages'] );
 
 		$request->set_query_params(
 			array(

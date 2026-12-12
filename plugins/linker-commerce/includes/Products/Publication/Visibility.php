@@ -29,8 +29,8 @@ final class Visibility {
 	public function register(): void {
 		add_filter( 'rest_request_before_callbacks', array( $this, 'enter' ), 1, 3 );
 		add_filter( 'rest_request_after_callbacks', array( $this, 'leave' ), 1, 3 );
-		add_filter( 'rest_product_query', array( $this, 'mark_public_read' ), 100 );
-		add_filter( 'rest_post_search_query', array( $this, 'mark_public_read' ), 100 );
+		add_filter( 'rest_product_query', array( $this, 'mark_rest_read' ), 100 );
+		add_filter( 'rest_post_search_query', array( $this, 'mark_rest_read' ), 100 );
 		add_action( 'pre_get_posts', array( $this, 'query' ), 100 );
 		add_action( 'template_redirect', array( $this, 'single_product' ), 0 );
 		add_action( 'woocommerce_cart_loaded_from_session', array( $this, 'prune' ), 1 );
@@ -92,10 +92,9 @@ final class Visibility {
 	 * @param array<string,mixed> $args WordPress query arguments.
 	 * @return array<string,mixed>
 	 */
-	public function mark_public_read( array $args ): array {
-		// phpcs:ignore WordPress.WP.Capabilities.Unknown -- WooCommerce registers edit_products for its product post type.
-		if ( in_array( 'product', (array) ( $args['post_type'] ?? array() ), true ) && ! current_user_can( 'edit_products' ) ) {
-			$args['linker_public_product_read'] = true;
+	public function mark_rest_read( array $args ): array {
+		if ( in_array( 'product', (array) ( $args['post_type'] ?? array() ), true ) ) {
+			$args['linker_rest_product_read'] = true;
 		}
 		return $args;
 	}
@@ -106,15 +105,21 @@ final class Visibility {
 	 * @param WP_Query $query Native query.
 	 */
 	public function query( WP_Query $query ): void {
-		$front = ! is_admin() && ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) && ( ! defined( 'WP_CLI' ) || ! WP_CLI );
-		if ( ( ! $this->store_products && ! $front && ! $query->get( 'linker_public_product_read' ) ) || $query->get( 'linker_publication_internal' ) || ! in_array( 'product', (array) $query->get( 'post_type' ), true ) || ( $query->is_preview() && current_user_can( 'manage_woocommerce' ) ) ) {
+		$types = (array) $query->get( 'post_type' );
+		if ( ! in_array( 'product', $types, true ) || $query->get( 'linker_publication_internal' ) ) {
 			return;
 		}
-		$mixed   = array() !== array_diff( (array) $query->get( 'post_type' ), array( 'product' ) );
-		$ids     = get_posts(
+		$rest  = (bool) $query->get( 'linker_rest_product_read' );
+		$front = ! is_admin() && ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) && ( ! defined( 'WP_CLI' ) || ! WP_CLI );
+		if ( ( ! $this->store_products && ! $front && ! $rest ) || ( $query->is_preview() && current_user_can( 'manage_woocommerce' ) ) ) {
+			return;
+		}
+		// Preserve other post types in mixed search and native REST exclusions and ordering.
+		$exclude_only = $rest || array() !== array_diff( $types, array( 'product' ) );
+		$ids          = get_posts(
 			array(
 				'post_type'                   => 'product',
-				'post_status'                 => $mixed ? array_values( get_post_stati() ) : 'publish',
+				'post_status'                 => $exclude_only ? array_values( get_post_stati() ) : 'publish',
 				'fields'                      => 'ids',
 				'posts_per_page'              => -1,
 				'suppress_filters'            => true,
@@ -123,13 +128,14 @@ final class Visibility {
 				'cache_results'               => false,
 			)
 		);
-		$allowed = Publication::published_ids( array_map( 'intval', $ids ), true );
-		$include = $query->get( 'post__in' );
-		if ( $mixed ) {
-			// A product-only allow-list would erase matching pages and posts.
-			// Read every native product status so drafts and private records also
-			// remain excluded when a caller supplies its own include/status list.
-			$denied = array_values( array_diff( array_map( 'intval', $ids ), $allowed ) );
+		$allowed      = Publication::published_ids( array_map( 'intval', $ids ), true );
+		$include      = $query->get( 'post__in' );
+		if ( $exclude_only ) {
+			$denied = array_diff( array_map( 'intval', $ids ), $allowed );
+			if ( $rest && is_user_logged_in() ) {
+				// Match direct reads: permission to edit one product does not grant access to every reference.
+				$denied = array_filter( $denied, static fn( int $id ): bool => ! current_user_can( 'edit_post', $id ) );
+			}
 			if ( is_array( $include ) && array() !== $include ) {
 				// Native WP_Query gives post__in precedence over post__not_in.
 				$include = array_values( array_diff( array_map( 'absint', $include ), $denied ) );
@@ -143,12 +149,6 @@ final class Visibility {
 		}
 		if ( is_array( $include ) && array() !== $include ) {
 			$allowed = array_values( array_intersect( $include, $allowed ) );
-		} else {
-			// Introducing post__in would otherwise override the caller's exclusions.
-			$exclude = $query->get( 'post__not_in' );
-			if ( is_array( $exclude ) && $exclude ) {
-				$allowed = array_values( array_diff( $allowed, array_map( 'absint', $exclude ) ) );
-			}
 		}
 		$query->set( 'post__in', array() === $allowed ? array( 0 ) : $allowed );
 	}

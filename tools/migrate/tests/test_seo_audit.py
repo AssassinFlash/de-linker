@@ -65,6 +65,21 @@ def test_unlisted_reference_is_not_a_dead_link_until_a_public_page_links_it() ->
     assert [item.kind for item in indexed.findings] == ["sitemap-status"]
 
 
+def test_broken_link_belongs_to_the_page_that_served_the_html() -> None:
+    current = "https://de-linker.com/guide/"
+    old = "https://de-linker.com/previous/"
+    target = "https://de-linker.com/guide/retired/"
+    source = replace(page(current), internal_links=("retired/#one",))
+    alias = replace(source, url=old)
+    result = audit_module.audit(
+        {old: alias, current: source}, {target: replace(page(target), status=410)}
+    )
+    assert [i.url for i in result.findings if i.kind == "sitemap-final"] == [old]
+    assert [i.url for i in result.findings if i.kind == "internal-link-status"] == [
+        current
+    ]
+
+
 def test_noindex_and_unclassified_pages_do_not_require_schema() -> None:
     noindex_category = page(
         "https://de-linker.com/de/kategorie/systemauslegung/",

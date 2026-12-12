@@ -445,7 +445,7 @@ def audit(parsed: dict[str, Page], cache_pages: dict[str, Page]) -> Audit:
                 findings.append(
                     Finding(
                         "internal-link-status",
-                        url,
+                        page.final,
                         f"{target} answered {response.status}",
                     )
                 )

@@ -240,7 +240,7 @@ final class PluginTest extends TestCase {
 		$publication = \Linker\Commerce\Products\Publication\Module::class;
 		$visibility  = \Linker\Commerce\Products\Publication\Visibility::class;
 		foreach ( array( 'rest_product_query', 'rest_post_search_query' ) as $hook ) {
-			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( $visibility ), 'mark_public_read' ), 100 ); // @phpstan-ignore argument.type (WP_Mock matcher)
+			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( $visibility ), 'mark_rest_read' ), 100 ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		}
 		$preparation = \Linker\Commerce\Products\Publication\PreparationJobs::class;
 		$access      = \Linker\Commerce\Products\Publication\DocumentAccess::class;
