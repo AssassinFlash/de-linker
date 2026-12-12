@@ -176,6 +176,35 @@ final class ChatMessages {
 	}
 
 	/**
+	 * Bind the native receipt to the confirmed tool, independently of the
+	 * rolling history limit or subsequent replies.
+	 *
+	 * @param list<array<string,mixed>> $messages Owned stored messages.
+	 * @param string                    $kind Handoff or inquiry.
+	 * @param mixed                     $tool Optional selected tool call.
+	 * @return array<string,string>
+	 */
+	public static function anchor( array $messages, string $kind, mixed $tool ): array {
+		for ( $index = count( $messages ) - 1; $index > 0; --$index ) {
+			$message = $messages[ $index ];
+			if ( 'assistant' !== ( $message['role'] ?? '' ) || empty( $message['id'] ) ) {
+				continue;
+			}
+			foreach ( $message['parts'] ?? array() as $part ) {
+				if ( 'tool-open_b2b_handoff_or_draft_inquiry' === ( $part['type'] ?? '' ) && ( $part['output']['kind'] ?? '' ) === $kind &&
+					( null === $tool || ( $part['toolCallId'] ?? null ) === $tool ) ) {
+					return array(
+						'assistant_message_id' => $message['id'],
+						'user_message_id'      => $messages[ $index - 1 ]['id'] ?? '',
+						'tool_call_id'         => $part['toolCallId'],
+					);
+				}
+			}
+		}
+		return array();
+	}
+
+	/**
 	 * The product references of each individual answer for the transcript and team.
 	 *
 	 * @param array<string,mixed> $message Trusted stored message.

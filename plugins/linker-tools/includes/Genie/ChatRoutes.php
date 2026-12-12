@@ -164,6 +164,8 @@ final class ChatRoutes {
 				'messages'        => $this->thread->ui_messages( $id, $revision, $locale ),
 				'email'           => $uid > 0 ? (string) wp_get_current_user()->user_email : '',
 				'draft'           => self::names( $draft ),
+				'contacts'        => ContactRequest::cards( $id ),
+				'inquiries'       => InquiryRequest::cards( $id ),
 			)
 		);
 	}

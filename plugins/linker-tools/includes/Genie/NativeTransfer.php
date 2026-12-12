@@ -93,6 +93,9 @@ final class NativeTransfer {
 						return true;
 					}
 				}
+				if ( ! empty( $note['handoff'] ) || ! empty( $note['tool_call_id'] ) ) {
+					$note['order_number'] = (string) $order->get_order_number();
+				}
 				$note['source']   = $source;
 				$note['messages'] = (int) explode( ':', $source )[1];
 				$history          = $note + array(

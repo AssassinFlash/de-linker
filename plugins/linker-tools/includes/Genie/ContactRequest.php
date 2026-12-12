@@ -222,6 +222,12 @@ class ContactRequest {
 		);
 		if ( isset( $handoff['transcript'] ) ) {
 			$note['handoff'] = true;
+			$tool            = $request->get_param( 'tool_call_id' );
+			$anchor          = ChatMessages::anchor( $this->thread->read( $conversation )['messages'], 'handoff', $tool );
+			if ( null !== $tool && array() === $anchor ) {
+				return $this->error( 'linker_genie_contact_retry', 409 );
+			}
+			$note += $anchor;
 		}
 		return NativeTransfer::send(
 			'genie_contact',
@@ -308,7 +314,7 @@ class ContactRequest {
 	 * which is the index of the answer that showed the card).
 	 *
 	 * @param int $conversation Conversation post ID.
-	 * @return list<array{after: int, email: string, receipt: bool|null}>
+	 * @return list<array<string,mixed>>
 	 */
 	public static function cards( int $conversation ): array {
 		$cards = array();
@@ -319,6 +325,7 @@ class ContactRequest {
 					'email'   => (string) $note['email'],
 					// Asynchronous authorization can update the receipt after this note.
 					'receipt' => self::current_receipt( $note ),
+					...array_intersect_key( $note, array_flip( array( 'assistant_message_id', 'user_message_id', 'tool_call_id', 'order_number' ) ) ),
 				);
 			}
 		}
