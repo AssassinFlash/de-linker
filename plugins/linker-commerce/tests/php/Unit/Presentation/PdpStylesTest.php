@@ -220,4 +220,12 @@ final class PdpStylesTest extends TestCase {
 		$css = $this->rules( self::PDP_CSS );
 		self::assertMatchesRegularExpression( '/\.fit-head\s*\{[^}]*overflow-wrap:\s*anywhere/', $css );
 	}
+
+	/** Product family notation in a source note must wrap inside the text column. */
+	public function test_compatibility_notes_wrap_long_model_numbers(): void {
+		self::assertMatchesRegularExpression(
+			'/\.pdp-pairing-footnote li\s*\{[^}]*overflow-wrap:\s*anywhere/',
+			$this->rules( self::PDP_CSS )
+		);
+	}
 }
