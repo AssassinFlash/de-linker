@@ -8,6 +8,7 @@ import hmac
 import http.client
 import json
 import secrets
+import sys
 import time
 from collections.abc import Iterable
 from pathlib import Path
@@ -60,36 +61,54 @@ def ticket(key: bytes) -> str:
     return body + "." + encode(hmac.digest(key, body.encode(), hashlib.sha256))
 
 
-def stream_ok(lines: Iterable[bytes], started: float) -> bool:
+def stream_ok(
+    lines: Iterable[bytes], started: float, detail: dict[str, str | float] | None = None
+) -> bool:
     """Require a genuine SAJ answer, public cards and a complete SDK stream."""
+    if detail is None:
+        detail = {}
+
+    def result(reason: str) -> bool:
+        detail["reason"] = reason
+        return reason == "ok"
+
     received = 0
     first: float | None = None
     finished = False
-    cards = False
+    cards: bool | None = None
     tool_id = None
     text = ""
     for raw in lines:
         received += len(raw)
         elapsed = time.monotonic() - started
-        if received > 512_000 or elapsed > 22:
-            return False
+        if received > 512_000:
+            return result("size_limit")
+        if elapsed > 22:
+            return result("duration_limit")
         if not raw.startswith(b"data:"):
             continue
+        detail.setdefault("first_event_ms", round(elapsed * 1000, 3))
         frame = raw[5:].strip()
         if frame == b"[DONE]":
-            return bool(
-                finished
-                and cards
-                and first is not None
-                and first < 1.5
-                and "CHS2" in text.upper()
+            if not finished:
+                return result("missing_finish")
+            if cards is None:
+                return result("missing_cards")
+            if not cards:
+                return result("wrong_product")
+            if "CHS2" not in text.upper():
+                return result("missing_chs2")
+            return result(
+                "ok" if first is not None and first < 1.5 else "slow_first_result"
             )
         payload = json.loads(frame)
         if not isinstance(payload, dict):
-            return False
+            return result("invalid_event")
         kind = payload.get("type")
-        if kind in ("error", "abort"):
-            return False
+        if kind == "error":
+            return result("error")
+        if kind == "abort":
+            return result("abort")
         if kind == "text-delta" and isinstance(payload.get("delta"), str):
             text += payload["delta"]
             if first is None and "CHS2" in text.upper():
@@ -117,13 +136,15 @@ def stream_ok(lines: Iterable[bytes], started: float) -> bool:
                     for item in items
                 )
             ):
-                return False
+                return result("invalid_cards")
             cards = items[0].get("product_id") == 1961
             if cards and first is None:
                 first = elapsed
         if kind == "finish":
             finished = True
-    return False
+        if first is not None:
+            detail.setdefault("first_result_ms", round(first * 1000, 3))
+    return result("missing_done")
 
 
 def probe() -> str:
@@ -135,20 +156,37 @@ def probe() -> str:
         "Origin": "https://" + SITE,
     }
     client = http.client.HTTPSConnection(SITE, timeout=10)
+    started = time.monotonic()
+    detail: dict[str, str | float] = {"probe": "genie_stream"}
+    code = "000"
     try:
-        started = time.monotonic()
         client.request("POST", CHAT, json.dumps(REQUEST), headers)
+        detail["request_sent_ms"] = round((time.monotonic() - started) * 1000, 3)
         with client.getresponse() as response:
+            detail["headers_ms"] = round((time.monotonic() - started) * 1000, 3)
             if response.status != 200:
-                return str(response.status)
-            if (
-                response.headers.get_content_type() != "text/event-stream"
-                or response.getheader("x-vercel-ai-ui-message-stream") != "v1"
-            ):
-                return "200/invalid"
-            return "200" if stream_ok(response, started) else "200/invalid"
+                code = str(response.status)
+                detail["reason"] = "http_status"
+            elif response.headers.get_content_type() != "text/event-stream":
+                code = "200/invalid"
+                detail["reason"] = "content_type"
+            elif response.getheader("x-vercel-ai-ui-message-stream") != "v1":
+                code = "200/invalid"
+                detail["reason"] = "stream_version"
+            else:
+                code = "200" if stream_ok(response, started, detail) else "200/invalid"
+    except TimeoutError:
+        detail["reason"] = "timeout"
+    except (OSError, http.client.HTTPException):
+        detail["reason"] = "connection_error"
+    except ValueError:
+        detail["reason"] = "invalid_json"
     finally:
         client.close()
+    detail["status"] = code
+    detail["total_ms"] = round((time.monotonic() - started) * 1000, 3)
+    print(json.dumps(detail), file=sys.stderr)
+    return code
 
 
 if __name__ == "__main__":
