@@ -383,7 +383,9 @@
 			suggestBox.hidden = false;
 			input.setAttribute("aria-expanded", "true");
 			if (suggestIndex >= 0 && suggest[suggestIndex]) {
-				input.setAttribute("aria-activedescendant", "linker-library-sug-" + suggestIndex);
+				var option = scope.document.getElementById("linker-library-sug-" + suggestIndex);
+				input.setAttribute("aria-activedescendant", option.id);
+				option.scrollIntoView?.({block: "nearest"});
 			} else {
 				input.removeAttribute("aria-activedescendant");
 			}
@@ -424,6 +426,7 @@
 		}
 
 		function handleSearchKey(event) {
+			if (event.isComposing) return;
 			if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 				if (!state.q.trim()) {
 					return;
@@ -442,10 +445,6 @@
 							: total - 1
 						: (suggestIndex + step + total) % total;
 				renderSuggestions();
-				var row = scope.document.getElementById("linker-library-sug-" + suggestIndex);
-				if (row && row.scrollIntoView) {
-					row.scrollIntoView({ block: "nearest" });
-				}
 				return;
 			}
 			if (event.key === "Enter") {

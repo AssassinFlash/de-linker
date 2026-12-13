@@ -101,12 +101,15 @@ test('a pending answer cannot replace the selected PDF on Enter', async t => {
  const {window, doc, input, type, key, finish} = delayedLibrary(t);
  const opened = [];
  window.open = target => { opened.push(target); };
+ const revealed = [];
+ window.HTMLElement.prototype.scrollIntoView = function () { revealed.push(this); };
  type('DTSU666');
  key('ArrowDown');
  const active = () => doc.getElementById(input.getAttribute('aria-activedescendant'));
  const selected = active().textContent;
  await finish();
  assert.equal(active().textContent, selected);
+ assert.ok(revealed.at(-1) === active(), 'keep the re-ranked option visible');
  assert.equal(active().getAttribute('aria-selected'), 'true');
  key('Enter');
  assert.deepEqual(opened, ['https://de-linker.test/a.pdf']);
@@ -236,4 +239,16 @@ test('a page without any directory link does no card position checks while scrol
  boot(dom);
  dom.window.dispatchEvent(new dom.window.Event('scroll'));
  assert.equal(reads, 0);
+});
+
+test('an IME confirmation does not hand the partially composed query to Genie', async t => {
+ const {window, input, type, finish} = delayedLibrary(t);
+ const sent = [];
+ window.addEventListener('linker-genie-ask', event => sent.push(event.detail.message));
+ type('Where can I find this?');
+ input.dispatchEvent(new window.KeyboardEvent('keydown', {
+  key: 'Enter', isComposing: true, bubbles: true, cancelable: true
+ }));
+ await finish();
+ assert.deepEqual(sent, []);
 });
