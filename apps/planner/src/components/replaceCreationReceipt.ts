@@ -4,7 +4,7 @@ export async function replaceCreationReceipt(
 	state: NewProjectState,
 	instance: number,
 ) {
-	const { store, client, scope } = state.entry;
+	const { store } = state.entry;
 	const {
 		replacement,
 		stored,
@@ -18,7 +18,7 @@ export async function replaceCreationReceipt(
 	const swap = replacement.current;
 	if (!swap) return true;
 	const originScope = intentScope.current;
-	if (intent.current !== swap.dead || !client.isCurrentScope(scope))
+	if (intent.current !== swap.dead || !state.pending.canRead(originScope))
 		return false;
 	if (stored.current) {
 		try {
@@ -37,15 +37,16 @@ export async function replaceCreationReceipt(
 		}
 	}
 	if (lifetime.current !== instance) return false;
+	state.pending.confirmedProject.current = undefined;
 	intent.current = swap.body;
 	replacement.current = null;
 	setRequests((records) =>
 		records.map((record) =>
 			record.scope === originScope && record.body === swap.dead
-				? { ...record, key: swap.key, body: swap.body }
+				? { ...record, key: swap.key, body: swap.body, projectId: undefined }
 				: record,
 		),
 	);
 	if (stored.current) setRecoveryFailed(false);
-	return client.isCurrentScope(scope);
+	return state.pending.canRead(originScope);
 }

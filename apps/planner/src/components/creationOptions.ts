@@ -19,6 +19,7 @@ export interface NewProjectProps {
 	recheck: () => void;
 	recoveryScopes?: readonly string[] | undefined;
 	recoveryChecking?: boolean;
+	retiredProjects?: readonly string[];
 	recoveryDiscoveryFailed?: boolean;
 	entryHints?: EntryHints | null;
 	initialProject?: { title: string; inputs: JsonObject } | null;
@@ -58,7 +59,7 @@ export function matchingCreations(
 		compareOnLoad,
 	}: { roofEntry: boolean; directComparison: boolean; compareOnLoad: boolean },
 ) {
-	const matching = records.filter((record) => {
+	return records.filter((record) => {
 		if (record.destination === "roof-comparison") return roofEntry;
 		if (
 			directComparison &&
@@ -80,11 +81,4 @@ export function matchingCreations(
 			(record.destination === "preliminary-review") === compareOnLoad
 		);
 	});
-
-	// Earlier roof entries and the regular project form both stored "design".
-	// Offer those receipts by title until the customer chooses one.
-	const resume = roofEntry
-		? matching.find((record) => record.destination !== "design")
-		: matching[0];
-	return { matching, resume };
 }

@@ -241,14 +241,20 @@ export function useNewProjectState({
 	const destination = useRef<CreationDestination | null>(null);
 	const lifetime = useRef(0);
 	const sending = useRef(false);
-	const openWork = useRef(false);
-	openWork.current = Boolean(
-		intent.current || draft || (title && title !== initialProject?.title),
-	);
 	const admitted = Boolean(scope && client.isCurrentScope(scope));
+	const grants = useRef(recoveryScopes);
+	grants.current =
+		recoveryChecking || recoveryDiscoveryFailed ? undefined : recoveryScopes;
+	const canRead = (owner: string) =>
+		Boolean(
+			scope &&
+			client.isCurrentScope(scope) &&
+			(scope === owner || grants.current?.includes(owner)),
+		);
 
 	// A failed IndexedDB replacement must not turn one creation into two live receipts.
 	const stored = useRef(false);
+	const confirmedProject = useRef<string | undefined>(undefined);
 	const replacement = useRef<{
 		dead: string;
 		body: string;
@@ -286,14 +292,13 @@ export function useNewProjectState({
 		void creationIntents(store, recoveryScopes ?? [scope])
 			.then((records) => {
 				if (!active || !client.isCurrentScope(scope)) return;
-				const { matching, resume } = matchingCreations(records, {
+				const matching = matchingCreations(records, {
 					roofEntry,
 					directComparison,
 					compareOnLoad,
 				});
 				setRequests(matching);
-				if (openWork.current) return;
-				if (resume) restoreCreation(resume);
+				if (matching.length) setOpen(true);
 			})
 			.catch(() => {
 				if (active) setRecoveryFailed(true);
@@ -317,8 +322,16 @@ export function useNewProjectState({
 	]);
 
 	function restoreCreation(record: ScopedCreation) {
+		if (
+			busy ||
+			recoveryChecking ||
+			recoveryDiscoveryFailed ||
+			!canRead(record.scope)
+		)
+			return;
 		setWaitingAction(null);
 		intent.current = record.body;
+		confirmedProject.current = record.projectId;
 		stored.current = true;
 		replacement.current = null;
 		const { profile: savedProfile, profileIssue: issue } = record;
@@ -450,7 +463,9 @@ export function useNewProjectState({
 			lifetime,
 			sending,
 			admitted,
+			canRead,
 			restoreCreation,
+			confirmedProject,
 			stored,
 			replacement,
 		},

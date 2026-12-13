@@ -1,9 +1,6 @@
 import { LanguageFallback } from "./LanguageFallback.tsx";
 import { lazy, useEffect, useEffectEvent } from "react";
-import { intentId } from "../data/recoveryIntents.ts";
-import type { ScopedCreation } from "../data/recoveryIntents.ts";
-import { readObject } from "../data/readProtocol.ts";
-import { emptyBrief, readBrief } from "../domain/brief.ts";
+import { useCreationRecovery } from "./CreationRecovery.tsx";
 import { equipmentDraft } from "../domain/equipment.ts";
 import {
 	emptyHomepageProfile,
@@ -107,12 +104,11 @@ export function NewProject(props: NewProjectProps) {
 		waitingAction,
 		pendingSubmit,
 		checking,
-		requests,
 		intent,
 		intentScope,
 		destination,
 		admitted,
-		restoreCreation,
+		canRead,
 	} = state.pending;
 	function submit(...args: CreationSubmit) {
 		return submitCreation(state, ...args);
@@ -153,40 +149,13 @@ export function NewProject(props: NewProjectProps) {
 		recoveryChecking,
 		recoveryDiscoveryFailed,
 	]);
-	const selectedRequest = requests.find(
-		(request) =>
-			request.body === intent.current && request.scope === intentScope.current,
-	);
-	const chooseLegacy =
-		roofEntry && requests.some((record) => record.destination === "design");
-	const pendingRequests = (requests.length > 1 || chooseLegacy) && (
-		<label className="sc-field">
-			<span>{__("Unconfirmed project creations", "linker-tools")}</span>
-			<select
-				disabled={busy}
-				value={selectedRequest ? intentId(selectedRequest) : ""}
-				onChange={(event) => {
-					const request = requests.find(
-						(candidate) => intentId(candidate) === event.currentTarget.value,
-					);
-					if (!request) return;
-					restoreCreation(request);
-				}}
-			>
-				{chooseLegacy && !selectedRequest && (
-					<option value="" disabled>
-						{__("New project", "linker-tools")}
-					</option>
-				)}
-				{requests.map((request, index) => (
-					<option key={intentId(request)} value={intentId(request)}>
-						{index + 1}.{" "}
-						{compareOnLoad ? preliminaryRecoveryLabel(request) : request.title}
-					</option>
-				))}
-			</select>
-		</label>
-	);
+	const pendingRequests = useCreationRecovery(state, props.retiredProjects);
+	if (
+		intent.current &&
+		(!canRead(intentScope.current) || recoveryDiscoveryFailed)
+	)
+		return null;
+
 	const failureMessage = projectGone
 		? __(
 				"The project this request belonged to was deleted. Your draft is still here; creating it now starts a new project.",
@@ -603,10 +572,4 @@ export function NewProject(props: NewProjectProps) {
 			</>
 		);
 	}
-}
-
-function preliminaryRecoveryLabel(record: ScopedCreation): string {
-	const inputs = readObject(JSON.parse(record.body).inputs);
-	const scope = readBrief(inputs.brief ?? emptyBrief()).system_scope;
-	return scope ? systemNames()[scope] : record.title;
 }

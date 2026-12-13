@@ -1,3 +1,4 @@
+import { chooseCreation, creationChoice } from "./creation-choice.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import React, { act } from "react";
@@ -228,32 +229,42 @@ test("an owned project is deleted behind an explicit confirm, one request, and t
 	store.creations.push({
 		key: "11111111-1111-4111-8111-111111111111",
 		title: "Delete me",
+		projectId: projects()[0].id,
 		body: '{"schema_version":1,"title":"Delete me","inputs":{},"key":"11111111-1111-4111-8111-111111111111"}',
 		destination: null,
 		createdAt: 1,
 	});
 	const deletes = [];
 	let lists = 0;
-	const mounted = await mount(async (url, init) => {
-		if (String(url).endsWith("/nonce")) return new Response("abcdefghij");
-		if (String(url).endsWith("/bootstrap")) return response(session());
-		if (String(url).endsWith("/recovery/scopes"))
-			return response({ schema_version: 1, scopes: [], next: null });
-		if (String(url).endsWith("/projects/list")) {
-			lists++;
-			return response({ items: projects(), next: null });
-		}
-		if (String(url).endsWith("/projects/delete")) {
-			deletes.push(JSON.parse(String(init.body)));
-			return response({
-				project_id: "1".repeat(32),
-				revision: 1,
-				deleted: true,
-			});
-		}
-		throw new Error("unexpected fetch " + String(url));
-	}, store);
+	const mounted = await mount(
+		async (url, init) => {
+			if (String(url).endsWith("/nonce")) return new Response("abcdefghij");
+			if (String(url).endsWith("/bootstrap")) return response(session());
+			if (String(url).endsWith("/recovery/scopes"))
+				return response({ schema_version: 1, scopes: [], next: null });
+			if (String(url).endsWith("/projects/list")) {
+				lists++;
+				return response({ items: projects(), next: null });
+			}
+			if (String(url).endsWith("/projects/delete")) {
+				deletes.push(JSON.parse(String(init.body)));
+				return response({
+					project_id: "1".repeat(32),
+					revision: 1,
+					deleted: true,
+				});
+			}
+			throw new Error("unexpected fetch " + String(url));
+		},
+		store,
+		"/workspace/?view=project",
+	);
 	t.after(() => mounted.dispose());
+	await chooseCreation();
+	assert.equal(
+		document.querySelector('input[name="project_title"]').value,
+		"Delete me",
+	);
 	// The secondary entry is a sibling of the row button, never nested.
 	assert.equal(document.querySelector('[role="listitem"] button button'), null);
 	await act(async () => deleteIcon().click());
@@ -284,6 +295,8 @@ test("an owned project is deleted behind an explicit confirm, one request, and t
 			),
 	);
 	assert.ok(document.body.textContent.includes("Keep me"));
+	await until(() => creationChoice() === null);
+	assert.equal(document.querySelector('input[name="project_title"]').value, "");
 	assert.deepEqual(store.cleared, [
 		{
 			scope: session().query_scope,
@@ -487,7 +500,7 @@ test("a failed delete recovers with the same request and repeated clicks send on
 	assert.equal(deletes[1].key, deletes[0].key);
 });
 
-for (const mode of ["filtered", "paginated"]) {
+for (const mode of ["complete", "filtered", "paginated"]) {
 	test(`a ${mode} project list cannot establish unique ownership of a pending title`, async (t) => {
 		const store = recordingStore(),
 			key = crypto.randomUUID(),
@@ -495,8 +508,14 @@ for (const mode of ["filtered", "paginated"]) {
 		store.creations.push({
 			key,
 			title,
-			body: JSON.stringify({ schema_version: 1, key, title, inputs: {} }),
-			destination: null,
+			body: JSON.stringify({
+				schema_version: 1,
+				key,
+				title,
+				inputs: { site: "B" },
+			}),
+			destination: "guided-comparison",
+			profile: { request: { source_label: "b-meter.csv" } },
 			createdAt: 1,
 		});
 		let deleted = false;
@@ -511,7 +530,7 @@ for (const mode of ["filtered", "paginated"]) {
 					return response({
 						items: deleted ? [] : [projects()[0]],
 						next:
-							mode === "filtered"
+							mode !== "paginated"
 								? null
 								: { id: projects()[0].id, updated_at: 1700000000 },
 					});

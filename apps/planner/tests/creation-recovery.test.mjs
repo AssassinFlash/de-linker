@@ -1,7 +1,8 @@
+import { chooseCreation, creationChoice } from "./creation-choice.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import React, { act } from "react";
-import { setupDom, until } from "./dom-fixture.mjs";
+import { setupDom, until, deferred } from "./dom-fixture.mjs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 async function exercise(t, historical) {
@@ -117,15 +118,15 @@ async function exercise(t, historical) {
 			),
 		),
 	);
-	await until(() => document.querySelector("select"));
+	await until(creationChoice);
 	assert.equal(sent.length, 0);
+	assert.equal(creationChoice().value, "");
+	assert.equal(document.body.textContent.includes("Synthetic tab"), false);
+	assert.equal(document.querySelector("input").value, "");
+	await chooseCreation(1);
 	assert.equal(document.querySelector("input").value, pending[0].title);
 	assert.equal(document.querySelector("input").readOnly, true);
-	await act(async () => {
-		const select = document.querySelector("select");
-		select.value = originScope + ":" + pending[1].key;
-		select.dispatchEvent(new window.Event("change", { bubbles: true }));
-	});
+	await chooseCreation(2);
 	assert.equal(document.querySelector("input").value, pending[1].title);
 	assert.equal(sent.length, 0);
 	await act(async () =>
@@ -244,12 +245,7 @@ test("the roof entry offers an older design request for explicit retry without a
 	};
 	const [preliminary, roof] = pending;
 	await render(false);
-	const choice = () =>
-		[...document.querySelectorAll("select")].find((field) =>
-			[...field.options].some((option) =>
-				option.textContent.includes("Roof request"),
-			),
-		);
+	const choice = creationChoice;
 	await until(choice);
 	assert.deepEqual(received, []);
 	assert.equal(choice().value, "");
@@ -262,13 +258,8 @@ test("the roof entry offers an older design request for explicit retry without a
 		2,
 		"the preliminary request stays on its own entry",
 	);
-	const oldRequest = [...choice().options].find((option) =>
-		option.textContent.includes("Roof request"),
-	);
-	await act(async () => {
-		choice().value = oldRequest.value;
-		choice().dispatchEvent(new window.Event("change", { bubbles: true }));
-	});
+	assert.equal(document.body.textContent.includes("Roof request"), false);
+	await chooseCreation();
 	assert.deepEqual(received, []);
 	const retryRoof = () =>
 		Array.from(document.querySelectorAll("button")).find(
@@ -281,6 +272,8 @@ test("the roof entry offers an older design request for explicit retry without a
 	assert.deepEqual(destinations, ["design"]);
 	assert.deepEqual(pending, [preliminary]);
 	await render(true);
+	await chooseCreation();
+	assert.deepEqual(received, [roof.body]);
 	const retry = () =>
 		Array.from(document.querySelectorAll("button")).find(
 			(button) =>
@@ -377,26 +370,33 @@ async function pendingCreation(t, { write, replace, send }) {
 			if (at !== -1) records.splice(at, 1);
 		},
 	};
-	await act(async () =>
-		root.render(
-			React.createElement(
-				QueryClientProvider,
-				{ client: cache },
-				React.createElement(NewProject, {
-					session,
-					store,
-					client,
-					recoveryScopes: [scope, owner],
-					created: (project, destination) => {
-						created.push({ project, destination });
-						return true;
-					},
-					recheck() {},
-				}),
+	const render = (recoveryScopes) =>
+		act(async () =>
+			root.render(
+				React.createElement(
+					QueryClientProvider,
+					{ client: cache },
+					React.createElement(NewProject, {
+						session,
+						store,
+						client,
+						recoveryScopes,
+						created: (project, destination) => {
+							created.push({ project, destination });
+							return true;
+						},
+						recheck() {},
+					}),
+				),
 			),
-		),
-	);
-	await until(() => document.querySelector("form"));
+		);
+	await render([scope, owner]);
+	await until(creationChoice);
+	assert.equal(document.querySelector("input").value, "");
+	assert.equal(document.body.textContent.includes(title), false);
+	await chooseCreation();
+	assert.equal(document.querySelector("input").value, title);
+	assert.deepEqual(sent, []);
 	const submit = async () =>
 		act(async () =>
 			document
@@ -405,7 +405,16 @@ async function pendingCreation(t, { write, replace, send }) {
 					new window.Event("submit", { bubbles: true, cancelable: true }),
 				),
 		);
-	return { sent, writes, cleared, created, records, body, submit };
+	return {
+		sent,
+		writes,
+		cleared,
+		created,
+		records,
+		body,
+		submit,
+		revoke: () => render([scope]),
+	};
 }
 
 test("a failed receipt replacement retries the same atomic change before sending a fresh creation", async (t) => {
@@ -460,4 +469,46 @@ test("a competing tab's changed profile cannot be overwritten by a stale creatio
 	assert.deepEqual(app.sent, []);
 	assert.deepEqual(app.cleared, []);
 	assert.equal(app.records[0].body, app.body);
+});
+
+test("discarding a recovered request requires an explicit confirmation and sends nothing", async (t) => {
+	const app = await pendingCreation(t, {});
+	const button = (label) =>
+		[...document.querySelectorAll("button")].find(
+			(b) => b.textContent.trim() === label,
+		);
+	await act(async () => button("Discard stored request").click());
+	assert.deepEqual(app.cleared, []);
+	await act(async () => button("Cancel").click());
+	assert.equal(document.querySelector("input").value, "Westhalle");
+	await act(async () => button("Discard stored request").click());
+	await act(async () => button("Discard stored request").click());
+	await until(() => !creationChoice());
+	assert.deepEqual(app.cleared, [app.body]);
+	assert.deepEqual(app.sent, []);
+	assert.equal(document.querySelector("input").value, "");
+});
+
+test("a withdrawn previous-session grant hides the selected creation and stops a delayed retry", async (t) => {
+	const gate = deferred();
+	const app = await pendingCreation(t, { write: () => gate.promise });
+	await app.submit();
+	await until(() => app.writes.length === 1);
+	await app.revoke();
+	assert.ok(!document.body.innerHTML.includes("Westhalle"));
+	assert.equal(creationChoice(), null);
+	await act(async () => gate.resolve());
+	assert.deepEqual(app.sent, []);
+	assert.deepEqual(app.cleared, []);
+	assert.equal(app.records[0].body, app.body);
+});
+test("returning to a new project leaves the selected local request intact", async (t) => {
+	const app = await pendingCreation(t, {});
+	await chooseCreation(0);
+	assert.equal(document.querySelector("input").value, "");
+	assert.deepEqual(app.cleared, []);
+	assert.equal(app.records[0].body, app.body);
+	await chooseCreation(1);
+	assert.equal(document.querySelector("input").value, "Westhalle");
+	assert.deepEqual(app.sent, []);
 });

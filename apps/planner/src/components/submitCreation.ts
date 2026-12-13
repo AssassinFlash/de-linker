@@ -118,6 +118,7 @@ export async function submitCreation(
 		recoveryDiscoveryFailed ||
 		waitingForProduct ||
 		!client.isCurrentScope(scope) ||
+		(intent.current && !state.pending.canRead(intentScope.current)) ||
 		(!intent.current &&
 			!direction &&
 			!compareRoofSite &&
@@ -196,6 +197,7 @@ export async function submitCreation(
 	const submittedFrom = location.href;
 	if (!intent.current) {
 		intentScope.current = scope;
+		state.pending.confirmedProject.current = undefined;
 		stored.current = false;
 		replacement.current = null;
 	}
@@ -334,7 +336,7 @@ export async function submitCreation(
 		if (lifetime.current !== instance) return;
 		profile.current = nextProfile;
 		setProfileCorrection(false);
-		if (!client.isCurrentScope(scope)) {
+		if (!state.pending.canRead(originScope)) {
 			setFailed(true);
 			return;
 		}
@@ -342,13 +344,22 @@ export async function submitCreation(
 			await client.send("projects/create", intent.current, scope),
 		);
 		if (lifetime.current !== instance) return;
-		if (!client.isCurrentScope(scope)) {
+		if (!state.pending.canRead(originScope)) {
 			setFailed(true);
 			return;
 		}
 		creationConfirmed = true;
+		state.pending.confirmedProject.current = project.id;
 		trackStart();
 		if (profile.current) {
+			if (stored.current) {
+				await store.bindCreation(originScope, intent.current, project.id);
+				if (
+					lifetime.current !== instance ||
+					!state.pending.canRead(originScope)
+				)
+					return;
+			}
 			try {
 				project = await attachHomepageProfile(
 					client,
@@ -376,7 +387,7 @@ export async function submitCreation(
 			}
 		}
 		if (lifetime.current !== instance) return;
-		if (!client.isCurrentScope(scope)) {
+		if (!state.pending.canRead(originScope)) {
 			setFailed(true);
 			return;
 		}
@@ -423,6 +434,7 @@ export async function submitCreation(
 				(record) => record.scope !== originScope || record.body !== completed,
 			),
 		);
+		state.pending.confirmedProject.current = undefined;
 		stored.current = false;
 		intent.current = null;
 		destination.current = null;

@@ -40,6 +40,8 @@ function validDestination(value: unknown): value is CreationDestination | null {
 }
 
 export interface CreationIntent {
+	/** Present only after projects/create confirmed this exact command. */
+	readonly projectId?: string | undefined;
 	readonly key: string;
 	readonly title: string;
 	readonly body: string;
@@ -253,6 +255,7 @@ export class DraftStore {
 					destination,
 					...(profile && { profile }),
 					...(revision?.issue && { profile_issue: revision.issue }),
+					...(existing?.projectId && { project_id: existing.projectId }),
 					created_at: existing?.createdAt ?? Date.now(),
 				});
 			},
@@ -261,6 +264,37 @@ export class DraftStore {
 		await committed.catch((error: unknown) => {
 			throw refusal ?? error;
 		});
+	}
+
+	/** An acknowledged project can still have a pending CSV attachment. */
+	async bindCreation(
+		scope: string,
+		body: string,
+		projectId: string,
+	): Promise<void> {
+		storageKey(scope, projectId);
+		const id = scope + ":" + validateCreation(body).key;
+		const db = await this.open();
+		const tx = db.transaction(CREATION_INTENTS, "readwrite");
+		const committed = complete(tx);
+		const store = tx.objectStore(CREATION_INTENTS);
+		const read = store.get(id);
+		let refusal: Error | undefined;
+		read.onsuccess = () => {
+			const record = read.result;
+			if (!record) refusal = new Error("creation_intent_not_found");
+			else if (
+				record.scope !== scope ||
+				record.body !== body ||
+				(record.project_id !== undefined && record.project_id !== projectId)
+			) {
+				refusal = new Error("creation_intent_conflict");
+			} else if (!record.project_id) {
+				store.put({ ...record, project_id: projectId });
+			}
+		};
+		await committed;
+		if (refusal) throw refusal;
 	}
 
 	/** Replace a dead creation receipt atomically; a crash leaves either the old
@@ -353,7 +387,11 @@ export class DraftStore {
 		});
 	}
 
-	async clearCreation(scope: string, body: string): Promise<void> {
+	async clearCreation(
+		scope: string,
+		body: string,
+		projectId?: string,
+	): Promise<void> {
 		storageKey(scope, "0".repeat(32));
 		const command = validateCreation(body);
 		const db = await this.open();
@@ -369,7 +407,11 @@ export class DraftStore {
 			const store = transaction.objectStore(name);
 			const read = store.get(id);
 			read.onsuccess = () => {
-				if (read.result?.body === body) store.delete(id);
+				if (
+					read.result?.body === body &&
+					(projectId === undefined || read.result.project_id === projectId)
+				)
+					store.delete(id);
 			};
 		}
 		await committed;
@@ -690,6 +732,12 @@ function scanCreations(
 			)
 				throw new Error("invalid_creation_recovery");
 			const command = validateCreation(value.body);
+			if (
+				value.project_id !== undefined &&
+				(typeof value.project_id !== "string" ||
+					!/^[a-f0-9]{32}$/.test(value.project_id))
+			)
+				throw new Error("invalid_creation_recovery");
 			if (value.id !== scope + ":" + command.key)
 				throw new Error("invalid_creation_recovery");
 			const destination =
@@ -720,6 +768,7 @@ function scanCreations(
 			records.push({
 				...command,
 				body: value.body,
+				...(value.project_id !== undefined && { projectId: value.project_id }),
 				destination,
 				...(profile && { profile }),
 				...(profileIssue && { profileIssue }),
