@@ -6,7 +6,7 @@ import type { JsonObject, Session } from "../data/protocol.ts";
 import { ApiError } from "../data/protocol.ts";
 import { readProject } from "../data/readProtocol.ts";
 import { projectTitleSearch, readProjectPage } from "../data/projectIndex.ts";
-import { clearCreationsForTitle } from "../data/recoveryIntents.ts";
+import { clearCreationsForProject } from "../data/recoveryIntents.ts";
 import { readObject, wire } from "../data/readProtocol.ts";
 
 /** A delete binds one key to one revision, so a changed revision is a new
@@ -96,8 +96,7 @@ export function useSavedProjects({
 			},
 		);
 	}, [index.data]);
-	const canClean =
-		!titleQuery && !index.hasNextPage && index.isSuccess && !index.isFetching;
+	const [retiredProjects, setRetiredProjects] = useState<readonly string[]>([]);
 	const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
 	const [deleteBusy, setDeleteBusy] = useState(false);
 	const [deleteRetry, setDeleteRetry] = useState<{
@@ -110,7 +109,7 @@ export function useSavedProjects({
 		kind: "handoff" | "changed" | "failed";
 	} | null>(null);
 	const remove = useCallback(
-		async (item: { id: string; title: string; revision: number }) => {
+		async (item: { id: string; revision: number }) => {
 			if (!session || deleteBusy || !client.isCurrentScope(scope)) return;
 			// A command key is bound to one canonical command. Repeated transport
 			// failures repeat the captured bytes so the engine can replay its
@@ -125,6 +124,21 @@ export function useSavedProjects({
 							session.runtime.limits.max_body_bytes,
 						);
 			setDeleteRetry({ id: item.id, revision: item.revision, body });
+			const retire = () => {
+				if (!client.isCurrentScope(scope)) return;
+				setConfirmingDelete(null);
+				setDeleteRetry(null);
+				setDeleteFailure(null);
+				setRetiredProjects((ids) => [...ids, item.id]);
+				cache.removeQueries({ queryKey: [scope, "project", item.id] });
+				void clearCreationsForProject(
+					store,
+					recoveryScopes ?? [scope],
+					item.id,
+					() => client.isCurrentScope(scope),
+				).catch(() => undefined);
+				void cache.invalidateQueries({ queryKey: [scope, "projects"] });
+			};
 			setDeleteBusy(true);
 			try {
 				const reply = readObject(
@@ -136,25 +150,7 @@ export function useSavedProjects({
 					typeof reply.revision !== "number"
 				)
 					throw new ApiError(502, "invalid_reply");
-				setConfirmingDelete(null);
-				setDeleteRetry(null);
-				setDeleteFailure(null);
-				cache.removeQueries({
-					queryKey: [scope, "project", item.id],
-				});
-				// A filtered or incomplete list cannot prove this title is unique.
-				if (canClean && recoveryScopes && client.isCurrentScope(scope))
-					void clearCreationsForTitle(
-						store,
-						recoveryScopes,
-						item.title,
-						projects
-							.filter((candidate) => candidate.id !== item.id)
-							.map((candidate) => candidate.title),
-					).catch(() => undefined);
-				void cache.invalidateQueries({
-					queryKey: [scope, "projects"],
-				});
+				retire();
 			} catch (error) {
 				if (!(error instanceof ApiError)) {
 					setDeleteFailure({ id: item.id, kind: "failed" });
@@ -169,13 +165,7 @@ export function useSavedProjects({
 					return;
 				}
 				if (error.status === 404 && error.code === "not_found") {
-					// Another session already removed it; the list is the truth.
-					setConfirmingDelete(null);
-					setDeleteRetry(null);
-					setDeleteFailure(null);
-					void cache.invalidateQueries({
-						queryKey: [scope, "projects"],
-					});
+					retire();
 					return;
 				}
 				if (error.status === 409) {
@@ -218,10 +208,8 @@ export function useSavedProjects({
 			client,
 			deleteBusy,
 			deleteRetry,
-			projects,
 			recheck,
 			recoveryScopes,
-			canClean,
 			scope,
 			session,
 			store,
@@ -241,6 +229,7 @@ export function useSavedProjects({
 	}
 	return {
 		projects,
+		retiredProjects,
 		index,
 		titleQuery,
 		setTitleQuery,

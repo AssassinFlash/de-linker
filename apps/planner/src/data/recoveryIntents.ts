@@ -1,4 +1,3 @@
-import { sameJson } from "../domain/draft.ts";
 import type {
 	CreationIntent,
 	DraftStore,
@@ -64,31 +63,17 @@ export function intentId(intent: {
 	return intent.scope + ":" + intent.key;
 }
 
-/** A title alone cannot distinguish two different unconfirmed projects.
- * Legacy and claimed copies may represent the same inputs under different
- * keys. Only clear equivalent copies after the full list was checked. */
-export async function clearCreationsForTitle(
+/** Deleted projects and unsent drafts can share a title and all inputs.
+ * A delete is only evidence about the project the server identified. */
+export async function clearCreationsForProject(
 	store: DraftStore,
 	scopes: readonly string[],
-	title: string,
-	remainingTitles: readonly string[],
+	projectId: string,
+	isCurrent: () => boolean,
 ): Promise<void> {
-	if (remainingTitles.includes(title)) return;
-	const matches = (await creationIntents(store, scopes)).filter(
-		(intent) => intent.title === title,
-	);
-	if (!matches.length) return;
-	function content(request: ScopedCreation) {
-		const { key: _key, ...command } = JSON.parse(request.body);
-		return {
-			command,
-			destination: request.destination,
-			profile: request.profile,
-			issue: request.profileIssue,
-		};
+	for (const record of await creationIntents(store, scopes)) {
+		if (!isCurrent()) return;
+		if (record.projectId === projectId)
+			await store.clearCreation(record.scope, record.body, projectId);
 	}
-	const basis = content(matches[0]!);
-	if (matches.some((request) => !sameJson(content(request), basis))) return;
-	for (const intent of matches)
-		await store.clearCreation(intent.scope, intent.body);
 }

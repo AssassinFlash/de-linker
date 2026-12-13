@@ -666,6 +666,7 @@ export function Workspace({
 					) : (
 						<NewProject
 							key={creatingProject.current ?? entryKey}
+							retiredProjects={list.retiredProjects}
 							compareOnLoad={firstVisitComparison}
 							ensureSession={ensureSession}
 							directComparison={

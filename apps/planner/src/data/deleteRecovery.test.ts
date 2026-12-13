@@ -1,96 +1,106 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clearCreationsForTitle } from "./recoveryIntents.ts";
-import type { CreationIntent, DraftStore } from "./DraftStore.ts";
+import { IDBFactory } from "fake-indexeddb";
+import { clearCreationsForProject } from "./recoveryIntents.ts";
+import { DraftStore } from "./DraftStore.ts";
 
-function storeWith(records: readonly (CreationIntent & { scope: string })[]) {
-	const cleared: { scope: string; body: string }[] = [];
-	const store: Pick<DraftStore, "readCreations" | "clearCreation"> = {
-		async readCreations(scope: string) {
-			return records
-				.filter((record) => record.scope === scope)
-				.map(({ scope: _scope, ...intent }) => intent);
-		},
-		async clearCreation(scope: string, body: string) {
-			cleared.push({ scope, body });
-		},
-	};
-	return { store, cleared };
+const own = "a".repeat(64),
+	claimed = "b".repeat(64),
+	foreign = "c".repeat(64);
+const removed = "1".repeat(32),
+	kept = "2".repeat(32);
+function creation(title = "New project") {
+	return JSON.stringify({
+		schema_version: 1,
+		title,
+		inputs: {},
+		key: crypto.randomUUID(),
+	});
 }
 
-test("clearing a deleted project's creation hints skips a title another project still uses", async () => {
-	const first = {
-		scope: "a".repeat(64),
-		key: "11111111-1111-4111-8111-111111111111",
-		title: "Deleted project",
-		body: '{"schema_version":1,"title":"Deleted project","inputs":{},"key":"11111111-1111-4111-8111-111111111111"}',
-		destination: null,
-		createdAt: 1,
-	};
-	const kept = {
-		scope: "a".repeat(64),
-		key: "22222222-2222-4222-8222-222222222222",
-		title: "Another project",
-		body: '{"schema_version":1,"title":"Another project","inputs":{},"key":"22222222-2222-4222-8222-222222222222"}',
-		destination: null,
-		createdAt: 2,
-	};
-	const claimed = {
-		scope: "b".repeat(64),
-		key: "33333333-3333-4333-8333-333333333333",
-		title: "Deleted project",
-		body: '{"schema_version":1,"title":"Deleted project","inputs":{},"key":"33333333-3333-4333-8333-333333333333"}',
-		destination: null,
-		createdAt: 3,
-	};
-	const scopes = ["a".repeat(64), "b".repeat(64)];
-	const { store, cleared } = storeWith([first, kept, claimed]);
-	await clearCreationsForTitle(
-		store as unknown as DraftStore,
-		scopes,
-		"Deleted project",
-		["Another project"],
+test("only the acknowledged project ID can retire a creation from this account or its claimed guest", async (t) => {
+	const previous = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+	Object.defineProperty(globalThis, "indexedDB", {
+		value: new IDBFactory(),
+		configurable: true,
+	});
+	t.after(() => {
+		if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
+		else Reflect.deleteProperty(globalThis, "indexedDB");
+	});
+	const store = new DraftStore();
+	const a = creation("A before rename"),
+		b = creation(),
+		c = creation(),
+		d = creation();
+	await store.writeCreation(own, a);
+	await store.writeCreation(own, b);
+	await store.writeCreation(own, c);
+	await store.writeCreation(claimed, d);
+	await store.writeCreation(foreign, a);
+	await store.bindCreation(own, a, removed);
+	await store.bindCreation(own, c, kept);
+	await store.bindCreation(claimed, d, removed);
+	await store.bindCreation(foreign, a, removed);
+	await assert.rejects(
+		store.bindCreation(own, c, removed),
+		/creation_intent_conflict/,
 	);
-	assert.deepEqual(cleared, [
-		{ scope: "a".repeat(64), body: first.body },
-		{ scope: "b".repeat(64), body: claimed.body },
-	]);
-	// A remaining project with that title owns an indistinguishable intent, so
-	// the whole title is left alone rather than discarding a live unsent draft.
-	await clearCreationsForTitle(
-		store as unknown as DraftStore,
-		scopes,
-		"Deleted project",
-		["Deleted project"],
+	await assert.rejects(
+		store.bindCreation(own, a.replace("before", "after"), kept),
+		/creation_intent_conflict/,
 	);
-	assert.equal(cleared.length, 2);
+	await assert.rejects(
+		store.bindCreation(own, creation(), removed),
+		/creation_intent_not_found/,
+	);
+	const reopened = new DraftStore();
+	await clearCreationsForProject(
+		reopened,
+		[own, claimed],
+		removed,
+		() => false,
+	);
+	assert.equal((await reopened.readCreations(own)).length, 3);
+	await clearCreationsForProject(reopened, [own, claimed], removed, () => true);
+	const remain = await store.readCreations(own);
+	assert.deepEqual(new Set(remain.map((r) => r.body)), new Set([b, c]));
+	assert.equal(remain.find((r) => r.body === b)?.projectId, undefined);
+	assert.equal(remain.find((r) => r.body === c)?.projectId, kept);
+	assert.deepEqual(await store.readCreations(claimed), []);
+	assert.equal((await store.readCreations(foreign))[0]?.body, a);
+	const fresh = creation();
+	await store.replaceCreation(own, c, fresh);
+	assert.equal(
+		(await store.readCreations(own)).find((r) => r.body === fresh)?.projectId,
+		undefined,
+	);
+	await clearCreationsForProject(store, [own], kept, () => true);
+	assert.equal((await store.readCreations(own)).length, 2);
 });
 
-test("unconfirmed projects with different contents keep their own recovery commands despite a shared title", async () => {
-	const scope = "d".repeat(64);
-	const title = "Westhalle";
-	const records = [1, 2].map((n) => {
+test("same-title creations with one or several unsubmitted input sets remain recoverable", async () => {
+	const scope = own;
+	const records = [1, 2].map((size) => {
 		const key = crypto.randomUUID();
+		const title = "Westhalle";
 		return {
-			scope,
 			key,
 			title,
-			body: JSON.stringify({
-				schema_version: 1,
-				key,
-				title,
-				inputs: { size: n },
-			}),
+			body: JSON.stringify({ schema_version: 1, key, title, inputs: { size } }),
 			destination: null,
-			createdAt: n,
+			createdAt: size,
 		};
 	});
-	const { store, cleared } = storeWith(records);
-	await clearCreationsForTitle(
-		store as unknown as DraftStore,
-		[scope],
-		title,
-		[],
-	);
-	assert.deepEqual(cleared, []);
+	const store = {
+		async readCreations() {
+			return records;
+		},
+		async clearCreation() {
+			assert.fail("no ID binding");
+		},
+	} as unknown as DraftStore;
+	await clearCreationsForProject(store, [scope], removed, () => true);
+	records.pop();
+	await clearCreationsForProject(store, [scope], removed, () => true);
 });

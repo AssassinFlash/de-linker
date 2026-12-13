@@ -1,3 +1,4 @@
+import { chooseCreation } from "./creation-choice.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { register } from "node:module";
@@ -404,6 +405,10 @@ async function runProjectComparison(t, rejectedProfile, unknownPhase = false) {
 		await act(async () => root.unmount());
 		root = createRoot(fixture.element);
 		await mountProject();
+		const requests = await new DraftStore().readCreations(session.query_scope);
+		assert.equal(requests[0].projectId, projectId);
+		await chooseCreation();
+		assert.equal(commands.length, 1);
 		await until(() =>
 			findForm()?.querySelector('[name="load_profile_source"]'),
 		);
