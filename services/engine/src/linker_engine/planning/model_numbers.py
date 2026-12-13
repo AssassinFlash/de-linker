@@ -31,33 +31,17 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable, Mapping
-from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
 # Significant decimal digits of a stored witness float. 1e-9 relative
 # quantum vs ~3e-12 measured cross-platform spread: >=300x margin.
 DERIVED_WITNESS_SIGNIFICANT_DIGITS = 10
+_SIGNIFICANT = f".{DERIVED_WITNESS_SIGNIFICANT_DIGITS}g"
 
 # Witness-document subtree whose contents are pinned inputs, not derived
 # physics. It stays byte-exact; other code re-verifies its hashes.
 WITNESS_INPUTS_KEY = "inputs"
 WITNESS_EXACT_SERIES_KEYS = frozenset({"available_ac_w", "dc_available_w"})
-
-
-def _shortest_significant(value: float) -> str:
-    """Shortest fixed-point spelling with at most 10 significant digits."""
-    exact = Decimal.from_float(value)
-    quantum = Decimal(1).scaleb(
-        exact.adjusted() - (DERIVED_WITNESS_SIGNIFICANT_DIGITS - 1)
-    )
-    # IEEE default rounding. A tie does not walk away from even.
-    rounded = exact.quantize(quantum, rounding=ROUND_HALF_EVEN)
-    spelling = format(rounded, "f")
-    if "." in spelling:
-        spelling = spelling.rstrip("0").rstrip(".")
-    if spelling in {"", "-", "-0"}:
-        return "0"
-    return spelling
 
 
 def derived_witness_number(value: float) -> float:
@@ -73,7 +57,10 @@ def derived_witness_number(value: float) -> float:
         return 0.0
     if not math.isfinite(number):
         raise ValueError("derived witness spelling requires a finite number")
-    spelled = float(_shortest_significant(number))
+    # General format rounds binary64 directly to the specified significant
+    # digits. Only the parsed float is stored, so the choice of fixed-point
+    # or exponent notation has no influence on the retained JSON.
+    spelled = float(format(number, _SIGNIFICANT))
     return 0.0 if spelled == 0.0 else spelled
 
 
