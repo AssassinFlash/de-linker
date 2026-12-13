@@ -400,17 +400,26 @@ final class LibraryPage {
 	 */
 	public function config( $atts = array() ): string {
 		unset( $atts );
-		$path = dirname( __DIR__, 2 ) . '/assets/library-ui.js';
-		wp_enqueue_script(
-			'linker-library-ui',
-			plugins_url( 'assets/library-ui.js', dirname( __DIR__, 2 ) . '/linker-commerce.php' ),
-			array(),
-			substr( (string) md5_file( $path ), 0, 12 ),
-			array(
-				'strategy'  => 'defer',
-				'in_footer' => true,
-			)
+		$root    = dirname( __DIR__, 2 );
+		$scripts = array(
+			'index'   => array(),
+			'reader'  => array( 'linker-library-index' ),
+			'results' => array( 'linker-library-index' ),
+			'ui'      => array( 'linker-library-reader', 'linker-library-results' ),
 		);
+		foreach ( $scripts as $part => $dependencies ) {
+			$file = 'assets/library-' . $part . '.js';
+			wp_enqueue_script(
+				'linker-library-' . $part,
+				plugins_url( $file, $root . '/linker-commerce.php' ),
+				$dependencies,
+				AssetVersion::of( $root . '/' . $file ),
+				array(
+					'strategy'  => 'defer',
+					'in_footer' => true,
+				)
+			);
+		}
 		$config = array(
 			'pageSize'    => self::PAGE_SIZE,
 			'faqPageSize' => LibraryIndexEndpoint::FAQ_SSR_PAGE_SIZE,
