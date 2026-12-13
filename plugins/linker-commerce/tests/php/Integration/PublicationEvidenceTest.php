@@ -281,6 +281,54 @@ final class PublicationEvidenceTest extends IntegrationTestCase {
 		$this->assertNotEmpty( get_post_meta( $id, '_linker_faq', true ), 'The old editorial record was preserved.' );
 	}
 
+	/** A verified German FAQ follows a new public twin, but never a withdrawn one. */
+	public function test_library_distinguishes_an_unpaired_source_from_a_withdrawn_translation(): void {
+		$first                = $this->published_product();
+		$second               = $this->published_product();
+		$url                  = $this->files( array( 'shared-manual' ) )['shared-manual']['url'];
+		$faqs                 = $this->answers( $url );
+		$faqs[1]['answer_de'] = '';
+		foreach ( array( $first, $second ) as $product ) {
+			update_post_meta( $product->get_id(), EngineeringData::DOCUMENTS_META_KEY, array( array( 'url' => $url ) ) );
+			update_post_meta( $product->get_id(), Faqs::META_KEY, Faqs::encode( $faqs ) );
+		}
+		$library = new DocumentLibrary();
+		$rows    = static function () use ( $library, $url ): array {
+			return array_values(
+				array_filter(
+					$library->entries( 'de' )['answers'],
+					static fn ( array $answer ): bool => $answer['source_url'] === $url . '#page=7'
+				)
+			);
+		};
+		$this->assertEqualsCanonicalizing( array( $first->get_name(), $second->get_name() ), array_column( $rows(), 'product' ) );
+		$this->assertCount( 1, $this->library_answers( $first, 'de' ) );
+		$this->assertCount( 2, $this->library_answers( $first, 'en' ) );
+
+		$twin = $this->product( '100' );
+		$twin->set_name( 'Deutsches Testprodukt ' . self::tag() );
+		$twin->save();
+		pll_set_post_language( $twin->get_id(), 'de' );
+		pll_save_post_translations(
+			array(
+				'en' => $first->get_id(),
+				'de' => $twin->get_id(),
+			)
+		);
+		$paired = array_column( $rows(), 'url', 'product' );
+		$this->assertCount( 2, $paired );
+		$this->assertSame( get_permalink( $twin->get_id() ), $paired[ $twin->get_name() ] );
+		$this->assertArrayNotHasKey( $first->get_name(), $paired );
+
+		$twin->set_status( 'draft' );
+		$twin->save();
+		$this->assertSame( array( $second->get_name() ), array_column( $rows(), 'product' ) );
+		$this->assertCount( 2, $this->library_answers( $first, 'en' ) );
+		$second->set_status( 'draft' );
+		$second->save();
+		$this->assertSame( array(), $rows() );
+	}
+
 	/** Equal document bytes do not grant a FAQ another URL's association. */
 	public function test_equal_sha_unassociated_faq_source_is_not_public(): void {
 		$product = $this->published_product();

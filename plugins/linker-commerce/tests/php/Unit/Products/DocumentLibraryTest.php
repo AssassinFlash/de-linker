@@ -245,6 +245,10 @@ final class DocumentLibraryTest extends TestCase {
 			'products'  => array_map(
 				static fn ( int $id ): array => array(
 					'product_id'           => $id,
+					'locale_product_ids'   => array(
+						'en' => $id,
+						'de' => $id,
+					),
 					'published_locale_ids' => array( $id ),
 				),
 				array_keys( self::PRODUCTS )
