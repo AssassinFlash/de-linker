@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import replace
-from typing import cast
 
 import numpy as np
 import pvlib
@@ -31,6 +29,8 @@ from .geometric_pv_inputs import (
     GeometricPvInputs,
     GeometricPvLimits,
 )
+from .geometric_pv_modules import ModuleFrame, encode_with_modules
+from .geometric_pv_response import ModuleExposure
 from .geometry import sin_cos_degrees
 from .model_numbers import canonical_witness_in_place
 from .power_series import PowerSeries
@@ -38,8 +38,6 @@ from .pv_arrays import generation_arrays
 from .pv_generation import PvGeneration
 from .pv_physics import (
     ArrayPower,
-    DiffuseFractions,
-    array_power,
     checked,
     conversion_power,
     retained_watts,
@@ -199,10 +197,10 @@ def generate_geometric_pv(
             static_diffuse[receiver.id] = module_diffuse_visibility(
                 scene, receiver, request.sampling, budget, index
             )
-    fractions = {identifier: np.zeros(size) for identifier in receiver_ids}
-    visible: dict[str, list[Json]] = {identifier: [] for identifier in receiver_ids}
-    statuses: dict[str, list[Json]] = {identifier: [] for identifier in receiver_ids}
-    deltas: dict[str, list[Json]] = {identifier: [] for identifier in receiver_ids}
+    exposures = {
+        identifier: ModuleExposure(np.zeros(size), static_diffuse.get(identifier))
+        for identifier in receiver_ids
+    }
     for ordinal in range(size):
         checkpoint()
         sz, cz = sin_cos_degrees(float(solar["apparent_zenith_deg"][ordinal]))
@@ -220,19 +218,7 @@ def generate_geometric_pv(
         assert isinstance(modules, list)
         for raw in modules:
             assert isinstance(raw, dict)
-            identifier = str(raw["module_id"])
-            status = str(raw["status"])
-            fine = raw["fine"]
-            fraction = fine["visible_fraction"] if isinstance(fine, dict) else None
-            # Night/back-facing has zero direct POA, but no defined geometric
-            # fraction. Retain null and status separately from the factor used
-            # in the direct-irradiance equation.
-            fractions[identifier][ordinal] = (
-                float(cast(float, fraction)) if fraction is not None else 0
-            )
-            visible[identifier].append(fraction)
-            statuses[identifier].append(status)
-            deltas[identifier].append(raw["observed_absolute_delta"])
+            exposures[str(raw["module_id"])].record(ordinal, raw)
     inputs_json = encode(
         {
             "schema_version": 1,
@@ -255,7 +241,7 @@ def generate_geometric_pv(
     module_parameters = {p.module_spec_id: p for p in parameters.modules}
     array_parameters = {p.array_id: p for p in parameters.arrays}
     outputs: dict[str, ArrayPower] = {}
-    module_witnesses: list[Json] = []
+    module_witnesses: list[tuple[str, ModuleFrame]] = []
     module_conditions: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     module_arrays: dict[str, str] = {}
     string_witnesses: list[Json] = []
@@ -263,31 +249,25 @@ def generate_geometric_pv(
         with np.errstate(over="raise", invalid="raise"):
             for array in arrays:
                 module_outputs = []
+                # Never cross array boundaries. Within this array only the
+                # exposure and record identity can vary between modules.
+                previous: ModuleExposure | None = None
                 for identifier in array.module_ids:
                     checkpoint()
-                    module = replace(
-                        array,
-                        module_ids=(identifier,),
-                        stc_power_w=array.stc_power_w / len(array.module_ids),
-                    )
-                    visibility = static_diffuse.get(identifier)
-                    output = array_power(
-                        module,
-                        array_parameters[array.id],
-                        module_parameters[array.module_spec_id],
-                        weather,
-                        solar,
-                        direct_beam_fraction=fractions[identifier],
-                        diffuse_fractions=(
-                            None
-                            if visibility is None
-                            else DiffuseFractions(
-                                visibility.isotropic,
-                                visibility.horizon,
-                                visibility.ground,
-                            )
-                        ),
-                    )
+                    exposure = exposures[identifier]
+                    if previous is None or not exposure.matches(previous):
+                        output, module_frame = exposure.response(
+                            identifier,
+                            array,
+                            array_parameters[array.id],
+                            module_parameters[array.module_spec_id],
+                            weather,
+                            solar,
+                            series=series is not None,
+                        )
+                        previous = exposure
+                    checkpoint()
+                    module_witnesses.append((identifier, module_frame))
                     module_outputs.append(output.dc_w)
                     if series is not None:
                         assert output.effective_irradiance_w_m2 is not None
@@ -297,38 +277,6 @@ def generate_geometric_pv(
                             output.cell_temperature_c,
                         )
                         module_arrays[identifier] = array.id
-                    module_witnesses.append(
-                        {
-                            **(
-                                {
-                                    **{
-                                        k: v
-                                        for k, v in output.witness.items()
-                                        if k != "dc_available_w"
-                                    },
-                                    "independent_pvwatts_reference_w": output.witness[
-                                        "dc_available_w"
-                                    ],
-                                }
-                                if series is not None
-                                else output.witness
-                            ),
-                            "module_id": identifier,
-                            "geometric_visible_fraction": visible[identifier],
-                            "geometric_status": statuses[identifier],
-                            "observed_grid_delta": deltas[identifier],
-                            **(
-                                {}
-                                if visibility is None
-                                else {
-                                    "accepted_directions": cast(
-                                        Object, visibility.accepted_directions
-                                    ),
-                                    "blocked_samples": visibility.blocked_samples,
-                                }
-                            ),
-                        }
-                    )
                 dc = checked(
                     np.add.reduce(module_outputs),
                     size,
@@ -488,16 +436,14 @@ def generate_geometric_pv(
     )
     if not math.isfinite(profile.total_kwh):
         raise NumericalFailure("geometric PV scenario integrated energy is nonfinite")
-    # One document-level pass spells derived diagnostics at the
-    # platform-stable precision. ``inputs`` and the read-back AC watt series
-    # stay byte-exact.
+    # Module diagnostics are already finished. Preserve the exact inputs
+    # and the read-back AC/DC watt series in the remaining document.
     witness: Object = {
         "schema_version": 1,
         "kind": request.model,
         "inputs": details,
         "solar_geometry": {key: values(value) for key, value in solar.items()},
         "arrays": [outputs[array.id].witness for array in arrays],
-        "modules": module_witnesses,
         "converters": [item[1] for item in converters],
         **(
             {
@@ -518,5 +464,5 @@ def generate_geometric_pv(
     return PvGeneration(
         profile,
         inputs_json,
-        encode(canonical_witness_in_place(witness, checkpoint=checkpoint)),
+        encode_with_modules(canonical_witness_in_place(witness), module_witnesses),
     )

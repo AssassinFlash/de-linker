@@ -7,14 +7,52 @@ use instead of materializing the entire annual document.
 
 from __future__ import annotations
 
+import mmap
 import re
 from collections.abc import Callable
+from copy import deepcopy
 
 from .canonical import Json, Object, decode_object
 from .errors import VersionUnavailable
+from .geometric_pv_modules import ModuleFrame
 from .storage import Blobs
 
 _TOKEN = re.compile(rb'"(?:[^"\\]|\\.)*"|[\[\]{}]')
+
+
+def _repeats(
+    data: mmap.mmap,
+    start: int,
+    end: int,
+    row: Object,
+    fields: tuple[str, ...],
+    rows: list[Json],
+    checkpoint: Callable[[], None],
+) -> int:
+    # Heterogeneous annual rows often differ immediately. Avoid building a
+    # large comparison frame when even their first block does not match.
+    if data[end : end + 1] != b"," or (
+        end - start > 4096 and data[start : start + 4096] != data[end + 1 : end + 4097]
+    ):
+        return end
+    frame = ModuleFrame.from_row(row)
+    if frame is None:
+        return end
+    common = {k: row[k] for k in fields if k not in ("module_id", "module_ids")}
+    while data[end : end + 1] == b",":
+        matched = frame.match(data, end + 1)
+        if not matched:
+            break
+        checkpoint()
+        end, identifier = matched
+        if fields:
+            selected = deepcopy(common)
+            if "module_id" in fields:
+                selected["module_id"] = identifier
+            if "module_ids" in fields:
+                selected["module_ids"] = [identifier]
+            rows.append(selected)
+    return end
 
 
 def project_witness(
@@ -32,7 +70,9 @@ def project_witness(
         row_start: int | None = None
         previous: int | None = None
         rows: list[Json] = []
-        for match in _TOKEN.finditer(data):
+        position = 0
+        while match := _TOKEN.search(data, position):
+            position = match.end()
             token = match.group()
             if token.startswith(b'"'):
                 if (
@@ -76,7 +116,10 @@ def project_witness(
                     if any(key not in row for key in module_fields):
                         raise VersionUnavailable("incomplete frozen series witness")
                     rows.append({key: row[key] for key in module_fields})
-                previous, row_start = match.end(), None
+                position = _repeats(
+                    data, row_start, position, row, module_fields, rows, checkpoint
+                )
+                previous, row_start = position, None
             if start is not None and end is None and len(stack) == 2 and token == b"]":
                 if (
                     row_start is not None
