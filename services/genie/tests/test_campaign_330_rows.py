@@ -9,10 +9,8 @@ prefill, the tool-exhaustion fallback, the code-written parts answer or the
 document post-processing. The test does not call the model and does not read
 the row's registration as a pass.
 
-A row whose fix merged runs green. A row without a merged fix has
-``status: gap``: the same assertion runs but is marked xfail with the recorded
-gap, so a green run never calls that row passed. An XPASS means a fix landed
-and the row can leave the gap list.
+All twenty conditions run normally. The #431 questions, expected values
+and source records remain unchanged.
 
 docs/acceptance/2026-10-20/339/case-map.md is the index.
 """
@@ -68,10 +66,6 @@ CERTIFICATE_URL = (
 KINDS = frozenset(
     {"route", "prefill", "fallback", "document", "parts_question", "route_power"}
 )
-# The six rows the campaign left without a merged fix (issue #431): D12, the
-# round-3 EZA read, D11 twice, D9 and D10. The set is the honesty guard: a row
-# moves to "fixed" only by changing it here and in the fixture.
-GAPS = frozenset({"A4-EN", "A8-DE", "C1-DE", "C1-EN", "G4-DE", "I1-DE"})
 
 
 def _rows() -> list[dict[str, Any]]:
@@ -308,7 +302,7 @@ def _document_row() -> dict[str, Any]:
 
 
 def test_the_certificate_condition_has_its_source_and_fixed_answer() -> None:
-    """The gap row's controls: the certificate says it, and the fix keeps it."""
+    """The original document's controls: the certificate says it, and the fix keeps it."""
     row = _document_row()
     expect = row["expect"]
     line = CERTIFICATE.read_text(encoding="utf-8")
@@ -411,31 +405,19 @@ def test_the_questions_are_verbatim_from_the_evidence() -> None:
 
 
 def test_every_row_carries_a_condition_and_the_gaps_are_listed() -> None:
-    """A row is a condition, not a registration; a gap is marked as one."""
+    """All conditions are executable and no known gap or stale marker remains."""
     rows = _rows()
     assert len(rows) == 20
-    assert {row["id"] for row in rows if row["status"] == "gap"} == GAPS
     for row in rows:
         assert row["kind"] in KINDS, row["id"]
         assert row["lang"] == ("de" if row["id"].endswith("-DE") else "en"), row["id"]
         assert row["expect"], row["id"]
         assert str(row["pass"]).strip(), row["id"]
-        assert row["status"] in {"fixed", "gap"}, row["id"]
-        if row["status"] == "gap":
-            assert str(row["gap"]).strip(), row["id"]
-        else:
-            assert "gap" not in row, row["id"]
+        assert row["status"] == "fixed"
+        assert "gap" not in row
 
 
 @pytest.mark.parametrize("row", _rows(), ids=[row["id"] for row in _rows()])
-def test_330_row(
-    row: dict[str, Any], vocabulary: Vocabulary, request: pytest.FixtureRequest
-) -> None:
-    """The row's own pass condition; a gap is xfail, never green."""
-    if row["status"] == "gap":
-        request.node.add_marker(
-            pytest.mark.xfail(reason=f"#431 gap: {row['gap']}", strict=False)
-        )
-    else:
-        assert row["status"] == "fixed", row["id"]
+def test_330_row(row: dict[str, Any], vocabulary: Vocabulary) -> None:
+    """Every original pass condition is mandatory, even with the classifier unavailable."""
     _check(row, vocabulary)

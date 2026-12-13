@@ -23,6 +23,7 @@ from linker_genie.rendering.installation import (
     cabinet_clearance_answer,
     prepared_cabinet_installation,
 )
+from linker_genie.rendering.output_voltage import checked_line, has_voltage_pair
 from linker_genie.routing.contract import Route
 from linker_genie.schema import Block, DocumentBlock, TextBlock, TurnOutput
 
@@ -79,6 +80,8 @@ def seal(
     """
     if route is None:
         return output
+    if route.name == "documents":
+        output = _check_voltage_pairs(output, original or output, facts, route)
     clearance = clearance_question(question)
     cabinet = (
         cabinet_clearance_answer(
@@ -167,6 +170,42 @@ def seal(
     ):
         return _seal_attachment_figures(output, facts, question, original)
     return output
+
+
+def _check_voltage_pairs(
+    output: TurnOutput, original: TurnOutput, facts: TurnFacts, route: Route
+) -> TurnOutput:
+    """Validate each answer block against its own cited document, after hydration."""
+    drafts = iter(b for b in original.blocks if isinstance(b, TextBlock))
+    blocks = list(output.blocks)
+    for pos, block in enumerate(blocks):
+        if not isinstance(block, TextBlock):
+            continue
+        draft = next(drafts, block)
+        lines = block.text.split("\n")
+        if not any(has_voltage_pair(line) for line in lines):
+            continue
+        cited = {
+            chunk_of(ref) or ref
+            for ref in [*draft.refs, *PLACEHOLDER.findall(draft.text)]
+            if (chunk_of(ref) or ref) in facts.chunk_ids
+        }
+        scoped = _seal_sources(
+            original.model_copy(update={"blocks": [draft]}), facts, route
+        )
+        result = "\n".join(
+            checked_line(line, cited, facts, scoped, output.language)
+            if has_voltage_pair(line)
+            else line
+            for line in lines
+        )
+        if result != block.text:
+            blocks[pos] = block.model_copy(update={"text": result})
+    return (
+        output
+        if blocks == output.blocks
+        else output.model_copy(update={"blocks": blocks})
+    )
 
 
 def _seal_sources(

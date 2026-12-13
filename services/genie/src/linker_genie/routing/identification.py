@@ -143,11 +143,54 @@ def clarify_product(
     if body is not None:
         return _clarify_route(body, lang, "body", reasons)
     if matches:
-        return None
+        return _series_question(message, matches, subject, lang, reasons)
     suffix = _suffix_only(message, subject.shared_suffixes)
     if suffix is None:
         return None
     return _clarify_route(suffix, lang, "suffix", reasons)
+
+
+def _series_question(
+    message: str, matches: list[Match], subject: Subject, lang: str, reasons: list[str]
+) -> Route | None:
+    """Suggest a single published family only when the customer explicitly names a series."""
+    brands = {m.value: m.label for m in matches if m.kind == "brand"}
+    if len(brands) != 1 or any(m.kind == "series" for m in matches):
+        return None
+    brand, name = next(iter(brands.items()))
+    written = re.findall(
+        r"(?i:\bseries?\s+)([A-Z]{3,})(?![\w/-])|\b([A-Z]{3,})(?i:[ -]series?\b)",
+        message,
+    )
+    if len(written) != 1:
+        return None
+    token = "".join(written[0])
+    candidates = set()
+    for slug, members in subject.series_members.items():
+        if not slug.startswith(brand + "-"):
+            continue
+        family = slug[len(brand) + 1 :].partition("-")[0].upper()
+        if len(family) != len(token) or not family.isalpha():
+            continue
+        if sum(a != b for a, b in zip(token, family, strict=True)) != 1:
+            continue
+        if any(family in product_words(subject.names.get(pid, "")) for pid in members):
+            candidates.add(family)
+    if len(candidates) != 1:
+        return None
+    suggestion = candidates.pop()
+    answer = (
+        f"Meinen Sie die Serie {suggestion} von {name}?"
+        if lang.startswith("de")
+        else f"Do you mean the {name} {suggestion} series?"
+    )
+    return Route(
+        "clarify",
+        no_cards=True,
+        no_handoff=True,
+        answer=answer,
+        reasons=(*reasons, "clarify: possible series spelling"),
+    )
 
 
 def _clarify_route(phrase: str, lang: str, kind: str, reasons: list[str]) -> Route:
