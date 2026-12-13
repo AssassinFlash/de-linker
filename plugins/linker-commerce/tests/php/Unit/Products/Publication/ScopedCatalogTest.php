@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Products\Publication;
 
+use Linker\Commerce\Abilities\GetProduct;
 use Linker\Commerce\Abilities\PublicationData;
 use Linker\Commerce\Products\EngineeringData;
 use Linker\Commerce\Products\Publication;
@@ -24,6 +25,31 @@ use WP_Mock\Tools\TestCase;
  */
 final class ScopedCatalogTest extends TestCase {
 	use CurrentFaqProduct;
+
+	/** Genie resolves a named model through get-product, not only the search endpoint. */
+	public function test_get_product_uses_the_same_narrow_scope_on_both_reads(): void {
+		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'Example' );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://de-linker.com/product/example/' );
+		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array() );
+		WP_Mock::userFunction( 'wc_get_product' )->andReturn( false );
+		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( false );
+		$unrelated = 0;
+		WP_Mock::userFunction( 'get_post_meta' )->with( 11 )->andReturnUsing(
+			static function () use ( &$unrelated ): array {
+				++$unrelated;
+				return array();
+			}
+		);
+		$result = ( new GetProduct() )->execute(
+			array(
+				'product_id' => 12,
+				'lang'       => 'en',
+			)
+		);
+		self::assertSame( 'Example', $result['title'] );
+		self::assertSame( 'First published manual', $result['documents'][0]['title'] );
+		self::assertSame( 0, $unrelated );
+	}
 
 	/** A subset keeps the shared hash cache and can still resolve all PDF attachments at once. */
 	public function test_scoped_lookup_batches_exact_matches_only(): void {

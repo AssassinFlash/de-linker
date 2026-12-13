@@ -155,9 +155,10 @@ final class PublicationData {
 	 * Revalidate before releasing any current result.
 	 *
 	 * @param array<string,mixed> $dependencies Original complete dependencies.
+	 * @param int|null            $product_id Optional exact-product scope of the original read.
 	 */
-	public function unchanged( array $dependencies ): bool {
-		return true === Publication::validate_manifest( $dependencies, $this->manifest() )['valid'];
+	public function unchanged( array $dependencies, ?int $product_id = null ): bool {
+		return true === Publication::validate_manifest( $dependencies, $this->manifest( $product_id ) )['valid'];
 	}
 
 	/**

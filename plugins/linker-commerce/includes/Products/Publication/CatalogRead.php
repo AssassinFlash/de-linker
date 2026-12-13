@@ -147,9 +147,17 @@ final class CatalogRead {
 				'documents' => array_values( $documents ),
 			);
 		}
+		$labels = array();
 		if ( null !== $product_id ) {
-			$products  = array_intersect_key( $products, array( $product_id => true ) );
-			$documents = array_filter(
+			// Display purposes drop model qualifiers for all current products.
+			// Keep their public names without materializing unrelated records.
+			$use_models             = in_array( 'pa_model', get_object_taxonomies( 'product' ), true );
+			$labels['label_models'] = array_map(
+				static fn( array $p ): string => $p['model'] ?? ( $use_models ? implode( ', ', self::term_names( $p['product_id'], 'pa_model' ) ?? array() ) : '' ),
+				array_values( $products )
+			);
+			$products               = array_intersect_key( $products, array( $product_id => true ) );
+			$documents              = array_filter(
 				$documents,
 				static fn( array $row ): bool => in_array( $product_id, $row['product_ids'], true )
 			);
@@ -165,7 +173,7 @@ final class CatalogRead {
 			$last_result = self::catalog_revisions( $products, $documents, $stored_titles );
 			$last_inputs = $inputs;
 		}
-		return $last_result;
+		return $last_result + $labels;
 	}
 
 	/**
@@ -309,18 +317,8 @@ final class CatalogRead {
 		}
 		$terms = array();
 		foreach ( get_object_taxonomies( 'product' ) as $taxonomy ) {
-			// This authority assembly already primed native relationships after its
-			// fresh runtime read. Reuse those terms without another term query.
-			$cached = get_object_term_cache( $id, $taxonomy );
-			if ( is_array( $cached ) ) {
-				$names = array_column( $cached, 'name' );
-			} elseif ( is_wp_error( $cached ) ) {
-				$names = $cached;
-			} else {
-				$names = wp_get_object_terms( $id, $taxonomy, array( 'fields' => 'names' ) );
-			}
-			if ( ! is_wp_error( $names ) ) {
-				sort( $names );
+			$names = self::term_names( $id, $taxonomy );
+			if ( null !== $names ) {
 				$terms[ $taxonomy ] = $names;
 			}
 		}
@@ -341,5 +339,30 @@ final class CatalogRead {
 				'terms' => $terms,
 			),
 		);
+	}
+
+	/**
+	 * Keep the same canonical spelling in product records and PDF qualifiers.
+	 *
+	 * @param int    $id Current product ID.
+	 * @param string $taxonomy Product taxonomy.
+	 * @return list<string>|null
+	 */
+	private static function term_names( int $id, string $taxonomy ): ?array {
+		// This authority assembly already primed native relationships after its
+		// fresh runtime read. Reuse those terms without another term query.
+		$cached = get_object_term_cache( $id, $taxonomy );
+		if ( is_array( $cached ) ) {
+			$names = array_column( $cached, 'name' );
+		} elseif ( is_wp_error( $cached ) ) {
+			$names = $cached;
+		} else {
+			$names = wp_get_object_terms( $id, $taxonomy, array( 'fields' => 'names' ) );
+		}
+		if ( is_wp_error( $names ) ) {
+			return null;
+		}
+		sort( $names );
+		return $names;
 	}
 }
