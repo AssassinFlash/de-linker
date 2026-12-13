@@ -54,7 +54,16 @@ $partner = $items[4];
 					<p><?php echo esc_html( $copy['noteQuote'] ); ?></p>
 					<div class="lp-note-author">
 						<img src="<?php echo esc_url( $portrait ); ?>" alt="<?php echo esc_attr__( 'Chester John, energy storage advisor at Linker', 'linker-commerce' ); ?>" loading="lazy" width="32" height="32">
-						<span><strong><?php echo esc_html( $copy['noteAuthor'] ); ?></strong><small><?php echo esc_html( $copy['noteRole'] ); ?></small></span>
+						<span>
+							<strong>
+								<?php if ( $profile ) : ?>
+									<a href="<?php echo esc_url( $profile ); ?>"><?php echo esc_html( $copy['noteAuthor'] ); ?></a>
+								<?php else : ?>
+									<?php echo esc_html( $copy['noteAuthor'] ); ?>
+								<?php endif; ?>
+							</strong>
+							<small><?php echo esc_html( $copy['noteRole'] ); ?></small>
+						</span>
 					</div>
 				</div>
 			</div>
@@ -85,6 +94,16 @@ $partner = $items[4];
 				<button type="button" class="lp-mobile-action lp-oem-trigger" data-yt-id="<?php echo esc_attr( $belgium['film'] ); ?>" data-yt-title="<?php echo esc_attr( $belgium['title'] ); ?>" aria-haspopup="dialog" hidden>▶ <?php echo 'de' === $lang ? 'Vollvideo / Daten ↗' : 'Full video / specs ↗'; ?></button>
 			</div>
 		</div>
+		<?php if ( $profile || $scope ) : ?>
+			<p class="lp-short-references lp-channel-pills">
+				<?php if ( $profile ) : ?>
+					<a class="lp-mobile-only" href="<?php echo esc_url( $profile ); ?>"><?php echo esc_html( $copy['noteAuthor'] ); ?> →</a>
+				<?php endif; ?>
+				<?php if ( $scope ) : ?>
+					<a href="<?php echo esc_url( $scope ); ?>"><?php echo esc_html( 'de' === $lang ? 'Projektunterstützung' : 'Project support' ); ?> →</a>
+				<?php endif; ?>
+			</p>
+		<?php endif; ?>
 	</div>
 	<dialog class="lp-oem-dialog" aria-labelledby="lp-oem-title">
 		<div class="lp-dialog-head"><strong id="lp-oem-title"></strong><button type="button" data-lp-close aria-label="<?php echo 'de' === $lang ? 'Schließen' : 'Close'; ?>">×</button></div>

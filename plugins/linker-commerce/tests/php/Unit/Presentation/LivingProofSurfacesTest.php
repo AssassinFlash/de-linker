@@ -38,7 +38,15 @@ final class LivingProofSurfacesTest extends TestCase {
 		if ( '' === $option ) {
 			$this->destination( 'pylontech-optim-us-l260-omni', 'product', 11, $lang, $link );
 		}
+		$profile = 'https://linker.test/' . $lang . '/chester-john/';
+		$scope   = 'https://linker.test/' . $lang . '/capability/';
+		$this->destination( 'about/chester-john', 'page', 25, $lang, $profile );
+		$this->destination( 'about/capability', 'page', 26, $lang, $scope );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 82 );
+		WP_Mock::userFunction( 'get_permalink' )->with( 82 )->andReturn( 'https://linker.test/' );
 		$page = $this->markup( LivingProofSurfaces::shorts() );
+		self::assertSame( 2.0, $page->evaluate( 'count(//a[@href="' . $profile . '"])' ) );
+		self::assertSame( 1.0, $page->evaluate( 'count(//a[@href="' . $scope . '"])' ) );
 		$card = '//article[.//strong[text()="Pylontech L260-OMNI"]]';
 		self::assertSame( 0.0, $page->evaluate( 'count(//img[not(normalize-space(@alt))])' ) );
 		self::assertStringContainsString( 'CHS3', (string) $page->evaluate( 'string(//button[@data-lp-short="0"]/img/@alt)' ) );
@@ -140,6 +148,18 @@ final class LivingProofSurfacesTest extends TestCase {
 		$twin = 'de' === $lang ? $id + 100 : $id;
 		WP_Mock::userFunction( 'pll_get_post' )->with( $id, $lang )->andReturn( $twin );
 		WP_Mock::userFunction( 'get_permalink' )->with( $twin )->andReturn( $link );
+		if ( 'page' === $post_type ) {
+			$public = new WP_Post(
+				(object) array(
+					'ID'            => $twin,
+					'post_type'     => 'page',
+					'post_status'   => 'publish',
+					'post_password' => '',
+				)
+			);
+			WP_Mock::userFunction( 'get_post' )->with( $twin )->andReturn( $public );
+			WP_Mock::userFunction( 'get_the_title' )->with( $twin )->andReturn( $slug );
+		}
 	}
 
 	/**

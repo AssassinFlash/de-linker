@@ -131,4 +131,28 @@ final class PageUrls {
 		$link = get_permalink( $id );
 		return is_string( $link ) ? $link : '';
 	}
+
+	/**
+	 * Resolve a public translated destination, excluding drafts and password-protected pages.
+	 *
+	 * @param string $slug English page path.
+	 * @param string $lang Page language.
+	 * @return array{title:string,url:string}|null
+	 */
+	public static function published_page( string $slug, string $lang ): ?array {
+		$original = get_page_by_path( $slug );
+		if ( ! $original instanceof \WP_Post ) {
+			return null;
+		}
+		$id   = self::twin( (int) $original->ID, $lang );
+		$post = $id ? get_post( $id ) : null;
+		if ( ! $post instanceof \WP_Post || 'page' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
+			return null;
+		}
+		$url = get_permalink( $id );
+		return is_string( $url ) && '' !== $url ? array(
+			'title' => get_the_title( $id ),
+			'url'   => $url,
+		) : null;
+	}
 }

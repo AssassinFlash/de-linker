@@ -41,6 +41,18 @@ final class GuideEquipmentMesh {
 		return $entries;
 	}
 
+	/**
+	 * The keys and related items are English Woo SKUs, never translated slugs.
+	 *
+	 * @return array<string,array{related:list<string>,pdf:string,guide?:string}>
+	 */
+	public static function selections(): array {
+		static $items = null;
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Checked-in editorial selections.
+		$items ??= json_decode( (string) file_get_contents( dirname( __DIR__, 2 ) . '/data/equipment-navigation.json' ), true, 512, JSON_THROW_ON_ERROR );
+		return $items;
+	}
+
 	/** Current journal entry with its public local equipment, category and matrix links.
 	 *
 	 * @param WP_Post $post Guide on display.
@@ -166,11 +178,13 @@ final class GuideEquipmentMesh {
 	 */
 	private static function ranked( string $sku, array $categories, array $brands, int $limit ): array {
 		$scores = array();
+		$focus  = self::selections()[ $sku ]['guide'] ?? '';
 		foreach ( self::entries() as $slug => $entry ) {
 			if ( empty( $entry['technical'] ) ) {
 				continue;
 			}
 			$scores[ $slug ] = ( in_array( $sku, $entry['skus'], true ) ? 100 : 0 )
+				+ ( $slug === $focus ? 20 : 0 )
 				+ 10 * count( array_intersect( $categories, $entry['categories'] ) )
 				+ count( array_intersect( $brands, $entry['brands'] ) );
 		}
