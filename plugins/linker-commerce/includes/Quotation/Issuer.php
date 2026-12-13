@@ -16,7 +16,6 @@ use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\LocaleSwitch;
 use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Account\PrivateFiles;
-use Linker\Commerce\Registration\Approval;
 use RuntimeException;
 use WC_Order;
 
@@ -27,17 +26,17 @@ final class Issuer {
 	 * Directory under uploads of the PDFs: wp-content/uploads/quotation/<inquiry>/
 	 * (docs/specs/11-commerce.md, module Quotation).
 	 */
-	public const DIRECTORY = 'quotation';
+	public const DIRECTORY = IssuedQuotation::DIRECTORY;
 
 	/**
 	 * Order meta of an issued Quotation.
 	 */
-	public const NUMBER_META  = Sequence::NUMBER_META;
-	public const ISSUED_META  = '_linker_quotation_issued';
-	public const FILE_META    = '_linker_quotation_file';
-	public const HISTORY_META = '_linker_quotation_history';
+	public const NUMBER_META  = IssuedQuotation::NUMBER_META;
+	public const ISSUED_META  = IssuedQuotation::ISSUED_META;
+	public const FILE_META    = IssuedQuotation::FILE_META;
+	public const HISTORY_META = IssuedQuotation::HISTORY_META;
 	/** Durable source index is owned by Issuer even before WC's mailer is loaded. */
-	public const NOTICE_PENDING_META = '_linker_quotation_notice_pending';
+	public const NOTICE_PENDING_META = IssuedQuotation::NOTICE_PENDING_META;
 
 	/**
 	 * Attempts at a free number when other requests issue at the same moment.
@@ -115,7 +114,8 @@ final class Issuer {
 	 * @param WC_Order $order Inquiry.
 	 */
 	private function material_blocker( WC_Order $order ): string {
-		if ( $order->get_customer_id() > 0 && ( ! ( new Approval() )->sees_prices( $order->get_customer_id() ) || ! get_userdata( $order->get_customer_id() ) ) ) {
+		$owner = $order->get_customer_id();
+		if ( $owner > 0 && null === IssuedQuotation::approved_owner( $owner ) ) {
 			return __( 'Approve this account before issuing its Quotation. The customer needs approval to download the PDF.', 'linker-commerce' );
 		}
 		if ( array() === $order->get_items() ) {

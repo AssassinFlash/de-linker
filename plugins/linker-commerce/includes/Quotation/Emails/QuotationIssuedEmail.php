@@ -11,18 +11,17 @@ namespace Linker\Commerce\Quotation\Emails;
 
 use DateTimeImmutable;
 use Linker\Commerce\Inquiry\AccountLink;
+use Linker\Commerce\Inquiry\Assessment\CurrentSource;
+use Linker\Commerce\Inquiry\Assessment\Lock;
+use Linker\Commerce\Inquiry\Assessment\ReviewState;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\CustomerOrderEmail;
+use Linker\Commerce\Mail\DeliverySchedule;
 use Linker\Commerce\Mail\JobStore;
-use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\Prepared;
-use Linker\Commerce\Inquiry\Assessment\Lock;
-use Linker\Commerce\Inquiry\Assessment\CurrentSource;
 use Linker\Commerce\Quotation\Document;
-use Linker\Commerce\Quotation\Issuer;
+use Linker\Commerce\Quotation\IssuedQuotation;
 use Linker\Commerce\Vocabulary\LocaleFormat;
-use Linker\Commerce\Quotation\Notice;
-use Linker\Commerce\Registration\Approval;
 use WC_Order;
 
 /** Notifies the approved owner of an issued or revised quotation. */
@@ -46,10 +45,10 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 	/**
 	 * Email id.
 	 */
-	public const ID       = Notice::ID;
-	public const PENDING  = Issuer::NOTICE_PENDING_META;
-	public const ACCEPTED = Notice::ACCEPTED;
-	public const JOB      = Notice::JOB;
+	public const ID       = IssuedQuotation::NOTICE_ID;
+	public const PENDING  = IssuedQuotation::NOTICE_PENDING_META;
+	public const ACCEPTED = IssuedQuotation::ACCEPTED;
+	public const JOB      = IssuedQuotation::JOB;
 
 	/**
 	 * Sets up the email.
@@ -80,12 +79,7 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 	 * @param WC_Order $order Inquiry.
 	 */
 	protected function recipient_for_order( WC_Order $order ): string {
-		$id = $order->get_customer_id();
-		if ( ! $id || ! ( new Approval() )->sees_prices( $id ) ) {
-			return '';
-		}
-		$owner = get_userdata( $id );
-		return $owner instanceof \WP_User ? $owner->user_email : '';
+		return IssuedQuotation::approved_owner( $order->get_customer_id() )->user_email ?? '';
 	}
 
 	/**
@@ -109,8 +103,8 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 								return;
 							}
 							$order->read_meta_data( true );
-							$number = (string) $order->get_meta( Issuer::NUMBER_META );
-							if ( ! $order->has_status( Statuses::QUOTATION ) || $order->get_meta( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED ) || $number === $order->get_meta( self::ACCEPTED ) ) {
+							$number = (string) $order->get_meta( IssuedQuotation::NUMBER_META );
+							if ( ! $order->has_status( Statuses::QUOTATION ) || $order->get_meta( ReviewState::ERASED ) || $number === $order->get_meta( self::ACCEPTED ) ) {
 								// Retire only a definite terminal/erased/already-ACKed index row.
 								// This does not mark a new message sent or free its original job.
 								if ( 'yes' === $order->get_meta( self::PENDING ) ) {
@@ -123,9 +117,7 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 								return;
 							}
 							$this->placeholders['{quotation_number}'] = $number;
-							$order->update_meta_data( self::PENDING, 'yes' );
-							$order->save_meta_data();
-							$message = '' === $this->recipient_for_order( $order ) ? null : Prepared::capture( fn () => parent::trigger( $order_id, $order ) );
+							$message                                  = '' === $this->recipient_for_order( $order ) ? null : Prepared::capture( fn () => parent::trigger( $order_id, $order ) );
 							if ( null === $message ) {
 								// Native disabled/no-recipient policy explicitly skipped this notice.
 								$order->update_meta_data( self::PENDING, 'no' );
@@ -142,7 +134,7 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 										throw new \RuntimeException( 'quotation_notice_source_missing' );
 									}
 									$fresh->read_meta_data( true );
-									if ( $fresh->get_customer_id() !== $order->get_customer_id() || ! $fresh->has_status( Statuses::QUOTATION ) || $fresh->get_meta( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED ) || $number !== $fresh->get_meta( Issuer::NUMBER_META ) || $number === $fresh->get_meta( self::ACCEPTED ) ) {
+									if ( $fresh->get_customer_id() !== $order->get_customer_id() || ! $fresh->has_status( Statuses::QUOTATION ) || $fresh->get_meta( ReviewState::ERASED ) || $number !== $fresh->get_meta( IssuedQuotation::NUMBER_META ) || $number === $fresh->get_meta( self::ACCEPTED ) ) {
 										throw new \RuntimeException( 'quotation_notice_source_changed' );
 									}
 									$fresh->update_meta_data( self::PENDING, 'no' );
@@ -165,7 +157,7 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 		if ( $job > 0 ) {
 			$deliver = static function () use ( $job ): void {
 				/** This action is documented in Mail\Module::register(). */
-				do_action( Outbox::HOOK, $job ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Existing same-job consumer, outside the source lock and only after committed ownership.
+				do_action( DeliverySchedule::HOOK, $job ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Existing same-job consumer, outside the source lock and only after committed ownership.
 			};
 			if ( ! \Linker\Commerce\Mail\NativeTransaction::after_commit( $deliver ) && ! \Linker\Commerce\Mail\ConnectionFence::transaction_active() ) {
 				$deliver();
@@ -189,11 +181,11 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 			array(
 				'relation' => 'OR',
 				array(
-					'key'     => \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED,
+					'key'     => ReviewState::ERASED,
 					'compare' => 'NOT EXISTS',
 				),
 				array(
-					'key'   => \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED,
+					'key'   => ReviewState::ERASED,
 					'value' => '',
 				),
 			),
@@ -260,11 +252,11 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 		if ( ! $order instanceof WC_Order ) {
 			return array();
 		}
-		$number = (string) $order->get_meta( Issuer::NUMBER_META );
+		$number = (string) $order->get_meta( IssuedQuotation::NUMBER_META );
 		if ( '' === $number ) {
 			return array();
 		}
-		$issued = ( new DateTimeImmutable() )->setTimestamp( (int) $order->get_meta( Issuer::ISSUED_META ) );
+		$issued = ( new DateTimeImmutable() )->setTimestamp( (int) $order->get_meta( IssuedQuotation::ISSUED_META ) );
 		return array(
 			'quotation_number' => $number,
 			'valid_until'      => wp_date( LocaleFormat::date_format(), Document::valid_until( $issued )->getTimestamp() ),
