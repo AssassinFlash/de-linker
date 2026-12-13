@@ -9,6 +9,7 @@ from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, cast
+from unittest.mock import patch
 
 import pytest
 
@@ -25,6 +26,47 @@ from linker_engine.planning.direct_beam_inputs import (
 )
 from linker_engine.planning.direct_beam_visibility import geometric_visibility
 from linker_engine.planning.errors import InvalidInput, NumericalFailure
+
+
+def test_shared_plane_projects_each_sun_direction_once_and_keeps_per_panel_limits() -> (
+    None
+):
+    from linker_engine.planning import direct_beam_index
+    from linker_engine.planning.direct_beam_index import DirectBeamIndex, PlaneClearance
+    from linker_engine.planning.direct_beam_visibility import (
+        VisibilityBudget,
+        visibility_row,
+    )
+
+    from .test_geometric_pv import policy
+    from .test_pv_generation import geometry
+
+    scene = build_scene(geometry())
+    first = scene.receivers[0]
+    plane = PlaneClearance.from_scene(scene, (first.u, first.v, first.normal))
+    assert plane is not None
+    limits = policy()
+    index = DirectBeamIndex.from_scene(scene, leaf_size=2)
+    sampling = DirectBeamSampling(coarse_cells_per_edge=1, fine_cells_per_edge=2)
+    planes = {receiver.id: (plane, 0.0) for receiver in scene.receivers}
+    # Force the final panel down the ray path, even for overhead sun.
+    planes[scene.receivers[-1].id] = (plane, 1.0)
+    for direction in ((0.0, 0.0, 1.0), (0.6, 0.0, 0.8)):
+        budget = VisibilityBudget(limits)
+        with patch.object(
+            direct_beam_index, "_dot", wraps=direct_beam_index._dot
+        ) as dot:
+            result = visibility_row(
+                scene, direction, sampling, budget, index=index, plane_clearances=planes
+            )
+            dot.assert_called_once_with(direction, first.normal)
+        reference_budget = VisibilityBudget(limits)
+        reference = visibility_row(
+            scene, direction, sampling, reference_budget, index=index
+        )
+        assert result == reference
+        assert budget.samples == reference_budget.samples == len(scene.receivers) * 5
+        assert 0 < budget.bounds_checks < reference_budget.bounds_checks
 
 
 def test_analytic_union_midpoints_local_frames_and_fail_closed_boundaries() -> None:

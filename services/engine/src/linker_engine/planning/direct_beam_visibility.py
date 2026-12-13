@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol, cast
 
@@ -170,6 +171,8 @@ def visibility_row(
     ):
         raise InvalidInput("finite unit ENU direction towards the sun required")
     rows: list[Json] = []
+    current_plane: PlaneClearance | None = None
+    test_clearance: Callable[[float], bool] | None = None
     for receiver in scene.receivers:
         incidence = scalar(receiver.normal, direction)
         status = (
@@ -186,9 +189,13 @@ def visibility_row(
         if status == "sampled":
             threshold = (upward_clearances or {}).get(receiver.id)
             plane = (plane_clearances or {}).get(receiver.id)
-            if (threshold is not None and direction[2] > threshold) or (
-                plane is not None and plane[0].clear(direction, plane[1])
-            ):
+            clear = threshold is not None and direction[2] > threshold
+            if not clear and plane is not None:
+                if plane[0] is not current_plane or test_clearance is None:
+                    current_plane = plane[0]
+                    test_clearance = current_plane.clearance_test(direction)
+                clear = test_clearance(plane[1])
+            if clear:
 
                 def clear_grid(count: int) -> Object:
                     samples = count * count

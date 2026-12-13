@@ -1302,25 +1302,13 @@ def test_series_iv_complete_weather_worker_freezes_wiring_and_supports_energy_an
     csv_asset = Assets(workspace).get(
         owner,
         project.id,
-        str(
-            cast(
-                Object,
-                cast(Object, report_result["prepared_attachments"])[
-                    "bill_of_materials_csv"
-                ],
-            )["id"]
-        ),
+        str(cast(Object, attachments["bill_of_materials_csv"])["id"]),
     )
     assert workspace.blobs.read(csv_asset.content_sha256)
     series_asset = Assets(workspace).get(
         owner,
         project.id,
-        str(
-            cast(
-                Object,
-                cast(Object, report_result["prepared_attachments"])["pv_series_csv"],
-            )["id"]
-        ),
+        str(cast(Object, attachments["pv_series_csv"])["id"]),
     )
     started = time.monotonic()
     content = workspace.blobs.read(series_asset.content_sha256)
@@ -1331,7 +1319,14 @@ def test_series_iv_complete_weather_worker_freezes_wiring_and_supports_energy_an
 
     frozen_source = workspace.blobs.object(str(report_source_sha))
     if not large:
-        with monkeypatch.context() as forced:
+        from unittest.mock import patch
+
+        with (
+            monkeypatch.context() as forced,
+            patch.object(
+                workspace.blobs, "mapped", wraps=workspace.blobs.mapped
+            ) as opened,
+        ):
             forced.setattr(Blobs, "size", lambda _self, _sha: 97 * 1024 * 1024)
             assert (
                 series_csv(
@@ -1339,6 +1334,9 @@ def test_series_iv_complete_weather_worker_freezes_wiring_and_supports_energy_an
                     cast(list[Any], frozen_source["geometric_pv_references"]),
                 )
                 == content
+            )
+            opened.assert_called_once_with(
+                cast(Object, bundle["dependencies"])["model.witness"]
             )
     reader = csv.DictReader(io.StringIO(content.decode("utf-8")))
     if large:

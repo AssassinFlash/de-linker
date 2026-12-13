@@ -71,6 +71,76 @@ def test_projection_rejects_malformed_module_rows(tmp_path: Path) -> None:
             project_witness(blobs, blobs.put(raw))
 
 
+def test_repeated_modules_preserve_identity_and_independent_projections(
+    tmp_path: Path,
+) -> None:
+    blobs = Blobs(tmp_path / "blobs")
+    ids = ["a", '屋顶"\\\n', "b", "c", "d"]
+    rows: list[Object] = [
+        {
+            "beam": [0.1234567890123456],
+            "module_id": name,
+            "module_ids": [name],
+            "values": [1, {"x": [3]}],
+        }
+        for name in ids
+    ]
+    rows[3]["values"] = [2]  # Same geometry, different diagnostic.
+    rows[4]["module_ids"] = ["other"]  # Legacy non-uniform row.
+    raw = encode({"modules": [*rows]})
+    sha = blobs.put(raw)
+    fields = ("module_id", "module_ids", "values")
+    selected = project_witness(blobs, sha, module_fields=fields)["modules"]
+    assert selected == [{key: row[key] for key in fields} for row in rows]
+    assert isinstance(selected, list)
+    first, second, third = selected[:3]
+    assert (
+        isinstance(first, dict) and isinstance(second, dict) and isinstance(third, dict)
+    )
+    assert (
+        first["values"] is not second["values"]
+        and second["values"] is not third["values"]
+    )
+    assert project_witness(blobs, sha) == {"modules": []}
+    calls = 0
+
+    def cancel_second() -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise LeaseLost("cancel during repeat")
+
+    with pytest.raises(LeaseLost):
+        project_witness(blobs, sha, checkpoint=cancel_second)
+    assert blobs.read(sha) == raw
+    malformed = raw.replace(encode(ids[1]), rb'"\ud800"')
+    calls = 0
+    with pytest.raises(LeaseLost):
+        project_witness(blobs, blobs.put(malformed), checkpoint=cancel_second)
+    for bad in (
+        malformed,
+        raw.replace(b'"b"', rb'"\ud800"'),
+        raw.replace(b'"b"', b'"b\xff"'),
+        raw.replace(b'"values":[2]', b'"values":[NaN]'),
+        raw.replace(b'},{"beam"', b'},,{"beam"'),
+    ):
+        with pytest.raises(VersionUnavailable):
+            project_witness(blobs, blobs.put(bad))
+
+    calls = 0
+
+    def alter_during_read() -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            with blobs._path(sha).open("r+b") as stream:
+                stream.seek(raw.index(b'"a"'))
+                stream.write(b'"z"')
+
+    with pytest.raises(VersionUnavailable, match="hash mismatch"):
+        project_witness(blobs, sha, checkpoint=alter_during_read)
+
+
 def test_cancelled_projection_releases_reader_without_publishing(
     workspace: Workspace, owner: Actor, context: Context
 ) -> None:
