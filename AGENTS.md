@@ -33,7 +33,7 @@
     - 访客询盘仅收姓名、邮箱、公司（选填）、留言与隐私同意，自动带入草稿产品。页面左表单、右草稿；登录信息折叠为一行。联系留言与产品询盘共用一套存储。
     - 四个询盘状态：`Inquiry received / Anfrage eingegangen`、`Quotation in preparation / Angebot in Vorbereitung`、`Completed / Abgeschlossen`、`Cancelled / Storniert`。报价单在账户 Documents 下载。详细流程见 [docs/specs/11-commerce.md](docs/specs/11-commerce.md)。
   - **邮件路由**：
-    - 客户可见发件与联系地址为 `sales@de-linker.com`（走既有 PHP `mail()`）；内部通知暂发 `sales@sunriverinverter.com`（走独立认证 SMTP），`chester@de-linker.com` 确认收信后抄送。
+    - 网站公开联系邮箱和 WooCommerce 默认发件地址为 `sales@de-linker.com`，该地址由公司负责人管理。站点运营人员管理 `chester@de-linker.com`。客户注册申请与询盘收件回执经专用认证通道使用 Chester 的地址发出并接收回复。内部通知收件人为 Chester，抄送留空，内部发信使用独立通道。不要索取或使用公司负责人的邮箱授权。
     - 测试发信只向单个测试邮箱发送（重写 To/Cc/Bcc），多收件路由通过 Outbox 队列断言。经授权的线上注册实测仅发通知、已收到、已批准三封，收件人限定 `sales@sunriverinverter.com` 与业主测试邮箱，测完关闭测试模式。
   - **多语言与文案**：
     - 德语统一使用 `de_DE_formal`（Sie），术语以 [tools/checks/commerce-terms.txt](tools/checks/commerce-terms.txt) 为准（校验命令：`just commerce-terms`）。

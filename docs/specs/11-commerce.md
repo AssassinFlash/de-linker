@@ -36,7 +36,9 @@
 
 ## Mail：内部认证 SMTP（#297）
 
-2026-10-18 的最新裁定与证据见 [#297](https://github.com/AssassinFlash/de-linker/issues/297)：仅改可见 From 后，内部摘要仍进 sunriver 垃圾箱；`hsendmail` 的服务器信封与 sunriver From 不对齐，且没有 DKIM。内部通知改走 `smtp.hostinger.com` 的认证 SMTP，客户邮件继续 PHP `mail()`，From 继续 `sales@de-linker.com`。下面 #288 是此前的取证记录，其“仅改内部身份解决”的推断由本次实际摘要头取代。
+2026-12-13 业主确认网站运营邮箱为 `chester@de-linker.com`。网站公开销售地址由公司负责人管理。仅注册申请已收到和已获准的询盘回执，在存在专用私有配置时，由运营邮箱通过加密的认证通道发送，并将回复交给运营邮箱。使用原有收件人改写、审核与重试机制。配置错误时保留失败状态。不得将对外展示的联系地址当作可操作的邮箱凭据。内部通知继续使用独立的发件通道，收件人为 Chester，抄送留空。
+
+2026-10-18 的历史裁定与证据见 [#297](https://github.com/AssassinFlash/de-linker/issues/297)：仅改可见 From 后，内部摘要仍进 sunriver 垃圾箱；`hsendmail` 的服务器信封与 sunriver From 不对齐，且没有 DKIM。内部通知改走 `smtp.hostinger.com` 的认证 SMTP，客户邮件继续 PHP `mail()`，From 继续 `sales@de-linker.com`。下面 #288 是此前的取证记录，其“仅改内部身份解决”的推断由本次实际摘要头取代。
 
 - **原生传输入口**：`Mail\Module` 注册 `phpmailer_init`，由正在投递的 `Outbox` 选择传输。六类内部生产者通过同一个 `Message::mark_internal()` 添加 `Message::INTERNAL_HEADER`（名称和值只有一份常量）；PHPMailer 清头也由该常量解析名称。标记随队列、重试与 tester 重写保留，出站 MIME 移除。收件人、主题、From 不用于猜测内部身份；未标记消息使用 `isMail()`。
 - **凭据唯一来源**：`Mail\InternalSmtp` 通过 `Settings\PrivateConfigDirectory` 定位 `$HOME/.config/terravolt-builder/sunriver-smtp.env`，读取 `LINKER_SMTP_HOST`、`LINKER_SMTP_PORT`、`LINKER_SMTP_USER`、`LINKER_SMTP_PASS` 和可选 `LINKER_SMTP_SECURE`。`Options` 由构造函数注入。文件在 web root 外，仅业主放置密码并限制权限；执行者和 Claude 不读取、创建、传递密码。手工逐行解析 `KEY=VALUE`：只在首个 `=` 切分，剥除成对外围单/双引号，忽略空行和以 `#` 开头的整行注释；值内的 `;`、`#`、`=` 原样保留，不执行 shell、不插值、不使用 INI 语义。凭据不进入 WP options、队列、日志、仓库或后台字段；测试只注入假文件。

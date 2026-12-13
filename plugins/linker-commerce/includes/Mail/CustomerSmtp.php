@@ -19,7 +19,8 @@ use PHPMailer\PHPMailer\PHPMailer;
 /** The internal sender and unrelated WordPress mail never use this credential. */
 final class CustomerSmtp {
 	public const FAILURE_MESSAGE = 'Customer receipt delivery failed.';
-	private const SENDER         = 'sales@de-linker.com';
+	private const STORE_FROM     = 'sales@de-linker.com';
+	private const SENDER         = 'chester@de-linker.com';
 
 	/**
 	 * Fixed result category, never transport text.
@@ -80,7 +81,7 @@ final class CustomerSmtp {
 	public function configure( PHPMailer $mailer ): void {
 		$profile = $this->profile();
 		$status  = self::status( $profile );
-		if ( null === $profile || 'ready' !== $status || self::SENDER !== $mailer->From ) {
+		if ( null === $profile || 'ready' !== $status || self::STORE_FROM !== $mailer->From ) {
 			$this->failure_reason = 'invalid' === $status ? SmtpOutcome::CONFIGURATION_INVALID : SmtpOutcome::IDENTITY_MISMATCH;
 			throw new Exception( esc_html( self::FAILURE_MESSAGE ) );
 		}
@@ -92,6 +93,10 @@ final class CustomerSmtp {
 				'allow_self_signed' => false,
 			),
 		);
+		// Change the transport envelope only after validating the original store message.
+		$mailer->setFrom( self::SENDER, $mailer->FromName, false );
+		$mailer->clearReplyTos();
+		$mailer->addReplyTo( self::SENDER );
 		$profile->apply( $mailer );
 	}
 
@@ -119,6 +124,6 @@ final class CustomerSmtp {
 		if ( null === $profile || 'smtp.exmail.qq.com' !== $profile->host || 465 !== $profile->port || 'ssl' !== $profile->secure ) {
 			return 'invalid';
 		}
-		return self::SENDER === $profile->user && self::SENDER === get_option( 'woocommerce_email_from_address' ) ? 'ready' : 'identity_mismatch';
+		return self::SENDER === $profile->user && self::STORE_FROM === get_option( 'woocommerce_email_from_address' ) ? 'ready' : 'identity_mismatch';
 	}
 }
