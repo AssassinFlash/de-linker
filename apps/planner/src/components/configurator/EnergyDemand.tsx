@@ -25,6 +25,7 @@ import { ConsumptionReadings } from "./ConsumptionReadings.tsx";
 
 /** Customer demand and real interval sources, all attached to the open project. */
 export function EnergyDemand({
+	active = true,
 	projectId,
 	inputs,
 	locale,
@@ -38,6 +39,7 @@ export function EnergyDemand({
 	recheck,
 	onValidity,
 }: {
+	active?: boolean;
 	projectId: string;
 	inputs: JsonObject;
 	locale: string;
@@ -100,6 +102,7 @@ export function EnergyDemand({
 	);
 
 	const profile = useDemandProfile({
+		active,
 		projectId,
 		inputs,
 		disabled,
@@ -161,7 +164,7 @@ export function EnergyDemand({
 		invalid.size === 0 &&
 		!demandBlocked;
 	return (
-		<div className="sc-energy-demand">
+		<div className="sc-energy-demand" hidden={!active}>
 			<header className="sc-section-head">
 				<div>
 					<h1>{__("What should the system do?", "linker-tools")}</h1>
