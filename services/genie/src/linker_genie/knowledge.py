@@ -28,9 +28,9 @@ from typing import Any
 
 from linker_genie import timing
 from linker_genie.embedding import EmbeddingError
-from linker_genie.facts import TurnFacts, collect, knowledge_qualifications
 from linker_genie.figures import tag
 from linker_genie.hs3_evidence import conditional_answers
+from linker_genie.knowledge_facts import collect_knowledge, knowledge_qualifications
 from linker_genie.publication import (
     PublicationChanged,
     PublicationClient,
@@ -38,6 +38,7 @@ from linker_genie.publication import (
     current,
 )
 from linker_genie.retrieval import LANGS, DocumentIndex, ServingMismatch, default_index
+from linker_genie.turn_facts import TurnFacts
 from linker_genie.warranty_answer import answers as warranty_answers
 
 NAME = "linker/search-knowledge"
@@ -290,8 +291,7 @@ def record(
     figure table and URLs included: the quality check rebuilds the turn's facts
     from the log (quality.citations).
     """
-    payload = _qualified_hits(search(arguments))
-    gathered = collect(NAME, payload, locale)
+    payload, gathered = collect_knowledge(search(arguments), locale)
     gathered.tool_calls.append(
         {
             "name": NAME,
@@ -304,23 +304,6 @@ def record(
         }
     )
     return payload, gathered
-
-
-def _qualified_hits(payload: dict[str, Any]) -> dict[str, Any]:
-    """Reject incomplete projections while preserving retrieval order.
-
-    Equal values and footnote markers do not establish that two language
-    variants describe the same parameter. An other-language source remains
-    usable with an explicitly labelled original quote.
-    """
-    if not isinstance(payload.get("hits"), list):
-        return payload
-    hits = [
-        hit
-        for hit in payload["hits"]
-        if isinstance(hit, dict) and knowledge_qualifications(hit) is not None
-    ]
-    return {**payload, "hits": hits}
 
 
 def validate(arguments: dict[str, Any]) -> tuple[str, str, list[int]]:

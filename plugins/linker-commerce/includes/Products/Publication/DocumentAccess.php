@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Products\Publication;
 
 use Linker\Commerce\Products\Publication;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\DocumentStream;
 
 /** Authorizes original uploads before publishing bytes to the tagged edge cache. */
@@ -228,7 +228,7 @@ final class DocumentAccess {
 	 * @param string $language Published document edition.
 	 */
 	private static function language( string $url, string $language ): string {
-		$edition = Materials::document_edition( $url );
+		$edition = DocumentLabels::edition( $url );
 		$label   = strtoupper( (string) ( $edition['locale'] ?? $language ) );
 		$name    = strtoupper( rawurldecode( basename( $url ) ) );
 		if ( in_array( $label, array( 'MUL', 'MULTI', 'MULTILINGUAL', 'DE/EN', 'EN/DE' ), true ) || preg_match( '/(?:^|[^A-Z])(?:MUL|MULTI|DE[-_]EN|EN[-_]DE)(?:[^A-Z]|$)/', $name ) ) {

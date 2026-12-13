@@ -643,9 +643,10 @@ def _value_column_start(cells: Sequence[SourceCell]) -> int:
     return 1
 
 
-def _external_axis_data(
-    cells: Sequence[SourceCell], width: int
-) -> tuple[list[str], list[float], tuple[float, float]] | None:
+type _Axis = tuple[list[str], list[float], tuple[float, float]]
+
+
+def _external_axis_data(cells: Sequence[SourceCell], width: int) -> _Axis | None:
     """Prove a detached native text header against the PDF and table geometry.
 
     The parser must have recorded the immediately preceding native text items.
@@ -854,7 +855,7 @@ def _external_axis_data(
 
 def _model_axis_data(
     cells: Sequence[SourceCell],
-) -> tuple[list[str], list[float], tuple[float, float]] | None:
+) -> _Axis | None:
     """The first native header row supplies one exact ordered label per column.
 
     A merged model-list cell needs one original physical text span per value
@@ -934,10 +935,47 @@ def model_axis(cells: Sequence[SourceCell]) -> list[str] | None:
     return data[0] if data is not None else None
 
 
+def _incomplete_pair(
+    label: SourceCell, value: SourceCell, *, allow_notes: bool
+) -> bool:
+    """Apply the same completeness checks to a fixed or a model-specific column."""
+    return (
+        label["column_header"]
+        or value["column_header"]
+        or label["row_section"]
+        or value["row_section"]
+        or not label["text"].strip()
+        or not value["text"].strip()
+        # A trailing separator is a cut-off list, not a complete rating.
+        or value["text"].rstrip().endswith("/")
+        # In the Lynx source parse a shared value lost the word before its
+        # parenthetical qualifier. An orphan qualifier is not a complete fact.
+        or re.match(r"^\((?:integrated|optional)\)(?:\s*;|\s*$)", value["text"], re.I)
+        is not None
+        or any("|" in cell["text"] or "\n" in cell["text"] for cell in [label, value])
+        # A parser-merged pair of different unit-bearing properties is not a
+        # single field. The source cannot tell which value belongs to which.
+        or len(re.findall(r"\[[^\]]+\]", label["text"])) > 1
+        or any(
+            value["text"].count(left) != value["text"].count(right)
+            for left, right in [("(", ")"), ("[", "]")]
+        )
+        # A star or dagger points to a source qualification. Without a separately
+        # proven applicable footnote, the bare rating must not become an answer.
+        or (
+            not allow_notes
+            and any(
+                re.search(r"[*†‡]+(?:\s*\d+)?\s*$", cell["text"]) is not None
+                for cell in (label, value)
+            )
+        )
+    )
+
+
 def row_cells_single(cells: Sequence[SourceCell], row: int) -> tuple[str, str] | None:
     """Original property/value pair of a two-column single-model table.
 
-    Same integrity rules as row_cells, but the value column is fixed: there is
+    Same integrity rules as _row_cells, but the value column is fixed: there is
     no multi-model axis whose physical order could need proving, so the axis
     alignment check is replaced by the strict single value column (exactly
     column 1, never merged across columns or rows).
@@ -954,26 +992,7 @@ def row_cells_single(cells: Sequence[SourceCell], row: int) -> tuple[str, str] |
         or label["row_end"] != row + 1
         or value["row_start"] != row
         or value["row_end"] != row + 1
-        or label["column_header"]
-        or value["column_header"]
-        or label["row_section"]
-        or value["row_section"]
-        or not label["text"].strip()
-        or not value["text"].strip()
-        # A trailing separator is a cut-off list, not a complete rating.
-        or value["text"].rstrip().endswith("/")
-        or re.match(r"^\((?:integrated|optional)\)(?:\s*;|\s*$)", value["text"], re.I)
-        is not None
-        or any("|" in cell["text"] or "\n" in cell["text"] for cell in [label, value])
-        or len(re.findall(r"\[[^\]]+\]", label["text"])) > 1
-        or any(
-            value["text"].count(left) != value["text"].count(right)
-            for left, right in [("(", ")"), ("[", "]")]
-        )
-        or any(
-            re.search(r"[*†‡]+(?:\s*\d+)?\s*$", cell["text"]) is not None
-            for cell in (label, value)
-        )
+        or _incomplete_pair(label, value, allow_notes=False)
     ):
         return None
     if not aligned_property(cells, label, value):
@@ -981,8 +1000,8 @@ def row_cells_single(cells: Sequence[SourceCell], row: int) -> tuple[str, str] |
     return label["text"], value["text"]
 
 
-def row_cells(
-    cells: Sequence[SourceCell], row: int, column: int
+def _row_cells(
+    cells: Sequence[SourceCell], row: int, column: int, axis: _Axis
 ) -> tuple[str, str] | None:
     """Original property and value; a blank neighbour never inherits a value."""
     external = next(
@@ -998,18 +1017,7 @@ def row_cells(
         or value is None
         or label["col_end"] != offset
         or value["col_start"] < offset
-        or label["column_header"]
-        or value["column_header"]
-        or label["row_section"]
-        or value["row_section"]
-        or not label["text"].strip()
-        or not value["text"].strip()
-        # A trailing separator is a cut-off list, not a complete rating.
-        or value["text"].rstrip().endswith("/")
-        # In the Lynx source parse a shared value lost the word before its
-        # parenthetical qualifier. An orphan qualifier is not a complete fact.
-        or re.match(r"^\((?:integrated|optional)\)(?:\s*;|\s*$)", value["text"], re.I)
-        is not None
+        or _incomplete_pair(label, value, allow_notes=external is not None)
         or (
             re.search(
                 r"\b(?:W\s*[×x*]\s*H\s*[×x*]\s*D|B\s*[×x*]\s*H\s*[×x*]\s*T)\b",
@@ -1024,23 +1032,6 @@ def row_cells(
             external is None
             and offset > 1
             and value["col_end"] - value["col_start"] != 1
-        )
-        or any("|" in cell["text"] or "\n" in cell["text"] for cell in [label, value])
-        # A parser-merged pair of different unit-bearing properties is not a
-        # single field. The source cannot tell which value belongs to which.
-        or len(re.findall(r"\[[^\]]+\]", label["text"])) > 1
-        or any(
-            value["text"].count(left) != value["text"].count(right)
-            for left, right in [("(", ")"), ("[", "]")]
-        )
-        # A star or dagger points to a source qualification. Without a separately
-        # proven applicable footnote, the bare rating must not become an answer.
-        or (
-            external is None
-            and any(
-                re.search(r"[*†‡]+(?:\s*\d+)?\s*$", cell["text"]) is not None
-                for cell in (label, value)
-            )
         )
     ):
         return None
@@ -1061,21 +1052,23 @@ def row_cells(
         return None
     if not aligned_property(cells, label, value):
         return None
-    if not aligned_column(cells, value, column):
+    if not _aligned_column(axis, value, column, offset, external):
         return None
     return label["text"], value["text"]
 
 
-def aligned_column(cells: Sequence[SourceCell], value: SourceCell, column: int) -> bool:
-    """The value's physical column must agree with the original header axis."""
-    data, box = _model_axis_data(cells), value["bbox"]
-    if data is None or box is None or value["bbox_origin"] != "TOPLEFT":
+def _aligned_column(
+    axis: _Axis,
+    value: SourceCell,
+    column: int,
+    offset: int,
+    external: ExternalAxis | None,
+) -> bool:
+    """Check the value against the same physical axis used to select this column."""
+    box = value["bbox"]
+    if box is None or value["bbox_origin"] != "TOPLEFT":
         return False
-    _, positions, size = data
-    external = next(
-        (cell["external_axis"] for cell in cells if "external_axis" in cell), None
-    )
-    offset = _value_column_start(cells)
+    _, positions, size = axis
     if not (
         0 <= box[0] < box[2] <= size[0]
         and 0 <= min(box[1], box[3]) < max(box[1], box[3]) <= size[1]
@@ -1242,14 +1235,14 @@ def render_projection(
     cells: Sequence[SourceCell], column: int, rows: Sequence[int]
 ) -> str | None:
     """Reconstruct the exact answer text; no numeric inference or alias expansion."""
-    axis = model_axis(cells)
+    axis = _model_axis_data(cells)
     external = next(
         (cell["external_axis"] for cell in cells if "external_axis" in cell), None
     )
     if (
         axis is None
-        or not 1 <= column <= len(axis)
-        or "*" in axis[column - 1]
+        or not 1 <= column <= len(axis[0])
+        or "*" in axis[0][column - 1]
         or not rows
         or any(
             type(row) is not int
@@ -1268,11 +1261,11 @@ def render_projection(
     )
     if "|" in label or "\n" in label:
         return None
-    lines = [f"| {label} | {axis[column - 1]} |"]
+    lines = [f"| {label} | {axis[0][column - 1]} |"]
     previous_context = None
     notes: dict[str, SourceFootnote] = {}
     for row in rows:
-        pair = row_cells(cells, row, column)
+        pair = _row_cells(cells, row, column, axis)
         required = row_footnotes(cells, row, column)
         if pair is None or required is None:
             return None
@@ -1302,12 +1295,15 @@ def safe_rows(
     Unresolved model-like fields are localized to their row. They do not make
     independent native power/current rows unusable for the current product.
     """
+    axis = _model_axis_data(cells)
+    if axis is None:
+        return False
     own = model.casefold()
     external = next(
         (cell["external_axis"] for cell in cells if "external_axis" in cell), None
     )
     for row in rows:
-        pair = row_cells(cells, row, column)
+        pair = _row_cells(cells, row, column, axis)
         if pair is None:
             return False
         context = row_context(cells, row)

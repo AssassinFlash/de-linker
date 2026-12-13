@@ -18,6 +18,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Products;
 
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
@@ -54,6 +55,85 @@ final class MaterialsKindTest extends TestCase {
 		// call the way an unpaired product does.
 		WP_Mock::userFunction( 'pll_get_post_language', array( 'return' => static fn( int $id ) => 9295 === $id ? 'de' : false ) );
 		WP_Mock::userFunction( 'pll_get_post', array( 'return' => static fn( int $id ) => 9295 === $id ? 9294 : 0 ) );
+	}
+
+	/** Woo can store figures as a native array on the English product. */
+	public function test_translated_product_displays_native_source_figures(): void {
+		WP_Mock::userFunction( 'get_post_meta' )->with( 9295, '_tv_b2b_figures', true )->andReturn( '' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 9294, '_tv_b2b_figures', true )->andReturn(
+			array(
+				'rated_ac_power_kw' => array(
+					'value' => '5750',
+					'unit'  => 'W',
+				),
+			)
+		);
+
+		$specs = Materials::specs( $this->product( 9295 ) );
+		$this->assertSame( '5.75 kW', $specs['ac_power']['value'] );
+	}
+
+	/**
+	 * A card keeps the requested language and row limit until the next Woo change.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_product_changes_invalidate_both_locales_and_card_limits(): void {
+		$german = false;
+		$watts  = '5750';
+		WP_Mock::userFunction( 'linker_i18n_is_de' )->andReturnUsing(
+			static function () use ( &$german ): bool {
+				return $german;
+			}
+		);
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing(
+			static function ( int $id, string $key ) use ( &$watts ): string {
+				return match ( $key ) {
+					'_delinker_type' => 'inverter',
+					'_tv_b2b_figures' => (string) json_encode(
+						array(
+							'rated_ac_power_kw' => array(
+								'value' => $watts,
+								'unit'  => 'W',
+							),
+							'phase'             => array( 'value' => '3' ),
+						)
+					),
+					default => '',
+				};
+			}
+		);
+
+		$product  = $this->product( 9294 );
+		$revision = Materials::cache_revision();
+		$this->assertSame( array( '5.75 kW' ), array_column( Materials::card_facts( $product, 1 ), 'value' ) );
+		$german = true;
+		$this->assertSame( array( '5,75 kW' ), array_column( Materials::card_facts( $product, 1 ), 'value' ) );
+		$this->assertSame( array( '5,75 kW', '3-phasig' ), array_column( Materials::card_facts( $product, 2 ), 'value' ) );
+
+		$watts = '29999';
+		Materials::reset_cache();
+		$this->assertGreaterThan( $revision, Materials::cache_revision() );
+		$this->assertSame( array( '29,999 kW' ), array_column( Materials::card_facts( $product, 1 ), 'value' ) );
+		$german = false;
+		$this->assertSame( array( '29.999 kW' ), array_column( Materials::card_facts( $product, 1 ), 'value' ) );
+	}
+
+	/** An incomplete Woo row does not hide the product's other valid measurements. */
+	public function test_incomplete_native_rows_leave_valid_measurements_visible(): void {
+		WP_Mock::userFunction( 'get_post_meta' )->with( 9294, '_tv_b2b_figures', true )->andReturn(
+			array(
+				'rated_ac_power_kw' => null,
+				'weight_kg'         => array(
+					'value' => '35',
+					'unit'  => 'kg',
+				),
+			)
+		);
+		$specs = Materials::specs( $this->product( 9294 ) );
+		$this->assertSame( array( 'weight' ), array_keys( $specs ) );
+		$this->assertSame( '35 kg', $specs['weight']['value'] );
 	}
 
 	/** The complete ESA cabinet uses its own published model and source document. */
@@ -260,15 +340,16 @@ final class MaterialsKindTest extends TestCase {
 	 * M3); a catalogue number is a product number.
 	 */
 	public function test_a_german_document_title_says_product_overview(): void {
-		$this->assertSame( 'Chint DTSU666 Produktübersicht (EN)', Materials::document_title_display( 'Chint DTSU666 Katalog (EN)', true ) );
-		$this->assertSame( 'Produktnummer', Materials::document_title_display( 'Katalognummer', true ) );
+		$this->options( array() );
+		$this->assertSame( 'Chint DTSU666 Produktübersicht (EN)', DocumentLabels::title( 'Chint DTSU666 Katalog (EN)', true ) );
+		$this->assertSame( 'Produktnummer', DocumentLabels::title( 'Katalognummer', true ) );
 	}
 
 	/**
 	 * An English page keeps the manufacturer's document title.
 	 */
 	public function test_an_english_document_title_is_unchanged(): void {
-		$this->assertSame( 'Chint DTSU666 Katalog (EN)', Materials::document_title_display( 'Chint DTSU666 Katalog (EN)', false ) );
+		$this->assertSame( 'Chint DTSU666 Katalog (EN)', DocumentLabels::title( 'Chint DTSU666 Katalog (EN)', false ) );
 	}
 
 	/**

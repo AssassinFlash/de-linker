@@ -11,6 +11,7 @@ namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\DocumentLibrary;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
@@ -229,10 +230,10 @@ final class ProductSpecifications {
 			$language = DocumentLibrary::language( $document['language'] );
 			$language = 'MUL' === $language ? __( 'Multilingual', 'linker-commerce' ) : $language;
 			$title    = trim( $document['title'] );
-			$title    = Materials::localized_document_title( '' !== $title ? $title : Materials::document_kind_label( $kind ), null, $document['url'] );
+			$title    = DocumentLabels::title( '' !== $title ? $title : DocumentLabels::kind_label( $kind ), null, $document['url'] );
 			$meta     = array_filter(
 				array(
-					Materials::document_kind_label( $kind ),
+					DocumentLabels::kind_label( $kind ),
 					'PDF',
 					$language,
 				),

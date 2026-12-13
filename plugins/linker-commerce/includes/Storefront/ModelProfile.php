@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Products\CompatibilityIndex;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 
 /** Format one model's published facts without promoting missing values to ratings. */
 final class ModelProfile {
@@ -24,7 +24,7 @@ final class ModelProfile {
 		if ( ! is_scalar( $value ) || '' === $value || 'unknown' === $value ) {
 			return '';
 		}
-		return trim( Materials::de_number( str_replace( '~', '–', (string) $value ) ) . ' ' . $unit );
+		return trim( ProductLanguage::de_number( str_replace( '~', '–', (string) $value ) ) . ' ' . $unit );
 	}
 
 	/**
@@ -45,7 +45,7 @@ final class ModelProfile {
 	 * @return array<string,string>
 	 */
 	public static function cells( int $id, array $r, array $manifest ): array {
-		$de      = Materials::is_de();
+		$de      = ProductLanguage::is_de();
 		$figures = $r['figures'];
 		$voltage = self::battery_voltage( $figures );
 		$cells   = array(
@@ -101,7 +101,7 @@ final class ModelProfile {
 			$cells[ $battery ] = $de ? 'Nicht gelistet' : 'Not listed';
 		}
 		$sku   = (string) get_post_meta( $r['product_id'], '_sku', true );
-		$badge = GridThresholdPairs::badge( $sku, Materials::locale() );
+		$badge = GridThresholdPairs::badge( $sku, ProductLanguage::locale() );
 		if ( '' === $badge && is_numeric( $figures['max_apparent_power_kva']['value'] ?? null ) ) {
 			$badge = self::value( $figures['max_apparent_power_kva']['value'], $de ? 'kVA maximal' : 'kVA maximum' );
 		}
@@ -139,7 +139,7 @@ final class ModelProfile {
 	 * @return array{string,string}
 	 */
 	public static function roles( array $r ): array {
-		$de     = Materials::is_de();
+		$de     = ProductLanguage::is_de();
 		$model  = $r['model'];
 		$ac     = self::value( $r['ac_power_kw'], 'kW' );
 		$energy = self::value( is_numeric( $r['nominal_kwh'] ) ? $r['nominal_kwh'] : $r['usable_kwh'], 'kWh' );
@@ -169,7 +169,7 @@ final class ModelProfile {
 	 */
 	public static function comparison_role( array $rating ): string {
 		$model = $rating['model'];
-		$de    = Materials::is_de();
+		$de    = ProductLanguage::is_de();
 		return match ( true ) {
 			'EzManager3000' === $model => $de ? 'HEMS-Gateway' : 'HEMS gateway',
 			'SEC3000C' === $model => $de ? 'Energiesteuerung' : 'Smart energy controller',
@@ -190,7 +190,7 @@ final class ModelProfile {
 	 * @param array<string,mixed> $manifest Authority snapshot.
 	 */
 	public static function summary( \WC_Product $product, array $r, int $pos, array $manifest ): string {
-		$de        = Materials::is_de();
+		$de        = ProductLanguage::is_de();
 		$model     = $r['model'];
 		$name      = str_starts_with( strtolower( $model ), strtolower( $r['brand'] ) ) ? $model : trim( $r['brand'] . ' ' . $model );
 		$role      = self::roles( $r )[1];
@@ -199,7 +199,7 @@ final class ModelProfile {
 		$nominal   = self::value( $r['nominal_kwh'], 'kWh' );
 		$pv        = self::value( $r['pv_input_kw'], 'kWp' );
 		$phase     = is_int( $r['phase'] ) ? ( $de ? $r['phase'] . '-phasig' : $r['phase'] . '-phase' ) : '';
-		$badge     = GridThresholdPairs::badge( $product->get_sku(), Materials::locale() );
+		$badge     = GridThresholdPairs::badge( $product->get_sku(), ProductLanguage::locale() );
 		$figures   = $r['figures'];
 		$mppt      = self::value( $figures['n_mppt']['value'] ?? null );
 		$voltage   = self::value( self::battery_voltage( $figures ), 'V' );
@@ -394,7 +394,7 @@ final class ModelProfile {
 				$r['usable_kwh'] <= 110 => 110,
 				default => 0,
 			};
-			$sentences[] = $limit ? ( $de ? 'Speicherklasse bis ' : 'Capacity band up to ' ) . Materials::de_number( (string) $limit ) . ' kWh' : ( $de ? 'Kapazitätsklasse über 110 kWh' : 'Capacity class above 110 kWh' );
+			$sentences[] = $limit ? ( $de ? 'Speicherklasse bis ' : 'Capacity band up to ' ) . ProductLanguage::de_number( (string) $limit ) . ' kWh' : ( $de ? 'Kapazitätsklasse über 110 kWh' : 'Capacity class above 110 kWh' );
 		}
 		$sentences[] = $de ? 'Details für die Auslegung.' : 'Model selection details.';
 		return self::fit( $lead, $sentences );

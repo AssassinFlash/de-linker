@@ -83,7 +83,7 @@ final class CompatibilityIndex {
 	 * @return list<string> Canonical names.
 	 */
 	public static function document_standards( array $document ): array {
-		if ( 'certificate' !== Materials::document_kind( (string) ( $document['role'] ?? '' ), (string) ( $document['type'] ?? '' ) ) ) {
+		if ( 'certificate' !== DocumentLabels::kind( (string) ( $document['role'] ?? '' ), (string) ( $document['type'] ?? '' ) ) ) {
 			return array();
 		}
 		return self::standards( $document['title'] . ' ' . rawurldecode( basename( $document['url'] ) ) );
@@ -140,7 +140,7 @@ final class CompatibilityIndex {
 	public static function for_product( int $product_id, ?array $manifest = null ): array {
 		static $cache = array();
 		$manifest   ??= self::manifest();
-		$locale       = Materials::locale();
+		$locale       = ProductLanguage::locale();
 		$key          = $manifest['source_revision'] . ':' . $product_id . ':' . $locale;
 		if ( isset( $cache[ $key ] ) ) {
 			return $cache[ $key ];
@@ -196,7 +196,7 @@ final class CompatibilityIndex {
 				}
 			}
 			foreach ( $pair['conditions'] as $condition ) {
-				$text                        = Materials::apply_terms( $condition[ $locale ], 'de' === $locale );
+				$text                        = ProductLanguage::apply_terms( $condition[ $locale ], 'de' === $locale );
 				$item['conditions'][ $text ] = $text;
 			}
 			foreach ( $pair['documents'] as $doc ) {
@@ -207,7 +207,7 @@ final class CompatibilityIndex {
 		foreach ( Materials::relationships( $source ) as $relationship ) {
 			$id = (int) ( $relationship['target_product_id'] ?? 0 );
 			if ( isset( $rows['compatible'][ $id ] ) && in_array( $relationship['status'] ?? '', array( 'listed', 'one_way' ), true ) ) {
-				$constraint = Materials::apply_terms( Materials::localized_text( $relationship, 'constraint', $locale ), 'de' === $locale );
+				$constraint = ProductLanguage::apply_terms( ProductLanguage::localized_text( $relationship, 'constraint', $locale ), 'de' === $locale );
 				if ( '' !== $constraint ) {
 					$rows['compatible'][ $id ]['conditions'][ $constraint ] = $constraint;
 				}
@@ -267,7 +267,7 @@ final class CompatibilityIndex {
 			}
 		}
 		if ( ! is_float( $facts->nominal_kwh ) && null !== $facts->kwh_range ) {
-			$rating[] = Materials::de_number( $facts->kwh_range['min'] . '–' . $facts->kwh_range['max'] ) . ' kWh';
+			$rating[] = ProductLanguage::de_number( $facts->kwh_range['min'] . '–' . $facts->kwh_range['max'] ) . ' kWh';
 		} elseif ( ! is_float( $facts->nominal_kwh ) && is_float( $facts->usable_kwh ) ) {
 			$rating[] = wc_format_localized_decimal( (string) $facts->usable_kwh ) . ' kWh';
 		}

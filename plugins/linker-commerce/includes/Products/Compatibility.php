@@ -58,10 +58,10 @@ final class Compatibility {
 			$verdict = self::most_restrictive( $verdict, (string) ( $pair['verdict'] ?? '' ) );
 			foreach ( (array) ( $pair['conditions'] ?? array() ) as $condition ) {
 				if ( is_array( $condition ) && is_string( $condition['en'] ?? null ) ) {
-					$en                = Materials::apply_terms( $condition['en'], false );
+					$en                = ProductLanguage::apply_terms( $condition['en'], false );
 					$conditions[ $en ] = array(
 						'en' => $en,
-						'de' => is_string( $condition['de'] ?? null ) ? Materials::apply_terms( $condition['de'], true ) : $en,
+						'de' => is_string( $condition['de'] ?? null ) ? ProductLanguage::apply_terms( $condition['de'], true ) : $en,
 					);
 				}
 			}

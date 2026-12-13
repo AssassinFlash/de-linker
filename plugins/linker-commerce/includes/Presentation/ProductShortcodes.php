@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\ToolkitRegistry;
 use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Storefront\ArchiveHubs;
@@ -448,7 +448,7 @@ final class ProductShortcodes {
 		if ( '' !== $capability ) {
 			$html .= '<a href="' . esc_url( $capability ) . '">' . esc_html__( 'Barleben Pre-Delivery Checks, Certificates & Project Supply', 'linker-commerce' ) . '</a>';
 		}
-		foreach ( ComplianceHubs::links( array( 'enwg-14a-solarspitzengesetz', 'vde-ar-n-4105-vs-4110', 'zerez-id-nelev-4' ), Materials::locale() ) as $link ) {
+		foreach ( ComplianceHubs::links( array( 'enwg-14a-solarspitzengesetz', 'vde-ar-n-4105-vs-4110', 'zerez-id-nelev-4' ), ProductLanguage::locale() ) as $link ) {
 			$html .= '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
 		}
 		return $html . ProductSpecifications::matrix_link( 'residential' === $scope ? '' : 'Pylontech' ) . '</div></section>';
@@ -530,7 +530,7 @@ final class ProductShortcodes {
 		if ( array_intersect( array( 'marke', 'stromart', 'leistung' ), array_keys( $_GET ) ) || 1 !== $this->family_page()->current ) {
 			return '';
 		}
-		$lang       = Materials::locale();
+		$lang       = ProductLanguage::locale();
 		$de         = 'de' === $lang;
 		$categories = array();
 		$terms      = get_terms(

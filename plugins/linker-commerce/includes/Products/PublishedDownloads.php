@@ -156,7 +156,7 @@ final class PublishedDownloads implements DownloadReader {
 	 * @return list<array{title:string,url:string,type:string,role:string,language:string}>
 	 */
 	public static function by_language( array $documents ): array {
-		if ( ! Materials::is_de() || count( $documents ) < 2 ) {
+		if ( ! ProductLanguage::is_de() || count( $documents ) < 2 ) {
 			return $documents;
 		}
 		$groups = array_fill( 0, 4, array() );

@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\PageUrls;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 
@@ -239,7 +239,7 @@ final class ComplianceHubs {
 			if ( $doc ) {
 				$out[] = array(
 					'url'   => $doc['url'],
-					'title' => Materials::localized_document_title( $doc['title'], 'de' === $lang, $doc['url'] ),
+					'title' => DocumentLabels::title( $doc['title'], 'de' === $lang, $doc['url'] ),
 				);
 			}
 		}

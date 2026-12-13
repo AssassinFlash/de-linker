@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Products\CompatibilityIndex;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 
@@ -32,11 +32,11 @@ final class ProductImageAlt {
 		if ( get_post_meta( $source, SelectionFacts::FIGURES_META_KEY, true ) ) {
 			$facts = SelectionFacts::from_figures( $source, Publication::figures_in_manifest( $source, CompatibilityIndex::manifest() ) );
 			if ( is_float( $facts->ac_power_kw ) ) {
-				$details[] = Materials::de_number( (string) $facts->ac_power_kw ) . ' kW';
+				$details[] = ProductLanguage::de_number( (string) $facts->ac_power_kw ) . ' kW';
 			} elseif ( is_float( $facts->usable_kwh ) || is_float( $facts->nominal_kwh ) ) {
-				$details[] = Materials::de_number( (string) ( is_float( $facts->usable_kwh ) ? $facts->usable_kwh : $facts->nominal_kwh ) ) . ' kWh';
+				$details[] = ProductLanguage::de_number( (string) ( is_float( $facts->usable_kwh ) ? $facts->usable_kwh : $facts->nominal_kwh ) ) . ' kWh';
 			} elseif ( null !== $facts->kwh_range ) {
-				$details[] = Materials::de_number( (string) $facts->kwh_range['min'] ) . '–' . Materials::de_number( (string) $facts->kwh_range['max'] ) . ' kWh';
+				$details[] = ProductLanguage::de_number( (string) $facts->kwh_range['min'] ) . '–' . ProductLanguage::de_number( (string) $facts->kwh_range['max'] ) . ' kWh';
 			}
 			if ( is_int( $facts->phase ) ) {
 				$details[] = 3 === $facts->phase ? __( 'three-phase', 'linker-commerce' ) : __( 'single-phase', 'linker-commerce' );

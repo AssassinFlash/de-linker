@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Storefront\GridThresholdPairs;
 use Linker\Commerce\Storefront\ProductImageAlt;
 use Linker\Commerce\Storefront\ProductView;
@@ -172,7 +173,7 @@ final class ProductMedia {
 	/** The current unit and its published grid-connection counterpart. */
 	public function pdp_grid_threshold(): string {
 		$view = $this->product->current_view();
-		return GridThresholdPairs::render( (string) ( $view['sku'] ?? '' ), Materials::locale() );
+		return GridThresholdPairs::render( (string) ( $view['sku'] ?? '' ), ProductLanguage::locale() );
 	}
 
 	/**

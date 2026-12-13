@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Storefront\PdpMultimodal;
@@ -185,7 +186,7 @@ final class ProductSummary {
 				'string_inverter' => 3 === $facts->phase ? __( 'Three-phase string inverter', 'linker-commerce' ) : __( 'String inverter', 'linker-commerce' ),
 			};
 			if ( is_numeric( $facts->ac_power_kw ) ) {
-				$label = Materials::de_number( (string) $facts->ac_power_kw ) . ' kW ' . $label;
+				$label = ProductLanguage::de_number( (string) $facts->ac_power_kw ) . ' kW ' . $label;
 			}
 		}
 		return '' === $label ? '' : '<span class="screen-reader-text">' . esc_html( $label ) . '</span>';

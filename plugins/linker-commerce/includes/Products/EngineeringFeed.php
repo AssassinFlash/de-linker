@@ -415,7 +415,7 @@ final class EngineeringFeed {
 				$document['url']     = self::feed_url( $document['url'] );
 				$document['aliases'] = array_map( array( self::class, 'feed_url' ), $document['aliases'] );
 				$document['lang']    = self::document_language( $document['lang'] );
-				$document['type']    = Materials::document_kind( $document['role'] ?? '', $document['type'] );
+				$document['type']    = DocumentLabels::kind( $document['role'] ?? '', $document['type'] );
 				$listed[]            = $document;
 			}
 		}

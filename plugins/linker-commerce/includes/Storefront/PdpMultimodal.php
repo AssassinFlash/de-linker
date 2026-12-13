@@ -11,6 +11,7 @@ namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\AssetVersion;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 
 /** Resolve the editorial media published for an individual model. */
 final class PdpMultimodal {
@@ -24,7 +25,7 @@ final class PdpMultimodal {
 		if ( $product_id <= 0 ) {
 			return null;
 		}
-		$lang = Materials::locale();
+		$lang = ProductLanguage::locale();
 		$id   = 'de' === $lang ? Materials::source_product_id( $product_id ) : $product_id;
 
 		static $models = null;
