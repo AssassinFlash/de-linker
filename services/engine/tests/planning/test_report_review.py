@@ -13,6 +13,7 @@ from linker_engine.planning.energy_comparison import (
     compare_energy_runs,
     numerical_key,
 )
+from linker_engine.planning.energy_inputs import EnergyInputs
 from linker_engine.planning.energy_kernel import EnergyKernel
 from linker_engine.planning.energy_service import EnergyService
 from linker_engine.planning.equipment_assessment import assess_equipment
@@ -180,8 +181,43 @@ def test_a_common_ac_comparison_retains_accounting_and_unknown_algorithms(
     for change in (
         {"source_accounting": "different"},
         {"unknown_numerical_model": "v2"},
+        {"controller": "proportional_peak_shaving_v1"},
     ):
         assert original != numerical_key(workspace, side(change), common_ac=True)
+
+
+def test_cross_coupling_matches_self_consumption_but_not_peak_shaving(
+    workspace: Workspace,
+) -> None:
+    bundle = workspace.blobs.put_object({"files": []})
+    result: Object = {"pinned_assets": {"runtime_bundle": bundle}}
+    saved = fixture_run("dc-energy-run.json")["run"]
+    shared = fixture_run("energy-inputs.json")
+    shared["schedule"][0].update(import_cap_kw=5, end_utc="2024-03-31T00:00:00Z")
+    shared["initial_inventory"]["initial_unknown_kwh"] = 2
+
+    def key(*, dc: bool = False, peak: bool = False) -> str:
+        record = deepcopy(saved)
+        replay = deepcopy(shared)
+        if dc:
+            replay.update(coupling="shared_dc", pv_converter_id="pv", aux_dc_kw=0)
+        else:
+            if peak:
+                replay["controller"] = "peak_shaving_with_reserve_v1"
+            context = record["manifest"]["context"]
+            context["models"] = {
+                **EnergyKernel.models,
+                "controller": replay["controller"],
+            }
+            context["parameters"]["kind"] = EnergyKernel.kind
+        project: Object = {"energy_replay": replay}
+        scenario = EnergyInputs.from_project(project)
+        side = EnergyComparisonSide(Run(**record), result, project, scenario)
+        assert side.controller_recorded()
+        return numerical_key(workspace, side, common_ac=True)
+
+    assert key(dc=True) == key()
+    assert key(dc=True) != key(peak=True)
 
 
 def frozen(locale: str, **details: FixtureObject) -> Object:
@@ -240,8 +276,8 @@ def test_missing_model_is_named_as_a_requirement_without_claiming_it_was_selecte
 @pytest.mark.parametrize(
     ("locale", "port", "temperature"),
     [
-        ("en", "Connected battery port", "Battery temperature for this scenario"),
-        ("de", "Verwendeter Batterieanschluss", "Batterietemperatur im Szenario"),
+        ("en", "Selected battery port", "Battery temperature for this scenario"),
+        ("de", "Gewählter Batterieanschluss", "Batterietemperatur im Szenario"),
     ],
 )
 def test_plant_keeps_the_declared_battery_port_and_temperature_with_their_unit(

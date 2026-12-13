@@ -22,6 +22,13 @@ KINDS = {
     "plant_shared_dc_energy_replay_v1",
 }
 
+# Only the self-consumption strategies have counterparts across AC and DC.
+# Keep the recorded controller for same-coupling comparisons and any other strategy.
+_AC_COUNTERPART = {
+    "self_consumption_shared_dc_v1": "self_consumption_with_reserve_v1",
+    "local_dc_then_proportional_ac_self_consumption_v1": "proportional_available_power_self_consumption_v1",
+}
+
 
 @dataclass(frozen=True)
 class EnergyComparisonSide:
@@ -44,14 +51,15 @@ class EnergyComparisonSide:
         )
         if not common_ac:
             return models
-        # Coupling-specific bindings differ by design. The same source-accounting
-        # model and every unrecognized binding remain required on both sides.
-        return {
+        common = {
             key: value
             for key, value in models.items()
-            if key
-            not in {"controller", "battery", "replay", "equipment_envelope", "profiles"}
+            if key not in {"battery", "replay", "equipment_envelope", "profiles"}
         }
+        controller = common.get("controller")
+        if isinstance(controller, str):
+            common["controller"] = _AC_COUNTERPART.get(controller, controller)
+        return common
 
     def controller_recorded(self) -> bool:
         """Single shared DC uses its own fixed model for the generic authored strategy."""

@@ -251,7 +251,7 @@ ENERGY = {
     "comparison_different": ("Differ", "Abweichend"),
     "comparison_unavailable": ("Not established", "Nicht belegt"),
     "comparison_no_minimum": ("No minimum required", "Kein Mindestwert erforderlich"),
-    "dc_battery_port": ("Connected battery port", "Verwendeter Batterieanschluss"),
+    "dc_battery_port": ("Selected battery port", "Gewählter Batterieanschluss"),
     "requested_load_scope_is_not_whole_site_gross": (
         "This calculation includes critical-load periods. A whole-site gross-demand percentage is therefore undefined.",
         "Diese Berechnung enthält Zeiträume mit kritischer Last. Ein solarer Deckungsanteil für den Gesamtbedarf des Standorts ist deshalb nicht definiert.",
