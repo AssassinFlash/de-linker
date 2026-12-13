@@ -32,6 +32,40 @@ final class DocumentPreviewTest extends TestCase {
 		parent::tearDown();
 	}
 
+	/** A first page keeps its own bounded cache slot when readers follow citations. */
+	public function test_first_pages_do_not_evict_each_other_or_citations(): void {
+		$this->current_faq_product( 12, array() );
+		$file = DocumentFiles::resolve( home_url() . '/wp-content/uploads/2026/manual.pdf' );
+		self::assertNotNull( $file );
+		$index = dirname( $file['path'] ) . '/pages.json';
+		$pages = array();
+		for ( $i = 0; $i < 47; ++$i ) {
+			$pages[ hash( 'sha256', (string) $i ) ] = 59;
+		}
+		$pages[ $file['blob_sha256'] ] = 59;
+		file_put_contents( $index, json_encode( array( 'pages' => $pages ), JSON_THROW_ON_ERROR ) );
+		$reader = new DocumentPreview( $index );
+		foreach ( array( 'esc_html', 'esc_attr', 'esc_url' ) as $escape ) {
+			WP_Mock::userFunction( $escape )->andReturnUsing( 'htmlspecialchars' );
+		}
+		$key = $file['blob_sha256'] . ':1';
+		WP_Mock::userFunction( 'wp_cache_get' )->once()->with( 'page-47', 'linker_pdf_page_v1' )->andReturn(
+			array(
+				'id'   => $key,
+				'webp' => 'first',
+			)
+		);
+		$key = $file['blob_sha256'] . ':39';
+		WP_Mock::userFunction( 'wp_cache_get' )->once()->with( 'page-' . ( 48 + crc32( $key ) % 36 ), 'linker_pdf_page_v1' )->andReturn(
+			array(
+				'id'   => $key,
+				'webp' => 'later',
+			)
+		);
+		self::assertIsArray( $reader->read( $file, 'de-1' ) );
+		self::assertIsArray( $reader->read( $file, 'en-39' ) );
+	}
+
 	/** A cached page remains subject to current attachment access. */
 	public function test_only_the_authorized_page_is_delivered_before_and_after_withdrawal(): void {
 		$this->current_faq_product( 12, array() );
