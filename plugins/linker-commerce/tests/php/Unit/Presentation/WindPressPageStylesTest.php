@@ -237,4 +237,11 @@ final class WindPressPageStylesTest extends TestCase {
 			'no component'             => array( '', '<p>Legal notice</p>', '', array(), array() ),
 		);
 	}
+
+	/** A compound title must not widen the single-column article header on phones. */
+	public function test_article_titles_fit_the_mobile_grid(): void {
+		$css = (string) file_get_contents( dirname( __DIR__, 4 ) . '/content/windpress/blog.css' );
+		self::assertMatchesRegularExpression( '/\.reader-head\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/', $css );
+		self::assertMatchesRegularExpression( '/\.tv-blog-single-hero-title\s*\{[^}]*overflow-wrap:\s*anywhere/', $css );
+	}
 }
