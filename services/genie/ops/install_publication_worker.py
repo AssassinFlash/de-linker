@@ -16,6 +16,7 @@ import plistlib
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import getproxies
@@ -140,10 +141,8 @@ def rendered(
 def confirm_installed(domain: str, target: Path, arguments: list[str]) -> None:
     """Read back the definition the scheduler actually owns.
 
-    A label can hold a different *file* than the one on disk: the installer
-    retains a ``.previous.plist``, and bootstrapping that one leaves its path
-    loaded while the edited plist is never consulted. Comparing the loaded path
-    and argument list makes the installed file the one that runs.
+    Older installations could leave a second loadable definition on disk.
+    Verify both the canonical path and the exact loaded arguments.
     """
     observed = subprocess.run(
         ["launchctl", "print", domain + "/" + LABEL],
@@ -187,9 +186,66 @@ def refuse_running_job(domain: str) -> None:
     )
     if missing_definition(observed):
         return
+    if observed.returncode:
+        raise RuntimeError("scheduler_lookup_unconfirmed")
     running = re.search(r"^\s*pid = ([0-9]+)$", observed.stdout, re.M)
     if running or re.search(r"^\s*state = running$", observed.stdout, re.M):
         raise RuntimeError("scheduled worker is running; replace it while idle")
+
+
+def _write(path: Path, data: bytes) -> None:
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def preserved_definition(target: Path) -> bytes | None:
+    """Keep rollback bytes and the old duplicate outside launchd's search path."""
+
+    def owned(path: Path) -> bytes | None:
+        if path.is_symlink():
+            raise RuntimeError("unowned_schedule")
+        if not path.exists():
+            return None
+        if not path.is_file() or path.stat().st_uid != os.getuid():
+            raise RuntimeError("unowned_schedule")
+        data = path.read_bytes()
+        value = plistlib.loads(data)
+        if not isinstance(value, dict) or value.get("Label") != LABEL:
+            raise RuntimeError("unowned_schedule")
+        return data
+
+    prior = owned(target)
+    legacy = target.with_suffix(".previous.plist")
+    duplicate = owned(legacy)
+    if prior is None and duplicate is None:
+        return None
+    backups = Path.home() / "de-linker-ops/launchagent-backups"
+    if backups.resolve() != backups:
+        raise RuntimeError("unowned_schedule_backup")
+    backups.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if backups.stat().st_uid != os.getuid() or backups.stat().st_mode & 0o077:
+        raise RuntimeError("unowned_schedule_backup")
+    retained = backups / (LABEL + ".previous.plist")
+    if prior is not None:
+        owned(retained)
+    if duplicate is not None:
+        old = backups / (LABEL + ".legacy.plist")
+        if owned(old) not in (None, duplicate):
+            raise RuntimeError("legacy_schedule_backup_conflict")
+        _write(old, duplicate)
+        if owned(legacy) != duplicate:
+            raise RuntimeError("legacy_schedule_changed")
+        legacy.unlink()
+    if prior is not None:
+        _write(retained, prior)
+    return prior
 
 
 def install_definition(content: bytes) -> None:
@@ -197,11 +253,9 @@ def install_definition(content: bytes) -> None:
     domain = f"gui/{os.getuid()}"
     arguments = plistlib.loads(content)["ProgramArguments"]
     refuse_running_job(domain)
-    prior = target.read_bytes() if target.exists() else None
-    if prior is not None:
-        target.with_suffix(".previous.plist").write_bytes(prior)
+    prior = preserved_definition(target)
     try:
-        target.write_bytes(content)
+        _write(target, content)
         # Retire the loaded definition only after the disk file is the new one,
         # so a failure here leaves an inspectable plist rather than a stale job.
         subprocess.run(
@@ -230,7 +284,7 @@ def install_definition(content: bytes) -> None:
         if prior is None:
             target.unlink(missing_ok=True)
         else:
-            target.write_bytes(prior)
+            _write(target, prior)
         observed = subprocess.run(
             ["launchctl", "print", domain + "/" + LABEL],
             capture_output=True,
