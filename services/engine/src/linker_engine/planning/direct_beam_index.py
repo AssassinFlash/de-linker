@@ -289,10 +289,12 @@ class PlaneClearance:
                 return None
         return threshold
 
-    def clear(self, direction: Vector, threshold: float) -> bool:
+    def clearance_test(self, direction: Vector) -> Callable[[float], bool]:
+        """Project this direction once, then test each receiver's own threshold."""
         # Frame axes are within ANGULAR_GUARD of orthonormal. Inflate the
         # lateral unit-speed bound rather than relying on exact orthogonality.
-        return _dot(direction, self.frame[2])[0] > threshold * (1 + 4 * ANGULAR_GUARD)
+        lower = _dot(direction, self.frame[2])[0]
+        return lambda threshold: lower > threshold * (1 + 4 * ANGULAR_GUARD)
 
 
 @dataclass(frozen=True)
