@@ -567,6 +567,7 @@ class Transcript:
                 )
         documents.bind_references(blocks, desk.calls, _LINKS)
         return ledger.record(
+            timing=desk.clock.as_log(complete=False),
             conversation_id=str(claims.conv_id),
             locale=desk.lang,
             grounded=bool(desk.calls),
@@ -682,6 +683,15 @@ async def chat(
         or claims.exp - claims.iat > 60
     ):
         raise HTTPException(403, "invalid_probe")
+    # Count abandoned streams separately until a durable (possibly partial) turn exists.
+    start_token = None
+    if not probe:
+        try:
+            start_token = await asyncio.to_thread(
+                ledger().start, str(claims.conv_id), claims.locale
+            )
+        except Exception as error:
+            log.warning("genie.start_unavailable cause=%s", type(error).__name__)
     try:
         if probe and not context:
             permission = await asyncio.to_thread(authority.snapshot)
@@ -843,6 +853,14 @@ async def chat(
                     turn_id = await asyncio.to_thread(
                         transcript.record, store, claims, desk, generated
                     )
+                    if start_token is not None:
+                        try:
+                            await asyncio.to_thread(store.finish, start_token)
+                        except Exception as error:
+                            log.warning(
+                                "genie.finish_unavailable cause=%s",
+                                type(error).__name__,
+                            )
                 with clock.phase("commit"):
                     outcome = await asyncio.to_thread(
                         callback,
