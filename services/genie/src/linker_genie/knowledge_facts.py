@@ -24,6 +24,7 @@ from linker_genie.turn_facts import (
 from linker_genie.warranty_answer import answers as warranty_answers
 
 _FIGURE = re.compile(r"\[n([1-9]\d*)=([^\[\]\n]+)\]")
+_SOURCE_FIGURE = re.compile(r"\[n([1-9]\d*)=([^\[\]]+)\]")
 _PROJECTION_NOTE = re.compile(r"\*\d+:\s+\S.* \(p\. [1-9]\d*\)")
 
 
@@ -48,7 +49,13 @@ def knowledge_qualifications(hit: dict[str, Any]) -> tuple[Qualification, ...] |
     if figures is not None:
         if not isinstance(figures, dict):
             return None
-        tagged = _FIGURE.findall(text)
+        tagged = (_FIGURE if required else _SOURCE_FIGURE).findall(text)
+        if any("\n" in value for _, value in tagged):
+            # PDF line wraps can split a date or a duration. Only accept a
+            # multiline tag if the original tokenizer produces exactly that tag.
+            original = _SOURCE_FIGURE.sub(r"\2", text)
+            if tag(str(hit.get("chunk_id")), original).text != text:
+                return None
         if (
             len(tagged) != len(figures)
             or {f"{hit.get('chunk_id')}.n{number}": value for number, value in tagged}
@@ -102,6 +109,23 @@ def collect_knowledge(
     payload: dict[str, Any], locale: str
 ) -> tuple[dict[str, Any], TurnFacts]:
     """Give the model, log and hydration the same verified hits in retrieval order."""
+    checked, gathered = _collect(payload, locale)
+    hits = checked.get("hits")
+    if not isinstance(hits, list):
+        return checked, gathered
+    # Two individually valid records can disagree when a tool call is replayed.
+    # Neither source can own the shared fact keys. Rebuild only on conflict.
+    seen: dict[str, dict[str, Any]] = {}
+    disputed = {
+        hit["chunk_id"] for hit in hits if seen.setdefault(hit["chunk_id"], hit) != hit
+    }
+    if not disputed:
+        return checked, gathered
+    safe = [hit for hit in hits if hit["chunk_id"] not in disputed]
+    return _collect({**payload, "hits": safe}, locale)
+
+
+def _collect(payload: dict[str, Any], locale: str) -> tuple[dict[str, Any], TurnFacts]:
     gathered = TurnFacts()
     hits = payload.get("hits")
     if not isinstance(hits, list):

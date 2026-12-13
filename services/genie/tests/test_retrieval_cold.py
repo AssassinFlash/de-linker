@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sqlite3
+from contextlib import closing
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -46,6 +48,32 @@ def test_load_prepares_table_context_once_without_freezing_permissions(
         assert len(calls) == 1
     finally:
         index.close()
+
+
+def test_interrupted_refresh_never_reuses_incomplete_table_evidence(
+    tmp_path: Path,
+) -> None:
+    snapshot = Snapshot.read(manifest())
+    with closing(compiled_index(tmp_path, ESA, chunks(ESA))) as index:
+        before = index.permissions(snapshot, [6321])
+        assert before
+        with closing(sqlite3.connect(index.path)) as writer, writer:
+            writer.execute("INSERT INTO meta VALUES ('test_refresh','1')")
+
+        def interrupt(
+            _action: int, table: str | None, column: str | None, *_: Any
+        ) -> int:
+            if table == "chunks" and column == "kind":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        index._db.set_authorizer(interrupt)
+        for _ in range(2):
+            with pytest.raises(sqlite3.DatabaseError):
+                index.permissions(snapshot, [6321])
+        index._db.set_authorizer(None)
+        assert not index._db.in_transaction
+        assert index.permissions(snapshot, [6321]) == before
 
 
 def test_shared_catalogue_scan_preserves_unicode_and_live_model_boundaries() -> None:

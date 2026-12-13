@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from copy import deepcopy
+from threading import Lock
 from typing import TYPE_CHECKING, Any
 
 from linker_genie.citation_permit import CitationSources, Permit
@@ -44,11 +46,29 @@ class IndexedEvidence:
         self._db = db
         self._identity = identity
         self._table_anchors_required = require_table_anchor
-        self._load()
+        self._lock = Lock()
+        self._data_version: int | None = None
+        with self._read():
+            pass
+
+    @contextmanager
+    def _read(self) -> Iterator[None]:
+        # The connection is shared. Publish a version only after loading every
+        # source constraint, and authorize against that same read snapshot.
+        with self._lock:
+            self._db.execute("SAVEPOINT evidence")
+            try:
+                version = self._db.execute("PRAGMA data_version").fetchone()[0]
+                if version != self._data_version:
+                    self._data_version = None
+                    self._load()
+                    self._data_version = version
+                yield
+            finally:
+                self._db.execute("RELEASE evidence")
 
     def _load(self) -> None:
         db = self._db
-        self._data_version = db.execute("PRAGMA data_version").fetchone()
         self._proof_products: dict[int, dict[str, Any]] = {}
         self._model_proofs: dict[str, bool] = {}
         self._table_headers: dict[str, str | None] = {}
@@ -90,10 +110,12 @@ class IndexedEvidence:
         """Use the same canonical product IDs for permission and document selection."""
         if not self._identity or self._identity != snapshot.model_identity_revision:
             return [], {}
-        # An in-place edit of any supporting row invalidates both the original
-        # physical anchors and the product-dependent projection checks.
-        if self._db.execute("PRAGMA data_version").fetchone() != self._data_version:
-            self._load()
+        with self._read():
+            return self._authorized(snapshot, requested, lang)
+
+    def _authorized(
+        self, snapshot: Snapshot, requested: Sequence[int] | None, lang: str
+    ) -> tuple[list[int] | None, dict[int, Permit]]:
         allowed = {
             pid
             for pid, revision in self._products.items()

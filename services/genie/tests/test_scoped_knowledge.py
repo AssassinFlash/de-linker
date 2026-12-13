@@ -156,6 +156,54 @@ def test_ordinary_hit_cannot_replace_a_different_products_figure(
     assert [h["chunk_id"] for h in model_view(cleaned)["hits"]] == ["sheet-1"]
 
 
+@pytest.mark.parametrize(
+    "text", ["Valid for one\nmonth", "produced on/after 1 st January\n2026"]
+)
+def test_original_multiline_figures_survive_without_allowing_invented_tags(
+    text: str,
+) -> None:
+    from linker_genie.figures import tag
+    from linker_genie.knowledge_facts import knowledge_qualifications
+
+    original = tag("sheet", text)
+    assert original.figures
+    hit = {"chunk_id": "sheet", "text": original.text, "figures": original.figures}
+    assert knowledge_qualifications(hit) == ()
+    assert knowledge_qualifications({**hit, "qualification_required": True}) is None
+    assert (
+        knowledge_qualifications(
+            {
+                "chunk_id": "sheet",
+                "text": "[n1=20 kW\n30 kW]",
+                "figures": {"sheet.n1": "20 kW\n30 kW"},
+            }
+        )
+        is None
+    )
+
+
+def test_conflicting_replays_discard_both_claims_and_keep_unrelated_evidence() -> None:
+    from linker_genie.knowledge_facts import collect_knowledge
+
+    def hit(key: str, pid: int, kw: int) -> dict[str, Any]:
+        return dict(
+            chunk_id=key,
+            product_ids=[pid],
+            text=f"[n1={kw} kW]",
+            figures={key + ".n1": f"{kw} kW"},
+            page=2,
+            doc_url=f"https://site.test/{pid}.pdf",
+        )
+
+    a, b, c = hit("one", 1, 20), hit("one", 2, 30), hit("two", 3, 40)
+    for rows in ([a, b, c], [b, c, a]):
+        output, facts = collect_knowledge({"hits": rows}, "en")
+        assert output["hits"] == [c]
+        assert facts.chunk_ids == {"two"}
+        assert "one" not in facts.documents and "one.n1" not in facts.facts
+        assert facts.facts["two.n1"].value == "40 kW"
+
+
 def test_model_view_and_turn_facts_reject_the_same_incomplete_certificate() -> None:
     from test_hs3_evidence import conditional_hit
 
