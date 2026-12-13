@@ -129,7 +129,9 @@ _HEADING_TOKEN = re.compile(r"[^\W_]+(?:[./-][^\W_]+)*")
 def _model_heading(line: str, residual: str) -> bool:
     """Distinguish an annotated list of identifiers from an accessory sentence."""
     if MODEL_FIELD.search(line) or re.search(
-        r"\b(?:technical data|technische daten)\b", line, re.I
+        r"\b(?:technical data|technische daten|specifications?|spezifikationen|gilt nur für|on[ -]grid|off[ -]grid)\b",
+        line,
+        re.I,
     ):
         return True
     # Punctuation, superscripts and bracketed notes can decorate a header.
@@ -160,6 +162,7 @@ def page_declarations_match(
     """
     own = model.casefold()
     subject = model_pattern(own)
+    shape = re.sub(r"\d+", "#", own)
     headings: set[str] = set()
     for text in texts:
         for line in text.splitlines():
@@ -167,7 +170,15 @@ def page_declarations_match(
             normalized = normalize("NFKC", line)
             residual = subject.sub(" ", normalized)
             labels = [s for s in codes(residual) if not ENGINEERING.fullmatch(s)]
-            if not labels or not _model_heading(normalized, residual):
+            # A different variant of this exact family cannot be ignored just
+            # because the manufacturer surrounded it with localized prose.
+            sibling = bool(
+                "-" in own
+                and any(
+                    re.sub(r"\d+", "#", code.casefold()) == shape for code in labels
+                )
+            )
+            if not labels or not (sibling or _model_heading(normalized, residual)):
                 continue
             # The shared-column review requires the original unadorned
             # sibling heading. A list or a qualified note is not equivalent.

@@ -12,7 +12,6 @@ from linker_genie.rendering.output_voltage import checked_line
 from linker_genie.rendering.seal import _seal_sources
 from linker_genie.routing.contract import Route
 from linker_genie.schema import TextBlock, TurnOutput
-from linker_genie.source_models import model_pattern
 
 _PAGE = re.compile(
     r"\[(?:p\.|page|s\.|seite)\s*([1-9]\d*)\]\(([^)\s]+)\)[.!]?\s*$", re.I
@@ -21,11 +20,12 @@ _PAGE = re.compile(
 
 def selected_model(desk: Desk) -> int | None:
     """The model requested by the customer, independently of the tool's choice."""
+    vocabulary = desk.vocabulary.get(desk.permission)
     named = {
-        pid
-        for pid, product in desk.permission.products.items()
-        if product.get("model")
-        and model_pattern(product["model"]).search(desk.question)
+        desk.permission.canonical(pid)
+        for match in vocabulary.match(desk.question)
+        if match.kind == "model"
+        for pid in match.product_ids
     }
     if len(named) == 1:
         return named.pop()

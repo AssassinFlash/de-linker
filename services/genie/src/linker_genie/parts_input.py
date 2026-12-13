@@ -44,7 +44,7 @@ _LEAD_QTY = re.compile(
 )
 _LEAD_NUMBER_QTY = re.compile(r"^(?P<qty>\d{1,6})\s+(?=[A-Za-zÄÖÜäöü])", re.IGNORECASE)
 _TRAIL_QTY = re.compile(
-    rf"\s*(?:(?:x|×|\*)\s*(?P<qty1>\d{{1,6}})|(?P<qty2>\d{{1,6}})\s*{_QTY_UNIT}|"
+    rf"\s*(?:(?:x|×|\*)\s*(?P<qty1>\d{{1,6}})|(?<![\d.,−-])(?P<qty2>\d{{1,6}})\s*{_QTY_UNIT}|"
     # " - 2" with spaces around the dash: a model code ends in "-20" without
     # spaces ("GW7K-HCA-20") and is never a quantity.
     r"\s+[-–—]\s+(?P<qty3>\d{1,6}))\s*$",
@@ -134,14 +134,15 @@ def _cells(line: str) -> list[str]:
 
 
 def _quantity(value: str) -> int | None:
-    """The count a cell or a fragment states, None when it states none."""
+    """Return a whole count, None when absent, zero for a count needing correction."""
     value = value.strip()
     if not value:
         return None
     if re.search(
         r"(?:^|\s)(?:[x×*]|qty|quantity|menge|anzahl)\s*[:.]?\s*(?:[-−]\s*\d|\d+[.,]\d+|\d{7,})"
-        r"|^(?:[-−]\d+|\d+[.,]\d+)(?:\s*(?:[x×*]|pcs|Stück)\b|$)",
-        value,
+        rf"|(?:^|\s)(?:[-−]\s*\d+(?:[.,]\d+)?|\d+[.,]\d+|\d{{7,}})\s*{_QTY_UNIT}(?!\w)"
+        r"|^(?:[-−]\d+|\d+[.,]\d+)$",
+        value.removeprefix("- "),
         re.I,
     ):
         return 0

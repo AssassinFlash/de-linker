@@ -170,6 +170,8 @@ def test_unbound_voltage_never_streams_or_reaches_a_saved_message(
         "wrong_selection",
         "unresolved",
         "conflicting_models",
+        "spaces",
+        "compact",
     ],
 )
 def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
@@ -191,6 +193,10 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
         question += " How about the GW10K-EHA-G20?"
     if problem == "unresolved":
         question = CASES["A4-EN"]["message"]
+    if problem in ("spaces", "compact"):
+        question = question.replace(
+            "GW5K-ETA-G20", "GW5K ETA G20" if problem == "spaces" else "GW5KETAG20"
+        )
     digits = {
         f"{chunk}.n{number}": value
         for number, value in enumerate(("220", "380", "230", "400"), 38)
@@ -254,7 +260,7 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
     )
     text, _ = exchange(wp, "A4-EN", question)
     assert "10 / 30" not in text
-    if problem:
+    if problem not in ("", "spaces", "compact"):
         assert "verify" in text and "220/380" not in text
     else:
         assert "Backup" in text and all(x in text for x in sample["certificate"])
@@ -269,6 +275,10 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
         "Rated output voltages: 10 / 30 V and 11 / 30 V.",
         "Rated output voltage: 10 / 30 V.",
         "Rated output voltage:\n\n10 / 30 V.",
+        "Rated output voltages:\n- 10 / 30 V\n- 11 / 30 V.",
+        "Nennausgangsspannungen im Ersatzstrombetrieb:\n- 10 / 30 V\n- 11 / 30 V.",
+        "Rated output voltages: 10 / 30 V. 11 / 30 V.",
+        "Rated output voltages:\n- 10 / 30 V\n- 11 / 30 V\n- 11 / 30 V.",
     ],
 )
 def test_no_split_field_can_bypass_the_authority_check(
@@ -307,12 +317,52 @@ def test_a_heading_is_not_a_missing_part_and_unknown_last_item_blocks_the_draft(
         assert all("draft_action_payload" in row for row in result["items"])
 
 
-@pytest.mark.parametrize("count", ["0", "-1", "0.5"])
+@pytest.mark.parametrize(
+    "count",
+    [
+        "x 0",
+        "x -1",
+        "x 0.5",
+        "0.5 pcs",
+        "0,5 Stück",
+        "-1 pcs",
+        "-1 Stück",
+        "0.5 pieces",
+        "-2 units",
+    ],
+)
 def test_invalid_quantities_cannot_be_replaced_by_a_single_unit(
     wp: WP, catalogue: list[dict[str, str]], count: str
 ) -> None:
-    text, outputs = exchange(wp, "C1-EN", f"GW3K-EHA-G20 x {count}\nGW5K-ETA-G20 x 3")
-    assert not outputs[0]["items"] and "quantity" in text
+    text, outputs = exchange(wp, "C1-EN", f"GW3K-EHA-G20 {count}\nGW5K-ETA-G20 x 3")
+    assert not outputs[0]["items"]
+    assert ("Stückzahl" if "Stück" in count else "quantity") in text
+
+
+@pytest.mark.parametrize("suffix", ["2 pcs", "2 Stück"])
+def test_complete_whole_number_count_can_be_added(
+    wp: WP, catalogue: list[dict[str, str]], suffix: str
+) -> None:
+    _, outputs = exchange(wp, "C1-EN", f"GW3K-EHA-G20 {suffix}\nGW5K-ETA-G20 x 3")
+    assert [row["draft_action_payload"]["quantity"] for row in outputs[0]["items"]] == [
+        2,
+        3,
+    ]
+
+
+@pytest.mark.parametrize("separator", [", ", " ", " — "])
+def test_unknown_final_model_with_a_question_never_disappears(
+    wp: WP, catalogue: list[dict[str, str]], separator: str
+) -> None:
+    _, outputs = exchange(
+        wp,
+        "C1-EN",
+        "GW3K-EHA-G20 x 2\nGW5K-ETA-G20 x 4\n3. XYZ-99-X x 3"
+        + separator
+        + "is this a three-phase inverter?",
+    )
+    assert outputs[0]["unmatched"] and "XYZ-99-X" in outputs[0]["unmatched"][0]
+    assert not any("draft_action_payload" in row for row in outputs[0]["items"])
 
 
 def test_comparing_models_on_separate_lines_does_not_create_a_list(

@@ -246,7 +246,7 @@ def _pasted(text: str, since: int, vocabulary: Vocabulary) -> Source:
     question = len(lines) > 1 and asks_phase(lines[-1])
     if question:
         tail = lines.pop()
-        split = re.split(r"\s+[—–-]\s+|[;:，]\s*", tail, maxsplit=1)
+        split = re.split(r"\s+[—–-]\s+|[;:，]\s*|,\s+", tail, maxsplit=1)
         if (
             len(split) == 2
             and asks_phase(split[1])
@@ -257,7 +257,15 @@ def _pasted(text: str, since: int, vocabulary: Vocabulary) -> Source:
             )
         ):
             lines.append(split[0])
-        elif _quantity(tail) is not None or _model_ids(tail, vocabulary):
+        elif (
+            _quantity(tail) is not None
+            or _model_ids(tail, vocabulary)
+            or re.search(
+                r"\b(?:[A-Za-z0-9]+-){2,}[A-Za-z0-9]+|\b(?:[x×]\s*\d+|\d+\s*[x×])\b",
+                tail,
+                re.I,
+            )
+        ):
             # Preserve the line for confirmation when the boundary is unclear.
             lines.append(tail)
     if (

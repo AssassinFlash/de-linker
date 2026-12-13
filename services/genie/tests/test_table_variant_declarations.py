@@ -43,6 +43,10 @@ def local_declaration(original: Chunk, text: str) -> Chunk:
         f"Nur für {RIGHT}",
         "Modell: H2-25K-T4",
         "Type designation: ZX3300",
+        f"Specifications for {RIGHT}",
+        f"Technische Spezifikationen {RIGHT}",
+        f"{RIGHT} — Off-grid",
+        f"Gilt nur für {RIGHT}",
     ],
 )
 def test_a_new_model_on_the_page_overrides_the_cover_even_if_unpublished(
@@ -103,7 +107,17 @@ def test_a_product_name_containing_a_space_is_one_declaration() -> None:
 
 
 @pytest.mark.parametrize(
-    "label", [RIGHT, f"{RIGHT}:", f"{RIGHT}*1", f"{RIGHT} / H2-36K-T3"]
+    "label",
+    [
+        RIGHT,
+        f"{RIGHT}:",
+        f"{RIGHT}*1",
+        f"{RIGHT} / H2-36K-T3",
+        f"Specifications for {RIGHT}",
+        f"Technische Spezifikationen {RIGHT}",
+        f"{RIGHT} — Off-grid",
+        f"Gilt nur für {RIGHT}",
+    ],
 )
 def test_stale_proof_cannot_hide_a_local_model_from_authorization_or_search(
     tmp_path: Path,

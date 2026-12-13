@@ -18,6 +18,7 @@ from linker_genie.chat_voltage import verify_voltage
 from linker_genie.log import TurnLog
 from linker_genie.rendering.output_voltage import (
     has_voltage_pair,
+    numeric_continuation,
     unfinished_voltage_field,
 )
 
@@ -195,6 +196,7 @@ async def checked_stream(
     """Check each sentence before release, including claims split across deltas."""
     pending = ""
     emitted = False
+    voltage = False
     async for event in source:
         if isinstance(event, ui.ToolOutputAvailableChunk):
             with desk.clock.phase("authorize"):
@@ -223,6 +225,12 @@ async def checked_stream(
             else:
                 sections = [pending]
             for section in sections:
+                if voltage and numeric_continuation(section):
+                    continue
+                if section.strip():
+                    voltage = has_voltage_pair(section) or unfinished_voltage_field(
+                        section
+                    )
                 urls = [
                     match[1] or match[0].rstrip(".,")
                     for match in _LINKS.finditer(section)
@@ -241,7 +249,9 @@ async def checked_stream(
                         await asyncio.to_thread(
                             desk.authority.validate, desk.permission
                         )
-                    section = verify_voltage(section, desk, transcript.parts)
+                    section = await asyncio.to_thread(
+                        verify_voltage, section, desk, transcript.parts
+                    )
                 emitted = True
                 yield ui.TextDeltaChunk(id=event.id, delta=section)
             if isinstance(event, ui.TextDeltaChunk):
