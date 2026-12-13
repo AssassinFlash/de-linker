@@ -577,10 +577,11 @@ class Desk:
                     f"Ich konnte die gewünschte Datei ({files}) nicht bestätigen. Bitte fragen Sie unser Team nach der passenden Ausgabe.",
                 )
             if self.file_request.kinds == ("certificate",) and not hits:
-                model = self.file_request.model
+                # The request names a specific standard, but the catalogue
+                # has no verified document supporting a numerical claim.
                 summary = self.wording(
-                    f"I couldn’t verify a UN 38.3 test report for {model} in our available documents. Please ask our team for this model’s report.",
-                    f"Für {model} konnte ich in unseren Unterlagen keinen UN 38.3-Prüfbericht bestätigen. Bitte fragen Sie unser Team nach dem Bericht für dieses Modell.",
+                    "I couldn’t verify the requested transport test report for this model. Please ask our engineering team for the exact report.",
+                    "Für dieses Modell konnte ich den angefragten UN-Prüfbericht nicht bestätigen. Bitte fragen Sie unser Technikteam nach dem passenden Bericht.",
                 )
         if self.condition_request:
             answer = self.condition_request.answer(hits, self.permission, self.lang)
