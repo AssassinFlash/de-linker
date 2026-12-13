@@ -23,17 +23,39 @@ final class SelectionFactSet {
 	public const UNKNOWN = 'unknown';
 
 	/**
+	 * Product categories that are device classes (docs/specs/7-selection-facts.md).
+	 * A product in another category takes its nearest listed ancestor: on the
+	 * live site (2026-10-09) meters-current-transformers and backup-power are
+	 * children of accessories.
+	 */
+	public const DEVICE_CLASSES = array(
+		'inverters',
+		'home-storage',
+		'battery-systems',
+		'all-in-one-systems',
+		'ems-monitoring',
+		'ev-chargers',
+		'accessories',
+	);
+
+	/**
+	 * Slugs of the pa_application terms that are applications. The third live
+	 * term, commercial-industrial, has no product (2026-10-09).
+	 */
+	public const APPLICATIONS = array( 'home', 'commercial' );
+
+	/**
 	 * Sets the facts. SelectionFacts::for_product() is the one place that builds them.
 	 *
-	 * @param value-of<SelectionFacts::DEVICE_CLASSES>|'unknown' $device_class    Product category slug or unknown.
-	 * @param 'home'|'commercial'|'unknown'                      $application     Attribute pa_application.
-	 * @param 1|3|'unknown'                                      $phase           Number of grid phases.
-	 * @param float|'unknown'                                    $ac_power_kw     Rated AC (active) power in kW.
-	 * @param float|'unknown'                                    $pv_input_kw     Maximum PV input power in kW.
-	 * @param float|'unknown'                                    $usable_kwh      Usable energy in kWh.
-	 * @param float|'unknown'                                    $nominal_kwh     Nominal energy in kWh.
-	 * @param array{min: float, max: float}|null                 $kwh_range       Energy range the figures state; never folded into a scalar.
-	 * @param float|null                                         $ac_apparent_kva Rated AC power the figures state in kVA instead of kW.
+	 * @param value-of<self::DEVICE_CLASSES>|'unknown' $device_class    Product category slug or unknown.
+	 * @param 'home'|'commercial'|'unknown'            $application     Attribute pa_application.
+	 * @param 1|3|'unknown'                            $phase           Number of grid phases.
+	 * @param float|'unknown'                          $ac_power_kw     Rated AC (active) power in kW.
+	 * @param float|'unknown'                          $pv_input_kw     Maximum PV input power in kW.
+	 * @param float|'unknown'                          $usable_kwh      Usable energy in kWh.
+	 * @param float|'unknown'                          $nominal_kwh     Nominal energy in kWh.
+	 * @param array{min: float, max: float}|null       $kwh_range       Energy range the figures state; never folded into a scalar.
+	 * @param float|null                               $ac_apparent_kva Rated AC power the figures state in kVA instead of kW.
 	 */
 	public function __construct(
 		public readonly string $device_class,
@@ -51,7 +73,7 @@ final class SelectionFactSet {
 	 * The facts as the REST route returns them: the seven facts, then
 	 * `kwh_range` and `ac_apparent_kva` only when the figures state them.
 	 *
-	 * @return array{device_class: value-of<SelectionFacts::DEVICE_CLASSES>|'unknown', application: 'home'|'commercial'|'unknown', phase: 1|3|'unknown', ac_power_kw: float|'unknown', pv_input_kw: float|'unknown', usable_kwh: float|'unknown', nominal_kwh: float|'unknown', kwh_range?: array{min: float, max: float}, ac_apparent_kva?: float}
+	 * @return array{device_class: value-of<self::DEVICE_CLASSES>|'unknown', application: 'home'|'commercial'|'unknown', phase: 1|3|'unknown', ac_power_kw: float|'unknown', pv_input_kw: float|'unknown', usable_kwh: float|'unknown', nominal_kwh: float|'unknown', kwh_range?: array{min: float, max: float}, ac_apparent_kva?: float}
 	 */
 	public function to_array(): array {
 		$facts = array(
@@ -85,12 +107,12 @@ final class SelectionFactSet {
 				'device_class'    => array(
 					'description' => __( 'Product category the product is selected in.', 'linker-commerce' ),
 					'type'        => 'string',
-					'enum'        => array( ...SelectionFacts::DEVICE_CLASSES, self::UNKNOWN ),
+					'enum'        => array( ...self::DEVICE_CLASSES, self::UNKNOWN ),
 				),
 				'application'     => array(
 					'description' => __( 'Application (attribute pa_application).', 'linker-commerce' ),
 					'type'        => 'string',
-					'enum'        => array( ...SelectionFacts::APPLICATIONS, self::UNKNOWN ),
+					'enum'        => array( ...self::APPLICATIONS, self::UNKNOWN ),
 				),
 				'phase'           => array(
 					'description' => __( 'Number of grid phases.', 'linker-commerce' ),

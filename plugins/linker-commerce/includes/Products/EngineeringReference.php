@@ -9,13 +9,14 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Products;
 
+use Linker\Commerce\Products\Publication\NativeProducts;
 use WC_Product;
 
 /** Native product fields distinguish a reference input from current supply. */
 final class EngineeringReference {
-	public const ROLE_META_KEY = '_linker_engineering_role';
-	public const ID_META_KEY   = '_linker_engineering_id';
-	public const CABLE         = 'reference_cable';
+	public const ROLE_META_KEY = NativeProducts::ROLE_META_KEY;
+	public const ID_META_KEY   = NativeProducts::ID_META_KEY;
+	public const CABLE         = NativeProducts::CABLE;
 	public const ROLES         = array( self::CABLE );
 
 	/**
@@ -24,8 +25,7 @@ final class EngineeringReference {
 	 * @param int $id Locale or source product ID.
 	 */
 	public static function role( int $id ): string {
-		$role = get_post_meta( Publication::canonical_id( $id ), self::ROLE_META_KEY, true );
-		return is_string( $role ) ? $role : '';
+		return NativeProducts::role( $id );
 	}
 
 	/**

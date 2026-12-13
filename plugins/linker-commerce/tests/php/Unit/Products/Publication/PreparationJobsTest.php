@@ -58,7 +58,7 @@ final class PreparationJobsTest extends TestCase {
 				}
 				return true;
 			}
-		);
+		)->byDefault();
 	}
 
 	/** Keep queue and upload fixture effects local to this case. */
@@ -82,6 +82,25 @@ final class PreparationJobsTest extends TestCase {
 		$this->assertSame( 'pending', $this->state['engineering']['status'] );
 		$this->assertSame( 'preparing', $this->state['knowledge']['status'] );
 		$this->assertSame( 1, $result['job']['activation_epoch'] );
+	}
+
+	/** No preparation may start from a lease the worker cannot later prove. */
+	public function test_unstored_lease_is_not_granted(): void {
+		WP_Mock::userFunction( 'delete_option' )->with( 'linker_publication_pending' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_generate_password' )->andReturn( 'fixture-token' );
+		WP_Mock::userFunction( 'update_option' )->with( PreparationJobs::OPTION, Mockery::type( 'array' ), false )->andReturnUsing(
+			function ( string $key, array $value ): bool {
+				if ( 'preparing' === ( $value['knowledge']['status'] ?? '' ) ) {
+					return false;
+				}
+				$this->state = $value;
+				return true;
+			}
+		);
+		$result = ( new PreparationJobs() )->claim( 'knowledge', 'mac', 600, str_repeat( 'a', 64 ) );
+		self::assertSame( 'pending', $this->state['knowledge']['status'] );
+		self::assertInstanceOf( \WP_Error::class, $result );
+		self::assertSame( 'publication_write_failed', $result->get_error_code() );
 	}
 
 	/** Missing/false/non-boolean coverage cannot acknowledge a complete index. */

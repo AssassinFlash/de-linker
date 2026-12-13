@@ -9,12 +9,11 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Products\Publication;
 
-use Linker\Commerce\Products\Publication;
-
 /** Canonical product IDs are the maintenance identity; model patterns are derived. */
 final class CompatibilityClaims {
 
-	public const META_KEY = '_linker_compatibility_claims';
+	public const META_KEY           = '_linker_compatibility_claims';
+	public const MIGRATION_META_KEY = '_linker_compatibility_migration';
 
 	/**
 	 * Project this same authority assembly without recursively reading a manifest.
@@ -107,13 +106,13 @@ final class CompatibilityClaims {
 		foreach ( $rows as $kind => $entries ) {
 			foreach ( $entries as $entry ) {
 				if ( 'not_released' === ( $entry['row']['verdict'] ?? null ) || ( ! isset( $blocked[ $entry['scope'] ] ) && ! isset( $blocked[ $entry['owner'] . ':*' ] ) ) ) {
-					$result[ $kind ][ Publication::revision( $entry['row'] ) ] = $entry['row'];
+					$result[ $kind ][ ContentRevision::revision( $entry['row'] ) ] = $entry['row'];
 				}
 			}
 			ksort( $result[ $kind ] );
 			$result[ $kind ] = array_values( $result[ $kind ] );
 		}
-		$result['version'] = Publication::revision( $result );
+		$result['version'] = ContentRevision::revision( $result );
 		return $result;
 	}
 

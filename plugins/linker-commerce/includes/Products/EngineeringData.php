@@ -23,7 +23,7 @@ final class EngineeringData {
 	/**
 	 * Product meta that holds the document list: url, title, type, lang.
 	 */
-	public const DOCUMENTS_META_KEY = '_linker_documents';
+	public const DOCUMENTS_META_KEY = Publication\DocumentRelations::DOCUMENTS_META_KEY;
 
 	/**
 	 * The decoded data file, cached per request.

@@ -15,8 +15,8 @@ use WP_Error;
 
 /** A bounded current job and last loaded receipt per consumer. */
 final class PreparationJobs {
-	public const OPTION                = 'linker_publication_jobs';
-	public const CONSUMERS             = array( 'knowledge', 'engineering' );
+	public const OPTION                = LoadedProducts::OPTION;
+	public const CONSUMERS             = LoadedProducts::CONSUMERS;
 	public const ACK_RECOVERY_PROTOCOL = 'native-knowledge-ack-recovery-v1';
 
 	/**
@@ -28,15 +28,22 @@ final class PreparationJobs {
 	 * @return array{knowledge:bool,engineering:bool}
 	 */
 	public static function readiness( int $id, string $revision, string $model_identity_revision = '' ): array {
-		$state  = get_option( self::OPTION, array() );
-		$result = array();
-		foreach ( self::CONSUMERS as $consumer ) {
-			$result[ $consumer ] = is_array( $state ) && ( $state[ $consumer ]['loaded_products'][ $id ] ?? '' ) === $revision;
-			if ( 'knowledge' === $consumer ) {
-				$result[ $consumer ] = $result[ $consumer ] && '' !== $model_identity_revision && ( $state[ $consumer ]['loaded_model_identity_revision'] ?? '' ) === $model_identity_revision;
-			}
-		}
-		return $result;
+		return ( new LoadedProducts() )->readiness( $id, $revision, $model_identity_revision );
+	}
+
+	/**
+	 * WordPress also returns false for an unchanged option. Confirm the exact
+	 * stored state before allowing any new lease, receipt or recovery to escape.
+	 *
+	 * @param array<string,mixed> $state Both consumers under the publication lock.
+	 */
+	private static function save( array $state ): bool {
+		return update_option( self::OPTION, $state, false ) || get_option( self::OPTION, array() ) === $state;
+	}
+
+	/** A rejected transition remains retryable and cannot grant readiness. */
+	private static function write_failure(): WP_Error {
+		return new WP_Error( 'publication_write_failed', 'The preparation state could not be confirmed in Woo.', array( 'status' => 503 ) );
 	}
 
 	/** Hooks register a durable reconciliation, never heavy parsing during save. */
@@ -49,12 +56,19 @@ final class PreparationJobs {
 		}
 	}
 
-	/** Current reads remain authoritative if an event or process was lost. */
+	/**
+	 * Current reads remain authoritative if an event or process was lost.
+	 *
+	 * @throws \RuntimeException If reconciliation could not save its jobs.
+	 */
 	public function reconcile(): void {
 		Lock::run(
 			'publication-jobs',
 			static function (): void {
-				self::reconciled_state( Publication::manifest() );
+				$state = self::reconciled_state( Publication::manifest() );
+				if ( $state instanceof WP_Error ) {
+					throw new \RuntimeException( 'Could not persist the current publication jobs.' );
+				}
 			}
 		);
 	}
@@ -63,17 +77,19 @@ final class PreparationJobs {
 	 * Reconcile every consumer against the caller's fresh, locked authority read.
 	 *
 	 * @param array<string,mixed> $manifest Current Woo source, never a cached receipt.
-	 * @return array<string,mixed>
+	 * @return array<string,mixed>|WP_Error
 	 */
-	private static function reconciled_state( array $manifest ): array {
-		$state = get_option( self::OPTION, array() );
-		$state = is_array( $state ) ? $state : array();
+	private static function reconciled_state( array $manifest ): array|WP_Error {
+		$previous = get_option( self::OPTION, array() );
+		$state    = is_array( $previous ) ? $previous : array();
 		foreach ( self::CONSUMERS as $consumer ) {
 			if ( ( $state[ $consumer ]['source_revision'] ?? '' ) !== $manifest['source_revision'] || ( 'knowledge' === $consumer && ( $state[ $consumer ]['model_identity_revision'] ?? '' ) !== $manifest['model_identity_revision'] ) ) {
 				$state[ $consumer ] = self::pending( $consumer, $manifest['source_revision'], $state[ $consumer ] ?? array(), (string) ( $state[ $consumer ]['recipe_revision'] ?? '' ), $manifest['model_identity_revision'] );
 			}
 		}
-		update_option( self::OPTION, $state, false );
+		if ( $previous !== $state && ! self::save( $state ) ) {
+			return self::write_failure();
+		}
 		delete_option( 'linker_publication_pending' );
 		return $state;
 	}
@@ -104,7 +120,11 @@ final class PreparationJobs {
 			static function () use ( $consumer, $worker_id, $lease_seconds, $recipe_revision, $loaded_receipt, $ack_recovery_protocol, &$result ): void {
 				$manifest = Publication::manifest();
 				$state    = self::reconciled_state( $manifest );
-				$job      = $state[ $consumer ] ?? array();
+				if ( $state instanceof WP_Error ) {
+					$result = $state;
+					return;
+				}
+				$job = $state[ $consumer ] ?? array();
 				if ( 'knowledge' === $consumer && ( $job['recipe_revision'] ?? '' ) !== $recipe_revision ) {
 					if ( '' === $recipe_revision || in_array( $recipe_revision, $job['superseded_recipes'] ?? array(), true ) ) {
 						$result = new WP_Error( 'recipe_required', 'This knowledge job requires a recipe-aware worker.', array( 'status' => 409 ) );
@@ -114,8 +134,8 @@ final class PreparationJobs {
 					// older leases. Loaded products remain a versioned serving receipt.
 					$job = self::pending( $consumer, $manifest['source_revision'], $job, $recipe_revision, $manifest['model_identity_revision'] );
 				}
-				$observed = self::valid_loaded_observation( $loaded_receipt );
-				if ( 'knowledge' === $consumer && self::ACK_RECOVERY_PROTOCOL === $ack_recovery_protocol && null !== $loaded_receipt && self::can_resume_ack( $job, $loaded_receipt, $manifest, $worker_id, $recipe_revision ) ) {
+				$observed = KnowledgeReadback::valid_loaded_observation( $loaded_receipt );
+				if ( 'knowledge' === $consumer && self::ACK_RECOVERY_PROTOCOL === $ack_recovery_protocol && null !== $loaded_receipt && KnowledgeReadback::can_resume_ack( $job, $loaded_receipt, $manifest, $worker_id, $recipe_revision ) ) {
 					// Return the original authority unchanged, never mint a new lease
 					// or convert an observation into readiness. Native ACK still decides.
 					unset( $job['loaded_products'], $job['error'], $job['worker_id'], $job['status'] );
@@ -124,11 +144,11 @@ final class PreparationJobs {
 					$result          = array( 'job' => $job );
 					return;
 				}
-				if ( 'knowledge' === $consumer && '' !== $recipe_revision && 'ready' === ( $job['status'] ?? '' ) && $observed && null !== $loaded_receipt && ! self::matches_loaded( $job, $loaded_receipt ) ) {
+				if ( 'knowledge' === $consumer && '' !== $recipe_revision && 'ready' === ( $job['status'] ?? '' ) && $observed && null !== $loaded_receipt && ! KnowledgeReadback::matches_loaded( $job, $loaded_receipt ) ) {
 					$job          = self::pending( $consumer, $manifest['source_revision'], $job, $recipe_revision, $manifest['model_identity_revision'] );
 					$job['error'] = 'The serving process differs from the acknowledged knowledge generation.';
 				}
-				if ( 'knowledge' === $consumer && $observed && null !== $loaded_receipt && self::can_restore_materialization( $job, $loaded_receipt, $manifest ) ) {
+				if ( 'knowledge' === $consumer && $observed && null !== $loaded_receipt && KnowledgeReadback::can_restore_materialization( $job, $loaded_receipt, $manifest ) ) {
 					// Restore only the last native ACK's facts and coverage. Observation
 					// never replaces loaded versions/products or rewinds the fence counter.
 					$job['status']                   = 'ready';
@@ -139,7 +159,10 @@ final class PreparationJobs {
 					$job['lease_expires_at']         = 0;
 					unset( $job['lease_token'] );
 					$state[ $consumer ] = $job;
-					update_option( self::OPTION, $state, false );
+					if ( ! self::save( $state ) ) {
+						$result = self::write_failure();
+						return;
+					}
 				}
 				if ( 'ready' === ( $job['status'] ?? '' ) || (int) ( $job['lease_expires_at'] ?? 0 ) > time() || ( $job['source_revision'] ?? '' ) !== $manifest['source_revision'] ) {
 					return;
@@ -154,7 +177,10 @@ final class PreparationJobs {
 					$job['activation_epoch'] = (int) ( $job['activation_epoch'] ?? 0 ) + 1;
 				}
 				$state[ $consumer ] = $job;
-				update_option( self::OPTION, $state, false );
+				if ( ! self::save( $state ) ) {
+					$result = self::write_failure();
+					return;
+				}
 				unset( $job['loaded_products'], $job['error'], $job['worker_id'], $job['status'] );
 				$job['manifest'] = $manifest;
 				$result          = array( 'job' => $job );
@@ -179,7 +205,7 @@ final class PreparationJobs {
 				$manifest = Publication::manifest();
 				$state    = get_option( self::OPTION, array() );
 				$job      = $state['knowledge'] ?? array();
-				if ( 'knowledge' !== ( $request['consumer'] ?? '' ) || 'preparing' !== ( $job['status'] ?? '' ) || ( $job['job_id'] ?? '' ) !== ( $request['job_id'] ?? null ) || ! is_string( $request['lease_token'] ?? null ) || ! hash_equals( $job['lease_token'] ?? '', $request['lease_token'] ) || (int) ( $job['lease_expires_at'] ?? 0 ) <= time() || ( $request['source_revision'] ?? '' ) !== $manifest['source_revision'] || ( $job['source_revision'] ?? '' ) !== $manifest['source_revision'] || '' === ( $job['recipe_revision'] ?? '' ) || ( $request['recipe_revision'] ?? '' ) !== ( $job['recipe_revision'] ?? '' ) || ! self::same_epoch( $job, $request ) || ! self::same_identity( $job, $request, $manifest['model_identity_revision'] ) ) {
+				if ( 'knowledge' !== ( $request['consumer'] ?? '' ) || 'preparing' !== ( $job['status'] ?? '' ) || ( $job['job_id'] ?? '' ) !== ( $request['job_id'] ?? null ) || ! is_string( $request['lease_token'] ?? null ) || ! hash_equals( $job['lease_token'] ?? '', $request['lease_token'] ) || (int) ( $job['lease_expires_at'] ?? 0 ) <= time() || ( $request['source_revision'] ?? '' ) !== $manifest['source_revision'] || ( $job['source_revision'] ?? '' ) !== $manifest['source_revision'] || '' === ( $job['recipe_revision'] ?? '' ) || ( $request['recipe_revision'] ?? '' ) !== ( $job['recipe_revision'] ?? '' ) || ! KnowledgeReadback::same_epoch( $job, $request ) || ! self::same_identity( $job, $request, $manifest['model_identity_revision'] ) ) {
 					return;
 				}
 				$result = array(
@@ -211,7 +237,7 @@ final class PreparationJobs {
 			static function () use ( $request, $identity, &$result ): void {
 				$state = get_option( self::OPTION, array() );
 				$job   = is_array( $state ) ? ( $state['knowledge'] ?? array() ) : array();
-				if ( 'knowledge' !== ( $request['consumer'] ?? '' ) || 'preparing' !== ( $job['status'] ?? '' ) || ( $job['job_id'] ?? null ) !== ( $request['job_id'] ?? null ) || ! is_string( $request['lease_token'] ?? null ) || ! hash_equals( $job['lease_token'] ?? '', $request['lease_token'] ) || (int) ( $job['lease_expires_at'] ?? 0 ) <= time() || ( $job['source_revision'] ?? '' ) !== ( $request['source_revision'] ?? null ) || '' === ( $job['recipe_revision'] ?? '' ) || ( $job['recipe_revision'] ?? '' ) !== ( $request['recipe_revision'] ?? null ) || ! self::same_epoch( $job, $request ) ) {
+				if ( 'knowledge' !== ( $request['consumer'] ?? '' ) || 'preparing' !== ( $job['status'] ?? '' ) || ( $job['job_id'] ?? null ) !== ( $request['job_id'] ?? null ) || ! is_string( $request['lease_token'] ?? null ) || ! hash_equals( $job['lease_token'] ?? '', $request['lease_token'] ) || (int) ( $job['lease_expires_at'] ?? 0 ) <= time() || ( $job['source_revision'] ?? '' ) !== ( $request['source_revision'] ?? null ) || '' === ( $job['recipe_revision'] ?? '' ) || ( $job['recipe_revision'] ?? '' ) !== ( $request['recipe_revision'] ?? null ) || ! KnowledgeReadback::same_epoch( $job, $request ) ) {
 					return;
 				}
 				if ( ! self::same_identity( $job, $request, $identity ) ) {
@@ -267,7 +293,7 @@ final class PreparationJobs {
 				$manifest = Publication::manifest();
 				$state    = get_option( self::OPTION, array() );
 				$job      = $state['knowledge'] ?? array();
-				if ( 'preparing' !== ( $job['status'] ?? '' ) || ( $job['job_id'] ?? null ) !== $job_id || ( $job['source_revision'] ?? null ) !== $source || $manifest['source_revision'] !== $source || ( $job['recipe_revision'] ?? null ) !== $recipe || ( $job['worker_id'] ?? null ) !== $worker_id || ! self::same_epoch( $job, array( 'activation_epoch' => $epoch ) ) ) {
+				if ( 'preparing' !== ( $job['status'] ?? '' ) || ( $job['job_id'] ?? null ) !== $job_id || ( $job['source_revision'] ?? null ) !== $source || $manifest['source_revision'] !== $source || ( $job['recipe_revision'] ?? null ) !== $recipe || ( $job['worker_id'] ?? null ) !== $worker_id || ! KnowledgeReadback::same_epoch( $job, array( 'activation_epoch' => $epoch ) ) ) {
 					return;
 				}
 				// Explicit whitelist: the lease token is never selected for output or
@@ -291,7 +317,10 @@ final class PreparationJobs {
 					$job['lease_expires_at'] = 0;
 					unset( $job['lease_token'] );
 					$state['knowledge'] = $job;
-					update_option( self::OPTION, $state, false );
+					if ( ! self::save( $state ) ) {
+						$result = self::write_failure();
+						return;
+					}
 				}
 			}
 		);
@@ -326,7 +355,10 @@ final class PreparationJobs {
 				$job                       = self::pending( 'knowledge', $manifest['source_revision'], $job, $target_recipe, $manifest['model_identity_revision'] );
 				$job['superseded_recipes'] = array_values( array_diff( $job['superseded_recipes'], array( $target_recipe ) ) );
 				$state['knowledge']        = $job;
-				update_option( self::OPTION, $state, false );
+				if ( ! self::save( $state ) ) {
+					$result = self::write_failure();
+					return;
+				}
 				$result = array(
 					'accepted'        => true,
 					'job_id'          => $job['job_id'],
@@ -354,7 +386,7 @@ final class PreparationJobs {
 				foreach ( self::CONSUMERS as $consumer ) {
 					$job    = $state[ $consumer ] ?? array();
 					$recipe = (string) ( $job['recipe_revision'] ?? '' );
-					if ( ( $job['job_id'] ?? '' ) !== ( $request['job_id'] ?? null ) || ! is_string( $request['lease_token'] ?? null ) || ! hash_equals( $job['lease_token'] ?? '', $request['lease_token'] ) || (int) ( $job['lease_expires_at'] ?? 0 ) <= time() || ( $request['source_revision'] ?? '' ) !== $manifest['source_revision'] || ( $job['source_revision'] ?? '' ) !== $manifest['source_revision'] || ( 'knowledge' === $consumer && ( ( $request['recipe_revision'] ?? '' ) !== $recipe || ! self::same_identity( $job, $request, $manifest['model_identity_revision'] ) ) ) || ( '' !== $recipe && ( ! self::same_epoch( $job, $request ) ) ) ) {
+					if ( ( $job['job_id'] ?? '' ) !== ( $request['job_id'] ?? null ) || ! is_string( $request['lease_token'] ?? null ) || ! hash_equals( $job['lease_token'] ?? '', $request['lease_token'] ) || (int) ( $job['lease_expires_at'] ?? 0 ) <= time() || ( $request['source_revision'] ?? '' ) !== $manifest['source_revision'] || ( $job['source_revision'] ?? '' ) !== $manifest['source_revision'] || ( 'knowledge' === $consumer && ( ( $request['recipe_revision'] ?? '' ) !== $recipe || ! self::same_identity( $job, $request, $manifest['model_identity_revision'] ) ) ) || ( '' !== $recipe && ( ! KnowledgeReadback::same_epoch( $job, $request ) ) ) ) {
 						continue;
 					}
 					if ( ! in_array( $request['status'] ?? '', array( 'ready', 'failed' ), true ) || ( 'ready' === $request['status'] && ( ! is_string( $request['loaded_revision'] ?? null ) || '' === $request['loaded_revision'] ) ) ) {
@@ -396,7 +428,7 @@ final class PreparationJobs {
 						}
 						if ( 'knowledge' === $consumer ) {
 							$job['loaded_model_identity_revision'] = $request['loaded_model_identity_revision'];
-							$diagnostics                           = self::unprepared_documents( $request['unprepared_documents'] ?? array(), $manifest );
+							$diagnostics                           = KnowledgeReadback::unprepared_documents( $request['unprepared_documents'] ?? array(), $manifest );
 							if ( $diagnostics instanceof WP_Error ) {
 								$result = $diagnostics;
 								return;
@@ -424,7 +456,10 @@ final class PreparationJobs {
 						}
 					}
 					$state[ $consumer ] = $job;
-					update_option( self::OPTION, $state, false );
+					if ( ! self::save( $state ) ) {
+						$result = new WP_Error( 'acknowledgement_unconfirmed', 'The preparation receipt could not be confirmed in Woo.', array( 'status' => 503 ) );
+						return;
+					}
 					$result = array(
 						'accepted' => true,
 						'complete' => 'ready' === $job['status'],
@@ -476,164 +511,5 @@ final class PreparationJobs {
 			}
 		}
 		return $job;
-	}
-
-	/**
-	 * Reconcile the actual process with the receipt, without granting any readiness.
-	 *
-	 * @param array<string,mixed> $job Last acknowledged generation.
-	 * @param array<string,mixed> $loaded Actual serving process response.
-	 */
-	private static function matches_loaded( array $job, array $loaded ): bool {
-		foreach ( array(
-			'source_revision'           => 'loaded_revision',
-			'recipe_revision'           => 'loaded_recipe_revision',
-			'expected_serving_revision' => 'expected_serving_revision',
-			'serving_revision'          => 'serving_revision',
-			'index_version'             => 'index_version',
-			'activation_epoch'          => 'loaded_activation_epoch',
-			'model_identity_revision'   => 'loaded_model_identity_revision',
-		) as $actual => $stored ) {
-			if ( ! array_key_exists( $stored, $job ) || ( $loaded[ $actual ] ?? null ) !== $job[ $stored ] ) {
-				return false;
-			}
-		}
-		$products = $loaded['products'] ?? null;
-		if ( ! is_array( $products ) || ! array_is_list( $products ) ) {
-			return false;
-		}
-		$actual = array();
-		foreach ( $products as $product ) {
-			if ( ! is_array( $product ) || ! is_int( $product['product_id'] ?? null ) || ! is_string( $product['product_revision'] ?? null ) || isset( $actual[ $product['product_id'] ] ) ) {
-				return false;
-			}
-			$actual[ $product['product_id'] ] = $product['product_revision'];
-		}
-		$expected = $job['loaded_products'] ?? array();
-		ksort( $actual );
-		ksort( $expected );
-		return $actual === $expected;
-	}
-
-	/**
-	 * A complete diagnostic response can describe a legacy generation; an unknown body cannot revoke ready.
-	 *
-	 * @param array<string,mixed>|null $loaded Actual process observation.
-	 */
-	private static function valid_loaded_observation( ?array $loaded ): bool {
-		if ( null === $loaded ) {
-			return false;
-		}
-		foreach ( array( 'source_revision', 'model_identity_revision', 'recipe_revision', 'expected_serving_revision', 'serving_revision', 'index_version' ) as $key ) {
-			if ( ! is_string( $loaded[ $key ] ?? null ) ) {
-				return false;
-			}
-		}
-		if ( '' === $loaded['serving_revision'] || 1 !== preg_match( '/^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/D', $loaded['index_version'] ) || ! is_int( $loaded['activation_epoch'] ?? null ) || $loaded['activation_epoch'] < 0 || ! is_array( $loaded['products'] ?? null ) || ! array_is_list( $loaded['products'] ) ) {
-			return false;
-		}
-		$seen = array();
-		foreach ( $loaded['products'] as $product ) {
-			if ( ! is_array( $product ) || ! is_int( $product['product_id'] ?? null ) || $product['product_id'] < 1 || ! is_string( $product['product_revision'] ?? null ) || '' === $product['product_revision'] || isset( $seen[ $product['product_id'] ] ) ) {
-				return false;
-			}
-			$seen[ $product['product_id'] ] = true;
-		}
-		return true;
-	}
-
-	/**
-	 * A still-owned live lease can acknowledge its actual activated generation.
-	 *
-	 * @param array<string,mixed> $job       Original current native lease.
-	 * @param array<string,mixed> $loaded    Fresh process readback.
-	 * @param array<string,mixed> $manifest  Current native source.
-	 * @param string              $worker_id Original worker identity.
-	 * @param string              $recipe    Current worker recipe.
-	 */
-	private static function can_resume_ack( array $job, array $loaded, array $manifest, string $worker_id, string $recipe ): bool {
-		if ( 'preparing' !== ( $job['status'] ?? '' ) || ( $job['worker_id'] ?? null ) !== $worker_id || ! is_string( $job['lease_token'] ?? null ) || '' === $job['lease_token'] || ! is_int( $job['lease_expires_at'] ?? null ) || $job['lease_expires_at'] <= time() || '' === $recipe || ( $job['recipe_revision'] ?? null ) !== $recipe || ! self::valid_loaded_observation( $loaded ) || ! self::same_epoch( $job, $loaded ) || true !== ( $loaded['materialization_complete'] ?? false ) || ! is_bool( $loaded['preparation_complete'] ?? null ) || 1 !== preg_match( '/^[a-f0-9]{64}$/D', $loaded['serving_revision'] ) || $loaded['expected_serving_revision'] !== $loaded['serving_revision'] ) {
-			return false;
-		}
-		foreach ( array( 'source_revision', 'model_identity_revision' ) as $key ) {
-			if ( ( $job[ $key ] ?? null ) !== $manifest[ $key ] || $loaded[ $key ] !== $manifest[ $key ] ) {
-				return false;
-			}
-		}
-		if ( $loaded['recipe_revision'] !== $recipe ) {
-			return false;
-		}
-		$expected = array_column( array_filter( $manifest['products'], static fn ( array $product ): bool => '' === ( $product['engineering_role'] ?? '' ) ), 'product_revision', 'product_id' );
-		foreach ( $loaded['products'] as $product ) {
-			if ( ! isset( $expected[ $product['product_id'] ] ) || $product['product_revision'] !== $expected[ $product['product_id'] ] ) {
-				return false;
-			}
-		}
-		$diagnostics = self::unprepared_documents( $loaded['unprepared_documents'] ?? null, $manifest );
-		return is_array( $diagnostics ) && ! in_array( 'document_unparsed', array_column( $diagnostics, 'reason' ), true ) && ( ! $loaded['preparation_complete'] || ( count( $loaded['products'] ) === count( $expected ) && array() === $diagnostics ) );
-	}
-
-	/**
-	 * A same-input immutable generation can repair queue status, never create new readiness.
-	 *
-	 * @param array<string,mixed> $job Current native queue state and last ACK.
-	 * @param array<string,mixed> $loaded Fresh complete process observation.
-	 * @param array<string,mixed> $manifest Current Woo inputs.
-	 */
-	private static function can_restore_materialization( array $job, array $loaded, array $manifest ): bool {
-		if ( ! in_array( $job['status'] ?? '', array( 'pending', 'failed', 'preparing' ), true ) || (int) ( $job['lease_expires_at'] ?? 0 ) > time() || true !== ( $job['loaded_materialization_complete'] ?? false ) || true !== ( $loaded['materialization_complete'] ?? false ) || ! is_bool( $job['loaded_preparation_complete'] ?? null ) || ( $loaded['preparation_complete'] ?? null ) !== $job['loaded_preparation_complete'] || ! is_array( $job['loaded_unprepared_documents'] ?? null ) ) {
-			return false;
-		}
-		foreach ( array(
-			'source_revision'         => 'loaded_revision',
-			'recipe_revision'         => 'loaded_recipe_revision',
-			'model_identity_revision' => 'loaded_model_identity_revision',
-		) as $current => $acknowledged ) {
-			if ( ! isset( $job[ $current ], $job[ $acknowledged ] ) || $job[ $current ] !== $job[ $acknowledged ] ) {
-				return false;
-			}
-		}
-		if ( ! self::matches_loaded( $job, $loaded ) ) {
-			return false;
-		}
-		$diagnostics = self::unprepared_documents( $loaded['unprepared_documents'] ?? null, $manifest );
-		return is_array( $diagnostics ) && $diagnostics === $job['loaded_unprepared_documents'];
-	}
-
-	/**
-	 * Only the exact positive native lease epoch can activate or acknowledge.
-	 *
-	 * @param array<string,mixed> $job Current queue state.
-	 * @param array<string,mixed> $request Leased operation.
-	 */
-	private static function same_epoch( array $job, array $request ): bool {
-		return isset( $request['activation_epoch'], $job['activation_epoch'] ) && is_int( $request['activation_epoch'] ) && 0 < $request['activation_epoch'] && $request['activation_epoch'] === $job['activation_epoch'];
-	}
-
-	/**
-	 * Retain bounded source identities for missing passages, without source text.
-	 *
-	 * @param mixed               $rows Worker diagnostics.
-	 * @param array<string,mixed> $manifest Current source read.
-	 * @return list<array{document_id:string,product_id:int,reason:string}>|WP_Error
-	 */
-	private static function unprepared_documents( mixed $rows, array $manifest ): array|WP_Error {
-		if ( ! is_array( $rows ) || ! array_is_list( $rows ) ) {
-			return new WP_Error( 'invalid_job_ack', 'Unprepared documents must be a list of current source associations.', array( 'status' => 400 ) );
-		}
-		$documents = array_column( $manifest['documents'], null, 'document_id' );
-		$result    = array();
-		foreach ( $rows as $row ) {
-			$id = is_array( $row ) && is_string( $row['document_id'] ?? null ) ? $row['document_id'] : '';
-			if ( ! is_array( $row ) || ! is_int( $row['product_id'] ?? null ) || ! isset( $documents[ $id ] ) || ! in_array( $row['product_id'], $documents[ $id ]['product_ids'], true ) || ! in_array( $row['reason'] ?? null, array( 'no_proven_passage', 'document_unparsed', 'table_without_scope' ), true ) ) {
-				return new WP_Error( 'invalid_job_ack', 'Unprepared documents must name current document/product associations.', array( 'status' => 400 ) );
-			}
-			$result[ $id . '/' . $row['product_id'] ] = array(
-				'document_id' => $id,
-				'product_id'  => $row['product_id'],
-				'reason'      => $row['reason'],
-			);
-		}
-		return array_values( $result );
 	}
 }

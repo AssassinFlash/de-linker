@@ -14,7 +14,7 @@ use Linker\Commerce\Products\Publication;
 /** Source files are migration inputs only; no runtime caller invokes this class. */
 final class CompatibilityMigration {
 
-	public const META_KEY = '_linker_compatibility_migration';
+	public const META_KEY = CompatibilityClaims::MIGRATION_META_KEY;
 
 	/**
 	 * Make a complete, reviewable before/after plan without writing anything.

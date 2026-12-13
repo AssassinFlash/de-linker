@@ -45,6 +45,32 @@ final class RevisionTest extends TestCase {
 		WP_Mock::userFunction( 'trailingslashit' )->andReturnUsing( static fn( string $value ): string => rtrim( $value, '/' ) . '/' )->byDefault();
 	}
 
+	/** A worker can publish a new receipt between manifest reads, never halfway through a product list. */
+	public function test_manifest_projects_one_preparation_generation_and_observes_the_next(): void {
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array( 12, 13 ) );
+		WP_Mock::userFunction( 'get_post_type' )->with( 13 )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->with( 13 )->andReturn( 'publish' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 13, \Mockery::type( 'string' ), true )->andReturn( '' );
+		$first_product = get_post( 12 );
+		self::assertNotNull( $first_product );
+		$other     = clone $first_product;
+		$other->ID = 13;
+		WP_Mock::userFunction( 'get_post' )->with( 13 )->andReturn( $other );
+
+		$products = Publication::catalog()['products'];
+		self::assertSame( array( 12, 13 ), array_column( $products, 'product_id' ) );
+		$receipt = array( 'loaded_products' => array_column( $products, 'product_revision', 'product_id' ) );
+		WP_Mock::userFunction( 'get_option' )->with( 'linker_publication_jobs', array() )->andReturn(
+			array( 'engineering' => $receipt ),
+			array()
+		);
+
+		$first  = array_column( Publication::manifest()['products'], 'ready' );
+		$second = array_column( Publication::manifest()['products'], 'ready' );
+		self::assertSame( array( true, true ), array_column( $first, 'engineering' ) );
+		self::assertSame( array( false, false ), array_column( $second, 'engineering' ) );
+	}
+
 	/**
 	 * Each fresh PDF permission scan primes the candidate products as a batch.
 	 */

@@ -171,6 +171,33 @@ final class PublicationCommandAckTest extends TestCase {
 		$this->assertSame( array(), $this->state );
 	}
 
+	/** The queue can reject a write after the engine readback passes validation. */
+	public function test_failed_ready_write_cannot_be_reported_as_accepted(): void {
+		$manifest     = Publication::manifest();
+		$this->answer = $this->loaded( $manifest, $manifest['source_revision'] );
+		WP_Mock::userFunction( 'update_option' )->with( PreparationJobs::OPTION, \Mockery::type( 'array' ), false )->andReturnUsing(
+			function ( string $key, array $value ): bool {
+				if ( 'ready' === ( $value['engineering']['status'] ?? '' ) ) {
+					return false;
+				}
+				$this->state = $value;
+				return true;
+			}
+		);
+		$failure = null;
+		ob_start();
+		try {
+			( new PublicationCommand() )->ack_engineering( array(), array( 'engine' => 'http://127.0.0.1:8890' ) );
+		} catch ( ExitException $error ) {
+			$failure = $error;
+		}
+		$output = (string) ob_get_clean();
+		self::assertSame( 'preparing', $this->state['engineering']['status'] );
+		self::assertInstanceOf( ExitException::class, $failure );
+		self::assertStringContainsString( 'acknowledgement_unconfirmed', $failure->getMessage() );
+		self::assertStringNotContainsString( 'wp-cli success:', $output );
+	}
+
 	/** An engine that does not answer is a failure, never an assumed success. */
 	public function test_unreachable_engine_fails_without_writing_the_queue(): void {
 		$this->answer = new WP_Error( 'http_request_failed', 'cURL error 7: Connection refused' );
@@ -271,6 +298,33 @@ final class PublicationCommandAckTest extends TestCase {
 		$this->assertStringContainsString( 'wp-cli success:', $output );
 		$this->assertStringContainsString( '1 of 1 products ready', $output );
 		$this->assertSame( 'ready-job', $this->state['engineering']['job_id'] );
+	}
+
+	/** An old successful ACK cannot hide a reader that now reports another product revision. */
+	public function test_ready_receipt_does_not_override_a_stale_live_product(): void {
+		$manifest     = Publication::manifest();
+		$this->answer = $this->loaded( $manifest, $manifest['source_revision'] );
+		$this->state  = array(
+			'engineering' => array(
+				'source_revision' => $manifest['source_revision'],
+				'status'          => 'ready',
+				'loaded_products' => array( 12 => $manifest['products'][0]['product_revision'] ),
+			),
+		);
+		$this->answer['prepared_products'][0]['product_revision'] = str_repeat( 'b', 64 );
+		$before  = $this->state;
+		$failure = null;
+		ob_start();
+		try {
+			( new PublicationCommand() )->ack_engineering( array(), array( 'engine' => 'http://127.0.0.1:8890' ) );
+		} catch ( ExitException $error ) {
+			$failure = $error;
+		}
+		$output = (string) ob_get_clean();
+		self::assertInstanceOf( ExitException::class, $failure );
+		self::assertStringContainsString( 'engine_products_stale', $failure->getMessage() );
+		self::assertStringNotContainsString( 'wp-cli success:', $output );
+		self::assertSame( $before, $this->state );
 	}
 
 	/**
