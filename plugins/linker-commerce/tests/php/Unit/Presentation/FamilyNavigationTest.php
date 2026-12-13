@@ -11,7 +11,6 @@ namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\FamilyNavigation;
 use Linker\Commerce\Presentation\FamilyPage;
-use Linker\Commerce\Presentation\ProductShortcodes;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 
@@ -92,7 +91,7 @@ final class FamilyNavigationTest extends TestCase {
 			);
 		}
 		return new FamilyNavigation(
-			fn(): FamilyPage => new FamilyPage( $rows, wp_unslash( $_GET['product-page'] ?? $this->native_page ), ProductShortcodes::PER_PAGE_FAMILIES ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- fixture input, validated by FamilyPage.
+			fn(): FamilyPage => new FamilyPage( $rows, wp_unslash( $_GET['product-page'] ?? $this->native_page ), FamilyPage::PAGE_SIZE ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- fixture input, validated by FamilyPage.
 			fn(): string => $this->base
 		);
 	}
@@ -212,7 +211,7 @@ final class FamilyNavigationTest extends TestCase {
 		$this->native_page = 1;
 		$next              = '<link rel="next" href="http://linker.test/de/marke/goodwe/seite/2/">';
 		$prev              = '<link rel="prev" href="http://linker.test/de/marke/goodwe/">';
-		$navigation        = $this->navigation( ProductShortcodes::PER_PAGE_FAMILIES + 1 );
+		$navigation        = $this->navigation( FamilyPage::PAGE_SIZE + 1 );
 		self::assertSame( $next, $navigation->page_links( '' ) );
 		self::assertSame( '', $this->navigation( 1 )->page_links( $next ) );
 		$this->native_page = 2;

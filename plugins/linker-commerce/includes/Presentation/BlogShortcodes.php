@@ -113,7 +113,7 @@ final class BlogShortcodes {
 		}
 		$html = '<section class="lk-guide-mesh"><h2>' . esc_html__( 'Planning & Commissioning Guides', 'linker-commerce' ) . '</h2><ul class="lk-guide-cards">';
 		foreach ( $guides as $post ) {
-			$badge = self::guide_category( $post );
+			$badge = GuideCategories::primary( $post );
 			$title = JournalTitles::label( $post );
 			if ( $equipment ) {
 				$title = JournalTitles::technical_topic( $title );
@@ -121,17 +121,6 @@ final class BlogShortcodes {
 			$html .= '<li><a href="' . esc_url( (string) get_permalink( $post ) ) . '"><span class="lk-guide-card-badge">' . esc_html( $badge ) . '</span><span class="lk-guide-card-title">' . esc_html( $title ) . '</span><span class="lk-guide-card-arrow" aria-hidden="true">→</span></a></li>';
 		}
 		return $html . '</ul></section>';
-	}
-
-	/**
-	 * The primary public category of a guide.
-	 *
-	 * @param WP_Post $post Native guide.
-	 */
-	public static function guide_category( WP_Post $post ): string {
-		$terms   = self::post_terms( (int) $post->ID );
-		$primary = (int) get_post_meta( $post->ID, '_seopress_robots_primary_cat', true );
-		return $terms[ $primary ]->name ?? ( $terms ? reset( $terms )->name : __( 'Technical Guide', 'linker-commerce' ) );
 	}
 
 	/**
@@ -158,7 +147,7 @@ final class BlogShortcodes {
 		if ( ! $post instanceof WP_Post || ! $author instanceof WP_User || self::CHESTER_AUTHOR !== $author->user_nicename ) {
 			return '';
 		}
-		$format = self::DATE_FORMATS[ self::request_language() ] ?? self::DEFAULT_DATE_FORMAT;
+		$format = self::DATE_FORMATS[ GuideCategories::request_language() ] ?? self::DEFAULT_DATE_FORMAT;
 		return '<div class="lk-guide-verified" role="note"><span class="lk-gv-dot" aria-hidden="true"></span><span>' . esc_html__( 'Technically verified:', 'linker-commerce' )
 			. '</span> <time datetime="' . esc_attr( self::review_date( $post, 'Y-m-d' ) ) . '">' . esc_html( self::review_date( $post, $format ) )
 			. '</time> <span class="lk-gv-sep" aria-hidden="true">·</span> <span>' . esc_html__( 'Reviewed by', 'linker-commerce' )
@@ -383,7 +372,7 @@ final class BlogShortcodes {
 				'post__not_in'        => array( $id ),
 				'posts_per_page'      => -1,
 				'has_password'        => false,
-				'lang'                => self::request_language(),
+				'lang'                => GuideCategories::request_language(),
 				'suppress_filters'    => false,
 				'orderby'             => 'date',
 				'order'               => 'DESC',
@@ -509,7 +498,7 @@ final class BlogShortcodes {
 	 * @param WP_Post $post The related article.
 	 */
 	private function card_date( WP_Post $post ): string {
-		$language = self::request_language();
+		$language = GuideCategories::request_language();
 		$format   = self::DATE_FORMATS[ $language ] ?? self::DEFAULT_DATE_FORMAT;
 		return (string) get_the_date( $format, $post );
 	}
@@ -520,63 +509,6 @@ final class BlogShortcodes {
 	 * @return list<WP_Term>
 	 */
 	private function current_terms(): array {
-		return array_values( self::post_terms( (int) get_the_ID() ) );
-	}
-
-	/**
-	 * Resolve each assigned category in the visitor's language.
-	 *
-	 * @param int $id Article ID.
-	 * @return array<int,WP_Term> Localized terms keyed by the assigned category ID.
-	 */
-	private static function post_terms( int $id ): array {
-		if ( $id <= 0 ) {
-			return array();
-		}
-		$terms = get_the_terms( $id, 'category' );
-		if ( ! \is_array( $terms ) ) {
-			return array();
-		}
-		$in_language = array();
-		foreach ( $terms as $term ) {
-			$resolved = self::in_request_language( $term );
-			if ( null !== $resolved ) {
-				$in_language[ $term->term_id ] = $resolved;
-			}
-		}
-		return $in_language;
-	}
-
-	/**
-	 * A term as the request's language carries it: itself when it already is
-	 * that language's, its twin when it has one, nothing when it has not.
-	 *
-	 * @param WP_Term $term The term the article carries.
-	 */
-	private static function in_request_language( WP_Term $term ): ?WP_Term {
-		$language = self::request_language();
-		if ( '' === $language || ! function_exists( 'pll_get_term' ) || ! function_exists( 'pll_get_term_language' ) ) {
-			return $term;
-		}
-		if ( pll_get_term_language( $term->term_id ) === $language ) {
-			return $term;
-		}
-		$twin = (int) pll_get_term( $term->term_id, $language );
-		if ( $twin <= 0 ) {
-			return null;
-		}
-		$twin_term = get_term( $twin, 'category' );
-		return $twin_term instanceof WP_Term ? $twin_term : null;
-	}
-
-	/**
-	 * The request's language, or an empty string without a language layer.
-	 */
-	private static function request_language(): string {
-		if ( ! function_exists( 'pll_current_language' ) ) {
-			return '';
-		}
-		$language = pll_current_language();
-		return \is_string( $language ) ? $language : '';
+		return array_values( GuideCategories::post_terms( (int) get_the_ID() ) );
 	}
 }

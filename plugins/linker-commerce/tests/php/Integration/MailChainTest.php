@@ -31,7 +31,7 @@ final class MailChainTest extends IntegrationTestCase {
 	 */
 	private function transaction_mail( mixed ...$arguments ): bool {
 		$email = WC()->mailer()->get_emails()[ \Linker\Commerce\Registration\Emails\VatReviewEmail::class ];
-		$send  = ( new \Linker\Commerce\Mail\Producer() )->woocommerce( static fn () => wp_mail( ...$arguments ), $email );
+		$send  = ( new \Linker\Commerce\Mail\NativeMailHooks() )->woocommerce( static fn () => wp_mail( ...$arguments ), $email );
 		return $send();
 	}
 

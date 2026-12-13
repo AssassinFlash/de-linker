@@ -31,7 +31,7 @@ final class ModuleTest extends TestCase {
 	public function test_register_adds_the_hooks(): void {
 		$this->expect_action_on_any( \Linker\Commerce\Inquiry\Assessment\RecoverySchedule::HOOK, \Linker\Commerce\Health\ReviewReminder::class, 'tick', 20 );
 		$this->expect_action_on_any( 'rest_api_init', \Linker\Commerce\Mail\SmtpHealth::class, 'register_routes' );
-		$producer = new \Linker\Commerce\Mail\Producer();
+		$producer = new \Linker\Commerce\Mail\NativeMailHooks();
 		WP_Mock::expectFilterAdded( 'woocommerce_mail_callback', array( $producer, 'woocommerce' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'retrieve_password_notification_email', array( $producer, 'password_reset' ), PHP_INT_MAX, 4 );
 		WP_Mock::expectFilterAdded( 'email_change_email', array( $producer, 'account_change' ), PHP_INT_MAX, 3 );

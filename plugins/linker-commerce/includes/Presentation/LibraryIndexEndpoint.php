@@ -13,6 +13,9 @@ use Linker\Commerce\Products\DocumentLibrary;
 
 /** Public index loaded when the reader searches or opens another answer page. */
 final class LibraryIndexEndpoint {
+	/** Number of product answers per brand visible in the initial register. */
+	public const FAQ_SSR_PAGE_SIZE = 3;
+
 	/** Register both language editions on one URL. */
 	public static function register(): void {
 		register_rest_route(
@@ -51,7 +54,7 @@ final class LibraryIndexEndpoint {
 		foreach ( $entries['answers'] as $answer ) {
 			$key           = 'linker-library-answers-' . sanitize_title( $answer['brand'] );
 			$shown[ $key ] = ( $shown[ $key ] ?? 0 ) + 1;
-			if ( $shown[ $key ] > LibraryPage::FAQ_SSR_PAGE_SIZE ) {
+			if ( $shown[ $key ] > self::FAQ_SSR_PAGE_SIZE ) {
 				unset( $answer['brand'] );
 				$faqs[ $key ][] = $answer;
 			}

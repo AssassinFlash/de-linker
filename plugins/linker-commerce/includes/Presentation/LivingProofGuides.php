@@ -203,7 +203,7 @@ final class LivingProofGuides {
 		return array(
 			'title'    => get_the_title( $post ),
 			'summary'  => wp_trim_words( wp_strip_all_tags( get_the_excerpt( $post ) ), 24 ),
-			'category' => BlogShortcodes::guide_category( $post ),
+			'category' => GuideCategories::primary( $post ),
 			'reading'  => $minutes . ( 'de' === $lang ? ' Min. Lesezeit' : ' min read' ),
 		);
 	}

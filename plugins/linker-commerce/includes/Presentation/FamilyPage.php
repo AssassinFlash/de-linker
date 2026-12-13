@@ -17,6 +17,11 @@ namespace Linker\Commerce\Presentation;
 final class FamilyPage {
 
 	/**
+	 * Product families one catalogue page shows (the live shop's 24).
+	 */
+	public const PAGE_SIZE = 24;
+
+	/**
 	 * The families displayed on this page, with every in-scope model intact.
 	 *
 	 * @var array<int, FamilyRow>

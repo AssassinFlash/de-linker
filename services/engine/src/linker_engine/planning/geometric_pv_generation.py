@@ -47,7 +47,7 @@ from .pv_physics import (
     values,
 )
 from .pv_reconstruction import PvReconstruction
-from .pv_series_operating import series_operating_point
+from .pv_series_operating import SeriesBatch
 from .pv_series_plan import series_plan
 from .pv_weather import WeatherSeries
 from .series_source import SeriesSource
@@ -342,6 +342,7 @@ def generate_geometric_pv(
                 per_array: dict[str, list[np.ndarray]] = {
                     array.id: [] for array in arrays
                 }
+                batch = SeriesBatch(series.parameters)
                 for string in series.strings:
                     checkpoint()
                     array_ids = {
@@ -353,12 +354,11 @@ def generate_geometric_pv(
                         )
                     array_id = next(iter(array_ids))
                     window, maximum = series.limits[string.mppt]
-                    operating = series_operating_point(
+                    operating = batch.solve(
                         [
                             module_conditions[identifier]
                             for identifier in string.module_ids
                         ],
-                        series.parameters,
                         window,
                         maximum,
                     )

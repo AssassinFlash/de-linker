@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Registration\Emails;
 
 use Linker\Commerce\Mail\LocaleSwitch;
-use Linker\Commerce\Mail\Capacity;
+use Linker\Commerce\Mail\Producer;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\Prepared;
 use WC_Email;
@@ -117,7 +117,7 @@ abstract class CustomerApprovalEmail extends WC_Email {
 			if ( null === $prepared ) {
 				$this->send_notification();
 			} else {
-				$accepted = Capacity::within( $prepared['reservation'], fn () => Prepared::within( $prepared['message'], fn () => $this->send_notification() ) );
+				$accepted = Producer::within( $prepared['reservation'], fn () => Prepared::within( $prepared['message'], fn () => $this->send_notification() ) );
 				if ( ! $accepted ) {
 					throw new \RuntimeException( 'approval_notice_not_accepted' );
 				}

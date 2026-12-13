@@ -9,9 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Mail;
 
-use Linker\Commerce\Registration\Emails\CustomerApprovalEmail;
-use WC_Email;
-
 /**
  * No header, model decision or public input can enter this context.
  */
@@ -33,6 +30,60 @@ final class Producer {
 	 * @var array<string, string>
 	 */
 	private static array $resets = array();
+
+	/** Current trusted producer scope; restored on every nested exit.
+	 *
+	 * @var string
+	 */
+	private static string $scope = '';
+
+	/**
+	 * Bind only a trusted synchronous producer; restore a nested native caller.
+	 *
+	 * @param array<string,mixed>|string $reservation Server pre-reservation.
+	 * @param callable                   $send Native producer, not a public callback.
+	 * @return mixed Native outcome.
+	 */
+	public static function within( array|string $reservation, callable $send ): mixed {
+		$previous    = self::$scope;
+		self::$scope = is_string( $reservation ) ? $reservation : (string) ( $reservation['key'] ?? '' );
+		try {
+			return $send();
+		} finally {
+			self::$scope = $previous;
+		}
+	}
+
+	/** Opaque current server producer; not a public authorization proof. */
+	public static function current(): string {
+		return self::$scope;
+	}
+
+	/**
+	 * Bind a native mail callback to its server-selected origin.
+	 *
+	 * @param array<string,mixed> $origin Native producer identity.
+	 * @param callable            $send Native send operation.
+	 */
+	public static function with_origin( array $origin, callable $send ): mixed {
+		$previous     = self::$origin;
+		self::$origin = $origin;
+		try {
+			return $send();
+		} finally {
+			self::$origin = $previous;
+		}
+	}
+
+	/**
+	 * Match a native notice exactly once when wp_mail receives it.
+	 *
+	 * @param array<string,mixed> $email Formatted native message.
+	 * @param string              $kind Native notification type.
+	 */
+	public static function remember( array $email, string $kind ): void {
+		self::$resets[ self::signature( $email ) ] = $kind;
+	}
 
 	/**
 	 * Run a trusted critical producer.
@@ -57,104 +108,18 @@ final class Producer {
 	}
 
 	/**
-	 * Wrap explicitly critical native WooCommerce producers.
-	 *
-	 * @param  callable $callback WooCommerce's selected callback.
-	 * @param  WC_Email $email    Actual server-side email instance.
-	 * @return callable Wrapped callback only for the explicitly critical native classes.
-	 */
-	public function woocommerce( callable $callback, WC_Email $email ): callable {
-		$critical = $email instanceof CustomerApprovalEmail || $email instanceof \WC_Email_Customer_Reset_Password || $email instanceof \WC_Email_Admin_Payment_Gateway_Enabled;
-		return static function ( ...$args ) use ( $critical, $callback, $email ) {
-			$previous     = self::$origin;
-			$content      = $email instanceof \Linker\Commerce\Inquiry\Emails\NewInquiryEmail || $email instanceof \Linker\Commerce\Inquiry\Emails\InquiryReceivedEmail || $email instanceof \Linker\Commerce\Genie\ConversationEmail;
-			self::$origin = array(
-				'kind'     => $content ? 'unclassified' : 'transaction',
-				'producer' => $email->id,
-			);
-			if ( $email instanceof \Linker\Commerce\Quotation\Emails\QuotationIssuedEmail && $email->object instanceof \WC_Order ) {
-				self::$origin['record'] = $email->object->get_id();
-				self::$origin['owner']  = $email->object->get_customer_id();
-				self::$origin['number'] = (string) $email->object->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META );
-			}
-			try {
-				$send  = static fn () => $critical ? self::critical( static fn () => $callback( ...$args ) ) : $callback( ...$args );
-				$scope = $email instanceof \WC_Email_Customer_Reset_Password ? ResetNotice::scope( (int) $email->user_id ) : null;
-				return null !== $scope ? Capacity::within( $scope, $send ) : $send(); } finally {
-				self::$origin = $previous; }
-		};
-	}
-
-	/**
-	 * Remember one native WordPress reset message.
-	 *
-	 * @param  array<string, mixed> $email Native retrieve_password() notification.
-	 * @param string               $key Native generated key, retained by the core writer.
-	 * @param string               $login Native login, retained by the core writer.
-	 * @param \WP_User|null        $user Native user bound to the critical pre-reservation.
-	 * @return array<string, mixed> Unchanged notification.
-	 */
-	public function password_reset( array $email, string $key = '', string $login = '', ?\WP_User $user = null ): array {
-		unset( $key, $login );
-		if ( $user instanceof \WP_User ) {
-			ResetNotice::bind( $email, $user ); }
-		self::$resets[ self::signature( $email ) ] = 'password_reset';
-		return $email;
-	}
-
-	/** Core profile notifications substitute placeholders after their native filter.
-	 *
-	 * @param array<string,mixed> $email Native notification template.
-	 * @param array<string,mixed> $user Authoritative original account.
-	 * @param array<string,mixed> $updated Native updated data.
-	 * @return array<string,mixed> Original native template.
-	 */
-	public function account_change( array $email, array $user, array $updated ): array {
-		$final = $email;
-		$site  = wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES );
-		$text  = (string) ( $email['message'] ?? '' );
-		foreach ( array(
-			'###USERNAME###'    => (string) ( $user['user_login'] ?? '' ),
-			'###ADMIN_EMAIL###' => (string) get_option( 'admin_email' ),
-			'###NEW_EMAIL###'   => (string) ( $updated['user_email'] ?? '' ),
-			'###EMAIL###'       => (string) ( $user['user_email'] ?? '' ),
-			'###SITENAME###'    => $site,
-			'###SITEURL###'     => home_url(),
-		) as $key => $value ) {
-			$text = str_replace( $key, $value, $text ); }
-		$final['message']                          = $text;
-		$final['subject']                          = sprintf( (string) ( $email['subject'] ?? '' ), $site );
-		self::$resets[ self::signature( $final ) ] = 'account_change';
-		return $email;
-	}
-
-	/** Native core administrator password-change notice has a formatted subject.
-	 *
-	 * @param array<string,mixed> $email Actual native notice.
-	 * @param \WP_User            $user Account changed by core.
-	 * @param string              $site Native decoded site name.
-	 * @return array<string,mixed> Unchanged native notice.
-	 */
-	public function password_changed_admin( array $email, \WP_User $user, string $site ): array {
-		$final                                     = $email;
-		$final['subject']                          = wp_specialchars_decode( sprintf( (string) ( $email['subject'] ?? '' ), $site ) );
-		self::$resets[ self::signature( $final ) ] = 'account_password_security_notice';
-		return $email;
-	}
-
-	/**
 	 * Read and consume the current producer priority.
 	 *
 	 * @param array<string, mixed> $atts Actual native wp_mail arguments.
 	 */
 	public static function priority( array $atts ): bool {
 		if ( array() === self::$resets ) {
-			return self::$critical || '' !== Capacity::current();
+			return self::$critical || '' !== self::current();
 		}
 		$key   = self::signature( $atts );
 		$reset = isset( self::$resets[ $key ] );
 		unset( self::$resets[ $key ] );
-		return self::$critical || $reset || '' !== Capacity::current();
+		return self::$critical || $reset || '' !== self::current();
 	}
 
 	/** Exact native call.

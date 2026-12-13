@@ -11,7 +11,7 @@ namespace Linker\Commerce\Tests\Unit\Mail;
 
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Outbox;
-use Linker\Commerce\Mail\Producer;
+use Linker\Commerce\Mail\NativeMailHooks;
 use Linker\Commerce\Mail\TestMode;
 use Linker\Commerce\Mail\Throttle;
 use Linker\Commerce\Mail\OptionBudgetLedger;
@@ -221,7 +221,7 @@ final class OutboxTest extends TestCase {
 	private function native_notification(): ?bool {
 		$email     = new \WC_Email();
 		$email->id = 'linker_digest';
-		$send      = ( new Producer() )->woocommerce( fn () => $this->outbox->intercept( null, self::call() ), $email );
+		$send      = ( new NativeMailHooks() )->woocommerce( fn () => $this->outbox->intercept( null, self::call() ), $email );
 		return $send();
 	}
 

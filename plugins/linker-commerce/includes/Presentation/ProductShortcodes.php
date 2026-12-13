@@ -46,11 +46,6 @@ use WP_Term;
 final class ProductShortcodes {
 
 	/**
-	 * Product families one catalogue page shows (the live shop's 24).
-	 */
-	public const PER_PAGE_FAMILIES = 24;
-
-	/**
 	 * One request-local grouping and page for grid, result line and navigation.
 	 *
 	 * @var FamilyPage|null
@@ -2469,7 +2464,7 @@ final class ProductShortcodes {
 		if ( null === $this->family_page ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- FamilyPage validates the public page before arithmetic or output.
 			$requested         = array_key_exists( 'product-page', $_GET ) ? wp_unslash( $_GET['product-page'] ) : get_query_var( 'paged', 1 );
-			$this->family_page = new FamilyPage( $this->family_rows( array_values( $this->filters->filtered_product_ids() ) ), $requested, self::PER_PAGE_FAMILIES );
+			$this->family_page = new FamilyPage( $this->family_rows( array_values( $this->filters->filtered_product_ids() ) ), $requested, FamilyPage::PAGE_SIZE );
 		}
 		return $this->family_page;
 	}

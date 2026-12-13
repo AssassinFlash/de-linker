@@ -25,11 +25,6 @@ final class Capacity {
 			'bytes' => 16777216,
 		),
 	);
-	/** Current trusted producer scope; restored on every nested exit.
-	 *
-	 * @var string
-	 */
-	private static string $scope = '';
 	/** Server-owned ordinary delivery receipt for this producer only.
 	 *
 	 * @var string
@@ -92,28 +87,6 @@ final class Capacity {
 			1
 		);
 		return is_array( $result ) || $result instanceof WP_Error ? $result : self::problem();
-	}
-
-	/**
-	 * Bind only a trusted synchronous producer; restore a nested native caller.
-	 *
-	 * @param array<string,mixed>|string $reservation Server pre-reservation.
-	 * @param callable                   $send Native producer, not a public callback.
-	 * @return mixed Native outcome.
-	 */
-	public static function within( array|string $reservation, callable $send ): mixed {
-		$previous    = self::$scope;
-		self::$scope = is_string( $reservation ) ? $reservation : (string) ( $reservation['key'] ?? '' );
-		try {
-			return $send();
-		} finally {
-			self::$scope = $previous;
-		}
-	}
-
-	/** Opaque current server producer; not a public authorization proof. */
-	public static function current(): string {
-		return self::$scope;
 	}
 
 	/**
@@ -183,7 +156,7 @@ final class Capacity {
 		}
 		$bytes                    = strlen( $json );
 		$pool                     = $message->critical ? 'critical' : 'ordinary';
-		$scope                    = self::$scope;
+		$scope                    = Producer::current();
 		$receipt                  = self::$delivery_receipt;
 		self::$delivery_duplicate = false;
 		$result                   = IntakeStore::edit(

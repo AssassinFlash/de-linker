@@ -32,9 +32,6 @@ final class LibraryPage {
 	 */
 	public const PAGE_SIZE = 20;
 
-	/** Number of product answers per brand visible in the initial register. */
-	public const FAQ_SSR_PAGE_SIZE = 3;
-
 	/**
 	 * Every anchor the page prints starts with this.
 	 */
@@ -332,7 +329,7 @@ final class LibraryPage {
 			}
 			$answers = $brand['answers'];
 			$rows    = '';
-			$visible = $all_answers ? $answers : array_slice( $answers, 0, self::FAQ_SSR_PAGE_SIZE );
+			$visible = $all_answers ? $answers : array_slice( $answers, 0, LibraryIndexEndpoint::FAQ_SSR_PAGE_SIZE );
 			foreach ( $visible as $answer ) {
 				$rows .= '<details class="linker-library-qa" data-library-item>';
 				$rows .= '<summary class="linker-library-qa-head">';
@@ -416,7 +413,7 @@ final class LibraryPage {
 		);
 		$config = array(
 			'pageSize'    => self::PAGE_SIZE,
-			'faqPageSize' => self::FAQ_SSR_PAGE_SIZE,
+			'faqPageSize' => LibraryIndexEndpoint::FAQ_SSR_PAGE_SIZE,
 			'indexUrl'    => add_query_arg( 'lang', $this->german() ? 'de' : 'en', rest_url( 'linker/v1/library-index' ) ),
 			'genieUrl'    => $this->genie_url(),
 			'i18n'        => array(
@@ -643,7 +640,7 @@ final class LibraryPage {
 			}
 		}
 		foreach ( $model['brands'] as $brand ) {
-			foreach ( array_slice( $brand['answers'] ?? array(), 0, self::FAQ_SSR_PAGE_SIZE ) as $answer ) {
+			foreach ( array_slice( $brand['answers'] ?? array(), 0, LibraryIndexEndpoint::FAQ_SSR_PAGE_SIZE ) as $answer ) {
 				$entity[] = $this->question( $answer['question'], $this->brand_answer_text( $answer ) );
 			}
 		}

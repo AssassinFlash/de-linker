@@ -10,7 +10,6 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\FamilyPage;
-use Linker\Commerce\Presentation\ProductShortcodes;
 use Linker\Commerce\Tests\TestCase;
 
 /**
@@ -25,7 +24,7 @@ final class FamilyPageTest extends TestCase {
 	 */
 	public function test_a_single_page_stays_complete_for_an_excessive_page(): void {
 		$rows = $this->rows( 13 );
-		$page = new FamilyPage( $rows, '2', ProductShortcodes::PER_PAGE_FAMILIES );
+		$page = new FamilyPage( $rows, '2', FamilyPage::PAGE_SIZE );
 		self::assertSame( $rows, $page->rows );
 		self::assertSame( array( 1, 1, 13, 1, 13 ), array( $page->current, $page->last, $page->total, $page->from, $page->to ) );
 	}

@@ -19,12 +19,12 @@ final class Module {
 	/**
 	 * Sets up the module.
 	 *
-	 * @param Outbox      $outbox The outbox.
-	 * @param JobStore    $jobs   The queue.
-	 * @param EmailLocale $locale The email language rule.
-	 * @param EmailPolicy $policy The WooCommerce emails that stay on.
-	 * @param SmtpHealth  $health Staff web-context readback of SMTP status.
-	 * @param Producer    $producer Native mail priority contexts.
+	 * @param Outbox          $outbox The outbox.
+	 * @param JobStore        $jobs   The queue.
+	 * @param EmailLocale     $locale The email language rule.
+	 * @param EmailPolicy     $policy The WooCommerce emails that stay on.
+	 * @param SmtpHealth      $health Staff web-context readback of SMTP status.
+	 * @param NativeMailHooks $producer Native mail priority contexts.
 	 */
 	public function __construct(
 		private readonly Outbox $outbox,
@@ -32,7 +32,7 @@ final class Module {
 		private readonly EmailLocale $locale,
 		private readonly EmailPolicy $policy,
 		private readonly SmtpHealth $health = new SmtpHealth(),
-		private readonly Producer $producer = new Producer()
+		private readonly NativeMailHooks $producer = new NativeMailHooks()
 	) {
 	}
 
