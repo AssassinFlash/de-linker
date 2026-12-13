@@ -78,6 +78,21 @@ def test_shortening_a_proof_cannot_restore_a_revoked_table_column(
         assert not index.permissions(snapshot, [1])
         assert not index.search("Current", "en", [1], publication=snapshot)
         assert index.permissions(snapshot, [2]) == other
+        with closing(DocumentIndex(path, encoder=None)) as reopened:
+            assert not reopened.permissions(snapshot, [1])
+            assert not reopened.search("Current", "en", [1], publication=snapshot)
+            assert reopened.permissions(snapshot, [2]) == other
+        # Editing both lists to agree cannot erase a source binding recorded
+        # in publication_documents. A fresh reader has no prior object cache.
+        shortened["document_ids"] = ["doc"]
+        with writer:
+            writer.execute(
+                "UPDATE chunk_scopes SET proof=? WHERE chunk_id=?",
+                (json.dumps(shortened), cid),
+            )
+        with closing(DocumentIndex(path, encoder=None)) as reopened:
+            assert not reopened.permissions(snapshot, [1])
+            assert reopened.permissions(snapshot, [2]) == other
         with writer:
             writer.execute(
                 "UPDATE chunk_scopes SET proof=? WHERE chunk_id=?", (proof_text, cid)

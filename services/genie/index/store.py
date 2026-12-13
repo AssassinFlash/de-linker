@@ -25,7 +25,11 @@ from index.table_gate import audit as table_audit
 from linker_genie.compatibility_physical import physical_key
 from linker_genie.hs3_evidence import hs3_anchors
 from linker_genie.publication import Snapshot
-from linker_genie.publication_scope import authorize_chunk, table_header
+from linker_genie.publication_scope import (
+    authorize_chunk,
+    projection_group_matches,
+    table_header,
+)
 from linker_genie.retrieval import SCHEMA_VERSION, is_passage
 from linker_genie.table_projection import unqualified_table_columns
 
@@ -263,6 +267,11 @@ def export(directory: Path, path: Path) -> None:
             for pid in d["product_ids"]
             if pid in revisions
         ]
+        document_groups: dict[tuple[str, int], set[str]] = {}
+        for link in links:
+            document_groups.setdefault(
+                (link["blob_sha256"], link["product_id"]), set()
+            ).add(link["document_id"])
         authorized: dict[str, list[int]] = {}
         for cid, ids in proof.get("chunk_products", {}).items():
             chunk = chunks_by_id.get(cid)
@@ -273,6 +282,7 @@ def export(directory: Path, path: Path) -> None:
                     not identity
                     or not scope
                     or scope.get("model_identity_revision") != identity
+                    or not projection_group_matches(scope, document_groups)
                 ):
                     continue
                 if cid in column_texts and not column_texts[cid]:

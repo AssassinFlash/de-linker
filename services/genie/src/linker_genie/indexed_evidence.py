@@ -21,6 +21,7 @@ from linker_genie.evidence_generation import EvidenceGeneration
 from linker_genie.hs3_evidence import SOURCES, hs3_anchors
 from linker_genie.publication_scope import (
     authorize_chunk,
+    projection_group_matches,
     table_header,
     valid_model_scope,
 )
@@ -79,6 +80,9 @@ class IndexedEvidence:
         self._associations = db.execute(
             "SELECT document_id, document_revision, blob_sha256, product_id FROM publication_documents"
         ).fetchall()
+        self._document_groups: dict[tuple[str, int], set[str]] = {}
+        for did, _, sha, pid in self._associations:
+            self._document_groups.setdefault((sha, pid), set()).add(did)
         self._rows_by_product = self._generation.rows_by_product()
         self._column_texts = self._prepare_table_texts()
         self._anchors = self._external_axis_anchors()
@@ -202,6 +206,8 @@ class IndexedEvidence:
             (json.dumps(sorted(rows)),),
         ):
             current_proof = json.loads(raw_proof)
+            if not projection_group_matches(current_proof, self._document_groups):
+                continue
             if current_proof.get("model_identity_revision") != self._identity:
                 continue
             ids = set(json.loads(raw_ids))

@@ -10,7 +10,10 @@ from typing import Any
 
 
 def _check_coverage(db: sqlite3.Connection, meta: dict[str, str]) -> None:
-    from linker_genie.publication_scope import projection_page_matches
+    from linker_genie.publication_scope import (
+        projection_group_matches,
+        projection_page_matches,
+    )
 
     if (
         json.loads(meta.get("materialization_complete", "null")) is not True
@@ -18,11 +21,21 @@ def _check_coverage(db: sqlite3.Connection, meta: dict[str, str]) -> None:
         or json.loads(meta.get("unprepared_documents", "null")) != []
     ):
         raise RuntimeError("paired candidate coverage is incomplete")
+    sources: dict[tuple[str, int], set[str]] = {}
+    for sha, pid, did in db.execute(
+        "SELECT blob_sha256,product_id,document_id FROM publication_documents"
+    ):
+        sources.setdefault((sha, pid), set()).add(did)
     for page, proof in db.execute(
         "SELECT c.page, s.proof FROM chunk_scopes s LEFT JOIN chunks c ON c.id=s.chunk_id"
     ):
-        if not projection_page_matches(json.loads(proof), page):
+        scope = json.loads(proof)
+        if not projection_page_matches(scope, page):
             raise RuntimeError("paired candidate projection page differs from source")
+        if not projection_group_matches(scope, sources):
+            raise RuntimeError(
+                "paired candidate source group differs from original links"
+            )
 
 
 def require_coverage(directory: Path, before: dict[str, Any], epoch: int) -> None:

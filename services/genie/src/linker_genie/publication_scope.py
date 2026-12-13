@@ -439,12 +439,50 @@ def _authorize_core(
     ]
     if scope is not None and "associations" in scope:
         required = {binding(item) for item in scope["associations"]}
+        if {item[0] for item in required} != document_ids:
+            return []
         if not required or not required.issubset({binding(item) for item in available}):
             return []
         available = [item for item in available if binding(item) in required]
     if {item["product_id"] for item in available} != wanted:
         return []
     return sorted(available, key=binding)
+
+
+def projection_group_matches(
+    scope: Mapping[str, Any], sources: Mapping[tuple[str, int], set[str]]
+) -> bool:
+    """A projected column was compiled from every link for its model and PDF.
+
+    An abbreviated proof is not evidence of a smaller group. Recover the
+    original links independently of both the grant and today's Woo filter.
+    """
+    for name in ("table_projection", "single_model_projection"):
+        if name not in scope:
+            continue
+        value = scope[name]
+        if not isinstance(value, dict):
+            return False
+        sha, pid = value.get("source_sha256"), value.get("product_id")
+        if not isinstance(sha, str) or type(pid) is not int:
+            return False
+        original = sources.get((sha, pid))
+        links = scope.get("associations")
+        if not original or not isinstance(links, list) or len(links) != len(original):
+            return False
+        if any(
+            not isinstance(link, dict)
+            or link.get("product_id") != pid
+            or link.get("blob_sha256") != sha
+            or not isinstance(link.get("document_id"), str)
+            for link in links
+        ):
+            return False
+        if {link["document_id"] for link in links} != original or scope.get(
+            "document_ids"
+        ) != sorted(original):
+            return False
+    return True
 
 
 def projection_page_matches(scope: Mapping[str, Any], page: int) -> bool:

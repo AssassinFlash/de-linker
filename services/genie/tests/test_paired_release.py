@@ -1201,6 +1201,9 @@ def test_reuse_guard_reads_index_vectors_not_just_build_counts(tmp_path: Path) -
         db.execute("create virtual table chunks_vec using vec0(embedding float[3072])")
         db.execute("create table chunks(id,header,text, page integer default 1)")
         db.execute("create table chunk_scopes(chunk_id, proof)")
+        db.execute(
+            "create table publication_documents(blob_sha256,product_id,document_id)"
+        )
         db.execute("insert into chunks(id,header,text) values('c-1','header','text')")
         db.execute(
             "insert into chunks_vec(rowid,embedding) values(1,?)",
