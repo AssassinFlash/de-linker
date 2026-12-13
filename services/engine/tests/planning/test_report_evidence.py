@@ -228,6 +228,7 @@ def test_saved_runs_remain_comparable_across_report_only_releases(
         "energy_kernel.py": "d" * 64,
     }
     display = (
+        "comparison_inputs",
         "report_copy",
         "report_model",
         "pv_operating_report",
@@ -251,6 +252,7 @@ def test_saved_runs_remain_comparable_across_report_only_releases(
     assert identity(before) == identity(after)
     assert identity(before) != identity({**after, "energy_kernel.py": "f" * 64})
     assert identity(before) != identity({**after, "report_unknown.py": "f" * 64})
+    assert identity(before) != identity({**after, "comparison_unknown.py": "f" * 64})
 
 
 def test_one_appendix_keeps_the_first_occurrence_of_each_distinct_material_quote() -> (
