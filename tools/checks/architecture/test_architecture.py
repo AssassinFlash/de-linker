@@ -92,6 +92,44 @@ class ArchitectureTest(unittest.TestCase):
             self.assertIn(name, self.check(1))
             (self.root / name).unlink()
 
+    def test_handwritten_styles_use_the_same_baseline_in_git_and_locally(self):
+        sheet = "plugins/linker-commerce/content/windpress/storefront.css"
+        rule = ".tile { display: block; }\n"
+        self.write(sheet, rule * 1210)
+        base = self.commit()
+        self.write(sheet, rule * 1100)
+        self.assertNotIn("oversize", self.check(0))
+        smaller = self.commit()
+        self.write(sheet, rule * 1101)
+        self.assertIn(f"oversize {sheet} 1100 -> 1101", self.check(1))
+        head = self.commit()
+        self.write(sheet, rule)
+        self.assertIn(sheet, self.check(1, "--head", head, base=smaller))
+        self.check(0, "--head", head, base=base)
+        report = json.loads(self.check(0, "--inventory", head))
+        self.assertEqual(report["oversize"], {sheet: 1101})
+        self.assertEqual(report["edges"], 0)
+
+    def test_styles_distinguish_sources_from_compiled_files_and_fixtures(self):
+        base = self.commit()
+        for name in (
+            "plugins/linker-commerce/assets/solution-lp/landing.css",
+            "plugins/linker-tools/build/app.css",
+            "plugins/linker-commerce/assets/vendor/library.css",
+            "apps/planner/dist/index.css",
+            "apps/planner/tests/style.css",
+            "themes/example/style.min.css",
+        ):
+            self.write(name, "\n" * 1400)
+        self.write("themes/example/style.css", "\n" * 501)
+        self.assertIn("review-size themes/example/style.css", self.check(0))
+        for ext in ("css", "scss", "sass", "less"):
+            self.write(PLANNER + "panel." + ext, "\n" * 1001)
+        head = self.commit()
+        report = self.check(1, "--head", head, base=base)
+        for ext in ("css", "scss", "sass", "less"):
+            self.assertIn("oversize " + PLANNER + "panel." + ext, report)
+
     def test_new_reverse_imports_and_cycles_use_runtime_python_edges(self):
         self.write(GENIE + "route.py", "from . import rules\n")
         self.write(
