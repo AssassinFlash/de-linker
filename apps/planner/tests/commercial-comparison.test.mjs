@@ -280,12 +280,15 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 		[...dom.element.querySelectorAll(".sc-energy-demand label")]
 			.find((x) => x.textContent.includes(name))
 			?.querySelector(tag);
-	const choose = (name, value) =>
-		act(async () => {
+	const choose = async (name, value) => {
+		await until(() => control(name, "select")?.matches(":enabled"));
+		await act(async () => {
 			const field = control(name, "select");
 			field.value = value;
 			field.dispatchEvent(new Event("change", { bubbles: true }));
 		});
+		assert.equal(control(name, "select").value, value);
+	};
 	const button = (text) =>
 		[...dom.element.querySelectorAll("button")].find(
 			(x) => x.textContent === text,
@@ -297,6 +300,9 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 	await choose("Grid connection", "3");
 	assert.equal(control("Annual electricity use").value, "380000");
 	const file = new File([csv], "meter.csv");
+	// The workbench can still be recovering a draft when its inputs first mount.
+	// A synthetic change on a disabled picker cannot represent a buyer action.
+	await until(() => control("CSV file")?.matches(":enabled"));
 	const input = control("CSV file");
 	Object.defineProperty(input, "files", { value: [file] });
 	await act(async () =>
