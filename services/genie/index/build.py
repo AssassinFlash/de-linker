@@ -56,6 +56,7 @@ from linker_genie.embedding import (
     MODELS,
     OPEN_MODELS,
     Embedder,
+    LocalEmbedder,
     OnnxEmbedder,
     Passage,
     gemini_from_env,
@@ -755,8 +756,6 @@ def build(
 def document_embedder(model: str) -> Embedder:
     """The embedder that builds an index with `model` on this machine."""
     if model == BGE_M3:
-        from index.local_model import LocalEmbedder
-
         return LocalEmbedder(OPEN_MODELS[BGE_M3])
     if model in OPEN_MODELS:
         return OnnxEmbedder(OPEN_MODELS[model], threads=os.cpu_count() or 1)
