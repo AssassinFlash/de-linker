@@ -25,8 +25,13 @@ final class LivingProofSurfaces {
 	 * @param array<string,string>|string $atts Shortcode attributes.
 	 */
 	public static function shorts( $atts = array() ): string {
-		$lang     = self::language();
-		$copy     = self::copy( 'shorts', $lang );
+		$lang    = self::language();
+		$copy    = self::copy( 'shorts', $lang );
+		$profile = PageUrls::published_page( 'about/chester-john', $lang )['url'] ?? '';
+		$scope   = PageUrls::published_page( 'about/capability', $lang )['url'] ?? '';
+		if ( get_permalink( get_queried_object_id() ) === $scope ) {
+			$scope = '';
+		}
 		$bg       = self::background( $atts );
 		$portrait = self::asset( 'chester-john.webp' );
 		$short    = trim( (string) get_option( 'linker_pylontech_l260_short_url', '' ) );

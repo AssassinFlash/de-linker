@@ -592,5 +592,104 @@
       "enwg-14a-solarspitzengesetz",
       "vde-ar-n-4105-vs-4110"
     ]
+  },
+  "byd-battery-box-hvs-hvm-hvb-comparison": {
+    "technical": true,
+    "categories": [
+      "home-storage",
+      "inverters"
+    ],
+    "brands": [
+      "goodwe",
+      "saj"
+    ],
+    "skus": [
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-SAJ-HS38KT2WP",
+      "DLK-GOODWE-GW29999KETAG20"
+    ],
+    "topics": [
+      "Residential battery comparison",
+      "High-voltage batteries"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz"
+    ]
+  },
+  "sigenergy-sigenstor-review-europe": {
+    "technical": true,
+    "categories": [
+      "home-storage",
+      "inverters"
+    ],
+    "brands": [
+      "goodwe",
+      "saj"
+    ],
+    "skus": [
+      "DLK-SAJ-HS38KT2WP",
+      "DLK-GOODWE-GW5KEHAG20",
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-GOODWE-GW22KHCA20"
+    ],
+    "topics": [
+      "Home storage",
+      "EV charging"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz"
+    ]
+  },
+  "solar-battery-lifespan-lfp-vs-nmc": {
+    "technical": true,
+    "categories": [
+      "home-storage",
+      "inverters"
+    ],
+    "brands": [
+      "goodwe",
+      "saj"
+    ],
+    "skus": [
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-SAJ-HS38KT2WP"
+    ],
+    "topics": [
+      "Battery lifetime",
+      "Residential storage"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz"
+    ]
+  },
+  "tesla-powerwall-3-alternatives-europe": {
+    "technical": true,
+    "categories": [
+      "home-storage",
+      "inverters"
+    ],
+    "brands": [
+      "goodwe",
+      "saj"
+    ],
+    "skus": [
+      "DLK-GOODWE-GW5KEHAG20",
+      "DLK-GOODWE-GW29999KETAG20",
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-SAJ-HS38KT2WP"
+    ],
+    "topics": [
+      "Residential storage alternatives",
+      "Hybrid inverters"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz"
+    ]
   }
 }

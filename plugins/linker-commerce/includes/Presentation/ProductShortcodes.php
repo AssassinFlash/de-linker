@@ -106,7 +106,6 @@ final class ProductShortcodes {
 	 */
 	public function register(): void {
 		( new FamilyNavigation( $this->family_page( ... ), $this->archive_base_url( ... ) ) )->register();
-		add_shortcode( 'linker_pdp_guides', array( $this, 'pdp_guides' ) );
 		add_shortcode( 'linker_archive_faqs', array( $this, 'archive_faqs' ) );
 		add_shortcode( 'linker_archive_guides', array( $this, 'archive_guides' ) );
 		add_shortcode( 'linker_products_head', array( $this, 'products_head' ) );
@@ -999,12 +998,6 @@ final class ProductShortcodes {
 		</section>
 		<?php
 		return (string) ob_get_clean();
-	}
-
-	/** Planning guides matching the displayed product. */
-	public function pdp_guides(): string {
-		$guides = BlogShortcodes::guide_links( GuideEquipmentMesh::for_product( get_queried_object_id() ), true );
-		return '' === $guides ? '' : '<div class="pdp-block sf-container">' . $guides . '</div>';
 	}
 
 	/** Planning guides on the first unfiltered shop, category or manufacturer page. */

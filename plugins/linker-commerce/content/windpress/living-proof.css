@@ -375,6 +375,29 @@
   font-weight: 600; color: var(--dlk-ink-deep); background: #fff; text-decoration: none;
 }
 #living-proof-shorts .lp-channel-pills a:first-child { padding-block: 7px; border-width: 0; background: var(--dlk-mint-hi); color: #102c26; font-weight: 700; }
+#living-proof-shorts .lp-short-references {
+  flex-flow: row wrap;
+  justify-content: flex-end;
+  gap: 12px 18px;
+  margin: 22px 0 0;
+}
+#living-proof-shorts .lp-short-references a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+@media (min-width: 768px) {
+  #living-proof-shorts .lp-short-references:has(.lp-mobile-only:only-child) { display: none; }
+}
+@media (max-width: 767px) {
+  #living-proof-shorts .lp-short-references {
+    justify-content: flex-start;
+    margin-top: 18px;
+  }
+}
 #living-proof-shorts .lp-channel-mobile { font-size: 11.5px; font-weight: 700; color: var(--dlk-teal); white-space: nowrap; text-decoration: none; }
 #living-proof-shorts .lp-oem-trigger { padding: 0; text-align: left; }
 #living-proof-shorts .lp-tag { display: block; font-size: 10px; font-weight: 800; letter-spacing: .12em; opacity: .85; }

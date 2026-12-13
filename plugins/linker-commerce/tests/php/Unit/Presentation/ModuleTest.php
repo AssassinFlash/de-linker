@@ -283,6 +283,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_site_directory', array( \Linker\Commerce\Presentation\SiteDirectoryPage::class, 'render' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 98 ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\CommercialUtilityRouting::class, 'inject' ), 9 );
+		WP_Mock::expectFilterAdded( 'woocommerce_related_products', array( \Linker\Commerce\Presentation\EquipmentNavigation::class, 'related' ), 10, 3 );
 		WP_Mock::expectFilterAdded( 'woocommerce_loop_add_to_cart_args', array( $products, 'loop_cart_attributes' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $account, 'template' ), 20, 2 );
 		WP_Mock::expectFilterAdded( 'pre_get_document_title', array( $blog, 'empty_search_title' ), 60 );
