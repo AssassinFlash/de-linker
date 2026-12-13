@@ -232,3 +232,17 @@ def test_stream_interruption_preserves_000_and_partial_timing(
     detail = json.loads(captured.err)
     assert detail["reason"] == reason and detail["status"] == "000"
     assert detail["first_result_ms"] == 1000
+
+
+@pytest.mark.parametrize(
+    "error", [OSError("sensitive path"), ValueError("private value")]
+)
+def test_missing_probe_credentials_report_a_fixed_reason_only(
+    probe: ModuleType, capsys: pytest.CaptureFixture[str], error: Exception
+) -> None:
+    with patch.object(probe, "secret", side_effect=error):
+        assert probe.probe() == "000"
+    detail = json.loads(capsys.readouterr().err)
+    assert detail["reason"] == "credential_unavailable"
+    assert detail["status"] == "000" and detail["total_ms"] >= 0
+    assert set(detail) == {"probe", "status", "reason", "total_ms"}

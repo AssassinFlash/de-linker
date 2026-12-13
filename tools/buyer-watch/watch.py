@@ -125,10 +125,13 @@ def knowledge_status_sql(db):
     # Keep tool payloads in SQLite. A failure wins over any hits in the same turn.
     return """(
         SELECT min(CASE
+            WHEN json_extract(call.value, '$.result.ranking') = 'keywords'
+            THEN -1
             WHEN json_type(call.value, '$.ok') = 'false'
              AND json_extract(call.value, '$.result.error') = 'index_unavailable'
             THEN -1
             WHEN json_type(call.value, '$.ok') = 'true'
+             AND json_extract(call.value, '$.result.ranking') = 'rrf'
              AND json_type(call.value, '$.result.error') IS NULL
              AND json_type(call.value, '$.result.hits[0].chunk_id') = 'text'
              AND length(json_extract(call.value, '$.result.hits[0].chunk_id')) > 0

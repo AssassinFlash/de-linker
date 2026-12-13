@@ -276,13 +276,15 @@ class Desk:
     def backup_followup(self) -> Literal["backup", "why"] | None:
         """Interpret a short question only in the last server-committed exchange."""
         options = {choices[0].casefold() for choices in FOLLOW_UPS.values()}
-        question = self.question.strip().casefold()
+        options.update({"4-pol-sts", "integrierter ersatzstrom"})
+
+        def normalize(text: str) -> str:
+            return text.strip().casefold().rstrip("?! .")
+
+        question = normalize(self.question)
         if question in options:
             return "backup"
-        if (
-            question.rstrip("?").strip() not in {"why", "warum", "wieso"}
-            or len(self.history) < 2
-        ):
+        if question not in {"why", "warum", "wieso"} or len(self.history) < 2:
             return None
         previous, answer = self.history[-2:]
         if (
@@ -293,8 +295,7 @@ class Desk:
                 for part in answer["parts"]
             )
             and any(
-                part.get("type") == "text"
-                and part["text"].strip().casefold() in options
+                part.get("type") == "text" and normalize(part["text"]) in options
                 for part in previous["parts"]
             )
         ):
@@ -549,7 +550,7 @@ class Desk:
             if page_one:
                 hits = [page_one, *[h for h in hits if h is not page_one]]
                 status = self.wording(
-                    "Page 1 of the CHS2 series datasheet lists a built-in transfer switch (STS). Please have the engineering team confirm whether your configuration uses four-pole switching.",
+                    "Page 1 of the CHS2 series datasheet lists a built-in STS function. Please have the engineering team confirm whether your configuration uses four-pole switching.",
                     "Seite 1 des CHS2-Datenblatts nennt eine integrierte Umschaltfunktion (STS). Bitte lassen Sie vom Technikteam prüfen, ob Ihre Konfiguration vierpolig umschaltet.",
                 )
             else:

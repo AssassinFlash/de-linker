@@ -813,10 +813,52 @@ def test_backup_answers_the_selected_requirement_and_why_uses_the_same_source(
     assert ("Technikteam fragen" if de else "Ask an engineer") in docs["follow_ups"]
     why, details = send("Warum?" if de else "why?", "why")
     assert ("Lasten" if de else "loads") in why
+    assert ("Polzahl" if de else "pole count") in why
+    assert ("Gerätekombination" if de else "pairing") in why
     assert details["citations"][0] == docs["citations"][0]
     assert "STS" in details["summary"]
+    quick = "Integrierter Ersatzstrom?" if de else "Built-in backup?"
+    _, direct = send(quick, "typed")
+    assert "STS" in direct["summary"]
+    again, _ = send("Wieso?" if de else "Why?", "again")
+    assert ("Polzahl" if de else "pole count") in again
     # The same title, URL, and model with a replaced PDF cannot inherit this statement.
     document["blob_sha256"] = "e" * 64
     _, changed = send(question, "changed")
     assert "STS" not in changed["summary"]
     assert ("nicht belegen" if de else "could not confirm") in changed["summary"]
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        "See p. 2 [page](https://unverified.example/doc.pdf).",
+        "Ich habe [DE, S. 2](",
+        "I used ([EN, p. ",
+    ],
+)
+def test_stream_does_not_persist_truncated_or_unapproved_page_references(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, suffix: str
+) -> None:
+    from collections.abc import AsyncIterator
+
+    from pydantic_ai.models.function import FunctionModel
+
+    async def respond(*args: Any) -> AsyncIterator[str]:
+        yield "Verified first sentence. "
+        yield suffix
+
+    monkeypatch.setattr(
+        service.app.state,
+        "chat_model",
+        FunctionModel(stream_function=respond),
+        raising=False,
+    )
+    reply = TestClient(service.app).post(
+        URL, json=ask("Which page?"), headers=headers()
+    )
+    stream = events(reply)
+    assert (
+        "".join(e["delta"] for e in stream if e["type"] == "text-delta").strip()
+        == "Verified first sentence."
+    )

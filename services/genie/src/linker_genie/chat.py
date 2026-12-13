@@ -304,8 +304,8 @@ def introduction(desk: Desk, output: Json) -> str:
         )
     if "citations" in output and desk.backup_followup() == "why":
         return desk.wording(
-            "The loads that must stay on determine the backup power needed. How long they must run affects the battery capacity. Which loads do you need to cover, and for how long?",
-            "Die benötigte Ersatzstromleistung hängt von den Lasten ab, die weiterlaufen sollen. Die gewünschte Dauer beeinflusst die Batteriekapazität. Welche Lasten möchten Sie wie lange versorgen?",
+            "A switching function alone cannot establish the pole count or confirm an inverter and battery pairing. Our engineers need the exact configuration. Which loads must stay on, and for how long?",
+            "Die Umschaltfunktion allein belegt weder die Polzahl noch die Freigabe der Gerätekombination. Unser Technikteam benötigt dafür die genaue Konfiguration. Welche Lasten sollen wie lange versorgt werden?",
         )
     if "models" in output:
         if desk.backup_followup():
@@ -481,7 +481,8 @@ _STATUS = re.compile(
     r"\b(?:where is|status|track|wo steht|stand|verfolgen)\b.{0,55}\b(?:inquir(?:y|ies)|enquiry|anfrage\w*|angebot)\b|\b(?:inquiry|anfrage)\s*(?:status|verfolgen)\b",
     re.I,
 )
-_SENTENCE = re.compile(r"(?<=[.!?])(?=\s)|(?<=\n)")
+_SENTENCE = re.compile(r"(?<!\b[pPsS]\.)(?<=[.!?])(?=\s)|(?<=\n)")
+_INCOMPLETE_LINK = re.compile(r"\[[^\]]*\Z|\]\([^)]*\Z")
 _LINKS = re.compile(r"\]\(([^)]*)\)|\bhttps?://[^\s)]+", re.I)
 
 
@@ -528,6 +529,7 @@ async def checked_stream(
                 ]
                 if (
                     not section
+                    or _INCOMPLETE_LINK.search(section)
                     or FORBIDDEN.search(section)
                     or any(
                         public_url(url) not in transcript.approved_urls for url in urls

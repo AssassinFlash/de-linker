@@ -148,11 +148,27 @@ def stream_ok(
 
 
 def probe() -> str:
+    started = time.monotonic()
+    try:
+        capability = ticket(secret())
+    except (OSError, ValueError):
+        print(
+            json.dumps(
+                {
+                    "probe": "genie_stream",
+                    "status": "000",
+                    "reason": "credential_unavailable",
+                    "total_ms": round((time.monotonic() - started) * 1000, 3),
+                }
+            ),
+            file=sys.stderr,
+        )
+        return "000"
     headers = {
         "Content-Type": "application/json",
         "Accept": "text/event-stream",
         "X-Linker-Probe": "1",
-        "X-Linker-Chat-Cap": ticket(secret()),
+        "X-Linker-Chat-Cap": capability,
         "Origin": "https://" + SITE,
     }
     client = http.client.HTTPSConnection(SITE, timeout=10)

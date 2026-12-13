@@ -155,7 +155,7 @@ class GenieTests(unittest.TestCase):
     hit = {
         "name": "linker/search-knowledge",
         "ok": True,
-        "result": {"hits": [{"chunk_id": "manual-1", "page": 3}]},
+        "result": {"ranking": "rrf", "hits": [{"chunk_id": "manual-1", "page": 3}]},
     }
     outage = {
         "name": "linker/search-knowledge",
@@ -194,6 +194,16 @@ class GenieTests(unittest.TestCase):
         self.record([self.product])
         self.record([self.product, self.outage])
         self.assertEqual(watch.turns(self.db, self.now), {"genie_retrieval": [2]})
+
+    def test_keywords_are_degraded_even_with_hits_or_success_in_the_same_turn(self):
+        reduced = {**self.hit, "result": {**self.hit["result"], "ranking": "keywords"}}
+        self.record([self.outage])
+        self.record([reduced])
+        self.record([self.hit, reduced])
+        self.assertEqual(watch.turns(self.db, self.now), {"genie_retrieval": [1, 2, 3]})
+        self.assertFalse(watch.retrieval_ok(self.db, 1))
+        self.record([self.hit])
+        self.assertTrue(watch.retrieval_ok(self.db, 3))
 
     def test_only_a_later_document_hit_recovers_a_chat_retrieval_failure(self):
         self.record([self.hit])
