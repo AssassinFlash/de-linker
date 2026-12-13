@@ -26,7 +26,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 	/** Resolve the local references for every journal entry in each language. */
 	public function test_bilingual_technical_guides_reference_local_pages(): void {
 		$entries = GuideEquipmentMesh::entries();
-		self::assertCount( 21, $entries );
+		self::assertCount( 25, $entries );
 		$schema = new PageSchema();
 		$this->plain_text();
 		WP_Mock::userFunction( 'is_product' )->andReturn( false );
@@ -88,7 +88,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 				self::assertSame( 'https://linker.test/' . ( 'en' === $lang ? 100 : 200 ) . '/', $node['mentions'][0]['url'] );
 			}
 		}
-		self::assertSame( 40, $count );
+		self::assertSame( 48, $count );
 	}
 
 	/** Every canonical family lead and standalone has an editorial link. */
