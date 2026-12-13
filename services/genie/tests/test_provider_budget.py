@@ -267,7 +267,9 @@ def test_approved_jev_day_still_records_attempts_and_expires_in_utc(
     assert ledger.take("jev", saved) is None
     with pytest.raises(BudgetError, match="replayed"):
         ledger.take("jev", saved)
-    for provider in ("embedding", "deepseek"):
+    for provider in CAPACITIES:
+        if provider == "jev":
+            continue
         assert ledger.take(provider, attempt()) == 0
         with pytest.raises(BudgetError, match="quota"):
             ledger.take(provider, attempt())
