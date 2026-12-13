@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
-use Linker\Commerce\Presentation\ComparePage;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Publication;
 
@@ -61,7 +60,7 @@ final class ComparePresets {
 			$products[ $sku ]['image'] = $image ? (string) wp_get_attachment_image_url( $image, 'woocommerce_thumbnail' ) : '';
 			$products[ $sku ]['url']   = (string) get_permalink( $product['local_id'] );
 		}
-		$page = PageUrls::translated( ComparePage::PAGE_SLUG, $lang );
+		$page = PageUrls::translated( ComparisonLinks::PAGE_SLUG, $lang );
 		$out  = array();
 		foreach ( $presets as $preset ) {
 			$skus = array_column( $preset['products'], 'sku' );
@@ -80,7 +79,7 @@ final class ComparePresets {
 			$out[] = array_replace( $copy, $edition ) + array(
 				'id'       => $preset['id'],
 				'products' => $columns,
-				'url'      => $page . '?ids=' . implode( ',', array_column( $columns, 'source_id' ) ),
+				'url'      => ComparisonLinks::selection( $page, array_column( $columns, 'source_id' ) ),
 				'date'     => substr( $data['verified_date'], 0, 7 ),
 			);
 		}

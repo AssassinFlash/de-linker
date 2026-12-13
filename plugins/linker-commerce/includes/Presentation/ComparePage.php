@@ -13,6 +13,7 @@ use Linker\Commerce\Products\Comparison;
 use Linker\Commerce\Abilities\ProductText;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Storefront\ComparePresets;
+use Linker\Commerce\Storefront\ComparisonLinks;
 
 /**
  * /compare-products/: the page a visitor builds a comparison on, and the
@@ -33,7 +34,7 @@ final class ComparePage {
 	/**
 	 * English source slug; the German page is its native Polylang twin.
 	 */
-	public const PAGE_SLUG = 'compare-products';
+	public const PAGE_SLUG = ComparisonLinks::PAGE_SLUG;
 
 	/**
 	 * Session storage key of the tab's selection, ordered product IDs only.
@@ -249,15 +250,7 @@ final class ComparePage {
 		$url  = 0 < $id ? (string) get_permalink( $id ) : PageUrls::page( self::PAGE_SLUG );
 		$url  = trailingslashit( (string) preg_replace( '#\?.*$#', '', $url ) );
 		$ids  = array_values( array_filter( array_map( 'intval', $ids ) ) );
-		if ( array() === $ids ) {
-			return $url;
-		}
-		$url .= '?ids=' . implode( ',', $ids );
-		if ( $capped ) {
-			$url .= '&capped=1';
-		}
-
-		return $url;
+		return ComparisonLinks::selection( $url, $ids, $capped );
 	}
 
 	/**

@@ -9,9 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
-use Linker\Commerce\Presentation\LivingProofGuides;
 use Linker\Commerce\Presentation\PageUrls;
-use Linker\Commerce\Presentation\SiteDirectoryPage;
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\DocumentLibrary;
 use Linker\Commerce\Products\DocumentThumbnails;
@@ -65,8 +63,8 @@ final class SitemapSync {
 		$slug   = $source && $source !== $post->ID ? get_post_field( 'post_name', $source ) : $post->post_name;
 		$lang   = function_exists( 'pll_get_post_language' ) && 'de' === pll_get_post_language( $post->ID, 'slug' ) ? 'de' : 'en';
 		$images = array();
-		if ( 'solution-configurator' === $slug || 'compare-products' === $slug ) {
-			$views = 'compare-products' === $slug ? array( 'compare' ) : array( 'compare', 'equipment', 'roof' );
+		if ( 'solution-configurator' === $slug || ComparisonLinks::PAGE_SLUG === $slug ) {
+			$views = ComparisonLinks::PAGE_SLUG === $slug ? array( 'compare' ) : array( 'compare', 'equipment', 'roof' );
 			foreach ( $views as $view ) {
 				$images[] = plugins_url( "assets/home-configurator/{$view}-{$lang}-1440.webp", dirname( __DIR__, 2 ) . '/linker-commerce.php' );
 			}
@@ -86,8 +84,8 @@ final class SitemapSync {
 				}
 			}
 		}
-		if ( 'inverter-battery-compatibility' === $slug || 'compare-products' === $slug ) {
-			$images = array_merge( $images, self::paired_images( $lang, 'compare-products' === $slug ? 2 : 4 ) );
+		if ( 'inverter-battery-compatibility' === $slug || ComparisonLinks::PAGE_SLUG === $slug ) {
+			$images = array_merge( $images, self::paired_images( $lang, ComparisonLinks::PAGE_SLUG === $slug ? 2 : 4 ) );
 		}
 		foreach ( array_unique( $images ) as $image ) {
 			if ( preg_match( '~^https?://~i', $image ) ) {
@@ -186,50 +184,15 @@ final class SitemapSync {
 	}
 
 	/**
-	 * Published home and directory translations include guides outside post_content.
-	 * Resolve the same links as the front end, without changing the stored edit time.
+	 * Compute the latest visible guide only once per page until content changes.
 	 *
 	 * @return array<int,array{url:string,time:int}>
 	 */
 	private function guide_dates(): array {
-		if ( null !== $this->guides ) {
-			return $this->guides;
-		}
-		$this->guides = array();
-		$directory    = get_page_by_path( 'sitemap' );
-		$sources      = array(
-			'linker_site_directory'    => $directory->ID ?? 0,
-			'linker_journal_spotlight' => (int) get_option( 'page_on_front' ),
-		);
-		foreach ( array_filter( $sources ) as $tag => $source ) {
-			foreach ( pll_get_post_translations( $source ) as $lang => $id ) {
-				$page = get_post( $id );
-				if ( ! in_array( $lang, array( 'en', 'de' ), true ) || ! $page || 'publish' !== $page->post_status ) {
-					continue;
-				}
-				$url = SiteDirectoryPage::public_url( $page );
-				if ( '' === $url || ! preg_match_all( '/' . get_shortcode_regex( array( $tag ) ) . '/s', $page->post_content, $matches, PREG_SET_ORDER ) ) {
-					continue;
-				}
-				$latest = 0;
-				foreach ( $matches as $match ) {
-					if ( '[' === $match[1] && ']' === $match[6] ) {
-						continue;
-					}
-					if ( 'linker_site_directory' === $tag ) {
-						$latest = SiteDirectoryPage::latest_guide_publication( $lang );
-						break;
-					}
-					$attrs  = shortcode_parse_atts( $match[3] );
-					$latest = max( $latest, LivingProofGuides::latest_publication( $attrs['scene'] ?? 'home', $lang ) );
-				}
-				if ( $latest > 0 ) {
-					$this->guides[ $id ] = array(
-						'url'  => $url,
-						'time' => $latest,
-					);
-				}
-			}
+		if ( null === $this->guides ) {
+			// Native membership filters can re-enter the sitemap while resolving a page.
+			$this->guides = array();
+			$this->guides = GuidePublications::page_dates();
 		}
 		return $this->guides;
 	}
@@ -299,18 +262,13 @@ final class SitemapSync {
 		}
 		$entry['linker_alternates'] = array();
 		foreach ( pll_get_term_translations( $term->term_id ) as $lang => $id ) {
-			$date = $this->dates()->latest( $term->taxonomy, $id, $lang );
-			if ( ! $date || get_term_meta( $id, '_seopress_robots_index', true ) ) {
+			$archive = PublicLinks::category( $this->dates(), $term->taxonomy, $id, $lang );
+			if ( ! $archive ) {
 				continue;
 			}
-			$url       = get_term_link( $id, $term->taxonomy );
-			$canonical = get_term_meta( $id, '_seopress_robots_canonical', true );
-			if ( ! is_string( $url ) || ( $canonical && $canonical !== $url ) ) {
-				continue;
-			}
-			$entry['linker_alternates'][ $lang ] = $url;
+			$entry['linker_alternates'][ $lang ] = $archive['url'];
 			if ( $id === $term->term_id ) {
-				$entry['linker_date'] = $date;
+				$entry['linker_date'] = $archive['date'];
 			}
 		}
 		return isset( $entry['linker_date'] ) ? $entry : null;

@@ -10,18 +10,11 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Products;
 
 use Linker\Commerce\Abilities\ProductText;
-use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Storefront\CanonicalProductFamilies;
-use Linker\Commerce\Storefront\ProductView;
 
 /**
- * What /faq-download/ lists (docs/specs/19-tool-pages.md): every document the
- * published products state, once per file, and their product answers. Both
- * come from the readings the product page already uses — the product's
- * document list (ProductView::downloads(), the `_linker_documents` field of
- * #8 once the migration writes it, the legacy entry until then) and the cited
- * FAQ field through Publication::faqs_for() — so
- * the library cannot disagree with the product pages it indexes.
+ * The register groups published downloads by file, then pairs the current
+ * FAQ answers with their verified sources from the same publication read.
  */
 final class DocumentLibrary {
 
@@ -32,21 +25,12 @@ final class DocumentLibrary {
 	public const TYPE_ORDER = array( 'datasheet', 'manual', 'certificate', 'compatibility', 'warranty', 'brochure', 'document' );
 
 	/**
-	 * The product view whose document and FAQ readings the library indexes.
+	 * Use a new document index for each register unless the caller supplies a reader.
 	 *
-	 * @var ProductView
+	 * @param DownloadReader|null                 $view Optional product reader for the register.
+	 * @param callable():array<string,mixed>|null $publication Current authority fixture. Production reads Woo.
 	 */
-	private readonly ProductView $view;
-
-	/**
-	 * Sets up the library.
-	 *
-	 * @param ProductView|null                    $view Document/FAQ reading; the default one otherwise.
-	 * @param callable():array<string,mixed>|null $publication Current authority fixture; production reads Woo.
-	 */
-	public function __construct( ?ProductView $view = null, private mixed $publication = null ) {
-		$this->view = $view ?? new ProductView( new CommerceState() );
-	}
+	public function __construct( private readonly ?DownloadReader $view = null, private mixed $publication = null ) {}
 
 	/**
 	 * Current permission is shared with every customer tool.
@@ -55,34 +39,6 @@ final class DocumentLibrary {
 	 */
 	private function current(): array {
 		return is_callable( $this->publication ) ? ( $this->publication )() : Publication::library_read();
-	}
-
-	/**
-	 * The product whose data the library reads for one of the page's
-	 * products: the language layer answers the source-language twin through
-	 * `linker_commerce_facts_product_id` (the same swap #7's facts read),
-	 * because the document and FAQ fields live on the English product while a
-	 * German product is its translated twin. Without a language layer the
-	 * product answers itself.
-	 *
-	 * @param int $id Product ID as the page's language lists it.
-	 */
-	private static function source( int $id ): int {
-		if ( function_exists( 'has_filter' ) && has_filter( 'linker_commerce_facts_product_id' ) ) {
-			/**
-			 * Filters the product the library's readings answer for: the
-			 * language layer swaps in the source-language twin. Without a
-			 * listener (no language layer, unit tests) the page's own product
-			 * answers itself.
-			 *
-			 * @since 0.2.0
-			 *
-			 * @param int $id The product ID the page's language lists.
-			 */
-			return (int) apply_filters( 'linker_commerce_facts_product_id', $id );
-		}
-
-		return $id;
 	}
 
 	/**
@@ -127,8 +83,7 @@ final class DocumentLibrary {
 	}
 
 	/**
-	 * The register: one row per file, in brand and title order, each carrying
-	 * the products that state it.
+	 * Each file lists its covered products. Sort by type, edition, language and title.
 	 *
 	 * @param 'en'|'de' $lang Page language.
 	 * @return list<array{title: string, url: string, type: string, language: string, brand: string, covers: list<string>, product_links:list<array{title:string,url:string}>, skus: array<string,string>}>
@@ -167,27 +122,31 @@ final class DocumentLibrary {
 	 */
 	private function documents_in( array $manifest, array $products, string $lang ): array {
 		$files     = array();
-		$previous  = array();
+		$sort_keys = array();
 		$preferred = array();
+		$reader    = $this->view ?? new PublishedDownloads();
 		foreach ( $products as $id ) {
-			$source = self::source( $id );
+			$source = Publication::canonical_id( $id );
 			$title  = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
 			$brand  = self::brand( $source );
 			$link   = (string) get_permalink( $id );
 			$sku    = (string) get_post_meta( $source, '_sku', true );
-			foreach ( $this->view->downloads( $source, $manifest ) as $document ) {
+			$lead   = null;
+			foreach ( $reader->downloads( $source, $manifest ) as $document ) {
 				if ( '' === $document['url'] ) {
 					continue;
 				}
 				$key = (string) $document['url'];
 				if ( ! isset( $files[ $key ] ) ) {
-					$edition          = Materials::document_edition( $key );
-					$previous[ $key ] = true === ( $edition['previous'] ?? false );
-					$files[ $key ]    = array(
+					$edition           = Materials::document_edition( $key );
+					$type              = self::type( (string) $document['type'], (string) $document['role'] );
+					$language          = self::language( (string) ( $edition['locale'] ?? $document['language'] ) );
+					$sort_keys[ $key ] = array( self::rank( $type ), true === ( $edition['previous'] ?? false ), self::locale_rank( $language, $lang ) );
+					$files[ $key ]     = array(
 						'title'         => Materials::localized_document_title( '' !== trim( $document['title'] ) ? $document['title'] : __( 'Document', 'linker-commerce' ), null, $document['url'] ),
 						'url'           => (string) $document['url'],
-						'type'          => self::type( (string) $document['type'], (string) $document['role'] ),
-						'language'      => self::language( (string) ( $edition['locale'] ?? $document['language'] ) ),
+						'type'          => $type,
+						'language'      => $language,
 						'brand'         => $brand,
 						'covers'        => array(),
 						'product_links' => array(),
@@ -196,7 +155,7 @@ final class DocumentLibrary {
 				}
 				if ( '' !== $link ) {
 					// Keep the first family and only promote its lead if this file actually covers it.
-					$preferred[ $key ] ??= CanonicalProductFamilies::lead_id_for( $id );
+					$preferred[ $key ] ??= $lead ??= CanonicalProductFamilies::lead_id_for( $id );
 					$item                = array(
 						'title' => $title,
 						'url'   => $link,
@@ -210,26 +169,24 @@ final class DocumentLibrary {
 				if ( '' !== $sku ) {
 					$files[ $key ]['skus'][ $sku ] = $title;
 				}
-				if ( ! in_array( $title, $files[ $key ]['covers'], true ) ) {
-					$files[ $key ]['covers'][] = $title;
-				}
+				$files[ $key ]['covers'][ $title ] = $title;
 			}
 		}
-		$documents = array_values( $files );
-		foreach ( $documents as &$document ) {
+		foreach ( $files as &$document ) {
+			$document['covers']        = array_values( $document['covers'] );
 			$document['product_links'] = array_values( $document['product_links'] );
 		}
 		unset( $document );
 		usort(
-			$documents,
-			static function ( array $a, array $b ) use ( $previous, $lang ): int {
-				$order = array( self::rank( $a['type'] ), $previous[ $a['url'] ], self::locale_rank( $a['language'], $lang ) ) <=> array( self::rank( $b['type'] ), $previous[ $b['url'] ], self::locale_rank( $b['language'], $lang ) );
+			$files,
+			static function ( array $a, array $b ) use ( $sort_keys ): int {
+				$order = $sort_keys[ $a['url'] ] <=> $sort_keys[ $b['url'] ];
 
 				return 0 !== $order ? $order : strcasecmp( $a['title'], $b['title'] );
 			}
 		);
 
-		return $documents;
+		return $files;
 	}
 
 	/**
@@ -294,8 +251,9 @@ final class DocumentLibrary {
 		foreach ( $products as $id ) {
 			$product = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
 			$url     = (string) get_permalink( $id );
-			$brand   = self::brand( self::source( $id ) );
-			foreach ( $this->faq_items( self::source( $id ), $german, $manifest ) as $item ) {
+			$source  = Publication::canonical_id( $id );
+			$brand   = self::brand( $source );
+			foreach ( $this->faq_items( $source, $german, $manifest ) as $item ) {
 				$answers[] = array(
 					'question'   => $item['question'],
 					'answer'     => $item['answer'],
@@ -376,14 +334,7 @@ final class DocumentLibrary {
 	 * @param string $stored Stored language.
 	 */
 	public static function language( string $stored ): string {
-		$value = strtoupper( trim( $stored ) );
-		$value = match ( $value ) {
-			'MULTI', 'MULTILINGUAL' => 'MUL',
-			''                      => 'EN',
-			default                 => $value,
-		};
-
-		return $value;
+		return PublishedDownloads::language( $stored );
 	}
 
 	/**

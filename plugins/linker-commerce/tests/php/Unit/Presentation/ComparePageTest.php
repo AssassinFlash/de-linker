@@ -426,6 +426,7 @@ final class ComparePageTest extends TestCase {
 		self::assertSame( 4, substr_count( $html, 'loading="eager"' ) );
 		self::assertSame( 16, substr_count( $html, 'loading="lazy"' ) );
 		self::assertSame( 5, preg_match_all( '/class="lk-cmp-load-btn" href="[^"]+\?ids=[0-9,]+" rel="nofollow"/', $html ) );
+		self::assertSame( 5, substr_count( $html, 'class="lk-cmp-load-btn" href="' . self::PAGE_URL . '?ids=' ) );
 		self::assertStringContainsString( 'data-compare-picker', $html );
 		self::assertStringNotContainsString( 'linker-compare-empty', $html );
 	}
@@ -584,6 +585,7 @@ final class ComparePageTest extends TestCase {
 		$page = new ComparePage( $this->comparison() );
 
 		$this->assertSame( self::PAGE_URL, $page->page_url() );
+		$this->assertSame( self::PAGE_URL, $page->page_url( array( 0 ), true ) );
 		$this->assertSame( self::PAGE_URL . '?ids=7,9', $page->page_url( array( 7, 9 ) ) );
 		$this->assertSame( self::PAGE_URL . '?ids=7&capped=1', $page->page_url( array( 7 ), true ) );
 	}

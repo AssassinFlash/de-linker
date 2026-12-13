@@ -14,11 +14,10 @@ use Linker\Commerce\Gating\PriceDisplay;
 use Linker\Commerce\Presentation\PageUrls;
 
 use Linker\Commerce\Products\Materials;
-use Linker\Commerce\Products\DocumentLibrary;
+use Linker\Commerce\Products\DownloadReader;
 use Linker\Commerce\Products\SelectionFactSet;
 use Linker\Commerce\Products\SelectionFacts;
-use Linker\Commerce\Products\Publication;
-use Linker\Commerce\Products\Publication\DocumentFiles;
+use Linker\Commerce\Products\PublishedDownloads;
 
 /**
  * What the product page shows, in the order the template prints it
@@ -30,7 +29,7 @@ use Linker\Commerce\Products\Publication\DocumentFiles;
  * documents from the product's download entries and the questions from the
  * FAQ entries (#15's fields take them over).
  */
-final class ProductView {
+final class ProductView implements DownloadReader {
 
 	/**
 	 * Localized cards by user and price verdict.
@@ -613,79 +612,9 @@ final class ProductView {
 	 */
 	public function downloads( int $product_id, ?array $manifest = null ): array {
 		if ( null !== $this->document_reader ) {
-			return self::by_language( ( $this->document_reader )( $product_id ) );
+			return PublishedDownloads::by_language( ( $this->document_reader )( $product_id ) );
 		}
-		if ( null !== $manifest ? ! Publication::published_in_manifest( $product_id, $manifest ) : ! Publication::is_published( $product_id ) ) {
-			return array();
-		}
-		// Download links consume current listing metadata, not product revisions
-		// or preparation state. The original PDF gate still authorizes its bytes.
-		$id           = Publication::canonical_id( $product_id );
-		$documents    = array();
-		$product_rows = null === $manifest;
-		$manifest   ??= Publication::product_library_read( $id );
-		if ( $product_rows ) {
-			// Shared identities grant permission; the product's own maintained
-			// rows supply its display fields and within-type ordering.
-			$allowed = array();
-			foreach ( $manifest['documents'] as $document ) {
-				if ( in_array( $id, $document['product_ids'], true ) ) {
-					$allowed[ $document['document_id'] ] = $document;
-				}
-			}
-			foreach ( Publication::document_rows( $id ) as $row ) {
-				if ( false === ( $row['active'] ?? true ) || '0' === (string) ( $row['active'] ?? '1' ) ) {
-					continue;
-				}
-				$file = DocumentFiles::locate( (string) ( $row['url'] ?? '' ) );
-				$key  = null === $file ? '' : DocumentFiles::id( $file['url'] );
-				if ( ! isset( $allowed[ $key ] ) ) {
-					continue;
-				}
-				$documents[] = array(
-					'title'    => (string) ( $row['title'] ?? '' ),
-					'url'      => $allowed[ $key ]['url'],
-					'type'     => (string) ( $row['type'] ?? 'document' ),
-					'role'     => (string) ( $row['role'] ?? '' ),
-					'language' => (string) ( $row['lang'] ?? '' ),
-				);
-				unset( $allowed[ $key ] );
-			}
-			return self::by_language( $documents );
-		}
-		foreach ( $manifest['documents'] as $document ) {
-			if ( ! in_array( $id, $document['product_ids'], true ) ) {
-				continue;
-			}
-			$documents[] = array(
-				'title'    => $document['title'],
-				'url'      => $document['url'],
-				'type'     => $document['type'],
-				'role'     => $document['role'] ?? '',
-				'language' => $document['lang'],
-			);
-		}
-		return self::by_language( $documents );
-	}
-
-	/**
-	 * PHP's stable sort keeps the publisher's ordering among equally useful files.
-	 *
-	 * @param list<array{title:string,url:string,type:string,role:string,language:string}> $documents Authorized documents.
-	 * @return list<array{title:string,url:string,type:string,role:string,language:string}>
-	 */
-	private static function by_language( array $documents ): array {
-		if ( Materials::is_de() ) {
-			$rank = array(
-				'DE'    => 0,
-				'MUL'   => 1,
-				'DE/EN' => 1,
-				'EN/DE' => 1,
-				'EN'    => 2,
-			);
-			usort( $documents, static fn ( array $a, array $b ): int => ( $rank[ DocumentLibrary::language( $a['language'] ) ] ?? 3 ) <=> ( $rank[ DocumentLibrary::language( $b['language'] ) ] ?? 3 ) );
-		}
-		return $documents;
+		return null === $manifest ? PublishedDownloads::native( $product_id ) : PublishedDownloads::for_product( $product_id, $manifest );
 	}
 
 	/**

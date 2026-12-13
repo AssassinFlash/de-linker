@@ -45,6 +45,13 @@ final class DocumentLibraryTest extends TestCase {
 	private array $skus = array();
 
 	/**
+	 * Number of SKU lookups while grouping files by their covered models.
+	 *
+	 * @var int
+	 */
+	private int $sku_reads = 0;
+
+	/**
 	 * Two products of one brand: their download entries and their FAQ field.
 	 *
 	 * @var array<int, array<string, mixed>>
@@ -207,6 +214,9 @@ final class DocumentLibraryTest extends TestCase {
 			array(
 				'return' => function ( int $id, string $key ) {
 					$product = self::PRODUCTS[ $id ];
+					if ( '_sku' === $key ) {
+						++$this->sku_reads;
+					}
 					return match ( $key ) {
 						'_sku'                => $this->skus[ $id ] ?? 'DLK-' . $id,
 						'_tv_legacy_acf_json' => (string) json_encode(
@@ -248,6 +258,38 @@ final class DocumentLibraryTest extends TestCase {
 				),
 			),
 		);
+	}
+
+	/** An assembly resolves each model's family once, even with many shared documents. */
+	public function test_register_batches_shared_documents_and_rechecks_the_next_read(): void {
+		$manifest              = $this->manifest();
+		$manifest['documents'] = array();
+		foreach ( range( 1, 20 ) as $number ) {
+			$manifest['documents'][] = array(
+				'product_ids' => array( 6521, 6522 ),
+				'title'       => "Manual $number",
+				'url'         => "https://de-linker.test/manual-$number.pdf",
+				'type'        => 'manual',
+				'lang'        => 'MULTI',
+			);
+		}
+		$library = new DocumentLibrary(
+			publication: static function () use ( &$manifest ): array {
+				return $manifest;
+			}
+		);
+		$files   = $library->documents();
+		self::assertCount( 20, $files );
+		self::assertSame( array( 'DLK-6521', 'DLK-6522' ), array_keys( $files[0]['skus'] ) );
+		self::assertSame( 'MUL', $files[0]['language'] );
+		self::assertLessThanOrEqual( 4, $this->sku_reads );
+
+		$manifest['products']  = array( $manifest['products'][1] );
+		$manifest['documents'] = array( $manifest['documents'][0] );
+		$files                 = $library->documents();
+		self::assertCount( 1, $files );
+		self::assertSame( array( 'DLK-6522' ), array_keys( $files[0]['skus'] ) );
+		self::assertSame( array( 'GoodWe GW8.3-BAT-D-G21' ), $files[0]['covers'] );
 	}
 
 	/** Native published translations do not override canonical withdrawal. */
