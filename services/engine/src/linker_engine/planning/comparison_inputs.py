@@ -12,6 +12,7 @@ from .dc_plant_inputs import DcPlantEnergyInputs
 from .discharge_evidence import reviewed_assessment
 from .energy_inputs import EnergyInputs
 from .errors import InvalidInput, NotFound, VersionUnavailable
+from .frozen_documents import FrozenDocuments
 from .plant_energy_inputs import PlantEnergyInputs
 from .records import Actor, Run
 from .workspace import Workspace
@@ -223,6 +224,98 @@ class EnergyComparisonSide:
             if self.joint
             else cast(EnergyInputs, self.scenario).terminal_min_kwh,
         }
+
+
+# Admission/read/presentation modules do not calculate these frozen results.
+# All other source files, dependencies and interpreter bindings stay included;
+# adding an unknown module cannot silently exempt it from the comparison.
+_NON_NUMERICAL = {
+    "assistant_context.py",
+    "assistant_calculation_sources.py",
+    "energy_comparison.py",
+    "comparison_inputs.py",
+    "comparison_report.py",
+    "http_app.py",
+    "http_documents.py",
+    "http_views.py",
+    "http_index.py",
+    "http_replay.py",
+    "pv_operating_report.py",
+    "report_copy.py",
+    "report_energy.py",
+    "report_equipment.py",
+    "report_generation.py",
+    "report_materials.py",
+    "report_measurements.py",
+    "report_project.py",
+    "report_text_certificates.py",
+    "report_text_energy.py",
+    "report_text_equipment.py",
+    "report_text_generation.py",
+    "report_text_grid.py",
+    "report_text_materials.py",
+    "report_text_rules.py",
+    "report_text_wiring.py",
+    "report_wiring.py",
+    "direct_beam_report.py",
+    "geometric_pv_report.py",
+    "report_inputs.py",
+    "report_kernel.py",
+    "report_model.py",
+    "report_pv_components.py",
+    "report_pvlib.py",
+    "report_analysis_sources.py",
+    "report_equipment_sources.py",
+    "report_profile_sources.py",
+    "report_run_inputs.py",
+    "report_sources.py",
+}
+
+
+def numerical_key(
+    workspace: Workspace,
+    side: EnergyComparisonSide,
+    *,
+    common_ac: bool = False,
+    documents: FrozenDocuments | None = None,
+) -> str:
+    """Compare frozen algorithms within a coupling and common AC quantities across couplings."""
+    # A shared release can reuse its verified inventory. Models, parameters and
+    # the AC projection must still come from each individual calculation.
+    reader = documents if documents is not None else workspace.blobs
+    bundle = reader.object(str(side.pinned["runtime_bundle"]))
+    files = bundle.get("files")
+    if not isinstance(files, list):
+        raise VersionUnavailable("retained calculation source inventory required")
+    source: list[Json] = []
+    for raw in files:
+        item = source_object(raw)
+        path, sha = item.get("path"), item.get("sha256")
+        if not isinstance(path, str) or not isinstance(sha, str):
+            raise VersionUnavailable("retained calculation source binding required")
+        if (
+            path.startswith("src/linker_engine/planning/")
+            and path.removeprefix("src/linker_engine/planning/") in _NON_NUMERICAL
+        ):
+            continue
+        source.append({"path": path, "sha256": sha})
+    context = source_object(side.run.manifest.get("context"))
+    parameters = source_object(context.get("parameters"))
+    return digest(
+        encode(
+            {
+                **{k: v for k, v in bundle.items() if k != "files"},
+                "files": source,
+                "policy": "retained_source_except_presentation_rpc_v1",
+                "models": side.numerical_models(common_ac=common_ac),
+                "parameters": {
+                    k: v
+                    for k, v in parameters.items()
+                    if k not in {"kind", "max_intervals", "max_unit_intervals"}
+                },
+            }
+        )
+    )
 
 
 def comparison_side(

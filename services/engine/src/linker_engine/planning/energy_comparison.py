@@ -18,6 +18,9 @@ from .comparison_inputs import (
     comparison_side as comparison_side,
 )
 from .comparison_inputs import (
+    numerical_key as numerical_key,
+)
+from .comparison_inputs import (
     operating_schedule,
     source_object,
 )
@@ -32,85 +35,6 @@ from .records import Actor
 from .workspace import Workspace
 
 MODEL = "frozen_energy_comparison_v1"
-# Admission/read/presentation modules do not calculate these frozen results.
-# All other source files, dependencies and interpreter bindings stay included;
-# adding an unknown module cannot silently exempt it from the comparison.
-_NON_NUMERICAL = {
-    "assistant_context.py",
-    "assistant_calculation_sources.py",
-    "energy_comparison.py",
-    "comparison_inputs.py",
-    "comparison_report.py",
-    "http_app.py",
-    "http_documents.py",
-    "http_views.py",
-    "http_index.py",
-    "http_replay.py",
-    "pv_operating_report.py",
-    "report_copy.py",
-    "report_energy.py",
-    "report_equipment.py",
-    "report_generation.py",
-    "report_materials.py",
-    "report_measurements.py",
-    "report_project.py",
-    "report_text_certificates.py",
-    "report_text_energy.py",
-    "report_text_equipment.py",
-    "report_text_generation.py",
-    "report_text_grid.py",
-    "report_text_materials.py",
-    "report_text_rules.py",
-    "report_text_wiring.py",
-    "report_wiring.py",
-    "direct_beam_report.py",
-    "geometric_pv_report.py",
-    "report_inputs.py",
-    "report_kernel.py",
-    "report_model.py",
-    "report_pv_components.py",
-    "report_pvlib.py",
-    "report_sources.py",
-}
-
-
-def numerical_key(
-    workspace: Workspace, side: EnergyComparisonSide, *, common_ac: bool = False
-) -> str:
-    """Compare frozen algorithms within a coupling and common AC quantities across couplings."""
-    bundle = workspace.blobs.object(str(side.pinned["runtime_bundle"]))
-    files = bundle.get("files")
-    if not isinstance(files, list):
-        raise VersionUnavailable("retained calculation source inventory required")
-    source: list[Json] = []
-    for raw in files:
-        item = source_object(raw)
-        path, sha = item.get("path"), item.get("sha256")
-        if not isinstance(path, str) or not isinstance(sha, str):
-            raise VersionUnavailable("retained calculation source binding required")
-        if (
-            path.startswith("src/linker_engine/planning/")
-            and path.removeprefix("src/linker_engine/planning/") in _NON_NUMERICAL
-        ):
-            continue
-        source.append({"path": path, "sha256": sha})
-    context = source_object(side.run.manifest.get("context"))
-    parameters = source_object(context.get("parameters"))
-    return digest(
-        encode(
-            {
-                **{k: v for k, v in bundle.items() if k != "files"},
-                "files": source,
-                "policy": "retained_source_except_presentation_rpc_v1",
-                "models": side.numerical_models(common_ac=common_ac),
-                "parameters": {
-                    k: v
-                    for k, v in parameters.items()
-                    if k not in {"kind", "max_intervals", "max_unit_intervals"}
-                },
-            }
-        )
-    )
 
 
 def _profile_key(side: EnergyComparisonSide, role: str) -> Json:
@@ -236,11 +160,34 @@ def compare_energy_runs(
     baseline_id: str,
     candidate_id: str,
 ) -> Object:
+    comparison, _ = resolve_energy_comparison(
+        workspace, actor, project_id, baseline_id, candidate_id
+    )
+    return comparison
+
+
+def resolve_energy_comparison(
+    workspace: Workspace,
+    actor: Actor,
+    project_id: str,
+    baseline_id: str,
+    candidate_id: str,
+) -> tuple[Object, tuple[EnergyComparisonSide, EnergyComparisonSide]]:
+    """Bind the comparison and both report witnesses in one ownership check per run."""
     workspace.get(actor, project_id)
     if baseline_id == candidate_id:
         raise InvalidInput("choose two different saved calculations")
     a = comparison_side(workspace, actor, project_id, baseline_id)
     b = comparison_side(workspace, actor, project_id, candidate_id)
+    return _compare(workspace, project_id, a, b), (a, b)
+
+
+def _compare(
+    workspace: Workspace,
+    project_id: str,
+    a: EnergyComparisonSide,
+    b: EnergyComparisonSide,
+) -> Object:
     checks: list[Json] = []
 
     def check(identity: str, left: Json, right: Json, *, known: bool = True) -> None:
@@ -315,7 +262,10 @@ def compare_energy_runs(
         b.metrics.get("load_measurement_scope"),
     )
     common_ac = a.scenario.coupling != b.scenario.coupling
-    methods = [numerical_key(workspace, side, common_ac=common_ac) for side in (a, b)]
+    methods = [
+        numerical_key(workspace, side, common_ac=common_ac, documents=documents)
+        for side in (a, b)
+    ]
     check(
         "calculation_method",
         *methods,

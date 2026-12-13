@@ -1807,7 +1807,6 @@ def test_absent_device_inputs_keep_legacy_report_source_shape(
     import importlib
 
     source_module = importlib.import_module("linker_engine.planning.report_sources")
-    monkeypatch.setattr(source_module, "compare_energy_runs", lambda *a: {})
     sides = {
         r.id: SimpleNamespace(
             run=r,
@@ -1818,7 +1817,11 @@ def test_absent_device_inputs_keep_legacy_report_source_shape(
         )
         for r, p in ((energy_run, first), (candidate, second))
     }
-    monkeypatch.setattr(source_module, "comparison_side", lambda *a: sides[a[-1]])
+    monkeypatch.setattr(
+        source_module,
+        "resolve_energy_comparison",
+        lambda *a: ({}, (sides[a[-2]], sides[a[-1]])),
+    )
     comparison = report_sources(
         workspace,
         products,
@@ -2033,11 +2036,9 @@ def test_report_subset_omits_unrelated_unprepared_device_entries(
     module = __import__(
         "linker_engine.planning.report_sources", fromlist=["report_sources"]
     )
-    monkeypatch.setattr(module, "compare_energy_runs", lambda *args: {"fixture": True})
-    monkeypatch.setattr(
-        module,
-        "comparison_side",
-        lambda _workspace, _actor, _project, identity: SimpleNamespace(
+
+    def saved_side(identity: str) -> SimpleNamespace:
+        return SimpleNamespace(
             run=SimpleNamespace(
                 id=identity,
                 revision=project.revision,
@@ -2052,7 +2053,12 @@ def test_report_subset_omits_unrelated_unprepared_device_entries(
             pinned={},
             inputs=project.inputs,
             scenario=scenario,
-        ),
+        )
+
+    monkeypatch.setattr(
+        module,
+        "resolve_energy_comparison",
+        lambda *args: ({"fixture": True}, (saved_side(args[-2]), saved_side(args[-1]))),
     )
     source = report_sources(
         workspace,
