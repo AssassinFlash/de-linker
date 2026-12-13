@@ -29,12 +29,13 @@ from .errors import (
     NumericalFailure,
     PlanningError,
     ProductEvidenceChanged,
+    RetryableExecution,
     StorageUnavailable,
     VersionUnavailable,
 )
 from .records import Lease
 from .storage import _sync_directory
-from .worker import Control, Published, RetryableExecution
+from .worker import Control, Published
 from .worker_policy import ExpandedJobPolicy
 
 LOG = logging.getLogger(__name__)

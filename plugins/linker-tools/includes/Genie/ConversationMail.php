@@ -293,7 +293,7 @@ class ConversationMail {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the token is the credential; a nonce cannot travel in an email to another browser.
 		$token  = isset( $_GET['token'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['token'] ) ) : '';
 		$result = $this->confirm( $token );
-		wp_safe_redirect( add_query_arg( self::RESULT_ARG, $result['status'], Entries::workspace_url_for( $result['locale'] ) ) );
+		wp_safe_redirect( add_query_arg( self::RESULT_ARG, $result['status'], WorkspaceUrls::workspace_url_for( $result['locale'] ) ) );
 		exit;
 	}
 

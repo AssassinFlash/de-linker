@@ -42,35 +42,35 @@ final class ChatHandoff {
 	 */
 	public function send( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		if ( ! SessionEndpoint::same_origin( $request ) ) {
-			return ChatRoutes::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		$now      = time();
 		$address  = hash_hmac( 'sha256', FormGuard::address(), wp_salt( 'auth' ) );
 		$key      = 'linker_genie_guess_' . $address;
 		$failures = array_values( array_filter( (array) get_transient( $key ), static fn( $at ): bool => is_int( $at ) && $at > $now - MINUTE_IN_SECONDS ) );
 		if ( count( $failures ) >= 10 ) {
-			return ChatRoutes::error( 429 );
+			return ServiceEndpoint::error( 429 );
 		}
 		$token  = (string) $request->get_header( ChatCapability::HEADER );
 		$claims = $this->signer->verify( $token, $now );
 		if ( null === $claims || get_current_user_id() !== $claims['uid'] ) {
 			$failures[] = $now;
 			set_transient( $key, $failures, MINUTE_IN_SECONDS );
-			return ChatRoutes::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		$started = $request->get_param( 'started_at' );
 		if ( ! is_int( $started ) || $started >= $now || $started < $now - HOUR_IN_SECONDS ||
 			'1' !== $request->get_param( 'consent' ) || FormGuard::trapped( array( 'website' => $request->get_param( 'website' ) ?? '' ) ) ) {
-			return ChatRoutes::error( 400 );
+			return ServiceEndpoint::error( 400 );
 		}
 		$email = $claims['uid'] > 0 ? wp_get_current_user()->user_email : $request->get_param( 'email' );
 		$email = is_string( $email ) ? strtolower( trim( $email ) ) : '';
 		if ( strlen( $email ) > 100 || ! is_email( $email ) || false === filter_var( $email, FILTER_VALIDATE_EMAIL ) ) {
-			return ChatRoutes::error( 400 );
+			return ServiceEndpoint::error( 400 );
 		}
-		$url = ChatRoutes::page_url( $request->get_param( 'page_url' ) );
+		$url = ServiceEndpoint::page_url( $request->get_param( 'page_url' ) );
 		if ( '' === $url || strlen( $request->get_body() ) > 16384 ) {
-			return ChatRoutes::error( 400 );
+			return ServiceEndpoint::error( 400 );
 		}
 		$id       = $claims['conv_id'];
 		$identity = Identity::current();
@@ -80,7 +80,7 @@ final class ChatHandoff {
 			|| ! $this->conversations->may_use( $id ) || 'private' !== get_post_status( $id ) ) {
 			$failures[] = $now;
 			set_transient( $key, $failures, MINUTE_IN_SECONDS );
-			return ChatRoutes::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		$page        = $context['page_context'];
 		$page['url'] = $url;
@@ -88,7 +88,7 @@ final class ChatHandoff {
 		$request->set_param( 'locale', $claims['locale'] );
 		$request->set_param( 'reason', 'asked' );
 		$request->set_param( 'email', $email );
-		$reply = ChatRoutes::error( 409 );
+		$reply = ServiceEndpoint::error( 409 );
 		Lock::run(
 			'genie-handoff-' . $id,
 			function () use ( $id, $request, $email, $address, &$reply ): void {
@@ -111,13 +111,13 @@ final class ChatHandoff {
 	private function submit( int $id, WP_REST_Request $request, string $email, string $address ): WP_REST_Response|WP_Error {
 		wp_cache_delete( $id, 'post_meta' );
 		if ( ! $this->conversations->may_use( $id ) || 'private' !== get_post_status( $id ) ) {
-			return ChatRoutes::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		$messages = $this->thread->read( $id )['messages'];
 		$tool     = $request->get_param( 'tool_call_id' );
 		$anchor   = ChatMessages::anchor( $messages, 'handoff', $tool );
 		if ( array() === $anchor ) {
-			return ChatRoutes::error( 409 );
+			return ServiceEndpoint::error( 409 );
 		}
 		$contact  = new ContactRequest( $this->conversations, $this->thread, $this->pages );
 		$customer = array(
@@ -132,12 +132,12 @@ final class ChatHandoff {
 			}
 			$order = wc_get_order( (int) ( $note['order'] ?? 0 ) );
 			if ( ! $order instanceof \WC_Order || $id !== (int) $order->get_meta( '_linker_genie_thread_id' ) ) {
-				return ChatRoutes::error( 409 );
+				return ServiceEndpoint::error( 409 );
 			}
 			$original = $order->get_meta( '_linker_genie_handoff' );
 			$thread   = (int) ( $original['conversation']['id'] ?? 0 );
 			if ( ! is_array( $original ) || $id !== $thread ) {
-				return ChatRoutes::error( 409 );
+				return ServiceEndpoint::error( 409 );
 			}
 			// Earlier receipts kept their card IDs only in the private note.
 			$confirmation = $original['conversation']['confirmation'] ?? array_intersect_key( $note, $anchor );
@@ -161,15 +161,15 @@ final class ChatHandoff {
 		}
 		$key = 'linker_genie_handoff_' . $id . '_' . $address;
 		if ( get_transient( $key ) ) {
-			return ChatRoutes::error( 429 );
+			return ServiceEndpoint::error( 429 );
 		}
 		try {
 			$current = ChatMessages::view( $messages, Publication::catalog()['source_revision'] );
 		} catch ( \RuntimeException $error ) {
-			return PublicationGuard::refused( 503 );
+			return PublicationDependencies::refused( 503 );
 		}
 		if ( ChatMessages::anchor( $current, 'handoff', $tool ) !== $anchor ) {
-			return PublicationGuard::refused();
+			return PublicationDependencies::refused();
 		}
 		$handoff['conversation']['confirmation'] = $anchor;
 		$handoff['selections']                   = ChatMessages::selections( $current );

@@ -13,7 +13,7 @@ from typing import Any, cast
 from .canonical import Object, digest, encode
 from .capacity_window import capacity_window
 from .dc_energy_parameters import DcLossScenario, DcPreparedParameters
-from .equipment_assessment import assess_equipment, selection_products
+from .equipment_assessment import assess_equipment
 from .equipment_evidence import EquipmentEvidence
 from .equipment_fact_resolution import (
     FactContext,
@@ -23,6 +23,7 @@ from .equipment_fact_resolution import (
 )
 from .equipment_inputs import EquipmentSelection
 from .errors import EvidenceMissing, MethodDomainExceeded, ProductEvidenceChanged
+from .product_revisions import selection_products
 
 
 class _Facts:

@@ -25,12 +25,13 @@ from .frozen_profiles import frozen_profile
 from .frozen_run import FrozenEnergyExecution, frozen_energy_execution
 from .numerical_tolerance import Tolerance
 from .plant_ac_parameters import storage_unit
-from .plant_assessment import assess_plant, plant_products
+from .plant_assessment import assess_plant
 from .plant_energy_checks import verify
 from .plant_energy_dispatch import peak_shaving, replay, self_consumption
 from .plant_energy_inputs import PlantEnergyInputs
 from .plant_energy_model import PlantFrame, StorageUnit
 from .plant_energy_output import flow_document, metrics
+from .product_revisions import plant_products
 from .product_sources import ProductSources
 from .profile_assets import profile_dependencies
 from .records import Actor, Context, Lease

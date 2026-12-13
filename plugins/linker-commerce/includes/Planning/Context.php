@@ -389,7 +389,7 @@ final class Context {
 			return $submit( array(), array() );
 		}
 		$retry = self::admission_unavailable();
-		if ( \Linker\Commerce\Mail\Capacity::transaction_active() ) {
+		if ( \Linker\Commerce\Mail\ConnectionFence::transaction_active() ) {
 			return $retry;
 		}
 		$references = array_map( self::reference( ... ), $handoffs );

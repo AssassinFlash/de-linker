@@ -8,7 +8,7 @@
 
 namespace Linker\Commerce\Migrate\MonitoringM24;
 
-use Linker\Commerce\Mail\{Capacity, NativeTransaction};
+use Linker\Commerce\Mail\{ConnectionFence, NativeTransaction};
 use Linker\I18n\Translation\{Fields, HtmlTokenizer, Segmenter, State};
 use RuntimeException;
 use WP_CLI;
@@ -188,7 +188,7 @@ function run( array $args ): string {
 	} else {
 		throw new RuntimeException( 'Use snapshot, apply <snapshot.json> or restore <snapshot.json>.' );
 	}
-	if ( Capacity::transaction_active() ) {
+	if ( ConnectionFence::transaction_active() ) {
 		throw new RuntimeException( 'The homepage migration needs its own transaction to lock missing metadata.' );
 	}
 	// The command owns its WP-CLI transaction. Protect missing rows until commit.

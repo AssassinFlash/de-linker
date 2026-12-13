@@ -1,9 +1,9 @@
 """Deployment entry: private project RPC plus the unchanged site engine app."""
 
-from .app import app as legacy
 from .planning.http_host import EngineApplications, configured_private_app
+from .site_http import create_app
 
 app = EngineApplications(
-    legacy,
+    create_app(),
     configured_private_app(),
 )

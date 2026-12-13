@@ -281,7 +281,7 @@ final class ChatStream {
 			CURLOPT_SSL_VERIFYPEER   => true,
 			CURLOPT_SSL_VERIFYHOST   => 2,
 			CURLOPT_CONNECTTIMEOUT   => 5,
-			CURLOPT_TIMEOUT          => Proxy::TURN_BUDGET,
+			CURLOPT_TIMEOUT          => ServiceEndpoint::TURN_BUDGET,
 			CURLOPT_HTTPHEADER       => array(
 				'Expect:',
 				'Accept: text/event-stream',
@@ -289,7 +289,7 @@ final class ChatStream {
 				'Content-Type: application/json',
 				'Origin: ' . $this->origin,
 				ChatCapability::HEADER . ': ' . $this->cap,
-				Proxy::TOKEN_HEADER . ': ' . $this->token,
+				ServiceEndpoint::TOKEN_HEADER . ': ' . $this->token,
 			),
 			CURLOPT_NOPROGRESS       => false,
 			CURLOPT_XFERINFOFUNCTION => static fn(): int => connection_aborted(),

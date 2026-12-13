@@ -19,6 +19,9 @@ namespace Linker\Commerce\Quotation;
  */
 final class Sequence {
 
+	/** Persisted public quotation number on its originating order. */
+	public const NUMBER_META = '_linker_quotation_number';
+
 	/**
 	 * Option name of a year's last number: this prefix and the year.
 	 */

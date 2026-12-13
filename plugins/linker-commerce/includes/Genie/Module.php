@@ -65,7 +65,7 @@ final class Module {
 	 * The record's meta that keeps the hand-off for the team mail and the
 	 * inquiry screen.
 	 */
-	public const HANDOFF_META = '_linker_genie_handoff';
+	public const HANDOFF_META = Conversation::HANDOFF_META;
 
 	/**
 	 * The filter the contact card's route reads the team mailbox from

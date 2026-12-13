@@ -43,11 +43,11 @@ final class SavedSolutionSource {
 		$raw       = (string) get_post_meta( $post->ID, SavedSolutions::DESIGN_META, true );
 		$raw_items = (string) get_post_meta( $post->ID, SavedSolutions::ITEMS_META, true );
 		// Reuse the existing project transport budget before decoding old data.
-		if ( strlen( $raw ) > Gateway::MAX_BODY_BYTES || strlen( $raw_items ) > Gateway::MAX_BODY_BYTES - strlen( $raw ) ) {
+		if ( strlen( $raw ) > BodyGate::MAX_BODY_BYTES || strlen( $raw_items ) > BodyGate::MAX_BODY_BYTES - strlen( $raw ) ) {
 			return Failure::make( 'saved_solution_size', 413 );
 		}
-		$design = json_decode( $raw, false, Gateway::MAX_JSON_DEPTH );
-		$items  = json_decode( $raw_items, false, Gateway::MAX_JSON_DEPTH );
+		$design = json_decode( $raw, false, BodyGate::MAX_JSON_DEPTH );
+		$items  = json_decode( $raw_items, false, BodyGate::MAX_JSON_DEPTH );
 		// Genie product lists saved with no project inputs used an empty JSON array.
 		if ( 'genie' === ( $design->kind ?? null ) && array() === ( $design->input ?? null ) ) {
 			$design->input = new \stdClass();
@@ -67,6 +67,6 @@ final class SavedSolutionSource {
 			'source_sha256'  => hash( 'sha256', $raw ),
 		);
 		$encoded = wp_json_encode( $source );
-		return ! is_string( $encoded ) || strlen( $encoded ) > Gateway::MAX_BODY_BYTES ? Failure::make( 'saved_solution_size', 413 ) : $source;
+		return ! is_string( $encoded ) || strlen( $encoded ) > BodyGate::MAX_BODY_BYTES ? Failure::make( 'saved_solution_size', 413 ) : $source;
 	}
 }

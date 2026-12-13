@@ -149,7 +149,7 @@ final class MailCapacityTest extends IntegrationTestCase {
 		$before = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name=%s", IntakeStore::OPTION ) );
 		wc_transaction_query( 'start' );
 		try {
-			self::assertTrue( Capacity::transaction_active() );
+			self::assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active() );
 			self::assertTrue( wp_mail( self::TESTER, 'Synthetic joined transaction', 'Must not leave an uncommitted transaction.' ) );
 			$id = self::newest_mail_job();
 			self::assertGreaterThan( 0, $id );
@@ -327,7 +327,7 @@ final class MailCapacityTest extends IntegrationTestCase {
 				remove_filter( 'query', $filter );
 			}
 			self::assertSame( 0, $id );
-			self::assertTrue( Capacity::transaction_active(), 'Only the outer owner may decide this transaction.' );
+			self::assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active(), 'Only the outer owner may decide this transaction.' );
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Independent native transaction visibility is the regression under test.
 			self::assertSame( '1', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name=%s", $name ) ) );
 			self::assertSame( '0', (string) $other->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name=%s", $name ) ) );

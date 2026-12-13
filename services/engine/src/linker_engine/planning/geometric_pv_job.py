@@ -6,6 +6,7 @@ from typing import cast
 
 from .asset_publication import AssetPublication, AssetResult
 from .assets import Asset, Assets
+from .authored_inputs import electrical_project_inputs
 from .canonical import Object, digest, encode
 from .direct_beam_geometry import build_scene
 from .errors import GeometricPvExpandedScopeRequired, InvalidInput, VersionUnavailable
@@ -63,19 +64,6 @@ def check_geometric_pv(
     if project_id is None:
         raise InvalidInput("a new project cannot reference another project's weather")
     selected_source(assets, actor, project_id, inputs)
-
-
-def electrical_project_inputs(inputs: Object) -> Object:
-    """Exact saved single-inverter selection and wiring, not caller assertions."""
-    return {
-        key: inputs.get(key)
-        for key in (
-            "equipment_selection",
-            "pv_string_plan",
-            "equipment_plant",
-            "pv_plant_string_plan",
-        )
-    }
 
 
 class GeometricPvKernel:

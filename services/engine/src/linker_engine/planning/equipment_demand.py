@@ -7,10 +7,11 @@ from typing import Annotated, cast
 from pydantic import Field, ValidationError
 
 from .assets import Assets
+from .authored_inputs import object_value
 from .canonical import Object, digest, encode
 from .dispatch import peak_shaving_with_reserve, replay, self_consumption_with_reserve
 from .dispatch_checks import verify
-from .energy_declarations import object_value, schedule, terminal
+from .energy_declarations import schedule, terminal
 from .energy_equipment import assess_energy_equipment
 from .energy_inputs import (
     BatteryParameters,

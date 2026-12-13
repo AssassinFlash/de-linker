@@ -111,6 +111,25 @@ class ArchitectureTest(unittest.TestCase):
         self.write(GENIE + "second.py", "import linker_genie.rules as r\n")
         self.assertIn("cycle", self.check(1))
 
+    def test_turn_planning_has_one_orchestrator_and_a_shared_contract(self):
+        self.write(GENIE + "routing/contract.py", "class Route: pass\n")
+        self.write(GENIE + "routing/turn.py", "from .contract import Route\n")
+        self.write(GENIE + "routing/page_context.py", "class Page: pass\n")
+        self.write(GENIE + "chat.py", "from .routing.contract import Route\n")
+        self.commit()
+        self.write(
+            GENIE + "understand.py",
+            "from .routing.turn import Route\nfrom .routing.page_context import Page\n",
+        )
+        self.check(0)
+        self.write(
+            GENIE + "chat.py",
+            "from .routing.turn import Route\nfrom .routing.page_context import Page\n",
+        )
+        report = self.check(1)
+        for name in ("turn", "page_context"):
+            self.assertIn(GENIE + "routing/" + name + ".py", report)
+
     def test_types_only_are_safe_but_dynamic_back_edges_and_runtime_crossing_fail(self):
         self.write(PLANNER + "domain/card.ts", "export const number = 2;\n")
         self.write(

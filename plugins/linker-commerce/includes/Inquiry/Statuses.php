@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Inquiry;
 
 use WC_Order;
-use Linker\Commerce\Quotation\Issuer;
+use Linker\Commerce\Quotation\Sequence;
 
 /**
  * An inquiry is received, moves to quotation in preparation while the team
@@ -99,7 +99,7 @@ final class Statuses {
 	 * @param WC_Order $order Inquiry.
 	 */
 	public static function has_issued_document( WC_Order $order ): bool {
-		return self::QUOTATION === $order->get_status() && '' !== (string) $order->get_meta( Issuer::NUMBER_META );
+		return self::QUOTATION === $order->get_status() && '' !== (string) $order->get_meta( Sequence::NUMBER_META );
 	}
 
 	/**

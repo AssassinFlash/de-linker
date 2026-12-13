@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Cache;
 
-use Linker\Tools\Genie\Proxy;
+use Linker\Tools\Genie\ServiceEndpoint;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -53,7 +53,7 @@ final class DynamicHtml {
 	public static function history_response( mixed $response, mixed $server, WP_REST_Request $request ): mixed {
 		unset( $server );
 		$route = rtrim( $request->get_route(), '/' );
-		if ( ! in_array( $route, array( '/' . Proxy::NAMESPACE . Proxy::THREAD_ROUTE, '/' . Proxy::NAMESPACE . Proxy::CONVERSATIONS_ROUTE ), true ) || ! in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) ) {
+		if ( ! in_array( $route, array( '/' . ServiceEndpoint::NAMESPACE . ServiceEndpoint::THREAD_ROUTE, '/' . ServiceEndpoint::NAMESPACE . ServiceEndpoint::CONVERSATIONS_ROUTE ), true ) || ! in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) ) {
 			return $response;
 		}
 		// Preloads can run the native REST controller inside an otherwise cacheable HTML page.

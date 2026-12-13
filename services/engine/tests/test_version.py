@@ -10,7 +10,8 @@ import pytest
 from conftest import FIXTURES, PANEL_SIZE, publication_feed
 from fastapi.testclient import TestClient
 
-from linker_engine.app import SOURCE, Services, Settings, create_app
+from linker_engine.site_http import create_app
+from linker_engine.site_services import SOURCE, Services, Settings
 from linker_engine.version import digest, source_bytes
 
 TOKEN = {"X-Linker-Service-Token": "synthetic-version-token"}

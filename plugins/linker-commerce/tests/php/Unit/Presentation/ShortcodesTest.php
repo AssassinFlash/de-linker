@@ -60,7 +60,6 @@ final class ShortcodesTest extends TestCase {
 			'linker_contact_invitation' => 'contact_invitation',
 			'linker_team_email'         => 'team_email',
 			'linker_site_url'           => 'site_url',
-			'linker_form_assistant'     => 'form_assistant',
 		) as $tag => $method
 		) {
 			WP_Mock::userFunction(
@@ -73,9 +72,10 @@ final class ShortcodesTest extends TestCase {
 		}
 
 		foreach ( array(
-			'linker_contact'      => 'value',
-			'linker_whatsapp'     => 'shortcode',
-			'linker_social_links' => 'social_shortcode',
+			'linker_contact'        => 'value',
+			'linker_whatsapp'       => 'shortcode',
+			'linker_social_links'   => 'social_shortcode',
+			'linker_form_assistant' => 'form_assistant',
 		) as $tag => $method ) {
 			WP_Mock::userFunction(
 				'add_shortcode',
@@ -97,13 +97,13 @@ final class ShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
 		WP_Mock::userFunction( 'get_permalink' )->with( 17 )->andReturn( 'https://example.test/genie/' );
 
-		$genie = Shortcodes::form_assistant();
+		$genie = \Linker\Commerce\Presentation\ContactChannels::form_assistant();
 		$this->assertStringStartsWith( '<a class="linker-form-assistant"', $genie );
 		$this->assertStringContainsString( 'href="https://example.test/genie/" data-linker-genie-open', $genie );
 		$this->assertStringEndsWith( '>Ask Genie</a>', $genie );
 		$this->assertSame(
 			'<span class="linker-form-helpers">' . $genie . '<span aria-hidden="true">·</span>' . ContactChannels::link() . '</span>',
-			Shortcodes::form_assistant( array( 'whatsapp' => '1' ) )
+			\Linker\Commerce\Presentation\ContactChannels::form_assistant( array( 'whatsapp' => '1' ) )
 		);
 	}
 

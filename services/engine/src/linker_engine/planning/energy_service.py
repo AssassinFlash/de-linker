@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from .authored_inputs import normalize_authored_inputs
 from .canonical import Object
 from .direct_beam_weather import check_direct_beam
-from .energy_declarations import EnergyDeclarations, normalize_authored_inputs
+from .energy_declarations import EnergyDeclarations
 from .energy_inputs import EnergyInputs
 from .energy_kernel import EnergyKernel
 from .equipment_candidate_choice import check_equipment_candidate

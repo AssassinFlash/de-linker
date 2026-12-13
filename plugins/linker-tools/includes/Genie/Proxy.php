@@ -29,13 +29,13 @@ class Proxy {
 	/**
 	 * REST namespace and route.
 	 */
-	public const NAMESPACE = 'linker-ai/v1';
+	public const NAMESPACE = ServiceEndpoint::NAMESPACE;
 	public const ROUTE     = '/genie/turn';
 
 	/**
 	 * Route that reads the stored thread back.
 	 */
-	public const THREAD_ROUTE = '/genie/conversation';
+	public const THREAD_ROUTE = ServiceEndpoint::THREAD_ROUTE;
 
 	/**
 	 * Route that lists the visitor's conversations, and selects one.
@@ -45,12 +45,12 @@ class Proxy {
 	 * POST without an id opens a new conversation. `/<id>` with DELETE
 	 * clears one; `/<id>/email` with POST sends it to the visitor.
 	 */
-	public const CONVERSATIONS_ROUTE = '/genie/conversations';
+	public const CONVERSATIONS_ROUTE = ServiceEndpoint::CONVERSATIONS_ROUTE;
 
 	/**
 	 * Option that holds the Genie service URL (`just serve` writes it).
 	 */
-	public const OPTION = 'linker_genie_url';
+	public const OPTION = ServiceEndpoint::OPTION;
 
 	/**
 	 * The wp-config.php constant that holds the token this site and its Genie
@@ -59,13 +59,13 @@ class Proxy {
 	 * address, so each call carries it (services/genie gate.py). Without the
 	 * constant Genie is not configured.
 	 */
-	public const TOKEN_CONSTANT = 'LINKER_GENIE_SERVICE_TOKEN';
+	public const TOKEN_CONSTANT = ServiceEndpoint::TOKEN_CONSTANT;
 
 	/**
 	 * The header the token travels in (not Authorization: Bearer, which
 	 * LiveCanvas reads as a JWT on this site's own REST requests).
 	 */
-	public const TOKEN_HEADER = 'X-Linker-Service-Token';
+	public const TOKEN_HEADER = ServiceEndpoint::TOKEN_HEADER;
 
 	/**
 	 * Seconds for the native HTTP operation and its remaining commit-lock wait.
@@ -77,7 +77,7 @@ class Proxy {
 	 * before SSE release during the 2026-10-24 public withdrawal check.
 	 * The commit lock receives only the unused remainder of this window.
 	 */
-	public const TURN_BUDGET = 90;
+	public const TURN_BUDGET = ServiceEndpoint::TURN_BUDGET;
 
 	/**
 	 * Sets up the proxy.
@@ -497,7 +497,7 @@ class Proxy {
 		}
 		// The files are checked before anything else happens, so a refused
 		// upload opens no conversation and reaches no service.
-		$files = $this->attachments->check( $request->get_param( 'attachments' ) );
+		$files = $this->attachments->check( $request->get_param( 'attachments' ), Resources::verified() );
 		if ( is_wp_error( $files ) ) {
 			return self::unrecorded( $files );
 		}
@@ -807,7 +807,7 @@ class Proxy {
 			$failure  = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 			$expected = 409 === $code ? 'publication_changed' : 'publication_unavailable';
 			if ( is_array( $failure ) && isset( $failure['detail'] ) && $failure['detail'] === $expected ) {
-				return PublicationGuard::refused( $code );
+				return PublicationDependencies::refused( $code );
 			}
 		}
 		if ( in_array( $code, array( 429, 503 ), true ) ) {

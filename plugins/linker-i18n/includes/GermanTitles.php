@@ -35,7 +35,7 @@ final class GermanTitles {
 	 * @param bool $allow Existing canonical-on-noindex policy.
 	 */
 	public function category_canonical( bool $allow ): bool {
-		return $allow || ( get_option( GermanUrlMigration::ACTIVE ) && 'de' === $this->languages->current() && is_category() && ! is_paged() );
+		return $allow || ( get_option( GermanRoutes::ACTIVE ) && 'de' === $this->languages->current() && is_category() && ! is_paged() );
 	}
 
 	/**
@@ -44,7 +44,7 @@ final class GermanTitles {
 	 * @param string $title Existing title, preserved outside German pages.
 	 */
 	public function title( string $title ): string {
-		if ( ! get_option( GermanUrlMigration::ACTIVE ) || 'de' !== $this->languages->current() || is_404() ) {
+		if ( ! get_option( GermanRoutes::ACTIVE ) || 'de' !== $this->languages->current() || is_404() ) {
 			return $title;
 		}
 		$page  = max( (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ), is_wc_endpoint_url( 'orders' ) ? (int) get_query_var( 'orders' ) : 0 );
@@ -179,7 +179,7 @@ final class GermanTitles {
 	 * Whether this request is the German shop.
 	 */
 	private function is_german_shop(): bool {
-		return get_option( GermanUrlMigration::ACTIVE ) && 'de' === $this->languages->current() && is_shop();
+		return get_option( GermanRoutes::ACTIVE ) && 'de' === $this->languages->current() && is_shop();
 	}
 
 	/**
@@ -247,7 +247,7 @@ final class GermanTitles {
 	 * @param string $tag Existing metadata tag.
 	 */
 	public function canonical( string $tag ): string {
-		if ( ! get_option( GermanUrlMigration::ACTIVE ) || 'de' !== $this->languages->current() || ( ! is_account_page() && ! is_wc_endpoint_url( 'order-received' ) ) ) {
+		if ( ! get_option( GermanRoutes::ACTIVE ) || 'de' !== $this->languages->current() || ( ! is_account_page() && ! is_wc_endpoint_url( 'order-received' ) ) ) {
 			return $tag;
 		}
 		$key  = WC()->query->get_current_endpoint();

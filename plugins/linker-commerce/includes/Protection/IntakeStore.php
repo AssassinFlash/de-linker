@@ -443,7 +443,7 @@ final class IntakeStore {
 					static function ( array &$state ) use ( $order ): array {
 						$order->read_meta_data( true );
 						$request = $order->get_meta( BusinessRecord::REQUEST );
-						if ( \Linker\Commerce\Mail\Capacity::transaction_active() ) {
+						if ( \Linker\Commerce\Mail\ConnectionFence::transaction_active() ) {
 							throw new \RuntimeException( 'intake_erasure_transaction_unavailable' );
 						}
 						$transaction = new \Linker\Commerce\Mail\NativeTransaction();

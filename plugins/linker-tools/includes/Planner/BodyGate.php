@@ -15,6 +15,12 @@ use WP_REST_Request;
 /** Strings are scanned without allocating a second decoded document. */
 final class BodyGate {
 
+	/** Maximum JSON nesting depth. */
+	public const MAX_JSON_DEPTH = 32;
+
+	/** Maximum aggregate request size. */
+	public const MAX_BODY_BYTES = 16 * 1024 * 1024;
+
 	/**
 	 * Reject bytes/depth/encoding before native has_valid_params parses JSON.
 	 * Syntax and schema validation remain with native REST and the private app.
@@ -25,7 +31,7 @@ final class BodyGate {
 	public function check( WP_REST_Request $request ): bool|WP_Error {
 		$body   = (string) $request->get_body();
 		$length = strlen( $body );
-		if ( $length > Gateway::MAX_BODY_BYTES ) {
+		if ( $length > self::MAX_BODY_BYTES ) {
 			return Failure::make( 'body', 413 );
 		}
 		if ( 1 !== preg_match( '/\Aapplication\/json(?:\s*;\s*charset\s*=\s*utf-8)?\z/i', (string) $request->get_header( 'content-type' ) ) ) {
@@ -53,7 +59,7 @@ final class BodyGate {
 				$quoted = ! $quoted;
 			} elseif ( '[' === $token || '{' === $token ) {
 				++$depth;
-				if ( $depth > Gateway::MAX_JSON_DEPTH ) {
+				if ( $depth > self::MAX_JSON_DEPTH ) {
 					return Failure::make( 'input_depth', 400 );
 				}
 			} elseif ( --$depth < 0 ) {

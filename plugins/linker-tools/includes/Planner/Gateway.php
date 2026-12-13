@@ -21,8 +21,8 @@ final class Gateway {
 	public const NAMESPACE = 'linker/v1';
 	public const ROUTE     = '/planner';
 	/** Deployment policy must match hosting configuration, not engineering scope. */
-	public const MAX_BODY_BYTES = 16 * 1024 * 1024;
-	public const MAX_JSON_DEPTH = 32;
+	public const MAX_BODY_BYTES = BodyGate::MAX_BODY_BYTES;
+	public const MAX_JSON_DEPTH = BodyGate::MAX_JSON_DEPTH;
 	/** The account-claim and identity-status commands are deliberately private. */
 	private const PATHS = 'inquiry/form|projects/(?:create|delete|list|read|revise|runs)|runs/(?:read|inputs|compare|cancel|energy|calculate|find-equipment|check-equipment|report|pv|direct-beam|geometric-pv|pvgis-reference|equipment(?:-search)?|weather(?:/status)?|trace)|assets/(?:read|content)|profiles/(?:csv|standard|inspect|preview)|weather/(?:assets|preview)|geometry/(?:review|import)|installation/review|battery/scenario|products/(?:current|cards)|equipment/(?:candidates|certificates)/read|recovery/scopes|sources/(?:saved-solution|project-brief(?:/stage)?)|draft/(?:apply|preview|read)|design/commercial|places/(?:lookup|outline)';
 	/**

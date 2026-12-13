@@ -7,11 +7,11 @@ from typing import Any, cast
 
 from .canonical import Object
 from .declared_module import electrical_facts
-from .equipment_assessment import selection_products
 from .equipment_facts import compile_product
 from .equipment_inputs import EquipmentSelection
 from .errors import InvalidInput
 from .geometry import panel_poses, read_geometry
+from .product_revisions import selection_products
 from .pv_iv_model import derive_iv_model
 from .pv_string_assessment import assess_pv_strings
 from .pv_string_inputs import PvString, PvStringPlan

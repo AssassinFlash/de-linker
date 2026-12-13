@@ -34,7 +34,6 @@ from unittest.mock import patch
 
 from conftest import publication_feed, publication_manifest
 
-from linker_engine.app import SOURCE, Services, Settings
 from linker_engine.planning import asset_publication, assets
 from linker_engine.planning import workspace as workspace_module
 from linker_engine.planning.assets import Assets
@@ -75,6 +74,7 @@ from linker_engine.planning.runtime_snapshot import RuntimeSnapshot
 from linker_engine.planning.weather_import import WeatherImport
 from linker_engine.planning.weather_status import weather_status
 from linker_engine.planning.workspace import Workspace
+from linker_engine.site_services import SOURCE, Services, Settings
 
 from .conftest import Clock
 from .panel_fixture import panel_basis, panel_parameters

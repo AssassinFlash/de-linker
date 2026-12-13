@@ -40,7 +40,7 @@ use WP_REST_Response;
 class InquiryRequest {
 
 	/**
-	 * Route, under Proxy::NAMESPACE.
+	 * Route, under ServiceEndpoint::NAMESPACE.
 	 */
 	public const ROUTE = '/genie/inquiry';
 
@@ -89,7 +89,7 @@ class InquiryRequest {
 	 */
 	public function register(): void {
 		register_rest_route(
-			Proxy::NAMESPACE,
+			ServiceEndpoint::NAMESPACE,
 			self::ROUTE,
 			array(
 				array(
@@ -293,7 +293,7 @@ class InquiryRequest {
 				'number'  => (string) $order->get_order_number(),
 				'status'  => $order->get_status(),
 				'issued'  => class_exists( \Linker\Commerce\Inquiry\Statuses::class ) && \Linker\Commerce\Inquiry\Statuses::has_issued_document( $order ),
-				'receipt' => self::receipt_sent( $order ),
+				'receipt' => NativeTransfer::receipt_sent( $order ),
 				'email'   => (string) ( $note['email'] ?? $order->get_billing_email() ),
 				'url'     => 0 === (int) $order->get_customer_id() ? $order->get_checkout_order_received_url() : $order->get_view_order_url(),
 			);
@@ -454,20 +454,11 @@ class InquiryRequest {
 			'number'  => (string) $order->get_order_number(),
 			'status'  => in_array( $status, self::STATUSES, true ) ? $status : 'inquiry-received',
 			'issued'  => class_exists( \Linker\Commerce\Inquiry\Statuses::class ) && \Linker\Commerce\Inquiry\Statuses::has_issued_document( $order ),
-			'receipt' => self::receipt_sent( $order ),
+			'receipt' => NativeTransfer::receipt_sent( $order ),
 			'email'   => (string) $order->get_billing_email(),
 			'url'     => 0 === (int) $order->get_customer_id() ? $order->get_checkout_order_received_url() : $order->get_view_order_url(),
 			'locale'  => $locale,
 		);
-	}
-
-	/**
-	 * Current customer-mail outcome from the plugin that owns the Woo receipt.
-	 *
-	 * @param \WC_Order $order Saved inquiry.
-	 */
-	public static function receipt_sent( \WC_Order $order ): ?bool {
-		return class_exists( \Linker\Commerce\Genie\Module::class ) ? \Linker\Commerce\Genie\Module::receipt_sent( $order ) : null;
 	}
 
 	/**

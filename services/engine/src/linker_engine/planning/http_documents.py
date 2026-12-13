@@ -300,7 +300,7 @@ class EnergyCalculate(ProjectRevise):
     @field_validator("inputs", mode="before")
     @classmethod
     def authored_only(cls, value: object) -> object:
-        from .energy_declarations import normalize_authored_inputs
+        from .authored_inputs import normalize_authored_inputs
 
         return normalize_authored_inputs(value) if isinstance(value, dict) else value
 

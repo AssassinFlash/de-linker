@@ -13,7 +13,6 @@ use Linker\Commerce\Inquiry\Assessment\Queue;
 use Linker\Commerce\Inquiry\Assessment\StructuredMeta;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\NativeTransaction;
-use Linker\Commerce\Mail\Capacity;
 use WC_Order;
 use WP_Error;
 
@@ -167,7 +166,7 @@ final class BusinessDisposition {
 				static function () use ( $id, $body_hash, $operation, $rollback, &$result ): void {
 					$result = IntakeStore::edit(
 						static function ( array &$state ) use ( $id, $body_hash, $operation, $rollback ): array|WP_Error {
-							if ( Capacity::transaction_active() ) {
+							if ( \Linker\Commerce\Mail\ConnectionFence::transaction_active() ) {
 								return new WP_Error( 'disposition_outer_transaction' );
 							}
 							$transaction = new NativeTransaction();

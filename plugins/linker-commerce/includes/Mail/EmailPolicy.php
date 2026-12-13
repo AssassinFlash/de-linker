@@ -21,6 +21,9 @@ use WC_Email;
  */
 final class EmailPolicy {
 
+	/** Persisted registration delivery policy shared by the producer and transport. */
+	public const REGISTRATION = 'registration-native-plan-v1';
+
 	/**
 	 * WooCommerce emails that stay on: the password reset, and the
 	 * administrator's notice that a payment method was switched on (a security

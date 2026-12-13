@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\I18n\Tests\Unit;
 
+use Linker\I18n\GermanRoutes;
 use Linker\I18n\GermanUrlMigration;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
@@ -24,7 +25,7 @@ final class GermanUrlMigrationTest extends TestCase {
 		WP_Mock::userFunction(
 			'get_option',
 			array(
-				'args'   => array( GermanUrlMigration::ACTIVE ),
+				'args'   => array( GermanRoutes::ACTIVE ),
 				'return' => true,
 			)
 		);

@@ -26,7 +26,7 @@ class QualityPage {
 	/**
 	 * Menu slug.
 	 */
-	public const SLUG = 'linker-genie-quality';
+	public const SLUG = QualitySummary::SLUG;
 
 	/**
 	 * Who may read it: the shop's staff, who read the conversations' inquiries too.
@@ -509,6 +509,6 @@ class QualityPage {
 	 * The page's URL.
 	 */
 	private function url(): string {
-		return admin_url( 'admin.php?page=' . self::SLUG );
+		return QualitySummary::url();
 	}
 }

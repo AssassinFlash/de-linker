@@ -337,7 +337,7 @@ final class InquiryTest extends IntegrationTestCase {
 			}
 			$blocked = $delete();
 			self::assertInstanceOf( \WP_Error::class, $blocked );
-			$calls[] = array( json_decode( $args['body'], true ), $args['headers']['X-Linker-Planner-Principal-Kind'], $args['headers']['X-Linker-Planner-Principal-Subject'], \Linker\Commerce\Mail\Capacity::transaction_active(), $held(), $blocked->get_error_code() );
+			$calls[] = array( json_decode( $args['body'], true ), $args['headers']['X-Linker-Planner-Principal-Kind'], $args['headers']['X-Linker-Planner-Principal-Subject'], \Linker\Commerce\Mail\ConnectionFence::transaction_active(), $held(), $blocked->get_error_code() );
 			if ( 'lost_lock' === $outcome && 2 === count( $calls ) ) {
 				$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', reset( $locks ) ) );
 			}

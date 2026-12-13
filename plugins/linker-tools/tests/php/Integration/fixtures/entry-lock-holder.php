@@ -20,7 +20,7 @@ $_SERVER['REQUEST_URI'] = '/';
 require_once $linker_tools_root . '/wp-load.php';
 
 global $wpdb;
-$linker_tools_store = new Linker\Tools\Genie\Conversations();
+$linker_tools_store = new Linker\Tools\Genie\TabClaimStore( static fn (): string => bin2hex( random_bytes( 16 ) ) );
 $linker_tools_name  = new ReflectionMethod( $linker_tools_store, 'browser_claim_lock_name' );
 $linker_tools_name->setAccessible( true );
 $linker_tools_lock = (string) $linker_tools_name->invoke( $linker_tools_store, (string) $linker_tools_tab );

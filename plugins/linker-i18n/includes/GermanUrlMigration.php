@@ -26,9 +26,6 @@ final class GermanUrlMigration {
 	/** First-run originals, retained across repeat applications. */
 	public const BACKUP = 'linker_i18n_german_urls_backup';
 
-	/** Runtime aliases are enabled only after applying the object data. */
-	public const ACTIVE = 'linker_i18n_german_urls_active';
-
 	/**
 	 * Reviewed old/final paths keyed by English source identities.
 	 *
@@ -58,7 +55,7 @@ final class GermanUrlMigration {
 		$entered   = $languages->enter( 'de' );
 		try {
 			$rows   = $this->objects();
-			$routes = new GermanRoutes();
+			$routes = new GermanRoutes( $this->languages );
 			$titles = array();
 			foreach ( $this->title_manifest() as $entry ) {
 				$titles[ $entry['type'] . ':' . $entry['source'] ] = $entry['after'];
@@ -119,7 +116,7 @@ final class GermanUrlMigration {
 	private function objects(): array {
 		$rows   = array();
 		$titles = new GermanTitles();
-		$routes = new GermanRoutes();
+		$routes = new GermanRoutes( $this->languages );
 		$front  = (int) $this->languages->post_translation( (int) get_option( 'page_on_front' ), 'en' );
 		foreach ( get_posts(
 			array(
@@ -209,7 +206,7 @@ final class GermanUrlMigration {
 	 */
 	public function apply(): int {
 		// A stale nonautoloaded flag must not make native update_option skip its missing SQL row.
-		wp_cache_delete( self::ACTIVE, 'options' );
+		wp_cache_delete( GermanRoutes::ACTIVE, 'options' );
 		$rows   = array_values( array_filter( $this->preview(), static fn( array $row ): bool => array() !== $row['after'] ) );
 		$backup = $this->backup();
 		$this->check_originals( $backup );
@@ -238,7 +235,7 @@ final class GermanUrlMigration {
 		} finally {
 			$this->restore_notices( $notices );
 		}
-		update_option( self::ACTIVE, true, false );
+		update_option( GermanRoutes::ACTIVE, true, false );
 		$this->refresh_routes();
 		return count( $rows );
 	}
@@ -350,7 +347,7 @@ final class GermanUrlMigration {
 	 */
 	public function verify(): void {
 		$rows = $this->preview();
-		if ( ! get_option( self::ACTIVE ) ) {
+		if ( ! get_option( GermanRoutes::ACTIVE ) ) {
 			throw new \RuntimeException( 'German URL migration is not active.' );
 		}
 		foreach ( $rows as $row ) {
@@ -386,7 +383,7 @@ final class GermanUrlMigration {
 	 */
 	public function rollback(): int {
 		// Native delete_option returns early for a missing row without clearing its cached value.
-		wp_cache_delete( self::ACTIVE, 'options' );
+		wp_cache_delete( GermanRoutes::ACTIVE, 'options' );
 		$backup = $this->backup();
 		$this->preview( true );
 		$changed = 0;
@@ -401,7 +398,7 @@ final class GermanUrlMigration {
 		} finally {
 			$this->restore_notices( $notices );
 		}
-		delete_option( self::ACTIVE );
+		delete_option( GermanRoutes::ACTIVE );
 		$this->refresh_routes();
 		return $changed;
 	}
@@ -717,30 +714,16 @@ final class GermanUrlMigration {
 	}
 
 	/**
-	 * Preserves opaque query values on native history redirects.
-	 *
-	 * @param string $url Native destination.
-	 */
-	public function old_url( string $url ): string {
-		if ( 'de' !== $this->languages->current() ) {
-			return $url;
-		}
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- opaque query, appended verbatim to a server-selected local URL.
-		$query = isset( $_SERVER['QUERY_STRING'] ) ? wp_unslash( $_SERVER['QUERY_STRING'] ) : '';
-		return '' === $query ? $url : $url . '?' . $query;
-	}
-
-	/**
 	 * Supplies page and term history to the existing redirect dispatcher.
 	 *
 	 * @param string|null $target Earlier destination.
 	 * @param string      $path Requested full path.
 	 */
 	public function retired_url( ?string $target, string $path ): ?string {
-		if ( null !== $target || ! get_option( self::ACTIVE ) || ! str_starts_with( $path, '/de/' ) ) {
+		if ( null !== $target || ! get_option( GermanRoutes::ACTIVE ) || ! str_starts_with( $path, '/de/' ) ) {
 			return $target;
 		}
-		$routes = new GermanRoutes();
+		$routes = new GermanRoutes( $this->languages );
 		foreach ( $this->backup() as $row ) {
 			$old_path = wp_parse_url( $row['url'], PHP_URL_PATH );
 			if ( in_array( $row['type'], array( 'product', 'nav_menu_item' ), true ) || ! is_string( $old_path ) || ! str_starts_with( $path, $old_path ) ) {
@@ -753,13 +736,13 @@ final class GermanUrlMigration {
 			$url = $is_term ? get_term_link( $row['id'], $row['type'] ) : get_permalink( $row['id'] );
 			if ( is_string( $url ) && wp_parse_url( $url, PHP_URL_PATH ) !== $old_path ) {
 				$url = $routes->link( $url . substr( $path, strlen( $old_path ) ) );
-				return $this->old_url( $url );
+				return $routes->old_url( $url );
 			}
 		}
 		foreach ( $this->manifest() as $entry ) {
 			if ( 'product' !== $entry['type'] && str_starts_with( $path, $entry['old_path'] ) ) {
 				$url = untrailingslashit( $this->languages->home_url( 'en' ) ) . $entry['new_path'] . substr( $path, strlen( $entry['old_path'] ) );
-				return $this->old_url( $routes->link( $url ) );
+				return $routes->old_url( $routes->link( $url ) );
 			}
 		}
 		return $routes->category_history( $path ) ?? $routes->endpoint_history( $path );

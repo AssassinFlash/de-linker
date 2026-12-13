@@ -43,7 +43,7 @@ final class Shortcodes {
 		add_shortcode( 'linker_whatsapp', array( ContactChannels::class, 'shortcode' ) );
 		add_shortcode( 'linker_team_email', array( $this, 'team_email' ) );
 		add_shortcode( 'linker_site_url', array( $this, 'site_url' ) );
-		add_shortcode( 'linker_form_assistant', array( $this, 'form_assistant' ) );
+		add_shortcode( 'linker_form_assistant', array( ContactChannels::class, 'form_assistant' ) );
 		// The cart template's [lc_if] conditions are the global functions in
 		// template-functions.php (linker_commerce_draft_empty/_filled):
 		// LiveCanvas resolves a condition with function_exists(), never a
@@ -340,23 +340,6 @@ final class Shortcodes {
 	public function site_url( $atts = array() ): string {
 		unset( $atts );
 		return esc_url( PageUrls::home() );
-	}
-
-	/**
-	 * Open the assistant without leaving the customer's form.
-	 *
-	 * @param array<string,string>|string $attributes Shortcode attributes.
-	 */
-	public static function form_assistant( $attributes = array() ): string {
-		$genie = sprintf(
-			'<a class="linker-form-assistant" rel="nofollow" href="%s" data-linker-genie-open aria-controls="linker-genie-mount" aria-expanded="false">%s</a>',
-			esc_url( PageUrls::page( 'genie' ) ),
-			esc_html__( 'Ask Genie', 'linker-commerce' )
-		);
-		if ( '1' !== ( $attributes['whatsapp'] ?? '' ) ) {
-			return $genie;
-		}
-		return '<span class="linker-form-helpers">' . $genie . '<span aria-hidden="true">·</span>' . ContactChannels::link() . '</span>';
 	}
 
 	/**

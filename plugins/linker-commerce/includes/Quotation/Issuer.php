@@ -32,7 +32,7 @@ final class Issuer {
 	/**
 	 * Order meta of an issued Quotation.
 	 */
-	public const NUMBER_META  = '_linker_quotation_number';
+	public const NUMBER_META  = Sequence::NUMBER_META;
 	public const ISSUED_META  = '_linker_quotation_issued';
 	public const FILE_META    = '_linker_quotation_file';
 	public const HISTORY_META = '_linker_quotation_history';

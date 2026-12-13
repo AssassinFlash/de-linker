@@ -13,7 +13,10 @@ use Linker\Commerce\Abilities\ProductCommerce;
 
 /** Only completed service tool results may become interactive history. */
 final class ChatMessages {
-	private const TOOLS = array(
+
+	/** Placeholder used until the first buyer message supplies a title. */
+	public const UNTITLED = 'Genie';
+	private const TOOLS   = array(
 		'search_ci_products',
 		'compare_ci_products',
 		'check_compatibility_and_docs',
@@ -87,9 +90,9 @@ final class ChatMessages {
 			return null;
 		}
 		return array(
-			'role'     => Thread::role( $role ),
+			'role'     => self::role( $role ),
 			'id'       => (string) $id,
-			'content'  => '' !== $content ? $content : Conversations::UNTITLED,
+			'content'  => '' !== $content ? $content : self::UNTITLED,
 			'parts'    => $parts,
 			'revision' => $revision,
 		);
@@ -378,5 +381,16 @@ final class ChatMessages {
 			);
 		}
 		return $lines;
+	}
+
+	/**
+	 * A message's role: `assistant`, or `user` for anything else. The one
+	 * place the thread decides it.
+	 *
+	 * @param mixed $role The role as sent.
+	 * @return 'user'|'assistant'
+	 */
+	public static function role( mixed $role ): string {
+		return 'assistant' === $role ? 'assistant' : 'user';
 	}
 }

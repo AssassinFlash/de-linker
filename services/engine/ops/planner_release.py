@@ -307,7 +307,7 @@ class Release:
                 "--",
                 str(self.path / ".venv/bin/python"),
                 "-c",
-                "from linker_engine.app import Services,Settings,SOURCE; Services(Settings.from_environment(),SOURCE)",
+                "from linker_engine.site_services import Services,Settings,SOURCE; Services(Settings.from_environment(),SOURCE)",
             ],
             env={
                 "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",

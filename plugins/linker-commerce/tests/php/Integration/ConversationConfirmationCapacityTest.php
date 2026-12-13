@@ -7,7 +7,6 @@
 declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Integration;
 
-use Linker\Commerce\Mail\Capacity;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\OptionBudgetLedger;
@@ -86,7 +85,7 @@ final class ConversationConfirmationCapacityTest extends IntegrationTestCase {
 		try {
 			self::assertSame( 'pending', $this->mailer()->confirm( $token )['status'] );
 			$receipt = get_post_meta( $id, ConversationMail::ACCEPTED, true );
-			self::assertTrue( Capacity::transaction_active() );
+			self::assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active() );
 			self::assertSame( 0, $transports );
 			self::assertSame( '0', $other->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE ID=%d", $receipt['job'] ) ) );
 			self::assertSame( 0, (int) $other->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id=%d AND meta_key=%s", $id, ConversationMail::ACCEPTED ) ) );

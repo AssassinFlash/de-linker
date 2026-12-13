@@ -30,7 +30,7 @@ use WP_REST_Response;
 class QualityRoute {
 
 	/**
-	 * Route under Proxy::NAMESPACE.
+	 * Route under ServiceEndpoint::NAMESPACE.
 	 */
 	public const ROUTE = '/genie/quality';
 
@@ -67,7 +67,7 @@ class QualityRoute {
 	 */
 	public function register(): void {
 		register_rest_route(
-			Proxy::NAMESPACE,
+			ServiceEndpoint::NAMESPACE,
 			self::ROUTE,
 			array(
 				'methods'             => 'POST',

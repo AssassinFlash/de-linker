@@ -63,7 +63,7 @@ class VatNotice {
 					clean_user_cache( $id );
 					wp_cache_delete( $id, 'user_meta' );
 					$user = get_userdata( $id );
-					if ( ! $user instanceof \WP_User || $this->version( $id ) !== $witness || Capacity::transaction_active() ) {
+					if ( ! $user instanceof \WP_User || $this->version( $id ) !== $witness || ConnectionFence::transaction_active() ) {
 						return;
 					}
 					$transaction = new NativeTransaction();
@@ -243,7 +243,7 @@ class VatNotice {
 			Lock::run(
 				'vat-source-' . $id,
 				static function () use ( $id, &$done ): void {
-					if ( Capacity::transaction_active() ) {
+					if ( ConnectionFence::transaction_active() ) {
 						return;
 					}
 					$transaction = new NativeTransaction();

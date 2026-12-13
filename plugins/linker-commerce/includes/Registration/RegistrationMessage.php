@@ -25,7 +25,7 @@ use WP_User;
  * Arbitrary settings/filters are captured once; customer prose is never replaced.
  */
 final class RegistrationMessage {
-	public const POLICY      = 'registration-native-plan-v1';
+	public const POLICY      = \Linker\Commerce\Mail\EmailPolicy::REGISTRATION;
 	private const ACK_POLICY = 'registration-native-ack-v1';
 
 	/**

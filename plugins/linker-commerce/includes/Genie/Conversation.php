@@ -20,6 +20,9 @@ use Linker\Commerce\Abilities\ProductText;
  */
 final class Conversation {
 
+	/** Order metadata for buyer-approved conversation handoff. */
+	public const HANDOFF_META = '_linker_genie_handoff';
+
 	/**
 	 * Sets up the conversation.
 	 *
@@ -36,7 +39,7 @@ final class Conversation {
 	/**
 	 * The conversation an array describes, or null.
 	 *
-	 * The tools plugin sends roles as `user` or `assistant` (its Thread::role());
+	 * The tools plugin sends roles as `user` or `assistant` (its ChatMessages::role());
 	 * a message with any other role, or without text, is not part of it.
 	 *
 	 * @param array<string, mixed> $email to, locale, messages.

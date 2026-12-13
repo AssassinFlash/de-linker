@@ -11,11 +11,11 @@ from typing import Any, Literal
 import pytest
 
 from linker_engine.planning.canonical import Object
-from linker_engine.planning.errors import EvidenceMissing
+from linker_engine.planning.errors import EvidenceMissing, RetryableExecution
 from linker_engine.planning.execution_identity import EvaluationRouting, execution_key
 from linker_engine.planning.jobs import Jobs
 from linker_engine.planning.records import Actor, Context, Lease
-from linker_engine.planning.worker import Control, Published, RetryableExecution, Worker
+from linker_engine.planning.worker import Control, Published, Worker
 from linker_engine.planning.workspace import Workspace
 
 from .conftest import Clock

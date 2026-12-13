@@ -10,38 +10,15 @@ from __future__ import annotations
 import re
 from typing import Any, cast
 
+from .accessory_requirements import assess_accessories
 from .backup_demand import BackupDemand
 from .canonical import Json, Object, decode_object, encode
+from .converter_assessment import assess_converter
 from .equipment_evidence import EquipmentEvidence
-from .equipment_fact_resolution import FactContext, FactUse, resolve_fact
+from .equipment_fact_resolution import resolve_fact
 from .equipment_inputs import EquipmentSelection
-from .errors import InvalidInput, ProductEvidenceChanged
 from .grid_connection import country_assessment
-
-# Nominal active AC output figures, tried in this order at the cited boundary.
-AC_OUTPUT_KEYS = (
-    "ac_output_kw_nominal",
-    "ac_output_w_nominal",
-    "rated_ac_power_kw",
-    "nominal_ac_power_kw",
-    "rated_ac_power",
-    "rated_power_kw",
-    "power_kw",
-)
-
-
-def selection_products(
-    selection: EquipmentSelection, basis: Object
-) -> dict[int, dict[str, Any]]:
-    products = {
-        item["canonical_product_id"]: item
-        for item in cast(list[dict[str, Any]], basis["products"])
-    }
-    for identity, revision in selection.product_revisions.items():
-        row = products.get(int(identity))
-        if row is None or row["product_revision"] != revision:
-            raise ProductEvidenceChanged("selected Woo equipment data changed")
-    return products
+from .selection_checks import SelectionChecks
 
 
 def assess_equipment(
@@ -56,281 +33,17 @@ def assess_equipment(
     selection = EquipmentSelection.read(inputs.get("equipment_selection"))
     brief = inputs.get("brief")
     scope = brief.get("system_scope") if isinstance(brief, dict) else None
-    raw = cast(list[dict[str, Any]], basis["products"])
-    products = selection_products(selection, basis)
-    selected = {
-        selection.inverter_product_id,
-        *selection.accessory_product_ids,
-        *(
-            ()
-            if selection.battery_product_id is None
-            else (selection.battery_product_id,)
-        ),
-    }
-    if not selected.issubset(products):
-        raise InvalidInput("selected equipment is outside the current Woo-ready set")
-    typed = {key: evidence.compiled(key) for key in selected}
-    fact_context = FactContext(selection, products)
-    checks: list[Json] = []
-    pv_electrical: Object | None = None
 
-    def add(
-        identifier: str,
-        status: str,
-        reason: str,
-        facts: list[dict[str, Any]] | None = None,
-        actual: Json = None,
-        required: Json = None,
-        derivation: Object | None = None,
-        documents: list[dict[str, Any]] | None = None,
-        missing_facts: list[str] | None = None,
-    ) -> None:
-        checks.append(
-            {
-                "id": identifier,
-                "status": status,
-                "reason": reason,
-                "facts": cast(list[Json], facts or []),
-                "actual": actual,
-                "required": required,
-                **({"derivation": derivation} if derivation is not None else {}),
-                **(
-                    {"documents": cast(list[Json], documents)}
-                    if documents is not None
-                    else {}
-                ),
-                **(
-                    {"missing_facts": cast(list[Json], missing_facts)}
-                    if missing_facts is not None
-                    else {}
-                ),
-            }
-        )
-
-    def fact(
-        product_id: int, key: str, quantity: str | tuple[str, ...] | None = None
-    ) -> dict[str, Any] | None:
-        fields = cast(dict[str, dict[str, Any]], typed[product_id]["facts"])
-        found = fields.get(key)
-        if found is None or (
-            quantity is not None
-            and found["quantity"]
-            not in ((quantity,) if isinstance(quantity, str) else quantity)
-        ):
-            return None
-        return found
-
-    def number(
-        product_id: int,
-        key: str,
-        quantity: str | tuple[str, ...],
-        use: FactUse = "numeric",
-    ) -> tuple[float | None, list[dict[str, Any]]]:
-        found = fact(product_id, key, quantity)
-        resolved = (
-            resolve_fact(cast(Object, found), fact_context, use).fact if found else None
-        )
-        if resolved and resolved["shape"] == "scalar":
-            return float(cast(float, resolved["value"])), [
-                cast(dict[str, Any], resolved)
-            ]
-        return None, [found] if found else []
-
-    def limit(
-        identifier: str,
-        requested: float | None,
-        product_id: int,
-        key: str,
-        quantity: str | tuple[str, ...],
-        use: FactUse = "numeric",
-    ) -> None:
-        if requested is None:
-            add(identifier, "unresolved", "project_requirement_missing")
-            return
-        value, refs = number(product_id, key, quantity, use)
-        if value is None:
-            add(
-                identifier,
-                "unresolved",
-                "current_cited_limit_missing_or_conditional",
-                refs,
-                required=requested,
-            )
-        else:
-            add(
-                identifier,
-                "satisfied" if requested <= value else "violated",
-                "published_limit_comparison",
-                refs,
-                value,
-                requested,
-            )
-
-    inverter = products[selection.inverter_product_id]
-    converter_power: float | None = None
-    converter_refs: list[dict[str, Any]] = []
-    for ac_key in AC_OUTPUT_KEYS:
-        converter_power, converter_refs = number(
-            selection.inverter_product_id,
-            ac_key,
-            "active_power",
-            "nominal_ac_output",
-        )
-        if converter_power is not None or converter_refs:
-            break
-    add(
-        "converter_identity",
-        "satisfied"
-        if converter_power is not None and converter_power > 0
-        else "unresolved",
-        "cited_nominal_active_ac_output_required",
-        converter_refs,
-        converter_power,
-    )
-    if (
-        selection.operating_mode == "grid_connected"
-        and selection.required_discharge_ac_kw is not None
-        and selection.required_discharge_ac_kw > 0
-    ):
-        ceilings: list[float] = []
-        ceiling_refs: list[dict[str, Any]] = []
-        for key in ("ac_output_kw_max", "max_apparent_power_kva"):
-            value, refs = number(
-                selection.inverter_product_id,
-                key,
-                ("active_power", "apparent_power"),
-                "grid_output_ceiling",
-            )
-            if value is not None:
-                ceilings.append(value)
-                ceiling_refs.extend(refs)
-        if ceilings:
-            # |P| <= S: a cited maximum apparent output gives a necessary
-            # active-power upper bound, never continuous battery capability.
-            # Retain the original quantity/unit in every bound source fact.
-            ceiling = min(ceilings)
-            checks.append(
-                {
-                    "id": "grid_output_ceiling",
-                    "status": "satisfied"
-                    if selection.required_discharge_ac_kw <= ceiling
-                    else "violated",
-                    "reason": "maximum_grid_output_is_necessary_bound_only",
-                    "facts": cast(list[Json], ceiling_refs),
-                    "actual": ceiling,
-                    "required": selection.required_discharge_ac_kw,
-                    "unit": "kW",
-                    "calculation": {
-                        "relation": "abs(P)<=S",
-                        "role": "necessary_upper_bound_only",
-                    },
-                }
-            )
-    phase = inverter["phase"]
-    add(
-        "grid_phase",
-        "unresolved"
-        if selection.grid_phase is None or phase == "unknown"
-        else "satisfied"
-        if selection.grid_phase == phase
-        else "violated",
-        "woocommerce_phase_attribute",
-        actual=phase,
-        required=selection.grid_phase,
-    )
-    if selection.pv_dc_kw is not None:
-        pv_key = (
-            "max_pv_input_power_w"
-            if fact(
-                selection.inverter_product_id,
-                "max_pv_input_power_w",
-                ("pv_nameplate_power", "active_power"),
-            )
-            is not None
-            or fact(selection.inverter_product_id, "max_pv_array_power") is None
-            else "max_pv_array_power"
-        )
-        limit(
-            "pv_dc_input",
-            selection.pv_dc_kw,
-            selection.inverter_product_id,
-            pv_key,
-            ("pv_nameplate_power", "active_power"),
-            "pv_nameplate_limit",
-        )
-    if inputs.get("pv_string_plan") is not None and "pv_module_inputs" in basis:
-        from .pv_string_assessment import assess_pv_strings
-
-        pv_electrical = assess_pv_strings(inputs, basis, module_scope=pv_module_scope)
-        checks.extend(cast(list[Json], pv_electrical["checks"]))
-    elif selection.pv_dc_kw is not None:
-        if selection.pv_dc_kw == 0:
-            add(
-                "pv_electrical_topology",
-                "satisfied",
-                "no_pv_dc_input_requested",
-                actual=0,
-                required=0,
-            )
-        else:
-            mppt_count, mppt_refs = number(
-                selection.inverter_product_id, "n_mppt", "count"
-            )
-            mppt_window = fact(
-                selection.inverter_product_id, "mppt_voltage_range_v", "voltage"
-            )
-            max_pv_v, max_pv_v_refs = number(
-                selection.inverter_product_id, "max_pv_input_v", "voltage"
-            )
-            window_valid = (
-                mppt_window is not None
-                and mppt_window["status"] == "typed"
-                and mppt_window["shape"] == "interval"
-                and 0 < mppt_window["value"][0] < mppt_window["value"][1]
-                and (max_pv_v is None or max_pv_v >= mppt_window["value"][1])
-            )
-            topology_refs = [
-                *mppt_refs,
-                *([mppt_window] if mppt_window is not None else []),
-                *max_pv_v_refs,
-            ]
-            if mppt_count is not None and mppt_count >= 1 and window_valid:
-                add(
-                    "pv_electrical_topology",
-                    "satisfied",
-                    "cited_mppt_inputs_and_voltage_window",
-                    topology_refs,
-                    actual=int(mppt_count),
-                )
-            else:
-                add(
-                    "pv_electrical_topology",
-                    "unresolved",
-                    "string_ports_voltage_current_and_temperature_require_assessment",
-                    topology_refs,
-                )
-
-    contract = evidence.contract
-    installation = [
-        requirement
-        for kind in (
-            "meter",
-            *(("backup",) if selection.operating_mode == "backup" else ()),
-        )
-        for requirement in contract.requirements(
-            inverter["model"], kind, inverter_id=selection.inverter_product_id
-        )
-        if requirement.phase is None
-        or selection.grid_phase is None
-        or requirement.phase == selection.grid_phase
-    ]
-    bom: list[Json] = [
-        {
-            "product_id": selection.inverter_product_id,
-            "quantity": 1,
-            "basis": "selected_converter",
-        }
-    ]
+    products = evidence.products
+    review = SelectionChecks(selection, evidence)
+    converter = assess_converter(review, inputs, pv_module_scope)
+    converter_power, converter_refs = converter.power, converter.references
+    pv_electrical = converter.pv_electrical
+    requirements = assess_accessories(review)
+    installation, bom = requirements.installation, requirements.bill
+    pair_result = requirements.pair
+    pair_accessory_missing = requirements.missing
+    pair_accessory_unresolved = requirements.unresolved
     count, stacks = selection.modules_per_stack, selection.parallel_stacks
     total: float | None = None
     inv_discharge_kw: float | None = None
@@ -339,104 +52,12 @@ def assess_equipment(
     port_discharge_kw: float | None = None
     energy_refs: list[dict[str, Any]] = []
     backup = BackupDemand.from_inputs(inputs, complete=True)
-    pair_result = (
-        contract.pair(
-            inverter["model"],
-            products[selection.battery_product_id]["model"],
-            inverter_id=selection.inverter_product_id,
-            battery_id=selection.battery_product_id,
-        )
-        if selection.battery_product_id is not None
-        else None
-    )
-    pair_accessories = list(pair_result.accessories) if pair_result else []
-    requirements = [
-        *pair_accessories,
-        *(a for r in installation if not r.included for a in r.accessories),
-    ]
-    resolved: dict[int, tuple[int, str]] = {}
-    pair_accessory_unresolved = False
-    pair_accessory_missing = False
-    for index_acc, accessory in enumerate(requirements):
-        from_pair = index_acc < len(pair_accessories)
-        matches = [
-            p
-            for p in raw
-            if (
-                (
-                    accessory.product_id is None
-                    and re.search(accessory.model, p["model"])
-                )
-                or p["canonical_product_id"] == accessory.product_id
-            )
-        ]
-        accessory_multiplier = (
-            stacks
-            if accessory.per == "stack"
-            else 1
-            if accessory.per in {"system", "unit"}
-            else None
-        )
-        if len(matches) != 1 or accessory_multiplier is None:
-            if from_pair:
-                pair_accessory_unresolved = True
-            add(
-                "required_accessory:" + accessory.model,
-                "unresolved",
-                "accessory_identity_or_quantity_unresolved",
-            )
-            continue
-        pid, quantity = (
-            matches[0]["canonical_product_id"],
-            accessory.quantity * accessory_multiplier,
-        )
-        if pid in resolved and resolved[pid] != (quantity, accessory.per):
-            if from_pair:
-                pair_accessory_unresolved = True
-            add(
-                "required_accessory:" + str(pid),
-                "unresolved",
-                "accessory_quantity_rules_conflict",
-            )
-            continue
-        resolved[pid] = (quantity, accessory.per)
-        if from_pair and pid not in selection.accessory_product_ids:
-            pair_accessory_missing = True
-        add(
-            "required_accessory:" + str(pid),
-            "satisfied" if pid in selection.accessory_product_ids else "violated",
-            "manufacturer_required_component",
-            actual=pid,
-        )
-    for pid, (quantity, per) in resolved.items():
-        if quantity > 9007199254740991:
-            raise InvalidInput("accessory quantity exceeds interoperable integers")
-        bom.append(
-            {
-                "product_id": pid,
-                "quantity": quantity,
-                "basis": "manufacturer_required_" + per,
-            }
-        )
-    for pid in selection.accessory_product_ids:
-        if pid not in resolved:
-            bom.append(
-                {
-                    "product_id": pid,
-                    "quantity": None,
-                    "basis": "selected_accessory_quantity_unresolved",
-                }
-            )
-            add(
-                "accessory_quantity:" + str(pid),
-                "unresolved",
-                "selected_accessory_quantity_requires_evidence",
-            )
-
     pairing: Json = None
     if selection.battery_product_id is not None:
         if scope == "pv_only":
-            add("battery_scope", "violated", "battery_conflicts_with_pv_only_scope")
+            review.add(
+                "battery_scope", "violated", "battery_conflicts_with_pv_only_scope"
+            )
         battery_id = selection.battery_product_id
         pair = pair_result
         assert pair is not None
@@ -448,15 +69,15 @@ def assess_equipment(
             "conditions": [{"en": text.en, "de": text.de} for text in pair.conditions],
             "documents": cast(list[Json], pair_documents),
         }
-        sales = fact(battery_id, "sales_unit_kind")
+        sales = review.fact(battery_id, "sales_unit_kind")
         sales_kind = (
             sales["raw_value"]
             if sales and sales["source"] and not sales["qualifier"]
             else None
         )
-        min_val, min_refs = number(battery_id, "modules_per_stack_min", "count")
-        max_val, max_refs = number(battery_id, "modules_per_stack_max", "count")
-        sys_max_val, sys_max_refs = number(
+        min_val, min_refs = review.number(battery_id, "modules_per_stack_min", "count")
+        max_val, max_refs = review.number(battery_id, "modules_per_stack_max", "count")
+        sys_max_val, sys_max_refs = review.number(
             battery_id, "modules_per_system_max", "count"
         )
         stack_low = (
@@ -541,14 +162,14 @@ def assess_equipment(
             else:
                 pair_status = "satisfied"
                 pair_reason = "manufacturer_pair_released"
-        add(
+        review.add(
             "manufacturer_pair",
             pair_status,
             pair_reason,
             documents=pair_documents,
         )
         if modules_status == "unresolved":
-            add(
+            review.add(
                 "modules_per_stack",
                 "unresolved",
                 "cited_configuration_count_missing",
@@ -556,7 +177,7 @@ def assess_equipment(
             )
         else:
             assert low is not None and high is not None
-            add(
+            review.add(
                 "modules_per_stack",
                 modules_status,
                 "manufacturer_pair_module_count",
@@ -564,8 +185,8 @@ def assess_equipment(
                 actual=count,
                 required=[low, high],
             )
-        parallel, refs = number(battery_id, "stacks_parallel_max", "count")
-        add(
+        parallel, refs = review.number(battery_id, "stacks_parallel_max", "count")
+        review.add(
             "parallel_stacks",
             "unresolved"
             if stacks is None or (parallel is None and stacks != 1)
@@ -580,7 +201,7 @@ def assess_equipment(
             parallel,
         )
 
-        inv_range = fact(
+        inv_range = review.fact(
             selection.inverter_product_id, "battery_voltage_range_v", "voltage"
         )
         voltage_status = "unresolved"
@@ -594,13 +215,13 @@ def assess_equipment(
                 "operating_voltage_range_v",
                 "voltage_range",
             ):
-                found = fact(pid, vkey, "voltage")
+                found = review.fact(pid, vkey, "voltage")
                 if found is not None:
                     break
             if found is None:
                 continue
             voltage_projection = resolve_fact(
-                cast(Object, found), fact_context, "battery_operating_voltage"
+                cast(Object, found), review.fact_context, "battery_operating_voltage"
             ).fact
             if not voltage_projection or voltage_projection["shape"] != "interval":
                 if found.get("shape") == "ordered_values":
@@ -612,8 +233,8 @@ def assess_equipment(
             ):
                 candidates.append(cast(dict[str, Any], voltage_projection))
             else:
-                minimum, _ = number(pid, "modules_per_stack_min", "count")
-                maximum, _ = number(pid, "modules_per_stack_max", "count")
+                minimum, _ = review.number(pid, "modules_per_stack_min", "count")
+                maximum, _ = review.number(pid, "modules_per_stack_max", "count")
                 if count is not None and minimum == maximum == count:
                     candidates.append(cast(dict[str, Any], voltage_projection))
                 elif (
@@ -632,7 +253,7 @@ def assess_equipment(
             and high is not None
             and low <= count <= high
         ):
-            mod_v = fact(battery_id, "module_voltage_range_v", "voltage")
+            mod_v = review.fact(battery_id, "module_voltage_range_v", "voltage")
             if (
                 mod_v is not None
                 and mod_v["status"] == "typed"
@@ -682,7 +303,7 @@ def assess_equipment(
                 else "unresolved"
             )
             voltage_status = status
-            add(
+            review.add(
                 "battery_voltage",
                 status,
                 "disjoint_voltage_windows"
@@ -693,7 +314,9 @@ def assess_equipment(
                 [inv_range, operating],
             )
         else:
-            add("battery_voltage", "unresolved", "cited_topology_voltage_missing")
+            review.add(
+                "battery_voltage", "unresolved", "cited_topology_voltage_missing"
+            )
 
         # A field describing one internal pack does not define the Woo SKU's
         # sales unit. Without this cited identity we publish no battery count.
@@ -702,7 +325,7 @@ def assess_equipment(
         energy_refs = []
         if sales_kind == "battery_module" and count is not None and stacks is not None:
             multiplier = count * stacks
-            energy_val, energy_refs = number(
+            energy_val, energy_refs = review.number(
                 battery_id, "module_energy_kwh_usable", "energy"
             )
         elif sales_kind == "battery_system" and stacks is not None:
@@ -712,13 +335,13 @@ def assess_equipment(
                 "usable_energy_kwh",
                 "usable_energy",
             ):
-                energy_val, energy_refs = number(
+                energy_val, energy_refs = review.number(
                     battery_id, ekey, "energy", "usable_energy"
                 )
                 if energy_val is not None or energy_refs:
                     break
             if energy_val is None and not energy_refs:
-                dod_val, dod_refs = number(battery_id, "dod_pct", "fraction")
+                dod_val, dod_refs = review.number(battery_id, "dod_pct", "fraction")
                 if dod_val == 1.0:
                     for nkey in (
                         "system_nominal_energy_kwh",
@@ -727,12 +350,12 @@ def assess_equipment(
                         "rated_energy_kwh",
                         "rated_energy",
                     ):
-                        nom_val, nom_refs = number(battery_id, nkey, "energy")
+                        nom_val, nom_refs = review.number(battery_id, nkey, "energy")
                         if nom_val is not None:
                             energy_val = nom_val
                             energy_refs = [*nom_refs, *dod_refs]
                             break
-        add(
+        review.add(
             "battery_sales_unit",
             "satisfied" if multiplier is not None else "unresolved",
             "cited_sales_unit_basis"
@@ -750,7 +373,7 @@ def assess_equipment(
                     }
                 )
             else:
-                add(
+                review.add(
                     "integrated_sales_unit",
                     "unresolved",
                     "combined_converter_and_battery_sales_unit_requires_assessment",
@@ -764,7 +387,7 @@ def assess_equipment(
         # energy through a narrower converter window. No V-SOC curve is inferred.
         total = rated_total if voltage_status == "satisfied" else None
         required = selection.required_usable_kwh
-        add(
+        review.add(
             "usable_energy",
             "unresolved"
             if required is None or total is None
@@ -802,7 +425,7 @@ def assess_equipment(
                     "max_battery_discharge_power_kw",
                 )
             ):
-                inv_discharge_kw, inv_discharge_refs = number(
+                inv_discharge_kw, inv_discharge_refs = review.number(
                     selection.inverter_product_id, dkey, "active_power"
                 )
                 if inv_discharge_kw is not None or inv_discharge_refs:
@@ -826,7 +449,7 @@ def assess_equipment(
                 "system_rated_dc_power_kw",
                 "rated_power_w",
             ):
-                bat_discharge_kw, bat_discharge_refs = number(
+                bat_discharge_kw, bat_discharge_refs = review.number(
                     battery_id, bkey, "active_power", "bank_rated_dc_power"
                 )
                 if bat_discharge_kw is not None:
@@ -837,7 +460,7 @@ def assess_equipment(
                     "max_charging_discharging_power_kw",
                     "max_charge_discharge_power_kw",
                 ):
-                    bfact = fact(battery_id, bkey, "active_power")
+                    bfact = review.fact(battery_id, bkey, "active_power")
                     if bfact is None or bfact["status"] != "typed":
                         continue
                     if bfact["shape"] == "scalar":
@@ -861,7 +484,7 @@ def assess_equipment(
                 discharge_refs.extend(bat_discharge_refs)
 
             if selection.operating_mode == "backup":
-                port_discharge_kw, port_refs = number(
+                port_discharge_kw, port_refs = review.number(
                     selection.inverter_product_id,
                     "max_battery_terminal_discharge_power_kw",
                     "active_power",
@@ -874,7 +497,7 @@ def assess_equipment(
             if discharge_limit is None or (
                 selection.operating_mode == "backup" and inv_discharge_kw is None
             ):
-                add(
+                review.add(
                     "continuous_battery_ac_output",
                     "unresolved",
                     "current_cited_limit_missing_or_conditional",
@@ -887,7 +510,7 @@ def assess_equipment(
                     requested_discharge is not None
                     and requested_discharge > discharge_limit
                 )
-                add(
+                review.add(
                     "continuous_battery_ac_output",
                     "violated"
                     if shortfall
@@ -909,7 +532,7 @@ def assess_equipment(
                 and operating is not None
                 and selection.operating_mode != "backup"
             )
-            add(
+            review.add(
                 "battery_discharge_path",
                 "satisfied" if path_satisfied else "unresolved",
                 "cited_battery_port_and_converter_output"
@@ -920,7 +543,7 @@ def assess_equipment(
                 else [],
             )
         else:
-            add(
+            review.add(
                 "continuous_battery_ac_output",
                 "unresolved",
                 "discharge_requirement_not_declared",
@@ -938,7 +561,7 @@ def assess_equipment(
                 selection.required_discharge_ac_kw,
             )
         )
-        add(
+        review.add(
             "battery",
             "violated"
             if storage_required or requirements_positive
@@ -963,7 +586,7 @@ def assess_equipment(
             missing.append("selected_backup_battery")
         missing.extend(
             str(row["id"])
-            for row in cast(list[Object], checks)
+            for row in cast(list[Object], review.checks)
             if row["status"] == "unresolved" and row["id"] == "battery_discharge_path"
         )
         energy_shortfall = total is not None and total < cast(
@@ -972,7 +595,7 @@ def assess_equipment(
         power_shortfall = discharge_limit is not None and discharge_limit < cast(
             float, backup.load_kw
         )
-        add(
+        review.add(
             "backup_runtime",
             "violated"
             if energy_shortfall
@@ -992,12 +615,12 @@ def assess_equipment(
             missing_facts=missing,
         )
     if selection.operating_mode == "backup":
-        add(
+        review.add(
             "backup_mode",
             "unresolved",
             "mode_ports_transfer_and_continuous_output_require_assessment",
         )
-    statuses = [cast(dict[str, Any], check)["status"] for check in checks]
+    statuses = [cast(dict[str, Any], check)["status"] for check in review.checks]
     equipment_status = (
         "violated"
         if "violated" in statuses
@@ -1009,7 +632,7 @@ def assess_equipment(
         encode(
             {
                 "equipment_status": equipment_status,
-                "checks": checks,
+                "checks": review.checks,
                 **(
                     {"pv_electrical": pv_electrical}
                     if pv_electrical is not None
@@ -1029,7 +652,9 @@ def assess_equipment(
                     }
                     for r in installation
                 ],
-                "selected_products": [typed[key] for key in sorted(typed)],
+                "selected_products": [
+                    review.typed[key] for key in sorted(review.typed)
+                ],
                 "provisional_bill_of_materials": [
                     {
                         **cast(Object, line),
@@ -1046,7 +671,10 @@ def assess_equipment(
                     for line in bom
                 ],
                 "bill_of_materials_status": "unresolved"
-                if any(cast(dict[str, Any], c)["status"] != "satisfied" for c in checks)
+                if any(
+                    cast(dict[str, Any], c)["status"] != "satisfied"
+                    for c in review.checks
+                )
                 else "equipment_checks_satisfied",
                 "country_assessment": country_assessment(inputs),
                 "overall_status": equipment_status,

@@ -441,12 +441,12 @@ final class Capacity {
 	 */
 	private static function transaction_native( callable $work ): array {
 		global $wpdb;
-		$own  = ! self::transaction_active();
+		$own  = ! ConnectionFence::transaction_active();
 		$name = 'linker_mail_' . bin2hex( random_bytes( 8 ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Server-generated hexadecimal savepoint identifier, never public input.
 		if ( $own ) {
 			wc_transaction_query( 'start' );
-			if ( self::database_error() || ! self::transaction_active() ) {
+			if ( ConnectionFence::database_error() || ! ConnectionFence::transaction_active() ) {
 				wc_transaction_query( 'rollback' );
 				throw new \RuntimeException( 'mail_capacity_transaction_start_failed' );
 			}
@@ -465,7 +465,7 @@ final class Capacity {
 			}
 			if ( $own ) {
 				wc_transaction_query( 'commit' );
-				if ( self::database_error() || self::transaction_active() ) {
+				if ( ConnectionFence::database_error() || ConnectionFence::transaction_active() ) {
 					throw new \RuntimeException( 'mail_capacity_commit_unconfirmed' );
 				}
 			}
@@ -484,62 +484,6 @@ final class Capacity {
 			throw $error;
 		}
 		// phpcs:enable
-	}
-
-	/**
-	 * A joined Outbox must defer transport until an independent committed reader.
-	 *
-	 * @phpstan-impure
-	 * @throws \RuntimeException The DB connection cannot prove transaction state.
-	 * @throws \mysqli_sql_exception Unexpected native errors propagate without replay.
-	 */
-	public static function transaction_active(): bool {
-		return ConnectionFence::run( self::transaction_active_native( ... ) );
-	}
-
-	/** Inspect only the original connection; 1305 on a live handle means no transaction.
-	 *
-	 * @phpstan-impure
-	 * @throws \RuntimeException The original transaction state cannot be read.
-	 * @throws \mysqli_sql_exception Unexpected native errors must not become a false no-transaction result.
-	 */
-	private static function transaction_active_native(): bool {
-		global $wpdb;
-		// MySQL 8 has no @@in_transaction (the local native DB proves this).
-		// SAVEPOINT is ignored outside a transaction; RELEASE then detects that
-		// without committing an existing Woo transaction or probing customer data.
-		$name     = 'linker_mail_' . bin2hex( random_bytes( 8 ) );
-		$previous = $wpdb->suppress_errors( true );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Server-generated hexadecimal savepoint identifier, never public input.
-		try {
-			$wpdb->query( "SAVEPOINT $name" );
-			try {
-				$active = false !== $wpdb->query( "RELEASE SAVEPOINT $name" );
-			} catch ( \mysqli_sql_exception $error ) {
-				if ( 1305 !== $error->getCode() ) {
-					throw $error;
-				}
-				// Expected native result: RELEASE outside a transaction has no point.
-				$active = false;
-			}
-			if ( '1' !== (string) $wpdb->get_var( 'SELECT 1' ) || self::database_error() ) {
-				throw new \RuntimeException( 'mail_capacity_transaction_unavailable' );
-			}
-		} finally {
-			$wpdb->suppress_errors( $previous );
-		}
-		return $active;
-		// phpcs:enable
-	}
-
-	/**
-	 * The driver error changes across native transaction/commit calls.
-	 *
-	 * @phpstan-impure
-	 */
-	private static function database_error(): bool {
-		global $wpdb;
-		return '' !== $wpdb->last_error;
 	}
 
 	/** Fixed internal diagnostic; customer/account consumers retain native notices. */

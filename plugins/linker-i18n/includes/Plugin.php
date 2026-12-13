@@ -146,7 +146,7 @@ final class Plugin {
 		add_filter( 'pll_check_canonical_url', array( $canonical_query, 'url' ), 99, 2 );
 		add_filter( 'redirect_canonical', array( $canonical_query, 'redirect' ), 99, 2 );
 		add_filter( 'old_slug_redirect_post_id', array( $german_urls, 'old_post' ) );
-		add_filter( 'old_slug_redirect_url', array( $german_urls, 'old_url' ) );
+		add_filter( 'old_slug_redirect_url', array( $german_routes, 'old_url' ) );
 		add_filter( 'linker_tools_retired_url', array( $german_urls, 'retired_url' ), 10, 2 );
 		add_action( 'wp_head', array( $seo, 'paged_blog_hreflangs' ) );
 		add_filter( 'seopress_titles_title', array( $seo, 'paged_blog_title' ), 41 );

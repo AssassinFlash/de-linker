@@ -80,22 +80,22 @@ final class ModuleTest extends TestCase {
 		try {
 			foreach ( array( 'GET', 'HEAD' ) as $verb ) {
 				$_SERVER['REQUEST_METHOD'] = $verb;
-				$this->assertTrue( Module::is_cacheable_shell() );
+				$this->assertTrue( Form::is_cacheable_shell() );
 			}
-			$this->assertFalse( Module::is_cacheable_shell( '/contact/?article_contact=1' ) );
+			$this->assertFalse( Form::is_cacheable_shell( '/contact/?article_contact=1' ) );
 			foreach ( array( 'wp_woocommerce_session_example', 'woocommerce_items_in_cart' ) as $cookie ) {
 				$_COOKIE[ $cookie ] = '1';
-				$this->assertFalse( Module::is_cacheable_shell() );
+				$this->assertFalse( Form::is_cacheable_shell() );
 				unset( $_COOKIE[ $cookie ] );
 			}
 			$_GET['intent'] = 'project';
-			$this->assertFalse( Module::is_cacheable_shell() );
+			$this->assertFalse( Form::is_cacheable_shell() );
 			unset( $_GET['intent'] );
 			$_SERVER['REQUEST_METHOD'] = 'POST';
-			$this->assertFalse( Module::is_cacheable_shell() );
+			$this->assertFalse( Form::is_cacheable_shell() );
 			$_SERVER['REQUEST_METHOD'] = 'GET';
 			WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( true );
-			$this->assertFalse( Module::is_cacheable_shell() );
+			$this->assertFalse( Form::is_cacheable_shell() );
 		} finally {
 			unset( $_GET['intent'], $_COOKIE['wp_woocommerce_session_example'], $_COOKIE['woocommerce_items_in_cart'], $_SERVER['REQUEST_METHOD'] );
 			if ( null !== $method ) {

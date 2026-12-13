@@ -167,3 +167,9 @@ class MethodDomainExceeded(PlanningError):
     """The requested physical topology/mode is outside this model's domain."""
 
     code = "method_domain_exceeded"
+
+
+class RetryableExecution(PlanningError):
+    """A known, explicitly classified transient source/transport failure."""
+
+    code = "source_unavailable"

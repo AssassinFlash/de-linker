@@ -55,7 +55,7 @@ def worker_product_provider() -> ProductProvider:
     global _CACHED_PROVIDER
     import os
 
-    from ..app import SOURCE, Services, Settings
+    from ..site_services import SOURCE, Services, Settings
 
     settings = Settings.from_environment()
     feed_path = settings.feed.resolve()
@@ -270,7 +270,7 @@ class ProductSources:
             "equipment_plant"
         ):
             from .equipment_plant import EquipmentPlant
-            from .plant_assessment import plant_products
+            from .product_revisions import plant_products
 
             plant_products(EquipmentPlant.from_inputs(inputs), self.equipment_basis())
         self.check_installation(inputs, before)
