@@ -1,5 +1,6 @@
 """A slow encoder must not own the published document reader."""
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
@@ -9,9 +10,11 @@ import pytest
 from test_publication import authority
 from test_publication_columns import chunks, index, manifest
 from test_retrieval import AxisEncoder
+from test_scoped_knowledge import catalogue
 
 from linker_genie.knowledge import KnowledgeSearch, KnowledgeUnavailable
 from linker_genie.publication import Snapshot
+from linker_genie.retrieval import DocumentIndex
 
 
 def test_more_hits_on_the_same_page_do_not_repeat_citation_or_neighbour_reads(
@@ -175,3 +178,24 @@ def test_busy_encoder_falls_back_without_reporting_vector_success(
         assert loaded.ranking == "rrf"
     finally:
         loaded.close()
+
+
+def test_a_short_result_does_not_fetch_the_whole_document_body(tmp_path: Path) -> None:
+    catalogue(tmp_path, other_rows=192)
+    with closing(DocumentIndex(tmp_path / "index.sqlite", AxisEncoder())) as loaded:
+        rows = list(loaded._db.execute("SELECT rowid, id FROM chunks ORDER BY rowid"))
+        order = [(key, 1.0) for key, _ in rows]
+        statements: list[str] = []
+        loaded._db.set_trace_callback(statements.append)
+        # Read the first body, then stop consuming a much longer scored list.
+        first = next(loaded._read_hits(order, "en"))
+        loaded._db.set_trace_callback(None)
+        assert (first[0], first[1].chunk_id) == tuple(rows[0])
+        (query,) = [sql for sql in statements if "FROM chunks c JOIN documents" in sql]
+        ids = json.loads(query.split("json_each('", 1)[1].split("')", 1)[0])
+        assert len(ids) <= 32
+        # Batches preserve order, including the last short page and repeated rows.
+        order = list(reversed(order)) + order[:2]
+        assert [row for row, _ in loaded._read_hits(order, "en")] == [
+            r[0] for r in order
+        ]

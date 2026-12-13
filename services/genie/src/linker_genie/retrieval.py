@@ -63,6 +63,7 @@ LANGS = ("en", "de")
 # (issue #257). Twice the spec's k keeps a turn's document text near 8k tokens
 # (chunks are at most 512 tokens, docs/specs/10-knowledge-index.md).
 MAX_HITS = 2 * DEFAULT_K
+BODY_BATCH = 32
 # A short datasheet comes whole: its first page is the overview and the parameter
 # table follows (the L260-OMNI datasheet's p. 1 ranked 2nd for the trial question,
 # its p. 2 "Nominal Capacity (kWh) | 260 / Depth of Discharge | 98%" below the top 30
@@ -408,9 +409,13 @@ class DocumentIndex:
     def _read_hits(
         self, scored: Sequence[tuple[int, float]], lang: str
     ) -> Iterator[tuple[int, DocumentHit]]:
-        """Read in one batch and construct only the hits the caller needs."""
-        if not scored:
-            return
+        """Leave later batches unread when a page has enough ranked hits."""
+        for offset in range(0, len(scored), BODY_BATCH):
+            yield from self._body_batch(scored[offset : offset + BODY_BATCH], lang)
+
+    def _body_batch(
+        self, scored: Sequence[tuple[int, float]], lang: str
+    ) -> Iterator[tuple[int, DocumentHit]]:
         rows = {
             row[0]: row[1:]
             for row in self._db.execute(
