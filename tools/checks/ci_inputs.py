@@ -113,6 +113,7 @@ ENGINE_DOC_INPUTS = (
     "docs/research/2026-10-23-pv-inputs/raw/",
     "docs/research/2026-10-24-pv-generation/raw/",
 )
+GENIE_MIGRATION_INPUTS = ("tools/migrate/1132-h2-port-current.json",)
 GENIE_DOC_INPUTS = (
     "docs/research/2026-10-17-deepseek-flash-vision/raw/datasheet-probe.pdf",
     "docs/research/2026-10-20-campaign-330/harness/regrade.py",
@@ -121,6 +122,8 @@ GENIE_DOC_INPUTS = (
     "docs/research/2026-10-20-campaign-330/harness/fixtures/certificate/esa-5-30kw-rated-output.txt",
     "docs/research/2026-10-20-campaign-330/round3-runs.jsonl",
     "docs/research/2026-10-20-campaign-330/verdicts.jsonl",
+    "docs/research/2026-10-20-campaign-334/harness/cases.py",
+    "docs/research/2026-10-20-campaign-334/harness/corpus.py",
     "docs/research/2026-10-20-campaign-334/harness/grade.py",
     "docs/research/2026-10-20-campaign-334/harness/poison.py",
     "docs/acceptance/2026-10-20/339/case-map.md",
@@ -243,7 +246,7 @@ def fixture_consumers(path):
     modules: set[str] = set()
     if under(path, ENGINE_DOC_INPUTS):
         modules.update(("engine", "planner"))
-    if under(path, GENIE_DOC_INPUTS):
+    if under(path, GENIE_DOC_INPUTS) or under(path, GENIE_MIGRATION_INPUTS):
         modules.add("genie")
     if under(path, MIGRATE_DOC_INPUTS):
         modules.add("python:migrate")
@@ -409,6 +412,7 @@ def module_inputs(module):
             tools + "src/genie/",
             tools + "tests/php/Integration/PageCacheChainTest.php",
             *GENIE_DOC_INPUTS,
+            *GENIE_MIGRATION_INPUTS,
         )
     name = module.split(":", 1)[1]
     if name == "harnesses":

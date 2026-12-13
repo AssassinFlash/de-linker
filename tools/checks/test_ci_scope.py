@@ -283,6 +283,18 @@ class ScopeTest(unittest.TestCase):
             ),
             ("docs/acceptance/2026-10-20/339/case-map.md", {"genie"}),
             (
+                "docs/research/2026-10-20-campaign-334/harness/cases.py",
+                {"genie", "python:harnesses"},
+            ),
+            (
+                "docs/research/2026-10-20-campaign-334/harness/corpus.py",
+                {"genie", "python:harnesses"},
+            ),
+            (
+                "tools/migrate/1132-h2-port-current.json",
+                {"php:commerce", "genie", "python:migrate"},
+            ),
+            (
                 "docs/research/2026-10-20-campaign-330/verdicts.jsonl",
                 {"genie", "python:harnesses"},
             ),
@@ -2771,6 +2783,18 @@ class ModuleReuseTest(unittest.TestCase):
                     {"engine"},
                 ),
                 ("docs/acceptance/2026-10-20/339/case-map.md", {"genie"}),
+                (
+                    "docs/research/2026-10-20-campaign-334/harness/cases.py",
+                    {"genie", "python:harnesses"},
+                ),
+                (
+                    "docs/research/2026-10-20-campaign-334/harness/corpus.py",
+                    {"genie", "python:harnesses"},
+                ),
+                (
+                    "tools/migrate/1132-h2-port-current.json",
+                    {"php:commerce", "genie"},
+                ),
                 (
                     "docs/research/2026-10-20-campaign-330/verdicts.jsonl",
                     {"genie", "python:harnesses"},

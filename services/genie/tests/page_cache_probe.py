@@ -27,7 +27,6 @@ class ProbeRead(BaseModel):
     post_id: int | None = None
 
 
-@app.post("/__page_cache_test/read")
 def read_for_test(body: ProbeRead) -> dict[str, Any]:
     """The next read-page, through the process that received the invalidation."""
     return page_reader().read(
@@ -37,14 +36,24 @@ def read_for_test(body: ProbeRead) -> dict[str, Any]:
     )
 
 
+class ProbeServer(uvicorn.Server):
+    """Expose the listener only after application startup has succeeded."""
+
+    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+        await super().startup(sockets=sockets)
+        if not self.started:
+            return
+        assert sockets and len(sockets) == 1
+        print(f"READY {sockets[0].getsockname()[1]}", flush=True)
+
+
 def main() -> None:
-    """Listen on a free loopback port and print `READY <port>` once."""
-    probe = socket.socket()
-    probe.bind(("127.0.0.1", 0))
-    port = int(probe.getsockname()[1])
-    probe.close()
-    print(f"READY {port}", flush=True)
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+    # Importing the readiness checks must not add a route to the service.
+    app.add_api_route("/__page_cache_test/read", read_for_test, methods=["POST"])
+    config = uvicorn.Config(app, log_level="warning", lifespan="on")
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        ProbeServer(config).run(sockets=[listener])
 
 
 if __name__ == "__main__":
