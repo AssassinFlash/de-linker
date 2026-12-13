@@ -62,11 +62,21 @@ final class ChatCapabilityTest extends TestCase {
 			return $body . '.' . $encode( hash_hmac( 'sha256', $body, $key, true ) );
 		};
 		// phpcs:enable
+		$legacy = array(
+			'scope'   => 'genie:chat',
+			'conv_id' => 42,
+			'exp'     => 700,
+		) + $claims;
+		$this->assertSame( $legacy, $signer->verify( $sign( $legacy ), 104 ) );
+		foreach ( array( null, true, 0, '1', 2 ) as $invalid ) {
+			$this->assertNull( $signer->verify( $sign( array( 'ctx' => $invalid ) + $legacy ), 104 ) );
+		}
 		$this->assertSame( $claims, $signer->verify( $sign( $claims ), 104, true ) );
 		$this->assertNull( $signer->verify( $sign( $claims ), 104 ) );
 		$this->assertNull( $signer->verify( $sign( $claims ), 145, true ) );
 		foreach ( array(
 			'uid'         => 3,
+			'ctx'         => 1,
 			'conv_id'     => 7,
 			'sees_prices' => true,
 			'exp'         => 700,

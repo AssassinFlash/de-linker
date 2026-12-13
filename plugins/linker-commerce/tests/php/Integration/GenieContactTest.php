@@ -235,7 +235,7 @@ final class GenieContactTest extends IntegrationTestCase {
 		$this->assertNotNull( $claims );
 		$this->later(
 			static function () use ( $claims ): void {
-				delete_transient( 'linker_genie_cap_' . $claims['jti'] );
+				\Linker\Tools\Genie\ChatContext::revoke( $claims );
 			}
 		);
 		$request = new WP_REST_Request( 'POST' );
