@@ -460,3 +460,84 @@ def test_old_unit_path_is_reviewed_only_against_its_own_saved_ac_limit(
     }
     assert _comparison_status(binding) == "unresolved"
     assert binding == original
+
+
+@pytest.mark.parametrize(
+    "key", ["max_battery_discharge_power_kw", "max_battery_terminal_discharge_power_kw"]
+)
+@pytest.mark.parametrize("maximum,status", [(6, "unresolved"), (9, "satisfied")])
+def test_saved_checks_that_omitted_an_existing_limit(
+    feed: FixtureObject,
+    key: str,
+    maximum: int,
+    status: str,
+) -> None:
+    source = with_power_evidence(with_power_evidence(feed), key=key, kw=maximum)
+    binding = _selection(source, 7)
+    assessment = binding["assessment"]
+    # Earlier evaluators stopped after the first matching AC field. They
+    # retained the entire product revision but never copied its second limit.
+    for check in assessment["checks"]:
+        if check["id"] not in (
+            "continuous_battery_ac_output",
+            "battery_discharge_path",
+        ):
+            continue
+        check["facts"] = [
+            fact for fact in check["facts"] if fact["source"]["figure_key"] != key
+        ]
+        check["status"] = "satisfied"
+        if check["id"] == "continuous_battery_ac_output":
+            check.update(actual=8, reason="published_limit_comparison")
+        else:
+            check["reason"] = "cited_battery_port_and_converter_output"
+    assessment.update(equipment_status="satisfied", overall_status="satisfied")
+    immutable = deepcopy(binding)
+    assert _comparison_status(binding) == status
+    report = build_report(frozen("en", equipment=assessment, energy_equipment=binding))
+    for heading in ("Continuous AC discharge power", "Battery discharge path"):
+        section = next(s for s in report.sections if s.title == heading)
+        assert section.rows[0].value == (
+            "Further checks required" if maximum == 6 else "Checked requirements met"
+        )
+        if heading.startswith("Continuous"):
+            assert section.rows[1].value == ("≤ 6 kW" if maximum == 6 else "8 kW")
+    assert binding == immutable
+
+
+@pytest.mark.parametrize("requested,expected", [(5, "unresolved"), (7, "violated")])
+@pytest.mark.parametrize(
+    "pid,key",
+    [
+        (4107, "max_battery_terminal_discharge_power_kw"),
+        (2090, "system_rated_dc_power_kw"),
+    ],
+)
+def test_backup_power_cannot_exceed_a_known_port_or_bank_limit(
+    feed: FixtureObject,
+    requested: int,
+    expected: str,
+    pid: int,
+    key: str,
+) -> None:
+    source = with_power_evidence(feed, product_id=pid, key=key, kw=6)
+    data = inputs(source, 3)
+    data["equipment_selection"].update(
+        operating_mode="backup", required_discharge_ac_kw=requested
+    )
+    assessment = json_object(
+        assess_equipment(
+            data,
+            {"products": source["products"], "compatibility": source["compatibility"]},
+        )
+    )
+    checks = {r["id"]: r for r in assessment["checks"]}
+    assert checks["continuous_battery_ac_output"]["status"] == expected
+    assert checks["battery_discharge_path"]["status"] == "unresolved"
+    for locale, title, condition in [
+        ("en", "Continuous AC discharge power", "Backup power upper bound"),
+        ("de", "AC-Dauerleistung bei Entladung", "Obergrenze der Ersatzstromleistung"),
+    ]:
+        report = build_report(frozen(locale, equipment=assessment))
+        section = next(s for s in report.sections if s.title == title)
+        assert section.rows[1].value == "≤ 6 kW" and condition in section.paragraphs

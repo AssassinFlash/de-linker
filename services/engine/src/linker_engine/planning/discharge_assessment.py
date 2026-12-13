@@ -144,13 +144,13 @@ def assess_discharge(
     )
     status = "unresolved"
     reason = "current_cited_limit_missing_or_conditional"
-    if limit is not None and (not backup or inverter_kw is not None):
+    if limit is not None:
         shortfall = requested is not None and requested > limit
         if shortfall:
             status = "violated"
         elif continuous:
             status = "satisfied"
-        if backup and not shortfall:
+        if backup and (not shortfall or inverter_kw is None):
             reason = "backup_conversion_and_port_limits_not_established"
         elif not backup and not continuous:
             reason = GRID_BOUND_ONLY
