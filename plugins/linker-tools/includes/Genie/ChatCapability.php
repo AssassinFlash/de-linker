@@ -42,6 +42,7 @@ final class ChatCapability {
 			'locale'      => $locale,
 			'subject'     => $subject,
 			'scope'       => 'genie:chat',
+			'ctx'         => 1,
 			'iat'         => $now,
 			'exp'         => $now + self::TTL,
 			'jti'         => bin2hex( random_bytes( 16 ) ),
@@ -67,6 +68,7 @@ final class ChatCapability {
 		$data    = false === $decoded ? null : json_decode( $decoded, true );
 		$probe   = $allow_probe && 'genie:probe' === ( $data['scope'] ?? '' );
 		if ( ! is_array( $data ) || ( ! $probe && 'genie:chat' !== ( $data['scope'] ?? '' ) )
+			|| ( array_key_exists( 'ctx', $data ) && ( $probe || 1 !== $data['ctx'] ) )
 			|| ! is_int( $data['conv_id'] ?? null ) || ( ! $probe && $data['conv_id'] < 1 )
 			|| ! is_int( $data['uid'] ?? null ) || $data['uid'] < 0
 			|| ! is_bool( $data['sees_prices'] ?? null ) || ( 0 === $data['uid'] && $data['sees_prices'] )

@@ -41,6 +41,7 @@ final class Resources {
 		add_filter( 'linker_commerce_public_business_context', array( $this, 'context' ) );
 		add_action( 'init', array( $this->replies, 'register' ) );
 		add_action( 'linker_tools_reply_cleanup', array( $this->replies, 'expire' ) );
+		add_action( 'linker_tools_reply_cleanup', array( \Linker\Tools\Genie\ChatContext::class, 'expire' ) );
 		add_action( 'wp_print_footer_scripts', array( $this, 'assets' ), 0 );
 		if ( ! wp_next_scheduled( 'linker_tools_reply_cleanup' ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'linker_tools_reply_cleanup' );
