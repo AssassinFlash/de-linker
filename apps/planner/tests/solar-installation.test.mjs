@@ -1621,3 +1621,26 @@ test("the German roof inspector displays and saves fractional survey heights wit
 		"4,25",
 	);
 });
+
+test("the roof studio keeps an import-bound plane locked before opening numeric tools", async (t) => {
+	const geometry = structuredClone(flat);
+	geometry.sources[0].kind = "user_measurement";
+	geometry.sources[0].rights_basis = "user_attestation";
+	const app = await mount(t, {
+		brief: emptyBrief(),
+		geometry,
+		geometry_imports: {
+			schema_version: 1,
+			selected: { [geometry.roofs[0].source_id]: "a".repeat(32) },
+		},
+	});
+	await click("Open roof layout");
+	for (const label of [
+		"Selected roof pitch",
+		"Selected roof azimuth",
+		"Selected roof height",
+	]) {
+		assert.equal(input(label).readOnly, true);
+	}
+	assert.deepEqual(app.inputs.geometry, geometry);
+});

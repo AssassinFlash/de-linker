@@ -78,6 +78,35 @@
   .sc-map-consent { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--proto-space-3); padding: var(--proto-space-3) var(--proto-space-4); background: var(--proto-teal-50); }
   .sc-map-consent span { flex: 1 1 14rem; color: var(--proto-ink-deep); font-size: 13px; }
   .sc-studio-canvas .sc-map-host { height: clamp(300px, 45vw, 490px); }
+  /* The placement prompt and pan controls must both stay reachable on narrow plans. */
+  .sc-roof-studio .sc-import-panel [data-calibration-step]:not([hidden]) { display: grid; gap: var(--proto-space-4); }
+  .sc-roof-studio .sc-import-panel .sc-view-switch { flex-wrap: wrap; }
+  .sc-roof-studio .sc-import-panel .sc-view-switch button { flex: 1 1 10rem; }
+  .sc-design-section .sc-roof-metrics dt { white-space: normal; overflow-wrap: anywhere; }
+  #sc-installation .sc-data-table th { min-width: 9rem; }
+  .sc-design-section .sc-layout-toolbar { justify-content: space-between; margin-bottom: var(--proto-space-3); }
+  .sc-design-section :is(.sc-roof-picker, .sc-map-drawing, .sc-design-empty) { padding: var(--proto-space-4); }
+  .sc-design-section .sc-roof-picker label { display: grid; gap: var(--proto-space-2); }
+  .sc-design-section .sc-roof-picker .sc-eyebrow { display: block; margin-top: var(--proto-space-2); }
+  .sc-design-section .sc-studio-canvas .sc-plan-view { padding-top: 0; }
+  .sc-design-section .sc-plan-view > .sc-canvas-tools {
+    position: static; gap: var(--proto-space-2); margin-inline: auto; padding: var(--proto-space-2);
+    box-shadow: none; backdrop-filter: none;
+  }
+  .sc-design-section .sc-roof-inspector .sc-object-tree { padding-inline: 0; }
+  .sc-design-section .sc-object-tree button { text-align: left; overflow-wrap: anywhere; }
+  .sc-design-section .sc-object-branch { align-items: stretch; flex-direction: column; }
+  .sc-design-section :is(.sc-geometry-fields,.sc-object-inspector,.sc-map-edit-tools) { overflow-wrap: anywhere; }
+  .sc-design-section .sc-object-inspector { padding-block: var(--proto-space-3); border-block: 1px solid var(--proto-color-line); }
+  .sc-configurator .sc-button.sc-routing-toggle { display: flex; width: 100%; gap: var(--proto-space-3); padding: 18px 24px; font-weight: 600; }
+  .sc-configurator .sc-routing-toggle::after { content: ""; width: 9px; height: 9px; margin-left: auto; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); }
+  .sc-configurator .sc-routing-toggle[aria-expanded=true]::after { transform: rotate(225deg); }
+  #sc-installation { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--proto-space-3); overflow-wrap: anywhere; }
+  #sc-installation > .sc-scenario-block { min-width: 0; padding-block: var(--proto-space-4); border-top: 1px solid var(--proto-color-line); }
+  #sc-installation .sc-selected-profile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+  #sc-installation .sc-plan-view { padding-top: 0; border: 1px solid var(--proto-color-line); border-radius: var(--proto-radius-md); background: var(--proto-neutral-50); }
+  #sc-installation .sc-routing-views button { padding-inline: var(--proto-space-3); border-radius: var(--proto-radius-md); }
+  #sc-installation .sc-routing-views [aria-pressed=true] { color: white; background: var(--proto-ink-deep); }
   @media (max-width: 900px) {
     .sc-roof-studio .sc-roof-layout { grid-template-columns: minmax(0,1fr); }
   }

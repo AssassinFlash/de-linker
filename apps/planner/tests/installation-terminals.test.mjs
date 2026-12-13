@@ -3,12 +3,10 @@ import test from "node:test";
 import React, { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setupDom, enter, until } from "./dom-fixture.mjs";
-import {
-	CircuitForm,
-	InstanceForm,
-} from "../src/components/installation/NetworkForms.tsx";
+import { CircuitForm } from "../src/components/installation/CircuitForm.tsx";
+import { InstanceForm } from "../src/components/installation/InstanceForm.tsx";
 import { TerminalResults } from "../src/components/installation/TerminalResults.tsx";
-import { InstallationEditor } from "../src/components/installation/InstallationEditor.tsx";
+import ProjectRouting from "../src/components/installation/ProjectRouting.tsx";
 import { emptyGeometry } from "../src/domain/geometryCommands.ts";
 import { manualSource } from "../src/domain/geometryEditing.ts";
 import {
@@ -503,21 +501,20 @@ test("editor selects current Woo terminals, submits their bindings and reads bot
 	};
 	function Harness() {
 		const [plan, setPlan] = React.useState(current);
-		return React.createElement(InstallationEditor, {
-			inputs: { installation: plan },
+		return React.createElement(ProjectRouting, {
+			inputs: { installation: plan, geometry: geo },
 			savedInputs: baseline,
 			savedRevision: 2,
-			geometry: geo,
+
 			client,
 			session: { query_scope: revision },
 			projectId: "project",
 			locale: "en-GB",
 			sceneModuleUrl: null,
 			onValidity() {},
-			editGeometry() {
-				return false;
-			},
-			change(value) {
+
+			edit(op) {
+				const value = op({ installation: plan, geometry: geo }).installation;
 				current = value;
 				setPlan(value);
 				return true;
@@ -636,21 +633,20 @@ test("no-op edits of historical devices and circuits preserve ordering and bytes
 	};
 	function Harness() {
 		const [plan, setPlan] = React.useState(current);
-		return React.createElement(InstallationEditor, {
-			inputs: { installation: plan },
+		return React.createElement(ProjectRouting, {
+			inputs: { installation: plan, geometry: geo },
 			savedInputs: baseline,
 			savedRevision: 2,
-			geometry: geo,
+
 			client,
 			session: { query_scope: revision },
 			projectId: "project",
 			locale: "en-GB",
 			sceneModuleUrl: null,
 			onValidity() {},
-			editGeometry() {
-				return false;
-			},
-			change(value) {
+
+			edit(op) {
+				const value = op({ installation: plan, geometry: geo }).installation;
 				current = value;
 				setPlan(value);
 				return true;

@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React, { act } from "react";
 import { setupDom, enter } from "./dom-fixture.mjs";
-import {
-	CircuitForm,
-	CableForm,
-} from "../src/components/installation/NetworkForms.tsx";
+import { CircuitForm } from "../src/components/installation/CircuitForm.tsx";
+import { CableForm } from "../src/components/installation/CableForm.tsx";
 import { CableReferenceFacts } from "../src/components/installation/CableReferenceFacts.tsx";
 import { ElectricalResults } from "../src/components/installation/ElectricalResults.tsx";
 import { ConductorManufacturerResults } from "../src/components/installation/ConductorManufacturerResults.tsx";

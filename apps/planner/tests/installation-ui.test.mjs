@@ -4,13 +4,11 @@ import React, { act } from "react";
 import { readFileSync } from "node:fs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setupDom, enter } from "./dom-fixture.mjs";
-import {
-	CableForm,
-	RouteForm,
-} from "../src/components/installation/NetworkForms.tsx";
+import { CableForm } from "../src/components/installation/CableForm.tsx";
+import { RouteForm } from "../src/components/installation/RouteForm.tsx";
 import { NetworkViewport } from "../src/components/installation/NetworkViewport.tsx";
 import { PvStringLinks } from "../src/components/installation/PvStringLinks.tsx";
-import { InstallationEditor } from "../src/components/installation/InstallationEditor.tsx";
+import ProjectRouting from "../src/components/installation/ProjectRouting.tsx";
 import { InstallationMaterials } from "../src/components/installation/InstallationMaterials.tsx";
 import { emptyGeometry } from "../src/domain/geometryCommands.ts";
 import { manualSource } from "../src/domain/geometryEditing.ts";
@@ -1170,19 +1168,20 @@ test("saved string links opt in explicitly, retain stale declarations and bind r
 	function EditorHarness(props) {
 		const [draft, setDraft] = React.useState(editorDraft);
 		updateEditor = setDraft;
-		return React.createElement(InstallationEditor, {
-			inputs: draft.history.current,
+		return React.createElement(ProjectRouting, {
+			inputs: { ...draft.history.current, geometry: props.geometry },
 			savedInputs: draft.baseline.inputs,
 			savedRevision: draft.baseline.revision,
-			geometry: props.geometry,
+
 			client,
 			session: { query_scope: props.scope },
 			projectId: props.projectId,
 			locale: "en",
 			sceneModuleUrl: null,
 			onValidity: validity,
-			editGeometry: () => false,
-			change(value) {
+
+			edit(op) {
+				const value = op(draft.history.current).installation;
 				editorDraft = editDraft(editorDraft, {
 					...editorDraft.history.current,
 					installation: value,

@@ -2,13 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { register } from "node:module";
 import { IDBFactory } from "fake-indexeddb";
-import React, { act, useState, useRef } from "react";
+import { act } from "react";
+import { openObjectTools } from "./roof-object-fixture.mjs";
 import flat from "../../../fixtures/planning/geometry-flat.json" with { type: "json" };
 import { setupDom, until, enter, deferred } from "./dom-fixture.mjs";
-import {
-	applyGeometryCommand,
-	emptyGeometry,
-} from "../src/domain/geometryCommands.ts";
+import { emptyGeometry } from "../src/domain/geometryCommands.ts";
 import { moduleSummary } from "../src/domain/panelPoses.ts";
 import { drawingBridge } from "../src/domain/mapDrawingGeometry.ts";
 import { pointOnRoof } from "../src/domain/coordinates.ts";
@@ -56,43 +54,7 @@ async function mount(
 		document.head.append(css);
 	}
 	const { createRoot } = await import("react-dom/client");
-	const { DesignEditor } =
-		await import("../src/components/design/DesignEditor.tsx");
 	const root = createRoot(fixture.element);
-	let current = initial,
-		edits = 0,
-		valid = true;
-	function Harness() {
-		const [geometry, setGeometry] = useState(initial),
-			[allowed, setAllowed] = useState(true);
-		valid = allowed;
-		const latest = useRef(initial);
-		return React.createElement(DesignEditor, {
-			geometry,
-			geometryImports,
-			siteCentre,
-			googleMapsApiKey,
-			locale,
-			projectId: "1".repeat(32),
-			session: { query_scope: "2".repeat(64) },
-			client: { query, isCurrentScope: () => true },
-			recheck() {
-				throw new Error("No recheck expected");
-			},
-			onValidity: setAllowed,
-			commit(command) {
-				try {
-					current = applyGeometryCommand(latest.current, command);
-					latest.current = current;
-					edits++;
-					setGeometry(current);
-					return true;
-				} catch {
-					return false;
-				}
-			},
-		});
-	}
 	t.after(async () => {
 		await fixture.dispose(root);
 		for (const [name, descriptor] of globals) {
@@ -100,22 +62,14 @@ async function mount(
 			else delete globalThis[name];
 		}
 	});
-	await act(async () =>
-		root.render(
-			React.createElement(React.StrictMode, null, React.createElement(Harness)),
-		),
-	);
-	return {
-		get current() {
-			return current;
-		},
-		get edits() {
-			return edits;
-		},
-		get valid() {
-			return valid;
-		},
-	};
+	return openObjectTools(t, root, {
+		initial,
+		geometryImports,
+		siteCentre,
+		locale,
+		query,
+		config: { googleMapsApiKey },
+	});
 }
 
 test("an address with a Google key opens the editable aerial map first", async (t) => {
@@ -395,6 +349,7 @@ test("the measured 30-degree production roof reopens with the angle the customer
 test("a source-bound imported roof keeps its original orientation", async (t) => {
 	const initial = structuredClone(flat);
 	initial.sources[0].kind = "user_measurement";
+	initial.sources[0].rights_basis = "user_attestation";
 	const roof = initial.roofs[0];
 	await mount(t, {
 		initial,

@@ -89,9 +89,8 @@ import {
 	replacePlannerLocation,
 } from "../../data/plannerLocation.ts";
 import { needsPreliminaryComparison } from "./HomepageDemand.tsx";
-import { ProjectEquipment } from "./ProjectEquipment.tsx";
 import { hasStorageToExclude } from "../../domain/storageScope.ts";
-import { ProjectDetails } from "./ProjectDetails.tsx";
+import { SavedProjectDetails } from "./SavedProjectDetails.tsx";
 import type { SharedDcTask } from "./SharedDcEnergy.tsx";
 import {
 	CandidateMaterials,
@@ -260,6 +259,7 @@ export default function ProjectWorkbench({
 	const workbench = useRef<HTMLDivElement>(null);
 	const [assessmentPending, setAssessmentPending] = useState(false);
 	const [energyValid, setEnergyValid] = useState(true);
+	const [installationValid, setInstallationValid] = useState(true);
 	const [coordinatesValid, setCoordinatesValid] = useState(true);
 	const [energyOpened, setEnergyOpened] = useState(() =>
 		["energy", "solar"].includes(initialStep()),
@@ -304,7 +304,10 @@ export default function ProjectWorkbench({
 		(id) => wiringValidity[id],
 	);
 	const invalidInput =
-		!energyValid || !sharedDcValid || wiringStates.includes("invalid");
+		!installationValid ||
+		!energyValid ||
+		!sharedDcValid ||
+		wiringStates.includes("invalid");
 	const missingModules = wiringStates.includes("selection");
 	const navigationBlocked =
 		invalidInput ||
@@ -1826,22 +1829,14 @@ export default function ProjectWorkbench({
 					className="sc-main"
 				>
 					{activeStep === "project" && (
-						<ProjectDetails
+						<SavedProjectDetails
 							equipmentFirst={editingEquipment}
-							existingEquipment={
-								<ProjectEquipment
-									initiallyOpen={editingEquipment}
-									inputs={
-										comparisonInputs
-											? restoreComparisonModels(inputs, comparisonInputs)
-											: inputs
-									}
-									client={client}
-									scope={session.query_scope}
-									disabled={blocked || modelsUnavailable}
-									edit={edit}
-								/>
-							}
+							saved={draft.baseline}
+							client={client}
+							session={session}
+							comparisonInputs={comparisonInputs}
+							onValidity={setInstallationValid}
+
 							inputs={inputs}
 							config={config}
 							disabled={blocked || modelsUnavailable}

@@ -204,6 +204,7 @@ test("a two-point scale and a traced outline become one calibrated roof", async 
 	});
 	const review = document.querySelector(".sc-import-review");
 	assert.ok(review, "the review is shown before the outline is added");
+	assert.match(review.textContent, /Calibrated roof/);
 	assert.match(review.textContent, /Roof-plane area/);
 	// 600 x 600 px at 0.02 m/px is a 12 m x 12 m outline.
 	assert.match(review.textContent, /144/);
