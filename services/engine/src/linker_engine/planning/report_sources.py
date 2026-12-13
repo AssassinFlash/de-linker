@@ -212,17 +212,26 @@ def _dependencies(
     historical_bases = {
         name: sha for name, sha in bases.items() if name.startswith("energy.")
     }
-    if historical_bases:
+    # Comparison bindings have already been checked against each side's
+    # original inputs. Preserve their exact proofs for live confirmation, even
+    # when the editable project now has a third roof or no panels at all.
+    active = {
+        name: sha
+        for name, sha in historical_bases.items()
+        if not name.startswith("energy.comparison.")
+    }
+    if active:
         current_module = (
             workspace.blobs.object(cast(str, bases["pv"]))
             if "pv" in bases
             else products.roof_basis(project.inputs)
         )
-        for name, sha in historical_bases.items():
+        for name, sha in active.items():
             current = renew_module_permission(
                 workspace.blobs.object(cast(str, sha)), current_module
             )
             bases[name] = workspace.blobs.put_object(current)
+    bases.update(profiles.equipment_bases())
     dependencies: Object = {f"woo.{name}": sha for name, sha in bases.items()}
     dependencies.update(
         {f"historical_woo.{name}": sha for name, sha in historical_bases.items()}
@@ -414,7 +423,7 @@ def confirm_report_sources(
         if not isinstance(sha, str):
             raise VersionUnavailable("report source permission proof is invalid")
         distinct[sha] = distinct.get(sha, False) or (
-            not name.startswith("comparison_equipment.")
+            not name.startswith(("comparison_equipment.", "pv_equipment."))
             and name
             not in {
                 "equipment",

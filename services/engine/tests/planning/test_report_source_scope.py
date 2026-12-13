@@ -8,11 +8,14 @@ from linker_engine.planning.assets import Assets
 from linker_engine.planning.canonical import Object, encode
 from linker_engine.planning.energy_kernel import EnergyKernel
 from linker_engine.planning.energy_service import EnergyService
+from linker_engine.planning.jobs import Jobs
 from linker_engine.planning.product_sources import ProductSources
 from linker_engine.planning.profile_import import ProfileImport
 from linker_engine.planning.records import Actor, Project
 from linker_engine.planning.report_inputs import ComparisonSelection, ReportOptions
+from linker_engine.planning.report_kernel import ReportKernel, ReportService
 from linker_engine.planning.report_sources import report_sources
+from linker_engine.planning.worker import Worker
 from linker_engine.planning.workspace import Workspace
 
 from .conftest import FixtureObject, json_object, mapping_role
@@ -208,3 +211,43 @@ def test_equal_roof_bytes_do_not_merge_distinct_retained_asset_ids(
         "candidate",
     ]
     assert "monthly_energy" not in source
+
+    # A later draft may remove the roof entirely. Only the two retained
+    # alternatives should determine what the report can describe.
+    geometry = json_object(project.inputs["geometry"])
+    current = workspace.revise(
+        owner,
+        project.id,
+        project.revision,
+        {**project.inputs, "geometry": {**geometry, "arrays": []}},
+        key="remove-current-arrays",
+    )
+    reports = ReportService(
+        workspace, ReportKernel(workspace, products), max_attempts=1
+    )
+    report = reports.evaluate(
+        owner, current.id, current.revision, options, key="historical-report"
+    )
+    saved = workspace.blobs.object(
+        json_object(report.manifest)["context"]["assets"]["report.source"]
+    )
+    for name in (
+        "pvgis_roof_ac_references",
+        "historical_woo_bases",
+        "woo_bases",
+        "comparison",
+    ):
+        assert saved[name] == source[name]
+    renderer = Worker(
+        Jobs(workspace),
+        "historic-roof",
+        {"evaluate": reports.kernel},
+        lease_seconds=30,
+        heartbeat_seconds=1,
+        retry_seconds=1,
+    )
+    assert renderer.run_once()
+    completed = workspace.run(owner, report.id)
+    assert completed.state == "succeeded", completed.error
+    pdf = json_object(completed.result)["prepared_asset"]["id"]
+    assert assets.content(owner, current.id, pdf).startswith(b"%PDF-")

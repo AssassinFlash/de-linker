@@ -1055,6 +1055,12 @@ def test_series_iv_complete_weather_worker_freezes_wiring_and_supports_energy_an
     changed: Object = {**project.inputs, "pv_string_plan": {**wiring, "strings": []}}
     with pytest.raises(InvalidInput, match="equipment or string assignments"):
         profile_dependencies(asset, "pv_available_ac", changed, workspace.blobs)
+    if mode == "ordinary":
+        from .report_source_permissions import verify_series_report_permissions
+
+        verify_series_report_permissions(
+            reports, worker, owner, completed, asset, monkeypatch
+        )
     with pytest.raises(ProjectInputContractRequired):
         workspace.revise(
             owner,
@@ -1368,4 +1374,9 @@ def test_series_iv_complete_weather_worker_freezes_wiring_and_supports_energy_an
     assert (
         float(row["scenario_total_ac_w"])
         == cast(list[float], witness["available_ac_w"])[3995]
+    )
+    from .report_source_permissions import verify_historical_series_permissions
+
+    verify_historical_series_permissions(
+        energy, reports, worker, owner, energy_result, asset, monkeypatch
     )

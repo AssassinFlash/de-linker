@@ -6,10 +6,9 @@ from typing import cast
 
 from .assets import Asset
 from .canonical import Json, Object
-from .errors import (
-    InvalidInput,
-)
+from .errors import InvalidInput, VersionUnavailable
 from .frozen_documents import FrozenDocuments
+from .geometric_pv_inputs import MODEL_V3
 from .geometric_pv_inputs import PROFILE_PURPOSE as GEOMETRIC_PV_PURPOSE
 from .geometric_pv_report import geometric_pv_reference
 from .pv_profile_preparation import PROFILE_PURPOSE as PVLIB_PURPOSE
@@ -139,6 +138,20 @@ class ReportProfiles:
             for purpose, values in self._references.items()
             if values
         }
+
+    def equipment_bases(self) -> Object:
+        """Only a verified series I–V bundle can contribute an inverter proof."""
+        bases: Object = {}
+        for ref in self._references[GEOMETRIC_PV_PURPOSE].values():
+            if ref["model"] != MODEL_V3:
+                continue
+            # geometric_pv_reference verified the equipment hash against the
+            # electrical inputs, asset manifest, retained metadata and panels.
+            proof = cast(Object, ref["dependencies"]).get("woo.equipment_inputs")
+            if not isinstance(proof, str):
+                raise VersionUnavailable("the series PV equipment proof is missing")
+            bases[f"pv_equipment.{ref['asset_id']}"] = proof
+        return bases
 
     def dependencies(self) -> Object:
         result: Object = {}

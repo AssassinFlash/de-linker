@@ -17,6 +17,7 @@ from .energy_kernel import EnergyKernel
 from .equipment_search_kernel import EquipmentSearchKernel
 from .errors import InvalidInput, VersionUnavailable
 from .geometric_pv_inputs import KIND as GEOMETRIC_PV_KIND
+from .geometric_pv_inputs import MODEL_V3
 from .geometric_pv_inputs import PROFILE_PURPOSE as GEOMETRIC_PV_PURPOSE
 from .plant_energy_inputs import PlantEnergyInputs
 from .plant_energy_kernel import PlantEnergyKernel
@@ -180,12 +181,7 @@ def selected_pv(
         selected_run.result is not None
         and selected_run.result.get("kind") == GEOMETRIC_PV_KIND
     )
-    series_iv = (
-        geometric
-        and selected_run.result is not None
-        and selected_run.result.get("model")
-        == "opaque_perez_series_iv_forward_reference_v1"
-    )
+    series_iv = geometric and result.get("model") == MODEL_V3
     run = runs.owned(
         run_id,
         GEOMETRIC_PV_KIND
@@ -252,7 +248,19 @@ def selected_pv(
     ):
         raise VersionUnavailable(f"the saved {description} asset differs")
     if geometric or roof_ac:
-        profile_dependencies(asset, "pv_available_ac", project.inputs, workspace.blobs)
+        bindings = profile_dependencies(
+            asset, "pv_available_ac", project.inputs, workspace.blobs
+        )
+        if geometric:
+            proof = bindings.get("pv_available_ac.woo.equipment_inputs")
+            if (proof is not None) != series_iv or (
+                series_iv
+                and proof
+                != cast(Object, pv["pinned_assets"]).get("woo.equipment_inputs")
+            ):
+                raise VersionUnavailable(
+                    "the series PV equipment proof differs from its run"
+                )
     if roof_ac:
         runs.provenance(asset.metadata)
     profiles.record(asset, run, "pv_available_ac")
