@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -19,10 +20,12 @@ from linker_genie.lexicon import Vocabulary
 CASES = {row["id"]: row for row in _rows()}
 
 
-def exchange(wp: WP, case: str) -> tuple[str, list[dict[str, Any]]]:
+def exchange(
+    wp: WP, case: str, question: str | None = None
+) -> tuple[str, list[dict[str, Any]]]:
     row = CASES[case]
     reply = TestClient(service.app).post(
-        URL, json=ask(row["message"]), headers=headers(locale=row["lang"])
+        URL, json=ask(question or row["message"]), headers=headers(locale=row["lang"])
     )
     wire = events(reply)
     assert len(wp.commits) == 1 and all(e["type"] != "error" for e in wire)
@@ -157,17 +160,37 @@ def test_unbound_voltage_never_streams_or_reaches_a_saved_message(
 
 
 @pytest.mark.parametrize(
-    "problem", ["", "two_models", "missing_tag", "other_document", "wrong_owner"]
+    "problem",
+    [
+        "",
+        "two_models",
+        "missing_tag",
+        "other_document",
+        "wrong_owner",
+        "wrong_selection",
+        "unresolved",
+        "conflicting_models",
+    ],
 )
 def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
-    problem: str, wp: WP, monkeypatch: pytest.MonkeyPatch
+    problem: str,
+    wp: WP,
+    monkeypatch: pytest.MonkeyPatch,
+    catalogue: list[dict[str, str]],
 ) -> None:
     from pydantic_ai.messages import ModelMessage, ToolReturnPart
     from pydantic_ai.models.function import AgentInfo, DeltaToolCall
 
     sample = CASES["A4-EN"]["expect"]
     chunk = sample["chunk"]
-    url = ORIGIN + "/saj.pdf"
+    url = ORIGIN + "/goodwe-esa.pdf"
+    wp.manifest["documents"][0]["url"] = url
+    pid = 6528 if problem == "wrong_selection" else 6512
+    question = "What is the output of the GoodWe GW5K-ETA-G20?"
+    if problem == "conflicting_models":
+        question += " How about the GW10K-EHA-G20?"
+    if problem == "unresolved":
+        question = CASES["A4-EN"]["message"]
     digits = {
         f"{chunk}.n{number}": value
         for number, value in enumerate(("220", "380", "230", "400"), 38)
@@ -180,7 +203,7 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
 
     class Search:
         def search(self, arguments: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
-            assert arguments["product_ids"] == [1]
+            assert arguments["product_ids"] == [pid]
             return {
                 "hits": [
                     {
@@ -193,8 +216,12 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
                         "document_revision": "stale"
                         if problem == "other_document"
                         else "doc-1",
-                        "evidence_product_id": 2 if problem == "wrong_owner" else 1,
-                        "product_ids": [1, 2] if problem == "two_models" else [1],
+                        "evidence_product_id": 6528
+                        if problem == "wrong_owner"
+                        else pid,
+                        "product_ids": [6512, 6528]
+                        if problem == "two_models"
+                        else [pid],
                         "text": sample["p2"],
                         "figures": digits,
                     }
@@ -208,7 +235,9 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
             yield {
                 0: DeltaToolCall(
                     name="check_compatibility_and_docs",
-                    json_args='{"query":"rated voltage","product_ids":[1]}',
+                    json_args=json.dumps(
+                        {"query": "rated voltage", "product_ids": [pid]}
+                    ),
                     tool_call_id="source",
                 )
             }
@@ -223,10 +252,82 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
         FunctionModel(stream_function=respond),
         raising=False,
     )
-    text, _ = exchange(wp, "A4-EN")
+    text, _ = exchange(wp, "A4-EN", question)
     assert "10 / 30" not in text
     if problem:
         assert "verify" in text and "220/380" not in text
     else:
         assert "Backup" in text and all(x in text for x in sample["certificate"])
         assert url + "#page=2" in text
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Rated output voltage:\n10 / 30 V.",
+        "Nennausgangsspannung im Ersatzstrombetrieb:\n10 / 30 V.",
+        "Rated output voltages: 10 / 30 V and 11 / 30 V.",
+        "Rated output voltage: 10 / 30 V.",
+        "Rated output voltage:\n\n10 / 30 V.",
+    ],
+)
+def test_no_split_field_can_bypass_the_authority_check(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, reply: str
+) -> None:
+    async def respond(*args: Any) -> AsyncIterator[str]:
+        for char in reply + " Rated AC output power: 5 kW.":
+            yield char
+
+    monkeypatch.setattr(
+        service.app.state,
+        "chat_model",
+        FunctionModel(stream_function=respond),
+        raising=False,
+    )
+    text, _ = exchange(wp, "A4-EN")
+    assert "10 / 30" not in text and "11 / 30" not in text
+    assert "Rated AC output power: 5 kW." in text
+
+
+@pytest.mark.parametrize("unknown", [True, False])
+def test_a_heading_is_not_a_missing_part_and_unknown_last_item_blocks_the_draft(
+    wp: WP, catalogue: list[dict[str, str]], unknown: bool
+) -> None:
+    question = "My list:\nGW3K-EHA-G20 x 2\nGW5K-ETA-G20 x 4"
+    if unknown:
+        question += "\n3. XYZ-99-X x 3 — is this a three-phase inverter?"
+    text, outputs = exchange(wp, "C1-EN", question)
+    result = outputs[0]
+    assert [item["quantity"] for item in result["items"]] == [2, 4]
+    if unknown:
+        assert "2 of 3" in text and result["unmatched"] == ["XYZ-99-X"]
+        assert not any("draft_action_payload" in row for row in result["items"])
+    else:
+        assert not result["unmatched"] and not result["truncated"]
+        assert all("draft_action_payload" in row for row in result["items"])
+
+
+@pytest.mark.parametrize("count", ["0", "-1", "0.5"])
+def test_invalid_quantities_cannot_be_replaced_by_a_single_unit(
+    wp: WP, catalogue: list[dict[str, str]], count: str
+) -> None:
+    text, outputs = exchange(wp, "C1-EN", f"GW3K-EHA-G20 x {count}\nGW5K-ETA-G20 x 3")
+    assert not outputs[0]["items"] and "quantity" in text
+
+
+def test_comparing_models_on_separate_lines_does_not_create_a_list(
+    wp: WP, catalogue: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def respond(*args: Any) -> AsyncIterator[str]:
+        yield "Which performance figures do you want to compare?"
+
+    monkeypatch.setattr(
+        service.app.state,
+        "chat_model",
+        FunctionModel(stream_function=respond),
+        raising=False,
+    )
+    text, outputs = exchange(
+        wp, "C1-EN", "Compare these products:\nGW3K-EHA-G20\nGW5K-ETA-G20"
+    )
+    assert "compare" in text and not outputs

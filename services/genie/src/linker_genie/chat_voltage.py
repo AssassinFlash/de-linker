@@ -12,10 +12,30 @@ from linker_genie.rendering.output_voltage import checked_line
 from linker_genie.rendering.seal import _seal_sources
 from linker_genie.routing.contract import Route
 from linker_genie.schema import TextBlock, TurnOutput
+from linker_genie.source_models import model_pattern
 
 _PAGE = re.compile(
     r"\[(?:p\.|page|s\.|seite)\s*([1-9]\d*)\]\(([^)\s]+)\)[.!]?\s*$", re.I
 )
+
+
+def selected_model(desk: Desk) -> int | None:
+    """The model requested by the customer, independently of the tool's choice."""
+    named = {
+        pid
+        for pid, product in desk.permission.products.items()
+        if product.get("model")
+        and model_pattern(product["model"]).search(desk.question)
+    }
+    if len(named) == 1:
+        return named.pop()
+    if named or re.search(r"(?i)\b(?=\w*[\d])[\w]+(?:[-/][\w]+)+", desk.question):
+        return None
+    return (
+        desk.permission.canonical(desk.page.product_id)
+        if desk.page.product_id
+        else None
+    )
 
 
 def verify_voltage(section: str, desk: Desk, parts: list[Json]) -> str:
@@ -37,8 +57,10 @@ def verify_voltage(section: str, desk: Desk, parts: list[Json]) -> str:
                 _, facts = collect_knowledge(source, desk.lang)
                 ref = row["chunk_id"]
                 owner = binding["product_id"]
-                if facts.knowledge_products.get(ref) == (owner,):
-                    claim = section[: marker.start()].strip()
+                if owner == selected_model(desk) and facts.knowledge_products.get(
+                    ref
+                ) == (owner,):
+                    claim = " ".join(section[: marker.start()].split())
                     draft = TextBlock(text=claim, refs=[str(owner), ref])
                     scoped = _seal_sources(
                         TurnOutput(language=desk.lang, blocks=[draft]),

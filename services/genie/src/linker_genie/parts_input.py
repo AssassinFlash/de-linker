@@ -138,27 +138,36 @@ def _quantity(value: str) -> int | None:
     value = value.strip()
     if not value:
         return None
-    if value.isdigit():
+    if re.search(
+        r"(?:^|\s)(?:[x×*]|qty|quantity|menge|anzahl)\s*[:.]?\s*(?:[-−]\s*\d|\d+[.,]\d+|\d{7,})"
+        r"|^(?:[-−]\d+|\d+[.,]\d+)(?:\s*(?:[x×*]|pcs|Stück)\b|$)",
+        value,
+        re.I,
+    ):
+        return 0
+    if value.isdecimal():
+        if len(value) > 6:
+            return 0
         number = int(value)
-        return min(number, MAX_QUANTITY) if number > 0 else None
+        return min(number, MAX_QUANTITY)
     found = _QTY_WORD.search(value)
     if found:
         number = int(found.group("qty"))
-        return min(number, MAX_QUANTITY) if number > 0 else None
+        return min(number, MAX_QUANTITY)
     stripped = _NUMBERING.sub("", value)
     stripped = _BULLET.sub("", stripped)
     found = _LEAD_QTY.match(stripped)
     if found:
         number = int(found.group("qty"))
-        return min(number, MAX_QUANTITY) if number > 0 else None
+        return min(number, MAX_QUANTITY)
     found = _TRAIL_QTY.search(stripped)
     if found:
         number = int(found.group("qty1") or found.group("qty2") or found.group("qty3"))
-        return min(number, MAX_QUANTITY) if number > 0 else None
+        return min(number, MAX_QUANTITY)
     found = _LEAD_NUMBER_QTY.match(stripped)
     if found and not _UNITS_HINT.match(stripped[found.end() - 1 :]):
         number = int(found.group("qty"))
-        return min(number, MAX_QUANTITY) if number > 0 else None
+        return min(number, MAX_QUANTITY)
     return None
 
 
@@ -207,7 +216,7 @@ def _parsed(text: str, quantity: int) -> Parsed | None:
     text = text.strip(" \t-–—:;,")
     if not text or not any(character.isalpha() for character in text):
         return None
-    return Parsed(text[:TEXT_CHARS], min(max(quantity, 1), MAX_QUANTITY))
+    return Parsed(text[:TEXT_CHARS], min(max(quantity, 0), MAX_QUANTITY))
 
 
 def _from_cells(cells: list[str]) -> Parsed | None:
@@ -222,7 +231,7 @@ def _from_cells(cells: list[str]) -> Parsed | None:
         if not cell:
             continue
         number = _quantity(cell)
-        if number is not None and _looks_like_quantity_cell(cell):
+        if number is not None and (_looks_like_quantity_cell(cell) or number == 0):
             quantities.append(number)
             qty_at.add(index)
     for index, cell in enumerate(kept):
@@ -260,7 +269,8 @@ def parse_text(text: str, limit: int) -> list[Parsed]:
         if len(cells) > 1:
             parsed = _from_cells(cells)
         else:
-            quantity = _quantity(line) or 1
+            stated = _quantity(line)
+            quantity = 1 if stated is None else stated
             parsed = _parsed(_without_quantity(line), quantity)
         if parsed is not None:
             rows.append(parsed)
@@ -287,7 +297,8 @@ def parse_table(rows: list[list[str]], limit: int) -> list[Parsed]:
         if qty_column is not None:
             quantity = 1
             if qty_column < len(row):
-                quantity = _quantity(row[qty_column]) or 1
+                stated = _quantity(row[qty_column])
+                quantity = 1 if stated is None else stated
             texts = [
                 cell
                 for column, cell in enumerate(row)

@@ -250,19 +250,24 @@ def _pasted(text: str, since: int, vocabulary: Vocabulary) -> Source:
         if (
             len(split) == 2
             and asks_phase(split[1])
-            and _product_words(split[0], vocabulary)
+            and (
+                _quantity(split[0]) is not None
+                or _product_words(split[0], vocabulary)
+                or re.search(r"\d", split[0])
+            )
         ):
             lines.append(split[0])
         elif _quantity(tail) is not None or _model_ids(tail, vocabulary):
             # Preserve the line for confirmation when the boundary is unclear.
             lines.append(tail)
-        if (
-            lines[0].endswith(":")
-            and _LIST_NOUNS.search(lines[0])
-            and not _product_words(lines[0], vocabulary)
-        ):
-            lines.pop(0)
-        text = "\n".join(lines)
+    if (
+        lines[0].endswith(":")
+        and _LIST_NOUNS.search(lines[0])
+        and not _product_words(lines[0], vocabulary)
+        and not re.search(r"\d", lines[0])
+    ):
+        lines.pop(0)
+    text = "\n".join(lines)
     parsed = parse_text(text)
     return Source(
         "text",
@@ -351,6 +356,10 @@ def looks_like_list(
     word lets rows without quantities through, but the rows still have to name
     products.
     """
+    if re.search(
+        r"\b(?:compare|comparing|comparison|vergleich\w*|unterschied\w*)\b", text, re.I
+    ):
+        return False
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if not lines:
         return False
@@ -437,6 +446,12 @@ SUMMARY = {
 def summary(result: PartsList, locale: str, *, offer: bool = True) -> str:
     """Describe the checked rows with the same limits on both chat paths."""
     language: Literal["en", "de"] = "de" if locale.startswith("de") else "en"
+    if any(row.quantity < 1 for row in result.rows):
+        return (
+            "Bitte geben Sie für jede Position eine ganze Stückzahl über null an."
+            if language == "de"
+            else "Enter a whole number greater than zero for each quantity."
+        )
     words = SUMMARY[language]
     total = len(result.rows)
     matched = sum(1 for row in result.rows if row.status == "matched")

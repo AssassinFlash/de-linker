@@ -137,7 +137,7 @@ class PartsList:
     @property
     def preview(self) -> PartsAdd | None:
         """Show checked quantities even if the rest of a file was not read."""
-        if any(row.status == "uncertain" for row in self.rows):
+        if any(row.status == "uncertain" or row.quantity < 1 for row in self.rows):
             return None
         items: dict[int, int] = {}
         rows = 0
@@ -184,7 +184,7 @@ def _row(number: int, parsed: Parsed, vocabulary: Vocabulary) -> Row:
     matches = tuple(vocabulary.match(parsed.text))
     models = [match for match in matches if match.kind == "model"]
     ids = sorted({pid for match in models for pid in match.product_ids})
-    if ids and asks_phase(parsed.text):
+    if parsed.quantity < 1 or (ids and asks_phase(parsed.text)):
         return _uncertain(number, parsed, set(ids), vocabulary, matches)
     if len(ids) == 1:
         return _matched(number, parsed, ids[0], vocabulary, matches)

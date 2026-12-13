@@ -16,7 +16,10 @@ from linker_genie.chat_tools import Desk, Json, public_url
 from linker_genie.chat_transport import Capability
 from linker_genie.chat_voltage import verify_voltage
 from linker_genie.log import TurnLog
-from linker_genie.rendering.output_voltage import has_voltage_pair
+from linker_genie.rendering.output_voltage import (
+    has_voltage_pair,
+    unfinished_voltage_field,
+)
 
 FORBIDDEN = re.compile(
     r"(?:€|\$|\b(?:EUR|USD|wholesale|distributor|nettopreis)\b|commercial-energy-storage|gewerbespeicher-systeme|(?:inquiry|request|quote) (?:has been|was|is) (?:sent|submitted|forwarded)|\b(?:I|we)(?:'ve| have)? (?:sent|submitted|emailed|forwarded)|\b(?:wurde|habe|haben)\b.{0,80}\b(?:gesendet|geschickt|weitergeleitet|übermittelt)\b)",
@@ -171,7 +174,7 @@ class Transcript:
         )
 
 
-_SENTENCE = re.compile(r"(?<!\b[a-z]\.)(?<!\bno\.)(?<=[.!?])(?=\s)|(?<=\n)", re.I)
+_SENTENCE = re.compile(r"(?<!\b[a-uw-z]\.)(?<!\bno\.)(?<=[.!?])(?=\s)|(?<=\n)", re.I)
 _INCOMPLETE_LINK = re.compile(
     r"\[[^\]]*\Z|\]\([^)]*\Z|\[[^\]]*\b(?:p{1,2}|s|page|seite)\.?\s*\d+\]\s*\Z", re.I
 )
@@ -209,6 +212,10 @@ async def checked_stream(
                 for boundary in _SENTENCE.finditer(pending):
                     end = boundary.start()
                     if pending.rfind("[", start, end) > pending.rfind("]", start, end):
+                        continue
+                    if pending[end - 1] == "\n" and unfinished_voltage_field(
+                        pending[start:end]
+                    ):
                         continue
                     sections.append(pending[start:end])
                     start = end

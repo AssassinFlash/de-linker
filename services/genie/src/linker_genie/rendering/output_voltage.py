@@ -12,7 +12,7 @@ from linker_genie.schema import Locale
 
 _Mode = Literal["unspecified", "backup", "grid"]
 _FIELD = re.compile(
-    r"\b(?:rated\s+(?:ac\s+)?output\s+volt(?:age\b|\.)|nennausgangsspannung\b|ausgangsnennspannung\b)",
+    r"\b(?:rated\s+(?:ac\s+)?output\s+volt(?:ages?\b|\.)|nennausgangsspannung(?:en)?\b|ausgangsnennspannung(?:en)?\b)",
     re.I,
 )
 _BACKUP = re.compile(
@@ -98,6 +98,11 @@ class _Rating:
         return f"{name} · {self.wiring}, " + ", ".join(
             f"{a}/{b} V" for a, b in self.pairs
         )
+
+
+def unfinished_voltage_field(line: str) -> bool:
+    """A heading or the first half of a rating can wrap over a line break."""
+    return bool(_FIELD.search(line) and not has_voltage_pair(line))
 
 
 def has_voltage_pair(line: str) -> bool:
