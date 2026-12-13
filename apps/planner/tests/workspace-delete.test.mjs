@@ -486,3 +486,55 @@ test("a failed delete recovers with the same request and repeated clicks send on
 	);
 	assert.equal(deletes[1].key, deletes[0].key);
 });
+
+for (const mode of ["filtered", "paginated"]) {
+	test(`a ${mode} project list cannot establish unique ownership of a pending title`, async (t) => {
+		const store = recordingStore(),
+			key = crypto.randomUUID(),
+			title = projects()[0].title;
+		store.creations.push({
+			key,
+			title,
+			body: JSON.stringify({ schema_version: 1, key, title, inputs: {} }),
+			destination: null,
+			createdAt: 1,
+		});
+		let deleted = false;
+		const mounted = await mount(
+			async (url) => {
+				const path = String(url);
+				if (path.endsWith("/nonce")) return new Response("abcdefghij");
+				if (path.endsWith("/bootstrap")) return response(session());
+				if (path.endsWith("/recovery/scopes"))
+					return response({ schema_version: 1, scopes: [], next: null });
+				if (path.endsWith("/projects/list"))
+					return response({
+						items: deleted ? [] : [projects()[0]],
+						next:
+							mode === "filtered"
+								? null
+								: { id: projects()[0].id, updated_at: 1700000000 },
+					});
+				if (path.endsWith("/projects/delete")) {
+					deleted = true;
+					return response({
+						project_id: projects()[0].id,
+						deleted: true,
+						revision: 1,
+					});
+				}
+				throw new Error(path);
+			},
+			store,
+			mode === "filtered"
+				? "/workspace/?projects=1&project_search=Delete"
+				: "/workspace/?projects=1",
+		);
+		t.after(() => mounted.dispose());
+		await act(async () => deleteIcon().click());
+		await until(() => confirmButton());
+		await act(async () => confirmButton().click());
+		await until(() => deleted && !document.querySelector('[role="listitem"]'));
+		assert.deepEqual(store.cleared, []);
+	});
+}
