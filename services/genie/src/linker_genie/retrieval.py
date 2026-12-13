@@ -486,7 +486,10 @@ class DocumentIndex:
         sql = "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?"
         params: list[str | int] = [match]
         if scope is not None:
-            sql += " AND rowid IN (SELECT value FROM json_each(?))"
+            # The unary plus keeps SQLite from pushing rowid equality into
+            # FTS5, which would restart MATCH once per allowed row. The scope
+            # still filters integer rowids before BM25 ordering and LIMIT.
+            sql += " AND +rowid IN (SELECT value FROM json_each(?))"
             params.append(json.dumps(scope))
         sql += " ORDER BY bm25(chunks_fts) LIMIT ?"
         params.append(CANDIDATES)

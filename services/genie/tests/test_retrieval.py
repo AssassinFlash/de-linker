@@ -453,3 +453,34 @@ def test_neighbours_stop_at_the_limit(tmp_path: Path) -> None:
     hits = index.with_page_neighbours(index.hits([(1, 0.0)], "en"), "en", limit=3)
 
     assert [hit.chunk_id for hit in hits] == ["row-0", "row-1", "row-2"]
+
+
+def test_scoped_bm25_uses_one_match_scan_and_filters_before_the_limit(
+    index_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A rowid equality plan runs the same FTS query for each permitted row."""
+    from linker_genie import retrieval
+
+    index = DocumentIndex(index_path, encoder=None)
+    sql: list[str] = []
+    index._db.set_trace_callback(sql.append)
+    try:
+        full = index.keyword_ranking("battery", None)
+        assert len(full) >= 2
+        monkeypatch.setattr(retrieval, "CANDIDATES", 1)
+        assert index.keyword_ranking("battery", full[1:]) == [full[1]]
+        assert index.keyword_ranking("battery", []) == []
+        index._db.set_trace_callback(None)
+        plans = [
+            [
+                detail
+                for *_, detail in index._db.execute("EXPLAIN QUERY PLAN " + query)
+                if "chunks_fts" in detail
+            ]
+            for query in sql
+            if query.startswith("SELECT rowid FROM chunks_fts WHERE")
+        ]
+        assert len(plans) == 3 and plans[0]
+        assert plans[0] == plans[1] == plans[2]
+    finally:
+        index.close()
