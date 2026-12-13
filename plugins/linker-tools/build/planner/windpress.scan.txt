@@ -63,14 +63,8 @@ sc-data-table
 sc-demand-metrics
 sc-demand-profile
 sc-demand-requirements
-sc-design-canvas
 sc-design-empty
-sc-design-imports
-sc-design-properties
-sc-design-quantities
 sc-design-section
-sc-design-toolbar
-sc-design-workspace
 sc-diagnostics
 sc-direction-action
 sc-direction-actions
@@ -146,7 +140,6 @@ sc-icon-button
 sc-import-panel
 sc-import-review
 sc-import-steps
-sc-index
 sc-inquiry-contacts
 sc-inquiry-fields
 sc-inquiry-overview
@@ -159,6 +152,7 @@ sc-keepout-shape
 sc-layout
 sc-layout-panels
 sc-layout-review
+sc-layout-toolbar
 sc-loading
 sc-main
 sc-map-consent
@@ -286,13 +280,14 @@ sc-roof-shape
 sc-roof-studio
 sc-roof-tools
 sc-roof-vertex
+sc-routing-toggle
+sc-routing-views
 sc-run-basis
 sc-run-boundaries
 sc-run-content
 sc-run-facts
 sc-run-heading
 sc-run-history
-sc-run-pagination
 sc-run-records
 sc-run-result
 sc-run-revision
@@ -307,7 +302,6 @@ sc-scene-view
 sc-section
 sc-section-head
 sc-section-heading
-sc-section-title
 sc-selected-products
 sc-selected-profile
 sc-selected-roof-properties
