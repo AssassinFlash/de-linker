@@ -61,6 +61,7 @@ def python_edges(files):
     packages = {}
     local = defaultdict(dict)
     sources = {}
+    scripts = {}
     for path in sorted(files):
         if not path.endswith(".py"):
             continue
@@ -68,10 +69,13 @@ def python_edges(files):
         if "/src/" in path:
             relative = path.split("/src/", 1)[1]
             packages[python_module(relative)] = path
-        elif root:
+        elif root or path.startswith("tools/checks/"):
             # Script search paths belong to the service that runs them.
+            root = root or "tools/checks/"
             relative = path.removeprefix(root)
             local[root][python_module(relative)] = path
+            directory, _, filename = path.rpartition("/")
+            scripts[directory, python_module(filename)] = path
             short = ("ops/", "eval/") if root == GENIE_ROOT else ("ops/", "scripts/")
             if relative.startswith(short):
                 local[root][python_module(relative.split("/", 1)[1])] = path
@@ -81,8 +85,13 @@ def python_edges(files):
             sources[path] = root, relative
     edges = set()
     for path, (root, relative) in sources.items():
+        # Direct entrypoints such as eval/judges/score.py import peer scripts
+        # by basename. An installed src package never sees this fallback.
+        directory = path.rpartition("/")[0]
         for name in python_imports(path, files[path], relative):
-            dest = local[root].get(name, packages.get(name))
+            dest = scripts.get((directory, name)) or local[root].get(
+                name, packages.get(name)
+            )
             if dest and dest != path:
                 edges.add((path, dest))
     return edges

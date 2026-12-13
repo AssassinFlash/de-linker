@@ -12,7 +12,7 @@ use WP_Error;
 
 /** A temporary file owned by this request, never exposed as a path. */
 final class SeriesDownload {
-	public const MAX_BYTES = 128 * 1024 * 1024;
+	public const MAX_BYTES = Transport::MAX_SERIES_BYTES;
 
 	/**
 	 * Own one request-local temporary file.

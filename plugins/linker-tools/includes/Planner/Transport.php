@@ -16,6 +16,8 @@ final class Transport {
 
 	/** Deployment resource policy, not a numerical/engineering threshold. */
 	public const MAX_REPLY_BYTES = 32 * 1024 * 1024;
+	/** Maximum accepted file size for one streamed time series. */
+	public const MAX_SERIES_BYTES = 128 * 1024 * 1024;
 	/**
 	 * Product reads and operations using their facts check current Woo permission.
 	 * Each shared Python Publication.read has a 10-second network budget;
@@ -109,7 +111,7 @@ final class Transport {
 			'sslverify'           => true,
 			'stream'              => true,
 			'filename'            => $file,
-			'limit_response_size' => SeriesDownload::MAX_BYTES + 1,
+			'limit_response_size' => self::MAX_SERIES_BYTES + 1,
 			'headers'             => array(
 				'Content-Type'                       => 'application/json; charset=utf-8',
 				'X-Linker-Service-Token'             => $token,

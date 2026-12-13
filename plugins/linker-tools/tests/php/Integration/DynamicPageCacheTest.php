@@ -34,9 +34,28 @@ final class DynamicPageCacheTest extends TestCase {
 	private int $product = 0;
 
 	/**
+	 * Original visibility on the isolated WooCommerce test instance.
+	 *
+	 * @var mixed
+	 */
+	private mixed $visibility;
+
+	/** A fresh install can serve the coming-soon template in place of every product. */
+	protected function setUp(): void {
+		parent::setUp();
+		$this->visibility = get_option( 'woocommerce_coming_soon' );
+		if ( 'yes' === $this->visibility ) {
+			update_option( 'woocommerce_coming_soon', 'no' );
+		}
+	}
+
+	/**
 	 * Removes the fixtures.
 	 */
 	public function tearDown(): void {
+		if ( 'yes' === $this->visibility ) {
+			update_option( 'woocommerce_coming_soon', $this->visibility );
+		}
 		foreach ( $this->pages as $id ) {
 			wp_delete_post( $id, true );
 		}
@@ -61,7 +80,10 @@ final class DynamicPageCacheTest extends TestCase {
 		$product->set_catalog_visibility( 'visible' );
 		$this->product = $product->save();
 		$this->assertGreaterThan( 0, $this->product );
-		$this->assert_cacheable( (string) get_permalink( $this->product ) );
+		$detail = $this->document( (string) get_permalink( $this->product ) );
+		$this->assertStringContainsString( 'Cache probe product', $detail['body'] );
+		$this->assertStringNotContainsString( 'no-cache', $detail['header'] );
+		$this->assertStringNotContainsString( 'no-store', $detail['header'] );
 
 		$contact = $this->page( 'cache-probe-contact', '[linker_contact_form]' );
 		$genie   = $this->page( 'cache-probe-genie', '[linker_genie_workspace]' );

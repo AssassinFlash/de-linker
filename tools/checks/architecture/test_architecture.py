@@ -203,6 +203,20 @@ class ArchitectureTest(unittest.TestCase):
         self.assertIn("reverse-import", report)
         self.assertIn("scripts/export.py", report)
 
+    def test_directly_executed_scripts_resolve_siblings_in_their_own_folder(self):
+        for root in ("services/genie/eval/judges/", "tools/checks/"):
+            self.write(root + "score.py", "from pilot import record\n")
+            self.write(root + "pilot.py", "record = 1\n")
+        self.commit()
+        self.write("services/genie/eval/other/pilot.py", "import score\n")
+        self.check(0)
+        self.write("services/genie/eval/judges/pilot.py", "import score\n")
+        self.write("tools/checks/pilot.py", "import score\n")
+        report = self.check(1)
+        self.assertIn("services/genie/eval/judges/score.py", report)
+        self.assertIn("tools/checks/score.py", report)
+        self.assertNotIn("eval/other/pilot.py", report)
+
     def test_turn_planning_has_one_orchestrator_and_a_shared_contract(self):
         self.write(GENIE + "routing/contract.py", "class Route: pass\n")
         self.write(GENIE + "routing/turn.py", "from .contract import Route\n")
@@ -247,6 +261,26 @@ class ArchitectureTest(unittest.TestCase):
         self.assertIn("cycle", report)
         self.write(domain, 'import { createRoot } from "@wordpress/element";')
         self.assertIn("@wordpress/element", self.check(1))
+
+    def test_native_php_types_count_as_dependencies_without_static_calls(self):
+        target = COMMERCE + "Mail/"
+        namespace = "<?php namespace Linker\\Commerce\\Mail; "
+        self.write(target + "Store.php", namespace + "class Store { const ID = 1; }")
+        self.write(
+            target + "Recovery.php",
+            namespace
+            + "class Recovery { function __construct(private readonly Store $store) {} }",
+        )
+        self.commit()
+        self.write(
+            target + "Store.php", namespace + "class Store { const ID = Recovery::ID; }"
+        )
+        self.assertIn("cycle", self.check(1))
+        self.write(
+            target + "Recovery.php",
+            namespace + "class Recovery { function store(): ?Store { return null; } }",
+        )
+        self.assertIn("cycle", self.check(1))
 
     def test_mail_transport_cannot_reenter_landing_intake(self):
         endpoint = COMMERCE + "Landing/InquiryEndpoint.php"
