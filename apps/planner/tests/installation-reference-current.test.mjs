@@ -3,8 +3,8 @@ import test from "node:test";
 import React, { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setupDom, enter, until } from "./dom-fixture.mjs";
-import { CableForm } from "../src/components/installation/NetworkForms.tsx";
-import { InstallationEditor } from "../src/components/installation/InstallationEditor.tsx";
+import { CableForm } from "../src/components/installation/CableForm.tsx";
+import ProjectRouting from "../src/components/installation/ProjectRouting.tsx";
 import { ReferenceCurrentResults } from "../src/components/installation/ReferenceCurrentResults.tsx";
 import { readCableReferences } from "../src/data/cableReferences.ts";
 import { readInstallation } from "../src/domain/installation.ts";
@@ -1132,21 +1132,20 @@ test("installation editor submits both saved declarations and displays independe
 	};
 	function Harness() {
 		const [value, setValue] = React.useState(current);
-		return React.createElement(InstallationEditor, {
-			inputs: { installation: value },
+		return React.createElement(ProjectRouting, {
+			inputs: { installation: value, geometry: geo },
 			savedInputs,
 			savedRevision: 2,
-			geometry: geo,
+
 			client,
 			session: { query_scope: sha },
 			projectId: "project",
 			locale: "en-GB",
 			sceneModuleUrl: null,
 			onValidity() {},
-			editGeometry() {
-				return false;
-			},
-			change(next) {
+
+			edit(op) {
+				const next = op({ installation: value, geometry: geo }).installation;
 				current = next;
 				setValue(next);
 				return true;

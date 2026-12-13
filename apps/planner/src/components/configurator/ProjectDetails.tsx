@@ -59,6 +59,7 @@ export function ProjectDetails({
 	edit,
 	next,
 	creation,
+	routing,
 	existingEquipment,
 	equipmentFirst = false,
 	demand,
@@ -81,6 +82,7 @@ export function ProjectDetails({
 		returnToComparison?: () => void;
 		comparisonDisabled?: boolean;
 	};
+	routing?: ReactNode;
 	existingEquipment?: ReactNode;
 	equipmentFirst?: boolean;
 	demand?: ReactNode;
@@ -480,6 +482,7 @@ export function ProjectDetails({
 					</details>
 				)}
 			</fieldset>
+			{routing}
 			{profile}
 			<footer className="sc-footer">
 				{creation?.returnToComparison ? (
