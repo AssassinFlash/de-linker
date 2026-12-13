@@ -48,11 +48,14 @@ def renames(base, head, previous, candidate):
 
 EXCEPTIONS = "tools/checks/architecture/exceptions.json"
 SCRIPT = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".mts", ".cjs", ".cts")
+STYLES = (".css", ".scss", ".sass", ".less")
 ROOTS = ("apps/", "plugins/", "mu-plugins/", "services/", "themes/", "tools/")
 
 
 def role(name):
-    if not name.startswith(ROOTS) or not name.endswith(SCRIPT + (".php", ".py")):
+    if not name.startswith(ROOTS) or not (
+        name.endswith(SCRIPT + (".php", ".py")) or name.lower().endswith(STYLES)
+    ):
         return None
     parts = name.split("/")
     if {"node_modules", "vendor"} & set(parts):
@@ -61,6 +64,7 @@ def role(name):
         {"build", "dist"} & set(parts)
         or name.startswith("plugins/linker-commerce/assets/solution-lp/")
         or name.endswith((".d.ts", ".min.js", ".asset.php"))
+        or name.lower().endswith(".min.css")
     ):
         return "generated"
     if (

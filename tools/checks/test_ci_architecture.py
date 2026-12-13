@@ -19,6 +19,8 @@ class ArchitectureWorkflowTest(unittest.TestCase):
         self.assertNotIn("needs:", job)
         self.assertNotIn("if:", job)
         self.assertNotIn("continue-on-error:", job)
+        for extension in ("css", "scss", "sass", "less"):
+            self.assertIn(f"**/*.{extension}\n", job)
         self.assertIn(
             'just architecture-test architecture --base "$BASE_SHA" --head "$HEAD_SHA"',
             job,
