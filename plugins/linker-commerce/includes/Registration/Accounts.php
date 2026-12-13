@@ -34,11 +34,20 @@ final class Accounts {
 	/**
 	 * Shared readers.
 	 *
-	 * @param Approval                $approval    Approval authority.
+	 * @param ApprovalState           $approval    Approval decisions.
 	 * @param RegistrationInformation $information Saved registration values.
 	 * @param AccountSignals          $signals     Explainable clues and domain leads.
 	 */
-	public function __construct( private readonly Approval $approval, private readonly RegistrationInformation $information, private readonly AccountSignals $signals = new AccountSignals() ) {}
+	public function __construct( private readonly ApprovalState $approval, private readonly RegistrationInformation $information, private readonly AccountSignals $signals = new AccountSignals() ) {}
+
+	/**
+	 * The list and single-card routes share the same role and capability gates.
+	 *
+	 * @param WP_User $user Requested account.
+	 */
+	private function reviewable( WP_User $user ): bool {
+		return ApprovalState::customer( $user ) && current_user_can( 'edit_user', $user->ID );
+	}
 
 	/**
 	 * Reviewable customers, oldest first, with the same identity rule as Approval.
@@ -54,7 +63,7 @@ final class Accounts {
 				'order'   => 'ASC',
 			)
 		) as $user ) {
-			if ( $user instanceof WP_User && $this->approval->is_subject( $user->ID ) && current_user_can( 'edit_user', $user->ID ) ) {
+			if ( $user instanceof WP_User && $this->reviewable( $user ) ) {
 				$customers[] = $user;
 			}
 		}
@@ -74,7 +83,7 @@ final class Accounts {
 		}
 		// WP_User_Query prepares the site's native customer-role SQL without
 		// executing a user-list query. Excluding every other registered role
-		// matches Approval::is_subject(), including customers with extra caps.
+		// matches ApprovalState::is_subject(), including customers with extra caps.
 		$query = new WP_User_Query();
 		$query->prepare_query(
 			array(
@@ -86,7 +95,7 @@ final class Accounts {
 		);
 		$state = $wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Four Approval states plus the pending default fill all placeholders.
 			'CASE WHEN linker_state.meta_value IN (%s, %s, %s, %s) THEN linker_state.meta_value ELSE %s END',
-			...array_merge( Approval::states(), array( Approval::PENDING ) )
+			...array_merge( ApprovalState::states(), array( ApprovalState::PENDING ) )
 		);
 		// One grouped count, no WP_User/WC_Customer hydration. WordPress's users
 		// last_changed epoch also invalidates this request cache after a decision
@@ -97,12 +106,12 @@ final class Accounts {
 				"SELECT {$state} AS account_state, COUNT(DISTINCT {$wpdb->users}.ID) AS total {$query->query_from}
 				LEFT JOIN {$wpdb->usermeta} AS linker_state ON linker_state.user_id = {$wpdb->users}.ID AND linker_state.meta_key = %s
 				{$query->query_where} GROUP BY account_state",
-				Approval::STATUS_META
+				ApprovalState::STATUS_META
 			),
 			ARRAY_A
 		);
 		// phpcs:enable
-		$counts = array_fill_keys( Approval::states(), 0 );
+		$counts = array_fill_keys( ApprovalState::states(), 0 );
 		foreach ( $rows as $row ) {
 			$counts[ $row['account_state'] ] = (int) $row['total'];
 		}
@@ -118,10 +127,14 @@ final class Accounts {
 	 * @param string $status State queue; the red flag always uses pending.
 	 * @return list<array<string, mixed>>
 	 */
-	public function items( int $focus = 0, string $status = Approval::PENDING ): array {
+	public function items( int $focus = 0, string $status = ApprovalState::PENDING ): array {
+		if ( $focus > 0 ) {
+			$user = get_userdata( $focus );
+			return $user instanceof WP_User && $this->reviewable( $user ) ? array( $this->item( $user ) ) : array();
+		}
 		$items = array();
 		foreach ( $this->customers() as $user ) {
-			if ( $focus > 0 ? $user->ID === $focus : $status === $this->approval->status( $user->ID ) ) {
+			if ( $status === $this->approval->status( $user->ID ) ) {
 				$items[] = $this->item( $user );
 			}
 		}
@@ -188,7 +201,7 @@ final class Accounts {
 			'email'        => $user->user_email,
 			'registered'   => get_date_from_gmt( $user->user_registered, 'Y-m-d H:i' ),
 			'status'       => $this->approval->status( $user->ID ),
-			'statusLabel'  => Approval::label( $this->approval->status( $user->ID ) ),
+			'statusLabel'  => ApprovalState::label( $this->approval->status( $user->ID ) ),
 			'reason'       => $this->approval->reason( $user->ID ),
 			'audit'        => 0 !== $audit['at'] ? wp_date( 'Y-m-d H:i', $audit['at'] ) . ( $editor instanceof WP_User ? ' · ' . $editor->display_name : '' ) : '',
 			'fields'       => $rows,

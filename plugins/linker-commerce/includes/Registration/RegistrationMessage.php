@@ -144,7 +144,7 @@ final class RegistrationMessage {
 			'state'       => 'pending',
 			'message'     => $message->to_array(),
 			'parts'       => array( array( 'text' => $message->body ) ),
-			'account_url' => AccountsAdmin::url(),
+			'account_url' => AccountReviewLink::url(),
 			'vat_labels'  => array(),
 		);
 		$plan['binding']            = $binding;
@@ -201,8 +201,8 @@ final class RegistrationMessage {
 			$switch                  = new LocaleSwitch();
 			$switch->to( LocaleSwitch::site_default() );
 			try {
-				foreach ( array( '', VatProfile::VALID, VatProfile::INVALID, VatProfile::UNVERIFIED, VatProfile::NONE ) as $status ) {
-					$plan['vat_labels'][ $status ] = esc_html( VatProfile::label( $status ) );
+				foreach ( array( '', VatVerdict::VALID, VatVerdict::INVALID, VatVerdict::UNVERIFIED, VatVerdict::NONE ) as $status ) {
+					$plan['vat_labels'][ $status ] = esc_html( VatVerdict::label( $status ) );
 				}
 			} finally {
 				$switch->back();

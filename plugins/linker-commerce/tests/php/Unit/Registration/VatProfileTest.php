@@ -106,6 +106,18 @@ final class VatProfileTest extends TestCase {
 		$this->assertSame( 0, $this->vies_calls );
 	}
 
+	/** An unknown saved status cannot stand in for a completed check of the same number. */
+	public function test_unknown_stored_verdict_is_rechecked(): void {
+		$this->meta    = array(
+			VatProfile::STATUS_META => 'legacy_unknown',
+			VatProfile::NUMBER_META => 'DE143454214',
+		);
+		$this->answers = array( 'valid' );
+		$profile       = new VatProfile( new ViesClient(), new \Linker\Commerce\Tests\Fixtures\VatNoticeMemory() );
+		$this->assertSame( VatProfile::VALID, $profile->update( 5, 'DE143454214', false ) );
+		$this->assertSame( 1, $this->vies_calls );
+	}
+
 	/**
 	 * A changed number is checked, and a changed verdict is announced once.
 	 */

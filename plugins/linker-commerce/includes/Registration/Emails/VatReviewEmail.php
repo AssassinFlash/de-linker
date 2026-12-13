@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Registration\Emails;
 
 use Linker\Commerce\Mail\TeamEmail;
-use Linker\Commerce\Registration\VatProfile;
+use Linker\Commerce\Registration\VatVerdict;
 use Linker\Commerce\Settings\Options;
 use WP_User;
 
@@ -38,17 +38,17 @@ final class VatReviewEmail extends TeamEmail {
 	/**
 	 * Sets up the email.
 	 *
-	 * @param string                                  $plugin_file Absolute path of the main plugin file.
-	 * @param Options                                 $options     The plugin settings.
-	 * @param \Linker\Commerce\Registration\VatNotice $notices Native current-source handoff.
+	 * @param string                                    $plugin_file Absolute path of the main plugin file.
+	 * @param Options                                   $options     The plugin settings.
+	 * @param \Linker\Commerce\Registration\VatDelivery $notices Native current-source handoff.
 	 */
-	public function __construct( string $plugin_file, Options $options, private readonly \Linker\Commerce\Registration\VatNotice $notices = new \Linker\Commerce\Registration\VatNotice() ) {
+	public function __construct( string $plugin_file, Options $options, private readonly \Linker\Commerce\Registration\VatDelivery $notices = new \Linker\Commerce\Registration\VatDelivery() ) {
 		$this->id            = self::ID;
 		$this->title         = __( 'VAT check changed', 'linker-commerce' );
 		$this->description   = __( 'Sent to the internal notification address, with blind copies, when the VIES verdict of a customer changes.', 'linker-commerce' );
 		$this->template_html = 'emails/linker-vat-review.php';
 		$this->placeholders  = array( '{company}' => '' );
-		add_action( VatProfile::CHANGED_ACTION . '_notification', array( $this, 'trigger' ), 10, 3 );
+		add_action( VatVerdict::CHANGED_ACTION . '_notification', array( $this, 'trigger' ), 10, 3 );
 		parent::__construct( $plugin_file, $options );
 	}
 
