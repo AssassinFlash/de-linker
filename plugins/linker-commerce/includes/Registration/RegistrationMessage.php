@@ -10,14 +10,13 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Registration;
 
 use Linker\Commerce\Settings\Options;
-use Linker\Commerce\Mail\LocaleSwitch;
+use Linker\Commerce\Mail\ConnectionFence;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\Producer;
 use Linker\Commerce\Mail\NativeOrigin;
 use Linker\Commerce\Protection\Identity;
 use Linker\Commerce\Protection\RegistrationSlots;
-use Linker\Commerce\Registration\Emails\NewCustomerEmail;
-use Linker\Commerce\Registration\Emails\RegistrationReceivedEmail;
+use WC_Email;
 use WP_Error;
 use WP_User;
 
@@ -25,6 +24,8 @@ use WP_User;
  * Arbitrary settings/filters are captured once; customer prose is never replaced.
  */
 final class RegistrationMessage {
+	public const META        = '_linker_registration_notices';
+	public const OWNER       = '_linker_registration_notice_owner';
 	public const POLICY      = \Linker\Commerce\Mail\EmailPolicy::REGISTRATION;
 	private const ACK_POLICY = 'registration-native-ack-v1';
 
@@ -75,12 +76,13 @@ final class RegistrationMessage {
 	/**
 	 * Render from the stored original account, even if its address has since changed.
 	 *
-	 * @param array<string,mixed>                        $pending Authenticated pending source.
-	 * @param NewCustomerEmail|RegistrationReceivedEmail $producer Configured native email.
+	 * @param array<string,mixed>           $pending Authenticated pending source.
+	 * @param RegistrationTemplate&WC_Email $producer Configured native email.
 	 * @return array<string,mixed>|WP_Error Rendered, identity-bound mail plan.
 	 */
-	public static function render( array $pending, NewCustomerEmail|RegistrationReceivedEmail $producer ): array|WP_Error {
-		if ( ! self::valid( $pending ) || 'bound' !== $pending['binding']['stage'] ) {
+	public static function render( array $pending, RegistrationTemplate&WC_Email $producer ): array|WP_Error {
+		if ( ! self::valid( $pending ) || 'bound' !== $pending['binding']['stage']
+			|| ! isset( $pending['source'] ) || $pending['binding']['kind'] !== $producer->registration_kind() ) {
 			return self::problem();
 		}
 		$binding = $pending['binding'];
@@ -100,21 +102,21 @@ final class RegistrationMessage {
 	/**
 	 * Capture the actual configured native notification without user/VIES/mail writes.
 	 *
-	 * @param  NewCustomerEmail|RegistrationReceivedEmail $email  Native producer.
-	 * @param  WP_User                                    $user   Password-free prospective user.
-	 * @param  array<string,string>                       $values Native business values.
-	 * @param  string                                     $locale Native customer locale.
-	 * @param string                                     $operation Native admitted operation UUID.
+	 * @param  RegistrationTemplate&WC_Email $email  Native producer.
+	 * @param  WP_User                       $user   Password-free prospective user.
+	 * @param  array<string,string>          $values Native business values.
+	 * @param  string                        $locale Native customer locale.
+	 * @param string                        $operation Native admitted operation UUID.
 	 * @return array<string,mixed>|WP_Error Frozen native message and complete JSON bound.
 	 */
-	public static function prepare( NewCustomerEmail|RegistrationReceivedEmail $email, WP_User $user, array $values, string $locale, string $operation ): array|WP_Error {
+	public static function prepare( RegistrationTemplate&WC_Email $email, WP_User $user, array $values, string $locale, string $operation ): array|WP_Error {
 		if ( ! wp_is_uuid( $operation, 4 ) ) {
 			return self::problem(); }
 		$binding = array(
 			'policy'    => self::POLICY,
 			'operation' => $operation,
 			'owner'     => Identity::recipient( $user->user_email ),
-			'kind'      => $email instanceof NewCustomerEmail ? 'team' : 'received',
+			'kind'      => $email->registration_kind(),
 			'account'   => 0,
 			'slot'      => '',
 			'stage'     => 'prepared',
@@ -135,7 +137,7 @@ final class RegistrationMessage {
 			'vat'         => 'linker_registration_vat_' . $nonce,
 		);
 		$message = Producer::critical(
-			static fn (): ?Message => $email instanceof NewCustomerEmail ? $email->preview( $user, $values, $tokens ) : $email->preview( $user, $locale )
+			static fn (): ?Message => $email->registration_preview( $user, $values, $locale, $tokens )
 		);
 		if ( ! $message instanceof Message || array() === $message->to || ! NativeOrigin::valid( $message ) ) {
 			return self::problem();
@@ -166,46 +168,10 @@ final class RegistrationMessage {
 			'reservation' => str_repeat( 'f', 64 ),
 			'seal'        => str_repeat( 'f', 64 ),
 		);
-		if ( $email instanceof NewCustomerEmail ) {
-			$body = $message->body;
-			if ( ! self::typed_holes( $body, $tokens ) ) {
+		if ( 'team' === $binding['kind'] ) {
+			$plan = RegistrationLayout::freeze_team( $plan, $tokens );
+			if ( null === $plan ) {
 				return self::problem();
-			}
-			$outside = $message->to_array();
-			unset( $outside['body'] );
-			$positions = array();
-			foreach ( $tokens as $field => $token ) {
-				if ( 1 !== substr_count( $body, $token ) || str_contains( (string) wp_json_encode( $outside ), $token ) ) {
-					return self::problem();
-				}
-				$position = strpos( $body, $token );
-				if ( false === $position || ( 'account_url' === $field && 'href="' !== substr( $body, $position - 6, 6 ) ) || ( 'vat' === $field && ( '>' !== substr( $body, $position - 1, 1 ) || '<' !== substr( $body, $position + strlen( $token ), 1 ) ) ) ) {
-					return self::problem();
-				}
-				$positions[ $position ] = array(
-					'field'  => $field,
-					'length' => strlen( $token ),
-				);
-			}
-			ksort( $positions );
-			$plan['parts'] = array();
-			$offset        = 0;
-			foreach ( $positions as $position => $hole ) {
-				$plan['parts'][] = array( 'text' => substr( $body, $offset, $position - $offset ) );
-				$plan['parts'][] = array( 'field' => $hole['field'] );
-				$offset          = $position + $hole['length'];
-			}
-			$plan['parts'][] = array( 'text' => substr( $body, $offset ) );
-			// Tokens are discarded now. Only typed structural holes survive in storage.
-			$plan['message']['body'] = '';
-			$switch                  = new LocaleSwitch();
-			$switch->to( LocaleSwitch::site_default() );
-			try {
-				foreach ( array( '', VatVerdict::VALID, VatVerdict::INVALID, VatVerdict::UNVERIFIED, VatVerdict::NONE ) as $status ) {
-					$plan['vat_labels'][ $status ] = esc_html( VatVerdict::label( $status ) );
-				}
-			} finally {
-				$switch->back();
 			}
 		}
 		// The only future URL variation is a positive native PHP integer: at most
@@ -213,7 +179,7 @@ final class RegistrationMessage {
 		$maximum  = 0;
 		$statuses = array_keys( $plan['vat_labels'] );
 		foreach ( array() === $statuses ? array( '' ) : $statuses as $status ) {
-			$built = self::build( $plan, PHP_INT_MAX, (string) $status );
+			$built = RegistrationLayout::build( $plan, PHP_INT_MAX, (string) $status );
 			if ( null === $built ) {
 				return self::problem();
 			}
@@ -273,11 +239,74 @@ final class RegistrationMessage {
 	public static function complete( array $plan, int $id, string $vat ): ?Message {
 		if ( ! self::owned( $plan, $id ) ) {
 			return null; }
-		$message = self::build( $plan, $id, $vat );
+		$message = RegistrationLayout::build( $plan, $id, $vat );
 		if ( null === $message ) {
 			return null; }
 		$message = NativeOrigin::seal( $message );
 		return strlen( (string) wp_json_encode( $message->to_array() ) ) <= (int) $plan['max_bytes'] ? $message : null;
+	}
+
+	/**
+	 * Cache-free native readback; a rolled-back callback cannot leave false success.
+	 *
+	 * @param  int $id Native user.
+	 * @return array<string,mixed>|null Native durable notice states.
+	 * @throws \RuntimeException A failed native read is never absence.
+	 */
+	public static function read( int $id ): ?array {
+		return ConnectionFence::run( static fn (): ?array => self::read_owned( $id ) );
+	}
+
+	/** A failed or malformed native source is never an absent record.
+	 *
+	 * @param int $id Native owner.
+	 * @return array<string,mixed>|null Exact native source.
+	 * @throws \RuntimeException Failed or malformed private source cannot mean absence.
+	 */
+	private static function read_owned( int $id ): ?array {
+		wp_cache_delete( $id, 'user_meta' );
+		$state = get_user_meta( $id, self::META, true );
+		global $wpdb;
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'registration_notice_read_failed' );
+		}
+		if ( is_array( $state ) && self::source_shape( $state, $id ) ) {
+			return $state; }
+		if ( '' !== $state || metadata_exists( 'user', $id, self::META ) ) {
+			throw new \RuntimeException( 'registration_notice_source_invalid' );
+		}
+		return null;
+	}
+
+	/** Exactly two bounded native notice kinds, with known terminal and accepted shapes.
+	 *
+	 * @param array<string,mixed> $state Native metadata, possibly corrupt.
+	 * @param int                 $id Actual account authenticated by each terminal ACK.
+	 */
+	private static function source_shape( array $state, int $id ): bool {
+		if ( count( $state ) !== 2 || array() !== array_diff( array( 'team', 'received' ), array_keys( $state ) ) ) {
+			return false;
+		}
+		$jobs = array();
+		foreach ( $state as $kind => $plan ) {
+			if ( ! is_array( $plan ) ) {
+				return false;
+			}
+			$status = $plan['state'] ?? '';
+			if ( 'pending' === $status || ( 'skipped' === $status && isset( $plan['reservation'] ) ) ) {
+				continue; // Authentication of the full frozen plan precedes every side effect.
+			}
+			if ( ! self::acknowledged( $plan, $id, $kind ) ) {
+				return false;
+			}
+			if ( 'accepted' === $status ) {
+				if ( in_array( $plan['job'], $jobs, true ) ) {
+					return false;
+				}
+				$jobs[] = $plan['job'];
+			}
+		}
+		return true;
 	}
 
 	/** Authenticate the complete frozen plan before any optional quota side effect.
@@ -290,9 +319,9 @@ final class RegistrationMessage {
 		if ( ! self::valid( $plan ) || 'bound' !== $plan['binding']['stage'] || $plan['binding']['account'] !== $id || ! get_userdata( $id ) ) {
 			return false; }
 		wp_cache_delete( $id, 'user_meta' );
-		if ( get_user_meta( $id, RegistrationSlots::META, true ) !== $plan['binding']['slot'] || get_user_meta( $id, RegistrationNotices::OWNER, true ) !== $plan['binding']['owner'] ) {
+		if ( get_user_meta( $id, RegistrationSlots::META, true ) !== $plan['binding']['slot'] || get_user_meta( $id, self::OWNER, true ) !== $plan['binding']['owner'] ) {
 			return false; }
-		$stored = RegistrationNotices::read( $id );
+		$stored = self::read( $id );
 		if ( ! is_array( $stored ) || ( $stored[ $plan['binding']['kind'] ] ?? null ) !== $plan ) {
 			return false; }
 		$attachments = $plan['message']['attachments'] ?? array();
@@ -302,37 +331,6 @@ final class RegistrationMessage {
 		}
 		return true;
 	}
-
-	/**
-	 * Complete JSON is checked after structural assembly, including headers/routing.
-	 *
-	 * @param array<string,mixed> $plan Frozen native message.
-	 * @param int                 $id   Native ID.
-	 * @param string              $vat  Native VAT status.
-	 */
-	private static function build( array $plan, int $id, string $vat ): ?Message {
-		if ( $id < 1 || ! is_array( $plan['message'] ?? null ) || ! is_array( $plan['parts'] ?? null ) ) {
-			return null;
-		}
-		$body = '';
-		foreach ( $plan['parts'] as $part ) {
-			if ( isset( $part['text'] ) && is_string( $part['text'] ) ) {
-				$body .= $part['text'];
-			} elseif ( 'account_url' === ( $part['field'] ?? '' ) ) {
-				$body .= esc_url( add_query_arg( 'focus', $id, $plan['account_url'] ) );
-			} elseif ( 'vat' === ( $part['field'] ?? '' ) ) {
-				$body .= $plan['vat_labels'][ $vat ] ?? $plan['vat_labels'][''] ?? '';
-			} else {
-				return null;
-			}
-		}
-		$data                          = $plan['message'];
-		$data['body']                  = $body;
-		$data['origin']['account']     = $id;
-		$data['origin']['reservation'] = '' !== $plan['reservation'] ? $plan['reservation'] : str_repeat( 'f', 64 );
-		return Message::from_array( $data );
-	}
-
 
 	/**
 	 * Attach a mail slot once the registered customer's notice is ready for delivery.
@@ -473,29 +471,6 @@ final class RegistrationMessage {
 		unset( $plan['witness'] );
 		$json = wp_json_encode( $plan );
 		return is_string( $json ) ? hash_hmac( 'sha256', self::POLICY . '|' . $json, wp_salt( 'auth' ) ) : '';
-	}
-
-	/**
-	 * The native template must preserve a real anchor href and VAT table text.
-	 *
-	 * @param string               $body   Native final HTML, after all filters.
-	 * @param array<string,string> $tokens Private preview markers.
-	 */
-	private static function typed_holes( string $body, array $tokens ): bool {
-		$previous = libxml_use_internal_errors( true );
-		try {
-			$document = new \DOMDocument();
-			if ( ! $document->loadHTML( '<?xml encoding="utf-8" ?>' . $body, LIBXML_NONET ) ) {
-				return false;
-			}
-			$xpath = new \DOMXPath( $document );
-			$url   = $xpath->query( '//a[@href="' . $tokens['account_url'] . '"]' );
-			$vat   = $xpath->query( '//td[text()="' . $tokens['vat'] . '"]' );
-			return false !== $url && 1 === $url->length && false !== $vat && 1 === $vat->length;
-		} finally {
-			libxml_clear_errors();
-			libxml_use_internal_errors( $previous );
-		}
 	}
 
 	/**

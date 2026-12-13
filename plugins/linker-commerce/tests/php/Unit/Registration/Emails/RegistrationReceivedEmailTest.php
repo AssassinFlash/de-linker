@@ -11,6 +11,7 @@ namespace Linker\Commerce\Tests\Unit\Registration;
 
 use Linker\Commerce\Registration\Emails\RegistrationReceivedEmail;
 use Linker\Commerce\Registration\Fields;
+use Linker\Commerce\Registration\RegistrationMessage;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 use WP_User;
@@ -109,5 +110,24 @@ final class RegistrationReceivedEmailTest extends TestCase {
 			$email = new RegistrationReceivedEmail( '/plugin/linker-commerce.php' );
 			$email->trigger( 99 );
 			$this->assertSame( '', $email->get_recipient() );
+	}
+
+	/** A team plan cannot start rendering a customer confirmation during recovery. */
+	public function test_team_source_is_refused_before_customer_template_work(): void {
+		$this->expect_action_on_any( Fields::REGISTERED_ACTION . '_notification', RegistrationReceivedEmail::class, 'trigger' );
+		WP_Mock::userFunction( 'wp_salt' )->with( 'auth' )->andReturn( 'fixture-salt' );
+		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
+		WP_Mock::userFunction( 'get_option' )->andReturn( '' );
+		WP_Mock::passthruFunction( 'sanitize_email' );
+		WP_Mock::userFunction( 'wp_is_uuid' )->andReturn( true );
+		$email                 = new RegistrationReceivedEmail( '/plugin/linker-commerce.php' );
+		$user                  = new WP_User();
+		$user->ID              = 27;
+		$user->user_email      = 'owner@example.test';
+		$user->user_login      = 'original-login';
+		$user->display_name    = 'Original Name';
+		$user->user_registered = '2026-11-21 00:00:00';
+		$plans                 = RegistrationMessage::pending( $user, array(), 'de_DE_formal', '651d7ba9-4520-488c-b69c-10cbd6551bb0', str_repeat( 'c', 64 ) );
+		$this->assertInstanceOf( \WP_Error::class, RegistrationMessage::render( $plans['team'], $email ) );
 	}
 }

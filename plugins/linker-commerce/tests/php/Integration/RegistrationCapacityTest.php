@@ -428,6 +428,7 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 	/** Unauthenticated pending plans cannot spend quota or cancel scope before witness validation.
 	 *
 	 * @testWith ["to"]
+	 *           ["other-purpose"]
 	 *           ["locale"]
 	 *           ["witness"]
 	 *           ["skipped"]
@@ -441,6 +442,9 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 		$state    = $this->notices( $id );
 		$original = $state;
 		switch ( $field ) {
+			case 'other-purpose':
+				$state['received'] = $state['team'];
+				break;
 			case 'to':
 				$state['received']['source']['user']['user_email'] = 'changed-recipient@example.test';
 				break;
@@ -457,13 +461,21 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 		$history  = \Linker\Commerce\Protection\ReceiptRecipients::privacy( $post['email'], false );
 		$this->assertSame( array(), $history );
 		update_user_meta( $id, RegistrationNotices::META, wp_slash( $state ) );
+		$attempts = 0;
+		$observe  = static function ( $enabled ) use ( &$attempts ) {
+			++$attempts;
+			return $enabled;
+		};
+		add_filter( 'woocommerce_email_enabled_' . RegistrationReceivedEmail::ID, $observe );
 		try {
 			RegistrationNotices::deliver( $id, 'received' );
+			$this->assertSame( 0, $attempts, 'A foreign purpose must not reach the customer email filters.' );
 			$this->assertSame( $history, \Linker\Commerce\Protection\ReceiptRecipients::privacy( $post['email'], false ) );
 			$this->assertSame( $capacity, get_option( IntakeStore::OPTION ) );
 			$this->assertSame( $state, $this->notices( $id ) );
 			$this->assertCount( 0, self::mail_jobs_after( $this->mail_marker ) );
 		} finally {
+			remove_filter( 'woocommerce_email_enabled_' . RegistrationReceivedEmail::ID, $observe );
 			update_user_meta( $id, RegistrationNotices::META, wp_slash( $original ) );
 		}
 	}

@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Registration\Emails;
 
 use Linker\Commerce\Registration\Fields;
+use Linker\Commerce\Registration\RegistrationTemplate;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\Prepared;
 
@@ -20,7 +21,24 @@ use Linker\Commerce\Mail\Prepared;
  * WooCommerce's own new-account mail stays off: it tells the customer the
  * account is ready, which a pending account is not.
  */
-final class RegistrationReceivedEmail extends CustomerApprovalEmail {
+final class RegistrationReceivedEmail extends CustomerApprovalEmail implements RegistrationTemplate {
+
+	/** The customer receives only the localized acknowledgement. */
+	public function registration_kind(): string {
+		return 'received';
+	}
+
+	/**
+	 * Keep team-only business fields out of the customer acknowledgement.
+	 *
+	 * @param \WP_User             $user   Saved registration identity.
+	 * @param array<string,string> $values Team-only business fields.
+	 * @param string               $locale Original customer locale.
+	 * @param array<string,string> $tokens Team-only account and VAT markers.
+	 */
+	public function registration_preview( \WP_User $user, array $values, string $locale, array $tokens ): ?Message {
+		return $this->preview( $user, $locale );
+	}
 	/**
 	 * Capture configured acknowledgement without spending its receipt policy.
 	 *
@@ -81,7 +99,7 @@ final class RegistrationReceivedEmail extends CustomerApprovalEmail {
 	public function trigger( $user_id, $previous = '', $current = '', $reason = '' ): void {
 		unset( $previous, $current, $reason );
 		if ( \Linker\Commerce\Registration\RegistrationNotices::owns( (int) $user_id ) ) {
-			\Linker\Commerce\Registration\RegistrationNotices::deliver( (int) $user_id, 'received' );
+			\Linker\Commerce\Registration\RegistrationNotices::deliver( (int) $user_id, $this->registration_kind() );
 			return;
 		}
 		$user = get_userdata( (int) $user_id );
