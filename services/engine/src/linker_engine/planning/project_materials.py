@@ -12,6 +12,7 @@ import io
 from typing import Any, cast
 
 from .canonical import Json, Object, encode
+from .equipment_bill import product_bill
 from .material_display import (
     conductor_specification,
     material_list,
@@ -25,7 +26,12 @@ from .material_display import (
 )
 from .material_equipment import equipment_lines
 from .material_installation import installation_lines
-from .material_procurement import listed_materials, planned_purchase, requested_quantity
+from .material_procurement import (
+    listed_materials,
+    pending_products,
+    planned_purchase,
+    requested_quantity,
+)
 from .report_copy import text
 
 # Public material interface used by existing reports and historical reissue tools.
@@ -46,9 +52,9 @@ __all__ = [
 
 
 def project_materials(source: Object) -> Object:
-    lines: list[Json] = [
-        dict(line) for line in cast(list[Object], source.get("customer_equipment", []))
-    ]
+    lines: list[Json] = list(
+        product_bill(cast(list[Object], source.get("customer_equipment", [])))
+    )
     equipment = source.get("equipment")
     if isinstance(equipment, dict):
         lines.extend(equipment_lines(equipment, source))
@@ -144,9 +150,13 @@ def project_materials(source: Object) -> Object:
     direction = brief.get("system_scope") if isinstance(brief, dict) else None
     requested = source.get("inquiry_quantities")
     if isinstance(requested, dict):
+        pending = pending_products(cast(list[Object], lines))
         for raw_line in lines:
             material = cast(Object, raw_line)
-            if material["handling"] != "woo_product":
+            if (
+                material["handling"] != "woo_product"
+                or material["product_id"] in pending
+            ):
                 continue
             entry = requested.get(str(material["product_id"]))
             planned = planned_purchase(material)
@@ -222,6 +232,7 @@ def materials_csv(materials: Object, sha256: str, locale: str) -> bytes:
         ]
     )
     lines = listed_materials(cast(list[Object], materials["lines"]))
+    pending = pending_products(lines) if has_requested else set()
     order = [
         text(key, locale)
         for key in (
@@ -279,7 +290,9 @@ def materials_csv(materials: Object, sha256: str, locale: str) -> bytes:
         ).decode("utf-8")
         requested = (
             requested_quantity(line)
-            if has_requested and line["handling"] == "woo_product"
+            if has_requested
+            and line["handling"] == "woo_product"
+            and line.get("product_id") not in pending
             else None
         )
         writer.writerow(

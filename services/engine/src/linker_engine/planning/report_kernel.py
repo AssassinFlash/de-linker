@@ -250,9 +250,10 @@ class ReportKernel:
             )
         # A readable report may still have unresolved purchasing quantities.
         try:
-            items, report_only = transfer_contents(source, materials)
+            transfer = transfer_contents(source, materials)
         except HandoffIncomplete:
-            items, report_only = [], False
+            transfer = None
+        planned = transfer.planned_purchases if transfer is not None else {}
         return AssetResult(
             {
                 "schema": 1,
@@ -266,8 +267,13 @@ class ReportKernel:
                 "report": report_document,
                 "report_sha256": report_sha,
                 "materials_sha256": dependencies["materials_model"],
-                "has_draft_items": bool(items),
-                **({"has_report_only_handoff": True} if report_only else {}),
+                "has_draft_items": bool(planned),
+                **({"inquiry_planned_purchases": planned} if planned else {}),
+                **(
+                    {"has_report_only_handoff": True}
+                    if transfer and not transfer.items
+                    else {}
+                ),
                 "source_runs": source["source_runs"],
                 "equipment_candidate": source["candidate"],
                 "dependencies": dependencies,
