@@ -278,7 +278,7 @@ final class ModuleTest extends TestCase {
 		// Data shortcodes across the product, checkout, comparison,
 		// library, account and blog families, including the product's configurator
 		// entry and the FAQ section's scoped rows.
-		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_pdp_family_cards', array( $products, 'pdp_family_cards' ) )->once();
+		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_pdp_family_cards', array( $products->cards, 'pdp_family_cards' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_products_equipment_index', array( $products, 'products_equipment_index' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_site_directory', array( \Linker\Commerce\Presentation\SiteDirectoryPage::class, 'render' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 98 ) );

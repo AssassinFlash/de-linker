@@ -780,9 +780,9 @@ export function PlantSetup(props: Props) {
 									draft={unitDraft}
 									inputPath={`equipment_plant_setup.units[${unitIndex}].inputs.equipment_setup`}
 									storageOnly={storageOnly}
-									heading={false}
+
 									embedded
-									standalone={false}
+
 									searchEnabled={false}
 									active={active && unit.id === selected}
 									onValidity={unitCallbacks[unit.id]!}

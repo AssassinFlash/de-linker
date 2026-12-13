@@ -39,7 +39,7 @@ from linker_genie.failure import note
 from linker_genie.language import LANGUAGE_RETRY_PREFIX, turn_language, with_tool_lang
 from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import Snapshot, product_ids
-from linker_genie.route import NAMED_MODEL_RULE
+from linker_genie.routing.model_guidance import NAMED_MODEL_RULE
 from linker_genie.schema import TurnOutput, TurnRequest
 from linker_genie.tools import MAX_TOOL_CALLS as TOOL_LIMIT
 from linker_genie.understand import Prepared
@@ -57,7 +57,7 @@ MAX_TOOL_CALLS = TOOL_LIMIT
 # because cycle.run already asks once more after a bad structure.
 TOOL_RETRIES = 2
 # The route's results go into the prompt as JSON; a search answers with up to six
-# cards with their facts (route.SEARCH_LIMIT), and a document search with up to 16
+# cards with their facts (routing.contract.SEARCH_LIMIT), and a document search with up to 16
 # chunks: 9,500 to 23,400 characters as the model reads them on the 18 questions of
 # eval/knowledge (median 14,700; measured 2026-10-17, #257). The ceiling holds a
 # document search and a product search together, and only keeps a runaway result

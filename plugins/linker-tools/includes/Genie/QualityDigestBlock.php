@@ -38,7 +38,7 @@ final class QualityDigestBlock implements Block {
 	 */
 	public function entries(): array {
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- the hook name is this plugin's summary contract, prefixed linker_tools_, documented in QualityStore.
-		$summary = apply_filters( QualityStore::SUMMARY_FILTER, array(), time() - QualityStore::SUMMARY_WINDOW );
+		$summary = apply_filters( QualitySummary::SUMMARY_FILTER, array(), time() - QualitySummary::SUMMARY_WINDOW );
 		if ( ! is_array( $summary ) || '' === (string) ( $summary['line'] ?? '' ) ) {
 			return array();
 		}

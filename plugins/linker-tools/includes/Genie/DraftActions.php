@@ -36,7 +36,7 @@ final class DraftActions {
 			'/genie/solution' => 'save',
 		) as $route => $callback ) {
 			register_rest_route(
-				Proxy::NAMESPACE,
+				ServiceEndpoint::NAMESPACE,
 				$route,
 				array(
 					'methods'             => 'POST',

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from linker_cutover import backup, cli
+from linker_cutover import backup, backup_files, cli
 from linker_cutover import backup_retention as retention
 from linker_cutover.target import HTACCESS, PLUGINS, UPLOADS, CutoverError, Target
 
@@ -159,8 +159,8 @@ def test_verified_dump_cache_avoids_repeated_hash_and_gzip(
     def forbidden(*_: object) -> str:
         raise AssertionError("unchanged dump was read twice")
 
-    monkeypatch.setattr(backup, "sha256", forbidden)
-    monkeypatch.setattr(backup, "readable_gzip", forbidden)
+    monkeypatch.setattr(backup_files, "sha256", forbidden)
+    monkeypatch.setattr(backup_files, "readable_gzip", forbidden)
     sweep(home, copies[-1])
 
 
@@ -340,7 +340,7 @@ def test_multiple_expired_hard_links_share_one_content_verification(
         data = json.loads(manifest.read_text())
         data["files"][f"{UPLOADS}/image.png"].pop("verified_stat")
         manifest.write_text(json.dumps(data))
-    original = backup.sha256
+    original = backup_files.sha256
     checked: list[Path] = []
 
     def observe(path: Path) -> str:
@@ -348,7 +348,7 @@ def test_multiple_expired_hard_links_share_one_content_verification(
             checked.append(path)
         return original(path)
 
-    monkeypatch.setattr(backup, "sha256", observe)
+    monkeypatch.setattr(backup_files, "sha256", observe)
     assert len(sweep(home, copies[-1])) == 4
     assert len(checked) == 1
     assert all(

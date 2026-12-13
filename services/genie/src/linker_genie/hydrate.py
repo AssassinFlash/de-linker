@@ -30,7 +30,8 @@ from linker_genie.facts import (
     pairing_card_sets,
 )
 from linker_genie.figures import chunk_of, localize
-from linker_genie.route import Route
+from linker_genie.fixed_answers import LOGIN_REQUIRED
+from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     ActionBlock,
     Block,
@@ -59,7 +60,7 @@ PLACEHOLDER = re.compile(r"\{fact:([^}]+)\}")
 _PLACEHOLDER_AND_WORD = re.compile(r"\{fact:([^}]+)\}((?:\s?[A-Za-zÄÖÜäöü%°²µΩ℃]+)?)")
 _UNIT_TAIL = re.compile(r"\d\s?([^\s\d]+)$")
 # Routes whose tools the model may have chosen. `model` is the route when Jev
-# reads a pairing and code does not prefetch (route.plan), so the model calls
+# reads a pairing and code does not prefetch (routing.turn.plan), so the model calls
 # the tool itself. Any other route keeps the cards the model wrote.
 _PAIRING_ROUTES = frozenset({"pairing", "model"})
 
@@ -97,7 +98,7 @@ def complete_pairing_cards(
 
     `inquiry.login_required` outranks every shape (`template.fallback`): the
     login sentence is the whole answer, and this function does not add cards.
-    A fallback passes `card_limit` of `route.SEARCH_LIMIT`. Trial question 11
+    A fallback passes `card_limit` of `routing.contract.SEARCH_LIMIT`. Trial question 11
     caps that template at six cards. The six are the front of this set, so
     the searched product is not sorted out of the window. A grounded answer
     is not capped; the campaign ships the whole set.
@@ -472,7 +473,7 @@ def fill(
     translated_policy_chunks: set[str] = set()
 
     if locale.startswith("de"):
-        from linker_genie.warranty_named_de import qualified_named_additions
+        from linker_genie.warranty_answer import qualified_named_additions
 
         candidates = list(reference_chunks or []) + [
             chunk
@@ -668,8 +669,6 @@ def _render_fact(facts: TurnFacts, fact_id: str, locale: str) -> Fact | None:
     if fact_id == "inquiry.login" and (
         "inquiry.login" in facts.facts or "inquiry.login_required" in facts.facts
     ):
-        from linker_genie.template import LOGIN_REQUIRED
-
         return Fact(
             id="inquiry.login",
             value=LOGIN_REQUIRED[language],

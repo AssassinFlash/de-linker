@@ -22,13 +22,11 @@ from dataclasses import dataclass
 from linker_genie import timing
 from linker_genie.facts import TurnFacts, merge
 from linker_genie.failure import FailureClass, RecordedFailure, from_log, note
-from linker_genie.ground import (
-    Citation,
-    check,
-    cites_outside_turn,
-    drop_bare_numbers,
-    frame_warranty_technical,
-)
+from linker_genie.fixed_answers import LOGIN_PLACEHOLDER, LOGIN_REQUIRED
+from linker_genie.ground import check
+from linker_genie.grounding.citations import Citation, cites_outside_turn
+from linker_genie.grounding.numbers import drop_bare_numbers
+from linker_genie.grounding.warranty import frame_warranty_technical
 from linker_genie.hydrate import complete_pairing_cards, hydrate, used_figure_sources
 from linker_genie.language import (
     LANGUAGE_RETRY_PREFIX,
@@ -36,9 +34,14 @@ from linker_genie.language import (
     language_failure,
     turn_language,
 )
+from linker_genie.manual_evidence import clearance_question
 from linker_genie.prices import Lookup, fill
 from linker_genie.publication import PublicationUnavailable
-from linker_genie.route import SEARCH_LIMIT, Route
+from linker_genie.rendering.follow_up import finish
+from linker_genie.rendering.prepared import rated_ac_power_answer
+from linker_genie.rendering.seal import seal
+from linker_genie.rendering.service import DEGRADED
+from linker_genie.routing.contract import SEARCH_LIMIT, Route
 from linker_genie.schema import (
     HandoffBlock,
     Locale,
@@ -46,16 +49,7 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import (
-    DEGRADED,
-    LOGIN_PLACEHOLDER,
-    LOGIN_REQUIRED,
-    clearance_question,
-    fallback,
-    finish,
-    rated_ac_power_answer,
-    seal,
-)
+from linker_genie.template import fallback
 
 # pydantic-ai tool_manager._check_max_retries, on UnexpectedModelBehavior
 # after AgentRetries.tools is spent. Output retries use a different sentence
@@ -404,7 +398,7 @@ def run(
     product sentence would otherwise ship with the failure only in the
     log. A model failure the retry replaced is not one of these. A
     request for a person is answered in `app._answer` before this runs.
-    template.finish then adds the next step the route owes when the model
+    rendering.follow_up.finish then adds the next step the route owes when the model
     left it out (#394); the fallback path does the same after its own fill,
     except a degraded handoff, which finish leaves unchanged. An unclassified
     exception is passed as `raised` so a shaped route does not ship the signed

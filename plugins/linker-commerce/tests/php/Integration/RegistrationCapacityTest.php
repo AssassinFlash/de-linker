@@ -120,7 +120,7 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 	protected function tearDown(): void {
 		try {
 			parent::tearDown(); } finally {
-			if ( Capacity::transaction_active() ) {
+			if ( \Linker\Commerce\Mail\ConnectionFence::transaction_active() ) {
 				throw new \RuntimeException( 'registration_fixture_transaction_still_open' ); }
 			\Linker\Commerce\Mail\NativeTransaction::run(
 				function (): void {
@@ -1403,7 +1403,7 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 		add_filter( 'update_user_metadata', $fail, 10, 3 );
 		try {
 			$this->assertFalse( RegistrationNotices::erase( $id ) );
-			$this->assertTrue( Capacity::transaction_active() );
+			$this->assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active() );
 			$this->assertSame( 'caller-owned', $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key ) ) );
 			$other = new \wpdb( (string) constant( 'DB_USER' ), (string) constant( 'DB_PASSWORD' ), (string) constant( 'DB_NAME' ), (string) constant( 'DB_HOST' ) );
 			$query = $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key );
@@ -2183,7 +2183,7 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 			wp_cache_delete( 'linker_registration_dispositions', 'options' );
 			$this->assertSame( $audit, get_option( 'linker_registration_dispositions' ) );
 			$this->assertSame( $before, get_option( RegistrationSlots::OPTION ) );
-			$this->assertTrue( Capacity::transaction_active() );
+			$this->assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active() );
 			$query = $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key );
 			$this->assertSame( 'caller-owned', $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key ) ) );
 			$this->assertNull( $observer->get_var( $query ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Exact query already prepared above, same native schema on the independent reader.

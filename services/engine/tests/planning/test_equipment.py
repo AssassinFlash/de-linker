@@ -283,7 +283,7 @@ def test_multi_converter_plant_keeps_unit_ownership_and_source_revisions(
     from pydantic import ValidationError
 
     from linker_engine.planning.equipment_plant import EquipmentPlant
-    from linker_engine.planning.plant_assessment import plant_products
+    from linker_engine.planning.product_revisions import plant_products
 
     plant = plant_inputs(feed)
     unit = plant["units"][0]["selection"]

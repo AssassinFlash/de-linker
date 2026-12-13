@@ -1,3 +1,4 @@
+import { chooseCreation } from "./creation-choice.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { register } from "node:module";
@@ -866,8 +867,23 @@ test("native confirmation fences pending creation, revision and navigation befor
 				inputs: { brief: emptyBrief() },
 			};
 			const opening = stage === "revise" || stage === "close";
-			if (opening)
+			if (opening) {
+				// Run independently of any earlier workspace fixture that opened the planning journal.
+				const previous = Object.getOwnPropertyDescriptor(
+					globalThis,
+					"indexedDB",
+				);
+				Object.defineProperty(globalThis, "indexedDB", {
+					value: new IDBFactory(),
+					configurable: true,
+				});
+				t.after(() => {
+					if (previous)
+						Object.defineProperty(globalThis, "indexedDB", previous);
+					else Reflect.deleteProperty(globalThis, "indexedDB");
+				});
 				history.replaceState(null, "", "/workspace/?project=" + oldAck.id);
+			}
 			const expectedSearch = location.search;
 			const response = (value, status = 200) =>
 				new Response(JSON.stringify(value), {
@@ -976,14 +992,14 @@ test("native confirmation fences pending creation, revision and navigation befor
 				await enter(siteInput(), "Synthetic local edit");
 				await until(() => editStored);
 				closing = stage === "close";
-				await act(async () =>
-					[...document.querySelectorAll("button")]
-						.find(
-							(button) =>
-								button.textContent === (closing ? "Projects" : "Save snapshot"),
-						)
-						.click(),
-				);
+				// The project write and the planning journal's initial read settle independently.
+				const action = () =>
+					[...document.querySelectorAll("button")].find(
+						(button) =>
+							button.textContent === (closing ? "Projects" : "Save snapshot"),
+					);
+				await until(() => action() && !action().disabled);
+				await act(async () => action().click());
 			} else {
 				await startProjectCreation(oldAck.title);
 			}
@@ -1243,6 +1259,7 @@ test("a creation receipt whose project was deleted is rekeyed and the draft is c
 		),
 	);
 	await until(() => document.querySelector("form"));
+	await chooseCreation();
 	const submit = () =>
 		act(async () =>
 			document
@@ -1359,6 +1376,7 @@ test("an unknown creation 404 stays a retry failure instead of rekeying a live r
 		),
 	);
 	await until(() => document.querySelector("form"));
+	await chooseCreation();
 	await act(async () =>
 		document
 			.querySelector("form")

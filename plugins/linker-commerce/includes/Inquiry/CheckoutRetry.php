@@ -11,6 +11,10 @@ namespace Linker\Commerce\Inquiry;
 
 use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Planning\DraftTransfer;
+use Linker\Commerce\Planning\Context;
+use Linker\Commerce\Planning\InquiryTransfer;
+use Linker\Commerce\Protection\BusinessRecord;
+use Linker\Commerce\Protection\Identity;
 use Linker\Commerce\Protection\Ledger;
 
 /** An opaque handle addresses one Woo session's retained form. */
@@ -37,6 +41,52 @@ final class CheckoutRetry {
 			return self::write_current( $session, static fn (): string => self::store( $flash, $previous ) );
 		}
 		return self::store( $flash, $previous );
+	}
+
+	/**
+	 * Preserve one confirmed submission when the tab cannot keep form values.
+	 *
+	 * @param \WC_Order           $order Already committed by the native writer.
+	 * @param array<string,mixed> $post Validated native submission.
+	 */
+	public static function accepted( \WC_Order $order, array $post ): void {
+		$id      = $post['linker_request_id'] ?? '';
+		$session = WC()->session;
+		if ( ! $session instanceof \WC_Session_Handler || ! is_string( $id ) || ! wp_is_uuid( $id, 4 ) || $id !== $order->get_meta( BusinessRecord::REQUEST ) ) {
+			return;
+		}
+		$fields = array(
+			'linker_request_id'                => $id,
+			'linker_inquiry_receipt_only'      => '1',
+			'linker_inquiry_original_language' => 'de' === ( $post['lang'] ?? '' ) ? 'de' : 'en',
+			'linker_recovery_available'        => '1',
+			'billing'                          => BillingFields::values( $post ),
+			Context::REVISIONS_FIELD           => Context::submission_fingerprint( $post )['revisions'],
+		);
+		foreach ( array( 'name', 'email', 'company', 'message', 'consent', 'heard_from', 'linker_draft_hash', Context::PRESENT_FIELD, Context::INCLUDE_FIELD, Context::PROJECT_FIELD, InquiryTransfer::FIELD ) as $field ) {
+			if ( is_string( $post[ $field ] ?? null ) ) {
+				$fields[ $field ] = sanitize_textarea_field( $post[ $field ] );
+			}
+		}
+		$session->set_customer_session_cookie( true );
+		self::write_current(
+			$session,
+			static function () use ( $session, $id, $fields, $order ): void {
+				$entries = self::active();
+				if ( isset( $entries[ $id ] ) ) {
+					return;
+				}
+				$entries[ $id ] = array(
+					'actor' => self::context(),
+					'until' => time() + Ledger::RECEIPT_SECONDS,
+					'flash' => array(
+						'receipt_order' => $order->get_id(),
+						'fields'        => $fields,
+					),
+				);
+				$session->set( self::SESSION, $entries );
+			}
+		);
 	}
 
 	/**
@@ -110,7 +160,19 @@ final class CheckoutRetry {
 			return null;
 		}
 		$entry = self::active()[ $id ] ?? null;
-		return null !== $entry && hash_equals( $entry['actor'], self::context() ) ? $entry['flash'] : null;
+		if ( null === $entry || ! hash_equals( $entry['actor'], self::context() ) ) {
+			return null;
+		}
+		if ( isset( $entry['flash']['receipt_order'] ) ) {
+			$order = wc_get_order( $entry['flash']['receipt_order'] );
+			$owner = Identity::current();
+			if ( ! $owner instanceof Identity || ! $order instanceof \WC_Order || $order->get_customer_id() !== get_current_user_id() ||
+				$order->get_meta( BusinessRecord::ERASED ) || $id !== $order->get_meta( BusinessRecord::REQUEST ) ||
+				! hash_equals( (string) $order->get_meta( BusinessRecord::SUBJECT ), $owner->binding() ) ) {
+				return null;
+			}
+		}
+		return $entry['flash'];
 	}
 
 	/** Clear this attempt after the native receipt has been found.

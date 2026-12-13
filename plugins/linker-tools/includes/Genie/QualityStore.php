@@ -53,12 +53,12 @@ class QualityStore {
 	 * The digest's window: one day, the digest's own period
 	 * (docs/specs/74-daily-digest.md).
 	 */
-	public const SUMMARY_WINDOW = DAY_IN_SECONDS;
+	public const SUMMARY_WINDOW = QualitySummary::SUMMARY_WINDOW;
 
 	/**
 	 * Filter through which the daily digest reads the summary.
 	 */
-	public const SUMMARY_FILTER = 'linker_tools_genie_quality_summary';
+	public const SUMMARY_FILTER = QualitySummary::SUMMARY_FILTER;
 
 	/**
 	 * Labels the rubric questions may carry (services/genie/eval/judges,
@@ -316,7 +316,7 @@ class QualityStore {
 				'worker_seen_at' => $status['received'],
 				'worker_stale'   => $status['stale'],
 				'last_error'     => $status['last_error'],
-				'url'            => admin_url( 'admin.php?page=' . QualityPage::SLUG ),
+				'url'            => QualitySummary::url(),
 				'line'           => $line,
 			)
 		);

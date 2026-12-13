@@ -11,6 +11,23 @@ namespace Linker\Commerce\Presentation;
 
 /** The two public desks and their click-to-chat link. */
 final class ContactChannels {
+
+	/**
+	 * Open the assistant without leaving the customer's form.
+	 *
+	 * @param array<string,string>|string $attributes Shortcode attributes.
+	 */
+	public static function form_assistant( $attributes = array() ): string {
+		$genie = sprintf(
+			'<a class="linker-form-assistant" rel="nofollow" href="%s" data-linker-genie-open aria-controls="linker-genie-mount" aria-expanded="false">%s</a>',
+			esc_url( PageUrls::page( 'genie' ) ),
+			esc_html__( 'Ask Genie', 'linker-commerce' )
+		);
+		if ( '1' !== ( $attributes['whatsapp'] ?? '' ) ) {
+			return $genie;
+		}
+		return '<span class="linker-form-helpers">' . $genie . '<span aria-hidden="true">·</span>' . self::link() . '</span>';
+	}
 	public const OFFICIAL_YOUTUBE       = 'https://www.youtube.com/@linkerenergystorage';
 	public const OFFICIAL_FACEBOOK      = 'https://www.facebook.com/people/Linker-Energy-Storage/61596580037537/';
 	public const DIRECTORY_EUROPAGES    = 'https://www.europages.de/de/firma/linker-technology-gmbh-22436516';

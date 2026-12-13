@@ -1222,7 +1222,7 @@ def _result_rows(
         )
         model_inputs = cast(Object, bundle["inputs"])
         if result.get("model") == "opaque_perez_series_iv_forward_reference_v1":
-            from .geometric_pv_job import electrical_project_inputs
+            from .authored_inputs import electrical_project_inputs
 
             if model_inputs.get("electrical_inputs") != electrical_project_inputs(
                 inputs

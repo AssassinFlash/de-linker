@@ -18,13 +18,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from linker_engine.app import Settings, create_app
 from linker_engine.compatibility import Compatibility
 from linker_engine.engine import Engine
 from linker_engine.models import PanelDimensions, PanelElectrical
 from linker_engine.products import Products
 from linker_engine.pvgis import Pvgis
 from linker_engine.roof import lod2
+from linker_engine.site_http import create_app
+from linker_engine.site_services import Settings
 
 # Measurements supplied by the test project, independent of the Woo feed.
 PANEL_SIZE = PanelDimensions(pmax_w=460, length_m=1.76, width_m=1.13)

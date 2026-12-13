@@ -12,6 +12,9 @@ namespace Linker\I18n;
 /** German bases and paging without changing global English settings. */
 final class GermanRoutes {
 
+	/** Runtime aliases are enabled only after applying the object data. */
+	public const ACTIVE = 'linker_i18n_german_urls_active';
+
 	/**
 	 * Native language access stays behind the shared Polylang door.
 	 *
@@ -20,13 +23,27 @@ final class GermanRoutes {
 	public function __construct( private readonly Languages $languages = new Languages() ) {}
 
 	/**
+	 * Preserves opaque query values on native history redirects.
+	 *
+	 * @param string $url Native destination.
+	 */
+	public function old_url( string $url ): string {
+		if ( 'de' !== $this->languages->current() ) {
+			return $url;
+		}
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- opaque query, appended verbatim to a server-selected local URL.
+		$query = isset( $_SERVER['QUERY_STRING'] ) ? wp_unslash( $_SERVER['QUERY_STRING'] ) : '';
+		return '' === $query ? $url : $url . '?' . $query;
+	}
+
+	/**
 	 * Preserve each translated endpoint in native language alternates.
 	 *
 	 * @param array<string,string> $urls Native language alternates.
 	 * @return array<string,string>
 	 */
 	public function hreflangs( array $urls ): array {
-		if ( get_option( GermanUrlMigration::ACTIVE ) ) {
+		if ( get_option( self::ACTIVE ) ) {
 			foreach ( $urls as &$url ) {
 				$url = $this->endpoint_url( $url );
 			}
@@ -70,7 +87,7 @@ final class GermanRoutes {
 	 * @return array<string,string>
 	 */
 	public function addresses( array $slugs ): array {
-		return get_option( GermanUrlMigration::ACTIVE ) && 'de' === $this->languages->current() ? self::ADDRESSES : $slugs;
+		return get_option( self::ACTIVE ) && 'de' === $this->languages->current() ? self::ADDRESSES : $slugs;
 	}
 
 	/** Public path vocabulary; Woo's internal query keys are unchanged. */
@@ -89,7 +106,7 @@ final class GermanRoutes {
 
 	/** Native pagination recognises the translated base before building links. */
 	public function pagination(): void {
-		if ( get_option( GermanUrlMigration::ACTIVE ) && 'de' === $this->languages->current() ) {
+		if ( get_option( self::ACTIVE ) && 'de' === $this->languages->current() ) {
 			global $wp_rewrite;
 			$wp_rewrite->pagination_base = 'seite';
 		}
@@ -102,7 +119,7 @@ final class GermanRoutes {
 	 * @param string      $language Target language slug.
 	 */
 	public function translation_url( ?string $url, string $language ): ?string {
-		if ( null === $url || ! get_option( GermanUrlMigration::ACTIVE ) ) {
+		if ( null === $url || ! get_option( self::ACTIVE ) ) {
 			return $url;
 		}
 		$url = $this->endpoint_url( $url );
@@ -124,7 +141,7 @@ final class GermanRoutes {
 	 * @param string $url Native permalink.
 	 */
 	public function link( string $url ): string {
-		if ( ! get_option( GermanUrlMigration::ACTIVE ) ) {
+		if ( ! get_option( self::ACTIVE ) ) {
 			return $url;
 		}
 		return $this->translated_link( $url );
@@ -213,7 +230,7 @@ final class GermanRoutes {
 	 * @return array<string,string>
 	 */
 	public function rules( array $rules ): array {
-		if ( ! get_option( GermanUrlMigration::ACTIVE ) ) {
+		if ( ! get_option( self::ACTIVE ) ) {
 			return $rules;
 		}
 		$aliases = array();
@@ -259,7 +276,7 @@ final class GermanRoutes {
 	public function endpoint_history( string $path ): ?string {
 		$home = untrailingslashit( $this->languages->home_url( 'en' ) );
 		$url  = $this->link( $home . $path );
-		return $url === $home . $path ? null : ( new GermanUrlMigration() )->old_url( $url );
+		return $url === $home . $path ? null : $this->old_url( $url );
 	}
 
 	/**
@@ -284,6 +301,6 @@ final class GermanRoutes {
 			return null;
 		}
 		$url = get_term_link( $terms[0] );
-		return is_string( $url ) ? ( new GermanUrlMigration() )->old_url( $this->link( $url . $match[2] ) ) : null;
+		return is_string( $url ) ? $this->old_url( $this->link( $url . $match[2] ) ) : null;
 	}
 }

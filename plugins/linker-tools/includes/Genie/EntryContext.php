@@ -24,7 +24,7 @@ final class EntryContext {
 	/** Registers the same-origin auxiliary routes, using native REST authentication. */
 	public function register(): void {
 		register_rest_route(
-			Proxy::NAMESPACE,
+			ServiceEndpoint::NAMESPACE,
 			'/genie/entry-context',
 			array(
 				'methods'             => 'POST',
@@ -40,7 +40,7 @@ final class EntryContext {
 			)
 		);
 		register_rest_route(
-			Proxy::NAMESPACE,
+			ServiceEndpoint::NAMESPACE,
 			'/genie/project-brief',
 			array(
 				'methods'             => 'POST',

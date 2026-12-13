@@ -15,7 +15,7 @@ inside a longer code is its own key when the join is an interior of width
 `SHORT_BODY_WIDTH`, mixes a letter and a digit, and names one product ("BD-8" of
 "EF BD-8-S2", and of a code that has no brand token, "BD-8-S2"). The trailing
 segment ("S2", "G20") is not a key. A body that more than one product holds, or a
-shared trailing suffix with no other product word, is a fixed question (route.py),
+shared trailing suffix with no other product word, is a fixed question (routing.turn),
 not a search and not a guess.
 """
 
@@ -157,7 +157,7 @@ class Vocabulary:
     # Product ID → its model as the titles write it, for search-products' text filter.
     labels: dict[int, str] = field(default_factory=dict)
     # Product ID → 1 or 3 (pa_phase), and series slug → its products: a family
-    # named without a model is searched per phase when it has both (route.py).
+    # named without a model is searched per phase when it has both (routing.turn).
     phase: dict[int, int] = field(default_factory=dict)
     series_members: dict[str, set[int]] = field(default_factory=dict)
     # Brand slug → its products, and product ID → its brand and series slugs: a
@@ -167,16 +167,16 @@ class Vocabulary:
     brand_members: dict[str, set[int]] = field(default_factory=dict)
     brand_of: dict[int, set[str]] = field(default_factory=dict)
     # Brand slug → the name the store publishes, for naming a catalog brand when
-    # the customer's brand word and the model disagree (route.py, #363).
+    # the customer's brand word and the model disagree (routing.turn, #363).
     brand_names: dict[str, str] = field(default_factory=dict)
     series_of: dict[int, set[str]] = field(default_factory=dict)
     # Category keys are compared by their plural-less forms as well (_forms).
     category_forms: dict[str, list[Entry]] = field(default_factory=dict)
-    # A shape-valid interior join that more than one product holds. route.py asks
+    # A shape-valid interior join that more than one product holds. routing.turn asks
     # which model, instead of searching the family the other words name.
     unresolved_bodies: frozenset[str] = frozenset()
     # Trailing segments shared by two or more products ("s2", "g20"). A message
-    # that is only a pointer plus one of these asks which model (route.py).
+    # that is only a pointer plus one of these asks which model (routing.turn).
     shared_suffixes: frozenset[str] = frozenset()
 
     def add(self, key: str, entry: Entry) -> None:
@@ -207,7 +207,7 @@ class Vocabulary:
         """Model codes as the titles and pa_model write them, each once.
 
         A code the customer types that is not among these is not a product word
-        (route.py): the lexicon only matches codes it has seen.
+        (routing.turn): the lexicon only matches codes it has seen.
         """
         seen: list[str] = []
         for entries in self.entries.values():
@@ -222,7 +222,7 @@ class Vocabulary:
         return bool(matches) and all(taken)
 
     def _scan(self, text: str) -> tuple[list[Match], list[bool]]:
-        words = _words(text)
+        words = product_words(text)
         taken = [False] * len(words)
         found: list[Match] = []
         for size in range(min(MAX_WORDS, len(words)), 0, -1):
@@ -257,7 +257,7 @@ class Vocabulary:
         return found, taken
 
 
-def _words(text: str) -> list[str]:
+def product_words(text: str) -> list[str]:
     """Words cut on whitespace, punctuation and hyphens ("Hybrid-Wechselrichter")."""
     words: list[str] = []
     for token in _WORD.findall(text):

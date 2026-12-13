@@ -65,7 +65,7 @@ final class HomeSeoMetaTest extends TestCase {
 		$wpdb->postmeta = 'wp_postmeta';
 		$wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^SELECT .* FROM wp_posts .*FOR UPDATE$/' ) )->andReturn( 2 );
 		$wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^SELECT .* FROM wp_postmeta .*FOR UPDATE$/' ) )->andReturnUsing( fn() => $this->can_lock_meta ? 3 : false );
-		Mockery::mock( 'alias:Linker\Commerce\Mail\Capacity' )->shouldReceive( 'transaction_active' )->andReturn( false );
+		Mockery::mock( 'alias:Linker\Commerce\Mail\ConnectionFence' )->shouldReceive( 'transaction_active' )->andReturn( false );
 		Mockery::mock( 'alias:Linker\Commerce\Mail\NativeTransaction' )->shouldReceive( 'run' )->andReturnUsing( static fn( callable $work ) => $work() );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://linker.test' );
 		WP_Mock::userFunction( 'get_option' )->with( 'page_on_front' )->andReturn( '13' );

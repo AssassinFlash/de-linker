@@ -36,7 +36,7 @@ use WP_REST_Response;
 class ContactRequest {
 
 	/**
-	 * Route, under Proxy::NAMESPACE.
+	 * Route, under ServiceEndpoint::NAMESPACE.
 	 */
 	public const ROUTE = '/genie/contact';
 
@@ -107,7 +107,7 @@ class ContactRequest {
 	 */
 	public function register(): void {
 		register_rest_route(
-			Proxy::NAMESPACE,
+			ServiceEndpoint::NAMESPACE,
 			self::ROUTE,
 			array(
 				array(
@@ -271,7 +271,7 @@ class ContactRequest {
 		return array(
 			'conversation' => array(
 				'id'       => $conversation,
-				'url'      => add_query_arg( 'conversation', $conversation, admin_url( 'admin.php?page=' . QualityPage::SLUG ) ),
+				'url'      => QualitySummary::url( $conversation ),
 				'messages' => count( $messages ),
 				'source'   => NativeTransfer::source( $conversation, $thread, $draft ),
 			),
@@ -427,7 +427,7 @@ class ContactRequest {
 	private static function current_receipt( array $note ): ?bool {
 		$order_id = (int) ( $note['order'] ?? 0 );
 		$order    = $order_id > 0 && function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : false;
-		return $order instanceof \WC_Order ? InquiryRequest::receipt_sent( $order ) : null;
+		return $order instanceof \WC_Order ? NativeTransfer::receipt_sent( $order ) : null;
 	}
 
 	/**

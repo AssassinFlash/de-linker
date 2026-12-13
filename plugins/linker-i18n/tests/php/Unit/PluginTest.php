@@ -85,7 +85,7 @@ final class PluginTest extends TestCase {
 		array( 'filter', 'pll_translation_url', GermanRoutes::class, 'translation_url', 40, 2 ),
 		array( 'filter', 'pll_rel_hreflang_attributes', GermanRoutes::class, 'hreflangs', 40, 1 ),
 		array( 'filter', 'old_slug_redirect_post_id', GermanUrlMigration::class, 'old_post', 10, 1 ),
-		array( 'filter', 'old_slug_redirect_url', GermanUrlMigration::class, 'old_url', 10, 1 ),
+		array( 'filter', 'old_slug_redirect_url', GermanRoutes::class, 'old_url', 10, 1 ),
 		array( 'filter', 'linker_tools_retired_url', GermanUrlMigration::class, 'retired_url', 10, 2 ),
 		array( 'action', 'wp_head', Seo::class, 'paged_blog_hreflangs', 10, 1 ),
 		array( 'filter', 'pre_get_document_title', Seo::class, 'paged_blog_title', 41, 1 ),

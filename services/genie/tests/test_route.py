@@ -1,21 +1,18 @@
-"""The routing table: Jev's intent and the product words decide the tools (route.py)."""
+"""The routing table: Jev's intent and the product words decide the tools."""
 
 import pytest
 
+from linker_genie.fixed_answers import ROOF
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Match, normalize
 from linker_genie.prefill import sizing_input
-from linker_genie.route import (
+from linker_genie.routing.contract import CONFIDENT, SEARCH_LIMIT, Call, Subject
+from linker_genie.routing.sizing import (
     _ROOF_COMPONENTS,
     _ROOF_STEP_NAMES,
     _ROOF_STEP_SKIPS,
-    CONFIDENT,
-    SEARCH_LIMIT,
-    Call,
-    Subject,
-    plan,
 )
-from linker_genie.template import ROOF
+from linker_genie.routing.turn import plan
 
 NONE = Subject((), {}, {})
 H2 = Subject((4107,), {4107: "inverters", 1832: "home-storage"}, {4107: "H2-10K-T3"})

@@ -231,7 +231,7 @@ final class FamilyNavigation {
 			)
 		);
 		$rows                                = ( new ProductFamilies( $ids, $language ) )->rows( $ids );
-		$this->translated_pages[ $language ] = (int) ceil( count( $rows ) / ProductShortcodes::PER_PAGE_FAMILIES );
+		$this->translated_pages[ $language ] = (int) ceil( count( $rows ) / FamilyPage::PAGE_SIZE );
 		return $this->translated_pages[ $language ];
 	}
 

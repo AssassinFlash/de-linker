@@ -83,7 +83,7 @@ final class ExpertProfilePage {
 			<section class="lk-ep-guides"><h2><?php esc_html_e( 'Guides written and technically reviewed by Chester', 'linker-commerce' ); ?></h2>
 				<ul><?php foreach ( $guides as $guide ) : ?>
 					<li><a href="<?php echo esc_url( (string) get_permalink( $guide ) ); ?>">
-						<span class="lk-ep-category"><?php echo esc_html( BlogShortcodes::guide_category( $guide ) ); ?></span>
+						<span class="lk-ep-category"><?php echo esc_html( GuideCategories::primary( $guide ) ); ?></span>
 						<strong><?php echo esc_html( JournalTitles::label( $guide ) ); ?></strong>
 						<span class="lk-ep-date"><?php esc_html_e( 'Technically verified:', 'linker-commerce' ); ?> <time datetime="<?php echo esc_attr( BlogShortcodes::review_date( $guide, 'Y-m-d' ) ); ?>"><?php echo esc_html( BlogShortcodes::review_date( $guide, 'de' === $lang ? 'd.m.Y' : 'M j, Y' ) ); ?></time></span>
 						<span class="lk-ep-arrow" aria-hidden="true">↗</span>

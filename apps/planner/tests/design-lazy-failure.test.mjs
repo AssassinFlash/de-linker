@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { register } from "node:module";
-import React, { act } from "react";
+import { act } from "react";
+import { openObjectTools } from "./roof-object-fixture.mjs";
 import flat from "../../../fixtures/planning/geometry-flat.json" with { type: "json" };
 import { setupDom, enter, until } from "./dom-fixture.mjs";
 register("./scene-failure-loader.mjs", import.meta.url);
@@ -9,8 +10,6 @@ register("./scene-failure-loader.mjs", import.meta.url);
 test("3D and map chunk failures and retries preserve unapplied raw properties and the plan path", async (t) => {
 	const fixture = setupDom();
 	const { createRoot } = await import("react-dom/client");
-	const { DesignEditor } =
-		await import("../src/components/design/DesignEditor.tsx");
 	const caught = [];
 	const root = createRoot(fixture.element, {
 		onCaughtError: (error) => caught.push(error),
@@ -20,34 +19,20 @@ test("3D and map chunk failures and retries preserve unapplied raw properties an
 		[...document.querySelectorAll("button")].find(
 			(button) => button.textContent.trim() === text,
 		);
-	await act(async () =>
-		root.render(
-			React.createElement(
-				React.StrictMode,
-				null,
-				React.createElement(DesignEditor, {
-					sceneModuleUrl: new URL(
-						"../src/components/design/SceneViewport.tsx",
-						import.meta.url,
-					).href,
-					mapModuleUrl: new URL(
-						"../src/components/design/MapViewport.tsx",
-						import.meta.url,
-					).href,
-					geometry: flat,
-					commit() {
-						throw new Error("No edit expected");
-					},
-					locale: "en-GB",
-					projectId: "1".repeat(32),
-					session: { query_scope: "2".repeat(64) },
-					client: { isCurrentScope: () => true },
-					recheck() {},
-					onValidity() {},
-				}),
-			),
-		),
-	);
+	await openObjectTools(t, root, {
+		initial: flat,
+		rejectEdits: true,
+		config: {
+			sceneModuleUrl: new URL(
+				"../src/components/design/SceneViewport.tsx",
+				import.meta.url,
+			).href,
+			mapModuleUrl: new URL(
+				"../src/components/design/MapViewport.tsx",
+				import.meta.url,
+			).href,
+		},
+	});
 	// Panel placement stays in map/plan. Roof properties remain editable across views.
 	await act(async () => button(flat.roofs[0].name).click());
 	await act(async () => button("Edit numeric properties").click());

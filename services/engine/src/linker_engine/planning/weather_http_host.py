@@ -10,8 +10,8 @@ from threading import Timer
 from .canonical import decode_object, encode
 from .errors import PlanningError
 from .pvgis_http_transfer import PvgisHttpTransfer
+from .weather_fetch_errors import WeatherDeadlineExceeded
 from .weather_fetch_plan import WeatherFetchPlan
-from .weather_journal import WeatherDeadlineExceeded
 
 
 def main() -> int:

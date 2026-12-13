@@ -20,9 +20,8 @@ from .pvgis_reference_journal import PvgisReferenceJournal
 from .pvgis_reference_plan import PvgisReferencePlan
 from .pvgis_reference_transport import PvgisReferenceTransport
 from .records import Context, Lease
-from .weather_fetch_errors import WeatherResponseTooLarge
+from .weather_fetch_errors import WeatherDeadlineExceeded, WeatherResponseTooLarge
 from .weather_fetch_plan import WeatherFetchLimits
-from .weather_journal import WeatherDeadlineExceeded
 from .weather_task import WeatherTask
 from .worker import Control
 from .workspace import Workspace

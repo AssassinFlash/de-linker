@@ -70,7 +70,7 @@ final class EmptyProductsTest extends TestCase {
 		WP_Mock::userFunction( 'sanitize_text_field', array( 'return_arg' => 0 ) );
 		WP_Mock::userFunction( 'esc_html__', array( 'return_arg' => 0 ) );
 		try {
-			$html = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_empty();
+			$html = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_empty();
 			if ( '' === $expected ) {
 				$this->assertSame( '', $html );
 			} else {

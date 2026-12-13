@@ -1,330 +1,34 @@
 import { BuyerTrace, cancelled } from "../../data/buyerOutcome.ts";
-import { CountryRuleResult } from "../equipment/CountryRuleResult.tsx";
-import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { PlanningRun } from "../../data/planningProtocol.ts";
 import type { PlannerClient } from "../../data/PlannerClient.ts";
-import type { JsonObject } from "../../data/protocol.ts";
 import type { EquipmentCandidate } from "../../data/equipmentSearch.ts";
-import {
-	isPlantCandidate,
-	readEquipmentCandidate,
-	readRetainedInverter,
-} from "../../data/equipmentSearch.ts";
+import { isPlantCandidate } from "../../data/equipmentSearch.ts";
 import { readObject } from "../../data/readProtocol.ts";
 import type { EquipmentSelection } from "../../domain/equipment.ts";
-import { sameJson } from "../../domain/draft.ts";
-import {
-	equipmentCheckLabel,
-	equipmentReason,
-	equipmentStatus,
-} from "../equipment/equipmentLabels.ts";
+import { equipmentStatus } from "../equipment/equipmentLabels.ts";
 import { ProductCard } from "../shared/ProductCard.tsx";
 import { CatalogStatus } from "../shared/CatalogStatus.tsx";
 import { useProductCards } from "../../data/productCards.ts";
-import { AssessmentSources } from "../equipment/AssessmentSources.tsx";
-import { Icon } from "../Icon.tsx";
 import { __, sprintf } from "../../i18n.ts";
-
-const productName = (product: JsonObject | undefined) =>
-	product
-		? [product.brand, product.model]
-				.filter((value) => typeof value === "string" && value)
-				.join(" ") || __("Product identity not recorded", "linker-tools")
-		: __("Product identity not recorded", "linker-tools");
-
-function assessmentQuery(
-	client: PlannerClient,
-	scope: string,
-	run: PlanningRun | null,
-	candidate?: EquipmentCandidate,
-	trace?: BuyerTrace,
-) {
-	return {
-		queryKey: [
-			"configurator-system-option",
-			scope,
-			run?.id,
-			candidate?.id,
-			candidate?.assessment_sha256,
-		],
-		enabled:
-			run?.state === "succeeded" && !!candidate && client.isCurrentScope(scope),
-		retry: false as const,
-		staleTime: Infinity,
-		queryFn: async ({ signal }: { signal: AbortSignal }) =>
-			readEquipmentCandidate(
-				await client.query(
-					"equipment/candidates/read",
-					{
-						schema_version: 1,
-						run_id: run!.id,
-						candidate_id: candidate!.id,
-					},
-					scope,
-					signal,
-					trace,
-				),
-				run!.id,
-				candidate!,
-			),
-	};
-}
-
-export function useCandidateAssessment(
-	client: PlannerClient,
-	scope: string,
-	run: PlanningRun | null,
-	candidate?: EquipmentCandidate,
-) {
-	return useQuery(assessmentQuery(client, scope, run, candidate));
-}
-
-export function CandidateMaterials({
-	client,
-	scope,
-	candidate,
-	assessment,
-	locale,
-}: {
-	client: PlannerClient;
-	scope: string;
-	candidate: EquipmentCandidate;
-	assessment: JsonObject;
-	locale: string;
-}) {
-	const format = (value: number) => new Intl.NumberFormat(locale).format(value);
-	const selectedProducts = new Map(
-		((assessment?.selected_products ?? []) as JsonObject[]).map((product) => [
-			product.product_id,
-			product,
-		]),
-	);
-	const useLabel = (use: string) =>
-		use === "retain"
-			? __("Retained on site", "linker-tools")
-			: use === "replace"
-				? __("Replacement equipment", "linker-tools")
-				: __("New equipment", "linker-tools");
-	const selection = isPlantCandidate(candidate) ? null : candidate.selection;
-	const part = assessment;
-	const lines = part.provisional_bill_of_materials as JsonObject[];
-	const cards = useProductCards(
-		client,
-		scope,
-		locale,
-		lines.map((row) => Number(row.product_id)),
-	);
-	return (
-		<>
-			<CatalogStatus
-				pending={cards.isPending && lines.length > 0}
-				failed={cards.isError}
-				retry={() => void cards.refetch()}
-			/>
-			{lines.map((line, index) => {
-				let use = "new";
-				if (selection) {
-					if (line.product_id === selection.inverter_product_id)
-						use = selection.equipment_use?.inverter ?? "new";
-					else if (line.product_id === selection.battery_product_id)
-						use = selection.equipment_use?.battery ?? "new";
-				}
-				const controllerGroups =
-					candidate && isPlantCandidate(candidate)
-						? candidate.plant.parallel_groups.filter(
-								(group) => group.controller_product_id === line.product_id,
-							)
-						: [];
-				const allocations =
-					!selection && Array.isArray(part.systems)
-						? (part.systems as JsonObject[]).flatMap((system) => {
-								const unitSelection = readObject(
-									system.selection,
-								) as EquipmentSelection;
-								const unitBill = readObject(system.assessment)
-									.provisional_bill_of_materials as JsonObject[];
-								return unitBill
-									.filter((unitLine) => unitLine.product_id === line.product_id)
-									.map((unitLine) => ({
-										name: String(system.name),
-										quantity: unitLine.quantity,
-										use:
-											line.product_id === unitSelection.inverter_product_id
-												? (unitSelection.equipment_use?.inverter ?? "new")
-												: line.product_id === unitSelection.battery_product_id
-													? (unitSelection.equipment_use?.battery ?? "new")
-													: "new",
-									}));
-							})
-						: [];
-				const product = { ...selectedProducts.get(line.product_id), ...line };
-				const card = cards.isSuccess
-					? cards.data.get(Number(line.product_id))
-					: undefined;
-				return (
-					<div className="sc-equipment sc-material-row" key={index}>
-						<ProductCard
-							{...card}
-							label={productName(product)}
-							quantity={
-								line.quantity === null
-									? __("Quantity to confirm", "linker-tools")
-									: `× ${format(Number(line.quantity))}`
-							}
-						>
-							{cards.isSuccess && !card && (
-								<small>{__("Saved product unavailable", "linker-tools")}</small>
-							)}
-							{typeof product.sku === "string" && (
-								<p className="sc-muted">{product.sku}</p>
-							)}
-							{allocations.map((allocation, i) => (
-								<p key={i}>
-									{allocation.name} · {useLabel(allocation.use)} ·{" "}
-									{allocation.quantity === null
-										? __("Quantity to confirm", "linker-tools")
-										: `× ${format(Number(allocation.quantity))}`}
-								</p>
-							))}
-							{controllerGroups.map((group) => (
-								<p key={group.id}>
-									{__("Shared controller", "linker-tools")} ·{" "}
-									{useLabel(group.controller_use ?? "new")}
-								</p>
-							))}
-							{!allocations.length && !controllerGroups.length && (
-								<p>{useLabel(use)}</p>
-							)}
-						</ProductCard>
-					</div>
-				);
-			})}
-		</>
-	);
-}
+import {
+	productName,
+	candidateCatalog,
+	systems,
+	fitRank,
+	compareFit,
+} from "./candidatePresentation.ts";
+import {
+	assessmentQuery,
+	useCandidateAssessment,
+} from "./useCandidateAssessment.ts";
+import { RetainedInverter } from "./RetainedInverter.tsx";
+import { CandidateReview } from "./CandidateReview.tsx";
 
 export interface SystemComparison {
 	run: PlanningRun;
 	candidate: EquipmentCandidate;
-}
-
-const adjustmentFields = [
-	"inverter_product_id",
-	"battery_product_id",
-	"modules_per_stack",
-	"parallel_stacks",
-] as const;
-
-const systems = (item: EquipmentCandidate) =>
-	isPlantCandidate(item)
-		? item.plant.units
-		: [{ id: "system", name: "", selection: item.selection }];
-
-type AdjustmentField = (typeof adjustmentFields)[number];
-
-function adjustmentOptions(
-	candidates: EquipmentCandidate[],
-	current: EquipmentCandidate,
-	unitIndex: number,
-	field: AdjustmentField,
-) {
-	const units = systems(current);
-	const unit = units[unitIndex]!;
-	const options = new Map([[String(unit.selection[field] ?? ""), current]]);
-	const fixed =
-		field === "inverter_product_id"
-			? []
-			: field === "battery_product_id"
-				? (["inverter_product_id"] as const)
-				: adjustmentFields.filter((key) => key !== field);
-	for (const candidate of candidates) {
-		const alternatives = systems(candidate);
-		if (alternatives.length !== units.length) continue;
-		const sameOtherUnits = alternatives.every(
-			(alternative, index) =>
-				alternative.id === units[index]!.id &&
-				(index === unitIndex ||
-					sameJson(alternative.selection, units[index]!.selection)),
-		);
-		if (!sameOtherUnits) continue;
-		const alternative = alternatives[unitIndex]!.selection;
-		if (!fixed.every((key) => alternative[key] === unit.selection[key]))
-			continue;
-		const value = String(alternative[field] ?? "");
-		if (!options.has(value)) options.set(value, candidate);
-	}
-	return options;
-}
-
-function fitRank(item: EquipmentCandidate, backupEnergy: number | null) {
-	if (item.status === "violated" || item.demand?.status === "violated")
-		return 3;
-	if (backupEnergy !== null) {
-		if (typeof item.usable_energy_kwh !== "number") return 2;
-		if (item.usable_energy_kwh < backupEnergy) return 3;
-	}
-	return item.status === "satisfied" &&
-		(item.demand === undefined || item.demand.status === "satisfied")
-		? 0
-		: 1;
-}
-
-function compareFit(
-	left: EquipmentCandidate,
-	right: EquipmentCandidate,
-	backupEnergy: number | null,
-) {
-	const rank = fitRank(left, backupEnergy) - fitRank(right, backupEnergy);
-	if (rank) return rank;
-	const distances = (candidate: EquipmentCandidate) => {
-		const targets = isPlantCandidate(candidate)
-			? candidate.plant.requirements
-			: candidate.selection;
-		const pv =
-			typeof targets.pv_dc_kw === "number" && targets.pv_dc_kw > 0
-				? targets.pv_dc_kw
-				: 0;
-		const load =
-			typeof targets.required_discharge_ac_kw === "number"
-				? targets.required_discharge_ac_kw
-				: 0;
-		const kw = Math.max(pv, load);
-		const kwh = Math.max(
-			backupEnergy ?? 0,
-			typeof targets.required_usable_kwh === "number"
-				? targets.required_usable_kwh
-				: 0,
-		);
-		const ac = candidate.nominal_ac_kw,
-			energy = candidate.usable_energy_kwh;
-		return [
-			kw ? (typeof ac === "number" ? Math.abs(ac - kw) : Infinity) : 0,
-			kw && typeof ac === "number" && ac < kw ? 1 : 0,
-			kwh
-				? typeof energy === "number"
-					? Math.abs(energy - kwh)
-					: Infinity
-				: 0,
-		];
-	};
-	const a = distances(left),
-		b = distances(right);
-	for (const [i, value] of a.entries()) {
-		if (value !== b[i]) return value < b[i]! ? -1 : 1;
-	}
-	return 0;
-}
-
-function readCountryReview(assessment: JsonObject): JsonObject | undefined {
-	const units = Array.isArray(assessment.systems) ? assessment.systems : [];
-	const first = units.length
-		? readObject(readObject(units[0]).assessment)
-		: assessment;
-	const country = first.country_assessment;
-	if (!country) return undefined;
-	const review = readObject(country).rule_review;
-	return review ? readObject(review) : undefined;
 }
 
 export function SystemOptions({
@@ -362,7 +66,10 @@ export function SystemOptions({
 		trace: BuyerTrace,
 	) => Promise<void | boolean>;
 }) {
-	const search = run.result?.search ? readObject(run.result.search) : null;
+	const search = useMemo(
+		() => (run.result?.search ? readObject(run.result.search) : null),
+		[run.result],
+	);
 	const candidates = (search?.candidates ?? []) as EquipmentCandidate[];
 	const demand = search?.demand ? readObject(search.demand) : null;
 	const bounded = demand?.model === "profile_physical_bounds_v1";
@@ -374,19 +81,13 @@ export function SystemOptions({
 		typeof backup?.ac_load_energy_kwh === "number"
 			? backup.ac_load_energy_kwh
 			: null;
-	const products = new Map(
-		((search?.products ?? []) as JsonObject[]).map((product) => [
-			product.canonical_product_id,
-			product,
-		]),
-	);
+	const products = useMemo(() => candidateCatalog(search), [search]);
 	const [preview, setPreview] = useState<{
 		runId: string;
 		candidateId: string;
 	} | null>(null);
 	const [filter, setFilter] = useState("all");
 	const [term, setTerm] = useState("");
-	const [showSources, setShowSources] = useState(false);
 	const [page, setPage] = useState(0);
 	const [order, setOrder] = useState("fit");
 	const cache = useQueryClient();
@@ -394,7 +95,10 @@ export function SystemOptions({
 	const [selectionError, setSelectionError] = useState(false);
 	const currentScope = client.isCurrentScope(scope);
 	const selected = candidates.find((item) => item.id === selectedId);
-	const ranked = [...candidates].sort((a, b) => compareFit(a, b, backupEnergy));
+	const ranked = useMemo(
+		() => [...candidates].sort((a, b) => compareFit(a, b, backupEnergy)),
+		[candidates, backupEnergy],
+	);
 	const candidate =
 		candidates.find(
 			(item) => preview?.runId === run.id && item.id === preview.candidateId,
@@ -405,9 +109,10 @@ export function SystemOptions({
 		comparison?.run.project_id === run.project_id ? comparison : null;
 	const detail = useCandidateAssessment(client, scope, run, candidate);
 	const assessment = currentScope ? detail.data : undefined;
-	const countryReview = assessment && readCountryReview(assessment);
-	const format = (value: number) =>
-		new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+	const format = useMemo(
+		() => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format,
+		[locale],
+	);
 	const capacity = (item: EquipmentCandidate) =>
 		typeof item.usable_energy_kwh === "number"
 			? `${format(item.usable_energy_kwh)} kWh`
@@ -426,13 +131,11 @@ export function SystemOptions({
 					: devices(unit.selection, catalog),
 			)
 			.join(" · ");
-	const savedProducts = saved
-		? new Map(
-				(readObject(saved.run.result!.search).products as JsonObject[]).map(
-					(product) => [product.canonical_product_id, product],
-				),
-			)
-		: products;
+	const savedProducts = useMemo(
+		() =>
+			saved ? candidateCatalog(readObject(saved.run.result!.search)) : products,
+		[saved, products],
+	);
 	const measure = (value: unknown, unit: string) =>
 		typeof value === "number" ? `${format(value)} ${unit}` : "—";
 	function optionMetrics(item: EquipmentCandidate) {
@@ -515,16 +218,16 @@ export function SystemOptions({
 			</>
 		);
 	};
-	const filtered = candidates
-		.filter(
-			(item) =>
-				(filter === "all" || item.status === filter) &&
-				title(item)
-					.toLocaleLowerCase(locale)
-					.includes(term.toLocaleLowerCase(locale).trim()),
-		)
-		.sort((left, right) => {
-			if (order === "fit") return compareFit(left, right, backupEnergy);
+
+	// Rank the original frozen list once, preserving service order for ties.
+	const needle = term.toLocaleLowerCase(locale).trim();
+	const filtered = (order === "fit" ? ranked : candidates).filter(
+		(item) =>
+			(filter === "all" || item.status === filter) &&
+			(!needle || title(item).toLocaleLowerCase(locale).includes(needle)),
+	);
+	if (order !== "fit")
+		filtered.sort((left, right) => {
 			const a = left.usable_energy_kwh;
 			const b = right.usable_energy_kwh;
 			if (typeof a !== "number") return typeof b === "number" ? 1 : 0;
@@ -548,90 +251,6 @@ export function SystemOptions({
 		),
 	];
 	const shop = useProductCards(client, scope, locale, shown.flatMap(optionIds));
-	const checks = (part: JsonObject, key: string) =>
-		(part.checks as JsonObject[]).map((check, index) => {
-			const documents = [
-				...((check.documents ?? []) as JsonObject[]),
-				...((check.facts ?? []) as JsonObject[]).flatMap((fact) =>
-					fact.source ? [readObject(fact.source)] : [],
-				),
-			];
-			const plantBackup = check.id === "plant:backup_runtime";
-			const actual = plantBackup ? readObject(check.actual) : {};
-			const required = plantBackup ? readObject(check.required) : {};
-			const backupRows = plantBackup
-				? ([
-						[__("Backup load", "linker-tools"), required.load_kw, "kW"],
-						[
-							__("Required duration", "linker-tools"),
-							required.duration_hours,
-							"h",
-						],
-						[
-							__("Backup load energy before losses", "linker-tools"),
-							required.ac_load_energy_kwh,
-							"kWh",
-						],
-						[
-							__("Backup power upper bound", "linker-tools"),
-							actual.discharge_upper_bound_kw,
-							"kW",
-						],
-						[
-							__("Usable battery capacity", "linker-tools"),
-							actual.usable_energy_kwh,
-							"kWh",
-						],
-					] as const)
-				: [];
-			return (
-				<li key={`${key}-${index}`}>
-					<strong>
-						{plantBackup
-							? __("Whole-site backup", "linker-tools")
-							: equipmentCheckLabel(String(check.semantic_id ?? check.id))}
-					</strong>
-					{(check.semantic_id ?? check.id) === "pv_dc_input" &&
-						typeof check.required === "number" && (
-							<span>{measure(check.required, "kWp")}</span>
-						)}
-					<span className="sc-check-status" data-status={String(check.status)}>
-						{equipmentStatus(String(check.status))}
-					</span>
-					{plantBackup ? (
-						<>
-							<dl className="sc-fields">
-								{backupRows.map(([label, value, unit]) =>
-									typeof value === "number" ? (
-										<div key={label}>
-											<dt>{label}</dt>
-											<dd>
-												{format(value)} {unit}
-											</dd>
-										</div>
-									) : null,
-								)}
-							</dl>
-							{check.status === "unresolved" && (
-								<p>
-									{__(
-										"Confirm shared backup transfer, starting charge and discharge losses.",
-										"linker-tools",
-									)}
-								</p>
-							)}
-						</>
-					) : (
-						<p>{equipmentReason(String(check.reason))}</p>
-					)}
-					{documents.some((source) => source.kind === "user_declared") && (
-						<p>
-							{__("Panel parameters entered for this project", "linker-tools")}
-						</p>
-					)}
-				</li>
-			);
-		});
 	async function select(item: EquipmentCandidate, source = run) {
 		if (
 			disabled ||
@@ -689,128 +308,11 @@ export function SystemOptions({
 						)}
 			</p>
 		);
-	if (run.result?.retained_inverter) {
-		const { existing, requirements, units, profile } = readRetainedInverter(
-			run.result.retained_inverter,
-		);
-		const demandRows = (values: JsonObject) =>
-			[
-				[__("Installed PV power", "linker-tools"), values.pv_dc_kw, "kWp"],
-				[
-					__("Required usable storage", "linker-tools"),
-					values.required_usable_kwh,
-					"kWh",
-				],
-				[
-					__("Required discharge power", "linker-tools"),
-					values.required_discharge_ac_kw,
-					"kW",
-				],
-			].flatMap(([label, value, unit]) =>
-				typeof value === "number"
-					? [
-							<div key={String(label)}>
-								<dt>{String(label)}</dt>
-								<dd>
-									{format(value)} {String(unit)}
-								</dd>
-							</div>,
-						]
-					: [],
-			);
-		const connectionRows = (values: JsonObject) => (
-			<>
-				{typeof values.grid_phase === "number" && (
-					<div>
-						<dt>{__("Grid phases", "linker-tools")}</dt>
-						<dd>{values.grid_phase}</dd>
-					</div>
-				)}
-				{values.operating_mode && (
-					<div>
-						<dt>{__("Operating mode", "linker-tools")}</dt>
-						<dd>
-							{values.operating_mode === "backup"
-								? __("Backup", "linker-tools")
-								: __("Grid-connected", "linker-tools")}
-						</dd>
-					</div>
-				)}
-			</>
-		);
+
+	if (run.result?.retained_inverter)
 		return (
-			<section className="sc-card">
-				<h2>{__("Keep the existing inverter", "linker-tools")}</h2>
-				<p>
-					{String(existing.name)}
-					{typeof existing.inverter_power_kw === "number"
-						? ` · ${format(existing.inverter_power_kw)} kW`
-						: ""}
-				</p>
-				<h3>{__("Declared project requirements", "linker-tools")}</h3>
-				<dl className="sc-equipment">
-					{demandRows(requirements)}
-					{connectionRows(requirements)}
-				</dl>
-				{units.map((unit) => (
-					<div key={unit.id}>
-						<h4>{unit.name}</h4>
-						<dl className="sc-equipment">{demandRows(unit.requirements)}</dl>
-					</div>
-				))}
-				{profile && (
-					<>
-						<h3>{__("Your demand profile", "linker-tools")}</h3>
-						<p className="sc-muted">
-							{__("Profile period (UTC)", "linker-tools")}:{" "}
-							{String(profile.demand.horizon_start_utc)} –{" "}
-							{String(profile.demand.horizon_end_utc)}
-						</p>
-						<dl className="sc-fields">
-							{(
-								[
-									[__("Electricity use", "linker-tools"), "load_kwh", "kWh"],
-									[
-										__("Direct solar use", "linker-tools"),
-										"direct_pv_use_kwh",
-										"kWh",
-									],
-									[
-										__("Grid import without storage", "linker-tools"),
-										"grid_import_kwh",
-										"kWh",
-									],
-									[
-										__("Grid import peak without storage", "linker-tools"),
-										"peak_grid_import_kw",
-										"kW",
-									],
-								] as const
-							).map(([label, key, unit]) => {
-								const value = profile.baseline[key];
-								return typeof value === "number" ? (
-									<div key={key}>
-										<dt>{label}</dt>
-										<dd>
-											{format(value)} {unit}
-										</dd>
-									</div>
-								) : null;
-							})}
-						</dl>
-					</>
-				)}
-
-				<p>
-					{__(
-						"Confirm the inverter model to check battery, grid and backup compatibility.",
-						"linker-tools",
-					)}
-				</p>
-			</section>
+			<RetainedInverter source={run.result.retained_inverter} format={format} />
 		);
-	}
-
 	return (
 		<section className="sc-system-options">
 			<header className="sc-section-head">
@@ -1169,226 +671,31 @@ export function SystemOptions({
 					</button>
 				</nav>
 			)}
-			{candidate && (
-				<section className="sc-card sc-system-overview">
-					<header className="sc-section-head">
-						<div>
-							<h2>
-								{candidate.id === selectedId
-									? __("Selected equipment", "linker-tools")
-									: __("Equipment preview", "linker-tools")}
-							</h2>
-							<p>{title(candidate)}</p>
-						</div>
-						<p>{equipmentStatus(candidate.status)}</p>
-						{candidate.id === selectedId && onReview && (
-							<button
-								type="button"
-								className="sc-button sc-primary"
-								disabled={disabled || selecting}
-								onClick={onReview}
-							>
-								{__("Review the proposal", "linker-tools")}
-							</button>
-						)}
-					</header>
-					<div role="group" aria-label={__("System layout", "linker-tools")}>
-						{systems(candidate).map(({ id, name, selection }) => (
-							<div key={id}>
-								{name && <h3>{name}</h3>}
-								<dl className="sc-system-diagram">
-									{typeof selection.pv_dc_kw === "number" &&
-										selection.pv_dc_kw > 0 && (
-											<div className="sc-system-node">
-												<dt>
-													<Icon name="solar" />
-													{__("Solar capacity", "linker-tools")}
-												</dt>
-												<dd>{measure(selection.pv_dc_kw, "kWp")}</dd>
-											</div>
-										)}
-									<div className="sc-system-node">
-										<dt>
-											<Icon name="system" />
-											{__("Inverter model", "linker-tools")}
-										</dt>
-										<dd>
-											{productName(products.get(selection.inverter_product_id))}
-										</dd>
-									</div>
-									{!solarOnly && selection.battery_product_id && (
-										<div className="sc-system-node">
-											<dt>
-												<Icon name="energy" />
-												{__("Battery model", "linker-tools")}
-											</dt>
-											<dd>
-												{productName(
-													products.get(selection.battery_product_id),
-												)}
-											</dd>
-										</div>
-									)}
-								</dl>
-							</div>
-						))}
-					</div>
-					<div className="sc-system-adjustment">
-						<h3>{__("Adjust configuration", "linker-tools")}</h3>
-						{systems(candidate).map(({ id, name, selection }, index) => (
-							<div className="sc-fields" key={id}>
-								{adjustmentFields.map((field) => {
-									if (solarOnly && field !== "inverter_product_id") return null;
-									const labels = {
-										inverter_product_id: __("Inverter model", "linker-tools"),
-										battery_product_id: __("Battery model", "linker-tools"),
-										modules_per_stack: __(
-											"Battery modules per stack",
-											"linker-tools",
-										),
-										parallel_stacks: __("Battery stacks", "linker-tools"),
-									};
-									const options = adjustmentOptions(
-										ranked,
-										candidate,
-										index,
-										field,
-									);
-									const model =
-										field === "inverter_product_id" ||
-										field === "battery_product_id";
-									return (
-										<label className="sc-field" key={field}>
-											<span>
-												{name ? `${name} · ${labels[field]}` : labels[field]}
-											</span>
-											<select
-												value={String(selection[field] ?? "")}
-												disabled={disabled || selecting || options.size === 1}
-												onChange={(event) => {
-													const option = options.get(event.currentTarget.value);
-													if (option) void select(option);
-												}}
-											>
-												{[...options.keys()].map((value) => (
-													<option key={value} value={value}>
-														{value === ""
-															? "—"
-															: model
-																? productName(products.get(Number(value)))
-																: format(Number(value))}
-													</option>
-												))}
-											</select>
-										</label>
-									);
-								})}
-							</div>
-						))}
-						{onEditEquipment && (
-							<div className="sc-actions">
-								<button
-									type="button"
-									className="sc-button"
-									disabled={disabled || selecting}
-									onClick={onEditEquipment}
-								>
-									{__("Edit equipment and system count", "linker-tools")}
-								</button>
-							</div>
-						)}
-					</div>
 
-					{detail.isPending && (
-						<p role="status" className="sc-muted">
-							{__("Loading equipment and evidence…", "linker-tools")}
-						</p>
-					)}
-					{detail.error && (
-						<div role="alert">
-							<p>
-								{__(
-									"The equipment details could not be loaded.",
-									"linker-tools",
-								)}
-							</p>
-							<button
-								type="button"
-								className="sc-button"
-								onClick={() => void detail.refetch()}
-							>
-								{__("Try again", "linker-tools")}
-							</button>
-						</div>
-					)}
-					{assessment && (
-						<>
-							<h3>{__("Bill of materials", "linker-tools")}</h3>
-							<div className="sc-system-equipment">
-								<CandidateMaterials
-									client={client}
-									scope={scope}
-									candidate={candidate}
-									assessment={assessment}
-									locale={locale}
-								/>
-							</div>
-							<details
-								className="sc-selection-evidence"
-								onToggle={(event) => setShowSources(event.currentTarget.open)}
-							>
-								<summary>
-									{__("Selection basis and documents", "linker-tools")}
-								</summary>
-								<p>{equipmentStatus(String(assessment.overall_status))}</p>
-								{bounds(candidate)}
-								{typeof candidate.demand?.reason === "string" && !bounded && (
-									<p>{equipmentReason(candidate.demand.reason)}</p>
-								)}
-								<ul className="sc-check-list">
-									{checks(assessment, "project")}
-								</ul>
-								{showSources && (
-									<AssessmentSources
-										assessment={assessment}
-										client={client}
-										scope={scope}
-									/>
-								)}
-								{Array.isArray(assessment.systems) &&
-									(assessment.systems as JsonObject[]).map((system) => (
-										<section key={String(system.id)}>
-											<h3>{String(system.name)}</h3>
-											<ul className="sc-check-list">
-												{checks(
-													readObject(system.assessment),
-													String(system.id),
-												)}
-											</ul>
-										</section>
-									))}
-								{countryReview ? (
-									<CountryRuleResult review={countryReview} locale={locale} />
-								) : (
-									<p className="sc-muted">
-										{__(
-											"Country and grid requirements require separate assessment.",
-											"linker-tools",
-										)}
-									</p>
-								)}
-							</details>
-							{selectionError && (
-								<p role="alert">
-									{__(
-										"This configuration could not be selected. Try again.",
-										"linker-tools",
-									)}
-								</p>
-							)}
-						</>
-					)}
-				</section>
+			{candidate && (
+				<CandidateReview
+					key={candidate.id}
+					candidate={candidate}
+					solarOnly={solarOnly}
+					client={client}
+					scope={scope}
+					locale={locale}
+					disabled={disabled}
+					selectedId={selectedId}
+					onEditEquipment={onEditEquipment}
+					onReview={onReview}
+					bounded={bounded}
+					products={products}
+					selecting={selecting}
+					selectionError={selectionError}
+					ranked={ranked}
+					detail={detail}
+					format={format}
+					title={title}
+					measure={measure}
+					bounds={bounds}
+					select={select}
+				/>
 			)}
 			{saved && selected && (
 				<section className="sc-card">

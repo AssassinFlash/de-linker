@@ -7,7 +7,7 @@ import { setupDom, until, deferred, enter } from "./dom-fixture.mjs";
 import { PreparationResult } from "../src/components/energy/PreparationResult.tsx";
 import { WeatherProgress } from "../src/components/energy/WeatherProgress.tsx";
 import { readWeatherStatus } from "../src/data/weatherStatus.ts";
-import { EnergyWorkspace } from "../src/components/energy/EnergyWorkspace.tsx";
+import { CalculationFixture } from "./calculation-fixture.tsx";
 import {
 	projectInputContract,
 	beginDraft,
@@ -485,7 +485,7 @@ test("the geometric PV workspace uses all retained intervals, adopts frozen AC e
 		const [runtime, changeRuntime] = useState(runtimeSession);
 		setter = setValue;
 		setRuntime = changeRuntime;
-		return React.createElement(EnergyWorkspace, {
+		return React.createElement(CalculationFixture, {
 			draft: value,
 			session: runtime,
 			client,
@@ -702,8 +702,12 @@ test("the geometric PV workspace uses all retained intervals, adopts frozen AC e
 	const recovery = wiringWarning().querySelector("button");
 	assert.equal(recovery.textContent, "Equipment");
 	await act(async () => recovery.click());
-	assert.equal(document.getElementById("sc-system").hidden, false);
+	const equipment = document.querySelector(".sc-equipment-workspace");
+	assert.ok(equipment);
+	assert.equal(equipment.closest("[hidden]"), null);
 	await act(async () => button("Planning report").click());
+	assert.ok(choice.isConnected);
+	assert.equal(choice.closest("[hidden]"), null);
 	assert.equal(choice.value, native.run.id);
 	await act(async () => button("Generate planning report").click());
 	await until(() => submitted !== undefined);
@@ -815,7 +819,7 @@ test("owned geometric setup saves with the cumulative contract and shows frozen 
 			setValue(next);
 			setRuntimeSession(nextSession);
 		};
-		return React.createElement(EnergyWorkspace, {
+		return React.createElement(CalculationFixture, {
 			draft: value,
 			session: runtimeSession,
 			client,
@@ -1096,7 +1100,7 @@ test("a saved terminal-only circuit reaches the report entry without a cable run
 	};
 	await mount(
 		t,
-		React.createElement(EnergyWorkspace, {
+		React.createElement(CalculationFixture, {
 			draft: beginDraft(project),
 			session: reportSession,
 			client,
@@ -1344,7 +1348,7 @@ test("mixed history opens a real PV preparation result without invoking energy-r
 				throw new Error("opening history must not dispatch a mutation");
 			},
 		};
-		return React.createElement(EnergyWorkspace, {
+		return React.createElement(CalculationFixture, {
 			draft: beginDraft(project),
 			edit: () => true,
 			flush: async () => true,
@@ -1653,7 +1657,7 @@ test("PVGIS method keeps explicit saved choices, recovers its exact request and 
 	function Harness() {
 		const [draft, setDraft] = useState(current);
 		setter = setDraft;
-		return React.createElement(EnergyWorkspace, {
+		return React.createElement(CalculationFixture, {
 			draft,
 			edit(operation) {
 				current = editDraft(current, operation(current.history.current));
@@ -1688,7 +1692,7 @@ test("PVGIS method keeps explicit saved choices, recovers its exact request and 
 			(node) =>
 				node.querySelector("h3")?.textContent === "PVGIS annual AC reference",
 		);
-	await until(() => Boolean(form()));
+	await until(() => form() && !form().querySelector("fieldset").disabled);
 	assert.ok(
 		[...form().querySelectorAll("select,input,textarea")]
 			.filter(

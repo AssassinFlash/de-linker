@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from linker_genie.jev import JevError, from_env
-from linker_genie.route import CONFIDENT
+from linker_genie.routing.contract import CONFIDENT
 
 CASES = json.loads((Path(__file__).resolve().parent / "jev_cases.json").read_text())[
     "cases"

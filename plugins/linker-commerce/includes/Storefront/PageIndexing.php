@@ -400,18 +400,8 @@ final class PageIndexing {
 			return true;
 		}
 		// Historic German facet names still reach the archive when a search engine revisits them.
-		$archive_query = self::has_archive_facets( $keys ) || (bool) array_intersect( array( 'marke', 'stromart', 'leistung' ), $keys );
+		$archive_query = ArchiveHubs::has_archive_facets( $keys ) || (bool) array_intersect( array( 'marke', 'stromart', 'leistung' ), $keys );
 		return $archive_query && function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) && is_main_query() && ! is_404();
-	}
-
-	/**
-	 * Identify native and workbench selections by their public parameter names.
-	 *
-	 * @param array<int,int|string> $keys Request keys.
-	 */
-	public static function has_archive_facets( array $keys ): bool {
-		$facets = array( 'application', 'anwendung', 'brand', 'phase', 'power', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'q', 'orderby' );
-		return array() !== array_intersect( $facets, $keys ) || (bool) preg_grep( '/^(?:filter_|query_type_)/', $keys );
 	}
 
 	/** Preserve empty brand landing pages for people following their old URLs. */

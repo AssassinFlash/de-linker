@@ -21,7 +21,6 @@ from .energy_equipment import assess_energy_equipment
 from .energy_inputs import BatteryParameters, EnergyInputs
 from .energy_metrics import metrics
 from .energy_preparation import prepare_energy
-from .equipment_assessment import selection_products
 from .equipment_candidate_choice import check_equipment_candidate
 from .equipment_inputs import EquipmentSelection
 from .errors import InvalidInput, VersionUnavailable
@@ -30,6 +29,7 @@ from .flow_document import flow_document
 from .frozen_profiles import frozen_profile
 from .frozen_run import bind_energy_assets, frozen_energy_execution
 from .numerical_tolerance import Tolerance
+from .product_revisions import selection_products
 from .product_sources import ProductSources
 from .profile_assets import profile_dependencies
 from .records import Actor, Context, Lease

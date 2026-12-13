@@ -51,7 +51,7 @@ final class NativeTransaction {
 		$this->fence = ConnectionFence::enter();
 		$started     = false;
 		try {
-			$this->own   = ! Capacity::transaction_active();
+			$this->own   = ! ConnectionFence::transaction_active();
 			$this->point = 'linker_native_' . bin2hex( random_bytes( 8 ) );
 			if ( $this->own && ! BudgetTransaction::begin() ) {
 				throw new \RuntimeException( 'native_transaction_start_failed' );
@@ -92,7 +92,7 @@ final class NativeTransaction {
 		}
 		// phpcs:enable
 		$this->fence->assert_current();
-		if ( $this->own && Capacity::transaction_active() ) {
+		if ( $this->own && ConnectionFence::transaction_active() ) {
 			throw new \RuntimeException( 'native_transaction_commit_unconfirmed' );
 		}
 		$this->finished = true;

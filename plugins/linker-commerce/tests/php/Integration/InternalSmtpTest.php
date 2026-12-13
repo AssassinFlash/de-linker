@@ -160,7 +160,7 @@ final class InternalSmtpTest extends IntegrationTestCase {
 	 */
 	private function transaction_mail( mixed ...$arguments ): bool {
 		$email = WC()->mailer()->get_emails()[ \Linker\Commerce\Digest\DigestEmail::class ];
-		$send  = ( new \Linker\Commerce\Mail\Producer() )->woocommerce( static fn () => wp_mail( ...$arguments ), $email );
+		$send  = ( new \Linker\Commerce\Mail\NativeMailHooks() )->woocommerce( static fn () => wp_mail( ...$arguments ), $email );
 		return $send();
 	}
 
@@ -171,7 +171,7 @@ final class InternalSmtpTest extends IntegrationTestCase {
 	 */
 	private function transaction_message( string $subject, string $body ): Message {
 		$email   = WC()->mailer()->get_emails()[ \Linker\Commerce\Digest\DigestEmail::class ];
-		$capture = ( new \Linker\Commerce\Mail\Producer() )->woocommerce(
+		$capture = ( new \Linker\Commerce\Mail\NativeMailHooks() )->woocommerce(
 			static fn () => Message::from_wp_mail(
 				array(
 					'to'      => array( self::TESTER ),

@@ -19,15 +19,17 @@ from linker_genie.facts import Fact, TurnFacts
 from linker_genie.ground import check
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Match, Vocabulary
-from linker_genie.route import (
+from linker_genie.rendering.catalog import NO_MATCH_DE, NO_MATCH_EN
+from linker_genie.rendering.service import DEGRADED, german_is_clean
+from linker_genie.routing.contract import (
     DOCUMENTS_SPARE,
     Call,
     NamedModel,
     Route,
     Subject,
-    plan,
-    with_page,
 )
+from linker_genie.routing.page_context import with_page
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     CardsBlock,
     HandoffBlock,
@@ -37,13 +39,7 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import (
-    DEGRADED,
-    NO_MATCH_DE,
-    NO_MATCH_EN,
-    fallback,
-    german_is_clean,
-)
+from linker_genie.template import fallback
 from linker_genie.tools import MAX_TOOL_CALLS, READ_PAGE
 
 SAJ_GOODWE = "Is the SAJ GW10K-ETA-G20 in stock?"
@@ -1231,7 +1227,7 @@ def test_an_ability_failure_is_not_an_empty_catalog() -> None:
 
 
 def test_the_page_hint_drops_a_model_from_the_searched_list() -> None:
-    from linker_genie.route import _model_hint
+    from linker_genie.routing.model_guidance import model_hint
 
     notes = tuple(
         NamedModel(code=code)
@@ -1246,7 +1242,7 @@ def test_the_page_hint_drops_a_model_from_the_searched_list() -> None:
         calls,
         no_handoff=True,
         named_models=notes,
-        hint="Answer from the documents." + _model_hint(notes),
+        hint="Answer from the documents." + model_hint(notes),
     )
     page = PageContext(type="product", url="https://de-linker.com/p", product_id=1)
     result = with_page(route, page, True, False, Subject((), {}, {}), "the page")
@@ -1438,7 +1434,7 @@ def test_extreme_prompts_search_every_written_code_and_keep_the_winner_card() ->
 
 def test_en_and_de_prompts_carry_the_same_three_obligations() -> None:
     from linker_genie.agent import _user_prompt, instructions
-    from linker_genie.route import NAMED_MODEL_RULE
+    from linker_genie.routing.model_guidance import NAMED_MODEL_RULE
 
     assert NAMED_MODEL_RULE in instructions("en")
     german = instructions("de")

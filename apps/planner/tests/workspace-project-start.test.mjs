@@ -1,3 +1,4 @@
+import { chooseCreation } from "./creation-choice.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { register } from "node:module";
@@ -34,13 +35,21 @@ test("the configurator form creates a comparison with the supplied data in a sin
 test("a rejected CSV mapping remains editable on the same project after reopening the configurator", (t) =>
 	runProjectComparison(t, "correct"));
 
+test("an anonymous CSV recovery chosen from preliminary comparison opens the mapping for correction before retry", (t) =>
+	runProjectComparison(t, "correct", false, true));
+
 test("a customer can explicitly discard the rejected load profile and compare the same project", (t) =>
 	runProjectComparison(t, "discard"));
 
 test("the configurator form carries an unknown grid connection through project creation", (t) =>
 	runProjectComparison(t, undefined, true));
 
-async function runProjectComparison(t, rejectedProfile, unknownPhase = false) {
+async function runProjectComparison(
+	t,
+	rejectedProfile,
+	unknownPhase = false,
+	reopenFromLanding = false,
+) {
 	const rejectFirstMapping = Boolean(rejectedProfile);
 	const fixture = setupDom();
 	const { createRoot } = await import("react-dom/client");
@@ -160,7 +169,7 @@ async function runProjectComparison(t, rejectedProfile, unknownPhase = false) {
 		if (previous) Object.defineProperty(globalThis, "indexedDB", previous);
 		else Reflect.deleteProperty(globalThis, "indexedDB");
 	});
-	const mountProject = (locale = "en") =>
+	const mountProject = (locale = "en", compareOnLoad = false) =>
 		act(async () =>
 			root.render(
 				React.createElement(SessionBoundary, { client }, (value, recheck) =>
@@ -173,6 +182,7 @@ async function runProjectComparison(t, rejectedProfile, unknownPhase = false) {
 						locale,
 						config: { locale, countries: { DE: "Germany" } },
 						directComparison: true,
+						compareOnLoad,
 						created: (project, destination) => {
 							opened.push([project, destination]);
 							return true;
@@ -403,7 +413,18 @@ async function runProjectComparison(t, rejectedProfile, unknownPhase = false) {
 		assert.equal(editedField.value, editedText);
 		await act(async () => root.unmount());
 		root = createRoot(fixture.element);
-		await mountProject();
+		await mountProject("en", reopenFromLanding);
+		if (reopenFromLanding) {
+			await until(() =>
+				document.querySelector('select[name="stored_creation"]'),
+			);
+			assert.ok(!document.body.innerHTML.includes("workshop-meter.csv"));
+			assert.ok(!document.body.innerHTML.includes("Berlin workshop"));
+		}
+		const requests = await new DraftStore().readCreations(session.query_scope);
+		assert.equal(requests[0].projectId, projectId);
+		await chooseCreation();
+		assert.equal(commands.length, 1);
 		await until(() =>
 			findForm()?.querySelector('[name="load_profile_source"]'),
 		);

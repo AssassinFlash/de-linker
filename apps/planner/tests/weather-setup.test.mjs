@@ -4,7 +4,7 @@ import React, { act, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IDBFactory } from "fake-indexeddb";
 import { setupDom, until, enter } from "./dom-fixture.mjs";
-import { EnergyWorkspace } from "../src/components/energy/EnergyWorkspace.tsx";
+import { CalculationFixture } from "./calculation-fixture.tsx";
 import {
 	beginDraft,
 	editDraft,
@@ -150,7 +150,7 @@ test("weather controls retain unfinished negative coordinates across views, requ
 				},
 				"Confirm project save fixture",
 			),
-			React.createElement(EnergyWorkspace, {
+			React.createElement(CalculationFixture, {
 				draft,
 				edit,
 				flush: async () => true,
@@ -182,6 +182,7 @@ test("weather controls retain unfinished negative coordinates across views, requ
 			),
 		),
 	);
+	await until(() => button("Weather source"));
 	await click("Weather source");
 	await until(() => !button("Prepare weather settings").disabled);
 	assert.equal(control("Latitude").value, "");

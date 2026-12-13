@@ -12,6 +12,7 @@ namespace Linker\Commerce\Tests\Integration;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\Capacity;
+use Linker\Commerce\Mail\Producer;
 use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\OptionBudgetLedger;
 use Linker\Commerce\Protection\IntakeStore;
@@ -118,10 +119,10 @@ final class MailCapacityTest extends IntegrationTestCase {
 		$reserved  = Capacity::reserve_critical( $operation, 1, $bytes );
 		self::assertIsArray( $reserved );
 		self::assertSame( $reserved, Capacity::reserve_critical( $operation, 1, $bytes ) );
-		$id = Capacity::within( $reserved, static fn (): int => ( new JobStore() )->create( $message ) );
+		$id = Producer::within( $reserved, static fn (): int => ( new JobStore() )->create( $message ) );
 		self::assertGreaterThan( 0, $id );
 		self::assertFalse( Capacity::cancel_before_side_effect( $reserved ) );
-		self::assertSame( 0, Capacity::within( $reserved, static fn (): int => ( new JobStore() )->create( $message ) ) );
+		self::assertSame( 0, Producer::within( $reserved, static fn (): int => ( new JobStore() )->create( $message ) ) );
 		self::assertSame( 0, Capacity::reserve_critical( $operation, 1, $bytes )['remaining'] );
 		$unused = Capacity::reserve_critical( 'known-optional-skip-' . self::tag(), 1, $bytes );
 		self::assertIsArray( $unused );
@@ -149,7 +150,7 @@ final class MailCapacityTest extends IntegrationTestCase {
 		$before = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name=%s", IntakeStore::OPTION ) );
 		wc_transaction_query( 'start' );
 		try {
-			self::assertTrue( Capacity::transaction_active() );
+			self::assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active() );
 			self::assertTrue( wp_mail( self::TESTER, 'Synthetic joined transaction', 'Must not leave an uncommitted transaction.' ) );
 			$id = self::newest_mail_job();
 			self::assertGreaterThan( 0, $id );
@@ -327,7 +328,7 @@ final class MailCapacityTest extends IntegrationTestCase {
 				remove_filter( 'query', $filter );
 			}
 			self::assertSame( 0, $id );
-			self::assertTrue( Capacity::transaction_active(), 'Only the outer owner may decide this transaction.' );
+			self::assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active(), 'Only the outer owner may decide this transaction.' );
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Independent native transaction visibility is the regression under test.
 			self::assertSame( '1', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name=%s", $name ) ) );
 			self::assertSame( '0', (string) $other->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name=%s", $name ) ) );

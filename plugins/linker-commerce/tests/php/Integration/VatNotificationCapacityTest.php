@@ -8,7 +8,6 @@
 declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Integration;
 
-use Linker\Commerce\Mail\Capacity;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\Throttle;
@@ -49,7 +48,7 @@ final class VatNotificationCapacityTest extends IntegrationTestCase {
 				return $pre;
 			}
 			++$http;
-			self::assertFalse( Capacity::transaction_active(), 'VIES is outside native storage transactions.' );
+			self::assertFalse( \Linker\Commerce\Mail\ConnectionFence::transaction_active(), 'VIES is outside native storage transactions.' );
 			return array(
 				'response' => array( 'code' => 200 ),
 				'body'     => '{"valid":true}',
@@ -387,7 +386,7 @@ final class VatNotificationCapacityTest extends IntegrationTestCase {
 				''
 			);
 			self::assertInstanceOf( \WP_Error::class, $result );
-			self::assertTrue( Capacity::transaction_active() );
+			self::assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active() );
 			self::assertSame( 'pending', get_user_meta( $id, 'synthetic_568_outer', true ) );
 			self::assertSame( '', get_user_meta( $id, VatNotice::SOURCE, true ) );
 		} finally {

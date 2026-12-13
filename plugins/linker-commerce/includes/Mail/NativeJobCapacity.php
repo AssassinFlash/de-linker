@@ -145,7 +145,7 @@ final class NativeJobCapacity implements JobCapacity {
 
 	/** Read actual native transaction state without committing the caller. */
 	public function transaction_active(): bool {
-		return Capacity::transaction_active();
+		return ConnectionFence::transaction_active();
 	}
 
 	/** Keep the first native metadata read on its original caller connection.

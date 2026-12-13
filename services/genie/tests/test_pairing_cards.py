@@ -16,8 +16,9 @@ import pytest
 
 from linker_genie.cycle import run
 from linker_genie.facts import TurnFacts, collect, merge
+from linker_genie.fixed_answers import LOGIN_REQUIRED
 from linker_genie.lexicon import Vocabulary
-from linker_genie.route import SEARCH_LIMIT, Route
+from linker_genie.routing.contract import SEARCH_LIMIT, Route
 from linker_genie.schema import (
     AskBlock,
     CardsBlock,
@@ -28,7 +29,6 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import LOGIN_REQUIRED
 
 _MANIFEST = json.loads(
     (Path(__file__).parent / "fixtures" / "339" / "manifest.json").read_text(
@@ -1316,8 +1316,8 @@ def test_simple_released_pairing_is_grounded_before_documents_and_numbers_are_fi
     lang: Locale,
     condition: str,
 ) -> None:
+    from linker_genie.rendering.prepared import prepared_answer
     from linker_genie.schema import DocumentBlock
-    from linker_genie.template import prepared_answer
 
     payload = _payload()
     payload["qualified"][0]["pairings"][0].update(
@@ -1360,8 +1360,8 @@ def test_simple_released_pairing_is_grounded_before_documents_and_numbers_are_fi
 def test_searching_a_retired_pair_partner_keeps_the_available_battery_grounded(
     lang: Locale,
 ) -> None:
-    from linker_genie.route import NamedModel
-    from linker_genie.template import prepared_answer
+    from linker_genie.rendering.prepared import prepared_answer
+    from linker_genie.routing.contract import NamedModel
 
     battery, inverter = "GW9.0-BAT-D-G20", "HD-P3-15K"
     route = Route(
@@ -1399,7 +1399,7 @@ def test_numeric_grading_requires_this_turns_exact_condition_cards_and_document(
     from baseline.grade import Turn, check
 
     from linker_genie.hydrate import hydrate
-    from linker_genie.template import prepared_answer
+    from linker_genie.rendering.prepared import prepared_answer
 
     payload = _payload()
     condition = "The documented range is 179.2 to 230.4 V (p. 2)."

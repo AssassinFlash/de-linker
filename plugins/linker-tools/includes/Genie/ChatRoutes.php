@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
-use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Contact\SessionEndpoint;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Protection\Identity;
@@ -88,14 +87,14 @@ final class ChatRoutes {
 	 */
 	public function session( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		if ( ! class_exists( SessionEndpoint::class ) || ! SessionEndpoint::same_origin( $request ) ) {
-			return self::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		if ( '' === $this->service || strlen( $request->get_body() ) > 32768 ) {
-			return self::error( 503 );
+			return ServiceEndpoint::error( 503 );
 		}
 		$address = hash_hmac( 'sha256', FormGuard::address(), wp_salt( 'auth' ) );
 		if ( ! ( new RateLimit( 'chat_session', 60, 60 ) )->take( $address ) ) {
-			return self::error( 429 );
+			return ServiceEndpoint::error( 429 );
 		}
 		$identity = Identity::current();
 		if ( $identity instanceof WP_Error ) {
@@ -103,26 +102,26 @@ final class ChatRoutes {
 		}
 		$id = $request->get_param( 'conversation_id' ) ?? 0;
 		if ( ! is_int( $id ) || $id < 0 ) {
-			return self::error( 400 );
+			return ServiceEndpoint::error( 400 );
 		}
 		if ( $id > 0 && ! $this->conversations->activate( $id ) ) {
-			return self::error( 404 );
+			return ServiceEndpoint::error( 404 );
 		}
 		$id  = $id > 0 ? $id : $this->conversations->current_id();
 		$uid = get_current_user_id();
 		if ( ! self::owned( $id, $uid ) || ! $this->conversations->may_use( $id ) ) {
-			return self::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		$locale = 'de' === $request->get_param( 'locale' ) ? 'de' : 'en';
 		$now    = time();
 		$token  = $this->signer->issue( $id, $uid, PublicationGuard::sees_prices(), $locale, '' !== $identity->account ? $identity->account : $identity->browser, $now );
 		$claims = $this->signer->verify( $token, $now );
 		if ( null === $claims ) {
-			return self::error( 503 );
+			return ServiceEndpoint::error( 503 );
 		}
 		$page = $this->pages->sanitize( $request->get_param( 'page' ) );
 		if ( isset( $page['url'] ) ) {
-			$page['url'] = self::page_url( $page['url'] );
+			$page['url'] = ServiceEndpoint::page_url( $page['url'] );
 		}
 		$draft = $this->pages->draft_lines();
 		if ( 'draft' === $page['type'] ) {
@@ -147,14 +146,14 @@ final class ChatRoutes {
 			try {
 				$revision = Publication::catalog()['source_revision'];
 			} catch ( \RuntimeException $error ) {
-				return PublicationGuard::refused( 503 );
+				return PublicationDependencies::refused( 503 );
 			}
 		}
 		if ( ! ChatContext::put( $claims, $token, $context ) ) {
 			if ( function_exists( 'wc_get_logger' ) ) {
 				wc_get_logger()->warning( 'Genie could not persist the session context.', array( 'source' => 'linker-genie' ) );
 			}
-			return self::error( 503 );
+			return ServiceEndpoint::error( 503 );
 		}
 		return SessionEndpoint::private_response(
 			array(
@@ -198,13 +197,13 @@ final class ChatRoutes {
 	 * @param string          $brand Exact bare brand on the current authenticated stream.
 	 */
 	private function service_call( WP_REST_Request $request, bool $commit, string $brand = '' ): WP_REST_Response|WP_Error {
-		if ( '' === $this->service || ! hash_equals( $this->service, (string) $request->get_header( Proxy::TOKEN_HEADER ) ) ) {
-			return self::error( 403 );
+		if ( '' === $this->service || ! hash_equals( $this->service, (string) $request->get_header( ServiceEndpoint::TOKEN_HEADER ) ) ) {
+			return ServiceEndpoint::error( 403 );
 		}
 		$token  = (string) $request->get_header( ChatCapability::HEADER );
 		$claims = $this->signer->verify( $token, time() );
 		if ( null === $claims ) {
-			return self::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		$id      = $claims['conv_id'];
 		$uid     = $claims['uid'];
@@ -216,16 +215,16 @@ final class ChatRoutes {
 					array( 'source' => 'linker-genie' )
 				);
 			}
-			return self::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		if ( ! self::owned( $id, $uid ) ) {
-			return self::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		$previous = get_current_user_id();
 		try {
 			wp_set_current_user( $uid );
 			if ( get_current_user_id() !== $uid || PublicationGuard::sees_prices() !== $claims['sees_prices'] ) {
-				return self::error( 403 );
+				return ServiceEndpoint::error( 403 );
 			}
 			if ( $commit ) {
 				// The release check binds the whole public source, independent of worker readiness.
@@ -238,7 +237,7 @@ final class ChatRoutes {
 			$context['readings']     = $this->thread->readings( $id );
 			return SessionEndpoint::private_response( $context );
 		} catch ( \RuntimeException $error ) {
-			return PublicationGuard::refused( 503 );
+			return PublicationDependencies::refused( 503 );
 		} finally {
 			wp_set_current_user( $previous );
 		}
@@ -253,22 +252,22 @@ final class ChatRoutes {
 	 */
 	private function store( WP_REST_Request $request, int $id, string $revision ): WP_REST_Response|WP_Error {
 		if ( '' === $revision || $revision !== $request->get_param( 'source_revision' ) ) {
-			return PublicationGuard::refused();
+			return PublicationDependencies::refused();
 		}
 		$user      = $request->get_param( 'user' );
 		$assistant = $request->get_param( 'assistant' );
 		$readings  = $request->get_param( 'readings' ) ?? array();
 		$turn      = $request->get_param( 'turn_id' ) ?? 0;
 		if ( ! is_array( $user ) || ! is_array( $assistant ) || ! is_int( $turn ) || ! is_array( $readings ) || ! array_is_list( $readings ) || count( $readings ) > Thread::READINGS_LIMIT || strlen( $request->get_body() ) > 2 * MB_IN_BYTES ) {
-			return self::error( 400 );
+			return ServiceEndpoint::error( 400 );
 		}
 		foreach ( $readings as $reading ) {
 			if ( ! is_array( $reading ) || ! is_string( $reading['id'] ?? null ) || isset( $reading['data'] ) || isset( $reading['base64'] ) || isset( $reading['url'] ) ) {
-				return self::error( 400 );
+				return ServiceEndpoint::error( 400 );
 			}
 		}
 		if ( ! $this->thread->append( $id, $user, $assistant, $revision, $readings, $turn ) ) {
-			return self::error( 409 );
+			return ServiceEndpoint::error( 409 );
 		}
 		$first = $this->thread->read( $id )['messages'][0]['content'] ?? '';
 		$this->conversations->title_from_first_message( $id, mb_substr( sanitize_text_field( $first ), 0, 80 ) );
@@ -290,12 +289,12 @@ final class ChatRoutes {
 		$tool    = $request->get_param( 'tool_call_id' );
 		$product = $request->get_param( 'product_id' ) ?? 0;
 		if ( ! SessionEndpoint::same_origin( $request ) || ! is_int( $id ) || $id < 1 || ! is_string( $tool ) || '' === $tool || ! is_int( $product ) || $product < 0 || ! $this->conversations->may_use( $id ) ) {
-			return self::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		try {
 			$manifest = Publication::catalog();
 		} catch ( \RuntimeException $error ) {
-			return PublicationGuard::refused( 503 );
+			return PublicationDependencies::refused( 503 );
 		}
 		$items = $this->thread->draft_items( $id, $tool, $product, $manifest['source_revision'] );
 		if ( array() === $items ) {
@@ -324,19 +323,19 @@ final class ChatRoutes {
 		$token  = (string) $request->get_header( ChatCapability::HEADER );
 		$claims = $this->signer->verify( $token, time(), true );
 		if ( null === $claims || get_current_user_id() !== $claims['uid'] || ! SessionEndpoint::same_origin( $request ) ) {
-			return self::error( 403 );
+			return ServiceEndpoint::error( 403 );
 		}
 		if ( strlen( $request->get_body() ) > 20 * MB_IN_BYTES ) {
-			return self::error( 413 );
+			return ServiceEndpoint::error( 413 );
 		}
-		$base   = rtrim( (string) get_option( Proxy::OPTION, '' ), '/' );
+		$base   = rtrim( (string) get_option( ServiceEndpoint::OPTION, '' ), '/' );
 		$origin = untrailingslashit( (string) get_option( 'home' ) );
 		if ( '' === $this->service || ! ChatStream::target( $base ) || ! function_exists( 'curl_init' ) ) {
-			return self::error( 503 );
+			return ServiceEndpoint::error( 503 );
 		}
 		if ( 'genie:probe' === $claims['scope'] ) {
 			if ( $request->get_header( 'origin' ) !== $origin ) {
-				return self::error( 403 );
+				return ServiceEndpoint::error( 403 );
 			}
 			$input = array(
 				'id'       => 'probe',
@@ -362,24 +361,24 @@ final class ChatRoutes {
 					'user_context' => '',
 				);
 			} catch ( \RuntimeException $error ) {
-				return PublicationGuard::refused( 503 );
+				return PublicationDependencies::refused( 503 );
 			}
 		} else {
 			$identity = Identity::current();
 			if ( ! $identity instanceof Identity || ! hash_equals( $claims['subject'], '' !== $identity->account ? $identity->account : $identity->browser ) || ! $this->conversations->may_use( $claims['conv_id'] ) ) {
-				return self::error( 403 );
+				return ServiceEndpoint::error( 403 );
 			}
 			$address = hash_hmac( 'sha256', FormGuard::address(), wp_salt( 'auth' ) );
 			if ( ! ( new RateLimit( 'chat_ip', 20, 60 ) )->take( $address ) || ! ( new RateLimit( 'chat_subject', 20, 60 ) )->take( $claims['subject'] ) ) {
-				return self::error( 429 );
+				return ServiceEndpoint::error( 429 );
 			}
 			$input = json_decode( $request->get_body(), true, 64 );
 			if ( ! is_array( $input ) ) {
-				return self::error( 400 );
+				return ServiceEndpoint::error( 400 );
 			}
 			$internal = new WP_REST_Request( 'POST' );
 			$internal->set_header( ChatCapability::HEADER, $token );
-			$internal->set_header( Proxy::TOKEN_HEADER, $this->service );
+			$internal->set_header( ServiceEndpoint::TOKEN_HEADER, $this->service );
 			$read = $this->service_call( $internal, false, ChatCatalog::brand( $input['messages'] ?? null ) );
 			if ( $read instanceof WP_Error ) {
 				return $read;
@@ -393,11 +392,11 @@ final class ChatRoutes {
 		}
 		$body = ChatStream::payload( $input, $context, $claims['locale'] );
 		if ( null === $body ) {
-			return self::error( 400 );
+			return ServiceEndpoint::error( 400 );
 		}
 		$wire = wp_json_encode( $body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 		if ( ! is_string( $wire ) ) {
-			return self::error( 400 );
+			return ServiceEndpoint::error( 400 );
 		}
 		$reply = new WP_REST_Response( new ChatStream( $base, $origin, $this->service, $token, $wire, ChatStream::opening( $body, $claims['conv_id'], $origin ) ) );
 		$reply->header( 'Content-Type', 'text/event-stream; charset=utf-8' );
@@ -449,26 +448,5 @@ final class ChatRoutes {
 	private static function owned( int $id, int $uid ): bool {
 		$post = $id > 0 ? get_post( $id ) : null;
 		return $post instanceof \WP_Post && Conversations::POST_TYPE === $post->post_type && 'private' === $post->post_status && $uid === (int) $post->post_author;
-	}
-
-	/**
-	 * Keep only the canonical site path. Discard credentials, queries and fragments.
-	 *
-	 * @param mixed $url Customer page.
-	 */
-	public static function page_url( mixed $url ): string {
-		if ( ! is_string( $url ) || strlen( $url ) > 2048 || preg_match( '/[\x00-\x20\\\\]/', $url ) || ! SelectionContext::same_origin( $url ) ) {
-			return '';
-		}
-		return esc_url_raw( (string) preg_replace( '/[?#].*$/', '', $url ) );
-	}
-
-	/**
-	 * Keep refusal codes independent of the identifier supplied.
-	 *
-	 * @param int $status HTTP status.
-	 */
-	public static function error( int $status ): WP_Error {
-		return new WP_Error( 'linker_genie_chat_' . $status, 'Genie request unavailable.', array( 'status' => $status ) );
 	}
 }

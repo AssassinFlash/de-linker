@@ -1,63 +1,52 @@
+import { useSavedProjects } from "./useSavedProjects.ts";
+import { SavedProjects } from "./SavedProjects.tsx";
 import { isPublicIntakeLocation } from "../data/publicIntake.ts";
 import {
 	lazy,
 	Suspense,
 	useCallback,
 	useEffect,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
-import {
-	useInfiniteQuery,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Configuration } from "../data/config.ts";
 import type { PlannerClient } from "../data/PlannerClient.ts";
 import type { CreationDestination, DraftStore } from "../data/DraftStore.ts";
-import type { JsonObject, Project, Session } from "../data/protocol.ts";
+import type { Project, Session } from "../data/protocol.ts";
 import { ApiError } from "../data/protocol.ts";
 import { readProject } from "../data/readProtocol.ts";
-import {
-	MAX_PROJECT_TITLE_LENGTH,
-	projectTitleSearch,
-	readProjectPage,
-} from "../data/projectIndex.ts";
 import { useSiteIntegration } from "../data/useSiteIntegration.ts";
 import {
 	guidedInquiryRetry,
 	pendingInquiryRevision,
 } from "../data/inquiryRecovery.ts";
-import { clearCreationsForTitle } from "../data/recoveryIntents.ts";
 import { recoveryScopes } from "../data/recoveryScopes.ts";
-import { __, sprintf } from "../i18n.ts";
-import { Icon } from "./Icon.tsx";
+import { __ } from "../i18n.ts";
 import { projectEquipmentScope } from "../domain/currentCalculation.ts";
 import { needsPreliminaryComparison } from "./configurator/HomepageDemand.tsx";
 import { NewProject } from "./NewProject.tsx";
-const ProjectBriefStart = lazy(() => import("./ProjectBriefStart.tsx"));
-const SavedSolutionStart = lazy(() => import("./SavedSolutionStart.tsx"));
 import { projectBriefId } from "../domain/projectBrief.ts";
 import { savedSolutionId } from "../domain/savedSolution.ts";
-const ProjectWorkbench = lazy(
-	() => import("./configurator/ProjectWorkbench.tsx"),
-);
-const PreliminaryProject = lazy(
-	() => import("./configurator/PreliminaryProject.tsx"),
-);
 import {
 	InquiryStages,
 	ProjectHeading,
 } from "./configurator/ProjectHeading.tsx";
 import { Notice } from "./Notice.tsx";
 import { ENTRY_QUERY_KEYS, readEntryHints } from "../domain/entryHints.ts";
-import { readObject, wire } from "../data/readProtocol.ts";
 import {
 	PLANNER_NAVIGATION,
 	publicProjectView,
 	replacePlannerLocation,
 } from "../data/plannerLocation.ts";
+const ProjectBriefStart = lazy(() => import("./ProjectBriefStart.tsx"));
+const SavedSolutionStart = lazy(() => import("./SavedSolutionStart.tsx"));
+const ProjectWorkbench = lazy(
+	() => import("./configurator/ProjectWorkbench.tsx"),
+);
+const PreliminaryProject = lazy(
+	() => import("./configurator/PreliminaryProject.tsx"),
+);
 
 function currentProject(): string | null {
 	const value = new URL(location.href).searchParams.get("project");
@@ -85,25 +74,6 @@ function preliminaryRoute(route: string): boolean {
 function currentGuidedRetryRevision(): number | null {
 	return guidedInquiryRetry(new URL(location.href))?.revision ?? null;
 }
-/** A delete binds one key to one revision, so a changed revision is a new
- * command and never reuses the key of the attempt that lost the race. */
-function deleteCommand(
-	projectId: string,
-	revision: number,
-	maxDepth: number,
-	maxBytes: number,
-): string {
-	return wire(
-		{
-			schema_version: 1,
-			project_id: projectId,
-			expected_revision: revision,
-			key: crypto.randomUUID(),
-		},
-		maxDepth,
-		maxBytes,
-	);
-}
 export function Workspace({
 	client,
 	store,
@@ -123,13 +93,6 @@ export function Workspace({
 	const [selected, setSelected] = useState<string | null>(currentProject);
 	const projectIndex =
 		new URL(location.href).searchParams.get("projects") === "1";
-	const [titleQuery, setTitleQuery] = useState(() =>
-		projectIndex
-			? projectTitleSearch(
-					new URL(location.href).searchParams.get("project_search"),
-				)
-			: "",
-	);
 	const [opening, setOpening] = useState(false);
 	const [newProjectOpen, setNewProjectOpen] = useState(false);
 	const [route, setRoute] = useState(() => entryRoute(new URL(location.href)));
@@ -308,35 +271,18 @@ export function Workspace({
 		(route === "sc-preliminary-options" ||
 			(bareComparison &&
 				isPublicIntakeLocation(new URL(location.href), entryHints)));
-	const pageSize = session
-		? Math.min(30, session.runtime.limits.max_page_size)
-		: 0; // UI page policy, not total project capacity.
-	const indexKey = [scope, "projects", session?.claim_pending, titleQuery];
-	const index = useInfiniteQuery({
-		queryKey: indexKey,
-		staleTime: projectIndex ? 0 : Infinity,
-		initialPageParam: null as JsonObject | null,
-		queryFn: async ({ pageParam, signal }) =>
-			readProjectPage(
-				await client.query(
-					"projects/list",
-					{
-						schema_version: 1,
-						page_size: pageSize,
-						after: pageParam,
-						...(titleQuery && { title_query: titleQuery }),
-					},
-					scope,
-					signal,
-				),
-				pageSize,
-			),
-		getNextPageParam: (page) => page.next ?? undefined,
-		enabled:
-			session !== null &&
-			selected === null &&
-			(projectIndex || session.kind === "user" || !firstVisitComparison),
+	const list = useSavedProjects({
+		session,
+		client,
+		store,
+		recheck,
+		selected,
+		projectIndex,
+		firstVisitComparison,
+		recoveryScopes:
+			recovery.isSuccess && !recovery.isFetching ? recovery.data : undefined,
 	});
+	const { index, projects } = list;
 	const inquiryRevision =
 		guidedRetryRevision ??
 		(selected &&
@@ -397,16 +343,6 @@ export function Workspace({
 		if (startPreliminary) select(selected, "sc-preliminary-options");
 	}, [startPreliminary, selected, select]);
 	useSiteIntegration(selected);
-	const projects = useMemo(() => {
-		const seen = new Set<string>();
-		return (index.data?.pages.flatMap((page) => page.items) ?? []).filter(
-			(item) => {
-				if (seen.has(item.id)) return false;
-				seen.add(item.id);
-				return true;
-			},
-		);
-	}, [index.data]);
 	const creatingProject = useRef<string | null>(null);
 	const [creationPending, setCreationPending] = useState(false);
 	function beginCreation(entryKey: string) {
@@ -453,130 +389,6 @@ export function Workspace({
 			);
 		return true;
 	}
-	const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
-	const [deleteBusy, setDeleteBusy] = useState(false);
-	const [deleteRetry, setDeleteRetry] = useState<{
-		id: string;
-		body: string;
-	} | null>(null);
-	const [deleteFailure, setDeleteFailure] = useState<{
-		id: string;
-		kind: "handoff" | "changed" | "failed";
-	} | null>(null);
-	const remove = useCallback(
-		async (item: { id: string; title: string; revision: number }) => {
-			if (!session || deleteBusy || !client.isCurrentScope(scope)) return;
-			// A command key is bound to one canonical command. Repeated transport
-			// failures repeat the captured bytes so the engine can replay its
-			// receipt; a conflict starts a new command for the current revision.
-			const body =
-				deleteRetry?.id === item.id
-					? deleteRetry.body
-					: deleteCommand(
-							item.id,
-							item.revision,
-							session.runtime.limits.max_json_depth,
-							session.runtime.limits.max_body_bytes,
-						);
-			setDeleteRetry({ id: item.id, body });
-			setDeleteBusy(true);
-			try {
-				const reply = readObject(
-					await client.send("projects/delete", body, scope),
-				);
-				if (
-					reply.project_id !== item.id ||
-					reply.deleted !== true ||
-					typeof reply.revision !== "number"
-				)
-					throw new ApiError(502, "invalid_reply");
-				setConfirmingDelete(null);
-				setDeleteRetry(null);
-				setDeleteFailure(null);
-				cache.removeQueries({
-					queryKey: [scope, "project", item.id],
-				});
-				void clearCreationsForTitle(
-					store,
-					recovery.data ?? [scope],
-					item.title,
-					projects
-						.filter((candidate) => candidate.id !== item.id)
-						.map((candidate) => candidate.title),
-				).catch(() => undefined);
-				void cache.invalidateQueries({
-					queryKey: [scope, "projects"],
-				});
-			} catch (error) {
-				if (!(error instanceof ApiError)) {
-					setDeleteFailure({ id: item.id, kind: "failed" });
-					return;
-				}
-				if (
-					error.status === 401 ||
-					error.status === 403 ||
-					error.code === "session_changed"
-				) {
-					recheck();
-					return;
-				}
-				if (error.status === 404 && error.code === "not_found") {
-					// Another session already removed it; the list is the truth.
-					setConfirmingDelete(null);
-					setDeleteRetry(null);
-					setDeleteFailure(null);
-					void cache.invalidateQueries({
-						queryKey: [scope, "projects"],
-					});
-					return;
-				}
-				if (error.status === 409) {
-					setDeleteRetry(null);
-					if (error.code === "inquiry_linked") {
-						setDeleteFailure({ id: item.id, kind: "handoff" });
-						return;
-					}
-					try {
-						const current = readProject(
-							await client.query(
-								"projects/read",
-								{
-									schema_version: 1,
-									project_id: item.id,
-									revision: null,
-								},
-								scope,
-							),
-						);
-						setDeleteFailure({
-							id: item.id,
-							kind: current.revision === item.revision ? "failed" : "changed",
-						});
-					} catch {
-						setDeleteFailure({ id: item.id, kind: "failed" });
-					}
-					void cache.invalidateQueries({
-						queryKey: [scope, "projects"],
-					});
-					return;
-				}
-				setDeleteFailure({ id: item.id, kind: "failed" });
-			} finally {
-				setDeleteBusy(false);
-			}
-		},
-		[
-			cache,
-			client,
-			deleteBusy,
-			deleteRetry,
-			projects,
-			recheck,
-			recovery.data,
-			session,
-			store,
-		],
-	);
 	if (
 		selected &&
 		session &&
@@ -854,6 +666,7 @@ export function Workspace({
 					) : (
 						<NewProject
 							key={creatingProject.current ?? entryKey}
+							retiredProjects={list.retiredProjects}
 							compareOnLoad={firstVisitComparison}
 							ensureSession={ensureSession}
 							directComparison={
@@ -906,222 +719,14 @@ export function Workspace({
 						</button>
 					</Notice>
 				)}
-				<section
-					className="sc-card sc-saved-projects"
+				<SavedProjects
+					list={list}
+					locale={config.locale}
+					projectIndex={projectIndex}
 					hidden={firstVisitComparison || Boolean(entryHints?.roof)}
-					aria-labelledby="sc-projects-heading"
-				>
-					<div className="sc-section-head">
-						<h2 id="sc-projects-heading">
-							{__("Saved projects", "linker-tools")}
-						</h2>
-						<button
-							className="sc-button"
-							aria-label={__("Refresh projects", "linker-tools")}
-							disabled={index.isFetching}
-							onClick={() => {
-								void index.refetch();
-							}}
-						>
-							<Icon name="refresh" />
-						</button>
-					</div>
-					{projectIndex && (
-						<form
-							className="sc-actions sc-project-search"
-							role="search"
-							onSubmit={(event) => {
-								event.preventDefault();
-								const name = new FormData(event.currentTarget).get(
-									"project_search",
-								);
-								const query = projectTitleSearch(
-									typeof name === "string" ? name : null,
-								);
-								const url = new URL(location.href);
-								if (query) url.searchParams.set("project_search", query);
-								else url.searchParams.delete("project_search");
-								replacePlannerLocation(url);
-								setTitleQuery(query);
-							}}
-						>
-							<label className="sc-field">
-								{__("Project name", "linker-tools")}
-								<input
-									name="project_search"
-									type="search"
-									maxLength={MAX_PROJECT_TITLE_LENGTH}
-									defaultValue={titleQuery}
-								/>
-							</label>
-							<button className="sc-button" type="submit">
-								{__("Search projects", "linker-tools")}
-							</button>
-						</form>
-					)}
-					{index.isPending && (
-						<p role="status">{__("Loading projects…", "linker-tools")}</p>
-					)}
-					{index.isError && (
-						<Notice error>
-							<p>{__("Saved projects could not be loaded.", "linker-tools")}</p>
-							<button className="sc-button" onClick={recheck}>
-								{__("Try again", "linker-tools")}
-							</button>
-						</Notice>
-					)}
-					{!index.isPending && !index.isError && !projects.length && (
-						<p className="sc-muted" role="status">
-							{titleQuery
-								? __("No matching projects.", "linker-tools")
-								: __("No saved projects yet.", "linker-tools")}
-						</p>
-					)}
-					<div role="list">
-						{projects.map((item) => (
-							<div role="listitem" key={item.id}>
-								<div className="sc-section-head">
-									<div>
-										<h3 id={`sc-project-${item.id}`}>{item.title}</h3>
-										<p className="sc-muted">
-											{__("Last updated", "linker-tools")}{" "}
-											<time
-												dateTime={new Date(
-													item.updated_at * 1000,
-												).toISOString()}
-											>
-												{new Intl.DateTimeFormat(config.locale, {
-													dateStyle: "medium",
-												}).format(new Date(item.updated_at * 1000))}
-											</time>
-										</p>
-									</div>
-									<div className="sc-actions">
-										{projectIndex && (
-											<a
-												className="sc-button sc-primary"
-												href={`?project=${item.id}&guided=inquiry#sc-system`}
-											>
-												{__("Compare options", "linker-tools")}
-											</a>
-										)}
-										<button
-											className="sc-button"
-											type="button"
-											onClick={() => select(item.id)}
-										>
-											{__("Open project", "linker-tools")}
-										</button>
-										<button
-											className="sc-button"
-											type="button"
-											aria-label={sprintf(
-												__("Delete project %s", "linker-tools"),
-												item.title,
-											)}
-											disabled={deleteBusy || index.isRefetching}
-											onClick={() => {
-												if (
-													cache.isFetching({
-														queryKey: indexKey,
-														exact: true,
-													})
-												)
-													return;
-												setConfirmingDelete(item.id);
-												setDeleteRetry(null);
-												setDeleteFailure(null);
-											}}
-										>
-											<Icon name="trash" />
-										</button>
-									</div>
-								</div>
-								{confirmingDelete === item.id && (
-									<div
-										className="sc-card"
-										role="group"
-										aria-label={__("Delete this project", "linker-tools")}
-									>
-										<p>
-											{sprintf(
-												__(
-													'Delete the project "%s" at revision %d?',
-													"linker-tools",
-												),
-												item.title,
-												item.revision,
-											)}
-										</p>
-										<p>
-											{__(
-												"All of its revisions, runs and stored inputs are removed from the workspace. A project handed to the Linker team as an inquiry cannot be deleted.",
-												"linker-tools",
-											)}
-										</p>
-										<div className="sc-actions">
-											<button
-												className="sc-button sc-button-danger"
-												disabled={deleteBusy}
-												onClick={() => {
-													void remove(item);
-												}}
-											>
-												{deleteBusy
-													? __("Deleting…", "linker-tools")
-													: deleteFailure?.id === item.id
-														? __("Try deleting again", "linker-tools")
-														: __("Delete project", "linker-tools")}
-											</button>
-											<button
-												className="sc-button"
-												disabled={deleteBusy}
-												onClick={() => {
-													setConfirmingDelete(null);
-													setDeleteRetry(null);
-													setDeleteFailure(null);
-												}}
-											>
-												{__("Cancel", "linker-tools")}
-											</button>
-										</div>
-										{deleteFailure?.id === item.id && (
-											<Notice error>
-												<p>
-													{deleteFailure.kind === "handoff"
-														? __(
-																"This project was handed to the Linker team as an inquiry and cannot be deleted.",
-																"linker-tools",
-															)
-														: deleteFailure.kind === "changed"
-															? __(
-																	"This project changed before it could be deleted. The list now shows the current revision; deleting uses that revision the next time.",
-																	"linker-tools",
-																)
-															: __(
-																	"The project could not be deleted. Nothing was removed; you can try again.",
-																	"linker-tools",
-																)}
-												</p>
-											</Notice>
-										)}
-									</div>
-								)}
-							</div>
-						))}
-					</div>
-					{index.hasNextPage && (
-						<button
-							className="sc-button"
-							disabled={index.isFetchingNextPage}
-							onClick={() => {
-								void index.fetchNextPage();
-							}}
-						>
-							{__("More projects", "linker-tools")}
-						</button>
-					)}
-				</section>
+					select={select}
+					recheck={recheck}
+				/>
 				<footer hidden={firstVisitComparison}>
 					<p className="sc-muted">
 						{session?.kind === "guest"

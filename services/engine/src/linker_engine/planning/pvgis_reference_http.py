@@ -15,13 +15,13 @@ from .pvgis_reference_download import ReferenceCapture
 from .pvgis_request import PvgisRequest
 from .pvgis_response import PvgisCapture
 from .weather_fetch_errors import (
+    WeatherDeadlineExceeded,
     WeatherProviderRejected,
     WeatherProviderUnavailable,
     WeatherResponseInvalid,
     WeatherResponseTooLarge,
 )
 from .weather_fetch_plan import WeatherFetchLimits
-from .weather_journal import WeatherDeadlineExceeded
 
 # Same bounded streaming allocation policy as the existing official transfer.
 BUFFER_BYTES = 64 * 1024

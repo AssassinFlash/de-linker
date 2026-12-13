@@ -11,13 +11,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from linker_engine.app import create_app as legacy_app
 from linker_engine.planning.errors import VersionUnavailable
 from linker_engine.planning.guest_claims import GuestClaims
 from linker_engine.planning.http_host import EngineApplications, configured_private_app
 from linker_engine.planning.records import Actor
 from linker_engine.planning.runtime_config import RuntimeConfig
 from linker_engine.planning.workspace import Workspace
+from linker_engine.site_http import create_app as legacy_app
 
 from .conftest import json_object
 

@@ -269,7 +269,7 @@ def reference_dependencies(
         blobs, asset.content_sha256, asset.metadata, include_modules=False
     )
     if _object(bundle["manifest"]).get("kind") == MODEL_V3:
-        from .geometric_pv_job import electrical_project_inputs
+        from .authored_inputs import electrical_project_inputs
 
         if _object(bundle["inputs"]).get(
             "electrical_inputs"

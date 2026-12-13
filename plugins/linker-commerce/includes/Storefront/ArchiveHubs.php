@@ -18,6 +18,16 @@ use Linker\Commerce\Presentation\PageUrls;
  * @phpstan-type Pair array{pair_id:string,taxonomy:string,slug_en:string,slug_de:string,en:Hub,de:Hub}
  */
 final class ArchiveHubs {
+
+	/**
+	 * Identify native and workbench selections by their public parameter names.
+	 *
+	 * @param array<int,int|string> $keys Request keys.
+	 */
+	public static function has_archive_facets( array $keys ): bool {
+		$facets = array( 'application', 'anwendung', 'brand', 'phase', 'power', 'kw_min', 'kw_max', 'kwh_min', 'kwh_max', 'sort', 'q', 'orderby' );
+		return array() !== array_intersect( $facets, $keys ) || (bool) preg_grep( '/^(?:filter_|query_type_)/', $keys );
+	}
 	private const DESCRIPTIONS = array(
 		'cat-commercial-storage:en' => '17 commercial battery cabinets and all-in-one C&I storage systems from GoodWe, SAJ, and Pylontech (51.5–261.25 kWh) for peak shaving, PV, and backup.',
 		'cat-commercial-storage:de' => '17 gewerbliche Batterieschränke und Komplettsysteme von GoodWe, SAJ und Pylontech (51,5–261,25 kWh) für Lastspitzenkappung, Eigenverbrauch und Ersatzstrom.',
@@ -206,7 +216,7 @@ final class ArchiveHubs {
 	public static function is_first_page(): bool {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only the known keys of the read-only archive controls are inspected.
 		$keys = array_keys( $_GET );
-		return ! in_array( 'product-page', $keys, true ) && ! PageIndexing::has_archive_facets( $keys ) && (int) get_query_var( 'paged', 1 ) <= 1;
+		return ! in_array( 'product-page', $keys, true ) && ! self::has_archive_facets( $keys ) && (int) get_query_var( 'paged', 1 ) <= 1;
 	}
 
 	/**

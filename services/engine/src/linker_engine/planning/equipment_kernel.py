@@ -8,7 +8,7 @@ from .asset_publication import AssetResult
 from .canonical import Object
 from .certificate_evidence import certificate_documents
 from .certificate_sources import inspect_report_certificates
-from .equipment_assessment import assess_equipment, selection_products
+from .equipment_assessment import assess_equipment
 from .equipment_condition_inputs import validate_condition_inputs
 from .equipment_conditions import review_device_conditions
 from .equipment_inputs import EquipmentSelection
@@ -16,6 +16,7 @@ from .errors import VersionUnavailable
 from .execution_identity import execution_key, request_execution_key
 from .existing_system import require_retained_inverter
 from .frozen_run import frozen_manifest
+from .product_revisions import selection_products
 from .product_sources import ProductSources
 from .records import Actor, Context, Lease
 from .worker import Control
@@ -50,7 +51,7 @@ class EquipmentKernel:
         basis = self.products.equipment_basis()
         if "equipment_plant" in inputs or "equipment_plant_setup" in inputs:
             from .equipment_plant import EquipmentPlant
-            from .plant_assessment import plant_products
+            from .product_revisions import plant_products
 
             plant_products(EquipmentPlant.from_inputs(inputs), basis)
         else:

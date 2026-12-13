@@ -3,9 +3,10 @@ from __future__ import annotations
 import pytest
 
 from linker_genie.facts import Document, collect
-from linker_genie.route import NamedModel, Route
+from linker_genie.rendering.seal import seal
+from linker_genie.routing.contract import NamedModel, Route
 from linker_genie.schema import DocumentBlock, Locale, TextBlock
-from linker_genie.template import fallback, seal
+from linker_genie.template import fallback
 
 MODEL = "GW50K-ET-10"
 

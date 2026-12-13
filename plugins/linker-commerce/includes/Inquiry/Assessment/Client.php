@@ -11,6 +11,9 @@ namespace Linker\Commerce\Inquiry\Assessment;
 
 /** No OpenRouter credential is copied into WordPress. */
 final class Client {
+
+	/** Maximum assessment wait in seconds, including queue latency. */
+	public const WAIT_SECONDS = 10;
 	/**
 	 * Read configuration only; never make a health request in a customer submit.
 	 */
@@ -37,7 +40,7 @@ final class Client {
 			array(
 				'state'             => $state,
 				'binding'           => $binding,
-				'remaining_seconds' => min( Queue::WAIT_SECONDS, $remaining ),
+				'remaining_seconds' => min( self::WAIT_SECONDS, $remaining ),
 			)
 		);
 		if ( false === $body ) {

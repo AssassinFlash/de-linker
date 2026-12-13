@@ -25,7 +25,7 @@ final class DraftCountEndpointTest extends IntegrationTestCase {
 		require_once dirname( __DIR__, 3 ) . '/includes/Presentation/template-functions.php';
 		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
 		foreach ( array( 'desktop', 'mobile' ) as $part ) {
-			$html = $shortcodes->header_utilities( array( 'part' => $part ) );
+			$html = $shortcodes->links->header_utilities( array( 'part' => $part ) );
 			self::assertStringContainsString( 'data-cart-count-url=', $html );
 			self::assertStringContainsString( 'data-draft-count-url=', $html );
 			self::assertStringContainsString( esc_url( linker_commerce_logout_url() ), $html );

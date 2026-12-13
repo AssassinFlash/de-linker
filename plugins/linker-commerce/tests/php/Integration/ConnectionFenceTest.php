@@ -821,7 +821,7 @@ final class ConnectionFenceTest extends IntegrationTestCase {
 					self::assertSame( 0, self::retries() );
 				}
 			);
-			self::assertTrue( \Linker\Commerce\Mail\Capacity::transaction_active() );
+			self::assertTrue( \Linker\Commerce\Mail\ConnectionFence::transaction_active() );
 		} finally {
 			$wpdb->query( 'ROLLBACK' ); }
 		self::assertSame( $retries, self::retries() );

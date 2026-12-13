@@ -3,6 +3,7 @@ import type { Project } from "./protocol.ts";
 
 const pendingPrefix = "linker-preliminary-inquiry-pending:";
 const requestField = "linker_request_id";
+const receiptKey = "linkerInquiryReceipt";
 const uuid4 =
 	/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
 const replayFields = new Set([
@@ -34,6 +35,53 @@ export type PendingInquiry = {
 	fields?: Record<string, string>;
 };
 type ProjectVersion = Pick<Project, "id" | "revision">;
+
+/** History keeps a receipt reference only. Woo owns the submitted values. */
+export function receiptReference(scope: string, project: ProjectVersion) {
+	try {
+		const entry = window.history.state?.[receiptKey];
+		if (
+			entry?.key === key(scope, project) &&
+			typeof entry.requestId === "string" &&
+			uuid4.test(entry.requestId) &&
+			Number.isSafeInteger(entry.expiresAt)
+		)
+			return {
+				requestId: entry.requestId as string,
+				expiresAt: entry.expiresAt as number,
+			};
+	} catch {
+		// Restricted history cannot be used to recover a separate document.
+	}
+	return null;
+}
+
+function markReceipt(
+	form: HTMLFormElement,
+	storageKey: string,
+	attempt: PendingInquiry,
+) {
+	try {
+		window.history.replaceState(
+			{
+				...window.history.state,
+				[receiptKey]: {
+					key: storageKey,
+					requestId: attempt.requestId,
+					expiresAt: attempt.expiresAt,
+				},
+			},
+			"",
+		);
+		const request = document.createElement("input");
+		request.type = "hidden";
+		request.name = "linker_return_receipt";
+		request.value = "1";
+		form.append(request);
+	} catch {
+		// A protected native POST is still possible with in-document recovery.
+	}
+}
 
 export function guidedInquiryRetry(url: URL): {
 	revision: number;
@@ -72,6 +120,14 @@ export function replayWindow(form: HTMLFormElement): number {
 	return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 0;
 }
 
+function submittedValues(form: HTMLFormElement): NativeInquiry {
+	const payload = new Map<string, string>();
+	for (const [name, value] of new window.FormData(form))
+		if (typeof value === "string" && semanticField(name))
+			payload.set(name, value);
+	return payload;
+}
+
 /** The next authorized form supplies fresh credentials. */
 export function rememberInquiry(
 	form: HTMLFormElement,
@@ -81,10 +137,7 @@ export function rememberInquiry(
 	const seconds = replayWindow(form);
 	const identity = identityField(form);
 	if (!seconds || !identity || !uuid4.test(identity.value)) return null;
-	const payload = new Map<string, string>();
-	for (const [name, value] of new window.FormData(form))
-		if (typeof value === "string" && semanticField(name))
-			payload.set(name, value);
+	const payload = submittedValues(form);
 	const attempt = {
 		requestId: identity.value,
 		expiresAt: Date.now() + seconds * 1000,
@@ -92,8 +145,11 @@ export function rememberInquiry(
 	};
 	try {
 		tabStorage().setItem(key(scope, project), JSON.stringify(attempt));
+		if (window.linkerFunctionalConsent?.() !== true)
+			markReceipt(form, key(scope, project), attempt);
 		return { saved: true, attempt };
 	} catch {
+		markReceipt(form, key(scope, project), attempt);
 		return { saved: false, attempt };
 	}
 }
@@ -115,6 +171,16 @@ export function pendingInquiryRevision(
 	const prefix = pendingPrefix + scope + ":" + projectId + ":";
 	let oldest: { revision: number; expiresAt: number } | null = null;
 	try {
+		const marker = window.history.state?.[receiptKey];
+		if (typeof marker?.key === "string" && marker.key.startsWith(prefix)) {
+			const revision = Number(marker.key.slice(prefix.length));
+			if (
+				Number.isSafeInteger(revision) &&
+				revision > 0 &&
+				receiptReference(scope, { id: projectId, revision })
+			)
+				return revision;
+		}
 		for (let i = 0; i < tabStorage().length; i++) {
 			const name = tabStorage().key(i);
 			if (!name?.startsWith(prefix)) continue;
@@ -183,7 +249,7 @@ export function inquiryPayload(pending: PendingInquiry): NativeInquiry | null {
 /** Ask Woo for the original receipt with the unchanged submission details. */
 export function restoreInquiry(
 	form: HTMLFormElement,
-	payload: NativeInquiry,
+	payload: NativeInquiry = submittedValues(form),
 ): void {
 	const identity = identityField(form);
 	const requestId = payload.get(requestField);
@@ -216,6 +282,7 @@ export function restoreInquiry(
 		else if (value !== undefined) control.value = value;
 		control.disabled = true;
 	}
+	form.querySelector('input[name="linker_inquiry_receipt_only"]')?.remove();
 	for (const [name, value] of [
 		...payload,
 		["linker_inquiry_receipt_only", "1"] as const,

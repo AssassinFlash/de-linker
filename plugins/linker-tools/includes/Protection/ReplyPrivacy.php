@@ -14,6 +14,9 @@ use Linker\Commerce\Inquiry\Assessment\Lock;
 
 /** Guest unlinked answers expire; linked receipts follow verified-email requests. */
 final class ReplyPrivacy {
+
+	/** Private post type whose retention and lookup must use the same scope. */
+	public const TYPE = 'linker_tool_reply';
 	/** Register the native requester-verification workflow. */
 	public function register(): void {
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'exporters' ) );
@@ -143,7 +146,7 @@ final class ReplyPrivacy {
 			return array();
 		}
 		$args    = array(
-			'post_type'      => Replies::TYPE,
+			'post_type'      => self::TYPE,
 			'post_status'    => 'private',
 			'fields'         => 'ids',
 			'posts_per_page' => 100,

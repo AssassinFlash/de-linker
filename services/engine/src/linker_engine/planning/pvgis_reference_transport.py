@@ -14,12 +14,12 @@ from .pvgis_request import PvgisRequest
 from .pvgis_response import PvgisCapture
 from .pvgis_transport import BUFFER_BYTES, CHECK_SECONDS, FAILURES, NETWORK_ENVIRONMENT
 from .weather_fetch_errors import (
+    WeatherDeadlineExceeded,
     WeatherProviderUnavailable,
     WeatherResponseInvalid,
     WeatherResponseTooLarge,
 )
 from .weather_fetch_plan import WeatherFetchLimits
-from .weather_journal import WeatherDeadlineExceeded
 
 
 class PvgisReferenceTransport:

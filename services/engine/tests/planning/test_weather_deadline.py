@@ -16,11 +16,11 @@ from linker_engine.planning.canonical import Object, encode
 from linker_engine.planning.errors import LeaseLost
 from linker_engine.planning.pvgis_transport import PvgisTransport
 from linker_engine.planning.weather_fetch_errors import (
+    WeatherDeadlineExceeded,
     WeatherProviderUnavailable,
     WeatherResponseTooLarge,
 )
 from linker_engine.planning.weather_fetch_plan import WeatherFetchPlan
-from linker_engine.planning.weather_journal import WeatherDeadlineExceeded
 
 from .test_official_weather import plan
 from .test_pv_profile import LIMITS
@@ -171,6 +171,9 @@ def test_the_http_child_has_its_own_exit_deadline_if_parent_disappears() -> None
     script = """
 import sys, time
 from linker_engine.planning import weather_http_host as host
+assert "linker_engine.planning.weather_journal" not in sys.modules
+assert "linker_engine.planning.frozen_run" not in sys.modules
+assert not {"numpy", "pvlib", "pandas", "scipy"}.intersection(sys.modules)
 class BlockedTransfer:
     def download(self, *args, **kwargs):
         time.sleep(10)

@@ -15,11 +15,99 @@ from scipy.optimize import minimize_scalar  # type: ignore[import-untyped]
 
 from linker_engine.planning.canonical import Json, Object
 from linker_engine.planning.declared_module import electrical_facts
+from linker_engine.planning.errors import InvalidInput
 from linker_engine.planning.geometry_documents import ModuleSpec
 from linker_engine.planning.pv_iv_model import derive_iv_model, model_point
-from linker_engine.planning.pv_series_operating import series_operating_point
+from linker_engine.planning.pv_series_operating import (
+    SeriesBatch,
+    series_operating_point,
+)
 
 from .panel_fixture import panel_basis, panel_parameters
+
+
+def test_series_solves_once_per_distinct_condition_in_module_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    facts = electrical_facts(
+        ModuleSpec.read(panel_parameters(electrical=True)["specification"])
+    )
+    params = cast(dict[str, Any], derive_iv_model(facts)["parameters"])
+    original = pvsystem.calcparams_desoto
+    calls = 0
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(pvsystem, "calcparams_desoto", counted)
+    clear = np.array([1000.0, 800.0, 0.0])
+    cooler = np.array([25.0, 22.0, 25.0])
+    shaded = np.array([850.0, 500.0, 0.0])
+    actual = series_operating_point(
+        [
+            (clear, cooler),
+            (shaded, cooler),
+            (clear.copy(), cooler.copy()),
+            (clear, cooler + 1),
+        ],
+        params,
+        (1.0, 1000.0),
+        100.0,
+    )
+    assert calls == 3
+    assert actual.dc_w[0] > 0 and actual.dc_w[1] > 0 and actual.dc_w[2] == 0
+
+    # A repeated module still contributes its full voltage in its original slot.
+    def expected_voltage(g: float, t: float) -> float:
+        return float(
+            pvsystem.v_from_i(
+                actual.current_a[0], *original(g, t, **params), method="lambertw"
+            )
+        )
+
+    assert actual.voltage_v[0] == pytest.approx(
+        2 * expected_voltage(1000, 25)
+        + expected_voltage(850, 25)
+        + expected_voltage(1000, 26)
+    )
+
+
+def test_batch_shares_only_exact_adjacent_strings_with_the_same_bounds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from linker_engine.planning import pv_series_operating
+
+    facts = electrical_facts(
+        ModuleSpec.read(panel_parameters(electrical=True)["specification"])
+    )
+    params = cast(Object, derive_iv_model(facts)["parameters"])
+    original = pv_series_operating.series_operating_point
+    calls = 0
+
+    def counted(*args: Any, **kwargs: Any) -> pv_series_operating.StringOperatingSeries:
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(pv_series_operating, "series_operating_point", counted)
+    batch = SeriesBatch(params)
+    g = np.array([1000.0, 800.0])
+    t = np.array([25.0, 25.0])
+    first = batch.solve([(g, t)], (1.0, 1000.0), 100.0)
+    first.dc_w[:] = 0
+    again = batch.solve([(g.copy(), t.copy())], (1.0, 1000.0), 100.0)
+    assert calls == 1 and np.all(again.dc_w > 0)
+    capped = batch.solve([(g, t)], (1.0, 1000.0), 2.0)
+    assert calls == 2 and np.all(capped.current_a <= 2.0)
+    assert np.all(batch.solve([(g, t)], (90.0, 1000.0), 2.0).dc_w == 0)
+    assert calls == 3
+    g[0] = 0.0
+    batch.solve([(g, t)], (90.0, 1000.0), 2.0)
+    assert calls == 4
+    with pytest.raises(InvalidInput):
+        batch.solve([(g.reshape(2, 1), t)], (90.0, 1000.0), 2.0)
 
 
 @pytest.mark.parametrize("technology", ["monocrystalline", "polycrystalline", None])

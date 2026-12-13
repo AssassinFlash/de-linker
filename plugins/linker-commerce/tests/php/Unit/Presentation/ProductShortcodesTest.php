@@ -9,6 +9,12 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
+use Linker\Commerce\Presentation\ProductSpecifications;
+
+use Linker\Commerce\Presentation\ProductSummary;
+
+use Linker\Commerce\Presentation\FamilyCards;
+
 use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Presentation\FamilyPage;
 use Linker\Commerce\Presentation\LanguageLinks;
@@ -264,7 +270,7 @@ final class ProductShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'pll_home_url', array( 'return' => 'http://linker.test/' ) );
 		$this->filter_returns( 'pll_translation_url', 'http://linker.test/de/mein-konto/', array( 'http://linker.test/de/mein-konto/', 'de' ) );
 
-		$html = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->language_switch();
+		$html = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->links->language_switch();
 
 		$this->assertStringContainsString( 'href="http://linker.test/my-account/"', $html );
 		$this->assertStringContainsString( 'href="http://linker.test/de/mein-konto/"', $html );
@@ -900,13 +906,13 @@ final class ProductShortcodesTest extends TestCase {
 
 		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
 		$_GET       = array();
-		$summary    = $shortcodes->products_filters();
+		$summary    = $shortcodes->facets->products_filters();
 		$this->assertStringContainsString( 'Filters (1)</span><span class="rail-summary-mark"', $summary );
 		// Without a facet there is no Reset anywhere on the rail.
 		$this->assertStringNotContainsString( 'rail-reset', $summary );
 
 		$_GET = array( 'brand' => 'goodwe' );
-		$rail = $shortcodes->products_filters();
+		$rail = $shortcodes->facets->products_filters();
 		// The Reset sits in the visible rail-head row, after its label.
 		$this->assertStringContainsString( '<div class="rail-head"><span class="rail-head-label">Filters</span><a class="rail-reset" href="http://linker.test/product-category/all-in-one-systems/">Reset</a></div>', $rail );
 
@@ -916,7 +922,7 @@ final class ProductShortcodesTest extends TestCase {
 			'sort'         => 'name',
 			'product-page' => '3',
 		);
-		$rail = $shortcodes->products_filters();
+		$rail = $shortcodes->facets->products_filters();
 		$this->assertStringContainsString( 'class="rail-reset" href="http://linker.test/product-category/all-in-one-systems/?q=ESA%20%26%205&sort=name"', $rail );
 		$this->assertStringContainsString( '<div class="product-filter-actions"><a href="http://linker.test/product-category/all-in-one-systems/?q=ESA%20%26%205&sort=name">Clear</a>', $rail );
 	}
@@ -949,7 +955,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->mock_catalog_query( null, array(), array(), array( 71, 72 ) );
 		$_GET = array();
 
-		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_filters();
+		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_filters();
 
 		$this->assertStringContainsString( '<summary class="filter-title">Brand</summary>', $rail );
 		$this->assertStringNotContainsString( 'Power', $rail );
@@ -982,7 +988,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->mock_catalog_query( null, array(), array(), array( 81, 82 ) );
 		$_GET = array();
 
-		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_filters();
+		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_filters();
 
 		$this->assertStringContainsString( '<summary class="filter-title">Power</summary>', $rail );
 		$this->assertStringContainsString( '<details class="filter-section fgroup" open><summary class="filter-title">AC power</summary>', $rail );
@@ -1152,7 +1158,7 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		$_GET = array();
 
-		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_filters();
+		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_filters();
 
 		// The group's three rows, in the live page's order, between the group's
 		// own row and the next top-level category.
@@ -1197,7 +1203,7 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		$_GET = array();
 
-		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_filters();
+		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_filters();
 
 		$this->assertStringNotContainsString( 'family-link--child', $rail );
 		$this->assertSame( 1, substr_count( $rail, '<span>Inverters</span>' ) );
@@ -1231,7 +1237,7 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		$_GET = array();
 
-		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_filters();
+		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_filters();
 
 		// The group's row sits between its neighbours, with nothing under it.
 		$this->assertStringContainsString( 'Commercial Storage</span></a><a class="family-link" href="http://linker.test/product-category/ems-monitoring/"><span>EMS & Monitoring</span></a>', $rail );
@@ -1267,7 +1273,7 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		$_GET = array();
 
-		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_filters();
+		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_filters();
 
 		$this->assertStringContainsString( 'Accessories</span></a><a class="family-link family-link--child" href="http://linker.test/product-category/meters-current-transformers/"><span>Meters & Current Transformers</span></a><a class="family-link family-link--child" href="http://linker.test/product-category/backup-power/"><span>Backup Power</span></a>', $rail );
 		$this->assertSame( 2, substr_count( $rail, 'family-link--child' ) );
@@ -1316,7 +1322,7 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		$_GET = array();
 
-		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_filters();
+		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_filters();
 
 		$this->assertStringContainsString(
 			'Gewerbespeicher</span></a>'
@@ -1357,7 +1363,7 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		$_GET = array();
 
-		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_filters();
+		$rail = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_filters();
 
 		$this->assertSame( 2, substr_count( $rail, 'family-link--child' ) );
 		$this->assertSame( 1, substr_count( $rail, '<span>Inverters</span>' ) );
@@ -1371,7 +1377,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->mock_catalog_query( $this->term( 456, 'Accessories', 'accessories' ) );
 		$_GET = array();
 
-		$bar = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->products_actions();
+		$bar = ( new ProductShortcodes( new ProductFilters(), new ProductView() ) )->facets->products_actions();
 
 		$this->assertStringContainsString( 'id="product-filter-open"', $bar );
 		$this->assertStringContainsString( 'data-linker-applied-filter-count>1</span>', $bar );
@@ -1390,7 +1396,7 @@ final class ProductShortcodesTest extends TestCase {
 			'product-page' => '3',
 		);
 		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
-		$sort       = $shortcodes->products_sort();
+		$sort       = $shortcodes->facets->products_sort();
 		self::assertStringContainsString( 'class="wbsort woocommerce-ordering" method="get" action="http://linker.test/products/"', $sort );
 		self::assertStringContainsString( 'id="sort-select" name="sort"', $sort );
 		self::assertStringNotContainsString( 'select-dropdown orderby', $sort );
@@ -1445,7 +1451,7 @@ final class ProductShortcodesTest extends TestCase {
 		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
 		$_GET       = array();
 
-		$this->assertSame( '', $shortcodes->products_chips() );
+		$this->assertSame( '', $shortcodes->facets->products_chips() );
 
 		$_GET                   = array(
 			'brand'  => 'goodwe',
@@ -1455,7 +1461,7 @@ final class ProductShortcodesTest extends TestCase {
 		);
 		$_SERVER['REQUEST_URI'] = '/product-category/inverters/?brand=goodwe&kw_min=5&kw_max=20&cbq=1791';
 
-		$chips = $shortcodes->products_chips();
+		$chips = $shortcodes->facets->products_chips();
 
 		// The chips keep the live page's relative addresses (the one-argument
 		// query helpers read the request) and drop the facet they remove.
@@ -1469,12 +1475,12 @@ final class ProductShortcodesTest extends TestCase {
 		$_GET['q']            = 'ESA & 5';
 		$_GET['sort']         = 'name';
 		$_GET['product-page'] = '3';
-		$chips                = $shortcodes->products_chips();
+		$chips                = $shortcodes->facets->products_chips();
 		$this->assertStringContainsString( 'class="wbclear" href="http://linker.test/product-category/inverters/?q=ESA%20%26%205&sort=name" rel="nofollow">Clear all</a>', $chips );
 		$this->assertStringNotContainsString( 'product-page', $chips );
 		$_GET = array( 'brand' => 'retired-panel-maker' );
-		$this->assertStringNotContainsString( '>retired-panel-maker', $shortcodes->products_chips() );
-		$this->assertStringContainsString( '>Brand <span', $shortcodes->products_chips() );
+		$this->assertStringNotContainsString( '>retired-panel-maker', $shortcodes->facets->products_chips() );
+		$this->assertStringContainsString( '>Brand <span', $shortcodes->facets->products_chips() );
 	}
 
 	/**
@@ -1483,13 +1489,13 @@ final class ProductShortcodesTest extends TestCase {
 	 * family but the full model names for the SAJ CHS2 records whose series
 	 * field holds "SAJ" (their brand).
 	 *
-	 * @covers \Linker\Commerce\Presentation\ProductShortcodes::series_title
+	 * @covers \Linker\Commerce\Presentation\FamilyCards::series_title
 	 */
 	public function test_series_title_falls_back_to_the_model_when_the_series_is_the_brand(): void {
-		$this->assertSame( 'ESA Series', ProductShortcodes::series_title( 'ESA Series', 'GoodWe', 'GoodWe ESA GW10K-ETA-G20' ) );
-		$this->assertSame( 'GoodWe BAT-C', ProductShortcodes::series_title( 'GoodWe BAT-C', 'GoodWe', 'GoodWe GW261.2-BAT-LCD-G10' ) );
-		$this->assertSame( 'SAJ CHS2-50K-T6-X', ProductShortcodes::series_title( 'SAJ', 'SAJ', 'SAJ CHS2-50K-T6-X' ) );
-		$this->assertSame( 'SAJ CHS2-50K-T6-X', ProductShortcodes::series_title( '', 'SAJ', 'SAJ CHS2-50K-T6-X' ) );
+		$this->assertSame( 'ESA Series', FamilyCards::series_title( 'ESA Series', 'GoodWe', 'GoodWe ESA GW10K-ETA-G20' ) );
+		$this->assertSame( 'GoodWe BAT-C', FamilyCards::series_title( 'GoodWe BAT-C', 'GoodWe', 'GoodWe GW261.2-BAT-LCD-G10' ) );
+		$this->assertSame( 'SAJ CHS2-50K-T6-X', FamilyCards::series_title( 'SAJ', 'SAJ', 'SAJ CHS2-50K-T6-X' ) );
+		$this->assertSame( 'SAJ CHS2-50K-T6-X', FamilyCards::series_title( '', 'SAJ', 'SAJ CHS2-50K-T6-X' ) );
 	}
 
 	/**
@@ -1554,7 +1560,7 @@ final class ProductShortcodesTest extends TestCase {
 	/** The studio deck uses the gallery dialog and leaves both video sources dormant. */
 	public function test_multimodal_card_and_lazy_video(): void {
 		WP_Mock::userFunction( 'plugins_url' )->andReturnUsing( static fn( $path ) => 'https://linker.test/' . $path );
-		$html = $this->pdp( true )->pdp_multimodal();
+		$html = $this->pdp( true )->summary->pdp_multimodal();
 		self::assertStringContainsString( '<section id="engineering-visuals" class="pdp-block pdp-multimodal sf-container">', $html );
 		self::assertStringContainsString( '<button type="button" class="pdp-mm-media-btn" data-pdp-image data-src="', $html );
 		self::assertStringContainsString( 'data-caption="', $html );
@@ -1567,7 +1573,7 @@ final class ProductShortcodesTest extends TestCase {
 	/** An unknown product has no multimodal section. */
 	public function test_unlisted_product_omits_the_multimodal_section(): void {
 		$this->english_products( array( 999999 => 999999 ) );
-		self::assertSame( '', $this->pdp( true, array(), 999999 )->pdp_multimodal() );
+		self::assertSame( '', $this->pdp( true, array(), 999999 )->summary->pdp_multimodal() );
 	}
 
 	/**
@@ -1748,27 +1754,27 @@ final class ProductShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'get_option', array( 'return' => 'no' ) );
 		WP_Mock::userFunction( 'get_permalink', array( 'return' => 'http://linker.test/product/goodwe-gw60k-sts-g10/' ) );
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn( $value ): string => (string) json_encode( $value ) ) );
-		$html = $shortcodes->products_card();
+		$html = $shortcodes->cards->products_card();
 		$this->assertStringContainsString( 'data-card-atc href="http://linker.test/cart/?add-to-cart=6530"', $html );
 		$this->assertStringContainsString( '<small>Model</small> <strong data-card-selection>GW60K-STS-G10</strong>', $html );
 		$this->assertStringContainsString( '<dt>Communication</dt><dd>RS485</dd>', $html );
 
 		$card = ( new ProductView() )->card_fields( self::PDP );
-		$line = new \ReflectionMethod( ProductShortcodes::class, 'selection_line' );
+		$line = new \ReflectionMethod( FamilyCards::class, 'selection_line' );
 		self::assertInstanceOf( WC_Product::class, $this->pdp_product );
-		$this->assertSame( 'RS485 · GW60K-STS-G10', $line->invoke( $shortcodes, \Linker\Commerce\Products\Materials::card_facts( $this->pdp_product ), $card ) );
+		$this->assertSame( 'RS485 · GW60K-STS-G10', $line->invoke( $shortcodes->cards, \Linker\Commerce\Products\Materials::card_facts( $this->pdp_product ), $card ) );
 
 		$this->pdp_model = '';
 
-		$without_model = $shortcodes->products_card();
+		$without_model = $shortcodes->cards->products_card();
 		$this->assertStringContainsString( 'GoodWe GW60K-STS-G10</a>', $without_model );
 		$this->assertStringNotContainsString( 'data-linker-exact-product', $without_model );
-		$this->assertStringContainsString( 'data-card-atc hidden>', $this->pdp( false )->products_card() );
+		$this->assertStringContainsString( 'data-card-atc hidden>', $this->pdp( false )->cards->products_card() );
 	}
 
 	/** The shared component carries semantic facts and a neutral visual fallback. */
 	public function test_key_stats_emit_semantic_fact_keys_and_css_covers_the_component(): void {
-		$html = $this->pdp( true )->pdp_key_stats();
+		$html = $this->pdp( true )->summary->pdp_key_stats();
 		$this->assertStringContainsString( 'data-pdp-fact="interface"', $html );
 		$this->assertStringContainsString( 'data-pdp-fact="weight"', $html );
 		$this->assertStringNotContainsString( '<svg', $html );
@@ -1787,7 +1793,7 @@ final class ProductShortcodesTest extends TestCase {
 
 	/** Distinct options keep their source text; a semicolon inside a note is not a separator. */
 	public function test_key_stat_options_preserve_the_complete_source_facts(): void {
-		$render = new \ReflectionMethod( ProductShortcodes::class, 'pdp_stat_value' );
+		$render = new \ReflectionMethod( ProductSummary::class, 'pdp_stat_value' );
 		$value  = '1035 kg (57.3 kWh); 1145 kg (71.6 kWh); 1255 kg (85.9 kWh); 1365 kg (100.3 kWh)';
 		$html   = $render->invoke( null, $value );
 		$dom    = new \DOMDocument();
@@ -1815,7 +1821,7 @@ final class ProductShortcodesTest extends TestCase {
 	/** Power pills stay visible, including a lead outside the first five models. */
 	public function test_family_pills_keep_the_selected_model_in_view(): void {
 		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
-		$picker     = new \ReflectionMethod( ProductShortcodes::class, 'family_picker' );
+		$picker     = new \ReflectionMethod( FamilyCards::class, 'family_picker' );
 		$rows       = array();
 		foreach ( range( 1, 11 ) as $i ) {
 			$rows[] = array(
@@ -1826,10 +1832,10 @@ final class ProductShortcodesTest extends TestCase {
 				'gridBadge'  => '',
 			);
 		}
-		$html = $picker->invoke( $shortcodes, array_slice( $rows, 0, 5 ), 3 );
+		$html = $picker->invoke( $shortcodes->cards, array_slice( $rows, 0, 5 ), 3 );
 		$this->assertSame( 5, substr_count( $html, 'class="sf-card-pill"' ) );
 		$this->assertStringNotContainsString( '<details', $html );
-		$html                     = $picker->invoke( $shortcodes, $rows, 10 );
+		$html                     = $picker->invoke( $shortcodes->cards, $rows, 10 );
 		list( $visible, $drawer ) = explode( '<details', $html );
 		$this->assertSame( 5, substr_count( $visible, 'class="sf-card-pill"' ) );
 		$this->assertStringContainsString( '<button type="button" class="sf-card-pill" title="M10" data-linker-select-product="10" aria-current="true"', $visible );
@@ -1838,7 +1844,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertSame( 6, substr_count( $drawer, 'class="sf-card-pill"' ) );
 		$this->assertStringNotContainsString( 'nofollow', $html );
 
-		$split                = new \ReflectionMethod( ProductShortcodes::class, 'split_models' );
+		$split                = new \ReflectionMethod( FamilyCards::class, 'split_models' );
 		list( $first, $more ) = $split->invoke( null, $rows, 6, array( 11, 10 ) );
 		$this->assertSame( array( 1, 2, 3, 4, 10, 11 ), array_column( $first, 'id' ) );
 		$this->assertSame( array( 5, 6, 7, 8, 9 ), array_column( $more, 'id' ) );
@@ -1905,7 +1911,7 @@ final class ProductShortcodesTest extends TestCase {
 		}
 		WP_Mock::userFunction( 'wc_get_product' )->andReturnUsing( static fn( int $id ): WC_Product => $products[ $id ] );
 		$shortcodes = new ProductShortcodes( new ProductFilters(), new ProductView() );
-		$html       = $shortcodes->pdp_family_cards();
+		$html       = $shortcodes->cards->pdp_family_cards();
 		$this->assertSame( 3, substr_count( $html, 'class="pdp-mcard"' ) );
 		$this->assertStringContainsString( 'Models in this series (3)', $html );
 		$this->assertStringContainsString( '208.9 kWh LC</strong>', $html );
@@ -1934,7 +1940,7 @@ final class ProductShortcodesTest extends TestCase {
 	/** A family picker keeps word-break opportunities and the original fact text together. */
 	public function test_card_facts_keep_each_slash_and_allow_line_breaks(): void {
 		$value = '5.0/10.0/15.0/20.0/25.0 kWh';
-		$rows  = ( new \ReflectionMethod( ProductShortcodes::class, 'card_fact_rows' ) )->invoke(
+		$rows  = ( new \ReflectionMethod( FamilyCards::class, 'card_fact_rows' ) )->invoke(
 			null,
 			array(
 				array(
@@ -1967,11 +1973,11 @@ final class ProductShortcodesTest extends TestCase {
 		$freight = '<p class="pdp-avail-note">Commercial freight and delivery schedule within Europe are confirmed in your written project quotation.</p>';
 		$this->assertSame(
 			'<p class="pdp-avail-label">Project supply — lead time in quotation</p>' . "\n" . $freight,
-			$this->pdp( true )->pdp_availability()
+			$this->pdp( true )->summary->pdp_availability()
 		);
 		$this->assertSame(
 			'<p class="pdp-avail-label">Availability on project request</p>' . "\n" . $freight,
-			$this->pdp( false )->pdp_availability()
+			$this->pdp( false )->summary->pdp_availability()
 		);
 	}
 
@@ -1982,7 +1988,7 @@ final class ProductShortcodesTest extends TestCase {
 	 */
 	public function test_the_project_choices_carry_the_three_stages_alone(): void {
 		unset( $GLOBALS['product'] );
-		$html = $this->pdp( true )->pdp_project_choices();
+		$html = $this->pdp( true )->summary->pdp_project_choices();
 
 		$this->assertSame( 3, substr_count( $html, 'data-project-message=' ) );
 		$this->assertStringContainsString( 'New system', $html );
@@ -2009,7 +2015,7 @@ final class ProductShortcodesTest extends TestCase {
 					),
 				),
 			)
-		)->pdp_features();
+		)->media->pdp_features();
 
 		$this->assertStringContainsString( '<p class="pdp-kicker">STS Series</p>', $html );
 		$this->assertStringContainsString( 'Transfer in ≤ 4 ms.', $html );
@@ -2025,7 +2031,7 @@ final class ProductShortcodesTest extends TestCase {
 					),
 				),
 			)
-		)->pdp_features();
+		)->media->pdp_features();
 
 		$this->assertStringNotContainsString( 'pdp-kicker', $without );
 	}
@@ -2034,8 +2040,8 @@ final class ProductShortcodesTest extends TestCase {
 	public function test_gallery_defers_the_hidden_secondary_image_and_keeps_the_choices(): void {
 		unset( $GLOBALS['product'] );
 		$pdp   = $this->pdp( true );
-		$pair  = $pdp->pdp_gallery_pair();
-		$thumb = $pdp->pdp_gallery_thumbs();
+		$pair  = $pdp->media->pdp_gallery_pair();
+		$thumb = $pdp->media->pdp_gallery_thumbs();
 
 		$this->assertMatchesRegularExpression( '/class="pdp-gallery-main"(?=[^>]*fetchpriority="high")(?=[^>]*loading="eager")(?=[^>]*decoding="async")/', $pair );
 		$this->assertMatchesRegularExpression( '/class="pdp-gallery-main"[^>]*alt="GoodWe GW60K-STS-G10"(?![^>]*loading="lazy")/', $pair );
@@ -2050,13 +2056,13 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertStringContainsString( 'data-src="http://linker.test/uploads/image-6505.png"', $thumb );
 
 		$this->pdp_gallery = '';
-		$this->assertStringNotContainsString( 'pdp-gallery-secondary', $pdp->pdp_gallery_pair() );
-		$this->assertSame( '', $pdp->pdp_gallery_thumbs() );
+		$this->assertStringNotContainsString( 'pdp-gallery-secondary', $pdp->media->pdp_gallery_pair() );
+		$this->assertSame( '', $pdp->media->pdp_gallery_thumbs() );
 	}
 
 	/** Each project scenario presents all three panels together. */
 	public function test_project_scenarios_show_the_panels_without_a_tablist(): void {
-		$html = $this->pdp( true, array( 'application_scenarios' => array( array( 'scenario_title' => 'Commercial installation' ) ) ) )->pdp_scenes();
+		$html = $this->pdp( true, array( 'application_scenarios' => array( array( 'scenario_title' => 'Commercial installation' ) ) ) )->specs->pdp_scenes();
 		$this->assertStringContainsString( 'Commercial installation', $html );
 		$this->assertSame( 3, substr_count( $html, 'class="pdp-info-panel"' ) );
 		$this->assertStringNotContainsString( 'role="tab', $html );
@@ -2067,13 +2073,13 @@ final class ProductShortcodesTest extends TestCase {
 	public function test_product_image_note_reaches_gallery_and_thumbnails(): void {
 		unset( $GLOBALS['product'] );
 		$pdp = $this->pdp( true );
-		$this->assertSame( 2, substr_count( $pdp->pdp_gallery_pair(), 'data-caption=""' ) );
-		$this->assertStringNotContainsString( 'The intro.', $pdp->pdp_gallery_thumbs() );
+		$this->assertSame( 2, substr_count( $pdp->media->pdp_gallery_pair(), 'data-caption=""' ) );
+		$this->assertStringNotContainsString( 'The intro.', $pdp->media->pdp_gallery_thumbs() );
 		$this->pdp_intro .= '<p class="product-image-note">Current product image context.</p>';
 		// The view is cached for a request; assemble a new request after the edit.
 		$pdp = $this->pdp( true );
-		$this->assertSame( 2, substr_count( $pdp->pdp_gallery_pair(), 'data-caption="Current product image context."' ) );
-		$this->assertSame( 3, substr_count( $pdp->pdp_gallery_thumbs(), 'data-caption="Current product image context."' ) );
+		$this->assertSame( 2, substr_count( $pdp->media->pdp_gallery_pair(), 'data-caption="Current product image context."' ) );
+		$this->assertSame( 3, substr_count( $pdp->media->pdp_gallery_thumbs(), 'data-caption="Current product image context."' ) );
 	}
 
 	/**
@@ -2088,7 +2094,7 @@ final class ProductShortcodesTest extends TestCase {
 		// The fixture's own gallery: 6503 is the featured image, 6504 and 6505
 		// the editor's list (the real product's data). The panel takes the
 		// last id, so it repeats neither the main picture nor the second one.
-		$html = $this->pdp( true )->pdp_faq_side();
+		$html = $this->pdp( true )->media->pdp_faq_side();
 
 		$this->assertStringContainsString( '<div class="pdp-faq-side">', $html );
 		$this->assertStringContainsString( 'image-6505.png', $html );
@@ -2097,12 +2103,12 @@ final class ProductShortcodesTest extends TestCase {
 
 		$this->assertStringContainsString( 'alt="GoodWe GW60K-STS-G10', $html );
 		$this->pdp_attachment_alt = 'Side view of the transfer cabinet';
-		$this->assertStringContainsString( 'alt="Side view of the transfer cabinet"', $this->pdp( true )->pdp_faq_side() );
+		$this->assertStringContainsString( 'alt="Side view of the transfer cabinet"', $this->pdp( true )->media->pdp_faq_side() );
 
 		// A product whose gallery holds the featured picture alone: no panel,
 		// and the block stays one column.
 		$this->pdp_gallery = '';
-		$this->assertSame( '', $this->pdp( true )->pdp_faq_side() );
+		$this->assertSame( '', $this->pdp( true )->media->pdp_faq_side() );
 	}
 
 	/**
@@ -2116,7 +2122,7 @@ final class ProductShortcodesTest extends TestCase {
 		unset( $GLOBALS['product'] );
 		$this->pdp_srcset = 'http://linker.test/uploads/image-6505-300x225.png 300w, http://linker.test/uploads/image-6505-1024x768.png 1024w';
 
-		$html = $this->pdp( true )->pdp_faq_side();
+		$html = $this->pdp( true )->media->pdp_faq_side();
 
 		$this->assertStringContainsString(
 			'srcset="http://linker.test/uploads/image-6505-300x225.png 300w, http://linker.test/uploads/image-6505-1024x768.png 1024w"',
@@ -2136,7 +2142,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->pdp_srcset = 'http://linker.test/uploads/image-6505-300x225.png 300w';
 		$this->pdp_sizes  = false;
 
-		$html = $this->pdp( true )->pdp_faq_side();
+		$html = $this->pdp( true )->media->pdp_faq_side();
 
 		$this->assertStringContainsString( 'srcset="http://linker.test/uploads/image-6505-300x225.png 300w"', $html );
 		$this->assertStringNotContainsString( 'sizes=', $html );
@@ -2153,7 +2159,7 @@ final class ProductShortcodesTest extends TestCase {
 		unset( $GLOBALS['product'] );
 		$this->pdp_srcset = 'http://linker.test/uploads/image-6503-300x225.png 300w';
 
-		$pair = $this->pdp( true )->pdp_gallery_pair();
+		$pair = $this->pdp( true )->media->pdp_gallery_pair();
 
 		// The main tag states both, and the sizes values are the measured boxes.
 		$this->assertMatchesRegularExpression( '/<img[^>]*class="pdp-gallery-main"[^>]*srcset="[^"]+ 300w"/', $pair );
@@ -2175,7 +2181,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->pdp_srcset = 'http://linker.test/uploads/image-6505-300x225.png 300w';
 		$this->pdp_sizes  = '(min-width: 60em) 33vw, 100vw" data-injected="1';
 
-		$html = $this->pdp( true )->pdp_faq_side();
+		$html = $this->pdp( true )->media->pdp_faq_side();
 
 		$this->assertStringContainsString( ' sizes="(min-width: 60em) 33vw, 100vw&quot; data-injected=&quot;1"', $html );
 		// The quote that would have closed the attribute never reaches the markup.
@@ -2190,7 +2196,7 @@ final class ProductShortcodesTest extends TestCase {
 		unset( $GLOBALS['product'] );
 		$this->pdp_srcset = 'http://linker.test/uploads/image-6505-300x225.png 300w';
 
-		$html = $this->pdp( true )->pdp_gallery_thumbs();
+		$html = $this->pdp( true )->media->pdp_gallery_thumbs();
 
 		$this->assertSame( 3, substr_count( $html, 'sizes="72px"' ) );
 		$this->assertStringContainsString( 'sizes="72px"', $html );
@@ -2281,7 +2287,7 @@ final class ProductShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'get_term_link', array( 'return' => 'http://linker.test/brand/unique-brand/' ) );
 		$shortcodes = $this->pdp( true );
 
-		$html = $shortcodes->pdp_brand_logo();
+		$html = $shortcodes->summary->pdp_brand_logo();
 		$this->assertStringContainsString( 'class="pdp-brand-link" href="http://linker.test/brand/unique-brand/"', $html );
 		$this->assertStringNotContainsString( 'fetchpriority="high"', $html );
 
@@ -2352,7 +2358,7 @@ final class ProductShortcodesTest extends TestCase {
 				return $documents;
 			}
 		);
-		$html      = ( new ProductShortcodes( new ProductFilters(), $view ) )->pdp_downloads();
+		$html      = ( new ProductShortcodes( new ProductFilters(), $view ) )->specs->pdp_downloads();
 		$this->assertStringContainsString( 'Current manual', $html );
 		$this->assertStringContainsString( 'Manual · PDF · EN', $html );
 		$this->assertStringContainsString( 'Warranty · PDF · Multilingual', $html );
@@ -2362,7 +2368,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertSame( 1, $reads, 'Reuse the current page assembly instead of reading documents twice.' );
 
 		$documents = array();
-		$empty     = ( new ProductShortcodes( new ProductFilters(), $view ) )->pdp_downloads();
+		$empty     = ( new ProductShortcodes( new ProductFilters(), $view ) )->specs->pdp_downloads();
 		$this->assertStringContainsString( 'No documents are available for this product.', $empty );
 		$this->assertStringNotContainsString( 'pdp-doc"', $empty );
 		$this->assertStringNotContainsString( 'retained.pdf', $empty );
@@ -2391,8 +2397,8 @@ final class ProductShortcodesTest extends TestCase {
 			);
 		}
 		$pdp = $this->pdp( true );
-		$this->assertSame( '<span class="screen-reader-text">Static transfer switch</span>', $pdp->pdp_designation() );
-		$html = $pdp->pdp_customs_logistics();
+		$this->assertSame( '<span class="screen-reader-text">Static transfer switch</span>', $pdp->summary->pdp_designation() );
+		$html = $pdp->specs->pdp_customs_logistics();
 		$this->assertStringContainsString( '8537 10 98', $html );
 		$this->assertStringContainsString( 'Non-hazardous', $html );
 		$this->assertStringContainsString( 'delivery batch packing list', $html );
@@ -2420,7 +2426,7 @@ final class ProductShortcodesTest extends TestCase {
 			),
 			'conditions'  => array( 'Use the specified control unit.' ),
 		);
-		$html = ProductShortcodes::pairings_table( array( $row ) );
+		$html = ProductSpecifications::pairings_table( array( $row ) );
 		$this->assertStringContainsString( '<th scope="row"><a class="pdp-pairing-link" href="/b2/">B2-10.0</a>', $html );
 		$this->assertStringContainsString( 'Released with accessory <a class="pdp-pairing-accessory"', $html );
 		$this->assertStringContainsString( 'B2-10.0</a> <small class="pdp-pairing-sku"', $html );
@@ -2440,7 +2446,7 @@ final class ProductShortcodesTest extends TestCase {
 			)
 		)
 			->andReturn( '<img src="/b2.jpg" alt="B2-10.0" loading="lazy" decoding="async">' );
-		$with_image = ProductShortcodes::pairings_table( array( $row ) );
+		$with_image = ProductSpecifications::pairings_table( array( $row ) );
 		$this->assertStringContainsString( '<th scope="row"><span class="pdp-pairing-media"><img src="/b2.jpg"', $with_image );
 	}
 
@@ -2488,7 +2494,7 @@ final class ProductShortcodesTest extends TestCase {
 		WP_Mock::userFunction( 'get_permalink', array( 'return' => 'http://linker.test/solution-configurator/' ) );
 		WP_Mock::userFunction( 'pll_get_post', array( 'return' => static fn( int $id, string $lang ): int => 'en' === $lang ? $id : 0 ) );
 		$shortcodes = $this->pdp( true );
-		$tools      = $shortcodes->pdp_tools();
+		$tools      = $shortcodes->summary->pdp_tools();
 		$dom        = new \DOMDocument();
 		$dom->loadHTML( '<?xml encoding="utf-8"><div id="tools">' . $tools . '</div>', LIBXML_NOERROR | LIBXML_NOWARNING );
 		$xpath      = new \DOMXPath( $dom );
@@ -2499,7 +2505,7 @@ final class ProductShortcodesTest extends TestCase {
 		$this->assertSame( 'Compare', $xpath->evaluate( 'string(//*[@id="tools"]/button[@data-compare-product]/span)' ) );
 		$this->assertSame( 'Documents', trim( $xpath->evaluate( 'string(//*[@id="tools"]/a[@href="#downloads"])' ) ) );
 
-		$action = $shortcodes->pdp_configurator();
+		$action = $shortcodes->summary->pdp_configurator();
 		$dom->loadHTML( '<?xml encoding="utf-8"><div id="action">' . $action . '</div>', LIBXML_NOERROR | LIBXML_NOWARNING );
 		$xpath = new \DOMXPath( $dom );
 		$links = $xpath->query( '//*[@id="action"]//a' );

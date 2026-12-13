@@ -173,6 +173,7 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 		"?project=" + project.id + "#sc-energy",
 	);
 	let run = null;
+	const sourceReads = [];
 	const imports = [],
 		comparisons = [];
 	const client = {
@@ -206,8 +207,10 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 						throw new ApiError(422, "invalid_input");
 					return asset;
 				case "assets/read":
+					sourceReads.push(path);
 					return asset;
 				case "profiles/preview":
+					sourceReads.push(path);
 					return preview;
 				case "runs/read":
 					return run;
@@ -318,6 +321,16 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 	await choose("Decimal separator", ".");
 	await choose("Data source", "synthetic");
 	await enter(control("Source and permission", "textarea"), "Test data");
+	await click("Energy calculation");
+	await until(() => button("Scenario settings"));
+	assert.ok(control("Consumption column", "select")?.closest("[hidden]"));
+	await click("Energy profile & CSV");
+	assert.equal(
+		control("Consumption column", "select")?.value,
+		"load",
+		"reviewing the detailed scenario must not discard a pending CSV mapping",
+	);
+	assert.equal(control("Source and permission", "textarea").value, "Test data");
 	await click("Use CSV consumption");
 	assert.match(
 		dom.element.textContent,
@@ -326,6 +339,11 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 	await choose("Decimal separator", ",");
 	await click("Use CSV consumption");
 	assert.equal(imports.length, 2);
+	assert.deepEqual(
+		sourceReads,
+		["profiles/preview"],
+		"the accepted CSV already provided the owned asset and its verified preview",
+	);
 	const { mapping, content_base64, project_id } = imports[1];
 	assert.equal(project_id, project.id);
 	assert.equal(Buffer.from(content_base64, "base64").toString(), csv);

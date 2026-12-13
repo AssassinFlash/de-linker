@@ -11,6 +11,7 @@ namespace Linker\Commerce\Registration;
 
 use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Mail\Capacity;
+use Linker\Commerce\Mail\Producer;
 use Linker\Commerce\Mail\ConnectionFence;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
@@ -155,7 +156,7 @@ final class RegistrationNotices {
 							$id,
 							$state,
 							static function () use ( $message, $plan, $id, $kind, $state ): bool {
-								$job = Capacity::within(
+								$job = Producer::within(
 									$plan['reservation'],
 									static function () use ( $message, $id, $kind, $state, $plan ): int {
 										return ( new JobStore() )->create(

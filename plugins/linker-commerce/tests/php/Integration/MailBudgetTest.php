@@ -10,6 +10,7 @@ namespace Linker\Commerce\Tests\Integration;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\OptionBudgetLedger;
 use Linker\Commerce\Mail\Producer;
+use Linker\Commerce\Mail\NativeMailHooks;
 use Linker\Commerce\Mail\Throttle;
 use wpdb;
 
@@ -126,7 +127,7 @@ final class MailBudgetTest extends IntegrationTestCase {
 		$this->assertSame( Message::STANDARD, Message::from_wp_mail( $atts )->category );
 		$this->assertTrue( Producer::critical( static fn () => Message::from_wp_mail( $atts ) )->critical );
 		$this->assertFalse( Message::from_wp_mail( $atts )->critical );
-		$producer = new Producer();
+		$producer = new NativeMailHooks();
 		$this->assertSame( $atts, $producer->password_reset( $atts ) );
 		$this->assertTrue( Message::from_wp_mail( $atts )->critical );
 		$this->assertFalse( Message::from_wp_mail( $atts )->critical, 'A native reset fingerprint is consumed once.' );

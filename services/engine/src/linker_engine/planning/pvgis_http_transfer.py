@@ -14,13 +14,13 @@ from .pv_source import PvSource
 from .pvgis_response import PvgisCapture
 from .weather_download import WeatherDownload
 from .weather_fetch_errors import (
+    WeatherDeadlineExceeded,
     WeatherProviderRejected,
     WeatherProviderUnavailable,
     WeatherResponseInvalid,
     WeatherResponseTooLarge,
 )
 from .weather_fetch_plan import WeatherFetchPlan
-from .weather_journal import WeatherDeadlineExceeded
 
 # Streaming allocation policy reused from the validated transport; no weather
 # accuracy or system-sizing threshold is implied by the 64 KiB buffer.

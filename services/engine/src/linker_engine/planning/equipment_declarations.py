@@ -6,8 +6,8 @@ from typing import cast
 
 from pydantic import ValidationError
 
+from .authored_inputs import normalize_authored_inputs, object_value
 from .canonical import Json, Object, decode_object, encode
-from .energy_declarations import normalize_authored_inputs, object_value
 from .equipment_inputs import EquipmentSelection, EquipmentUse
 from .equipment_plant import EquipmentPlant, ParallelGroup, PlantUnit, search_group
 from .equipment_requirements import EquipmentRequirements

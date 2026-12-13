@@ -11,7 +11,6 @@ namespace Linker\I18n\Tests\Unit;
 
 use Linker\I18n\Languages;
 use Linker\I18n\GermanRoutes;
-use Linker\I18n\GermanUrlMigration;
 use Linker\I18n\UrlSegments;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
@@ -93,7 +92,7 @@ final class UrlSegmentsTest extends TestCase {
 	/** Legacy German manufacturer requests redirect directly to their native archive. */
 	public function test_legacy_brand_paths(): void {
 		PolylangDouble::mock();
-		WP_Mock::userFunction( 'get_option', array( 'return' => static fn( string $key ): int => GermanUrlMigration::ACTIVE === $key ? 1 : 0 ) );
+		WP_Mock::userFunction( 'get_option', array( 'return' => static fn( string $key ): int => GermanRoutes::ACTIVE === $key ? 1 : 0 ) );
 		WP_Mock::userFunction( 'untrailingslashit', array( 'return' => static fn( string $url ): string => rtrim( $url, '/' ) ) );
 		$routes = new GermanRoutes();
 		foreach ( array( 'goodwe', 'ecoflow' ) as $slug ) {
@@ -132,7 +131,7 @@ final class UrlSegmentsTest extends TestCase {
 
 	/** The journal's German term Feed wins over the generic term rule. */
 	public function test_journal_category_feed_routes(): void {
-		WP_Mock::userFunction( 'get_option' )->with( GermanUrlMigration::ACTIVE )->andReturn( true );
+		WP_Mock::userFunction( 'get_option' )->with( GermanRoutes::ACTIVE )->andReturn( true );
 		$query = \Mockery::mock();
 		$query->allows( 'get_query_vars' )->andReturn( array() );
 		WP_Mock::userFunction( 'WC' )->andReturn( (object) array( 'query' => $query ) );

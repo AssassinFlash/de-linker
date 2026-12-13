@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import type { ComponentProps } from "react";
 import type MapViewport from "./MapViewport.tsx";
 import { __ } from "../../i18n.ts";
-import { loadMapModule } from "../../data/mapModule.ts";
+import { loadMapModule } from "./mapModule.ts";
 import { ViewportBoundary } from "./ViewportBoundary.tsx";
 
 export function LazyMapViewport({

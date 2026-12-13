@@ -1,3 +1,4 @@
+import { chooseCreation, creationChoice } from "./creation-choice.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import React, { act } from "react";
@@ -384,6 +385,12 @@ test("a lost creation reply is retried using the original request after reload",
 	assert.equal(page.records.length, 1);
 	const request = page.requests[0];
 	await page.reload();
+	await until(creationChoice);
+	assert.equal(field("location_label").value, "");
+	assert.equal(button("Retry project creation"), undefined);
+	const beforeRecovery = page.requests.length;
+	await chooseCreation();
+	assert.equal(page.requests.length, beforeRecovery);
 	await until(
 		() =>
 			button("Retry project creation") &&
@@ -416,6 +423,12 @@ test("a roof comparison restores its own site and retries the same command after
 	await until(() => button("Retry project creation"));
 	const roofRequest = page.requests[1];
 	await page.reload();
+	await until(creationChoice);
+	assert.equal(field("location_label").value, "");
+	assert.equal(button("Retry project creation"), undefined);
+	const beforeRecovery = page.requests.length;
+	await chooseCreation();
+	assert.equal(page.requests.length, beforeRecovery);
 	await until(
 		() =>
 			button("Retry project creation") &&

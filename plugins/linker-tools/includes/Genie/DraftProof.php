@@ -40,7 +40,7 @@ class DraftProof {
 			return self::unavailable();
 		}
 		if ( true !== Publication::validate_manifest( $dependencies, $manifest )['valid'] ) {
-			return PublicationGuard::refused();
+			return PublicationDependencies::refused();
 		}
 		$owner               = null;
 		$dependency_revision = null;
@@ -144,8 +144,7 @@ class DraftProof {
 		if ( $owner instanceof WP_Error ) {
 			return $owner;
 		}
-		$guard        = new PublicationGuard( static fn(): array => $manifest );
-		$dependencies = $guard->dependencies();
+		$dependencies = PublicationDependencies::read( static fn(): array => $manifest );
 		if ( $dependencies instanceof WP_Error ) {
 			return $dependencies;
 		}
@@ -181,8 +180,7 @@ class DraftProof {
 		// dependencies are rebuilt here and compared by that revision, with
 		// exactly the any-change-invalidates semantics the embedded list had.
 		if ( 2 === ( $result['publication']['v'] ?? null ) ) {
-			$guard = new PublicationGuard( is_callable( $this->manifest ) ? $this->manifest : null );
-			$fresh = is_callable( $this->dependencies ) ? ( $this->dependencies )() : $guard->dependencies();
+			$fresh = is_callable( $this->dependencies ) ? ( $this->dependencies )() : PublicationDependencies::read( is_callable( $this->manifest ) ? $this->manifest : null );
 			if ( $fresh instanceof WP_Error || ! hash_equals( (string) ( $result['publication']['manifest_revision'] ?? '' ), Publication::revision( $fresh ) ) ) {
 				return self::changed();
 			}

@@ -22,7 +22,7 @@ from typing import Any
 from linker_local.instance import home as local_home
 from linker_local.registry import Registry
 
-from linker_cutover import backup
+from linker_cutover import backup_files
 from linker_cutover.target import HTACCESS, PLUGINS, UPLOADS, CutoverError, Target
 
 NAME = re.compile(r"cutover-\d{8}-\d{4}")
@@ -122,14 +122,14 @@ def file_stamp(path: Path) -> list[int]:
 def _manifest(directory: Path) -> tuple[dict[str, Any], str]:
     if directory.is_symlink() or not directory.is_dir():
         raise CutoverError(f"not a backup directory: {directory}")
-    manifest = directory / backup.MANIFEST
+    manifest = directory / backup_files.MANIFEST
     if manifest.is_symlink():
         raise CutoverError(f"linked backup manifest: {manifest}")
     raw = manifest.read_bytes()
     data = json.loads(raw)
     if not isinstance(data, dict) or not isinstance(data.get("files"), dict):
         raise CutoverError(f"invalid backup manifest: {directory}")
-    if not {backup.DUMP, backup.OPTIONS, HTACCESS} <= data["files"].keys():
+    if not {backup_files.DUMP, backup_files.OPTIONS, HTACCESS} <= data["files"].keys():
         raise CutoverError(f"incomplete backup manifest: {directory}")
     return data, hashlib.sha256(raw).hexdigest()
 
@@ -183,7 +183,7 @@ def _check_files(
         key = json.dumps(stamp)
         expected = entry["sha256"]
         if entry.get("verified_stat") != stamp and proofs.get(key) != expected:
-            if backup.sha256(path) != expected or file_stamp(path) != stamp:
+            if backup_files.sha256(path) != expected or file_stamp(path) != stamp:
                 raise CutoverError(f"backup file content changed: {path}")
         proofs[key] = expected
         used.add(key)
@@ -196,7 +196,7 @@ def _check_files(
             for p in directory.rglob("*")
             if p.is_file() or p.is_symlink()
         }
-        if actual != set(files) | {backup.MANIFEST}:
+        if actual != set(files) | {backup_files.MANIFEST}:
             raise CutoverError(f"backup has unknown files: {directory}")
     return used
 
@@ -208,14 +208,14 @@ def _verify_dump(
     record: dict[str, Any],
     proofs: dict[str, str],
 ) -> None:
-    dump = directory / backup.DUMP
+    dump = directory / backup_files.DUMP
     stamp = _stamp(dump)
     proof = {"manifest": digest, "dump": stamp}
     if record.get("verified") == proof:
         return
     if (
-        proofs.get(json.dumps(stamp)) != data["files"][backup.DUMP]["sha256"]
-        or not backup.readable_gzip(dump)
+        proofs.get(json.dumps(stamp)) != data["files"][backup_files.DUMP]["sha256"]
+        or not backup_files.readable_gzip(dump)
         or _stamp(dump) != stamp
     ):
         raise CutoverError(f"backup database is not verified: {dump}")
@@ -359,11 +359,11 @@ def prune(
                 record = state["backups"].setdefault(path.name, {})
                 if (
                     path == current
-                    and verified_dump == data["files"][backup.DUMP]["sha256"]
+                    and verified_dump == data["files"][backup_files.DUMP]["sha256"]
                 ):
                     record["verified"] = {
                         "manifest": digest,
-                        "dump": _stamp(path / backup.DUMP),
+                        "dump": _stamp(path / backup_files.DUMP),
                     }
                 _verify_dump(path, data, digest, record, proofs)
             state["proofs"][source_key] = {key: proofs[key] for key in proof_keys}

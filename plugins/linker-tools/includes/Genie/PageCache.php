@@ -72,7 +72,7 @@ final class PageCache {
 	 * (services/genie/src/linker_genie/gate.py, docs/specs/17-cutover.md, the
 	 * §5 run-face note). Locally `just serve` writes `linker_genie_url` to
 	 * loopback. Either way the save waits on one hop. Two seconds sits far
-	 * under the shell's turn budget (`Proxy::TURN_BUDGET`, 60): a Genie that
+	 * under the shell's turn budget (`ServiceEndpoint::TURN_BUDGET`, 60): a Genie that
 	 * is not answering must not hold the editor's save. The ten-minute cache
 	 * is the backstop.
 	 */
@@ -111,10 +111,10 @@ final class PageCache {
 	 * Sets up the notifier.
 	 *
 	 * @param callable( string, array<string, mixed>, array<string, string> ): (int|string|\WP_Error)|null $fetch Optional HTTP client for tests (URL, body, headers): an int status, a body string (200), or WP_Error.
-	 * @param string|null                                                                                  $token The shared service token; read from Proxy::TOKEN_CONSTANT when null.
+	 * @param string|null                                                                                  $token The shared service token; read from ServiceEndpoint::TOKEN_CONSTANT when null.
 	 */
 	public function __construct( private $fetch = null, ?string $token = null ) {
-		$this->token = $token ?? ( defined( Proxy::TOKEN_CONSTANT ) ? (string) constant( Proxy::TOKEN_CONSTANT ) : '' );
+		$this->token = $token ?? ( defined( ServiceEndpoint::TOKEN_CONSTANT ) ? (string) constant( ServiceEndpoint::TOKEN_CONSTANT ) : '' );
 	}
 
 	/**
@@ -557,7 +557,7 @@ final class PageCache {
 	 * @param string[] $paths Paths.
 	 */
 	private function deliver( array $paths ): void {
-		$base = rtrim( (string) get_option( Proxy::OPTION, '' ), '/' );
+		$base = rtrim( (string) get_option( ServiceEndpoint::OPTION, '' ), '/' );
 		if ( '' === $base ) {
 			return;
 		}
@@ -597,7 +597,7 @@ final class PageCache {
 	 */
 	private function post( string $url, array $body ): int {
 		if ( is_callable( $this->fetch ) ) {
-			$answer = ( $this->fetch )( $url, $body, array( Proxy::TOKEN_HEADER => $this->token ) );
+			$answer = ( $this->fetch )( $url, $body, array( ServiceEndpoint::TOKEN_HEADER => $this->token ) );
 			if ( is_wp_error( $answer ) ) {
 				return 502;
 			}
@@ -607,8 +607,8 @@ final class PageCache {
 			$url,
 			array(
 				'headers' => array(
-					'Content-Type'      => 'application/json',
-					Proxy::TOKEN_HEADER => $this->token,
+					'Content-Type'                => 'application/json',
+					ServiceEndpoint::TOKEN_HEADER => $this->token,
 				),
 				'body'    => (string) wp_json_encode( $body ),
 				'timeout' => self::TIMEOUT,

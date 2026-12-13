@@ -15,7 +15,7 @@ use WP_REST_Response;
 
 /** No raw request is stored; native private posts hold only the returned result. */
 final class Replies {
-	public const TYPE = 'linker_tool_reply';
+	public const TYPE = ReplyPrivacy::TYPE;
 
 	/** Register a non-public native record and bounded daily retention. */
 	public function register(): void {
@@ -142,7 +142,7 @@ final class Replies {
 				return new WP_Error( 'linker_genie_job', 'Unknown turn.', array( 'status' => 404 ) );
 			}
 			if ( get_post_meta( $id, '_linker_genie_priced', true ) && ! \Linker\Tools\Genie\PublicationGuard::sees_prices() ) {
-				return \Linker\Tools\Genie\PublicationGuard::refused();
+				return \Linker\Tools\Genie\PublicationDependencies::refused();
 			}
 		}
 		$dependencies = is_array( $stored['publication'] ?? null ) ? $stored['publication'] : array();

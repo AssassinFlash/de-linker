@@ -312,11 +312,11 @@ class Entries {
 			esc_attr( $locale ),
 			esc_attr( $page['type'] ),
 			esc_attr( (string) ( $page['product_id'] ?? 0 ) ),
-			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . Proxy::CONVERSATIONS_ROUTE ) ) ),
+			esc_attr( esc_url_raw( rest_url( ServiceEndpoint::NAMESPACE . ServiceEndpoint::CONVERSATIONS_ROUTE ) ) ),
 			esc_attr( esc_url_raw( rest_url() ) ),
 			$signed_in ? ' data-rest-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"' : '',
 			esc_attr( $this->disclosure( $locale ) ),
-			esc_attr( esc_url_raw( self::page_url_for( 'my-account', $locale ) ) ),
+			esc_attr( esc_url_raw( WorkspaceUrls::page_url_for( 'my-account', $locale ) ) ),
 			esc_attr( esc_url_raw( $this->workspace_url() ) ),
 			esc_attr( (string) wp_json_encode( $this->prompts( $page ) ) ),
 			// The whole page context, sent back with every turn (#234).
@@ -324,7 +324,7 @@ class Entries {
 			$signed_in ? '1' : '0',
 			esc_attr( (string) Retention::RETENTION_DAYS ),
 			// The inquiry confirmation card's route (#250).
-			esc_attr( esc_url_raw( rest_url( Proxy::NAMESPACE . InquiryRequest::ROUTE ) ) ),
+			esc_attr( esc_url_raw( rest_url( ServiceEndpoint::NAMESPACE . InquiryRequest::ROUTE ) ) ),
 			esc_attr( esc_url_raw( ! $signed_in && class_exists( AuthTemplates::class ) && 'yes' === get_option( 'woocommerce_enable_myaccount_registration' ) ? AuthTemplates::register_url() : '' ) ),
 			$signed_in ? 'data-genie-nonce-url="' . esc_url( admin_url( 'admin-ajax.php?action=rest-nonce' ) ) . '"' : '',
 			esc_attr( esc_url_raw( class_exists( ContactChannels::class ) ? ContactChannels::url() : '' ) ),
@@ -595,39 +595,6 @@ class Entries {
 	 */
 	private function workspace_url(): string {
 		$lang = function_exists( 'pll_current_language' ) && 'de' === pll_current_language() ? 'de' : 'en';
-		return self::workspace_url_for( $lang );
-	}
-
-	/**
-	 * Genie's full page in one language: the English page at /genie/, its
-	 * Polylang twin for German (/de/genie/ when the twin is missing).
-	 *
-	 * @param string $lang `en` or `de`.
-	 */
-	public static function workspace_url_for( string $lang ): string {
-		return self::page_url_for( 'genie', $lang );
-	}
-
-	/**
-	 * One of the site's own pages in a language: its Polylang twin when it
-	 * has one, the language's own path otherwise. A plugin that runs without
-	 * the language layer still answers its interface language's address.
-	 *
-	 * @param string $slug Page path.
-	 * @param string $lang `en` or `de`.
-	 */
-	public static function page_url_for( string $slug, string $lang ): string {
-		if ( function_exists( 'get_page_by_path' ) && function_exists( 'pll_get_post' ) ) {
-			$page = get_page_by_path( $slug );
-			if ( $page instanceof \WP_Post ) {
-				$id   = 'en' === $lang ? (int) $page->ID : (int) pll_get_post( (int) $page->ID, $lang );
-				$link = $id > 0 ? get_permalink( $id ) : false;
-				if ( is_string( $link ) && '' !== $link ) {
-					return $link;
-				}
-			}
-		}
-		$path = ( 'en' === $lang ? '/' : '/' . $lang . '/' ) . $slug . '/';
-		return (string) home_url( $path );
+		return WorkspaceUrls::workspace_url_for( $lang );
 	}
 }

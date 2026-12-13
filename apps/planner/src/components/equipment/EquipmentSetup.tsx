@@ -42,8 +42,6 @@ export function EquipmentSetup({
 	search,
 	check,
 	searchEnabled,
-	standalone,
-	heading = true,
 	embedded = false,
 	storageOnly: suppliedStorageOnly = false,
 }: {
@@ -62,8 +60,6 @@ export function EquipmentSetup({
 	search: () => void;
 	check: () => void;
 	searchEnabled: boolean;
-	standalone: boolean;
-	heading?: boolean;
 	embedded?: boolean;
 	storageOnly?: boolean;
 }) {
@@ -401,16 +397,6 @@ export function EquipmentSetup({
 	);
 	return (
 		<>
-			{heading &&
-				!embedded &&
-				(standalone ? (
-					<div className="sc-section-heading">
-						<span className="sc-index">08</span>
-						<h2 id="sc-equipment-title">{__("Equipment", "linker-tools")}</h2>
-					</div>
-				) : (
-					<h3 id="sc-equipment-title">{__("Equipment", "linker-tools")}</h3>
-				))}
 			<div
 				className={
 					embedded

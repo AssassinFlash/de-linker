@@ -390,6 +390,16 @@ for (const clean of [false, true])
 				Array.from(document.querySelectorAll("button")).find(
 					(b) => b.textContent === "Retry project creation",
 				);
+			const stored = () =>
+				document.querySelector('select[name="stored_creation"]');
+			await until(() => stored() && !stored().disabled);
+			assert.deepEqual(sent, []);
+			assert.equal(retry(), undefined);
+			assert.equal(fixture.element.textContent.includes(title), false);
+			await act(async () => {
+				stored().value = "1";
+				stored().dispatchEvent(new window.Event("change", { bubbles: true }));
+			});
 			await until(() => retry() && !retry().disabled);
 			assert.deepEqual(sent, []);
 			await act(async () => retry().click());

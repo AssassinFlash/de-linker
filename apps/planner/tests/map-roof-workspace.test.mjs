@@ -7,7 +7,7 @@ import test from "node:test";
 import React, { act, useState } from "react";
 import { IDBFactory } from "fake-indexeddb";
 import { setupDom, until, enter, deferred } from "./dom-fixture.mjs";
-import { MapDrawingWorkspace } from "../src/components/design/MapDrawingWorkspace.tsx";
+import { SurveyMap } from "../src/components/design/SurveyMap.tsx";
 import { mapDrawingDraftStore } from "../src/data/MapDrawingDraftStore.ts";
 import {
 	applyGeometryCommand,
@@ -128,7 +128,7 @@ async function rig(t, options = {}) {
 		currentGeometry = document;
 		confirm = setConfirmed;
 		replaceGeometry = setDocument;
-		return React.createElement(MapDrawingWorkspace, {
+		return React.createElement(SurveyMap, {
 			geometry: document,
 			confirmedGeometry: confirmed,
 			projectId,

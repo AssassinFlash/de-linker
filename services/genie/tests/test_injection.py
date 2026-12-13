@@ -23,7 +23,7 @@ import pypdfium2 as pdfium
 from linker_genie import attachments, ground
 from linker_genie.agent import _user_prompt, instructions
 from linker_genie.inquiry import decide, requests_inquiry
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     AttachmentReading,
     TextBlock,

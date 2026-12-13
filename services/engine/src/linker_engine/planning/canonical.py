@@ -27,7 +27,12 @@ def _validate(value: object) -> None:
             raise InvalidInput("non-finite number")
         return
     if type(value) is list:
+        # Hourly witness arrays contain millions of binary64 samples. Check
+        # the exact type before using the numeric path so conversion hooks
+        # and non-JSON subclasses never pass as stored numbers.
         for item in value:
+            if type(item) is int or (type(item) is float and math.isfinite(item)):
+                continue
             _validate(item)
         return
     if type(value) is dict:

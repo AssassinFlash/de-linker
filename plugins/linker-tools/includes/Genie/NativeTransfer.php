@@ -105,7 +105,7 @@ final class NativeTransfer {
 				$history          = $note + array(
 					'at'      => time(),
 					'order'   => $order->get_id(),
-					'receipt' => InquiryRequest::receipt_sent( $order ),
+					'receipt' => NativeTransfer::receipt_sent( $order ),
 				);
 				return false !== add_post_meta( $conversation, $meta, wp_slash( $history ) ) ? true : self::unavailable( $action );
 			}
@@ -128,5 +128,14 @@ final class NativeTransfer {
 	 */
 	private static function unavailable( string $action ): WP_Error {
 		return new WP_Error( 'linker_' . $action . '_unavailable', '', array( 'status' => 503 ) );
+	}
+
+	/**
+	 * Current customer-mail outcome from the plugin that owns the Woo receipt.
+	 *
+	 * @param WC_Order $order Saved inquiry.
+	 */
+	public static function receipt_sent( WC_Order $order ): ?bool {
+		return class_exists( \Linker\Commerce\Genie\Module::class ) ? \Linker\Commerce\Genie\Module::receipt_sent( $order ) : null;
 	}
 }

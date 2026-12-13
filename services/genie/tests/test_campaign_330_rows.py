@@ -32,7 +32,10 @@ from linker_genie.facts import Document, Fact, TurnFacts
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Vocabulary
 from linker_genie.prefill import stated_size_hint
-from linker_genie.route import Route, Subject, plan
+from linker_genie.rendering.seal import seal
+from linker_genie.rendering.service import DEGRADED
+from linker_genie.routing.contract import Route, Subject
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     CardsBlock,
     DocumentBlock,
@@ -41,7 +44,7 @@ from linker_genie.schema import (
     TurnMessage,
     TurnOutput,
 )
-from linker_genie.template import DEGRADED, fallback, seal
+from linker_genie.template import fallback
 
 REPO = Path(__file__).resolve().parents[3]
 SET = (

@@ -10,12 +10,20 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Planning;
 
 use Linker\Commerce\Abilities\ProductText;
+use Linker\Commerce\Inquiry\Form;
 use Linker\Commerce\Products\EngineeringReference;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\Publication;
 
 /** All visual output remains native semantic data; no page template or CSS. */
 final class Module {
+	/**
+	 * The registered shortcodes must read the same native submission as the planner.
+	 *
+	 * @param Form $form Inquiry form also used by the native request handler.
+	 */
+	public function __construct( private readonly Form $form = new Form() ) {}
+
 	/** Register native product/context lifecycle and private file access. */
 	public function register(): void {
 		$context = new Context();
@@ -59,7 +67,7 @@ final class Module {
 		$retry   = $proposal['retained'] ?? null;
 		$preview = null;
 		$bound   = null;
-		if ( null !== $proposal ) {
+		if ( null !== $proposal && ( empty( $retry['receipt_order'] ) || null !== $handoff ) ) {
 			$command = $proposal['command'];
 			if ( ! DraftTransfer::envelope_valid( $handoff, $project['project_id'], $command['report_run_id'], $project['revision'] ) ) {
 				return Context::admission_unavailable();
@@ -117,7 +125,7 @@ final class Module {
 		$with_details = static fn ( array $line ): array => $line + ( $display[ $line['product_id'] ] ?? array() );
 		return array(
 			'schema_version'          => 1,
-			'inquiry_form_html'       => ( new \Linker\Commerce\Inquiry\Form() )->planning( $language, $project, $chat, $bound, $handoff, $retry ),
+			'inquiry_form_html'       => $this->form->planning( $language, $project, $chat, $bound, $handoff, $retry ),
 			'inquiry_draft_edit'      => array_filter( array_column( $lines, 'cart_key' ) ) ? array(
 				'url'        => rest_url( 'wc/store/v1/cart/update-item' ),
 				'nonce'      => wp_create_nonce( 'wc_store_api' ),
@@ -211,7 +219,13 @@ final class Module {
 		unset( $previous );
 		wc_load_cart();
 		$retry = \Linker\Commerce\Inquiry\CheckoutRetry::read( $handle );
-		if ( null === $retry || ( $retry['fields'][ Context::PROJECT_FIELD ] ?? null ) !== $binding || InquiryTransfer::read( $retry['fields'][ InquiryTransfer::FIELD ] ?? null )?->report !== $report ) {
+		if ( null === $retry || ( $retry['fields'][ Context::PROJECT_FIELD ] ?? null ) !== $binding ) {
+			return null;
+		}
+		if ( '' === $report ) {
+			return ! empty( $retry['receipt_order'] ) && ! isset( $retry['fields'][ InquiryTransfer::FIELD ] ) ? $retry + array( 'retry' => $handle ) : null;
+		}
+		if ( InquiryTransfer::read( $retry['fields'][ InquiryTransfer::FIELD ] ?? null )?->report !== $report ) {
 			return null;
 		}
 		return $retry + array( 'retry' => $handle );

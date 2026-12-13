@@ -141,8 +141,8 @@ final class Outbox {
 		}
 		$message     = Prepared::current() ?? Message::from_wp_mail( $atts );
 		$reset       = ResetNotice::take( $atts );
-		$reset_scope = '' !== $reset ? $reset : Capacity::current();
-		$job         = '' !== $reset ? Capacity::within( $reset, fn (): int => $this->jobs->create( $message ) ) : $this->jobs->create( $message );
+		$reset_scope = '' !== $reset ? $reset : Producer::current();
+		$job         = '' !== $reset ? Producer::within( $reset, fn (): int => $this->jobs->create( $message ) ) : $this->jobs->create( $message );
 		if ( $job < 1 ) {
 			ResetNotice::finish( $reset_scope, false );
 			// A second ordinary digest consumer is not a full queue. Critical

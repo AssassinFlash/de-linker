@@ -16,6 +16,7 @@ from .errors import (
     InvalidInput,
     LeaseLost,
     PlanningError,
+    RetryableExecution,
     StorageUnavailable,
     VersionUnavailable,
     log_unavailable,
@@ -60,12 +61,6 @@ class Published:
 
 
 type Executor = Callable[[Lease, Control], Object | AssetResult | Published]
-
-
-class RetryableExecution(PlanningError):
-    """A known, explicitly classified transient source/transport failure."""
-
-    code = "source_unavailable"
 
 
 class Worker:

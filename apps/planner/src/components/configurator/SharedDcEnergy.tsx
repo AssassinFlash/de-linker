@@ -52,8 +52,8 @@ import { EnergyError } from "../energy/EnergyError.tsx";
 import { PlantEnergyForm } from "../energy/PlantEnergyForm.tsx";
 import { PreparationResult } from "../energy/PreparationResult.tsx";
 import { PvSetup } from "../energy/PvSetup.tsx";
-import { RunBasis } from "../energy/RunBasis.tsx";
-import { RunResult } from "../energy/RunResult.tsx";
+import { EnergyResult } from "../energy/EnergyResult.tsx";
+
 import { WeatherSetup } from "../energy/WeatherSetup.tsx";
 
 export type SharedDcTask =
@@ -684,17 +684,14 @@ export function SharedDcEnergy({
 							)}
 							{run && (
 								<>
-									<RunResult
+									<EnergyResult
+										key={run.id}
 										run={run}
+										draft={draft}
 										locale={locale}
-										dirty={isDirty(draft)}
-										confirmedRevision={draft.baseline.revision}
-									/>
-									<RunBasis
-										run={run}
-										locale={locale}
-										client={client}
+										active={active}
 										session={session}
+										client={client}
 										recheck={recheck}
 									/>
 									{compatible &&

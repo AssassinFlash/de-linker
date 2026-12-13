@@ -167,7 +167,7 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 				/** This action is documented in Mail\Module::register(). */
 				do_action( Outbox::HOOK, $job ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Existing same-job consumer, outside the source lock and only after committed ownership.
 			};
-			if ( ! \Linker\Commerce\Mail\NativeTransaction::after_commit( $deliver ) && ! \Linker\Commerce\Mail\Capacity::transaction_active() ) {
+			if ( ! \Linker\Commerce\Mail\NativeTransaction::after_commit( $deliver ) && ! \Linker\Commerce\Mail\ConnectionFence::transaction_active() ) {
 				$deliver();
 			}
 		}

@@ -41,7 +41,7 @@ class Retention {
 	 * in days (issue #67: "N=90 起步" — the starting value; a change is a
 	 * policy decision, not a code change).
 	 */
-	public const RETENTION_DAYS = 90;
+	public const RETENTION_DAYS = Conversations::RETENTION_DAYS;
 
 	/**
 	 * Conversations per scan batch. WordPress cannot query "post_author = 0"

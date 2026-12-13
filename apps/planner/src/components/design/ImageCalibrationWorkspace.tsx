@@ -9,6 +9,8 @@ import { ringArea } from "../../domain/geometryEditing.ts";
  * lengths; a perspective photograph stays reference-only (dossier precedent,
  * docs/research/2026-10-23-map-workbench-integration/IMPLEMENTATION.md).
  */
+import { decodeImage, imagePixel, type Drawing } from "./drawingImage.ts";
+import { calibratedRoof, type CalibrationCommand } from "./calibratedRoof.ts";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type {
@@ -16,7 +18,6 @@ import type {
 	RoofFace,
 	Vec2,
 } from "../../domain/geometry.ts";
-import type { GeometryEdit } from "../../domain/geometryCommands.ts";
 import {
 	buildCalibration,
 	measurementStatus,
@@ -26,94 +27,13 @@ import {
 } from "../../domain/imageCalibration.ts";
 import type { ImageCalibration } from "../../domain/imageCalibration.ts";
 import { GeometryValues } from "./GeometryForm.tsx";
-import { roofPlane } from "../../domain/geometryEditing.ts";
 import { formatComputedDecimal, formatDecimal } from "../../domain/decimal.ts";
 import { Notice } from "../Notice.tsx";
 import { revealActionResult } from "../revealActionResult.ts";
 import { __, sprintf } from "../../i18n.ts";
 
-export type CalibrationCommand = {
-	type: "group";
-	edits: readonly [
-		Extract<GeometryEdit, { type: "put_source" }>,
-		Extract<GeometryEdit, { type: "put_roof" }>,
-	];
-};
-
-const MEDIA = ["image/png", "image/jpeg", "image/webp"] as const;
 /** The written summary the record carries until the final step replaces it. */
 const DEFAULT_NOTE = "Two-point scale from the drawing; not a survey.";
-type MediaType = (typeof MEDIA)[number];
-// Initial browser intake policy for the drawing image; not a roof limit.
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-
-interface Drawing {
-	url: string;
-	media_type: MediaType;
-	pixel_width: number;
-	pixel_height: number;
-	name: string;
-	size: number;
-}
-
-/** The image's own pixels, read from the decoded file rather than typed. */
-async function decodeImage(file: File): Promise<Drawing> {
-	if (
-		file.size > MAX_IMAGE_BYTES ||
-		!(MEDIA as readonly string[]).includes(file.type)
-	)
-		throw new Error("image_calibration_file");
-	const bitmap = await createImageBitmap(file);
-	try {
-		const width = bitmap.width,
-			height = bitmap.height;
-		if (
-			!Number.isSafeInteger(width) ||
-			!Number.isSafeInteger(height) ||
-			width <= 0 ||
-			height <= 0
-		)
-			throw new Error("image_calibration_file");
-		return {
-			url: URL.createObjectURL(file),
-			media_type: file.type as MediaType,
-			pixel_width: width,
-			pixel_height: height,
-			name: file.name,
-			size: file.size,
-		};
-	} finally {
-		bitmap.close();
-	}
-}
-
-/**
- * A click on the `xMidYMid meet` SVG surface as an image pixel. The viewBox is
- * the image's own pixel grid, so the letterboxing must be removed before the
- * point can name a pixel; an off-image click names nothing.
- */
-export function imagePixel(
-	box: { width: number; height: number },
-	clientX: number,
-	clientY: number,
-	width: number,
-	height: number,
-	left = 0,
-	top = 0,
-): Vec2 | null {
-	if (box.width <= 0 || box.height <= 0 || width <= 0 || height <= 0)
-		return null;
-	const scale = Math.min(box.width / width, box.height / height);
-	if (!(scale > 0) || !Number.isFinite(scale)) return null;
-	const drawnWidth = width * scale,
-		drawnHeight = height * scale,
-		x = (clientX - left - (box.width - drawnWidth) / 2) / scale,
-		y = (clientY - top - (box.height - drawnHeight) / 2) / scale;
-	if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-	if (x < 0 || y < 0 || x > width || y > height) return null;
-	return [x, y];
-}
-
 export function ImageCalibrationWorkspace({
 	geometry,
 	roofId,
@@ -466,58 +386,8 @@ export function ImageCalibrationWorkspace({
 				);
 				return;
 			}
-			const ring = trace.map((point) => pixelToUv(point, calibration));
-			// Drawing datum: the outline's own lower-left corner becomes UV (0, 0).
-			const minU = Math.min(...ring.map(([u]) => u)),
-				minV = Math.min(...ring.map(([, v]) => v));
-			const boundary = ring.map(([u, v]) => [u - minU, v - minV] as const);
-			const name = targetRoof ? targetRoof.name : values.text("roof").trim();
-			const source = {
-				id: "source_" + crypto.randomUUID().replaceAll("-", ""),
-				kind: "user_drawing" as const,
-				note: values.text("source"),
-				rights_note: values.text("rights"),
-				reference_url: null,
-				reference_sha256: null,
-				acquired_at_utc: null,
-				spatial_precision_m: values.number("precision", {
-					optional: true,
-					min: 0,
-				}),
-				calibration,
-				calibration_note: values.text("note"),
-				rights_basis: "user_attestation" as const,
-				permissions: {
-					derive: "permitted" as const,
-					retain: "permitted" as const,
-					export: values.text("export") as
-						"permitted" | "unknown" | "prohibited",
-				},
-			};
-			// The one authoritative face constructor: U is cross-slope, V runs
-			// down-slope and the upward normal's horizontal direction is the
-			// declared bearing. The drawing's page-down is that same down-slope
-			// direction, so the traced ring enters the frame unchanged.
-			const plane = roofPlane(
-				calibration.applied_pitch_deg ?? 0,
-				calibration.downslope_bearing_deg,
-				targetRoof?.origin_enu ?? [0, 0, 0],
-			);
-			const roof: RoofFace = {
-				id: targetRoof?.id ?? "roof_" + crypto.randomUUID().replaceAll("-", ""),
-				name,
-				source_id: source.id,
-				origin_enu: plane.origin_enu,
-				u_axis_enu: plane.u_axis_enu,
-				v_axis_enu: plane.v_axis_enu,
-				boundary_uv: boundary,
-				holes_uv: targetRoof?.holes_uv ?? [],
-			};
-			const edits: CalibrationCommand["edits"] = [
-				{ type: "put_source", before: null, value: source },
-				{ type: "put_roof", before: targetRoof, value: roof },
-			];
-			if (commit({ type: "group", edits })) close();
+			if (commit(calibratedRoof(trace, calibration, targetRoof, values)))
+				close();
 		} catch (cause) {
 			if (
 				cause instanceof Error &&
@@ -810,7 +680,8 @@ export function ImageCalibrationWorkspace({
 									<span>{__("Roof face name", "linker-tools")}</span>
 									<input
 										name="roof"
-										defaultValue={roofName}
+										value={roofName}
+										onChange={(event) => setRoofName(event.currentTarget.value)}
 										maxLength={4096}
 										required
 									/>
@@ -985,7 +856,7 @@ export function ImageCalibrationWorkspace({
 							</label>
 							<label className="sc-field">
 								<span>
-									{__("Declared spatial precision", "linker-tools")}
+									{__("Declared spatial precision", "linker-tools")}{" "}
 									<small>m</small>
 								</span>
 								<input

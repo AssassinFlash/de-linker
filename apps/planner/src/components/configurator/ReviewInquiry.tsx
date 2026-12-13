@@ -20,6 +20,7 @@ import {
 	guidedInquiryRetry,
 	forgetInquiry,
 	rememberInquiry,
+	receiptReference,
 	restoreInquiry,
 	inquiryPayload,
 	replayWindow,
@@ -427,9 +428,26 @@ export function ReviewInquiry({
 				? local.pending
 				: null);
 		const transfer = pending?.fields?.linker_report_transfer;
-		const retry = reportRunId
+		const guidedHandle = reportRunId
 			? guidedInquiryRetry(new URL(location.href))?.handle
 			: null;
+		const reference =
+			pending || guidedHandle
+				? null
+				: receiptReference(scope, { id: projectId, revision });
+		const retry = guidedHandle ?? reference?.requestId;
+		const unconfirmed = () => {
+			setOutcomeUnconfirmed(true);
+			setCheckingInquiry(true);
+			inquiryPending?.(true);
+			setRefreshing(false);
+			node.replaceChildren();
+		};
+		if (reference && Date.now() >= reference.expiresAt) {
+			unconfirmed();
+			window.removeEventListener("pagehide", abort);
+			return;
+		}
 		void client
 			.query(
 				"inquiry/form",
@@ -479,6 +497,13 @@ export function ReviewInquiry({
 					retry &&
 					form.querySelector('input[name="linker_inquiry_receipt_only"]'),
 				);
+				if (
+					reference &&
+					(!serverReplay ||
+						new window.FormData(form).get("linker_request_id") !==
+							reference.requestId)
+				)
+					throw new Error("unconfirmed_receipt");
 				if (retry && !serverReplay) {
 					forgetInquiry(scope, { id: projectId, revision });
 					volatile.current = null;
@@ -514,13 +539,16 @@ export function ReviewInquiry({
 					return;
 				}
 				const previous = node.querySelector("form");
-				if (replay && payload) {
+				const receipt =
+					(replay && payload ? replay : null) ??
+					(serverReplay ? reference : null);
+				if (receipt) {
 					expiry = window.setTimeout(
 						() => setAttempt((value) => value + 1),
-						Math.max(0, replay.expiresAt - Date.now()),
+						Math.max(0, receipt.expiresAt - Date.now()),
 					);
-					restoreCustomerFields(form, new Map(payload));
-					restoreInquiry(form, payload);
+					if (payload) restoreCustomerFields(form, new Map(payload));
+					restoreInquiry(form, payload ?? undefined);
 					const send = form.querySelector('button[type="submit"]');
 					if (send)
 						send.textContent = __("Check inquiry status", "linker-tools");
@@ -586,6 +614,10 @@ export function ReviewInquiry({
 			})
 			.catch((error) => {
 				if (request.signal.aborted) return;
+				if (reference) {
+					unconfirmed();
+					return;
+				}
 				if (
 					error instanceof ApiError &&
 					(error.status === 401 ||
@@ -790,7 +822,7 @@ export function ReviewInquiry({
 						))}
 				</aside>
 				<div className="sc-inquiry-fields">
-					{!review && !failed && (
+					{!review && !failed && !outcomeUnconfirmed && (
 						<p role="status">{__("Preparing your inquiry…", "linker-tools")}</p>
 					)}
 					<div
@@ -819,7 +851,12 @@ export function ReviewInquiry({
 								setAttempt((value) => value + 1);
 								return;
 							}
-							if (!replay) {
+							if (
+								!replay &&
+								!event.target.querySelector(
+									'[name="linker_inquiry_receipt_only"]',
+								)
+							) {
 								const captured = rememberInquiry(event.target, scope, project);
 								if (captured) {
 									if (!captured.saved)
@@ -838,7 +875,7 @@ export function ReviewInquiry({
 							takeNavigationDraft(scope, projectId);
 						}}
 					/>
-					{outcomeUnconfirmed && !failed && review && (
+					{outcomeUnconfirmed && !failed && (
 						<p role="status">
 							{__(
 								"We could not confirm whether your inquiry was received. Please contact sales@de-linker.com before sending another one.",

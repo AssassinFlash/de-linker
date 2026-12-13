@@ -7,7 +7,7 @@ import math
 from .errors import InvalidInput
 from .jobs import Jobs
 from .records import Lease
-from .weather_journal import WeatherDeadlineExceeded
+from .weather_fetch_errors import WeatherDeadlineExceeded
 from .worker import Control
 from .workspace import Workspace
 

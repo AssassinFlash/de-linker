@@ -105,6 +105,8 @@ def forbidden(source, target):
             )
         )
     if source.startswith(GENIE):
+        if target in (GENIE + "routing/turn.py", GENIE + "routing/page_context.py"):
+            return source != GENIE + "understand.py"
         return target.startswith(ENGINE) or target in (
             GENIE + "route.py",
             GENIE + "app.py",

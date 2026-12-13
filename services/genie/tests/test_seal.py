@@ -18,17 +18,19 @@ from linker_genie.cycle import run
 from linker_genie.facts import Fact, Qualification, TurnFacts, collect, merge
 from linker_genie.figures import tag
 from linker_genie.ground import (
+    check as ground_check,
+)
+from linker_genie.grounding.citations import cites_outside_turn
+from linker_genie.grounding.numbers import (
     blob_has_figure,
-    cites_outside_turn,
     drop_bare_numbers,
     strip_detached_code_tails,
     strip_unlicensed_numbers,
 )
-from linker_genie.ground import (
-    check as ground_check,
-)
 from linker_genie.language import language_failure
-from linker_genie.route import Call, NamedModel, Route
+from linker_genie.rendering.follow_up import finish
+from linker_genie.rendering.seal import seal
+from linker_genie.routing.contract import Call, NamedModel, Route
 from linker_genie.schema import (
     ActionBlock,
     AskBlock,
@@ -39,7 +41,6 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import finish, seal
 
 SET = Path(__file__).parents[1] / "eval" / "baseline" / "baseline100.jsonl"
 ROWS = {
@@ -1573,7 +1574,8 @@ def test_cb2_clearance_answer_keeps_each_diagram_direction_and_manual_page() -> 
     from linker_genie.hydrate import hydrate
     from linker_genie.manual_diagram_records import DIAGRAMS
     from linker_genie.manual_evidence import evidence_id
-    from linker_genie.template import fallback, prepared_answer
+    from linker_genie.rendering.prepared import prepared_answer
+    from linker_genie.template import fallback
 
     model = "CB2-100.3-HV5"
     diagram = next(

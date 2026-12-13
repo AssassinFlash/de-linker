@@ -21,6 +21,9 @@ from .canonical import Object
 from .errors import InvalidInput, NumericalFailure
 
 type Vector = NDArray[np.float64]
+type Conditions = tuple[Vector, Vector]
+type Samples = tuple[tuple[int, ...], str, bytes]
+type StringKey = tuple[tuple[tuple[Samples, Samples], ...], tuple[float, float], float]
 
 # Shrink a monotone bracket through the representable binary64 precision.
 _ITERATIONS = math.ceil(
@@ -35,8 +38,41 @@ class StringOperatingSeries:
     current_a: Vector
 
 
+def _samples(values: Vector) -> Samples:
+    return values.shape, values.dtype.str, values.tobytes()
+
+
+class SeriesBatch:
+    """Reuse the immediately preceding identical string within one roof calculation."""
+
+    def __init__(self, fitted_parameters: Object) -> None:
+        self._parameters = fitted_parameters.copy()
+        self._last: tuple[StringKey, StringOperatingSeries] | None = None
+
+    def solve(
+        self,
+        module_conditions: list[Conditions],
+        voltage_window_v: tuple[float, float],
+        maximum_current_a: float,
+    ) -> StringOperatingSeries:
+        key: StringKey = (
+            tuple((_samples(g), _samples(t)) for g, t in module_conditions),
+            voltage_window_v,
+            maximum_current_a,
+        )
+        if self._last is None or self._last[0] != key:
+            result = series_operating_point(
+                module_conditions, self._parameters, voltage_window_v, maximum_current_a
+            )
+            self._last = key, result
+        cached = self._last[1]
+        return StringOperatingSeries(
+            cached.dc_w.copy(), cached.voltage_v.copy(), cached.current_a.copy()
+        )
+
+
 def series_operating_point(
-    module_conditions: list[tuple[Vector, Vector]],
+    module_conditions: list[Conditions],
     fitted_parameters: Object,
     voltage_window_v: tuple[float, float],
     maximum_current_a: float,
@@ -85,11 +121,21 @@ def series_operating_point(
         return StringOperatingSeries(power, voltage, current)
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise"):
+            distinct: dict[tuple[Samples, Samples], int] = {}
+            slots: list[int] = []
+            inputs: list[Conditions] = []
+            for g, t in module_conditions:
+                sunlight, temperature = g[lit], t[lit]
+                key = _samples(sunlight), _samples(temperature)
+                if key not in distinct:
+                    distinct[key] = len(inputs)
+                    inputs.append((sunlight, temperature))
+                slots.append(distinct[key])
             curves = [
                 pvsystem.calcparams_desoto(
-                    g[lit], t[lit], **cast(dict[str, Any], fitted_parameters)
+                    g, t, **cast(dict[str, Any], fitted_parameters)
                 )
-                for g, t in module_conditions
+                for g, t in inputs
             ]
             short = [
                 np.asarray(
@@ -112,7 +158,8 @@ def series_operating_point(
                     )
                     for curve in curves
                 ]
-                value = np.add.reduce(parts)
+                # Keep the original summation order, including repeated modules.
+                value = np.add.reduce([parts[i] for i in slots])
                 if not np.all(np.isfinite(value)):
                     raise NumericalFailure("nonfinite series string voltage")
                 return cast(Vector, value)
@@ -131,8 +178,12 @@ def series_operating_point(
                     a, b = np.where(above, mid, a), np.where(above, b, mid)
                 return cast(Vector, (a + b) / 2)
 
-            lo = np.where(voc > high_v, current_for_voltage(high_v), zeros)
-            hi = np.where(at_upper < low_v, current_for_voltage(low_v), upper)
+            lo = zeros
+            hi = upper
+            if np.any(voc > high_v):
+                lo = np.where(voc > high_v, current_for_voltage(high_v), zeros)
+            if np.any(at_upper < low_v):
+                hi = np.where(at_upper < low_v, current_for_voltage(low_v), upper)
             available &= lo <= hi
             ratio = (math.sqrt(5) - 1) / 2
             a, b = lo.copy(), hi.copy()

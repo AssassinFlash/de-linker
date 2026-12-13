@@ -9,24 +9,13 @@ from typing import Any, cast
 
 from .backup_demand import BackupDemand
 from .canonical import Object, decode_object, digest, encode
-from .equipment_assessment import assess_equipment, selection_products
+from .equipment_assessment import assess_equipment
 from .equipment_evidence import EquipmentEvidence
 from .equipment_plant import EquipmentPlant
-from .errors import InvalidInput, ProductEvidenceChanged
+from .errors import InvalidInput
 from .grid_connection import country_assessment
+from .product_revisions import plant_products
 from .pv_string_inputs import PvPlantStringPlan, plant_instance_statuses
-
-
-def plant_products(plant: EquipmentPlant, basis: Object) -> dict[int, dict[str, Any]]:
-    products: dict[int, dict[str, Any]] = {}
-    for unit in plant.units:
-        products = selection_products(unit.selection, basis)
-    for group in plant.parallel_groups:
-        if group.controller_product_id is not None:
-            row = products.get(group.controller_product_id)
-            if row is None or row["product_revision"] != group.controller_revision:
-                raise ProductEvidenceChanged("selected plant controller data changed")
-    return products
 
 
 def assess_plant(

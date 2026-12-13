@@ -27,7 +27,7 @@ final class Queue {
 	public const HEARTBEAT       = 'linker_inquiry_assessment_recovery';
 	public const RECOVERY_OFFSET = 'linker_inquiry_assessment_recovery_offset';
 	// Owner policy 2026-10-23: each claimed model attempt gets ten seconds; queue delay is excluded.
-	public const WAIT_SECONDS = 10;
+	public const WAIT_SECONDS = Client::WAIT_SECONDS;
 	// Recovery is a real once-per-minute CLI cron, not traffic-driven WP-Cron.
 	// Two missed minute ticks make readiness stale; sending still requires a normal permit.
 	public const RECOVERY_STALE = 120;

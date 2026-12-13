@@ -136,8 +136,11 @@ def test_prepared_policy_is_frozen_and_numerical_operator_has_no_credentials(
         e is not None and "GENIE_SERVICE_TOKEN" not in e and "APIFY_TOKEN" not in e
         for _, e in operator_calls
     )
+    # The operator also checks the preceding release when switching or reverting.
+    # This is the import contract of the oldest retained executable.
     assert any(
-        "Services(Settings.from_environment(),SOURCE)" in a[-1]
+        a[-1]
+        == "from linker_engine.app import Services,Settings,SOURCE; Services(Settings.from_environment(),SOURCE)"
         for a, _ in operator_calls
     )
     assert os.stat(private / "http.env").st_mode & 0o777 == 0o600

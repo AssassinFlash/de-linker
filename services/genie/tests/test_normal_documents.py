@@ -7,7 +7,9 @@ from linker_genie.facts import TurnFacts, collect, merge
 from linker_genie.jev import Reading
 from linker_genie.knowledge import KnowledgeUnavailable
 from linker_genie.lexicon import Match
-from linker_genie.route import Subject, plan
+from linker_genie.rendering.service import DEGRADED
+from linker_genie.routing.contract import Subject
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     CardsBlock,
     DocumentBlock,
@@ -19,7 +21,7 @@ from linker_genie.schema import (
     TurnRequest,
     UserContext,
 )
-from linker_genie.template import DEGRADED, fallback
+from linker_genie.template import fallback
 
 
 def test_empty_documents_do_not_add_cards_through_multi_model_clarification() -> None:

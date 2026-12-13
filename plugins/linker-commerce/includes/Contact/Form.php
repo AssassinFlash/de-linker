@@ -18,6 +18,24 @@ use Linker\Commerce\Settings\Options;
  */
 final class Form {
 
+	/**
+	 * Whether the form can share its initial HTML with other visitors.
+	 *
+	 * @param string $back Embedded article form URL.
+	 */
+	public static function is_cacheable_shell( string $back = '' ): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- Test only for query presence and the two public read methods.
+		if ( '' !== $back || ! empty( $_GET ) || ! in_array( strtoupper( (string) ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ), array( 'GET', 'HEAD' ), true ) || is_user_logged_in() ) {
+			return false;
+		}
+		foreach ( array_keys( $_COOKIE ) as $key ) {
+			if ( is_string( $key ) && ( str_starts_with( $key, 'wp_woocommerce_session_' ) || 'woocommerce_items_in_cart' === $key ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 
 	/**
 	 * The shortcode that mounts the form (the contact page's content).
@@ -123,7 +141,7 @@ final class Form {
 				'strategy'  => 'defer',
 			)
 		);
-		if ( Module::is_cacheable_shell( $back ) ) {
+		if ( self::is_cacheable_shell( $back ) ) {
 			return '<div class="linker-contact-card">' . $this->form( '', '', true ) . $this->rail() . '</div>';
 		}
 		\Linker\Commerce\Cache\DynamicHtml::forbid( 'contact form' );
@@ -181,7 +199,7 @@ final class Form {
 		if ( ! $embedded ) {
 			$html .= '<div class="linker-contact-head">';
 			$html .= '<h2>' . esc_html__( 'What can we help with?', 'linker-commerce' ) . '</h2>';
-			$html .= \Linker\Commerce\Presentation\Shortcodes::form_assistant();
+			$html .= ContactChannels::form_assistant();
 			$html .= '</div>';
 			$html .= LanguageDraft::notice();
 			$html .= SelectionView::form( $context, $raw, $included );

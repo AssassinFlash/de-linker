@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from linker_engine.app import create_app
 from linker_engine.gate import Gate, Message
+from linker_engine.site_http import create_app
 
 POSTS = {
     "/design/residential",

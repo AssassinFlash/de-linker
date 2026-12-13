@@ -14,12 +14,17 @@ from fastapi import Request
 from linker_genie.abilities import Abilities
 from linker_genie.app import _answer
 from linker_genie.facts import Fact, TurnFacts, collect
-from linker_genie.ground import Citation, check, cites_outside_turn
+from linker_genie.ground import check
+from linker_genie.grounding.citations import Citation, cites_outside_turn
 from linker_genie.jev import Reading
 from linker_genie.language import clear_language
 from linker_genie.lexicon import Vocabulary
 from linker_genie.prices import Lookup
-from linker_genie.route import Call, NamedModel, Route, Subject, plan, with_page
+from linker_genie.rendering.follow_up import finish
+from linker_genie.rendering.service import DEGRADED, roof_answer
+from linker_genie.routing.contract import Call, NamedModel, Route, Subject
+from linker_genie.routing.page_context import with_page
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     ActionBlock,
     AskBlock,
@@ -31,7 +36,7 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import DEGRADED, fallback, finish, roof_answer
+from linker_genie.template import fallback
 from linker_genie.understand import Prepared
 
 SET = (

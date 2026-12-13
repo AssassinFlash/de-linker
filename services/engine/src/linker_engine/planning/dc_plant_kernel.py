@@ -18,13 +18,14 @@ from .equipment_plant import EquipmentPlant
 from .errors import EvidenceMissing, InvalidInput, NumericalFailure, VersionUnavailable
 from .frozen_profiles import frozen_profile
 from .frozen_run import FrozenEnergyExecution
-from .plant_assessment import assess_plant, plant_products
+from .plant_assessment import assess_plant
 from .plant_energy_kernel import (
     PlantEnergyKernel,
     PlantScenario,
     check_plant_profile_boundary,
 )
 from .plant_pv_profiles import PlantPvProfiles, project
+from .product_revisions import plant_products
 from .pv_profile_artifacts import model_dependencies
 from .worker import Control
 

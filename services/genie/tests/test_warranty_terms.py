@@ -40,8 +40,9 @@ from linker_genie.hydrate import hydrate
 from linker_genie.knowledge import KnowledgeSearch, model_view
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import authorize_chunk
+from linker_genie.rendering.warranty import warranty_period_fallback
 from linker_genie.retrieval import DocumentIndex
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     AskBlock,
     DocumentBlock,
@@ -60,8 +61,8 @@ from linker_genie.table_projection import (
     valid_projection,
     valid_word_wrap,
 )
-from linker_genie.template import _warranty_period_fallback
-from linker_genie.warranty_scope import exclusion_category, terms_id, terms_text
+from linker_genie.warranty_exclusions import exclusion_category
+from linker_genie.warranty_scope import terms_id, terms_text
 
 
 def _generation(output: TurnOutput, facts: TurnFacts) -> Generate:
@@ -519,7 +520,7 @@ def test_visible_sts_cover_flows_through_authorized_warranty_search(
                 if pid in (2403, 6529):
                     hit = next(h for h in result["hits"] if h.get("warranty_terms"))
                     facts = collect("linker/search-knowledge", {"hits": [hit]}, lang)
-                    shown = _warranty_period_fallback(
+                    shown = warranty_period_fallback(
                         facts, lang, Route("documents"), question, None
                     )
                     assert shown is not None

@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from linker_genie.table_projection import native_chunk_id_matches
-from linker_genie.warranty_named_de import EXCLUSIONS
+from linker_genie.warranty_exclusions import EXCLUSIONS
 
 FORMAT = "explicit_model_europe_policy"
 _PERIOD = re.compile(

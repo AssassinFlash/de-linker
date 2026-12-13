@@ -27,8 +27,6 @@ that only one of the two machines has.
 
 from __future__ import annotations
 
-import gzip
-import hashlib
 import json
 import shlex
 import subprocess
@@ -39,6 +37,11 @@ from pathlib import Path
 from typing import IO
 
 from linker_cutover import backup_retention
+from linker_cutover.backup_files import DUMP as DUMP
+from linker_cutover.backup_files import MANIFEST as MANIFEST
+from linker_cutover.backup_files import OPTIONS as OPTIONS
+from linker_cutover.backup_files import readable_gzip as readable_gzip
+from linker_cutover.backup_files import sha256 as sha256
 from linker_cutover.target import (
     HTACCESS,
     MU_PLUGINS,
@@ -51,10 +54,6 @@ from linker_cutover.target import (
 # The data root on this Mac: full backups (`cutover-*`), deploy snapshots
 # (`snapshots/`) and the cutover workspace, all outside the repository.
 DATA_HOME = Path.home() / "de-linker-data"
-
-MANIFEST = "manifest.json"
-DUMP = "db.sql.gz"
-OPTIONS = "options.json"
 
 
 @dataclass(frozen=True)
@@ -229,15 +228,6 @@ gunzip -c | MYSQL_PWD="$("${{wp[@]}}" config get DB_PASSWORD)" mysql \\
   {_expansion("DB_ARGS")} \\
   "$("${{wp[@]}}" config get DB_NAME)"
 """
-
-
-def sha256(path: Path) -> str:
-    """The SHA-256 of a file, read in chunks so a database dump fits in memory."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def directory_manifest(
@@ -529,23 +519,6 @@ def manifest_of(directory: Path) -> dict[str, dict[str, object]]:
     if not isinstance(files, dict):
         return {}
     return {str(key): dict(value) for key, value in files.items()}
-
-
-def readable_gzip(path: Path) -> bool:
-    """Whether the file is a gzip stream that decompresses to its end.
-
-    Read to the end, not just the header: gzip's CRC and length live in the
-    last eight bytes, so a dump truncated by a dropped connection decompresses
-    happily for as far as it goes and only fails here. A backup that cannot be
-    imported is not a backup, and this is the cheapest place to find out.
-    """
-    try:
-        with gzip.open(path, "rb") as handle:
-            for _ in iter(lambda: handle.read(1024 * 1024), b""):
-                pass
-    except (OSError, EOFError):
-        return False
-    return True
 
 
 def stream(

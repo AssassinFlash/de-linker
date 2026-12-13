@@ -37,7 +37,7 @@ final class Snapshot {
 				);
 			}
 		}
-		$handoff = $order->get_meta( \Linker\Commerce\Genie\Module::HANDOFF_META );
+		$handoff = $order->get_meta( \Linker\Commerce\Genie\Conversation::HANDOFF_META );
 		if ( is_array( $handoff ) ) {
 			$context = array_merge( $context, $handoff );
 		}

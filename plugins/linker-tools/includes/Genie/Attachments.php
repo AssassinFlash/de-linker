@@ -140,9 +140,10 @@ class Attachments {
 	 * file, all at once.
 	 *
 	 * @param mixed $raw The request's `attachments`.
+	 * @param bool  $admitted Trusted native dispatch has already reserved this upload.
 	 * @return list<array{name: string, type: string, data: string}>|WP_Error
 	 */
-	public function check( mixed $raw ) {
+	public function check( mixed $raw, bool $admitted = false ) {
 		if ( null === $raw || array() === $raw ) {
 			return array();
 		}
@@ -155,7 +156,7 @@ class Attachments {
 			$this->log( (string) $files->get_error_code() );
 			return $files;
 		}
-		if ( ! \Linker\Tools\Protection\Resources::verified() && ! ( $this->take )( $who, count( $files ) ) ) {
+		if ( ! $admitted && ! ( $this->take )( $who, count( $files ) ) ) {
 			return $this->throttled();
 		}
 		return $files;

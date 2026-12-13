@@ -589,6 +589,59 @@ final class OpenInquiryTest extends IntegrationTestCase {
 		);
 	}
 
+	/** Receipt recovery needs the same native actor, browser, project and live order. */
+	public function test_accepted_form_is_read_only_and_rejects_stale_or_foreign_receipts(): void {
+		$user = $this->customer()->get_id();
+		$this->as_user( $user );
+		wc_load_cart();
+		$session = WC()->session;
+		$this->assertInstanceOf( \WC_Session_Handler::class, $session );
+		$session->init_session_cookie();
+		$this->later(
+			static function () use ( $session ): void {
+				add_action( 'shutdown', array( $session, 'save_data' ), 20 );
+			}
+		);
+		$binding = str_repeat( 'a', 32 ) . ':3';
+		$post    = $this->form_transport() + array(
+			Context::PROJECT_FIELD  => $binding,
+			'message'               => 'Original text',
+			'linker_inquiry_nonce'  => 'never-retain',
+			'cf-turnstile-response' => 'never-retain',
+		);
+		$owner   = Identity::current();
+		$this->assertInstanceOf( Identity::class, $owner );
+		$id    = $post['linker_request_id'];
+		$order = new WC_Order();
+		$order->set_customer_id( $user );
+		$order->update_meta_data( \Linker\Commerce\Protection\BusinessRecord::REQUEST, $id );
+		$order->update_meta_data( \Linker\Commerce\Protection\BusinessRecord::SUBJECT, $owner->binding() );
+		$order->save();
+		$this->later(
+			static function () use ( $order ): void {
+				$order->delete( true );
+			}
+		);
+		\Linker\Commerce\Inquiry\CheckoutRetry::accepted( $order, $post );
+		$module = new \Linker\Commerce\Planning\Module();
+		$retry  = $module->inquiry_retry( null, $id, $binding, '' );
+		$this->assertIsArray( $retry );
+		$this->assertSame( '1', $retry['fields']['linker_inquiry_receipt_only'] );
+		$this->assertSame( 'Original text', $retry['fields']['message'] );
+		$this->assertArrayNotHasKey( 'linker_inquiry_nonce', $retry['fields'] );
+		$this->assertArrayNotHasKey( 'cf-turnstile-response', $retry['fields'] );
+		$this->assertNull( $module->inquiry_retry( null, $id, str_repeat( 'b', 32 ) . ':3', '' ) );
+		$this->assertNull( $module->inquiry_retry( null, $id, $binding, str_repeat( 'f', 32 ) ) );
+		$original                    = $_COOKIE;
+		$_COOKIE[ Identity::COOKIE ] = bin2hex( random_bytes( 16 ) );
+		$this->assertNull( $module->inquiry_retry( null, $id, $binding, '' ) );
+		$_COOKIE = $original;
+		$order->update_meta_data( \Linker\Commerce\Protection\BusinessRecord::ERASED, 'erased' );
+		$order->save();
+		$this->assertNull( $module->inquiry_retry( null, $id, $binding, '' ) );
+		\Linker\Commerce\Inquiry\CheckoutRetry::forget( $id, fresh: true );
+	}
+
 	/** A detached request can retain its error without overwriting a newer native draft. */
 	public function test_detached_checkout_retry_preserves_the_stored_draft(): void {
 		$this->as_user( $this->customer()->get_id() );

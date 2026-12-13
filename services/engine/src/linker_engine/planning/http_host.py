@@ -80,10 +80,10 @@ def configured_private_app(
             ),
         )
         if dedicated:
-            from ..app import app as legacy
+            from ..site_http import create_app
 
             probe = health_route(workspace, WorkerPolicy.from_environment())
-            return EngineApplications(legacy, private, health=probe)
+            return EngineApplications(create_app(), private, health=probe)
         return private
     except Exception:
         LOG.exception("planning service configuration is unavailable")

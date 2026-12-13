@@ -149,7 +149,7 @@ final class InquirySummary {
 	private function make( int $conversation, array $messages ): array {
 		$locale   = str_starts_with( determine_locale(), 'de' ) ? 'de' : 'en';
 		$products = $this->products( $messages );
-		$url      = (string) get_option( Proxy::OPTION );
+		$url      = (string) get_option( ServiceEndpoint::OPTION );
 		if ( '' === $url ) {
 			return $this->by_rule( $messages, 'no service url' );
 		}
