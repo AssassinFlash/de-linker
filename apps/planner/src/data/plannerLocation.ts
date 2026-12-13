@@ -1,3 +1,4 @@
+import { comparisonPair } from "./energyComparison.ts";
 /** Native links are updated after app navigation; no global history patch. */
 export const PLANNER_NAVIGATION = "linker-planner:navigation";
 const energyViews = [
@@ -40,4 +41,14 @@ export function initialEnergyView(url: URL): EnergyView {
 export function replacePlannerLocation(url: URL): void {
 	window.history.replaceState(null, "", url);
 	window.dispatchEvent(new Event(PLANNER_NAVIGATION));
+}
+
+/** Only a validated calculation route opts a project out of its quick profile. */
+export function energyLocation(url: URL): EnergyView | null {
+	if (url.hash && !["#sc-energy", "#sc-review"].includes(url.hash)) return null;
+	if (comparisonPair(url.searchParams.get("compare"))) return "comparison";
+	if (/^[a-f0-9]{32}$/.test(url.searchParams.get("run") ?? ""))
+		return url.hash === "#sc-energy" ? "runs" : null;
+	const view = url.searchParams.get("energy_view");
+	return energyViews.find((key) => key === view) ?? null;
 }

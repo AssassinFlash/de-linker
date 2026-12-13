@@ -4,7 +4,7 @@ import React, { act, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IDBFactory } from "fake-indexeddb";
 import { setupDom, until, enter } from "./dom-fixture.mjs";
-import { EnergyWorkspace } from "../src/components/energy/EnergyWorkspace.tsx";
+import { CalculationFixture } from "./calculation-fixture.tsx";
 import { readSolarSetup } from "../src/domain/solarSetup.ts";
 import {
 	beginDraft,
@@ -172,7 +172,7 @@ async function mount(t, inputs, locale = "en-GB") {
 				},
 				"Confirm project save fixture",
 			),
-			React.createElement(EnergyWorkspace, {
+			React.createElement(CalculationFixture, {
 				draft,
 				edit,
 				flush: async () => true,
@@ -204,6 +204,7 @@ async function mount(t, inputs, locale = "en-GB") {
 			),
 		),
 	);
+	await until(() => button("PV generation"));
 	await click("PV generation");
 	await until(() => !button("Prepare PV model").disabled);
 	await until(

@@ -12,7 +12,7 @@ import { PlantParameterBasis } from "../src/components/energy/PlantParameterBasi
 import { RunResult } from "../src/components/energy/RunResult.tsx";
 import { RunBasis } from "../src/components/energy/RunBasis.tsx";
 import energyInputs from "./fixtures/energy-inputs.json" with { type: "json" };
-import { EnergyWorkspace } from "../src/components/energy/EnergyWorkspace.tsx";
+import { CalculationFixture } from "./calculation-fixture.tsx";
 import { EnergyError } from "../src/components/energy/EnergyError.tsx";
 import {
 	editDraft,
@@ -559,7 +559,7 @@ async function energyRig(
 				},
 				"Redo",
 			),
-			React.createElement(EnergyWorkspace, {
+			React.createElement(CalculationFixture, {
 				draft,
 				client,
 				session,

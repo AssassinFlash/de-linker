@@ -1,30 +1,19 @@
-import {
-	acknowledgeCalculation,
-	authoredCalculationInputs,
-	authoredDiscoveryInputs,
-} from "../src/domain/currentCalculation.ts";
-/** Isolated visual consumer fixture. Not a production build entry or WP proof. */
-import { __ } from "../src/i18n.ts";
-import { useState } from "react";
+/** Browser tests enter the same project and calculation routes as the configurator. */
+import ProjectWorkbench from "../src/components/configurator/ProjectWorkbench.tsx";
+import { DraftStore } from "../src/data/DraftStore.ts";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PreparationResult } from "../src/components/energy/PreparationResult.tsx";
-import { EnergyWorkspace } from "../src/components/energy/EnergyWorkspace.tsx";
-import {
-	beginDraft,
-	editDraft,
-	isDirty,
-	prepareSave,
-	acknowledgeSave,
-} from "../src/domain/draft.ts";
 import { ToolIdentity } from "../src/components/ToolIdentity.tsx";
-import { readRun } from "../src/data/planningProtocol.ts";
+
 import type { JsonObject, Session } from "../src/data/protocol.ts";
 import type { PlannerClient } from "../src/data/PlannerClient.ts";
-import fixture from "./fixtures/index.ts";
+import fixture from "./fixtures/preparation-flow-linux-x86_64.json";
 import german from "../../../plugins/linker-tools/languages/linker-tools-de_DE_formal-cf89287c9001d7518d0d20e58c3eb721.json";
 import "../../../plugins/linker-commerce/content/windpress/tokens.css";
 import "../../../plugins/linker-commerce/content/windpress/planner.css";
+import "../../../plugins/linker-commerce/content/windpress/planner-site-energy.css";
+import "../../../plugins/linker-commerce/content/windpress/planner-equipment.css";
+import "../../../plugins/linker-commerce/content/windpress/planner-report.css";
 
 const options = new URLSearchParams(window.location.search),
 	de = options.get("lang") === "de",
@@ -77,22 +66,34 @@ const observed = unknown
 			capture_sha256: null,
 		}
 	: status;
-const run = readRun(response, project.id),
-	session = {
-		query_scope: scope,
-		runtime: {
-			limits: {
-				max_json_depth: 32,
-				max_body_bytes: 16777216,
-				max_page_size: 100,
-			},
+const session: Session = {
+	schema_version: 1,
+	kind: "guest",
+	claim_pending: false,
+	cookie_confirmed: true,
+	expires_at: 2147483647,
+	nonce: "fixture",
+	query_scope: scope,
+	runtime: {
+		schema_version: 1,
+		runtime_sha256: "d".repeat(64),
+		models: {
+			report: "planning_report_v1",
+			comparison: "frozen_energy_comparison_v1",
 		},
-	} as Session;
-let setupRun: JsonObject | null = null;
+		limits: {
+			max_json_depth: 32,
+			max_body_bytes: 16777216,
+			max_csv_bytes: 1048576,
+			max_page_size: 100,
+		},
+	},
+};
+let setupRun: JsonObject | null = setupMode ? null : response;
 const client = {
 	isCurrentScope: (value: string) => value === scope,
 	async query(path: string, body: JsonObject) {
-		if (setupMode && path === "projects/runs")
+		if (path === "projects/runs")
 			return {
 				items: setupRun
 					? [
@@ -101,8 +102,8 @@ const client = {
 								project_id: project.id,
 								revision: setupRun.revision,
 								manifest_sha256: setupRun.manifest_sha256,
-								result_sha256: null,
-								state: "queued",
+								result_sha256: setupRun.result_sha256,
+								state: setupRun.state,
 								is_current: true,
 								created_at: 1700000000,
 								task_kind: weather
@@ -113,7 +114,7 @@ const client = {
 					: [],
 				next: null,
 			};
-		if (setupMode && path === "runs/read") return setupRun;
+		if (path === "runs/read") return setupRun;
 		if (path === "projects/read") return project;
 		if (path === "assets/read")
 			return body.asset_id === fixture.weather_run.result.prepared_asset.id
@@ -132,6 +133,15 @@ const client = {
 		throw new Error("unexpected_fixture_query");
 	},
 	send(path: string, serialized: string) {
+		if (path === "projects/revise") {
+			const command = JSON.parse(serialized);
+			return Promise.resolve({
+				...project,
+				revision: command.expected_revision + 1,
+				input_sha256: "e".repeat(64),
+				inputs: command.inputs,
+			});
+		}
 		if (setupMode && path === (weather ? "runs/weather" : "runs/pv")) {
 			const body = JSON.parse(serialized) as JsonObject;
 			const template = weather ? fixture.weather_run : fixture.pv_run;
@@ -151,112 +161,19 @@ const client = {
 		throw new Error("fixture_has_no_mutation_transport");
 	},
 } as unknown as PlannerClient;
-let inputs: JsonObject = structuredClone(project.inputs);
-function SetupFixture() {
-	const initial = {
-		...project,
-		inputs:
-			options.get("blank") === "1"
-				? { geometry: project.inputs.geometry }
-				: project.inputs,
-	};
-	const [draft, setDraft] = useState(() => beginDraft(initial)),
-		[valid, setValid] = useState(true);
-	return (
-		<>
-			<main className="sc-editor-main">
-				<button
-					type="button"
-					className="sc-button sc-primary"
-					disabled={!valid || !isDirty(draft)}
-					onClick={() =>
-						setDraft((current) => {
-							const next = prepareSave(current, crypto.randomUUID(), {
-									maxDepth: 32,
-									maxBytes: 16777216,
-								}),
-								intent = next.pending!;
-							return acknowledgeSave(next, intent, {
-								...project,
-								revision: intent.expectedRevision + 1,
-								input_sha256: "e".repeat(64),
-								inputs: intent.inputs,
-							});
-						})
-					}
-				>
-					{__("Save project", "linker-tools")}
-				</button>
-				<EnergyWorkspace
-					draft={draft}
-					edit={(operation) => {
-						try {
-							const next = editDraft(draft, operation(draft.history.current));
-							setDraft(next);
-							return true;
-						} catch {
-							return false;
-						}
-					}}
-					acknowledgeProject={async (accepted, command, path) => {
-						const normalize =
-							path === "runs/calculate"
-								? authoredCalculationInputs
-								: authoredDiscoveryInputs;
-						setDraft((current) =>
-							acknowledgeCalculation(
-								current,
-								Number(command.expected_revision),
-								normalize(command.inputs as JsonObject),
-								accepted,
-								normalize,
-							),
-						);
-					}}
-					flush={async () => true}
-					session={session}
-					client={client}
-					recheck={() => {
-						throw new Error("fixture_identity_changed");
-					}}
-					locale={de ? "de-DE" : "en-GB"}
-					blocked={false}
-					active={true}
-					onValidity={setValid}
-					openProfiles={() => {}}
-				/>
-			</main>
-			<ToolIdentity />
-		</>
-	);
-}
-function Fixture() {
-	const [value, setValue] = useState(inputs);
-	return (
-		<>
-			<main className="sc-editor-main">
-				<PreparationResult
-					run={run}
-					inputs={value}
-					edit={(operation) => {
-						inputs = operation(inputs);
-						setValue(inputs);
-						return true;
-					}}
-					session={session}
-					client={client}
-					recheck={() => {
-						throw new Error("fixture_identity_failure");
-					}}
-					locale={de ? "de-DE" : "en-GB"}
-					blocked={false}
-					active={true}
-				/>
-			</main>
-			<ToolIdentity />
-		</>
-	);
-}
+
+const initial =
+	options.get("blank") === "1"
+		? { ...project, inputs: { geometry: project.inputs.geometry } }
+		: project;
+const url = new URL(location.href);
+url.searchParams.set("project", project.id);
+if (!setupMode) url.searchParams.set("run", String(raw.id));
+else if (!url.searchParams.has("energy_view") && !url.searchParams.has("run"))
+	url.searchParams.set("energy_view", weather ? "weather" : "pv");
+url.hash = "sc-energy";
+window.history.replaceState(null, "", url);
+const store = new DraftStore();
 const target = document.querySelector<HTMLElement>("[data-linker-planner]");
 if (!target) throw new Error("missing_fixture_root");
 const fixtureRoot = createRoot(target);
@@ -264,7 +181,23 @@ fixtureRoot.render(
 	<QueryClientProvider
 		client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
 	>
-		{setupMode ? <SetupFixture /> : <Fixture />}
+		<ProjectWorkbench
+			project={initial}
+			client={client}
+			session={session}
+			store={store}
+			close={() => true}
+			config={{
+				locale: de ? "de-DE" : "en-GB",
+				baseUrl: "/",
+				nonceUrl: "/",
+				countries: {},
+			}}
+			recheck={() => {
+				throw new Error("fixture_identity_changed");
+			}}
+		/>
+		<ToolIdentity />
 	</QueryClientProvider>,
 );
 // The standalone development entry can be replaced before Vite reloads it.
