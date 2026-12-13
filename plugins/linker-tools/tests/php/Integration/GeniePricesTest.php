@@ -41,8 +41,7 @@ final class GeniePricesTest extends SiteTestCase {
 	private const PROJECT = 1957;
 
 	/**
-	 * The sentence the card shows for each reason (linker-tools GenieCard),
-	 * which must be the product page's own (linker-commerce ProductView).
+	 * The English price line for each reason, excluding the registration link.
 	 */
 	private const SENTENCES = array(
 		'login'      => 'Net price after partner sign-in',
@@ -100,6 +99,7 @@ final class GeniePricesTest extends SiteTestCase {
 	 *           ["pending", "en"]
 	 *           ["restricted", "de"]
 	 *           ["guest", "en"]
+	 *           ["guest", "de"]
 	 *
 	 * @param string $state Approval state, or "guest".
 	 * @param string $lang  The turn's language.
@@ -335,6 +335,21 @@ final class GeniePricesTest extends SiteTestCase {
 		$url  = trim( self::wp( array( 'eval', sprintf( 'echo get_permalink( "de" === "%2$s" ? pll_get_post( %1$d, "de" ) : %1$d );', $product, $lang ) ) ) );
 		$html = $this->fetch( self::path( $url ), $state );
 		$this->assertSame( 1, preg_match( '#<div class="pdp-price">(.*?)</div>#s', $html, $match ), 'no price line on ' . $url );
+		if ( 'guest' === $state ) {
+			// The page pairs the price prompt with a separate registration action.
+			$document = new \DOMDocument();
+			$this->assertTrue( $document->loadHTML( '<meta charset="utf-8">' . ( $match[1] ?? '' ), LIBXML_NONET ) );
+			$xpath    = new \DOMXPath( $document );
+			$register = '//a[@class="linker-create-account"]';
+			$create   = 'de' === $lang ? 'Konto erstellen' : 'Create account';
+			$this->assertSame( 2.0, $xpath->evaluate( 'count(//a)' ) );
+			$this->assertSame( $create, $xpath->evaluate( "string($register)" ) );
+			$this->assertSame( 'de' === $lang ? '/de/mein-konto/registrieren/' : '/my-account/register/', self::path( (string) $xpath->evaluate( "string($register/@href)" ) ) );
+			$prompt = (string) $xpath->evaluate( 'string(//a[@class="pdp-price-login" and @href])' );
+			$this->assertSame( 'de' === $lang ? 'Nettopreis nach Partner-Anmeldung' : self::SENTENCES['login'], $prompt );
+			$this->assertSame( $prompt . ' ' . $create, $xpath->evaluate( 'normalize-space(//body)' ) );
+			return $prompt;
+		}
 		return trim( html_entity_decode( strip_tags( $match[1] ?? '' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 	}
 
