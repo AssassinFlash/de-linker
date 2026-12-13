@@ -104,7 +104,7 @@ def _equipment_scope_text(
 
 
 def _localized_report(
-    report: Object, source: Object | None, locale: str, *, has_installation: bool
+    report: Object, source: Object | None, locale: str, *, private_materials: bool
 ) -> Object:
     if report.get("locale") != locale:
         if source is None:
@@ -115,7 +115,7 @@ def _localized_report(
                 mode="json"
             ),
         )
-    if not has_installation:
+    if not private_materials:
         return report
     if source is not None:
         return _installation_report_projection(report, source, locale)
@@ -135,7 +135,7 @@ def _localized_report(
                     "table": None,
                 }
             )
-        elif section.get("id") == "bom":
+        elif section.get("id") in ("bom", "site-materials"):
             sections.append({**section, "table": None})
         else:
             sections.append(section)
@@ -164,7 +164,12 @@ def _visible_rows(
         )
     check_titles, scope_names = _equipment_report_labels(saved, locale)
     report = _localized_report(
-        report, source, locale, has_installation=has_installation
+        report,
+        source,
+        locale,
+        private_materials=has_installation
+        or "existing-system" in identifiers
+        or "site-materials" in identifiers,
     )
     rows: list[Json] = []
     saved_sections = cast(list[Object], report.get("sections", []))
@@ -179,11 +184,15 @@ def _visible_rows(
         for section in saved_sections
         if not str(section.get("id", "")).startswith("country-rule-")
     ]
+    declared_unit = 0
     for section in ordered_sections:
         if section.get("id") in {"site", "grid-connection-declarations"}:
             continue  # Owner-entered addresses, references and notes stay in the report.
         title = str(section.get("title", ""))
-        if str(section.get("id", "")).startswith("check-controller-network-"):
+        if str(section.get("id", "")).startswith("declared-equipment-demand-"):
+            declared_unit += 1
+            title = f"{text('plant_unit', locale)} {declared_unit}"
+        elif str(section.get("id", "")).startswith("check-controller-network-"):
             # The saved owner heading contains the project’s free group name.
             title = check_label("plant_controller_network_count", locale)
         elif str(section.get("id", "")).startswith("check-"):
@@ -207,6 +216,10 @@ def _visible_rows(
             )
         for row in cast(list[Object], section.get("rows", [])):
             # The comparison also repeats site fields outside the site section.
+            if section.get("id") == "existing-system" and row.get("label") == text(
+                "existing_system", locale
+            ):
+                continue  # Owner-entered name. Keep the recorded power and scope.
             if row.get("label") == text("location", locale):
                 continue
             # Device source notes stay in the owned report like other private
@@ -258,7 +271,11 @@ def _visible_rows(
             # user-defined string/circuit/endpoint IDs stay owner-only.
             continue
         if isinstance(table, dict):
-            if source is None and has_checks and section.get("id") == "bom":
+            if (
+                source is None
+                and has_checks
+                and section.get("id") in ("bom", "site-materials")
+            ):
                 continue  # Historical unstructured product labels can embed names.
             columns = cast(list[str], table["columns"])
             for cells in cast(list[list[str]], table["rows"]):

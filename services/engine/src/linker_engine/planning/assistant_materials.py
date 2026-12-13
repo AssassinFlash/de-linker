@@ -14,9 +14,13 @@ from .workspace import Workspace
 
 _MATERIAL_HANDLING = frozenset(
     {
+        "customer_equipment_pending",
+        "customer_equipment_retained",
         "customer_supplied_required",
+        "existing_system_declared",
         "installation_requirement",
         "manufacturer_included",
+        "pending_battery_selection",
         "pv_reference",
         "pv_declared",
         "site_engineering_required",
