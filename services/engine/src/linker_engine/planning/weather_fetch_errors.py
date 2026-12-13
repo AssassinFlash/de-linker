@@ -10,6 +10,10 @@ from .canonical import Object
 from .errors import InvalidInput, PlanningError, RetryableExecution
 
 
+class WeatherDeadlineExceeded(PlanningError):
+    code = "weather_deadline_exceeded"
+
+
 class WeatherProviderUnavailable(RetryableExecution):
     code = "weather_provider_unavailable"
 

@@ -8,7 +8,7 @@ from typing import cast
 
 from .canonical import Object, encode
 from .dependencies import verify_dependencies
-from .errors import Conflict, InvalidInput, NotFound, PlanningError, VersionUnavailable
+from .errors import Conflict, InvalidInput, NotFound, VersionUnavailable
 from .frozen_run import frozen_manifest
 from .jobs import Jobs
 from .pv_source import PvSource
@@ -22,10 +22,6 @@ from .weather_fetch_errors import (
 from .weather_fetch_plan import WeatherFetchPlan
 from .weather_intent import WeatherIntent
 from .workspace import Workspace
-
-
-class WeatherDeadlineExceeded(PlanningError):
-    code = "weather_deadline_exceeded"
 
 
 class WeatherJournal:

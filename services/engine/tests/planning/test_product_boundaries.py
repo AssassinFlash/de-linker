@@ -16,6 +16,14 @@ from .test_equipment import feed as feed
 from .test_equipment import plant_inputs
 
 
+def test_retained_deploy_operator_can_read_new_release() -> None:
+    from linker_engine import app, site_services
+
+    assert app.Services is site_services.Services
+    assert app.Settings is site_services.Settings
+    assert app.SOURCE == site_services.SOURCE
+
+
 def test_plant_validates_each_device_against_one_catalogue_scan(
     feed: dict[str, Any],
 ) -> None:

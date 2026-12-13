@@ -251,12 +251,12 @@ final class ProductRenderScopeTest extends TestCase {
 			}
 		);
 		$shortcodes = new ProductShortcodes( new ProductFilters(), $view );
-		$shortcodes->pdp_brand();
-		$this->assertStringContainsString( 'FIXTURE-11', $shortcodes->pdp_sku() );
-		$shortcodes->pdp_downloads();
+		$shortcodes->summary->pdp_brand();
+		$this->assertStringContainsString( 'FIXTURE-11', $shortcodes->summary->pdp_sku() );
+		$shortcodes->specs->pdp_downloads();
 		$this->assertSame( 1, $reads );
 		// A separate render opens its own assembly, even with the same view object.
-		( new ProductShortcodes( new ProductFilters(), $view ) )->pdp_brand();
+		( new ProductShortcodes( new ProductFilters(), $view ) )->summary->pdp_brand();
 		$this->assertSame( 2, $reads );
 	}
 
@@ -264,11 +264,11 @@ final class ProductRenderScopeTest extends TestCase {
 	public function test_same_render_does_not_release_cached_fields_after_withdrawal(): void {
 		$view       = new ProductView( new CommerceState(), static fn (): array => array() );
 		$shortcodes = new ProductShortcodes( new ProductFilters(), $view );
-		$this->assertStringContainsString( 'FIXTURE-11', $shortcodes->pdp_sku() );
+		$this->assertStringContainsString( 'FIXTURE-11', $shortcodes->summary->pdp_sku() );
 		$this->statuses[11] = 'draft';
-		$this->assertSame( '', $shortcodes->pdp_sku() );
+		$this->assertSame( '', $shortcodes->summary->pdp_sku() );
 		$this->statuses[11] = 'publish';
 		$this->roles[11]    = EngineeringReference::CABLE;
-		$this->assertSame( '', $shortcodes->pdp_sku() );
+		$this->assertSame( '', $shortcodes->summary->pdp_sku() );
 	}
 }

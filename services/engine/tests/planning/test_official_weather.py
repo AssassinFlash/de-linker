@@ -13,6 +13,7 @@ from urllib3.response import HTTPResponse
 
 from linker_engine.planning.pvgis_http_transfer import PvgisHttpTransfer
 from linker_engine.planning.weather_fetch_errors import (
+    WeatherDeadlineExceeded,
     WeatherProviderRejected,
     WeatherProviderUnavailable,
     WeatherResponseInvalid,
@@ -22,7 +23,6 @@ from linker_engine.planning.weather_fetch_plan import (
     WeatherFetchLimits,
     WeatherFetchPlan,
 )
-from linker_engine.planning.weather_journal import WeatherDeadlineExceeded
 
 from .test_pv_profile import LIMITS
 from .test_pvgis_tmy import interpretation, raw, request

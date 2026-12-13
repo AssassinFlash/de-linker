@@ -15,13 +15,13 @@ from .pv_source import PvSource
 from .pvgis_response import PvgisCapture
 from .weather_download import WeatherDownload
 from .weather_fetch_errors import (
+    WeatherDeadlineExceeded,
     WeatherProviderRejected,
     WeatherProviderUnavailable,
     WeatherResponseInvalid,
     WeatherResponseTooLarge,
 )
 from .weather_fetch_plan import WeatherFetchPlan
-from .weather_journal import WeatherDeadlineExceeded
 
 # Application cancellation polling and IPC allocation policy, not provider
 # accuracy or service-level claims. Neither block may delay a task deadline.

@@ -9,7 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Storefront;
 
-use Linker\Commerce\Presentation\ProductShortcodes;
+use Linker\Commerce\Presentation\FamilyCards;
+
 use Linker\Commerce\Storefront\AgentMarkdown;
 use Linker\Commerce\Storefront\SolutionProducts;
 use Linker\Commerce\Tests\TestCase;
@@ -22,7 +23,7 @@ use WP_Mock;
  *
  * @covers \Linker\Commerce\Storefront\SolutionProducts
  * @covers \Linker\Commerce\Presentation\ProductThumbnail
- * @covers \Linker\Commerce\Presentation\ProductShortcodes::model_links
+ * @covers \Linker\Commerce\Presentation\FamilyCards::model_links
  */
 final class SolutionProductsTest extends TestCase {
 	/** Available thumbnails use the native Woo size; missing images leave no empty links. */
@@ -58,7 +59,7 @@ final class SolutionProductsTest extends TestCase {
 		$rows = SolutionProducts::links( array( 14, 15 ) );
 		self::assertSame( 'DLK-M14', $rows[0]['sku'] );
 		self::assertSame( 15, $rows[1]['inquiry_context']['product_id'] );
-		$html = ProductShortcodes::model_links( $rows, 15 );
+		$html = FamilyCards::model_links( $rows, 15 );
 		self::assertStringContainsString( 'data-model-count="2"', $html );
 		self::assertStringContainsString( 'class="lk-arch-idx" aria-hidden="true">01', $html );
 		self::assertStringContainsString( 'class="lk-arch-idx" aria-hidden="true">02', $html );

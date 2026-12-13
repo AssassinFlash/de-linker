@@ -91,7 +91,7 @@ final class BlogShortcodes {
 		foreach ( $entry['categories'] as $category ) {
 			$html .= '<a href="' . esc_url( $category['url'] ) . '">' . esc_html( $category['name'] ) . '</a>';
 		}
-		$html .= '</div>' . ProductShortcodes::model_links( $entry['products'] );
+		$html .= '</div>' . FamilyCards::model_links( $entry['products'] );
 		$html .= '<div class="lk-solution-categories">';
 		if ( '' !== $entry['matrix'] ) {
 			$html .= '<a class="lk-guide-matrix" href="' . esc_url( $entry['matrix'] ) . '">' . esc_html__( 'Compatibility matrix', 'linker-commerce' ) . '</a>';
