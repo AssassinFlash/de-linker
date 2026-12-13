@@ -103,7 +103,7 @@ def test_transport_attempts_timeout_no_refund(
         with pytest.raises(BudgetError, match="quota"):
             client.post("https://api.deepseek.com/chat/completions", json={})
     assert len(sent) == 2
-    assert take("jev") == 199
+    assert take("jev") is None
 
 
 @pytest.mark.anyio
@@ -253,47 +253,70 @@ async def test_locked_journal_respects_callers_absolute_deadline(
     assert sent == 0
 
 
-def test_approved_jev_day_still_records_attempts_and_expires_in_utc(
+@pytest.mark.parametrize("old_setting", [None, "1970-01-02", "2026-12-13", "*"])
+def test_jev_counts_every_attempt_without_a_daily_ceiling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, old_setting: str | None
+) -> None:
+    if old_setting is None:
+        monkeypatch.delenv("LINKER_JEV_UNCAPPED_UTC_DATE", raising=False)
+    else:
+        monkeypatch.setenv("LINKER_JEV_UNCAPPED_UTC_DATE", old_setting)
+    path = tmp_path / "dispatch.sqlite"
+    now = 172799.999
+    saved = attempt()
+
+    def clock() -> float:
+        return now
+
+    for day in (1, 2):
+        ledger = Ledger(path, clock)
+        for _ in range(206):
+            assert ledger.take("jev", attempt()) is None
+        if day == 1:
+            assert ledger.take("jev", saved) is None
+        with pytest.raises(BudgetError, match="replayed"):
+            ledger.take("jev", saved)
+        with sqlite3.connect(path) as db:
+            assert db.execute(
+                "SELECT COUNT(*) FROM dispatch WHERE provider='jev' AND day=?", (day,)
+            ).fetchone() == (207 if day == 1 else 206,)
+        now = 172800.0
+
+
+def test_other_providers_keep_daily_caps_and_roll_over(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    path = tmp_path / "dispatch.sqlite"
-    for provider in ("jev", "embedding", "deepseek"):
-        monkeypatch.setitem(CAPACITIES, provider, 1)
-    now = 86400.0
-    ledger = Ledger(path, lambda: now)
-    assert ledger.take("jev", attempt()) == 0
-    monkeypatch.setenv("LINKER_JEV_UNCAPPED_UTC_DATE", "1970-01-02")
-    saved = attempt()
-    assert ledger.take("jev", saved) is None
-    with pytest.raises(BudgetError, match="replayed"):
-        ledger.take("jev", saved)
+    def clock() -> float:
+        return now
+
     for provider in CAPACITIES:
         if provider == "jev":
             continue
+        assert CAPACITIES[provider] == 2000
+        monkeypatch.setitem(CAPACITIES, provider, 1)
+        path = tmp_path / "dispatch.sqlite"
+        now = 172799.999
+        ledger = Ledger(path, clock)
         assert ledger.take(provider, attempt()) == 0
         with pytest.raises(BudgetError, match="quota"):
             ledger.take(provider, attempt())
-    now = 172799.999
-    assert ledger.take("jev", attempt()) is None
-    with sqlite3.connect(path) as db:
-        assert db.execute(
-            "SELECT COUNT(*) FROM dispatch WHERE provider='jev' AND day=1"
-        ).fetchone() == (3,)
-    now = 172800.0
-    assert ledger.take("jev", attempt()) == 0
-    with pytest.raises(BudgetError, match="quota"):
-        ledger.take("jev", attempt())
-    with pytest.raises(BudgetError, match="replayed"):
-        ledger.take("jev", saved)
+        now = 172800.0
+        assert ledger.take(provider, attempt()) == 0
 
 
-@pytest.mark.parametrize("day", ["*", "1", "1970-01-01", "1970-01-02 ", "1970-01-03"])
-def test_only_the_exact_authorized_utc_date_applies(
-    day: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_jev_gateway_reports_an_unbounded_remainder_and_keeps_receipts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("LINKER_JEV_UNCAPPED_UTC_DATE", day)
-    monkeypatch.setitem(CAPACITIES, "jev", 1)
-    ledger = Ledger(tmp_path / "dispatch.sqlite", lambda: 86400.0)
-    assert ledger.take("jev", attempt()) == 0
-    with pytest.raises(BudgetError, match="quota"):
-        ledger.take("jev", attempt())
+    from conftest import SHELL
+    from fastapi.testclient import TestClient
+
+    from linker_genie.app import app
+
+    monkeypatch.setenv("LINKER_PROVIDER_BUDGET_MODE", "enforce")
+    monkeypatch.setenv("LINKER_PROVIDER_BUDGET_PATH", str(tmp_path / "dispatch.sqlite"))
+    body = {"provider": "jev", "attempt": attempt()}
+    with TestClient(app) as client:
+        assert client.post("/budget/take", headers=SHELL, json=body).json() == {
+            "remaining": None
+        }
+        assert client.post("/budget/take", headers=SHELL, json=body).status_code == 409
