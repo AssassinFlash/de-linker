@@ -24,7 +24,44 @@ final class LoadedProducts {
 	/** Both consumers write to the same native option. */
 	public function __construct() {
 		$state       = get_option( self::OPTION, array() );
-		$this->state = is_array( $state ) ? $state : array();
+		$this->state = self::verified_state( $state );
+	}
+
+	/**
+	 * Do not serve or carry forward an inconsistent engineering receipt.
+	 *
+	 * A fresh pending job deliberately keeps unchanged products from the last
+	 * verified generation without claiming that its new source is loaded.
+	 * Compare a recorded readback with its own job, never a later Woo source.
+	 * Only the locked reconciler may persist the result or issue another lease.
+	 *
+	 * @param mixed $state Stored preparation option.
+	 * @return array<string,mixed>
+	 */
+	public static function verified_state( mixed $state ): array {
+		$state = is_array( $state ) ? $state : array();
+		$job   = $state['engineering'] ?? null;
+		if ( ! is_array( $job ) ) {
+			unset( $state['engineering'] );
+			return $state;
+		}
+		$ready = 'ready' === ( $job['status'] ?? '' );
+		if ( ! $ready && ! array_key_exists( 'loaded_revision', $job ) ) {
+			return $state;
+		}
+		$loaded = $job['loaded_revision'] ?? null;
+		if ( is_string( $loaded ) && '' !== $loaded && ( $job['source_revision'] ?? null ) === $loaded && is_array( $job['loaded_products'] ?? null ) ) {
+			return $state;
+		}
+		if ( $ready ) {
+			// An invalid success owns no lease. Reconciliation constructs a fresh pending job.
+			unset( $state['engineering'] );
+		} else {
+			// Keep an in-flight worker's lease intact while discarding the old evidence.
+			$state['engineering']['loaded_products'] = array();
+			unset( $state['engineering']['loaded_revision'] );
+		}
+		return $state;
 	}
 
 	/**

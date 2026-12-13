@@ -68,7 +68,7 @@ final class PublicationCommandAckTest extends TestCase {
 		$database                = Mockery::mock( \wpdb::class );
 		$database->prefix        = 'wp_';
 		$database->shouldReceive( 'prepare' )->andReturn( 'fixture lock' );
-		$database->shouldReceive( 'get_var' )->andReturn( '1' );
+		$database->shouldReceive( 'get_var' )->andReturn( '1' )->byDefault();
 		$GLOBALS['wpdb'] = $database;
 		WP_Mock::userFunction( 'sanitize_text_field' )->andReturnUsing( static fn ( string $value ): string => $value )->byDefault();
 		// WordPress's own wrapper; the unit tests run without WordPress.
@@ -115,6 +115,38 @@ final class PublicationCommandAckTest extends TestCase {
 		$GLOBALS['wpdb'] = $this->previous_database;
 		$this->remove_managed_documents();
 		parent::tearDown();
+	}
+
+	/** Queue contention cannot turn into a success or suppress PDF invalidation. */
+	public function test_reconcile_reports_lock_contention_without_claiming_success(): void {
+		$GLOBALS['wpdb']->shouldReceive( 'get_var' )->once()->andReturn( '0' );
+		WP_Mock::expectAction( 'litespeed_purge', 'LK.pdf' );
+		WP_Mock::expectAction( 'litespeed_purge', 'LK.pdf.sitemap' );
+		$failure = null;
+		ob_start();
+		try {
+			( new PublicationCommand() )->reconcile();
+		} catch ( ExitException $error ) {
+			$failure = $error;
+		}
+		$output = (string) ob_get_clean();
+		self::assertStringNotContainsString( 'wp-cli success:', $output );
+		self::assertInstanceOf( ExitException::class, $failure );
+		self::assertStringContainsString( 'publication_busy', $failure->getMessage() );
+		self::assertSame( array(), $this->state );
+	}
+
+	/** A successful reconciliation actually records both pending consumers. */
+	public function test_reconcile_confirms_both_jobs_and_invalidates_pdf_tags(): void {
+		WP_Mock::expectAction( 'litespeed_purge', 'LK.pdf' );
+		WP_Mock::expectAction( 'litespeed_purge', 'LK.pdf.sitemap' );
+		ob_start();
+		( new PublicationCommand() )->reconcile();
+		$output = (string) ob_get_clean();
+		self::assertStringContainsString( 'wp-cli success:', $output );
+		self::assertSame( 'pending', $this->state['engineering']['status'] );
+		self::assertSame( 'pending', $this->state['knowledge']['status'] );
+		self::assertSame( $this->state['engineering']['source_revision'], $this->state['knowledge']['source_revision'] );
 	}
 
 	/** A complete engine readback acknowledges every current product revision. */
@@ -285,6 +317,7 @@ final class PublicationCommandAckTest extends TestCase {
 			'engineering' => array(
 				'job_id'           => 'ready-job',
 				'source_revision'  => $manifest['source_revision'],
+				'loaded_revision'  => $manifest['source_revision'],
 				'status'           => 'ready',
 				'loaded_products'  => array( 12 => $manifest['products'][0]['product_revision'] ),
 				'lease_expires_at' => 0,
@@ -298,6 +331,73 @@ final class PublicationCommandAckTest extends TestCase {
 		$this->assertStringContainsString( 'wp-cli success:', $output );
 		$this->assertStringContainsString( '1 of 1 products ready', $output );
 		$this->assertSame( 'ready-job', $this->state['engineering']['job_id'] );
+	}
+
+	/**
+	 * A previously persisted false success needs a new, authenticated readback.
+	 *
+	 * @dataProvider bad_loaded_sources
+	 * @param string|null $source Invalid stored engine version.
+	 */
+	public function test_inconsistent_stored_source_is_unready_until_a_real_engine_ack( ?string $source ): void {
+		$manifest                   = Publication::manifest();
+		$this->state['engineering'] = array(
+			'job_id'          => 'previous-job',
+			'source_revision' => $manifest['source_revision'],
+			'status'          => 'ready',
+			'loaded_products' => array( 12 => $manifest['products'][0]['product_revision'] ),
+		);
+		if ( null !== $source ) {
+			$this->state['engineering']['loaded_revision'] = $source;
+		}
+		$before = $this->state;
+		self::assertFalse( Publication::manifest()['products'][0]['ready']['engineering'] );
+		self::assertSame( $before, $this->state );
+		$this->answer = $this->loaded( $manifest, $manifest['source_revision'] );
+		ob_start();
+		( new PublicationCommand() )->ack_engineering( array(), array( 'engine' => 'http://127.0.0.1:8890' ) );
+		$output = (string) ob_get_clean();
+		self::assertStringContainsString( '"claim": "acknowledged"', $output );
+		self::assertSame( $manifest['source_revision'], $this->state['engineering']['loaded_revision'] ?? null );
+		self::assertSame( 1, $this->ready( $manifest ) );
+	}
+
+	/**
+	 * Missing or mismatched loaded versions are never successful receipts.
+	 *
+	 * @return list<array{string|null}>
+	 */
+	public static function bad_loaded_sources(): array {
+		return array( array( null ), array( hash( 'sha256', 'wrong Woo source' ) ) );
+	}
+
+	/** A new source may keep unchanged products from a valid, earlier generation. */
+	public function test_pending_refresh_keeps_products_from_a_valid_prior_source(): void {
+		$manifest                   = Publication::manifest();
+		$prior                      = hash( 'sha256', 'valid previous generation' );
+		$this->state['engineering'] = array(
+			'source_revision' => $prior,
+			'loaded_revision' => $prior,
+			'status'          => 'ready',
+			'loaded_products' => array( 12 => $manifest['products'][0]['product_revision'] ),
+		);
+		( new PreparationJobs() )->reconcile();
+		self::assertSame( 'pending', $this->state['engineering']['status'] );
+		self::assertSame( 1, $this->ready( $manifest ) );
+	}
+
+	/** A completely withdrawn catalogue still accepts an explicit empty list. */
+	public function test_empty_catalogue_accepts_an_explicit_empty_engine_readback(): void {
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array() );
+		$manifest = Publication::manifest();
+		self::assertSame( array(), $manifest['products'] );
+		$this->answer = $this->loaded( $manifest, $manifest['source_revision'] );
+		ob_start();
+		( new PublicationCommand() )->ack_engineering( array(), array( 'engine' => 'http://127.0.0.1:8890' ) );
+		$output = (string) ob_get_clean();
+		self::assertStringContainsString( 'wp-cli success:', $output );
+		self::assertSame( 'ready', $this->state['engineering']['status'] );
+		self::assertSame( array(), $this->state['engineering']['loaded_products'] );
 	}
 
 	/** An old successful ACK cannot hide a reader that now reports another product revision. */

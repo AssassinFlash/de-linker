@@ -173,8 +173,13 @@ final class PublicationCommand {
 
 	/** Reconcile current preparation jobs. */
 	public function reconcile(): void {
-		( new PreparationJobs() )->reconcile();
+		// Invalidate replaced PDF bytes even if another worker holds the preparation lock.
 		\Linker\Commerce\Products\Publication\DocumentCache::purge( array( 'LK.pdf', 'LK.pdf.sitemap' ) );
+		try {
+			( new PreparationJobs() )->reconcile();
+		} catch ( \RuntimeException $error ) {
+			\WP_CLI::error( $error->getMessage() );
+		}
 		\WP_CLI::success( 'Current preparation jobs reconciled.' );
 	}
 

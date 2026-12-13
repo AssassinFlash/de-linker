@@ -59,10 +59,10 @@ final class PreparationJobs {
 	/**
 	 * Current reads remain authoritative if an event or process was lost.
 	 *
-	 * @throws \RuntimeException If reconciliation could not save its jobs.
+	 * @throws \RuntimeException If reconciliation could not lock or save its jobs.
 	 */
 	public function reconcile(): void {
-		Lock::run(
+		$taken = Lock::run(
 			'publication-jobs',
 			static function (): void {
 				$state = self::reconciled_state( Publication::manifest() );
@@ -71,6 +71,9 @@ final class PreparationJobs {
 				}
 			}
 		);
+		if ( ! $taken ) {
+			throw new \RuntimeException( 'publication_busy: The preparation queue is busy. Retry reconciliation.' );
+		}
 	}
 
 	/**
@@ -81,7 +84,7 @@ final class PreparationJobs {
 	 */
 	private static function reconciled_state( array $manifest ): array|WP_Error {
 		$previous = get_option( self::OPTION, array() );
-		$state    = is_array( $previous ) ? $previous : array();
+		$state    = LoadedProducts::verified_state( $previous );
 		foreach ( self::CONSUMERS as $consumer ) {
 			if ( ( $state[ $consumer ]['source_revision'] ?? '' ) !== $manifest['source_revision'] || ( 'knowledge' === $consumer && ( $state[ $consumer ]['model_identity_revision'] ?? '' ) !== $manifest['model_identity_revision'] ) ) {
 				$state[ $consumer ] = self::pending( $consumer, $manifest['source_revision'], $state[ $consumer ] ?? array(), (string) ( $state[ $consumer ]['recipe_revision'] ?? '' ), $manifest['model_identity_revision'] );
@@ -378,7 +381,7 @@ final class PreparationJobs {
 	 */
 	public function acknowledge( array $request ): array|WP_Error {
 		$result = new WP_Error( 'stale_job', 'The preparation lease or source has changed.', array( 'status' => 409 ) );
-		Lock::run(
+		$taken  = Lock::run(
 			'publication-jobs',
 			static function () use ( $request, &$result ): void {
 				$manifest = Publication::manifest();
@@ -391,6 +394,11 @@ final class PreparationJobs {
 					}
 					if ( ! in_array( $request['status'] ?? '', array( 'ready', 'failed' ), true ) || ( 'ready' === $request['status'] && ( ! is_string( $request['loaded_revision'] ?? null ) || '' === $request['loaded_revision'] ) ) ) {
 						$result = new WP_Error( 'invalid_job_ack', 'A ready job requires the actual loaded revision.', array( 'status' => 400 ) );
+						return;
+					}
+					// Engine workers report the loaded Woo source, independent of the process version.
+					if ( 'ready' === $request['status'] && 'engineering' === $consumer && $request['loaded_revision'] !== $manifest['source_revision'] ) {
+						$result = new WP_Error( 'invalid_job_ack', 'Engineering readiness requires the engine to have loaded the current source.', array( 'status' => 400 ) );
 						return;
 					}
 					if ( 'ready' === $request['status'] && 'knowledge' === $consumer && ( $request['loaded_model_identity_revision'] ?? null ) !== $manifest['model_identity_revision'] ) {
@@ -409,9 +417,9 @@ final class PreparationJobs {
 						$job['loaded_revision'] = $request['loaded_revision'];
 						$expected_products      = 'knowledge' === $consumer ? array_filter( $manifest['products'], static fn ( array $product ): bool => '' === ( $product['engineering_role'] ?? '' ) ) : $manifest['products'];
 						$expected               = array_column( $expected_products, 'product_revision', 'product_id' );
-						$prepared               = $request['prepared_products'] ?? ( 'engineering' === $consumer ? $manifest['products'] : null );
+						$prepared               = $request['prepared_products'] ?? null;
 						if ( ! is_array( $prepared ) || ! array_is_list( $prepared ) ) {
-							$result = new WP_Error( 'invalid_job_ack', 'Knowledge acknowledgement requires actual prepared product revisions.', array( 'status' => 400 ) );
+							$result = new WP_Error( 'invalid_job_ack', 'Acknowledgement requires the actual list of prepared product revisions.', array( 'status' => 400 ) );
 							return;
 						}
 						$loaded = array();
@@ -468,7 +476,7 @@ final class PreparationJobs {
 				}
 			}
 		);
-		return $result;
+		return $taken ? $result : new WP_Error( 'publication_busy', 'Preparation queue is busy.', array( 'status' => 503 ) );
 	}
 
 	/**
