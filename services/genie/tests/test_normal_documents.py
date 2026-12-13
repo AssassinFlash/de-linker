@@ -7,7 +7,8 @@ from linker_genie.facts import TurnFacts, collect, merge
 from linker_genie.jev import Reading
 from linker_genie.knowledge import KnowledgeUnavailable
 from linker_genie.lexicon import Match
-from linker_genie.route import Subject, plan
+from linker_genie.routing.contract import Subject
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     CardsBlock,
     DocumentBlock,

@@ -19,8 +19,9 @@ from linker_genie.abilities import AbilityClient, AbilityError
 from linker_genie.agent import make_generate
 from linker_genie.cycle import run
 from linker_genie.facts import Fact, TurnFacts, collect, merge
+from linker_genie.fixed_answers import LOGIN_REQUIRED
 from linker_genie.publication import PublicationChanged, PublicationUnavailable
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     AskBlock,
     Block,
@@ -35,7 +36,6 @@ from linker_genie.schema import (
 )
 from linker_genie.template import (
     DEGRADED,
-    LOGIN_REQUIRED,
     NO_MATCH_DE,
     NO_MATCH_EN,
     fallback,
@@ -1365,7 +1365,7 @@ def test_chat_sends_low_effort_and_the_structured_output_contract() -> None:
 
 
 def test_catalogue_comparison_includes_each_brand_and_needs_a_current_match() -> None:
-    from linker_genie.route import Call
+    from linker_genie.routing.contract import Call
     from linker_genie.template import prepared_answer
 
     calls = tuple(

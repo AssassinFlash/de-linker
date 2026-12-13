@@ -6,7 +6,7 @@ from linker_genie.cycle import run
 from linker_genie.facts import Document, Fact, TurnFacts, collect
 from linker_genie.ground import check
 from linker_genie.hydrate import hydrate
-from linker_genie.route import Call, Route
+from linker_genie.routing.contract import Call, Route
 from linker_genie.schema import (
     ActionBlock,
     CardsBlock,

@@ -197,7 +197,8 @@ def _read(
                 try:
                     if model:
                         columns.extend(
-                            (number, text) for text in project(page, textpage, model)
+                            (number, text)
+                            for text in project(page, textpage, model, active_unclipped)
                         )
                     text = _clean(rows(textpage))
                 finally:

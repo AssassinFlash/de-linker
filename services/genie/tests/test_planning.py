@@ -13,7 +13,9 @@ from linker_genie import planning
 from linker_genie.facts import Fact
 from linker_genie.hydrate import fill, hydrate
 from linker_genie.jev import Reading
-from linker_genie.route import Route, Subject, plan, with_page
+from linker_genie.routing.contract import Route, Subject
+from linker_genie.routing.page_context import with_page
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     ActionBlock,
     PageContext,

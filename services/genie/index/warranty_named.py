@@ -12,6 +12,7 @@ from index.inventory import document_kind_of
 from index.publication import ScopeProof
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import author_scope_allows
+from linker_genie.warranty_exclusions import EXCLUSIONS
 from linker_genie.warranty_named import (
     EXCLUSION_INTRO,
     FORMAT,
@@ -21,7 +22,6 @@ from linker_genie.warranty_named import (
     is_named_policy_overview,
     render_named_terms,
 )
-from linker_genie.warranty_named_de import EXCLUSIONS
 from linker_genie.warranty_scope import terms_id
 
 

@@ -14,7 +14,7 @@ from linker_genie.contact import (
     same_question,
 )
 from linker_genie.jev import Reading
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import TurnMessage
 
 CASES = json.loads(

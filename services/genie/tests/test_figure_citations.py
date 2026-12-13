@@ -7,7 +7,7 @@ import pytest
 from linker_genie.cycle import run
 from linker_genie.facts import TurnFacts, collect, merge
 from linker_genie.hydrate import hydrate
-from linker_genie.route import NamedModel, Route
+from linker_genie.routing.contract import NamedModel, Route
 from linker_genie.schema import (
     DocumentBlock,
     Locale,

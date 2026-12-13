@@ -28,7 +28,7 @@ from linker_genie.ground import (
     check as ground_check,
 )
 from linker_genie.language import language_failure
-from linker_genie.route import Call, NamedModel, Route
+from linker_genie.routing.contract import Call, NamedModel, Route
 from linker_genie.schema import (
     ActionBlock,
     AskBlock,

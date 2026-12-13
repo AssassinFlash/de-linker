@@ -59,7 +59,7 @@ from linker_genie.source_models import model_pattern
 # CN.md S32); 200 leaves three times that and keeps one turn's card sane.
 MAX_ROWS = 200
 # Products a row's confirmation offers: search-products shows six cards
-# (route.SEARCH_LIMIT), and six labels fit the card at 390 px in two columns
+# (routing.contract.SEARCH_LIMIT), and six labels fit the card at 390 px in two columns
 # (docs/acceptance/2026-10-19/251).
 MAX_OPTIONS = 6
 # A quantity above this is a typo, not an order: the row still matches, and the

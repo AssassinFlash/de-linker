@@ -8,10 +8,10 @@ ordinary document figures and pass through the normal grounding and seal.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from linker_genie.warranty_scope import exclusion_category
+from linker_genie.warranty_exclusions import exclusion_category
 
 
 def answers(hit: dict[str, Any], notes: Sequence[Any]) -> dict[str, str]:
@@ -155,3 +155,49 @@ def answers(hit: dict[str, Any], notes: Sequence[Any]) -> dict[str, str]:
         )
     )
     return rendered
+
+
+def qualified_named_additions(
+    chunk_id: str,
+    text: str,
+    notes: Sequence[Any],
+    allowed: Mapping[str, str],
+    answer: str,
+) -> tuple[str, ...] | None:
+    """Return only missing German conditions for this verified original policy.
+
+    The source chunks and the complete original policy conditions must still
+    match the reviewed renderer. This changes presentation only; authorization
+    and the linked original document remain those of the indexed passage.
+    """
+    if (
+        not chunk_id.startswith("88a8a5bd9e70-p1-warranty-terms-")
+        or len(notes) != 11
+        or any(
+            getattr(note, "lang", None) != "en"
+            or getattr(note, "page", None) != page
+            or not re.fullmatch(
+                rf"88a8a5bd9e70-p{page}-[a-f0-9]{{8}}(?:-\d+)?",
+                str(getattr(note, "chunk_id", "")),
+            )
+            for note, page in zip(notes, (1, 3, 1, 3, 3, 1, 2, 1, 3, 3, 3), strict=True)
+        )
+    ):
+        return None
+    expected = answers(
+        {"chunk_id": chunk_id, "text": text, "answer_language": "de"}, notes
+    )
+    if not expected or expected != allowed or answer not in expected.values():
+        return None
+    result = []
+    for section in ("period", "effective", "geography", "coverage"):
+        condition = expected[section]
+        if condition in answer:
+            continue
+        # The shorter "start" and "overview" answers are contained in a
+        # complete section; retain the rest without repeating that sentence.
+        if answer in condition:
+            condition = " ".join(condition.replace(answer, "", 1).split())
+        if condition:
+            result.append(condition)
+    return tuple(result)

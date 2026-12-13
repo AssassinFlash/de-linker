@@ -6,7 +6,8 @@ from linker_genie.facts import Fact, TurnFacts
 from linker_genie.ground import Citation, bare_numbers, catalogue_name_phrases, check
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Match
-from linker_genie.route import NamedModel, Route, Subject, plan
+from linker_genie.routing.contract import NamedModel, Route, Subject
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     ActionBlock,
     CardsBlock,
@@ -122,7 +123,7 @@ def test_action_with_foreign_product_is_refused() -> None:
 def test_a_guest_inquiry_answered_with_the_mailbox_is_refused() -> None:
     """C2-anon-de: login_required must not hydrate into the team mailbox sentence."""
     from linker_genie.facts import collect
-    from linker_genie.template import LOGIN_REQUIRED
+    from linker_genie.fixed_answers import LOGIN_REQUIRED
 
     facts = collect("linker/inquiry-status", {"error": "login_required"})
     facts.add(

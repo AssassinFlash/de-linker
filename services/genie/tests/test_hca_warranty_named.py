@@ -30,7 +30,7 @@ from linker_genie.language import language_failure
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import authorize_chunk
 from linker_genie.retrieval import DocumentIndex
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     DocumentBlock,
     TextBlock,
@@ -39,12 +39,10 @@ from linker_genie.schema import (
     TurnRequest,
 )
 from linker_genie.template import _warranty_period_fallback, seal
+from linker_genie.warranty_answer import qualified_named_additions
+from linker_genie.warranty_exclusions import EXCLUSIONS
 from linker_genie.warranty_named import render_named_terms
-from linker_genie.warranty_named_de import (
-    EXCLUSIONS,
-    german_named_answers,
-    qualified_named_additions,
-)
+from linker_genie.warranty_named_de import german_named_answers
 
 FIXTURE = (
     Path(__file__).parent

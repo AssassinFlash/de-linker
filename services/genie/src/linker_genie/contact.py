@@ -5,7 +5,7 @@ offer never mutes the assistant, unlike Knocket's 30-minute silence: TRIAL.md §
 
 - `asked`: the customer asks for a person. A phrase of the table below matches before
   Jev or the model run (`asks_for_person`, the route is `person` and the whole turn is
-  this module's, `answer()`), or Jev reads the intent `talk_to_person` (route.py).
+  this module's, `answer()`), or Jev reads the intent `talk_to_person` (routing.turn).
   Offered every time the customer asks.
 - `service`: a company, delivery or service question; the answer is the team mailbox
   sentence every time, and the card stands beside it (goal 1: "同时可一键").
@@ -29,7 +29,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from linker_genie.jev import Reading
-from linker_genie.route import LIKELY, Route
+from linker_genie.routing.contract import LIKELY, Route
 from linker_genie.schema import ContactBlock, ContactReason, TextBlock, TurnMessage
 
 # Rounds of the same question before the offer: the owner's rule (goal 6, "同一问题
