@@ -20,7 +20,7 @@ from pathlib import Path
 import sqlite_vec
 
 from index import corpus
-from index.table_compiler import external_axis_anchors
+from index.table_anchors import external_axis_anchors
 from index.table_gate import audit as table_audit
 from linker_genie.compatibility_physical import physical_key
 from linker_genie.hs3_evidence import hs3_anchors

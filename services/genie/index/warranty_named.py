@@ -9,7 +9,7 @@ from typing import Any, cast
 
 from index.chunking import Chunk, Tokenizer
 from index.document_metadata import document_kind_of
-from index.publication import ScopeProof
+from index.publication_proof import ScopeProof
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import author_scope_allows
 from linker_genie.warranty_exclusions import EXCLUSIONS
