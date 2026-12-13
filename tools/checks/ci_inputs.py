@@ -144,6 +144,12 @@ LOCAL_ENGINE_INPUTS = (
     "services/engine/src/linker_engine/planning/project_input_floor.py",
     "services/engine/src/linker_engine/planning/project_input_contracts.py",
 )
+# The offline admin fixture directly requires these PHP definitions.
+LOCAL_FIXTURE_INPUTS = (
+    "plugins/linker-commerce/includes/Mail/TestMode.php",
+    "plugins/linker-commerce/includes/Registration/ApprovalState.php",
+    "plugins/linker-commerce/includes/Registration/Approval.php",
+)
 LOCAL_PREFLIGHT_INPUTS = (
     "tools/local/src/linker_local/__init__.py",
     "tools/local/src/linker_local/instance.py",

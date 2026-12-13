@@ -14,6 +14,7 @@ from ci_inputs import (
     CONTROL_INPUTS,
     GENIE_COMMERCE_INPUTS,
     LOCAL_ENGINE_INPUTS,
+    LOCAL_FIXTURE_INPUTS,
     LOCAL_PREFLIGHT_INPUTS,
     MODULE_COMMANDS,
     NATIVE_GROUPS,
@@ -188,6 +189,8 @@ def selected_modules(changes, base="", head=""):
                     selected.update(("engine", "genie"))
                 if name == "commerce" and under(path, GENIE_COMMERCE_INPUTS):
                     selected.add("genie")
+                if path in LOCAL_FIXTURE_INPUTS:
+                    selected.add("python:local")
                 # Planner PHP is exercised by Tools and native consumers.
                 # Engine/Planner recipes do not load these PHP sources; their
                 # cross-language protocols are represented by the schemas and

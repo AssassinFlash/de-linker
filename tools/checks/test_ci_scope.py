@@ -416,6 +416,18 @@ class ScopeTest(unittest.TestCase):
 
     def test_cross_service_sources_select_their_actual_consumers(self):
         for path in (
+            "plugins/linker-commerce/includes/Mail/TestMode.php",
+            "plugins/linker-commerce/includes/Registration/ApprovalState.php",
+            "plugins/linker-commerce/includes/Registration/Approval.php",
+        ):
+            with self.subTest(path=path):
+                self.assertIn("python:local", ci_scope.selected_modules([("M", path)]))
+                self.assertTrue(
+                    ci_scope.module_input_path(
+                        "python:local", path, ci_scope.module_inputs("python:local")
+                    )
+                )
+        for path in (
             "plugins/linker-commerce/includes/Abilities/SearchProducts.php",
             "plugins/linker-commerce/includes/Products/SelectionFacts.php",
             "plugins/linker-commerce/includes/Products/SelectionFactSet.php",
