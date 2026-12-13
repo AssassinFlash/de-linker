@@ -1120,3 +1120,95 @@ def test_document_request_resolves_exact_woo_sku_outside_the_permission_fields(
         assert r[-1]["type"] == "finish"
         outputs = [e["output"] for e in r if e["type"] == "tool-output-available"]
         assert len(outputs) == 1 and outputs[0]["citations"][0]["page"] == 4
+
+
+@pytest.mark.parametrize(
+    ("lang", "question"),
+    [
+        (
+            "en",
+            "Can you link me to the UN 38.3 test report specifically for MODEL-1? Only this exact model.",
+        ),
+        (
+            "de",
+            "Gibt es einen UN 38.3 Prüfbericht speziell für den MODEL-1? Bitte nur den Bericht für dieses genaue Modell.",
+        ),
+    ],
+)
+@pytest.mark.parametrize("present", [True, False])
+def test_exact_transport_report_never_offers_another_standard(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, lang: str, question: str, present: bool
+) -> None:
+    docs = wp.manifest["documents"]
+    hits = []
+    for did, heading in [
+        ("safety", "MODEL-1 IEC 62477-1 Certificate"),
+        ("transport", "MODEL-1 UN38.3 Test Report"),
+    ]:
+        if did == "transport" and not present:
+            continue
+        row = {
+            **docs[0],
+            "type": "certificate",
+            "role": "certificate",
+            "document_id": did,
+            "title": heading,
+            "product_ids": [1],
+            "url": ORIGIN + "/" + did + ".pdf",
+            "aliases": [],
+        }
+        docs.append(row)
+        wp.manifest["products"][0]["documents"].append(did)
+        hits.append(
+            {
+                "doc_type": "certificate",
+                "document_id": did,
+                "doc_url": row["url"],
+                "title": heading,
+                "product_ids": [1],
+                "evidence_product_id": 1,
+                "document_revision": row["document_revision"],
+                "page": 1,
+                "text": "MODEL-1 | approved",
+                "chunk_id": did + "-1",
+            }
+        )
+    hits.insert(
+        0,
+        {
+            **hits[0],
+            "title": "UN 38.3 Test Report",
+            "document_revision": "stale",
+            "doc_url": ORIGIN + "/wrong.pdf",
+        },
+    )
+
+    class Search:
+        def search(self, arguments: Json, **kwargs: Any) -> Json:
+            assert kwargs["doc_types"] == ("certificate",)
+            assert arguments["product_ids"] == [1]
+            assert "38.3" in arguments["query"]
+            return {"ranking": "rrf", "hits": hits}
+
+    monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
+    frames = events(
+        TestClient(service.app).post(
+            URL, headers=headers(locale=lang), json=ask(question)
+        )
+    )
+    assert frames[-1]["type"] == "finish"
+    (result,) = [x["output"] for x in frames if x["type"] == "tool-output-available"]
+    assert "items" not in result
+    assert [d["page_url"] for d in result["citations"]] == (
+        [ORIGIN + "/transport.pdf#page=1"] if present else []
+    )
+    reply = (
+        "".join(x["delta"] for x in frames if x["type"] == "text-delta")
+        + " "
+        + result.get("summary", "")
+    )
+    assert "MODEL-1" in reply and "38.3" in reply
+    assert ("Prüfbericht" if lang == "de" else "test report") in reply
+    if not present:
+        assert result["follow_ups"]
+        assert ".pdf" not in json.dumps(wp.history[-1])

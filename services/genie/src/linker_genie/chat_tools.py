@@ -11,6 +11,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 from linker_genie import jev, knowledge, parts, planning, solution, timing
 from linker_genie.abilities import Abilities
+from linker_genie.chat_conditions import MatrixQuestion
 from linker_genie.chat_documents import FileRequest, title
 from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import PublicationClient, Snapshot
@@ -210,6 +211,7 @@ class Desk:
     prices: dict[int, Json] = field(default_factory=dict)
     calls: list[Json] = field(default_factory=list)
     file_request: FileRequest | None = None
+    condition_request: MatrixQuestion | None = None
     clock: timing.Timing = field(default_factory=timing.Timing)
 
     def wording(self, en: str, de: str) -> str:
@@ -526,7 +528,11 @@ class Desk:
                 payload = self.knowledge_search.search(
                     arguments,
                     snapshot=self.permission,
-                    doc_types=self.file_request.kinds if self.file_request else None,
+                    doc_types=self.file_request.kinds
+                    if self.file_request
+                    else ("compatibility",)
+                    if self.condition_request
+                    else None,
                     clock=self.clock,
                 )
         except knowledge.KnowledgeUnavailable:
@@ -570,7 +576,30 @@ class Desk:
                     f"I couldn’t verify the requested file ({files}). Please ask our team for the correct edition.",
                     f"Ich konnte die gewünschte Datei ({files}) nicht bestätigen. Bitte fragen Sie unser Team nach der passenden Ausgabe.",
                 )
-        backup = self.backup_followup()
+            if self.file_request.kinds == ("certificate",) and not hits:
+                model = self.file_request.model
+                summary = self.wording(
+                    f"I couldn’t verify a UN 38.3 test report for {model} in our available documents. Please ask our team for this model’s report.",
+                    f"Für {model} konnte ich in unseren Unterlagen keinen UN 38.3-Prüfbericht bestätigen. Bitte fragen Sie unser Team nach dem Bericht für dieses Modell.",
+                )
+        if self.condition_request:
+            answer = self.condition_request.answer(hits, self.permission, self.lang)
+            if not answer:
+                return {
+                    "summary": self.wording(
+                        "I couldn’t confirm all the conditions for this pairing in the current documents. Please ask our engineering team.",
+                        "Ich konnte nicht alle Bedingungen für diese Kombination in den aktuellen Unterlagen bestätigen. Bitte fragen Sie unser Technikteam.",
+                    ),
+                    "citations": [],
+                    "follow_ups": [FOLLOW_UPS[self.lang][-1]],
+                }
+            summary, matrix, manual = answer
+            hits = [matrix, manual]
+        backup = (
+            None
+            if self.file_request or self.condition_request
+            else self.backup_followup()
+        )
         if backup:
             page_one = self.switching_page(hits, ids)
             if page_one:
