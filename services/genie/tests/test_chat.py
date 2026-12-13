@@ -452,13 +452,18 @@ def test_model_tool_results_use_sdk7_and_never_send_private_prices_back_to_the_m
 
 
 def test_commit_failure_never_streams_a_success_or_the_private_error(
-    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    wp: WP,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     wp.context["user_context"] = "private"
 
     def fail(request: httpx.Request) -> httpx.Response:
         return (
-            httpx.Response(503, json={"message": "private-error"})
+            httpx.Response(
+                503, json={"message": "private-error", "code": "private-error"}
+            )
             if request.url.path.endswith("/commit")
             else wp(request)
         )
@@ -467,6 +472,10 @@ def test_commit_failure_never_streams_a_success_or_the_private_error(
         monkeypatch.setattr(service.app.state, "callbacks", callback)
         result = TestClient(service.app).post(URL, json=ask("saj"), headers=headers())
     assert events(result)[-1]["type"] == "error"
+    assert (
+        "route=commit status=503 code=other" in caplog.text
+        and "private-error" not in caplog.text
+    )
     assert "private-error" not in result.text and 'finish"' not in result.text
     with sqlite3.connect(tmp_path / "turns.sqlite") as db:
         assert db.execute("SELECT COUNT(*) FROM turn_starts").fetchone() == (0,)
@@ -1137,7 +1146,12 @@ def test_document_request_resolves_exact_woo_sku_outside_the_permission_fields(
 )
 @pytest.mark.parametrize("present", [True, False])
 def test_exact_transport_report_never_offers_another_standard(
-    wp: WP, monkeypatch: pytest.MonkeyPatch, lang: str, question: str, present: bool
+    wp: WP,
+    monkeypatch: pytest.MonkeyPatch,
+    lang: str,
+    question: str,
+    present: bool,
+    tmp_path: Path,
 ) -> None:
     docs = wp.manifest["documents"]
     hits = []
@@ -1207,8 +1221,44 @@ def test_exact_transport_report_never_offers_another_standard(
         + " "
         + result.get("summary", "")
     )
-    assert "MODEL-1" in reply and "38.3" in reply
     assert ("Prüfbericht" if lang == "de" else "test report") in reply
-    if not present:
+    with sqlite3.connect(tmp_path / "turns.sqlite") as db:
+        elapsed = json.loads(db.execute("SELECT timing FROM turns").fetchone()[0])
+        assert elapsed["first_text"] <= elapsed["first_card"] <= elapsed["total"]
+    if present:
+        assert "MODEL-1" in reply and "38.3" in reply
+    else:
+        assert "38.3" not in reply
+        assert "MODEL-1" not in reply
         assert result["follow_ups"]
         assert ".pdf" not in json.dumps(wp.history[-1])
+
+
+def test_incomplete_condition_result_is_explained_and_timed_at_the_card(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    wp.manifest["products"][0]["model"] = "LX C101-10"
+
+    class Search:
+        def search(self, arguments: Json, **kwargs: Any) -> Json:
+            assert kwargs["doc_types"] == ("compatibility",)
+            return {"ranking": "rrf", "hits": []}
+
+    monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
+    frames = events(
+        TestClient(service.app).post(
+            URL, headers=headers(), json=ask("Conditions for LX C101-10 and ET 50 kW?")
+        )
+    )
+    assert frames[-1]["type"] == "finish"
+    (result,) = [x["output"] for x in frames if x["type"] == "tool-output-available"]
+    assert not result["citations"] and result["follow_ups"]
+    assert "couldn’t confirm" in result["summary"]
+    with sqlite3.connect(tmp_path / "turns.sqlite") as db:
+        elapsed = json.loads(db.execute("SELECT timing FROM turns").fetchone()[0])
+    assert (
+        elapsed["first_event"]
+        <= elapsed["first_text"]
+        <= elapsed["first_card"]
+        <= elapsed["total"]
+    )

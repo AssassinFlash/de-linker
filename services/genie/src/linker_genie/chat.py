@@ -214,11 +214,39 @@ def callback(client: httpx.Client, token: str, route: str, body: Json) -> Json:
                 "X-Linker-Chat-Cap": token,
             },
         )
+        if response.is_error:
+            # Attribute the failure without logging a token, remote body or question.
+            code = "other"
+            try:
+                error_body = response.json()
+            except ValueError:
+                error_body = None
+            if isinstance(error_body, dict):
+                value = error_body.get("code")
+                if value in (
+                    "linker_genie_chat_403",
+                    "linker_genie_chat_409",
+                    "linker_genie_publication_changed",
+                    "rest_cookie_invalid_nonce",
+                ):
+                    code = value
+            log.warning(
+                "genie.callback_rejected route=%s status=%d code=%s",
+                route if route in ("commit", "context") else "other",
+                response.status_code,
+                code,
+            )
         if response.status_code in (401, 403, 409):
             raise HTTPException(response.status_code, "refresh_session")
         response.raise_for_status()
         return dict(response.json())
-    except (ValueError, TypeError, httpx.HTTPError):
+    except (ValueError, TypeError, httpx.HTTPError) as error:
+        if not isinstance(error, httpx.HTTPStatusError):
+            log.warning(
+                "genie.callback_unavailable route=%s cause=%s",
+                route if route in ("commit", "context") else "other",
+                type(error).__name__,
+            )
         raise HTTPException(503, "conversation_unavailable") from None
 
 
@@ -864,6 +892,14 @@ async def chat(
                         if isinstance(ready, ui.TextDeltaChunk) and ready.delta.strip():
                             clock.mark("first_text")
                         if isinstance(ready, ui.ToolOutputAvailableChunk):
+                            # DocumentsUI renders its summary even when there
+                            # is no text-delta or file for an exact request.
+                            if (
+                                isinstance(ready.output, dict)
+                                and "citations" in ready.output
+                                and str(ready.output.get("summary") or "").strip()
+                            ):
+                                clock.mark("first_text")
                             clock.mark("first_card")
                         yield ready
             if (
