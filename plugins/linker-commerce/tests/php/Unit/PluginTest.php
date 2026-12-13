@@ -271,6 +271,7 @@ final class PluginTest extends TestCase {
 			WP_Mock::expectFilterAdded( $hook, array( new AnyInstance( $class ), $method ), $priority, $args ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		}
 
+		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( \Linker\Commerce\Products\Publication\DocumentPreview::class, 'enqueue' ) );
 		WP_Mock::expectFilterAdded( 'mod_rewrite_rules', array( \Linker\Commerce\Products\Publication\DocumentCache::class, 'request_rules' ), 20 );
 
 		$plugin->register();
