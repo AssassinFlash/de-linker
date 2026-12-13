@@ -315,13 +315,20 @@ def test_api_lifespan_cleans_without_requests_and_joins_task_on_exit(
 
 
 def test_the_vps_matches_the_sites_existing_privacy_term() -> None:
-    source = (
-        Path(__file__).resolve().parents[3]
-        / "plugins/linker-tools/includes/Genie/Retention.php"
-    ).read_text()
-    match = re.search(r"const RETENTION_DAYS = (\d+);", source)
+    site = Path(__file__).resolve().parents[3] / "plugins/linker-tools/includes/Genie"
+    # Cookie expiry, the published notice and the site's deletion job must
+    # all use the same term as the service database.
+    source = (site / "Conversations.php").read_text()
+    match = re.search(r"public const RETENTION_DAYS\s*=\s*(\d+);", source)
     assert match is not None
     assert int(match.group(1)) == retention.RETENTION_DAYS
+    assert "self::RETENTION_DAYS * DAY_IN_SECONDS" in source
+    deletion = (site / "Retention.php").read_text()
+    assert re.search(
+        r"public const RETENTION_DAYS\s*=\s*Conversations::RETENTION_DAYS;", deletion
+    )
+    assert "self::RETENTION_DAYS * DAY_IN_SECONDS" in deletion
+    assert "Retention::RETENTION_DAYS" in (site / "Entries.php").read_text()
 
 
 @pytest.mark.parametrize("custom", [True, False])
