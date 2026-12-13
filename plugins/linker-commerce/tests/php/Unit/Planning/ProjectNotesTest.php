@@ -556,12 +556,13 @@ final class ProjectNotesTest extends TestCase {
 
 	/** An included note counts as a valid inquiry even with an empty cart and message. */
 	public function test_an_included_note_is_a_valid_inquiry_without_products_or_message(): void {
-		$this->keep();
+		$handoff  = $this->keep();
 		$included = null;
 		Context::with_submission(
 			array(
-				Context::PRESENT_FIELD => '1',
-				Context::INCLUDE_FIELD => '1',
+				Context::PRESENT_FIELD   => '1',
+				Context::INCLUDE_FIELD   => '1',
+				Context::REVISIONS_FIELD => array( $handoff['id'] => Context::note_revision( $handoff ) ),
 			),
 			static function () use ( &$included ): void {
 				$included = Context::has_included_notes();
@@ -580,6 +581,45 @@ final class ProjectNotesTest extends TestCase {
 			}
 		);
 		$this->assertFalse( $excluded );
+	}
+
+	/** A prior form's unchecked note stays available without leaking into a later send. */
+	public function test_an_unreviewed_order_cannot_attach_or_consume_a_retained_note(): void {
+		$handoff = $this->keep();
+		$order   = $this->getMockBuilder( \WC_Order::class )->disableOriginalConstructor()->onlyMethods( array( 'get_meta', 'update_meta_data' ) )->addMethods( array( 'get_items' ) )->getMock();
+		$order->method( 'get_items' )->willReturn( array() );
+		$order->method( 'get_meta' )->willReturn( '' );
+		$order->expects( $this->never() )->method( 'update_meta_data' );
+		$context = new Context();
+		$send    = function () use ( $context, $order, $handoff ): void {
+			$this->assertNull( Context::preflight() );
+			$context->capture( $order );
+			Context::consume_captured_notes( $order );
+			$context->emptied();
+			$this->assertSame( array( $handoff['id'] ), array_keys( Context::session_notes() ) );
+		};
+		Context::with_submission( array( Context::PRESENT_FIELD => '1' ), $send );
+		Context::with_submission( array(), $send );
+		$send();
+	}
+
+	/** A late change after review cannot grant permission to copy a different note. */
+	public function test_capture_checks_the_exact_note_revision_again(): void {
+		$handoff = $this->keep();
+		$post    = array(
+			Context::PRESENT_FIELD   => '1',
+			Context::INCLUDE_FIELD   => '1',
+			Context::REVISIONS_FIELD => array( $handoff['id'] => Context::note_revision( $handoff ) ),
+		);
+		Context::with_submission(
+			$post,
+			function () use ( $handoff ): void {
+				$this->assertNull( Context::preflight() );
+				$this->assertTrue( Context::has_included_notes() );
+				$this->session[ DraftTransfer::CONTEXTS ][ $handoff['id'] ] = DraftTransfer::native_context( $this->handoff( 'Changed in another tab' ) );
+				$this->assertFalse( Context::has_included_notes() );
+			}
+		);
 	}
 
 	/** A report attachment alone is sufficient and remains privately downloadable. */

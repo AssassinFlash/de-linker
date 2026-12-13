@@ -181,19 +181,23 @@ final class DraftNotes {
 	 * @return array<string,array{handoff_id?:string,project_id:string,title:string,revision:int,note_revision:string,text:string,report_only?:true}>
 	 */
 	public static function included( ?array $post, ?array $reviewed, ?array $proposed ): array {
-		if ( null !== $post && '1' === ( $post[ self::PRESENT_FIELD ] ?? '' ) && '1' !== ( $post[ self::INCLUDE_FIELD ] ?? '' ) ) {
+		if ( '1' !== ( $post[ self::PRESENT_FIELD ] ?? '' ) || '1' !== ( $post[ self::INCLUDE_FIELD ] ?? '' ) ) {
 			return array();
 		}
 		$notes = self::session_notes( $proposed );
-		if ( '1' === ( $post[ self::PRESENT_FIELD ] ?? '' ) && '1' === ( $post[ self::INCLUDE_FIELD ] ?? '' ) ) {
-			if ( null !== $reviewed && '' !== trim( $reviewed['text'] ) ) {
-				$note = $reviewed;
-				unset( $note['inputs'] );
-				$notes[ 'project_' . $note['project_id'] ] = $note;
-			}
-			return $notes;
+		if ( null !== $reviewed && '' !== trim( $reviewed['text'] ) ) {
+			$note = $reviewed;
+			unset( $note['inputs'] );
+			$notes[ 'project_' . $note['project_id'] ] = $note;
 		}
-		return array_filter( $notes, static fn ( array $note ): bool => ! isset( $note['report_only'] ) );
+		// The session can change after preflight. Only the exact reviewed revisions may be sent or consumed.
+		$posted = is_array( $post[ self::REVISIONS_FIELD ] ?? null ) ? $post[ self::REVISIONS_FIELD ] : array();
+		foreach ( $notes as $id => $note ) {
+			if ( ( $posted[ $id ] ?? null ) !== $note['note_revision'] ) {
+				unset( $notes[ $id ] );
+			}
+		}
+		return $notes;
 	}
 
 	/**

@@ -14,6 +14,7 @@ use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Inquiry\Checkout;
 use Linker\Commerce\Inquiry\ReceiptLimit;
 use Linker\Commerce\Inquiry\Sender;
+use Linker\Commerce\Planning\Context;
 use Linker\Commerce\Settings\Options;
 use WP_Error;
 
@@ -225,7 +226,14 @@ final class Module {
 		if ( $details instanceof WP_Error ) {
 			return $details;
 		}
-		$order = ( new Sender() )->request( $details, array(), is_array( $summary ) ? $summary : false, $context );
+		// The card offers the conversation summary only. A separate form owns project notes and standalone reports.
+		$order = Context::with_submission(
+			array(
+				Context::PRESENT_FIELD => '1',
+				Context::INCLUDE_FIELD => '0',
+			),
+			static fn () => ( new Sender() )->request( $details, array(), is_array( $summary ) ? $summary : false, $context )
+		);
 		if ( $order instanceof WP_Error ) {
 			return $order;
 		}

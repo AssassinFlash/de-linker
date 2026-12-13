@@ -395,7 +395,7 @@ export function InquiryCard( {
 					<ul className="linker-genie-inquiry__lines">
 						{ lines.map( ( line ) => (
 							<li
-								key={ line.product_id }
+								key={ line.line_id || line.product_id }
 								className="linker-genie-inquiry__line"
 							>
 								<span className="linker-genie-inquiry__product">
@@ -407,6 +407,11 @@ export function InquiryCard( {
 									{ line.sku ? (
 										<small className="linker-genie-inquiry__sku">
 											{ line.sku }
+										</small>
+									) : null }
+									{ line.project ? (
+										<small className="linker-genie-inquiry__sku">
+											{ line.project }
 										</small>
 									) : null }
 								</span>

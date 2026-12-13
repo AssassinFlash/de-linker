@@ -30,6 +30,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
+use Linker\Commerce\Planning\DraftContents;
+use Linker\Commerce\Planning\ProjectReview;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -221,8 +223,15 @@ class InquiryRequest {
 		if ( null !== $tool && array() === $anchor ) {
 			return $this->error( 'linker_genie_inquiry_changed', 409 );
 		}
-		$note += $anchor;
-		$order = NativeTransfer::send(
+		$note  += $anchor;
+		$review = function () use ( $lines, $locale, $message ): ?WP_Error {
+			$draft = $this->draft( $locale );
+			if ( ! hash_equals( $draft['digest'], $lines ) ) {
+				return $this->error( 'linker_genie_inquiry_changed', 409 );
+			}
+			return array() === $draft['lines'] && '' === $message ? $this->error( 'linker_genie_inquiry_empty', 409 ) : null;
+		};
+		$order  = NativeTransfer::send(
 			'genie_inquiry',
 			$conversation,
 			self::NOTE,
@@ -236,8 +245,13 @@ class InquiryRequest {
 				'page'     => $page,
 			),
 			$request,
-			function () use ( $conversation, $customer, $message, $locale, $attach, $page ) {
+			function () use ( $conversation, $customer, $message, $locale, $attach, $page, $review ) {
 				$summary = $attach ? $this->summary( $conversation, $locale ) : null;
+				// The summary and guest verification run after preflight. Check the same card at the writer boundary.
+				$failure = $review();
+				if ( null !== $failure ) {
+					return $failure;
+				}
 				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound,WooCommerce.Commenting.CommentHooks.MissingHookComment -- Native inquiry handoff to Commerce.
 				$result = apply_filters(
 					self::SEND_FILTER, // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Commerce owns the native handoff.
@@ -253,13 +267,7 @@ class InquiryRequest {
 				);
 				return is_wp_error( $result ) ? $this->error( 'linker_genie_inquiry_refused', 409 ) : $result;
 			},
-			function () use ( $lines, $locale, $message ) {
-				$draft = $this->draft( $locale );
-				if ( ! hash_equals( (string) $draft['digest'], $lines ) ) {
-					return $this->error( 'linker_genie_inquiry_changed', 409 );
-				}
-				return array() === $draft['lines'] && '' === $message ? $this->error( 'linker_genie_inquiry_empty', 409 ) : null;
-			}
+			$review
 		);
 		if ( is_wp_error( $order ) ) {
 			return $order;
@@ -324,8 +332,9 @@ class InquiryRequest {
 		// (the card shows the draft again).
 		$fingerprint = array();
 		try {
+			$draft = class_exists( DraftContents::class ) ? DraftContents::read() : null;
 			$lines = array();
-			foreach ( WC()->cart->get_cart() as $key => $line ) {
+			foreach ( $draft->lines ?? WC()->cart->get_cart() as $key => $line ) {
 				$product = $line['data'] ?? null;
 				if ( ! $product instanceof \WC_Product ) {
 					continue;
@@ -333,28 +342,37 @@ class InquiryRequest {
 				// The card is rendered on a page of the visitor's language; the
 				// REST request's own language is the site's (Sender::line_language()
 				// writes the same twin into the record).
-				$twin          = function_exists( 'pll_get_post' ) ? (int) pll_get_post( (int) $product->get_id(), $locale ) : 0;
-				$lines[]       = array(
-					'product_id' => (int) $product->get_id(),
+				$id   = (int) $product->get_id();
+				$twin = function_exists( 'pll_get_post' ) ? (int) pll_get_post( $id, $locale ) : 0;
+				$row  = array(
+					'line_id'    => hash( 'sha256', (string) $key ),
+					'product_id' => $id,
 					'name'       => $twin > 0 ? (string) get_the_title( $twin ) : $product->get_name(),
 					'sku'        => (string) $product->get_sku(),
 					'quantity'   => (int) ( $line['quantity'] ?? 0 ),
 					'price_html' => $product->get_price_html(),
 					'url'        => $twin > 0 ? esc_url_raw( (string) get_permalink( $twin ) ) : esc_url_raw( (string) $product->get_permalink() ),
 				);
-				$fingerprint[] = array(
-					(int) $product->get_id(),
-					(int) ( $line['quantity'] ?? 0 ),
-					$product->get_price_html(),
-					$product->is_in_stock(),
-				);
+				// Only live product links belong on this card. Standalone reports and notes require the inquiry form.
+				$binding = null;
+				if ( null !== $draft ) {
+					$link    = $line[ DraftContents::LINE_META ] ?? null;
+					$handoff = is_string( $link ) ? ( $draft->active[ $link ] ?? null ) : null;
+					if ( null !== $handoff ) {
+						$snapshot       = $handoff['snapshot'];
+						$row['project'] = ProjectReview::label( $snapshot );
+						$binding        = array( $link, $snapshot['project_id'], $snapshot['revision'], $snapshot['report_run_id'], $handoff['snapshot_sha256'] );
+					}
+				}
+				$lines[]       = $row;
+				$fingerprint[] = array( $row, $product->is_in_stock(), $binding );
 			}
 		} finally {
 			if ( $switched ) {
 				restore_previous_locale();
 			}
 		}
-		$digest = md5( (string) wp_json_encode( $fingerprint ) );
+		$digest = hash( 'sha256', (string) wp_json_encode( $fingerprint ) );
 		return array(
 			'lines'  => $lines,
 			'digest' => $digest,
@@ -369,7 +387,7 @@ class InquiryRequest {
 	private function nothing(): array {
 		return array(
 			'lines'  => array(),
-			'digest' => md5( '[]' ),
+			'digest' => hash( 'sha256', '[]' ),
 		);
 	}
 

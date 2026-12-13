@@ -62,8 +62,7 @@ final class EnginePublicationTest extends TestCase {
 	 * @preserveGlobalState disabled
 	 */
 	public function test_unreadable_current_authority_is_a_service_failure(): void {
-		require_once dirname( __DIR__, 4 ) . '/linker-commerce/includes/Products/Publication.php';
-		require_once dirname( __DIR__, 4 ) . '/linker-commerce/includes/Account/DesignProof.php';
+		require_once dirname( __DIR__, 4 ) . '/linker-commerce/vendor/autoload.php';
 		WP_Mock::userFunction(
 			'wp_cache_supports',
 			array(

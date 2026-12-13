@@ -27,6 +27,10 @@ use Linker\Commerce\Inquiry\OrderLocale;
 use Linker\Commerce\Inquiry\Sender;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\Throttle;
+use Linker\Commerce\Planning\Context;
+use Linker\Commerce\Planning\DraftContents;
+use Linker\Commerce\Planning\Handoff;
+use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Settings\Options;
 use Linker\Tools\Genie\Conversations;
 use Linker\Tools\Genie\InquiryRequest;
@@ -453,6 +457,104 @@ final class GenieInquiryTest extends IntegrationTestCase {
 		$this->assertCount( 2, $items );
 		$this->assertInstanceOf( WC_Order_Item_Product::class, $items[1] );
 		$this->assertSame( 3, $items[1]->get_quantity() );
+	}
+
+	/**
+	 * A removed project and its replacement have the same SKU and quantity.
+	 * Only the current product reference belongs to the refreshed card. Both
+	 * private notes remain available to review on the separate inquiry form.
+	 */
+	public function test_same_sku_project_change_requires_review_and_preserves_unselected_notes(): void {
+		$product = $this->product( '1000' );
+		$product->set_short_description( 'Published equipment for a rooftop project.' );
+		$product->save();
+		$id       = $product->get_id();
+		$manifest = Publication::manifest();
+		$products = array_column( $manifest['products'], null, 'product_id' );
+		$this->thread( 'Please send an inquiry.' );
+		$this->cart( array() );
+		$contexts = array();
+		foreach ( array( 'House', 'Garage' ) as $title ) {
+			$handoff                        = $this->planning_report();
+			$handoff['id']                  = bin2hex( random_bytes( 16 ) );
+			$snapshot                       = $handoff['snapshot'];
+			$snapshot['kind']               = 'planning_products_v1';
+			$snapshot['title']              = $title;
+			$snapshot['items']              = array(
+				array(
+					'product_id' => $id,
+					'quantity'   => 1,
+					'label'      => $product->get_name(),
+				),
+			);
+			$snapshot['publication']        = array(
+				'engineering_contract'   => 2,
+				'reference_inputs'       => array(),
+				'products'               => array(
+					array(
+						'product_id'       => $id,
+						'product_revision' => $products[ $id ]['product_revision'],
+					),
+				),
+				'documents'              => array(),
+				'compatibility_revision' => $manifest['compatibility_revision'],
+			);
+			$snapshot['report']['sections'] = array(
+				array(
+					'id'   => 'site',
+					'rows' => array(
+						array(
+							'label' => 'Project note',
+							'value' => 'Private note for ' . $title,
+						),
+					),
+				),
+			);
+			$handoff['snapshot']            = $snapshot;
+			$handoff['snapshot_sha256']     = Publication::revision( $snapshot );
+			$contexts[ $handoff['id'] ]     = Handoff::native_context( $handoff );
+		}
+		list( $first, $second ) = array_keys( $contexts );
+		WC()->session->set( DraftContents::CONTEXTS, $contexts );
+		$old = WC()->cart->add_to_cart( $id, 1, 0, array(), array( DraftContents::LINE_META => $first ) );
+		$this->assertIsString( $old );
+		$state = $this->state();
+		$this->assertStringContainsString( 'House', $state['lines'][0]['project'] );
+		$this->assertStringNotContainsString( 'Private note', (string) wp_json_encode( $state ) );
+		$this->assertIsString( WC()->cart->add_to_cart( $id, 1, 0, array(), array( DraftContents::LINE_META => $second ) ) );
+		$this->assertTrue( WC()->cart->remove_cart_item( $old ) );
+		$fields  = array(
+			'name'           => 'Maria Weber',
+			'email'          => 'linker-it-' . self::tag() . '@example.test',
+			'message'        => 'Please check the selected inverter.',
+			'attach_summary' => '1',
+			'lines'          => $state['lines_digest'],
+		) + self::fields();
+		$marker  = self::newest_mail_job();
+		$refused = $this->send( $fields );
+		$this->assertSame( 409, $refused->get_status() );
+		$this->assertSame( 'linker_genie_inquiry_changed', $refused->get_data()['code'] );
+		$this->assertSame( array(), $this->orders() );
+		$this->assertSame( array(), $this->jobs_after( $marker ) );
+
+		$again = $this->state();
+		$this->assertStringContainsString( 'Garage', $again['lines'][0]['project'] );
+		$this->assertStringNotContainsString( 'Private note', (string) wp_json_encode( $again ) );
+		$this->assertNotSame( $state['lines_digest'], $again['lines_digest'] );
+		$admit = static fn ( $previous, $reference ): bool => $second === $reference['handoff_id'];
+		// phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- Only the Planner authority is supplied by this fixture.
+		add_filter( 'linker_tools_planning_admit_inquiry', $admit, 11, 2 );
+		try {
+			$fields['lines'] = $again['lines_digest'];
+			$response        = $this->send( $fields );
+		} finally {
+			remove_filter( 'linker_tools_planning_admit_inquiry', $admit, 11 );
+		}
+		$this->assertSame( 200, $response->get_status(), (string) ( $response->get_data()['code'] ?? '' ) );
+		$record = $this->record( $fields['email'] );
+		$this->assertSame( array( $second ), array_keys( Context::stored( $record ) ) );
+		$this->assertSame( array(), Context::stored_notes( $record ) );
+		$this->assertSame( array( $first, $second ), array_keys( Context::session_notes() ) );
 	}
 
 	/**

@@ -342,3 +342,39 @@ test( 'an inquiry this conversation already sent shows the record', async () => 
 	).toBeTruthy();
 	await waitFor( () => expect( onSent ).toHaveBeenCalledWith( SENT ) );
 } );
+
+test( 'the same SKU keeps its own project on each line and after a draft change', async () => {
+	const product = state().lines[ 0 ];
+	const first = {
+		...product,
+		line_id: 'a',
+		project: 'Roof · input revision 2',
+	};
+	const second = {
+		...product,
+		line_id: 'b',
+		project: 'Garage · input revision 4',
+	};
+	const { calls, fetcher } = route(
+		[
+			state( { lines: [ first, second ] } ),
+			state( { lines: [ second ], linesDigest: 'digest-2' } ),
+		],
+		{ sent: false, code: 'linker_genie_inquiry_changed' },
+		409
+	);
+	card( fetcher );
+	await guestDetails();
+	expect( screen.getByText( first.project ) ).toBeVisible();
+	expect( screen.getByText( second.project ) ).toBeVisible();
+	expect( screen.getAllByText( product.name ) ).toHaveLength( 2 );
+	fireEvent.click( screen.getByRole( 'button', { name: 'Send inquiry' } ) );
+	await waitFor( () =>
+		expect( screen.queryByText( first.project ) ).toBeNull()
+	);
+	expect( screen.getByText( second.project ) ).toBeVisible();
+	expect( screen.getAllByText( product.name ) ).toHaveLength( 1 );
+	expect(
+		calls.find( ( call ) => 'POST' === call.method )?.body?.lines
+	).toBe( 'digest-1' );
+} );
