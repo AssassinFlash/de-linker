@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from linker_genie.manual_opening import chapter
 from linker_genie.publication import Snapshot
 
 type Json = dict[str, Any]
@@ -56,6 +57,7 @@ class FileRequest:
     pid: int
     model: str
     kinds: tuple[str, ...]
+    installation: bool = False
 
     def query(self, lang: str) -> str:
         terms = " ".join(title(kind, lang) for kind in self.kinds)
@@ -63,7 +65,7 @@ class FileRequest:
 
     def pages(self, hits: list[Json], permission: Snapshot, lang: str) -> list[Json]:
         """Only a page of this edition permitted for the named product can win."""
-        best: dict[str, tuple[tuple[bool, bool], Json]] = {}
+        best: dict[str, tuple[tuple[bool, bool, bool, bool], Json]] = {}
         for hit in hits:
             kind = hit.get("doc_type")
             doc = permission.documents.get(hit.get("document_id", ""))
@@ -80,7 +82,12 @@ class FileRequest:
                 or hit["page"] < 1
             ):
                 continue
+            entry = (
+                chapter(hit.get("section") or "", lang) if kind == "manual" else None
+            )
             score = (
+                entry == ("installation" if self.installation else "scope"),
+                entry is not None,
                 bool(named(self.model, hit["text"])),
                 str(doc.get("lang", "")).lower()[:2] == lang,
             )
@@ -141,4 +148,11 @@ def request_for(
     rest = _FILE.sub(" ", rest).casefold()
     if set(re.findall(r"\w+", rest)) - _CONNECTORS:
         return None
-    return FileRequest(pid, model, tuple(sorted(positive)))
+    install = bool(
+        re.search(
+            r"\b(?:installation|installationsanweisungen|installationshandbuch|installationsanleitung|montageanleitung)\b",
+            text,
+            re.I,
+        )
+    )
+    return FileRequest(pid, model, tuple(sorted(positive)), installation=install)

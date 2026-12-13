@@ -46,6 +46,7 @@ from linker_genie.embedding import (
 )
 from linker_genie.hs3_evidence import DATA_MODELS, MANUAL_MODEL, SOURCES, hs3_anchors
 from linker_genie.manual_evidence import cabinet_clearance, clearance_question
+from linker_genie.manual_opening import chapter
 from linker_genie.preparation import RUNTIME_SERVING_REVISION
 from linker_genie.publication_scope import (
     authorize_chunk,
@@ -183,6 +184,32 @@ def fts_query(query: str) -> str:
 def is_passage(text: str) -> bool:
     """Whether a chunk is worth a hit: a table, or prose of at least MIN_WORDS words."""
     return "|" in text or len(_WORD.findall(text)) >= MIN_WORDS
+
+
+def manual_entries(
+    db: sqlite3.Connection, scope: Sequence[int], ranked: Sequence[int], lang: str
+) -> list[int]:
+    """Keep section openings in the retrieved editions, within the current scope."""
+    if not ranked or not scope:
+        return []
+    picked: dict[tuple[str, str], int] = {}
+    for row, sha, section, text in db.execute(
+        "SELECT c.rowid,c.doc_sha256,c.section,c.text FROM chunks AS c "
+        "JOIN documents AS d ON d.sha256=c.doc_sha256 WHERE d.doc_type='manual' "
+        "AND c.rowid IN (SELECT value FROM json_each(?)) "
+        "AND c.doc_sha256 IN (SELECT doc_sha256 FROM chunks WHERE rowid IN "
+        "(SELECT value FROM json_each(?))) ORDER BY c.page,c.rowid",
+        (json.dumps(scope), json.dumps(ranked[:DEFAULT_K])),
+    ):
+        kind = chapter(section or "", lang)
+        if kind and is_passage(text):
+            picked.setdefault((sha, kind), row)
+    return [
+        row
+        for kind in ("installation", "scope")
+        for (_, label), row in picked.items()
+        if label == kind
+    ]
 
 
 def rrf(rankings: Sequence[Sequence[int]], k: int = RRF_K) -> list[tuple[int, float]]:
@@ -644,6 +671,20 @@ class DocumentIndex:
             if query_vector is not None:
                 vectors = self.vector_ranking(query, scope, query_vector)
                 ranked = [row for row, _ in rrf([vectors, ranked])]
+            if (
+                publication
+                and permits
+                and scoped_ids
+                and len(scoped_ids) == 1
+                and doc_types
+                and "manual" in doc_types
+                and scope
+            ):
+                # Reserve places for headings without crowding out a requested datasheet.
+                anchors = manual_entries(self._db, scope, ranked, lang)[
+                    : max(0, k // 2)
+                ]
+                ranked = list(dict.fromkeys([*anchors, *ranked]))
             if publication and permits and product_ids and clearance_question(query):
                 # A compound question can rank inverter documents above the cabinet
                 # drawing. Keep its exact, currently permitted figure with those hits.
