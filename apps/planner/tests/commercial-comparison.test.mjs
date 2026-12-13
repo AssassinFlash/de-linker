@@ -321,6 +321,16 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 	await choose("Decimal separator", ".");
 	await choose("Data source", "synthetic");
 	await enter(control("Source and permission", "textarea"), "Test data");
+	await click("Energy calculation");
+	await until(() => button("Scenario settings"));
+	assert.ok(control("Consumption column", "select")?.closest("[hidden]"));
+	await click("Energy profile & CSV");
+	assert.equal(
+		control("Consumption column", "select")?.value,
+		"load",
+		"reviewing the detailed scenario must not discard a pending CSV mapping",
+	);
+	assert.equal(control("Source and permission", "textarea").value, "Test data");
 	await click("Use CSV consumption");
 	assert.match(
 		dom.element.textContent,

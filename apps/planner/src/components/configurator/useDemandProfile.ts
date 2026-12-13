@@ -16,6 +16,7 @@ import { __ } from "../../i18n.ts";
 
 /** Import and preview are one operation. Only the server-selected asset is attached to the draft. */
 export function useDemandProfile({
+	active,
 	projectId,
 	inputs,
 	disabled,
@@ -25,6 +26,7 @@ export function useDemandProfile({
 	session,
 	recheck,
 }: {
+	active: boolean;
 	projectId: string;
 	inputs: JsonObject;
 	disabled: boolean;
@@ -82,6 +84,7 @@ export function useDemandProfile({
 	}, [projectId, session.query_scope]);
 	useEffect(() => {
 		if (
+			active &&
 			preview &&
 			importedAsset.current === preview.asset_id &&
 			revealActionResult(profileHeading.current, () =>
@@ -89,7 +92,7 @@ export function useDemandProfile({
 			)
 		)
 			importedAsset.current = null;
-	}, [preview, client, session.query_scope]);
+	}, [active, preview, client, session.query_scope]);
 	function failure(cause: unknown) {
 		if (
 			cause instanceof ApiError &&
@@ -132,7 +135,7 @@ export function useDemandProfile({
 	useEffect(() => {
 		// Import already supplied a verified preview for this exact owned asset.
 		// Reopen, scope changes and a different selection still require a fresh read.
-		if (!selected || preview) return;
+		if (!active || !selected || preview) return;
 		const request = new AbortController();
 		const instance = generation.current;
 
@@ -169,7 +172,7 @@ export function useDemandProfile({
 		return () => {
 			request.abort();
 		};
-	}, [selected, preview, projectId, session.query_scope, client]);
+	}, [active, selected, preview, projectId, session.query_scope, client]);
 	async function run(action: () => Promise<void>) {
 		if (flight.current || disabled || modelsUnavailable) return;
 		flight.current = true;
@@ -206,6 +209,11 @@ export function useDemandProfile({
 			await client.query(request.path, request.body, session.query_scope),
 			projectId,
 		);
+		if (
+			instance !== generation.current ||
+			!client.isCurrentScope(session.query_scope)
+		)
+			return;
 		const result = await previewAsset(asset);
 		if (
 			instance !== generation.current ||

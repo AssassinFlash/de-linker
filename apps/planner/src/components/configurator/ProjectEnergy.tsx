@@ -1,6 +1,7 @@
 import {
 	lazy,
 	useCallback,
+	useEffect,
 	Suspense,
 	useState,
 	type ComponentProps,
@@ -78,6 +79,13 @@ export function ProjectEnergy(
 	const disabled =
 		blocked || operations.records.some((r) => r.resultId === null);
 	const detail = route.view !== null;
+	// A CSV and its mapping stay in this project's memory while the user
+	// checks calculation settings. A direct result link never opens the form.
+	const profilesActive = active && !detail;
+	const [profilesOpened, setProfilesOpened] = useState(false);
+	useEffect(() => {
+		if (profilesActive) setProfilesOpened(true);
+	}, [profilesActive]);
 	const changeMode = () => {
 		if (!mayLeave()) return;
 		route.chooseView(detail ? null : "scenario");
@@ -101,7 +109,7 @@ export function ProjectEnergy(
 						: __("Energy calculation", "linker-tools")}
 				</button>
 			</div>
-			{detail ? (
+			{detail && (
 				<Suspense
 					fallback={
 						<p role="status">{__("Opening the project…", "linker-tools")}</p>
@@ -118,31 +126,35 @@ export function ProjectEnergy(
 						sceneModuleUrl={props.sceneModuleUrl}
 					/>
 				</Suspense>
-			) : (
-				<>
-					<EnergyDemand
-						coordinatesInvalid={coordinatesInvalid}
-						projectId={draft.baseline.id}
-						inputs={inputs}
-						locale={locale}
-						client={client}
-						session={session}
-						recheck={recheck}
-						disabled={disabled}
-						edit={edit}
-						modelsUnavailable={modelsUnavailable}
-						compare={compare}
-						onValidity={reportValidity}
-					/>
-					{hasPlant(inputs) && !isStorageOnly(inputs) && !isPvOnly(inputs) && (
-						<SharedDcEnergy
-							{...common}
-							{...shared}
-							disabled={disabled || modelsUnavailable || !valid}
-						/>
-					)}
-				</>
 			)}
+			{(profilesActive || profilesOpened) && (
+				<EnergyDemand
+					key={draft.baseline.id + ":" + session.query_scope}
+					active={profilesActive}
+					coordinatesInvalid={coordinatesInvalid}
+					projectId={draft.baseline.id}
+					inputs={inputs}
+					locale={locale}
+					client={client}
+					session={session}
+					recheck={recheck}
+					disabled={disabled || !profilesActive}
+					edit={edit}
+					modelsUnavailable={modelsUnavailable}
+					compare={compare}
+					onValidity={reportValidity}
+				/>
+			)}
+			{!detail &&
+				hasPlant(inputs) &&
+				!isStorageOnly(inputs) &&
+				!isPvOnly(inputs) && (
+					<SharedDcEnergy
+						{...common}
+						{...shared}
+						disabled={disabled || modelsUnavailable || !valid}
+					/>
+				)}
 		</div>
 	);
 }
