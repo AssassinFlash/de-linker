@@ -769,6 +769,23 @@ def test_backup_answers_the_selected_requirement_and_why_uses_the_same_source(
         "title": "CHS2 datasheet",
     }
 
+    # Both public editions are eligible. Return the other language first
+    # during English retrieval, as observed in the production search.
+    german_doc = {
+        **document,
+        "document_id": "german",
+        "url": ORIGIN + "/saj-de.pdf",
+        "lang": "de",
+        "blob_sha256": "6f3b2db569ccaadccad5dc4c2aef5801213f1586c3aee50db507bf4b04744c25",
+    }
+    wp.manifest["documents"].append(german_doc)
+    german = {
+        **anchor,
+        "document_id": "german",
+        "doc_url": german_doc["url"],
+        "chunk_id": "6f3b2db569cc-p1-bff850b9",
+    }
+
     class Search:
         def search(self, arguments: Json, **kwargs: Any) -> Json:
             assert arguments["product_ids"] == [1, 2]
@@ -782,7 +799,7 @@ def test_backup_answers_the_selected_requirement_and_why_uses_the_same_source(
                     }
                     for page in [2, 3, 4]
                 ]
-                + [anchor]
+                + [german, anchor]
             }
 
     monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
@@ -807,7 +824,9 @@ def test_backup_answers_the_selected_requirement_and_why_uses_the_same_source(
     question = "Integrierter Ersatzstrom (4-Pol-STS)" if de else "Built-in backup"
     text, docs = send(question, "backup")
     assert text != compare and ("Ersatzstrom" if de else "backup") in text
-    assert docs["citations"][0]["page_url"] == ORIGIN + "/saj.pdf#page=1"
+    assert docs["citations"][0]["page_url"] == ORIGIN + (
+        "/saj-de.pdf#page=1" if de else "/saj.pdf#page=1"
+    )
     assert "STS" in docs["summary"] and selected in docs["summary"]
     assert ("nicht bestätigen" if de else "could not verify") in docs["summary"]
     assert ("Technikteam fragen" if de else "Ask an engineer") in docs["follow_ups"]
@@ -824,6 +843,7 @@ def test_backup_answers_the_selected_requirement_and_why_uses_the_same_source(
     assert ("Polzahl" if de else "pole count") in again
     # The same title, URL, and model with a replaced PDF cannot inherit this statement.
     document["blob_sha256"] = "e" * 64
+    german_doc["blob_sha256"] = "d" * 64
     _, changed = send(question, "changed")
     assert "STS" not in changed["summary"]
     assert ("nicht belegen" if de else "could not confirm") in changed["summary"]

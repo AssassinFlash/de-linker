@@ -305,6 +305,7 @@ class Desk:
     def switching_page(self, hits: list[Json], ids: list[int]) -> Json | None:
         """Only a current, authorized model on the reviewed page can support this note."""
         wanted = {self.permission.canonical(pid) for pid in ids}
+        fallback = None
         for hit in hits:
             sha = _CHS2_PAGES.get(hit["chunk_id"])
             doc = self.permission.documents.get(hit.get("document_id", ""))
@@ -324,8 +325,10 @@ class Desk:
                     continue
                 model = self.permission.products[pid]["model"]
                 if model.startswith("CHS2-") and model in hit["text"]:
-                    return hit
-        return None
+                    if str(doc.get("lang", "")).lower()[:2] == self.lang:
+                        return hit
+                    fallback = fallback or hit
+        return fallback
 
     def previous_ids(self) -> list[int]:
         for message in reversed(self.history):
