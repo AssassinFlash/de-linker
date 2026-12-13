@@ -91,16 +91,12 @@ ci-content: warehouse-claims
 # separate from the browser packages under test.
 [group('check')]
 [positional-arguments]
-architecture *args: architecture-deps
-    python3 -B tools/checks/architecture/check.py "$@"
+architecture *args:
+    python3 -B tools/checks/architecture/run.py check "$@"
 
 [group('check')]
-architecture-test: architecture-deps
-    python3 -B -m unittest discover -s tools/checks/architecture -v
-
-[private]
-architecture-deps:
-    npm ci --loglevel error --no-progress --prefix tools/checks/architecture --ignore-scripts --include=dev --no-audit --no-fund >&2
+architecture-test:
+    python3 -B tools/checks/architecture/run.py test
 
 # Reproduce the affected CI lanes locally before a push. Runtime changes also
 # run the complete native set against the reusable `ci_preflight` instance.

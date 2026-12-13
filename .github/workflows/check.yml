@@ -82,6 +82,10 @@ jobs:
             /justfile
             /tools/**/*.just
             /tools/checks/architecture/
+            **/*.css
+            **/*.scss
+            **/*.sass
+            **/*.less
             **/*.py
             **/*.php
             **/*.ts
