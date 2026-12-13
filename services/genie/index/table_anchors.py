@@ -15,6 +15,7 @@ from linker_genie.table_projection import (
     SourceCell,
     cells_digest,
     compatibility_batteries,
+    model_axis,
     overview_notes,
     read_cells,
 )
@@ -162,7 +163,11 @@ def external_axis_anchors(chunks: list[Chunk]) -> dict[str, dict[str, Any]]:
             if external
             else [],
         }
-        if not external and max(cell["col_end"] for cell in cells) == 2:
+        if (
+            not external
+            and max(cell["col_end"] for cell in cells) == 2
+            and model_axis(cells) is None
+        ):
             anchors[chunk.id]["native_ids"] = originals.get(
                 (chunk.doc_sha256, chunk.page, chunk.source_table), []
             )

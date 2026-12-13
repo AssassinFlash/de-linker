@@ -177,3 +177,29 @@ def test_the_reviewed_shared_column_has_two_physical_page_two_headings(
         )
         assert any(h.chunk_id == current.id and h.page == 2 for h in hits)
         assert not any("198.5" in h.text and "Off-grid" not in h.text for h in hits)
+
+
+def test_a_native_model_column_keeps_its_own_physical_axis() -> None:
+    from test_table_projection_boundaries import cell, header, original
+
+    raw, _, _, cover, _, _ = single_table()
+    heading = local_declaration(cover, "Technical Data")
+    grid = [*header()[:2], cell(1, 0, "Current (A)"), cell(1, 1, "9")]
+    table = original(f"| Model | {LEFT} |\n| Current (A) | 9 |", grid, heading.id)
+    with closing(authority(raw)) as client:
+        output, scopes = compile_scopes([heading, table], raw, client, Words(), 120)
+    (unit,) = [u for u in output if "table_projection" in scopes.get(u.id, {})]
+    snapshot = Snapshot.read(raw)
+    scope = scopes[unit.id]
+    assert authorize_chunk(
+        unit.doc_sha256,
+        [1],
+        scope["associations"],
+        scope,
+        products=snapshot.products,
+        documents=snapshot.documents,
+        chunk_id=unit.id,
+        text=unit.text,
+        external_axis_anchors=external_axis_anchors(output),
+        require_table_anchor=True,
+    )
