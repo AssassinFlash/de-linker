@@ -26,6 +26,7 @@ final class PageSchemaTest extends TestCase {
 	public function setUp(): void {
 		parent::setUp();
 		WP_Mock::userFunction( 'is_home' )->andReturn( false )->byDefault();
+		WP_Mock::userFunction( 'get_post_meta' )->with( \Mockery::type( 'int' ), '_seopress_pro_schemas_manual', true )->andReturn( array() )->byDefault();
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false )->byDefault();
 	}
 
@@ -392,6 +393,8 @@ final class PageSchemaTest extends TestCase {
 		( new PageSchema() )->print_blocks();
 		$html = (string) ob_get_clean();
 		preg_match_all( '#<script[^>]*>(.*?)</script>#s', $html, $matches );
+		$this->assertCount( 2, $matches[1] );
+		$this->assertDoesNotMatchRegularExpression( '/"(?:Product|ProductGroup|hasVariant|offers|price)"/', $html );
 		$page = json_decode( $matches[1][0], true );
 		$this->assertSame( array( 'ItemPage', 'WebPage' ), $page['@type'] );
 		$this->assertSame( $url . '#webpage', $page['@id'] );
@@ -566,7 +569,13 @@ final class PageSchemaTest extends TestCase {
 	 * @param string $field Organization relation.
 	 */
 	public function test_custom_graph_nodes( string $slug, string $type, string $field ): void {
-		WP_Mock::userFunction( 'is_page' )->andReturnUsing( static fn( $pages ) => in_array( $slug, (array) $pages, true ) );
+		$post = new WP_Post(
+			(object) array(
+				'post_type' => 'page',
+				'post_name' => $slug,
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://example.org/' );
 		WP_Mock::userFunction( 'trailingslashit' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
