@@ -43,10 +43,10 @@ final class CustomerSmtpTest extends TestCase {
 				file_put_contents( $file, $invalid );
 				self::assertSame( 'invalid', $smtp->readiness() );
 			}
-			file_put_contents( $file, str_replace( 'chester@de-linker.com', 'someone@example.test', self::CONFIG ) );
-			self::assertSame( 'identity_mismatch', $smtp->readiness() );
-			file_put_contents( $file, str_replace( 'chester@de-linker.com', 'sales@de-linker.com', self::CONFIG ) );
-			self::assertSame( 'identity_mismatch', $smtp->readiness() );
+			foreach ( array( 'someone@example.test', 'sales@de-linker.com' ) as $unauthorized ) {
+				file_put_contents( $file, str_replace( 'chester@de-linker.com', $unauthorized, self::CONFIG ) );
+				self::assertSame( 'identity_mismatch', ( new CustomerSmtp( $file ) )->readiness() );
+			}
 		} finally {
 			unlink( $file );
 		}

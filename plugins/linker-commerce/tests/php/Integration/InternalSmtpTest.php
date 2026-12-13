@@ -32,13 +32,17 @@ use WP_PHPMailer;
 final class InternalSmtpTest extends IntegrationTestCase {
 	private const RECEIPT_PROFILE = "LINKER_SMTP_HOST=smtp.exmail.qq.com\nLINKER_SMTP_PORT=465\nLINKER_SMTP_USER=chester@de-linker.com\nLINKER_SMTP_PASS='synthetic-customer-secret'\n";
 
-	/** Simulate an already accepted, sealed registration receipt. No actual network connection. */
-	private function customer_job(): int {
+	/**
+	 * Simulate an already accepted, sealed registration receipt in the local transport.
+	 *
+	 * @param string $original_from Sender supplied by the store.
+	 */
+	private function customer_job( string $original_from = 'sales@de-linker.com' ): int {
 		$message = new Message(
 			array( 'original@example.test' ),
 			'Customer transport fixture',
 			'Customer receipt',
-			array( 'From: Linker <sales@de-linker.com>', 'Reply-To: sales@de-linker.com', 'Cc: old-copy@example.test', 'Bcc: hidden@example.test' ),
+			array( 'From: Linker <' . $original_from . '>', 'Reply-To: sales@de-linker.com', 'Cc: old-copy@example.test', 'Bcc: hidden@example.test' ),
 			array(),
 			false,
 			Message::STANDARD,
@@ -75,6 +79,7 @@ final class InternalSmtpTest extends IntegrationTestCase {
 		self::assertStringContainsString( 'Reply-To: chester@de-linker.com', $sent );
 		self::assertStringNotContainsString( 'sales@de-linker.com', $sent );
 		self::assertSame( 'sales@de-linker.com', $GLOBALS['phpmailer']->From );
+		self::assertSame( array( 'sales@de-linker.com' ), array_column( $GLOBALS['phpmailer']->getReplyToAddresses(), 0 ) );
 		self::assertSame( 'sales@de-linker.com', get_option( 'woocommerce_email_from_address' ) );
 		self::assertStringContainsString( 'tester@example.test', $sent );
 		foreach ( array( 'original@example.test', 'old-copy@example.test', 'hidden@example.test', 'synthetic-customer-secret' ) as $excluded ) {
@@ -89,9 +94,25 @@ final class InternalSmtpTest extends IntegrationTestCase {
 		self::assertNull( ( new SmtpOutcome() )->last() );
 		$this->transaction_mail( 'tester@example.test', 'Other mail', 'Other fixture.', array( 'From: Linker <sales@de-linker.com>' ) );
 		self::assertFileExists( $directory . '/mail.eml' );
+		self::assertStringNotContainsString( 'chester@de-linker.com', (string) file_get_contents( $directory . '/mail.eml' ) );
 		$this->transaction_mail( 'tester@example.test', 'Team mail', 'Staff fixture.', array( Message::INTERNAL_HEADER, 'From: Linker <sales@sunriverinverter.com>' ) );
 		self::assertFileExists( $directory . '/smtp.jsonl' );
 		self::assertSame( $sent, file_get_contents( $directory . '/customer.eml' ) );
+	}
+
+	/** A forged From cannot use the authenticated receipt transport. */
+	public function test_customer_smtp_rejects_a_changed_origin(): void {
+		$directory = $this->fixture();
+		$file      = $directory . '/customer-smtp.env';
+		file_put_contents( $file, self::RECEIPT_PROFILE );
+		chmod( $file, 0600 );
+		$id = $this->customer_job( 'someone@example.test' );
+		/** This action is documented in Mail\Module::register(). */
+		do_action( 'linker_commerce_mail_attempt', $id );
+		self::assertFileDoesNotExist( $directory . '/customer.eml' );
+		self::assertFileDoesNotExist( $directory . '/mail.eml' );
+		self::assertSame( 'identity_mismatch', ( new SmtpOutcome() )->last( true )['reason'] ?? '' );
+		self::assertSame( '', $GLOBALS['phpmailer']->Password );
 	}
 
 	/**
@@ -121,6 +142,8 @@ final class InternalSmtpTest extends IntegrationTestCase {
 		self::assertFileDoesNotExist( $directory . '/mail.eml' );
 		self::assertFileDoesNotExist( $directory . '/customer.eml' );
 		self::assertSame( '', $GLOBALS['phpmailer']->Password );
+		self::assertSame( 'sales@de-linker.com', $GLOBALS['phpmailer']->From );
+		self::assertSame( array( 'sales@de-linker.com' ), array_column( $GLOBALS['phpmailer']->getReplyToAddresses(), 0 ) );
 		self::assertSame( $reason, ( new SmtpOutcome() )->last( true )['reason'] ?? '' );
 		self::assertNull( ( new SmtpOutcome() )->last() );
 		file_put_contents( $file, self::RECEIPT_PROFILE );
