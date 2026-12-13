@@ -380,7 +380,7 @@ def aligned_column(
             value["col_start"] <= column + offset - 1 < value["col_end"]
             and box[0] <= midpoint <= box[2]
             and abs(centre - midpoint)
-            < min(abs(centre - positions[first]), abs(centre - positions[last]))
+            < min(abs(centre - x) for x in positions[first : last + 1])
         )
     nearest = nearest_column(positions, centre)
     return (

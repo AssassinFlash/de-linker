@@ -68,7 +68,9 @@ def test_private_configuration_storage_and_finally(
         pytest.fail("corrupt store admitted work")
 
 
-def run_http(sock: socket.socket, path: str, entered: Any, release: Any) -> None:
+def run_http(
+    sock: socket.socket, path: str, loaded: Any, entered: Any, release: Any
+) -> None:
     """Run the actual app wrapper; replace only its paid sync body with a latch."""
     import uvicorn
     from fastapi import Request
@@ -93,9 +95,11 @@ def run_http(sock: socket.socket, path: str, entered: Any, release: Any) -> None
         )
 
     module._assistant_turn = synthetic
-    uvicorn.Server(
+    server = uvicorn.Server(
         uvicorn.Config(module.app, log_level="error", lifespan="off", ws="none")
-    ).run(sockets=[sock])
+    )
+    loaded.set()
+    server.run(sockets=[sock])
 
 
 def row_count(path: Path) -> int:
@@ -109,14 +113,13 @@ def test_http_disconnect_keeps_actual_sync_worker_slot_until_it_finishes(
     tmp_path: Path,
 ) -> None:
     context = multiprocessing.get_context("spawn")
-    entered, release = context.Event(), context.Event()
+    loaded, entered, release = context.Event(), context.Event(), context.Event()
     path = tmp_path / "private" / "work.sqlite"
     listening = socket.socket()
     listening.bind(("127.0.0.1", 0))
-    listening.listen(8)
     port = listening.getsockname()[1]
     process = context.Process(
-        target=run_http, args=(listening, str(path), entered, release)
+        target=run_http, args=(listening, str(path), loaded, entered, release)
     )
     process.start()
     listening.close()
@@ -131,9 +134,21 @@ def test_http_disconnect_keeps_actual_sync_worker_slot_until_it_finishes(
         "messages": [{"role": "user", "content": "Synthetic disconnected question"}],
     }
     try:
-        for _ in range(200):
+        # Do not fill the listen queue with abandoned probes while a spawned
+        # process is still importing the application on a busy host.
+        deadline = time.monotonic() + 45
+        assert loaded.wait(20), "private HTTP worker failed to import the application"
+        while time.monotonic() < deadline:
+            assert process.is_alive(), (
+                f"private HTTP worker exited with {process.exitcode}"
+            )
             try:
-                if httpx.get(base + "/health", timeout=0.2).status_code == 200:
+                if (
+                    httpx.get(
+                        base + "/health", timeout=0.2, trust_env=False
+                    ).status_code
+                    == 200
+                ):
                     break
             except httpx.TransportError:
                 pass
@@ -157,7 +172,7 @@ def test_http_disconnect_keeps_actual_sync_worker_slot_until_it_finishes(
         assert entered.wait(10)
         first.close()
         assert row_count(path) == 1
-        with httpx.Client(timeout=2) as client:
+        with httpx.Client(timeout=2, trust_env=False) as client:
             assert (
                 client.post(
                     base + "/assistant/turn", headers=headers, json=body

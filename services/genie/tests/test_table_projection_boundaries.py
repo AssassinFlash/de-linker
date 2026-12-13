@@ -161,6 +161,34 @@ def test_a_merged_value_must_have_physical_support_for_all_columns(
     assert permits(table, 2, 2, independent)
 
 
+@pytest.mark.parametrize("centre", [245, 255])
+def test_middle_model_value_does_not_prove_a_three_column_span(centre: int) -> None:
+    right = "H2-36K-T3"
+    cells = header()
+    cells.append(cell(0, 3, right))
+    for col, item in enumerate(cells[1:], 1):
+        x = centre if col == 2 else 45 + col * 100
+        item["bbox"] = (x - 10.0, 30.0, x + 10.0, 40.0)
+        item["model_spans"] = [
+            SourceSpan(
+                text=item["text"],
+                bbox=(x - 10.0, 30.0, x + 10.0, 40.0),
+                source_sha256=SHA,
+                page=2,
+                char_start=col * 12,
+                char_end=col * 12 + len(item["text"]),
+                page_size=(410.0, 600.0),
+            )
+        ]
+    assert model_axis(cells) == [LEFT, RIGHT, right]
+    value = cell(1, 1, "30000")
+    value["col_end"] = 4
+    value["bbox"] = (centre - 15.0, 50.0, centre + 15.0, 60.0)
+    cells.extend([cell(1, 0, "Rated power (W)"), value])
+    assert not safe_rows(cells, 3, [1], right, [LEFT, RIGHT, right])
+    assert render_projection(cells, 3, [1]) is None
+
+
 @pytest.mark.parametrize("conflict", [False, True])
 def test_unresolved_section_blocks_its_rows_only(conflict: bool) -> None:
     sections = [cell(2, 0, RIGHT + " only *2", section=True)]
