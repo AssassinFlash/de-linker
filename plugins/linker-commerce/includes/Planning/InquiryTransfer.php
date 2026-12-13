@@ -67,14 +67,14 @@ final class InquiryTransfer {
 		 * @param array|WP_Error $handoff Source response.
 		 * @param string         $id      Exact handoff the customer reviewed.
 		 */
-		$handoff = apply_filters( 'linker_tools_planning_inquiry_handoff', Context::admission_unavailable(), $this->handoff ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Existing Tools owns the planning identity.
+		$handoff = apply_filters( 'linker_tools_planning_inquiry_handoff', ProjectAdmission::unavailable(), $this->handoff ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Existing Tools owns the planning identity.
 		if ( $handoff instanceof WP_Error ) {
 			return $handoff;
 		}
-		if ( ! DraftTransfer::envelope_valid( $handoff, $project, $this->report, $revision ) || ( $handoff['id'] ?? null ) !== $this->handoff ) {
-			return Context::admission_unavailable();
+		if ( ! Handoff::envelope_valid( $handoff, $project, $this->report, $revision ) || ( $handoff['id'] ?? null ) !== $this->handoff ) {
+			return ProjectAdmission::unavailable();
 		}
-		return DraftTransfer::publication_error( $handoff['snapshot'] ) ?? $handoff;
+		return Handoff::publication_error( $handoff['snapshot'] ) ?? $handoff;
 	}
 
 	/**

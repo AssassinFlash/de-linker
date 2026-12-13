@@ -59,9 +59,9 @@ final class ProjectReferences {
 			// Keyset pages bound PHP memory when older orders contain full report snapshots.
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Woo CRUD's status defaults omit trash and do not distinguish SQL failure from no matching orders.
 			$rows = $hpos ? $wpdb->get_results(
-				$wpdb->prepare( "SELECT m.id, m.meta_value FROM %i m JOIN %i o ON o.id = m.order_id WHERE o.type = 'shop_order' AND m.meta_key = %s AND m.id > %d ORDER BY m.id LIMIT 32", $wpdb->prefix . 'wc_orders_meta', $wpdb->prefix . 'wc_orders', Context::META, $cursor )
+				$wpdb->prepare( "SELECT m.id, m.meta_value FROM %i m JOIN %i o ON o.id = m.order_id WHERE o.type = 'shop_order' AND m.meta_key = %s AND m.id > %d ORDER BY m.id LIMIT 32", $wpdb->prefix . 'wc_orders_meta', $wpdb->prefix . 'wc_orders', OrderProjects::META, $cursor )
 			) : $wpdb->get_results(
-				$wpdb->prepare( "SELECT m.meta_id AS id, m.meta_value FROM %i m JOIN %i o ON o.ID = m.post_id WHERE o.post_type = 'shop_order' AND m.meta_key = %s AND m.meta_id > %d ORDER BY m.meta_id LIMIT 32", $wpdb->postmeta, $wpdb->posts, Context::META, $cursor )
+				$wpdb->prepare( "SELECT m.meta_id AS id, m.meta_value FROM %i m JOIN %i o ON o.ID = m.post_id WHERE o.post_type = 'shop_order' AND m.meta_key = %s AND m.meta_id > %d ORDER BY m.meta_id LIMIT 32", $wpdb->postmeta, $wpdb->posts, OrderProjects::META, $cursor )
 			);
 			// phpcs:enable
 			if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
@@ -99,9 +99,9 @@ final class ProjectReferences {
 		$prefix = $wpdb->esc_like( $project_id . ':' ) . '%';
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Woo does not support meta_query in its CPT order query; an SQL failure must refuse deletion.
 		$linked = $hpos ? $wpdb->get_var(
-			$wpdb->prepare( "SELECT 1 FROM %i m JOIN %i o ON o.id = m.order_id WHERE o.type = 'shop_order' AND m.meta_key = %s AND m.meta_value LIKE %s LIMIT 1", $wpdb->prefix . 'wc_orders_meta', $wpdb->prefix . 'wc_orders', Context::PROJECT_META, $prefix )
+			$wpdb->prepare( "SELECT 1 FROM %i m JOIN %i o ON o.id = m.order_id WHERE o.type = 'shop_order' AND m.meta_key = %s AND m.meta_value LIKE %s LIMIT 1", $wpdb->prefix . 'wc_orders_meta', $wpdb->prefix . 'wc_orders', OrderProjects::PROJECT_META, $prefix )
 		) : $wpdb->get_var(
-			$wpdb->prepare( "SELECT 1 FROM %i m JOIN %i o ON o.ID = m.post_id WHERE o.post_type = 'shop_order' AND m.meta_key = %s AND m.meta_value LIKE %s LIMIT 1", $wpdb->postmeta, $wpdb->posts, Context::PROJECT_META, $prefix )
+			$wpdb->prepare( "SELECT 1 FROM %i m JOIN %i o ON o.ID = m.post_id WHERE o.post_type = 'shop_order' AND m.meta_key = %s AND m.meta_value LIKE %s LIMIT 1", $wpdb->postmeta, $wpdb->posts, OrderProjects::PROJECT_META, $prefix )
 		);
 		// phpcs:enable
 		if ( '' !== $wpdb->last_error ) {

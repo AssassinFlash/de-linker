@@ -38,6 +38,13 @@ final class ProjectNotesTest extends TestCase {
 	 */
 	private array $cart = array();
 
+	/**
+	 * Count full cart reads performed by one preview.
+	 *
+	 * @var int
+	 */
+	private int $cart_reads = 0;
+
 	/** Shared fixtures: the note text carried by the handoff snapshot. */
 	private const NOTE = "SAJ H2-10K, -40 °C, 6000 W\nwest roof, no backup.";
 
@@ -162,7 +169,7 @@ final class ProjectNotesTest extends TestCase {
 			}
 		};
 		$cart                 = &$this->cart;
-		$woocommerce->cart    = new class( $cart ) extends \WC_Cart {
+		$woocommerce->cart    = new class( $cart, $this->cart_reads ) extends \WC_Cart {
 			/**
 			 * Live cart fixture.
 			 *
@@ -171,12 +178,21 @@ final class ProjectNotesTest extends TestCase {
 			private array $lines;
 
 			/**
+			 * Reads performed while this fixture is active.
+			 *
+			 * @var int
+			 */
+			private int $reads;
+
+			/**
 			 * Bind the cart fixture.
 			 *
 			 * @param array<string,array<string,mixed>> $lines Native cart lines.
+			 * @param int                               $reads Full draft reads.
 			 */
-			public function __construct( array &$lines ) {
+			public function __construct( array &$lines, int &$reads ) {
 				$this->lines = &$lines;
+				$this->reads = &$reads;
 			}
 
 			/**
@@ -185,6 +201,7 @@ final class ProjectNotesTest extends TestCase {
 			 * @return array<string,array<string,mixed>>
 			 */
 			public function get_cart(): array {
+				++$this->reads;
 				return $this->lines;
 			}
 		};
@@ -298,6 +315,84 @@ final class ProjectNotesTest extends TestCase {
 		$this->assertConditionsMet();
 	}
 
+	/** A guided preview replaces only this project and reads the cart a bounded number of times. */
+	public function test_preview_does_not_rescan_the_entire_cart_per_replacement(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'wc_load_cart' );
+		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_checkout_page_id' )->andReturn( 1 );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturn( 1 );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.test/inquiry/' );
+		$prior                           = $this->keep();
+		$other                           = $this->handoff();
+		$other['id']                     = str_repeat( '4', 32 );
+		$other['snapshot']['project_id'] = str_repeat( '5', 32 );
+		$this->session[ DraftTransfer::CONTEXTS ][ $other['id'] ] = DraftTransfer::native_context( $other );
+		$line = array(
+			'product_id' => 3556,
+			'quantity'   => 2,
+			'data'       => new class() {
+				/** An original line keeps the label from its frozen report. */
+				public function get_sku(): string {
+					return 'manual';
+				}
+			},
+		);
+		foreach ( range( 1, 30 ) as $i ) {
+			$this->cart[ 'line-' . $i ] = $line + array( DraftTransfer::LINE_META => $prior['id'] );
+		}
+		$this->cart['same-title']        = $line + array( DraftTransfer::LINE_META => $other['id'] );
+		$this->cart['unavailable']       = $line + array( DraftTransfer::LINE_META => str_repeat( '8', 32 ) );
+		$this->cart['manual']            = $line;
+		$next                            = $this->handoff();
+		$next['id']                      = str_repeat( '9', 32 );
+		$next['snapshot']['kind']        = 'planning_report_only_v1';
+		$next['snapshot']['items']       = array();
+		$next['snapshot']['publication'] = null;
+		$next['snapshot']['revision']    = 5;
+		$next['snapshot_sha256']         = Publication::revision( $next['snapshot'] );
+		$command                         = array(
+			'project_id'        => $next['snapshot']['project_id'],
+			'report_run_id'     => $next['snapshot']['report_run_id'],
+			'expected_revision' => 5,
+		);
+		$result                          = ( new DraftPreview() )->read( null, $command, $next, guided: true );
+		$this->assertIsArray( $result );
+		$this->assertSame( array( 60 ), array_column( $result['changes'], 'before' ) );
+		$this->assertSame( array( 0 ), array_column( $result['changes'], 'after' ) );
+		$this->assertSame( 'GoodWe GW10K-ETA-G20', $result['changes'][0]['label'] );
+		$this->assertFalse( $result['already_present'] );
+		$this->assertLessThanOrEqual( 2, $this->cart_reads, 'One cart inspection and one native session fingerprint.' );
+		$this->assertSame( DraftPreview::fingerprint( $next['id'] ), $result['draft_sha256'] );
+		$this->assertCount( 33, $this->cart );
+	}
+
+	/** A stale engine response must not describe a different project, report or revision as reviewed. */
+	public function test_preview_requires_the_requested_project_report_and_revision(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'wc_load_cart' );
+		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_checkout_page_id' )->andReturn( 1 );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturn( 1 );
+		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://example.test/inquiry/' );
+		$handoff                            = $this->handoff();
+		$handoff['snapshot']['kind']        = 'planning_report_only_v1';
+		$handoff['snapshot']['items']       = array();
+		$handoff['snapshot']['publication'] = null;
+		$command                            = array(
+			'project_id'        => $handoff['snapshot']['project_id'],
+			'report_run_id'     => $handoff['snapshot']['report_run_id'],
+			'expected_revision' => $handoff['snapshot']['revision'],
+		);
+		$preview                            = new DraftPreview();
+		$this->assertIsArray( $preview->read( null, $command, $handoff ) );
+		foreach ( array( 'project_id', 'report_run_id', 'expected_revision' ) as $field ) {
+			$other           = $command;
+			$other[ $field ] = 'expected_revision' === $field ? 5 : str_repeat( 'f', 32 );
+			$error           = $preview->read( null, $other, $handoff );
+			$this->assertInstanceOf( \WP_Error::class, $error, $field );
+			$this->assertSame( 409, $error->get_error_data()['status'] );
+		}
+	}
+
 	/** Frozen EN and DE unit checks distinguish hardware from the declared plant connection. */
 	public function test_cart_shows_multiple_hardware_conflicts_but_not_the_plant_declaration(): void {
 		$handoff = $this->handoff();
@@ -373,7 +468,12 @@ final class ProjectNotesTest extends TestCase {
 				$preview_handoff['snapshot']['publication'] = null;
 				$preview_handoff['snapshot']['items']       = array();
 				$this->cart                                 = array();
-				$preview                                    = ( new DraftPreview() )->read( null, array(), $preview_handoff );
+				$intent                                     = array(
+					'project_id'        => $preview_handoff['snapshot']['project_id'],
+					'report_run_id'     => $preview_handoff['snapshot']['report_run_id'],
+					'expected_revision' => $preview_handoff['snapshot']['revision'],
+				);
+				$preview                                    = ( new DraftPreview() )->read( null, $intent, $preview_handoff );
 				$this->assertIsArray( $preview );
 				$this->assertSame( array( 'Depot · East', 'West' ), array_column( $preview['phase_conflicts'], 'unit' ) );
 				$this->assertSame( array( 1, 1 ), array_column( $preview['phase_conflicts'], 'actual' ) );
@@ -529,6 +629,31 @@ final class ProjectNotesTest extends TestCase {
 		$this->assertSame( array(), Context::stored_notes( $order ) );
 		Context::consume_captured_notes( $order );
 		$this->assertSame( array(), Context::session_notes() );
+	}
+
+	/** A report-free project is read only for the exact selection on this form. */
+	public function test_another_project_with_an_identical_note_revision_cannot_be_submitted(): void {
+		$this->plain_text();
+		$id     = str_repeat( 'a', 32 );
+		$reader = WP_Mock::onFilter( 'linker_tools_planning_inquiry_note' )->with( null, $id );
+		$this->assertInstanceOf( WP_Mock\Filter_Responder::class, $reader );
+		$reader->reply(
+			array(
+				'project_id'    => str_repeat( 'b', 32 ),
+				'title'         => 'Installer project',
+				'revision'      => 3,
+				'note_revision' => '3',
+				'text'          => self::NOTE,
+			)
+		);
+		$post  = array(
+			Context::PRESENT_FIELD   => '1',
+			Context::INCLUDE_FIELD   => '1',
+			Context::REVISIONS_FIELD => array( 'project_' . $id => '3' ),
+		);
+		$error = Context::with_submission( $post, Context::preflight( ... ) );
+		$this->assertInstanceOf( \WP_Error::class, $error );
+		$this->assertSame( 'linker_project_notes_changed', $error->get_error_code() );
 	}
 
 	/** A report-free project is read only for the exact selection on this form. */

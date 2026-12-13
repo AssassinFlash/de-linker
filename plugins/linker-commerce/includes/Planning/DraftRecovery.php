@@ -42,11 +42,11 @@ final class DraftRecovery {
 				if ( $owned instanceof WP_Error && 'linker_planner_handoff_not_found' === $owned->get_error_code() && 404 === ( $owned->get_error_data()['status'] ?? null ) ) {
 					$reviewed[ $id ] = false;
 					unset( $stored[ $id ] );
-				} elseif ( DraftTransfer::envelope_valid( $owned ) && $owned['id'] === $id && ! DraftTransfer::report_only( $owned['snapshot'] ) ) {
+				} elseif ( Handoff::envelope_valid( $owned ) && $owned['id'] === $id && ! Handoff::report_only( $owned['snapshot'] ) ) {
 					$reviewed[ $id ] = true;
-					$stored[ $id ]   = DraftTransfer::native_context( $owned );
+					$stored[ $id ]   = Handoff::native_context( $owned );
 				} else {
-					return Context::admission_unavailable();
+					return ProjectAdmission::unavailable();
 				}
 			}
 			if ( ! $reviewed[ $id ] ) {
