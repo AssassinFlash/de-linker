@@ -237,7 +237,25 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
             for part in desk.history[-2].get("parts", [])
         )
     )
-    if files := request_for(desk.question, desk.permission, from_library=library):
+    recent: set[int] = set()
+    if desk.history and desk.history[-1].get("role") == "assistant":
+        for part in desk.history[-1].get("parts", []):
+            if part.get("type") == "tool-check_compatibility_and_docs":
+                recent.update((part.get("input") or {}).get("product_ids") or [])
+            if part.get("type") in (
+                "tool-search_ci_products",
+                "tool-match_bom_or_nameplate",
+                "tool-compare_ci_products",
+            ):
+                output = part.get("output") or {}
+                recent.update(
+                    item["product_id"]
+                    for item in output.get("items") or output.get("models") or []
+                )
+    previous = next(iter(recent)) if len(recent) == 1 else None
+    if files := request_for(
+        desk.question, desk.permission, from_library=library, previous_pid=previous
+    ):
         desk.file_request = files
         return [
             (
@@ -322,12 +340,17 @@ def introduction(desk: Desk, output: Json) -> str:
         )
     if desk.file_request and "citations" in output:
         files = desk.file_request
-        names = ", ".join(title(k, desk.lang) for k in files.kinds)
         if not output["citations"]:
             return ""
+        names = [title(c["doc_type"], desk.lang) for c in output["citations"]]
+        if len(names) == 1:
+            return desk.wording(
+                f"Here is the {names[0]} for {files.model}.",
+                f"Hier finden Sie das {names[0]} für {files.model}.",
+            )
         return desk.wording(
-            f"Here are the files I found for {files.model} ({names}).",
-            f"Hier finden Sie die Unterlagen für {files.model} ({names}).",
+            f"Here are the datasheet and manual for {files.model}.",
+            f"Hier finden Sie das Datenblatt und das Handbuch für {files.model}.",
         )
     if "citations" in output and desk.backup_followup() == "why":
         return desk.wording(

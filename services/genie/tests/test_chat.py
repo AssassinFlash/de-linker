@@ -1022,3 +1022,40 @@ def test_library_chip_asks_for_the_exact_model_without_guessing_products(
     assert response[-1]["type"] == "finish"
     assert not any(e["type"] == "tool-output-available" for e in response)
     assert "model" in "".join(x["delta"] for x in response if x["type"] == "text-delta")
+
+
+@pytest.mark.parametrize(
+    ("question", "wanted"),
+    [
+        ("Bitte zeigen Sie mir das Datenblatt des SAJ MODEL-1.", ("datasheet",)),
+        ("Nur das Handbuch, nicht das Datenblatt.", ("manual",)),
+        ("Just the manual please.", ("manual",)),
+        ("MODEL-1 and MODEL-2 manual", None),
+        ("MODEL-1-US manual", None),
+        ("Can I use the MODEL-1 manual to set 80 A?", None),
+        ("Do not show the MODEL-1 datasheet", None),
+        ("I need the manual and datasheet for MODEL-2", ("datasheet", "manual")),
+    ],
+)
+def test_focused_file_requests_respect_the_last_model_and_exclusions(
+    wp: WP, question: str, wanted: tuple[str, ...] | None
+) -> None:
+    from linker_genie.chat_documents import request_for
+    from linker_genie.publication import Snapshot
+
+    wp.manifest["products"][0]["brand"] = "SAJ"
+    item = request_for(question, Snapshot.read(wp.manifest), previous_pid=1)
+    assert (item.kinds if item else None) == wanted
+
+
+def test_timing_write_cannot_turn_a_successful_commit_into_a_retry(
+    wp: WP, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unavailable(*_: Any) -> None:
+        raise OSError("fixture cannot write diagnostics")
+
+    monkeypatch.setattr(TurnLog, "set_timing", unavailable)
+    response = events(
+        TestClient(service.app).post(URL, headers=headers(), json=ask("saj"))
+    )
+    assert response[-1]["type"] == "finish" and len(wp.commits) == 1

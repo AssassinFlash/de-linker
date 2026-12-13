@@ -405,3 +405,57 @@ def test_projection_rebuild_requires_the_native_prefix_and_existing_vectors(
             paired_release.verify_projections(
                 digest, path.parent, {"activation_epoch": prior}, 42
             )
+
+
+def test_automatic_inventory_reuses_only_unchanged_originals(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    from index import corpus, inventory
+
+    path, loaded, remote, _ = archived(tmp_path, monkeypatch)
+    native = native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+    raw = tmp_path / "reviewed-originals"
+    corpus.write(
+        raw,
+        corpus.read_meta(path.parent / "corpus"),
+        native.chunked.documents,
+        native.chunked.products,
+        native.chunked.chunks,
+    )
+    (raw / "coverage.json").write_bytes((path.parent / "coverage.json").read_bytes())
+    monkeypatch.setattr(
+        native_reuse,
+        "ORIGINAL_SEAL",
+        native_reuse.digest(
+            {
+                k: hashlib.sha256((raw / k).read_bytes()).hexdigest()
+                for k in native_reuse.ORIGINAL_FILES
+            }
+        ),
+    )
+    sha = native.chunked.documents[0].sha256
+    doc = inventory.Document(
+        sha,
+        7,
+        ["https://site.test/shared.pdf"],
+        [],
+        "Shared",
+        "Gemeinsam",
+        [],
+        ["MODEL-1", "MODEL-2"],
+        [1, 2],
+        "datasheet",
+        "en",
+        True,
+    )
+    assert len(native_reuse.reviewed_originals(raw, tmp_path, [doc])[sha][2]) == 1
+    for other in [
+        replace(doc, models=["MODEL-2"]),
+        replace(doc, title_en="Updated"),
+        replace(doc, doc_type="manual"),
+    ]:
+        assert not native_reuse.reviewed_originals(raw, tmp_path, [other])
+    (raw / "chunks.jsonl").write_text("{}")
+    assert not native_reuse.reviewed_originals(raw, tmp_path, [doc])

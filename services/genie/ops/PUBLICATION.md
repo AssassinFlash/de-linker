@@ -427,3 +427,13 @@ release. After upload the operator compares the full vector digest and epoch
 before selecting the runtime. Never use the digest of an unreviewed upload
 as the expected value. Ordinary scheduled updates retain the standard new
 inventory and parser path.
+
+An optional, immutable `reviewed-originals/` directory beside the worker's
+embedding cache accelerates subsequent inventory updates. It contains exactly
+the reviewed original rows of the December corpus, stripped of vectors,
+together with the original document, product and coverage lists. Its fixed
+digest and parser profile are verified before use. A changed title, model list,
+type, URL set, language or PDF digest goes through normal parsing and chunking.
+The full current Woo manifest always governs eligibility and compilation.
+The cache contains no authorization or projection records. Removing that
+directory returns the worker to its normal full inventory workflow.

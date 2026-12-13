@@ -26,7 +26,7 @@ _CONNECTORS = frozenset(
     "a an the my this model sku i would like need want may can could you me show give get send for "
     "please only just download link online pdf and with installation instructions provide find where is "
     "ich möchte benötige brauche suche bitte senden schicken zeigen sie mir das den dem eine ein einen "
-    "die der für von dieses modell verlinken als pdf nur und mit installationsanweisungen zum zu".split()
+    "die der des für von dieses modell verlinken als pdf nur und mit installationsanweisungen zum zu".split()
 )
 
 
@@ -81,7 +81,11 @@ class FileRequest:
 
 
 def request_for(
-    text: str, permission: Snapshot, *, from_library: bool = False
+    text: str,
+    permission: Snapshot,
+    *,
+    from_library: bool = False,
+    previous_pid: int | None = None,
 ) -> FileRequest | None:
     if len(text) > 480:
         return None
@@ -106,13 +110,19 @@ def request_for(
             if identifier and (found := named(identifier, text)):
                 owners.append((pid, model, found))
                 break
-    if len(owners) != 1:
+    if len(owners) == 1:
+        pid, model, found = owners[0]
+        rest = text[: found.start()] + " " + text[found.end() :]
+        brand = permission.products[pid].get("brand")
+        if brand:
+            rest = re.sub(r"\b" + re.escape(brand) + r"\b", " ", rest, flags=re.I)
+    elif not owners and previous_pid and not from_library:
+        canonical = permission.canonical(previous_pid)
+        if not canonical or not permission.products[canonical].get("model"):
+            return None
+        pid, model, rest = canonical, permission.products[canonical]["model"], text
+    else:
         return None
-    pid, model, found = owners[0]
-    rest = text[: found.start()] + " " + text[found.end() :]
-    brand = permission.products[pid].get("brand")
-    if brand:
-        rest = re.sub(r"\b" + re.escape(brand) + r"\b", " ", rest, flags=re.I)
     rest = _FILE.sub(" ", rest).casefold()
     if set(re.findall(r"\w+", rest)) - _CONNECTORS:
         return None
