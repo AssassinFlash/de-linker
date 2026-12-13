@@ -447,6 +447,21 @@ def _authorize_core(
     return sorted(available, key=binding)
 
 
+def projection_page_matches(scope: Mapping[str, Any], page: int) -> bool:
+    """Citations link to the stored page. It must be the actual proof page."""
+    for key in ("table_projection", "single_model_projection"):
+        if key in scope:
+            proof = scope[key]
+            if (
+                not isinstance(proof, dict)
+                or type(page) is not int
+                or type(proof.get("source_page")) is not int
+                or proof.get("source_page") != page
+            ):
+                return False
+    return True
+
+
 def authorize_chunk(
     sha: str,
     product_ids: Sequence[int],
@@ -456,12 +471,19 @@ def authorize_chunk(
     products: Mapping[int, Mapping[str, Any]] | None = None,
     documents: Mapping[str, Mapping[str, Any]] | None = None,
     chunk_id: str = "",
+    page: int | None = None,
     text: str = "",
     external_axis_anchors: Mapping[str, Any] | None = None,
     require_table_anchor: bool = False,
     model_scope_check: Callable[..., bool] = valid_model_scope,
 ) -> list[dict[str, Any]]:
     """Only verified subject or safe projections may use a certificate grant."""
+    if (
+        scope is not None
+        and page is not None
+        and not projection_page_matches(scope, page)
+    ):
+        return []
     if documents is None:
         return []
     args: dict[str, Any] = {

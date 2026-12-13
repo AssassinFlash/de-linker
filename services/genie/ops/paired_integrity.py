@@ -3,8 +3,42 @@
 from __future__ import annotations
 
 import json
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
+
+
+def _check_coverage(db: sqlite3.Connection, meta: dict[str, str]) -> None:
+    from linker_genie.publication_scope import projection_page_matches
+
+    if (
+        json.loads(meta.get("materialization_complete", "null")) is not True
+        or json.loads(meta.get("preparation_complete", "null")) is not True
+        or json.loads(meta.get("unprepared_documents", "null")) != []
+    ):
+        raise RuntimeError("paired candidate coverage is incomplete")
+    for page, proof in db.execute(
+        "SELECT c.page, s.proof FROM chunk_scopes s LEFT JOIN chunks c ON c.id=s.chunk_id"
+    ):
+        if not projection_page_matches(json.loads(proof), page):
+            raise RuntimeError("paired candidate projection page differs from source")
+
+
+def require_coverage(directory: Path, before: dict[str, Any], epoch: int) -> None:
+    """Verify an ordinary runtime switch even when it has no vector reuse guard."""
+    path = directory / "index.sqlite"
+    with closing(
+        sqlite3.connect(path.resolve(strict=True).as_uri() + "?mode=ro", uri=True)
+    ) as db:
+        meta = dict(db.execute("SELECT key,value FROM meta"))
+        if (
+            meta["version"] != directory.name
+            or int(meta["activation_epoch"]) != epoch
+            or epoch <= before["activation_epoch"]
+        ):
+            raise RuntimeError("unexpected paired generation")
+        _check_coverage(db, meta)
 
 
 def reuse_digest(
@@ -12,8 +46,6 @@ def reuse_digest(
 ) -> tuple[int, str]:
     """Compare existing chunk and vector bytes independently of lease metadata."""
     import hashlib
-    import sqlite3
-    from contextlib import closing
 
     import sqlite_vec
 
@@ -35,12 +67,8 @@ def reuse_digest(
         # A ready native job may legitimately report incomplete preparation.
         # For a reviewed rebuild of the same Woo source require full coverage
         # before activation. Keep incomplete prior builds readable for repair.
-        if candidate and (
-            json.loads(meta.get("materialization_complete", "null")) is not True
-            or json.loads(meta.get("preparation_complete", "null")) is not True
-            or json.loads(meta.get("unprepared_documents", "null")) != []
-        ):
-            raise RuntimeError("paired candidate coverage is incomplete")
+        if candidate:
+            _check_coverage(db, meta)
         chunks = dict(
             db.execute("SELECT rowid, json_array(id,header,text) FROM chunks")
         )

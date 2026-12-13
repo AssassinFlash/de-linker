@@ -62,7 +62,7 @@ def test_reuse_only_accepts_a_newer_lease_for_the_original_content() -> None:
 
 
 def archived(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, single: bool = False
 ) -> tuple[Path, dict[str, Any], dict[str, Any], dict[str, Any]]:
     from test_publication import manifest
 
@@ -73,6 +73,11 @@ def archived(
     from linker_genie.retrieval import DocumentIndex
 
     data = manifest()
+    # The one source passage names MODEL-1 only. A second product binding
+    # is an incomplete publication even if the mock ACK claims success.
+    if single:
+        data["products"] = data["products"][:1]
+        data["documents"][0]["product_ids"] = [1]
     pdf = b"fixture"
     sha = hashlib.sha256(pdf).hexdigest()
     data["documents"][0]["blob_sha256"] = sha
@@ -95,7 +100,7 @@ def archived(
         "Shared",
         "Gemeinsam",
         (),
-        ("MODEL-1", "MODEL-2"),
+        tuple(p["model"] for p in data["products"]),
         "datasheet",
         "en",
         1,
@@ -121,7 +126,7 @@ def archived(
         docs,
         meta,
         [row],
-        [(1, "MODEL-1"), (2, "MODEL-2")],
+        [(p["product_id"], p["model"]) for p in data["products"]],
         [chunk],
         [pack([1.0] + [0.0] * 3071)],
     )
@@ -212,8 +217,9 @@ def test_reuse_refuses_unverified_inputs(
 
 
 @pytest.mark.parametrize("projections", [False, True])
+@pytest.mark.parametrize("complete", [False, True])
 def test_reuse_runs_fresh_leased_identification_without_a_parser_cache_write_or_model_call(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, projections: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, projections: bool, complete: bool
 ) -> None:
     import httpx
     from test_chunking import Words
@@ -224,7 +230,7 @@ def test_reuse_runs_fresh_leased_identification_without_a_parser_cache_write_or_
     from index import corpus, parse, paths, tokenizer
     from linker_genie.retrieval import DocumentIndex
 
-    path, loaded, remote, manifest = archived(tmp_path, monkeypatch)
+    path, loaded, remote, manifest = archived(tmp_path, monkeypatch, single=complete)
     tmp_path.chmod(0o700)
     rest = tmp_path / "rest.json"
     rest.write_text(
@@ -363,6 +369,14 @@ def test_reuse_runs_fresh_leased_identification_without_a_parser_cache_write_or_
             ]
         )
     assert paired_release.main(["preflight", *args]) == 0 and trace == []
+    if not complete:
+        assert paired_release.main(["publish", *args]) != 0
+        assert trace == ["claim", "identify"] and selected == ["old"]
+        assert (
+            json.loads((tmp_path / "journal").read_bytes())["phase"]
+            == "restored_before_activation"
+        )
+        return
     assert paired_release.main(["publish", *args]) == 0
     assert trace == ["claim", "identify", "activate", "ack"]
     assert loaded["activation_epoch"] == 43
@@ -397,9 +411,12 @@ def test_projection_rebuild_requires_the_native_prefix_and_existing_vectors(
     with pytest.raises(RuntimeError):
         native.verify_projections([raw, derived], [a, b"short"])
     expected = paired_release.reuse_digest(path, "original", 42)[1]
-    paired_release.verify_projections(
-        expected, path.parent, {"activation_epoch": 41}, 42
-    )
+    # These are archival inputs with no current grants at all. Equality
+    # proves vector preservation, never permission to activate the archive.
+    with pytest.raises(RuntimeError, match="coverage"):
+        paired_release.verify_projections(
+            expected, path.parent, {"activation_epoch": 41}, 42
+        )
     for digest, prior in [("f" * 64, 41), (expected, 42)]:
         with pytest.raises(RuntimeError):
             paired_release.verify_projections(

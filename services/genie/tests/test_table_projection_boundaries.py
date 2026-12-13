@@ -407,6 +407,7 @@ def test_merged_ranges_do_not_manufacture_new_evidence_rows() -> None:
 
 def test_an_original_full_width_cell_needs_its_exact_review(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     from test_chunking import Words
     from test_publication import authority
@@ -432,6 +433,11 @@ def test_an_original_full_width_cell_needs_its_exact_review(
     assert [
         chunk.text for chunk in output if "table_projection" in proofs.get(chunk.id, {})
     ] == [answer]
+    moved = [replace(unit, page=3) if unit.id in proofs else unit for unit in output]
+    path = write_index(tmp_path, raw, moved, proofs)
+    with closing(DocumentIndex(path, encoder=None)) as index:
+        assert not index.loaded()["preparation_complete"]
+        assert not index.search("power", "en", [1], publication=Snapshot.read(raw))
     reviews[key] = (cells_digest(cells), (2,))
     assert not permits(table, 2, 1, answer)
     reviews[key] = (cells_digest(cells), (1,))

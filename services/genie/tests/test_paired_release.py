@@ -852,6 +852,28 @@ def test_paired_requires_native_ack_complete_before_success(
     )
 
     def invoke(*args: Any, **kwargs: Any) -> int:
+        # An ordinary paired release also has to validate coverage before
+        # activation, even without either of the cached-vector options.
+        import sqlite3
+        from contextlib import closing
+
+        directory = tmp_path / "new"
+        directory.mkdir()
+        with closing(sqlite3.connect(directory / "index.sqlite")) as db, db:
+            db.execute("create table meta(key,value)")
+            db.executemany(
+                "insert into meta values(?,?)",
+                [
+                    ("version", "new"),
+                    ("activation_epoch", "4"),
+                    ("materialization_complete", "true"),
+                    ("preparation_complete", "false"),
+                    ("unprepared_documents", '[{"reason":"table_without_scope"}]'),
+                ],
+            )
+        with pytest.raises(RuntimeError, match="coverage"):
+            kwargs["publisher"].guard(directory, {"activation_epoch": 3}, 4)
+
         def transport(request: httpx.Request) -> httpx.Response:
             observed.append(request.url.path)
             response: dict[str, Any] = {"accepted": True}
@@ -1177,8 +1199,9 @@ def test_reuse_guard_reads_index_vectors_not_just_build_counts(tmp_path: Path) -
         db.enable_load_extension(True)
         sqlite_vec.load(db)
         db.execute("create virtual table chunks_vec using vec0(embedding float[3072])")
-        db.execute("create table chunks(id,header,text)")
-        db.execute("insert into chunks values('c-1','header','text')")
+        db.execute("create table chunks(id,header,text, page integer default 1)")
+        db.execute("create table chunk_scopes(chunk_id, proof)")
+        db.execute("insert into chunks(id,header,text) values('c-1','header','text')")
         db.execute(
             "insert into chunks_vec(rowid,embedding) values(1,?)",
             (pack([1.0] + [0.0] * 3071),),
@@ -1226,4 +1249,11 @@ def test_reuse_guard_reads_index_vectors_not_just_build_counts(tmp_path: Path) -
         db.execute("update meta set value='[]' where key='unprepared_documents'")
         db.commit()
         paired.verify_projections(digest, target, before, 1)
+        db.execute(
+            "insert into chunk_scopes values('c-1',?)",
+            (json.dumps({"table_projection": {"source_page": 2}}),),
+        )
+        db.commit()
+        with pytest.raises(RuntimeError, match="page"):
+            paired.verify_projections(digest, target, before, 1)
     db.close()

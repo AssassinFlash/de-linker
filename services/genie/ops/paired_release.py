@@ -667,6 +667,17 @@ def main(
         raise ValueError(
             "candidate recovery requires the operator's pre-activation guard"
         )
+    if not index_only and original is None:
+        from paired_integrity import require_coverage
+
+        extra = guard
+
+        def verify_candidate(path: Path, loaded: dict[str, Any], epoch: int) -> None:
+            require_coverage(path, loaded, epoch)
+            if extra is not None:
+                extra(path, loaded, epoch)
+
+        guard = verify_candidate
     source = Path(__file__).resolve().parents[1]
     measured = identity(source)
     if measured["serving"] != RUNTIME_SERVING_REVISION:

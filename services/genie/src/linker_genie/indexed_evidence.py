@@ -194,8 +194,8 @@ class IndexedEvidence:
             return self._citations.model_proofs[chunk_id]
 
         sources = CitationSources(snapshot, lang, self._anchors)
-        for row, sha, raw_ids, cid, text, raw_proof in self._db.execute(
-            "SELECT c.rowid, c.doc_sha256, cp.product_ids, c.id, c.text, s.proof "
+        for row, sha, raw_ids, cid, page, text, raw_proof in self._db.execute(
+            "SELECT c.rowid, c.doc_sha256, cp.product_ids, c.id, c.page, c.text, s.proof "
             "FROM chunks c JOIN chunk_products cp ON cp.chunk_id=c.id "
             "JOIN chunk_scopes s ON s.chunk_id=c.id "
             "WHERE c.rowid IN (SELECT value FROM json_each(?))",
@@ -216,6 +216,7 @@ class IndexedEvidence:
                 products=snapshot.products,
                 documents=snapshot.documents,
                 chunk_id=cid,
+                page=page,
                 text=text,
                 external_axis_anchors=self._anchors,
                 require_table_anchor=self._table_anchors_required,

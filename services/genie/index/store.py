@@ -290,6 +290,7 @@ def export(directory: Path, path: Path) -> None:
                     products=products,
                     documents=by_id,
                     chunk_id=cid,
+                    page=chunk.page,
                     text=chunk.text,
                     external_axis_anchors=axis_anchors,
                     require_table_anchor=True,
