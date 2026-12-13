@@ -41,6 +41,10 @@ CORPUS_SEAL = "cfda4d0b3dfd1657cb372fb37ce5a0d2fc0071a2e601b2172680b71d5274642f"
 REPROJECTED_CORPUS_SEAL = (
     "64c4fd966072249f1b2a24f8ae19b83ed9e1a8ba91ff8abd8b03d6c4399701ca"
 )
+# Full-width manual cells re-reviewed against the printed battery and ESA grids.
+REVIEWED_MANUAL_SEAL = (
+    "23ded690db23ec8c5c23efe21bb40befe89bd71e6733964811648b4585103bab"
+)
 PARSER_FILES = (
     "index/parse.py",
     "index/extract.py",
@@ -270,7 +274,7 @@ def read_native(
     if parser_profile(Path(__file__).resolve().parents[1]) != PARSER_PROFILE:
         raise RuntimeError("parser implementation or dependencies changed")
     seal = digest({name: sha256_of(root / name) for name in CORPUS_FILES})
-    if seal not in (CORPUS_SEAL, REPROJECTED_CORPUS_SEAL):
+    if seal not in (CORPUS_SEAL, REPROJECTED_CORPUS_SEAL, REVIEWED_MANUAL_SEAL):
         raise RuntimeError("native corpus differs from the reviewed bytes")
     meta = corpus.read_meta(directory)
     old = Snapshot.read(meta.publication["manifest"])

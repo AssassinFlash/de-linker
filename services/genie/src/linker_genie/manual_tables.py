@@ -181,6 +181,39 @@ _REVIEW: dict[str, dict[str,tuple[str,tuple[int,...]]]] = {
 # fmt: on
 
 
+# The original ruled cells have no model dividers below the split heading.
+# Their text begins at the left of the common cell. Docling's colspan alone
+# never proves this. Bind each reviewed row to the original PDF and full grid
+# (including the printed header spans, their page and every cell's position).
+FULL_WIDTH_CELLS: dict[tuple[str, str], tuple[str, tuple[int, ...]]] = {
+    # GW BAT-C, both editions: only Ingress Protection, not certification.
+    (
+        "6f2149de8cfe68a734d9d7e338edcf83fd203fa6e4ffca58be1d504e9bc17f2e",
+        "docling:p88:#/tables/52",
+    ): ("b21cf0c26db5e501f9d232b99e9bbf0a83bee4463c6ae220b28e0c4fb2eb09af", (3,)),
+    (
+        "ef85dd1a58fc06e52f2dff79dda228884b412d17db7035aa45d41c57840f3f10",
+        "docling:p78:#/tables/51",
+    ): ("c8fd9e2ae246f4ca01fb8f040a4fa6ab8018970fe5b75118f181d8c0bcee5415", (3,)),
+    # GW ESA DE: the module weight row (6) is split. It must still be
+    # attributed by physical column, never shared between G10 and G11.
+    (
+        "5876178f27d0d899eb0742974b2fd0e7e7885a28638801424d698c9499104c27",
+        "docling:p98:#/tables/57",
+    ): (
+        "498f6d5f6df7a9c839bb460f707fc607b2624063de53d58cc118d36da90b9cf1",
+        (3, 4, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18),
+    ),
+    (
+        "5876178f27d0d899eb0742974b2fd0e7e7885a28638801424d698c9499104c27",
+        "docling:p99:#/tables/58",
+    ): (
+        "c8aa10b5da19fd9b09281fe6b0d72db067357d8ead23a47e6842aa63772d5a8e",
+        (1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13),
+    ),
+}
+
+
 def _digest(fields: object) -> str:
     return hashlib.sha256(
         json.dumps(fields, ensure_ascii=False, sort_keys=True).encode()

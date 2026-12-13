@@ -1202,4 +1202,28 @@ def test_reuse_guard_reads_index_vectors_not_just_build_counts(tmp_path: Path) -
         assert first != paired.reuse_digest(path, "1", 1)
         with pytest.raises(RuntimeError, match="generation"):
             paired.reuse_digest(path, "1", 2)
+
+        db.executemany(
+            "insert into meta values(?,?)",
+            [
+                ("preparation_complete", "false"),
+                ("materialization_complete", "true"),
+                ("unprepared_documents", '[{"reason":"table_without_scope"}]'),
+            ],
+        )
+        db.commit()
+        _, digest = paired.reuse_digest(path, "1", 1)
+        before = {"activation_epoch": 0}
+        target = tmp_path / "1"
+        target.mkdir()
+        (target / "index.sqlite").hardlink_to(path)
+        with pytest.raises(RuntimeError, match="coverage"):
+            paired.verify_projections(digest, target, before, 1)
+        db.execute("update meta set value='true' where key='preparation_complete'")
+        db.commit()
+        with pytest.raises(RuntimeError, match="coverage"):
+            paired.verify_projections(digest, target, before, 1)
+        db.execute("update meta set value='[]' where key='unprepared_documents'")
+        db.commit()
+        paired.verify_projections(digest, target, before, 1)
     db.close()

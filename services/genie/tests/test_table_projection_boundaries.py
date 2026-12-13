@@ -403,3 +403,37 @@ def test_merged_ranges_do_not_manufacture_new_evidence_rows() -> None:
     assert len(proofs) == 1
     assert not render_projection(source.source_cells, 2, [9])
     assert not permits(source, 2, 9, f"| Model | {RIGHT} |\n| Current (A) | 19 |")
+
+
+def test_an_original_full_width_cell_needs_its_exact_review(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from test_chunking import Words
+    from test_publication import authority
+
+    from index.table_compiler import compile_scopes
+    from linker_genie import manual_tables
+
+    power = cell(1, 1, "25000")
+    power["col_end"] = 3
+    cells = [*header(), cell(1, 0, "Rated power (W)"), power]
+    table = original(
+        f"| Model | {LEFT} | {RIGHT} |\n| Rated power (W) | 25000 |  |", cells
+    )
+    answer = f"| Model | {RIGHT} |\n| Rated power (W) | 25000 |"
+    assert not permits(table, 2, 1, answer)
+    key = (SHA, TABLE)
+    reviews = {key: (cells_digest(cells), (1,))}
+    monkeypatch.setattr(manual_tables, "FULL_WIDTH_CELLS", reviews, raising=False)
+    assert permits(table, 2, 1, answer)
+    raw = catalogue(RIGHT)
+    with closing(authority(raw)) as client:
+        output, proofs = compile_scopes([table], raw, client, Words(), 120)
+    assert [
+        chunk.text for chunk in output if "table_projection" in proofs.get(chunk.id, {})
+    ] == [answer]
+    reviews[key] = (cells_digest(cells), (2,))
+    assert not permits(table, 2, 1, answer)
+    reviews[key] = (cells_digest(cells), (1,))
+    power["bbox"] = (139.0, 50.0, 159.0, 60.0)
+    assert not permits(table, 2, 1, answer)
