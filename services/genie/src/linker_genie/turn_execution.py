@@ -65,6 +65,9 @@ def execute(
         )
         events = _compute_turn(clean, runtime, snapshot, renew, on_stage)
         authority.validate(snapshot)
+        # No attachment events may repopulate a deleted WordPress thread.
+        if runtime.turn_log().forgotten(body.conversation_id):
+            raise TurnForgotten()
     return events
 
 
@@ -84,6 +87,8 @@ def _compute_turn(
     # behind, so the unfinished turns the p95 tail must not silently omit are
     # countable (TurnLog.start; ops/turn_latency.py reports them).
     ledger = runtime.turn_log()
+    if ledger.forgotten(body.conversation_id):
+        raise TurnForgotten()
     start_token = ledger.start(body.conversation_id, body.locale)
     prepared: Prepared | None = None
     used_model = False
@@ -177,7 +182,16 @@ def _compute_turn(
             timing=clock.as_log(complete=False),
         )
         ledger.finish(start_token)
-    return _sse(ledger, result, shipped, turn_id, prepared, clock)
+    files = bool(prepared.cards or prepared.readings or body.readings)
+    return _sse(
+        ledger,
+        result,
+        shipped,
+        turn_id,
+        prepared,
+        clock,
+        body.conversation_id if files else None,
+    )
 
 
 def _ship(
@@ -325,6 +339,21 @@ def _record_incomplete_turn(
         ledger.finish(start_token)
 
 
+def _answer_events(
+    prepared: Prepared, shipped: dict[str, object]
+) -> Iterator[tuple[str, object]]:
+    # The shell displays the cards. Its proxy keeps readings with the
+    # conversation and strips those events from the archived stream.
+    for card in prepared.cards:
+        yield "attachment", card
+    for reading in prepared.readings:
+        yield "reading", reading.model_dump()
+    blocks = shipped.get("blocks")
+    for block in blocks if isinstance(blocks, list) else []:
+        yield "block", block
+    yield "done", {"ok": True}
+
+
 def _sse(
     ledger: TurnLog,
     result: TurnResult,
@@ -332,6 +361,7 @@ def _sse(
     turn_id: int,
     prepared: Prepared,
     clock: timing.Timing,
+    attachment_conversation: str | None,
 ) -> Iterator[str]:
     # The generator's first step is the earliest the response path can mark the
     # first SSE event (#336); the meta event is built here, so it can carry it.
@@ -358,17 +388,14 @@ def _sse(
     }
     try:
         yield _event("meta", meta)
-        # This turn's files (#236): what the shell shows for each, and the reading
-        # the proxy keeps with the conversation (and takes out of the stream it
-        # stores).
-        for card in prepared.cards:
-            yield _event("attachment", card)
-        for reading in prepared.readings:
-            yield _event("reading", reading.model_dump())
-        blocks = shipped.get("blocks")
-        for block in blocks if isinstance(blocks, list) else []:
-            yield _event("block", block)
-        yield _event("done", {"ok": True})
+        for event, payload in _answer_events(prepared, shipped):
+            # A slow reader may pause between frames while the customer
+            # deletes the conversation. Do not emit any further file data.
+            if attachment_conversation is not None and ledger.forgotten(
+                attachment_conversation
+            ):
+                return
+            yield _event(event, payload)
     finally:
         # The stream ended — `done`, or the customer went away and the generator
         # is closed early: the row's timing is completed with the turn's true

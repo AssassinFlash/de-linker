@@ -682,15 +682,14 @@ class Proxy {
 	 * A conversation is being deleted (by the customer, by Retention, by
 	 * staff): the reading text of its files leaves the service's turn log
 	 * too (#236, review round 1 of PR #309, item 6). Hooked on
-	 * `before_delete_post`, while the conversation's readings can still be
-	 * read. A failure
-	 * is logged, never fatal to the deletion: the turn log's own retention
-	 * removes the turn later.
+	 * `before_delete_post`. The first upload may still be running, so empty
+	 * local readings do not rule out an in-flight service write. Log failures
+	 * without blocking deletion. The service also expires old turns.
 	 *
 	 * @param int $post_id The post being deleted.
 	 */
 	public function forget( int $post_id ): void {
-		if ( Conversations::POST_TYPE !== get_post_type( $post_id ) || array() === $this->thread->readings( $post_id ) ) {
+		if ( Conversations::POST_TYPE !== get_post_type( $post_id ) ) {
 			return;
 		}
 		$base = $this->base();

@@ -182,7 +182,7 @@ def start_turn(body: TurnRequest, request: Request) -> JSONResponse:
     def renew(token: str) -> str:
         return jobs.user_context(slot, subject, token)
 
-    def run_job() -> None:
+    def settle() -> bool:
         try:
             stream = "".join(
                 execute(
@@ -192,18 +192,25 @@ def start_turn(body: TurnRequest, request: Request) -> JSONResponse:
                     renew if body.user.logged_in and body.user.context else None,
                 )
             )
-            recorded = jobs.finish(slot, stream)
+            return jobs.finish(slot, stream)
         except HTTPException as error:
-            recorded = jobs.fail(
+            return jobs.fail(
                 slot, error.status_code, str(error.detail), str(error.detail)
             )
         except (BudgetError, WorkError) as error:
-            recorded = jobs.fail(slot, error.status, str(error), str(error))
+            return jobs.fail(slot, error.status, str(error), str(error))
         except Exception:
             logger.exception("background Genie turn failed")
-            recorded = jobs.fail(slot, 503, "genie_turn_failed", "genie_turn_failed")
-        finally:
+            return jobs.fail(slot, 503, "genie_turn_failed", "genie_turn_failed")
+
+    def run_job() -> None:
+        try:
+            recorded = settle()
+        except (OSError, sqlite3.Error):
+            # A committed finish or failure already released the slot atomically.
+            # Only an unsuccessful result transaction needs a separate release.
             slots.release(slot)
+            raise
         # A deletion may precede the ledger write. Both successful and refused
         # releases must erase any readings that arrived after that deletion.
         if not recorded:
@@ -284,10 +291,18 @@ def conversation_summary(
 def forget(conversation_id: str, request: Request) -> dict[str, int]:
     """The customer deleted the conversation, or Retention did: the reading text of
     its files leaves the turn log too (log.TurnLog.forget, #236)."""
-    if environment().get("LINKER_GENIE_WORK_PATH"):
-        Jobs(configured_slots()).forget(conversation_id)
     with runtime_for(request).use() as runtime:
-        return {"purged": runtime.turn_log().forget(conversation_id)}
+        try:
+            try:
+                if environment().get("LINKER_GENIE_WORK_PATH"):
+                    Jobs(configured_slots()).forget(conversation_id)
+            finally:
+                # The two stores are independent. A queue outage must not
+                # prevent purging either recorded or still in-flight readings.
+                purged = runtime.turn_log().forget(conversation_id)
+        except (OSError, sqlite3.Error) as error:
+            raise WorkError("storage") from error
+        return {"purged": purged}
 
 
 @app.post("/pages/invalidate")

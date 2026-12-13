@@ -301,6 +301,10 @@ async def chat(
                                 "genie.finish_unavailable cause=%s",
                                 type(error).__name__,
                             )
+                # Earlier stream events have already reached the customer. Do
+                # not send a deleted thread's readings back to WordPress.
+                if await blocking(store.forgotten, str(claims.conv_id)):
+                    raise RuntimeError("conversation_deleted")
                 with clock.phase("commit"):
                     outcome = await blocking(
                         callback,

@@ -97,10 +97,11 @@ def _prune(
                 deleted["turns"] = _delete(
                     database, "turns", "created_at", cutoff, stopped
                 )
-            if "turn_starts" in present:
-                deleted["turn_starts"] = _delete(
-                    database, "turn_starts", "created_at", cutoff, stopped
-                )
+            for table in ("turn_starts", "turn_deletions"):
+                if table in present:
+                    deleted[table] = _delete(
+                        database, table, "created_at", cutoff, stopped
+                    )
         elif "judgments" in present:
             deleted["judgments"] = _delete(
                 database, "judgments", "updated_at", cutoff, stopped

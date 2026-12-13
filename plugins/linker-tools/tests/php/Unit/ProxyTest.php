@@ -68,9 +68,8 @@ final class ProxyTest extends TestCase {
 	}
 
 	/**
-	 * Deleting a conversation with file readings asks the service to purge
-	 * them from its turn log, with the shared token; one without readings,
-	 * or another post type, calls nothing.
+	 * The first upload can still be in progress. Every conversation deletion
+	 * reaches the authenticated service, even before the first reading lands.
 	 */
 	public function test_deleting_a_conversation_purges_its_readings_in_the_service(): void {
 		WP_Mock::userFunction( 'get_option', array( 'return' => 'http://127.0.0.1:8890/' ) );
@@ -91,7 +90,10 @@ final class ProxyTest extends TestCase {
 		);
 
 		$proxy->forget( 52 );
-		$this->assertSame( array(), $calls, 'no readings, no call' );
+		$this->assertSame(
+			array( array( 'http://127.0.0.1:8890/assistant/conversation/52/forget', array( Proxy::TOKEN_HEADER => 'token' ) ) ),
+			$calls
+		);
 
 		$proxy->forget( 53 );
 		$thread->kept_readings = array(
@@ -104,7 +106,11 @@ final class ProxyTest extends TestCase {
 		$proxy->forget( 51 );
 
 		$this->assertSame(
-			array( array( 'http://127.0.0.1:8890/assistant/conversation/51/forget', array( Proxy::TOKEN_HEADER => 'token' ) ) ),
+			array(
+				array( 'http://127.0.0.1:8890/assistant/conversation/52/forget', array( Proxy::TOKEN_HEADER => 'token' ) ),
+				array( 'http://127.0.0.1:8890/assistant/conversation/53/forget', array( Proxy::TOKEN_HEADER => 'token' ) ),
+				array( 'http://127.0.0.1:8890/assistant/conversation/51/forget', array( Proxy::TOKEN_HEADER => 'token' ) ),
+			),
 			$calls
 		);
 	}

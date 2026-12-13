@@ -160,6 +160,7 @@ def test_forget_during_record_purges_late_reading_even_if_release_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, allowed: bool
 ) -> None:
     import json
+    import sqlite3
     from contextlib import closing
     from typing import Any
 
@@ -203,6 +204,11 @@ def test_forget_during_record_purges_late_reading_even_if_release_fails(
     monkeypatch.setenv("LINKER_GENIE_WORK_PATH", str(path))
     monkeypatch.setenv("LINKER_GENIE_WORK_MODE", "enforce")
     workers = TurnWorkers()
+
+    def locked_release(_slots: Slots, _job: str) -> None:
+        raise sqlite3.OperationalError("no second slot write after a terminal commit")
+
+    monkeypatch.setattr(Slots, "release", locked_release)
     monkeypatch.setattr(app.state.runtime, "workers", workers)
     monkeypatch.setattr(app.state, "prepare", nothing, raising=False)
     monkeypatch.setattr(app.state, "generate", generate, raising=False)
@@ -237,8 +243,10 @@ def test_forget_during_record_purges_late_reading_even_if_release_fails(
         assert Slots(path).acquire(subject)
 
 
+@pytest.mark.parametrize("legacy", [True, False])
 def test_late_derived_values_are_purged_even_when_source_already_gone(
     tmp_path: Path,
+    legacy: bool,
 ) -> None:
     from contextlib import closing
 
@@ -256,12 +264,16 @@ def test_late_derived_values_are_purged_even_when_source_already_gone(
             [
                 {
                     "name": "linker/read-attachment",
-                    "result": {"id": "att1", "text": "private"},
+                    "result": {"id": "att1", "purged": True}
+                    if legacy
+                    else {"id": "att1", "text": "private"},
                 }
             ],
             {},
         )
-        assert log.forget("old") == 1
+        # Older stores retained a redacted source without a deletion marker.
+        if not legacy:
+            assert log.forget("old") == 1
         # Late failure rows retain the route without storing another full reading.
         log.record(
             "old",
@@ -307,7 +319,9 @@ def test_late_derived_values_are_purged_even_when_source_already_gone(
             },
             understanding={"parts": {"reading": "att1"}},
         )
-        assert log.forget("old") == 2
+        if legacy:
+            assert log.forget("old") == 2
+        # New stores must be clean before any follow-up purge.
         values = str(
             log._db.execute(
                 "SELECT tool_calls,understanding,output FROM turns"
