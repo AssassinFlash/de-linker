@@ -21,7 +21,12 @@ Provider = Literal["deepseek", "jev", "embedding"]
 # actual HTTP attempt (including a tool loop, page or retry) uses one unit.
 # Runtime embedding: #521 operating recommendation accepted by owner; the
 # offline index builder does not use this budget.
-CAPACITIES: dict[Provider, int] = {"deepseek": 2000, "jev": 200, "embedding": 2000}
+# Jev is metered without a daily ceiling, across both runtime and judgment.
+CAPACITIES: dict[Provider, int | None] = {
+    "deepseek": 2000,
+    "jev": None,
+    "embedding": 2000,
+}
 
 
 class BudgetError(Exception):
@@ -86,24 +91,23 @@ class Ledger:
                     "SELECT 1 FROM dispatch WHERE id = ?", (attempt,)
                 ).fetchone():
                     raise BudgetError("replayed", 409)
-                used = int(
-                    db.execute(
-                        "SELECT COUNT(*) FROM dispatch WHERE provider = ? AND day = ?",
-                        (provider, day),
-                    ).fetchone()[0]
-                )
-                # Only an explicitly dated Jev allowance can remove its daily
-                # ceiling. Keep the shared debit, replay guard and all other limits.
-                uncapped = provider == "jev" and os.environ.get(
-                    "LINKER_JEV_UNCAPPED_UTC_DATE"
-                ) == time.strftime("%Y-%m-%d", time.gmtime(day * 86400))
-                if not uncapped and used >= CAPACITIES[provider]:
-                    raise BudgetError("quota", 429)
+                limit = CAPACITIES[provider]
+                remaining = None
+                if limit is not None:
+                    used = int(
+                        db.execute(
+                            "SELECT COUNT(*) FROM dispatch WHERE provider = ? AND day = ?",
+                            (provider, day),
+                        ).fetchone()[0]
+                    )
+                    if used >= limit:
+                        raise BudgetError("quota", 429)
+                    remaining = limit - used - 1
                 db.execute(
                     "INSERT INTO dispatch VALUES (?, ?, ?)", (attempt, provider, day)
                 )
                 db.commit()
-                return None if uncapped else CAPACITIES[provider] - used - 1
+                return remaining
         except (OSError, sqlite3.Error) as error:
             # Never reset a damaged ledger or create an in-memory substitute.
             raise BudgetError("unavailable") from error
