@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from index import build, corpus, parse
+from index import build, corpus, inventory, parse
 from index.chunking import MAX_TOKENS, Chunk
 from linker_genie.embedding import GeminiEmbedder, sha256_of
 from linker_genie.publication import Snapshot
@@ -74,6 +74,57 @@ def parser_profile(root: Path) -> str:
     return digest(inputs)
 
 
+# Only the reviewed native prefix. No vectors, projected rows or old permissions.
+ORIGINAL_FILES = ("documents.jsonl", "products.jsonl", "coverage.json", "chunks.jsonl")
+ORIGINAL_SEAL = "29c485082ba702536c82efcdd3cf1d74252b9996284fb4f6e352289b6e2cd4b7"
+
+
+def reviewed_originals(
+    root: Path, pdfs: Path, documents: Sequence[inventory.Document]
+) -> build.Originals:
+    """An ordinary Woo refresh may replace part or all of the PDF inventory."""
+    if (
+        not root.is_dir()
+        or root.is_symlink()
+        or parser_profile(Path(__file__).resolve().parents[1]) != PARSER_PROFILE
+    ):
+        return {}
+    if any(not (root / k).is_file() or (root / k).is_symlink() for k in ORIGINAL_FILES):
+        return {}
+    if digest({k: sha256_of(root / k) for k in ORIGINAL_FILES}) != ORIGINAL_SEAL:
+        return {}
+    stored = {d.sha256: d for d in corpus.read_documents(root)}
+    rows = {
+        c.sha256: c
+        for c in (
+            build.Coverage(**item)
+            for item in json.loads((root / "coverage.json").read_text())
+        )
+    }
+    accepted: build.Originals = {}
+    for doc in documents:
+        sha = doc.sha256
+        prior = stored.get(sha)
+        if (
+            prior
+            and prior.status == "indexed"
+            and prior == build._row(doc, prior.pages, "indexed")
+            and sha256_of(pdfs / (sha + ".pdf")) == sha
+        ):
+            accepted[sha] = (prior, rows[sha], [])
+    if accepted:
+        for chunk, vec in corpus.read_chunks(root):
+            if vec is not None:
+                raise RuntimeError("native source cache may not contain vectors")
+            if chunk.doc_sha256 in accepted:
+                accepted[chunk.doc_sha256][2].append(chunk)
+        if any(
+            len(chunks) != coverage.chunks for _, coverage, chunks in accepted.values()
+        ):
+            raise RuntimeError("incomplete native source cache")
+    return accepted
+
+
 def _text_hash(chunk: Chunk) -> bytes:
     return hashlib.sha256((chunk.header + "\n" + chunk.text).encode()).digest()
 
@@ -86,6 +137,26 @@ class NativeCorpus:
     epoch: int
     chunked: build.Chunked
     vectors: dict[str, tuple[bytes, bytes]]
+
+    # The paired operator still requires its independently computed digest
+    # of the complete uploaded candidate before activation in this mode.
+    projection_digest: str | None = None
+
+    def verify_projections(
+        self, chunks: Sequence[Chunk], vectors: Sequence[bytes]
+    ) -> None:
+        """Preserve native passages and every byte of unchanged embedding inputs."""
+        originals = self.chunked.chunks
+        if list(chunks[: len(originals)]) != list(originals):
+            raise RuntimeError("recompiled native prefix changed")
+        if len({c.id for c in chunks}) != len(chunks) or len(chunks) != len(vectors):
+            raise RuntimeError("invalid recompiled projection inventory")
+        for chunk, vector in zip(chunks, vectors, strict=True):
+            if len(vector) != 4 * GeminiEmbedder.dimensions:
+                raise RuntimeError("invalid projection vector")
+            prior = self.vectors.get(chunk.id)
+            if prior and _text_hash(chunk) == prior[0] and vector != prior[1]:
+                raise RuntimeError("retained input has changed vector bytes")
 
     def authorize(
         self, origin: str, manifest: dict[str, Any], lease: dict[str, Any]

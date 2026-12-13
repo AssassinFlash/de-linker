@@ -132,32 +132,48 @@ are recorded in the existing 548 acceptance index.
 `planner_maintenance.py` is a Mac one-shot caller of these same contracts.
 `install_planner_maintenance.py` renders its launchd plist by default; installation
 is a separate reviewed deployment using `--install`. No additional VPS service or
-collector exists. The existing knowledge-publication schedule remains independent.
+collector exists. Knowledge publication has a separate lifecycle.
 
-The default operational window is **02:00–03:00 UTC**, chosen as a bounded
-European overnight maintenance period, rather than a measured capacity claim.
-The native launchd job wakes hourly, but outside the window it performs only a
-local time check. There is at most one real attempt per UTC day, including busy
-or failed attempts; it does not retry within that day or use `KeepAlive`.
-The hour/window and 600-second work budget are explicit installer options.
-The caller reserves additional bounded time from the selected release's existing
-start/stop/drain budgets for paired recovery and cleanup. A second work alarm
-must not interrupt the native operator's `finally` recovery.
-The offline collector receives only the remaining work budget, instead of the
-service startup timeout. If it expires before shutdown, the pair stays up; if
-it expires after shutdown, the operator restores and resumes the pair. Direct
-`retention --apply` uses `--work-seconds` (default 600, matching the scheduler's
-existing work budget); it does not change the service start or stop deadlines.
+The hourly launchd check backs up and scans the running planner. It never
+stages a recovery directory, closes admission, stops a service or collects live
+objects. The default window is **02:00–03:00 UTC**. Outside this window the run
+only checks local time. There is one scheduled attempt per UTC day, including
+busy and failed attempts. There is no automatic retry. Install with a work
+budget sized for the latest full scan, incremental transfer and archive
+verification. A 30-minute budget fits a 60-minute window on the current host.
 
-Before any backup or service action the caller reads the selected namespace,
-actual paired readiness, queue state and complete native CAS plan. Busy,
-closed-admission and zero-garbage results do not create a recovery point or stop
-services. An unavailable source/registry/recovery or network failure remains a
-diagnosable outcome. The existing registry's `source.host`/`source.root` must
-match; a directory name alone cannot declare a backup's origin.
+An idle pair receives a low-priority advisory scan followed by a verified
+online backup, even when the scan has no deletion candidates. The scan records
+counts and bytes, never buyer data or object identifiers. Read the last
+`complete` result with `mode=backup` and check the archive's manifest, source
+and timestamp. A busy or unavailable service does not count as a successful
+backup. An old remote staging marker is reported as `cleanup_pending` and stays
+in place for the operator. A complete marker protects its verified local
+archive during rotation, including recovery after interrupted publication. If
+that binding cannot be verified, rotation stops before retiring any archive.
 
-When work is necessary, reuse the latest independently verified archive's
-immutable CAS bytes. A fresh SQLite backup-to-memory and missing CAS bytes travel
+To collect objects, use the same runner manually in an agreed low-traffic UTC
+window. Supply all the installed host, root, archive, owner and timing options,
+and add `--collect-seconds N`. This option is never included in launchd. Choose
+N for the offline collector alone and allow additional time for draining, stopping
+and recovering the HTTP and worker services. A separate daily marker limits manual
+collection to one attempt. A release whose native operator lacks this bounded
+mode must be upgraded before collection. Online backups continue to work.
+
+Manual collection first checks selected readiness, queue state and the full
+read-only plan. A busy or empty plan keeps the pair up. Rechecking the plan and
+verifying recovery coverage inside the native operator use the remaining work
+budget, independently of the service startup deadline. The operator checks idle
+state again, and skips a shutdown if the online checks already took at least N
+seconds or the work budget cannot cover draining, stopping and collection.
+The offline collector gets at most N seconds and never more than the remaining
+work budget. Paired recovery has its own reserve. A second work alarm must not
+interrupt the operator's `finally` recovery. A skipped or failed operation
+requires inspection before another attempt. The archive registry's source
+host and root must match.
+
+Each backup reuses immutable CAS bytes from the latest independently
+verified archive. A fresh SQLite backup-to-memory and missing CAS bytes travel
 under the source's shared CAS lock until the Mac completes native verification,
 atomic publish and acknowledgement. An identical complete archive is reused.
 There is at most one incoming candidate; a lost publish reply is reconciled
@@ -168,21 +184,22 @@ Managed archives keep N=3, with explicit database baselines and current recovery
 bindings protected. Unknown files and peer evidence are not retirement targets.
 Original archives are never edited, and no extra full audit copy is created.
 
-One owner-bound temporary remote root contains independent single-link DB and
+Only manual collection uses a temporary, owner-bound remote recovery root.
+It contains independent single-link DB and
 manifest files plus immutable source CAS hardlinks. The selected native
 `retention SPEC --apply --when-idle --recovery PATH` owns `operator.lock`, rechecks
 idle/zero/independent coverage before closing admission, stops and verifies both
 writers, recomputes the strict full closure offline, and restores the pair in
 `finally`. Removing the temporary root after reliable recovery releases the
-remaining hardlinks; only then can physical space be reported. An ambiguous
-network outcome is not permission to replay deletion. The next invocation first
-resolves the same single owned root against a verified local archive.
+remaining hardlinks. Only then can physical space be reported. An ambiguous
+network outcome must be investigated before another deletion. The next manual
+collection resolves the owned root against a verified local archive first.
 
 Safe events use the existing system syslog with prefix
 `linker-planner-maintenance`; stdout is only a foreground convenience. Operators
 can read the Mac unified log using that exact prefix. One private
 `maintenance-<owner>.json` in the archive root holds the last local check,
-last real maintenance result and most recent failure; hourly outside-window and
+last real maintenance result and most recent failure. Hourly outside-window and
 zero-work checks do not erase the failure. It has no customer data, credentials,
 candidate lists, event-history array or user notification. The singleton lock
 inode stays with the registry; temporary files and SSH process groups do not.

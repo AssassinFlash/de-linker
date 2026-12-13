@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hmac
 import json
+import sqlite3
 import time
 from collections.abc import Iterator, MutableMapping
 from pathlib import Path
@@ -451,7 +452,7 @@ def test_model_tool_results_use_sdk7_and_never_send_private_prices_back_to_the_m
 
 
 def test_commit_failure_never_streams_a_success_or_the_private_error(
-    wp: WP, monkeypatch: pytest.MonkeyPatch
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     wp.context["user_context"] = "private"
 
@@ -467,6 +468,10 @@ def test_commit_failure_never_streams_a_success_or_the_private_error(
         result = TestClient(service.app).post(URL, json=ask("saj"), headers=headers())
     assert events(result)[-1]["type"] == "error"
     assert "private-error" not in result.text and 'finish"' not in result.text
+    with sqlite3.connect(tmp_path / "turns.sqlite") as db:
+        assert db.execute("SELECT COUNT(*) FROM turn_starts").fetchone() == (0,)
+        times = json.loads(db.execute("SELECT timing FROM turns").fetchone()[0])
+        assert "context" in times and "total" not in times
 
 
 def test_inquiry_status_is_a_read_only_signed_ability_not_a_handoff(wp: WP) -> None:
@@ -593,7 +598,7 @@ def test_current_approval_is_required_even_if_a_tool_returns_old_price_fields(
 
 
 def test_publication_revocation_stops_the_tool_before_any_guest_receipt(
-    wp: WP, monkeypatch: pytest.MonkeyPatch
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     revoked = authority(wp.manifest, valid=False)
     monkeypatch.setattr(service.app.state, "publication", revoked)
@@ -603,6 +608,8 @@ def test_publication_revocation_stops_the_tool_before_any_guest_receipt(
         assert "MODEL-1" not in result.text and wp.commits == []
     finally:
         revoked.close()
+    with sqlite3.connect(tmp_path / "turns.sqlite") as db:
+        assert db.execute("SELECT COUNT(*) FROM turn_starts").fetchone() == (1,)
 
 
 def test_stream_releases_a_real_link_before_waiting_for_the_private_commit(
@@ -886,3 +893,230 @@ def test_stream_does_not_persist_truncated_or_unapproved_page_references(
         "".join(e["delta"] for e in stream if e["type"] == "text-delta").strip()
         == "Verified first sentence."
     )
+
+
+@pytest.mark.parametrize(
+    ("lang", "question"),
+    [
+        (
+            "en",
+            "I need the user manual with installation instructions for SAJ MODEL-1. Please link the manual PDF, not the datasheet.",
+        ),
+        (
+            "de",
+            "Ich suche das Benutzerhandbuch mit den Installationsanweisungen für SAJ MODEL-1. Bitte verlinken Sie das Handbuch als PDF, kein Datenblatt.",
+        ),
+        ("en", "MODEL-1 manual only"),
+        ("en", "Please link to the manual for MODEL-1, not the data sheet."),
+        ("en", "Where do I find the user manual for SAJ MODEL-1?"),
+        ("de", "Wo finde ich das Benutzerhandbuch für SAJ MODEL-1?"),
+        ("de", "Bitte nur die Bedienungsanleitung für MODEL-1."),
+    ],
+)
+def test_manual_request_selects_a_single_current_document_and_times_the_turn(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, lang: str, question: str
+) -> None:
+    wp.manifest["products"][0]["brand"] = "SAJ"
+    doc = wp.manifest["documents"][0]
+    wp.manifest["documents"].append(
+        {
+            **doc,
+            "type": "manual",
+            "document_id": "guide",
+            "title": "Operating instructions",
+            "product_ids": [1],
+            "url": ORIGIN + "/guide.pdf",
+            "aliases": [],
+        }
+    )
+    wp.manifest["products"][0]["documents"].append("guide")
+    guide = {
+        "doc_type": "manual",
+        "title": "Operating instructions",
+        "document_id": "guide",
+        "document_revision": "doc-1",
+        "chunk_id": "good",
+        "page": 4,
+        "product_ids": [1],
+        "evidence_product_id": 1,
+        "doc_url": ORIGIN + "/guide.pdf",
+        "text": "MODEL-1 | MODEL-2",
+    }
+
+    class Search:
+        def search(self, arguments: Json, **kwargs: Any) -> Json:
+            assert arguments["product_ids"] == [1]
+            return {
+                "ranking": "rrf",
+                "hits": [
+                    {
+                        **guide,
+                        "doc_type": "datasheet",
+                        "doc_url": ORIGIN + "/saj.pdf",
+                        "document_id": "doc",
+                        "chunk_id": "sheet",
+                    },
+                    {
+                        **guide,
+                        "page": 2,
+                        "chunk_id": "revision",
+                        "document_revision": "old",
+                    },
+                    {
+                        **guide,
+                        "page": 3,
+                        "chunk_id": "other",
+                        "product_ids": [2],
+                        "evidence_product_id": 2,
+                    },
+                    {
+                        **guide,
+                        "page": 8,
+                        "chunk_id": "alias",
+                        "doc_url": ORIGIN + "/saj.pdf",
+                    },
+                    {**guide, "page": 7, "chunk_id": "indirect", "text": "Monitoring"},
+                    guide,
+                ],
+            }
+
+    monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
+    response = events(
+        TestClient(service.app).post(
+            URL, headers=headers(locale=lang), json=ask(question)
+        )
+    )
+    assert response[-1]["type"] == "finish"
+    outputs = [x["output"] for x in response if x["type"] == "tool-output-available"]
+    assert len(outputs) == 1 and "items" not in outputs[0]
+    assert [x["page_url"] for x in outputs[0]["citations"]] == [
+        ORIGIN + "/guide.pdf#page=4"
+    ]
+    assert "MODEL-1" in "".join(
+        x["delta"] for x in response if x["type"] == "text-delta"
+    )
+    assert "saj.pdf" not in json.dumps(wp.history[-1])
+    with sqlite3.connect(tmp_path / "turns.sqlite") as db:
+        raw, provider = db.execute(
+            "SELECT timing,provider FROM turns WHERE id=?", (wp.commits[-1]["turn_id"],)
+        ).fetchone()
+    assert provider == "service" and raw
+    times = json.loads(raw)
+    assert {
+        "context",
+        "first_event",
+        "first_text",
+        "first_card",
+        "knowledge",
+        "commit",
+        "total",
+    } <= times.keys()
+    assert 0 <= times["first_event"] <= times["first_text"] <= times["total"]
+    assert all(type(n) in (int, float) and n >= 0 for n in times.values())
+
+
+def test_library_chip_asks_for_the_exact_model_without_guessing_products(
+    wp: WP,
+) -> None:
+    response = events(
+        TestClient(service.app).post(
+            URL,
+            headers=headers(),
+            json=ask(
+                "Find the datasheet and installation manual for an inverter or battery model"
+            ),
+        )
+    )
+    assert response[-1]["type"] == "finish"
+    assert not any(e["type"] == "tool-output-available" for e in response)
+    assert "model" in "".join(x["delta"] for x in response if x["type"] == "text-delta")
+
+
+@pytest.mark.parametrize(
+    ("question", "wanted"),
+    [
+        ("Bitte zeigen Sie mir das Datenblatt des SAJ MODEL-1.", ("datasheet",)),
+        ("Nur das Handbuch, nicht das Datenblatt.", ("manual",)),
+        ("Just the manual please.", ("manual",)),
+        ("MODEL-1 and MODEL-2 manual", None),
+        ("MODEL-1-US manual", None),
+        ("Can I use the MODEL-1 manual to set 80 A?", None),
+        ("Do not show the MODEL-1 datasheet", None),
+        ("I need the manual and datasheet for MODEL-2", ("datasheet", "manual")),
+    ],
+)
+def test_focused_file_requests_respect_the_last_model_and_exclusions(
+    wp: WP, question: str, wanted: tuple[str, ...] | None
+) -> None:
+    from linker_genie.chat_documents import request_for
+    from linker_genie.publication import Snapshot
+
+    wp.manifest["products"][0]["brand"] = "SAJ"
+    item = request_for(question, Snapshot.read(wp.manifest), previous_pid=1)
+    assert (item.kinds if item else None) == wanted
+
+
+def test_timing_write_cannot_turn_a_successful_commit_into_a_retry(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def unavailable(*_: Any) -> None:
+        raise OSError("fixture cannot write diagnostics")
+
+    monkeypatch.setattr(TurnLog, "set_timing", unavailable)
+    response = events(
+        TestClient(service.app).post(URL, headers=headers(), json=ask("saj"))
+    )
+    assert response[-1]["type"] == "finish" and len(wp.commits) == 1
+    with sqlite3.connect(tmp_path / "turns.sqlite") as db:
+        assert db.execute("SELECT COUNT(*) FROM turn_starts").fetchone() == (0,)
+        times = json.loads(db.execute("SELECT timing FROM turns").fetchone()[0])
+        assert "context" in times and "total" not in times
+
+
+def test_document_request_resolves_exact_woo_sku_outside_the_permission_fields(
+    wp: WP, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from linker_genie.chat_tools import Desk
+
+    sku = "DLK-SAJ-H210KT3"
+    wp.rows[0]["sku"] = sku
+    wp.manifest["documents"][0]["type"] = "manual"
+
+    def search(self: Desk, name: str, **args: Any) -> Json:
+        assert name == "search-products" and args["text"] == sku
+        return {"qualified": [wp.rows[0], {**wp.rows[1], "sku": sku + "-BE"}]}
+
+    monkeypatch.setattr(Desk, "read", search)
+
+    class Search:
+        def search(self, arguments: Json, **kwargs: Any) -> Json:
+            assert arguments["product_ids"] == [1]
+            return {
+                "hits": [
+                    {
+                        "doc_type": "manual",
+                        "title": "Guide",
+                        "document_id": "doc",
+                        "document_revision": "doc-1",
+                        "chunk_id": "page",
+                        "product_ids": [1],
+                        "evidence_product_id": 1,
+                        "page": 4,
+                        "text": "MODEL-1",
+                        "doc_url": ORIGIN + "/saj.pdf",
+                    }
+                ]
+            }
+
+    monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
+    client = TestClient(service.app)
+    for i, q in enumerate(
+        [
+            "Link to the user manual for " + sku + ", no data sheets.",
+            "Just the installation guide please.",
+        ]
+    ):
+        r = events(client.post(URL, headers=headers(), json=ask(q, "sku" + str(i))))
+        assert r[-1]["type"] == "finish"
+        outputs = [e["output"] for e in r if e["type"] == "tool-output-available"]
+        assert len(outputs) == 1 and outputs[0]["citations"][0]["page"] == 4

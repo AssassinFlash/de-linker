@@ -20,6 +20,7 @@ from index.publication import (
 from linker_genie.certificate_scope import has_explicit_exclusion
 from linker_genie.compatibility_physical import physical_key, valid_physical_evidence
 from linker_genie.family_scope import family_id
+from linker_genie.manual_tables import regional_label, review_context, reviewed_rows
 from linker_genie.model_aliases import woo_model
 from linker_genie.publication import PublicationClient, Snapshot
 from linker_genie.publication_scope import author_scope_allows
@@ -52,6 +53,7 @@ from linker_genie.table_projection import (
     read_cells,
     render_projection,
     render_single_model,
+    reviewed_pairs,
     row_cells_single,
     row_footnotes,
     safe_rows,
@@ -693,6 +695,10 @@ def external_axis_anchors(chunks: list[Chunk]) -> dict[str, dict[str, Any]]:
         cells = read_cells(chunk.source_cells)
         if cells is None:
             continue
+        if chunk.id == "c29cbf257d51-p81-2a218164" and (
+            next_part := by_id.get("c29cbf257d51-p81-5edfd445")
+        ):
+            cells = _missing_property([chunk, next_part], cells)
         external = any("external_axis" in cell for cell in cells)
         origin = _axis_source(chunk, cells, by_id) if external else []
         if external and origin is None:
@@ -1194,10 +1200,12 @@ def _single_model_units(
                 if row > 0
             }
         )
+        approved = reviewed_pairs(sha, table, cells_digest(cells))
         safe = [
             row
             for row in native_rows
-            if row_cells_single(cells, row) is not None
+            if (approved is None or row in approved)
+            and row_cells_single(cells, row) is not None
             and row_footnotes(cells, row, 1) is not None
             and safe_rows_single(cells, [row], model, known)
         ]
@@ -1255,6 +1263,49 @@ def _single_model_units(
                 },
             }
     return output, scopes
+
+
+def _missing_property(
+    parts: list[Chunk], cells: tuple[SourceCell, ...]
+) -> tuple[SourceCell, ...]:
+    """Recover one printed label dropped only from the native cell array.
+
+    BAT-C manual PDF p.81, printed p.80. The complete row and four repeated
+    values survived in the native fragment. The box below encloses the three
+    original PDF text-layer words, in cropped page coordinates. The neighbouring
+    qualified rows have no such release and must not borrow this label.
+    """
+    if (
+        parts[0].doc_sha256
+        != "c29cbf257d51559ef53f5da36a46ca10b4e5738fbd4a0d06fd74fbaff4a7fcb7"
+        or parts[0].source_table != "docling:p81:#/tables/51"
+        or len(parts) != 2
+        or parts[0].id != "c29cbf257d51-p81-2a218164"
+        or parts[1].doc_sha256 != parts[0].doc_sha256
+        or parts[1].source_table != parts[0].source_table
+        or any(c.kind != "table" or c.source_picture or c.page != 81 for c in parts)
+        or parts[1].id != "c29cbf257d51-p81-5edfd445"
+        or parts[1].text.splitlines()[1:2]
+        != ["| Depth of Discharge | 100% | 100% | 100% | 100% |"]
+        or cells_digest(cells)
+        != "285af65d350c970815244e0e1ce15e93c7e1e477e79dbd04b65c86dfcc576ae1"
+    ):
+        return cells
+    label = SourceCell(
+        row_start=9,
+        row_end=10,
+        col_start=0,
+        col_end=1,
+        text="Depth of Discharge",
+        column_header=False,
+        row_header=False,
+        row_section=False,
+        bbox=(62.24, 606.452, 118.856, 639.136),
+        bbox_origin="TOPLEFT",
+    )
+    return tuple(
+        sorted((*cells, label), key=lambda x: (x["row_start"], x["col_start"]))
+    )
 
 
 def compile_scopes(
@@ -1316,6 +1367,7 @@ def compile_scopes(
             for note in cell.get("external_axis", {}).get("footnotes", [])
         ):
             continue
+        cells = _missing_property(parts, cells)
         axis = model_axis(cells)
         if axis is None:
             continue
@@ -1350,6 +1402,7 @@ def compile_scopes(
             proof = _scope(source, sha, pid)
             if not proof["associations"]:
                 continue
+            boundaries: list[dict[str, Any]] = []
             if first.id in contexts:
                 # The exact, physically proven table axis is narrower than an
                 # unqualified engineering-range cover heading. Other authored
@@ -1378,16 +1431,21 @@ def compile_scopes(
                     and not _is_table_caption(boundary.get("quote"))
                     and not _is_feature_availability_note(boundary.get("quote"))
                 ]
-                if boundaries:
-                    proof = _constrain(proof, boundaries)
-                    if not author_scope_allows(proof, {pid}, source.products):
-                        continue
+            review = review_context(first.section, boundaries)
+            selected = reviewed_rows(
+                sha, first.page, table, cells_digest(cells), review
+            )
+            if selected is None and boundaries:
+                proof = _constrain(proof, boundaries)
+                if not author_scope_allows(proof, {pid}, source.products):
+                    continue
             model = str(source.products[pid]["model"])
             header = f"{model} | p. {first.page}"
             safe = [
                 row
                 for row in native_rows
-                if render_projection(cells, column, [row]) is not None
+                if (selected is None or row in selected)
+                and render_projection(cells, column, [row]) is not None
                 and safe_rows(cells, column, [row], model, known)
                 and all(
                     note["text"] in source_quotes
@@ -1397,6 +1455,7 @@ def compile_scopes(
             for rows in _pack_rows(cells, column, safe, header, tokenizer, max_tokens):
                 text = render_projection(cells, column, rows)
                 assert text is not None
+                text = regional_label(sha, table) + text
                 used_quotes = {
                     note["text"]
                     for row in rows
@@ -1440,6 +1499,9 @@ def compile_scopes(
                         "product_id": pid,
                         "model": model,
                         "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                        **(
+                            {"reviewed_section": review} if selected is not None else {}
+                        ),
                         **({"axis_source": axis_source} if axis_source else {}),
                         **({"footnote_sources": used_sources} if used_sources else {}),
                     },
@@ -1547,6 +1609,13 @@ def compile_scopes(
     )
     output.extend(fragments)
     result.update(fragment_scopes)
+    from index.document_listing import compile_listings
+
+    units, listing_scopes = compile_listings(
+        relevant, source, statuses, tokenizer, max_tokens
+    )
+    output.extend(units)
+    result.update(listing_scopes)
     for scope in result.values():
         scope["model_identity_revision"] = source.model_identity_revision
     return output, result

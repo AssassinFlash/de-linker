@@ -960,6 +960,52 @@ class DocumentIndex:
                 title = _document_title(current_document, lang)
                 if title:
                     output[row]["title"] = title
+                if scopes.get(cid, {}).get("basis") == "matrix_reference":
+                    from linker_genie.matrix_reference import lynx_conditions
+
+                    matrix_ref = scopes[cid]["matrix_reference"]
+                    matrix_sheet = matrix_ref.get("sheet")
+                    if "manual" in matrix_ref:
+                        manual_ref = matrix_ref["manual"]
+                        active_manual = snapshot.documents[manual_ref["document_id"]]
+                        output[row]["supporting_documents"] = [
+                            {
+                                "chunk_id": manual_ref["chunk"],
+                                "document_id": manual_ref["document_id"],
+                                "document_revision": manual_ref["document_revision"],
+                                "doc_url": active_manual["url"],
+                                "title": _document_title(active_manual, lang),
+                                "page": manual_ref["page"],
+                                "evidence_product_id": association["product_id"],
+                            }
+                        ]
+                        output[row]["qualifications"] = [
+                            {
+                                "quote": condition.quote,
+                                "page": condition.page,
+                                "chunk_id": condition.chunk_id,
+                                "lang": condition.lang,
+                            }
+                            for condition in lynx_conditions(matrix_ref)
+                        ]
+                        output[row]["qualification_required"] = True
+                    if matrix_sheet:
+                        source_doc = snapshot.documents[matrix_sheet["document_id"]]
+                        output[row]["supporting_documents"] = [
+                            {
+                                "chunk_id": matrix_sheet[key],
+                                "document_id": source_doc["document_id"],
+                                "document_revision": source_doc["document_revision"],
+                                "doc_url": source_doc["url"],
+                                "title": _document_title(source_doc, lang),
+                                "page": num,
+                                "evidence_product_id": association["product_id"],
+                            }
+                            for num, key in (
+                                (1, "cover_chunk_id"),
+                                (2, "model_chunk_id"),
+                            )
+                        ]
                 if scopes.get(cid, {}).get("basis") == "compatibility_inverter":
                     relation = scopes[cid]["compatibility_inverter"]
                     support = relation["support_document"]

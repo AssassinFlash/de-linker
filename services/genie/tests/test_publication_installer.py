@@ -137,19 +137,99 @@ def test_installer_refuses_an_interpreter_that_cannot_run_the_worker(
     installer.verify_interpreter(Path(sys.executable), source)
 
 
+@pytest.mark.parametrize("prior_exists", [False, True])
+def test_installer_keeps_only_one_launchable_definition(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prior_exists: bool
+) -> None:
+    home = tmp_path / "home"
+    monkeypatch.setattr(installer.Path, "home", lambda: home)
+    target = home / "Library/LaunchAgents" / (installer.LABEL + ".plist")
+    target.parent.mkdir(parents=True)
+    legacy = target.with_suffix(".previous.plist")
+
+    def content(arg: str) -> bytes:
+        return plistlib.dumps({"Label": installer.LABEL, "ProgramArguments": [arg]})
+
+    legacy.write_bytes(content("legacy"))
+    if prior_exists:
+        target.write_bytes(content("prior"))
+    loaded = False
+
+    def fake(call: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        nonlocal loaded
+        if call[1] == "bootstrap":
+            assert list(target.parent.glob("*.plist")) == [target]
+            loaded = True
+        if call[1] == "print":
+            if not loaded:
+                return subprocess.CompletedProcess(
+                    call, 113, "", f'Could not find service "{installer.LABEL}"'
+                )
+            return subprocess.CompletedProcess(
+                call, 0, f"path = {target}\narguments = {{\nactive\n}}\n", ""
+            )
+        return subprocess.CompletedProcess(call, 0, "", "")
+
+    monkeypatch.setattr(installer.subprocess, "run", fake)
+    installer.install_definition(content("active"))
+    assert target.read_bytes() == content("active")
+    saved = home / "de-linker-ops/launchagent-backups"
+    assert (saved / (installer.LABEL + ".legacy.plist")).read_bytes() == content(
+        "legacy"
+    )
+    if prior_exists:
+        assert (saved / (installer.LABEL + ".previous.plist")).read_bytes() == content(
+            "prior"
+        )
+
+
+@pytest.mark.parametrize("foreign", [False, True])
+def test_installer_refuses_unowned_legacy_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, foreign: bool
+) -> None:
+    home = tmp_path / "home"
+    monkeypatch.setattr(installer.Path, "home", lambda: home)
+    target = home / "Library/LaunchAgents" / (installer.LABEL + ".plist")
+    target.parent.mkdir(parents=True)
+    old = target.with_suffix(".previous.plist")
+    other = home / "peer.plist"
+    peer = plistlib.dumps({"Label": "other.app", "ProgramArguments": ["peer"]})
+    other.write_bytes(peer)
+    if foreign:
+        old.write_bytes(peer)
+    else:
+        old.symlink_to(other)
+
+    def fake(call: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        assert call[1] == "print"
+        return subprocess.CompletedProcess(
+            call, 113, "", f'Could not find service "{installer.LABEL}"'
+        )
+
+    monkeypatch.setattr(installer.subprocess, "run", fake)
+    with pytest.raises(RuntimeError, match="unowned_schedule"):
+        installer.install_definition(
+            plistlib.dumps({"Label": installer.LABEL, "ProgramArguments": ["active"]})
+        )
+    assert old.read_bytes() == other.read_bytes() == peer and not target.exists()
+
+
 def test_installer_refuses_a_label_that_owns_the_retained_definition(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     home = tmp_path / "home"
     target = home / "Library/LaunchAgents" / (installer.LABEL + ".plist")
     target.parent.mkdir(parents=True)
-    prior = plistlib.dumps({"ProgramArguments": ["previous"]})
+    prior = plistlib.dumps({"Label": installer.LABEL, "ProgramArguments": ["previous"]})
     target.write_bytes(prior)
-    retained = target.with_suffix(".previous.plist")
+    retained = (
+        home
+        / "de-linker-ops/launchagent-backups"
+        / (installer.LABEL + ".previous.plist")
+    )
     monkeypatch.setattr(installer.Path, "home", lambda: home)
     stable = source_at(tmp_path / "knowledge-publication/source")
-    # Bootstrap succeeds, yet the label keeps the retained .previous file
-    # loaded; the edited plist would never be consulted.
+    # A manual bootstrap loaded the backup rather than the canonical path.
     state = {"loaded": False}
     calls: list[list[str]] = []
 

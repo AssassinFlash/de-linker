@@ -21,9 +21,11 @@ from linker_genie.compatibility_physical import (
     valid_iot_scope,
     valid_overview_statement_scope,
 )
+from linker_genie.document_listing import valid_listing
 from linker_genie.family_scope import valid_family_scope
 from linker_genie.hs3_evidence import valid_hs3_datasheet_scope, valid_hs3_scope
 from linker_genie.manual_evidence import valid_reviewed_manual
+from linker_genie.matrix_reference import valid_matrix
 from linker_genie.source_models import model_pattern
 from linker_genie.source_roles import (
     manual_scope_models,
@@ -470,6 +472,50 @@ def authorize_chunk(
         "model_scope_check": model_scope_check,
     }
     basis = scope.get("basis") if scope is not None else None
+    if (
+        basis == "matrix_reference"
+        or "-matrix-ref-" in chunk_id
+        or (scope is not None and "matrix_reference" in scope)
+    ):
+        if (
+            scope is None
+            or products is None
+            or not valid_matrix(
+                scope,
+                product_ids,
+                products,
+                documents,
+                sha=sha,
+                chunk_id=chunk_id,
+                text=text,
+            )
+        ):
+            return []
+        return _authorize_core(
+            sha, product_ids, associations, scope, chunk_id=chunk_id, text=text, **args
+        )
+    if (
+        basis == "document_listing"
+        or "-listing-" in chunk_id
+        or (scope is not None and "listing" in scope)
+    ):
+        if (
+            scope is None
+            or products is None
+            or not valid_listing(
+                scope,
+                product_ids,
+                products,
+                documents,
+                sha=sha,
+                chunk_id=chunk_id,
+                text=text,
+            )
+        ):
+            return []
+        return _authorize_core(
+            sha, product_ids, associations, scope, chunk_id=chunk_id, text=text, **args
+        )
     if basis == "certificate_fragment":
         if (
             products is None

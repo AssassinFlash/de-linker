@@ -600,6 +600,19 @@ def reuse_digest(path: Path, version: str, epoch: int) -> tuple[int, str]:
         return len(rows), hashlib.sha256(b"".join(sorted(rows))).hexdigest()
 
 
+def verify_projections(
+    expected: str, directory: Path, before: dict[str, Any], epoch: int
+) -> None:
+    """Verify every candidate chunk and vector against the offline review."""
+    count, digest = reuse_digest(directory / "index.sqlite", directory.name, epoch)
+    if digest != expected or epoch <= before["activation_epoch"]:
+        raise RuntimeError("paired projection digest or epoch differs from review")
+    print(
+        json.dumps({"reviewed_vectors": count, "chunk_vector_sha256": digest}),
+        flush=True,
+    )
+
+
 def verify_reuse(
     original: Path, directory: Path, before: dict[str, Any], epoch: int
 ) -> None:
@@ -651,7 +664,17 @@ def main(
     parser.add_argument(
         "--wp-root", help="Verified existing WordPress root; confirm-ready only"
     )
+    cached = parser.add_mutually_exclusive_group()
+    cached.add_argument(
+        "--recompile-from",
+        type=Path,
+        help="Recompile reviewed projections from the sealed active native inputs",
+    )
     parser.add_argument(
+        "--projection-sha256",
+        help="Offline digest of the complete reviewed chunk and vector set",
+    )
+    cached.add_argument(
         "--verify-reuse",
         type=Path,
         help="Require byte-identical chunks and vectors from the current local index",
@@ -668,12 +691,23 @@ def main(
         "--rest-config", type=Path, default=inventory.DEFAULT_REST_CONFIG
     )
     args = parser.parse_args(argv)
-    if args.verify_reuse is not None:
+    if (args.recompile_from is None) != (args.projection_sha256 is None) or (
+        args.projection_sha256 is not None
+        and not re.fullmatch(r"[0-9a-f]{64}", args.projection_sha256)
+    ):
+        parser.error(
+            "--recompile-from and a valid --projection-sha256 must be supplied together"
+        )
+    original = args.verify_reuse or args.recompile_from
+    if original is not None:
         from functools import partial
 
         if guard is not None:
             raise ValueError("cannot replace an existing publication guard")
-        guard = partial(verify_reuse, args.verify_reuse.resolve(strict=True))
+        if args.recompile_from is not None:
+            guard = partial(verify_projections, args.projection_sha256)
+        else:
+            guard = partial(verify_reuse, original.resolve(strict=True))
     index_only = args.candidate == args.previous
     if index_only and args.command == "publish" and guard is None:
         raise ValueError("index-only publication requires a pre-activation guard")
@@ -695,7 +729,7 @@ def main(
     selected = runtime.call("status")
     native = None
     before = None
-    if args.verify_reuse is not None and args.command in (
+    if original is not None and args.command in (
         "preflight",
         "publish",
         "resume-candidate",
@@ -710,12 +744,13 @@ def main(
         root = str(Path(args.runtime_root) / "index")
         active = release(args.host, "status", root, "--locked", timeout=30)
         native = read_native(
-            args.verify_reuse,
+            original,
             before,
             active,
             PDF_DIR,
             PARSED_DIR,
         )
+        native.projection_digest = args.projection_sha256
         if native.origin.rstrip("/") != inventory.RestClient(
             args.rest_config
         ).base.rstrip("/"):
@@ -723,7 +758,7 @@ def main(
     if args.command == "preflight":
         if native is not None and before is not None:
             count, digest = reuse_digest(
-                args.verify_reuse, before["index_version"], before["activation_epoch"]
+                original, before["index_version"], before["activation_epoch"]
             )
             selected.update(
                 original_vectors=count,
@@ -743,8 +778,10 @@ def main(
         "worker_id": args.worker_id,
         "phase": "prepared",
     }
-    if args.verify_reuse is not None:
-        state["reuse"] = str(args.verify_reuse.resolve(strict=True))
+    if original is not None:
+        state["reuse"] = str(original.resolve(strict=True))
+    if args.projection_sha256 is not None:
+        state["projection_sha256"] = args.projection_sha256
     if args.command == "publish":
         if args.journal.exists() or selected["current"] != args.previous:
             raise RuntimeError(
@@ -755,7 +792,10 @@ def main(
             raise ValueError("lease journal must be a private regular file")
         expected_reuse = state.get("reuse")
         state = json.loads(args.journal.read_text())
-        if state.get("reuse") != expected_reuse:
+        if (
+            state.get("reuse") != expected_reuse
+            or state.get("projection_sha256") != args.projection_sha256
+        ):
             raise RuntimeError("recovery must preserve the original corpus guard")
         if any(
             state.get(k) != v

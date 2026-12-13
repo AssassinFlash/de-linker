@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
+from linker_genie.sheet_series import SHEETS, series_proof
 from linker_genie.source_models import model_pattern
 from linker_genie.table_projection import (
     cells_digest,
@@ -71,6 +72,8 @@ def series_matches(cell: str, family: Sequence[str]) -> bool:
         return False
     name, lower, upper = family
     if not lower and not upper:
+        if name == "ht 1100v":
+            return re.search(r"\bHT 1100V\b", cell, re.I) is not None
         return bool(
             re.search(rf"\b{re.escape(name)}[-\s]+(?:series|serie)\b", cell, re.I)
         )
@@ -160,7 +163,11 @@ def _series_token(cell: str, family: Sequence[str]) -> str | None:
             == (lower, upper)
         ]
     else:
-        pattern = rf"\b{re.escape(name)}[-\s]+(?:series|serie)\b"
+        pattern = (
+            r"\bHT 1100V\b"
+            if name == "ht 1100v"
+            else rf"\b{re.escape(name)}[-\s]+(?:series|serie)\b"
+        )
         matches = [m.group(0) for m in re.finditer(pattern, cell, re.I)]
     return matches[0] if len(matches) == 1 else None
 
@@ -729,7 +736,10 @@ def valid_warranty_scope(
         for c in conditions
     ):
         return False
-    family = family_signature(str(sheet.get("cover_quote", "")))
+    if sheet["blob_sha256"] in SHEETS or "cover_fragment" in sheet:
+        family = series_proof(sheet, str(value["model"]))
+    else:
+        family = family_signature(str(sheet.get("cover_quote", "")))
     cover_pdf = sheet.get("cover_pdf")
     if "-pdf-cover-" in str(sheet.get("cover_chunk_id", "")) and cover_pdf is None:
         return False

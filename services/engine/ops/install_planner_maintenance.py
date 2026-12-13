@@ -134,6 +134,8 @@ def verify_interpreter(python: Path, runner: Path) -> None:
 
 def rendered(policy: Policy, python: Path, runner: Path) -> bytes:
     policy.validate()
+    if policy.collect_seconds is not None:
+        raise ValueError("offline collection is manual only")
     Archives(policy)  # Existing source/owner binding; rendering changes no data.
     if not python.is_absolute() or not python.is_file() or not runner.is_file():
         raise ValueError("existing absolute interpreter and runner required")
@@ -239,6 +241,49 @@ def confirm_installed(domain: str, target: Path, arguments: list[str]) -> None:
         raise RuntimeError("installed_schedule_arguments_not_loaded")
 
 
+def preserved_definition(target: Path) -> bytes | None:
+    """Keep rollback bytes and the old duplicate outside launchd's search path."""
+
+    def owned(path: Path) -> bytes | None:
+        if path.is_symlink():
+            raise RuntimeError("unowned_schedule")
+        if not path.exists():
+            return None
+        if not path.is_file() or path.stat().st_uid != os.getuid():
+            raise RuntimeError("unowned_schedule")
+        data = path.read_bytes()
+        value = plistlib.loads(data)
+        if not isinstance(value, dict) or value.get("Label") != LABEL:
+            raise RuntimeError("unowned_schedule")
+        return data
+
+    prior = owned(target)
+    legacy = target.with_suffix(".previous.plist")
+    duplicate = owned(legacy)
+    if prior is None and duplicate is None:
+        return None
+    backups = Path.home() / "de-linker-ops/launchagent-backups"
+    if backups.resolve() != backups:
+        raise RuntimeError("unowned_schedule_backup")
+    backups.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if backups.stat().st_uid != os.getuid() or backups.stat().st_mode & 0o077:
+        raise RuntimeError("unowned_schedule_backup")
+    retained = backups / (LABEL + ".previous.plist")
+    if prior is not None:
+        owned(retained)
+    if duplicate is not None:
+        old = backups / (LABEL + ".legacy.plist")
+        if owned(old) not in (None, duplicate):
+            raise RuntimeError("legacy_schedule_backup_conflict")
+        _write(old, duplicate)
+        if owned(legacy) != duplicate:
+            raise RuntimeError("legacy_schedule_changed")
+        legacy.unlink()
+    if prior is not None:
+        _write(retained, prior)
+    return prior
+
+
 def install_definition(content: bytes) -> None:
     target = Path.home() / "Library/LaunchAgents" / (LABEL + ".plist")
     domain = f"gui/{os.getuid()}"
@@ -255,9 +300,7 @@ def install_definition(content: bytes) -> None:
     if not missing_definition(current):
         raise RuntimeError("scheduler_lookup_unconfirmed")
     arguments = plistlib.loads(content)["ProgramArguments"]
-    prior = target.read_bytes() if target.exists() else None
-    if prior is not None:
-        _write(target.with_suffix(".previous.plist"), prior)
+    prior = preserved_definition(target)
     try:
         _write(target, content)
         subprocess.run(

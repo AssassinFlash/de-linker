@@ -106,6 +106,8 @@ class ScopeProof(TypedDict):
     source_chunk_ids: list[str]
     document_ids: list[str]
     associations: list[dict[str, Any]]
+    matrix_reference: NotRequired[dict[str, Any]]
+    listing: NotRequired[dict[str, Any]]
     table_columns: NotRequired[TableColumns]
     native_table: NotRequired[NativeTable]
     referenced_products: NotRequired[list[dict[str, Any]]]

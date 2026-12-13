@@ -19,6 +19,7 @@ import sqlite3
 import subprocess
 import sys
 import syslog
+import tempfile
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -34,7 +35,7 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from index import build, inventory, parse  # noqa: E402
-from index.native_reuse import NativeCorpus  # noqa: E402
+from index.native_reuse import NativeCorpus, reviewed_originals  # noqa: E402
 from index.paths import INDEX_DIR, INVENTORY_PATH, PARSED_DIR, PDF_DIR  # noqa: E402
 from index.preparation import recipe_revision  # noqa: E402
 from index.publication import inventory as fetch_inventory  # noqa: E402
@@ -882,11 +883,33 @@ def main(
                     raise RuntimeError(
                         "inventory and publication queue belong to different sites"
                     )
+                originals: build.Originals = {}
                 if native is None:
                     stage("inventory")
                     fetch_inventory(source, INVENTORY_PATH, PDF_DIR, manifest)
                     stage("parse")
-                    parse.run(INVENTORY_PATH, PDF_DIR, PARSED_DIR, parse.WORKERS)
+                    archive = INDEX_DIR / "reviewed-originals"
+                    if archive.exists():
+                        originals = reviewed_originals(
+                            archive, PDF_DIR, inventory.load(INVENTORY_PATH)
+                        )
+                    if originals:
+                        # Filter only the parser input. The compiler and permission
+                        # checks below always consume the full current inventory.
+                        todo = [
+                            row
+                            for row in json.loads(INVENTORY_PATH.read_text())[
+                                "documents"
+                            ]
+                            if row["sha256"] not in originals
+                        ]
+                        if todo:
+                            with tempfile.TemporaryDirectory(dir=INDEX_DIR) as work:
+                                subset = Path(work) / "parse.json"
+                                subset.write_text(json.dumps({"documents": todo}))
+                                parse.run(subset, PDF_DIR, PARSED_DIR, parse.WORKERS)
+                    else:
+                        parse.run(INVENTORY_PATH, PDF_DIR, PARSED_DIR, parse.WORKERS)
                 else:
                     stage("native_corpus")
                     native.authorize(source.base, manifest, worker.activation())
@@ -911,6 +934,7 @@ def main(
                     embedder,
                     tokenizer,
                     detect_language,
+                    originals=originals,
                     native_input=(native, source.base, manifest)
                     if native is not None
                     else None,

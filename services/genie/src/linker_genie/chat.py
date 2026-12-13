@@ -25,9 +25,15 @@ from pydantic_ai.ui.vercel_ai import VercelAIAdapter
 from pydantic_ai.ui.vercel_ai import response_types as ui
 from pydantic_ai.usage import UsageLimits
 
-from linker_genie import attachments, contact, inquiry, jev, knowledge
+from linker_genie import attachments, contact, inquiry, jev, knowledge, timing
 from linker_genie.abilities import AbilityClient
 from linker_genie.agent import build_model, model_name
+from linker_genie.chat_documents import (
+    LIBRARY_PROMPTS,
+    request_for,
+    requested_sku,
+    title,
+)
 from linker_genie.chat_tools import BRANDS, FOLLOW_UPS, ORIGIN, Desk, Json, public_url
 from linker_genie.language import answer_language
 from linker_genie.log import TurnLog
@@ -227,6 +233,56 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
         return [(desk.match_bom_or_nameplate, {})]
     if question in BRANDS or desk.brand_products is not None:
         return [(desk.search_ci_products, {"query": question})]
+    library = (
+        len(desk.history) >= 2
+        and desk.history[-2].get("role") == "user"
+        and any(
+            part.get("type") == "text"
+            and part["text"].strip().casefold() in LIBRARY_PROMPTS
+            for part in desk.history[-2].get("parts", [])
+        )
+    )
+    resolved_sku = None
+    if sku := requested_sku(desk.question, library):
+        rows = desk.read("search-products", text=sku, limit=3).get("qualified", [])
+        matches = {
+            pid
+            for item in rows
+            if str(item.get("sku", "")).upper() == sku
+            and (pid := desk.permission.canonical(item.get("product_id")))
+        }
+        if len(matches) == 1:
+            resolved_sku = (sku, matches.pop())
+    recent: set[int] = set()
+    if desk.history and desk.history[-1].get("role") == "assistant":
+        for part in desk.history[-1].get("parts", []):
+            if part.get("type") == "tool-check_compatibility_and_docs":
+                recent.update((part.get("input") or {}).get("product_ids") or [])
+            if part.get("type") in (
+                "tool-search_ci_products",
+                "tool-match_bom_or_nameplate",
+                "tool-compare_ci_products",
+            ):
+                output = part.get("output") or {}
+                recent.update(
+                    item["product_id"]
+                    for item in output.get("items") or output.get("models") or []
+                )
+    previous = next(iter(recent)) if len(recent) == 1 else None
+    if files := request_for(
+        desk.question,
+        desk.permission,
+        from_library=library,
+        previous_pid=previous,
+        resolved_sku=resolved_sku,
+    ):
+        desk.file_request = files
+        return [
+            (
+                desk.check_compatibility_and_docs,
+                {"query": files.query(desk.lang), "product_ids": [files.pid]},
+            )
+        ]
     for pid, product in desk.permission.products.items():
         if question and question in (
             str(product.get("model", "")).casefold(),
@@ -302,6 +358,20 @@ def introduction(desk: Desk, output: Json) -> str:
             f"Start with {link}. Which backup option do you need?",
             f"Sehen Sie sich zuerst {link} an. Welche Ersatzstromlösung benötigen Sie?",
         )
+    if desk.file_request and "citations" in output:
+        files = desk.file_request
+        if not output["citations"]:
+            return ""
+        names = [title(c["doc_type"], desk.lang) for c in output["citations"]]
+        if len(names) == 1:
+            return desk.wording(
+                f"Here is the {names[0]} for {files.model}.",
+                f"Hier finden Sie das {names[0]} für {files.model}.",
+            )
+        return desk.wording(
+            f"Here are the datasheet and manual for {files.model}.",
+            f"Hier finden Sie das Datenblatt und das Handbuch für {files.model}.",
+        )
     if "citations" in output and desk.backup_followup() == "why":
         return desk.wording(
             "A switching function alone cannot establish the pole count or confirm an inverter and battery pairing. Our engineers need the exact configuration. Which loads must stay on, and for how long?",
@@ -334,13 +404,28 @@ async def direct(
     yield ui.StartStepChunk()
     for index, (method, args) in enumerate(actions):
         key = str(index)
+        # These general limits do not depend on the upcoming product checks.
+        # Release no product claim or file until its current result is authorized.
+        early = ""
+        if (
+            index == 0
+            and len(args.get("product_ids", [])) >= 2
+            and (topic := desk.backup_followup())
+        ):
+            early = introduction(
+                desk, {"citations": []} if topic == "why" else {"models": []}
+            )
+            yield ui.TextStartChunk(id=key)
+            yield ui.TextDeltaChunk(id=key, delta=early)
+            yield ui.TextEndChunk(id=key)
         result = await asyncio.to_thread(method, **args)
         if desk.brand_products is None and method not in (
             desk.open_b2b_handoff_or_draft_inquiry,
             desk.check_compatibility_and_docs,
         ):
-            await asyncio.to_thread(desk.authority.validate, desk.permission)
-        if index == 0 and (text := introduction(desk, result)):
+            with desk.clock.phase("authorize"):
+                await asyncio.to_thread(desk.authority.validate, desk.permission)
+        if index == 0 and not early and (text := introduction(desk, result)):
             yield ui.TextStartChunk(id=key)
             yield ui.TextDeltaChunk(id=key, delta=text)
             yield ui.TextEndChunk(id=key)
@@ -425,12 +510,27 @@ class Transcript:
     def record(
         self, ledger: TurnLog, claims: Capability, desk: Desk, generated: bool
     ) -> int:
-        blocks = [
-            {"type": "text", "text": p["text"], "refs": []}
-            for p in self.parts
-            if p["type"] == "text"
-        ]
+        from linker_genie.quality import documents
+
+        blocks: list[Json] = []
         for part in self.parts:
+            if part["type"] == "text":
+                blocks.append({"type": "text", "text": part["text"], "refs": []})
+            if part["type"] == "tool-check_compatibility_and_docs":
+                docs = part["output"]
+                cards = [
+                    documents.document_card(row, desk, part["input"])
+                    for row in docs["citations"]
+                ]
+                if docs["summary"]:
+                    blocks.append(
+                        {
+                            "type": "text",
+                            "text": docs["summary"],
+                            "refs": [card["ref"] for card in cards],
+                        }
+                    )
+                blocks.extend(cards)
             if part["type"] in (
                 "tool-search_ci_products",
                 "tool-match_bom_or_nameplate",
@@ -441,6 +541,11 @@ class Transcript:
                         {
                             "type": "cards",
                             "product_ids": [row["product_id"] for row in items],
+                            "datasheets": [
+                                documents.datasheet(row, desk.calls, desk.permission)
+                                for row in items
+                                if row.get("datasheet_url")
+                            ],
                             "prices": [
                                 {
                                     "product_id": row["product_id"],
@@ -460,7 +565,9 @@ class Transcript:
                         ],
                     }
                 )
+        documents.bind_references(blocks, desk.calls, _LINKS)
         return ledger.record(
+            timing=desk.clock.as_log(complete=False),
             conversation_id=str(claims.conv_id),
             locale=desk.lang,
             grounded=bool(desk.calls),
@@ -504,7 +611,8 @@ async def checked_stream(
     emitted = False
     async for event in source:
         if isinstance(event, ui.ToolOutputAvailableChunk):
-            await asyncio.to_thread(desk.authority.validate, desk.permission)
+            with desk.clock.phase("authorize"):
+                await asyncio.to_thread(desk.authority.validate, desk.permission)
         if isinstance(event, ui.TextStartChunk):
             pending = ""
             emitted = False
@@ -563,6 +671,7 @@ async def chat(
     vocabulary: StoreVocabulary,
     vision: Callable[[], Vision | None],
 ) -> StreamingResponse:
+    clock = timing.Timing()
     claims = authenticate(request)
     token = request.headers["x-linker-chat-cap"]
     probe = claims.scope == "genie:probe"
@@ -574,6 +683,15 @@ async def chat(
         or claims.exp - claims.iat > 60
     ):
         raise HTTPException(403, "invalid_probe")
+    # Count abandoned streams separately until a durable (possibly partial) turn exists.
+    start_token = None
+    if not probe:
+        try:
+            start_token = await asyncio.to_thread(
+                ledger().start, str(claims.conv_id), claims.locale
+            )
+        except Exception as error:
+            log.warning("genie.start_unavailable cause=%s", type(error).__name__)
     try:
         if probe and not context:
             permission = await asyncio.to_thread(authority.snapshot)
@@ -591,6 +709,7 @@ async def chat(
         history = without_prices(context.get("messages", [])[-38:])
     except (ValidationError, KeyError, TypeError, PublicationUnavailable):
         raise HTTPException(503, "context_unavailable") from None
+    clock.mark("context")
     lang = answer_language(question, claims.locale)
     message_id = (
         "genie-"
@@ -610,6 +729,7 @@ async def chat(
         context.get("draft", []),
         getattr(request.app.state, "chat_search", knowledge.SEARCH),
         context.get("planning_context"),
+        clock=clock,
         user_context=context.get("user_context") if claims.uid else None,
         sees_prices=claims.sees_prices,
         brand_products=context.get("brand_products")
@@ -634,20 +754,33 @@ async def chat(
     transcript = Transcript(message_id)
 
     async def stream() -> AsyncIterator[ui.BaseChunk]:
+        clock.mark_first_event()
         yield ui.StartChunk(message_id=message_id)
         owned_model = None
         try:
             if uploads:
-                desk.fresh = await asyncio.to_thread(
-                    attachments.read, uploads, prior, vision(), model=model_name()
-                )
+                with clock.phase(timing.ATTACHMENTS):
+                    desk.fresh = await asyncio.to_thread(
+                        attachments.read, uploads, prior, vision(), model=model_name()
+                    )
             status = bool(_STATUS.search(question)) and not uploads
             delivery = not uploads and asks_delivery(question)
-            actions = [] if status or delivery else shortcuts(desk)
+            library_prompt = (
+                not uploads and question.strip().casefold() in LIBRARY_PROMPTS
+            )
+            actions = (
+                []
+                if status or delivery or library_prompt
+                else await asyncio.to_thread(shortcuts, desk)
+            )
             reader = getattr(request.app.state, "chat_jev", None)
-            if not (actions or status or delivery) and reader is not None:
+            if (
+                not (actions or status or delivery or library_prompt)
+                and reader is not None
+            ):
                 try:
-                    await asyncio.to_thread(desk.classify, reader)
+                    with clock.phase(timing.JEV):
+                        await asyncio.to_thread(desk.classify, reader)
                 except jev.JevError:
                     log.warning("genie.chat_intent_unavailable")
             intent = (
@@ -655,7 +788,7 @@ async def chat(
                 if desk.intent and desk.intent.confidence >= 0.8
                 else None
             )
-            if not (actions or status or delivery) and intent not in {
+            if not (actions or status or delivery or library_prompt) and intent not in {
                 "company_logistics_service",
                 "small_talk",
                 "inquiry_status",
@@ -668,7 +801,14 @@ async def chat(
             if intent == "sizing":
                 actions = [(desk.build_configurator_prefill, {})]
             generated = False
-            if status or intent == "inquiry_status":
+            if library_prompt:
+                source = text_reply(
+                    desk.wording(
+                        "Which model do you need? Enter the model number or SKU. You can also specify the manual or datasheet.",
+                        "Für welches Modell benötigen Sie die Unterlagen? Geben Sie bitte die Modellnummer oder Artikelnummer an. Sie können auch gezielt nach dem Handbuch oder Datenblatt fragen.",
+                    )
+                )
+            elif status or intent == "inquiry_status":
                 source = text_reply(await asyncio.to_thread(desk.inquiry_status))
             elif delivery or intent == "company_logistics_service":
                 source = text_reply(
@@ -694,37 +834,60 @@ async def chat(
                     },
                 )
                 source = checked_stream(source, desk, transcript)
-            async for event in source:
-                if (ready := transcript.event(event, desk)) is not None:
-                    yield ready
+            with clock.phase("model_stream" if generated else "direct_stream"):
+                async for event in source:
+                    if (ready := transcript.event(event, desk)) is not None:
+                        if isinstance(ready, ui.TextDeltaChunk) and ready.delta.strip():
+                            clock.mark("first_text")
+                        if isinstance(ready, ui.ToolOutputAvailableChunk):
+                            clock.mark("first_card")
+                        yield ready
             if (
                 not any(p.get("text") or p.get("output") for p in transcript.parts)
                 or transcript.tools
             ):
                 raise RuntimeError("incomplete_chat")
             if not probe:
-                turn_id = await asyncio.to_thread(
-                    transcript.record, ledger(), claims, desk, generated
-                )
-                outcome = await asyncio.to_thread(
-                    callback,
-                    callbacks,
-                    token,
-                    "commit",
-                    {
-                        "user": user,
-                        "assistant": {
-                            "role": "assistant",
-                            "id": message_id,
-                            "parts": transcript.parts,
+                store = ledger()
+                with clock.phase(timing.LOG):
+                    turn_id = await asyncio.to_thread(
+                        transcript.record, store, claims, desk, generated
+                    )
+                    if start_token is not None:
+                        try:
+                            await asyncio.to_thread(store.finish, start_token)
+                        except Exception as error:
+                            log.warning(
+                                "genie.finish_unavailable cause=%s",
+                                type(error).__name__,
+                            )
+                with clock.phase("commit"):
+                    outcome = await asyncio.to_thread(
+                        callback,
+                        callbacks,
+                        token,
+                        "commit",
+                        {
+                            "user": user,
+                            "assistant": {
+                                "role": "assistant",
+                                "id": message_id,
+                                "parts": transcript.parts,
+                            },
+                            "turn_id": turn_id,
+                            "readings": [r.model_dump() for r in desk.fresh],
+                            "source_revision": permission.source_revision,
                         },
-                        "turn_id": turn_id,
-                        "readings": [r.model_dump() for r in desk.fresh],
-                        "source_revision": permission.source_revision,
-                    },
-                )
+                    )
                 if outcome.get("ok") is not True:
                     raise RuntimeError("conversation_commit_failed")
+                try:
+                    await asyncio.to_thread(store.set_timing, turn_id, clock.as_log())
+                except Exception as error:
+                    # A failed diagnostic must not ask a buyer to submit a committed turn twice.
+                    log.warning(
+                        "genie.timing_unavailable cause=%s", type(error).__name__
+                    )
             yield ui.FinishChunk(
                 finish_reason="stop",
                 message_metadata=None if probe else {"turn_id": turn_id},

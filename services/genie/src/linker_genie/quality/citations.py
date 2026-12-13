@@ -26,7 +26,16 @@ from typing import Any
 
 from linker_genie.facts import TurnFacts, collect, merge
 from linker_genie.ground import bare_numbers, catalogue_name_phrases
+from linker_genie.quality import documents
 from linker_genie.quality.turns import LoggedTurn
+
+_URL = re.compile(r"\bhttps?://[^\s)]+", re.I)
+
+
+def _claims(text: str, cited: set[str], links: dict[str, str]) -> str:
+    """Ignore the targets of known links and only their backed page labels."""
+    text = _URL.sub(lambda m: "" if m[0].rstrip(".,") in links else m[0], text)
+    return documents.PAGE_LABEL.sub(lambda m: "" if m[1] in cited else m[0], text)
 
 
 def verify(turn: LoggedTurn) -> list[str]:
@@ -53,9 +62,28 @@ def verify(turn: LoggedTurn) -> list[str]:
     phrases = catalogue_name_phrases(turn.tool_calls)
     prices = _visible_prices(facts)
     failures: list[str] = []
-    for block in turn.output.get("blocks") or []:
-        if not isinstance(block, dict):
-            continue
+    blocks = [b for b in turn.output.get("blocks") or [] if isinstance(b, dict)]
+    pages: dict[str, int] = {}
+    links = documents.product_links(turn.tool_calls)
+    # Record the shipped targets first. The text can precede its tool cards.
+    for block in blocks:
+        if block.get("type") == "document" and ("source" in block or "page" in block):
+            if documents.verified(block, turn.tool_calls):
+                pages[block["ref"]] = block["page"]
+                links[block["url"]] = block["ref"]
+            else:
+                failures.append("shows a document outside this turn's verified sources")
+        if block.get("type") == "cards":
+            for sheet in block.get("datasheets", []):
+                if sheet["product_id"] in block["product_ids"] and documents.verified(
+                    sheet, turn.tool_calls
+                ):
+                    links.setdefault(sheet["url"], str(sheet["product_id"]))
+                else:
+                    failures.append(
+                        "shows a datasheet outside this product's verified sources"
+                    )
+    for block in blocks:
         kind = block.get("type")
         if kind == "text":
             for ref in block.get("refs") or []:
@@ -70,7 +98,19 @@ def verify(turn: LoggedTurn) -> list[str]:
             failures.extend(_card_prices(block, facts, turn.approved))
         if kind in ("text", "handoff"):
             text = str(block.get("text" if kind == "text" else "summary", ""))
-            for number in bare_numbers(text, phrases):
+            refs = {str(ref) for ref in block.get("refs") or []}
+            if pages or any("datasheets" in b for b in blocks):
+                for target in _URL.findall(text):
+                    url = target.rstrip(".,")
+                    if (
+                        url.partition("#")[0].lower().endswith(".pdf")
+                        and links.get(url) not in refs
+                    ):
+                        failures.append(
+                            "links a PDF outside this answer's cited documents"
+                        )
+            cited = {str(pages[r]) for r in refs if r in pages}
+            for number in bare_numbers(_claims(text, cited, links), phrases):
                 if not _occurs(number, sources):
                     failures.append(f"states {number}, which no tool result contains")
                 else:

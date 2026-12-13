@@ -1,0 +1,594 @@
+{
+  "id": "5e40da8282b1-p1-f07aba0a",
+  "doc_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+  "page": 1,
+  "kind": "table",
+  "section": "",
+  "source_table": "docling:p1:#/tables/0",
+  "source_rows": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "source_cells": [
+    {
+      "row_start": 0,
+      "row_end": 1,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "GW61.4-BA T-AC-G10",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        141.959,
+        454.5321,
+        195.824,
+        483.4064180943215
+      ],
+      "bbox_origin": "TOPLEFT",
+      "model_spans": [
+        {
+          "text": "GW61.4-BA",
+          "bbox": [
+            142.3247528076172,
+            454.2708740234375,
+            195.70904541015625,
+            461.5963134765625
+          ],
+          "char_start": 861,
+          "char_end": 870,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        },
+        {
+          "text": "T-AC-G10",
+          "bbox": [
+            146.23350524902344,
+            474.1898498535156,
+            191.5657958984375,
+            481.5152893066406
+          ],
+          "char_start": 872,
+          "char_end": 880,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        }
+      ]
+    },
+    {
+      "row_start": 0,
+      "row_end": 1,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "GW71.6-BA T-AC-G10",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        211.44,
+        454.5321,
+        265.304,
+        483.4064180943215
+      ],
+      "bbox_origin": "TOPLEFT",
+      "model_spans": [
+        {
+          "text": "GW71.6-BA",
+          "bbox": [
+            211.80575561523438,
+            454.2708740234375,
+            265.1890563964844,
+            461.5963134765625
+          ],
+          "char_start": 882,
+          "char_end": 891,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        },
+        {
+          "text": "T-AC-G10",
+          "bbox": [
+            215.7135009765625,
+            474.1898498535156,
+            261.0457763671875,
+            481.5152893066406
+          ],
+          "char_start": 893,
+          "char_end": 901,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        }
+      ]
+    },
+    {
+      "row_start": 0,
+      "row_end": 1,
+      "col_start": 3,
+      "col_end": 4,
+      "text": "GW81.9-BAT- AC-G10",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        278.4,
+        454.5321,
+        342.11774999999994,
+        483.4064180943215
+      ],
+      "bbox_origin": "TOPLEFT",
+      "model_spans": [
+        {
+          "text": "GW81.9-BAT-",
+          "bbox": [
+            278.7657470703125,
+            454.2708740234375,
+            341.69976806640625,
+            461.5963134765625
+          ],
+          "char_start": 903,
+          "char_end": 914,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        }
+      ]
+    },
+    {
+      "row_start": 0,
+      "row_end": 1,
+      "col_start": 4,
+      "col_end": 5,
+      "text": "GW92.1-BA T-AC-G10",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        355.68,
+        454.5321,
+        409.424,
+        483.4064180943215
+      ],
+      "bbox_origin": "TOPLEFT",
+      "model_spans": [
+        {
+          "text": "GW92.1-BA",
+          "bbox": [
+            356.0457458496094,
+            454.2708740234375,
+            409.3090515136719,
+            461.5963134765625
+          ],
+          "char_start": 923,
+          "char_end": 932,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        },
+        {
+          "text": "T-AC-G10",
+          "bbox": [
+            359.9535217285156,
+            474.1898498535156,
+            405.2857971191406,
+            481.5152893066406
+          ],
+          "char_start": 934,
+          "char_end": 942,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        }
+      ]
+    },
+    {
+      "row_start": 0,
+      "row_end": 1,
+      "col_start": 5,
+      "col_end": 6,
+      "text": "GW102.4-B AT-AC-G10",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        423.84,
+        454.5321,
+        477.4213999999999,
+        483.4064180943215
+      ],
+      "bbox_origin": "TOPLEFT",
+      "model_spans": [
+        {
+          "text": "GW102.4-B",
+          "bbox": [
+            425.2847595214844,
+            454.2708740234375,
+            475.8316955566406,
+            461.5963134765625
+          ],
+          "char_start": 944,
+          "char_end": 953,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        },
+        {
+          "text": "AT-AC-G10",
+          "bbox": [
+            423.923583984375,
+            474.1898498535156,
+            477.0451965332031,
+            481.5152893066406
+          ],
+          "char_start": 955,
+          "char_end": 964,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        }
+      ]
+    },
+    {
+      "row_start": 0,
+      "row_end": 1,
+      "col_start": 6,
+      "col_end": 7,
+      "text": "GW112.6-B AT-AC-G10",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        491.04,
+        454.5321,
+        544.6214,
+        483.4064180943215
+      ],
+      "bbox_origin": "TOPLEFT",
+      "model_spans": [
+        {
+          "text": "GW112.6-B",
+          "bbox": [
+            492.4857482910156,
+            454.2708740234375,
+            543.0326538085938,
+            461.5963134765625
+          ],
+          "char_start": 966,
+          "char_end": 975,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        },
+        {
+          "text": "AT-AC-G10",
+          "bbox": [
+            491.12359619140625,
+            474.1898498535156,
+            544.2452392578125,
+            481.5152893066406
+          ],
+          "char_start": 977,
+          "char_end": 986,
+          "page": 1,
+          "source_sha256": "5e40da8282b1a4513d2ae40849317ea154584a182e48c3860e0dfb895b159d8d",
+          "page_size": [
+            595.2999877929688,
+            841.9000244140625
+          ]
+        }
+      ]
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "Nominal voltage",
+      "column_header": false,
+      "row_header": true,
+      "row_section": false,
+      "bbox": [
+        49.08,
+        494.9721,
+        119.22725000000001,
+        503.92741809432147
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "307.2",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        157.2,
+        494.9721,
+        180.78364999999997,
+        503.92741809432147
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "358.4",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        226.559,
+        494.9721,
+        250.26294999999996,
+        503.92741809432147
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 3,
+      "col_end": 4,
+      "text": "409.6",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        298.44,
+        494.9721,
+        322.14395,
+        503.92741809432147
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 4,
+      "col_end": 5,
+      "text": "460.8",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        370.8,
+        494.9721,
+        394.50395000000003,
+        503.92741809432147
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 5,
+      "col_end": 6,
+      "text": "512.0V",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        435.12,
+        494.9721,
+        466.30325,
+        503.92741809432147
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 6,
+      "col_end": 7,
+      "text": "563.2V",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        502.319,
+        494.9721,
+        533.5022500000001,
+        503.92741809432147
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 2,
+      "row_end": 3,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "Rated capacity",
+      "column_header": false,
+      "row_header": true,
+      "row_section": false,
+      "bbox": [
+        49.08,
+        515.4911,
+        111.18289999999999,
+        524.4464180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 2,
+      "row_end": 3,
+      "col_start": 1,
+      "col_end": 7,
+      "text": "200Ah",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        294.72,
+        515.4911,
+        323.3435,
+        524.4464180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "Modules",
+      "column_header": false,
+      "row_header": true,
+      "row_section": false,
+      "bbox": [
+        49.08,
+        536.0120999999999,
+        85.7834,
+        544.9674180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "6",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        166.32,
+        536.0120999999999,
+        171.545,
+        544.9674180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "7",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        235.8,
+        536.0120999999999,
+        241.025,
+        544.9674180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 3,
+      "col_end": 4,
+      "text": "8",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        307.68,
+        536.0120999999999,
+        312.90500000000003,
+        544.9674180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 4,
+      "col_end": 5,
+      "text": "9",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        380.04,
+        536.0120999999999,
+        385.26500000000004,
+        544.9674180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 5,
+      "col_end": 6,
+      "text": "10",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        445.44,
+        536.0120999999999,
+        455.9447,
+        544.9674180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 6,
+      "col_end": 7,
+      "text": "11",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        512.64,
+        536.0120999999999,
+        523.1447000000001,
+        544.9674180943214
+      ],
+      "bbox_origin": "TOPLEFT"
+    }
+  ],
+  "source_headings": [],
+  "lang": "en",
+  "text": "|  | GW61.4-BA T-AC-G10 | GW71.6-BA T-AC-G10 | GW81.9-BAT- AC-G10 | GW92.1-BA T-AC-G10 | GW102.4-B AT-AC-G10 | GW112.6-B AT-AC-G10 |\n| Nominal voltage | 307.2 | 358.4 | 409.6 | 460.8 | 512.0V | 563.2V |\n| Rated capacity | 200Ah | 200Ah | 200Ah | 200Ah | 200Ah | 200Ah |\n| Modules | 6 | 7 | 8 | 9 | 10 | 11 |",
+  "tokens": 260,
+  "header": ""
+}

@@ -1,0 +1,20 @@
+{
+  "id": "6f33b8361fe2-p4-76b80b83",
+  "doc_sha256": "6f33b8361fe25fa2798c424fd30c2601036a56212b9e62a312e6aadb060b8b3d",
+  "page": 4,
+  "kind": "table",
+  "section": "Communication Module",
+  "source_table": "docling:p4:#/tables/2",
+  "source_rows": [
+    16,
+    17,
+    18,
+    19
+  ],
+  "source_cells": [],
+  "source_headings": [],
+  "lang": "en",
+  "text": "| MT G2 | Phase Out | 105 305*1 | √ √ √*1 √ √ |  |  |  |  | √*3 √ |  | √*4 √ | √*4 √ | √*2 | √*2 |  |  |  | *4ARM 15 or above； |\n| UT | Mass Production | 745 |  |  |  |  | √*1 | √ |  |  |  |  |  |  |  | √*1 | *1 Compatibility with4G 2.0 ARM 04 or above；DSP 05 or above *2 Compatibility withWIFI/LAN 2.0 ARM 05 or above |\n| HT（1100V） | Phase Out | 753 | √ |  |  |  |  | √ |  |  |  |  |  | √*2 |  |  | *1Compatibility with 4G CN version，ARM 04 or above； *2Compatibility with Ezlink ARM 16 or above Ezlink 04 or above |\n| HT（1500V） | Mass Production | 753 | √ |  |  |  | √3 | √ |  |  |  |  | √3 |  |  | √*3 | *1Compatibility with 4G CN version，ARM 04 or above; *2Compatibility with Ezlink，ARM 16 or above *3Compatibility with 4G 2.0, ARM 18 or above； DSP 18 or above Ezlink 04 or above |",
+  "tokens": 476,
+  "header": ""
+}

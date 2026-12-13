@@ -13,6 +13,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any, NotRequired, TypedDict
 
+from linker_genie.manual_tables import regional_label, reviewed_rows
 from linker_genie.model_aliases import woo_model
 from linker_genie.source_models import (
     family_labels,
@@ -1894,6 +1895,129 @@ def _unresolved_table_marker(line: str, label: str, notes: set[str]) -> bool:
     return re.search(r"[*†‡]", line) is not None
 
 
+# In these property/value tables Docling merged some consecutive rows or
+# mistook a data row for a heading. Use only cells checked against the original
+# PDF, including the shared value column under the two ESA edition headings.
+# This is a *restriction*, not a product grant. The Woo binding, physical
+# cell proof, exact authored model declaration and footnotes are still required.
+# Keys are the PDF digest, physical table and ordered cell digest.
+_REVIEWED_PAIRS: dict[tuple[str, str, str], frozenset[int]] = {
+    # ESA DE
+    (
+        "7e445df020171aa8e3e69786a895c6e4e564a3939b2c0dd7a4ac5ef31e3e7e3b",
+        "docling:p2:#/tables/0",
+        "584f2c9a54d57bec1eb9a18864dd3de8474f657660d692c7f771c384e77d2bdb",
+    ): frozenset([2, 13, 14, 17, 23, 28, 30, 31, 38, 54, 56, 58, 59, 60, 61]),
+    # ESA EN
+    (
+        "c95aef48b1ea4fbd0ae8729c104774ce2b5ee7137809fc8fe20642be2780bbfe",
+        "docling:p2:#/tables/0",
+        "43e68b8fb04c1e581fc7cead813275f83b7c49581fe2637b95ff471b66a5dd46",
+    ): frozenset(
+        [
+            2,
+            4,
+            5,
+            6,
+            7,
+            8,
+            11,
+            13,
+            14,
+            15,
+            18,
+            19,
+            21,
+            30,
+            31,
+            34,
+            35,
+            36,
+            37,
+            40,
+            41,
+            48,
+            50,
+            51,
+            52,
+            56,
+            59,
+            60,
+            63,
+            66,
+        ]
+    ),
+    (
+        "c95aef48b1ea4fbd0ae8729c104774ce2b5ee7137809fc8fe20642be2780bbfe",
+        "docling:p2:#/tables/0",
+        "69ca9e878d0d8434dba0f19bc0aff094cf796a0df2612a081a43b27198ead883",
+    ): frozenset(
+        [
+            2,
+            4,
+            5,
+            6,
+            7,
+            8,
+            11,
+            13,
+            14,
+            15,
+            18,
+            19,
+            21,
+            30,
+            31,
+            34,
+            35,
+            36,
+            37,
+            40,
+            41,
+            48,
+            50,
+            51,
+            52,
+            56,
+            59,
+            60,
+            63,
+            66,
+        ]
+    ),
+    # SEC3000C EN
+    (
+        "143fb6026284ffdb499ceb2efc5f46023a3bc84de4c215460fbe0d466b19ba54",
+        "docling:p1:#/tables/0",
+        "88949522d65239427ae4d6a60f7999077a2512ad2280b84ad3f7258b34914efa",
+    ): frozenset([1, 2, 5, 8, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24]),
+}
+
+
+def reviewed_pairs(sha: str, table: str, digest: str) -> frozenset[int] | None:
+    if any(blob == sha and grid == table for blob, grid, _ in _REVIEWED_PAIRS):
+        return _REVIEWED_PAIRS.get((sha, table, digest), frozenset())
+    return None
+
+
+def _independent_projection(scope: Mapping[str, Any], sha: str, page: int) -> bool:
+    value = scope.get("single_model_projection")
+    if scope.get("basis") != "table_single_model" or not isinstance(value, dict):
+        return False
+    if value.get("source_page") != page or value.get("source_sha256") != sha:
+        return False
+    rows = value.get("source_rows")
+    accepted = reviewed_pairs(
+        sha, str(value.get("source_table")), str(value.get("source_cells_sha256"))
+    )
+    return bool(
+        accepted
+        and isinstance(rows, list)
+        and rows
+        and all(type(row) is int and row in accepted for row in rows)
+    )
+
+
 def unqualified_table_columns(
     chunks: Sequence[tuple[str, int, str, str, str]],
     scopes: Mapping[str, Mapping[str, Any]],
@@ -1917,7 +2041,11 @@ def unqualified_table_columns(
         if kind != "table":
             continue
         scope = scopes.get(cid, {})
-        if scope.get("basis") == "table_projection" or "table_projection" in scope:
+        if (
+            scope.get("basis") == "table_projection"
+            or "table_projection" in scope
+            or _independent_projection(scope, sha, page)
+        ):
             continue
         if not native_chunk_id_matches(sha, page, kind, text, cid):
             # Keep the fragment's original position as an unknown barrier.
@@ -2189,9 +2317,24 @@ def valid_projection(
                 return False
         if required:
             return False
+    review = value.get("reviewed_section", {})
+    if not isinstance(review, dict):
+        return False
+    approved = reviewed_rows(
+        sha,
+        value["source_page"],
+        value["source_table"],
+        value["source_cells_sha256"],
+        review,
+    )
+    if approved is not None and any(
+        row not in approved for row in value["source_rows"]
+    ):
+        return False
     rendered = render_projection(cells, column, value["source_rows"])
     return (
-        rendered == text
+        rendered is not None
+        and regional_label(sha, value["source_table"]) + rendered == text
         and safe_rows(
             cells,
             column,
@@ -2296,6 +2439,11 @@ def valid_single_model_projection(
         or not isinstance(value.get("model"), str)
         or value["model"].casefold() != str(products[pid].get("model", "")).casefold()
         or not scope.get("source_chunk_ids")
+    ):
+        return False
+    reviewed = reviewed_pairs(sha, value["source_table"], value["source_cells_sha256"])
+    if reviewed is not None and not _independent_projection(
+        scope, sha, value["source_page"]
     ):
         return False
     declaration = value.get("declaration")

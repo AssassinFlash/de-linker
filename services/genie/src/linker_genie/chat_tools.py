@@ -9,8 +9,9 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 from urllib.parse import unquote, urljoin, urlsplit
 
-from linker_genie import jev, knowledge, parts, planning, solution
+from linker_genie import jev, knowledge, parts, planning, solution, timing
 from linker_genie.abilities import Abilities
+from linker_genie.chat_documents import FileRequest, title
 from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import PublicationClient, Snapshot
 from linker_genie.schema import AttachmentReading, Locale, PageContext, TurnMessage
@@ -208,6 +209,8 @@ class Desk:
     intent: jev.Reading | None = None
     prices: dict[int, Json] = field(default_factory=dict)
     calls: list[Json] = field(default_factory=list)
+    file_request: FileRequest | None = None
+    clock: timing.Timing = field(default_factory=timing.Timing)
 
     def wording(self, en: str, de: str) -> str:
         return de if self.lang == "de" else en
@@ -226,7 +229,8 @@ class Desk:
         ability = "linker/" + name
         if name not in {"check-compatibility", "inquiry-status"}:
             arguments["lang"] = self.lang
-        payload = self.abilities.run(ability, arguments, self.user_context)
+        with self.clock.phase(timing.call_key(ability)):
+            payload = self.abilities.run(ability, arguments, self.user_context)
         self.calls.append(
             {"name": ability, "arguments": arguments, "ok": True, "result": payload}
         )
@@ -518,7 +522,13 @@ class Desk:
             )
         arguments: Json = {"query": query[:500], "lang": self.lang, "product_ids": ids}
         try:
-            payload = self.knowledge_search.search(arguments, snapshot=self.permission)
+            with self.clock.phase("knowledge"):
+                payload = self.knowledge_search.search(
+                    arguments,
+                    snapshot=self.permission,
+                    doc_types=self.file_request.kinds if self.file_request else None,
+                    clock=self.clock,
+                )
         except knowledge.KnowledgeUnavailable:
             # A generation mismatch must never grant access to stale passages.
             # Keep independently verified Woo results only if still current.
@@ -547,6 +557,19 @@ class Desk:
             }
         )
         hits = payload.get("hits", [])
+        if self.file_request:
+            hits = self.file_request.pages(hits, self.permission, self.lang)
+            missing = [
+                title(k, self.lang)
+                for k in self.file_request.kinds
+                if not any(h["doc_type"] == k for h in hits)
+            ]
+            if missing:
+                files = ", ".join(missing)
+                summary = self.wording(
+                    f"I couldn’t verify the requested file ({files}). Please ask our team for the correct edition.",
+                    f"Ich konnte die gewünschte Datei ({files}) nicht bestätigen. Bitte fragen Sie unser Team nach der passenden Ausgabe.",
+                )
         backup = self.backup_followup()
         if backup:
             page_one = self.switching_page(hits, ids)
@@ -588,7 +611,7 @@ class Desk:
             if len(citations) == 3:
                 break
         result: Json = {"summary": summary, "citations": citations}
-        if backup:
+        if backup or (self.file_request and not citations):
             result["follow_ups"] = [FOLLOW_UPS[self.lang][-1]]
         return result
 

@@ -237,6 +237,9 @@ def _row(
     )
 
 
+type Originals = dict[str, tuple[DocumentRow, Coverage, list[Chunk]]]
+
+
 @dataclass
 class Chunked:
     """Every document chunked, with what the manifest reports about the chunking."""
@@ -296,6 +299,7 @@ def chunk_all(
     parsed_dir: Path,
     tokenizer: Tokenizer,
     detect_lang: Callable[[str], str],
+    originals: Originals | None = None,
 ) -> Chunked:
     """Chunk every inventory document from its cached parse."""
     result = Chunked([], [], [], [], set(), 0.0)
@@ -308,6 +312,15 @@ def chunk_all(
         if product.model
     ]
     for document in inventory.load(inventory_path):
+        if originals and document.sha256 in originals:
+            row, covered, inputs = originals[document.sha256]
+            if row != _row(document, row.pages, "indexed"):
+                raise RuntimeError("document metadata changed during preparation")
+            result.documents.append(row)
+            result.coverage.append(covered)
+            result.chunks.extend(inputs)
+            result.parsers.add(parse.docling_version())
+            continue
         doc_dir = parsed_dir / document.sha256
         status = (
             parse.cached_status(doc_dir)
@@ -530,6 +543,7 @@ def build(
     publication_deadline: int | None = None,
     publication_lease: dict[str, Any] | None = None,
     native_input: tuple[NativeCorpus, str, dict[str, Any]] | None = None,
+    originals: Originals | None = None,
 ) -> Path:
     """Chunk, embed and store; report the newly created generation before writing it."""
     started = time.monotonic()
@@ -558,11 +572,12 @@ def build(
             "knowledge compilation requires current model identity; refresh inventory"
         )
     knowledge_progress("chunk", "start")
-    chunked = (
-        native_input[0].chunked
-        if native_input is not None
-        else chunk_all(inventory_path, pdf_dir, parsed_dir, tokenizer, detect_lang)
-    )
+    if native_input is not None:
+        chunked = native_input[0].chunked
+    else:
+        chunked = chunk_all(
+            inventory_path, pdf_dir, parsed_dir, tokenizer, detect_lang, originals
+        )
     after_chunking = time.monotonic()
     knowledge_progress(
         "chunk", "done", seconds=after_chunking - started, chunks=len(chunked.chunks)
@@ -612,7 +627,7 @@ def build(
     )
     vectors: list[bytes] | None = None
     knowledge_progress("embed", "start")
-    if native_input is not None:
+    if native_input is not None and native_input[0].projection_digest is None:
         vectors = native_input[0].reattach(chunks)
     elif embedder is not None:
         titles = {document.sha256: document.title_en for document in chunked.documents}
@@ -625,6 +640,8 @@ def build(
             )
         finally:
             cache.close()
+        if native_input is not None:
+            native_input[0].verify_projections(chunks, vectors)
     after_embedding = time.monotonic()
     knowledge_progress("embed", "done", seconds=after_embedding - after_compilation)
     knowledge_progress("store", "start")

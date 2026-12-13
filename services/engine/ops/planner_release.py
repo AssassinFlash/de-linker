@@ -791,7 +791,9 @@ class Release:
                 raise RuntimeError("running process imports a different release")
         return record
 
-    def recovery_covers(self, recovery: Path, candidates: list[str]) -> None:
+    def recovery_covers(
+        self, recovery: Path, candidates: list[str], *, timeout: float | None = None
+    ) -> None:
         """Reject unavailable recovery before closing admission; apply checks again."""
         command(
             [
@@ -819,7 +821,7 @@ class Release:
                     "candidates": candidates,
                 }
             ),
-            timeout=self.spec["start_seconds"],
+            timeout=self.spec["start_seconds"] if timeout is None else timeout,
         )
 
 
@@ -932,6 +934,7 @@ def maintain(
     snapshots: tuple[Path, ...] = (),
     when_idle: bool = False,
     work_deadline: float | None = None,
+    collect_seconds: int | None = None,
 ) -> dict[str, Any]:
     """Read-only default; apply owns a stopped pair and always restores it."""
     arguments = ["retention"]
@@ -941,6 +944,17 @@ def maintain(
         arguments.extend(("--snapshot", str(snapshot.absolute())))
     if not apply:
         return release.operator(*arguments)
+    if collect_seconds is not None and (collect_seconds <= 0 or work_deadline is None):
+        raise ValueError(
+            "a bounded collection requires a positive limit and work deadline"
+        )
+
+    def remaining(now: float) -> float:
+        assert work_deadline is not None
+        if not math.isfinite(work_deadline) or work_deadline <= now:
+            raise TimeoutError("maintenance_work_budget_expired")
+        return work_deadline - now
+
     with locked(release.root):
         selected = json.loads((release.root / "selection.json").read_text())
         if selected["current"] != str(release.spec_file):
@@ -950,12 +964,22 @@ def maintain(
             return {"schema_version": 1, "mode": "skipped", "reason": "busy"}
         # An apply request with nothing to remove must not restart a healthy pair.
         # This plan is advisory; the stopped collector still recomputes everything.
-        plan = release.operator("retention", *arguments[1:])
+        started = time.monotonic()
+        plan = (
+            release.operator(*arguments)
+            if work_deadline is None
+            else release.operator(*arguments, timeout=remaining(started))
+        )
         if plan["candidate_count"] == 0 and plan["temporary_count"] == 0:
             return {**plan, "mode": "noop"}
         if recovery is None:
             raise ValueError("apply requires an existing verified recovery archive")
-        release.recovery_covers(recovery, plan["candidate_sha256"])
+        if work_deadline is None:
+            release.recovery_covers(recovery, plan["candidate_sha256"])
+        else:
+            release.recovery_covers(
+                recovery, plan["candidate_sha256"], timeout=remaining(time.monotonic())
+            )
         release.preflight()
         identity = release.probe()
         if not release.ready(identity):
@@ -963,10 +987,26 @@ def maintain(
         control = release.operator("control", "status")
         if when_idle and (control["draining"] or control.get("pending", 0)):
             return {"schema_version": 1, "mode": "skipped", "reason": "busy"}
-        if work_deadline is not None and (
-            not math.isfinite(work_deadline) or work_deadline <= time.monotonic()
-        ):
-            raise TimeoutError("maintenance_work_budget_expired")
+        if work_deadline is not None:
+            now = time.monotonic()
+            budget = remaining(now)
+            if collect_seconds is not None:
+                # The stopped collector repeats both complete checks. Reject an
+                # undersized window while buyers can still use the service.
+                drain_stop = (
+                    release.policy["drain_timeout_seconds"]
+                    + release.spec["stop_seconds"]
+                    + 10
+                )
+                if (
+                    now - started >= collect_seconds
+                    or budget < drain_stop + collect_seconds
+                ):
+                    return {
+                        "schema_version": 1,
+                        "mode": "skipped",
+                        "reason": "insufficient_collection_window",
+                    }
         draining = control["draining"]
         failure: BaseException | None = None
         try:
@@ -996,11 +1036,11 @@ def maintain(
             if work_deadline is None:
                 result = release.operator(*arguments, "--apply", "--offline")
             else:
-                remaining = work_deadline - time.monotonic()
-                if remaining <= 0:
-                    raise TimeoutError("maintenance_work_budget_expired")
+                budget = remaining(time.monotonic())
+                if collect_seconds is not None:
+                    budget = min(budget, collect_seconds)
                 result = release.operator(
-                    *arguments, "--apply", "--offline", timeout=remaining
+                    *arguments, "--apply", "--offline", timeout=budget
                 )
             return result
         except BaseException as error:

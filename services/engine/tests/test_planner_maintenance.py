@@ -105,6 +105,7 @@ class RemoteFixture:
                 "status": "busy" if self.busy else "idle",
                 "recovery": None,
                 "recovery_seconds": 400,
+                "bounded_collection": True,
                 "plan": collect(source),
             }
         if action == "stage":
@@ -173,11 +174,36 @@ class RemoteFixture:
             raise ConnectionError("snapshot acknowledgement transport lost")
 
 
+@pytest.mark.parametrize("orphan", [False, True])
+def test_daily_backup_scans_and_restores_new_projects_without_live_collection(
+    workspace: Workspace, owner: Actor, tmp_path: Path, orphan: bool
+) -> None:
+    policy, original = setup_store(tmp_path, workspace)
+    project = workspace.create(owner, "new", {"load": 12}, key="new-project")
+    if orphan:
+        unused = workspace.blobs.put(b"unreferenced bytes")
+    remote = RemoteFixture(workspace)
+    now = dt.datetime(2026, 12, 13, 2, tzinfo=dt.UTC)
+    result = maintenance.run(policy, remote, now)
+    assert remote.events == ["plan", "snapshot"]
+    assert result["status"] == "complete" and result["mode"] == "backup"
+    assert result["candidate_count"] == int(orphan)
+    if orphan:
+        assert workspace.blobs.read(unused) == b"unreferenced bytes"
+    point = Path(result["archive"])
+    assert point != original
+    restored = archive.restore(point, tmp_path / "restored")
+    assert restored.get(owner, project.id).inputs == {"load": 12}
+    assert maintenance.run(policy, remote, now)["reason"] == "already_attempted_today"
+    assert remote.events == ["plan", "snapshot"]
+
+
 @pytest.mark.parametrize("mode", ["outside", "busy", "zero", "network"])
 def test_no_work_never_creates_a_backup_or_stops_services(
     workspace: Workspace, tmp_path: Path, mode: str
 ) -> None:
     policy, original = setup_store(tmp_path, workspace)
+    policy = replace(policy, collect_seconds=90)
     remote = RemoteFixture(workspace, busy=mode == "busy")
     now = dt.datetime(2026, 10, 31, 1 if mode == "outside" else 2, tzinfo=dt.UTC)
     if mode == "network":
@@ -201,6 +227,7 @@ def test_real_incremental_recovery_apply_and_zero_followup(
 ) -> None:
     project = workspace.create(owner, "retained", {"load": 1}, key="saved")
     policy, original = setup_store(tmp_path, workspace)
+    policy = replace(policy, collect_seconds=90)
     orphan = workspace.blobs.put(b"unreferenced failed publication")
     remote = RemoteFixture(workspace)
     result = maintenance.run(
@@ -234,6 +261,7 @@ def test_apply_failure_cleans_owned_recovery_and_keeps_verified_point(
     workspace: Workspace, tmp_path: Path
 ) -> None:
     policy, _ = setup_store(tmp_path, workspace)
+    policy = replace(policy, collect_seconds=90)
     workspace.blobs.put(b"orphan")
     remote = RemoteFixture(workspace)
     remote.fail = "apply"
@@ -252,6 +280,7 @@ def test_lost_snapshot_reply_reuses_published_recovery_instead_of_another_copy(
     workspace: Workspace, tmp_path: Path
 ) -> None:
     policy, _ = setup_store(tmp_path, workspace)
+    policy = replace(policy, collect_seconds=90)
     workspace.blobs.put(b"orphan")
     remote = RemoteFixture(workspace)
     remote.fail_snapshot_ack = True
@@ -277,6 +306,61 @@ def test_another_source_registry_is_rejected_before_any_remote_call(
     with pytest.raises(ValueError, match="registry_source_mismatch"):
         maintenance.run(policy, remote, dt.datetime(2026, 10, 31, 2, tzinfo=dt.UTC))
     assert remote.events == []
+
+
+def test_daily_backup_leaves_old_remote_staging_to_the_operator(
+    workspace: Workspace, owner: Actor, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, _ = setup_store(tmp_path, workspace)
+    workspace.create(owner, "new", {"load": 12}, key="new-project")
+    remote = RemoteFixture(workspace)
+    call = remote.call
+
+    def pending(action: str, **kwargs: Any) -> dict[str, Any]:
+        reply = call(action, **kwargs)
+        if action == "plan":
+            reply["recovery"] = {"incomplete_marker": True}
+        return reply
+
+    monkeypatch.setattr(remote, "call", pending)
+    result = maintenance.run(
+        policy, remote, dt.datetime(2026, 12, 13, 2, tzinfo=dt.UTC)
+    )
+    assert remote.events == ["plan", "snapshot"]
+    assert result["mode"] == "backup" and result["cleanup_pending"] is True
+
+
+def test_offline_collection_is_explicit_and_never_in_the_loaded_schedule(
+    workspace: Workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, _ = setup_store(tmp_path, workspace)
+    workspace.blobs.put(b"orphan")
+    remote = RemoteFixture(workspace)
+    now = dt.datetime(2026, 12, 13, 2, tzinfo=dt.UTC)
+    daily = maintenance.run(policy, remote, now)
+    assert daily["mode"] == "backup"
+    offline = replace(policy, collect_seconds=90)
+    with pytest.raises(ValueError, match="manual"):
+        installer.rendered(
+            offline, Path(sys.executable), OPS / "planner_maintenance.py"
+        )
+
+    before = remote.call
+
+    def legacy(action: str, **kwargs: Any) -> dict[str, Any]:
+        reply = before(action, **kwargs)
+        reply.pop("bounded_collection", None)
+        return reply
+
+    remote.events.clear()
+    monkeypatch.setattr(remote, "call", legacy)
+    with pytest.raises(RuntimeError, match="upgrade_required"):
+        maintenance.run(offline, remote, now)
+    assert remote.events == ["plan"]
+    assert maintenance.run(offline, remote, now)["reason"] == "already_attempted_today"
+    monkeypatch.setattr(remote, "call", before)
+    result = maintenance.run(offline, remote, now + dt.timedelta(days=1))
+    assert result["status"] == "complete" and result["deleted_count"] == 1
 
 
 def test_schedule_has_no_retry_daemon_and_keeps_utc_window_args(
@@ -472,6 +556,144 @@ def test_native_automatic_guards_never_stop_on_busy_zero_or_missing_recovery(
         == "busy"
     )
     assert not any(x in events for x in ["stop", "start", "drain"])
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_daily_rotation_keeps_the_archive_bound_to_an_unfinished_remote_recovery(
+    workspace: Workspace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    interrupted: bool,
+) -> None:
+    policy, original = setup_store(tmp_path, workspace)
+    store = maintenance.Archives(policy)
+    first = store.entries()[0]
+    marker = {
+        "owner": policy.owner,
+        "database_sha256": first["database"]["sha256"],
+        "manifest_sha256": first["manifest"]["sha256"],
+    }
+    remote = RemoteFixture(workspace)
+    call = remote.call
+
+    def pending(action: str, **kwargs: Any) -> dict[str, Any]:
+        reply = call(action, **kwargs)
+        if action == "plan":
+            reply["recovery"] = marker
+        return reply
+
+    monkeypatch.setattr(remote, "call", pending)
+    monkeypatch.setattr(
+        maintenance.subprocess,
+        "run",
+        lambda *_a, **_k: SimpleNamespace(returncode=1, stdout=b""),
+    )
+    if interrupted:  # Published a fourth valid point before a previous caller exited.
+        for day in [1, 2, 3]:
+            workspace.blobs.put(f"unreferenced {day}".encode())
+            point = policy.archives / f"archive-2026110{day}T020000Z"
+            manifest = archive.backup(workspace, point)
+            store.registry["entries"].append(
+                {
+                    "kind": "verified_workspace_archive",
+                    "path": str(point),
+                    "database": {"sha256": manifest["database_sha256"]},
+                    "manifest": {
+                        "sha256": hashlib.sha256(
+                            (point / "backup.json").read_bytes()
+                        ).hexdigest()
+                    },
+                }
+            )
+            store.registry["latest_verified_recovery"] = str(point)
+        store.save()
+
+    for day in range(4, 9):
+        workspace.blobs.put(f"unreferenced {day}".encode())
+        result = maintenance.run(
+            policy, remote, dt.datetime(2026, 11, day, 2, tzinfo=dt.UTC)
+        )
+        assert result["mode"] == "backup" and result["cleanup_pending"]
+        store = maintenance.Archives(policy)
+        assert store.find(marker) == original
+        assert store.latest() == Path(result["archive"])
+        assert len(store.entries()) <= 3
+    assert remote.events == ["plan", "snapshot"] * 5
+
+
+def test_unverified_recovery_prevents_archive_retirement_and_new_staging(
+    workspace: Workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, original = setup_store(tmp_path, workspace)
+    store = maintenance.Archives(policy)
+    entry = store.entries()[0]
+    previous_manifest = entry["manifest"]["sha256"]
+    entry["manifest"]["sha256"] = "a" * 64
+    store.save()
+    remote = RemoteFixture(workspace)
+    call = remote.call
+
+    def pending(action: str, **kwargs: Any) -> dict[str, Any]:
+        reply = call(action, **kwargs)
+        if action == "plan":
+            reply["recovery"] = {
+                "owner": policy.owner,
+                "database_sha256": entry["database"]["sha256"],
+                "manifest_sha256": entry["manifest"]["sha256"],
+            }
+        return reply
+
+    monkeypatch.setattr(remote, "call", pending)
+    with pytest.raises(RuntimeError, match="owned_recovery_archive_changed"):
+        maintenance.run(policy, remote, dt.datetime(2026, 11, 4, 2, tzinfo=dt.UTC))
+    assert remote.events == ["plan"]
+    assert (
+        hashlib.sha256((original / "backup.json").read_bytes()).hexdigest()
+        == previous_manifest
+    )
+
+
+def test_run_at_load_cannot_claim_the_day_while_installing(
+    workspace: Workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, _ = setup_store(tmp_path, workspace)
+    monkeypatch.setattr(installer.sys, "platform", "darwin")
+    monkeypatch.setattr(installer, "verify_interpreter", lambda *_: None)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "install_planner_maintenance",
+            "--host",
+            policy.host,
+            "--archives",
+            str(policy.archives),
+            "--owner",
+            policy.owner,
+            "--install",
+        ],
+    )
+    output = []
+
+    def bootstrap(content: bytes) -> None:
+        plist = plistlib.loads(content)
+        assert (
+            plist["RunAtLoad"] and "--collect-seconds" not in plist["ProgramArguments"]
+        )
+        child = subprocess.run(
+            plist["ProgramArguments"],
+            env={**os.environ, **plist["EnvironmentVariables"], "PATH": ""},
+            text=True,
+            capture_output=True,
+            timeout=20,
+            check=True,
+        )
+        output.append(json.loads(child.stdout.split(" ", 1)[1]))
+
+    monkeypatch.setattr(installer, "install_definition", bootstrap)
+    assert installer.main() == 0
+    assert output == [{"status": "skipped", "reason": "local_maintenance_busy"}]
+    assert not list(policy.archives.glob("maintenance-*.json"))
 
 
 def test_N3_preserves_explicit_baseline_and_unknown_evidence(
@@ -731,7 +953,7 @@ def test_installer_resolves_bootstrap_timeout_before_restoring_disk_definition(
     home = tmp_path / "home"
     target = home / "Library/LaunchAgents" / (installer.LABEL + ".plist")
     target.parent.mkdir(parents=True)
-    prior = plistlib.dumps({"ProgramArguments": ["previous"]})
+    prior = plistlib.dumps({"Label": installer.LABEL, "ProgramArguments": ["previous"]})
     target.write_bytes(prior)
     monkeypatch.setattr(installer.Path, "home", lambda: home)
     monkeypatch.setattr(installer.sys, "platform", "darwin")
@@ -789,6 +1011,83 @@ def test_installer_resolves_bootstrap_timeout_before_restoring_disk_definition(
         assert "cleanup unconfirmed" in caught.value.__notes__[0]
 
 
+@pytest.mark.parametrize("prior_exists", [False, True])
+def test_installer_keeps_only_one_launchable_definition(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prior_exists: bool
+) -> None:
+    home = tmp_path / "home"
+    monkeypatch.setattr(installer.Path, "home", lambda: home)
+    target = home / "Library/LaunchAgents" / (installer.LABEL + ".plist")
+    target.parent.mkdir(parents=True)
+    legacy = target.with_suffix(".previous.plist")
+
+    def content(arg: str) -> bytes:
+        return plistlib.dumps({"Label": installer.LABEL, "ProgramArguments": [arg]})
+
+    legacy.write_bytes(content("legacy"))
+    if prior_exists:
+        target.write_bytes(content("prior"))
+    loaded = False
+
+    def fake(call: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        nonlocal loaded
+        if call[1] == "bootstrap":
+            assert list(target.parent.glob("*.plist")) == [target]
+            loaded = True
+        if call[1] == "print":
+            if not loaded:
+                return subprocess.CompletedProcess(
+                    call, 113, "", f'Could not find service "{installer.LABEL}"'
+                )
+            return subprocess.CompletedProcess(
+                call, 0, f"path = {target}\narguments = {{\nactive\n}}\n", ""
+            )
+        return subprocess.CompletedProcess(call, 0, "", "")
+
+    monkeypatch.setattr(installer.subprocess, "run", fake)
+    installer.install_definition(content("active"))
+    assert target.read_bytes() == content("active")
+    saved = home / "de-linker-ops/launchagent-backups"
+    assert (saved / (installer.LABEL + ".legacy.plist")).read_bytes() == content(
+        "legacy"
+    )
+    if prior_exists:
+        assert (saved / (installer.LABEL + ".previous.plist")).read_bytes() == content(
+            "prior"
+        )
+
+
+@pytest.mark.parametrize("foreign", [False, True])
+def test_installer_refuses_unowned_legacy_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, foreign: bool
+) -> None:
+    home = tmp_path / "home"
+    monkeypatch.setattr(installer.Path, "home", lambda: home)
+    target = home / "Library/LaunchAgents" / (installer.LABEL + ".plist")
+    target.parent.mkdir(parents=True)
+    old = target.with_suffix(".previous.plist")
+    other = home / "peer.plist"
+    peer = plistlib.dumps({"Label": "other.app", "ProgramArguments": ["peer"]})
+    other.write_bytes(peer)
+    if foreign:
+        old.write_bytes(peer)
+    else:
+        old.symlink_to(other)
+
+    def fake(call: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        assert call[1] == "print"
+        return subprocess.CompletedProcess(
+            call, 113, "", f'Could not find service "{installer.LABEL}"'
+        )
+
+    monkeypatch.setattr(installer.subprocess, "run", fake)
+    with pytest.raises(RuntimeError, match="unowned_schedule"):
+        installer.install_definition(
+            plistlib.dumps({"Label": installer.LABEL, "ProgramArguments": ["active"]})
+        )
+    assert old.read_bytes() == other.read_bytes() == peer and not target.exists()
+
+
 def test_installer_refuses_a_label_that_owns_the_retained_definition(
     workspace: Workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -796,9 +1095,13 @@ def test_installer_refuses_a_label_that_owns_the_retained_definition(
     home = tmp_path / "home"
     target = home / "Library/LaunchAgents" / (installer.LABEL + ".plist")
     target.parent.mkdir(parents=True)
-    prior = plistlib.dumps({"ProgramArguments": ["previous"]})
+    prior = plistlib.dumps({"Label": installer.LABEL, "ProgramArguments": ["previous"]})
     target.write_bytes(prior)
-    retained = target.with_suffix(".previous.plist")
+    retained = (
+        home
+        / "de-linker-ops/launchagent-backups"
+        / (installer.LABEL + ".previous.plist")
+    )
     monkeypatch.setattr(installer.Path, "home", lambda: home)
     monkeypatch.setattr(installer.sys, "platform", "darwin")
     monkeypatch.setattr(
@@ -815,8 +1118,7 @@ def test_installer_refuses_a_label_that_owns_the_retained_definition(
             "--install",
         ],
     )
-    # Bootstrap succeeds, yet the label keeps the retained .previous file
-    # loaded; the edited plist would never be consulted.
+    # A manual bootstrap loaded the backup rather than the canonical path.
     state = {"loaded": False}
 
     def launchctl(
