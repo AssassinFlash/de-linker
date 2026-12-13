@@ -1,10 +1,6 @@
-import { FileDropzone } from "../FileDropzone.tsx";
-import { attachGrossLoad } from "../../domain/grossLoad.ts";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PlannerClient } from "../../data/PlannerClient.ts";
-import { ApiError } from "../../data/protocol.ts";
-import { isPreMutationInputRefusal } from "../../data/inputRefusal.ts";
-import type { JsonObject, JsonRpcPath, Session } from "../../data/protocol.ts";
+import type { JsonObject, Session } from "../../data/protocol.ts";
 import { emptyBrief, readBrief } from "../../domain/brief.ts";
 import {
 	changeDemandEquipment,
@@ -14,30 +10,18 @@ import {
 	emptyScenario,
 	readScenarioDraft,
 } from "../../domain/energyScenario.ts";
-import {
-	fileBase64,
-	readAsset,
-	readInspection,
-	readPreview,
-	readProfileImport,
-	readSelections,
-} from "../../domain/profiles.ts";
-import type { CsvInspection, ProfilePreview } from "../../domain/profiles.ts";
-import { KNOWN_PV_MODEL, referenceDraft } from "../../domain/pvgisReference.ts";
-import { emptyMapping, mappedProfile } from "../ProfileMapping.tsx";
-import { issueLabel } from "../ProfileLabels.ts";
 import { NumberField } from "../NumberField.tsx";
-import { ProfileCurve, profileDateFormat } from "../ProfileCurve.tsx";
-import { revealActionResult } from "../revealActionResult.ts";
 import { __ } from "../../i18n.ts";
 import { retainsUnverifiedInverter } from "../../domain/existingSystem.ts";
-
 import {
 	energyGoal,
 	changeEnergyGoal,
 	changePeakDemand,
 	changeBackupDemand,
 } from "../../domain/energyGoal.ts";
+import { useDemandProfile } from "./useDemandProfile.ts";
+import { LoadProfileForm } from "./LoadProfileForm.tsx";
+import { ConsumptionReadings } from "./ConsumptionReadings.tsx";
 
 /** Customer demand and real interval sources, all attached to the open project. */
 export function EnergyDemand({
@@ -114,187 +98,34 @@ export function EnergyDemand({
 			min={0}
 		/>
 	);
-	const [pattern, setPattern] = useState("");
-	const [year, setYear] = useState(() => {
-		const reference = referenceDraft(inputs);
-		return String(
-			(reference.model === KNOWN_PV_MODEL ? reference.year : null) ??
-				new Date().getFullYear(),
-		);
+
+	const profile = useDemandProfile({
+		projectId,
+		inputs,
+		disabled,
+		modelsUnavailable,
+		edit,
+		client,
+		session,
+		recheck,
 	});
-	const [zone, setZone] = useState(brief.site.timezone ?? "");
-	const [profileMethod, setProfileMethod] = useState<"typical" | "csv" | null>(
-		null,
-	);
-	const csv = profileMethod === "csv";
-	const [content, setContent] = useState("");
-	const [filename, setFilename] = useState("");
-	const [delimiter, setDelimiter] = useState(";");
-	const [inspection, setInspection] = useState<CsvInspection | null>(null);
-	const [mapping, setMapping] = useState(() =>
-		emptyMapping(brief.site.timezone),
-	);
-	const [label, setLabel] = useState("");
-	const [rights, setRights] = useState("");
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState("");
-	const [profilePreview, setPreview] = useState<ProfilePreview | null>(null);
-	const dates = useMemo(() => profileDateFormat(locale), [locale]);
-	const profileHeading = useRef<HTMLHeadingElement>(null);
-	const importedAsset = useRef<string | null>(null);
-	const pending = useRef<{ path: JsonRpcPath; body: JsonObject } | null>(null);
-	const flight = useRef(false);
-	const generation = useRef(0);
-	const selected = readSelections(inputs.profile_selections).selected
-		.gross_load;
-	const preview =
-		profilePreview?.asset_id === selected &&
-		profilePreview?.project_id === projectId &&
-		profilePreview.measurement === "gross_load" &&
-		client.isCurrentScope(session.query_scope)
-			? profilePreview
-			: null;
-	const blocked = disabled || busy;
-	const demandBlocked = blocked || modelsUnavailable;
-	useEffect(() => {
-		generation.current++;
-		setPreview(null);
-		importedAsset.current = null;
-		setError("");
-		pending.current = null;
-		flight.current = false;
-		setBusy(false);
-		return () => {
-			generation.current++;
-		};
-	}, [projectId, session.query_scope]);
-	useEffect(() => {
-		if (
-			preview &&
-			importedAsset.current === preview.asset_id &&
-			revealActionResult(profileHeading.current, () =>
-				client.isCurrentScope(session.query_scope),
-			)
-		)
-			importedAsset.current = null;
-	}, [preview, client, session.query_scope]);
-	function failure(cause: unknown) {
-		if (
-			cause instanceof ApiError &&
-			([401, 403].includes(cause.status) || cause.code === "session_changed")
-		) {
-			recheck();
-			return;
-		}
-		setError(
-			cause instanceof ApiError && cause.profileIssue
-				? issueLabel(cause.profileIssue.issue)
-				: cause instanceof ApiError && cause.status === 422
-					? __(
-							"Check the profile columns, units and time interval, then try again.",
-							"linker-tools",
-						)
-					: __("The profile request failed. Please try again.", "linker-tools"),
-		);
-	}
-	async function previewAsset(asset: ReturnType<typeof readAsset>) {
-		return readPreview(
-			await client.query(
-				"profiles/preview",
-				{
-					schema_version: 1,
-					project_id: projectId,
-					asset_id: asset.id,
-					offset: 0,
-					page_size: Math.min(20, session.runtime.limits.max_page_size),
-				},
-				session.query_scope,
-			),
-			asset,
-		);
-	}
-	useEffect(() => {
-		if (!selected) return;
-		const instance = generation.current;
-		let active = true;
-		void (async () => {
-			try {
-				const asset = readAsset(
-					await client.query(
-						"assets/read",
-						{ schema_version: 1, project_id: projectId, asset_id: selected },
-						session.query_scope,
-					),
-					projectId,
-				);
-				const result = await previewAsset(asset);
-				if (
-					active &&
-					instance === generation.current &&
-					client.isCurrentScope(session.query_scope)
-				)
-					setPreview(result);
-			} catch (cause) {
-				if (active && instance === generation.current) failure(cause);
-			}
-		})();
-		return () => {
-			active = false;
-		};
-	}, [selected, projectId, session.query_scope, client]);
-	async function run(action: () => Promise<void>) {
-		if (flight.current || disabled || modelsUnavailable) return;
-		flight.current = true;
-		setBusy(true);
-		setError("");
-		const instance = generation.current;
-		try {
-			await action();
-		} catch (cause) {
-			if (
-				instance === generation.current &&
-				client.isCurrentScope(session.query_scope)
-			) {
-				if (isPreMutationInputRefusal(cause)) pending.current = null;
-				failure(cause);
-			} else if (cause instanceof ApiError && cause.code === "session_changed")
-				recheck();
-		} finally {
-			if (instance === generation.current) {
-				flight.current = false;
-				setBusy(false);
-			}
-		}
-	}
-	async function importProfile(command?: {
-		path: JsonRpcPath;
-		body: JsonObject;
-	}) {
-		if (command) pending.current = command;
-		const request = pending.current;
-		if (!request) return;
-		const instance = generation.current;
-		const asset = readAsset(
-			await client.query(request.path, request.body, session.query_scope),
-			projectId,
-		);
-		const result = await previewAsset(asset);
-		if (
-			instance !== generation.current ||
-			!client.isCurrentScope(session.query_scope)
-		)
-			return;
-		if (result.measurement !== "gross_load")
-			throw new ApiError(422, "gross_load_profile_required");
-		if (edit((current) => attachGrossLoad(current, result))) {
-			importedAsset.current = asset.id;
-			setPreview(result);
-			pending.current = null;
-			setProfileMethod(null);
-			setContent("");
-			setInspection(null);
-		}
-	}
+	const {
+		pattern,
+		setPattern,
+		profileMethod,
+		setProfileMethod,
+		content,
+		busy,
+		error,
+		profileHeading,
+		pending,
+		selected,
+		preview,
+		blocked,
+		demandBlocked,
+		run,
+		importProfile,
+	} = profile;
 	function changeDemand(
 		field: "load_kw" | "duration_hours",
 		value: number | null,
@@ -329,356 +160,6 @@ export function EnergyDemand({
 		backupReady &&
 		invalid.size === 0 &&
 		!demandBlocked;
-	const canStandard =
-		pattern !== "" &&
-		brief.annual_load.kwh !== null &&
-		brief.annual_load.kwh > 0 &&
-		zone.trim() !== "" &&
-		Number.isInteger(Number(year)) &&
-		Number(year) >= 2000 &&
-		Number(year) <= 2100 &&
-		invalid.size === 0;
-	const csvMapping = mappedProfile(
-		{ ...mapping, measurement: "gross_load", timezone: zone },
-		delimiter,
-	);
-	const profileEditor = (
-		<>
-			<p className="sc-muted">
-				{__(
-					"A load profile adds the timing of consumption. Annual electricity use alone does not determine storage size.",
-					"linker-tools",
-				)}
-			</p>
-			<FileDropzone
-				label={__("CSV file", "linker-tools")}
-				action={__("Choose CSV file", "linker-tools")}
-				accept=".csv,text/csv,text/plain"
-				filename={content ? filename : ""}
-				disabled={demandBlocked || pending.current !== null}
-				onFile={(file) =>
-					void run(async () => {
-						const encoded = await fileBase64(
-							file,
-							session.runtime.limits.max_csv_bytes,
-						);
-						setProfileMethod("csv");
-						setContent(encoded);
-						setInspection(null);
-						setFilename(file.name);
-						setLabel(file.name);
-					})
-				}
-			/>
-			{profileMethod && (
-				<fieldset disabled={demandBlocked} className="sc-profile-fields">
-					<div className="sc-fields sc-profile-sources">
-						<label className="sc-field">
-							<span>{__("Time zone", "linker-tools")}</span>
-							<input
-								value={zone}
-								placeholder="Europe/Berlin"
-								onChange={(event) => setZone(event.currentTarget.value)}
-							/>
-						</label>
-						{csv ? (
-							<label className="sc-field">
-								<span>{__("Column delimiter", "linker-tools")}</span>
-								<select
-									value={delimiter}
-									onChange={(event) => {
-										setDelimiter(event.currentTarget.value);
-										setInspection(null);
-									}}
-								>
-									<option value=";">{__("Semicolon", "linker-tools")}</option>
-									<option value=",">{__("Comma", "linker-tools")}</option>
-									<option value={"\t"}>{__("Tab", "linker-tools")}</option>
-								</select>
-							</label>
-						) : (
-							<>
-								<label className="sc-field">
-									<span>{__("Profile year", "linker-tools")}</span>
-									<input
-										type="number"
-										min="2000"
-										max="2100"
-										step="1"
-										value={year}
-										onChange={(event) => setYear(event.currentTarget.value)}
-									/>
-								</label>
-							</>
-						)}
-					</div>
-					{!csv ? (
-						<>
-							<p className="sc-muted">
-								{__(
-									"BDEW/VDEW templates use the German calendar and are scaled to your annual consumption. For other sites, use them as an explicit template or import local meter data.",
-									"linker-tools",
-								)}
-							</p>
-							<button
-								type="button"
-								className="sc-button"
-								disabled={!canStandard || pending.current !== null}
-								onClick={() =>
-									void run(() =>
-										importProfile({
-											path: "profiles/standard",
-											body: readProfileImport({
-												schema_version: 1,
-												project_id: projectId,
-												edition: pattern.endsWith("25") ? 2025 : 1999,
-												profile: pattern,
-												year: Number(year),
-												annual_kwh: brief.annual_load.kwh,
-												timezone: zone.trim(),
-												key: crypto.randomUUID(),
-											}),
-										}),
-									)
-								}
-							>
-								{__("Use this load profile", "linker-tools")}
-							</button>
-						</>
-					) : (
-						<>
-							<button
-								className="sc-button"
-								type="button"
-								disabled={!content || pending.current !== null}
-								onClick={() =>
-									void run(async () => {
-										const result = readInspection(
-											await client.query(
-												"profiles/inspect",
-												{
-													schema_version: 1,
-													project_id: projectId,
-													content_base64: content,
-													delimiter,
-													page_size: Math.min(
-														10,
-														session.runtime.limits.max_page_size,
-													),
-												},
-												session.query_scope,
-											),
-											delimiter,
-										);
-										setInspection(result);
-									})
-								}
-							>
-								{__("Read CSV columns", "linker-tools")}
-							</button>
-							{inspection && (
-								<>
-									<p>
-										{inspection.record_count}{" "}
-										{__("readings found", "linker-tools")}
-									</p>
-									<div className="sc-fields">
-										{(
-											[
-												["timestamp", __("Timestamp column", "linker-tools")],
-												["value", __("Consumption column", "linker-tools")],
-											] as const
-										).map(([key, text]) => (
-											<label className="sc-field" key={key}>
-												<span>{text}</span>
-												<select
-													value={mapping[key]}
-													onChange={(event) =>
-														setMapping({
-															...mapping,
-															[key]: event.currentTarget.value,
-														})
-													}
-												>
-													<option value="">
-														{__("Choose a column", "linker-tools")}
-													</option>
-													{inspection.columns.map((column) => (
-														<option key={column} value={column}>
-															{column}
-														</option>
-													))}
-												</select>
-											</label>
-										))}
-										<label className="sc-field">
-											<span>{__("Values represent", "linker-tools")}</span>
-											<select
-												value={mapping.unit}
-												onChange={(event) =>
-													setMapping({
-														...mapping,
-														unit: event.currentTarget.value,
-													})
-												}
-											>
-												<option value="">
-													{__("Choose a unit", "linker-tools")}
-												</option>
-												<option value="interval_average_kw">kW</option>
-												<option value="interval_energy_kwh">kWh</option>
-											</select>
-										</label>
-										<label className="sc-field">
-											<span>{__("Timestamp marks", "linker-tools")}</span>
-											<select
-												value={mapping.timeRole}
-												onChange={(event) =>
-													setMapping({
-														...mapping,
-														timeRole: event.currentTarget.value,
-														durationMode: "fixed",
-													})
-												}
-											>
-												<option value="">
-													{__("Choose an option", "linker-tools")}
-												</option>
-												<option value="start">
-													{__("Interval start", "linker-tools")}
-												</option>
-												<option value="end">
-													{__("Interval end", "linker-tools")}
-												</option>
-											</select>
-										</label>
-										{number(
-											"csv-minutes",
-											__("Interval length", "linker-tools"),
-											"min",
-											mapping.minutes,
-											(value) =>
-												setMapping({
-													...mapping,
-													minutes: value,
-													durationMode: "fixed",
-												}),
-										)}
-										<label className="sc-field">
-											<span>{__("Decimal separator", "linker-tools")}</span>
-											<select
-												value={mapping.decimal}
-												onChange={(event) =>
-													setMapping({
-														...mapping,
-														decimal: event.currentTarget.value,
-													})
-												}
-											>
-												<option value="">
-													{__("Choose an option", "linker-tools")}
-												</option>
-												<option value=".">.</option>
-												<option value=",">,</option>
-											</select>
-										</label>
-										<label className="sc-field">
-											<span>{__("Data source", "linker-tools")}</span>
-											<select
-												value={mapping.origin}
-												onChange={(event) =>
-													setMapping({
-														...mapping,
-														origin: event.currentTarget.value,
-													})
-												}
-											>
-												<option value="">
-													{__("Choose an option", "linker-tools")}
-												</option>
-												<option value="measured">
-													{__("Meter readings", "linker-tools")}
-												</option>
-												<option value="modelled">
-													{__("Modelled data", "linker-tools")}
-												</option>
-												<option value="template">
-													{__("Template", "linker-tools")}
-												</option>
-												<option value="synthetic">
-													{__("Synthetic data", "linker-tools")}
-												</option>
-											</select>
-										</label>
-										<label className="sc-field">
-											<span>{__("Source name", "linker-tools")}</span>
-											<input
-												value={label}
-												maxLength={256}
-												onChange={(event) =>
-													setLabel(event.currentTarget.value)
-												}
-											/>
-										</label>
-										<label className="sc-field">
-											<span>
-												{__(
-													"Source and permission to store privately",
-													"linker-tools",
-												)}
-											</span>
-											<textarea
-												value={rights}
-												maxLength={4096}
-												onChange={(event) =>
-													setRights(event.currentTarget.value)
-												}
-											/>
-										</label>
-									</div>
-									<p className="sc-muted">
-										{__(
-											"Import total site consumption, rather than net grid import. Use ISO timestamps with UTC offsets for repeated daylight-saving hours. The original data and gaps are preserved.",
-											"linker-tools",
-										)}
-									</p>
-									<button
-										className="sc-button"
-										type="button"
-										disabled={
-											!csvMapping ||
-											!rights.trim() ||
-											!label.trim() ||
-											invalid.size > 0 ||
-											pending.current !== null
-										}
-										onClick={() =>
-											void run(() =>
-												importProfile({
-													path: "profiles/csv",
-													body: readProfileImport({
-														schema_version: 1,
-														project_id: projectId,
-														content_base64: content,
-														mapping: csvMapping,
-														source_label: label.trim(),
-														rights_note: rights.trim(),
-														key: crypto.randomUUID(),
-													}),
-												}),
-											)
-										}
-									>
-										{__("Use CSV consumption", "linker-tools")}
-									</button>
-								</>
-							)}
-						</>
-					)}
-				</fieldset>
-			)}
-		</>
-	);
 	return (
 		<div className="sc-energy-demand">
 			<header className="sc-section-head">
@@ -857,90 +338,25 @@ export function EnergyDemand({
 				<h2 ref={profileHeading}>
 					{__("Electricity use over time", "linker-tools")}
 				</h2>
+
 				{preview && (
-					<>
-						<ProfileCurve
-							preview={preview}
-							locale={locale}
-							title={__("Electricity demand", "linker-tools")}
-						/>
-						<p>
-							<strong>
-								{new Intl.NumberFormat(locale).format(
-									preview.summary.energy_kwh,
-								)}{" "}
-								kWh
-							</strong>{" "}
-							· {preview.summary.interval_count}{" "}
-							{__("readings", "linker-tools")} ·{" "}
-							{dates.formatRange(
-								new Date(preview.summary.start_utc),
-								new Date(preview.summary.end_utc),
-							)}{" "}
-							UTC
-						</p>
-						{goal === "peak" && (
-							<dl className="sc-fields sc-demand-metrics">
-								<div>
-									<dt>{__("Peak in this profile", "linker-tools")}</dt>
-									<dd>
-										{new Intl.NumberFormat(locale).format(
-											preview.summary.max_interval_mean_kw,
-										)}{" "}
-										kW
-									</dd>
-								</div>
-								{typeof scenario.schedule[0]?.import_cap_kw === "number" && (
-									<div>
-										<dt>{__("Target grid import limit", "linker-tools")}</dt>
-										<dd>
-											{new Intl.NumberFormat(locale).format(
-												scenario.schedule[0].import_cap_kw,
-											)}{" "}
-											kW
-										</dd>
-									</div>
-								)}
-							</dl>
-						)}
-						{preview.summary.gap_count > 0 && (
-							<p>
-								{preview.summary.gap_count}{" "}
-								{__("gaps in the source data", "linker-tools")}
-							</p>
-						)}
-						<details>
-							<summary>{__("View readings", "linker-tools")}</summary>
-							<div className="sc-readings-table">
-								<table>
-									<thead>
-										<tr>
-											<th>{__("Interval start (UTC)", "linker-tools")}</th>
-											<th>kW</th>
-										</tr>
-									</thead>
-									<tbody>
-										{preview.rows.map((row) => (
-											<tr key={row.interval_index}>
-												<td>
-													<time dateTime={row.start_utc}>
-														{dates.format(new Date(row.start_utc))}
-													</time>
-												</td>
-												<td>
-													{new Intl.NumberFormat(locale).format(
-														row.interval_mean_kw,
-													)}
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
-						</details>
-					</>
+					<ConsumptionReadings
+						preview={preview}
+						locale={locale}
+						showPeak={goal === "peak"}
+						target={scenario.schedule[0]?.import_cap_kw}
+					/>
 				)}
-				{profileEditor}
+				<LoadProfileForm
+					profile={profile}
+					brief={brief}
+					client={client}
+					session={session}
+					inputs={inputs}
+					projectId={projectId}
+					invalid={invalid}
+					number={number}
+				/>
 				{busy && (
 					<p role="status">{__("Loading consumption data…", "linker-tools")}</p>
 				)}

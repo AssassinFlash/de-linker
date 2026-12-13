@@ -702,3 +702,63 @@ test("an older declared PV project without a roof can retry an unconfirmed annua
 	assert.equal(location.hash, "#sc-energy");
 	await until(() => ui.dom.element.querySelector(".sc-run-result"));
 });
+
+test("opening roof design defers the private load profile until the energy chapter is requested", async (t) => {
+	const { emptyBrief } = await import("../src/domain/brief.ts");
+	const read = [];
+	const ui = await configurator(t, {
+		chapter: "solar",
+		setup(project) {
+			project.inputs = {
+				brief: { ...emptyBrief(), system_scope: "new_pv_storage" },
+				profile_selections: {
+					schema_version: 1,
+					selected: { gross_load: "c".repeat(32) },
+				},
+			};
+		},
+		query(path) {
+			read.push(path);
+			if (path === "projects/runs") return { items: [], next: null };
+			throw new Error("No other fixture is available");
+		},
+	});
+	await until(() => ui.dom.element.querySelector(".sc-solar"));
+	assert.equal(read.filter((path) => path === "assets/read").length, 0);
+	await ui.click("Energy profile & CSV");
+	await until(() => read.includes("assets/read"));
+	assert.equal(read.filter((path) => path === "assets/read").length, 1);
+});
+
+test("a storage-only project arriving from a former roof URL can reopen its retained result", async (t) => {
+	const { emptyBrief } = await import("../src/domain/brief.ts");
+	const { run } = fixture;
+	const reads = [];
+	const ui = await configurator(t, {
+		chapter: "solar",
+		setup(project) {
+			project.inputs = {
+				brief: { ...emptyBrief(), system_scope: "storage_only" },
+			};
+		},
+		query(path, body) {
+			if (path === "projects/runs") {
+				const { manifest, result, error, ...row } = run;
+				return {
+					items: [{ ...row, created_at: 1765237500, task_kind: result.kind }],
+					next: null,
+				};
+			}
+			if (path === "runs/read") {
+				reads.push(body.run_id);
+				return run;
+			}
+			throw new Error(path);
+		},
+	});
+	await ui.click("Energy calculation");
+	await ui.click("Saved calculations");
+	await until(() => ui.dom.element.querySelector(".sc-run-revision"));
+	assert.deepEqual(reads, [run.id]);
+	assert.equal(new URL(location.href).searchParams.get("run"), run.id);
+});
