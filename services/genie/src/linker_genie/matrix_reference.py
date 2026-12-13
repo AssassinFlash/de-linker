@@ -107,9 +107,84 @@ def _fragment_digest(src: Mapping[str, Any]) -> str:
     )
 
 
+# The EMEA overview is incomplete on its own. Both language editions need
+# the BMS and serial-date restriction from the manual's Applicable Products
+# table. A marked row also requires the overview's own output-power footnote.
+_LYNX = {
+    "8951dd1d8a640ea133d38bcc7f457000560d9ce9e10263aecfbb1037f24cb661": (
+        "0645c1ec940d-p3-cb7906a5",
+        "62addb4491225cce74ae95a902d7f9935d2557d457f04f245465cb3073b4a7ca",
+        "8951dd1d8a64-p6-1e01fc50",
+        "638a0b93a3d7f0b6dfad0da809718589aae3abe4e09627cfdbede3efb849bbde",
+    ),
+    "ea081f6f6fb21914a6ff94a30715c8d887152ae16bc80a86fbd3f0b4488cf570": (
+        "8a8ccff3ef4a-p4-bc6bbdb7",
+        "8951b597a4d24cc6c517f6503f919472ea203182dbdcf030e09fa7b63d5aaf7c",
+        "ea081f6f6fb2-p6-8928b514",
+        "5ed8287f74b31043801354efcd93a00b9f2bb5d449be105f31e1a9376e28c1dd",
+    ),
+}
+
+
+def lynx_sources(cid: str, sha: str) -> tuple[str, ...]:
+    role = MATRIX[cid].role
+    if role not in {"lynx", "lynx_limited"} or sha not in _LYNX:
+        return ()
+    manual, _, note, _ = _LYNX[sha]
+    return (manual, note) if role == "lynx_limited" else (manual,)
+
+
+class Condition(NamedTuple):
+    quote: str
+    page: int
+    chunk_id: str
+    lang: str
+
+
+def lynx_conditions(ref: Mapping[str, Any]) -> list[Condition]:
+    sha = ref.get("source_sha256")
+    cid = ref.get("chunk")
+    manual = ref.get("manual")
+    if (
+        not isinstance(sha, str)
+        or not isinstance(cid, str)
+        or cid not in MATRIX
+        or not isinstance(manual, dict)
+    ):
+        return []
+    required = lynx_sources(cid, sha)
+    if not required or _fragment_digest(manual) != _LYNX[sha][1]:
+        return []
+    lang = "de" if sha.startswith("ea081f6f6fb2") else "en"
+    condition = manual["text"].split("*", 1)[1].split(").", 1)[0] + ")."
+    notes = [Condition("*1: " + condition, manual["page"], required[0], lang)]
+    if len(required) == 2:
+        note = ref.get("derating")
+        if not isinstance(note, dict) or _fragment_digest(note) != _LYNX[sha][3]:
+            return []
+        line = next(
+            line for line in note["text"].splitlines() if line.startswith("*2. ")
+        )
+        # Project just the row's own subject from the two named battery types.
+        selected = line[4:].split(".ET (", 1)[0].rstrip(".").replace(", LX C120-10", "")
+        notes.append(
+            Condition("*2: " + selected + ".", note["page"], required[1], lang)
+        )
+    return notes
+
+
 def source_ids(src: Mapping[str, Any]) -> list[str]:
     cid = src.get("chunk")
     if not isinstance(cid, str) or cid not in MATRIX:
+        return []
+    if MATRIX[cid].role in {"lynx", "lynx_limited"}:
+        notes_for_model = lynx_conditions(src)
+        return (
+            [cid, *(item.chunk_id for item in notes_for_model)]
+            if notes_for_model
+            else []
+        )
+    if "manual" in src or "derating" in src:
         return []
     physical = physical_row(cid)
     if physical:
@@ -222,12 +297,9 @@ def matrix_entry(
         ):
             return None
         text = f"Lynx C · {model} · ET (40-50kW)"
-        if role == "lynx_limited":
-            text += (
-                " · *2 Beim ET 50 kW kann die maximale Wechselrichterleistung nicht erreicht werden."
-                if german
-                else " · *2 With ET 50 kW, the inverter cannot reach maximum output power."
-            )
+        text += "".join(
+            f"\n{item.quote} (p. {item.page})" for item in lynx_conditions(src)
+        )
     else:
         return None
     return f"{sha[:12]}-p{src['page']}-matrix-ref-{_digest([cid, text])[:16]}", text
@@ -256,6 +328,25 @@ def valid_matrix(
     pid = product_ids[0]
     product = subject[0]
     ids = source_ids(ref)
+    if not ids:
+        return False
+    manual = ref.get("manual")
+    if manual is not None:
+        if not isinstance(manual, dict) or not isinstance(
+            manual.get("document_id"), str
+        ):
+            return False
+        linked = documents.get(manual["document_id"])
+        if (
+            not linked
+            or linked.get("blob_sha256") != manual.get("source_sha256")
+            or not linked.get("document_revision")
+            or linked.get("document_revision") != manual.get("document_revision")
+            or (linked.get("role") or linked.get("type")) != "manual"
+            or pid not in linked.get("product_ids", [])
+            or manual["document_id"] not in product.get("documents", [])
+        ):
+            return False
     sheet = ref.get("sheet")
     if sheet is not None:
         if not isinstance(sheet, dict) or not isinstance(sheet.get("document_id"), str):

@@ -14,6 +14,7 @@ from linker_genie.document_listing import REGISTER, listing
 from linker_genie.matrix_reference import (
     MATRIX,
     conditions,
+    lynx_sources,
     matrix_entry,
     needs_sheet,
     physical_row,
@@ -95,6 +96,34 @@ def _entries(
                 and part.kind == "table"
                 and not part.source_picture
             ]
+        lynx = lynx_sources(c.id, c.doc_sha256)
+        if lynx:
+            manual = by_id.get(lynx[0])
+            if not manual or manual.kind != "table" or manual.source_picture:
+                return
+            if len(lynx) == 2:
+                footnote = by_id.get(lynx[1])
+                if not footnote or footnote.kind != "text" or footnote.source_picture:
+                    return
+                ref["derating"] = _fragment(footnote)
+            for did in product.get("documents", []):
+                bound = source.documents.get(did)
+                if (
+                    not bound
+                    or bound["blob_sha256"] != manual.doc_sha256
+                    or (bound.get("role") or bound.get("type")) != "manual"
+                    or product["product_id"] not in bound["product_ids"]
+                ):
+                    continue
+                ref["manual"] = {
+                    **_fragment(manual),
+                    "document_id": did,
+                    "document_revision": bound["document_revision"],
+                }
+                if pair := matrix_entry(ref, model, None):
+                    yield *pair, source_ids(ref), {"matrix_reference": ref}
+                    return
+            return
         if needs_sheet(c.id):
             for did in product.get("documents", []):
                 other = source.documents.get(did)

@@ -430,3 +430,87 @@ def test_matrix_family_depends_on_the_original_heading_and_second_live_sheet() -
     snapshot.documents["sheet"]["document_revision"] = "v1"
     snapshot.documents["sheet"]["product_ids"] = []
     assert not eligible()
+
+
+def test_lynx_qualification_requires_the_active_manual_and_overview_note() -> None:
+    import json
+    from dataclasses import replace
+
+    from test_chunking import Words
+
+    from index.chunking import Chunk
+    from index.document_listing import compile_listings
+    from linker_genie.publication_scope import authorize_chunk
+
+    root = Path(__file__).parent / "fixtures/publication-compiler"
+    manual, matrix, note = [
+        Chunk(**c) for c in json.loads((root / "lynx-conditions.json").read_bytes())
+    ]
+    docs = [
+        {
+            "title": name,
+            "document_id": name,
+            "document_revision": "v1",
+            "blob_sha256": sha,
+            "product_ids": [1949],
+            "type": name,
+            "url": f"https://site.test/{name}.pdf",
+        }
+        for name, sha in (
+            ("compatibility", matrix.doc_sha256),
+            ("manual", manual.doc_sha256),
+        )
+    ]
+    item = {
+        "product_id": 1949,
+        "model": "LX C101-10",
+        "product_revision": "v1",
+        "documents": ["manual", "compatibility"],
+        "brand": "GoodWe",
+    }
+    source = {
+        "schema_version": 1,
+        "source_revision": "rev",
+        "model_identity_revision": "local",
+        "documents": docs,
+        "products": [item],
+    }
+    snapshot = Snapshot.read(source)
+    statuses = {"lx c101-10": "published"}
+    original, scopes = compile_listings(
+        [manual, matrix, note], snapshot, statuses, Words(), 512
+    )
+    assert len(original) == 1
+    unit = original[0]
+    assert "25600" in unit.text and "June 1, 2024" in unit.text
+    assert "maximum power" in unit.text and "LX C120" not in unit.text
+    grant = scopes[unit.id]
+
+    def eligible(text: str) -> bool:
+        return bool(
+            authorize_chunk(
+                unit.doc_sha256,
+                [1949],
+                grant["associations"],
+                grant,
+                products=snapshot.products,
+                documents=snapshot.documents,
+                chunk_id=unit.id,
+                text=text,
+            )
+        )
+
+    assert eligible(unit.text)
+    assert not eligible(unit.text.replace("25600", "26000"))
+    for altered in (
+        [matrix, note],
+        [manual, matrix],
+        [replace(manual, text=manual.text.replace("25600", "26000")), matrix, note],
+        [manual, matrix, replace(note, text="")],
+    ):
+        assert not compile_listings(altered, snapshot, statuses, Words(), 512)[0]
+    snapshot.documents["manual"]["document_revision"] = "new"
+    assert not eligible(unit.text)
+    snapshot.documents["manual"]["document_revision"] = "v1"
+    snapshot.documents["manual"]["product_ids"] = []
+    assert not eligible(unit.text)
