@@ -20,7 +20,7 @@ use Linker\Commerce\Tests\TestCase;
  * @covers \Linker\Commerce\Mail\CustomerSmtp
  */
 final class CustomerSmtpTest extends TestCase {
-	private const CONFIG = "LINKER_SMTP_HOST=smtp.exmail.qq.com\nLINKER_SMTP_PORT=465\nLINKER_SMTP_USER=sales@de-linker.com\nLINKER_SMTP_PASS='test;#=value'\n";
+	private const CONFIG = "LINKER_SMTP_HOST=smtp.exmail.qq.com\nLINKER_SMTP_PORT=465\nLINKER_SMTP_USER=chester@de-linker.com\nLINKER_SMTP_PASS='test;#=value'\n";
 
 	/** Absence leaves the old customer path intact. Invalid configuration can never downgrade. */
 	public function test_customer_readiness_rejects_invalid_or_unprotected_senders(): void {
@@ -38,12 +38,14 @@ final class CustomerSmtpTest extends TestCase {
 				str_replace( 'test;#=value', '', self::CONFIG ),
 				self::CONFIG . "LINKER_SMTP_SECURE=\n",
 				self::CONFIG . "LINKER_SMTP_SECURE=tls\n",
-				self::CONFIG . "LINKER_SMTP_USER=sales@de-linker.com\n",
+				self::CONFIG . "LINKER_SMTP_USER=chester@de-linker.com\n",
 			) as $invalid ) {
 				file_put_contents( $file, $invalid );
 				self::assertSame( 'invalid', $smtp->readiness() );
 			}
-			file_put_contents( $file, str_replace( 'sales@de-linker.com', 'someone@example.test', self::CONFIG ) );
+			file_put_contents( $file, str_replace( 'chester@de-linker.com', 'someone@example.test', self::CONFIG ) );
+			self::assertSame( 'identity_mismatch', $smtp->readiness() );
+			file_put_contents( $file, str_replace( 'chester@de-linker.com', 'sales@de-linker.com', self::CONFIG ) );
 			self::assertSame( 'identity_mismatch', $smtp->readiness() );
 		} finally {
 			unlink( $file );

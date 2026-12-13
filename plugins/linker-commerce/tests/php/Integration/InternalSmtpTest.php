@@ -30,7 +30,7 @@ use WP_PHPMailer;
  * @coversNothing
  */
 final class InternalSmtpTest extends IntegrationTestCase {
-	private const RECEIPT_PROFILE = "LINKER_SMTP_HOST=smtp.exmail.qq.com\nLINKER_SMTP_PORT=465\nLINKER_SMTP_USER=sales@de-linker.com\nLINKER_SMTP_PASS='synthetic-customer-secret'\n";
+	private const RECEIPT_PROFILE = "LINKER_SMTP_HOST=smtp.exmail.qq.com\nLINKER_SMTP_PORT=465\nLINKER_SMTP_USER=chester@de-linker.com\nLINKER_SMTP_PASS='synthetic-customer-secret'\n";
 
 	/** Simulate an already accepted, sealed registration receipt. No actual network connection. */
 	private function customer_job(): int {
@@ -38,7 +38,7 @@ final class InternalSmtpTest extends IntegrationTestCase {
 			array( 'original@example.test' ),
 			'Customer transport fixture',
 			'Customer receipt',
-			array( 'From: Linker <sales@de-linker.com>', 'Cc: old-copy@example.test', 'Bcc: hidden@example.test' ),
+			array( 'From: Linker <sales@de-linker.com>', 'Reply-To: sales@de-linker.com', 'Cc: old-copy@example.test', 'Bcc: hidden@example.test' ),
 			array(),
 			false,
 			Message::STANDARD,
@@ -71,7 +71,11 @@ final class InternalSmtpTest extends IntegrationTestCase {
 		do_action( 'linker_commerce_mail_attempt', $id );
 		self::assertNull( ( new JobStore() )->load( $id ) );
 		$sent = (string) file_get_contents( $directory . '/customer.eml' );
-		self::assertStringContainsString( 'From: Linker <sales@de-linker.com>', $sent );
+		self::assertStringContainsString( 'From: Linker <chester@de-linker.com>', $sent );
+		self::assertStringContainsString( 'Reply-To: chester@de-linker.com', $sent );
+		self::assertStringNotContainsString( 'sales@de-linker.com', $sent );
+		self::assertSame( 'sales@de-linker.com', $GLOBALS['phpmailer']->From );
+		self::assertSame( 'sales@de-linker.com', get_option( 'woocommerce_email_from_address' ) );
 		self::assertStringContainsString( 'tester@example.test', $sent );
 		foreach ( array( 'original@example.test', 'old-copy@example.test', 'hidden@example.test', 'synthetic-customer-secret' ) as $excluded ) {
 			self::assertStringNotContainsString( $excluded, $sent );
@@ -94,7 +98,7 @@ final class InternalSmtpTest extends IntegrationTestCase {
 	 * Failure retains the approved message with its original recipients for retry.
 	 *
 	 * @testWith ["smtp.exmail.qq.com", "wrong.test", "configuration_invalid"]
-	 *           ["sales@de-linker.com", "other@example.test", "identity_mismatch"]
+	 *           ["chester@de-linker.com", "other@example.test", "identity_mismatch"]
 	 *           ["synthetic-customer-secret", "fake-rejection", "smtp_failure"]
 	 * @param string $old Fixture setting.
 	 * @param string $replacement Changed setting.
@@ -775,7 +779,7 @@ final class InternalSmtpTest extends IntegrationTestCase {
 			public function postSend(): bool {
 				if ( 'smtp' === $this->Mailer ) {
 					if ( 'smtp.exmail.qq.com' === $this->Host ) {
-						if ( ! $this->SMTPAuth || 'ssl' !== $this->SMTPSecure || 465 !== $this->Port || 'sales@de-linker.com' !== $this->Username || $this->Username !== $this->Sender || $this->Username !== $this->From || empty( $this->SMTPOptions['ssl']['verify_peer'] ) || empty( $this->SMTPOptions['ssl']['verify_peer_name'] ) || ! empty( $this->SMTPOptions['ssl']['allow_self_signed'] ) ) {
+						if ( ! $this->SMTPAuth || 'ssl' !== $this->SMTPSecure || 465 !== $this->Port || 'chester@de-linker.com' !== $this->Username || $this->Username !== $this->Sender || $this->Username !== $this->From || empty( $this->SMTPOptions['ssl']['verify_peer'] ) || empty( $this->SMTPOptions['ssl']['verify_peer_name'] ) || ! empty( $this->SMTPOptions['ssl']['allow_self_signed'] ) ) {
 							throw new \RuntimeException( 'Customer sender or encryption changed.' );
 						}
 						if ( 'synthetic-customer-secret' !== $this->Password ) {

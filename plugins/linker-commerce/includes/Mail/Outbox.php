@@ -89,11 +89,11 @@ final class Outbox {
 	private bool $customer_attempt = false;
 
 	/**
-	 * Preserve the reusable mailer's stream context outside this one attempt.
+	 * Preserve the reusable mailer's transport settings for unrelated mail.
 	 *
-	 * @var array<mixed>|null
+	 * @var array{options:array<mixed>,from:string,replies:array<string,array{string,string}>}|null
 	 */
-	private ?array $previous_options = null;
+	private ?array $previous_customer_mailer = null;
 
 	/**
 	 * Message-ID of the transport that just returned success, empty otherwise.
@@ -292,7 +292,11 @@ final class Outbox {
 				throw new Exception( esc_html( InternalSmtp::FAILURE_MESSAGE ) );
 			}
 			if ( $this->customer_attempt ) {
-				$this->previous_options = $mailer->SMTPOptions; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer public API.
+				$this->previous_customer_mailer = array(
+					'options' => $mailer->SMTPOptions, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer public API.
+					'from'    => $mailer->From, // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer public API.
+					'replies' => $mailer->getReplyToAddresses(),
+				);
 				$this->customer->configure( $mailer );
 			}
 		}
@@ -564,11 +568,17 @@ final class Outbox {
 		} finally {
 			if ( isset( $GLOBALS['phpmailer'] ) && $GLOBALS['phpmailer'] instanceof PHPMailer ) {
 				$this->smtp->reset( $GLOBALS['phpmailer'] );
-				if ( null !== $this->previous_options ) {
-					$GLOBALS['phpmailer']->SMTPOptions = $this->previous_options; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer public API.
+				if ( null !== $this->previous_customer_mailer ) {
+					$mailer              = $GLOBALS['phpmailer'];
+					$mailer->SMTPOptions = $this->previous_customer_mailer['options']; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer public API.
+					$mailer->From        = $this->previous_customer_mailer['from']; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer public API.
+					$mailer->clearReplyTos();
+					foreach ( $this->previous_customer_mailer['replies'] as $reply ) {
+						$mailer->addReplyTo( $reply[0], $reply[1] );
+					}
 				}
 			}
-			$this->previous_options = null;
+			$this->previous_customer_mailer = null;
 		}
 	}
 
