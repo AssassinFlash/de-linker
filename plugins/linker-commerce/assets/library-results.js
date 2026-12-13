@@ -8,7 +8,19 @@
 
 	scope.linkerLibrary.createResults = function (view, reader, actions) {
 		const {root, state, register, config, pageSize, input, filters, resultCount, label} = view;
-		const {setTab, loadIndex, applySearch, afterIndex} = actions;
+		const {setTab, loadIndex, clearQuery, afterIndex} = actions;
+		var searchPage = 1;
+		var suggest = [];
+		var suggestIndex = -1;
+		var suggestOpen = false;
+
+		function beginQuery(showSuggestions = suggestOpen, changed = true) {
+			if (changed) {
+				searchPage = 1;
+				suggestIndex = -1;
+			}
+			suggestOpen = showSuggestions;
+		}
 		const {renderPager} = reader;
 		var totals = register.totals;
 		var i18n = config.i18n || {};
@@ -31,7 +43,7 @@
 			var clone = hit.el.cloneNode(true);
 			clone.removeAttribute("hidden");
 			if (clone.tagName === "DETAILS") {
-				clone.open = !!state.open[hit.order];
+				clone.open = reader.isOpen(hit);
 				var question = clone.querySelector(".linker-library-qa-q");
 				if (question && query && !matches(question.textContent, query)) {
 					var where = document.createElement("span");
@@ -221,7 +233,7 @@
 			return notice;
 		}
 
-		function renderSearch() {
+		function renderSearch(page) {
 			var query = state.q.trim();
 			// The list is the active tab's half of the hits (the tab's own count is
 			// that half's size), and the field's counter is the whole match set.
@@ -230,8 +242,11 @@
 			var host = resultsHost();
 			updateFilterCounts();
 			placeFilters(state.tab === "documents", host);
-			var window_ = paginate(hits, state.searchPage, pageSize);
-			state.searchPage = window_.page;
+			var focus = reader.focusedResult(host);
+			var position = !page && focus ? hits.indexOf(focus.hit) : -1;
+			if (position >= 0) page = Math.floor(position / pageSize) + 1;
+			var window_ = paginate(hits, page || searchPage, pageSize);
+			searchPage = window_.page;
 			clear(host);
 			if (state.failed) host.appendChild(retryNotice(loadIndex));
 			if (!hits.length) {
@@ -261,6 +276,7 @@
 				}
 			}
 			host.hidden = false;
+			reader.restoreFocus(host, focus);
 			if (!state.ready) {
 				countOf(resultCount, state.failed ? indexPlaceholder() : label("indexLoading"));
 				countOf(tabCount("faq"), indexPlaceholder());
@@ -289,7 +305,7 @@
 
 		/**
 		 * Renders the dropdown for the state it is in. It opens only when
-		 * `state.suggestOpen` says so: a render that follows a click inside the
+		 * `suggestOpen` says so: a render that follows a click inside the
 		 * input's own box, or a positional change, never reopens what the reader
 		 * closed (the prototype's own rule).
 		 */
@@ -298,23 +314,29 @@
 				return;
 			}
 			var query = state.q.trim();
-			if (!state.suggestOpen || !query) {
-				state.suggest = [];
-				state.suggestIndex = -1;
+			if (!suggestOpen || !query) {
+				suggest = [];
+				suggestIndex = -1;
 				clear(suggestBox);
 				suggestBox.hidden = true;
 				input.setAttribute("aria-expanded", "false");
 				input.removeAttribute("aria-activedescendant");
 				return;
 			}
+			// Late answers can displace a selection even beyond the first six.
+			// Keep its identity and one of the six visible places until the next move.
+			var selected = suggest[suggestIndex];
+			function visible(hits) {
+				var top = hits.slice(0, 6);
+				if (selected && hits.indexOf(selected) >= 6) top[5] = selected;
+				return top;
+			}
 			var groups = [
-				{ hits: lookup().faq.slice(0, 6), name: label("questions") },
-				{ hits: lookup().documents.slice(0, 6), name: label("documents") },
+				{ hits: visible(lookup().faq), name: label("questions") },
+				{ hits: visible(lookup().documents), name: label("documents") },
 			];
-			// Late answers can move a selected document to another position.
-			var selected = state.suggest[state.suggestIndex];
-			state.suggestIndex = selected ? groups[0].hits.concat(groups[1].hits).indexOf(selected) : -1;
-			state.suggest = [];
+			suggestIndex = selected ? groups[0].hits.concat(groups[1].hits).indexOf(selected) : -1;
+			suggest = [];
 			clear(suggestBox);
 			groups.forEach(function (group) {
 				if (!group.hits.length) {
@@ -329,8 +351,9 @@
 					item.type = "button";
 					item.className = "linker-library-sug";
 					item.setAttribute("role", "option");
-					item.setAttribute("data-library-suggest", String(state.suggest.length));
-					item.id = "linker-library-sug-" + state.suggest.length;
+					item.tabIndex = -1;
+					item.setAttribute("data-library-suggest", String(suggest.length));
+					item.id = "linker-library-sug-" + suggest.length;
 					var text = scope.document.createElement("span");
 					text.className = "linker-library-sug-text";
 					text.textContent = hit.title;
@@ -340,18 +363,18 @@
 					meta.textContent = hit.group + (product ? " · " + product : "") + " · " + hitKind(hit);
 					item.appendChild(mark(text, query));
 					item.appendChild(mark(meta, query));
-					if (state.suggest.length === state.suggestIndex) {
+					if (suggest.length === suggestIndex) {
 						item.classList.add("is-active");
 						item.setAttribute("aria-selected", "true");
 					} else {
 						item.setAttribute("aria-selected", "false");
 					}
 					suggestBox.appendChild(item);
-					state.suggest.push(hit);
+					suggest.push(hit);
 				});
 			});
-			if (!state.suggest.length) {
-				state.suggestOpen = !state.ready && !state.failed;
+			if (!suggest.length) {
+				suggestOpen = !state.ready && !state.failed;
 				suggestBox.hidden = true;
 				input.setAttribute("aria-expanded", "false");
 				input.removeAttribute("aria-activedescendant");
@@ -359,22 +382,29 @@
 			}
 			suggestBox.hidden = false;
 			input.setAttribute("aria-expanded", "true");
-			if (state.suggestIndex >= 0 && state.suggest[state.suggestIndex]) {
-				input.setAttribute("aria-activedescendant", "linker-library-sug-" + state.suggestIndex);
+			if (suggestIndex >= 0 && suggest[suggestIndex]) {
+				input.setAttribute("aria-activedescendant", "linker-library-sug-" + suggestIndex);
 			} else {
 				input.removeAttribute("aria-activedescendant");
 			}
 		}
 
+		function openSuggestions() {
+			if (!state.q.trim() || suggestOpen) return;
+			suggestOpen = true;
+			renderSuggestions();
+		}
+
 		function closeSuggestions() {
-			state.suggestOpen = false;
-			state.suggestIndex = -1;
+			if (!suggestOpen) return;
+			suggestOpen = false;
+			suggestIndex = -1;
 			renderSuggestions();
 		}
 
 		/** A suggestion's own move: a document opens, a question is shown in place. */
 		function activateSuggestion(position) {
-			var hit = state.suggest[position];
+			var hit = suggest[position];
 			if (!hit) {
 				return;
 			}
@@ -388,11 +418,7 @@
 				return;
 			}
 			// The question: the search gives way to the tab that holds it.
-			state.q = "";
-			if (input) {
-				input.value = "";
-			}
-			applySearch();
+			clearQuery();
 			setTab("faq", { url: true });
 			reader.showAnswer(hit);
 		}
@@ -403,32 +429,29 @@
 					return;
 				}
 				event.preventDefault();
-				if (!state.suggestOpen) {
-					state.suggestOpen = true;
-					renderSuggestions();
-				}
-				var total = state.suggest.length;
+				openSuggestions();
+				var total = suggest.length;
 				if (!total) {
 					return;
 				}
 				var step = event.key === "ArrowDown" ? 1 : -1;
-				state.suggestIndex =
-					state.suggestIndex < 0
+				suggestIndex =
+					suggestIndex < 0
 						? step > 0
 							? 0
 							: total - 1
-						: (state.suggestIndex + step + total) % total;
+						: (suggestIndex + step + total) % total;
 				renderSuggestions();
-				var row = scope.document.getElementById("linker-library-sug-" + state.suggestIndex);
+				var row = scope.document.getElementById("linker-library-sug-" + suggestIndex);
 				if (row && row.scrollIntoView) {
 					row.scrollIntoView({ block: "nearest" });
 				}
 				return;
 			}
 			if (event.key === "Enter") {
-				if (state.suggestIndex >= 0) {
+				if (suggestIndex >= 0) {
 					event.preventDefault();
-					activateSuggestion(state.suggestIndex);
+					activateSuggestion(suggestIndex);
 					return;
 				}
 				var asked = state.q.trim();
@@ -460,7 +483,8 @@
 		}
 
 		return {
-			handleSearchKey, resultsHost, reset, renderSearch, renderSuggestions, closeSuggestions, activateSuggestion,
+			handleSearchKey, resultsHost, reset, renderSearch, beginQuery, currentPage: () => searchPage,
+			renderSuggestions, openSuggestions, closeSuggestions, activateSuggestion,
 			updateFilterCounts, updateQuestions, retryNotice,
 		};
 	};

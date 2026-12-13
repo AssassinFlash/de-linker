@@ -230,14 +230,12 @@
 			var reference = row.querySelector(".linker-library-qa-source");
 			reference.firstChild.href = answer.url;
 			reference.firstChild.textContent = answer.product;
-			if (answer.source) {
-				var source = document.createElement("a");
-				source.href = answer.source_url;
-				source.textContent = answer.source;
-				source.dataset.docKind = "document";
-				source.dataset.docBrand = card.title;
-				reference.append(" — ", source);
-			}
+			var source = document.createElement("a");
+			source.href = answer.source_url;
+			source.textContent = answer.source;
+			source.dataset.docKind = "document";
+			source.dataset.docBrand = card.title;
+			reference.append(" — ", source);
 			addRow(card, row, card.rows.length);
 			card.rows.push(row);
 			card.rowsWrap.insertBefore(row, card.pager);
@@ -250,10 +248,10 @@
 		}
 
 		function validAnswer(answer) {
-			return answer && ["question", "answer", "product"].every(function (field) {
-				return typeof answer[field] === "string";
-			}) && validLink(answer.url) && (!answer.source ||
-				(typeof answer.source === "string" && validLink(answer.source_url)));
+			return answer && ["question", "answer", "product", "source"].every(function (field) {
+				return typeof answer[field] === "string" && answer[field].trim();
+			}) && validLink(answer.url) && validLink(answer.source_url)
+				&& /^#page=[1-9]\d*$/.test(new URL(answer.source_url, scope.location.href).hash);
 		}
 
 		// Validate all referenced rows before touching the register. A retry must
@@ -277,12 +275,15 @@
 			});
 		}
 
-		async function load() {
+		async function load(retrying) {
 			var controller = new scope.AbortController();
 			var deadline = scope.setTimeout(function () { controller.abort(); }, 15000);
 			var payload;
 			try {
-				var response = await scope.fetch(config.indexUrl, {credentials: "omit", signal: controller.signal});
+				// The HTML may be newer than a cached index. A retry must fetch it again.
+				var response = await scope.fetch(config.indexUrl, {
+					credentials: "omit", signal: controller.signal, cache: retrying ? "reload" : "default",
+				});
 				if (!response.ok) return false;
 				payload = await response.json();
 				if (!root.isConnected || controller.signal.aborted) return false;
@@ -393,6 +394,12 @@
 	if (!scope.document && typeof module !== "undefined" && module.exports) {
 		module.exports = library;
 	} else {
+		// A missing entry must leave only working, server-rendered controls.
+		// The entry reveals search and filters once all dependencies are ready.
+		scope.document.getElementById("linker-faq-page")
+			?.querySelectorAll(".linker-library-search, [data-library-filters]").forEach(function (node) {
+				node.hidden = true;
+			});
 		scope.linkerLibrary = library;
 	}
 })(typeof window !== "undefined" ? window : globalThis);

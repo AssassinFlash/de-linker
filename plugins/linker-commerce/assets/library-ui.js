@@ -80,12 +80,6 @@
 		q: "",
 		type: "all",
 		brand: "all",
-		pages: {},
-		searchPage: 1,
-		open: {},
-		suggest: [],
-		suggestIndex: -1,
-		suggestOpen: false,
 		rendering: false,
 		spyLock: 0,
 	};
@@ -143,14 +137,14 @@
 
 	var view = {root, state, config, pageSize, register, label, input, filters, resultCount};
 	var reader = library.createReader(view);
-	var results = library.createResults(view, reader, {setTab, loadIndex, applySearch, afterIndex});
+	var results = library.createResults(view, reader, {setTab, loadIndex, clearQuery, afterIndex});
 
 	function loadIndex() {
 		if (indexRequest) return indexRequest;
 		var retrying = state.failed;
 		state.failed = false;
 		if (resultCount) resultCount.setAttribute("aria-busy", "true");
-		indexRequest = register.load().then(function (ok) {
+		indexRequest = register.load(retrying).then(function (ok) {
 			if (!root.isConnected) return false;
 			if (resultCount) resultCount.setAttribute("aria-busy", "false");
 			state.ready = ok;
@@ -201,8 +195,7 @@
 		if (state.q.trim()) {
 			// Searching: the tab picks the half of the match set the flat list
 			// shows, from its first page.
-			state.searchPage = 1;
-			results.renderSearch();
+			results.renderSearch(1);
 		}
 		if (options && options.url && options.reveal !== false) {
 			// The pinned tab bar's rect no longer locates the content's start.
@@ -223,18 +216,19 @@
 		}
 		syncSelection(true);
 		if (state.q.trim()) {
-			state.searchPage = 1;
-			state.suggestIndex = -1;
+			results.beginQuery();
 			results.renderSearch();
 			results.renderSuggestions();
 		}
 	}
 
-	/**
-	 * Enter or leave the flat result list. Called from the input's own events
-	 * and from a suggestion's activation — never from results.renderSuggestions(),
-	 * which is why a cleared or abandoned query cannot reopen the dropdown.
-	 */
+	function clearQuery() {
+		state.q = "";
+		if (input) input.value = "";
+		results.beginQuery(false);
+		applySearch();
+	}
+
 	function applySearch() {
 		var query = state.q.trim();
 		state.rendering = true;
@@ -266,9 +260,7 @@
 		state.brand = brandFromLocation();
 		state.type = typeFromLocation();
 		state.tab = tabFromLocation();
-		state.searchPage = 1;
-		state.suggestIndex = -1;
-		state.suggestOpen = false;
+		results.beginQuery(false);
 		if (input) input.value = state.q;
 		reader.filterCards();
 		results.updateQuestions();
@@ -281,7 +273,7 @@
 	}
 
 	function movedPage(list, raw) {
-		var current = list === "search" ? state.searchPage : state.pages[list] || 1;
+		var current = list === "search" ? results.currentPage() : reader.currentPage(list);
 		return raw === "prev" ? current - 1 : raw === "next" ? current + 1 : Number(raw);
 	}
 
@@ -302,8 +294,7 @@
 
 	function changePage(list, next) {
 		if (list === "search") {
-			state.searchPage = next;
-			results.renderSearch();
+			results.renderSearch(next);
 		}
 		if (next > 1 && !state.ready && list.startsWith("linker-library-answers-")) {
 			afterIndex(function (ok) {
@@ -331,20 +322,13 @@
 				cancelPendingAction();
 				loadIndex();
 				var value = input.value;
-				if (value !== state.q) {
-					state.searchPage = 1;
-					state.suggestIndex = -1;
-				}
+				results.beginQuery(!!value.trim(), value !== state.q);
 				state.q = value;
-				state.suggestOpen = !!value.trim();
 				applySearch();
 			});
 			input.addEventListener("focusin", function () {
 				loadIndex();
-				if (state.q.trim() && !state.suggestOpen) {
-					state.suggestOpen = true;
-					results.renderSuggestions();
-				}
+				results.openSuggestions();
 			});
 			input.addEventListener("keydown", results.handleSearchKey);
 		}
@@ -356,14 +340,8 @@
 			var cleared = target.closest("[data-library-clear]");
 			if (cleared) {
 				event.preventDefault();
-				state.q = "";
-				state.searchPage = 1;
-				if (input) {
-					input.value = "";
-					input.focus();
-				}
-				results.closeSuggestions();
-				applySearch();
+				clearQuery();
+				if (input) input.focus();
 				return;
 			}
 			var suggestion = target.closest("[data-library-suggest]");
@@ -428,38 +406,14 @@
 				setTab(next.getAttribute("data-library-tab"), { url: true });
 			}
 		});
-		root.addEventListener(
-			"toggle",
-			function (event) {
-				if (state.rendering) {
-					// The render's own open/close, not the reader's.
-					return;
-				}
-				var node = event.target;
-				if (!node.classList || !node.classList.contains("linker-library-qa") || !node.hasAttribute("data-library-order")) {
-					return;
-				}
-				var hit = register.index[Number(node.getAttribute("data-library-order"))];
-				if (hit) {
-					state.open[hit.order] = !!node.open;
-				}
-			},
-			true
-		);
-		scope.document.addEventListener(
-			"pointerdown",
-			function (event) {
-				cancelPendingAction();
-				if (!state.suggestOpen || !event.target.closest) {
-					return;
-				}
-				if (event.target.closest(".linker-library-searchbox")) {
-					return;
-				}
-				results.closeSuggestions();
-			},
-			true
-		);
+		// A late response must not reopen suggestions after keyboard navigation.
+		function dismissOutside(event) {
+			if (event.target === input || event.target.closest?.("[data-library-suggest]")) return;
+			cancelPendingAction();
+			results.closeSuggestions();
+		}
+		scope.document.addEventListener("pointerdown", dismissOutside, true);
+		scope.document.addEventListener("focusin", dismissOutside, true);
 		scope.addEventListener("hashchange", restoreLocation);
 		scope.addEventListener("popstate", restoreLocation);
 	}

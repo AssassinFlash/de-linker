@@ -392,7 +392,7 @@ test('a failed FAQ page request offers a retry on the current card, preserving p
  const card=dom.window.document.querySelector('#linker-library-answers-chint');
  card.dataset.libraryTotal='2';
  let calls=0;
- dom.window.fetch=async()=>++calls===1?{ok:false,status:503}:{ok:true,json:async()=>({skus:{},extraFaqs:{'linker-library-answers-chint':[{product:'Chint',question:'Second?',answer:'Second answer',url:'/product/chint/'}]}})};
+ dom.window.fetch=async()=>++calls===1?{ok:false,status:503}:{ok:true,json:async()=>({skus:{},extraFaqs:{'linker-library-answers-chint':[{product:'Chint',question:'Second?',answer:'Second answer',url:'/product/chint/',source:'Manual',source_url:'/manual.pdf#page=2'}]}})};
  boot(dom);
  card.querySelector('[data-library-page="next"]').click();
  await new Promise(resolve=>setImmediate(resolve));
@@ -457,7 +457,7 @@ test('the first FAQ pager click loads the remaining cited answers and opens page
  card.dataset.libraryTotal = '2';
  dom.window.fetch = async () => {
   calls++;
-  return {ok:true, json:async()=>({skus:{},extraFaqs:{'linker-library-answers-chint':[{product:'Chint',question:'Second?',answer:'Second answer',url:'/product/chint/',source:'Manual',source_url:'/manual.pdf'}]}})};
+  return {ok:true, json:async()=>({skus:{},extraFaqs:{'linker-library-answers-chint':[{product:'Chint',question:'Second?',answer:'Second answer',url:'/product/chint/',source:'Manual',source_url:'/manual.pdf#page=2'}]}})};
  };
  boot(dom);
  assert.equal(calls,0);
@@ -465,7 +465,7 @@ test('the first FAQ pager click loads the remaining cited answers and opens page
  await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(calls,1);
  assert.equal(card.querySelector('details:not([hidden]) .linker-library-qa-q').textContent,'Second?');
- assert.equal(card.querySelector('details:not([hidden]) .linker-library-qa-source a:last-child').getAttribute('href'),'/manual.pdf');
+ assert.equal(card.querySelector('details:not([hidden]) .linker-library-qa-source a:last-child').getAttribute('href'),'/manual.pdf#page=2');
  dom.window.close();
 });
 
@@ -596,6 +596,7 @@ test('keyboard type changes reset suggestion selection before Enter can activate
  dom.window.open = (url) => { opened.push(url); return null; };
  doc.querySelector('#linker-library-tab-documents').click();
  const input = doc.querySelector('.linker-library-q');
+ input.focus();
  input.value = 'document 1';
  input.dispatchEvent(new dom.window.Event('input', {bubbles: true}));
  const options = () => doc.querySelectorAll('#linker-library-suggest [data-library-suggest]');
@@ -610,10 +611,12 @@ test('keyboard type changes reset suggestion selection before Enter can activate
  const manual = doc.querySelector('[data-library-filters] button[data-library-type="manual"]');
  manual.focus();
  manual.click();
- assert.equal(options().length, 5, 'keyboard activation narrows the live suggestions');
+ assert.equal(doc.querySelector('#linker-library-suggest').hidden, true);
+ assert.equal(input.getAttribute('aria-expanded'), 'false');
+ input.focus();
+ assert.equal(options().length, 5, 'refocusing shows the new type without retaining the previous selection');
  assert.equal(doc.querySelectorAll('#linker-library-suggest [aria-selected="true"]').length, 0);
  assert.equal(input.hasAttribute('aria-activedescendant'), false);
- input.focus();
  assert.equal(key('Enter').defaultPrevented, false, 'no stale selection swallows Enter');
  assert.deepEqual(opened, []);
  key('ArrowDown');

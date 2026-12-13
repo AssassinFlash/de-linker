@@ -8,6 +8,33 @@
 
 	scope.linkerLibrary.createReader = function ({root, state, pageSize, config, register, label}) {
 		var cards = register.cards;
+		var hasDirectory = !!root.querySelector("[data-library-spy-link]");
+		var open = {};
+		var pages = {};
+		var answerSize = config.faqPageSize || pageSize;
+
+		function rememberToggle(event) {
+			if (state.rendering || !event.target.matches(".linker-library-qa[data-library-order]")) return;
+			var hit = register.index[Number(event.target.dataset.libraryOrder)];
+			if (hit) open[hit.order] = event.target.open;
+		}
+
+		// Remember the exact link or summary, even for rows that share a document URL.
+		function focusedResult(host) {
+			var active = scope.document.activeElement;
+			if (!host.contains(active)) return null;
+			var row = active.closest("[data-library-order]");
+			if (!row) return null;
+			var position = slice.call(row.querySelectorAll("summary, a")).indexOf(active);
+			if (position < 0) return null;
+			return {hit: register.index[Number(row.dataset.libraryOrder)], position};
+		}
+
+		function restoreFocus(host, focus) {
+			if (!focus?.hit) return;
+			var row = host.querySelector('[data-library-order="' + focus.hit.order + '"]');
+			row?.querySelectorAll("summary, a")[focus.position]?.focus({preventScroll: true});
+		}
 
 		/** Rows a card currently shows (the type filter already applied). */
 		function visibleRows(card) {
@@ -73,9 +100,9 @@
 
 		function renderCard(card) {
 			var rows = visibleRows(card);
-			var size = card.kind === "answer" ? (config.faqPageSize || pageSize) : card.kind === "trade" ? Math.max(1, rows.length) : pageSize;
-			var window_ = paginate(rows, state.pages[card.id] || 1, size);
-			state.pages[card.id] = window_.page;
+			var size = card.kind === "answer" ? answerSize : card.kind === "trade" ? Math.max(1, rows.length) : pageSize;
+			var window_ = paginate(rows, pages[card.id] || 1, size);
+			pages[card.id] = window_.page;
 			var shown = {};
 			window_.items.forEach(function (row) {
 				shown[row.getAttribute("data-library-position")] = true;
@@ -120,7 +147,7 @@
 						row.setAttribute("data-library-filtered", "");
 					}
 				});
-				state.pages[card.id] = 1;
+				pages[card.id] = 1;
 				// The rail and the chip row count what the filter leaves, the way
 				// the prototype's own rail did.
 				var visible = visibleRows(card).length;
@@ -133,7 +160,7 @@
 
 		function showPage(list, next) {
 			if (list !== "search") {
-				state.pages[list] = next;
+				pages[list] = next;
 				var card = cards.filter(function (candidate) {
 					return candidate.id === list;
 				})[0];
@@ -155,9 +182,9 @@
 
 		function showAnswer(hit) {
 			var position_ = Math.max(visibleRows(hit.card).indexOf(hit.el), 0);
-			state.pages[hit.card.id] = Math.floor(position_ / (hit.kind === "answer" ? config.faqPageSize || pageSize : pageSize)) + 1;
+			pages[hit.card.id] = Math.floor(position_ / (hit.kind === "answer" ? answerSize : pageSize)) + 1;
 			renderCard(hit.card);
-			state.open[hit.order] = true;
+			open[hit.order] = true;
 			hit.el.open = true;
 			scope.requestAnimationFrame(function () {
 				var summary = hit.el.querySelector("summary");
@@ -236,7 +263,7 @@
 
 		/** Marks the rail and chip link of the card the reader is in. */
 		function markActive() {
-			if (state.rendering || (!state.q.trim() && Date.now() < state.spyLock)) {
+			if (!hasDirectory || state.rendering || (!state.q.trim() && Date.now() < state.spyLock)) {
 				return;
 			}
 			var panel = root.querySelector('[data-library-panel="' + state.tab + '"]');
@@ -281,13 +308,15 @@
 				card.empty.hidden = true;
 				card.rowsWrap.appendChild(card.empty);
 			});
-			scope.addEventListener("scroll", markActive, { passive: true });
+			root.addEventListener("toggle", rememberToggle, true);
+			if (hasDirectory) scope.addEventListener("scroll", markActive, { passive: true });
 			scope.addEventListener("resize", measureSticky);
 			measureSticky();
 		}
 
 		return {
 			prepare, filterCards, renderCards, renderPager, showPage, showAnswer,
+			focusedResult, restoreFocus, currentPage: list => pages[list] || 1, isOpen: hit => !!open[hit.order],
 			markCurrent, markActive, revealReaderStart, scrollToElement, keepResultsVisible,
 		};
 	};

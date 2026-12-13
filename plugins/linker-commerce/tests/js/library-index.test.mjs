@@ -3,14 +3,15 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {fixture, boot, scripts} from './library-fixture.mjs';
 
-for (const [i, name] of ['index', 'reader', 'results', 'complete dependency set'].entries()) {
+for (const [i, name] of ['index', 'reader', 'results', 'entry', 'complete dependency set'].entries()) {
  test('server links remain usable without the ' + name + ' script', t => {
   const dom = fixture();
   t.after(() => dom.window.close());
   // The public template prints search and filters before deferred JS.
   dom.window.document.querySelector('.linker-library-search').hidden = false;
+  dom.window.document.querySelector('[data-library-filters]').hidden = false;
   // Cached HTML can still reference only library-ui.js?ver=<old hash>.
-  const parts = i === 3 ? scripts.slice(-1) : scripts.filter((_, position) => position !== i);
+  const parts = i === 4 ? scripts.slice(-1) : scripts.filter((_, position) => position !== i);
   const doc = boot(dom, parts);
   assert.equal(doc.querySelector('.is-enhanced'), null);
   assert.equal(doc.querySelector('.linker-library-search').hidden, true);
@@ -23,12 +24,16 @@ for (const [i, name] of ['index', 'reader', 'results', 'complete dependency set'
  });
 }
 
-function delayedLibrary(t) {
+const citation = {source: 'Manual, p. 2', source_url: '/manual.pdf#page=2'};
+
+function delayedLibrary(t, extra = [{...citation,
+ product: 'Chint', question: 'DTSU666 meter?', answer: 'Second answer.', url: '/product/chint/'
+}]) {
  const dom = fixture();
  t.after(() => dom.window.close());
  const {window} = dom;
  const card = window.document.querySelector('#linker-library-answers-chint');
- card.dataset.libraryTotal = '2';
+ card.dataset.libraryTotal = String(1 + extra.length);
  let resolve;
  let calls = 0;
  window.fetch = () => new Promise(done => { calls++; resolve = done; });
@@ -45,9 +50,7 @@ function delayedLibrary(t) {
   assert.equal(calls, 1);
   resolve({ok: true, json: async () => ({
    skus: {'https://de-linker.test/a.pdf': ['DLK-SAJ-XYZ']},
-   extraFaqs: {'linker-library-answers-chint': [{
-    product: 'Chint', question: 'DTSU666 meter?', answer: 'Second answer.', url: '/product/chint/'
-   }]}
+   extraFaqs: {[card.id]: extra}
   })});
   await new Promise(done => setImmediate(done));
  };
@@ -110,23 +113,35 @@ test('a pending answer cannot replace the selected PDF on Enter', async t => {
  assert.equal(input.value, 'DTSU666');
 });
 
-for (const failure of ['partial', 'missing', 'invalid SKU', 'missing citation']) {
+for (const failure of ['partial', 'missing', 'invalid SKU', 'missing citation', 'no source fields', 'empty source',
+ 'missing page', 'invalid page', 'empty text', 'cached count mismatch']) {
  test('an incomplete index leaves no partial rows or aliases before a clean retry: ' + failure, async t => {
   const dom = fixture();
   t.after(() => dom.window.close());
   const {window} = dom;
   const card = window.document.querySelector('#linker-library-answers-chint');
   card.dataset.libraryTotal = '3';
-  const answer = {product: 'Chint', question: 'Meter size?', answer: 'Small.', url: '/product/chint/'};
+  const answer = {...citation, product: 'Chint', question: 'Meter size?', answer: 'Small.', url: '/product/chint/'};
   const good = {skus: {}, extraFaqs: {[card.id]: [answer, {...answer, question: 'Meter colour?'}]}};
   const bad = structuredClone(good);
   bad.skus['https://de-linker.test/a.pdf'] = ['STALE-SKU'];
   if (failure === 'partial') bad.extraFaqs[card.id][1] = null;
   if (failure === 'missing') bad.extraFaqs = {};
   if (failure === 'invalid SKU') bad.skus['https://de-linker.test/a.pdf'] = [null];
-  if (failure === 'missing citation') bad.extraFaqs[card.id][1].source = 'Missing';
+  const invalid = bad.extraFaqs[card.id]?.[1];
+  if (failure === 'missing citation') delete invalid.source_url;
+  if (failure === 'no source fields') { delete invalid.source; delete invalid.source_url; }
+  if (failure === 'empty source') invalid.source = ' ';
+  if (failure === 'missing page') invalid.source_url = '/manual.pdf';
+  if (failure === 'invalid page') invalid.source_url = '/manual.pdf#page=0';
+  if (failure === 'empty text') invalid.answer = ' ';
+  if (failure === 'cached count mismatch') bad.extraFaqs[card.id].pop();
   let calls = 0;
-  window.fetch = async () => ({ok: true, json: async () => ++calls === 1 ? bad : good});
+  window.fetch = async (_, options) => {
+   calls++;
+   const cached = failure === 'cached count mismatch' && options.cache !== 'reload';
+   return {ok: true, json: async () => calls === 1 || cached ? bad : good};
+  };
   const doc = boot(dom);
   const input = doc.querySelector('.linker-library-q');
   input.value = 'STALE-SKU';
@@ -158,4 +173,67 @@ test('a temporary document preview URL cannot steal aliases during index loading
  await finish();
  type('dlksajxyz');
  assert.equal(doc.querySelector('#linker-library-result-count').textContent, '25 results');
+});
+
+test('a selected FAQ stays actionable when new matches would displace it from the top six', async t => {
+ const extra = Array.from({length: 6}, (_, i) => ({
+  ...citation, question: 'Stackable? ' + i, product: 'Chint', answer: 'Yes', url: '/product/chint/'
+ }));
+ const {window, doc, input, type, key, finish, card} = delayedLibrary(t, extra);
+ const sent = [];
+ window.addEventListener('linker-genie-ask', event => sent.push(event.detail.message));
+ type('stackable?');
+ key('ArrowDown');
+ const choice = () => doc.getElementById(input.getAttribute('aria-activedescendant'))?.textContent;
+ const before = choice();
+ assert.match(before, /Chint module stackable/);
+ await finish();
+ const after = choice();
+ key('Enter');
+ assert.deepEqual(sent, []);
+ assert.equal(after, before);
+ assert.equal(card.querySelector('details').open, true);
+ assert.equal(input.value, '');
+});
+
+for (const target of ['[data-library-clear]', '[data-library-tab="faq"]']) {
+ test('leaving the input dismisses late suggestions at ' + target, async t => {
+  const {doc, input, type, key, finish} = delayedLibrary(t);
+  input.focus();
+  type('dlksajxyz');
+  key('Tab');
+  const next = doc.querySelector(target);
+  next.focus();
+  await finish();
+  assert.equal(doc.activeElement, next);
+  assert.equal(doc.querySelector('#linker-library-suggest').hidden, true);
+  assert.equal(input.getAttribute('aria-expanded'), 'false');
+  assert.equal(input.value, 'dlksajxyz');
+ });
+}
+
+for (const selector of ['a', 'a[href="/product/chint/"]']) {
+ test('late search preserves the same row and focused link ' + selector, async t => {
+  const {doc, type, key, finish} = delayedLibrary(t);
+  type('DTSU666');
+  key('Escape');
+  const link = doc.querySelectorAll('[data-library-results] .linker-library-hit')[4].querySelector(selector);
+  link.focus();
+  await finish();
+  assert.ok(doc.activeElement === doc.querySelectorAll('[data-library-results] .linker-library-hit')[4].querySelector(selector));
+ });
+}
+
+test('a page without any directory link does no card position checks while scrolling', t => {
+ const dom = fixture();
+ t.after(() => dom.window.close());
+ const doc = dom.window.document;
+ doc.querySelectorAll('[data-library-spy-link]').forEach(link => link.remove());
+ let reads = 0;
+ doc.querySelectorAll('[data-library-spy]').forEach(el => {
+  el.getClientRects = () => { reads++; return []; };
+ });
+ boot(dom);
+ dom.window.dispatchEvent(new dom.window.Event('scroll'));
+ assert.equal(reads, 0);
 });
