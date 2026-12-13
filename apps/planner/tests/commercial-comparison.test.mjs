@@ -173,6 +173,7 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 		"?project=" + project.id + "#sc-energy",
 	);
 	let run = null;
+	const sourceReads = [];
 	const imports = [],
 		comparisons = [];
 	const client = {
@@ -206,8 +207,10 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 						throw new ApiError(422, "invalid_input");
 					return asset;
 				case "assets/read":
+					sourceReads.push(path);
 					return asset;
 				case "profiles/preview":
+					sourceReads.push(path);
 					return preview;
 				case "runs/read":
 					return run;
@@ -326,6 +329,11 @@ test("a commercial project compares a mapped 15-minute load against the chosen l
 	await choose("Decimal separator", ",");
 	await click("Use CSV consumption");
 	assert.equal(imports.length, 2);
+	assert.deepEqual(
+		sourceReads,
+		["profiles/preview"],
+		"the accepted CSV already provided the owned asset and its verified preview",
+	);
 	const { mapping, content_base64, project_id } = imports[1];
 	assert.equal(project_id, project.id);
 	assert.equal(Buffer.from(content_base64, "base64").toString(), csv);
