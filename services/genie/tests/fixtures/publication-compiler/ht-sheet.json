@@ -1,0 +1,26 @@
+[
+  {
+    "doc_sha256": "a3c695f1df9e4a8825a2a5c532405f0a7e22ddc01ecfb4eb98b3958e5c695b68",
+    "page": 1,
+    "kind": "text",
+    "text": "Developed for large commercial/small utility PV systems, the HT series is characterised by high power density, which facilitates a lean system layout with reduced number of inverters. Further enhancing profitability, the inverter is compatible with high-power modules and caters to the respective DC current levels. Load monitoring and power export limit functionalities can be activated with GoodWe's Smart Energy Controller SEC1000.\nHigh power density\nUp to 15A per string\nFull power up to 45°C",
+    "source_headings": [],
+    "section": "",
+    "header": "",
+    "lang": "en",
+    "tokens": 125,
+    "id": "a3c695f1df9e-p1-a94c59a5"
+  },
+  {
+    "doc_sha256": "a3c695f1df9e4a8825a2a5c532405f0a7e22ddc01ecfb4eb98b3958e5c695b68",
+    "page": 2,
+    "kind": "text",
+    "text": "Technical Data GW100K-HT\nGW110K-HT\nGW120K-HT",
+    "source_headings": [],
+    "section": "",
+    "header": "",
+    "lang": "en",
+    "tokens": 125,
+    "id": "a3c695f1df9e-p2-ef3bcadc"
+  }
+]

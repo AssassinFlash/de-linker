@@ -960,6 +960,25 @@ class DocumentIndex:
                 title = _document_title(current_document, lang)
                 if title:
                     output[row]["title"] = title
+                if scopes.get(cid, {}).get("basis") == "matrix_reference":
+                    matrix_sheet = scopes[cid]["matrix_reference"].get("sheet")
+                    if matrix_sheet:
+                        source_doc = snapshot.documents[matrix_sheet["document_id"]]
+                        output[row]["supporting_documents"] = [
+                            {
+                                "chunk_id": matrix_sheet[key],
+                                "document_id": source_doc["document_id"],
+                                "document_revision": source_doc["document_revision"],
+                                "doc_url": source_doc["url"],
+                                "title": _document_title(source_doc, lang),
+                                "page": num,
+                                "evidence_product_id": association["product_id"],
+                            }
+                            for num, key in (
+                                (1, "cover_chunk_id"),
+                                (2, "model_chunk_id"),
+                            )
+                        ]
                 if scopes.get(cid, {}).get("basis") == "compatibility_inverter":
                     relation = scopes[cid]["compatibility_inverter"]
                     support = relation["support_document"]

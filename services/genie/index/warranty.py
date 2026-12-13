@@ -14,6 +14,7 @@ from index.chunking import Chunk, Tokenizer
 from index.inventory import document_kind_of
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import authorize_chunk
+from linker_genie.sheet_series import SHEETS, series_proof
 from linker_genie.source_models import model_pattern
 from linker_genie.table_projection import model_axis, read_cells
 from linker_genie.warranty_scope import (
@@ -174,6 +175,47 @@ def _unique_text(chunks: list[Chunk], *patterns: str) -> Chunk | None:
     return matches[0] if len(matches) == 1 else None
 
 
+def reviewed_sheet(
+    document: dict[str, Any], product: dict[str, Any], by_id: dict[str, Chunk]
+) -> dict[str, Any] | None:
+    sha = document["blob_sha256"]
+    record = SHEETS.get(sha)
+    if (
+        record is None
+        or str(product.get("brand", "")).lower() != "goodwe"
+        or document["document_id"] not in product.get("documents", [])
+        or product["product_id"] not in document["product_ids"]
+        or document_kind_of(str(document["type"]), str(document.get("role", "")))
+        != "datasheet"
+    ):
+        return None
+    cover, axis = by_id.get(record.cover), by_id.get(record.axis)
+    if (
+        cover is None
+        or axis is None
+        or cover.page != 1
+        or axis.page != 2
+        or any(
+            c.doc_sha256 != sha or c.kind != "text" or c.source_picture
+            for c in (cover, axis)
+        )
+    ):
+        return None
+    evidence = {
+        "document_id": document["document_id"],
+        "document_revision": document["document_revision"],
+        "blob_sha256": sha,
+        "cover_chunk_id": cover.id,
+        "cover_quote": record.caption,
+        "cover_fragment": cover.text,
+        "model_chunk_id": axis.id,
+        "model_quote": axis.text,
+        "model_source_page": axis.page,
+        "family": list(record.family),
+    }
+    return evidence if series_proof(evidence, str(product.get("model", ""))) else None
+
+
 def compile_procedures(
     original: list[Chunk],
     compiled: list[Chunk],
@@ -214,6 +256,12 @@ def compile_procedures(
         ):
             continue
         sha = document["blob_sha256"]
+        if sha in SHEETS:
+            for pid in document["product_ids"]:
+                product = source.products.get(pid)
+                if product and (evidence := reviewed_sheet(document, product, by_id)):
+                    sheets.setdefault(pid, []).append(evidence)
+            continue
         page_parts = by_sha.get(sha, [])
         cover_result = _family_cover(
             [c for c in page_parts if c.id not in restricted_contexts],

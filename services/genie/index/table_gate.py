@@ -22,13 +22,15 @@ Exemptions are evidence-backed, never blanket (#900 round 2):
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, NamedTuple
 
 from index.chunking import Chunk
 from index.publication import PARAMETER_PROSE
 from linker_genie.model_aliases import woo_model
-from linker_genie.table_projection import model_axis, read_cells
+from linker_genie.table_projection import cells_digest, model_axis, read_cells
 
 # A gate-relevant parameter table spans at least this many native rows
 # (#900 report §7.2: the parameter-table criterion used to measure the 969
@@ -105,6 +107,7 @@ def authorized_tables(
             "single_model_projection",
             "compatibility_pair",
             "compatibility_series",
+            "matrix_reference",
         ):
             value = scope.get(key)
             if (
@@ -190,6 +193,86 @@ def b_content_reason(
     return "device_not_published"
 
 
+# These shared matrix pages have product families on two axes, not a single
+# model axis. Manual comparison of the original PDF and the parsed grid:
+# IoT V18 p.2 covers residential generations (the C&I ESA is named separately
+# on p.3), p.5 SMT/GT, p.15 Cloud EMS for residential systems.
+# Battery EMEA V029.1 EN/DE pp.1–2 cover low voltage. The remaining grids
+# below are residential third-party HV rows on pp.4–5 (ET up to 30 kW,
+# EH/BT/BH/EHB and ET G2). The C&I equipment is on p.6.
+# A digest pins each edition, table address, full native fragments and the
+# complete associated product labels. No entry grants a passage or a pairing.
+# fmt: off
+_OTHER_EQUIPMENT = {
+    "6f33b8361fe25fa2798c424fd30c2601036a56212b9e62a312e6aadb060b8b3d": {
+        "docling:p2:#/tables/0": "82ee35443f6b17961fea850bdb7b7de390f57e596945c166d0e5360daf6bf44b",
+        "docling:p5:#/tables/3": "4f1d6050d8c81192ae3ff728f021f0f16947f83c1dd4a7e26c861b1c9cbf229d",
+        "docling:p15:#/tables/13": "7316b17e6388bb21e9377207ddd5d2f1d8275af0cdaeb3fdf0b67944be693ae8",
+    },
+    "ea081f6f6fb21914a6ff94a30715c8d887152ae16bc80a86fbd3f0b4488cf570": {
+        "docling:p1:#/tables/0": "fe6dea088cf38cbaf760631160afebb7872cc11e4ad82bbbcb5b9b91d0b56d64",
+        "docling:p2:#/tables/1": "143c01fd788af11bbb8e3711b5642f3305ef5e05d8b8aaf5a9a7408fa941eb4f",
+        "docling:p4:#/tables/3": "2a847abefbd6f53a21c8ed5004ace6b7298c1d828e63d25b99a7305d8857b85b",
+        "docling:p4:#/tables/4": "3386a2de221ac3647f84ae02cca45b5ad39b70124aeb97c469981e4f984a6fbe",
+        "docling:p4:#/tables/5": "559afe64f86964d82b2ceb09b60b8a5fbbc15625ac012cb33e7f423029041216",
+        "docling:p5:#/tables/6": "479b38df12382c420745dc87d9bc5e36dc34abc06f0d9c3973136ce566194cff",
+        "docling:p5:#/tables/7": "2acc9b513401caf4e0ffae806a434b0c00163aef2f51333d5d7271f853ebb483",
+    },
+    "8951dd1d8a640ea133d38bcc7f457000560d9ce9e10263aecfbb1037f24cb661": {
+        "docling:p1:#/tables/0": "3acdfa92d98d78a465483383eed1cad67e2e30fa8fdbff4a3e387aad56adb0c4",
+        "docling:p2:#/tables/1": "083a66e04402a34fc56b5b6b1176098009dfc8242ca5564504ab845ee835725e",
+        "docling:p4:#/tables/3": "8fd3e507c951872e140f34b62309ed0a1096ebe7e2f2c9ce647d6a67e1d2b155",
+        "docling:p4:#/tables/4": "4098878b26e478e2814a6f33a93827a195ba70e7adddc5267615bf552cd6c5b7",
+        "docling:p4:#/tables/5": "bcdc58b22f045307655a21b06bec6429056c655f7ee2a47eedf8c36073ca221d",
+        "docling:p5:#/tables/6": "c76ecf74e4a5af9c63771039d072ad571217415d2aed9b003d2edbfa29c68d17",
+        "docling:p5:#/tables/7": "9fc4254424e1fdb6fb95bdf90ca8870531bea34d2c363b8fe999a66734cd2916",
+    },
+}
+# fmt: on
+
+
+def reviewed_other_equipment(
+    group: TableGroup,
+    members: set[int],
+    products: Mapping[int, Mapping[str, Any]],
+    authorized: set[tuple[str, str]],
+) -> bool:
+    """A change in equipment, source or sibling scope reopens the table."""
+    first = group.chunks[0]
+    sha, table = first.doc_sha256, first.source_table
+    expected = _OTHER_EQUIPMENT.get(sha, {}).get(table)
+    if (
+        not expected
+        or not members
+        or not any(blob == sha and name != table for blob, name in authorized)
+    ):
+        return False
+    if any(products.get(pid, {}).get("brand") != "GoodWe" for pid in members):
+        return False
+    models = sorted(str(products[pid].get("model", "")) for pid in members)
+    body = "".join("".join(c.text.casefold().split()) for c in group.chunks)
+    if any("".join(model.casefold().split()) in body for model in models):
+        return False
+    parts = [
+        (
+            c.id,
+            c.page,
+            c.text,
+            c.source_rows,
+            cells_digest(c.source_cells),
+            c.section,
+            c.source_headings,
+        )
+        for c in group.chunks
+    ]
+    return (
+        hashlib.sha256(
+            json.dumps([sha, table, models, parts], ensure_ascii=False).encode()
+        ).hexdigest()
+        == expected
+    )
+
+
 class TableAudit(NamedTuple):
     """The gate outcome: blocking bare groups, exemptions, coverage counts."""
 
@@ -261,6 +344,14 @@ def audit(
         if not gate_fails(doc_type, info):
             continue
         reason = b_content_reason(info, document_products.get(sha, set()), products)
+        if (
+            reason is None
+            and doc_type == "compatibility"
+            and reviewed_other_equipment(
+                info, document_products.get(sha, set()), products, authorized
+            )
+        ):
+            reason = "reviewed_other_equipment"
         if reason is None and (sha, table) in PARSE_DAMAGED:
             siblings = {
                 pid

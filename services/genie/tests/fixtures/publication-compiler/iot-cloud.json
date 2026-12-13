@@ -1,0 +1,346 @@
+{
+  "id": "6f33b8361fe2-p15-d3c6ac2b",
+  "doc_sha256": "6f33b8361fe25fa2798c424fd30c2601036a56212b9e62a312e6aadb060b8b3d",
+  "page": 15,
+  "section": "Rapid Shutdown Device",
+  "kind": "table",
+  "header": "GoodWe | EzManager3000, GM330, GMK330, GW100K-HT, GW120K-HT, GW125/261-ESA-LCN-G10, GW50K-ET-10, SEC3000C | compatibility | GoodWe Inverters and IoT Products Compatibility List V18 (EN) | Rapid Shutdown Device | p. 15",
+  "text": "| Cloud EMS | Cloud EMS | Cloud EMS |\n| Model | AI Mode Firmware Version Requirement （No remark means no version requirement） | Workflow Firmware Version Requirement |\n| ESA 3-10K | ARM≥00 SEMS+APP/WEB: ≥V2.7.0 WIFI 2.0 (Cyber Security Version): ≥V2.6.55 Eznamanager≥00 WIFILAN 2.0 Module（Cyber Security version）≥05 | SEMS+App Version =V2.10.0 |\n| ESA 5-30K | ARM≥02.126 SEMS+APP/WEB: ≥V2.7.0 WIFI 2.0 (Cyber Security Version): ≥V2.6.55 Eznamanager≥00 WIFILAN 2.0 Module（Cyber Security version）≥05 | SEMS+App Version =V2.10.0 |\n| ESA Athena S3(NCF) | ARM≥02.126 SEMS+APP/WEB: ≥V2.7.0 WIFI 2.0 (Cyber Security Version): ≥V2.6.55 Eznamanager≥00 WIFILAN 2.0 Module（Cyber Security version）≥05 | N/A |\n| ET30 | N/A | SEMS+App Version =V2.10.0 |\n| ET G2 | N/A | SEMS+App Version =V2.10.0 |",
+  "lang": "en",
+  "tokens": 402,
+  "source_table": "docling:p15:#/tables/13",
+  "source_rows": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "source_cells": [
+    {
+      "row_start": 0,
+      "row_end": 1,
+      "col_start": 0,
+      "col_end": 3,
+      "text": "Cloud EMS",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        76.56,
+        83.88999999999999,
+        213.996,
+        109.10544075829387
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "Model",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        133.08,
+        128.72575000000006,
+        162.11615000000003,
+        138.37550521327023
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "AI Mode Firmware Version Requirement （No remark means no version requirement）",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        245.76,
+        122.36575000000005,
+        462.46999999999997,
+        144.73550521327013
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 1,
+      "row_end": 2,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "Workflow Firmware Version Requirement",
+      "column_header": true,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        491.28,
+        128.72575000000006,
+        688.8733500000001,
+        138.37550521327023
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 2,
+      "row_end": 3,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "ESA 3-10K",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        123.12,
+        192.43579999999997,
+        172.22670000000002,
+        201.7815984600577
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 2,
+      "row_end": 3,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "ARM≥00 SEMS+APP/WEB: ≥V2.7.0 WIFI 2.0 (Cyber Security Version): ≥V2.6.55 Eznamanager≥00 WIFILAN 2.0 Module（Cyber Security version）≥05",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        240.0,
+        167.71580000000006,
+        468.37219999999996,
+        226.38159846005772
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 2,
+      "row_end": 3,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "SEMS+App Version =V2.10.0",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        524.88,
+        192.43579999999997,
+        655.3322,
+        201.7815984600577
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "ESA 5-30K",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        123.12,
+        277.0358,
+        172.22670000000002,
+        286.3815984600577
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "ARM≥02.126 SEMS+APP/WEB: ≥V2.7.0 WIFI 2.0 (Cyber Security Version): ≥V2.6.55 Eznamanager≥00 WIFILAN 2.0 Module（Cyber Security version）≥05",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        240.0,
+        252.31579999999997,
+        468.37219999999996,
+        310.98159846005774
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 3,
+      "row_end": 4,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "SEMS+App Version =V2.10.0",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        524.88,
+        277.0358,
+        655.3322,
+        286.3815984600577
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 4,
+      "row_end": 5,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "ESA Athena S3(NCF)",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        99.6,
+        350.23580000000004,
+        195.55335000000002,
+        359.58159846005776
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 4,
+      "row_end": 5,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "ARM≥02.126 SEMS+APP/WEB: ≥V2.7.0 WIFI 2.0 (Cyber Security Version): ≥V2.6.55 Eznamanager≥00 WIFILAN 2.0 Module（Cyber Security version）≥05",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        240.0,
+        325.6358,
+        468.37219999999996,
+        384.30159846005773
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 4,
+      "row_end": 5,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "N/A",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        581.88,
+        350.23580000000004,
+        598.4667000000001,
+        359.58159846005776
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 5,
+      "row_end": 6,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "ET30",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        135.6,
+        394.8758,
+        159.4922,
+        404.22159846005775
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 5,
+      "row_end": 6,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "N/A",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        345.96,
+        394.8758,
+        362.5467,
+        404.22159846005775
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 5,
+      "row_end": 6,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "SEMS+App Version =V2.10.0",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        524.88,
+        394.8758,
+        655.3322,
+        404.22159846005775
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 6,
+      "row_end": 7,
+      "col_start": 0,
+      "col_end": 1,
+      "text": "ET G2",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        133.2,
+        415.2758,
+        162.1322,
+        424.6215984600577
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 6,
+      "row_end": 7,
+      "col_start": 1,
+      "col_end": 2,
+      "text": "N/A",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        345.96,
+        415.2758,
+        362.5467,
+        424.6215984600577
+      ],
+      "bbox_origin": "TOPLEFT"
+    },
+    {
+      "row_start": 6,
+      "row_end": 7,
+      "col_start": 2,
+      "col_end": 3,
+      "text": "SEMS+App Version =V2.10.0",
+      "column_header": false,
+      "row_header": false,
+      "row_section": false,
+      "bbox": [
+        524.88,
+        415.2758,
+        655.3322,
+        424.6215984600577
+      ],
+      "bbox_origin": "TOPLEFT"
+    }
+  ]
+}
