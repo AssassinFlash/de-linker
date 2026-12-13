@@ -14,6 +14,7 @@ from linker_genie.cycle import run
 from linker_genie.facts import Fact, TurnFacts
 from linker_genie.ground import check
 from linker_genie.hydrate import hydrate
+from linker_genie.rendering.seal import seal
 from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     AttachmentReading,
@@ -25,7 +26,6 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import seal
 
 FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures/539/attachment-report.json").read_text()

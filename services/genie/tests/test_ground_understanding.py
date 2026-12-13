@@ -6,6 +6,7 @@ from linker_genie.cycle import run
 from linker_genie.facts import Document, Fact, TurnFacts, collect
 from linker_genie.ground import check
 from linker_genie.hydrate import hydrate
+from linker_genie.rendering.documents import DOCUMENTS
 from linker_genie.routing.contract import Call, Route
 from linker_genie.schema import (
     ActionBlock,
@@ -16,7 +17,7 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import DOCUMENTS, SIZING, fallback
+from linker_genie.template import SIZING, fallback
 
 PDF = "https://de-linker.com/wp-content/uploads/2026/03/SAJ-H2-user-manual.pdf"
 PRODUCTS = Route(

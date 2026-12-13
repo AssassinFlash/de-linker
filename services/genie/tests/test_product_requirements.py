@@ -12,6 +12,7 @@ from linker_genie.facts import TurnFacts, collect, merge
 from linker_genie.jev import Intent, Reading
 from linker_genie.lexicon import Category, Match, Product, build
 from linker_genie.publication import PublicationChanged, Snapshot
+from linker_genie.rendering.prepared import prepared_answer
 from linker_genie.routing.contract import Call, Route, Subject
 from linker_genie.routing.turn import plan
 from linker_genie.schema import (
@@ -23,7 +24,6 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import prepared_answer
 from linker_genie.understand import Understander
 
 PID, ACCESSORY = 1945, 90

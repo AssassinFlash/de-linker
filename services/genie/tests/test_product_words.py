@@ -19,6 +19,8 @@ from linker_genie.facts import Fact, TurnFacts
 from linker_genie.ground import check
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Match, Vocabulary
+from linker_genie.rendering.catalog import NO_MATCH_DE, NO_MATCH_EN
+from linker_genie.rendering.service import DEGRADED, german_is_clean
 from linker_genie.routing.contract import (
     DOCUMENTS_SPARE,
     Call,
@@ -37,13 +39,7 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import (
-    DEGRADED,
-    NO_MATCH_DE,
-    NO_MATCH_EN,
-    fallback,
-    german_is_clean,
-)
+from linker_genie.template import fallback
 from linker_genie.tools import MAX_TOOL_CALLS, READ_PAGE
 
 SAJ_GOODWE = "Is the SAJ GW10K-ETA-G20 in stock?"

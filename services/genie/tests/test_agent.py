@@ -354,7 +354,7 @@ def test_the_prompt_tells_a_guest_inquiry_to_ask_for_a_login() -> None:
     """C2-anon-de: both prompts and the per-turn reminder name the login
     placeholder. The service fills the sentence in the answer language."""
     from linker_genie.fixed_answers import LOGIN_PLACEHOLDER
-    from linker_genie.template import HANDOFF_PLACEHOLDER
+    from linker_genie.rendering.service import HANDOFF_PLACEHOLDER
 
     for locale in ("en", "de"):
         prompt = instructions(locale)
