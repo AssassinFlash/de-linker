@@ -54,8 +54,12 @@ errors, corrupt databases and permissive file modes refuse dispatch. A public
 | Provider dispatch | UTC-day cap | Source |
 | --- | ---: | --- |
 | deepseek-flash, official DeepSeek only | 2000 | #508 comment 6324114050 |
-| typesafe/jev-1.13, OpenRouter native systemone only | 200 | same decision |
+| typesafe/jev-1.13, OpenRouter native systemone only | No daily limit | Owner decision 2026-12-13, permanent for Jev |
 | Runtime gemini-embedding-2 queries, existing OpenRouter route | 2000 | #521 operating recommendation accepted by owner during implementation |
+
+Jev attempts are recorded even after the former daily threshold. The gateway
+reports a null remainder for Jev. The ledger still rejects duplicate dispatch
+IDs and unavailable storage. UTC rollover never reinstates a Jev limit.
 
 A unit is one admitted provider call attempt, including retries, model tool loops,
 vision pages, summaries, translation and quality escalation. It is not a turn,
