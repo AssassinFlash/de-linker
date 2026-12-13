@@ -36,10 +36,10 @@ REPARSED_BY_SHA = {
 }
 # Reviewed all 18,501 originals (including physical anchors) and 4,871 projections.
 CORPUS_SEAL = "cfda4d0b3dfd1657cb372fb37ce5a0d2fc0071a2e601b2172680b71d5274642f"
-# The same 18,501 physical inputs with 4,862 scoped projections. Both
+# The same 18,501 physical inputs with 4,839 scoped projections. Both
 # generations remain verifiable while an operator can roll back the pair.
 REPROJECTED_CORPUS_SEAL = (
-    "d451631571e38d6ae6b9ac9ee04b12c4c2abfbe7c9572a3053cd550a36c52135"
+    "64c4fd966072249f1b2a24f8ae19b83ed9e1a8ba91ff8abd8b03d6c4399701ca"
 )
 PARSER_FILES = (
     "index/parse.py",
