@@ -38,9 +38,31 @@ def model_pattern(label: str) -> re.Pattern[str]:
     return re.compile(r"(?<![\w./-])" + written + r"(?![\w/-]|\.(?=\w))", re.IGNORECASE)
 
 
+@lru_cache(maxsize=32)
+def _label_candidates(labels: frozenset[str]) -> re.Pattern[str]:
+    # This intentionally includes partial matches. Only a negative lookup can
+    # skip the individual boundary checks, including variant and role suffixes.
+    alternatives = [
+        r"\s+".join(re.escape(part) for part in label.split())
+        for label in sorted(labels)
+    ]
+    return re.compile("|".join(alternatives), re.IGNORECASE)
+
+
+def mentions_other_model(text: str, own: str, labels: set[str]) -> bool:
+    if _label_candidates(frozenset(labels)).search(text) is None:
+        return False
+    return any(label != own and model_pattern(label).search(text) for label in labels)
+
+
 def family_labels(labels: set[str]) -> set[str]:
     """A strict model prefix is a family unless Woo knows that exact identity."""
-    return {
+    return set(_family_labels(frozenset(labels)))
+
+
+@lru_cache(maxsize=32)
+def _family_labels(labels: frozenset[str]) -> frozenset[str]:
+    return frozenset(
         first
         for label in labels
         if "-" in label
@@ -49,11 +71,13 @@ def family_labels(labels: set[str]) -> set[str]:
         and any(c.isalpha() for c in first)
         and any(c.isdigit() for c in first)
         and first not in labels
-    }
+    )
 
 
 def family_mentions(text: str, families: set[str]) -> dict[str, str]:
     """Literal family titles include the manufacturer's EN/DE role nouns."""
+    if not families or _label_candidates(frozenset(families)).search(text) is None:
+        return {}
     output = {}
     for family in families:
         role = re.search(
@@ -72,6 +96,11 @@ def family_mentions(text: str, families: set[str]) -> dict[str, str]:
 
 
 def model_shapes(labels: Iterable[str]) -> set[str]:
+    return set(_model_shapes(frozenset(labels)))
+
+
+@lru_cache(maxsize=32)
+def _model_shapes(labels: frozenset[str]) -> frozenset[str]:
     shapes = set()
     for label in labels:
         leading = re.match(r"[A-Za-z]+", label)
@@ -81,7 +110,7 @@ def model_shapes(labels: Iterable[str]) -> set[str]:
             first = re.split(r"[\s./-]", label)[0]
             if len(first) >= 2:
                 shapes.add(first.casefold())
-    return shapes
+    return frozenset(shapes)
 
 
 def unknown_models(

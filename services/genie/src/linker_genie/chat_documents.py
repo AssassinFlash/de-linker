@@ -21,6 +21,22 @@ _FILE = re.compile(
     r"(?:installations|benutzer)?handbuch|(?:installations|bedienungs|betriebs|montage)anleitung)\b",
     re.I,
 )
+_UN = re.compile(r"\bUN[ _-]*38[.,]3(?!\w|[.,]\d)", re.I)
+_REPORT = re.compile(
+    r"\b(?:test[ -]?report|report|prüfbericht|testbericht|bericht)\b", re.I
+)
+_REQUEST_WORDS = frozenset(
+    "link send provide find need looking for can could you i my me to the a an please only this exact model specifically its pdf "
+    "download where is there get do have of transport document "
+    "gibt es ein eine einen der das den für vom zum zu bitte nur speziell genau diese dieses genaue modell "
+    "senden können sie mir ich brauche suche möchte wo finde verlinken als".split()
+)
+
+
+def _report_request(text: str) -> bool:
+    return bool(_UN.search(text) and _REPORT.search(text))
+
+
 # A closed list of connecting words keeps requests about limits, settings,
 # comparisons and additional models out of the shortcut.
 _CONNECTORS = frozenset(
@@ -32,7 +48,9 @@ _CONNECTORS = frozenset(
 
 
 def requested_sku(text: str, from_library: bool) -> str | None:
-    if len(text) > 480 or not (from_library or _FILE.search(text)):
+    if len(text) > 480 or not (
+        from_library or _FILE.search(text) or _report_request(text)
+    ):
         return None
     matches = re.findall(
         r"(?<![\w./+-])DLK-[A-Z0-9][A-Z0-9._/+-]*[A-Z0-9](?![\w/+-]|\.\w)", text, re.I
@@ -41,6 +59,8 @@ def requested_sku(text: str, from_library: bool) -> str | None:
 
 
 def title(kind: str, lang: str) -> str:
+    if kind == "certificate":
+        return "UN 38.3-Prüfbericht" if lang == "de" else "UN 38.3 test report"
     if kind == "manual":
         return "Handbuch" if lang == "de" else "manual"
     return "Datenblatt" if lang == "de" else "datasheet"
@@ -82,6 +102,11 @@ class FileRequest:
                 or hit["page"] < 1
             ):
                 continue
+            if kind == "certificate" and not any(
+                _report_request(str(doc.get(key) or ""))
+                for key in ("title", "title_de")
+            ):
+                continue
             entry = (
                 chapter(hit.get("section") or "", lang) if kind == "manual" else None
             )
@@ -112,6 +137,10 @@ def request_for(
         (negative if match["negative"] else positive).add(
             "datasheet" if match["sheet"] else "manual"
         )
+    if _report_request(text):
+        if positive or negative:
+            return None
+        positive.add("certificate")
     if not positive and not from_library:
         return None
     if not positive and not negative:
@@ -145,6 +174,11 @@ def request_for(
         pid, model, rest = canonical, permission.products[canonical]["model"], text
     else:
         return None
+    if positive == {"certificate"}:
+        words = _REPORT.sub(" ", _UN.sub(" ", rest)).casefold()
+        if set(re.findall(r"\w+", words)) - _REQUEST_WORDS:
+            return None
+        return FileRequest(pid, model, ("certificate",))
     rest = _FILE.sub(" ", rest).casefold()
     if set(re.findall(r"\w+", rest)) - _CONNECTORS:
         return None

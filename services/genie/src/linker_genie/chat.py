@@ -25,7 +25,15 @@ from pydantic_ai.ui.vercel_ai import VercelAIAdapter
 from pydantic_ai.ui.vercel_ai import response_types as ui
 from pydantic_ai.usage import UsageLimits
 
-from linker_genie import attachments, contact, inquiry, jev, knowledge, timing
+from linker_genie import (
+    attachments,
+    chat_conditions,
+    contact,
+    inquiry,
+    jev,
+    knowledge,
+    timing,
+)
 from linker_genie.abilities import AbilityClient
 from linker_genie.agent import build_model, model_name
 from linker_genie.chat_documents import (
@@ -233,6 +241,14 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
         return [(desk.match_bom_or_nameplate, {})]
     if question in BRANDS or desk.brand_products is not None:
         return [(desk.search_ci_products, {"query": question})]
+    if condition := chat_conditions.request(desk.question, desk.permission):
+        desk.condition_request = condition
+        return [
+            (
+                desk.check_compatibility_and_docs,
+                {"query": condition.query(desk.lang), "product_ids": [condition.pid]},
+            )
+        ]
     library = (
         len(desk.history) >= 2
         and desk.history[-2].get("role") == "user"
@@ -358,11 +374,19 @@ def introduction(desk: Desk, output: Json) -> str:
             f"Start with {link}. Which backup option do you need?",
             f"Sehen Sie sich zuerst {link} an. Welche Ersatzstromlösung benötigen Sie?",
         )
+    if desk.condition_request and "citations" in output:
+        # The document tool renders this summary with its two current sources.
+        return ""
     if desk.file_request and "citations" in output:
         files = desk.file_request
         if not output["citations"]:
             return ""
         names = [title(c["doc_type"], desk.lang) for c in output["citations"]]
+        if files.kinds == ("certificate",):
+            return desk.wording(
+                f"Here is the {names[0]} for {files.model}.",
+                f"Hier finden Sie den {names[0]} für {files.model}.",
+            )
         if len(names) == 1:
             return desk.wording(
                 f"Here is the {names[0]} for {files.model}.",

@@ -260,7 +260,6 @@ class DocumentIndex:
         self._proof_products: dict[int, dict[str, Any]] = {}
         self._model_proofs: dict[str, bool] = {}
         self._table_headers: dict[str, str | None] = {}
-        self._column_texts: dict[str, str] | None = None
         self._db = sqlite3.connect(
             f"file:{path}?mode=ro", uri=True, check_same_thread=False
         )
@@ -304,6 +303,37 @@ class DocumentIndex:
                 f"{path}: query encoder {self.encoder.fingerprint} differs from the "
                 f"encoder that built the index {recorded}"
             )
+
+        self._column_texts = self._prepare_table_texts()
+
+    def _prepare_table_texts(self) -> dict[str, str]:
+        """Reconstruct source conditions once per opened immutable generation.
+
+        Native table fragments without grants and notes in other passages can
+        constrain a row. Keep the complete source order, independent of the
+        first requested products. No Woo permission is decided at load time.
+        """
+        if (
+            not self.model_identity_revision
+            or not self._db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chunk_scopes'"
+            ).fetchone()
+        ):
+            return {}
+        scopes = {
+            cid: json.loads(proof)
+            for cid, proof in self._db.execute(
+                # Qualified projections are excluded by their presence alone.
+                # Keep the complete proof for all other native/single tables.
+                "SELECT s.chunk_id, CASE WHEN json_type(s.proof,'$.table_projection') "
+                """IS NOT NULL THEN '{"basis":"table_projection"}' ELSE s.proof END """
+                "FROM chunk_scopes s JOIN chunks c ON c.id=s.chunk_id WHERE c.kind='table'"
+            )
+        }
+        chunks = self._db.execute(
+            "SELECT doc_sha256,page,kind,id,text FROM chunks ORDER BY rowid"
+        ).fetchall()
+        return unqualified_table_columns(chunks, scopes)
 
     def loaded(self) -> dict[str, Any]:
         tables = {
@@ -454,7 +484,10 @@ class DocumentIndex:
         sql = "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?"
         params: list[str | int] = [match]
         if scope is not None:
-            sql += " AND rowid IN (SELECT value FROM json_each(?))"
+            # The unary plus keeps SQLite from pushing rowid equality into
+            # FTS5, which would restart MATCH once per allowed row. The scope
+            # still filters integer rowids before BM25 ordering and LIMIT.
+            sql += " AND +rowid IN (SELECT value FROM json_each(?))"
             params.append(json.dumps(scope))
         sql += " ORDER BY bm25(chunks_fts) LIMIT ?"
         params.append(CANDIDATES)
@@ -882,7 +915,7 @@ class DocumentIndex:
                 }
             )
         output: dict[int, Permit] = {}
-        if requested is not None and self._column_texts is not None:
+        if requested is not None:
             proof_rows = self._db.execute(
                 "SELECT s.chunk_id,s.proof FROM chunk_products c "
                 "JOIN chunk_scopes s ON s.chunk_id=c.chunk_id "
@@ -891,8 +924,6 @@ class DocumentIndex:
                 (json.dumps(list(wanted)),),
             )
         else:
-            # The first search needs the entire library to reconstruct native
-            # table fragments and their footnote conditions across passages.
             proof_rows = self._db.execute("SELECT chunk_id,proof FROM chunk_scopes")
         scopes = {cid: json.loads(proof) for cid, proof in proof_rows}
         # Source text is immutable for this index. Model-dependent proofs
@@ -925,15 +956,6 @@ class DocumentIndex:
             return self._model_proofs[chunk_id]
 
         axis_anchors = self._external_axis_anchors()
-        if self._column_texts is None:
-            self._column_texts = unqualified_table_columns(
-                list(
-                    self._db.execute(
-                        "SELECT doc_sha256,page,kind,id,text FROM chunks ORDER BY rowid"
-                    )
-                ),
-                scopes,
-            )
         column_texts = self._column_texts
         for row, sha, raw_ids, cid, text in self._db.execute(
             "SELECT c.rowid, c.doc_sha256, cp.product_ids, c.id, c.text FROM chunks c JOIN chunk_products cp ON cp.chunk_id=c.id"

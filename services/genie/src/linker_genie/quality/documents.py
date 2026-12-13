@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Iterator
 from typing import Any
 
 from linker_genie import knowledge
 from linker_genie.chat_tools import Desk, public_url
+from linker_genie.facts import knowledge_qualifications
 from linker_genie.publication import Snapshot
 
 Json = dict[str, Any]
@@ -20,8 +22,26 @@ def bind_references(
     """Resolve the final text against this response, including cards shown after it."""
     targets = product_links(calls)
     pages: dict[str, set[str]] = {}
+    parents: dict[tuple[int, str], Json] = {}
     for block in blocks:
         if block["type"] == "document":
+            # A shared manual footnote can qualify several rows. Keep only a
+            # parent that actually appeared first in this very tool result.
+            candidates = block.pop("_supports", [])
+            if block.get("source") and verified(block, calls):
+                parents[(block["source"]["call"], block["ref"])] = block["source"]
+            elif candidates:
+                block["source"] = next(
+                    (
+                        s
+                        for s in candidates
+                        if (parent := parents.get((s["call"], s["parent_ref"])))
+                        and parent["product_id"] == s["product_id"]
+                        and parent["document_id"] == s["parent_document_id"]
+                        and parent["document_revision"] == s["parent_revision"]
+                    ),
+                    None,
+                )
             targets[block["url"]] = block["ref"]
             pages.setdefault(str(block["page"]), set()).add(block["ref"])
         for sheet in block.get("datasheets", []):
@@ -53,6 +73,42 @@ def _matches(card: Json, hit: Json) -> bool:
     )
 
 
+def _footnote(card: Json, hit: Json) -> tuple[Json, str] | None:
+    """Find a linked qualification in its own table row, never in another hit."""
+    for support in hit.get("supporting_documents") or ():
+        if (
+            not isinstance(support, dict)
+            or not _matches(card, support)
+            or support.get("evidence_product_id") != hit.get("evidence_product_id")
+        ):
+            continue
+        for note in knowledge_qualifications(hit) or ():
+            if note.chunk_id == card["ref"] and note.page == card["page"]:
+                return support, note.quote
+    return None
+
+
+def _binding(hit: Json, quote: str) -> Json:
+    return {
+        "parent_ref": hit.get("chunk_id"),
+        "parent_document_id": hit.get("document_id"),
+        "parent_revision": hit.get("document_revision"),
+        "qualification_sha256": hashlib.sha256(quote.encode()).hexdigest(),
+    }
+
+
+def _permitted(publication: Snapshot, hit: Json) -> Json | None:
+    doc = publication.documents.get(hit.get("document_id", ""))
+    if (
+        doc
+        and hit.get("evidence_product_id") in doc["product_ids"]
+        and doc["document_revision"] == hit.get("document_revision")
+        and hit.get("doc_url") in (doc["url"], *doc.get("aliases", []))
+    ):
+        return doc
+    return None
+
+
 def document_card(row: Json, desk: Desk, request: Json) -> Json:
     """Keep only the visible fields, bound to the permit in force when sent."""
     card: Json = {
@@ -77,31 +133,46 @@ def document_card(row: Json, desk: Desk, request: Json) -> Json:
             continue
         wanted = [publication.canonical(pid) for pid in args["product_ids"]]
         for hit in call["result"].get("hits", []):
-            if not _matches(card, hit):
+            direct = _matches(card, hit)
+            related = None if direct else _footnote(card, hit)
+            if not direct and not related:
                 continue
-            doc = publication.documents.get(hit.get("document_id", ""))
             owner = hit.get("evidence_product_id")
+            doc = _permitted(publication, hit)
+            scope = hit.get("product_ids", [])
             if (
-                doc
-                and owner in doc["product_ids"]
-                and (
-                    not wanted
-                    or set(wanted).intersection(
-                        doc["product_ids"], hit.get("product_ids", [])
-                    )
-                )
-                and doc["document_revision"] == hit.get("document_revision")
-                and hit["doc_url"] in (doc["url"], *doc.get("aliases", []))
+                not doc
+                or owner not in scope
+                or (wanted and not set(wanted).intersection(doc["product_ids"], scope))
             ):
-                card["source"] = {
-                    "call": index,
-                    "document_id": doc["document_id"],
-                    "document_revision": doc["document_revision"],
-                    "blob_sha256": doc["blob_sha256"],
-                    "product_id": owner,
-                    "requested": args["product_ids"],
-                    "canonical": wanted,
-                }
+                continue
+            binding: Json = {}
+            if related:
+                support, quote = related
+                doc = _permitted(publication, support)
+                if (
+                    not doc
+                    or (wanted and owner not in wanted)
+                    or row.get("excerpt") != quote
+                    or not doc.get("type")
+                    or row.get("doc_type") != doc["type"]
+                ):
+                    continue
+                binding = _binding(hit, quote)
+            source = {
+                "call": index,
+                "document_id": doc["document_id"],
+                "document_revision": doc["document_revision"],
+                "blob_sha256": doc["blob_sha256"],
+                "product_id": owner,
+                "requested": args["product_ids"],
+                "canonical": wanted,
+                **binding,
+            }
+            if binding:
+                card.setdefault("_supports", []).append(source)
+            else:
+                card["source"] = source
                 if desk.backup_followup() and desk.switching_page(
                     [hit], args["product_ids"]
                 ):
@@ -157,6 +228,16 @@ def verified(card: Json, calls: list[Json]) -> bool:
         return False
     for hit in call["result"].get("hits", []):
         scope = hit.get("product_ids", [])
+        if "parent_ref" in source:
+            related = _footnote(card, hit)
+            if not related or (
+                source["canonical"] and source["product_id"] not in source["canonical"]
+            ):
+                continue
+            support, quote = related
+            if not _binding(hit, quote).items() <= source.items():
+                continue
+            hit = support
         if (
             _matches(card, hit)
             and hit.get("document_id") == source["document_id"]

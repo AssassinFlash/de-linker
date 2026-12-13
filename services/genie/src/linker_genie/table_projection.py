@@ -17,6 +17,7 @@ from linker_genie.manual_tables import regional_label, reviewed_rows
 from linker_genie.model_aliases import woo_model
 from linker_genie.source_models import (
     family_labels,
+    mentions_other_model,
     model_pattern,
     model_shapes,
     unknown_models,
@@ -1149,6 +1150,18 @@ def row_context(cells: Sequence[SourceCell], row: int) -> tuple[int, str] | None
         (cell["external_axis"] for cell in cells if "external_axis" in cell), None
     )
     offset = _value_column_start(cells)
+    # Check each value cell once. A merged cell covers every label in its
+    # half-open row span, so retain intervals rather than expanding row ranges.
+    occupied: set[int] = set()
+    merged: list[tuple[int, int]] = []
+    if offset == 1 and external is None:
+        for other in cells:
+            if other["col_start"] >= offset and other["text"]:
+                start, end = other["row_start"], other["row_end"]
+                if end == start + 1:
+                    occupied.add(start)
+                elif end > start:
+                    merged.append((start, end))
     sections = [
         (cell["row_start"], cell["text"])
         for cell in cells
@@ -1164,11 +1177,9 @@ def row_context(cells: Sequence[SourceCell], row: int) -> tuple[int, str] | None
                     offset == 1
                     and cell["col_end"] == offset
                     and not cell["column_header"]
+                    and cell["row_start"] not in occupied
                     and not any(
-                        other["col_start"] >= offset
-                        and other["row_start"] <= cell["row_start"] < other["row_end"]
-                        and other["text"]
-                        for other in cells
+                        start <= cell["row_start"] < end for start, end in merged
                     )
                 )
             )
@@ -1342,9 +1353,7 @@ def row_text_is_safe(text: str, own: str, labels: Sequence[str]) -> bool:
     known = {label.casefold() for label in labels if label}
     # The manufacturer's capacity-test note gives a charge/discharge C-rate.
     rated_text = re.sub(r"\b\d+\.\d+C(?= charge & discharge\b)", "", text)
-    if any(
-        label != own and model_pattern(label).search(text) for label in known
-    ) or unknown_models(
+    if mentions_other_model(text, own, known) or unknown_models(
         rated_text,
         {own},
         model_shapes(known),
@@ -1859,8 +1868,13 @@ def native_chunk_id_matches(
     """Bind an original chunk ID to the actual body used by the chunker."""
     digest = hashlib.sha256(f"{kind}\0{text}".encode()).hexdigest()[:8]
     expected = f"{sha[:12]}-p{page}-{digest}"
+    # The prefix is a literal digest. Compiling a different regex for each
+    # passage used to evict all the shared catalogue patterns during load.
+    if cid == expected:
+        return True
     return (
-        re.fullmatch(re.escape(expected) + r"(?:-(?:[2-9]|[1-9]\d+))?", cid) is not None
+        cid.startswith(expected + "-")
+        and re.fullmatch(r"[2-9]|[1-9]\d+", cid[len(expected) + 1 :]) is not None
     )
 
 
@@ -2033,7 +2047,7 @@ def unqualified_table_columns(
     result: dict[str, str] = {}
     notes_by_sha: dict[str, set[str]] = {}
     for position, (sha, page, kind, cid, text) in enumerate(chunks):
-        if kind == "text":
+        if kind == "text" and "*" in text:
             notes_by_sha.setdefault(sha, set()).update(
                 match.group(1).lstrip("0")
                 for match in re.finditer(r"(?<!\w)\*\s*(\d+)(?!\d)", text)
