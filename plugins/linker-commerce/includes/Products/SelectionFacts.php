@@ -122,7 +122,7 @@ final class SelectionFacts {
 			 */
 			$product_id = (int) apply_filters( 'linker_commerce_facts_product_id', $product_id );
 		}
-		return self::$products[ $product_id ] ??= self::from_figures( $product_id, self::figures( $product_id ) );
+		return self::$products[ $product_id ] ??= self::from_figures( $product_id, self::native_figures( $product_id ) ?? array() );
 	}
 
 	/**
@@ -373,18 +373,19 @@ final class SelectionFacts {
 	}
 
 	/**
-	 * The product's figures, decoded.
+	 * Read exactly one Woo row, stored as JSON or a native array. A translated
+	 * row can inherit missing figures, while an explicit empty set stays empty.
 	 *
 	 * @param int $product_id Product ID.
-	 * @return array<mixed>
+	 * @return array<string,array<string,mixed>>|null Null for missing or undecodable meta.
 	 */
-	private static function figures( int $product_id ): array {
+	public static function native_figures( int $product_id ): ?array {
 		$figures = get_post_meta( $product_id, self::FIGURES_META_KEY, true );
 		if ( is_string( $figures ) ) {
 			$figures = json_decode( $figures, true );
 		}
 
-		return is_array( $figures ) ? $figures : array();
+		return is_array( $figures ) ? array_filter( $figures, 'is_array' ) : null;
 	}
 
 	/**

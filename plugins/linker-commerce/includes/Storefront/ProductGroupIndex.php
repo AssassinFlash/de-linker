@@ -12,6 +12,7 @@ namespace Linker\Commerce\Storefront;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 
@@ -62,7 +63,7 @@ final class ProductGroupIndex {
 	public static function current( ?array $manifest = null ): self {
 		static $instances = array();
 		$manifest       ??= CompatibilityIndex::manifest();
-		return $instances[ $manifest['source_revision'] . ':' . Materials::locale() ] ??= new self( $manifest );
+		return $instances[ $manifest['source_revision'] . ':' . ProductLanguage::locale() ] ??= new self( $manifest );
 	}
 
 	/**
@@ -71,7 +72,7 @@ final class ProductGroupIndex {
 	 * @param array<string,mixed> $manifest Published snapshot.
 	 */
 	private function __construct( private readonly array $manifest ) {
-		$language = Materials::locale();
+		$language = ProductLanguage::locale();
 		$records  = array_column( $manifest['products'], null, 'product_id' );
 		$fallback = array();
 		foreach ( $records as $source => $record ) {
@@ -205,14 +206,14 @@ final class ProductGroupIndex {
 		}
 		$name = $this->names[ $key ];
 		if ( ! isset( $this->registered[ $key ] ) ) {
-			$name .= Materials::is_de() ? '-Serie' : ' Series';
+			$name .= ProductLanguage::is_de() ? '-Serie' : ' Series';
 		}
 		$node = array(
 			'@context'       => 'https://schema.org',
 			'@type'          => 'ProductGroup',
 			'@id'            => $key,
 			'productGroupID' => $key,
-			'inLanguage'     => Materials::locale(),
+			'inLanguage'     => ProductLanguage::locale(),
 			'name'           => $name,
 			'brand'          => array(
 				'@type' => 'Brand',

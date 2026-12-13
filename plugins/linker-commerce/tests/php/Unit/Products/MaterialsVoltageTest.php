@@ -10,6 +10,8 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Products;
 
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\SpecificationRows;
+use Linker\Commerce\Products\SpecificationValue;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
 use ReflectionProperty;
@@ -26,7 +28,8 @@ use WP_Mock;
  * p.2). A module's own voltage stays a fallback: it shows only where the
  * product states no system value.
  *
- * @covers \Linker\Commerce\Products\Materials::fact_keys
+ * @covers \Linker\Commerce\Products\SpecificationRows
+ * @covers \Linker\Commerce\Products\SpecificationValue
  * @covers \Linker\Commerce\Products\Materials::specs
  */
 final class MaterialsVoltageTest extends TestCase {
@@ -85,12 +88,14 @@ final class MaterialsVoltageTest extends TestCase {
 	 * into the rail's "Nominal voltage" key.
 	 */
 	public function test_the_nominal_voltage_keys_map_to_the_nom_voltage_row(): void {
-		$keys = Materials::fact_keys();
-
-		$this->assertSame( 'nom_voltage', $keys['nominal_voltage_v'] );
-		$this->assertSame( 'nom_voltage', $keys['system_nominal_voltage_v'] );
-		$this->assertSame( 'nom_voltage', $keys['system_voltage_v_nominal'] );
-		$this->assertSame( 'nom_voltage', $keys['module_voltage_v_nominal'] );
+		$voltage = array(
+			'value' => '307.2',
+			'unit'  => 'V',
+		);
+		foreach ( array( 'nominal_voltage_v', 'system_nominal_voltage_v', 'system_voltage_v_nominal', 'module_voltage_v_nominal' ) as $field ) {
+			$rows = ( new SpecificationRows( array( $field => $voltage ), false ) )->rows();
+			$this->assertSame( '307.2 V', $rows['nom_voltage']['value'], $field );
+		}
 	}
 
 	/**
@@ -215,27 +220,32 @@ final class MaterialsVoltageTest extends TestCase {
 	 *
 	 * @dataProvider localized_units
 	 * @param string $unit    The registry unit with its qualifier.
-	 * @param string $german  The localized qualifier, or the unchanged unknown note.
+	 * @param string $english The displayed English value.
+	 * @param string $german  The displayed German value.
 	 */
-	public function test_localized_unit_notes( string $unit, string $german ): void {
-		$this->assertSame( $unit, Materials::unit_label( $unit, 'en' ) );
-		$this->assertSame( $german, Materials::unit_label( $unit, 'de' ) );
+	public function test_localized_unit_notes( string $unit, string $english, string $german ): void {
+		$fact = array(
+			'value' => '12',
+			'unit'  => $unit,
+		);
+		$this->assertSame( $english, SpecificationValue::format( 'rating', 'rating', $fact, false, array() )['value'] );
+		$this->assertSame( $german, SpecificationValue::format( 'rating', 'rating', $fact, true, array() )['value'] );
 	}
 
 	/**
 	 * The three qualifier shapes in the SAJ HS3 registry and one unsupported country.
 	 *
-	 * @return array<string, array{string, string}>
+	 * @return array<string, array{string, string, string}>
 	 */
 	public static function localized_units(): array {
 		return array(
-			'inverter weight' => array( 'kg, inverter only', 'kg (nur Wechselrichter)' ),
-			'inverter case'   => array( 'mm (H*W*D), inverter only', 'mm (H×B×T, nur Wechselrichter)' ),
-			'battery case'    => array( 'mm (W*D*H, w/o inverter)', 'mm (B×T×H, ohne Wechselrichter)' ),
-			'active power'    => array( 'W (footnote *: 11000 W for Ireland variant)', 'W (Fußnote *: 11000 W für die Irland-Variante)' ),
-			'apparent power'  => array( 'VA (footnote *: 11000 VA for Ireland variant)', 'VA (Fußnote *: 11000 VA für die Irland-Variante)' ),
-			'current'         => array( 'A @230Vac (footnote **: 15.9 A for Ireland variant)', 'A @230Vac (Fußnote **: 15.9 A für die Irland-Variante)' ),
-			'unknown note'    => array( 'W (footnote *: 11000 W for Finland variant)', 'W (footnote *: 11000 W for Finland variant)' ),
+			'inverter weight' => array( 'kg, inverter only', '12 kg, inverter only', '12 kg (nur Wechselrichter)' ),
+			'inverter case'   => array( 'mm (H*W*D), inverter only', '12 mm (H*W*D), inverter only', '12 mm (H×B×T, nur Wechselrichter)' ),
+			'battery case'    => array( 'mm (W*D*H, w/o inverter)', '12 mm (W*D*H, w/o inverter)', '12 mm (B×T×H, ohne Wechselrichter)' ),
+			'active power'    => array( 'W (footnote *: 11000 W for Ireland variant)', '12 W (footnote *: 11 kW for Ireland variant)', '12 W (Fußnote *: 11 kW für die Irland-Variante)' ),
+			'apparent power'  => array( 'VA (footnote *: 11000 VA for Ireland variant)', '12 VA (footnote *: 11 kVA for Ireland variant)', '12 VA (Fußnote *: 11 kVA für die Irland-Variante)' ),
+			'current'         => array( 'A @230Vac (footnote **: 15.9 A for Ireland variant)', '12 A @230Vac (footnote **: 15.9 A for Ireland variant)', '12 A @230Vac (Fußnote **: 15.9 A für die Irland-Variante)' ),
+			'unknown note'    => array( 'W (footnote *: 11000 W for Finland variant)', '12 W (footnote *: 11 kW for Finland variant)', '12 W (footnote *: 11 kW for Finland variant)' ),
 		);
 	}
 
@@ -383,8 +393,8 @@ final class MaterialsVoltageTest extends TestCase {
 
 	/** Asterisk footnotes remain distinct from dimensions and fastener sizes. */
 	public function test_dimension_multiplication_preserves_footnotes(): void {
-		$this->assertSame( '200 × 626 × 365 mm', Materials::value_with_unit( '200*626*365', 'mm' ) );
-		$this->assertSame( 'M10 × 80', Materials::value_with_unit( 'M10*80', '' ) );
-		$this->assertSame( '12000* W (footnote *5)', Materials::normalize_dimensions( '12000* W (footnote *5)' ) );
+		$this->assertSame( '200 × 626 × 365 mm', SpecificationValue::value_with_unit( '200*626*365', 'mm' ) );
+		$this->assertSame( 'M10 × 80', SpecificationValue::value_with_unit( 'M10*80', '' ) );
+		$this->assertSame( '12000* W (footnote *5)', SpecificationValue::normalize_dimensions( '12000* W (footnote *5)' ) );
 	}
 }

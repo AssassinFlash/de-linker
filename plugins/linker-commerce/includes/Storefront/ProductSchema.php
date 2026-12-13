@@ -10,7 +10,9 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Products\CompatibilityIndex;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Products\SelectionFactSet;
@@ -178,7 +180,7 @@ final class ProductSchema {
 		}
 		$downloads = ( new ProductView() )->downloads( $id, $manifest );
 		foreach ( $downloads as $doc ) {
-			$title = Materials::localized_document_title( $doc['title'], null, $doc['url'] );
+			$title = DocumentLabels::title( $doc['title'], null, $doc['url'] );
 			$node  = array(
 				'@type'          => 'DigitalDocument',
 				'name'           => $this->text( $title ),
@@ -218,14 +220,14 @@ final class ProductSchema {
 			array( __( 'Nominal battery energy', 'linker-commerce' ), $f->nominal_kwh, 'kWh', 'KWH' ),
 			array( __( 'MPPT trackers', 'linker-commerce' ), $mppt, '', '' ),
 			array( __( 'Ingress protection', 'linker-commerce' ), $figures['ip_rating']['value'] ?? null, '', '' ),
-			array( __( 'Battery voltage range', 'linker-commerce' ), Materials::de_number( ModelProfile::battery_voltage( $figures ) ), 'V', 'VLT' ),
+			array( __( 'Battery voltage range', 'linker-commerce' ), ProductLanguage::de_number( ModelProfile::battery_voltage( $figures ) ), 'V', 'VLT' ),
 			array( __( 'Grid compliance standards', 'linker-commerce' ), implode( ', ', CompatibilityIndex::grid_standards( $id, $downloads, $figures ) ), '', '' ),
 		);
 		if ( is_int( $f->phase ) ) {
 			$values[] = array( __( 'Grid phases', 'linker-commerce' ), 1 === $f->phase ? __( 'Single-phase', 'linker-commerce' ) : __( 'Three-phase', 'linker-commerce' ), '', '' );
 		}
 		if ( null !== $f->kwh_range ) {
-			$values[] = array( __( 'System energy range', 'linker-commerce' ), Materials::de_number( $f->kwh_range['min'] . '–' . $f->kwh_range['max'] ), 'kWh', 'KWH' );
+			$values[] = array( __( 'System energy range', 'linker-commerce' ), ProductLanguage::de_number( $f->kwh_range['min'] . '–' . $f->kwh_range['max'] ), 'kWh', 'KWH' );
 		}
 		if ( 'unknown' !== $f->application ) {
 			$values[] = array( __( 'Application', 'linker-commerce' ), 'home' === $f->application ? __( 'Residential', 'linker-commerce' ) : __( 'Commercial & Industrial', 'linker-commerce' ), '', '' );
@@ -276,7 +278,7 @@ final class ProductSchema {
 		}
 		$id      = $product->get_id();
 		$model   = $this->term_name( $id, 'pa_model' );
-		$curated = self::curated_title( $model, Materials::locale() );
+		$curated = self::curated_title( $model, ProductLanguage::locale() );
 		if ( '' !== $curated ) {
 			return $curated;
 		}

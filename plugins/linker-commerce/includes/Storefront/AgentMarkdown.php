@@ -16,7 +16,7 @@ use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Presentation\ProductShortcodes;
 use Linker\Commerce\Presentation\SeriesMatrix;
 use Linker\Commerce\Products\CompatibilityIndex;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Publication;
 use Linker\Tools\Planner\Application;
 
@@ -494,7 +494,7 @@ final class AgentMarkdown {
 		if ( $documents ) {
 			$out[] = "\n## " . __( 'Manufacturer documentation', 'linker-commerce' ) . "\n";
 			foreach ( $documents as $doc ) {
-				$out[] = '- [' . Materials::localized_document_title( $doc['title'], null, $doc['url'] ) . '](' . $doc['url'] . ') · ' . trim( Materials::document_kind_label( Materials::document_kind( $doc['role'], $doc['type'] ) ) . ' ' . strtoupper( $doc['language'] ) );
+				$out[] = '- [' . DocumentLabels::title( $doc['title'], null, $doc['url'] ) . '](' . $doc['url'] . ') · ' . trim( DocumentLabels::kind_label( DocumentLabels::kind( $doc['role'], $doc['type'] ) ) . ' ' . strtoupper( $doc['language'] ) );
 			}
 		}
 		$out[] = "\n## " . __( 'Support & quotation', 'linker-commerce' ) . "\n";

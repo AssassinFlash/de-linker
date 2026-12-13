@@ -163,12 +163,12 @@ final class DocumentLibrary {
 				}
 				$key = (string) $document['url'];
 				if ( ! isset( $files[ $key ] ) ) {
-					$edition           = Materials::document_edition( $key );
+					$edition           = DocumentLabels::edition( $key );
 					$type              = self::type( (string) $document['type'], (string) $document['role'] );
 					$language          = self::language( (string) ( $edition['locale'] ?? $document['language'] ) );
 					$sort_keys[ $key ] = array( self::rank( $type ), true === ( $edition['previous'] ?? false ), self::locale_rank( $language, $lang ) );
 					$files[ $key ]     = array(
-						'title'         => Materials::localized_document_title( '' !== trim( $document['title'] ) ? $document['title'] : __( 'Document', 'linker-commerce' ), null, $document['url'] ),
+						'title'         => DocumentLabels::title( '' !== trim( $document['title'] ) ? $document['title'] : __( 'Document', 'linker-commerce' ), null, $document['url'] ),
 						'url'           => (string) $document['url'],
 						'type'          => $type,
 						'language'      => $language,
@@ -320,7 +320,7 @@ final class DocumentLibrary {
 				continue;
 			}
 			$page    = (int) $faq['citation']['page'];
-			$title   = Materials::localized_document_title( (string) ( $faq['citation']['title'] ?? '' ), $german, $faq['citation']['url'] );
+			$title   = DocumentLabels::title( (string) ( $faq['citation']['title'] ?? '' ), $german, $faq['citation']['url'] );
 			$items[] = array(
 				'question'   => $question,
 				'answer'     => $answer,
@@ -352,9 +352,9 @@ final class DocumentLibrary {
 	 * @param string $role   Stored role, '' when the row states none.
 	 */
 	public static function type( string $stored, string $role = '' ): string {
-		$kind = Materials::document_kind( '', $stored );
+		$kind = DocumentLabels::kind( '', $stored );
 		if ( 'document' === $kind || ! in_array( $kind, self::TYPE_ORDER, true ) ) {
-			$kind = Materials::document_kind( $role, $stored );
+			$kind = DocumentLabels::kind( $role, $stored );
 		}
 
 		return in_array( $kind, self::TYPE_ORDER, true ) ? $kind : 'document';

@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 
 /** Connect commercial cabinet projects to the utility-scale solution. */
 final class CommercialUtilityRouting {
@@ -27,7 +27,7 @@ final class CommercialUtilityRouting {
 		if ( false === $position ) {
 			return $content;
 		}
-		$de  = Materials::is_de();
+		$de  = ProductLanguage::is_de();
 		$url = PageUrls::translated( 'solution/utility-storage', $de ? 'de' : 'en' );
 		if ( '' === $url ) {
 			return $content;

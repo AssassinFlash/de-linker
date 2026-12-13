@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use WP_Post;
 
 /** The commercial desk and its mobile actions share the direct inquiry dialog. */
@@ -45,7 +45,7 @@ final class FloatingInquiry {
 		if ( ! wp_script_is( self::SCRIPT, 'enqueued' ) ) {
 			return;
 		}
-		$de        = Materials::is_de();
+		$de        = ProductLanguage::is_de();
 		$context   = DirectInquiryLink::context( 'dock' );
 		$portrait  = plugins_url( 'assets/chester-john.webp', dirname( __DIR__, 2 ) . '/linker-commerce.php' );
 		$thumbnail = $context['thumb_url'];

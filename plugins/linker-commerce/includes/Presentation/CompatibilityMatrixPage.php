@@ -13,7 +13,9 @@ use Linker\Commerce\Storefront\GuideEquipmentMesh;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 
 use Linker\Commerce\Products\CompatibilityIndex;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\OpenDatasetRegistry;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
@@ -67,7 +69,7 @@ final class CompatibilityMatrixPage {
 		}
 		$asset = 'assets/compatibility-matrix.js';
 		wp_enqueue_script( 'linker-matrix-filter', plugins_url( $asset, dirname( __DIR__, 2 ) . '/linker-commerce.php' ), array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/' . $asset ), true );
-		$language = Materials::locale();
+		$language = ProductLanguage::locale();
 		$view     = new ProductView();
 		$products = BrandCompatibilityProfiles::models( $manifest, $language );
 		foreach ( $products as $source => $product ) {
@@ -80,7 +82,7 @@ final class CompatibilityMatrixPage {
 			$facts   = SelectionFacts::from_figures( $source, Publication::figures_in_manifest( $source, $manifest ) );
 			$ratings = array();
 			if ( is_float( $facts->ac_power_kw ) ) {
-				$ratings[] = Materials::de_number( (string) $facts->ac_power_kw ) . ' kW';
+				$ratings[] = ProductLanguage::de_number( (string) $facts->ac_power_kw ) . ' kW';
 			}
 			if ( is_int( $facts->phase ) ) {
 				$ratings[] = 3 === $facts->phase ? __( 'Three-phase', 'linker-commerce' ) : __( 'Single-phase', 'linker-commerce' );
@@ -110,8 +112,8 @@ final class CompatibilityMatrixPage {
 			$path               = (string) wp_parse_url( $doc['url'], PHP_URL_PATH );
 			$documents[ $path ] = array(
 				'url'         => $doc['url'],
-				'name'        => Materials::localized_document_title( $doc['title'], null, $doc['url'] ),
-				'brand_kind'  => Materials::document_kind( $doc['role'], $doc['type'] ),
+				'name'        => DocumentLabels::title( $doc['title'], null, $doc['url'] ),
+				'brand_kind'  => DocumentLabels::kind( $doc['role'], $doc['type'] ),
 				'product_ids' => $doc['product_ids'],
 			);
 		}
@@ -289,7 +291,7 @@ final class CompatibilityMatrixPage {
 			}
 			if ( count( $series_names ) > 1 ) {
 				$html .= '<div class="lk-matrix-filters" role="group" aria-label="' . esc_attr( $label ) . '" hidden>';
-				$html .= '<button type="button" data-series-filter="" aria-pressed="true">' . esc_html( Materials::is_de() ? 'Alle' : 'All' ) . '</button>';
+				$html .= '<button type="button" data-series-filter="" aria-pressed="true">' . esc_html( ProductLanguage::is_de() ? 'Alle' : 'All' ) . '</button>';
 				foreach ( $series_names as $series ) {
 					$html .= '<button type="button" data-series-filter="' . esc_attr( $series ) . '" aria-pressed="false">' . esc_html( $series ) . '</button>';
 				}
@@ -314,7 +316,7 @@ final class CompatibilityMatrixPage {
 	 * @param array<string,array<string,bool>> $brand_certificates Distinct certificate URLs by manufacturer.
 	 */
 	private static function hub( array $columns, array $featured, array $brand_releases, array $brand_certificates ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- The hub template prints the per-brand counts.
-		$de             = Materials::is_de();
+		$de             = ProductLanguage::is_de();
 		$labels         = array(
 			'manufacturer-matrices' => __( 'Compatibility by manufacturer', 'linker-commerce' ),
 			'featured-pairings'     => $de ? 'Ausgewählte Modellkombinationen' : 'Featured inverter and battery pairings',
@@ -425,7 +427,7 @@ final class CompatibilityMatrixPage {
 				$html .= '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
 			}
 		}
-		return $html . '</footer>' . ComplianceHubPage::links( Materials::locale() );
+		return $html . '</footer>' . ComplianceHubPage::links( ProductLanguage::locale() );
 	}
 
 	/**
@@ -469,7 +471,7 @@ final class CompatibilityMatrixPage {
 			$lines[] = sprintf( esc_html__( '%1$d–%2$d battery modules', 'linker-commerce' ), $row['modules']['min'], $row['modules']['max'] );
 		}
 		foreach ( $row['conditions'] as $condition ) {
-			$lines[] = esc_html( Materials::apply_terms( $condition[ Materials::locale() ] ) );
+			$lines[] = esc_html( ProductLanguage::apply_terms( $condition[ ProductLanguage::locale() ] ) );
 		}
 		$content = implode( '<br>', $lines );
 		if ( mb_strlen( wp_strip_all_tags( $content ) ) <= 90 ) {

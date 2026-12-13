@@ -13,7 +13,7 @@ use Linker\Commerce\Contact\Module as Contact;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Presentation\ComparePage;
 use Linker\Commerce\Products\EngineeringReference;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 
 /** Woo page assignments and their translations own the public URLs. */
 final class PageIndexing {
@@ -103,7 +103,7 @@ final class PageIndexing {
 			return null;
 		}
 		if ( 'pylontech' === $post->post_name && BrandCompatibilityProfiles::is_child( $post ) ) {
-			$edition = BrandCompatibilityProfiles::pages()['pylontech'][ Materials::locale() ];
+			$edition = BrandCompatibilityProfiles::pages()['pylontech'][ ProductLanguage::locale() ];
 			return array(
 				'title'       => $edition['title'],
 				'description' => $edition['seo_description'],
@@ -169,7 +169,7 @@ final class PageIndexing {
 			return $description;
 		}
 
-		$suffix = Materials::is_de() ? " (Seite {$paged})" : " (Page {$paged})";
+		$suffix = ProductLanguage::is_de() ? " (Seite {$paged})" : " (Page {$paged})";
 		$limit  = 165 - mb_strlen( $suffix );
 		$text   = trim( $description );
 		if ( mb_strlen( $text ) > $limit ) {

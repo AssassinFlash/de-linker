@@ -11,7 +11,6 @@
 declare( strict_types = 1 );
 
 use Linker\Commerce\Products\CompatibilityIndex;
-use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Storefront\ProductView;
 
 if ( ! function_exists( 'linker_commerce_pdp_product_id' ) ) {

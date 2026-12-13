@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\ToolkitRegistry;
 use Linker\Commerce\Storefront\ComplianceHubs;
 
@@ -67,7 +67,7 @@ final class ComplianceHubPage {
 		if ( is_array( $atts ) && isset( $atts['topic'] ) ) {
 			$id = (string) $atts['topic'];
 		}
-		$lang = Materials::locale();
+		$lang = ProductLanguage::locale();
 		$hub  = ComplianceHubs::find( $id, $lang );
 		if ( ! $hub ) {
 			return '';

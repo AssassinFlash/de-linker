@@ -11,6 +11,7 @@ namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Storefront\GridThresholdPairs;
 use Linker\Commerce\Storefront\ModelProfile;
 use Linker\Commerce\Storefront\ProductGroupIndex;
@@ -39,7 +40,7 @@ final class SeriesMatrix {
 				'cells' => ModelProfile::cells( $member, $rating, $manifest ),
 			);
 		}
-		return self::comparison( $id, $index->rating( $id )['series'], $rows, Materials::is_de() );
+		return self::comparison( $id, $index->rating( $id )['series'], $rows, ProductLanguage::is_de() );
 	}
 
 	/**
@@ -148,7 +149,7 @@ final class SeriesMatrix {
 			return '';
 		}
 		$index  = ProductGroupIndex::current();
-		$de     = Materials::is_de();
+		$de     = ProductLanguage::is_de();
 		$html   = '';
 		$labels = $de ? array( 'Serie', 'Anzahl', 'Auslegung', 'Modelle' ) : array( 'Series', 'Count', 'Ratings', 'Models' );
 		foreach ( $groups as $group ) {
@@ -172,15 +173,15 @@ final class SeriesMatrix {
 				}
 				$band = ModelProfile::battery_voltage( $r['figures'] );
 				if ( '' !== $band ) {
-					$voltage[ (string) $band ] = Materials::de_number( str_replace( '~', '–', (string) $band ) );
+					$voltage[ (string) $band ] = ProductLanguage::de_number( str_replace( '~', '–', (string) $band ) );
 				}
-				if ( 0 === $pos || '' !== GridThresholdPairs::badge( (string) get_post_meta( $r['product_id'], '_sku', true ), Materials::locale() ) ) {
+				if ( 0 === $pos || '' !== GridThresholdPairs::badge( (string) get_post_meta( $r['product_id'], '_sku', true ), ProductLanguage::locale() ) ) {
 					$links[] = '<a href="' . esc_url( (string) get_permalink( $id ) ) . '">' . ProductThumbnail::render( $id, 'lk-series-chip-thumb', (string) $r['model'] ) . esc_html( $r['model'] ) . '</a>';
 				}
 			}
 			$span = array();
 			foreach ( $ranges as $unit => $values ) {
-				$span[] = Materials::de_number( implode( '–', array_unique( array( min( $values ), max( $values ) ) ) ) ) . ' ' . $unit;
+				$span[] = ProductLanguage::de_number( implode( '–', array_unique( array( min( $values ), max( $values ) ) ) ) ) . ' ' . $unit;
 			}
 			$ratings = array_map( 'esc_html', array_merge( $span, array_values( $phases ) ) );
 			foreach ( $voltage as $band ) {
@@ -291,7 +292,7 @@ final class SeriesMatrix {
 		if ( ! $cells ) {
 			return '';
 		}
-		$de   = Materials::is_de();
+		$de   = ProductLanguage::is_de();
 		$keys = $de ? array( 'AC-Grenzwert', 'AC-Nennleistung', 'Max. PV-Leistung', 'Nutzbare Energie', 'Nennenergie', 'MPPT', 'Batteriespannung', 'Passende Wechselrichter', 'Passende Speicher', 'Netznorm' ) : array( 'AC limit', 'Rated AC output', 'Max PV input', 'Usable energy', 'Nominal energy', 'MPPT', 'Battery voltage', 'Matched inverters', 'Matched batteries', 'Grid standard' );
 		if ( in_array( $rating['device_class'], array( 'home-storage', 'battery-systems' ), true ) ) {
 			$members  = $index->members_for( $id );

@@ -11,7 +11,7 @@ namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Presentation\FamilyNavigation;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 
 /**
  * Emits the CollectionPage and BreadcrumbList blocks the product archive and
@@ -215,7 +215,7 @@ final class ArchiveSchema {
 			'@context'   => 'https://schema.org',
 			'@type'      => 'FAQPage',
 			'@id'        => $target['url'] . '#faq',
-			'inLanguage' => Materials::locale(),
+			'inLanguage' => ProductLanguage::locale(),
 			'mainEntity' => $questions,
 		);
 	}
@@ -230,7 +230,7 @@ final class ArchiveSchema {
 		return array(
 			'@context'   => 'https://schema.org',
 			'@type'      => 'CollectionPage',
-			'inLanguage' => Materials::locale(),
+			'inLanguage' => ProductLanguage::locale(),
 			'@id'        => $target['url'] . '#collectionpage',
 			'name'       => $target['name'],
 			'url'        => $target['url'],

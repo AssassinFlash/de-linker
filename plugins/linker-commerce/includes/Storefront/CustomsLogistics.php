@@ -11,6 +11,8 @@ namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
+use Linker\Commerce\Products\SelectionFacts;
 use WC_Product;
 
 /** Customs references follow the product as presented for declaration. */
@@ -183,14 +185,14 @@ final class CustomsLogistics {
 		$weight = $specs['weight']['value'] ?? $specs['weight_g']['value'] ?? '';
 		$size   = $specs['dimensions']['value'] ?? $specs['dimensions_wxhxd']['value'] ?? $specs['dimensions_hwd']['value'] ?? '';
 		if ( str_starts_with( $sku, 'DLK-SAJ-B2' ) ) {
-			$system = json_decode( (string) get_post_meta( $product->get_id(), '_tv_b2b_figures', true ), true );
+			$system = SelectionFacts::native_figures( $product->get_id() );
 			foreach ( array( 'weight_kg', 'dimensions_mm' ) as $key ) {
 				$fact = $system[ $key ] ?? array();
 				if ( ! isset( $fact['value'], $fact['unit'] ) ) {
 					continue;
 				}
 				$value = __( 'Modules', 'linker-commerce' ) . ' ' . ( 'weight_kg' === $key ? $weight : $size )
-					. ' / ' . __( 'with BC2-HV1', 'linker-commerce' ) . ' ' . Materials::spec_text( $product, $key, $key, $fact, Materials::is_de() )['value'];
+					. ' / ' . __( 'with BC2-HV1', 'linker-commerce' ) . ' ' . Materials::spec_text( $product, $key, $key, $fact, ProductLanguage::is_de() )['value'];
 				if ( 'weight_kg' === $key ) {
 					$weight = $value;
 				} else {

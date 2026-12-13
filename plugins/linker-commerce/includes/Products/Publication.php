@@ -388,7 +388,7 @@ final class Publication {
 				'documents' => array_values( $documents ),
 			);
 		}
-		$stored_titles = get_option( Materials::DE_DOCUMENT_TITLES, array() );
+		$stored_titles = get_option( DocumentLabels::DE_DOCUMENT_TITLES, array() );
 		$stored_titles = is_array( $stored_titles ) ? $stored_titles : array();
 		// Catalogue, knowledge and compact revision reads share the public projection.
 		// Each checked boundary still reads current posts, terms, associations and file bytes.
@@ -428,7 +428,7 @@ final class Publication {
 			unset( $content['product_ids'] );
 			$document['document_revision'] = self::revision( $content );
 			if ( in_array( basename( $document['url'] ), self::MODEL_SCOPE_EDITIONS, true ) ) {
-				$edition = Materials::document_edition( $document['url'] );
+				$edition = DocumentLabels::edition( $document['url'] );
 				if ( is_string( $edition['en'] ?? null ) && is_string( $edition['de'] ?? null ) ) {
 					$document['title']               = $edition['en'];
 					$stored_titles[ $edition['en'] ] = $edition['de'];

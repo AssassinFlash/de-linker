@@ -11,6 +11,7 @@ namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Storefront\CanonicalProductFamilies;
@@ -206,7 +207,7 @@ final class FamilyCards {
 		$html    = '<nav class="pdp-family-switcher" aria-label="' . esc_attr( $heading ) . '"><p class="pdp-family-heading">' . esc_html( $heading ) . '</p>';
 		$html   .= self::model_cards( $visible, $id );
 		if ( $more ) {
-			$html .= '<details class="pdp-mcards-more"><summary>+' . count( $more ) . ' <span>' . ( Materials::is_de() ? 'weitere' : 'more' ) . '</span></summary>' . self::model_cards( $more, $id ) . '</details>';
+			$html .= '<details class="pdp-mcards-more"><summary>+' . count( $more ) . ' <span>' . ( ProductLanguage::is_de() ? 'weitere' : 'more' ) . '</span></summary>' . self::model_cards( $more, $id ) . '</details>';
 		}
 		return $html . '</nav>';
 	}
@@ -232,14 +233,14 @@ final class FamilyCards {
 	 * @param array<string,mixed> $rating Published model figures.
 	 */
 	private static function model_note( array $rating ): string {
-		$de       = Materials::is_de();
+		$de       = ProductLanguage::is_de();
 		$figures  = $rating['figures'] ?? array();
 		$notes    = array();
 		$apparent = $figures['nominal_apparent_power_kva']['value'] ?? $figures['max_apparent_power_kva']['value'] ?? null;
 		if ( is_numeric( $apparent ) ) {
-			$notes[] = Materials::de_number( (string) (float) $apparent ) . ' kVA';
+			$notes[] = ProductLanguage::de_number( (string) (float) $apparent ) . ' kVA';
 		} elseif ( is_numeric( $rating['usable_kwh'] ?? null ) ) {
-			$notes[] = Materials::de_number( (string) $rating['usable_kwh'] ) . ( $de ? ' kWh nutzbar' : ' kWh usable' );
+			$notes[] = ProductLanguage::de_number( (string) $rating['usable_kwh'] ) . ( $de ? ' kWh nutzbar' : ' kWh usable' );
 		}
 
 		$mppt    = $figures['n_mppt']['value'] ?? null;
@@ -409,7 +410,7 @@ final class FamilyCards {
 			$label = $row['model'];
 			foreach ( array( array( $facts->ac_power_kw, 'kW' ), array( $facts->ac_apparent_kva, 'kVA' ), array( $facts->nominal_kwh, 'kWh' ), array( $facts->usable_kwh, 'kWh' ) ) as list( $value, $unit ) ) {
 				if ( is_numeric( $value ) ) {
-					$label = ( Materials::is_de() ? wc_format_localized_decimal( (string) $value ) : (string) $value ) . ' ' . $unit;
+					$label = ( ProductLanguage::is_de() ? wc_format_localized_decimal( (string) $value ) : (string) $value ) . ' ' . $unit;
 					break;
 				}
 			}

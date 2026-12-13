@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 
 /** Pair the manufacturer's release rows with its public models and document library. */
@@ -20,7 +20,7 @@ final class BrandCompatibilityPage {
 	 * @param string $brand Brand slug.
 	 */
 	public static function unavailable( string $brand ): string {
-		$edition = BrandCompatibilityProfiles::pages()[ $brand ][ Materials::locale() ];
+		$edition = BrandCompatibilityProfiles::pages()[ $brand ][ ProductLanguage::locale() ];
 		return '<div id="linker-compatibility-matrix" class="lk-matrix lk-matrix-shell"><h1>' . esc_html( $edition['title'] ) . '</h1><p>' . esc_html__( 'The compatibility reference is temporarily unavailable. Please try again later or contact the Linker team.', 'linker-commerce' ) . '</p>' . BrandCompatibilityProfiles::links() . '</div>';
 	}
 
@@ -34,7 +34,7 @@ final class BrandCompatibilityPage {
 	 * @param string                            $tables Rendered relationship and certificate tables.
 	 */
 	public static function render( string $brand, array $products, array $documents, array $kpis, string $tables ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- The required template prints the formatted tables.
-		$lang     = Materials::locale();
+		$lang     = ProductLanguage::locale();
 		$profiles = BrandCompatibilityProfiles::pages();
 		$profile  = $profiles[ $brand ];
 		$edition  = $profile[ $lang ];

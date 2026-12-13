@@ -10,7 +10,10 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Storefront;
 
 use Linker\Commerce\Storefront\CustomsLogistics;
-use PHPUnit\Framework\TestCase;
+use Linker\Commerce\Tests\TestCase;
+use Mockery;
+use WC_Product;
+use WP_Mock;
 
 /**
  * Compare product configuration and transport designations.
@@ -18,6 +21,30 @@ use PHPUnit\Framework\TestCase;
  * @covers \Linker\Commerce\Storefront\CustomsLogistics
  */
 final class CustomsLogisticsTest extends TestCase {
+	/** The B2-25.0 module stack and the complete system have separate measurements. */
+	public function test_battery_card_includes_the_native_assembly_measurements(): void {
+		$this->plain_text();
+		$product = Mockery::mock( WC_Product::class );
+		$product->allows( 'get_id' )->andReturn( 2070 );
+		$product->allows( 'get_sku' )->andReturn( 'DLK-SAJ-B2250HV1' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 2070, '_tv_b2b_figures', true )->andReturn(
+			array(
+				'weight_kg'     => array(
+					'value' => '263.5',
+					'unit'  => 'kg',
+				),
+				'dimensions_mm' => array(
+					'value' => '1505*626*365',
+					'unit'  => 'mm (H*W*D)',
+				),
+			)
+		);
+
+		$html = CustomsLogistics::card( $product );
+		$this->assertStringContainsString( 'Modules 252.5 kg / with BC2-HV1 263.5 kg', $html );
+		$this->assertStringContainsString( 'Modules 1305 × 626 × 365 mm (H*W*D) / with BC2-HV1 1505 × 626 × 365 mm (H*W*D)', $html );
+	}
+
 	/**
 	 * Compare the feed's complete inventory and six subsequently published models.
 	 *

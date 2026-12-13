@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Abilities;
 
 use Linker\Commerce\Products\Publication;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\DocumentLabels;
 use WC_Product;
 
 /**
@@ -181,7 +181,7 @@ final class GetProduct {
 		$documents = $this->publication->documents( $id, $manifest );
 		$models    = array_column( $manifest['products'], 'model' );
 		foreach ( $documents as &$document ) {
-			$purpose = Materials::document_purpose( $document['url'], $lang, $models );
+			$purpose = DocumentLabels::purpose( $document['url'], $lang, $models );
 			if ( '' !== $purpose ) {
 				$document['display_purpose'] = $purpose;
 			}

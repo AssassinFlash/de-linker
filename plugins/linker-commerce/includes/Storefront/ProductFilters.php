@@ -11,6 +11,7 @@ namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
 use Linker\Commerce\Products\ProductSearch;
 use Linker\Commerce\Products\SelectionFactSet;
 use Linker\Commerce\Products\SelectionFacts;
@@ -81,7 +82,7 @@ final class ProductFilters {
 	 * @param int[] $ids All models in the archive.
 	 */
 	public function families( array $ids ): ProductFamilies {
-		$context = Materials::cache_revision() . ':' . Materials::locale();
+		$context = Materials::cache_revision() . ':' . ProductLanguage::locale();
 		if ( null === $this->families || $this->family_ids !== $ids || $this->family_context !== $context ) {
 			$this->families       = new ProductFamilies( $ids );
 			$this->family_ids     = $ids;
@@ -881,14 +882,14 @@ final class ProductFilters {
 			);
 		}
 		$sees_prices = $this->state->visitor_sees_prices();
-		$key         = (string) wp_json_encode( array( Materials::cache_revision(), Materials::locale(), $sees_prices ? get_current_user_id() : 0, $args ) );
+		$key         = (string) wp_json_encode( array( Materials::cache_revision(), ProductLanguage::locale(), $sees_prices ? get_current_user_id() : 0, $args ) );
 		if ( isset( $this->archives[ $key ] ) ) {
 			return $this->archives[ $key ];
 		}
 		$ids = array_map( 'intval', get_posts( $args ) );
 		if ( array() !== $ids ) {
 			_prime_post_caches( $ids, true, true );
-			if ( Materials::is_de() ) {
+			if ( ProductLanguage::is_de() ) {
 				$sources = array_diff( array_map( array( Materials::class, 'source_product_id' ), $ids ), $ids );
 				if ( array() !== $sources ) {
 					_prime_post_caches( array_values( array_unique( $sources ) ), true, true );

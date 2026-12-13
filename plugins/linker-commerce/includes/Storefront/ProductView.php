@@ -13,11 +13,13 @@ use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Gating\PriceDisplay;
 use Linker\Commerce\Presentation\PageUrls;
 
-use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\DownloadReader;
+use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\ProductLanguage;
+use Linker\Commerce\Products\PublishedDownloads;
 use Linker\Commerce\Products\SelectionFactSet;
 use Linker\Commerce\Products\SelectionFacts;
-use Linker\Commerce\Products\PublishedDownloads;
+use Linker\Commerce\Products\SpecificationValue;
 
 /**
  * What the product page shows, in the order the template prints it
@@ -63,12 +65,12 @@ final class ProductView implements DownloadReader {
 		return array_merge(
 			$fields,
 			array(
-				'designation' => Materials::apply_terms( $this->designation( $product->get_name(), $fields['brand'], $this->term_name( $product_id, 'pa_model' ) ) ),
+				'designation' => ProductLanguage::apply_terms( $this->designation( $product->get_name(), $fields['brand'], $this->term_name( $product_id, 'pa_model' ) ) ),
 				'brand_logo'  => $this->brand_logo( $product_id ),
 				'cta_label'   => $this->cta_label(),
 				'ask_url'     => PageUrls::product_contact( $product ),
-				'intro'       => Materials::normalize_dimensions( Materials::apply_terms( '' !== $product->get_short_description() ? $product->get_short_description() : $this->legacy_field( $product_id, 'product_short_intro' ) ) ),
-				'body'        => Materials::normalize_dimensions( Materials::apply_terms( $product->get_description() ) ),
+				'intro'       => SpecificationValue::normalize_dimensions( ProductLanguage::apply_terms( '' !== $product->get_short_description() ? $product->get_short_description() : $this->legacy_field( $product_id, 'product_short_intro' ) ) ),
+				'body'        => SpecificationValue::normalize_dimensions( ProductLanguage::apply_terms( $product->get_description() ) ),
 				'spec_groups' => $this->spec_groups( $product_id ),
 				'attributes'  => $this->attributes( $product ),
 				'figures'     => $this->figures( $product_id ),
@@ -97,7 +99,7 @@ final class ProductView implements DownloadReader {
 		}
 		$reason = $this->state->reason( $product, CommerceState::PAGE );
 		$user   = CommerceState::LOGIN === $reason ? 0 : get_current_user_id();
-		$key    = implode( ':', array( Materials::cache_revision(), Materials::locale(), $product_id, $user, $reason ) );
+		$key    = implode( ':', array( Materials::cache_revision(), ProductLanguage::locale(), $product_id, $user, $reason ) );
 		if ( isset( $this->cards[ $key ] ) ) {
 			return $this->cards[ $key ];
 		}
@@ -142,9 +144,9 @@ final class ProductView implements DownloadReader {
 	public function card_titles( \WC_Product $product ): array {
 		$product_id = $product->get_id();
 		return array(
-			'title'  => Materials::apply_terms( $product->get_name() ),
+			'title'  => ProductLanguage::apply_terms( $product->get_name() ),
 			'brand'  => $this->term_name( $product_id, 'pa_brand' ),
-			'series' => CanonicalProductFamilies::for_product( $product_id )['name'] ?? self::series_label( $this->legacy_field( $product_id, 'product_series' ), Materials::is_de() ),
+			'series' => CanonicalProductFamilies::for_product( $product_id )['name'] ?? self::series_label( $this->legacy_field( $product_id, 'product_series' ), ProductLanguage::is_de() ),
 		);
 	}
 
@@ -431,9 +433,9 @@ final class ProductView implements DownloadReader {
 				}
 				$rows[] = array(
 					'label'     => (string) $row['spec_label'],
-					'value'     => Materials::normalize_dimensions( (string) ( $row['spec_value'] ?? '' ) ),
+					'value'     => SpecificationValue::normalize_dimensions( (string) ( $row['spec_value'] ?? '' ) ),
 					'unit'      => (string) ( $row['spec_unit'] ?? '' ),
-					'note'      => Materials::normalize_dimensions( (string) ( $row['spec_note'] ?? '' ) ),
+					'note'      => SpecificationValue::normalize_dimensions( (string) ( $row['spec_note'] ?? '' ) ),
 					'highlight' => ! empty( $row['spec_is_highlight'] ),
 				);
 			}
@@ -476,23 +478,18 @@ final class ProductView implements DownloadReader {
 	 * @return list<array{label: string, value: string}> One row per figure.
 	 */
 	public function figures( int $product_id ): array {
-		$meta    = get_post_meta( $product_id, '_tv_b2b_figures', true );
-		$decoded = \is_string( $meta ) ? json_decode( $meta, true ) : $meta;
-		if ( ! \is_array( $decoded ) ) {
-			return array();
-		}
 		$rows = array();
-		foreach ( $decoded as $key => $figure ) {
+		foreach ( SelectionFacts::native_figures( $product_id ) ?? array() as $key => $figure ) {
 			// Engineering's SKU classification is not a public specification row.
 			if ( 'sales_unit_kind' === $key ) {
 				continue;
 			}
-			if ( ! \is_array( $figure ) || ! isset( $figure['value'] ) ) {
+			if ( ! isset( $figure['value'] ) ) {
 				continue;
 			}
 			$rows[] = array(
 				'label' => (string) $key,
-				'value' => trim( Materials::normalize_dimensions( (string) $figure['value'] ) . ' ' . (string) ( $figure['unit'] ?? '' ) ),
+				'value' => trim( SpecificationValue::normalize_dimensions( (string) $figure['value'] ) . ' ' . (string) ( $figure['unit'] ?? '' ) ),
 			);
 		}
 		return $rows;
@@ -514,7 +511,7 @@ final class ProductView implements DownloadReader {
 			}
 			$parsed[] = array(
 				'title'    => (string) $card['feature_title'],
-				'body'     => Materials::normalize_dimensions( (string) ( $card['feature_body'] ?? '' ) ),
+				'body'     => SpecificationValue::normalize_dimensions( (string) ( $card['feature_body'] ?? '' ) ),
 				'image'    => (int) ( $card['feature_image'] ?? 0 ),
 				'priority' => ! empty( $card['feature_priority'] ),
 			);
@@ -631,7 +628,7 @@ final class ProductView implements DownloadReader {
 			}
 			$parsed[] = array(
 				'question' => (string) $faq['faq_question'],
-				'answer'   => Materials::normalize_dimensions( (string) ( $faq['faq_answer'] ?? '' ) ),
+				'answer'   => SpecificationValue::normalize_dimensions( (string) ( $faq['faq_answer'] ?? '' ) ),
 			);
 		}
 		return $parsed;

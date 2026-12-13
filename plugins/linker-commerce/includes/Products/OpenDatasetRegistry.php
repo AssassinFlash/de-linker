@@ -156,7 +156,7 @@ final class OpenDatasetRegistry {
 				}
 				$accessories[] = $products[ $part['product_id'] ]['model'] . ' × ' . $part['quantity'] . ' per ' . $part['per'];
 			}
-			$conditions = array_map( static fn( array $condition ): string => Materials::apply_terms( $condition['en'], false ), $pair['conditions'] );
+			$conditions = array_map( static fn( array $condition ): string => ProductLanguage::apply_terms( $condition['en'], false ), $pair['conditions'] );
 			if ( isset( $pair['modules'] ) ) {
 				$conditions[] = $pair['modules']['min'] . '–' . $pair['modules']['max'] . ' battery modules';
 			}

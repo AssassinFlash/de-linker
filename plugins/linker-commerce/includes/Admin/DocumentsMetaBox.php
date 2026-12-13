@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Admin;
 
 use Linker\Commerce\Products\EngineeringData;
-use Linker\Commerce\Products\Materials;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\DocumentLibrary;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\Publication\DocumentFiles;
@@ -256,7 +256,7 @@ final class DocumentsMetaBox {
 			// A hidden generic role must not override the type this editor just saved.
 			// Dedicated/unknown roles and every other extended field keep their meaning.
 			$role = $document['role'] ?? '';
-			$kind = Materials::document_kind( '', $row['type'] );
+			$kind = DocumentLabels::kind( '', $row['type'] );
 			if ( is_string( $role )
 				&& in_array( mb_strtolower( trim( $role ), 'UTF-8' ), array( '', 'document', 'dokument' ), true )
 				&& in_array( $kind, self::TYPES, true ) && 'document' !== $kind
