@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test, vi } from "vitest";
-import { loadMapModule } from "../../src/data/mapModule.ts";
+import { loadMapModule } from "../../src/components/design/mapModule.ts";
 
 vi.mock("../../src/components/design/MapViewport.tsx", () => ({
 	default: () => null,

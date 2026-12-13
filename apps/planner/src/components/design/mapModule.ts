@@ -1,8 +1,8 @@
-import type MapViewport from "../components/design/MapViewport.tsx";
-import { retryableModule } from "./retryableModule.ts";
+import type MapViewport from "./MapViewport.tsx";
+import { retryableModule } from "../../data/retryableModule.ts";
 
 const loadViewport = retryableModule<{ default: typeof MapViewport }>(
-	() => import("../components/design/MapViewport.tsx"),
+	() => import("./MapViewport.tsx"),
 );
 
 let stylesheet: Promise<void> | undefined;
