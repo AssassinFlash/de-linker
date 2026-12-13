@@ -461,7 +461,7 @@ def test_electrical_report_projects_frozen_numbers_without_private_project_text(
                     )
 
                 scoped.setattr(
-                    "linker_engine.planning.assistant_context.build_report",
+                    "linker_engine.planning.assistant_report.build_report",
                     no_full_report_rebuild,
                 )
             projection = assistant_context(

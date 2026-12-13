@@ -57,12 +57,11 @@ def test_page_pairing_lists_the_published_systems_and_keeps_the_module_condition
     lang: Locale, question: str, follow_up: bool, vocabulary: Vocabulary
 ) -> None:
     import httpx
-    from fastapi import FastAPI, Request
     from test_page_turn import Jev, Pages
 
     from linker_genie.abilities import AbilityClient
-    from linker_genie.app import _answer
     from linker_genie.schema import PageContext
+    from linker_genie.turn_answers import answer as _answer
     from linker_genie.understand import Understander
 
     sales_units = {
@@ -124,16 +123,11 @@ def test_page_pairing_lists_the_published_systems_and_keeps_the_module_condition
                 ]
             ), []
 
-        runtime = FastAPI()
-        runtime.state.generate = lambda *_: pytest.fail(
-            "the published pairing answers this request"
-        )
         result, _ = _answer(
             request,
             prepared,
-            Request({"type": "http", "app": runtime}),
+            lambda *_: pytest.fail("the published pairing answers this request"),
             products,
-            abilities=abilities,
         )
     finally:
         abilities.close()
@@ -163,7 +157,6 @@ def test_empty_battery_page_reads_the_datasheet_family_without_releasing_a_sibli
     import asyncio
 
     import httpx
-    from fastapi import FastAPI, Request
     from pydantic_ai.messages import (
         ModelMessage,
         ModelResponse,
@@ -175,8 +168,8 @@ def test_empty_battery_page_reads_the_datasheet_family_without_releasing_a_sibli
 
     from linker_genie.abilities import AbilityClient
     from linker_genie.agent import make_generate
-    from linker_genie.app import _answer
     from linker_genie.schema import PageContext
+    from linker_genie.turn_answers import answer as _answer
     from linker_genie.understand import Understander
 
     title = "GoodWe ESA Series 5–30 kW Datasheet (EN)"
@@ -286,8 +279,7 @@ def test_empty_battery_page_reads_the_datasheet_family_without_releasing_a_sibli
             Jev("pairing_compatibility", 0.98),
             pages=Pages({"type": "product", "text": "", "figures": {}}),
         ).prepare(request, abilities)
-        runtime = FastAPI()
-        runtime.state.generate = make_generate(
+        generate = make_generate(
             abilities, model=FunctionModel(reply), prepared=prepared
         )
         with asyncio.Runner() as runner:
@@ -295,9 +287,8 @@ def test_empty_battery_page_reads_the_datasheet_family_without_releasing_a_sibli
             result, _ = _answer(
                 request,
                 prepared,
-                Request({"type": "http", "app": runtime}),
+                generate,
                 lambda _: (TurnFacts(), []),
-                abilities=abilities,
             )
     finally:
         abilities.close()

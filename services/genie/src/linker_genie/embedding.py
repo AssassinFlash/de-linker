@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import hashlib
 import math
-import os
 import struct
 import threading
 import time
@@ -33,7 +32,6 @@ from typing import Protocol
 import httpx
 from google import genai
 from google.genai import types
-from linker_judges.budget import take
 
 from linker_genie.open_models import (
     ARCTIC_M as ARCTIC_M,
@@ -53,6 +51,8 @@ from linker_genie.open_models import (
 from linker_genie.open_models import (
     OpenModel as OpenModel,
 )
+from linker_genie.provider_budget import take
+from linker_genie.site_config import at_site, environment
 
 GEMINI = "gemini-embedding-2"
 
@@ -350,6 +350,7 @@ class GeminiEmbedder:
         self._lock = threading.Lock()
         self._queries: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
         self.tokens = 0
+        self._take = at_site(take)
         self._clients = [
             genai.Client(
                 vertexai=False,
@@ -380,7 +381,7 @@ class GeminiEmbedder:
         for attempt, client in enumerate(self._clients, start=1):
             timeout = BUILD_TIMEOUT
             if deadline is not None:
-                take("embedding")
+                self._take("embedding")
                 timeout = deadline - time.monotonic()
                 if timeout <= 0:
                     raise EmbeddingError("gemini-embedding-2: query deadline exceeded")
@@ -479,7 +480,7 @@ def credentials(
 ) -> tuple[str, str] | None:
     """(base URL, key) from the environment, else from the owner's file; None when
     neither has a key."""
-    values = dict(os.environ)
+    values = dict(environment())
     if env_key not in values and file.exists():
         for line in file.read_text().splitlines():
             line = line.strip()
@@ -496,7 +497,8 @@ def credentials(
 def gemini_from_env() -> GeminiEmbedder | None:
     """Only dedicated paid keys. Never let the SDK infer generic Google credentials."""
     keys = {"GEMINI_API_KEY", "GEMINI_API_KEY_FALLBACK"}
-    values = {name: os.environ[name] for name in keys if name in os.environ}
+    env = environment()
+    values = {name: env[name] for name in keys if name in env}
     if "GEMINI_API_KEY" not in values and GEMINI_FILE.is_file():
         for line in GEMINI_FILE.read_text().splitlines():
             key, _, value = line.strip().removeprefix("export ").partition("=")

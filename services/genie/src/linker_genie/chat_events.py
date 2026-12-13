@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import re
 from collections.abc import AsyncIterator
@@ -21,6 +20,7 @@ from linker_genie.rendering.output_voltage import (
     numeric_continuation,
     unfinished_voltage_field,
 )
+from linker_genie.work import blocking
 
 FORBIDDEN = re.compile(
     r"(?:€|\$|\b(?:EUR|USD|wholesale|distributor|nettopreis)\b|commercial-energy-storage|gewerbespeicher-systeme|(?:inquiry|request|quote) (?:has been|was|is) (?:sent|submitted|forwarded)|\b(?:I|we)(?:'ve| have)? (?:sent|submitted|emailed|forwarded)|\b(?:wurde|habe|haben)\b.{0,80}\b(?:gesendet|geschickt|weitergeleitet|übermittelt)\b)",
@@ -200,7 +200,7 @@ async def checked_stream(
     async for event in source:
         if isinstance(event, ui.ToolOutputAvailableChunk):
             with desk.clock.phase("authorize"):
-                await asyncio.to_thread(desk.authority.validate, desk.permission)
+                await blocking(desk.authority.validate, desk.permission)
         if isinstance(event, ui.TextStartChunk):
             pending = ""
             emitted = False
@@ -246,10 +246,8 @@ async def checked_stream(
                     continue
                 if has_voltage_pair(section):
                     with desk.clock.phase("authorize"):
-                        await asyncio.to_thread(
-                            desk.authority.validate, desk.permission
-                        )
-                    section = await asyncio.to_thread(
+                        await blocking(desk.authority.validate, desk.permission)
+                    section = await blocking(
                         verify_voltage, section, desk, transcript.parts
                     )
                 emitted = True

@@ -1,8 +1,10 @@
 """Actual Genie endpoint inventory; no schema UI or unguarded write outlet."""
 
 import asyncio
+from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from linker_genie.app import app
@@ -61,3 +63,38 @@ def test_unauthorized_headers_are_refused_without_reading_body() -> None:
         )
     )
     assert messages[0]["status"] == 401
+
+
+def test_disconnect_before_final_body_chunk_does_not_authorize_a_send(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Even a syntactically complete JSON prefix is not a completed POST.
+    path = tmp_path / "debits.sqlite"
+    monkeypatch.setenv("LINKER_PROVIDER_BUDGET_MODE", "enforce")
+    monkeypatch.setenv("LINKER_PROVIDER_BUDGET_PATH", str(path))
+    scope: dict[str, Any] = {
+        "type": "http",
+        "method": "POST",
+        "path": "/budget/take",
+        "query_string": b"",
+        "headers": [
+            (b"x-linker-service-token", b"shell-test-token"),
+            (b"content-type", b"application/json"),
+        ],
+    }
+    body = b'{"provider":"deepseek","attempt":"983b5222-ab94-4016-801e-6589d2670fc7"}'
+    pending: list[Message] = [
+        {"type": "http.request", "body": body, "more_body": True},
+        {"type": "http.disconnect"},
+    ]
+    sent: list[Message] = []
+
+    async def receive() -> Message:
+        return pending.pop(0)
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    asyncio.run(app(scope, receive, send))
+    assert not path.exists()
+    assert sent == []

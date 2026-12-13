@@ -314,6 +314,7 @@ def test_complete_turn_shares_its_tools_and_still_refuses_final_authority_change
     import json
 
     import linker_genie.app as service
+    from linker_genie import turn_execution
 
     seen: list[Abilities] = []
     raw = manifest()
@@ -463,17 +464,21 @@ def test_complete_turn_shares_its_tools_and_still_refuses_final_authority_change
 
     log = TurnLog(tmp_path / "turns.sqlite")
     with clients(raw, payload, validate) as (client, authority, requests):
-        monkeypatch.setattr(service, "_client", client)
-        monkeypatch.setattr(service, "_log", log)
+        monkeypatch.setattr(service.app.state.runtime, "_client", client)
+        monkeypatch.setattr(service.app.state.runtime, "_log", log)
         monkeypatch.setattr(service.app.state, "publication", authority, raising=False)
         for attribute in ("prepare", "commerce", "generate"):
             monkeypatch.delattr(service.app.state, attribute, raising=False)
         monkeypatch.setattr(
-            service, "understander", lambda: SimpleNamespace(prepare=prepare)
+            service.app.state.runtime,
+            "understander",
+            lambda: SimpleNamespace(prepare=prepare),
         )
-        monkeypatch.setattr(service, "page_reader", lambda: SimpleNamespace(read=None))
-        monkeypatch.setattr(service, "commerce_lookup", lookup)
-        monkeypatch.setattr(service, "make_generate", make_generate)
+        monkeypatch.setattr(
+            service.app.state.runtime, "page_reader", lambda: SimpleNamespace(read=None)
+        )
+        monkeypatch.setattr(turn_execution, "commerce_lookup", lookup)
+        monkeypatch.setattr(turn_execution, "make_generate", make_generate)
         monkeypatch.setenv("LINKER_GENIE_WORK_PATH", str(tmp_path / "work.sqlite"))
         response = TestClient(service.app, headers=SHELL).post(
             "/assistant/turn",
@@ -571,6 +576,7 @@ def test_named_document_turn_cites_the_evidence_for_its_models(
     from pydantic_ai.models.function import AgentInfo, FunctionModel
 
     import linker_genie.app as service
+    from linker_genie import turn_execution
     from linker_genie.agent import make_generate
     from linker_genie.jev import Reading
     from linker_genie.lexicon import Entry, normalize
@@ -823,25 +829,29 @@ def test_named_document_turn_cites_the_evidence_for_its_models(
     with clients(raw, product) as (client, authority, requests):
         for attribute in ("prepare", "generate"):
             monkeypatch.delattr(service.app.state, attribute, raising=False)
-        monkeypatch.setattr(service, "_client", client)
-        monkeypatch.setattr(service, "_log", log)
+        monkeypatch.setattr(service.app.state.runtime, "_client", client)
+        monkeypatch.setattr(service.app.state.runtime, "_log", log)
         monkeypatch.setattr(service.app.state, "publication", authority, raising=False)
         monkeypatch.setattr(
             service.app.state, "commerce", lambda _ids: (TurnFacts(), []), raising=False
         )
-        monkeypatch.setattr(service, "understander", lambda: understander)
         monkeypatch.setattr(
-            service,
+            service.app.state.runtime, "understander", lambda: understander
+        )
+        monkeypatch.setattr(
+            service.app.state.runtime,
             "store_vocabulary",
             lambda: SimpleNamespace(get=lambda _permission: vocabulary),
         )
-        monkeypatch.setattr(service, "page_reader", lambda: SimpleNamespace(read=None))
+        monkeypatch.setattr(
+            service.app.state.runtime, "page_reader", lambda: SimpleNamespace(read=None)
+        )
 
         def generate_with_model(
             tools: Abilities, **kwargs: Any
         ) -> Callable[[TurnRequest, str | None], tuple[TurnOutput, TurnFacts]]:
             generate = make_generate(
-                tools, model=FunctionModel(respond), search=search, **kwargs
+                tools, model=FunctionModel(respond), **{**kwargs, "search": search}
             )
 
             def run_model(
@@ -853,7 +863,7 @@ def test_named_document_turn_cites_the_evidence_for_its_models(
 
             return run_model
 
-        monkeypatch.setattr(service, "make_generate", generate_with_model)
+        monkeypatch.setattr(turn_execution, "make_generate", generate_with_model)
         monkeypatch.setenv("LINKER_GENIE_WORK_PATH", str(tmp_path / "work.sqlite"))
         response = TestClient(service.app, headers=SHELL).post(
             "/assistant/turn",

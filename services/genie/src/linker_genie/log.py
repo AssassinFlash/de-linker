@@ -17,6 +17,7 @@ unfinished turns stay countable.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -78,6 +79,20 @@ CREATE TABLE IF NOT EXISTS turn_starts (
 );
 """
 
+# A deletion may precede the first attachment, or arrive in a different API
+# worker. Keep only a conversation digest and its deletion time until retention.
+DELETIONS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS turn_deletions (
+    conversation_digest BLOB PRIMARY KEY,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+"""
+
+
+def _digest(conversation_id: str) -> bytes:
+    return hashlib.sha256(conversation_id.encode()).digest()
+
+
 # Only a numeric high-water mark: deleting all expired turns must not let SQLite
 # reuse IDs below the quality worker's durable cursor. Unlike rebuilding an
 # existing log for AUTOINCREMENT, this upgrade copies no customer payloads.
@@ -98,6 +113,87 @@ def _calls(raw: str | None) -> list[dict[str, Any]]:
     return [call for call in calls if isinstance(call, dict)]
 
 
+def _redact(
+    raw: str, raw_understanding: str | None, raw_output: str
+) -> tuple[str, str, str] | None:
+    """Scrub stored and late records by the same service-owned provenance."""
+    calls = _calls(raw)
+    touched = False
+    derived: set[str] = set()
+    for call in calls:
+        if call.get("name") == READ_ATTACHMENT:
+            result = call.get("result")
+            # A later turn's entry names the reading only (`earlier`): no text.
+            if (
+                isinstance(result, dict)
+                and not result.get("purged")
+                and not result.get("earlier")
+            ):
+                call["result"] = {
+                    key: result[key]
+                    for key in ("id", "kind", "pages", "pages_read", "failed")
+                    if key in result
+                } | {"purged": True}
+                touched = True
+        elif call.get("from_reading"):
+            if isinstance(call.get("name"), str):
+                derived.add(call["name"])
+            if call.get("arguments") or call.get("result") != {"purged": True}:
+                call["arguments"] = {}
+                call["result"] = {"purged": True}
+                touched = True
+    understanding = json.loads(raw_understanding) if raw_understanding else {}
+    if not isinstance(understanding, dict):
+        understanding = {}
+    # The route log names the same words (the nameplate's search input).
+    for key in ("calls", "dropped_calls"):
+        for call in understanding.get(key) or []:
+            if isinstance(call, dict) and call.get("from_reading"):
+                if isinstance(call.get("name"), str):
+                    derived.add(call["name"])
+                call["arguments"] = {}
+                call["from_reading"] = None
+                call["purged"] = True
+                touched = True
+    # A failed call's error carries its arguments (the search words): an
+    # entry naming a purged call goes too.
+    failures = understanding.get("call_failures")
+    if isinstance(failures, list):
+        # A note is `{text, kind?}`. An older row is a plain string.
+        # Either names the purged call when its text starts with it.
+        kept = [
+            entry
+            for entry in failures
+            if not any(failure_text(entry).startswith(f"{name}: ") for name in derived)
+        ]
+        if len(kept) != len(failures):
+            understanding["call_failures"] = kept
+            touched = True
+    # A parts list read from a file keeps the rows it matched (#251): the
+    # row texts are the file's words and go with its reading; the statuses,
+    # quantities and our product labels stay for the quality check.
+    output = json.loads(raw_output) if raw_output else {}
+    if not isinstance(output, dict):
+        output = {}
+    parts = understanding.get("parts")
+    if isinstance(parts, dict) and parts.get("reading"):
+        for block in output.get("blocks") or []:
+            if not (isinstance(block, dict) and block.get("type") == "parts"):
+                continue
+            for row in block.get("rows") or []:
+                if isinstance(row, dict) and row.get("text"):
+                    row["text"] = ""
+                    row["purged"] = True
+                    touched = True
+    if not touched:
+        return None
+    return (
+        json.dumps(calls),
+        json.dumps(understanding, ensure_ascii=False),
+        json.dumps(output, ensure_ascii=False),
+    )
+
+
 class TurnLog:
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -108,6 +204,7 @@ class TurnLog:
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._db.execute(SCHEMA)
         self._db.execute(STARTS_SCHEMA)
+        self._db.execute(DELETIONS_SCHEMA)
         self._db.executescript(TURN_SEQUENCE_SCHEMA)
         present = {row[1] for row in self._db.execute("PRAGMA table_info(turns)")}
         for name, kind in ADDED_COLUMNS:
@@ -147,26 +244,51 @@ class TurnLog:
                     (SELECT last_id FROM turn_sequence WHERE id = 1)) + 1),
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """
-        values = (
-            conversation_id,
-            locale,
-            int(grounded),
-            json.dumps(list(failures)),
-            int(fallback),
-            provider,
-            model,
-            json.dumps(tool_calls),
-            json.dumps(output),
-            question,
-            json.dumps(page or {}),
-            json.dumps(understanding or {}, ensure_ascii=False),
-            int(approved),
-            contact,
-            json.dumps(timing) if timing else None,
-        )
+        calls = json.dumps(tool_calls)
+        details = json.dumps(understanding or {}, ensure_ascii=False)
+        reply = json.dumps(output)
         with self._lock, self._db:
-            cursor = self._db.execute(sql, values)
+            # Serialize the deletion check and the insert with other processes.
+            # When deletion wins, the original text never enters the new row.
+            self._db.execute("BEGIN IMMEDIATE")
+            if self._forgotten(conversation_id):
+                cleaned = _redact(calls, details, reply)
+                if cleaned is not None:
+                    calls, details, reply = cleaned
+            cursor = self._db.execute(
+                sql,
+                (
+                    conversation_id,
+                    locale,
+                    int(grounded),
+                    json.dumps(list(failures)),
+                    int(fallback),
+                    provider,
+                    model,
+                    calls,
+                    reply,
+                    question,
+                    json.dumps(page or {}),
+                    details,
+                    int(approved),
+                    contact,
+                    json.dumps(timing) if timing else None,
+                ),
+            )
             return int(cursor.lastrowid or 0)
+
+    def _forgotten(self, conversation_id: str) -> bool:
+        return (
+            self._db.execute(
+                "SELECT 1 FROM turn_deletions WHERE conversation_digest=?",
+                (_digest(conversation_id),),
+            ).fetchone()
+            is not None
+        )
+
+    def forgotten(self, conversation_id: str) -> bool:
+        with self._lock:
+            return self._forgotten(conversation_id)
 
     def set_timing(self, turn_id: int, timing: dict[str, float]) -> None:
         """Complete a turn's timing record when its stream ends (#336): the phases
@@ -217,6 +339,11 @@ class TurnLog:
         check. Returns how many turns changed.
         """
         with self._lock, self._db:
+            self._db.execute(
+                """INSERT INTO turn_deletions(conversation_digest) VALUES (?)
+                   ON CONFLICT(conversation_digest) DO UPDATE SET created_at=excluded.created_at""",
+                (_digest(conversation_id),),
+            )
             return self._forget(conversation_id)
 
     def _forget(self, conversation_id: str) -> int:
@@ -225,99 +352,15 @@ class TurnLog:
             "WHERE conversation_id = ?",
             (conversation_id,),
         ).fetchall()
-        # The readings this conversation logged in full: the ids whose text goes.
-        purged: set[str] = set()
-        for _turn_id, raw, _understanding, _output in rows:
-            for call in _calls(raw):
-                result = call.get("result")
-                if (
-                    call.get("name") == READ_ATTACHMENT
-                    and isinstance(result, dict)
-                    and isinstance(result.get("id"), str)
-                    and not result.get("purged")
-                    and not result.get("earlier")
-                ):
-                    purged.add(result["id"])
+        # Derivation markers are sufficient even if the original reading was
+        # already removed before a concurrent worker recorded this follow-up.
         changed = 0
         for turn_id, raw, raw_understanding, raw_output in rows:
-            calls = _calls(raw)
-            touched = False
-            derived: set[str] = set()
-            for call in calls:
-                if call.get("name") == READ_ATTACHMENT:
-                    result = call.get("result")
-                    # A later turn's entry names the reading only (`earlier`): no text.
-                    if (
-                        isinstance(result, dict)
-                        and not result.get("purged")
-                        and not result.get("earlier")
-                    ):
-                        call["result"] = {
-                            key: result[key]
-                            for key in ("id", "kind", "pages", "pages_read", "failed")
-                            if key in result
-                        } | {"purged": True}
-                        touched = True
-                elif call.get("from_reading") in purged:
-                    # The words of this call are the reading's: they go with it.
-                    call["arguments"] = {}
-                    call["result"] = {"purged": True}
-                    if isinstance(call.get("name"), str):
-                        derived.add(call["name"])
-                    touched = True
-            understanding = json.loads(raw_understanding) if raw_understanding else {}
-            if not isinstance(understanding, dict):
-                understanding = {}
-            # The route log names the same words (the nameplate's search input).
-            for key in ("calls", "dropped_calls"):
-                for call in understanding.get(key) or []:
-                    if isinstance(call, dict) and call.get("from_reading") in purged:
-                        call["arguments"] = {}
-                        call["from_reading"] = None
-                        call["purged"] = True
-                        touched = True
-            # A failed call's error carries its arguments (the search words): an
-            # entry naming a purged call goes too.
-            failures = understanding.get("call_failures")
-            if isinstance(failures, list):
-                # A note is `{text, kind?}`. An older row is a plain string.
-                # Either names the purged call when its text starts with it.
-                kept = [
-                    entry
-                    for entry in failures
-                    if not any(
-                        failure_text(entry).startswith(f"{name}: ") for name in derived
-                    )
-                ]
-                if len(kept) != len(failures):
-                    understanding["call_failures"] = kept
-                    touched = True
-            # A parts list read from a file keeps the rows it matched (#251): the
-            # row texts are the file's words and go with its reading; the statuses,
-            # quantities and our product labels stay for the quality check.
-            output = json.loads(raw_output) if raw_output else {}
-            if not isinstance(output, dict):
-                output = {}
-            parts = understanding.get("parts")
-            if isinstance(parts, dict) and parts.get("reading") in purged:
-                for block in output.get("blocks") or []:
-                    if not (isinstance(block, dict) and block.get("type") == "parts"):
-                        continue
-                    for row in block.get("rows") or []:
-                        if isinstance(row, dict) and row.get("text"):
-                            row["text"] = ""
-                            row["purged"] = True
-                            touched = True
-            if touched:
+            cleaned = _redact(raw, raw_understanding, raw_output)
+            if cleaned is not None:
                 self._db.execute(
-                    "UPDATE turns SET tool_calls = ?, understanding = ?, output = ? "
-                    "WHERE id = ?",
-                    (
-                        json.dumps(calls),
-                        json.dumps(understanding, ensure_ascii=False),
-                        json.dumps(output, ensure_ascii=False),
-                        turn_id,
-                    ),
+                    "UPDATE turns SET tool_calls = ?, understanding = ?, output = ? WHERE id = ?",
+                    (*cleaned, turn_id),
                 )
                 changed += 1
         return changed

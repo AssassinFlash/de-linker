@@ -2,13 +2,15 @@ from typing import Any
 
 import pytest
 
-from linker_genie.app import _check_shipped_publication
 from linker_genie.cycle import run
 from linker_genie.facts import TurnFacts, collect
 from linker_genie.publication import PublicationChanged, Snapshot
 from linker_genie.rendering.prepared import prepared_answer
 from linker_genie.routing.contract import NamedModel, Route
 from linker_genie.schema import Locale, TurnMessage, TurnRequest
+from linker_genie.turn_execution import (
+    check_shipped_publication as _check_shipped_publication,
+)
 
 
 def source(model: str, lang: Locale) -> tuple[dict[str, Any], Route, int]:

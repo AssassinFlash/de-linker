@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import logging
 import re
 from collections.abc import AsyncIterator, Callable
 
+import anyio
 import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -33,7 +33,7 @@ from linker_genie.chat_documents import (
 from linker_genie.chat_events import Transcript, checked_stream, text_reply
 from linker_genie.chat_tools import Desk
 from linker_genie.chat_transport import (
-    authenticate,
+    Capability,
     callback,
     incoming,
     verify_price_frame,
@@ -54,6 +54,7 @@ from linker_genie.schema import (
 from linker_genie.stock import asks_delivery
 from linker_genie.storeapi import StoreVocabulary
 from linker_genie.vision import Vision
+from linker_genie.work import blocking
 
 log = logging.getLogger(__name__)
 __all__ = ["chat", "Transcript", "without_prices"]
@@ -79,15 +80,17 @@ _STATUS = re.compile(
 async def chat(
     request: Request,
     *,
+    claims: Capability,
     client: AbilityClient,
     authority: PublicationClient,
     callbacks: httpx.Client,
+    reader: jev.Jev | None,
+    search: knowledge.KnowledgeSearch,
     ledger: Callable[[], TurnLog],
     vocabulary: StoreVocabulary,
     vision: Callable[[], Vision | None],
 ) -> StreamingResponse:
     clock = timing.Timing()
-    claims = authenticate(request)
     token = request.headers["x-linker-chat-cap"]
     probe = claims.scope == "genie:probe"
     user, question, uploads, context = await incoming(request, probe=probe)
@@ -102,19 +105,17 @@ async def chat(
     start_token = None
     if not probe:
         try:
-            start_token = await asyncio.to_thread(
+            start_token = await blocking(
                 ledger().start, str(claims.conv_id), claims.locale
             )
         except Exception as error:
             log.warning("genie.start_unavailable cause=%s", type(error).__name__)
     try:
         if probe and not context:
-            permission = await asyncio.to_thread(authority.snapshot)
+            permission = await blocking(authority.snapshot)
         else:
             if not context:
-                context = await asyncio.to_thread(
-                    callback, callbacks, token, "context", {}
-                )
+                context = await blocking(callback, callbacks, token, "context", {})
             permission = Snapshot.read(context["publication"])
         page = PageContext.model_validate(context.get("page_context") or {})
         permission.require_products(list(product_ids(page.model_dump())))
@@ -142,7 +143,7 @@ async def chat(
         [],
         prior,
         context.get("draft", []),
-        getattr(request.app.state, "chat_search", knowledge.SEARCH),
+        getattr(request.app.state, "chat_search", search),
         context.get("planning_context"),
         clock=clock,
         user_context=context.get("user_context") if claims.uid else None,
@@ -175,7 +176,7 @@ async def chat(
         try:
             if uploads:
                 with clock.phase(timing.ATTACHMENTS):
-                    desk.fresh = await asyncio.to_thread(
+                    desk.fresh = await blocking(
                         attachments.read, uploads, prior, vision(), model=model_name()
                     )
             status = bool(_STATUS.search(question)) and not uploads
@@ -186,16 +187,15 @@ async def chat(
             actions = (
                 []
                 if status or delivery or library_prompt
-                else await asyncio.to_thread(shortcuts, desk)
+                else await blocking(shortcuts, desk)
             )
-            reader = getattr(request.app.state, "chat_jev", None)
             if (
                 not (actions or status or delivery or library_prompt or desk.correction)
                 and reader is not None
             ):
                 try:
                     with clock.phase(timing.JEV):
-                        await asyncio.to_thread(desk.classify, reader)
+                        await blocking(desk.classify, reader)
                 except jev.JevError:
                     log.warning("genie.chat_intent_unavailable")
             intent = (
@@ -226,7 +226,7 @@ async def chat(
                     )
                 )
             elif status or intent == "inquiry_status":
-                source = text_reply(await asyncio.to_thread(desk.inquiry_status))
+                source = text_reply(await blocking(desk.inquiry_status))
             elif delivery or intent == "company_logistics_service":
                 source = text_reply(
                     desk.wording(
@@ -237,7 +237,7 @@ async def chat(
             elif actions:
                 source = direct(desk, actions)
             elif desk.correction and desk.correction.answer:
-                await asyncio.to_thread(desk.authority.validate, desk.permission)
+                await blocking(desk.authority.validate, desk.permission)
                 source = text_reply(desk.correction.answer)
             else:
                 generated = True
@@ -265,7 +265,7 @@ async def chat(
                                 for item in ready.output.get("items", [])
                             ):
                                 with clock.phase("authorize"):
-                                    await asyncio.to_thread(
+                                    await blocking(
                                         verify_price_frame,
                                         callbacks,
                                         token,
@@ -290,19 +290,23 @@ async def chat(
             if not probe:
                 store = ledger()
                 with clock.phase(timing.LOG):
-                    turn_id = await asyncio.to_thread(
+                    turn_id = await blocking(
                         transcript.record, store, claims, desk, generated
                     )
                     if start_token is not None:
                         try:
-                            await asyncio.to_thread(store.finish, start_token)
+                            await blocking(store.finish, start_token)
                         except Exception as error:
                             log.warning(
                                 "genie.finish_unavailable cause=%s",
                                 type(error).__name__,
                             )
+                # Earlier stream events have already reached the customer. Do
+                # not send a deleted thread's readings back to WordPress.
+                if await blocking(store.forgotten, str(claims.conv_id)):
+                    raise RuntimeError("conversation_deleted")
                 with clock.phase("commit"):
-                    outcome = await asyncio.to_thread(
+                    outcome = await blocking(
                         callback,
                         callbacks,
                         token,
@@ -322,7 +326,7 @@ async def chat(
                 if outcome.get("ok") is not True:
                     raise RuntimeError("conversation_commit_failed")
                 try:
-                    await asyncio.to_thread(store.set_timing, turn_id, clock.as_log())
+                    await blocking(store.set_timing, turn_id, clock.as_log())
                 except Exception as error:
                     # A failed diagnostic must not ask a buyer to submit a committed turn twice.
                     log.warning(
@@ -342,7 +346,8 @@ async def chat(
             )
         finally:
             if owned_model is not None:
-                await owned_model.client.close()
+                with anyio.CancelScope(shield=True):
+                    await owned_model.client.close()
         yield ui.DoneChunk()
 
     response = adapter.streaming_response(stream())

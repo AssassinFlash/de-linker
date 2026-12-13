@@ -1289,7 +1289,9 @@ def test_new_turn_does_not_reinject_historical_assistant_facts(
     monkeypatch.setattr(
         service.app.state, "commerce", lambda ids: (TurnFacts(), []), raising=False
     )
-    monkeypatch.setattr(service, "_log", TurnLog(tmp_path / "turns.sqlite"))
+    monkeypatch.setattr(
+        service.app.state.runtime, "_log", TurnLog(tmp_path / "turns.sqlite")
+    )
     response = TestClient(service.app, headers=SHELL).post(
         "/turn",
         json={
@@ -1432,6 +1434,7 @@ def test_http_turn_distinguishes_authoritative_revocation_from_authority_failure
     from fastapi.testclient import TestClient
 
     import linker_genie.app as service
+    from linker_genie import turn_execution
 
     reads: list[str] = []
 
@@ -1446,7 +1449,7 @@ def test_http_turn_distinguishes_authoritative_revocation_from_authority_failure
     client = PublicationClient("https://site.test", httpx.MockTransport(handle))
     monkeypatch.setattr(service.app.state, "publication", client, raising=False)
     monkeypatch.setattr(
-        service,
+        turn_execution,
         "_compute_turn",
         lambda *args: StreamingResponse(iter(["never released"])),
     )
@@ -1727,6 +1730,7 @@ def test_async_turn_keeps_publication_refusal_and_releases_slot(
     from fastapi.testclient import TestClient
 
     import linker_genie.app as service
+    from linker_genie import turn_execution
     from linker_genie.work import Slots
 
     path = tmp_path / "private/work.sqlite"
@@ -1745,7 +1749,7 @@ def test_async_turn_keeps_publication_refusal_and_releases_slot(
     authority = PublicationClient("https://site.test", httpx.MockTransport(handle))
     monkeypatch.setattr(service.app.state, "publication", authority, raising=False)
     compute = Mock(return_value=iter(["unreleased evidence"]))
-    monkeypatch.setattr(service, "_compute_turn", compute)
+    monkeypatch.setattr(turn_execution, "_compute_turn", compute)
     subject = "a" * 64
     client = TestClient(
         service.app, headers={**SHELL, "X-Linker-Resource-Subject": subject}

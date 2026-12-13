@@ -21,9 +21,11 @@ from __future__ import annotations
 import hmac
 import json
 import logging
-import os
 from collections.abc import Awaitable, Callable, MutableMapping
+from contextlib import nullcontext
 from typing import Any
+
+from linker_genie.site_config import SiteConfig, environment
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +47,11 @@ class Gate:
         self.limit = limit
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        site: SiteConfig | None = scope.get("state", {}).get("genie_site")
+        with site.activate() if site is not None else nullcontext():
+            await self._serve(scope, receive, send)
+
+    async def _serve(self, scope: Scope, receive: Receive, send: Send) -> None:
         private_read = scope.get("method") == "GET" and scope.get(
             "path", ""
         ).startswith(("/turn/", "/assistant/turn/"))
@@ -57,7 +64,7 @@ class Gate:
             key.decode("latin-1").lower(): value.decode("latin-1")
             for key, value in scope.get("headers") or []
         }
-        expected = os.environ.get(TOKEN_VARIABLE, "")
+        expected = environment().get(TOKEN_VARIABLE, "")
         if not expected:
             log.error(
                 "genie gate: %s is not set; the endpoints are closed", TOKEN_VARIABLE
@@ -94,7 +101,8 @@ class Gate:
         while True:
             message = await receive()
             if message["type"] != "http.request":
-                break
+                # A disconnect never commits the partial body to a handler.
+                return
             chunk = message.get("body", b"")
             seen += len(chunk)
             if seen > self.limit:

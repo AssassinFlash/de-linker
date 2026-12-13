@@ -15,7 +15,6 @@ writes a secret.
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
@@ -41,6 +40,7 @@ from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import Snapshot, product_ids
 from linker_genie.routing.model_guidance import NAMED_MODEL_RULE
 from linker_genie.schema import TurnOutput, TurnRequest
+from linker_genie.site_config import environment
 from linker_genie.tools import MAX_TOOL_CALLS as TOOL_LIMIT
 from linker_genie.understand import Prepared
 
@@ -137,7 +137,7 @@ CREDENTIALS_FILE = Path("~/.config/terravolt-builder/deepseek.env").expanduser()
 
 def _env_with_credentials() -> dict[str, str]:
     """The environment, backfilled from the DeepSeek credentials file."""
-    values = dict(os.environ)
+    values = dict(environment())
     if CREDENTIALS_FILE.exists():
         for line in CREDENTIALS_FILE.read_text().splitlines():
             line = line.strip()
@@ -204,7 +204,7 @@ def provider_name() -> str:
 
 
 def model_name() -> str:
-    return os.environ.get("GENIE_MODEL", DEFAULT_MODEL)
+    return environment().get("GENIE_MODEL", DEFAULT_MODEL)
 
 
 def build_model() -> Any:

@@ -240,7 +240,7 @@ def test_the_service_drops_a_cached_page_for_the_shell(
         return _ok(pages[request.url.path])
 
     reader = PageReader("http://site.test", transport=httpx.MockTransport(handle))
-    monkeypatch.setattr(genie_app, "_pages", reader)
+    monkeypatch.setattr(genie_app.app.state.runtime, "_pages", reader)
     context = PageContext(type="product", url="/product/a/", post_id=4107)
     reader.read(context, "q", False)
     client = TestClient(genie_app.app, headers=SHELL)

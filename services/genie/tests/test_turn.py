@@ -42,7 +42,7 @@ def no_understanding() -> Iterator[None]:
 def log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TurnLog]:
     """A turn log in a temp dir, so tests never touch the real cache."""
     log = TurnLog(tmp_path / "turns.sqlite")
-    monkeypatch.setattr(app_module, "_log", log)
+    monkeypatch.setattr(app_module.app.state.runtime, "_log", log)
     yield log
     log.close()
 
@@ -188,7 +188,9 @@ def test_product_page_parameter_uses_its_citation_or_requires_document_search(
     )
     with clients(raw, product) as (abilities, authority, _):
         monkeypatch.setattr(app.state, "publication", authority)
-        monkeypatch.setattr(app_module, "ability_client", lambda: abilities)
+        monkeypatch.setattr(
+            app_module.app.state.runtime, "ability_client", lambda: abilities
+        )
         monkeypatch.setattr(
             app.state,
             "prepare",
@@ -388,7 +390,9 @@ def test_named_ac_rated_power_turn_cites_only_its_source_page(
     )
     with clients(raw, {"product_id": product_id}) as (abilities, authority, _):
         monkeypatch.setattr(app.state, "publication", authority)
-        monkeypatch.setattr(app_module, "ability_client", lambda: abilities)
+        monkeypatch.setattr(
+            app_module.app.state.runtime, "ability_client", lambda: abilities
+        )
         sse = _post("observed-rated-power", question, locale=locale)
     blocks = _blocks(sse)
     assert _meta(sse)["grounded"] and not _meta(sse)["fallback"]
@@ -456,7 +460,9 @@ def test_product_list_keeps_grounded_power_not_bare_model_numbers(
     raw["products"].extend(manifest(ids[1])["products"])
     with clients(raw) as (abilities, authority, _):
         monkeypatch.setattr(app.state, "publication", authority)
-        monkeypatch.setattr(app_module, "ability_client", lambda: abilities)
+        monkeypatch.setattr(
+            app_module.app.state.runtime, "ability_client", lambda: abilities
+        )
         sse = _post(
             "observed-product-list-power",
             "Please prepare a product list with 2 hybrid inverters around 10 kW. I want to save the list to my account.",
@@ -546,7 +552,7 @@ def catalog_turn(vocabulary: Any, monkeypatch: pytest.MonkeyPatch) -> None:
 
     understander = Understander(lambda: vocabulary, None)
     client = _abilities([])
-    monkeypatch.setattr(app_module, "_client", client)
+    monkeypatch.setattr(app_module.app.state.runtime, "_client", client)
     app.state.prepare = lambda body: understander.prepare(body, client)
 
 

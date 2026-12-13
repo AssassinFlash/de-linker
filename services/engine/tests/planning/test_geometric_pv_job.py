@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 from typing import Any, cast
+from unittest.mock import call, patch
 
 import pytest
 from conftest import publication_manifest
@@ -637,9 +638,12 @@ def test_owned_complete_weather_to_profile_two_hour_energy_report_and_frozen_rea
         str(section["id"]).startswith("geometric-pv-reference-") for section in sections
     )
     for selected in (run, report_run):
-        context = assistant_context(
-            workspace, owner, project.id, selected.revision, [selected.id], "en"
-        )
+        with patch.object(workspace.blobs, "read", wraps=workspace.blobs.read) as reads:
+            context = assistant_context(
+                workspace, owner, project.id, selected.revision, [selected.id], "en"
+            )
+        if selected.id == run.id:
+            assert reads.call_args_list.count(call(asset.content_sha256)) == 1
         assert "uniform" in str(context)
         assert "latitude_deg" not in str(context) and weather_request().url not in str(
             context
@@ -1325,8 +1329,6 @@ def test_series_iv_complete_weather_worker_freezes_wiring_and_supports_energy_an
 
     frozen_source = workspace.blobs.object(str(report_source_sha))
     if not large:
-        from unittest.mock import patch
-
         with (
             monkeypatch.context() as forced,
             patch.object(

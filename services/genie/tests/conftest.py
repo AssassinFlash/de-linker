@@ -161,5 +161,4 @@ def _published_turn_fixture(
 
     client = PublicationClient("https://site.test", httpx.MockTransport(handle))
     monkeypatch.setattr(app.state, "publication", client, raising=False)
-    monkeypatch.setattr(service, "current", lambda: client)
-    monkeypatch.setattr(service, "_client", None)
+    monkeypatch.setattr(service.app.state.runtime, "_client", None)

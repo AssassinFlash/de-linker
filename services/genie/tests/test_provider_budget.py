@@ -209,13 +209,22 @@ def test_private_gateway_authentication_replay_and_configuration(
             ).status_code
             == 429
         )
+        # Environment changes apply to the next server. The active one must
+        # keep checking its existing ledger, including the exhausted quota.
         monkeypatch.delenv("LINKER_PROVIDER_BUDGET_PATH")
-        assert (
-            client.post(
-                "/budget/take", headers=SHELL, json={**body, "attempt": attempt()}
-            ).status_code
-            == 503
-        )
+        with TestClient(app) as unconfigured:
+            assert (
+                unconfigured.post(
+                    "/budget/take", headers=SHELL, json={**body, "attempt": attempt()}
+                ).status_code
+                == 503
+            )
+            assert (
+                client.post(
+                    "/budget/take", headers=SHELL, json={**body, "attempt": attempt()}
+                ).status_code
+                == 429
+            )
 
 
 @pytest.mark.anyio

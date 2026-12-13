@@ -10,10 +10,11 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from threading import Condition, Thread
+from threading import Condition, Thread, current_thread
 from typing import Any, Literal
 
-from .work import Slots, WorkError, configured_slots
+from .site_config import at_site, environment
+from .work import SITE_SLOTS, Slots, WorkError, configured_slots, enforced
 
 RETENTION_SECONDS = 180
 
@@ -26,6 +27,13 @@ def _expiry(token: str) -> int:
         if len(fields) == 3 and fields[1].isascii() and fields[1].isdigit()
         else 0
     )
+
+
+class TurnForgotten(WorkError):
+    """The conversation disappeared between two phases of an accepted job."""
+
+    def __init__(self) -> None:
+        super().__init__("forgotten", 404)
 
 
 class Jobs:
@@ -58,6 +66,18 @@ class Jobs:
         # The accepted job keeps its ID when a worker becomes available.
         now = time.time()
         with self.transaction() as db:
+            if stage == "waiting":
+                # Keep at most one further batch of request bodies in memory
+                # across all workers, including at most one per signed owner.
+                pending = db.execute(
+                    """SELECT job_id,pid,subject FROM turn_jobs
+                    WHERE status='running' AND stage='waiting'"""
+                ).fetchall()
+                owners = [
+                    row["subject"] for row in pending if not self._reap_dead(db, row)
+                ]
+                if subject in owners or len(owners) >= SITE_SLOTS:
+                    raise WorkError("busy", 429)
             db.execute(
                 """INSERT INTO turn_jobs
                 (job_id,conversation_id,subject,pid,slot_id,status,stage,created_at,updated_at)
@@ -87,10 +107,18 @@ class Jobs:
 
     def stage(self, job: str, value: str) -> None:
         with self.transaction() as db:
-            db.execute(
+            changed = db.execute(
                 "UPDATE turn_jobs SET stage=?,updated_at=? WHERE job_id=? AND status='running' AND stage<>?",
                 (value, time.time(), job, value),
             )
+            if (
+                not changed.rowcount
+                and not db.execute(
+                    "SELECT 1 FROM turn_jobs WHERE job_id=? AND status='running'",
+                    (job,),
+                ).fetchone()
+            ):
+                raise TurnForgotten()
 
     def finish(self, job: str, stream: str) -> bool:
         now = time.time()
@@ -102,21 +130,23 @@ class Jobs:
             db.execute("DELETE FROM slots WHERE id=?", (job,))
             return recorded.rowcount == 1
 
-    def fail(self, job: str, status: int, code: str, detail: str) -> None:
+    def fail(self, job: str, status: int, code: str, detail: str) -> bool:
+        """Like finish(), return false if the conversation was already forgotten."""
         with self.transaction() as db:
-            self._fail(db, job, status, code, detail)
+            return self._fail(db, job, status, code, detail)
 
     @staticmethod
     def _fail(
         db: sqlite3.Connection, job: str, status: int, code: str, detail: str
-    ) -> None:
+    ) -> bool:
         now = time.time()
-        db.execute(
+        recorded = db.execute(
             """UPDATE turn_jobs SET status='failed',owner_context=NULL,error_status=?,error_code=?,error_detail=?,
             updated_at=?,expires_at=? WHERE job_id=? AND status='running'""",
             (status, code, detail, now, now + RETENTION_SECONDS, job),
         )
         db.execute("DELETE FROM slots WHERE id=?", (job,))
+        return recorded.rowcount == 1
 
     def _reap_dead(self, db: sqlite3.Connection, row: sqlite3.Row) -> bool:
         try:
@@ -227,6 +257,7 @@ class TurnWorkers:
         self._incoming: list[_Turn] = []
         self._dispatcher: Thread | None = None
         self._stopped = False
+        self._running: set[Thread] = set()
 
     def submit(
         self,
@@ -245,7 +276,9 @@ class TurnWorkers:
                 )
                 dispatcher.start()
                 self._dispatcher = dispatcher
-            self._incoming.append(_Turn(jobs, job, subject, first_stage, execute))
+            self._incoming.append(
+                _Turn(jobs, job, subject, first_stage, at_site(execute))
+            )
             self._wake.notify()
 
     def _dispatch(self) -> None:
@@ -271,9 +304,20 @@ class TurnWorkers:
         try:
             claim = turn.jobs.claim(turn.job, turn.subject, turn.stage)
             if claim == "claimed":
-                Thread(
+                worker = Thread(
                     target=self._run, args=(turn,), name="genie-turn", daemon=True
-                ).start()
+                )
+                with self._wake:
+                    if self._stopped:
+                        turn.jobs.fail(
+                            turn.job,
+                            503,
+                            "genie_worker_stopped",
+                            "genie_worker_stopped",
+                        )
+                        return False
+                    worker.start()
+                    self._running.add(worker)
             return claim == "waiting"
         except RuntimeError:
             turn.jobs.fail(turn.job, 503, "genie_turn_failed", "genie_turn_failed")
@@ -289,6 +333,7 @@ class TurnWorkers:
             turn.execute()
         finally:
             with self._wake:
+                self._running.remove(current_thread())
                 self._wake.notify()
 
     def close(self) -> None:
@@ -297,11 +342,27 @@ class TurnWorkers:
             self._wake.notify()
         if self._dispatcher is not None:
             self._dispatcher.join()
+        # No new workers after the dispatcher stops. Let active turns record
+        # their result and release capacity before the shared clients close.
+        with self._wake:
+            running = self._running.copy()
+        for worker in running:
+            worker.join()
+
+
+def check_storage() -> None:
+    """Open the same private database used by admission before serving requests."""
+    if enforced() or environment().get("LINKER_GENIE_WORK_PATH"):
+        try:
+            with Jobs(configured_slots()).transaction():
+                pass
+        except (OSError, sqlite3.Error) as error:
+            raise WorkError("storage") from error
 
 
 async def expire_results(stop: asyncio.Event) -> None:
     """Expire stored readings even after the visitor closes their last tab."""
-    if not os.environ.get("LINKER_GENIE_WORK_PATH"):
+    if not environment().get("LINKER_GENIE_WORK_PATH"):
         return
     jobs = Jobs(configured_slots())
     while not stop.is_set():

@@ -90,7 +90,7 @@ def _generate(request: TurnRequest, retry: str | None) -> tuple[TurnOutput, Turn
 def turns(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "turns.sqlite"
     log = TurnLog(path)
-    monkeypatch.setattr(app_module, "_log", log)
+    monkeypatch.setattr(app_module.app.state.runtime, "_log", log)
     app.state.generate = _generate
     yield path
     app.state.generate = None
