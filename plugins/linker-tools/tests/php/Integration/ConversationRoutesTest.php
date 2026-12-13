@@ -202,7 +202,15 @@ final class ConversationRoutesTest extends TestCase {
 		$this->assertNull( get_post( $clear ) );
 		$data = $response->get_data();
 		$this->assertSame( array( $keep ), array_column( $data['conversations'], 'id' ) );
-		$this->assertSame( 0, $data['current_id'], 'The cleared one was current; no conversation is current now.' );
+		$this->assertSame( $keep, $data['current_id'], 'The active guest thread resumes the remaining owned conversation.' );
+		$this->assertSame( $keep, ( new Conversations() )->selected_id(), 'The next request sees the same selection.' );
+
+		$last = $this->call( 'DELETE', $keep );
+		$this->assertSame( 200, $last->get_status() );
+		$this->assertNull( get_post( $keep ) );
+		$this->assertSame( array(), $last->get_data()['conversations'] );
+		$this->assertSame( 0, $last->get_data()['current_id'] );
+		$this->assertSame( 0, ( new Conversations() )->selected_id(), 'No blank thread is created.' );
 	}
 
 	/**
