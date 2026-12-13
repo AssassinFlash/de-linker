@@ -177,6 +177,7 @@ ENGINE_PUBLICATION_INPUTS = (
 GENIE_COMMERCE_INPUTS = (
     "plugins/linker-commerce/includes/Abilities/",
     "plugins/linker-commerce/includes/Products/SelectionFacts.php",
+    "plugins/linker-commerce/includes/Products/SelectionFactSet.php",
     *ENGINE_PUBLICATION_INPUTS,
 )
 CABLE_ADOPTION = "plugins/linker-commerce/data/cable-references.json"

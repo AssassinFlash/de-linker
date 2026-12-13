@@ -394,6 +394,7 @@ class ScopeTest(unittest.TestCase):
         for path in (
             "plugins/linker-commerce/includes/Abilities/SearchProducts.php",
             "plugins/linker-commerce/includes/Products/SelectionFacts.php",
+            "plugins/linker-commerce/includes/Products/SelectionFactSet.php",
         ):
             with self.subTest(path=path):
                 self.assertIn("genie", ci_scope.selected_modules([("M", path)]))
@@ -2703,6 +2704,10 @@ class ModuleReuseTest(unittest.TestCase):
                 ),
                 (
                     "plugins/linker-commerce/includes/Products/SelectionFacts.php",
+                    {"php:commerce", "genie"},
+                ),
+                (
+                    "plugins/linker-commerce/includes/Products/SelectionFactSet.php",
                     {"php:commerce", "genie"},
                 ),
                 (
