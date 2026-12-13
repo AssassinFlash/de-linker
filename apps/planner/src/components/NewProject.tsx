@@ -235,7 +235,8 @@ export function NewProject(props: NewProjectProps) {
 	);
 
 	function renderEntry() {
-		if (compareOnLoad) {
+		// A recovered CSV error needs the mapping controls in the project form.
+		if (compareOnLoad && !profileCorrection) {
 			const disabled =
 				busy ||
 				creationPending ||
