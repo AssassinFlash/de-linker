@@ -9,7 +9,7 @@ from dataclasses import replace
 from typing import Any, cast
 
 from index.chunking import Chunk, Tokenizer
-from index.inventory import document_kind_of
+from index.document_metadata import document_kind_of
 from index.publication import (
     ScopeProof,
     _recognized,

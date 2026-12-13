@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from index.chunking import Chunk, Tokenizer
-from index.inventory import document_kind_of
+from index.document_metadata import document_kind_of
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import authorize_chunk
 from linker_genie.sheet_series import SHEETS, series_proof

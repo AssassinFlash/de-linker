@@ -7,17 +7,14 @@ separately: equal bytes do not merge Woo document permissions or product relatio
 from __future__ import annotations
 
 import hashlib
-import json
 import re
-import tempfile
-import urllib.request
 from collections.abc import Iterator
-from dataclasses import asdict, replace
-from pathlib import Path
+from dataclasses import replace
 from typing import Any, NotRequired, TypedDict, cast
 
 from index.chunking import MAX_TOKENS, Chunk, Tokenizer
-from index.inventory import doc_type_of, document_kind_of, lang_of
+from index.document_metadata import document_kind_of
+from index.inventory import inventory as inventory
 from linker_genie.certificate_scope import (
     attestation_table_valid,
     certificate_boundaries_allow,
@@ -35,7 +32,6 @@ from linker_genie.certificate_scope import (
     unit_table_text,
     valid_certificate_scope,
 )
-from linker_genie.embedding import sha256_of
 from linker_genie.publication import PublicationClient, Snapshot
 from linker_genie.source_models import (
     family_labels as _family_labels,
@@ -497,112 +493,6 @@ def _recognized(
     if batch:
         windows.append(batch)
     return authority.identify_texts(windows, revision)
-
-
-def inventory(
-    client: Any, out: Path, pdf_dir: Path, manifest: dict[str, Any] | None = None
-) -> list[Any]:
-    from index.inventory import Document, Product
-
-    raw = manifest
-    if raw is None:
-        raw, _, _ = client.get("/linker/v1/publication/manifest", {})
-    current = Snapshot.read(raw)
-    products = [
-        Product(pid, "publish", str(p.get("brand", "")), str(p.get("model", "")))
-        for pid, p in current.products.items()
-    ]
-    by_sha: dict[str, list[dict[str, Any]]] = {}
-    pdf_dir.mkdir(parents=True, exist_ok=True)
-    for document in current.documents.values():
-        # Preserve the original metadata in publication_manifest; only the build
-        # metadata is normalized. Reject unknown vocabulary before any download.
-        doc_type_of(str(document["type"]), str(document.get("role", "")))
-        lang_of(str(document["lang"]))
-        sha = document["blob_sha256"]
-        if not re.fullmatch(r"[a-f0-9]{64}", sha):
-            raise ValueError("Woo document has no verified content SHA")
-        target = pdf_dir / f"{sha}.pdf"
-        # Never trust a same URL or cache filename without verifying its bytes.
-        if not target.is_file() or sha256_of(target) != sha:
-            with tempfile.NamedTemporaryFile(
-                dir=pdf_dir, suffix=".part", delete=False
-            ) as handle:
-                part = Path(handle.name)
-                try:
-                    request = urllib.request.Request(
-                        document["url"],
-                        headers={
-                            "User-Agent": "linker-genie-index",
-                            "Cache-Control": "no-cache",
-                        },
-                    )
-                    with urllib.request.urlopen(request, timeout=300) as response:
-                        for block in iter(lambda: response.read(1 << 20), b""):
-                            handle.write(block)
-                    handle.flush()
-                    if sha256_of(part) != sha:
-                        raise ValueError(
-                            "downloaded document no longer matches Woo content revision"
-                        )
-                    part.replace(target)
-                finally:
-                    part.unlink(missing_ok=True)
-        by_sha.setdefault(sha, []).append(document)
-    documents = []
-    for sha, relations in sorted(by_sha.items()):
-        pids = sorted(
-            {
-                pid
-                for d in relations
-                for pid in d["product_ids"]
-                if pid in current.products
-            }
-        )
-        if not pids:
-            continue
-        documents.append(
-            Document(
-                sha256=sha,
-                bytes=(pdf_dir / f"{sha}.pdf").stat().st_size,
-                urls=sorted(
-                    {
-                        url
-                        for d in relations
-                        for url in [d["url"], *d.get("aliases", [])]
-                    }
-                ),
-                media_ids=[],
-                title_en=str(relations[0]["title"]),
-                title_de="",
-                brands=sorted(
-                    {str(current.products[pid].get("brand", "")) for pid in pids}
-                ),
-                models=sorted(
-                    {str(current.products[pid].get("model", "")) for pid in pids}
-                ),
-                product_ids=pids,
-                doc_type=doc_type_of(
-                    str(relations[0]["type"]), str(relations[0].get("role", ""))
-                ),
-                lang=lang_of(str(relations[0]["lang"])),
-                linked=True,
-            )
-        )
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(
-        json.dumps(
-            {
-                "source": client.base,
-                "publication_manifest": raw,
-                "products": [asdict(p) for p in products],
-                "documents": [asdict(d) for d in documents],
-            },
-            ensure_ascii=False,
-            indent=1,
-        )
-    )
-    return documents
 
 
 def applicability(

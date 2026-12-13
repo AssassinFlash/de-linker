@@ -8,7 +8,7 @@ from dataclasses import replace
 from typing import Any, cast
 
 from index.chunking import Chunk, Tokenizer
-from index.inventory import document_kind_of
+from index.document_metadata import document_kind_of
 from index.publication import ScopeProof
 from linker_genie.manual_diagram import model_list_descriptor, physical_descriptor
 from linker_genie.manual_diagram_records import DIAGRAMS
