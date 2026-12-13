@@ -386,3 +386,64 @@ def test_system_question_cannot_borrow_a_total_or_an_unrelated_battery(
     text = answer(project, saved_requirements(lang), query, lang)
     assert "verify" in text or "bestätigen" in text
     assert not any(amount in text for amount in ("16", "17 kWh", "12 kWh", "6000"))
+
+
+@pytest.mark.parametrize(
+    ("source", "display", "wanted"),
+    [
+        ("de", "1.500", "1,500"),
+        ("de", "1.500,5", "1,500.5"),
+        ("en", "1,500", "1.500"),
+        ("en", "1,500.5", "1.500,5"),
+        ("de", "0,005", "0.005"),
+        ("en", "12.25", "12,25"),
+        ("de", "1.000.500,15", "1,000,500.15"),
+    ],
+)
+def test_storage_uses_the_saved_locale_before_formatting_in_the_requested_language(
+    project: WP, source: str, display: str, wanted: str
+) -> None:
+    raw = saved_requirements(source)
+    raw["runs"][0]["rows"][3]["value"] = display + " kWh"
+    target = "en" if source == "de" else "de"
+    text = answer(
+        project,
+        raw,
+        "System 2 battery?" if target == "en" else "Batterie für System 2?",
+        target,
+    )
+    assert f" {wanted} kWh" in text and f" {display} kWh" not in text
+
+
+@pytest.mark.parametrize(
+    "display", ["1,500.5", "0.005", "20.21", "1.500,0,7", "12,1.5", "1 500"]
+)
+def test_storage_never_guesses_malformed_german_decimal_groups(
+    project: WP, display: str
+) -> None:
+    raw = saved_requirements("de")
+    raw["runs"][0]["rows"][3]["value"] = display + " kWh"
+    text = answer(project, raw, "Battery for System 2?", "en")
+    assert "kWh" not in text and "pending" in text
+
+
+@pytest.mark.parametrize(
+    "source,display,wanted",
+    [("de", "1.500,5", "1,500.5"), ("en", "1,500.5", "1.500,5")],
+)
+def test_saved_annual_load_and_pv_follow_the_question_locale(
+    project: WP, source: str, display: str, wanted: str
+) -> None:
+    raw = saved_requirements(source)
+    raw["rows"] = [
+        {"label": "annual_load.kwh", "value": display + " kWh"},
+        {"label": "equipment_setup.pv_dc_kw", "value": display + " kW"},
+    ]
+    query = (
+        "Annual load and PV capacity?"
+        if source == "de"
+        else "Jahresverbrauch und PV-Leistung?"
+    )
+    text = answer(project, raw, query, "en" if source == "de" else "de")
+    assert wanted + " kWh" in text and wanted + " kWp" in text
+    assert display not in text

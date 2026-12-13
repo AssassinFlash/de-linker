@@ -33,8 +33,22 @@ _SYSTEM = re.compile(
 )
 
 
+def _quantity(value: str, unit: str, *, german: bool, target_de: bool) -> str | None:
+    """Keep the exact digits from the report. Never guess malformed separators."""
+    shown, _, suffix = value.partition(" ")
+    if suffix != unit:
+        return None
+    group, decimal = (r"\.", ",") if german else (",", r"\.")
+    whole = rf"(?:0|[1-9][0-9]*|[1-9][0-9]{{0,2}}(?:{group}[0-9]{{3}})+)"
+    if not re.fullmatch(rf"{whole}(?:{decimal}[0-9]+)?", shown):
+        return None
+    if german != target_de:
+        shown = shown.translate(str.maketrans(".,", ",."))
+    return f"{shown} {unit}"
+
+
 def _battery_lines(
-    rows: list[Json], items: list[Json], expected: int, german: bool
+    rows: list[Json], items: list[Json], expected: int, german: bool, target_de: bool
 ) -> dict[str, str | None]:
     """An anonymous system number must identify exactly one pending battery row.
 
@@ -86,10 +100,8 @@ def _battery_lines(
         number = match[1]
         values = fields.get(f"System {number}: {requirement}", [])
         result[number] = (
-            values[0]
-            if len(values) == 1
-            and isinstance(values[0], str)
-            and re.fullmatch(r"[0-9]+(?:[.,][0-9]+)? kWh", values[0])
+            _quantity(values[0], "kWh", german=german, target_de=target_de)
+            if len(values) == 1 and isinstance(values[0], str)
             else None
         )
     return result if len(result) == expected else {}
@@ -151,7 +163,7 @@ def _material_answer(
     if pending:
         if unresolved < pending:
             return None
-        systems = _battery_lines(rows, items, pending, german)
+        systems = _battery_lines(rows, items, pending, german, de)
         return _storage_answer(systems, question, de)
     if battery or _SYSTEM.search(question):
         return None
@@ -338,6 +350,8 @@ def _project_figures(
         return []
     output = []
     figures: dict[str, set[str]] = {"kWh": set(), "kWp": set()}
+    # Legacy display rows without a language tag used the English format.
+    german = raw.get("locale") == "de"
     for owner in (raw, *raw["runs"]):
         if owner is not raw and (
             owner.get("state") != "succeeded"
@@ -349,28 +363,22 @@ def _project_figures(
                 continue
             label = str(row.get("label", ""))
             value = str(row.get("value", "")).strip()
-            if (
-                owner is raw
-                and label == "annual_load.kwh"
-                and re.fullmatch(r"\d[\d.,\s]*\s*kWh", value)
-            ):
-                figures["kWh"].add(value)
-            # Match the configurator's ProjectFacts display for the owner's PV
-            # array input only. A battery discharge or AC rating is not PV power.
-            if (
-                owner is raw
-                and label == "equipment_setup.pv_dc_kw"
-                and re.fullmatch(r"\d[\d.,\s]*\s*kW", value)
-            ):
-                figures["kWp"].add(value + "p")
+            if owner is raw and label == "annual_load.kwh":
+                if load_value := _quantity(value, "kWh", german=german, target_de=de):
+                    figures["kWh"].add(load_value)
+            # Only the saved array input represents peak power in this field.
+            if owner is raw and label == "equipment_setup.pv_dc_kw":
+                if dc := _quantity(value, "kW", german=german, target_de=de):
+                    figures["kWp"].add(dc + "p")
             if label.split(".")[-1] in {
                 "peak_power_kwp",
                 "pv_kwp",
                 "capacity_kwp",
                 "system_kwp",
                 "pv_capacity_kwp",
-            } and re.fullmatch(r"\d[\d.,\s]*\s*kWp", value):
-                figures["kWp"].add(value)
+            }:
+                if peak := _quantity(value, "kWp", german=german, target_de=de):
+                    figures["kWp"].add(peak)
     # Never add together array figures or guess which of two conflicting values is the total.
     if len(figures["kWp"]) == 1 and pv_requested:
         pv = next(iter(figures["kWp"]))
