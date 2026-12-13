@@ -24,8 +24,8 @@ _FILE = re.compile(
 # comparisons and additional models out of the shortcut.
 _CONNECTORS = frozenset(
     "a an the my this model sku i would like need want may can could you me show give get send for "
-    "please only just download link to online pdf and with installation instructions provide find where is "
-    "ich möchte benötige brauche suche bitte senden schicken zeigen sie mir das den dem eine ein einen "
+    "please only just download link to online pdf and with installation instructions provide find where is do "
+    "wo finde kann ich möchte benötige brauche suche bitte senden schicken zeigen sie mir das den dem eine ein einen "
     "die der des für von dieses modell verlinken als pdf nur und mit installationsanweisungen zum zu".split()
 )
 

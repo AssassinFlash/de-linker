@@ -907,6 +907,9 @@ def test_stream_does_not_persist_truncated_or_unapproved_page_references(
             "Ich suche das Benutzerhandbuch mit den Installationsanweisungen für SAJ MODEL-1. Bitte verlinken Sie das Handbuch als PDF, kein Datenblatt.",
         ),
         ("en", "MODEL-1 manual only"),
+        ("en", "Please link to the manual for MODEL-1, not the data sheet."),
+        ("en", "Where do I find the user manual for SAJ MODEL-1?"),
+        ("de", "Wo finde ich das Benutzerhandbuch für SAJ MODEL-1?"),
         ("de", "Bitte nur die Bedienungsanleitung für MODEL-1."),
     ],
 )
