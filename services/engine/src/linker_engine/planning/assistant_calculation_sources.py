@@ -49,6 +49,16 @@ def _timezone(source: Object) -> Json:
     return value if isinstance(value, str) else None
 
 
+def matches_run_inputs(document: Object, run: Run) -> bool:
+    """Report evidence must identify the exact revision and authored inputs."""
+    return (
+        document.get("project_id") == run.project_id
+        and type(document.get("revision")) is int
+        and document.get("revision") == run.revision
+        and document.get("input_sha256") == run.manifest.get("input_sha256")
+    )
+
+
 def calculation_sources(workspace: Workspace, run: Run) -> Object | None:
     """No live inputs, source acquisition, calculation, localization or blob writes."""
     result = run.result
@@ -58,12 +68,13 @@ def calculation_sources(workspace: Workspace, run: Run) -> Object | None:
     if not isinstance(sha, str):
         return None  # Older stored reports may have no retained source bundle.
     source = workspace.blobs.object(sha)
-    if (
-        source.get("project_id") != run.project_id
-        or source.get("revision") != run.revision
-        or source.get("input_sha256") != run.manifest.get("input_sha256")
-    ):
+    if not matches_run_inputs(source, run):
         raise InvalidInput("saved report source differs from selected result")
+    return source_periods(source)
+
+
+def source_periods(source: Object) -> Object | None:
+    """Read the periods from the same verified source as the report and its materials."""
     groups: list[Json] = []
     timezone = _timezone(source)
     comparison = _object(source.get("comparison"))

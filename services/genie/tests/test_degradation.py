@@ -11,7 +11,7 @@ import json
 import sqlite3
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import httpx
 import pytest
@@ -19,7 +19,7 @@ from baseline.grade import NEXT_STEP_BLOCKS
 from pydantic_ai.exceptions import ModelHTTPError, UnexpectedModelBehavior
 from test_publication import authority, manifest
 
-from linker_genie.abilities import Abilities, AbilityClient, AbilityError
+from linker_genie.abilities import AbilityClient, AbilityError
 from linker_genie.cycle import TurnResult, fatal_class, run
 from linker_genie.embedding import EmbeddingError, GeminiEmbedder
 from linker_genie.facts import Document, Fact, TurnFacts, collect
@@ -831,38 +831,17 @@ def test_a_model_route_handoff_without_a_tool_failure_ships() -> None:
 
 def test_answer_passes_call_failures_into_the_run() -> None:
     """AB-500: `prepared.log["call_failures"]` reaches `cycle.run` via `_answer`."""
-    from starlette.requests import Request
-
-    from linker_genie.app import _answer, app
+    from linker_genie.turn_answers import answer as _answer
     from linker_genie.understand import Prepared
 
     recorded = _ability_note("500")
     prepared = Prepared(route=_PRODUCTS, log={"call_failures": [recorded]})
-    app.state.generate = _handoff("en")
-    scope = {
-        "type": "http",
-        "asgi": {"version": "3.0"},
-        "http_version": "1.1",
-        "method": "POST",
-        "scheme": "http",
-        "path": "/turn",
-        "raw_path": b"/turn",
-        "query_string": b"",
-        "headers": [],
-        "client": ("127.0.0.1", 0),
-        "server": ("test", 80),
-        "app": app,
-    }
-    try:
-        result, block = _answer(
-            _question("en"),
-            prepared,
-            Request(scope),
-            lambda _ids: (TurnFacts(), []),
-            abilities=cast(Abilities, None),
-        )
-    finally:
-        del app.state.generate
+    result, block = _answer(
+        _question("en"),
+        prepared,
+        _handoff("en"),
+        lambda _ids: (TurnFacts(), []),
+    )
     assert block is None
     assert result.fallback is True
     _assert_degraded(result.output, "en")

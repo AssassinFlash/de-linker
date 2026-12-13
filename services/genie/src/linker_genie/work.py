@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import re
 import sqlite3
 import uuid
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import ExitStack, asynccontextmanager, closing, contextmanager
 from pathlib import Path
+
+import anyio
+
+from linker_genie.site_config import environment
 
 SITE_SLOTS = 2
 
@@ -79,8 +84,15 @@ class WorkError(Exception):
         super().__init__(f"genie_resource_{reason}")
 
 
+def enforced() -> bool:
+    mode = environment().get("LINKER_GENIE_WORK_MODE", "off")
+    if mode not in {"off", "enforce"}:
+        raise WorkError("configuration")
+    return mode == "enforce"
+
+
 def configured_slots() -> Slots:
-    path = Path(os.environ.get("LINKER_GENIE_WORK_PATH", ""))
+    path = Path(environment().get("LINKER_GENIE_WORK_PATH", ""))
     if not path.is_absolute():
         raise WorkError("configuration")
     return Slots(path)
@@ -109,15 +121,52 @@ def hold(subject: str) -> Iterator[None]:
     A dropped socket/PHP timeout cannot release a thread that still calls models.
     All expensive turn work completes before the SSE response is constructed.
     """
-    mode = os.environ.get("LINKER_GENIE_WORK_MODE", "off")
-    if mode == "off":
+    if not enforced():
         yield
         return
-    if mode != "enforce":
-        raise WorkError("configuration")
     slots = configured_slots()
     ident = acquire(slots, subject)
     try:
         yield
     finally:
         slots.release(ident)
+
+
+async def blocking[**P, T](
+    operation: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs
+) -> T:
+    """A running sync call cannot be cancelled. Keep its slot until it exits.
+
+    The stream may be stopped by Starlette's disconnect scope or by cancellation
+    of the ASGI task itself. Do not start another call in a cancelled scope.
+    """
+    await anyio.lowlevel.checkpoint_if_cancelled()
+    worker = asyncio.create_task(asyncio.to_thread(operation, *args, **kwargs))
+    try:
+        return await asyncio.shield(worker)
+    except asyncio.CancelledError:
+        # AnyIO protects against a cancelled scope. Native Task.cancel() may
+        # arrive again during teardown, so shield the join on every delivery.
+        completed = asyncio.gather(worker, return_exceptions=True)
+        with anyio.CancelScope(shield=True):
+            while not completed.done():
+                try:
+                    await asyncio.shield(completed)
+                except asyncio.CancelledError:
+                    continue
+        raise
+
+
+@asynccontextmanager
+async def stream_slot(subject: str) -> AsyncIterator[None]:
+    """Release even if cancellation arrived while SQLite was admitting the stream."""
+    if not enforced():
+        yield
+        return
+    stack = ExitStack()
+    try:
+        await blocking(stack.enter_context, hold(subject))
+        yield
+    finally:
+        with anyio.CancelScope(shield=True):
+            await blocking(stack.close)

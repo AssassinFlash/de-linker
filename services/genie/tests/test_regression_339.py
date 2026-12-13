@@ -6,13 +6,10 @@ docs/acceptance/2026-10-19/379/339-cases.md is the index.
 
 import json
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal, Never, cast
 
 import pytest
-from fastapi import Request
 
-from linker_genie.abilities import Abilities
-from linker_genie.app import _answer
 from linker_genie.facts import Fact, TurnFacts, collect
 from linker_genie.ground import check
 from linker_genie.grounding.citations import Citation, cites_outside_turn
@@ -37,6 +34,7 @@ from linker_genie.schema import (
     TurnRequest,
 )
 from linker_genie.template import fallback
+from linker_genie.turn_answers import answer as _answer
 from linker_genie.understand import Prepared
 
 SET = (
@@ -243,14 +241,8 @@ def test_339_product_word_case(row: dict[str, Any], vocabulary: Vocabulary) -> N
 class _Model:
     """A generator that fails the test if the stock turn calls it."""
 
-    def __call__(self, *_args: object, **_kwargs: object) -> None:
+    def __call__(self, *_args: object, **_kwargs: object) -> Never:
         raise AssertionError("the model ran on a stock-status question")
-
-
-class _Request:
-    class app:  # noqa: N801 - the shape _answer reads is request.app.state
-        class state:
-            generate = _Model()
 
 
 def _language(row: dict[str, Any]) -> None:
@@ -375,11 +367,6 @@ def _fallback(row: dict[str, Any]) -> None:
     _check_fallback(route, row, row["lang"])
 
 
-def _http() -> Request[Any]:
-    """Enough of a request for a turn the service answers itself."""
-    return cast(Request[Any], _Request())
-
-
 def _turn(row: dict[str, Any]) -> TurnRequest:
     return TurnRequest(
         conversation_id="415",
@@ -406,9 +393,8 @@ def _stock(row: dict[str, Any], vocabulary: Vocabulary) -> None:
         result, block = _answer(
             _turn(row),
             Prepared(route=route),
-            _http(),
+            _Model(),
             cast(Lookup, None),
-            abilities=cast(Abilities, None),
         )
         assert block is None
         assert result.grounded is False
@@ -448,9 +434,8 @@ def _stock(row: dict[str, Any], vocabulary: Vocabulary) -> None:
     result, block = _answer(
         _turn(row),
         Prepared(route=route, facts=facts),
-        _http(),
+        _Model(),
         cast(Lookup, None),
-        abilities=cast(Abilities, None),
     )
     assert block is None
     assert result.grounded is True

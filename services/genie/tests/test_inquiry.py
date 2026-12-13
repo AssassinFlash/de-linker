@@ -38,7 +38,7 @@ def no_understanding() -> Any:
 def log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     """A turn log in a temp dir, so tests never touch the real cache."""
     log = TurnLog(tmp_path / "turns.sqlite")
-    monkeypatch.setattr(app_module, "_log", log)
+    monkeypatch.setattr(app_module.app.state.runtime, "_log", log)
     yield log
     log.close()
 

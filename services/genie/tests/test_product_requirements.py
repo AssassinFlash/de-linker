@@ -6,7 +6,6 @@ import httpx
 import pytest
 
 from linker_genie.abilities import AbilityClient
-from linker_genie.app import _check_shipped_publication
 from linker_genie.cycle import run
 from linker_genie.facts import TurnFacts, collect, merge
 from linker_genie.jev import Intent, Reading
@@ -23,6 +22,9 @@ from linker_genie.schema import (
     TurnMessage,
     TurnOutput,
     TurnRequest,
+)
+from linker_genie.turn_execution import (
+    check_shipped_publication as _check_shipped_publication,
 )
 from linker_genie.understand import Understander
 

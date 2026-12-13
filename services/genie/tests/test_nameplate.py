@@ -278,7 +278,7 @@ def test_the_stream_carries_the_card_and_the_reading(
     vocabulary: Vocabulary, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     log = TurnLog(tmp_path / "turns.sqlite")
-    monkeypatch.setattr(app_module, "_log", log)
+    monkeypatch.setattr(app_module.app.state.runtime, "_log", log)
     understander = Understander(lambda: vocabulary, NoJev(), see=See(SAJ_PLATE))
     seen: list[httpx.Request] = []
     app.state.prepare = lambda body: understander.prepare(body, _abilities(seen))
@@ -483,10 +483,10 @@ def test_pdf_text_is_authorized_by_its_own_current_model(
         closing(TurnLog(tmp_path / "turns.sqlite")) as log,
         closing(_abilities([])) as tools,
     ):
-        monkeypatch.setattr(app_module, "_client", tools)
+        monkeypatch.setattr(app_module.app.state.runtime, "_client", tools)
         monkeypatch.setattr(app.state, "publication", authority)
         monkeypatch.setattr(
-            app_module,
+            app_module.app.state.runtime,
             "_understander",
             Understander(
                 lambda: vocabulary,
@@ -503,11 +503,11 @@ def test_pdf_text_is_authorized_by_its_own_current_model(
             ),
         )
         monkeypatch.setattr(
-            app_module,
+            app_module.app.state.runtime,
             "store_vocabulary",
             lambda: SimpleNamespace(get=lambda _: vocabulary),
         )
-        monkeypatch.setattr(app_module, "_log", log)
+        monkeypatch.setattr(app_module.app.state.runtime, "_log", log)
         monkeypatch.setenv("LINKER_GENIE_WORK_PATH", str(tmp_path / "work.sqlite"))
         origin = (
             "att2"
@@ -744,7 +744,7 @@ def _turn_through_the_app(
     monkeypatch: pytest.MonkeyPatch,
     request: TurnRequest,
 ) -> None:
-    monkeypatch.setattr(app_module, "_log", log)
+    monkeypatch.setattr(app_module.app.state.runtime, "_log", log)
     jev = NoJev() if request.attachments else OtherIntent()
     understander = Understander(lambda: vocabulary, jev, see=See(SAJ_PLATE))
     app.state.prepare = lambda body: understander.prepare(body, _abilities([]))

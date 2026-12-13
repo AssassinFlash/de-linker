@@ -231,6 +231,10 @@ class EnergyComparisonSide:
 # adding an unknown module cannot silently exempt it from the comparison.
 _NON_NUMERICAL = {
     "assistant_context.py",
+    "assistant_installation.py",
+    "assistant_materials.py",
+    "assistant_report.py",
+    "assistant_rows.py",
     "assistant_calculation_sources.py",
     "energy_comparison.py",
     "comparison_inputs.py",

@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import sqlite3
 import time
@@ -38,15 +37,14 @@ from linker_genie.embedding import (
     Embedder,
     query_encoder,
 )
+from linker_genie.index_source import DEFAULT_INDEX as DEFAULT_INDEX
+from linker_genie.index_source import configured_index, select_index
 from linker_genie.indexed_evidence import IndexedEvidence
 from linker_genie.manual_evidence import cabinet_clearance, clearance_question
 from linker_genie.manual_opening import chapter
 from linker_genie.preparation import RUNTIME_SERVING_REVISION
 from linker_genie.query_vectors import QueryVectors
 
-# The release layout of ops/publish_index.py: /opt/linker-genie/index/<version>/ and a
-# `current` link. GENIE_INDEX points elsewhere (a local build, a test fixture).
-DEFAULT_INDEX = Path("/opt/linker-genie/index/current/index.sqlite")
 # The index layout this module reads; index/store.py writes the same number.
 SCHEMA_VERSION = 3
 CANDIDATES = 30
@@ -812,14 +810,7 @@ _DEFAULT: DocumentIndex | None = None
 def default_index() -> DocumentIndex:
     """The published index (GENIE_INDEX, else the `current` release), opened once."""
     global _DEFAULT
-    path = Path(os.environ.get("GENIE_INDEX", str(DEFAULT_INDEX))).resolve(strict=True)
-    # Resolve before comparing: switching `current` must reopen the actual file.
-    if _DEFAULT is None or _DEFAULT.path != path:
-        replacement = DocumentIndex(path)
-        previous = _DEFAULT
-        _DEFAULT = replacement
-        if previous is not None:
-            previous.close()
+    _DEFAULT = select_index(configured_index(), _DEFAULT, DocumentIndex)
     return _DEFAULT
 
 

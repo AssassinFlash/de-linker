@@ -225,19 +225,8 @@ class TurnLog:
             "WHERE conversation_id = ?",
             (conversation_id,),
         ).fetchall()
-        # The readings this conversation logged in full: the ids whose text goes.
-        purged: set[str] = set()
-        for _turn_id, raw, _understanding, _output in rows:
-            for call in _calls(raw):
-                result = call.get("result")
-                if (
-                    call.get("name") == READ_ATTACHMENT
-                    and isinstance(result, dict)
-                    and isinstance(result.get("id"), str)
-                    and not result.get("purged")
-                    and not result.get("earlier")
-                ):
-                    purged.add(result["id"])
+        # Derivation markers are sufficient even if the original reading was
+        # already removed before a concurrent worker recorded this follow-up.
         changed = 0
         for turn_id, raw, raw_understanding, raw_output in rows:
             calls = _calls(raw)
@@ -258,20 +247,22 @@ class TurnLog:
                             if key in result
                         } | {"purged": True}
                         touched = True
-                elif call.get("from_reading") in purged:
-                    # The words of this call are the reading's: they go with it.
-                    call["arguments"] = {}
-                    call["result"] = {"purged": True}
+                elif call.get("from_reading"):
                     if isinstance(call.get("name"), str):
                         derived.add(call["name"])
-                    touched = True
+                    if call.get("arguments") or call.get("result") != {"purged": True}:
+                        call["arguments"] = {}
+                        call["result"] = {"purged": True}
+                        touched = True
             understanding = json.loads(raw_understanding) if raw_understanding else {}
             if not isinstance(understanding, dict):
                 understanding = {}
             # The route log names the same words (the nameplate's search input).
             for key in ("calls", "dropped_calls"):
                 for call in understanding.get(key) or []:
-                    if isinstance(call, dict) and call.get("from_reading") in purged:
+                    if isinstance(call, dict) and call.get("from_reading"):
+                        if isinstance(call.get("name"), str):
+                            derived.add(call["name"])
                         call["arguments"] = {}
                         call["from_reading"] = None
                         call["purged"] = True
@@ -299,7 +290,7 @@ class TurnLog:
             if not isinstance(output, dict):
                 output = {}
             parts = understanding.get("parts")
-            if isinstance(parts, dict) and parts.get("reading") in purged:
+            if isinstance(parts, dict) and parts.get("reading"):
                 for block in output.get("blocks") or []:
                     if not (isinstance(block, dict) and block.get("type") == "parts"):
                         continue

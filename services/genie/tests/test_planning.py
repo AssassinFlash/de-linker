@@ -156,9 +156,8 @@ def test_owned_report_panel_count_survives_truncated_display_rows() -> None:
 def test_answer_uses_the_selected_reports_complete_panel_count(
     locale: str, count: int, count_key: str, expected: str
 ) -> None:
-    from types import SimpleNamespace
 
-    from linker_genie.app import _answer
+    from linker_genie.turn_answers import answer as _answer
     from linker_genie.understand import Prepared
 
     raw, page = source()
@@ -187,7 +186,7 @@ def test_answer_uses_the_selected_reports_complete_panel_count(
         saved_panel_count_question=1,
     )
     prepared = Prepared(route=Route("planning_project"), reading=reading)
-    result, _ = _answer(request, prepared, SimpleNamespace(), None, abilities=None)  # type: ignore[arg-type]
+    result, _ = _answer(request, prepared, None, None)  # type: ignore[arg-type]
     assert result.attempts == 0 and result.grounded
     block = result.output.blocks[0]
     assert isinstance(block, TextBlock) and expected in block.text
@@ -298,9 +297,8 @@ def test_saved_protection_comparisons_explain_all_three_statuses() -> None:
 
 
 def test_real_protection_question_uses_service_route() -> None:
-    from types import SimpleNamespace
 
-    from linker_genie.app import _answer
+    from linker_genie.turn_answers import answer as _answer
     from linker_genie.understand import Understander
 
     raw, page = source()
@@ -335,7 +333,7 @@ def test_real_protection_question_uses_service_route() -> None:
 
     prepared = Understander(None, RecordedJev()).prepare(request, None)  # type: ignore[arg-type]
     assert prepared.route.reasons == ("verified saved protection explanation",)
-    result, _ = _answer(request, prepared, SimpleNamespace(), None, abilities=None)  # type: ignore[arg-type]
+    result, _ = _answer(request, prepared, None, None)  # type: ignore[arg-type]
     assert result.attempts == 0 and prepared.log["saved_protection_answer"] is True
     block = result.output.blocks[0]
     assert (
@@ -382,9 +380,8 @@ def test_real_protection_question_uses_service_route() -> None:
 def test_actual_saved_report_question_takes_the_service_answer_path(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from types import SimpleNamespace
 
-    from linker_genie.app import _answer
+    from linker_genie.turn_answers import answer as _answer
     from linker_genie.understand import Understander
 
     raw, page = source()
@@ -441,7 +438,7 @@ def test_actual_saved_report_question_takes_the_service_answer_path(
     prepared = Understander(None, RecordedJev()).prepare(request, None)  # type: ignore[arg-type]
     assert prepared.route.name == "planning_project" and prepared.route.calls == ()
     assert calls == []
-    result, _ = _answer(request, prepared, SimpleNamespace(), None, abilities=None)  # type: ignore[arg-type]
+    result, _ = _answer(request, prepared, None, None)  # type: ignore[arg-type]
     assert calls == [1]
     assert result.attempts == 0 and prepared.log["saved_material_answer"] is True
     block = result.output.blocks[0]
@@ -496,9 +493,8 @@ def test_only_succeeded_report_with_declared_materials_gets_material_intent() ->
 def test_unrelated_saved_report_questions_keep_their_normal_route(
     monkeypatch: pytest.MonkeyPatch, question: str, score: float | None
 ) -> None:
-    from types import SimpleNamespace
 
-    import linker_genie.app as app_module
+    from linker_genie import turn_answers
     from linker_genie.cycle import TurnResult
     from linker_genie.facts import TurnFacts
     from linker_genie.understand import Prepared
@@ -537,17 +533,8 @@ def test_unrelated_saved_report_questions_keep_their_normal_route(
         fallback=False,
         attempts=1,
     )
-    monkeypatch.setattr(app_module, "run", lambda *args, **kwargs: expected)
-    native_request = SimpleNamespace(
-        app=SimpleNamespace(state=SimpleNamespace(generate=object()))
-    )
-    result, _ = app_module._answer(
-        request,
-        prepared,
-        native_request,  # type: ignore[arg-type]
-        None,  # type: ignore[arg-type]
-        abilities=None,  # type: ignore[arg-type]
-    )
+    monkeypatch.setattr(turn_answers, "run", lambda *args, **kwargs: expected)
+    result, _ = turn_answers.answer(request, prepared, None, None)  # type: ignore[arg-type]
     assert result is expected and "saved_material_answer" not in prepared.log
 
 
@@ -1008,9 +995,8 @@ def test_active_project_sizing_reads_selected_history_instead_of_blank_tool() ->
 def test_selected_report_answers_each_frozen_panel_rating(
     locale: str, message: str, groups: list[tuple[int, int | None]], expected: list[str]
 ) -> None:
-    from types import SimpleNamespace
 
-    from linker_genie.app import _answer
+    from linker_genie.turn_answers import answer as _answer
     from linker_genie.understand import Prepared
 
     raw, page = source()
@@ -1041,7 +1027,7 @@ def test_selected_report_answers_each_frozen_panel_rating(
         saved_panel_rating_question=1,
     )
     prepared = Prepared(route=Route("planning_project"), reading=reading)
-    answer, _ = _answer(body, prepared, SimpleNamespace(), None, abilities=None)  # type: ignore[arg-type]
+    answer, _ = _answer(body, prepared, None, None)  # type: ignore[arg-type]
     assert answer.grounded and answer.attempts == 0
     block = answer.output.blocks[0]
     assert isinstance(block, TextBlock)

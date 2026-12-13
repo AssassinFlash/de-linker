@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -17,6 +16,7 @@ from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import PublicationClient, PublicationUnavailable, Snapshot
 from linker_genie.routing.contract import Route
 from linker_genie.schema import AttachmentReading, Locale, PageContext, TurnMessage
+from linker_genie.site_config import environment
 from linker_genie.storeapi import StoreVocabulary
 
 type Json = dict[str, Any]
@@ -45,7 +45,7 @@ def public_url(value: Any) -> str:
     """Only site links returned by current Woo or the permitted index."""
     if not isinstance(value, str) or not value or "\\" in value:
         return ""
-    origin = os.getenv("GENIE_CHAT_ORIGIN", ORIGIN)
+    origin = environment().get("GENIE_CHAT_ORIGIN", ORIGIN)
     url = urljoin(origin, value)
     parsed = urlsplit(url)
     path = unquote(parsed.path).lower()

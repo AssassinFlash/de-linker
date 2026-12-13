@@ -11,7 +11,7 @@ import os
 import sqlite3
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import closing
 from pathlib import Path
 from typing import Literal
@@ -113,18 +113,24 @@ class Ledger:
             raise BudgetError("unavailable") from error
 
 
-def take(provider: Provider, attempt: str | None = None) -> int | None:
+def take(
+    provider: Provider,
+    attempt: str | None = None,
+    *,
+    settings: Mapping[str, str] | None = None,
+) -> int | None:
     """Shared Python API, also used by the private PHP translation gateway.
 
     Explicit off is the rollout switch. Enforce with no valid path fails closed;
     public protection's off/observe mode has no influence on this hard guard.
     """
-    mode = os.environ.get("LINKER_PROVIDER_BUDGET_MODE", "off")
+    values = settings if settings is not None else os.environ
+    mode = values.get("LINKER_PROVIDER_BUDGET_MODE", "off")
     if mode == "off":
         return None
     if mode != "enforce":
         raise BudgetError("configuration")
-    path = os.environ.get("LINKER_PROVIDER_BUDGET_PATH", "")
+    path = values.get("LINKER_PROVIDER_BUDGET_PATH", "")
     if not path:
         raise BudgetError("configuration")
     return Ledger(Path(path)).take(provider, attempt or str(uuid.uuid4()))

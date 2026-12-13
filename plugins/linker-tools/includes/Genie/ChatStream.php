@@ -14,20 +14,18 @@ final class ChatStream {
 	/**
 	 * The endpoint creates this response only after all checks have passed.
 	 *
-	 * @param string                     $base Configured private service address.
-	 * @param string                     $origin Site origin.
-	 * @param string                     $token Service credential.
-	 * @param string                     $cap Signed browser capability.
-	 * @param string                     $body Canonical request JSON.
-	 * @param list<array<string,string>> $opening Verified public link from this request.
+	 * @param string $base Configured private service address.
+	 * @param string $origin Site origin.
+	 * @param string $token Service credential.
+	 * @param string $cap Signed browser capability.
+	 * @param string $body Canonical request JSON.
 	 */
 	public function __construct(
 		private readonly string $base,
 		private readonly string $origin,
 		private readonly string $token,
 		private readonly string $cap,
-		private readonly string $body,
-		private readonly array $opening = array()
+		private readonly string $body
 	) {}
 
 	/**
@@ -40,104 +38,6 @@ final class ChatStream {
 			empty( $context['messages'] ) && empty( $context['readings'] ) && empty( $context['draft'] ) &&
 			empty( $context['planning_context'] ) && empty( $context['page_context']['product_id'] ) &&
 			empty( $context['page_context']['solution_id'] ) && empty( $context['page_context']['draft_ids'] );
-	}
-
-	/**
-	 * The bare-brand tool is run here, in Woo, before the private hop. Deliver
-	 * its live public product link immediately. Leave specifications, prices,
-	 * the rest of the sentence, tool cards and the commit to the service.
-	 *
-	 * @param array<string,mixed> $body Projected request with native context.
-	 * @param int                 $conversation Signed conversation ID.
-	 * @param string              $origin Current storefront origin.
-	 * @return list<array<string,string>>
-	 */
-	public static function opening( array $body, int $conversation, string $origin ): array {
-		$context = $body['server_context'];
-		$rows    = $context['brand_products']['qualified'] ?? array();
-		if ( ! self::standalone( $context ) || count( $rows ) < 2 ||
-			! preg_match( '/\A[a-zA-Z0-9_.:-]{1,128}\z/', $body['messages'][0]['id'] ) ||
-			! preg_match( '/\A[a-z0-9-]+\z/', $context['brand_query'] ) ) {
-			return array();
-		}
-		$row   = $rows[0];
-		$model = $row['model'] ?? '';
-		$url   = $row['url'] ?? '';
-		if ( empty( $row['title'] ) || ! preg_match( '/\A[a-zA-Z0-9][a-zA-Z0-9 ._+\/-]{0,79}\z/', $model ) ||
-			! str_starts_with( $url, $origin . '/' ) ||
-			! preg_match( '~\A/(?:de/produkt|product)/[a-z0-9-]+/\z~', substr( $url, strlen( $origin ) ) ) ||
-			! in_array( $row['product_id'], array_column( $context['publication']['products'], 'product_id' ), true ) ) {
-			return array();
-		}
-		// Same stable message ID as the native adapter. No browser-supplied
-		// transcript, URL, title or amount is accepted as an answer.
-		$id   = 'genie-' . substr( hash( 'sha256', $conversation . ':' . $body['messages'][0]['id'] ), 0, 32 );
-		$lead = 'de' === $body['locale'] ? 'Sehen Sie sich zuerst ' : 'Start with ';
-		return array(
-			array(
-				'type'      => 'start',
-				'messageId' => $id,
-			),
-			array( 'type' => 'start-step' ),
-			array(
-				'type' => 'text-start',
-				'id'   => '0',
-			),
-			array(
-				'type'  => 'text-delta',
-				'id'    => '0',
-				'delta' => $lead . '[' . $model . '](' . $url . ')',
-			),
-		);
-	}
-
-	/**
-	 * Consume only a matching SDK opening, even if split across cURL writes.
-	 * Stop on a conflicting identity or product. After the first link the
-	 * upstream frames flow through verbatim, including tool and commit IDs.
-	 *
-	 * @param list<array<string,string>> $opening Product link already delivered.
-	 * @param callable(string):bool      $write Stream writer.
-	 * @return \Closure(string):bool
-	 */
-	public static function continuation( array $opening, callable $write ): \Closure {
-		$pending = '';
-		return static function ( string $bytes ) use ( &$opening, &$pending, $write ): bool {
-			if ( ! $opening ) {
-				return $write( $bytes );
-			}
-			$pending .= $bytes;
-			while ( $opening ) {
-				if ( ! preg_match( '/\r?\n\r?\n/', $pending, $match, PREG_OFFSET_CAPTURE ) ) {
-					return strlen( $pending ) < 8192;
-				}
-				list( $separator, $end ) = $match[0];
-				$line                    = substr( $pending, 0, $end );
-				$pending                 = substr( $pending, $end + strlen( $separator ) );
-				if ( ! str_starts_with( $line, 'data:' ) ) {
-					return false;
-				}
-				$frame    = json_decode( substr( $line, 5 ), true, 8 );
-				$expected = array_shift( $opening );
-				foreach ( $expected as $key => $value ) {
-					if ( 'delta' !== $key && ( $frame[ $key ] ?? null ) !== $value ) {
-						return false;
-					}
-				}
-				if ( isset( $expected['delta'] ) ) {
-					if ( ! is_string( $frame['delta'] ?? null ) || ! str_starts_with( $frame['delta'], $expected['delta'] ) ) {
-						return false;
-					}
-					$frame['delta'] = substr( $frame['delta'], strlen( $expected['delta'] ) );
-					if ( '' !== $frame['delta'] && ! $write( 'data: ' . wp_json_encode( $frame, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n\n" ) ) {
-						return false;
-					}
-				}
-			}
-			$rest    = $pending;
-			$pending = '';
-			return '' === $rest || $write( $rest );
-		};
 	}
 
 	/**
@@ -239,16 +139,9 @@ final class ChatStream {
 			flush();
 			return ! connection_aborted();
 		};
-		if ( $this->opening ) {
-			$prefix = '';
-			foreach ( $this->opening as $part ) {
-				$prefix .= 'data: ' . wp_json_encode( $part, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "\n\n";
-			}
-			if ( ! $write( $prefix ) ) {
-				return;
-			}
-		}
-		$status = $this->transfer( self::continuation( $this->opening, $write ) );
+		// The service may decline this turn or a product may have been withdrawn
+		// since selection. Keep the HTTP status and first event under one owner.
+		$status = $this->transfer( $write );
 		if ( 200 !== $status && ! connection_aborted() ) {
 			if ( ! self::sent() ) {
 				status_header( $status );

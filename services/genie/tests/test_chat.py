@@ -199,8 +199,9 @@ def wp(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[WP]:
     transport = httpx.MockTransport(server)
     callbacks = httpx.Client(base_url=ORIGIN, transport=transport)
     client = AbilityClient(ORIGIN, transport=transport, publication=auth)
-    monkeypatch.setattr(service, "_client", client)
-    monkeypatch.setattr(service, "_log", log)
+    monkeypatch.setattr(service.app.state.runtime, "_client", client)
+    monkeypatch.setattr(service.app.state.runtime, "_search", None)
+    monkeypatch.setattr(service.app.state.runtime, "_log", log)
     monkeypatch.setattr(service.app.state, "publication", auth, raising=False)
     monkeypatch.setattr(service.app.state, "callbacks", callbacks, raising=False)
     yield server
@@ -510,8 +511,8 @@ def test_csv_stays_local_and_confirmed_quantity_survives_the_stream(
         def get(self, permission: Any) -> Vocabulary:
             return words
 
-    monkeypatch.setattr(service, "_vocabulary", Catalog())
-    monkeypatch.setattr(service, "vision", lambda: None)
+    monkeypatch.setattr(service.app.state.runtime, "_vocabulary", Catalog())
+    monkeypatch.setattr(service.app.state.runtime, "vision", lambda: None)
     body = ask("Check these parts")
     raw = base64.b64encode(b"Model,Quantity\nMODEL-1,3\n").decode()
     body["messages"][0]["parts"].append(
@@ -571,10 +572,7 @@ def test_rejects_remote_file_urls_before_private_lookup(wp: WP) -> None:
 def test_probe_endpoint_fails_closed_without_an_index(
     wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("GENIE_INDEX", str(tmp_path / "missing.sqlite"))
-    monkeypatch.setattr(
-        "linker_genie.knowledge.current", lambda: service.app.state.publication
-    )
+    monkeypatch.setattr(service.app.state.runtime, "_link", tmp_path / "missing.sqlite")
     result = TestClient(service.app).get("/genie/health/rag")
     assert result.status_code == 503
     assert str(tmp_path) not in result.text
@@ -642,15 +640,27 @@ def test_current_approval_is_required_even_if_a_tool_returns_old_price_fields(
     )
 
 
+@pytest.mark.parametrize("prefilled", [False, True])
 def test_publication_revocation_stops_the_tool_before_any_guest_receipt(
-    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, prefilled: bool
 ) -> None:
+    body = ask("saj")
+    if prefilled:
+        body["server_context"] = {
+            **wp.context,
+            "messages": [],
+            "publication": wp.manifest,
+            "brand_query": "saj",
+            "brand_products": {"qualified": wp.rows},
+        }
     revoked = authority(wp.manifest, valid=False)
     monkeypatch.setattr(service.app.state, "publication", revoked)
     try:
-        result = TestClient(service.app).post(URL, headers=headers(), json=ask("saj"))
+        result = TestClient(service.app).post(URL, headers=headers(), json=body)
+        assert "MODEL-1" not in result.text
+        assert "/product/1/" not in result.text and "/saj.pdf" not in result.text
         assert events(result)[-1]["type"] == "error"
-        assert "MODEL-1" not in result.text and wp.commits == []
+        assert wp.commits == []
     finally:
         revoked.close()
     with sqlite3.connect(tmp_path / "turns.sqlite") as db:

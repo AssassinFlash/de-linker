@@ -8,6 +8,7 @@ import io
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any, cast
+from unittest.mock import call, patch
 
 import pytest
 from conftest import publication_manifest
@@ -1154,9 +1155,11 @@ def test_roof_ac_reference_consumption_and_frozen_report_keep_actual_model_scope
     )
     assert len(json_object(explicit)["pvgis_roof_ac_references"]) == 1
     for locale in ("en", "de"):
-        context_view = json_object(
-            assistant_context(workspace, owner, roof.id, 1, [pv_run.id], locale)
-        )
+        with patch.object(workspace.blobs, "read", wraps=workspace.blobs.read) as reads:
+            context_view = json_object(
+                assistant_context(workspace, owner, roof.id, 1, [pv_run.id], locale)
+            )
+        assert reads.call_args_list.count(call(asset.content_sha256)) == 1
         rows = {r["label"]: r["value"] for r in context_view["runs"][0]["rows"]}
         assert rows["reference_model_choices.year"] == "2020"
         assert rows["reference_model_choices.radiation_database"] == "PVGIS-ERA5"

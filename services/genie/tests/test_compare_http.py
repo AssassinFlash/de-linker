@@ -24,6 +24,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from test_turn_abilities import SEARCH, clients, manifest
 
 import linker_genie.app as service
+from linker_genie import turn_execution
 from linker_genie.abilities import Abilities
 from linker_genie.agent import make_generate
 from linker_genie.facts import TurnFacts, collect, merge
@@ -309,24 +310,28 @@ def test_turn_keeps_model_scope_with_or_without_jev(
         monkeypatch.setattr(
             service.app.state, "commerce", lambda _ids: (TurnFacts(), []), raising=False
         )
-        monkeypatch.setattr(service, "_client", client)
+        monkeypatch.setattr(service.app.state.runtime, "_client", client)
         log = TurnLog(tmp_path / "turns.sqlite")
-        monkeypatch.setattr(service, "_log", log)
+        monkeypatch.setattr(service.app.state.runtime, "_log", log)
         monkeypatch.setattr(
-            service, "understander", lambda: Understander(None, jev, search=search)
+            service.app.state.runtime,
+            "understander",
+            lambda: Understander(None, jev, search=search),
         )
         monkeypatch.setattr(
-            service,
+            service.app.state.runtime,
             "store_vocabulary",
             lambda: SimpleNamespace(get=lambda _permission: vocabulary),
         )
-        monkeypatch.setattr(service, "page_reader", lambda: SimpleNamespace(read=None))
+        monkeypatch.setattr(
+            service.app.state.runtime, "page_reader", lambda: SimpleNamespace(read=None)
+        )
 
         def generate_with_model(
             tools: Abilities, **kwargs: Any
         ) -> Callable[[TurnRequest, str | None], tuple[TurnOutput, TurnFacts]]:
             generate = make_generate(
-                tools, model=FunctionModel(respond), search=search, **kwargs
+                tools, model=FunctionModel(respond), **{**kwargs, "search": search}
             )
 
             def run(
@@ -338,7 +343,7 @@ def test_turn_keeps_model_scope_with_or_without_jev(
 
             return run
 
-        monkeypatch.setattr(service, "make_generate", generate_with_model)
+        monkeypatch.setattr(turn_execution, "make_generate", generate_with_model)
         monkeypatch.setenv("LINKER_GENIE_WORK_PATH", str(tmp_path / "work.sqlite"))
         try:
             response = TestClient(service.app, headers=SHELL).post(
@@ -478,8 +483,8 @@ def test_ac_current_cannot_support_a_shared_battery_limit(
         clients(raw) as (client, authority, _),
         closing(TurnLog(tmp_path / "turns.sqlite")) as log,
     ):
-        monkeypatch.setattr(service, "_client", client)
-        monkeypatch.setattr(service, "_log", log)
+        monkeypatch.setattr(service.app.state.runtime, "_client", client)
+        monkeypatch.setattr(service.app.state.runtime, "_log", log)
         monkeypatch.setattr(service.app.state, "publication", authority, raising=False)
         monkeypatch.setattr(service.app.state, "prepare", nothing, raising=False)
         monkeypatch.setattr(

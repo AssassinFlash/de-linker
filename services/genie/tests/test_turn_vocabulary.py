@@ -288,14 +288,15 @@ def test_actual_http_cold_and_warm_turns_do_not_reread_vocabulary_permission(
             blocks=[TextBlock(text="Please tell me which product you need.")],
         ), TurnFacts()
 
-    monkeypatch.setattr(service, "_log", log)
-    monkeypatch.setattr(service, "_client", client)
-    monkeypatch.setattr(service, "_understander", None)
-    monkeypatch.setattr(service, "_vocabulary", None)
-    monkeypatch.setattr(service, "StoreVocabulary", make_store)
-    monkeypatch.setattr(service, "current", lambda: authority)
-    monkeypatch.setattr(service, "page_reader", lambda: SimpleNamespace(read=None))
-    monkeypatch.setattr(service, "vision", lambda: None)
+    monkeypatch.setattr(service.app.state.runtime, "_log", log)
+    monkeypatch.setattr(service.app.state.runtime, "_client", client)
+    monkeypatch.setattr(service.app.state.runtime, "_understander", None)
+    monkeypatch.setattr(service.app.state.runtime, "_vocabulary", None)
+    monkeypatch.setattr("linker_genie.runtime.StoreVocabulary", make_store)
+    monkeypatch.setattr(
+        service.app.state.runtime, "page_reader", lambda: SimpleNamespace(read=None)
+    )
+    monkeypatch.setattr(service.app.state.runtime, "vision", lambda: None)
     monkeypatch.setattr(jev, "from_env", lambda: None)
     monkeypatch.setattr(service.app.state, "publication", authority, raising=False)
     monkeypatch.delattr(service.app.state, "prepare", raising=False)

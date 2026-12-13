@@ -11,9 +11,11 @@ import socket
 from typing import Any
 
 import uvicorn
+from fastapi import Request
 from pydantic import BaseModel, ConfigDict
 
-from linker_genie.app import app, page_reader
+from linker_genie.app import app
+from linker_genie.runtime import runtime_for
 from linker_genie.schema import PageContext, PageType
 
 
@@ -27,12 +29,16 @@ class ProbeRead(BaseModel):
     post_id: int | None = None
 
 
-def read_for_test(body: ProbeRead) -> dict[str, Any]:
+def read_for_test(body: ProbeRead, request: Request) -> dict[str, Any]:
     """The next read-page, through the process that received the invalidation."""
-    return page_reader().read(
-        PageContext(type=body.type, url=body.url, post_id=body.post_id),
-        "what does this page say",
-        False,
+    return (
+        runtime_for(request)
+        .page_reader()
+        .read(
+            PageContext(type=body.type, url=body.url, post_id=body.post_id),
+            "what does this page say",
+            False,
+        )
     )
 
 

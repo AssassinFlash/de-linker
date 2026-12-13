@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import hmac
 import logging
-import os
 import re
 import time
 from typing import Any, Literal
@@ -24,6 +23,7 @@ from linker_genie.schema import (
     Upload,
     base64_chars,
 )
+from linker_genie.site_config import environment
 
 log = logging.getLogger(__name__)
 MAX_FILE_BYTES = 14 * 1024 * 1024
@@ -43,9 +43,9 @@ class Capability(BaseModel):
 
 
 def authenticate(request: Request) -> Capability:
-    if request.headers.get("origin") != os.getenv("GENIE_CHAT_ORIGIN", ORIGIN):
+    if request.headers.get("origin") != environment().get("GENIE_CHAT_ORIGIN", ORIGIN):
         raise HTTPException(403, "origin")
-    secret = os.getenv("LINKER_GENIE_CHAT_SECRET")
+    secret = environment().get("LINKER_GENIE_CHAT_SECRET")
     if not secret or len(secret.encode()) < 32:
         raise HTTPException(503, "chat_unavailable")
     token = request.headers.get("x-linker-chat-cap", "")
@@ -149,7 +149,7 @@ async def incoming(
 
 
 def callback(client: httpx.Client, token: str, route: str, body: Json) -> Json:
-    auth = os.getenv("GENIE_SERVICE_TOKEN")
+    auth = environment().get("GENIE_SERVICE_TOKEN")
     if not auth:
         raise HTTPException(503, "chat_unavailable")
     try:

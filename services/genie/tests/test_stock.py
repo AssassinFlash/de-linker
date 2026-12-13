@@ -7,14 +7,10 @@ mixed flags, compound questions, and the grounding net.
 """
 
 from dataclasses import replace
-from types import SimpleNamespace
-from typing import Any, cast
+from typing import Never, cast
 
 import pytest
-from fastapi import Request
 
-from linker_genie.abilities import Abilities
-from linker_genie.app import _answer
 from linker_genie.facts import Fact, TurnFacts, collect, merge, stock_rows
 from linker_genie.ground import check
 from linker_genie.jev import Reading
@@ -37,6 +33,7 @@ from linker_genie.schema import (
 )
 from linker_genie.stock import asks, phrase, simple_stock
 from linker_genie.template import fallback
+from linker_genie.turn_answers import answer as _answer
 from linker_genie.understand import Prepared
 
 
@@ -448,14 +445,8 @@ def test_grounding_accepts_the_status_and_refuses_a_quantity(
 class _Model:
     """A generator that fails the test if a service-written stock turn calls it."""
 
-    def __call__(self, *_args: object, **_kwargs: object) -> None:
+    def __call__(self, *_args: object, **_kwargs: object) -> Never:
         raise AssertionError("the model ran on a stock-status question")
-
-
-class _Request:
-    class app:
-        class state:
-            generate = _Model()
 
 
 def _turn(message: str, lang: Locale) -> TurnRequest:
@@ -464,10 +455,6 @@ def _turn(message: str, lang: Locale) -> TurnRequest:
         messages=[TurnMessage(role="user", content=message)],
         locale=lang,
     )
-
-
-def _http() -> Request[Any]:
-    return cast(Request[Any], _Request())
 
 
 def _search(product_id: int, in_stock: bool, lang: str) -> TurnFacts:
@@ -524,9 +511,8 @@ def test_a_stock_question_with_no_product_asks_which_one(
     result, block = _answer(
         _turn(message, lang),
         Prepared(route=route),
-        _http(),
+        _Model(),
         cast(Lookup, None),
-        abilities=cast(Abilities, None),
     )
     assert block is None
     assert result.attempts == 0
@@ -633,9 +619,8 @@ def test_stock_and_delivery_answers_stock_and_hands_delivery_to_the_team(
     result, block = _answer(
         _turn(message, lang),
         Prepared(route=route, facts=facts),
-        _http(),
+        _Model(),
         cast(Lookup, None),
-        abilities=cast(Abilities, None),
     )
     assert block is None
     assert result.attempts == 0
@@ -684,11 +669,6 @@ class _BothHalves:
             ),
             TurnFacts(),
         )
-
-
-def _request_with(generate: Any) -> Request[Any]:
-    state = SimpleNamespace(generate=generate)
-    return cast(Request[Any], SimpleNamespace(app=SimpleNamespace(state=state)))
 
 
 @pytest.mark.parametrize(
@@ -771,9 +751,8 @@ def test_a_compound_question_keeps_its_other_half(
     result, block = _answer(
         _turn(message, lang),
         Prepared(route=route, facts=facts),
-        _request_with(model),
+        model,
         cast(Lookup, None),
-        abilities=cast(Abilities, None),
     )
     assert block is None
     assert model.calls == 1, result.retried
@@ -819,9 +798,8 @@ def test_an_empty_stock_search_is_degraded_not_no_match(
     result, block = _answer(
         _turn(message, "en"),
         Prepared(route=route, facts=facts),
-        _http(),
+        _Model(),
         cast(Lookup, None),
-        abilities=cast(Abilities, None),
     )
     assert block is None
     assert result.attempts == 0
@@ -846,9 +824,8 @@ def test_a_missing_delivery_sentence_is_a_recorded_failure() -> None:
     result, _block = _answer(
         _turn("Is the SAJ H2-10K-T3 in stock? What is the delivery cost?", "en"),
         Prepared(route=route, facts=facts),
-        _http(),
+        _Model(),
         cast(Lookup, None),
-        abilities=cast(Abilities, None),
     )
     assert result.attempts == 0
     assert result.grounded is False

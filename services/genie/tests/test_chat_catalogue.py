@@ -45,7 +45,7 @@ def catalogue(
         def get(self, permission: Any) -> Vocabulary:
             return vocabulary
 
-    monkeypatch.setattr(service, "_vocabulary", Catalogue())
+    monkeypatch.setattr(service.app.state.runtime, "_vocabulary", Catalogue())
     rows = {
         pid: {
             **wp.rows[0],

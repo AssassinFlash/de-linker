@@ -398,7 +398,7 @@ final class ChatRoutes {
 		if ( ! is_string( $wire ) ) {
 			return ServiceEndpoint::error( 400 );
 		}
-		$reply = new WP_REST_Response( new ChatStream( $base, $origin, $this->service, $token, $wire, ChatStream::opening( $body, $claims['conv_id'], $origin ) ) );
+		$reply = new WP_REST_Response( new ChatStream( $base, $origin, $this->service, $token, $wire ) );
 		$reply->header( 'Content-Type', 'text/event-stream; charset=utf-8' );
 		$reply->header( 'x-vercel-ai-ui-message-stream', 'v1' );
 		return $reply;

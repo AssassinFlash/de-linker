@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import AsyncIterator, Callable
 
 from pydantic_ai.ui.vercel_ai import response_types as ui
@@ -20,6 +19,7 @@ from linker_genie.chat_documents import (
     title,
 )
 from linker_genie.chat_tools import BRANDS, FOLLOW_UPS, Desk, Json
+from linker_genie.work import blocking
 
 
 def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
@@ -242,13 +242,13 @@ async def direct(
             yield ui.TextStartChunk(id=key)
             yield ui.TextDeltaChunk(id=key, delta=early)
             yield ui.TextEndChunk(id=key)
-        result = await asyncio.to_thread(method, **args)
-        if desk.brand_products is None and method not in (
+        result = await blocking(method, **args)
+        if method not in (
             desk.open_b2b_handoff_or_draft_inquiry,
             desk.check_compatibility_and_docs,
         ):
             with desk.clock.phase("authorize"):
-                await asyncio.to_thread(desk.authority.validate, desk.permission)
+                await blocking(desk.authority.validate, desk.permission)
         if index == 0 and not early and (text := introduction(desk, result)):
             yield ui.TextStartChunk(id=key)
             yield ui.TextDeltaChunk(id=key, delta=text)
