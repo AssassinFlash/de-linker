@@ -47,7 +47,7 @@ class Ledger:
         self.path = path
         self.clock = clock
 
-    def take(self, provider: Provider, attempt: str) -> int:
+    def take(self, provider: Provider, attempt: str) -> int | None:
         if provider not in CAPACITIES:
             raise BudgetError("provider", 400)
         try:
@@ -92,13 +92,18 @@ class Ledger:
                         (provider, day),
                     ).fetchone()[0]
                 )
-                if used >= CAPACITIES[provider]:
+                # Only an explicitly dated Jev allowance can remove its daily
+                # ceiling. Keep the shared debit, replay guard and all other limits.
+                uncapped = provider == "jev" and os.environ.get(
+                    "LINKER_JEV_UNCAPPED_UTC_DATE"
+                ) == time.strftime("%Y-%m-%d", time.gmtime(day * 86400))
+                if not uncapped and used >= CAPACITIES[provider]:
                     raise BudgetError("quota", 429)
                 db.execute(
                     "INSERT INTO dispatch VALUES (?, ?, ?)", (attempt, provider, day)
                 )
                 db.commit()
-                return CAPACITIES[provider] - used - 1
+                return None if uncapped else CAPACITIES[provider] - used - 1
         except (OSError, sqlite3.Error) as error:
             # Never reset a damaged ledger or create an in-memory substitute.
             raise BudgetError("unavailable") from error
