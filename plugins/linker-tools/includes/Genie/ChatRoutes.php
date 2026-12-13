@@ -221,12 +221,6 @@ final class ChatRoutes {
 		if ( ! self::owned( $id, $uid ) ) {
 			return self::error( 403 );
 		}
-		if ( $uid > 0 ) {
-			$sessions = get_user_meta( $uid, 'session_tokens', true );
-			if ( ! is_array( $sessions ) || ( $sessions[ $context['session'] ?? '' ]['expiration'] ?? 0 ) <= time() ) {
-				return self::error( 403 );
-			}
-		}
 		$previous = get_current_user_id();
 		try {
 			wp_set_current_user( $uid );

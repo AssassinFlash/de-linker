@@ -66,6 +66,9 @@ final class ChatContext {
 
 	/**
 	 * Read only after the signature, audience and expiry have been verified.
+	 * A session may have been revoked between reads of the same ticket.
+	 *
+	 * @phpstan-impure
 	 *
 	 * @param array<string,mixed> $claims Verified chat ticket.
 	 * @param string              $token Original capability.
@@ -92,7 +95,21 @@ final class ChatContext {
 		} else {
 			return null;
 		}
-		return is_array( $context ) && hash_equals( (string) ( $context['digest'] ?? '' ), hash( 'sha256', $token ) ) ? $context : null;
+		if ( ! is_array( $context ) || ! is_string( $context['digest'] ?? null ) || ! hash_equals( $context['digest'], hash( 'sha256', $token ) ) ) {
+			return null;
+		}
+		if ( $claims['uid'] > 0 ) {
+			// A new login to the same account cannot revive the issuing session.
+			// WP_User_Meta_Session_Tokens also accepts legacy integer expiries.
+			$sessions = get_user_meta( $claims['uid'], 'session_tokens', true );
+			$verifier = $context['session'] ?? null;
+			$session  = is_array( $sessions ) && is_string( $verifier ) && '' !== $verifier ? $sessions[ $verifier ] ?? null : null;
+			$expiry   = is_array( $session ) ? $session['expiration'] ?? null : $session;
+			if ( ! is_int( $expiry ) || $expiry <= time() ) {
+				return null;
+			}
+		}
+		return $context;
 	}
 
 	/**

@@ -11,6 +11,7 @@ namespace Linker\Tools\Tests\Unit;
 
 use Linker\Tools\Genie\ChatCapability;
 use Linker\Tools\Genie\ChatContext;
+use Linker\Tools\Genie\ChatHandoff;
 use Linker\Tools\Genie\ChatRoutes;
 use Linker\Tools\Genie\Conversations;
 use Linker\Tools\Genie\PageContext;
@@ -20,6 +21,8 @@ use Linker\Tools\Genie\UserContext;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
 use WP_REST_Request;
+
+require_once dirname( __DIR__, 4 ) . '/linker-commerce/vendor/autoload.php';
 
 /** Signed access to one generation of context.
  *
@@ -174,10 +177,37 @@ final class ChatContextTest extends TestCase {
 		$this->assertSame( $context, ChatContext::read( $claims, $token ) );
 	}
 
+	/** WordPress keeps modern session arrays and legacy integer expiries. */
+	public function test_exact_login_session_must_still_be_live(): void {
+		$signer = new ChatCapability( str_repeat( 'a', 32 ) );
+		$token  = $signer->issue( 42, 8, true, 'en', str_repeat( 'b', 64 ), time() );
+		$claims = $signer->verify( $token, time() );
+		$this->assertNotNull( $claims );
+		$id      = hash( 'sha256', 'issued-session' );
+		$context = array(
+			'digest'  => hash( 'sha256', $token ),
+			'session' => $id,
+		);
+		$this->assertTrue( ChatContext::put( $claims, $token, $context ) );
+		$end = time() + 300;
+		WP_Mock::userFunction( 'get_user_meta' )->with( 8, 'session_tokens', true )->times( 5 )->andReturn(
+			array( $id => array( 'expiration' => $end ) ),
+			array( $id => $end ),
+			array( $id => time() - 1 ),
+			array( $id => array( 'expiration' => time() - 1 ) ),
+			array( hash( 'sha256', 'different-session' ) => array( 'expiration' => $end ) )
+		);
+		$this->assertSame( $context, ChatContext::read( $claims, $token ) );
+		$this->assertSame( $context, ChatContext::read( $claims, $token ) );
+		$this->assertNull( ChatContext::read( $claims, $token ) );
+		$this->assertNull( ChatContext::read( $claims, $token ) );
+		$this->assertNull( ChatContext::read( $claims, $token ) );
+	}
+
 	/** Logged-out sessions must fail before publication or persistence. */
-	public function test_session_revocation_closes_context_and_commit(): void {
+	public function test_session_revocation_closes_context_commit_and_handoff(): void {
 		$signer = new ChatCapability( str_repeat( 'x', 32 ) );
-		$token  = $signer->issue( 42, 8, true, 'de', str_repeat( 'a', 64 ), time() );
+		$token  = $signer->issue( 42, 8, true, 'de', hash_hmac( 'sha256', 'public-account|8', 'fixture-only' ), time() );
 		$claims = $signer->verify( $token, time() );
 		$this->assertNotNull( $claims );
 		$this->assertTrue(
@@ -186,25 +216,47 @@ final class ChatContextTest extends TestCase {
 				$token,
 				array(
 					'digest'  => hash( 'sha256', $token ),
-					'session' => 'expired',
+					'session' => hash( 'sha256', 'expired' ),
 				)
 			)
 		);
-		WP_Mock::userFunction( 'get_post' )->andReturn(
-			new \WP_Post(
-				(object) array(
-					'post_type'   => Conversations::POST_TYPE,
-					'post_status' => 'private',
-					'post_author' => '8',
-				)
-			)
-		);
-		WP_Mock::userFunction( 'get_user_meta' )->with( 8, 'session_tokens', true )->twice()->andReturn( array() );
+		WP_Mock::userFunction( 'get_post', array( 'times' => 0 ) );
+		WP_Mock::userFunction( 'get_post_type', array( 'times' => 0 ) );
+		WP_Mock::userFunction( 'get_user_meta' )->with( 8, 'session_tokens', true )->times( 3 )->andReturn( array() );
 		$routes  = new ChatRoutes( new Conversations(), new Thread(), new PageContext(), new UserContext(), 'fixture', $signer );
 		$request = new WP_REST_Request( 'POST' );
 		$request->set_header( ChatCapability::HEADER, $token );
 		$request->set_header( Proxy::TOKEN_HEADER, 'fixture' );
-		foreach ( array( $routes->context( $request ), $routes->commit( $request ) ) as $error ) {
+		$user             = new \WP_User();
+		$user->user_email = 'fixture@example.test';
+		WP_Mock::userFunction( 'is_email' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_get_current_user' )->andReturn( $user );
+		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 8 );
+		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( static fn( string $url ) => parse_url( $url ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Native fixture.
+		WP_Mock::userFunction( 'home_url' )->andReturn( 'https://shop.example.test' );
+		WP_Mock::userFunction( 'esc_url_raw', array( 'return_arg' => 0 ) );
+		WP_Mock::userFunction( 'sanitize_text_field', array( 'return_arg' => 0 ) );
+		WP_Mock::userFunction( 'wp_unslash', array( 'return_arg' => 0 ) );
+		WP_Mock::userFunction(
+			'set_transient',
+			array(
+				'times'  => 1,
+				'return' => true,
+			)
+		);
+		$request->set_header( 'origin', 'https://shop.example.test' );
+		$request->set_param( 'page_url', 'https://shop.example.test/' );
+		$request->set_param( 'consent', '1' );
+		$request->set_param( 'started_at', time() - 5 );
+		$handoff = new ChatHandoff( new Conversations(), new Thread(), new PageContext(), $signer );
+		$cookies = $_COOKIE; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Restored below.
+		try {
+			$_COOKIE[ \Linker\Commerce\Protection\Identity::COOKIE ] = bin2hex( random_bytes( 16 ) );
+			$transfer = $handoff->send( $request );
+		} finally {
+			$_COOKIE = $cookies;
+		}
+		foreach ( array( $routes->context( $request ), $routes->commit( $request ), $transfer ) as $error ) {
 			$this->assertInstanceOf( \WP_Error::class, $error );
 			$this->assertSame( 403, $error->get_error_data()['status'] );
 		}
