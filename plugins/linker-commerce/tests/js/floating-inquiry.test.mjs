@@ -7,7 +7,7 @@ const { JSDOM } = createRequire( import.meta.url )( '../../../linker-tools/node_
 const client = readFileSync( new URL( '../../assets/floating-inquiry.js', import.meta.url ), 'utf8' );
 const key = 'lk_proactive_inquiry_seen';
 
-function page( phone = false, seen = false ) {
+function page( { phone = false, seen = false, models = false } = {} ) {
 	const dom = new JSDOM( `<main id="linker-products"><input><button data-linker-direct-inquiry>Quote</button></main>
 		<dialog></dialog><template id="lk-floating-cta-template"><aside class="lk-glass-dock"></aside>
 		<aside class="lk-proactive-advisor" hidden><button data-inq-advisor-close>Close</button></aside>
@@ -16,6 +16,12 @@ function page( phone = false, seen = false ) {
 	const { document } = window;
 	let age = 0;
 	let dwell;
+	if ( models ) {
+		const section = document.createElement( 'section' );
+		section.className = 'lk-solution-products';
+		section.getBoundingClientRect = () => ( { top: 500 - window.scrollY, bottom: 900 - window.scrollY } );
+		document.body.append( section );
+	}
 	window.matchMedia = () => ( { matches: phone } );
 	window.ResizeObserver = class { observe() {} };
 	window.performance.now = () => age;
@@ -63,7 +69,7 @@ test( 'the scroll trigger needs both 55% depth and 12 seconds and yields to an a
 
 test( 'top exit respects six seconds, an open dialog, mobile and an already engaged session', () => {
 	for ( const [ phone, seen ] of [ [ false, false ], [ true, false ], [ false, true ] ] ) {
-		const p = page( phone, seen );
+		const p = page( { phone, seen } );
 		try {
 			p.at( 5999 );
 			p.exit();
@@ -87,6 +93,24 @@ test( 'an earlier quote click suppresses the prompt on the same page without wri
 		p.at( 13000 );
 		p.scroll( 0.8 );
 		assert.equal( p.window.sessionStorage.length, 0 );
+		assert.equal( p.advisor.hidden, true );
+	} finally { p.window.close(); }
+} );
+
+test( 'the advisor defers to visible solution cards, including on return after it opens', () => {
+	const p = page( { models: true } );
+	try {
+		p.at( 13000 );
+		p.scroll( 0.65 );
+		p.dwell();
+		p.exit();
+		assert.equal( p.advisor.hidden, true );
+		p.scroll( 0.95 );
+		assert.equal( p.advisor.hidden, false );
+		p.scroll( 0.65 );
+		assert.equal( p.advisor.hidden, true );
+		assert.equal( p.document.body.hasAttribute( 'data-lk-inquiry-covered' ), false );
+		p.scroll( 0.95 );
 		assert.equal( p.advisor.hidden, true );
 	} finally { p.window.close(); }
 } );
