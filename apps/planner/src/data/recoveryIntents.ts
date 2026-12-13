@@ -1,3 +1,4 @@
+import { sameJson } from "../domain/draft.ts";
 import type {
 	CreationIntent,
 	DraftStore,
@@ -63,12 +64,9 @@ export function intentId(intent: {
 	return intent.scope + ":" + intent.key;
 }
 
-/** After a project is deleted, its stored creation-recovery hints are stale
- * retries whose replay names a project that no longer exists. Intents do not
- * record the resulting project id, so the stored command's title identifies
- * them. A title another listed project still uses is ambiguous: that intent
- * may be a live, unsent creation of its own, so it is left untouched and the
- * workspace keeps offering it. Clearing a hint never removes server data. */
+/** A title alone cannot distinguish two different unconfirmed projects.
+ * Legacy and claimed copies may represent the same inputs under different
+ * keys. Only clear equivalent copies after the full list was checked. */
 export async function clearCreationsForTitle(
 	store: DraftStore,
 	scopes: readonly string[],
@@ -76,9 +74,21 @@ export async function clearCreationsForTitle(
 	remainingTitles: readonly string[],
 ): Promise<void> {
 	if (remainingTitles.includes(title)) return;
-	for (const intent of await creationIntents(store, scopes)) {
-		if (intent.title === title) {
-			await store.clearCreation(intent.scope, intent.body);
-		}
+	const matches = (await creationIntents(store, scopes)).filter(
+		(intent) => intent.title === title,
+	);
+	if (!matches.length) return;
+	function content(request: ScopedCreation) {
+		const { key: _key, ...command } = JSON.parse(request.body);
+		return {
+			command,
+			destination: request.destination,
+			profile: request.profile,
+			issue: request.profileIssue,
+		};
 	}
+	const basis = content(matches[0]!);
+	if (matches.some((request) => !sameJson(content(request), basis))) return;
+	for (const intent of matches)
+		await store.clearCreation(intent.scope, intent.body);
 }

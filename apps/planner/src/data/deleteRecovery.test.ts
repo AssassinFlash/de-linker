@@ -65,3 +65,32 @@ test("clearing a deleted project's creation hints skips a title another project 
 	);
 	assert.equal(cleared.length, 2);
 });
+
+test("unconfirmed projects with different contents keep their own recovery commands despite a shared title", async () => {
+	const scope = "d".repeat(64);
+	const title = "Westhalle";
+	const records = [1, 2].map((n) => {
+		const key = crypto.randomUUID();
+		return {
+			scope,
+			key,
+			title,
+			body: JSON.stringify({
+				schema_version: 1,
+				key,
+				title,
+				inputs: { size: n },
+			}),
+			destination: null,
+			createdAt: n,
+		};
+	});
+	const { store, cleared } = storeWith(records);
+	await clearCreationsForTitle(
+		store as unknown as DraftStore,
+		[scope],
+		title,
+		[],
+	);
+	assert.deepEqual(cleared, []);
+});

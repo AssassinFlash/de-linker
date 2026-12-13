@@ -292,3 +292,172 @@ test("the roof entry offers an older design request for explicit retry without a
 	assert.deepEqual(received, [roof.body, preliminary.body]);
 	assert.deepEqual(destinations, ["design", "preliminary-review"]);
 });
+
+async function pendingCreation(t, { write, replace, send }) {
+	const dom = setupDom();
+	const { createRoot } = await import("react-dom/client");
+	const { NewProject } = await import("../src/components/NewProject.tsx");
+	const { emptyBrief } = await import("../src/domain/brief.ts");
+	const root = createRoot(dom.element);
+	const cache = new QueryClient({
+		defaultOptions: { queries: { retry: false } },
+	});
+	t.after(async () => {
+		await dom.dispose(root);
+		cache.clear();
+	});
+	const scope = "1".repeat(64),
+		owner = "2".repeat(64);
+	const session = {
+		query_scope: scope,
+		kind: "user",
+		runtime: { limits: { max_json_depth: 32, max_body_bytes: 1000000 } },
+	};
+	const key = crypto.randomUUID(),
+		title = "Westhalle";
+	const body = JSON.stringify({
+		schema_version: 1,
+		title,
+		key,
+		inputs: { brief: emptyBrief() },
+	});
+	const saved = { key, title, body, destination: "equipment", createdAt: 1 };
+	const records = [saved],
+		writes = [],
+		cleared = [],
+		sent = [],
+		created = [];
+	let active = true;
+	const client = {
+		isCurrentScope: (s) => s === scope && active,
+		async send(path, wire, auth) {
+			assert.equal(path, "projects/create");
+			assert.equal(auth, scope);
+			sent.push(wire);
+			await send?.(sent, () => {
+				active = false;
+			});
+			return {
+				id: "3".repeat(32),
+				title,
+				revision: 1,
+				input_sha256: "4".repeat(64),
+				inputs: JSON.parse(wire).inputs,
+			};
+		},
+	};
+	const store = {
+		async readCreations(s) {
+			return s === owner ? records : [];
+		},
+		async writeCreation(s, wire, destination) {
+			assert.equal(s, owner);
+			assert.equal(destination, "equipment");
+			writes.push(wire);
+			await write?.();
+			if (!records.some((r) => r.body === wire))
+				records.push({ ...saved, body: wire, key: JSON.parse(wire).key });
+		},
+		async replaceCreation(s, oldWire, newWire, destination) {
+			assert.equal(s, owner);
+			assert.equal(destination, "equipment");
+			await replace?.(oldWire, newWire);
+			const at = records.findIndex((r) => r.body === oldWire);
+			assert.notEqual(at, -1);
+			records[at] = {
+				...records[at],
+				body: newWire,
+				key: JSON.parse(newWire).key,
+			};
+		},
+		async clearCreation(s, wire) {
+			assert.equal(s, owner);
+			cleared.push(wire);
+			const at = records.findIndex((r) => r.body === wire);
+			if (at !== -1) records.splice(at, 1);
+		},
+	};
+	await act(async () =>
+		root.render(
+			React.createElement(
+				QueryClientProvider,
+				{ client: cache },
+				React.createElement(NewProject, {
+					session,
+					store,
+					client,
+					recoveryScopes: [scope, owner],
+					created: (project, destination) => {
+						created.push({ project, destination });
+						return true;
+					},
+					recheck() {},
+				}),
+			),
+		),
+	);
+	await until(() => document.querySelector("form"));
+	const submit = async () =>
+		act(async () =>
+			document
+				.querySelector("form")
+				.dispatchEvent(
+					new window.Event("submit", { bubbles: true, cancelable: true }),
+				),
+		);
+	return { sent, writes, cleared, created, records, body, submit };
+}
+
+test("a failed receipt replacement retries the same atomic change before sending a fresh creation", async (t) => {
+	const { ApiError } = await import("../src/data/protocol.ts");
+	const swaps = [];
+	const app = await pendingCreation(t, {
+		replace(oldWire, newWire) {
+			swaps.push([oldWire, newWire]);
+			if (swaps.length === 1) throw new Error("temporary storage interruption");
+		},
+		send(sent) {
+			if (sent.length === 1) throw new ApiError(404, "not_found");
+		},
+	});
+	await app.submit();
+	assert.deepEqual(app.sent, [app.body]);
+	assert.deepEqual(
+		app.records.map((v) => v.body),
+		[app.body],
+	);
+	await app.submit();
+	assert.equal(swaps.length, 2);
+	assert.deepEqual(swaps[0], swaps[1]);
+	const replacement = swaps[0][1];
+	assert.notEqual(JSON.parse(replacement).key, JSON.parse(app.body).key);
+	assert.deepEqual(app.sent, [app.body, replacement]);
+	assert.deepEqual(app.cleared, [replacement]);
+	assert.deepEqual(app.records, []);
+	assert.equal(app.created[0].destination, "equipment");
+});
+
+test("losing account admission while awaiting create keeps the exact recovery request", async (t) => {
+	const app = await pendingCreation(t, {
+		send(_sent, expire) {
+			expire();
+		},
+	});
+	await app.submit();
+	assert.deepEqual(app.sent, [app.body]);
+	assert.deepEqual(app.cleared, []);
+	assert.deepEqual(app.created, []);
+	assert.equal(app.records[0].body, app.body);
+});
+
+test("a competing tab's changed profile cannot be overwritten by a stale creation", async (t) => {
+	const app = await pendingCreation(t, {
+		write() {
+			throw new Error("creation_intent_conflict");
+		},
+	});
+	await app.submit();
+	assert.deepEqual(app.sent, []);
+	assert.deepEqual(app.cleared, []);
+	assert.equal(app.records[0].body, app.body);
+});

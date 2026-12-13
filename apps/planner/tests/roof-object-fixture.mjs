@@ -1,3 +1,4 @@
+import { until } from "./dom-fixture.mjs";
 import React, { act, useState, useRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { emptyBrief } from "../src/domain/brief.ts";
@@ -92,5 +93,7 @@ export async function openObjectTools(
 			.click();
 		await import("../src/components/design/LayoutInspector.tsx");
 	});
+	// Module evaluation can finish before React commits its Suspense boundary.
+	await until(() => document.querySelector("#sc-layout-objects"));
 	return state;
 }
