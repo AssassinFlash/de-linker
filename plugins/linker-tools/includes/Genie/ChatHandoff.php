@@ -74,9 +74,9 @@ final class ChatHandoff {
 		}
 		$id       = $claims['conv_id'];
 		$identity = Identity::current();
-		$context  = get_transient( 'linker_genie_cap_' . $claims['jti'] );
+		$context  = ChatContext::read( $claims, $token );
 		if ( ! $identity instanceof Identity || ! hash_equals( $claims['subject'], '' !== $identity->account ? $identity->account : $identity->browser )
-			|| ! is_array( $context ) || ! hash_equals( (string) ( $context['digest'] ?? '' ), hash( 'sha256', $token ) )
+			|| null === $context
 			|| ! $this->conversations->may_use( $id ) || 'private' !== get_post_status( $id ) ) {
 			$failures[] = $now;
 			set_transient( $key, $failures, MINUTE_IN_SECONDS );

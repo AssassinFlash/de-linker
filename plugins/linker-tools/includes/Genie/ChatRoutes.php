@@ -142,9 +142,6 @@ final class ChatRoutes {
 			// WordPress stores only the SHA-256 verifier. Never copy a session cookie to a callback.
 			$context['session'] = hash( 'sha256', wp_get_session_token() );
 		}
-		if ( ! set_transient( 'linker_genie_cap_' . $claims['jti'], $context, ChatCapability::TTL ) ) {
-			return self::error( 503 );
-		}
 		$revision = '';
 		if ( array() !== $this->thread->read( $id )['messages'] ) {
 			try {
@@ -152,6 +149,12 @@ final class ChatRoutes {
 			} catch ( \RuntimeException $error ) {
 				return PublicationGuard::refused( 503 );
 			}
+		}
+		if ( ! ChatContext::put( $claims, $token, $context ) ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->warning( 'Genie could not persist the session context.', array( 'source' => 'linker-genie' ) );
+			}
+			return self::error( 503 );
 		}
 		return SessionEndpoint::private_response(
 			array(
@@ -205,8 +208,17 @@ final class ChatRoutes {
 		}
 		$id      = $claims['conv_id'];
 		$uid     = $claims['uid'];
-		$context = get_transient( 'linker_genie_cap_' . $claims['jti'] );
-		if ( ! is_array( $context ) || ! hash_equals( (string) ( $context['digest'] ?? '' ), hash( 'sha256', $token ) ) || ! self::owned( $id, $uid ) ) {
+		$context = ChatContext::read( $claims, $token );
+		if ( null === $context ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->warning(
+					sprintf( 'Genie session context unavailable during %s (%s).', $commit ? 'commit' : 'read', isset( $claims['ctx'] ) ? 'database' : 'transient' ),
+					array( 'source' => 'linker-genie' )
+				);
+			}
+			return self::error( 403 );
+		}
+		if ( ! self::owned( $id, $uid ) ) {
 			return self::error( 403 );
 		}
 		if ( $uid > 0 ) {
