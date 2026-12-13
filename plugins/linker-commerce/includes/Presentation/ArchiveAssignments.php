@@ -13,6 +13,28 @@ namespace Linker\Commerce\Presentation;
 final class ArchiveAssignments {
 
 	/**
+	 * The existing native English anchor and its existing Polylang German twin.
+	 * No assignment creates a second template or guesses a translated slug.
+	 *
+	 * @return array<string, int>
+	 */
+	public function targets(): array {
+		if ( array() === $this->keys() ) {
+			return array();
+		}
+		$anchor = TemplatePosts::existing_id( 'is_archive_for_post_type_product' );
+		if ( 0 === $anchor ) {
+			return array();
+		}
+		$targets = array( 'en' => $anchor );
+		$twin    = TemplatePosts::german_twin( $anchor );
+		if ( $twin > 0 ) {
+			$targets['de'] = $twin;
+		}
+		return $targets;
+	}
+
+	/**
 	 * Generic keys exposed by LC for the site's registered public product taxa.
 	 *
 	 * @return list<string>
@@ -154,17 +176,7 @@ final class ArchiveAssignments {
 			return array();
 		}
 		$rows = array();
-		foreach ( get_posts(
-			array(
-				'post_type'              => Templates::POST_TYPE,
-				'post_status'            => 'publish',
-				'posts_per_page'         => -1,
-				'lang'                   => '',
-				'orderby'                => 'ID',
-				'order'                  => 'ASC',
-				'update_post_meta_cache' => true,
-			)
-		) as $post ) {
+		foreach ( TemplatePosts::published() as $post ) {
 			$owner_language = function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post->ID ) : false;
 			foreach ( $targets as $language => $id ) {
 				if ( (int) $post->ID === $id || ( is_string( $owner_language ) && $owner_language !== $language ) ) {
@@ -197,7 +209,7 @@ final class ArchiveAssignments {
 	}
 
 	/**
-	 * One operator-facing drift row, in Templates::drift()'s existing format.
+	 * One operator-facing drift row, in the presentation command's existing format.
 	 *
 	 * @param string $key Native generic key.
 	 * @param string $language Native language.

@@ -10,9 +10,12 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\ComplianceHubPage;
+use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\DirectInquiryLink;
 use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Tests\TestCase;
+use Mockery;
+use WC_Product;
 use WP_Mock;
 
 /**
@@ -54,7 +57,16 @@ final class ComplianceHubPageTest extends TestCase {
 		WP_Mock::userFunction( 'get_page_uri' )->with( $post )->andReturn( $path );
 		WP_Mock::userFunction( 'get_permalink' )->with( 123 )->andReturn( '/' . $path . '/' );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
-		$this->assertSame( $title, DirectInquiryLink::context( 'header' )['title'] );
+		$context = DirectInquiryLink::context( 'header' );
+		$this->assertSame( $title, ComplianceHubs::title_for_page( $post ) );
+		$this->assertSame( $title, $context['title'] );
+		$this->assertSame( '/' . $path . '/', $context['url'] );
+		$message = 'Hello Linker team, I would like a project quote for ' . $title . '.';
+		$this->assertSame( $message, DirectInquiryLink::message( $context ) );
+		$this->assertStringContainsString(
+			'class="linker-whatsapp lk-wa-pill" href="https://wa.me/8613312892178?text=' . rawurlencode( $message ) . '"',
+			ContactChannels::shortcode( array( 'style' => 'pill' ) )
+		);
 		$hub = ComplianceHubs::copy( $topic, $lang );
 		$this->assertNotNull( $hub );
 		$hub['models'] = array();
@@ -62,6 +74,61 @@ final class ComplianceHubPageTest extends TestCase {
 		$html          = ( new ComplianceHubPage() )->guide( $topic, $lang, $hub );
 		$this->assertStringContainsString( 'data-linker-direct-inquiry', $html );
 		$this->assertDoesNotMatchRegularExpression( '/Honest Certificate|ehrliche Zertifikatsgrenzen/iu', $html );
+	}
+
+	/** The model card carries its own localized product, independent of the guide query. */
+	public function test_model_uses_one_product_snapshot_for_chat_and_quote(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'get_queried_object' )->never();
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturn( array() );
+		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array() );
+		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->once()->with( 514, 'woocommerce_thumbnail' )->andReturn( '/uploads/a.jpg' );
+		$item = Mockery::mock( WC_Product::class );
+		$item->expects( 'get_id' )->andReturn( 14 );
+		$item->expects( 'get_sku' )->andReturn( 'DLK-M14' );
+		$item->expects( 'get_image_id' )->andReturn( 514 );
+		$item->expects( 'get_name' )->andReturn( 'PV &amp; Speicher' );
+		$item->expects( 'get_permalink' )->andReturn( '/de/produkt/m14/' );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 14 )->once()->andReturn( $item );
+		$record = array(
+			'model'              => 'M14',
+			'brand'              => 'SAJ',
+			'locale_product_ids' => array( 'de' => 14 ),
+		);
+		$models = ComplianceHubs::resolve_models( array( 'M14' ), 'de', array( 'products' => array( $record ) ) );
+		$this->assertSame(
+			array(
+				'surface'    => 'compliance-model',
+				'product_id' => 14,
+				'sku'        => 'DLK-M14',
+				'title'      => 'PV & Speicher',
+				'thumb_url'  => '/uploads/a.jpg',
+				'url'        => '/de/produkt/m14/',
+			),
+			$models[0]['context']
+		);
+		$html = DirectInquiryLink::actions( 'Anfrage', $models[0]['context'], '/de/kontakt/' );
+		$this->assertStringContainsString( 'href="/de/kontakt/" data-linker-direct-inquiry=', $html );
+		$this->assertStringContainsString( 'href="https://wa.me/8613312892178?text=' . rawurlencode( 'Hello Linker team, I have a question about PV & Speicher (Item DLK-M14).' ) . '"', $html );
+	}
+
+	/** Private pages must never enter a link sent to the external chat desk. */
+	public function test_private_page_and_outline_keep_the_generic_greeting(): void {
+		$this->plain_text();
+		$post = new \WP_Post(
+			(object) array(
+				'post_type'   => 'page',
+				'post_status' => 'draft',
+				'post_title'  => 'Private project',
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object' )->once()->andReturn( $post );
+		WP_Mock::userFunction( 'get_permalink' )->never();
+		$url = 'href="https://wa.me/8613312892178?text=' . rawurlencode( 'Hello Linker team, I would like to discuss a solar storage inquiry.' ) . '"';
+		$this->assertStringContainsString( $url, ContactChannels::shortcode( array( 'style' => 'pill' ) ) );
+		$this->assertStringContainsString( $url, ContactChannels::shortcode( array( 'style' => 'outline' ) ) );
+		$this->assertStringContainsString( $url, ContactChannels::shortcode( '' ) );
 	}
 
 	/** Stored and reviewed titles for the two native guide pages.

@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
-use Linker\Commerce\Presentation\DirectInquiryLink;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\Publication;
@@ -17,27 +16,12 @@ use Linker\Commerce\Products\SelectionFacts;
 
 /** One edition of the checked register, filing guidance and product references. */
 final class ComplianceHubs {
-	/**
-	 * Read a bundled edition once per request.
-	 *
-	 * @param string $name Pack basename.
-	 * @return array<string,mixed>
-	 */
-	private static function data( string $name ): array {
-		static $files = array();
-		if ( ! isset( $files[ $name ] ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local immutable publication data.
-			$files[ $name ] = json_decode( (string) file_get_contents( dirname( __DIR__, 2 ) . '/data/' . $name . '.json' ), true, 512, JSON_THROW_ON_ERROR );
-		}
-		return $files[ $name ];
-	}
-
 	/** The native page definitions used by the Polylang migration.
 	 *
 	 * @return array<string,array<string,array<string,string>>>
 	 */
 	public static function definitions(): array {
-		return self::data( 'compliance-page-content' )['pages'];
+		return ComplianceContent::definitions();
 	}
 
 	/**
@@ -46,19 +30,7 @@ final class ComplianceHubs {
 	 * @param \WP_Post $post Public page used by the inquiry link.
 	 */
 	public static function title_for_page( \WP_Post $post ): string {
-		$pages = self::definitions();
-		foreach ( $pages as $topic => $editions ) {
-			foreach ( $editions as $lang => $edition ) {
-				if ( $post->post_name !== $edition['slug'] ) {
-					continue;
-				}
-				$path = 'overview' === $topic ? $edition['slug'] : $pages['overview'][ $lang ]['slug'] . '/' . $edition['slug'];
-				if ( get_page_uri( $post ) === $path ) {
-					return $edition['title'];
-				}
-			}
-		}
-		return '';
+		return ComplianceContent::title_for_page( $post );
 	}
 
 	/** English page paths used by the site's bilingual machine-readable directories.
@@ -68,7 +40,7 @@ final class ComplianceHubs {
 	public static function paths(): array {
 		$parent = self::definitions()['overview']['en']['slug'];
 		$paths  = array( $parent );
-		foreach ( self::data( 'eu-grid-compliance-hubs-4-en-de' )['hubs'] as $topic ) {
+		foreach ( ComplianceContent::topics() as $topic ) {
 			$paths[] = $topic['slug_en'];
 		}
 		return $paths;
@@ -97,7 +69,7 @@ final class ComplianceHubs {
 	 * @return list<array{name:string,url:string}>
 	 */
 	public static function links( array $topics, string $lang ): array {
-		$cards = self::data( 'compliance-page-content' )['cards'][ $lang ];
+		$cards = ComplianceContent::editorial()['cards'][ $lang ];
 		$links = array();
 		foreach ( $topics as $topic ) {
 			$url = self::url( $topic, $lang );
@@ -119,9 +91,9 @@ final class ComplianceHubs {
 	 */
 	public static function all( string $lang ): array {
 		$cards = array();
-		foreach ( self::data( 'eu-grid-compliance-hubs-4-en-de' )['hubs'] as $topic ) {
+		foreach ( ComplianceContent::topics() as $topic ) {
 			$id           = $topic['id'];
-			$cards[ $id ] = self::data( 'compliance-page-content' )['cards'][ $lang ][ $id ] + array(
+			$cards[ $id ] = ComplianceContent::editorial()['cards'][ $lang ][ $id ] + array(
 				'id'    => $id,
 				'title' => $topic[ $lang ]['title'],
 				'url'   => self::url( $id, $lang ),
@@ -138,15 +110,15 @@ final class ComplianceHubs {
 	 * @return array<string,mixed>|null
 	 */
 	public static function copy( string $topic, string $lang ): ?array {
-		$editorial = self::data( 'compliance-page-content' );
+		$editorial = ComplianceContent::editorial();
 		if ( 'overview' === $topic ) {
 			$hub               = $editorial['overview'][ $lang ];
-			$zerez             = array_column( self::data( 'eu-grid-compliance-hubs-4-en-de' )['hubs'], null, 'id' )['zerez-id-nelev-4'][ $lang ];
+			$zerez             = array_column( ComplianceContent::topics(), null, 'id' )['zerez-id-nelev-4'][ $lang ];
 			$hub['tables']     = $zerez['tables'];
 			$hub['disclaimer'] = $zerez['disclaimer'];
 			return $hub;
 		}
-		foreach ( self::data( 'eu-grid-compliance-hubs-4-en-de' )['hubs'] as $row ) {
+		foreach ( ComplianceContent::topics() as $row ) {
 			if ( $topic === $row['id'] ) {
 				$hub = array_replace_recursive( $row[ $lang ], $editorial['revisions'][ $topic ][ $lang ] ?? array() );
 				return $hub + array(
@@ -216,7 +188,7 @@ final class ComplianceHubs {
 			if ( is_float( $facts->nominal_kwh ) ) {
 				$rating .= ( '' !== $rating ? ' / ' : '' ) . $facts->nominal_kwh . ' kWh';
 			}
-			$context  = DirectInquiryLink::context( 'compliance-model', $item );
+			$context  = InquiryContext::for_surface( 'compliance-model', $item );
 			$models[] = array(
 				'context'   => $context,
 				'model'     => $code,
