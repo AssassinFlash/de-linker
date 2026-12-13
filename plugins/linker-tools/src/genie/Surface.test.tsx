@@ -65,6 +65,41 @@ function open( message: string ) {
 afterEach( () => {
 	vi.unstubAllGlobals();
 } );
+it.each( [
+	{ truncated: true, unmatched: [], allow: false },
+	{ truncated: false, unmatched: [ 'unknown' ], allow: false },
+	{ truncated: false, unmatched: [], allow: true },
+] )( 'offers a draft only for a complete parts list %j', async ( sample ) => {
+	vi.stubGlobal(
+		'fetch',
+		vi
+			.fn< typeof fetch >()
+			.mockResolvedValueOnce( Response.json( auth ) )
+			.mockResolvedValueOnce(
+				stream( 'match_bom_or_nameplate', {
+					items: [ { ...item, quantity: 4 } ],
+					summary: 'Check four units',
+					truncated: sample.truncated,
+					unmatched: sample.unmatched,
+				} )
+			)
+	);
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			observe() {}
+			disconnect() {}
+			unobserve() {}
+		}
+	);
+	render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( 'Parts' );
+	expect( await screen.findByText( 'SAJ-50' ) ).toBeVisible();
+	const action = screen.queryByRole( 'button', { name: /Add all matches/ } );
+	expect( !! action ).toBe( sample.allow );
+} );
 it( 'accepts the cold question, keeps first-turn tools on disconnect, and retries the follow-up in place', async () => {
 	const fetcher = vi
 		.fn< typeof fetch >()

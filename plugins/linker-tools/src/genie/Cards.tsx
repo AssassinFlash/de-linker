@@ -398,6 +398,7 @@ const PartsCard = makeAssistantToolUI<
 		items: ( Product & { quantity: number } )[];
 		summary: string;
 		unmatched: string[];
+		truncated?: boolean;
 	}
 >( {
 	toolName: 'match_bom_or_nameplate',
@@ -424,9 +425,11 @@ const PartsCard = makeAssistantToolUI<
 							{ result.unmatched.join( ', ' ) }
 						</div>
 					) }
-					{ !! result.items?.length && (
-						<DraftButton call={ toolCallId } />
-					) }
+					{ !! result.items?.length &&
+						! result.truncated &&
+						! result.unmatched?.length && (
+							<DraftButton call={ toolCallId } />
+						) }
 				</div>
 				<Options items={ result.follow_ups } />
 			</>

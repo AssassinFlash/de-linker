@@ -245,7 +245,17 @@ def _pasted(text: str, since: int, vocabulary: Vocabulary) -> Source:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     question = len(lines) > 1 and asks_phase(lines[-1])
     if question:
-        lines.pop()
+        tail = lines.pop()
+        split = re.split(r"\s+[—–-]\s+|[;:，]\s*", tail, maxsplit=1)
+        if (
+            len(split) == 2
+            and asks_phase(split[1])
+            and _product_words(split[0], vocabulary)
+        ):
+            lines.append(split[0])
+        elif _quantity(tail) is not None or _model_ids(tail, vocabulary):
+            # Preserve the line for confirmation when the boundary is unclear.
+            lines.append(tail)
         if (
             lines[0].endswith(":")
             and _LIST_NOUNS.search(lines[0])
@@ -424,8 +434,8 @@ SUMMARY = {
 }
 
 
-def answer(result: PartsList, locale: str) -> tuple[TurnOutput, PartsBlock]:
-    """The code-written turn: its sentence, and the card with rows and the write."""
+def summary(result: PartsList, locale: str, *, offer: bool = True) -> str:
+    """Describe the checked rows with the same limits on both chat paths."""
     language: Literal["en", "de"] = "de" if locale.startswith("de") else "en"
     words = SUMMARY[language]
     total = len(result.rows)
@@ -468,9 +478,21 @@ def answer(result: PartsList, locale: str) -> tuple[TurnOutput, PartsBlock]:
             models = [name for group, name in result.phases if group == phase]
             if models or phase:
                 sentences.append(label + " · " + (", ".join(models) or labels[3]) + ".")
+    if result.truncated:
+        sentences.append(
+            f"Bitte teilen Sie die Liste in Abschnitte mit höchstens {MAX_ROWS} Zeilen auf."
+            if language == "de"
+            else f"Please split the list into groups of up to {MAX_ROWS} rows."
+        )
     add = result.add
-    if add is not None:
+    if add is not None and offer:
         sentences.append(words["add_one"] if add.products == 1 else words["add"])
+    return " ".join(sentences)
+
+
+def answer(result: PartsList, locale: str) -> tuple[TurnOutput, PartsBlock]:
+    """Present the confirmed rows with their draft action."""
+    language: Literal["en", "de"] = "de" if locale.startswith("de") else "en"
     block = PartsBlock(
         rows=[
             PartsRow(
@@ -485,10 +507,10 @@ def answer(result: PartsList, locale: str) -> tuple[TurnOutput, PartsBlock]:
             for row in result.rows
         ],
         ask_line=result.ask_line,
-        add=add,
+        add=result.add,
         truncated=result.truncated,
     )
     return (
-        TurnOutput(language=language, blocks=[TextBlock(text=" ".join(sentences))]),
+        TurnOutput(language=language, blocks=[TextBlock(text=summary(result, locale))]),
         block,
     )

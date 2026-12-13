@@ -147,6 +147,11 @@ def _prefixed_family(q: Question) -> Route | None:
     )
 
 
+def catalogue_correction(q: Question) -> Route | None:
+    """A unit in the wrong category or an unconfirmed code with a known family."""
+    return _power_question(q) or _prefixed_family(q)
+
+
 def product_request(
     q: Question,
     calls: tuple[Call, ...],
@@ -158,10 +163,8 @@ def product_request(
     brand_conflict: bool,
 ) -> Route:
     if q.intent in (None, "find_products") and not notes:
-        if correction := _power_question(q):
+        if correction := catalogue_correction(q):
             return correction
-        if family_route := _prefixed_family(q):
-            return family_route
     family = family_hint(q.matches)
     hint_extra = model_hint(notes)
     unknown = any(note.unknown for note in notes)

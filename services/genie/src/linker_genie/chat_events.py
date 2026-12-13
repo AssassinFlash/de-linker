@@ -14,7 +14,9 @@ from pydantic_ai.ui.vercel_ai import response_types as ui
 from linker_genie.agent import model_name
 from linker_genie.chat_tools import Desk, Json, public_url
 from linker_genie.chat_transport import Capability
+from linker_genie.chat_voltage import verify_voltage
 from linker_genie.log import TurnLog
+from linker_genie.rendering.output_voltage import has_voltage_pair
 
 FORBIDDEN = re.compile(
     r"(?:€|\$|\b(?:EUR|USD|wholesale|distributor|nettopreis)\b|commercial-energy-storage|gewerbespeicher-systeme|(?:inquiry|request|quote) (?:has been|was|is) (?:sent|submitted|forwarded)|\b(?:I|we)(?:'ve| have)? (?:sent|submitted|emailed|forwarded)|\b(?:wurde|habe|haben)\b.{0,80}\b(?:gesendet|geschickt|weitergeleitet|übermittelt)\b)",
@@ -227,6 +229,12 @@ async def checked_stream(
                     )
                 ):
                     continue
+                if has_voltage_pair(section):
+                    with desk.clock.phase("authorize"):
+                        await asyncio.to_thread(
+                            desk.authority.validate, desk.permission
+                        )
+                    section = verify_voltage(section, desk, transcript.parts)
                 emitted = True
                 yield ui.TextDeltaChunk(id=event.id, delta=section)
             if isinstance(event, ui.TextDeltaChunk):

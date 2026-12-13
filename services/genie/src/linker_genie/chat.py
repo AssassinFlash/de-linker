@@ -190,7 +190,7 @@ async def chat(
             )
             reader = getattr(request.app.state, "chat_jev", None)
             if (
-                not (actions or status or delivery or library_prompt)
+                not (actions or status or delivery or library_prompt or desk.correction)
                 and reader is not None
             ):
                 try:
@@ -203,7 +203,9 @@ async def chat(
                 if desk.intent and desk.intent.confidence >= 0.8
                 else None
             )
-            if not (actions or status or delivery or library_prompt) and intent not in {
+            if not (
+                actions or status or delivery or library_prompt or desk.correction
+            ) and intent not in {
                 "company_logistics_service",
                 "small_talk",
                 "inquiry_status",
@@ -234,6 +236,9 @@ async def chat(
                 )
             elif actions:
                 source = direct(desk, actions)
+            elif desk.correction and desk.correction.answer:
+                await asyncio.to_thread(desk.authority.validate, desk.permission)
+                source = text_reply(desk.correction.answer)
             else:
                 generated = True
                 model = getattr(request.app.state, "chat_model", None)

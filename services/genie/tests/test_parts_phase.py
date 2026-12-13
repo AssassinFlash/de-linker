@@ -76,9 +76,40 @@ def test_truncation_bounds_the_phase_answer_and_does_not_infer_from_model_codes(
     raw = "\n".join([*rows, "H2-10K-T3 x 9", "Which inverters are single-phase?"])
     text, block = phase_answer(raw, vocabulary, "en")
     assert block.truncated and len(block.rows) == parts.MAX_ROWS
+    assert block.add is None
     assert "first part" in text and "H2-10K-T3" not in text
     assert text.count("GW5K-ETA-G20") == 1
     assert "GW3K-EHA-G20" not in text.split("unconfirmed")[0]
+
+
+@pytest.mark.parametrize(
+    "lang,tail",
+    [
+        ("en", "is this a three-phase inverter?"),
+        ("de", "ist das ein dreiphasiger Wechselrichter?"),
+    ],
+)
+def test_question_after_last_item_does_not_drop_its_quantity(
+    vocabulary: Vocabulary, lang: str, tail: str
+) -> None:
+    response, card = phase_answer(
+        "GW3K-EHA-G20 x 2\n2. 4 x GW5K-ETA-G20 — " + tail, vocabulary, lang
+    )
+    assert [row.quantity for row in card.rows] == [2, 4]
+    assert card.add and [item.quantity for item in card.add.items] == [2, 4]
+    assert "GW5K-ETA-G20" in response and tail not in response
+
+
+def test_question_with_an_unclear_order_boundary_needs_confirmation(
+    vocabulary: Vocabulary,
+) -> None:
+    _, card = phase_answer(
+        "GW3K-EHA-G20 x 2\n4 x GW5K-ETA-G20 is this a three-phase inverter?",
+        vocabulary,
+        "en",
+    )
+    assert len(card.rows) == 2 and card.rows[-1].quantity == 4
+    assert card.ask_line == 2 and card.add is None
 
 
 def test_an_unavailable_model_is_not_reintroduced_by_the_phase_summary(

@@ -361,7 +361,10 @@ final class ChatMessages {
 	 */
 	public static function lines( array $part, int $product ): array {
 		$bom = 'tool-match_bom_or_nameplate' === $part['type'];
-		if ( ( ! $bom && 'tool-search_ci_products' !== $part['type'] ) || ( 0 === $product && ( ! $bom || ! empty( $part['output']['unmatched'] ) ) ) ) {
+		if ( $bom && ( ! empty( $part['output']['unmatched'] ) || ! empty( $part['output']['truncated'] ) ) ) {
+			return array();
+		}
+		if ( ! $bom && ( 0 === $product || 'tool-search_ci_products' !== $part['type'] ) ) {
 			return array();
 		}
 		$lines = array();

@@ -18,6 +18,29 @@ use PHPUnit\Framework\TestCase;
  * @covers \Linker\Tools\Genie\ChatMessages
  */
 final class ChatReceiptTest extends TestCase {
+	/** Only a fully read and fully matched list can create a draft. */
+	public function test_incomplete_or_partial_list_never_creates_draft_lines(): void {
+		$line = array(
+			'product_id' => 42,
+			'quantity'   => 4,
+		);
+		$part = array(
+			'type'   => 'tool-match_bom_or_nameplate',
+			'output' => array(
+				'items'     => array( $line + array( 'draft_action_payload' => $line ) ),
+				'unmatched' => array(),
+			),
+		);
+		$this->assertSame( array( $line ), ChatMessages::lines( $part, 0 ) );
+		$part['output']['truncated'] = true;
+		$this->assertSame( array(), ChatMessages::lines( $part, 0 ) );
+		$this->assertSame( array(), ChatMessages::lines( $part, 42 ) );
+		$part['output']['truncated'] = false;
+		$part['output']['unmatched'] = array( 'unresolved' );
+		$this->assertSame( array(), ChatMessages::lines( $part, 0 ) );
+		$this->assertSame( array(), ChatMessages::lines( $part, 42 ) );
+	}
+
 	/** A later turn or a same-shaped card cannot move an old receipt. */
 	public function test_receipt_belongs_to_the_named_card(): void {
 		$messages = array();

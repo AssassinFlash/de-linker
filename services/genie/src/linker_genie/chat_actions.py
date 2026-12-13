@@ -12,6 +12,7 @@ from linker_genie import (
     contact,
     inquiry,
 )
+from linker_genie.chat_catalogue import catalogue_request
 from linker_genie.chat_documents import (
     LIBRARY_PROMPTS,
     request_for,
@@ -118,6 +119,11 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
             if backup == "why":
                 return [docs]
             return [(desk.compare_ci_products, {"product_ids": ids}), docs]
+    if catalogue_request(desk):
+        return [(desk.match_bom_or_nameplate, {})]
+    if desk.correction and desk.correction.calls:
+        lookup = desk.correction.calls[0].arguments
+        return [(desk.search_ci_products, {"query": str(lookup.get("text", ""))})]
     return []
 
 
@@ -144,6 +150,13 @@ def page_actions(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
 
 
 def introduction(desk: Desk, output: Json) -> str:
+    if desk.correction and desk.correction.answer:
+        if not output.get("items") and not desk.correction.answer.endswith("?"):
+            return desk.wording(
+                "I can’t confirm that exact model number. Please check the number on the nameplate.",
+                "Ich kann die angegebene Modellnummer nicht bestätigen. Bitte prüfen Sie die Nummer auf dem Typenschild.",
+            )
+        return desk.correction.answer
     if "items" in output and "unmatched" not in output:
         if not output["items"]:
             return desk.wording(
@@ -240,6 +253,9 @@ async def direct(
             yield ui.TextStartChunk(id=key)
             yield ui.TextDeltaChunk(id=key, delta=text)
             yield ui.TextEndChunk(id=key)
+            if method == desk.match_bom_or_nameplate:
+                # The parts card follows the already visible answer.
+                result = {**result, "summary": ""}
         yield ui.ToolInputStartChunk(tool_call_id=key, tool_name=method.__name__)
         yield ui.ToolInputAvailableChunk(
             tool_call_id=key, tool_name=method.__name__, input=args
