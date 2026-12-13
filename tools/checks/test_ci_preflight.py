@@ -121,7 +121,7 @@ class PreflightScopeTest(unittest.TestCase):
             self.assertEqual(preflight.main([]), 0)
         self.assertEqual(
             [call.args[0] for call in prepare.call_args_list],
-            ["planner-dependencies", "php-dependencies"],
+            ["architecture", "planner-dependencies", "php-dependencies"],
         )
         self.assertEqual(
             [[lane.name for lane in call.args[0]] for call in run.call_args_list],
@@ -273,6 +273,26 @@ class PreflightLifecycleTest(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "already running"):
                     preflight.check_instance("owned")
 
+    def test_docs_and_named_lanes_cannot_bypass_architecture(self):
+        for args in ([], ["--only", "genie"]):
+            with (
+                self.subTest(args=args),
+                patch.object(preflight, "_git", return_value=b"sha"),
+                patch.object(preflight, "changes_from", return_value=[]),
+                patch.object(preflight, "classify", return_value=[]),
+                patch.object(preflight, "configure_toolchains", return_value=None),
+                patch.object(preflight, "run_one", return_value=False) as run,
+                patch.object(preflight, "run_parallel", return_value=True),
+                patch.object(
+                    subprocess, "run", return_value=subprocess.CompletedProcess([], 0)
+                ),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(preflight.main(["--base", "HEAD", *args]), 1)
+                run.assert_called_once_with(
+                    "architecture", ("just", "architecture", "--base", "HEAD"), 300
+                )
+
     def test_print_plan_has_no_toolchain_or_dependency_side_effects(self):
         with (
             patch.object(preflight, "_git", return_value=b"sha"),
@@ -288,6 +308,7 @@ class PreflightLifecycleTest(unittest.TestCase):
         ):
             self.assertEqual(preflight.main(["--print-plan"]), 0)
         self.assertIn("just ci-genie", output.getvalue())
+        self.assertIn("just architecture --base origin/main", output.getvalue())
         configure.assert_not_called()
         run.assert_not_called()
 

@@ -68,6 +68,88 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/checks/ci_scope.py plan
 
+  # Cross-package rules use both complete Git trees and never inherit the
+  # package planner's 'docs' or 'reuse' decision.
+  architecture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          sparse-checkout: |
+            /justfile
+            /tools/**/*.just
+            /tools/checks/architecture/
+            **/*.py
+            **/*.php
+            **/*.ts
+            **/*.tsx
+            **/*.js
+            **/*.jsx
+            **/*.mjs
+            **/*.cjs
+            **/*.mts
+            **/*.cts
+          sparse-checkout-cone-mode: false
+      - name: Resolve integration base
+        id: architecture-base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.sha }}
+          BASE_SHA: ${{ github.event.before }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          case "$EVENT_NAME" in
+            pull_request)
+              test "$(git rev-parse "$HEAD_SHA^2")" = "$SOURCE_SHA"
+              base=$(git rev-parse "$HEAD_SHA^1")
+              ;;
+            push)
+              base="$BASE_SHA"
+              [[ "$base" =~ ^[0-9a-f]{40}$ && "$base" != 0000000000000000000000000000000000000000 ]]
+              if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+                git fetch --no-tags --depth=1 --filter=blob:none origin "$base"
+              fi
+              ;;
+            schedule|workflow_dispatch) base=$(git rev-parse "$HEAD_SHA^1") ;;
+            *) exit 1 ;;
+          esac
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.3"
+          coverage: none
+      - uses: taiki-e/install-action@f7e5d7c961414b23f5b25b2da9294395d08513ad # v2.87.26
+        with:
+          tool: just@1.58.0
+      - name: Replay the base rules when the proposed policy changes
+        id: replay-policy
+        env:
+          BASE_SHA: ${{ steps.architecture-base.outputs.base }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          policy=tools/checks/architecture
+          previous=$(git ls-tree --name-only "$BASE_SHA" "$policy/check.py")
+          if [[ -z "$previous" ]] || git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- "$policy"; then
+            exit 0
+          fi
+          scratch=$(mktemp -d "$RUNNER_TEMP/architecture.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          git archive "$BASE_SHA" "$policy" | tar -xf - -C "$scratch"
+          npm ci --prefix "$scratch/$policy" --ignore-scripts --include=dev --no-audit --no-fund
+          python3 -B "$scratch/$policy/check.py" --base "$BASE_SHA" --head "$HEAD_SHA"
+      - name: Check the final candidate and replay regression cases
+        env:
+          BASE_SHA: ${{ steps.architecture-base.outputs.base }}
+          HEAD_SHA: ${{ github.sha }}
+        run: just architecture-test architecture --base "$BASE_SHA" --head "$HEAD_SHA"
+
   # Always runs: a credential is not a module, and scoping by changed path would
   # let one in through a file type no lane owns. `.gitleaks.toml` carries the
   # reviewed allowlist; its absence is a failure, not a silent fallback to
@@ -647,6 +729,7 @@ jobs:
     needs:
       [
         plan,
+        architecture,
         secrets,
         presentation,
         php,
@@ -681,6 +764,10 @@ jobs:
         env:
           SECRETS_RESULT: ${{ needs.secrets.result }}
         run: test "$SECRETS_RESULT" = "success"
+      - name: Require the architecture check to have run
+        env:
+          ARCHITECTURE_RESULT: ${{ needs.architecture.result }}
+        run: test "$ARCHITECTURE_RESULT" = "success"
       - name: Record validated scope (${{ needs.plan.outputs.mode }})
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
