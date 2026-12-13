@@ -16,10 +16,10 @@ use Linker\Commerce\Consent\BasicMode;
 use Linker\Commerce\Contact\SessionEndpoint;
 use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Inquiry\PublicGuard;
+use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\NativeOrigin;
 use Linker\Commerce\Mail\NativeTransaction;
-use Linker\Commerce\Mail\Prepared;
 use Linker\Commerce\Protection\Turnstile;
 use Linker\Commerce\Settings\Options;
 use RuntimeException;
@@ -74,15 +74,20 @@ final class InquiryEndpoint {
 					'linker_admission_proof' === $code ? 400 : 503
 				);
 			}
-			$upload = self::upload( $request->get_file_params() );
-			if ( ! self::admit() ) {
+			$upload    = self::upload( $request->get_file_params() );
+			$reference = InquiryReceipt::submit(
+				(array) $input,
+				$row,
+				$upload,
+				fn ( array $columns ): ?string => self::admit() ? $this->persist( $columns, $upload )['reference'] : null
+			);
+			if ( null === $reference ) {
 				return self::failure( 'rate_limit', 429 );
 			}
-			$stored = $this->persist( $row, $upload );
 			return ArrivalEndpoint::response(
 				array(
 					'ok'        => true,
-					'reference' => $stored['reference'],
+					'reference' => $reference,
 					'surface'   => $row['surface'],
 				),
 				200
@@ -252,7 +257,7 @@ final class InquiryEndpoint {
 	 *
 	 * @param array<string,string|int>                    $row     Validated fields.
 	 * @param array{name:string,size:int,tmp:string}|null $upload  Optional attachment.
-	 * @param callable(Message):void|null                 $inspect CLI mail inspection; takes the place of wp_mail.
+	 * @param callable(Message):void|null                 $inspect CLI mail inspection in place of enqueueing.
 	 * @return array{reference:string,id:int} Stored inquiry identity.
 	 * @throws \Throwable Native transaction or attachment persistence failure.
 	 */
@@ -298,10 +303,12 @@ final class InquiryEndpoint {
 					if ( ! Schema::increment( 'inquiries', (string) $row['surface'], Schema::click_kind( $row ), false ) ) {
 						throw new RuntimeException( 'inquiry_counter_failed' );
 					}
+					// The native store verifies the job and scheduled consumer in this
+					// transaction. Only that consumer starts LP delivery.
 					$mail = self::notification( $row, $id );
 					if ( null !== $inspect ) {
 						$inspect( $mail );
-					} elseif ( ! Prepared::within( $mail, static fn (): bool => wp_mail( $mail->to, $mail->subject, $mail->body, $mail->headers ) ) ) {
+					} elseif ( ( new JobStore() )->create( $mail ) < 1 ) {
 						throw new RuntimeException( 'inquiry_mail_queue_failed' );
 					}
 					return array(
