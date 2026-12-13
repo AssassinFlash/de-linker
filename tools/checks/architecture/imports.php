@@ -1,24 +1,66 @@
 <?php
 /** Inspect PSR-4 references without loading any plugin code. */
 
-/** Recognise direct wpdb calls and the landing endpoint's local table variable. */
+/** Match a literal table name, optionally prefixed by this installation's wpdb. */
+function landing_table( array $parts, int $at, string $end ): bool {
+	if ( array_slice( $parts, $at, 4 ) === array( '$wpdb', '->', 'prefix', '.' ) ) {
+		$at += 4;
+	}
+	return in_array( $parts[ $at ] ?? '', array( "'linker_lp_inquiries'", '"linker_lp_inquiries"' ), true )
+		&& $end === ( $parts[ $at + 1 ] ?? '' );
+}
+
+/** Follow simple assignments in order, with separate function and closure locals. */
 function landing_inserts( array $tokens ): int {
-	$code = '';
-	foreach ( $tokens as $token ) {
-		if ( ! is_array( $token ) ) {
-			$code .= $token;
-		} elseif ( T_CONSTANT_ENCAPSED_STRING === $token[0] ) {
-			$code .= 'linker_lp_inquiries' === substr( $token[1], 1, -1 ) ? '@landing' : '@literal';
-		} elseif ( ! in_array( $token[0], array( T_ENCAPSED_AND_WHITESPACE, T_INLINE_HTML ), true ) ) {
-			$code .= $token[1];
+	$parts   = array_map( static fn( $t ) => is_string( $t ) ? $t : $t[1], $tokens );
+	$tables  = array();
+	$parents = array();
+	$locals  = null;
+	$depth   = 0;
+	$writes  = 0;
+	foreach ( $tokens as $i => $token ) {
+		$kind = is_array( $token ) ? $token[0] : null;
+		if ( T_FUNCTION === $kind ) {
+			$locals = array();
+		} elseif ( T_USE === $kind && null !== $locals ) {
+			// The production transaction explicitly captures the outer $table.
+			for ( $j = $i + 1; isset( $parts[ $j ] ) && ')' !== $parts[ $j ]; ++$j ) {
+				if ( ! empty( $tables[ $parts[ $j ] ] ) ) {
+					$locals[ $parts[ $j ] ] = true;
+				}
+			}
+		} elseif ( '{' === $token || T_CURLY_OPEN === $kind || T_DOLLAR_OPEN_CURLY_BRACES === $kind ) {
+			++$depth;
+			if ( null !== $locals ) {
+				$parents[ $depth ] = $tables;
+				$tables            = $locals;
+				$locals            = null;
+			}
+		} elseif ( '}' === $token ) {
+			if ( isset( $parents[ $depth ] ) ) {
+				$tables = $parents[ $depth ];
+				unset( $parents[ $depth ] );
+			}
+			--$depth;
+		} elseif ( ';' === $token ) {
+			$locals = null;
+		} elseif ( T_VARIABLE === $kind && null === $locals ) {
+			$var = $parts[ $i ];
+			if ( '=' === ( $parts[ $i + 1 ] ?? '' ) ) {
+				$tables[ $var ] = landing_table( $parts, $i + 2, ';' );
+			}
+			if ( '$wpdb' !== $var || '->' !== ( $parts[ $i + 1 ] ?? '' )
+				|| ! in_array( strtolower( $parts[ $i + 2 ] ?? '' ), array( 'insert', 'replace' ), true )
+				|| '(' !== ( $parts[ $i + 3 ] ?? '' ) ) {
+				continue;
+			}
+			$arg = $parts[ $i + 4 ] ?? '';
+			if ( landing_table( $parts, $i + 4, ',' ) || ( ! empty( $tables[ $arg ] ) && ',' === ( $parts[ $i + 5 ] ?? '' ) ) ) {
+				++$writes;
+			}
 		}
 	}
-	$table = '(?:\$wpdb->prefix\.)?@landing';
-	preg_match_all( '/(\$\w+)=' . $table . ';/', $code, $assignments );
-	foreach ( array_unique( $assignments[1] ) as $name ) {
-		$table .= '|' . preg_quote( $name, '/' );
-	}
-	return preg_match_all( '/\$wpdb->(?:insert|replace)\((?:' . $table . '),/i', $code );
+	return $writes;
 }
 
 function imports( string $text ): array {

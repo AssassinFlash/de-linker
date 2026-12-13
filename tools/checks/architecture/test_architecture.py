@@ -340,3 +340,46 @@ class ArchitectureTest(unittest.TestCase):
         (self.root / (GENIE + "bridge.py")).symlink_to("route.py")
         self.assertIn("symlink", self.check(2))
         self.assertIn("symlink", self.check(2, "--head", self.commit(), base="HEAD^1"))
+
+    def test_landing_table_variable_has_function_scope_and_latest_assignment(self):
+        endpoint = COMMERCE + "Landing/Store.php"
+        source = """<?php
+        class Store {
+            function save() {
+                global $wpdb;
+                $table = $wpdb->prefix . 'linker_lp_inquiries';
+                transaction(static function () use ($wpdb, $table) {
+                    if (true) { $wpdb->insert($table, []); }
+                });
+            }
+        """
+        self.write(endpoint, source + "}")
+        base = self.commit()
+        self.assertEqual(
+            json.loads(self.check(0, "--inventory", base))["landing_writers"],
+            [endpoint],
+        )
+        for body in (
+            "$wpdb->insert($table, []); $table = $wpdb->prefix . 'linker_lp_inquiries';",
+            "$table = $wpdb->prefix . 'linker_lp_daily_stats'; $wpdb->insert($table, []);",
+            "$table = 'linker_lp_inquiries'; $table = 'stats'; $wpdb->replace($table, []);",
+            "$table = 'linker_lp_inquiries'; $table = get_stats_table(); $wpdb->insert($table, []);",
+            "$table = 'linker_lp_inquiries'; transaction(function ($table) use ($wpdb) { $wpdb->insert($table, []); });",
+        ):
+            with self.subTest(body=body):
+                self.write(
+                    endpoint,
+                    source + "function stats($table) { global $wpdb; " + body + " } }",
+                )
+                self.check(0)
+        self.write(
+            endpoint,
+            source
+            + """function second() {
+            global $wpdb;
+            $table = 'stats';
+            $table = $wpdb->prefix . 'linker_lp_inquiries';
+            $wpdb->insert($table, []);
+        } }""",
+        )
+        self.assertIn("duplicate-writer", self.check(1))
