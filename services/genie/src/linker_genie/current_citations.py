@@ -39,7 +39,7 @@ class CurrentCitations:
     def __init__(self) -> None:
         self._inputs: tuple[str, str] | None = None
         self._snapshot: Snapshot | None = None
-        self._checked: dict[str, dict[int, Permit | None]] = {}
+        self._checked: dict[str, dict[int, tuple[Permit, ...]]] = {}
         self.model_proofs: dict[str, bool] = {}
         self.table_headers: dict[str, str | None] = {}
 
@@ -80,17 +80,19 @@ class CurrentCitations:
         lang: str,
         rows: set[int],
         wanted: set[int],
-        check: Callable[[set[int]], dict[int, Permit]],
+        check: Callable[[set[int]], dict[int, tuple[Permit, ...]]],
     ) -> dict[int, Permit]:
         checked = self._checked.setdefault("de" if lang == "de" else "en", {})
         missing = rows.difference(checked)
         if missing:
             result = check(missing)
-            checked.update((row, result.get(row)) for row in missing)
-        # Enforce the requested scope even for a previously checked row.
-        return {
-            row: _detached(permit)
-            for row in sorted(rows)
-            if (permit := checked[row]) is not None
-            and not wanted.isdisjoint(permit["product_ids"])
-        }
+            checked.update((row, result.get(row, ())) for row in missing)
+        # A shared page can cite a different product on consecutive turns.
+        # Pick the first matching current association without modifying the cache.
+        selected: dict[int, Permit] = {}
+        for row in sorted(rows):
+            for permit in checked[row]:
+                if permit["evidence_product_id"] in wanted:
+                    selected[row] = _detached(permit)
+                    break
+        return selected

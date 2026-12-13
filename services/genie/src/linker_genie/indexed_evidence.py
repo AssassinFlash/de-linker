@@ -172,7 +172,7 @@ class IndexedEvidence:
 
     def _check_rows(
         self, snapshot: Snapshot, lang: str, allowed: set[int], rows: set[int]
-    ) -> dict[int, Permit]:
+    ) -> dict[int, tuple[Permit, ...]]:
         associations: dict[str, list[dict[str, Any]]] = {}
         for did, revision, sha, pid in self._associations:
             current = snapshot.documents.get(did)
@@ -194,7 +194,7 @@ class IndexedEvidence:
                     "product_revision": self._products[pid],
                 }
             )
-        output: dict[int, Permit] = {}
+        output: dict[int, tuple[Permit, ...]] = {}
 
         def checked_model_scope(
             proof: Mapping[str, Any],
@@ -263,13 +263,22 @@ class IndexedEvidence:
             column_text = self._column_texts.get(cid)
             if header is None or column_text == "":
                 continue
-            permit = sources.permit(authorized[0], product_ids, current_proof, text)
-            if permit is None:
-                continue
-            permit["table_header"] = header
-            if column_text is not None:
-                permit["table_text"] = column_text
-            output[row] = permit
+            # Authorization covers the entire source group. Bind the document,
+            # support and conditions from the same association as its owner.
+            by_owner: dict[int, Permit] = {}
+            for association in authorized:
+                owner = association["product_id"]
+                if owner in by_owner:
+                    continue
+                permit = sources.permit(association, product_ids, current_proof, text)
+                if permit is None:
+                    break
+                permit["table_header"] = header
+                if column_text is not None:
+                    permit["table_text"] = column_text
+                by_owner[owner] = permit
+            else:
+                output[row] = tuple(by_owner.values())
         return output
 
     def _prepare_table_texts(self) -> dict[str, str]:
