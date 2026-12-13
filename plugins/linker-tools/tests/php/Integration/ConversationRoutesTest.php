@@ -196,21 +196,44 @@ final class ConversationRoutesTest extends TestCase {
 		$this->assertSame( 404, $this->call( 'DELETE', $clear )->get_status(), 'Another browser cannot clear it.' );
 		$this->assertInstanceOf( \WP_Post::class, get_post( $clear ) );
 
-		$_COOKIE  = $jar;
-		$response = $this->call( 'DELETE', $clear );
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertNull( get_post( $clear ) );
-		$data = $response->get_data();
-		$this->assertSame( array( $keep ), array_column( $data['conversations'], 'id' ) );
-		$this->assertSame( $keep, $data['current_id'], 'The active guest thread resumes the remaining owned conversation.' );
-		$this->assertSame( $keep, ( new Conversations() )->selected_id(), 'The next request sees the same selection.' );
+		// Capture the cookie writer separately from PHP's in-request selection.
+		$created = array();
+		$watch   = static function ( int $id, \WP_Post $post, bool $update ) use ( &$created ): void {
+			if ( ! $update && Conversations::POST_TYPE === $post->post_type ) {
+				$created[] = $id;
+			}
+		};
+		add_action( 'wp_after_insert_post', $watch, 10, 3 );
+		$cookie = static function ( string $value ) use ( &$jar ): void {
+			if ( '' === $value ) {
+				unset( $jar[ Conversations::COOKIE ] );
+			} else {
+				$jar[ Conversations::COOKIE ] = $value;
+			}
+		};
+		add_action( Conversations::COOKIE_ACTION, $cookie );
+		try {
+			$_COOKIE  = $jar;
+			$response = $this->call( 'DELETE', $clear );
+			$this->assertSame( 200, $response->get_status() );
+			$this->assertNull( get_post( $clear ) );
+			$data = $response->get_data();
+			$this->assertSame( array( $keep ), array_column( $data['conversations'], 'id' ) );
+			$this->assertSame( $keep, $data['current_id'] );
+			$_COOKIE = $jar;
+			$this->assertSame( $keep, ( new Conversations() )->selected_id() );
 
-		$last = $this->call( 'DELETE', $keep );
-		$this->assertSame( 200, $last->get_status() );
-		$this->assertNull( get_post( $keep ) );
-		$this->assertSame( array(), $last->get_data()['conversations'] );
-		$this->assertSame( 0, $last->get_data()['current_id'] );
-		$this->assertSame( 0, ( new Conversations() )->selected_id(), 'No blank thread is created.' );
+			$last = $this->call( 'DELETE', $keep );
+			$this->assertSame( 200, $last->get_status() );
+			$this->assertNull( get_post( $keep ) );
+			$this->assertSame( array(), $last->get_data()['conversations'] );
+			$this->assertSame( 0, $last->get_data()['current_id'] );
+			$this->assertArrayNotHasKey( Conversations::COOKIE, $jar );
+			$this->assertSame( array(), $created, 'DELETE does not create a replacement post.' );
+		} finally {
+			remove_action( 'wp_after_insert_post', $watch );
+			remove_action( Conversations::COOKIE_ACTION, $cookie );
+		}
 	}
 
 	/**
