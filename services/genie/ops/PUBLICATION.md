@@ -372,7 +372,12 @@ input/cache verification before the window; it never converts a metadata change
 into an old generation's proof.
 
 The existing publish helper checksum/delta/compress uploads and verifies actual
-SQLite/manifest/owner bytes before the runtime hook. Only then does the operator
+SQLite/manifest/owner bytes before the runtime hook. When the service version
+changes, the local operator requires a materialized, fully prepared candidate
+with no unresolved document bindings. It also compares each table projection's
+stored page to the cited source page. These checks apply even when the candidate
+reuses every vector. Archived generations remain readable for diagnosis.
+Only after those checks does the operator
 stop API/judge, CAS the selector, start both, and verify actual running PID/cwd.
 Native fenced activation independently checks current lease and actual serving
 identity. Worker then validates full loaded source/model/recipe/serving/index/

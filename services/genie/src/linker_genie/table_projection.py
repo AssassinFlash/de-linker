@@ -272,7 +272,7 @@ def _verified_table(
         for span in cell.get("model_spans", [])
     ):
         return None
-    return ProjectionTable(cells)
+    return ProjectionTable.from_source(cells, sha, value["source_table"])
 
 
 def valid_projection(

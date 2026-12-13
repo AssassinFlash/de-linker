@@ -10,17 +10,18 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from copy import deepcopy
-from threading import Lock
 from typing import TYPE_CHECKING, Any
 
 from linker_genie.citation_permit import CitationSources, Permit
 from linker_genie.compatibility_physical import physical_key, valid_physical_evidence
+from linker_genie.current_citations import CurrentCitations
+from linker_genie.evidence_generation import EvidenceGeneration
 from linker_genie.hs3_evidence import SOURCES, hs3_anchors
 from linker_genie.publication_scope import (
     authorize_chunk,
+    projection_group_matches,
     table_header,
     valid_model_scope,
 )
@@ -40,38 +41,19 @@ class IndexedEvidence:
     def __init__(
         self,
         db: sqlite3.Connection,
-        identity: str,
+        meta: Mapping[str, str],
         require_table_anchor: bool,
     ) -> None:
         self._db = db
-        self._identity = identity
+        self._identity = meta.get("model_identity_revision", "")
         self._table_anchors_required = require_table_anchor
-        self._lock = Lock()
-        self._data_version: int | None = None
-        with self._read():
+        self._generation = EvidenceGeneration(db, meta)
+        with self._generation.read(self._load):
             pass
-
-    @contextmanager
-    def _read(self) -> Iterator[None]:
-        # The connection is shared. Publish a version only after loading every
-        # source constraint, and authorize against that same read snapshot.
-        with self._lock:
-            self._db.execute("SAVEPOINT evidence")
-            try:
-                version = self._db.execute("PRAGMA data_version").fetchone()[0]
-                if version != self._data_version:
-                    self._data_version = None
-                    self._load()
-                    self._data_version = version
-                yield
-            finally:
-                self._db.execute("RELEASE evidence")
 
     def _load(self) -> None:
         db = self._db
-        self._proof_products: dict[int, dict[str, Any]] = {}
-        self._model_proofs: dict[str, bool] = {}
-        self._table_headers: dict[str, str | None] = {}
+        self._citations = CurrentCitations()
         self._rows_by_product: dict[int, list[int]] = {}
         self._products: dict[int, str] = {}
         self._associations: list[tuple[str, str, str, int]] = []
@@ -90,28 +72,50 @@ class IndexedEvidence:
             "chunk_scopes",
         }.issubset(tables):
             return
+        if not self._generation.matches_release():
+            return
         self._products = dict(
             db.execute("SELECT product_id, product_revision FROM publication_products")
         )
         self._associations = db.execute(
             "SELECT document_id, document_revision, blob_sha256, product_id FROM publication_documents"
         ).fetchall()
-        for row, encoded in db.execute(
-            "SELECT c.rowid, cp.product_ids FROM chunk_products cp JOIN chunks c ON c.id=cp.chunk_id"
-        ):
-            for pid in json.loads(encoded):
-                self._rows_by_product.setdefault(pid, []).append(row)
+        self._document_groups: dict[tuple[str, int], set[str]] = {}
+        for did, _, sha, pid in self._associations:
+            self._document_groups.setdefault((sha, pid), set()).add(did)
+        self._rows_by_product = self._generation.rows_by_product()
         self._column_texts = self._prepare_table_texts()
         self._anchors = self._external_axis_anchors()
 
+    @contextmanager
     def current(
-        self, snapshot: Snapshot, requested: Sequence[int] | None, lang: str
-    ) -> tuple[list[int] | None, dict[int, Permit]]:
-        """Use the same canonical product IDs for permission and document selection."""
+        self,
+        snapshot: Snapshot,
+        requested: Sequence[int] | None,
+        lang: str,
+        wait: Callable[[], None] | None = None,
+    ) -> Iterator[tuple[Snapshot, list[int] | None, dict[int, Permit]]]:
+        """Keep ranking, text and neighbours in the authorized SQLite snapshot.
+
+        Check eligibility before starting an external encoder. Release the
+        transaction and reader during that wait, then resume only if this
+        connection still sees the same commit and the Woo input is intact.
+        """
         if not self._identity or self._identity != snapshot.model_identity_revision:
-            return [], {}
-        with self._read():
-            return self._authorized(snapshot, requested, lang)
+            yield snapshot, [], {}
+            return
+        with self._generation.read(self._load) as generation:
+            publication = self._citations.capture(snapshot)
+            products, permits = self._authorized(publication, requested, lang)
+            if not permits or wait is None:
+                yield publication, products, permits
+                return
+        wait()
+        with self._generation.read(self._load) as resumed:
+            if resumed != generation or snapshot != publication:
+                yield publication, [], {}
+                return
+            yield publication, products, permits
 
     def _authorized(
         self, snapshot: Snapshot, requested: Sequence[int] | None, lang: str
@@ -139,6 +143,16 @@ class IndexedEvidence:
         rows = {row for pid in wanted for row in self._rows_by_product.get(pid, ())}
         if not rows:
             return canonical, {}
+        return canonical, self._citations.select(
+            lang,
+            rows,
+            wanted,
+            lambda missing: self._check_rows(snapshot, lang, allowed, missing),
+        )
+
+    def _check_rows(
+        self, snapshot: Snapshot, lang: str, allowed: set[int], rows: set[int]
+    ) -> dict[int, Permit]:
         associations: dict[str, list[dict[str, Any]]] = {}
         for did, revision, sha, pid in self._associations:
             current = snapshot.documents.get(did)
@@ -161,13 +175,6 @@ class IndexedEvidence:
                 }
             )
         output: dict[int, Permit] = {}
-        # Source text is immutable for this index. Model-dependent proofs
-        # use every current Woo product, while document grants below are read and
-        # checked independently on every search.
-        if self._proof_products != snapshot.products:
-            self._proof_products = deepcopy(snapshot.products)
-            self._model_proofs.clear()
-            self._table_headers.clear()
 
         def checked_model_scope(
             proof: Mapping[str, Any],
@@ -184,25 +191,27 @@ class IndexedEvidence:
                 return valid_model_scope(
                     proof, ids, products, sha=sha, chunk_id=chunk_id, text=text
                 )
-            if chunk_id not in self._model_proofs:
-                self._model_proofs[chunk_id] = valid_model_scope(
+            if chunk_id not in self._citations.model_proofs:
+                self._citations.model_proofs[chunk_id] = valid_model_scope(
                     proof, ids, products, sha=sha, chunk_id=chunk_id, text=text
                 )
-            return self._model_proofs[chunk_id]
+            return self._citations.model_proofs[chunk_id]
 
         sources = CitationSources(snapshot, lang, self._anchors)
-        for row, sha, raw_ids, cid, text, raw_proof in self._db.execute(
-            "SELECT c.rowid, c.doc_sha256, cp.product_ids, c.id, c.text, s.proof "
+        for row, sha, raw_ids, cid, page, text, raw_proof in self._db.execute(
+            "SELECT c.rowid, c.doc_sha256, cp.product_ids, c.id, c.page, c.text, s.proof "
             "FROM chunks c JOIN chunk_products cp ON cp.chunk_id=c.id "
             "JOIN chunk_scopes s ON s.chunk_id=c.id "
             "WHERE c.rowid IN (SELECT value FROM json_each(?))",
             (json.dumps(sorted(rows)),),
         ):
             current_proof = json.loads(raw_proof)
+            if not projection_group_matches(current_proof, self._document_groups):
+                continue
             if current_proof.get("model_identity_revision") != self._identity:
                 continue
             ids = set(json.loads(raw_ids))
-            if not ids or not ids.issubset(allowed) or not ids.intersection(wanted):
+            if not ids or not ids.issubset(allowed):
                 continue
             product_ids = sorted(ids)
             authorized = authorize_chunk(
@@ -213,6 +222,7 @@ class IndexedEvidence:
                 products=snapshot.products,
                 documents=snapshot.documents,
                 chunk_id=cid,
+                page=page,
                 text=text,
                 external_axis_anchors=self._anchors,
                 require_table_anchor=self._table_anchors_required,
@@ -220,8 +230,8 @@ class IndexedEvidence:
             )
             if not authorized:
                 continue
-            if cid not in self._table_headers:
-                self._table_headers[cid] = table_header(
+            if cid not in self._citations.table_headers:
+                self._citations.table_headers[cid] = table_header(
                     current_proof,
                     product_ids,
                     snapshot.products,
@@ -229,7 +239,7 @@ class IndexedEvidence:
                     text=text,
                     projection_check=checked_model_scope,
                 )
-            header = self._table_headers[cid]
+            header = self._citations.table_headers[cid]
             column_text = self._column_texts.get(cid)
             if header is None or column_text == "":
                 continue
@@ -240,7 +250,7 @@ class IndexedEvidence:
             if column_text is not None:
                 permit["table_text"] = column_text
             output[row] = permit
-        return canonical, output
+        return output
 
     def _prepare_table_texts(self) -> dict[str, str]:
         """Reconstruct source conditions once per opened immutable generation.

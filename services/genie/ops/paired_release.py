@@ -564,65 +564,17 @@ class PairedPublisher:
         return result
 
 
-def reuse_digest(path: Path, version: str, epoch: int) -> tuple[int, str]:
-    """Compare existing chunk and vector bytes independently of lease metadata."""
-    import hashlib
-    import sqlite3
-    from contextlib import closing
-
-    import sqlite_vec
-
-    from linker_genie.embedding import GeminiEmbedder
-
-    with closing(
-        sqlite3.connect(f"{path.resolve(strict=True).as_uri()}?mode=ro", uri=True)
-    ) as db:
-        db.enable_load_extension(True)
-        sqlite_vec.load(db)
-        db.enable_load_extension(False)
-        meta = dict(db.execute("SELECT key,value FROM meta"))
-        if (
-            meta["version"] != version
-            or int(meta["activation_epoch"]) != epoch
-            or json.loads(meta["embedding_fingerprint"]) != GeminiEmbedder.fingerprint
-        ):
-            raise RuntimeError("reuse requires the exact Gemini generation")
-        chunks = dict(
-            db.execute("SELECT rowid, json_array(id,header,text) FROM chunks")
-        )
-        rows = []
-        for row, vector in db.execute("SELECT rowid,embedding FROM chunks_vec"):
-            if row not in chunks or len(vector) != 4 * GeminiEmbedder.dimensions:
-                raise RuntimeError("invalid vector in Gemini generation")
-            rows.append(hashlib.sha256(chunks.pop(row).encode() + vector).digest())
-        if chunks or not rows:
-            raise RuntimeError("incomplete Gemini generation")
-        return len(rows), hashlib.sha256(b"".join(sorted(rows))).hexdigest()
-
-
-def verify_projections(
-    expected: str, directory: Path, before: dict[str, Any], epoch: int
-) -> None:
-    """Verify every candidate chunk and vector against the offline review."""
-    count, digest = reuse_digest(directory / "index.sqlite", directory.name, epoch)
-    if digest != expected or epoch <= before["activation_epoch"]:
-        raise RuntimeError("paired projection digest or epoch differs from review")
-    print(
-        json.dumps({"reviewed_vectors": count, "chunk_vector_sha256": digest}),
-        flush=True,
+# The in-memory SSH selector runs under python -c with only the stdlib.
+# The local publisher additionally verifies the sealed SQLite generation.
+if "__file__" in globals():
+    from paired_integrity import (
+        reuse_digest as reuse_digest,
     )
-
-
-def verify_reuse(
-    original: Path, directory: Path, before: dict[str, Any], epoch: int
-) -> None:
-    old = reuse_digest(original, before["index_version"], before["activation_epoch"])
-    new = reuse_digest(directory / "index.sqlite", directory.name, epoch)
-    if old != new or epoch <= before["activation_epoch"]:
-        raise RuntimeError("paired generation did not retain existing vectors")
-    print(
-        json.dumps({"reused_vectors": new[0], "chunk_vector_sha256": new[1]}),
-        flush=True,
+    from paired_integrity import (
+        verify_projections as verify_projections,
+    )
+    from paired_integrity import (
+        verify_reuse as verify_reuse,
     )
 
 
@@ -715,6 +667,17 @@ def main(
         raise ValueError(
             "candidate recovery requires the operator's pre-activation guard"
         )
+    if not index_only and original is None:
+        from paired_integrity import require_coverage
+
+        extra = guard
+
+        def verify_candidate(path: Path, loaded: dict[str, Any], epoch: int) -> None:
+            require_coverage(path, loaded, epoch)
+            if extra is not None:
+                extra(path, loaded, epoch)
+
+        guard = verify_candidate
     source = Path(__file__).resolve().parents[1]
     measured = identity(source)
     if measured["serving"] != RUNTIME_SERVING_REVISION:

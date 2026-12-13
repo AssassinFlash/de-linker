@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
+from linker_genie import manual_tables
 from linker_genie.source_models import (
     family_labels,
     model_pattern,
@@ -15,6 +16,7 @@ from linker_genie.table_cells import (
     CellGrid,
     aligned_property,
     cell_at,
+    cells_digest,
     value_column_start,
 )
 from linker_genie.table_spans import (
@@ -261,6 +263,17 @@ class ProjectionTable(CellGrid):
     def __init__(self, cells: Sequence[SourceCell]) -> None:
         super().__init__(cells)
         self.axis = _detect_axis(self)
+        self.reviewed_shared_rows: tuple[int, ...] = ()
+
+    @classmethod
+    def from_source(
+        cls, cells: Sequence[SourceCell], sha: str, table: str
+    ) -> ProjectionTable:
+        grid = cls(cells)
+        review = manual_tables.FULL_WIDTH_CELLS.get((sha, table))
+        if review and cells_digest(grid) == review[0]:
+            grid.reviewed_shared_rows = review[1]
+        return grid
 
 
 def model_axis_data(cells: Sequence[SourceCell]) -> Axis | None:

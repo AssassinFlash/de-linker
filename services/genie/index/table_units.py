@@ -294,7 +294,9 @@ def project_tables(
             for note in cell.get("external_axis", {}).get("footnotes", [])
         ):
             continue
-        cells = ProjectionTable(recover_missing_property(parts, cells))
+        cells = ProjectionTable.from_source(
+            recover_missing_property(parts, cells), sha, table
+        )
         axis = model_axis(cells)
         if axis is None:
             if max(cell["col_end"] for cell in cells) == 2:

@@ -12,7 +12,13 @@ from linker_genie.source_models import (
     model_shapes,
     unknown_models,
 )
-from linker_genie.table_axes import Axis, aligned_column, model_axis, model_axis_data
+from linker_genie.table_axes import (
+    Axis,
+    ProjectionTable,
+    aligned_column,
+    model_axis,
+    model_axis_data,
+)
 from linker_genie.table_cells import (
     aligned_property,
     cell_at,
@@ -143,7 +149,18 @@ def _row_cells(
         return None
     if not aligned_property(cells, label, value):
         return None
-    if not aligned_column(axis, value, column, offset):
+    # A reviewer can establish full width for a specific printed row. Never
+    # infer it from another row, an external axis, or a partial column span.
+    shared = (
+        isinstance(cells, ProjectionTable)
+        and row in cells.reviewed_shared_rows
+        and external is None
+        and value["col_start"] == offset == 1
+        and value["col_end"] == offset + len(axis[0])
+        and value["row_start"] == row
+        and value["row_end"] == row + 1
+    )
+    if not shared and not aligned_column(axis, value, column, offset):
         return None
     return label["text"], value["text"]
 
