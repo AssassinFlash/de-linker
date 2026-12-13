@@ -9,7 +9,7 @@ from typing import Any
 from linker_genie.source_models import (
     family_labels,
     family_mentions,
-    model_pattern,
+    mentions_other_model,
     model_shapes,
     unknown_models,
 )
@@ -44,7 +44,7 @@ def valid_family_scope(
         or not isinstance(value.get("family"), str)
         or value["family"] not in families
         or not isinstance(value.get("quote"), str)
-        or value["family"] not in family_mentions(value["quote"], families)
+        or value["family"] not in family_mentions(value["quote"], {value["family"]})
         or not isinstance(value.get("model"), str)
         or value["model"] != products[pid].get("model")
         or not value["model"].casefold().startswith(value["family"] + "-")
@@ -59,7 +59,7 @@ def valid_family_scope(
     ):
         return False
     own = value["model"].casefold()
-    if any(label != own and model_pattern(label).search(text) for label in labels):
+    if mentions_other_model(text, own, labels):
         return False
     if unknown_models(
         value["quote"] + "\n" + text,
