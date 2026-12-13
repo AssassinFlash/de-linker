@@ -103,6 +103,9 @@ def _row_cells(
         or (row == 0 and (external is None or not external["first_row_is_data"]))
         or label is None
         or value is None
+        # A jointly spanning label and value do not provide a new reading on
+        # each covered row. At least one of the two must actually start here.
+        or (label["row_start"] != row and value["row_start"] != row)
         or label["col_end"] != offset
         or value["col_start"] < offset
         or _incomplete_pair(label, value, allow_notes=external is not None)

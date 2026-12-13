@@ -354,3 +354,24 @@ def test_open_index_revokes_the_projection_if_a_source_changes(
                 cid = declaration.id if change == "declaration" else table.id
                 db.execute("UPDATE chunks SET text = 'changed' WHERE id=?", (cid,))
         assert unit.id not in results()
+
+
+def test_merged_ranges_do_not_manufacture_new_evidence_rows() -> None:
+    from test_chunking import Words
+
+    from index.table_units import project_tables
+
+    spans = [cell(1, 0, "Current (A)"), cell(1, 1, "12"), cell(1, 2, "19")]
+    for item in spans:
+        item["row_end"] = 16
+    independent = [cell(16, 0, "Mass (kg)"), cell(16, 1, "80"), cell(16, 2, "90")]
+    source = original(
+        f"| Model | {LEFT} | {RIGHT} |\n| Current (A) | 12 | 19 |\n| Mass (kg) | 80 | 90 |",
+        [*header(), *spans, *independent],
+    )
+    snapshot = Snapshot.read(catalogue(RIGHT))
+    compiled, proofs = project_tables([source], snapshot, {}, {}, Words(), 120)
+    assert [row for unit in compiled for row in unit.source_rows] == [1, 16]
+    assert len(proofs) == 1
+    assert not render_projection(source.source_cells, 2, [9])
+    assert not permits(source, 2, 9, f"| Model | {RIGHT} |\n| Current (A) | 19 |")

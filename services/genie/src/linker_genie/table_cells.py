@@ -236,10 +236,12 @@ class CellGrid(tuple[SourceCell, ...]):
 
     def __init__(self, cells: Sequence[SourceCell]) -> None:
         self.rows: dict[int, list[SourceCell]] = {}
+        self.starts: set[int] = set()
         self.merged: list[SourceCell] = []
         self.properties = [cell for cell in self if cell["col_start"] == 0]
         for cell in self:
             start = cell["row_start"]
+            self.starts.add(start)
             if cell["row_end"] == start + 1:
                 self.rows.setdefault(start, []).append(cell)
             else:

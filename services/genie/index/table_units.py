@@ -172,14 +172,7 @@ def _single_model_units(
                     continue
         header = f"{model} | p. {first.page}"
         known = [*current, *statuses, model]
-        native_rows = sorted(
-            {
-                row
-                for cell in cells
-                for row in range(cell["row_start"], cell["row_end"])
-                if row > 0
-            }
-        )
+        native_rows = sorted(row for row in cells.starts if row > 0)
         digest = cells_digest(cells)
         approved = reviewed_pairs(sha, table, digest)
         safe = [
@@ -312,12 +305,9 @@ def project_tables(
         # weaken their all-column current-association rule or reuse their IDs.
         known = [*current, *statuses, *axis]
         native_rows = sorted(
-            {
-                row
-                for cell in cells
-                for row in range(cell["row_start"], cell["row_end"])
-                if row > 0 or (external and external[0]["first_row_is_data"])
-            }
+            row
+            for row in cells.starts
+            if row > 0 or (external and external[0]["first_row_is_data"])
         )
         for column, label in enumerate(axis, 1):
             # A physically proven column label may name its product under the
