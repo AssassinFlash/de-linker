@@ -1,3 +1,4 @@
+import { inquiryAttempt } from "./inquiryAttempts.ts";
 import type { CountryCode, Lang } from "./data/systems";
 
 type LandingConfig = {
@@ -186,12 +187,14 @@ export async function submitInquiry(
 		gdpr: gdpr ? "1" : "0",
 		landing_path: location.pathname,
 	};
-	for (const [key, value] of Object.entries(values)) body.set(key, value);
+	const attempt = await inquiryAttempt(values, attachment);
+	for (const [key, value] of Object.entries({ ...values, ...attempt.fields }))
+		body.set(key, value);
 	if (attachment) body.set("attachment", attachment);
 	const fallback =
 		config.lang === "de"
-			? "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
-			: "Your inquiry could not be sent. Please try again.";
+			? "Wir konnten den Eingang nicht bestätigen. Senden Sie das Formular mit denselben Angaben erneut."
+			: "We couldn’t confirm receipt. Submit the same details again to check.";
 	let result;
 	try {
 		const response = await fetch(config.inquiryUrl, {
@@ -214,10 +217,12 @@ export async function submitInquiry(
 			response.status !== 200 ||
 			result?.ok !== true ||
 			typeof result.reference !== "string" ||
-			!result.reference
+			!/^DLK-LP-\d{8}-[A-Z0-9]{4}$/.test(result.reference)
 		) {
 			throw new Error(
-				typeof result?.message === "string" ? result.message : fallback,
+				response.status < 500 && typeof result?.message === "string"
+					? result.message
+					: fallback,
 			);
 		}
 	} catch (error) {
@@ -229,6 +234,14 @@ export async function submitInquiry(
 				: error.message,
 		);
 	}
-	window.linkerTrack?.("generate_lead", { lead_surface: "lp_" + config.lang });
+	if (attempt.confirm()) {
+		try {
+			window.linkerTrack?.("generate_lead", {
+				lead_surface: "lp_" + config.lang,
+			});
+		} catch {
+			// A failed analytics callback cannot invalidate a confirmed receipt.
+		}
+	}
 	return result.reference;
 }

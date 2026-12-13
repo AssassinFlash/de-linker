@@ -43,6 +43,8 @@ final class Schema {
 			"CREATE TABLE {$wpdb->prefix}linker_lp_inquiries (
 				id bigint unsigned NOT NULL AUTO_INCREMENT,
 				reference_code varchar(32) NOT NULL,
+				request_key char(64) DEFAULT NULL,
+				request_binding char(64) DEFAULT NULL,
 				created_at_gmt datetime NOT NULL,
 				surface varchar(8) NOT NULL,
 				source_slot varchar(32) NOT NULL,
@@ -66,12 +68,17 @@ final class Schema {
 				analytics_consented tinyint(1) NOT NULL DEFAULT 0,
 				ads_consented tinyint(1) NOT NULL DEFAULT 0,
 				PRIMARY KEY  (id),
-				UNIQUE KEY reference_code (reference_code)
+				UNIQUE KEY reference_code (reference_code),
+				UNIQUE KEY request_key (request_key)
 			) ENGINE=InnoDB $collation;"
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Both native tables must support rollback before the intake can go live.
 		$tables = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND ENGINE = 'InnoDB' AND TABLE_NAME IN (%s, %s)", $wpdb->prefix . 'linker_lp_daily_stats', $wpdb->prefix . 'linker_lp_inquiries' ) );
-		if ( '2' !== (string) $tables ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- An upgrade must protect the full key, not a prefix or a compound index.
+		$key = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND INDEX_NAME = 'request_key' GROUP BY INDEX_NAME HAVING COUNT(*) = 1 AND MAX(NON_UNIQUE) = 0 AND MAX(COLUMN_NAME) = 'request_key' AND MAX(SUB_PART) IS NULL", $wpdb->prefix . 'linker_lp_inquiries' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Both full-length digests must be available and optional for historical inquiries.
+		$columns = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME IN ('request_key', 'request_binding') AND IS_NULLABLE = 'YES' AND CHARACTER_MAXIMUM_LENGTH = 64", $wpdb->prefix . 'linker_lp_inquiries' ) );
+		if ( '2' !== (string) $tables || '1' !== (string) $key || '2' !== (string) $columns ) {
 			throw new RuntimeException( 'Landing inquiry tables unavailable.' );
 		}
 	}

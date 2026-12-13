@@ -21,7 +21,7 @@ import re
 import sqlite3
 import time
 from collections.abc import Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from contextlib import AbstractContextManager
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -41,7 +41,6 @@ from linker_genie.compatibility_physical import (
 from linker_genie.embedding import (
     QUERY_TIMEOUT,
     Embedder,
-    GeminiEmbedder,
     query_encoder,
 )
 from linker_genie.hs3_evidence import DATA_MODELS, MANUAL_MODEL, SOURCES, hs3_anchors
@@ -53,6 +52,7 @@ from linker_genie.publication_scope import (
     table_header,
     valid_model_scope,
 )
+from linker_genie.query_vectors import QueryVectors
 from linker_genie.table_projection import (
     native_chunk_id_matches,
     unqualified_table_columns,
@@ -68,8 +68,6 @@ from linker_genie.warranty_scope import (
 DEFAULT_INDEX = Path("/opt/linker-genie/index/current/index.sqlite")
 # The index layout this module reads; index/store.py writes the same number.
 SCHEMA_VERSION = 3
-_ENCODERS = ThreadPoolExecutor(max_workers=4, thread_name_prefix="genie-query")
-CIRCUIT_SECONDS = 60
 CANDIDATES = 30
 # Reciprocal rank fusion constant. 60 is the value of the method's paper (Cormack,
 # Clarke and Büttcher, SIGIR 2009); LanceDB's RRF docs: "k = 60 was near-optimal, but
@@ -257,7 +255,8 @@ class DocumentIndex:
 
     def __init__(self, path: Path, encoder: Embedder | None | _Auto = AUTO) -> None:
         self.path = path
-        self._retry_at = 0.0
+        self._vectors = QueryVectors()
+        self.last_ranking = "keywords"
         self._proof_products: dict[int, dict[str, Any]] = {}
         self._model_proofs: dict[str, bool] = {}
         self._table_headers: dict[str, str | None] = {}
@@ -400,8 +399,7 @@ class DocumentIndex:
 
     def close(self) -> None:
         self._db.close()
-        if isinstance(self.encoder, GeminiEmbedder):
-            self.encoder.close()
+        self._vectors.retire(self.encoder)
 
     def _require_serving(self) -> None:
         # Imported rules can tighten what older compiler proofs established.
@@ -563,34 +561,16 @@ class DocumentIndex:
     def ranking(self) -> str:
         return (
             "rrf"
-            if self.encoder is not None and time.monotonic() >= self._retry_at
+            if self.encoder is not None and self._vectors.available()
             else "keywords"
         )
 
-    def _query_vector(self, query: str, *, fresh: bool) -> bytes | None:
-        encoder = self.encoder
-        if encoder is None or time.monotonic() < self._retry_at:
-            return None
-        # The SDK's socket timeout applies per operation. Bound total wall time,
-        # including local budget admission, DNS, handshakes and the hot spare.
-        future = (
-            _ENCODERS.submit(encoder.embed_query, query, fresh=True)
-            if fresh and isinstance(encoder, GeminiEmbedder)
-            else _ENCODERS.submit(encoder.embed_query, query)
-        )
-        try:
-            return future.result(timeout=QUERY_TIMEOUT)
-        except Exception as error:
-            future.cancel()
-            self._retry_at = time.monotonic() + CIRCUIT_SECONDS
-            log.warning(
-                "genie.retrieval.embed_fallback_fts5 cause=%s cooldown=%ds",
-                type(error).__name__,
-                CIRCUIT_SECONDS,
-            )
-            return None
-
-    def rag_health(self, publication: Snapshot | None = None) -> dict[str, Any]:
+    def rag_health(
+        self,
+        publication: Snapshot | None = None,
+        *,
+        waiting: AbstractContextManager[None] | None = None,
+    ) -> dict[str, Any]:
         """Exercise an authorized SAJ source page. Bare index probes stay diagnostic."""
         start = time.monotonic()
         count = int(self._db.execute("SELECT COUNT(*) FROM chunks_fts").fetchone()[0])
@@ -612,6 +592,7 @@ class DocumentIndex:
             k=3,
             neighbours=False,
             fresh=True,
+            waiting=waiting,
             publication=publication,
         )
         if ids is not None:
@@ -630,13 +611,13 @@ class DocumentIndex:
         elapsed = round((time.monotonic() - start) * 1000, 2)
         valid = publication is not None and count >= 20_000 and hits and elapsed < 2000
         return {
-            "status": ("ok" if self.ranking == "rrf" else "degraded")
+            "status": ("ok" if self.last_ranking == "rrf" else "degraded")
             if valid
             else "error",
             "fts5_chunks": count,
             "hits": len(hits),
             "elapsed_ms": elapsed,
-            "ranking": self.ranking,
+            "ranking": self.last_ranking,
             "vec_circuit_state": "closed" if self.ranking == "rrf" else "open_fallback",
         }
 
@@ -652,6 +633,7 @@ class DocumentIndex:
         publication: Snapshot | None = None,
         *,
         fresh: bool = False,
+        waiting: AbstractContextManager[None] | None = None,
     ) -> list[DocumentHit]:
         """The k best chunks for `query`; `lang` (en|de) picks the title language.
 
@@ -672,9 +654,13 @@ class DocumentIndex:
             else None
         )
         if permits == {} or product_ids == []:
+            self.last_ranking = "keywords"
             return []
-        if query_vector is None:
-            query_vector = self._query_vector(query, fresh=fresh)
+        if query_vector is None and self.encoder is not None:
+            query_vector = self._vectors.encode(
+                self.encoder, query, fresh=fresh, timeout=QUERY_TIMEOUT, waiting=waiting
+            )
+        self.last_ranking = "rrf" if query_vector is not None else "keywords"
         if query_vector is None and self.encoder is None:
             log.warning(
                 "document search by BM25: no query encoder for %s on this host "

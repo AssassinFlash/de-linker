@@ -42,6 +42,7 @@
 
   ## 4. 技术架构与模型
 
+  - AI 与人工提交的**架构合并检查**按[同一标准](docs/agents/architecture.md)执行 `just architecture` 和 `just ci-preflight`。阻止新增反向依赖、循环、重复写入和历史超限扩大。对失去静态入口的实现先核实正式调用方及替代流程。
   - **前端与样式**：
     - 双运行时隔离：经典插件使用 WordPress React + `@wordpress/scripts`；`apps/planner` 为独立 React/Vite 应用（见 [docs/adr/0002-isolated-planner-runtime.md](docs/adr/0002-isolated-planner-runtime.md)）。
     - 页面排版在 LiveCanvas 动态模板，样式统一走 WindPress / Tailwind 单份 tokens（`apps/planner` 共用同一样式管线），PHP 只装配语义数据片段。已有付费许可为 LiveCanvas 与 SEOPress PRO，不新增付费插件或服务。

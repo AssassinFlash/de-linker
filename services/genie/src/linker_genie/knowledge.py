@@ -21,8 +21,9 @@ import logging
 import re
 import sqlite3
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from typing import Any
 
 from linker_genie import timing
@@ -83,7 +84,7 @@ def _probe_read[T](read: Callable[[], T]) -> T:
 
 
 class KnowledgeSearch:
-    """Searches the published index; one search at a time on its one connection."""
+    """Serialize SQLite access, without retaining the reader during network waits."""
 
     def __init__(
         self,
@@ -98,6 +99,16 @@ class KnowledgeSearch:
         with self._lock:
             return self._index().loaded()
 
+    @contextmanager
+    def _waiting(self, index: DocumentIndex) -> Iterator[None]:
+        self._lock.release()
+        try:
+            yield
+        finally:
+            self._lock.acquire()
+        if self._index() is not index:
+            raise KnowledgeUnavailable("published index changed during encoding")
+
     def rag_health(self) -> dict[str, Any]:
         """Check both sides of the same read permission used for a real turn."""
         authority = self._publication or current()
@@ -105,7 +116,10 @@ class KnowledgeSearch:
         if not self._lock.acquire(timeout=2.0):
             raise KnowledgeUnavailable("index busy during health check")
         try:
-            result = self._index().rag_health(publication=permission)
+            index = self._index()
+            result = index.rag_health(
+                publication=permission, waiting=self._waiting(index)
+            )
         finally:
             self._lock.release()
         _probe_read(lambda: authority.validate(permission))
@@ -139,6 +153,8 @@ class KnowledgeSearch:
             with timing.phase(clock, "knowledge.lookup"), self._lock:
                 index = self._index()
                 options: dict[str, Any] = {"doc_types": doc_types} if doc_types else {}
+                if isinstance(index, DocumentIndex):
+                    options["waiting"] = self._waiting(index)
                 with timing.phase(clock, "knowledge.rank"):
                     hits = index.search(
                         query,
@@ -147,7 +163,7 @@ class KnowledgeSearch:
                         publication=snapshot,
                         **options,
                     )
-                ranking = index.ranking
+                ranking = getattr(index, "last_ranking", index.ranking)
             with timing.phase(clock, "knowledge.validate"):
                 authority.validate(snapshot)
         except PublicationChanged:

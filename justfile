@@ -34,7 +34,7 @@ default:
     @just --list --list-submodules
 
 # Lint and static analysis of every chain, and the build/ manifest.
-check: php-check js-check e2e-check py-check pull::check cutover::check german-copy internal-home-urls i18n-coverage i18n-validity commerce-terms warehouse-claims build::check
+check: architecture php-check js-check e2e-check py-check pull::check cutover::check german-copy internal-home-urls i18n-coverage i18n-validity commerce-terms warehouse-claims build::check
 
 # CI's strict commerce scope reuses a proven unchanged base. This recipe keeps
 # the entire commerce source/unit surface, rather than selecting assertions.
@@ -86,6 +86,21 @@ ci-content: warehouse-claims
     just --justfile "{{ justfile() }}" i18n-coverage
     just --justfile "{{ justfile() }}" i18n-validity
     just --justfile "{{ justfile() }}" commerce-terms
+
+# Independent of package selection and prior CI successes. One locked parser,
+# separate from the browser packages under test.
+[group('check')]
+[positional-arguments]
+architecture *args: architecture-deps
+    python3 -B tools/checks/architecture/check.py "$@"
+
+[group('check')]
+architecture-test: architecture-deps
+    python3 -B -m unittest discover -s tools/checks/architecture -v
+
+[private]
+architecture-deps:
+    npm ci --loglevel error --no-progress --prefix tools/checks/architecture --ignore-scripts --include=dev --no-audit --no-fund >&2
 
 # Reproduce the affected CI lanes locally before a push. Runtime changes also
 # run the complete native set against the reusable `ci_preflight` instance.

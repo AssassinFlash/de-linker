@@ -423,10 +423,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             }
         )
         available["build"] = Lane("build", ("just", "ci-build"), 900)
-        missing = set(args.only) - available.keys()
+        missing = set(args.only) - available.keys() - {"architecture"}
         if missing:
             parser.error("unknown lane: " + ", ".join(sorted(missing)))
-        lanes = [available[name] for name in dict.fromkeys(args.only)]
+        lanes = [
+            available[name]
+            for name in dict.fromkeys(args.only)
+            if name != "architecture"
+        ]
         selected = []  # Explicit lanes do not implicitly start build/native.
         modules = []
     mode = (
@@ -441,7 +445,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"  {change.status} {change.path}")
     if len(changes) > 20:
         print(f"  ... {len(changes) - 20} more")
+    architecture = ("just", "architecture", "--base", args.base)
     if args.print_plan:
+        print(f"architecture: {' '.join(architecture)}")
         for lane in sorted(
             lanes, key=lambda item: item.command == ("just", "ci-planner")
         ):
@@ -467,18 +473,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"native: just ci-native all {args.instance} (owned stopped instance; always stopped afterwards)"
             )
         return 0
-    if not lanes and not selected:
-        print("Documentation-only scope: no runtime checks required.", flush=True)
-        return 0
-    names = {lane.name for lane in lanes}
-    toolchain_error = configure_toolchains(
-        [
-            *(selected or args.only),
-            *(["php"] if flags["planner_build_changed"] and "planner" in names else []),
-        ]
-    )
+    # The architecture parser needs both PHP and Node even when no package runs.
+    toolchain_error = configure_toolchains(["php", *(selected or args.only)])
     if toolchain_error:
         parser.error(toolchain_error)
+    if not run_one("architecture", architecture, 300):
+        return 1
+    if not lanes and not selected:
+        print("Architecture passed. No runtime packages selected.", flush=True)
+        return 0
+    names = {lane.name for lane in lanes}
     # Never inherit readiness from another process or an earlier main() call.
     os.environ.pop("LINKER_CI_PHP_READY", None)
     # Engine's Python contracts load Planner; PHP unit tests also read built JS.
