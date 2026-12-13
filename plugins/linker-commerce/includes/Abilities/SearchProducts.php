@@ -314,8 +314,11 @@ final class SearchProducts {
 	 * @return array{qualified: list<array<string, mixed>>, excluded: array{by_reason: array<string, int>}, unknown_fields: string[], extreme?: array<string, mixed>}
 	 */
 	private function search( ?array $ids, array $input, string $lang, int $limit ): array {
+		$pairings     = ! empty( $input['with_pairings'] );
+		$future       = in_array( 'battery', (array) ( $input['future'] ?? array() ), true );
 		$scope        = $ids;
-		$manifest     = $this->publication->manifest();
+		$only         = null === $scope && ! $pairings && ! $future && isset( $input['product_id'] ) ? (int) $input['product_id'] : null;
+		$manifest     = $this->publication->manifest( $only );
 		$ids          = $this->candidates( $scope, $manifest, $lang );
 		$account      = ProductCommerce::viewer();
 		$dependencies = $this->publication->dependencies( $ids, $manifest );
@@ -328,8 +331,6 @@ final class SearchProducts {
 				: 0;
 		}
 
-		$pairings = ! empty( $input['with_pairings'] );
-		$future   = in_array( 'battery', (array) ( $input['future'] ?? array() ), true );
 		$filters  = new Filters( $input );
 		$ranking  = new Ranking( $filters );
 		$catalog  = array();
@@ -384,7 +385,7 @@ final class SearchProducts {
 			$result['extreme'] = $extreme;
 		}
 		// The existing dependency list alone cannot detect a newly eligible winner.
-		$fresh  = $this->publication->manifest();
+		$fresh  = $this->publication->manifest( $only );
 		$valid  = Publication::validate_manifest( $dependencies, $fresh )['valid'];
 		$valid  = $valid && $ids === $this->candidates( $scope, $fresh, $lang );
 		$priced = 'cheapest' === ( $extreme['kind'] ?? null ) && ! empty( $extreme['applied'] );
