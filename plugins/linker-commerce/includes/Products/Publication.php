@@ -620,16 +620,7 @@ final class Publication {
 		if ( ! in_array( $id, array_column( $manifest['products'], 'product_id' ), true ) ) {
 			return array();
 		}
-		$answers = array();
-		foreach ( $entries as $entry ) {
-			foreach ( $manifest['documents'] as $document ) {
-				if ( in_array( $id, $document['product_ids'], true ) && in_array( strtok( $entry['citation']['url'], '#' ), $document['aliases'], true ) && EvidenceBindings::matches_faq( $id, $entry, $document ) ) {
-					$answers[] = $entry;
-					break;
-				}
-			}
-		}
-		return $answers;
+		return Publication\LibraryAnswers::verified( $id, $entries, $manifest['documents'] );
 	}
 
 	/**

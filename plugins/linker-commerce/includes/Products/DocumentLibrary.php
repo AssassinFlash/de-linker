@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Products;
 
 use Linker\Commerce\Abilities\ProductText;
+use Linker\Commerce\Products\Publication\LibraryAnswers;
 use Linker\Commerce\Storefront\CanonicalProductFamilies;
 
 /**
@@ -271,13 +272,18 @@ final class DocumentLibrary {
 	private function answers_in( string $lang, array $manifest, array $products ): array {
 		$german  = 'de' === ProductText::lang( $lang );
 		$answers = array();
+		$current = new LibraryAnswers( $manifest, $products );
 		foreach ( $products as $id => $source_only ) {
+			$items = $this->faq_items( $id, $german, $current, $source_only );
+			if ( ! $items ) {
+				continue;
+			}
 			$product = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
 			$url     = (string) get_permalink( $id );
 			$source  = Publication::canonical_id( $id );
 			$brand   = self::brand( $source );
-			foreach ( $this->faq_items( $source, $german, $manifest, $source_only ) as $item ) {
-				$answers[] = array(
+			foreach ( $items as $item ) {
+				$answers[ $id ][] = array(
 					'question'   => $item['question'],
 					'answer'     => $item['answer'],
 					'product'    => $product,
@@ -289,22 +295,22 @@ final class DocumentLibrary {
 			}
 		}
 
-		return $answers;
+		return $current->release( $answers );
 	}
 
 	/**
 	 * Current cited FAQ items in the page's language. Unbound editorial records
 	 * remain stored but cannot supply a current technical answer.
 	 *
-	 * @param int                 $id     Product ID.
-	 * @param bool                $german German page.
-	 * @param array<string,mixed> $manifest Current authority for this assembly.
-	 * @param bool                $source_only Require a complete German FAQ on the English product.
+	 * @param int            $id Localized product ID.
+	 * @param bool           $german German page.
+	 * @param LibraryAnswers $current Current authority for this assembly.
+	 * @param bool           $source_only Require a complete German FAQ on the English product.
 	 * @return list<array{question: string, answer: string, source: string, source_url: string}>
 	 */
-	private function faq_items( int $id, bool $german, array $manifest, bool $source_only ): array {
+	private function faq_items( int $id, bool $german, LibraryAnswers $current, bool $source_only ): array {
 		$items = array();
-		foreach ( Publication::faqs_for( $id, $manifest ) as $faq ) {
+		foreach ( $current->for_display( $id ) as $faq ) {
 			if ( $source_only && ( '' === trim( $faq['question_de'] ) || '' === trim( $faq['answer_de'] ) ) ) {
 				continue;
 			}

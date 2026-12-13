@@ -56,6 +56,20 @@ final class LocalizedLibraryTest extends TestCase {
 	private int $queries = 0;
 
 	/**
+	 * Fresh reads and a possible withdrawal after the initial query.
+	 *
+	 * @var int
+	 */
+	private int $refreshes = 0;
+
+	/**
+	 * Change the fixture when the second product's link is rendered.
+	 *
+	 * @var \Closure|null
+	 */
+	private ?\Closure $during_render = null;
+
+	/**
 	 * All active product IDs, in native title order.
 	 *
 	 * @var array<int,string>
@@ -81,7 +95,12 @@ final class LocalizedLibraryTest extends TestCase {
 		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true );
 		WP_Mock::userFunction( 'get_option' )->andReturn( array() );
 		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
-		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturnUsing(
+			function (): bool {
+				++$this->refreshes;
+				return true;
+			}
+		);
 		WP_Mock::userFunction( 'has_filter' )->andReturn( true );
 		$ids = range( 11, 213 );
 		$this->english_products(
@@ -95,7 +114,14 @@ final class LocalizedLibraryTest extends TestCase {
 		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
 		WP_Mock::userFunction( 'get_post_status' )->andReturnUsing( fn( int $id ): string => isset( $this->editions[ $id ] ) ? 'publish' : 'draft' );
 		WP_Mock::userFunction( 'get_the_title' )->andReturnUsing( static fn( int $id ): string => "Model $id" );
-		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ): string => "https://linker.test/product/$id/" );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing(
+			function ( int $id ): string {
+				if ( 12 === $id && null !== $this->during_render ) {
+					( $this->during_render )();
+				}
+				return "https://linker.test/product/$id/";
+			}
+		);
 		WP_Mock::userFunction( 'wp_specialchars_decode' )->andReturnArg( 0 );
 		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array( (object) array( 'name' => 'Fixture' ) ) );
 		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing(
@@ -197,6 +223,34 @@ final class LocalizedLibraryTest extends TestCase {
 		self::assertSame( array(), $library->answers( 'de' ) );
 	}
 
+	/** A translation or its canonical source can disappear while another product renders. */
+	public function test_in_flight_withdrawal_blocks_only_the_affected_answer(): void {
+		$this->twins = array( 11 => 111 );
+		$library     = new DocumentLibrary( publication: fn(): array => $this->manifest() );
+		foreach ( array( 11, 111 ) as $id ) {
+			$this->editions      = array(
+				11  => 'en',
+				111 => 'de',
+				12  => 'en',
+			);
+			$this->during_render = function () use ( $id ): void {
+				unset( $this->editions[ $id ] );
+			};
+			self::assertSame( array( 'Model 12' ), array_column( $library->answers( 'de' ), 'product' ) );
+		}
+	}
+
+	/** A fresh invocation reads the updated text and its new bindings. */
+	public function test_replaced_answer_during_rendering_cannot_escape_on_old_evidence(): void {
+		$this->editions[12]  = 'en';
+		$this->during_render = function (): void {
+			$this->faqs[0]['answer_de'] = 'Aktualisierte Antwort.';
+		};
+		$library             = new DocumentLibrary( publication: fn(): array => $this->manifest() );
+		self::assertSame( array(), $library->answers( 'de' ) );
+		self::assertCount( 2, $library->answers( 'de' ) );
+	}
+
 	/** Filtering happens before page slicing. Equal questions still belong to distinct products. */
 	public function test_shared_question_and_filtered_pages_use_one_native_query(): void {
 		$this->twins    = array(
@@ -229,6 +283,7 @@ final class LocalizedLibraryTest extends TestCase {
 		$products       = array_column( $rows, 'product' );
 		self::assertSame( 1, $reads );
 		self::assertSame( 1, $this->queries );
+		self::assertLessThanOrEqual( 2, $this->refreshes );
 		self::assertCount( 198, $products );
 		self::assertSame( array( 'Model 111', 'Model 113', 'Model 15' ), array_slice( $products, 0, LibraryIndexEndpoint::FAQ_SSR_PAGE_SIZE ) );
 		self::assertSame( 'Model 16', $products[ LibraryIndexEndpoint::FAQ_SSR_PAGE_SIZE ] );
