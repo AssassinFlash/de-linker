@@ -1,6 +1,6 @@
-"""One automatic Mac knowledge preparation job, claimed from Woo's durable queue.
+"""One automatic knowledge preparation job, claimed from Woo's durable queue.
 
-Runs under launchd (install_publication_worker.py). Heavy parsing stays on the Mac.
+Runs locally beside Genie under systemd, or from the legacy Mac scheduler.
 The worker never grants publication: late jobs are rejected by Woo and every
 runtime read independently checks current permission. Credentials are env-only.
 """
@@ -23,14 +23,13 @@ import tempfile
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
 
-# launchd invokes an absolute script path with the locked environment's Python.
-# Script entry does not add the project root to sys.path; this is local bootstrap,
-# not a user PYTHONPATH requirement or a global interpreter setting.
+# Absolute script entry under either scheduler needs the project root.
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -143,11 +142,7 @@ except Exception:
 
 
 def read_loaded(url: str, token: str, host: str | None = None) -> dict[str, Any]:
-    """Ask the serving process on its loopback, using one managed SSH call.
-
-    The token travels in stdin, never SSH arguments, a temporary script or logs.
-    No persistent forwarding process is needed for the automatic Mac worker.
-    """
+    """Use service loopback directly, or SSH with the token only on stdin."""
     parsed = urlsplit(url)
     if (
         parsed.scheme != "http"
@@ -809,38 +804,31 @@ def main(
     native: NativeCorpus | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--rest-config", type=Path, default=inventory.DEFAULT_REST_CONFIG
-    )
+    parser.add_argument("--rest-config", type=Path)
     parser.add_argument("--worker-id", required=True)
-    parser.add_argument(
-        "--lease-seconds",
-        required=True,
-        type=int,
-        help="Lease selected from this build machine's measured worst-case build budget",
-    )
-    parser.add_argument(
-        "--host", help="SSH alias of the Genie host; omit for local rehearsal"
-    )
+    parser.add_argument("--lease-seconds", required=True, type=int)
+    parser.add_argument("--host", help="SSH alias for remote publication")
     parser.add_argument("--root", default="/opt/linker-genie/index")
     parser.add_argument(
-        "--loaded-url",
-        required=True,
-        help="Private service loopback /knowledge/loaded; --host checks it over the same SSH alias",
+        "--loaded-url", required=True, help="Private loopback /knowledge/loaded"
     )
     args = parser.parse_args(argv)
     if args.lease_seconds <= 0:
         parser.error("--lease-seconds must be positive")
-    if sys.platform != "darwin":
-        parser.error("knowledge preparation runs on the Mac build machine")
+    if sys.platform not in {"darwin", "linux"}:
+        parser.error("knowledge preparation requires Linux or macOS")
     jobs = os.environ["LINKER_PUBLICATION_JOBS_URL"]
+    site, workers = "", parse.WORKERS
+    if sys.platform == "linux":
+        site, workers = os.environ.get("GENIE_WP_URL", "").rstrip("/"), 1
+        if not site or jobs.rstrip("/") != f"{site}/wp-json/linker/v1/publication/jobs":
+            parser.error("configured Woo authority differs from the publication queue")
     user, password = (
         os.environ["LINKER_PUBLICATION_USER"],
         os.environ["LINKER_PUBLICATION_PASSWORD"],
     )
     token = os.environ["GENIE_SERVICE_TOKEN"]
     INDEX_DIR.mkdir(parents=True, exist_ok=True)
-    # launchd already serializes a job; this also prevents a manual run racing it.
     with (INDEX_DIR / "publication-worker.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -877,7 +865,15 @@ def main(
                     worker.publication_confirmed()
                     stage("complete")
                     return str(report["index_version"])
-                source = inventory.RestClient(args.rest_config)
+                # The leased manifest supplies all metadata. The server only
+                # needs the independent site origin, never an inventory key.
+                source = (
+                    SimpleNamespace(base=site)
+                    if site and args.rest_config is None
+                    else inventory.RestClient(
+                        args.rest_config or inventory.DEFAULT_REST_CONFIG
+                    )
+                )
                 # Prevent an operator accidentally building one site and acking another.
                 if urlsplit(source.base).netloc != urlsplit(jobs).netloc:
                     raise RuntimeError(
@@ -907,9 +903,9 @@ def main(
                             with tempfile.TemporaryDirectory(dir=INDEX_DIR) as work:
                                 subset = Path(work) / "parse.json"
                                 subset.write_text(json.dumps({"documents": todo}))
-                                parse.run(subset, PDF_DIR, PARSED_DIR, parse.WORKERS)
+                                parse.run(subset, PDF_DIR, PARSED_DIR, workers)
                     else:
-                        parse.run(INVENTORY_PATH, PDF_DIR, PARSED_DIR, parse.WORKERS)
+                        parse.run(INVENTORY_PATH, PDF_DIR, PARSED_DIR, workers)
                 else:
                     stage("native_corpus")
                     native.authorize(source.base, manifest, worker.activation())

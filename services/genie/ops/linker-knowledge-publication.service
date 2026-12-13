@@ -1,0 +1,32 @@
+[Unit]
+Description=Prepare and publish Genie's Woo knowledge on the serving host
+After=network-online.target linker-genie.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/linker-knowledge/source
+EnvironmentFile=/opt/linker-knowledge/worker.env
+Environment=LINKER_DATA=/opt/linker-knowledge/data
+Environment=HOME=/opt/linker-knowledge/data
+Environment=HF_HOME=/opt/linker-knowledge/hf HF_HUB_OFFLINE=1
+Environment=PYTHONPATH=/opt/linker-knowledge/source/src PYTHONDONTWRITEBYTECODE=1
+Environment=TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+ExecStart=/opt/linker-knowledge/venv/bin/python -B ops/publication_worker.py \
+  --worker-id knowledge-linux --lease-seconds 7200 \
+  --root /opt/linker-genie/index --loaded-url http://127.0.0.1:8902/knowledge/loaded
+TimeoutStartSec=2h
+Nice=17
+CPUWeight=10
+CPUQuota=70%
+IOWeight=10
+MemoryHigh=1550M
+MemoryMax=1800M
+MemorySwapMax=1400M
+OOMScoreAdjust=300
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/linker-knowledge/data /opt/linker-genie/index
