@@ -1,0 +1,359 @@
+"""Project only the requested display fields from a signed saved project into chat."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from linker_genie import planning
+from linker_genie.schema import Locale, PageContext
+
+type Json = dict[str, Any]
+
+_BATTERY = re.compile(
+    r"\b(?:batter(?:y|ies)|\w*batterie\w*|\w*speicher\w*|storage)\b", re.I
+)
+_LIST = re.compile(
+    r"\b(?:boms?|bills?[ -]of[ -]materials?|material[ -]?lists?|parts?[ -]lists?|"
+    r"st(?:ü|ue)cklisten?|materiallisten?)\b",
+    re.I,
+)
+_SYSTEM = re.compile(
+    r"\bsystem(?:s|e)?\s*#?\s*([1-9][0-9]*(?:\s*(?:,|and|und|&)\s*[1-9][0-9]*)*)"
+    r"(?!\w|[.-][0-9])",
+    re.I,
+)
+
+
+def _battery_lines(
+    rows: list[Json], items: list[Json], expected: int, german: bool
+) -> dict[str, str | None]:
+    """An anonymous system number must identify exactly one pending battery row.
+
+    Keep the recorded document's language separate from the reader's language.
+    Only a numeric energy requirement from that same system can cross to chat.
+    """
+    product = "Produkt" if german else "Product"
+    suffix = "Batterie" if german else "Battery"
+    scope = "Lieferumfang" if german else "Supply scope"
+    quantity = "Menge" if german else "Quantity"
+    requirement = (
+        "Erforderliche nutzbare Speicherkapazität"
+        if german
+        else "Required usable storage"
+    )
+    pending = (
+        "Bestätigen Sie die Batteriekompatibilität und Stückzahl."
+        if german
+        else "Confirm battery compatibility and quantity."
+    )
+    fields: dict[str, list[Any]] = {}
+    for row in rows:
+        key = row.get("label")
+        if isinstance(key, str):
+            fields.setdefault(key, []).append(row.get("value"))
+    result: dict[str, str | None] = {}
+    for item in items:
+        if item.get(scope) != pending:
+            continue
+        name = item.get(product)
+        match = (
+            re.fullmatch(rf"System ([1-9][0-9]*) · {suffix}", name)
+            if isinstance(name, str)
+            else None
+        )
+        if (
+            item.get(quantity)
+            != ("Menge zu bestätigen" if german else "Quantity to confirm")
+            or item.get("Referenz" if german else "Reference") != ""
+        ):
+            return {}
+        # Single-system reports may not have an alias. Never invent one or
+        # borrow the first unit's energy requirement in that case.
+        if expected == 1 and name == suffix and "" not in result:
+            result[""] = None
+            continue
+        if not match or match[1] in result:
+            return {}
+        number = match[1]
+        values = fields.get(f"System {number}: {requirement}", [])
+        result[number] = (
+            values[0]
+            if len(values) == 1
+            and isinstance(values[0], str)
+            and re.fullmatch(r"[0-9]+(?:[.,][0-9]+)? kWh", values[0])
+            else None
+        )
+    return result if len(result) == expected else {}
+
+
+def _material_answer(
+    raw: Json, page: PageContext, lang: Locale, question: str, *, battery: bool
+) -> str | None:
+    """Use only the exact report already verified by planning.view."""
+    de = lang == "de"
+    if len(raw["runs"]) != 1:
+        return None
+    run = raw["runs"][0]
+    materials = run.get("materials")
+    rows = run.get("rows")
+    if (
+        run.get("kind") != "planning_report_v1"
+        or run.get("state") != "succeeded"
+        or run.get("revision") != page.planning_revision
+        or run.get("is_current") is not True
+        or run.get("matches_view_revision") is not True
+        or run.get("details_available") is not True
+        or run.get("truncated")
+        or not isinstance(materials, dict)
+        or materials.get("model") != "project_materials_v3"
+        or not isinstance(rows, list)
+        or not all(isinstance(r, dict) for r in rows)
+    ):
+        return None
+    german = raw.get("locale") == "de"
+    # Reports with PV design inputs or retained packages split the equipment
+    # and site tables. Select the same frozen rows in either layout.
+    labels = (
+        (
+            "Vorläufige Stückliste",
+            "Geräte von Linker",
+            "Materialien für Standort und Montage",
+        )
+        if german
+        else (
+            "Provisional bill of materials",
+            "Equipment from Linker",
+            "Site and installation materials",
+        )
+    )
+    items = [
+        r["value"]
+        for r in rows
+        if r.get("label") in labels and isinstance(r.get("value"), dict)
+    ]
+    if not items or (
+        all(r.get("label") not in labels[1:] for r in rows)
+        and len(items) != materials["line_count"]
+    ):
+        return None
+    counts = materials["handling_counts"]
+    unresolved = materials["unresolved_quantity_count"]
+    pending = counts.get("pending_battery_selection", 0)
+    if pending:
+        if unresolved < pending:
+            return None
+        systems = _battery_lines(rows, items, pending, german)
+        return _storage_answer(systems, question, de)
+    if battery or _SYSTEM.search(question):
+        return None
+    return _list_summary(materials, de)
+
+
+def _storage_answer(
+    systems: dict[str, str | None], question: str, de: bool
+) -> str | None:
+    if not systems:
+        return None
+    wanted = {
+        n for group in _SYSTEM.findall(question) for n in re.findall("[0-9]+", group)
+    }
+    if not wanted.issubset(systems) or re.search(
+        r"\bsystems?\s*#?\s*(?:[a-z]\b|[0-9])", _SYSTEM.sub("", question), re.I
+    ):
+        return None
+    lines = []
+    for number, demand in systems.items():
+        if not number or (wanted and number not in wanted):
+            continue
+        if demand:
+            lines.append(
+                f"Für System {number} ist ein Bedarf von {demand} nutzbarer Speicherkapazität angegeben."
+                if de
+                else f"Your saved report lists a usable storage requirement of {demand} for System {number}."
+            )
+        else:
+            lines.append(
+                f"Für System {number} ist die Batterieauswahl offen."
+                if de
+                else f"Battery selection is pending for System {number}."
+            )
+    lines.append(
+        "Batteriemodell, Kompatibilität und Stückzahl müssen noch bestätigt werden."
+        if de
+        else "Battery model, compatibility and quantity still need confirmation."
+    )
+    return " ".join(lines)
+
+
+def _list_summary(materials: Json, de: bool) -> str:
+    counts = materials["handling_counts"]
+    unresolved = materials["unresolved_quantity_count"]
+    count = materials["line_count"]
+    if count == 1:
+        lines = [
+            "Die vorläufige Stückliste enthält eine Position."
+            if de
+            else "The provisional bill of materials has one row."
+        ]
+    else:
+        lines = [
+            f"Die vorläufige Stückliste enthält {count} Positionen."
+            if de
+            else f"The provisional bill of materials has {count} rows."
+        ]
+    if counts.get("customer_equipment_retained"):
+        lines.append(
+            "Vorhandenes Gerät bleibt in der Anlage."
+            if de
+            else "Existing equipment is marked as retained on site."
+        )
+    if unresolved == 1:
+        lines.append(
+            "Die Menge für eine Position ist noch zu bestätigen."
+            if de
+            else "Please confirm the quantity for one item."
+        )
+    elif unresolved:
+        lines.append(
+            f"Offene Mengenangaben für {unresolved} Positionen sind noch zu bestätigen."
+            if de
+            else f"Please confirm the quantities for {unresolved} unresolved rows."
+        )
+    return " ".join(lines)
+
+
+def report_summary(
+    raw: Json | None, page: PageContext, lang: Locale, question: str
+) -> str:
+    """Project only displayable fields from the owner's exact saved revision and runs."""
+    de = lang == "de"
+    if (
+        not isinstance(raw, dict)
+        or not isinstance(raw.get("runs"), list)
+        or not all(isinstance(r, dict) for r in raw["runs"])
+    ):
+        raw = None
+    saved = planning.view(raw, page)
+    if not raw or saved.get("status") != "available":
+        return (
+            "Bitte öffnen Sie das gespeicherte Projekt erneut."
+            if de
+            else "Please reopen the saved project so I can read the selected report."
+        )
+    battery = bool(_BATTERY.search(question)) or bool(
+        _SYSTEM.search(question)
+        and re.search(r"quantity|how many|wie viele|stückzahl|anzahl", question, re.I)
+    )
+    listing = bool(_LIST.search(question))
+    if (
+        not battery
+        and (listing or re.search("material", question, re.I))
+        and planning.is_material_report(raw, page)
+    ):
+        return planning.material_answer(raw, page, lang)
+    materials = None
+    if battery or listing:
+        if not saved["truncated"]:
+            materials = _material_answer(raw, page, lang, question, battery=battery)
+        if not materials:
+            return (
+                "Bitte öffnen Sie den gespeicherten Bericht. Ich kann die angefragten Angaben zur Stückliste nicht bestätigen."
+                if de
+                else "Please open the saved report. I couldn’t verify the requested material details."
+            )
+    output = [materials] if materials else []
+    if re.search(
+        r"protection|schutz", question, re.I
+    ) and planning.is_protection_report(raw, page):
+        output.append(planning.protection_answer(raw, page, lang))
+        if not materials:
+            return output[0]
+    # A battery question can also explicitly ask for panels or annual load.
+    # "How many battery modules?" alone must never pick a PV count.
+    panels = not materials or bool(
+        re.search(r"\b(?:panels?|(?:pv|solar)[ -]?modul\w*)\b", question, re.I)
+    )
+    count = planning.saved_panel_count(raw, page) if panels else None
+    if count is not None and re.search(
+        r"how many|wie viele|anzahl|count|number of", question, re.I
+    ):
+        output.append(planning.panel_count_answer(count, lang))
+        if not materials:
+            return output[0]
+    elif panels and re.search(r"panel|modul|watt|Wp\b", question, re.I):
+        rating = planning.saved_panel_rating_answer(raw, page, lang)
+        if rating:
+            output.append(rating)
+    if count is not None and not output:
+        output.append(planning.panel_count_answer(count, lang))
+    output.extend(_project_figures(raw, page, de, question, focused=bool(materials)))
+    return " ".join(output) or (
+        "Die ausgewählten Werte sind im gespeicherten Projekt nicht angegeben."
+        if de
+        else "I couldn’t verify these figures in the saved project."
+    )
+
+
+def _project_figures(
+    raw: Json, page: PageContext, de: bool, question: str, *, focused: bool
+) -> list[str]:
+    pv_requested = not focused or re.search(
+        r"kWp|PV[ -]?(?:capacity|leistung)", question, re.I
+    )
+    load_requested = not focused or re.search(
+        r"annual (?:load|consumption)|jahres(?:strom)?verbrauch", question, re.I
+    )
+    if not pv_requested and not load_requested:
+        return []
+    output = []
+    figures: dict[str, set[str]] = {"kWh": set(), "kWp": set()}
+    for owner in (raw, *raw["runs"]):
+        if owner is not raw and (
+            owner.get("state") != "succeeded"
+            or owner.get("revision") != page.planning_revision
+        ):
+            continue
+        for row in owner.get("rows") or []:
+            if not isinstance(row, dict):
+                continue
+            label = str(row.get("label", ""))
+            value = str(row.get("value", "")).strip()
+            if (
+                owner is raw
+                and label == "annual_load.kwh"
+                and re.fullmatch(r"\d[\d.,\s]*\s*kWh", value)
+            ):
+                figures["kWh"].add(value)
+            # Match the configurator's ProjectFacts display for the owner's PV
+            # array input only. A battery discharge or AC rating is not PV power.
+            if (
+                owner is raw
+                and label == "equipment_setup.pv_dc_kw"
+                and re.fullmatch(r"\d[\d.,\s]*\s*kW", value)
+            ):
+                figures["kWp"].add(value + "p")
+            if label.split(".")[-1] in {
+                "peak_power_kwp",
+                "pv_kwp",
+                "capacity_kwp",
+                "system_kwp",
+                "pv_capacity_kwp",
+            } and re.fullmatch(r"\d[\d.,\s]*\s*kWp", value):
+                figures["kWp"].add(value)
+    # Never add together array figures or guess which of two conflicting values is the total.
+    if len(figures["kWp"]) == 1 and pv_requested:
+        pv = next(iter(figures["kWp"]))
+        output.append(
+            f"Die gespeicherte PV-Leistung beträgt {pv}."
+            if de
+            else f"The saved PV capacity is {pv}."
+        )
+    if len(figures["kWh"]) == 1 and load_requested:
+        load = next(iter(figures["kWh"]))
+        output.append(
+            f"Als Jahresverbrauch haben Sie {load} angegeben."
+            if de
+            else f"You entered an annual consumption of {load}."
+        )
+    return output
