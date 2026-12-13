@@ -161,17 +161,28 @@ final class PageSchema {
 	 * @param array<string,mixed>      $node Author node.
 	 * @param array<string,mixed>|null $context SEOPress template context.
 	 * @return array<string,mixed>
+	 * @phpstan-impure Resolves the current query, independently of secondary WordPress loops.
 	 */
 	public function author_schema( array $node, ?array $context = null ): array {
 		$name = $node['name'] ?? '';
-		if ( '[[name]]' === $name ) {
-			$post = $context['post'] ?? get_post();
+		if ( ! in_array( $name, array( '[[name]]', 'Chester John' ), true ) ) {
+			return $node;
+		}
+		$queried  = get_queried_object();
+		$template = $context['post'] ?? null;
+		if ( $template instanceof WP_Post && ( ! PageEntities::is_public( $template ) || ( $queried instanceof WP_Post && $queried->ID !== $template->ID ) ) ) {
+			return $node;
+		}
+		// SEOPress can render an explicit template outside the main query.
+		$post = $queried ?? $template;
+		if ( $post instanceof WP_Post && ! PageEntities::is_public( $post ) ) {
+			return $node;
+		}
+		if ( '[[name]]' === $name || ( $post instanceof WP_Post && 'post' === $post->post_type ) ) {
 			$user = $post instanceof WP_Post ? get_userdata( (int) $post->post_author ) : false;
 			if ( ! $user || 'chester-john' !== $user->user_nicename ) {
 				return $node;
 			}
-		} elseif ( 'Chester John' !== $name ) {
-			return $node;
 		}
 		return ( new SchemaPublisher() )->chester( $node );
 	}

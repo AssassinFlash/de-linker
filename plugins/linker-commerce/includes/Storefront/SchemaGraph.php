@@ -48,16 +48,16 @@ final class SchemaGraph {
 	}
 
 	/**
-	 * Move the valid JSON-LD nodes to one graph, preserving other head markup.
+	 * Decode real JSON-LD scripts and preserve all other markup.
 	 *
-	 * @param string $html Head HTML printed by the native hooks.
-	 * @param bool   $front Whether this is a localized front page.
+	 * @param string $html Body or head markup.
+	 * @return array{html:string,scripts:list<array<mixed>>}
 	 */
-	public function consolidate( string $html, bool $front ): string {
-		$entries = array();
+	public static function extract( string $html ): array {
+		$scripts = array();
 		$head    = preg_replace_callback(
 			'~<!--.*?-->(*SKIP)(*F)|<script\b([^>]*)>(.*?)</script\s*>~is',
-			static function ( array $script ) use ( &$entries ): string {
+			static function ( array $script ) use ( &$scripts ): string {
 				if ( ! preg_match( '~(?:"[^"]*"|\'[^\']*\')(*SKIP)(*F)|\stype\s*=\s*(?:"application/ld\+json"|\'application/ld\+json\'|application/ld\+json)(?=\s|$)~i', $script[1] ) ) {
 					return $script[0];
 				}
@@ -65,19 +65,35 @@ final class SchemaGraph {
 				if ( ! is_array( $data ) ) {
 					return $script[0];
 				}
-				if ( is_array( $data['@graph'] ?? null ) ) {
-					array_push( $entries, ...$data['@graph'] );
-				} elseif ( array_is_list( $data ) ) {
-					array_push( $entries, ...$data );
-				} else {
-					$entries[] = $data;
-				}
+				$scripts[] = $data;
 				return '';
 			},
 			$html
 		);
-		if ( null === $head ) {
-			return $html;
+		return array(
+			'html'    => $head ?? $html,
+			'scripts' => null === $head ? array() : $scripts,
+		);
+	}
+
+	/**
+	 * Move the valid JSON-LD nodes to one graph, preserving other head markup.
+	 *
+	 * @param string $html Head HTML printed by the native hooks.
+	 * @param bool   $front Whether this is a localized front page.
+	 */
+	public function consolidate( string $html, bool $front ): string {
+		$parsed  = self::extract( $html );
+		$head    = $parsed['html'];
+		$entries = array();
+		foreach ( $parsed['scripts'] as $data ) {
+			if ( is_array( $data['@graph'] ?? null ) ) {
+				array_push( $entries, ...$data['@graph'] );
+			} elseif ( array_is_list( $data ) ) {
+				array_push( $entries, ...$data );
+			} else {
+				$entries[] = $data;
+			}
 		}
 
 		$nodes     = array();

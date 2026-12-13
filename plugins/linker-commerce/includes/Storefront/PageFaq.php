@@ -92,7 +92,7 @@ final class PageFaq {
 	 * @param WP_Post $post Page or article.
 	 */
 	private static function has_owner( WP_Post $post ): bool {
-		if ( ! PageEntities::is_public( $post ) || str_contains( $post->post_content, '"FAQPage"' ) ) {
+		if ( ! PageEntities::is_public( $post ) ) {
 			return true;
 		}
 		foreach ( (array) get_post_meta( $post->ID, '_seopress_pro_schemas_manual', true ) as $schema ) {
@@ -100,8 +100,31 @@ final class PageFaq {
 				return true;
 			}
 		}
-		return str_contains( $post->post_content, 'wpseopress/faq-block' )
-			&& ( has_block( 'wpseopress/faq-block', $post ) || has_block( 'wpseopress/faq-block-v2', $post ) );
+		$content = $post->post_content;
+		if ( str_contains( $content, 'wpseopress/faq-block' )
+			&& ( has_block( 'wpseopress/faq-block', $post ) || has_block( 'wpseopress/faq-block-v2', $post ) ) ) {
+			return true;
+		}
+		return false !== stripos( $content, '<script' ) && self::contains_faq( SchemaGraph::extract( $content )['scripts'] );
+	}
+
+	/**
+	 * Recognize FAQ types on JSON-LD nodes, including lists, graphs and embedded entities.
+	 *
+	 * @param array<mixed> $node Decoded script or nested node.
+	 */
+	private static function contains_faq( array $node ): bool {
+		foreach ( (array) ( $node['@type'] ?? array() ) as $type ) {
+			if ( in_array( $type, array( 'FAQPage', 'https://schema.org/FAQPage', 'http://schema.org/FAQPage' ), true ) ) {
+				return true;
+			}
+		}
+		foreach ( $node as $key => $child ) {
+			if ( '@context' !== $key && is_array( $child ) && self::contains_faq( $child ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

@@ -229,4 +229,95 @@ final class PageSchemaVisibilityTest extends TestCase {
 		$this->post->post_password = '';
 		self::assertStringContainsString( '"mainEntity":{"@id":"https://example.org/#organization"}', $this->schema->about_publisher( $script ) );
 	}
+
+	/** The independent Person filter must ignore a secondary loop's current author. */
+	public function test_author_filter_resolves_the_main_query_without_a_template_context(): void {
+		$chester                = new \WP_User();
+		$chester->user_nicename = 'chester-john';
+		$editor                 = new \WP_User();
+		$editor->user_nicename  = 'editor';
+		$sidebar                = new WP_Post(
+			(object) array(
+				'ID'          => 96,
+				'post_author' => '61',
+			)
+		);
+		WP_Mock::userFunction( 'get_post' )->andReturn( $sidebar );
+		WP_Mock::userFunction( 'get_userdata' )->with( 61 )->andReturn( $chester );
+		WP_Mock::userFunction( 'get_userdata' )->with( 17 )->andReturn( $editor );
+		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://example.org/chester-john.webp' );
+		$this->post->post_author = '17';
+		$template                = array( 'name' => '[[name]]' );
+		self::assertSame( $template, $this->schema->author_schema( $template ) );
+		self::assertSame( $template, $this->schema->author_schema( $template, array( 'post' => $sidebar ) ) );
+
+		$this->post->post_author = '61';
+		$sidebar->post_author    = '17';
+		$author                  = $this->schema->author_schema( $template );
+		self::assertSame( 'https://example.org/#chester-john', $author['@id'] );
+		self::assertSame( $author, $this->schema->author_schema( $template, array( 'post' => $this->post ) ) );
+		self::assertSame( $template, $this->schema->author_schema( $template, array( 'post' => $sidebar ) ) );
+	}
+
+	/** Neither a stale template nor a private main query may add a reviewer profile. */
+	public function test_author_filter_requires_public_template_and_queried_posts(): void {
+		$chester                 = new \WP_User();
+		$chester->user_nicename  = 'chester-john';
+		$this->post->post_author = '61';
+		WP_Mock::userFunction( 'get_userdata' )->with( 61 )->andReturn( $chester );
+		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://example.org/chester-john.webp' );
+		$context = clone $this->post;
+		foreach ( array( '[[name]]', 'Chester John' ) as $name ) {
+			$node                   = array( 'name' => $name );
+			$context->post_password = 'required';
+			self::assertSame( $node, $this->schema->author_schema( $node, array( 'post' => $context ) ) );
+			$context->post_password    = '';
+			$this->post->post_password = 'required';
+			self::assertSame( $node, $this->schema->author_schema( $node, array( 'post' => $context ) ) );
+			$this->post->post_password = '';
+			$this->post->post_status   = 'draft';
+			self::assertSame( $node, $this->schema->author_schema( $node ) );
+			$this->post->post_status = 'publish';
+			self::assertSame( 'Person', $this->schema->author_schema( $node, array( 'post' => $context ) )['@type'] );
+		}
+	}
+
+	/**
+	 * Only a published JSON-LD FAQ type can own the matrix questions.
+	 *
+	 * @dataProvider inline_schema_cases
+	 * @param string $content  Body markup.
+	 * @param bool   $has_faq  Whether the body already supplies an FAQ schema.
+	 */
+	public function test_matrix_checks_the_type_of_inline_json_ld( string $content, bool $has_faq ): void {
+		$this->post->post_type    = 'page';
+		$this->post->post_name    = 'inverter-battery-compatibility';
+		$this->post->post_content = $content;
+		$nodes                    = $this->graph();
+		$expected                 = $has_faq ? array( 'WebPage', 'BreadcrumbList' ) : array( 'FAQPage', 'WebPage', 'BreadcrumbList' );
+		self::assertSame( $expected, array_column( $nodes, '@type' ) );
+		self::assertSame( 'Dataset', $nodes[ $has_faq ? 0 : 1 ]['mainEntity']['@type'] );
+	}
+
+	/**
+	 * Text examples, unrelated scripts and valid FAQ publishers.
+	 *
+	 * @return array<string,array{string,bool}>
+	 */
+	public static function inline_schema_cases(): array {
+		return array(
+			'body text'       => array( '<code>"FAQPage"</code>', false ),
+			'comment'         => array( '<!-- <script type="application/ld+json">{"@type":"FAQPage"}</script> -->', false ),
+			'JSON example'    => array( '<script type="application/json">{"@type":"FAQPage"}</script>', false ),
+			'data attribute'  => array( '<script data-example=\' type="application/ld+json" \'>{"@type":"FAQPage"}</script>', false ),
+			'invalid JSON'    => array( '<script type="application/ld+json">{"@type":"FAQPage",}</script>', false ),
+			'ordinary field'  => array( '<script type="application/ld+json">{"@type":"Article","name":"FAQPage"}</script>', false ),
+			'unrelated type'  => array( '<script type="application/ld+json">{"@type":"https://example.org/FAQPage"}</script>', false ),
+			'URL'             => array( '<script type="application/ld+json">{"@type":"https://schema.org/FAQPage"}</script>', true ),
+			'multiple types'  => array( '<script type="application/ld+json">{"@type":["WebPage","FAQPage"]}</script>', true ),
+			'graph with URL'  => array( '<script TYPE=\'application/ld+json\'>{"@graph":[{"@type":"WebPage"},{"@type":["WebPage","http://schema.org/FAQPage"]}]}</script>', true ),
+			'list'            => array( '<script type=application/ld+json>[{"@type":"WebPage"},{"@type":"https:\/\/schema.org\/FAQPage"}]</script>', true ),
+			'nested question' => array( '<script type="application/ld+json">{"@type":"WebPage","hasPart":{"@type":"https://schema.org/FAQPage"}}</script>', true ),
+		);
+	}
 }
