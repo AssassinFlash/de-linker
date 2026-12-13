@@ -1145,3 +1145,125 @@ def test_installer_refuses_a_label_that_owns_the_retained_definition(
     assert retained.read_bytes() == prior
     assert target.read_bytes() != prior
     assert "scheduler cleanup unconfirmed" in caught.value.__notes__[0]
+
+
+def test_hosted_online_backup_bootstraps_retries_and_retains_three(
+    workspace: Workspace, owner: Actor, tmp_path: Path
+) -> None:
+    directory = tmp_path / "hosted"
+    directory.mkdir(mode=0o700)
+    policy = maintenance.Policy(
+        "linker-services",
+        Path("/opt/linker-planner"),
+        directory,
+        "1" * 32,
+        on_host=True,
+    )
+    policy.validate()
+    (directory / "RECOVERY-POINTS.json").write_text(
+        json.dumps(
+            {
+                "source": {"host": policy.host, "root": str(policy.root)},
+                "maintenance_owner": policy.owner,
+                "entries": [],
+            }
+        )
+    )
+    source = RemoteFixture(workspace, busy=True)
+    now = dt.datetime(2026, 12, 13, 2, tzinfo=dt.UTC)
+    assert maintenance.run(policy, source, now)["reason"] == "busy"
+    source.busy = False
+    source.fail = "plan"
+    with pytest.raises(ConnectionError):
+        maintenance.run(policy, source, now + dt.timedelta(hours=1))
+    source.fail = None
+    unused = workspace.blobs.put(b"unreferenced")
+    projects, points = [], []
+    for day in range(5):
+        at = now + dt.timedelta(days=day, hours=2)
+        project = workspace.create(owner, "new", {"load": day}, key=f"project-{day}")
+        projects.append(project.id)
+        result = maintenance.run(policy, source, at)
+        assert result["status"] == "complete" and result["mode"] == "backup"
+        points.append(Path(result["archive"]))
+        assert (
+            maintenance.run(policy, source, at + dt.timedelta(hours=1))["reason"]
+            == "already_backed_up_today"
+        )
+    assert sorted(directory.glob("archive-*")) == points[-3:]
+    for day, path in enumerate(points[-3:], 2):
+        restored = archive.restore(path, tmp_path / f"restore-{day}")
+        assert restored.get(owner, projects[day]).inputs == {"load": day}
+    assert workspace.blobs.read(unused) == b"unreferenced"
+    assert source.events == ["plan", "plan"] + ["plan", "snapshot"] * 5
+
+
+def test_hosted_source_uses_local_child_and_refuses_offline_actions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy = maintenance.Policy(
+        "linker-services", Path("/opt/linker-planner"), tmp_path, "1" * 32, on_host=True
+    )
+    monkeypatch.setattr(
+        maintenance,
+        "BOOTSTRAP",
+        "import sys,json; p=json.load(sys.stdin); print(json.dumps({'action':p['action'],'root':sys.argv[1]}))",
+    )
+    monkeypatch.setenv("PATH", str(tmp_path))
+    dispatch = maintenance.Remote(policy)
+    for action in ("stage", "apply", "cleanup"):
+        with pytest.raises(ValueError, match="online"):
+            dispatch.call(action)
+    with pytest.raises(ValueError, match="online"):
+        replace(policy, collect_seconds=60).validate()
+    assert dispatch.call("plan") == {"action": "plan", "root": "/opt/linker-planner"}
+
+
+def test_hosted_capacity_failure_keeps_the_last_recovery(
+    tmp_path: Path, workspace: Workspace, owner: Actor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, point = setup_store(tmp_path, workspace)
+    registry = policy.archives / "RECOVERY-POINTS.json"
+    registry.write_text(registry.read_text().replace('"example"', '"linker-services"'))
+    policy = replace(policy, on_host=True, host="linker-services")
+    remote = RemoteFixture(workspace)
+    now = dt.datetime(2026, 12, 13, 2, tzinfo=dt.UTC)
+    workspace.create(owner, "new", {"load": 1}, key="new-project")
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            maintenance.shutil, "disk_usage", lambda _path: SimpleNamespace(free=1)
+        )
+        with pytest.raises(RuntimeError, match="archive_capacity"):
+            maintenance.run(policy, remote, now)
+    assert sorted(policy.archives.glob("archive-*")) == [point]
+    archive.verify(point)
+    assert (
+        maintenance.run(policy, remote, now + dt.timedelta(hours=1))["status"]
+        == "complete"
+    )
+
+
+def test_hosted_installation_pins_selected_python_and_preserves_existing_registry(
+    tmp_path: Path,
+) -> None:
+    hosted = load("planner_backup")
+    root = tmp_path / "planner"
+    spec = root / "releases" / ("a" * 64) / ".deploy" / "spec.json"
+    spec.parent.mkdir(parents=True)
+    spec.write_text("{}")
+    select = root / "selection.json"
+    select.write_text(json.dumps({"current": str(spec)}))
+    directory = tmp_path / "archive"
+    hosted.initialize(directory)
+    registry = directory / "RECOVERY-POINTS.json"
+    original = registry.read_bytes()
+    with pytest.raises(FileExistsError):
+        hosted.initialize(directory)
+    assert registry.read_bytes() == original
+    argv = hosted.command(root, directory)
+    assert argv[0] == str(spec.parents[1] / ".venv/bin/python")
+    assert "--on-host" in argv and "--collect-seconds" not in argv
+    assert argv[argv.index("--owner") + 1] == json.loads(original)["maintenance_owner"]
+    select.write_text(json.dumps({"current": str(tmp_path / "other")}))
+    with pytest.raises(ValueError, match="selection"):
+        hosted.command(root, directory)
