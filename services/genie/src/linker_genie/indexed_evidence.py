@@ -12,12 +12,12 @@ import json
 import sqlite3
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from copy import deepcopy
 from threading import Lock
 from typing import TYPE_CHECKING, Any
 
 from linker_genie.citation_permit import CitationSources, Permit
 from linker_genie.compatibility_physical import physical_key, valid_physical_evidence
+from linker_genie.current_citations import CurrentCitations
 from linker_genie.hs3_evidence import SOURCES, hs3_anchors
 from linker_genie.publication_scope import (
     authorize_chunk,
@@ -69,9 +69,7 @@ class IndexedEvidence:
 
     def _load(self) -> None:
         db = self._db
-        self._proof_products: dict[int, dict[str, Any]] = {}
-        self._model_proofs: dict[str, bool] = {}
-        self._table_headers: dict[str, str | None] = {}
+        self._citations = CurrentCitations()
         self._rows_by_product: dict[int, list[int]] = {}
         self._products: dict[int, str] = {}
         self._associations: list[tuple[str, str, str, int]] = []
@@ -89,6 +87,10 @@ class IndexedEvidence:
             "chunk_products",
             "chunk_scopes",
         }.issubset(tables):
+            return
+        if db.execute(
+            "SELECT value FROM meta WHERE key='model_identity_revision'"
+        ).fetchone() != (self._identity,):
             return
         self._products = dict(
             db.execute("SELECT product_id, product_revision FROM publication_products")
@@ -111,7 +113,7 @@ class IndexedEvidence:
         if not self._identity or self._identity != snapshot.model_identity_revision:
             return [], {}
         with self._read():
-            return self._authorized(snapshot, requested, lang)
+            return self._authorized(self._citations.capture(snapshot), requested, lang)
 
     def _authorized(
         self, snapshot: Snapshot, requested: Sequence[int] | None, lang: str
@@ -139,6 +141,16 @@ class IndexedEvidence:
         rows = {row for pid in wanted for row in self._rows_by_product.get(pid, ())}
         if not rows:
             return canonical, {}
+        return canonical, self._citations.select(
+            lang,
+            rows,
+            wanted,
+            lambda missing: self._check_rows(snapshot, lang, allowed, missing),
+        )
+
+    def _check_rows(
+        self, snapshot: Snapshot, lang: str, allowed: set[int], rows: set[int]
+    ) -> dict[int, Permit]:
         associations: dict[str, list[dict[str, Any]]] = {}
         for did, revision, sha, pid in self._associations:
             current = snapshot.documents.get(did)
@@ -161,13 +173,6 @@ class IndexedEvidence:
                 }
             )
         output: dict[int, Permit] = {}
-        # Source text is immutable for this index. Model-dependent proofs
-        # use every current Woo product, while document grants below are read and
-        # checked independently on every search.
-        if self._proof_products != snapshot.products:
-            self._proof_products = deepcopy(snapshot.products)
-            self._model_proofs.clear()
-            self._table_headers.clear()
 
         def checked_model_scope(
             proof: Mapping[str, Any],
@@ -184,11 +189,11 @@ class IndexedEvidence:
                 return valid_model_scope(
                     proof, ids, products, sha=sha, chunk_id=chunk_id, text=text
                 )
-            if chunk_id not in self._model_proofs:
-                self._model_proofs[chunk_id] = valid_model_scope(
+            if chunk_id not in self._citations.model_proofs:
+                self._citations.model_proofs[chunk_id] = valid_model_scope(
                     proof, ids, products, sha=sha, chunk_id=chunk_id, text=text
                 )
-            return self._model_proofs[chunk_id]
+            return self._citations.model_proofs[chunk_id]
 
         sources = CitationSources(snapshot, lang, self._anchors)
         for row, sha, raw_ids, cid, text, raw_proof in self._db.execute(
@@ -202,7 +207,7 @@ class IndexedEvidence:
             if current_proof.get("model_identity_revision") != self._identity:
                 continue
             ids = set(json.loads(raw_ids))
-            if not ids or not ids.issubset(allowed) or not ids.intersection(wanted):
+            if not ids or not ids.issubset(allowed):
                 continue
             product_ids = sorted(ids)
             authorized = authorize_chunk(
@@ -220,8 +225,8 @@ class IndexedEvidence:
             )
             if not authorized:
                 continue
-            if cid not in self._table_headers:
-                self._table_headers[cid] = table_header(
+            if cid not in self._citations.table_headers:
+                self._citations.table_headers[cid] = table_header(
                     current_proof,
                     product_ids,
                     snapshot.products,
@@ -229,7 +234,7 @@ class IndexedEvidence:
                     text=text,
                     projection_check=checked_model_scope,
                 )
-            header = self._table_headers[cid]
+            header = self._citations.table_headers[cid]
             column_text = self._column_texts.get(cid)
             if header is None or column_text == "":
                 continue
@@ -240,7 +245,7 @@ class IndexedEvidence:
             if column_text is not None:
                 permit["table_text"] = column_text
             output[row] = permit
-        return canonical, output
+        return output
 
     def _prepare_table_texts(self) -> dict[str, str]:
         """Reconstruct source conditions once per opened immutable generation.
