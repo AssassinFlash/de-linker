@@ -2,6 +2,7 @@
 
 import datetime as dt
 import hashlib
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -146,6 +147,90 @@ class BuyerTests(unittest.TestCase):
             self.assertEqual(len(sent), 2)
             self.assertIn("woo_missing", sent[0][1])
             self.assertIn("cleared", sent[1][0])
+
+
+class GenieTests(unittest.TestCase):
+    now = dt.datetime(2026, 12, 12, 8, 15, tzinfo=dt.UTC)
+    product = {"name": "linker/search-products", "ok": True}
+    hit = {
+        "name": "linker/search-knowledge",
+        "ok": True,
+        "result": {"hits": [{"chunk_id": "manual-1", "page": 3}]},
+    }
+    outage = {
+        "name": "linker/search-knowledge",
+        "ok": False,
+        "result": {"error": "index_unavailable"},
+    }
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.db = Path(tmp.name) / "turns.sqlite"
+        self.log = sqlite3.connect(self.db)
+        self.addCleanup(self.log.close)
+        self.log.execute(
+            """CREATE TABLE turns(
+                id INTEGER PRIMARY KEY, created_at TEXT, failures TEXT,
+                fallback INTEGER, grounded INTEGER, understanding TEXT, tool_calls TEXT
+            )"""
+        )
+
+    def record(self, calls, *, route=None, fallback=False, failures=()):
+        with self.log:
+            self.log.execute(
+                "INSERT INTO turns VALUES (NULL, ?, ?, ?, ?, ?, ?)",
+                (
+                    "2026-12-12 08:10:00",
+                    json.dumps(failures),
+                    fallback,
+                    bool(calls) or route is not None,
+                    json.dumps({"route": route} if route else {}),
+                    json.dumps(calls),
+                ),
+            )
+
+    def test_failed_document_tool_with_successful_product_search_is_reported(self):
+        self.record([self.product])
+        self.record([self.product, self.outage])
+        self.assertEqual(watch.turns(self.db, self.now), {"genie_retrieval": [2]})
+
+    def test_only_a_later_document_hit_recovers_a_chat_retrieval_failure(self):
+        self.record([self.hit])
+        self.record([self.outage])
+        self.record([self.product])
+        self.record([])
+        self.record([{**self.hit, "result": {"hits": []}}])
+        self.assertFalse(watch.retrieval_ok(self.db, 2))
+        self.record([self.product, self.hit])
+        self.assertTrue(watch.retrieval_ok(self.db, 2))
+        self.assertFalse(watch.retrieval_ok(self.db, 6))
+
+    def test_grounded_model_chat_and_catalog_turns_do_not_show_retrieval(self):
+        self.record([], route="model")
+        self.record([self.product], route="model")
+        self.record([self.product], route="documents")
+        self.assertFalse(watch.retrieval_ok(self.db, 0))
+
+    def test_index_failure_overrides_a_hit_in_either_order(self):
+        self.record([self.hit, self.outage])
+        self.record([self.outage, self.hit])
+        self.assertEqual(watch.turns(self.db, self.now), {"genie_retrieval": [1, 2]})
+        self.assertFalse(watch.retrieval_ok(self.db, 0))
+
+    def test_unrelated_tool_errors_and_failed_answers_cannot_clear_retrieval(self):
+        self.record([{**self.outage, "name": "linker/get-product"}])
+        self.record([{**self.hit, "ok": "true"}])
+        self.record([{**self.hit, "result": {"hits": [{}]}}])
+        self.record([self.hit], fallback=True)
+        self.record([self.hit], failures=["upstream"])
+        self.record([], failures=["embedding HTTP 403"], fallback=True)
+        self.record([], failures=["HTTP 503"], fallback=True)
+        self.assertEqual(
+            watch.turns(self.db, self.now),
+            {"genie_retrieval": [6], "genie_answer": [7]},
+        )
+        self.assertFalse(watch.retrieval_ok(self.db, 0))
 
 
 class RecoveryTests(unittest.TestCase):
