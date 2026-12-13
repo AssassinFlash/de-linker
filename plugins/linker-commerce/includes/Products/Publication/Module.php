@@ -36,6 +36,7 @@ final class Module {
 			add_action( $hook, array( $this, 'metadata_changed' ), 10, 3 );
 			add_action( $hook, array( $this, 'managed_documents' ), 10, 3 );
 		}
+		add_action( 'wp_enqueue_scripts', array( DocumentPreview::class, 'enqueue' ) );
 		add_action( 'template_redirect', array( $access, 'serve' ), 0 );
 		add_filter( 'mod_rewrite_rules', array( $access, 'rewrite_rules' ) );
 		add_filter( 'mod_rewrite_rules', array( DocumentCache::class, 'request_rules' ), 20 );
