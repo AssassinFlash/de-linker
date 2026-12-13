@@ -42,10 +42,10 @@ final class Module {
 	 * Adds the module's hooks.
 	 */
 	public function register(): void {
-		( new \Linker\Commerce\Planning\Module() )->register();
+		$form = new Form();
+		( new \Linker\Commerce\Planning\Module( $form ) )->register();
 		( new Assessment\Queue() )->register();
 		OrderAttribution::register();
-		$form = new Form();
 		$form->register();
 		( new AccountLink() )->register();
 		( new Handler( $form ) )->register();

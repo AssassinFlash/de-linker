@@ -129,7 +129,21 @@ export function NewProject(props: NewProjectProps) {
 	}
 	const continueAction = useEffectEvent(() => {
 		if (waitingAction === "details") enterDetails?.();
-		if (waitingAction === "submit") void submit(...pendingSubmit.current);
+		if (waitingAction !== "submit") return;
+		// The click preceded admission. Do not create another project while
+		// the visitor has yet to choose between an old request and a new one.
+		if (
+			state.pending.requests.some(
+				(record) =>
+					canRead(record.scope) &&
+					!(
+						record.projectId &&
+						props.retiredProjects?.includes(record.projectId)
+					),
+			)
+		)
+			return;
+		void submit(...pendingSubmit.current);
 	});
 	useEffect(() => {
 		if (

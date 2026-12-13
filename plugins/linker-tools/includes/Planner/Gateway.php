@@ -530,7 +530,10 @@ final class Gateway {
 			return Failure::make( 'input', 422 );
 		}
 		if ( null === $report ) {
-			if ( $base !== $keys ) {
+			if ( $base !== $keys && (
+				array( 'lang', 'project_id', 'retry', 'revision', 'schema_version' ) !== $keys ||
+				! is_string( $retry ) || ! wp_is_uuid( $retry, 4 )
+			) ) {
 				return Failure::make( 'input', 422 );
 			}
 		} elseif ( ! is_string( $report ) || ! self::planning_identifier( $report ) || ! in_array(
@@ -549,6 +552,15 @@ final class Gateway {
 			return $note ?? Failure::make( 'invalid_reply', 502 );
 		}
 		$proposal = null;
+		if ( null === $report && is_string( $retry ) ) {
+			$binding = $note['project_id'] . ':' . $note['revision'];
+			/** This filter is documented in the guided inquiry branch below. */
+			$retained = apply_filters( 'linker_commerce_planning_inquiry_retry', null, $retry, $binding, '' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Commerce owns the private replay.
+			if ( ! is_array( $retained ) || empty( $retained['receipt_order'] ) ) {
+				return Failure::make( 'identity', 403 );
+			}
+			$proposal = array( 'retained' => $retained );
+		}
 		if ( is_string( $report ) ) {
 			$binding  = $note['project_id'] . ':' . $note['revision'];
 			$retained = null;

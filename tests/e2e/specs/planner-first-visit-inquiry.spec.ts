@@ -481,6 +481,25 @@ test('back after a lost receipt recovers the original Woo inquiry', async ({
 	await expect(recover).toBeVisible();
 	await expect(form.locator('[name="linker_request_id"]')).toHaveValue(uuid);
 	await expect(form.locator('textarea:visible')).toHaveValue(message);
+	await expect(form.locator('textarea:visible')).toBeDisabled();
+	await expect(
+		form.locator('[name="linker_inquiry_receipt_only"]')
+	).toHaveCount(1);
+	const recovery = await page.evaluate(() => ({
+		marker: window.history.state?.linkerInquiryReceipt,
+		pending: Object.keys(window.sessionStorage).filter((name) =>
+			name.startsWith('linker-preliminary-inquiry-pending:')
+		),
+	}));
+	expect(Object.keys(recovery.marker).sort()).toEqual([
+		'expiresAt',
+		'key',
+		'requestId',
+	]);
+	expect(recovery.marker.requestId).toBe(uuid);
+	expect(JSON.stringify(recovery.marker)).not.toContain(email);
+	expect(JSON.stringify(recovery.marker)).not.toContain(message);
+	expect(recovery.pending).toEqual([]);
 	await recover.click();
 	await expect(
 		page.getByRole('heading', { name: 'Inquiry received', exact: true })

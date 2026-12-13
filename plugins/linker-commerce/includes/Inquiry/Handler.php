@@ -269,6 +269,9 @@ final class Handler {
 		if ( $result instanceof WC_Order ) {
 			if ( $on_checkout ) {
 				CheckoutRetry::forget( $handle, fresh: isset( $post[ InquiryTransfer::FIELD ] ) );
+				if ( '1' === ( $post['linker_return_receipt'] ?? '' ) && $this->preliminary_verified && ! $this->without_project && ! isset( $post['linker_inquiry_receipt_only'] ) ) {
+					CheckoutRetry::accepted( $result, $post );
+				}
 			}
 			if ( ! $on_checkout ) {
 				WC()->session->set( 'linker_inquiry_fields', null );
