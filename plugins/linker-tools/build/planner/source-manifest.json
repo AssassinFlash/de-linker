@@ -32,7 +32,6 @@
     "src/components/SessionBoundary.tsx": "b7d7611e0ad2c4438dd4ca95399036749965efc266e9d3cafdfe8b5e1304b75a",
     "src/components/ToolIdentity.tsx": "bee77f0cb9ed66bd67d7c9e15acc41568997bf56c997a2e099a5c87be2efa63d",
     "src/components/Workspace.tsx": "a179f38d697aba2af8592488b7742e1b81385ba5aa90cefeaebdf76439d9c551",
-    "src/components/commercial/CommercialSizing.tsx": "8257e4250f43f7d402fe2558af848eeee3f86d80683a9c9d943a3e8bae27efc3",
     "src/components/configurator/EnergyDemand.tsx": "767443dce4721e50feb032a510e13d3b0e575d7d52c1ec76f5c004d9f95c51f3",
     "src/components/configurator/HomepageDemand.tsx": "bc64e9be8f1b87745dec287ff05982b73651637098524ffc0653823e47548e80",
     "src/components/configurator/HomepageLoadProfile.tsx": "75e86e7a37933fa8ce4f9282eda2e7f2ddc81a96347432c98fb5bbb987fde48d",
@@ -259,7 +258,6 @@
     "src/data/projectIndex.ts": "ad4c7b2a2b17df2dc305e610833febb357900a77df2100a1929d96c7388e8e01",
     "src/data/protocol.ts": "f592f3190117fc2f756c936dcb727ee9c07bb121f8ab9fcb6405deb135f67b4d",
     "src/data/publicIntake.ts": "93d1fff7e952c6598b0a0faaf91ad84430dd024e4d3f659ac375728a491a1ec7",
-    "src/data/readCommercialDesign.ts": "64f7c3f31994d1f2d6b62ccd8494cbfa71fe4e2e47df49a854b51633cfc192fb",
     "src/data/readCountryAssessment.ts": "08bd3053b774fb9b4c75116bdd6634d1afa7a61c7426906da0b24eedc4fcdcec",
     "src/data/readDcEnergyModel.ts": "56e759c1f71043e49e4b5915ce8f9ac5e0573f691009c160811b1ad8b02f6c8f",
     "src/data/readEnergyDetails.ts": "f0d6a91773562c19f9ff304df23ed7f44ff08bd6338ec0fcca098be740d89ee0",
@@ -289,7 +287,6 @@
     "src/data/useSiteIntegration.ts": "6203c58432987eaf9dad78f5fd7d405bcce455cb69cdb20557c05ef04274d48e",
     "src/data/weatherStatus.ts": "da2d31507e20770cc226313f80819dbd10b02c62f3d20b95bb19bab16234171b",
     "src/domain/brief.ts": "166d0980c817624621276b2a650b3670704f27bdb1c4f595db9591079359f4de",
-    "src/domain/commercial.ts": "1013c73faae6ccd8db2de5eb4eb7767d5d240a02f76b6fb34eacdee905cd2816",
     "src/domain/coordinates.ts": "063d78214006fc8c8ffe4bdcbbc34cf55ff41569388c49c76cefde7a7b8d83f0",
     "src/domain/countryRules.ts": "ea55752c7ccdd1a6f19daf71d9dbfe38caed3f87b9fd9c23b7a6e65a5d0c0dde",
     "src/domain/currentCalculation.ts": "159df2e8883720697cc9b9a43ffc8f1dfe81b713fb69819d654d418f86e3c3bc",
@@ -377,7 +374,7 @@
     "assets/planner.js": "5e29f0f2f37ed1c6a8cfa477d9cb1bc07dbbd1f975dd313d0d2807078029a4a6",
     "assets/rolldown-runtime-BWaJ3C7D.js": "d0e9044430006c5bb48f477501a5af465f0a6377d2fcd7495aa215b8b75aaee3",
     "vite-manifest.json": "0fa9fb0a01398bd40829ba3718ee137f529b56b46cf89cf620c363219b33b63c",
-    "windpress.scan.txt": "5484c41796a18f84065069073b68ed9c0e02b0810e4c412e07829c825add7c23"
+    "windpress.scan.txt": "e016bd6324086da2b52ee80eeb578b02d2d4ade8e7ddd1fa8e7105d9395e650d"
   },
   "project_input_contracts": [
     "installation_pv_string_links_v1",
