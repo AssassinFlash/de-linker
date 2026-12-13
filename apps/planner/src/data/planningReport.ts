@@ -201,6 +201,25 @@ export function readReportResult(
 	)
 		throw new ApiError(502, "invalid_planning_report");
 	readPlanningReport(result.report);
+	if (result.inquiry_planned_purchases !== undefined) {
+		const entries = Object.entries(
+			readObject(result.inquiry_planned_purchases),
+		);
+		if (
+			!hash(result.materials_sha256) ||
+			result.has_draft_items !== true ||
+			!entries.length ||
+			entries.some(
+				([id, units]) =>
+					!/^[1-9][0-9]*$/.test(id) ||
+					!Number.isSafeInteger(Number(id)) ||
+					typeof units !== "number" ||
+					!Number.isSafeInteger(units) ||
+					units <= 0,
+			)
+		)
+			throw new ApiError(502, "invalid_planning_report");
+	}
 	if (
 		result.has_report_only_handoff !== undefined &&
 		(result.has_report_only_handoff !== true ||

@@ -1,7 +1,7 @@
 import { validateSchema } from "./schemaValidator.ts";
 import { ApiError } from "./protocol.ts";
 import { inspectJson } from "./inspectJson.ts";
-import type { JsonObject, Project, Session } from "./protocol.ts";
+import type { Json, JsonObject, Project, Session } from "./protocol.ts";
 
 const hex = (length: number): object => ({
 	type: "string",
@@ -139,6 +139,11 @@ function isJsonArray(value: unknown): value is readonly unknown[] {
 }
 export function readObject(value: unknown, maxDepth = 32): JsonObject {
 	inspectJson(value, maxDepth);
+	return readNestedObject(value);
+}
+
+/** The parent document already passed inspectJson, including every nested value. */
+export function readNestedObject(value: Json): JsonObject {
 	if (typeof value !== "object" || value === null || isJsonArray(value))
 		throw new ApiError(422, "invalid_json_object");
 	return value;

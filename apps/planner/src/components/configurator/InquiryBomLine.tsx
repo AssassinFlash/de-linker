@@ -6,29 +6,37 @@ type Review = ReturnType<typeof readInquiryForm>;
 
 export function InquiryBomLine({
 	line,
+	showProject = false,
 	edit,
 	pending,
 	onBusy,
 	onUpdated,
 	onEditConfiguration,
 	onProjectQuantity,
+	onRefreshReport,
 }: {
 	line: Review["lines"][number];
+	showProject?: boolean;
 	edit: Review["draftEdit"];
 	pending: boolean;
 	onBusy: (value: boolean) => void;
 	onUpdated: () => void;
 	onEditConfiguration?: (() => void) | undefined;
+	onRefreshReport?: (() => Promise<void>) | undefined;
 	onProjectQuantity?: ((next: number) => Promise<void>) | undefined;
 }) {
 	const [error, setError] = useState(false);
 	const { label, imageUrl, sku, availability, productUrl, quantity, cartKey } =
 		line;
-	async function update(next: number) {
+	async function update(next?: number) {
 		if (pending) return;
 		onBusy(true);
 		setError(false);
 		try {
+			if (next === undefined) {
+				await onRefreshReport?.();
+				return;
+			}
 			if (onProjectQuantity) {
 				await onProjectQuantity(next);
 				return;
@@ -62,6 +70,11 @@ export function InquiryBomLine({
 			)}
 			<span className="linker-inquiry-identity">
 				<strong>{label}</strong>
+				{showProject && line.projectTitle && (
+					<small>
+						{__("Planning project", "linker-tools")} · {line.projectTitle}
+					</small>
+				)}
 				{sku && (
 					<small className="linker-inquiry-sku" title={sku}>
 						{sku}
@@ -107,7 +120,7 @@ export function InquiryBomLine({
 						<span>{quantity}</span>
 						<button
 							type="button"
-							disabled={pending}
+							disabled={pending || quantity >= Number.MAX_SAFE_INTEGER}
 							aria-label={sprintf(
 								__("Increase quantity for %s", "linker-tools"),
 								label,
@@ -121,16 +134,22 @@ export function InquiryBomLine({
 					<span>× {quantity}</span>
 				)}
 			</div>
-			{!onProjectQuantity && !cartKey && onEditConfiguration && (
-				<button
-					type="button"
-					className="btn-ghost"
-					disabled={pending}
-					onClick={onEditConfiguration}
-				>
-					{__("Adjust equipment quantities", "linker-tools")}
-				</button>
-			)}
+			{!onProjectQuantity &&
+				!cartKey &&
+				(onRefreshReport || onEditConfiguration) && (
+					<button
+						type="button"
+						className="btn-ghost"
+						disabled={pending}
+						onClick={
+							onRefreshReport ? () => void update() : onEditConfiguration
+						}
+					>
+						{onRefreshReport
+							? __("Update project report", "linker-tools")
+							: __("Adjust equipment quantities", "linker-tools")}
+					</button>
+				)}
 			{error && (
 				<p role="alert">
 					{__(

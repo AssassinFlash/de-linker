@@ -4,7 +4,10 @@ import {
 	runPending,
 } from "../../data/planningProtocol.ts";
 import { reportFromRun } from "../../data/planningReport.ts";
-import { changeInquiryQuantity } from "../../domain/inquiryQuantities.ts";
+import {
+	changeInquiryQuantity,
+	inquiryPlan,
+} from "../../domain/inquiryQuantities.ts";
 import { ReportContent, ReviewProposal } from "./ReviewProposal.tsx";
 import { ReviewInquiry } from "./ReviewInquiry.tsx";
 import type { ProjectPage } from "./projectPage.ts";
@@ -72,6 +75,9 @@ export function ProjectReview({
 	const selectedProducts = reportSections.find(
 		(section) => section.id === "customer-selected-equipment",
 	);
+	const refresh = async () => {
+		await generate(branding.logo?.data ?? null);
+	};
 	const inlineReview = (
 		<ReviewInquiry
 			contact={config}
@@ -83,6 +89,7 @@ export function ProjectReview({
 			active
 			ready={admitted}
 			submitReady={(reportReady || noteOnly) && !blocked}
+			reportWithoutTransfer={reportReady && !noteOnly && !activeTransferRunId}
 			equipmentDetails={
 				selectedProducts && (
 					<details open className="sc-review-details">
@@ -104,15 +111,26 @@ export function ProjectReview({
 			enterDetails={editEquipment}
 			recheck={recheck}
 			{...(activeTransferRunId && { reportRunId: activeTransferRunId })}
-			changeRequestedQuantity={async (productId, current, next) => {
-				if (
-					!edit((inputs) =>
-						changeInquiryQuantity(inputs, productId, current, next),
-					)
-				)
-					throw new ApiError(409, "equipment_selection_changed");
-				await generate(branding.logo?.data ?? null);
-			}}
+			quantityEditor={
+				activeTransferRunId
+					? {
+							plan: inquiryPlan(
+								inputs,
+								reportRun?.result?.inquiry_planned_purchases,
+							),
+							refresh,
+							change: async (productId, planned, next) => {
+								if (
+									!edit((inputs) =>
+										changeInquiryQuantity(inputs, productId, planned, next),
+									)
+								)
+									throw new ApiError(409, "equipment_selection_changed");
+								await refresh();
+							},
+						}
+					: undefined
+			}
 		/>
 	);
 

@@ -16047,7 +16047,11 @@ msgstr "Diese Adresse mit Google Maps suchen"
 msgid "The address could not be located. Enter the coordinates to position the map."
 msgstr "Die Adresse wurde nicht gefunden. Geben Sie die Koordinaten ein, um die Karte auszurichten."
 
-#: ../../apps/planner/src/components/configurator/InquiryBomLine.tsx build/planner/assets/planner.js
+#: ../../apps/planner/src/components/configurator/ReviewInquiry.tsx build/planner/assets/planner.js
+msgid "This inquiry does not include the current PDF report."
+msgstr "Der aktuelle PDF-Bericht wird dieser Anfrage nicht beigefügt."
+
+#: ../../apps/planner/src/components/configurator/InquiryProductList.tsx build/planner/assets/planner.js
 msgid "Adjust the quantities you want to request. The system design stays the same."
 msgstr "Passen Sie die Mengen für Ihre Anfrage an. Die Auslegung der Anlage bleibt unverändert."
 

@@ -13,7 +13,10 @@ import {
 import type { Configuration } from "../../data/config.ts";
 import type { PlannerClient } from "../../data/PlannerClient.ts";
 import { ApiError, type Project } from "../../data/protocol.ts";
-import { InquiryBomLine } from "./InquiryBomLine.tsx";
+import {
+	InquiryProductList,
+	type QuantityEditor,
+} from "./InquiryProductList.tsx";
 import { readInquiryForm } from "../../data/draftTransfer.ts";
 import {
 	pendingInquiry,
@@ -193,7 +196,8 @@ function restoreReportControls(
 export function ReviewInquiry({
 	project,
 	reportRunId,
-	changeRequestedQuantity,
+	quantityEditor,
+	reportWithoutTransfer = false,
 	equipmentDetails,
 	direction,
 	contact,
@@ -210,12 +214,9 @@ export function ReviewInquiry({
 }: {
 	project: Project;
 	reportRunId?: string;
+	reportWithoutTransfer?: boolean;
 	equipmentDetails?: ReactNode;
-	changeRequestedQuantity?: (
-		productId: number,
-		current: number,
-		next: number,
-	) => Promise<void>;
+	quantityEditor?: QuantityEditor | undefined;
 	direction: Brief["system_scope"];
 	contact: Configuration;
 	client: PlannerClient;
@@ -468,7 +469,10 @@ export function ReviewInquiry({
 			)
 			.then((raw) => {
 				if (request.signal.aborted || !client.isCurrentScope(scope)) return;
-				const response = readInquiryForm(raw);
+				const response = readInquiryForm(
+					raw,
+					reportRunId ? projectId : undefined,
+				);
 				const template = document.createElement("template");
 				template.innerHTML = response.form;
 				const form = template.content.querySelector<HTMLFormElement>(
@@ -680,6 +684,17 @@ export function ReviewInquiry({
 			<div className="linker-inquiry linker-inquiry-columns">
 				<aside className="linker-inquiry-draft sc-inquiry-overview">
 					<h3>{__("Inquiry summary", "linker-tools")}</h3>
+					{reportWithoutTransfer &&
+						!reportRunId &&
+						!checkingInquiry &&
+						canSubmit && (
+							<p className="sc-muted">
+								{__(
+									"This inquiry does not include the current PDF report.",
+									"linker-tools",
+								)}
+							</p>
+						)}
 					{direction && (
 						<p>
 							{sprintf(
@@ -721,54 +736,17 @@ export function ReviewInquiry({
 								)}
 							</p>
 						)}
-					{!checkingInquiry && Boolean(lines?.length) && (
-						<>
-							{changeRequestedQuantity && (
-								<p className="sc-muted">
-									{__(
-										"Adjust the quantities you want to request. The system design stays the same.",
-										"linker-tools",
-									)}
-								</p>
-							)}
-							<ul className="sc-inquiry-products">
-								{lines?.map((line, index) => (
-									<li
-										key={
-											line.cartKey ??
-											`${line.projectId ?? "cart"}-${line.productId}-${index}`
-										}
-									>
-										<InquiryBomLine
-											line={line}
-											edit={review?.draftEdit ?? null}
-											pending={cartBusy || checkingInquiry || !canSubmit}
-											onBusy={setCartBusy}
-											onUpdated={refreshDraft}
-											onProjectQuantity={
-												reportRunId &&
-												line.projectId === projectId &&
-												changeRequestedQuantity
-													? async (next) => {
-															save();
-															await changeRequestedQuantity(
-																line.productId,
-																line.quantity,
-																next,
-															);
-														}
-													: undefined
-											}
-											onEditConfiguration={
-												reportRunId && line.projectId === projectId
-													? editConfiguration
-													: undefined
-											}
-										/>
-									</li>
-								))}
-							</ul>
-						</>
+					{!checkingInquiry && visibleReview && (
+						<InquiryProductList
+							review={visibleReview}
+							reportProjectId={reportRunId ? projectId : undefined}
+							quantities={quantityEditor}
+							pending={cartBusy || !canSubmit}
+							onBusy={setCartBusy}
+							onUpdated={refreshDraft}
+							editConfiguration={editConfiguration}
+							save={save}
+						/>
 					)}
 					{!checkingInquiry && equipmentDetails && (
 						<InquiryProductSkus.Provider
