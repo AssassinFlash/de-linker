@@ -832,6 +832,10 @@ def test_backup_answers_the_selected_requirement_and_why_uses_the_same_source(
 @pytest.mark.parametrize(
     "suffix",
     [
+        "See page no. 2 [p. 2](https://unverified.example/doc.pdf).",
+        "For details, e.g. [p. 2](https://unverified.example/doc.pdf).",
+        "Siehe z. B. [S. 2](https://unverified.example/doc.pdf).",
+        "I used ([EN, p. 2]",
         "See p. 2 [page](https://unverified.example/doc.pdf).",
         "Ich habe [DE, S. 2](",
         "I used ([EN, p. ",

@@ -481,8 +481,10 @@ _STATUS = re.compile(
     r"\b(?:where is|status|track|wo steht|stand|verfolgen)\b.{0,55}\b(?:inquir(?:y|ies)|enquiry|anfrage\w*|angebot)\b|\b(?:inquiry|anfrage)\s*(?:status|verfolgen)\b",
     re.I,
 )
-_SENTENCE = re.compile(r"(?<!\b[pPsS]\.)(?<=[.!?])(?=\s)|(?<=\n)")
-_INCOMPLETE_LINK = re.compile(r"\[[^\]]*\Z|\]\([^)]*\Z")
+_SENTENCE = re.compile(r"(?<!\b[a-z]\.)(?<!\bno\.)(?<=[.!?])(?=\s)|(?<=\n)", re.I)
+_INCOMPLETE_LINK = re.compile(
+    r"\[[^\]]*\Z|\]\([^)]*\Z|\[[^\]]*\b(?:p{1,2}|s|page|seite)\.?\s*\d+\]\s*\Z", re.I
+)
 _LINKS = re.compile(r"\]\(([^)]*)\)|\bhttps?://[^\s)]+", re.I)
 
 
