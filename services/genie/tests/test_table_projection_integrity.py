@@ -92,6 +92,13 @@ def unreviewed_heading(heading: str, column: int = 1) -> list[str]:
                 cell["text"] = heading
         inputs[i] = replace(
             part,
+            # Isolate the heading from the second edition's own declaration.
+            # Unreviewed twin headings have a separate refusal regression.
+            preceding_text=tuple(
+                cid
+                for cid in part.preceding_text
+                if any(c.id == cid and c.page < part.page for c in inputs)
+            ),
             text=part.text.replace(("Battery Data", "LFP (LiFePO4)")[column], heading),
             source_table="docling:p2:#/tables/103",
         )

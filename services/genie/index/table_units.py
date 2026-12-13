@@ -27,6 +27,7 @@ from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import author_scope_allows
 from linker_genie.source_models import model_pattern
 from linker_genie.table_axes import ProjectionTable
+from linker_genie.table_coverage import page_declarations_match
 from linker_genie.table_projection import (
     SourceCell,
     cells_digest,
@@ -135,15 +136,25 @@ def _single_model_units(
             if chunk is not None and chunk.doc_sha256 == sha and chunk.kind == "text"
         ]
         mentions = [chunk for chunk in preceding if pattern.search(chunk.text)]
-        if not mentions or any(not 0 < chunk.page <= first.page for chunk in preceding):
+        if (
+            not mentions
+            or len(preceding) != len(first.preceding_text)
+            or any(not 0 < chunk.page <= first.page for chunk in preceding)
+        ):
             continue
-        # The declaration is the chunker's own reading-order provenance chain
-        # (the same chain _table_columns joins), not a page radius: the ESA
-        # datasheet declares its model on p.1 for the p.2 table. Every current
-        # model in the whole chain must resolve to this table's one product;
-        # the anchor itself is the mention nearest to the table.
+        # A page break can split the authored model axis. Check page-local
+        # headings even when only one of the models is in the catalogue.
+        digest = cells_digest(cells)
+        if not page_declarations_match(
+            model,
+            [c.text for c in preceding if c.page == first.page],
+            sha,
+            table,
+            digest,
+        ):
+            continue
         declaration = mentions[-1]
-        chain = "".join(chunk.text for chunk in preceding)
+        chain = "\n".join(chunk.text for chunk in preceding)
         if any(
             other and other != model.casefold() and model_pattern(other).search(chain)
             for other in current
@@ -173,7 +184,6 @@ def _single_model_units(
         header = f"{model} | p. {first.page}"
         known = [*current, *statuses, model]
         native_rows = sorted(row for row in cells.starts if row > 0)
-        digest = cells_digest(cells)
         approved = reviewed_pairs(sha, table, digest)
         safe = [
             row

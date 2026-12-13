@@ -6,6 +6,13 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from linker_genie.source_models import (
+    CODE,
+    ENGINEERING,
+    MODEL_FIELD,
+    codes,
+    model_pattern,
+)
 from linker_genie.table_spans import native_chunk_id_matches
 
 
@@ -82,7 +89,7 @@ _ESA_EN_ROWS = frozenset(
 # This is a *restriction*, not a product grant. The Woo binding, physical
 # cell proof, exact authored model declaration and footnotes are still required.
 # Keys are the PDF digest, physical table and ordered cell digest.
-_REVIEWED_PAIRS: dict[tuple[str, str, str], frozenset[int]] = {
+_SHARED_EDITIONS: dict[tuple[str, str, str], frozenset[int]] = {
     # ESA DE
     (
         "7e445df020171aa8e3e69786a895c6e4e564a3939b2c0dd7a4ac5ef31e3e7e3b",
@@ -100,6 +107,9 @@ _REVIEWED_PAIRS: dict[tuple[str, str, str], frozenset[int]] = {
         "docling:p2:#/tables/0",
         "69ca9e878d0d8434dba0f19bc0aff094cf796a0df2612a081a43b27198ead883",
     ): _ESA_EN_ROWS,
+}
+_REVIEWED_PAIRS = {
+    **_SHARED_EDITIONS,
     # SEC3000C EN
     (
         "143fb6026284ffdb499ceb2efc5f46023a3bc84de4c215460fbe0d466b19ba54",
@@ -107,6 +117,49 @@ _REVIEWED_PAIRS: dict[tuple[str, str, str], frozenset[int]] = {
         "88949522d65239427ae4d6a60f7999077a2512ad2280b84ad3f7258b34914efa",
     ): frozenset([1, 2, 5, 8, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24]),
 }
+
+
+def page_declarations_match(
+    model: str, texts: Sequence[str], sha: str, table: str, digest: str
+) -> bool:
+    """A second heading still has authority when Woo does not sell that edition.
+
+    Docling can join the first heading onto the preceding page's last paragraph.
+    Only an independently reviewed shared column may also name a sibling edition.
+    """
+    own = model.casefold()
+    subject = model_pattern(own)
+    headings: set[str] = set()
+    for text in texts:
+        for line in text.splitlines():
+            line = line.strip()
+            if not (
+                CODE.fullmatch(line)
+                or MODEL_FIELD.search(line)
+                or re.search(r"\b(?:technical data|technische daten)\b", line, re.I)
+                or re.fullmatch(
+                    rf"(?:(?:only for|nur für)\s+{CODE.pattern}|{CODE.pattern}\s+only)"
+                    r"(?:\s*\*\d+)?",
+                    line,
+                    re.I,
+                )
+            ):
+                continue
+            for token in codes(subject.sub(" ", line)):
+                if ENGINEERING.fullmatch(token):
+                    continue
+                if not CODE.fullmatch(line):
+                    return False
+                headings.add(token.casefold())
+    if (sha, table, digest) not in _SHARED_EDITIONS:
+        return not headings
+    # The frozen review covers exactly two editions of one system. It cannot
+    # authorize an unrelated product, a missing heading or an extra variant.
+    stem, _, suffix = own.rpartition("-")
+    if len(headings) != 1 or not stem:
+        return False
+    other, _, edition = headings.pop().rpartition("-")
+    return other == stem and re.sub(r"\d+", "#", suffix) == re.sub(r"\d+", "#", edition)
 
 
 def reviewed_pairs(sha: str, table: str, digest: str) -> frozenset[int] | None:

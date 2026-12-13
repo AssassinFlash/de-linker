@@ -178,6 +178,18 @@ def external_axis_anchors(chunks: list[Chunk]) -> dict[str, dict[str, Any]]:
                     chunk.doc_sha256, original.page, "text", original.text, cid
                 )
             ]
+            # The store rechecks axis_source against the live native text.
+            # Keep even an unpublished model that would otherwise disappear
+            # when a stale proof cites only the cover.
+            preceding = anchors[chunk.id]["preceding"]
+            if len(preceding) != len(chunk.preceding_text):
+                del anchors[chunk.id]
+                continue
+            anchors[chunk.id]["axis_source"] = [
+                {"chunk_id": cid, "text": by_id[cid].text}
+                for cid in preceding
+                if by_id[cid].page == chunk.page
+            ]
         if (
             chunk.page == 1
             and chunk.section == COMPATIBILITY_STATEMENT

@@ -44,6 +44,7 @@ from linker_genie.table_compatibility import (
 )
 from linker_genie.table_coverage import (
     independent_projection,
+    page_declarations_match,
     reviewed_pairs,
     unqualified_table_columns,
 )
@@ -197,9 +198,37 @@ def _single_anchor(
             and cid == native[0]
             and all(isinstance(i, str) and i in refs for i in native)
             and isinstance(preceding, list)
+            and all(isinstance(item, str) for item in preceding)
             and declaration.get("chunk_id") in preceding
         ):
-            return True
+            origins = anchor.get("axis_source")
+            sha, page = anchor.get("source_sha256"), anchor.get("source_page")
+            model = projection.get("model")
+            if (
+                not isinstance(sha, str)
+                or type(page) is not int
+                or not isinstance(model, str)
+                or not isinstance(origins, list)
+                or any(
+                    not isinstance(row, dict)
+                    or not isinstance(row.get("chunk_id"), str)
+                    or not isinstance(row.get("text"), str)
+                    or not native_chunk_id_matches(
+                        sha, page, "text", row["text"], row["chunk_id"]
+                    )
+                    for row in origins
+                )
+                or [row["chunk_id"] for row in origins]
+                != [i for i in preceding if i.startswith(f"{sha[:12]}-p{page}-")]
+            ):
+                return False
+            return page_declarations_match(
+                model,
+                [row["text"] for row in origins],
+                sha,
+                str(anchor["source_table"]),
+                str(anchor["source_cells_sha256"]),
+            )
     return False
 
 
