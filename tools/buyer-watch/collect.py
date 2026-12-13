@@ -1,4 +1,4 @@
-"""Run on the operations Mac. No credentials, customer details or message headers go to the VPS."""
+"""Verify on the web host, with the original Mac command available for recovery. No credentials, customer details or message headers go to the VPS."""
 
 import datetime as dt
 import hashlib
@@ -12,7 +12,6 @@ import sys
 from email import message_from_bytes, policy
 from pathlib import Path
 
-import tomllib
 from watch import UI, compare, stages, store
 
 HERE = Path(__file__).resolve().parent
@@ -41,6 +40,10 @@ def ssh(host, command, body):
 
 def source():
     raw = ssh("hostinger-de-linker", CLI, (HERE / "collect.php").read_bytes())
+    return extract(raw)
+
+
+def extract(raw):
     lines = [line for line in raw.splitlines() if line.startswith(b"BUYER-READ ")]
     if len(lines) != 1:
         raise ValueError("incomplete order read")
@@ -48,15 +51,21 @@ def source():
 
 
 def scan():
+    import tomllib
+
     cfg = tomllib.loads(CONFIG.read_text())["mailbox"]
     if cfg["imap_user"] != "chester@de-linker.com":
         raise ValueError("wrong mailbox")
     path = Path(cfg["imap_password_file"]).expanduser()
     if not path.is_absolute():
         path = CONFIG.parent / path
+    return read_headers(cfg, path.read_text().strip())
+
+
+def read_headers(cfg, password):
     ids = set()
     refs = set()
-    since = (dt.datetime.now(dt.UTC) - dt.timedelta(days=8)).date()
+    since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=8)).date()
     date = f"{since.day:02d}-{['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][since.month - 1]}-{since.year}"
     with imaplib.IMAP4_SSL(
         cfg["imap_host"],
@@ -64,7 +73,7 @@ def scan():
         ssl_context=ssl.create_default_context(),
         timeout=35,
     ) as box:
-        box.login(cfg["imap_user"], path.read_text().strip())
+        box.login(cfg["imap_user"], password)
         if box.select("INBOX", readonly=True)[0] != "OK":
             raise ValueError("inbox unavailable")
         status, rows = box.uid("SEARCH", None, "SINCE", date)
@@ -96,13 +105,16 @@ def scan():
     return ids, refs
 
 
-def meter_check():
-    path = HERE / "meter.json"
+def meter_check(path=HERE / "meter.json"):
     if not path.exists():
         return {"meter_check_unavailable": [1]}, set()
     try:
         data = json.loads(path.read_bytes())
-        if not -90 <= dt.datetime.now(dt.UTC).timestamp() - data["time"] < 5400:
+        if (
+            not -90
+            <= dt.datetime.now(dt.timezone.utc).timestamp() - data["time"]
+            < 5400
+        ):
             raise ValueError("stale")
         if len(data["result"]) != 2 or any(
             data["result"][lang] not in ("ok", "mismatch") for lang in ("en", "de")
@@ -122,7 +134,9 @@ def refresh_meter():
     path = HERE / "meter.json"
     if (
         path.exists()
-        and 0 <= dt.datetime.now(dt.UTC).timestamp() - path.stat().st_mtime < 3300
+        and 0
+        <= dt.datetime.now(dt.timezone.utc).timestamp() - path.stat().st_mtime
+        < 3300
     ):
         return
     try:
@@ -133,15 +147,17 @@ def refresh_meter():
             timeout=240,
         )
     except (OSError, subprocess.SubprocessError):
-        store(path, {"time": dt.datetime.now(dt.UTC).timestamp(), "result": {}})
+        store(
+            path, {"time": dt.datetime.now(dt.timezone.utc).timestamp(), "result": {}}
+        )
 
 
-def run(push):
-    checked = {"time": dt.datetime.now(dt.UTC).isoformat()}
+def observe(get_records, get_headers):
+    checked = {"time": dt.datetime.now(dt.timezone.utc).isoformat()}
     signals = {}
     good = set()
     try:
-        records = source()
+        records = get_records()
         signals, good = stages(records["signals"] or {})
         checked.update(woo=len(records["orders"]), landing=len(records["landing"]))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as e:
@@ -149,7 +165,7 @@ def run(push):
         checked["failure"] = type(e).__name__
     else:
         try:
-            ids, refs = scan()
+            ids, refs = get_headers()
             issues = compare(records, ids, refs)
             checked.update(messages=len(ids), references=len(refs))
         except (
@@ -163,6 +179,11 @@ def run(push):
             issues = {"inbox_unavailable": [1]}
             checked["failure"] = type(e).__name__
     issues.update(signals)
+    return checked, issues, good
+
+
+def run(push):
+    checked, issues, good = observe(source, scan)
     if push:
         refresh_meter()
         extra, passed = meter_check()

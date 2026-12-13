@@ -1,0 +1,10 @@
+[Unit]
+Description=Collect buyer outcomes without an operator session
+
+[Timer]
+OnActiveSec=10s
+OnUnitActiveSec=10min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
