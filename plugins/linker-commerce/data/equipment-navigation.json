@@ -1,0 +1,314 @@
+{
+  "DLK-CHINT-DTSU666": {
+    "related": [
+      "DLK-GOODWE-GM330",
+      "DLK-GOODWE-GMK330",
+      "DLK-SAJ-EMANAGERC1PRO",
+      "DLK-SAJ-ESOLAR-AIO3"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-GOODWE-GW125261ESALCNG10": {
+    "related": [
+      "DLK-PYLONTECH-OPTIMUSL260OMNI",
+      "DLK-SAJ-CHS250KT6X",
+      "DLK-GOODWE-GW2612BATLCDG10",
+      "DLK-GOODWE-GW125KSTSG10"
+    ],
+    "pdf": "ci-cabinets"
+  },
+  "DLK-GOODWE-GW5KEHAG20": {
+    "related": [
+      "DLK-GOODWE-GW29999KETAG20",
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-GOODWE-GW22KHCA20",
+      "DLK-GOODWE-EZMANAGER3000"
+    ],
+    "pdf": "enwg-14a",
+    "guide": "tesla-powerwall-3-alternatives-europe"
+  },
+  "DLK-GOODWE-GM330": {
+    "related": [
+      "DLK-GOODWE-GMK330",
+      "DLK-CHINT-DTSU666",
+      "DLK-GOODWE-SEC3000C",
+      "DLK-GOODWE-EZMANAGER3000"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-GOODWE-GMK330": {
+    "related": [
+      "DLK-GOODWE-GM330",
+      "DLK-CHINT-DTSU666",
+      "DLK-GOODWE-SEC3000C",
+      "DLK-GOODWE-EZMANAGER3000"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-GOODWE-GW120KHT": {
+    "related": [
+      "DLK-GOODWE-GW100KETG10",
+      "DLK-GOODWE-GW100KETRG10",
+      "DLK-GOODWE-GW50KET10",
+      "DLK-GOODWE-SEC3000C"
+    ],
+    "pdf": "zerez-nelev",
+    "guide": "grid-tie-solar-inverter-guide"
+  },
+  "DLK-GOODWE-GW50KET10": {
+    "related": [
+      "DLK-GOODWE-GW100KETG10",
+      "DLK-GOODWE-GW100KETRG10",
+      "DLK-GOODWE-GW60KSTSG10",
+      "DLK-GOODWE-GW1126BATACG10"
+    ],
+    "pdf": "comparison"
+  },
+  "DLK-GOODWE-GW60KSTSG10": {
+    "related": [
+      "DLK-GOODWE-GW125KSTSG10",
+      "DLK-GOODWE-GW30KSTSG10",
+      "DLK-SAJ-ATS1T63A",
+      "DLK-GOODWE-GW50KET10"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-GOODWE-GW83BATDG21": {
+    "related": [
+      "DLK-GOODWE-GW5KEHAG20",
+      "DLK-GOODWE-GW29999KETAG20",
+      "DLK-SAJ-B2250HV1",
+      "DLK-SAJ-BU350TV2PRO"
+    ],
+    "pdf": "compatibility",
+    "guide": "byd-battery-box-hvs-hvm-hvb-comparison"
+  },
+  "DLK-GOODWE-GW22KHCA20": {
+    "related": [
+      "DLK-GOODWE-GW5KEHAG20",
+      "DLK-GOODWE-GW29999KETAG20",
+      "DLK-GOODWE-EZMANAGER3000",
+      "DLK-GOODWE-GM330"
+    ],
+    "pdf": "enwg-14a"
+  },
+  "DLK-GOODWE-SEC3000C": {
+    "related": [
+      "DLK-GOODWE-EZMANAGER3000",
+      "DLK-GOODWE-GM330",
+      "DLK-GOODWE-GMK330",
+      "DLK-GOODWE-GW120KHT"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-SAJ-ATS1T63A": {
+    "related": [
+      "DLK-GOODWE-GW30KSTSG10",
+      "DLK-GOODWE-GW60KSTSG10",
+      "DLK-GOODWE-GW125KSTSG10",
+      "DLK-SAJ-H225KT3"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-SAJ-BU250HV1": {
+    "related": [
+      "DLK-SAJ-BC2HV1",
+      "DLK-SAJ-B2250HV1",
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-SAJ-HS210KT2X"
+    ],
+    "pdf": "compatibility"
+  },
+  "DLK-SAJ-BU350TV2PRO": {
+    "related": [
+      "DLK-SAJ-HS38KT2WP",
+      "DLK-SAJ-B2250HV1",
+      "DLK-SAJ-BU250HV1",
+      "DLK-GOODWE-GW83BATDG21"
+    ],
+    "pdf": "compatibility",
+    "guide": "solar-battery-lifespan-lfp-vs-nmc"
+  },
+  "DLK-SAJ-CB21003HV5": {
+    "related": [
+      "DLK-GOODWE-GW2612BATLCDG10",
+      "DLK-GOODWE-GW1126BATACG10",
+      "DLK-GOODWE-LXC15610",
+      "DLK-SAJ-CHS250KT6X"
+    ],
+    "pdf": "ci-cabinets"
+  },
+  "DLK-SAJ-EMANAGERC1PRO": {
+    "related": [
+      "DLK-SAJ-EMANAGER",
+      "DLK-SAJ-ESOLAR-AIO3",
+      "DLK-GOODWE-SEC3000C",
+      "DLK-GOODWE-EZMANAGER3000"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-SAJ-EMANAGER": {
+    "related": [
+      "DLK-SAJ-EMANAGERC1PRO",
+      "DLK-SAJ-ESOLAR-AIO3",
+      "DLK-GOODWE-EZMANAGER3000",
+      "DLK-CHINT-DTSU666"
+    ],
+    "pdf": "comparison"
+  },
+  "DLK-SAJ-ESOLAR-AIO3": {
+    "related": [
+      "DLK-SAJ-EMANAGER",
+      "DLK-SAJ-EMANAGERC1PRO",
+      "DLK-GOODWE-EZMANAGER3000",
+      "DLK-CHINT-DTSU666"
+    ],
+    "pdf": "comparison",
+    "guide": "remote-monitoring-after-installation"
+  },
+  "DLK-GOODWE-GW29999KETAG20": {
+    "related": [
+      "DLK-GOODWE-GW5KEHAG20",
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-GOODWE-GW22KHCA20",
+      "DLK-GOODWE-EZMANAGER3000"
+    ],
+    "pdf": "enwg-14a"
+  },
+  "DLK-GOODWE-EZMANAGER3000": {
+    "related": [
+      "DLK-GOODWE-SEC3000C",
+      "DLK-GOODWE-GM330",
+      "DLK-GOODWE-GMK330",
+      "DLK-GOODWE-GW22KHCA20"
+    ],
+    "pdf": "enwg-14a"
+  },
+  "DLK-GOODWE-GW100KETG10": {
+    "related": [
+      "DLK-GOODWE-GW50KET10",
+      "DLK-GOODWE-GW100KETRG10",
+      "DLK-GOODWE-GW120KHT",
+      "DLK-GOODWE-GMK330"
+    ],
+    "pdf": "zerez-nelev"
+  },
+  "DLK-GOODWE-GW100KETRG10": {
+    "related": [
+      "DLK-GOODWE-GW100KETG10",
+      "DLK-GOODWE-GW120KHT",
+      "DLK-GOODWE-GW50KET10",
+      "DLK-GOODWE-SEC3000C"
+    ],
+    "pdf": "zerez-nelev"
+  },
+  "DLK-GOODWE-GW1126BATACG10": {
+    "related": [
+      "DLK-GOODWE-GW2612BATLCDG10",
+      "DLK-GOODWE-LXC15610",
+      "DLK-GOODWE-GM330",
+      "DLK-GOODWE-GW50KET10"
+    ],
+    "pdf": "comparison"
+  },
+  "DLK-GOODWE-GW125KSTSG10": {
+    "related": [
+      "DLK-GOODWE-GW60KSTSG10",
+      "DLK-GOODWE-GW30KSTSG10",
+      "DLK-SAJ-ATS1T63A",
+      "DLK-GOODWE-GW125261ESALCNG10"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-GOODWE-GW2612BATLCDG10": {
+    "related": [
+      "DLK-SAJ-CB21003HV5",
+      "DLK-GOODWE-GW1126BATACG10",
+      "DLK-GOODWE-LXC15610",
+      "DLK-GOODWE-GW125261ESALCNG10"
+    ],
+    "pdf": "ci-cabinets"
+  },
+  "DLK-GOODWE-GW30KSTSG10": {
+    "related": [
+      "DLK-GOODWE-GW60KSTSG10",
+      "DLK-GOODWE-GW125KSTSG10",
+      "DLK-SAJ-ATS1T63A",
+      "DLK-GOODWE-GW50KET10"
+    ],
+    "pdf": "intake"
+  },
+  "DLK-GOODWE-LXC15610": {
+    "related": [
+      "DLK-SAJ-CB21003HV5",
+      "DLK-GOODWE-GW1126BATACG10",
+      "DLK-GOODWE-GW2612BATLCDG10",
+      "DLK-GOODWE-GW50KET10"
+    ],
+    "pdf": "ci-cabinets"
+  },
+  "DLK-PYLONTECH-OPTIMUSL260OMNI": {
+    "related": [
+      "DLK-GOODWE-GW125261ESALCNG10",
+      "DLK-SAJ-CHS250KT6X",
+      "DLK-SAJ-CB21003HV5",
+      "DLK-GOODWE-GW2612BATLCDG10"
+    ],
+    "pdf": "ci-cabinets"
+  },
+  "DLK-SAJ-B2250HV1": {
+    "related": [
+      "DLK-SAJ-BU250HV1",
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-SAJ-BC2HV1",
+      "DLK-GOODWE-GW83BATDG21"
+    ],
+    "pdf": "compatibility"
+  },
+  "DLK-SAJ-BC2HV1": {
+    "related": [
+      "DLK-SAJ-BU250HV1",
+      "DLK-SAJ-B2250HV1",
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-SAJ-HS210KT2X"
+    ],
+    "pdf": "compatibility"
+  },
+  "DLK-SAJ-CHS250KT6X": {
+    "related": [
+      "DLK-GOODWE-GW125261ESALCNG10",
+      "DLK-PYLONTECH-OPTIMUSL260OMNI",
+      "DLK-SAJ-CB21003HV5",
+      "DLK-SAJ-EMANAGERC1PRO"
+    ],
+    "pdf": "ci-cabinets"
+  },
+  "DLK-SAJ-H225KT3": {
+    "related": [
+      "DLK-SAJ-HS210KT2X",
+      "DLK-SAJ-ATS1T63A",
+      "DLK-CHINT-DTSU666",
+      "DLK-SAJ-ESOLAR-AIO3"
+    ],
+    "pdf": "zerez-nelev"
+  },
+  "DLK-SAJ-HS210KT2X": {
+    "related": [
+      "DLK-SAJ-H225KT3",
+      "DLK-SAJ-BU250HV1",
+      "DLK-SAJ-EMANAGER",
+      "DLK-CHINT-DTSU666"
+    ],
+    "pdf": "comparison"
+  },
+  "DLK-SAJ-HS38KT2WP": {
+    "related": [
+      "DLK-SAJ-HS210KT2X",
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-SAJ-EMANAGER",
+      "DLK-SAJ-ESOLAR-AIO3"
+    ],
+    "pdf": "enwg-14a",
+    "guide": "sigenergy-sigenstor-review-europe"
+  }
+}

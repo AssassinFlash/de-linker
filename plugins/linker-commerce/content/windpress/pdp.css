@@ -1170,6 +1170,7 @@ html[lang^="de"] #tv-storefront-pdp .pdp-section-title {
 
 #tv-storefront-pdp .fit-head {
 	display: flex;
+	overflow-wrap: anywhere;
 	gap: 20px;
 	align-items: baseline;
 }
@@ -2175,7 +2176,6 @@ html[lang^="de"] #tv-storefront-pdp .pdp-section-title {
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-
 
 
 

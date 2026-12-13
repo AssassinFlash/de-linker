@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for a daily online planner backup on the VPS
+
+[Timer]
+OnActiveSec=1min
+OnCalendar=*-*-* 02..23:00:00 UTC
+Persistent=true
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

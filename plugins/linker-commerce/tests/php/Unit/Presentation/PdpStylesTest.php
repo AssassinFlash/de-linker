@@ -214,4 +214,10 @@ final class PdpStylesTest extends TestCase {
 		$this->assertStringContainsString( '.pdp-related .woocommerce-loop-product__title {', $rules );
 		$this->assertStringContainsString( '.pdp-related li.product > .button,', $rules );
 	}
+
+	/** A long German scenario heading must shrink alongside the step number. */
+	public function test_scenario_header_can_break_long_words(): void {
+		$css = $this->rules( self::PDP_CSS );
+		self::assertMatchesRegularExpression( '/\.fit-head\s*\{[^}]*overflow-wrap:\s*anywhere/', $css );
+	}
 }

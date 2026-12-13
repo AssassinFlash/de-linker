@@ -19,6 +19,13 @@ final class DocumentAccess {
 	public const VERSION_QUERY_VAR = 'linker_document_sha256';
 
 	/**
+	 * Serve the original or an explicitly requested page.
+	 *
+	 * @param DocumentPreview $preview Derived single-page reader.
+	 */
+	public function __construct( private readonly DocumentPreview $preview = new DocumentPreview() ) {}
+
+	/**
 	 * Native WordPress rewrite block precedes its existing-file shortcut.
 	 *
 	 * @param string $rules Native WordPress rewrite rules.
@@ -58,7 +65,10 @@ final class DocumentAccess {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- public source identity; response() validates exact SHA-256 syntax and bytes.
 		$expected = $_GET[ self::VERSION_QUERY_VAR ] ?? '';
 		$expected = is_string( $expected ) ? wp_unslash( $expected ) : 'invalid';
-		$response = $this->response( $file, $method, $range, $expected, $original && ! str_contains( $request_uri, '?' ), $original ? $url : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- response() validates method/range/version, no string is reflected.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- DocumentPreview accepts only a known locale and in-range page number.
+		$preview  = $_GET['linker_preview'] ?? '';
+		$preview  = is_string( $preview ) ? wp_unslash( $preview ) : '';
+		$response = $this->response( $file, $method, $range, $expected, $original && ! str_contains( $request_uri, '?' ), $original ? $url : '', $preview ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- response() validates method/range/version, no string is reflected.
 		global $wp_query;
 		$error_response = $response['status'] >= 400;
 		if ( ! $error_response && $wp_query instanceof \WP_Query ) {
@@ -74,7 +84,9 @@ final class DocumentAccess {
 		foreach ( $response['headers'] as $name => $content ) {
 			header( $name . ': ' . $content );
 		}
-		if ( $response['length'] > 0 && 'HEAD' !== $method && null !== $file ) {
+		if ( isset( $response['body'] ) ) {
+			echo $response['body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the single-page reader.
+		} elseif ( $response['length'] > 0 && 'HEAD' !== $method && null !== $file ) {
 			DocumentStream::send( $file['path'], $response['start'], $response['length'] );
 		}
 		exit;
@@ -89,9 +101,10 @@ final class DocumentAccess {
 	 * @param string                    $expected Optional recorded file SHA-256.
 	 * @param bool                      $clean Original uploads URL without a query string.
 	 * @param string                    $original_url Hosted uploads URL eligible for a canonical filename redirect.
-	 * @return array{status:int,headers:array<string,string>,start:int,length:int,cacheable:bool,tags:list<string>}
+	 * @param string                    $preview Optional reader locale and PDF page.
+	 * @return array{status:int,headers:array<string,string>,start:int,length:int,cacheable:bool,tags:list<string>,body?:string}
 	 */
-	public function response( ?array $file, string $method, string $range = '', string $expected = '', bool $clean = true, string $original_url = '' ): array {
+	public function response( ?array $file, string $method, string $range = '', string $expected = '', bool $clean = true, string $original_url = '', string $preview = '' ): array {
 		$denied = array(
 			'status'    => 410,
 			'headers'   => array(
@@ -141,6 +154,33 @@ final class DocumentAccess {
 					),
 				)
 			);
+		}
+		if ( '' !== $preview && '' !== $original_url && ! $clean && 'GET' === $method && '' === $range && '' === $expected ) {
+			try {
+				$page = $this->preview->read( $file, $preview );
+			} catch ( \RuntimeException $error ) {
+				return array_replace( $denied, array( 'status' => 503 ) );
+			}
+			if ( false === $page ) {
+				return $denied;
+			}
+			if ( null !== $page ) {
+				return array(
+					'status'    => 200,
+					'headers'   => array(
+						'Content-Type'     => 'text/html; charset=UTF-8',
+						'Content-Language' => $page['language'],
+						'Cache-Control'    => DocumentCache::PRIVATE_CONTROL,
+						'X-Robots-Tag'     => 'noindex, follow, noarchive',
+						'Link'             => '<' . $file['url'] . '>; rel="canonical"',
+					),
+					'start'     => 0,
+					'length'    => strlen( $page['html'] ),
+					'cacheable' => false,
+					'tags'      => array(),
+					'body'      => $page['html'],
+				);
+			}
 		}
 		$size   = (int) filesize( $file['path'] );
 		$bounds = DocumentStream::range( $size, $range );
