@@ -1648,7 +1648,7 @@ def test_native_text_proofs_reuse_but_revoked_document_never_returns(
     path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from linker_genie import retrieval
+    from linker_genie import indexed_evidence
     from linker_genie.publication_scope import table_header as original
 
     reads = []
@@ -1657,7 +1657,7 @@ def test_native_text_proofs_reuse_but_revoked_document_never_returns(
         reads.append(kwargs["chunk_id"])
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(retrieval, "table_header", header)
+    monkeypatch.setattr(indexed_evidence, "table_header", header)
     raw = manifest()
     index = DocumentIndex(path)
     try:

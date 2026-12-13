@@ -1,0 +1,175 @@
+"""The same published models must yield the same evidence from both storefronts."""
+
+from contextlib import closing
+from pathlib import Path
+from typing import Any
+
+import pytest
+from test_publication import authority, manifest
+from test_retrieval import AxisEncoder, chunk
+
+from index import corpus, store
+from index.corpus import DocumentRow
+from index.publication import scope_proofs
+from linker_genie.embedding import pack
+from linker_genie.knowledge import KnowledgeSearch, record
+from linker_genie.publication import Snapshot
+from linker_genie.retrieval import DocumentIndex
+
+
+def catalogue(root: Path, *, other_rows: int = 0) -> dict[str, Any]:
+    raw = manifest()
+    raw["documents"] = []
+    docs = []
+    passages = []
+    for pid, power in [(1, 20), (2, 30)]:
+        sha = str(pid) * 64
+        ref = f"sheet-{pid}"
+        model = f"H2-{power}K-T3"
+        raw["products"][pid - 1]["model"] = model
+        url = f"https://site.test/{ref}.pdf"
+        raw["products"][pid - 1]["documents"] = [ref]
+        raw["documents"].append(
+            {
+                "document_id": ref,
+                "document_revision": ref + "-1",
+                "blob_sha256": sha,
+                "url": url,
+                "product_ids": [pid],
+                "title": model,
+                "title_de": f"{model} Datenblatt",
+                "type": "datasheet",
+                "lang": "en",
+            }
+        )
+        docs.append(
+            DocumentRow(
+                sha, (url,), model, "", (), (model,), "datasheet", "en", 2, "indexed"
+            )
+        )
+        passages.append(chunk(ref, sha, 2, f"{model} PV input power {power} kW"))
+    passages.extend(
+        chunk(f"extra-{i}", "2" * 64, 1, f"H2-30K-T3 installation step {i}")
+        for i in range(other_rows)
+    )
+    with closing(authority(raw)) as woo:
+        scopes = scope_proofs(passages, raw, woo)
+    proof = {
+        "manifest": raw,
+        "chunk_products": {cid: s["product_ids"] for cid, s in scopes.items()},
+        "chunk_scopes": scopes,
+    }
+    corpus.write(
+        root / "corpus",
+        corpus.Meta(
+            "test",
+            "toy",
+            3,
+            "test",
+            512,
+            embedding=AxisEncoder.fingerprint,
+            publication=proof,
+        ),
+        docs,
+        [(p["product_id"], p["model"]) for p in raw["products"]],
+        passages,
+        [pack([1, 0, 0])] + [pack([0, 1, 0])] * (other_rows + 1),
+    )
+    store.export(root / "corpus", root / "index.sqlite")
+    return raw
+
+
+def test_mixed_storefront_ids_keep_both_models_and_their_own_sources(
+    tmp_path: Path,
+) -> None:
+    raw = catalogue(tmp_path)
+    for encoder in (None, AxisEncoder()):
+        with (
+            closing(DocumentIndex(tmp_path / "index.sqlite", encoder)) as index,
+            closing(authority(raw)) as woo,
+        ):
+            search = KnowledgeSearch(lambda: index, woo)
+            args = {"query": "PV input power", "lang": "de"}
+            expected, _ = record(search, {**args, "product_ids": [1, 2]}, "de")
+            actual, facts = record(search, {**args, "product_ids": [101, 2]}, "de")
+            assert {h["chunk_id"] for h in expected["hits"]} == {"sheet-1", "sheet-2"}
+            assert actual == expected
+            for pid, power in [(1, "20 kW"), (2, "30 kW")]:
+                ref = f"sheet-{pid}"
+                assert facts.facts[ref + ".n1"].value == power
+                doc = facts.documents[ref]
+                assert doc.title == f"H2-{pid * 10 + 10}K-T3 Datenblatt"
+                assert doc.page == 2
+                assert doc.citation_owner == pid
+                assert doc.url == f"https://site.test/{ref}.pdf"
+
+
+def test_scoped_permissions_do_not_walk_unrelated_products(tmp_path: Path) -> None:
+    """Measure SQLite work after opening. Adding another manual must not add a scan."""
+
+    def work(other_rows: int) -> int:
+        root = tmp_path / str(other_rows)
+        snapshot = Snapshot.read(catalogue(root, other_rows=other_rows))
+        steps = 0
+
+        def progress() -> int:
+            nonlocal steps
+            steps += 1
+            return 0
+
+        with closing(DocumentIndex(root / "index.sqlite", encoder=None)) as index:
+            assert len(index.permissions(snapshot, None)) == other_rows + 2
+            index._db.set_progress_handler(progress, 100)
+            permitted = index.permissions(snapshot, [101])
+            assert [p["document_id"] for p in permitted.values()] == ["sheet-1"]
+            return steps
+
+    assert work(256) <= work(0) + 1
+
+
+@pytest.mark.parametrize("figures", [{"sheet-1.n1": "30 kW"}, {"sheet-2.n1": "300 kW"}])
+def test_ordinary_hit_cannot_replace_a_different_products_figure(
+    tmp_path: Path,
+    figures: dict[str, str],
+) -> None:
+    """A stale figure map must not poison the other document or the model view."""
+    from linker_genie.facts import collect
+    from linker_genie.knowledge import NAME, model_view
+
+    raw = catalogue(tmp_path)
+    with (
+        closing(DocumentIndex(tmp_path / "index.sqlite", encoder=None)) as index,
+        closing(authority(raw)) as woo,
+    ):
+        args = {"query": "PV input power", "lang": "en", "product_ids": [1, 2]}
+        payload = KnowledgeSearch(lambda: index, woo)(args)
+
+    first, second = sorted(payload["hits"], key=lambda h: h["chunk_id"])
+    incoming = {"hits": [first, {**second, "figures": figures}]}
+    cleaned, current = record(lambda _: incoming, args)
+    logged = collect(NAME, incoming)
+    for facts in (current, logged):
+        assert facts.facts["sheet-1.n1"].value == "20 kW"
+        assert facts.documents["sheet-1"].citation_owner == 1
+        assert "sheet-2.n1" not in facts.facts
+        assert "sheet-2" not in facts.documents
+    assert [h["chunk_id"] for h in model_view(cleaned)["hits"]] == ["sheet-1"]
+
+
+def test_model_view_and_turn_facts_reject_the_same_incomplete_certificate() -> None:
+    from test_hs3_evidence import conditional_hit
+
+    from linker_genie.knowledge import model_view
+
+    hit, cid = conditional_hit()
+    incomplete = {**hit, "supporting_documents": hit["supporting_documents"][:1]}
+    payload, facts = record(
+        lambda _: {"hits": [incomplete, hit]},
+        {"query": "Welche Bedingungen nennt das Zertifikat?", "lang": "de"},
+        "de",
+    )
+    assert model_view(payload) == model_view({"hits": [hit]})
+    assert facts.tool_calls[0]["result"]["hits"] == [hit]
+    assert facts.supporting_documents[cid] == tuple(
+        source["chunk_id"] for source in hit["supporting_documents"]
+    )

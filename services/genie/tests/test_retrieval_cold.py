@@ -10,7 +10,7 @@ import pytest
 from test_publication_columns import ESA, chunks
 from test_publication_compiler import compiled_index, manifest
 
-from linker_genie import retrieval
+from linker_genie import indexed_evidence
 from linker_genie.publication import Snapshot
 from linker_genie.table_projection import unqualified_table_columns
 
@@ -25,7 +25,7 @@ def test_load_prepares_table_context_once_without_freezing_permissions(
         calls.append(len(args[0]))
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(retrieval, "unqualified_table_columns", traced)
+    monkeypatch.setattr(indexed_evidence, "unqualified_table_columns", traced)
     snapshot = Snapshot.read(manifest())
     index = compiled_index(tmp_path, ESA, chunks(ESA))
     try:

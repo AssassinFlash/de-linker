@@ -98,14 +98,12 @@ def author_scope_allows(
             return False
         if has_explicit_exclusion(boundary["quote"]):
             return False
-        subjects = {
-            pid
-            for pid, product in products.items()
-            if product.get("model")
-            and model_pattern(str(product["model"])).search(boundary["quote"])
-        }
-        if not wanted.issubset(subjects):
-            return False
+        # Every requested model must be in this restriction. Matching unrelated
+        # catalogue entries cannot add or remove any of those exact labels.
+        for pid in wanted:
+            model = products.get(pid, {}).get("model")
+            if not model or not model_pattern(str(model)).search(boundary["quote"]):
+                return False
     return True
 
 
