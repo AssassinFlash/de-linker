@@ -25,6 +25,8 @@ class ConverterResult:
     power: float | None
     references: list[dict[str, Any]]
     pv_electrical: Object | None
+    grid_ceiling_kw: float | None
+    grid_references: list[dict[str, Any]]
 
 
 def assess_converter(
@@ -55,13 +57,14 @@ def assess_converter(
         converter_refs,
         converter_power,
     )
+    ceiling: float | None = None
+    ceiling_refs: list[dict[str, Any]] = []
     if (
         selection.operating_mode == "grid_connected"
         and selection.required_discharge_ac_kw is not None
         and selection.required_discharge_ac_kw > 0
     ):
         ceilings: list[float] = []
-        ceiling_refs: list[dict[str, Any]] = []
         for key in ("ac_output_kw_max", "max_apparent_power_kva"):
             value, refs = review.number(
                 selection.inverter_product_id,
@@ -178,4 +181,6 @@ def assess_converter(
                     topology_refs,
                 )
 
-    return ConverterResult(converter_power, converter_refs, pv_electrical)
+    return ConverterResult(
+        converter_power, converter_refs, pv_electrical, ceiling, ceiling_refs
+    )

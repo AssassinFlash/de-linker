@@ -11,13 +11,13 @@ from linker_engine.models import (
 )
 
 from .canonical import Object
+from .discharge_evidence import reviewed_assessment
 from .grid_connection_report import (
     grid_connection_sections,
     unfilled_grid_connection_sections,
 )
 from .report_copy import TEXT, check_label, row, text
 from .report_measurements import (
-    assessment_status,
     check_evidence,
     observation_rows,
     product_names,
@@ -47,6 +47,7 @@ def equipment_sections(
         )
     assessment = source.get("equipment")
     if isinstance(assessment, dict):
+        assessment = reviewed_assessment(assessment)
         products = product_names(assessment)
         wiring, string_numbers = wiring_sections(
             assessment.get("pv_electrical"), locale
@@ -69,7 +70,7 @@ def equipment_sections(
                     row(
                         locale,
                         "status",
-                        text(assessment_status(assessment), locale),
+                        text(str(assessment["overall_status"]), locale),
                     )
                 ],
                 paragraphs=([] if grid_sections else [text("country_open", locale)])

@@ -11,7 +11,11 @@ from linker_engine.models import (
 )
 
 from .canonical import Json, Object
-from .discharge_assessment import BACKUP_OUTPUTS, GRID_BOUND_ONLY, continuous_output_kw
+from .discharge_evidence import (
+    GRID_BOUND_ONLY,
+    discharge_bound_mode,
+    reviewed_assessment,
+)
 from .report_copy import check_label, row, text
 from .report_numbers import number
 
@@ -64,47 +68,13 @@ def _missing_accessory(check: dict[str, Any]) -> bool:
     )
 
 
-def _limit_only(check: dict[str, Any]) -> bool:
-    """A rated converter or maximum battery power does not prove continuous output."""
-    kind = check.get("semantic_id", check["id"])
-    reason = check.get("reason")
-    if kind == "battery_discharge_path":
-        return (
-            reason == "cited_battery_port_and_converter_output"
-            and continuous_output_kw(check["facts"]) is None
-        )
-    if kind != "continuous_battery_ac_output":
-        return False
-    if reason == GRID_BOUND_ONLY:
-        return True
-    # Older snapshots used the same reason for both ceilings and direct readings.
-    return (
-        reason == "published_limit_comparison"
-        and check.get("actual") != continuous_output_kw(check["facts"])
-        and not any(
-            (fact.get("source") or {}).get("figure_key") in BACKUP_OUTPUTS
-            for fact in check["facts"]
-        )
-    )
-
-
-def _check_status(check: dict[str, Any]) -> str:
-    status = str(check["status"])
-    return "unresolved" if status == "satisfied" and _limit_only(check) else status
-
-
-def assessment_status(assessment: Object) -> str:
-    status = str(assessment["overall_status"])
-    if status == "satisfied" and any(
-        _limit_only(check) for check in cast(list[dict[str, Any]], assessment["checks"])
-    ):
-        return "unresolved"
-    return status
-
-
 def _actual(check: dict[str, Any], locale: str, unit: str) -> str:
     shown = _measurement(check["actual"], locale, unit)
-    return f"≤ {shown}" if shown != "—" and _limit_only(check) else shown
+    return (
+        f"≤ {shown}"
+        if shown != "—" and discharge_bound_mode(check) is not None
+        else shown
+    )
 
 
 def observation_rows(
@@ -114,7 +84,7 @@ def observation_rows(
     locale: str,
 ) -> list[ReportRow]:
     unit = _ENGINEERING_UNITS.get(semantic_id.partition(":")[0], check.get("unit", ""))
-    rows = [row(locale, "status", text(_check_status(check), locale))]
+    rows = [row(locale, "status", text(check["status"], locale))]
     if isinstance(check["actual"], (int, float)) and not isinstance(
         check["actual"], bool
     ):
@@ -196,7 +166,12 @@ def check_evidence(
     *,
     linked: bool = False,
 ) -> None:
-    if _limit_only(check) and (linked or check.get("reason") != GRID_BOUND_ONLY):
+    mode = discharge_bound_mode(check)
+    if mode == "backup":
+        paragraphs.append(text("plant_backup_power_ceiling", locale))
+    elif mode == "grid_connected" and (
+        linked or check.get("reason") != GRID_BOUND_ONLY
+    ):
         paragraphs.append(text(GRID_BOUND_ONLY, locale))
     derivation = check.get("derivation")
     if isinstance(derivation, dict):
@@ -245,7 +220,7 @@ def energy_equipment_sections(source: Object, locale: str) -> list[ReportSection
     sections: list[ReportSection] = []
     binding = source.get("energy_equipment")
     if isinstance(binding, dict) and "selection" in binding:
-        linked = cast(Object, binding["assessment"])
+        linked = reviewed_assessment(cast(Object, binding["assessment"]))
         linked_checks = [
             check
             for check in cast(list[dict[str, Any]], linked["checks"])
@@ -263,7 +238,9 @@ def energy_equipment_sections(source: Object, locale: str) -> list[ReportSection
         bound_products = cast(list[Object], linked["selected_products"])
         names = product_names(linked)
         selection = cast(Object, binding["selection"])
-        linked_rows = [row(locale, "status", text(assessment_status(linked), locale))]
+        linked_rows = [
+            row(locale, "status", text(str(linked["overall_status"]), locale))
+        ]
         linked_rows.extend(
             row(
                 locale,
@@ -317,7 +294,7 @@ def energy_equipment_sections(source: Object, locale: str) -> list[ReportSection
                     rows=[
                         [
                             check_label(check["id"], locale),
-                            text(_check_status(check), locale),
+                            text(check["status"], locale),
                             linked_value(check, "actual"),
                             linked_value(check, "required"),
                         ]

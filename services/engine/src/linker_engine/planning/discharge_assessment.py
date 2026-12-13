@@ -8,11 +8,13 @@ from typing import Any, cast
 from .backup_demand import BackupDemand
 from .canonical import Object
 from .converter_assessment import ConverterResult
+from .discharge_evidence import (
+    BACKUP_OUTPUTS,
+    CONTINUOUS_AC,
+    GRID_BOUND_ONLY,
+    continuous_output_kw,
+)
 from .selection_checks import SelectionChecks
-
-CONTINUOUS_AC = "continuous_battery_discharge_ac_power_kw"
-BACKUP_OUTPUTS = ("backup_ac_active_power_kw", "rated_backup_ac_active_power_kw")
-GRID_BOUND_ONLY = "maximum_grid_output_is_necessary_bound_only"
 
 
 @dataclass(frozen=True)
@@ -23,61 +25,82 @@ class DischargeEvidence:
     facts: list[dict[str, Any]] = field(default_factory=list)
 
 
-def continuous_output_kw(facts: list[dict[str, Any]]) -> float | None:
-    """Recognize the same explicit AC evidence in new checks and frozen reports."""
-    for fact in facts:
-        if (
-            (fact.get("source") or {}).get("figure_key") == CONTINUOUS_AC
-            and fact.get("status") == "typed"
-            and fact.get("quantity") == "active_power"
-            and fact.get("shape") == "scalar"
-            and isinstance(value := fact.get("value"), (int, float))
-            and not isinstance(value, bool)
-            and value > 0
-        ):
-            return float(value)
+@dataclass
+class _PowerLimits:
+    kw: float | None = None
+    facts: list[dict[str, Any]] = field(default_factory=list)
+    unresolved: bool = False
+
+    def include(self, value: float | None, facts: list[dict[str, Any]]) -> None:
+        self.facts.extend(facts)
+        if value is not None:
+            self.kw = min(self.kw, value) if self.kw is not None else value
+        elif facts:
+            self.unresolved = True
+
+
+def _discharge_value(fact: dict[str, Any]) -> float | None:
+    if fact["status"] != "typed":
+        return None
+    value = fact["value"]
+    if fact["shape"] == "scalar":
+        return float(value)
+    if (
+        fact["shape"] == "ordered_values"
+        and isinstance(value, list)
+        and len(value) == 2
+        and isinstance(value[1], dict)
+        and value[1].get("shape") == "scalar"
+    ):
+        return float(value[1]["value"])
     return None
 
 
-def _battery_power(
-    review: SelectionChecks, battery_id: int
-) -> tuple[float | None, list[dict[str, Any]]]:
-    bat_discharge_kw: float | None = None
-    bat_discharge_refs: list[dict[str, Any]] = []
-    for bkey in (
-        "system_rated_dc_power_w",
-        "system_rated_dc_power_kw",
-        "rated_power_w",
-    ):
-        bat_discharge_kw, bat_discharge_refs = review.number(
-            battery_id, bkey, "active_power", "bank_rated_dc_power"
+def _battery_power(review: SelectionChecks, battery_id: int) -> _PowerLimits:
+    bank = _PowerLimits()
+    for key in ("system_rated_dc_power_w", "system_rated_dc_power_kw", "rated_power_w"):
+        value, refs = review.number(
+            battery_id, key, "active_power", "bank_rated_dc_power"
         )
-        if bat_discharge_kw is not None:
-            break
-    if bat_discharge_kw is None:
-        for bkey in (
-            "max_input_output_power_kw",
-            "max_charging_discharging_power_kw",
-            "max_charge_discharge_power_kw",
+        # An unscoped generic product rating cannot describe the selected bank.
+        if key != "rated_power_w" or value is not None:
+            bank.include(value, refs)
+    for key in (
+        "max_input_output_power_kw",
+        "max_charging_discharging_power_kw",
+        "max_charge_discharge_power_kw",
+    ):
+        fact = review.fact(battery_id, key, "active_power")
+        if fact is not None:
+            bank.include(_discharge_value(fact), [fact])
+    return bank
+
+
+def _inverter_power(
+    review: SelectionChecks, converter: ConverterResult
+) -> _PowerLimits:
+    inverter = review.selection.inverter_product_id
+    backup = review.selection.operating_mode == "backup"
+    limits = _PowerLimits()
+    keys = (
+        BACKUP_OUTPUTS if backup else (CONTINUOUS_AC, "max_battery_discharge_power_kw")
+    )
+    for key in keys:
+        limits.include(*review.number(inverter, key, "active_power"))
+    if not backup:
+        if not limits.facts or (
+            limits.kw is not None
+            and converter.power is not None
+            and converter.power < limits.kw
         ):
-            bfact = review.fact(battery_id, bkey, "active_power")
-            if bfact is None or bfact["status"] != "typed":
-                continue
-            if bfact["shape"] == "scalar":
-                bat_discharge_kw = float(cast(float, bfact["value"]))
-                bat_discharge_refs = [bfact]
-                break
-            if (
-                bfact["shape"] == "ordered_values"
-                and isinstance(bfact["value"], list)
-                and len(bfact["value"]) == 2
-                and isinstance(bfact["value"][1], dict)
-                and bfact["value"][1].get("shape") == "scalar"
-            ):
-                bat_discharge_kw = float(cast(float, bfact["value"][1]["value"]))
-                bat_discharge_refs = [bfact]
-                break
-    return bat_discharge_kw, bat_discharge_refs
+            limits.include(converter.power, converter.references)
+        if (
+            converter.grid_ceiling_kw is not None
+            and limits.kw is not None
+            and converter.grid_ceiling_kw < limits.kw
+        ):
+            limits.include(converter.grid_ceiling_kw, converter.grid_references)
+    return limits
 
 
 def assess_discharge(
@@ -96,41 +119,28 @@ def assess_discharge(
             "discharge_requirement_not_declared",
         )
         return DischargeEvidence()
-    inverter = selection.inverter_product_id
-    keys = (
-        BACKUP_OUTPUTS if backup else (CONTINUOUS_AC, "max_battery_discharge_power_kw")
+    limits = _inverter_power(review, converter)
+    inverter_kw = limits.kw
+    continuous_kw = continuous_output_kw(limits.facts)
+    stacks = selection.parallel_stacks
+    if stacks is not None:
+        bank = _battery_power(review, battery_id)
+        limits.include(bank.kw * stacks if bank.kw is not None else None, bank.facts)
+        limits.unresolved |= bank.unresolved
+    port_kw, port_refs = review.number(
+        selection.inverter_product_id,
+        "max_battery_terminal_discharge_power_kw",
+        "active_power",
+        "battery_terminal_power",
     )
-    for key in keys:
-        inverter_kw, references = review.number(inverter, key, "active_power")
-        if inverter_kw is not None or references:
-            break
-    if inverter_kw is None and not references and not backup:
-        inverter_kw, references = converter.power, converter.references
-
-    facts = list(references)
-    bounds = [inverter_kw] if inverter_kw is not None else []
-    battery_kw, battery_refs = _battery_power(review, battery_id)
-    if battery_kw is not None and selection.parallel_stacks is not None:
-        bounds.append(battery_kw * selection.parallel_stacks)
-        facts.extend(battery_refs)
-    port_kw = None
-    if backup:
-        port_kw, port_refs = review.number(
-            inverter,
-            "max_battery_terminal_discharge_power_kw",
-            "active_power",
-            "battery_terminal_power",
-        )
-        if port_kw is not None:
-            bounds.append(port_kw)
-        facts.extend(port_refs)
-
-    limit = min(bounds) if bounds else None
-    # A smaller DC ceiling constrains the result but is not itself continuous AC.
+    limits.include(port_kw, port_refs)
+    facts, limit = limits.facts, limits.kw
+    # A tighter ceiling can rule a demand out. It never proves continuous AC.
     continuous = (
         not backup
-        and inverter_kw is not None
-        and limit == continuous_output_kw(references)
+        and continuous_kw is not None
+        and continuous_kw == limit
+        and not limits.unresolved
     )
     status = "unresolved"
     reason = "current_cited_limit_missing_or_conditional"

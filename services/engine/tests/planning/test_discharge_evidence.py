@@ -4,11 +4,14 @@ from copy import deepcopy
 
 import pytest
 
+from linker_engine.planning.comparison_inputs import EnergyComparisonSide
+from linker_engine.planning.energy_inputs import EnergyInputs
 from linker_engine.planning.equipment_assessment import assess_equipment
 from linker_engine.planning.equipment_candidate_store import EquipmentCandidateStore
 from linker_engine.planning.equipment_search import search_equipment
 from linker_engine.planning.equipment_search_limits import EquipmentSearchLimits
 from linker_engine.planning.plant_assessment import assess_plant
+from linker_engine.planning.records import Run
 from linker_engine.planning.report_model import build_report
 from linker_engine.planning.workspace import Workspace
 
@@ -16,7 +19,7 @@ from .conftest import FixtureObject, json_object
 from .discharge_fixture import with_power_evidence
 from .test_equipment import feed as feed
 from .test_equipment import inputs, plant_inputs
-from .test_report_review import frozen
+from .test_report_review import fixture_run, frozen
 
 
 def _selection(feed: FixtureObject, requested: int) -> FixtureObject:
@@ -202,12 +205,16 @@ def test_reopening_a_legacy_nominal_approval_preserves_its_source(
     assert source == original
 
 
+@pytest.mark.parametrize(
+    ("requested", "expected"), [(3, "unresolved"), (5, "violated")]
+)
 def test_backup_discharge_does_not_use_grid_power_or_grid_explanation(
-    feed: FixtureObject,
+    feed: FixtureObject, requested: int, expected: str
 ) -> None:
     source = with_power_evidence(feed, key="backup_ac_active_power_kw", kw=4)
     data = inputs(source, 3)
     data["equipment_selection"]["operating_mode"] = "backup"
+    data["equipment_selection"]["required_discharge_ac_kw"] = requested
     assessment = json_object(
         assess_equipment(
             data,
@@ -217,15 +224,39 @@ def test_backup_discharge_does_not_use_grid_power_or_grid_explanation(
     checks = {row["id"]: row for row in assessment["checks"]}
     assert "grid_output_ceiling" not in checks
     output = checks["continuous_battery_ac_output"]
-    assert output["status"] == "violated" and output["actual"] == 4
+    assert output["status"] == expected and output["actual"] == 4
     assert [fact["source"]["figure_key"] for fact in output["facts"]] == [
         "backup_ac_active_power_kw"
     ]
-    report = build_report(frozen("en", equipment=assessment))
-    main = next(
-        s for s in report.sections if s.title == "Continuous AC discharge power"
-    )
-    assert not any("In grid-connected operation" in p for p in main.paragraphs)
+    for locale, title, bound, grid in [
+        (
+            "en",
+            "Continuous AC discharge power",
+            "Backup power upper bound",
+            "In grid-connected operation",
+        ),
+        (
+            "de",
+            "AC-Dauerleistung bei Entladung",
+            "Obergrenze der Ersatzstromleistung",
+            "Im Netzparallelbetrieb",
+        ),
+    ]:
+        binding = {"selection": data["equipment_selection"], "assessment": assessment}
+        report = build_report(
+            frozen(locale, equipment=assessment, energy_equipment=binding)
+        )
+        main = next(s for s in report.sections if s.title == title)
+        linked = next(s for s in report.sections if s.id == "energy-equipment")
+        assert main.rows[1].value == "≤ 4 kW"
+        assert linked.table
+        assert next(r for r in linked.table.rows if r[0] == title)[2:] == [
+            "≤ 4 kW",
+            f"{requested} kW",
+        ]
+        for section in (main, linked):
+            assert bound in section.paragraphs
+            assert not any(grid in paragraph for paragraph in section.paragraphs)
 
 
 def test_each_plant_unit_keeps_its_own_demand_and_bound(feed: FixtureObject) -> None:
@@ -254,3 +285,178 @@ def test_each_plant_unit_keeps_its_own_demand_and_bound(feed: FixtureObject) -> 
         ["Further checks required", "≤ 10 kW", "5 kW"],
         ["Requirements not met", "≤ 10 kW", "12 kW"],
     ]
+
+
+@pytest.mark.parametrize(
+    "key", ["max_battery_discharge_power_kw", "max_battery_terminal_discharge_power_kw"]
+)
+@pytest.mark.parametrize(
+    ("requested", "expected"), [(5, "unresolved"), (7, "violated")]
+)
+def test_ac_evidence_cannot_override_a_tighter_inverter_limit(
+    feed: FixtureObject, key: str, requested: int, expected: str
+) -> None:
+    source = with_power_evidence(with_power_evidence(feed), key=key, kw=6)
+    result = _selection(source, requested)["assessment"]
+    checks = {row["id"]: row for row in result["checks"]}
+    output = checks["continuous_battery_ac_output"]
+    assert output["status"] == expected and output["actual"] == 6
+    assert checks["battery_discharge_path"]["status"] == "unresolved"
+    assert result["overall_status"] == expected
+    for row in [output, checks["battery_discharge_path"]]:
+        assert {f["source"]["figure_key"] for f in row["facts"]} >= {
+            "continuous_battery_discharge_ac_power_kw",
+            key,
+        }
+    report = build_report(frozen("en", equipment=result))
+    main = next(
+        s for s in report.sections if s.title == "Continuous AC discharge power"
+    )
+    assert main.rows[1].value == "≤ 6 kW"
+    assert {r.value for r in main.rows if r.href} >= {"8 kW", "6 kW"}
+
+
+def _comparison_status(binding: FixtureObject) -> object:
+    record = fixture_run("energy-run.json")
+    record["result"]["equipment_binding"] = binding
+    scenario = EnergyInputs.model_validate(fixture_run("energy-inputs.json"))
+    return EnergyComparisonSide(
+        Run(**record), record["result"], {}, scenario
+    ).reference()["equipment_status"]
+
+
+@pytest.mark.parametrize("direct", [True, False])
+def test_historical_approval_requires_consistent_ac_power_across_report_and_comparison(
+    feed: FixtureObject, direct: bool
+) -> None:
+    source = (
+        with_power_evidence(
+            with_power_evidence(feed),
+            product_id=2090,
+            key="system_rated_dc_power_kw",
+            kw=6,
+        )
+        if direct
+        else feed
+    )
+    binding = _selection(source, 5)
+    assessment = binding["assessment"]
+    checks = {row["id"]: row for row in assessment["checks"]}
+    checks["continuous_battery_ac_output"].update(
+        status="satisfied", reason="published_limit_comparison"
+    )
+    checks["battery_discharge_path"].update(
+        status="satisfied", reason="cited_battery_port_and_converter_output"
+    )
+    assessment.update(equipment_status="satisfied", overall_status="satisfied")
+    original = deepcopy(binding)
+    report = build_report(frozen("en", equipment=assessment, energy_equipment=binding))
+    path = next(s for s in report.sections if s.title == "Battery discharge path")
+    assert path.rows[0].value == "Further checks required"
+    assert _comparison_status(binding) == "unresolved"
+    assert binding == original
+    assert _comparison_status(_selection(with_power_evidence(feed), 5)) == "satisfied"
+    assert _comparison_status(_selection(with_power_evidence(feed), 9)) == "violated"
+
+
+def test_all_limits_and_applicable_terminal_conditions_are_retained(
+    feed: FixtureObject,
+) -> None:
+    source = with_power_evidence(feed)
+    for product_id, key, kw in [
+        (4107, "max_battery_discharge_power_kw", 7),
+        (4107, "ac_output_kw_max", 6),
+        (2090, "system_rated_dc_power_kw", 6),
+        (2090, "max_input_output_power_kw", 5),
+    ]:
+        source = with_power_evidence(source, product_id=product_id, key=key, kw=kw)
+    source = with_power_evidence(
+        source,
+        key="max_battery_terminal_discharge_power_kw",
+        kw=4,
+        qualifier={
+            "quantity_kind": "maximum_active_power",
+            "scope": "inverter_battery_terminals_total",
+        },
+    )
+    assessment = _selection(source, 5)["assessment"]
+    rows = {row["id"]: row for row in assessment["checks"]}
+    output = rows["continuous_battery_ac_output"]
+    assert output["actual"] == 4 and output["status"] == "violated"
+    assert {fact["source"]["figure_key"] for fact in output["facts"]} == {
+        "continuous_battery_discharge_ac_power_kw",
+        "max_battery_discharge_power_kw",
+        "max_battery_terminal_discharge_power_kw",
+        "system_rated_dc_power_kw",
+        "max_input_output_power_kw",
+        "ac_output_kw_max",
+    }
+    assert rows["battery_discharge_path"]["status"] == "unresolved"
+
+
+@pytest.mark.parametrize(
+    ("qualifier", "expected"),
+    [
+        (None, "satisfied"),
+        ({"scope": "unknown"}, "unresolved"),
+    ],
+)
+def test_a_wider_terminal_ceiling_needs_an_applicable_scope(
+    feed: FixtureObject, qualifier: FixtureObject | None, expected: str
+) -> None:
+    data = with_power_evidence(
+        with_power_evidence(feed),
+        key="max_battery_terminal_discharge_power_kw",
+        kw=9,
+        qualifier=qualifier,
+    )
+    result = _selection(data, 5)["assessment"]
+    assert result["overall_status"] == expected
+    rows = {row["id"]: row for row in result["checks"]}
+    assert rows["continuous_battery_ac_output"]["actual"] == 8
+    assert rows["continuous_battery_ac_output"]["status"] == expected
+    assert rows["battery_discharge_path"]["status"] == expected
+
+
+def test_old_unit_path_is_reviewed_only_against_its_own_saved_ac_limit(
+    feed: FixtureObject,
+) -> None:
+    explicit = with_power_evidence(feed)
+    bounded = with_power_evidence(
+        explicit, product_id=2090, key="system_rated_dc_power_kw", kw=6
+    )
+    binding = _selection(explicit, 5)
+    assessment = binding["assessment"]
+    rows = []
+    for uid, data in [("a", bounded), ("b", explicit)]:
+        for row in _selection(data, 5)["assessment"]["checks"]:
+            key = row["id"]
+            if key not in {"continuous_battery_ac_output", "battery_discharge_path"}:
+                continue
+            rows.append(
+                {
+                    **row,
+                    "id": f"unit:{uid}:{key}",
+                    "semantic_id": key,
+                    "unit_id": uid,
+                    "unit_name": uid.upper(),
+                    "status": "satisfied",
+                    "reason": "published_limit_comparison"
+                    if key == "continuous_battery_ac_output"
+                    else "cited_battery_port_and_converter_output",
+                }
+            )
+    assessment["checks"] = list(reversed(rows))
+    original = deepcopy(binding)
+    report = build_report(frozen("en", equipment=assessment))
+    paths = {
+        s.title: s.rows[0].value
+        for s in report.sections
+        if "Battery discharge path" in s.title
+    }
+    assert paths == {
+        "A · Battery discharge path": "Further checks required",
+        "B · Battery discharge path": "Checked requirements met",
+    }
+    assert _comparison_status(binding) == "unresolved"
+    assert binding == original

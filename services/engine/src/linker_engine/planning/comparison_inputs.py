@@ -9,6 +9,7 @@ from typing import cast
 
 from .canonical import Json, Object, digest, encode
 from .dc_plant_inputs import DcPlantEnergyInputs
+from .discharge_evidence import reviewed_assessment
 from .energy_inputs import EnergyInputs
 from .errors import InvalidInput, NotFound, VersionUnavailable
 from .plant_energy_inputs import PlantEnergyInputs
@@ -190,7 +191,7 @@ class EnergyComparisonSide:
             "runtime_sha256": self.result["runtime_sha256"],
             "coupling": self.scenario.coupling,
             "scenario_constraint_status": self.result["scenario_constraint_status"],
-            "equipment_status": assessment.get("overall_status")
+            "equipment_status": reviewed_assessment(assessment).get("overall_status")
             if isinstance(assessment, dict)
             else None,
             "equipment_models": [
