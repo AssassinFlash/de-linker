@@ -9,9 +9,9 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Inquiry\Assessment;
 
-use Linker\Commerce\Mail\NotificationHold;
 use WC_Order;
 use WP_Async_Request;
+use Linker\Commerce\Mail\HoldState;
 
 /** The durable queue remains authoritative when this opportunistic wake-up fails. */
 final class AsyncRunner extends WP_Async_Request {
@@ -86,8 +86,8 @@ final class AsyncRunner extends WP_Async_Request {
 					return;
 				}
 				$order->read_meta_data( true );
-				$data = Queue::data( $order );
-				if ( NotificationHold::held( $order ) || array() === $data || $order->get_meta( self::META ) || 0 !== (int) ( $data['notification_job'] ?? 0 ) || microtime( true ) >= (float) $data['deadline'] ) {
+				$data = AssessmentRecord::data( $order );
+				if ( HoldState::held( $order ) || array() === $data || $order->get_meta( self::META ) || 0 !== (int) ( $data['notification_job'] ?? 0 ) || microtime( true ) >= (float) $data['deadline'] ) {
 					return;
 				}
 				$token = bin2hex( random_bytes( 32 ) );
@@ -194,7 +194,7 @@ final class AsyncRunner extends WP_Async_Request {
 	 * @param string $token One-use server-generated capability.
 	 */
 	public function run( int $id, string $token ): bool {
-		if ( $id <= 0 || 1 !== preg_match( '/\A[a-f0-9]{64}\z/D', $token ) ) {
+		if ( $id <= 0 || 1 !== preg_match( '/\A[a-f0-9]{64}\z/D', $token ) || ! has_action( AssessmentRecord::PROCESS ) ) {
 			return false;
 		}
 		$claimed = false;
@@ -207,8 +207,8 @@ final class AsyncRunner extends WP_Async_Request {
 				}
 				$order->read_meta_data( true );
 				$wake = $order->get_meta( self::META );
-				$data = Queue::data( $order );
-				if ( ! is_array( $wake ) || 'issued' !== ( $wake['status'] ?? '' ) || ! is_string( $wake['hash'] ?? null ) || ! hash_equals( $wake['hash'], hash( 'sha256', $token ) ) || microtime( true ) >= (float) ( $wake['expires'] ?? 0 ) || (float) ( $wake['expires'] ?? 0 ) !== (float) ( $data['deadline'] ?? 0 ) || NotificationHold::held( $order ) || 0 !== (int) ( $data['notification_job'] ?? 0 ) ) {
+				$data = AssessmentRecord::data( $order );
+				if ( ! is_array( $wake ) || 'issued' !== ( $wake['status'] ?? '' ) || ! is_string( $wake['hash'] ?? null ) || ! hash_equals( $wake['hash'], hash( 'sha256', $token ) ) || microtime( true ) >= (float) ( $wake['expires'] ?? 0 ) || (float) ( $wake['expires'] ?? 0 ) !== (float) ( $data['deadline'] ?? 0 ) || HoldState::held( $order ) || 0 !== (int) ( $data['notification_job'] ?? 0 ) ) {
 					return;
 				}
 				$wake['status']     = 'claimed';
@@ -229,7 +229,13 @@ final class AsyncRunner extends WP_Async_Request {
 			$this->acknowledge();
 		}
 		// One additional dedicated worker, with zero wait; AS concurrency is unchanged.
-		$ran = Lock::run( 'async-worker', static fn () => ( new Queue() )->process( $id ) );
+		$ran = Lock::run(
+			'async-worker',
+			static function () use ( $id ): void {
+				/** This action is documented in Queue::register(). */
+				do_action( AssessmentRecord::PROCESS, $id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Wake the existing scheduled consumer under its original hook.
+			}
+		);
 		self::record(
 			$id,
 			array(

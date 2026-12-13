@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Mail;
 
+use Linker\Commerce\Inquiry\Assessment\ReceiptPolicy;
+
 /** Server pre-reservations and all actual jobs share the same Capacity store. */
 final class NativeJobCapacity implements JobCapacity {
 	/**
@@ -45,13 +47,8 @@ final class NativeJobCapacity implements JobCapacity {
 			static function () use ( $write ): int {
 				$id = $write();
 				// An original held job stays charged but cannot arm transport recovery.
-				if ( $id > 0 && ! NotificationHold::job_held( $id ) ) {
-					if ( ! as_has_scheduled_action( Outbox::HOOK, array( $id ), Outbox::GROUP ) ) {
-						as_schedule_single_action( time() + 1, Outbox::HOOK, array( $id ), Outbox::GROUP, true );
-					}
-					if ( ! as_has_scheduled_action( Outbox::HOOK, array( $id ), Outbox::GROUP ) ) {
-						throw new \RuntimeException( 'notification_recovery_not_persisted' );
-					}
+				if ( $id > 0 && ! ReceiptPolicy::job_held( $id ) ) {
+					DeliverySchedule::ensure( $id );
 				}
 				return $id;
 			}
@@ -77,7 +74,7 @@ final class NativeJobCapacity implements JobCapacity {
 		Capacity::deleted( $id );
 		clean_post_cache( $id );
 		if ( null === get_post( $id ) ) {
-			as_unschedule_all_actions( Outbox::HOOK, array( $id ), Outbox::GROUP );
+			as_unschedule_all_actions( DeliverySchedule::HOOK, array( $id ), DeliverySchedule::GROUP );
 		}
 	}
 
@@ -90,7 +87,7 @@ final class NativeJobCapacity implements JobCapacity {
 		delete_post_meta( $id, NativeAttempt::META );
 		delete_post_meta( $id, PreTransportRecovery::META );
 		clean_post_cache( $id );
-		as_unschedule_all_actions( Outbox::HOOK, array( $id ), Outbox::GROUP );
+		as_unschedule_all_actions( DeliverySchedule::HOOK, array( $id ), DeliverySchedule::GROUP );
 	}
 
 	/**
@@ -114,16 +111,16 @@ final class NativeJobCapacity implements JobCapacity {
 						if ( (int) $row !== $id ) {
 							throw new \RuntimeException( 'notification_retry_source_missing' );
 						}
-						as_unschedule_all_actions( Outbox::HOOK, array( $id ), Outbox::GROUP );
+						as_unschedule_all_actions( DeliverySchedule::HOOK, array( $id ), DeliverySchedule::GROUP );
 						// Native unique=true includes the currently running predecessor,
 						// so it cannot schedule its retry. This original-job lock plus
 						// transaction admits exactly one pending successor instead.
-						$action  = as_schedule_single_action( $time, Outbox::HOOK, array( $id ), Outbox::GROUP, false );
+						$action  = as_schedule_single_action( $time, DeliverySchedule::HOOK, array( $id ), DeliverySchedule::GROUP, false );
 						$pending = as_get_scheduled_actions(
 							array(
-								'hook'     => Outbox::HOOK,
+								'hook'     => DeliverySchedule::HOOK,
 								'args'     => array( $id ),
-								'group'    => Outbox::GROUP,
+								'group'    => DeliverySchedule::GROUP,
 								'status'   => 'pending',
 								'per_page' => 2,
 							),
@@ -153,6 +150,6 @@ final class NativeJobCapacity implements JobCapacity {
 	 * @param int $id Original native job.
 	 */
 	public function held( int $id ): bool {
-		return ConnectionFence::run( static fn (): bool => NotificationHold::job_held( $id ) );
+		return ConnectionFence::run( static fn (): bool => ReceiptPolicy::job_held( $id ) );
 	}
 }

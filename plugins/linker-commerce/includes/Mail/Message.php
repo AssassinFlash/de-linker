@@ -148,7 +148,7 @@ final class Message {
 			self::STANDARD,
 			$origin
 		);
-		return NativeOrigin::seal( $message );
+		return $message->with_native_seal();
 	}
 
 	/** The message as a JSON-ready array, for the queue.
@@ -212,5 +212,38 @@ final class Message {
 	private static function default_from(): string {
 		$host = (string) wp_parse_url( network_home_url(), PHP_URL_HOST );
 		return 'wordpress@' . ( str_starts_with( $host, 'www.' ) ? substr( $host, 4 ) : $host );
+	}
+
+	/** Actual call captured inside a native producer. */
+	public function with_native_seal(): self {
+		if ( ! in_array( $this->origin['kind'] ?? '', array( 'transaction', 'security' ), true ) ) {
+			return $this;
+		}
+		$origin         = $this->origin;
+		$origin['seal'] = $this->native_signature();
+		return new self( $this->to, $this->subject, $this->body, $this->headers, $this->attachments, $this->critical, $this->category, $origin );
+	}
+
+	/** Immutable attempted native transaction. */
+	public function has_native_seal(): bool {
+		$seal = $this->origin['seal'] ?? null;
+		return is_string( $seal ) && strlen( $seal ) === 64 && hash_equals( $this->native_signature(), $seal );
+	}
+
+	/** Frozen actual arguments, excluding the witness itself. */
+	private function native_signature(): string {
+		$origin = $this->origin;
+		unset( $origin['seal'] );
+		$data           = $this->to_array();
+		$data['origin'] = $origin;
+		$attachments    = array();
+		foreach ( $this->attachments as $path ) {
+			$digest = is_file( $path ) && is_readable( $path ) ? hash_file( 'sha256', $path ) : false;
+			if ( ! is_string( $digest ) ) {
+				return '';
+			}
+			$attachments[] = array( $path, $digest );
+		}
+		return hash_hmac( 'sha256', (string) wp_json_encode( array( $data, $attachments ) ), wp_salt( 'auth' ) );
 	}
 }

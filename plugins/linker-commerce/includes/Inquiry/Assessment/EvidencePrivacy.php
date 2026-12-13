@@ -30,7 +30,7 @@ final class EvidencePrivacy {
 	public function export( array $data, WC_Order $order ): array {
 		$evidence = $order->get_meta( CustomerEvidence::META );
 		$history  = Reviews::history( $order );
-		$override = $order->get_meta( Admin::OVERRIDE );
+		$override = $order->get_meta( ReviewState::OVERRIDE );
 		if ( is_array( $evidence ) || array() !== $history || is_array( $override ) ) {
 			$data[] = array(
 				'name'  => __( 'Customer evidence and staff review', 'linker-commerce' ),
@@ -63,18 +63,18 @@ final class EvidencePrivacy {
 				wc_transaction_query( 'start' );
 				try {
 					foreach ( $notes as $note ) {
-						delete_comment_meta( (int) $note['id'], Reviews::EVENT );
-						if ( metadata_exists( 'comment', (int) $note['id'], Reviews::EVENT ) ) {
+						delete_comment_meta( (int) $note['id'], ReviewState::EVENT );
+						if ( metadata_exists( 'comment', (int) $note['id'], ReviewState::EVENT ) ) {
 							throw new \RuntimeException( 'review_erasure_failed' );
 						}
 					}
-					foreach ( array( CustomerEvidence::META, Reviews::META, Admin::OVERRIDE ) as $key ) {
+					foreach ( array( CustomerEvidence::META, ReviewState::META, ReviewState::OVERRIDE ) as $key ) {
 						$order->delete_meta_data( $key );
 					}
-					$order->update_meta_data( Reviews::ERASED, 'yes' );
+					$order->update_meta_data( ReviewState::ERASED, 'yes' );
 					$order->save_meta_data();
 					$order->read_meta_data( true );
-					if ( $order->get_meta( CustomerEvidence::META ) || $order->get_meta( Reviews::META ) || $order->get_meta( Admin::OVERRIDE ) || 'yes' !== $order->get_meta( Reviews::ERASED ) ) {
+					if ( $order->get_meta( CustomerEvidence::META ) || $order->get_meta( ReviewState::META ) || $order->get_meta( ReviewState::OVERRIDE ) || 'yes' !== $order->get_meta( ReviewState::ERASED ) ) {
 						throw new \RuntimeException( 'review_erasure_failed' );
 					}
 					wc_transaction_query( 'commit' );

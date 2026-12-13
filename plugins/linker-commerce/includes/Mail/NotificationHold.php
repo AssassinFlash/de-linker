@@ -9,20 +9,20 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Mail;
 
-use Linker\Commerce\Inquiry\Assessment\Queue;
 use WC_Order;
 use WP_Error;
 use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Inquiry\Assessment\StructuredMeta;
+use Linker\Commerce\Inquiry\Assessment\AssessmentRecord;
 
 /**
  * A hold preserves the original inquiry and message; labels never create one.
  */
 final class NotificationHold {
 
-	public const META     = '_linker_incident_hold';
-	public const RELEASED = '_linker_incident_released';
-	public const EVENT    = '_linker_notification_release';
+	public const META     = HoldState::META;
+	public const RELEASED = HoldState::RELEASED;
+	public const EVENT    = HoldState::EVENT;
 
 	/**
 	 * Existing server-side order or job hold; malformed nonempty markers fail safe.
@@ -30,12 +30,7 @@ final class NotificationHold {
 	 * @param WC_Order $order Fresh native inquiry.
 	 */
 	public static function held( WC_Order $order ): bool {
-		$job = (int) ( Queue::data( $order )['notification_job'] ?? 0 );
-		if ( $job > 0 ) {
-			// Refresh the job after another DB connection changed a hold under the mutex.
-			wp_cache_delete( $job, 'post_meta' );
-		}
-		return (bool) $order->get_meta( self::META ) || 'held' === $order->get_meta( Queue::PENDING ) || ( $job > 0 && (bool) get_post_meta( $job, self::META, true ) );
+		return HoldState::held( $order );
 	}
 
 	/**
@@ -44,10 +39,7 @@ final class NotificationHold {
 	 * @param int $job Original persistent mail job.
 	 */
 	public static function inquiry( int $job ): int {
-		wp_cache_delete( $job, 'post_meta' );
-		$hold = get_post_meta( $job, self::META, true );
-		$id   = (int) get_post_meta( $job, JobStore::INQUIRY_META, true );
-		return $id > 0 ? $id : ( is_array( $hold ) ? (int) ( $hold['order'] ?? 0 ) : 0 );
+		return HoldState::inquiry( $job );
 	}
 
 	/**
@@ -57,30 +49,16 @@ final class NotificationHold {
 	 * @phpstan-impure Authoritative native metadata is refreshed on every boundary.
 	 */
 	public static function job_held( int $job ): bool {
-		wp_cache_delete( $job, 'post_meta' );
-		$hold = get_post_meta( $job, self::META, true );
-		if ( $hold ) {
-			return true;
-		}
-		$order_id = self::inquiry( $job );
-		$order    = $order_id > 0 ? wc_get_order( $order_id ) : false;
-		if ( $order instanceof WC_Order ) {
-			$order->read_meta_data( true );
-			return self::held( $order ) && ! \Linker\Commerce\Inquiry\Assessment\SendAuthorization::held_receipt_allowed( $order, $job );
-		}
-		return false;
+		return \Linker\Commerce\Inquiry\Assessment\ReceiptPolicy::job_held( $job );
 	}
+
 	/**
 	 * Bind the staff control to this precise server-side hold and original job.
 	 *
 	 * @param WC_Order $order Fresh native inquiry.
 	 */
 	public static function reference( WC_Order $order ): string {
-		if ( \Linker\Commerce\Inquiry\Assessment\SendAuthorization::awaiting_staff_receipt( $order ) ) {
-			return \Linker\Commerce\Inquiry\Assessment\SendAuthorization::reference( $order );
-		}
-		$job = (int) ( Queue::data( $order )['notification_job'] ?? 0 );
-		return hash( 'sha256', (string) wp_json_encode( array( $order->get_id(), $job, $order->get_meta( self::META ), get_post_meta( $job, self::META, true ), $order->get_meta( Queue::PENDING ), \Linker\Commerce\Inquiry\Assessment\SendAuthorization::reference( $order ) ) ) );
+		return \Linker\Commerce\Inquiry\Assessment\AuthorizationBinding::hold_reference( $order );
 	}
 
 	/**
@@ -114,11 +92,11 @@ final class NotificationHold {
 				if ( \Linker\Commerce\Inquiry\Assessment\SendAuthorization::managed( $id ) ) {
 					$result = \Linker\Commerce\Inquiry\Assessment\SendAuthorization::release( $order, $reference );
 					return; }
-				if ( $order->get_meta( \Linker\Commerce\Protection\IntakeStore::META ) && 0 === (int) ( Queue::data( $order )['notification_job'] ?? 0 ) ) {
+				if ( $order->get_meta( \Linker\Commerce\Protection\IntakeStore::META ) && 0 === (int) ( AssessmentRecord::data( $order )['notification_job'] ?? 0 ) ) {
 					$result = \Linker\Commerce\Protection\IntakeRelease::run( $order, $reference );
 					return;
 				}
-				$job    = (int) ( Queue::data( $order )['notification_job'] ?? 0 );
+				$job    = (int) ( AssessmentRecord::data( $order )['notification_job'] ?? 0 );
 				$stored = ( new JobStore() )->load( $job );
 				if ( ! self::held( $order ) || ! hash_equals( self::reference( $order ), $reference ) || null === $stored || 'private' !== get_post_status( $job ) || ! $stored['message']->is_internal() || ( self::inquiry( $job ) > 0 && self::inquiry( $job ) !== $id ) ) {
 						$result = new WP_Error( 'notification_changed', __( 'This notification has changed. Reload the inquiry before trying again.', 'linker-commerce' ) );
@@ -126,9 +104,9 @@ final class NotificationHold {
 				}
 				$running = as_get_scheduled_actions(
 					array(
-						'hook'     => Outbox::HOOK,
+						'hook'     => DeliverySchedule::HOOK,
 						'args'     => array( $job ),
-						'group'    => Outbox::GROUP,
+						'group'    => DeliverySchedule::GROUP,
 						'status'   => 'in-progress',
 						'per_page' => 1,
 					),
@@ -153,9 +131,9 @@ final class NotificationHold {
 								throw new \RuntimeException( 'notification_release_audit_failed' );
 					}
 					// Cancel any stale pending attempt before restoring one future attempt.
-					as_unschedule_all_actions( Outbox::HOOK, array( $job ), Outbox::GROUP );
+					as_unschedule_all_actions( DeliverySchedule::HOOK, array( $job ), DeliverySchedule::GROUP );
 					$slot   = max( time() + 2, ( new Throttle() )->next_message_slot( time(), $stored['message'], true ) );
-					$action = as_schedule_single_action( $slot, Outbox::HOOK, array( $job ), Outbox::GROUP, true );
+					$action = as_schedule_single_action( $slot, DeliverySchedule::HOOK, array( $job ), DeliverySchedule::GROUP, true );
 					if ( $action <= 0 ) {
 						throw new \RuntimeException( 'notification_release_schedule_failed' );
 					}
@@ -166,7 +144,7 @@ final class NotificationHold {
 					delete_post_meta( $job, self::META );
 					update_post_meta( $job, self::RELEASED, wp_slash( $event ) );
 					$order->delete_meta_data( self::META );
-					$order->update_meta_data( Queue::PENDING, 'yes' );
+					$order->update_meta_data( AssessmentRecord::PENDING, 'yes' );
 					StructuredMeta::update( $order, self::RELEASED, $event );
 					$order->save_meta_data();
 					$order->read_meta_data( true );

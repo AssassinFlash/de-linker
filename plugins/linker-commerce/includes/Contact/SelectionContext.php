@@ -103,7 +103,7 @@ final class SelectionContext {
 				'selection' => $selection,
 			)
 		);
-		if ( ! is_string( $transport ) || mb_strlen( $transport ) > Submission::MAX_MESSAGE ) {
+		if ( ! is_string( $transport ) || mb_strlen( $transport ) > FormFields::MAX_MESSAGE ) {
 			return array();
 		}
 		return array_merge(
@@ -177,7 +177,7 @@ final class SelectionContext {
 	public static function language_query( array $query, string $language ): array {
 		$result = array();
 		$intent = $query['intent'] ?? null;
-		if ( is_string( $intent ) && in_array( $intent, Form::INTENTS, true ) ) {
+		if ( is_string( $intent ) && in_array( $intent, FormFields::INTENTS, true ) ) {
 			$result['intent'] = $intent;
 		}
 		$context = self::query( $query );

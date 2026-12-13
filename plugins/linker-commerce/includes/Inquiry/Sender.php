@@ -36,7 +36,7 @@ final class Sender {
 	 * Order meta the summary array is stored under; the new-inquiry mail and
 	 * the inquiry screen read it (Linker\Tools\Genie\InquirySummary::META).
 	 */
-	public const SUMMARY_META = '_linker_genie_summary';
+	public const SUMMARY_META = Assessment\Snapshot::SUMMARY_META;
 
 	/**
 	 * The submitting browser's attribution can arrive in a REST or native form body.
@@ -149,7 +149,7 @@ final class Sender {
 			if ( $awaited ) {
 				$this->prepare( $order, $details, 'inquiry', $context );
 				$this->attach_summary( $order, $summary );
-				Assessment\Queue::refresh_summary( $order );
+				Assessment\AssessmentRecord::refresh_summary( $order );
 			} else {
 				$this->attach_summary( $order, $summary );
 				$this->prepare( $order, $details, 'inquiry', $context );
@@ -313,9 +313,9 @@ final class Sender {
 			}
 			( new \Linker\Commerce\Planning\Context() )->capture( $order );
 		}
-		Assessment\Queue::prepare( $order, $context );
+		Assessment\AssessmentRecord::prepare( $order, $context );
 		if ( 0 === $order->get_id() ) {
-			$order->update_meta_data( Assessment\SendAuthorization::MARKER, Assessment\SendVerdict::POLICY ); }
+			$order->update_meta_data( Assessment\AssessmentRecord::MARKER, Assessment\SendVerdict::POLICY ); }
 		( new \Linker\Commerce\Protection\BusinessRecord() )->stamp( $order );
 	}
 

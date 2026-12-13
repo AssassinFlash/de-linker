@@ -142,6 +142,72 @@ final class MessageIdWitnessTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * Losing the last native receipt must never complete the inquiry or retry SMTP.
+	 */
+	public function test_failed_receipt_write_retains_the_original_attempt_for_review(): void {
+		$order   = $this->inquiry();
+		$state   = $this->authorization->process( $order );
+		$team    = (int) $state['jobs']['team']['id'];
+		$receipt = (int) $state['jobs']['receipt']['id'];
+		$stored  = ( new JobStore() )->load( $receipt );
+		$this->assertNotNull( $stored );
+		SendAuthorization::delivered( $stored['message'], $receipt, '<customer@example.test>' );
+		$directory = $this->transport();
+		delete_option( Throttle::OPTION );
+		delete_option( OptionBudgetLedger::OPTION );
+
+		$option  = AuthorizationStore::PREFIX . $order->get_id();
+		$blocked = false;
+		$drop    = static function ( string $sql ) use ( $option, &$blocked ): string {
+			if ( str_starts_with( $sql, 'UPDATE ' ) && str_contains( $sql, $option ) && str_contains( $sql, 'delivered_at' ) ) {
+				$blocked = true;
+				return 'SELECT 1 WHERE 0';
+			}
+			return $sql;
+		};
+		add_filter( 'query', $drop );
+		try {
+			$this->send( $team );
+		} finally {
+			remove_filter( 'query', $drop );
+		}
+		$this->assertTrue( $blocked );
+		$order->read_meta_data( true );
+		$this->assertNotSame( 'complete', $order->get_meta( Queue::PENDING ) );
+		$this->assertArrayNotHasKey( 'delivered_at', $this->job_state( $order->get_id(), 'team' ) );
+		$this->assertTrue( \Linker\Commerce\Mail\NativeAttempt::unresolved( $team ) );
+		/** This action is documented in Mail\Module::register(). */
+		do_action( Outbox::HOOK, $team ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Re-enter the registered retry.
+		$lines = file( $directory . '/smtp.jsonl', FILE_IGNORE_NEW_LINES );
+		$this->assertIsArray( $lines );
+		$this->assertCount( 1, $lines );
+	}
+
+	/**
+	 * A duplicate completion cannot move a recorded send time or substitute its native ID.
+	 */
+	public function test_duplicate_delivery_keeps_the_first_physical_timestamp(): void {
+		$order  = $this->inquiry();
+		$state  = $this->authorization->process( $order );
+		$team   = (int) $state['jobs']['team']['id'];
+		$stored = ( new JobStore() )->load( $team );
+		$this->assertNotNull( $stored );
+		SendAuthorization::delivered( $stored['message'], $team, '<first@example.test>' );
+		$this->assertTrue(
+			AuthorizationStore::edit(
+				$order->get_id(),
+				static function ( array &$state ): void {
+					$state['jobs']['team']['delivered_at']  -= 60;
+					$state['jobs']['team']['witness']['at'] -= 60;
+				}
+			)
+		);
+		$before = $this->job_state( $order->get_id(), 'team' );
+		SendAuthorization::delivered( $stored['message'], $team, '<later@example.test>' );
+		$this->assertSame( $before, $this->job_state( $order->get_id(), 'team' ) );
+	}
+
+	/**
 	 * Erasure wins over a transport result that arrives afterwards.
 	 */
 	public function test_late_delivery_does_not_restore_an_erased_authorization(): void {

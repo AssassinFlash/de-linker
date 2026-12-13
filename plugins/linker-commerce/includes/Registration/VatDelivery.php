@@ -15,7 +15,7 @@ use Linker\Commerce\Mail\ConnectionFence;
 use Linker\Commerce\Mail\CapacityHealth;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
-use Linker\Commerce\Mail\Outbox;
+use Linker\Commerce\Mail\DeliverySchedule;
 
 /** The immutable source witness and the handoff to the outgoing job. */
 class VatDelivery {
@@ -107,7 +107,7 @@ class VatDelivery {
 		}
 		if ( $job > 0 ) {
 			/** This action is documented in Mail\Module::register(). */
-			do_action( Outbox::HOOK, $job ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Existing original-job consumer, outside user/site locks.
+			do_action( DeliverySchedule::HOOK, $job ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Existing original-job consumer, outside user/site locks.
 		}
 	}
 

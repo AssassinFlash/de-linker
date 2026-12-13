@@ -14,7 +14,7 @@ use Linker\Commerce\Mail\NotificationHold;
 
 /** Native Woo edit-screen meta box; it changes no inquiry or account status. */
 final class Admin {
-	public const OVERRIDE = '_linker_inquiry_assessment_override';
+	public const OVERRIDE = ReviewState::OVERRIDE;
 
 	/** Add the box and the protected correction endpoint. */
 	public function register(): void {
@@ -43,7 +43,7 @@ final class Admin {
 		}
 		NotificationHoldView::render( $order );
 		EvidenceView::render( $order );
-		$data = Queue::data( $order );
+		$data = AssessmentRecord::data( $order );
 		if ( array() === $data || ! empty( $data['notification_only'] ) ) {
 			echo '<p>' . esc_html__( 'No assessment was requested.', 'linker-commerce' ) . '</p>';
 			return;

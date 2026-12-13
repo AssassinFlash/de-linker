@@ -252,6 +252,7 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 	public function test_disabled_team_notification_needs_staff_review(): void {
 		$order = $this->registered_contact();
 		$this->provider( 'normal' );
+		$before = did_action( 'linker_commerce_inquiry_team_authorized' );
 		add_filter( 'woocommerce_email_enabled_linker_new_inquiry', '__return_false' );
 		try {
 			do_action( Queue::PROCESS, $order->get_id() );
@@ -262,6 +263,7 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 		self::assertSame( 'invalidated', $state['status'] );
 		self::assertSame( 'team_notification_disabled', $state['invalidation_reason'] );
 		self::assertArrayNotHasKey( 'team', $state['jobs'] );
+		self::assertSame( $before, did_action( 'linker_commerce_inquiry_team_authorized' ) );
 	}
 
 	/** The staff exception list is paged, read-only, and never reopens historic mail. */
@@ -852,7 +854,8 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 	/** Normal content adds one bound team message to the accepted receipt. */
 	public function test_normal_content_adds_bound_team_message_to_the_existing_receipt(): void {
 		$this->provider( 'normal' );
-		$order = $this->submit();
+		$order  = $this->submit();
+		$before = did_action( 'linker_commerce_inquiry_team_authorized' );
 		\Linker\Commerce\Inquiry\Assessment\SendAuthorization::process( $order->get_id() );
 		$state = \Linker\Commerce\Inquiry\Assessment\AuthorizationStore::read( $order->get_id() );
 		self::assertIsArray( $state );
@@ -872,6 +875,7 @@ final class PreSendAuthorizationTest extends IntegrationTestCase {
 		\Linker\Commerce\Inquiry\Assessment\SendAuthorization::recover( $order->get_id() );
 		$order->read_meta_data( true );
 		self::assertSame( 'complete', $order->get_meta( Queue::PENDING ) );
+		self::assertSame( $before + 1, did_action( 'linker_commerce_inquiry_team_authorized' ) );
 	}
 
 	/** An orphaned open attempt on an inquiry job terminates on recovery and stops re-enqueuing Outbox::HOOK. */

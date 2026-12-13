@@ -31,11 +31,6 @@ final class WindPressVolume {
 	private const ENTRY = 'main.css';
 
 	/**
-	 * Directory of the exported stylesheets, relative to this plugin.
-	 */
-	private const RELATIVE_DIR = 'content/windpress';
-
-	/**
 	 * Copies each exported stylesheet into the volume directory and imports
 	 * shared files from `main.css`. Page styles are published alongside the cache.
 	 *
@@ -270,7 +265,7 @@ final class WindPressVolume {
 	 * Absolute path of the exported stylesheets.
 	 */
 	public static function path(): string {
-		return dirname( __DIR__, 2 ) . '/' . self::RELATIVE_DIR;
+		return WindPressPageStyles::path();
 	}
 
 	/**

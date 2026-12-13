@@ -11,16 +11,16 @@ namespace Linker\Commerce\Protection;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use Linker\Commerce\Inquiry\Assessment\Lock;
-use Linker\Commerce\Inquiry\Assessment\Reviews;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\NativeTransaction;
-use Linker\Commerce\Mail\NotificationHold;
 use WC_Order;
 use WP_Error;
+use Linker\Commerce\Inquiry\Assessment\ReviewState;
+use Linker\Commerce\Mail\HoldState;
 
 /** Native options store only bounded HMAC references; Woo owns all content. */
 final class IntakeStore {
-	public const META           = '_linker_review_intake';
+	public const META           = BusinessRecord::INTAKE_META;
 	public const LANE_META      = '_linker_review_lane';
 	public const OPTION         = 'linker_public_review_capacity';
 	private const CLOSED_SLOT   = '_linker_closed_review_slot';
@@ -250,7 +250,7 @@ final class IntakeStore {
 						}
 						$order = new WC_Order( $id );
 						$order->read_meta_data( true );
-						if ( empty( $entry['erased'] ) && $order->get_meta( self::META ) && NotificationHold::held( $order ) ) {
+						if ( empty( $entry['erased'] ) && $order->get_meta( self::META ) && HoldState::held( $order ) ) {
 							$updates[] = array(
 								$order,
 								array(
@@ -266,7 +266,7 @@ final class IntakeStore {
 				foreach ( $closed as $id => $slot ) {
 					$order = new WC_Order( $id );
 					$order->read_meta_data( true );
-					if ( isset( $statuses[ $id ] ) && $order->get_meta( self::META ) && NotificationHold::held( $order ) ) {
+					if ( isset( $statuses[ $id ] ) && $order->get_meta( self::META ) && HoldState::held( $order ) ) {
 						if ( in_array( $statuses[ $id ], self::INACTIVE_STATUSES, true ) ) {
 							continue;
 						}
@@ -360,7 +360,7 @@ final class IntakeStore {
 				 EXISTS (SELECT 1 FROM %i m WHERE m.%i = o.%i AND m.meta_key IN (%s, %s) AND m.meta_value <> '') AS erased
 				 FROM %i o WHERE o.%i IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')',
 				array_merge(
-					array( $id_key, $hpos ? 'status' : 'post_status', $hpos ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta, $hpos ? 'order_id' : 'post_id', $id_key, BusinessRecord::ERASED, Reviews::ERASED, $hpos ? $wpdb->prefix . 'wc_orders' : $wpdb->posts, $id_key ),
+					array( $id_key, $hpos ? 'status' : 'post_status', $hpos ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta, $hpos ? 'order_id' : 'post_id', $id_key, BusinessRecord::ERASED, ReviewState::ERASED, $hpos ? $wpdb->prefix . 'wc_orders' : $wpdb->posts, $id_key ),
 					array_values( $ids )
 				)
 			),
@@ -448,13 +448,13 @@ final class IntakeStore {
 						}
 						$transaction = new \Linker\Commerce\Mail\NativeTransaction();
 						try {
-							$order->update_meta_data( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED, 'yes' );
+							$order->update_meta_data( \Linker\Commerce\Inquiry\Assessment\ReviewState::ERASED, 'yes' );
 							$order->delete_meta_data( IntakeStore::META );
 							$order->delete_meta_data( IntakeStore::LANE_META );
 							$order->delete_meta_data( self::CLOSED_SLOT );
 							$order->save_meta_data();
 							$order->read_meta_data( true );
-							if ( 'yes' !== $order->get_meta( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED ) || $order->get_meta( IntakeStore::META ) || $order->get_meta( IntakeStore::LANE_META ) || $order->get_meta( self::CLOSED_SLOT ) ) {
+							if ( 'yes' !== $order->get_meta( \Linker\Commerce\Inquiry\Assessment\ReviewState::ERASED ) || $order->get_meta( IntakeStore::META ) || $order->get_meta( IntakeStore::LANE_META ) || $order->get_meta( self::CLOSED_SLOT ) ) {
 								throw new \RuntimeException( 'intake_erasure_readback_failed' );
 							}
 							foreach ( $state['entries'] as $id => $entry ) {
@@ -563,7 +563,7 @@ final class IntakeStore {
 						continue;
 					}
 					$order->read_meta_data( true );
-					if ( ! $order->get_meta( self::META ) || ! \Linker\Commerce\Mail\NotificationHold::held( $order ) || $order->get_meta( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED ) ) {
+					if ( ! $order->get_meta( self::META ) || ! \Linker\Commerce\Mail\HoldState::held( $order ) || $order->get_meta( \Linker\Commerce\Inquiry\Assessment\ReviewState::ERASED ) ) {
 						continue;
 					}
 					$orders[ $order->get_id() ] = true;

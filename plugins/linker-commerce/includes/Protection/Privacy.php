@@ -13,7 +13,6 @@ namespace Linker\Commerce\Protection;
 final class Privacy {
 	/** Use the native verified-email export/removal path. */
 	public function register(): void {
-		add_action( Module::MAINTENANCE, array( ReceiptRecipients::class, 'expire' ) );
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'exporters' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'erasers' ) );
 	}

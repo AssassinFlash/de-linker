@@ -199,9 +199,9 @@ final class BasicMode {
 			'linker-attribution',
 			'window.linkerAttributionConfig = ' . wp_json_encode(
 				array(
-					'version' => \Linker\Commerce\Inquiry\OrderAttribution::CONSENT_VERSION,
-					'ai'      => \Linker\Commerce\Inquiry\OrderAttribution::AI_HOSTS,
-					'social'  => \Linker\Commerce\Inquiry\OrderAttribution::SOCIAL_HOSTS,
+					'version' => \Linker\Commerce\Inquiry\AttributionChannels::CONSENT_VERSION,
+					'ai'      => \Linker\Commerce\Inquiry\AttributionChannels::AI_HOSTS,
+					'social'  => \Linker\Commerce\Inquiry\AttributionChannels::SOCIAL_HOSTS,
 				)
 			) . ';',
 			'before'

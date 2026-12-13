@@ -9,9 +9,9 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Inquiry\Assessment;
 
-use Linker\Commerce\Registration\Approval;
+use Linker\Commerce\Registration\ApprovalState;
 use Linker\Commerce\Registration\CustomerRole;
-use Linker\Commerce\Registration\VatProfile;
+use Linker\Commerce\Registration\VatVerdict;
 use WC_Order;
 
 /** No client scoring, external lookup, links to untrusted sites, or CSS. */
@@ -73,7 +73,7 @@ final class EvidenceView {
 			self::field( __( 'Business type', 'linker-commerce' ), CustomerRole::label( (string) $account['role'] ), $saved );
 			self::field( __( 'Country', 'linker-commerce' ), (string) $account['country'], $saved );
 			$approval = (array) $account['approval'];
-			self::field( __( 'Account status', 'linker-commerce' ), Approval::label( (string) $approval['status'] ), __( 'Site decision; this does not verify company identity', 'linker-commerce' ) );
+			self::field( __( 'Account status', 'linker-commerce' ), ApprovalState::label( (string) $approval['status'] ), __( 'Site decision; this does not verify company identity', 'linker-commerce' ) );
 			$change = (array) $approval['change'];
 			self::field( __( 'Decision recorded at', 'linker-commerce' ), self::date( (int) $change['at'] ), __( 'Site record', 'linker-commerce' ) );
 			self::field( __( 'Staff user ID', 'linker-commerce' ), (int) $change['by'] > 0 ? (string) $change['by'] : '', __( 'Site record', 'linker-commerce' ) );
@@ -86,8 +86,8 @@ final class EvidenceView {
 		self::field( __( 'VAT ID saved on the account', 'linker-commerce' ), (string) $vat['account_number'], $stated );
 		self::field( __( 'VAT ID actually checked', 'linker-commerce' ), (string) $vat['checked_number'], __( 'Recorded VAT check', 'linker-commerce' ) );
 		self::field( __( 'Original check time', 'linker-commerce' ), self::date( (int) $vat['checked_at'] ), __( 'Recorded VAT check', 'linker-commerce' ) );
-		self::field( __( 'Recorded check result', 'linker-commerce' ), '' !== $vat['status'] ? VatProfile::label( (string) $vat['status'] ) : '', __( 'Recorded VAT check', 'linker-commerce' ) );
-		self::field( __( 'VAT result on this inquiry', 'linker-commerce' ), '' !== $vat['order_status'] ? VatProfile::label( (string) $vat['order_status'] ) : '', __( 'Site record', 'linker-commerce' ) );
+		self::field( __( 'Recorded check result', 'linker-commerce' ), '' !== $vat['status'] ? VatVerdict::label( (string) $vat['status'] ) : '', __( 'Recorded VAT check', 'linker-commerce' ) );
+		self::field( __( 'VAT result on this inquiry', 'linker-commerce' ), '' !== $vat['order_status'] ? VatVerdict::label( (string) $vat['order_status'] ) : '', __( 'Site record', 'linker-commerce' ) );
 		self::field( __( 'Check detail', 'linker-commerce' ), (string) $vat['detail'], __( 'Recorded VAT check', 'linker-commerce' ), 2 );
 		echo '</details>';
 		echo '<h4>' . esc_html__( '3. Points to review', 'linker-commerce' ) . '</h4><p>' . esc_html( self::vat_message( CustomerEvidence::vat_state( $vat ) ) ) . '</p>';

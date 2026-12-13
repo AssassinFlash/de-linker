@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Quotation;
 
 use DateTimeImmutable;
-use Linker\Commerce\Registration\VatProfile;
+use Linker\Commerce\Registration\VatVerdict;
 use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Vocabulary\LocaleFormat;
 use WC_Order;
@@ -100,7 +100,7 @@ final class Document {
 				'company' => $order->get_billing_company(),
 				'name'    => $order->get_formatted_billing_full_name(),
 				'address' => array_values( array_filter( explode( '<br/>', WC()->countries->get_formatted_address( $address ) ) ) ),
-				'vat_id'  => (string) $order->get_meta( '_' . VatProfile::VAT_META ),
+				'vat_id'  => (string) $order->get_meta( '_' . VatVerdict::VAT_META ),
 				'email'   => $order->get_billing_email(),
 			),
 			'lines'       => $lines,

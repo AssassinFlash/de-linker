@@ -11,8 +11,8 @@ namespace Linker\Commerce\Digest;
 
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\NotificationHold;
-use Linker\Commerce\Protection\BusinessDisposition;
 use WC_Order;
+use Linker\Commerce\Protection\DispositionRecord;
 
 /**
  * Block of the received inquiries the team has not yet moved on (docs/specs/74-daily-digest.md:
@@ -109,7 +109,7 @@ final class InquiriesAwaitingReply implements Block {
 	 */
 	private function processed( WC_Order $order ): bool {
 		try {
-			return (bool) $order->get_meta( BusinessDisposition::META ) && BusinessDisposition::processed( $order );
+			return (bool) $order->get_meta( DispositionRecord::META ) && DispositionRecord::processed( $order );
 		} catch ( \Throwable $error ) {
 			return false;
 		}

@@ -19,6 +19,7 @@ use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Protection\ReceiptBudget;
 use WC_Email;
 use WP_User;
+use Linker\Commerce\Mail\DeliverySchedule;
 
 /**
  * User meta is a bounded handoff source, never another mail delivery queue.
@@ -310,7 +311,7 @@ final class RegistrationNotices {
 												foreach ( $state as $kind => $plan ) {
 													$job = (int) ( $plan['job'] ?? 0 );
 													if ( 0 < $job && null !== $retained[ $kind ] ) {
-														as_unschedule_all_actions( Outbox::HOOK, array( $job ), Outbox::GROUP );
+														as_unschedule_all_actions( DeliverySchedule::HOOK, array( $job ), DeliverySchedule::GROUP );
 														( new JobStore() )->delete( $job );
 														clean_post_cache( $job );
 														if ( null !== self::retained_message( $id, $kind, $plan ) ) {

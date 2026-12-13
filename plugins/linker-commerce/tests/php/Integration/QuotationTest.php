@@ -14,6 +14,7 @@ use Linker\Commerce\Account\PrivateFiles;
 use Linker\Commerce\Account\SavedSolutions;
 use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Gating\PriceDisplay;
+use Linker\Commerce\Inquiry\Assessment\CurrentSource;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Outbox;
@@ -285,16 +286,11 @@ final class QuotationTest extends IntegrationTestCase {
 		$refused = array_values( array_filter( $results, static fn ( string $out ): bool => str_starts_with( $out, 'REFUSED' ) ) );
 		$this->assertCount( 1, $opened, 'Exactly one Quotation: ' . implode( ' | ', $results ) );
 		$this->assertCount( 1, $refused, 'The other request is refused: ' . implode( ' | ', $results ) );
-		// The winning process wrote the number in its own request; read it past
-		// this process's HPOS meta cache.
-		$stored = $GLOBALS['wpdb']->get_var(
-			$GLOBALS['wpdb']->prepare(
-				'SELECT meta_value FROM ' . $GLOBALS['wpdb']->prefix . 'wc_orders_meta WHERE order_id = %d AND meta_key = %s',
-				$second->get_id(),
-				Issuer::NUMBER_META
-			)
-		);
-		$this->assertSame( (string) $stored, substr( $opened[0], 3 ) );
+		// Refresh the winning process's writes through the authoritative store in both modes.
+		$fresh = CurrentSource::order( $second->get_id() );
+		$this->assertInstanceOf( WC_Order::class, $fresh );
+		$this->assertTrue( $fresh->has_status( Statuses::QUOTATION ) );
+		$this->assertSame( (string) $fresh->get_meta( Issuer::NUMBER_META ), substr( $opened[0], 3 ) );
 	}
 
 	/**

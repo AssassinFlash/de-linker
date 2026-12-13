@@ -44,7 +44,13 @@ final class Module {
 	public function register(): void {
 		$form = new Form();
 		( new \Linker\Commerce\Planning\Module( $form ) )->register();
+		( new Assessment\RecoverySchedule() )->register();
 		( new Assessment\Queue() )->register();
+		( new Assessment\Admin() )->register();
+		( new Assessment\EvidencePrivacy() )->register();
+		$conversations = new Assessment\ConversationAuthorization();
+		$conversations->register();
+		add_action( Assessment\RecoverySchedule::HOOK, array( $conversations, 'recover' ) );
 		OrderAttribution::register();
 		$form->register();
 		( new AccountLink() )->register();

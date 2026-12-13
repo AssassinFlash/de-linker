@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Gating;
 
-use Linker\Commerce\Registration\Approval;
+use Linker\Commerce\Registration\ApprovalState;
 use WC_Product;
 
 /**
@@ -52,9 +52,9 @@ final class CommerceState {
 	/**
 	 * Sets up the state.
 	 *
-	 * @param Approval $approval The account approval rule.
+	 * @param ApprovalState $approval The account approval rule.
 	 */
-	public function __construct( private readonly Approval $approval = new Approval() ) {}
+	public function __construct( private readonly ApprovalState $approval = new ApprovalState() ) {}
 
 	/**
 	 * Whether the product is quoted per project; a variation follows its parent,
@@ -92,7 +92,7 @@ final class CommerceState {
 		if ( ! is_user_logged_in() ) {
 			return self::LOGIN;
 		}
-		return Approval::PENDING === $this->current_approval_status() ? self::APPROVAL : self::UNAVAILABLE;
+		return ApprovalState::PENDING === $this->current_approval_status() ? self::APPROVAL : self::UNAVAILABLE;
 	}
 
 	/**

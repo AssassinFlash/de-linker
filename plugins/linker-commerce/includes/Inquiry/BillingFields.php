@@ -9,7 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Inquiry;
 
-use Linker\Commerce\Registration\VatProfile;
+use Linker\Commerce\Registration\VatVerdict;
 use WC_Customer;
 
 /** Native account address and VAT data; the guest form never reads these. */
@@ -30,7 +30,7 @@ final class BillingFields {
 		}
 		$customer         = new WC_Customer( get_current_user_id() );
 		$stored           = $customer->get_billing();
-		$stored['vat_id'] = $customer->get_meta( VatProfile::VAT_META );
+		$stored['vat_id'] = $customer->get_meta( VatVerdict::VAT_META );
 		$values           = array();
 		foreach ( self::FIELDS as $field ) {
 			$key            = 'billing_' . $field;

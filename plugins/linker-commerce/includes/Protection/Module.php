@@ -9,8 +9,11 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Protection;
 
+use Linker\Commerce\Registration\RegistrationNotices;
+
 /** Register native submit, account and privacy hooks. */
 final class Module {
+
 	public const MAINTENANCE = 'linker_public_protection_maintenance';
 	/**
 	 * Main plugin file locates the one shared build.
@@ -31,6 +34,7 @@ final class Module {
 		add_action( 'init', array( $this, 'schedule' ) );
 		add_action( self::MAINTENANCE, array( $this, 'maintain' ) );
 		( new Privacy() )->register();
+		add_action( self::MAINTENANCE, array( ReceiptRecipients::class, 'expire' ) );
 		add_filter( 'linker_commerce_receipt_budget_reason', array( $this, 'receipt_budget' ), 10, 4 );
 		( new BusinessRecord() )->register();
 		( new BusinessCapacity() )->register();
@@ -71,6 +75,7 @@ final class Module {
 		add_action( 'woocommerce_customer_reset_password', array( \Linker\Commerce\Inquiry\ReceiptLimit::class, 'confirmed_mailbox' ) );
 		add_action( 'profile_update', array( \Linker\Commerce\Inquiry\ReceiptLimit::class, 'account_updated' ), 10, 2 );
 		( new Accounts() )->register();
+		add_action( self::MAINTENANCE, array( RegistrationNotices::class, 'maintain' ) );
 		add_filter( 'xmlrpc_methods', array( $this, 'xmlrpc_methods' ) );
 	}
 
@@ -110,6 +115,6 @@ final class Module {
 			( new Ledger() )->summary();
 		}
 		IntakeStore::prune_inactive_entries();
-		\Linker\Commerce\Inquiry\Assessment\SendAuthorization::recover_intake();
+		\Linker\Commerce\Inquiry\Assessment\VerificationSettlement::recover_intake();
 	}
 }

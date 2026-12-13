@@ -58,7 +58,7 @@ final class Handler {
 	/**
 	 * The action the form posts (admin_post[_nopriv]_linker_contact).
 	 */
-	public const ACTION = Form::ACTION;
+	public const ACTION = FormFields::ACTION;
 
 	/**
 	 * Adds the handler; it runs for visitors and for signed-in customers alike.
@@ -76,7 +76,7 @@ final class Handler {
 		$post  = wp_unslash( $_POST );
 		$back  = $this->back_url( $post );
 		$state = $this->process( $post );
-		if ( ! in_array( $state, Form::RECEIPT_STATES, true ) ) {
+		if ( ! in_array( $state, FormFields::RECEIPT_STATES, true ) ) {
 			\Linker\Commerce\Protection\FormRecovery::save( 'contact', $post, $this->last_error );
 		}
 		if ( $this->last_order instanceof WC_Order ) {
@@ -98,8 +98,8 @@ final class Handler {
 	public function process( array $post ): string {
 		$this->last_error = null;
 		$this->last_order = null;
-		$nonce            = isset( $post[ Form::NONCE_FIELD ] ) && is_string( $post[ Form::NONCE_FIELD ] ) ? sanitize_text_field( $post[ Form::NONCE_FIELD ] ) : '';
-		if ( ! wp_verify_nonce( $nonce, Form::NONCE_ACTION ) ) {
+		$nonce            = isset( $post[ FormFields::NONCE_FIELD ] ) && is_string( $post[ FormFields::NONCE_FIELD ] ) ? sanitize_text_field( $post[ FormFields::NONCE_FIELD ] ) : '';
+		if ( ! wp_verify_nonce( $nonce, FormFields::NONCE_ACTION ) ) {
 			$this->last_error = new WP_Error( 'linker_contact_invalid', 'The form expired.' );
 			return 'invalid';
 		}
@@ -156,7 +156,7 @@ final class Handler {
 	 * @param array<string, mixed> $post The posted values.
 	 */
 	private function back_url( array $post ): string {
-		$posted = isset( $post[ Form::BACK_FIELD ] ) ? esc_url_raw( (string) $post[ Form::BACK_FIELD ] ) : '';
+		$posted = isset( $post[ FormFields::BACK_FIELD ] ) ? esc_url_raw( (string) $post[ FormFields::BACK_FIELD ] ) : '';
 		if ( '' === $posted ) {
 			return PageUrls::page( 'contact' );
 		}
@@ -174,11 +174,11 @@ final class Handler {
 	 * @param string $state One of the states `Contact\Form` renders.
 	 */
 	private function back( string $back, string $state ): void {
-		$args = array( Form::STATE_PARAM => $state );
+		$args = array( FormFields::STATE_PARAM => $state );
 		if ( $this->last_order instanceof WC_Order ) {
-			$args[ Form::ORDER_PARAM ] = $this->last_order->get_order_key();
+			$args[ FormFields::ORDER_PARAM ] = $this->last_order->get_order_key();
 		}
-		wp_safe_redirect( add_query_arg( $args, $back ) . '#' . Form::ANCHOR );
+		wp_safe_redirect( add_query_arg( $args, $back ) . '#' . FormFields::ANCHOR );
 		exit;
 	}
 }

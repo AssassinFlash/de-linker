@@ -11,12 +11,12 @@ namespace Linker\Commerce\Genie;
 
 use Linker\Commerce\Inquiry\Assessment\CurrentSource;
 use Linker\Commerce\Inquiry\Assessment\Lock;
-use Linker\Commerce\Inquiry\Assessment\SendAuthorization;
 use Linker\Commerce\Inquiry\OrderLocale;
 use Linker\Commerce\Inquiry\Sender;
 use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\TestMode;
 use WC_Order;
+use Linker\Commerce\Inquiry\Assessment\DeliveryPermit;
 
 /** External delivery is always independent of the durable native email workflow. */
 final class WeComNotifier {
@@ -130,7 +130,7 @@ final class WeComNotifier {
 						return;
 					}
 					$count = (int) $order->get_meta( self::ATTEMPTS );
-					if ( $count >= ( $retry ? 2 : 1 ) || ! SendAuthorization::team_notice_allowed( $order ) ) {
+					if ( $count >= ( $retry ? 2 : 1 ) || ! DeliveryPermit::team_notice_allowed( $order ) ) {
 						return;
 					}
 					$card = self::card( $order );
@@ -204,7 +204,7 @@ final class WeComNotifier {
 		if ( $id < 1 || 'linker_conversation' !== get_post_type( $id ) || 'private' !== get_post_status( $id ) ) {
 			return null;
 		}
-		$handoff = $order->get_meta( Module::HANDOFF_META );
+		$handoff = $order->get_meta( Conversation::HANDOFF_META );
 		$summary = $order->get_meta( Sender::SUMMARY_META );
 		$review  = $order->get_meta( \Linker\Commerce\Inquiry\Assessment\Queue::META );
 		$context = $review['snapshot']['context'] ?? array();
@@ -218,7 +218,7 @@ final class WeComNotifier {
 			$lines[] = (int) ( $line['quantity'] ?? 0 ) . ' × ' . (string) ( $line['sku'] ?? '' );
 		}
 		$brief = isset( $handoff['selections'] )
-			? Module::project_brief( $handoff, true )
+			? ProjectBrief::format( $handoff, true )
 			: trim( implode( ', ', $lines ) . ' ' . (string) ( $summary['summary'] ?? $order->get_customer_note() ) );
 		$clean = static fn( string $text, int $bytes ): string => mb_strcut( (string) preg_replace( '~https?://\S+|[<>\r\n]~i', ' ', wp_strip_all_tags( $text ) ), 0, $bytes, 'UTF-8' );
 		$email = $clean( (string) $order->get_billing_email(), 150 );

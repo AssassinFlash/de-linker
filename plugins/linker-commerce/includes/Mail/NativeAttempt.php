@@ -25,7 +25,7 @@ final class NativeAttempt {
 			static function () use ( $job, $message ): string {
 				self::lock( $job );
 				clean_post_cache( $job );
-				$stored = ( new JobStore() )->load( $job );
+				$stored = StoredJob::load( $job );
 				if ( 'private' !== get_post_status( $job ) || null === $stored || $stored['message']->to_array() !== $message->to_array() || self::unresolved( $job ) ) {
 					return '';
 				}

@@ -24,6 +24,7 @@ use Linker\Commerce\Registration\VatProfile;
 use Linker\Commerce\Registration\Website;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\Capacity;
+use Linker\Commerce\Registration\RegistrationLayout;
 use Linker\Commerce\Registration\RegistrationMessage;
 use Linker\Commerce\Registration\RegistrationNotices;
 use Linker\Commerce\Registration\RegistrationPrivacy;
@@ -354,7 +355,7 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 				$this->assertIsArray( $plan );
 				foreach ( array( 1, 999999999, PHP_INT_MAX ) as $id ) {
 					foreach ( array( '', VatProfile::NONE, VatProfile::VALID, VatProfile::INVALID, VatProfile::UNVERIFIED ) as $vat ) {
-						$message = ( new \ReflectionMethod( RegistrationMessage::class, 'build' ) )->invoke( null, $plan, $id, $vat );
+						$message = RegistrationLayout::build( $plan, $id, $vat );
 						$this->assertInstanceOf( Message::class, $message );
 						$this->assertFalse( \Linker\Commerce\Mail\NativeOrigin::valid( $message ), 'Projected IDs prove the byte bound without authorizing an uncreated account.' );
 						$this->assertLessThanOrEqual( $plan['max_bytes'], strlen( (string) wp_json_encode( $message->to_array() ) ) );
