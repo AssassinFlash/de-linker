@@ -24,6 +24,61 @@ use WP_Mock\Tools\TestCase;
 final class SearchProductsPublicationTest extends TestCase {
 	use MocksLiveProducts;
 
+	/** A newly eligible product changes the set over which an extreme was computed. */
+	public function test_catalogue_growth_invalidates_a_cheapest_claim(): void {
+		WP_Mock::passthruFunction( '__' );
+		$this->mock_live_products( array( 1954, 2068 ), false, true );
+		$manifest = $this->publication_data()->manifest();
+		$records  = array_column( $manifest['products'], null, 'product_id' );
+		$initial  = true;
+		$source   = new PublicationData(
+			static function () use ( &$initial, $records, $manifest ): array {
+				$manifest['products'] = $initial ? array( $records[2068] ) : array( $records[2068], $records[1954] );
+				$initial              = false;
+				return $manifest;
+			}
+		);
+
+		$result = ( new SearchProducts( $source ) )->execute(
+			array(
+				'lang'    => 'en',
+				'extreme' => 'cheapest',
+			)
+		);
+		self::assertSame( array(), $result['qualified'] );
+		self::assertArrayNotHasKey( 'extreme', $result );
+	}
+
+	/** Revocation during the final authority read invalidates both price and winner. */
+	public function test_final_approval_controls_both_card_and_price_ranking(): void {
+		WP_Mock::passthruFunction( '__' );
+		$access = 'approved';
+		WP_Mock::userFunction(
+			'get_user_meta',
+			array(
+				'return' => static function () use ( &$access ): string {
+					return $access;
+				},
+			)
+		);
+		$this->mock_live_products( array( 1954 ), false, true );
+		$manifest = $this->publication_data()->manifest();
+		$reads    = 0;
+		$source   = new PublicationData(
+			static function () use ( &$reads, &$access, $manifest ): array {
+				if ( 2 === ++$reads ) {
+					$access = 'restricted';
+				}
+				return $manifest;
+			}
+		);
+
+		$result = ( new SearchProducts( $source ) )->select( array( 1954 ), array( 'extreme' => 'cheapest' ), 'en', 1 );
+		self::assertSame( 2, $reads );
+		self::assertSame( array(), $result['qualified'] );
+		self::assertArrayNotHasKey( 'extreme', $result );
+	}
+
 	/** The fresh publication can contain a new model absent from an older WP_Query result. */
 	public function test_current_publication_supplies_candidates_and_excludes_reference_equipment(): void {
 		WP_Mock::passthruFunction( '__' );

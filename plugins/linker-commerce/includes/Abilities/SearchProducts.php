@@ -13,6 +13,7 @@ use Linker\Commerce\Abilities\Search\Candidate;
 use Linker\Commerce\Abilities\Search\Cards;
 use Linker\Commerce\Abilities\Search\Filters;
 use Linker\Commerce\Abilities\Search\Ranking;
+use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Products\SelectionFactSet;
@@ -286,6 +287,24 @@ final class SearchProducts {
 	}
 
 	/**
+	 * Re-evaluate membership at release, including newly published translations.
+	 *
+	 * @param int[]|null          $ids Requested subset, or the entire catalogue.
+	 * @param array<string,mixed> $manifest Current publication.
+	 * @param 'en'|'de'           $lang Requested locale.
+	 * @return list<int>
+	 */
+	private function candidates( ?array $ids, array $manifest, string $lang ): array {
+		if ( null === $ids ) {
+			return $this->publication->published( array_column( $manifest['products'], 'product_id' ), $manifest, $lang );
+		}
+		// A translated Woo post and its source represent a single piece of equipment.
+		$ids       = $this->publication->published( $ids, $manifest, $lang );
+		$canonical = array_values( array_unique( array_map( array( Publication::class, 'canonical_id' ), $ids ) ) );
+		return $canonical === $ids ? $ids : $this->publication->published( $canonical, $manifest, $lang );
+	}
+
+	/**
 	 * Read candidates and their evidence together. The publication already
 	 * batches Woo posts, meta and terms after refreshing its runtime caches.
 	 *
@@ -296,17 +315,10 @@ final class SearchProducts {
 	 * @return array{qualified: list<array<string, mixed>>, excluded: array{by_reason: array<string, int>}, unknown_fields: string[], extreme?: array<string, mixed>}
 	 */
 	private function search( ?array $ids, array $input, string $lang, int $limit ): array {
-		$manifest = $this->publication->manifest();
-		if ( null === $ids ) {
-			$ids = $this->publication->published( array_column( $manifest['products'], 'product_id' ), $manifest, $lang );
-		} else {
-			// A translated Woo post and its source represent a single piece of equipment.
-			$ids       = $this->publication->published( $ids, $manifest, $lang );
-			$canonical = array_values( array_unique( array_map( array( Publication::class, 'canonical_id' ), $ids ) ) );
-			if ( $canonical !== $ids ) {
-				$ids = $this->publication->published( $canonical, $manifest, $lang );
-			}
-		}
+		$scope        = $ids;
+		$manifest     = $this->publication->manifest();
+		$ids          = $this->candidates( $scope, $manifest, $lang );
+		$account      = is_user_logged_in() ? get_current_user_id() : 0;
 		$dependencies = $this->publication->dependencies( $ids, $manifest );
 		$selected     = null;
 		if ( isset( $input['product_id'] ) ) {
@@ -372,7 +384,18 @@ final class SearchProducts {
 		if ( null !== $extreme ) {
 			$result['extreme'] = $extreme;
 		}
-		return $this->publication->unchanged( $dependencies ) ? $result : array(
+		// The existing dependency list alone cannot detect a newly eligible winner.
+		$fresh  = $this->publication->manifest();
+		$valid  = Publication::validate_manifest( $dependencies, $fresh )['valid'];
+		$valid  = $valid && $ids === $this->candidates( $scope, $fresh, $lang );
+		$priced = 'cheapest' === ( $extreme['kind'] ?? null ) && ! empty( $extreme['applied'] );
+		foreach ( $out as $card ) {
+			$priced = $priced || ! empty( $card['commerce']['price_visible'] );
+		}
+		if ( $priced ) {
+			$valid = $valid && get_current_user_id() === $account && ( new CommerceState() )->visitor_sees_prices();
+		}
+		return $valid ? $result : array(
 			'qualified'      => array(),
 			'excluded'       => array( 'by_reason' => array() ),
 			'unknown_fields' => array(),
