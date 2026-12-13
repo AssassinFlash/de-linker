@@ -317,10 +317,10 @@ def report_summary(
     # are project-wide. Do not use them for a numbered system.
     if numbered:
         scoped = [materials] if materials else []
-        if equipment:
+        if equipment or re.search(r"kWp|PV[ -]?(?:capacity|leistung)", question, re.I):
             scoped.append(unavailable)
-        if load:
-            scoped.extend(_project_figures(raw, page, de, question, focused=True))
+        if load and (annual := _annual_load(raw, de)):
+            scoped.append(annual)
         return " ".join(scoped) or unavailable
     output = [materials] if materials else []
     if re.search(
@@ -355,6 +355,31 @@ def report_summary(
     )
 
 
+def _annual_load(raw: Json, de: bool) -> str | None:
+    """Annual use belongs to the whole project, never to a single system."""
+    loads = {
+        value
+        for row in raw.get("rows") or []
+        if isinstance(row, dict) and row.get("label") == "annual_load.kwh"
+        if (
+            value := _quantity(
+                str(row.get("value", "")).strip(),
+                "kWh",
+                german=raw.get("locale") == "de",
+                target_de=de,
+            )
+        )
+    }
+    if len(loads) != 1:
+        return None
+    load = next(iter(loads))
+    return (
+        f"Für das gesamte Projekt haben Sie einen Jahresverbrauch von {load} angegeben."
+        if de
+        else f"For the whole project, you entered an annual consumption of {load}."
+    )
+
+
 def _project_figures(
     raw: Json, page: PageContext, de: bool, question: str, *, focused: bool
 ) -> list[str]:
@@ -365,7 +390,7 @@ def _project_figures(
     if not pv_requested and not load_requested:
         return []
     output = []
-    figures: dict[str, set[str]] = {"kWh": set(), "kWp": set()}
+    peaks: set[str] = set()
     # Legacy display rows without a language tag used the English format.
     german = raw.get("locale") == "de"
     for owner in (raw, *raw["runs"]):
@@ -379,13 +404,10 @@ def _project_figures(
                 continue
             label = str(row.get("label", ""))
             value = str(row.get("value", "")).strip()
-            if owner is raw and label == "annual_load.kwh":
-                if load_value := _quantity(value, "kWh", german=german, target_de=de):
-                    figures["kWh"].add(load_value)
             # Only the saved array input represents peak power in this field.
             if owner is raw and label == "equipment_setup.pv_dc_kw":
                 if dc := _quantity(value, "kW", german=german, target_de=de):
-                    figures["kWp"].add(dc + "p")
+                    peaks.add(dc + "p")
             if label.split(".")[-1] in {
                 "peak_power_kwp",
                 "pv_kwp",
@@ -394,20 +416,15 @@ def _project_figures(
                 "pv_capacity_kwp",
             }:
                 if peak := _quantity(value, "kWp", german=german, target_de=de):
-                    figures["kWp"].add(peak)
+                    peaks.add(peak)
     # Never add together array figures or guess which of two conflicting values is the total.
-    if len(figures["kWp"]) == 1 and pv_requested:
-        pv = next(iter(figures["kWp"]))
+    if len(peaks) == 1 and pv_requested:
+        pv = next(iter(peaks))
         output.append(
             f"Die gespeicherte PV-Leistung beträgt {pv}."
             if de
             else f"The saved PV capacity is {pv}."
         )
-    if len(figures["kWh"]) == 1 and load_requested:
-        load = next(iter(figures["kWh"]))
-        output.append(
-            f"Als Jahresverbrauch haben Sie {load} angegeben."
-            if de
-            else f"You entered an annual consumption of {load}."
-        )
+    if load_requested and (annual := _annual_load(raw, de)):
+        output.append(annual)
     return output

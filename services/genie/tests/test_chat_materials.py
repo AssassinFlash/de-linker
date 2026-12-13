@@ -472,3 +472,27 @@ def test_subsystem_questions_never_use_a_project_wide_equipment_figure(
     )
     assert ("17 kWh" in text) == battery
     assert "verify" in text or "bestätigen" in text
+
+
+@pytest.mark.parametrize(
+    ("lang", "question"),
+    [
+        (
+            "en",
+            "What are the battery requirement, PV capacity and annual load for System 2?",
+        ),
+        (
+            "de",
+            "Welche Batterie, PV-Leistung und welchen Jahresverbrauch hat System 2?",
+        ),
+    ],
+)
+def test_combining_project_load_with_a_subsystem_never_unlocks_pv_totals(
+    project: WP, lang: str, question: str
+) -> None:
+    raw = saved_requirements(lang)
+    raw["rows"].append({"label": "equipment_setup.pv_dc_kw", "value": "100 kW"})
+    text = answer(project, raw, question, lang)
+    assert "17 kWh" in text and "6000 kWh" in text
+    assert "100 kWp" not in text and "16" not in text and "12 kWh" not in text
+    assert ("Projekt" if lang == "de" else "project") in text
