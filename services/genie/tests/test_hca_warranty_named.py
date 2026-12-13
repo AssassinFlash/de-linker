@@ -29,6 +29,8 @@ from linker_genie.knowledge import KnowledgeSearch
 from linker_genie.language import language_failure
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import authorize_chunk
+from linker_genie.rendering.seal import seal
+from linker_genie.rendering.warranty import warranty_period_fallback
 from linker_genie.retrieval import DocumentIndex
 from linker_genie.routing.contract import Route
 from linker_genie.schema import (
@@ -38,7 +40,6 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import _warranty_period_fallback, seal
 from linker_genie.warranty_answer import qualified_named_additions
 from linker_genie.warranty_exclusions import EXCLUSIONS
 from linker_genie.warranty_named import render_named_terms
@@ -378,11 +379,11 @@ def test_simulated_woo_link_through_sqlite_knowledge_hydration_and_withdrawal(
                         "Ab welchem Datum gilt die Garantie für GW11K-HCA-20?",
                     ):
                         assert (
-                            _warranty_period_fallback(facts, "de", route, wording, None)
+                            warranty_period_fallback(facts, "de", route, wording, None)
                             is not None
                         )
                     assert (
-                        _warranty_period_fallback(
+                        warranty_period_fallback(
                             facts,
                             "de",
                             route,
@@ -392,7 +393,7 @@ def test_simulated_woo_link_through_sqlite_knowledge_hydration_and_withdrawal(
                         is None
                     )
                     assert (
-                        _warranty_period_fallback(
+                        warranty_period_fallback(
                             facts,
                             "de",
                             route,
@@ -404,13 +405,13 @@ def test_simulated_woo_link_through_sqlite_knowledge_hydration_and_withdrawal(
                     mixed = deepcopy(facts)
                     mixed.technical_chunks.add("manual-technical-fact")
                     assert (
-                        _warranty_period_fallback(mixed, "de", route, question, None)
+                        warranty_period_fallback(mixed, "de", route, question, None)
                         is None
                     )
                     missing = deepcopy(facts)
                     missing.warranty_answers.clear()
                     assert (
-                        _warranty_period_fallback(missing, "de", route, question, None)
+                        warranty_period_fallback(missing, "de", route, question, None)
                         is None
                     )
                 if pid == 3557 and lang == "en":
@@ -420,7 +421,7 @@ def test_simulated_woo_link_through_sqlite_knowledge_hydration_and_withdrawal(
                         "From what date is the GW11K-HCA-20 warranty valid?",
                     ):
                         assert (
-                            _warranty_period_fallback(
+                            warranty_period_fallback(
                                 facts, "en", Route("documents"), wording, None
                             )
                             is not None
@@ -617,7 +618,7 @@ def test_simulated_woo_link_through_sqlite_knowledge_hydration_and_withdrawal(
         other_chunk = own_hits[1]["chunk_id"]
         conflicting.warranty_answers[other_chunk]["period"] = "A different period."
         assert (
-            _warranty_period_fallback(
+            warranty_period_fallback(
                 conflicting, "de", Route("documents"), full_question, None
             )
             is None
@@ -628,14 +629,14 @@ def test_simulated_woo_link_through_sqlite_knowledge_hydration_and_withdrawal(
             url="https://example.invalid/other-policy.pdf",
         )
         assert (
-            _warranty_period_fallback(
+            warranty_period_fallback(
                 conflicting, "de", Route("documents"), full_question, None
             )
             is None
         )
         one_model = collect("linker/search-knowledge", {"hits": own_hits}, "de")
         assert (
-            _warranty_period_fallback(
+            warranty_period_fallback(
                 one_model,
                 "de",
                 Route("documents"),
@@ -645,7 +646,7 @@ def test_simulated_woo_link_through_sqlite_knowledge_hydration_and_withdrawal(
             is not None
         )
         assert (
-            _warranty_period_fallback(
+            warranty_period_fallback(
                 one_model, "de", Route("documents"), incomplete_question, 3557
             )
             is None

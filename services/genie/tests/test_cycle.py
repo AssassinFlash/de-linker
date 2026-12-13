@@ -21,6 +21,8 @@ from linker_genie.cycle import run
 from linker_genie.facts import Fact, TurnFacts, collect, merge
 from linker_genie.fixed_answers import LOGIN_REQUIRED
 from linker_genie.publication import PublicationChanged, PublicationUnavailable
+from linker_genie.rendering.catalog import NO_MATCH_DE, NO_MATCH_EN
+from linker_genie.rendering.service import DEGRADED, german_is_clean
 from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     AskBlock,
@@ -34,13 +36,7 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import (
-    DEGRADED,
-    NO_MATCH_DE,
-    NO_MATCH_EN,
-    fallback,
-    german_is_clean,
-)
+from linker_genie.template import fallback
 from linker_genie.timing import Timing
 
 
@@ -971,7 +967,8 @@ def test_a_product_id_outside_the_turn_keeps_the_partner_cards() -> None:
 
 def test_cites_outside_turn_reads_the_kind_from_the_check() -> None:
     """The kind is data on the check, not a parse of the failure prose."""
-    from linker_genie.ground import Citation, check, cites_outside_turn
+    from linker_genie.ground import check
+    from linker_genie.grounding.citations import Citation, cites_outside_turn
 
     empty = TurnFacts()
 
@@ -1365,8 +1362,8 @@ def test_chat_sends_low_effort_and_the_structured_output_contract() -> None:
 
 
 def test_catalogue_comparison_includes_each_brand_and_needs_a_current_match() -> None:
+    from linker_genie.rendering.prepared import prepared_answer
     from linker_genie.routing.contract import Call
-    from linker_genie.template import prepared_answer
 
     calls = tuple(
         Call("linker/search-products", {"brand": b}) for b in ("first", "second")
@@ -1396,7 +1393,7 @@ def test_catalogue_comparison_includes_each_brand_and_needs_a_current_match() ->
 
 
 def test_pairing_without_a_published_partner_keeps_the_named_inverter() -> None:
-    from linker_genie.template import prepared_answer
+    from linker_genie.rendering.prepared import prepared_answer
 
     facts = TurnFacts(qualified_ids={1}, product_ids={1})
     facts.tool_calls.append(
@@ -1420,7 +1417,7 @@ def test_pairing_without_a_published_partner_keeps_the_named_inverter() -> None:
 def test_bare_catalogue_results_reference_published_product_ids_before_hydration() -> (
     None
 ):
-    from linker_genie.template import prepared_answer
+    from linker_genie.rendering.prepared import prepared_answer
 
     facts = TurnFacts(qualified_ids={12, 34}, product_ids={12, 34})
     route = Route("products", show_products=True, catalog_only=True)
@@ -1431,7 +1428,7 @@ def test_bare_catalogue_results_reference_published_product_ids_before_hydration
 
 
 def test_team_route_uses_the_verified_handoff_without_model_authored_details() -> None:
-    from linker_genie.template import prepared_answer
+    from linker_genie.rendering.prepared import prepared_answer
 
     facts = TurnFacts()
     facts.add(

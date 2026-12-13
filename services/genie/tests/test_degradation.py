@@ -29,6 +29,16 @@ from linker_genie.jev import Reading
 from linker_genie.knowledge import KnowledgeSearch, KnowledgeUnavailable
 from linker_genie.lexicon import Vocabulary
 from linker_genie.page import PageUnavailable
+from linker_genie.rendering.documents import DOCUMENTS
+from linker_genie.rendering.follow_up import finish
+from linker_genie.rendering.service import (
+    DEGRADED,
+    PARTNER,
+    PROMISE,
+    REPLY_PROMISE,
+    TALK,
+    german_is_clean,
+)
 from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     CardsBlock,
@@ -40,17 +50,7 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import (
-    DEGRADED,
-    DOCUMENTS,
-    PARTNER,
-    PROMISE,
-    REPLY_PROMISE,
-    TALK,
-    fallback,
-    finish,
-    german_is_clean,
-)
+from linker_genie.template import fallback
 from linker_genie.understand import Understander
 
 _STOCK = (1179, 1181, 2063, 2064, 4107, 4108)

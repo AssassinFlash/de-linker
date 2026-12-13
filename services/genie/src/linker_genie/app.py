@@ -78,6 +78,9 @@ from linker_genie.publication import (
     document_urls,
     product_ids,
 )
+from linker_genie.rendering.follow_up import finish
+from linker_genie.rendering.prepared import prepared_answer, stock_answer
+from linker_genie.rendering.service import roof_answer, team_sentence
 from linker_genie.schema import (
     MAX_REQUEST_BYTES,
     Block,
@@ -91,14 +94,7 @@ from linker_genie.schema import (
 )
 from linker_genie.stock import simple_stock
 from linker_genie.storeapi import TTL_SECONDS, StoreVocabulary, VocabularyError
-from linker_genie.template import (
-    fallback,
-    finish,
-    prepared_answer,
-    roof_answer,
-    stock_answer,
-    team_sentence,
-)
+from linker_genie.template import fallback
 from linker_genie.understand import Prepared, Understander
 from linker_genie.vision import Vision
 from linker_genie.work import (

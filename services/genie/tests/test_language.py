@@ -24,6 +24,11 @@ from linker_genie.language import (
     language_failure,
     visible_text,
 )
+from linker_genie.rendering.service import (
+    DEGRADED,
+    HANDOFF_PLACEHOLDER,
+    german_is_clean,
+)
 from linker_genie.schema import (
     CardsBlock,
     HandoffBlock,
@@ -32,7 +37,6 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import DEGRADED, HANDOFF_PLACEHOLDER, german_is_clean
 
 ENGLISH_QUESTION = "Which batteries work with the SAJ H2-10K-T3?"
 GERMAN_QUESTION = "Welche Batterien passen zum SAJ H2-10K-T3?"

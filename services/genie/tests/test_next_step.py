@@ -24,6 +24,16 @@ from linker_genie.fixed_answers import ESA_BATTERY, LOGIN_REQUIRED, ROOF, SCRIPT
 from linker_genie.ground import shipped
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Match
+from linker_genie.rendering.follow_up import finish
+from linker_genie.rendering.service import (
+    DEGRADED,
+    PARTNER,
+    PROMISE,
+    REPLY_PROMISE,
+    TALK,
+    german_is_clean,
+    roof_answer,
+)
 from linker_genie.routing.contract import CONFIDENT, Route, Subject
 from linker_genie.routing.page_context import with_page
 from linker_genie.routing.turn import plan
@@ -38,16 +48,6 @@ from linker_genie.schema import (
     TurnMessage,
     TurnOutput,
     TurnRequest,
-)
-from linker_genie.template import (
-    DEGRADED,
-    PARTNER,
-    PROMISE,
-    REPLY_PROMISE,
-    TALK,
-    finish,
-    german_is_clean,
-    roof_answer,
 )
 from linker_genie.understand import Prepared
 

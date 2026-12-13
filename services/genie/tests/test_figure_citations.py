@@ -364,7 +364,7 @@ def test_single_datasheet_parameter_keeps_the_bound_page_and_localized_condition
     qualifier: str | None,
     expected: str,
 ) -> None:
-    from linker_genie.template import prepared_answer
+    from linker_genie.rendering.prepared import prepared_answer
 
     model = next(
         label

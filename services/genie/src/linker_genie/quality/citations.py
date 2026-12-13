@@ -6,7 +6,7 @@ turn's tools returned, and every number it states occurs in a cited source.
 re-checks the shipped, filled answer against the tool results the log kept,
 so a hydration or template defect that slipped past shows up per turn.
 
-What counts as a number is ground.py's own rule (`ground.bare_numbers`): a
+The same `grounding.number_claims.bare_numbers` rule applies here. A
 model code written whole (BU2-5.0-HV1, CB2-100.3-HV5, GW125/261-ESA-LCN-G10)
 is a name, not the numbers inside it (#258: turn 27 on production was flagged
 for the "5.0" of BU2-5.0-HV1), and so is a series designator taken from a
@@ -25,7 +25,7 @@ import re
 from typing import Any
 
 from linker_genie.facts import TurnFacts, collect, merge
-from linker_genie.ground import bare_numbers, catalogue_name_phrases
+from linker_genie.grounding.number_claims import bare_numbers, catalogue_name_phrases
 from linker_genie.quality import documents
 from linker_genie.quality.turns import LoggedTurn
 

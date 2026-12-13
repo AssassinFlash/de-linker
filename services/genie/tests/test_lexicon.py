@@ -25,12 +25,12 @@ from linker_genie.lexicon import (
     build,
     normalize,
 )
+from linker_genie.rendering.service import german_is_clean
 from linker_genie.routing.contract import Subject
 from linker_genie.routing.page_context import with_page
 from linker_genie.routing.turn import plan
 from linker_genie.schema import PageContext
 from linker_genie.storeapi import StoreVocabulary, VocabularyError
-from linker_genie.template import german_is_clean
 
 CASES = json.loads(
     (

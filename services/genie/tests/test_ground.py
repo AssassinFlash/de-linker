@@ -3,9 +3,12 @@
 import pytest
 
 from linker_genie.facts import Fact, TurnFacts
-from linker_genie.ground import Citation, bare_numbers, catalogue_name_phrases, check
+from linker_genie.ground import check
+from linker_genie.grounding.citations import Citation
+from linker_genie.grounding.number_claims import bare_numbers, catalogue_name_phrases
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Match
+from linker_genie.rendering.service import german_is_clean
 from linker_genie.routing.contract import NamedModel, Route, Subject
 from linker_genie.routing.turn import plan
 from linker_genie.schema import (
@@ -15,7 +18,7 @@ from linker_genie.schema import (
     TextBlock,
     TurnOutput,
 )
-from linker_genie.template import fallback, german_is_clean
+from linker_genie.template import fallback
 
 
 def _facts() -> TurnFacts:
