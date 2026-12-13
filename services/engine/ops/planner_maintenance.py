@@ -1,7 +1,7 @@
 """Online planner backup and advisory scan, with explicit offline collection.
 
-No daemon, network retry loop or alternative collector. Outside the UTC window,
-or after this day's attempt, even SSH is skipped. The installed native operator
+The VPS timer retries until one verified online backup per UTC day. The Mac
+caller keeps its single scheduled SSH attempt. The installed native operator
 owns admission, stopped writers, final mark/sweep and paired recovery.
 """
 
@@ -37,135 +37,7 @@ from linker_engine.planning.storage import Blobs
 
 # The existing native lock, verifier and maintenance entry run from the selected
 # executable. Request data is stdin-only; service credentials never leave it.
-REMOTE = r"""
-import fcntl, hashlib, inspect, json, math, os, pathlib, pwd, re, runpy, shutil, signal, sqlite3, struct, sys, time
-def interrupted(*args): raise KeyboardInterrupt()
-signal.signal(signal.SIGHUP, interrupted); signal.signal(signal.SIGTERM, interrupted)
-p=json.loads(sys.stdin.buffer.readline()); root=pathlib.Path(p['root'])
-work_budget=float(p['budget'])
-if not math.isfinite(work_budget) or work_budget<=0: raise ValueError('invalid_maintenance_budget')
-work_deadline=time.monotonic()+work_budget
-def expired(*args): raise TimeoutError('maintenance_budget_expired')
-signal.signal(signal.SIGALRM,expired)
-# The native mutator already bounds its command groups and owns finally.
-# A second alarm must never interrupt that recovery. The caller reserves
-# additional time derived from these existing process budgets for apply/cleanup.
-if p['action']!='apply': signal.alarm(max(1,int(p['budget'])))
-selected=json.loads((root/'selection.json').read_text())['current']
-if p.get('selected') and selected!=p['selected']: raise RuntimeError('selection_changed')
-m=runpy.run_path(str(pathlib.Path(selected).parents[1]/'ops/planner_release.py'))
-r=m['Release'](pathlib.Path(selected)); assert r.root==root
-if 'when_idle' not in inspect.signature(m['maintain']).parameters: raise RuntimeError('maintenance_operator_upgrade_required')
-source=pathlib.Path(r.runtime['directory']); recovery=root/'state'/('retention-recovery-'+p['owner'][:8])
-sys.path[:0]=[str(r.path/'src'),str(r.path/'ops')]
-from linker_engine.planning.dependencies import cas_lock
-from linker_engine.planning.canonical import encode
-from linker_engine.planning.retention import independent_snapshot
-from planner_maintenance import recovery_marker, recovery_owner_file, remove_recovery
-def marker():
-    return recovery_marker(recovery,p['owner'],pwd.getpwnam(r.spec['user']).pw_uid)
-def ready():
-    identity=r.probe()
-    if not r.ready(identity): raise RuntimeError('pair_not_ready')
-    return identity
-def service_uid():
-    account=pwd.getpwnam(r.spec['user']); os.setgroups([]); os.setgid(account.pw_gid); os.setuid(account.pw_uid)
-action=p['action']
-if action=='plan':
-    identity=ready(); control=r.operator('control','status')
-    result={'selected':selected,'runtime':identity['runtime_sha256'],'recovery':marker(),
-            'recovery_seconds':12*r.spec['start_seconds']+r.spec['stop_seconds']+r.policy['drain_timeout_seconds']+10}
-    result['bounded_collection']='collect_seconds' in inspect.signature(m['maintain']).parameters
-    if control['draining'] or control['pending']: result.update(status='busy')
-    else:
-        # The retention scan shares this invocation's alarm-bounded budget; the
-        # operator subprocess timeout must follow the same deadline instead of
-        # the 30-second service-start budget, which a grown CAS outlives cold.
-        scan_budget=max(1.0, work_deadline-time.monotonic()-5)
-        os.nice(10)
-        plan=r.operator('retention',timeout=scan_budget)
-        result.update(status='idle',plan={k:plan[k]for k in ['candidate_count','candidate_bytes','temporary_count']})
-elif action=='snapshot':
-    ready(); control=r.operator('control','status')
-    if control['draining'] or control['pending']: raise RuntimeError('busy_before_snapshot')
-    service_uid()
-    with cas_lock(source/'blobs',exclusive=False):
-        c=sqlite3.connect((source/'workspace.sqlite').as_uri()+'?mode=ro',uri=True); target=sqlite3.connect(':memory:')
-        try: c.backup(target); database=target.serialize()
-        finally: target.close(); c.close()
-        sizes={}
-        for prefix in sorted((source/'blobs').iterdir()):
-            if re.fullmatch('[a-f0-9]{2}',prefix.name):
-                assert prefix.is_dir() and prefix.resolve()==prefix
-                for item in sorted(prefix.iterdir()):
-                    if re.fullmatch('[a-f0-9]{64}',item.name):
-                        assert item.is_file() and item.resolve()==item and item.name[:2]==prefix.name
-                        sizes[item.name]=item.stat().st_size
-        manifest=encode({'schema':1,'database_sha256':hashlib.sha256(database).hexdigest(),'blobs':sorted(sizes)})
-        missing=sorted(set(sizes)-set(p['known']))
-        header=json.dumps({'database_bytes':len(database),'manifest_bytes':len(manifest),'sizes':sizes,'missing':missing}).encode()
-        out=sys.stdout.buffer; out.write(struct.pack('>I',len(header))+header+database+manifest)
-        for sha in missing:
-            with (source/'blobs'/sha[:2]/sha).open('rb') as f:
-                shutil.copyfileobj(f,out,1024*1024)
-        out.flush()
-        if sys.stdin.buffer.readline()!=b'verified\n': raise RuntimeError('snapshot_not_acknowledged')
-        out.write(b'ACKED\n'); out.flush()
-    sys.exit(0)
-elif action=='stage':
-    with m['locked'](root):
-      if marker() is not None: raise RuntimeError('previous_recovery_requires_cleanup')
-      service_uid(); created=False; owned=False; owner_file=recovery_owner_file(recovery,p['owner'])
-      try:
-        with cas_lock(source/'blobs',exclusive=False):
-            note={'owner':p['owner'],'database_sha256':p['database_sha256'],'manifest_sha256':p['manifest_sha256']}
-            # Publish ownership before any directory/data; a partial marker
-            # with no directory is reconstructable and never grants tree deletion.
-            with owner_file.open('x') as f:
-                owned=True; os.chmod(owner_file,0o600); f.write(json.dumps(note)); f.flush(); os.fsync(f.fileno())
-            recovery.mkdir(mode=0o700); created=True
-            seen=set()
-            with __import__('tarfile').open(fileobj=sys.stdin.buffer,mode='r|') as tar:
-                for item in tar:
-                    assert item.isfile() and item.name in {'workspace.sqlite','backup.json'} and item.name not in seen
-                    seen.add(item.name); entry=recovery/item.name
-                    with entry.open('xb') as f: os.chmod(entry,0o600); f.write(tar.extractfile(item).read()); f.flush(); os.fsync(f.fileno())
-            assert seen=={'workspace.sqlite','backup.json'}
-            assert hashlib.sha256((recovery/'workspace.sqlite').read_bytes()).hexdigest()==p['database_sha256']
-            assert hashlib.sha256((recovery/'backup.json').read_bytes()).hexdigest()==p['manifest_sha256']
-            manifest=json.loads((recovery/'backup.json').read_text()); (recovery/'blobs').mkdir(mode=0o700)
-            for sha in manifest['blobs']:
-                assert re.fullmatch('[a-f0-9]{64}',sha)
-                old=source/'blobs'/sha[:2]/sha; dest=recovery/'blobs'/sha[:2]/sha
-                # Archives can retain bytes already swept from the live CAS.
-                # This invocation's snapshot is fresh, so every declared byte
-                # must still exist; otherwise refuse rather than weaken recovery.
-                assert old.is_file() and old.resolve()==old
-                dest.parent.mkdir(mode=0o700,exist_ok=True); os.link(old,dest)
-            result={'staged':True}
-      except BaseException as error:
-        try:
-            if created: shutil.rmtree(recovery)
-            if owned: owner_file.unlink(missing_ok=True)
-        except BaseException as cleanup_error: error.add_note('stage cleanup pending: '+type(cleanup_error).__name__)
-        raise
-elif action=='apply':
-    assert marker()['database_sha256']==p['database_sha256']
-    if 'collect_seconds' not in inspect.signature(m['maintain']).parameters:
-        raise RuntimeError('maintenance_operator_upgrade_required')
-    seconds=p['collect_seconds']
-    if type(seconds) is not int or seconds <= 0: raise ValueError('invalid_collection_budget')
-    result=m['maintain'](r,apply=True,recovery=recovery,when_idle=True,
-                         work_deadline=work_deadline,collect_seconds=seconds)
-    ready(); control=r.operator('control','status')
-    result['restored']=not control['draining']
-elif action=='cleanup':
-    with m['locked'](root):
-        ready()
-        result=remove_recovery(recovery,p['owner'],p,pwd.getpwnam(r.spec['user']).pw_uid)
-else: raise RuntimeError('unknown_maintenance_action')
-print(json.dumps(result))
-"""
+REMOTE = Path(__file__).with_name("planner_maintenance_source.py").read_text()
 
 BOOTSTRAP = """import json,os,pathlib,re,sys
 root=pathlib.Path(sys.argv[1]); p=pathlib.Path(json.loads((root/'selection.json').read_text())['current'])
@@ -184,8 +56,16 @@ class Policy:
     window_minutes: int = 60
     budget_seconds: int = 600
     collect_seconds: int | None = None
+    on_host: bool = False
 
     def validate(self) -> None:
+        if self.on_host and (
+            self.host != "linker-services"
+            or self.root != Path("/opt/linker-planner")
+            or self.collect_seconds is not None
+            or self.archives.is_relative_to(self.root)
+        ):
+            raise ValueError("hosted backup requires the local online planner")
         if (
             re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", self.host) is None
             or re.fullmatch(r"/opt/linker-planner(?:-[a-z0-9-]+)?", str(self.root))
@@ -212,6 +92,8 @@ class Policy:
     def in_window(self, now: dt.datetime) -> bool:
         utc = now.astimezone(dt.UTC)
         minute = utc.hour * 60 + utc.minute
+        if self.on_host:
+            return utc.hour >= self.hour_utc
         return self.hour_utc * 60 <= minute < self.hour_utc * 60 + self.window_minutes
 
 
@@ -333,22 +215,23 @@ class Remote:
         reserve = action == "cleanup"
         budget = self.remaining(reserve)
         self.last_action = action
-        command = shlex.join(
-            [
-                "env",
-                "-i",
-                "PATH=/usr/sbin:/usr/bin:/sbin:/bin",
-                "PYTHONDONTWRITEBYTECODE=1",
-                "python3",
-                "-B",
-                "-c",
-                BOOTSTRAP,
-                str(self.policy.root),
-                REMOTE,
-            ]
-        )
-        process = subprocess.Popen(
-            [
+        command = [
+            "/usr/bin/env",
+            "-i",
+            "PATH=/usr/sbin:/usr/bin:/sbin:/bin",
+            "PYTHONDONTWRITEBYTECODE=1",
+            "python3",
+            "-B",
+            "-c",
+            BOOTSTRAP,
+            str(self.policy.root),
+            REMOTE,
+        ]
+        if self.policy.on_host:
+            if action not in ("plan", "snapshot"):
+                raise ValueError("hosted backup is online only")
+        else:
+            command = [
                 "ssh",
                 "-o",
                 "BatchMode=yes",
@@ -364,8 +247,10 @@ class Remote:
                 "ServerAliveCountMax=2",
                 "--",
                 self.policy.host,
-                command,
-            ],
+                shlex.join(command),
+            ]
+        process = subprocess.Popen(
+            command,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -524,10 +409,41 @@ class Archives:
                 return path
         raise RuntimeError("owned_recovery_has_no_verified_local_archive")
 
+    def check_capacity(self, header: dict[str, Any]) -> None:
+        # du measures allocated blocks and counts hardlinked CAS bytes only once.
+        directory = self.policy.archives
+        allocated = (
+            int(
+                subprocess.check_output(
+                    ["du", "-sk", str(directory)], timeout=30
+                ).split()[0]
+            )
+            * 1024
+        )
+        missing = sum(header["sizes"][sha] for sha in header["missing"])
+        # Include block rounding, directories and links for the new point.
+        incoming = (
+            missing
+            + header["manifest_bytes"]
+            + header["database_bytes"]
+            + 4096 * len(header["sizes"])
+            + 16 * 1024**2
+        )
+        if (
+            allocated + incoming > 8 * 1024**3
+            or shutil.disk_usage(directory).free - incoming < 4 * 1024**3
+        ):
+            raise RuntimeError("archive_capacity")
+
     def publish(self, remote: Remote, now: dt.datetime) -> Path:
-        basis = self.latest()
-        prior = self.verify(basis)
-        known = prior["blobs"]
+        first = (
+            self.policy.on_host
+            and self.registry["entries"] == []
+            and "latest_verified_recovery" not in self.registry
+        )
+        basis = None if first else self.latest()
+        prior = None if basis is None else self.verify(basis)
+        known = [] if prior is None else prior["blobs"]
         assert isinstance(known, list)
         incoming = self.policy.archives / (".incoming-maintenance-" + self.policy.owner)
         if incoming.exists():
@@ -557,12 +473,14 @@ class Archives:
                 if manifest["database_sha256"] != hashlib.sha256(database).hexdigest():
                     raise ValueError("snapshot_database_hash_mismatch")
                 # Reuse a complete snapshot with exactly the same DB and bytes.
-                if manifest == prior:
+                if basis is not None and manifest == prior:
                     if header["missing"]:
                         raise ValueError("inconsistent_snapshot_delta")
                     state.pop("pending_archive", None)
                     _write(self.status_path, json.dumps(state).encode())
                     return basis
+                if self.policy.on_host:
+                    self.check_capacity(header)
                 incoming.mkdir(mode=0o700)
                 created = True
                 _write(incoming / "workspace.sqlite", database)
@@ -573,6 +491,8 @@ class Archives:
                     target = incoming / "blobs" / sha[:2] / sha
                     target.parent.mkdir(mode=0o700, exist_ok=True)
                     if sha not in missing:
+                        if basis is None:
+                            raise ValueError("missing_snapshot_basis")
                         old = basis / "blobs" / sha[:2] / sha
                         if (
                             old.resolve() != old
@@ -741,7 +661,11 @@ def run(policy: Policy, remote: Remote, now: dt.datetime) -> dict[str, Any]:
     state_path = policy.archives / ("maintenance-" + policy.owner + ".json")
     state = json.loads(state_path.read_text()) if state_path.exists() else {}
     attempt = "collection_day" if policy.collect_seconds is not None else "attempt_day"
-    if state.get(attempt) == now.date().isoformat():
+    if policy.on_host:
+        policy.validate()
+        if state.get("backup_day") == now.date().isoformat():
+            return {"status": "skipped", "reason": "already_backed_up_today"}
+    elif state.get(attempt) == now.date().isoformat():
         return {"status": "skipped", "reason": "already_attempted_today"}
     if state and state.get("owner") != policy.owner:
         raise ValueError("foreign_maintenance_state")
@@ -783,6 +707,11 @@ def run(policy: Policy, remote: Remote, now: dt.datetime) -> dict[str, Any]:
     recovery = store.publish(remote, now)
     store.rotate(recovery, bound)
     if policy.collect_seconds is None:
+        if policy.on_host:
+            state = json.loads(state_path.read_text())
+            state["backup_day"] = now.date().isoformat()
+            state["last_success_at"] = dt.datetime.now(dt.UTC).isoformat()
+            _write(state_path, json.dumps(state).encode())
         # Changed projects need backup even when every object is reachable.
         return {
             "status": "complete",
@@ -851,6 +780,9 @@ def main() -> int:
 def _main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", required=True)
+    parser.add_argument(
+        "--on-host", action="store_true", help="online-only source on the planner VPS"
+    )
     parser.add_argument("--root", type=Path, default=Path("/opt/linker-planner"))
     parser.add_argument("--archives", type=Path, required=True)
     parser.add_argument("--owner", required=True)

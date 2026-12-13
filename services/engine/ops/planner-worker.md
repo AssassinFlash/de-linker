@@ -129,18 +129,55 @@ are recorded in the existing 548 acceptance index.
 
 ## Bounded routine maintenance
 
-`planner_maintenance.py` is a Mac one-shot caller of these same contracts.
-`install_planner_maintenance.py` renders its launchd plist by default; installation
-is a separate reviewed deployment using `--install`. No additional VPS service or
-collector exists. Knowledge publication has a separate lifecycle.
+The VPS runs `linker-planner-backup.timer` independently of a desktop login.
+One minute after activation and hourly from 02:00 through 23:00 UTC, it checks
+for a completed backup. The first successful verification and rotation sets
+`backup_day` and `last_success_at`. A busy queue, service error or interrupted
+attempt leaves the day open for the next check. The timer persists across
+reboots. The online runner cannot stage recovery, drain a queue, stop the
+planner or collect live objects.
 
-The hourly launchd check backs up and scans the running planner. It never
-stages a recovery directory, closes admission, stops a service or collects live
-objects. The default window is **02:00–03:00 UTC**. Outside this window the run
-only checks local time. There is one scheduled attempt per UTC day, including
-busy and failed attempts. There is no automatic retry. Install with a work
-budget sized for the latest full scan, incremental transfer and archive
-verification. A 30-minute budget fits a 60-minute window on the current host.
+### Installing the VPS timer
+
+Stage the reviewed `planner_backup.py`, `planner_maintenance.py`,
+`planner_maintenance_source.py`,
+`linker-planner-backup.service.in` and `linker-planner-backup.timer` together in
+a new, root-owned `/opt/linker-planner-backup/releases/<commit>/`. Replace
+`@REVISION@` with that full Git commit in the service template and run
+`systemd-analyze verify` on the resulting service and timer. The launcher uses
+the environment of the selected planner for each invocation. No permanent
+reference to a disposable release or SSH credential is required.
+
+At first installation only, run `/usr/bin/python3 -I -B planner_backup.py
+--initialize` there. This creates a mode-0700 archive directory and a stable
+owner. Never initialize over existing files. Preserve the registry and owner
+on upgrades. Check for existing units, install the verified pair under
+`/etc/systemd/system`, reload systemd and enable only the backup timer with
+`systemctl enable --now linker-planner-backup.timer`. Check its next activation,
+the oneshot exit status, the journal and the private registry. To roll back,
+disable the timer, let any current verification finish and restore the previous
+unit pair or remove just the two new units. Reload systemd. Preserve archives
+and both planner services throughout.
+
+The native source operation has 30 minutes and the whole service has 40.
+The initial point copies all blob bytes. Later points hardlink identical bytes
+only from the preceding verified archive. The runner estimates the new point
+including allocation overhead and refuses it if the archive tree would exceed
+8 GiB or leave less than 4 GiB free. On `archive_capacity`, check the disk
+and report growth before adjusting the budget. Previous points stay intact.
+
+### Checking recovery
+
+Read `/opt/linker-planner-backup/archives/RECOVERY-POINTS.json` under the shared
+`maintenance.lock`. Verify the latest registered manifest and database hashes.
+Use `archive.restore(point, new_directory)` to restore into an empty, private
+sibling location outside the live workspace and archive tree. Compare project,
+revision, run and job counts, database integrity, referenced blobs and a known
+report. Remove only the temporary exercise copy. A same-disk archive covers
+application recovery. Verify the provider's separate weekly VPS backups in
+the hosting account for whole-server recovery. These operate on a different
+schedule and a full VPS restore replaces the server. Never test one by
+overwriting the running site.
 
 An idle pair receives a low-priority advisory scan followed by a verified
 online backup, even when the scan has no deletion candidates. The scan records
@@ -152,7 +189,7 @@ in place for the operator. A complete marker protects its verified local
 archive during rotation, including recovery after interrupted publication. If
 that binding cannot be verified, rotation stops before retiring any archive.
 
-To collect objects, use the same runner manually in an agreed low-traffic UTC
+To collect objects, use the separate SSH mode of the runner manually in an agreed low-traffic UTC
 window. Supply all the installed host, root, archive, owner and timing options,
 and add `--collect-seconds N`. This option is never included in launchd. Choose
 N for the offline collector alone and allow additional time for draining, stopping
@@ -174,7 +211,7 @@ host and root must match.
 
 Each backup reuses immutable CAS bytes from the latest independently
 verified archive. A fresh SQLite backup-to-memory and missing CAS bytes travel
-under the source's shared CAS lock until the Mac completes native verification,
+under the source's shared CAS lock until the archive writer completes native verification,
 atomic publish and acknowledgement. An identical complete archive is reused.
 There is at most one incoming candidate; a lost publish reply is reconciled
 against that verified candidate and the registry before another copy is made.
@@ -204,6 +241,13 @@ zero-work checks do not erase the failure. It has no customer data, credentials,
 candidate lists, event-history array or user notification. The singleton lock
 inode stays with the registry; temporary files and SSH process groups do not.
 
+### Legacy desktop caller
+
+The legacy SSH caller has a single attempt in the 02:00–03:00 UTC window.
+Its launchd installer remains available for an explicit fallback. Keep that
+timer unloaded while the VPS schedule owns the backups. Existing desktop
+recovery points are separate and remain readable.
+
 ### Stable Mac deployment inputs
 
 Do not install a plist pointing into a disposable development worktree or keep
@@ -211,7 +255,7 @@ its large development environment for this utility. Prepare a small immutable
 source at
 `~/de-linker-ops/planner-maintenance/releases/<merged-commit>/`, retaining only
 current and previous utility sources. It needs engine `src/`, `schemas/`,
-`pyproject.toml`, `uv.lock` and the three maintenance/release Python files in
+`pyproject.toml`, `uv.lock` and the maintenance runner, source payload, installer and release operator in
 `ops/`; exclude tests, node_modules, vendor, caches and a copied venv. The original
 engine `RuntimeSnapshot` does not include these operator files, so this ops-only
 change does not require relabelling numerical preparation fixtures.
