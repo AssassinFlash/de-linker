@@ -17,11 +17,11 @@ from linker_genie.publication_scope import authorize_chunk
 from linker_genie.sheet_series import SHEETS, series_proof
 from linker_genie.source_models import model_pattern
 from linker_genie.table_projection import model_axis, read_cells
+from linker_genie.warranty_exclusions import exclusion_category
 from linker_genie.warranty_scope import (
     FAMILY,
     POWER_RANGE,
     claims_procedure,
-    exclusion_category,
     family_signature,
     procedure_id,
     procedure_series_matches,

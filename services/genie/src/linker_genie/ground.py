@@ -39,7 +39,7 @@ Beside the five, the checks of the understanding layer (#233):
    tools; no URL stands in the text, neither written nor through a placeholder.
 7. The domain words of AGENTS.md §3 are kept: no article, catalogue, cart or
    basket (Artikel, Katalog, Warenkorb) in the model's text.
-8. The route's requirements (route.py): a product word's search shows its cards; a
+8. The route's requirements (routing.turn): a product word's search shows its cards; a
    sizing turn carries the configurator action and no cards; a product, document,
    pairing, comparison or sizing turn is never the team handoff.
 
@@ -99,14 +99,15 @@ from linker_genie.figures import (
     regulation_number_spans,
     tag,
 )
-from linker_genie.hydrate import leftover_placeholders
-from linker_genie.route import (
-    NamedModel,
-    Route,
-    absence_allowed,
-    lookup_models,
-    simple_stock,
+from linker_genie.fixed_answers import (
+    LOGIN_PLACEHOLDER,
+    LOGIN_REQUIRED,
+    NOT_IN_RANGE_DE,
+    NOT_IN_RANGE_EN,
 )
+from linker_genie.hydrate import leftover_placeholders
+from linker_genie.routing.contract import NamedModel, Route
+from linker_genie.routing.lookups import absence_allowed, lookup_models
 from linker_genie.schema import (
     ActionBlock,
     AskBlock,
@@ -120,7 +121,7 @@ from linker_genie.schema import (
 )
 from linker_genie.source_models import model_pattern
 from linker_genie.stock import phrase as stock_phrase
-from linker_genie.template import NOT_IN_RANGE_DE, NOT_IN_RANGE_EN
+from linker_genie.stock import simple_stock
 from linker_genie.tools import READ_PAGE
 
 BARE_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
@@ -1692,7 +1693,7 @@ def _stock(output: TurnOutput, facts: TurnFacts, route: Route) -> list[str]:
 
 
 # A clause that says a model is missing from the catalog. The range phrases are
-# the fallback's own sentences (template.NOT_IN_RANGE_*): imported, not copied,
+# the fallback's own sentences (fixed_answers.NOT_IN_RANGE_*): imported, not copied,
 # so a rewording cannot leave this check matching text the customer no longer
 # sees. The other phrases are ones campaign answers used and the prompts invite
 # (#364 "no entry" / "product data"; the German prompt's "keinen Eintrag";
@@ -2002,8 +2003,6 @@ def _login_required_is_a_login_request(
     """
     if "inquiry.login_required" not in facts.facts:
         return []
-    from linker_genie.template import LOGIN_PLACEHOLDER, LOGIN_REQUIRED
-
     # Either exact sentence, or the placeholder. cycle.align_login rewrites
     # the block to the answer language before the customer sees it.
     accepted = {LOGIN_REQUIRED["en"], LOGIN_REQUIRED["de"], LOGIN_PLACEHOLDER}

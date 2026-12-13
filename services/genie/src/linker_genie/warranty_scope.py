@@ -22,6 +22,7 @@ from linker_genie.table_projection import (
     read_cells,
     subtitle_above_title,
 )
+from linker_genie.warranty_exclusions import exclusion_category
 
 # Literal manufacturer cover vocabulary in the hosted GoodWe and SAJ originals.
 # An ESA family name alone cannot cross its ranges.
@@ -180,27 +181,6 @@ def _text_source(source: Any, sha: str, ids: Sequence[str]) -> bool:
         return False
     digest = hashlib.sha256(("text\0" + text).encode()).hexdigest()[:8]
     return cid == f"{sha[:12]}-p{page}-{digest}" and cid in ids
-
-
-def exclusion_category(text: str) -> str:
-    """Recognize explicit, complete examples in the manufacturer's exceptions."""
-    if re.search(r"\b(?:disassembly|demontage)\b", text, re.I):
-        return "modification"
-    if re.search(r"\b(?:force majeure|höhere Gewalt)\b", text, re.I):
-        return "force_majeure"
-    if re.search(
-        r"inverter damage.+not compatible|wechselrichterschaden.+nicht.+kompatibel",
-        text,
-        re.I,
-    ):
-        return "battery_compatibility"
-    if re.search(
-        r"reported.+(?:one|1) month.+first|gemeldet.+(?:eines Monats|1 Monat).+Auftreten",
-        text,
-        re.I,
-    ):
-        return "reporting"
-    return ""
 
 
 def valid_pdf_cover(anchor: Any, sha: str, chunk_id: str, text: str) -> bool:

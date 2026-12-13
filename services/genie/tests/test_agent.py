@@ -353,7 +353,8 @@ def test_inquiry_guidance_uses_the_account_statuses(
 def test_the_prompt_tells_a_guest_inquiry_to_ask_for_a_login() -> None:
     """C2-anon-de: both prompts and the per-turn reminder name the login
     placeholder. The service fills the sentence in the answer language."""
-    from linker_genie.template import HANDOFF_PLACEHOLDER, LOGIN_PLACEHOLDER
+    from linker_genie.fixed_answers import LOGIN_PLACEHOLDER
+    from linker_genie.template import HANDOFF_PLACEHOLDER
 
     for locale in ("en", "de"):
         prompt = instructions(locale)
@@ -392,7 +393,7 @@ def test_real_client_sends_no_token() -> None:
 def test_the_prompt_lists_the_document_refs_the_route_fetched() -> None:
     from linker_genie.agent import _user_prompt
     from linker_genie.facts import Document, TurnFacts
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.schema import TurnRequest
     from linker_genie.understand import Prepared
 
@@ -473,7 +474,7 @@ def _document_payload() -> dict[str, Any]:
 
 
 def test_a_routed_document_search_reads_like_the_models_own_call() -> None:
-    from linker_genie.route import Call, Route
+    from linker_genie.routing.contract import Call, Route
     from linker_genie.understand import Prepared
 
     arguments = {"query": "How many MPPT?", "lang": "en"}
@@ -501,7 +502,7 @@ def test_a_routed_document_search_reads_like_the_models_own_call() -> None:
 def test_a_model_ability_failure_is_recorded_and_still_raises() -> None:
     """The 500 reaches `call_failures` before pydantic-ai sees the raise."""
     from linker_genie.abilities import AbilityError
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.understand import Prepared
 
     prepared = Prepared(route=Route("model"))
@@ -534,7 +535,7 @@ def test_a_model_ability_failure_is_recorded_and_still_raises() -> None:
 
 def test_a_model_encoder_failure_is_recorded_and_still_raises() -> None:
     from linker_genie.embedding import EmbeddingError
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.understand import Prepared
 
     prepared = Prepared(route=Route("model"))
@@ -573,7 +574,7 @@ def test_a_model_encoder_failure_is_recorded_and_still_raises() -> None:
 def test_a_failed_routed_document_search_ends_the_generation() -> None:
     from linker_genie.agent import make_generate
     from linker_genie.knowledge import KnowledgeUnavailable
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.understand import Prepared
 
     prepared = Prepared(
@@ -593,7 +594,7 @@ def test_a_failed_routed_document_search_ends_the_generation() -> None:
 
 def test_the_route_runs_the_document_search_in_process() -> None:
     from linker_genie.embedding import EmbeddingError
-    from linker_genie.route import Call, Route
+    from linker_genie.routing.contract import Call, Route
     from linker_genie.understand import Prepared, _run_calls
 
     class NoWordPress:
@@ -637,7 +638,7 @@ def test_uncompressed_manufacturer_warranty_rows_get_the_same_verbatim_policy_in
 ):
     from linker_genie.agent import _user_prompt
     from linker_genie.facts import TurnFacts
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.schema import TurnRequest
     from linker_genie.understand import Prepared
 

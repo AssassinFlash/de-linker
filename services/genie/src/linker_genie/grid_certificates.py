@@ -6,7 +6,7 @@ import re
 from dataclasses import replace
 
 from linker_genie.facts import Fact, TurnFacts
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import Block, DocumentBlock, Locale, TextBlock, TurnOutput
 from linker_genie.source_models import model_pattern
 

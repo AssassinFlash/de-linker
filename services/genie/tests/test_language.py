@@ -13,6 +13,7 @@ import pytest
 from linker_genie.agent import _user_prompt, instructions
 from linker_genie.cycle import run
 from linker_genie.facts import Fact, TurnFacts, collect
+from linker_genie.fixed_answers import LOGIN_PLACEHOLDER, LOGIN_REQUIRED
 from linker_genie.language import (
     _ENGLISH,
     _GERMAN,
@@ -31,13 +32,7 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.template import (
-    DEGRADED,
-    HANDOFF_PLACEHOLDER,
-    LOGIN_PLACEHOLDER,
-    LOGIN_REQUIRED,
-    german_is_clean,
-)
+from linker_genie.template import DEGRADED, HANDOFF_PLACEHOLDER, german_is_clean
 
 ENGLISH_QUESTION = "Which batteries work with the SAJ H2-10K-T3?"
 GERMAN_QUESTION = "Welche Batterien passen zum SAJ H2-10K-T3?"

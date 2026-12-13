@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from linker_genie import timing
 from linker_genie.facts import TurnFacts, merge
 from linker_genie.failure import FailureClass, RecordedFailure, from_log, note
+from linker_genie.fixed_answers import LOGIN_PLACEHOLDER, LOGIN_REQUIRED
 from linker_genie.ground import (
     Citation,
     check,
@@ -38,7 +39,7 @@ from linker_genie.language import (
 )
 from linker_genie.prices import Lookup, fill
 from linker_genie.publication import PublicationUnavailable
-from linker_genie.route import SEARCH_LIMIT, Route
+from linker_genie.routing.contract import SEARCH_LIMIT, Route
 from linker_genie.schema import (
     HandoffBlock,
     Locale,
@@ -48,8 +49,6 @@ from linker_genie.schema import (
 )
 from linker_genie.template import (
     DEGRADED,
-    LOGIN_PLACEHOLDER,
-    LOGIN_REQUIRED,
     clearance_question,
     fallback,
     finish,

@@ -16,7 +16,7 @@ from linker_genie.app import app
 from linker_genie.facts import Fact, TurnFacts, collect, merge
 from linker_genie.lexicon import Vocabulary
 from linker_genie.log import TurnLog
-from linker_genie.route import NamedModel, Route
+from linker_genie.routing.contract import NamedModel, Route
 from linker_genie.schema import (
     ActionBlock,
     CardsBlock,
@@ -951,7 +951,7 @@ def test_an_internal_failure_is_logged_and_raised(log: TurnLog) -> None:
 
 
 def test_a_jev_failure_is_visible_in_the_stream_and_the_log(log: TurnLog) -> None:
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.understand import Prepared
 
     def prepare(request: TurnRequest) -> Prepared:
@@ -1114,7 +1114,7 @@ def test_a_suffix_only_question_is_answered_without_the_model(
 
 def _frustrated(request: TurnRequest) -> Any:
     from linker_genie.jev import Reading
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.understand import Prepared
 
     return Prepared(
@@ -1183,7 +1183,7 @@ def test_a_parts_turn_streams_its_card_and_no_model_writes(
 ) -> None:
     """#251: the service writes a parts turn; the card carries rows and the write."""
     from linker_genie import parts
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.understand import Prepared
 
     source = parts.Source(

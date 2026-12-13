@@ -51,7 +51,6 @@ from linker_genie.publication import (
     Snapshot,
     product_ids,
 )
-from linker_genie.route import asks_delivery
 from linker_genie.schema import (
     MAX_FILES,
     AttachmentReading,
@@ -60,6 +59,7 @@ from linker_genie.schema import (
     Upload,
     base64_chars,
 )
+from linker_genie.stock import asks_delivery
 from linker_genie.storeapi import StoreVocabulary
 from linker_genie.vision import Vision
 

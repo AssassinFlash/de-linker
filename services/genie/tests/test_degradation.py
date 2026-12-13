@@ -24,11 +24,12 @@ from linker_genie.cycle import TurnResult, fatal_class, run
 from linker_genie.embedding import EmbeddingError, GeminiEmbedder
 from linker_genie.facts import Document, Fact, TurnFacts, collect
 from linker_genie.failure import from_log, kind_of, note
+from linker_genie.fixed_answers import LOGIN_REQUIRED
 from linker_genie.jev import Reading
 from linker_genie.knowledge import KnowledgeSearch, KnowledgeUnavailable
 from linker_genie.lexicon import Vocabulary
 from linker_genie.page import PageUnavailable
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import (
     CardsBlock,
     DocumentBlock,
@@ -42,7 +43,6 @@ from linker_genie.schema import (
 from linker_genie.template import (
     DEGRADED,
     DOCUMENTS,
-    LOGIN_REQUIRED,
     PARTNER,
     PROMISE,
     REPLY_PROMISE,

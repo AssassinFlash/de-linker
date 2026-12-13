@@ -44,11 +44,8 @@ from linker_genie.conversation import customer_messages, last_customer_message
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Vocabulary
 from linker_genie.prefill import sizing_input, stated_size_hint
-from linker_genie.route import (
-    Route,
-    Subject,
-    plan,
-)
+from linker_genie.routing.contract import Route, Subject
+from linker_genie.routing.turn import plan
 from linker_genie.schema import TurnRequest
 from linker_genie.understand import Prepared, Understander
 

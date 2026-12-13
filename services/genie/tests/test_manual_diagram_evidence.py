@@ -31,7 +31,7 @@ from linker_genie.manual_evidence import valid_reviewed_manual
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import authorize_chunk
 from linker_genie.retrieval import DocumentIndex
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import TextBlock, TurnOutput
 from linker_genie.template import fallback
 

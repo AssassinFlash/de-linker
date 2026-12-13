@@ -6,6 +6,7 @@ import ctypes
 import math
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,7 +14,6 @@ import pypdfium2.raw as raw
 from PIL import Image, ImageChops
 
 from linker_genie.imaging import TARGET_PIXELS
-from linker_genie.pdfwork import active_unclipped
 from linker_genie.source_models import model_pattern
 from linker_genie.table_projection import row_text_is_safe
 
@@ -47,6 +47,7 @@ def _intersects(a: Box, b: Box) -> bool:
 
 def _rules(
     page: Any,
+    active_unclipped: Callable[[Any], bool],
 ) -> tuple[dict[Span, set[float]], list[tuple[float, float, float]], list[Any]]:
     """Horizontal table-width rules and vertical separators in actual page coordinates."""
     horizontal: dict[Span, set[float]] = defaultdict(set)
@@ -280,7 +281,9 @@ def _table(
     return (rows, evidence, boxes) if len(rows) > 1 else None
 
 
-def project(page: Any, textpage: Any, model: str) -> list[str]:
+def project(
+    page: Any, textpage: Any, model: str, active_unclipped: Callable[[Any], bool]
+) -> list[str]:
     """One result per visible mixed-model header; an unproved table yields no text."""
     if page.get_rotation() != 0:
         return []
@@ -311,7 +314,7 @@ def project(page: Any, textpage: Any, model: str) -> list[str]:
         matches.append("")
         if raw.FPDFPage_GetAnnotCount(page.raw) != 0:
             continue
-        horizontal, vertical, strokes = _rules(page)
+        horizontal, vertical, strokes = _rules(page, active_unclipped)
         tables: list[str] = []
         for (left, right), rules in horizontal.items():
             if (

@@ -219,7 +219,7 @@ def test_original_etr_projection_reaches_the_customer_with_its_condition(
     from linker_genie.quality.citations import verify
     from linker_genie.quality.turns import LoggedTurn
     from linker_genie.retrieval import Qualification
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
     from linker_genie.schema import (
         DocumentBlock,
         TextBlock,

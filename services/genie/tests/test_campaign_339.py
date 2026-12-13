@@ -43,8 +43,9 @@ import test_product_words
 import test_regression_339 as regression
 
 from linker_genie import attachments
-from linker_genie.route import Subject, plan
-from linker_genie.template import ROOF
+from linker_genie.fixed_answers import ROOF
+from linker_genie.routing.contract import Subject
+from linker_genie.routing.turn import plan
 
 REPO = Path(__file__).resolve().parents[3]
 CASE_MAP = REPO / "docs" / "acceptance" / "2026-10-20" / "339" / "case-map.md"

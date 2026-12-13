@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal
 
 from linker_genie.figures import chunk_of, swap_decimals, tag
+from linker_genie.fixed_answers import LOGIN_REQUIRED
 from linker_genie.hs3_evidence import (
     CERTIFICATE,
     DATA_MODELS,
@@ -27,7 +28,7 @@ from linker_genie.warranty_answer import answers as warranty_answers
 from linker_genie.warranty_scope import policy_document_is
 
 if TYPE_CHECKING:
-    from linker_genie.route import Route
+    from linker_genie.routing.contract import Route
 
 
 @dataclass
@@ -1256,10 +1257,6 @@ def _from_inquiry(
                 source="inquiry-status",
             )
         )
-        # The sentence the placeholder `{fact:inquiry.login}` names. Imported
-        # here: template imports hydrate, which imports this module.
-        from linker_genie.template import LOGIN_REQUIRED
-
         side = "de" if locale.startswith("de") else "en"
         gathered.add(
             Fact(

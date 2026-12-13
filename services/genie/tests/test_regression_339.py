@@ -19,7 +19,9 @@ from linker_genie.jev import Reading
 from linker_genie.language import clear_language
 from linker_genie.lexicon import Vocabulary
 from linker_genie.prices import Lookup
-from linker_genie.route import Call, NamedModel, Route, Subject, plan, with_page
+from linker_genie.routing.contract import Call, NamedModel, Route, Subject
+from linker_genie.routing.page_context import with_page
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     ActionBlock,
     AskBlock,

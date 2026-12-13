@@ -6,12 +6,15 @@ quantity is never one of them. `asks` is the questions that mean this status.
 "available", "unavailable", "verfügbar" and "ausverkauft" are stock asks when
 a product is named. "stock status" and "Lagerstatus" are stock asks either
 way. Delivery words, including "lieferbar", stay on the logistics route
-(route._LOGISTICS) and are not stock asks.
+(asks_delivery) and are not stock asks.
 """
 
 from __future__ import annotations
 
 import re
+
+from linker_genie.routing.contract import Route
+from linker_genie.routing.lookups import several
 
 # ProductView's badge pair (spec 69). EN and DE are the page's own lines.
 STATUS = {
@@ -64,3 +67,37 @@ def asks(message: str) -> bool:
     and "ausverkauft" are, and so are "stock status" and "Lagerstatus".
     """
     return explicit(message) or _AVAILABLE.search(message) is not None
+
+
+# A delivery, shipping or freight question is the team's (owner 2026-10-05), also when
+# it is asked about a page and Jev reads it otherwise: these words, EN and DE.
+# `lieferbar` is one of them (#415). with_page() therefore sends every page
+# question that contains it, and is not itself a stock route, to the team.
+# That is wider than a stock question. Recorded in docs/specs/69-stock.md.
+_LOGISTICS = re.compile(
+    r"\b(?:deliver(?:y|ies)|shipping|shipment|freight|lieferung(?:en)?|lieferzeit(?:en)?|"
+    r"lieferbar|lieferkosten|versand(?:kosten)?|fracht(?:kosten)?)\b",
+    re.IGNORECASE,
+)
+
+
+def asks_delivery(question: str) -> bool:
+    """Reuse the English/German delivery boundary for all Genie surfaces."""
+    return _LOGISTICS.search(question) is not None
+
+
+def simple_stock(route: Route) -> bool:
+    """Whether the service can state this stock turn without the model.
+
+    Only the whole question being about stock is the deterministic case
+    (#415 review round 3): when the message also asks something else, the
+    model answers the whole message and the status is one part of it
+    (`stock_beside`). A brand conflict, an unknown code, or several models
+    keep the clarification the product-word path already writes.
+    """
+    if not route.stock or route.stock_beside:
+        return False
+    notes = route.named_models
+    if any(note.is_conflict or note.unknown for note in notes):
+        return False
+    return not several(notes)

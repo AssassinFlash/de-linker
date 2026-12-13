@@ -7,7 +7,7 @@ from typing import Any
 
 from linker_genie.facts import collect, merge
 from linker_genie.hydrate import hydrate
-from linker_genie.route import Route
+from linker_genie.routing.contract import Route
 from linker_genie.schema import CardsBlock, DocumentBlock, Locale, TextBlock
 from linker_genie.template import prepared_answer
 

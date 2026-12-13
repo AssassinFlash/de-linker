@@ -335,7 +335,8 @@ def test_a_message_that_names_no_solution_does_not_read_it(
 def test_a_solution_read_cut_by_the_call_budget_says_it_was_not_read(
     vocabulary: Vocabulary,
 ) -> None:
-    from linker_genie.route import Call, Route, Subject, with_page
+    from linker_genie.routing.contract import Call, Route, Subject
+    from linker_genie.routing.page_context import with_page
 
     route = Route(
         "model",

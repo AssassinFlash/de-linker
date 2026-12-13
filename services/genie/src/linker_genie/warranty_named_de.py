@@ -8,24 +8,11 @@ translated by this module until its wording has been reviewed again.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import Any
 
-EXCLUSIONS = {
-    "Normal wear and tear. (including, without limitation, appearance loss that does not affect function)": "Normale Abnutzung, einschließlich optischer Beeinträchtigungen ohne Auswirkung auf die Funktion.",
-    "Any defects that occur when the limited warranty period has expired (excluding additional agreements of warranty extension).": "Mängel nach Ablauf der eingeschränkten Garantiezeit, ausgenommen zusätzlich vereinbarte Garantieverlängerungen.",
-    "Product installation MUST be performed by trained installers. If it's proven that the problem was caused by faulty installation, the faults or damages are NOT covered by GOODWE's limited warranty.": "Die Installation muss durch geschulte Installateure erfolgen. Mängel oder Schäden, die nachweislich durch eine fehlerhafte Installation verursacht wurden, sind ausgeschlossen.",
-    "Failure or damages due to failure to observe the product manuals or related installation and maintenance requirements.": "Ausfälle oder Schäden durch Nichtbeachtung der Produkthandbücher oder der zugehörigen Installations- und Wartungsanforderungen.",
-    "Disassembly, repair or modifications performed by a third-party company/person not authorized by GOODWE. Product modifications, design changes or part replacements not approved by GOODWE.": "Demontage, Reparatur oder Änderungen durch nicht von GoodWe autorisierte Dritte sowie Produkt- oder Konstruktionsänderungen und Teileersatz ohne Genehmigung von GoodWe.",
-    "Faults or damage due to unforeseen circumstances, man-made factors, or examples of force majeure including but not limited to stormy weather, flooding, overvoltage, pests, inappropriate handling, misuse, neglect, fire, water, lightning or other acts of nature.": "Mängel oder Schäden durch unvorhergesehene Umstände, menschliche Einflüsse oder höhere Gewalt, etwa Unwetter, Überschwemmung, Überspannung, Schädlinge, unsachgemäße Handhabung, Fehlgebrauch, Vernachlässigung, Feuer, Wasser, Blitzschlag oder andere Naturereignisse.",
-    "For the products equipped with the SPD module, when the lightening is beyond the SPD's protection range, it won't be able to protect the EV Charger and the GOODWE limited warranty does NOT cover the EV Charger or accessory damage caused by such lightening.": "Bei Produkten mit Überspannungsschutzmodul sind Schäden an der Ladestation oder am Zubehör durch Blitzschlag außerhalb des Schutzbereichs dieses Moduls ausgeschlossen.",
-    "Vandalism, engraving, labels, irreversible marking or contamination or theft.": "Vandalismus, Gravuren, Etiketten, irreversible Markierungen, Verunreinigung oder Diebstahl.",
-    "Usage which does not comply with the safety regulations (VDE, IEC, etc.).": "Eine Nutzung, die den Sicherheitsvorschriften nicht entspricht, etwa denen von VDE oder IEC.",
-    "Faults or damage caused by other factors not related to product quality issues.": "Mängel oder Schäden durch andere Ursachen, die nicht mit der Produktqualität zusammenhängen.",
-    "Any rust that appears on the device's enclosure caused by harsh environmental conditions. Faults or damage caused by exposure to sea coasts/saltwater or other aggressive atmospheres or environmental conditions without GOODWE's written confirmation/approval prior to the installation.": "Rost am Gerätegehäuse durch raue Umweltbedingungen. Mängel oder Schäden durch Küstennähe, Salzwasser oder andere aggressive Umgebungsbedingungen ohne vorherige schriftliche Bestätigung oder Genehmigung von GoodWe.",
-    "Accidents and external influences.": "Unfälle und äußere Einflüsse.",
-    "Product failure is not reported to GOODWE within one month of appearance.": "Ein Produktausfall, der GoodWe nicht innerhalb von {deadline} nach Auftreten gemeldet wird.",
-}
+from linker_genie.warranty_exclusions import EXCLUSIONS, exclusion_category
+
 _GEO = (
     "The GOODWE Limited warranty terms and conditions only apply for the devices which are originally "
     "purchased from channels authorized by GOODWE and installed in the destination defined within "
@@ -133,8 +120,6 @@ def german_named_answers(
         "geography": geography,
         "coverage": coverage,
     }
-    from linker_genie.warranty_scope import exclusion_category
-
     category = exclusion_category(source[6])
     if source[6].startswith("Product failure is not reported to GOODWE"):
         category = "reporting"
@@ -144,51 +129,3 @@ def german_named_answers(
         result[key] for key in ("period", "effective", "geography", "coverage")
     )
     return result
-
-
-def qualified_named_additions(
-    chunk_id: str,
-    text: str,
-    notes: Sequence[Any],
-    allowed: Mapping[str, str],
-    answer: str,
-) -> tuple[str, ...] | None:
-    """Return only missing German conditions for this verified original policy.
-
-    The source chunks and the complete original policy conditions must still
-    match the reviewed renderer. This changes presentation only; authorization
-    and the linked original document remain those of the indexed passage.
-    """
-    if (
-        not chunk_id.startswith("88a8a5bd9e70-p1-warranty-terms-")
-        or len(notes) != 11
-        or any(
-            getattr(note, "lang", None) != "en"
-            or getattr(note, "page", None) != page
-            or not re.fullmatch(
-                rf"88a8a5bd9e70-p{page}-[a-f0-9]{{8}}(?:-\d+)?",
-                str(getattr(note, "chunk_id", "")),
-            )
-            for note, page in zip(notes, (1, 3, 1, 3, 3, 1, 2, 1, 3, 3, 3), strict=True)
-        )
-    ):
-        return None
-    from linker_genie.warranty_answer import answers
-
-    expected = answers(
-        {"chunk_id": chunk_id, "text": text, "answer_language": "de"}, notes
-    )
-    if not expected or expected != allowed or answer not in expected.values():
-        return None
-    result = []
-    for section in ("period", "effective", "geography", "coverage"):
-        condition = expected[section]
-        if condition in answer:
-            continue
-        # The shorter "start" and "overview" answers are contained in a
-        # complete section; retain the rest without repeating that sentence.
-        if answer in condition:
-            condition = " ".join(condition.replace(answer, "", 1).split())
-        if condition:
-            result.append(condition)
-    return tuple(result)

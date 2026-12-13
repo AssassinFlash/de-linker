@@ -52,16 +52,12 @@ from linker_genie.language import turn_language, with_tool_lang
 from linker_genie.lexicon import Match, Vocabulary
 from linker_genie.nameplate import Identified, card, identify, with_known_brand
 from linker_genie.publication import PublicationClient, Snapshot
-from linker_genie.route import (
-    DOCUMENTS_HINT,
-    Call,
-    Route,
-    Subject,
-    nameplate,
-    person,
-    plan,
-    with_page,
-)
+from linker_genie.routing.contract import Call, Route, Subject
+from linker_genie.routing.customer_service import person
+from linker_genie.routing.documents import DOCUMENTS_HINT
+from linker_genie.routing.identification import nameplate
+from linker_genie.routing.page_context import with_page
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     MAX_READINGS,
     AttachmentReading,
@@ -441,7 +437,7 @@ class Understander:
         about_page = False
         if plate is not None:
             # A nameplate is confirmed before anything else is answered about it, so
-            # Jev is not asked: the route is the nameplate's (route.nameplate).
+            # Jev is not asked: the route is the nameplate's (routing.identification.nameplate).
             matches = match_words()
             subject = _subject(request, matches, vocabulary)
             route = nameplate(plate, language, subject, [])
@@ -928,7 +924,7 @@ def _run_calls(
 ) -> None:
     """Run the route's calls side by side; results and facts keep the route's order.
 
-    The calls do not depend on each other (route.py makes them from the message, the
+    The calls do not depend on each other (routing.turn makes them from the message, the
     page and the subject alone), so the page read runs while the abilities and the
     document search do (review of PR #295: the page read added its time to every
     page question when it ran first). Each call is timed under its own ability
@@ -1000,7 +996,7 @@ def _run_calls(
             continue
         except page.PageUnavailable as error:
             # The answer goes on without the page; the hint tells the model to say
-            # it could not read it (route.PAGE_HINT), and the log keeps the cause.
+            # it could not read it (routing.page_context.PAGE_HINT), and the log keeps the cause.
             # A page outage has no fatal class (#410).
             failures.append(note(error, prefix=call.ability).dump())
             prepared.log["page_error"] = str(error)

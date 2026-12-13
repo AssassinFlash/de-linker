@@ -78,7 +78,6 @@ from linker_genie.publication import (
     document_urls,
     product_ids,
 )
-from linker_genie.route import simple_stock
 from linker_genie.schema import (
     MAX_REQUEST_BYTES,
     Block,
@@ -90,6 +89,7 @@ from linker_genie.schema import (
     TurnRequest,
     VoteRequest,
 )
+from linker_genie.stock import simple_stock
 from linker_genie.storeapi import TTL_SECONDS, StoreVocabulary, VocabularyError
 from linker_genie.template import (
     fallback,
@@ -893,7 +893,7 @@ def _answer(
             None,
         )
     if prepared.route.name == "clarify" and prepared.route.answer:
-        # The question is fixed in route.py. No tool call ran, and the model
+        # The question is fixed in routing.turn. No tool call ran, and the model
         # does not invent one. A clarification asks which model the customer
         # means; finish does not add the application ask, because those chips
         # cannot answer it (#394). Price lookup and inquiry send are untouched.
@@ -917,7 +917,7 @@ def _answer(
             None,
         )
     if prepared.route.name == "scripted" and prepared.route.answer:
-        # The sentence is fixed in template.SCRIPTED. No tool call ran, and the
+        # The sentence is fixed in fixed_answers.SCRIPTED. No tool call ran, and the
         # model does not add a working-day promise, a mailbox or a size-hint.
         scripted = finish(
             TurnOutput(
@@ -939,7 +939,7 @@ def _answer(
             None,
         )
     if prepared.route.name == "roof" and prepared.route.answer:
-        # The sentence is fixed in template.ROOF (#497). size-hint ran with the
+        # The sentence is fixed in fixed_answers.ROOF (#497). size-hint ran with the
         # route, so the action's URL is the site's; no model ran and no figure
         # can be invented. A failed size-hint is an ability failure like any
         # other route call: the degraded sentence, never a clean turn whose

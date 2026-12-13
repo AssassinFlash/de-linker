@@ -32,7 +32,8 @@ from linker_genie.facts import Document, Fact, TurnFacts
 from linker_genie.jev import Reading
 from linker_genie.lexicon import Vocabulary
 from linker_genie.prefill import stated_size_hint
-from linker_genie.route import Route, Subject, plan
+from linker_genie.routing.contract import Route, Subject
+from linker_genie.routing.turn import plan
 from linker_genie.schema import (
     CardsBlock,
     DocumentBlock,
