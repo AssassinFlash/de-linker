@@ -277,6 +277,19 @@ def text(key: str, locale: str) -> str:
     return TEXT[key][1 if locale == "de" else 0]
 
 
+def undefined_ratio(reason: object, locale: str) -> str:
+    """Translate only the stored reason, never infer one from a zero or missing value."""
+    if reason == "mixed_pv_measurement_stages":
+        return text("plant_dc_stages", locale)
+    if isinstance(reason, str) and reason in {
+        "requested_load_scope_is_not_whole_site_gross",
+        "gross_load_is_zero",
+        "pv_generation_is_zero",
+    }:
+        return text(reason, locale)
+    return text("not_defined", locale)
+
+
 def check_label(key: str, locale: str) -> str:
     return CHECKS.get(key.split(":")[0], TEXT["equipment"])[1 if locale == "de" else 0]
 

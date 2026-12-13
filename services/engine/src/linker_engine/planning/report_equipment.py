@@ -16,7 +16,12 @@ from .grid_connection_report import (
     unfilled_grid_connection_sections,
 )
 from .report_copy import TEXT, check_label, row, text
-from .report_measurements import check_evidence, observation_rows
+from .report_measurements import (
+    assessment_status,
+    check_evidence,
+    observation_rows,
+    product_names,
+)
 from .report_numbers import number
 from .report_wiring import wiring_sections
 
@@ -42,10 +47,7 @@ def equipment_sections(
         )
     assessment = source.get("equipment")
     if isinstance(assessment, dict):
-        selected = {
-            product["product_id"]: product
-            for product in cast(list[dict[str, Any]], assessment["selected_products"])
-        }
+        products = product_names(assessment)
         wiring, string_numbers = wiring_sections(
             assessment.get("pv_electrical"), locale
         )
@@ -67,7 +69,7 @@ def equipment_sections(
                     row(
                         locale,
                         "status",
-                        text(str(assessment["overall_status"]), locale),
+                        text(assessment_status(assessment), locale),
                     )
                 ],
                 paragraphs=([] if grid_sections else [text("country_open", locale)])
@@ -107,7 +109,7 @@ def equipment_sections(
                 # dedicated energy-equipment section below.
                 continue
             sections.append(
-                _finding(index, check, semantic_id, selected, string_numbers, locale)
+                _finding(index, check, semantic_id, products, string_numbers, locale)
             )
         sections.extend(_manufacturer_conditions(assessment, locale))
     elif isinstance(brief_country_code, str) and brief_country_code:
@@ -119,11 +121,11 @@ def _finding(
     index: int,
     check: dict[str, Any],
     semantic_id: str,
-    selected: dict[int, dict[str, Any]],
+    products: dict[int, str],
     string_numbers: dict[str, int],
     locale: str,
 ) -> ReportSection:
-    rows = observation_rows(check, semantic_id, selected, locale)
+    rows = observation_rows(check, semantic_id, products, locale)
     if semantic_id == "plant_operating_mode":
         for field in ("actual", "required"):
             if check.get(field) in ("grid_connected", "backup"):

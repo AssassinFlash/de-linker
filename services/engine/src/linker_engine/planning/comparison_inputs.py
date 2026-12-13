@@ -38,6 +38,29 @@ class EnergyComparisonSide:
     def joint(self) -> bool:
         return isinstance(self.scenario, (PlantEnergyInputs, DcPlantEnergyInputs))
 
+    def numerical_models(self, *, common_ac: bool = False) -> Object:
+        models = source_object(
+            source_object(self.run.manifest.get("context")).get("models")
+        )
+        if not common_ac:
+            return models
+        # Coupling-specific bindings differ by design. The same source-accounting
+        # model and every unrecognized binding remain required on both sides.
+        return {
+            key: value
+            for key, value in models.items()
+            if key
+            not in {"controller", "battery", "replay", "equipment_envelope", "profiles"}
+        }
+
+    def controller_recorded(self) -> bool:
+        """Single shared DC uses its own fixed model for the generic authored strategy."""
+        controller = self.numerical_models().get("controller")
+        expected = (
+            "self_consumption_shared_dc_v1" if self.dc else self.scenario.controller
+        )
+        return controller == expected
+
     def inventory_key(self) -> Json:
         if isinstance(self.scenario, (PlantEnergyInputs, DcPlantEnergyInputs)):
             return {

@@ -14,8 +14,21 @@ from linker_engine.proposal import monthly_chart
 
 from .canonical import Object
 from .report_capacity import capacity_section
-from .report_copy import row, text
+from .report_copy import row, text, undefined_ratio
 from .report_numbers import number, percent
+
+
+def _battery_conditions(losses: Object, locale: str) -> list[ReportRow]:
+    """Keep each port and temperature with its own saved loss scenario."""
+    rows = []
+    port = losses.get("battery_port_id")
+    if port is not None and port != "":
+        rows.append(row(locale, "dc_battery_port", port))
+    if (temperature := losses.get("battery_temperature_c")) is not None:
+        rows.append(
+            row(locale, "dc_battery_temperature", number(temperature, locale, "°C"))
+        )
+    return rows
 
 
 def energy_sections(source: Object, locale: str) -> list[ReportSection]:
@@ -79,7 +92,10 @@ def energy_sections(source: Object, locale: str) -> list[ReportSection]:
                     label,
                     percent(value * 100, locale)
                     if isinstance(value, (int, float))
-                    else text("not_defined", locale),
+                    else text("not_defined", locale)
+                    if joint_dc
+                    and ratio.get("undefined_reason") == "mixed_pv_measurement_stages"
+                    else undefined_ratio(ratio.get("undefined_reason"), locale),
                 )
             )
         energy_rows.append(
@@ -88,17 +104,9 @@ def energy_sections(source: Object, locale: str) -> list[ReportSection]:
         temperature = None
         if dc:
             parameters = cast(Object, energy.get("prepared_dc_parameters", {}))
-            temperature = cast(Object, parameters.get("loss_scenario", {})).get(
-                "battery_temperature_c"
-            )
-            if temperature is not None:
-                energy_rows.append(
-                    row(
-                        locale,
-                        "dc_battery_temperature",
-                        number(temperature, locale, "°C"),
-                    )
-                )
+            losses = cast(Object, parameters.get("loss_scenario", {}))
+            temperature = losses.get("battery_temperature_c")
+            energy_rows.extend(_battery_conditions(losses, locale))
         sections.append(
             ReportSection(
                 id="energy",
@@ -356,7 +364,7 @@ def _parameter_sections(
         )
         if reference is not None:
             sections.append(reference)
-        rows = []
+        rows = _battery_conditions(losses, locale)
         for key in (
             "eta_bus_to_battery",
             "eta_battery_to_bus",

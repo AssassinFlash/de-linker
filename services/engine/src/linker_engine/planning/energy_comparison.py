@@ -74,7 +74,10 @@ _NON_NUMERICAL = {
 }
 
 
-def numerical_key(workspace: Workspace, side: EnergyComparisonSide) -> str:
+def numerical_key(
+    workspace: Workspace, side: EnergyComparisonSide, *, common_ac: bool = False
+) -> str:
+    """Compare frozen algorithms within a coupling and common AC quantities across couplings."""
     bundle = workspace.blobs.object(str(side.pinned["runtime_bundle"]))
     files = bundle.get("files")
     if not isinstance(files, list):
@@ -91,19 +94,19 @@ def numerical_key(workspace: Workspace, side: EnergyComparisonSide) -> str:
         ):
             continue
         source.append({"path": path, "sha256": sha})
-    parameters = source_object(
-        source_object(side.run.manifest.get("context")).get("parameters")
-    )
+    context = source_object(side.run.manifest.get("context"))
+    parameters = source_object(context.get("parameters"))
     return digest(
         encode(
             {
                 **{k: v for k, v in bundle.items() if k != "files"},
                 "files": source,
                 "policy": "retained_source_except_presentation_rpc_v1",
+                "models": side.numerical_models(common_ac=common_ac),
                 "parameters": {
                     k: v
                     for k, v in parameters.items()
-                    if k not in {"kind", "max_intervals"}
+                    if k not in {"kind", "max_intervals", "max_unit_intervals"}
                 },
             }
         )
@@ -311,8 +314,13 @@ def compare_energy_runs(
         a.metrics.get("load_measurement_scope"),
         b.metrics.get("load_measurement_scope"),
     )
-    methods = [numerical_key(workspace, side) for side in (a, b)]
-    check("calculation_method", *methods)
+    common_ac = a.scenario.coupling != b.scenario.coupling
+    methods = [numerical_key(workspace, side, common_ac=common_ac) for side in (a, b)]
+    check(
+        "calculation_method",
+        *methods,
+        known=all(side.controller_recorded() for side in (a, b)),
+    )
     check(
         "scenario_constraints",
         a.result.get("scenario_constraint_status") == "satisfied",
