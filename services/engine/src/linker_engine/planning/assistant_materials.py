@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import cast
 
-from .assistant_calculation_sources import matches_run_inputs
 from .canonical import Json, Object, digest, encode
 from .certificate_information import report_source_with_information
 from .errors import InvalidInput
 from .project_materials import material_quantity, mounting_quantity_explanation
 from .records import Run
+from .report_bindings import matches_run_inputs
 from .workspace import Workspace
 
 _MATERIAL_HANDLING = frozenset(

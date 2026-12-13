@@ -10,7 +10,6 @@ from linker_engine.models import Report
 
 from .assistant_calculation_sources import (
     SavedSource,
-    matches_run_inputs,
     source_periods,
 )
 from .assistant_installation import (
@@ -23,6 +22,7 @@ from .certificate_information import report_source_with_information
 from .errors import InvalidInput
 from .installation_protection_report import protection_section
 from .records import Run
+from .report_bindings import has_material_binding, matches_run_inputs
 from .report_copy import check_label, text
 from .report_model import build_report
 from .workspace import Workspace
@@ -167,8 +167,10 @@ def _visible_rows(
         report,
         source,
         locale,
+        # A single saved BOM can mix product rows and owner-entered site names.
+        # Historical excerpts need not retain the installation sections.
         private_materials=has_installation
-        or "existing-system" in identifiers
+        or "bom" in identifiers
         or "site-materials" in identifiers,
     )
     rows: list[Json] = []
@@ -184,14 +186,20 @@ def _visible_rows(
         for section in saved_sections
         if not str(section.get("id", "")).startswith("country-rule-")
     ]
-    declared_unit = 0
     for section in ordered_sections:
         if section.get("id") in {"site", "grid-connection-declarations"}:
             continue  # Owner-entered addresses, references and notes stay in the report.
         title = str(section.get("title", ""))
         if str(section.get("id", "")).startswith("declared-equipment-demand-"):
-            declared_unit += 1
-            title = f"{text('plant_unit', locale)} {declared_unit}"
+            # Excerpts can omit an earlier unit. Use the recorded ordinal only.
+            ordinal = str(section["id"]).removeprefix("declared-equipment-demand-")
+            title = text("plant_unit", locale)
+            if (
+                ordinal.isascii()
+                and ordinal.isdecimal()
+                and not ordinal.startswith("0")
+            ):
+                title += " " + ordinal
         elif str(section.get("id", "")).startswith("check-controller-network-"):
             # The saved owner heading contains the project’s free group name.
             title = check_label("plant_controller_network_count", locale)
@@ -271,12 +279,6 @@ def _visible_rows(
             # user-defined string/circuit/endpoint IDs stay owner-only.
             continue
         if isinstance(table, dict):
-            if (
-                source is None
-                and has_checks
-                and section.get("id") in ("bom", "site-materials")
-            ):
-                continue  # Historical unstructured product labels can embed names.
             columns = cast(list[str], table["columns"])
             for cells in cast(list[list[str]], table["rows"]):
                 rows.append(
@@ -323,16 +325,8 @@ def report_rows(
         source = report_source_with_information(workspace.blobs, dependencies)
         if not matches_run_inputs(source, run):
             raise InvalidInput("saved report source differs from selected result")
-    # Unversioned reports may have inline material rows only. Once a materials
-    # model is frozen, deleting both result references must not downgrade it.
-    models = context.get("models") if isinstance(context, dict) else None
-    source_dependencies = source.get("dependencies") if source else None
-    if result.get("materials_sha256") is None and (
-        "materials_model" in dependencies
-        or isinstance(source_dependencies, dict)
-        and "materials_model" in source_dependencies
-        or isinstance(models, dict)
-        and "materials" in models
+    if result.get("materials_sha256") is None and has_material_binding(
+        run, dependencies, source
     ):
         raise InvalidInput("saved report materials identity is missing")
     return _visible_rows(workspace, run, report, source, locale), source

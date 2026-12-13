@@ -15,6 +15,7 @@ from .material_procurement import HandoffIncomplete as HandoffIncomplete
 from .material_procurement import purchase_items as purchase_items
 from .material_procurement import transfer_contents
 from .records import Actor
+from .report_bindings import transfer_materials
 from .report_kernel import ReportKernel
 from .wire_numbers import check_wire_numbers
 from .workspace import Workspace
@@ -195,25 +196,15 @@ class Handoffs:
             "report_sha256"
         ):
             raise VersionUnavailable("the report document cannot be verified")
-        pinned = cast(Object, report["pinned_assets"])
-        source_hash = pinned.get("report.source")
+        pinned = report.get("pinned_assets")
+        source_hash = pinned.get("report.source") if isinstance(pinned, dict) else None
         if not isinstance(source_hash, str):
             raise VersionUnavailable("the report has no frozen source")
         source = self.workspace.blobs.object(source_hash)
         equipment = source.get("equipment")
         selected = source.get("customer_equipment")
-        materials: Object | None = None
+        materials = transfer_materials(run, report, source, source_hash)
         material_sha = report.get("materials_sha256")
-        if material_sha is not None:
-            frozen = source.get("materials")
-            if (
-                not isinstance(frozen, dict)
-                or digest(encode(frozen)) != material_sha
-                or cast(Object, report["dependencies"]).get("materials_model")
-                != material_sha
-            ):
-                raise VersionUnavailable("the report materials cannot be verified")
-            materials = frozen
         items, report_only = transfer_contents(source, materials)
         asset = Assets(self.workspace).get(
             actor, project_id, cast(str, cast(Object, report["prepared_asset"])["id"])

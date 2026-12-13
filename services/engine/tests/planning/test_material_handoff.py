@@ -2,7 +2,7 @@
 
 import csv
 import io
-from typing import cast
+from typing import Literal, cast
 
 import pytest
 
@@ -46,12 +46,14 @@ def _run_worker(workspace: Workspace, kernel: EquipmentKernel | ReportKernel) ->
 
 
 @pytest.mark.parametrize("use", ["retain", "replace"])
+@pytest.mark.parametrize("locale", ["en", "de"])
 def test_unresolved_selected_quantity_keeps_the_report_without_a_dead_transfer(
     workspace: Workspace,
     owner: Actor,
     products: ProductSources,
     feed: FixtureObject,
     use: str,
+    locale: Literal["en", "de"],
 ) -> None:
     data = inputs(feed, 3)
     data["equipment_selection"].update(
@@ -77,7 +79,7 @@ def test_unresolved_selected_quantity_keeps_the_report_without_a_dead_transfer(
         project.id,
         1,
         ReportOptions(
-            locale="en",
+            locale=locale,
             equipment_run_id=checked.id,
             energy_run_id=None,
             pv_run_id=None,
@@ -89,7 +91,9 @@ def test_unresolved_selected_quantity_keeps_the_report_without_a_dead_transfer(
     report = workspace.run(owner, run.id)
     assert report.state == "succeeded", report.error
     result = json_object(report.result)
-    assert "Quantity to confirm" in str(result["report"])
+    assert ("Menge zu bestätigen" if locale == "de" else "Quantity to confirm") in str(
+        result["report"]
+    )
     with pytest.raises(HandoffIncomplete, match="quantities remain unresolved"):
         Handoffs(workspace).prepare(owner, project.id, run.id, 1, key="draft")
     assert result["has_draft_items"] is False
@@ -235,12 +239,16 @@ def test_confirming_storage_demands_does_not_export_site_or_unit_names(
     "with_source,lists_only",
     [(True, False), (False, False), (False, True), (True, True)],
 )
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("issued", ["en", "de"])
 def test_site_list_redacts_names_and_keeps_each_material_in_its_own_list(
     workspace: Workspace,
     owner: Actor,
     context: Context,
     with_source: bool,
     lists_only: bool,
+    split: bool,
+    issued: str,
 ) -> None:
     data, basis = circuit_fixture()
     installation = route_takeoff(cast(Object, data), cast(Object, basis))
@@ -251,11 +259,10 @@ def test_site_list_redacts_names_and_keeps_each_material_in_its_own_list(
         "project_id": project.id,
         "revision": 1,
         "input_sha256": project.input_sha256,
-        "locale": "en",
+        "locale": issued,
         "generated_at": "2026-11-01T00:00:00Z",
         "source_runs": [],
         "installation": installation,
-        "declared_pv_panels": {"count": 22, "stc_power_w": 440},
         "customer_equipment": [
             {
                 "id": "sale",
@@ -267,6 +274,8 @@ def test_site_list_redacts_names_and_keeps_each_material_in_its_own_list(
             }
         ],
     }
+    if split:
+        source["declared_pv_panels"] = {"count": 22, "stc_power_w": 440}
     source["materials"] = project_materials(source)
     report = cast(Object, build_report(source).model_dump(mode="json"))
     if lists_only:
@@ -277,7 +286,7 @@ def test_site_list_redacts_names_and_keeps_each_material_in_its_own_list(
             if section["id"] in ("bom", "site-materials", "pv-components")
         ]
     assert "PRIVATE-RUN" in str(report)
-    assert "site-materials" in str(report)
+    assert ("site-materials" in str(report)) == split
     run = workspace.evaluate(owner, project.id, 1, context, key="run", max_attempts=1)
     jobs = Jobs(workspace)
     lease = jobs.claim("fixture", kinds=("evaluate",), lease_seconds=30)
@@ -292,7 +301,7 @@ def test_site_list_redacts_names_and_keeps_each_material_in_its_own_list(
             else {},
         },
     )
-    for locale in ("en", "de") if with_source else ("en",):
+    for locale in ("en", "de") if with_source else (issued,):
         saved = json_object(
             assistant_context(workspace, owner, project.id, 1, [run.id], locale)
         )
@@ -300,13 +309,9 @@ def test_site_list_redacts_names_and_keeps_each_material_in_its_own_list(
         if with_source:
             rows = saved["runs"][0]["rows"]
             assert sum("SALE-MODEL" in str(r) for r in rows) == 1
-            assert (
-                sum(
-                    "440" in str(r["value"]) and isinstance(r["value"], dict)
-                    for r in rows
-                )
-                == 1
-            )
+            assert sum(
+                "440" in str(r["value"]) and isinstance(r["value"], dict) for r in rows
+            ) == int(split)
     assert json_object(workspace.run(owner, run.id).result)["report"] == report
 
 
@@ -380,3 +385,42 @@ def test_impossible_retained_shares_cannot_create_or_remove_package_units(
     )
     clips = [(r["Quantity"], r["Supply scope"]) for r in rows if r["Product"] == "Clip"]
     assert clips == [("6", "Allocation to existing or new equipment unconfirmed")]
+
+
+@pytest.mark.parametrize("locale", ["en", "de"])
+def test_saved_demand_excerpt_does_not_renumber_the_second_system(
+    workspace: Workspace, owner: Actor, context: Context, locale: str
+) -> None:
+    project = workspace.create(owner, "Partial history", {}, key="new")
+    run = workspace.evaluate(owner, project.id, 1, context, key="run", max_attempts=1)
+    jobs = Jobs(workspace)
+    lease = jobs.claim("fixture", kinds=("evaluate",), lease_seconds=30)
+    assert lease is not None
+    jobs.complete(
+        lease,
+        {
+            "kind": "planning_report_v1",
+            "report": {
+                "locale": locale,
+                "sections": [
+                    {
+                        "id": "declared-equipment-demand-2",
+                        "title": "PRIVATE-SOUTH",
+                        "rows": [
+                            {
+                                "label": "Storage" if locale == "en" else "Speicher",
+                                "value": "17 kWh",
+                            }
+                        ],
+                    }
+                ],
+            },
+        },
+    )
+    saved = json_object(
+        assistant_context(workspace, owner, project.id, 1, [run.id], locale)
+    )
+    (row,) = saved["runs"][0]["rows"]
+    assert row["value"] == "17 kWh"
+    assert row["label"].startswith("System 2")
+    assert "PRIVATE-" not in str(saved)
