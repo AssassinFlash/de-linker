@@ -335,3 +335,54 @@ def test_publication_revocation_stops_the_report_before_the_stream_or_commit(
         assert not project.commits
     finally:
         revoked.close()
+
+
+@pytest.mark.parametrize(
+    "subject", ["Batteriespeicher", "Speicherkapazität", "Stromspeicher"]
+)
+def test_real_storage_nouns_in_a_saved_report_remain_scoped(
+    project: WP, subject: str
+) -> None:
+    text = answer(
+        project,
+        saved_requirements("de"),
+        f"Was ist für den {subject} von System 2 im gespeicherten Bericht vorgesehen?",
+        "de",
+    )
+    assert "17 kWh" in text and "12 kWh" not in text and "6000" not in text
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("Wie viele Module sind in meinem gespeicherten Bericht?", "16"),
+        ("Wie hoch ist der Jahresverbrauch im gespeicherten Projekt?", "6000 kWh"),
+        ("Wie viele Module habe ich gespeichert?", "16"),
+        ("Wie viele Module soll ich in meinem Bericht speichern?", "16"),
+    ],
+)
+def test_german_save_verb_never_selects_batteries(
+    project: WP, query: str, expected: str
+) -> None:
+    text = answer(project, saved_requirements("de"), query, "de")
+    assert expected in text
+    assert "17 kWh" not in text and "12 kWh" not in text and "Batterie" not in text
+    if expected != "16":
+        assert "16" not in text
+
+
+@pytest.mark.parametrize(
+    "query,lang",
+    [
+        ("How many inverters are in System 2?", "en"),
+        ("How many PV panels for System 2?", "en"),
+        ("Wie viele Wechselrichter hat System 2?", "de"),
+        ("Wie viele PV-Module sind für System 2 vorgesehen?", "de"),
+    ],
+)
+def test_system_question_cannot_borrow_a_total_or_an_unrelated_battery(
+    project: WP, query: str, lang: str
+) -> None:
+    text = answer(project, saved_requirements(lang), query, lang)
+    assert "verify" in text or "bestätigen" in text
+    assert not any(amount in text for amount in ("16", "17 kWh", "12 kWh", "6000"))

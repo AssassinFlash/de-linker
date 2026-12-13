@@ -11,7 +11,15 @@ from linker_genie.schema import Locale, PageContext
 type Json = dict[str, Any]
 
 _BATTERY = re.compile(
-    r"\b(?:batter(?:y|ies)|\w*batterie\w*|\w*speicher\w*|storage)\b", re.I
+    r"\b(?:batter(?:y|ies)|\w*batterie\w*|storage|"
+    r"\w*speicher(?:s|bedarf|größe|groesse|kapazit(?:ät|aet)(?:en)?|system(?:e|en|s)?|lösung(?:en)?|modul(?:e|en)?)?)\b",
+    re.I,
+)
+_LOAD = re.compile(r"annual (?:load|consumption)|jahres(?:strom)?verbrauch", re.I)
+_PANELS = re.compile(r"\b(?:panels?|(?:pv|solar)[ -]?modul\w*)\b", re.I)
+_EQUIPMENT = re.compile(
+    r"\b(?:inverters?|wechselrichter\w*|(?:pv|solar)[ -]?modul\w*|panels?|module[n]?)\b",
+    re.I,
 )
 _LIST = re.compile(
     r"\b(?:boms?|bills?[ -]of[ -]materials?|material[ -]?lists?|parts?[ -]lists?|"
@@ -241,10 +249,34 @@ def report_summary(
             if de
             else "Please reopen the saved project so I can read the selected report."
         )
-    battery = bool(_BATTERY.search(question)) or bool(
-        _SYSTEM.search(question)
-        and re.search(r"quantity|how many|wie viele|stückzahl|anzahl", question, re.I)
+    storage = bool(_BATTERY.search(question))
+    numbered = bool(_SYSTEM.search(question))
+    quantity = bool(
+        re.search(
+            r"quantity|how many|wie viele|stückzahl|anzahl|count|number of",
+            question,
+            re.I,
+        )
     )
+    load = bool(_LOAD.search(question))
+    equipment = bool(_EQUIPMENT.search(question))
+    # Only the project-wide panel count is saved. It cannot establish the
+    # number of inverters or panels belonging to a particular subsystem.
+    if (
+        not storage
+        and quantity
+        and equipment
+        and (
+            numbered
+            or re.search(r"\b(?:inverters?|wechselrichter\w*)\b", question, re.I)
+        )
+    ):
+        return (
+            "Die angefragte Stückzahl kann ich im gespeicherten Bericht nicht bestätigen."
+            if de
+            else "I couldn’t verify that equipment count in the saved report."
+        )
+    battery = storage or (numbered and quantity and not load and not equipment)
     listing = bool(_LIST.search(question))
     if (
         not battery
@@ -271,13 +303,11 @@ def report_summary(
             return output[0]
     # A battery question can also explicitly ask for panels or annual load.
     # "How many battery modules?" alone must never pick a PV count.
-    panels = not materials or bool(
-        re.search(r"\b(?:panels?|(?:pv|solar)[ -]?modul\w*)\b", question, re.I)
+    panels = (not materials and (not load or equipment)) or bool(
+        _PANELS.search(question)
     )
-    count = planning.saved_panel_count(raw, page) if panels else None
-    if count is not None and re.search(
-        r"how many|wie viele|anzahl|count|number of", question, re.I
-    ):
+    count = planning.saved_panel_count(raw, page) if panels and not numbered else None
+    if count is not None and quantity:
         output.append(planning.panel_count_answer(count, lang))
         if not materials:
             return output[0]
@@ -287,7 +317,9 @@ def report_summary(
             output.append(rating)
     if count is not None and not output:
         output.append(planning.panel_count_answer(count, lang))
-    output.extend(_project_figures(raw, page, de, question, focused=bool(materials)))
+    output.extend(
+        _project_figures(raw, page, de, question, focused=bool(materials) or load)
+    )
     return " ".join(output) or (
         "Die ausgewählten Werte sind im gespeicherten Projekt nicht angegeben."
         if de
@@ -301,9 +333,7 @@ def _project_figures(
     pv_requested = not focused or re.search(
         r"kWp|PV[ -]?(?:capacity|leistung)", question, re.I
     )
-    load_requested = not focused or re.search(
-        r"annual (?:load|consumption)|jahres(?:strom)?verbrauch", question, re.I
-    )
+    load_requested = not focused or _LOAD.search(question)
     if not pv_requested and not load_requested:
         return []
     output = []
