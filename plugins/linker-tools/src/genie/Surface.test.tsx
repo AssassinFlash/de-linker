@@ -67,6 +67,7 @@ afterEach( () => {
 } );
 it.each( [
 	{ truncated: true, unmatched: [], allow: false },
+	{ truncated: undefined, unmatched: [], allow: false },
 	{ truncated: false, unmatched: [ 'unknown' ], allow: false },
 	{ truncated: false, unmatched: [], allow: true },
 ] )( 'offers a draft only for a complete parts list %j', async ( sample ) => {

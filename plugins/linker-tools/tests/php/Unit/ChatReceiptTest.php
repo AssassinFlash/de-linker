@@ -31,7 +31,15 @@ final class ChatReceiptTest extends TestCase {
 				'unmatched' => array(),
 			),
 		);
+		$this->assertSame( array(), ChatMessages::lines( $part, 0 ) );
+		$part['output']['truncated'] = false;
 		$this->assertSame( array( $line ), ChatMessages::lines( $part, 0 ) );
+		$this->assertSame( array(), ChatMessages::lines( $part, 42 ) );
+		$single = array(
+			'type'   => 'tool-search_ci_products',
+			'output' => $part['output'],
+		);
+		$this->assertSame( array( $line ), ChatMessages::lines( $single, 42 ) );
 		$part['output']['truncated'] = true;
 		$this->assertSame( array(), ChatMessages::lines( $part, 0 ) );
 		$this->assertSame( array(), ChatMessages::lines( $part, 42 ) );

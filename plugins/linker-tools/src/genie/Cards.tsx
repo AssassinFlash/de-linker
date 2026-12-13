@@ -426,8 +426,8 @@ const PartsCard = makeAssistantToolUI<
 						</div>
 					) }
 					{ !! result.items?.length &&
-						! result.truncated &&
-						! result.unmatched?.length && (
+						result.truncated === false &&
+						result.unmatched?.length === 0 && (
 							<DraftButton call={ toolCallId } />
 						) }
 				</div>
