@@ -166,6 +166,52 @@ def test_only_the_other_paid_key_can_retry_in_the_same_query_budget(
     assert debits == ["embedding", "embedding"]
 
 
+def test_expired_query_does_not_debit_the_unused_fallback_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = [1.0]
+    debits: list[str] = []
+    requests: list[str] = []
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(embedding, "take", debits.append)
+
+    def timeout(request: httpx.Request) -> httpx.Response:
+        requests.append(request.headers["x-goog-api-key"])
+        now[0] += QUERY_TIMEOUT
+        raise httpx.ReadTimeout("primary deadline reached")
+
+    encoder = GeminiEmbedder(
+        "fixture", "standby", transport=httpx.MockTransport(timeout)
+    )
+    try:
+        with pytest.raises(EmbeddingError, match="query deadline exceeded"):
+            encoder.embed_query("CHS2")
+    finally:
+        encoder.close()
+    assert requests == ["fixture"]
+    assert debits == ["embedding"]
+
+
+def test_budget_wait_expiring_the_query_cannot_dispatch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = [1.0]
+
+    def take(provider: str) -> None:
+        now[0] += QUERY_TIMEOUT
+
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(embedding, "take", take)
+    api = FakeApi()
+    encoder = GeminiEmbedder("fixture", transport=httpx.MockTransport(api))
+    try:
+        with pytest.raises(EmbeddingError, match="query deadline exceeded"):
+            encoder.embed_query("CHS2")
+    finally:
+        encoder.close()
+    assert not api.requests
+
+
 @pytest.mark.parametrize(
     "values", [[1.0], [0.0] * 3072, ["nan"] * 3072], ids=["wrong_dim", "zero", "nan"]
 )

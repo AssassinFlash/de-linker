@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
+from itertools import islice
 from threading import Lock
 
 _RELEASE_KEYS = (
@@ -18,6 +20,27 @@ _RELEASE_KEYS = (
     "recipe_revision",
     "serving_revision",
 )
+
+
+# A prose chunk with fewer than three words is a parsing scrap, not a passage: icon
+# labels read as text ("SAND", "SAFI", "GOODWE"), lone step numbers ("3."), drawing
+# callouts. 2,266 of the 33,172 chunks of index 20261016T072222Z are such scraps and
+# they took up to four of the eight hits of the trial questions (issue #257); a table
+# chunk stays whatever its word count, a compatibility matrix of "●" marks is data.
+MIN_WORDS = 3
+_WORD = re.compile(r"[^\W\d_]{2,}")
+
+# Each row belongs to a sealed document kind. The permission audit includes
+# fragments that are never eligible for either ranking.
+type ProductRows = dict[int, dict[tuple[str, bool], list[int]]]
+
+
+def is_passage(text: str) -> bool:
+    """A table or prose containing at least three words."""
+    return (
+        "|" in text
+        or next(islice(_WORD.finditer(text), MIN_WORDS - 1, None), None) is not None
+    )
 
 
 class EvidenceGeneration:
@@ -70,18 +93,18 @@ class EvidenceGeneration:
             for key, links in groups.items()
         }
 
-    def rows_by_product(self) -> dict[int, list[int]]:
+    def rows_by_product(self) -> ProductRows:
         """Check only on open and after external commits, never per lookup.
 
         Losing an association must not make a shorter proof valid. Include
         its exact bytes without decoding or retaining every proof. Limit each
         product's link check to its source so other columns stay available.
         """
-        rows: dict[int, list[int]] = {}
+        rows: ProductRows = {}
         sources: dict[int, bytes] = {}
         bindings = self._bindings()
-        for row, sha, encoded, source, proof in self._db.execute(
-            "SELECT c.rowid, c.doc_sha256, cp.product_ids, "
+        for row, sha, kind, text, encoded, source, proof in self._db.execute(
+            "SELECT c.rowid, c.doc_sha256, d.doc_type, c.text, cp.product_ids, "
             "json_array(c.id,c.doc_sha256,c.page,c.kind,c.section,c.header,c.text,c.lang,"
             "cp.product_ids,d.doc_type,d.title_en,d.title_de,d.status,d.pages), CAST(s.proof AS BLOB) "
             "FROM chunk_products cp JOIN chunks c ON c.id=cp.chunk_id "
@@ -99,8 +122,9 @@ class EvidenceGeneration:
                 sources[row] = digest
             elif self._sources.get(row) != digest:
                 continue
+            group = (kind, is_passage(text))
             for pid in products:
-                rows.setdefault(pid, []).append(row)
+                rows.setdefault(pid, {}).setdefault(group, []).append(row)
         if self._sources is None:
             self._sources = sources
         return rows

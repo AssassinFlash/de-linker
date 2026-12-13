@@ -326,6 +326,13 @@ def _normalized(values: list[float] | None) -> bytes:
     return pack([v / norm for v in values])
 
 
+def _remaining(deadline: float) -> float:
+    timeout = deadline - time.monotonic()
+    if timeout <= 0:
+        raise EmbeddingError("gemini-embedding-2: query deadline exceeded")
+    return timeout
+
+
 class GeminiEmbedder:
     """Same encoder and fingerprint for the Mac builder, evaluations and VPS."""
 
@@ -381,10 +388,11 @@ class GeminiEmbedder:
         for attempt, client in enumerate(self._clients, start=1):
             timeout = BUILD_TIMEOUT
             if deadline is not None:
+                # A slow primary can consume the whole window. Never reserve a
+                # second attempt after expiry. A ledger wait also counts.
+                _remaining(deadline)
                 self._take("embedding")
-                timeout = deadline - time.monotonic()
-                if timeout <= 0:
-                    raise EmbeddingError("gemini-embedding-2: query deadline exceeded")
+                timeout = _remaining(deadline)
             try:
                 response = client.models.embed_content(
                     model=GEMINI,

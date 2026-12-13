@@ -423,6 +423,7 @@ def test_a_hit_brings_the_other_passages_of_its_page(tmp_path: Path) -> None:
     hits = index.with_page_neighbours(first, "en")
 
     assert [hit.chunk_id for hit in hits] == ["row-1", "row-2"]
+    assert index.with_page_neighbours(first, "en", allowed_rows={1}) == first
 
 
 def test_a_short_datasheet_comes_whole(tmp_path: Path) -> None:

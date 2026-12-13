@@ -1,6 +1,7 @@
 """A slow encoder must not own the published document reader."""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 from threading import Event
 
@@ -10,6 +11,81 @@ from test_publication_columns import chunks, index, manifest
 from test_retrieval import AxisEncoder
 
 from linker_genie.knowledge import KnowledgeSearch, KnowledgeUnavailable
+from linker_genie.publication import Snapshot
+
+
+def test_more_hits_on_the_same_page_do_not_repeat_citation_or_neighbour_reads(
+    tmp_path: Path,
+) -> None:
+    permission = Snapshot.read(manifest())
+    with closing(index(tmp_path, chunks())) as loaded:
+        # Warm permissions and the first FTS5 configuration read. Whether one
+        # or several rows rank, the same six passages exhaust the datasheet.
+        loaded.search("Nominal Input Voltage", "en", [3586], publication=permission)
+        reads: list[int] = []
+        for k in (1, 8):
+            statements: list[str] = []
+            loaded._db.set_trace_callback(statements.append)
+            hits = loaded.search(
+                "Nominal Input Voltage",
+                "en",
+                [3586],
+                doc_types=("datasheet",),
+                k=k,
+                publication=permission,
+            )
+            loaded._db.set_trace_callback(None)
+            assert len({hit.chunk_id for hit in hits}) == 6
+            assert all(hit.document_id and hit.document_revision for hit in hits)
+            reads.append(sum(sql.startswith("SELECT ") for sql in statements))
+        assert reads[0] == reads[1]
+
+
+def test_absent_document_kind_does_not_spend_a_query_or_trip_the_circuit(
+    tmp_path: Path,
+) -> None:
+    calls: list[str] = []
+
+    class OfflineEncoder(AxisEncoder):
+        def embed_query(self, text: str) -> bytes:
+            calls.append(text)
+            raise OSError("offline")
+
+    with (
+        closing(index(tmp_path, chunks())) as loaded,
+        closing(authority(manifest())) as woo,
+    ):
+        loaded.encoder = OfflineEncoder()
+        search = KnowledgeSearch(lambda: loaded, woo)
+        missing = search.search(
+            {"query": "Manual", "lang": "en", "product_ids": [3586]},
+            doc_types=("manual",),
+        )
+        assert missing["hits"] == []
+        assert calls == []
+        assert loaded.ranking == "rrf"
+
+        # The model has a datasheet. A real attempt must still run, and a
+        # provider outage must still fall back to the authorized passages.
+        result = search.search(
+            {"query": "Standby Power", "lang": "en", "product_ids": [3586]},
+            doc_types=("manual", "datasheet"),
+        )
+        assert calls == ["Standby Power"]
+        assert result["ranking"] == "keywords"
+        assert {hit["doc_type"] for hit in result["hits"]} == {"datasheet"}
+
+
+def test_published_document_kind_must_match_as_a_whole_value(tmp_path: Path) -> None:
+    with closing(index(tmp_path, chunks())) as loaded:
+        # A stray scalar must not turn exact type matching into a substring test.
+        assert not loaded.search(
+            "Standby Power",
+            "en",
+            [3586],
+            doc_types="not-a-datasheet",
+            publication=Snapshot.read(manifest()),
+        )
 
 
 def test_encoder_wait_does_not_lock_the_index_or_expand_permission(
