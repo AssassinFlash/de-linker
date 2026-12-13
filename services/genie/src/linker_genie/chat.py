@@ -239,23 +239,26 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
         return [(desk.open_b2b_handoff_or_draft_inquiry, {"kind": "handoff"})]
     if inquiry.requests_inquiry(question):
         return [(desk.open_b2b_handoff_or_draft_inquiry, {"kind": "inquiry"})]
-    if question in {
-        q.casefold() for options in FOLLOW_UPS.values() for q in options[:2]
-    } or re.search(r"4-pol-sts|built-in backup|integrierter ersatzstrom", question):
+    backup = desk.backup_followup()
+    if backup or question in {opts[1].casefold() for opts in FOLLOW_UPS.values()}:
         ids = desk.previous_ids()
         if len(ids) >= 2:
             models = [
                 desk.permission.products[desk.permission.canonical(pid) or pid]["model"]
                 for pid in ids
             ]
-            query = " ".join([desk.question, "backup STS Ersatzstrom", *models])
-            return [
-                (desk.compare_ci_products, {"product_ids": ids}),
-                (
-                    desk.check_compatibility_and_docs,
-                    {"query": query, "product_ids": ids},
-                ),
-            ]
+            topic = (
+                FOLLOW_UPS[desk.lang][0] + " backup STS Ersatzstrom"
+                if backup
+                else desk.question
+            )
+            docs = (
+                desk.check_compatibility_and_docs,
+                {"query": " ".join([topic, *models]), "product_ids": ids},
+            )
+            if backup == "why":
+                return [docs]
+            return [(desk.compare_ci_products, {"product_ids": ids}), docs]
     return []
 
 
@@ -299,15 +302,25 @@ def introduction(desk: Desk, output: Json) -> str:
             f"Start with {link}. Which backup option do you need?",
             f"Sehen Sie sich zuerst {link} an. Welche Ersatzstromlösung benötigen Sie?",
         )
+    if "citations" in output and desk.backup_followup() == "why":
+        return desk.wording(
+            "The loads that must stay on determine the backup power needed. How long they must run affects the battery capacity. Which loads do you need to cover, and for how long?",
+            "Die benötigte Ersatzstromleistung hängt von den Lasten ab, die weiterlaufen sollen. Die gewünschte Dauer beeinflusst die Batteriekapazität. Welche Lasten möchten Sie wie lange versorgen?",
+        )
     if "models" in output:
+        if desk.backup_followup():
+            return desk.wording(
+                "For built-in backup, check the switching function and the equipment pairing separately. The power ratings alone cannot confirm either.",
+                "Für integrierten Ersatzstrom sind die Umschaltfunktion und die Gerätekombination getrennt zu prüfen. Die Leistungswerte allein belegen beides nicht.",
+            )
         links = " · ".join(
             f"[{m['model']}]({m['canonical_url']})"
             for m in output["models"]
             if m["canonical_url"]
         )
         return desk.wording(
-            f"Compare the technical data for {links}. A four-pole transfer switch needs separate confirmation.",
-            f"Vergleichen Sie die technischen Daten von {links}. Ein vierpoliger Umschalter muss gesondert bestätigt werden.",
+            f"Compare the technical data for {links}.",
+            f"Vergleichen Sie die technischen Daten von {links}.",
         )
     # The configurator card already contains its localised summary and action.
     if "url" in output and "summary" in output:
@@ -495,8 +508,17 @@ async def checked_stream(
         if isinstance(event, (ui.TextDeltaChunk, ui.TextEndChunk)):
             if isinstance(event, ui.TextDeltaChunk):
                 pending += event.delta
-                sections = _SENTENCE.split(pending)
-                pending = sections.pop()
+                # A page label such as [DE, S. 2] may span several deltas.
+                # Validate the whole sentence with its target before emitting it.
+                sections = []
+                start = 0
+                for boundary in _SENTENCE.finditer(pending):
+                    end = boundary.start()
+                    if pending.rfind("[", start, end) > pending.rfind("]", start, end):
+                        continue
+                    sections.append(pending[start:end])
+                    start = end
+                pending = pending[start:]
             else:
                 sections = [pending]
             for section in sections:

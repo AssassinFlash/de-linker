@@ -29,6 +29,15 @@ FOLLOW_UPS = {
 BRANDS = {"saj", "goodwe", "pylontech", "sungrow", "huawei", "deye", "ecoflow"}
 
 
+# Reviewed editions. Page 1 lists the CHS2 series and the built-in STS
+# feature. The model list is the scoped anchor, not a compatibility verdict.
+_CHS2_PAGES = {
+    "2e4e566cf46d-p1-0a4c169b": "2e4e566cf46d3ed094a59335386827348bec79ae10d71116fde8d1deb8b3c9d3",
+    "6f3b2db569cc-p1-bff850b9": "6f3b2db569ccaadccad5dc4c2aef5801213f1586c3aee50db507bf4b04744c25",
+    "bd64908d87dd-p1-0a4c169b": "bd64908d87dd1dab007f3b0bbbff0b817cd4390212bfc0ebcd2a28b600907fa7",
+}
+
+
 def public_url(value: Any) -> str:
     """Only site links returned by current Woo or the permitted index."""
     if not isinstance(value, str) or not value or "\\" in value:
@@ -264,6 +273,59 @@ class Desk:
             "In Ihrem Konto liegen noch keine Anfragen vor.",
         )
 
+    def backup_followup(self) -> Literal["backup", "why"] | None:
+        """Interpret a short question only in the last server-committed exchange."""
+        options = {choices[0].casefold() for choices in FOLLOW_UPS.values()}
+        question = self.question.strip().casefold()
+        if question in options:
+            return "backup"
+        if (
+            question.rstrip("?").strip() not in {"why", "warum", "wieso"}
+            or len(self.history) < 2
+        ):
+            return None
+        previous, answer = self.history[-2:]
+        if (
+            previous["role"] == "user"
+            and answer["role"] == "assistant"
+            and any(
+                part.get("type") == "tool-check_compatibility_and_docs"
+                for part in answer["parts"]
+            )
+            and any(
+                part.get("type") == "text"
+                and part["text"].strip().casefold() in options
+                for part in previous["parts"]
+            )
+        ):
+            return "why"
+        return None
+
+    def switching_page(self, hits: list[Json], ids: list[int]) -> Json | None:
+        """Only a current, authorized model on the reviewed page can support this note."""
+        wanted = {self.permission.canonical(pid) for pid in ids}
+        for hit in hits:
+            sha = _CHS2_PAGES.get(hit["chunk_id"])
+            doc = self.permission.documents.get(hit.get("document_id", ""))
+            if (
+                not sha
+                or not doc
+                or (
+                    doc["blob_sha256"] != sha
+                    or hit.get("page") != 1
+                    or hit.get("document_revision") != doc["document_revision"]
+                    or hit.get("doc_url") not in (doc["url"], *doc.get("aliases", []))
+                )
+            ):
+                continue
+            for pid in hit.get("product_ids", []):
+                if pid not in wanted or pid not in doc["product_ids"]:
+                    continue
+                model = self.permission.products[pid]["model"]
+                if model.startswith("CHS2-") and model in hit["text"]:
+                    return hit
+        return None
+
     def previous_ids(self) -> list[int]:
         for message in reversed(self.history):
             if message.get("role") != "assistant":
@@ -480,9 +542,25 @@ class Desk:
                 "result": payload,
             }
         )
+        hits = payload.get("hits", [])
+        backup = self.backup_followup()
+        if backup:
+            page_one = self.switching_page(hits, ids)
+            if page_one:
+                hits = [page_one, *[h for h in hits if h is not page_one]]
+                status = self.wording(
+                    "Page 1 of the CHS2 series datasheet lists a built-in transfer switch (STS). Please have the engineering team confirm whether your configuration uses four-pole switching.",
+                    "Seite 1 des CHS2-Datenblatts nennt eine integrierte Umschaltfunktion (STS). Bitte lassen Sie vom Technikteam prüfen, ob Ihre Konfiguration vierpolig umschaltet.",
+                )
+            else:
+                status = self.wording(
+                    "I could not confirm built-in backup from the documents I found. Please ask our engineers to check the exact model and switch.",
+                    "Mit den gefundenen Unterlagen kann ich integrierten Ersatzstrom nicht belegen. Bitte lassen Sie Modell und Umschalter vom Technikteam prüfen.",
+                )
+            summary = (status + " " + summary).strip()
         citations = []
         seen: set[str] = set()
-        for hit in payload.get("hits", []):
+        for hit in hits:
             url = public_url(hit.get("doc_url"))
             page = hit.get("page")
             if not url or not isinstance(page, int) or page < 1:
@@ -505,7 +583,10 @@ class Desk:
             )
             if len(citations) == 3:
                 break
-        return {"summary": summary, "citations": citations}
+        result: Json = {"summary": summary, "citations": citations}
+        if backup:
+            result["follow_ups"] = [FOLLOW_UPS[self.lang][-1]]
+        return result
 
     def build_configurator_prefill(self) -> Json:
         """Read the customer's current saved project or pass only their stated sizes to the configurator."""

@@ -713,3 +713,110 @@ def test_shipping_uses_team_contact_even_with_product_context(
         if lang == "de"
         else "Please contact our team at sales@de-linker.com."
     )
+
+
+@pytest.mark.parametrize("page", ["EN, p. 2", "DE, S. 2", "page no. 2"])
+def test_rejected_source_never_leaves_a_partial_reference_in_the_reply(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, page: str
+) -> None:
+    from collections.abc import AsyncIterator
+
+    from pydantic_ai.models.function import FunctionModel
+
+    async def respond(*args: Any) -> AsyncIterator[str]:
+        yield "The comparison is ready. "
+        yield "I used ([" + page[:-1]
+        yield page[-1] + "](https://unverified.example/doc.pdf)). "
+        yield "Please confirm the intended load."
+
+    monkeypatch.setattr(
+        service.app.state,
+        "chat_model",
+        FunctionModel(stream_function=respond),
+        raising=False,
+    )
+    reply = TestClient(service.app).post(
+        URL, json=ask("Why these models?"), headers=headers()
+    )
+    stream = events(reply)
+    text = "".join(e["delta"] for e in stream if e["type"] == "text-delta")
+    assert text == "The comparison is ready. Please confirm the intended load."
+    assert "unverified.example" not in reply.text
+    assert "I used" not in json.dumps(wp.history[-1])
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_backup_answers_the_selected_requirement_and_why_uses_the_same_source(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, lang: str
+) -> None:
+    """The manufacturer's first page documents the family STS, not a project approval."""
+    selected = "CHS2-50K-T6-X"
+    wp.rows[0]["model"] = selected
+    wp.manifest["products"][0]["model"] = selected
+    document = wp.manifest["documents"][0]
+    document["blob_sha256"] = (
+        "2e4e566cf46d3ed094a59335386827348bec79ae10d71116fde8d1deb8b3c9d3"
+    )
+    anchor = {
+        "document_id": "doc",
+        "document_revision": "doc-1",
+        "chunk_id": "2e4e566cf46d-p1-0a4c169b",
+        "product_ids": [1],
+        "page": 1,
+        "text": "CHS2-29.9K-T4-X | CHS2-30K-T4-X | CHS2-50K-T6-X",
+        "doc_url": ORIGIN + "/saj.pdf",
+        "doc_type": "datasheet",
+        "title": "CHS2 datasheet",
+    }
+
+    class Search:
+        def search(self, arguments: Json, **kwargs: Any) -> Json:
+            assert arguments["product_ids"] == [1, 2]
+            return {
+                "hits": [
+                    {
+                        **anchor,
+                        "chunk_id": f"standard-{page}",
+                        "page": page,
+                        "text": "General data",
+                    }
+                    for page in [2, 3, 4]
+                ]
+                + [anchor]
+            }
+
+    monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
+    client = TestClient(service.app)
+
+    def send(question: str, turn: str) -> tuple[str, Json]:
+        result = events(
+            client.post(URL, json=ask(question, turn), headers=headers(locale=lang))
+        )
+        assert result[-1]["type"] == "finish"
+        return (
+            "".join(e["delta"] for e in result if e["type"] == "text-delta"),
+            [e["output"] for e in result if e["type"] == "tool-output-available"][-1],
+        )
+
+    de = lang == "de"
+    send("saj", "brand")
+    compare, _ = send(
+        "Diese Systeme vergleichen" if de else "Compare these systems", "compare"
+    )
+    assert "four-pole" not in compare and "vierpolig" not in compare
+    question = "Integrierter Ersatzstrom (4-Pol-STS)" if de else "Built-in backup"
+    text, docs = send(question, "backup")
+    assert text != compare and ("Ersatzstrom" if de else "backup") in text
+    assert docs["citations"][0]["page_url"] == ORIGIN + "/saj.pdf#page=1"
+    assert "STS" in docs["summary"] and selected in docs["summary"]
+    assert ("nicht bestätigen" if de else "could not verify") in docs["summary"]
+    assert ("Technikteam fragen" if de else "Ask an engineer") in docs["follow_ups"]
+    why, details = send("Warum?" if de else "why?", "why")
+    assert ("Lasten" if de else "loads") in why
+    assert details["citations"][0] == docs["citations"][0]
+    assert "STS" in details["summary"]
+    # The same title, URL, and model with a replaced PDF cannot inherit this statement.
+    document["blob_sha256"] = "e" * 64
+    _, changed = send(question, "changed")
+    assert "STS" not in changed["summary"]
+    assert ("nicht belegen" if de else "could not confirm") in changed["summary"]
