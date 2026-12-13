@@ -1,4 +1,5 @@
 import { lpAsset, verificationSlot } from "../landing";
+import { canAutoOpen, shouldDock } from "../inquiryPrompt";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -48,11 +49,6 @@ interface Props {
 	externalOpenFullCounter: number;
 }
 
-// A small screen has room for the two inline launchers, not an unsolicited overlay.
-function canAutoOpen() {
-	return window.matchMedia("(min-width: 64rem)").matches;
-}
-
 export const SmartConversionPopups: React.FC<Props> = ({
 	t,
 	lang,
@@ -74,7 +70,6 @@ export const SmartConversionPopups: React.FC<Props> = ({
 	// Behavior telemetry tracked strictly in local tab memory (Consent Mode v2 Basic compliant)
 	const [scrollPct, setScrollPct] = useState(0);
 	const [activeSecId, setActiveSecId] = useState<string>("top");
-	const [visibleSeconds, setVisibleSeconds] = useState(0);
 
 	// Tier 1: Superpower-style Smart Bottom-Right Side-Card + Morph-to-Docked-Tab
 	const [sideState, setSideState] = useState<
@@ -115,7 +110,6 @@ export const SmartConversionPopups: React.FC<Props> = ({
 	}, [externalOpenFullCounter]);
 
 	// 1. Live Scroll Progress + Active Chapter Scroll-Spy + Rapid Upward Hesitation Monitor
-	const maxScrollRef = useRef(0);
 	useEffect(() => {
 		const chapterIds = [
 			"top",
@@ -138,9 +132,6 @@ export const SmartConversionPopups: React.FC<Props> = ({
 				Math.max(0, Math.round((window.scrollY / docH) * 100)),
 			);
 			setScrollPct(pct);
-			if (pct > maxScrollRef.current) {
-				maxScrollRef.current = pct;
-			}
 
 			// Determine active section in viewport
 			let current = "top";
@@ -154,11 +145,15 @@ export const SmartConversionPopups: React.FC<Props> = ({
 			}
 			setActiveSecId(current);
 
-			// Auto-trigger Side-Card when visitor reaches >= 46% depth (into Portfolio/Proof) and hasn't submitted
+			const allowed = canAutoOpen();
+			if (shouldDock(sideState, sideTriggerReason, allowed)) {
+				setSideState("docked");
+			}
 			if (
 				pct >= 46 &&
 				pct < 84 &&
-				canAutoOpen() &&
+				allowed &&
+				sideState === "docked" &&
 				!sideAutoShownRef.current &&
 				!form.submitted &&
 				!hasOtherModalOpen &&
@@ -174,15 +169,26 @@ export const SmartConversionPopups: React.FC<Props> = ({
 			if (!raf) raf = window.requestAnimationFrame(updateScroll);
 		};
 		window.addEventListener("scroll", onScroll, { passive: true });
+		window.addEventListener("resize", onScroll);
+		document.addEventListener("focusin", onScroll);
 		updateScroll();
 		return () => {
 			window.removeEventListener("scroll", onScroll);
+			window.removeEventListener("resize", onScroll);
+			document.removeEventListener("focusin", onScroll);
 			if (raf) window.cancelAnimationFrame(raf);
 		};
-	}, [form.submitted, hasOtherModalOpen, fullModalOpen]);
+	}, [
+		form.submitted,
+		hasOtherModalOpen,
+		fullModalOpen,
+		sideState,
+		sideTriggerReason,
+	]);
 
 	// 2. Active Visible Dwell Clock (Superpower visibilityState timer pattern)
 	useEffect(() => {
+		if (sideState !== "docked" || sideAutoShownRef.current) return;
 		let last = Date.now();
 		let accMs = 0;
 		const iv = window.setInterval(() => {
@@ -190,7 +196,6 @@ export const SmartConversionPopups: React.FC<Props> = ({
 			if (document.visibilityState === "visible") {
 				accMs += now - last;
 				const secs = Math.floor(accMs / 1000);
-				setVisibleSeconds(secs);
 
 				if (
 					secs >= 14 &&
@@ -210,7 +215,13 @@ export const SmartConversionPopups: React.FC<Props> = ({
 		}, 500);
 
 		return () => window.clearInterval(iv);
-	}, [form.submitted, hasOtherModalOpen, fullModalOpen, activeSecId]);
+	}, [
+		form.submitted,
+		hasOtherModalOpen,
+		fullModalOpen,
+		activeSecId,
+		sideState,
+	]);
 
 	// 3. Desktop Exit-Intent Vector Detector (mouseout/mouseleave at top viewport edge after 4s from initial page boot)
 	const bootAtRef = useRef(Date.now());
@@ -222,7 +233,7 @@ export const SmartConversionPopups: React.FC<Props> = ({
 			relatedTarget: EventTarget | null,
 		) => {
 			if (relatedTarget || clientY > 12) return;
-			if (window.innerWidth < 992) return;
+			if (!canAutoOpen() || sideState === "capture") return;
 			if (Date.now() - bootAtRef.current < ARM_DELAY_MS) return;
 			if (exitAutoShownRef.current || form.submitted) return;
 			if (hasOtherModalOpen || fullModalOpen) return;
@@ -244,12 +255,13 @@ export const SmartConversionPopups: React.FC<Props> = ({
 			document.removeEventListener("mouseout", onMouseOut);
 			document.documentElement.removeEventListener("mouseleave", onMouseLeave);
 		};
-	}, [form.submitted, hasOtherModalOpen, fullModalOpen]);
+	}, [form.submitted, hasOtherModalOpen, fullModalOpen, sideState]);
 
 	// 4. Shortlist Hesitation Trigger: if user shortlisted 2+ system lines, surface smart side card contextually
 	useEffect(() => {
 		if (
 			shortlistedFamilies.length >= 2 &&
+			sideState === "docked" &&
 			canAutoOpen() &&
 			!sideAutoShownRef.current &&
 			!form.submitted &&
@@ -262,6 +274,7 @@ export const SmartConversionPopups: React.FC<Props> = ({
 		}
 	}, [
 		shortlistedFamilies.length,
+		sideState,
 		form.submitted,
 		hasOtherModalOpen,
 		fullModalOpen,
@@ -282,33 +295,13 @@ export const SmartConversionPopups: React.FC<Props> = ({
 		};
 	}, [fullModalOpen]);
 
-	const reasonBadgeText = (reason: PopupTriggerReason): string => {
-		if (isDe) {
-			switch (reason) {
-				case "exit_intent":
-					return "EXIT-MONITOR — VOR DEM TAB-WECHSEL";
-				case "scroll_depth":
-					return `PROJEKT-MONITOR — ${scrollPct} % LESETIEFE ERKANNT`;
-				case "spec_interest":
-					return `SYSTEM-MONITOR — ${shortlistedFamilies.length} BAUGRUPPEN VORGEMERKT`;
-				case "active_dwell":
-					return `ENGINEERING-DESK — BARLEBEN AKTIV (${visibleSeconds}s)`;
-				default:
-					return "TECHNISCHES VORPRÜFUNGS-DOSSIER";
-			}
+	const reasonBadgeText = (reason: PopupTriggerReason) => {
+		if (reason === "spec_interest" && shortlistedFamilies.length) {
+			return isDe
+				? `Ihre Auswahl · ${shortlistedFamilies.length}`
+				: `Your shortlist · ${shortlistedFamilies.length}`;
 		}
-		switch (reason) {
-			case "exit_intent":
-				return "EXIT MONITOR — BEFORE YOU LEAVE";
-			case "scroll_depth":
-				return `SESSION MONITOR — ${scrollPct}% DEPTH DETECTED`;
-			case "spec_interest":
-				return `SYSTEM MONITOR — ${shortlistedFamilies.length} LINES SHORTLISTED`;
-			case "active_dwell":
-				return `ENGINEERING DESK — BARLEBEN LIVE (${visibleSeconds}s)`;
-			default:
-				return "TECHNICAL PRE-CHECK DOSSIER";
-		}
+		return isDe ? "Technische Vorprüfung" : "Engineering pre-check";
 	};
 
 	async function handlePopupLeadSubmit(
