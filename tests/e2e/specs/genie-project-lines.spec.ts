@@ -51,6 +51,14 @@ for (const { tag, lang, viewport, workspace } of matrix) {
 			await send(page, prompt);
 			const lines = page.locator('.linker-genie-inquiry__line:visible');
 			await expect(lines).toHaveCount(2);
+			await expect(lines.first()).toBeInViewport({
+				ratio: 0.95,
+				timeout: 3500,
+			});
+			await expect(lines.last()).toBeInViewport({
+				ratio: 0.95,
+				timeout: 3500,
+			});
 			for (const [index, project] of projects.entries()) {
 				const row = lines.nth(index);
 				await expect(
