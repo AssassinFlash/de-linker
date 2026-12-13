@@ -41,8 +41,7 @@ final class GeniePricesTest extends SiteTestCase {
 	private const PROJECT = 1957;
 
 	/**
-	 * The sentence the card shows for each reason (linker-tools GenieCard),
-	 * which must be the product page's own (linker-commerce ProductView).
+	 * The English price line for each reason, excluding the registration link.
 	 */
 	private const SENTENCES = array(
 		'login'      => 'Net price after partner sign-in',
@@ -100,6 +99,7 @@ final class GeniePricesTest extends SiteTestCase {
 	 *           ["pending", "en"]
 	 *           ["restricted", "de"]
 	 *           ["guest", "en"]
+	 *           ["guest", "de"]
 	 *
 	 * @param string $state Approval state, or "guest".
 	 * @param string $lang  The turn's language.
@@ -168,10 +168,8 @@ final class GeniePricesTest extends SiteTestCase {
 	}
 
 	/**
-	 * The token signs a request in only on the three abilities it was issued
-	 * for, by the route WordPress parsed: another route, and a query string
-	 * that merely names an ability route, stay a guest's. The answer it signed
-	 * in is never cached.
+	 * Only the parsed ability route can sign a customer in. Naming an ability
+	 * in a query parameter must leave an unrelated request anonymous.
 	 */
 	public function test_the_token_is_bound_to_its_abilities(): void {
 		$token = $this->token( 'approved' );
@@ -181,8 +179,18 @@ final class GeniePricesTest extends SiteTestCase {
 		$this->assertStringContainsString( 'no-store', $inquiries['headers']['cache-control'] ?? '' );
 		$this->assertSame( 401, $this->http( '/wp-json/wp-abilities/v1/abilities/linker/inquiry-status/run', '' )['status'] );
 
-		$this->assertSame( 401, $this->http( '/wp-json/wp/v2/users/me', $token )['status'] );
-		$this->assertSame( 401, $this->http( '/wp-json/wp/v2/users/me?x=/wp-abilities/v1/abilities/linker/get-product/run', $token )['status'] );
+		foreach ( array( '', 'x=/wp-abilities/v1/abilities/linker/get-product/run' ) as $query ) {
+			// The site's user-list guard rejects guests and customers alike.
+			$user = $this->http( '/wp-json/wp/v2/users/me' . ( '' === $query ? '' : '?' . $query ), $token );
+			$this->assertSame( 403, $user['status'] );
+			$this->assertSame( 'rest_forbidden', $user['code'] );
+
+			// Core distinguishes an anonymous reader (401) from a customer who
+			// lacks edit_posts (403). The user-list guard alone cannot prove this.
+			$posts = $this->http( '/wp-json/wp/v2/posts?context=edit' . ( '' === $query ? '' : '&' . $query ), $token );
+			$this->assertSame( 401, $posts['status'] );
+			$this->assertSame( 'rest_forbidden_context', $posts['code'] );
+		}
 	}
 
 	/**
@@ -247,19 +255,21 @@ final class GeniePricesTest extends SiteTestCase {
 	 *
 	 * @param string $path  Path and query.
 	 * @param string $token Customer token, '' for none.
-	 * @return array{status: int, headers: array<string, string>}
+	 * @return array{status: int, headers: array<string, string>, code: string}
 	 */
 	private function http( string $path, string $token ): array {
 		$context = stream_context_create(
 			array(
 				'http' => array(
-					'header'        => "Accept: application/json\r\n" . ( '' === $token ? '' : 'X-Linker-User-Context: ' . $token . "\r\n" ),
-					'ignore_errors' => true,
-					'timeout'       => 60,
+					'header'          => "Accept: application/json\r\n" . ( '' === $token ? '' : 'X-Linker-User-Context: ' . $token . "\r\n" ),
+					'ignore_errors'   => true,
+					'follow_location' => 0,
+					'timeout'         => 60,
 				),
 			)
 		);
-		file_get_contents( self::$site . $path, false, $context );
+		$body    = file_get_contents( self::$site . $path, false, $context );
+		$data    = json_decode( (string) $body, true );
 		$status  = 0;
 		$headers = array();
 		foreach ( $http_response_header as $line ) {
@@ -273,6 +283,7 @@ final class GeniePricesTest extends SiteTestCase {
 		return array(
 			'status'  => $status,
 			'headers' => $headers,
+			'code'    => is_array( $data ) && is_string( $data['code'] ?? null ) ? $data['code'] : '',
 		);
 	}
 
@@ -324,6 +335,21 @@ final class GeniePricesTest extends SiteTestCase {
 		$url  = trim( self::wp( array( 'eval', sprintf( 'echo get_permalink( "de" === "%2$s" ? pll_get_post( %1$d, "de" ) : %1$d );', $product, $lang ) ) ) );
 		$html = $this->fetch( self::path( $url ), $state );
 		$this->assertSame( 1, preg_match( '#<div class="pdp-price">(.*?)</div>#s', $html, $match ), 'no price line on ' . $url );
+		if ( 'guest' === $state ) {
+			// The page pairs the price prompt with a separate registration action.
+			$document = new \DOMDocument();
+			$this->assertTrue( $document->loadHTML( '<meta charset="utf-8">' . ( $match[1] ?? '' ), LIBXML_NONET ) );
+			$xpath    = new \DOMXPath( $document );
+			$register = '//a[@class="linker-create-account"]';
+			$create   = 'de' === $lang ? 'Konto erstellen' : 'Create account';
+			$this->assertSame( 2.0, $xpath->evaluate( 'count(//a)' ) );
+			$this->assertSame( $create, $xpath->evaluate( "string($register)" ) );
+			$this->assertSame( 'de' === $lang ? '/de/mein-konto/registrieren/' : '/my-account/register/', self::path( (string) $xpath->evaluate( "string($register/@href)" ) ) );
+			$prompt = (string) $xpath->evaluate( 'string(//a[@class="pdp-price-login" and @href])' );
+			$this->assertSame( 'de' === $lang ? 'Nettopreis nach Partner-Anmeldung' : self::SENTENCES['login'], $prompt );
+			$this->assertSame( $prompt . ' ' . $create, $xpath->evaluate( 'normalize-space(//body)' ) );
+			return $prompt;
+		}
 		return trim( html_entity_decode( strip_tags( $match[1] ?? '' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 	}
 
