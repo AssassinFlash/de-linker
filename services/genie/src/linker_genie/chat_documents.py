@@ -16,7 +16,7 @@ LIBRARY_PROMPTS = {
 }
 _FILE = re.compile(
     r"\b(?P<negative>(?:not|without|no|kein(?:e[ns]?)?|ohne|nicht)\s+(?:(?:the|das|die|a)\s+)?)?"
-    r"(?:(?P<sheet>data[ -]?sheet|datenblatt)|(?:installation |user |operating |product )?manual|"
+    r"(?:(?P<sheet>data[ -]?sheets?|datenblatt|datenblätter)|(?:installation |user |operating |product )?manuals?|(?:installation|user) guides?|"
     r"(?:installations|benutzer)?handbuch|(?:installations|bedienungs|betriebs|montage)anleitung)\b",
     re.I,
 )
@@ -24,10 +24,19 @@ _FILE = re.compile(
 # comparisons and additional models out of the shortcut.
 _CONNECTORS = frozenset(
     "a an the my this model sku i would like need want may can could you me show give get send for "
-    "please only just download link online pdf and with installation instructions provide find where is "
+    "please only just download link to online pdf and with installation instructions provide find where is "
     "ich möchte benötige brauche suche bitte senden schicken zeigen sie mir das den dem eine ein einen "
     "die der des für von dieses modell verlinken als pdf nur und mit installationsanweisungen zum zu".split()
 )
+
+
+def requested_sku(text: str, from_library: bool) -> str | None:
+    if len(text) > 480 or not (from_library or _FILE.search(text)):
+        return None
+    matches = re.findall(
+        r"(?<![\w./+-])DLK-[A-Z0-9][A-Z0-9._/+-]*[A-Z0-9](?![\w/+-]|\.\w)", text, re.I
+    )
+    return matches[0].upper() if len(matches) == 1 else None
 
 
 def title(kind: str, lang: str) -> str:
@@ -86,6 +95,7 @@ def request_for(
     *,
     from_library: bool = False,
     previous_pid: int | None = None,
+    resolved_sku: tuple[str, int] | None = None,
 ) -> FileRequest | None:
     if len(text) > 480:
         return None
@@ -106,7 +116,12 @@ def request_for(
         model = str(product.get("model") or "")
         if not model:
             continue
-        for identifier in (model, product.get("sku")):
+        sku = (
+            resolved_sku[0]
+            if resolved_sku and resolved_sku[1] == pid
+            else product.get("sku")
+        )
+        for identifier in (model, sku):
             if identifier and (found := named(identifier, text)):
                 owners.append((pid, model, found))
                 break

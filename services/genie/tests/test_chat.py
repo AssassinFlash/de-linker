@@ -1059,3 +1059,52 @@ def test_timing_write_cannot_turn_a_successful_commit_into_a_retry(
         TestClient(service.app).post(URL, headers=headers(), json=ask("saj"))
     )
     assert response[-1]["type"] == "finish" and len(wp.commits) == 1
+
+
+def test_document_request_resolves_exact_woo_sku_outside_the_permission_fields(
+    wp: WP, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from linker_genie.chat_tools import Desk
+
+    sku = "DLK-SAJ-H210KT3"
+    wp.rows[0]["sku"] = sku
+    wp.manifest["documents"][0]["type"] = "manual"
+
+    def search(self: Desk, name: str, **args: Any) -> Json:
+        assert name == "search-products" and args["text"] == sku
+        return {"qualified": [wp.rows[0], {**wp.rows[1], "sku": sku + "-BE"}]}
+
+    monkeypatch.setattr(Desk, "read", search)
+
+    class Search:
+        def search(self, arguments: Json, **kwargs: Any) -> Json:
+            assert arguments["product_ids"] == [1]
+            return {
+                "hits": [
+                    {
+                        "doc_type": "manual",
+                        "title": "Guide",
+                        "document_id": "doc",
+                        "document_revision": "doc-1",
+                        "chunk_id": "page",
+                        "product_ids": [1],
+                        "evidence_product_id": 1,
+                        "page": 4,
+                        "text": "MODEL-1",
+                        "doc_url": ORIGIN + "/saj.pdf",
+                    }
+                ]
+            }
+
+    monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
+    client = TestClient(service.app)
+    for i, q in enumerate(
+        [
+            "Link to the user manual for " + sku + ", no data sheets.",
+            "Just the installation guide please.",
+        ]
+    ):
+        r = events(client.post(URL, headers=headers(), json=ask(q, "sku" + str(i))))
+        assert r[-1]["type"] == "finish"
+        outputs = [e["output"] for e in r if e["type"] == "tool-output-available"]
+        assert len(outputs) == 1 and outputs[0]["citations"][0]["page"] == 4

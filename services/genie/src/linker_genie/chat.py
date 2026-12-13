@@ -28,7 +28,12 @@ from pydantic_ai.usage import UsageLimits
 from linker_genie import attachments, contact, inquiry, jev, knowledge, timing
 from linker_genie.abilities import AbilityClient
 from linker_genie.agent import build_model, model_name
-from linker_genie.chat_documents import LIBRARY_PROMPTS, request_for, title
+from linker_genie.chat_documents import (
+    LIBRARY_PROMPTS,
+    request_for,
+    requested_sku,
+    title,
+)
 from linker_genie.chat_tools import BRANDS, FOLLOW_UPS, ORIGIN, Desk, Json, public_url
 from linker_genie.language import answer_language
 from linker_genie.log import TurnLog
@@ -237,6 +242,17 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
             for part in desk.history[-2].get("parts", [])
         )
     )
+    resolved_sku = None
+    if sku := requested_sku(desk.question, library):
+        rows = desk.read("search-products", text=sku, limit=3).get("qualified", [])
+        matches = {
+            pid
+            for item in rows
+            if str(item.get("sku", "")).upper() == sku
+            and (pid := desk.permission.canonical(item.get("product_id")))
+        }
+        if len(matches) == 1:
+            resolved_sku = (sku, matches.pop())
     recent: set[int] = set()
     if desk.history and desk.history[-1].get("role") == "assistant":
         for part in desk.history[-1].get("parts", []):
@@ -254,7 +270,11 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
                 )
     previous = next(iter(recent)) if len(recent) == 1 else None
     if files := request_for(
-        desk.question, desk.permission, from_library=library, previous_pid=previous
+        desk.question,
+        desk.permission,
+        from_library=library,
+        previous_pid=previous,
+        resolved_sku=resolved_sku,
     ):
         desk.file_request = files
         return [
@@ -738,7 +758,11 @@ async def chat(
             library_prompt = (
                 not uploads and question.strip().casefold() in LIBRARY_PROMPTS
             )
-            actions = [] if status or delivery or library_prompt else shortcuts(desk)
+            actions = (
+                []
+                if status or delivery or library_prompt
+                else await asyncio.to_thread(shortcuts, desk)
+            )
             reader = getattr(request.app.state, "chat_jev", None)
             if (
                 not (actions or status or delivery or library_prompt)
