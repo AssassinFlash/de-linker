@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
+from unicodedata import normalize
 
 from linker_genie.source_models import (
     CODE,
@@ -119,6 +120,36 @@ _REVIEWED_PAIRS = {
 }
 
 
+_HEADING_WORDS = frozenset(
+    "and or and/or und oder und/oder bzw only for nur für to bis".split()
+)
+_HEADING_TOKEN = re.compile(r"[^\W_]+(?:[./-][^\W_]+)*")
+
+
+def _model_heading(line: str, residual: str) -> bool:
+    """Distinguish an annotated list of identifiers from an accessory sentence."""
+    if MODEL_FIELD.search(line) or re.search(
+        r"\b(?:technical data|technische daten)\b", line, re.I
+    ):
+        return True
+    # Punctuation, superscripts and bracketed notes can decorate a header.
+    # Remove annotations only for deciding whether the line is prose. The
+    # caller checks *all* identifiers, including those inside brackets.
+    label, _, _ = residual.partition(":")
+    layout = re.sub(r"\([^()]*\)|\[[^\[\]]*\]", " ", label)
+    # Model codes use the manufacturer's alphabet. Surrounding words can
+    # use any script, including the prose around a regulatory reference.
+    for token in _HEADING_TOKEN.findall(layout):
+        if (
+            any(c.isdigit() for c in token)
+            or token.casefold() in _HEADING_WORDS
+            or (token.isupper() and len(token) <= 3)
+        ):
+            continue
+        return False
+    return True
+
+
 def page_declarations_match(
     model: str, texts: Sequence[str], sha: str, table: str, digest: str
 ) -> bool:
@@ -133,24 +164,16 @@ def page_declarations_match(
     for text in texts:
         for line in text.splitlines():
             line = line.strip()
-            if not (
-                CODE.fullmatch(line)
-                or MODEL_FIELD.search(line)
-                or re.search(r"\b(?:technical data|technische daten)\b", line, re.I)
-                or re.fullmatch(
-                    rf"(?:(?:only for|nur für)\s+{CODE.pattern}|{CODE.pattern}\s+only)"
-                    r"(?:\s*\*\d+)?",
-                    line,
-                    re.I,
-                )
-            ):
+            normalized = normalize("NFKC", line)
+            residual = subject.sub(" ", normalized)
+            labels = [s for s in codes(residual) if not ENGINEERING.fullmatch(s)]
+            if not labels or not _model_heading(normalized, residual):
                 continue
-            for token in codes(subject.sub(" ", line)):
-                if ENGINEERING.fullmatch(token):
-                    continue
-                if not CODE.fullmatch(line):
-                    return False
-                headings.add(token.casefold())
+            # The shared-column review requires the original unadorned
+            # sibling heading. A list or a qualified note is not equivalent.
+            if not CODE.fullmatch(line):
+                return False
+            headings.update(s.casefold() for s in labels)
     if (sha, table, digest) not in _SHARED_EDITIONS:
         return not headings
     # The frozen review covers exactly two editions of one system. It cannot

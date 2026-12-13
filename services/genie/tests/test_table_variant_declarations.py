@@ -20,6 +20,8 @@ from test_table_scope_fixes import compile_all, table_units
 from index.chunking import Chunk
 from index.table_anchors import external_axis_anchors
 from index.table_compiler import compile_scopes
+from index.table_context import _author_contexts
+from index.table_units import project_tables
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import authorize_chunk
 from linker_genie.retrieval import DocumentIndex
@@ -63,7 +65,17 @@ def test_a_new_model_on_the_page_overrides_the_cover_even_if_unpublished(
         "Technical data",
         "IP65",
         "RS485",
+        "RS485 / IP65",
+        "IEC61000-6-2, EN50549-1",
+        f"{LEFT}:",
+        f"[{LEFT}]",
         "Compatible with meter ZX3300.",
+        "Compatible with meter ZX3300*1 / ZX3301.",
+        "Dieses Gerät unterstützt den Zähler ZX3300.",
+        "Οδηγία ηλεκτρομαγνητικής συμβατότητας 2014/30/EU (EMC)",
+        "Директива за радиооборудването 2014/53/EU (RED)",
+        "Rádióberendezésekről szóló irányelv 2014/53/EU (RED)",
+        "Radioiekārtu direktīva 2014/53/EU (RED)",
         "The RS485 ports A1/B1 and A2/B2 can only be connected to one device.",
     ],
 )
@@ -90,11 +102,15 @@ def test_a_product_name_containing_a_space_is_one_declaration() -> None:
     assert table_units(table.doc_sha256, output, scopes)
 
 
+@pytest.mark.parametrize(
+    "label", [RIGHT, f"{RIGHT}:", f"{RIGHT}*1", f"{RIGHT} / H2-36K-T3"]
+)
 def test_stale_proof_cannot_hide_a_local_model_from_authorization_or_search(
     tmp_path: Path,
+    label: str,
 ) -> None:
     raw, output, proofs, cover, table, unit = single_table()
-    local = local_declaration(cover, RIGHT)
+    local = local_declaration(cover, label)
     index = output.index(table)
     output[index : index + 1] = [
         local,
@@ -121,6 +137,58 @@ def test_stale_proof_cannot_hide_a_local_model_from_authorization_or_search(
             h.chunk_id == unit.id
             for h in loaded.search("Current", "en", [1], publication=snapshot)
         )
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        f"{RIGHT}:",
+        f"{RIGHT}*1",
+        f"{RIGHT} / H2-36K-T3",
+        f"{RIGHT}：",
+        f"• {RIGHT} †2",
+        f"{RIGHT} (1)",
+        f"[{RIGHT}]",
+        f"{RIGHT}¹",
+        f"{RIGHT} (EU)",
+        f"{LEFT} | {RIGHT}",
+        f"{RIGHT}/{LEFT}",
+        f"{LEFT}, {RIGHT}*2",
+        f"{RIGHT} and {LEFT}",
+        f"{LEFT} oder {RIGHT} (DE)",
+        f"{LEFT}\n{RIGHT}‡",
+        f"{RIGHT} • {LEFT} • H2-36K-T3",
+        f"{RIGHT}*1 / {LEFT}*2",
+        f"**{RIGHT.lower()}**",
+        f"{LEFT} / H2-25K-T4",
+        f"Product: Hybrid inverter\n• {LEFT},{RIGHT},STS200-80-10\nDirective 2014/53/EU",
+        f"{RIGHT}: AC output",
+    ],
+)
+def test_decorated_or_mixed_model_headings_close_both_paths(label: str) -> None:
+    raw, _, previous, cover, table, unit = single_table()
+    local = local_declaration(cover, label)
+    native = [cover, local, replace(table, preceding_text=(cover.id, local.id))]
+    snapshot = Snapshot.read(raw)
+    statuses = {LEFT.casefold(): "published"}
+    contexts = _author_contexts(native, snapshot, statuses)
+    units, scopes = project_tables(native, snapshot, statuses, contexts, Words(), 120)
+    # Exercise the normal path, then the same native anchors with a previous
+    # generation's projection even when the new compiler refused the table.
+    scope = scopes.get(unit.id, previous[unit.id])
+    allowed = authorize_chunk(
+        unit.doc_sha256,
+        [1],
+        scope["associations"],
+        scope,
+        products=snapshot.products,
+        documents=snapshot.documents,
+        chunk_id=unit.id,
+        text=unit.text,
+        external_axis_anchors=external_axis_anchors(native),
+        require_table_anchor=True,
+    )
+    assert (units, allowed) == ([], [])
 
 
 def test_two_edition_headings_with_no_row_review_are_not_a_single_model() -> None:
