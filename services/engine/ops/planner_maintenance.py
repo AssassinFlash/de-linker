@@ -516,6 +516,10 @@ class Archives:
                 entry["database"]["sha256"] == marker["database_sha256"]
                 and entry["manifest"]["sha256"] == marker["manifest_sha256"]
             ):
+                if path.parent != self.policy.archives or path.resolve() != path:
+                    raise ValueError("unmanaged_recovery_path")
+                if any(marker[key] != value for key, value in _metadata(path).items()):
+                    raise RuntimeError("owned_recovery_archive_changed")
                 self.verify(path)
                 return path
         raise RuntimeError("owned_recovery_has_no_verified_local_archive")
@@ -628,10 +632,12 @@ class Archives:
         state.pop("pending_archive", None)
         _write(self.status_path, json.dumps(state).encode())
 
-    def rotate(self, current: Path) -> None:
-        """Retain N=3 managed archives and every explicit DB baseline binding."""
+    def rotate(self, current: Path, pending_recovery: Path | None = None) -> None:
+        """Retain N=3 including active recovery and DB baseline bindings."""
         self.verify(current)
         protected = {str(current)}
+        if pending_recovery is not None:
+            protected.add(str(pending_recovery))
         for entry in self.registry["entries"]:
             if entry["kind"] != "db_only_snapshot":
                 if entry.get("protected"):
@@ -741,8 +747,6 @@ def run(policy: Policy, remote: Remote, now: dt.datetime) -> dict[str, Any]:
         raise ValueError("foreign_maintenance_state")
     store = Archives(policy)
     store.interrupted_publish(state)
-    if len(store.entries()) > 3:
-        store.rotate(store.latest())
     state[attempt] = now.date().isoformat()
     state["owner"] = policy.owner
     _write(state_path, json.dumps(state).encode())
@@ -750,10 +754,16 @@ def run(policy: Policy, remote: Remote, now: dt.datetime) -> dict[str, Any]:
     remote.selected = view["selected"]
     remote.recovery_seconds = float(view["recovery_seconds"])
     old_recovery = view.get("recovery")
+    # Even rotation after an interrupted publish needs the live binding first.
+    # An incomplete marker has no staged files and binds no local archive.
+    bound = None
+    if old_recovery and not old_recovery.get("incomplete_marker"):
+        bound = store.find(old_recovery)
+    if len(store.entries()) > 3:
+        store.rotate(store.latest(), bound)
     if old_recovery and policy.collect_seconds is not None:
-        if not old_recovery.get("incomplete_marker"):
-            store.find(old_recovery)
         remote.call("cleanup", **old_recovery)
+        bound = None
     if view["status"] == "busy":
         return {"status": "skipped", "reason": "busy"}
     plan = view["plan"]
@@ -771,7 +781,7 @@ def run(policy: Policy, remote: Remote, now: dt.datetime) -> dict[str, Any]:
     store.registry["maintenance_owner"] = policy.owner
     store.save()
     recovery = store.publish(remote, now)
-    store.rotate(recovery)
+    store.rotate(recovery, bound)
     if policy.collect_seconds is None:
         # Changed projects need backup even when every object is reachable.
         return {

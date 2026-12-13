@@ -148,7 +148,9 @@ counts and bytes, never buyer data or object identifiers. Read the last
 `complete` result with `mode=backup` and check the archive's manifest, source
 and timestamp. A busy or unavailable service does not count as a successful
 backup. An old remote staging marker is reported as `cleanup_pending` and stays
-in place for the operator.
+in place for the operator. A complete marker protects its verified local
+archive during rotation, including recovery after interrupted publication. If
+that binding cannot be verified, rotation stops before retiring any archive.
 
 To collect objects, use the same runner manually in an agreed low-traffic UTC
 window. Supply all the installed host, root, archive, owner and timing options,

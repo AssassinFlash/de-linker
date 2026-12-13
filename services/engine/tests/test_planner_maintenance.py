@@ -558,6 +558,144 @@ def test_native_automatic_guards_never_stop_on_busy_zero_or_missing_recovery(
     assert not any(x in events for x in ["stop", "start", "drain"])
 
 
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_daily_rotation_keeps_the_archive_bound_to_an_unfinished_remote_recovery(
+    workspace: Workspace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    interrupted: bool,
+) -> None:
+    policy, original = setup_store(tmp_path, workspace)
+    store = maintenance.Archives(policy)
+    first = store.entries()[0]
+    marker = {
+        "owner": policy.owner,
+        "database_sha256": first["database"]["sha256"],
+        "manifest_sha256": first["manifest"]["sha256"],
+    }
+    remote = RemoteFixture(workspace)
+    call = remote.call
+
+    def pending(action: str, **kwargs: Any) -> dict[str, Any]:
+        reply = call(action, **kwargs)
+        if action == "plan":
+            reply["recovery"] = marker
+        return reply
+
+    monkeypatch.setattr(remote, "call", pending)
+    monkeypatch.setattr(
+        maintenance.subprocess,
+        "run",
+        lambda *_a, **_k: SimpleNamespace(returncode=1, stdout=b""),
+    )
+    if interrupted:  # Published a fourth valid point before a previous caller exited.
+        for day in [1, 2, 3]:
+            workspace.blobs.put(f"unreferenced {day}".encode())
+            point = policy.archives / f"archive-2026110{day}T020000Z"
+            manifest = archive.backup(workspace, point)
+            store.registry["entries"].append(
+                {
+                    "kind": "verified_workspace_archive",
+                    "path": str(point),
+                    "database": {"sha256": manifest["database_sha256"]},
+                    "manifest": {
+                        "sha256": hashlib.sha256(
+                            (point / "backup.json").read_bytes()
+                        ).hexdigest()
+                    },
+                }
+            )
+            store.registry["latest_verified_recovery"] = str(point)
+        store.save()
+
+    for day in range(4, 9):
+        workspace.blobs.put(f"unreferenced {day}".encode())
+        result = maintenance.run(
+            policy, remote, dt.datetime(2026, 11, day, 2, tzinfo=dt.UTC)
+        )
+        assert result["mode"] == "backup" and result["cleanup_pending"]
+        store = maintenance.Archives(policy)
+        assert store.find(marker) == original
+        assert store.latest() == Path(result["archive"])
+        assert len(store.entries()) <= 3
+    assert remote.events == ["plan", "snapshot"] * 5
+
+
+def test_unverified_recovery_prevents_archive_retirement_and_new_staging(
+    workspace: Workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, original = setup_store(tmp_path, workspace)
+    store = maintenance.Archives(policy)
+    entry = store.entries()[0]
+    previous_manifest = entry["manifest"]["sha256"]
+    entry["manifest"]["sha256"] = "a" * 64
+    store.save()
+    remote = RemoteFixture(workspace)
+    call = remote.call
+
+    def pending(action: str, **kwargs: Any) -> dict[str, Any]:
+        reply = call(action, **kwargs)
+        if action == "plan":
+            reply["recovery"] = {
+                "owner": policy.owner,
+                "database_sha256": entry["database"]["sha256"],
+                "manifest_sha256": entry["manifest"]["sha256"],
+            }
+        return reply
+
+    monkeypatch.setattr(remote, "call", pending)
+    with pytest.raises(RuntimeError, match="owned_recovery_archive_changed"):
+        maintenance.run(policy, remote, dt.datetime(2026, 11, 4, 2, tzinfo=dt.UTC))
+    assert remote.events == ["plan"]
+    assert (
+        hashlib.sha256((original / "backup.json").read_bytes()).hexdigest()
+        == previous_manifest
+    )
+
+
+def test_run_at_load_cannot_claim_the_day_while_installing(
+    workspace: Workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, _ = setup_store(tmp_path, workspace)
+    monkeypatch.setattr(installer.sys, "platform", "darwin")
+    monkeypatch.setattr(installer, "verify_interpreter", lambda *_: None)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "install_planner_maintenance",
+            "--host",
+            policy.host,
+            "--archives",
+            str(policy.archives),
+            "--owner",
+            policy.owner,
+            "--install",
+        ],
+    )
+    output = []
+
+    def bootstrap(content: bytes) -> None:
+        plist = plistlib.loads(content)
+        assert (
+            plist["RunAtLoad"] and "--collect-seconds" not in plist["ProgramArguments"]
+        )
+        child = subprocess.run(
+            plist["ProgramArguments"],
+            env={**os.environ, **plist["EnvironmentVariables"], "PATH": ""},
+            text=True,
+            capture_output=True,
+            timeout=20,
+            check=True,
+        )
+        output.append(json.loads(child.stdout.split(" ", 1)[1]))
+
+    monkeypatch.setattr(installer, "install_definition", bootstrap)
+    assert installer.main() == 0
+    assert output == [{"status": "skipped", "reason": "local_maintenance_busy"}]
+    assert not list(policy.archives.glob("maintenance-*.json"))
+
+
 def test_N3_preserves_explicit_baseline_and_unknown_evidence(
     workspace: Workspace, owner: Actor, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
