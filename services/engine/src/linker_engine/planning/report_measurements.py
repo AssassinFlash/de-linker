@@ -11,6 +11,7 @@ from linker_engine.models import (
 )
 
 from .canonical import Json, Object
+from .discharge_assessment import BACKUP_OUTPUTS, GRID_BOUND_ONLY, continuous_output_kw
 from .report_copy import check_label, row, text
 from .report_numbers import number
 
@@ -65,19 +66,25 @@ def _missing_accessory(check: dict[str, Any]) -> bool:
 
 def _limit_only(check: dict[str, Any]) -> bool:
     """A rated converter or maximum battery power does not prove continuous output."""
-    if (
-        check.get("semantic_id", check["id"]) != "continuous_battery_ac_output"
-        or check.get("reason") != "published_limit_comparison"
-        or check["status"] != "satisfied"
-    ):
+    kind = check.get("semantic_id", check["id"])
+    reason = check.get("reason")
+    if kind == "battery_discharge_path":
+        return (
+            reason == "cited_battery_port_and_converter_output"
+            and continuous_output_kw(check["facts"]) is None
+        )
+    if kind != "continuous_battery_ac_output":
         return False
-    return not any(
-        (fact.get("source") or {}).get("figure_key")
-        == "continuous_battery_discharge_ac_power_kw"
-        and fact.get("status") == "typed"
-        and fact.get("quantity") == "active_power"
-        and fact.get("shape") == "scalar"
-        for fact in check["facts"]
+    if reason == GRID_BOUND_ONLY:
+        return True
+    # Older snapshots used the same reason for both ceilings and direct readings.
+    return (
+        reason == "published_limit_comparison"
+        and check.get("actual") != continuous_output_kw(check["facts"])
+        and not any(
+            (fact.get("source") or {}).get("figure_key") in BACKUP_OUTPUTS
+            for fact in check["facts"]
+        )
     )
 
 
@@ -189,8 +196,8 @@ def check_evidence(
     *,
     linked: bool = False,
 ) -> None:
-    if _limit_only(check):
-        paragraphs.append(text("maximum_grid_output_is_necessary_bound_only", locale))
+    if _limit_only(check) and (linked or check.get("reason") != GRID_BOUND_ONLY):
+        paragraphs.append(text(GRID_BOUND_ONLY, locale))
     derivation = check.get("derivation")
     if isinstance(derivation, dict):
         factors = cast(list[float], derivation["factors"])

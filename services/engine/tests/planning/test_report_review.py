@@ -24,6 +24,7 @@ from linker_engine.planning.report_model import build_report
 from linker_engine.planning.workspace import Workspace
 
 from .conftest import FixtureObject, json_object
+from .discharge_fixture import with_power_evidence
 from .test_brief import incomplete_brief
 from .test_energy_kernel import BATTERY, PROVENANCE, TOLERANCE, create_scenario, worker
 from .test_equipment import feed as feed
@@ -387,13 +388,15 @@ def test_nominal_inverter_output_is_only_a_bound_in_both_report_views(
     pending: str,
     caution: str,
 ) -> None:
-    source = frozen(locale, **missing_accessory)
-    snapshot = deepcopy(source)
     check = next(
         c
         for c in missing_accessory["equipment"]["checks"]
         if c["id"] == "continuous_battery_ac_output"
     )
+    # Reopen the legacy snapshot that counted a nominal ceiling as sufficient.
+    check.update(status="satisfied", reason="published_limit_comparison")
+    source = frozen(locale, **missing_accessory)
+    snapshot = deepcopy(source)
     assert check["status"] == "satisfied" and check["actual"] == 10
     assert [f["source"]["figure_key"] for f in check["facts"]] == [
         "ac_output_kw_nominal"
@@ -418,13 +421,7 @@ def test_nominal_inverter_output_is_only_a_bound_in_both_report_views(
 def test_explicit_continuous_evidence_and_an_actual_violation_are_preserved(
     feed: FixtureObject,
 ) -> None:
-    inverter = next(p for p in feed["products"] if p["canonical_product_id"] == 4107)
-    figures = inverter["figures"]
-    figures["continuous_battery_discharge_ac_power_kw"] = {
-        "value": "6",
-        "unit": "kW",
-        "citation": figures["ac_output_kw_nominal"]["citation"],
-    }
+    feed = with_power_evidence(feed, kw=6)
     for requested, expected in [
         (5, "Checked requirements met"),
         (8, "Requirements not met"),

@@ -65,6 +65,7 @@ from linker_engine.products import Products
 from linker_engine.publication import Publication, PublicationUnavailable
 
 from .conftest import FixtureObject, json_object, mapping_role
+from .discharge_fixture import with_power_evidence
 from .panel_fixture import panel_basis, panel_parameters
 from .test_brief import incomplete_brief
 from .test_energy_kernel import BATTERY, TOLERANCE, create_scenario
@@ -2245,7 +2246,7 @@ def test_stack_window_is_not_a_flattened_range_or_a_fault_current_power(
     )
     checks = {item["id"]: item for item in result["checks"]}
     assert checks["battery_voltage"]["status"] == voltage_status
-    assert checks["continuous_battery_ac_output"]["status"] == "satisfied"
+    assert checks["continuous_battery_ac_output"]["status"] == "unresolved"
     assert checks["battery_sales_unit"]["status"] == "satisfied"
     assert checks["parallel_stacks"]["status"] == "satisfied"
     assert checks["usable_energy"]["status"] == (
@@ -4014,7 +4015,7 @@ def test_find_equipment_compiles_unsaved_demand_and_reaches_adoption_report(
     from .test_private_http import Rig, authored_energy
 
     feed, source, loaded, _, _, _ = prepared_dc_fixture_source(
-        feed, engine, monkeypatch
+        with_power_evidence(feed), engine, monkeypatch
     )
     ac = EnergyKernel(workspace, TOLERANCE, max_intervals=10, products=source)
     energy = EnergyService(workspace, ac, max_attempts=1)
@@ -5000,6 +5001,7 @@ def test_report_from_an_adopted_candidate_needs_no_second_equipment_run(
     """
     from linker_engine.planning.project_input_contracts import SUPPORTED_INPUT_CONTRACTS
 
+    feed = with_power_evidence(feed)
     declared = inputs(feed, 4 if equipment_use is not None else 3)[
         "equipment_selection"
     ]
@@ -5925,6 +5927,7 @@ def test_backup_plant_material_order_is_independent_of_system_ids(
 def test_search_enumerates_documented_counts_and_keeps_budget_exhaustion_visible(
     feed: FixtureObject, workspace: Workspace
 ) -> None:
+    feed = with_power_evidence(feed)
     basis = {
         "products": [p for p in feed["products"] if p["id"] in [4107, 2090, 2092]],
         "compatibility": feed["compatibility"],
@@ -6107,6 +6110,7 @@ def test_search_enumerates_documented_counts_and_keeps_budget_exhaustion_visible
 def test_search_enumerates_cited_parallel_stacks_and_keeps_missing_facts_visible(
     feed: FixtureObject, workspace: Workspace
 ) -> None:
+    feed = with_power_evidence(feed)
     basis = {
         "products": [p for p in feed["products"] if p["id"] in [4107, 2090, 2092]],
         "compatibility": feed["compatibility"],
@@ -6499,7 +6503,7 @@ def test_identical_combinations_collapse_to_one_candidate(
     The production search listed the same inverter, battery and module count
     four times consecutively, differing only in the parallel-stack level.
     """
-    basis_feed = copy.deepcopy(feed)
+    basis_feed = with_power_evidence(feed)
     battery = next(p for p in basis_feed["products"] if p["id"] == 2090)
     battery["figures"]["stacks_parallel_max"] = {
         "value": "4",
@@ -7342,7 +7346,7 @@ def test_conditional_pairs_and_equipment_checks_assess_real_woo_candidates(
 
     # 1. 6508 + 1958: kW PV limit, MPPT topology, conditional release note,
     # fixed battery_system pack count, operating_voltage_range_v, 100% DoD
-    # rated_energy_kwh, continuous AC output and discharge path all satisfy.
+    # rated_energy_kwh. Nominal AC output leaves continuous discharge open.
     # The 120 kWp array keeps the SolarEdge-derived DC/AC sizing band
     # (60%-135%) satisfied at 1.2; the manufacturer's 200 kW PV limit stays
     # the binding kW input fact under test.
@@ -7363,8 +7367,8 @@ def test_conditional_pairs_and_equipment_checks_assess_real_woo_candidates(
     assessed_6508 = json_object(
         assess_equipment({"equipment_selection": sel_6508}, basis)
     )
-    assert assessed_6508["equipment_status"] == "satisfied"
-    assert assessed_6508["overall_status"] == "satisfied"
+    assert assessed_6508["equipment_status"] == "unresolved"
+    assert assessed_6508["overall_status"] == "unresolved"
     checks_6508 = {c["id"]: c for c in assessed_6508["checks"]}
     for check_id in (
         "converter_identity",
@@ -7377,10 +7381,10 @@ def test_conditional_pairs_and_equipment_checks_assess_real_woo_candidates(
         "battery_voltage",
         "battery_sales_unit",
         "usable_energy",
-        "continuous_battery_ac_output",
-        "battery_discharge_path",
     ):
         assert checks_6508[check_id]["status"] == "satisfied", check_id
+    assert checks_6508["continuous_battery_ac_output"]["status"] == "unresolved"
+    assert checks_6508["battery_discharge_path"]["status"] == "unresolved"
     assert checks_6508["usable_energy"]["actual"] == pytest.approx(261.2)
     assert checks_6508["continuous_battery_ac_output"]["actual"] == pytest.approx(99.99)
 
@@ -7424,9 +7428,9 @@ def test_conditional_pairs_and_equipment_checks_assess_real_woo_candidates(
         },
     }
     assessed_b2 = json_object(assess_equipment({"equipment_selection": sel_b2}, basis))
-    assert assessed_b2["overall_status"] == "satisfied"
+    assert assessed_b2["overall_status"] == "unresolved"
     usable = next(c for c in assessed_b2["checks"] if c["id"] == "usable_energy")
-    assert usable["actual"] == 13.5
+    assert usable["status"] == "satisfied" and usable["actual"] == 13.5
     # A withdrawn cabinet rating leaves only its internal pack's evidence.
     withdrawn = copy.deepcopy(basis)
     pack_only = next(p for p in withdrawn["products"] if p["id"] == 2068)
@@ -7459,11 +7463,11 @@ def test_conditional_pairs_and_equipment_checks_assess_real_woo_candidates(
         )
     )
     assert "pair_release_not_established" not in search_res["coverage"]["gaps"]
-    assert search_res["qualified_count"] >= 1
+    assert search_res["qualified_count"] == 0
     assert any(
         c["selection"]["inverter_product_id"] == 6508
         and c["selection"]["battery_product_id"] == 1958
-        and c["status"] == "satisfied"
+        and c["status"] == "unresolved"
         for c in search_res["candidates"]
     )
 

@@ -14,6 +14,11 @@ from .accessory_requirements import assess_accessories
 from .backup_demand import BackupDemand
 from .canonical import Json, Object, decode_object, encode
 from .converter_assessment import assess_converter
+from .discharge_assessment import (
+    DischargeEvidence,
+    assess_backup_runtime,
+    assess_discharge,
+)
 from .equipment_evidence import EquipmentEvidence
 from .equipment_fact_resolution import resolve_fact
 from .equipment_inputs import EquipmentSelection
@@ -37,19 +42,14 @@ def assess_equipment(
     products = evidence.products
     review = SelectionChecks(selection, evidence)
     converter = assess_converter(review, inputs, pv_module_scope)
-    converter_power, converter_refs = converter.power, converter.references
     pv_electrical = converter.pv_electrical
     requirements = assess_accessories(review)
     installation, bom = requirements.installation, requirements.bill
-    pair_result = requirements.pair
     pair_accessory_missing = requirements.missing
     pair_accessory_unresolved = requirements.unresolved
     count, stacks = selection.modules_per_stack, selection.parallel_stacks
     total: float | None = None
-    inv_discharge_kw: float | None = None
-    discharge_limit: float | None = None
-    discharge_refs: list[dict[str, Any]] = []
-    port_discharge_kw: float | None = None
+    discharge = DischargeEvidence()
     energy_refs: list[dict[str, Any]] = []
     backup = BackupDemand.from_inputs(inputs, complete=True)
     pairing: Json = None
@@ -59,7 +59,7 @@ def assess_equipment(
                 "battery_scope", "violated", "battery_conflicts_with_pv_only_scope"
             )
         battery_id = selection.battery_product_id
-        pair = pair_result
+        pair = requirements.pair
         assert pair is not None
         pair_documents: list[dict[str, Any]] = [
             {"url": doc.url, "page": doc.page} for doc in pair.documents
@@ -205,6 +205,7 @@ def assess_equipment(
             selection.inverter_product_id, "battery_voltage_range_v", "voltage"
         )
         voltage_status = "unresolved"
+        voltage_path: list[dict[str, Any]] = []
         operating: dict[str, Any] | None = None
         candidates: list[dict[str, Any]] = []
         ordered_table_unresolved = False
@@ -295,21 +296,22 @@ def assess_equipment(
         ):
             il, ih = inv_range["value"]
             bl, bh = operating["value"]
-            status = (
+            voltage_status = (
                 "violated"
                 if bh < il or bl > ih
                 else "satisfied"
                 if il <= bl <= bh <= ih
                 else "unresolved"
             )
-            voltage_status = status
+            if pair.released and voltage_status == "satisfied":
+                voltage_path = [inv_range, operating]
             review.add(
                 "battery_voltage",
-                status,
+                voltage_status,
                 "disjoint_voltage_windows"
-                if status == "violated"
+                if voltage_status == "violated"
                 else "full_voltage_window_containment"
-                if status == "satisfied"
+                if voltage_status == "satisfied"
                 else "partial_voltage_window_energy_not_established",
                 [inv_range, operating],
             )
@@ -322,7 +324,6 @@ def assess_equipment(
         # sales unit. Without this cited identity we publish no battery count.
         multiplier: int | None = None
         energy_val: float | None = None
-        energy_refs = []
         if sales_kind == "battery_module" and count is not None and stacks is not None:
             multiplier = count * stacks
             energy_val, energy_refs = review.number(
@@ -408,146 +409,7 @@ def assess_equipment(
             if total is not None
             else None,
         )
-        if (
-            selection.required_discharge_ac_kw is not None
-            or selection.operating_mode == "backup"
-        ):
-            requested_discharge = selection.required_discharge_ac_kw
-            discharge_bounds: list[float] = []
-            discharge_refs = []
-            inv_discharge_kw = None
-            inv_discharge_refs: list[dict[str, Any]] = []
-            for dkey in (
-                ("backup_ac_active_power_kw", "rated_backup_ac_active_power_kw")
-                if selection.operating_mode == "backup"
-                else (
-                    "continuous_battery_discharge_ac_power_kw",
-                    "max_battery_discharge_power_kw",
-                )
-            ):
-                inv_discharge_kw, inv_discharge_refs = review.number(
-                    selection.inverter_product_id, dkey, "active_power"
-                )
-                if inv_discharge_kw is not None or inv_discharge_refs:
-                    break
-            if (
-                inv_discharge_kw is None
-                and not inv_discharge_refs
-                and selection.operating_mode != "backup"
-            ):
-                inv_discharge_kw, inv_discharge_refs = converter_power, converter_refs
-            if inv_discharge_kw is not None:
-                discharge_bounds.append(inv_discharge_kw)
-                discharge_refs.extend(inv_discharge_refs)
-            elif inv_discharge_refs:
-                discharge_refs.extend(inv_discharge_refs)
-
-            bat_discharge_kw: float | None = None
-            bat_discharge_refs: list[dict[str, Any]] = []
-            for bkey in (
-                "system_rated_dc_power_w",
-                "system_rated_dc_power_kw",
-                "rated_power_w",
-            ):
-                bat_discharge_kw, bat_discharge_refs = review.number(
-                    battery_id, bkey, "active_power", "bank_rated_dc_power"
-                )
-                if bat_discharge_kw is not None:
-                    break
-            if bat_discharge_kw is None:
-                for bkey in (
-                    "max_input_output_power_kw",
-                    "max_charging_discharging_power_kw",
-                    "max_charge_discharge_power_kw",
-                ):
-                    bfact = review.fact(battery_id, bkey, "active_power")
-                    if bfact is None or bfact["status"] != "typed":
-                        continue
-                    if bfact["shape"] == "scalar":
-                        bat_discharge_kw = float(cast(float, bfact["value"]))
-                        bat_discharge_refs = [bfact]
-                        break
-                    if (
-                        bfact["shape"] == "ordered_values"
-                        and isinstance(bfact["value"], list)
-                        and len(bfact["value"]) == 2
-                        and isinstance(bfact["value"][1], dict)
-                        and bfact["value"][1].get("shape") == "scalar"
-                    ):
-                        bat_discharge_kw = float(
-                            cast(float, bfact["value"][1]["value"])
-                        )
-                        bat_discharge_refs = [bfact]
-                        break
-            if bat_discharge_kw is not None and stacks is not None:
-                discharge_bounds.append(bat_discharge_kw * stacks)
-                discharge_refs.extend(bat_discharge_refs)
-
-            if selection.operating_mode == "backup":
-                port_discharge_kw, port_refs = review.number(
-                    selection.inverter_product_id,
-                    "max_battery_terminal_discharge_power_kw",
-                    "active_power",
-                    "battery_terminal_power",
-                )
-                if port_discharge_kw is not None:
-                    discharge_bounds.append(port_discharge_kw)
-                discharge_refs.extend(port_refs)
-            discharge_limit = min(discharge_bounds) if discharge_bounds else None
-            if discharge_limit is None or (
-                selection.operating_mode == "backup" and inv_discharge_kw is None
-            ):
-                review.add(
-                    "continuous_battery_ac_output",
-                    "unresolved",
-                    "current_cited_limit_missing_or_conditional",
-                    discharge_refs,
-                    required=requested_discharge,
-                    actual=discharge_limit,
-                )
-            else:
-                shortfall = (
-                    requested_discharge is not None
-                    and requested_discharge > discharge_limit
-                )
-                review.add(
-                    "continuous_battery_ac_output",
-                    "violated"
-                    if shortfall
-                    else "unresolved"
-                    if selection.operating_mode == "backup"
-                    else "satisfied",
-                    "backup_conversion_and_port_limits_not_established"
-                    if selection.operating_mode == "backup" and not shortfall
-                    else "published_limit_comparison",
-                    discharge_refs,
-                    discharge_limit,
-                    requested_discharge,
-                )
-            path_satisfied = (
-                pair.released
-                and voltage_status == "satisfied"
-                and discharge_limit is not None
-                and inv_range is not None
-                and operating is not None
-                and selection.operating_mode != "backup"
-            )
-            review.add(
-                "battery_discharge_path",
-                "satisfied" if path_satisfied else "unresolved",
-                "cited_battery_port_and_converter_output"
-                if path_satisfied
-                else "battery_continuous_output_ports_and_conversion_require_assessment",
-                [inv_range, operating, *discharge_refs]
-                if path_satisfied and inv_range is not None and operating is not None
-                else [],
-            )
-        else:
-            review.add(
-                "continuous_battery_ac_output",
-                "unresolved",
-                "discharge_requirement_not_declared",
-            )
+        discharge = assess_discharge(review, converter, battery_id, voltage_path)
     else:
         storage_required = scope in (
             "new_pv_storage",
@@ -571,55 +433,7 @@ def assess_equipment(
             "no_battery_selected",
         )
 
-    if backup is not None:
-        summary = backup.summary()
-        # Reuse the selected assembly's resolved limits. DC usable capacity is
-        # an upper bound on AC energy, never a supported duration by itself.
-        missing = ["starting_usable_energy_kwh", "documented_backup_discharge_losses"]
-        if total is None:
-            missing.append("usable_energy_at_selected_voltage_and_assembly")
-        if inv_discharge_kw is None:
-            missing.append("backup_ac_active_power_kw")
-        if port_discharge_kw is None:
-            missing.append("battery_port_discharge_limits")
-        if selection.battery_product_id is None:
-            missing.append("selected_backup_battery")
-        missing.extend(
-            str(row["id"])
-            for row in cast(list[Object], review.checks)
-            if row["status"] == "unresolved" and row["id"] == "battery_discharge_path"
-        )
-        energy_shortfall = total is not None and total < cast(
-            float, summary["ac_load_energy_kwh"]
-        )
-        power_shortfall = discharge_limit is not None and discharge_limit < cast(
-            float, backup.load_kw
-        )
-        review.add(
-            "backup_runtime",
-            "violated"
-            if energy_shortfall
-            or power_shortfall
-            or selection.battery_product_id is None
-            else "unresolved",
-            "backup_demand_exceeds_published_upper_bound"
-            if energy_shortfall or power_shortfall
-            else "backup_duration_requires_starting_energy_and_documented_losses",
-            [*energy_refs, *discharge_refs],
-            {
-                "usable_energy_kwh": total,
-                "backup_active_output_kw": inv_discharge_kw,
-                "discharge_upper_bound_kw": discharge_limit,
-            },
-            summary,
-            missing_facts=missing,
-        )
-    if selection.operating_mode == "backup":
-        review.add(
-            "backup_mode",
-            "unresolved",
-            "mode_ports_transfer_and_continuous_output_require_assessment",
-        )
+    assess_backup_runtime(review, backup, discharge, total, energy_refs)
     statuses = [cast(dict[str, Any], check)["status"] for check in review.checks]
     equipment_status = (
         "violated"
