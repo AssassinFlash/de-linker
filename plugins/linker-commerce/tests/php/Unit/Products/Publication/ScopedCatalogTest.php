@@ -28,6 +28,7 @@ final class ScopedCatalogTest extends TestCase {
 
 	/** Genie resolves a named model through get-product, not only the search endpoint. */
 	public function test_get_product_uses_the_same_narrow_scope_on_both_reads(): void {
+		WP_Mock::userFunction( 'pll_get_post' )->with( 12, 'en' )->andReturn( 12 );
 		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'Example' );
 		WP_Mock::userFunction( 'get_permalink' )->andReturn( 'https://de-linker.com/product/example/' );
 		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array() );
