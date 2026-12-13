@@ -18,7 +18,7 @@ _BATTERY = re.compile(
 _LOAD = re.compile(r"annual (?:load|consumption)|jahres(?:strom)?verbrauch", re.I)
 _PANELS = re.compile(r"\b(?:panels?|(?:pv|solar)[ -]?modul\w*)\b", re.I)
 _EQUIPMENT = re.compile(
-    r"\b(?:inverters?|wechselrichter\w*|(?:pv|solar)[ -]?modul\w*|panels?|module[n]?)\b",
+    r"\b(?:inverters?|wechselrichter\w*|(?:pv|solar)[ -]?modul\w*|panels?|modules?|modulen)\b",
     re.I,
 )
 _LIST = re.compile(
@@ -272,23 +272,30 @@ def report_summary(
     )
     load = bool(_LOAD.search(question))
     equipment = bool(_EQUIPMENT.search(question))
-    # Only the project-wide panel count is saved. It cannot establish the
-    # number of inverters or panels belonging to a particular subsystem.
-    if (
-        not storage
-        and quantity
-        and equipment
-        and (
-            numbered
-            or re.search(r"\b(?:inverters?|wechselrichter\w*)\b", question, re.I)
+    # A bare pending quantity can be resolved only from the selected material
+    # rows. An arbitrary "how many" question does not identify a battery.
+    bare_amount = numbered and bool(
+        re.fullmatch(
+            r"\s*(?:welche stückzahl ist für|stückzahl für|what quantity is planned for|quantity for)"
+            r"\s+system\s*#?\s*[1-9][0-9]*(?: vorgesehen)?\s*\??\s*",
+            question,
+            re.I,
+        )
+    )
+    battery = storage or bare_amount
+    unavailable = (
+        "Die angefragten Gerätedaten kann ich für diese Auswahl nicht bestätigen."
+        if de
+        else "I couldn’t verify the requested equipment details for this selection."
+    )
+    if not battery and (
+        numbered
+        or (
+            quantity
+            and re.search(r"\b(?:inverters?|wechselrichter\w*)\b", question, re.I)
         )
     ):
-        return (
-            "Die angefragte Stückzahl kann ich im gespeicherten Bericht nicht bestätigen."
-            if de
-            else "I couldn’t verify that equipment count in the saved report."
-        )
-    battery = storage or (numbered and quantity and not load and not equipment)
+        return unavailable
     listing = bool(_LIST.search(question))
     if (
         not battery
@@ -306,6 +313,15 @@ def report_summary(
                 if de
                 else "Please open the saved report. I couldn’t verify the requested material details."
             )
+    # All other equipment fields, including the rating and fallback totals,
+    # are project-wide. Do not use them for a numbered system.
+    if numbered:
+        scoped = [materials] if materials else []
+        if equipment:
+            scoped.append(unavailable)
+        if load:
+            scoped.extend(_project_figures(raw, page, de, question, focused=True))
+        return " ".join(scoped) or unavailable
     output = [materials] if materials else []
     if re.search(
         r"protection|schutz", question, re.I
@@ -318,7 +334,7 @@ def report_summary(
     panels = (not materials and (not load or equipment)) or bool(
         _PANELS.search(question)
     )
-    count = planning.saved_panel_count(raw, page) if panels and not numbered else None
+    count = planning.saved_panel_count(raw, page) if panels else None
     if count is not None and quantity:
         output.append(planning.panel_count_answer(count, lang))
         if not materials:

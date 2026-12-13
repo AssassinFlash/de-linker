@@ -447,3 +447,28 @@ def test_saved_annual_load_and_pv_follow_the_question_locale(
     text = answer(project, raw, query, "en" if source == "de" else "de")
     assert wanted + " kWh" in text and wanted + " kWp" in text
     assert display not in text
+
+
+@pytest.mark.parametrize(
+    ("lang", "query", "battery"),
+    [
+        ("en", "How many panels and batteries are in System 2?", True),
+        ("de", "Wie viele PV-Module und Batterien hat System 2?", True),
+        ("en", "What is the panel wattage for System 2?", False),
+        ("en", "How many modules in System 2?", False),
+        ("en", "How many meters in System 2?", False),
+        ("de", "Wie hoch ist die PV-Leistung für System 2?", False),
+    ],
+)
+def test_subsystem_questions_never_use_a_project_wide_equipment_figure(
+    project: WP, lang: str, query: str, battery: bool
+) -> None:
+    raw = saved_requirements(lang)
+    raw["runs"][0]["declared_panel_stc_power_w"] = 445
+    raw["rows"].append({"label": "equipment_setup.pv_dc_kw", "value": "100 kW"})
+    text = answer(project, raw, query, lang)
+    assert not any(
+        amount in text for amount in ("16", "445", "100 kWp", "6000", "12 kWh")
+    )
+    assert ("17 kWh" in text) == battery
+    assert "verify" in text or "bestätigen" in text
