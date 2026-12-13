@@ -4,6 +4,7 @@ import React, { act } from "react";
 import { IDBFactory } from "fake-indexeddb";
 import { enter, setupDom, until } from "./dom-fixture.mjs";
 import fixture from "./fixtures/dc-plant-energy-run.json" with { type: "json" };
+import knownPv from "./fixtures/known-pv-reference.json" with { type: "json" };
 import preparation from "./fixtures/index.ts";
 import { readPlantDraft } from "../src/domain/equipmentPlant.ts";
 import {
@@ -12,6 +13,10 @@ import {
 } from "../src/domain/plantEnergy.ts";
 import { ApiError } from "../src/data/protocol.ts";
 import { authoredCalculationInputs } from "../src/domain/currentCalculation.ts";
+
+// Exclude the test loader's one-time TypeScript compilation from DOM deadlines.
+// The built entry is also exercised cold in Chromium.
+await import("../src/components/energy/ProjectCalculations.tsx");
 
 async function configurator(t, callbacks = {}) {
 	const dom = setupDom();
@@ -43,13 +48,15 @@ async function configurator(t, callbacks = {}) {
 			},
 			models: {
 				plant_dc_replay: "plant_shared_dc_energy_replay_v1",
+				pvgis_roof_reference: "prepare_pvgis_roof_ac_reference_v1",
 				comparison: "frozen_energy_comparison_v1",
 				report: "planning_report_v1",
 			},
 		},
 	};
 	const client = {
-		isCurrentScope: (value) => value === scope,
+		isCurrentScope: (value) =>
+			value === scope && callbacks.admitted?.() !== false,
 		query: async (path, body) => {
 			if (callbacks.query) return callbacks.query(path, body);
 			assert.equal(path, "projects/runs");
@@ -85,7 +92,7 @@ async function configurator(t, callbacks = {}) {
 					{ client: cache },
 					React.createElement(Configurator, {
 						project: snapshot,
-						config: { locale: "en" },
+						config: { locale: "en", countries: { NL: "Netherlands" } },
 						session,
 						client,
 						store,
@@ -578,4 +585,120 @@ test("Energy use lets an installer bind the two converters to distinct DC PV gro
 	assert.equal(ui.input("PV conversion group").value, "converter");
 	await ui.choose("Storage unit", "b");
 	assert.equal(ui.input("PV conversion group").value, "dc-b");
+});
+
+test("the project energy chapter owns detailed scenarios, solar sources, equipment checks, history and reports", async (t) => {
+	const ui = await configurator(t);
+	await ui.click("Energy calculation");
+	for (const [name, view] of [
+		["Weather source", "weather"],
+		["PV generation", "pv"],
+		["PVGIS annual AC reference", "pvgis-reference"],
+		["PV reference with roof shading", "geometric-pv"],
+		["Direct-beam visibility", "direct-beam"],
+		["Equipment", "equipment"],
+		["Saved calculations", "runs"],
+		["Planning report", "reports"],
+		["Compare calculations", "comparison"],
+		["Scenario settings", "scenario"],
+	]) {
+		await ui.click(name);
+		assert.equal(new URL(location.href).searchParams.get("energy_view"), view);
+		assert.equal(location.hash, "#sc-energy");
+		assert.equal(ui.button(name).getAttribute("aria-pressed"), "true");
+	}
+	await ui.click("Energy profile & CSV");
+	assert.ok(!new URL(location.href).searchParams.has("energy_view"));
+	assert.ok(ui.button("Energy calculation"));
+});
+
+test("a saved plant run in the project opens retained intervals and exports only the reviewed rows", async (t) => {
+	const { run, trace } = fixture;
+	let admitted = true;
+	const requests = [];
+	const ui = await configurator(t, {
+		admitted: () => admitted,
+		chapter: "review",
+		search: "&run=" + run.id,
+		query(path, body) {
+			if (path === "projects/runs") return { items: [], next: null };
+			if (path === "runs/read") return run;
+			if (path === "runs/trace") {
+				requests.push(body);
+				return { ...trace, rows: trace.rows.map(({ unit, ...row }) => row) };
+			}
+			throw new Error(path);
+		},
+	});
+	await until(() => ui.dom.element.querySelector(".sc-run-revision"));
+	assert.equal(requests.length, 0);
+	const details = ui.dom.element.querySelector(".sc-trace-explorer");
+	assert.ok(details, "project result must expose interval history");
+	await act(async () => {
+		details.open = true;
+	});
+	await until(() => ui.button("Download displayed intervals (CSV)"));
+	assert.deepEqual(requests, [
+		{ schema_version: 1, run_id: run.id, offset: 0, page_size: 30 },
+	]);
+	let file, filename;
+	t.mock.method(URL, "createObjectURL", (blob) => {
+		file = blob;
+		return "blob:local";
+	});
+	t.mock.method(window.HTMLAnchorElement.prototype, "click", function () {
+		filename = this.download;
+	});
+	await ui.click("Download displayed intervals (CSV)");
+	assert.equal(filename, run.id + "-intervals-1-2.csv");
+	const csv = await file.text();
+	for (const row of trace.rows) {
+		assert.ok(csv.includes(row.start_utc));
+		assert.ok(csv.includes(String(row.stored_kwh)));
+	}
+	admitted = false;
+	filename = null;
+	await ui.click("Download displayed intervals (CSV)");
+	assert.equal(
+		filename,
+		null,
+		"a cached trace must stop exporting when project access is lost",
+	);
+	assert.equal(requests.length, 1);
+});
+
+test("an older declared PV project without a roof can retry an unconfirmed annual reference through the same project journal", async (t) => {
+	const sent = [];
+	const ui = await configurator(t, {
+		chapter: "review",
+		search: "&energy_view=pvgis-reference",
+		setup(project) {
+			Object.assign(project, structuredClone(knownPv.project));
+		},
+		query(path) {
+			if (path === "projects/runs") return { items: [], next: null };
+			if (path === "runs/read") return knownPv.run;
+			if (path === "projects/read") return knownPv.project;
+			if (path === "assets/read") return knownPv.run.result.prepared_asset;
+			throw new Error(path);
+		},
+		send(path, body) {
+			sent.push([path, body]);
+			if (sent.length === 1) throw new Error("response lost after receipt");
+			return knownPv.run;
+		},
+	});
+	await ui.click("Calculate annual AC reference");
+	await until(() => sent.length === 1);
+	assert.equal(sent[0][0], "runs/pvgis-reference");
+	assert.equal(sent[0][1].expected_revision, knownPv.project.revision);
+	assert.equal(sent[0][1].project_id, knownPv.project.id);
+	assert.equal(ui.button("Check previous request"), undefined);
+	await ui.click("Retry original calculation request");
+	await until(
+		() => new URL(location.href).searchParams.get("run") === knownPv.run.id,
+	);
+	assert.deepEqual(sent, [sent[0], sent[0]]);
+	assert.equal(location.hash, "#sc-energy");
+	await until(() => ui.dom.element.querySelector(".sc-run-result"));
 });

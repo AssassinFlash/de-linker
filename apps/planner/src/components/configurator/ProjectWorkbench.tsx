@@ -28,22 +28,16 @@ import {
 import { useGenieContext } from "../../data/useGenieContext.ts";
 import { useProjectDraft } from "../../data/useProjectDraft.ts";
 import { usePlanningOperations } from "../../data/usePlanningOperations.ts";
-import {
-	useInfiniteQuery,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	readRunInputs,
 	readPlanningOperation,
 	readRun,
-	readRunPage,
 	runPending,
 	runTask,
 	waitForRunPoll,
 	RUN_OPERATIONS,
 	type PlanningRun,
-	type RunPage,
 	type TaskKind,
 } from "../../data/planningProtocol.ts";
 import {
@@ -78,12 +72,7 @@ import {
 	sameEquipmentDemand,
 } from "../../domain/currentCalculation.ts";
 import { emptyBrief, readBrief } from "../../domain/brief.ts";
-import {
-	changeEquipment,
-	checkRetainedEquipment,
-	comparisonModels,
-	equipmentDraft,
-} from "../../domain/equipment.ts";
+import { equipmentDraft } from "../../domain/equipment.ts";
 import {
 	demandEquipment,
 	hasPlant,
@@ -94,7 +83,7 @@ import { invalidateEnergyReplay } from "../../domain/energyScenario.ts";
 import { takeRoofImageryConsent } from "../../data/roofImageryConsent.ts";
 import { dropGeometricRoofAc } from "../../domain/profiles.ts";
 import { readPvPlantStringPlan } from "../../domain/pvPlantStrings.ts";
-import { adoptPlantCandidate } from "../../domain/plantSearch.ts";
+import { projectCandidate } from "../../data/projectCandidate.ts";
 import {
 	PLANNER_NAVIGATION,
 	replacePlannerLocation,
@@ -103,8 +92,7 @@ import { needsPreliminaryComparison } from "./HomepageDemand.tsx";
 import { ProjectEquipment } from "./ProjectEquipment.tsx";
 import { hasStorageToExclude } from "../../domain/storageScope.ts";
 import { ProjectDetails } from "./ProjectDetails.tsx";
-import { EnergyDemand } from "./EnergyDemand.tsx";
-import { SharedDcEnergy, type SharedDcTask } from "./SharedDcEnergy.tsx";
+import type { SharedDcTask } from "./SharedDcEnergy.tsx";
 import {
 	CandidateMaterials,
 	SystemOptions,
@@ -125,11 +113,11 @@ import {
 	PvStringSetup,
 	type StringEditBlock,
 } from "../equipment/PvStringSetup.tsx";
-import { EnergyComparison } from "../energy/EnergyComparison.tsx";
-import { RunResult } from "../energy/RunResult.tsx";
-import { RunBasis } from "../energy/RunBasis.tsx";
 import { isEnergyTask } from "../../data/readEnergyResult.ts";
-import { comparisonPair } from "../../data/energyComparison.ts";
+import { useEnergyRoute } from "../../data/useEnergyRoute.ts";
+import { useProjectHistory } from "../../data/useProjectHistory.ts";
+import { confirmedBatteries } from "../energy/calculation.ts";
+import { ProjectEnergy } from "./ProjectEnergy.tsx";
 import { energyErrorText } from "../energy/EnergyError.tsx";
 import {
 	knownArrayCapacity,
@@ -369,14 +357,6 @@ export default function ProjectWorkbench({
 	const [submittedReport, setSubmittedReport] = useState<PlanningRun | null>(
 		null,
 	);
-	const [savedEnergy, setSavedEnergy] = useState<"run" | "comparison" | null>(
-		() => {
-			if (step !== "energy" || params.get("project") !== project.id)
-				return null;
-			if (comparisonPair(params.get("compare"))) return "comparison";
-			return /^[a-f0-9]{32}$/.test(params.get("run") ?? "") ? "run" : null;
-		},
-	);
 	const [viewedReport, setViewedReport] = useState(() => {
 		const params = new URL(location.href).searchParams;
 		return (!guided || params.get("energy_view") === "reports") &&
@@ -408,44 +388,25 @@ export default function ProjectWorkbench({
 		recheck,
 		recoveryScopes,
 		recoveryChecking,
+		confirmedBatteryIds: confirmedBatteries(
+			draft?.baseline.inputs ?? project.inputs,
+		),
 		acknowledgeProject,
 	});
 	const admitted =
 		client.isCurrentScope(session.query_scope) && !session.claim_pending;
-	async function readHistoryPage(cursor: RunPage["next"], signal: AbortSignal) {
-		return readRunPage(
-			await client.query(
-				"projects/runs",
-				{
-					schema_version: 1,
-					project_id: project.id,
-					page_size: session.runtime.limits.max_page_size,
-					before_created_at: cursor?.before_created_at ?? null,
-					before_id: cursor?.before_id ?? null,
-				},
-				session.query_scope,
-				signal,
-			),
-			project.id,
-		);
-	}
-	const history = useQuery({
-		queryKey: [session.query_scope, "configurator-history", project.id],
-		enabled: admitted,
-		queryFn: ({ signal }) => readHistoryPage(null, signal),
-	});
-	const firstCursor = history.data?.next ?? null;
-	const olderHistory = useInfiniteQuery({
-		queryKey: [
-			session.query_scope,
-			"configurator-older-history",
-			project.id,
-			firstCursor,
-		],
-		enabled: false,
-		initialPageParam: firstCursor,
-		queryFn: ({ signal, pageParam }) => readHistoryPage(pageParam, signal),
-		getNextPageParam: (page) => page.next,
+	const { history, olderHistory, firstCursor } = useProjectHistory(
+		client,
+		session,
+		project.id,
+		admitted,
+	);
+	const energy = useEnergyRoute({
+		client,
+		session,
+		projectId: project.id,
+		recheck,
+		active: admitted && step === "energy" && Boolean(draft),
 	});
 	const latestRuns = history.data?.items;
 	const choiceInput = draft?.history.current.equipment_candidate;
@@ -609,27 +570,14 @@ export default function ProjectWorkbench({
 		undefined,
 		step === "review" ? viewedReportId : null,
 	);
-	const energyRun = useProjectResult(
-		client,
-		session,
-		project.id,
-		undefined,
-		step === "energy" && savedEnergy === "run" ? params.get("run") : null,
-	);
-	function openEnergyRun(id: string) {
-		const url = new URL(location.href);
-		url.searchParams.delete("compare");
-		url.searchParams.set("run", id);
-		replacePlannerLocation(url);
-		setSavedEnergy("run");
-	}
+	const energyRun = energy.runs.run;
 	const historical = admitted ? historicalRunQuery.data : undefined;
 	const viewedRun =
 		historical && runTask(historical) === REPORT_TASK ? historical : null;
 	useEffect(() => {
 		const oldSingle =
-			step === "review" && historical && isEnergyTask(runTask(historical));
-		const oldPair = step === "energy" && savedEnergy === "comparison";
+			step === "review" && historical && runTask(historical) !== REPORT_TASK;
+		const oldPair = step === "energy" && energy.view === "comparison";
 		if (!oldSingle && !oldPair) return;
 		const url = new URL(location.href);
 		if (
@@ -640,11 +588,11 @@ export default function ProjectWorkbench({
 		url.hash = "sc-energy";
 		if (oldSingle) {
 			setViewedReport(null);
-			setSavedEnergy("run");
+
 			setStep("energy");
 		}
 		replacePlannerLocation(url);
-	}, [historical, step, savedEnergy, project.id]);
+	}, [historical, step, energy.view, project.id]);
 	function selectReport(id: string | null) {
 		const url = new URL(location.href);
 		if (!admitted || url.searchParams.get("project") !== project.id) return;
@@ -702,12 +650,12 @@ export default function ProjectWorkbench({
 			client,
 			report:
 				step === "energy" &&
-				savedEnergy === "run" &&
+				energy.view === "runs" &&
 				energyRun.data &&
 				isEnergyTask(energyRun.data.result?.kind)
 					? energyRun.data
 					: (genieRun ?? null),
-			energyComparison: step === "energy" && savedEnergy === "comparison",
+			energyComparison: step === "energy" && energy.view === "comparison",
 			openReport:
 				step === "review" && openReport?.state === "succeeded"
 					? openReport
@@ -970,10 +918,10 @@ export default function ProjectWorkbench({
 		const url = new URL(location.href);
 		const previous = url.hash;
 		url.hash = "sc-" + next;
-		if (savedEnergy !== null && previous === "#sc-energy") {
+		if (previous === "#sc-energy" || (step === "energy" && next !== "energy")) {
 			url.searchParams.delete("run");
 			url.searchParams.delete("compare");
-			setSavedEnergy(null);
+			url.searchParams.delete("energy_view");
 		}
 		if (previous === "#sc-review" && next !== "review") {
 			setViewedReport(null);
@@ -1166,50 +1114,17 @@ export default function ProjectWorkbench({
 			)
 				return false;
 			checkedReads = true;
-			if (!products.prepared)
-				throw new ApiError(409, "product_evidence_changed");
 			const authoredSnapshot =
 				comparisonInputs && needsComparisonModels(snapshot)
 					? restoreComparisonModels(snapshot, comparisonInputs)
 					: snapshot;
-			if (!sameEquipmentDemand(authoredSnapshot, frozen))
-				throw new ApiError(409, "equipment_selection_changed");
-			const choice = {
-				run_id: run.id,
-				candidate_id: candidate.id,
-				assessment_sha256: candidate.assessment_sha256,
-			};
-			let next: JsonObject;
-			if (isPlantCandidate(candidate))
-				next = adoptPlantCandidate(
-					authoredSnapshot,
-					candidate.plant,
-					products.products,
-					choice,
-					frozen,
-				);
-			else {
-				if (
-					Object.entries(candidate.selection.product_revisions).some(
-						([id, revision]) =>
-							!products.products.some(
-								(p) => String(p.id) === id && p.product_revision === revision,
-							),
-					)
-				)
-					throw new ApiError(409, "product_evidence_changed");
-				checkRetainedEquipment(equipmentDraft(snapshot), candidate.selection);
-				const { product_revisions: _revisions, ...selection } =
-					candidate.selection;
-				next = {
-					...changeEquipment(snapshot, {
-						...selection,
-						comparison_models: comparisonModels(equipmentDraft(frozen)),
-					}),
-					equipment_selection: candidate.selection,
-					equipment_candidate: choice,
-				};
-			}
+			const next = projectCandidate(
+				authoredSnapshot,
+				frozen,
+				products,
+				candidate,
+				run.id,
+			);
 			if (
 				!latest.current ||
 				!sameJson(latest.current.history.current, snapshot)
@@ -1464,7 +1379,7 @@ export default function ProjectWorkbench({
 	const failure =
 		failedRead?.error ??
 		error ??
-		operations.error ??
+		(step === "energy" && energy.view ? null : operations.error) ??
 		history.error ??
 		search.error ??
 		report.error;
@@ -1885,23 +1800,24 @@ export default function ProjectWorkbench({
 					{__("Finding equipment for your project…", "linker-tools")}
 				</p>
 			)}
-			{otherUnconfirmed.map((record) => (
-				<div className="sc-card" key={record.key}>
-					<p>
-						{__(
-							"Confirm the result of your previous request before continuing.",
-							"linker-tools",
-						)}
-					</p>
-					<button
-						className="sc-button"
-						disabled={operations.busy}
-						onClick={() => retryPrevious(record)}
-					>
-						{__("Check previous request", "linker-tools")}
-					</button>
-				</div>
-			))}
+			{!(activeStep === "energy" && energy.view) &&
+				otherUnconfirmed.map((record) => (
+					<div className="sc-card" key={record.key}>
+						<p>
+							{__(
+								"Confirm the result of your previous request before continuing.",
+								"linker-tools",
+							)}
+						</p>
+						<button
+							className="sc-button"
+							disabled={operations.busy}
+							onClick={() => retryPrevious(record)}
+						>
+							{__("Check previous request", "linker-tools")}
+						</button>
+					</div>
+				))}
 			<div className={sidebarStep ? "sc-layout" : undefined}>
 				<main
 					id={"sc-" + activeStep}
@@ -2027,113 +1943,53 @@ export default function ProjectWorkbench({
 							/>
 						</div>
 					)}
-					{activeStep === "energy" && savedEnergy === "comparison" && (
-						<EnergyComparison
-							projectId={project.id}
-							runs={latestRuns ?? []}
+
+					{(energyOpened || activeStep === "energy") && (
+						<ProjectEnergy
+							draft={draft}
 							client={client}
 							session={session}
-							active={admitted}
 							locale={config.locale}
 							recheck={recheck}
-							reportDisabled={blocked || isDirty(draft)}
-							generateReport={generateComparison}
-							openRun={openEnergyRun}
+							active={activeStep === "energy"}
+							edit={edit}
+							operations={operations}
+							route={energy}
+							blocked={independentlyBlocked}
+							modelsUnavailable={modelsUnavailable}
+							coordinatesInvalid={!coordinatesValid}
+							mayLeave={mayLeave}
+							flush={controller.flush}
+							onValidity={setEnergyValid}
+							openDesign={() => navigate("solar")}
+							sceneModuleUrl={config.sceneModuleUrl}
+							compare={() => void compare()}
+							shared={{
+								store,
+								save: controller.save,
+								openEquipment: () => navigate("project"),
+								onValidity: setSharedDcValid,
+								registerProfileGuard,
+								recoveryScopes,
+								recoveryChecking,
+								runs: [
+									...(latestRuns ?? []),
+									...(olderHistory.data?.pages.flatMap((page) => page.items) ??
+										[]),
+								],
+								moreRuns:
+									(olderHistory.data
+										? olderHistory.hasNextPage
+										: firstCursor) && !olderHistory.isFetching
+										? () => void olderHistory.fetchNextPage()
+										: undefined,
+								submitted: submittedDc,
+								start: (path) => void startSharedDc(path),
+								generateComparison,
+								operationError: error ?? operations.error,
+							}}
 						/>
 					)}
-					{activeStep === "energy" &&
-						savedEnergy === "run" &&
-						admitted &&
-						(energyRun.data && isEnergyTask(energyRun.data.result?.kind) ? (
-							<section className="sc-work-panel">
-								<RunResult
-									run={energyRun.data}
-									locale={config.locale}
-									dirty={isDirty(draft)}
-									confirmedRevision={draft.baseline.revision}
-								/>
-								<RunBasis
-									run={energyRun.data}
-									locale={config.locale}
-									client={client}
-									session={session}
-									recheck={recheck}
-								/>
-							</section>
-						) : energyRun.isPending ? (
-							<p role="status">
-								{__("Reading the saved calculation…", "linker-tools")}
-							</p>
-						) : (
-							<div role="alert">
-								<p>{energyErrorText(energyRun.error)}</p>
-								<button
-									type="button"
-									className="sc-button"
-									onClick={() => void energyRun.refetch()}
-								>
-									{__("Try again", "linker-tools")}
-								</button>
-							</div>
-						))}
-					{savedEnergy === null &&
-						(energyOpened || activeStep === "energy") && (
-							<div hidden={activeStep !== "energy"}>
-								<EnergyDemand
-									coordinatesInvalid={!coordinatesValid}
-									projectId={project.id}
-									inputs={inputs}
-									locale={config.locale}
-									client={client}
-									session={session}
-									recheck={recheck}
-									disabled={blocked}
-									edit={edit}
-									modelsUnavailable={modelsUnavailable}
-									compare={() => void compare()}
-									onValidity={setEnergyValid}
-								/>
-								{hasPlant(inputs) &&
-									brief.system_scope !== "storage_only" &&
-									brief.system_scope !== "pv_only" && (
-										<SharedDcEnergy
-											draft={draft}
-											locale={config.locale}
-											client={client}
-											session={session}
-											store={store}
-											disabled={blocked || modelsUnavailable || !energyValid}
-											active={activeStep === "energy"}
-											edit={edit}
-											save={controller.save}
-											openEquipment={() => navigate("project")}
-											openDesign={() => navigate("solar")}
-											onValidity={setSharedDcValid}
-											registerProfileGuard={registerProfileGuard}
-											recoveryScopes={recoveryScopes}
-											recoveryChecking={recoveryChecking}
-											recheck={recheck}
-											runs={[
-												...(latestRuns ?? []),
-												...(olderHistory.data?.pages.flatMap(
-													(page) => page.items,
-												) ?? []),
-											]}
-											moreRuns={
-												(olderHistory.data
-													? olderHistory.hasNextPage
-													: firstCursor) && !olderHistory.isFetching
-													? () => void olderHistory.fetchNextPage()
-													: undefined
-											}
-											submitted={submittedDc}
-											start={(path) => void startSharedDc(path)}
-											generateComparison={generateComparison}
-											operationError={error ?? operations.error}
-										/>
-									)}
-							</div>
-						)}
 					{activeStep === "system" && (
 						<>
 							{guidedChoiceNeedsSave && (

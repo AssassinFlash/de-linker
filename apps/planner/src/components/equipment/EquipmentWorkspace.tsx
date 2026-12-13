@@ -94,14 +94,7 @@ export function EquipmentWorkspace(props: Props) {
 	return (
 		<div ref={target} className="sc-equipment-workspace">
 			<div className="sc-work-toolbar sc-equipment-heading">
-				{props.standalone ? (
-					<div className="sc-section-heading">
-						<span className="sc-index">08</span>
-						<h2 id="sc-equipment-title">{__("Equipment", "linker-tools")}</h2>
-					</div>
-				) : (
-					<h3 id="sc-equipment-title">{__("Equipment", "linker-tools")}</h3>
-				)}
+				<h3 id="sc-equipment-title">{__("Equipment", "linker-tools")}</h3>
 				<div
 					className="sc-plant-toolbar"
 					role="group"
@@ -136,7 +129,7 @@ export function EquipmentWorkspace(props: Props) {
 			) : (
 				<EquipmentSetup
 					{...props}
-					heading={false}
+
 					onValidity={reportValidity}
 				/>
 			)}

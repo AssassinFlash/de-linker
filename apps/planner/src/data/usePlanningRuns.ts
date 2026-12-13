@@ -3,9 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PlannerClient } from "./PlannerClient.ts";
 import type { Session } from "./protocol.ts";
 import { ApiError } from "./protocol.ts";
-import { readRun, readRunPage, runPending } from "./planningProtocol.ts";
+import { readRun, runPending } from "./planningProtocol.ts";
 import type { PlanningRun, RunPage } from "./planningProtocol.ts";
-import { replacePlannerLocation } from "./plannerLocation.ts";
+import { historyKey, historyPage } from "./useProjectHistory.ts";
+import {
+	PLANNER_NAVIGATION,
+	replacePlannerLocation,
+} from "./plannerLocation.ts";
 
 // Visible-task polling policy, not numerical progress or a completion deadline.
 const POLL_MS = 1000;
@@ -43,8 +47,26 @@ export function usePlanningRuns({
 			lifetime.current++;
 		};
 	}, [projectId, session.query_scope]);
+	useEffect(() => {
+		const track = () => {
+			const { searchParams } = new URL(window.location.href);
+			const next = searchParams.get("run");
+			if (
+				searchParams.get("project") === projectId &&
+				next &&
+				/^[a-f0-9]{32}$/.test(next)
+			)
+				setSelected(next);
+		};
+		window.addEventListener("popstate", track);
+		window.addEventListener(PLANNER_NAVIGATION, track);
+		return () => {
+			window.removeEventListener("popstate", track);
+			window.removeEventListener(PLANNER_NAVIGATION, track);
+		};
+	}, [projectId]);
 	const admitted = client.isCurrentScope(session.query_scope),
-		listKey = [session.query_scope, "energy-runs", projectId] as const;
+		listKey = historyKey(session.query_scope, projectId);
 	async function request<T>(read: () => Promise<T>): Promise<T> {
 		try {
 			return await read();
@@ -58,25 +80,10 @@ export function usePlanningRuns({
 		}
 	}
 	const page = useQuery({
-		queryKey: [...listKey, cursor],
+		queryKey: cursor ? [...listKey, cursor] : listKey,
 		queryFn: ({ signal }) =>
-			request(async () =>
-				readRunPage(
-					await client.query(
-						"projects/runs",
-						{
-							schema_version: 1,
-							project_id: projectId,
-							page_size: Math.min(10, session.runtime.limits.max_page_size),
-							before_created_at: cursor?.before_created_at ?? null,
-							before_id: cursor?.before_id ?? null,
-						},
-						session.query_scope,
-						signal,
-					),
-					projectId,
-				),
-			),
+			request(() => historyPage(client, session, projectId, cursor, signal)),
+		staleTime: POLL_MS,
 		enabled: active && admitted,
 		retry: false,
 		// Searches finish server-side within seconds; a backgrounded tab must
@@ -88,9 +95,16 @@ export function usePlanningRuns({
 				: false,
 	});
 	const runId = selected ?? page.data?.items[0]?.id ?? null;
-	const runKey = [session.query_scope, "energy-run", projectId, runId] as const;
+	const runKey = [
+		session.query_scope,
+		"configurator-result",
+		projectId,
+		undefined,
+		runId,
+	] as const;
 	const run = useQuery({
 		queryKey: runKey,
+		staleTime: POLL_MS,
 		queryFn: ({ signal }) =>
 			request(async () => {
 				if (!runId) throw new Error("run_selection_required");
@@ -121,7 +135,7 @@ export function usePlanningRuns({
 			active &&
 			readSelected &&
 			admitted &&
-			selected === null &&
+			!new URL(window.location.href).searchParams.has("run") &&
 			verifiedRunId &&
 			verifiedRunId === runId
 		)
@@ -150,7 +164,7 @@ export function usePlanningRuns({
 		url.searchParams.set("run", id);
 		url.searchParams.delete("compare");
 		url.searchParams.delete("energy_view");
-		url.hash = "sc-review";
+		url.hash = "sc-energy";
 		replacePlannerLocation(url);
 	}
 	function accepted(value: PlanningRun) {
@@ -160,7 +174,13 @@ export function usePlanningRuns({
 		)
 			return;
 		cache.setQueryData(
-			[session.query_scope, "energy-run", projectId, value.id],
+			[
+				session.query_scope,
+				"configurator-result",
+				projectId,
+				undefined,
+				value.id,
+			],
 			value,
 		);
 		setCursor(null);
