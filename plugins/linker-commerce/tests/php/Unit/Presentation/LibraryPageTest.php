@@ -51,6 +51,13 @@ final class LibraryPageTest extends TestCase {
 	private int $post_queries = 0;
 
 	/**
+	 * Script arguments recorded for each handle.
+	 *
+	 * @var array<string, array{string, string[], string, array{strategy:string,in_footer:bool}}>
+	 */
+	private array $scripts = array();
+
+	/**
 	 * Whether this product has a published answer.
 	 *
 	 * @var bool
@@ -122,7 +129,7 @@ final class LibraryPageTest extends TestCase {
 			)
 		);
 		WP_Mock::userFunction( 'plugins_url', array( 'return' => static fn ( string $path ): string => 'https://de-linker.test/wp-content/plugins/linker-commerce/' . $path ) );
-		WP_Mock::userFunction( 'wp_enqueue_script', array( 'times' => '0+' ) );
+		WP_Mock::userFunction( 'wp_enqueue_script' )->andReturnUsing( array( $this, 'record_script' ) );
 		WP_Mock::userFunction( 'esc_html__', array( 'return' => static fn ( string $text ): string => $text ) );
 		WP_Mock::userFunction( 'esc_attr__', array( 'return' => static fn ( string $text ): string => $text ) );
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( array $value, int $flags = 0 ): string => (string) json_encode( $value, $flags ) ) );
@@ -313,6 +320,46 @@ final class LibraryPageTest extends TestCase {
 		$this->assertStringContainsString( '"pages":"Pages"', $html );
 		$this->assertStringNotContainsString( '"clear"', $html, 'the template owns the clear button\'s label' );
 		$this->assertStringContainsString( 'In the answer', $html );
+	}
+
+	/**
+	 * Capture script metadata without loading WordPress.
+	 *
+	 * @param string                                $handle       Registered handle.
+	 * @param string                                $url          Asset location.
+	 * @param string[]                              $dependencies Other handles to run first.
+	 * @param string                                $version      Content hash.
+	 * @param array{strategy:string,in_footer:bool} $options      Script placement.
+	 */
+	public function record_script( string $handle, string $url, array $dependencies, string $version, array $options ): void {
+		$this->scripts[ $handle ] = array( $url, $dependencies, $version, $options );
+	}
+
+	/** The page loads deferred register dependencies before its single public entry. */
+	public function test_the_deferred_library_scripts_use_versioned_dependencies(): void {
+		( new LibraryPage( $this->library() ) )->config();
+		$handles = array(
+			'index'   => array(),
+			'reader'  => array( 'linker-library-index' ),
+			'results' => array( 'linker-library-index' ),
+			'ui'      => array( 'linker-library-reader', 'linker-library-results' ),
+		);
+		$this->assertCount( count( $handles ), $this->scripts );
+		foreach ( $handles as $part => $dependencies ) {
+			$file = 'assets/library-' . $part . '.js';
+			$this->assertSame(
+				array(
+					'https://de-linker.test/wp-content/plugins/linker-commerce/' . $file,
+					$dependencies,
+					substr( (string) md5_file( dirname( __DIR__, 4 ) . '/' . $file ), 0, 12 ),
+					array(
+						'strategy'  => 'defer',
+						'in_footer' => true,
+					),
+				),
+				$this->scripts[ 'linker-library-' . $part ]
+			);
+		}
 	}
 
 	/**
