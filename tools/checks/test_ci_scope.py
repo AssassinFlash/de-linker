@@ -12,7 +12,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import ci_inputs
 import ci_scope
+import ci_selection
 import i18n_sources
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +23,28 @@ JUSTFILE = (ROOT / "justfile").read_text()
 
 
 class AcceptanceAssetsTest(unittest.TestCase):
+    def test_workflow_can_load_the_gate_from_both_sparse_checkouts(self):
+        entry = "tools/checks/ci_scope.py"
+        blocks = [
+            block.split("sparse-checkout-cone-mode:", 1)[0].splitlines()
+            for block in TEXT.split("sparse-checkout: |")[1:]
+            if entry in block.split("sparse-checkout-cone-mode:", 1)[0]
+        ]
+        self.assertEqual(2, len(blocks))
+        for block in blocks:
+            with self.subTest(paths=block), TemporaryDirectory() as folder:
+                for item in block:
+                    path = item.strip()
+                    if path.startswith("tools/checks/") and path.endswith(".py"):
+                        self.assertIn(path, ci_inputs.CONTROL_INPUTS)
+                        shutil.copy(ROOT / path, folder)
+                subprocess.run(
+                    [sys.executable, "-E", "-s", "-B", "ci_scope.py", "--help"],
+                    cwd=folder,
+                    check=True,
+                    capture_output=True,
+                )
+
     def test_new_acceptance_images_pdfs_and_binary_blobs_stay_outside_git(self):
         with TemporaryDirectory() as directory, chdir(directory):
             def git(*args):
@@ -51,9 +75,9 @@ class AcceptanceAssetsTest(unittest.TestCase):
 
 class ScopeTest(unittest.TestCase):
     def setUp(self):
-        self.regular = patch.object(ci_scope, "regular_change", return_value=True)
+        self.regular = patch.object(ci_selection, "regular_change", return_value=True)
         self.non_runtime = patch.object(
-            ci_scope, "non_runtime_change", return_value=True
+            ci_selection, "non_runtime_change", return_value=True
         )
         self.regular.start()
         self.non_runtime.start()
@@ -156,7 +180,7 @@ class ScopeTest(unittest.TestCase):
             "plugins/linker-tools/package-lock.json",
         ):
             with self.subTest(path=path):
-                self.assertIsNone(ci_scope.plugin_js_test_owner(path))
+                self.assertIsNone(ci_inputs.plugin_js_test_owner(path))
                 selected = ci_scope.selected_modules([("M", path)], "base", "head")
                 self.assertIn("php:tools", selected)
                 self.assertIn("native:core", selected)
@@ -235,14 +259,14 @@ class ScopeTest(unittest.TestCase):
         )
 
     def test_declared_package_dependencies_and_module_matrices(self):
-        native = {"native:" + name for name in ci_scope.NATIVE_GROUPS}
+        native = {"native:" + name for name in ci_inputs.NATIVE_GROUPS}
         planner_gateway = {"php:tools", "content", *native}
         self.assertIn(
-            ci_scope.COMMERCE_PROTECTION_CLIENT, ci_scope.module_inputs("js:tools")
+            ci_inputs.COMMERCE_PROTECTION_CLIENT, ci_scope.module_inputs("js:tools")
         )
         cases = (
             (
-                ci_scope.COMMERCE_PROTECTION_CLIENT,
+                ci_inputs.COMMERCE_PROTECTION_CLIENT,
                 {"js:commerce", "build:commerce", "php:commerce", "js:tools", *native},
             ),
             (
@@ -312,7 +336,7 @@ class ScopeTest(unittest.TestCase):
         self.assertEqual(ci_scope.module_matrix(modules, "php"), ["mu-plugins"])
         self.assertEqual(ci_scope.module_matrix(modules, "js"), ["none"])
         self.assertEqual(
-            ci_scope.module_matrix(modules, "native"), list(ci_scope.NATIVE_GROUPS)
+            ci_scope.module_matrix(modules, "native"), list(ci_inputs.NATIVE_GROUPS)
         )
         self.assertEqual(len(ci_scope.FULL_MODULES), len(set(ci_scope.FULL_MODULES)))
 
@@ -410,6 +434,8 @@ class ScopeTest(unittest.TestCase):
             "justfile",
             "tools/build.just",
             "tools/checks/ci_scope.py",
+            "tools/checks/ci_inputs.py",
+            "tools/checks/ci_selection.py",
             "tools/checks/test_ci_scope.py",
             "plugins/linker-tools/project-input-contracts.json",
         ):
@@ -456,11 +482,11 @@ class ScopeTest(unittest.TestCase):
         ]
         with (
             patch.object(
-                ci_scope,
+                ci_selection,
                 "git",
                 side_effect=[json.dumps(before).encode(), json.dumps(after).encode()],
             ),
-            patch.object(ci_scope, "tools_manifest_matches_changes", return_value=True),
+            patch.object(ci_selection, "tools_manifest_matches_changes", return_value=True),
         ):
             self.assertEqual(ci_scope.classify(changes, "base", "head"), ["planner"])
         for mutation in (
@@ -476,7 +502,7 @@ class ScopeTest(unittest.TestCase):
             with (
                 self.subTest(mutation=mutation),
                 patch.object(
-                    ci_scope,
+                    ci_selection,
                     "git",
                     side_effect=[
                         json.dumps(before).encode(),
@@ -490,7 +516,7 @@ class ScopeTest(unittest.TestCase):
                     ci_scope.classify(changes, "base", "head"),
                     list(ci_scope.FULL_LANES),
                 )
-        with patch.object(ci_scope, "planner_manifest_isolated", return_value=False):
+        with patch.object(ci_selection, "planner_manifest_isolated", return_value=False):
             self.assertEqual(
                 self.classify(("M", "plugins/linker-tools/build/manifest.json")),
                 list(ci_scope.FULL_LANES),
@@ -569,13 +595,13 @@ class ScopeTest(unittest.TestCase):
                 head = commit("tools source and build")
                 changes = ci_scope.diff_changes(base, head)
                 self.assertTrue(
-                    ci_scope.tools_manifest_matches_changes(changes, base, head)
+                    ci_selection.tools_manifest_matches_changes(changes, base, head)
                 )
                 modules = ci_scope.selected_modules(changes, base, head)
                 self.assertEqual(
                     set(modules),
                     {"php:tools", "js:tools", "build:tools", "genie"}
-                    | {"native:" + name for name in ci_scope.NATIVE_GROUPS},
+                    | {"native:" + name for name in ci_inputs.NATIVE_GROUPS},
                 )
                 self.assertNotIn("engine", modules)
                 self.assertEqual(
@@ -704,12 +730,12 @@ class ScopeTest(unittest.TestCase):
         self.regular.stop()
         self.non_runtime.stop()
         with patch.object(
-            ci_scope,
+            ci_selection,
             "git",
             side_effect=[b"100644 blob hash\tpath", b"120000 blob hash\tpath"],
         ):
-            self.assertFalse(ci_scope.regular_change("M", "path", "base", "head"))
-        with patch.object(ci_scope, "non_runtime_change", return_value=False):
+            self.assertFalse(ci_selection.regular_change("M", "path", "base", "head"))
+        with patch.object(ci_selection, "non_runtime_change", return_value=False):
             self.assertEqual(
                 ci_scope.classify(
                     [("M", "docs/specs/13-genie.md"), ("M", "services/genie/app.py")],
@@ -742,20 +768,20 @@ class ScopeTest(unittest.TestCase):
         ):
             self.assertEqual(self.classify(*result), list(ci_scope.FULL_LANES))
         self.assertEqual(
-            set(ci_scope.selected_modules([("M", ci_scope.COMMERCE_COMPATIBILITY)])),
+            set(ci_scope.selected_modules([("M", ci_inputs.COMMERCE_COMPATIBILITY)])),
             {
                 "engine",
                 "content",
                 "python:migrate",
                 "php:commerce",
                 "php:tools",
-                *("native:" + group for group in ci_scope.NATIVE_GROUPS),
+                *("native:" + group for group in ci_inputs.NATIVE_GROUPS),
             },
         )
 
     def test_reviewed_cable_adoption_input_selects_its_native_consumer(self):
         self.assertEqual(
-            set(ci_scope.selected_modules([("A", ci_scope.CABLE_ADOPTION)])),
+            set(ci_scope.selected_modules([("A", ci_inputs.CABLE_ADOPTION)])),
             {"php:commerce", "content"},
         )
         self.assertIsNone(
@@ -1286,7 +1312,7 @@ class ScopeTest(unittest.TestCase):
             for phase, recipe in zip(("Check", "Test", "Build"), checks, strict=False):
                 self.assertIn(f"- name: {phase}\n        run: just {recipe}", section)
             self.assertNotIn("Validate module", section)
-        self.assertIn("tools/checks/ci_phase.sh", ci_scope.CONTROL_INPUTS)
+        self.assertIn("tools/checks/ci_phase.sh", ci_inputs.CONTROL_INPUTS)
         # Real recipes, synthetic commands: no dependency install/build/test replay.
         # TemporaryDirectory owns and removes all shims, command log and children.
         with TemporaryDirectory() as folder:
@@ -2412,7 +2438,7 @@ class ModuleReuseTest(unittest.TestCase):
                 "python:local",
                 "python:pull",
                 "python:cutover",
-                *("native:" + group for group in ci_scope.NATIVE_GROUPS),
+                *("native:" + group for group in ci_inputs.NATIVE_GROUPS),
             ]
             jobs = [
                 {
@@ -2493,7 +2519,7 @@ class ModuleReuseTest(unittest.TestCase):
             run("git", "add", ".")
             run("git", "commit", "-qm", "base")
             base = run("git", "rev-parse", "HEAD")
-            native = {"native:" + group for group in ci_scope.NATIVE_GROUPS}
+            native = {"native:" + group for group in ci_inputs.NATIVE_GROUPS}
             local_consumers = {
                 "php:local",
                 "python:local",

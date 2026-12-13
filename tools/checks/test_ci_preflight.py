@@ -16,13 +16,14 @@ from unittest.mock import patch
 
 import ci_preflight as preflight
 import ci_scope
+import ci_selection
 from ci_preflight import Change, Lane
 
 
 class PreflightScopeTest(unittest.TestCase):
     def setUp(self):
-        regular = patch.object(ci_scope, "regular_change", return_value=True)
-        non_runtime = patch.object(ci_scope, "non_runtime_change", return_value=True)
+        regular = patch.object(ci_selection, "regular_change", return_value=True)
+        non_runtime = patch.object(ci_selection, "non_runtime_change", return_value=True)
         regular.start()
         non_runtime.start()
         self.addCleanup(regular.stop)
