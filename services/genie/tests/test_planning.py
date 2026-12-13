@@ -697,7 +697,34 @@ def test_unavailable_dirty_or_mismatched_context_never_reuses_figures() -> None:
         assert gathered.facts == {} and gathered.product_ids == set()
 
 
-def test_provisional_bom_keeps_verified_provenance_and_scope() -> None:
+@pytest.mark.parametrize(
+    ("counts", "lines", "unresolved"),
+    [
+        (
+            {
+                "customer_supplied_required": 1,
+                "site_engineering_required": 1,
+                "woo_product": 1,
+                "manufacturer_included": 1,
+            },
+            4,
+            2,
+        ),
+        ({"existing_system_declared": 1, "pending_battery_selection": 2}, 3, 3),
+        (
+            {
+                "customer_equipment_retained": 1,
+                "customer_equipment_pending": 1,
+                "woo_product": 1,
+            },
+            3,
+            1,
+        ),
+    ],
+)
+def test_provisional_bom_keeps_verified_provenance_and_scope(
+    counts: dict[str, int], lines: int, unresolved: int
+) -> None:
     raw, page = source()
     raw["runs"][0].update(
         kind="planning_report_v1",
@@ -705,14 +732,9 @@ def test_provisional_bom_keeps_verified_provenance_and_scope() -> None:
             "status": "verified",
             "sha256": "c" * 64,
             "model": "project_materials_v3",
-            "line_count": 4,
-            "unresolved_quantity_count": 2,
-            "handling_counts": {
-                "customer_supplied_required": 1,
-                "site_engineering_required": 1,
-                "woo_product": 1,
-                "manufacturer_included": 1,
-            },
+            "line_count": lines,
+            "unresolved_quantity_count": unresolved,
+            "handling_counts": counts,
             "scope": "provisional_not_complete_bos",
         },
         rows=[
@@ -732,10 +754,12 @@ def test_provisional_bom_keeps_verified_provenance_and_scope() -> None:
         "quantities unresolved; not a complete balance-of-system take-off."
         in payload["text"]
     )
-    assert {"4", "2"} <= set(payload["figures"].values())
+    assert {str(lines), str(unresolved)} <= set(payload["figures"].values())
+    assert f"={unresolved}] quantities unresolved" in payload["text"]
     assert "provenance SHA-" in payload["text"]
     assert "c" * 64 in payload["text"]
-    assert "site_engineering_required" in payload["text"]
+    assert all(label in payload["text"] for label in counts)
+    assert not gathered.product_ids
     assert gathered.tool_calls[0]["name"] == planning.NAME
     assert len(payload["text"]) <= planning.MAX_TEXT_CHARS
 
@@ -746,7 +770,9 @@ def test_provisional_bom_keeps_verified_provenance_and_scope() -> None:
     malformed["runs"][0]["materials"]["model"] = "x" * 30_000
     assert planning.record(malformed, page)[0] == {"error": "unavailable"}
     malformed = json.loads(json.dumps(raw))
-    malformed["runs"][0]["materials"]["handling_counts"] = {"approval_granted": 4}
+    # Keep totals valid so an unknown handling must fail on its own.
+    altered = malformed["runs"][0]["materials"]["handling_counts"]
+    altered["approval_granted"] = altered.pop(next(iter(counts)))
     assert planning.record(malformed, page)[0] == {"error": "unavailable"}
 
 
