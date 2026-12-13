@@ -113,7 +113,12 @@ def test_repeated_modules_preserve_identity_and_independent_projections(
     with pytest.raises(LeaseLost):
         project_witness(blobs, sha, checkpoint=cancel_second)
     assert blobs.read(sha) == raw
+    malformed = raw.replace(encode(ids[1]), rb'"\ud800"')
+    calls = 0
+    with pytest.raises(LeaseLost):
+        project_witness(blobs, blobs.put(malformed), checkpoint=cancel_second)
     for bad in (
+        malformed,
         raw.replace(b'"b"', rb'"\ud800"'),
         raw.replace(b'"b"', b'"b\xff"'),
         raw.replace(b'"values":[2]', b'"values":[NaN]'),

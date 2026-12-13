@@ -56,8 +56,11 @@ def _repeats(
         matched = frame.match(data, end + 1)
         if not matched:
             break
+        # Both paths honor cancellation before decoding this row's data.
         checkpoint()
-        end, identifier = matched
+        end, literal = matched
+        identifier = decode_object(b'{"id":' + literal + b"}")["id"]
+        assert isinstance(identifier, str)
         if fields:
             selected = deepcopy(common)
             selected.update((key, values.copy()) for key, values in series.items())

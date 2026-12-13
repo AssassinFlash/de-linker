@@ -6,7 +6,7 @@ import mmap
 import re
 from dataclasses import dataclass
 
-from .canonical import Object, decode_object, encode
+from .canonical import Object, encode
 from .errors import InvalidInput
 
 _IDENTIFIER = re.compile(rb'"(?:[^"\\]|\\.)*"')
@@ -40,8 +40,8 @@ class ModuleFrame:
         before, after = _around(row, "module_id", "module_ids")
         return cls(before, b"]" + after)
 
-    def match(self, data: mmap.mmap, start: int) -> tuple[int, str] | None:
-        """Accept only an exact byte match around two identical, valid JSON IDs."""
+    def match(self, data: mmap.mmap, start: int) -> tuple[int, bytes] | None:
+        """Return the raw identifier for validation after an exact structural match."""
         offset = start + len(self.before)
         if data[start:offset] != self.before:
             return None
@@ -53,9 +53,7 @@ class ModuleFrame:
         end = offset + len(self.after)
         if data[literal.end() : offset] != second or data[offset:end] != self.after:
             return None
-        identifier = decode_object(b'{"id":' + literal.group() + b"}")["id"]
-        assert isinstance(identifier, str)
-        return end, identifier
+        return end, literal.group()
 
 
 def encode_with_modules(
