@@ -168,10 +168,8 @@ final class GeniePricesTest extends SiteTestCase {
 	}
 
 	/**
-	 * The token signs a request in only on the three abilities it was issued
-	 * for, by the route WordPress parsed: another route, and a query string
-	 * that merely names an ability route, stay a guest's. The answer it signed
-	 * in is never cached.
+	 * Only the parsed ability route can sign a customer in. Naming an ability
+	 * in a query parameter must leave an unrelated request anonymous.
 	 */
 	public function test_the_token_is_bound_to_its_abilities(): void {
 		$token = $this->token( 'approved' );
@@ -181,8 +179,18 @@ final class GeniePricesTest extends SiteTestCase {
 		$this->assertStringContainsString( 'no-store', $inquiries['headers']['cache-control'] ?? '' );
 		$this->assertSame( 401, $this->http( '/wp-json/wp-abilities/v1/abilities/linker/inquiry-status/run', '' )['status'] );
 
-		$this->assertSame( 401, $this->http( '/wp-json/wp/v2/users/me', $token )['status'] );
-		$this->assertSame( 401, $this->http( '/wp-json/wp/v2/users/me?x=/wp-abilities/v1/abilities/linker/get-product/run', $token )['status'] );
+		foreach ( array( '', 'x=/wp-abilities/v1/abilities/linker/get-product/run' ) as $query ) {
+			// The site's user-list guard rejects guests and customers alike.
+			$user = $this->http( '/wp-json/wp/v2/users/me' . ( '' === $query ? '' : '?' . $query ), $token );
+			$this->assertSame( 403, $user['status'] );
+			$this->assertSame( 'rest_forbidden', $user['code'] );
+
+			// Core distinguishes an anonymous reader (401) from a customer who
+			// lacks edit_posts (403). The user-list guard alone cannot prove this.
+			$posts = $this->http( '/wp-json/wp/v2/posts?context=edit' . ( '' === $query ? '' : '&' . $query ), $token );
+			$this->assertSame( 401, $posts['status'] );
+			$this->assertSame( 'rest_forbidden_context', $posts['code'] );
+		}
 	}
 
 	/**
@@ -247,19 +255,21 @@ final class GeniePricesTest extends SiteTestCase {
 	 *
 	 * @param string $path  Path and query.
 	 * @param string $token Customer token, '' for none.
-	 * @return array{status: int, headers: array<string, string>}
+	 * @return array{status: int, headers: array<string, string>, code: string}
 	 */
 	private function http( string $path, string $token ): array {
 		$context = stream_context_create(
 			array(
 				'http' => array(
-					'header'        => "Accept: application/json\r\n" . ( '' === $token ? '' : 'X-Linker-User-Context: ' . $token . "\r\n" ),
-					'ignore_errors' => true,
-					'timeout'       => 60,
+					'header'          => "Accept: application/json\r\n" . ( '' === $token ? '' : 'X-Linker-User-Context: ' . $token . "\r\n" ),
+					'ignore_errors'   => true,
+					'follow_location' => 0,
+					'timeout'         => 60,
 				),
 			)
 		);
-		file_get_contents( self::$site . $path, false, $context );
+		$body    = file_get_contents( self::$site . $path, false, $context );
+		$data    = json_decode( (string) $body, true );
 		$status  = 0;
 		$headers = array();
 		foreach ( $http_response_header as $line ) {
@@ -273,6 +283,7 @@ final class GeniePricesTest extends SiteTestCase {
 		return array(
 			'status'  => $status,
 			'headers' => $headers,
+			'code'    => is_array( $data ) && is_string( $data['code'] ?? null ) ? $data['code'] : '',
 		);
 	}
 
