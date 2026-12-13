@@ -27,7 +27,8 @@ from linker_genie.retrieval import DocumentIndex
 # parser dependency graph is unchanged by the chat and embedding SDK upgrades.
 PARSER_REVISION = "99b81739eed21fa97f07db3a760f05ae07ef9db06ec4795dafddfc68a085b476"
 PARSER_PROFILE = "608b245488f6a4a98ffede0c0f4a088a1a020710e78322e0b088ba8306b37897"
-CORPUS_SEAL = "8c1032fedb36c6ae9387fe8359540c4a6ba7bb9793a4a24dbb2aea58f5e610e0"
+# Recompiled from the same originals, with reviewed projections at activation 147.
+CORPUS_SEAL = "7ec8a4680335994fc36068bfbae48cf31b2c71b64832b1843d988b74107f5b1c"
 PARSER_FILES = (
     "index/parse.py",
     "index/extract.py",
