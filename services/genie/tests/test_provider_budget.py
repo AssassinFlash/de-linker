@@ -251,3 +251,49 @@ async def test_locked_journal_respects_callers_absolute_deadline(
     # the cancelled HTTP coroutine or refund an already sent API request.
     await asyncio.sleep(0.1)
     assert sent == 0
+
+
+def test_approved_jev_day_still_records_attempts_and_expires_in_utc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "dispatch.sqlite"
+    for provider in ("jev", "embedding", "deepseek"):
+        monkeypatch.setitem(CAPACITIES, provider, 1)
+    now = 86400.0
+    ledger = Ledger(path, lambda: now)
+    assert ledger.take("jev", attempt()) == 0
+    monkeypatch.setenv("LINKER_JEV_UNCAPPED_UTC_DATE", "1970-01-02")
+    saved = attempt()
+    assert ledger.take("jev", saved) is None
+    with pytest.raises(BudgetError, match="replayed"):
+        ledger.take("jev", saved)
+    for provider in CAPACITIES:
+        if provider == "jev":
+            continue
+        assert ledger.take(provider, attempt()) == 0
+        with pytest.raises(BudgetError, match="quota"):
+            ledger.take(provider, attempt())
+    now = 172799.999
+    assert ledger.take("jev", attempt()) is None
+    with sqlite3.connect(path) as db:
+        assert db.execute(
+            "SELECT COUNT(*) FROM dispatch WHERE provider='jev' AND day=1"
+        ).fetchone() == (3,)
+    now = 172800.0
+    assert ledger.take("jev", attempt()) == 0
+    with pytest.raises(BudgetError, match="quota"):
+        ledger.take("jev", attempt())
+    with pytest.raises(BudgetError, match="replayed"):
+        ledger.take("jev", saved)
+
+
+@pytest.mark.parametrize("day", ["*", "1", "1970-01-01", "1970-01-02 ", "1970-01-03"])
+def test_only_the_exact_authorized_utc_date_applies(
+    day: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LINKER_JEV_UNCAPPED_UTC_DATE", day)
+    monkeypatch.setitem(CAPACITIES, "jev", 1)
+    ledger = Ledger(tmp_path / "dispatch.sqlite", lambda: 86400.0)
+    assert ledger.take("jev", attempt()) == 0
+    with pytest.raises(BudgetError, match="quota"):
+        ledger.take("jev", attempt())
