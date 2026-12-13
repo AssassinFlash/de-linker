@@ -58,8 +58,12 @@ final class DocumentPreview {
 			return null;
 		}
 		$id = $file['blob_sha256'] . ':' . $page;
-		// Bound object-cache storage to 96 pages of at most 256 KiB each.
-		$slot     = 'page-' . ( crc32( $id ) % 96 );
+		// The 46 opening pages have distinct slots. Following a citation
+		// cannot evict a cover. A changed manifest still needs the full ID.
+		// 48 × 320 KiB + 36 × 256 KiB keeps the same 24 MiB payload limit.
+		$first    = 1 === $page;
+		$position = $first ? (int) array_search( $file['blob_sha256'], array_keys( $index['pages'] ), true ) : 0;
+		$slot     = 'page-' . ( $first ? $position % 48 : 48 + crc32( $id ) % 36 );
 		$cached   = wp_cache_get( $slot, self::CACHE );
 		$rendered = ! is_array( $cached ) || ( $cached['id'] ?? '' ) !== $id;
 		$webp     = $rendered ? $this->render( $file['path'], $page ) : ( $cached['webp'] ?? null );
@@ -74,8 +78,8 @@ final class DocumentPreview {
 		if ( ! is_string( $webp ) || '' === $webp ) {
 			return null;
 		}
-		if ( $rendered && strlen( $webp ) <= 262144 ) {
-			wp_cache_set( $slot, compact( 'id', 'webp' ), self::CACHE, DAY_IN_SECONDS );
+		if ( $rendered && strlen( $webp ) <= ( $first ? 327680 : 262144 ) ) {
+			wp_cache_set( $slot, compact( 'id', 'webp' ), self::CACHE, $first ? WEEK_IN_SECONDS : DAY_IN_SECONDS );
 		}
 		$url = $file['url'];
 		ob_start();
@@ -110,7 +114,22 @@ final class DocumentPreview {
 				$image->stripImage();
 				$image->setImageFormat( 'webp' );
 				$image->setImageCompressionQuality( 84 );
-				return $image->getImageBlob();
+				$webp = $image->getImageBlob();
+				if ( strlen( $webp ) > 262144 ) {
+					// Dense engineering line art can be much smaller losslessly.
+					// Reuse the same full-resolution raster without a second PDF read.
+					try {
+						$image->setOption( 'webp:lossless', 'true' );
+						$image->setImageCompressionQuality( 100 );
+						$lossless = $image->getImageBlob();
+						if ( '' !== $lossless && strlen( $lossless ) < strlen( $webp ) ) {
+							return $lossless;
+						}
+					} catch ( \ImagickException $error ) {
+						return $webp;
+					}
+				}
+				return $webp;
 			} catch ( \ImagickException $error ) {
 				return null;
 			} finally {
