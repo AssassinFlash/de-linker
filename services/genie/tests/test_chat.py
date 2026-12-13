@@ -713,3 +713,176 @@ def test_shipping_uses_team_contact_even_with_product_context(
         if lang == "de"
         else "Please contact our team at sales@de-linker.com."
     )
+
+
+@pytest.mark.parametrize("page", ["EN, p. 2", "DE, S. 2", "page no. 2"])
+def test_rejected_source_never_leaves_a_partial_reference_in_the_reply(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, page: str
+) -> None:
+    from collections.abc import AsyncIterator
+
+    from pydantic_ai.models.function import FunctionModel
+
+    async def respond(*args: Any) -> AsyncIterator[str]:
+        yield "The comparison is ready. "
+        yield "I used ([" + page[:-1]
+        yield page[-1] + "](https://unverified.example/doc.pdf)). "
+        yield "Please confirm the intended load."
+
+    monkeypatch.setattr(
+        service.app.state,
+        "chat_model",
+        FunctionModel(stream_function=respond),
+        raising=False,
+    )
+    reply = TestClient(service.app).post(
+        URL, json=ask("Why these models?"), headers=headers()
+    )
+    stream = events(reply)
+    text = "".join(e["delta"] for e in stream if e["type"] == "text-delta")
+    assert text == "The comparison is ready. Please confirm the intended load."
+    assert "unverified.example" not in reply.text
+    assert "I used" not in json.dumps(wp.history[-1])
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_backup_answers_the_selected_requirement_and_why_uses_the_same_source(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, lang: str
+) -> None:
+    """The manufacturer's first page documents the family STS, not a project approval."""
+    selected = "CHS2-50K-T6-X"
+    wp.rows[0]["model"] = selected
+    wp.manifest["products"][0]["model"] = selected
+    document = wp.manifest["documents"][0]
+    document["blob_sha256"] = (
+        "2e4e566cf46d3ed094a59335386827348bec79ae10d71116fde8d1deb8b3c9d3"
+    )
+    anchor = {
+        "document_id": "doc",
+        "document_revision": "doc-1",
+        "chunk_id": "2e4e566cf46d-p1-0a4c169b",
+        "product_ids": [1],
+        "page": 1,
+        "text": "CHS2-29.9K-T4-X | CHS2-30K-T4-X | CHS2-50K-T6-X",
+        "doc_url": ORIGIN + "/saj.pdf",
+        "doc_type": "datasheet",
+        "title": "CHS2 datasheet",
+    }
+
+    # Both public editions are eligible. Return the other language first
+    # during English retrieval, as observed in the production search.
+    german_doc = {
+        **document,
+        "document_id": "german",
+        "url": ORIGIN + "/saj-de.pdf",
+        "lang": "de",
+        "blob_sha256": "6f3b2db569ccaadccad5dc4c2aef5801213f1586c3aee50db507bf4b04744c25",
+    }
+    wp.manifest["documents"].append(german_doc)
+    german = {
+        **anchor,
+        "document_id": "german",
+        "doc_url": german_doc["url"],
+        "chunk_id": "6f3b2db569cc-p1-bff850b9",
+    }
+
+    class Search:
+        def search(self, arguments: Json, **kwargs: Any) -> Json:
+            assert arguments["product_ids"] == [1, 2]
+            return {
+                "hits": [
+                    {
+                        **anchor,
+                        "chunk_id": f"standard-{page}",
+                        "page": page,
+                        "text": "General data",
+                    }
+                    for page in [2, 3, 4]
+                ]
+                + [german, anchor]
+            }
+
+    monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
+    client = TestClient(service.app)
+
+    def send(question: str, turn: str) -> tuple[str, Json]:
+        result = events(
+            client.post(URL, json=ask(question, turn), headers=headers(locale=lang))
+        )
+        assert result[-1]["type"] == "finish"
+        return (
+            "".join(e["delta"] for e in result if e["type"] == "text-delta"),
+            [e["output"] for e in result if e["type"] == "tool-output-available"][-1],
+        )
+
+    de = lang == "de"
+    send("saj", "brand")
+    compare, _ = send(
+        "Diese Systeme vergleichen" if de else "Compare these systems", "compare"
+    )
+    assert "four-pole" not in compare and "vierpolig" not in compare
+    question = "Integrierter Ersatzstrom (4-Pol-STS)" if de else "Built-in backup"
+    text, docs = send(question, "backup")
+    assert text != compare and ("Ersatzstrom" if de else "backup") in text
+    assert docs["citations"][0]["page_url"] == ORIGIN + (
+        "/saj-de.pdf#page=1" if de else "/saj.pdf#page=1"
+    )
+    assert "STS" in docs["summary"] and selected in docs["summary"]
+    assert ("nicht bestätigen" if de else "could not verify") in docs["summary"]
+    assert ("Technikteam fragen" if de else "Ask an engineer") in docs["follow_ups"]
+    why, details = send("Warum?" if de else "why?", "why")
+    assert ("Lasten" if de else "loads") in why
+    assert ("Polzahl" if de else "pole count") in why
+    assert ("Gerätekombination" if de else "pairing") in why
+    assert details["citations"][0] == docs["citations"][0]
+    assert "STS" in details["summary"]
+    quick = "Integrierter Ersatzstrom?" if de else "Built-in backup?"
+    _, direct = send(quick, "typed")
+    assert "STS" in direct["summary"]
+    again, _ = send("Wieso?" if de else "Why?", "again")
+    assert ("Polzahl" if de else "pole count") in again
+    # The same title, URL, and model with a replaced PDF cannot inherit this statement.
+    document["blob_sha256"] = "e" * 64
+    german_doc["blob_sha256"] = "d" * 64
+    _, changed = send(question, "changed")
+    assert "STS" not in changed["summary"]
+    assert ("nicht belegen" if de else "could not confirm") in changed["summary"]
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        "See page no. 2 [p. 2](https://unverified.example/doc.pdf).",
+        "For details, e.g. [p. 2](https://unverified.example/doc.pdf).",
+        "Siehe z. B. [S. 2](https://unverified.example/doc.pdf).",
+        "I used ([EN, p. 2]",
+        "See p. 2 [page](https://unverified.example/doc.pdf).",
+        "Ich habe [DE, S. 2](",
+        "I used ([EN, p. ",
+    ],
+)
+def test_stream_does_not_persist_truncated_or_unapproved_page_references(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, suffix: str
+) -> None:
+    from collections.abc import AsyncIterator
+
+    from pydantic_ai.models.function import FunctionModel
+
+    async def respond(*args: Any) -> AsyncIterator[str]:
+        yield "Verified first sentence. "
+        yield suffix
+
+    monkeypatch.setattr(
+        service.app.state,
+        "chat_model",
+        FunctionModel(stream_function=respond),
+        raising=False,
+    )
+    reply = TestClient(service.app).post(
+        URL, json=ask("Which page?"), headers=headers()
+    )
+    stream = events(reply)
+    assert (
+        "".join(e["delta"] for e in stream if e["type"] == "text-delta").strip()
+        == "Verified first sentence."
+    )

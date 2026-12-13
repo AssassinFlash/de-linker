@@ -5,8 +5,11 @@ import hmac
 import importlib.util
 import json
 import time
+from collections.abc import Iterator
+from email.message import Message
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -61,3 +64,185 @@ def test_answer_requires_real_public_cards_and_completion(probe: ModuleType) -> 
     assert not probe.stream_ok([delta, output(), *end], start)
     cards[1]["price_visible"] = True
     assert not probe.stream_ok([begin, delta, output(), *end], start)
+
+
+def run_stream(
+    probe: ModuleType,
+    frames: list[tuple[float, bytes]],
+    *,
+    status: int = 200,
+    mime: str = "text/event-stream",
+    version: str = "v1",
+    interruption: Exception | None = None,
+) -> str:
+    """Drive the signed client through its HTTP and clock boundaries."""
+    clock = MagicMock()
+    clock.monotonic.return_value = 0.0
+    clock.time.return_value = 1_800_000_000
+
+    def events() -> Iterator[bytes]:
+        for at, line in frames:
+            clock.monotonic.return_value = at
+            yield line
+        if interruption:
+            raise interruption
+
+    headers = Message()
+    headers["Content-Type"] = mime
+    headers["X-Vercel-AI-UI-Message-Stream"] = version
+    response = MagicMock(status=status, headers=headers)
+    response.getheader.side_effect = headers.get
+    response.__iter__.side_effect = events
+    client = MagicMock()
+
+    def request(*args: object) -> None:
+        clock.monotonic.return_value = 0.2
+
+    def enter() -> MagicMock:
+        clock.monotonic.return_value = 0.5
+        return response
+
+    client.request.side_effect = request
+    client.getresponse.return_value.__enter__.side_effect = enter
+    with (
+        patch.object(probe, "time", clock),
+        patch.object(
+            Path, "read_text", return_value="LINKER_GENIE_CHAT_SECRET=" + "k" * 48
+        ),
+        patch("http.client.HTTPSConnection", return_value=client),
+    ):
+        code: str = probe.probe()
+    client.request.assert_called_once()
+    return code
+
+
+def answer(first: float) -> list[tuple[float, bytes]]:
+    items = [{"product_id": n, "price_visible": False} for n in (1961, 4106, 1960)]
+    cards = {
+        "type": "tool-output-available",
+        "toolCallId": "a",
+        "output": {"items": items},
+    }
+    return [
+        (
+            0.7,
+            b'data: {"type":"tool-input-available","toolName":"search_ci_products","toolCallId":"a"}',
+        ),
+        (first, b'data: {"type":"text-delta","delta":"CHS2 PRIVATE_MARKER"}'),
+        (1.75, b"data: " + json.dumps(cards).encode()),
+        (2.0, b'data: {"type":"finish"}'),
+        (2.25, b"data: [DONE]"),
+    ]
+
+
+def test_late_result_keeps_invalid_status_and_reports_timing_without_content(
+    probe: ModuleType, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_stream(probe, answer(1.5)) == "200/invalid"
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "PRIVATE_MARKER" not in captured.err
+    assert "LINKER_GENIE" not in captured.err
+    assert json.loads(captured.err) == {
+        "probe": "genie_stream",
+        "status": "200/invalid",
+        "reason": "slow_first_result",
+        "request_sent_ms": 200,
+        "headers_ms": 500,
+        "first_event_ms": 700,
+        "first_result_ms": 1500,
+        "total_ms": 2250,
+    }
+
+
+@pytest.mark.parametrize(
+    ("frames", "reason"),
+    [
+        (answer(1.499), "ok"),
+        (answer(1.0)[:-1], "missing_done"),
+        (answer(1.0)[:-2] + answer(1.0)[-1:], "missing_finish"),
+        (answer(1.0)[1:], "missing_cards"),
+        (answer(1.0)[:1] + answer(1.0)[2:], "missing_chs2"),
+        ([(s, b.replace(b"1961", b"1900")) for s, b in answer(1.0)], "wrong_product"),
+        ([(s, b.replace(b"false", b"true")) for s, b in answer(1.0)], "invalid_cards"),
+        ([(0.8, b'data: {"type":"abort"}')], "abort"),
+        ([(0.8, b'data: {"type":"error","message":"PRIVATE_MARKER"}')], "error"),
+        ([(0.8, b"data: []")], "invalid_event"),
+        ([(22.1, b"data: [DONE]")], "duration_limit"),
+        ([(0.8, b"x" * 512001)], "size_limit"),
+    ],
+    ids=lambda value: value if isinstance(value, str) else None,
+)
+def test_stream_reports_the_failed_check_without_response_data(
+    probe: ModuleType,
+    capsys: pytest.CaptureFixture[str],
+    frames: list[tuple[float, bytes]],
+    reason: str,
+) -> None:
+    code = run_stream(probe, frames)
+    assert code == ("200" if reason == "ok" else "200/invalid")
+    captured = capsys.readouterr()
+    assert "PRIVATE_MARKER" not in captured.err
+    detail = json.loads(captured.err)
+    assert detail["reason"] == reason
+    assert detail["status"] == code
+    if reason in ("missing_done", "missing_finish"):
+        assert detail["first_result_ms"] == 1000
+
+
+@pytest.mark.parametrize(
+    ("status", "mime", "version", "code", "reason"),
+    [
+        (503, "text/html", "v1", "503", "http_status"),
+        (200, "text/html", "v1", "200/invalid", "content_type"),
+        (200, "text/event-stream", "PRIVATE_MARKER", "200/invalid", "stream_version"),
+    ],
+)
+def test_http_diagnostic_omits_header_values(
+    probe: ModuleType,
+    capsys: pytest.CaptureFixture[str],
+    status: int,
+    mime: str,
+    version: str,
+    code: str,
+    reason: str,
+) -> None:
+    assert run_stream(probe, [], status=status, mime=mime, version=version) == code
+    captured = capsys.readouterr()
+    assert "PRIVATE_MARKER" not in captured.err
+    detail = json.loads(captured.err)
+    assert detail["reason"] == reason and detail["status"] == code
+    assert detail["headers_ms"] == detail["total_ms"] == 500
+    assert "first_event_ms" not in detail
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (TimeoutError("PRIVATE_MARKER"), "timeout"),
+        (ConnectionResetError("PRIVATE_MARKER"), "connection_error"),
+    ],
+)
+def test_stream_interruption_preserves_000_and_partial_timing(
+    probe: ModuleType, capsys: pytest.CaptureFixture[str], error: Exception, reason: str
+) -> None:
+    assert run_stream(probe, answer(1.0)[:2], interruption=error) == "000"
+    captured = capsys.readouterr()
+    assert "PRIVATE_MARKER" not in captured.err
+    detail = json.loads(captured.err)
+    assert detail["reason"] == reason and detail["status"] == "000"
+    assert detail["first_result_ms"] == 1000
+
+
+@pytest.mark.parametrize(
+    "error", [OSError("sensitive path"), ValueError("private value")]
+)
+def test_missing_probe_credentials_report_a_fixed_reason_only(
+    probe: ModuleType, capsys: pytest.CaptureFixture[str], error: Exception
+) -> None:
+    with patch.object(probe, "secret", side_effect=error):
+        assert probe.probe() == "000"
+    detail = json.loads(capsys.readouterr().err)
+    assert detail["reason"] == "credential_unavailable"
+    assert detail["status"] == "000" and detail["total_ms"] >= 0
+    assert set(detail) == {"probe", "status", "reason", "total_ms"}

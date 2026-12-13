@@ -115,23 +115,51 @@ def compare(data, inbox, references):
     return validate(issues, INBOX)
 
 
+def knowledge_status_sql(db):
+    """Project a lookup status in SQL. A failure scores -1 and a hit scores 1."""
+    columns = {r[1] for r in db.execute("PRAGMA table_info(turns)")}
+    if "tool_calls" not in columns:
+        if "understanding" in columns:
+            return "json_extract(understanding, '$.route') IN ('documents', 'model')"
+        return "NULL"
+    # Keep tool payloads in SQLite. A failure wins over any hits in the same turn.
+    return """(
+        SELECT min(CASE
+            WHEN json_extract(call.value, '$.result.ranking') = 'keywords'
+            THEN -1
+            WHEN json_type(call.value, '$.ok') = 'false'
+             AND json_extract(call.value, '$.result.error') = 'index_unavailable'
+            THEN -1
+            WHEN json_type(call.value, '$.ok') = 'true'
+             AND json_extract(call.value, '$.result.ranking') = 'rrf'
+             AND json_type(call.value, '$.result.error') IS NULL
+             AND json_type(call.value, '$.result.hits[0].chunk_id') = 'text'
+             AND length(json_extract(call.value, '$.result.hits[0].chunk_id')) > 0
+            THEN 1 END)
+        FROM json_each(turns.tool_calls) AS call
+        WHERE call.type = 'object'
+          AND json_extract(call.value, '$.name') = 'linker/search-knowledge'
+    )"""
+
+
 def turns(path, now):
     low = (now - dt.timedelta(minutes=25)).strftime("%Y-%m-%d %H:%M:%S")
     with closing(
         sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=3)
     ) as db:
         rows = db.execute(
-            "SELECT id, failures, fallback, grounded FROM turns WHERE created_at >= ? ORDER BY id DESC LIMIT 500",
+            f"""SELECT id, failures, fallback, grounded, {knowledge_status_sql(db)}
+                FROM turns WHERE created_at >= ? ORDER BY id DESC LIMIT 500""",
             (low,),
         )
         found = {}
-        for ident, errors, fallback, grounded in rows:
+        for ident, errors, fallback, grounded, knowledge in rows:
             errors = (errors or "").strip()
-            if errors in ("[]", "{}", "", "null"):
-                continue
-            if "embedding" in errors.lower() and (fallback or not grounded):
+            if knowledge == -1 or (
+                "embedding" in errors.lower() and (fallback or not grounded)
+            ):
                 found.setdefault("genie_retrieval", []).append(ident)
-            elif fallback and not grounded:
+            elif fallback and not grounded and errors not in ("[]", "{}", "", "null"):
                 found.setdefault("genie_answer", []).append(ident)
         return validate(found)
 
@@ -142,9 +170,9 @@ def retrieval_ok(path, after):
     ) as db:
         return bool(
             db.execute(
-                """SELECT 1 FROM turns WHERE id>? AND grounded=1 AND fallback=0
-          AND json_extract(understanding,'$.route') IN ('documents','model')
-          AND COALESCE(failures,'') IN ('','[]','{}','null') LIMIT 1""",
+                f"""SELECT 1 FROM turns WHERE id>? AND grounded=1 AND fallback=0
+                    AND COALESCE(failures,'') IN ('','[]','{{}}','null')
+                    AND ({knowledge_status_sql(db)})=1 LIMIT 1""",
                 (after,),
             ).fetchone()
         )
