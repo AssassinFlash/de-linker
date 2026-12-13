@@ -6,7 +6,14 @@ The model channels, customer ownership rules and private historical PDF download
 
 ## Runtime
 
-`GENIE_WP_URL` supplies the sole publication authority. **On the Mac build machine it must be exported for every `just index` / `publication_worker.py` run**: `publication.current()` falls back to `http://127.0.0.1`, where no publication endpoint exists, and the build then dies with `PublicationUnavailable: Woo publication permission unavailable` after ten minutes of chunking (measured 2026-11-13). The VPS gets the variable from `/etc/linker-genie.env`; the Mac has no such file. Every turn reads the no-store Woo manifest and validates the complete input dependency set again before release. Product tools validate all returned candidates, not only displayed cards. A missing authority closes the affected turn. Product vocabulary and page/draft caches are also invalidated by the current source revision; hooks are an optimization rather than permission.
+`GENIE_WP_URL` supplies the sole publication authority. The VPS service reads
+it from `/etc/linker-genie.env`, and the knowledge worker reads the same origin
+from its own private environment. For a manual build or legacy Mac recovery,
+export it before running `just index` or `publication_worker.py`. Otherwise
+`publication.current()` falls back to `http://127.0.0.1` and compilation fails
+when it needs Woo permission.
+
+Every turn reads the no-store Woo manifest and validates the complete input dependency set again before release. Product tools validate all returned candidates, not only displayed cards. A missing authority closes the affected turn. Product vocabulary and page/draft caches are also invalidated by the current source revision; hooks are an optimization rather than permission.
 
 Knowledge search intersects current Woo product/document revisions with the actual loaded SQLite proof tables. Empty filters authorize no passages. Fallback and same-page/short-datasheet expansion use the same permitted rows. Content SHA reuses parsing, not authorization; document IDs, content revisions and per-product associations remain separate.
 
@@ -88,9 +95,110 @@ New turns omit historical assistant messages from model input. Customer messages
 
 Historical active document links require a stored `document_id` and the same current `document_revision`; old links without identity or links to a replaced same-URL file are disabled. The current original-file gate independently enforces download permission. These technical document rules do not touch the account's owner-gated historical report files.
 
-## Mac worker installation
+## Production schedule on Linux
 
-Use a stable checked-out source path with the locked Genie index dependencies installed. Do not install a launchd job pointing at a temporary review worktree. Keep one configured worker for this site. Heavy Docling/OCR/embedding preparation stays on the Mac; the worker refuses to run elsewhere.
+One systemd timer owns knowledge publication on the Genie host. The dedicated
+`/opt/linker-knowledge/` tree outlives runtime rotation. The worker uses
+`GENIE_WP_URL` as its site origin and checks the exact jobs URL before claiming.
+The leased Woo job supplies the manifest. Original PDFs use anonymous GET and
+content checks, so the service needs no inventory credential. It runs one
+Docling process, compiles proofs against the leased Woo identification endpoint
+and uses the existing Google document encoder only for missing inputs. Offline
+builds stay outside the runtime query budget under specification 521.
+
+The local publisher uses the same native lease, epoch fence and atomic activation
+in `/opt/linker-genie/index`. It asks the live Genie process directly at
+`http://127.0.0.1:8902/knowledge/loaded` before sending its native ACK. The unit
+has no SSH destination, tunnel, desktop login or dependency on the API venv.
+The first check runs two minutes after boot, or on starting an overdue timer.
+Subsequent checks run 15 minutes after each job exits.
+
+### Prepare an unselected worker
+
+1. Use a private root (0700), a complete immutable export of `services/genie`
+   at `source/`, an independent `venv/`, and private `data/` and `hf/` directories.
+   Verify the candidate's `serving_revision()` against the actual Genie process.
+   Keep the active and rollback runtime/index pair intact. A change under
+   `ops/publication_worker.py` changes the compiler recipe. Woo will issue a
+   fresh lease even when product content is unchanged.
+2. Prepare the locked index group outside the serving environment. On Ubuntu
+   x86-64 with CPython 3.12, the CPU wheels below match the lock's Torch and
+   Torchvision versions. Recheck these hashes and versions before any upgrade.
+   Run this in a fresh candidate only, with `uv` on PATH.
+
+```bash
+set -euo pipefail
+umask 077
+cd /opt/linker-knowledge
+mkdir -p data/index data/parsed data/pdf hf tmp uv-cache
+export UV_PROJECT_ENVIRONMENT=$PWD/venv UV_CACHE_DIR=$PWD/uv-cache TMPDIR=$PWD/tmp
+cd source
+omit=()
+while read -r package; do
+  omit+=(--no-install-package "$package")
+done < <(sed -nE 's/^name = "((nvidia|cuda)-[^"]+|torch|torchvision|triton)"$/\1/p' uv.lock)
+uv sync --frozen --no-dev --no-install-project --group index "${omit[@]}"
+uv pip install --python ../venv/bin/python --no-deps \
+  'https://download-r2.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=5a6363570c753812540a05eb82380e329469cbe668643e88111414c12627711f' \
+  'https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=ef220d4b21878c58947851beb7337382897159105f012f0c9c07bf7e84174d7e'
+uv pip check --python ../venv/bin/python
+PYTHONPATH=$PWD/src ../venv/bin/python -B ops/publication_worker.py --help
+```
+
+3. Preserve the checked PDF files by SHA, their original `parsed/<sha>/`
+   artifacts and stamps, `index/reviewed-originals/` and
+   `index/embedding-cache.sqlite` inside `data/`. Use an idle, consistent
+   SQLite snapshot or reconstruct only the active encoder's entries and compare
+   every vector byte with the reviewed generation. Check the digest reported by
+   `paired_release.reuse_digest`. Never transfer a pending lease, ownership
+   ledger or previous permissions. Under `hf/hub/`, stage the pinned BGE-M3
+   tokenizer, Docling layout-heron and Docling TableFormer snapshots with their
+   references and resolved files. Load them with `HF_HUB_OFFLINE=1`. Verify a
+   fresh PDF conversion in an isolated directory, including OCR support, before
+   switching. Keep generated embeddings from synthetic tests separate.
+4. Assemble mode-0600 `/opt/linker-knowledge/worker.env` with just
+   `LINKER_PUBLICATION_JOBS_URL`, `LINKER_PUBLICATION_USER` and
+   `LINKER_PUBLICATION_PASSWORD` from the existing scoped engine worker, plus
+   `GENIE_WP_URL`, `GENIE_SERVICE_TOKEN`, `GEMINI_API_KEY` and any configured
+   `GEMINI_API_KEY_FALLBACK` from the serving environment. Refresh the same
+   subset on rotation. Keep secrets out of unit files and command arguments.
+   Run `systemd-analyze verify ops/linker-knowledge-publication.{service,timer}`
+   from the candidate. Rehearse with isolated paths and a loopback fixture.
+
+### Switch, verify and recover
+
+After taking the release recovery point, verify that the previous worker has
+no running lease or unresolved publication journal. Stop its **idle schedule**
+and keep it disabled through reboot and login. Do this before starting the new
+timer, including when replacing a legacy launchd installation. An accepted
+worker must be the only scheduler for that site.
+
+```bash
+cd /opt/linker-knowledge/source
+install -m 0644 ops/linker-knowledge-publication.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now linker-knowledge-publication.timer
+systemctl list-timers --all linker-knowledge-publication.timer
+systemctl show linker-knowledge-publication.service -p Result -p ExecMainStatus
+journalctl -u linker-knowledge-publication.service --since today
+```
+
+Read the epoch, source, model identity, recipe, serving revision, index version,
+product revisions and unprepared associations back from the running process and
+the native Woo acknowledgement. Check the next unchanged poll leaves the
+generation alone. A failed service remains visible in journald. The timer retries
+after exit, and Woo retains work subject to its lease. Allow the same worker to
+recover an outstanding ACK. Before a compiler or paired runtime release, stop the
+timer and wait for any active service to finish. Prepare the matching immutable
+source and locked worker dependencies before resuming it. For rollback stop the
+timer, inspect the current lease and follow **Deliberate rollback** below.
+Retain the verified old worker until the new owner and native receipt agree.
+
+## Legacy Mac installation for recovery only
+
+Never enable this scheduler alongside the production timer. Use a stable source
+path with the locked Genie index dependencies for an explicitly selected legacy
+release.
 
 The schedule must outlive release rotation. Any service that keeps a `releases/`
 directory prunes it to a bounded set, so an interpreter **or** a worker source
@@ -125,10 +233,10 @@ printf '%s\n' "$PWD/source/src" \
   > "$PWD/venv/lib/python3.12/site-packages/linker_genie.pth"
 ```
 
-Keep the whole source tree, including `index/` and `eval/`; both participate in
-`recipe_revision()`, so a partial copy silently changes the recipe identity the
-worker must acknowledge. The `index` group is not optional — preparation imports
-Docling, ONNX Runtime and sentence-transformers. Pass the paths explicitly:
+Keep the complete source tree. The compiler hashes `index/` as part of its
+recipe and the environment imports the local package under `eval/judges`.
+The `index` group is required for Docling, ONNX Runtime and sentence-transformers.
+Pass the paths explicitly when installing a legacy recovery scheduler.
 `--python ~/de-linker-ops/knowledge-publication/venv/bin/python --source
 ~/de-linker-ops/knowledge-publication/source`. Installation refuses either path
 when it sits under a `releases/` root, runs the real `ops/publication_worker.py

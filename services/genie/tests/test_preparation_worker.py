@@ -64,7 +64,42 @@ def test_pre_activation_review_keeps_one_candidate_until_same_lease_or_expiry(
     assert not directory.exists()
 
 
-@pytest.mark.parametrize("change", ["none", "bytes", "epoch", "source", "recipe"])
+def test_linux_worker_rejects_another_woo_origin_before_claiming(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import publication_worker
+
+    monkeypatch.setattr(publication_worker, "INDEX_DIR", tmp_path)
+    monkeypatch.setattr("publication_worker.sys.platform", "linux")
+    monkeypatch.setenv("GENIE_WP_URL", "https://site.test")
+    monkeypatch.setenv(
+        "LINKER_PUBLICATION_JOBS_URL",
+        "https://other.test/wp-json/linker/v1/publication/jobs",
+    )
+    for key in (
+        "LINKER_PUBLICATION_USER",
+        "LINKER_PUBLICATION_PASSWORD",
+        "GENIE_SERVICE_TOKEN",
+    ):
+        monkeypatch.setenv(key, "fixture")
+    with pytest.raises(SystemExit) as exc:
+        publication_worker.main(
+            [
+                "--worker-id",
+                "test",
+                "--lease-seconds",
+                "300",
+                "--loaded-url",
+                "http://127.0.0.1:8902/knowledge/loaded",
+            ],
+            worker_factory=lambda *_: pytest.fail("worker contacted the wrong site"),
+        )
+    assert exc.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "change", ["darwin", "linux", "bytes", "epoch", "source", "recipe"]
+)
 def test_resumed_candidate_checks_exact_index_and_lease_identity(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
 ) -> None:
@@ -105,7 +140,7 @@ def test_resumed_candidate_checks_exact_index_and_lease_identity(
         activation["source_revision"] = "other"
     elif change == "recipe":
         activation["recipe_revision"] = "other"
-    if change == "none":
+    if change in {"darwin", "linux"}:
         assert (
             validated_pending(
                 root, activation, {"version": "generation", "sha256": digest}
@@ -138,7 +173,7 @@ def test_resumed_candidate_checks_exact_index_and_lease_identity(
         import publication_worker
 
         monkeypatch.setattr(publication_worker, "INDEX_DIR", root)
-        monkeypatch.setattr("publication_worker.sys.platform", "darwin")
+        monkeypatch.setattr("publication_worker.sys.platform", change)
         monkeypatch.setattr(
             "publication_worker.build.build",
             lambda *a, **k: pytest.fail("rebuild occurred"),
@@ -150,6 +185,11 @@ def test_resumed_candidate_checks_exact_index_and_lease_identity(
             "GENIE_SERVICE_TOKEN",
         ):
             monkeypatch.setenv(key, "fixture")
+        monkeypatch.setenv("GENIE_WP_URL", "https://site.test")
+        monkeypatch.setenv(
+            "LINKER_PUBLICATION_JOBS_URL",
+            "https://site.test/wp-json/linker/v1/publication/jobs",
+        )
         assert (
             publication_worker.main(
                 [

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for Woo knowledge changes on the Genie host
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=15min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
