@@ -38,7 +38,20 @@ def _repeats(
     frame = ModuleFrame.from_row(row)
     if frame is None:
         return end
-    common = {k: row[k] for k in fields if k not in ("module_id", "module_ids")}
+    # Copy each scalar series as a list. Nested JSON must also receive
+    # independent mutable children, including for older witness schemas.
+    series: dict[str, list[Json]] = {}
+    common: Object = {}
+    for key in fields:
+        if key in ("module_id", "module_ids"):
+            continue
+        value = row[key]
+        if isinstance(value, list) and all(
+            not isinstance(item, (dict, list)) for item in value
+        ):
+            series[key] = value
+        else:
+            common[key] = value
     while data[end : end + 1] == b",":
         matched = frame.match(data, end + 1)
         if not matched:
@@ -47,6 +60,7 @@ def _repeats(
         end, identifier = matched
         if fields:
             selected = deepcopy(common)
+            selected.update((key, values.copy()) for key, values in series.items())
             if "module_id" in fields:
                 selected["module_id"] = identifier
             if "module_ids" in fields:

@@ -12,8 +12,13 @@ from .canonical import Json, Object
 from .errors import VersionUnavailable
 from .geometric_pv_inputs import MODEL_V3
 from .geometric_pv_profile import prepared_profile, reference_bundle
-from .geometric_pv_witness import project_witness
 from .storage import Blobs
+
+_CONDITIONS = (
+    "effective_irradiance_w_m2",
+    "cell_temperature_c",
+    "direct_beam_visible_fraction",
+)
 
 
 def _cell(value: object) -> object:
@@ -40,8 +45,9 @@ def series_csv(
     Module IDs and condition arrays share an order. Values come from the original
     model witness; neither the model nor the weather provider is run again.
     """
-    output = io.StringIO(newline="")
-    writer = csv.writer(output, lineterminator="\n")
+    output = io.BytesIO()
+    stream = io.TextIOWrapper(output, encoding="utf-8", newline="")
+    writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(
         (
             "scenario_asset_id",
@@ -72,21 +78,16 @@ def series_csv(
         reference = raw
         metadata = blobs.object(str(reference["metadata_sha256"]))
         sha = str(reference["content_sha256"])
-        bundle = reference_bundle(blobs, sha, metadata, include_modules=False)
+        bundle = reference_bundle(
+            blobs,
+            sha,
+            metadata,
+            include_modules=False,
+            projection_fields=("module_id", *_CONDITIONS),
+            checkpoint=checkpoint,
+        )
         profile = prepared_profile(blobs, sha, metadata, bundle=bundle)
         witness = cast(Object, bundle["witness"])
-        if not witness["modules"]:
-            witness = project_witness(
-                blobs,
-                str(cast(Object, bundle["dependencies"])["model.witness"]),
-                module_fields=(
-                    "module_id",
-                    "effective_irradiance_w_m2",
-                    "cell_temperature_c",
-                    "direct_beam_visible_fraction",
-                ),
-                checkpoint=checkpoint,
-            )
         modules = {
             str(row["module_id"]): row for row in cast(list[Object], witness["modules"])
         }
@@ -105,11 +106,7 @@ def series_csv(
                                 for module in selected
                             ]
                         )
-                        for field in (
-                            "effective_irradiance_w_m2",
-                            "cell_temperature_c",
-                            "direct_beam_visible_fraction",
-                        )
+                        for field in _CONDITIONS
                     ]
                     row = (
                         reference["asset_id"],
@@ -134,4 +131,5 @@ def series_csv(
                         "incomplete frozen series witness"
                     ) from error
                 writer.writerow([_cell(value) for value in row])
-    return output.getvalue().encode("utf-8") if found else None
+    stream.flush()
+    return output.getvalue() if found else None

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import cast
 
 from .assets import Asset
@@ -15,6 +16,7 @@ from .geometric_pv_inputs import (
     PROFILE_PURPOSE,
     GeometricPvInputs,
 )
+from .geometric_pv_witness import project_witness
 from .interval import Interval
 from .power_series import PowerSeries
 from .product_sources import ProductSources
@@ -40,12 +42,16 @@ def reference_bundle(
     documents: FrozenDocuments | None = None,
     *,
     include_modules: bool = True,
+    projection_fields: tuple[str, ...] = (),
+    checkpoint: Callable[[], None] = lambda: None,
 ) -> Object:
     """Verify the manifest, then read its artifacts through one bounded reader.
 
     `documents` lets the callers of a single report share the parsed witness
     instead of re-reading it per section. Without one, this call is the reader,
-    so a standalone read keeps its original behaviour.
+    so a standalone read keeps its original behaviour. When full modules
+    are optional, an oversize witness can supply just the requested fields
+    alongside the summary in the same verified pass.
     """
     documents = FrozenDocuments(blobs) if documents is None else documents
     if (
@@ -75,11 +81,15 @@ def reference_bundle(
         if not projected or sha != witness_sha:
             documents.read(str(sha))
     inputs = documents.object(str(dependencies["model.inputs"]))
-    witness = (
-        documents.geometric_witness(blobs, witness_sha)
-        if projected
-        else documents.object(witness_sha)
-    )
+    if not projected:
+        witness = documents.object(witness_sha)
+    elif projection_fields:
+        # Export-specific fields must never occupy the summary cache slot.
+        witness = project_witness(
+            blobs, witness_sha, module_fields=projection_fields, checkpoint=checkpoint
+        )
+    else:
+        witness = documents.geometric_witness(blobs, witness_sha)
     original_parameters = documents.object(str(dependencies["project.parameters"]))
     parameters = GeometricPvInputs.read(original_parameters)
     weather = _object(inputs.get("weather"))
