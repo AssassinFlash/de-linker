@@ -8,7 +8,11 @@ from pydantic import ValidationError
 
 from linker_engine.models import Report
 
-from .assistant_calculation_sources import matches_run_inputs, source_periods
+from .assistant_calculation_sources import (
+    SavedSource,
+    matches_run_inputs,
+    source_periods,
+)
 from .assistant_installation import (
     _installation_report_projection,
     _report_source_projection,
@@ -47,58 +51,39 @@ def _validate_report(report: Object) -> None:
 
 
 def _equipment_report_labels(
-    source: Object | None, locale: str
+    source: SavedSource, locale: str
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Use frozen semantic identities, never private names in saved headings."""
     labels: dict[str, str] = {}
     scopes: dict[str, str] = {}
-    if source is None:
-        return labels, scopes
-    plant = source.get("equipment_plant")
-    if isinstance(plant, dict):
-        units = cast(list[Object], plant.get("units", []))
-        names: dict[str, str] = {}
-        for unit in units:
-            raw_name, identity = unit.get("name"), unit.get("id")
-            if isinstance(raw_name, str) and raw_name and isinstance(identity, str):
-                names[identity] = raw_name
+    plant = source.equipment_plant
+    if plant is not None:
+        names = {unit.id: unit.name for unit in plant.units if unit.id and unit.name}
         for index, unit_name in enumerate(names.values(), 1):
             scopes[unit_name] = f"{text('plant_unit', locale)} {index}"
-        for index, group in enumerate(
-            cast(list[Object], plant.get("parallel_groups", [])), 1
-        ):
-            ids = group.get("unit_ids")
-            if isinstance(ids, list) and ids and all(str(uid) in names for uid in ids):
-                group_name = ", ".join(names[str(uid)] for uid in ids)
+        for index, group in enumerate(plant.parallel_groups, 1):
+            if group.unit_ids and all(uid in names for uid in group.unit_ids):
+                group_name = ", ".join(names[uid] for uid in group.unit_ids)
                 scopes[group_name] = f"{text('plant_group', locale)} {index}"
-    assessment = source.get("equipment")
-    if not isinstance(assessment, dict):
+    assessment = source.equipment
+    if assessment is None:
         return labels, scopes
-    for index, system in enumerate(
-        cast(list[Object], assessment.get("systems", [])), 1
-    ):
-        name = system.get("name")
-        if isinstance(name, str) and name:
-            scopes[name] = f"{text('plant_unit', locale)} {index}"
-    for index, check in enumerate(cast(list[Object], assessment.get("checks", []))):
-        semantic = str(check.get("semantic_id", check["id"]))
+    for index, system in enumerate(assessment.systems, 1):
+        if system.name:
+            scopes[system.name] = f"{text('plant_unit', locale)} {index}"
+    for index, check in enumerate(assessment.checks):
+        semantic = check.semantic_id or check.id
         identifier = (
             f"check-controller-network-{index}"
             if semantic == "plant_controller_network_count"
             else f"check-{index}"
         )
         labels[identifier] = check_label(semantic, locale)
-        for key, label in (("unit_name", "plant_unit"), ("group_name", "plant_group")):
-            name = check.get(key)
-            if isinstance(name, str) and name:
-                scopes.setdefault(name, text(label, locale))
-    for requirement in cast(
-        list[Object], assessment.get("installation_requirements", [])
-    ):
-        for key, label in (("unit_name", "plant_unit"), ("group_name", "plant_group")):
-            name = requirement.get(key)
-            if isinstance(name, str) and name:
-                scopes.setdefault(name, text(label, locale))
+    for item in [*assessment.checks, *assessment.installation_requirements]:
+        if item.unit_name:
+            scopes.setdefault(item.unit_name, text("plant_unit", locale))
+        if item.group_name:
+            scopes.setdefault(item.group_name, text("plant_group", locale))
     return labels, scopes
 
 
@@ -118,7 +103,9 @@ def _equipment_scope_text(
     return value
 
 
-def _localized_report(report: Object, source: Object | None, locale: str) -> Object:
+def _localized_report(
+    report: Object, source: Object | None, locale: str, *, has_installation: bool
+) -> Object:
     if report.get("locale") != locale:
         if source is None:
             raise InvalidInput("saved report source is missing")
@@ -128,10 +115,6 @@ def _localized_report(report: Object, source: Object | None, locale: str) -> Obj
                 mode="json"
             ),
         )
-    has_installation = any(
-        str(section.get("id", "")).startswith("installation-")
-        for section in cast(list[Object], report.get("sections", []))
-    )
     if not has_installation:
         return report
     if source is not None:
@@ -162,17 +145,26 @@ def _localized_report(report: Object, source: Object | None, locale: str) -> Obj
 def _visible_rows(
     workspace: Workspace, run: Run, report: Object, source: Object | None, locale: str
 ) -> list[Json]:
-    has_checks = any(
-        str(section.get("id", "")).startswith("check-")
-        for section in cast(list[Object], report.get("sections", []))
-    )
-    check_titles, scope_names = _equipment_report_labels(
-        source
-        if source is not None
-        else workspace.pinned_inputs(run.manifest)
-        if has_checks
-        else None,
-        locale,
+    identifiers = [
+        str(section["id"]) for section in cast(list[Object], report["sections"])
+    ]
+    has_checks = any(key.startswith("check-") for key in identifiers)
+    has_installation = any(key.startswith("installation-") for key in identifiers)
+    if source is None and has_checks:
+        # Source-less history can recover unit aliases from its authored inputs.
+        inputs = workspace.pinned_inputs(run.manifest)
+        saved = SavedSource.read(
+            {key: inputs.get(key) for key in ("equipment", "equipment_plant")}
+        )
+    else:
+        saved = SavedSource.read(
+            source or {},
+            translate=source is not None and report.get("locale") != locale,
+            installation=has_installation,
+        )
+    check_titles, scope_names = _equipment_report_labels(saved, locale)
+    report = _localized_report(
+        report, source, locale, has_installation=has_installation
     )
     rows: list[Json] = []
     saved_sections = cast(list[Object], report.get("sections", []))
@@ -326,8 +318,7 @@ def report_rows(
         and "materials" in models
     ):
         raise InvalidInput("saved report materials identity is missing")
-    shown = _localized_report(report, source, locale)
-    return _visible_rows(workspace, run, shown, source, locale), source
+    return _visible_rows(workspace, run, report, source, locale), source
 
 
 def _comparison(row: Object) -> Object:
