@@ -23,6 +23,26 @@ final class CompareProductsTest extends TestCase {
 
 	use MocksLiveProducts;
 
+	/** Account-specific prices and draft markers cannot outlive the current viewer. */
+	public function test_presentation_rechecks_the_viewer_when_releasing_the_table(): void {
+		$reads  = 0;
+		$source = $this->revoking_approval( array( 4107, 3556 ), $reads );
+		WP_Mock::userFunction( 'wc_load_cart' );
+		$cart = \Mockery::mock();
+		$cart->allows( 'get_cart' )->andReturn( array() );
+		WP_Mock::userFunction( 'WC' )->andReturn( (object) array( 'cart' => $cart ) );
+		$result = ( new CompareProducts( null, $source ) )->execute(
+			array(
+				'product_ids'  => array( 4107, 3556 ),
+				'lang'         => 'en',
+				'presentation' => true,
+			)
+		);
+		self::assertSame( 2, $reads );
+		self::assertSame( array(), $result['products'] );
+		self::assertSame( array(), $result['rows'] );
+	}
+
 	/**
 	 * Translation returns its source.
 	 */

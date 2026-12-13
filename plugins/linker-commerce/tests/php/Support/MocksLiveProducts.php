@@ -29,6 +29,34 @@ use WP_Mock;
  */
 trait MocksLiveProducts {
 	/**
+	 * Simulate account approval being withdrawn during the final catalogue read.
+	 *
+	 * @param int[] $ids Published models.
+	 * @param int   $reads Number of authority reads.
+	 */
+	private function revoking_approval( array $ids, int &$reads ): PublicationData {
+		$access = 'approved';
+		WP_Mock::userFunction(
+			'get_user_meta',
+			array(
+				'return' => static function () use ( &$access ): string {
+					return $access;
+				},
+			)
+		);
+		$this->mock_live_products( $ids, true, true );
+		$manifest = $this->publication_data()->manifest();
+		return new PublicationData(
+			static function () use ( &$reads, &$access, $manifest ): array {
+				if ( 2 === ++$reads ) {
+					$access = 'restricted';
+				}
+				return $manifest;
+			}
+		);
+	}
+
+	/**
 	 * Number of full runtime cache resets for this ability request.
 	 *
 	 * @var int

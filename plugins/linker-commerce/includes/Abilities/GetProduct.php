@@ -138,6 +138,7 @@ final class GetProduct {
 		if ( array() === $this->publication->published( array( $id ), $manifest, $lang ) ) {
 			return $this->empty( $id, $lang );
 		}
+		$viewer       = ProductCommerce::viewer();
 		$product      = wc_get_product( $id );
 		$facts        = $this->publication->facts( $id, $manifest );
 		$ids          = array( $id );
@@ -165,7 +166,14 @@ final class GetProduct {
 			'faq'          => $this->faq( $id, $lang, $manifest ),
 			...$this->customer_fields( $id, $lang, $manifest, $product instanceof WC_Product ? $product : null ),
 		);
-		return $this->publication->unchanged( $dependencies ) ? $result : $this->empty( $id, $lang );
+		if ( ! $this->publication->unchanged( $dependencies ) ) {
+			return $this->empty( $id, $lang );
+		}
+		if ( ! empty( $result['commerce']['price_visible'] ) && ! ProductCommerce::may_release_price( $viewer ) ) {
+			unset( $result['commerce']['price'], $result['commerce']['price_line'] );
+			$result['commerce']['price_visible'] = false;
+		}
+		return $result;
 	}
 
 	/**

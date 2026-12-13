@@ -20,10 +20,11 @@ final class ComparisonPresentation {
 	 * @param array<string,mixed>            $manifest Current publication.
 	 * @param PublicationData                $publication Source and release reader.
 	 * @param 'en'|'de'                      $lang Customer language.
-	 * @return array{details:array<int,array<string,mixed>>,dependencies:list<int>}
+	 * @return array{details:array<int,array<string,mixed>>,dependencies:list<int>,priced:bool}
 	 */
 	public static function read( array $columns, array $manifest, PublicationData $publication, string $lang ): array {
 		$catalog    = new GetProduct( $publication );
+		$priced     = false;
 		$details    = array();
 		$related    = array();
 		$candidates = array();
@@ -44,6 +45,7 @@ final class ComparisonPresentation {
 			$id       = (int) $column['product_id'];
 			$product  = $catalog->customer_fields( $id, $lang, $manifest );
 			$commerce = $product['commerce'];
+			$priced   = $priced || $commerce['price_visible'];
 			$file     = null;
 			foreach ( $product['documents'] as $doc ) {
 				if ( 'datasheet' !== $doc['type'] ) {
@@ -107,6 +109,7 @@ final class ComparisonPresentation {
 			);
 		}
 		return array(
+			'priced'       => $priced,
 			'details'      => $details,
 			'dependencies' => array_values( array_unique( $related ) ),
 		);

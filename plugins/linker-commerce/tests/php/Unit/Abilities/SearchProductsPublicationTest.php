@@ -52,27 +52,8 @@ final class SearchProductsPublicationTest extends TestCase {
 	/** Revocation during the final authority read invalidates both price and winner. */
 	public function test_final_approval_controls_both_card_and_price_ranking(): void {
 		WP_Mock::passthruFunction( '__' );
-		$access = 'approved';
-		WP_Mock::userFunction(
-			'get_user_meta',
-			array(
-				'return' => static function () use ( &$access ): string {
-					return $access;
-				},
-			)
-		);
-		$this->mock_live_products( array( 1954 ), false, true );
-		$manifest = $this->publication_data()->manifest();
-		$reads    = 0;
-		$source   = new PublicationData(
-			static function () use ( &$reads, &$access, $manifest ): array {
-				if ( 2 === ++$reads ) {
-					$access = 'restricted';
-				}
-				return $manifest;
-			}
-		);
-
+		$reads  = 0;
+		$source = $this->revoking_approval( array( 1954 ), $reads );
 		$result = ( new SearchProducts( $source ) )->select( array( 1954 ), array( 'extreme' => 'cheapest' ), 'en', 1 );
 		self::assertSame( 2, $reads );
 		self::assertSame( array(), $result['qualified'] );

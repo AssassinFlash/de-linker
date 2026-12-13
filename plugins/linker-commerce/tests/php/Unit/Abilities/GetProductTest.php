@@ -23,6 +23,19 @@ final class GetProductTest extends TestCase {
 
 	use MocksLiveProducts;
 
+	/** An approval revoked after the product was rendered must hide the price. */
+	public function test_detail_rechecks_approval_after_refreshing_the_product(): void {
+		$reads  = 0;
+		$reader = $this->revoking_approval( array( 4107 ), $reads );
+		$result = ( new GetProduct( $reader ) )->execute( array( 'product_id' => 4107 ) );
+		self::assertSame( 2, $reads );
+		self::assertNotSame( '', $result['title'] );
+		self::assertTrue( $result['commerce']['in_stock'] );
+		self::assertFalse( $result['commerce']['price_visible'] );
+		self::assertArrayNotHasKey( 'price', $result['commerce'] );
+		self::assertArrayNotHasKey( 'price_line', $result['commerce'] );
+	}
+
 	/**
 	 * Translation returns its source.
 	 */

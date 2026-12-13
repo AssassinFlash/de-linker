@@ -30,6 +30,20 @@ use WC_Product;
  * price, in the page's order (CommerceState::reason on its PAGE surface).
  */
 final class ProductCommerce {
+	/** Viewer at the start of an ability response, before rendering Woo prices. */
+	public static function viewer(): int {
+		return is_user_logged_in() ? get_current_user_id() : 0;
+	}
+
+	/**
+	 * Check after the fresh authority read, which refreshes the WordPress caches.
+	 *
+	 * @param int $viewer Original account. Another account must make its own request.
+	 */
+	public static function may_release_price( int $viewer ): bool {
+		return $viewer > 0 && get_current_user_id() === $viewer && ( new CommerceState() )->visitor_sees_prices();
+	}
+
 
 	/**
 	 * Why a card shows no price: the product page's reasons, the approval split

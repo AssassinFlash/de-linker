@@ -153,6 +153,7 @@ final class CompareProducts {
 		$comparison   = $this->comparison->project( $ids, $lang, $this->publication_snapshot );
 		$details      = array();
 		if ( true === ( $input['presentation'] ?? false ) ) {
+			$viewer       = ProductCommerce::viewer();
 			$display      = ComparisonPresentation::read( $comparison['products'], $this->publication_snapshot, $this->publication, $lang );
 			$details      = $display['details'];
 			$dependencies = $this->publication->dependencies( array_merge( $ids, $display['dependencies'] ), $this->publication_snapshot );
@@ -169,7 +170,12 @@ final class CompareProducts {
 			);
 		}
 
-		if ( ! $this->publication->unchanged( $dependencies ) ) {
+		$valid = $this->publication->unchanged( $dependencies );
+		if ( isset( $display, $viewer ) ) {
+			$valid = $valid && ProductCommerce::viewer() === $viewer
+				&& ( ! $display['priced'] || ProductCommerce::may_release_price( $viewer ) );
+		}
+		if ( ! $valid ) {
 			return array(
 				'products' => array(),
 				'rows'     => array(),

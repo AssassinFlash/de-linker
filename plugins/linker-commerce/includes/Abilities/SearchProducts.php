@@ -13,7 +13,6 @@ use Linker\Commerce\Abilities\Search\Candidate;
 use Linker\Commerce\Abilities\Search\Cards;
 use Linker\Commerce\Abilities\Search\Filters;
 use Linker\Commerce\Abilities\Search\Ranking;
-use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Products\SelectionFactSet;
@@ -318,7 +317,7 @@ final class SearchProducts {
 		$scope        = $ids;
 		$manifest     = $this->publication->manifest();
 		$ids          = $this->candidates( $scope, $manifest, $lang );
-		$account      = is_user_logged_in() ? get_current_user_id() : 0;
+		$account      = ProductCommerce::viewer();
 		$dependencies = $this->publication->dependencies( $ids, $manifest );
 		$selected     = null;
 		if ( isset( $input['product_id'] ) ) {
@@ -393,7 +392,7 @@ final class SearchProducts {
 			$priced = $priced || ! empty( $card['commerce']['price_visible'] );
 		}
 		if ( $priced ) {
-			$valid = $valid && get_current_user_id() === $account && ( new CommerceState() )->visitor_sees_prices();
+			$valid = $valid && ProductCommerce::may_release_price( $account );
 		}
 		return $valid ? $result : array(
 			'qualified'      => array(),
