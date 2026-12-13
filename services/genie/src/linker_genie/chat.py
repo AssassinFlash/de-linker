@@ -489,6 +489,22 @@ async def direct(
     yield ui.FinishStepChunk()
 
 
+def verify_price_frame(
+    callbacks: httpx.Client, token: str, claims: Capability, permission: Snapshot
+) -> None:
+    """Recheck the signed conversation owner and price approval before any amount leaves."""
+    if not claims.uid or not claims.sees_prices:
+        raise ValueError("price approval unavailable")
+    # WordPress checks the current user, the conversation and the live account
+    # against this same capability. Waiting for commit would be too late for SSE.
+    current = Snapshot.read(callback(callbacks, token, "context", {})["publication"])
+    if current.source_revision != permission.source_revision or (
+        permission.model_identity_revision
+        and permission.model_identity_revision != current.model_identity_revision
+    ):
+        raise ValueError("price evidence changed")
+
+
 @dataclass
 class Transcript:
     """The exact same IDs and projections are committed and streamed."""
@@ -892,6 +908,18 @@ async def chat(
                         if isinstance(ready, ui.TextDeltaChunk) and ready.delta.strip():
                             clock.mark("first_text")
                         if isinstance(ready, ui.ToolOutputAvailableChunk):
+                            if isinstance(ready.output, dict) and any(
+                                "price" in item or "price_line" in item
+                                for item in ready.output.get("items", [])
+                            ):
+                                with clock.phase("authorize"):
+                                    await asyncio.to_thread(
+                                        verify_price_frame,
+                                        callbacks,
+                                        token,
+                                        claims,
+                                        permission,
+                                    )
                             # DocumentsUI renders its summary even when there
                             # is no text-delta or file for an exact request.
                             if (

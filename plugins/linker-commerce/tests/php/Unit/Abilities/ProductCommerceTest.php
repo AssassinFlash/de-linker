@@ -25,6 +25,35 @@ use WP_Mock;
  */
 final class ProductCommerceTest extends TestCase {
 
+	/** A stock hook must not replace the pending account's price notice with another customer's price. */
+	public function test_stock_hooks_cannot_split_visibility_from_the_price_line(): void {
+		$access = 'pending';
+		WP_Mock::userFunction(
+			'get_user_meta',
+			array(
+				'return' => static function () use ( &$access ): string {
+					return $access;
+				},
+			)
+		);
+		$this->visitor( 'pending' );
+		$product = Mockery::mock( WC_Product::class );
+		$product->allows( 'get_id' )->andReturn( 4107 );
+		$product->allows( 'get_parent_id' )->andReturn( 0 );
+		$product->allows( 'get_price' )->with( 'edit' )->andReturn( '100.00' );
+		$product->allows( 'get_price_html' )->andReturn( '€100.00' );
+		$product->allows( 'is_in_stock' )->andReturnUsing(
+			static function () use ( &$access ): bool {
+				$access = 'approved';
+				return true;
+			}
+		);
+		$view = ProductCommerce::of( 4107, $product );
+		self::assertFalse( $view['price_visible'] );
+		self::assertStringNotContainsString( '100.00', $view['price_line'] ?? '' );
+		self::assertSame( 'pending', $view['price_reason'] ?? '' );
+	}
+
 	/**
 	 * Product 4107 (SAJ H2-10K-T3, live catalogue) with a stored price; the
 	 * price line is what WooCommerce prints for it on the product page.
