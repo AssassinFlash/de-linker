@@ -7,6 +7,7 @@ physical and source checks. Re-export their shared vocabulary here.
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -132,6 +133,13 @@ def external_axis_anchored(
     required: bool = False,
 ) -> bool:
     """Compare a projection with separately recorded canonical table evidence."""
+    if scope.get("basis") == "table_single_model":
+        projection = scope.get("single_model_projection")
+        if not isinstance(projection, dict):
+            return False
+        if not required and anchors is None:
+            return True
+        return _single_anchor(scope, projection, anchors)
     projection = scope.get("table_projection")
     if not isinstance(projection, dict):
         return False
@@ -159,6 +167,40 @@ def external_axis_anchored(
         )
         for cid in source_ids
     )
+
+
+def _single_anchor(
+    scope: Mapping[str, Any],
+    projection: Mapping[str, Any],
+    anchors: Mapping[str, Any] | None,
+) -> bool:
+    """Check the native owner and the original reading-order chain, independently of the projection."""
+    refs = scope.get("source_chunk_ids")
+    declaration = projection.get("declaration")
+    if (
+        not isinstance(anchors, Mapping)
+        or not isinstance(refs, list)
+        or not isinstance(declaration, dict)
+    ):
+        return False
+    fields = ("source_sha256", "source_page", "source_table", "source_cells_sha256")
+    for cid in refs:
+        anchor = anchors.get(cid) if isinstance(cid, str) else None
+        if not isinstance(anchor, dict) or any(
+            anchor.get(k) != projection.get(k) for k in fields
+        ):
+            continue
+        native, preceding = anchor.get("native_ids"), anchor.get("preceding")
+        if (
+            isinstance(native, list)
+            and native
+            and cid == native[0]
+            and all(isinstance(i, str) and i in refs for i in native)
+            and isinstance(preceding, list)
+            and declaration.get("chunk_id") in preceding
+        ):
+            return True
+    return False
 
 
 def _verified_table(
@@ -191,6 +233,9 @@ def _verified_table(
         or not scope["source_chunk_ids"]
         or not all(isinstance(cid, str) and cid for cid in scope["source_chunk_ids"])
     ):
+        return None
+    physical = re.match(r"docling:p([0-9]+):", value["source_table"])
+    if physical and physical[1] != str(value["source_page"]):
         return None
     if any(
         span["source_sha256"] != sha or span["page"] != value["source_page"]

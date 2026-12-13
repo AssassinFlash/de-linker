@@ -95,6 +95,19 @@ def external_axis_anchors(chunks: list[Chunk]) -> dict[str, dict[str, Any]]:
     from linker_genie.warranty_named import is_named_policy_overview
 
     by_id = {chunk.id: chunk for chunk in chunks}
+    positions = {chunk.id: i for i, chunk in enumerate(chunks)}
+    originals: dict[tuple[str, int, str], list[str]] = {}
+    for part in chunks:
+        if (
+            part.kind == "table"
+            and part.source_table
+            and native_chunk_id_matches(
+                part.doc_sha256, part.page, "table", part.text, part.id
+            )
+        ):
+            originals.setdefault(
+                (part.doc_sha256, part.page, part.source_table), []
+            ).append(part.id)
     anchors: dict[str, dict[str, Any]] = {}
     anchors.update(
         source_anchors((c.id, c.doc_sha256, c.page, c.kind, c.text) for c in chunks)
@@ -149,6 +162,22 @@ def external_axis_anchors(chunks: list[Chunk]) -> dict[str, dict[str, Any]]:
             if external
             else [],
         }
+        if not external and max(cell["col_end"] for cell in cells) == 2:
+            anchors[chunk.id]["native_ids"] = originals.get(
+                (chunk.doc_sha256, chunk.page, chunk.source_table), []
+            )
+            anchors[chunk.id]["preceding"] = [
+                cid
+                for cid in chunk.preceding_text
+                if (original := by_id.get(cid)) is not None
+                and original.kind == "text"
+                and original.doc_sha256 == chunk.doc_sha256
+                and 0 < original.page <= chunk.page
+                and positions[cid] < positions[chunk.id]
+                and native_chunk_id_matches(
+                    chunk.doc_sha256, original.page, "text", original.text, cid
+                )
+            ]
         if (
             chunk.page == 1
             and chunk.section == COMPATIBILITY_STATEMENT

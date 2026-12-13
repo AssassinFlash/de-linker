@@ -19,7 +19,6 @@ from linker_genie.table_cells import (
 )
 from linker_genie.table_spans import (
     TOKEN,
-    ExternalAxis,
     SourceCell,
     inside,
     nearest_column,
@@ -355,7 +354,6 @@ def aligned_column(
     value: SourceCell,
     column: int,
     offset: int,
-    external: ExternalAxis | None,
 ) -> bool:
     """Check the value against the same physical axis used to select this column."""
     box = value["bbox"]
@@ -368,7 +366,7 @@ def aligned_column(
     ):
         return False
     centre = (box[0] + box[2]) / 2
-    if external is not None and value["col_end"] - value["col_start"] > 1:
+    if value["col_end"] - value["col_start"] > 1:
         first = value["col_start"] - offset
         last = value["col_end"] - offset - 1
         if not 0 <= first < last < len(positions):

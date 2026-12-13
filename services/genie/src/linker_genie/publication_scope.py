@@ -377,7 +377,9 @@ def _authorize_core(
         ):
             return []
     if scope is not None and (
-        scope.get("basis") == "table_projection" or "table_projection" in scope
+        scope.get("basis") in ("table_projection", "table_single_model")
+        or "table_projection" in scope
+        or "single_model_projection" in scope
     ):
         if not external_axis_anchored(
             scope, external_axis_anchors, required=require_table_anchor

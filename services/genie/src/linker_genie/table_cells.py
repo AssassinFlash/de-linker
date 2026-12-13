@@ -388,13 +388,22 @@ def _sections(cells: Sequence[SourceCell]) -> list[tuple[int, str | None]]:
     ]
 
 
-def row_context(cells: Sequence[SourceCell], row: int) -> tuple[int, str] | None:
-    """A disputed heading interrupts the preceding section, even when unreadable."""
+def section_before(
+    cells: Sequence[SourceCell], row: int
+) -> tuple[int, str | None] | None:
+    """Distinguish the lack of a heading from a heading with conflicting text."""
     sections = cells.sections if isinstance(cells, CellGrid) else _sections(cells)
     for number, text in sections:
         if number < row:
-            return (number, text) if text is not None else None
+            return number, text
     return None
+
+
+def row_context(cells: Sequence[SourceCell], row: int) -> tuple[int, str] | None:
+    section = section_before(cells, row)
+    if section is None or section[1] is None:
+        return None
+    return section[0], section[1]
 
 
 def single_section(cells: Sequence[SourceCell], row: int) -> tuple[int, str] | None:

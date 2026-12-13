@@ -18,6 +18,7 @@ from linker_genie.table_cells import (
     cell_at,
     external_axis,
     row_context,
+    section_before,
     single_section,
     value_column_start,
 )
@@ -139,7 +140,7 @@ def _row_cells(
         return None
     if not aligned_property(cells, label, value):
         return None
-    if not aligned_column(axis, value, column, offset, external):
+    if not aligned_column(axis, value, column, offset):
         return None
     return label["text"], value["text"]
 
@@ -153,8 +154,11 @@ def row_footnotes(
     label, value = cell_at(cells, row, 0), cell_at(cells, row, column + offset - 1)
     if label is None or value is None:
         return None
-    context = row_context(cells, row)
+    context = section_before(cells, row)
     section = context[1] if context else ""
+    if section is None:
+        # Competing headings may have different models or note requirements.
+        return None
     # These source sections spell out their STS requirement inline. It is
     # rendered with the row; the asterisk does not refer to a separate note.
     if section in {

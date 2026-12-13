@@ -133,6 +133,64 @@ def independent_projection(scope: Mapping[str, Any], sha: str, page: int) -> boo
     )
 
 
+def _single_sources(
+    scope: Mapping[str, Any],
+    sha: str,
+    page: int,
+    answer: str,
+    originals: Mapping[str, tuple[str, int, str, str, int]],
+    filtered: Mapping[str, str],
+) -> bool:
+    """Compare the derived answer with its original declaration and qualified native rows."""
+    value = scope.get("single_model_projection")
+    refs = scope.get("source_chunk_ids")
+    if not isinstance(value, dict) or not isinstance(refs, list):
+        return False
+    declaration = value.get("declaration")
+    if (
+        not isinstance(declaration, dict)
+        or value.get("source_page") != page
+        or value.get("source_sha256") != sha
+        or not all(isinstance(i, str) for i in refs)
+    ):
+        return False
+    cid = declaration.get("chunk_id")
+    if not isinstance(cid, str) or cid not in refs or cid not in originals:
+        return False
+    source, number, kind, body, position = originals[cid]
+    if (
+        (source, number, kind, body)
+        != (sha, declaration.get("page"), "text", declaration.get("text"))
+        or number > page
+        or not native_chunk_id_matches(sha, number, kind, body, cid)
+    ):
+        return False
+    parts = []
+    for key in refs:
+        if key not in originals:
+            return False
+        source, number, kind, body, at = originals[key]
+        if kind != "table":
+            continue
+        if (
+            source != sha
+            or number != page
+            or at <= position
+            or not native_chunk_id_matches(sha, page, kind, body, key)
+        ):
+            return False
+        parts.append(key)
+    if not parts:
+        return False
+    # Explicitly reviewed exceptions have a pinned cell digest and set of rows.
+    # In all other tables the same note/continuation rules as native passages apply.
+    if independent_projection(scope, sha, page):
+        return True
+    kept = {line for key in parts for line in filtered.get(key, "").splitlines()}
+    rows = answer.splitlines()[1:]
+    return bool(rows) and all(line in kept for line in rows)
+
+
 def unqualified_table_columns(
     chunks: Sequence[tuple[str, int, str, str, str]],
     scopes: Mapping[str, Mapping[str, Any]],
@@ -146,6 +204,7 @@ def unqualified_table_columns(
     """
     records: dict[str, tuple[str, int, str, int]] = {}
     result: dict[str, str] = {}
+    single: dict[str, tuple[str, int, str]] = {}
     notes_by_sha: dict[str, set[str]] = {}
     for position, (sha, page, kind, cid, text) in enumerate(chunks):
         if kind == "text" and "*" in text:
@@ -156,11 +215,11 @@ def unqualified_table_columns(
         if kind != "table":
             continue
         scope = scopes.get(cid, {})
-        if (
-            scope.get("basis") == "table_projection"
-            or "table_projection" in scope
-            or independent_projection(scope, sha, page)
-        ):
+        if scope.get("basis") == "table_single_model":
+            # A generated projection ID is deliberately different from a native ID.
+            single[cid] = sha, page, text
+            continue
+        if scope.get("basis") == "table_projection" or "table_projection" in scope:
             continue
         if not native_chunk_id_matches(sha, page, kind, text, cid):
             # Keep the fragment's original position as an unknown barrier.
@@ -276,4 +335,18 @@ def unqualified_table_columns(
                 for cid, lines in text_by_id.items()
             }
         )
+    if single:
+        required: set[str] = set()
+        for cid in single:
+            refs = scopes[cid].get("source_chunk_ids")
+            if isinstance(refs, list):
+                required.update(ref for ref in refs if isinstance(ref, str))
+        originals = {
+            cid: (sha, page, kind, text, i)
+            for i, (sha, page, kind, cid, text) in enumerate(chunks)
+            if cid in required
+        }
+        for cid, (sha, page, text) in single.items():
+            if not _single_sources(scopes[cid], sha, page, text, originals, result):
+                result[cid] = ""
     return result
