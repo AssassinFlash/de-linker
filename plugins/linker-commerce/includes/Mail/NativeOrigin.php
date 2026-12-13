@@ -7,7 +7,10 @@
 declare(strict_types=1);
 namespace Linker\Commerce\Mail;
 
-/** Public headers/category/priority and a changed queued JSON cannot forge this witness. */
+/**
+ * Compatibility entry point for existing landing and registration producers.
+ * Message owns the signature input and checks it whenever a job is loaded.
+ */
 final class NativeOrigin {
 
 	/**

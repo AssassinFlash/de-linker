@@ -405,8 +405,37 @@ final class Outbox {
 		}
 
 		if ( $sent ) {
-			if ( ! \Linker\Commerce\Inquiry\Assessment\DeliveryRecord::delivered( $message, $job_id, $this->transport_message_id ) ) {
-				// The transport succeeded. Keep its open attempt to prevent another send.
+			try {
+				$recorded = \Linker\Commerce\Inquiry\Assessment\DeliveryRecord::delivered( $message, $job_id, $this->transport_message_id );
+			} catch ( \Throwable $error ) {
+				// A thrown write has the same recovery boundary as a failed readback.
+				$recorded = false;
+			}
+			if ( ! $recorded && $job_id > 0 ) {
+				try {
+					NativeAttempt::unconfirmed_receipt( $job_id, $attempt_token );
+				} catch ( \Throwable $error ) {
+					// A second storage failure leaves the original open token in place.
+					wc_get_logger()->error(
+						'Delivery receipt state unavailable. Inspect the original attempt.',
+						array(
+							'source' => self::LOG_SOURCE,
+							'job_id' => $job_id,
+						)
+					);
+				}
+			}
+			// The one record of a delivery that every PHP the site runs on
+			// writes. The host's mail.log is written by the web PHP alone: the
+			// cron runner (`wp cron event run --due-now`, docs/specs/17-cutover.md)
+			// runs the CLI PHP, whose mail.log is unset (read on the host
+			// 2026-10-17), so the digest, the health alert and every retry left
+			// no trace there.
+			wc_get_logger()->info(
+				sprintf( 'Email "%s" sent to %s%s.', $message->subject, implode( ', ', $delivery->to ), self::blind_copies( $delivery->headers ) ),
+				array( 'source' => self::LOG_SOURCE )
+			);
+			if ( ! $recorded ) {
 				CapacityHealth::failed();
 				wc_get_logger()->error(
 					'Mail transport succeeded but its delivery record is unconfirmed.',
@@ -428,16 +457,6 @@ final class Outbox {
 				 */
 				do_action( 'linker_commerce_internal_inquiry_mail_delivered', (int) ( $message->origin['record'] ?? 0 ), $this->test_mode->enabled() );
 			}
-			// The one record of a delivery that every PHP the site runs on
-			// writes. The host's mail.log is written by the web PHP alone: the
-			// cron runner (`wp cron event run --due-now`, docs/specs/17-cutover.md)
-			// runs the CLI PHP, whose mail.log is unset (read on the host
-			// 2026-10-17), so the digest, the health alert and every retry left
-			// no trace there.
-			wc_get_logger()->info(
-				sprintf( 'Email "%s" sent to %s%s.', $message->subject, implode( ', ', $delivery->to ), self::blind_copies( $delivery->headers ) ),
-				array( 'source' => self::LOG_SOURCE )
-			);
 			return true;
 		}
 

@@ -11,7 +11,7 @@ use Linker\Commerce\Inquiry\Assessment\Lock;
 
 /** No transport, message creation, authorization or quota reservation occurs here. */
 final class PreTransportRecovery {
-	public const META = '_linker_mail_pre_transport_recovery';
+	public const META = StoredJob::RECOVERY_META;
 
 	/**
 	 * Use the same native queue as the original Outbox.

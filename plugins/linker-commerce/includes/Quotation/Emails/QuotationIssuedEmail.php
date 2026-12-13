@@ -16,7 +16,6 @@ use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Inquiry\Assessment\ReviewState;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\CustomerOrderEmail;
-use Linker\Commerce\Mail\DeliverySchedule;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Prepared;
 use Linker\Commerce\Quotation\Document;
@@ -90,14 +89,13 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 	 */
 	public function trigger( $order_id, $order = false ): void {
 		unset( $order ); // A callback's object may predate another accepted handoff.
-		$job   = 0;
 		$fence = $this->native ? \Linker\Commerce\Mail\ConnectionFence::enter() : null;
 		try {
 			Lock::run(
 				'release-' . (int) $order_id,
-				function () use ( $order_id, &$job ): void {
+				function () use ( $order_id ): void {
 					( $this->write )(
-						function () use ( $order_id, &$job ): void {
+						function () use ( $order_id ): void {
 							$order = ( $this->read )( (int) $order_id );
 							if ( ! $order instanceof WC_Order ) {
 								return;
@@ -125,7 +123,8 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 								$order->save_meta_data();
 								return;
 							}
-							$job = ( new JobStore() )->create(
+							// JobStore persists the scheduled action with the job and its source.
+							( new JobStore() )->create(
 								$message,
 								0,
 								function ( int $id ) use ( $order, $number ): void {
@@ -153,15 +152,6 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 			);
 		} finally {
 			$fence?->close();
-		}
-		if ( $job > 0 ) {
-			$deliver = static function () use ( $job ): void {
-				/** This action is documented in Mail\Module::register(). */
-				do_action( DeliverySchedule::HOOK, $job ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound, WooCommerce.Commenting.CommentHooks.MissingHookComment -- Existing same-job consumer, outside the source lock and only after committed ownership.
-			};
-			if ( ! \Linker\Commerce\Mail\NativeTransaction::after_commit( $deliver ) && ! \Linker\Commerce\Mail\ConnectionFence::transaction_active() ) {
-				$deliver();
-			}
 		}
 	}
 

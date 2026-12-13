@@ -10,6 +10,7 @@ namespace Linker\Commerce\Tests\Integration;
 
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
+use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\Throttle;
 use Linker\Commerce\Protection\IntakeStore;
 use Linker\Commerce\Registration\VatNotice;
@@ -79,11 +80,14 @@ final class VatNotificationCapacityTest extends IntegrationTestCase {
 		);
 		self::assertSame( VatProfile::VALID, ( new VatProfile( new ViesClient() ) )->update( $id, 'DE123456789', true ) );
 		$this->free_ordinary( $blocked );
+		$attempts = did_action( Outbox::HOOK );
 		VatNotice::recover();
+		self::assertSame( $attempts, did_action( Outbox::HOOK ), 'Recovery admits work without waiting on SMTP.' );
 		wp_cache_delete( $id, 'user_meta' );
 		$accepted = get_user_meta( $id, VatNotice::SOURCE, true );
 		self::assertNotSame( $source['version'], $accepted['version'], 'Native email change binds a new latest version without VIES.' );
 		self::assertGreaterThan( $before, $accepted['job'] );
+		self::assertNotFalse( as_has_scheduled_action( Outbox::HOOK, array( $accepted['job'] ), Outbox::GROUP ) );
 		self::assertSame( 'no', get_user_meta( $id, VatNotice::PENDING, true ) );
 		$job = ( new JobStore() )->load( $accepted['job'] );
 		self::assertNotNull( $job );

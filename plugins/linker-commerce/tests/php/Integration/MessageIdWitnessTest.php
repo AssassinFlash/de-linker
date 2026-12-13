@@ -19,6 +19,7 @@ use Linker\Commerce\Inquiry\Sender;
 use Linker\Commerce\Mail\InternalSmtp;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
+use Linker\Commerce\Mail\NativeAttempt;
 use Linker\Commerce\Mail\OptionBudgetLedger;
 use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\TestMode;
@@ -157,6 +158,7 @@ final class MessageIdWitnessTest extends IntegrationTestCase {
 		delete_option( OptionBudgetLedger::OPTION );
 
 		$option  = AuthorizationStore::PREFIX . $order->get_id();
+		$logs    = $this->capture_logs();
 		$blocked = false;
 		$drop    = static function ( string $sql ) use ( $option, &$blocked ): string {
 			if ( str_starts_with( $sql, 'UPDATE ' ) && str_contains( $sql, $option ) && str_contains( $sql, 'delivered_at' ) ) {
@@ -175,12 +177,54 @@ final class MessageIdWitnessTest extends IntegrationTestCase {
 		$order->read_meta_data( true );
 		$this->assertNotSame( 'complete', $order->get_meta( Queue::PENDING ) );
 		$this->assertArrayNotHasKey( 'delivered_at', $this->job_state( $order->get_id(), 'team' ) );
-		$this->assertTrue( \Linker\Commerce\Mail\NativeAttempt::unresolved( $team ) );
+		$this->assertTrue( NativeAttempt::unresolved( $team ) );
+		$this->assertFalse( NativeAttempt::expired( $team, time() + NativeAttempt::TIMEOUT + 60 ), 'A known send cannot turn into an orphan.' );
+		$attempt = get_post_meta( $team, NativeAttempt::META, true );
+		$this->assertIsArray( $attempt );
+		$attempt['at'] -= NativeAttempt::TIMEOUT + 60;
+		update_post_meta( $team, NativeAttempt::META, $attempt );
+		( new \Linker\Commerce\Mail\PreTransportRecovery( new JobStore() ) )->recover();
+		$this->assertTrue( NativeAttempt::unresolved( $team ) );
+		$this->assertSame( 'private', get_post_status( $team ) );
 		/** This action is documented in Mail\Module::register(). */
 		do_action( Outbox::HOOK, $team ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Re-enter the registered retry.
 		$lines = file( $directory . '/smtp.jsonl', FILE_IGNORE_NEW_LINES );
 		$this->assertIsArray( $lines );
 		$this->assertCount( 1, $lines );
+		$sent = array_filter( $logs->getArrayCopy(), static fn ( string $log ): bool => str_contains( $log, ' sent to ' ) );
+		$this->assertCount( 1, $sent, 'The physical send remains visible even if the receipt write failed.' );
+	}
+
+	/**
+	 * An expired worker cannot lose the only proof of attempted delivery if storage refuses closure.
+	 */
+	public function test_failed_terminal_write_keeps_the_original_attempt(): void {
+		$order  = $this->inquiry();
+		$state  = $this->authorization->process( $order );
+		$job    = (int) $state['jobs']['team']['id'];
+		$store  = new JobStore();
+		$stored = $store->load( $job );
+		$this->assertNotNull( $stored );
+		$this->assertNotSame( '', NativeAttempt::begin( $job, $stored['message'] ) );
+		$attempt = get_post_meta( $job, NativeAttempt::META, true );
+		$this->assertIsArray( $attempt );
+		$attempt['at'] -= NativeAttempt::TIMEOUT + 60;
+		update_post_meta( $job, NativeAttempt::META, $attempt );
+		$this->assertTrue( NativeAttempt::expired( $job ) );
+		$refuse = static fn ( bool $rejected, array $post ): bool => (int) ( $post['ID'] ?? 0 ) === $job || $rejected;
+		add_filter( 'wp_insert_post_empty_content', $refuse, 10, 2 );
+		try {
+			$store->fail( $job, 1, 'Unconfirmed.' );
+		} finally {
+			remove_filter( 'wp_insert_post_empty_content', $refuse );
+		}
+		clean_post_cache( $job );
+		$this->assertSame( 'private', get_post_status( $job ) );
+		$this->assertSame( $attempt, get_post_meta( $job, NativeAttempt::META, true ) );
+		$this->assertSame( '', NativeAttempt::begin( $job, $stored['message'] ) );
+		$store->fail( $job, 1, 'Unconfirmed.' );
+		$this->assertSame( JobStore::FAILED_STATUS, get_post_status( $job ) );
+		$this->assertFalse( NativeAttempt::unresolved( $job ) );
 	}
 
 	/**
@@ -444,15 +488,20 @@ final class MessageIdWitnessTest extends IntegrationTestCase {
 	 * @return \ArrayObject<int,string>
 	 */
 	private function capture_logs(): \ArrayObject {
-		$logs   = new \ArrayObject();
-		$filter = static function ( $message, $level, $context ) use ( $logs ) {
+		$logs = new \ArrayObject();
+		// WC_Logger applies the same filter once per installed log handler.
+		$first  = null;
+		$filter = static function ( $message, $level, $context, $handler ) use ( $logs, &$first ) {
 			unset( $level );
 			if ( is_array( $context ) && Outbox::LOG_SOURCE === ( $context['source'] ?? '' ) ) {
-				$logs->append( (string) $message );
+				$first ??= $handler;
+				if ( $first === $handler ) {
+					$logs->append( (string) $message );
+				}
 			}
 			return $message;
 		};
-		add_filter( 'woocommerce_logger_log_message', $filter, 10, 3 );
+		add_filter( 'woocommerce_logger_log_message', $filter, 10, 4 );
 		$this->later(
 			static function () use ( $filter ): void {
 				remove_filter( 'woocommerce_logger_log_message', $filter, 10 );

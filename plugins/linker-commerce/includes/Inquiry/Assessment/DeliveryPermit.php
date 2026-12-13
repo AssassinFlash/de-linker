@@ -44,7 +44,7 @@ final class DeliveryPermit {
 			return ConversationAuthorization::allows( $message, $job );
 		}
 		if ( 'transaction' === ( $origin['kind'] ?? '' ) || 'security' === ( $origin['kind'] ?? '' ) ) {
-			return \Linker\Commerce\Mail\NativeOrigin::valid( $message );
+			return $message->has_native_seal();
 		}
 		if ( 'inquiry' !== ( $origin['kind'] ?? '' ) || $job < 1 ) {
 			return false;

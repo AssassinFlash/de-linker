@@ -19,6 +19,7 @@ final class StoredJob {
 	public const ERROR_META    = '_linker_mail_error';
 	public const FAILED_STATUS = 'draft';
 	public const PRIORITY_META = '_linker_mail_critical_release';
+	public const RECOVERY_META = '_linker_mail_pre_transport_recovery';
 
 	/**
 	 * A stored message and its attempts so far.

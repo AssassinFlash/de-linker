@@ -90,7 +90,7 @@ final class JobStore {
 	 */
 	public function erase_message( int $id ): void {
 		delete_post_meta( $id, self::MESSAGE_META );
-		foreach ( array( NativeAttempt::META, PreTransportRecovery::META ) as $meta ) {
+		foreach ( array( NativeAttempt::META, StoredJob::RECOVERY_META ) as $meta ) {
 			delete_post_meta( $id, $meta );
 			wp_cache_delete( $id, 'post_meta' );
 			if ( metadata_exists( 'post', $id, $meta ) ) {

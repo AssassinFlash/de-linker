@@ -15,7 +15,6 @@ use Linker\Commerce\Mail\ConnectionFence;
 use Linker\Commerce\Mail\CapacityHealth;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
-use Linker\Commerce\Mail\DeliverySchedule;
 
 /** The immutable source witness and the handoff to the outgoing job. */
 class VatDelivery {
@@ -30,12 +29,11 @@ class VatDelivery {
 	 * @phpstan-param callable(array<string,mixed>):?Message $capture
 	 */
 	public function deliver( int $id, callable $capture ): void {
-		$job   = 0;
 		$fence = ConnectionFence::enter();
 		try {
 			Lock::run(
 				'vat-source-' . $id,
-				static function () use ( $id, $capture, &$job ): void {
+				static function () use ( $id, $capture ): void {
 					clean_user_cache( $id );
 					wp_cache_delete( $id, 'user_meta' );
 					$record = self::meta( $id, self::SOURCE, true );
@@ -80,6 +78,7 @@ class VatDelivery {
 						// Explicit native disabled/no-recipient policy, not accepted mail.
 						return;
 					}
+					// JobStore persists the scheduled action with the job and its source.
 					$job = ( new JobStore() )->create(
 						$message,
 						0,
@@ -104,10 +103,6 @@ class VatDelivery {
 			);
 		} finally {
 			$fence->close();
-		}
-		if ( $job > 0 ) {
-			/** This action is documented in Mail\Module::register(). */
-			do_action( DeliverySchedule::HOOK, $job ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Existing original-job consumer, outside user/site locks.
 		}
 	}
 

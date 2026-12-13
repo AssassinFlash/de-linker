@@ -84,8 +84,15 @@ final class NativeJobCapacity implements JobCapacity {
 	 * @param int $id Original job.
 	 */
 	public function failed( int $id ): void {
+		// A rejected or intercepted post update can leave the job runnable.
+		// Never release its attempt token before the terminal status is durable.
+		clean_post_cache( $id );
+		if ( StoredJob::FAILED_STATUS !== get_post_status( $id ) ) {
+			CapacityHealth::failed();
+			return;
+		}
 		delete_post_meta( $id, NativeAttempt::META );
-		delete_post_meta( $id, PreTransportRecovery::META );
+		delete_post_meta( $id, StoredJob::RECOVERY_META );
 		clean_post_cache( $id );
 		as_unschedule_all_actions( DeliverySchedule::HOOK, array( $id ), DeliverySchedule::GROUP );
 	}

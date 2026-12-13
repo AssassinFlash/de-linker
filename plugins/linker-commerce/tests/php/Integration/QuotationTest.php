@@ -161,23 +161,20 @@ final class QuotationTest extends IntegrationTestCase {
 	 * @param bool $reassign Whether staff change ownership or restrict the owner.
 	 */
 	public function test_delayed_quotation_checks_current_recipient( bool $reassign ): void {
-		$owner = $this->customer();
-		$other = $this->customer();
-		$order = $this->send_inquiry( $owner, array( array( $this->product( '1200' ), 1 ) ) );
-		$hook  = $GLOBALS['wp_filter'][ Outbox::HOOK ];
-		unset( $GLOBALS['wp_filter'][ Outbox::HOOK ] );
-		try {
-			$number = $this->issuer()->issue( $order );
-		} finally {
-			$GLOBALS['wp_filter'][ Outbox::HOOK ] = $hook;
-		}
+		$owner    = $this->customer();
+		$other    = $this->customer();
+		$order    = $this->send_inquiry( $owner, array( array( $this->product( '1200' ), 1 ) ) );
+		$attempts = did_action( Outbox::HOOK );
+		$number   = $this->issuer()->issue( $order );
+		self::assertSame( $attempts, did_action( Outbox::HOOK ), 'Issuing a quotation must never wait on transport.' );
 		$order = wc_get_order( $order->get_id() );
 		self::assertInstanceOf( WC_Order::class, $order );
 		$file = (string) $order->get_meta( Issuer::FILE_META );
 		$this->later( static fn () => ( new PrivateFiles( Issuer::DIRECTORY ) )->delete( $file ) );
 		$store = new JobStore();
 		$id    = (int) $order->get_meta( QuotationIssuedEmail::JOB );
-		$job   = $store->load( $id );
+		self::assertNotFalse( as_has_scheduled_action( Outbox::HOOK, array( $id ), Outbox::GROUP ) );
+		$job = $store->load( $id );
 		self::assertNotNull( $job );
 		self::assertSame( $number, $job['message']->origin['number'] );
 		self::assertTrue( Notice::deliverable( $job['message'], $id ) );

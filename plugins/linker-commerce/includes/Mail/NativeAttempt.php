@@ -49,15 +49,36 @@ final class NativeAttempt {
 	 * @param string $token Exact server-owned attempt.
 	 */
 	public static function resolved( int $job, string $token ): void {
+		self::finish( $job, $token, 'ready' );
+	}
+
+	/**
+	 * Keep a known successful transport closed to retries while staff reconcile its receipt.
+	 *
+	 * @param int    $job Original job.
+	 * @param string $token Attempt that actually delivered.
+	 */
+	public static function unconfirmed_receipt( int $job, string $token ): void {
+		self::finish( $job, $token, 'sent' );
+	}
+
+	/**
+	 * Bind each outcome to the one invocation that claimed the transport.
+	 *
+	 * @param int            $job Original job.
+	 * @param string         $token Attempt identity.
+	 * @param 'ready'|'sent' $outcome Whether the same message can run again.
+	 */
+	private static function finish( int $job, string $token, string $outcome ): void {
 		NativeTransaction::run(
-			static function () use ( $job, $token ): void {
+			static function () use ( $job, $token, $outcome ): void {
 				self::lock( $job );
 				wp_cache_delete( $job, 'post_meta' );
 				$state = get_post_meta( $job, self::META, true );
 				if ( ! self::valid( $state ) || $state['token'] !== $token || 'open' !== $state['state'] ) {
 					throw new \RuntimeException( 'mail_attempt_resolution_unconfirmed' );
 				}
-				$state['state'] = 'ready';
+				$state['state'] = $outcome;
 				self::save( $job, $state );
 			}
 		);
@@ -100,7 +121,7 @@ final class NativeAttempt {
 	 * Validate the entire constant-size native witness, never arbitrary post data.
 	 *
 	 * @param mixed $state Raw native metadata.
-	 * @phpstan-assert-if-true array{token:string,message:string,state:'open'|'ready',at?:int} $state
+	 * @phpstan-assert-if-true array{token:string,message:string,state:'open'|'ready'|'sent',at?:int} $state
 	 */
 	private static function valid( mixed $state ): bool {
 		if ( ! is_array( $state ) ) {
@@ -108,7 +129,7 @@ final class NativeAttempt {
 		}
 		$keys  = array_keys( $state );
 		$timed = array( 'token', 'message', 'state', 'at' ) === $keys && is_int( $state['at'] ) && $state['at'] > 0;
-		return ( array( 'token', 'message', 'state' ) === $keys || $timed ) && is_string( $state['token'] ) && wp_is_uuid( $state['token'], 4 ) && is_string( $state['message'] ) && 1 === preg_match( '/^[0-9a-f]{64}$/', $state['message'] ) && in_array( $state['state'], array( 'open', 'ready' ), true );
+		return ( array( 'token', 'message', 'state' ) === $keys || $timed ) && is_string( $state['token'] ) && wp_is_uuid( $state['token'], 4 ) && is_string( $state['message'] ) && 1 === preg_match( '/^[0-9a-f]{64}$/', $state['message'] ) && in_array( $state['state'], array( 'open', 'ready', 'sent' ), true );
 	}
 
 	/**
