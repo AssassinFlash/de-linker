@@ -27,7 +27,6 @@ class ProbeRead(BaseModel):
     post_id: int | None = None
 
 
-@app.post("/__page_cache_test/read")
 def read_for_test(body: ProbeRead) -> dict[str, Any]:
     """The next read-page, through the process that received the invalidation."""
     return page_reader().read(
@@ -49,6 +48,8 @@ class ProbeServer(uvicorn.Server):
 
 
 def main() -> None:
+    # Importing the readiness checks must not add a route to the service.
+    app.add_api_route("/__page_cache_test/read", read_for_test, methods=["POST"])
     config = uvicorn.Config(app, log_level="warning", lifespan="on")
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
