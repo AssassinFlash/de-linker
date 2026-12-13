@@ -244,4 +244,10 @@ final class WindPressPageStylesTest extends TestCase {
 		self::assertMatchesRegularExpression( '/\.reader-head\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/', $css );
 		self::assertMatchesRegularExpression( '/\.tv-blog-single-hero-title\s*\{[^}]*overflow-wrap:\s*anywhere/', $css );
 	}
+
+	/** Editorial tables may carry their own minimum width in the article HTML. */
+	public function test_fixed_width_tables_scroll_inside_their_wrapper(): void {
+		$css = (string) file_get_contents( dirname( __DIR__, 4 ) . '/content/windpress/blog.css' );
+		self::assertStringContainsString( 'div:has(> table[style*="min-width"]) { max-width: 100%; overflow-x: auto; }', $css );
+	}
 }

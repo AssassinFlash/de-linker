@@ -58,6 +58,7 @@
 #tv-blog-single-v1 .tv-blog-single-content li:not(:where(.lk-blog-equipment *, .lk-guide-mesh *)) { margin-bottom: var(--proto-space-2); }
 #tv-blog-single-v1 .tv-blog-single-content a:not(:where(.lk-blog-equipment *, .lk-guide-mesh *)) { text-decoration: underline; text-underline-offset: .2em; }
 #tv-blog-single-v1 .tv-blog-single-content img:not(:where(.lk-blog-equipment *, .lk-guide-mesh *)) { display: block; max-width: 100%; height: auto; border-radius: var(--proto-radius-lg); }
+#tv-blog-single-v1 .tv-blog-single-content div:has(> table[style*="min-width"]) { max-width: 100%; overflow-x: auto; }
 #tv-blog-single-v1 .tv-blog-single-content table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .875rem; line-height: 1.6; }
 #tv-blog-single-v1 .tv-blog-single-content :is(th,td) { padding: var(--proto-space-3); border: 1px solid var(--proto-neutral-200); text-align: left; }
 #tv-blog-single-v1 .tv-blog-single-content blockquote { padding-left: var(--proto-space-5); border-left: 3px solid var(--proto-teal-600); color: var(--proto-ink-muted-deep); }
