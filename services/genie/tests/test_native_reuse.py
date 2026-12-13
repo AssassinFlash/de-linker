@@ -459,3 +459,69 @@ def test_automatic_inventory_reuses_only_unchanged_originals(
         assert not native_reuse.reviewed_originals(raw, tmp_path, [other])
     (raw / "chunks.jsonl").write_text("{}")
     assert not native_reuse.reviewed_originals(raw, tmp_path, [doc])
+
+
+def test_reparsed_report_requires_its_own_reviewed_parser_revision(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path, loaded, remote, _ = archived(tmp_path, monkeypatch)
+    status = next(tmp_path.glob("*/status.json"))
+    original = json.loads(status.read_bytes())
+    [(report, updated)] = native_reuse.REPARSED_BY_SHA.items()
+    assert report == "000592098663cf71f5ea583073e3b41696bb0b19670336d9cd208d5a52d0740c"
+    assert updated == "8efc88e5a51a98cfeccd93e0295eec08b2e4733d8a07c456594bb7c3fac93dda"
+    status.write_text(json.dumps({**original, "parser_revision": updated}))
+    # Other PDFs must still carry their historical stamp, even if this version
+    # is the parser installed on the publishing Mac.
+    with pytest.raises(RuntimeError, match="parser identity"):
+        native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+    monkeypatch.setattr(native_reuse, "REPARSED_BY_SHA", {original["sha256"]: updated})
+    native = native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+    assert len(native.chunked.chunks) == 1
+    for change in (
+        {"parser_revision": native_reuse.PARSER_REVISION},
+        {"parser_revision": "unknown"},
+        {"status": "failed"},
+        {"pages": 32},
+        {"errors": ["incomplete"]},
+    ):
+        status.write_text(
+            json.dumps({**original, "parser_revision": updated, **change})
+        )
+        with pytest.raises(RuntimeError, match="parser identity"):
+            native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+
+
+def test_reuse_rejects_changes_to_native_axis_evidence_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path, loaded, remote, _ = archived(tmp_path, monkeypatch)
+    chunks = path.parent / "corpus/chunks.jsonl"
+    row = json.loads(chunks.read_bytes())
+    row["source_cells"] = [{"external_axis": {"source_ids": ["unreviewed"]}}]
+    chunks.write_text(json.dumps(row) + "\n")
+    with pytest.raises(RuntimeError, match="reviewed bytes"):
+        native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+
+
+def test_reuse_checks_each_source_count_even_when_the_total_matches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path, loaded, remote, _ = archived(tmp_path, monkeypatch)
+    root = path.parent
+    chunks = root / "corpus/chunks.jsonl"
+    row = json.loads(chunks.read_bytes())
+    row["doc_sha256"] = "f" * 64
+    chunks.write_text(json.dumps(row) + "\n")
+    monkeypatch.setattr(
+        native_reuse,
+        "CORPUS_SEAL",
+        native_reuse.digest(
+            {
+                name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+                for name in native_reuse.CORPUS_FILES
+            }
+        ),
+    )
+    with pytest.raises(RuntimeError, match="source coverage"):
+        native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)

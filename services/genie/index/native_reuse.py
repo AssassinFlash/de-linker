@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import tomllib
+from collections import Counter
 from collections.abc import Sequence
 from contextlib import closing
 from dataclasses import dataclass
@@ -27,8 +28,14 @@ from linker_genie.retrieval import DocumentIndex
 # parser dependency graph is unchanged by the chat and embedding SDK upgrades.
 PARSER_REVISION = "99b81739eed21fa97f07db3a760f05ae07ef9db06ec4795dafddfc68a085b476"
 PARSER_PROFILE = "608b245488f6a4a98ffede0c0f4a088a1a020710e78322e0b088ba8306b37897"
-# Recompiled from the same originals, with reviewed projections at activation 147.
-CORPUS_SEAL = "7ec8a4680335994fc36068bfbae48cf31b2c71b64832b1843d988b74107f5b1c"
+# Activation 149 removed one product association. Only its 32-page report
+# was re-parsed. Pin that PDF to the actual new revision and the other 178
+# to the earlier one, even when a different converter is installed locally.
+REPARSED_BY_SHA = {
+    "000592098663cf71f5ea583073e3b41696bb0b19670336d9cd208d5a52d0740c": "8efc88e5a51a98cfeccd93e0295eec08b2e4733d8a07c456594bb7c3fac93dda",
+}
+# Reviewed all 18,501 originals (including physical anchors) and 4,871 projections.
+CORPUS_SEAL = "cfda4d0b3dfd1657cb372fb37ce5a0d2fc0071a2e601b2172680b71d5274642f"
 PARSER_FILES = (
     "index/parse.py",
     "index/extract.py",
@@ -291,10 +298,12 @@ def read_native(
             doc.status != "indexed"
             or stamp is None
             or stamp.status != "success"
+            or stamp.errors != []
             or stamp.sha256 != doc.sha256
+            or type(stamp.pages) is not int
             or stamp.pages != doc.pages
             or stamp.docling != meta.parser
-            or stamp.parser_revision != PARSER_REVISION
+            or stamp.parser_revision != REPARSED_BY_SHA.get(doc.sha256, PARSER_REVISION)
             or sha256_of(pdf_dir / f"{doc.sha256}.pdf") != doc.sha256
         ):
             raise RuntimeError("original PDF or parser identity mismatch")
@@ -324,6 +333,15 @@ def read_native(
         vectors[chunk.id] = (_text_hash(chunk), vec)
     if len(vectors) != manifest["chunks"]:
         raise RuntimeError("original corpus size mismatch")
+    per_document = Counter(chunk.doc_sha256 for chunk in source)
+    if len(coverage) != len(docs) or any(
+        row.sha256 != doc.sha256
+        or row.pages != doc.pages
+        or row.status != doc.status
+        or row.chunks != per_document[doc.sha256]
+        for doc, row in zip(docs, coverage, strict=True)
+    ):
+        raise RuntimeError("native source coverage mismatch")
     return NativeCorpus(
         manifest["source"],
         old.source_revision,
