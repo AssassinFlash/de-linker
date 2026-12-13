@@ -19,7 +19,7 @@ final class PublicationData {
 	/**
 	 * Fresh Woo authority reader.
 	 *
-	 * @var callable():array<string,mixed>
+	 * @var (callable():array<string,mixed>)|null
 	 */
 	private $read;
 
@@ -43,17 +43,18 @@ final class PublicationData {
 	 * @param callable():array<string,mixed>|null $read Current authority reader, injected by fixtures.
 	 */
 	public function __construct( ?callable $read = null ) {
-		$this->read = $read ?? array( Publication::class, 'catalog' );
+		$this->read = $read;
 	}
 
 	/**
 	 * Read the current source.
 	 *
+	 * @param int|null $product_id Optional single-model search without partners.
 	 * @return array<string,mixed>
 	 */
-	public function manifest(): array {
+	public function manifest( ?int $product_id = null ): array {
 		$this->pair_manifest = null;
-		return ( $this->read )();
+		return null === $this->read ? Publication::catalog( $product_id ) : ( $this->read )();
 	}
 
 	/**
@@ -154,9 +155,10 @@ final class PublicationData {
 	 * Revalidate before releasing any current result.
 	 *
 	 * @param array<string,mixed> $dependencies Original complete dependencies.
+	 * @param int|null            $product_id Optional exact-product scope of the original read.
 	 */
-	public function unchanged( array $dependencies ): bool {
-		return true === Publication::validate_manifest( $dependencies, $this->manifest() )['valid'];
+	public function unchanged( array $dependencies, ?int $product_id = null ): bool {
+		return true === Publication::validate_manifest( $dependencies, $this->manifest( $product_id ) )['valid'];
 	}
 
 	/**

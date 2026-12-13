@@ -5,8 +5,19 @@ from __future__ import annotations
 import re
 
 from linker_genie.jev import Reading
-from linker_genie.routing.catalog_criteria import catalog_request
-from linker_genie.routing.contract import DOCUMENTS_SPARE, Call, NamedModel, Route
+from linker_genie.lexicon import MIN_CODE, normalize
+from linker_genie.routing.catalog_criteria import (
+    BATTERY_WORD,
+    STORAGE_WORD,
+    catalog_request,
+)
+from linker_genie.routing.contract import (
+    DOCUMENTS_SPARE,
+    SEARCH_LIMIT,
+    Call,
+    NamedModel,
+    Route,
+)
 from linker_genie.routing.documents import (
     DOCUMENTS_HINT,
     knowledge_input,
@@ -15,6 +26,7 @@ from linker_genie.routing.documents import (
 )
 from linker_genie.routing.model_guidance import family_hint, model_hint, must_show
 from linker_genie.routing.question import Question
+from linker_genie.routing.search import ASKED_CODE
 from linker_genie.tools import MAX_TOOL_CALLS
 
 _DIRECT_PRICE = re.compile(
@@ -24,6 +36,120 @@ _PRICE_WORDS = frozenset(
     "what is are the a this model product price prices for of how much do does it cost costs "
     "was ist der die das den dem dieses modell produkt für fuer von preis preise wie viel kostet kosten".split()
 )
+
+
+_INVERTER_ENERGY = re.compile(
+    r"(?<![\w.,/-])(\d+(?:[.,]\d+)?)[ -]*kwh[ -]+(?:wechselrichter|inverters?)\b",
+    re.I,
+)
+
+
+def _power_question(q: Question) -> Route | None:
+    """An energy unit attached directly to an inverter calls for a check, not a battery search."""
+    stated = _INVERTER_ENERGY.search(q.message)
+    if (
+        not stated
+        or BATTERY_WORD.search(q.message)
+        or STORAGE_WORD.search(q.message)
+        or len(re.findall(r"\d[ -]*kw[ph]?\b", q.message, re.I)) != 1
+        or any(m.kind != "category" or m.value != "inverters" for m in q.matches)
+    ):
+        return None
+    power = float(stated[1].replace(",", "."))
+    if not 0 < power < float("inf"):
+        return None
+    prompt = (
+        "kWh bezeichnet eine Energiemenge. Meinen Sie die Wechselrichterleistung in kW?"
+        if q.lang.startswith("de")
+        else "kWh measures energy. Do you mean the inverter’s power rating in kW?"
+    )
+    search = Call(
+        "linker/search-products",
+        {
+            "lang": q.lang,
+            "limit": SEARCH_LIMIT,
+            "device_class": "inverters",
+            "ac_power_min": power,
+            "ac_power_max": power,
+        },
+    )
+    return Route(
+        "products",
+        (search,),
+        show_products=True,
+        no_handoff=True,
+        catalog_only=True,
+        answer=prompt,
+        hint=prompt,
+        reasons=q.reasons,
+    )
+
+
+def _prefixed_family(q: Question) -> Route | None:
+    """Recover a catalogue family inside an unlisted customer code, without offering that code."""
+    codes = ASKED_CODE.findall(q.message)
+    if len(codes) != 1 or any(m.kind != "brand" for m in q.matches):
+        return None
+    brands = {m.value for m in q.matches}
+    if len(brands) > 1:
+        return None
+    parts = codes[0].upper().split("-")
+    # Require a prefix and at least two model-specific segments after the family.
+    possible = {
+        field
+        for field in parts[1:-2]
+        if len(field) >= MIN_CODE
+        and any(c.isdigit() for c in field)
+        and field[0].isalpha()
+    }
+    if not possible:
+        return None
+    # The tail must have a published product's structure as well.  An
+    # invoice or order identifier can contain the same short family stem.
+    shape = re.sub(r"\d+(?:\.\d+)?", "#", codes[0].upper())
+    families = set()
+    for pid, model in q.subject.labels.items():
+        family = model.upper().partition("-")[0]
+        if family not in possible:
+            continue
+        if normalize(codes[0]).endswith(normalize(model)):
+            return None
+        if not shape.endswith("-" + re.sub(r"\d+(?:\.\d+)?", "#", model.upper())):
+            continue
+        if not brands or brands.intersection(q.subject.brand_of.get(pid, set())):
+            families.add(family)
+    if len(families) != 1:
+        return None
+    family = families.pop()
+    prompt = (
+        f"Die angegebene Modellnummer kann ich nicht bestätigen. Die Suche zeigt Modelle der Serie {family}."
+        if q.lang.startswith("de")
+        else f"I can’t confirm that exact model number. The search shows models in the {family} series."
+    )
+    search = Call(
+        "linker/search-products",
+        {
+            "lang": q.lang,
+            "limit": SEARCH_LIMIT,
+            "text": family,
+            **({"brand": next(iter(brands))} if brands else {}),
+        },
+    )
+    return Route(
+        "products",
+        (search,),
+        show_products=True,
+        no_handoff=True,
+        catalog_only=True,
+        answer=prompt,
+        hint=prompt,
+        reasons=q.reasons,
+    )
+
+
+def catalogue_correction(q: Question) -> Route | None:
+    """A unit in the wrong category or an unconfirmed code with a known family."""
+    return _power_question(q) or _prefixed_family(q)
 
 
 def product_request(
@@ -36,6 +162,9 @@ def product_request(
     bare: bool,
     brand_conflict: bool,
 ) -> Route:
+    if q.intent in (None, "find_products") and not notes:
+        if correction := catalogue_correction(q):
+            return correction
     family = family_hint(q.matches)
     hint_extra = model_hint(notes)
     unknown = any(note.unknown for note in notes)

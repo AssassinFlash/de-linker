@@ -537,6 +537,7 @@ class Proxy {
 			}
 		}
 		$partner  = PublicationGuard::sees_prices();
+		$viewer   = $partner ? get_current_user_id() : 0;
 		$body     = array(
 			'conversation_id' => (string) $conversation,
 			'messages'        => $request->get_param( 'messages' ),
@@ -582,6 +583,9 @@ class Proxy {
 		$stream  = $this->post( $base . '/assistant/turn', $body );
 		if ( is_wp_error( $stream ) ) {
 			return self::unrecorded( $stream );
+		}
+		if ( $partner && get_current_user_id() !== $viewer ) {
+			return self::unrecorded( PublicationDependencies::refused() );
 		}
 		return $this->finish( $conversation, $messages, $stream, $publication, $locale, $started, Resources::genie_operation(), Resources::genie_fingerprint() );
 	}

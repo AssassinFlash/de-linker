@@ -9,8 +9,8 @@ runs once. A case that needs a live instance and the model stays a harness
 case.
 
 The #330 rows' own per-question conditions (#431) are reexported from
-`test_campaign_330_rows.py`: fourteen run green, six are marked `gap` and run
-as xfail. That file also holds the manifest precondition.
+`test_campaign_330_rows.py`: all twenty are required. That file also
+holds the manifest precondition.
 
 docs/acceptance/2026-10-20/339/case-map.md is the ticket → fixture →
 assertion → command index. `just test` collects this module with the rest
@@ -523,7 +523,7 @@ def test_the_case_map_names_every_runner_and_its_count(
     assert product == len(regression._rows())
     assert injection == len(INJECTION) == 7
     assert campaign == len(campaign_rows) == 20
-    assert gaps == len(campaign_330.GAPS)
+    assert fixed == campaign and gaps == 0
     sentence = (
         "计数（夹具长度或本模块 pytest 条目，跳过的不计）："
         f"产品词 {product}，语言 {language}，填充词 {fillers}，"
@@ -539,7 +539,7 @@ def test_the_case_map_names_every_runner_and_its_count(
         f"#330 清单有 {len(rows)} 行（`regrade.KEPT_DEFECTS`、`regrade.OVERTURNS`，"
         f"加上 `round3-runs.jsonl` 里 grade 为 defect 或 parity 的行）。"
         f"逐题通过条件在 `services/genie/eval/regression/339-campaign-330.jsonl`："
-        f"{fixed} 行有合并修复，{gaps} 行没有，标为 `gap` 跑成 xfail；"
+        f"{fixed} 行全部执行，缺口 {gaps}。"
         f"`tests/test_campaign_330_rows.py::test_330_row` 是断言。"
     )
     assert gap in text, gap

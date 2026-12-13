@@ -200,6 +200,13 @@ def _configured_column(fact: Object, count: int | None) -> FactResolution:
     )
 
 
+def total_terminal_limit(qualifier: object) -> bool:
+    return qualifier == {
+        "quantity_kind": "maximum_active_power",
+        "scope": "inverter_battery_terminals_total",
+    }
+
+
 def resolve_fact(
     fact: Object, context: FactContext, use: FactUse = "numeric"
 ) -> FactResolution:
@@ -255,10 +262,7 @@ def resolve_fact(
                         return FactResolution(None, "country_outside_condition")
                     match["country_code"] = context.country_code
         elif use == "battery_terminal_power":
-            valid = q == {
-                "quantity_kind": "maximum_active_power",
-                "scope": "inverter_battery_terminals_total",
-            }
+            valid = total_terminal_limit(q)
         elif use == "pv_nameplate_limit":
             valid = q == {
                 "quantity_kind": "maximum_pv_nameplate_power",

@@ -187,8 +187,15 @@ final class PublicationEvidenceTest extends IntegrationTestCase {
 		$this->assertContains( $url, array_column( $before['documents'], 'url' ) );
 		$this->assertNotFalse( wp_cache_get( $ids['other'], 'posts' ) );
 		$this->assertNotFalse( wp_cache_get( $ids['other'], 'post_meta' ) );
+		$single = Publication::catalog( $product->get_id() );
+		$this->assertContains( $url, array_column( $single['documents'], 'url' ) );
+		$this->assertSame(
+			array_column( $before['products'], 'product_revision', 'product_id' )[ $product->get_id() ],
+			$single['products'][0]['product_revision']
+		);
 
 		update_post_meta( $ids['manual'], '_linker_document_public', '0' );
+		$this->assertNotContains( $url, array_column( Publication::catalog( $product->get_id() )['documents'], 'url' ) );
 		$after = Publication::catalog();
 		$this->assertNotSame( $before['source_revision'], $after['source_revision'] );
 		$this->assertNotContains( $url, array_column( $after['documents'], 'url' ) );

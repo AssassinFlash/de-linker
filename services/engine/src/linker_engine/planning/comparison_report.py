@@ -8,7 +8,7 @@ from typing import Any, cast
 from linker_engine.models import ReportRow, ReportSection, ReportTable
 
 from .canonical import Object
-from .report_copy import check_label, text
+from .report_copy import check_label, text, undefined_ratio
 
 
 def comparison_sections(
@@ -115,10 +115,22 @@ def comparison_sections(
             )
         )
     values: list[list[str]] = []
+    undefined: list[ReportRow] = []
     for row in cast(list[Object], comparison["metrics"]):
         columns = [label(str(row["id"]))]
         for side in ("baseline", "candidate"):
             value = row[side]
+            if (
+                value is None
+                and row["unit"] == "%"
+                and (reason := row.get(side + "_undefined_reason"))
+            ):
+                undefined.append(
+                    ReportRow(
+                        label=f"{label(side)} · {columns[0]}",
+                        value=undefined_ratio(reason, locale),
+                    )
+                )
             shown = number(
                 cast(float, value) * 100
                 if row["unit"] == "%" and value is not None
@@ -135,6 +147,7 @@ def comparison_sections(
         ReportSection(
             id="comparison-values",
             title=label("title"),
+            rows=undefined,
             table=ReportTable(
                 columns=[
                     text("actual", locale),

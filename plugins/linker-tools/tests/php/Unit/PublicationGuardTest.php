@@ -40,6 +40,33 @@ final class PublicationGuardTest extends TestCase {
 		$this->assertSame( 'linker_genie_publication_unavailable', $error->get_error_code() );
 	}
 
+	/** Shared final gate for a live legacy reply and an idempotent replay. */
+	public function test_release_does_not_replay_a_price_after_approval_is_withdrawn(): void {
+		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn( mixed $value ): string|false => json_encode( $value ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Exercise native serialization in the WP fixture.
+		$rule = WP_Mock::onFilter( 'linker_commerce_visitor_sees_prices' )->with( false );
+		self::assertInstanceOf( WP_Mock\Filter_Responder::class, $rule );
+		$rule->reply( false );
+		$guard  = new PublicationGuard(
+			static fn(): array => array(
+				'products'        => array(),
+				'documents'       => array(),
+				'source_revision' => 'same',
+			)
+		);
+		$stream = "event: block\ndata: " . '{"type":"cards","product_ids":[11,12],"prices":[{"product_id":11,"text":"€497.00","reason":null},{"product_id":12,"text":"Project request","reason":"project"}]}' . "\n\nevent: done\ndata: {}\n\n";
+		$value  = $guard->release(
+			$stream,
+			array(
+				'products'  => array(),
+				'documents' => array(),
+			),
+			'en'
+		);
+		self::assertIsString( $value );
+		self::assertStringNotContainsString( '497.00', $value );
+		self::assertStringContainsString( 'Project request', $value );
+	}
+
 	/** An authoritative rejection is different from loss of the validation source. */
 	public function test_revoked_dependencies_are_409_and_validation_outage_is_503(): void {
 		$changed = ( new PublicationGuard( check: static fn(): array => array( 'valid' => false ) ) )->validate( array() );

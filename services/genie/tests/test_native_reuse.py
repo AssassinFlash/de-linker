@@ -492,6 +492,20 @@ def test_reparsed_report_requires_its_own_reviewed_parser_revision(
             native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
 
 
+def test_only_reviewed_projection_generations_can_be_recompiled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path, loaded, remote, _ = archived(tmp_path, monkeypatch)
+    seal = native_reuse.CORPUS_SEAL
+    monkeypatch.setattr(native_reuse, "CORPUS_SEAL", "0" * 64)
+    monkeypatch.setattr(native_reuse, "REPROJECTED_CORPUS_SEAL", seal, raising=False)
+    native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+    trace = path.parent / "corpus/chunks.jsonl"
+    trace.write_bytes(trace.read_bytes() + b"\n")
+    with pytest.raises(RuntimeError, match="reviewed bytes"):
+        native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+
+
 def test_reuse_rejects_changes_to_native_axis_evidence_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

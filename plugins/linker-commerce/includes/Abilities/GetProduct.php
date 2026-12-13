@@ -134,10 +134,12 @@ final class GetProduct {
 		$input    = (array) $input;
 		$id       = (int) ( $input['product_id'] ?? 0 );
 		$lang     = ProductText::lang( $input['lang'] ?? null );
-		$manifest = $this->publication->manifest();
+		$only     = isset( $input['requirement_kind'] ) ? null : $id;
+		$manifest = $this->publication->manifest( $only );
 		if ( array() === $this->publication->published( array( $id ), $manifest, $lang ) ) {
 			return $this->empty( $id, $lang );
 		}
+		$viewer       = ProductCommerce::viewer();
 		$product      = wc_get_product( $id );
 		$facts        = $this->publication->facts( $id, $manifest );
 		$ids          = array( $id );
@@ -165,7 +167,14 @@ final class GetProduct {
 			'faq'          => $this->faq( $id, $lang, $manifest ),
 			...$this->customer_fields( $id, $lang, $manifest, $product instanceof WC_Product ? $product : null ),
 		);
-		return $this->publication->unchanged( $dependencies ) ? $result : $this->empty( $id, $lang );
+		if ( ! $this->publication->unchanged( $dependencies, $only ) ) {
+			return $this->empty( $id, $lang );
+		}
+		if ( ! empty( $result['commerce']['price_visible'] ) && ! ProductCommerce::may_release_price( $viewer ) ) {
+			unset( $result['commerce']['price'], $result['commerce']['price_line'] );
+			$result['commerce']['price_visible'] = false;
+		}
+		return $result;
 	}
 
 	/**
@@ -179,7 +188,7 @@ final class GetProduct {
 	 */
 	public function customer_fields( int $id, string $lang, array $manifest, ?WC_Product $product = null ): array {
 		$documents = $this->publication->documents( $id, $manifest );
-		$models    = array_column( $manifest['products'], 'model' );
+		$models    = $manifest['label_models'] ?? array_column( $manifest['products'], 'model' );
 		foreach ( $documents as &$document ) {
 			$purpose = DocumentLabels::purpose( $document['url'], $lang, $models );
 			if ( '' !== $purpose ) {

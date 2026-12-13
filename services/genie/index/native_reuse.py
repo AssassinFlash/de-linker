@@ -36,6 +36,11 @@ REPARSED_BY_SHA = {
 }
 # Reviewed all 18,501 originals (including physical anchors) and 4,871 projections.
 CORPUS_SEAL = "cfda4d0b3dfd1657cb372fb37ce5a0d2fc0071a2e601b2172680b71d5274642f"
+# The same 18,501 physical inputs with 4,839 scoped projections. Both
+# generations remain verifiable while an operator can roll back the pair.
+REPROJECTED_CORPUS_SEAL = (
+    "64c4fd966072249f1b2a24f8ae19b83ed9e1a8ba91ff8abd8b03d6c4399701ca"
+)
 PARSER_FILES = (
     "index/parse.py",
     "index/extract.py",
@@ -264,7 +269,8 @@ def read_native(
     directory = root / "corpus"
     if parser_profile(Path(__file__).resolve().parents[1]) != PARSER_PROFILE:
         raise RuntimeError("parser implementation or dependencies changed")
-    if digest({name: sha256_of(root / name) for name in CORPUS_FILES}) != CORPUS_SEAL:
+    seal = digest({name: sha256_of(root / name) for name in CORPUS_FILES})
+    if seal not in (CORPUS_SEAL, REPROJECTED_CORPUS_SEAL):
         raise RuntimeError("native corpus differs from the reviewed bytes")
     meta = corpus.read_meta(directory)
     old = Snapshot.read(meta.publication["manifest"])

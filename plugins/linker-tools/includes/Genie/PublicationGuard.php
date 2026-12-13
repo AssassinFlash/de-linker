@@ -98,7 +98,8 @@ class PublicationGuard {
 		} catch ( \RuntimeException $error ) {
 			return PublicationDependencies::refused( 503 );
 		}
-		return ( new DraftProof() )->stream( $stream, $dependencies, $manifest, $locale );
+		$released = ( new DraftProof() )->stream( $stream, $dependencies, $manifest, $locale );
+		return is_string( $released ) ? self::history_prices( $released ) : $released;
 	}
 
 	/**

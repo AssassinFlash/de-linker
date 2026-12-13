@@ -155,7 +155,10 @@ def export(directory: Path, path: Path) -> None:
             (projection.get("source_sha256"), projection.get("source_table"))
             for scope in proof.get("chunk_scopes", {}).values()
             if isinstance(scope, dict)
-            for projection in [scope.get("table_projection")]
+            for projection in [
+                scope.get("table_projection"),
+                scope.get("single_model_projection"),
+            ]
             if isinstance(projection, dict)
             and isinstance(projection.get("source_sha256"), str)
             and isinstance(projection.get("source_table"), str)

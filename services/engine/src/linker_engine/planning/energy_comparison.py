@@ -8,28 +8,30 @@ external conditions and a satisfied scenario on each side, not a product release
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import cast
 
 from .canonical import Json, Object, digest, encode
+from .comparison_inputs import (
+    EnergyComparisonSide as EnergyComparisonSide,
+)
+from .comparison_inputs import (
+    comparison_side as comparison_side,
+)
+from .comparison_inputs import (
+    operating_schedule,
+    source_object,
+)
 from .dc_plant_inputs import DcPlantEnergyInputs
 from .energy_inputs import EnergyInputs
-from .errors import InvalidInput, NotFound, VersionUnavailable
+from .errors import InvalidInput, VersionUnavailable
 from .frozen_documents import FrozenDocuments
 from .geometric_pv_inputs import PROFILE_PURPOSE as GEOMETRIC_PV_PURPOSE
 from .geometric_pv_profile import reference_bundle
 from .plant_energy_inputs import PlantEnergyInputs
-from .records import Actor, Run
+from .records import Actor
 from .workspace import Workspace
 
 MODEL = "frozen_energy_comparison_v1"
-KINDS = {
-    "single_ac_energy_replay_v1",
-    "shared_dc_energy_replay_v1",
-    "plant_ac_energy_replay_v1",
-    "plant_shared_dc_energy_replay_v1",
-}
 # Admission/read/presentation modules do not calculate these frozen results.
 # All other source files, dependencies and interpreter bindings stay included;
 # adding an unknown module cannot silently exempt it from the comparison.
@@ -37,13 +39,30 @@ _NON_NUMERICAL = {
     "assistant_context.py",
     "assistant_calculation_sources.py",
     "energy_comparison.py",
+    "comparison_inputs.py",
     "comparison_report.py",
     "http_app.py",
     "http_documents.py",
     "http_views.py",
     "http_index.py",
     "http_replay.py",
+    "pv_operating_report.py",
     "report_copy.py",
+    "report_energy.py",
+    "report_equipment.py",
+    "report_generation.py",
+    "report_materials.py",
+    "report_measurements.py",
+    "report_project.py",
+    "report_text_certificates.py",
+    "report_text_energy.py",
+    "report_text_equipment.py",
+    "report_text_generation.py",
+    "report_text_grid.py",
+    "report_text_materials.py",
+    "report_text_rules.py",
+    "report_text_wiring.py",
+    "report_wiring.py",
     "direct_beam_report.py",
     "geometric_pv_report.py",
     "report_inputs.py",
@@ -55,240 +74,17 @@ _NON_NUMERICAL = {
 }
 
 
-@dataclass(frozen=True)
-class EnergyComparisonSide:
-    run: Run
-    result: Object
-    inputs: Object
-    scenario: EnergyInputs | PlantEnergyInputs | DcPlantEnergyInputs
-
-    @property
-    def dc(self) -> bool:
-        return self.scenario.coupling == "shared_dc"
-
-    @property
-    def joint(self) -> bool:
-        return isinstance(self.scenario, (PlantEnergyInputs, DcPlantEnergyInputs))
-
-    def inventory_key(self) -> Json:
-        if isinstance(self.scenario, (PlantEnergyInputs, DcPlantEnergyInputs)):
-            return {
-                u.unit_id: u.initial_inventory.energy().document()
-                for u in self.scenario.units
-            }
-        return self.scenario.initial_inventory.energy().document()
-
-    def terminal_key(self) -> Json:
-        if isinstance(self.scenario, (PlantEnergyInputs, DcPlantEnergyInputs)):
-            return {u.unit_id: u.terminal_min_kwh for u in self.scenario.units}
-        return self.scenario.terminal_min_kwh
-
-    def temperature_key(self) -> Json:
-        if self.joint:
-            sources = _object(self.result.get("parameter_sources"))
-            pool = _object(sources.get("pool"))
-            return {
-                str(u["unit_id"]): _object(
-                    _object(pool.get(str(u["parameter_sha256"]))).get("loss_scenario")
-                ).get("battery_temperature_c")
-                for u in cast(list[Object], sources["units"])
-            }
-        if self.dc:
-            return _object(
-                _object(self.result.get("prepared_dc_parameters")).get("loss_scenario")
-            ).get("battery_temperature_c")
-        return None
-
-    def capacity_key(self) -> Json:
-        def basis(proof: Object) -> Json:
-            assumption = _object(proof.get("source_facts")).get(
-                "capacity_window_assumption"
-            )
-            return assumption if isinstance(assumption, dict) else None
-
-        if self.joint:
-            sources = _object(self.result.get("parameter_sources"))
-            pool = _object(sources.get("pool"))
-            return {
-                str(unit["unit_id"]): basis(
-                    _object(pool.get(str(unit["parameter_sha256"])))
-                )
-                for unit in cast(list[Object], sources["units"])
-            }
-        return (
-            basis(_object(self.result.get("prepared_dc_parameters")))
-            if self.dc
-            else None
-        )
-
-    @property
-    def metrics(self) -> Object:
-        return cast(Object, self.result["metrics"])
-
-    @property
-    def pinned(self) -> Object:
-        return cast(Object, self.result["pinned_assets"])
-
-    def storage_unit_references(self) -> list[Json]:
-        if not isinstance(self.scenario, (PlantEnergyInputs, DcPlantEnergyInputs)):
-            return []
-        plant = _object(_object(self.result.get("equipment_binding")).get("plant"))
-        names = {
-            str(u["id"]): str(u["name"]) for u in cast(list[Object], plant["units"])
-        }
-        return [
-            {
-                "unit_id": u.unit_id,
-                "name": names[u.unit_id],
-                "starting_energy_kwh": u.initial_inventory.energy().total,
-                "starting_inventory": u.initial_inventory.energy().document(),
-                "reserve_kwh": u.reserve_kwh,
-                "terminal_min_kwh": u.terminal_min_kwh,
-            }
-            for u in self.scenario.units
-        ]
-
-    def reference(self) -> Object:
-        source_note: Json
-        if self.joint:
-            sources = _object(self.result.get("parameter_sources"))
-            notes = [
-                _object(u.get("provenance")).get("label")
-                for u in cast(list[Object], sources["units"])
-            ]
-            if any(not isinstance(n, str) or not n for n in notes):
-                raise VersionUnavailable(
-                    "retained per-unit storage assumptions required"
-                )
-            source_note = " · ".join(dict.fromkeys(cast(list[str], notes)))
-        else:
-            metadata = _object(self.result.get("battery_parameter_provenance"))
-            source_note = _object(metadata.get("provenance")).get("label")
-            if not isinstance(source_note, str):
-                raise VersionUnavailable("retained storage assumption label required")
-        brief = self.inputs.get("brief")
-        site = brief.get("site") if isinstance(brief, dict) else None
-        binding = self.result.get("equipment_binding")
-        assessment = binding.get("assessment") if isinstance(binding, dict) else None
-        selection = binding.get("selection", {}) if isinstance(binding, dict) else {}
-        selected = (
-            assessment.get("selected_products", [])
-            if isinstance(assessment, dict)
-            else []
-        )
-        return {
-            "run_id": self.run.id,
-            "revision": self.run.revision,
-            "manifest_sha256": self.run.manifest_sha256,
-            "result_sha256": self.run.result_sha256,
-            "input_sha256": self.result["input_sha256"],
-            "runtime_sha256": self.result["runtime_sha256"],
-            "coupling": self.scenario.coupling,
-            "scenario_constraint_status": self.result["scenario_constraint_status"],
-            "equipment_status": assessment.get("overall_status")
-            if isinstance(assessment, dict)
-            else None,
-            "equipment_models": [
-                " ".join(str(p.get(k, "")) for k in ("brand", "model")).strip()
-                for p in cast(list[Object], selected)
-            ],
-            "usable_window_kwh": math.fsum(
-                float(cast(float, u["usable_window_kwh"]))
-                for u in cast(list[Object], self.metrics["units"])
-            )
-            if self.joint
-            else _object(self.result.get("model"))["usable_window_kwh"],
-            "modules_per_stack": selection.get("modules_per_stack")
-            if isinstance(selection, dict)
-            else None,
-            "parallel_stacks": selection.get("parallel_stacks")
-            if isinstance(selection, dict)
-            else None,
-            "source_note": source_note,
-            **({"storage_units": self.storage_unit_references()} if self.joint else {}),
-            "site": site,
-            "operating_periods": _schedule(self, times_only=False),
-            "starting_energy_kwh": math.fsum(
-                u.initial_inventory.energy().total for u in self.scenario.units
-            )
-            if isinstance(self.scenario, (PlantEnergyInputs, DcPlantEnergyInputs))
-            else self.scenario.initial_inventory.energy().total,
-            "terminal_min_kwh": None
-            if self.joint
-            else cast(EnergyInputs, self.scenario).terminal_min_kwh,
-        }
-
-
-def comparison_side(
-    workspace: Workspace, actor: Actor, project_id: str, run_id: str
-) -> EnergyComparisonSide:
-    run = workspace.run(actor, run_id)
-    if run.project_id != project_id:
-        raise NotFound("comparison result not found in this project")
-    result = run.result
-    if (
-        run.state != "succeeded"
-        or not isinstance(result, dict)
-        or result.get("kind") not in KINDS
-    ):
-        raise InvalidInput("comparison requires two completed energy calculations")
-    if (
-        result.get("project_id") != project_id
-        or result.get("revision") != run.revision
-        or result.get("manifest_sha256") != run.manifest_sha256
-        or result.get("input_sha256") != run.manifest.get("input_sha256")
-        or digest(encode(result)) != run.result_sha256
-    ):
-        raise VersionUnavailable(
-            "comparison result identity differs from its saved run"
-        )
-    inputs = workspace.pinned_inputs(run.manifest)
-    scenario: EnergyInputs | PlantEnergyInputs | DcPlantEnergyInputs = (
-        DcPlantEnergyInputs.from_project(inputs)
-        if result["kind"] == "plant_shared_dc_energy_replay_v1"
-        else PlantEnergyInputs.from_project(inputs)
-        if result["kind"] == "plant_ac_energy_replay_v1"
-        else EnergyInputs.from_project(inputs)
-    )
-    if (result["kind"] == "shared_dc_energy_replay_v1") != (
-        scenario.coupling == "shared_dc"
-    ):
-        raise VersionUnavailable("comparison coupling differs from its saved result")
-    context = _object(run.manifest.get("context"))
-    models = _object(context.get("models"))
-    expected_battery = (
-        "distinct_woo_shared_dc_ports_v1"
-        if isinstance(scenario, DcPlantEnergyInputs)
-        else "distinct_woo_battery_only_ac_equivalents_v1"
-        if isinstance(scenario, PlantEnergyInputs)
-        else "constant_window_shared_dc_bus_v1"
-        if scenario.coupling == "shared_dc"
-        else "constant_window_single_ac_bus_v1"
-    )
-    if (
-        models.get("replay") != result["kind"]
-        or models.get("battery") != expected_battery
-        or _object(result.get("model")).get("version") != expected_battery
-        or result.get("runtime_sha256") != context.get("code_sha256")
-    ):
-        raise VersionUnavailable("saved comparison model is unsupported or mismatched")
-    return EnergyComparisonSide(run, result, inputs, scenario)
-
-
-def _object(value: Json | None) -> Object:
-    if not isinstance(value, dict):
-        raise VersionUnavailable("comparison source document is unavailable")
-    return value
-
-
-def numerical_key(workspace: Workspace, side: EnergyComparisonSide) -> str:
+def numerical_key(
+    workspace: Workspace, side: EnergyComparisonSide, *, common_ac: bool = False
+) -> str:
+    """Compare frozen algorithms within a coupling and common AC quantities across couplings."""
     bundle = workspace.blobs.object(str(side.pinned["runtime_bundle"]))
     files = bundle.get("files")
     if not isinstance(files, list):
         raise VersionUnavailable("retained calculation source inventory required")
     source: list[Json] = []
     for raw in files:
-        item = _object(raw)
+        item = source_object(raw)
         path, sha = item.get("path"), item.get("sha256")
         if not isinstance(path, str) or not isinstance(sha, str):
             raise VersionUnavailable("retained calculation source binding required")
@@ -298,17 +94,19 @@ def numerical_key(workspace: Workspace, side: EnergyComparisonSide) -> str:
         ):
             continue
         source.append({"path": path, "sha256": sha})
-    parameters = _object(_object(side.run.manifest.get("context")).get("parameters"))
+    context = source_object(side.run.manifest.get("context"))
+    parameters = source_object(context.get("parameters"))
     return digest(
         encode(
             {
                 **{k: v for k, v in bundle.items() if k != "files"},
                 "files": source,
                 "policy": "retained_source_except_presentation_rpc_v1",
+                "models": side.numerical_models(common_ac=common_ac),
                 "parameters": {
                     k: v
                     for k, v in parameters.items()
-                    if k not in {"kind", "max_intervals"}
+                    if k not in {"kind", "max_intervals", "max_unit_intervals"}
                 },
             }
         )
@@ -345,7 +143,7 @@ def _retained_weather_key(
             documents,
             include_modules=False,
         )
-        weather = _object(_object(bundle["inputs"]).get("weather"))
+        weather = source_object(source_object(bundle["inputs"]).get("weather"))
         return digest(encode(weather))
     if metadata.get("profile_type") == "pvlib_reference_profile_v1" and isinstance(
         dependencies, dict
@@ -385,24 +183,8 @@ def _weather_key(
     return {"profile": _profile_key(side, role), "opaque": True}
 
 
-def _schedule(side: EnergyComparisonSide, *, times_only: bool) -> Json:
-    rows: list[Json] = []
-    for period in side.scenario.schedule:
-        row = period.model_dump(mode="json")
-        for key in ("start_utc", "end_utc"):
-            row[key] = datetime.fromisoformat(row[key]).astimezone(UTC).isoformat()
-        rows.append(
-            {
-                k: v
-                for k, v in row.items()
-                if not times_only or k in ("start_utc", "end_utc")
-            }
-        )
-    return rows
-
-
 def _operation_key(side: EnergyComparisonSide) -> Json:
-    periods = _schedule(side, times_only=False)
+    periods = operating_schedule(side, times_only=False)
     if isinstance(side.scenario, (PlantEnergyInputs, DcPlantEnergyInputs)):
         return {
             "periods": periods,
@@ -427,7 +209,7 @@ def _operation_key(side: EnergyComparisonSide) -> Json:
 
 
 def _resolution(side: EnergyComparisonSide) -> Json:
-    periods = _object(side.result.get("profile_interpretation")).get(
+    periods = source_object(side.result.get("profile_interpretation")).get(
         "operating_periods"
     )
     if not isinstance(periods, list):
@@ -438,7 +220,9 @@ def _resolution(side: EnergyComparisonSide) -> Json:
                 key: profile.get(key)
                 for key in ("effective_max_interval_seconds", "reconstructed_means")
             }
-            for role, profile in _object(_object(period).get("profiles")).items()
+            for role, profile in source_object(
+                source_object(period).get("profiles")
+            ).items()
             if isinstance(profile, dict)
         }
         for period in periods
@@ -491,7 +275,11 @@ def compare_energy_runs(
             for site in sites
         ),
     )
-    check("periods", _schedule(a, times_only=True), _schedule(b, times_only=True))
+    check(
+        "periods",
+        operating_schedule(a, times_only=True),
+        operating_schedule(b, times_only=True),
+    )
     check(
         "demand_sources",
         *[
@@ -505,7 +293,8 @@ def compare_energy_runs(
     documents = FrozenDocuments(workspace.blobs)
     weather_a, weather_b = (_weather_key(workspace, side, documents) for side in (a, b))
     weather_known = weather_a == weather_b or (
-        "opaque" not in _object(weather_a) and "opaque" not in _object(weather_b)
+        "opaque" not in source_object(weather_a)
+        and "opaque" not in source_object(weather_b)
     )
     check("pv_weather", weather_a, weather_b, known=weather_known)
     check("time_resolution", _resolution(a), _resolution(b))
@@ -525,8 +314,13 @@ def compare_energy_runs(
         a.metrics.get("load_measurement_scope"),
         b.metrics.get("load_measurement_scope"),
     )
-    methods = [numerical_key(workspace, side) for side in (a, b)]
-    check("calculation_method", *methods)
+    common_ac = a.scenario.coupling != b.scenario.coupling
+    methods = [numerical_key(workspace, side, common_ac=common_ac) for side in (a, b)]
+    check(
+        "calculation_method",
+        *methods,
+        known=all(side.controller_recorded() for side in (a, b)),
+    )
     check(
         "scenario_constraints",
         a.result.get("scenario_constraint_status") == "satisfied",
@@ -536,7 +330,7 @@ def compare_energy_runs(
         == "satisfied",
     )
     check("battery_temperature", a.temperature_key(), b.temperature_key())
-    aligned = all(_object(item)["status"] == "matched" for item in checks)
+    aligned = all(source_object(item)["status"] == "matched" for item in checks)
     rows: list[Json] = []
 
     def metric(
@@ -552,13 +346,13 @@ def compare_energy_runs(
         reasons: list[Json] = [None, None]
         if ratio:
             reasons = [
-                _object(value).get("undefined_reason") for value in (left, right)
+                source_object(value).get("undefined_reason") for value in (left, right)
             ]
-            left, right = (_object(value).get("value") for value in (left, right))
+            left, right = (source_object(value).get("value") for value in (left, right))
         if identity == "stored_final":
             left, right = (
                 math.fsum(
-                    cast(float, _object(value)[key])
+                    cast(float, source_object(value)[key])
                     for key in ("pv_kwh", "grid_kwh", "initial_unknown_kwh")
                 )
                 for value in (left, right)

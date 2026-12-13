@@ -12,11 +12,10 @@ from .report_numbers import number as display
 
 
 def operating_sections(
-    value: Object, strings: list[dict[str, Any]], locale: str
+    value: Object, numbers: dict[str, int], locale: str
 ) -> list[ReportSection]:
     model, conditions = cast(Object, value["model"]), cast(Object, value["conditions"])
     points = cast(list[dict[str, Any]], value["points"])
-    numbers = {s["id"]: i + 1 for i, s in enumerate(strings)}
 
     def row(key: str, value: Any, unit: str = "") -> ReportRow:
         # Significant-digit presentation retains small diode-current values;

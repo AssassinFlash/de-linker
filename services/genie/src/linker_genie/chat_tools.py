@@ -14,7 +14,8 @@ from linker_genie.abilities import Abilities
 from linker_genie.chat_conditions import MatrixQuestion
 from linker_genie.chat_documents import FileRequest, title
 from linker_genie.prefill import stated_size_hint
-from linker_genie.publication import PublicationClient, Snapshot
+from linker_genie.publication import PublicationClient, PublicationUnavailable, Snapshot
+from linker_genie.routing.contract import Route
 from linker_genie.schema import AttachmentReading, Locale, PageContext, TurnMessage
 from linker_genie.storeapi import StoreVocabulary
 
@@ -212,6 +213,7 @@ class Desk:
     calls: list[Json] = field(default_factory=list)
     file_request: FileRequest | None = None
     condition_request: MatrixQuestion | None = None
+    correction: Route | None = None
     clock: timing.Timing = field(default_factory=timing.Timing)
 
     def wording(self, en: str, de: str) -> str:
@@ -408,7 +410,11 @@ class Desk:
         """Find products by bare brand, exact SKU or model. Prefer C&I unless the customer specifies home use."""
         key = query.strip().lower()
         pid = product_id or (self.page.product_id if not key else None)
-        if self.brand_products is not None and key == self.question.casefold():
+        if self.correction and self.correction.calls:
+            search = dict(self.correction.calls[0].arguments)
+            search["limit"] = 3
+            rows = self.read("search-products", **search).get("qualified", [])
+        elif self.brand_products is not None and key == self.question.casefold():
             # The authenticated WP proxy ran this ability in the caller's current
             # session and sent the result together with its permission snapshot.
             rows = self.brand_products.get("qualified", [])
@@ -693,18 +699,30 @@ class Desk:
                 ][: parts.MAX_ROWS]
             source = parts.Source("photo", tuple(lines), len(messages) - 1)
         matched = parts.build(source, messages, vocabulary)
+        self.permission.require_products(
+            [r.product_id for r in matched.rows if r.product_id is not None]
+        )
         items = []
         unmatched = [r.text for r in matched.rows if r.status != "matched"]
-        if matched.add:
-            for entry in matched.add.items:
+        if add := matched.preview:
+            for entry in add.items:
                 row = self.read("get-product", product_id=entry.product_id)
-                if row.get("title") and public_url(row.get("url")):
+                if (
+                    row.get("product_id") == entry.product_id
+                    and row.get("title")
+                    and public_url(row.get("url"))
+                ):
                     items.append(
                         {
                             **self.product(row, entry.quantity),
                             "quantity": entry.quantity,
                         }
                     )
+        if add and len(items) != len(add.items):
+            raise PublicationUnavailable("partial_parts_result")
+        if unmatched or matched.truncated:
+            for product in items:
+                product.pop("draft_action_payload", None)
         count = len(items)
         summary = (
             self.wording(
@@ -717,7 +735,14 @@ class Desk:
                 "Ich konnte die Liste nicht eindeutig zuordnen. Bitte prüfen Sie die Modellnummern.",
             )
         )
-        return {"summary": summary, "items": items, "unmatched": unmatched}
+        if matched.phases is not None or matched.truncated or unmatched:
+            summary = parts.summary(matched, self.lang, offer=not unmatched)
+        return {
+            "summary": summary,
+            "items": items,
+            "unmatched": unmatched,
+            "truncated": matched.truncated,
+        }
 
     def open_b2b_handoff_or_draft_inquiry(
         self, kind: Literal["handoff", "inquiry"] = "handoff"

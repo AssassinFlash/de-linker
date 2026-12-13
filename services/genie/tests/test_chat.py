@@ -588,6 +588,42 @@ def test_exact_model_resolves_its_published_id_without_a_brand_guess(wp: WP) -> 
     assert any(path.endswith("/get-product/run") for path in wp.calls)
 
 
+@pytest.mark.parametrize("change", ["revoked", "catalogue", "unavailable"])
+def test_inline_price_is_reauthorized_before_it_reaches_the_stream(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, change: str
+) -> None:
+    body = ask("saj")
+    body["server_context"] = {
+        **wp.context,
+        "user_context": "verified",
+        "publication": wp.manifest,
+        "brand_query": "saj",
+        "brand_products": {"qualified": wp.rows},
+    }
+
+    def expire(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/commit"):
+            return httpx.Response(403)
+        if change == "revoked":
+            return httpx.Response(403)
+        if change == "unavailable":
+            return httpx.Response(503)
+        return httpx.Response(
+            200, json={"publication": {**wp.manifest, "source_revision": "a" * 64}}
+        )
+
+    with httpx.Client(base_url=ORIGIN, transport=httpx.MockTransport(expire)) as client:
+        monkeypatch.setattr(service.app.state, "callbacks", client)
+        reply = TestClient(service.app).post(
+            URL, headers=headers(uid=7, sees_prices=True), json=body
+        )
+    assert events(reply)[-1]["type"] == "error"
+    assert "1234.56" not in reply.text
+    assert not any(e["type"] == "tool-output-available" for e in events(reply))
+    with sqlite3.connect(tmp_path / "turns.sqlite") as db:
+        assert db.execute("select count(*) from turns").fetchone() == (0,)
+
+
 def test_current_approval_is_required_even_if_a_tool_returns_old_price_fields(
     wp: WP,
 ) -> None:

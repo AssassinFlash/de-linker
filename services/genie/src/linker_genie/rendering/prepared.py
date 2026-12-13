@@ -64,7 +64,16 @@ def prepared_answer(
         return None
     if route.name == "products" and facts.qualified_ids:
         shown = eligible_card_ids(facts, route)[:SEARCH_LIMIT]
-        return catalog_cards(facts, language, shown, [str(pid) for pid in shown])
+        refs = [str(pid) for pid in shown]
+        if route.answer:
+            return TurnOutput(
+                language=language,
+                blocks=[
+                    TextBlock(text=route.answer, refs=refs),
+                    CardsBlock(product_ids=shown),
+                ],
+            )
+        return catalog_cards(facts, language, shown, refs)
     if route.name == "pairing":
         return prepared_pairing(facts, route, language, page_product_id)
     if route.name != "compare":

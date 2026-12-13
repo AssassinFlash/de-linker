@@ -15,7 +15,7 @@ from typing import Any
 
 from linker_judges.turns import answer_with_offers
 
-from linker_genie.chat import without_prices
+from linker_genie.chat_transport import without_prices
 from linker_genie.facts import collect, merge
 from linker_genie.quality.documents import reviewed_pages
 from linker_genie.quality.turns import LoggedTurn

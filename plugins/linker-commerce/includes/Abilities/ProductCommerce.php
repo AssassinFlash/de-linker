@@ -11,7 +11,7 @@ namespace Linker\Commerce\Abilities;
 
 use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Mail\LocaleSwitch;
-use Linker\Commerce\Storefront\ProductView;
+use Linker\Commerce\Storefront\PagePrice;
 use WC_Product;
 
 /**
@@ -25,11 +25,25 @@ use WC_Product;
  * these abilities with the customer's short-lived token (linker-tools'
  * UserContext), so "the current visitor" is the customer. `price_line` is
  * what the customer's own product page prints where the price stands
- * (ProductView::price_html, in the turn's language): the price for an approved
+ * (PagePrice::html, in the turn's language): the price for an approved
  * account, otherwise the page's sentence; `price_reason` names why there is no
  * price, in the page's order (CommerceState::reason on its PAGE surface).
  */
 final class ProductCommerce {
+	/** Viewer at the start of an ability response, before rendering Woo prices. */
+	public static function viewer(): int {
+		return is_user_logged_in() ? get_current_user_id() : 0;
+	}
+
+	/**
+	 * Check after the fresh authority read, which refreshes the WordPress caches.
+	 *
+	 * @param int $viewer Original account. Another account must make its own request.
+	 */
+	public static function may_release_price( int $viewer ): bool {
+		return $viewer > 0 && get_current_user_id() === $viewer && ( new CommerceState() )->visitor_sees_prices();
+	}
+
 
 	/**
 	 * Why a card shows no price: the product page's reasons, the approval split
@@ -95,17 +109,18 @@ final class ProductCommerce {
 			return self::hidden();
 		}
 		$state    = new CommerceState();
-		$visible  = $state->shows_price( $product );
+		$price    = new PagePrice( $product, $state );
+		$visible  = $price->visible();
 		$commerce = array(
 			'price_visible' => $visible,
 			'in_stock'      => $product->is_in_stock(),
 			'rfq_only'      => $state->is_rfq_only( $product ),
-			'price_line'    => self::price_line( $product, $state, $lang ),
+			'price_line'    => self::price_line( $price, $lang ),
 		);
 		if ( $visible ) {
 			$commerce['price'] = (string) $product->get_price( 'edit' );
 		}
-		$reason = $state->reason( $product, CommerceState::PAGE );
+		$reason = $price->reason;
 		if ( null !== $reason ) {
 			$commerce['price_reason'] = self::reason( $reason );
 		}
@@ -133,20 +148,18 @@ final class ProductCommerce {
 	 * locale, so the line is made inside it (Mail\LocaleSwitch, which reloads
 	 * this plugin's catalog for the switch).
 	 *
-	 * @param WC_Product    $product The product.
-	 * @param CommerceState $state   The price rule.
-	 * @param 'en'|'de'     $lang    Language.
+	 * @param PagePrice $price Current product and page permission.
+	 * @param 'en'|'de' $lang    Language.
 	 */
-	private static function price_line( WC_Product $product, CommerceState $state, string $lang ): string {
-		$view   = new ProductView( $state );
+	private static function price_line( PagePrice $price, string $lang ): string {
 		$locale = ProductText::locale( $lang );
 		if ( determine_locale() === $locale ) {
-			$html = $view->price_html( $product );
+			$html = $price->html();
 		} else {
 			$switch = new LocaleSwitch();
 			$switch->to( $locale );
 			try {
-				$html = $view->price_html( $product );
+				$html = $price->html();
 			} finally {
 				$switch->back();
 			}

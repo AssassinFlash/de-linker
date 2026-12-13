@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -25,9 +25,9 @@ from linker_genie.manual_tables import regional_label, review_context, reviewed_
 from linker_genie.model_aliases import woo_model
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import author_scope_allows
-from linker_genie.source_models import (
-    model_pattern,
-)
+from linker_genie.source_models import model_pattern
+from linker_genie.table_axes import ProjectionTable
+from linker_genie.table_coverage import page_declarations_match
 from linker_genie.table_projection import (
     SourceCell,
     cells_digest,
@@ -37,10 +37,10 @@ from linker_genie.table_projection import (
     render_projection,
     render_single_model,
     reviewed_pairs,
-    row_cells_single,
     row_footnotes,
     safe_rows,
     safe_rows_single,
+    single_section,
 )
 
 
@@ -51,20 +51,29 @@ def _pack_rows(
     header: str,
     tokenizer: Tokenizer,
     max_tokens: int,
-    render: Callable[[Sequence[int]], str | None] | None = None,
+    *,
+    single_model: str | None = None,
 ) -> list[list[int]]:
     """Keep source row boundaries; an oversized field is never silently cut."""
-    project = render or (lambda group: render_projection(cells, column, group))
+
+    def project(group: Sequence[int]) -> str | None:
+        if single_model is not None:
+            return render_single_model(cells, group, single_model)
+        return render_projection(cells, column, group)
+
     groups: list[list[int]] = []
     current: list[int] = []
     current_notes: tuple[str, ...] | None = None
+    in_section = False
     for row in rows:
         footnotes = row_footnotes(cells, row, column)
         assert footnotes is not None
         notes = tuple(sorted(note["text"] for note in footnotes))
-        if current and notes != current_notes:
+        headed = single_model is not None and single_section(cells, row) is not None
+        if current and (notes != current_notes or (in_section and not headed)):
             groups.append(current)
             current = []
+        in_section = headed
         text = project([*current, row])
         assert text is not None
         if tokenizer.count(header + "\n" + text) > max_tokens:
@@ -82,17 +91,8 @@ def _pack_rows(
     return groups
 
 
-def _single_model_render(
-    cells: Sequence[SourceCell], model: str
-) -> Callable[[Sequence[int]], str | None]:
-    def render(group: Sequence[int]) -> str | None:
-        return render_single_model(cells, group, model)
-
-    return render
-
-
 def _single_model_units(
-    groups: dict[tuple[str, str], list[Chunk]],
+    groups: dict[tuple[str, str], tuple[list[Chunk], ProjectionTable]],
     source: Snapshot,
     statuses: dict[str, str],
     current: dict[str, int],
@@ -103,33 +103,14 @@ def _single_model_units(
 ) -> tuple[list[Chunk], dict[str, ScopeProof]]:
     """Authorize a single-product document's two-column tables (#900 §9.1).
 
-    A 'property | value' table of a document that Woo links to exactly one
-    current published product has no multi-model axis and previously no path at
-    all. The projection is proven by: the document's single current product; a
-    unique same-page original text declaration of exactly that model before the
-    table; and per-row safety over the native cells. Rows naming any other or
-    unresolved model are dropped row by row (a not-yet-published generation in
-    the surrounding text denies itself, never the table).
+    Only a unique Woo association and a preceding declaration of that same
+    model can authorize these native cells. Other model references in an
+    individual property withhold that row alone.
     """
     output: list[Chunk] = []
     scopes: dict[str, ScopeProof] = {}
-    for (sha, table), parts in groups.items():
+    for (sha, table), (parts, cells) in groups.items():
         first = parts[0]
-        cells = read_cells(first.source_cells)
-        if (
-            cells is None
-            or any(part.source_cells for part in parts[1:])
-            or any(part.page != first.page for part in parts)
-            or model_axis(cells) is not None
-            or max((cell["col_end"] for cell in cells), default=0) != 2
-        ):
-            continue
-        if any(
-            span["source_sha256"] != sha or span["page"] != first.page
-            for cell in cells
-            for span in cell.get("model_spans", [])
-        ):
-            continue
         linked = {
             pid
             for document in source.documents.values()
@@ -149,35 +130,34 @@ def _single_model_units(
         ):
             continue
         pattern = model_pattern(model)
-        mentions = [
+        preceding = [
             chunk
             for chunk in (by_id.get(cid) for cid in first.preceding_text)
-            if chunk is not None
-            and chunk.doc_sha256 == sha
-            and chunk.kind == "text"
-            and pattern.search(chunk.text)
+            if chunk is not None and chunk.doc_sha256 == sha and chunk.kind == "text"
         ]
-        if not mentions:
+        mentions = [chunk for chunk in preceding if pattern.search(chunk.text)]
+        if (
+            not mentions
+            or len(preceding) != len(first.preceding_text)
+            or any(not 0 < chunk.page <= first.page for chunk in preceding)
+        ):
             continue
-        # The declaration is the chunker's own reading-order provenance chain
-        # (the same chain _table_columns joins), not a page radius: the ESA
-        # datasheet declares its model on p.1 for the p.2 table. Every current
-        # model in the whole chain must resolve to this table's one product;
-        # the anchor itself is the mention nearest to the table.
+        # A page break can split the authored model axis. Check page-local
+        # headings even when only one of the models is in the catalogue.
+        digest = cells_digest(cells)
+        if not page_declarations_match(
+            model,
+            [c.text for c in preceding if c.page == first.page],
+            sha,
+            table,
+            digest,
+        ):
+            continue
         declaration = mentions[-1]
+        chain = "\n".join(chunk.text for chunk in preceding)
         if any(
-            other != model.casefold()
-            and model_pattern(other).search(
-                "".join(
-                    chunk.text
-                    for chunk in (by_id.get(cid) for cid in first.preceding_text)
-                    if chunk is not None
-                    and chunk.doc_sha256 == sha
-                    and chunk.kind == "text"
-                )
-            )
+            other and other != model.casefold() and model_pattern(other).search(chain)
             for other in current
-            if other
         ):
             continue
         proof = product_scope(source, sha, pid)
@@ -203,21 +183,13 @@ def _single_model_units(
                     continue
         header = f"{model} | p. {first.page}"
         known = [*current, *statuses, model]
-        native_rows = sorted(
-            {
-                row
-                for cell in cells
-                for row in range(cell["row_start"], cell["row_end"])
-                if row > 0
-            }
-        )
-        approved = reviewed_pairs(sha, table, cells_digest(cells))
+        native_rows = sorted(row for row in cells.starts if row > 0)
+        approved = reviewed_pairs(sha, table, digest)
         safe = [
             row
             for row in native_rows
             if (approved is None or row in approved)
-            and row_cells_single(cells, row) is not None
-            and row_footnotes(cells, row, 1) is not None
+            and render_single_model(cells, [row], model) is not None
             and safe_rows_single(cells, [row], model, known)
         ]
         for rows in _pack_rows(
@@ -227,7 +199,7 @@ def _single_model_units(
             header,
             tokenizer,
             max_tokens,
-            render=_single_model_render(cells, model),
+            single_model=model,
         ):
             text = render_single_model(cells, rows, model)
             assert text is not None
@@ -260,7 +232,7 @@ def _single_model_units(
                     "source_table": table,
                     "source_page": first.page,
                     "source_cells": list(cells),
-                    "source_cells_sha256": cells_digest(cells),
+                    "source_cells_sha256": digest,
                     "source_rows": rows,
                     "model_column": 1,
                     "product_id": pid,
@@ -289,6 +261,7 @@ def project_tables(
     result: dict[str, ScopeProof] = {}
     by_id = {chunk.id: chunk for chunk in relevant}
     groups: dict[tuple[str, str], list[Chunk]] = {}
+    single: dict[tuple[str, str], tuple[list[Chunk], ProjectionTable]] = {}
     for chunk in relevant:
         if chunk.kind == "table" and chunk.source_table:
             groups.setdefault((chunk.doc_sha256, chunk.source_table), []).append(chunk)
@@ -321,10 +294,13 @@ def project_tables(
             for note in cell.get("external_axis", {}).get("footnotes", [])
         ):
             continue
-        cells = recover_missing_property(parts, cells)
+        cells = ProjectionTable(recover_missing_property(parts, cells))
         axis = model_axis(cells)
         if axis is None:
+            if max(cell["col_end"] for cell in cells) == 2:
+                single[sha, table] = (parts, cells)
             continue
+        digest = cells_digest(cells)
         external = [cell["external_axis"] for cell in cells if "external_axis" in cell]
         axis_source: list[dict[str, str]] | None = None
         if external:
@@ -339,12 +315,9 @@ def project_tables(
         # weaken their all-column current-association rule or reuse their IDs.
         known = [*current, *statuses, *axis]
         native_rows = sorted(
-            {
-                row
-                for cell in cells
-                for row in range(cell["row_start"], cell["row_end"])
-                if row > 0 or (external and external[0]["first_row_is_data"])
-            }
+            row
+            for row in cells.starts
+            if row > 0 or (external and external[0]["first_row_is_data"])
         )
         for column, label in enumerate(axis, 1):
             # A physically proven column label may name its product under the
@@ -386,9 +359,7 @@ def project_tables(
                     and not _is_feature_availability_note(boundary.get("quote"))
                 ]
             review = review_context(first.section, boundaries)
-            selected = reviewed_rows(
-                sha, first.page, table, cells_digest(cells), review
-            )
+            selected = reviewed_rows(sha, first.page, table, digest, review)
             if selected is None and boundaries:
                 proof = constrain(proof, boundaries)
                 if not author_scope_allows(proof, {pid}, source.products):
@@ -447,7 +418,7 @@ def project_tables(
                         "source_table": table,
                         "source_page": first.page,
                         "source_cells": list(cells),
-                        "source_cells_sha256": cells_digest(cells),
+                        "source_cells_sha256": digest,
                         "source_rows": rows,
                         "model_column": column,
                         "product_id": pid,
@@ -461,7 +432,7 @@ def project_tables(
                     },
                 }
     single_units, single_scopes = _single_model_units(
-        groups, source, statuses, current, contexts, by_id, tokenizer, max_tokens
+        single, source, statuses, current, contexts, by_id, tokenizer, max_tokens
     )
     output.extend(single_units)
     result.update(single_scopes)

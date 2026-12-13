@@ -79,6 +79,13 @@ final class DocumentFiles {
 	private static bool $partial = false;
 
 	/**
+	 * Whether to batch exact attachment matches independently of hash retention.
+	 *
+	 * @var bool
+	 */
+	private static bool $batch_attachments = false;
+
+	/**
 	 * Begin a fresh authority assembly.
 	 *
 	 * @param bool $cache_manifest Reuse byte hashes across requests.
@@ -86,17 +93,19 @@ final class DocumentFiles {
 	 *                             the full manifest: its write-back merges into
 	 *                             the shared cache instead of replacing it, so
 	 *                             the files it did not touch stay cached.
+	 * @param bool $batch_attachments Also batch exact attachment matches on a scoped catalogue read.
 	 */
-	public static function begin_read( bool $cache_manifest = false, bool $partial = false ): void {
-		self::$hashes         = array();
-		self::$resolved       = array();
-		self::$reading        = true;
-		self::$cache_manifest = $cache_manifest;
-		self::$partial        = $partial;
-		self::$attachment_ids = null;
-		self::$seen           = array();
-		$cached               = $cache_manifest ? get_option( self::HASH_CACHE_OPTION, array() ) : array();
-		self::$cached         = is_array( $cached ) ? $cached : array();
+	public static function begin_read( bool $cache_manifest = false, bool $partial = false, bool $batch_attachments = false ): void {
+		self::$hashes            = array();
+		self::$resolved          = array();
+		self::$reading           = true;
+		self::$cache_manifest    = $cache_manifest;
+		self::$partial           = $partial;
+		self::$batch_attachments = ! $partial || $batch_attachments;
+		self::$attachment_ids    = null;
+		self::$seen              = array();
+		$cached                  = $cache_manifest ? get_option( self::HASH_CACHE_OPTION, array() ) : array();
+		self::$cached            = is_array( $cached ) ? $cached : array();
 	}
 
 	/** Release request assembly data immediately. */
@@ -111,14 +120,15 @@ final class DocumentFiles {
 				update_option( self::HASH_CACHE_OPTION, $store, false );
 			}
 		}
-		self::$hashes         = array();
-		self::$resolved       = array();
-		self::$cached         = array();
-		self::$seen           = array();
-		self::$attachment_ids = null;
-		self::$cache_manifest = false;
-		self::$partial        = false;
-		self::$reading        = false;
+		self::$hashes            = array();
+		self::$resolved          = array();
+		self::$cached            = array();
+		self::$seen              = array();
+		self::$attachment_ids    = null;
+		self::$cache_manifest    = false;
+		self::$partial           = false;
+		self::$batch_attachments = false;
+		self::$reading           = false;
 	}
 
 	/**
@@ -206,7 +216,7 @@ final class DocumentFiles {
 	 * @throws \RuntimeException When native attachment permissions cannot be read.
 	 */
 	public static function manifest_attachment_id( mixed $existing, string $url ): mixed {
-		if ( null !== $existing || ! self::$reading || ! self::$cache_manifest || self::$partial || has_filter( 'attachment_url_to_postid' ) ) {
+		if ( null !== $existing || ! self::$reading || ! self::$cache_manifest || ! self::$batch_attachments || has_filter( 'attachment_url_to_postid' ) ) {
 			return $existing;
 		}
 		if ( null === self::$attachment_ids ) {
