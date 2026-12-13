@@ -264,8 +264,12 @@ def test_jev_counts_every_attempt_without_a_daily_ceiling(
     path = tmp_path / "dispatch.sqlite"
     now = 172799.999
     saved = attempt()
+
+    def clock() -> float:
+        return now
+
     for day in (1, 2):
-        ledger = Ledger(path, lambda: now)
+        ledger = Ledger(path, clock)
         for _ in range(206):
             assert ledger.take("jev", attempt()) is None
         if day == 1:
@@ -282,6 +286,9 @@ def test_jev_counts_every_attempt_without_a_daily_ceiling(
 def test_other_providers_keep_daily_caps_and_roll_over(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    def clock() -> float:
+        return now
+
     for provider in CAPACITIES:
         if provider == "jev":
             continue
@@ -289,7 +296,7 @@ def test_other_providers_keep_daily_caps_and_roll_over(
         monkeypatch.setitem(CAPACITIES, provider, 1)
         path = tmp_path / "dispatch.sqlite"
         now = 172799.999
-        ledger = Ledger(path, lambda: now)
+        ledger = Ledger(path, clock)
         assert ledger.take(provider, attempt()) == 0
         with pytest.raises(BudgetError, match="quota"):
             ledger.take(provider, attempt())
