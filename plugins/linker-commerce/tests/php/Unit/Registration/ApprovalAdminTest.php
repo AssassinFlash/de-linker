@@ -11,6 +11,8 @@ namespace Linker\Commerce\Tests\Unit\Registration;
 
 use Linker\Commerce\Registration\Approval;
 use Linker\Commerce\Registration\ApprovalAdmin;
+use Linker\Commerce\Registration\Accounts;
+use Linker\Commerce\Registration\RegistrationInformation;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 use WP_User;
@@ -74,6 +76,14 @@ final class ApprovalAdminTest extends TestCase {
 				)
 			)
 		);
+	}
+
+	/** Opening one card must not enumerate the whole customer directory. */
+	public function test_focus_rejects_staff_and_unknown_ids_without_listing_customers(): void {
+		WP_Mock::userFunction( 'get_users' )->never();
+		$accounts = new Accounts( new Approval(), new RegistrationInformation() );
+		$this->assertSame( array(), $accounts->items( 7 ) );
+		$this->assertSame( array(), $accounts->items( 404 ) );
 	}
 
 	/**

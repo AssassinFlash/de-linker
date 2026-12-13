@@ -17,28 +17,8 @@ use WC_Order;
 /** Applies Woo's source fields at the same boundary as the inquiry's first save. */
 final class OrderAttribution {
 
-	/** Explicit statistics permission for the disclosed 180-day inquiry source. */
-	public const CONSENT_VERSION = '1';
-
-	/** Referrer domains shared with the browser channel classifier. */
-	public const AI_HOSTS = array(
-		'chatgpt'    => array( 'chatgpt.com', 'openai.com' ),
-		'perplexity' => array( 'perplexity.ai' ),
-		'copilot'    => array( 'copilot.microsoft.com', 'edgeservices.bing.com' ),
-		'claude'     => array( 'claude.ai', 'anthropic.com' ),
-		'gemini'     => array( 'gemini.google.com' ),
-	);
-
-	/** Social platform referrer domains and exact campaign source tokens. */
-	public const SOCIAL_HOSTS = array(
-		'linkedin'  => array( 'linkedin.com', 'lnkd.in' ),
-		'youtube'   => array( 'youtube.com', 'youtu.be' ),
-		'facebook'  => array( 'facebook.com', 'fb.com' ),
-		'x'         => array( 'x.com', 'twitter.com', 't.co' ),
-		'instagram' => array( 'instagram.com' ),
-		'tiktok'    => array( 'tiktok.com' ),
-		'reddit'    => array( 'reddit.com', 'redd.it' ),
-	);
+	/** Version persisted in the permission cookie shared with the browser. */
+	public const CONSENT_VERSION = AttributionChannels::CONSENT_VERSION;
 
 	/** Stored staff-facing self-report vocabulary. */
 	public const HEARD_FROM_OPTIONS = array(
@@ -114,7 +94,7 @@ final class OrderAttribution {
 	private static function channel( string $referrer, string $utm ): string {
 		$host     = (string) preg_replace( '/^www\./', '', (string) wp_parse_url( $referrer, PHP_URL_HOST ) );
 		$campaign = str_replace( array( 'openai', 'anthropic' ), array( 'chatgpt', 'claude' ), $utm );
-		foreach ( self::AI_HOSTS as $name => $domains ) {
+		foreach ( AttributionChannels::AI_HOSTS as $name => $domains ) {
 			if ( str_contains( $campaign, $name ) ) {
 				return $name;
 			}
@@ -132,7 +112,7 @@ final class OrderAttribution {
 			'li'      => 'linkedin',
 		);
 		$social  = $aliases[ $utm ] ?? $utm;
-		foreach ( self::SOCIAL_HOSTS as $name => $domains ) {
+		foreach ( AttributionChannels::SOCIAL_HOSTS as $name => $domains ) {
 			if ( $social === $name ) {
 				return $name;
 			}

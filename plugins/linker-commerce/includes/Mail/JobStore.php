@@ -58,7 +58,6 @@ final class JobStore {
 		$this->capacity->resolve_attempt( $id, $token );
 	}
 
-
 	/**
 	 * Native retries retain the same durable job; the memory port only drives units.
 	 *
@@ -72,16 +71,16 @@ final class JobStore {
 	/**
 	 * Post type of the queued messages.
 	 */
-	public const POST_TYPE = 'linker_mail_job';
+	public const POST_TYPE = StoredJob::POST_TYPE;
 
 	/**
 	 * Post meta: the message, its attempts so far, the last error.
 	 */
-	public const INQUIRY_META = '_linker_mail_inquiry';
+	public const INQUIRY_META = StoredJob::INQUIRY_META;
 
-	private const MESSAGE_META  = '_linker_mail_message';
-	private const ATTEMPTS_META = '_linker_mail_attempts';
-	private const ERROR_META    = '_linker_mail_error';
+	private const MESSAGE_META  = StoredJob::MESSAGE_META;
+	private const ATTEMPTS_META = StoredJob::ATTEMPTS_META;
+	private const ERROR_META    = StoredJob::ERROR_META;
 
 	/**
 	 * Erase the frozen personal message and subject while preserving the private job/audit identity.
@@ -91,7 +90,7 @@ final class JobStore {
 	 */
 	public function erase_message( int $id ): void {
 		delete_post_meta( $id, self::MESSAGE_META );
-		foreach ( array( NativeAttempt::META, PreTransportRecovery::META ) as $meta ) {
+		foreach ( array( NativeAttempt::META, StoredJob::RECOVERY_META ) as $meta ) {
 			delete_post_meta( $id, $meta );
 			wp_cache_delete( $id, 'post_meta' );
 			if ( metadata_exists( 'post', $id, $meta ) ) {
@@ -120,12 +119,12 @@ final class JobStore {
 	/**
 	 * Post status of a message that failed every attempt.
 	 */
-	public const FAILED_STATUS = 'draft';
+	public const FAILED_STATUS = StoredJob::FAILED_STATUS;
 
 	/**
 	 * Private priority, written only by an authenticated staff release.
 	 */
-	public const PRIORITY_META = '_linker_mail_critical_release';
+	public const PRIORITY_META = StoredJob::PRIORITY_META;
 
 	/**
 	 * Promote an original job explicitly restored by staff.
@@ -143,16 +142,6 @@ final class JobStore {
 				}
 			}
 		);
-	}
-
-	/**
-	 * Read a private staff-release priority.
-	 *
-	 * @param int $id Original job.
-	 */
-	public function critical( int $id ): bool {
-		wp_cache_delete( $id, 'post_meta' );
-		return 'yes' === get_post_meta( $id, self::PRIORITY_META, true );
 	}
 
 	/**
@@ -223,23 +212,13 @@ final class JobStore {
 	}
 
 	/**
-	 * A stored message and its attempts so far.
+	 * Read the immutable job owned by this queue.
 	 *
-	 * @param  int $id Job id.
-	 * @return array{message: Message, attempts: int}|null Null when there is no such job.
+	 * @param int $id Original mail job.
+	 * @return array{message: Message, attempts: int}|null
 	 */
 	public function load( int $id ): ?array {
-		if ( self::POST_TYPE !== get_post_type( $id ) ) {
-			return null;
-		}
-		$data = json_decode( (string) get_post_meta( $id, self::MESSAGE_META, true ), true );
-		if ( ! is_array( $data ) ) {
-			return null;
-		}
-		return array(
-			'message'  => Message::from_array( $data ),
-			'attempts' => (int) get_post_meta( $id, self::ATTEMPTS_META, true ),
-		);
+		return StoredJob::load( $id );
 	}
 
 	/**
@@ -343,5 +322,15 @@ final class JobStore {
 	public function delete( int $id ): void {
 		wp_delete_post( $id, true );
 		$this->capacity->deleted( $id );
+	}
+
+
+	/**
+	 * Read a private staff-release priority.
+	 *
+	 * @param int $id Original job.
+	 */
+	public function critical( int $id ): bool {
+		return StoredJob::critical( $id );
 	}
 }

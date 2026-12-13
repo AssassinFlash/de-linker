@@ -11,7 +11,7 @@ use Linker\Commerce\Inquiry\Assessment\Lock;
 
 /** No transport, message creation, authorization or quota reservation occurs here. */
 final class PreTransportRecovery {
-	public const META = '_linker_mail_pre_transport_recovery';
+	public const META = StoredJob::RECOVERY_META;
 
 	/**
 	 * Use the same native queue as the original Outbox.
@@ -42,7 +42,7 @@ final class PreTransportRecovery {
 						throw new \RuntimeException( 'mail_pre_transport_action_unavailable' );
 					}
 					$args = $action->get_args();
-					if ( Outbox::HOOK !== $action->get_hook() || Outbox::GROUP !== $action->get_group() || array_keys( $args ) !== array( 0 ) || ! is_int( $args[0] ) || $args[0] < 1 || 'failed' !== \ActionScheduler::store()->get_status( $action_id ) ) {
+					if ( DeliverySchedule::HOOK !== $action->get_hook() || DeliverySchedule::GROUP !== $action->get_group() || array_keys( $args ) !== array( 0 ) || ! is_int( $args[0] ) || $args[0] < 1 || 'failed' !== \ActionScheduler::store()->get_status( $action_id ) ) {
 						return;
 					}
 					$this->edit(
@@ -66,7 +66,7 @@ final class PreTransportRecovery {
 			$jobs = ConnectionFence::run(
 				static fn (): array => get_posts(
 					array(
-						'post_type'   => JobStore::POST_TYPE,
+						'post_type'   => StoredJob::POST_TYPE,
 						'post_status' => 'private',
 						'meta_key'    => self::META, // phpcs:ignore WordPress.DB.SlowDBQuery -- Only the native bounded recovery phase, never body/history or held jobs.
 						'fields'      => 'ids',
@@ -91,7 +91,7 @@ final class PreTransportRecovery {
 		$candidates = ConnectionFence::run(
 			static fn (): array => get_posts(
 				array(
-					'post_type'   => JobStore::POST_TYPE,
+					'post_type'   => StoredJob::POST_TYPE,
 					'post_status' => 'private',
 					'meta_key'    => NativeAttempt::META, // phpcs:ignore WordPress.DB.SlowDBQuery -- Bounded to the native capacity envelope.
 					'fields'      => 'ids',
@@ -119,7 +119,7 @@ final class PreTransportRecovery {
 					if ( null !== $loaded ) {
 						wc_get_logger()->error(
 							sprintf( 'Email "%s" to %s not sent after %d attempts: %s', $loaded['message']->subject, implode( ', ', $loaded['message']->to ), $attempts, $reason ),
-							array( 'source' => Outbox::LOG_SOURCE )
+							array( 'source' => DeliverySchedule::LOG_SOURCE )
 						);
 					}
 				}
@@ -151,7 +151,7 @@ final class PreTransportRecovery {
 						if ( $failed_action > 0 ) {
 							$previous = get_post_meta( $job, self::META, true );
 							if ( '' !== $previous ) {
-								if ( ! is_array( $previous ) || ! is_int( $previous['action'] ?? null ) || ! is_int( $previous['count'] ?? null ) || $previous['count'] < 1 || $previous['count'] > count( Outbox::RETRY_DELAYS ) + 1 || ! is_int( $previous['scheduled'] ?? null ) ) {
+								if ( ! is_array( $previous ) || ! is_int( $previous['action'] ?? null ) || ! is_int( $previous['count'] ?? null ) || $previous['count'] < 1 || $previous['count'] > count( DeliverySchedule::RETRY_DELAYS ) + 1 || ! is_int( $previous['scheduled'] ?? null ) ) {
 									throw new \RuntimeException( 'mail_pre_transport_phase_invalid' );
 								}
 								// Native AS IDs increase. Duplicate/older callbacks cannot
@@ -163,8 +163,8 @@ final class PreTransportRecovery {
 							$count = '' === $previous ? 1 : $previous['count'] + 1;
 							$state = array(
 								'action'    => $failed_action,
-								'count'     => min( $count, count( Outbox::RETRY_DELAYS ) + 1 ),
-								'due'       => $count <= count( Outbox::RETRY_DELAYS ) ? time() + Outbox::RETRY_DELAYS[ $count - 1 ] : 0,
+								'count'     => min( $count, count( DeliverySchedule::RETRY_DELAYS ) + 1 ),
+								'due'       => $count <= count( DeliverySchedule::RETRY_DELAYS ) ? time() + DeliverySchedule::RETRY_DELAYS[ $count - 1 ] : 0,
 								'scheduled' => 0,
 							);
 							self::save( $job, $state );
@@ -195,7 +195,7 @@ final class PreTransportRecovery {
 				$job,
 				function ( int $id ): void {
 					$state = get_post_meta( $id, self::META, true );
-					if ( ! is_array( $state ) || ! is_int( $state['count'] ?? null ) || $state['count'] < 1 || $state['count'] > count( Outbox::RETRY_DELAYS ) || ! is_int( $state['due'] ?? null ) || $state['due'] < 1 || 0 !== ( $state['scheduled'] ?? null ) ) {
+					if ( ! is_array( $state ) || ! is_int( $state['count'] ?? null ) || $state['count'] < 1 || $state['count'] > count( DeliverySchedule::RETRY_DELAYS ) || ! is_int( $state['due'] ?? null ) || $state['due'] < 1 || 0 !== ( $state['scheduled'] ?? null ) ) {
 						return;
 					}
 					// An existing running consumer may already be in SMTP. Reuse
@@ -227,9 +227,9 @@ final class PreTransportRecovery {
 	private static function actions( int $job, string $status ): array {
 		return as_get_scheduled_actions(
 			array(
-				'hook'     => Outbox::HOOK,
+				'hook'     => DeliverySchedule::HOOK,
 				'args'     => array( $job ),
-				'group'    => Outbox::GROUP,
+				'group'    => DeliverySchedule::GROUP,
 				'status'   => $status,
 				'per_page' => 2,
 			),
@@ -255,6 +255,6 @@ final class PreTransportRecovery {
 	/** Fixed diagnostic, never raw native errors or the frozen message. */
 	private static function diagnostic(): void {
 		CapacityHealth::failed();
-		wc_get_logger()->warning( 'Original notification retained; pre-transport recovery could not be confirmed.', array( 'source' => Outbox::LOG_SOURCE ) );
+		wc_get_logger()->warning( 'Original notification retained; pre-transport recovery could not be confirmed.', array( 'source' => DeliverySchedule::LOG_SOURCE ) );
 	}
 }

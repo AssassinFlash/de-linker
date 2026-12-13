@@ -58,7 +58,7 @@ final class SessionEndpoint {
 		}
 		return self::private_response(
 			array(
-				'nonce'     => wp_create_nonce( Form::NONCE_ACTION ),
+				'nonce'     => wp_create_nonce( FormFields::NONCE_ACTION ),
 				'requestId' => wp_generate_uuid4(),
 				'loggedIn'  => null !== $customer,
 				'customer'  => $customer,

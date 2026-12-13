@@ -8,8 +8,10 @@ from functools import cache
 from adapters import javascript_edges, php_references
 from snapshots import role
 
-GENIE = "services/genie/src/linker_genie/"
-ENGINE = "services/engine/src/linker_engine/"
+GENIE_ROOT = "services/genie/"
+ENGINE_ROOT = "services/engine/"
+GENIE = GENIE_ROOT + "src/linker_genie/"
+ENGINE = ENGINE_ROOT + "src/linker_engine/"
 
 
 class PythonImports(ast.NodeVisitor):
@@ -44,29 +46,55 @@ class PythonImports(ast.NodeVisitor):
 
 
 @cache
-def python_imports(path, text):
-    package = path.split("/src/", 1)[1].split("/")[:-1]
+def python_imports(path, text, relative):
+    package = relative.split("/")[:-1]
     visitor = PythonImports(package)
     visitor.visit(ast.parse(text, filename=path))
     return visitor.names
 
 
+def python_module(relative):
+    return relative.removesuffix(".py").removesuffix("/__init__").replace("/", ".")
+
+
 def python_edges(files):
-    modules = {
-        path.split("/src/", 1)[1]
-        .removesuffix(".py")
-        .removesuffix("/__init__")
-        .replace("/", "."): path
-        for path in files
-        if path.endswith(".py") and "/src/" in path
-    }
-    return {
-        (path, modules[name])
-        for path in modules.values()
-        if role(path) == "source"
-        for name in python_imports(path, files[path])
-        if name in modules and modules[name] != path
-    }
+    packages = {}
+    local = defaultdict(dict)
+    sources = {}
+    scripts = {}
+    for path in sorted(files):
+        if not path.endswith(".py"):
+            continue
+        root = next((r for r in (GENIE_ROOT, ENGINE_ROOT) if path.startswith(r)), None)
+        if "/src/" in path:
+            relative = path.split("/src/", 1)[1]
+            packages[python_module(relative)] = path
+        elif root or path.startswith("tools/checks/"):
+            # Script search paths belong to the service that runs them.
+            root = root or "tools/checks/"
+            relative = path.removeprefix(root)
+            local[root][python_module(relative)] = path
+            directory, _, filename = path.rpartition("/")
+            scripts[directory, python_module(filename)] = path
+            short = ("ops/", "eval/") if root == GENIE_ROOT else ("ops/", "scripts/")
+            if relative.startswith(short):
+                local[root][python_module(relative.split("/", 1)[1])] = path
+        else:
+            continue
+        if role(path) == "source":
+            sources[path] = root, relative
+    edges = set()
+    for path, (root, relative) in sources.items():
+        # Direct entrypoints such as eval/judges/score.py import peer scripts
+        # by basename. An installed src package never sees this fallback.
+        directory = path.rpartition("/")[0]
+        for name in python_imports(path, files[path], relative):
+            dest = scripts.get((directory, name)) or local[root].get(
+                name, packages.get(name)
+            )
+            if dest and dest != path:
+                edges.add((path, dest))
+    return edges
 
 
 @dataclass
@@ -104,15 +132,19 @@ def forbidden(source, target):
                 "plugins/linker-commerce/includes/Presentation/",
             )
         )
+    if source.startswith(GENIE_ROOT) and target.startswith(ENGINE_ROOT):
+        return True
+    if source.startswith(ENGINE_ROOT) and target.startswith(GENIE_ROOT):
+        return True
     if source.startswith(GENIE):
         if target in (GENIE + "routing/turn.py", GENIE + "routing/page_context.py"):
             return source != GENIE + "understand.py"
-        return target.startswith(ENGINE) or target in (
+        return target in (
             GENIE + "route.py",
             GENIE + "app.py",
         )
     if source.startswith(ENGINE):
-        return target.startswith(GENIE) or target in (
+        return target in (
             ENGINE + "app.py",
             ENGINE + "application.py",
         )

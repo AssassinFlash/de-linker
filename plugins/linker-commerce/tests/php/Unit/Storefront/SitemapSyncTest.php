@@ -272,12 +272,13 @@ final class SitemapSyncTest extends TestCase {
 		WP_Mock::userFunction( 'get_page_by_path' )->with( 'sitemap' )->andReturn( $page );
 		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 14 )->andReturn( array( 'de' => 14 ) );
 		WP_Mock::userFunction( 'get_post' )->with( 14 )->andReturn( $page );
-		WP_Mock::userFunction( 'get_posts' )->once()->andReturnUsing(
-			static function ( array $args ) use ( $hidden, $guide ) {
+		$published = array( $hidden, $guide );
+		WP_Mock::userFunction( 'get_posts' )->twice()->andReturnUsing(
+			static function ( array $args ) use ( &$published ) {
 				self::assertSame( 'de', $args['lang'] );
 				self::assertSame( 'publish', $args['post_status'] );
 				self::assertFalse( $args['has_password'] );
-				return array( $hidden, $guide );
+				return $published;
 			}
 		);
 		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( static fn( int $id ): string => 21 === $id ? 'yes' : '' );
@@ -314,6 +315,9 @@ final class SitemapSyncTest extends TestCase {
 		foreach ( array( str_replace( 'linker.test', 'elsewhere.test', $index ), str_replace( 'page-sitemap1', 'post-sitemap1', $index ), str_replace( $old, $newer, $index ) ) as $unchanged ) {
 			self::assertSame( $unchanged, $sync->index_xml( $unchanged ) );
 		}
+		$published = array( $hidden );
+		$sync->clear_dates();
+		self::assertSame( $index, $sync->index_xml( $index ) );
 	}
 
 	/** Deploying template changes must not advance a product or the native product index. */

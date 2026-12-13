@@ -28,7 +28,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, NamedTuple
 
 from index.chunking import Chunk
-from index.publication import PARAMETER_PROSE
+from index.native_scope import PARAMETER_PROSE
 from linker_genie.model_aliases import woo_model
 from linker_genie.table_projection import cells_digest, model_axis, read_cells
 

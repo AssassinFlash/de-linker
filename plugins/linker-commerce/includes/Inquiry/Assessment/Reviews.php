@@ -15,9 +15,9 @@ use WP_Error;
 /** Raw model evidence and customer/account state are never written here. */
 final class Reviews {
 
-	public const META   = '_linker_customer_review';
-	public const EVENT  = '_linker_customer_review_event';
-	public const ERASED = '_linker_customer_evidence_erased';
+	public const META   = ReviewState::META;
+	public const EVENT  = ReviewState::EVENT;
+	public const ERASED = ReviewState::ERASED;
 
 	/**
 	 * Current revision; legacy overrides are imported on the first change.
@@ -26,8 +26,7 @@ final class Reviews {
 	 * @return array<string, mixed>
 	 */
 	public static function state( WC_Order $order ): array {
-		$state = $order->get_meta( self::META );
-		return is_array( $state ) ? $state : array( 'revision' => 0 );
+		return ReviewState::state( $order );
 	}
 
 	/**
@@ -70,7 +69,7 @@ final class Reviews {
 	 */
 	private static function basis( WC_Order $order ): array {
 		return array(
-			'observation'        => Queue::data( $order )['result'] ?? Result::unknown( 'pending' ),
+			'observation'        => AssessmentRecord::data( $order )['result'] ?? Result::unknown( 'pending' ),
 			'evidence_reference' => hash( 'sha256', (string) wp_json_encode( $order->get_meta( CustomerEvidence::META ) ) ),
 		);
 	}
@@ -104,7 +103,7 @@ final class Reviews {
 					return;
 				}
 				$order->read_meta_data( true );
-				if ( $order->get_meta( self::ERASED ) || array() === Queue::data( $order ) ) {
+				if ( $order->get_meta( self::ERASED ) || array() === AssessmentRecord::data( $order ) ) {
 					$result = new WP_Error( 'invalid_inquiry', __( 'This inquiry is unavailable.', 'linker-commerce' ) );
 					return;
 				}
@@ -116,7 +115,7 @@ final class Reviews {
 				$notes = array();
 				wc_transaction_query( 'start' );
 				try {
-					$legacy = $order->get_meta( Admin::OVERRIDE );
+					$legacy = $order->get_meta( ReviewState::OVERRIDE );
 					if ( 0 === $revision && is_array( $legacy ) ) {
 						$notes[] = self::append(
 							$order,
@@ -138,7 +137,7 @@ final class Reviews {
 						'at'        => time(),
 						'basis'     => array_merge( self::basis( $order ), array( 'reference' => self::reference( $order ) ) ),
 						'previous'  => array(
-							'label'    => is_array( $legacy ) ? (string) $legacy['label'] : (string) ( Queue::data( $order )['result']['label'] ?? 'uncertain' ),
+							'label'    => is_array( $legacy ) ? (string) $legacy['label'] : (string) ( AssessmentRecord::data( $order )['result']['label'] ?? 'uncertain' ),
 							'source'   => is_array( $legacy ) ? 'staff_correction' : 'model_observation',
 							'event'    => (int) ( $state['event'] ?? 0 ),
 							'revision' => $revision,
@@ -157,13 +156,13 @@ final class Reviews {
 					);
 					$order->update_meta_data( self::META, $state );
 					if ( 'correct' === $operation ) {
-						StructuredMeta::update( $order, Admin::OVERRIDE, $event );
+						StructuredMeta::update( $order, ReviewState::OVERRIDE, $event );
 					} elseif ( 'withdraw' === $operation ) {
-						$order->delete_meta_data( Admin::OVERRIDE );
+						$order->delete_meta_data( ReviewState::OVERRIDE );
 					}
 					$order->save_meta_data();
 					$order->read_meta_data( true );
-					if ( self::state( $order ) !== $state || ( 'correct' === $operation && $order->get_meta( Admin::OVERRIDE ) !== $event ) || ( 'withdraw' === $operation && $order->get_meta( Admin::OVERRIDE ) ) ) {
+					if ( self::state( $order ) !== $state || ( 'correct' === $operation && $order->get_meta( ReviewState::OVERRIDE ) !== $event ) || ( 'withdraw' === $operation && $order->get_meta( ReviewState::OVERRIDE ) ) ) {
 						throw new \RuntimeException( 'review_readback_failed' );
 					}
 					wc_transaction_query( 'commit' );

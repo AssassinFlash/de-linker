@@ -13,6 +13,9 @@ namespace Linker\Commerce\Mail;
  * One serialized read/modify/write, including first migration.
  */
 interface BudgetLedger {
+	public const LEGACY_OPTION = 'linker_commerce_mail_sends';
+	public const PHP           = 'php';
+	public const SMTP          = 'smtp';
 
 	/**
 	 * Run one atomic budget operation.

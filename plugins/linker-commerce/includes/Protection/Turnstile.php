@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Protection;
 
 use WP_Error;
+use Linker\Commerce\Settings\Options;
 
 /** Siteverify's result never grants account, conversation or private-data access. */
 final class Turnstile {
@@ -35,7 +36,7 @@ final class Turnstile {
 	 */
 	public static function check( string $action, array $submitted ): true|WP_Error {
 		if ( ! Configuration::verification_required( $action ) ) {
-			return new WP_Error( 'linker_admission_configuration', Business::verification_message( 'unavailable' ), array( 'status' => 503 ) );
+			return new WP_Error( 'linker_admission_configuration', self::verification_message( 'unavailable' ), array( 'status' => 503 ) );
 		}
 		if ( ! Configuration::turnstile_enabled() ) {
 			return true;
@@ -46,13 +47,13 @@ final class Turnstile {
 		}
 		$token = $submitted['cf-turnstile-response'] ?? '';
 		if ( ! is_string( $token ) || '' === $token ) {
-			return new WP_Error( 'linker_admission_proof', Business::verification_message( 'failed' ), array( 'status' => 400 ) );
+			return new WP_Error( 'linker_admission_proof', self::verification_message( 'failed' ), array( 'status' => 400 ) );
 		}
 		$result = ( new self( Configuration::current() ) )->verify( $token, $action );
 		return match ( $result->status ) {
 			'valid' => true,
-			'unavailable' => new WP_Error( 'linker_admission_configuration', Business::verification_message( 'unavailable' ), array( 'status' => 503 ) ),
-			default => new WP_Error( 'linker_admission_proof', Business::verification_message( 'failed' ), array( 'status' => 400 ) ),
+			'unavailable' => new WP_Error( 'linker_admission_configuration', self::verification_message( 'unavailable' ), array( 'status' => 503 ) ),
+			default => new WP_Error( 'linker_admission_proof', self::verification_message( 'failed' ), array( 'status' => 400 ) ),
 		};
 	}
 
@@ -103,5 +104,19 @@ final class Turnstile {
 			return new Verification( 'invalid', 'action' );
 		}
 		return new Verification( 'valid', 'verified' );
+	}
+
+	/**
+	 * The browser and the native refusal say the same thing about the same
+	 * attempt: verification stopped this request, so nothing was sent. The
+	 * contact door renders this same sentence for its own verification states.
+	 *
+	 * @param string $outcome `failed` when the check refused, `unavailable` when it could not run.
+	 */
+	public static function verification_message( string $outcome ): string {
+		return 'unavailable' === $outcome
+			/* translators: %s: public team email address. */
+			? sprintf( __( 'Verification is temporarily unavailable. No request has been sent in this attempt. Your entries are still here. Please try again or email %s.', 'linker-commerce' ), ( new Options() )->team_mailbox() )
+			: __( 'Verification could not be completed. No request has been sent in this attempt. Your entries are still here. Please try again.', 'linker-commerce' );
 	}
 }

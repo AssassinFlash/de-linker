@@ -10,18 +10,12 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Products;
 
 use Linker\Commerce\Abilities\ProductText;
-use Linker\Commerce\Gating\CommerceState;
+use Linker\Commerce\Products\Publication\LibraryAnswers;
 use Linker\Commerce\Storefront\CanonicalProductFamilies;
-use Linker\Commerce\Storefront\ProductView;
 
 /**
- * What /faq-download/ lists (docs/specs/19-tool-pages.md): every document the
- * published products state, once per file, and their product answers. Both
- * come from the readings the product page already uses — the product's
- * document list (ProductView::downloads(), the `_linker_documents` field of
- * #8 once the migration writes it, the legacy entry until then) and the cited
- * FAQ field through Publication::faqs_for() — so
- * the library cannot disagree with the product pages it indexes.
+ * The register groups published downloads by file, then pairs the current
+ * FAQ answers with their verified sources from the same publication read.
  */
 final class DocumentLibrary {
 
@@ -32,21 +26,12 @@ final class DocumentLibrary {
 	public const TYPE_ORDER = array( 'datasheet', 'manual', 'certificate', 'compatibility', 'warranty', 'brochure', 'document' );
 
 	/**
-	 * The product view whose document and FAQ readings the library indexes.
+	 * Use a new document index for each register unless the caller supplies a reader.
 	 *
-	 * @var ProductView
+	 * @param DownloadReader|null                 $view Optional product reader for the register.
+	 * @param callable():array<string,mixed>|null $publication Current authority fixture. Production reads Woo.
 	 */
-	private readonly ProductView $view;
-
-	/**
-	 * Sets up the library.
-	 *
-	 * @param ProductView|null                    $view Document/FAQ reading; the default one otherwise.
-	 * @param callable():array<string,mixed>|null $publication Current authority fixture; production reads Woo.
-	 */
-	public function __construct( ?ProductView $view = null, private mixed $publication = null ) {
-		$this->view = $view ?? new ProductView( new CommerceState() );
-	}
+	public function __construct( private readonly ?DownloadReader $view = null, private mixed $publication = null ) {}
 
 	/**
 	 * Current permission is shared with every customer tool.
@@ -58,84 +43,79 @@ final class DocumentLibrary {
 	}
 
 	/**
-	 * The product whose data the library reads for one of the page's
-	 * products: the language layer answers the source-language twin through
-	 * `linker_commerce_facts_product_id` (the same swap #7's facts read),
-	 * because the document and FAQ fields live on the English product while a
-	 * German product is its translated twin. Without a language layer the
-	 * product answers itself.
+	 * Use the page edition for files and product links. German FAQs can be
+	 * published on the English source before the first German page exists.
+	 * A linked but unpublished translation must never trigger this fallback.
 	 *
-	 * @param int $id Product ID as the page's language lists it.
+	 * @param array<string,mixed> $manifest Current publication read.
+	 * @param string              $lang Requested edition.
+	 * @param bool                $with_answers Include source-only FAQ candidates.
+	 * @return array{documents:list<int>,answers:array<int,bool>} IDs in native title order. True marks an FAQ-only source.
 	 */
-	private static function source( int $id ): int {
-		if ( function_exists( 'has_filter' ) && has_filter( 'linker_commerce_facts_product_id' ) ) {
-			/**
-			 * Filters the product the library's readings answer for: the
-			 * language layer swaps in the source-language twin. Without a
-			 * listener (no language layer, unit tests) the page's own product
-			 * answers itself.
-			 *
-			 * @since 0.2.0
-			 *
-			 * @param int $id The product ID the page's language lists.
-			 */
-			return (int) apply_filters( 'linker_commerce_facts_product_id', $id );
-		}
-
-		return $id;
-	}
-
-	/**
-	 * Every published product ID of the page's language, by title (A–Z) —
-	 * the brands of the register read in that order.
-	 *
-	 * @param array<string,mixed> $manifest Current authority for this assembly.
-	 * @param string              $lang     Product language.
-	 * @return list<int>
-	 */
-	private function products( array $manifest, string $lang ): array {
-		$allowed = array();
+	private function products( array $manifest, string $lang, bool $with_answers = true ): array {
+		$candidates = array();
 		foreach ( $manifest['products'] as $product ) {
-			if ( EngineeringReference::is_reference( $product['product_id'] ) ) {
+			$source = $product['product_id'];
+			if ( EngineeringReference::is_reference( $source ) ) {
 				continue;
 			}
-			foreach ( $product['published_locale_ids'] as $id ) {
-				$allowed[ $id ] = true;
+			$editions = $product['locale_product_ids'] ?? array();
+			$id       = $editions[ $lang ] ?? null;
+			if ( is_int( $id ) && in_array( $id, $product['published_locale_ids'], true ) ) {
+				$candidates[ $id ] = false;
+				continue;
+			}
+			if ( ! $with_answers || 'de' !== $lang || isset( $editions['de'] ) || ( $editions['en'] ?? null ) !== $source || ! in_array( $source, $product['published_locale_ids'], true ) ) {
+				continue;
+			}
+			if ( function_exists( 'pll_get_post' ) && ! pll_get_post( $source, 'de' ) ) {
+				$candidates[ $source ] = true;
 			}
 		}
-		return array_values(
-			array_filter(
-				array_map(
-					'intval',
-					get_posts(
-						array(
-							'post_type'        => 'product',
-							'post_status'      => 'publish',
-							'posts_per_page'   => -1,
-							'fields'           => 'ids',
-							'lang'             => $lang,
-							'suppress_filters' => false,
-							'orderby'          => 'title',
-							'order'            => 'ASC',
-							'cache_results'    => false,
-						)
-					)
-				),
-				static fn ( int $id ): bool => isset( $allowed[ $id ] )
+		$rows = array(
+			'documents' => array(),
+			'answers'   => array(),
+		);
+		if ( ! $candidates ) {
+			return $rows;
+		}
+		// Restrict both languages before ordering, then respect the native visibility filters.
+		$ids = get_posts(
+			array(
+				'post_type'        => 'product',
+				'post_status'      => 'publish',
+				'post__in'         => array_keys( $candidates ),
+				'posts_per_page'   => -1,
+				'fields'           => 'ids',
+				'lang'             => in_array( true, $candidates, true ) ? '' : $lang,
+				'suppress_filters' => false,
+				'orderby'          => 'title',
+				'order'            => 'ASC',
+				'cache_results'    => false,
 			)
 		);
+		foreach ( $ids as $id ) {
+			$id = (int) $id;
+			if ( ! isset( $candidates[ $id ] ) ) {
+				continue;
+			}
+			if ( ! $candidates[ $id ] ) {
+				$rows['documents'][] = $id;
+			}
+			$rows['answers'][ $id ] = $candidates[ $id ];
+		}
+		return $rows;
 	}
 
 	/**
-	 * The register: one row per file, in brand and title order, each carrying
-	 * the products that state it.
+	 * Each file lists its covered products. Sort by type, edition, language and title.
 	 *
 	 * @param 'en'|'de' $lang Page language.
 	 * @return list<array{title: string, url: string, type: string, language: string, brand: string, covers: list<string>, product_links:list<array{title:string,url:string}>, skus: array<string,string>}>
 	 */
 	public function documents( string $lang = 'en' ): array {
 		$manifest = $this->current();
-		return $this->documents_in( $manifest, $this->products( $manifest, $lang ), $lang );
+		return $this->documents_in( $manifest, $this->products( $manifest, $lang, false )['documents'], $lang );
 	}
 
 	/**
@@ -152,8 +132,8 @@ final class DocumentLibrary {
 		$products = $this->products( $manifest, $lang );
 
 		return array(
-			'answers'   => $this->answers_in( $lang, $manifest, $products ),
-			'documents' => $this->documents_in( $manifest, $products, $lang ),
+			'answers'   => $this->answers_in( $lang, $manifest, $products['answers'] ),
+			'documents' => $this->documents_in( $manifest, $products['documents'], $lang ),
 		);
 	}
 
@@ -167,27 +147,31 @@ final class DocumentLibrary {
 	 */
 	private function documents_in( array $manifest, array $products, string $lang ): array {
 		$files     = array();
-		$previous  = array();
+		$sort_keys = array();
 		$preferred = array();
+		$reader    = $this->view ?? new PublishedDownloads();
 		foreach ( $products as $id ) {
-			$source = self::source( $id );
+			$source = Publication::canonical_id( $id );
 			$title  = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
 			$brand  = self::brand( $source );
 			$link   = (string) get_permalink( $id );
 			$sku    = (string) get_post_meta( $source, '_sku', true );
-			foreach ( $this->view->downloads( $source, $manifest ) as $document ) {
+			$lead   = null;
+			foreach ( $reader->downloads( $source, $manifest ) as $document ) {
 				if ( '' === $document['url'] ) {
 					continue;
 				}
 				$key = (string) $document['url'];
 				if ( ! isset( $files[ $key ] ) ) {
-					$edition          = Materials::document_edition( $key );
-					$previous[ $key ] = true === ( $edition['previous'] ?? false );
-					$files[ $key ]    = array(
+					$edition           = Materials::document_edition( $key );
+					$type              = self::type( (string) $document['type'], (string) $document['role'] );
+					$language          = self::language( (string) ( $edition['locale'] ?? $document['language'] ) );
+					$sort_keys[ $key ] = array( self::rank( $type ), true === ( $edition['previous'] ?? false ), self::locale_rank( $language, $lang ) );
+					$files[ $key ]     = array(
 						'title'         => Materials::localized_document_title( '' !== trim( $document['title'] ) ? $document['title'] : __( 'Document', 'linker-commerce' ), null, $document['url'] ),
 						'url'           => (string) $document['url'],
-						'type'          => self::type( (string) $document['type'], (string) $document['role'] ),
-						'language'      => self::language( (string) ( $edition['locale'] ?? $document['language'] ) ),
+						'type'          => $type,
+						'language'      => $language,
 						'brand'         => $brand,
 						'covers'        => array(),
 						'product_links' => array(),
@@ -196,7 +180,7 @@ final class DocumentLibrary {
 				}
 				if ( '' !== $link ) {
 					// Keep the first family and only promote its lead if this file actually covers it.
-					$preferred[ $key ] ??= CanonicalProductFamilies::lead_id_for( $id );
+					$preferred[ $key ] ??= $lead ??= CanonicalProductFamilies::lead_id_for( $id );
 					$item                = array(
 						'title' => $title,
 						'url'   => $link,
@@ -210,26 +194,24 @@ final class DocumentLibrary {
 				if ( '' !== $sku ) {
 					$files[ $key ]['skus'][ $sku ] = $title;
 				}
-				if ( ! in_array( $title, $files[ $key ]['covers'], true ) ) {
-					$files[ $key ]['covers'][] = $title;
-				}
+				$files[ $key ]['covers'][ $title ] = $title;
 			}
 		}
-		$documents = array_values( $files );
-		foreach ( $documents as &$document ) {
+		foreach ( $files as &$document ) {
+			$document['covers']        = array_values( $document['covers'] );
 			$document['product_links'] = array_values( $document['product_links'] );
 		}
 		unset( $document );
 		usort(
-			$documents,
-			static function ( array $a, array $b ) use ( $previous, $lang ): int {
-				$order = array( self::rank( $a['type'] ), $previous[ $a['url'] ], self::locale_rank( $a['language'], $lang ) ) <=> array( self::rank( $b['type'] ), $previous[ $b['url'] ], self::locale_rank( $b['language'], $lang ) );
+			$files,
+			static function ( array $a, array $b ) use ( $sort_keys ): int {
+				$order = $sort_keys[ $a['url'] ] <=> $sort_keys[ $b['url'] ];
 
 				return 0 !== $order ? $order : strcasecmp( $a['title'], $b['title'] );
 			}
 		);
 
-		return $documents;
+		return $files;
 	}
 
 	/**
@@ -265,8 +247,7 @@ final class DocumentLibrary {
 	}
 
 	/**
-	 * The product answers of every published product, in product order: the
-	 * #15 FAQ field where it is filled, the legacy product FAQ until then.
+	 * Current cited answers in product order, including verified German translations.
 	 *
 	 * Each row names its product's brand (the pa_brand term, the first word of
 	 * the name without one), so the register can file an answer under the
@@ -277,7 +258,7 @@ final class DocumentLibrary {
 	 */
 	public function answers( string $lang = 'en' ): array {
 		$manifest = $this->current();
-		return $this->answers_in( $lang, $manifest, $this->products( $manifest, $lang ) );
+		return $this->answers_in( $lang, $manifest, $this->products( $manifest, $lang )['answers'] );
 	}
 
 	/**
@@ -285,18 +266,24 @@ final class DocumentLibrary {
 	 *
 	 * @param 'en'|'de'           $lang Answer language.
 	 * @param array<string,mixed> $manifest Current authority for this assembly.
-	 * @param int[]               $products Native locale product IDs.
+	 * @param array<int,bool>     $products Display IDs mapped to the FAQ-only flag.
 	 * @return list<array{question: string, answer: string, product: string, brand: string, url: string, source: string, source_url: string}>
 	 */
 	private function answers_in( string $lang, array $manifest, array $products ): array {
 		$german  = 'de' === ProductText::lang( $lang );
 		$answers = array();
-		foreach ( $products as $id ) {
+		$current = new LibraryAnswers( $manifest, $products );
+		foreach ( $products as $id => $source_only ) {
+			$items = $this->faq_items( $id, $german, $current, $source_only );
+			if ( ! $items ) {
+				continue;
+			}
 			$product = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
 			$url     = (string) get_permalink( $id );
-			$brand   = self::brand( self::source( $id ) );
-			foreach ( $this->faq_items( self::source( $id ), $german, $manifest ) as $item ) {
-				$answers[] = array(
+			$source  = Publication::canonical_id( $id );
+			$brand   = self::brand( $source );
+			foreach ( $items as $item ) {
+				$answers[ $id ][] = array(
 					'question'   => $item['question'],
 					'answer'     => $item['answer'],
 					'product'    => $product,
@@ -308,21 +295,25 @@ final class DocumentLibrary {
 			}
 		}
 
-		return $answers;
+		return $current->release( $answers );
 	}
 
 	/**
 	 * Current cited FAQ items in the page's language. Unbound editorial records
 	 * remain stored but cannot supply a current technical answer.
 	 *
-	 * @param int                 $id     Product ID.
-	 * @param bool                $german German page.
-	 * @param array<string,mixed> $manifest Current authority for this assembly.
+	 * @param int            $id Localized product ID.
+	 * @param bool           $german German page.
+	 * @param LibraryAnswers $current Current authority for this assembly.
+	 * @param bool           $source_only Require a complete German FAQ on the English product.
 	 * @return list<array{question: string, answer: string, source: string, source_url: string}>
 	 */
-	private function faq_items( int $id, bool $german, array $manifest ): array {
+	private function faq_items( int $id, bool $german, LibraryAnswers $current, bool $source_only ): array {
 		$items = array();
-		foreach ( Publication::faqs_for( $id, $manifest ) as $faq ) {
+		foreach ( $current->for_display( $id ) as $faq ) {
+			if ( $source_only && ( '' === trim( $faq['question_de'] ) || '' === trim( $faq['answer_de'] ) ) ) {
+				continue;
+			}
 			$question = $german && '' !== $faq['question_de'] ? $faq['question_de'] : $faq['question'];
 			$answer   = $german && '' !== $faq['answer_de'] ? $faq['answer_de'] : $faq['answer'];
 			if ( '' === trim( $question ) ) {
@@ -376,14 +367,7 @@ final class DocumentLibrary {
 	 * @param string $stored Stored language.
 	 */
 	public static function language( string $stored ): string {
-		$value = strtoupper( trim( $stored ) );
-		$value = match ( $value ) {
-			'MULTI', 'MULTILINGUAL' => 'MUL',
-			''                      => 'EN',
-			default                 => $value,
-		};
-
-		return $value;
+		return PublishedDownloads::language( $stored );
 	}
 
 	/**

@@ -23,7 +23,7 @@ final class NotificationHoldView {
 	 * @param bool     $detail Include the time and the server-side diagnostic in the editor.
 	 */
 	public static function stopped( WC_Order $order, bool $detail = false ): bool {
-		if ( ! current_user_can( 'manage_woocommerce' ) || $order->get_meta( Reviews::ERASED ) ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) || $order->get_meta( ReviewState::ERASED ) ) {
 			return false;
 		}
 		$state = AuthorizationStore::read( $order->get_id() );
@@ -52,7 +52,7 @@ final class NotificationHoldView {
 			return;
 		}
 		$released = $order->get_meta( NotificationHold::RELEASED );
-		if ( SendAuthorization::awaiting_staff_receipt( $order ) ) {
+		if ( ReceiptPolicy::awaiting_staff_receipt( $order ) ) {
 			echo '<p>' . esc_html__( 'Jev: manual review required', 'linker-commerce' ) . '</p>';
 			self::button( $order, __( 'Approve and send the customer receipt', 'linker-commerce' ) );
 			return;
@@ -65,7 +65,7 @@ final class NotificationHoldView {
 			}
 			return;
 		}
-		$job  = (int) ( Queue::data( $order )['notification_job'] ?? 0 );
+		$job  = (int) ( AssessmentRecord::data( $order )['notification_job'] ?? 0 );
 		$hold = $order->get_meta( NotificationHold::META );
 		$hold = is_array( $hold ) ? $hold : get_post_meta( $job, NotificationHold::META, true );
 		$hold = is_array( $hold ) ? $hold : array();

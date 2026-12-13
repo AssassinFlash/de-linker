@@ -18,12 +18,12 @@ final class AccountsTable extends WP_List_Table {
 	/**
 	 * Shared data and the validated GET filters (read-only).
 	 *
-	 * @param Accounts $accounts Customer set.
-	 * @param Approval $approval Approval authority.
-	 * @param string   $status   State filter, or all.
-	 * @param string   $search   Search term.
+	 * @param Accounts      $accounts Customer set.
+	 * @param ApprovalState $approval Approval authority.
+	 * @param string        $status   State filter, or all.
+	 * @param string        $search   Search term.
 	 */
-	public function __construct( private readonly Accounts $accounts, private readonly Approval $approval, private readonly string $status, private readonly string $search ) {
+	public function __construct( private readonly Accounts $accounts, private readonly ApprovalState $approval, private readonly string $status, private readonly string $search ) {
 		parent::__construct(
 			array(
 				'singular' => 'account',
@@ -55,10 +55,13 @@ final class AccountsTable extends WP_List_Table {
 			if ( 'all' !== $this->status && $this->approval->status( $user->ID ) !== $this->status ) {
 				continue;
 			}
-			$text = (string) get_user_meta( $user->ID, 'billing_company', true ) . ' ' . $user->display_name . ' ' . $user->user_email;
-			if ( '' === $this->search || false !== stripos( $text, $this->search ) ) {
-				$users[] = $user;
+			if ( '' !== $this->search ) {
+				$text = (string) get_user_meta( $user->ID, 'billing_company', true ) . ' ' . $user->display_name . ' ' . $user->user_email;
+				if ( false === stripos( $text, $this->search ) ) {
+					continue;
+				}
 			}
+			$users[] = $user;
 		}
 		$per_page              = $this->get_items_per_page( 'linker_accounts_per_page' );
 		$this->_column_headers = array( $this->get_columns(), array(), array(), 'company' );
@@ -98,11 +101,12 @@ final class AccountsTable extends WP_List_Table {
 		switch ( $column_name ) {
 			case 'company':
 				$company = (string) get_user_meta( $item->ID, 'billing_company', true );
-				return '<strong><a data-linker-account="' . esc_attr( (string) $item->ID ) . '" href="' . esc_url( AccountsAdmin::url( $item->ID ) ) . '">' . esc_html( '' !== $company ? $company : $item->display_name ) . '</a></strong>';
+				return '<strong><a data-linker-account="' . esc_attr( (string) $item->ID ) . '" href="' . esc_url( AccountReviewLink::url( $item->ID ) ) . '">' . esc_html( '' !== $company ? $company : $item->display_name ) . '</a></strong>';
 			case 'contact':
 				return esc_html( $item->display_name ) . '<br>' . esc_html( $item->user_email );
 			case 'status':
-				return '<span class="linker-account-status-label linker-status linker-status-' . esc_attr( $this->approval->status( $item->ID ) ) . '">' . esc_html( Approval::label( $this->approval->status( $item->ID ) ) ) . '</span>';
+				$status = $this->approval->status( $item->ID );
+				return '<span class="linker-account-status-label linker-status linker-status-' . esc_attr( $status ) . '">' . esc_html( ApprovalState::label( $status ) ) . '</span>';
 			case 'reason':
 				return '<span class="linker-account-reason-value">' . esc_html( $this->approval->reason( $item->ID ) ) . '</span>';
 			case 'registered':
@@ -121,7 +125,7 @@ final class AccountsTable extends WP_List_Table {
 	 * @return string
 	 */
 	protected function handle_row_actions( $item, $column_name, $primary ) {
-		return $column_name === $primary ? $this->row_actions( array( 'review' => '<a data-linker-account="' . esc_attr( (string) $item->ID ) . '" href="' . esc_url( AccountsAdmin::url( $item->ID ) ) . '">' . esc_html__( 'Review or change decision', 'linker-commerce' ) . '</a>' ) ) : '';
+		return $column_name === $primary ? $this->row_actions( array( 'review' => '<a data-linker-account="' . esc_attr( (string) $item->ID ) . '" href="' . esc_url( AccountReviewLink::url( $item->ID ) ) . '">' . esc_html__( 'Review or change decision', 'linker-commerce' ) . '</a>' ) ) : '';
 	}
 
 	/**
@@ -132,8 +136,8 @@ final class AccountsTable extends WP_List_Table {
 	protected function get_views(): array {
 		$counts = $this->accounts->counts();
 		$labels = array( 'all' => __( 'All accounts', 'linker-commerce' ) );
-		foreach ( Approval::states() as $state ) {
-			$labels[ $state ] = Approval::label( $state );
+		foreach ( ApprovalState::states() as $state ) {
+			$labels[ $state ] = ApprovalState::label( $state );
 		}
 		$views = array();
 		foreach ( $labels as $state => $label ) {
@@ -144,7 +148,7 @@ final class AccountsTable extends WP_List_Table {
 						'status' => $state,
 						's'      => $this->search,
 					),
-					AccountsAdmin::url()
+					AccountReviewLink::url()
 				)
 			) . '"' . ( $state === $this->status ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $label ) . ' <span class="count">(<span data-linker-account-count="' . esc_attr( $state ) . '">' . esc_html( (string) $count ) . '</span>)</span></a>';
 		}

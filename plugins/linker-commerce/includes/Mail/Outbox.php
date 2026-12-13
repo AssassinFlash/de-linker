@@ -14,30 +14,31 @@ use Linker\Commerce\Quotation\Notice;
 use Linker\Commerce\Inquiry\Assessment\Lock;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
+use Linker\Commerce\Inquiry\Assessment\ReceiptPolicy;
 
-	/**
-	 * Takes every wp_mail() call of the site (WooCommerce's emails included) on
-	 * pre_wp_mail. A message goes out at once when the Throttle allows; otherwise,
-	 * and after a failed attempt, it waits in the JobStore for an Action Scheduler
-	 * action. Retries follow RETRY_DELAYS, then the message is marked failed and
-	 * logged. Each attempt sends the message once, recipients and blind copies
-	 * together, so a retry never repeats a mailbox that already received it.
-	 *
-	 * The queue is written from the arguments this filter is handed, before
-	 * TestMode::redirect() changes who the attempt is sent to. WordPress runs
-	 * the wp_mail filter before pre_wp_mail (wp-includes/pluggable.php), so a
-	 * rewrite registered on wp_mail would already have replaced those arguments
-	 * by the time this filter runs, and the queue would no longer be the routing
-	 * data an assertion reads (AGENTS.md §5).
-	 */
+/**
+ * Takes every wp_mail() call of the site (WooCommerce's emails included) on
+ * pre_wp_mail. A message goes out at once when the Throttle allows; otherwise,
+ * and after a failed attempt, it waits in the JobStore for an Action Scheduler
+ * action. Retries follow RETRY_DELAYS, then the message is marked failed and
+ * logged. Each attempt sends the message once, recipients and blind copies
+ * together, so a retry never repeats a mailbox that already received it.
+ *
+ * The queue is written from the arguments this filter is handed, before
+ * TestMode::redirect() changes who the attempt is sent to. WordPress runs
+ * the wp_mail filter before pre_wp_mail (wp-includes/pluggable.php), so a
+ * rewrite registered on wp_mail would already have replaced those arguments
+ * by the time this filter runs, and the queue would no longer be the routing
+ * data an assertion reads (AGENTS.md §5).
+ */
 final class Outbox {
 
 
 	/**
 	 * Action Scheduler hook and group of the attempts.
 	 */
-	public const HOOK  = 'linker_commerce_mail_attempt';
-	public const GROUP = 'linker-commerce';
+	public const HOOK  = DeliverySchedule::HOOK;
+	public const GROUP = DeliverySchedule::GROUP;
 
 	/**
 	 * Seconds to wait after the first, second, … failed attempt: 1, 5 and 30
@@ -46,12 +47,12 @@ final class Outbox {
 	 * quota, so a message refused because the quota was used up is tried again
 	 * after the window has moved on (mail-root-cause.md §5 M3, §9).
 	 */
-	public const RETRY_DELAYS = array( 60, 300, 1800, 7200, 21600, 43200, 86400 );
+	public const RETRY_DELAYS = DeliverySchedule::RETRY_DELAYS;
 
 	/**
 	 * Logger source of the mail log (WooCommerce → Status → Logs).
 	 */
-	public const LOG_SOURCE = 'linker-mail';
+	public const LOG_SOURCE = DeliverySchedule::LOG_SOURCE;
 
 	/**
 	 * Whether this object is calling wp_mail() itself right now.
@@ -200,7 +201,7 @@ final class Outbox {
 			$this->schedule( $job_id, time() + 1 );
 			return;
 		}
-		$inquiry = NotificationHold::inquiry( $job_id );
+		$inquiry = HoldState::inquiry( $job_id );
 		$work    = function () use ( $job_id ): void {
 			if ( $this->jobs->held( $job_id ) ) {
 				return;
@@ -224,7 +225,7 @@ final class Outbox {
 			}
 		};
 		if ( $inquiry > 0 ) {
-			if ( ! Lock::run( 'release-' . $inquiry, $work ) && ! NotificationHold::job_held( $job_id ) ) {
+			if ( ! Lock::run( 'release-' . $inquiry, $work ) && ! ReceiptPolicy::job_held( $job_id ) ) {
 				as_schedule_single_action( time() + 1, self::HOOK, array( $job_id ), self::GROUP, true );
 			}
 			return;
@@ -331,7 +332,7 @@ final class Outbox {
 			);
 			return false;
 		}
-		if ( ! \Linker\Commerce\Inquiry\Assessment\SendAuthorization::allows( $message, $job_id ) ) {
+		if ( ! \Linker\Commerce\Inquiry\Assessment\DeliveryPermit::allows( $message, $job_id ) ) {
 			if ( $job_id < 1 ) {
 				$this->jobs->create( $message );
 			} elseif ( NativeAttempt::expired( $job_id ) ) {
@@ -368,7 +369,7 @@ final class Outbox {
 			return false;
 		}
 
-		$receipt = \Linker\Commerce\Inquiry\Assessment\SendAuthorization::charge_receipt( $message, $job_id );
+		$receipt = \Linker\Commerce\Inquiry\Assessment\DeliveryPermit::charge_receipt( $message, $job_id );
 		if ( '' !== $receipt ) {
 			$this->throttle->release( $now, $transport, $message->category );
 			$this->jobs->resolve_attempt( $job_id, $attempt_token );
@@ -404,17 +405,25 @@ final class Outbox {
 		}
 
 		if ( $sent ) {
-			\Linker\Commerce\Inquiry\Assessment\SendAuthorization::delivered( $message, $job_id, $this->transport_message_id );
-			if ( $job_id > 0 ) {
-				$this->jobs->delete( $job_id );
+			try {
+				$recorded = \Linker\Commerce\Inquiry\Assessment\DeliveryRecord::delivered( $message, $job_id, $this->transport_message_id );
+			} catch ( \Throwable $error ) {
+				// A thrown write has the same recovery boundary as a failed readback.
+				$recorded = false;
 			}
-			if ( $message->is_internal() && 'inquiry' === ( $message->origin['kind'] ?? '' ) && 'team' === ( $message->origin['purpose'] ?? '' ) ) {
-				/**
-				 * Recover an unclaimed post-response notification for the same native record.
-				 *
-				 * @since 0.1.0
-				 */
-				do_action( 'linker_commerce_internal_inquiry_mail_delivered', (int) ( $message->origin['record'] ?? 0 ), $this->test_mode->enabled() );
+			if ( ! $recorded && $job_id > 0 ) {
+				try {
+					NativeAttempt::unconfirmed_receipt( $job_id, $attempt_token );
+				} catch ( \Throwable $error ) {
+					// A second storage failure leaves the original open token in place.
+					wc_get_logger()->error(
+						'Delivery receipt state unavailable. Inspect the original attempt.',
+						array(
+							'source' => self::LOG_SOURCE,
+							'job_id' => $job_id,
+						)
+					);
+				}
 			}
 			// The one record of a delivery that every PHP the site runs on
 			// writes. The host's mail.log is written by the web PHP alone: the
@@ -426,6 +435,28 @@ final class Outbox {
 				sprintf( 'Email "%s" sent to %s%s.', $message->subject, implode( ', ', $delivery->to ), self::blind_copies( $delivery->headers ) ),
 				array( 'source' => self::LOG_SOURCE )
 			);
+			if ( ! $recorded ) {
+				CapacityHealth::failed();
+				wc_get_logger()->error(
+					'Mail transport succeeded but its delivery record is unconfirmed.',
+					array(
+						'source' => self::LOG_SOURCE,
+						'job_id' => $job_id,
+					)
+				);
+				return true;
+			}
+			if ( $job_id > 0 ) {
+				$this->jobs->delete( $job_id );
+			}
+			if ( $message->is_internal() && 'inquiry' === ( $message->origin['kind'] ?? '' ) && 'team' === ( $message->origin['purpose'] ?? '' ) ) {
+				/**
+				 * Recover an unclaimed post-response notification for the same native record.
+				 *
+				 * @since 0.1.0
+				 */
+				do_action( 'linker_commerce_internal_inquiry_mail_delivered', (int) ( $message->origin['record'] ?? 0 ), $this->test_mode->enabled() );
+			}
 			return true;
 		}
 
@@ -495,16 +526,16 @@ final class Outbox {
 		$phase = 'hold';
 		try {
 			wp_cache_delete( $job_id, 'post_meta' );
-			$hold = get_post_meta( $job_id, NotificationHold::META, true );
+			$hold = get_post_meta( $job_id, HoldState::META, true );
 			if ( ! $hold ) {
 				$hold = array(
 					'reason' => 'review_reminders_disabled',
 					'at'     => time(),
 				);
-				update_post_meta( $job_id, NotificationHold::META, $hold );
+				update_post_meta( $job_id, HoldState::META, $hold );
 			}
 			wp_cache_delete( $job_id, 'post_meta' );
-			if ( get_post_meta( $job_id, NotificationHold::META, true ) !== $hold ) {
+			if ( get_post_meta( $job_id, HoldState::META, true ) !== $hold ) {
 				throw new \RuntimeException( 'reminder_hold_unconfirmed' );
 			}
 			$phase = 'pending_snapshot';

@@ -17,9 +17,9 @@ final class ApprovalAdmin {
 	/**
 	 * Reads the same approval authority as the cards.
 	 *
-	 * @param Approval $approval Approval authority.
+	 * @param ApprovalState $approval Approval authority.
 	 */
-	public function __construct( private readonly Approval $approval ) {}
+	public function __construct( private readonly ApprovalState $approval ) {}
 
 	/** Keeps status visibility and removes the former GET/profile write channels. */
 	public function register(): void {
@@ -37,7 +37,7 @@ final class ApprovalAdmin {
 	 */
 	public function column_header( array $columns ): array {
 		$position = array_search( 'username', array_keys( $columns ), true );
-		$column   = array( Approval::STATUS_META => __( 'Approval', 'linker-commerce' ) );
+		$column   = array( ApprovalState::STATUS_META => __( 'Approval', 'linker-commerce' ) );
 		if ( false === $position ) {
 			return $columns + $column;
 		}
@@ -55,14 +55,14 @@ final class ApprovalAdmin {
 	 * @param int    $user_id User.
 	 */
 	public function column_cell( string $output, string $column, int $user_id ): string {
-		if ( Approval::STATUS_META !== $column ) {
+		if ( ApprovalState::STATUS_META !== $column ) {
 			return $output;
 		}
 		if ( ! $this->approval->is_subject( $user_id ) ) {
 			return $output;
 		}
 		$reason = $this->approval->reason( $user_id );
-		return Approval::label( $this->approval->status( $user_id ) )
+		return ApprovalState::label( $this->approval->status( $user_id ) )
 			. ( '' !== $reason ? '<br /><span class="description">' . esc_html( $reason ) . '</span>' : '' );
 	}
 
@@ -75,7 +75,7 @@ final class ApprovalAdmin {
 	 */
 	public function row_action( array $actions, WP_User $user ): array {
 		if ( $this->can_review( $user->ID ) ) {
-			$actions[ Approval::STATUS_META ] = $this->link( $user->ID );
+			$actions[ ApprovalState::STATUS_META ] = $this->link( $user->ID );
 		}
 		return $actions;
 	}
@@ -89,7 +89,7 @@ final class ApprovalAdmin {
 		if ( ! $this->can_review( $user->ID ) ) {
 			return;
 		}
-		echo '<h2>' . esc_html__( 'Linker approval', 'linker-commerce' ) . '</h2><p><strong>' . esc_html( Approval::label( $this->approval->status( $user->ID ) ) ) . '</strong></p>';
+		echo '<h2>' . esc_html__( 'Linker approval', 'linker-commerce' ) . '</h2><p><strong>' . esc_html( ApprovalState::label( $this->approval->status( $user->ID ) ) ) . '</strong></p>';
 		if ( '' !== $this->approval->reason( $user->ID ) ) {
 			echo '<p>' . esc_html( $this->approval->reason( $user->ID ) ) . '</p>';
 		}
@@ -111,6 +111,6 @@ final class ApprovalAdmin {
 	 * @param int $user_id Customer.
 	 */
 	private function link( int $user_id ): string {
-		return '<a href="' . esc_url( AccountsAdmin::url( $user_id ) ) . '">' . esc_html__( 'Review or change decision', 'linker-commerce' ) . '</a>';
+		return '<a href="' . esc_url( AccountReviewLink::url( $user_id ) ) . '">' . esc_html__( 'Review or change decision', 'linker-commerce' ) . '</a>';
 	}
 }

@@ -10,70 +10,27 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import re
 import sys
 import tempfile
-import time
 import urllib.parse
 import urllib.request
-from collections import Counter
 from collections.abc import Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from index.document_metadata import doc_type_of as doc_type_of
+from index.document_metadata import document_kind_of as document_kind_of
+from index.document_metadata import lang_of as lang_of
 from index.paths import INVENTORY_PATH, PDF_DIR
 from index.rest_transport import SameOriginRedirect
 from linker_genie.embedding import sha256_of
+from linker_genie.publication import Snapshot
 
 DEFAULT_REST_CONFIG = Path("~/.config/terravolt-builder/rest-de.json").expanduser()
 # WordPress caps per_page at 100 (WP_REST_Controller::get_collection_params).
 PER_PAGE = 100
-# Four parallel downloads: the host is shared hosting; four keeps one PDF list
-# (2.0 GB, 417 files on 2026-10-09) to minutes without opening many connections.
-DOWNLOAD_WORKERS = 4
-# Tries per file with backoff (1, 2 s): a dropped connection is retried, a file that
-# keeps failing stops the run.
-DOWNLOAD_ATTEMPTS = 3
-
-# Woo's EN/DE document vocabulary, matching Materials::document_kind. These are
-# labels, not inferred document contents. Role takes precedence over type.
-_DOCUMENT_KINDS = {
-    "datasheet": "datasheet",
-    "datenblatt": "datasheet",
-    "manual": "manual",
-    "user_manual": "manual",
-    "handbuch": "manual",
-    "anleitung": "manual",
-    "installation manual": "manual",
-    "certificate": "certificate",
-    "zertifikat": "certificate",
-    "compatibility": "compatibility",
-    "compatibility_list": "compatibility",
-    "kompatibilität": "compatibility",
-    "kompatibilitätsliste": "compatibility",
-    "warranty": "warranty",
-    "garantie": "warranty",
-    "brochure": "brochure",
-    "broschüre": "brochure",
-    "document": "document",
-    "dokument": "document",
-    "other": "document",
-}
-# `download_language` values on the live products (2026-10-09): EN, DE, MUL, MULTI,
-# EN/DE, DE/EN, ES and empty. ISO 639 mul/und retain explicit multilingual/unstated
-# metadata; chunking detects those passages individually. Unknown tags must fail.
-_LANG_BY_LABEL = {
-    "EN": "en",
-    "DE": "de",
-    "ES": "es",
-    "MUL": "mul",
-    "MULTI": "mul",
-    "EN/DE": "mul",
-    "DE/EN": "mul",
-    "": "und",
-    "UND": "und",
-}
 
 
 @dataclass(frozen=True)
@@ -188,35 +145,6 @@ def _downloads(product: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
     return [row for row in rows or [] if isinstance(row, dict)]
 
 
-def document_kind_of(label: str, role: str) -> str:
-    """Woo's explicit purpose, preserving warranty/certificate scope semantics."""
-    for value in (role, label):
-        normalized = value.strip().casefold()
-        if normalized in _DOCUMENT_KINDS:
-            return _DOCUMENT_KINDS[normalized]
-    if not label.strip() and not role.strip():
-        return "document"
-    raise ValueError(f"unknown Woo document purpose: role={role!r}, type={label!r}")
-
-
-def doc_type_of(label: str, role: str) -> str:
-    """The index spec's five types; raw Woo purpose remains in its manifest."""
-    kind = document_kind_of(label, role)
-    return (
-        kind
-        if kind in {"datasheet", "manual", "certificate", "compatibility"}
-        else "other"
-    )
-
-
-def lang_of(label: str) -> str:
-    """Normalize known Woo tags; an unknown tag is not evidence of multilingualism."""
-    label = label.strip().upper()
-    if label not in _LANG_BY_LABEL:
-        raise ValueError(f"unknown Woo document language: {label!r}")
-    return _LANG_BY_LABEL[label]
-
-
 def product_of(product: Mapping[str, Any]) -> Product:
     """Brand and model of one product: its Brand and Model attributes, else the
     `_delinker_brand` / `_delinker_model` meta and the brand taxonomy that drafts carry."""
@@ -260,121 +188,118 @@ def product_links(
     return links
 
 
-def _most_common(values: Sequence[str]) -> str:
-    """The most frequent non-empty value; ties go to the alphabetically first."""
-    counts = Counter(value for value in values if value)
-    if not counts:
-        return ""
-    best = max(counts.values())
-    return min(value for value, count in counts.items() if count == best)
-
-
-def build_documents(
-    media: Sequence[Mapping[str, Any]],
-    sha_by_media: Mapping[int, str],
-    links: Mapping[int, Sequence[ProductLink]],
-) -> list[Document]:
-    """One Document per sha256, merging every attachment that serves those bytes."""
-    by_sha: dict[str, list[Mapping[str, Any]]] = {}
-    for item in media:
-        by_sha.setdefault(sha_by_media[int(item["id"])], []).append(item)
-    documents = []
-    for sha, items in sorted(by_sha.items()):
-        items = sorted(items, key=lambda item: int(item["id"]))
-        rows = [link for item in items for link in links.get(int(item["id"]), [])]
-        media_titles = [str(item["title"]["rendered"]) for item in items]
-        documents.append(
-            Document(
-                sha256=sha,
-                bytes=int(items[0]["media_details"]["filesize"]),
-                urls=[str(item["source_url"]) for item in items],
-                media_ids=[int(item["id"]) for item in items],
-                title_en=_most_common([row.title_en for row in rows])
-                or media_titles[0],
-                title_de=_most_common([row.title_de for row in rows]),
-                brands=sorted({row.brand for row in rows if row.brand}),
-                models=sorted({row.model for row in rows if row.model}),
-                product_ids=sorted({row.product_id for row in rows}),
-                doc_type=_most_common([row.doc_type for row in rows]) or "other",
-                lang=_most_common([row.lang for row in rows]),
-                linked=bool(rows),
-            )
-        )
-    return documents
-
-
-def _download_one(
-    item: Mapping[str, Any], pdf_dir: Path, cached: Mapping[str, Any]
-) -> str:
-    """Bytes of one attachment into `<sha256>.pdf`; returns the sha256."""
-    size = int(item["media_details"]["filesize"])
-    if (
-        cached.get("source_url") == item["source_url"]
-        and cached.get("modified_gmt") == item["modified_gmt"]
-        and (pdf_dir / f"{cached.get('sha256')}.pdf").is_file()
-        and (pdf_dir / f"{cached.get('sha256')}.pdf").stat().st_size == size
-    ):
-        return str(cached["sha256"])
-    last_error: Exception | None = None
-    part: Path | None = None
-    for attempt in range(DOWNLOAD_ATTEMPTS):
-        # A new temp file per attempt; `part` unbound would crash the cleanup below.
-        part = None
-        try:
-            with tempfile.NamedTemporaryFile(
-                dir=pdf_dir, suffix=".part", delete=False
-            ) as handle:
-                part = Path(handle.name)
+def _verify_pdf(sha: str, url: str, pdf_dir: Path) -> None:
+    """Publish cached bytes only after checking the manifest digest."""
+    target = pdf_dir / f"{sha}.pdf"
+    # Never trust a same URL or cache filename without verifying its bytes.
+    if not target.is_file() or sha256_of(target) != sha:
+        with tempfile.NamedTemporaryFile(
+            dir=pdf_dir, suffix=".part", delete=False
+        ) as handle:
+            part = Path(handle.name)
+            try:
                 request = urllib.request.Request(
-                    str(item["source_url"]),
-                    headers={"User-Agent": "linker-genie-index"},
+                    url,
+                    headers={
+                        "User-Agent": "linker-genie-index",
+                        "Cache-Control": "no-cache",
+                    },
                 )
                 with urllib.request.urlopen(request, timeout=300) as response:
                     for block in iter(lambda: response.read(1 << 20), b""):
                         handle.write(block)
-            if part.stat().st_size != size:
-                raise OSError(
-                    f"{item['source_url']}: {part.stat().st_size} bytes, media says {size}"
-                )
-            sha = sha256_of(part)
-            part.replace(pdf_dir / f"{sha}.pdf")
-            return sha
-        except OSError as error:
-            last_error = error
-            if part is not None:
+                handle.flush()
+                if sha256_of(part) != sha:
+                    raise ValueError(
+                        "downloaded document no longer matches Woo content revision"
+                    )
+                part.replace(target)
+            finally:
                 part.unlink(missing_ok=True)
-            time.sleep(2**attempt)
-    raise RuntimeError(f"download failed: {item['source_url']}") from last_error
 
 
-def download_all(media: Sequence[Mapping[str, Any]], pdf_dir: Path) -> dict[int, str]:
-    """Every attachment's sha256, downloading only what the media cache lacks."""
+def inventory(
+    client: Any, out: Path, pdf_dir: Path, manifest: dict[str, Any] | None = None
+) -> list[Document]:
+    """Persist the complete publication manifest and one build record per PDF."""
+
+    raw = manifest
+    if raw is None:
+        raw, _, _ = client.get("/linker/v1/publication/manifest", {})
+    current = Snapshot.read(raw)
+    products = [
+        Product(pid, "publish", str(p.get("brand", "")), str(p.get("model", "")))
+        for pid, p in current.products.items()
+    ]
+    by_sha: dict[str, list[dict[str, Any]]] = {}
     pdf_dir.mkdir(parents=True, exist_ok=True)
-    cache_path = pdf_dir / "media-cache.json"
-    cache: dict[str, Any] = (
-        json.loads(cache_path.read_text(encoding="utf-8"))
-        if cache_path.is_file()
-        else {}
-    )
-
-    def one(item: Mapping[str, Any]) -> tuple[Mapping[str, Any], str]:
-        return item, _download_one(item, pdf_dir, cache.get(str(item["id"]), {}))
-
-    shas: dict[int, str] = {}
-    with ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS) as pool:
-        for done, (item, sha) in enumerate(pool.map(one, media), start=1):
-            shas[int(item["id"])] = sha
-            cache[str(item["id"])] = {
-                "source_url": item["source_url"],
-                "modified_gmt": item["modified_gmt"],
-                "sha256": sha,
+    for document in current.documents.values():
+        # Preserve the original metadata in publication_manifest; only the build
+        # metadata is normalized. Reject unknown vocabulary before any download.
+        doc_type_of(str(document["type"]), str(document.get("role", "")))
+        lang_of(str(document["lang"]))
+        sha = document["blob_sha256"]
+        if not re.fullmatch(r"[a-f0-9]{64}", sha):
+            raise ValueError("Woo document has no verified content SHA")
+        by_sha.setdefault(sha, []).append(document)
+    # Different publication IDs can refer to one file. Preserve every relation,
+    # but verify or fetch the bytes only once per content digest.
+    for sha, relations in by_sha.items():
+        _verify_pdf(sha, relations[0]["url"], pdf_dir)
+    documents = []
+    for sha, relations in sorted(by_sha.items()):
+        pids = sorted(
+            {
+                pid
+                for d in relations
+                for pid in d["product_ids"]
+                if pid in current.products
             }
-            if done % 25 == 0 or done == len(media):
-                print(f"downloaded {done}/{len(media)}", flush=True)
-                cache_path.write_text(
-                    json.dumps(cache, indent=1, sort_keys=True), encoding="utf-8"
-                )
-    return shas
+        )
+        if not pids:
+            continue
+        documents.append(
+            Document(
+                sha256=sha,
+                bytes=(pdf_dir / f"{sha}.pdf").stat().st_size,
+                urls=sorted(
+                    {
+                        url
+                        for d in relations
+                        for url in [d["url"], *d.get("aliases", [])]
+                    }
+                ),
+                media_ids=[],
+                title_en=str(relations[0]["title"]),
+                title_de="",
+                brands=sorted(
+                    {str(current.products[pid].get("brand", "")) for pid in pids}
+                ),
+                models=sorted(
+                    {str(current.products[pid].get("model", "")) for pid in pids}
+                ),
+                product_ids=pids,
+                doc_type=doc_type_of(
+                    str(relations[0]["type"]), str(relations[0].get("role", ""))
+                ),
+                lang=lang_of(str(relations[0]["lang"])),
+                linked=True,
+            )
+        )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps(
+            {
+                "source": client.base,
+                "publication_manifest": raw,
+                "products": [asdict(p) for p in products],
+                "documents": [asdict(d) for d in documents],
+            },
+            ensure_ascii=False,
+            indent=1,
+        )
+    )
+    return documents
 
 
 def _iter_args(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -389,8 +314,6 @@ def _iter_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 def run(rest_config: Path, out: Path, pdf_dir: Path) -> list[Document]:
     """Read the live lists, download the bytes and write the inventory JSON."""
-    from index.publication import inventory
-
     return inventory(RestClient(rest_config), out, pdf_dir)
 
 

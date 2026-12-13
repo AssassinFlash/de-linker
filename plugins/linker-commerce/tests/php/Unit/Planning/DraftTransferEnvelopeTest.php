@@ -47,6 +47,18 @@ final class DraftTransferEnvelopeTest extends TestCase {
 		$this->assertFalse( DraftTransfer::envelope_valid( $handoff ) );
 	}
 
+	/** Product handoffs cannot erase purchase lines by masquerading as reports. */
+	public function test_only_an_explicit_report_can_have_no_purchase_lines(): void {
+		$handoff                      = $this->handoff();
+		$handoff['snapshot']['items'] = array();
+		$this->assertFalse( DraftTransfer::envelope_valid( $handoff ) );
+		$handoff['snapshot']['kind'] = 'planning_report_only_v1';
+		$this->assertTrue( DraftTransfer::envelope_valid( $handoff ) );
+		$handoff                                     = $this->handoff();
+		$handoff['snapshot']['items'][0]['quantity'] = 0;
+		$this->assertFalse( DraftTransfer::envelope_valid( $handoff ) );
+	}
+
 	/** Retained native cart context accepts the same engine-owned envelope. */
 	public function test_context_keeps_the_engine_envelope_identity(): void {
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( mixed $value ): string => (string) json_encode( $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) );
@@ -92,13 +104,19 @@ final class DraftTransferEnvelopeTest extends TestCase {
 			public function initialize_session(): void {}
 		};
 		WP_Mock::userFunction( 'WC', array( 'return' => $native ) );
-		$command                     = array( 'key' => 'owned-intent' );
+		$command                     = array(
+			'key'               => 'owned-intent',
+			'project_id'        => $this->project(),
+			'report_run_id'     => $this->runId(),
+			'expected_revision' => 4,
+		);
 		$transfer                    = new DraftTransfer();
 		$handoff                     = $this->handoff();
 		$known                       = array(
-			'intent_sha256' => Publication::revision( $command ),
-			'handoff_id'    => $handoff['id'],
-			'items'         => array(
+			'intent_sha256'   => Publication::revision( $command ),
+			'handoff_id'      => $handoff['id'],
+			'snapshot_sha256' => $handoff['snapshot_sha256'],
+			'items'           => array(
 				array(
 					'id'       => 3556,
 					'quantity' => 1,
@@ -112,7 +130,9 @@ final class DraftTransferEnvelopeTest extends TestCase {
 		$report['snapshot']['items'] = array();
 		$receipts                    = array( $command['key'] => $known );
 		$report_known                = array_replace( $known, array( 'items' => array() ) );
+		$changed                     = array_replace( $handoff, array( 'snapshot_sha256' => str_repeat( '0', 64 ) ) );
 		$session->shouldReceive( 'get_session_data' )->andReturn(
+			array( DraftTransfer::RECEIPTS => $receipts ),
 			array(
 				DraftTransfer::RECEIPTS => $receipts,
 				DraftTransfer::CONTEXTS => array( $handoff['id'] => $context ),
@@ -133,6 +153,9 @@ final class DraftTransferEnvelopeTest extends TestCase {
 			),
 			array()
 		);
+		$conflict = $transfer->receipt( null, $command, $changed );
+		$this->assertInstanceOf( \WP_Error::class, $conflict );
+		$this->assertSame( 'planning_transfer_changed', $conflict->get_error_code() );
 		foreach ( array( true, false, false, true ) as $index => $active ) {
 			$result = $transfer->receipt( null, $command, 3 === $index ? $report : $handoff );
 			$this->assertIsArray( $result );

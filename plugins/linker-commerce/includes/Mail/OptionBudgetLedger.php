@@ -66,12 +66,12 @@ final class OptionBudgetLedger implements BudgetLedger {
 				return null;
 			}
 			if ( null === $raw ) {
-				$legacy  = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", Throttle::OPTION ) );
+				$legacy  = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LEGACY_OPTION ) );
 				$times   = is_string( $legacy ) ? maybe_unserialize( $legacy ) : array();
 				$entries = array();
 				foreach ( is_array( $times ) ? $times : array() as $stamp ) {
 					if ( is_int( $stamp ) ) {
-						foreach ( array( Throttle::PHP, Throttle::SMTP ) as $transport ) {
+						foreach ( array( self::PHP, self::SMTP ) as $transport ) {
 							$entries[] = array(
 								'time'      => $stamp,
 								'transport' => $transport,
@@ -96,7 +96,7 @@ final class OptionBudgetLedger implements BudgetLedger {
 			}
 			if ( isset( $state['entries'] ) ) {
 				foreach ( $state['entries'] as $entry ) {
-					if ( ! is_array( $entry ) || ! is_int( $entry['time'] ?? null ) || ! in_array( $entry['transport'] ?? '', array( Throttle::PHP, Throttle::SMTP ), true ) || ( 'attempt' === ( $entry['origin'] ?? '' ) && ( ! is_int( $entry['id'] ?? null ) || $entry['id'] < 1 || $entry['id'] >= ( $state['next_id'] ?? 1 ) ) ) ) {
+					if ( ! is_array( $entry ) || ! is_int( $entry['time'] ?? null ) || ! in_array( $entry['transport'] ?? '', array( self::PHP, self::SMTP ), true ) || ( 'attempt' === ( $entry['origin'] ?? '' ) && ( ! is_int( $entry['id'] ?? null ) || $entry['id'] < 1 || $entry['id'] >= ( $state['next_id'] ?? 1 ) ) ) ) {
 						return null;
 					}
 				}

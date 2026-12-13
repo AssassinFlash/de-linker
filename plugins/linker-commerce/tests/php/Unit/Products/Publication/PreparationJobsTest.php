@@ -23,48 +23,17 @@ use WP_Mock\Tools\TestCase;
  * @covers \Linker\Commerce\Products\Publication\PreparationJobs
  */
 final class PreparationJobsTest extends TestCase {
-	use \Linker\Commerce\Tests\Support\CurrentFaqProduct;
+	use \Linker\Commerce\Tests\Support\PublicationQueue;
 
-	/**
-	 * Current native queue fixture.
-	 *
-	 * @var array<string,mixed>
-	 */
-	private array $state = array();
-
-	/**
-	 * Previous global database object, restored after each case.
-	 *
-	 * @var mixed
-	 */
-	private mixed $previous_database;
-
-	/** A current published product and a connection-owned queue lock. */
+	/** One native preparation queue per scenario. */
 	public function setUp(): void {
 		parent::setUp();
-		$this->current_faq_product( 12, array() );
-		$this->previous_database = $GLOBALS['wpdb'] ?? null;
-		$database                = Mockery::mock( \wpdb::class );
-		$database->prefix        = 'wp_';
-		$database->shouldReceive( 'prepare' )->andReturn( 'fixture lock' );
-		$database->shouldReceive( 'get_var' )->andReturn( '1' );
-		$GLOBALS['wpdb'] = $database;
-		WP_Mock::userFunction( 'sanitize_text_field' )->andReturnUsing( static fn ( string $value ): string => $value );
-		WP_Mock::userFunction( 'get_option' )->andReturnUsing( fn ( string $key ): array => PreparationJobs::OPTION === $key ? $this->state : array() );
-		WP_Mock::userFunction( 'update_option' )->andReturnUsing(
-			function ( string $key, mixed $value ): bool {
-				if ( PreparationJobs::OPTION === $key ) {
-					$this->state = $value;
-				}
-				return true;
-			}
-		);
+		$this->start_queue();
 	}
 
-	/** Keep queue and upload fixture effects local to this case. */
+	/** Restore the previous database and remove fixture uploads. */
 	public function tearDown(): void {
-		$GLOBALS['wpdb'] = $this->previous_database;
-		$this->remove_managed_documents();
+		$this->stop_queue();
 		parent::tearDown();
 	}
 
@@ -82,6 +51,25 @@ final class PreparationJobsTest extends TestCase {
 		$this->assertSame( 'pending', $this->state['engineering']['status'] );
 		$this->assertSame( 'preparing', $this->state['knowledge']['status'] );
 		$this->assertSame( 1, $result['job']['activation_epoch'] );
+	}
+
+	/** No preparation may start from a lease the worker cannot later prove. */
+	public function test_unstored_lease_is_not_granted(): void {
+		WP_Mock::userFunction( 'delete_option' )->with( 'linker_publication_pending' )->andReturn( true );
+		WP_Mock::userFunction( 'wp_generate_password' )->andReturn( 'fixture-token' );
+		WP_Mock::userFunction( 'update_option' )->with( PreparationJobs::OPTION, Mockery::type( 'array' ), false )->andReturnUsing(
+			function ( string $key, array $value ): bool {
+				if ( 'preparing' === ( $value['knowledge']['status'] ?? '' ) ) {
+					return false;
+				}
+				$this->state = $value;
+				return true;
+			}
+		);
+		$result = ( new PreparationJobs() )->claim( 'knowledge', 'mac', 600, str_repeat( 'a', 64 ) );
+		self::assertSame( 'pending', $this->state['knowledge']['status'] );
+		self::assertInstanceOf( \WP_Error::class, $result );
+		self::assertSame( 'publication_write_failed', $result->get_error_code() );
 	}
 
 	/** Missing/false/non-boolean coverage cannot acknowledge a complete index. */
@@ -108,7 +96,7 @@ final class PreparationJobsTest extends TestCase {
 		}
 	}
 
-	/** A source-bound complete receipt can finish; engine keeps its old contract. */
+	/** Legacy index labels and source-bound engine receipts both remain valid. */
 	public function test_complete_knowledge_and_existing_engine_receipts_finish(): void {
 		foreach ( array( 'knowledge', 'engineering' ) as $consumer ) {
 			$request = $this->receipt( $consumer );
@@ -741,6 +729,8 @@ final class PreparationJobsTest extends TestCase {
 		( new PreparationJobs() )->acknowledge( $old );
 		$this->state['engineering'] = array(
 			'source_revision' => $old['source_revision'],
+			'loaded_revision' => $old['source_revision'],
+			'loaded_products' => array( 12 => $old['prepared_products'][0]['product_revision'] ),
 			'status'          => 'ready',
 			'job_id'          => 'stable-engine',
 		);
@@ -780,21 +770,6 @@ final class PreparationJobsTest extends TestCase {
 		$this->assertNotSame( $old['job_id'], $this->state['knowledge']['job_id'] );
 		$this->assertSame( $engine_before, $this->state['engineering'] );
 		$this->assertInstanceOf( \WP_Error::class, ( new PreparationJobs() )->acknowledge( $old ) );
-	}
-
-	/**
-	 * Run the real REST dispatcher without creating a WordPress instance.
-	 *
-	 * @param string              $path Registered action.
-	 * @param array<string,mixed> $body Decoded request.
-	 */
-	private function dispatch( string $path, array $body ): \WP_REST_Response|\WP_Error {
-		WP_Mock::userFunction( 'nocache_headers' );
-		WP_Mock::userFunction( 'is_wp_error' )->andReturnUsing( static fn ( mixed $value ): bool => $value instanceof \WP_Error );
-		$request = Mockery::mock( \WP_REST_Request::class );
-		$request->shouldReceive( 'get_body' )->andReturn( (string) json_encode( $body ) );
-		$request->shouldReceive( 'get_json_params' )->andReturn( $body );
-		return ( new Controller() )->dispatch( $path, $request );
 	}
 
 	/**
@@ -887,7 +862,7 @@ final class PreparationJobsTest extends TestCase {
 			'source_revision'                => $manifest['source_revision'],
 			'lease_token'                    => 'fixture-token',
 			'status'                         => 'ready',
-			'loaded_revision'                => 'actual-loaded-index-fixture',
+			'loaded_revision'                => 'engineering' === $consumer ? $manifest['source_revision'] : 'actual-loaded-index-fixture',
 			'prepared_products'              => array(
 				array(
 					'product_id'       => 12,

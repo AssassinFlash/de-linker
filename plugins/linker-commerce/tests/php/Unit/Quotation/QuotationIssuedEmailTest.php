@@ -12,6 +12,8 @@ namespace Linker\Commerce\Tests\Unit\Quotation;
 use Linker\Commerce\Inquiry\OrderLocale;
 use Linker\Commerce\Quotation\Emails\QuotationIssuedEmail;
 use Linker\Commerce\Quotation\Issuer;
+use Linker\Commerce\Quotation\Notice;
+use Linker\Commerce\Registration\ApprovalState;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
 use WC_Order;
@@ -34,6 +36,55 @@ final class QuotationIssuedEmailTest extends TestCase {
 		$GLOBALS['wpdb']->prefix = 'wp_';
 		$GLOBALS['wpdb']->allows( 'prepare' )->andReturn( 'lock' );
 		$GLOBALS['wpdb']->allows( 'get_var' )->andReturn( '1' );
+	}
+
+	/** A revoked owner gets no fallback billing email, even on a revision retry. */
+	public function test_revision_replay_retires_a_restricted_notice_once(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'plugin_dir_path', array( 'return' => '/plugin/' ) );
+		$this->expect_action_on_any( 'woocommerce_order_status_inquiry-received_to_quotation-issued_notification', QuotationIssuedEmail::class, 'trigger', 10, 2 );
+		$meta  = array(
+			Issuer::NUMBER_META         => 'QT-2026-0001-R2',
+			Issuer::NOTICE_PENDING_META => 'yes',
+			Notice::ACCEPTED            => 'QT-2026-0001',
+		);
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'read_meta_data' )->with( true );
+		$order->allows( 'get_meta' )->andReturnUsing(
+			static function ( string $key ) use ( &$meta ): string {
+				return $meta[ $key ] ?? '';
+			}
+		);
+		$order->allows( 'update_meta_data' )->andReturnUsing(
+			static function ( string $key, string $value ) use ( &$meta ): void {
+				$meta[ $key ] = $value;
+			}
+		);
+		$order->expects( 'save_meta_data' )->once();
+		$order->allows( 'has_status' )->with( \Linker\Commerce\Inquiry\Statuses::QUOTATION )->andReturnTrue();
+		$order->allows( 'get_customer_id' )->andReturn( 5 );
+		$order->allows( 'get_billing_email' )->never();
+		WP_Mock::userFunction( 'get_user_meta' )->with( 5, ApprovalState::STATUS_META, true )->once()->andReturn( ApprovalState::RESTRICTED );
+		WP_Mock::userFunction( 'get_userdata' )->never();
+		WP_Mock::userFunction( 'switch_to_locale' )->never();
+		$email  = new QuotationIssuedEmail(
+			'/plugin/linker-commerce.php',
+			static fn ( callable $work ) => $work(),
+			static fn ( int $id ): ?WC_Order => 20 === $id ? $order : null
+		);
+		$mailer = Mockery::mock( \stdClass::class );
+		$mailer->allows( 'get_emails' )->andReturn( array( QuotationIssuedEmail::class => $email ) );
+		$woo = Mockery::mock( \stdClass::class );
+		$woo->allows( 'mailer' )->andReturn( $mailer );
+		WP_Mock::userFunction( 'WC', array( 'return' => $woo ) );
+
+		Notice::notify( 20 );
+		Notice::notify( 20 );
+
+		self::assertSame( 'no', $meta[ Issuer::NOTICE_PENDING_META ] );
+		self::assertSame( 'QT-2026-0001-R2', $meta[ Notice::ACCEPTED ] );
+		self::assertArrayNotHasKey( Notice::JOB, $meta );
+		self::assertSame( '', $email->recipient );
 	}
 
 	/**

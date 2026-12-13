@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Registration;
 
 /**
- * Asks VIES whether a VAT ID is valid. The answer is one of VatProfile's
+ * Asks VIES whether a VAT ID is valid. The answer is one of VatVerdict's
  * statuses; when VIES cannot answer (service or member state down, too many
  * requests, no connection) the number counts as not checked, never as invalid.
  */
@@ -52,7 +52,7 @@ final class ViesClient {
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( is_array( $body ) && isset( $body['valid'] ) && is_bool( $body['valid'] ) ) {
 			return array(
-				'status' => $body['valid'] ? VatProfile::VALID : VatProfile::INVALID,
+				'status' => $body['valid'] ? VatVerdict::VALID : VatVerdict::INVALID,
 				'detail' => '',
 			);
 		}
@@ -60,7 +60,7 @@ final class ViesClient {
 		// INVALID_INPUT: "The provided CountryCode is invalid or the VAT number is empty" (WSDL).
 		if ( 'INVALID_INPUT' === $error ) {
 			return array(
-				'status' => VatProfile::INVALID,
+				'status' => VatVerdict::INVALID,
 				'detail' => $error,
 			);
 		}
@@ -75,7 +75,7 @@ final class ViesClient {
 	 */
 	private static function unverified( string $reason ): array {
 		return array(
-			'status' => VatProfile::UNVERIFIED,
+			'status' => VatVerdict::UNVERIFIED,
 			'detail' => $reason,
 		);
 	}

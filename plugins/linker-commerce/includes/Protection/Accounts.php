@@ -49,7 +49,6 @@ final class Accounts {
 		add_action( 'user_register', array( $this, 'core_notices' ), 99 );
 		add_filter( 'wp_send_new_user_notification_to_user', array( $this, 'core_notification' ), 10, 2 );
 		add_filter( 'wp_send_new_user_notification_to_admin', array( $this, 'core_notification' ), 10, 2 );
-		add_action( Module::MAINTENANCE, array( RegistrationNotices::class, 'maintain' ) );
 		add_action( \Linker\Commerce\Inquiry\Assessment\RecoverySchedule::HOOK, array( RegistrationNotices::class, 'maintain' ) );
 		( new \Linker\Commerce\Registration\RegistrationCapacityAdmin() )->register();
 		( new \Linker\Commerce\Registration\RegistrationPrivacy() )->register();

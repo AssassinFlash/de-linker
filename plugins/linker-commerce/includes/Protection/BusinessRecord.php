@@ -15,10 +15,12 @@ use WP_Error;
 
 /** Store scalar HMAC references, never posted raw bodies or proof credentials. */
 final class BusinessRecord {
-	public const REQUEST = '_linker_public_request';
-	public const INPUT   = '_linker_public_input';
-	public const SUBJECT = '_linker_public_subject';
-	public const ERASED  = '_linker_erased_submission';
+	public const CAPACITY_KEY = '_linker_business_capacity_key';
+	public const INTAKE_META  = '_linker_review_intake';
+	public const REQUEST      = '_linker_public_request';
+	public const INPUT        = '_linker_public_input';
+	public const SUBJECT      = '_linker_public_subject';
+	public const ERASED       = '_linker_erased_submission';
 
 	/** Stamp before Woo's first save, including checkout-created inquiries. */
 	public function register(): void {
@@ -59,10 +61,10 @@ final class BusinessRecord {
 		return array_merge(
 			$fields,
 			array(
-				self::REQUEST         => 'text',
-				self::INPUT           => 'text',
-				self::SUBJECT         => 'text',
-				BusinessCapacity::KEY => 'text',
+				self::REQUEST      => 'text',
+				self::INPUT        => 'text',
+				self::SUBJECT      => 'text',
+				self::CAPACITY_KEY => 'text',
 			)
 		);
 	}
@@ -201,7 +203,7 @@ final class BusinessRecord {
 	 * @param string   $binding Current subject.
 	 */
 	private static function matches( WC_Order $order, string $id, string $fingerprint, string $binding ): bool {
-		return ( $order->has_status( array( Statuses::RECEIVED, Statuses::QUOTATION, 'completed', 'cancelled' ) ) || ( $order->has_status( 'pending' ) && $order->get_meta( IntakeStore::META ) && \Linker\Commerce\Mail\NotificationHold::held( $order ) ) )
+		return ( $order->has_status( array( Statuses::RECEIVED, Statuses::QUOTATION, 'completed', 'cancelled' ) ) || ( $order->has_status( 'pending' ) && $order->get_meta( self::INTAKE_META ) && \Linker\Commerce\Mail\HoldState::held( $order ) ) )
 			&& $id === $order->get_meta( self::REQUEST ) && $fingerprint === $order->get_meta( self::INPUT ) && $binding === $order->get_meta( self::SUBJECT );
 	}
 }

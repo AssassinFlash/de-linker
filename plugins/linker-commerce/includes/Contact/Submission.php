@@ -18,27 +18,26 @@ use WP_Error;
  */
 final class Submission {
 
-
 	/**
 	 * Longest name, company and email the form accepts (the plugin's other
 	 * fields carry 190 too).
 	 */
-	public const MAX_TEXT = 190;
+	public const MAX_TEXT = FormFields::MAX_TEXT;
 
 	/**
 	 * Longest message the form accepts (the site's previous contact form).
 	 */
-	public const MAX_MESSAGE = 5000;
+	public const MAX_MESSAGE = FormFields::MAX_MESSAGE;
 
 	/**
 	 * The topic the visitor picked in the card's "This is about" select.
 	 */
-	public const INTENT_FIELD = 'intent';
+	public const INTENT_FIELD = FormFields::INTENT_FIELD;
 
 	/**
 	 * The value of INTENT_FIELD when the select was left as it arrived.
 	 */
-	public const INTENT_DEFAULT = 'general';
+	public const INTENT_DEFAULT = FormFields::INTENT_DEFAULT;
 
 	/**
 	 * Sets up the submission.
@@ -47,7 +46,7 @@ final class Submission {
 	 * @param string              $email   Where the reply goes.
 	 * @param string              $company The visitor's company, '' when not given.
 	 * @param string              $message The question.
-	 * @param string              $intent  What the enquiry is about, one of Form::INTENTS.
+	 * @param string              $intent  What the enquiry is about, one of FormFields::INTENTS.
 	 * @param string              $locale  The language the visitor wrote in.
 	 * @param array<string,mixed> $selection Validated optional public selection context.
 	 */
@@ -97,11 +96,11 @@ final class Submission {
 	 * @return self|WP_Error
 	 */
 	private static function validate( array $post, bool $message_required, bool $name_required ): self|WP_Error {
-		$name    = self::text( $post['name'] ?? '' );
-		$email   = self::text( $post['email'] ?? '' );
-		$company = self::text( $post['company'] ?? '' );
-		$message = self::long_text( $post['message'] ?? '' );
-		$intent  = self::intent( $post[ self::INTENT_FIELD ] ?? '' );
+		$name    = FormFields::text( $post['name'] ?? '' );
+		$email   = FormFields::text( $post['email'] ?? '' );
+		$company = FormFields::text( $post['company'] ?? '' );
+		$message = FormFields::long_text( $post['message'] ?? '' );
+		$intent  = FormFields::intent( $post[ self::INTENT_FIELD ] ?? '' );
 		$consent = isset( $post['consent'] ) && '1' === (string) $post['consent'];
 
 		if ( $name_required && '' === $name ) {
@@ -144,38 +143,5 @@ final class Submission {
 	 */
 	public function is_german(): bool {
 		return str_starts_with( strtolower( $this->locale ), 'de' );
-	}
-
-	/**
-	 * What the enquiry is about, one of the card's topics.
-	 *
-	 * The value decides nothing (every enquiry reaches the same mailbox); the
-	 * team letter names it. A value the card does not offer — an old link, a
-	 * hand-made request — is the card's general topic rather than a string
-	 * the mail would repeat back.
-	 *
-	 * @param mixed $value Posted value.
-	 */
-	private static function intent( $value ): string {
-		$intent = sanitize_key( is_scalar( $value ) ? (string) $value : '' );
-		return in_array( $intent, Form::INTENTS, true ) ? $intent : self::INTENT_DEFAULT;
-	}
-
-	/**
-	 * One line of text, trimmed to the field's length.
-	 *
-	 * @param mixed $value Posted value.
-	 */
-	private static function text( $value ): string {
-		return mb_substr( trim( sanitize_text_field( is_scalar( $value ) ? (string) $value : '' ) ), 0, self::MAX_TEXT );
-	}
-
-	/**
-	 * The message, trimmed to its length.
-	 *
-	 * @param mixed $value Posted value.
-	 */
-	private static function long_text( $value ): string {
-		return mb_substr( trim( sanitize_textarea_field( is_scalar( $value ) ? (string) $value : '' ) ), 0, self::MAX_MESSAGE );
 	}
 }

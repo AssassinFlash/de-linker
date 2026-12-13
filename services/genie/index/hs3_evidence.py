@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, cast
 
 from index.chunking import Chunk, Tokenizer
+from index.publication_proof import ScopeProof
 from linker_genie.hs3_evidence import (
     CERTIFICATE,
     DATA_MODELS,
@@ -27,9 +28,6 @@ from linker_genie.hs3_evidence import (
     variants,
 )
 from linker_genie.publication import Snapshot
-
-if TYPE_CHECKING:
-    from index.publication import ScopeProof
 
 
 def compile_hs3_evidence(

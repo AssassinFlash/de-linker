@@ -56,6 +56,8 @@ jobs:
           sparse-checkout: |
             **/.gitattributes
             tools/checks/ci_scope.py
+            tools/checks/ci_inputs.py
+            tools/checks/ci_selection.py
           sparse-checkout-cone-mode: false
       - name: Select checks from the actual change
         id: scope
@@ -761,6 +763,8 @@ jobs:
           sparse-checkout: |
             **/.gitattributes
             tools/checks/ci_scope.py
+            tools/checks/ci_inputs.py
+            tools/checks/ci_selection.py
           sparse-checkout-cone-mode: false
       # The aggregate gate must not go green with the secret scan red or
       # skipped: a scanner whose failure nobody merges on is decoration.

@@ -54,7 +54,7 @@ final class InquiryReceivedEmail extends CustomerOrderEmail {
 		if ( '' !== $order->get_meta( ReceiptLimit::SKIPPED_META ) ) {
 			return;
 		}
-		\Linker\Commerce\Inquiry\Assessment\Queue::defer( $order );
+		\Linker\Commerce\Inquiry\Assessment\AssessmentIntake::defer( $order );
 	}
 
 	/** Capture the native receipt without sending or spending a mail allowance.

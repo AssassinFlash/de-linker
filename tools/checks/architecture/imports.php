@@ -84,7 +84,10 @@ function imports( string $text ): array {
 		} elseif ( T_NAME_FULLY_QUALIFIED === $kind || ( T_USE === $before && T_NAME_QUALIFIED === $kind ) ) {
 			$targets[] = ltrim( $name, '\\' );
 		} elseif ( in_array( $kind, array( T_STRING, T_NAME_QUALIFIED ), true )
-			&& ( T_DOUBLE_COLON === $after || in_array( $before, array( T_NEW, T_EXTENDS, T_IMPLEMENTS, T_INSTANCEOF ), true ) ) ) {
+			&& ( T_DOUBLE_COLON === $after || T_VARIABLE === $after
+				|| in_array( $before, array( T_NEW, T_EXTENDS, T_IMPLEMENTS, T_INSTANCEOF ), true )
+				|| ( in_array( $before, array( ':', '?', '|', '&' ), true )
+					&& in_array( $after, array( '{', ';', '|', '&', T_ELLIPSIS ), true ) ) ) ) {
 			$targets[] = $namespace . $name;
 		}
 	}

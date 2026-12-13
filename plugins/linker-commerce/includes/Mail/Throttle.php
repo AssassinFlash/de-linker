@@ -17,14 +17,14 @@ final class Throttle {
 	/**
 	 * Untouched legacy history, conservatively imported into both pools once.
 	 */
-	public const OPTION       = 'linker_commerce_mail_sends';
+	public const OPTION       = BudgetLedger::LEGACY_OPTION;
 	public const PER_MINUTE   = 8;
 	public const PER_DAY      = 80;
 	public const SMTP_PER_DAY = 400;
 	public const PHP_RESERVE  = 16;
 	public const SMTP_RESERVE = 40;
-	public const PHP          = 'php';
-	public const SMTP         = 'smtp';
+	public const PHP          = BudgetLedger::PHP;
+	public const SMTP         = BudgetLedger::SMTP;
 	/** Actual reminder attempt ceilings preserve at least 16 SMTP / 8 PHP critical slots (#545). */
 	public const REVIEW_SMTP_PER_DAY = 24;
 	public const REVIEW_PHP_PER_DAY  = 8;

@@ -13,6 +13,10 @@ use WP_Post;
 
 /** Print the current surfaces' styles in the published volume's cascade order. */
 final class WindPressPageStyles {
+	/**
+	 * Directory of the exported stylesheets, relative to this plugin.
+	 */
+	private const RELATIVE_DIR = 'content/windpress';
 
 	/** Volume imports that precede the shared account, Genie and control overrides. */
 	private const BEFORE = array(
@@ -203,7 +207,7 @@ final class WindPressPageStyles {
 			$version  = self::asset_version( $uploads['basedir'] . $relative );
 			if ( 'model-links.css' === $file ) {
 				// The previous equipment grid splits current card markup into narrow columns.
-				$source = self::asset_version( WindPressVolume::path() . '/' . $file );
+				$source = self::asset_version( self::path() . '/' . $file );
 				if ( '' !== $source && $source !== $version ) {
 					$url     = plugins_url( 'content/windpress/' . $file, dirname( __DIR__, 2 ) . '/linker-commerce.php' );
 					$version = $source;
@@ -286,5 +290,12 @@ final class WindPressPageStyles {
 		);
 		$surfaces['solution_matrices'] = $surfaces['solution_hub'] || $surfaces['residential'] || $surfaces['commercial'] || $surfaces['utility'] || str_contains( $content, '[linker_solution_matrices' );
 		return $surfaces;
+	}
+
+	/**
+	 * Absolute path of the exported stylesheets.
+	 */
+	public static function path(): string {
+		return dirname( __DIR__, 2 ) . '/' . self::RELATIVE_DIR;
 	}
 }

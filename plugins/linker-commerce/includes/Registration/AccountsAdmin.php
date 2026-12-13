@@ -15,16 +15,16 @@ use WP_Admin_Bar;
 final class AccountsAdmin {
 
 	/** Canonical menu slug, also the stable mail-link contract. */
-	public const PAGE = 'linker-accounts';
+	public const PAGE = AccountReviewLink::PAGE;
 
 	/**
 	 * The plugin file and shared readers.
 	 *
-	 * @param string   $file     Main plugin file.
-	 * @param Accounts $accounts Account data.
-	 * @param Approval $approval Approval authority.
+	 * @param string        $file     Main plugin file.
+	 * @param Accounts      $accounts Account data.
+	 * @param ApprovalState $approval Approval authority.
 	 */
-	public function __construct( private readonly string $file, private readonly Accounts $accounts, private readonly Approval $approval ) {}
+	public function __construct( private readonly string $file, private readonly Accounts $accounts, private readonly ApprovalState $approval ) {}
 
 	/**
 	 * Stable deep link for notification/digest producers.
@@ -32,8 +32,7 @@ final class AccountsAdmin {
 	 * @param int $user_id Customer, or zero for the historical list.
 	 */
 	public static function url( int $user_id = 0 ): string {
-		$url = admin_url( 'admin.php?page=' . self::PAGE );
-		return $user_id > 0 ? add_query_arg( 'focus', $user_id, $url ) : $url;
+		return AccountReviewLink::url( $user_id );
 	}
 
 	/** Adds native entry points; no frontend/template hooks. */
@@ -50,7 +49,7 @@ final class AccountsAdmin {
 	/** Places the review widget in WordPress's high-priority dashboard context. */
 	public function dashboard(): void {
 		if ( current_user_can( 'edit_users' ) ) {
-			$count = $this->accounts->counts()[ Approval::PENDING ];
+			$count = $this->accounts->counts()[ ApprovalState::PENDING ];
 			// The count renders as the prototype's red capsule badge (.lap-badge), #353.
 			$title = '<span>' . esc_html__( 'Accounts waiting for you', 'linker-commerce' ) . ' <span class="linker-count-badge" data-linker-account-count="pending">' . $count . '</span></span>';
 			wp_add_dashboard_widget( 'linker-accounts-widget', $title, array( $this, 'widget' ), null, null, 'normal', 'high' );
@@ -67,7 +66,7 @@ final class AccountsAdmin {
 		if ( ! current_user_can( 'edit_users' ) ) {
 			return;
 		}
-		$count = $this->accounts->counts()[ Approval::PENDING ];
+		$count = $this->accounts->counts()[ ApprovalState::PENDING ];
 		// Position 3 is immediately after the core Dashboard (position 2), as in
 		// the owner-selected prototype; other plugins keep their own positions.
 		add_menu_page( __( 'Accounts', 'linker-commerce' ), __( 'Accounts', 'linker-commerce' ) . ' <span class="awaiting-mod" data-linker-account-count="pending">' . $count . '</span>', 'edit_users', self::PAGE, array( $this, 'page' ), 'dashicons-groups', 3 );
@@ -82,7 +81,7 @@ final class AccountsAdmin {
 		if ( ! is_admin() || ! current_user_can( 'edit_users' ) ) {
 			return;
 		}
-		$count = $this->accounts->counts()[ Approval::PENDING ];
+		$count = $this->accounts->counts()[ ApprovalState::PENDING ];
 		/* translators: %s: number of accounts waiting for review. */
 		$label = sprintf( _n( '%s account to review', '%s accounts to review', $count, 'linker-commerce' ), number_format_i18n( $count ) );
 		$bar->add_node(
@@ -105,11 +104,11 @@ final class AccountsAdmin {
 		}
 		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
 		$status = $this->query( 'status' );
-		$status = in_array( $status, Approval::states(), true ) ? $status : 'all';
+		$status = in_array( $status, ApprovalState::states(), true ) ? $status : 'all';
 		$table  = new AccountsTable( $this->accounts, $this->approval, $status, $this->query( 's' ) );
 		$table->prepare_items();
 		echo '<div class="wrap" id="linker-accounts-history" data-status="' . esc_attr( $status ) . '"><h1>' . esc_html__( 'Accounts', 'linker-commerce' ) . '</h1><div id="linker-accounts-focus"></div>';
-		echo '<section aria-labelledby="linker-restricted-heading"><h2 id="linker-restricted-heading">' . esc_html__( 'Restricted, awaiting customer information', 'linker-commerce' ) . ' (<span data-linker-account-count="restricted">' . esc_html( (string) $this->accounts->counts()[ Approval::RESTRICTED ] ) . '</span>)</h2><div id="linker-accounts-restricted"></div></section>';
+		echo '<section aria-labelledby="linker-restricted-heading"><h2 id="linker-restricted-heading">' . esc_html__( 'Restricted, awaiting customer information', 'linker-commerce' ) . ' (<span data-linker-account-count="restricted">' . esc_html( (string) $this->accounts->counts()[ ApprovalState::RESTRICTED ] ) . '</span>)</h2><div id="linker-accounts-restricted"></div></section>';
 		$table->views();
 		echo '<form method="get"><input type="hidden" name="page" value="' . esc_attr( self::PAGE ) . '"><input type="hidden" name="status" value="' . esc_attr( $status ) . '">';
 		$table->search_box( __( 'Search accounts', 'linker-commerce' ), 'linker-accounts' );

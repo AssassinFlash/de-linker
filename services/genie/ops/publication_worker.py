@@ -34,10 +34,10 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from index import build, inventory, parse  # noqa: E402
+from index.inventory import inventory as fetch_inventory  # noqa: E402
 from index.native_reuse import NativeCorpus, reviewed_originals  # noqa: E402
 from index.paths import INDEX_DIR, INVENTORY_PATH, PARSED_DIR, PDF_DIR  # noqa: E402
 from index.preparation import recipe_revision  # noqa: E402
-from index.publication import inventory as fetch_inventory  # noqa: E402
 from linker_genie.embedding import Embedder  # noqa: E402
 from linker_genie.preparation import RUNTIME_SERVING_REVISION  # noqa: E402
 from linker_genie.publication import Snapshot, knowledge_progress  # noqa: E402

@@ -18,9 +18,9 @@ final class RegistrationInformation {
 	/**
 	 * Uses the actual form's definitions, not a second list of registration fields.
 	 *
-	 * @param Fields $fields Registration form.
+	 * @param RegistrationFields $fields Public form definitions.
 	 */
-	public function __construct( private readonly Fields $fields ) {}
+	public function __construct( private readonly RegistrationFields $fields = new RegistrationFields() ) {}
 
 	/**
 	 * Saved public registration/billing values, never arbitrary user meta.
@@ -64,7 +64,7 @@ final class RegistrationInformation {
 			$customer->$setter( $values[ $property ] ?? '' );
 		}
 		$customer->update_meta_data( Website::META, Website::normalize( $values[ Website::META ] ?? '' ) );
-		$customer->update_meta_data( VatProfile::VAT_META, VatNumber::normalize( $values[ VatProfile::VAT_META ] ?? '' ) );
+		$customer->update_meta_data( VatVerdict::VAT_META, VatNumber::normalize( $values[ VatVerdict::VAT_META ] ?? '' ) );
 		$customer->update_meta_data( CustomerRole::META, $values[ CustomerRole::META ] ?? '' );
 		return $this->customer_rows( $customer, $user );
 	}

@@ -114,6 +114,13 @@ final class ApprovalTest extends TestCase {
 		$this->assertFalse( $approval->sees_prices( 5 ), 'Rejected customer' );
 	}
 
+	/** A deleted customer must not inherit the default for an existing staff account. */
+	public function test_missing_account_is_not_approved_for_prices(): void {
+		$approval = new Approval();
+		$this->assertFalse( $approval->sees_prices( 404 ) );
+		$this->assertTrue( $approval->sees_prices( 6 ) );
+	}
+
 	/**
 	 * The three actions write the state, the reason and the audit row, and a
 	 * change announces itself with both states and the reason.

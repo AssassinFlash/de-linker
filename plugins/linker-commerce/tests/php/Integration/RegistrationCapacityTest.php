@@ -24,6 +24,7 @@ use Linker\Commerce\Registration\VatProfile;
 use Linker\Commerce\Registration\Website;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\Capacity;
+use Linker\Commerce\Registration\RegistrationLayout;
 use Linker\Commerce\Registration\RegistrationMessage;
 use Linker\Commerce\Registration\RegistrationNotices;
 use Linker\Commerce\Registration\RegistrationPrivacy;
@@ -354,7 +355,7 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 				$this->assertIsArray( $plan );
 				foreach ( array( 1, 999999999, PHP_INT_MAX ) as $id ) {
 					foreach ( array( '', VatProfile::NONE, VatProfile::VALID, VatProfile::INVALID, VatProfile::UNVERIFIED ) as $vat ) {
-						$message = ( new \ReflectionMethod( RegistrationMessage::class, 'build' ) )->invoke( null, $plan, $id, $vat );
+						$message = RegistrationLayout::build( $plan, $id, $vat );
 						$this->assertInstanceOf( Message::class, $message );
 						$this->assertFalse( \Linker\Commerce\Mail\NativeOrigin::valid( $message ), 'Projected IDs prove the byte bound without authorizing an uncreated account.' );
 						$this->assertLessThanOrEqual( $plan['max_bytes'], strlen( (string) wp_json_encode( $message->to_array() ) ) );
@@ -428,6 +429,7 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 	/** Unauthenticated pending plans cannot spend quota or cancel scope before witness validation.
 	 *
 	 * @testWith ["to"]
+	 *           ["other-purpose"]
 	 *           ["locale"]
 	 *           ["witness"]
 	 *           ["skipped"]
@@ -441,6 +443,9 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 		$state    = $this->notices( $id );
 		$original = $state;
 		switch ( $field ) {
+			case 'other-purpose':
+				$state['received'] = $state['team'];
+				break;
 			case 'to':
 				$state['received']['source']['user']['user_email'] = 'changed-recipient@example.test';
 				break;
@@ -457,13 +462,21 @@ final class RegistrationCapacityTest extends IntegrationTestCase {
 		$history  = \Linker\Commerce\Protection\ReceiptRecipients::privacy( $post['email'], false );
 		$this->assertSame( array(), $history );
 		update_user_meta( $id, RegistrationNotices::META, wp_slash( $state ) );
+		$attempts = 0;
+		$observe  = static function ( $enabled ) use ( &$attempts ) {
+			++$attempts;
+			return $enabled;
+		};
+		add_filter( 'woocommerce_email_enabled_' . RegistrationReceivedEmail::ID, $observe );
 		try {
 			RegistrationNotices::deliver( $id, 'received' );
+			$this->assertSame( 0, $attempts, 'A foreign purpose must not reach the customer email filters.' );
 			$this->assertSame( $history, \Linker\Commerce\Protection\ReceiptRecipients::privacy( $post['email'], false ) );
 			$this->assertSame( $capacity, get_option( IntakeStore::OPTION ) );
 			$this->assertSame( $state, $this->notices( $id ) );
 			$this->assertCount( 0, self::mail_jobs_after( $this->mail_marker ) );
 		} finally {
+			remove_filter( 'woocommerce_email_enabled_' . RegistrationReceivedEmail::ID, $observe );
 			update_user_meta( $id, RegistrationNotices::META, wp_slash( $original ) );
 		}
 	}

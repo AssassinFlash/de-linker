@@ -25,9 +25,8 @@ use Linker\Commerce\Protection\Business;
  */
 final class Handler {
 
-
-	public const ACTION = 'linker_inquiry';
-	public const NONCE  = 'linker_inquiry_nonce';
+	public const ACTION = FormRequest::ACTION;
+	public const NONCE  = FormRequest::NONCE;
 
 	/** Only the current checkout POST's form; never shared between browser requests.
 	 *
@@ -41,10 +40,7 @@ final class Handler {
 	 * @param InquiryTransfer|null $transfer Exact report draft shown with this form.
 	 */
 	public static function nonce_action( string $project, ?InquiryTransfer $transfer = null ): string {
-		if ( '' === $project ) {
-			return self::ACTION;
-		}
-		return self::ACTION . ':' . $project . ( null === $transfer ? '' : ':' . $transfer->value() );
+		return FormRequest::nonce_action( $project, $transfer );
 	}
 
 	/** The explicit omission was authenticated in this process() call, not inferred from POST or errors.

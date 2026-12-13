@@ -25,6 +25,7 @@ import { __, sprintf } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { useTransferWidget } from '../shared/useTransferWidget';
+import { useInquiryReview } from '../shared/useInquiryReview';
 import type { Locale } from '../types';
 import type { PageContext } from '../api/turn';
 import {
@@ -266,6 +267,9 @@ export function InquiryCard( {
 		nonce + '|' + ( state?.source ?? '' )
 	);
 	const lines = state?.lines ?? [];
+	const review = useInquiryReview(
+		! sent && lines.length ? ( state?.linesDigest ?? '' ) : ''
+	);
 	const empty = 0 === lines.length && '' === message.trim();
 
 	async function submit( event?: { preventDefault: () => void } ) {
@@ -374,6 +378,7 @@ export function InquiryCard( {
 	return (
 		<section
 			className="linker-genie-inquiry"
+			ref={ review }
 			onChangeCapture={ widget.cancel }
 			aria-live="polite"
 			aria-busy={ loading || sending }
@@ -395,7 +400,7 @@ export function InquiryCard( {
 					<ul className="linker-genie-inquiry__lines">
 						{ lines.map( ( line ) => (
 							<li
-								key={ line.product_id }
+								key={ line.line_id || line.product_id }
 								className="linker-genie-inquiry__line"
 							>
 								<span className="linker-genie-inquiry__product">
@@ -407,6 +412,11 @@ export function InquiryCard( {
 									{ line.sku ? (
 										<small className="linker-genie-inquiry__sku">
 											{ line.sku }
+										</small>
+									) : null }
+									{ line.project ? (
+										<small className="linker-genie-inquiry__sku">
+											{ line.project }
 										</small>
 									) : null }
 								</span>

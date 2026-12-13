@@ -9,18 +9,18 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Protection;
 
-use Linker\Commerce\Inquiry\Assessment\Queue;
 use Linker\Commerce\Inquiry\Assessment\Result;
 use Linker\Commerce\Inquiry\Assessment\StructuredMeta;
 use Linker\Commerce\Inquiry\Emails\NewInquiryEmail;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\NativeTransaction;
 use Linker\Commerce\Mail\Message;
-use Linker\Commerce\Mail\NotificationHold;
-use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\Throttle;
 use WC_Order;
 use WP_Error;
+use Linker\Commerce\Inquiry\Assessment\AssessmentRecord;
+use Linker\Commerce\Mail\HoldState;
+use Linker\Commerce\Mail\DeliverySchedule;
 
 /** Called only inside NotificationHold's capability-checked per-record mutex. */
 final class IntakeRelease {
@@ -49,7 +49,7 @@ final class IntakeRelease {
 				}
 				$emails = WC()->mailer()->get_emails();
 				$email  = $emails[ NewInquiryEmail::class ] ?? null;
-				if ( ! $registered || ! $email instanceof NewInquiryEmail || ! $order->get_meta( IntakeStore::META ) || ! NotificationHold::held( $order ) || ! hash_equals( NotificationHold::reference( $order ), $reference ) || $order->get_meta( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED ) ) {
+				if ( ! $registered || ! $email instanceof NewInquiryEmail || ! $order->get_meta( IntakeStore::META ) || ! HoldState::held( $order ) || ! hash_equals( \Linker\Commerce\Inquiry\Assessment\AuthorizationBinding::hold_reference( $order ), $reference ) || $order->get_meta( \Linker\Commerce\Inquiry\Assessment\ReviewState::ERASED ) ) {
 					return self::failed();
 				}
 				$job         = 0;
@@ -65,7 +65,7 @@ final class IntakeRelease {
 						'completed_at'     => $now,
 						'notification_job' => 0,
 					);
-					StructuredMeta::update( $order, Queue::META, $data );
+					StructuredMeta::update( $order, AssessmentRecord::META, $data );
 					$message = $email->capture( $order );
 					if ( $message instanceof Message ) {
 						$message = new Message( $message->to, $message->subject, $message->body, $message->headers, $message->attachments, true, $message->category );
@@ -78,9 +78,9 @@ final class IntakeRelease {
 					( new JobStore() )->reschedule( $job, max( time() + 2, ( new Throttle() )->next_message_slot( time(), $message, true ) ) );
 					$actions = as_get_scheduled_actions(
 						array(
-							'hook'     => Outbox::HOOK,
+							'hook'     => DeliverySchedule::HOOK,
 							'args'     => array( $job ),
-							'group'    => Outbox::GROUP,
+							'group'    => DeliverySchedule::GROUP,
 							'status'   => 'pending',
 							'per_page' => 1,
 						),
@@ -92,22 +92,22 @@ final class IntakeRelease {
 						'user'          => get_current_user_id(),
 						'job'           => $job,
 						'reference'     => $reference,
-						'previous_hold' => $order->get_meta( NotificationHold::META ),
+						'previous_hold' => $order->get_meta( HoldState::META ),
 						'action'        => $action,
 					);
 					$note    = $order->add_order_note( __( 'Review completed by staff; one internal notification queued.', 'linker-commerce' ), 0, true );
-					if ( $action <= 0 || $note <= 0 || ! add_comment_meta( $note, NotificationHold::EVENT, wp_slash( $event ), true ) ) {
+					if ( $action <= 0 || $note <= 0 || ! add_comment_meta( $note, HoldState::EVENT, wp_slash( $event ), true ) ) {
 						throw new \RuntimeException( 'intake_notification_schedule_failed' );
 					}
 					$event['event']           = $note;
 					$data['notification_job'] = $job;
-					StructuredMeta::update( $order, Queue::META, $data );
-					StructuredMeta::update( $order, NotificationHold::RELEASED, $event );
-					$order->delete_meta_data( NotificationHold::META );
-					$order->update_meta_data( Queue::PENDING, 'yes' );
+					StructuredMeta::update( $order, AssessmentRecord::META, $data );
+					StructuredMeta::update( $order, HoldState::RELEASED, $event );
+					$order->delete_meta_data( HoldState::META );
+					$order->update_meta_data( AssessmentRecord::PENDING, 'yes' );
 					$order->save_meta_data();
 					$order->read_meta_data( true );
-					if ( NotificationHold::held( $order ) || Queue::data( $order ) !== $data || $order->get_meta( NotificationHold::RELEASED ) !== $event ) {
+					if ( HoldState::held( $order ) || AssessmentRecord::data( $order ) !== $data || $order->get_meta( HoldState::RELEASED ) !== $event ) {
 						throw new \RuntimeException( 'intake_notification_readback_failed' );
 					}
 					foreach ( $state['entries'] as $id => $entry ) {

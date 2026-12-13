@@ -149,6 +149,74 @@ class ArchitectureTest(unittest.TestCase):
         self.write(GENIE + "second.py", "import linker_genie.rules as r\n")
         self.assertIn("cycle", self.check(1))
 
+    def test_index_release_and_evaluation_imports_share_the_service_graph(self):
+        root = "services/genie/"
+        build = root + "index/build.py"
+        worker = root + "ops/publish_index.py"
+        score = root + "eval/baseline/score.py"
+        self.write(root + "index/__init__.py", "")
+        self.write(build, "from . import corpus\n")
+        self.write(root + "index/corpus.py", "from linker_genie import product\n")
+        self.write(GENIE + "product.py", "sku = 1\n")
+        self.write(worker, "from index.build import read\n")
+        self.write(score, "import publish_index\n")
+        self.commit()
+        self.write(GENIE + "product.py", "from baseline.score import result\n")
+        report = self.check(1)
+        for member in (build, worker, score, GENIE + "product.py"):
+            self.assertIn(member, report)
+        self.assertIn("cycle", report)
+
+    def test_offline_test_imports_and_separate_script_search_paths(self):
+        self.write("services/genie/tests/helper.py", "value = 1\n")
+        self.write("services/genie/ops/worker.py", "from linker_genie import chat\n")
+        self.write(
+            GENIE + "chat.py",
+            "import typing\nif typing.TYPE_CHECKING:\n    import worker\n",
+        )
+        self.write("tools/other/src/task.py", "import worker\n")
+        self.commit()
+        self.write(
+            "services/genie/ops/worker.py",
+            "from linker_genie import chat\nfrom tests.helper import value\n",
+        )
+        self.assertIn("reverse-import", self.check(1))
+        self.write(
+            "services/genie/ops/worker.py",
+            "from linker_genie import chat\nimport task\n",
+        )
+        self.check(0)
+
+    def test_engine_maintenance_and_exports_cannot_hide_cycles_or_cross_services(self):
+        engine = "services/engine/"
+        self.write(engine + "ops/run.py", "import maintain\n")
+        self.write(engine + "ops/maintain.py", "import linker_engine.planning\n")
+        self.write(engine + "src/linker_engine/planning.py", "")
+        self.write(GENIE + "product.py", "")
+        self.write("services/genie/ops/maintain.py", "import run\n")
+        self.commit()
+        self.check(0)
+        self.write(engine + "ops/maintain.py", "from run import main\n")
+        self.write(engine + "scripts/export.py", "import linker_genie.product\n")
+        report = self.check(1)
+        self.assertIn("cycle", report)
+        self.assertIn("reverse-import", report)
+        self.assertIn("scripts/export.py", report)
+
+    def test_directly_executed_scripts_resolve_siblings_in_their_own_folder(self):
+        for root in ("services/genie/eval/judges/", "tools/checks/"):
+            self.write(root + "score.py", "from pilot import record\n")
+            self.write(root + "pilot.py", "record = 1\n")
+        self.commit()
+        self.write("services/genie/eval/other/pilot.py", "import score\n")
+        self.check(0)
+        self.write("services/genie/eval/judges/pilot.py", "import score\n")
+        self.write("tools/checks/pilot.py", "import score\n")
+        report = self.check(1)
+        self.assertIn("services/genie/eval/judges/score.py", report)
+        self.assertIn("tools/checks/score.py", report)
+        self.assertNotIn("eval/other/pilot.py", report)
+
     def test_turn_planning_has_one_orchestrator_and_a_shared_contract(self):
         self.write(GENIE + "routing/contract.py", "class Route: pass\n")
         self.write(GENIE + "routing/turn.py", "from .contract import Route\n")
@@ -193,6 +261,26 @@ class ArchitectureTest(unittest.TestCase):
         self.assertIn("cycle", report)
         self.write(domain, 'import { createRoot } from "@wordpress/element";')
         self.assertIn("@wordpress/element", self.check(1))
+
+    def test_native_php_types_count_as_dependencies_without_static_calls(self):
+        target = COMMERCE + "Mail/"
+        namespace = "<?php namespace Linker\\Commerce\\Mail; "
+        self.write(target + "Store.php", namespace + "class Store { const ID = 1; }")
+        self.write(
+            target + "Recovery.php",
+            namespace
+            + "class Recovery { function __construct(private readonly Store $store) {} }",
+        )
+        self.commit()
+        self.write(
+            target + "Store.php", namespace + "class Store { const ID = Recovery::ID; }"
+        )
+        self.assertIn("cycle", self.check(1))
+        self.write(
+            target + "Recovery.php",
+            namespace + "class Recovery { function store(): ?Store { return null; } }",
+        )
+        self.assertIn("cycle", self.check(1))
 
     def test_mail_transport_cannot_reenter_landing_intake(self):
         endpoint = COMMERCE + "Landing/InquiryEndpoint.php"

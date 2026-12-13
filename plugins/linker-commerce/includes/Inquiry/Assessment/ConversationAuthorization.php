@@ -10,7 +10,8 @@ namespace Linker\Commerce\Inquiry\Assessment;
 use Linker\Commerce\Genie\Conversation;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\JobStore;
-use Linker\Commerce\Mail\Outbox;
+use Linker\Commerce\Mail\DeliverySchedule;
+
 /** No browser session is required after a native confirmed guest capability. */
 final class ConversationAuthorization {
 	public const PROCESS   = 'linker_conversation_mail_assess';
@@ -75,7 +76,7 @@ final class ConversationAuthorization {
 				'purpose' => 'conversation_mail',
 			)
 		);
-		$key     = 'conversation-source-' . SendAuthorization::hash( $source );
+		$key     = 'conversation-source-' . AuthorizationBinding::hash( $source );
 		$answer  = false;
 		$saved   = AuthorizationStore::edit(
 			$key,
@@ -166,7 +167,7 @@ final class ConversationAuthorization {
 			if ( \Linker\Commerce\Mail\NativeAttempt::expired( $job ) ) {
 				$store->fail( $job, $loaded['attempts'] + 1, 'Orphaned delivery attempt timed out.' );
 				\Linker\Commerce\Mail\CapacityHealth::failed();
-			} elseif ( $loaded['attempts'] > count( Outbox::RETRY_DELAYS ) ) {
+			} elseif ( $loaded['attempts'] > count( DeliverySchedule::RETRY_DELAYS ) ) {
 				$error = $store->error( $job );
 				$store->fail( $job, $loaded['attempts'], '' !== $error ? $error : 'Maximum delivery attempts exceeded.' );
 			}
@@ -207,8 +208,8 @@ final class ConversationAuthorization {
 						'status'          => 'pending',
 						'attempts'        => 0,
 						'next_at'         => time(),
-						'snapshot_sha256' => SendAuthorization::hash( $source ),
-						'message_sha256'  => SendAuthorization::message_hash( $loaded['message'] ),
+						'snapshot_sha256' => AuthorizationBinding::hash( $source ),
+						'message_sha256'  => AuthorizationBinding::message_hash( $loaded['message'] ),
 					);
 				}
 				if ( 'processing' === ( $state['status'] ?? '' ) && (float) ( $state['deadline'] ?? PHP_INT_MAX ) <= microtime( true ) ) {
@@ -221,9 +222,9 @@ final class ConversationAuthorization {
 			return;
 		}
 		if ( 'normal' === ( $state['status'] ?? '' ) && 'private' === get_post_status( $job ) && ! \Linker\Commerce\Mail\NativeAttempt::unresolved( $job ) ) {
-			as_enqueue_async_action( Outbox::HOOK, array( $job ), Outbox::GROUP, true );
+			as_enqueue_async_action( DeliverySchedule::HOOK, array( $job ), DeliverySchedule::GROUP, true );
 		} elseif ( 'pending' === ( $state['status'] ?? '' ) ) {
-			as_schedule_single_action( max( time(), (int) $state['next_at'] ), self::PROCESS, array( $job ), Outbox::GROUP, true );
+			as_schedule_single_action( max( time(), (int) $state['next_at'] ), self::PROCESS, array( $job ), DeliverySchedule::GROUP, true );
 		}
 	}
 	/** Only native background callbacks classify a persisted source.
@@ -249,13 +250,13 @@ final class ConversationAuthorization {
 						if ( null === $source || null === $loaded || ! self::current( $source ) || 'pending' !== ( $state['status'] ?? '' ) || (int) ( $state['next_at'] ?? 0 ) > time() ) {
 							return;
 						}
-						if ( SendAuthorization::hash( $source ) !== ( $state['snapshot_sha256'] ?? '' ) || SendAuthorization::message_hash( $loaded['message'] ) !== ( $state['message_sha256'] ?? '' ) ) {
+						if ( AuthorizationBinding::hash( $source ) !== ( $state['snapshot_sha256'] ?? '' ) || AuthorizationBinding::message_hash( $loaded['message'] ) !== ( $state['message_sha256'] ?? '' ) ) {
 							$state['status'] = 'invalidated';
 							return;
 						}
 						$state['status']    = 'processing';
 						$state['attempts']  = (int) $state['attempts'] + 1;
-						$state['deadline']  = microtime( true ) + Queue::WAIT_SECONDS;
+						$state['deadline']  = microtime( true ) + Client::WAIT_SECONDS;
 						$state['operation'] = wp_generate_uuid4();
 						$input              = array(
 							'source'    => $source,
@@ -283,7 +284,7 @@ final class ConversationAuthorization {
 						}
 						$source = self::source( $job );
 						$loaded = ( new JobStore() )->load( $job );
-						if ( null === $source || null === $loaded || ! self::current( $source ) || SendAuthorization::hash( $source ) !== ( $state['snapshot_sha256'] ?? '' ) || SendAuthorization::message_hash( $loaded['message'] ) !== ( $state['message_sha256'] ?? '' ) ) {
+						if ( null === $source || null === $loaded || ! self::current( $source ) || AuthorizationBinding::hash( $source ) !== ( $state['snapshot_sha256'] ?? '' ) || AuthorizationBinding::message_hash( $loaded['message'] ) !== ( $state['message_sha256'] ?? '' ) ) {
 							$state['status'] = 'invalidated';
 							return;
 						}
@@ -299,7 +300,7 @@ final class ConversationAuthorization {
 							self::retry( $state );
 							if ( 'manual' === $state['status'] ) {
 									update_post_meta( $job, self::PENDING, 'manual' );
-								wc_get_logger()->warning( 'Conversation mail automatic checks exhausted; original private job ' . $job . ' retained for staff recovery.', array( 'source' => Outbox::LOG_SOURCE ) );
+								wc_get_logger()->warning( 'Conversation mail automatic checks exhausted; original private job ' . $job . ' retained for staff recovery.', array( 'source' => DeliverySchedule::LOG_SOURCE ) );
 							}
 						}
 					}
@@ -313,7 +314,7 @@ final class ConversationAuthorization {
 	 * @param array<string,mixed> $state Durable count; reuse the existing bounded mail recovery intervals.
 	 */
 	private static function retry( array &$state ): void {
-		$delay            = Outbox::RETRY_DELAYS[ max( 0, (int) $state['attempts'] - 1 ) ] ?? null;
+		$delay            = DeliverySchedule::RETRY_DELAYS[ max( 0, (int) $state['attempts'] - 1 ) ] ?? null;
 		$state['status']  = null === $delay ? 'manual' : 'pending';
 		$state['next_at'] = null === $delay ? 0 : time() + $delay;
 	}
@@ -324,12 +325,12 @@ final class ConversationAuthorization {
 	 * @param int     $job Private native source.
 	 */
 	public static function allows( Message $message, int $job ): bool {
-		if ( $job < 1 || \Linker\Commerce\Mail\NotificationHold::job_held( $job ) ) {
+		if ( $job < 1 || \Linker\Commerce\Inquiry\Assessment\ReceiptPolicy::job_held( $job ) ) {
 			return false;
 		}
 		$source = self::source( $job );
 		$state  = AuthorizationStore::read( 'conversation-' . $job );
-		return null !== $source && self::current( $source ) && is_array( $state ) && SendVerdict::POLICY === ( $state['policy'] ?? '' ) && 'normal' === ( $state['status'] ?? '' ) && 'conversation_mail' === ( $message->origin['purpose'] ?? '' ) && ( $message->origin['record'] ?? 0 ) === ( $source['conversation_id'] ?? null ) && SendAuthorization::hash( $source ) === ( $state['snapshot_sha256'] ?? '' ) && '' !== SendAuthorization::message_hash( $message ) && SendAuthorization::message_hash( $message ) === ( $state['message_sha256'] ?? '' );
+		return null !== $source && self::current( $source ) && is_array( $state ) && SendVerdict::POLICY === ( $state['policy'] ?? '' ) && 'normal' === ( $state['status'] ?? '' ) && 'conversation_mail' === ( $message->origin['purpose'] ?? '' ) && ( $message->origin['record'] ?? 0 ) === ( $source['conversation_id'] ?? null ) && AuthorizationBinding::hash( $source ) === ( $state['snapshot_sha256'] ?? '' ) && '' !== AuthorizationBinding::message_hash( $message ) && AuthorizationBinding::message_hash( $message ) === ( $state['message_sha256'] ?? '' );
 	}
 	/** Independent native heartbeat recovers persisted private jobs. */
 	public function recover(): void {
@@ -413,6 +414,5 @@ final class ConversationAuthorization {
 	public function register(): void {
 		add_action( self::PROCESS, array( $this, 'process' ) );
 		add_action( 'before_delete_post', array( $this, 'erase_source' ) );
-		add_action( RecoverySchedule::HOOK, array( $this, 'recover' ) );
 	}
 }

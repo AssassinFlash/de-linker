@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Products\Publication;
 
-use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Products\Faqs;
 
@@ -25,10 +24,10 @@ final class EvidenceBindings {
 	 * @param int $id Saved locale product ID.
 	 */
 	public static function capture_missing( int $id ): void {
-		if ( ! Publication::is_published( $id ) ) {
+		if ( ! NativeProducts::is_published( $id ) ) {
 			return;
 		}
-		$id = Publication::canonical_id( $id );
+		$id = NativeProducts::canonical_id( $id );
 		self::capture( $id, true );
 		self::capture_faqs( $id, true );
 	}
@@ -40,7 +39,7 @@ final class EvidenceBindings {
 	 * @param bool $adopt_existing Initial explicit-source adoption; never overwrite an existing entry.
 	 */
 	public static function capture( int $id, bool $adopt_existing = false ): void {
-		$id  = Publication::canonical_id( $id );
+		$id  = NativeProducts::canonical_id( $id );
 		$raw = get_post_meta( $id, SelectionFacts::FIGURES_META_KEY, true );
 		$raw = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
 		$raw = is_array( $raw ) ? $raw : array();
@@ -54,10 +53,10 @@ final class EvidenceBindings {
 	 * @param bool $adopt_existing Preserve existing entries while adopting missing explicit sources.
 	 */
 	public static function capture_faqs( int $id, bool $adopt_existing = false ): void {
-		$id      = Publication::canonical_id( $id );
+		$id      = NativeProducts::canonical_id( $id );
 		$entries = array();
 		foreach ( Faqs::of( $id ) as $entry ) {
-			$entries[ Publication::figure_revision( $entry ) ] = $entry;
+			$entries[ ContentRevision::figure_revision( $entry ) ] = $entry;
 		}
 		self::capture_entries( $id, $entries, self::FAQ_META_KEY, $adopt_existing );
 	}
@@ -84,7 +83,7 @@ final class EvidenceBindings {
 				continue;
 			}
 			$old = $previous[ $key ] ?? null;
-			if ( $adopt_existing ? ! array_key_exists( $key, $previous ) : ! is_array( $old ) || ( $old['figure_revision'] ?? '' ) !== Publication::figure_revision( $entry ) ) {
+			if ( $adopt_existing ? ! array_key_exists( $key, $previous ) : ! is_array( $old ) || ( $old['figure_revision'] ?? '' ) !== ContentRevision::figure_revision( $entry ) ) {
 				$needed = true;
 				break;
 			}
@@ -92,7 +91,7 @@ final class EvidenceBindings {
 		if ( $needed ) {
 			DocumentFiles::begin_read();
 			try {
-				foreach ( Publication::document_rows( $id ) as $row ) {
+				foreach ( DocumentRelations::document_rows( $id ) as $row ) {
 					$file = DocumentFiles::resolve( (string) ( $row['url'] ?? '' ) );
 					if ( null === $file ) {
 						continue;
@@ -125,7 +124,7 @@ final class EvidenceBindings {
 			if ( ! is_array( $entry ) || ! is_array( $entry['citation'] ?? null ) ) {
 				continue;
 			}
-			$fingerprint = Publication::figure_revision( $entry );
+			$fingerprint = ContentRevision::figure_revision( $entry );
 			$old         = $previous[ $key ] ?? null;
 			if ( ( $adopt_existing && array_key_exists( $key, $previous ) ) || ( is_array( $old ) && ( $old['figure_revision'] ?? '' ) === $fingerprint ) ) {
 				$next[ $key ] = $previous[ $key ];
@@ -169,8 +168,8 @@ final class EvidenceBindings {
 	 * @return int Bindings renewed (or renewable, on a dry run).
 	 */
 	public static function repair_unchanged( int $id, bool $dry_run = false ): int {
-		$id = Publication::canonical_id( $id );
-		if ( ! Publication::is_published( $id ) ) {
+		$id = NativeProducts::canonical_id( $id );
+		if ( ! NativeProducts::is_published( $id ) ) {
 			return 0;
 		}
 		$previous_figures = get_post_meta( $id, self::META_KEY, true );
@@ -184,7 +183,7 @@ final class EvidenceBindings {
 				if ( ! is_array( $entry ) || ! is_array( $entry['citation'] ?? null ) || ! is_array( $old ) ) {
 					continue;
 				}
-				if ( ( $old['figure_revision'] ?? '' ) !== Publication::figure_revision( $entry ) ) {
+				if ( ( $old['figure_revision'] ?? '' ) !== ContentRevision::figure_revision( $entry ) ) {
 					$stale_figures[ $key ] = $entry;
 				}
 			}
@@ -196,7 +195,7 @@ final class EvidenceBindings {
 		$stale_faqs    = array();
 		if ( array() !== $previous_faqs ) {
 			foreach ( Faqs::of( $id ) as $entry ) {
-				$revision                 = Publication::figure_revision( $entry );
+				$revision                 = ContentRevision::figure_revision( $entry );
 				$faq_entries[ $revision ] = $entry;
 				if ( ! array_key_exists( $revision, $previous_faqs ) ) {
 					$stale_faqs[ $revision ] = $entry;
@@ -225,7 +224,7 @@ final class EvidenceBindings {
 				}
 				$next_figures[ $key ] = array_merge(
 					$old,
-					array( 'figure_revision' => Publication::figure_revision( $entry ) )
+					array( 'figure_revision' => ContentRevision::figure_revision( $entry ) )
 				);
 				++$renewed_figures;
 			}
@@ -280,7 +279,7 @@ final class EvidenceBindings {
 		$names = array();
 		DocumentFiles::begin_read();
 		try {
-			foreach ( Publication::document_rows( $id ) as $row ) {
+			foreach ( DocumentRelations::document_rows( $id ) as $row ) {
 				$file = DocumentFiles::resolve( (string) ( $row['url'] ?? '' ) );
 				if ( null === $file ) {
 					continue;
@@ -367,7 +366,7 @@ final class EvidenceBindings {
 	 * @param array<string,mixed> $document Current allowed document.
 	 */
 	public static function matches_faq( int $id, array $entry, array $document ): bool {
-		return self::binding_matches( $id, self::FAQ_META_KEY, Publication::figure_revision( $entry ), $entry, $document );
+		return self::binding_matches( $id, self::FAQ_META_KEY, ContentRevision::figure_revision( $entry ), $entry, $document );
 	}
 
 	/**
@@ -382,6 +381,6 @@ final class EvidenceBindings {
 	private static function binding_matches( int $id, string $meta_key, string $key, array $entry, array $document ): bool {
 		$bindings = get_post_meta( $id, $meta_key, true );
 		$binding  = is_array( $bindings ) ? ( $bindings[ $key ] ?? null ) : null;
-		return is_array( $binding ) && ( $binding['figure_revision'] ?? '' ) === Publication::figure_revision( $entry ) && ( $binding['document_id'] ?? '' ) === $document['document_id'] && ( $binding['blob_sha256'] ?? '' ) === $document['blob_sha256'];
+		return is_array( $binding ) && ( $binding['figure_revision'] ?? '' ) === ContentRevision::figure_revision( $entry ) && ( $binding['document_id'] ?? '' ) === $document['document_id'] && ( $binding['blob_sha256'] ?? '' ) === $document['blob_sha256'];
 	}
 }

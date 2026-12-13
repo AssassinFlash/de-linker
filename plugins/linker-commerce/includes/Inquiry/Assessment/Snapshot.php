@@ -14,6 +14,8 @@ use WC_Order_Item_Product;
 
 /** Woo fields are authoritative; the optional tools filter supplies owned context. */
 final class Snapshot {
+	public const SUMMARY_META = '_linker_genie_summary';
+
 	/** All available business fields, without system secrets or unrelated history.
 	 *
 	 * @param WC_Order             $order Inquiry before its received transition.
@@ -55,8 +57,7 @@ final class Snapshot {
 		$account      = get_user_by( 'id', $user );
 		$registration = array();
 		if ( $account instanceof \WP_User ) {
-			$fields       = new \Linker\Commerce\Registration\Fields( new \Linker\Commerce\Registration\VatProfile( new \Linker\Commerce\Registration\ViesClient() ), new \Linker\Commerce\Registration\Approval() );
-			$reader       = new \Linker\Commerce\Registration\RegistrationInformation( $fields );
+			$reader       = new \Linker\Commerce\Registration\RegistrationInformation();
 			$registration = $legacy_rows ? $reader->rows( $account ) : $reader->facts( $account );
 		}
 		return array(
@@ -67,14 +68,14 @@ final class Snapshot {
 				'billing'   => $order->get_address( 'billing' ),
 				'message'   => $order->get_customer_note(),
 				'selection' => \Linker\Commerce\Contact\SelectionContext::stored( $order->get_meta( \Linker\Commerce\Contact\SelectionContext::META ) ),
-				'summary'   => $order->get_meta( \Linker\Commerce\Inquiry\Sender::SUMMARY_META ),
+				'summary'   => $order->get_meta( self::SUMMARY_META ),
 				'handoff'   => is_array( $handoff ) ? $handoff : array(),
 			),
 			'account'    => array(
 				'registration' => $registration,
 				'id'           => $user,
-				'status'       => $user > 0 ? get_user_meta( $user, \Linker\Commerce\Registration\Approval::STATUS_META, true ) : 'guest',
-				'vat'          => $user > 0 ? get_user_meta( $user, \Linker\Commerce\Registration\VatProfile::VAT_META, true ) : '',
+				'status'       => $user > 0 ? get_user_meta( $user, \Linker\Commerce\Registration\ApprovalState::STATUS_META, true ) : 'guest',
+				'vat'          => $user > 0 ? get_user_meta( $user, \Linker\Commerce\Registration\VatVerdict::VAT_META, true ) : '',
 			),
 			'products'   => $products,
 			'planning'   => \Linker\Commerce\Planning\Context::stored( $order ),

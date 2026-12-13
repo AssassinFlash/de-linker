@@ -69,12 +69,12 @@ final class Module {
 		$bound   = null;
 		if ( null !== $proposal && ( empty( $retry['receipt_order'] ) || null !== $handoff ) ) {
 			$command = $proposal['command'];
-			if ( ! DraftTransfer::envelope_valid( $handoff, $project['project_id'], $command['report_run_id'], $project['revision'] ) ) {
-				return Context::admission_unavailable();
+			if ( ! Handoff::envelope_valid( $handoff, $project['project_id'], $command['report_run_id'], $project['revision'] ) ) {
+				return ProjectAdmission::unavailable();
 			}
 			$replay = InquiryTransfer::read( $proposal['replay'] );
 			if ( null !== $proposal['replay'] && ( null === $replay || $replay->report !== $command['report_run_id'] || $replay->handoff !== $handoff['id'] ) ) {
-				return Context::admission_unavailable();
+				return ProjectAdmission::unavailable();
 			}
 			if ( null !== $replay && ( null === $retry || '1' === ( $retry['fields']['linker_recovery_available'] ?? '' ) ) ) {
 				$bound = $replay;
@@ -117,7 +117,7 @@ final class Module {
 		$locale->to( \Linker\Commerce\Inquiry\OrderLocale::current( $language ) );
 		try {
 			$facts = Context::review_facts( $project );
-			$chat  = Context::review_chat( $project, $facts, $language );
+			$chat  = ProjectReview::chat( $project, $facts, $language );
 		} finally {
 			$locale->back();
 		}

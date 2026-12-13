@@ -706,6 +706,10 @@ final class LibraryPageTest extends TestCase {
 					'products'  => array(
 						array(
 							'product_id'           => 6521,
+							'locale_product_ids'   => array(
+								'en' => 6521,
+								'de' => 6521,
+							),
 							'published_locale_ids' => array( 6521 ),
 						),
 					),

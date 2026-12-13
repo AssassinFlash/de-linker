@@ -30,6 +30,75 @@ final class SiteDirectoryPageTest extends TestCase {
 		return array( array( 'en', '' ), array( 'de', 'de/' ) );
 	}
 
+	/** Release the archive aggregate after each edition. */
+	public function tearDown(): void {
+		unset( $GLOBALS['wpdb'] );
+		parent::tearDown();
+	}
+
+	/**
+	 * Only one archive is public. Exclude noindex, canonical and language conflicts.
+	 *
+	 * @param string $lang Requested edition.
+	 */
+	private function archives( string $lang ): void {
+		$terms = array();
+		$rows  = array();
+		foreach ( array( 50, 60, 70, 80 ) as $base ) {
+			$taxonomy = 50 === $base ? 'product_cat' : 'category';
+			$pair     = array(
+				'en' => $base,
+				'de' => $base + 1,
+			);
+			$terms[]  = new \WP_Term(
+				(object) array(
+					'taxonomy' => $taxonomy,
+					'term_id'  => $pair[ $lang ],
+					'name'     => 'Archive ' . $base,
+				)
+			);
+			WP_Mock::userFunction( 'pll_get_term_translations' )->with( $pair[ $lang ] )->andReturn( $pair );
+			foreach ( $pair as $language => $id ) {
+				$rows[] = (object) array(
+					'taxonomy' => $taxonomy,
+					'term_id'  => $id,
+					'lang'     => $language,
+					'modified' => '2026-11-25 12:00:00',
+				);
+			}
+		}
+		$db = Mockery::mock( \wpdb::class );
+		foreach ( array( 'posts', 'terms', 'term_relationships', 'term_taxonomy' ) as $table ) {
+			$db->$table = 'wp_' . $table;
+		}
+		$db->expects( 'get_results' )->once()->andReturn( $rows );
+		$GLOBALS['wpdb'] = $db;
+		WP_Mock::userFunction( 'get_terms' )->andReturn( $terms );
+		WP_Mock::userFunction(
+			'get_term_children',
+			array(
+				'times'  => 4,
+				'return' => array(),
+			)
+		);
+		WP_Mock::userFunction( 'get_term_meta' )->andReturnUsing(
+			static fn( int $id, string $key ): string => match ( $key ) {
+				'_seopress_robots_index' => 60 <= $id && $id < 70 ? 'yes' : '',
+				'_seopress_robots_canonical' => 70 <= $id && $id < 80 ? 'https://linker.test/elsewhere/' : '',
+				default => '',
+			}
+		);
+		WP_Mock::userFunction( 'get_term_link' )->andReturnUsing(
+			static function ( $term ): string {
+				$id = $term instanceof \WP_Term ? $term->term_id : $term;
+				if ( $term instanceof \WP_Term && 80 <= $id ) {
+					return 'https://linker.test/conflicting-edition/';
+				}
+				return 'https://linker.test/' . ( $id % 2 ? 'de/' : '' ) . 'archive-' . ( $id - $id % 2 ) . '/';
+			}
+		);
+	}
+
 	/**
 	 * Follow the same links an anonymous reader receives, including fallback and exclusion rules.
 	 *
@@ -46,9 +115,10 @@ final class SiteDirectoryPageTest extends TestCase {
 			$id         = $key + 1;
 			$all[ $id ] = new WP_Post(
 				(object) array(
-					'ID'        => $id,
-					'post_type' => 'product',
-					'post_name' => 'equipment-' . $id,
+					'ID'         => $id,
+					'post_type'  => 'product',
+					'post_name'  => 'equipment-' . $id,
+					'post_title' => 'Product name ' . $id,
 				)
 			);
 		}
@@ -107,11 +177,11 @@ final class SiteDirectoryPageTest extends TestCase {
 			);
 			$this->filter_returns( 'seopress_sitemaps_single_url', $row, array( $row, $post ) );
 		}
-		WP_Mock::userFunction( 'get_terms' )->andReturn( array() );
+		$this->archives( $lang );
 		WP_Mock::userFunction( 'get_the_terms' )->andReturnUsing(
 			static fn( int $id, string $taxonomy ): array => match ( $taxonomy ) {
 				'pa_brand' => array( (object) array( 'name' => 'GoodWe' ) ),
-				'pa_model' => array( (object) array( 'name' => 'GW-' . $id ) ),
+				'pa_model' => 1 === $id ? array() : array( (object) array( 'name' => 'GW-' . $id ) ),
 				default => array(),
 			}
 		);
@@ -133,10 +203,16 @@ final class SiteDirectoryPageTest extends TestCase {
 		$tree = $this->nodes( $html );
 		self::assertSame( 5.0, $tree->evaluate( 'count(//div[@id="linker-site-directory"]//section)' ) );
 		self::assertSame( 34.0, $tree->evaluate( 'count(//section[@class="lsd-series"]//a)' ) );
+		self::assertStringContainsString( 'Product name 1</a>', $html );
 		self::assertSame( 5.0, $tree->evaluate( 'count(//section[@class="lsd-references"]//a)' ) );
 		self::assertSame( 6.0, $tree->evaluate( 'count(//section[@class="lsd-guides"]//a[contains(@href, ".pdf")])' ) );
 		self::assertSame( 1.0, $tree->evaluate( 'count(//a[@href="' . $base . $prefix . 'blog/"])' ) );
 		self::assertSame( 1.0, $tree->evaluate( 'count(//a[@href="' . $base . $prefix . 'products/"])' ) );
+		self::assertSame( 1.0, $tree->evaluate( 'count(//section[@class="lsd-archives"]//a[@href="' . $base . $prefix . 'archive-50/"])' ) );
+		self::assertStringNotContainsString( 'archive-60/', $html );
+		self::assertStringNotContainsString( 'archive-70/', $html );
+		self::assertStringNotContainsString( 'archive-80/', $html );
+		self::assertStringNotContainsString( 'conflicting-edition/', $html );
 		self::assertStringContainsString( 'Sizing a cabinet</a>', $html );
 		self::assertStringNotContainsString( '/hidden/', $html );
 		self::assertStringNotContainsString( '/moved/', $html );

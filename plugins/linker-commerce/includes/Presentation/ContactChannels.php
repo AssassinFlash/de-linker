@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Storefront\InquiryContext;
+
 /** The two public desks and their click-to-chat link. */
 final class ContactChannels {
 
@@ -290,7 +292,7 @@ final class ContactChannels {
 
 	/** Localized, editable message shown by WhatsApp when the customer opens it. */
 	public static function message(): string {
-		return __( 'Hello Linker team, I would like to discuss a solar storage inquiry.', 'linker-commerce' );
+		return InquiryContext::greeting();
 	}
 
 	/**
@@ -335,7 +337,7 @@ final class ContactChannels {
 			'pill'    => 'lk-wa-pill',
 			default   => '',
 		};
-		$message = 'lk-wa-pill' === $class ? DirectInquiryLink::message( DirectInquiryLink::context( 'whatsapp' ) ) : '';
+		$message = 'lk-wa-pill' === $class ? InquiryContext::message( InquiryContext::for_surface( 'whatsapp' ) ) : '';
 		return self::link( 'WhatsApp', $message, $class );
 	}
 }

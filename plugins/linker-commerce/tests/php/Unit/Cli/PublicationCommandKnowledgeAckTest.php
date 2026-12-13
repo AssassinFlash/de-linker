@@ -295,6 +295,10 @@ final class PublicationCommandKnowledgeAckTest extends TestCase {
 				'serving_revision'               => str_repeat( 'b', 64 ),
 			),
 		);
+		// The manifest and the subsequent receipt check see the ready generation.
+		// A later replacement must not be mixed into that receipt's product count.
+		WP_Mock::userFunction( 'get_option' )->with( PreparationJobs::OPTION, array() )
+			->andReturn( $this->state, $this->state, array() );
 
 		ob_start();
 		( new PublicationCommand() )->ack_knowledge( array(), array( 'genie' => 'http://127.0.0.1:8891' ) );
@@ -302,6 +306,7 @@ final class PublicationCommandKnowledgeAckTest extends TestCase {
 
 		$this->assertStringContainsString( 'wp-cli success:', $output );
 		$this->assertStringContainsString( 'already acknowledged', $output );
+		$this->assertStringContainsString( '1 of 1 products ready', $output );
 		$this->assertSame( 'ready-job', $this->state['knowledge']['job_id'] );
 	}
 

@@ -8,10 +8,12 @@ from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from index.chunking import Chunk, Tokenizer
-from index.inventory import document_kind_of
+from index.document_metadata import document_kind_of
+from index.publication_proof import ScopeProof
+from index.table_anchors import external_axis_anchors
 from linker_genie.publication import Snapshot
 from linker_genie.publication_scope import authorize_chunk
 from linker_genie.sheet_series import SHEETS, series_proof
@@ -29,9 +31,6 @@ from linker_genie.warranty_scope import (
     terms_id,
     terms_text,
 )
-
-if TYPE_CHECKING:
-    from index.publication import ScopeProof
 
 
 def _rows(chunk: Chunk) -> list[tuple[str, str]]:
@@ -225,11 +224,11 @@ def compile_procedures(
     max_tokens: int,
     *,
     restricted_contexts: Mapping[str, list[dict[str, Any]]],
+    axis_anchors: Mapping[str, Any] | None = None,
 ) -> tuple[list[Chunk], dict[str, ScopeProof]]:
     """Leave existing grants intact and append individually bound procedure units."""
-    from index.table_compiler import external_axis_anchors
-
-    axis_anchors = external_axis_anchors(original)
+    if axis_anchors is None:
+        axis_anchors = external_axis_anchors(original)
     # Reuse the authority-aware compiler's context, including non-public model
     # labels. A public snapshot alone cannot reconstruct narrower boundaries.
     links = [

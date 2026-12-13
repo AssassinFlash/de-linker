@@ -15,6 +15,7 @@ import pytest
 from linker_genie import embedding
 from linker_genie.embedding import (
     ARCTIC_M,
+    BGE_M3,
     E5_SMALL,
     GEMINI_BATCH,
     OPEN_MODELS,
@@ -51,6 +52,65 @@ class FakeApi:
 
 def test_pack_writes_float32_little_endian() -> None:
     assert pack([1.0, -2.5]) == struct.pack("<2f", 1.0, -2.5)
+
+
+def test_local_build_and_query_share_vectors_without_the_index_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A model host needs the backend, never a second copy of the index builder."""
+    from index.build import document_embedder
+
+    requests: list[list[str]] = []
+
+    class Vector:
+        def astype(self, dtype: str) -> "Vector":
+            assert dtype == "<f4"
+            return self
+
+        def tobytes(self) -> bytes:
+            return pack([1.0, -2.5])
+
+    class Backend:
+        def __init__(self, name: str, *, revision: str) -> None:
+            assert name == BGE_M3
+            assert revision == OPEN_MODELS[BGE_M3].revision
+
+        def encode(self, texts: list[str], **kwargs: Any) -> list[Vector]:
+            assert kwargs == {
+                "batch_size": 32,
+                "normalize_embeddings": True,
+                "convert_to_numpy": True,
+            }
+            requests.append(texts)
+            return [Vector() for _ in texts]
+
+    backend = types.ModuleType("sentence_transformers")
+    monkeypatch.setattr(backend, "SentenceTransformer", Backend, raising=False)
+    monkeypatch.setitem(sys.modules, "sentence_transformers", backend)
+    builder = document_embedder(BGE_M3)
+    monkeypatch.setitem(
+        sys.modules, "index.local_model", types.ModuleType("index.local_model")
+    )
+    query = query_encoder(BGE_M3)
+    assert query is not None
+    assert (
+        builder.fingerprint
+        == query.fingerprint
+        == {
+            "model": BGE_M3,
+            "revision": OPEN_MODELS[BGE_M3].revision,
+            "backend": "sentence-transformers",
+            "dimensions": "1024",
+        }
+    )
+    assert builder.embed_documents([Passage("title", "passage")]) == [
+        query.embed_query("query")
+    ]
+    assert requests == [["passage"], ["query"]]
+    monkeypatch.setitem(
+        sys.modules, "sentence_transformers", types.ModuleType("sentence_transformers")
+    )
+    assert query_encoder(BGE_M3) is None
 
 
 def test_sdk_batches_distinct_contents_preserving_prefix_and_fingerprint() -> None:

@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Protection;
 
-use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Mail\ConnectionFence;
 use WC_Order;
@@ -169,20 +168,6 @@ final class Business {
 		return $result ?? self::unconfirmed_receipt();
 	}
 
-	/**
-	 * The browser and the native refusal say the same thing about the same
-	 * attempt: verification stopped this request, so nothing was sent. The
-	 * contact door renders this same sentence for its own verification states.
-	 *
-	 * @param string $outcome `failed` when the check refused, `unavailable` when it could not run.
-	 */
-	public static function verification_message( string $outcome ): string {
-		return 'unavailable' === $outcome
-			/* translators: %s: public team email address. */
-			? sprintf( __( 'Verification is temporarily unavailable. No request has been sent in this attempt. Your entries are still here. Please try again or email %s.', 'linker-commerce' ), ( new Options() )->team_mailbox() )
-			: __( 'Verification could not be completed. No request has been sent in this attempt. Your entries are still here. Please try again.', 'linker-commerce' );
-	}
-
 	/** A receipt lookup may recover an original order and must never start another. */
 	private static function unconfirmed_receipt(): WP_Error {
 		return new WP_Error( 'linker_inquiry_pending', __( 'The request status could not be confirmed. Please check before sending it again.', 'linker-commerce' ) );
@@ -191,5 +176,14 @@ final class Business {
 	/** Whether native handlers must use proof admission instead of the old connection gate. */
 	public static function enabled(): bool {
 		return 'off' !== Configuration::active_mode();
+	}
+
+	/**
+	 * Translate a verification outcome for the public forms.
+	 *
+	 * @param string $outcome Proof outcome.
+	 */
+	public static function verification_message( string $outcome ): string {
+		return Turnstile::verification_message( $outcome );
 	}
 }

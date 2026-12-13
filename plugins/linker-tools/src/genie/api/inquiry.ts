@@ -20,6 +20,8 @@ type Fetch = typeof fetch;
 
 /** One line of the solution draft, as the request page lists it. */
 export interface InquiryLine {
+	line_id?: string;
+	project?: string;
 	product_id: number;
 	name: string;
 	sku: string;
@@ -135,6 +137,14 @@ export async function readInquiry(
 		const lines = Array.isArray( body.lines )
 			? ( body.lines as Array< Record< string, unknown > > ).map(
 					( line ) => ( {
+						line_id:
+							typeof line.line_id === 'string'
+								? line.line_id
+								: '',
+						project:
+							typeof line.project === 'string'
+								? line.project
+								: '',
 						product_id: Number( line.product_id ) || 0,
 						name: typeof line.name === 'string' ? line.name : '',
 						sku: typeof line.sku === 'string' ? line.sku : '',

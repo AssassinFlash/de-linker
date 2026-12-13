@@ -20,16 +20,16 @@ final class ReviewView {
 	 * @param WC_Order $order Inquiry.
 	 */
 	public static function render( WC_Order $order ): void {
-		if ( $order->get_meta( Reviews::ERASED ) ) {
+		if ( $order->get_meta( ReviewState::ERASED ) ) {
 			return;
 		}
-		$override = $order->get_meta( Admin::OVERRIDE );
+		$override = $order->get_meta( ReviewState::OVERRIDE );
 		if ( is_array( $override ) ) {
 			echo '<p><strong>' . esc_html__( 'Staff correction', 'linker-commerce' ) . ': ' . esc_html( Result::label( (string) $override['label'] ) ) . '</strong></p>';
 			echo '<textarea readonly class="large-text" rows="2" aria-label="' . esc_attr__( 'Recorded review note', 'linker-commerce' ) . '">' . esc_textarea( (string) $override['note'] ) . '</textarea>';
 		}
 		$id       = 'linker-assessment-correction-' . $order->get_id();
-		$revision = (int) Reviews::state( $order )['revision'];
+		$revision = (int) ReviewState::state( $order )['revision'];
 		$basis    = Reviews::reference( $order );
 		echo '<h3>' . esc_html__( 'Staff review', 'linker-commerce' ) . '</h3><p>' . esc_html__( 'Saving a review changes this internal record only. It does not send mail or change the account decision.', 'linker-commerce' ) . '</p>';
 		echo '<p><label>' . esc_html__( 'Staff correction', 'linker-commerce' ) . ' <select form="' . esc_attr( $id ) . '" name="label">';

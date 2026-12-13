@@ -9,6 +9,7 @@ if ( defined( 'WPINC' ) ) {
 define( 'ABSPATH', $argv[2] . '/' );
 define( 'LINKER_LOCAL_MAIL_DIR', $argv[2] . '/mail' );
 require dirname( __DIR__, 4 ) . '/plugins/linker-commerce/includes/Mail/TestMode.php';
+require dirname( __DIR__, 4 ) . '/plugins/linker-commerce/includes/Registration/ApprovalState.php';
 require dirname( __DIR__, 4 ) . '/plugins/linker-commerce/includes/Registration/Approval.php';
 
 class WP_Error {}

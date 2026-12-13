@@ -45,42 +45,42 @@ final class Form {
 	/**
 	 * Who may post the form.
 	 */
-	public const NONCE_ACTION = 'linker_contact_form';
+	public const NONCE_ACTION = FormFields::NONCE_ACTION;
 
 	/**
 	 * The nonce field of the form.
 	 */
-	public const NONCE_FIELD = 'linker_contact_nonce';
+	public const NONCE_FIELD = FormFields::NONCE_FIELD;
 
 	/**
 	 * The admin-post action the form submits to.
 	 */
-	public const ACTION = 'linker_contact';
+	public const ACTION = FormFields::ACTION;
 
 	/**
 	 * The query parameter that carries the state back to the page.
 	 */
-	public const STATE_PARAM = 'contact';
+	public const STATE_PARAM = FormFields::STATE_PARAM;
 
 	/** Handler outcomes with a native inquiry receipt. */
-	public const RECEIPT_STATES = array( 'sent', 'sent_no_receipt', 'receipt_pending', 'saved_review' );
+	public const RECEIPT_STATES = FormFields::RECEIPT_STATES;
 
 	/**
 	 * Order key of a saved contact inquiry, so the confirmation can follow its receipt.
 	 */
-	public const ORDER_PARAM = 'contact_order';
+	public const ORDER_PARAM = FormFields::ORDER_PARAM;
 
 	/**
 	 * The id of the region the redirect returns to.
 	 */
-	public const ANCHOR = 'contact-form';
+	public const ANCHOR = FormFields::ANCHOR;
 
 
 	/**
 	 * The field that carries where the visitor came from, so the answer goes
 	 * back to the page they wrote on.
 	 */
-	public const BACK_FIELD = 'linker_contact_back';
+	public const BACK_FIELD = FormFields::BACK_FIELD;
 
 	/** Public query parameter for the article dialog's compact form. */
 	public const ARTICLE_VIEW = 'article_contact';
@@ -95,7 +95,7 @@ final class Form {
 	 * links arrive somewhere. The value is submitted and reaches the team
 	 * letter (Submission::INTENT_FIELD).
 	 */
-	public const INTENTS = array( 'general', 'product', 'offer', 'document', 'project', 'support', 'partnership' );
+	public const INTENTS = FormFields::INTENTS;
 
 	/**
 	 * Adds the shortcode.
@@ -382,7 +382,7 @@ final class Form {
 		if ( 'saved_review' === $state && ! isset( $_GET[ self::ORDER_PARAM ] ) ) {
 			$number = (string) WC()->session->get( 'linker_review_saved', '' );
 			$order  = ctype_digit( $number ) ? wc_get_order( (int) $number ) : false;
-			if ( ! $order instanceof \WC_Order || $number !== (string) $order->get_order_number() || 'individual' !== $order->get_meta( \Linker\Commerce\Protection\IntakeStore::LANE_META ) || 'contact' !== $order->get_meta( '_linker_inquiry_source' ) || $order->has_status( 'trash' ) || $order->get_meta( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED ) ) {
+			if ( ! $order instanceof \WC_Order || $number !== (string) $order->get_order_number() || 'individual' !== $order->get_meta( \Linker\Commerce\Protection\IntakeStore::LANE_META ) || 'contact' !== $order->get_meta( '_linker_inquiry_source' ) || $order->has_status( 'trash' ) || $order->get_meta( \Linker\Commerce\Inquiry\Assessment\ReviewState::ERASED ) ) {
 				return null;
 			}
 			$owner = (int) $order->get_customer_id();
@@ -410,7 +410,7 @@ final class Form {
 	 * @param string    $back  Embedded view URL, or an empty string on the Contact page.
 	 */
 	private function receipt_notice( \WC_Order $order, string $back ): string {
-		$review = 'individual' === $order->get_meta( \Linker\Commerce\Protection\IntakeStore::LANE_META ) && $order->has_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED ) && \Linker\Commerce\Mail\NotificationHold::held( $order );
+		$review = 'individual' === $order->get_meta( \Linker\Commerce\Protection\IntakeStore::LANE_META ) && $order->has_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED ) && \Linker\Commerce\Mail\HoldState::held( $order );
 		$text   = self::status_message( $review ? 'saved_review' : Handler::receipt_state( $order ), $order );
 		return '<section class="linker-form-success woocommerce-message" role="status">'
 			. '<span class="linker-form-state-icon" aria-hidden="true">✓</span>'

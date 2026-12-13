@@ -17,18 +17,18 @@ use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Protection\ReceiptBudget;
-use Linker\Commerce\Registration\Emails\NewCustomerEmail;
-use Linker\Commerce\Registration\Emails\RegistrationReceivedEmail;
+use WC_Email;
 use WP_User;
+use Linker\Commerce\Mail\DeliverySchedule;
 
 /**
  * User meta is a bounded handoff source, never another mail delivery queue.
  */
 final class RegistrationNotices {
 
-	public const META    = '_linker_registration_notices';
+	public const META    = RegistrationMessage::META;
 	public const PENDING = '_linker_registration_notice_pending';
-	public const OWNER   = '_linker_registration_notice_owner';
+	public const OWNER   = RegistrationMessage::OWNER;
 
 	/**
 	 * Existing unprotected/admin-created accounts retain their native mail path.
@@ -37,6 +37,24 @@ final class RegistrationNotices {
 	 */
 	public static function owns( int $id ): bool {
 		return '' !== get_user_meta( $id, \Linker\Commerce\Protection\RegistrationSlots::META, true ) || metadata_exists( 'user', $id, self::META );
+	}
+
+	/**
+	 * Resolve exactly one configured native template for the recorded purpose.
+	 *
+	 * @param string $kind Team notification or customer acknowledgement.
+	 */
+	private static function producer( string $kind ): (RegistrationTemplate&WC_Email)|null {
+		$match = null;
+		foreach ( WC()->mailer()->get_emails() as $class => $email ) {
+			if ( $email instanceof RegistrationTemplate && $class === $email::class && $kind === $email->registration_kind() ) {
+				if ( null !== $match ) {
+					return null;
+				}
+				$match = $email;
+			}
+		}
+		return $match;
 	}
 
 	/**
@@ -57,13 +75,12 @@ final class RegistrationNotices {
 						return;
 					}
 					$plan = $state[ $kind ];
-					if ( ! RegistrationMessage::owned( $plan, $id ) ) {
-						return; }
+					if ( ( $plan['binding']['kind'] ?? null ) !== $kind || ! RegistrationMessage::owned( $plan, $id ) ) {
+						return;
+					}
+					$producer = 'pending' === $plan['state'] ? self::producer( $kind ) : null;
 					if ( isset( $plan['source'] ) ) {
-						$emails   = WC()->mailer()->get_emails();
-						$class    = 'team' === $kind ? NewCustomerEmail::class : RegistrationReceivedEmail::class;
-						$producer = $emails[ $class ] ?? null;
-						if ( ! $producer instanceof $class ) {
+						if ( null === $producer ) {
 							return;
 						}
 						$rendered = RegistrationMessage::render( $plan, $producer );
@@ -72,14 +89,7 @@ final class RegistrationNotices {
 						}
 						$next          = $state;
 						$next[ $kind ] = $rendered;
-						if ( ! self::transition(
-							$id,
-							$state,
-							static function () use ( $id, $next ): bool {
-								self::write( $id, $next );
-								return true;
-							}
-						) ) {
+						if ( ! self::transition( $id, $state, static fn (): bool => self::write( $id, $next ) ) ) {
 							return;
 						}
 						$state = $next;
@@ -89,12 +99,10 @@ final class RegistrationNotices {
 						self::cancel_skipped( $id, $kind, $state );
 						return;
 					}
-					if ( 'pending' !== ( $plan['state'] ?? '' ) ) {
+					if ( 'pending' !== $plan['state'] || null === $producer ) {
 						return;
 					}
-					$emails = WC()->mailer()->get_emails();
-					$class  = 'team' === $kind ? NewCustomerEmail::class : RegistrationReceivedEmail::class;
-					$reason = isset( $emails[ $class ] ) && ! $emails[ $class ]->is_enabled() ? 'disabled' : '';
+					$reason = $producer->is_enabled() ? '' : 'disabled';
 					if ( '' === $reason && 'received' === $kind ) {
 						$reason = ReceiptBudget::reason( Message::from_array( $plan['message'] )->to, $id, 'registration' );
 					}
@@ -104,14 +112,7 @@ final class RegistrationNotices {
 						if ( is_wp_error( $skipped ) ) {
 							return; }
 						$next[ $kind ] = $skipped;
-						if ( self::transition(
-							$id,
-							$state,
-							static function () use ( $id, $next ): bool {
-								self::write( $id, $next );
-								return true;
-							}
-						) ) {
+						if ( self::transition( $id, $state, static fn (): bool => self::write( $id, $next ) ) ) {
 							self::cancel_skipped( $id, $kind, $next );
 						}
 						return;
@@ -310,7 +311,7 @@ final class RegistrationNotices {
 												foreach ( $state as $kind => $plan ) {
 													$job = (int) ( $plan['job'] ?? 0 );
 													if ( 0 < $job && null !== $retained[ $kind ] ) {
-														as_unschedule_all_actions( Outbox::HOOK, array( $job ), Outbox::GROUP );
+														as_unschedule_all_actions( DeliverySchedule::HOOK, array( $job ), DeliverySchedule::GROUP );
 														( new JobStore() )->delete( $job );
 														clean_post_cache( $job );
 														if ( null !== self::retained_message( $id, $kind, $plan ) ) {
@@ -455,59 +456,7 @@ final class RegistrationNotices {
 	 * @throws \RuntimeException A failed native read is never absence.
 	 */
 	public static function read( int $id ): ?array {
-		return ConnectionFence::run( static fn (): ?array => self::read_owned( $id ) );
-	}
-
-	/** A failed or malformed native source is never an absent record.
-	 *
-	 * @param int $id Native owner.
-	 * @return array<string,mixed>|null Exact native source.
-	 * @throws \RuntimeException Failed or malformed private source cannot mean absence.
-	 */
-	private static function read_owned( int $id ): ?array {
-		wp_cache_delete( $id, 'user_meta' );
-		$state = get_user_meta( $id, self::META, true );
-		global $wpdb;
-		if ( '' !== $wpdb->last_error ) {
-			throw new \RuntimeException( 'registration_notice_read_failed' );
-		}
-		if ( is_array( $state ) && self::source_shape( $state, $id ) ) {
-			return $state; }
-		if ( '' !== $state || metadata_exists( 'user', $id, self::META ) ) {
-			throw new \RuntimeException( 'registration_notice_source_invalid' );
-		}
-		return null;
-	}
-
-	/** Exactly two bounded native notice kinds, with known terminal and accepted shapes.
-	 *
-	 * @param array<string,mixed> $state Native metadata, possibly corrupt.
-	 * @param int                 $id Actual account authenticated by each terminal ACK.
-	 */
-	private static function source_shape( array $state, int $id ): bool {
-		if ( count( $state ) !== 2 || array() !== array_diff( array( 'team', 'received' ), array_keys( $state ) ) ) {
-			return false;
-		}
-		$jobs = array();
-		foreach ( $state as $kind => $plan ) {
-			if ( ! is_array( $plan ) ) {
-				return false;
-			}
-			$status = $plan['state'] ?? '';
-			if ( 'pending' === $status || ( 'skipped' === $status && isset( $plan['reservation'] ) ) ) {
-				continue; // Authentication of the full frozen plan precedes every side effect.
-			}
-			if ( ! RegistrationMessage::acknowledged( $plan, $id, $kind ) ) {
-				return false;
-			}
-			if ( 'accepted' === $status ) {
-				if ( in_array( $plan['job'], $jobs, true ) ) {
-					return false;
-				}
-				$jobs[] = $plan['job'];
-			}
-		}
-		return true;
+		return RegistrationMessage::read( $id );
 	}
 
 	/**
@@ -515,9 +464,10 @@ final class RegistrationNotices {
 	 *
 	 * @param  int                 $id    Native user.
 	 * @param  array<string,mixed> $state Native notices.
+	 * @return true The source and pending index were both verified.
 	 * @throws \RuntimeException Storage failure must roll back the native job too.
 	 */
-	private static function write( int $id, array $state ): void {
+	private static function write( int $id, array $state ): bool {
 		update_user_meta( $id, self::META, wp_slash( $state ) );
 		if ( self::read( $id ) !== $state ) {
 			throw new \RuntimeException( 'registration_notice_readback_failed' );
@@ -536,5 +486,6 @@ final class RegistrationNotices {
 				throw new \RuntimeException( 'registration_notice_index_failed' );
 			}
 		}
+		return true;
 	}
 }

@@ -35,27 +35,9 @@ final class SelectionFacts {
 	 */
 	public const FIGURES_META_KEY = '_tv_b2b_figures';
 
-	/**
-	 * Product categories that are device classes (docs/specs/7-selection-facts.md).
-	 * A product in another category takes its nearest listed ancestor: on the
-	 * live site (2026-10-09) meters-current-transformers and backup-power are
-	 * children of accessories.
-	 */
-	public const DEVICE_CLASSES = array(
-		'inverters',
-		'home-storage',
-		'battery-systems',
-		'all-in-one-systems',
-		'ems-monitoring',
-		'ev-chargers',
-		'accessories',
-	);
-
-	/**
-	 * Slugs of the pa_application terms that are applications. The third live
-	 * term, commercial-industrial, has no product (2026-10-09).
-	 */
-	public const APPLICATIONS = array( 'home', 'commercial' );
+	/** Public aliases used by the search and compatibility abilities. */
+	public const DEVICE_CLASSES = SelectionFactSet::DEVICE_CLASSES;
+	public const APPLICATIONS   = SelectionFactSet::APPLICATIONS;
 
 	/**
 	 * Figure keys of the rated AC power, in the spec's order; the first present

@@ -13,10 +13,11 @@ use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Inquiry\Statuses;
 use WC_Order;
 use WP_Error;
+use Linker\Commerce\Inquiry\Assessment\CurrentSource;
 
 /** The review registry's native lock/CAS also serializes independent normal pools. */
 final class BusinessCapacity {
-	public const KEY = '_linker_business_capacity_key';
+	public const KEY = BusinessRecord::CAPACITY_KEY;
 
 	/** Native completion/deletion, rather than elapsed time or SMTP, releases space. */
 	public function register(): void {
@@ -157,7 +158,7 @@ final class BusinessCapacity {
 					throw new \RuntimeException( 'business_capacity_invalid_entry' );
 				}
 			}
-			BusinessDisposition::reconcile( $state );
+			self::reconcile( $state );
 			return;
 		}
 		$state['business'] = array();
@@ -196,7 +197,7 @@ final class BusinessCapacity {
 			$count = count( $orders );
 			++$page;
 		} while ( 100 === $count );
-		BusinessDisposition::reconcile( $state );
+		self::reconcile( $state );
 		IntakeStore::save( $state );
 	}
 
@@ -270,5 +271,85 @@ final class BusinessCapacity {
 	public static function message(): string {
 		/* translators: %s: public team email address. */
 		return sprintf( __( 'Your request has not been saved. We cannot accept new requests on this website right now. Your entries and solution draft are still here. Please try again later or email %s.', 'linker-commerce' ), ( new Options() )->team_mailbox() );
+	}
+
+	/**
+	 * A restored old registry must rediscover native audited sources, never forget debt.
+	 * Only this incident's at-most-87 associations are added, with no content duplication.
+	 *
+	 * @param array<string,mixed> $state Locked authoritative capacity state.
+	 * @throws \RuntimeException Invalid or unreadable authoritative historical association.
+	 */
+	public static function reconcile( array &$state ): void {
+		if ( ! isset( $state['business_dispositions'] ) ) {
+			global $wpdb;
+			$wpdb->flush();
+			// phpcs:disable WordPress.DB.SlowDBQuery -- Fixed at-most-88 native audit discovery, not public body search.
+			if ( \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ) {
+				$ids = wc_get_orders(
+					array(
+						'limit'      => DispositionRecord::MAXIMUM + 1,
+						'return'     => 'ids',
+						'meta_query' => array(
+							array(
+								'key'     => DispositionRecord::META,
+								'compare' => 'EXISTS',
+							),
+						),
+					)
+				); // phpcs:ignore WordPress.DB.SlowDBQuery -- Fixed incident audit discovery, only after absent/old registry restore.
+			} else {
+				$ids = get_posts(
+					array(
+						'post_type'      => 'shop_order',
+						'post_status'    => 'any',
+						'posts_per_page' => DispositionRecord::MAXIMUM + 1,
+						'fields'         => 'ids',
+						'meta_key'       => DispositionRecord::META,
+					)
+				); // phpcs:ignore WordPress.DB.SlowDBQuery -- Same native CPT association discovery.
+			}
+			// phpcs:enable
+			$handle = $wpdb->__get( 'dbh' );
+			// A swallowed native query error never proves an empty historical audit.
+			if ( ! is_array( $ids ) || '' !== $wpdb->last_error || ( $handle instanceof \mysqli && 0 !== $handle->errno ) ) {
+				throw new \RuntimeException( 'historical_disposition_history_unreadable' );
+			}
+			$state['business_dispositions'] = array();
+			foreach ( $ids as $id ) {
+				if ( ! is_int( $id ) || $id < 1 ) {
+					throw new \RuntimeException( 'historical_disposition_history_invalid' );
+				}
+				$state['business_dispositions'][ $id ] = true;
+			}
+		}
+		if ( ! is_array( $state['business_dispositions'] ) || count( $state['business_dispositions'] ) > DispositionRecord::MAXIMUM ) {
+			throw new \RuntimeException( 'historical_disposition_index_invalid' );
+		}
+		foreach ( $state['business_dispositions'] as $id => $present ) {
+			if ( ! is_int( $id ) || true !== $present ) {
+				throw new \RuntimeException( 'historical_disposition_index_invalid' );
+			}
+			$order = CurrentSource::order( $id );
+			if ( ! $order instanceof WC_Order ) {
+				if ( self::source_missing( $id ) ) {
+					continue; }
+				throw new \RuntimeException( 'historical_disposition_source_unreadable' );
+			}
+			$order->read_meta_data( true );
+			$processed = DispositionRecord::processed( $order );
+			foreach ( $state['business'] as $key => $entry ) {
+				if ( $entry['order'] === $id && $processed ) {
+					unset( $state['business'][ $key ] );
+				}
+			}
+			if ( ! $processed && in_array( $order->get_status(), array( 'pending', 'on-hold', Statuses::RECEIVED ), true ) ) {
+				$state['business'][ 'legacy-' . $id ] = array(
+					'pool'  => 'ordinary',
+					'order' => $id,
+					'bytes' => self::bytes( $order ),
+				);
+			}
+		}
 	}
 }

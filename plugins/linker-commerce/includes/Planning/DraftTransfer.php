@@ -10,7 +10,6 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Planning;
 
 use Linker\Commerce\Account\AtomicSolutionDraft;
-use Linker\Commerce\Account\DesignProof;
 use Linker\Commerce\Inquiry\Assessment\Lock;
 use Linker\Commerce\Mail\NativeTransaction;
 use Linker\Commerce\Products\Publication;
@@ -19,8 +18,8 @@ use WP_Error;
 
 /** Browser product arrays and copied cart metadata never authorise a transfer. */
 final class DraftTransfer {
-	public const LINE_META = '_linker_planning_handoff';
-	public const CONTEXTS  = '_linker_planning_contexts';
+	public const LINE_META = DraftContents::LINE_META;
+	public const CONTEXTS  = DraftContents::CONTEXTS;
 	public const RECEIPTS  = '_linker_planning_receipts';
 
 	/**
@@ -65,7 +64,7 @@ final class DraftTransfer {
 	 * @return ($send is null ? array<string,mixed>|WP_Error : WC_Order|WP_Error)
 	 */
 	private function run( array $command, array $handoff, ?callable $send ): array|WC_Order|WP_Error {
-		if ( ! self::envelope_valid( $handoff, $command['project_id'], $command['report_run_id'], $command['expected_revision'] ) ) {
+		if ( ! Handoff::matches_intent( $command, $handoff ) ) {
 			return self::failure( 'planning_transfer_invalid', 502 );
 		}
 		wc_load_cart();
@@ -92,72 +91,13 @@ final class DraftTransfer {
 	/**
 	 * Validate the engine-owned handoff envelope and its requested binding.
 	 *
-	 * The engine computes snapshot_sha256 with its Python canonical encoder.
-	 * Recomputing it with wp_json_encode would treat a different serialization
-	 * as altered content. The authenticated transport is the ownership proof;
-	 * these checks bind that trusted reply to this project and report.
-	 * Schema 1 and the 32/64-character identifier/SHA-256 forms come from
-	 * `services/engine/src/linker_engine/planning/handoffs.py`; the positive
-	 * revision floor mirrors the workspace project schema.
-	 *
 	 * @param mixed       $handoff Engine handoff.
 	 * @param string|null $project_id Expected project.
 	 * @param string|null $report_run_id Expected report run.
 	 * @param int|null    $revision Expected project revision.
 	 */
 	public static function envelope_valid( mixed $handoff, ?string $project_id = null, ?string $report_run_id = null, ?int $revision = null ): bool {
-		if ( ! is_array( $handoff ) ) {
-			return false;
-		}
-		$snapshot = $handoff['snapshot'] ?? null;
-		if ( ! is_array( $snapshot ) ) {
-			return false;
-		}
-		if ( 1 !== ( $handoff['schema_version'] ?? null ) || 1 !== ( $snapshot['schema_version'] ?? null ) || ! in_array( $snapshot['kind'] ?? null, array( 'planning_products_v1', 'planning_report_only_v1' ), true ) ) {
-			return false;
-		}
-		if ( ! is_string( $handoff['id'] ?? null ) || 1 !== preg_match( '/\A[a-f0-9]{32}\z/', $handoff['id'] ) ) {
-			return false;
-		}
-		if ( ! is_string( $handoff['snapshot_sha256'] ?? null ) || 1 !== preg_match( '/\A[a-f0-9]{64}\z/', $handoff['snapshot_sha256'] ) ) {
-			return false;
-		}
-		foreach ( array( 'project_id', 'report_run_id' ) as $field ) {
-			if ( ! is_string( $snapshot[ $field ] ?? null ) || 1 !== preg_match( '/\A[a-f0-9]{32}\z/', $snapshot[ $field ] ) ) {
-				return false;
-			}
-		}
-		if ( ! is_int( $snapshot['revision'] ?? null ) || $snapshot['revision'] < 1 ) {
-			return false;
-		}
-		if ( self::report_only( $snapshot ) && array() !== ( $snapshot['items'] ?? null ) ) {
-			return false;
-		}
-		return ( null === $project_id || $snapshot['project_id'] === $project_id )
-			&& ( null === $report_run_id || $snapshot['report_run_id'] === $report_run_id )
-			&& ( null === $revision || $snapshot['revision'] === $revision );
-	}
-
-	/**
-	 * Whether the frozen report contains no procurement lines.
-	 *
-	 * @param array<string,mixed> $snapshot Frozen report snapshot.
-	 */
-	public static function report_only( array $snapshot ): bool {
-		return 'planning_report_only_v1' === ( $snapshot['kind'] ?? null );
-	}
-
-	/**
-	 * Revalidate any actual publication dependencies retained by the report.
-	 *
-	 * @param array<string,mixed> $snapshot Frozen report snapshot.
-	 * @phpstan-impure Reads current publication on each invocation.
-	 */
-	public static function publication_error( array $snapshot ): ?WP_Error {
-		if ( self::report_only( $snapshot ) && array_key_exists( 'publication', $snapshot ) && null === $snapshot['publication'] ) {
-			return null;
-		}
-		return ( new DesignProof() )->current_error( $snapshot );
+		return Handoff::envelope_valid( $handoff, $project_id, $report_run_id, $revision );
 	}
 
 	/**
@@ -167,8 +107,7 @@ final class DraftTransfer {
 	 * @return array<string,mixed>
 	 */
 	public static function native_context( array $handoff ): array {
-		$handoff['native_sha256'] = Publication::revision( $handoff );
-		return $handoff;
+		return Handoff::native_context( $handoff );
 	}
 
 	/**
@@ -181,19 +120,7 @@ final class DraftTransfer {
 	 * @param string $id Native line reference.
 	 */
 	public static function native_context_valid( mixed $value, string $id ): bool {
-		if ( ! self::envelope_valid( $value ) || ( $value['id'] ?? null ) !== $id ) {
-			return false;
-		}
-		$native = $value['native_sha256'] ?? null;
-		if ( null === $native ) {
-			return hash_equals( $value['snapshot_sha256'], Publication::revision( $value['snapshot'] ) );
-		}
-		if ( ! is_string( $native ) || 1 !== preg_match( '/\A[a-f0-9]{64}\z/', $native ) ) {
-			return false;
-		}
-		$content = $value;
-		unset( $content['native_sha256'] );
-		return hash_equals( $native, Publication::revision( $content ) );
+		return Handoff::native_context_valid( $value, $id );
 	}
 
 	/**
@@ -217,13 +144,13 @@ final class DraftTransfer {
 		if ( isset( $receipts[ $key ] ) ) {
 			$known = $receipts[ $key ];
 			$this->stop_autosave();
-			if ( ! is_array( $known ) || ( $known['intent_sha256'] ?? null ) !== $intent || ( $known['handoff_id'] ?? null ) !== $handoff['id'] ) {
+			if ( ! self::matches_receipt( $known, $intent, $handoff ) ) {
 				return self::failure( 'planning_transfer_changed', 409 );
 			}
 			if ( null !== $send ) {
 				return self::failure( 'planning_draft_changed', 409 );
 			}
-			return array_replace( $known, self::destinations( self::report_only( $handoff['snapshot'] ) ), array( 'active' => self::has_active_handoff( $fresh, $handoff ) ) );
+			return array_replace( $known, self::destinations( Handoff::report_only( $handoff['snapshot'] ) ), array( 'active' => self::has_active_handoff( $fresh, $handoff ) ) );
 		}
 		// Woo may have loaded this request before another transfer finished. Do
 		// not overwrite that newer native draft or import arbitrary session fields.
@@ -231,11 +158,12 @@ final class DraftTransfer {
 			$this->stop_autosave();
 			return self::failure( 'planning_draft_changed', 409 );
 		}
-		if ( ! hash_equals( $command['expected_draft_sha256'], DraftPreview::fingerprint( null === $send ? null : $handoff['id'] ) ) ) {
+		$draft = DraftContents::read();
+		if ( ! hash_equals( $command['expected_draft_sha256'], $draft->fingerprint( null === $send ? null : $handoff['id'] ) ) ) {
 			return self::failure( 'planning_draft_changed', 409 );
 		}
 		$snapshot    = $handoff['snapshot'];
-		$report_only = self::report_only( $snapshot );
+		$report_only = Handoff::report_only( $snapshot );
 		$lines       = array_map(
 			static fn ( array $item ): array => array(
 				'product'  => array( 'id' => $item['product_id'] ),
@@ -253,7 +181,7 @@ final class DraftTransfer {
 		$cart        = WC()->cart;
 		try {
 			$scope    = new NativeTransaction();
-			$replace  = DraftPreview::replacement_keys( $snapshot['project_id'], $handoff['id'] );
+			$replace  = $draft->replacement_keys( $snapshot['project_id'], $handoff['id'] );
 			$retained = array();
 			if ( null !== $send ) {
 				$retained = array_diff_key( $cart->get_cart(), array_fill_keys( $replace, true ) );
@@ -264,7 +192,7 @@ final class DraftTransfer {
 				$replace = array();
 			}
 			if ( $report_only ) {
-				$items = self::publication_error( $snapshot ) ?? array();
+				$items = Handoff::publication_error( $snapshot ) ?? array();
 				if ( is_array( $items ) && array() !== $replace ) {
 					foreach ( $replace as $cart_key ) {
 						if ( ! $cart->remove_cart_item( $cart_key ) ) {
@@ -272,7 +200,7 @@ final class DraftTransfer {
 						}
 					}
 					$cart->calculate_totals();
-					$items = self::publication_error( $snapshot ) ?? array();
+					$items = Handoff::publication_error( $snapshot ) ?? array();
 				}
 			} else {
 				$items = ( new AtomicSolutionDraft() )->add( $design, array( self::LINE_META => $handoff['id'] ), $replace );
@@ -295,7 +223,7 @@ final class DraftTransfer {
 					unset( $contexts[ $old_id ] );
 				}
 			}
-			$selected = array( $handoff['id'] => self::native_context( $handoff ) );
+			$selected = array( $handoff['id'] => Handoff::native_context( $handoff ) );
 			$result   = array(
 				'schema_version'  => 1,
 				'handoff_id'      => $handoff['id'],
@@ -435,6 +363,9 @@ final class DraftTransfer {
 	 */
 	public function receipt( mixed $previous, array $command, array $handoff ): array|WP_Error {
 		unset( $previous );
+		if ( ! Handoff::matches_intent( $command, $handoff ) ) {
+			return self::failure( 'planning_transfer_changed', 409 );
+		}
 		WC()->initialize_session();
 		if ( ! WC()->session instanceof \WC_Session_Handler ) {
 			return self::failure( 'planning_transfer_unavailable', 503 );
@@ -448,16 +379,31 @@ final class DraftTransfer {
 				'state'          => 'not_applied',
 			);
 		}
-		if ( ! is_array( $known ) || ( $known['intent_sha256'] ?? null ) !== Publication::revision( $command ) || ( $known['handoff_id'] ?? null ) !== ( $handoff['id'] ?? null ) ) {
+		if ( ! self::matches_receipt( $known, Publication::revision( $command ), $handoff ) ) {
 			return self::failure( 'planning_transfer_changed', 409 );
 		}
-		$known = array_replace( $known, self::destinations( self::report_only( $handoff['snapshot'] ) ) );
+		$known = array_replace( $known, self::destinations( Handoff::report_only( $handoff['snapshot'] ) ) );
 		return array(
 			'schema_version' => 1,
 			'state'          => 'applied',
 			'receipt'        => $known,
 			'active'         => self::has_active_handoff( $fresh, $handoff ),
 		);
+	}
+
+	/**
+	 * Both a replayed write and a receipt lookup must refer to the exact frozen snapshot.
+	 *
+	 * @param mixed               $known Persisted native receipt.
+	 * @param string              $intent Fingerprint of the original request.
+	 * @param array<string,mixed> $handoff Owned immutable engine reply.
+	 * @phpstan-assert-if-true array<string,mixed> $known
+	 */
+	private static function matches_receipt( mixed $known, string $intent, array $handoff ): bool {
+		return is_array( $known )
+			&& ( $known['intent_sha256'] ?? null ) === $intent
+			&& ( $known['handoff_id'] ?? null ) === $handoff['id']
+			&& ( $known['snapshot_sha256'] ?? null ) === $handoff['snapshot_sha256'];
 	}
 
 	/**
@@ -470,10 +416,10 @@ final class DraftTransfer {
 		$id       = $handoff['id'];
 		$contexts = maybe_unserialize( $fresh[ self::CONTEXTS ] ?? array() );
 		$context  = is_array( $contexts ) ? ( $contexts[ $id ] ?? null ) : null;
-		if ( ! self::native_context_valid( $context, $id ) || $context['snapshot_sha256'] !== $handoff['snapshot_sha256'] ) {
+		if ( ! Handoff::native_context_valid( $context, $id ) || $context['snapshot_sha256'] !== $handoff['snapshot_sha256'] ) {
 			return false;
 		}
-		if ( self::report_only( $handoff['snapshot'] ) ) {
+		if ( Handoff::report_only( $handoff['snapshot'] ) ) {
 			return true;
 		}
 		foreach ( (array) maybe_unserialize( $fresh['cart'] ?? array() ) as $line ) {

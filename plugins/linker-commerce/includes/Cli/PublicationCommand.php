@@ -13,6 +13,7 @@ use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\Publication\EngineLoadedState;
 use Linker\Commerce\Products\Publication\GenieLoadedState;
 use Linker\Commerce\Products\Publication\PreparationJobs;
+use Linker\Commerce\Products\Publication\LoadedProducts;
 
 /** No original file is deleted; the emergency withdrawal block remains intact. */
 final class PublicationCommand {
@@ -172,8 +173,13 @@ final class PublicationCommand {
 
 	/** Reconcile current preparation jobs. */
 	public function reconcile(): void {
-		( new PreparationJobs() )->reconcile();
+		// Invalidate replaced PDF bytes even if another worker holds the preparation lock.
 		\Linker\Commerce\Products\Publication\DocumentCache::purge( array( 'LK.pdf', 'LK.pdf.sitemap' ) );
+		try {
+			( new PreparationJobs() )->reconcile();
+		} catch ( \RuntimeException $error ) {
+			\WP_CLI::error( $error->getMessage() );
+		}
 		\WP_CLI::success( 'Current preparation jobs reconciled.' );
 	}
 
@@ -227,6 +233,7 @@ final class PublicationCommand {
 			\WP_CLI::error( $loaded->get_error_code() . ': ' . $loaded->get_error_message() );
 		}
 		$manifest = Publication::manifest();
+		$expected = array_column( $manifest['products'], 'product_revision', 'product_id' );
 		$report   = array(
 			'engine'                        => rtrim( $engine, '/' ),
 			'engine_version'                => $loaded['version'],
@@ -236,7 +243,7 @@ final class PublicationCommand {
 			'loaded_source_revision'        => $loaded['source_revision'],
 			'compatibility_revision'        => $manifest['compatibility_revision'],
 			'loaded_compatibility_revision' => $loaded['compatibility_revision'],
-			'products'                      => $this->loaded_products_difference( $manifest, $loaded['products'] ),
+			'products'                      => $this->loaded_products_difference( $expected, $loaded['products'] ),
 		);
 		if ( $loaded['source_revision'] !== $manifest['source_revision'] ) {
 			\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
@@ -248,6 +255,10 @@ final class PublicationCommand {
 				)
 			);
 		}
+		if ( $loaded['compatibility_revision'] !== $manifest['compatibility_revision'] || array() !== $report['products']['stale'] || array() !== $report['products']['unknown'] ) {
+			\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+			\WP_CLI::error( 'engine_products_stale: the engine reports different products or compatibility rules. Nothing was acknowledged.' );
+		}
 		$jobs  = new PreparationJobs();
 		$claim = $jobs->claim( $consumer, 'cli-ack-' . getmypid(), 120 );
 		if ( $claim instanceof \WP_Error ) {
@@ -258,12 +269,11 @@ final class PublicationCommand {
 		if ( null === $job ) {
 			// An earlier ACK already covers this source, or another worker holds
 			// the live lease; neither is this invocation's to change.
-			$state                  = get_option( PreparationJobs::OPTION, array() );
-			$current                = is_array( $state ) ? ( $state['engineering'] ?? array() ) : array();
+			$current                = ( new LoadedProducts() )->progress( 'engineering', $expected );
 			$report['claim']        = 'not_claimed';
-			$report['acknowledged'] = $this->acknowledged( $manifest );
+			$report['acknowledged'] = $current['acknowledged'];
 			\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
-			if ( 'ready' === ( $current['status'] ?? '' ) ) {
+			if ( 'ready' === $current['status'] && $current['source_revision'] === $manifest['source_revision'] && count( $expected ) === $current['acknowledged'] && ! $report['products']['missing'] ) {
 				\WP_CLI::success(
 					sprintf(
 						'engineering is already acknowledged for this source: %d of %d products ready.',
@@ -276,8 +286,8 @@ final class PublicationCommand {
 			\WP_CLI::error(
 				sprintf(
 					'job_not_claimable: the engineering job is %s with a lease until %d; nothing was acknowledged.',
-					(string) ( $current['status'] ?? 'unknown' ),
-					(int) ( $current['lease_expires_at'] ?? 0 )
+					$current['status'],
+					$current['lease_expires_at']
 				)
 			);
 		}
@@ -295,11 +305,12 @@ final class PublicationCommand {
 			\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 			\WP_CLI::error( 'ack_rejected: ' . $ack->get_error_code() . ': ' . $ack->get_error_message() );
 		}
+		$current                = ( new LoadedProducts() )->progress( 'engineering', $expected );
 		$report['claim']        = 'acknowledged';
 		$report['ack']          = $ack;
-		$report['acknowledged'] = $this->acknowledged( $manifest );
+		$report['acknowledged'] = $current['acknowledged'];
 		\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
-		if ( true !== ( $ack['complete'] ?? false ) ) {
+		if ( true !== ( $ack['complete'] ?? false ) || 'ready' !== $current['status'] || $current['source_revision'] !== $manifest['source_revision'] || count( $expected ) !== $current['acknowledged'] ) {
 			\WP_CLI::error(
 				sprintf(
 					'acknowledgement_incomplete: the engine loaded %d of %d current products; the receipt is recorded but readiness stays below the source.',
@@ -318,14 +329,13 @@ final class PublicationCommand {
 	}
 
 	/**
-	 * How the engine's loaded products differ from the current source.
+	 * Compare the actual reader's loaded product revisions with its own consumer scope.
 	 *
-	 * @param array<string,mixed>                                 $manifest Current source.
-	 * @param list<array{product_id:int,product_revision:string}> $loaded Engine readback.
+	 * @param array<int,string>                                   $expected Required revisions by product ID.
+	 * @param list<array{product_id:int,product_revision:string}> $loaded Reader response.
 	 * @return array{expected:int,loaded:int,matching:int,stale:list<int>,missing:list<int>,unknown:list<int>}
 	 */
-	private function loaded_products_difference( array $manifest, array $loaded ): array {
-		$expected = array_column( $manifest['products'], 'product_revision', 'product_id' );
+	private function loaded_products_difference( array $expected, array $loaded ): array {
 		$matching = 0;
 		$stale    = array();
 		$unknown  = array();
@@ -394,6 +404,8 @@ final class PublicationCommand {
 			\WP_CLI::error( $loaded->get_error_code() . ': ' . $loaded->get_error_message() );
 		}
 		$manifest = Publication::manifest();
+		$expected = $this->knowledge_expected_products( $manifest );
+		$identity = (string) $manifest['model_identity_revision'];
 		$report   = array(
 			'genie'                          => rtrim( $genie, '/' ),
 			'consumer'                       => 'knowledge',
@@ -410,9 +422,8 @@ final class PublicationCommand {
 			'materialization_complete'       => $loaded['materialization_complete'],
 			'preparation_complete'           => $loaded['preparation_complete'],
 			'unprepared_documents'           => count( $loaded['unprepared_documents'] ),
-			'products'                       => $this->knowledge_products_difference( $manifest, $loaded['products'] ),
+			'products'                       => $this->loaded_products_difference( $expected, $loaded['products'] ),
 		);
-		$expected = $this->knowledge_expected_products( $manifest );
 		if ( $loaded['source_revision'] !== $manifest['source_revision'] ) {
 			\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 			\WP_CLI::error(
@@ -443,10 +454,12 @@ final class PublicationCommand {
 				)
 			);
 		}
-		$jobs = new PreparationJobs();
-		if ( $this->knowledge_receipt_names_loaded( $manifest, $loaded, $expected ) ) {
+		$jobs    = new PreparationJobs();
+		$receipt = new LoadedProducts();
+		$current = $receipt->progress( 'knowledge', $expected, $identity );
+		if ( $receipt->matches_knowledge( $manifest, $loaded ) && count( $expected ) === $current['acknowledged'] && ! $report['products']['missing'] ) {
 			$report['claim']        = 'not_claimed';
-			$report['acknowledged'] = $this->knowledge_acknowledged( $manifest );
+			$report['acknowledged'] = $current['acknowledged'];
 			\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 			\WP_CLI::success(
 				sprintf(
@@ -465,16 +478,15 @@ final class PublicationCommand {
 		}
 		$job = $claim['job'] ?? null;
 		if ( null === $job ) {
-			$state                  = get_option( PreparationJobs::OPTION, array() );
-			$current                = is_array( $state ) ? ( $state['knowledge'] ?? array() ) : array();
+			$current                = ( new LoadedProducts() )->progress( 'knowledge', $expected, $identity );
 			$report['claim']        = 'not_claimed';
-			$report['acknowledged'] = $this->knowledge_acknowledged( $manifest );
+			$report['acknowledged'] = $current['acknowledged'];
 			\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 			\WP_CLI::error(
 				sprintf(
 					'job_not_claimable: the knowledge job is %s with a lease until %d; nothing was acknowledged.',
-					(string) ( $current['status'] ?? 'unknown' ),
-					(int) ( $current['lease_expires_at'] ?? 0 )
+					$current['status'],
+					$current['lease_expires_at']
 				)
 			);
 		}
@@ -506,11 +518,13 @@ final class PublicationCommand {
 			\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 			\WP_CLI::error( 'ack_rejected: ' . $ack->get_error_code() . ': ' . $ack->get_error_message() );
 		}
+		$receipt                = new LoadedProducts();
+		$current                = $receipt->progress( 'knowledge', $expected, $identity );
 		$report['claim']        = 'acknowledged';
 		$report['ack']          = $ack;
-		$report['acknowledged'] = $this->knowledge_acknowledged( $manifest );
+		$report['acknowledged'] = $current['acknowledged'];
 		\WP_CLI::log( (string) wp_json_encode( $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
-		if ( true !== ( $ack['complete'] ?? false ) ) {
+		if ( true !== ( $ack['complete'] ?? false ) || ! $receipt->matches_knowledge( $manifest, $loaded ) || $current['acknowledged'] !== $report['products']['matching'] ) {
 			\WP_CLI::error(
 				sprintf(
 					'acknowledgement_incomplete: Genie loaded %d of %d knowledge products; the receipt is recorded but readiness stays below the source.',
@@ -530,44 +544,6 @@ final class PublicationCommand {
 	}
 
 	/**
-	 * Whether the recorded knowledge receipt already names the loaded generation.
-	 *
-	 * The activation epoch is a lease fence for a worker's own build, not a
-	 * generation identity: a locally built index was never compiled inside one.
-	 *
-	 * @param array<string,mixed> $manifest Current source.
-	 * @param array<string,mixed> $loaded Genie readback.
-	 * @param array<int,string>   $expected Current knowledge product revisions.
-	 */
-	private function knowledge_receipt_names_loaded( array $manifest, array $loaded, array $expected ): bool {
-		$state = get_option( PreparationJobs::OPTION, array() );
-		$job   = is_array( $state ) ? ( $state['knowledge'] ?? array() ) : array();
-		return 'ready' === ( $job['status'] ?? '' )
-			&& ( $job['source_revision'] ?? '' ) === $manifest['source_revision']
-			&& ( $job['loaded_revision'] ?? '' ) === $loaded['source_revision']
-			&& ( $job['loaded_recipe_revision'] ?? '' ) === $loaded['recipe_revision']
-			&& ( $job['index_version'] ?? '' ) === $loaded['index_version']
-			&& ( $job['serving_revision'] ?? '' ) === $loaded['serving_revision']
-			&& ( $job['loaded_model_identity_revision'] ?? '' ) === $manifest['model_identity_revision']
-			&& $this->knowledge_acknowledged( $manifest ) === count( $expected );
-	}
-
-	/**
-	 * Products whose knowledge receipt matches the current source and identity.
-	 *
-	 * @param array<string,mixed> $manifest Current source.
-	 */
-	private function knowledge_acknowledged( array $manifest ): int {
-		$count = 0;
-		foreach ( $this->knowledge_expected_products( $manifest ) as $id => $revision ) {
-			if ( PreparationJobs::readiness( $id, $revision, (string) $manifest['model_identity_revision'] )['knowledge'] ) {
-				++$count;
-			}
-		}
-		return $count;
-	}
-
-	/**
 	 * Current product revisions a knowledge index must carry, excluding references.
 	 *
 	 * @param array<string,mixed> $manifest Current source.
@@ -581,55 +557,6 @@ final class PublicationCommand {
 			}
 		}
 		return $expected;
-	}
-
-	/**
-	 * How the index's products differ from the current knowledge source.
-	 *
-	 * @param array<string,mixed>                                 $manifest Current source.
-	 * @param list<array{product_id:int,product_revision:string}> $loaded Genie readback.
-	 * @return array{expected:int,loaded:int,matching:int,stale:list<int>,missing:list<int>,unknown:list<int>}
-	 */
-	private function knowledge_products_difference( array $manifest, array $loaded ): array {
-		$expected = $this->knowledge_expected_products( $manifest );
-		$matching = 0;
-		$stale    = array();
-		$unknown  = array();
-		$seen     = array();
-		foreach ( $loaded as $product ) {
-			$id     = $product['product_id'];
-			$seen[] = $id;
-			if ( ! isset( $expected[ $id ] ) ) {
-				$unknown[] = $id;
-			} elseif ( $expected[ $id ] === $product['product_revision'] ) {
-				++$matching;
-			} else {
-				$stale[] = $id;
-			}
-		}
-		return array(
-			'expected' => count( $expected ),
-			'loaded'   => count( $loaded ),
-			'matching' => $matching,
-			'stale'    => $stale,
-			'missing'  => array_values( array_map( 'intval', array_diff( array_keys( $expected ), $seen ) ) ),
-			'unknown'  => $unknown,
-		);
-	}
-
-	/**
-	 * Products whose engineering receipt matches the current source.
-	 *
-	 * @param array<string,mixed> $manifest Current source.
-	 */
-	private function acknowledged( array $manifest ): int {
-		$count = 0;
-		foreach ( $manifest['products'] as $product ) {
-			if ( PreparationJobs::readiness( (int) $product['product_id'], (string) $product['product_revision'] )['engineering'] ) {
-				++$count;
-			}
-		}
-		return $count;
 	}
 
 	/**

@@ -10,16 +10,16 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Inquiry;
 
 use Linker\Commerce\Inquiry\Assessment\AuthorizationStore;
-use Linker\Commerce\Inquiry\Assessment\Reviews;
-use Linker\Commerce\Inquiry\Assessment\SendAuthorization;
 use WC_Order;
 use WP_User;
+use Linker\Commerce\Inquiry\Assessment\ReviewState;
+use Linker\Commerce\Inquiry\Assessment\ReceiptPolicy;
 
 /** Only receipts consume this allowance; inquiries and team notifications continue. */
 final class ReceiptLimit {
 
 	/** The saved reason a public-door receipt was omitted. */
-	public const SKIPPED_META = '_linker_receipt_skipped';
+	public const SKIPPED_META = Assessment\ReceiptPolicy::SKIPPED_META;
 
 	/** The current account email has been confirmed by an existing mailbox flow. */
 	private const MAILBOX_CONFIRMED = '_linker_receipt_mailbox_confirmed';
@@ -58,22 +58,22 @@ final class ReceiptLimit {
 			return 'sent';
 		}
 		$reason = $order->get_meta( self::SKIPPED_META );
-		if ( $order->get_meta( Reviews::ERASED ) || ! in_array( $reason, array( '', 'assessment_pending', 'review_hold' ), true ) ) {
+		if ( $order->get_meta( ReviewState::ERASED ) || ! in_array( $reason, array( '', 'assessment_pending', 'review_hold' ), true ) ) {
 			return 'omitted';
 		}
 		if ( ! is_array( $state ) ) {
 			return 'pending';
 		}
-		if ( in_array( $state['status'] ?? '', array( 'pending', 'processing' ), true ) && ( $order->has_status( Statuses::RECEIVED ) || 'assessment_pending' === $reason || 'review_hold' === $reason ) && ! \Linker\Commerce\Mail\NotificationHold::held( $order ) ) {
+		if ( in_array( $state['status'] ?? '', array( 'pending', 'processing' ), true ) && ( $order->has_status( Statuses::RECEIVED ) || 'assessment_pending' === $reason || 'review_hold' === $reason ) && ! \Linker\Commerce\Mail\HoldState::held( $order ) ) {
 			return 'pending';
 		}
-		if ( $state && ! SendAuthorization::receipt_source( $order, $state ) ) {
+		if ( $state && ! ReceiptPolicy::receipt_source( $order, $state ) ) {
 			return 'omitted';
 		}
 		if ( isset( $entry['id'] ) && ( empty( $entry['fixed'] ) || 'private' !== get_post_status( $entry['id'] ) ) ) {
 			return 'omitted';
 		}
-		return ! $state && \Linker\Commerce\Mail\NotificationHold::held( $order ) ? 'omitted' : 'pending';
+		return ! $state && \Linker\Commerce\Mail\HoldState::held( $order ) ? 'omitted' : 'pending';
 	}
 
 	/** Determine the allowance for the real destination of this native receipt.

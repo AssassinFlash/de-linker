@@ -12,9 +12,9 @@ namespace Linker\Commerce\Inquiry\Assessment;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\NotificationHold;
-use Linker\Commerce\Protection\BusinessDisposition;
 use WC_Order;
 use WP_Error;
+use Linker\Commerce\Protection\DispositionRecord;
 
 /** Uses the existing order and send records. Opening the queue never creates a new permission. */
 final class PendingNotifications {
@@ -69,7 +69,7 @@ final class PendingNotifications {
 					$hpos ? 'date_created_gmt' : 'post_date_gmt',
 					$meta,
 					$key,
-					BusinessDisposition::META,
+					DispositionRecord::META,
 					$orders,
 					AuthorizationStore::PREFIX,
 					$after,
@@ -79,13 +79,13 @@ final class PendingNotifications {
 					'wc-' . Statuses::QUOTATION,
 					$meta,
 					$key,
-					SendAuthorization::MARKER,
-					Queue::PENDING,
+					AssessmentRecord::MARKER,
+					AssessmentRecord::PENDING,
 					$meta,
 					$key,
-					Reviews::ERASED,
+					ReviewState::ERASED,
 					NotificationHold::META,
-					Queue::PENDING,
+					AssessmentRecord::PENDING,
 					Queue::RECOVERY_BATCH
 				),
 				ARRAY_A
@@ -112,7 +112,7 @@ final class PendingNotifications {
 				// A marker alone is not proof of a signed staff disposition.
 				if ( $row['disposition'] ) {
 					$order = wc_get_order( $after );
-					if ( $order instanceof WC_Order && BusinessDisposition::processed( $order ) ) {
+					if ( $order instanceof WC_Order && DispositionRecord::processed( $order ) ) {
 						continue;
 					}
 				}
@@ -141,7 +141,7 @@ final class PendingNotifications {
 			echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Inquiry', 'linker-commerce' ) . '</th><th>' . esc_html__( 'Date', 'linker-commerce' ) . '</th><th>' . esc_html__( 'Diagnostic', 'linker-commerce' ) . '</th></tr></thead><tbody>';
 			foreach ( array_slice( $ids, 0, self::SIZE ) as $id ) {
 				$order = wc_get_order( $id );
-				if ( ! $order instanceof WC_Order || $order->get_meta( Reviews::ERASED ) ) {
+				if ( ! $order instanceof WC_Order || $order->get_meta( ReviewState::ERASED ) ) {
 					continue;
 				}
 				$state  = AuthorizationStore::read( $id );

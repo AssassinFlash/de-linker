@@ -35,10 +35,25 @@ from google import genai
 from google.genai import types
 from linker_judges.budget import take
 
-ARCTIC_M = "Snowflake/snowflake-arctic-embed-m-v2.0"
-E5_SMALL = "intfloat/multilingual-e5-small"
-E5_BASE = "intfloat/multilingual-e5-base"
-BGE_M3 = "BAAI/bge-m3"
+from linker_genie.open_models import (
+    ARCTIC_M as ARCTIC_M,
+)
+from linker_genie.open_models import (
+    BGE_M3 as BGE_M3,
+)
+from linker_genie.open_models import (
+    E5_BASE as E5_BASE,
+)
+from linker_genie.open_models import (
+    E5_SMALL as E5_SMALL,
+)
+from linker_genie.open_models import (
+    OPEN_MODELS as OPEN_MODELS,
+)
+from linker_genie.open_models import (
+    OpenModel as OpenModel,
+)
+
 GEMINI = "gemini-embedding-2"
 
 
@@ -87,75 +102,6 @@ def pack(vector: Sequence[float]) -> bytes:
     return struct.pack(f"<{len(vector)}f", *vector)
 
 
-@dataclass(frozen=True)
-class OpenModel:
-    """An open-weight model: its input format, its int8 ONNX export and pooling."""
-
-    name: str
-    revision: str
-    dimensions: int
-    query_prefix: str
-    passage_prefix: str
-    onnx_file: str
-    tokenizer_file: str
-    # How the ONNX graph's output becomes the sentence vector: `cls` (first token),
-    # `mean` (mask-weighted mean), or `sentence_embedding` (an output already pooled).
-    pooling: str
-    # Files the ONNX graph loads from beside itself (external weights).
-    onnx_data: tuple[str, ...] = ()
-
-
-# Facts from each model card and Hugging Face file list, read 2026-10-09 (Apify):
-# arctic-embed-m-v2.0: 768 dimensions, CLS pooling, "query: " on queries only, official
-#   int8 ONNX `onnx/model_int8.onnx`.
-# multilingual-e5-small / -base: 384 / 768 dimensions, mean pooling, every input starts
-#   with "query: " or "passage: ", official `onnx/model_qint8_avx512_vnni.onnx`.
-# BGE-M3: 1024 dimensions, "no longer requires adding instructions to the queries";
-#   its official ONNX export is fp32 only and already pools (`sentence_embedding`).
-# Revisions are the repositories' commits on that date, so a rebuild reads the same files.
-OPEN_MODELS = {
-    ARCTIC_M: OpenModel(
-        ARCTIC_M,
-        "95c2741480856aa9666782eb4afe11959938017f",
-        768,
-        "query: ",
-        "",
-        "onnx/model_int8.onnx",
-        "tokenizer.json",
-        "cls",
-    ),
-    E5_SMALL: OpenModel(
-        E5_SMALL,
-        "614241f622f53c4eeff9890bdc4f31cfecc418b3",
-        384,
-        "query: ",
-        "passage: ",
-        "onnx/model_qint8_avx512_vnni.onnx",
-        "onnx/tokenizer.json",
-        "mean",
-    ),
-    E5_BASE: OpenModel(
-        E5_BASE,
-        "d128750597153bb5987e10b1c3493a34e5a4502a",
-        768,
-        "query: ",
-        "passage: ",
-        "onnx/model_qint8_avx512_vnni.onnx",
-        "onnx/tokenizer.json",
-        "mean",
-    ),
-    BGE_M3: OpenModel(
-        BGE_M3,
-        "5617a9f61b028005a4858fdac845db406aefb181",
-        1024,
-        "",
-        "",
-        "onnx/model.onnx",
-        "onnx/tokenizer.json",
-        "sentence_embedding",
-        onnx_data=("onnx/model.onnx_data", "onnx/Constant_7_attr__value"),
-    ),
-}
 # XLM-RoBERTa position limit of e5 ("Long texts will be truncated to at most 512
 # tokens", e5 model card). Chunks are cut to 512 XLM-R tokens with their header, so
 # only a model prefix can push one past it; the cut then drops the last few tokens.
@@ -269,6 +215,59 @@ class OnnxEmbedder:
 
     def embed_query(self, text: str) -> bytes:
         return self._vectors([self.spec.query_prefix + text])[0]
+
+
+# Passages per encode call: sentence-transformers' default batch size.
+LOCAL_BATCH = 32
+
+
+class LocalEmbedder:
+    """BGE-M3 uses sentence-transformers for both sides of the local bake-off.
+
+    The fp32 ONNX export took 1.5 GB RSS and 254 ms p95 in the original trial.
+    Its 1.1 GB int8 variant also exceeded the VPS budget. Keep PyTorch optional
+    and use the build Mac's GPU (docs/research/2026-10-09/embedding-bakeoff.md).
+    """
+
+    def __init__(self, spec: OpenModel) -> None:
+        from sentence_transformers import SentenceTransformer
+
+        self.spec = spec
+        self._model = SentenceTransformer(spec.name, revision=spec.revision)
+
+    @property
+    def model(self) -> str:
+        return self.spec.name
+
+    @property
+    def dimensions(self) -> int:
+        return self.spec.dimensions
+
+    @property
+    def fingerprint(self) -> dict[str, str]:
+        return {
+            "model": self.spec.name,
+            "revision": self.spec.revision,
+            "backend": "sentence-transformers",
+            "dimensions": str(self.spec.dimensions),
+        }
+
+    def _encode(self, texts: Sequence[str]) -> list[bytes]:
+        vectors = self._model.encode(
+            list(texts),
+            batch_size=LOCAL_BATCH,
+            normalize_embeddings=True,
+            convert_to_numpy=True,
+        )
+        return [bytes(row.astype("<f4").tobytes()) for row in vectors]
+
+    def embed_documents(self, passages: Sequence[Passage]) -> list[bytes]:
+        return self._encode(
+            [self.spec.passage_prefix + passage.text for passage in passages]
+        )
+
+    def embed_query(self, text: str) -> bytes:
+        return self._encode([self.spec.query_prefix + text])[0]
 
 
 class EmbeddingError(RuntimeError):
@@ -517,7 +516,7 @@ MODELS = (*OPEN_MODELS, GEMINI)
 def query_encoder(model: str) -> Embedder | None:
     """The query encoder for an index built with `model`, if this host can run it.
 
-    BGE-M3's build encoder is sentence-transformers (`index.local_model.LocalEmbedder`,
+    BGE-M3's build encoder is sentence-transformers (`LocalEmbedder`,
     the bake-off's control): the same class must encode its queries, or the index's
     fingerprint check rejects the session. It needs PyTorch, so a host without the
     `index` dependency group - the VPS - has no BGE-M3 encoder and searches it by
@@ -525,8 +524,6 @@ def query_encoder(model: str) -> Embedder | None:
     """
     try:
         if model == BGE_M3:
-            from index.local_model import LocalEmbedder
-
             return LocalEmbedder(OPEN_MODELS[BGE_M3])
         if model in OPEN_MODELS:
             return OnnxEmbedder(OPEN_MODELS[model])

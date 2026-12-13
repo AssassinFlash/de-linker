@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Inquiry\Emails;
 
 use Linker\Commerce\Inquiry\Statuses;
-use Linker\Commerce\Inquiry\Assessment\Queue;
+use Linker\Commerce\Inquiry\Assessment\AssessmentIntake;
 use Linker\Commerce\Mail\Message;
 use Linker\Commerce\Mail\TeamEmail;
 use Linker\Commerce\Settings\Options;
@@ -57,10 +57,7 @@ final class NewInquiryEmail extends TeamEmail {
 		if ( ! $order instanceof WC_Order ) {
 			return;
 		}
-		if ( Queue::defer( $order ) ) {
-			return;
-		}
-		$this->notify_received( $order );
+		AssessmentIntake::defer( $order );
 	}
 
 	/**

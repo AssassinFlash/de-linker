@@ -290,7 +290,7 @@ final class Capacity {
 	 * @param \WP_Post|null $post Optional native deleted row, before cache cleanup.
 	 */
 	public static function deleted( int $id, ?\WP_Post $post = null ): void {
-		if ( null !== $post && JobStore::POST_TYPE !== $post->post_type ) {
+		if ( null !== $post && StoredJob::POST_TYPE !== $post->post_type ) {
 			return;
 		}
 		// WordPress fires deleted_post before its own cache cleanup.
@@ -342,7 +342,7 @@ final class Capacity {
 		do {
 			$ids = get_posts(
 				array(
-					'post_type'      => JobStore::POST_TYPE,
+					'post_type'      => StoredJob::POST_TYPE,
 					'post_status'    => array( 'private', 'draft', 'trash' ),
 					'posts_per_page' => 100,
 					'paged'          => $page,
@@ -354,7 +354,7 @@ final class Capacity {
 			foreach ( $ids as $id ) {
 				$raw     = get_post_meta( (int) $id, '_linker_mail_message', true );
 				$decoded = is_string( $raw ) ? json_decode( $raw, true ) : null;
-				$pool    = ( is_array( $decoded ) && true === ( $decoded['critical'] ?? false ) ) || ( new JobStore() )->critical( (int) $id ) ? 'critical' : 'ordinary';
+				$pool    = ( is_array( $decoded ) && true === ( $decoded['critical'] ?? false ) ) || StoredJob::critical( (int) $id ) ? 'critical' : 'ordinary';
 				// An unreadable native job is never silently treated as zero space.
 				if ( ! is_string( $raw ) || '' === $raw ) {
 					throw new \RuntimeException( 'mail_capacity_unreadable_history' );

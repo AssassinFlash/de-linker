@@ -12,6 +12,7 @@ namespace Linker\Commerce\Registration\Emails;
 use Linker\Commerce\Mail\TeamEmail;
 use Linker\Commerce\Registration\Fields;
 use Linker\Commerce\Registration\RegistrationInformation;
+use Linker\Commerce\Registration\RegistrationTemplate;
 use Linker\Commerce\Settings\Options;
 use WP_User;
 use Linker\Commerce\Mail\Message;
@@ -22,7 +23,7 @@ use Linker\Commerce\Mail\Prepared;
  * journey step 2: "公司'新客户'提醒"), with company, business type and the
  * VAT check.
  */
-final class NewCustomerEmail extends TeamEmail {
+final class NewCustomerEmail extends TeamEmail implements RegistrationTemplate {
 
 	/**
 	 * Prospective native rows, present only during pre-create capture.
@@ -66,7 +67,7 @@ final class NewCustomerEmail extends TeamEmail {
 	 */
 	public function trigger( $customer_id ): void {
 		if ( \Linker\Commerce\Registration\RegistrationNotices::owns( (int) $customer_id ) ) {
-			\Linker\Commerce\Registration\RegistrationNotices::deliver( (int) $customer_id, 'team' );
+			\Linker\Commerce\Registration\RegistrationNotices::deliver( (int) $customer_id, $this->registration_kind() );
 			return;
 		}
 		$user = get_userdata( (int) $customer_id );
@@ -75,6 +76,23 @@ final class NewCustomerEmail extends TeamEmail {
 		}
 		$this->placeholders['{company}'] = (string) get_user_meta( $user->ID, 'billing_company', true );
 		$this->notify( $user );
+	}
+
+	/** The team is notified with its own locale, not the customer's. */
+	public function registration_kind(): string {
+		return 'team';
+	}
+
+	/**
+	 * Use the configured team template and its site language.
+	 *
+	 * @param WP_User              $user   Saved registration identity.
+	 * @param array<string,string> $values Business fields.
+	 * @param string               $locale Customer locale, unused by the team template.
+	 * @param array<string,string> $tokens Account and VAT markers.
+	 */
+	public function registration_preview( WP_User $user, array $values, string $locale, array $tokens ): ?Message {
+		return $this->preview( $user, $values, $tokens );
 	}
 
 	/**

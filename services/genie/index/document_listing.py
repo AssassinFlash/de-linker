@@ -7,7 +7,7 @@ from dataclasses import replace
 from typing import Any
 
 from index.chunking import Chunk, Tokenizer
-from index.publication import ScopeProof
+from index.publication_proof import ScopeProof
 from index.warranty import reviewed_sheet
 from linker_genie.compatibility_esa import valid_row
 from linker_genie.document_listing import REGISTER, listing

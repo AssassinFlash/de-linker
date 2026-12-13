@@ -36,11 +36,14 @@ def _read(name: str) -> str:
 
 
 def _device_classes_in_php() -> tuple[str, ...]:
-    source = (COMMERCE / "includes" / "Products" / "SelectionFacts.php").read_text(
-        encoding="utf-8"
+    products = COMMERCE / "includes" / "Products"
+    reader = (products / "SelectionFacts.php").read_text(encoding="utf-8")
+    assert re.search(
+        r"const\s+DEVICE_CLASSES\s*=\s*SelectionFactSet::DEVICE_CLASSES\s*;", reader
     )
-    block = re.search(r"DEVICE_CLASSES = array\((.*?)\);", source, re.DOTALL)
-    assert block is not None, "DEVICE_CLASSES not found in SelectionFacts.php"
+    source = (products / "SelectionFactSet.php").read_text(encoding="utf-8")
+    block = re.search(r"DEVICE_CLASSES\s*=\s*array\((.*?)\);", source, re.DOTALL)
+    assert block is not None, "DEVICE_CLASSES not found in SelectionFactSet.php"
     return tuple(re.findall(r"'([^']+)'", block.group(1)))
 
 

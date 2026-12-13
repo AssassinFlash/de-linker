@@ -9,10 +9,10 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Inquiry\Assessment;
 
-use Linker\Commerce\Registration\Approval;
+use Linker\Commerce\Registration\ApprovalState;
 use Linker\Commerce\Registration\CustomerRole;
 use Linker\Commerce\Registration\VatNumber;
-use Linker\Commerce\Registration\VatProfile;
+use Linker\Commerce\Registration\VatVerdict;
 use Linker\Commerce\Registration\Website;
 use WC_Order;
 
@@ -32,7 +32,7 @@ final class CustomerEvidence {
 	public static function capture( WC_Order $order, array $snapshot, float $at ): array {
 		$id       = $order->get_customer_id();
 		$present  = get_user_by( 'id', $id ) instanceof \WP_User;
-		$approval = new Approval();
+		$approval = new ApprovalState();
 		$account  = $present ? array(
 			'id'       => $id,
 			'company'  => (string) get_user_meta( $id, 'billing_company', true ),
@@ -54,12 +54,12 @@ final class CustomerEvidence {
 			'account'        => $account,
 			'vat'            => array(
 				'submitted'      => (string) $order->get_meta( '_billing_vat_id' ),
-				'order_status'   => (string) $order->get_meta( VatProfile::ORDER_STATUS ),
-				'account_number' => $present ? (string) get_user_meta( $id, VatProfile::VAT_META, true ) : '',
-				'checked_number' => $present ? (string) get_user_meta( $id, VatProfile::NUMBER_META, true ) : '',
-				'checked_at'     => $present ? (int) get_user_meta( $id, VatProfile::CHECKED_META, true ) : 0,
-				'status'         => $present ? (string) get_user_meta( $id, VatProfile::STATUS_META, true ) : '',
-				'detail'         => $present ? (string) get_user_meta( $id, VatProfile::DETAIL_META, true ) : '',
+				'order_status'   => (string) $order->get_meta( VatVerdict::ORDER_STATUS ),
+				'account_number' => $present ? (string) get_user_meta( $id, VatVerdict::VAT_META, true ) : '',
+				'checked_number' => $present ? (string) get_user_meta( $id, VatVerdict::NUMBER_META, true ) : '',
+				'checked_at'     => $present ? (int) get_user_meta( $id, VatVerdict::CHECKED_META, true ) : 0,
+				'status'         => $present ? (string) get_user_meta( $id, VatVerdict::STATUS_META, true ) : '',
+				'detail'         => $present ? (string) get_user_meta( $id, VatVerdict::DETAIL_META, true ) : '',
 			),
 		);
 	}
@@ -84,15 +84,15 @@ final class CustomerEvidence {
 			return 'provenance_incomplete';
 		}
 		$order_status = (string) ( $vat['order_status'] ?? '' );
-		if ( '' !== $submitted && in_array( $order_status, array( VatProfile::VALID, VatProfile::INVALID ), true ) && ( $vat['status'] ?? '' ) !== $order_status ) {
+		if ( '' !== $submitted && in_array( $order_status, array( VatVerdict::VALID, VatVerdict::INVALID ), true ) && ( $vat['status'] ?? '' ) !== $order_status ) {
 			return 'status_differs';
 		}
-		if ( VatProfile::NOT_EU === ( $vat['detail'] ?? '' ) ) {
+		if ( VatVerdict::NOT_EU === ( $vat['detail'] ?? '' ) ) {
 			return 'outside_scope';
 		}
 		return match ( $vat['status'] ?? '' ) {
-			VatProfile::VALID => 'valid_at_check',
-			VatProfile::INVALID => 'invalid_at_check',
+			VatVerdict::VALID => 'valid_at_check',
+			VatVerdict::INVALID => 'invalid_at_check',
 			default => 'unverified',
 		};
 	}

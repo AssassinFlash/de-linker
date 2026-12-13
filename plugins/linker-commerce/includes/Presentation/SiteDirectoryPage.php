@@ -15,7 +15,9 @@ use Linker\Commerce\Products\ToolkitRegistry;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 use Linker\Commerce\Storefront\CanonicalProductFamilies;
 use Linker\Commerce\Storefront\ComplianceHubs;
-use Linker\Commerce\Storefront\SitemapSync;
+use Linker\Commerce\Storefront\GuidePublications;
+use Linker\Commerce\Storefront\PublicLinks;
+use Linker\Commerce\Storefront\SitemapDates;
 use WP_Post;
 
 /** Native anchors for public pages, equipment, guides and engineering downloads. */
@@ -44,20 +46,7 @@ final class SiteDirectoryPage {
 	 * @param WP_Post $post Published object.
 	 */
 	public static function public_url( WP_Post $post ): string {
-		if ( '' !== $post->post_password || 'yes' === get_post_meta( $post->ID, '_seopress_robots_index', true ) || 'yes' === get_post_meta( $post->ID, '_seopress_redirections_enabled', true ) ) {
-			return '';
-		}
-		$url       = (string) get_permalink( $post );
-		$canonical = get_post_meta( $post->ID, '_seopress_robots_canonical', true );
-		if ( '' === $url || ( $canonical && $canonical !== $url ) ) {
-			return '';
-		}
-		$entry = array(
-			'loc'               => $url,
-			'linker_alternates' => array(),
-		);
-		$row   = apply_filters( 'seopress_sitemaps_single_url', $entry, $post ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Native sitemap membership.
-		return $row['loc'] ?? '';
+		return PublicLinks::post( $post );
 	}
 
 	/**
@@ -74,13 +63,12 @@ final class SiteDirectoryPage {
 			if ( ! isset( $ids[ $key ] ) ) {
 				continue;
 			}
-			$id      = $ids[ $key ];
-			$post    = get_post( $id );
-			$product = wc_get_product( $id );
-			if ( ! $post || ! $product || in_array( $product->get_catalog_visibility(), array( 'search', 'hidden' ), true ) ) {
+			$id   = $ids[ $key ];
+			$post = get_post( $id );
+			if ( ! $post ) {
 				continue;
 			}
-			$url = self::public_url( $post );
+			$url = PublicLinks::equipment( $post );
 			if ( '' === $url ) {
 				continue;
 			}
@@ -150,39 +138,12 @@ final class SiteDirectoryPage {
 	}
 
 	/**
-	 * Read public entries in date order for both the index and its HTML directory.
-	 *
-	 * @param string   $lang Page language.
-	 * @param string[] $types Object types to list.
-	 * @return array<int,WP_Post>
-	 */
-	private static function publications( string $lang, array $types ): array {
-		return get_posts(
-			array(
-				'post_type'        => $types,
-				'orderby'          => 'date',
-				'order'            => 'DESC',
-				'post_status'      => 'publish',
-				'has_password'     => false,
-				'lang'             => $lang,
-				'suppress_filters' => false,
-				'posts_per_page'   => -1,
-			)
-		);
-	}
-
-	/**
 	 * Publication of the latest guide actually linked from this directory.
 	 *
 	 * @param string $lang Page language.
 	 */
 	public static function latest_guide_publication( string $lang ): int {
-		foreach ( self::publications( $lang, array( 'post' ) ) as $post ) {
-			if ( '' !== self::public_url( $post ) ) {
-				return (int) get_post_time( 'U', true, $post );
-			}
-		}
-		return 0;
+		return GuidePublications::latest_guide_publication( $lang );
 	}
 
 	/** Assemble the five sections from the same public objects as the XML sitemaps. */
@@ -201,7 +162,7 @@ final class SiteDirectoryPage {
 		);
 		$groups = array_fill_keys( array_keys( $titles ), array() );
 		$roots  = array_filter( array( ComplianceHubs::url( 'overview', $lang ), PageUrls::translated( BrandCompatibilityProfiles::PARENT, $lang ) ) );
-		$posts  = self::publications( $lang, array( 'page', 'post' ) );
+		$posts  = GuidePublications::publications( $lang, array( 'page', 'post' ) );
 		foreach ( $posts as $post ) {
 			$url = self::public_url( $post );
 			if ( '' === $url ) {
@@ -238,14 +199,18 @@ final class SiteDirectoryPage {
 			)
 		);
 		if ( is_array( $terms ) ) {
-			$sitemaps = new SitemapSync();
+			$dates = null;
 			foreach ( $terms as $term ) {
 				$url = get_term_link( $term );
 				if ( ! is_string( $url ) ) {
 					continue;
 				}
-				$entry = $sitemaps->term_entry( array( 'loc' => $url ), $term );
-				if ( ( $entry['linker_alternates'][ $lang ] ?? '' ) === $url ) {
+				$id = pll_get_term_translations( $term->term_id )[ $lang ] ?? null;
+				if ( $id !== $term->term_id ) {
+					continue;
+				}
+				$archive = PublicLinks::category( $dates ??= new SitemapDates(), $term->taxonomy, $id, $lang );
+				if ( $archive && $archive['url'] === $url ) {
 					$groups[ 'product_cat' === $term->taxonomy ? 'archives' : 'guides' ][ $url ] = $term->name;
 				}
 			}

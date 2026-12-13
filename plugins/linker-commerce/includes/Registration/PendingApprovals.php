@@ -97,7 +97,7 @@ final class PendingApprovals implements Block {
 		}
 		$entries[] = array(
 			'label'     => sprintf( /* translators: %s: number of restricted accounts awaiting information. */ __( 'Restricted, awaiting customer information: %s', 'linker-commerce' ), number_format_i18n( $this->restricted ) ),
-			'url'       => add_query_arg( 'status', Approval::RESTRICTED, AccountsAdmin::url() ),
+			'url'       => add_query_arg( 'status', Approval::RESTRICTED, AccountReviewLink::url() ),
 			'link_text' => __( 'View restricted accounts', 'linker-commerce' ),
 			'detail'    => '',
 		);
@@ -165,7 +165,7 @@ final class PendingApprovals implements Block {
 		$company = (string) get_user_meta( $customer->ID, 'billing_company', true );
 		return array(
 			'label'     => '' !== $company ? $company : $customer->display_name,
-			'url'       => AccountsAdmin::url( $customer->ID ),
+			'url'       => AccountReviewLink::url( $customer->ID ),
 			'link_text' => __( 'Open the customer', 'linker-commerce' ),
 			'detail'    => sprintf(
 				/* translators: %s: the day and time the account registered. */

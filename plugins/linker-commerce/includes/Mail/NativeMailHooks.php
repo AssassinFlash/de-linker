@@ -34,7 +34,7 @@ final class NativeMailHooks {
 			if ( $email instanceof \Linker\Commerce\Quotation\Emails\QuotationIssuedEmail && $email->object instanceof \WC_Order ) {
 				$origin['record'] = $email->object->get_id();
 				$origin['owner']  = $email->object->get_customer_id();
-				$origin['number'] = (string) $email->object->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META );
+				$origin['number'] = (string) $email->object->get_meta( \Linker\Commerce\Quotation\IssuedQuotation::NUMBER_META );
 			}
 			$send  = static fn () => $critical ? Producer::critical( static fn () => $callback( ...$args ) ) : $callback( ...$args );
 			$scope = $email instanceof \WC_Email_Customer_Reset_Password ? ResetNotice::scope( (int) $email->user_id ) : null;
