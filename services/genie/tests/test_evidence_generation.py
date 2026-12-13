@@ -1,5 +1,6 @@
 """Permission and the text it licenses must belong to one SQLite read snapshot."""
 
+import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -7,13 +8,142 @@ from pathlib import Path
 from threading import Event
 
 import pytest
-from test_publication import authority
+from test_chunking import Words
+from test_publication import authority, manifest
 from test_retrieval import AxisEncoder
 from test_scoped_knowledge import catalogue
+from test_table_compiler_axis import write_index
+from test_table_projection_boundaries import LEFT, RIGHT, cell, header, original
 
+from index.table_compiler import compile_scopes
 from linker_genie.knowledge import KnowledgeSearch
 from linker_genie.publication import Snapshot
 from linker_genie.retrieval import DocumentIndex
+
+
+def test_shortening_a_proof_cannot_restore_a_revoked_table_column(
+    tmp_path: Path,
+) -> None:
+    raw = manifest()
+    for item, name in zip(raw["products"], (LEFT, RIGHT), strict=True):
+        item["model"] = name
+    raw["documents"].append(
+        {
+            **raw["documents"][0],
+            "document_id": "second",
+            "document_revision": "second-1",
+            "product_ids": [1],
+            "url": "https://site.test/second.pdf",
+        }
+    )
+    raw["products"][0]["documents"].append("second")
+    table = original(
+        f"| Model | {LEFT} | {RIGHT} |\n| Current (A) | 12 | 19 |",
+        [*header(), cell(1, 0, "Current (A)"), cell(1, 1, "12"), cell(1, 2, "19")],
+    )
+    with closing(authority(raw)) as woo:
+        chunks, proofs = compile_scopes([table], raw, woo, Words(), 120)
+    path = write_index(tmp_path, raw, chunks, proofs)
+    cid = next(
+        key
+        for key, proof in proofs.items()
+        if proof["basis"] == "table_projection" and proof["product_ids"] == [1]
+    )
+    snapshot = Snapshot.read(raw)
+    with (
+        closing(DocumentIndex(path, encoder=None)) as index,
+        closing(sqlite3.connect(path)) as writer,
+    ):
+        assert index.permissions(snapshot, [1])
+        del snapshot.documents["second"]
+        assert not index.permissions(snapshot, [1])
+        other = index.permissions(snapshot, [2])
+        assert [permit["product_ids"] for permit in other.values()] == [[2]]
+        proof_text = writer.execute(
+            "SELECT proof FROM chunk_scopes WHERE chunk_id=?", (cid,)
+        ).fetchone()[0]
+        shortened = json.loads(proof_text)
+        assert {a["document_id"] for a in shortened["associations"]} == {
+            "doc",
+            "second",
+        }
+        shortened["associations"] = [
+            a for a in shortened["associations"] if a["document_id"] == "doc"
+        ]
+        with writer:
+            writer.execute(
+                "UPDATE chunk_scopes SET proof=? WHERE chunk_id=?",
+                (json.dumps(shortened), cid),
+            )
+        assert not index.permissions(snapshot, [1])
+        assert not index.search("Current", "en", [1], publication=snapshot)
+        assert index.permissions(snapshot, [2]) == other
+        with writer:
+            writer.execute(
+                "UPDATE chunk_scopes SET proof=? WHERE chunk_id=?", (proof_text, cid)
+            )
+        assert not index.permissions(snapshot, [1])
+        assert index.permissions(Snapshot.read(raw), [1])
+
+
+@pytest.mark.parametrize("record", ["product", "document"])
+def test_old_proof_cannot_acquire_a_new_woo_binding(
+    tmp_path: Path, record: str
+) -> None:
+    snapshot = Snapshot.read(catalogue(tmp_path))
+    path = tmp_path / "index.sqlite"
+    with closing(sqlite3.connect(path)) as writer:
+        with writer:
+            writer.execute(
+                "UPDATE chunk_scopes SET proof=json_remove(proof,'$.associations') WHERE chunk_id='sheet-1'"
+            )
+        with closing(DocumentIndex(path, encoder=None)) as index:
+            assert index.permissions(snapshot, [1])
+            other = index.permissions(snapshot, [2])
+            if record == "product":
+                snapshot.products[1]["product_revision"] = "updated"
+                update = "UPDATE publication_products SET product_revision='updated' WHERE product_id=1"
+            else:
+                snapshot.documents["sheet-1"]["document_revision"] = "updated"
+                update = "UPDATE publication_documents SET document_revision='updated' WHERE product_id=1"
+            assert not index.permissions(snapshot, [1])
+            with writer:
+                writer.execute(update)
+            assert not index.permissions(snapshot, [1])
+            assert index.permissions(snapshot, [2]) == other
+
+
+@pytest.mark.parametrize(
+    "relation",
+    ["publication_products", "publication_documents", "chunk_scopes", "documents"],
+)
+def test_an_incomplete_source_cannot_gain_its_missing_link_in_place(
+    tmp_path: Path, relation: str
+) -> None:
+    snapshot = Snapshot.read(catalogue(tmp_path))
+    path = tmp_path / "index.sqlite"
+    where = {
+        "publication_products": "product_id=1",
+        "publication_documents": "product_id=1",
+        "chunk_scopes": "chunk_id='sheet-1'",
+        "documents": "sha256=(SELECT doc_sha256 FROM chunks WHERE id='sheet-1')",
+    }[relation]
+    with closing(sqlite3.connect(path)) as writer:
+        with writer:
+            writer.execute(
+                f"CREATE TEMP TABLE original AS SELECT * FROM {relation} WHERE {where}"
+            )
+            writer.execute(f"DELETE FROM {relation} WHERE {where}")
+        with closing(DocumentIndex(path, encoder=None)) as index:
+            assert not index.permissions(snapshot, [1])
+            other = index.permissions(snapshot, [2])
+            assert other
+            with writer:
+                writer.execute(f"INSERT INTO {relation} SELECT * FROM original")
+            assert not index.permissions(snapshot, [1])
+            assert index.permissions(snapshot, [2]) == other
+        with closing(DocumentIndex(path, encoder=None)) as reopened:
+            assert reopened.permissions(snapshot, [1])
 
 
 def replace_text(writer: sqlite3.Connection) -> None:

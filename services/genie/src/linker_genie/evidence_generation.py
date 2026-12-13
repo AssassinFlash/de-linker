@@ -40,6 +40,9 @@ class EvidenceGeneration:
                 if version != self._version:
                     self._version = None
                     reload()
+                    if self._sources is None:
+                        # An incomplete release cannot acquire new rows later.
+                        self._sources = {}
                     self._version = version
                 yield version
             finally:
@@ -53,26 +56,50 @@ class EvidenceGeneration:
             )
         )
 
+    def _bindings(self) -> dict[tuple[str, int], bytes]:
+        """Pin the complete publication links used even by pre-association proofs."""
+        groups: dict[tuple[str, int], list[tuple[str, str, str]]] = {}
+        for sha, pid, did, revision, product in self._db.execute(
+            "SELECT d.blob_sha256,d.product_id,d.document_id,d.document_revision,p.product_revision "
+            "FROM publication_documents d JOIN publication_products p USING(product_id) "
+            "ORDER BY d.document_id"
+        ):
+            groups.setdefault((sha, pid), []).append((did, revision, product))
+        return {
+            key: hashlib.sha256(json.dumps(links).encode()).digest()
+            for key, links in groups.items()
+        }
+
     def rows_by_product(self) -> dict[int, list[int]]:
         """Check only on open and after external commits, never per lookup.
 
-        Simple single-model grants can survive a text replacement under the
-        same chunk ID. Bind the original content and product assignment to
-        the row used by both rankings. An edit invalidates just that source.
+        Losing an association must not make a shorter proof valid. Include
+        its exact bytes without decoding or retaining every proof. Limit each
+        product's link check to its source so other columns stay available.
         """
         rows: dict[int, list[int]] = {}
         sources: dict[int, bytes] = {}
-        for row, encoded, source in self._db.execute(
-            "SELECT c.rowid, cp.product_ids, "
-            "json_array(c.id,c.doc_sha256,c.page,c.kind,c.section,c.header,c.text,c.lang,cp.product_ids) "
-            "FROM chunk_products cp JOIN chunks c ON c.id=cp.chunk_id"
+        bindings = self._bindings()
+        for row, sha, encoded, source, proof in self._db.execute(
+            "SELECT c.rowid, c.doc_sha256, cp.product_ids, "
+            "json_array(c.id,c.doc_sha256,c.page,c.kind,c.section,c.header,c.text,c.lang,"
+            "cp.product_ids,d.doc_type,d.title_en,d.title_de,d.status,d.pages), CAST(s.proof AS BLOB) "
+            "FROM chunk_products cp JOIN chunks c ON c.id=cp.chunk_id "
+            "JOIN chunk_scopes s ON s.chunk_id=c.id JOIN documents d ON d.sha256=c.doc_sha256"
         ):
-            digest = hashlib.sha256(source.encode()).digest()
+            products = json.loads(encoded)
+            if not all((sha, pid) in bindings for pid in products):
+                continue
+            seal = hashlib.sha256(source.encode())
+            for pid in products:
+                seal.update(bindings[sha, pid])
+            seal.update(proof)
+            digest = seal.digest()
             if self._sources is None:
                 sources[row] = digest
             elif self._sources.get(row) != digest:
                 continue
-            for pid in json.loads(encoded):
+            for pid in products:
                 rows.setdefault(pid, []).append(row)
         if self._sources is None:
             self._sources = sources
