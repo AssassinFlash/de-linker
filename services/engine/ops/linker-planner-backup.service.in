@@ -1,0 +1,20 @@
+[Unit]
+Description=Verify an independent online planner recovery point
+After=linker-planner-http.service linker-planner-worker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /opt/linker-planner-backup/releases/@REVISION@/planner_backup.py
+TimeoutStartSec=40min
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+# The native queue probe and shared CAS lock use SQLite sidecars and .cas.lock.
+ReadWritePaths=/opt/linker-planner-backup/archives /opt/linker-planner/state/workspace
+ReadOnlyPaths=/opt/linker-planner/state/workspace/blobs
+IPAddressDeny=any
+IPAddressAllow=localhost
