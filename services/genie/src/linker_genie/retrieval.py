@@ -234,9 +234,7 @@ class DocumentIndex:
                 f"encoder that built the index {recorded}"
             )
 
-        self._evidence = IndexedEvidence(
-            self._db, self.model_identity_revision, self._table_anchors_required
-        )
+        self._evidence = IndexedEvidence(self._db, meta, self._table_anchors_required)
 
     def loaded(self) -> dict[str, Any]:
         tables = {
@@ -551,18 +549,56 @@ class DocumentIndex:
         self._require_serving()
         if lang not in LANGS:
             raise ValueError(f"lang must be one of {LANGS}, not {lang!r}")
-        permits = None
-        if publication is not None:
-            product_ids, permits = self._evidence.current(
-                publication, product_ids, lang
-            )
-        if permits == {} or product_ids == []:
-            self.last_ranking = "keywords"
-            return []
-        if query_vector is None and self.encoder is not None:
+
+        def encode() -> None:
+            nonlocal query_vector
+            assert self.encoder is not None
             query_vector = self._vectors.encode(
                 self.encoder, query, fresh=fresh, timeout=QUERY_TIMEOUT, waiting=waiting
             )
+
+        pending = encode if query_vector is None and self.encoder is not None else None
+        if publication is not None:
+            with self._evidence.current(publication, product_ids, lang, pending) as (
+                current,
+                products,
+                permits,
+            ):
+                if not permits:
+                    self.last_ranking = "keywords"
+                    return []
+                return self._rank(
+                    query,
+                    lang,
+                    products,
+                    doc_types,
+                    k,
+                    query_vector,
+                    neighbours,
+                    current,
+                    permits,
+                )
+        if product_ids == []:
+            self.last_ranking = "keywords"
+            return []
+        if pending is not None:
+            pending()
+        return self._rank(
+            query, lang, product_ids, doc_types, k, query_vector, neighbours, None, None
+        )
+
+    def _rank(
+        self,
+        query: str,
+        lang: str,
+        product_ids: Sequence[int] | None,
+        doc_types: Sequence[str] | None,
+        k: int,
+        query_vector: bytes | None,
+        neighbours: bool,
+        publication: Snapshot | None,
+        permits: dict[int, Permit] | None,
+    ) -> list[DocumentHit]:
         self.last_ranking = "rrf" if query_vector is not None else "keywords"
         if query_vector is None and self.encoder is None:
             log.warning(
@@ -756,7 +792,8 @@ class DocumentIndex:
     ) -> dict[int, Permit]:
         """Return only complete, currently authorized per-passage citations."""
         self._require_serving()
-        return self._evidence.current(snapshot, requested, lang)[1]
+        with self._evidence.current(snapshot, requested, lang) as (_, _, permits):
+            return permits
 
     def chunks(self, chunk_ids: Sequence[str], lang: str) -> list[DocumentHit]:
         """The chunks with these IDs, in the order given; unknown IDs are left out."""

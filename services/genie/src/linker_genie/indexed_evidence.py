@@ -10,14 +10,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from threading import Lock
 from typing import TYPE_CHECKING, Any
 
 from linker_genie.citation_permit import CitationSources, Permit
 from linker_genie.compatibility_physical import physical_key, valid_physical_evidence
 from linker_genie.current_citations import CurrentCitations
+from linker_genie.evidence_generation import EvidenceGeneration
 from linker_genie.hs3_evidence import SOURCES, hs3_anchors
 from linker_genie.publication_scope import (
     authorize_chunk,
@@ -40,32 +40,15 @@ class IndexedEvidence:
     def __init__(
         self,
         db: sqlite3.Connection,
-        identity: str,
+        meta: Mapping[str, str],
         require_table_anchor: bool,
     ) -> None:
         self._db = db
-        self._identity = identity
+        self._identity = meta.get("model_identity_revision", "")
         self._table_anchors_required = require_table_anchor
-        self._lock = Lock()
-        self._data_version: int | None = None
-        with self._read():
+        self._generation = EvidenceGeneration(db, meta)
+        with self._generation.read(self._load):
             pass
-
-    @contextmanager
-    def _read(self) -> Iterator[None]:
-        # The connection is shared. Publish a version only after loading every
-        # source constraint, and authorize against that same read snapshot.
-        with self._lock:
-            self._db.execute("SAVEPOINT evidence")
-            try:
-                version = self._db.execute("PRAGMA data_version").fetchone()[0]
-                if version != self._data_version:
-                    self._data_version = None
-                    self._load()
-                    self._data_version = version
-                yield
-            finally:
-                self._db.execute("RELEASE evidence")
 
     def _load(self) -> None:
         db = self._db
@@ -88,9 +71,7 @@ class IndexedEvidence:
             "chunk_scopes",
         }.issubset(tables):
             return
-        if db.execute(
-            "SELECT value FROM meta WHERE key='model_identity_revision'"
-        ).fetchone() != (self._identity,):
+        if not self._generation.matches_release():
             return
         self._products = dict(
             db.execute("SELECT product_id, product_revision FROM publication_products")
@@ -98,22 +79,39 @@ class IndexedEvidence:
         self._associations = db.execute(
             "SELECT document_id, document_revision, blob_sha256, product_id FROM publication_documents"
         ).fetchall()
-        for row, encoded in db.execute(
-            "SELECT c.rowid, cp.product_ids FROM chunk_products cp JOIN chunks c ON c.id=cp.chunk_id"
-        ):
-            for pid in json.loads(encoded):
-                self._rows_by_product.setdefault(pid, []).append(row)
+        self._rows_by_product = self._generation.rows_by_product()
         self._column_texts = self._prepare_table_texts()
         self._anchors = self._external_axis_anchors()
 
+    @contextmanager
     def current(
-        self, snapshot: Snapshot, requested: Sequence[int] | None, lang: str
-    ) -> tuple[list[int] | None, dict[int, Permit]]:
-        """Use the same canonical product IDs for permission and document selection."""
+        self,
+        snapshot: Snapshot,
+        requested: Sequence[int] | None,
+        lang: str,
+        wait: Callable[[], None] | None = None,
+    ) -> Iterator[tuple[Snapshot, list[int] | None, dict[int, Permit]]]:
+        """Keep ranking, text and neighbours in the authorized SQLite snapshot.
+
+        Check eligibility before starting an external encoder. Release the
+        transaction and reader during that wait, then resume only if this
+        connection still sees the same commit and the Woo input is intact.
+        """
         if not self._identity or self._identity != snapshot.model_identity_revision:
-            return [], {}
-        with self._read():
-            return self._authorized(self._citations.capture(snapshot), requested, lang)
+            yield snapshot, [], {}
+            return
+        with self._generation.read(self._load) as generation:
+            publication = self._citations.capture(snapshot)
+            products, permits = self._authorized(publication, requested, lang)
+            if not permits or wait is None:
+                yield publication, products, permits
+                return
+        wait()
+        with self._generation.read(self._load) as resumed:
+            if resumed != generation or snapshot != publication:
+                yield publication, [], {}
+                return
+            yield publication, products, permits
 
     def _authorized(
         self, snapshot: Snapshot, requested: Sequence[int] | None, lang: str
