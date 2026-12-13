@@ -612,7 +612,7 @@ def build(
     )
     vectors: list[bytes] | None = None
     knowledge_progress("embed", "start")
-    if native_input is not None:
+    if native_input is not None and native_input[0].projection_digest is None:
         vectors = native_input[0].reattach(chunks)
     elif embedder is not None:
         titles = {document.sha256: document.title_en for document in chunked.documents}
@@ -625,6 +625,8 @@ def build(
             )
         finally:
             cache.close()
+        if native_input is not None:
+            native_input[0].verify_projections(chunks, vectors)
     after_embedding = time.monotonic()
     knowledge_progress("embed", "done", seconds=after_embedding - after_compilation)
     knowledge_progress("store", "start")

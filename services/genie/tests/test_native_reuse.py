@@ -211,8 +211,9 @@ def test_reuse_refuses_unverified_inputs(
         native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
 
 
+@pytest.mark.parametrize("projections", [False, True])
 def test_reuse_runs_fresh_leased_identification_without_a_parser_cache_write_or_model_call(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, projections: bool
 ) -> None:
     import httpx
     from test_chunking import Words
@@ -252,7 +253,7 @@ def test_reuse_runs_fresh_leased_identification_without_a_parser_cache_write_or_
     for owner, name in [
         (parse, "run"),
         (build, "chunk_all"),
-        (build, "EmbeddingCache"),
+        *([] if projections else [(build, "EmbeddingCache")]),
         (build, "document_embedder"),
         (publication_worker, "fetch_inventory"),
     ]:
@@ -342,11 +343,65 @@ def test_reuse_runs_fresh_leased_identification_without_a_parser_cache_write_or_
         "--rest-config",
         str(rest),
     ]
+    if projections:
+        cache = build.EmbeddingCache(tmp_path / "embedding-cache.sqlite")
+        ch, vec = next(corpus.read_chunks(path.parent / "corpus"))
+        key = cache._key(
+            json.dumps(paired_release.CachedEmbedder().fingerprint, sort_keys=True),
+            build.passage(ch, "Shared"),
+        )
+        cache._db.execute("INSERT INTO vectors VALUES(?,?)", (key, vec))
+        cache._db.commit()
+        cache.close()
+        args[args.index("--verify-reuse")] = "--recompile-from"
+        with pytest.raises(SystemExit):
+            paired_release.main(["preflight", *args])
+        args.extend(
+            [
+                "--projection-sha256",
+                paired_release.reuse_digest(path, "original", 42)[1],
+            ]
+        )
     assert paired_release.main(["preflight", *args]) == 0 and trace == []
     assert paired_release.main(["publish", *args]) == 0
     assert trace == ["claim", "identify", "activate", "ack"]
     assert loaded["activation_epoch"] == 43
     assert (
         not (tmp_path / "journal").exists()
-        and not (tmp_path / "embedding-cache.sqlite").exists()
+        and (tmp_path / "embedding-cache.sqlite").exists() is projections
     )
+
+
+def test_projection_rebuild_requires_the_native_prefix_and_existing_vectors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    import paired_release
+
+    path, loaded, remote, _ = archived(tmp_path, monkeypatch)
+    native = native_reuse.read_native(path, loaded, remote, tmp_path, tmp_path)
+    raw = native.chunked.chunks[0]
+    derived = replace(raw, id="B", text="Approved projection")
+    a = native.vectors[raw.id][1]
+    b = b"b" * len(a)
+    with pytest.raises(RuntimeError, match="membership"):
+        native.reattach([raw, derived])
+    native.verify_projections([raw, derived], [a, b])
+    with pytest.raises(RuntimeError, match="prefix"):
+        native.verify_projections([derived, raw], [b, a])
+    with pytest.raises(RuntimeError, match="retained"):
+        native.verify_projections([raw, derived], [b, b])
+    with pytest.raises(RuntimeError):
+        native.verify_projections([raw, raw], [a, a])
+    with pytest.raises(RuntimeError):
+        native.verify_projections([raw, derived], [a, b"short"])
+    expected = paired_release.reuse_digest(path, "original", 42)[1]
+    paired_release.verify_projections(
+        expected, path.parent, {"activation_epoch": 41}, 42
+    )
+    for digest, prior in [("f" * 64, 41), (expected, 42)]:
+        with pytest.raises(RuntimeError):
+            paired_release.verify_projections(
+                digest, path.parent, {"activation_epoch": prior}, 42
+            )

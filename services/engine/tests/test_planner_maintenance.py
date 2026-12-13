@@ -105,6 +105,7 @@ class RemoteFixture:
                 "status": "busy" if self.busy else "idle",
                 "recovery": None,
                 "recovery_seconds": 400,
+                "bounded_collection": True,
                 "plan": collect(source),
             }
         if action == "stage":
@@ -173,11 +174,36 @@ class RemoteFixture:
             raise ConnectionError("snapshot acknowledgement transport lost")
 
 
+@pytest.mark.parametrize("orphan", [False, True])
+def test_daily_backup_scans_and_restores_new_projects_without_live_collection(
+    workspace: Workspace, owner: Actor, tmp_path: Path, orphan: bool
+) -> None:
+    policy, original = setup_store(tmp_path, workspace)
+    project = workspace.create(owner, "new", {"load": 12}, key="new-project")
+    if orphan:
+        unused = workspace.blobs.put(b"unreferenced bytes")
+    remote = RemoteFixture(workspace)
+    now = dt.datetime(2026, 12, 13, 2, tzinfo=dt.UTC)
+    result = maintenance.run(policy, remote, now)
+    assert remote.events == ["plan", "snapshot"]
+    assert result["status"] == "complete" and result["mode"] == "backup"
+    assert result["candidate_count"] == int(orphan)
+    if orphan:
+        assert workspace.blobs.read(unused) == b"unreferenced bytes"
+    point = Path(result["archive"])
+    assert point != original
+    restored = archive.restore(point, tmp_path / "restored")
+    assert restored.get(owner, project.id).inputs == {"load": 12}
+    assert maintenance.run(policy, remote, now)["reason"] == "already_attempted_today"
+    assert remote.events == ["plan", "snapshot"]
+
+
 @pytest.mark.parametrize("mode", ["outside", "busy", "zero", "network"])
 def test_no_work_never_creates_a_backup_or_stops_services(
     workspace: Workspace, tmp_path: Path, mode: str
 ) -> None:
     policy, original = setup_store(tmp_path, workspace)
+    policy = replace(policy, collect_seconds=90)
     remote = RemoteFixture(workspace, busy=mode == "busy")
     now = dt.datetime(2026, 10, 31, 1 if mode == "outside" else 2, tzinfo=dt.UTC)
     if mode == "network":
@@ -201,6 +227,7 @@ def test_real_incremental_recovery_apply_and_zero_followup(
 ) -> None:
     project = workspace.create(owner, "retained", {"load": 1}, key="saved")
     policy, original = setup_store(tmp_path, workspace)
+    policy = replace(policy, collect_seconds=90)
     orphan = workspace.blobs.put(b"unreferenced failed publication")
     remote = RemoteFixture(workspace)
     result = maintenance.run(
@@ -234,6 +261,7 @@ def test_apply_failure_cleans_owned_recovery_and_keeps_verified_point(
     workspace: Workspace, tmp_path: Path
 ) -> None:
     policy, _ = setup_store(tmp_path, workspace)
+    policy = replace(policy, collect_seconds=90)
     workspace.blobs.put(b"orphan")
     remote = RemoteFixture(workspace)
     remote.fail = "apply"
@@ -252,6 +280,7 @@ def test_lost_snapshot_reply_reuses_published_recovery_instead_of_another_copy(
     workspace: Workspace, tmp_path: Path
 ) -> None:
     policy, _ = setup_store(tmp_path, workspace)
+    policy = replace(policy, collect_seconds=90)
     workspace.blobs.put(b"orphan")
     remote = RemoteFixture(workspace)
     remote.fail_snapshot_ack = True
@@ -277,6 +306,61 @@ def test_another_source_registry_is_rejected_before_any_remote_call(
     with pytest.raises(ValueError, match="registry_source_mismatch"):
         maintenance.run(policy, remote, dt.datetime(2026, 10, 31, 2, tzinfo=dt.UTC))
     assert remote.events == []
+
+
+def test_daily_backup_leaves_old_remote_staging_to_the_operator(
+    workspace: Workspace, owner: Actor, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, _ = setup_store(tmp_path, workspace)
+    workspace.create(owner, "new", {"load": 12}, key="new-project")
+    remote = RemoteFixture(workspace)
+    call = remote.call
+
+    def pending(action: str, **kwargs: Any) -> dict[str, Any]:
+        reply = call(action, **kwargs)
+        if action == "plan":
+            reply["recovery"] = {"incomplete_marker": True}
+        return reply
+
+    monkeypatch.setattr(remote, "call", pending)
+    result = maintenance.run(
+        policy, remote, dt.datetime(2026, 12, 13, 2, tzinfo=dt.UTC)
+    )
+    assert remote.events == ["plan", "snapshot"]
+    assert result["mode"] == "backup" and result["cleanup_pending"] is True
+
+
+def test_offline_collection_is_explicit_and_never_in_the_loaded_schedule(
+    workspace: Workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    policy, _ = setup_store(tmp_path, workspace)
+    workspace.blobs.put(b"orphan")
+    remote = RemoteFixture(workspace)
+    now = dt.datetime(2026, 12, 13, 2, tzinfo=dt.UTC)
+    daily = maintenance.run(policy, remote, now)
+    assert daily["mode"] == "backup"
+    offline = replace(policy, collect_seconds=90)
+    with pytest.raises(ValueError, match="manual"):
+        installer.rendered(
+            offline, Path(sys.executable), OPS / "planner_maintenance.py"
+        )
+
+    before = remote.call
+
+    def legacy(action: str, **kwargs: Any) -> dict[str, Any]:
+        reply = before(action, **kwargs)
+        reply.pop("bounded_collection", None)
+        return reply
+
+    remote.events.clear()
+    monkeypatch.setattr(remote, "call", legacy)
+    with pytest.raises(RuntimeError, match="upgrade_required"):
+        maintenance.run(offline, remote, now)
+    assert remote.events == ["plan"]
+    assert maintenance.run(offline, remote, now)["reason"] == "already_attempted_today"
+    monkeypatch.setattr(remote, "call", before)
+    result = maintenance.run(offline, remote, now + dt.timedelta(days=1))
+    assert result["status"] == "complete" and result["deleted_count"] == 1
 
 
 def test_schedule_has_no_retry_daemon_and_keeps_utc_window_args(

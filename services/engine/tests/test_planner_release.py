@@ -500,6 +500,69 @@ def test_retention_operator_restores_pair_after_each_failure(
         assert "confirmed-stopped" in events and "start" in events
 
 
+@pytest.mark.parametrize("elapsed", [("short", 10.0, 12.0), ("large", 122.0, 131.0)])
+def test_slow_online_scans_use_work_deadline_and_can_refuse_a_stop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, elapsed: tuple[str, float, float]
+) -> None:
+    spec = tmp_path / "spec.json"
+    (tmp_path / "selection.json").write_text(json.dumps({"current": str(spec)}))
+    now = 100.0
+    monkeypatch.setattr(ops.time, "monotonic", lambda: now)
+    commands: list[str] = []
+    target = SimpleNamespace(
+        root=tmp_path,
+        spec_file=spec,
+        deploy=tmp_path,
+        spec={"start_seconds": 30, "stop_seconds": 30},
+        policy={
+            "ready_file": str(tmp_path / "ready.json"),
+            "drain_timeout_seconds": 30,
+        },
+    )
+
+    def operator(*args: str, timeout: float | None = None) -> dict[str, Any]:
+        nonlocal now
+        if args[0] == "control":
+            assert timeout is None
+            return {"draining": False, "pending": 0}
+        if "--offline" in args:
+            commands.append("collect")
+            assert timeout == 45.0
+            return {"mode": "apply"}
+        commands.append("plan")
+        assert timeout == 700.0
+        now += elapsed[1]
+        return {"candidate_count": 1, "temporary_count": 0, "candidate_sha256": []}
+
+    def cover(_path: Path, _items: list[str], *, timeout: float) -> None:
+        nonlocal now
+        commands.append("verify")
+        assert timeout == 800.0 - now
+        now += elapsed[2]
+
+    target.operator = operator
+    target.recovery_covers = cover
+    target.preflight = lambda: {}
+    target.probe = lambda: {}
+    target.ready = lambda _: True
+    target.stop = lambda: commands.append("stop")
+    target.check_stopped = lambda: commands.append("confirmed")
+    outcome = ops.maintain(
+        target,
+        apply=True,
+        when_idle=True,
+        recovery=tmp_path / "recovery",
+        work_deadline=800.0,
+        collect_seconds=45,
+    )
+    if elapsed[0] == "large":
+        assert outcome["reason"] == "insufficient_collection_window"
+        assert commands == ["plan", "verify"]
+    else:
+        assert outcome["mode"] == "apply"
+        assert commands == ["plan", "verify", "stop", "confirmed", "collect"]
+
+
 @pytest.mark.parametrize("phase", ["enough", "after_stop", "before_stop"])
 def test_retention_uses_remaining_work_budget_and_always_restores(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, phase: str
@@ -539,7 +602,7 @@ def test_retention_uses_remaining_work_budget_and_always_restores(
         return {}
 
     target.operator = operator
-    target.recovery_covers = lambda *_: None
+    target.recovery_covers = lambda *_, **_kw: None
     target.preflight = lambda: {}
     target.probe = probe
     target.ready = lambda _: running
@@ -548,6 +611,8 @@ def test_retention_uses_remaining_work_budget_and_always_restores(
     target.start = start
     moments = iter(
         [
+            100.0,
+            100.0,
             141.0 if phase == "before_stop" else 100.0,
             141.0 if phase == "after_stop" else 130.0,
         ]
@@ -559,7 +624,7 @@ def test_retention_uses_remaining_work_budget_and_always_restores(
                 target, apply=True, recovery=root / "recovery", work_deadline=140.0
             )
         assert not any(
-            isinstance(event, tuple) and event[1] is not None for event in events
+            isinstance(event, tuple) and "--offline" in event[0] for event in events
         )
     else:
         ops.maintain(

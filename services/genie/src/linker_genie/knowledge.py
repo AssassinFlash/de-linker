@@ -25,6 +25,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from linker_genie import timing
 from linker_genie.embedding import EmbeddingError
 from linker_genie.facts import TurnFacts, collect, knowledge_qualifications
 from linker_genie.figures import tag
@@ -114,7 +115,12 @@ class KnowledgeSearch:
         return self.search(arguments)
 
     def search(
-        self, arguments: dict[str, Any] | None, snapshot: Snapshot | None = None
+        self,
+        arguments: dict[str, Any] | None,
+        snapshot: Snapshot | None = None,
+        *,
+        doc_types: tuple[str, ...] | None = None,
+        clock: timing.Timing | None = None,
     ) -> dict[str, Any]:
         """The tool result for `arguments`, or `{"error": …}` for an invalid input."""
         try:
@@ -125,19 +131,25 @@ class KnowledgeSearch:
             authority = self._publication or current()
             if snapshot is None:
                 snapshot = authority.snapshot()
-            if "unavailable" in authority.identify_text(query).values():
-                raise PublicationChanged("supplied model is no longer published")
+            with timing.phase(clock, "knowledge.identify"):
+                if "unavailable" in authority.identify_text(query).values():
+                    raise PublicationChanged("supplied model is no longer published")
             if product_ids:
                 snapshot.require_products(product_ids)
-            with self._lock:
+            with timing.phase(clock, "knowledge.lookup"), self._lock:
                 index = self._index()
-                hits = index.search(
-                    query,
-                    lang,
-                    product_ids if product_ids else None,
-                    publication=snapshot,
-                )
-            authority.validate(snapshot)
+                options: dict[str, Any] = {"doc_types": doc_types} if doc_types else {}
+                with timing.phase(clock, "knowledge.rank"):
+                    hits = index.search(
+                        query,
+                        lang,
+                        product_ids if product_ids else None,
+                        publication=snapshot,
+                        **options,
+                    )
+                ranking = index.ranking
+            with timing.phase(clock, "knowledge.validate"):
+                authority.validate(snapshot)
         except PublicationChanged:
             raise
         except EmbeddingError as error:
@@ -149,7 +161,7 @@ class KnowledgeSearch:
         encoder = index.encoder.model if index.encoder is not None else None
         log.info(
             "document search ranking=%s encoder=%s index=%s hits=%d",
-            index.ranking,
+            ranking,
             encoder,
             index.version,
             len(hits),
@@ -241,7 +253,7 @@ class KnowledgeSearch:
                 entry["warranty_answers"] = rendered
             payload_hits.append(entry)
         return {
-            "ranking": index.ranking,
+            "ranking": ranking,
             "encoder": encoder,
             "index_version": index.version,
             "source_revision": index.source_revision,

@@ -87,6 +87,26 @@ class NativeCorpus:
     chunked: build.Chunked
     vectors: dict[str, tuple[bytes, bytes]]
 
+    # The paired operator still requires its independently computed digest
+    # of the complete uploaded candidate before activation in this mode.
+    projection_digest: str | None = None
+
+    def verify_projections(
+        self, chunks: Sequence[Chunk], vectors: Sequence[bytes]
+    ) -> None:
+        """Preserve native passages and every byte of unchanged embedding inputs."""
+        originals = self.chunked.chunks
+        if list(chunks[: len(originals)]) != list(originals):
+            raise RuntimeError("recompiled native prefix changed")
+        if len({c.id for c in chunks}) != len(chunks) or len(chunks) != len(vectors):
+            raise RuntimeError("invalid recompiled projection inventory")
+        for chunk, vector in zip(chunks, vectors, strict=True):
+            if len(vector) != 4 * GeminiEmbedder.dimensions:
+                raise RuntimeError("invalid projection vector")
+            prior = self.vectors.get(chunk.id)
+            if prior and _text_hash(chunk) == prior[0] and vector != prior[1]:
+                raise RuntimeError("retained input has changed vector bytes")
+
     def authorize(
         self, origin: str, manifest: dict[str, Any], lease: dict[str, Any]
     ) -> None:

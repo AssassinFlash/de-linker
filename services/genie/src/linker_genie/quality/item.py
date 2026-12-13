@@ -15,7 +15,9 @@ from typing import Any
 
 from linker_judges.turns import answer_with_offers
 
+from linker_genie.chat import without_prices
 from linker_genie.facts import collect, merge
+from linker_genie.quality.documents import reviewed_pages
 from linker_genie.quality.turns import LoggedTurn
 
 
@@ -53,7 +55,7 @@ def build(turn: LoggedTurn) -> Item:
         {
             "name": call.get("name"),
             "arguments": call.get("arguments"),
-            "result": call["result"],
+            "result": without_prices(call["result"]),
         }
         for call in turn.tool_calls
     ]
@@ -68,6 +70,9 @@ def build(turn: LoggedTurn) -> Item:
         # account may see net prices, a guest, pending or restricted one not.
         "account": {"approved": turn.approved},
     }
+    pages = list(reviewed_pages(turn.output["blocks"], turn.tool_calls))
+    if pages:
+        state["reference"]["reviewed_pages"] = pages
     misses = absent_models(turn.tool_calls, turn.output["blocks"])
     if misses:
         state["reference"]["published_catalogue_checks"] = misses
@@ -87,6 +92,13 @@ def rendered(output: dict[str, Any]) -> str:
         kind = block.get("type")
         if kind == "text":
             parts.append(str(block.get("text", "")))
+        elif kind == "cards":
+            for sheet in block.get("datasheets", []):
+                parts.append(f"[Datasheet · {sheet['product_id']}]({sheet['url']})")
+        elif kind == "document":
+            parts.append(
+                f"[PDF · {block.get('page', '')} · {block.get('label', '')}]({block.get('url', '')})"
+            )
         elif kind == "handoff":
             parts.append(str(block.get("summary", "")))
         elif kind == "ask":

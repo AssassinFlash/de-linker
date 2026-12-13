@@ -886,3 +886,139 @@ def test_stream_does_not_persist_truncated_or_unapproved_page_references(
         "".join(e["delta"] for e in stream if e["type"] == "text-delta").strip()
         == "Verified first sentence."
     )
+
+
+@pytest.mark.parametrize(
+    ("lang", "question"),
+    [
+        (
+            "en",
+            "I need the user manual with installation instructions for SAJ MODEL-1. Please link the manual PDF, not the datasheet.",
+        ),
+        (
+            "de",
+            "Ich suche das Benutzerhandbuch mit den Installationsanweisungen für SAJ MODEL-1. Bitte verlinken Sie das Handbuch als PDF, kein Datenblatt.",
+        ),
+        ("en", "MODEL-1 manual only"),
+        ("de", "Bitte nur die Bedienungsanleitung für MODEL-1."),
+    ],
+)
+def test_manual_request_selects_a_single_current_document_and_times_the_turn(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, lang: str, question: str
+) -> None:
+    import sqlite3
+
+    wp.manifest["products"][0]["brand"] = "SAJ"
+    doc = wp.manifest["documents"][0]
+    wp.manifest["documents"].append(
+        {
+            **doc,
+            "type": "manual",
+            "document_id": "guide",
+            "title": "Operating instructions",
+            "product_ids": [1],
+            "url": ORIGIN + "/guide.pdf",
+            "aliases": [],
+        }
+    )
+    wp.manifest["products"][0]["documents"].append("guide")
+    guide = {
+        "doc_type": "manual",
+        "title": "Operating instructions",
+        "document_id": "guide",
+        "document_revision": "doc-1",
+        "chunk_id": "good",
+        "page": 4,
+        "product_ids": [1],
+        "evidence_product_id": 1,
+        "doc_url": ORIGIN + "/guide.pdf",
+        "text": "MODEL-1 | MODEL-2",
+    }
+
+    class Search:
+        def search(self, arguments: Json, **kwargs: Any) -> Json:
+            assert arguments["product_ids"] == [1]
+            return {
+                "ranking": "rrf",
+                "hits": [
+                    {
+                        **guide,
+                        "doc_type": "datasheet",
+                        "doc_url": ORIGIN + "/saj.pdf",
+                        "document_id": "doc",
+                        "chunk_id": "sheet",
+                    },
+                    {
+                        **guide,
+                        "page": 2,
+                        "chunk_id": "revision",
+                        "document_revision": "old",
+                    },
+                    {
+                        **guide,
+                        "page": 3,
+                        "chunk_id": "other",
+                        "product_ids": [2],
+                        "evidence_product_id": 2,
+                    },
+                    {
+                        **guide,
+                        "page": 8,
+                        "chunk_id": "alias",
+                        "doc_url": ORIGIN + "/saj.pdf",
+                    },
+                    {**guide, "page": 7, "chunk_id": "indirect", "text": "Monitoring"},
+                    guide,
+                ],
+            }
+
+    monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
+    response = events(
+        TestClient(service.app).post(
+            URL, headers=headers(locale=lang), json=ask(question)
+        )
+    )
+    assert response[-1]["type"] == "finish"
+    outputs = [x["output"] for x in response if x["type"] == "tool-output-available"]
+    assert len(outputs) == 1 and "items" not in outputs[0]
+    assert [x["page_url"] for x in outputs[0]["citations"]] == [
+        ORIGIN + "/guide.pdf#page=4"
+    ]
+    assert "MODEL-1" in "".join(
+        x["delta"] for x in response if x["type"] == "text-delta"
+    )
+    assert "saj.pdf" not in json.dumps(wp.history[-1])
+    with sqlite3.connect(tmp_path / "turns.sqlite") as db:
+        raw, provider = db.execute(
+            "SELECT timing,provider FROM turns WHERE id=?", (wp.commits[-1]["turn_id"],)
+        ).fetchone()
+    assert provider == "service" and raw
+    times = json.loads(raw)
+    assert {
+        "context",
+        "first_event",
+        "first_text",
+        "first_card",
+        "knowledge",
+        "commit",
+        "total",
+    } <= times.keys()
+    assert 0 <= times["first_event"] <= times["first_text"] <= times["total"]
+    assert all(type(n) in (int, float) and n >= 0 for n in times.values())
+
+
+def test_library_chip_asks_for_the_exact_model_without_guessing_products(
+    wp: WP,
+) -> None:
+    response = events(
+        TestClient(service.app).post(
+            URL,
+            headers=headers(),
+            json=ask(
+                "Find the datasheet and installation manual for an inverter or battery model"
+            ),
+        )
+    )
+    assert response[-1]["type"] == "finish"
+    assert not any(e["type"] == "tool-output-available" for e in response)
+    assert "model" in "".join(x["delta"] for x in response if x["type"] == "text-delta")

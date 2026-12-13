@@ -1,4 +1,4 @@
-"""One bounded Mac invocation of the existing Planner backup/retention contracts.
+"""Online planner backup and advisory scan, with explicit offline collection.
 
 No daemon, network retry loop or alternative collector. Outside the UTC window,
 or after this day's attempt, even SSH is skipped. The installed native operator
@@ -75,13 +75,16 @@ if action=='plan':
     identity=ready(); control=r.operator('control','status')
     result={'selected':selected,'runtime':identity['runtime_sha256'],'recovery':marker(),
             'recovery_seconds':12*r.spec['start_seconds']+r.spec['stop_seconds']+r.policy['drain_timeout_seconds']+10}
+    result['bounded_collection']='collect_seconds' in inspect.signature(m['maintain']).parameters
     if control['draining'] or control['pending']: result.update(status='busy')
     else:
         # The retention scan shares this invocation's alarm-bounded budget; the
         # operator subprocess timeout must follow the same deadline instead of
         # the 30-second service-start budget, which a grown CAS outlives cold.
         scan_budget=max(1.0, work_deadline-time.monotonic()-5)
-        result.update(status='idle',plan=r.operator('retention',timeout=scan_budget))
+        os.nice(10)
+        plan=r.operator('retention',timeout=scan_budget)
+        result.update(status='idle',plan={k:plan[k]for k in ['candidate_count','candidate_bytes','temporary_count']})
 elif action=='snapshot':
     ready(); control=r.operator('control','status')
     if control['draining'] or control['pending']: raise RuntimeError('busy_before_snapshot')
@@ -148,11 +151,12 @@ elif action=='stage':
         raise
 elif action=='apply':
     assert marker()['database_sha256']==p['database_sha256']
-    kwargs={'apply':True,'recovery':recovery,'when_idle':True}
-    # Previous prepared releases remain usable after a rollback; they retain
-    # their earlier operator budget until a release with this option is active.
-    if 'work_deadline' in inspect.signature(m['maintain']).parameters: kwargs['work_deadline']=work_deadline
-    result=m['maintain'](r,**kwargs)
+    if 'collect_seconds' not in inspect.signature(m['maintain']).parameters:
+        raise RuntimeError('maintenance_operator_upgrade_required')
+    seconds=p['collect_seconds']
+    if type(seconds) is not int or seconds <= 0: raise ValueError('invalid_collection_budget')
+    result=m['maintain'](r,apply=True,recovery=recovery,when_idle=True,
+                         work_deadline=work_deadline,collect_seconds=seconds)
     ready(); control=r.operator('control','status')
     result['restored']=not control['draining']
 elif action=='cleanup':
@@ -179,6 +183,7 @@ class Policy:
     hour_utc: int = 2
     window_minutes: int = 60
     budget_seconds: int = 600
+    collect_seconds: int | None = None
 
     def validate(self) -> None:
         if (
@@ -189,6 +194,10 @@ class Policy:
             or not 0 <= self.hour_utc <= 23
             or not 1 <= self.window_minutes <= 60
             or self.budget_seconds <= 0
+            or (
+                self.collect_seconds is not None
+                and not 0 < self.collect_seconds <= self.budget_seconds
+            )
         ):
             raise ValueError("invalid maintenance policy")
         if (
@@ -555,10 +564,11 @@ class Archives:
                 _write(incoming / "workspace.sqlite", database)
                 _write(incoming / "backup.json", manifest_bytes)
                 (incoming / "blobs").mkdir(mode=0o700)
+                missing = set(header["missing"])
                 for sha in manifest["blobs"]:
                     target = incoming / "blobs" / sha[:2] / sha
                     target.parent.mkdir(mode=0o700, exist_ok=True)
-                    if sha not in header["missing"]:
+                    if sha not in missing:
                         old = basis / "blobs" / sha[:2] / sha
                         if (
                             old.resolve() != old
@@ -724,7 +734,8 @@ def run(policy: Policy, remote: Remote, now: dt.datetime) -> dict[str, Any]:
         return {"status": "skipped", "reason": "outside_UTC_window"}
     state_path = policy.archives / ("maintenance-" + policy.owner + ".json")
     state = json.loads(state_path.read_text()) if state_path.exists() else {}
-    if state.get("attempt_day") == now.date().isoformat():
+    attempt = "collection_day" if policy.collect_seconds is not None else "attempt_day"
+    if state.get(attempt) == now.date().isoformat():
         return {"status": "skipped", "reason": "already_attempted_today"}
     if state and state.get("owner") != policy.owner:
         raise ValueError("foreign_maintenance_state")
@@ -732,21 +743,28 @@ def run(policy: Policy, remote: Remote, now: dt.datetime) -> dict[str, Any]:
     store.interrupted_publish(state)
     if len(store.entries()) > 3:
         store.rotate(store.latest())
-    state.update(attempt_day=now.date().isoformat(), owner=policy.owner)
+    state[attempt] = now.date().isoformat()
+    state["owner"] = policy.owner
     _write(state_path, json.dumps(state).encode())
     view = remote.call("plan")
     remote.selected = view["selected"]
     remote.recovery_seconds = float(view["recovery_seconds"])
     old_recovery = view.get("recovery")
-    if old_recovery:
+    if old_recovery and policy.collect_seconds is not None:
         if not old_recovery.get("incomplete_marker"):
             store.find(old_recovery)
         remote.call("cleanup", **old_recovery)
     if view["status"] == "busy":
         return {"status": "skipped", "reason": "busy"}
     plan = view["plan"]
-    if not plan["candidate_count"] and not plan["temporary_count"]:
+    if (
+        policy.collect_seconds is not None
+        and not plan["candidate_count"]
+        and not plan["temporary_count"]
+    ):
         return {"status": "noop", "candidate_count": 0}
+    if policy.collect_seconds is not None and not view.get("bounded_collection"):
+        raise RuntimeError("maintenance_operator_upgrade_required")
     # The owner belongs to the namespace, not this day's invocation/release.
     # Persist it before creating a snapshot or remote root, so an upgrade cannot
     # silently select a new owner and abandon the previous owned resources.
@@ -754,13 +772,26 @@ def run(policy: Policy, remote: Remote, now: dt.datetime) -> dict[str, Any]:
     store.save()
     recovery = store.publish(remote, now)
     store.rotate(recovery)
+    if policy.collect_seconds is None:
+        # Changed projects need backup even when every object is reachable.
+        return {
+            "status": "complete",
+            "mode": "backup",
+            "cleanup_pending": bool(old_recovery),
+            "archive": str(recovery),
+            "candidate_count": plan["candidate_count"],
+            "candidate_bytes": plan["candidate_bytes"],
+            "temporary_count": plan["temporary_count"],
+        }
     metadata = _metadata(recovery)
     result: dict[str, Any] = {}
     failure: BaseException | None = None
     failed_action: str | None = None
     try:
         remote.call("stage", payload=_metadata_tar(recovery), **metadata)
-        result = remote.call("apply", **metadata)
+        result = remote.call(
+            "apply", collect_seconds=policy.collect_seconds, **metadata
+        )
     except BaseException as error:
         failure = error
         failed_action = remote.last_action
@@ -816,6 +847,11 @@ def _main() -> int:
     parser.add_argument("--hour-utc", type=int, default=2)
     parser.add_argument("--window-minutes", type=int, default=60)
     parser.add_argument("--budget-seconds", type=int, default=600)
+    parser.add_argument(
+        "--collect-seconds",
+        type=int,
+        help="manually permit offline collection in this UTC window for at most N seconds of collector time",
+    )
     args = parser.parse_args()
     policy = Policy(**vars(args))
     changed = True
@@ -860,6 +896,8 @@ def _main() -> int:
                     "deleted_count",
                     "deleted_bytes",
                     "candidate_count",
+                    "candidate_bytes",
+                    "temporary_count",
                     "temporary_deleted_count",
                     "freed_bytes",
                     "restored",

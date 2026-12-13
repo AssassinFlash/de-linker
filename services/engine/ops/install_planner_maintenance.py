@@ -134,6 +134,8 @@ def verify_interpreter(python: Path, runner: Path) -> None:
 
 def rendered(policy: Policy, python: Path, runner: Path) -> bytes:
     policy.validate()
+    if policy.collect_seconds is not None:
+        raise ValueError("offline collection is manual only")
     Archives(policy)  # Existing source/owner binding; rendering changes no data.
     if not python.is_absolute() or not python.is_file() or not runner.is_file():
         raise ValueError("existing absolute interpreter and runner required")

@@ -172,6 +172,13 @@ class Timing:
                     self._phases.get(key, 0.0) + seconds, ROUNDING_PLACES
                 )
 
+    def mark(self, name: str) -> None:
+        """Elapsed seconds until a stream first exposes the named output."""
+        with self._lock:
+            self._phases.setdefault(
+                name, round(time.monotonic() - self._start, ROUNDING_PLACES)
+            )
+
     def mark_first_event(self) -> None:
         """Mark the turn's first SSE event: the generator's first step, the
         earliest moment on the response path the mark exists (app._sse)."""

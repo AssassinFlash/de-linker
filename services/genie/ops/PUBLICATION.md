@@ -405,3 +405,25 @@ and embedding steps.
    confirmed runtime/index rollback through the native retired-recipe process
    above. A lost activation or ACK response must follow the journal recovery
    procedure before any new lease.
+
+### Recompiling only derived passages
+
+Use `--recompile-from /absolute/path/to/current/index.sqlite --projection-sha256 HEX`
+in place of `--verify-reuse PATH` only for a reviewed change to the projection
+rules over an unchanged, sealed original corpus. The existing exact-reuse command
+continues to reject all changes to passages or vectors.
+
+Prepare the candidate offline from the checked originals and the current model
+identities. Verify association coverage, removed passages and representative
+answers. Fill missing entries in the native embedding cache using the configured
+document encoder. Use `paired_release.reuse_digest` on the reviewed SQLite file
+to obtain HEX. Its digest covers all chunk IDs, headers, input text and vector
+bytes. Use the same paths and digest for preflight, publication and recovery.
+
+The worker recompiles from a fresh signed lease, verifies the native prefix,
+looks up the exact encoder, title and text in the cache and checks unchanged
+passages against their previous vector bytes. A cache miss stops the paired
+release. After upload the operator compares the full vector digest and epoch
+before selecting the runtime. Never use the digest of an unreviewed upload
+as the expected value. Ordinary scheduled updates retain the standard new
+inventory and parser path.
