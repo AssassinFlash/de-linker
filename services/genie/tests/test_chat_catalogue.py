@@ -172,6 +172,7 @@ def test_unbound_voltage_never_streams_or_reaches_a_saved_message(
         "conflicting_models",
         "spaces",
         "compact",
+        "input_and_output",
     ],
 )
 def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
@@ -206,6 +207,11 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
     )
     if problem == "missing_tag":
         digits.pop(f"{chunk}.n38")
+    passage = sample["p2"]
+    if problem == "input_and_output":
+        question = "What are the input and output voltages of the GW5K-ETA-G20?"
+        passage += "\nRated Input Voltage [V]: [n42=120]/[n43=208]"
+        digits.update({f"{chunk}.n42": "120", f"{chunk}.n43": "208"})
 
     class Search:
         def search(self, arguments: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
@@ -228,7 +234,7 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
                         "product_ids": [6512, 6528]
                         if problem == "two_models"
                         else [pid],
-                        "text": sample["p2"],
+                        "text": passage,
                         "figures": digits,
                     }
                 ]
@@ -250,6 +256,8 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
             return
         yield "Rated output voltage: 10 / "
         yield f"30 V [p. 2]({url}#page=2)"
+        if problem == "input_and_output":
+            yield f"\nInput voltage: 120/208 V [p. 2]({url}#page=2)"
 
     monkeypatch.setattr(service.app.state, "chat_search", Search(), raising=False)
     monkeypatch.setattr(
@@ -260,11 +268,13 @@ def test_stream_uses_only_the_authorized_rating_on_the_linked_page(
     )
     text, _ = exchange(wp, "A4-EN", question)
     assert "10 / 30" not in text
-    if problem not in ("", "spaces", "compact"):
+    if problem not in ("", "spaces", "compact", "input_and_output"):
         assert "verify" in text and "220/380" not in text
     else:
         assert "Backup" in text and all(x in text for x in sample["certificate"])
         assert url + "#page=2" in text
+        if problem == "input_and_output":
+            assert "Input voltage: 120/208 V" in text and text.count("#page=2") == 2
 
 
 @pytest.mark.parametrize(

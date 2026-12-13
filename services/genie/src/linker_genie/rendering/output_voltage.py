@@ -107,7 +107,13 @@ def unfinished_voltage_field(line: str) -> bool:
 
 def numeric_continuation(line: str) -> bool:
     """A new bullet or sentence does not give a second value its own citation."""
-    return bool(_PAIR.search(line) and not _FIELD.search(line))
+    pair = _PAIR.search(line)
+    if pair is None or _FIELD.search(line):
+        return False
+    # A separate property such as input voltage has its own label and
+    # reference. Only suppress a bare continuation of the prior field.
+    words = re.findall(r"[^\W\d_]+", line[: pair.start()].casefold())
+    return _VALUE_WORDS.issuperset(words)
 
 
 def has_voltage_pair(line: str) -> bool:
