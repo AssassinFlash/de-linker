@@ -8,6 +8,7 @@
 
 		const body = document.body;
 		const advisor = body.querySelector( '.lk-proactive-advisor' );
+		const models = body.querySelector( '.lk-solution-products' );
 		const bar = body.querySelector( '.pdp-mobile-action, .lk-mobile-cta-bar' );
 		const phone = matchMedia( '(max-width: 860px)' );
 		const popup = 'dialog[open], .cky-modal-open, .linker-genie-hero--open, #tv-header-v2 .tv-mobile-navigation[open], .linker-genie-open[aria-expanded="true"]';
@@ -22,10 +23,16 @@
 				Array.from( body.querySelectorAll( notice ) ).some( visible );
 		}
 
+		function browsingModels() {
+			if ( ! models ) return false;
+			const bounds = models.getBoundingClientRect();
+			return bounds.top < window.innerHeight && bounds.bottom > 0;
+		}
+
 		function syncCoverage() {
 			const blocked = covered();
 			body.toggleAttribute( 'data-lk-inquiry-covered', blocked );
-			if ( ! advisor.hidden && ( blocked || phone.matches ) ) advisor.hidden = true;
+			if ( ! advisor.hidden && ( blocked || phone.matches || browsingModels() ) ) advisor.hidden = true;
 		}
 
 		syncCoverage();
@@ -67,11 +74,12 @@
 		const commercial = '#tv-storefront-pdp, #linker-products, #tv-solution-v1, #tv-rs-page-v1, #tv-cs-page-v1, #tv-utility-page-v1, #tv-solutions-developers-v1, #installer-journal, #linker-compatibility-matrix, #linker-compliance-hub';
 		if ( ! document.querySelector( commercial ) ) return;
 		function show() {
-			if ( seen || phone.matches || covered() || document.activeElement?.matches( 'input, textarea, select, [contenteditable="true"]' ) ) return;
+			if ( seen || phone.matches || browsingModels() || covered() || document.activeElement?.matches( 'input, textarea, select, [contenteditable="true"]' ) ) return;
 			markSeen();
 			advisor.hidden = false;
 		}
 		function afterScroll() {
+			if ( ! advisor.hidden && browsingModels() ) advisor.hidden = true;
 			if ( seen || phone.matches || performance.now() < 12000 ) return;
 			const travel = document.documentElement.scrollHeight - window.innerHeight;
 			if ( travel > 0 && window.scrollY >= travel * 0.55 ) show();
