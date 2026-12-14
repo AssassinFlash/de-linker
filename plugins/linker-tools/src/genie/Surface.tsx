@@ -9,6 +9,7 @@ import { Composer, type Prompt } from './Composer';
 import { Retry } from './components/Retry';
 import { History } from './History';
 import { useDockDialog } from './useDockDialog';
+import { useReplyPosition } from './useReplyPosition';
 import { rememberInquiry } from '../protection/inquiryHandoff';
 import { entryNativeScope } from './shared/nativeScope';
 import { functionalConsent } from './shared/functionalConsent';
@@ -409,6 +410,12 @@ function Thread( {
 		messages: auth.messages ?? [],
 	} );
 	const runtime = useAISDKRuntime( chat );
+	const latest = chat.messages.at( -1 );
+	const question =
+		latest?.role === 'assistant'
+			? ( chat.messages.at( -2 ) ?? latest )
+			: latest;
+	const content = useReplyPosition( question?.id, !! chat.error );
 	const busy =
 		adding || chat.status === 'submitted' || chat.status === 'streaming';
 	useEffect( () => {
@@ -541,9 +548,12 @@ function Thread( {
 						) }
 						<ThreadPrimitive.Viewport
 							className="g-stream"
-							autoScroll={ chat.messages.length > 0 }
+							autoScroll={ false }
+							scrollToBottomOnInitialize={ false }
+							scrollToBottomOnRunStart={ false }
+							scrollToBottomOnThreadSwitch={ false }
 						>
-							<div className="g-stream-inner">
+							<div className="g-stream-inner" ref={ content }>
 								<div className="g-ai-card">
 									{ config.disclosure || title() }
 								</div>

@@ -46,6 +46,7 @@ export default defineConfig({
 				'planner-direct-capacity.spec.ts',
 				'genie-draft.spec.ts',
 				'genie-comparison.spec.ts',
+				'genie-answer-position.spec.ts',
 			],
 			use: { ...devices['Desktop Safari'] },
 		},
@@ -55,6 +56,7 @@ export default defineConfig({
 				'header-parity.spec.ts',
 				'genie-draft.spec.ts',
 				'genie-comparison.spec.ts',
+				'genie-answer-position.spec.ts',
 			],
 			use: {
 				...devices['Desktop Firefox'],
