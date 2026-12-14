@@ -5,6 +5,8 @@ the live snapshot (eval/understanding/capture.py).
 """
 
 import json
+from collections.abc import Iterator
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -114,23 +116,27 @@ def pytest_collection_modifyitems(
 @pytest.fixture(autouse=True)
 def _published_turn_fixture(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The existing injected-generator HTTP tests also supply their Woo permission.
+) -> Iterator[None]:
+    """Give injected turns the captured catalogue, permissions and account prices.
 
-    These modules already replace understanding, abilities and the model. Their
-    fixed Store API fixture is the publication set; dedicated publication tests use
-    real HTTP transports/SQLite and mutate permission during the actual request.
+    Each test owns a runtime so cached clients cannot cross fixture boundaries.
+    Individual tests can still supply their own ability client or publication.
     """
     if request.module.__name__ not in {
         "test_turn",
+        "test_turn_transport",
         "test_inquiry",
         "test_nameplate",
         "test_quality",
     }:
+        yield
         return
-    import linker_genie.app as service
+    from price_site import PriceSite
+
+    from linker_genie.abilities import AbilityClient
     from linker_genie.app import app
     from linker_genie.publication import PublicationClient
+    from linker_genie.runtime import Runtime
 
     ids = {
         int(p["id"])
@@ -159,6 +165,25 @@ def _published_turn_fixture(
             return httpx.Response(200, json={"models": []})
         return httpx.Response(200, json={"valid": True})
 
-    client = PublicationClient("https://site.test", httpx.MockTransport(handle))
-    monkeypatch.setattr(app.state, "publication", client, raising=False)
-    monkeypatch.setattr(service.app.state.runtime, "_client", None)
+    # A generated card may still need a price, and quality turns read the
+    # catalogue. Use the real clients with their captured Woo responses.
+    url = "https://site.test"
+    with (
+        closing(PublicationClient(url, httpx.MockTransport(handle))) as publication,
+        closing(
+            AbilityClient(
+                url, httpx.MockTransport(PriceSite().handler), publication=publication
+            )
+        ) as abilities,
+        closing(
+            StoreVocabulary(
+                url, store_transport(STORE_FIXTURE), publication=publication
+            )
+        ) as store,
+        closing(Runtime(app.state)) as runtime,
+    ):
+        monkeypatch.setattr(app.state, "publication", publication, raising=False)
+        monkeypatch.setattr(app.state, "runtime", runtime)
+        runtime._client = abilities
+        runtime._vocabulary = store
+        yield
