@@ -29,7 +29,7 @@ final class BlogPostStyles {
 	/**
 	 * Extra attributes allowed on editorial and SVG tags in post content.
 	 *
-	 * @var array<string, array<string, true>>
+	 * @var array<string, array<string, mixed>>
 	 */
 	private const POST_TAG_ATTRIBUTES = array(
 		'svg'      => array(
@@ -129,7 +129,10 @@ final class BlogPostStyles {
 			'style'        => true,
 		),
 		'input'    => array(
-			'type'          => true,
+			'type'          => array(
+				'required' => true,
+				'values'   => array( 'radio', 'checkbox' ),
+			),
 			'name'          => true,
 			'id'            => true,
 			'class'         => true,
@@ -277,45 +280,49 @@ final class BlogPostStyles {
 	 * @return string
 	 */
 	public static function strip_disallowed_inputs( string $html ): string {
-		return (string) preg_replace_callback(
-			'~<input(?=[\s/>])[^>]*>?~is',
-			static function ( array $matches ): string {
-				$tag = $matches[0];
-				if ( ! str_ends_with( $tag, '>' ) ) {
-					return '';
-				}
-				$inner  = substr( $tag, 6, -1 );
-				$length = strlen( $inner );
-				$offset = 0;
-				$types  = array();
-				while ( $offset < $length ) {
-					if ( 1 === preg_match( '/\G\s*\/?\s*$/s', $inner, $tail, 0, $offset ) ) {
-						$offset = $length;
-						break;
-					}
-					if ( 1 !== preg_match( '/\G\s+([a-zA-Z][a-zA-Z0-9_:-]*)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([a-zA-Z0-9_.:-]+)))?/s', $inner, $attr, 0, $offset ) ) {
+		do {
+			$previous = $html;
+			$html     = (string) preg_replace_callback(
+				'~<input(?=[\s/>])[^>]*>?~is',
+				static function ( array $matches ): string {
+					$tag = $matches[0];
+					if ( ! str_ends_with( $tag, '>' ) ) {
 						return '';
 					}
-					$offset += strlen( $attr[0] );
-					if ( 'type' === strtolower( $attr[1] ) ) {
-						$val     = $attr[2] ?? '';
-						$val     = '' !== $val ? $val : ( $attr[3] ?? '' );
-						$val     = '' !== $val ? $val : ( $attr[4] ?? '' );
-						$types[] = strtolower( trim( $val ) );
+					$inner  = substr( $tag, 6, -1 );
+					$length = strlen( $inner );
+					$offset = 0;
+					$types  = array();
+					while ( $offset < $length ) {
+						if ( 1 === preg_match( '/\G\s*\/?\s*$/s', $inner, $tail, 0, $offset ) ) {
+							$offset = $length;
+							break;
+						}
+						if ( 1 !== preg_match( '/\G\s+([a-zA-Z][a-zA-Z0-9_:-]*)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([a-zA-Z0-9_.:-]+)))?/s', $inner, $attr, 0, $offset ) ) {
+							return '';
+						}
+						$offset += strlen( $attr[0] );
+						if ( 'type' === strtolower( $attr[1] ) ) {
+							$val     = $attr[2] ?? '';
+							$val     = '' !== $val ? $val : ( $attr[3] ?? '' );
+							$val     = '' !== $val ? $val : ( $attr[4] ?? '' );
+							$types[] = strtolower( $val );
+						}
 					}
-				}
-				if ( $offset !== $length || array() === $types ) {
-					return '';
-				}
-				foreach ( $types as $type ) {
-					if ( 'radio' !== $type && 'checkbox' !== $type ) {
+					if ( $offset !== $length || array() === $types ) {
 						return '';
 					}
-				}
-				return $tag;
-			},
-			$html
-		);
+					foreach ( $types as $type ) {
+						if ( 'radio' !== $type && 'checkbox' !== $type ) {
+							return '';
+						}
+					}
+					return $tag;
+				},
+				$html
+			);
+		} while ( $html !== $previous );
+		return $html;
 	}
 
 	/**

@@ -143,6 +143,8 @@ final class BlogPostStylesTest extends TestCase {
 		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<input type="radio"' ) );
 		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<input value="x"type="password" type="radio">' ) );
 		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<input/type="password" type="radio">' ) );
+		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<inp<input>ut type="password" name="nested">' ) );
+		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<input type="radio " name="space">' ) );
 		self::assertSame(
 			'<input type="radio" class="lk-inv-radio" id="lk-inv-s1" name="lk-inv-sc" checked>',
 			BlogPostStyles::strip_disallowed_inputs( '<input type="radio" class="lk-inv-radio" id="lk-inv-s1" name="lk-inv-sc" checked>' )
@@ -277,7 +279,14 @@ final class BlogPostStylesTest extends TestCase {
 		$this->assert_tag_allows( $tags, 'path', array( 'd' ) );
 		$this->assert_tag_allows( $tags, 'circle', array( 'cx', 'cy', 'r' ) );
 		$this->assert_tag_allows( $tags, 'rect', array( 'rx' ) );
-		$this->assert_tag_allows( $tags, 'input', array( 'type', 'checked', 'class', 'id', 'name', 'data-*' ) );
+		$this->assert_tag_allows( $tags, 'input', array( 'checked', 'class', 'id', 'name', 'data-*' ) );
+		self::assertSame(
+			array(
+				'required' => true,
+				'values'   => array( 'radio', 'checkbox' ),
+			),
+			$tags['input']['type'] ?? null
+		);
 		$this->assert_tag_allows( $tags, 'img', array( 'decoding', 'fetchpriority' ) );
 		$this->assert_tag_allows( $tags, 'details', array( 'open' ) );
 		$this->assert_tag_allows( $tags, 'label', array( 'for' ) );
