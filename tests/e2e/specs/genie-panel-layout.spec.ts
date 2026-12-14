@@ -177,8 +177,17 @@ for (const lang of ['en', 'de']) {
 	test(
 		lang + ' Genie workspace leaves room around the retry panel',
 		async ({ page }) => {
-			await mockGenie(page, { width: 320, height: 568 });
-			await page.route('**/build/genie.js*', (route) => route.abort());
+			const state = await mockGenie(page, { width: 320, height: 568 });
+			let attempts = 0;
+			let missingStyle = false;
+			await page.route('**/build/genie.css*', (route) => {
+				missingStyle = true;
+				return route.abort();
+			});
+			await page.route('**/build/genie.js*', (route) => {
+				attempts += 1;
+				return attempts <= 2 ? route.abort() : route.continue();
+			});
 			await page.goto(
 				instance().url + (lang === 'de' ? '/de/genie/' : '/genie/'),
 				{ waitUntil: 'domcontentloaded' }
@@ -208,7 +217,15 @@ for (const lang of ['en', 'de']) {
 					16
 				);
 				expect(Math.abs(gap.left - gap.right)).toBeLessThanOrEqual(1);
+				expect(Math.abs(gap.top - gap.bottom)).toBeLessThanOrEqual(1);
 			}
+			expect(missingStyle).toBe(true);
+			expect(attempts).toBe(2);
+			await retry.tap();
+			await expect(panel).toHaveCount(0);
+			await expect(page.locator('.g-comp-in')).toBeVisible();
+			expect(attempts).toBe(3);
+			expect(state.requests).toHaveLength(0);
 		}
 	);
 

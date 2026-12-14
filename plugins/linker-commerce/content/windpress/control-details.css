@@ -318,6 +318,30 @@
 	text-decoration: none;
 	cursor: pointer;
 }
+/* The full-page entry has no floating dock to hold the recovery panel.
+   Keep this independent of the application script and stylesheet. */
+.linker-genie-panel--workspace:has(> [data-linker-genie-load-error]) {
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	min-height: min(70svh, 640px);
+	padding: var(--proto-space-6, 24px) 16px;
+}
+.linker-genie-panel--workspace > [data-linker-genie-load-error] {
+	box-sizing: border-box;
+	width: min(100%, 440px);
+	max-height: none;
+	padding: clamp(20px, 4vw, 32px);
+	border: 1px solid var(--proto-color-line, #dae1dd);
+	border-radius: var(--proto-radius-card, 24px);
+	background: #fff;
+	box-shadow: 0 12px 32px rgba(4, 15, 10, 0.08);
+	overflow-wrap: anywhere;
+}
+.linker-genie-panel--workspace [data-linker-genie-load-error] .linker-genie-load-error__actions button {
+	background: var(--proto-neutral-900, #0b1d16);
+	color: #fff;
+}
 [data-linker-genie-load-error] button:hover:enabled {
 	border-color: var(--proto-teal-600);
 	background: var(--proto-teal-50);
