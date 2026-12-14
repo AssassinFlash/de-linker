@@ -27,6 +27,7 @@ from linker_genie import (
 from linker_genie.abilities import AbilityClient
 from linker_genie.agent import build_model, model_name
 from linker_genie.chat_actions import direct, page_actions, shortcuts
+from linker_genie.chat_completion import InterruptedReply, complete_reply
 from linker_genie.chat_documents import (
     LIBRARY_PROMPTS,
 )
@@ -173,6 +174,7 @@ async def chat(
         clock.mark_first_event()
         yield ui.StartChunk(message_id=message_id)
         owned_model = None
+        stage = "prepare"
         try:
             if uploads:
                 with clock.phase(timing.ATTACHMENTS):
@@ -217,6 +219,7 @@ async def chat(
                 actions = [(desk.open_b2b_handoff_or_draft_inquiry, {})]
             if intent == "sizing":
                 actions = [(desk.build_configurator_prefill, {})]
+            stage = "direct_stream"
             generated = False
             if library_prompt:
                 source = text_reply(
@@ -240,6 +243,7 @@ async def chat(
                 await blocking(desk.authority.validate, desk.permission)
                 source = text_reply(desk.correction.answer)
             else:
+                stage = "model_stream"
                 generated = True
                 model = getattr(request.app.state, "chat_model", None)
                 if model is None:
@@ -253,8 +257,8 @@ async def chat(
                         "extra_body": {"reasoning_effort": "low"},
                     },
                 )
-                source = checked_stream(source, desk, transcript)
-            with clock.phase("model_stream" if generated else "direct_stream"):
+                source = checked_stream(complete_reply(source), desk, transcript)
+            with clock.phase(stage):
                 async for event in source:
                     if (ready := transcript.event(event, desk)) is not None:
                         if isinstance(ready, ui.TextDeltaChunk) and ready.delta.strip():
@@ -288,6 +292,7 @@ async def chat(
             ):
                 raise RuntimeError("incomplete_chat")
             if not probe:
+                stage = "record"
                 store = ledger()
                 with clock.phase(timing.LOG):
                     turn_id = await blocking(
@@ -305,7 +310,8 @@ async def chat(
                 # not send a deleted thread's readings back to WordPress.
                 if await blocking(store.forgotten, str(claims.conv_id)):
                     raise RuntimeError("conversation_deleted")
-                with clock.phase("commit"):
+                stage = "commit"
+                with clock.phase(stage):
                     outcome = await blocking(
                         callback,
                         callbacks,
@@ -337,7 +343,13 @@ async def chat(
                 message_metadata=None if probe else {"turn_id": turn_id},
             )
         except Exception as error:
-            log.error("genie.chat_failed cause=%s", type(error).__name__)
+            log.error(
+                "genie.chat_failed cause=%s stage=%s",
+                str(error)
+                if isinstance(error, InterruptedReply)
+                else type(error).__name__,
+                stage,
+            )
             yield ui.ErrorChunk(
                 error_text=desk.wording(
                     "I couldn’t finish this reply. Please retry.",
