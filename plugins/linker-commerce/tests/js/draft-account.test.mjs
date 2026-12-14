@@ -12,6 +12,8 @@ function draft(t) {
    <a href="#login" class="tv-b2b-acct-link">Sign in</a>
    <a href="#mobile" class="tv-b2b-mobile-portal-link"><span>Sign in</span></a>
   </header>
+  <div class="footer-account-entries"><a href="#footer">Sign in</a></div>
+  <details class="linker-inquiry-guest" open><a href="#partner">Sign in</a></details>
   <div id="tv-storefront-cart">
    <p hidden data-inquiry-draft-pending role="status">Update pending</p>
    <form class="woocommerce-cart-form">
@@ -49,6 +51,7 @@ function draft(t) {
 
 for (const [selector,hash] of [
  ['.tv-b2b-acct-link','#login'], ['.tv-b2b-mobile-portal-link span','#mobile'],
+ ['.footer-account-entries a','#footer'], ['.linker-inquiry-guest a','#partner'],
  ['.linker-price-login','#price'], ['.linker-create-account','#register'],
 ]) {
  test('resumes '+hash+' once after Woo confirms the typed quantity',async t=>{

@@ -175,6 +175,8 @@
 		if ( ! document.body.classList.contains( 'logged-in' ) ) {
 			const accountEntries = [
 				'.linker-price-login',
+				'.footer-account-entries > a',
+				'.linker-inquiry-guest > a',
 				'.linker-create-account',
 				'#tv-header-v2 .tv-b2b-acct-link',
 				'#tv-header-v2 .tv-b2b-mobile-portal-link',
