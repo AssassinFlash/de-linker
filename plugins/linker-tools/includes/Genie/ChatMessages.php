@@ -42,6 +42,7 @@ final class ChatMessages {
 		$parts = array();
 		$text  = array();
 		$notes = array();
+		$calls = array();
 		foreach ( $message['parts'] as $part ) {
 			if ( ! is_array( $part ) ) {
 				return null;
@@ -64,11 +65,15 @@ final class ChatMessages {
 				return null;
 			}
 			$name = 'dynamic-tool' === $type ? ( $part['toolName'] ?? '' ) : ( is_string( $type ) && str_starts_with( $type, 'tool-' ) ? substr( $type, 5 ) : '' );
-			if ( ! in_array( $name, self::TOOLS, true ) ) {
+			if ( ! in_array( $name, self::TOOLS, true ) || isset( $calls[ $part['toolCallId'] ] ) ) {
 				return null;
 			}
-			$output  = self::without_prices( $part['output'] );
-			$parts[] = array(
+			if ( ! empty( $part['output']['error'] ) || false === ( $part['output']['ok'] ?? null ) ) {
+				return null;
+			}
+			$output                       = self::without_prices( $part['output'] );
+			$calls[ $part['toolCallId'] ] = self::visible_tool( $name, $output );
+			$parts[]                      = array(
 				'type'       => 'tool-' . $name,
 				'toolCallId' => $part['toolCallId'],
 				'state'      => 'output-available',
@@ -84,10 +89,10 @@ final class ChatMessages {
 		}
 		$content = trim( implode( "\n", $text ) );
 		if ( '' === $content ) {
+			if ( ! in_array( true, $calls, true ) ) {
+				return null;
+			}
 			$content = trim( implode( "\n", array_filter( $notes ) ) );
-		}
-		if ( '' === $content && ( 'user' === $role || ! array_filter( $parts, static fn( array $part ): bool => isset( $part['toolCallId'] ) ) ) ) {
-			return null;
 		}
 		return array(
 			'role'     => self::role( $role ),
@@ -96,6 +101,25 @@ final class ChatMessages {
 			'parts'    => $parts,
 			'revision' => $revision,
 		);
+	}
+
+	/**
+	 * A message without text must contain a result the corresponding card can show.
+	 *
+	 * @param string              $name Tool name.
+	 * @param array<string,mixed> $output Public data after price filtering.
+	 */
+	private static function visible_tool( string $name, array $output ): bool {
+		$summary = is_string( $output['summary'] ?? null ) && '' !== trim( $output['summary'] );
+		return match ( $name ) {
+			'search_ci_products' => ! empty( $output['items'] ),
+			'compare_ci_products' => is_array( $output['models'] ?? null ) && count( $output['models'] ) >= 2 && ! empty( $output['rows'] ),
+			'check_compatibility_and_docs' => $summary || ! empty( $output['citations'] ),
+			'match_bom_or_nameplate' => $summary || ! empty( $output['items'] ) || ! empty( $output['unmatched'] ),
+			'open_b2b_handoff_or_draft_inquiry' => in_array( $output['kind'] ?? null, array( 'handoff', 'inquiry' ), true ),
+			'build_configurator_prefill' => $summary || ( is_string( $output['url'] ?? null ) && '' !== trim( $output['url'] ) ),
+			default => false,
+		};
 	}
 
 	/** Validate an opaque SDK identifier.
@@ -132,9 +156,11 @@ final class ChatMessages {
 	 * @param list<array<string,mixed>> $messages Trusted stored records.
 	 * @param string                    $revision Current Woo generation.
 	 * @param string                    $locale Page language or empty for a service read.
+	 * @param array                     $receipts Browser-only authorized receipts.
+	 * @phpstan-param array<string,list<array<string,mixed>>> $receipts
 	 * @return list<array<string,mixed>>
 	 */
-	public static function view( array $messages, string $revision, string $locale = '' ): array {
+	public static function view( array $messages, string $revision, string $locale = '', array $receipts = array() ): array {
 		$prices   = '' !== $locale && PublicationGuard::sees_prices();
 		$products = array();
 		$view     = array();
@@ -142,10 +168,19 @@ final class ChatMessages {
 			$parts = array();
 			foreach ( $message['parts'] ?? array() as $part ) {
 				if ( isset( $part['toolCallId'] ) ) {
-					if ( '' === $revision || ( $message['revision'] ?? '' ) !== $revision ) {
+					if ( '' === $revision || ( $message['revision'] ?? '' ) !== $revision || 'output-available' !== ( $part['state'] ?? '' ) ) {
+						$receipt = self::receipt_text( $part, $receipts, $locale, $messages[ $i - 1 ]['id'] ?? '', $message['id'] ?? '' );
+						if ( null !== $receipt ) {
+							$parts[] = array(
+								'type' => 'text',
+								'text' => $receipt,
+							);
+						}
 						continue;
 					}
-					if ( array() === $part['input'] ) {
+					// Older records can predate price removal at write time.
+					$part = self::without_prices( $part );
+					if ( empty( $part['input'] ) ) {
 						$part['input'] = new \stdClass();
 					}
 					foreach ( $part['output']['items'] ?? array() as $index => $item ) {
@@ -162,10 +197,14 @@ final class ChatMessages {
 				$parts[] = $part;
 			}
 			if ( ! array_filter( $parts, static fn( array $part ): bool => 'step-start' !== $part['type'] ) ) {
+				// Tool-only content comes from removed cards. Legacy text has no parts.
+				$text  = empty( $message['parts'] ) ? $message['content'] : (
+					'de' === $locale ? 'Dieses Ergebnis ist nicht mehr aktuell. Bitte fragen Sie erneut.' : 'This result is out of date. Please ask again.'
+				);
 				$parts = array(
 					array(
 						'type' => 'text',
-						'text' => $message['content'],
+						'text' => $text,
 					),
 				);
 			}
@@ -293,9 +332,10 @@ final class ChatMessages {
 	 * @param list<array<string,mixed>> $messages Owned stored messages.
 	 * @param string                    $kind Handoff or inquiry.
 	 * @param mixed                     $tool Required except for legacy inquiries.
+	 * @param bool                      $unique Require a single possible card for legacy recovery.
 	 * @return array<string,string>
 	 */
-	public static function anchor( array $messages, string $kind, mixed $tool ): array {
+	public static function anchor( array $messages, string $kind, mixed $tool, bool $unique = false ): array {
 		if ( ( 'handoff' === $kind || null !== $tool ) && ! self::identifier( $tool ) ) {
 			return array();
 		}
@@ -325,12 +365,59 @@ final class ChatMessages {
 					'user_message_id'      => $user['id'],
 					'tool_call_id'         => $part['toolCallId'],
 				);
-				if ( null === $tool ) {
+				if ( null === $tool && ! $unique ) {
 					return $anchor;
 				}
 			}
 		}
 		return $anchor;
+	}
+
+	/**
+	 * A native receipt for one confirmed card cannot acknowledge another.
+	 *
+	 * @param array<string,mixed> $previous Private receipt.
+	 * @param array<string,mixed> $note Requested confirmation.
+	 */
+	public static function same_card( array $previous, array $note ): bool {
+		foreach ( array( 'user_message_id', 'assistant_message_id', 'tool_call_id' ) as $key ) {
+			if ( ( $previous[ $key ] ?? null ) !== ( $note[ $key ] ?? null ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Replace an expired invitation with a receipt, never an actionable tool.
+	 *
+	 * @param array<string,mixed> $part Original invitation.
+	 * @param array               $receipts Owner-checked native receipts.
+	 * @phpstan-param array<string,list<array<string,mixed>>> $receipts
+	 * @param string              $locale Browser language only.
+	 * @param string              $question Original user message.
+	 * @param string              $answer Original assistant message.
+	 */
+	public static function receipt_text( array $part, array $receipts, string $locale, string $question, string $answer ): ?string {
+		if ( '' === $locale || ! is_string( $part['toolCallId'] ?? null ) || 'tool-open_b2b_handoff_or_draft_inquiry' !== ( $part['type'] ?? '' ) || 'output-available' !== ( $part['state'] ?? '' ) ) {
+			return null;
+		}
+		$kind = $part['output']['kind'] ?? '';
+		if ( ! in_array( $kind, array( 'handoff', 'inquiry' ), true ) || '' === $question || '' === $answer ) {
+			return null;
+		}
+		$anchor = array(
+			'user_message_id'      => $question,
+			'assistant_message_id' => $answer,
+			'tool_call_id'         => $part['toolCallId'],
+		);
+		foreach ( $receipts[ $kind ] ?? array() as $receipt ) {
+			$number = $receipt['order_number'] ?? '';
+			if ( self::same_card( $anchor, $receipt ) && is_string( $number ) && preg_match( '/\A[a-zA-Z0-9._-]{1,64}\z/', $number ) ) {
+				return 'de' === $locale ? 'Ihre Anfrage Nr. ' . $number . ' ist bei uns eingegangen.' : 'We received your inquiry #' . $number . '.';
+			}
+		}
+		return null;
 	}
 
 	/**

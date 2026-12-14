@@ -18,7 +18,9 @@ from linker_genie.chat_documents import (
     requested_sku,
     title,
 )
-from linker_genie.chat_tools import BRANDS, FOLLOW_UPS, Desk, Json
+from linker_genie.chat_selection import selection
+from linker_genie.chat_tools import BACKUP, BRANDS, COMPARE, ENGINEER, Desk, Json
+from linker_genie.routing.contract import Route
 from linker_genie.work import blocking
 
 
@@ -47,7 +49,8 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
         )
     )
     resolved_sku = None
-    if sku := requested_sku(desk.question, library):
+    bare_sku = question.startswith("dlk-") and not any(c.isspace() for c in question)
+    if sku := requested_sku(desk.question, library or bare_sku):
         rows = desk.read("search-products", text=sku, limit=3).get("qualified", [])
         matches = {
             pid
@@ -87,31 +90,38 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
                 {"query": files.query(desk.lang), "product_ids": [files.pid]},
             )
         ]
-    for pid, product in desk.permission.products.items():
-        if question and question in (
-            str(product.get("model", "")).casefold(),
-            str(product.get("sku", "")).casefold(),
-        ):
-            return [(desk.search_ci_products, {"product_id": pid})]
+    if bare_sku and resolved_sku:
+        return [(desk.search_ci_products, {"product_id": resolved_sku[1]})]
     if question in {
-        FOLLOW_UPS[locale][-1].casefold() for locale in FOLLOW_UPS
+        option.casefold() for option in ENGINEER.values()
     } or contact.asks_for_person(question):
         return [(desk.open_b2b_handoff_or_draft_inquiry, {"kind": "handoff"})]
     if inquiry.requests_inquiry(question):
         return [(desk.open_b2b_handoff_or_draft_inquiry, {"kind": "inquiry"})]
     backup = desk.backup_followup()
-    if backup or question in {opts[1].casefold() for opts in FOLLOW_UPS.values()}:
+    if question in {option.casefold() for option in COMPARE.values()} | {
+        "compare these systems",
+        "diese systeme vergleichen",
+    }:
         ids = desk.previous_ids()
+        if len(ids) >= 2:
+            return [(desk.compare_ci_products, {"product_ids": ids})]
+        desk.correction = Route(
+            "clarify",
+            answer=desk.wording(
+                "Which two to four models would you like to compare?",
+                "Welche zwei bis vier Modelle möchten Sie vergleichen?",
+            ),
+        )
+        return []
+    if backup:
+        ids = desk.previous_ids(include_documents=True)
         if len(ids) >= 2:
             models = [
                 desk.permission.products[desk.permission.canonical(pid) or pid]["model"]
                 for pid in ids
             ]
-            topic = (
-                FOLLOW_UPS[desk.lang][0] + " backup STS Ersatzstrom"
-                if backup
-                else desk.question
-            )
+            topic = BACKUP[desk.lang] + " backup STS Ersatzstrom"
             docs = (
                 desk.check_compatibility_and_docs,
                 {"query": " ".join([topic, *models]), "product_ids": ids},
@@ -119,6 +129,8 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
             if backup == "why":
                 return [docs]
             return [(desk.compare_ci_products, {"product_ids": ids}), docs]
+    if (chosen := selection(desk)) is not None:
+        return chosen
     if catalogue_request(desk):
         return [(desk.match_bom_or_nameplate, {})]
     if desk.correction and desk.correction.calls:
@@ -163,16 +175,20 @@ def introduction(desk: Desk, output: Json) -> str:
                 "I couldn’t find a matching product. Which model do you need?",
                 "Ich habe kein passendes Produkt gefunden. Welches Modell suchen Sie?",
             )
-        product = output["items"][0]
-        link = f"[{product['model']}]({product['url']})"
-        if len(output["items"]) == 1:
+        product_links = [f"[{p['model']}]({p['url']})" for p in output["items"]]
+        if len(product_links) == 1:
             return desk.wording(
-                f"Here are the details for {link}.",
-                f"Hier finden Sie die Angaben zu {link}.",
+                f"Here are the details for {product_links[0]}.",
+                f"Hier finden Sie die Angaben zu {product_links[0]}.",
             )
+        product_names = (
+            ", ".join(product_links[:-1])
+            + desk.wording(" and ", " und ")
+            + product_links[-1]
+        )
         return desk.wording(
-            f"Start with {link}. Which backup option do you need?",
-            f"Sehen Sie sich zuerst {link} an. Welche Ersatzstromlösung benötigen Sie?",
+            f"I found {product_names}. Which model would you like to check?",
+            f"Ich habe {product_names} gefunden. Welches Modell möchten Sie prüfen?",
         )
     if desk.condition_request and "citations" in output:
         # The document tool renders this summary with its two current sources.
@@ -207,15 +223,13 @@ def introduction(desk: Desk, output: Json) -> str:
                 "For built-in backup, check the switching function and the equipment pairing separately. The power ratings alone cannot confirm either.",
                 "Für integrierten Ersatzstrom sind die Umschaltfunktion und die Gerätekombination getrennt zu prüfen. Die Leistungswerte allein belegen beides nicht.",
             )
-        links = " · ".join(
-            f"[{m['model']}]({m['canonical_url']})"
-            for m in output["models"]
-            if m["canonical_url"]
-        )
-        return desk.wording(
-            f"Compare the technical data for {links}.",
-            f"Vergleichen Sie die technischen Daten von {links}.",
-        )
+        if not output["models"]:
+            return desk.wording(
+                "I couldn’t verify the comparison data for these models. Please check the model numbers or ask an engineer.",
+                "Ich konnte die Vergleichsdaten für diese Modelle nicht bestätigen. Bitte prüfen Sie die Modellnummern oder fragen Sie unser Technikteam.",
+            )
+        # CompareUI renders all model links directly above their values.
+        return ""
     # The configurator card already contains its localised summary and action.
     if "url" in output and "summary" in output:
         return ""

@@ -1,4 +1,5 @@
 /** Fake only the two WordPress conversation boundaries. The page, loader, SDK and shadow components run unmodified. */
+import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { instance } from './instance';
 import { seedConsentCookies } from './consent';
@@ -105,6 +106,16 @@ export const partsTool: Tool = {
 	},
 };
 
+export function committedId(conversation: number, question: string) {
+	return (
+		'genie-' +
+		createHash('sha256')
+			.update(conversation + ':' + question)
+			.digest('hex')
+			.slice(0, 32)
+	);
+}
+
 export function completed(id: string, text: string, tools: Tool[]): Message {
 	return {
 		id,
@@ -210,7 +221,9 @@ export async function mockGenie(
 		if (state.mode === 'offline')
 			return route.fulfill({ status: 502, body: 'offline' });
 		const reply = completed(
-			'answer-' + state.requests.length,
+			state.mode === 'cut'
+				? committedId(state.id, body.messages.at(-1)!.id)
+				: 'answer-' + state.requests.length,
 			state.text,
 			state.tools
 		);

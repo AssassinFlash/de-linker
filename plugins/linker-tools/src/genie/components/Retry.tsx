@@ -3,9 +3,13 @@ import { __ } from '@wordpress/i18n';
 
 export function Retry( {
 	retry,
+	checking,
+	unconfirmed,
 	inquiry,
 }: {
 	retry: () => void;
+	checking?: boolean;
+	unconfirmed?: boolean;
 	inquiry?: React.ReactNode;
 } ) {
 	const notice = useRef< HTMLDivElement >( null );
@@ -56,12 +60,23 @@ export function Retry( {
 	return (
 		<div ref={ notice } className="g-fault" role="alert">
 			<span>
-				{ __(
-					'Connection interrupted. Your earlier replies are still here.',
-					'linker-tools'
-				) }
+				{ unconfirmed
+					? __(
+							'We could not confirm receipt. Please try again.',
+							'linker-tools'
+						)
+					: __(
+							'Connection interrupted. Your earlier replies are still here.',
+							'linker-tools'
+						) }
 			</span>
-			<button className="g-fault-btn" type="button" onClick={ retry }>
+			<button
+				className="g-fault-btn"
+				type="button"
+				disabled={ checking }
+				aria-busy={ checking }
+				onClick={ retry }
+			>
 				{ __( 'Try again', 'linker-tools' ) }
 			</button>
 			{ inquiry }

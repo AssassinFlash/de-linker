@@ -62,14 +62,46 @@ final class NativeTransfer {
 		$hex   = hash_hmac( 'sha256', $action . '|' . $key, wp_salt( 'nonce' ) );
 		$id    = substr( $hex, 0, 8 ) . '-' . substr( $hex, 8, 4 ) . '-4' . substr( $hex, 13, 3 ) . '-a' . substr( $hex, 17, 3 ) . '-' . substr( $hex, 20, 12 );
 		$owner = new Identity( hash_hmac( 'sha256', 'owned-genie-conversation|' . $conversation, wp_salt( 'auth' ) ), Identity::account( get_current_user_id() ) );
-		return Business::write_once(
+
+		$link    = static function ( WC_Order $order, bool $legacy = false ) use ( $conversation, $meta, $note, $source, $action ) {
+			// A concurrent submission may have linked the same order while this
+			// request was waiting for the native write lock.
+			wp_cache_delete( $conversation, 'post_meta' );
+			foreach ( get_post_meta( $conversation, $meta, false ) as $previous ) {
+				if ( is_array( $previous ) && $order->get_id() === (int) ( $previous['order'] ?? 0 ) ) {
+					return ChatMessages::same_card( $previous, $note ) ? true : self::stale( $action );
+				}
+			}
+			if ( $legacy ) {
+				// Older fingerprints omitted the card. Without a saved receipt,
+				// only one possible invitation in the exact original thread is proof.
+				$thread = ( new Thread() )->read( $conversation );
+				$only   = ChatMessages::anchor( $thread['messages'], 'inquiry', null, true );
+				if ( isset( $thread['operation_id'] ) || self::source( $conversation, $thread ) !== $source || ! ChatMessages::same_card( $only, $note ) ) {
+					return self::stale( $action );
+				}
+			}
+			if ( ! empty( $note['handoff'] ) || ! empty( $note['tool_call_id'] ) ) {
+				$note['order_number'] = (string) $order->get_order_number();
+			}
+			$note['source']   = $source;
+			$note['messages'] = (int) explode( ':', $source )[1];
+			$history          = $note + array(
+				'at'      => time(),
+				'order'   => $order->get_id(),
+				'receipt' => NativeTransfer::receipt_sent( $order ),
+			);
+			return false !== add_post_meta( $conversation, $meta, wp_slash( $history ) ) ? true : self::unavailable( $action );
+		};
+		$payload = array(
+			'source' => $source,
+			'email'  => $note['email'],
+			'input'  => $input,
+		);
+		$result  = Business::write_once(
 			$id,
 			$action,
-			array(
-				'source' => $source,
-				'email'  => $note['email'],
-				'input'  => $input,
-			),
+			$payload,
 			static function () use ( $write, $action ) {
 				$sent = $write();
 				if ( is_wp_error( $sent ) ) {
@@ -91,25 +123,18 @@ final class NativeTransfer {
 				return Turnstile::check( $action, array( 'cf-turnstile-response' => $request->get_param( 'cf-turnstile-response' ) ) );
 			},
 			$owner,
-			static function ( WC_Order $order ) use ( $conversation, $meta, $note, $source, $action ) {
-				foreach ( get_post_meta( $conversation, $meta, false ) as $previous ) {
-					if ( is_array( $previous ) && $order->get_id() === (int) ( $previous['order'] ?? 0 ) ) {
-						return true;
-					}
-				}
-				if ( ! empty( $note['handoff'] ) || ! empty( $note['tool_call_id'] ) ) {
-					$note['order_number'] = (string) $order->get_order_number();
-				}
-				$note['source']   = $source;
-				$note['messages'] = (int) explode( ':', $source )[1];
-				$history          = $note + array(
-					'at'      => time(),
-					'order'   => $order->get_id(),
-					'receipt' => NativeTransfer::receipt_sent( $order ),
-				);
-				return false !== add_post_meta( $conversation, $meta, wp_slash( $history ) ) ? true : self::unavailable( $action );
-			}
+			$link
 		);
+		if ( $result instanceof WC_Order || 'genie_inquiry' !== $action || ! isset( $input['tool_call_id'], $result->errors['linker_admission_payload_changed'] ) ) {
+			return $result;
+		}
+
+		// Keep the same UUID and owner. An old fingerprint may recover an
+		// existing order under its native lock, but must never place one.
+		unset( $payload['input']['user_message_id'], $payload['input']['assistant_message_id'], $payload['input']['tool_call_id'] );
+		$refuse = static fn (): WP_Error => $result;
+		$prior  = Business::write_once( $id, $action, $payload, $refuse, $refuse, $owner, static fn ( WC_Order $order ) => $link( $order, true ) );
+		return $prior instanceof WP_Error && isset( $prior->errors['linker_admission_payload_changed'] ) ? self::stale( $action ) : $prior;
 	}
 
 	/**

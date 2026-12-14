@@ -104,6 +104,14 @@ async def incoming(
             r"[a-zA-Z0-9_.:-]{1,128}", message["id"]
         ):
             raise ValueError
+        # A lost finish can send the same question back after WordPress has
+        # committed it. Recover via the authorized thread instead of generating
+        # another answer or attachment ID. Browser history is never evidence.
+        if any(
+            isinstance(prior, dict) and prior.get("id") == message["id"]
+            for prior in server.get("messages", [])
+        ):
+            raise HTTPException(409, "refresh_session")
         texts = []
         files = []
         for part in message["parts"]:
@@ -153,14 +161,16 @@ def callback(client: httpx.Client, token: str, route: str, body: Json) -> Json:
     if not auth:
         raise HTTPException(503, "chat_unavailable")
     try:
-        response = client.post(
-            "/wp-json/linker/v1/genie/" + route,
-            json=body,
-            headers={
-                "X-Linker-Service-Token": auth,
-                "X-Linker-Chat-Cap": token,
-            },
-        )
+        path = "/wp-json/linker/v1/genie/" + route
+        headers = {"X-Linker-Service-Token": auth, "X-Linker-Chat-Cap": token}
+        try:
+            response = client.post(path, json=body, headers=headers)
+        except (httpx.ReadError, httpx.ReadTimeout, httpx.RemoteProtocolError):
+            if route != "commit":
+                raise
+            # Only the acknowledgement is uncertain. Repeat the same signed
+            # pair once, including the original turn ID, never a new answer.
+            response = client.post(path, json=body, headers=headers, timeout=5.0)
         if response.is_error:
             # Attribute the failure without logging a token, remote body or question.
             code = "other"
@@ -186,7 +196,10 @@ def callback(client: httpx.Client, token: str, route: str, body: Json) -> Json:
         if response.status_code in (401, 403, 409):
             raise HTTPException(response.status_code, "refresh_session")
         response.raise_for_status()
-        return dict(response.json())
+        result = response.json()
+        if not isinstance(result, dict):
+            raise ValueError("invalid chat callback")
+        return result
     except (ValueError, TypeError, httpx.HTTPError) as error:
         if not isinstance(error, httpx.HTTPStatusError):
             log.warning(
@@ -202,9 +215,19 @@ def without_prices(value: Any) -> Any:
         return [without_prices(item) for item in value]
     if isinstance(value, dict):
         return {
-            key: without_prices(item)
+            key: False if key == "price_visible" else without_prices(item)
             for key, item in value.items()
-            if key not in ("price", "price_line", "price_html")
+            if key
+            not in (
+                "price",
+                "price_line",
+                "price_html",
+                "price_reason",
+                "prices",
+                "proof",
+                "draft_proofs",
+                "user_context",
+            )
         }
     return value
 

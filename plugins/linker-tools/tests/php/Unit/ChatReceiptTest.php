@@ -74,6 +74,11 @@ final class ChatReceiptTest extends TestCase {
 		$this->assertSame( 'answer-first', $anchor['assistant_message_id'] );
 		$this->assertSame( 'question-first', $anchor['user_message_id'] );
 		$this->assertSame( 'tool-first', $anchor['tool_call_id'] );
+		$this->assertTrue( ChatMessages::same_card( $anchor + array( 'order' => 1 ), $anchor ) );
+		$this->assertTrue( ChatMessages::same_card( array(), array() ) );
+		foreach ( array_keys( $anchor ) as $key ) {
+			$this->assertFalse( ChatMessages::same_card( $anchor, array( $key => 'another' ) + $anchor ) );
+		}
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', null ) );
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', array( 'tool-first' ) ) );
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'inquiry', 'tool-first' ) );
@@ -86,6 +91,42 @@ final class ChatReceiptTest extends TestCase {
 		$messages[1]['parts'][0]['output']['kind'] = 'inquiry';
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'tool-first' ) );
 		$this->assertSame( 'tool-first', ChatMessages::anchor( $messages, 'inquiry', null )['tool_call_id'] );
+		$this->assertSame( $anchor, ChatMessages::anchor( $messages, 'inquiry', null, true ) );
+		// A pre-upgrade order without a note cannot distinguish these two invitations.
+		$messages[3]['parts'][0]['state']          = 'output-available';
+		$messages[3]['parts'][0]['output']['kind'] = 'inquiry';
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'inquiry', null, true ) );
+		$this->assertSame( 'tool-last', ChatMessages::anchor( $messages, 'inquiry', null )['tool_call_id'] );
+		$this->assertSame( $anchor, ChatMessages::anchor( $messages, 'inquiry', 'tool-first' ) );
+	}
+
+	/** Only an authorized receipt can replace a withdrawn invitation in browser history. */
+	public function test_a_receipt_is_an_inert_browser_notice_bound_to_one_pair(): void {
+		$part = array(
+			'type'       => 'tool-open_b2b_handoff_or_draft_inquiry',
+			'toolCallId' => 'call',
+			'state'      => 'output-available',
+			'output'     => array(
+				'kind'    => 'inquiry',
+				'summary' => 'withdrawn facts',
+			),
+		);
+		$note = array(
+			'order_number'         => 'A-42',
+			'user_message_id'      => 'q',
+			'assistant_message_id' => 'a',
+			'tool_call_id'         => 'call',
+			'email'                => 'private@example.test',
+		);
+		$rows = array( 'inquiry' => array( $note ) );
+		$this->assertSame( 'We received your inquiry #A-42.', ChatMessages::receipt_text( $part, $rows, 'en', 'q', 'a' ) );
+		$this->assertNull( ChatMessages::receipt_text( $part, $rows, '', 'q', 'a' ) );
+		$this->assertNull( ChatMessages::receipt_text( $part, $rows, 'de', 'other', 'a' ) );
+		$this->assertNull( ChatMessages::receipt_text( $part, $rows, 'de', 'q', 'other' ) );
+		$this->assertNull( ChatMessages::receipt_text( $part, array(), 'de', 'q', 'a' ) );
+		$part['output']['kind'] = 'handoff';
+		$this->assertNull( ChatMessages::receipt_text( $part, $rows, 'en', 'q', 'a' ) );
+		$this->assertSame( 'Ihre Anfrage Nr. A-42 ist bei uns eingegangen.', ChatMessages::receipt_text( $part, array( 'handoff' => array( $note ) ), 'de', 'q', 'a' ) );
 	}
 
 	/** Capture real selection evidence without inviting the customer a second time. */

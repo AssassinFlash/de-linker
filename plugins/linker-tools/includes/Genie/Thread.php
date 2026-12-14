@@ -121,11 +121,27 @@ class Thread {
 	 * @param string                    $revision Current Woo generation.
 	 * @param list<array<string,mixed>> $readings Newly extracted text only.
 	 * @param int                       $turn Service log ID.
+	 * @param callable():bool|null      $authorize Recheck the live owner and publication under the commit lock.
 	 */
-	public function append( int $conversation, array $user, array $assistant, string $revision, array $readings = array(), int $turn = 0 ): bool {
+	public function append( int $conversation, array $user, array $assistant, string $revision, array $readings = array(), int $turn = 0, ?callable $authorize = null ): bool {
 		$question = ChatMessages::stored( $user, 'user', $revision );
 		$answer   = ChatMessages::stored( $assistant, 'assistant', $revision );
-		if ( $conversation < 1 || '' === $revision || null === $question || null === $answer || $question['id'] === $answer['id'] || ! $this->lock( $conversation, 3 ) ) {
+		if ( $conversation < 1 || '' === $revision || null === $question || null === $answer || $question['id'] === $answer['id'] || count( $readings ) > self::READINGS_LIMIT ) {
+			return false;
+		}
+		$ids = array();
+		foreach ( $readings as $reading ) {
+			$id = $reading['id'] ?? null;
+			if ( ! is_string( $id ) || '' === $id || in_array( $id, $ids, true ) ) {
+				return false;
+			}
+			$ids[] = $id;
+		}
+		if ( $ids ) {
+			// IDs bind the pair to its readings without copying private evidence into history.
+			$question['reading_ids'] = $ids;
+		}
+		if ( ! $this->lock( $conversation, 3 ) ) {
 			return false;
 		}
 		if ( $turn > 0 ) {
@@ -133,17 +149,22 @@ class Thread {
 		}
 		try {
 			wp_cache_delete( $conversation, 'post_meta' );
-			$stored  = $this->read( $conversation );
-			$history = MessageHistory::history( $stored['messages'], $stored['stream'] );
+			$stored   = $this->read( $conversation );
+			$history  = MessageHistory::history( $stored['messages'], $stored['stream'] );
+			$attached = $ids ? array_values( array_filter( $this->readings( $conversation ), static fn( array $row ): bool => in_array( $row['id'], $ids, true ) ) ) : array();
+			if ( ( null !== $authorize && ! $authorize() ) || true !== $this->owns( $conversation ) ) {
+				return false;
+			}
 			foreach ( $history as $index => $message ) {
 				if ( ( $message['id'] ?? null ) === $question['id'] ) {
-					return self::completion_digest( array_slice( $history, $index, 2 ), '' ) === self::completion_digest( array( $question, $answer ), '' );
+					return $readings === $attached && self::completion_digest( array_slice( $history, $index, 2 ), '' ) === self::completion_digest( array( $question, $answer ), '' );
 				}
 				if ( ( $message['id'] ?? null ) === $answer['id'] ) {
 					return false;
 				}
 			}
-			if ( true !== $this->owns( $conversation ) ) {
+			// Parallel uploads can allocate the same next ID from an earlier snapshot.
+			if ( $attached ) {
 				return false;
 			}
 			$history[] = $question;
@@ -162,11 +183,13 @@ class Thread {
 	 * @param int    $conversation Already authorized conversation.
 	 * @param string $revision Current Woo generation.
 	 * @param string $locale Browser language or empty for service history.
+	 * @param array  $receipts Browser-only authorized receipts.
+	 * @phpstan-param array<string,list<array<string,mixed>>> $receipts
 	 * @return list<array<string,mixed>>
 	 */
-	public function ui_messages( int $conversation, string $revision, string $locale = '' ): array {
+	public function ui_messages( int $conversation, string $revision, string $locale = '', array $receipts = array() ): array {
 		$stored = $this->read( $conversation );
-		return ChatMessages::view( MessageHistory::history( $stored['messages'], $stored['stream'] ), $revision, $locale );
+		return ChatMessages::view( MessageHistory::history( $stored['messages'], $stored['stream'] ), $revision, $locale, $receipts );
 	}
 
 	/**
@@ -188,7 +211,7 @@ class Thread {
 				if ( ( $part['toolCallId'] ?? null ) !== $tool ) {
 					continue;
 				}
-				if ( null !== $found ) {
+				if ( null !== $found || 'output-available' !== ( $part['state'] ?? '' ) ) {
 					return array();
 				}
 				$found = ChatMessages::lines( $part, $product );
@@ -440,15 +463,16 @@ class Thread {
 		$done = array();
 		try {
 			foreach ( $writes as $key => $value ) {
+				// A WordPress hook may throw after the value has already landed.
+				$done[] = $key;
 				if ( ! $this->put_meta( $conversation, $key, $value ) ) {
-					$this->restore_meta( $conversation, $previous, $done, $key );
+					$this->restore_meta( $conversation, $previous, $done );
 					return false;
 				}
-				$done[] = $key;
 			}
 		} catch ( \Throwable $failure ) {
 			unset( $failure );
-			$this->restore_meta( $conversation, $previous, $done, null );
+			$this->restore_meta( $conversation, $previous, $done );
 			return false;
 		}
 		return true;
@@ -469,16 +493,16 @@ class Thread {
 	 *
 	 * @param int                  $conversation Conversation post ID.
 	 * @param array<string, mixed> $previous     Values captured before the writes.
-	 * @param string[]             $done         Keys whose new value landed.
-	 * @param string|null          $failed       The key that failed, when the failure was a false return.
+	 * @param string[]             $done         Keys attempted, including the interrupted write.
 	 */
-	private function restore_meta( int $conversation, array $previous, array $done, ?string $failed ): void {
-		$keys = $done;
-		if ( null !== $failed ) {
-			$keys[] = $failed;
-		}
-		foreach ( $keys as $key ) {
-			$this->put_meta( $conversation, $key, $previous[ $key ] ?? '' );
+	private function restore_meta( int $conversation, array $previous, array $done ): void {
+		foreach ( $done as $key ) {
+			try {
+				$this->put_meta( $conversation, $key, $previous[ $key ] ?? '' );
+			} catch ( \Throwable $error ) {
+				// The commit already failed. Still restore the other members of the pair.
+				continue;
+			}
 		}
 	}
 
@@ -487,15 +511,16 @@ class Thread {
 	 *
 	 * The update_post_meta return is false both when the write fails and when
 	 * the value is unchanged. The read-back is the difference: unchanged
-	 * is success. Messages and the stream are passed through wp_slash so
-	 * JSON escapes survive WordPress unslashing them (#223).
+	 * is success. Escape messages, streams and reading text before WordPress
+	 * unslashes them, including paths and literal backslashes in documents.
 	 *
 	 * @param int    $conversation Conversation post ID.
 	 * @param string $key          Meta key.
 	 * @param mixed  $value        Value as record() wants it stored.
 	 */
 	private function put_meta( int $conversation, string $key, mixed $value ): bool {
-		$slashed = ( self::MESSAGES === $key || self::STREAM === $key ) ? wp_slash( $value ) : $value;
+		$escape  = in_array( $key, array( self::MESSAGES, self::STREAM, self::READINGS ), true );
+		$slashed = $escape ? wp_slash( $value ) : $value;
 		$written = update_post_meta( $conversation, $key, $slashed );
 		if ( false !== $written ) {
 			return true;
@@ -503,7 +528,7 @@ class Thread {
 		wp_cache_delete( $conversation, 'post_meta' );
 		$current = get_post_meta( $conversation, $key, true );
 		$stored  = $value;
-		if ( function_exists( 'wp_unslash' ) && ( self::MESSAGES === $key || self::STREAM === $key ) ) {
+		if ( $escape && function_exists( 'wp_unslash' ) ) {
 			$stored = wp_unslash( $slashed );
 		}
 		return $current == $stored; // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- post meta scalars come back as strings.

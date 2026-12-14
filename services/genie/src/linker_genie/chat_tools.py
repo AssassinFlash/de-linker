@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-import math
 import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
-from urllib.parse import unquote, urljoin, urlsplit
 
 from linker_genie import jev, knowledge, parts, solution, timing
 from linker_genie.abilities import Abilities
+from linker_genie.chat_cards import ORIGIN as ORIGIN
+from linker_genie.chat_cards import comparison_table, prefill_summary, product_specs
+from linker_genie.chat_cards import display_value as display_value
+from linker_genie.chat_cards import public_url as public_url
 from linker_genie.chat_conditions import MatrixQuestion
 from linker_genie.chat_documents import FileRequest, title
 from linker_genie.chat_report import report_summary as report_summary
@@ -17,19 +19,13 @@ from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import PublicationClient, PublicationUnavailable, Snapshot
 from linker_genie.routing.contract import Route
 from linker_genie.schema import AttachmentReading, Locale, PageContext, TurnMessage
-from linker_genie.site_config import environment
 from linker_genie.storeapi import StoreVocabulary
 
 type Json = dict[str, Any]
-ORIGIN = "https://de-linker.com"
-FOLLOW_UPS = {
-    "en": ["Built-in backup", "Compare these systems", "Ask an engineer"],
-    "de": [
-        "Integrierter Ersatzstrom (4-Pol-STS)",
-        "Diese Systeme vergleichen",
-        "Technikteam fragen",
-    ],
-}
+COMPARE = {"en": "Compare models", "de": "Modelle vergleichen"}
+ENGINEER = {"en": "Ask an engineer", "de": "Technikteam fragen"}
+# Keep earlier backup prompts actionable when a customer revisits a saved answer.
+BACKUP = {"en": "Built-in backup", "de": "Integrierter Ersatzstrom (4-Pol-STS)"}
 BRANDS = {"saj", "goodwe", "pylontech", "sungrow", "huawei", "deye", "ecoflow"}
 
 
@@ -42,66 +38,8 @@ _CHS2_PAGES = {
 }
 
 
-def public_url(value: Any) -> str:
-    """Only site links returned by current Woo or the permitted index."""
-    if not isinstance(value, str) or not value or "\\" in value:
-        return ""
-    origin = environment().get("GENIE_CHAT_ORIGIN", ORIGIN)
-    url = urljoin(origin, value)
-    parsed = urlsplit(url)
-    path = unquote(parsed.path).lower()
-    if f"{parsed.scheme}://{parsed.netloc}" not in {origin, ORIGIN} or any(
-        part in path
-        for part in (
-            "/commercial-energy-storage",
-            "/de/gewerbespeicher-systeme",
-            "/wp-admin",
-            "/wp-json",
-        )
-    ):
-        return ""
-    return url
-
-
 def untag(text: str) -> str:
     return re.sub(r"\[n\d+=([^\]]+)\]", r"\1", text)
-
-
-def display_value(value: Any, lang: Locale) -> str:
-    """Woo sends raw comparison values, including ranges and the unknown sentinel."""
-    if isinstance(value, bool):
-        if lang == "de":
-            return "Ja" if value else "Nein"
-        return "Yes" if value else "No"
-    if isinstance(value, (int, float)) and math.isfinite(value):
-        number = str(value).removesuffix(".0")
-        return number.replace(".", ",") if lang == "de" else number
-    if isinstance(value, dict) and all(
-        type(value.get(k)) in (float, int) and math.isfinite(value[k])
-        for k in ("min", "max")
-    ):
-        return "–".join(display_value(value[k], lang) for k in ("min", "max"))
-    if isinstance(value, str) and value.strip().lower() not in {"", "unknown", "null"}:
-        return value
-    return "—"
-
-
-def product_specs(facts: Json, lang: Locale) -> list[Json]:
-    labels = [
-        ("ac_power_kw", "AC-Leistung", "AC output", "kW"),
-        ("usable_kwh", "Nutzbare Kapazität", "Usable capacity", "kWh"),
-        ("nominal_kwh", "Nennkapazität", "Nominal capacity", "kWh"),
-        ("pv_input_kw", "PV-Eingangsleistung", "PV input", "kW"),
-        ("phase", "Phasen", "Phases", ""),
-    ]
-    return [
-        {
-            "label": de if lang == "de" else en,
-            "value": f"{display_value(value, lang)} {unit}".rstrip(),
-        }
-        for key, de, en, unit in labels
-        if type(value := facts.get(key)) in (int, float)
-    ][:4]
 
 
 @dataclass
@@ -128,6 +66,7 @@ class Desk:
     file_request: FileRequest | None = None
     condition_request: MatrixQuestion | None = None
     correction: Route | None = None
+    selection_ids: frozenset[int] | None = None
     clock: timing.Timing = field(default_factory=timing.Timing)
 
     def wording(self, en: str, de: str) -> str:
@@ -197,7 +136,7 @@ class Desk:
 
     def backup_followup(self) -> Literal["backup", "why"] | None:
         """Interpret a short question only in the last server-committed exchange."""
-        options = {choices[0].casefold() for choices in FOLLOW_UPS.values()}
+        options = {topic.casefold() for topic in BACKUP.values()}
         options.update({"4-pol-sts", "integrierter ersatzstrom"})
 
         def normalize(text: str) -> str:
@@ -252,23 +191,30 @@ class Desk:
                     fallback = fallback or hit
         return fallback
 
-    def previous_ids(self) -> list[int]:
-        for message in reversed(self.history):
-            if message.get("role") != "assistant":
+    def previous_ids(self, *, include_documents: bool = False) -> list[int]:
+        """Use the last committed selection, never an older list across a topic change."""
+        if not self.history or self.history[-1].get("role") != "assistant":
+            return []
+        for part in reversed(self.history[-1]["parts"]):
+            if (
+                include_documents
+                and part.get("type") == "tool-check_compatibility_and_docs"
+            ):
+                ids = list((part.get("input") or {}).get("product_ids") or [])
+            elif part.get("type") in (
+                "tool-search_ci_products",
+                "tool-compare_ci_products",
+                "tool-match_bom_or_nameplate",
+            ):
+                output = part.get("output") or {}
+                ids = [
+                    p["product_id"]
+                    for p in (output.get("items") or output.get("models") or [])
+                ]
+            else:
                 continue
-            for part in reversed(message["parts"]):
-                if part.get("type") in (
-                    "tool-search_ci_products",
-                    "tool-compare_ci_products",
-                    "tool-match_bom_or_nameplate",
-                ):
-                    output = part.get("output") or {}
-                    ids = [
-                        p["product_id"]
-                        for p in (output.get("items") or output.get("models") or [])
-                    ]
-                    self.permission.require_products(ids)
-                    return ids[:4]
+            self.permission.require_products(ids)
+            return ids[:4]
         return []
 
     def product(self, row: Json, quantity: int = 1) -> Json:
@@ -328,6 +274,22 @@ class Desk:
             search = dict(self.correction.calls[0].arguments)
             search["limit"] = 3
             rows = self.read("search-products", **search).get("qualified", [])
+            if search.get("device_class") and not self.correction.answer:
+                # Woo keeps unknowns for a single equality filter. An explicit
+                # category request may only present a positively identified match.
+                rows = [
+                    row
+                    for row in rows
+                    if (row.get("facts") or {}).get("device_class")
+                    == search["device_class"]
+                ]
+            if self.selection_ids is not None:
+                rows = [
+                    row
+                    for row in rows
+                    if self.permission.canonical(row["product_id"])
+                    in self.selection_ids
+                ]
         elif self.brand_products is not None and key == self.question.casefold():
             # The authenticated WP proxy ran this ability in the caller's current
             # session and sent the result together with its permission snapshot.
@@ -356,43 +318,24 @@ class Desk:
         ]
         return {
             "items": items,
-            "follow_ups": FOLLOW_UPS[self.lang]
+            "follow_ups": [COMPARE[self.lang], ENGINEER[self.lang]]
             if len(items) > 1
-            else [FOLLOW_UPS[self.lang][-1]],
+            else [ENGINEER[self.lang]],
         }
 
     def compare_ci_products(self, product_ids: list[int]) -> Json:
         """Compare two to four current catalogue IDs from this conversation."""
-        ids = list(dict.fromkeys(product_ids))[:4]
-        if len(ids) < 2:
+        ids = list(dict.fromkeys(product_ids))
+        self.permission.require_products(ids)
+        if not 2 <= len(ids) <= 4 or len(
+            {self.permission.canonical(i) for i in ids}
+        ) != len(ids):
             return {"models": [], "rows": []}
         result = self.read("compare-products", product_ids=ids)
-        models = []
-        for row in result.get("products", []):
-            pid = row["product_id"]
-            native = self.permission.products[self.permission.canonical(pid) or pid]
-            models.append(
-                {
-                    "product_id": pid,
-                    "model": row.get("model") or native.get("model") or row["title"],
-                    "brand": row.get("brand") or native.get("brand") or "",
-                    "canonical_url": public_url(row["url"]),
-                }
-            )
-        rows = [
-            {
-                "parameter": row["label"],
-                "values": {
-                    entry["model"]: display_value(
-                        row["values"].get(str(entry["product_id"])), self.lang
-                    )
-                    for entry in models
-                },
-            }
-            for row in result.get("rows", [])
-            if isinstance(row["values"], dict)
-        ]
-        return {"models": models, "rows": rows}
+        table = comparison_table(result, ids, self.permission, self.lang)
+        if not self.backup_followup():
+            table["follow_ups"] = [ENGINEER[self.lang]]
+        return table
 
     def check_compatibility_and_docs(
         self, query: str, product_ids: list[int] | None = None
@@ -512,7 +455,7 @@ class Desk:
                         "Ich konnte nicht alle Bedingungen für diese Kombination in den aktuellen Unterlagen bestätigen. Bitte fragen Sie unser Technikteam.",
                     ),
                     "citations": [],
-                    "follow_ups": [FOLLOW_UPS[self.lang][-1]],
+                    "follow_ups": [ENGINEER[self.lang]],
                 }
             summary, matrix, manual = answer
             hits = [matrix, manual]
@@ -562,14 +505,14 @@ class Desk:
                 break
         result: Json = {"summary": summary, "citations": citations}
         if backup or (self.file_request and not citations):
-            result["follow_ups"] = [FOLLOW_UPS[self.lang][-1]]
+            result["follow_ups"] = [ENGINEER[self.lang]]
         return result
 
     def build_configurator_prefill(self) -> Json:
         """Read the customer's current saved project or pass only their stated sizes to the configurator."""
         messages = self.customer_messages()
-        size = self.read("size-hint", **stated_size_hint([m.content for m in messages]))
-        summary = str(size.get("summary", ""))
+        fields = stated_size_hint([m.content for m in messages])
+        size = self.read("size-hint", **fields)
         if self.page.solution_id:
             saved = self.read("read-solution", solution_id=self.page.solution_id)
             if saved.get("error") == "login_required":
@@ -583,6 +526,8 @@ class Desk:
             summary = report_summary(
                 self.planning_context, self.page, self.lang, self.question
             )
+        else:
+            summary = prefill_summary(fields, self.lang)
         return {"url": public_url(size.get("configurator_url")), "summary": summary}
 
     def customer_messages(self) -> list[TurnMessage]:

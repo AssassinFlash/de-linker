@@ -1144,7 +1144,7 @@ final class ProxyTest extends TestCase {
 			),
 			'stream'   => 'event: done\ndata: {}\n\n',
 		);
-		// One contact request was sent after the first answer (#243).
+		// An old note without its order or owner cannot expose an email (#243).
 		WP_Mock::userFunction(
 			'get_post_meta',
 			array(
@@ -1172,16 +1172,7 @@ final class ProxyTest extends TestCase {
 		$this->assertSame( 51, $data['conversation_id'] );
 		$this->assertSame( $thread->stored['messages'], $data['messages'] );
 		$this->assertSame( $thread->stored['stream'], $data['stream'] );
-		$this->assertSame(
-			array(
-				array(
-					'after'   => 1,
-					'email'   => 'maria@example.test',
-					'receipt' => null,
-				),
-			),
-			$data['contacts']
-		);
+		$this->assertSame( array(), $data['contacts'] );
 		$this->assertSame( array(), $data['inquiries'] );
 		// A source card reopens its stored references, never the new page's project.
 		$bound   = array(

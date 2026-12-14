@@ -123,6 +123,7 @@
 	} );
 
 	let pendingAsk = '';
+	let pendingAcceptance;
 	let pendingEntries = Object.create( null );
 	let pendingOpener = null;
 	// Opened to send a nameplate photo (#236): the app offers the picker.
@@ -273,6 +274,7 @@
 		pendingOpen = false;
 		// Cancel this delivery intent. The source and its persisted entry remain recoverable without auto-send.
 		pendingAsk = '';
+		pendingAcceptance = undefined;
 		pendingAttach = false;
 		pendingList = false;
 		pendingRefresh = false;
@@ -373,6 +375,7 @@
 			);
 		} );
 		const message = pendingAsk;
+		const onAccepted = pendingAcceptance;
 		const attach = pendingAttach;
 		const list = pendingList;
 		const refresh = pendingRefresh;
@@ -380,6 +383,7 @@
 		const solution = pendingSolution;
 		pendingOpen = false;
 		pendingAsk = '';
+		pendingAcceptance = undefined;
 		pendingAttach = false;
 		pendingList = false;
 		pendingRefresh = false;
@@ -389,6 +393,7 @@
 			new CustomEvent( 'linker-genie-open', {
 				detail: {
 					message,
+					...( onAccepted ? { onAccepted } : {} ),
 					warm,
 					mode: pendingMode,
 					...( initialText ? { initialText } : {} ),
@@ -529,15 +534,33 @@
 	// The LiveCanvas hero remains an editor. Its fallback anchors still work without JavaScript.
 	const hero = document.querySelector( '.hero-cinematic' );
 	const field = hero?.querySelector( '.hero-prompt' );
+	let edits = 0;
 	function fromEditor( trigger ) {
 		pendingOpener = trigger;
 		const value = field?.value.trim() || '';
 		pendingMode =
 			trigger.getAttribute( 'data-linker-assistant-open' ) || undefined;
 		initialText = pendingMode ? value : '';
+		if ( value && ! pendingMode && ! pendingAsk ) {
+			// Keep the source draft until the dock owns this exact question.
+			// Firefox can otherwise restore a submitted value on reload.
+			const revision = edits;
+			const original = field.value;
+			pendingAcceptance = () => {
+				if ( revision === edits && field.value === original ) {
+					field.value = '';
+					field.dispatchEvent(
+						new Event( 'input', { bubbles: true } )
+					);
+				}
+			};
+		}
 		open( pendingMode ? '' : value, false, true );
 	}
 	if ( field ) {
+		field.addEventListener( 'input', () => {
+			edits++;
+		} );
 		field.addEventListener( 'keydown', ( event ) => {
 			if (
 				event.key === 'Enter' &&

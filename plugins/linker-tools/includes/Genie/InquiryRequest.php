@@ -32,6 +32,7 @@ namespace Linker\Tools\Genie;
 
 use Linker\Commerce\Planning\DraftContents;
 use Linker\Commerce\Planning\ProjectReview;
+use Linker\Commerce\Products\Publication;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -99,7 +100,8 @@ class InquiryRequest {
 					'callback'            => array( $this, 'state' ),
 					'permission_callback' => '__return_true',
 					'args'                => array(
-						'locale' => array(
+						'tool_call_id' => array( 'type' => 'string' ),
+						'locale'       => array(
 							'type' => 'string',
 							'enum' => array( 'en', 'de' ),
 						),
@@ -110,6 +112,7 @@ class InquiryRequest {
 					'callback'            => array( $this, 'send' ),
 					'permission_callback' => '__return_true',
 					'args'                => array(
+						'tool_call_id'   => array( 'type' => 'string' ),
 						'source'         => array(
 							'type'     => 'string',
 							'required' => true,
@@ -155,7 +158,7 @@ class InquiryRequest {
 				'lines_digest' => $draft['digest'],
 				'message'      => $message,
 				'summary'      => null !== $summary ? (string) ( $summary['summary'] ?? '' ) : '',
-				'sent'         => $conversation > 0 ? $this->sent( $conversation, $locale ) : null,
+				'sent'         => $conversation > 0 ? $this->existing( $conversation, $locale, $request->get_param( 'tool_call_id' ) ) : null,
 				'page_url'     => $this->page_url( $locale ),
 				// Nothing to send: the card leads to the request page.
 				'ready'        => array() !== $draft['lines'] || '' !== trim( $message ),
@@ -220,11 +223,27 @@ class InquiryRequest {
 		);
 		$tool    = $request->get_param( 'tool_call_id' );
 		$anchor  = ChatMessages::anchor( $thread['messages'], 'inquiry', $tool );
-		if ( null !== $tool && array() === $anchor ) {
+		// Legacy requests may omit an ID only when there is no streamed inquiry invitation.
+		if ( ( $anchor['tool_call_id'] ?? null ) !== $tool ) {
 			return $this->error( 'linker_genie_inquiry_changed', 409 );
 		}
 		$note  += $anchor;
-		$review = function () use ( $lines, $locale, $message ): ?WP_Error {
+		$review = function () use ( $lines, $locale, $message, $conversation, $tool, $anchor, $note ): ?WP_Error {
+			// A new submission needs the same still-visible card at the writer
+			// boundary. Recovery of a saved native receipt skips this preflight.
+			if ( null !== $tool ) {
+				try {
+					$revision = Publication::catalog()['source_revision'];
+				} catch ( \RuntimeException $error ) {
+					return $this->error( 'linker_genie_inquiry_unavailable', 503 );
+				}
+				wp_cache_delete( $conversation, 'post_meta' );
+				$current = $this->thread->read( $conversation );
+				if ( NativeTransfer::source( $conversation, $current ) !== $note['source']
+					|| ChatMessages::anchor( ChatMessages::view( $current['messages'], $revision ), 'inquiry', $tool ) !== $anchor ) {
+					return $this->error( 'linker_genie_inquiry_changed', 409 );
+				}
+			}
 			$draft = $this->draft( $locale );
 			if ( ! hash_equals( $draft['digest'], $lines ) ) {
 				return $this->error( 'linker_genie_inquiry_changed', 409 );
@@ -243,6 +262,7 @@ class InquiryRequest {
 				'lines'    => $lines,
 				'summary'  => $attach,
 				'page'     => $page,
+				...$anchor,
 			),
 			$request,
 			function () use ( $conversation, $customer, $message, $locale, $attach, $page, $review ) {
@@ -272,8 +292,7 @@ class InquiryRequest {
 		if ( is_wp_error( $order ) ) {
 			return $order;
 		}
-		$inquiry = $this->inquiry( $order->get_id(), $locale );
-		return null === $inquiry ? $this->error( 'linker_genie_inquiry_unavailable', 503 ) : $this->reply( $customer['email'], $inquiry );
+		return $this->reply( $customer['email'], $this->inquiry( $order, $locale ) );
 	}
 
 	/**
@@ -287,10 +306,10 @@ class InquiryRequest {
 	public static function cards( int $conversation ): array {
 		$cards = array();
 		foreach ( $conversation > 0 ? (array) get_post_meta( $conversation, self::NOTE, false ) : array() as $note ) {
-			if ( ! is_array( $note ) || (int) ( $note['order'] ?? 0 ) < 1 ) {
+			if ( ! is_array( $note ) ) {
 				continue;
 			}
-			$order = wc_get_order( (int) $note['order'] );
+			$order = ChatReceipts::order( $conversation, $note, 'inquiry' );
 			if ( ! $order instanceof \WC_Order ) {
 				continue;
 			}
@@ -419,53 +438,36 @@ class InquiryRequest {
 	}
 
 	/**
-	 * This conversation's inquiry, when nothing was said since it went out.
+	 * Only the confirmed card at the same thread revision may show the receipt.
 	 *
 	 * @param int    $conversation Conversation post ID.
 	 * @param string $locale       The card's language.
+	 * @param mixed  $tool         Original tool ID, absent on legacy cards.
 	 * @return array<string, mixed>|null
 	 */
-	private function existing( int $conversation, string $locale ): ?array {
+	private function existing( int $conversation, string $locale, mixed $tool = null ): ?array {
 		$notes = get_post_meta( $conversation, self::NOTE, false );
 		$last  = is_array( $notes ) && array() !== $notes ? end( $notes ) : null;
-		if ( ! is_array( $last ) || (int) ( $last['order'] ?? 0 ) < 1 ) {
+		if ( ! is_array( $last ) || ( $last['tool_call_id'] ?? null ) !== $tool || (int) ( $last['order'] ?? 0 ) < 1 ) {
 			return null;
 		}
 		$thread = $this->thread->read( $conversation );
 		if ( isset( $last['source'] ) ? NativeTransfer::source( $conversation, $thread ) !== $last['source'] : (int) ( $last['messages'] ?? -1 ) !== count( $thread['messages'] ) ) {
 			return null;
 		}
-		$inquiry = $this->inquiry( (int) $last['order'], $locale );
-		if ( null !== $inquiry ) {
-			$inquiry['email'] = (string) ( $last['email'] ?? $inquiry['email'] );
-		}
-		return $inquiry;
-	}
-
-	/**
-	 * The sent state the card shows, read from the record.
-	 *
-	 * @param int    $conversation Conversation post ID.
-	 * @param string $locale       The card's language.
-	 * @return array<string, mixed>|null
-	 */
-	private function sent( int $conversation, string $locale ): ?array {
-		return $this->existing( $conversation, $locale );
+		$order = ChatReceipts::order( $conversation, $last, 'inquiry' );
+		return null === $order ? null : $this->inquiry( $order, $locale );
 	}
 
 	/**
 	 * One inquiry as the card states it: number, status, receipt and where the
 	 * customer reads it — from the Woo record itself.
 	 *
-	 * @param int    $order_id Order ID.
-	 * @param string $locale   The card's language.
-	 * @return array<string, mixed>|null
+	 * @param \WC_Order $order Authorized live order.
+	 * @param string    $locale The card's language.
+	 * @return array<string, mixed>
 	 */
-	private function inquiry( int $order_id, string $locale ): ?array {
-		$order = $order_id > 0 ? wc_get_order( $order_id ) : false;
-		if ( ! $order instanceof \WC_Order ) {
-			return null;
-		}
+	private function inquiry( \WC_Order $order, string $locale ): array {
 		$status = (string) $order->get_status();
 		return array(
 			'order'   => $order->get_id(),

@@ -6,6 +6,7 @@ import {
 	useEffect,
 	useState,
 	useId,
+	type CSSProperties,
 	type ReactNode,
 } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
@@ -189,23 +190,34 @@ function ProductCard( { item, call }: { item: Product; call: string } ) {
 	const image = siteLink( item.image_url );
 	return (
 		<article className="g-pcard">
-			{ image && (
-				<div className="g-pcard-pedestal">
-					<img src={ image } alt="" />
-				</div>
-			) }
 			<div className="g-pcard-body">
-				<span className="g-pcard-sku">{ item.sku }</span>
-				<Link className="g-pcard-title" href={ item.url }>
-					{ item.title || item.model }
-				</Link>
-				<div className="g-pcard-specs">
-					{ item.key_specs
-						?.map( ( pair ) => pair.label + ' ' + pair.value )
-						.join( ' · ' ) }
+				<div className="g-pcard-heading">
+					{ image && (
+						<div className="g-pcard-pedestal">
+							<img src={ image } alt="" />
+						</div>
+					) }
+					<div>
+						{ item.sku && (
+							<span className="g-pcard-sku">{ item.sku }</span>
+						) }
+						<Link className="g-pcard-title" href={ item.url }>
+							{ item.title || item.model }
+						</Link>
+					</div>
 				</div>
+				{ !! item.key_specs?.length && (
+					<dl className="g-pcard-specs">
+						{ item.key_specs.map( ( pair ) => (
+							<div key={ pair.label }>
+								<dt>{ pair.label }</dt>
+								<dd>{ pair.value }</dd>
+							</div>
+						) ) }
+					</dl>
+				) }
 				{ typeof item.in_stock === 'boolean' && (
-					<span className="g-pcard-specs">
+					<span className="g-pcard-availability">
 						{ item.in_stock
 							? __( 'In stock', 'linker-tools' )
 							: __( 'Temporarily out of stock', 'linker-tools' ) }
@@ -279,40 +291,47 @@ const CompareUI = makeAssistantToolUI< unknown, Comparison >( {
 		result?.models?.length ? (
 			<>
 				<div className="g-cmp-wrap">
-					<div className="g-cmp-scroll">
-						<table className="g-cmp-tbl">
-							<caption className="g-cmp-cap">
-								{ __( 'Technical comparison', 'linker-tools' ) }
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">
-										{ __( 'Model', 'linker-tools' ) }
+					<table
+						className="g-cmp-tbl"
+						style={
+							{
+								'--model-count': result.models.length,
+							} as CSSProperties
+						}
+					>
+						<caption className="g-cmp-cap">
+							{ __( 'Technical comparison', 'linker-tools' ) }
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">
+									{ __( 'Model', 'linker-tools' ) }
+								</th>
+								{ result.models.map( ( item ) => (
+									<th scope="col" key={ item.model }>
+										<Link href={ item.canonical_url }>
+											{ item.model }
+										</Link>
 									</th>
+								) ) }
+							</tr>
+						</thead>
+						<tbody>
+							{ result.rows.map( ( row ) => (
+								<tr key={ row.parameter }>
+									<th scope="row">{ row.parameter }</th>
 									{ result.models.map( ( item ) => (
-										<th scope="col" key={ item.model }>
-											<Link href={ item.canonical_url }>
-												{ item.model }
-											</Link>
-										</th>
+										<td
+											key={ item.model }
+											data-model={ item.model }
+										>
+											{ row.values[ item.model ] ?? '—' }
+										</td>
 									) ) }
 								</tr>
-							</thead>
-							<tbody>
-								{ result.rows.map( ( row ) => (
-									<tr key={ row.parameter }>
-										<th scope="row">{ row.parameter }</th>
-										{ result.models.map( ( item ) => (
-											<td key={ item.model }>
-												{ row.values[ item.model ] ??
-													'—' }
-											</td>
-										) ) }
-									</tr>
-								) ) }
-							</tbody>
-						</table>
-					</div>
+							) ) }
+						</tbody>
+					</table>
 				</div>
 				<Options items={ result.follow_ups } />
 			</>
@@ -382,10 +401,19 @@ const PrefillUI = makeAssistantToolUI<
 		result ? (
 			<>
 				<div className="g-ai-card">
-					{ result.summary }{ ' ' }
-					<Link href={ result.url }>
-						{ __( 'Open Solution Configurator', 'linker-tools' ) } ↗
-					</Link>
+					{ result.summary }
+					{ siteLink( result.url ) && (
+						<>
+							{ ' ' }
+							<Link href={ result.url }>
+								{ __(
+									'Open Solution Configurator',
+									'linker-tools'
+								) }{ ' ' }
+								↗
+							</Link>
+						</>
+					) }
 				</div>
 				<Options items={ result.follow_ups } />
 			</>

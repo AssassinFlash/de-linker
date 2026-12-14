@@ -65,7 +65,11 @@ class Transcript:
             if isinstance(event, ui.ToolOutputAvailableChunk):
                 output = deepcopy(event.output)
                 event.output = output
-                if not isinstance(output, dict):
+                if (
+                    not isinstance(output, dict)
+                    or output.get("error")
+                    or output.get("ok") is False
+                ):
                     raise ValueError("invalid tool output")
                 for item in output.get("items", []):
                     if item.get("price_visible"):

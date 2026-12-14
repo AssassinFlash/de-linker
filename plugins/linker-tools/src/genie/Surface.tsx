@@ -9,6 +9,8 @@ import { Composer, type Prompt } from './Composer';
 import { Retry } from './components/Retry';
 import { History } from './History';
 import { useDockDialog } from './useDockDialog';
+import { useReplyPosition } from './useReplyPosition';
+import { useTurnRecovery } from './useTurnRecovery';
 import { rememberInquiry } from '../protection/inquiryHandoff';
 import { entryNativeScope } from './shared/nativeScope';
 import { functionalConsent } from './shared/functionalConsent';
@@ -25,6 +27,7 @@ import {
 
 interface Opening {
 	message?: string;
+	onAccepted?: () => void;
 	entry?: EntryDraft;
 	opener?: HTMLElement;
 	solution?: number;
@@ -196,7 +199,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 				detail.attach ||
 				detail.mode
 			) {
-				setQueue( ( prev ) => [ ...prev, detail ] );
+				setQueue( ( prev ) => [ ...prev, { ...detail } ] );
 			}
 			setVisible( true );
 			window.linkerTrack?.( 'genie_open', {
@@ -281,6 +284,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		body = (
 			<Thread
 				key={ auth.conversation_id }
+				restore={ setAuth }
 				{ ...{ config, auth, header, rail, context, setBusy, visible } }
 				closeRail={ () => setRail( false ) }
 				reload={ load }
@@ -353,6 +357,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 }
 
 function Thread( {
+	restore,
 	closeRail,
 	visible,
 	config,
@@ -367,6 +372,7 @@ function Thread( {
 }: {
 	config: GenieConfig;
 	auth: Session;
+	restore: ( restored: Session ) => void;
 	header: React.ReactNode;
 	closeRail: () => void;
 	visible: boolean;
@@ -409,12 +415,27 @@ function Thread( {
 		messages: auth.messages ?? [],
 	} );
 	const runtime = useAISDKRuntime( chat );
+	const accept = useCallback(
+		( restored: Session ) => {
+			setDraft( restored.draft ?? [] );
+			restore( restored );
+		},
+		[ restore ]
+	);
+	const recovery = useTurnRecovery( chat, config, context, token, accept );
+	const latest = chat.messages.at( -1 );
+	const question =
+		latest?.role === 'assistant'
+			? ( chat.messages.at( -2 ) ?? latest )
+			: latest;
+	const content = useReplyPosition( question?.id, !! chat.error );
 	const busy =
 		adding || chat.status === 'submitted' || chat.status === 'streaming';
 	useEffect( () => {
 		setBusy( busy );
 	}, [ busy, setBusy ] );
 	const active = useRef( false );
+	const [ accepted ] = useState( () => new WeakSet< Opening >() );
 	const fallback = useRef< { text: string; scope: Promise< string > } >();
 	const send = useCallback(
 		( text: string, files: FileUIPart[] = [] ) => {
@@ -440,9 +461,12 @@ function Thread( {
 		[ config, busy, chat, workspace ]
 	);
 	useEffect( () => {
-		if ( ! opening || busy || active.current ) {
+		if ( ! opening || busy || active.current || accepted.has( opening ) ) {
 			return;
 		}
+		// A fast stream can settle before React commits the queue removal.
+		// Claim this delivery once, even if its error immediately re-renders us.
+		accepted.add( opening );
 		const entry = opening.entry;
 		const text =
 			entry?.text ?? opening.initialText ?? opening.message ?? '';
@@ -452,6 +476,7 @@ function Thread( {
 			( opening.attach ? 'attach' : 'compose' );
 		if ( text && mode === 'compose' ) {
 			send( text );
+			opening.onAccepted?.();
 		} else {
 			setPrompt( { text, mode } );
 		}
@@ -461,7 +486,7 @@ function Thread( {
 			entryAck( entry, 'settled' );
 		}
 		consume();
-	}, [ opening, busy, consume, send ] );
+	}, [ opening, busy, consume, send, accepted ] );
 	async function add( call: string, productId?: number ) {
 		setAdding( true );
 		try {
@@ -541,9 +566,12 @@ function Thread( {
 						) }
 						<ThreadPrimitive.Viewport
 							className="g-stream"
-							autoScroll={ chat.messages.length > 0 }
+							autoScroll={ false }
+							scrollToBottomOnInitialize={ false }
+							scrollToBottomOnRunStart={ false }
+							scrollToBottomOnThreadSwitch={ false }
 						>
-							<div className="g-stream-inner">
+							<div className="g-stream-inner" ref={ content }>
 								<div className="g-ai-card">
 									{ config.disclosure || title() }
 								</div>
@@ -569,7 +597,7 @@ function Thread( {
 								) }
 								{ chat.error && (
 									<Retry
-										retry={ () => void chat.regenerate() }
+										{ ...recovery }
 										inquiry={
 											config.requestPageUrl && (
 												<a

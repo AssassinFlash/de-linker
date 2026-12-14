@@ -112,11 +112,15 @@ button.g-hbtn[aria-label] {
 .g-stream {
 	flex: 1 1 0;
 	min-height: 0;
-	padding: 20px;
+	--stream-inset: 20px;
+	padding-inline: 20px;
 	overflow-y: auto;
 	scroll-padding-block: 12px;
 }
 .g-stream-inner {
+	/* Keep vertical whitespace inside the content so a pinned comparison
+	   header touches the viewport edge throughout the scroll. */
+	padding-block: var(--stream-inset);
 	width: 100%;
 	min-width: 0;
 	max-width: 960px;
@@ -158,7 +162,8 @@ button.g-hbtn[aria-label] {
 		padding-block: 6px;
 	}
 	.g-shell .g-stream:has(.g-stream-inner > .g-fault) {
-		padding: 6px 10px;
+		--stream-inset: 6px;
+		padding-inline: 10px;
 	}
 	.g-stream-inner > .g-fault {
 		gap: 8px;
@@ -263,7 +268,8 @@ button.g-hbtn[aria-label] {
 		font-size: 10.5px;
 	}
 	.g-stream {
-		padding: 14px;
+		--stream-inset: 14px;
+		padding-inline: 14px;
 	}
 	.g-shell > :is(.g-fault, .g-ai-card) {
 		margin: 14px;
@@ -285,7 +291,7 @@ button.g-hbtn[aria-label] {
 		padding-block: 5px;
 	}
 	.g-stream {
-		padding-block: 12px;
+		--stream-inset: 12px;
 	}
 }
 `;

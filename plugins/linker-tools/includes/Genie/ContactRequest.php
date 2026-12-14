@@ -199,7 +199,7 @@ class ContactRequest {
 			return $this->error( 'linker_genie_contact_unavailable', 503 );
 		}
 		$order = $this->submit( $this->handoff( $conversation, $customer, $request ), $request );
-		return is_wp_error( $order ) ? $order : $this->reply( $customer['email'], self::current_receipt( array( 'order' => $order->get_id() ) ) );
+		return is_wp_error( $order ) ? $order : $this->reply( $customer['email'], NativeTransfer::receipt_sent( $order ) );
 	}
 
 	/**
@@ -320,15 +320,20 @@ class ContactRequest {
 	public static function cards( int $conversation ): array {
 		$cards = array();
 		foreach ( $conversation > 0 ? (array) get_post_meta( $conversation, self::NOTE, false ) : array() as $note ) {
-			if ( is_array( $note ) && is_email( (string) ( $note['email'] ?? '' ) ) ) {
-				$cards[] = array(
-					'after'   => (int) ( $note['messages'] ?? 0 ),
-					'email'   => (string) $note['email'],
-					// Asynchronous authorization can update the receipt after this note.
-					'receipt' => self::current_receipt( $note ),
-					...array_intersect_key( $note, array_flip( array( 'assistant_message_id', 'user_message_id', 'tool_call_id', 'order_number' ) ) ),
-				);
+			if ( ! is_array( $note ) ) {
+				continue;
 			}
+			$order = ChatReceipts::order( $conversation, $note, 'handoff' );
+			if ( null === $order ) {
+				continue;
+			}
+			$cards[] = array(
+				'after'   => (int) ( $note['messages'] ?? 0 ),
+				'email'   => (string) $note['email'],
+				// Asynchronous authorization can update the receipt after this note.
+				'receipt' => NativeTransfer::receipt_sent( $order ),
+				...array_intersect_key( $note, array_flip( array( 'assistant_message_id', 'user_message_id', 'tool_call_id', 'order_number' ) ) ),
+			);
 		}
 		return $cards;
 	}
@@ -413,21 +418,11 @@ class ContactRequest {
 		if ( isset( $last['source'] ) ? NativeTransfer::source( $conversation, $thread, $this->draft() ) !== $last['source'] : (int) ( $last['messages'] ?? -1 ) !== count( $thread['messages'] ) ) {
 			return null;
 		}
-		return array(
-			'email'   => (string) ( $last['email'] ?? '' ),
-			'receipt' => self::current_receipt( $last ),
+		$order = ChatReceipts::order( $conversation, $last, 'handoff' );
+		return null === $order ? null : array(
+			'email'   => (string) $last['email'],
+			'receipt' => NativeTransfer::receipt_sent( $order ),
 		);
-	}
-
-	/**
-	 * Read the current receipt state after asynchronous checks, retaining older notes.
-	 *
-	 * @param array<string, mixed> $note Trusted persisted hand-off note.
-	 */
-	private static function current_receipt( array $note ): ?bool {
-		$order_id = (int) ( $note['order'] ?? 0 );
-		$order    = $order_id > 0 && function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : false;
-		return $order instanceof \WC_Order ? NativeTransfer::receipt_sent( $order ) : null;
 	}
 
 	/**
