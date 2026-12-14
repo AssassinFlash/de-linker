@@ -97,6 +97,7 @@ def test_unresolved_selected_quantity_keeps_the_report_without_a_dead_transfer(
     with pytest.raises(HandoffIncomplete, match="quantities remain unresolved"):
         Handoffs(workspace).prepare(owner, project.id, run.id, 1, key="draft")
     assert result["has_draft_items"] is False
+    assert "inquiry_planned_purchases" not in result
     assert not result.get("has_report_only_handoff")
 
 
@@ -132,6 +133,7 @@ def test_partial_selection_preserves_verified_counts_for_the_owned_assistant(
     _run_worker(workspace, kernel)
     result = json_object(workspace.run(owner, run.id).result)
     assert result["has_report_only_handoff"]
+    assert "inquiry_planned_purchases" not in result
     for locale in ("en", "de"):
         saved = json_object(
             assistant_context(workspace, owner, project.id, 1, [run.id], locale)

@@ -205,7 +205,15 @@ class Handoffs:
         selected = source.get("customer_equipment")
         materials = transfer_materials(run, report, source, source_hash)
         material_sha = report.get("materials_sha256")
-        items, report_only = transfer_contents(source, materials)
+        transfer = transfer_contents(source, materials)
+        if "inquiry_planned_purchases" in report and encode(
+            report["inquiry_planned_purchases"]
+        ) != encode(transfer.planned_purchases):
+            raise VersionUnavailable(
+                "the issued purchase plan differs from its materials"
+            )
+        items = transfer.items
+        report_only = not items
         asset = Assets(self.workspace).get(
             actor, project_id, cast(str, cast(Object, report["prepared_asset"])["id"])
         )

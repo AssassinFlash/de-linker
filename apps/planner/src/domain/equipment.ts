@@ -120,7 +120,16 @@ export function equipmentDraft(inputs: JsonObject): JsonObject {
 			? { application: legacy.application! }
 			: {};
 	if (inputs.equipment_setup !== undefined) {
-		const row = readObject(inputs.equipment_setup);
+		// A partial selection can have a saved bill before the buyer has
+		// specified operating conditions. Keep omissions unknown in the editor.
+		const row: JsonObject = {
+			operating_mode: null,
+			grid_phase: null,
+			pv_dc_kw: null,
+			required_usable_kwh: null,
+			required_discharge_ac_kw: null,
+			...readObject(inputs.equipment_setup),
+		};
 		if (
 			row.schema_version !== 1 ||
 			!Array.isArray(row.accessory_product_ids) ||

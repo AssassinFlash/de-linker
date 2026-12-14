@@ -226,3 +226,31 @@ test("editing a draft keeps its declared use plan", () => {
 	assert.deepEqual(row.equipment_use, { inverter: "retain", battery: "new" });
 	assert.equal(row.pv_dc_kw, 220);
 });
+
+test("the buyer can reopen partial battery reports without supplying design conditions", () => {
+	const setup = {
+		schema_version: 1,
+		inverter_product_id: null,
+		battery_product_id: 2090,
+		modules_per_stack: 3,
+		parallel_stacks: 1,
+		accessory_product_ids: [],
+	};
+	const inputs = {
+		equipment_setup: setup,
+		equipment_requirements: savedRequirements,
+	};
+	assert.deepEqual(equipmentDraft(inputs), { ...emptySetup(), ...setup });
+	assert.ok(!Object.hasOwn(setup, "grid_phase"));
+	for (const invalid of [
+		{ operating_mode: "unknown" },
+		{ grid_phase: 0 },
+		{ pv_dc_kw: -1 },
+		{ required_usable_kwh: "" },
+	]) {
+		assert.throws(
+			() => equipmentDraft({ equipment_setup: { ...setup, ...invalid } }),
+			{ code: "equipment_selection_incomplete" },
+		);
+	}
+});

@@ -1,7 +1,7 @@
 /** Native Woo receipts preserve the report lineage; they never qualify hardware. */
 import type { JsonObject } from "./protocol.ts";
 import { ApiError } from "./protocol.ts";
-import { readObject } from "./readProtocol.ts";
+import { readObject, readNestedObject } from "./readProtocol.ts";
 
 export interface DraftReceipt {
 	readonly active?: boolean;
@@ -189,7 +189,7 @@ function inquiryProduct(row: JsonObject) {
 	};
 }
 
-export function readInquiryForm(value: unknown) {
+export function readInquiryForm(value: unknown, reportProjectId?: string) {
 	const row = readObject(value);
 	if (
 		row.schema_version !== 1 ||
@@ -198,8 +198,8 @@ export function readInquiryForm(value: unknown) {
 		!Array.isArray(row.inquiry_lines)
 	)
 		fail();
-	const lines = row.inquiry_lines.map((value) => {
-		const line = readObject(value);
+	const supplied = row.inquiry_lines.map((value) => {
+		const line = readNestedObject(value);
 		if (
 			!count(line.product_id) ||
 			!line.product_id ||
@@ -229,14 +229,33 @@ export function readInquiryForm(value: unknown) {
 					: null,
 		};
 	});
+	// Older handoffs can repeat a product. The editor and the engine use a
+	// single request per product, scoped to the handoff's project.
+	const grouped = new Map<number, (typeof supplied)[number]>();
+	const lines: typeof supplied = [];
+	for (const line of supplied) {
+		if (line.projectId !== reportProjectId || line.cartKey) {
+			lines.push(line);
+			continue;
+		}
+		if (!Number.isSafeInteger(line.quantity)) fail();
+		const existing = grouped.get(line.productId);
+		if (existing) {
+			existing.quantity += line.quantity;
+			if (!Number.isSafeInteger(existing.quantity)) fail();
+		} else {
+			grouped.set(line.productId, line);
+			lines.push(line);
+		}
+	}
 	const readRows = <T>(field: string, read: (row: JsonObject) => T): T[] => {
 		const raw = row[field];
 		if (raw === undefined) return [];
 		if (!Array.isArray(raw)) fail();
-		return raw.map((value) => read(readObject(value)));
+		return raw.map((value) => read(readNestedObject(value)));
 	};
 	const edit = row.inquiry_draft_edit
-		? readObject(row.inquiry_draft_edit)
+		? readNestedObject(row.inquiry_draft_edit)
 		: null;
 	return {
 		lines,

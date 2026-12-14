@@ -1,3 +1,7 @@
+import {
+	InquiryFormRecovery,
+	incompleteHandoff,
+} from "./InquiryFormRecovery.tsx";
 import { LanguageFallback } from "../LanguageFallback.tsx";
 import { tabStorage } from "../../data/tabStorage.ts";
 import { ProductCard } from "../shared/ProductCard.tsx";
@@ -13,7 +17,10 @@ import {
 import type { Configuration } from "../../data/config.ts";
 import type { PlannerClient } from "../../data/PlannerClient.ts";
 import { ApiError, type Project } from "../../data/protocol.ts";
-import { InquiryBomLine } from "./InquiryBomLine.tsx";
+import {
+	InquiryProductList,
+	type QuantityEditor,
+} from "./InquiryProductList.tsx";
 import { readInquiryForm } from "../../data/draftTransfer.ts";
 import {
 	pendingInquiry,
@@ -193,7 +200,8 @@ function restoreReportControls(
 export function ReviewInquiry({
 	project,
 	reportRunId,
-	changeRequestedQuantity,
+	quantityEditor,
+	reportWithoutTransfer = false,
 	equipmentDetails,
 	direction,
 	contact,
@@ -210,12 +218,9 @@ export function ReviewInquiry({
 }: {
 	project: Project;
 	reportRunId?: string;
+	reportWithoutTransfer?: boolean;
 	equipmentDetails?: ReactNode;
-	changeRequestedQuantity?: (
-		productId: number,
-		current: number,
-		next: number,
-	) => Promise<void>;
+	quantityEditor?: QuantityEditor | undefined;
 	direction: Brief["system_scope"];
 	contact: Configuration;
 	client: PlannerClient;
@@ -229,7 +234,7 @@ export function ReviewInquiry({
 	recheck: () => void;
 	inquiryPending?: (pending: boolean) => void;
 }) {
-	const [failed, setFailed] = useState(false);
+	const [failed, setFailed] = useState<"form" | "handoff" | null>(null);
 	const [cartBusy, setCartBusy] = useState(false);
 	const [loaded, setLoaded] = useState<{
 		scope: string;
@@ -418,7 +423,7 @@ export function ReviewInquiry({
 		const abort = () => request.abort();
 		window.addEventListener("pagehide", abort, { once: true });
 		setRefreshing(true);
-		setFailed(false);
+		setFailed(null);
 		const local = volatile.current;
 		const pending =
 			pendingInquiry(scope, { id: projectId, revision }) ??
@@ -468,7 +473,10 @@ export function ReviewInquiry({
 			)
 			.then((raw) => {
 				if (request.signal.aborted || !client.isCurrentScope(scope)) return;
-				const response = readInquiryForm(raw);
+				const response = readInquiryForm(
+					raw,
+					reportRunId ? projectId : undefined,
+				);
 				const template = document.createElement("template");
 				template.innerHTML = response.form;
 				const form = template.content.querySelector<HTMLFormElement>(
@@ -625,7 +633,11 @@ export function ReviewInquiry({
 						error.code === "session_changed")
 				)
 					recheck();
-				setFailed(true);
+				setFailed(
+					reportRunId && !pending && !retry && incompleteHandoff(error)
+						? "handoff"
+						: "form",
+				);
 			});
 		return () => {
 			window.removeEventListener("pagehide", abort);
@@ -644,18 +656,17 @@ export function ReviewInquiry({
 		save,
 		reportRunId,
 	]);
-	const editConfiguration = enterDetails
-		? () => {
-				if (posting.current || !client.isCurrentScope(scope)) return;
-				try {
-					save();
-				} catch {
-					setNavigationFailed(true);
-					return;
-				}
-				enterDetails();
-			}
-		: undefined;
+	const saveAndContinue = (next: () => void) => () => {
+		if (posting.current || !client.isCurrentScope(scope)) return;
+		try {
+			save();
+		} catch {
+			setNavigationFailed(true);
+			return;
+		}
+		next();
+	};
+	const editConfiguration = enterDetails && saveAndContinue(enterDetails);
 	const facts = review?.facts ?? [];
 	const inverter = existingSystem(project.inputs);
 	const retrofit =
@@ -680,6 +691,17 @@ export function ReviewInquiry({
 			<div className="linker-inquiry linker-inquiry-columns">
 				<aside className="linker-inquiry-draft sc-inquiry-overview">
 					<h3>{__("Inquiry summary", "linker-tools")}</h3>
+					{reportWithoutTransfer &&
+						!reportRunId &&
+						!checkingInquiry &&
+						canSubmit && (
+							<p className="sc-muted">
+								{__(
+									"This inquiry does not include the current PDF report.",
+									"linker-tools",
+								)}
+							</p>
+						)}
 					{direction && (
 						<p>
 							{sprintf(
@@ -721,54 +743,17 @@ export function ReviewInquiry({
 								)}
 							</p>
 						)}
-					{!checkingInquiry && Boolean(lines?.length) && (
-						<>
-							{changeRequestedQuantity && (
-								<p className="sc-muted">
-									{__(
-										"Adjust the quantities you want to request. The system design stays the same.",
-										"linker-tools",
-									)}
-								</p>
-							)}
-							<ul className="sc-inquiry-products">
-								{lines?.map((line, index) => (
-									<li
-										key={
-											line.cartKey ??
-											`${line.projectId ?? "cart"}-${line.productId}-${index}`
-										}
-									>
-										<InquiryBomLine
-											line={line}
-											edit={review?.draftEdit ?? null}
-											pending={cartBusy || checkingInquiry || !canSubmit}
-											onBusy={setCartBusy}
-											onUpdated={refreshDraft}
-											onProjectQuantity={
-												reportRunId &&
-												line.projectId === projectId &&
-												changeRequestedQuantity
-													? async (next) => {
-															save();
-															await changeRequestedQuantity(
-																line.productId,
-																line.quantity,
-																next,
-															);
-														}
-													: undefined
-											}
-											onEditConfiguration={
-												reportRunId && line.projectId === projectId
-													? editConfiguration
-													: undefined
-											}
-										/>
-									</li>
-								))}
-							</ul>
-						</>
+					{!checkingInquiry && visibleReview && (
+						<InquiryProductList
+							review={visibleReview}
+							reportProjectId={reportRunId ? projectId : undefined}
+							quantities={quantityEditor}
+							pending={cartBusy || !canSubmit}
+							onBusy={setCartBusy}
+							onUpdated={refreshDraft}
+							editConfiguration={editConfiguration}
+							save={save}
+						/>
 					)}
 					{!checkingInquiry && equipmentDetails && (
 						<InquiryProductSkus.Provider
@@ -884,50 +869,29 @@ export function ReviewInquiry({
 						</p>
 					)}
 					{failed && (
-						<div role="alert">
-							<p>
-								{__("The inquiry form could not be loaded.", "linker-tools")}
-							</p>
-							<button
-								className="sc-button"
-								type="button"
-								onClick={() => setAttempt((value) => value + 1)}
-							>
-								{__("Load inquiry form again", "linker-tools")}
-							</button>
-							<div className="sc-actions sc-inquiry-contacts">
-								{contact?.inquiryUrl && (
-									<a href={contact.inquiryUrl}>
-										{__("Open inquiry page", "linker-tools")}
-									</a>
-								)}
-								{contact?.contactMailbox && (
-									<a href={`mailto:${contact.contactMailbox}`}>
-										{contact.contactMailbox}
-									</a>
-								)}
-								{contact?.whatsappUrl && (
-									<a href={contact.whatsappUrl}>WhatsApp</a>
-								)}
-							</div>
-						</div>
+						<InquiryFormRecovery
+							contact={contact}
+							reload={refreshDraft}
+							blocked={
+								checkingInquiry ||
+								!submitReady ||
+								Boolean(quantityEditor?.blocked)
+							}
+							refresh={
+								failed === "handoff" && quantityEditor
+									? saveAndContinue(quantityEditor.refresh)
+									: undefined
+							}
+						/>
 					)}
 					<div className="sc-review-actions">
 						<button
 							className="sc-button btn-secondary"
 							type="button"
 							disabled={checkingInquiry}
-							onClick={() => {
-								if (reportRunId) {
-									try {
-										save();
-									} catch {
-										setNavigationFailed(true);
-										return;
-									}
-								}
-								changeSelection();
-							}}
+							onClick={
+								reportRunId ? saveAndContinue(changeSelection) : changeSelection
+							}
 						>
 							{__("Change selection", "linker-tools")}
 						</button>

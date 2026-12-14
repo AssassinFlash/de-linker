@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any, cast
 
 from .canonical import Json, Object
+from .equipment_bill import product_bill
 
 
 def _equipment_shares(
@@ -84,9 +85,8 @@ def equipment_lines(equipment: Object, source: Object) -> list[Json]:
     }
     retained_shares = _equipment_shares(equipment, source, "retain")
     replacement_shares = _equipment_shares(equipment, source, "replace")
-    for index, line in enumerate(
-        cast(list[Object], equipment["provisional_bill_of_materials"])
-    ):
+    bill = product_bill(cast(list[Object], equipment["provisional_bill_of_materials"]))
+    for index, line in enumerate(bill):
         product_id = cast(int, line["product_id"])
         product = products.get(product_id, {})
         identity = {
@@ -245,10 +245,7 @@ def equipment_lines(equipment: Object, source: Object) -> list[Json]:
             )
     # Keep declared retained/replacement devices visible when their module
     # count was not established by the assessment.
-    billed = {
-        line["product_id"]
-        for line in cast(list[Object], equipment["provisional_bill_of_materials"])
-    }
+    billed = {line["product_id"] for line in bill}
     for product_id in sorted((set(retained_shares) | set(replacement_shares)) - billed):
         product = products.get(product_id, {})
         use = "retained" if product_id in retained_shares else "replacement"

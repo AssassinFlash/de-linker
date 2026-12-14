@@ -10,6 +10,7 @@ from typing import Any, cast
 from .backup_demand import BackupDemand
 from .canonical import Object, decode_object, digest, encode
 from .equipment_assessment import assess_equipment
+from .equipment_bill import product_bill
 from .equipment_evidence import EquipmentEvidence
 from .equipment_plant import EquipmentPlant
 from .errors import InvalidInput
@@ -190,7 +191,7 @@ def assess_plant(
         for line in cast(
             list[dict[str, Any]], assessment["provisional_bill_of_materials"]
         ):
-            lines.append({**line, "unit_ids": [unit.id]})
+            lines.append({**line, "unit_ids": [unit.id], "group_ids": []})
         requirements.extend(
             {**r, "unit_id": unit.id, "unit_name": unit.name}
             for r in cast(list[dict[str, Any]], assessment["installation_requirements"])
@@ -370,6 +371,7 @@ def assess_plant(
                     "brand": product["brand"],
                     "sku": product.get("sku"),
                     "group_ids": [group.id],
+                    "unit_ids": [],
                 }
             )
 
@@ -491,31 +493,7 @@ def assess_plant(
             else "plant_joint_discharge",
             unit="kWh" if key == "required_usable_kwh" else "kW",
         )
-    merged: dict[int, dict[str, Any]] = {}
-    for line in lines:
-        key = line["product_id"]
-        if key not in merged:
-            merged[key] = {
-                **line,
-                "unit_ids": list(line.get("unit_ids", [])),
-                "group_ids": list(line.get("group_ids", [])),
-            }
-        else:
-            row = merged[key]
-            if row["basis"] != line["basis"]:
-                row["basis"] = "plant_allocations"
-            row["quantity"] = (
-                row["quantity"] + line["quantity"]
-                if row["quantity"] is not None and line["quantity"] is not None
-                else None
-            )
-            row["unit_ids"].extend(line.get("unit_ids", []))
-            row["group_ids"].extend(line.get("group_ids", []))
-        quantity = merged[key]["quantity"]
-        if quantity is not None and (
-            type(quantity) is not int or not 0 < quantity <= 2**53 - 1
-        ):
-            raise InvalidInput("plant material quantity exceeds interoperable integers")
+    bill = product_bill(lines)
     pv_electrical: dict[str, Any] | None = None
     if wiring is not None:
         from .geometry import panel_poses, read_geometry
@@ -580,7 +558,7 @@ def assess_plant(
                     "manufacturer_pair": None,
                     "installation_requirements": requirements,
                     "selected_products": [selected[k] for k in sorted(selected)],
-                    "provisional_bill_of_materials": list(merged.values()),
+                    "provisional_bill_of_materials": bill,
                     "bill_of_materials_status": "unresolved",
                     "country_assessment": country_assessment(inputs),
                     "overall_status": "violated"

@@ -76,6 +76,7 @@ def test_issued_report_never_falls_back_to_the_design_purchase_count(
     assert lease is not None and lease.run_id == run.id
     document = kernel(lease, Control())
     assert document.result["has_draft_items"]
+    assert document.result["inquiry_planned_purchases"] == {"2090": 3, "2092": 1}
     if lost:
         del document.result["materials_sha256"]
     jobs.complete(
@@ -107,6 +108,8 @@ def test_issued_report_never_falls_back_to_the_design_purchase_count(
         (3, "foreign_materials"),
         (3, "foreign_source"),
         (3, "other_pin"),
+        (3, "stale_plan"),
+        (3, "float_plan"),
     ],
 )
 def test_archived_report_may_use_the_assessment_only_before_material_models(
@@ -224,6 +227,10 @@ def test_archived_report_may_use_the_assessment_only_before_material_models(
     }
     if material_sha and damage != "source_only":
         result["materials_sha256"] = material_sha
+    if damage in {"stale_plan", "float_plan"}:
+        result["inquiry_planned_purchases"] = {
+            "107": 5 if damage == "stale_plan" else 3.0
+        }
     jobs = Jobs(workspace)
     lease = jobs.claim("fixture", kinds=("evaluate",), lease_seconds=30)
     assert lease is not None

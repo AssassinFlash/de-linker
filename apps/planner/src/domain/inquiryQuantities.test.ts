@@ -12,9 +12,9 @@ test("requesting a spare leaves installed equipment unchanged and undo restores 
 		...inputs,
 		inquiry_quantities: { "42": { planned_purchase: 2, requested: 3 } },
 	});
-	const four = changeInquiryQuantity(three, 42, 3, 4);
+	const four = changeInquiryQuantity(three, 42, 2, 4);
 	assert.deepEqual(four.inquiry_quantities, {
 		"42": { planned_purchase: 2, requested: 4 },
 	});
-	assert.deepEqual(changeInquiryQuantity(four, 42, 4, 2), inputs);
+	assert.deepEqual(changeInquiryQuantity(four, 42, 2, 2), inputs);
 });
