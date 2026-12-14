@@ -331,3 +331,109 @@ it( 'keeps unrelated conflicts retryable without displaying a receipt', async ()
 		expect.anything()
 	);
 } );
+
+function mockResizeObserver() {
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			observe() {}
+			disconnect() {}
+			unobserve() {}
+		}
+	);
+}
+
+function showDock( opener?: HTMLElement ) {
+	opener?.focus();
+	act( () => {
+		window.dispatchEvent(
+			new CustomEvent( 'linker-genie-open', { detail: { opener } } )
+		);
+	} );
+}
+
+it( 'keeps keyboard control through a failed opening, retry and dismissal', async () => {
+	const fetcher = vi
+		.fn< typeof fetch >()
+		.mockRejectedValue( new Error( 'offline' ) );
+	vi.stubGlobal( 'fetch', fetcher );
+	render(
+		<>
+			<button>Ask from contact</button>
+			<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+		</>
+	);
+	const opener = screen.getByRole( 'button', { name: 'Ask from contact' } );
+	showDock( opener );
+	const dialog = screen.getByRole( 'dialog' );
+	const close = screen.getByRole( 'button', { name: 'Close' } );
+	expect( close ).toHaveFocus();
+	const retry = await screen.findByRole( 'button', { name: 'Try again' } );
+	expect( close ).toHaveFocus();
+	retry.focus();
+	fireEvent.click( retry );
+	expect( close ).toHaveFocus();
+	await screen.findByRole( 'button', { name: 'Try again' } );
+	expect( fetcher ).toHaveBeenCalledTimes( 2 );
+	fireEvent.keyDown( close, { key: 'Escape' } );
+	expect( dialog ).not.toHaveAttribute( 'open' );
+	expect( opener ).toHaveFocus();
+} );
+
+it.each( [ true, false ] )(
+	'leaves page input alone when the session finishes (explicit opening: %s)',
+	async ( explicit ) => {
+		const pending = Promise.withResolvers< Response >();
+		vi.stubGlobal( 'fetch', vi.fn().mockReturnValue( pending.promise ) );
+		mockResizeObserver();
+		render(
+			<>
+				<button>Ask from contact</button>
+				<input aria-label="Contact name" />
+				<Surface
+					config={ readConfig( document.createElement( 'div' ) ) }
+				/>
+			</>
+		);
+		const field = screen.getByLabelText( 'Contact name' );
+		field.focus();
+		showDock(
+			explicit ? screen.getByText( 'Ask from contact' ) : undefined
+		);
+		expect( field.matches( ':focus' ) ).toBe( ! explicit );
+		field.focus();
+		pending.resolve( Response.json( auth ) );
+		await screen.findByLabelText( 'Ask Genie' );
+		expect( field ).toHaveFocus();
+		fireEvent.keyDown( field, { key: 'Escape' } );
+		expect( screen.getByRole( 'dialog' ) ).toHaveAttribute( 'open' );
+	}
+);
+
+it( 'returns a second explicit opening to the conversation without clearing the draft', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn().mockResolvedValue( Response.json( auth ) )
+	);
+	mockResizeObserver();
+	render(
+		<>
+			<button>Ask from contact</button>
+			<button>Ask from header</button>
+			<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+		</>
+	);
+	const first = screen.getByText( 'Ask from contact' );
+	const second = screen.getByText( 'Ask from header' );
+	showDock( first );
+	const composer = await screen.findByLabelText( 'Ask Genie' );
+	expect( composer ).toHaveFocus();
+	fireEvent.change( composer, { target: { value: 'Draft' } } );
+	showDock( second );
+	expect( composer ).toHaveFocus();
+	fireEvent.keyDown( composer, { key: 'Escape' } );
+	expect( second ).toHaveFocus();
+	showDock( first );
+	expect( composer ).toHaveFocus();
+	expect( composer ).toHaveValue( 'Draft' );
+} );

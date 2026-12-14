@@ -38,6 +38,7 @@ export function Composer( {
 	const [ files, setFiles ] = useState< Pick[] >( [] );
 	const [ preparing, setPreparing ] = useState( false );
 	const [ error, setError ] = useState( '' );
+	const details = useRef< HTMLDetailsElement >( null );
 	const picker = useRef< HTMLInputElement >( null );
 	const input = useRef< HTMLTextAreaElement >( null );
 	const chooseButton = useRef< HTMLButtonElement >( null );
@@ -45,7 +46,9 @@ export function Composer( {
 	const [ listening, setListening ] = useState( false );
 	useEffect( () => {
 		if ( prompt.mode === 'compose' ) {
-			input.current?.focus( { preventScroll: true } );
+			if ( config.surface === 'workspace' ) {
+				input.current?.focus( { preventScroll: true } );
+			}
 			return;
 		}
 		if ( prompt.text ) {
@@ -78,7 +81,7 @@ export function Composer( {
 			voice.current?.stop();
 			setListening( false );
 		};
-	}, [ prompt, locale ] );
+	}, [ prompt, locale, config.surface ] );
 	useEffect( () => {
 		if ( ! visible ) {
 			voice.current?.stop();
@@ -135,19 +138,25 @@ export function Composer( {
 	const attach = __( 'Attach / CSV', 'linker-tools' );
 	return (
 		<footer className="g-foot">
-			{ files.map( ( pick, index ) => (
-				<button
-					type="button"
-					className="g-opt-btn"
-					key={ index }
-					disabled={ preparing }
-					onClick={ () =>
-						setFiles( files.filter( ( item ) => item !== pick ) )
-					}
-				>
-					{ pick.file.filename } ×
-				</button>
-			) ) }
+			{ files.length > 0 && (
+				<div className="g-picks">
+					{ files.map( ( pick, index ) => (
+						<button
+							type="button"
+							className="g-opt-btn"
+							key={ index }
+							disabled={ preparing }
+							onClick={ () =>
+								setFiles(
+									files.filter( ( item ) => item !== pick )
+								)
+							}
+						>
+							{ pick.file.filename } ×
+						</button>
+					) ) }
+				</div>
+			) }
 			{ error && (
 				<div className="g-fault" role="alert">
 					{ error }
@@ -174,6 +183,11 @@ export function Composer( {
 					}
 					voice.current?.stop();
 					setListening( false );
+					// Restore the transcript before dispatch so progress, replies
+					// and failures are visible even on a short landscape screen.
+					if ( details.current?.open ) {
+						details.current.open = false;
+					}
 					send(
 						text.trim(),
 						files.map( ( pick ) => pick.file )
@@ -183,6 +197,26 @@ export function Composer( {
 					setError( '' );
 				} }
 			>
+				<textarea
+					rows={ 1 }
+					ref={ input }
+					maxLength={ 8000 }
+					className="g-comp-in"
+					aria-label={ __( 'Ask Genie', 'linker-tools' ) }
+					placeholder={ __( 'Ask Genie', 'linker-tools' ) }
+					value={ text }
+					onChange={ ( event ) => setText( event.target.value ) }
+					onKeyDown={ ( event ) => {
+						if (
+							event.key === 'Enter' &&
+							! event.shiftKey &&
+							! event.nativeEvent.isComposing
+						) {
+							event.preventDefault();
+							event.currentTarget.form?.requestSubmit();
+						}
+					} }
+				/>
 				<button
 					type="button"
 					ref={ chooseButton }
@@ -205,26 +239,6 @@ export function Composer( {
 						event.currentTarget.value = '';
 					} }
 				/>
-				<textarea
-					rows={ 1 }
-					ref={ input }
-					maxLength={ 8000 }
-					className="g-comp-in"
-					aria-label={ __( 'Ask Genie', 'linker-tools' ) }
-					placeholder={ __( 'Ask Genie', 'linker-tools' ) }
-					value={ text }
-					onChange={ ( event ) => setText( event.target.value ) }
-					onKeyDown={ ( event ) => {
-						if (
-							event.key === 'Enter' &&
-							! event.shiftKey &&
-							! event.nativeEvent.isComposing
-						) {
-							event.preventDefault();
-							event.currentTarget.form?.requestSubmit();
-						}
-					} }
-				/>
 				<button
 					className="g-comp-btn"
 					type="submit"
@@ -234,20 +248,26 @@ export function Composer( {
 				</button>
 			</form>
 			<div className="g-legal">
-				{ __(
-					'You are chatting with AI. Check technical details against the datasheets.',
-					'linker-tools'
-				) }
-				<Help config={ config } />
+				<span className="g-notice">
+					{ __(
+						'You are chatting with AI. Check technical details against the datasheets.',
+						'linker-tools'
+					) }
+				</span>
+				<Help config={ config } details={ details } />
 			</div>
 		</footer>
 	);
 }
 
-function Help( { config }: { config: GenieConfig } ) {
+function Help( {
+	config,
+	details,
+}: {
+	config: GenieConfig;
+	details: React.RefObject< HTMLDetailsElement >;
+} ) {
 	const german = config.locale === 'de';
-
-	const details = useRef< HTMLDetailsElement >( null );
 	useEffect( () => {
 		const node = details.current;
 		function escape( event: KeyboardEvent ) {
@@ -258,9 +278,26 @@ function Help( { config }: { config: GenieConfig } ) {
 				node.querySelector( 'summary' )?.focus();
 			}
 		}
+		// Opening a summary below the fold can scroll the workspace behind
+		// the sticky site header. Only realign the short standalone page.
+		const reveal = () => {
+			if (
+				node?.open &&
+				window.matchMedia?.( '(max-height: 500px)' ).matches
+			) {
+				node.closest( '.g-ws' )?.scrollIntoView?.( {
+					block: 'start',
+					behavior: 'instant',
+				} );
+			}
+		};
+		node?.addEventListener( 'toggle', reveal );
 		node?.addEventListener( 'keydown', escape );
-		return () => node?.removeEventListener( 'keydown', escape );
-	}, [] );
+		return () => {
+			node?.removeEventListener( 'toggle', reveal );
+			node?.removeEventListener( 'keydown', escape );
+		};
+	}, [ details ] );
 	return (
 		<details ref={ details } className="g-help">
 			<summary>{ __( 'Help & privacy', 'linker-tools' ) }</summary>

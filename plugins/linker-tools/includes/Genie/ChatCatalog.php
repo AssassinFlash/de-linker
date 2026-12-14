@@ -13,7 +13,7 @@ use Linker\Commerce\Abilities\PublicationData;
 use Linker\Commerce\Abilities\SearchProducts;
 use Linker\Commerce\Products\Publication;
 
-/** The deterministic bare-brand tool needs product and document permission only. */
+/** Authorize brand cards against the live catalogue and the current model identity. */
 final class ChatCatalog {
 	/**
 	 * Recognize a single bare brand using the Woo taxonomy. Never submit free-form
@@ -50,8 +50,8 @@ final class ChatCatalog {
 
 	/**
 	 * Keep the complete publication for page, draft, image and document checks.
-	 * Only the pure catalogue path can omit RAG worker/model inventory. The
-	 * existing ability still verifies a second, fresh source before releasing rows.
+	 * Brand cards omit worker readiness. They still need both revision hashes
+	 * when the private service rechecks permission before releasing its first card.
 	 *
 	 * @param string $brand Exact brand, empty for retrieval or multimodal turns.
 	 * @param string $locale Customer language.
@@ -114,6 +114,9 @@ final class ChatCatalog {
 			if ( ! is_array( $seed ) || ( $seed['source_revision'] ?? '' ) !== $fresh['source_revision'] ) {
 				set_transient( $key, $fresh, HOUR_IN_SECONDS );
 			}
+			// Recompute after selection even on a cache hit. Unpublished model
+			// membership can change without changing the public catalogue.
+			$fresh['model_identity_revision'] = Publication::model_identity_revision( Publication::model_statuses() );
 			return array(
 				'publication'    => $fresh + array( 'revision_check' => 1 ),
 				'brand_query'    => $brand,

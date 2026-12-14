@@ -9,7 +9,8 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 10px;
-	height: 48px;
+	min-width: 44px;
+	min-height: 48px;
 	border-radius: 9999px;
 	border: 1px solid rgba(52, 211, 153, 0.38);
 	background: #0b1d16;
@@ -26,6 +27,10 @@
 	border-radius: 50%;
 	background: #34d399;
 	box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.2);
+}
+.linker-genie > .linker-genie-open:focus-visible {
+	outline: 3px solid #047857;
+	outline-offset: 3px;
 }
 .linker-genie > .linker-genie-open:hover {
 	background: #063729;
@@ -60,6 +65,26 @@ body:has(dialog[open], .cky-modal-open, .cky-consent-container:not(.cky-hide))
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
+	gap: 14px;
+}
+.linker-genie-load-error__header h2 {
+	margin: 0;
+	font-size: 16px;
+	line-height: 1.4;
+	text-wrap: balance;
+}
+[data-linker-genie-load-error] .linker-genie-app__prompt {
+	flex: none;
+	min-height: 44px;
+	min-width: 44px;
+}
+[data-linker-genie-load-error] .linker-genie-app__error {
+	margin: 16px 0;
+	line-height: 1.55;
+}
+[data-linker-genie-load-error] .linker-genie-load-error__actions button {
+	background: #0b1d16;
+	color: white;
 }
 .linker-genie-workspace {
 	background: #f5f4ef;
@@ -70,7 +95,7 @@ body:has(dialog[open], .cky-modal-open, .cky-consent-container:not(.cky-hide))
 		bottom: calc(16px + env(safe-area-inset-bottom));
 	}
 	.linker-genie > .linker-genie-open {
-		height: 44px;
+		min-height: 44px;
 	}
 	body:has(.linker-genie-open[aria-expanded="true"]) {
 		overflow: hidden;
@@ -90,8 +115,9 @@ body:has(dialog[open], .cky-modal-open, .cky-consent-container:not(.cky-hide))
 	font-family: inherit;
 	font-size: 12px;
 	font-weight: 500;
-	line-height: 12px;
-	white-space: nowrap;
+	line-height: 1.4;
+	max-width: 100%;
+	overflow-wrap: anywhere;
 	cursor: pointer;
 }
 
