@@ -63,7 +63,7 @@ final class NativeTransfer {
 		$id    = substr( $hex, 0, 8 ) . '-' . substr( $hex, 8, 4 ) . '-4' . substr( $hex, 13, 3 ) . '-a' . substr( $hex, 17, 3 ) . '-' . substr( $hex, 20, 12 );
 		$owner = new Identity( hash_hmac( 'sha256', 'owned-genie-conversation|' . $conversation, wp_salt( 'auth' ) ), Identity::account( get_current_user_id() ) );
 
-		$link = static function ( WC_Order $order, bool $legacy = false ) use ( $conversation, $meta, $note, $source, $action ) {
+		$link    = static function ( WC_Order $order, bool $legacy = false ) use ( $conversation, $meta, $note, $source, $action ) {
 			// A concurrent submission may have linked the same order while this
 			// request was waiting for the native write lock.
 			wp_cache_delete( $conversation, 'post_meta' );

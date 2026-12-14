@@ -12,6 +12,7 @@ namespace Linker\Tools\Tests\Unit;
 use Linker\Commerce\Planning\DraftContents;
 use Linker\Commerce\Planning\Handoff;
 use Linker\Tools\Genie\ChatReceipts;
+use Linker\Tools\Genie\ContactRequest;
 use Linker\Tools\Genie\Conversations;
 use Linker\Tools\Genie\InquiryRequest;
 use Linker\Tools\Genie\PageContext;
@@ -65,6 +66,26 @@ final class InquiryRequestTest extends TestCase {
 		$this->assertNull( ChatReceipts::order( 91, $note, 'inquiry' ) );
 		$this->assertSame( $order, ChatReceipts::order( 91, $note, 'handoff' ) );
 		$this->assertNull( ChatReceipts::order( 92, $note, 'handoff' ) );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 91, ContactRequest::NOTE, false )->andReturn( array( array( 'messages' => 1 ) + $note ) );
+		$order->allows( 'read_meta_data' );
+		$order->allows( 'get_meta' )->andReturn( '' );
+		$previous = $GLOBALS['wpdb'] ?? null;
+		$store    = Mockery::mock( \stdClass::class );
+		$store->shouldReceive( 'flush' )->once()->andSet( 'options', 'wp_options' )->andSet( 'last_error', '' );
+		$store->allows( 'prepare' )->andReturn( 'query' );
+		$store->allows( 'get_var' )->andReturn( '{"jobs":{"receipt":{"delivered_at":1}}}' );
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Only the delivery receipt read is in scope.
+		$GLOBALS['wpdb'] = $store;
+		try {
+			$cards = ContactRequest::cards( 91 );
+		} finally {
+			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore even after a failed read.
+			$GLOBALS['wpdb'] = $previous;
+		}
+		$this->assertCount( 1, $cards );
+		$this->assertSame( 1, $cards[0]['after'] );
+		$this->assertSame( $note['email'], $cards[0]['email'] );
+		$this->assertTrue( $cards[0]['receipt'] );
 	}
 
 	/** Product, price, quantity, title and cart key are all unchanged. */
