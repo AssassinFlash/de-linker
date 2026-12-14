@@ -28,7 +28,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 	data-submit-error="<?php esc_attr_e( 'We could not confirm receipt. Send again to check the same inquiry.', 'linker-commerce' ); ?>">
 	<template id="lk-direct-inquiry-template">
 		<header class="lk-inq-header">
-			<div class="lk-inq-header-lead"><img class="lk-inq-team-photo" src="<?php echo esc_url( plugins_url( 'assets/images/linker-project-desk-colleague.webp', dirname( __DIR__ ) . '/linker-commerce.php' ) ); ?>" alt="<?php esc_attr_e( 'Linker project engineering team in Germany', 'linker-commerce' ); ?>" width="72" height="54" loading="lazy" decoding="async"><div><small><?php esc_html_e( 'Project desk', 'linker-commerce' ); ?></small>
+			<div class="lk-inq-header-lead"><img class="lk-inq-team-photo" src="<?php echo esc_url( plugins_url( 'assets/images/linker-project-desk-colleague.webp', dirname( __DIR__ ) . '/linker-commerce.php' ) ); ?>" alt="<?php esc_attr_e( 'Linker project engineering team in Germany', 'linker-commerce' ); ?>" width="72" height="54" decoding="async"><div><small><?php esc_html_e( 'Project desk', 'linker-commerce' ); ?></small>
 				<p id="lk-inq-title"><?php esc_html_e( 'Request a 1-on-1 Project Quote', 'linker-commerce' ); ?></p>
 				<p><?php echo esc_html_x( 'We reply within one business day.', 'project desk subline', 'linker-commerce' ); ?></p></div></div>
 			<button type="button" class="lk-inq-close" data-inq-close aria-label="<?php esc_attr_e( 'Close', 'linker-commerce' ); ?>">×</button>

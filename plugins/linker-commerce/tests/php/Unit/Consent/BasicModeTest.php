@@ -245,6 +245,7 @@ final class BasicModeTest extends TestCase {
 		$this->assertSame( '', $output['seopress_google_analytics_other_tracking_body'] );
 		$this->assertSame( 'test123', $output['seopress_google_analytics_clarity_project_id'] );
 		$this->assertStringContainsString( 'type="text/plain"', $output['seopress_google_analytics_other_tracking_footer'] );
+		$this->assertStringNotContainsString( "type='module'", $output['seopress_google_analytics_other_tracking_footer'] );
 		$this->assertStringContainsString( 'data-cookieyes="cookieyes-analytics"', $output['seopress_google_analytics_other_tracking_footer'] );
 		$this->assertStringContainsString( 'https://static.cloudflareinsights.com/beacon.min.js', $output['seopress_google_analytics_other_tracking_footer'] );
 		$this->assertStringContainsString( 'data-cf-beacon', $output['seopress_google_analytics_other_tracking_footer'] );
