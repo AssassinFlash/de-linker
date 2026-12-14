@@ -191,6 +191,7 @@ test("when enabled, a missing widget, expired proof or closed form never sends i
 	};
 	t.after(() => delete window.linkerTurnstile);
 	const { verificationSlot } = await import("../src/landing.ts");
+	slot.closest = () => element;
 	const detach = verificationSlot(slot);
 	for (const cancel of [
 		() => deliver(""),

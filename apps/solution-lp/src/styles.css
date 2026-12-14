@@ -238,3 +238,127 @@ input[type="range"].lk-slider::-webkit-slider-thumb:hover {
 		font-family: var(--font-sans);
 	}
 }
+
+.lk-lp-dock:has(.lk-quick-desk) .lk-edge-button,
+.lk-lp-dock:has(.lk-quick-desk, aside[role="dialog"]) > nav {
+	visibility: hidden;
+}
+
+.lk-site-top nav a,
+.lk-site-top a[href="#top"] {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+
+/* The same inquiry opens in a page, drawer, quick card and dossier. */
+[data-lp-form] :is(button, select, input:not([type="checkbox"], [type="file"])),
+[data-lp-form] label:has(input[type="checkbox"]),
+.lk-quick-desk :is(button, a) {
+	min-height: 44px;
+	min-width: 44px;
+}
+
+[data-lp-form] input[type="checkbox"] {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin-block: 0;
+}
+
+[data-lp-form="hero"] :is(input, select) {
+	margin-top: 6px;
+}
+
+[data-lp-form="hero"] :is(input, select):focus-visible {
+	outline: 2px solid #047857;
+	outline-offset: 2px;
+	border-radius: 6px;
+}
+
+.lk-dossier-body > :first-child {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	grid-column: 1 / -1;
+	grid-row: 1;
+	margin: 0;
+	display: flex;
+	align-items: center;
+	min-height: 60px;
+	padding: 8px 72px 8px 24px;
+	background: white;
+	border-bottom: 1px solid #e7e5e4;
+}
+
+.lk-dossier-body > :first-child a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+
+.lk-dossier-body > :last-child {
+	grid-row: 2;
+	min-width: 0;
+	padding: clamp(20px, 4vw, 32px);
+}
+
+@media (min-width: 64rem) {
+	.lk-dossier-body > :last-child {
+		grid-column: 6 / -1;
+	}
+}
+
+@media (max-width: 39.999rem) {
+	[data-lp-form] :is(input:not([type="checkbox"]), select) {
+		font-size: 16px;
+	}
+
+	[data-lp-form="hero"] :is(input, select) {
+		border-bottom: 1px solid #d6d3d1;
+	}
+
+	.lk-power-tiers {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.lk-power-tiers > button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.lk-power-tiers > button > :last-child {
+		margin-top: 0;
+		text-align: end;
+		font-size: 11px;
+	}
+}
+
+html:has(.lk-landing-dialog[open]) {
+	overflow: hidden;
+}
+
+.lk-landing-dialog {
+	width: 100%;
+	height: 100dvh;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border: 0;
+	color: inherit;
+}
+
+.lk-landing-dialog::backdrop {
+	background: transparent;
+}
+
+.lk-landing-dialog:not([open]) {
+	display: none;
+}
+
+.lk-landing-dialog :focus-visible:not(.sr-only) {
+	outline: 2px solid #047857;
+	outline-offset: 2px;
+}

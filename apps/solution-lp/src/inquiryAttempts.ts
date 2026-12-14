@@ -96,6 +96,7 @@ export async function inquiryAttempt(
 		...values
 	}: Record<string, string> & { source_slot: SourceSlot },
 	file?: File,
+	signal?: AbortSignal,
 ) {
 	const credentials = () => ({
 		request_id: randomId(),
@@ -114,6 +115,7 @@ export async function inquiryAttempt(
 			JSON.stringify([salt, Object.entries(values).sort(), attachment]),
 		).buffer,
 	);
+	signal?.throwIfAborted();
 	let entry = pending.get(key);
 	if (!entry || entry.expiresAt <= Date.now()) {
 		entry = { fields: credentials(), expiresAt: Date.now() + lifetime };

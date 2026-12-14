@@ -263,8 +263,8 @@ export function runSystemArchitect(
 	const fullLoadHoursEst =
 		shavedPeak > 0 ? Math.round((avgNetKw / shavedPeak) * 8760) : 0;
 	const hoursNote = isDe
-		? `Hochgerechnete Benutzungsdauer nach Kappung · ca. ${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
-		: `Annualized post-shave utilization · ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`;
+		? `Hochgerechnete Benutzungsdauer nach Kappung — ca. ${fullLoadHoursEst.toLocaleString("de-DE")} h/a`
+		: `Annualized post-shave utilization — ~${fullLoadHoursEst.toLocaleString("en-US")} h/yr`;
 	const energyNote =
 		energyAboveKwh > 0
 			? isDe
@@ -361,20 +361,17 @@ export function runSystemArchitect(
 		};
 	} else if (inp.country === "AT") {
 		verdict = {
-			codeBadge:
-				cumulativePccKw >= 250 ? "TOR Erzeuger Typ B" : "TOR Erzeuger Typ A",
+			codeBadge: isDe ? "TOR-Prüfung offen" : "TOR review needed",
 			routeTitle: isDe
-				? `Österreich Netzanschluss — ${cumulativePccKw >= 250 ? "TOR Erzeuger Typ B" : "TOR Erzeuger Typ A"} & Oesterreichs Energie Liste`
-				: `Austria Grid Code — ${cumulativePccKw >= 250 ? "TOR Generator Type B" : "TOR Generator Type A"} Verified`,
+				? "Österreich – Netzanschluss prüfen"
+				: "Austria – grid connection review",
 			routeDetail: isDe
-				? "Abgestimmt auf österreichische Verteilnetzbetreiber inkl. allpoliger Netztrennung bei < 20 ms Inselbetrieb."
-				: "Matched to Austrian DSO whitelist requirements including 4-pole island isolation for < 20 ms backup.",
+				? "Klären Sie den Anlagentyp und die Anschlussbedingungen mit Ihrem Netzbetreiber."
+				: "Confirm the generator category and connection requirements with your grid operator.",
 			meteringRule: isDe
-				? "TOR-konformer Entkupplungsschutz & Smart-Meter-Schnittstelle"
-				: "TOR interface protection & local EMS loop",
-			stromNev2500hNote: isDe
-				? "Lastspitzen-Kappung aktiv"
-				: "Demand-peak shaving active",
+				? "Entkupplungsschutz und Messkonzept prüfen"
+				: "Review interface protection and metering",
+			stromNev2500hNote: hoursNote,
 		};
 	} else {
 		verdict = {
@@ -448,13 +445,13 @@ export function runSystemArchitect(
 			continue;
 		}
 
-		// 3. < 20 ms STS requirement
+		// 3. The buyer accepts a transfer time of exactly 20 ms.
 		if ((inp.requireSts || inp.goal === "ups") && !sys.supportsSts20ms) {
 			disqualified.push({
 				system: sys,
 				reason: isDe
-					? "Kein nativer 4-Pol-STS (< 20 ms USV-Umschaltung) freigegeben"
-					: "No native 4-pole STS (< 20 ms island transfer) pair",
+					? "Keine bestätigte STS-Umschaltung in ≤ 20 ms"
+					: "No confirmed STS transfer in ≤ 20 ms",
 			});
 			continue;
 		}

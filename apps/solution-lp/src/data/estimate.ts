@@ -34,7 +34,7 @@ export function attachEstimate(
 		`${de ? "Trafo" : "Transformer"} ${site.trafoKva} kVA`,
 		`${de ? "Lastspitze" : "Peak"} ${site.peakKw} kW`,
 		`PV ${site.existingPvKwp} kWp`,
-		(site.requireSts || site.goal === "ups") && "STS < 20 ms",
+		(site.requireSts || site.goal === "ups") && "STS ≤ 20 ms",
 		site.requireDcPv && "DC-PV (MPPT)",
 		site.requireLowNoise && "≤ 65 dB",
 		result.profileSummary,
@@ -59,15 +59,12 @@ export function detachEstimate<T extends { selection?: Selection }>(form: T) {
 export function selectionText(selection?: Selection) {
 	return [selection?.title, selection?.requirements]
 		.filter(Boolean)
-		.join(" · ");
+		.join(" — ");
 }
 
-export function inquiryText(
-	form: { selection?: Selection; notes: string },
-	fallback = "",
-) {
+export function inquiryText(form: { selection?: Selection; notes: string }) {
 	return {
-		attached_blueprint: form.selection?.title ?? fallback,
+		attached_blueprint: form.selection?.title ?? "",
 		notes: [form.selection?.requirements, form.notes]
 			.filter(Boolean)
 			.join("\n"),

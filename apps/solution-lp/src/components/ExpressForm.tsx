@@ -8,33 +8,23 @@ import {
 	ShieldCheck,
 	X,
 } from "lucide-react";
-import { selectionText, type Selection } from "../data/estimate";
-import { verificationSlot } from "../landing";
+import { selectionText } from "../data/estimate";
+import { InquiryVerification } from "./InquiryVerification";
 import { SiteCopy } from "../data/copy";
 import { CountryCode } from "../data/systems";
 
-export interface LeadFormState {
-	scale: string;
-	name: string;
-	email: string;
-	country: CountryCode;
-	notes: string;
-	gdpr: boolean;
-	selection?: Selection;
-	estimateRemoved?: boolean;
-	attachment?: File;
-	pending: boolean;
-	reference: string;
-	error: string;
-	submitted: boolean;
-}
+import {
+	clearSelection,
+	selectAttachment,
+	type LeadFormState,
+	type EditInquiry,
+} from "../inquiryDraft";
+export type { LeadFormState } from "../inquiryDraft";
 
 interface Props {
 	t: SiteCopy;
 	form: LeadFormState;
-	setForm: (
-		updater: LeadFormState | ((prev: LeadFormState) => LeadFormState),
-	) => void;
+	setForm: EditInquiry;
 	onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
 	waUrl: string;
 	dark?: boolean;
@@ -56,24 +46,21 @@ export const ExpressForm: React.FC<Props> = ({
 
 	const cardCls = dark
 		? "h-full flex flex-col justify-between rounded-[30px] border border-white/15 bg-white/[0.04] p-7 md:p-11 text-white backdrop-blur-2xl"
-		: "h-full flex flex-col justify-between rounded-[30px] bg-[#f4f3ee] p-7 sm:p-10 text-[#0b1913]";
+		: "flex flex-col justify-between rounded-[24px] bg-[#f4f3ee] p-5 sm:p-7 text-[#0b1913]";
 
 	const inputCls = dark
 		? "w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none transition"
 		: "w-full rounded-xl border border-stone-900/10 bg-white px-4 py-3 text-sm text-stone-900 placeholder:text-stone-400 focus:border-[#0b1d16] focus:outline-none transition";
 
 	function acceptFiles(files: FileList | null) {
-		if (!files || !files.length) return;
-		if (files.length !== 1 || files[0].size > 10 * 1024 * 1024) {
-			setForm((p) => ({
-				...p,
-				error: isDe
-					? "Bitte wählen Sie eine Datei mit maximal 10 MB."
-					: "Please select one file of up to 10 MB.",
-			}));
-			return;
-		}
-		setForm((p) => ({ ...p, attachment: files[0], error: "" }));
+		if (form.pending) return;
+		const update = selectAttachment(
+			files,
+			isDe
+				? "Bitte wählen Sie eine Datei mit maximal 10 MB."
+				: "Please select one file of up to 10 MB.",
+		);
+		if (update) setForm((p) => ({ ...p, ...update }));
 	}
 
 	if (form.submitted) {
@@ -81,7 +68,9 @@ export const ExpressForm: React.FC<Props> = ({
 			<div className={cardCls}>
 				<div className="flex flex-col items-start gap-4 py-6">
 					<CheckCircle2 className="h-11 w-11 text-emerald-500" />
-					<h3 className="text-2xl font-bold">{t.form.okTitle}</h3>
+					<h3 id={`${idPrefix}-title`} className="text-2xl font-bold">
+						{t.form.okTitle}
+					</h3>
 					<p
 						className={`text-sm leading-relaxed ${dark ? "text-slate-300" : "text-stone-600"}`}
 					>
@@ -99,6 +88,7 @@ export const ExpressForm: React.FC<Props> = ({
 						</a>
 						<button
 							type="button"
+							disabled={form.pending}
 							onClick={() => setForm((p) => ({ ...p, submitted: false }))}
 							className={`rounded-full border px-5 py-3 text-xs font-semibold cursor-pointer ${
 								dark
@@ -123,6 +113,7 @@ export const ExpressForm: React.FC<Props> = ({
 			className={cardCls}
 		>
 			<input
+				disabled={form.pending}
 				name="website"
 				type="text"
 				hidden
@@ -132,13 +123,16 @@ export const ExpressForm: React.FC<Props> = ({
 			/>
 			<div>
 				<span
-					className={`font-mono-tech text-[11px] font-bold uppercase tracking-[0.14em] ${
+					className={`block font-mono-tech text-[11px] font-bold uppercase tracking-[0.12em] leading-relaxed ${
 						dark ? "text-emerald-400" : "text-emerald-800"
 					}`}
 				>
 					{t.form.kicker}
 				</span>
-				<h3 className="mt-1.5 font-serif-editorial text-3xl font-normal tracking-tight">
+				<h3
+					id={`${idPrefix}-title`}
+					className="mt-1.5 font-serif-editorial text-3xl font-normal tracking-tight"
+				>
 					{t.form.title}
 				</h3>
 
@@ -163,14 +157,9 @@ export const ExpressForm: React.FC<Props> = ({
 						</span>
 						<button
 							type="button"
-							onClick={() =>
-								setForm((p) => ({
-									...p,
-									selection: undefined,
-									estimateRemoved: false,
-								}))
-							}
-							className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer"
+							disabled={form.pending}
+							onClick={() => setForm(clearSelection)}
+							className="grid size-11 shrink-0 place-items-center rounded-xl opacity-70 hover:bg-stone-500/10 hover:opacity-100 cursor-pointer"
 							aria-label={isDe ? "Auswahl entfernen" : "Clear blueprint"}
 						>
 							<X className="h-3.5 w-3.5" />
@@ -179,13 +168,15 @@ export const ExpressForm: React.FC<Props> = ({
 				)}
 
 				{/* Power Tier Selector */}
-				<div className="mt-4 grid grid-cols-3 gap-2">
+				<div className="lk-power-tiers mt-5 grid grid-cols-3 gap-2">
 					{t.form.scales.map((sc) => {
 						const active = form.scale === sc.id;
 						return (
 							<button
 								key={sc.id}
+								aria-pressed={active}
 								type="button"
+								disabled={form.pending}
 								onClick={() => setForm((p) => ({ ...p, scale: sc.id }))}
 								className={`rounded-2xl border px-3 py-2.5 text-left transition cursor-pointer ${
 									active
@@ -208,15 +199,16 @@ export const ExpressForm: React.FC<Props> = ({
 					})}
 				</div>
 
-				<div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+				<div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
 					<div className="flex flex-col justify-between">
 						<label
 							htmlFor={`${idPrefix}-name`}
-							className="mb-1 block text-xs font-bold"
+							className="mb-2 block text-sm font-semibold leading-snug"
 						>
 							{t.form.nameLabel}
 						</label>
 						<input
+							disabled={form.pending}
 							id={`${idPrefix}-name`}
 							type="text"
 							value={form.name}
@@ -232,11 +224,12 @@ export const ExpressForm: React.FC<Props> = ({
 					<div className="flex flex-col justify-between">
 						<label
 							htmlFor={`${idPrefix}-email`}
-							className="mb-1 block text-xs font-bold"
+							className="mb-2 block text-sm font-semibold leading-snug"
 						>
 							{t.form.emailLabel}
 						</label>
 						<input
+							disabled={form.pending}
 							id={`${idPrefix}-email`}
 							type="email"
 							value={form.email}
@@ -250,15 +243,16 @@ export const ExpressForm: React.FC<Props> = ({
 					</div>
 				</div>
 
-				<div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+				<div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
 					<div className="flex flex-col justify-between">
 						<label
 							htmlFor={`${idPrefix}-country`}
-							className="mb-1 block text-xs font-bold"
+							className="mb-2 block text-sm font-semibold leading-snug"
 						>
 							{t.form.countryLabel}
 						</label>
 						<select
+							disabled={form.pending}
 							id={`${idPrefix}-country`}
 							value={form.country}
 							onChange={(e) =>
@@ -280,11 +274,12 @@ export const ExpressForm: React.FC<Props> = ({
 					<div className="flex flex-col justify-between">
 						<label
 							htmlFor={`${idPrefix}-notes`}
-							className="mb-1 block text-xs font-bold"
+							className="mb-2 block text-sm font-semibold leading-snug"
 						>
 							{t.form.notesLabel}
 						</label>
 						<input
+							disabled={form.pending}
 							id={`${idPrefix}-notes`}
 							type="text"
 							value={form.notes}
@@ -309,9 +304,12 @@ export const ExpressForm: React.FC<Props> = ({
 						setDragOver(false);
 						acceptFiles(e.dataTransfer.files);
 					}}
-					onClick={() => fileRef.current?.click()}
+					onClick={(event) => {
+						if (!form.pending && event.target !== fileRef.current)
+							fileRef.current?.click();
+					}}
 					data-testid={`${idPrefix}-dropzone`}
-					className={`mt-3.5 flex items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-2.5 text-xs transition cursor-pointer ${
+					className={`mt-5 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-dashed focus-within:outline-2 px-4 py-2.5 text-xs transition cursor-pointer ${
 						dragOver
 							? "border-emerald-600 bg-emerald-50 text-emerald-950"
 							: form.attachment?.name
@@ -325,7 +323,10 @@ export const ExpressForm: React.FC<Props> = ({
 						) : (
 							<FileUp className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
 						)}
-						<span className="truncate font-medium">
+						<span
+							id={`${idPrefix}-attachment-label`}
+							className="leading-relaxed font-medium [overflow-wrap:anywhere]"
+						>
 							{form.attachment?.name
 								? `${isDe ? "Angehängt:" : "Attached:"} ${form.attachment?.name}`
 								: isDe
@@ -337,12 +338,13 @@ export const ExpressForm: React.FC<Props> = ({
 					{form.attachment?.name ? (
 						<button
 							type="button"
+							disabled={form.pending}
 							onClick={(e) => {
 								e.stopPropagation();
 								setForm((p) => ({ ...p, attachment: undefined }));
 							}}
-							aria-label="Remove file"
-							className="shrink-0 rounded-full p-0.5 text-stone-500 hover:text-stone-950 cursor-pointer"
+							aria-label={isDe ? "Datei entfernen" : "Remove file"}
+							className="grid size-11 shrink-0 place-items-center rounded-full text-stone-500 hover:text-stone-950 cursor-pointer"
 						>
 							<X className="h-3.5 w-3.5" />
 						</button>
@@ -353,10 +355,12 @@ export const ExpressForm: React.FC<Props> = ({
 					)}
 
 					<input
+						disabled={form.pending}
 						ref={fileRef}
 						type="file"
 						accept=".pdf,.csv,.xlsx,.xls,.dwg,.dxf,.png,.jpg,.jpeg"
-						className="hidden"
+						className="sr-only"
+						aria-labelledby={`${idPrefix}-attachment-label`}
 						onChange={(e) => {
 							acceptFiles(e.target.files);
 							e.target.value = "";
@@ -364,19 +368,20 @@ export const ExpressForm: React.FC<Props> = ({
 					/>
 				</div>
 
-				<label className="mt-3.5 flex items-start gap-2.5 text-xs leading-relaxed opacity-85 cursor-pointer">
+				<label className="mt-5 flex items-start gap-3 text-[13px] leading-relaxed opacity-85 cursor-pointer">
 					<input
+						disabled={form.pending}
 						type="checkbox"
 						checked={form.gdpr}
 						onChange={(e) =>
 							setForm((p) => ({ ...p, gdpr: e.target.checked, error: "" }))
 						}
-						className="mt-1 accent-emerald-600"
+						className="accent-emerald-600"
 					/>
 					<span>{t.form.gdpr}</span>
 				</label>
 
-				<div data-lp-verification ref={verificationSlot} />
+				<InquiryVerification />
 
 				{form.error && (
 					<div
@@ -393,7 +398,7 @@ export const ExpressForm: React.FC<Props> = ({
 					<button
 						type="submit"
 						disabled={form.pending}
-						className={`flex w-full items-center justify-center gap-2 rounded-full py-4 text-sm font-bold transition cursor-pointer ${
+						className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-4 text-sm font-bold transition cursor-pointer ${
 							dark
 								? "bg-emerald-400 text-slate-950 hover:bg-emerald-300 shadow-[0_12px_34px_rgba(52,211,153,0.28)]"
 								: "bg-[#0b1d16] text-white hover:bg-emerald-900 shadow-[0_12px_30px_rgba(11,29,22,0.16)]"
@@ -411,7 +416,7 @@ export const ExpressForm: React.FC<Props> = ({
 						href={waUrl}
 						target="_blank"
 						rel="noopener noreferrer"
-						className={`flex w-full items-center justify-center gap-2 rounded-full border py-3.5 text-xs font-bold transition ${
+						className={`flex w-full items-center justify-center gap-2 rounded-full border px-5 py-3.5 text-xs font-bold transition ${
 							dark
 								? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
 								: "border-emerald-800/20 bg-emerald-50/80 text-emerald-950 hover:bg-emerald-100"

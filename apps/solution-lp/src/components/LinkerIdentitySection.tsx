@@ -1,3 +1,4 @@
+import { BrandMark } from "./BrandMark";
 import { lpAsset } from "../landing";
 import React, { useState } from "react";
 import { motion } from "framer-motion";
@@ -208,11 +209,7 @@ export const LinkerIdentitySection: React.FC<Props> = ({
 				<div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 					<div>
 						<div className="inline-flex items-center gap-2.5 rounded-full bg-[#f4f3ee] px-3.5 py-1.5">
-							<img
-								src={lpAsset("assets/linker-logo-light.png")}
-								alt="Linker"
-								className="h-4 w-auto"
-							/>
+							<BrandMark className="h-4 w-auto" />
 							<span className="font-mono-tech text-[10.5px] font-bold uppercase tracking-[0.16em] text-emerald-900">
 								{isDe
 									? "01 — DER LINKER-STANDARD | SYSTEMINTEGRATION AB BARLEBEN"
