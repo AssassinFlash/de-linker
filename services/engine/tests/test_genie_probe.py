@@ -66,6 +66,45 @@ def test_answer_requires_real_public_cards_and_completion(probe: ModuleType) -> 
     assert not probe.stream_ok([begin, delta, output(), *end], start)
 
 
+@pytest.mark.parametrize(
+    ("wire", "reason"),
+    [
+        (b'data: {"type":"finish","finishReason":"length"}', "incomplete_generation"),
+        (b'data: {"type":"finish","finishReason":"error"}', "incomplete_generation"),
+        (b'data: {"type":"tool-output-error"}', "tool_error"),
+        (b'data: {"type":"tool-output-denied"}', "tool_error"),
+    ],
+)
+def test_partial_reply_cannot_pass_the_real_answer_check(
+    probe: ModuleType, wire: bytes, reason: str
+) -> None:
+    parts = [part for _, part in answer(1.0)]
+    detail: dict[str, str | float] = {}
+    assert not probe.stream_ok(
+        [*parts[:-2], wire, *parts[-2:]], time.monotonic(), detail
+    )
+    assert detail["reason"] == reason
+
+
+def test_stream_completion_follows_one_definitive_product_result(
+    probe: ModuleType,
+) -> None:
+    events = [part for _, part in answer(1.0)]
+    finish, done = events[-2:]
+    for broken in (
+        [finish, *events[:-2], done],
+        [*events[:-1], finish, done],
+        [
+            p.replace(
+                b'"tool-output-available"',
+                b'"tool-output-available","preliminary":true',
+            )
+            for p in events
+        ],
+    ):
+        assert not probe.stream_ok(broken, time.monotonic())
+
+
 def run_stream(
     probe: ModuleType,
     frames: list[tuple[float, bytes]],

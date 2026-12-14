@@ -102,9 +102,13 @@ def stream_ok(
                 "ok" if first is not None and first < 1.5 else "slow_first_result"
             )
         payload = json.loads(frame)
+        if finished:
+            return result("event_after_finish")
         if not isinstance(payload, dict):
             return result("invalid_event")
         kind = payload.get("type")
+        if kind in ("tool-input-error", "tool-output-error", "tool-output-denied"):
+            return result("tool_error")
         if kind == "error":
             return result("error")
         if kind == "abort":
@@ -123,6 +127,10 @@ def stream_ok(
             and tool_id
             and payload.get("toolCallId") == tool_id
         ):
+            if payload.get("preliminary"):
+                continue
+            if cards is not None:
+                return result("duplicate_result")
             output = payload.get("output")
             items = output.get("items") if isinstance(output, dict) else None
             if (
@@ -141,6 +149,8 @@ def stream_ok(
             if cards and first is None:
                 first = elapsed
         if kind == "finish":
+            if payload.get("finishReason") not in (None, "stop"):
+                return result("incomplete_generation")
             finished = True
         if first is not None:
             detail.setdefault("first_result_ms", round(first * 1000, 3))

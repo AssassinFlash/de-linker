@@ -12,11 +12,16 @@ from linker_cutover.target import remote_target
 
 
 def verify(
-    result: subprocess.CompletedProcess[bytes] | Exception, *, local: bool = False
+    result: subprocess.CompletedProcess[bytes] | Exception,
+    *,
+    local: bool = False,
+    preview: bool = False,
 ) -> steps.Result:
     target = remote_target()
     if local:
         target = replace(target, rsync_remote=None, base_url="http://127.0.0.1:8888")
+    elif preview:
+        target = replace(target, base_url="http://127.0.0.1:8888")
     empty = steps.Result("fixture", ["checked"], [])
     with (
         patch.object(steps, "verify", return_value=empty),
@@ -29,7 +34,7 @@ def verify(
         else:
             command.return_value = result
         receipt = steps.verify_site(target, cache_buster="fixture")
-        if local:
+        if local or preview:
             command.assert_not_called()
         else:
             command.assert_called_once()
@@ -57,6 +62,7 @@ def sample(
 
 def test_local_verification_never_contacts_production() -> None:
     assert not verify(RuntimeError(), local=True).notes
+    assert not verify(RuntimeError(), preview=True).notes
 
 
 @pytest.mark.parametrize(
@@ -81,6 +87,8 @@ def test_records_functionality_and_the_original_speed_verdict(
         sample("ok", "200/invalid", 800),
         sample("slow_first_result", "200/invalid", None),
         sample("ok", "200", 700, code=1),
+        sample("ok", "200", 2100),
+        sample("slow_first_result", "200/invalid", 250),
         sample("ok", "200", float("nan")),
         subprocess.CompletedProcess(["ssh"], 0, b"200", b"private-marker"),
         subprocess.CompletedProcess(["ssh"], 0, b"200", b"{}"),

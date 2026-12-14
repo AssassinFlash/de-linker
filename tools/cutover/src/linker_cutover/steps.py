@@ -894,7 +894,7 @@ def verify_site(target: Target, *, cache_buster: str) -> Result:
     if target.rsync_remote is None:
         return result
     ownership, privacy = search_console(target), consent(target)
-    actions, notes = genie_stream.verify()
+    actions, notes = genie_stream.verify(target)
     return Result(
         "verify",
         result.actions + ownership.actions + privacy.actions + actions,

@@ -4,7 +4,10 @@ import json
 import math
 import subprocess
 
+from linker_local.processes import without_research_credentials
+
 from linker_cutover.plan import SERVICES_SSH
+from linker_cutover.target import Target, remote_target
 
 _PROBE = "python3 -B /opt/linker-engine/ops/genie_probe.py"
 
@@ -36,11 +39,23 @@ def _completed(status: bytes, diagnostic: bytes) -> str | None:
     total = _milliseconds(report.get("total_ms"))
     if first is None or total is None or not 0 <= first <= total:
         return None
+    # The probe rounds to thousandths of a millisecond after applying the
+    # threshold. A displayed 1500.000 can legitimately have either verdict.
+    if (reason == "ok" and first > 1500) or (
+        reason == "slow_first_result" and first < 1500
+    ):
+        return None
     return f"Genie stream completed ({reason}), first result {first:g} ms, total {total:g} ms"
 
 
-def verify() -> tuple[list[str], list[str]]:
+def verify(target: Target) -> tuple[list[str], list[str]]:
     """Keep the capability on its owning host. Never copy bodies or SSH diagnostics."""
+    production = remote_target()
+    if (target.base_url, target.rsync_remote) != (
+        production.base_url,
+        production.rsync_remote,
+    ):
+        return [], []
     try:
         result = subprocess.run(
             [
@@ -52,6 +67,7 @@ def verify() -> tuple[list[str], list[str]]:
                 SERVICES_SSH,
                 _PROBE,
             ],
+            env=without_research_credentials(),
             stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=45,
