@@ -49,7 +49,6 @@ final class ModelCardPriceTest extends TestCase {
 		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
 		WP_Mock::userFunction( 'has_filter' )->andReturn( false );
 		WP_Mock::userFunction( 'get_the_terms' )->andReturn( array() );
-		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array() );
 		WP_Mock::userFunction( 'get_post' )->andReturn( null );
 		WP_Mock::userFunction( 'get_posts' )->andReturnUsing( static fn( array $query ): array => 'publish' === $query['post_status'] ? array_keys( $skus ) : array() );
 		WP_Mock::userFunction( 'get_option' )->andReturn( array() );

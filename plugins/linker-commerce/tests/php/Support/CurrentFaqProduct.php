@@ -49,6 +49,7 @@ trait CurrentFaqProduct {
 		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true )->byDefault();
 		WP_Mock::userFunction( 'has_filter' )->andReturn( false )->byDefault();
 		WP_Mock::userFunction( 'get_posts' )->andReturn( array( $id ) )->byDefault();
+		WP_Mock::userFunction( 'update_postmeta_cache' )->byDefault();
 		WP_Mock::userFunction( 'wp_get_object_terms' )->andReturn(
 			array(
 				(object) array(

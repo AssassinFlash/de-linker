@@ -15,120 +15,97 @@ use WP_Mock;
 use WP_Mock\Tools\TestCase;
 
 /**
- * Validate the public projection without depending on relationship-cache warmth.
+ * Validate the public projection at each independent Woo read.
  *
  * @covers \Linker\Commerce\Products\Publication
  */
 final class CatalogTermsTest extends TestCase {
 	use CurrentFaqProduct;
 
-	/** A pair of published source products and two independent taxonomies. */
+	/** Set up a current product with a hosted PDF. */
 	public function setUp(): void {
 		parent::setUp();
 		$this->current_faq_product( 12, array() );
-		WP_Mock::userFunction( 'get_posts' )->andReturn( array( 12, 13 ) );
-		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array( 'pa_model', 'pa_brand', 'product_cat' ) );
-		WP_Mock::userFunction( 'get_post_type' )->with( 13 )->andReturn( 'product' );
-		WP_Mock::userFunction( 'get_post_status' )->with( 13 )->andReturn( 'publish' );
-		WP_Mock::userFunction( 'get_post_meta' )->with( 13, \Mockery::type( 'string' ), true )->andReturn( '' );
-		WP_Mock::userFunction( 'get_post_meta' )->with( 13 )->andReturn( array() );
-		$post = get_post( 12 );
-		self::assertNotNull( $post );
-		$other     = clone $post;
-		$other->ID = 13;
-		WP_Mock::userFunction( 'get_post' )->with( 13 )->andReturn( $other );
 	}
 
-	/** Verify owner and taxonomy, empty sets and replacement of the whole read. */
-	public function test_current_names_are_batched_sorted_and_removed_on_change(): void {
-		$first = array(
-			$this->term( 12, 'pa_model', 'Z model' ),
-			$this->term( 13, 'pa_brand', 'Other brand' ),
-			$this->term( 12, 'pa_model', 'A model' ),
-			$this->term( 12, 'product_cat', 'PV' ),
+	/** Release the generated upload even after an interrupted read. */
+	public function tearDown(): void {
+		$this->remove_managed_documents();
+		parent::tearDown();
+	}
+
+	/** Reuse this fresh assembly's terms, keeping miss/error and revision semantics. */
+	public function test_primed_terms_preserve_manifest_without_repeating_object_queries(): void {
+		$names   = array(
+			'pa_model'    => array( 'Z model', 'A model' ),
+			'pa_brand'    => array(),
+			'product_cat' => new \WP_Error( 'invalid_taxonomy', 'Fixture unavailable taxonomy.' ),
 		);
-		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->times( 4 )->andReturn( true );
-		WP_Mock::userFunction( '_prime_post_caches' )->with( array( 12, 13 ), false, true )->times( 4 );
-		WP_Mock::userFunction( 'get_object_term_cache' )->never();
-		WP_Mock::userFunction( 'wp_get_object_terms' )
-			->with(
-				array( 12, 13 ),
-				array( 'pa_model', 'pa_brand', 'product_cat' ),
-				\Mockery::subset(
-					array(
-						'fields'        => 'all_with_object_id',
-						'cache_results' => false,
-						'lang'          => '',
-					)
-				)
-			)
-			->times( 4 )->andReturn( $first, array_reverse( $first ), array_slice( $first, 0, 3 ), array( $first[1] ) );
-		$catalog = Publication::catalog();
-		$this->assertSame( array( 'A model, Z model', '' ), array_column( $catalog['products'], 'model' ) );
-		$this->assertSame( array( '', 'Other brand' ), array_column( $catalog['products'], 'brand' ) );
-		$this->assertSame( $catalog, Publication::catalog() );
-
-		$recategorized = Publication::catalog();
-		$this->assertNotSame( $catalog['source_revision'], $recategorized['source_revision'] );
-		$this->assertNotSame( $catalog['products'][0]['product_revision'], $recategorized['products'][0]['product_revision'] );
-		$this->assertSame( $catalog['products'][1], $recategorized['products'][1] );
-		$changed = Publication::catalog();
-		$this->assertSame( '', $changed['products'][0]['model'] );
-		$this->assertSame( $catalog['documents'], $changed['documents'] );
-	}
-
-	/**
-	 * A German candidate resolves to its English source before asking for model names.
-	 *
-	 * @throws \LogicException If the native mock does not accept a source.
-	 */
-	public function test_translations_share_their_source_without_inheriting_each_others_terms(): void {
-		WP_Mock::userFunction( 'has_filter' )->with( 'linker_commerce_facts_product_id' )->andReturn( true );
-		foreach ( array( 12, 13 ) as $locale ) {
-			$responder = WP_Mock::onFilter( 'linker_commerce_facts_product_id' )->with( $locale );
-			if ( ! $responder instanceof \WP_Mock\Filter_Responder ) {
-				throw new \LogicException( 'Missing native product filter.' );
-			}
-			$responder->reply( 12 );
+		$queries = 0;
+		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array_keys( $names ) );
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->times( 3 )->andReturn( true );
+		WP_Mock::userFunction( '_prime_post_caches' )->with( array( 12 ), true, true )->times( 3 );
+		WP_Mock::userFunction( 'get_object_term_cache' )->with( 12, 'pa_model' )->andReturn(
+			false,
+			array( (object) array( 'name' => 'Z model' ), (object) array( 'name' => 'A model' ) ),
+			array( (object) array( 'name' => 'Changed current model' ) )
+		);
+		WP_Mock::userFunction( 'get_object_term_cache' )->with( 12, 'pa_brand' )->andReturn( false, array(), array() );
+		WP_Mock::userFunction( 'get_object_term_cache' )->with( 12, 'product_cat' )->andReturn( false, $names['product_cat'], $names['product_cat'] );
+		foreach ( array_keys( $names ) as $taxonomy ) {
+			WP_Mock::userFunction( 'wp_get_object_terms' )->with( 12, $taxonomy, array( 'fields' => 'names' ) )->andReturnUsing(
+				static function () use ( &$names, &$queries, $taxonomy ): mixed {
+					++$queries;
+					return $names[ $taxonomy ];
+				}
+			);
 		}
-		WP_Mock::userFunction( 'pll_get_post_language' )->with( 13, 'slug' )->andReturn( 'de' );
-		WP_Mock::userFunction( 'wp_get_object_terms' )->once()
-			->with( array( 12 ), \Mockery::type( 'array' ), \Mockery::type( 'array' ) )
-			->andReturn( array( $this->term( 12, 'pa_model', 'A model' ) ) );
-		$catalog = Publication::catalog( 13 );
-		$this->assertSame( array( 12 ), array_column( $catalog['products'], 'product_id' ) );
-		$this->assertSame( array( 12, 13 ), $catalog['products'][0]['published_locale_ids'] );
-		$this->assertSame( array( 'A model' ), $catalog['label_models'] );
+		$fallback = Publication::manifest();
+		$this->assertSame( 3, $queries );
+		$queries = 0;
+		$reused  = Publication::manifest();
+		$this->assertSame( 0, $queries );
+		$this->assertSame( $fallback, $reused );
+		$this->assertSame( 'A model, Z model', $reused['products'][0]['model'] );
+		$changed = Publication::manifest();
+		$this->assertSame( 0, $queries );
+		$this->assertNotSame( $reused['source_revision'], $changed['source_revision'] );
+		$this->assertNotSame( $reused['products'][0]['product_revision'], $changed['products'][0]['product_revision'] );
+		$this->assertSame( $reused['documents'], $changed['documents'] );
 	}
 
-	/** A stray relationship must not add private facts to a current read. */
-	public function test_unrelated_terms_cannot_change_other_products(): void {
-		WP_Mock::userFunction( 'wp_get_object_terms' )->andReturn( array( $this->term( 14, 'pa_model', 'Unrelated' ) ) );
+	/** A failed authority scan must not evict hashes written by the preceding complete read. */
+	public function test_incomplete_catalog_preserves_shared_digests(): void {
+		$cache = 'linker_publication_document_hashes_v1';
+		WP_Mock::userFunction( 'get_option' )->with( $cache, array() )->andReturn( array( 'preserved' => array() ) );
+		WP_Mock::userFunction( 'update_option' )->with( $cache, \Mockery::any(), false )->never();
+		WP_Mock::userFunction( 'get_posts' )->andThrow( new \RuntimeException( 'Candidate query interrupted' ) );
 		$this->expectException( \RuntimeException::class );
-		$this->expectExceptionMessage( 'Invalid relationship' );
+		$this->expectExceptionMessage( 'Candidate query interrupted' );
 		Publication::catalog();
 	}
 
-	/** A failed native read must not masquerade as a product with no terms. */
-	public function test_error_is_not_an_empty_taxonomy(): void {
-		WP_Mock::userFunction( 'wp_get_object_terms' )->andReturn( new \WP_Error( 'unknown', 'Unavailable.' ) );
-		$this->expectException( \RuntimeException::class );
-		$this->expectExceptionMessage( 'product terms' );
-		Publication::catalog();
-	}
-
-	/**
-	 * Create a native term relationship.
-	 *
-	 * @param int    $id       Product ID.
-	 * @param string $taxonomy Registered taxonomy.
-	 * @param string $name     Public name.
-	 */
-	private function term( int $id, string $taxonomy, string $name ): object {
-		return (object) array(
-			'object_id' => $id,
-			'taxonomy'  => $taxonomy,
-			'name'      => $name,
+	/** A later candidate can be withdrawn while the first product is being assembled. */
+	public function test_later_candidate_rechecks_publication_in_the_loop(): void {
+		$later = 'publish';
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array( 12, 13 ) );
+		WP_Mock::userFunction( 'get_post_type' )->with( 13 )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->with( 13 )->andReturnUsing(
+			static function () use ( &$later ): string {
+				return $later;
+			}
 		);
+		WP_Mock::userFunction( 'get_post_meta' )->with( 13, \Mockery::type( 'string' ), true )->andReturn( '' );
+		WP_Mock::userFunction( 'get_post' )->with( 13 )->never();
+		WP_Mock::userFunction( 'get_post_meta' )->with( 12 )->andReturnUsing(
+			static function () use ( &$later ): array {
+				$later = 'draft';
+				return array();
+			}
+		);
+		$catalog = Publication::catalog();
+		$this->assertSame( 'draft', $later );
+		$this->assertSame( array( 12 ), array_column( $catalog['products'], 'product_id' ) );
+		$this->assertSame( array( 12 ), $catalog['documents'][0]['product_ids'] );
 	}
 }

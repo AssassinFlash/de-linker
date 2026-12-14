@@ -32,6 +32,7 @@ final class CatalogRead {
 	public static function read( bool $library, ?int $id = null, string $legacy_url = '' ): array {
 		NativeProducts::refresh_runtime();
 		DocumentFiles::begin_read( true, $library || null !== $id, batch_attachments: ! $library );
+		$complete = false;
 		try {
 			$canonical = null === $id ? null : NativeProducts::published_source( $id );
 			if ( 0 === $canonical ) {
@@ -40,9 +41,11 @@ final class CatalogRead {
 					'documents' => array(),
 				) : self::catalog_revisions( array(), array(), array() );
 			}
-			return self::assemble( $library, $canonical, $legacy_url );
+			$result   = self::assemble( $library, $canonical, $legacy_url );
+			$complete = true;
+			return $result;
 		} finally {
-			DocumentFiles::end_read();
+			DocumentFiles::end_read( $complete );
 		}
 	}
 
@@ -56,8 +59,8 @@ final class CatalogRead {
 	 */
 	private static function assemble( bool $library, ?int $product_id, string $legacy_url ): array {
 		$ids = NativeProducts::candidate_ids();
-		// Only catalogue reads consume the complete set of product terms.
-		_prime_post_caches( $ids, $library, true );
+		// WordPress batches the same native posts, metadata and terms after this read's runtime refresh.
+		_prime_post_caches( $ids, true, true );
 		$citation_ids           = $library ? self::faq_document_ids( null === $product_id ? $ids : array( $product_id ) ) : array();
 		$document_ids           = null === $product_id ? null : self::product_document_ids( $product_id );
 		$products               = array();
@@ -66,15 +69,12 @@ final class CatalogRead {
 		if ( $library && '' !== $legacy_url ) {
 			$citation_ids[ DocumentFiles::id( $legacy_url ) ] = true;
 		}
-		$sources = array();
 		foreach ( $ids as $locale_id ) {
-			$id = NativeProducts::published_source( $locale_id );
-			if ( 0 !== $id ) {
-				$sources[ $locale_id ] = $id;
+			$locale_id = (int) $locale_id;
+			$id        = NativeProducts::published_source( $locale_id );
+			if ( 0 === $id ) {
+				continue;
 			}
-		}
-		$terms = $library ? array() : CatalogTerms::read( array_values( array_unique( $sources ) ) );
-		foreach ( $sources as $locale_id => $id ) {
 			if ( ! isset( $products[ $id ] ) ) {
 				// Other sources can own a shared file's first title and aliases. They
 				// cannot supply candidate specifications for an exact product request.
@@ -83,7 +83,7 @@ final class CatalogRead {
 					'locale_product_ids'   => array(),
 					'published_locale_ids' => array(),
 					'documents'            => array(),
-				) : self::product_record( $id, $terms[ $id ] );
+				) : self::product_record( $id );
 				if ( null === $record ) {
 					continue;
 				}
@@ -154,8 +154,9 @@ final class CatalogRead {
 		if ( null !== $product_id ) {
 			// Display purposes drop model qualifiers for all current products.
 			// Keep their public names without materializing unrelated records.
+			$use_models             = in_array( 'pa_model', get_object_taxonomies( 'product' ), true );
 			$labels['label_models'] = array_map(
-				static fn( array $p ): string => implode( ', ', $terms[ $p['product_id'] ]['pa_model'] ?? array() ),
+				static fn( array $p ): string => $p['model'] ?? ( $use_models ? implode( ', ', self::term_names( $p['product_id'], 'pa_model' ) ?? array() ) : '' ),
 				array_values( $products )
 			);
 			$products               = array_intersect_key( $products, array( $product_id => true ) );
@@ -289,11 +290,10 @@ final class CatalogRead {
 	/**
 	 * Product facts are versioned without exposing private Woo metadata.
 	 *
-	 * @param int                        $id    Canonical published product ID.
-	 * @param array<string,list<string>> $terms Current names grouped by taxonomy.
+	 * @param int $id Canonical published product ID.
 	 * @return array<string,mixed>|null
 	 */
-	private static function product_record( int $id, array $terms ): ?array {
+	private static function product_record( int $id ): ?array {
 		$post = get_post( $id );
 		if ( null === $post ) {
 			return null;
@@ -318,6 +318,13 @@ final class CatalogRead {
 				unset( $meta[ $key ] );
 			}
 		}
+		$terms = array();
+		foreach ( get_object_taxonomies( 'product' ) as $taxonomy ) {
+			$names = self::term_names( $id, $taxonomy );
+			if ( null !== $names ) {
+				$terms[ $taxonomy ] = $names;
+			}
+		}
 		$engineering_id = get_post_meta( $id, NativeProducts::ID_META_KEY, true );
 		return array(
 			'product_id'           => $id,
@@ -335,5 +342,30 @@ final class CatalogRead {
 				'terms' => $terms,
 			),
 		);
+	}
+
+	/**
+	 * Keep the same canonical spelling in product records and PDF qualifiers.
+	 *
+	 * @param int    $id Current product ID.
+	 * @param string $taxonomy Product taxonomy.
+	 * @return list<string>|null
+	 */
+	private static function term_names( int $id, string $taxonomy ): ?array {
+		// This authority assembly already primed native relationships after its
+		// fresh runtime read. Reuse those terms without another term query.
+		$cached = get_object_term_cache( $id, $taxonomy );
+		if ( is_array( $cached ) ) {
+			$names = array_column( $cached, 'name' );
+		} elseif ( is_wp_error( $cached ) ) {
+			$names = $cached;
+		} else {
+			$names = wp_get_object_terms( $id, $taxonomy, array( 'fields' => 'names' ) );
+		}
+		if ( is_wp_error( $names ) ) {
+			return null;
+		}
+		sort( $names );
+		return $names;
 	}
 }
