@@ -127,7 +127,8 @@ final class InquiryRequestTest extends TestCase {
 		);
 		$api      = $this->inquiry( $messages );
 		$summary  = WP_Mock::onFilter( 'linker_genie_inquiry_summary' )->with( null, 91 );
-		$page     = WP_Mock::onFilter( InquiryRequest::PAGE_FILTER )->with( '', 'en' );
+		// WP_Mock retains the catch-all mode for this hook after EntriesTest.
+		$page = WP_Mock::onFilter( InquiryRequest::PAGE_FILTER )->withAnyArgs();
 		self::assertInstanceOf( WP_Mock\Filter_Responder::class, $summary );
 		self::assertInstanceOf( WP_Mock\Filter_Responder::class, $page );
 		$summary->reply( null );
@@ -155,7 +156,9 @@ final class InquiryRequestTest extends TestCase {
 		try {
 			$request = new \WP_REST_Request( 'GET' );
 			$request->set_param( 'tool_call_id', 'call:B' );
-			$this->assertSame( 181, $api->state( $request )->get_data()['sent']['order'] );
+			$state = $api->state( $request )->get_data();
+			$this->assertSame( '/inquiry/', $state['page_url'] );
+			$this->assertSame( 181, $state['sent']['order'] );
 			$request->set_param( 'tool_call_id', 'call:A' );
 			$this->assertNull( $api->state( $request )->get_data()['sent'] );
 			$this->assertNull( $api->state( new \WP_REST_Request( 'GET' ) )->get_data()['sent'] );
