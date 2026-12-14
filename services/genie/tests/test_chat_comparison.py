@@ -73,7 +73,9 @@ def test_only_the_selected_columns_keep_woo_values_localized(
     text, [table] = send(products, question, "de")
     names = [m["model"] for m in table["models"]]
     assert names == [p["model"] for p in products.rows[:3]]
-    assert all(name in text for name in names)
+    # The table already supplies the linked headings in this exact order.
+    assert text == ""
+    assert all(m["canonical_url"] for m in table["models"])
     rows = {
         row["parameter"]: [row["values"][c] for c in names] for row in table["rows"]
     }

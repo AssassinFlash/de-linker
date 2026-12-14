@@ -228,15 +228,8 @@ def introduction(desk: Desk, output: Json) -> str:
                 "I couldn’t verify the comparison data for these models. Please check the model numbers or ask an engineer.",
                 "Ich konnte die Vergleichsdaten für diese Modelle nicht bestätigen. Bitte prüfen Sie die Modellnummern oder fragen Sie unser Technikteam.",
             )
-        links = " · ".join(
-            f"[{m['model']}]({m['canonical_url']})"
-            for m in output["models"]
-            if m["canonical_url"]
-        )
-        return desk.wording(
-            f"Compare the technical data for {links}.",
-            f"Vergleichen Sie die technischen Daten von {links}.",
-        )
+        # CompareUI renders all model links directly above their values.
+        return ""
     # The configurator card already contains its localised summary and action.
     if "url" in output and "summary" in output:
         return ""

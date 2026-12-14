@@ -58,6 +58,17 @@ function alignmentErrors(node: Element) {
 	return [...errors];
 }
 
+// Stop midway through the first parameter, while the header is pinned.
+function headerGap(node: Element) {
+	const stream = node.closest('.g-stream')!;
+	const header = node.querySelector('thead')!;
+	const row = node.querySelector('tbody tr')!;
+	const top = stream.getBoundingClientRect().top;
+	const bottom = header.getBoundingClientRect().height;
+	stream.scrollTop += row.getBoundingClientRect().top - top - bottom + 32;
+	return Math.abs(header.getBoundingClientRect().top - top);
+}
+
 const models = [
 	'GW125/261-ESA-LCN-G10',
 	'CHS2-50K-T6-X',
@@ -93,6 +104,7 @@ for (const lang of ['en', 'de'] as const)
 							'Maximum PV input power (kW)',
 							'Energy range (kWh)',
 						];
+				labels.push(...labels, de ? 'Phasen' : 'Phases');
 				const rows = labels.map((parameter, j) => ({
 					parameter,
 					values: Object.fromEntries(
@@ -165,6 +177,12 @@ for (const lang of ['en', 'de'] as const)
 							message: width + 'px comparison columns',
 						})
 						.toEqual([]);
+					if (width === 320 && count !== 4)
+						await expect
+							.poll(() => table.evaluate(headerGap), {
+								timeout: 1200,
+							})
+							.toBeLessThanOrEqual(1);
 				}
 			}
 		);

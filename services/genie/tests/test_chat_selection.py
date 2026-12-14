@@ -115,7 +115,8 @@ def send(
     answer = "".join(e["delta"] for e in wire if e["type"] == "text-delta")
     outputs = [e["output"] for e in wire if e["type"] == "tool-output-available"]
     saved = wp.commits[-1]["assistant"]["parts"]
-    assert answer and answer == "".join(p["text"] for p in saved if p["type"] == "text")
+    assert answer or any(e.get("models") and e.get("rows") for e in outputs)
+    assert answer == "".join(p["text"] for p in saved if p["type"] == "text")
     assert outputs == [p["output"] for p in saved if "output" in p]
     return answer, outputs
 

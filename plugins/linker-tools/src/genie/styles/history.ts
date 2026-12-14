@@ -19,7 +19,8 @@ export const history = /* css */ `
 	box-shadow: 0 20px 55px rgb(11 25 19 / 7%);
 }
 .g-shell--workspace .g-stream {
-	padding: 24px 28px;
+	--stream-inset: 24px;
+	padding-inline: 28px;
 }
 .g-ws > .g-shell:only-child {
 	grid-column: 1/-1;
@@ -193,12 +194,13 @@ export const history = /* css */ `
 		display: none;
 	}
 	.g-shell--workspace .g-stream {
-		padding: 14px;
+		--stream-inset: 14px;
+		padding-inline: 14px;
 	}
 }
 @media (max-height: 500px) {
 	.g-shell--workspace .g-stream {
-		padding-block: 10px;
+		--stream-inset: 10px;
 	}
 	.g-rail {
 		gap: 10px;
