@@ -291,9 +291,9 @@ final class BasicMode {
 				continue;
 			}
 			$updated         = preg_replace_callback(
-				'~<script\b[^>]*>~i',
+				'~<script\b[^>]*>.*?</script>~is',
 				function ( array $matches ): string {
-					if ( ! preg_match( '~\ssrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i', $matches[0], $src ) ) {
+					if ( ! preg_match( '~^<script\b[^>]*\ssrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~is', $matches[0], $src ) ) {
 						return $matches[0];
 					}
 					if ( false === stripos( implode( '', array_slice( $src, 1 ) ), 'cloudflareinsights.com' ) ) {
