@@ -1,3 +1,5 @@
+import { EngineeringMatrixDialog } from "./EngineeringMatrixDialog";
+import { LandingDialog } from "./LandingDialog";
 import { lpAsset } from "../landing";
 import React, {
 	useEffect,
@@ -22,7 +24,8 @@ import {
 } from "lucide-react";
 import {
 	BrandKey,
-	ENGINEERING_MATRICES,
+	familyLabel,
+	matchingFamilies as filterPortfolio,
 	PORTFOLIO_FAMILIES,
 	PortfolioFamily,
 	SubsystemRole,
@@ -34,7 +37,6 @@ interface Props {
 	shortlistIds: string[];
 	onToggleShortlist: (family: PortfolioFamily) => void;
 	onInquireWithShortlist: (overrideFamily?: PortfolioFamily) => void;
-	onInspectContext?: (label: string) => void;
 	onCopyText?: (val: string, label: string) => void;
 	onModalOpenStateChange?: (open: boolean) => void;
 }
@@ -125,7 +127,6 @@ export const SystemPortfolio: React.FC<Props> = ({
 	shortlistIds,
 	onToggleShortlist,
 	onInquireWithShortlist,
-	onInspectContext,
 	onCopyText,
 	onModalOpenStateChange,
 }) => {
@@ -144,7 +145,6 @@ export const SystemPortfolio: React.FC<Props> = ({
 	);
 	const [detailScanTick, setDetailScanTick] = useState(0);
 	const [matrixModalOpen, setMatrixModalOpen] = useState(false);
-	const [matrixTab, setMatrixTab] = useState(0);
 
 	useEffect(() => {
 		onModalOpenStateChange?.(Boolean(activeDetail || matrixModalOpen));
@@ -198,25 +198,10 @@ export const SystemPortfolio: React.FC<Props> = ({
 				{ id: "ems-ev", label: "EMS, Meters & EV" },
 			];
 
-	const matchingFamilies = useMemo(() => {
-		const filtered = PORTFOLIO_FAMILIES.filter((f) => {
-			if (brandFilter !== "all" && f.brand !== brandFilter) return false;
-			if (roleFilter !== "all" && f.role !== roleFilter) return false;
-			return true;
-		});
-		if (brandFilter !== "all") return filtered;
-		const gw = filtered.filter((f) => f.brand === "GoodWe");
-		const saj = filtered.filter((f) => f.brand === "SAJ");
-		const pyl = filtered.filter((f) => f.brand === "Pylontech");
-		const interleaved: PortfolioFamily[] = [];
-		const maxLen = Math.max(gw.length, saj.length, pyl.length);
-		for (let i = 0; i < maxLen; i++) {
-			if (gw[i]) interleaved.push(gw[i]);
-			if (saj[i]) interleaved.push(saj[i]);
-			if (pyl[i]) interleaved.push(pyl[i]);
-		}
-		return interleaved;
-	}, [brandFilter, roleFilter]);
+	const matchingFamilies = useMemo(
+		() => filterPortfolio(brandFilter, roleFilter),
+		[brandFilter, roleFilter],
+	);
 
 	const isUnfiltered = brandFilter === "all" && roleFilter === "all";
 	const visibleFamilies = useMemo(() => {
@@ -236,9 +221,6 @@ export const SystemPortfolio: React.FC<Props> = ({
 		setActiveDetail(fam);
 		setDetailStageMode(initialView);
 		setDetailScanTick((n) => n + 1);
-		onInspectContext?.(
-			`${fam.brandLabel || fam.brand} ${fam.chipLabel || fam.models[0]}`,
-		);
 	}
 
 	// Superpower sp2-modal-sidenav style Prev/Next keyboard & button navigation across matching lines
@@ -258,24 +240,8 @@ export const SystemPortfolio: React.FC<Props> = ({
 		const nextFam = matchingFamilies[nextIdx];
 		setActiveDetail(nextFam);
 		setDetailScanTick((n) => n + 1);
-		onInspectContext?.(
-			`${nextFam.brandLabel || nextFam.brand} ${nextFam.chipLabel || nextFam.models[0]}`,
-		);
 	}
 
-	useEffect(() => {
-		if (!activeDetail) return;
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "Escape") setActiveDetail(null);
-			else if (e.key === "ArrowRight") stepDetail(1);
-			else if (e.key === "ArrowLeft") stepDetail(-1);
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [activeDetail, activeDetailIdx, matchingFamilies]);
-
-	const activeMatrix =
-		ENGINEERING_MATRICES[matrixTab] || ENGINEERING_MATRICES[0];
 	const heroMedia = BRAND_HERO_PHOTO[brandFilter];
 	const { section, sources } = usePhotosInOtherChapters();
 	const usedPhotos = new Set(sources);
@@ -340,8 +306,9 @@ export const SystemPortfolio: React.FC<Props> = ({
 							</span>
 							<button
 								type="button"
+								aria-haspopup="dialog"
 								onClick={() => setMatrixModalOpen(true)}
-								className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0b1913] shadow-2xs transition hover:bg-[#0b1d16] hover:text-white cursor-pointer"
+								className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#0b1913] shadow-2xs transition hover:bg-[#0b1d16] hover:text-white cursor-pointer"
 							>
 								<Table2 className="h-3.5 w-3.5" />
 								<span>{isDe ? "Schwellentabelle" : "Sizing Matrix"}</span>
@@ -386,29 +353,27 @@ export const SystemPortfolio: React.FC<Props> = ({
 				</div>
 
 				{/* ================= 100%-FILLED EXACT 4-COLUMN BRAND BAR + 6-COLUMN SUBSYSTEM BAR ================= */}
-				<div className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+				<div className="mt-5 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
 					{brandGrid.map((b) => {
 						const active = brandFilter === b.id;
 						return (
 							<button
 								key={b.id}
 								type="button"
-								onClick={() => {
-									setBrandFilter(b.id);
-									if (b.id !== "all") onInspectContext?.(b.title);
-								}}
-								className={`flex items-center justify-between rounded-2xl px-5 py-3.5 text-left transition cursor-pointer ${
+								aria-pressed={active}
+								onClick={() => setBrandFilter(b.id)}
+								className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-4 text-left transition cursor-pointer ${
 									active
 										? "bg-[#0b1d16] text-white shadow-md"
 										: "bg-[#f4f3ee] text-stone-800 hover:bg-[#eae8e0]"
 								}`}
 							>
 								<div className="min-w-0">
-									<strong className="block truncate text-sm font-bold sm:text-base">
+									<strong className="block text-sm font-bold [overflow-wrap:anywhere] sm:text-base">
 										{b.title}
 									</strong>
 									<span
-										className={`block truncate font-mono-tech text-[10.5px] ${
+										className={`block mt-1 font-mono-tech text-[11px] [overflow-wrap:anywhere] ${
 											active ? "text-emerald-300" : "text-stone-500"
 										}`}
 									>
@@ -432,8 +397,9 @@ export const SystemPortfolio: React.FC<Props> = ({
 							<button
 								key={r.id}
 								type="button"
+								aria-pressed={active}
 								onClick={() => setRoleFilter(r.id)}
-								className={`rounded-xl px-3.5 py-2.5 text-center text-xs font-bold transition cursor-pointer ${
+								className={`min-h-11 rounded-xl px-3.5 py-2.5 text-center text-xs font-bold transition cursor-pointer ${
 									active
 										? "bg-emerald-800 text-white"
 										: "border border-stone-900/10 bg-white text-stone-700 hover:border-stone-900/30"
@@ -462,10 +428,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 								</span>
 								<span className="font-medium text-white/90">
 									{shortlistedFamilies
-										.map(
-											(sf) =>
-												`${sf.brandLabel || sf.brand} ${sf.chipLabel || sf.models[0]}`,
-										)
+										.map((sf) => familyLabel(sf))
 										.join("  +  ")}
 								</span>
 							</div>
@@ -473,7 +436,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 							<button
 								type="button"
 								onClick={() => onInquireWithShortlist()}
-								className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-bold text-[#07150f] transition hover:bg-emerald-300 cursor-pointer"
+								className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-bold text-[#07150f] transition hover:bg-emerald-300 cursor-pointer"
 							>
 								<span>
 									{isDe
@@ -493,15 +456,10 @@ export const SystemPortfolio: React.FC<Props> = ({
 						const hasThumbnail = thumbnailIds.has(fam.id);
 						const isFieldPreview =
 							hasThumbnail && hoveredFieldPreviewId === fam.id;
-						const brandTag = (fam.brandLabel || fam.brand).replace(
-							/\s*\(.*\)/,
-							"",
-						);
-
 						return (
 							<div
 								key={fam.id}
-								className={`group lk-cad-corners relative flex h-[355px] flex-col justify-between overflow-hidden rounded-[26px] p-5 transition duration-300 ${
+								className={`group lk-cad-corners relative flex min-h-[355px] flex-col justify-between overflow-hidden rounded-[26px] p-5 transition duration-300 ${
 									isShortlisted
 										? "bg-[#e7efe9] ring-2 ring-emerald-800"
 										: "bg-[#f4f3ee] hover:bg-[#eceae3] hover:-translate-y-0.5"
@@ -531,7 +489,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 											? isDe
 												? "EU-PRAXISANSICHT"
 												: "EU FIELD VIEW"
-											: brandTag}
+											: fam.brand}
 									</span>
 
 									<div className="flex items-center gap-2">
@@ -556,7 +514,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 														? "Hover for field preview / click for details"
 														: "Open field image"
 											}
-											className={`inline-flex h-9 w-13 items-center justify-center overflow-hidden rounded-lg border-2 shadow-2xs transition cursor-pointer ${
+											className={`inline-flex h-11 w-13 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 shadow-2xs transition cursor-pointer ${
 												isFieldPreview
 													? "border-emerald-400 scale-105"
 													: "border-white/90"
@@ -575,13 +533,14 @@ export const SystemPortfolio: React.FC<Props> = ({
 
 										<button
 											type="button"
+											aria-pressed={isShortlisted}
 											onClick={() => onToggleShortlist(fam)}
 											title={
 												isDe
 													? "Für Projektanfrage vormerken"
 													: "Shortlist for project inquiry"
 											}
-											className={`flex h-9 w-9 items-center justify-center rounded-lg transition cursor-pointer ${
+											className={`flex size-11 shrink-0 items-center justify-center rounded-lg transition cursor-pointer ${
 												isShortlisted
 													? "bg-[#0b1d16] text-emerald-300"
 													: "bg-white text-stone-800 hover:bg-[#0b1d16] hover:text-white"
@@ -618,10 +577,10 @@ export const SystemPortfolio: React.FC<Props> = ({
 									className="relative z-20 flex w-full items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-2xs transition group-hover:shadow-sm cursor-pointer"
 								>
 									<div className="min-w-0">
-										<strong className="block truncate text-sm font-bold text-[#0b1913]">
+										<strong className="block text-sm font-bold [overflow-wrap:anywhere] text-[#0b1913]">
 											{fam.chipLabel || fam.models[0]}
 										</strong>
-										<span className="mt-0.5 block truncate font-mono-tech text-[11px] font-semibold text-emerald-800">
+										<span className="mt-1 block font-mono-tech text-[11px] [overflow-wrap:anywhere] font-semibold text-emerald-800">
 											{fam.powerOrCap[lang].replace(/\s*\([^)]*\)/g, "")}
 										</span>
 									</div>
@@ -658,26 +617,25 @@ export const SystemPortfolio: React.FC<Props> = ({
 			{/* ================= SYSTEM FAMILY TECHNICAL MODAL (WITH SUPERPOWER PREV/NEXT SWITCHER + HLIDA LAYER SCANLINE) ================= */}
 			<AnimatePresence>
 				{activeDetail && (
-					<motion.div
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						exit={{ opacity: 0 }}
-						onClick={() => setActiveDetail(null)}
-						className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4 backdrop-blur-md"
+					<LandingDialog
+						labelledBy="lk-line-title"
+						close={() => setActiveDetail(null)}
+						className="items-center justify-center bg-stone-950/65 p-4 backdrop-blur-md"
 					>
 						<motion.div
 							initial={{ scale: 0.96, opacity: 0 }}
 							animate={{ scale: 1, opacity: 1 }}
 							exit={{ scale: 0.96, opacity: 0 }}
 							transition={{ type: "spring", stiffness: 380, damping: 32 }}
-							onClick={(e) => e.stopPropagation()}
-							role="dialog"
-							aria-modal="true"
 							data-testid="portfolio-detail-modal"
-							className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-[32px] bg-white p-6 text-[#0b1913] shadow-2xl sm:p-9"
+							onKeyDown={(e) => {
+								if (e.key === "ArrowRight") stepDetail(1);
+								else if (e.key === "ArrowLeft") stepDetail(-1);
+							}}
+							className="max-h-[calc(100dvh-2rem)] w-full max-w-4xl scroll-pt-24 overflow-y-auto overscroll-contain rounded-[24px] bg-white px-4 pb-5 [overflow-wrap:anywhere] text-[#0b1913] shadow-2xl sm:p-9"
 						>
 							{/* Top Multi-Entity Modal Switcher Bar (Superpower sp2-modal-mnav craft) */}
-							<div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
+							<div className="sticky top-0 z-30 mb-5 flex flex-wrap items-center justify-between gap-1 border-b border-stone-200 bg-white py-3 sm:-top-9 sm:gap-3">
 								<div className="flex items-center gap-2">
 									<button
 										type="button"
@@ -685,7 +643,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 										aria-label={
 											isDe ? "Vorherige Systemlinie" : "Previous system line"
 										}
-										className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f3ee] text-stone-800 transition hover:bg-[#0b1d16] hover:text-white cursor-pointer"
+										className="inline-flex size-11 items-center justify-center rounded-full bg-[#f4f3ee] text-stone-800 transition hover:bg-[#0b1d16] hover:text-white cursor-pointer"
 									>
 										<ArrowLeft className="h-3.5 w-3.5" />
 									</button>
@@ -699,7 +657,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 										aria-label={
 											isDe ? "Nächste Systemlinie" : "Next system line"
 										}
-										className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f3ee] text-stone-800 transition hover:bg-[#0b1d16] hover:text-white cursor-pointer"
+										className="inline-flex size-11 items-center justify-center rounded-full bg-[#f4f3ee] text-stone-800 transition hover:bg-[#0b1d16] hover:text-white cursor-pointer"
 									>
 										<ArrowRight className="h-3.5 w-3.5" />
 									</button>
@@ -713,7 +671,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 								<button
 									type="button"
 									onClick={() => setActiveDetail(null)}
-									className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5f4ef] px-4 py-2 text-xs font-bold text-stone-800 hover:bg-stone-200 cursor-pointer"
+									className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#f5f4ef] px-2 py-2 sm:px-3 text-xs font-bold text-stone-800 hover:bg-stone-200 cursor-pointer"
 								>
 									<X className="h-3.5 w-3.5" />
 									<span>{isDe ? "Schließen" : "Close"}</span>
@@ -722,10 +680,12 @@ export const SystemPortfolio: React.FC<Props> = ({
 
 							<div>
 								<span className="font-mono-tech text-xs font-bold uppercase tracking-wider text-emerald-800">
-									{activeDetail.brandLabel || activeDetail.brand} —{" "}
-									{activeDetail.roleBadge[lang]}
+									{activeDetail.brand} — {activeDetail.roleBadge[lang]}
 								</span>
-								<h3 className="mt-1 font-serif-editorial text-3xl font-normal tracking-tight sm:text-4xl">
+								<h3
+									id="lk-line-title"
+									className="mt-1 font-serif-editorial text-3xl font-normal tracking-tight sm:text-4xl"
+								>
 									{activeDetail.name[lang]}
 								</h3>
 							</div>
@@ -736,11 +696,12 @@ export const SystemPortfolio: React.FC<Props> = ({
 									<div className="grid grid-cols-2 gap-2">
 										<button
 											type="button"
+											aria-pressed={detailStageMode === "studio"}
 											onClick={() => {
 												setDetailStageMode("studio");
 												setDetailScanTick((n) => n + 1);
 											}}
-											className={`rounded-xl py-2 font-mono-tech text-[11px] font-bold transition cursor-pointer ${
+											className={`min-h-11 rounded-xl py-2 font-mono-tech text-[11px] font-bold transition cursor-pointer ${
 												detailStageMode === "studio"
 													? "bg-[#0b1d16] text-white"
 													: "bg-[#f4f3ee] text-stone-700 hover:bg-stone-200"
@@ -750,11 +711,12 @@ export const SystemPortfolio: React.FC<Props> = ({
 										</button>
 										<button
 											type="button"
+											aria-pressed={detailStageMode === "field"}
 											onClick={() => {
 												setDetailStageMode("field");
 												setDetailScanTick((n) => n + 1);
 											}}
-											className={`rounded-xl py-2 font-mono-tech text-[11px] font-bold transition cursor-pointer ${
+											className={`min-h-11 rounded-xl py-2 font-mono-tech text-[11px] font-bold transition cursor-pointer ${
 												detailStageMode === "field"
 													? "bg-[#0b1d16] text-white"
 													: "bg-[#f4f3ee] text-stone-700 hover:bg-stone-200"
@@ -801,7 +763,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 															: "Copied SKU models",
 													)
 												}
-												className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-mono-tech text-[10.5px] font-bold text-[#0b1913] shadow-2xs hover:bg-[#0b1d16] hover:text-white cursor-pointer"
+												className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 whitespace-nowrap py-1 font-mono-tech text-[10.5px] font-bold text-[#0b1913] shadow-2xs hover:bg-[#0b1d16] hover:text-white cursor-pointer"
 											>
 												<Copy className="h-3 w-3" />
 												<span>{isDe ? "Kopieren" : "Copy"}</span>
@@ -878,6 +840,7 @@ export const SystemPortfolio: React.FC<Props> = ({
 
 										<button
 											type="button"
+											aria-pressed={shortlistIds.includes(activeDetail.id)}
 											onClick={() => onToggleShortlist(activeDetail)}
 											className="rounded-2xl border border-stone-300 px-4 py-4 text-xs font-bold text-[#0b1913] hover:border-stone-900 sm:col-span-4 cursor-pointer"
 										>
@@ -893,106 +856,15 @@ export const SystemPortfolio: React.FC<Props> = ({
 								</div>
 							</div>
 						</motion.div>
-					</motion.div>
+					</LandingDialog>
 				)}
 			</AnimatePresence>
 
-			{/* ================= AUDITED C&I CAPACITY & STS COMPARISON MATRICES MODAL ================= */}
-			<AnimatePresence>
-				{matrixModalOpen && (
-					<motion.div
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						exit={{ opacity: 0 }}
-						onClick={() => setMatrixModalOpen(false)}
-						className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4 backdrop-blur-md"
-					>
-						<motion.div
-							initial={{ scale: 0.96, opacity: 0 }}
-							animate={{ scale: 1, opacity: 1 }}
-							exit={{ scale: 0.96, opacity: 0 }}
-							onClick={(e) => e.stopPropagation()}
-							role="dialog"
-							aria-modal="true"
-							className="max-h-[90vh] w-full max-w-6xl overflow-y-auto rounded-[32px] bg-white p-6 text-[#0b1913] shadow-2xl sm:p-10"
-						>
-							<div className="flex items-start justify-between gap-4 border-b border-stone-200 pb-5">
-								<div>
-									<span className="font-mono-tech text-xs font-bold uppercase tracking-wider text-emerald-800">
-										{isDe
-											? "TECHNISCHE VERGLEICHSTABELLEN"
-											: "ENGINEERING COMPARISON MATRICES"}
-									</span>
-									<h3 className="mt-1 font-serif-editorial text-2xl sm:text-3xl">
-										{activeMatrix.title[lang]}
-									</h3>
-								</div>
-								<button
-									type="button"
-									onClick={() => setMatrixModalOpen(false)}
-									className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5f4ef] px-4 py-2 text-xs font-bold text-stone-800 hover:bg-stone-200 cursor-pointer"
-								>
-									<X className="h-3.5 w-3.5" />
-									<span>{isDe ? "Schließen" : "Close"}</span>
-								</button>
-							</div>
-
-							<div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-								{ENGINEERING_MATRICES.map((m, idx) => (
-									<button
-										key={m.id}
-										type="button"
-										onClick={() => setMatrixTab(idx)}
-										className={`rounded-2xl px-5 py-3 text-left text-xs font-bold transition cursor-pointer ${
-											matrixTab === idx
-												? "bg-[#0b1d16] text-white"
-												: "bg-[#f5f4ef] text-stone-700 hover:bg-stone-200/70"
-										}`}
-									>
-										{m.tabLabel[lang]}
-									</button>
-								))}
-							</div>
-
-							<div className="mt-6 overflow-x-auto rounded-2xl border border-stone-200">
-								<table className="w-full min-w-[760px] border-collapse text-left text-xs">
-									<thead>
-										<tr className="border-b border-stone-200 bg-[#f6f5f0] font-mono-tech text-[11px] uppercase tracking-wider text-stone-700">
-											{activeMatrix.columns[lang].map((col) => (
-												<th key={col} className="px-4 py-3.5 font-bold">
-													{col}
-												</th>
-											))}
-										</tr>
-									</thead>
-									<tbody className="divide-y divide-stone-200/80">
-										{activeMatrix.rows[lang].map((row, rIdx) => (
-											<tr key={rIdx} className="hover:bg-[#faf9f6]">
-												{row.map((cell, cIdx) => (
-													<td
-														key={cIdx}
-														className={`px-4 py-3.5 leading-relaxed ${
-															cIdx === 0
-																? "font-bold text-[#0b1913]"
-																: "text-stone-700"
-														}`}
-													>
-														{cell}
-													</td>
-												))}
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
-
-							<p className="mt-4 text-xs leading-relaxed text-stone-500">
-								{activeMatrix.footnote[lang]}
-							</p>
-						</motion.div>
-					</motion.div>
-				)}
-			</AnimatePresence>
+			<EngineeringMatrixDialog
+				lang={lang}
+				open={matrixModalOpen}
+				close={() => setMatrixModalOpen(false)}
+			/>
 		</section>
 	);
 };

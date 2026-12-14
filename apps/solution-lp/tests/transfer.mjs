@@ -21,6 +21,41 @@ const inputs = {
 };
 const buyer = { notes: "Keep this test comment" };
 for (const lang of ["en", "de"]) {
+	test(lang + " ignores implicit context in an empty inquiry", () => {
+		assert.deepEqual(inquiryText(buyer, "Previous popup context"), {
+			attached_blueprint: "",
+			notes: buyer.notes,
+		});
+	});
+	for (const goal of ["ups", "peak"]) {
+		test(lang + " preserves the inclusive transfer limit for " + goal, () => {
+			const site = {
+				...inputs,
+				country: "AT",
+				goal,
+				requireSts: goal === "peak",
+			};
+			const result = runSystemArchitect(site, lang);
+			const text = inquiryText({
+				...buyer,
+				...attachEstimate(lang, site, result, result.primaryMatch),
+			});
+			assert.match(text.notes, /STS ≤ 20 ms/);
+			assert.ok(text.notes.endsWith(buyer.notes));
+			assert.ok(result.matched.every(({ system }) => system.supportsSts20ms));
+			const reasons = result.disqualified.map(({ reason }) => reason).join(" ");
+			assert.doesNotMatch(reasons + result.verdict.routeDetail, /< 20 ms/);
+		});
+	}
+	test(lang + " does not impose a transfer limit on other requests", () => {
+		const site = { ...inputs, country: "AT" };
+		const result = runSystemArchitect(site, lang);
+		const text = inquiryText({
+			...buyer,
+			...attachEstimate(lang, site, result, null),
+		});
+		assert.doesNotMatch(text.notes + result.verdict.routeDetail, /20 ms/);
+	});
 	test(
 		lang +
 			" replaces automatically attached fields without overwriting buyer text",
@@ -47,6 +82,7 @@ for (const lang of ["en", "de"]) {
 			assert.doesNotMatch(desk.notes, /180 kWp|60 kW/);
 			const share = selectionText(next.selection);
 			assert.match(share, /600 kW/);
+			assert.doesNotMatch(share, /·/);
 			assert.ok(share.includes(chosen.system.model));
 			assert.doesNotMatch(share, /Keep this test comment/);
 			assert.deepEqual(inquiryText(detachEstimate(next)), {

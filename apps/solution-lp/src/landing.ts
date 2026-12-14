@@ -127,12 +127,16 @@ export interface InquiryFields {
 	attachment?: File;
 }
 
-// React detaches the slot when a visitor closes a drawer or switches forms.
+// The form remains mounted during its exit animation. Disable it as soon as
+// React detaches the verification ref, including when no widget is required.
 export function verificationSlot(slot: HTMLDivElement | null) {
-	if (slot)
-		return () => {
-			slot.dispatchEvent(new Event("cancel"));
-		};
+	if (!slot) return;
+	const form = slot.closest("form");
+	if (form) form.inert = false;
+	return () => {
+		if (form) form.inert = true;
+		slot.dispatchEvent(new Event("cancel"));
+	};
 }
 
 function verificationError() {
@@ -143,27 +147,50 @@ function verificationError() {
 	);
 }
 
-async function verify(form: HTMLFormElement): Promise<string> {
-	const slot = form.querySelector<HTMLElement>("[data-lp-verification]");
+// Closing cancels preparation, including an ongoing file read. Once the
+// request leaves the browser it owns the receipt even if the form closes.
+async function prepareInquiry(
+	form: HTMLFormElement,
+	body: FormData,
+	values: Parameters<typeof inquiryAttempt>[0],
+	attachment?: File,
+) {
+	if (form.inert) throw verificationError();
+	const slot = form.querySelector?.<HTMLElement>("[data-lp-verification]");
 	const widget = window.linkerTurnstile;
-	if (!widget || !slot) throw verificationError();
 	const controller = new AbortController();
 	const { signal } = controller;
+	const cancel = () => controller.abort(verificationError());
+	const timer = setTimeout(cancel, 60_000);
 	let dispose: (() => void) | undefined;
-	const timer = setTimeout(() => controller.abort(), 60000);
+	slot?.addEventListener("cancel", cancel, { signal });
+	form.addEventListener("input", cancel, { signal });
+	form.addEventListener("change", cancel, { signal });
+	const interrupted = new Promise<never>((_, reject) =>
+		signal.addEventListener("abort", () => reject(signal.reason)),
+	);
 	try {
-		return await new Promise<string>((resolve, reject) => {
-			const cancel = () => controller.abort();
-			signal.addEventListener("abort", () => reject(verificationError()));
-			slot.addEventListener("cancel", cancel, { signal });
-			form.addEventListener("input", cancel, { signal });
-			form.addEventListener("change", cancel, { signal });
-			dispose = widget.mount(slot, "lp_inquiry", (token, state) => {
-				if (token) resolve(token);
-				else if (state !== "retrying") cancel();
+		if (config.turnstileEnabled) {
+			const proof = new Promise<string>((resolve, reject) => {
+				if (!widget || !slot) {
+					reject(verificationError());
+					return;
+				}
+				dispose = widget.mount(slot, "lp_inquiry", (token, state) => {
+					if (token) resolve(token);
+					else if (state !== "retrying") cancel();
+				});
+				slot.scrollIntoView?.({ block: "nearest" });
 			});
-			slot.scrollIntoView?.({ block: "nearest" });
-		});
+			body.set(
+				"cf-turnstile-response",
+				await Promise.race([proof, interrupted]),
+			);
+		}
+		return await Promise.race([
+			inquiryAttempt(values, attachment, signal),
+			interrupted,
+		]);
 	} finally {
 		clearTimeout(timer);
 		controller.abort();
@@ -175,10 +202,16 @@ export async function submitInquiry(
 	{ attachment, country, gdpr, ...fields }: InquiryFields,
 	form: HTMLFormElement,
 ): Promise<string> {
-	const body = new FormData();
-	if (config.turnstileEnabled) {
-		body.set("cf-turnstile-response", await verify(form));
+	// The server checks the byte count after multipart line normalization.
+	const notes = fields.notes?.replace(/\r\n?|\n/g, "\r\n");
+	if (notes && new TextEncoder().encode(notes).byteLength > 65_535) {
+		throw new Error(
+			config.lang === "de"
+				? "Bitte kürzen Sie die Eckdaten im Anfrageformular und versuchen Sie es erneut."
+				: "Please shorten the site notes in the inquiry form and try again.",
+		);
 	}
+	const body = new FormData();
 	const values = {
 		...fields,
 		...attribution,
@@ -187,7 +220,7 @@ export async function submitInquiry(
 		gdpr: gdpr ? "1" : "0",
 		landing_path: location.pathname,
 	};
-	const attempt = await inquiryAttempt(values, attachment);
+	const attempt = await prepareInquiry(form, body, values, attachment);
 	for (const [key, value] of Object.entries({ ...values, ...attempt.fields }))
 		body.set(key, value);
 	if (attachment) body.set("attachment", attachment);
@@ -196,9 +229,12 @@ export async function submitInquiry(
 			? "Wir konnten den Eingang nicht bestätigen. Senden Sie das Formular mit denselben Angaben erneut."
 			: "We couldn’t confirm receipt. Submit the same details again to check.";
 	let result;
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), 60_000);
 	try {
 		const response = await fetch(config.inquiryUrl, {
 			method: "POST",
+			signal: controller.signal,
 			credentials: "same-origin",
 			referrerPolicy: "origin",
 			body,
@@ -227,12 +263,15 @@ export async function submitInquiry(
 		}
 	} catch (error) {
 		throw new Error(
-			error instanceof TypeError ||
+			controller.signal.aborted ||
+				error instanceof TypeError ||
 				error instanceof SyntaxError ||
 				!(error instanceof Error)
 				? fallback
 				: error.message,
 		);
+	} finally {
+		clearTimeout(timer);
 	}
 	if (attempt.confirm()) {
 		try {

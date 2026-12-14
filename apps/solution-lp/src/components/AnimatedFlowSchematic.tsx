@@ -223,7 +223,7 @@ export const AnimatedFlowSchematic: React.FC<Props> = ({
 						fontSize="9.5"
 						fontWeight="700"
 					>
-						{stsActive ? "4-Pol STS < 20 ms" : "RS485 EMS"}
+						{stsActive ? "STS ≤ 20 ms" : "RS485 EMS"}
 					</text>
 					<text
 						x="251"
