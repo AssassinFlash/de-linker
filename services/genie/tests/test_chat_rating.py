@@ -14,7 +14,8 @@ from test_chat import ORIGIN, URL, WP, ask, events, headers
 from test_chat import wp as wp
 
 import linker_genie.app as service
-from linker_genie.quality import citations
+from linker_genie.chat_events import _LINKS
+from linker_genie.quality import citations, documents
 from linker_genie.quality.turns import TurnSource
 
 EN = "What is the rated AC output of this model?"
@@ -273,3 +274,54 @@ def test_reauthorization_blocks_an_inflight_withdrawal(
     assert len(wp.commits) == 1
     assert "120 kW" not in result.text and "saj.pdf" not in result.text
     assert any(call.endswith("/get-product/run") for call in wp.calls)
+
+
+@pytest.mark.parametrize("substitution", ["180 kW", "132 kW", "120 kVA", "120 W"])
+def test_review_distinguishes_nominal_output_from_other_figures(
+    wp: WP, tmp_path: Path, substitution: str
+) -> None:
+    detail(wp)
+    follow(wp)
+    turn = TurnSource(tmp_path / "turns.sqlite").after(0, 2)[-1]
+    assert citations.verify(turn) == []
+    changed = deepcopy(turn)
+    block = changed.output["blocks"][0]
+    assert "120 kW" in block["text"]
+    block["text"] = block["text"].replace("120 kW", substitution)
+    assert citations.verify(changed)
+    assert citations.verify(turn) == []
+
+
+def test_review_distinguishes_the_german_decimal_rating(wp: WP, tmp_path: Path) -> None:
+    detail(wp, "CHS2-29.9K-T4-X")
+    wp.rows[0]["facts"]["ac_power_kw"] = 29.999
+    wp.rows[0]["figures"]["ac_output_kw_nominal"]["value"] = "29999"
+    answer = follow(wp, DE, "en")
+    assert "29,999 kW" in answer
+    turn = TurnSource(tmp_path / "turns.sqlite").after(0, 2)[-1]
+    assert citations.verify(turn) == []
+    changed = deepcopy(turn)
+    changed.output["blocks"][0]["text"] = answer.replace("29,999 kW", "180 kW")
+    assert citations.verify(changed)
+
+
+def test_other_claims_keep_their_existing_product_check(wp: WP, tmp_path: Path) -> None:
+    detail(wp)
+    follow(wp)
+    turn = TurnSource(tmp_path / "turns.sqlite").after(0, 2)[-1]
+    turn.output["blocks"][0].update(text="PV input is 180 kW.", refs=["1"])
+    assert citations.verify(turn) == []
+
+
+def test_other_measurements_citing_same_page_do_not_acquire_the_rating_ref(
+    wp: WP, tmp_path: Path
+) -> None:
+    detail(wp)
+    follow(wp)
+    turn = TurnSource(tmp_path / "turns.sqlite").after(0, 2)[-1]
+    block = turn.output["blocks"][0]
+    source = documents.rated_page(turn.tool_calls)
+    assert source is not None and source.ref in block["refs"]
+    block.update(text=f"PV input is 180 kW. [Datasheet]({source.url})", refs=[])
+    documents.bind_references([block], turn.tool_calls, _LINKS)
+    assert source.ref not in block["refs"]

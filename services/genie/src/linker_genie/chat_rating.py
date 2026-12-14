@@ -190,6 +190,7 @@ def rated_follow_up(desk: Desk, products: dict[int, Json]) -> Route | None:
                 f"Ich konnte die AC-Nennleistung des {link} nicht bestätigen.",
             ),
         )
+    desk.rated_reference = source.ref
     value = display_value(source.kw, desk.lang)
     kind = (
         desk.wording("Datasheet", "Datenblatt")

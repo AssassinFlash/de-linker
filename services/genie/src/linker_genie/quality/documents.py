@@ -18,12 +18,22 @@ PAGE_LABEL = re.compile(r"\b(?:page|seite|[ps]\.)\s*([1-9]\d*)\b(?![.,]\d)", re.
 
 
 def bind_references(
-    blocks: list[Json], calls: list[Json], links: re.Pattern[str]
+    blocks: list[Json],
+    calls: list[Json],
+    links: re.Pattern[str],
+    *,
+    rated_reference: str | None = None,
 ) -> None:
     """Resolve the final text against this response, including cards shown after it."""
     targets = product_links(calls)
-    if source := rated_page(calls):
-        targets[source.url] = source.ref
+    # AC output and PV input can share a page. The selected measurement
+    # determines the reference. A URL match alone cannot do that.
+    if (
+        rated_reference
+        and (source := rated_page(calls))
+        and source.ref == rated_reference
+    ):
+        targets[source.url] = rated_reference
     pages: dict[str, set[str]] = {}
     parents: dict[tuple[int, str], Json] = {}
     for block in blocks:

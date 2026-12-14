@@ -160,7 +160,9 @@ class Transcript:
                         ],
                     }
                 )
-        documents.bind_references(blocks, desk.calls, _LINKS)
+        documents.bind_references(
+            blocks, desk.calls, _LINKS, rated_reference=desk.rated_reference
+        )
         return ledger.record(
             timing=desk.clock.as_log(complete=False),
             conversation_id=str(claims.conv_id),
