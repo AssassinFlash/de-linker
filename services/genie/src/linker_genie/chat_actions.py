@@ -18,6 +18,7 @@ from linker_genie.chat_documents import (
     requested_sku,
     title,
 )
+from linker_genie.chat_navigation import about_product
 from linker_genie.chat_selection import selection
 from linker_genie.chat_tools import BACKUP, BRANDS, COMPARE, ENGINEER, Desk, Json
 from linker_genie.routing.contract import Route
@@ -142,6 +143,8 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
 def page_actions(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
     """Resolve the signed page only after classifying free-form customer questions."""
     if desk.page.product_id:
+        if not about_product(desk):
+            return []
         return [
             (desk.search_ci_products, {"product_id": desk.page.product_id}),
             (

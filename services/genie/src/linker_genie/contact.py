@@ -206,9 +206,9 @@ PHRASES: dict[str, tuple[re.Pattern[str], ...]] = {
             r"\b(?:transfer|escalate)\s+(?:me\s+)?to\s+(?:a\s+)?(?:human|person|agent)\b",
             r"\b(?:a|an)\s+(?:real|live|actual)\s+(?:person|human)\b",
             r"\b(?:anyone|anybody|someone|somebody)\s+(?:i|we)\s+can\s+(?:talk|speak)\s+(?:to|with)\b",
-            r"\b(?:call|ring|phone)\s+me(?:\s+back)?\b",
+            r"\b(?:call|ring|phone)\s+(?:me|us)(?:\s+back)?\b",
             r"\bcall\s*back\b",
-            r"\bcontact\s+me\b",
+            r"\bcontact\s+(?:me|us)\b",
             r"\bget\s+in\s+touch\s+with\s+me\b",
         )
     ),
@@ -218,10 +218,10 @@ PHRASES: dict[str, tuple[re.Pattern[str], ...]] = {
             rf"\b(?:mit|zu)\s+(?:einem\s+|einer\s+|ihrem\s+|ihrer\s+|dem\s+|der\s+)?(?:echten\s+|richtigen\s+|realen\s+)?{_DE_PERSON}\s+(?:\w+\s+)?{_DE_VERB}\b",
             rf"\bmit\s+(?:ihrem|dem\s+linker)\s+(?:vertriebs)?team\s+(?:\w+\s+)?{_DE_VERB}\b",
             r"\bverbinden\s+sie\s+mich\b",
-            r"\b(?:rufen|ruft)\s+sie\s+mich\s+(?:bitte\s+)?(?:zurück|an)\b",
+            r"\b(?:rufen|ruft)\s+sie\s+(?:mich|uns)\s+(?:bitte\s+)?(?:wegen\s+(?:der|meiner|unserer)\s+lieferung\s+)?(?:zurück|an)\b",
             r"\bmich\s+(?:\w+\s+)?(?:anrufen|zurückrufen)\b",
             r"\brückruf\b",
-            r"\b(?:kontaktieren|kontaktiert)\s+sie\s+mich\b",
+            r"\b(?:kontaktieren|kontaktiert)\s+sie\s+(?:mich|uns)\b",
             r"\bmelden\s+sie\s+sich\s+(?:bitte\s+)?bei\s+mir\b",
             r"\b(?:echten|richtigen)\s+(?:menschen|mitarbeiter)\b",
         )
@@ -278,17 +278,25 @@ _ADDRESS = re.compile(
     rf"|wie erreiche(?:n)? (?:ich|wir) (?:(?:den|ihren|euren|die) )?{_KUNDENDIENST}"
     rf"|wie (?:kann ich|können wir) (?:(?:den|ihren|euren|die) )?{_KUNDENDIENST} "
     rf"(?:kontaktieren|erreichen)"
-    rf"|wie lautet die e ?mail ?adresse (?:des|ihres|vom|von ihrem) {_KUNDENDIENST}s?"
+    rf"|wie (?:ist|lautet) die e ?mail ?adresse (?:des|ihres|vom|von ihrem) {_KUNDENDIENST}s?"
+)
+
+
+_HOURS = re.compile(
+    r"(?:what are )?(?:your |the )?(?:opening|office|business|service) hours"
+    r"|(?:wie sind |was sind )?(?:ihre |die )?(?:öffnungszeiten|geschäftszeiten|servicezeiten)"
 )
 
 
 def asks_service_address(message: str) -> bool:
-    """Match the whole question. Other goals, negations and callbacks stay intact."""
-    words = normalize(message).split()
-    return (
-        _ADDRESS.fullmatch(" ".join(w for w in words if w not in {"bitte", "please"}))
-        is not None
-    )
+    """Allow a declined callback, but leave mixed requests to intent resolution."""
+    words = [w for w in normalize(message).split() if w not in {"bitte", "please"}]
+    phrase = " ".join(words)
+    for decline in ("do not call me ", "don t call me ", "ich möchte keinen rückruf "):
+        phrase = phrase.removeprefix(decline)
+    for suffix in (" by email", " by e mail", " per e mail", " per email"):
+        phrase = phrase.removesuffix(suffix)
+    return bool(_ADDRESS.fullmatch(phrase) or _HOURS.fullmatch(phrase))
 
 
 def asks_for_person(message: str) -> str | None:
