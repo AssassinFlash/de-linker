@@ -123,7 +123,7 @@
         "audience": [
           "installer",
           "epc",
-          "reseller"
+          "system_integrator"
         ],
         "default_state": "pending_review",
         "target_business_days": 2,

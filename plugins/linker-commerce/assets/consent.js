@@ -6,6 +6,35 @@
 (function () {
 	'use strict';
 
+	// CookieYes sets its consent cookie without Secure. Enforce Secure on HTTPS
+	// so the cookie cannot travel in clear text over an insecure request.
+	try {
+		const cookieAccessor =
+			Object.getOwnPropertyDescriptor(Document.prototype, 'cookie') ||
+			(typeof HTMLDocument !== 'undefined' &&
+				Object.getOwnPropertyDescriptor(HTMLDocument.prototype, 'cookie'));
+		if (cookieAccessor?.get && cookieAccessor?.set) {
+			Object.defineProperty(Document.prototype, 'cookie', {
+				configurable: true,
+				enumerable: cookieAccessor.enumerable,
+				get: cookieAccessor.get,
+				set(value) {
+					if (
+						window.location?.protocol === 'https:' &&
+						typeof value === 'string' &&
+						/^cookieyes-consent=/i.test(value.trimStart()) &&
+						!/;\s*secure\b/i.test(value)
+					) {
+						value += '; Secure';
+					}
+					cookieAccessor.set.call(this, value);
+				},
+			});
+		}
+	} catch {
+		/* Host objects with a fixed prototype keep their native accessor. */
+	}
+
 	// CookieYes 3.5.7 hard-codes English aria-labels even for German banners.
 	// The visible translated heading is the accessible name in both languages.
 	function labelPanels() {
@@ -205,11 +234,17 @@
 
 	const googleTag = 'script[src*="googletagmanager.com/gtag/js"]';
 	const liveTag = googleTag + ':not([type="text/plain"]):not([type="javascript/blocked"])';
+	const cfRumTag = 'script[src*="cloudflareinsights.com/beacon.min.js"]';
+	const liveCfRumTag = cfRumTag + ':not([type="text/plain"])';
 	const optedOut = window['ga-disable-' + measurementId()] === true;
 	let statistics;
 	function cookieValue(name) {
 		const cookie = document.cookie.split('; ').find((entry) => entry.startsWith(name + '='));
 		return cookie ? cookie.slice(name.length + 1) : '';
+	}
+	const existingConsent = window.location?.protocol === 'https:' ? cookieValue('cookieyes-consent') : '';
+	if (existingConsent) {
+		document.cookie = 'cookieyes-consent=' + existingConsent + '; Path=/; SameSite=Strict; Secure; Max-Age=31536000';
 	}
 	function cookieAllowsCategory(category) {
 		const flags = cookieValue('cookieyes-consent').split(',');
@@ -403,15 +438,28 @@
 	}
 
 	function releaseTag() {
+		function swapHeldScript(held, attrs) {
+			const tag = document.createElement('script');
+			tag.src = held.getAttribute('src') || held.src;
+			if (attrs.async) tag.async = true;
+			if (attrs.defer) tag.defer = true;
+			if (attrs.beacon != null) tag.setAttribute('data-cf-beacon', attrs.beacon);
+			tag.dataset[attrs.released] = '1';
+			held.replaceWith(tag);
+		}
 		const held = document.querySelector(googleTag + '[type="text/plain"]');
 		const id = measurementId();
-		if (!held || !id || window['ga-disable-' + id] === true || document.querySelector(liveTag)) return;
-		window['ga-disable-' + id] = false;
-		const tag = document.createElement('script');
-		tag.async = true;
-		tag.src = held.src;
-		tag.dataset.linkerGtagReleased = '1';
-		held.replaceWith(tag);
+		if (held && id && window['ga-disable-' + id] !== true && !document.querySelector(liveTag)) {
+			window['ga-disable-' + id] = false;
+			swapHeldScript(held, { async: true, released: 'linkerGtagReleased' });
+		}
+		const heldCf = document.querySelector(cfRumTag + '[type="text/plain"]');
+		if (!heldCf || document.querySelector(liveCfRumTag)) return;
+		swapHeldScript(heldCf, {
+			defer: true,
+			beacon: heldCf.getAttribute('data-cf-beacon'),
+			released: 'linkerCfRumReleased',
+		});
 	}
 	let clarityTag;
 	function releaseClarity() {
@@ -467,7 +515,7 @@
 			if (notifyTabs && previous === true) consentChannel?.postMessage('withdrawn');
 			if (clarityTag) withdrawClarity();
 			clearAnalyticsCookies();
-			if (clarityTag || document.querySelector(liveTag)) location.reload();
+			if (clarityTag || document.querySelector(liveTag) || document.querySelector('script[data-linker-cf-rum-released]')) location.reload();
 		}
 	}
 	syncAdConsent();

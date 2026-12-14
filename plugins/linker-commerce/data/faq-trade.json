@@ -59,12 +59,12 @@
       "qas": [
         {
           "question": {
-            "en": "How do trade partners access net pricing?",
-            "de": "Wie erhalten Handelspartner Zugang zu Nettopreisen?"
+            "en": "How do B2B partners access project net pricing?",
+            "de": "Wie erhalten B2B-Partner Zugang zu Projekt-Nettopreisen?"
           },
           "answer": {
-            "en": "Wholesale net pricing is visible to verified partner accounts. Unregistered trade buyers can submit project parameters to receive a formal written project quotation.",
-            "de": "Die Netto-Großhandelspreise sind für verifizierte Partnerkonten sichtbar. Nicht registrierte Geschäftskunden können Projektparameter einreichen, um ein formelles schriftliches Projektangebot zu erhalten."
+            "en": "B2B project net pricing is visible to verified partner accounts. Unregistered commercial buyers can submit project parameters to receive a formal written project quotation.",
+            "de": "B2B-Projekt-Nettopreise sind für verifizierte Partnerkonten sichtbar. Nicht registrierte Geschäftskunden können Projektparameter einreichen, um ein formelles schriftliches Projektangebot zu erhalten."
           }
         },
         {
@@ -73,8 +73,8 @@
             "de": "Wer ist für ein Partner-Konto berechtigt?"
           },
           "answer": {
-            "en": "Registered B2B energy businesses across Europe — including solar installers, electrical contractors (Elektrofachbetriebe), EPC firms, system integrators, project developers, and commercial resellers or distribution partners. Every registration is verified individually using company details and VAT ID before net pricing access is enabled.",
-            "de": "Zugelassen sind eingetragene B2B-Unternehmen der Energiebranche in Europa – insbesondere Solarinstallateure, Elektrofachbetriebe, EPC-Unternehmen, Systemintegratoren, Projektentwickler sowie gewerbliche Fachhändler und Wiederverkäufer. Jede Registrierung wird anhand von Unternehmensdaten und USt-IdNr. einzeln geprüft, bevor der Zugang zu Nettopreisen freigeschaltet wird."
+            "en": "Registered B2B energy businesses across Europe — including solar installers, electrical contractors (Elektrofachbetriebe), EPC firms, system integrators, project developers, and commercial energy engineering companies. Every registration is verified individually using company details and VAT ID before net pricing access is enabled.",
+            "de": "Zugelassen sind eingetragene B2B-Unternehmen der Energiebranche in Europa – insbesondere Solarinstallateure, Elektrofachbetriebe, EPC-Unternehmen, Systemintegratoren, Projektentwickler sowie gewerbliche Energie- und Anlagenbauunternehmen. Jede Registrierung wird anhand von Unternehmensdaten und USt-IdNr. einzeln geprüft, bevor der Zugang zu Nettopreisen freigeschaltet wird."
           }
         }
       ]

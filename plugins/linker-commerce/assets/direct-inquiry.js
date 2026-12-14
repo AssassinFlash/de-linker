@@ -264,17 +264,7 @@
 			const badge = find('[data-inq-ctx-sku]');
 			badge.textContent = context.sku || template.content.querySelector('[data-inq-ctx-sku]').textContent;
 			const summary = find('.lk-inq-ctx');
-			const previousImage = summary.querySelector('img');
-			if (context.thumb_url) {
-				const image = previousImage || document.createElement('img');
-				image.width = 44;
-				image.height = 44;
-				image.alt = '';
-				image.src = context.thumb_url;
-				if (!previousImage) summary.prepend(image);
-			} else {
-				previousImage?.remove();
-			}
+			summary.querySelector('img')?.remove();
 			error('');
 		}
 		find('[data-inq-editor]').hidden = false;

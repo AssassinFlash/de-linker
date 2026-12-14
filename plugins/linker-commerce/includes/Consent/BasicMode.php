@@ -47,6 +47,7 @@ final class BasicMode {
 		add_filter( 'seopress_clarity_tracking_js', array( $this, 'clarity_project' ) );
 		add_filter( 'wp_get_consent_type', array( $this, 'opt_in' ) );
 		add_filter( 'script_loader_tag', array( $this, 'hold_google_tag' ), 30, 2 );
+		add_filter( 'option_seopress_google_analytics_option_name', array( $this, 'hold_seopress_custom_tracking' ) );
 		add_filter( 'googlesitekit_consent_defaults', array( $this, 'deny_everywhere' ) );
 		add_filter( 'googlesitekit_consent_category_map', array( $this, 'without_personalized_ads' ) );
 		add_filter( 'option_cky_banner_template', array( $this, 'banner_close_alt' ) );
@@ -250,12 +251,61 @@ final class BasicMode {
 		if ( self::GOOGLE_HANDLE !== $handle ) {
 			$this->alert( 'Site Kit handle "' . $handle . '" is not google_gtagjs while analytics consent is denied; holding the Google tag by URL.' );
 		}
+		return $this->hold_analytics_script_tag( $tag );
+	}
+
+	/**
+	 * Marks a script tag parser-inert until CookieYes releases it on analytics consent.
+	 *
+	 * @param string $tag Script markup.
+	 * @return string
+	 */
+	private function hold_analytics_script_tag( string $tag ): string {
 		$html = new \WP_HTML_Tag_Processor( $tag );
 		if ( $html->next_tag( array( 'tag_name' => 'script' ) ) ) {
 			$html->set_attribute( 'type', 'text/plain' );
 			$html->set_attribute( 'data-cookieyes', 'cookieyes-analytics' );
 		}
 		return $html->get_updated_html();
+	}
+
+	/**
+	 * Hold SEOPress custom tracking scripts, such as Cloudflare RUM, until analytics consent.
+	 *
+	 * @param mixed $options SEOPress Google Analytics option array.
+	 * @return mixed
+	 */
+	public function hold_seopress_custom_tracking( mixed $options ): mixed {
+		if ( is_admin() || ! is_array( $options ) || ! defined( 'CLI_VERSION' ) ) {
+			return $options;
+		}
+		foreach ( array(
+			'seopress_google_analytics_other_tracking',
+			'seopress_google_analytics_other_tracking_body',
+			'seopress_google_analytics_other_tracking_footer',
+		) as $key ) {
+			if ( ! isset( $options[ $key ] ) || ! is_string( $options[ $key ] ) || '' === $options[ $key ] ) {
+				continue;
+			}
+			if ( false === stripos( $options[ $key ], 'cloudflareinsights.com' ) ) {
+				continue;
+			}
+			$updated         = preg_replace_callback(
+				'~<script\b[^>]*>~i',
+				function ( array $matches ): string {
+					if ( ! preg_match( '~\ssrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i', $matches[0], $src ) ) {
+						return $matches[0];
+					}
+					if ( false === stripos( implode( '', array_slice( $src, 1 ) ), 'cloudflareinsights.com' ) ) {
+						return $matches[0];
+					}
+					return $this->hold_analytics_script_tag( $matches[0] );
+				},
+				$options[ $key ]
+			);
+			$options[ $key ] = is_string( $updated ) ? $updated : $options[ $key ];
+		}
+		return $options;
 	}
 
 	/**

@@ -154,9 +154,10 @@ final class SolutionLandingPage {
 			'before'
 		);
 
-		$de    = 'de' === $surface;
-		$title = $de ? 'Gewerbespeicher & Industrie-Batteriespeicher Systemlösungen ab 30 kW | Linker Technology GmbH' : 'Commercial & Industrial Battery Energy Storage Solutions (30 kW – 5 MWh+) | Linker Technology GmbH';
-		$desc  = $de ? 'Besprechen Sie Ihr gewerbliches Speicherprojekt mit dem Engineering-Team von Linker Technology GmbH in Barleben.' : 'Discuss your commercial or industrial battery storage project with the Linker Technology GmbH engineering team in Barleben.';
+		$de      = 'de' === $surface;
+		$title   = $de ? 'Gewerbespeicher & Industriespeicher ab 30 kW | Linker' : 'Commercial & Industrial Battery Storage (30 kW+) | Linker';
+		$desc    = $de ? 'Besprechen Sie Ihr gewerbliches Speicherprojekt mit dem Engineering-Team von Linker Technology GmbH in Barleben.' : 'Discuss your commercial or industrial battery storage project with the Linker Technology GmbH engineering team in Barleben.';
+		$heading = $de ? 'Gewerbespeicher & Industrie-Batteriespeicher Systemlösungen (30 kW – 5 MWh+)' : 'Commercial & Industrial Battery Energy Storage Solutions (30 kW – 5 MWh+)';
 		?>
 <!doctype html>
 <html lang="<?php echo $de ? 'de-DE' : 'en-US'; ?>">
@@ -172,7 +173,7 @@ final class SolutionLandingPage {
 		wp_scripts()->do_items( array( 'wp-consent-api', 'linker-consent-withdrawal', 'cookie-law-info', 'cookie-law-info-wca', BasicMode::GOOGLE_HANDLE ) );
 		?>
 </head>
-<body><div id="root"></div>
+<body><div id="root"><main class="lp-ssr-fallback"><h1><?php echo esc_html( $heading ); ?></h1><p><?php echo esc_html( $desc ); ?></p></main></div>
 		<?php
 		wp_footer();
 		wp_scripts()->do_items( array( 'googlesitekit-consent-mode', Assets::HANDLE, 'linker-solution-lp' ) );

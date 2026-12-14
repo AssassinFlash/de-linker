@@ -164,7 +164,7 @@ final class LivingProofGuidesTest extends TestCase {
 		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->with( 80, 'large' )->andReturn( '/guide.webp' );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $post ) => '/de/' . ( $post instanceof WP_Post ? $post->post_name : 'blog' ) . '/' );
 		WP_Mock::userFunction( 'get_the_title' )->with( $fresh )->andReturn( 'Winterbetrieb planen' );
-		WP_Mock::userFunction( 'get_the_excerpt' )->with( $fresh )->andReturn( 'Prüfung vor Ort.' );
+		WP_Mock::userFunction( 'get_the_excerpt' )->with( $fresh )->andReturn( 'Prüfung nach § 9 EEG....Read More...' );
 		WP_Mock::userFunction( 'strip_shortcodes' )->andReturnUsing( static fn( $text ) => $text );
 		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		WP_Mock::userFunction( 'wp_trim_words' )->andReturnUsing( static fn( $text ) => $text );
@@ -180,7 +180,10 @@ final class LivingProofGuidesTest extends TestCase {
 		self::assertStringContainsString( 'alt="Winterbetrieb planen"', $html );
 		self::assertSame( 3, substr_count( $markdown, '### [' ) );
 		self::assertStringContainsString( '### [Winterbetrieb planen](/de/inbetriebnahme-im-winter/)', $markdown );
-		self::assertStringContainsString( 'Prüfung vor Ort.', $markdown );
+		self::assertStringContainsString( 'Prüfung nach § 9 EEG.', $html );
+		self::assertStringContainsString( 'Prüfung nach § 9 EEG.', $markdown );
+		self::assertStringNotContainsString( 'Read More', $html );
+		self::assertStringNotContainsString( 'Read More', $markdown );
 		self::assertStringContainsString( '2 Min. Lesezeit', $markdown );
 		self::assertSame( 1, substr_count( $markdown, '](/de/gewerbespeicher/)' ) );
 		self::assertStringContainsString( '### [Checkliste Wechselrichter & Speicher: 4 Prüfungen vor Montage](/de/wechselrichter-speicher/)', $markdown );

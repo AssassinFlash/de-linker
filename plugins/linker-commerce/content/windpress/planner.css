@@ -941,19 +941,7 @@ body:has([data-linker-planner]) .linker-genie-peek { display: none; }
 
 /* On a phone the consent copy shares the screen with the open form. */
 @media (max-width: 700px) {
-  body:has([data-linker-planner]) .cky-consent-container {
-    bottom: 0 !important;
-    width: 100% !important;
-  }
-  body:has([data-linker-planner]) .cky-consent-container .cky-consent-bar {
-    padding: 20px 22px max(12px, env(safe-area-inset-bottom));
-    border-radius: 20px 20px 0 0;
-  }
-  body:has([data-linker-planner]) .cky-consent-container .cky-notice-des {
-    max-height: min(40dvh, 22rem);
-  }
-  body:has([data-linker-planner]) .cky-consent-container .cky-notice-btn-wrapper { row-gap: 8px; }
   body:has(.cky-consent-container:not(.cky-hide)) [data-linker-planner] :is(input,select,textarea,button) {
-    scroll-margin-bottom: min(65dvh, 29rem);
+    scroll-margin-bottom: min(45dvh, 22rem);
   }
 }

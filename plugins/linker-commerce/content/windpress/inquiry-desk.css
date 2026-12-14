@@ -33,10 +33,12 @@ html:has(#lk-direct-inquiry-dialog[open]) { overflow: hidden; }
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 19px 24px;
+	padding: 14px 22px;
 	background: #091712;
 	color: white;
 }
+.lk-inq-header-lead { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.lk-inq-team-photo { flex: none; width: 72px; height: 54px; border-radius: 10px; border: 1px solid rgb(255 255 255 / 22%); object-fit: cover; object-position: center 22%; background: #163026; }
 .lk-inq-header small {
 	color: #2fd07c;
 	font-size: 11px;
@@ -47,7 +49,7 @@ html:has(#lk-direct-inquiry-dialog[open]) { overflow: hidden; }
 .lk-inq-header #lk-inq-title {
 	margin: 3px 0 5px;
 	color: inherit;
-	font: 400 clamp(1.45rem, 3vw, 1.8rem)/1.1 var(--proto-font-editorial);
+	font: 400 clamp(1.35rem, 2.6vw, 1.7rem)/1.12 var(--proto-font-editorial);
 }
 .lk-inq-header p { margin: 0; color: #eef3f0; font-size: 13px; }
 .lk-inq-header .lk-inq-close,
@@ -70,15 +72,15 @@ html:has(#lk-direct-inquiry-dialog[open]) { overflow: hidden; }
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	scroll-padding-block: 16px;
-	padding: 24px;
+	padding: 16px 22px;
 }
 .lk-inq-ctx {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	min-width: 0;
-	margin-bottom: 12px;
-	padding: 8px 12px;
+	margin-bottom: 10px;
+	padding: 7px 12px;
 	border: 1px solid #d2dfd8;
 	border-radius: 13px;
 	background: #f5f7f6;
@@ -99,12 +101,12 @@ html:has(#lk-direct-inquiry-dialog[open]) { overflow: hidden; }
 }
 .lk-inq-tabs button { min-height: 44px; }
 .lk-inq-tabs [aria-selected="true"] { background: #11261e; color: #fff; }
-.lk-inq-panel { margin-top: 20px; }
-.lk-inq-scopes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.lk-inq-panel { margin-top: 12px; }
+.lk-inq-scopes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .lk-inq-scopes button { min-height: 44px; padding: 8px 12px; border-color: #ccdcd2; background: #f5f7f6; font-size: 12px; }
 .lk-inq-scopes [aria-pressed="true"] { border-color: #137a54; background: #11261e; color: #fff; }
-.lk-inq-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
-.lk-inq-fields label { display: grid; align-content: end; gap: 8px; min-width: 0; margin: 0; color: #11261e; font-size: 13px; font-weight: 600; }
+.lk-inq-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.lk-inq-fields label { display: grid; align-content: end; gap: 6px; min-width: 0; margin: 0; color: #11261e; font-size: 13px; font-weight: 600; }
 .lk-inq-wide { grid-column: 1 / -1; }
 .lk-inq-fields :is(input, select, textarea) {
 	box-sizing: border-box;
@@ -118,7 +120,7 @@ html:has(#lk-direct-inquiry-dialog[open]) { overflow: hidden; }
 	color: #11261e;
 	font: 400 15px/1.4 var(--proto-font-sans);
 }
-.lk-inq-fields textarea { min-height: 100px; resize: vertical; }
+.lk-inq-fields textarea { min-height: 64px; resize: vertical; }
 .lk-inq-choice { display: grid; align-self: start; min-width: 0; position: relative; }
 .lk-inq-choice [data-inq-picked] {
 	display: flex;
@@ -157,7 +159,7 @@ html:has(#lk-direct-inquiry-dialog[open]) { overflow: hidden; }
 }
 #lk-inq-wa .lk-inq-fields { align-items: start; }
 .lk-inq-panel [data-linker-turnstile]:not(:empty) { margin-top: 10px; }
-.lk-inq-consent { display: flex; min-height: 44px; align-items: flex-start; gap: 10px; margin: 20px 0; color: var(--proto-ink-muted-deep); font-size: 13px; }
+.lk-inq-consent { display: flex; min-height: 44px; align-items: flex-start; gap: 10px; margin: 12px 0; color: var(--proto-ink-muted-deep); font-size: 13px; }
 .lk-inq-consent input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #137a54; }
 .lk-inq-consent a, .lk-inq-error a, .lk-inq-desks a { color: #137a54; text-decoration: underline; text-underline-offset: .15em; }
 .lk-inq-error { margin: 10px 0; padding: 9px 12px; border-inline-start: 3px solid #137a54; background: #eef3f0; }
@@ -212,8 +214,8 @@ body .lk-quote-pill, body .lk-wa-pill {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 12px;
-	margin-top: 24px;
-	padding-top: 18px;
+	margin-top: 14px;
+	padding-top: 12px;
 	border-top: 1px solid #d2dfd8;
 	font-size: 12px;
 }
@@ -226,12 +228,21 @@ body .lk-quote-pill, body .lk-wa-pill {
 #lk-direct-inquiry-dialog :where(a, button, input, select, textarea):focus-visible,
 :is(.lk-glass-dock, .lk-proactive-advisor, .lk-mobile-cta-bar) button:focus-visible,
 :is(.lk-quote-pill, .lk-wa-pill):focus-visible { outline: 2px solid #2fd07c; outline-offset: 2px; }
+@media (min-width: 720px) {
+	#lk-direct-inquiry-dialog { width: min(720px, calc(100% - 32px)); }
+	#lk-inq-quote .lk-inq-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 719px) {
+	.lk-inq-company { grid-column: 1 / -1; }
+}
 @media (max-width: 520px) {
 	#lk-direct-inquiry-dialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); border-radius: 18px; }
 	.lk-inq-header { gap: 8px; padding: 14px 15px; }
+	.lk-inq-team-photo { width: 56px; height: 42px; }
 	.lk-inq-body { padding: 16px; }
 	.lk-inq-tabs button { padding-inline: 6px; overflow-wrap: anywhere; }
 	.lk-inq-fields, .lk-inq-actions { grid-template-columns: minmax(0, 1fr); }
+	.lk-inq-company { grid-column: auto; }
 	.lk-inq-fields :is(input, select, textarea) { font-size: 16px; }
 	.lk-inq-actions :is(.lk-inq-primary, .lk-inq-wa) { min-height: 48px; border-radius: 12px; }
 }
@@ -240,12 +251,14 @@ body .lk-quote-pill, body .lk-wa-pill {
 	.lk-inq-desks > div + div { border-top: 1px solid #d2dfd8; padding-top: 16px; }
 }
 @media (max-width: 359px) {
+	.lk-inq-team-photo { display: none; }
 	.lk-inq-header #lk-inq-title { font-size: 20px; }
 	.lk-inq-header { padding-block: 10px; }
 	.lk-inq-tabs { grid-template-columns: minmax(0, 1fr); border-radius: 16px; }
 }
 @media (max-height: 480px) {
 	.lk-inq-header { align-items: center; padding: 8px 16px; }
-	.lk-inq-header small, .lk-inq-header p { display: none; }
+	.lk-inq-team-photo { display: none; }
+	.lk-inq-header small, .lk-inq-header p:not(#lk-inq-title) { display: none; }
 	.lk-inq-header #lk-inq-title { font-size: 18px; margin: 0; }
 }
