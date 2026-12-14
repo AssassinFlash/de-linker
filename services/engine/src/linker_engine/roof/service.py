@@ -9,7 +9,6 @@ panels of the declared dimensions fit on it.
 from __future__ import annotations
 
 import math
-from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -109,7 +108,8 @@ class RoofService:
         x, y = lod2.to_utm(tile.zone, latitude, longitude)
         point = Point(x, y)
         best: tuple[float, dict[str, Any]] | None = None
-        for building in index["buildings"]:
+        candidates = [] if lod2.excludes(index, point) else index["buildings"]
+        for building in candidates:
             distance = _shape(building).distance(point)
             if distance <= CLICK_TOLERANCE_M and (best is None or distance < best[0]):
                 best = (distance, building)
@@ -194,7 +194,7 @@ class RoofService:
         name = f"{module.pmax_w:g} Wp"
         assumptions = [t(f"assume.{key}", locale) for key in ROOF_ASSUMPTIONS]
         to_wgs84 = model.transformer
-        to_local = _to_model(model.country)
+        to_local = europe.to_model(model.country)
         x, y = to_local.transform(longitude, latitude)
         best: tuple[float, Building] | None = None
         for building in model.buildings:
@@ -343,12 +343,6 @@ class RoofService:
                 t("assume.outline_only", locale),
             ],
         )
-
-
-@cache
-def _to_model(country: str) -> Transformer:
-    """The model's own projected CRS, to and from WGS84."""
-    return Transformer.from_crs("EPSG:4326", europe.model_crs(country), always_xy=True)
 
 
 def _wgs84_ring(

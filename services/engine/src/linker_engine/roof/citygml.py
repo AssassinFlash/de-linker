@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import IO
 
 GML = "{http://www.opengis.net/gml}"
@@ -40,33 +40,39 @@ class Building:
     address: str | None
     footprint: list[Ring2]
     planes: list[RoofPlane]
+    # Exterior boundaries whose interiors cannot be represented by a single ring.
+    excluded: list[Ring2] = field(default_factory=list)
 
 
-def _local(tag: str) -> str:
-    return tag.rsplit("}", 1)[-1]
-
-
-def _rings(element: ET.Element) -> Iterator[list[Point3]]:
-    # A Polygon carries one exterior and possibly several interior rings.
-    # Until the single-ring roof contract supports holes, omit that polygon
-    # as a unit. Keep independent faces on the same RoofSurface.
-    excluded = {
+def _rings(element: ET.Element, excluded: list[Ring2]) -> Iterator[list[Point3]]:
+    # Keep the exterior for the position test even when the polygon cannot
+    # be drawn. Never offer either the exterior or a hole as a roof plane.
+    holes = {
+        pos
+        for interior in element.iter(f"{GML}interior")
+        for pos in interior.iter(f"{GML}posList")
+    }
+    shells = {
         pos
         for polygon in element.iter(f"{GML}Polygon")
         if polygon.find(f"{GML}interior") is not None
         for pos in polygon.iter(f"{GML}posList")
     }
     for poslist in element.iter(f"{GML}posList"):
-        if poslist in excluded:
+        if poslist in holes:
             continue
         values = [float(v) for v in (poslist.text or "").split()]
         dimension = int(poslist.get("srsDimension") or 3)
         if dimension != 3 or len(values) < 9:
             continue
-        yield [
+        ring = [
             (values[i], values[i + 1], values[i + 2])
             for i in range(0, len(values) - 2, 3)
         ]
+        if poslist in shells:
+            excluded.append([(x, y) for x, y, _ in ring])
+        else:
+            yield ring
 
 
 def newell_normal(ring: list[Point3]) -> tuple[float, float, float]:
@@ -107,11 +113,13 @@ def _address(element: ET.Element) -> str | None:
     return text
 
 
-def _surfaces(element: ET.Element, kind: str) -> list[list[Point3]]:
+def _surfaces(
+    element: ET.Element, kind: str, excluded: list[Ring2]
+) -> list[list[Point3]]:
     out: list[list[Point3]] = []
     for namespace in BUILDING_NAMESPACES:
         for surface in element.iter(f"{namespace}{kind}"):
-            out.extend(_rings(surface))
+            out.extend(_rings(surface, excluded))
     return out
 
 
@@ -121,16 +129,21 @@ def read_buildings(source: IO[bytes] | str) -> Iterator[Building]:
     for _event, element in ET.iterparse(source, events=("end",)):
         if element.tag not in building_tags:
             continue
+        excluded: list[Ring2] = []
         planes = [
-            p for p in (plane_of(r) for r in _surfaces(element, "RoofSurface")) if p
+            p
+            for p in (plane_of(r) for r in _surfaces(element, "RoofSurface", excluded))
+            if p
         ]
         ground = [
-            [(x, y) for x, y, _ in ring] for ring in _surfaces(element, "GroundSurface")
+            [(x, y) for x, y, _ in ring]
+            for ring in _surfaces(element, "GroundSurface", excluded)
         ]
         yield Building(
             id=element.get(f"{GML}id") or "",
             address=_address(element),
             footprint=ground,
             planes=planes,
+            excluded=excluded,
         )
         element.clear()

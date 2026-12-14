@@ -27,6 +27,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from functools import cache
 from http.client import IncompleteRead
 from pathlib import Path
@@ -192,7 +193,14 @@ def part_url(region: str, key: str) -> str | None:
 def outlines(
     archive: bytes | Path, latitude: float, longitude: float
 ) -> list[list[tuple[float, float]]]:
-    """Every outline of a part that sits near a position, in WGS84 degrees.
+    """Usable outlines near this marker, in WGS84 degrees."""
+    return _nearby(archive, latitude, longitude) or []
+
+
+def _nearby(
+    archive: bytes | Path, latitude: float, longitude: float
+) -> list[list[tuple[float, float]]] | None:
+    """An empty search permits another provider. A known opening returns None.
 
     Streams the gzipped GeoJSON lines so a 200 MB uncompressed cell never sits
     in RAM at once.
@@ -212,42 +220,39 @@ def outlines(
                 item = json.loads(line)
             except ValueError:
                 continue
-            ring = _largest_ring(item)
-            if ring is None:
-                continue
-            lons = [point[0] for point in ring]
-            lats = [point[1] for point in ring]
-            # 0.01 degrees is about 1 km, the scale of a click.
-            if (
-                min(lats) - 0.01 <= latitude <= max(lats) + 0.01
-                and min(lons) - 0.01 <= longitude <= max(lons) + 0.01
-            ):
-                near.append(ring)
+            for ring, has_opening in _polygons(item):
+                if has_opening:
+                    if _distance_deg(ring, latitude, longitude) == 0:
+                        return None
+                    continue
+                lons = [point[0] for point in ring]
+                lats = [point[1] for point in ring]
+                # 0.01 degrees is about 1 km, the scale of a click.
+                if (
+                    min(lats) - 0.01 <= latitude <= max(lats) + 0.01
+                    and min(lons) - 0.01 <= longitude <= max(lons) + 0.01
+                ):
+                    near.append(ring)
     return near
 
 
-def _largest_ring(item: dict[str, Any]) -> list[tuple[float, float]] | None:
+def _polygons(item: dict[str, Any]) -> Iterator[tuple[list[tuple[float, float]], bool]]:
+    """Keep independent parts separate. Only the first ring is an exterior."""
     geometry = item.get("geometry")
     if not isinstance(geometry, dict):
-        return None
+        return
     kind = geometry.get("type")
     coordinates = geometry.get("coordinates")
     if not isinstance(coordinates, list) or not coordinates:
-        return None
-    rings: list[list[Any]] = []
+        return
     if kind == "Polygon":
-        # A footprint can only be transferred as one ring. Never fill a
-        # courtyard, even when it belongs to the largest part.
-        rings = [coordinates[0]] if len(coordinates) == 1 else []
-    elif kind == "MultiPolygon":
-        rings = [
-            polygon[0]
-            for polygon in coordinates
-            if isinstance(polygon, list) and len(polygon) == 1
-        ]
-    best: list[tuple[float, float]] | None = None
-    best_area = 0.0
-    for ring in rings:
+        coordinates = [coordinates]
+    elif kind != "MultiPolygon":
+        return
+    for polygon in coordinates:
+        if not isinstance(polygon, list) or not polygon:
+            continue
+        ring = polygon[0]
         if not isinstance(ring, list) or len(ring) < 4:
             continue
         points = [
@@ -255,11 +260,8 @@ def _largest_ring(item: dict[str, Any]) -> list[tuple[float, float]] | None:
             for point in ring
             if isinstance(point, (list, tuple)) and len(point) >= 2
         ]
-        area = abs(_shoelace(points))
-        if area > best_area:
-            best_area = area
-            best = points
-    return best
+        if abs(_shoelace(points)) > 0:
+            yield points, len(polygon) > 1
 
 
 def _shoelace(points: list[tuple[float, float]]) -> float:
@@ -483,12 +485,10 @@ def _outline_with_source(
     if url is not None:
         archive = _archive_path(country, key, url)
         if archive is not None:
-            ring = nearest(
-                outlines(archive, latitude, longitude),
-                latitude,
-                longitude,
-                tolerance_m=tolerance_m,
-            )
+            candidates = _nearby(archive, latitude, longitude)
+            if candidates is None:
+                return None
+            ring = nearest(candidates, latitude, longitude, tolerance_m=tolerance_m)
             if ring is not None:
                 return ring, "Microsoft building footprints", LICENCE
     osm_ring = _overpass_outline(

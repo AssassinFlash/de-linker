@@ -36,11 +36,15 @@ def test_the_solid_annex_is_kept_without_filling_or_roofing_the_courtyard() -> N
     assert [p["area"] for p in index["buildings"][0]["planes"]] == [25]
 
 
-def test_an_old_flattened_index_cannot_reinstate_the_hole(tmp_path: Path) -> None:
+@pytest.mark.parametrize("version", ["", ".v2"])
+def test_an_old_flattened_index_cannot_reinstate_the_hole(
+    tmp_path: Path, version: str
+) -> None:
     tile = lod2.tile_for("DE-BY", 48.140278, 11.588411)
-    old = tmp_path / f"{tile.key}.index.json.gz"
+    old = tmp_path / f"{tile.key}{version}.index.json.gz"
     with gzip.open(old, "wt") as f:
         json.dump({"buildings": [{"planes": [{"area": 100}, {"area": 16}]}]}, f)
+    prior = old.read_bytes()
     calls = []
 
     def fetch(request: lod2.Tile, path: Path) -> None:
@@ -50,6 +54,7 @@ def test_an_old_flattened_index_cannot_reinstate_the_hole(tmp_path: Path) -> Non
     cache = lod2.TileIndex(tmp_path, fetch)
     for _ in range(2):
         assert [p["area"] for p in cache.load(tile)["buildings"][0]["planes"]] == [25]
+    assert old.read_bytes() == prior
     assert calls == [tile.key]
 
 
@@ -85,5 +90,8 @@ def test_two_dimensional_openings_cannot_be_flattened_either(multi: bool) -> Non
             "coordinates": coordinates,
         }
     }
-    result = footprints._largest_ring(item)  # noqa: SLF001
-    assert result == ([(x, y) for x, y in other] if multi else None)
+    archive = gzip.compress(json.dumps(item).encode())
+    assert footprints.outlines(archive, 1, 1) == []
+    assert footprints.outlines(archive, 1, 21) == (
+        [[(x, y) for x, y in other]] if multi else []
+    )

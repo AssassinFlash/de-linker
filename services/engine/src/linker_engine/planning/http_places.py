@@ -5,12 +5,10 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
-from pyproj import Transformer
 from shapely.geometry import MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
 
@@ -99,11 +97,6 @@ def _imagery_reply(service: Imagery | None) -> Object | None:
         "licence": service.licence,
         "licence_url": service.licence_url,
     }
-
-
-@cache
-def _local_model_transformer(country: str) -> Transformer:
-    return Transformer.from_crs("EPSG:4326", europe.model_crs(country), always_xy=True)
 
 
 def _usable(planes: Iterable[RoofPlane]) -> list[RoofPlane]:
@@ -258,6 +251,10 @@ def _survey(
     return _with_reference(data, licence_url)
 
 
+def _no_outline(country: str) -> Object:
+    return {"schema_version": 1, "found": False, "country_code": country}
+
+
 def _official_3d_outline(
     place: geo.Place, latitude: float, longitude: float
 ) -> Object | None:
@@ -274,9 +271,9 @@ def _official_3d_outline(
             return None
         if model is None:
             return None
-        point = Point(
-            _local_model_transformer(model.country).transform(longitude, latitude)
-        )
+        if not model.buildings:
+            return _no_outline(place.country)
+        point = Point(europe.to_model(model.country).transform(longitude, latitude))
         match = _nearest(
             ((item.footprint, item.planes) for item in model.buildings),
             point,
@@ -306,6 +303,8 @@ def _official_3d_outline(
     except lod2.Lod2Unavailable:
         return None
     point = Point(lod2.to_utm(tile.zone, latitude, longitude))
+    if lod2.excludes(index, point):
+        return _no_outline(place.country)
     selected = _nearest(
         (
             (item.get("footprint") or [], _tile_planes(item))
@@ -400,11 +399,7 @@ def register_places(app: FastAPI, workspace: Workspace) -> None:
             return official
         found = footprints.outline_payload(place.country, body.latitude, body.longitude)
         if found is None:
-            return {
-                "schema_version": 1,
-                "found": False,
-                "country_code": place.country,
-            }
+            return _no_outline(place.country)
         return _with_reference(
             {
                 "schema_version": 1,

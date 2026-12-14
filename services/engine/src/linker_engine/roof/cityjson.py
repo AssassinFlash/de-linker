@@ -12,7 +12,9 @@ def _is_ring(value: Any) -> bool:
     )
 
 
-def surface_rings(geometry: dict[str, Any], kind: str) -> Iterator[list[int]]:
+def surface_rings(
+    geometry: dict[str, Any], kind: str
+) -> Iterator[tuple[list[int], bool]]:
     """Select faces from exterior shells, including older unlabelled surveys."""
     allowed: set[int] | None = None
     values = None
@@ -34,7 +36,7 @@ def surface_rings(geometry: dict[str, Any], kind: str) -> Iterator[list[int]]:
         str(geometry.get("type"))
     )
 
-    def visit(node: Any, labels: Any, depth: int) -> Iterator[list[int]]:
+    def visit(node: Any, labels: Any, depth: int) -> Iterator[tuple[list[int], bool]]:
         if not isinstance(node, list) or not node:
             return
         if _is_ring(node[0]):
@@ -42,10 +44,8 @@ def surface_rings(geometry: dict[str, Any], kind: str) -> Iterator[list[int]]:
                 type(labels) is not int or labels not in allowed
             ):
                 return
-            # Geometry adoption accepts one exterior ring. A courtyard cannot
-            # be filled in or offered as a separate roof.
-            if len(node) == 1:
-                yield node[0]
+            # Keep the exterior and remember whether it encloses a void.
+            yield node[0], len(node) > 1
             return
         # Each surface has one index at the same path in semantics.values.
         if allowed is not None and (
