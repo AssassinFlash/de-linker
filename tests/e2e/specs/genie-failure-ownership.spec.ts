@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import {
+	completed,
 	matrix,
 	mockGenie,
 	homeAsk,
@@ -87,3 +89,71 @@ for (const { tag, viewport, home, lang } of matrix) {
 		}
 	);
 }
+
+test('retry restores a turn committed after the first history check', async ({
+	page,
+}) => {
+	const state = await mockGenie(page, { width: 390, height: 844 });
+	state.mode = 'offline';
+	await page.goto(instance().url + '/genie/', {
+		waitUntil: 'domcontentloaded',
+	});
+	await expect(page.locator('.g-comp-in')).toBeVisible();
+	let release!: () => void;
+	const held = new Promise<void>((ready) => {
+		release = ready;
+	});
+	const probe = '**/wp-json/linker/v1/genie/session-cap';
+	await page.route(
+		probe,
+		async (route) => {
+			await held;
+			await route.fulfill({
+				json: {
+					conversation_id: state.id,
+					cap: 'test-capability',
+					stream_url:
+						instance().url + '/wp-json/linker/v1/genie/chat',
+					messages: [],
+					draft: [],
+					expires_at: Date.now() / 1000 + 600,
+				},
+			});
+		},
+		{ times: 1 }
+	);
+	const checking = page.waitForRequest(probe);
+	await send(page, 'Check the first model');
+	const retry = page.locator('.g-stream .g-fault-btn');
+	await expect(retry).toBeVisible();
+	await checking;
+	const question = state.requests[0]!.messages.at(-1)!;
+	const id =
+		'genie-' +
+		createHash('sha256')
+			.update(state.id + ':' + question.id)
+			.digest('hex')
+			.slice(0, 32);
+	state.messages.push(
+		question,
+		completed(id, 'Saved answer', [productTool('en')]),
+		{
+			role: 'user',
+			id: 'later',
+			parts: [{ type: 'text', text: 'Newer question' }],
+		},
+		completed('newer-answer', 'Newer answer', [])
+	);
+	await page.locator('.g-comp-in').fill('Keep typing');
+	await retry.click();
+	release();
+	await expect(page.locator('.g-turn-ai').last()).toHaveText('Newer answer');
+	await expect(page.locator('.g-turn-ai').first()).toContainText(
+		'Saved answer'
+	);
+	await expect(page.locator('.g-pcard')).toHaveCount(3);
+	await expect(page.locator('.g-comp-in')).toHaveValue('Keep typing');
+	await expect(retry).toHaveCount(0);
+	expect(state.requests).toHaveLength(1);
+	expect(state.writes).toEqual([]);
+});

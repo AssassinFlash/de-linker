@@ -114,17 +114,22 @@ it( 'accepts the cold question, keeps first-turn tools on disconnect, and retrie
 		.mockResolvedValueOnce(
 			new Response( 'data: {"type":"start","messageId":"broken"}\n\n' )
 		)
-		.mockResolvedValueOnce(
-			stream(
-				'compare_ci_products',
-				{
-					models: [ { model: 'A' }, { model: 'B' } ],
-					rows: [
-						{ parameter: 'STS', values: { A: '4P', B: '3P' } },
-					],
-				},
-				2
-			)
+		.mockImplementation( async ( url ) =>
+			String( url ).endsWith( '/session-cap' )
+				? Response.json( auth )
+				: stream(
+						'compare_ci_products',
+						{
+							models: [ { model: 'A' }, { model: 'B' } ],
+							rows: [
+								{
+									parameter: 'STS',
+									values: { A: '4P', B: '3P' },
+								},
+							],
+						},
+						2
+					)
 		);
 	vi.stubGlobal( 'fetch', fetcher );
 	vi.stubGlobal(
@@ -157,7 +162,7 @@ it( 'accepts the cold question, keeps first-turn tools on disconnect, and retrie
 	expect( await screen.findByText( '4P' ) ).toBeVisible();
 	expect( screen.getByText( 'CHS2-50K' ) ).toBeVisible();
 	const payloads = fetcher.mock.calls
-		.slice( 1 )
+		.filter( ( [ url ] ) => String( url ).endsWith( '/chat' ) )
 		.map( ( [ , init ] ) => JSON.parse( String( init?.body ) ) );
 	expect(
 		payloads[ 1 ].messages[ 1 ].parts.at( -1 ).output.items[ 0 ].product_id
@@ -436,4 +441,53 @@ it( 'returns a second explicit opening to the conversation without clearing the 
 	showDock( first );
 	expect( composer ).toHaveFocus();
 	expect( composer ).toHaveValue( 'Draft' );
+} );
+
+it( 'restores a committed reply when the stream lost its finish, without a second generation', async () => {
+	mockResizeObserver();
+	const { createHash } = await import( 'node:crypto' );
+	let saved: Omit< typeof auth, 'messages' > & { messages: unknown[] } = auth;
+	let chats = 0;
+	const fetcher = vi.fn< typeof fetch >( async ( input, init ) => {
+		if ( String( input ).endsWith( '/session-cap' ) ) {
+			return Response.json( saved );
+		}
+		++chats;
+		const question = JSON.parse( String( init?.body ) ).messages.at( -1 );
+		const id =
+			'genie-' +
+			createHash( 'sha256' )
+				.update( '3:' + question.id )
+				.digest( 'hex' )
+				.slice( 0, 32 );
+		saved = {
+			...auth,
+			messages: [
+				question,
+				{
+					role: 'assistant',
+					id,
+					parts: [ { type: 'text', text: 'The full answer' } ],
+				},
+			],
+		};
+		return new Response(
+			'data: ' +
+				JSON.stringify( { type: 'start', messageId: id } ) +
+				'\n\n'
+		);
+	} );
+	vi.stubGlobal( 'fetch', fetcher );
+	render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( 'Which size?' );
+	expect( await screen.findByText( 'The full answer' ) ).toBeVisible();
+	await waitFor( () => expect( screen.queryByRole( 'alert' ) ).toBeNull() );
+	expect( chats ).toBe( 1 );
+	expect( fetcher ).toHaveBeenCalledTimes( 3 );
+	expect(
+		JSON.parse( String( fetcher.mock.calls[ 2 ][ 1 ]?.body ) )
+			.conversation_id
+	).toBe( 3 );
 } );

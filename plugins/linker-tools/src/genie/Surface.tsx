@@ -10,6 +10,7 @@ import { Retry } from './components/Retry';
 import { History } from './History';
 import { useDockDialog } from './useDockDialog';
 import { useReplyPosition } from './useReplyPosition';
+import { useTurnRecovery } from './useTurnRecovery';
 import { rememberInquiry } from '../protection/inquiryHandoff';
 import { entryNativeScope } from './shared/nativeScope';
 import { functionalConsent } from './shared/functionalConsent';
@@ -282,6 +283,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		body = (
 			<Thread
 				key={ auth.conversation_id }
+				restore={ setAuth }
 				{ ...{ config, auth, header, rail, context, setBusy, visible } }
 				closeRail={ () => setRail( false ) }
 				reload={ load }
@@ -354,6 +356,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 }
 
 function Thread( {
+	restore,
 	closeRail,
 	visible,
 	config,
@@ -368,6 +371,7 @@ function Thread( {
 }: {
 	config: GenieConfig;
 	auth: Session;
+	restore: ( restored: Session ) => void;
 	header: React.ReactNode;
 	closeRail: () => void;
 	visible: boolean;
@@ -410,6 +414,14 @@ function Thread( {
 		messages: auth.messages ?? [],
 	} );
 	const runtime = useAISDKRuntime( chat );
+	const accept = useCallback(
+		( restored: Session ) => {
+			setDraft( restored.draft ?? [] );
+			restore( restored );
+		},
+		[ restore ]
+	);
+	const retry = useTurnRecovery( chat, config, context, token, accept );
 	const latest = chat.messages.at( -1 );
 	const question =
 		latest?.role === 'assistant'
@@ -579,7 +591,7 @@ function Thread( {
 								) }
 								{ chat.error && (
 									<Retry
-										retry={ () => void chat.regenerate() }
+										retry={ retry }
 										inquiry={
 											config.requestPageUrl && (
 												<a

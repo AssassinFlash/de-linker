@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { streamTransport, siteLink } from './transport';
+import type { UIMessage } from 'ai';
+import { streamTransport, siteLink, matchStoredTurn } from './transport';
 
 it( 'sends prior tools, no old files and WordPress credentials only to the same-origin stream', async () => {
 	const fetcher = vi.fn< typeof fetch >(
@@ -73,4 +74,105 @@ it( 'allows same-site Markdown and PDF anchors only, excluding the campaign page
 	] ) {
 		expect( siteLink( href ) ).toBe( '' );
 	}
+} );
+
+const question: UIMessage = {
+	id: 'question-1',
+	role: 'user',
+	parts: [ { type: 'text', text: 'Which model?' } ],
+};
+const answer: UIMessage = {
+	id: 'genie-51d36526b0976a73a3a3f64ab2992e05',
+	role: 'assistant',
+	parts: [ { type: 'text', text: 'Saved model' } ],
+};
+const saved = { conversation_id: 3, messages: [ question, answer ] };
+
+it( 'recognizes only the authorized adjacent turn, even with later messages', async () => {
+	expect( await matchStoredTurn( saved, question, answer.id ) ).toBe(
+		'recorded'
+	);
+	expect( await matchStoredTurn( saved, question, 'other' ) ).toBe(
+		'conflict'
+	);
+	expect(
+		await matchStoredTurn( { ...saved, conversation_id: 4 }, question )
+	).toBe( 'conflict' );
+	expect(
+		await matchStoredTurn( { ...saved, messages: [] }, question )
+	).toBe( 'missing' );
+} );
+
+it.each< { label: string; messages: UIMessage[] } >( [
+	{
+		label: 'different text',
+		messages: [
+			{
+				...question,
+				parts: [ { type: 'text', text: 'Another question' } ],
+			},
+			answer,
+		],
+	},
+	{
+		label: 'wrong role',
+		messages: [ question, { ...answer, role: 'user' } ],
+	},
+	{
+		label: 'unrelated reply',
+		messages: [ question, { ...answer, id: 'other' } ],
+	},
+	{ label: 'no reply', messages: [ question ] },
+	{
+		label: 'blank reply',
+		messages: [
+			question,
+			{ ...answer, parts: [ { type: 'text', text: '   ' } ] },
+		],
+	},
+	{ label: 'orphan', messages: [ answer ] },
+	{ label: 'ambiguous question', messages: [ question, answer, question ] },
+	{ label: 'ambiguous answer', messages: [ question, answer, answer ] },
+	{
+		label: 'unpaired',
+		messages: [ question, { ...question, id: 'other' }, answer ],
+	},
+] )(
+	'does not replay or acknowledge a $label in saved history',
+	async ( { messages } ) => {
+		expect(
+			await matchStoredTurn( { ...saved, messages }, question )
+		).toBe( 'conflict' );
+	}
+);
+
+it( 'uses only the stored display labels for a prior upload', async () => {
+	const sent: UIMessage = {
+		...question,
+		parts: [
+			{ type: 'text', text: '  Which model?  ' },
+			{
+				type: 'file',
+				filename: 'list.csv',
+				mediaType: 'text/csv',
+				url: 'data:text/csv;base64,YQ==',
+			},
+			{
+				type: 'file',
+				mediaType: 'image/png',
+				url: 'data:image/png;base64,QQ==',
+			},
+		],
+	};
+	const stored: UIMessage = {
+		...question,
+		parts: [ { type: 'text', text: 'Which model?\n[list.csv]\n[file]' } ],
+	};
+	expect(
+		await matchStoredTurn(
+			{ ...saved, messages: [ stored, answer ] },
+			sent
+		)
+	).toBe( 'recorded' );
+	expect( await matchStoredTurn( saved, sent ) ).toBe( 'conflict' );
 } );
