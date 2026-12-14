@@ -7,9 +7,13 @@ import {
 	useState,
 	useId,
 	type CSSProperties,
-	type ReactNode,
 } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
+import {
+	ProductHeading,
+	type ProductIdentity,
+} from './components/ProductHeading';
+import { SiteLink as Link } from './components/SiteLink';
 import { InquiryCard } from './components/InquiryCard';
 import { useTransferWidget } from './shared/useTransferWidget';
 import type { GenieConfig } from './config';
@@ -33,29 +37,6 @@ function useActions() {
 	return actions;
 }
 
-function Link( {
-	href,
-	children,
-	className = 'g-link',
-}: {
-	href?: string;
-	children?: ReactNode;
-	className?: string;
-} ) {
-	const url = siteLink( href );
-	return url ? (
-		<a
-			href={ url }
-			className={ className }
-			target="_blank"
-			rel="noopener noreferrer"
-		>
-			{ children }
-		</a>
-	) : (
-		<span>{ children }</span>
-	);
-}
 const markdown = {
 	a: Link,
 	img: () => null,
@@ -118,14 +99,8 @@ export function Options( { items }: { items?: string[] } ) {
 	) : null;
 }
 
-interface Product {
+interface Product extends ProductIdentity {
 	product_id: number;
-	title: string;
-	sku: string;
-	model: string;
-	url: string;
-	image_url: string;
-	brand?: string;
 	datasheet_url: string;
 	key_specs: { label: string; value: string }[];
 	price_visible: boolean;
@@ -187,64 +162,11 @@ function DraftButton( {
 	);
 }
 
-function ProductPhoto( { src, brand }: { src: string; brand?: string } ) {
-	const [ status, setStatus ] = useState< 'loading' | 'ready' | 'failed' >(
-		'loading'
-	);
-	return (
-		<div className="g-pcard-pedestal" aria-hidden="true">
-			{ status !== 'ready' && (
-				<span>
-					<svg
-						width="24"
-						height="24"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.5"
-						strokeLinejoin="round"
-					>
-						<rect x="2.75" y="4" width="18.5" height="16" rx="3" />
-						<circle cx="8" cy="9" r="1.5" />
-						<path d="M3 17l5-4 3 2 5-5 5 5" />
-					</svg>
-					{ brand }
-				</span>
-			) }
-			{ status !== 'failed' && (
-				<img
-					src={ src }
-					alt=""
-					onLoad={ () => setStatus( 'ready' ) }
-					onError={ () => setStatus( 'failed' ) }
-				/>
-			) }
-		</div>
-	);
-}
-
 function ProductCard( { item, call }: { item: Product; call: string } ) {
-	const image = siteLink( item.image_url );
 	return (
 		<article className="g-pcard">
 			<div className="g-pcard-body">
-				<div className="g-pcard-heading">
-					{ image && (
-						<ProductPhoto
-							key={ image }
-							src={ image }
-							brand={ item.brand }
-						/>
-					) }
-					<div>
-						{ item.sku && (
-							<span className="g-pcard-sku">{ item.sku }</span>
-						) }
-						<Link className="g-pcard-title" href={ item.url }>
-							{ item.title || item.model }
-						</Link>
-					</div>
-				</div>
+				<ProductHeading item={ item } />
 				{ !! item.key_specs?.length && (
 					<dl className="g-pcard-specs">
 						{ item.key_specs.map( ( pair ) => (
