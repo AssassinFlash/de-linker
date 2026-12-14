@@ -104,6 +104,47 @@ final class ChatContinuityTest extends TestCase {
 		}
 	}
 
+	/** Only tool results which render in the conversation can stand alone. */
+	public function test_empty_outputs_and_repeated_calls_cannot_close_a_turn(): void {
+		[ , $answer ]    = ConversationCards::turn();
+		$card            = $answer['parts'][2];
+		$answer['parts'] = array( $card, $card );
+		$this->assertNull( ChatMessages::stored( $answer, 'assistant', 'r' ) );
+
+		foreach ( array(
+			'search_ci_products'                => array( 'items' => array() ),
+			'compare_ci_products'               => array(
+				'models' => array(),
+				'rows'   => array(),
+			),
+			'check_compatibility_and_docs'      => array(
+				'citations' => array(),
+				'summary'   => '  ',
+			),
+			'build_configurator_prefill'        => array( 'url' => '' ),
+			'match_bom_or_nameplate'            => array(
+				'items'     => array(),
+				'unmatched' => array(),
+			),
+			'open_b2b_handoff_or_draft_inquiry' => array( 'kind' => '' ),
+		) as $tool => $data ) {
+			$card['type']    = 'tool-' . $tool;
+			$card['output']  = $data;
+			$answer['parts'] = array( $card );
+			$this->assertNull( ChatMessages::stored( $answer, 'assistant', 'r' ), $tool );
+			$answer['parts'][] = array(
+				'type' => 'text',
+				'text' => 'Please check the model.',
+			);
+			$this->assertNotNull( ChatMessages::stored( $answer, 'assistant', 'r' ), $tool );
+		}
+
+		$card['type']    = 'tool-build_configurator_prefill';
+		$card['output']  = array( 'url' => '/solution-configurator/' );
+		$answer['parts'] = array( $card );
+		$this->assertNotNull( ChatMessages::stored( $answer, 'assistant', 'r' ) );
+	}
+
 	/** Old model cards never return as cached prices or fallback text. */
 	public function test_history_rechecks_cards_without_reconstructing_withdrawn_content(): void {
 		[ , $answer ]    = ConversationCards::turn();

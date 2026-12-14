@@ -42,6 +42,7 @@ final class ChatMessages {
 		$parts = array();
 		$text  = array();
 		$notes = array();
+		$calls = array();
 		foreach ( $message['parts'] as $part ) {
 			if ( ! is_array( $part ) ) {
 				return null;
@@ -64,11 +65,12 @@ final class ChatMessages {
 				return null;
 			}
 			$name = 'dynamic-tool' === $type ? ( $part['toolName'] ?? '' ) : ( is_string( $type ) && str_starts_with( $type, 'tool-' ) ? substr( $type, 5 ) : '' );
-			if ( ! in_array( $name, self::TOOLS, true ) ) {
+			if ( ! in_array( $name, self::TOOLS, true ) || isset( $calls[ $part['toolCallId'] ] ) ) {
 				return null;
 			}
-			$output  = self::without_prices( $part['output'] );
-			$parts[] = array(
+			$output                       = self::without_prices( $part['output'] );
+			$calls[ $part['toolCallId'] ] = self::visible_tool( $name, $output );
+			$parts[]                      = array(
 				'type'       => 'tool-' . $name,
 				'toolCallId' => $part['toolCallId'],
 				'state'      => 'output-available',
@@ -84,10 +86,10 @@ final class ChatMessages {
 		}
 		$content = trim( implode( "\n", $text ) );
 		if ( '' === $content ) {
+			if ( ! in_array( true, $calls, true ) ) {
+				return null;
+			}
 			$content = trim( implode( "\n", array_filter( $notes ) ) );
-		}
-		if ( '' === $content && ( 'user' === $role || ! array_filter( $parts, static fn( array $part ): bool => isset( $part['toolCallId'] ) ) ) ) {
-			return null;
 		}
 		return array(
 			'role'     => self::role( $role ),
@@ -96,6 +98,25 @@ final class ChatMessages {
 			'parts'    => $parts,
 			'revision' => $revision,
 		);
+	}
+
+	/**
+	 * A message without text must contain a result the corresponding card can show.
+	 *
+	 * @param string              $name Tool name.
+	 * @param array<string,mixed> $output Public data after price filtering.
+	 */
+	private static function visible_tool( string $name, array $output ): bool {
+		$summary = is_string( $output['summary'] ?? null ) && '' !== trim( $output['summary'] );
+		return match ( $name ) {
+			'search_ci_products' => ! empty( $output['items'] ),
+			'compare_ci_products' => is_array( $output['models'] ?? null ) && count( $output['models'] ) >= 2 && ! empty( $output['rows'] ),
+			'check_compatibility_and_docs' => $summary || ! empty( $output['citations'] ),
+			'match_bom_or_nameplate' => $summary || ! empty( $output['items'] ) || ! empty( $output['unmatched'] ),
+			'open_b2b_handoff_or_draft_inquiry' => in_array( $output['kind'] ?? null, array( 'handoff', 'inquiry' ), true ),
+			'build_configurator_prefill' => $summary || ( is_string( $output['url'] ?? null ) && '' !== trim( $output['url'] ) ),
+			default => false,
+		};
 	}
 
 	/** Validate an opaque SDK identifier.
