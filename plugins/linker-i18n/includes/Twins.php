@@ -34,7 +34,7 @@ final class Twins {
 	 * template choice (`_lc_livecanvas_enabled`, `lc_use_template_of_slug`;
 	 * LiveCanvas 4.9.3 livecanvas-plugin-index.php:233, modules/templating.php:110).
 	 */
-	private const COPIED_META = array( '_wp_page_template', '_thumbnail_id', '_lc_livecanvas_enabled', 'lc_use_template_of_slug' );
+	private const COPIED_META = array( '_wp_page_template', '_thumbnail_id', '_lc_livecanvas_enabled', 'lc_use_template_of_slug', '_linker_post_css' );
 
 	/**
 	 * Meta mirrored as a whole key: copied when the English post carries it,

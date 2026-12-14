@@ -1,0 +1,367 @@
+<?php
+/**
+ * Keeps a blog post's inline `<style>` rules as post meta and prints them.
+ *
+ * @package Linker\Commerce
+ */
+
+declare( strict_types = 1 );
+
+namespace Linker\Commerce\Presentation;
+
+use WP_Post;
+
+/**
+ * Moves inline `<style>` blocks out of post content into post meta, allows the
+ * SVG and editorial markup blog posts use under kses, and prints the stored CSS
+ * on single posts after WindPress's own styles.
+ */
+final class BlogPostStyles {
+
+	/** Post meta key holding the post's sanitized CSS. */
+	public const META_KEY = '_linker_post_css';
+
+	/**
+	 * Inline style properties kses permits in post content.
+	 */
+	private const INLINE_STYLE_PROPERTIES = array( 'list-style', 'overflow-wrap', 'overflow-x', 'table-layout', 'text-decoration-thickness', 'text-underline-offset', 'word-break' );
+
+	/**
+	 * Whether the single post's CSS was already printed on this request.
+	 *
+	 * @var bool
+	 */
+	private bool $printed = false;
+
+	/**
+	 * Extracted CSS waiting for the saved post ID.
+	 *
+	 * @var list<array{id: int, css: string, explicit_meta: bool}>
+	 */
+	private array $pending_css = array();
+
+	/** Adds the module's hooks. */
+	public function register(): void {
+		add_action( 'init', array( $this, 'register_meta' ) );
+		add_filter( 'wp_insert_post_data', array( $this, 'extract_inline_styles' ), 5, 3 );
+		add_action( 'wp_after_insert_post', array( $this, 'persist_extracted_styles' ), 5, 2 );
+		add_filter( 'wp_kses_allowed_html', array( $this, 'allowed_post_html' ), 10, 2 );
+		add_filter( 'safe_style_css', array( $this, 'allowed_inline_css' ) );
+		add_action( 'a!windpress/core/runtime:enqueue_css_cache.after', array( $this, 'print_post_css' ), 20 );
+		add_action( 'a!windpress/core/runtime:enqueue_play_cdn.after', array( $this, 'print_post_css' ), 20 );
+		add_action( 'wp_head', array( $this, 'print_post_css' ), 1000010 );
+	}
+
+	/** Registers the post CSS meta field. */
+	public function register_meta(): void {
+		register_post_meta(
+			'post',
+			self::META_KEY,
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => array( self::class, 'sanitize_css' ),
+				'auth_callback'     => static fn(): bool => current_user_can( 'edit_posts' ),
+			)
+		);
+	}
+
+	/**
+	 * Sanitizes stored CSS while keeping combinators, at-rules and quoted content.
+	 *
+	 * @param mixed $value Value to sanitize.
+	 * @return string
+	 */
+	public static function sanitize_css( mixed $value ): string {
+		if ( ! is_string( $value ) && ! is_int( $value ) && ! is_float( $value ) ) {
+			return '';
+		}
+		$css = (string) $value;
+		$css = (string) preg_replace( '~</?style\b[^>]*>~i', '', $css );
+		$css = (string) preg_replace( '~</\s*(?:style|script)\b[^>]*>?~i', '', $css );
+		$css = (string) preg_replace( '~</\s*(?:style|script)~i', '', $css );
+		$css = (string) preg_replace( '~(?:expression\s*\(|javascript\s*:|-moz-binding\s*:|@import\b[^;]*;?)~i', '', $css );
+		$css = (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $css );
+		return trim( $css );
+	}
+
+	/**
+	 * Extracts inline `<style>` blocks before kses filters the post content.
+	 *
+	 * @param array<string, mixed> $data                Slashed post data.
+	 * @param array<string, mixed> $postarr             Sanitized post array.
+	 * @param array<string, mixed> $unsanitized_postarr Unsanitized post array.
+	 * @return array<string, mixed>
+	 */
+	public function extract_inline_styles( array $data, array $postarr, array $unsanitized_postarr = array() ): array {
+		if ( 'post' !== ( $data['post_type'] ?? '' ) ) {
+			return $data;
+		}
+		$raw_source = $unsanitized_postarr['post_content'] ?? ( $postarr['post_content'] ?? null );
+		$raw        = is_string( $raw_source ) ? wp_unslash( $raw_source ) : '';
+		preg_match_all( '~<style\b[^>]*>(.*?)</style>~is', $raw, $matches );
+		if ( ! empty( $matches[1] ) ) {
+			$extracted = self::sanitize_css( implode( "\n", $matches[1] ) );
+			$explicit  = isset( $postarr['meta_input'] ) && is_array( $postarr['meta_input'] ) && array_key_exists( self::META_KEY, $postarr['meta_input'] );
+			$post_id   = isset( $postarr['ID'] ) && is_numeric( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
+			if ( '' !== $extracted ) {
+				$this->pending_css[] = array(
+					'id'            => $post_id,
+					'css'           => $extracted,
+					'explicit_meta' => $explicit,
+				);
+			}
+			$clean                = (string) preg_replace( '~<style\b[^>]*>.*?</style>\s*~is', '', $raw );
+			$sanitized            = sanitize_post_field( 'post_content', wp_slash( $clean ), $post_id, 'db' );
+			$data['post_content'] = is_string( $sanitized ) ? $sanitized : wp_slash( $clean );
+		}
+		if ( false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' )
+			&& isset( $data['post_content'] ) && is_string( $data['post_content'] )
+			&& false !== stripos( $data['post_content'], '<input' ) ) {
+			$data['post_content'] = wp_slash( self::strip_disallowed_inputs( wp_unslash( $data['post_content'] ) ) );
+		}
+		return $data;
+	}
+
+	/**
+	 * Removes `<input>` tags other than radio and checkbox controls.
+	 *
+	 * @param string $html Post content.
+	 * @return string
+	 */
+	public static function strip_disallowed_inputs( string $html ): string {
+		return (string) preg_replace_callback(
+			'~<input\b[^>]*>~i',
+			static function ( array $matches ): string {
+				return 1 === preg_match( '~\btype\s*=\s*(?:"(?:radio|checkbox)"|\'(?:radio|checkbox)\'|(?:radio|checkbox)(?=[\s/>]))~i', $matches[0] ) ? $matches[0] : '';
+			},
+			$html
+		);
+	}
+
+	/**
+	 * Saves the CSS extracted during the post save.
+	 *
+	 * @param int     $post_id Post ID.
+	 * @param WP_Post $post    Saved post.
+	 */
+	public function persist_extracted_styles( int $post_id, WP_Post $post ): void {
+		if ( 'post' !== $post->post_type || false !== wp_is_post_revision( $post_id ) || false !== wp_is_post_autosave( $post_id ) || array() === $this->pending_css ) {
+			return;
+		}
+		$matched_index = null;
+		foreach ( $this->pending_css as $index => $entry ) {
+			if ( $post_id === $entry['id'] ) {
+				$matched_index = $index;
+			}
+		}
+		if ( null === $matched_index ) {
+			foreach ( $this->pending_css as $index => $entry ) {
+				if ( 0 === $entry['id'] ) {
+					$matched_index = $index;
+				}
+			}
+		}
+		if ( null === $matched_index ) {
+			return;
+		}
+		$entry = $this->pending_css[ $matched_index ];
+		array_splice( $this->pending_css, $matched_index, 1 );
+		if ( true === $entry['explicit_meta'] ) {
+			return;
+		}
+		$existing = self::sanitize_css( get_post_meta( $post_id, self::META_KEY, true ) );
+		if ( '' === $existing || str_contains( $entry['css'], $existing ) ) {
+			$merged = $entry['css'];
+		} elseif ( str_contains( $existing, $entry['css'] ) ) {
+			$merged = $existing;
+		} else {
+			$merged = $existing . "\n" . $entry['css'];
+		}
+		update_post_meta( $post_id, self::META_KEY, wp_slash( $merged ) );
+	}
+
+	/**
+	 * Adds the SVG and editorial attributes blog posts use to allowed post HTML.
+	 *
+	 * @param array<string, mixed> $tags    Allowed tags and attributes.
+	 * @param string               $context kses context.
+	 * @return array<string, mixed>
+	 */
+	public function allowed_post_html( array $tags, string $context ): array {
+		if ( 'post' !== $context ) {
+			return $tags;
+		}
+		$tags['svg']         = array_merge(
+			is_array( $tags['svg'] ?? null ) ? $tags['svg'] : array(),
+			array(
+				'xmlns'           => true,
+				'viewbox'         => true,
+				'fill'            => true,
+				'stroke'          => true,
+				'stroke-width'    => true,
+				'stroke-linecap'  => true,
+				'stroke-linejoin' => true,
+				'width'           => true,
+				'height'          => true,
+				'class'           => true,
+				'id'              => true,
+				'style'           => true,
+				'role'            => true,
+				'aria-hidden'     => true,
+				'aria-label'      => true,
+				'focusable'       => true,
+			)
+		);
+		$tags['path']        = array_merge(
+			is_array( $tags['path'] ?? null ) ? $tags['path'] : array(),
+			array(
+				'd'               => true,
+				'fill'            => true,
+				'stroke'          => true,
+				'stroke-width'    => true,
+				'stroke-linecap'  => true,
+				'stroke-linejoin' => true,
+				'fill-rule'       => true,
+				'clip-rule'       => true,
+				'transform'       => true,
+				'class'           => true,
+				'style'           => true,
+			)
+		);
+		$tags['circle']      = array_merge(
+			is_array( $tags['circle'] ?? null ) ? $tags['circle'] : array(),
+			array(
+				'cx'           => true,
+				'cy'           => true,
+				'r'            => true,
+				'fill'         => true,
+				'stroke'       => true,
+				'stroke-width' => true,
+				'class'        => true,
+				'style'        => true,
+			)
+		);
+		$tags['rect']        = array_merge(
+			is_array( $tags['rect'] ?? null ) ? $tags['rect'] : array(),
+			array(
+				'x'            => true,
+				'y'            => true,
+				'width'        => true,
+				'height'       => true,
+				'rx'           => true,
+				'ry'           => true,
+				'fill'         => true,
+				'stroke'       => true,
+				'stroke-width' => true,
+				'transform'    => true,
+				'class'        => true,
+				'style'        => true,
+			)
+		);
+		$tags['line']        = array_merge(
+			is_array( $tags['line'] ?? null ) ? $tags['line'] : array(),
+			array(
+				'x1'             => true,
+				'y1'             => true,
+				'x2'             => true,
+				'y2'             => true,
+				'stroke'         => true,
+				'stroke-width'   => true,
+				'stroke-linecap' => true,
+				'class'          => true,
+				'style'          => true,
+			)
+		);
+		$polyline_attributes = array(
+			'points'          => true,
+			'fill'            => true,
+			'stroke'          => true,
+			'stroke-width'    => true,
+			'stroke-linecap'  => true,
+			'stroke-linejoin' => true,
+			'class'           => true,
+			'style'           => true,
+		);
+		$tags['polyline']    = array_merge( is_array( $tags['polyline'] ?? null ) ? $tags['polyline'] : array(), $polyline_attributes );
+		$tags['polygon']     = array_merge( is_array( $tags['polygon'] ?? null ) ? $tags['polygon'] : array(), $polyline_attributes );
+		$tags['g']           = array_merge(
+			is_array( $tags['g'] ?? null ) ? $tags['g'] : array(),
+			array(
+				'fill'         => true,
+				'stroke'       => true,
+				'stroke-width' => true,
+				'transform'    => true,
+				'class'        => true,
+				'id'           => true,
+				'style'        => true,
+			)
+		);
+		$tags['input']       = array_merge(
+			is_array( $tags['input'] ?? null ) ? $tags['input'] : array(),
+			array(
+				'type'          => true,
+				'name'          => true,
+				'id'            => true,
+				'class'         => true,
+				'checked'       => true,
+				'value'         => true,
+				'disabled'      => true,
+				'aria-label'    => true,
+				'aria-controls' => true,
+				'role'          => true,
+			)
+		);
+		$tags['img']         = array_merge(
+			is_array( $tags['img'] ?? null ) ? $tags['img'] : array(),
+			array(
+				'decoding'      => true,
+				'fetchpriority' => true,
+			)
+		);
+		$tags['details']     = array_merge(
+			is_array( $tags['details'] ?? null ) ? $tags['details'] : array(),
+			array(
+				'open' => true,
+			)
+		);
+		$tags['label']       = array_merge(
+			is_array( $tags['label'] ?? null ) ? $tags['label'] : array(),
+			array(
+				'for' => true,
+			)
+		);
+		return $tags;
+	}
+
+	/**
+	 * Adds the CSS properties blog posts use to kses's safe style list.
+	 *
+	 * @param string[] $styles Safe CSS property names.
+	 * @phpstan-param list<string> $styles
+	 * @return string[]
+	 * @phpstan-return list<string>
+	 */
+	public function allowed_inline_css( array $styles ): array {
+		return array_values( array_unique( array_merge( $styles, self::INLINE_STYLE_PROPERTIES ) ) );
+	}
+
+	/** Prints the single post's stored CSS once per request. */
+	public function print_post_css(): void {
+		if ( $this->printed || ! is_singular( 'post' ) ) {
+			return;
+		}
+		$post_id = get_queried_object_id();
+		if ( $post_id <= 0 ) {
+			return;
+		}
+		$this->printed = true;
+		$css           = self::sanitize_css( get_post_meta( $post_id, self::META_KEY, true ) );
+		if ( '' === $css ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized CSS rules; esc_html() would corrupt child combinators (>) and quoted pseudo-element content.
+		echo '<style id="linker-post-css">' . $css . "</style>\n";
+	}
+}

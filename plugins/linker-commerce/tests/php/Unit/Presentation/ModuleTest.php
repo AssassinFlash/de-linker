@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\AccountTemplates;
+use Linker\Commerce\Presentation\BlogPostStyles;
 use Linker\Commerce\Presentation\BlogShortcodes;
 use Linker\Commerce\Presentation\ComparePage;
 use Linker\Commerce\Presentation\FamilyNavigation;
@@ -344,6 +345,17 @@ final class ModuleTest extends TestCase {
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_css_cache.after', WindPressPageStyles::class, 'after_cache' );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_play_cdn.before', WindPressPageStyles::class, 'before_cache' );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_play_cdn.after', WindPressPageStyles::class, 'after_cache' );
+		$this->expect_action_on_any( 'init', BlogPostStyles::class, 'register_meta' );
+		$this->expect_action_on_any( 'wp_after_insert_post', BlogPostStyles::class, 'persist_extracted_styles', 5, 2 );
+		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_css_cache.after', BlogPostStyles::class, 'print_post_css', 20 );
+		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_play_cdn.after', BlogPostStyles::class, 'print_post_css', 20 );
+		$this->expect_action_on_any( 'wp_head', BlogPostStyles::class, 'print_post_css', 1000010 );
+		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
+		WP_Mock::expectFilterAdded( 'wp_insert_post_data', array( new AnyInstance( BlogPostStyles::class ), 'extract_inline_styles' ), 5, 3 );
+		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
+		WP_Mock::expectFilterAdded( 'wp_kses_allowed_html', array( new AnyInstance( BlogPostStyles::class ), 'allowed_post_html' ), 10, 2 );
+		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
+		WP_Mock::expectFilterAdded( 'safe_style_css', array( new AnyInstance( BlogPostStyles::class ), 'allowed_inline_css' ) );
 		$cards = new AnyInstance( SocialCards::class );
 		// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
 		WP_Mock::expectActionAdded( 'wp_head', array( $cards, 'domain_verification' ), 1 );
