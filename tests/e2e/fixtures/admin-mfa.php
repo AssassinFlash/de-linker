@@ -6,7 +6,9 @@
  */
 
 use Linker\Commerce\Registration\Approval;
-use Linker\Commerce\Mail\TestMode;
+use Linker\Commerce\Tests\Fixtures\TestMailRedirect;
+
+require_once dirname( __DIR__, 3 ) . '/plugins/linker-commerce/tests/fixtures/TestMailRedirect.php';
 
 ( static function ( array $args ): void {
 	if ( ! defined( 'LINKER_LOCAL_MAIL_DIR' ) || '127.0.0.1' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
@@ -59,14 +61,12 @@ use Linker\Commerce\Mail\TestMode;
 			'users'          => array(),
 			'started'        => time(),
 			'job_marker'     => (int) $wpdb->get_var( "SELECT MAX(ID) FROM {$wpdb->posts} WHERE post_type='linker_mail_job'" ),
-			'test_mode'      => get_option( TestMode::OPTION ),
+			'test_mode'      => TestMailRedirect::read(),
 			'created_pages'  => array(),
 			'account_option' => get_option( 'woocommerce_myaccount_page_id' ),
 		);
 		$save( $state );
-		if ( ! ( new TestMode() )->enable( 'tester565@example.test' ) ) {
-			throw new RuntimeException( 'Local tester mail routing could not be enabled.' );
-		}
+		TestMailRedirect::enable( 'tester565@example.test' );
 		$account = (int) get_option( 'woocommerce_myaccount_page_id' );
 		// Woo may create its page before Polylang is configured on a bare CI
 		// instance. Preserve that page; use owned EN/DE pages for the test.
@@ -357,11 +357,10 @@ use Linker\Commerce\Mail\TestMode;
 			pll_save_post_translations( $state['account_translations'] ); }
 		if ( isset( $state['account_option'] ) ) {
 			update_option( 'woocommerce_myaccount_page_id', $state['account_option'] ); }
-		if ( false === ( $state['test_mode'] ?? false ) ) {
-			delete_option( TestMode::OPTION );
-		} else {
-			update_option( TestMode::OPTION, $state['test_mode'], false ); }
-		delete_option( $key );
+		TestMailRedirect::restore( $state['test_mode'] );
+		if ( ! delete_option( $key ) ) {
+			throw new RuntimeException( 'MFA fixture ownership could not be released.' );
+		}
 		return;
 	}
 	throw new RuntimeException( 'Unknown local MFA fixture operation.' );

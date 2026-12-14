@@ -15,7 +15,7 @@ use Linker\Commerce\Mail\CapacityHealth;
 use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\Throttle;
 use Linker\Commerce\Mail\OptionBudgetLedger;
-use Linker\Commerce\Mail\TestMode;
+use Linker\Commerce\Tests\Fixtures\TestMailRedirect;
 use PHPUnit\Framework\TestCase;
 use WC_Customer;
 use WC_Order;
@@ -81,15 +81,28 @@ abstract class IntegrationTestCase extends TestCase {
 	private array $cleanup = array();
 
 	/**
+	 * Captured mail option, or null until setup has succeeded.
+	 *
+	 * @var string|false|null
+	 */
+	private string|false|null $original_mail = null;
+
+	/**
 	 * Runs the removals and logs out.
 	 */
 	protected function tearDown(): void {
-		foreach ( array_reverse( $this->cleanup ) as $remove ) {
-			$remove();
+		try {
+			foreach ( array_reverse( $this->cleanup ) as $remove ) {
+				$remove();
+			}
+			$this->cleanup = array();
+			wp_set_current_user( 0 );
+			parent::tearDown();
+		} finally {
+			if ( null !== $this->original_mail ) {
+				TestMailRedirect::restore( $this->original_mail );
+			}
 		}
-		$this->cleanup = array();
-		wp_set_current_user( 0 );
-		parent::tearDown();
 	}
 
 	/**
@@ -103,11 +116,28 @@ abstract class IntegrationTestCase extends TestCase {
 
 	/**
 	 * Every test starts with the mail isolation below.
+	 *
+	 * @throws \Throwable Setup failed after capturing the original recipient.
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->isolate_mail();
-		$this->isolate_public_connection();
+		require_once dirname( __DIR__, 2 ) . '/fixtures/TestMailRedirect.php';
+		$previous = TestMailRedirect::read();
+		try {
+			TestMailRedirect::enable( self::TESTER );
+			$this->isolate_mail();
+			$this->isolate_public_connection();
+			$this->isolate_queue_runner();
+		} catch ( \Throwable $error ) {
+			// PHPUnit can skip tearDown() when setup fails.
+			TestMailRedirect::restore( $previous );
+			throw $error;
+		}
+		$this->original_mail = $previous;
+	}
+
+	/** Prevent a separate request from consuming this test's jobs. */
+	private function isolate_queue_runner(): void {
 		// In-process fixtures drive their own consumer. Do not let a separate HTTP
 		// request consume them before that test installs its simulated provider.
 		$queue_runner = static fn (): bool => false;
@@ -168,9 +198,7 @@ abstract class IntegrationTestCase extends TestCase {
 	 */
 	private function isolate_mail(): void {
 		$capacity_health = get_option( CapacityHealth::OPTION );
-		$test_to         = get_option( TestMode::OPTION );
-		( new TestMode() )->enable( self::TESTER );
-		$ledger = get_option( OptionBudgetLedger::OPTION );
+		$ledger          = get_option( OptionBudgetLedger::OPTION );
 		delete_option( OptionBudgetLedger::OPTION );
 		$sends  = get_option( Throttle::OPTION );
 		$marker = self::newest_mail_job();
@@ -178,7 +206,7 @@ abstract class IntegrationTestCase extends TestCase {
 		delete_option( Throttle::OPTION );
 		$this->without_ordinary_delivery_receipts( $intake );
 		$this->later(
-			static function () use ( $sends, $marker, $test_to, $ledger, $capacity_health, $intake ): void {
+			static function () use ( $sends, $marker, $ledger, $capacity_health, $intake ): void {
 				if ( false === $capacity_health ) {
 					delete_option( CapacityHealth::OPTION );
 				} else {
@@ -188,11 +216,6 @@ abstract class IntegrationTestCase extends TestCase {
 					delete_option( OptionBudgetLedger::OPTION );
 				} else {
 					update_option( OptionBudgetLedger::OPTION, $ledger, false );
-				}
-				if ( false === $test_to ) {
-					delete_option( TestMode::OPTION );
-				} else {
-					update_option( TestMode::OPTION, $test_to, false );
 				}
 				foreach ( self::mail_jobs_after( $marker ) as $id ) {
 					as_unschedule_all_actions( Outbox::HOOK, array( $id ), Outbox::GROUP );

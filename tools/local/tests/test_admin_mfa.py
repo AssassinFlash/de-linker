@@ -100,9 +100,7 @@ def test_every_entry_path_verifies_dependency_before_fixture_writes(
         assert "fixture-write" not in events
 
 
-def test_partial_php_setup_failure_finally_cleans_only_owned_objects(
-    tmp_path: Path,
-) -> None:
+def run_failures(tmp_path: Path, *args: str) -> Any:
     includes = tmp_path / "wp-admin/includes"
     includes.mkdir(parents=True)
     (includes / "user.php").write_text("<?php // Offline include only.\n")
@@ -112,12 +110,41 @@ def test_partial_php_setup_failure_finally_cleans_only_owned_objects(
             str(Path(__file__).parent / "fixtures/admin_mfa_failures.php"),
             str(REPO / "tests/e2e/fixtures/admin-mfa.php"),
             str(tmp_path),
+            *args,
         ],
         capture_output=True,
         text=True,
         check=True,
     )
-    cases = json.loads(result.stdout)
+    return json.loads(result.stdout)
+
+
+def test_mail_setup_and_retry_use_the_stored_option(tmp_path: Path) -> None:
+    cases = run_failures(tmp_path, "mail")
+    unreadable = {"read-failed", "stuck-cache"}
+    blocked = unreadable | {"enable-failed"}
+    retry = {"delete-failed", "restore-failed", "release-failed"}
+    assert cases.keys() == blocked | retry | {
+        "absent",
+        "absent-same",
+        "present",
+        "already-set",
+        "empty",
+    }
+    for name, outcome in cases.items():
+        assert outcome == {
+            "owned": name not in unreadable,
+            "reached": name not in blocked,
+            "durable": name not in blocked,
+            "retry": name in retry,
+            "restored": True,
+        }, name
+
+
+def test_partial_php_setup_failure_finally_cleans_only_owned_objects(
+    tmp_path: Path,
+) -> None:
+    cases = run_failures(tmp_path)
     assert len(cases) == 10
     assert all(case["passed"] and case["preexisting_preserved"] for case in cases)
     assert sum(case["baseline_restored"] for case in cases) == 9
