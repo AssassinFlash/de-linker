@@ -169,8 +169,29 @@
 				input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 				return;
 			}
-
 		} );
+		// Woo owns the quantities across authentication. A full navigation would
+		// otherwise drop an edit still present only in the guest's form.
+		if ( ! document.body.classList.contains( 'logged-in' ) ) {
+			const accountEntries = [
+				'.linker-price-login',
+				'.linker-create-account',
+				'#tv-header-v2 .tv-b2b-acct-link',
+				'#tv-header-v2 .tv-b2b-mobile-portal-link',
+			].join( ', ' );
+			document.addEventListener( 'click', ( event ) => {
+				if ( event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) {
+					return;
+				}
+				const link = event.target.closest?.( 'a[href]' );
+				if ( ! link?.matches( accountEntries ) || link.hasAttribute( 'download' ) ||
+					( link.target && link.target !== '_self' ) || link.origin !== window.location.origin ) {
+					return;
+				}
+				const url = link.href;
+				saveBeforeContinuing( event, () => window.location.assign( url ) );
+			} );
+		}
 		syncDraftState();
 	}
 	const inquiryStorageKey = 'linker-inquiry-edit';

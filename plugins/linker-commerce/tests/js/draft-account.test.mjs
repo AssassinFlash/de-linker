@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {test} from 'node:test';
+
+const {JSDOM}=createRequire(import.meta.url)('../../../linker-tools/node_modules/jsdom');
+const script=readFileSync(new URL('../../assets/account-ui.js',import.meta.url),'utf8');
+
+function draft(t) {
+ const dom=new JSDOM(`
+  <header id="tv-header-v2">
+   <a href="#login" class="tv-b2b-acct-link">Sign in</a>
+   <a href="#mobile" class="tv-b2b-mobile-portal-link"><span>Sign in</span></a>
+  </header>
+  <div id="tv-storefront-cart">
+   <p hidden data-inquiry-draft-pending role="status">Update pending</p>
+   <form class="woocommerce-cart-form">
+    <input class="qty" type="number" name="cart[line][qty]" min="0" value="1">
+    <button type="submit" name="update_cart" disabled>Update</button>
+    <a href="#price" class="linker-price-login">Prices</a>
+   </form>
+   <a href="#register" class="linker-create-account">Register</a>
+  </div>`, {runScripts:'outside-only',url:'https://example.test/cart/'});
+ const w=dom.window;
+ t.after(()=>w.close());
+ const doc=w.document;
+ const form=doc.querySelector('form');
+ let updates=0;
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  assert.equal(event.submitter.name,'update_cart');
+  updates++;
+  form.classList.add('processing');
+ });
+ w.eval(script);
+ const qty=form.querySelector('input');
+ qty.value='3';
+ const click=(selector,options={})=>doc.querySelector(selector).dispatchEvent(
+  new w.MouseEvent('click',{bubbles:true,cancelable:true,...options})
+ );
+ const saved=value=>{
+  const replacement=form.cloneNode(true);
+  replacement.classList.remove('processing');
+  replacement.querySelector('input').defaultValue=value;
+  form.replaceWith(replacement);
+ };
+ return {w,doc,form,qty,click,saved,updates:()=>updates};
+}
+
+for (const [selector,hash] of [
+ ['.tv-b2b-acct-link','#login'], ['.tv-b2b-mobile-portal-link span','#mobile'],
+ ['.linker-price-login','#price'], ['.linker-create-account','#register'],
+]) {
+ test('resumes '+hash+' once after Woo confirms the typed quantity',async t=>{
+  const {w,click,saved,updates}=draft(t);
+  assert.equal(click(selector),false);
+  assert.equal(click('.linker-create-account'),false);
+  assert.equal(updates(),1);
+  assert.equal(w.location.hash,'');
+  saved('3');
+  await Promise.resolve();
+  assert.equal(w.location.hash,hash);
+  assert.equal(updates(),1);
+ });
+}
+
+test('a stale cart response leaves an editable quantity and the notice',async t=>{
+ const {w,click,saved,doc}=draft(t);
+ click('.linker-create-account');
+ saved('1');
+ await Promise.resolve();
+ assert.equal(w.location.hash,'');
+ assert.equal(doc.querySelector('.qty').value,'3');
+ assert.equal(doc.querySelector('[role=status]').hidden,false);
+});
+
+test('invalid quantities and failed requests never send the visitor away',async t=>{
+ const {w,qty,form,doc,click,updates}=draft(t);
+ qty.value='-1';
+ assert.equal(click('.linker-price-login'),false);
+ assert.equal(updates(),0);
+ qty.value='2';
+ click('.linker-price-login');
+ form.classList.remove('processing');
+ await Promise.resolve();
+ assert.equal(w.location.hash,'');
+ assert.equal(doc.querySelector('[role=status]').hidden,false);
+ assert.equal(updates(),1);
+});
+
+test('unchanged quantities and opening a new tab keep normal link behavior',t=>{
+ const {click,qty,updates}=draft(t);
+ assert.equal(click('.linker-price-login',{ctrlKey:true}),true);
+ qty.value='1';
+ assert.equal(click('.linker-create-account'),true);
+ assert.equal(updates(),0);
+});
