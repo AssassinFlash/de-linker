@@ -4,6 +4,7 @@ import { InquiryBomLine } from "./InquiryBomLine.tsx";
 
 type Review = ReturnType<typeof readInquiryForm>;
 export interface QuantityEditor {
+	blocked: boolean;
 	plan: (productId: number, displayed: number) => number | null;
 	change: (productId: number, planned: number, next: number) => Promise<void>;
 	refresh: () => Promise<void>;
@@ -56,7 +57,7 @@ export function InquiryProductList({
 								showProject={!own}
 								line={line}
 								edit={review.draftEdit}
-								pending={pending}
+								pending={pending || Boolean(editor?.blocked)}
 								onBusy={onBusy}
 								onUpdated={onUpdated}
 								onProjectQuantity={

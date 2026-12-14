@@ -872,7 +872,11 @@ export function ReviewInquiry({
 						<InquiryFormRecovery
 							contact={contact}
 							reload={refreshDraft}
-							blocked={checkingInquiry || !submitReady}
+							blocked={
+								checkingInquiry ||
+								!submitReady ||
+								Boolean(quantityEditor?.blocked)
+							}
 							refresh={
 								failed === "handoff" && quantityEditor
 									? saveAndContinue(quantityEditor.refresh)

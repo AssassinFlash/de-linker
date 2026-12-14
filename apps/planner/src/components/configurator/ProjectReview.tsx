@@ -114,6 +114,7 @@ export function ProjectReview({
 			quantityEditor={
 				activeTransferRunId
 					? {
+							blocked: modelsUnavailable,
 							plan: inquiryPlan(
 								inputs,
 								reportRun?.result?.inquiry_planned_purchases,
