@@ -160,10 +160,10 @@ for (const language of ['en', 'de'] as const) {
 					priceBlock.locator('.woocommerce-Price-amount')
 				).toHaveCount(0);
 				await shot(page, `${prefix}-pending-product`);
+				// Both layouts add a draft from the product's purchase panel.
+				// The fixed phone bar starts a direct quote or WhatsApp instead.
 				await page
-					.locator(
-						width === 390 ? '.pdp-mobile-action' : '.pdp-purchase'
-					)
+					.locator('.pdp-purchase')
 					.getByRole('link', {
 						name:
 							language === 'de'
