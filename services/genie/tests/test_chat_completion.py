@@ -30,6 +30,8 @@ import linker_genie.app as service
         "missing_done",
         "duplicate_finish",
         "duplicate_text",
+        "tool_error_body",
+        "tool_not_ok",
         "duplicate_call",
         "blank",
         "missing_step_end",
@@ -64,6 +66,18 @@ def test_generated_answer_requires_a_complete_reply(
                     tool_call_id="file",
                     output={"summary": "See the datasheet.", "citations": []},
                 )
+        if end in ("tool_error_body", "tool_not_ok"):
+            yield ui.ToolInputAvailableChunk(
+                tool_call_id="broken",
+                tool_name="check_compatibility_and_docs",
+                input={},
+            )
+            yield ui.ToolOutputAvailableChunk(
+                tool_call_id="broken",
+                output={"error": private}
+                if end == "tool_error_body"
+                else {"ok": False},
+            )
         if end == "denied":
             yield ui.ToolOutputDeniedChunk(tool_call_id="unknown")
         if end == "duplicate_call":

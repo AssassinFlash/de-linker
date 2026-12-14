@@ -139,6 +139,10 @@ final class ChatContinuityTest extends TestCase {
 			$this->assertNotNull( ChatMessages::stored( $answer, 'assistant', 'r' ), $tool );
 		}
 
+		foreach ( array( array( 'error' => 'offline' ), array( 'ok' => false ) ) as $failure ) {
+			$answer['parts'][0]['output'] = $failure;
+			$this->assertNull( ChatMessages::stored( $answer, 'assistant', 'r' ) );
+		}
 		$card['type']    = 'tool-build_configurator_prefill';
 		$card['output']  = array( 'url' => '/solution-configurator/' );
 		$answer['parts'] = array( $card );

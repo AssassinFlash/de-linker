@@ -68,6 +68,9 @@ final class ChatMessages {
 			if ( ! in_array( $name, self::TOOLS, true ) || isset( $calls[ $part['toolCallId'] ] ) ) {
 				return null;
 			}
+			if ( ! empty( $part['output']['error'] ) || false === ( $part['output']['ok'] ?? null ) ) {
+				return null;
+			}
 			$output                       = self::without_prices( $part['output'] );
 			$calls[ $part['toolCallId'] ] = self::visible_tool( $name, $output );
 			$parts[]                      = array(
