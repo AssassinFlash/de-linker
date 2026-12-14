@@ -11,6 +11,16 @@ export async function openHeaderAccount(page: Page, accountPath: string) {
 			.click();
 	} else {
 		await header.locator('#tv-mobile-toggle').click();
-		await header.locator('.tv-b2b-mobile-portal-link').click();
+		const menu = header.locator('details.tv-mobile-account');
+		if (await menu.count()) {
+			if ((await menu.getAttribute('open')) === null) {
+				await menu.locator('summary').click();
+			}
+			await menu.locator(`a[href$="${accountPath}"]`).click();
+		} else {
+			await header
+				.locator(`.tv-b2b-mobile-portal-link[href$="${accountPath}"]`)
+				.click();
+		}
 	}
 }
