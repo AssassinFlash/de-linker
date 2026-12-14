@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Abilities;
 
+use Linker\Commerce\Abilities\GetProduct;
 use Linker\Commerce\Abilities\PublicationData;
 use Linker\Commerce\Abilities\SearchProducts;
 use Linker\Commerce\Gating\CommerceState;
@@ -114,10 +115,11 @@ final class SearchProductsPublicationTest extends TestCase {
 			'aliases'           => array(),
 			'product_ids'       => array( 4107 ),
 			'type'              => 'datasheet',
-			'lang'              => 'de',
+			'lang'              => 'DE',
 		);
 
-		$search = new SearchProducts( new PublicationData( static fn(): array => $manifest ) );
+		$data   = new PublicationData( static fn(): array => $manifest );
+		$search = new SearchProducts( $data );
 		$result = $search->select(
 			array( 99991, 4107 ),
 			array(
@@ -133,6 +135,9 @@ final class SearchProductsPublicationTest extends TestCase {
 		self::assertSame( 'SAJ Wechselrichter H2-10K-T3', $card['title'] );
 		self::assertSame( 'https://de-linker.com/product/99991/', $card['url'] );
 		self::assertSame( 'https://example.org/h2-de.pdf', $card['datasheet_url'] );
+		$details = ( new GetProduct( $data ) )->customer_fields( 4107, 'de', $manifest );
+		$sheets  = array_values( array_filter( $details['documents'], static fn( array $doc ): bool => 'datasheet' === $doc['type'] ) );
+		self::assertSame( $card['datasheet_url'], $sheets[0]['url'] );
 		self::assertArrayNotHasKey( 'price', $card['commerce'] );
 	}
 

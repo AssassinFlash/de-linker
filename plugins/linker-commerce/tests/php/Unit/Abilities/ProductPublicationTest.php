@@ -149,4 +149,89 @@ final class ProductPublicationTest extends TestCase {
 		$this->assertSame( '', \Linker\Commerce\Abilities\ProductText::title( 4107, 'de' ) );
 		$this->assertSame( '', \Linker\Commerce\Abilities\ProductText::url( 4107, 'de' ) );
 	}
+
+	/** The first attached sheet is also the one Genie uses for an exact model. */
+	public function test_customer_sheets_agree_across_search_and_details(): void {
+		$manifest              = $this->publication_data()->manifest();
+		$manifest['documents'] = array();
+		foreach ( array(
+			array( 1832, 'de', 'datasheet' ),
+			array( 4107, 'de', 'datasheet' ),
+			array( 4107, 'de', 'manual' ),
+			array( 4107, 'EN', 'datasheet' ),
+			array( 4107, 'de', 'datasheet' ),
+			array( 4107, 'en', 'datasheet' ),
+		) as $index => [ $owner, $lang, $type ] ) {
+			$manifest['documents'][] = array(
+				'product_ids'       => array( $owner ),
+				'document_id'       => 'doc-' . $index,
+				'document_revision' => 'rev-' . $index,
+				'aliases'           => array(),
+				'type'              => $type,
+				'lang'              => $lang,
+				'url'               => 'https://de-linker.com/wp-content/uploads/fixture/file-' . $index . '.pdf',
+			);
+		}
+		$data    = new PublicationData( static fn(): array => $manifest );
+		$details = ( new GetProduct( $data ) )->customer_fields( 4107, 'en', $manifest );
+		$search  = ( new SearchProducts( $data ) )->select( array( 4107 ), array(), 'en', 1 );
+		$this->assertSame( array( 'doc-3', 'doc-2', 'doc-5', 'doc-1', 'doc-4' ), array_column( $details['documents'], 'document_id' ) );
+		$this->assertSame( $details['documents'][0]['url'], $search['qualified'][0]['datasheet_url'] );
+		$this->assertSame( 'doc-1', $data->documents( 4107, $manifest )[0]['document_id'] );
+	}
+
+	/** Regional editions and bilingual sheets keep the library's preference order. */
+	public function test_customer_sheet_fallback_uses_the_published_language(): void {
+		$data = $this->publication_data();
+		foreach ( array(
+			array( 'de', array( 'EN', 'DE-DE' ), 'DE-DE' ),
+			array( 'de', array( 'FR', 'EN-GB' ), 'EN-GB' ),
+			array( 'en', array( 'de', 'en-GB' ), 'en-GB' ),
+			array( 'en', array( 'de', 'EN-EU' ), 'EN-EU' ),
+			array( 'de', array( 'EN', 'de/en' ), 'de/en' ),
+			array( 'de', array( 'EN', 'MULTI' ), 'MULTI' ),
+		) as [ $lang, $labels, $expected ] ) {
+			$rows = array_map(
+				static fn( string $label ): array => array(
+					'lang'        => $label,
+					'type'        => 'datasheet',
+					'product_ids' => array( 4107 ),
+				),
+				$labels
+			);
+			$docs = $data->documents( 4107, array( 'documents' => $rows ), $lang );
+			$this->assertSame( $expected, PublicationData::first_datasheet( $docs )['lang'] ?? null );
+		}
+	}
+
+	/** Legacy labels and known regional exceptions use the register's metadata. */
+	public function test_customer_sheet_edition_and_localized_type(): void {
+		$au       = array(
+			'lang'        => 'EN',
+			'type'        => 'datasheet',
+			'product_ids' => array( 4107 ),
+			'url'         => 'https://de-linker.test/wp-content/uploads/2026/09/B2-5.0-25.0-HV1HV5_datasheet_en_AU.pdf',
+		);
+		$general  = array_merge( $au, array( 'url' => 'https://de-linker.test/global.pdf' ) );
+		$legacy   = array_merge(
+			$general,
+			array(
+				'type' => 'Datenblatt',
+				'lang' => 'DE',
+				'url'  => 'https://de-linker.test/de.pdf',
+			)
+		);
+		$data     = $this->publication_data();
+		$manifest = array( 'documents' => array( $au, $general, $legacy ) );
+		foreach ( array(
+			'en' => $general,
+			'de' => $legacy,
+		) as $lang => $expected ) {
+			$docs = $data->documents( 4107, $manifest, $lang );
+			$this->assertSame( $expected['url'], $docs[0]['url'] );
+			$this->assertSame( 'datasheet', $docs[0]['type'] );
+			$this->assertSame( $au['url'], $docs[2]['url'] );
+		}
+		$this->assertSame( $manifest['documents'], $data->documents( 4107, $manifest ) );
+	}
 }

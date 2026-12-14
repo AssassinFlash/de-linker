@@ -166,7 +166,7 @@ final class DocumentLibrary {
 					$edition           = DocumentLabels::edition( $key );
 					$type              = self::type( (string) $document['type'], (string) $document['role'] );
 					$language          = self::language( (string) ( $edition['locale'] ?? $document['language'] ) );
-					$sort_keys[ $key ] = array( self::rank( $type ), true === ( $edition['previous'] ?? false ), self::locale_rank( $language, $lang ) );
+					$sort_keys[ $key ] = array( self::rank( $type ), true === ( $edition['previous'] ?? false ), PublishedDownloads::locale_rank( $language, $lang ) );
 					$files[ $key ]     = array(
 						'title'         => DocumentLabels::title( '' !== trim( $document['title'] ) ? $document['title'] : __( 'Document', 'linker-commerce' ), null, $document['url'] ),
 						'url'           => (string) $document['url'],
@@ -212,27 +212,6 @@ final class DocumentLibrary {
 		);
 
 		return $files;
-	}
-
-	/**
-	 * Within a document type and edition, prefer the visitor's language.
-	 *
-	 * @param string $language Published language or regional edition.
-	 * @param string $page     Requested library language.
-	 */
-	private static function locale_rank( string $language, string $page ): int {
-		$en = in_array( $language, array( 'EN', 'EN-EU', 'EN-GB', 'EU' ), true );
-		$de = in_array( $language, array( 'DE', 'DE-DE' ), true );
-		if ( 'de' === $page ? $de : $en ) {
-			return 0;
-		}
-		if ( in_array( $language, array( 'MUL', 'DE/EN', 'EN/DE' ), true ) ) {
-			return 1;
-		}
-		if ( $en || $de ) {
-			return 2;
-		}
-		return 'EN-AU' === $language ? 4 : 3;
 	}
 
 	/**

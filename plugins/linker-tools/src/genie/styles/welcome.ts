@@ -1,13 +1,20 @@
-// On short screens the welcome and both choices form one uninterrupted reading area.
+// Keep the welcome and suggested questions together on short screens.
 // Once writing starts the conversation and composer regain their own scroll areas.
 export const welcome = /* css */ `
 @media (max-width: 359px) and (max-height: 640px), (max-height: 500px) {
+	/* The product dock has a context strip and three choices. Reuse the
+	   compact header and footer without shrinking the buttons or input. */
+	.g-shell--dock:has(.g-stream-inner > .g-opts-grid) .g-ctx-bar {
+		padding-block: 5px;
+	}
+	.g-shell--dock:has(.g-stream-inner > .g-opts-grid) .g-head,
 	.g-shell--workspace .g-head {
 		padding-block: 8px;
 	}
 	.g-shell--workspace .g-legal {
 		margin-top: 4px;
 	}
+	.g-shell--dock:has(.g-stream-inner > .g-opts-grid) .g-foot,
 	.g-shell--workspace .g-foot {
 		padding-block: 8px 4px;
 	}

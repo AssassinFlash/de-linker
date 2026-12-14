@@ -61,6 +61,7 @@ final class Cards {
 		}
 		$id      = $row->id;
 		$product = $row->product();
+		$sheet   = PublicationData::first_datasheet( $this->publication->documents( $id, $this->manifest, $this->lang ) );
 		$card    = array(
 			'product_id'    => $id,
 			'title'         => $row->title(),
@@ -69,7 +70,7 @@ final class Cards {
 			'model'         => $row->model(),
 			'brand'         => (string) ProductText::term_name( $id, 'pa_brand' ),
 			'image_url'     => (string) get_the_post_thumbnail_url( $id, 'woocommerce_thumbnail' ),
-			'datasheet_url' => $this->datasheet( $id ),
+			'datasheet_url' => (string) ( $sheet['url'] ?? '' ),
 			'why'           => $why,
 			'facts'         => $row->facts()->to_array(),
 			'commerce'      => null === $product ? ProductCommerce::hidden() : ProductCommerce::of( $id, $product, $this->lang ),
@@ -78,28 +79,6 @@ final class Cards {
 			$card['pairings'] = $pairs;
 		}
 		return $card;
-	}
-
-	/**
-	 * Prefer a current file in the requested language. Never guess a PDF URL.
-	 *
-	 * @param int $id Product ID.
-	 */
-	private function datasheet( int $id ): string {
-		$fallback = '';
-		foreach ( $this->publication->documents( $id, $this->manifest ) as $document ) {
-			if ( 'datasheet' !== ( $document['type'] ?? null ) ) {
-				continue;
-			}
-			$url = (string) ( $document['url'] ?? '' );
-			if ( ( $document['lang'] ?? null ) === $this->lang ) {
-				return $url;
-			}
-			if ( '' === $fallback || 'en' === ( $document['lang'] ?? null ) ) {
-				$fallback = $url;
-			}
-		}
-		return $fallback;
 	}
 
 	/**

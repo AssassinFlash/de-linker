@@ -600,6 +600,7 @@
 		true
 	);
 	const scripts = new Map();
+	let retriedApplication = false;
 	function script( url ) {
 		if ( ! scripts.has( url ) ) {
 			const tag = document.createElement( 'script' );
@@ -615,6 +616,17 @@
 					tag.onerror = () => {
 						scripts.delete( url );
 						tag.remove();
+						// One extra transfer of the versioned app per page. Keep
+						// dependencies, session bootstrap and pending asks intact.
+						if (
+							url === payload.src &&
+							! ready &&
+							! retriedApplication
+						) {
+							retriedApplication = true;
+							resolve( script( url ) );
+							return;
+						}
 						reject( new Error( url ) );
 					};
 					document.body.appendChild( tag );

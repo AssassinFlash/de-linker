@@ -9,7 +9,9 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Abilities;
 
 use Linker\Commerce\Products\Compatibility;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Publication;
+use Linker\Commerce\Products\PublishedDownloads;
 use Linker\Commerce\Products\Publication\CompatibilityClaims;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Products\SelectionFactSet;
@@ -105,15 +107,59 @@ final class PublicationData {
 	}
 
 	/**
-	 * Use current document associations for this product.
+	 * Keep evidence in publication order. On a customer read, order only
+	 * datasheet slots by language. Leave manuals and other references in place.
 	 *
 	 * @param int                 $id Product ID.
 	 * @param array<string,mixed> $manifest Current snapshot.
+	 * @param 'en'|'de'|null      $lang Customer language, or null for evidence.
 	 * @return list<array<string,mixed>>
 	 */
-	public function documents( int $id, array $manifest ): array {
+	public function documents( int $id, array $manifest, ?string $lang = null ): array {
 		$canonical = Publication::canonical_id( $id );
-		return array_values( array_filter( $manifest['documents'], static fn( array $document ): bool => in_array( $canonical, $document['product_ids'], true ) ) );
+		$documents = array_values( array_filter( $manifest['documents'], static fn( array $document ): bool => in_array( $canonical, $document['product_ids'], true ) ) );
+		if ( null === $lang ) {
+			return $documents;
+		}
+
+		$slots  = array();
+		$groups = array();
+		foreach ( $documents as $slot => $document ) {
+			if ( 'datasheet' !== DocumentLabels::kind( '', (string) ( $document['type'] ?? '' ) ) ) {
+				continue;
+			}
+			// Only normalize explicit sheet labels in the customer projection.
+			// A role alone must never turn another file into a datasheet.
+			$document['type']      = 'datasheet';
+			$edition               = DocumentLabels::edition( (string) ( $document['url'] ?? '' ) );
+			$language              = (string) ( $edition['locale'] ?? $document['lang'] ?? '' );
+			$priority              = PublishedDownloads::locale_rank( $language, $lang );
+			$slots[]               = $slot;
+			$groups[ $priority ][] = $document;
+		}
+		if ( empty( $slots ) ) {
+			return $documents;
+		}
+		ksort( $groups );
+		foreach ( array_merge( ...$groups ) as $index => $sheet ) {
+			$documents[ $slots[ $index ] ] = $sheet;
+		}
+		return array_values( $documents );
+	}
+
+	/**
+	 * Use the same first sheet as a Genie product button.
+	 *
+	 * @param list<array<string,mixed>> $documents Authorized documents in display order.
+	 * @return array<string,mixed>|null
+	 */
+	public static function first_datasheet( array $documents ): ?array {
+		foreach ( $documents as $document ) {
+			if ( 'datasheet' === ( $document['type'] ?? null ) ) {
+				return $document;
+			}
+		}
+		return null;
 	}
 
 	/**
