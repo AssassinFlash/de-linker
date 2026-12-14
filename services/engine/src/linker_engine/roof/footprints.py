@@ -236,9 +236,15 @@ def _largest_ring(item: dict[str, Any]) -> list[tuple[float, float]] | None:
         return None
     rings: list[list[Any]] = []
     if kind == "Polygon":
-        rings = [coordinates[0]] if coordinates else []
+        # A footprint can only be transferred as one ring. Never fill a
+        # courtyard, even when it belongs to the largest part.
+        rings = [coordinates[0]] if len(coordinates) == 1 else []
     elif kind == "MultiPolygon":
-        rings = [polygon[0] for polygon in coordinates if polygon]
+        rings = [
+            polygon[0]
+            for polygon in coordinates
+            if isinstance(polygon, list) and len(polygon) == 1
+        ]
     best: list[tuple[float, float]] | None = None
     best_area = 0.0
     for ring in rings:

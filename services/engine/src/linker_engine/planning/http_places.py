@@ -292,7 +292,7 @@ def _official_3d_outline(
             match.planes,
             model.transformer.transform,
             licence_url=_model_licence(place.country, model),
-            suggest=suggest and match.unique_hit,
+            suggest=suggest and model.can_suggest and match.unique_hit,
         )
     if place.country != "DE":
         return None

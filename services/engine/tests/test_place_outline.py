@@ -260,7 +260,7 @@ def test_selected_building_part_supplies_the_outline(
     if country == "DE":
         folder = tmp_path / "lod2"
         folder.mkdir(exist_ok=True)
-        with gzip.open(folder / f"{tile.key}.index.json.gz", "wt") as stream:
+        with gzip.open(lod2.TileIndex(folder).path(tile), "wt") as stream:
             json.dump(
                 {
                     "buildings": [

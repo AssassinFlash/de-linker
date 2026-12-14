@@ -47,7 +47,18 @@ def _local(tag: str) -> str:
 
 
 def _rings(element: ET.Element) -> Iterator[list[Point3]]:
+    # A Polygon carries one exterior and possibly several interior rings.
+    # Until the single-ring roof contract supports holes, omit that polygon
+    # as a unit. Keep independent faces on the same RoofSurface.
+    excluded = {
+        pos
+        for polygon in element.iter(f"{GML}Polygon")
+        if polygon.find(f"{GML}interior") is not None
+        for pos in polygon.iter(f"{GML}posList")
+    }
     for poslist in element.iter(f"{GML}posList"):
+        if poslist in excluded:
+            continue
         values = [float(v) for v in (poslist.text or "").split()]
         dimension = int(poslist.get("srsDimension") or 3)
         if dimension != 3 or len(values) < 9:

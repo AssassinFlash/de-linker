@@ -269,8 +269,13 @@ class TileIndex:
         self._cache_dir = cache_dir
         self._fetch = fetcher
 
+    def path(self, tile: Tile) -> Path:
+        # v1 flattened inner and outer rings. Its records cannot be repaired
+        # without the source geometry. Keep old files usable for rollback.
+        return self._cache_dir / f"{tile.key}.v2.index.json.gz"
+
     def load(self, tile: Tile) -> dict[str, Any]:
-        path = self._cache_dir / f"{tile.key}.index.json.gz"
+        path = self.path(tile)
         if path.exists():
             with gzip.open(path, "rt", encoding="utf-8") as handle:
                 index: dict[str, Any] = json.load(handle)
@@ -282,6 +287,10 @@ class TileIndex:
             except requests.RequestException as error:
                 raise Lod2Unavailable(str(error)) from error
             index = build_index(raw.name)
-        with gzip.open(path, "wt", encoding="utf-8") as handle:
-            json.dump(index, handle)
+        # A concurrent reader must only see a complete index.
+        with tempfile.TemporaryDirectory(dir=self._cache_dir) as staging:
+            candidate = Path(staging) / path.name
+            with gzip.open(candidate, "wt", encoding="utf-8") as handle:
+                json.dump(index, handle)
+            candidate.replace(path)
         return index

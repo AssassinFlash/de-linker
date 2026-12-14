@@ -15,7 +15,7 @@ from test_place_outline import _headers
 from test_place_outline import outline_client as outline_client
 
 from linker_engine import geo
-from linker_engine.roof import europe, footprints, lod2
+from linker_engine.roof import europe, footprints, lod2, swiss
 from linker_engine.roof.citygml import Building, RoofPlane
 
 
@@ -158,7 +158,7 @@ def test_german_outline_uses_the_licence_of_the_registered_state(
         tile = lod2.tile_for(place.iso_region, place.latitude, place.longitude)
         states.add(tile.state)
         ring = _ring(*lod2.to_utm(tile.zone, place.latitude, place.longitude))
-        with gzip.open(folder / f"{tile.key}.index.json.gz", "wt") as stream:
+        with gzip.open(lod2.TileIndex(folder).path(tile), "wt") as stream:
             json.dump(
                 {
                     "buildings": [
@@ -233,3 +233,48 @@ def test_official_reference_binds_the_survey_not_the_selected_marker(
     )
     unknown = read("No registered licence")
     assert "licence_url" not in unknown and "reference_sha256" not in unknown
+
+
+@pytest.mark.parametrize(("country", "code"), [("CH", "8001"), ("LI", "9490")])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    ("offset", "expect_suggestion"), [(1, False), (5, False), (6, True)]
+)
+def test_swiss_recommendation_requires_one_building_at_the_marker(
+    outline_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    country: str,
+    code: str,
+    reverse: bool,
+    offset: int,
+    expect_suggestion: bool,
+) -> None:
+    place = geo.lookup(code, country)
+    assert place is not None
+    lat, lon = place.latitude + 0.00001, place.longitude
+    x, y = Transformer.from_crs("EPSG:4326", "EPSG:2056", always_xy=True).transform(
+        lon, lat
+    )
+    roofs = [(1, 0), (6, offset)]
+    vertices: list[tuple[float, float, float]] = []
+    faces: list[tuple[int, int, int]] = []
+    for rise, east in roofs[::-1] if reverse else roofs:
+        n = len(vertices)
+        vertices.extend(
+            [
+                (x - 5 + east, y - 5, 10),
+                (x + 5 + east, y - 5, 10),
+                (x + 5 + east, y + 5, 10 + rise),
+                (x - 5 + east, y + 5, 10 + rise),
+            ]
+        )
+        faces.extend([(n, n + 1, n + 2), (n, n + 2, n + 3)])
+    tile = swiss.Tile(vertices, faces, [0, 0, 1, 1])
+    monkeypatch.setattr(europe, "_swiss_tile", lambda *_: tile)
+    answer = _response(outline_client, country, code, lat, lon)
+    assert answer["planes"] and answer["reference_sha256"]
+    if expect_suggestion:
+        assert answer["preferred_plane_id"] == 1
+        assert answer["planes"][0]["tilt_deg"] == 5.7
+    else:
+        assert "preferred_plane_id" not in answer

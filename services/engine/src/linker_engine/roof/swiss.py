@@ -91,6 +91,7 @@ class BuildingSurfaces:
     # Plan-projected extent of the whole building, for the click test.
     footprint: list[tuple[float, float]]
     distance_m: float
+    unique_hit: bool
 
 
 def _pairs(text: str) -> list[tuple[int, str]]:
@@ -353,8 +354,14 @@ class Tile:
             self._grid = _Grid(self)
         grid = self._grid
         best: tuple[float, int] | None = None
+        hits = 0
         for number in grid.near(x, y, tolerance_m):
             distance = _component_distance(self, grid.components[number], x, y)
+            if distance == 0:
+                hits += 1
+                if hits > 1:
+                    # The first building remains valid for display only.
+                    break
             if distance <= tolerance_m and (best is None or distance < best[0]):
                 best = (distance, number)
         if best is None:
@@ -365,6 +372,7 @@ class Tile:
             surfaces=_surfaces(self, component),
             footprint=_hull_points(self, component),
             distance_m=round(distance, 2),
+            unique_hit=hits == 1,
         )
 
 
@@ -378,11 +386,20 @@ class _Grid:
 
     def __init__(self, tile: Tile) -> None:
         self.components = tile.buildings()
-        self._owner_of = list(tile.owners)
         self._cells: dict[tuple[int, int], set[int]] = {}
-        for position, triangle in enumerate(tile.faces):
+        self._wide: set[int] = set()
+        for triangle, owner in zip(tile.faces, tile.owners, strict=True):
+            if owner < 0:
+                continue
             key = self._key(tile.vertices[triangle[0]])
-            self._cells.setdefault(key, set()).add(position)
+            self._cells.setdefault(key, set()).add(owner)
+            # A long industrial roof can span more than the search margin.
+            # Check these owners once, without allocating an unbounded grid.
+            for index in triangle[1:]:
+                cx, cy = self._key(tile.vertices[index])
+                if abs(cx - key[0]) > 2 or abs(cy - key[1]) > 2:
+                    self._wide.add(owner)
+                    break
 
     @staticmethod
     def _key(vertex: Point3) -> tuple[int, int]:
@@ -397,13 +414,10 @@ class _Grid:
         """
         span = max(2, int(math.ceil(tolerance_m / CELL_M)) + 2)
         cell = (int(x // CELL_M), int(y // CELL_M))
-        buildings: set[int] = set()
+        buildings = self._wide.copy()
         for dx in range(-span, span + 1):
             for dy in range(-span, span + 1):
-                for position in self._cells.get((cell[0] + dx, cell[1] + dy), ()):
-                    number = self._owner_of[position]
-                    if number >= 0:
-                        buildings.add(number)
+                buildings.update(self._cells.get((cell[0] + dx, cell[1] + dy), ()))
         return buildings
 
 
@@ -509,7 +523,7 @@ def _surface(
         or area_m2 > MAX_ROOF_PLANE_M2
     ):
         return None
-    outline = _hull_points(tile, members)
+    outline = _hull_points(tile, members, exact=True)
     if len(outline) < 3:
         return None
     azimuth_deg = round(azimuth, 1) % 360.0
@@ -535,7 +549,9 @@ def _component_distance(tile: Tile, component: list[int], x: float, y: float) ->
     return best
 
 
-def _hull_points(tile: Tile, component: list[int]) -> list[tuple[float, float]]:
+def _hull_points(
+    tile: Tile, component: list[int], *, exact: bool = False
+) -> list[tuple[float, float]]:
     """Clean, non-self-intersecting counter-clockwise plan outline of faces."""
     triangles: list[Polygon] = []
     pts: list[tuple[float, float]] = []
@@ -562,6 +578,9 @@ def _hull_points(tile: Tile, component: list[int]) -> list[tuple[float, float]]:
             and merged.area > 1e-6
         ):
             ring_poly = merged
+    # A hull can locate a building, but would add unmeasured roof area.
+    if exact and (ring_poly is None or ring_poly.interiors):
+        return []
     if ring_poly is None and len(pts) >= 3:
         hull = MultiPoint(pts).convex_hull
         if (

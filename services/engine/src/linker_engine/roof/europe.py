@@ -89,6 +89,7 @@ class ModelResult:
     # Coordinates are returned in the model's own projected CRS so the caller
     # can reproduce the same rings for the map.
     transformer: Transformer
+    can_suggest: bool = True
 
 
 def _dutch_bbox(latitude: float, longitude: float, metres: float) -> str:
@@ -357,6 +358,7 @@ def _read_swiss(
     return ModelResult(
         country=country,
         buildings=[building],
+        can_suggest=found.unique_hit,
         licence=LICENCES[country],
         transformer=Transformer.from_crs("EPSG:2056", "EPSG:4326", always_xy=True),
     )

@@ -185,3 +185,15 @@ def test_hull_points_returns_clean_ccw_ring_for_concave_multi_triangle_roof() ->
     assert poly.is_valid
     assert LinearRing(ring).is_ccw
     assert math.isclose(poly.area, 75.0, abs_tol=0.1)
+
+
+def test_wide_triangles_are_candidates_even_with_the_first_vertex_far_away() -> None:
+    tile = swiss.Tile(
+        [(0, 0, 10), (250, 0, 10), (250, 8, 12), (0, 8, 12)],
+        [(0, 1, 2), (0, 2, 3)],
+        [0, 0],
+    )
+    found = tile.nearest(244, 4, 3)
+    assert found is not None and found.surfaces
+    assert found.distance_m == 0
+    assert tile.nearest(266, 4, 3) is None
