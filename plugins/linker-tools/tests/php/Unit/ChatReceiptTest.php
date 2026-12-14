@@ -74,6 +74,11 @@ final class ChatReceiptTest extends TestCase {
 		$this->assertSame( 'answer-first', $anchor['assistant_message_id'] );
 		$this->assertSame( 'question-first', $anchor['user_message_id'] );
 		$this->assertSame( 'tool-first', $anchor['tool_call_id'] );
+		$this->assertTrue( ChatMessages::same_card( $anchor + array( 'order' => 1 ), $anchor ) );
+		$this->assertTrue( ChatMessages::same_card( array(), array() ) );
+		foreach ( array_keys( $anchor ) as $key ) {
+			$this->assertFalse( ChatMessages::same_card( $anchor, array( $key => 'another' ) + $anchor ) );
+		}
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', null ) );
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', array( 'tool-first' ) ) );
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'inquiry', 'tool-first' ) );

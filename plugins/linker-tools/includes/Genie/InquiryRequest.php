@@ -32,6 +32,7 @@ namespace Linker\Tools\Genie;
 
 use Linker\Commerce\Planning\DraftContents;
 use Linker\Commerce\Planning\ProjectReview;
+use Linker\Commerce\Products\Publication;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -224,7 +225,22 @@ class InquiryRequest {
 			return $this->error( 'linker_genie_inquiry_changed', 409 );
 		}
 		$note  += $anchor;
-		$review = function () use ( $lines, $locale, $message ): ?WP_Error {
+		$review = function () use ( $lines, $locale, $message, $conversation, $tool, $anchor, $note ): ?WP_Error {
+			// A new submission needs the same still-visible card at the writer
+			// boundary. Recovery of a saved native receipt skips this preflight.
+			if ( null !== $tool ) {
+				try {
+					$revision = Publication::catalog()['source_revision'];
+				} catch ( \RuntimeException $error ) {
+					return $this->error( 'linker_genie_inquiry_unavailable', 503 );
+				}
+				wp_cache_delete( $conversation, 'post_meta' );
+				$current = $this->thread->read( $conversation );
+				if ( $note['source'] !== NativeTransfer::source( $conversation, $current )
+					|| $anchor !== ChatMessages::anchor( ChatMessages::view( $current['messages'], $revision ), 'inquiry', $tool ) ) {
+					return $this->error( 'linker_genie_inquiry_changed', 409 );
+				}
+			}
 			$draft = $this->draft( $locale );
 			if ( ! hash_equals( $draft['digest'], $lines ) ) {
 				return $this->error( 'linker_genie_inquiry_changed', 409 );

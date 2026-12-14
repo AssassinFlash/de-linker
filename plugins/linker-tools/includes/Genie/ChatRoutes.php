@@ -227,8 +227,7 @@ final class ChatRoutes {
 				return ServiceEndpoint::error( 403 );
 			}
 			if ( $commit ) {
-				// The release check binds the whole public source, independent of worker readiness.
-				return $this->store( $request, $id, Publication::catalog()['source_revision'] );
+				return $this->store( $request, $claims, $token );
 			}
 			unset( $context['digest'], $context['session'] );
 			$context                += ChatCatalog::context( $brand, $claims['locale'] );
@@ -246,12 +245,14 @@ final class ChatRoutes {
 	/**
 	 * Commit only a current complete pair. Attachment bytes never enter post meta.
 	 *
-	 * @param WP_REST_Request $request Service callback.
-	 * @param int             $id Verified conversation.
-	 * @param string          $revision Fresh authority.
+	 * @param WP_REST_Request     $request Service callback.
+	 * @param array<string,mixed> $claims Verified conversation and owner.
+	 * @param string              $token Original ticket.
 	 */
-	private function store( WP_REST_Request $request, int $id, string $revision ): WP_REST_Response|WP_Error {
-		if ( '' === $revision || $revision !== $request->get_param( 'source_revision' ) ) {
+	private function store( WP_REST_Request $request, array $claims, string $token ): WP_REST_Response|WP_Error {
+		$id       = $claims['conv_id'];
+		$revision = $request->get_param( 'source_revision' );
+		if ( ! is_string( $revision ) || '' === $revision ) {
 			return PublicationDependencies::refused();
 		}
 		$user      = $request->get_param( 'user' );
@@ -266,8 +267,33 @@ final class ChatRoutes {
 				return ServiceEndpoint::error( 400 );
 			}
 		}
-		if ( ! $this->thread->append( $id, $user, $assistant, $revision, $readings, $turn ) ) {
-			return ServiceEndpoint::error( 409 );
+		// A deletion, sign-out or withdrawal may have completed while waiting for
+		// the conversation lock. Reauthorize an exact replay just like a new pair.
+		$refusal   = null;
+		$authorize = static function () use ( $claims, $token, $revision, &$refusal ): bool {
+			try {
+				if ( $revision !== Publication::catalog()['source_revision'] ) {
+					$refusal = PublicationDependencies::refused();
+					return false;
+				}
+			} catch ( \RuntimeException $error ) {
+				$refusal = PublicationDependencies::refused( 503 );
+				return false;
+			}
+			$uid = $claims['uid'];
+			wp_cache_delete( $claims['conv_id'], 'posts' );
+			if ( $uid > 0 ) {
+				wp_cache_delete( $uid, 'user_meta' );
+			}
+			if ( ! self::owned( $claims['conv_id'], $uid ) || null === ChatContext::read( $claims, $token )
+				|| get_current_user_id() !== $uid || PublicationGuard::sees_prices() !== $claims['sees_prices'] ) {
+				$refusal = ServiceEndpoint::error( 403 );
+				return false;
+			}
+			return true;
+		};
+		if ( ! $this->thread->append( $id, $user, $assistant, $revision, $readings, $turn, $authorize ) ) {
+			return $refusal ?? ServiceEndpoint::error( 409 );
 		}
 		$first = $this->thread->read( $id )['messages'][0]['content'] ?? '';
 		$this->conversations->title_from_first_message( $id, mb_substr( sanitize_text_field( $first ), 0, 80 ) );

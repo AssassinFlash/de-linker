@@ -11,7 +11,7 @@ namespace Linker\Tools\Genie;
 
 /** Reconcile incoming chat messages with committed history and the prior answer.
  *
- * @phpstan-type StoredMessage array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>, id?:string, parts?:list<array<string,mixed>>,revision?:string,turnId?:int}
+ * @phpstan-type StoredMessage array{role: 'user'|'assistant', content: string, compare_product_ids?: array<array-key,mixed>, planning_sources?: array<string, mixed>, id?:string, parts?:list<array<string,mixed>>,revision?:string,turnId?:int,reading_ids?:list<string>}
  */
 final class MessageHistory {
 
@@ -137,6 +137,7 @@ final class MessageHistory {
 					'content'  => $content,
 					'parts'    => array_values( $message['parts'] ),
 					'revision' => $message['revision'],
+					...( 'user' === $role && is_array( $message['reading_ids'] ?? null ) ? array( 'reading_ids' => array_values( array_filter( $message['reading_ids'], 'is_string' ) ) ) : array() ),
 					...( is_int( $message['turnId'] ?? null ) ? array( 'turnId' => $message['turnId'] ) : array() ),
 				);
 				continue;

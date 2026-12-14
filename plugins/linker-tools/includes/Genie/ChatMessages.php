@@ -142,10 +142,12 @@ final class ChatMessages {
 			$parts = array();
 			foreach ( $message['parts'] ?? array() as $part ) {
 				if ( isset( $part['toolCallId'] ) ) {
-					if ( '' === $revision || ( $message['revision'] ?? '' ) !== $revision ) {
+					if ( '' === $revision || ( $message['revision'] ?? '' ) !== $revision || 'output-available' !== ( $part['state'] ?? '' ) ) {
 						continue;
 					}
-					if ( array() === $part['input'] ) {
+					// Older records can predate price removal at write time.
+					$part = self::without_prices( $part );
+					if ( empty( $part['input'] ) ) {
 						$part['input'] = new \stdClass();
 					}
 					foreach ( $part['output']['items'] ?? array() as $index => $item ) {
@@ -162,10 +164,14 @@ final class ChatMessages {
 				$parts[] = $part;
 			}
 			if ( ! array_filter( $parts, static fn( array $part ): bool => 'step-start' !== $part['type'] ) ) {
+				// Tool-only content comes from removed cards. Legacy text has no parts.
+				$text  = empty( $message['parts'] ) ? $message['content'] : (
+					'de' === $locale ? 'Dieses Ergebnis ist nicht mehr aktuell. Bitte fragen Sie erneut.' : 'This result is out of date. Please ask again.'
+				);
 				$parts = array(
 					array(
 						'type' => 'text',
-						'text' => $message['content'],
+						'text' => $text,
 					),
 				);
 			}
@@ -331,6 +337,21 @@ final class ChatMessages {
 			}
 		}
 		return $anchor;
+	}
+
+	/**
+	 * A native receipt for one confirmed card cannot acknowledge another.
+	 *
+	 * @param array<string,mixed> $previous Private receipt.
+	 * @param array<string,mixed> $note Requested confirmation.
+	 */
+	public static function same_card( array $previous, array $note ): bool {
+		foreach ( array( 'user_message_id', 'assistant_message_id', 'tool_call_id' ) as $key ) {
+			if ( ( $previous[ $key ] ?? null ) !== ( $note[ $key ] ?? null ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

@@ -92,9 +92,12 @@ final class NativeTransfer {
 			},
 			$owner,
 			static function ( WC_Order $order ) use ( $conversation, $meta, $note, $source, $action ) {
+				// A concurrent submission may have linked the same order while this
+				// request was waiting for the native write lock.
+				wp_cache_delete( $conversation, 'post_meta' );
 				foreach ( get_post_meta( $conversation, $meta, false ) as $previous ) {
 					if ( is_array( $previous ) && $order->get_id() === (int) ( $previous['order'] ?? 0 ) ) {
-						return true;
+						return ChatMessages::same_card( $previous, $note ) ? true : self::stale( $action );
 					}
 				}
 				if ( ! empty( $note['handoff'] ) || ! empty( $note['tool_call_id'] ) ) {
