@@ -148,6 +148,12 @@ export const messages = /* css */ `
 .g-ai-card > :last-child {
 	margin-bottom: 0;
 }
+/* Move a short, emphasized measurement to the next line as a unit.
+   Longer emphasis can still wrap within the reply. */
+.g-ai-card strong {
+	display: inline-block;
+	max-width: 100%;
+}
 .g-ai-card pre,
 .g-ai-card table {
 	overflow: auto;

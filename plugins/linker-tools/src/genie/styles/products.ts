@@ -181,8 +181,18 @@ export const products = /* css */ `
 	.g-shell--workspace:has(.g-cards) .g-head {
 		padding-block: 10px;
 	}
+}
+@media (max-width: 540px) and (min-height: 501px) {
 	.g-shell--workspace:has(.g-cards) .g-head-sub {
 		display: none;
+	}
+}
+@media (max-width: 359px) and (max-height: 640px) {
+	.g-shell--workspace .g-stream:has(.g-cards) {
+		scroll-padding-block-start: 8px;
+	}
+	.g-shell--workspace .g-ai-card:has(+ .g-grounding) {
+		line-height: 1.5;
 	}
 }
 @media (min-width: 360px) and (max-height: 959px) {

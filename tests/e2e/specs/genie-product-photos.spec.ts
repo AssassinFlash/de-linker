@@ -45,7 +45,9 @@ for (const { tag, lang, viewport, workspace } of sizes) {
 					'GoodWe ' +
 					model +
 					(i === 0
-						? ' (125 kW / 261 kWh ' +
+						? ' (125 kW / ' +
+							(lang === 'de' ? '261,25' : '261') +
+							' kWh ' +
 							(lang === 'de'
 								? 'All-in-One-Speicherschrank'
 								: 'all-in-one storage cabinet') +
@@ -88,6 +90,39 @@ for (const { tag, lang, viewport, workspace } of sizes) {
 			});
 			const cards = page.locator('.g-pcard');
 			const photos = cards.locator('.g-pcard-pedestal');
+			const title = cards.first().locator('.g-pcard-title');
+			const checkUnits = async () => {
+				const ranges = await title.evaluate((el) => {
+					const content = el.firstChild!;
+					const text = content.textContent!.replace(/\s/g, ' ');
+					return Array.from(
+						text.matchAll(/\d+(?:[.,]\d+)? kWh?\b/g),
+						(match) => {
+							const range = document.createRange();
+							range.setStart(content, match.index!);
+							range.setEnd(
+								content,
+								match.index! + match[0].length
+							);
+							return {
+								value: match[0],
+								lines: new Set(
+									Array.from(range.getClientRects(), (r) =>
+										Math.round(r.top)
+									)
+								).size,
+							};
+						}
+					);
+				});
+				expect(ranges).toEqual([
+					{ value: '125 kW', lines: 1 },
+					{
+						value: lang === 'de' ? '261,25 kWh' : '261 kWh',
+						lines: 1,
+					},
+				]);
+			};
 			const layout = () =>
 				cards.evaluateAll((nodes) =>
 					nodes.map((el) => {
@@ -113,6 +148,7 @@ for (const { tag, lang, viewport, workspace } of sizes) {
 				await page.evaluate(() => document.fonts.ready);
 				await expect(photos).toHaveCount(3);
 				first = await layout();
+				await checkUnits();
 				await expect(photos.first()).toContainText('GoodWe');
 				await expect(photos.first()).toHaveAttribute(
 					'aria-hidden',
@@ -133,6 +169,7 @@ for (const { tag, lang, viewport, workspace } of sizes) {
 			);
 			await expect(photos.nth(1)).not.toContainText('GoodWe');
 			const result = await layout();
+			await checkUnits();
 			expect(result).toEqual(first);
 			expect(result.every((r) => r.overflow <= 1)).toBeTruthy();
 			expect(result[0]!.visible).toBeTruthy();
