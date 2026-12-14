@@ -16,10 +16,19 @@ use WP_Mock;
 use WP_Mock\Tools\TestCase;
 
 /**
+ * Preserve a single committed pair across retries and customer history reads.
+ *
  * @covers \Linker\Tools\Genie\Thread
  * @covers \Linker\Tools\Genie\ChatMessages
  */
 final class ChatContinuityTest extends TestCase {
+	/**
+	 * Post metadata shared by the read and write substitutes.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private array $meta = array();
+
 	/**
 	 * Simulate WordPress slashing and unslashing nested metadata.
 	 *
@@ -35,18 +44,15 @@ final class ChatContinuityTest extends TestCase {
 
 	/** The same callback can acknowledge the original pair, never new evidence. */
 	public function test_locked_commit_checks_owner_readings_and_the_original_turn(): void {
-		$meta = array();
 		$fail = '';
 		WP_Mock::userFunction( 'wp_cache_delete', array( 'return' => true ) );
 		WP_Mock::userFunction( 'wp_slash' )->andReturnUsing( static fn( $value ) => self::escape( $value, true ) );
 		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing(
-			static function ( int $id, string $key ) use ( &$meta ): mixed {
-				return $meta[ $key ] ?? '';
-			}
+			fn( int $id, string $key ): mixed => $this->meta[ $key ] ?? ''
 		);
 		WP_Mock::userFunction( 'update_post_meta' )->andReturnUsing(
-			static function ( int $id, string $key, mixed $value ) use ( &$meta, &$fail ): bool {
-				$meta[ $key ] = self::escape( $value, false );
+			function ( int $id, string $key, mixed $value ) use ( &$fail ): bool {
+				$this->meta[ $key ] = self::escape( $value, false );
 				if ( $fail === $key ) {
 					$fail = '';
 					throw new \RuntimeException( 'Interrupted after the metadata changed.' );
@@ -63,15 +69,20 @@ final class ChatContinuityTest extends TestCase {
 		try {
 			$thread                = new Thread();
 			[ $question, $answer ] = ConversationCards::turn();
-			$reading               = array( array( 'id' => 'att1', 'text' => 'C:\Manuals\system.pdf' ) );
+			$reading               = array(
+				array(
+					'id'   => 'att1',
+					'text' => 'C:\Manuals\system.pdf',
+				),
+			);
 			$revoked               = static fn (): bool => false;
 			$this->assertFalse( $thread->append( 51, $question, $answer, 'r', $reading, 42, $revoked ) );
-			$this->assertSame( array(), $meta );
+			$this->assertSame( array(), $this->meta );
 			$this->assertTrue( $thread->append( 51, $question, $answer, 'r', $reading, 42 ) );
 			$this->assertTrue( $thread->append( 51, $question, $answer, 'r', $reading, 42 ) );
 			$this->assertSame( $reading, $thread->readings( 51 ) );
 			$this->assertArrayNotHasKey( 'reading_ids', $thread->ui_messages( 51, 'r' )[0] );
-			$before = $meta;
+			$before = $this->meta;
 			$this->assertFalse( $thread->append( 51, $question, $answer, 'r', $reading, 42, $revoked ) );
 			$this->assertFalse( $thread->append( 51, $question, $answer, 'r', $reading, 43 ) );
 			$this->assertFalse( $thread->append( 51, $question, $answer, 'r', array(), 42 ) );
@@ -85,7 +96,7 @@ final class ChatContinuityTest extends TestCase {
 			foreach ( array( Thread::MESSAGES, Thread::READINGS ) as $failure ) {
 				$fail = $failure;
 				$this->assertFalse( $thread->append( 51, $question, $answer, 'r', $reading, 43 ) );
-				$this->assertSame( $before, $meta );
+				$this->assertSame( $before, $this->meta );
 			}
 		} finally {
 			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restore the test process.

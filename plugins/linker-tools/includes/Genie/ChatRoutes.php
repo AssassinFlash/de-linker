@@ -272,7 +272,7 @@ final class ChatRoutes {
 		$refusal   = null;
 		$authorize = static function () use ( $claims, $token, $revision, &$refusal ): bool {
 			try {
-				if ( $revision !== Publication::catalog()['source_revision'] ) {
+				if ( Publication::catalog()['source_revision'] !== $revision ) {
 					$refusal = PublicationDependencies::refused();
 					return false;
 				}

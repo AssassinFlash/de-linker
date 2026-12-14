@@ -236,8 +236,8 @@ class InquiryRequest {
 				}
 				wp_cache_delete( $conversation, 'post_meta' );
 				$current = $this->thread->read( $conversation );
-				if ( $note['source'] !== NativeTransfer::source( $conversation, $current )
-					|| $anchor !== ChatMessages::anchor( ChatMessages::view( $current['messages'], $revision ), 'inquiry', $tool ) ) {
+				if ( NativeTransfer::source( $conversation, $current ) !== $note['source']
+					|| ChatMessages::anchor( ChatMessages::view( $current['messages'], $revision ), 'inquiry', $tool ) !== $anchor ) {
 					return $this->error( 'linker_genie_inquiry_changed', 409 );
 				}
 			}
