@@ -1,6 +1,7 @@
 import { panel } from './styles/panel';
 import { history } from './styles/history';
 import { messages } from './styles/messages';
+import { products } from './styles/products';
 import { comparison } from './styles/comparison';
 import { contact } from './styles/contact';
 import { composer } from './styles/composer';
@@ -40,6 +41,7 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 ${ panel }
 ${ history }
 ${ messages }
+${ products }
 ${ comparison }
 ${ contact }
 ${ composer }

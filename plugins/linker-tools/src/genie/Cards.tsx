@@ -190,23 +190,34 @@ function ProductCard( { item, call }: { item: Product; call: string } ) {
 	const image = siteLink( item.image_url );
 	return (
 		<article className="g-pcard">
-			{ image && (
-				<div className="g-pcard-pedestal">
-					<img src={ image } alt="" />
-				</div>
-			) }
 			<div className="g-pcard-body">
-				<span className="g-pcard-sku">{ item.sku }</span>
-				<Link className="g-pcard-title" href={ item.url }>
-					{ item.title || item.model }
-				</Link>
-				<div className="g-pcard-specs">
-					{ item.key_specs
-						?.map( ( pair ) => pair.label + ' ' + pair.value )
-						.join( ' · ' ) }
+				<div className="g-pcard-heading">
+					{ image && (
+						<div className="g-pcard-pedestal">
+							<img src={ image } alt="" />
+						</div>
+					) }
+					<div>
+						{ item.sku && (
+							<span className="g-pcard-sku">{ item.sku }</span>
+						) }
+						<Link className="g-pcard-title" href={ item.url }>
+							{ item.title || item.model }
+						</Link>
+					</div>
 				</div>
+				{ !! item.key_specs?.length && (
+					<dl className="g-pcard-specs">
+						{ item.key_specs.map( ( pair ) => (
+							<div key={ pair.label }>
+								<dt>{ pair.label }</dt>
+								<dd>{ pair.value }</dd>
+							</div>
+						) ) }
+					</dl>
+				) }
 				{ typeof item.in_stock === 'boolean' && (
-					<span className="g-pcard-specs">
+					<span className="g-pcard-availability">
 						{ item.in_stock
 							? __( 'In stock', 'linker-tools' )
 							: __( 'Temporarily out of stock', 'linker-tools' ) }

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import {
 	matrix,
 	mockGenie,
+	item,
 	productTool,
 	send,
 	comparison,
@@ -47,3 +48,84 @@ for (const { tag, viewport, lang, workspace } of matrix) {
 		}
 	);
 }
+
+test('German card keeps values together and actions readable on a narrow phone', async ({
+	page,
+}) => {
+	const state = await mockGenie(page, { width: 320, height: 568 });
+	const product = {
+		...item(),
+		title: 'SAJ CHS2-50K-T6-X',
+		sku: 'DLK-SAJ-CHS250KT6X',
+		image_url: '/genie-test/chs2.png',
+		key_specs: [
+			{ label: 'AC-Leistung', value: '50 kW' },
+			{ label: 'PV-Eingangsleistung', value: '100 kW' },
+			{ label: 'Phasen', value: '3' },
+		],
+	};
+	state.tools = [
+		{ name: 'search_ci_products', output: { items: [product] } },
+	];
+	await page.route('**/genie-test/chs2.png', (route) =>
+		route.fulfill({
+			path: '../../plugins/linker-commerce/assets/solution-lp/media/hardware/saj-chs2.png',
+		})
+	);
+	await page.goto(instance().url + '/de/genie/', {
+		waitUntil: 'domcontentloaded',
+	});
+	await send(page, 'saj');
+	const card = page.locator('.g-pcard');
+	await expect(card).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+	const img = card.locator('img');
+	await img.evaluate((el: HTMLImageElement) => el.decode());
+	expect((await img.boundingBox())!.height).toBeGreaterThanOrEqual(68);
+	const rows = card.locator('dl > div');
+	await expect(rows.locator('dd')).toHaveText(['50 kW', '100 kW', '3']);
+	const layout = await card.evaluate((node) => {
+		const size = (selector: string) =>
+			parseFloat(
+				getComputedStyle(node.querySelector(selector)!).fontSize
+			);
+		const actions = Array.from(
+			node.querySelectorAll('.g-pcard-acts > *'),
+			(e) => e.getBoundingClientRect()
+		);
+		return {
+			readable:
+				size('.g-pcard-sku') >= 11 &&
+				size('dt') >= 12 &&
+				size('dd') >= 13 &&
+				size('.g-pcard-cta') >= 12 &&
+				size('.g-pcard-draft') >= 12,
+			fits:
+				node.scrollWidth <= node.clientWidth &&
+				actions.length === 2 &&
+				actions.every(
+					(a) =>
+						a.height >= 44 && a.left >= 0 && a.right <= innerWidth
+				),
+			spaced:
+				actions[1]!.left - actions[0]!.right >= 7 ||
+				actions[1]!.top - actions[0]!.bottom >= 7,
+			rows: Array.from(node.querySelectorAll('dd')).every((value) => {
+				const label =
+						value.previousElementSibling!.getBoundingClientRect(),
+					box = value.getBoundingClientRect();
+				return (
+					box.left - label.right >= 7 &&
+					Math.abs(box.top - label.top) < 2 &&
+					box.height <= 21
+				);
+			}),
+		};
+	});
+	expect(layout).toEqual({
+		readable: true,
+		fits: true,
+		spaced: true,
+		rows: true,
+	});
+});
