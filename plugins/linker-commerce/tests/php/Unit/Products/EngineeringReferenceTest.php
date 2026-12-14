@@ -44,7 +44,17 @@ final class EngineeringReferenceTest extends TestCase {
 		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array( 'pa_model', 'pa_brand' ) );
 		WP_Mock::userFunction( 'get_object_term_cache' )->andReturn( false );
 		WP_Mock::userFunction( 'wp_get_object_terms' )->andReturnUsing(
-			static function ( int|array $id, string $taxonomy, array $args = array() ): array {
+			static function ( int|array $id, string|array $taxonomy, array $args = array() ): array {
+				if ( is_array( $taxonomy ) ) {
+					return array_map(
+						static fn ( string $key ): object => (object) array(
+							'object_id' => self::ID,
+							'taxonomy'  => $key,
+							'name'      => 'pa_model' === $key ? 'Test Cable 6' : 'Fixture',
+						),
+						$taxonomy
+					);
+				}
 				$name = 'pa_model' === $taxonomy ? 'Test Cable 6' : 'Fixture';
 				if ( is_array( $id ) && 'all_with_object_id' === ( $args['fields'] ?? '' ) ) {
 					return array_map(
