@@ -312,8 +312,12 @@ def asks_for_person(message: str) -> str | None:
         for patterns in PHRASES.values():
             for pattern in patterns:
                 found = pattern.search(text)
-                if found and not _NEGATION.search(text[: found.start()]):
-                    return found.group(0)
+                if not found or _NEGATION.search(text[: found.start()]):
+                    continue
+                tail = text[found.end() :].strip().removeprefix("bitte ")
+                if _NEGATION.match(tail) or tail.startswith("page"):
+                    continue
+                return found.group(0)
     return None
 
 

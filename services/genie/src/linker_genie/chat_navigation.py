@@ -14,6 +14,11 @@ _FAQ = re.compile(
     r"(?:(?:where (?:can i|do i) find|show me|open|where is) (?:the |your )?"
     r"|(?:wo finde ich|zeig mir|öffne|wo ist) (?:die |den |ihre )?)?faqs?"
 )
+_CONTACT_PAGE = re.compile(
+    r"(?:(?:where (?:is|can i find)|how (?:do|can) i open|open) (?:the |your )?)?contact(?: us)? page"
+    r"|(?:wo (?:ist|finde ich) |wie öffne ich |öffne )?(?:die |ihre )?"
+    r"(?:kontaktseite|seite kontakt(?:ieren sie uns)?)"
+)
 _REGISTER = re.compile(
     r"(?:how (?:do|can) (?:i|we) )?(?:register for|open|create|set up) "
     r"(?:a |an )?(?:(?:business|company|partner) )?account"
@@ -31,6 +36,8 @@ def destination(desk: Desk) -> str:
             "[FAQ and documents](/faq-download/)",
             "[FAQ und Dokumente](/de/faq-dokumente/)",
         )
+    if _CONTACT_PAGE.fullmatch(phrase):
+        return desk.wording("[Contact us](/contact/)", "[Kontakt](/de/kontakt/)")
     if _REGISTER.fullmatch(phrase):
         return desk.wording(
             "[Create your business account](/my-account/register/)",
@@ -52,16 +59,4 @@ def about_product(desk: Desk) -> bool:
     if desk.intent is not None and desk.intent.about_this_page >= 0.5:
         return True
     question = normalize(desk.question)
-    if _DEVICE.search(question):
-        return True
-    if desk.page.product_id is None:
-        return False
-    pid = desk.permission.canonical(desk.page.product_id)
-    product = desk.permission.products.get(pid) if pid else None
-    if not product:
-        return False
-    return any(
-        f" {normalize(str(product[field]))} " in f" {question} "
-        for field in ("model", "sku")
-        if product.get(field)
-    )
+    return bool(_DEVICE.search(question))

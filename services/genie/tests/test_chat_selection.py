@@ -313,3 +313,29 @@ def test_no_directory_claim_when_the_word_list_is_offline(
     )
     answer, outputs = send(products, "Which inverter brands can I compare?")
     assert "couldn’t verify" in answer and "SAJ" not in answer and not outputs
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("What is the AC output of GoodWe GW120K-HT?", 99901),
+        ("Wie hoch ist die Nennleistung von GW125/261-ESA-LCN-G10?", 6321),
+        ("What is the capacity of CB2-100.3-HV5?", 4106),
+        ("What is the AC output of GoodWe GW120K-HT+?", None),
+        ("What is the AC output of GW120K-HT-XX?", None),
+        ("Welche Nennleistung hat SAJ GW120K-HT?", None),
+        ("What is the AC output of GW120K-HT and CHS2-50K-T6-X?", None),
+    ],
+)
+def test_named_question_uses_the_public_identity_for_both_reads(
+    products: WP, query: str, expected: int | None
+) -> None:
+    products.context["page_context"] = {"type": "product", "product_id": 1960}
+    answer, tools = send(products, query)
+    if expected is None:
+        assert not tools and "model" in answer.casefold()
+        assert not any(path.endswith("/get-product/run") for path in products.calls)
+        return
+    assert tools[0]["items"][0]["product_id"] == expected
+    parts = products.commits[-1]["assistant"]["parts"]
+    assert parts[-1]["input"]["product_ids"] == [expected]

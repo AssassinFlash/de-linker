@@ -21,6 +21,10 @@ from linker_genie.jev import Reading
     "lang,question,expected",
     [
         ("en", "Please call us back.", "handoff"),
+        ("en", "Where is your Contact Us page?", "/contact/"),
+        ("en", "How can I open the Contact Us page?", "/contact/"),
+        ("de", "Wo finde ich die Seite „Kontaktieren Sie uns“?", "/de/kontakt/"),
+        ("de", "Bitte kontaktieren Sie uns nicht wegen der Lieferung.", "sales@"),
         ("de", "Bitte rufen Sie uns zurück.", "handoff"),
         ("en", "Can you call me about the delivery?", "handoff"),
         ("de", "Bitte rufen Sie mich wegen der Lieferung zurück.", "handoff"),
@@ -75,6 +79,8 @@ def test_current_device_questions_still_resolve_without_a_classifier(
     assert stream[-1]["type"] == "finish"
     tool = next(f["output"] for f in stream if f["type"] == "tool-output-available")
     assert tool["items"][0]["product_id"] == 1
+    assert "1234.56" not in result.text
+    assert not tool["items"][0]["price_visible"]
 
 
 @pytest.mark.parametrize("confidence", [0.79, 0.99])
@@ -115,3 +121,91 @@ def test_unrecognized_question_is_passed_on_without_assuming_a_model(
         len(parts) == 1
         and parts[0]["text"] == "Please explain which project you are referring to."
     )
+
+
+@pytest.mark.parametrize("classified", [True, False])
+@pytest.mark.parametrize(
+    "lang,question",
+    [
+        ("en", "How many MPPTs does MODEL-2 have?"),
+        ("en", "What is the rated power of MODEL-2?"),
+        ("de", "Welche Nennleistung hat MODEL-2?"),
+        ("en", "What is the AC output of MODEL-2?"),
+        ("de", "Wie viele MPPT hat MODEL-2?"),
+    ],
+)
+def test_model_named_in_a_question_beats_the_open_product(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, classified: bool, lang: str, question: str
+) -> None:
+    wp.context["page_context"] = {"type": "product", "product_id": 1}
+    if classified:
+        reading = Reading("documents_specs", 0.99, 0.0, 0, 0, 0, 0)
+        monkeypatch.setattr(
+            service.app.state, "chat_jev", SimpleNamespace(read=lambda *_: reading)
+        )
+    result = TestClient(service.app).post(
+        URL, json=ask(question), headers=headers(locale=lang)
+    )
+    wire = events(result)
+    assert wire[-1]["type"] == "finish" and len(wp.commits) == 1
+    args = [part["input"] for part in wire if part["type"] == "tool-input-available"]
+    assert args[0]["product_id"] == 2 and args[1]["product_ids"] == [2]
+    assert "MODEL-2" in result.text and "MODEL-1" not in result.text
+    assert "1234.56" not in result.text
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "What is the AC output of MODEL-3?",
+        "What is the AC output of MODEL-2-LT?",
+        "What is the AC output of MODEL-2 and MODEL-1?",
+        "Welche Nennleistung hat MODEL-2 und MODEL-3?",
+    ],
+)
+def test_uncertain_names_never_inherit_a_page_model(wp: WP, query: str) -> None:
+    wp.context["page_context"] = {"type": "product", "product_id": 1}
+    parts = reply(wp, "en", query)
+    assert len(parts) == 1 and "model" in parts[0]["text"].casefold()
+    assert "MODEL-1" not in parts[0]["text"]
+
+
+@pytest.mark.parametrize("lang,chip", [("en", "Documents"), ("de", "Unterlagen")])
+def test_product_document_chip_scopes_both_files_to_current_page(
+    wp: WP, lang: str, chip: str
+) -> None:
+    wp.context["page_context"] = {"type": "product", "product_id": 1}
+    frames = events(
+        TestClient(service.app).post(URL, json=ask(chip), headers=headers(locale=lang))
+    )
+    assert frames[-1]["type"] == "finish"
+    lookup = next(
+        e
+        for e in frames
+        if e.get("toolName") == "check_compatibility_and_docs"
+        and e["type"] == "tool-input-available"
+    )
+    assert lookup["input"]["product_ids"] == [1]
+    assert "MODEL-1" in lookup["input"]["query"]
+
+
+@pytest.mark.parametrize(
+    "lang,chip", [("en", "Compare with…"), ("de", "Vergleichen mit …")]
+)
+def test_compare_chip_asks_then_compares_exactly_one_second_model(
+    wp: WP, lang: str, chip: str
+) -> None:
+    wp.context["page_context"] = {"type": "product", "product_id": 1}
+    client = TestClient(service.app)
+    first = client.post(URL, json=ask(chip), headers=headers(locale=lang))
+    assert events(first)[-1]["type"] == "finish"
+    assert "MODEL-1" in first.text and "?" in first.text
+    second = client.post(URL, json=ask("MODEL-2", "next"), headers=headers(locale=lang))
+    frames = events(second)
+    assert frames[-1]["type"] == "finish"
+    assert any(
+        e.get("toolName") == "compare_ci_products"
+        and e.get("input") == {"product_ids": [1, 2]}
+        for e in frames
+    )
+    assert "1234.56" not in second.text
