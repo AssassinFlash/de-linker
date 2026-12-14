@@ -174,6 +174,39 @@ async function streamedReply(page: Page) {
 		emit.evaluate((push, parts) => push(parts), frames);
 }
 
+test('handoff keeps its introduction visible until the confirmation form is ready', async ({
+	page,
+}) => {
+	await mockGenie(page, { width: 390, height: 844 });
+	await page.goto(instance().url + '/genie/', {
+		waitUntil: 'domcontentloaded',
+	});
+	await page.locator('.g-comp-in').waitFor();
+	const push = await streamedReply(page);
+	await send(page, 'Ask an engineer');
+	const summary = 'Would you like us to review your project?';
+	await push(
+		{ type: 'start', messageId: 'offer' },
+		{
+			type: 'tool-input-available',
+			toolCallId: 'review',
+			toolName: 'open_b2b_handoff_or_draft_inquiry',
+			input: {},
+		},
+		{
+			type: 'tool-output-available',
+			toolCallId: 'review',
+			output: { kind: 'handoff', summary },
+		}
+	);
+	const text = page.getByText(summary, { exact: true });
+	await expect(text).toBeInViewport();
+	await expect(page.locator('.g-handoff-form')).toHaveCount(0);
+	await push({ type: 'finish', messageMetadata: { turn_id: 102 } });
+	await expect(page.locator('.g-handoff-form')).toBeVisible();
+	await expect(text).toHaveCount(1);
+});
+
 const followUps = matrix.flatMap((device) =>
 	device.tag === 'en-390'
 		? [

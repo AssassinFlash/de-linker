@@ -30,7 +30,7 @@ export const contact = /* css */ `
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 }
-.g-handoff-form > :is(label, button, .g-handoff-err, div:not(:empty)) {
+.g-handoff-form > :is(.g-handoff-consent, button, .g-handoff-err, div:not(:empty)) {
 	margin-top: 14px;
 }
 .g-handoff-in {
@@ -43,9 +43,11 @@ export const contact = /* css */ `
 	padding: 8px 12px;
 	font-size: 16px;
 }
-.g-handoff-in::placeholder {
-	color: #53675f;
-	opacity: 1;
+.g-handoff-email {
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+	margin-bottom: 6px;
 }
 .g-handoff-sub {
 	min-height: 46px;
@@ -87,7 +89,7 @@ export const contact = /* css */ `
 	font-size: 14px;
 	color: #fecaca;
 }
-.g-handoff-form label {
+.g-handoff-consent {
 	display: flex;
 	align-items: flex-start;
 	gap: 10px;

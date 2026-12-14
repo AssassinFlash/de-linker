@@ -28,6 +28,15 @@ for (const { tag, viewport, lang, workspace } of matrix) {
 			const submit = card.locator('button[type=submit]');
 			await expect(submit).toBeDisabled();
 			await expect(submit).toHaveCSS('opacity', '1');
+			const address = card.locator('.g-handoff-email');
+			await expect(address).toBeVisible();
+			await expect(address).toHaveText(
+				lang === 'de'
+					? 'Geschäftliche E-Mail-Adresse'
+					: 'Business email'
+			);
+			await card.getByRole('textbox').fill('review@example.invalid');
+			await expect(address).toBeVisible();
 			for (const size of [viewport, { width: 320, height: 568 }]) {
 				await page.setViewportSize(size);
 				const fits = await card.evaluate((el) => {
@@ -35,9 +44,15 @@ for (const { tag, viewport, lang, workspace } of matrix) {
 						el.querySelector(selector)!.getBoundingClientRect();
 					const check = box('input[type=checkbox]');
 					const email = box('input[type=email]');
-					const label = box('label');
+					const label = box('.g-handoff-consent');
+					const title = el.querySelector('.g-handoff-email')!;
+					const titleBox = title.getBoundingClientRect();
 					const action = box('button[type=submit]');
 					return (
+						title.textContent!.trim().length > 0 &&
+						titleBox.height >= 16 &&
+						titleBox.bottom + 5 <= email.top &&
+						title.scrollWidth <= title.clientWidth &&
 						check.width >= 20 &&
 						check.height >= 20 &&
 						label.height >= 44 &&

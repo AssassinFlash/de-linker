@@ -477,6 +477,7 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 	const [ receipt, setReceipt ] = useState( existing?.order_number || '' );
 	const [ consent, setConsent ] = useState( false );
 	const consentId = useId();
+	const emailId = useId();
 	const [ prior, setPrior ] = useState< ExistingHandoff >();
 	const widget = useTransferWidget(
 		'genie_contact',
@@ -594,10 +595,12 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 						autoComplete="off"
 						tabIndex={ -1 }
 					/>
+					<label className="g-handoff-email" htmlFor={ emailId }>
+						{ __( 'Business email', 'linker-tools' ) }
+					</label>
 					<input
+						id={ emailId }
 						type="email"
-						aria-label={ __( 'Business email', 'linker-tools' ) }
-						placeholder={ __( 'Business email', 'linker-tools' ) }
 						className="g-handoff-in"
 						autoComplete="email"
 						required
@@ -606,7 +609,7 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 						value={ email }
 						onChange={ ( e ) => setEmail( e.target.value ) }
 					/>
-					<label htmlFor={ consentId }>
+					<label className="g-handoff-consent" htmlFor={ consentId }>
 						<input
 							id={ consentId }
 							type="checkbox"
@@ -674,7 +677,11 @@ function Transfer( {
 		}
 	}, [ busy ] );
 	if ( ! ready ) {
-		return null;
+		return kind === 'handoff' && summary ? (
+			<div className="g-ai-card" role="status">
+				{ summary }
+			</div>
+		) : null;
 	}
 	if ( kind === 'inquiry' ) {
 		const existing = auth.inquiries?.find(
