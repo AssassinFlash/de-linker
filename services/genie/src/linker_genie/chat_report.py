@@ -28,15 +28,17 @@ _LIST = re.compile(
 )
 _PV_CAPACITY = re.compile(r"kWp|PV[ -]?(?:capacity|leistung)", re.I)
 _SYSTEM_PREFIX = r"\bsystem(?:s|e)?(?=\b|[0-9])\s*(?:[-–]\s*)?"
-_NUMBER_MARKER = r"(?:#|(?:no|nr|number|nummer)\b\.?:?)\s*"
-_SYSTEM = re.compile(
-    _SYSTEM_PREFIX
-    + rf"(?:{_NUMBER_MARKER})?"
-    + r"([1-9][0-9]*(?:\s*(?:,|and|und|&)\s*[1-9][0-9]*)*)(?!\w|[.-][0-9])",
-    re.I,
-)
+_NUMBER_MARKER = r"(?:#|(?:no|nr|number|nummer)(?=\b|[0-9])\.?:?)\s*"
+_NUMBER = rf"(?:{_NUMBER_MARKER})?[1-9][0-9]*(?!\w|[.-][0-9])"
+_JOIN = r"\s*(?:,|and|und|&)\s*"
+_SYSTEM = re.compile(rf"{_SYSTEM_PREFIX}{_NUMBER}(?:{_JOIN}{_NUMBER})*", re.I)
+# Singular compact aliases such as SystemB are unknown. The plain plural
+# nouns 'systems' and 'Systeme' are not references to a particular system.
 _UNKNOWN_SYSTEM = re.compile(
-    _SYSTEM_PREFIX + rf"(?:{_NUMBER_MARKER}|[a-z]\b|[0-9])", re.I
+    rf"\bsystem(?![se]\b)[a-z][0-9]*\b"
+    rf"|{_SYSTEM_PREFIX}(?:{_NUMBER_MARKER}|[a-z][0-9]*\b|[0-9])"
+    rf"|<system>{_JOIN}(?:{_NUMBER_MARKER}|[0-9])",
+    re.I,
 )
 
 
@@ -115,7 +117,7 @@ def _battery_lines(
 
 
 def _material_answer(
-    raw: Json, page: PageContext, lang: Locale, question: str, *, battery: bool
+    raw: Json, page: PageContext, lang: Locale, wanted: set[str], *, battery: bool
 ) -> str | None:
     """Use only the exact report already verified by planning.view."""
     de = lang == "de"
@@ -171,21 +173,16 @@ def _material_answer(
         if unresolved < pending:
             return None
         systems = _battery_lines(rows, items, pending, german, de)
-        return _storage_answer(systems, question, de)
-    if battery or _SYSTEM.search(question):
+        return _storage_answer(systems, wanted, de)
+    if battery or wanted:
         return None
     return _list_summary(materials, de)
 
 
 def _storage_answer(
-    systems: dict[str, str | None], question: str, de: bool
+    systems: dict[str, str | None], wanted: set[str], de: bool
 ) -> str | None:
-    if not systems:
-        return None
-    wanted = {
-        n for group in _SYSTEM.findall(question) for n in re.findall("[0-9]+", group)
-    }
-    if not wanted.issubset(systems):
+    if not systems or not wanted.issubset(systems):
         return None
     lines = []
     for number, demand in systems.items():
@@ -267,7 +264,14 @@ def report_summary(
             else "Please reopen the saved project so I can read the selected report."
         )
     storage = bool(_BATTERY.search(question))
-    numbered = bool(_SYSTEM.search(question))
+    wanted: set[str] = set()
+
+    def select(match: re.Match[str]) -> str:
+        wanted.update(re.findall("[0-9]+", match.group()))
+        return "<system>"
+
+    normalized = _SYSTEM.sub(select, question)
+    numbered = bool(wanted)
     quantity = bool(
         re.search(
             r"quantity|how many|wie viele|stückzahl|anzahl|count|number of",
@@ -283,7 +287,7 @@ def report_summary(
         re.fullmatch(
             r"\s*(?:welche stückzahl ist für|stückzahl für|what quantity is planned for|quantity for)"
             r"\s+<system>(?: vorgesehen)?\s*\??\s*",
-            _SYSTEM.sub("<system>", question),
+            normalized,
             re.I,
         )
     )
@@ -295,7 +299,7 @@ def report_summary(
     )
     # A malformed or unresolved selector must not fall through to a
     # project-wide count, even if another selector in the question is valid.
-    if _UNKNOWN_SYSTEM.search(_SYSTEM.sub("", question)):
+    if _UNKNOWN_SYSTEM.search(normalized):
         return unavailable
     if not battery and (
         numbered
@@ -315,7 +319,7 @@ def report_summary(
     materials = None
     if battery or listing:
         if not saved["truncated"]:
-            materials = _material_answer(raw, page, lang, question, battery=battery)
+            materials = _material_answer(raw, page, lang, wanted, battery=battery)
         if not materials:
             return (
                 "Bitte öffnen Sie den gespeicherten Bericht. Ich kann die angefragten Angaben zur Stückliste nicht bestätigen."

@@ -528,6 +528,13 @@ def test_combining_project_load_with_a_subsystem_never_unlocks_pv_totals(
     "label",
     [
         "System No. A",
+        "SystemA",
+        "SystemB",
+        "System 1 and SystemB",
+        "Systems 1 and No. X",
+        "System Nr. 1 und Nr. X",
+        "System 1, #2.5",
+        "System A2",
         "System Nr. 0",
         "System #2.5",
         "System Nr. 2b",
@@ -538,5 +545,25 @@ def test_unclear_system_reference_cannot_expand_to_all_saved_systems(
     project: WP, label: str
 ) -> None:
     raw = saved_requirements("en")
-    text = answer(project, raw, f"What is the battery requirement for {label}?", "en")
-    assert "kWh" not in text
+    raw["rows"].append({"label": "equipment_setup.pv_dc_kw", "value": "100 kW"})
+    text = answer(
+        project, raw, f"Battery, PV capacity and annual load for {label}?", "en"
+    )
+    assert "kWh" not in text and "100 kWp" not in text
+
+
+@pytest.mark.parametrize(
+    ("lang", "query"),
+    [
+        ("en", "Battery requirements and PV capacity for Systems No. 1 and No. 2?"),
+        ("en", "Battery requirements and PV capacity for System #1, #2?"),
+        ("de", "Batterien und PV-Leistung für Systeme Nr. 1 und Nr. 2?"),
+    ],
+)
+def test_each_explicit_system_number_is_respected(
+    project: WP, lang: str, query: str
+) -> None:
+    raw = saved_requirements(lang)
+    raw["rows"].append({"label": "equipment_setup.pv_dc_kw", "value": "100 kW"})
+    text = answer(project, raw, query, lang)
+    assert "12 kWh" in text and "17 kWh" in text and "100 kWp" not in text
