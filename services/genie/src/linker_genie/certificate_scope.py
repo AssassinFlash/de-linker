@@ -219,12 +219,18 @@ def valid_certificate_fragment(
         ):
             return False
     limitation = proof.get("limitation_anchor")
-    if lcie_declaration(source_text) and (
-        not valid_source_anchor(limitation, sha)
-        or limitation["page"] != page
-        or limitation["chunk_id"] not in ids
-        or anchor["page"] == page
-    ):
+    limitation_text = ""
+    if lcie_declaration(source_text):
+        if (
+            not valid_source_anchor(limitation, sha)
+            or limitation["page"] != page
+            or limitation["chunk_id"] not in ids
+            or anchor["page"] == page
+        ):
+            return False
+        limitation_text = limitation["text"]
+    elif limitation is not None:
+        # The compiler supplies a limitation only for an LCIE declaration.
         return False
     return (
         chunk_id
@@ -233,7 +239,7 @@ def valid_certificate_fragment(
             source_text,
             model,
             subject_text=anchor["text"],
-            limitation_text=limitation["text"] if isinstance(limitation, dict) else "",
+            limitation_text=limitation_text,
         )
         == text
     )

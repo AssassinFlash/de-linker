@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 from copy import deepcopy
+from pathlib import Path
 from typing import Any
 
 import pytest
 from test_certificate_batch import _authorized, _target
 from test_certificate_batch import prepared as prepared
+from test_chunking import Words
+from test_publication import authority
 
 from index.chunking import Chunk
+from index.publication import compile_publication
 from index.publication_proof import ScopeProof
 from linker_genie.publication import Snapshot
+from linker_genie.publication_scope import authorize_chunk
 
 type Batch = tuple[dict[str, Any], list[Chunk], dict[str, ScopeProof]]
 
@@ -132,3 +139,49 @@ def test_a_certificate_requires_one_unambiguous_product_and_proof(
         del source.products[pid]["model"]
         del changed["certificate_scope"]["model"]
     assert not _authorized(chunk, changed, source)
+
+
+def test_fragment_rejects_unexpected_limitation_evidence() -> None:
+    path = (
+        Path(__file__).parent
+        / "fixtures/publication-compiler/legacy-certificates.json.gz"
+    )
+    fixture = json.loads(gzip.decompress(path.read_bytes()))
+    raw = fixture["manifest"]
+    raw["model_identity_revision"] = "fixture-identity-1"
+    selected, scopes = compile_publication(
+        [Chunk(**row) for row in fixture["chunks"]], raw, authority(raw), Words()
+    )
+    snapshot = Snapshot.read(raw)
+
+    def allowed(chunk: Chunk, proof: ScopeProof) -> bool:
+        return bool(
+            authorize_chunk(
+                chunk.doc_sha256,
+                proof["product_ids"],
+                proof["certificate_fragment"]["origin_scope"]["associations"],
+                proof,
+                products=snapshot.products,
+                documents=snapshot.documents,
+                chunk_id=chunk.id,
+                text=chunk.text,
+            )
+        )
+
+    checked = 0
+    for chunk in selected:
+        scope = scopes.get(chunk.id)
+        if not scope or scope["basis"] != "certificate_fragment":
+            continue
+        witness = scope["certificate_fragment"]
+
+        assert allowed(chunk, scope)
+        if witness["limitation_anchor"] is not None:
+            continue
+        checked += 1
+        variants: tuple[object, ...] = ({}, 1, witness["subject_anchor"])
+        for invalid in variants:
+            changed = deepcopy(scope)
+            changed["certificate_fragment"]["limitation_anchor"] = invalid
+            assert not allowed(chunk, changed)
+    assert checked > 0
