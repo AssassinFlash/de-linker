@@ -470,8 +470,27 @@
   .sc-configurator .sc-card > .sc-fields + p, .sc-configurator .sc-card > fieldset > .sc-fields + p { margin-block: 22px 12px; }
   .sc-configurator .sc-solar .sc-fields + h3 { margin-block: 24px 8px; }
   .sc-configurator .sc-card > :is(label, p, details) + :is(.sc-fields, details) { margin-block-start: 16px; }
-  .sc-configurator .sc-card label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 10px; }
-  .sc-configurator .sc-card label > input[type="checkbox"] { flex: none; margin: 0; padding: 0; }
+  .sc-configurator .sc-card label:has(> input[type="checkbox"]), .sc-configurator label.sc-checkbox {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .sc-configurator .sc-card label > input[type="checkbox"], .sc-configurator .sc-checkbox > input[type="checkbox"] { flex: none; margin: 0; padding: 0; }
+  .sc-configurator .sc-checkbox { min-height: 44px; line-height: 1.5; font-size: 14px; cursor: pointer; }
+  .sc-configurator .sc-notice:has(> dl.sc-fields) {
+    border: 1px solid var(--proto-color-line); border-radius: var(--proto-radius-lg); padding: clamp(16px, 3vw, 24px);
+  }
+  .sc-configurator .sc-notice > dl.sc-fields {
+    margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr)); gap: 12px 32px;
+  }
+  .sc-configurator .sc-notice > dl.sc-fields > div {
+    display: grid; grid-template-columns: minmax(0, 1fr) fit-content(42%); gap: 12px;
+    align-items: baseline; min-width: 0; line-height: 1.5; font-size: 14px; overflow-wrap: anywhere;
+  }
+  .sc-configurator .sc-notice > dl.sc-fields dd {
+    margin: 0; text-align: end; font-weight: 700; color: var(--proto-teal-900); font-variant-numeric: tabular-nums;
+  }
+  .sc-configurator .sc-notice > .sc-checkbox {
+    margin-top: 16px; border-top: 1px solid var(--proto-color-line); padding-top: 14px; font-weight: 600;
+  }
   .sc-configurator .sc-card > details > summary { cursor: pointer; min-height: 44px; align-content: center; }
   .sc-configurator .sc-card > details[open] > summary { margin-bottom: 12px; }
   .sc-configurator .sc-card { min-width: 0; padding: 26px; margin-bottom: 20px; background: var(--proto-neutral-0); border: 1px solid var(--proto-color-line); border-radius: var(--proto-radius-lg); }
