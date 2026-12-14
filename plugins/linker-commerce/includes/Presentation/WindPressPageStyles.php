@@ -21,7 +21,8 @@ final class WindPressPageStyles {
 	/** Volume imports that precede the shared account, Genie and control overrides. */
 	private const BEFORE = array(
 		'account.css'              => 'account',
-		'auth.css'                 => 'forms',
+		'auth.css'                 => 'auth',
+		'inquiry-forms.css'        => 'forms',
 		'faq.css'                  => 'library',
 		'compatibility-matrix.css' => 'compatibility',
 		'pdp.css'                  => 'product',
@@ -258,7 +259,8 @@ final class WindPressPageStyles {
 			'app_details'      => $app_details,
 			'photo_scenes'     => $home || isset( $ids['about-journal'] ),
 			'account'          => $account,
-			'forms'            => $account || $cart || $inquiry || $contact || $planner || str_contains( $content, 'linker-gate' ) || str_contains( $content, '[linker_form_assistant' ),
+			'auth'             => $account || $cart || $inquiry || str_contains( $content, 'linker-gate' ),
+			'forms'            => $account || $cart || $inquiry || $contact || $planner || str_contains( $content, '[linker_form_assistant' ),
 			'library'          => isset( $ids['linker-faq-page'] ) || str_contains( $content, '[linker_library_' ),
 			'product'          => $product,
 			'compatibility'    => $compatibility,

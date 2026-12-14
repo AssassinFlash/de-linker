@@ -80,21 +80,27 @@ $linker_inq_privacy = get_privacy_policy_url();
 				<section id="lk-inq-wa" class="lk-inq-panel" data-inq-panel="wa" role="tabpanel" aria-labelledby="lk-inq-tab-wa" hidden>
 					<div class="lk-inq-fields">
 						<label><?php esc_html_e( 'Target quantity', 'linker-commerce' ); ?>
-							<select data-inq-qty>
-								<option><?php esc_html_e( '1 unit', 'linker-commerce' ); ?></option>
-								<option><?php esc_html_e( '2–5 units', 'linker-commerce' ); ?></option>
-								<option><?php esc_html_e( '6+ units / MW project', 'linker-commerce' ); ?></option>
-							</select>
+							<span class="lk-inq-choice">
+								<select data-inq-qty>
+									<option><?php esc_html_e( '1 unit', 'linker-commerce' ); ?></option>
+									<option><?php esc_html_e( '2–5 units', 'linker-commerce' ); ?></option>
+									<option><?php esc_html_e( '6+ units / MW project', 'linker-commerce' ); ?></option>
+								</select>
+								<span aria-hidden="true" data-inq-picked="qty"></span>
+							</span>
 						</label>
 						<label><?php esc_html_e( 'Installation country / grid code', 'linker-commerce' ); ?>
-							<select data-inq-grid>
-								<option><?php esc_html_e( 'Germany (VDE-AR-N 4105 / 4110)', 'linker-commerce' ); ?></option>
-								<option><?php esc_html_e( 'Austria (TOR Erzeuger)', 'linker-commerce' ); ?></option>
-								<option><?php esc_html_e( 'Netherlands / Belgium', 'linker-commerce' ); ?></option>
-								<option><?php esc_html_e( 'Poland / CEE', 'linker-commerce' ); ?></option>
-								<option><?php esc_html_e( 'Switzerland', 'linker-commerce' ); ?></option>
-								<option><?php esc_html_e( 'Other EU market', 'linker-commerce' ); ?></option>
-							</select>
+							<span class="lk-inq-choice">
+								<select data-inq-grid>
+									<option><?php esc_html_e( 'Germany (VDE-AR-N 4105 / 4110)', 'linker-commerce' ); ?></option>
+									<option><?php esc_html_e( 'Austria (TOR Erzeuger)', 'linker-commerce' ); ?></option>
+									<option><?php esc_html_e( 'Netherlands / Belgium', 'linker-commerce' ); ?></option>
+									<option><?php esc_html_e( 'Poland / CEE', 'linker-commerce' ); ?></option>
+									<option><?php esc_html_e( 'Switzerland', 'linker-commerce' ); ?></option>
+									<option><?php esc_html_e( 'Other EU market', 'linker-commerce' ); ?></option>
+								</select>
+								<span aria-hidden="true" data-inq-picked="grid"></span>
+							</span>
 						</label>
 					</div>
 					<pre class="lk-inq-preview" data-inq-wa-preview
