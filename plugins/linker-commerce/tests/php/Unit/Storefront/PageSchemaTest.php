@@ -27,6 +27,14 @@ final class PageSchemaTest extends TestCase {
 		parent::setUp();
 		WP_Mock::userFunction( 'is_home' )->andReturn( false )->byDefault();
 		WP_Mock::userFunction( 'get_post_meta' )->with( \Mockery::type( 'int' ), '_seopress_pro_schemas_manual', true )->andReturn( array() )->byDefault();
+		WP_Mock::userFunction( 'get_post_meta' )->with( \Mockery::type( 'int' ), '_sku', true )->andReturn( '' )->byDefault();
+		WP_Mock::userFunction( 'has_filter' )->andReturn( false )->byDefault();
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array() )->byDefault();
+		WP_Mock::userFunction( 'wp_cache_supports' )->andReturn( true )->byDefault();
+		WP_Mock::userFunction( 'wp_cache_flush_runtime' )->andReturn( true )->byDefault();
+		if ( function_exists( 'pll_get_post_language' ) ) {
+			WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( false )->byDefault();
+		}
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false )->byDefault();
 	}
 
@@ -830,7 +838,7 @@ final class PageSchemaTest extends TestCase {
 		WP_Mock::userFunction( 'is_singular' )->andReturn( false );
 		WP_Mock::userFunction( 'is_page' )->andReturnUsing( static fn( $names ): bool => in_array( $post->post_name, (array) $names, true ) );
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://example.org/' );
-		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( static fn( $id, $key ): string => '_sku' === $key ? $skus[ $id ] : ( 25 === $id ? 'Modelle vergleichen' : '' ) );
+		WP_Mock::userFunction( 'get_post_meta' )->andReturnUsing( static fn( $id, $key ): string => '_sku' === $key ? ( $skus[ $id ] ?? '' ) : ( 25 === $id ? 'Modelle vergleichen' : '' ) );
 		WP_Mock::userFunction( '_x' )->andReturn( 'Startseite' );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( 'json_encode' );
 		$previous = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the test’s query fixture.

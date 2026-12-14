@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Products;
 
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
+
 /** Project the live Woo declarations onto products in the visitor's language. */
 final class CompatibilityIndex {
 
@@ -279,7 +281,7 @@ final class CompatibilityIndex {
 			'canonical_id' => $source,
 			'product_id'   => $id,
 			'name'         => html_entity_decode( get_the_title( $id ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
-			'url'          => (string) get_permalink( $id ),
+			'url'          => CanonicalProductFamilies::canonical_url( $id ),
 			'sku'          => (string) get_post_meta( $source, '_sku', true ),
 			'category'     => is_array( $terms ) ? implode( ', ', wp_list_pluck( $terms, 'name' ) ) : '',
 			'rating'       => implode( ' · ', $rating ),

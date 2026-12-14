@@ -22,10 +22,10 @@ use Linker\Commerce\Products\SelectionFacts;
  */
 final class SolutionProducts {
 	private const SKUS = array(
-		'hub'         => array( 'DLK-GOODWE-GW10KETAG20', 'DLK-SAJ-B2100HV1', 'DLK-SAJ-CHS250KT6X', 'DLK-GOODWE-GW2612BATLCDG10', 'DLK-GOODWE-ETR125', 'DLK-PYLONTECH-OPTIMUSL260OMNI' ),
-		'residential' => array( 'DLK-GOODWE-GW10KETAG20', 'DLK-GOODWE-GW83BATDG20', 'DLK-SAJ-HS26KT2X', 'DLK-SAJ-HS38KT2WP', 'DLK-SAJ-H210KT3', 'DLK-SAJ-B2100HV1', 'DLK-SAJ-HS36KT2WP', 'DLK-SAJ-HS312KT2WP', 'DLK-GOODWE-GW22KHCA20' ),
-		'commercial'  => array( 'DLK-GOODWE-GW100KETRG10', 'DLK-GOODWE-GW75KETG10', 'DLK-GOODWE-GW1126BATACG10', 'DLK-SAJ-CHS250KT6X', 'DLK-SAJ-CB21003HV5', 'DLK-PYLONTECH-OPTIMUSL260OMNI', 'DLK-GOODWE-GW80KETG10', 'DLK-GOODWE-GW50KET10' ),
-		'utility'     => array( 'DLK-GOODWE-GW2612BATLCDG10', 'DLK-GOODWE-GW2089BATLCDG10', 'DLK-GOODWE-GW100KETRG10', 'DLK-GOODWE-ETR125', 'DLK-PYLONTECH-OPTIMUSL260OMNI' ),
+		'hub'         => array( 'DLK-GOODWE-GW29999KETAG20', 'DLK-SAJ-B2250HV1', 'DLK-SAJ-CHS250KT6X', 'DLK-GOODWE-GW2612BATLCDG10', 'DLK-GOODWE-GW100KETRG10', 'DLK-PYLONTECH-OPTIMUSL260OMNI' ),
+		'residential' => array( 'DLK-GOODWE-GW29999KETAG20', 'DLK-GOODWE-GW83BATDG21', 'DLK-SAJ-HS210KT2X', 'DLK-SAJ-HS38KT2WP', 'DLK-SAJ-H225KT3', 'DLK-SAJ-B2250HV1', 'DLK-SAJ-BU350TV2PRO', 'DLK-GOODWE-GW5KEHAG20', 'DLK-GOODWE-GW22KHCA20' ),
+		'commercial'  => array( 'DLK-GOODWE-GW100KETRG10', 'DLK-GOODWE-GW100KETG10', 'DLK-GOODWE-GW1126BATACG10', 'DLK-SAJ-CHS250KT6X', 'DLK-SAJ-CB21003HV5', 'DLK-PYLONTECH-OPTIMUSL260OMNI', 'DLK-GOODWE-LXC15610', 'DLK-GOODWE-GW50KET10' ),
+		'utility'     => array( 'DLK-GOODWE-GW2612BATLCDG10', 'DLK-GOODWE-GW125261ESALCNG10', 'DLK-GOODWE-GW100KETRG10', 'DLK-GOODWE-GW120KHT', 'DLK-PYLONTECH-OPTIMUSL260OMNI' ),
 	);
 
 	/**
@@ -101,7 +101,7 @@ final class SolutionProducts {
 				'brand'           => $brand,
 				'model'           => '' !== $model ? $model : $title,
 				'name'            => $display_name,
-				'url'             => $product->get_permalink(),
+				'url'             => CanonicalProductFamilies::canonical_url( $id, (string) $product->get_permalink() ),
 				'rating'          => is_float( $value ) ? wc_format_localized_decimal( (string) $value ) . ( $power ? ' kW' : ' kWh' ) : '',
 				'sku'             => $product->get_sku(),
 				'thumb_html'      => ProductThumbnail::render( $id, '', $display_name ),

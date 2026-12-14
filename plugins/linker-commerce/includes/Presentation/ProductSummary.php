@@ -189,7 +189,14 @@ final class ProductSummary {
 				$label = ProductLanguage::de_number( (string) $facts->ac_power_kw ) . ' kW ' . $label;
 			}
 		}
-		return '' === $label ? '' : '<span class="screen-reader-text">' . esc_html( $label ) . '</span>';
+		if ( in_array( $kind, array( 'storage_system', 'battery_system', 'battery_module' ), true ) ) {
+			$facts = SelectionFacts::for_product( $id );
+			$kwh   = is_numeric( $facts->nominal_kwh ) ? $facts->nominal_kwh : $facts->usable_kwh;
+			if ( is_numeric( $kwh ) ) {
+				$label = ProductLanguage::de_number( (string) $kwh ) . ' kWh ' . $label;
+			}
+		}
+		return '' === $label ? '' : esc_html( $label );
 	}
 
 	/**

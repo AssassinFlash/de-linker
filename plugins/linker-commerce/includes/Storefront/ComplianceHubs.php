@@ -195,7 +195,7 @@ final class ComplianceHubs {
 				'title'     => $context['title'],
 				'brand'     => $record['brand'],
 				'sku'       => $context['sku'],
-				'url'       => $context['url'],
+				'url'       => CanonicalProductFamilies::canonical_url( $id, $context['url'] ),
 				'thumb_url' => $context['thumb_url'],
 				'rating'    => 'de' === $lang ? str_replace( '.', ',', $rating ) : $rating,
 				'status'    => self::model_status( $code ),

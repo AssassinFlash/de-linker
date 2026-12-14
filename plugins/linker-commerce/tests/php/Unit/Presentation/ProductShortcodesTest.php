@@ -2310,7 +2310,7 @@ final class ProductShortcodesTest extends TestCase {
 			);
 		}
 		$pdp = $this->pdp( true );
-		$this->assertSame( '<span class="screen-reader-text">Static transfer switch</span>', $pdp->summary->pdp_designation() );
+		$this->assertSame( 'Static transfer switch', $pdp->summary->pdp_designation() );
 		$html = $pdp->specs->pdp_customs_logistics();
 		$this->assertStringContainsString( '8537 10 98', $html );
 		$this->assertStringContainsString( 'Non-hazardous', $html );

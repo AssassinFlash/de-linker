@@ -69,7 +69,7 @@ final class PdpMultimodalTest extends TestCase {
 		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( $key, $version, $url ) => $url . '?' . $key . '=' . $version );
 		$media = PdpMultimodal::for_product( $id );
 		self::assertNotNull( $media );
-		self::assertSame( 'de' === $lang ? 'Technische Auswahlhilfe' : 'Engineering Decision Proof', $media['kicker'] );
+		self::assertSame( 'de' === $lang ? 'Technische Auswahlhilfe' : 'Technical Selection Overview', $media['kicker'] );
 		$paths = array(
 			'card_url'   => "cards/{$model}-{$lang}.webp",
 			'webm_url'   => "loops/{$loop}/loop.webm",

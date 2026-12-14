@@ -53,16 +53,16 @@ final class ProductSpecifications {
 		$group = \is_array( $view['spec_groups'] ?? null ) ? $view['spec_groups'] : array();
 		if ( array() !== $group ) {
 			foreach ( $group as $spec_group ) {
-				$body = '<dl class="pdp-stat-wrap">';
+				$body = '<table class="pdp-stat-wrap"><tbody>';
 				foreach ( $spec_group['rows'] as $row ) {
 					$value = trim( (string) $row['value'] . ' ' . (string) $row['unit'] );
-					$body .= '<div class="pdp-stat-row"><dt>' . esc_html( $row['label'] ) . '</dt><dd>' . esc_html( $value );
+					$body .= '<tr class="pdp-stat-row"><th scope="row">' . esc_html( $row['label'] ) . '</th><td>' . esc_html( $value );
 					if ( '' !== $row['note'] ) {
 						$body .= '<div class="pdp-reading pdp-muted">' . esc_html( $row['note'] ) . '</div>';
 					}
-					$body .= '</dd></div>';
+					$body .= '</td></tr>';
 				}
-				$body   .= '</dl>';
+				$body   .= '</tbody></table>';
 				$decks[] = array(
 					'title' => (string) $spec_group['title'],
 					'body'  => $body,
@@ -72,11 +72,11 @@ final class ProductSpecifications {
 		if ( array() === $decks ) {
 			$attributes = \is_array( $view['attributes'] ?? null ) ? $view['attributes'] : array();
 			if ( array() !== $attributes ) {
-				$body = '<dl class="pdp-stat-wrap">';
+				$body = '<table class="pdp-stat-wrap"><tbody>';
 				foreach ( $attributes as $row ) {
-					$body .= '<div class="pdp-stat-row"><dt>' . esc_html( $row['label'] ) . '</dt><dd>' . esc_html( $row['value'] ) . '</dd></div>';
+					$body .= '<tr class="pdp-stat-row"><th scope="row">' . esc_html( $row['label'] ) . '</th><td>' . esc_html( $row['value'] ) . '</td></tr>';
 				}
-				$body   .= '</dl>';
+				$body   .= '</tbody></table>';
 				$decks[] = array(
 					'title' => __( 'Specifications', 'linker-commerce' ),
 					'body'  => $body,
@@ -264,18 +264,19 @@ final class ProductSpecifications {
 		if ( ! $product instanceof WC_Product ) {
 			return '';
 		}
-		$handoff = DirectInquiryLink::handoff( 'product-sizing', $product );
-		$kind    = Materials::contract_type( (string) Materials::identity( $product )['kind'] );
-		$storage = in_array( $kind, array( 'battery', 'system' ), true );
-		$model   = (string) $view['model'];
-		$prompt  = $storage
+		$handoff      = DirectInquiryLink::handoff( 'product-sizing', $product );
+		$device_class = SelectionFacts::for_product( $id )->device_class;
+		$pairable     = in_array( $device_class, array( 'inverters', 'battery-systems', 'home-storage' ), true );
+		$storage      = in_array( $device_class, array( 'battery-systems', 'home-storage' ), true );
+		$model        = (string) $view['model'];
+		$prompt       = $storage
 			/* translators: %s: equipment model. */
 			? sprintf( __( 'Which inverters are compatible with %s? Please include the manufacturer documentation.', 'linker-commerce' ), $model )
 			/* translators: %s: equipment model. */
 			: sprintf( __( 'Which equipment is compatible with %s? Please include the manufacturer documentation.', 'linker-commerce' ), $model );
 		$ask    = '<button type="button" class="pdp-btn pdp-btn-secondary" data-pdp-ask data-ask-message="' . esc_attr( $prompt ) . '">' . esc_html__( 'Ask Genie', 'linker-commerce' ) . '</button>';
 		$paired = linker_commerce_pdp_has_pairings();
-		if ( $paired || ( ! $storage && 'commercial' !== SelectionFacts::for_product( $id )->application ) ) {
+		if ( $paired || ! $pairable || ( ! $storage && 'commercial' !== SelectionFacts::for_product( $id )->application ) ) {
 			$matrix = $paired ? '' : self::matrix_link( $view['brand'], true );
 			return '<div class="pdp-block sf-container pdp-compatibility-check">' . $handoff . '<div class="pdp-compatibility-actions">' . $ask . '</div>' . $matrix . '</div>';
 		}

@@ -74,7 +74,7 @@ final class BrandCompatibilityProfiles {
 				'model' => $model,
 				'name'  => $name,
 				'brand' => $item['brand'],
-				'url'   => (string) get_permalink( $id ),
+				'url'   => CanonicalProductFamilies::canonical_url( $id ),
 			);
 		}
 		uasort( $models, static fn ( $a, $b ) => strnatcasecmp( $a['name'], $b['name'] ) );

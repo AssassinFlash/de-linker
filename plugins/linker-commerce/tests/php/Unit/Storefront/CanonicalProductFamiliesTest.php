@@ -61,7 +61,9 @@ final class CanonicalProductFamiliesTest extends TestCase {
 	/** Series links stay local and never substitute another language or a hidden product. */
 	public function test_local_series_link_preserves_model_identity(): void {
 		$this->published_products();
-		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $post ): string => "https://linker.test/model/$post->ID/" );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing(
+			static fn( int|\WP_Post $post ): string => 'https://linker.test/model/' . ( $post instanceof \WP_Post ? $post->ID : $post ) . '/'
+		);
 		foreach ( array( 14, 114 ) as $id ) {
 			$post = new \WP_Post(
 				(object) array(
@@ -91,6 +93,8 @@ final class CanonicalProductFamiliesTest extends TestCase {
 		);
 		self::assertNull( CanonicalProductFamilies::series_link( 14 ) );
 		self::assertNull( CanonicalProductFamilies::series_link( 51 ) );
+		self::assertSame( 'https://linker.test/model/14/', CanonicalProductFamilies::canonical_url( 11 ) );
+		self::assertSame( 'https://linker.test/model/14/', CanonicalProductFamilies::canonical_url( 14 ) );
 		self::assertSame(
 			array(
 				'name' => 'GoodWe ET-G10-Serie',

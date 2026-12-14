@@ -164,6 +164,7 @@ final class ArchiveHubs {
 	/** Product chips resolved through their native WooCommerce translation pairs. */
 	private const CHIP_PRODUCTS = array(
 		'goodwe-gw125-261-esa-lcn-g10'            => 6321,
+		'goodwe-gw100k-ht'                        => 9338,
 		'goodwe-gw11k-hca-20'                     => 3557,
 		'goodwe-gw22k-hca-20'                     => 3587,
 		'goodwe-gw80k-et-g10'                     => 1946,
@@ -372,7 +373,7 @@ final class ArchiveHubs {
 			$product_id = self::CHIP_PRODUCTS[ $matches[1] ];
 			$local_id   = 'de' === $lang ? PageUrls::twin( $product_id, 'de' ) : $product_id;
 			return array(
-				'url'      => $local_id ? (string) get_permalink( $local_id ) : '',
+				'url'      => $local_id ? CanonicalProductFamilies::canonical_url( $local_id ) : '',
 				'nofollow' => false,
 			);
 		}
