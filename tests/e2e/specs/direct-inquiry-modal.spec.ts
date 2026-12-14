@@ -156,17 +156,19 @@ for (const lang of ['en', 'de'] as const) {
 			await expect(
 				page.locator('#lk-floating-cta-template, .lk-mobile-cta-bar')
 			).toHaveCount(0);
-			await page.setViewportSize({ width: 768, height: 900 });
 			const contact = page.locator('form.linker-contact-form');
-			await contact.locator('input[name="consent"]').focus();
-			await expect(
-				contact.locator('a.linker-form-assistant')
-			).toBeVisible();
-			await expect(
-				page.locator(
-					'.linker-genie-open[aria-expanded="false"]:visible'
-				)
-			).toHaveCount(0);
+			for (const width of [768, 1101, 1200, 1440]) {
+				await page.setViewportSize({ width, height: 900 });
+				await contact.locator('input[name="consent"]').focus();
+				await expect(
+					contact.locator('a.linker-form-assistant')
+				).toBeVisible();
+				await expect(
+					page.locator(
+						'.linker-genie-open[aria-expanded="false"]:visible'
+					)
+				).toHaveCount(0);
+			}
 			await page.setViewportSize({ width: 390, height: 844 });
 			for (const area of ['.linker-contact-rail', '#tv-footer-v2']) {
 				const desk = page.locator(area);

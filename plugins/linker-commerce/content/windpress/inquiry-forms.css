@@ -427,8 +427,12 @@ a.linker-form-assistant {
 	text-underline-offset: 3px;
 }
 .linker-form-helpers > a.linker-form-assistant { display: inline-flex; }
-/* Keep the inline launcher available where the dock can cover long consent text. */
-@media (max-width: 1100px) {
+/* The form already offers Genie. Its floating twin can cover wrapped
+   consent text even on wide screens. The opened conversation stays visible. */
+:is(form.linker-contact-form, form.linker-inquiry-form) a.linker-form-assistant { display: inline-flex; }
+body:has(:is(form.linker-contact-form, form.linker-inquiry-form) a.linker-form-assistant:not([hidden]))
+	.linker-genie:has(> .linker-genie-open[aria-expanded="false"]) { display: none; }
+@media (max-width: 700px) {
 	body:has(a.linker-form-assistant) .linker-genie:has(> .linker-genie-open[aria-expanded="false"]),
 	#contact-form:has(a.linker-form-assistant) .linker-contact-explore { display: none; }
 	a.linker-form-assistant { display: inline-flex; }
