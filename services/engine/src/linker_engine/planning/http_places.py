@@ -256,7 +256,11 @@ def _no_outline(country: str) -> Object:
 
 
 def _official_3d_outline(
-    place: geo.Place, latitude: float, longitude: float
+    place: geo.Place,
+    latitude: float,
+    longitude: float,
+    *,
+    exclusions: list[Ring2] | None = None,
 ) -> Object | None:
     # The planner also calls this endpoint with its postcode fallback. Such
     # a position can find a building, but cannot identify a preferred roof.
@@ -271,8 +275,10 @@ def _official_3d_outline(
             return None
         if model is None:
             return None
-        if not model.buildings:
+        if model.blocked:
             return _no_outline(place.country)
+        if exclusions is not None:
+            exclusions.extend(model.excluded_wgs84())
         point = Point(europe.to_model(model.country).transform(longitude, latitude))
         match = _nearest(
             ((item.footprint, item.planes) for item in model.buildings),
@@ -312,7 +318,12 @@ def _official_3d_outline(
         ),
         point,
     )
-    if selected is None:
+    if selected is None or not selected.planes:
+        if exclusions is not None:
+            exclusions.extend(
+                [lod2.to_wgs84(tile.zone, x, y) for x, y in ring]
+                for ring in index.get("excluded", ())
+            )
         return None
     return _survey(
         place.country,
@@ -394,10 +405,15 @@ def register_places(app: FastAPI, workspace: Workspace) -> None:
         place = geo.lookup(body.query.strip(), body.country)
         if place is None:
             raise NotFound("place not found")
-        official = _official_3d_outline(place, body.latitude, body.longitude)
+        exclusions: list[Ring2] = []
+        official = _official_3d_outline(
+            place, body.latitude, body.longitude, exclusions=exclusions
+        )
         if official is not None:
             return official
-        found = footprints.outline_payload(place.country, body.latitude, body.longitude)
+        found = footprints.outline_payload(
+            place.country, body.latitude, body.longitude, excluded=tuple(exclusions)
+        )
         if found is None:
             return _no_outline(place.country)
         return _with_reference(

@@ -32,7 +32,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from shapely.geometry import MultiPoint, Polygon
+from shapely.geometry import MultiPoint, MultiPolygon, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
@@ -382,9 +382,18 @@ class Tile:
         distance, number = best
         component = grid.components[number]
         excluded: list[Ring2] = []
+        surfaces = _surfaces(self, component, excluded)
+        footprint = _hull_points(self, component, excluded, marker=Point(x, y))
+        if not surfaces:
+            # A nearby feature rejected by the size rules can force a 2D
+            # lookup. That lookup may choose a different building entirely.
+            for other in nearby - {number}:
+                faces = grid.components[other]
+                if _component_distance(self, faces, x, y) <= tolerance_m:
+                    _hull_points(self, faces, excluded)
         return BuildingSurfaces(
-            surfaces=_surfaces(self, component, excluded),
-            footprint=_hull_points(self, component, excluded),
+            surfaces=surfaces,
+            footprint=footprint,
             excluded=excluded,
             distance_m=round(distance, 2),
             unique_hit=hits == 1,
@@ -582,7 +591,12 @@ def _encloses_opening(tile: Tile, component: list[int], x: float, y: float) -> b
 
 
 def _hull_points(
-    tile: Tile, component: list[int], excluded: list[Ring2], *, exact: bool = False
+    tile: Tile,
+    component: list[int],
+    excluded: list[Ring2],
+    *,
+    exact: bool = False,
+    marker: Point | None = None,
 ) -> list[tuple[float, float]]:
     """Clean, non-self-intersecting counter-clockwise plan outline of faces."""
     triangles: list[Polygon] = []
@@ -603,15 +617,21 @@ def _hull_points(
     ring_poly: Polygon | None = None
     if triangles:
         merged = unary_union(triangles)
-        if (
-            isinstance(merged, Polygon)
-            and merged.is_valid
-            and not merged.is_empty
-            and merged.area > 1e-6
-        ):
+        # The whole footprint is also examined, independently of individual
+        # roof area limits. A single DXF owner can contain disconnected parts.
+        parts = list(merged.geoms) if isinstance(merged, MultiPolygon) else [merged]
+        polygons = [
+            part
+            for part in parts
+            if isinstance(part, Polygon) and part.is_valid and part.area > 1e-6
+        ]
+        for part in polygons:
+            if part.interiors:
+                excluded.append([(px, py) for px, py in part.exterior.coords])
+        if marker is not None and polygons:
+            ring_poly = min(polygons, key=marker.distance)
+        elif isinstance(merged, Polygon) and polygons:
             ring_poly = merged
-            if merged.interiors:
-                excluded.append([(px, py) for px, py in merged.exterior.coords])
     # A hull can locate a building, but would add unmeasured roof area.
     if exact and (ring_poly is None or ring_poly.interiors):
         return []

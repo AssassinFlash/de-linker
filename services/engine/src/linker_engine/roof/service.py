@@ -27,7 +27,7 @@ from ..models import (
 )
 from ..texts import t
 from . import europe, footprints, lod2
-from .citygml import Building, RoofPlane
+from .citygml import Building, Ring2, RoofPlane
 from .packing import pack
 
 # A click on the eaves overhang or the roof edge of the aerial image still
@@ -92,6 +92,15 @@ class RoofService:
         # not built yet.
         model = europe.read(place.country, latitude, longitude)
         if model is not None:
+            if not model.blocked and not model.buildings:
+                return self._from_footprints(
+                    place.country,
+                    latitude,
+                    longitude,
+                    locale,
+                    module,
+                    excluded=model.excluded_wgs84(),
+                )
             return self._from_model(model, latitude, longitude, locale, module)
         # No measured roof geometry here. Germany still answers from its states'
         # LoD2; every other country answers from the global building footprints,
@@ -271,6 +280,8 @@ class RoofService:
         longitude: float,
         locale: Locale,
         module: PanelDimensions,
+        *,
+        excluded: tuple[Ring2, ...] = (),
     ) -> RoofResult:
         """The real outline of the building at a position, with no measured roof.
 
@@ -313,7 +324,9 @@ class RoofService:
             except OSError:
                 pass
         ring = footprints.nearest(
-            footprints.outlines(archive, latitude, longitude), latitude, longitude
+            footprints.outlines(archive, latitude, longitude, excluded=excluded),
+            latitude,
+            longitude,
         )
         if ring is None:
             return empty

@@ -101,7 +101,9 @@ def test_footprint_links_require_the_exact_registered_source_and_licence(
     monkeypatch.setattr(
         footprints,
         "outline_payload",
-        lambda *_: dict(source=name, licence=licence, outline=ring, planes=[]),
+        lambda *_, **kwargs: dict(
+            source=name, licence=licence, outline=ring, planes=[]
+        ),
     )
     data = _response(outline_client, "AT", "1010", 48.2082, 16.3738)
     assert data["source"] == name and data["licence"] == licence

@@ -97,14 +97,20 @@ class ModelUnavailable(RuntimeError):
 @dataclass(frozen=True)
 class ModelResult:
     country: str
-    # Empty when a measured opening prevents drawing at this position.
-    # A missing survey instead returns None so a 2D source may be used.
     buildings: list[Building]
     licence: str
     # Coordinates are returned in the model's own projected CRS so the caller
     # can reproduce the same rings for the map.
     transformer: Transformer
     can_suggest: bool = True
+    blocked: bool = False
+    excluded: tuple[Ring2, ...] = ()
+
+    def excluded_wgs84(self) -> tuple[Ring2, ...]:
+        return tuple(
+            [self.transformer.transform(x, y) for x, y in ring]
+            for ring in self.excluded
+        )
 
 
 def _dutch_bbox(latitude: float, longitude: float, metres: float) -> str:
@@ -265,14 +271,25 @@ def _dutch_buildings(document: dict[str, Any]) -> list[Building]:
     return buildings
 
 
-def _at_marker(buildings: list[Building], x: float, y: float) -> list[Building] | None:
-    if any(
-        distance_m(ring, x, y) == 0
-        for building in buildings
-        for ring in building.excluded
-    ):
-        return []
-    return [building for building in buildings if building.planes] or None
+def _at_marker(
+    country: str, buildings: list[Building], x: float, y: float, *, can_suggest: bool
+) -> ModelResult | None:
+    # Retain exclusions even if no usable roof was returned. A second
+    # provider may snap to a building outside the submitted position.
+    excluded = tuple(ring for b in buildings for ring in b.excluded)
+    blocked = any(distance_m(ring, x, y) == 0 for ring in excluded)
+    available = [] if blocked else [b for b in buildings if b.planes]
+    if not available and not excluded:
+        return None
+    return ModelResult(
+        country=country,
+        buildings=available,
+        licence=LICENCES[country],
+        transformer=_to_wgs84(country),
+        can_suggest=bool(available) and can_suggest,
+        excluded=excluded,
+        blocked=blocked,
+    )
 
 
 def documented_models() -> dict[str, str]:
@@ -290,18 +307,21 @@ def read(country: str, latitude: float, longitude: float) -> ModelResult | None:
     """
     if country == "NL":
         x, y = to_model("NL").transform(longitude, latitude)
+        nearby: list[Building] = []
         for radius in (30.0, 60.0):
-            document = _fetch_dutch(latitude, longitude, search_m=radius)
-            buildings = _at_marker(_dutch_buildings(document), x, y)
-            if buildings is not None:
-                return ModelResult(
-                    country="NL",
-                    buildings=buildings,
-                    licence=LICENCES["NL"],
-                    transformer=_to_wgs84("NL"),
-                    can_suggest=bool(buildings) and _complete_dutch_page(document),
-                )
-        return None
+            try:
+                document = _fetch_dutch(latitude, longitude, search_m=radius)
+            except ModelUnavailable:
+                if nearby:
+                    return _at_marker("NL", nearby, x, y, can_suggest=False)
+                raise
+            nearby.extend(_dutch_buildings(document))
+            model = _at_marker(
+                "NL", nearby, x, y, can_suggest=_complete_dutch_page(document)
+            )
+            if model is not None and (model.blocked or model.buildings):
+                return model
+        return model
     if country in ("CH", "LI"):
         return _read_swiss(latitude, longitude, country=country, tolerance_m=60.0)
     return None
@@ -374,16 +394,7 @@ def _read_swiss(
             for surface in found.surfaces
         ],
     )
-    buildings = _at_marker([building], x, y)
-    if buildings is None:
-        return None
-    return ModelResult(
-        country=country,
-        buildings=buildings,
-        can_suggest=bool(buildings) and found.unique_hit,
-        licence=LICENCES[country],
-        transformer=_to_wgs84(country),
-    )
+    return _at_marker(country, [building], x, y, can_suggest=found.unique_hit)
 
 
 def _swiss_tile(

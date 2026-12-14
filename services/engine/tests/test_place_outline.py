@@ -140,7 +140,7 @@ def test_place_outline_returns_3d_planes_for_nl_and_falls_back_to_footprints(
     # 2. Fallback to footprints when 3D model is unavailable (e.g. AT)
     monkeypatch.setattr(
         "linker_engine.roof.footprints.outline_payload",
-        lambda c, la, lo: {
+        lambda c, la, lo, **kwargs: {
             "outline": [[16.3738, 48.2082], [16.3740, 48.2082], [16.3740, 48.2084]],
             "source": "Microsoft building footprints",
             "licence": "CDLA-Permissive 2.0 (Microsoft Building Footprints)",

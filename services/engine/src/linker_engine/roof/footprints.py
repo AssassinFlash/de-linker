@@ -33,6 +33,11 @@ from http.client import IncompleteRead
 from pathlib import Path
 from typing import Any, cast
 
+from shapely import STRtree
+from shapely.geometry import Polygon
+
+from .citygml import Ring2
+
 USER_AGENT = "linker-engine (de-linker.com Solution Configurator)"
 
 CATALOGUE = (
@@ -191,15 +196,19 @@ def part_url(region: str, key: str) -> str | None:
 
 
 def outlines(
-    archive: bytes | Path, latitude: float, longitude: float
-) -> list[list[tuple[float, float]]]:
+    archive: bytes | Path,
+    latitude: float,
+    longitude: float,
+    *,
+    excluded: tuple[Ring2, ...] = (),
+) -> list[Ring2]:
     """Usable outlines near this marker, in WGS84 degrees."""
-    return _nearby(archive, latitude, longitude) or []
+    return _nearby(archive, latitude, longitude, [Polygon(r) for r in excluded]) or []
 
 
 def _nearby(
-    archive: bytes | Path, latitude: float, longitude: float
-) -> list[list[tuple[float, float]]] | None:
+    archive: bytes | Path, latitude: float, longitude: float, exclusions: list[Polygon]
+) -> list[Ring2] | None:
     """An empty search permits another provider. A known opening returns None.
 
     Streams the gzipped GeoJSON lines so a 200 MB uncompressed cell never sits
@@ -221,10 +230,6 @@ def _nearby(
             except ValueError:
                 continue
             for ring, has_opening in _polygons(item):
-                if has_opening:
-                    if _distance_deg(ring, latitude, longitude) == 0:
-                        return None
-                    continue
                 lons = [point[0] for point in ring]
                 lats = [point[1] for point in ring]
                 # 0.01 degrees is about 1 km, the scale of a click.
@@ -232,8 +237,14 @@ def _nearby(
                     min(lats) - 0.01 <= latitude <= max(lats) + 0.01
                     and min(lons) - 0.01 <= longitude <= max(lons) + 0.01
                 ):
-                    near.append(ring)
-    return near
+                    if has_opening:
+                        if _distance_deg(ring, latitude, longitude) == 0:
+                            return None
+                        exclusions.append(Polygon(ring))
+                    else:
+                        near.append(ring)
+    # A contradictory feature may occur later in the archive.
+    return _eligible(near, exclusions)
 
 
 def _polygons(item: dict[str, Any]) -> Iterator[tuple[list[tuple[float, float]], bool]]:
@@ -293,6 +304,33 @@ def simplify(
     if len(kept) < 3:
         return ring
     return kept
+
+
+def _eligible(candidates: list[Ring2], exclusions: list[Polygon]) -> list[Ring2]:
+    if not exclusions:
+        return candidates
+    # A footprint part can contain thousands of buildings. Build one
+    # spatial index for this request instead of comparing every pair.
+    tree = STRtree(exclusions)
+    return [ring for ring in candidates if _safe(ring, tree)]
+
+
+def _safe(ring: Ring2, tree: STRtree) -> bool:
+    """Reject positive area overlap, preserving a solid annex along a shared edge."""
+    simplified = simplify(ring)
+    rounded = [(round(x, 7), round(y, 7)) for x, y in simplified]
+    previous = None
+    for points in (ring, simplified, rounded):
+        if points == previous:
+            continue
+        previous = points
+        shape = Polygon(points)
+        if not shape.is_valid or any(
+            shape.relate_pattern(tree.geometries[i], "T********")
+            for i in tree.query(shape)
+        ):
+            return False
+    return True
 
 
 def nearest(
@@ -426,7 +464,11 @@ def _archive_path(country: str, key: str, url: str) -> Path | None:
 
 
 def _overpass_outline(
-    latitude: float, longitude: float, *, tolerance_m: float = 25.0
+    latitude: float,
+    longitude: float,
+    *,
+    tolerance_m: float = 25.0,
+    exclusions: list[Polygon],
 ) -> list[tuple[float, float]] | None:
     """Lightweight OpenStreetMap Overpass building fallback when footprints miss."""
     radius = max(25, int(math.ceil(tolerance_m)))
@@ -465,7 +507,9 @@ def _overpass_outline(
             candidates.append(points)
     if not candidates:
         return None
-    return nearest(candidates, latitude, longitude, tolerance_m=tolerance_m)
+    return nearest(
+        _eligible(candidates, exclusions), latitude, longitude, tolerance_m=tolerance_m
+    )
 
 
 def _outline_with_source(
@@ -474,9 +518,11 @@ def _outline_with_source(
     longitude: float,
     *,
     tolerance_m: float = CENTROID_TOLERANCE_M,
+    excluded: tuple[Ring2, ...] = (),
 ) -> tuple[list[tuple[float, float]], str, str] | None:
     if country.upper() not in REGION_NAMES:
         return None
+    exclusions = [Polygon(ring) for ring in excluded]
     key = quadkey(latitude, longitude)
     try:
         url = part_url(country, key)
@@ -485,16 +531,16 @@ def _outline_with_source(
     if url is not None:
         archive = _archive_path(country, key, url)
         if archive is not None:
-            candidates = _nearby(archive, latitude, longitude)
+            candidates = _nearby(archive, latitude, longitude, exclusions)
             if candidates is None:
                 return None
             ring = nearest(candidates, latitude, longitude, tolerance_m=tolerance_m)
             if ring is not None:
                 return ring, "Microsoft building footprints", LICENCE
     osm_ring = _overpass_outline(
-        latitude, longitude, tolerance_m=max(25.0, tolerance_m)
+        latitude, longitude, tolerance_m=max(25.0, tolerance_m), exclusions=exclusions
     )
-    if osm_ring is not None:
+    if osm_ring is not None and _eligible([osm_ring], exclusions):
         return osm_ring, "OpenStreetMap contributors", OSM_LICENCE
     return None
 
@@ -521,9 +567,12 @@ def outline_payload(
     longitude: float,
     *,
     tolerance_m: float = CENTROID_TOLERANCE_M,
+    excluded: tuple[Ring2, ...] = (),
 ) -> dict[str, Any] | None:
     """The outline with the source and licence a screen has to display."""
-    result = _outline_with_source(country, latitude, longitude, tolerance_m=tolerance_m)
+    result = _outline_with_source(
+        country, latitude, longitude, tolerance_m=tolerance_m, excluded=excluded
+    )
     if result is None:
         return None
     ring, source, licence = result
