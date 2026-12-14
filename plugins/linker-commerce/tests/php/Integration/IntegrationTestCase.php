@@ -134,7 +134,11 @@ abstract class IntegrationTestCase extends TestCase {
 		try {
 			parent::setUp();
 			$this->later( parent::tearDown( ... ) );
-			$this->later( static fn () => wp_set_current_user( 0 ) );
+			$this->later(
+				static function (): void {
+					wp_set_current_user( 0 );
+				}
+			);
 			require_once dirname( __DIR__, 2 ) . '/fixtures/TestMailRedirect.php';
 			$this->original_mail = TestMailRedirect::read();
 			TestMailRedirect::enable( self::TESTER );
@@ -151,7 +155,11 @@ abstract class IntegrationTestCase extends TestCase {
 		// In-process fixtures drive their own consumer. Do not let a separate HTTP
 		// request consume them before that test installs its simulated provider.
 		$queue_runner = static fn (): bool => false;
-		$this->later( static fn () => remove_filter( 'action_scheduler_allow_async_request_runner', $queue_runner, 999 ) );
+		$this->later(
+			static function () use ( $queue_runner ): void {
+				remove_filter( 'action_scheduler_allow_async_request_runner', $queue_runner, 999 );
+			}
+		);
 		add_filter( 'action_scheduler_allow_async_request_runner', $queue_runner, 999 );
 		$wake = static function ( $pre, $args, $url ) {
 			if ( str_contains( $url, 'action=as_async_request_queue_runner' ) ) {
@@ -160,7 +168,11 @@ abstract class IntegrationTestCase extends TestCase {
 			return false === $pre && str_contains( $url, 'action=linker_inquiry_assessment_wake' )
 				? new \WP_Error( 'fixture_async_blocked' ) : $pre;
 		};
-		$this->later( static fn () => remove_filter( 'pre_http_request', $wake, 999 ) );
+		$this->later(
+			static function () use ( $wake ): void {
+				remove_filter( 'pre_http_request', $wake, 999 );
+			}
+		);
 		add_filter( 'pre_http_request', $wake, 999, 3 );
 	}
 
