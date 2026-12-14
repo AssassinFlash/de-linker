@@ -163,52 +163,6 @@ export const messages = /* css */ `
 	color: #ffffff;
 	border-color: #065f46;
 }
-.g-cmp-wrap {
-	background: #ffffff;
-	border: 1px solid rgba(11, 25, 19, 0.11);
-	border-radius: 18px;
-	overflow: hidden;
-}
-.g-cmp-cap {
-	background: #f0fdf4;
-	border-bottom: 1px solid rgba(6, 95, 70, 0.14);
-	padding: 8px 14px;
-	font-family: 'JetBrains Mono', monospace;
-	font-size: 10px;
-	font-weight: 700;
-	color: #065f46;
-	letter-spacing: 0.05em;
-}
-.g-cmp-scroll {
-	overflow-x: auto;
-}
-.g-cmp-tbl {
-	width: 100%;
-	border-collapse: collapse;
-	font-size: 11.5px;
-	text-align: left;
-}
-.g-cmp-tbl th {
-	background: #fafaf7;
-	padding: 9px 12px;
-	font-weight: 700;
-	color: #0b1913;
-	border-bottom: 1px solid rgba(11, 25, 19, 0.09);
-	white-space: nowrap;
-}
-.g-cmp-tbl td {
-	padding: 8px 12px;
-	border-bottom: 1px solid rgba(11, 25, 19, 0.06);
-	color: #292524;
-}
-.g-cmp-tbl tr:last-child td {
-	border-bottom: none;
-}
-.g-cmp-tbl td:first-child {
-	font-weight: 700;
-	color: #44403c;
-	white-space: nowrap;
-}
 .g-docs {
 	display: flex;
 	flex-direction: column;

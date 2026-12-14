@@ -6,6 +6,7 @@ import {
 	useEffect,
 	useState,
 	useId,
+	type CSSProperties,
 	type ReactNode,
 } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
@@ -279,40 +280,47 @@ const CompareUI = makeAssistantToolUI< unknown, Comparison >( {
 		result?.models?.length ? (
 			<>
 				<div className="g-cmp-wrap">
-					<div className="g-cmp-scroll">
-						<table className="g-cmp-tbl">
-							<caption className="g-cmp-cap">
-								{ __( 'Technical comparison', 'linker-tools' ) }
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">
-										{ __( 'Model', 'linker-tools' ) }
+					<table
+						className="g-cmp-tbl"
+						style={
+							{
+								'--model-count': result.models.length,
+							} as CSSProperties
+						}
+					>
+						<caption className="g-cmp-cap">
+							{ __( 'Technical comparison', 'linker-tools' ) }
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">
+									{ __( 'Model', 'linker-tools' ) }
+								</th>
+								{ result.models.map( ( item ) => (
+									<th scope="col" key={ item.model }>
+										<Link href={ item.canonical_url }>
+											{ item.model }
+										</Link>
 									</th>
+								) ) }
+							</tr>
+						</thead>
+						<tbody>
+							{ result.rows.map( ( row ) => (
+								<tr key={ row.parameter }>
+									<th scope="row">{ row.parameter }</th>
 									{ result.models.map( ( item ) => (
-										<th scope="col" key={ item.model }>
-											<Link href={ item.canonical_url }>
-												{ item.model }
-											</Link>
-										</th>
+										<td
+											key={ item.model }
+											data-model={ item.model }
+										>
+											{ row.values[ item.model ] ?? '—' }
+										</td>
 									) ) }
 								</tr>
-							</thead>
-							<tbody>
-								{ result.rows.map( ( row ) => (
-									<tr key={ row.parameter }>
-										<th scope="row">{ row.parameter }</th>
-										{ result.models.map( ( item ) => (
-											<td key={ item.model }>
-												{ row.values[ item.model ] ??
-													'—' }
-											</td>
-										) ) }
-									</tr>
-								) ) }
-							</tbody>
-						</table>
-					</div>
+							) ) }
+						</tbody>
+					</table>
 				</div>
 				<Options items={ result.follow_ups } />
 			</>

@@ -45,12 +45,17 @@ export default defineConfig({
 				'header-parity.spec.ts',
 				'planner-direct-capacity.spec.ts',
 				'genie-draft.spec.ts',
+				'genie-comparison.spec.ts',
 			],
 			use: { ...devices['Desktop Safari'] },
 		},
 		{
 			name: 'firefox',
-			testMatch: ['header-parity.spec.ts', 'genie-draft.spec.ts'],
+			testMatch: [
+				'header-parity.spec.ts',
+				'genie-draft.spec.ts',
+				'genie-comparison.spec.ts',
+			],
 			use: {
 				...devices['Desktop Firefox'],
 				// The header fixture runs entirely on the local WordPress instance.

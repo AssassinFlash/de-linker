@@ -1,6 +1,7 @@
 import { panel } from './styles/panel';
 import { history } from './styles/history';
 import { messages } from './styles/messages';
+import { comparison } from './styles/comparison';
 import { contact } from './styles/contact';
 import { composer } from './styles/composer';
 import { welcome } from './styles/welcome';
@@ -35,10 +36,11 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
-.g-stream, .g-rail, .g-tlist, .g-cmp-scroll, .g-help nav { overscroll-behavior: contain; }
+.g-stream, .g-rail, .g-tlist, .g-help nav { overscroll-behavior: contain; }
 ${ panel }
 ${ history }
 ${ messages }
+${ comparison }
 ${ contact }
 ${ composer }
 ${ welcome }
