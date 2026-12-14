@@ -396,6 +396,7 @@ class Desk:
                     else ("compatibility",)
                     if self.condition_request
                     else None,
+                    separate_files=self.file_request is not None,
                     clock=self.clock,
                 )
         except knowledge.KnowledgeUnavailable:

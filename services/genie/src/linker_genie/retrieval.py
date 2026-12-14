@@ -22,6 +22,7 @@ import time
 from collections.abc import Iterator, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
+from itertools import zip_longest
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -38,6 +39,7 @@ from linker_genie.embedding import (
     query_encoder,
 )
 from linker_genie.evidence_generation import is_passage as is_passage
+from linker_genie.file_editions import file_scopes
 from linker_genie.index_source import DEFAULT_INDEX as DEFAULT_INDEX
 from linker_genie.index_source import configured_index, select_index
 from linker_genie.indexed_evidence import IndexedEvidence
@@ -531,6 +533,7 @@ class DocumentIndex:
         publication: Snapshot | None = None,
         *,
         fresh: bool = False,
+        separate_files: bool = False,
         waiting: AbstractContextManager[None] | None = None,
     ) -> list[DocumentHit]:
         """The k best chunks for `query`; `lang` (en|de) picks the title language.
@@ -568,6 +571,26 @@ class DocumentIndex:
                 if not permits:
                     self.last_ranking = "keywords"
                     return []
+                if (
+                    separate_files
+                    and products
+                    and len(products) == 1
+                    and doc_types
+                    and all(kind in ("manual", "datasheet") for kind in doc_types)
+                ):
+                    hits = self._file_hits(
+                        query,
+                        lang,
+                        products,
+                        doc_types,
+                        k,
+                        query_vector,
+                        current,
+                        permits,
+                    )
+                    if neighbours:
+                        return self.with_page_neighbours(hits, lang, permits=permits)
+                    return hits
                 return self._rank(
                     query,
                     lang,
@@ -587,6 +610,52 @@ class DocumentIndex:
         return self._rank(
             query, lang, product_ids, doc_types, k, query_vector, neighbours, None, None
         )
+
+    def _file_hits(
+        self,
+        query: str,
+        lang: str,
+        products: Sequence[int],
+        kinds: Sequence[str],
+        k: int,
+        query_vector: bytes | None,
+        current: Snapshot,
+        permits: dict[int, Permit],
+    ) -> list[DocumentHit]:
+        """Rank each requested file type before either candidate limit.
+
+        The caller holds one generation of citations and has encoded the
+        query once. Round-robin the hits within the original result budget.
+        """
+        rankings = []
+        for kind, preferred, rows in file_scopes(current, permits, kinds, lang):
+            hits = self._rank(
+                query,
+                lang,
+                products,
+                (kind,),
+                k,
+                query_vector,
+                False,
+                current,
+                preferred,
+            )
+            if not hits and len(preferred) < len(rows):
+                hits = self._rank(
+                    query,
+                    lang,
+                    products,
+                    (kind,),
+                    k,
+                    query_vector,
+                    False,
+                    current,
+                    rows,
+                )
+            rankings.append(hits)
+        return [
+            hit for batch in zip_longest(*rankings) for hit in batch if hit is not None
+        ][:k]
 
     def _rank(
         self,
