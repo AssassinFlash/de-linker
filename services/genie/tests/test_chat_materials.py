@@ -530,6 +530,11 @@ def test_combining_project_load_with_a_subsystem_never_unlocks_pv_totals(
     "label",
     [
         "System No. A",
+        "System number two",
+        "System Nummer zwei",
+        "System 1 and number two",
+        "System 1 und Nummer zwei",
+        "System 1 and No. two",
         "SystemA",
         "SystemB",
         "System 1 and SystemB",

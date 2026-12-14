@@ -35,13 +35,12 @@ _JOIN = r"\s*(?:,|and|und|&)\s*"
 _SYSTEM = re.compile(rf"{_SYSTEM_PREFIX}{_NUMBER}(?:{_JOIN}{_NUMBER})*", re.I)
 # Singular compact aliases such as SystemB are unknown. The plain plural
 # nouns 'systems' and 'Systeme' are not references to a particular system.
-# A word introducing a new topic ("number of batteries", "no PV") is
-# not a second selector. Keep rejecting explicit markers and invalid IDs.
-_UNRESOLVED = rf"(?:#|[0-9]|{_NUMBER_WORD}(?=[.:]|\s*(?:[0-9]|[a-z][0-9]*\b|$|\?)))"
+# After an explicit system, a new clause can ask for a "number of"
+# items or mention "no PV". Do not treat those words as a new label.
 _UNKNOWN_SYSTEM = re.compile(
     rf"\bsystem(?![se]\b)[a-z][0-9]*\b"
-    rf"|{_SYSTEM_PREFIX}(?:{_UNRESOLVED}|[a-z][0-9]*\b)"
-    rf"|<system>{_JOIN}{_UNRESOLVED}",
+    rf"|{_SYSTEM_PREFIX}(?:{_NUMBER_MARKER}|[a-z][0-9]*\b|[0-9])"
+    rf"|<system>{_JOIN}(?!number\s+of\b|no\s+pv\b)(?:{_NUMBER_MARKER}|[0-9])",
     re.I,
 )
 
