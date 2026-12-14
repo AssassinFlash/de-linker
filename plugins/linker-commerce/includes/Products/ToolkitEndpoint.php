@@ -83,7 +83,7 @@ final class ToolkitEndpoint {
 		header( 'X-Robots-Tag: index, follow' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'Link: <' . $item['url'] . '>; rel="canonical"' );
-		header( 'Last-Modified: ' . gmdate( 'D, d M Y H:i:s', (int) filemtime( $item['path'] ) ) . ' GMT' );
+		header( 'Last-Modified: ' . gmdate( 'D, d M Y H:i:s', (int) strtotime( $item['lastmod'] ) ) . ' GMT' );
 		header( 'ETag: "' . substr( $item['sha256'], 0, 16 ) . '"' );
 		if ( 'GET' === $method ) {
 			DocumentStream::send( $item['path'], $start, $length );
