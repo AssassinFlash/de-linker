@@ -8,15 +8,15 @@ const source = readFileSync(new URL('../../assets/direct-inquiry.js', import.met
 const reply = (data, ok = true) => ({ ok, json: async () => data });
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
-function fixture(t, outcomes) {
+function fixture(t, outcomes, sessionGate) {
 	const dom = new JSDOM('<html lang="en"><body><button id="trigger"></button>' +
 		'<dialog id="lk-direct-inquiry-dialog" data-session-url="/session" data-submit-url="/submit" data-whatsapp="https://wa.me/8613312892178">' +
 		'<template><button data-inq-close></button><main data-inq-editor><div class="lk-inq-ctx"><b data-inq-ctx-title></b><span data-inq-ctx-sku>Project inquiry</span></div>' +
 		'<button data-inq-tab="quote"></button><button data-inq-tab="wa"></button><section data-inq-panel="quote"><form data-inq-form>' +
-		'<input name="name"><input name="email"><input name="company"><textarea name="message"></textarea><button type="button" data-inq-scope>30–100 kWh</button>' +
+		'<input name="name"><input name="email"><input name="company"><textarea name="message"></textarea><input type="checkbox" name="consent" value="1"><button type="button" data-inq-scope>30–100 kWh</button>' +
 		'<div data-inq-error hidden><span></span></div><button type="submit"></button><button type="button" data-inq-chat></button></form></section>' +
 		'<section data-inq-panel="wa"><select data-inq-qty><option>1 unit</option><option>2–5 units</option></select>' +
-		'<select data-inq-grid><option>Germany</option><option>Austria</option></select><pre data-inq-wa-preview data-greeting="Hello," data-request="Please quote."></pre><a data-inq-wa-launch></a></section>' +
+		'<select data-inq-grid><option>Germany</option><option>Austria</option></select><span data-inq-picked="grid"></span><span data-inq-picked="qty"></span><pre data-inq-wa-preview data-greeting="Hello," data-request="Please quote."></pre><a data-inq-wa-launch></a></section>' +
 		'</main><section data-inq-receipt hidden><span data-inq-reference></span><p data-inq-message></p><a data-inq-continue></a></section>' +
 		'</template></dialog></body></html>', { url: 'https://linker.test/products/', runScripts: 'outside-only' });
 	t.after(() => dom.window.close());
@@ -26,6 +26,10 @@ function fixture(t, outcomes) {
 	const trigger = get('#trigger');
 	trigger.dataset.linkerDirectInquiry = JSON.stringify({ surface: 'archive', title: 'Model X', product_id: 45, sku: 'X-45', url: 'https://linker.test/product/x/' });
 	get('dialog').showModal = () => get('dialog').setAttribute('open', '');
+	get('dialog').close = () => {
+		get('dialog').removeAttribute('open');
+		get('dialog').dispatchEvent(new window.Event('close'));
+	};
 	const calls = [];
 	const leads = [];
 	const mounts = [];
@@ -35,6 +39,7 @@ function fixture(t, outcomes) {
 	window.fetch = async (url, init) => {
 		calls.push({ url, body: init.body ? JSON.parse(init.body) : null });
 		if (url === '/session') {
+			if (sessionGate) await sessionGate;
 			return reply({ nonce: 'nonce', requestId: 'request-' + ++sessionCount, loggedIn: false, customer: null });
 		}
 		const outcome = outcomes.shift();
@@ -59,6 +64,87 @@ test('a cancelled attempt never posts and overlapping clicks and Enter share one
 	submit();
 	await tick();
 	assert.deepEqual(calls.filter(call => call.url === '/submit').map(call => call.body.linker_request_id), ['request-1']);
+});
+
+test('the exact fields and project from Send survive a slow session', async t => {
+	const { promise, resolve } = Promise.withResolvers();
+	const { get, trigger, calls, submit } = fixture(t, [success], promise);
+	trigger.click();
+	get('textarea').value = 'Initial X';
+	submit();
+	assert.equal(get('[type="submit"]').disabled, true);
+	get('textarea').value = 'After click';
+	resolve();
+	await tick();
+	const sent = calls.filter(call => call.url === '/submit');
+	assert.equal(sent.length, 1);
+	assert.equal(sent[0].body.message, 'Initial X');
+	assert.equal(JSON.parse(sent[0].body.linker_contact_selection).source, 'https://linker.test/product/x/');
+});
+
+test('closing before dispatch cancels preparation and permits another product immediately', async t => {
+	const { promise, resolve } = Promise.withResolvers();
+	const { get, trigger, calls, submit } = fixture(t, [success], promise);
+	trigger.click();
+	get('textarea').value = 'Initial X';
+	submit();
+	get('[data-inq-close]').click();
+	assert.equal(get('[type="submit"]').disabled, false);
+	trigger.dataset.linkerDirectInquiry = JSON.stringify({ product_id: 46, title: 'Y', url:'https://linker.test/y/' });
+	trigger.click();
+	assert.equal(get('textarea').value, '');
+	get('textarea').value = 'Only Y';
+	submit();
+	resolve();
+	await tick();
+	const sent = calls.filter(call => call.url === '/submit');
+	assert.equal(sent.length, 1);
+	assert.equal(sent[0].body.message, 'Only Y');
+	assert.equal(JSON.parse(sent[0].body.linker_contact_selection).source, 'https://linker.test/y/');
+});
+
+test('editing a selected capacity out of the message also removes the pressed option on return', async t => {
+	const { trigger, get, calls, submit, window } = fixture(t,[success]);
+	const original = trigger.dataset.linkerDirectInquiry;
+	trigger.click();
+	await tick();
+	const capacity = get('[data-inq-scope]');
+	const notes = get('textarea');
+	capacity.click();
+	assert.equal(capacity.getAttribute('aria-pressed'), 'true');
+	notes.value += '\nDispatch before June';
+	notes.dispatchEvent(new window.Event('input', {bubbles:true}));
+	assert.equal(capacity.getAttribute('aria-pressed'), 'true');
+	notes.value = 'Sample note';
+	notes.dispatchEvent(new window.Event('input', {bubbles:true}));
+	assert.equal(capacity.getAttribute('aria-pressed'), 'false');
+	trigger.dataset.linkerDirectInquiry = JSON.stringify({product_id:46, title:'Y'});
+	trigger.click();
+	trigger.dataset.linkerDirectInquiry = original;
+	trigger.click();
+	assert.equal(capacity.getAttribute('aria-pressed'), 'false');
+	assert.equal(notes.value, 'Sample note');
+	capacity.click();
+	submit();
+	await tick();
+	assert.equal(calls[1].body.message, 'Sample note\n30–100 kWh');
+});
+
+test('a delayed preparation never dispatches an abandoned request after the dialog closes', async t => {
+	const { promise, resolve } = Promise.withResolvers();
+	const { get, trigger, calls, submit } = fixture(t, [success], promise);
+	trigger.click();
+	get('textarea').value = 'Initial X';
+	submit();
+	get('dialog').close();
+	resolve();
+	await tick();
+	assert.equal(calls.filter(call => call.url === '/submit').length, 0);
+	trigger.click();
+	assert.equal(get('textarea').value, 'Initial X');
+	submit();
+	await tick();
+	assert.equal(calls.filter(call => call.url === '/submit').length, 1);
 });
 
 test('the inquiry context only creates a decorative image for a product thumbnail', async t => {
@@ -90,6 +176,8 @@ test('clicking mounts the native form once and the selected product travels thro
 	get('[data-inq-qty]').value = '2–5 units';
 	get('[data-inq-grid]').value = 'Austria';
 	get('[data-inq-grid]').dispatchEvent(new window.Event('change'));
+	assert.equal(get('[data-inq-picked="grid"]').textContent, 'Austria');
+	assert.equal(get('[data-inq-picked="qty"]').textContent, '2–5 units');
 	const wa = new URL(get('[data-inq-wa-launch]').href);
 	assert.equal(wa.pathname, '/8613312892178');
 	assert.equal(wa.searchParams.get('text'), get('pre').textContent);
@@ -106,6 +194,80 @@ test('clicking mounts the native form once and the selected product travels thro
 	assert.equal(leads.length, 1);
 	assert.equal(leads[0][0], 'generate_lead');
 	assert.equal(leads[0][1].lead_surface, 'archive');
+});
+
+test('switching products restores each draft without sharing scope, opt-in or chat settings', async t => {
+	const { get, trigger, calls, submit } = fixture(t, [success]);
+	const first = trigger.dataset.linkerDirectInquiry;
+	const second = JSON.stringify({ title: 'Model Y', product_id: 46, sku: 'Y-46', url: 'https://linker.test/product/y/' });
+	trigger.click();
+	await tick();
+	get('[name="name"]').value = 'Sample';
+	get('textarea').value = 'Just X';
+	get('[data-inq-scope]').click();
+	get('[name="consent"]').checked = true;
+	get('[data-inq-qty]').selectedIndex = 1;
+	get('[data-inq-grid]').selectedIndex = 1;
+	trigger.dataset.linkerDirectInquiry = second;
+	trigger.click();
+	assert.equal(get('[name="name"]').value, 'Sample');
+	assert.equal(get('textarea').value, '');
+	assert.equal(get('[data-inq-scope]').getAttribute('aria-pressed'), 'false');
+	assert.equal(get('[name="consent"]').checked, false);
+	assert.match(get('pre').textContent, /Model Y \(Y-46\)\n1 unit · Germany/);
+	get('textarea').value = 'Just Y';
+	trigger.dataset.linkerDirectInquiry = first;
+	trigger.click();
+	assert.equal(get('textarea').value, 'Just X\n30–100 kWh');
+	assert.equal(get('[data-inq-scope]').getAttribute('aria-pressed'), 'true');
+	assert.equal(get('[name="consent"]').checked, false);
+	assert.equal(get('[data-inq-picked="grid"]').textContent, 'Austria');
+	assert.equal(get('[data-inq-picked="qty"]').textContent, '2–5 units');
+	assert.match(get('pre').textContent, /Model X \(X-45\)\n2–5 units · Austria/);
+	trigger.dataset.linkerDirectInquiry = second;
+	trigger.click();
+	assert.equal(get('textarea').value, 'Just Y');
+	get('[name="consent"]').checked = true;
+	submit();
+	await tick();
+	assert.equal(calls[1].body.message, 'Just Y');
+	assert.equal(JSON.parse(calls[1].body.linker_contact_selection).source, 'https://linker.test/product/y/');
+	trigger.dataset.linkerDirectInquiry = first;
+	trigger.click();
+	assert.equal(get('textarea').value, 'Just X\n30–100 kWh');
+	trigger.dataset.linkerDirectInquiry = second;
+	trigger.click();
+	assert.equal(get('textarea').value, '');
+});
+
+test('different selections on the same page do not exchange draft notes', async t => {
+	const { get, trigger } = fixture(t, []);
+	const open = selection => {
+		trigger.dataset.linkerDirectInquiry = JSON.stringify({ url: 'https://linker.test/compare/', selection });
+		trigger.click();
+	};
+	open({ inverter: 45, battery: 23 });
+	await tick();
+	get('textarea').value = 'Confirm X and battery';
+	open({ inverter: 45, battery: 24 });
+	assert.equal(get('textarea').value, '');
+	open({ inverter: 45, battery: 23 });
+	assert.equal(get('textarea').value, 'Confirm X and battery');
+});
+
+test('an uncertain first submission retains its visible product, exact content and retry identity', async t => {
+	const { calls, trigger, submit, get } = fixture(t, [new Error('lost response'), success]);
+	trigger.click();
+	await tick();
+	get('textarea').value = 'Just X';
+	submit();
+	await tick();
+	trigger.dataset.linkerDirectInquiry = JSON.stringify({ title: 'Model Y', product_id: 46 });
+	trigger.click();
+	assert.equal(get('[data-inq-ctx-title]').textContent, 'Model X');
+	submit();
+	await tick();
+	assert.deepEqual(calls[1].body, calls[2].body);
 });
 
 test('an unconfirmed delivery repeats its original request until there is a receipt', async t => {

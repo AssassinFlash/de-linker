@@ -58,6 +58,24 @@ for (const locale of ['en', 'de'] as const) {
 			);
 			await message.fill('Unsent native-entry check.');
 			const quantity = page.locator('.linker-inquiry-line input.qty');
+			const controls = page.locator(
+				'.linker-inquiry-line .linker-inquiry-stepper :is(button, input):visible'
+			);
+			await expect(controls).toHaveCount(3);
+			for (const target of [
+				...(await controls.all()),
+				page.locator('.linker-inquiry-promise a[href^="mailto:"]'),
+				page
+					.locator(
+						'.linker-inquiry-form .linker-form-consent:visible'
+					)
+					.first(),
+			]) {
+				await expect(target).toBeVisible();
+				const rect = await target.boundingBox();
+				expect(rect?.width).toBeGreaterThanOrEqual(44);
+				expect(rect?.height).toBeGreaterThanOrEqual(44);
+			}
 			await quantity.fill('2');
 			await quantity.press('Tab');
 			await page.locator('.linker-inquiry-update').click();

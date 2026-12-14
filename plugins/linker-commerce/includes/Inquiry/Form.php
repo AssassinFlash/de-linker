@@ -184,7 +184,7 @@ final class Form {
 	 * @param string $chat Optional project-specific contact link.
 	 */
 	private static function fields_template( string $chat = '' ): string {
-		return str_replace( '{{planner-chat}}', '' !== $chat ? ' · ' . $chat : '', Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/inquiry/fields.html' ) );
+		return str_replace( '{{planner-chat}}', $chat, Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/inquiry/fields.html' ) );
 	}
 
 	/** Render the review form with a nonce for the immutable project revision.

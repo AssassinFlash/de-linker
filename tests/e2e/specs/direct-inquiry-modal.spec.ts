@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { seedConsentCookies } from '../lib/consent';
+import { expectDirectInquiryLayout } from '../lib/direct-inquiry-layout';
 import {
 	applyTurnstileProfile,
 	instance,
@@ -137,11 +138,38 @@ for (const lang of ['en', 'de'] as const) {
 						document.documentElement.scrollWidth - window.innerWidth
 				)
 			).toBe(0);
+			for (const [width, height] of [
+				[390, 844],
+				[320, 568],
+				[667, 390],
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await expectDirectInquiryLayout(page);
+				const dialog = page.locator('#lk-direct-inquiry-dialog');
+				await dialog.locator('[data-inq-tab="wa"]').click();
+				await expectDirectInquiryLayout(page);
+				await dialog.locator('[data-inq-tab="quote"]').click();
+			}
+			await page.setViewportSize({ width: 390, height: 844 });
 			await page.keyboard.press('Escape');
 			await page.goto(instance().url + paths[4]);
 			await expect(
 				page.locator('#lk-floating-cta-template, .lk-mobile-cta-bar')
 			).toHaveCount(0);
+			const contact = page.locator('form.linker-contact-form');
+			for (const width of [768, 1101, 1200, 1440]) {
+				await page.setViewportSize({ width, height: 900 });
+				await contact.locator('input[name="consent"]').focus();
+				await expect(
+					contact.locator('a.linker-form-assistant')
+				).toBeVisible();
+				await expect(
+					page.locator(
+						'.linker-genie-open[aria-expanded="false"]:visible'
+					)
+				).toHaveCount(0);
+			}
+			await page.setViewportSize({ width: 390, height: 844 });
 			for (const area of ['.linker-contact-rail', '#tv-footer-v2']) {
 				const desk = page.locator(area);
 				for (const channel of [

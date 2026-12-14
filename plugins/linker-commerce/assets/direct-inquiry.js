@@ -12,9 +12,36 @@
 	let restNonce;
 	let bootstrap;
 	let attempt;
+	let submitting;
 	let mounted = false;
 	let completed = false;
 	let scope = '';
+	// In-memory only. Contact fields belong to the buyer, draft requirements to the selection.
+	const drafts = new Map();
+	let activeKey;
+
+	function selectDraft(next) {
+		const key = JSON.stringify([
+			next.product_id || 0, next.sku || '', next.url || '', next.intent || '',
+			next.selection || null, next.product_id || next.sku || next.url ? '' : next.title,
+		]);
+		if (key === activeKey) return;
+		const message = form.elements.namedItem('message');
+		const quantity = find('[data-inq-qty]');
+		const grid = find('[data-inq-grid]');
+		if (activeKey) {
+			drafts.set(activeKey, { message: message.value, scope, quantity: quantity.value, grid: grid.value });
+		}
+		activeKey = key;
+		const draft = drafts.get(key);
+		drafts.delete(key);
+		message.value = draft?.message ?? '';
+		scope = draft?.scope ?? '';
+		quantity.value = draft?.quantity ?? quantity.options[0].value;
+		grid.value = draft?.grid ?? grid.options[0].value;
+		form.elements.namedItem('consent').checked = false;
+		showScope();
+	}
 
 	function error(message) {
 		const alert = find('[data-inq-error]');
@@ -37,7 +64,7 @@
 		if (!data.nonce || !data.requestId || (dialog.dataset.accountSession && !data.loggedIn)) {
 			throw new Error('contact session');
 		}
-		if (data.customer) {
+		if (data.customer && !submitting) {
 			for (const key of ['name', 'email', 'company']) {
 				const field = form.elements.namedItem(key);
 				if (!field.value) field.value = data.customer[key] || '';
@@ -63,6 +90,11 @@
 		const item = context.sku ? context.title + ' (' + context.sku + ')' : context.title;
 		const quantity = find('[data-inq-qty]').value;
 		const market = find('[data-inq-grid]').value;
+		// The native picker owns the value. Its visible label can wrap a full
+		// grid standard even when the browser renders selects on one line.
+		for (const label of all('[data-inq-picked]')) {
+			label.textContent = label.dataset.inqPicked === 'qty' ? quantity : market;
+		}
 		const message = [preview.dataset.greeting, item, quantity + ' · ' + market, preview.dataset.request].join('\n');
 		preview.textContent = message;
 		find('[data-inq-wa-launch]').href = dialog.dataset.whatsapp + '?text=' + encodeURIComponent(message);
@@ -82,6 +114,12 @@
 		}
 	}
 
+	function showScope() {
+		for (const pill of all('[data-inq-scope]')) {
+			pill.setAttribute('aria-pressed', String(pill.textContent === scope));
+		}
+	}
+
 	function setScope(button) {
 		const notes = form.elements.namedItem('message');
 		const lines = notes.value.split('\n');
@@ -90,14 +128,12 @@
 		scope = scope === button.textContent ? '' : button.textContent;
 		if (scope) lines.push(scope);
 		notes.value = lines.join('\n').trim();
-		for (const pill of all('[data-inq-scope]')) pill.setAttribute('aria-pressed', String(pill.textContent === scope));
+		showScope();
 		notes.dispatchEvent(new Event('input', { bubbles: true }));
 	}
 
-	function fields(binding) {
+	function fields() {
 		const values = Object.fromEntries(new FormData(form));
-		values.linker_contact_nonce = binding.nonce;
-		values.linker_request_id = binding.requestId;
 		values.lang = document.documentElement.lang.startsWith('de') ? 'de' : 'en';
 		values.intent = context.intent || (context.product_id ? 'product' : 'project');
 		if (context.url) {
@@ -107,19 +143,40 @@
 		return values;
 	}
 
+	function pending(owner) {
+		submitting = owner;
+		find('[type="submit"]').disabled = Boolean(owner);
+		if (owner) form.dataset.lkSubmitting = '1';
+		else delete form.dataset.lkSubmitting;
+		for (const group of all('.lk-inq-fields, .lk-inq-scopes, .lk-inq-consent')) {
+			group.inert = Boolean(owner || attempt);
+		}
+	}
+
+	// Closing can abandon preparation. Once sent, keep the request and its
+	// exact fields available until the server confirms the outcome.
+	function cancelPreparation() {
+		if (submitting && !attempt) pending(null);
+	}
+
 	async function submit(event) {
 		if (event.defaultPrevented) return;
 		event.preventDefault();
-		if (form.dataset.lkSubmitting === '1' || completed) return;
-		form.dataset.lkSubmitting = '1';
-		const button = find('[type="submit"]');
-		button.disabled = true;
+		if (!dialog.open || submitting || form.dataset.lkSubmitting === '1' || completed) return;
+		const owner = Symbol();
+		pending(owner);
 		error('');
 		try {
-			const binding = await getSession();
-			if (!binding) return;
-			attempt ||= fields(binding);
-			for (const group of all('.lk-inq-fields, .lk-inq-scopes, .lk-inq-consent')) group.inert = true;
+			if (!attempt) {
+				const snapshot = fields();
+				const binding = await getSession();
+				if (!binding || submitting !== owner || !dialog.open) return;
+				attempt = {
+					...snapshot,
+					linker_contact_nonce: binding.nonce,
+					linker_request_id: binding.requestId,
+				};
+			}
 			const response = await fetch(dialog.dataset.submitUrl, {
 				method: 'POST', credentials: 'same-origin', cache: 'no-store',
 				headers: { 'Content-Type': 'application/json', ...(restNonce ? { 'X-WP-Nonce': restNonce } : {}) },
@@ -149,9 +206,7 @@
 		} catch {
 			error(dialog.dataset.submitError);
 		} finally {
-			button.disabled = false;
-			for (const group of all('.lk-inq-fields, .lk-inq-scopes, .lk-inq-consent')) group.inert = Boolean(attempt);
-			delete form.dataset.lkSubmitting;
+			if (submitting === owner) pending(null);
 		}
 	}
 
@@ -159,6 +214,14 @@
 		dialog.append(template.content.cloneNode(true));
 		form = find('[data-inq-form]');
 		form.addEventListener('submit', submit);
+		const message = form.elements.namedItem('message');
+		message.addEventListener('input', () => {
+			// Capacity is submitted as a line within the buyer's editable notes.
+			if (scope && !message.value.split('\n').includes(scope)) {
+				scope = '';
+				showScope();
+			}
+		});
 		find('[data-inq-qty]').addEventListener('change', updateWhatsApp);
 		find('[data-inq-grid]').addEventListener('change', updateWhatsApp);
 		find('[data-inq-close]').addEventListener('click', () => dialog.close());
@@ -184,16 +247,18 @@
 			: trigger.closest('.lk-proactive-advisor') ? document.querySelector('.lk-glass-dock .lk-quote-pill') : trigger;
 		trigger.closest('.tv-mobile-navigation[open]')?.removeAttribute('open');
 		if (!form) mount();
+		// The native close event can follow a new click in the same turn.
+		if (!dialog.open) cancelPreparation();
 		if (!attempt && form.dataset.lkSubmitting !== '1') {
 			if (completed) {
 				form.reset();
-				scope = '';
+				activeKey = undefined;
 				session = null;
 				completed = false;
 				const marker = find('[data-linker-turnstile]');
 				if (marker) window.linkerTurnstile?.refresh(marker);
-				for (const pill of all('[data-inq-scope]')) pill.setAttribute('aria-pressed', 'false');
 			}
+			selectDraft(next);
 			context = { ...next, title: next.title || document.querySelector('main h1, h1')?.textContent.trim() || document.title };
 			find('[data-inq-ctx-title]').textContent = context.title;
 			const badge = find('[data-inq-ctx-sku]');
@@ -215,10 +280,18 @@
 		find('[data-inq-editor]').hidden = false;
 		find('[data-inq-receipt]').hidden = true;
 		updateWhatsApp();
-		if (!dialog.open) dialog.showModal();
+		if (!dialog.open) {
+			dialog.showModal();
+			const body = find('.lk-inq-body');
+			if (body) body.scrollTop = 0;
+		}
 		showTab(!attempt && next.tab === 'wa' ? 'wa' : 'quote');
 		void getSession();
 	});
 	dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-	dialog.addEventListener('close', () => { opener?.focus({ preventScroll: true }); });
+	dialog.addEventListener('close', () => {
+		if (dialog.open) return;
+		cancelPreparation();
+		opener?.focus({ preventScroll: true });
+	});
 })();

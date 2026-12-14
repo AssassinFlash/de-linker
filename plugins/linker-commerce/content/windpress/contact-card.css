@@ -295,6 +295,28 @@ html[lang^="de"] #tv-contact-v1 p {
 	overflow-wrap: anywhere;
 }
 
+#contact-form .linker-contact-email > a:is([href^="mailto:"],[href^="tel:"]) {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	max-width: 100%;
+}
+
+#contact-form .linker-contact-email .linker-whatsapp-outline {
+	min-height: 44px;
+	max-width: 100%;
+	text-wrap: balance;
+}
+@media (max-width: 359px) {
+	#contact-form .linker-contact-email .linker-whatsapp-outline {
+		padding-inline: 10px;
+		font-size: 14px;
+	}
+}
+
+@media (max-width: 359px), (min-width: 701px) and (max-width: 860px) {
+	#contact-form .linker-contact-address { font-size: 1rem; }
+}
 #contact-form .linker-contact-address:hover {
 	text-decoration: underline;
 	text-underline-offset: 3px;
@@ -567,8 +589,8 @@ html[lang^="de"] #contact-form [data-linker-contact-draft-error] p {
 #contact-form .linker-contact-socials a {
 	display: grid;
 	place-items: center;
-	width: 32px;
-	height: 32px;
+	width: 44px;
+	height: 44px;
 	border: 1px solid var(--proto-line-journal);
 	border-radius: var(--proto-radius-sm);
 	background: var(--proto-neutral-0);
