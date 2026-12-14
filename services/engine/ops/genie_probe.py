@@ -125,7 +125,7 @@ def stream_ok(
                 tool_id is not None
                 or payload.get("toolName") != "search_ci_products"
                 or not isinstance(call, str)
-                or not call
+                or not call.strip()
                 or (
                     started_tool is not None
                     and (kind == "tool-input-start" or call != started_tool)
@@ -136,15 +136,22 @@ def stream_ok(
                 started_tool = call
             else:
                 tool_id = call
+        if kind == "tool-input-delta" and (
+            started_tool is None
+            or tool_id is not None
+            or payload.get("toolCallId") != started_tool
+            or not isinstance(payload.get("inputTextDelta"), str)
+        ):
+            return result("unexpected_tool")
         if kind == "tool-output-available":
             if tool_id is None:
                 return result("missing_cards")
             if payload.get("toolCallId") != tool_id:
                 return result("unexpected_tool")
-            if payload.get("preliminary"):
-                continue
             if cards is not None:
                 return result("duplicate_result")
+            if payload.get("preliminary"):
+                continue
             output = payload.get("output")
             items = output.get("items") if isinstance(output, dict) else None
             if (

@@ -111,6 +111,8 @@ def test_stream_completion_follows_one_definitive_product_result(
         b'data: {"type":"tool-input-available","toolName":"search_ci_products","toolCallId":"b"}',
         b'data: {"type":"tool-input-start","toolName":"search_ci_products","toolCallId":"b"}',
         b'data: {"type":"tool-output-available","toolCallId":"orphan","output":{}}',
+        b'data: {"type":"tool-output-available","toolCallId":"a","preliminary":true}',
+        b'data: {"type":"tool-input-delta","toolCallId":"a","inputTextDelta":"{}"}',
         b'data: {"type":"tool-input-available","toolName":"other","toolCallId":"b"}',
     ],
 )
@@ -127,6 +129,22 @@ def test_streamed_input_and_final_output_share_the_same_call(probe: ModuleType) 
     now = time.monotonic()
     assert probe.stream_ok([start, *events], now)
     assert not probe.stream_ok([start.replace(b'"a"', b'"b"'), *events], now)
+
+
+def test_only_an_open_input_can_receive_deltas(probe: ModuleType) -> None:
+    events = [part for _, part in answer(1.0)]
+    start = events[0].replace(b"tool-input-available", b"tool-input-start")
+    delta = b'data: {"type":"tool-input-delta","toolCallId":"a","inputTextDelta":"{}"}'
+    now = time.monotonic()
+    assert probe.stream_ok([start, delta, *events], now)
+    assert not probe.stream_ok([delta, *events], now)
+    assert not probe.stream_ok([start, delta.replace(b'"a"', b'"x"'), *events], now)
+    assert not probe.stream_ok([start, events[0], delta, *events[1:]], now)
+
+
+def test_empty_tool_ids_cannot_bind_the_cards(probe: ModuleType) -> None:
+    events = [part.replace(b'"a"', b'" "') for _, part in answer(1.0)]
+    assert not probe.stream_ok(events, time.monotonic())
 
 
 def run_stream(
