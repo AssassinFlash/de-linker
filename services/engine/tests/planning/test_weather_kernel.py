@@ -6,6 +6,7 @@ import json
 import sqlite3
 from importlib.metadata import version as distribution_version
 from pathlib import Path
+from typing import Never
 
 import pytest
 from fastapi.testclient import TestClient
@@ -257,6 +258,62 @@ def test_new_request_cannot_silently_use_an_old_selected_weather_source(
         check_pv_preparation(Assets(workspace), owner, project.id, changed)
 
 
+def test_weather_retry_reads_the_owned_receipt_before_checking_availability(
+    workspace: Workspace, owner: Actor
+) -> None:
+    project = workspace.create(owner, "Weather", source_inputs(), key="project")
+    adapter = valid_adapter()
+    weather, energy = services(workspace, adapter)
+    run = weather.evaluate(owner, project.id, 1, key="acquire")
+    command = {
+        "schema_version": 1,
+        "project_id": project.id,
+        "expected_revision": 1,
+        "key": "acquire",
+    }
+    limits = HttpLimits(2_000_000, 1_000_000, 20, 32)
+    foreign = Actor("user", "foreign")
+
+    def provider() -> Never:
+        pytest.fail("retry must not read current products")
+
+    with TestClient(
+        create_private_app(
+            workspace,
+            energy,
+            credential=lambda: TOKEN,
+            limits=limits,
+            weather=weather,
+            product_provider=provider,
+        )
+    ) as active:
+        rejected = active.post("/runs/weather", json=command, headers=headers(foreign))
+        assert rejected.status_code == 404
+        assert rejected.json()["error"]["code"] == "project_revision_not_found"
+    app = create_private_app(
+        workspace,
+        energy,
+        credential=lambda: TOKEN,
+        limits=limits,
+        product_provider=provider,
+    )
+    with TestClient(app) as client:
+
+        def submit(actor: Actor, **changes: object) -> int:
+            return client.post(
+                "/runs/weather", json={**command, **changes}, headers=headers(actor)
+            ).status_code
+
+        reply = client.post("/runs/weather", json=command, headers=headers(owner))
+        assert reply.status_code == 200 and reply.json()["id"] == run.id
+        assert submit(owner, expected_revision=2) == 409
+        assert submit(foreign) == 503
+        assert submit(foreign, project_id="f" * 32) == 503
+        assert submit(Actor("team", "operator")) == 404
+        assert submit(owner, key="new") == 503
+    assert adapter.calls == []
+
+
 def test_private_queue_receipt_status_and_disabled_history_use_no_provider_on_http(
     workspace: Workspace, owner: Actor
 ) -> None:
@@ -323,6 +380,9 @@ def test_private_queue_receipt_status_and_disabled_history_use_no_provider_on_ht
             and replay.json()["status"] == "replayed"
             and replay.json()["result"]["id"] == run_id
         )
+        same = client.post("/runs/weather", json=command, headers=headers(owner))
+        assert same.status_code == 200
+        assert same.json() == replay.json()["result"]
         assert (
             client.post(
                 "/runs/weather", json={**command, "key": "new"}, headers=headers(owner)

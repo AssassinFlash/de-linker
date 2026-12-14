@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -213,3 +215,106 @@ def test_place_outline_hits_ch_3d_model_at_postcode_centroid_distance(
     assert len(ch_body["planes"]) == 1
     assert ch_body["planes"][0]["tilt_deg"] == 28.0
     assert ch_body["planes"][0]["area_m2"] == 113.0
+
+
+@pytest.mark.parametrize("country", ["DE", "NL"])
+@pytest.mark.parametrize("with_ground", [True, False])
+@pytest.mark.parametrize("small_roof", [False, True])
+def test_selected_building_part_supplies_the_outline(
+    outline_client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    country: str,
+    with_ground: bool,
+    small_roof: bool,
+) -> None:
+    """The marker is on the second part. Neither its neighbour nor a gap is a usable roof."""
+    if country == "DE":
+        lat, lon = TRIFTSTRASSE_5
+        tile = lod2.tile_for("DE-BY", lat, lon)
+        x, y = lod2.to_utm(tile.zone, lat, lon)
+    else:
+        lat, lon = 52.3702, 4.8952
+        x, y = Transformer.from_crs("EPSG:4326", "EPSG:7415", always_xy=True).transform(
+            lon, lat
+        )
+
+    def square(offset: int) -> list[tuple[float, float]]:
+        return [
+            (x + offset + dx, y + dy) for dx, dy in ((-5, -5), (5, -5), (5, 5), (-5, 5))
+        ]
+
+    # A sub-square-metre surface can be present in the official model, but is
+    # too small to return. It cannot select a main roof 100 m from the marker.
+    tiny = [
+        (x + dx, y + dy)
+        for dx, dy in ((-0.5, -0.4), (0.5, -0.4), (0.5, 0.4), (-0.5, 0.4))
+    ]
+    ground = [square(-100 if small_roof else -40), square(0)]
+    near = square(16)
+    first = [(ground[0], 100.0), (tiny, 0.8) if small_roof else (ground[1], 100.0)]
+    buildings = [(ground, first, 26), ([near], [(near, 100.0)], 39)]
+    if country == "DE":
+        folder = tmp_path / "lod2"
+        folder.mkdir(exist_ok=True)
+        with gzip.open(folder / f"{tile.key}.index.json.gz", "wt") as stream:
+            json.dump(
+                {
+                    "buildings": [
+                        {
+                            "footprint": rings if with_ground else [],
+                            "planes": [
+                                {
+                                    "ring": part,
+                                    "area": area,
+                                    "azimuth": 180,
+                                    "tilt": angle,
+                                }
+                                for part, area in planes
+                            ],
+                        }
+                        for rings, planes, angle in buildings
+                    ]
+                },
+                stream,
+            )
+    else:
+        model = europe.ModelResult(
+            country=country,
+            buildings=[
+                Building(
+                    id=str(angle),
+                    address=None,
+                    footprint=rings if with_ground else [],
+                    planes=[
+                        RoofPlane(
+                            ring=part, area_m2=area, azimuth_deg=180, tilt_deg=angle
+                        )
+                        for part, area in planes
+                    ],
+                )
+                for rings, planes, angle in buildings
+            ],
+            licence=europe.LICENCES[country],
+            transformer=Transformer.from_crs("EPSG:7415", "EPSG:4326", always_xy=True),
+        )
+        monkeypatch.setattr(europe, "read", lambda c, la, lo: model)
+
+    response = outline_client.post(
+        "/places/outline",
+        json={
+            "schema_version": 1,
+            "query": "80538" if country == "DE" else "1012JS",
+            "country": country,
+            "latitude": lat,
+            "longitude": lon,
+        },
+        headers=_headers(),
+    )
+    assert response.status_code == 200
+    reply = response.json()
+    expected_tilt = 39 if small_roof and not with_ground else 26
+    assert reply["planes"][0]["tilt_deg"] == expected_tilt
+    assert len(reply["planes"]) == (1 if small_roof else 2)
+    if not (with_ground and small_roof):
+        assert sorted(reply["outline"]) == sorted(reply["planes"][-1]["polygon"])

@@ -194,7 +194,7 @@ def test_linked_scenario_explains_which_pairing_range_was_violated(
     assert check[2:] == ["1", "2 – 5"]
 
 
-def test_saved_runs_remain_comparable_across_report_only_releases(
+def test_saved_runs_remain_comparable_across_report_and_rpc_releases(
     workspace: Workspace,
 ) -> None:
     fixture = json.loads(
@@ -229,6 +229,12 @@ def test_saved_runs_remain_comparable_across_report_only_releases(
     }
     display = (
         "comparison_inputs",
+        "http_app",
+        "http_projects",
+        "http_runs",
+        "http_assets",
+        "http_places",
+        "http_replay",
         "report_copy",
         "report_model",
         "pv_operating_report",
@@ -255,6 +261,7 @@ def test_saved_runs_remain_comparable_across_report_only_releases(
     after = {**before, **{name + ".py": "e" * 64 for name in display}}
     assert identity(before) == identity(after)
     assert identity(before) != identity({**after, "energy_kernel.py": "f" * 64})
+    assert identity(before) != identity({**after, "http_unknown.py": "f" * 64})
     assert identity(before) != identity({**after, "report_unknown.py": "f" * 64})
     assert identity(before) != identity({**after, "comparison_unknown.py": "f" * 64})
 
