@@ -258,7 +258,7 @@ def test_saj_stream_and_committed_tool_are_identical_and_guest_has_no_price(
     assert "X-Linker" not in result.text
     output = next(e["output"] for e in stream if e["type"] == "tool-output-available")
     assert [row["product_id"] for row in output["items"]] == [1, 2]
-    assert "Integrierter Ersatzstrom (4-Pol-STS)" in output["follow_ups"]
+    assert output["follow_ups"] == ["Modelle vergleichen", "Technikteam fragen"]
     assert output["items"][0]["draft_action_payload"] == {
         "product_id": 1,
         "quantity": 1,
