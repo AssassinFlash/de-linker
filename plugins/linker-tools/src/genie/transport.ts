@@ -60,6 +60,15 @@ export class ExistingHandoff extends Error {
 	}
 }
 
+/** Both chat and session-cap have a one-minute window in ChatRoutes. */
+export class ChatRateLimit extends Error {
+	readonly retryAt = Date.now() + 60_000;
+
+	constructor() {
+		super( 'linker_genie_rate_limit' );
+	}
+}
+
 export async function post< T >(
 	config: GenieConfig,
 	path: string,
@@ -83,6 +92,9 @@ export async function post< T >(
 		}
 	);
 	if ( ! response.ok ) {
+		if ( path === 'session-cap' && response.status === 429 ) {
+			throw new ChatRateLimit();
+		}
 		if ( path === 'handoff' && response.status === 409 ) {
 			const refused = await response.json().catch( () => null );
 			const { order_number: number, contact } = refused?.data ?? {};
@@ -226,7 +238,13 @@ export function streamTransport(
 	fetcher: typeof fetch = genieFetch
 ) {
 	return new CommittedTransport( {
-		fetch: fetcher,
+		async fetch( input, init ) {
+			const response = await fetcher( input, init );
+			if ( response.status === 429 ) {
+				throw new ChatRateLimit();
+			}
+			return response;
+		},
 		credentials: 'same-origin',
 		async prepareSendMessagesRequest( { id, messages } ) {
 			const { stream_url: api, cap } = await capability.current();

@@ -2,11 +2,37 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import type { UIMessage, UseChatHelpers } from '@ai-sdk/react';
 import type { GenieConfig } from './config';
 import {
+	ChatRateLimit,
 	matchStoredTurn,
 	session,
 	type Context,
 	type Session,
 } from './transport';
+
+/**
+ * Share the retry deadline across the composer, actions and retry control.
+ *
+ * @param retryAt Millisecond timestamp from the refused request.
+ */
+export function useRetryWindow(
+	retryAt?: number
+): 'waiting' | 'ready' | undefined {
+	const [ elapsed, setElapsed ] = useState< number >();
+	useEffect( () => {
+		if ( ! retryAt ) {
+			return;
+		}
+		const timer = window.setTimeout(
+			() => setElapsed( retryAt ),
+			Math.max( 0, retryAt - Date.now() )
+		);
+		return () => window.clearTimeout( timer );
+	}, [ retryAt ] );
+	if ( ! retryAt ) {
+		return;
+	}
+	return elapsed === retryAt ? 'ready' : 'waiting';
+}
 
 export function useTurnRecovery(
 	chat: UseChatHelpers< UIMessage >,
@@ -19,6 +45,7 @@ export function useTurnRecovery(
 	const [ attempt, setAttempt ] = useState< {
 		error: Error;
 		checking: boolean;
+		retryAt?: number;
 	} >();
 	const { id, error, messages, setMessages, clearError, regenerate } = chat;
 	useEffect( () => {
@@ -43,6 +70,7 @@ export function useTurnRecovery(
 				setAttempt( { error, checking: true } );
 			}
 			const request = ++latest;
+			let retryAt: number | undefined;
 			try {
 				const fresh = await session( config, source, Number( id ) );
 				const result = await matchStoredTurn(
@@ -65,13 +93,16 @@ export function useTurnRecovery(
 				} else if ( requested ) {
 					await regenerate();
 				}
-			} catch {
+			} catch ( cause ) {
+				if ( cause instanceof ChatRateLimit ) {
+					retryAt = cause.retryAt;
+				}
 				// Unavailable history cannot authorize a replay. Leave recovery available.
 			} finally {
 				if ( request === latest ) {
 					retrying = false;
-					if ( requested ) {
-						setAttempt( { error, checking: false } );
+					if ( requested || retryAt ) {
+						setAttempt( { error, checking: false, retryAt } );
 					}
 				}
 			}
@@ -79,7 +110,11 @@ export function useTurnRecovery(
 		// A click supersedes the automatic snapshot: the commit may have
 		// completed since it was read. Concurrent clicks share one retry.
 		retry.current = () => void check( true );
-		void check( false );
+		// A 429 represents a refused request. Do not immediately ask the
+		// same service for another session. Explicit retries still verify history.
+		if ( ! ( error instanceof ChatRateLimit ) ) {
+			void check( false );
+		}
 		return () => {
 			++latest;
 			retry.current = undefined;
@@ -97,8 +132,13 @@ export function useTurnRecovery(
 		restore,
 	] );
 	const current = attempt?.error === error ? attempt : undefined;
+	const original = error instanceof ChatRateLimit ? error.retryAt : undefined;
+	const limit = useRetryWindow(
+		current && ! current.checking ? current.retryAt : original
+	);
 	return {
 		retry: () => retry.current?.(),
+		limit,
 		checking: !! current?.checking,
 		unconfirmed: !! current && ! current.checking,
 	};

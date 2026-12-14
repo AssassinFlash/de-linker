@@ -3,16 +3,19 @@ import { __ } from '@wordpress/i18n';
 
 export function Retry( {
 	retry,
+	limit,
 	checking,
 	unconfirmed,
 	inquiry,
 }: {
 	retry: () => void;
+	limit?: 'waiting' | 'ready';
 	checking?: boolean;
 	unconfirmed?: boolean;
 	inquiry?: React.ReactNode;
 } ) {
 	const notice = useRef< HTMLDivElement >( null );
+	const waiting = limit === 'waiting';
 	useLayoutEffect( () => {
 		const content = notice.current?.parentElement;
 		const thread = content?.closest< HTMLElement >( '.g-stream' );
@@ -59,21 +62,31 @@ export function Retry( {
 
 	return (
 		<div ref={ notice } className="g-fault" role="alert">
-			<span>
-				{ unconfirmed
-					? __(
-							'We could not confirm receipt. Please try again.',
-							'linker-tools'
-						)
-					: __(
-							'Connection interrupted. Your earlier replies are still here.',
-							'linker-tools'
-						) }
-			</span>
+			{ waiting && (
+				<span>
+					{ __(
+						'Please wait a minute before trying again.',
+						'linker-tools'
+					) }
+				</span>
+			) }
+			{ ! limit && (
+				<span>
+					{ unconfirmed
+						? __(
+								'We could not confirm receipt. Please try again.',
+								'linker-tools'
+							)
+						: __(
+								'Connection interrupted. Your earlier replies are still here.',
+								'linker-tools'
+							) }
+				</span>
+			) }
 			<button
 				className="g-fault-btn"
 				type="button"
-				disabled={ checking }
+				disabled={ checking || waiting }
 				aria-busy={ checking }
 				onClick={ retry }
 			>

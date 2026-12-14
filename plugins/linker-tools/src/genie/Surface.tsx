@@ -10,7 +10,7 @@ import { Retry } from './components/Retry';
 import { History } from './History';
 import { useDockDialog } from './useDockDialog';
 import { useReplyPosition } from './useReplyPosition';
-import { useTurnRecovery } from './useTurnRecovery';
+import { useRetryWindow, useTurnRecovery } from './useTurnRecovery';
 import { rememberInquiry } from '../protection/inquiryHandoff';
 import { entryNativeScope } from './shared/nativeScope';
 import { functionalConsent } from './shared/functionalConsent';
@@ -18,6 +18,7 @@ import { readLinkResult, LinkResult } from './components/EmailConversation';
 import type { GenieConfig } from './config';
 import { entryAck, finishEntry, type EntryDraft } from './shared/entryDraft';
 import {
+	ChatRateLimit,
 	post,
 	session,
 	streamTransport,
@@ -118,9 +119,13 @@ function useConsentInset( visible: boolean ) {
 export function Surface( { config }: { config: GenieConfig } ) {
 	const [ auth, setAuth ] = useState< Session >();
 	const [ loading, setLoading ] = useState( false );
-	const [ error, setError ] = useState( false );
+	const [ error, setError ] = useState< {
+		id?: number;
+		retryAt?: number;
+	} >();
 	const [ visible, setVisible ] = useState( config.surface === 'workspace' );
 	const inset = useConsentInset( visible );
+	const limit = useRetryWindow( error?.retryAt );
 	const surfaceStyle = {
 		'--consent-inset': inset + 'px',
 	} as React.CSSProperties;
@@ -133,7 +138,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		workspace,
 		inset,
 		loading,
-		error,
+		error: !! error,
 	} );
 	const [ rail, setRail ] = useState( false );
 	const [ busy, setBusy ] = useState( false );
@@ -153,7 +158,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 	const load = useCallback(
 		async ( id?: number, warm?: Promise< Session | null > ) => {
 			const request = ++pending.current;
-			setError( false );
+			setError( undefined );
 			setLoading( true );
 			try {
 				const ready = await warm;
@@ -167,9 +172,15 @@ export function Surface( { config }: { config: GenieConfig } ) {
 					setAuth( result );
 					setRail( false );
 				}
-			} catch {
+			} catch ( cause ) {
 				if ( pending.current === request ) {
-					setError( true );
+					setError( {
+						id,
+						retryAt:
+							cause instanceof ChatRateLimit
+								? cause.retryAt
+								: undefined,
+					} );
 				}
 			} finally {
 				if ( pending.current === request ) {
@@ -277,7 +288,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		body = (
 			<section className="g-shell">
 				{ header }
-				<Retry retry={ () => load() } />
+				<Retry retry={ () => load( error.id ) } limit={ limit } />
 			</section>
 		);
 	} else if ( auth ) {
@@ -303,7 +314,11 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		);
 	}
 	return workspace ? (
-		<div className="g-ws" style={ surfaceStyle }>
+		<div
+			className="g-ws"
+			style={ surfaceStyle }
+			data-notice={ inset > 0 || undefined }
+		>
 			{ body }
 		</div>
 	) : (
@@ -429,11 +444,12 @@ function Thread( {
 			? ( chat.messages.at( -2 ) ?? latest )
 			: latest;
 	const content = useReplyPosition( question?.id, !! chat.error );
-	const busy =
+	const running =
 		adding || chat.status === 'submitted' || chat.status === 'streaming';
+	const busy = running || recovery.checking || recovery.limit === 'waiting';
 	useEffect( () => {
-		setBusy( busy );
-	}, [ busy, setBusy ] );
+		setBusy( running );
+	}, [ running, setBusy ] );
 	const active = useRef( false );
 	const [ accepted ] = useState( () => new WeakSet< Opening >() );
 	const fallback = useRef< { text: string; scope: Promise< string > } >();

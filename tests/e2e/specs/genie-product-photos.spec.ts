@@ -147,6 +147,11 @@ for (const { tag, lang, viewport, workspace } of sizes) {
 				await expect(cards).toHaveCount(3);
 				await page.evaluate(() => document.fonts.ready);
 				await expect(photos).toHaveCount(3);
+				// The reply position observer aligns the new cards after layout.
+				// Keep all photos blocked until the first action is actually in view.
+				await expect
+					.poll(async () => (await layout())[0]?.visible)
+					.toBe(true);
 				first = await layout();
 				await checkUnits();
 				await expect(photos.first()).toContainText('GoodWe');
