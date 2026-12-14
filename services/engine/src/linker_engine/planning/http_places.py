@@ -6,6 +6,7 @@ import os
 from collections.abc import Callable, Iterable
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request
 from pyproj import Transformer
@@ -43,14 +44,38 @@ def _local_model_transformer(country: str) -> Transformer:
     return Transformer.from_crs("EPSG:4326", europe.model_crs(country), always_xy=True)
 
 
-def _nearest[T](
-    buildings: Iterable[tuple[T, list[Ring2]]], point: Point
-) -> tuple[T, Ring2] | None:
+def _usable(planes: Iterable[RoofPlane]) -> list[RoofPlane]:
+    return [
+        plane
+        for plane in planes
+        if 0.0 <= plane.tilt_deg < 90.0
+        and 1.0 <= plane.area_m2 <= 3000.0
+        and len(plane.ring) >= 3
+    ]
+
+
+def _tile_planes(record: dict[str, Any]) -> Iterable[RoofPlane]:
+    for raw in record.get("planes", []):
+        yield RoofPlane(
+            raw["ring"],
+            float(raw.get("tilt", -1)),
+            float(raw["azimuth"]),
+            float(raw.get("area", 0)),
+        )
+
+
+def _nearest(
+    buildings: Iterable[tuple[list[Ring2], Iterable[RoofPlane]]], point: Point
+) -> tuple[Ring2 | None, list[RoofPlane]] | None:
     """Match each ground surface, keeping the exact part that won the search."""
     radius = OUTLINE_SEARCH_RADIUS_M
     x, y = point.x, point.y
-    best: tuple[T, Ring2] | None = None
-    for building, rings in buildings:
+    best: tuple[Ring2 | None, list[RoofPlane]] | None = None
+    for ground, source in buildings:
+        # Without a surveyed footprint only planes we can actually return
+        # may admit this building to the search. Retain that same set.
+        planes = None if ground else _usable(source)
+        rings = ground if planes is None else [plane.ring for plane in planes]
         for ring in rings:
             # Skip distant parts without building geometry for an entire tile.
             # A large building can contain the point with every vertex far away.
@@ -66,7 +91,9 @@ def _nearest[T](
             shape = polygon if polygon.is_valid else polygon.buffer(0)
             distance = shape.distance(point)
             if distance <= radius and (best is None or distance < radius):
-                best = building, ring
+                if planes is None:
+                    planes = _usable(source)
+                best = (ring if ground else None), planes
                 if distance == 0:
                     return best
                 radius = distance
@@ -97,16 +124,9 @@ def _survey(
     licence: str,
     ground: Ring2 | None,
     point: Point,
-    planes: Iterable[RoofPlane],
+    valid: list[RoofPlane],
     to_wgs84: Callable[[float, float], tuple[float, float]],
 ) -> Object | None:
-    valid = [
-        plane
-        for plane in planes
-        if 0.0 <= plane.tilt_deg < 90.0
-        and 1.0 <= plane.area_m2 <= 3000.0
-        and len(plane.ring) >= 3
-    ]
     if not valid:
         return None
     outer = ground or _roof_outline(valid, point)
@@ -153,22 +173,19 @@ def _official_3d_outline(
             _local_model_transformer(model.country).transform(longitude, latitude)
         )
         match = _nearest(
-            (
-                (item, item.footprint or [p.ring for p in item.planes])
-                for item in model.buildings
-            ),
+            ((item.footprint, item.planes) for item in model.buildings),
             point,
         )
         if match is None:
             return None
-        building, ring = match
+        ground, planes = match
         return _survey(
             place.country,
             f"{model.country} 3D model",
             model.licence,
-            ring if building.footprint else None,
+            ground,
             point,
-            building.planes,
+            planes,
             model.transformer.transform,
         )
     if place.country != "DE":
@@ -185,29 +202,21 @@ def _official_3d_outline(
     point = Point(lod2.to_utm(tile.zone, latitude, longitude))
     selected = _nearest(
         (
-            (item, item.get("footprint") or [p["ring"] for p in item.get("planes", [])])
+            (item.get("footprint") or [], _tile_planes(item))
             for item in index["buildings"]
         ),
         point,
     )
     if selected is None:
         return None
-    record, ring = selected
+    ground, planes = selected
     return _survey(
         place.country,
         f"LoD2 {place.iso_region}",
         tile.licence,
-        ring if record.get("footprint") else None,
+        ground,
         point,
-        (
-            RoofPlane(
-                raw["ring"],
-                float(raw.get("tilt", -1)),
-                float(raw["azimuth"]),
-                float(raw.get("area", 0)),
-            )
-            for raw in record.get("planes", [])
-        ),
+        planes,
         lambda x, y: lod2.to_wgs84(tile.zone, x, y),
     )
 

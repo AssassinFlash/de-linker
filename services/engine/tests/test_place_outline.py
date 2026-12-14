@@ -219,12 +219,14 @@ def test_place_outline_hits_ch_3d_model_at_postcode_centroid_distance(
 
 @pytest.mark.parametrize("country", ["DE", "NL"])
 @pytest.mark.parametrize("with_ground", [True, False])
+@pytest.mark.parametrize("small_roof", [False, True])
 def test_selected_building_part_supplies_the_outline(
     outline_client: TestClient,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     country: str,
     with_ground: bool,
+    small_roof: bool,
 ) -> None:
     """The marker is on the second part. Neither its neighbour nor a gap is a usable roof."""
     if country == "DE":
@@ -242,8 +244,16 @@ def test_selected_building_part_supplies_the_outline(
             (x + offset + dx, y + dy) for dx, dy in ((-5, -5), (5, -5), (5, 5), (-5, 5))
         ]
 
-    ground = [square(-40), square(0)]
+    # A sub-square-metre surface can be present in the official model, but is
+    # too small to return. It cannot select a main roof 100 m from the marker.
+    tiny = [
+        (x + dx, y + dy)
+        for dx, dy in ((-0.5, -0.4), (0.5, -0.4), (0.5, 0.4), (-0.5, 0.4))
+    ]
+    ground = [square(-100 if small_roof else -40), square(0)]
     near = square(16)
+    first = [(ground[0], 100.0), (tiny, 0.8) if small_roof else (ground[1], 100.0)]
+    buildings = [(ground, first, 26), ([near], [(near, 100.0)], 39)]
     if country == "DE":
         folder = tmp_path / "lod2"
         folder.mkdir(exist_ok=True)
@@ -256,14 +266,14 @@ def test_selected_building_part_supplies_the_outline(
                             "planes": [
                                 {
                                     "ring": part,
-                                    "area": 111,
+                                    "area": area,
                                     "azimuth": 180,
                                     "tilt": angle,
                                 }
-                                for part in rings
+                                for part, area in planes
                             ],
                         }
-                        for rings, angle in ((ground, 26), ([near], 39))
+                        for rings, planes, angle in buildings
                     ]
                 },
                 stream,
@@ -278,12 +288,12 @@ def test_selected_building_part_supplies_the_outline(
                     footprint=rings if with_ground else [],
                     planes=[
                         RoofPlane(
-                            ring=part, area_m2=111, azimuth_deg=180, tilt_deg=angle
+                            ring=part, area_m2=area, azimuth_deg=180, tilt_deg=angle
                         )
-                        for part in rings
+                        for part, area in planes
                     ],
                 )
-                for rings, angle in ((ground, 26), ([near], 39))
+                for rings, planes, angle in buildings
             ],
             licence=europe.LICENCES[country],
             transformer=Transformer.from_crs("EPSG:7415", "EPSG:4326", always_xy=True),
@@ -303,6 +313,8 @@ def test_selected_building_part_supplies_the_outline(
     )
     assert response.status_code == 200
     reply = response.json()
-    assert reply["planes"][0]["tilt_deg"] == 26
-    assert len(reply["planes"]) == 2
-    assert sorted(reply["outline"]) == sorted(reply["planes"][1]["polygon"])
+    expected_tilt = 39 if small_roof and not with_ground else 26
+    assert reply["planes"][0]["tilt_deg"] == expected_tilt
+    assert len(reply["planes"]) == (1 if small_roof else 2)
+    if not (with_ground and small_roof):
+        assert sorted(reply["outline"]) == sorted(reply["planes"][-1]["polygon"])
