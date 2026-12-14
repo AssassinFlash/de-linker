@@ -11,6 +11,7 @@ namespace Linker\Tools\Tests\Unit;
 
 use Linker\Commerce\Planning\DraftContents;
 use Linker\Commerce\Planning\Handoff;
+use Linker\Tools\Genie\ChatReceipts;
 use Linker\Tools\Genie\Conversations;
 use Linker\Tools\Genie\InquiryRequest;
 use Linker\Tools\Genie\PageContext;
@@ -28,6 +29,44 @@ require_once dirname( __DIR__, 4 ) . '/linker-commerce/tests/php/Doubles/woocomm
  * @covers \Linker\Tools\Genie\InquiryRequest
  */
 final class InquiryRequestTest extends TestCase {
+	/** A pre-tool receipt still needs the current customer and the original thread. */
+	public function test_old_receipts_cannot_bypass_identity_checks_by_omitting_a_tool(): void {
+		$note = array(
+			'order'   => 181,
+			'user_id' => 42,
+			'email'   => 'customer@example.test',
+		);
+		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 42 );
+		WP_Mock::userFunction( 'is_email' )->andReturn( true );
+		$order = Mockery::mock( \WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 181 );
+		$order->allows( 'get_customer_id' )->andReturn( 42 );
+		$order->allows( 'get_billing_email' )->andReturn( $note['email'] );
+		$order->allows( 'get_order_number' )->andReturn( '181' );
+		$reference = '91';
+		$order->allows( 'get_meta' )->with( '_linker_genie_thread_id' )->andReturnUsing(
+			static function () use ( &$reference ): string {
+				return $reference;
+			}
+		);
+		$order->allows( 'get_meta' )->with( '_linker_genie_handoff' )->andReturn(
+			array(
+				'customer'     => $note,
+				'conversation' => array( 'id' => 91 ),
+			)
+		);
+		WP_Mock::userFunction( 'wc_get_order' )->with( 181 )->andReturn( $order );
+		$this->assertSame( $order, ChatReceipts::order( 91, $note, 'inquiry' ) );
+		$this->assertNull( ChatReceipts::order( 92, $note, 'inquiry' ) );
+		$this->assertNull( ChatReceipts::order( 91, array( 'tool_call_id' => null ) + $note, 'inquiry' ) );
+		$this->assertNull( ChatReceipts::order( 91, array( 'user_id' => 7 ) + $note, 'inquiry' ) );
+		$this->assertNull( ChatReceipts::order( 91, array( 'email' => 'other@example.test' ) + $note, 'inquiry' ) );
+		$reference = '';
+		$this->assertNull( ChatReceipts::order( 91, $note, 'inquiry' ) );
+		$this->assertSame( $order, ChatReceipts::order( 91, $note, 'handoff' ) );
+		$this->assertNull( ChatReceipts::order( 92, $note, 'handoff' ) );
+	}
+
 	/** Product, price, quantity, title and cart key are all unchanged. */
 	public function test_project_identity_and_revision_are_part_of_the_reviewed_lines(): void {
 		WP_Mock::userFunction( 'wc_load_cart' );

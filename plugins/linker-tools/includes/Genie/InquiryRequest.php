@@ -289,8 +289,7 @@ class InquiryRequest {
 		if ( is_wp_error( $order ) ) {
 			return $order;
 		}
-		$inquiry = $this->inquiry( $order->get_id(), $locale );
-		return null === $inquiry ? $this->error( 'linker_genie_inquiry_unavailable', 503 ) : $this->reply( $customer['email'], $inquiry );
+		return $this->reply( $customer['email'], $this->inquiry( $order, $locale ) );
 	}
 
 	/**
@@ -304,10 +303,10 @@ class InquiryRequest {
 	public static function cards( int $conversation ): array {
 		$cards = array();
 		foreach ( $conversation > 0 ? (array) get_post_meta( $conversation, self::NOTE, false ) : array() as $note ) {
-			if ( ! is_array( $note ) || (int) ( $note['order'] ?? 0 ) < 1 ) {
+			if ( ! is_array( $note ) ) {
 				continue;
 			}
-			$order = isset( $note['tool_call_id'] ) ? ChatReceipts::order( $conversation, $note, 'inquiry' ) : wc_get_order( (int) $note['order'] );
+			$order = ChatReceipts::order( $conversation, $note, 'inquiry' );
 			if ( ! $order instanceof \WC_Order ) {
 				continue;
 			}
@@ -452,11 +451,8 @@ class InquiryRequest {
 		if ( isset( $last['source'] ) ? NativeTransfer::source( $conversation, $thread ) !== $last['source'] : (int) ( $last['messages'] ?? -1 ) !== count( $thread['messages'] ) ) {
 			return null;
 		}
-		$inquiry = $this->inquiry( (int) $last['order'], $locale );
-		if ( null !== $inquiry ) {
-			$inquiry['email'] = (string) ( $last['email'] ?? $inquiry['email'] );
-		}
-		return $inquiry;
+		$order = ChatReceipts::order( $conversation, $last, 'inquiry' );
+		return null === $order ? null : $this->inquiry( $order, $locale );
 	}
 
 	/**
@@ -474,15 +470,11 @@ class InquiryRequest {
 	 * One inquiry as the card states it: number, status, receipt and where the
 	 * customer reads it — from the Woo record itself.
 	 *
-	 * @param int    $order_id Order ID.
-	 * @param string $locale   The card's language.
-	 * @return array<string, mixed>|null
+	 * @param \WC_Order $order Authorized live order.
+	 * @param string    $locale The card's language.
+	 * @return array<string, mixed>
 	 */
-	private function inquiry( int $order_id, string $locale ): ?array {
-		$order = $order_id > 0 ? wc_get_order( $order_id ) : false;
-		if ( ! $order instanceof \WC_Order ) {
-			return null;
-		}
+	private function inquiry( \WC_Order $order, string $locale ): array {
 		$status = (string) $order->get_status();
 		return array(
 			'order'   => $order->get_id(),
