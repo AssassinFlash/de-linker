@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
+use Linker\Commerce\Products\DocumentLabels;
+
 /** Relay only a successful event stream. No incoming or upstream headers are copied. */
 final class ChatStream {
 	/**
@@ -67,6 +69,14 @@ final class ChatStream {
 		// follow-ups, product pages, saved projects and Woo drafts.
 		if ( self::standalone( $context ) ) {
 			$context['publication'] = ChatCatalog::scope( $context['publication'], $context['brand_products'] );
+		}
+		// The service checks the card's file type against this permission copy.
+		// Mirror the explicit label used by the product lookup, never a role or filename.
+		foreach ( $context['publication']['documents'] ?? array() as $index => $document ) {
+			$type = $document['type'] ?? null;
+			if ( is_string( $type ) && 'datasheet' !== $type && 'datasheet' === DocumentLabels::kind( '', $type ) ) {
+				$context['publication']['documents'][ $index ]['type'] = 'datasheet';
+			}
 		}
 		return array(
 			'id'             => is_string( $input['id'] ?? null ) ? $input['id'] : $question['id'],

@@ -20,6 +20,46 @@ use WP_Mock\Tools\TestCase;
  */
 final class ChatStreamTest extends TestCase {
 
+	/** Keep the provider's citation source and the Woo card on the same explicit file type. */
+	public function test_forwarded_sheet_labels_preserve_the_source_and_never_promote_a_manual(): void {
+		require_once dirname( __DIR__, 4 ) . '/linker-commerce/includes/Products/DocumentLabels.php';
+		$question  = array(
+			'id'    => 'q1',
+			'role'  => 'user',
+			'parts' => array(
+				array(
+					'type' => 'text',
+					'text' => 'GW80K-ET-G10',
+				),
+			),
+		);
+		$documents = array();
+		foreach ( array( 'Datenblatt', ' Datasheet ', 'manual', 'document' ) as $id => $type ) {
+			$documents[] = array(
+				'document_id'       => 'file-' . $id,
+				'document_revision' => 'rev-' . $id,
+				'product_ids'       => array( 4107 ),
+				'url'               => 'https://example.org/' . $id . '.pdf',
+				'blob_sha256'       => hash( 'sha256', (string) $id ),
+				'type'              => $type,
+				'role'              => 'datasheet',
+			);
+		}
+		$context = array(
+			'page_context' => array( 'product_id' => 4107 ),
+			'publication'  => array(
+				'source_revision' => 'fixed',
+				'documents'       => $documents,
+			),
+		);
+		$body    = ChatStream::payload( array( 'messages' => array( $question ) ), $context, 'de' );
+		$this->assertNotNull( $body );
+		$this->assertSame( $documents, $context['publication']['documents'] );
+		$context['publication']['documents'][0]['type'] = 'datasheet';
+		$context['publication']['documents'][1]['type'] = 'datasheet';
+		$this->assertSame( $context, $body['server_context'] );
+	}
+
 	/** Browser-supplied history and model credentials never enter server context. */
 	public function test_only_the_latest_question_and_authoritative_context_are_forwarded(): void {
 		$question = array(
