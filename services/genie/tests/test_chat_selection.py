@@ -324,6 +324,10 @@ def test_no_directory_claim_when_the_word_list_is_offline(
         ("What is the AC output of GoodWe GW120K-HT+?", None),
         ("What is the AC output of GW120K-HT-XX?", None),
         ("Welche Nennleistung hat SAJ GW120K-HT?", None),
+        ("What is the AC output of the GoodWe inverter?", None),
+        ("Welche Nennleistung hat der GoodWe Wechselrichter?", None),
+        ("What is the AC output of the Huawei inverter?", None),
+        ("What is the AC output of this SAJ model?", 1960),
         ("What is the AC output of GW120K-HT and CHS2-50K-T6-X?", None),
     ],
 )

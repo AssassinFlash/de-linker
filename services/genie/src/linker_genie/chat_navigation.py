@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from linker_genie.contact import normalize
+from linker_genie.contact import declines_contact, normalize
 
 if TYPE_CHECKING:
     from linker_genie.chat_tools import Desk
@@ -27,10 +27,15 @@ _REGISTER = re.compile(
 )
 
 
-def destination(desk: Desk) -> str:
+def visitor_reply(desk: Desk) -> str:
     """Keep site navigation distinct from model-specific requests for manuals."""
     words = normalize(desk.question).split()
     phrase = " ".join(w for w in words if w not in {"please", "bitte"})
+    if declines_contact(phrase):
+        return desk.wording(
+            "We can continue here in the chat. What would you like to know?",
+            "Wir können hier im Chat weitermachen. Was möchten Sie wissen?",
+        )
     if _FAQ.fullmatch(phrase):
         return desk.wording(
             "[FAQ and documents](/faq-download/)",

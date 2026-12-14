@@ -7,7 +7,7 @@ import unicodedata
 from collections.abc import Callable
 
 from linker_genie.chat_documents import FileRequest, named
-from linker_genie.chat_tools import Desk, Json
+from linker_genie.chat_tools import BRANDS, Desk, Json
 from linker_genie.lexicon import normalize
 from linker_genie.routing.contract import Call, Route
 from linker_genie.source_models import ENGINEERING, codes
@@ -96,18 +96,29 @@ def mentioned_product(desk: Desk) -> int | None:
                 return None
             continue
         owners.update(matches)
-    if not owners:
+    if len(owners) > 1:
+        _uncertain(desk)
         return None
-    if len(owners) == 1:
-        pid = owners.pop()
-        brand = products[pid].get("brand")
-        if not brand or not any(
-            other and other != brand and named(other, text)
-            for other in {row.get("brand") for row in products.values()}
-        ):
-            return pid
-    _uncertain(desk)
-    return None
+    selected = next(iter(owners), None)
+    page_id = (
+        desk.permission.canonical(desk.page.product_id)
+        if desk.page.product_id
+        else None
+    )
+    target = selected or page_id
+    if not target or target not in products:
+        _uncertain(desk)
+        return None
+    # The visitor may name a different brand without a model. In that case
+    # neither the current page nor a top-selling product is an exact match.
+    brand = str(products[target].get("brand") or "").casefold()
+    brands = BRANDS | {
+        str(row["brand"]).casefold() for row in products.values() if row.get("brand")
+    }
+    if any(other != brand and named(other, text) for other in brands):
+        _uncertain(desk)
+        return None
+    return selected
 
 
 def _directory(desk: Desk, products: dict[int, Json]) -> Actions:

@@ -299,6 +299,22 @@ def asks_service_address(message: str) -> bool:
     return bool(_ADDRESS.fullmatch(phrase) or _HOURS.fullmatch(phrase))
 
 
+_DECLINED = re.compile(
+    r"(?:do not|don t|dont|never) (?:call|phone|contact|ring) (?:me|us)(?: back)?"
+    r"|no call ?back(?: (?:is )?(?:needed|required))?"
+    r"|(?:rufen|kontaktieren) sie (?:mich|uns) nicht(?: an| zurück)?"
+    r"|(?:ich möchte )?kein(?:en)? rückruf(?: (?:nötig|erforderlich))?"
+)
+
+
+def declines_contact(message: str) -> bool:
+    """A clear standalone refusal takes precedence over model classification."""
+    phrase = " ".join(
+        w for w in normalize(message).split() if w not in {"please", "bitte"}
+    )
+    return _DECLINED.fullmatch(phrase) is not None
+
+
 def asks_for_person(message: str) -> str | None:
     """The words of the phrase that asks for a person, None when none matches.
 
@@ -309,6 +325,8 @@ def asks_for_person(message: str) -> str | None:
     """
     for clause in _CLAUSE.split(message):
         text = normalize(clause)
+        if declines_contact(text):
+            continue
         for patterns in PHRASES.values():
             for pattern in patterns:
                 found = pattern.search(text)

@@ -209,3 +209,30 @@ def test_compare_chip_asks_then_compares_exactly_one_second_model(
         for e in frames
     )
     assert "1234.56" not in second.text
+
+
+@pytest.mark.parametrize(
+    "lang,question",
+    [
+        ("en", "Please do not call us."),
+        ("en", "Do not contact me."),
+        ("en", "No callback, please."),
+        ("en", "No call back please."),
+        ("en", "No callback is required."),
+        ("de", "Kein Rückruf, bitte."),
+        ("de", "Bitte kontaktieren Sie uns nicht."),
+        ("de", "Bitte rufen Sie uns nicht zurück."),
+    ],
+)
+@pytest.mark.parametrize("classified", [False, True])
+def test_declined_callbacks_cannot_be_reintroduced_by_a_classifier(
+    wp: WP, monkeypatch: pytest.MonkeyPatch, lang: str, question: str, classified: bool
+) -> None:
+    wp.context["page_context"] = {"type": "product", "product_id": 1}
+    if classified:
+        reading = Reading("talk_to_person", 0.99, 1.0, 1.0, 0, 0, 0)
+        monkeypatch.setattr(
+            service.app.state, "chat_jev", SimpleNamespace(read=lambda *_: reading)
+        )
+    parts = reply(wp, lang, question)
+    assert len(parts) == 1 and "chat" in parts[0]["text"].casefold()

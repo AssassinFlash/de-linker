@@ -185,7 +185,7 @@ async def chat(
                         attachments.read, uploads, prior, vision(), model=model_name()
                     )
             status = bool(_STATUS.search(question)) and not uploads
-            destination = "" if uploads else chat_navigation.destination(desk)
+            visitor_reply = "" if uploads else chat_navigation.visitor_reply(desk)
             service_question = (
                 not uploads
                 and (asks_delivery(question) or contact.asks_service_address(question))
@@ -194,7 +194,7 @@ async def chat(
             library_prompt = (
                 not uploads and question.strip().casefold() in LIBRARY_PROMPTS
             )
-            fixed_reply = status or service_question or library_prompt or destination
+            fixed_reply = status or service_question or library_prompt or visitor_reply
             actions = [] if fixed_reply else await blocking(shortcuts, desk)
             open_question = not (fixed_reply or actions or desk.correction)
             if open_question and reader is not None:
@@ -222,8 +222,8 @@ async def chat(
                 actions = [(desk.build_configurator_prefill, {})]
             stage = "direct_stream"
             generated = False
-            if destination:
-                source = text_reply(destination)
+            if visitor_reply:
+                source = text_reply(visitor_reply)
             elif library_prompt:
                 source = text_reply(
                     desk.wording(
