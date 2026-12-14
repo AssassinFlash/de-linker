@@ -8,6 +8,7 @@ import {
 	wp,
 } from '../lib/instance';
 import { since } from '../lib/mail';
+import { expectPlannerLayout } from '../lib/planner-layout';
 
 let restoreProtection: (() => void) | undefined;
 let restoreBudgets: (() => void) | undefined;
@@ -535,6 +536,7 @@ for (const lang of ['en', 'de'] as const) {
 			const scenarios = page.locator('select[name="project_start"]');
 			await expect(scenarios).toBeEnabled();
 			if (width === 1440) await expect(scenarios).toBeInViewport();
+			await expectPlannerLayout(page, 'entry');
 			await screenshot(page, `bare-entry-${lang}-${width}`);
 			await scenarios.selectOption('retrofit');
 			const rows = page.locator('.sc-direction-comparison tbody tr');
@@ -568,6 +570,7 @@ for (const lang of ['en', 'de'] as const) {
 			const id = new URL(page.url()).searchParams.get('project');
 			expect(id).toMatch(/^[a-f0-9]{32}$/);
 			bareProject = { id: id!, path };
+			await expectPlannerLayout(page, 'review');
 			const binding = await form
 				.locator('[name="linker_preliminary_project"]')
 				.inputValue();
