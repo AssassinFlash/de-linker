@@ -409,6 +409,37 @@
 	}
 }
 
+/* WebKit can retain the old legend width when a grid fieldset shrinks.
+ * Only the choices need flex layout. The legend keeps its own spacing. */
+fieldset.lk-heard-from {
+	display: block;
+}
+
+/* Automatic German hyphenation can split brand names inside the same option. */
+.lk-heard-from legend,
+.lk-heard-from-pills label > span {
+	hyphens: manual;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+
+.lk-heard-from-pills label > span {
+	text-align: center;
+}
+
+/* Below the width of the selected AI search option (about 23rem at
+ * the form's 0.875rem type size), give every choice a full row. */
+.lk-heard-from-pills {
+	container: lk-heard-from / inline-size;
+}
+@container lk-heard-from (width < 23rem) {
+	.lk-heard-from-pills label,
+	.lk-heard-from-pills label > span {
+		width: 100%;
+		justify-content: center;
+	}
+}
+
 .linker-form-helpers {
 	display: inline-flex;
 	align-items: center;

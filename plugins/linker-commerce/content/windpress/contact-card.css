@@ -599,6 +599,18 @@ html[lang^="de"] #contact-form [data-linker-contact-draft-error] p {
 #contact-form .linker-contact-socials a:is(:hover,:focus-visible) { color: var(--proto-teal-700); border-color: currentColor; }
 #contact-form .linker-contact-socials a:focus-visible { outline: var(--proto-focus-ring); outline-offset: var(--proto-focus-offset); }
 
+/* Keep contact addresses intact when they fit the card. An unusually
+ * long address can still break inside the available width. */
+#contact-form .linker-contact-files a[href^="mailto:"] {
+	display: inline-block;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+#contact-form .linker-contact-files {
+	text-wrap: balance;
+}
+
 #contact-form .linker-contact-files a {
 	color: var(--proto-teal-600);
 	text-decoration: underline;
