@@ -76,7 +76,8 @@ def stream_ok(
     first: float | None = None
     finished = False
     cards: bool | None = None
-    tool_id = None
+    started_tool: str | None = None
+    tool_id: str | None = None
     text = ""
     for raw in lines:
         received += len(raw)
@@ -102,9 +103,13 @@ def stream_ok(
                 "ok" if first is not None and first < 1.5 else "slow_first_result"
             )
         payload = json.loads(frame)
+        if finished:
+            return result("event_after_finish")
         if not isinstance(payload, dict):
             return result("invalid_event")
         kind = payload.get("type")
+        if kind in ("tool-input-error", "tool-output-error", "tool-output-denied"):
+            return result("tool_error")
         if kind == "error":
             return result("error")
         if kind == "abort":
@@ -113,16 +118,40 @@ def stream_ok(
             text += payload["delta"]
             if first is None and "CHS2" in text.upper():
                 first = elapsed
-        if (
-            kind == "tool-input-available"
-            and payload.get("toolName") == "search_ci_products"
+        if kind in ("tool-input-start", "tool-input-available"):
+            # This signed guest query has exactly one catalogue search.
+            call = payload.get("toolCallId")
+            if (
+                tool_id is not None
+                or payload.get("toolName") != "search_ci_products"
+                or not isinstance(call, str)
+                or not call.strip()
+                or (
+                    started_tool is not None
+                    and (kind == "tool-input-start" or call != started_tool)
+                )
+            ):
+                return result("unexpected_tool")
+            if kind == "tool-input-start":
+                started_tool = call
+            else:
+                tool_id = call
+        if kind == "tool-input-delta" and (
+            started_tool is None
+            or tool_id is not None
+            or payload.get("toolCallId") != started_tool
+            or not isinstance(payload.get("inputTextDelta"), str)
         ):
-            tool_id = payload.get("toolCallId")
-        if (
-            kind == "tool-output-available"
-            and tool_id
-            and payload.get("toolCallId") == tool_id
-        ):
+            return result("unexpected_tool")
+        if kind == "tool-output-available":
+            if tool_id is None:
+                return result("missing_cards")
+            if payload.get("toolCallId") != tool_id:
+                return result("unexpected_tool")
+            if cards is not None:
+                return result("duplicate_result")
+            if payload.get("preliminary"):
+                continue
             output = payload.get("output")
             items = output.get("items") if isinstance(output, dict) else None
             if (
@@ -141,6 +170,8 @@ def stream_ok(
             if cards and first is None:
                 first = elapsed
         if kind == "finish":
+            if payload.get("finishReason") not in (None, "stop"):
+                return result("incomplete_generation")
             finished = True
         if first is not None:
             detail.setdefault("first_result_ms", round(first * 1000, 3))

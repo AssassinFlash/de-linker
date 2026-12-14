@@ -62,12 +62,25 @@ final class NativeProducts {
 	 * @param bool $sales_only Exclude engineering-only references.
 	 */
 	public static function published_in_current_read( int $id, bool $sales_only = false ): bool {
+		return 0 !== self::published_source( $id, $sales_only );
+	}
+
+	/**
+	 * Return the exact canonical ID checked in this read, or zero.
+	 *
+	 * @param int  $id Locale product ID.
+	 * @param bool $sales_only Exclude engineering reference products.
+	 */
+	public static function published_source( int $id, bool $sales_only = false ): int {
+		if ( $id <= 0 || 'product' !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) ) {
+			return 0;
+		}
 		$canonical = self::canonical_id( $id );
-		if ( $id <= 0 || 'product' !== get_post_type( $id ) || 'publish' !== get_post_status( $id ) || 'product' !== get_post_type( $canonical ) || 'publish' !== get_post_status( $canonical ) ) {
-			return false;
+		if ( $canonical <= 0 || 'product' !== get_post_type( $canonical ) || 'publish' !== get_post_status( $canonical ) ) {
+			return 0;
 		}
 		$role = get_post_meta( $canonical, self::ROLE_META_KEY, true );
-		return '' === $role || ( ! $sales_only && self::CABLE === $role );
+		return ( '' === $role || ( ! $sales_only && self::CABLE === $role ) ) ? $canonical : 0;
 	}
 
 	/**
@@ -129,14 +142,17 @@ final class NativeProducts {
 		}
 		$known = array();
 		foreach ( $ids as $id ) {
-			$published = self::published_in_current_read( $id, true );
-			foreach ( $models_by_id[ $id ] ?? array() as $model ) {
+			if ( ! isset( $models_by_id[ $id ] ) ) {
+				continue;
+			}
+			$published = self::published_source( $id, true );
+			foreach ( $models_by_id[ $id ] as $model ) {
 				$key = strtolower( trim( $model ) );
 				if ( ! isset( $known[ $key ] ) || $published ) {
 					$known[ $key ] = $published
 						? array(
 							'status'     => 'published',
-							'product_id' => self::canonical_id( $id ),
+							'product_id' => $published,
 						)
 						: array( 'status' => 'unavailable' );
 				}

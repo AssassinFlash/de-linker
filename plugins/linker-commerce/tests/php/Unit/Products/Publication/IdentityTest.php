@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Products\Publication;
 
 use Linker\Commerce\Products\Publication\Controller;
+use Linker\Commerce\Products\Publication\NativeProducts;
 use Linker\Commerce\Products\EngineeringReference;
 use Linker\Commerce\Tests\Support\CurrentFaqProduct;
 use Mockery;
@@ -234,6 +235,49 @@ final class IdentityTest extends TestCase {
 			} else {
 				$this->assertArrayNotHasKey( 'product_id', $response->get_data()['models'][0] );
 			}
+		}
+	}
+
+	/** Resolve only accessible model-bearing rows. Never keep an ID across reads. */
+	public function test_each_published_model_resolves_its_source_once_per_read(): void {
+		$resolutions = 0;
+		WP_Mock::userFunction( 'has_filter' )->with( 'linker_commerce_facts_product_id' )->andReturnUsing(
+			static function () use ( &$resolutions ): bool {
+				++$resolutions;
+				return false;
+			}
+		);
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array( 12, 13, 14 ) );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturnUsing( static fn ( int $id ): string => 12 === $id ? 'publish' : 'draft' );
+		WP_Mock::userFunction( 'wp_get_object_terms' )->andReturn(
+			array(
+				(object) array(
+					'object_id' => 12,
+					'name'      => 'Active',
+				),
+				(object) array(
+					'object_id' => 12,
+					'name'      => 'Second',
+				),
+				(object) array(
+					'object_id' => 13,
+					'name'      => 'Retired',
+				),
+			)
+		);
+		foreach ( array( 1, 2 ) as $read ) {
+			$labels = NativeProducts::model_statuses_in_current_read();
+			$this->assertSame(
+				array(
+					'status'     => 'published',
+					'product_id' => 12,
+				),
+				$labels['active']
+			);
+			$this->assertSame( $labels['active'], $labels['second'] );
+			$this->assertSame( array( 'status' => 'unavailable' ), $labels['retired'] );
+			$this->assertSame( $read, $resolutions );
 		}
 	}
 

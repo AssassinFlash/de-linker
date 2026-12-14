@@ -33,13 +33,13 @@ final class CatalogRead {
 		NativeProducts::refresh_runtime();
 		DocumentFiles::begin_read( true, $library || null !== $id, batch_attachments: ! $library );
 		try {
-			if ( null !== $id && ! NativeProducts::published_in_current_read( $id ) ) {
+			$canonical = null === $id ? null : NativeProducts::published_source( $id );
+			if ( 0 === $canonical ) {
 				return $library ? array(
 					'products'  => array(),
 					'documents' => array(),
 				) : self::catalog_revisions( array(), array(), array() );
 			}
-			$canonical = null === $id ? null : NativeProducts::canonical_id( $id );
 			return self::assemble( $library, $canonical, $legacy_url );
 		} finally {
 			DocumentFiles::end_read();
@@ -68,10 +68,10 @@ final class CatalogRead {
 		}
 		foreach ( $ids as $locale_id ) {
 			$locale_id = (int) $locale_id;
-			if ( ! NativeProducts::published_in_current_read( $locale_id ) ) {
+			$id        = NativeProducts::published_source( $locale_id );
+			if ( 0 === $id ) {
 				continue;
 			}
-			$id = NativeProducts::canonical_id( $locale_id );
 			if ( ! isset( $products[ $id ] ) ) {
 				// Other sources can own a shared file's first title and aliases. They
 				// cannot supply candidate specifications for an exact product request.
@@ -269,10 +269,10 @@ final class CatalogRead {
 		$sources   = array();
 		$documents = array();
 		foreach ( $ids as $id ) {
-			if ( ! NativeProducts::published_in_current_read( $id ) ) {
+			$source = NativeProducts::published_source( $id );
+			if ( 0 === $source ) {
 				continue;
 			}
-			$source = NativeProducts::canonical_id( $id );
 			if ( isset( $sources[ $source ] ) ) {
 				continue;
 			}

@@ -66,6 +66,87 @@ def test_answer_requires_real_public_cards_and_completion(probe: ModuleType) -> 
     assert not probe.stream_ok([begin, delta, output(), *end], start)
 
 
+@pytest.mark.parametrize(
+    ("wire", "reason"),
+    [
+        (b'data: {"type":"finish","finishReason":"length"}', "incomplete_generation"),
+        (b'data: {"type":"finish","finishReason":"error"}', "incomplete_generation"),
+        (b'data: {"type":"tool-output-error"}', "tool_error"),
+        (b'data: {"type":"tool-output-denied"}', "tool_error"),
+    ],
+)
+def test_partial_reply_cannot_pass_the_real_answer_check(
+    probe: ModuleType, wire: bytes, reason: str
+) -> None:
+    parts = [part for _, part in answer(1.0)]
+    detail: dict[str, str | float] = {}
+    assert not probe.stream_ok(
+        [*parts[:-2], wire, *parts[-2:]], time.monotonic(), detail
+    )
+    assert detail["reason"] == reason
+
+
+def test_stream_completion_follows_one_definitive_product_result(
+    probe: ModuleType,
+) -> None:
+    events = [part for _, part in answer(1.0)]
+    finish, done = events[-2:]
+    for broken in (
+        [finish, *events[:-2], done],
+        [*events[:-1], finish, done],
+        [
+            p.replace(
+                b'"tool-output-available"',
+                b'"tool-output-available","preliminary":true',
+            )
+            for p in events
+        ],
+    ):
+        assert not probe.stream_ok(broken, time.monotonic())
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        b'data: {"type":"tool-input-available","toolName":"search_ci_products","toolCallId":"b"}',
+        b'data: {"type":"tool-input-start","toolName":"search_ci_products","toolCallId":"b"}',
+        b'data: {"type":"tool-output-available","toolCallId":"orphan","output":{}}',
+        b'data: {"type":"tool-output-available","toolCallId":"a","preliminary":true}',
+        b'data: {"type":"tool-input-delta","toolCallId":"a","inputTextDelta":"{}"}',
+        b'data: {"type":"tool-input-available","toolName":"other","toolCallId":"b"}',
+    ],
+)
+def test_probe_rejects_an_extra_tool_even_after_valid_cards(
+    probe: ModuleType, extra: bytes
+) -> None:
+    events = [part for _, part in answer(1.0)]
+    assert not probe.stream_ok([*events[:-2], extra, *events[-2:]], time.monotonic())
+
+
+def test_streamed_input_and_final_output_share_the_same_call(probe: ModuleType) -> None:
+    events = [part for _, part in answer(1.0)]
+    start = events[0].replace(b"tool-input-available", b"tool-input-start")
+    now = time.monotonic()
+    assert probe.stream_ok([start, *events], now)
+    assert not probe.stream_ok([start.replace(b'"a"', b'"b"'), *events], now)
+
+
+def test_only_an_open_input_can_receive_deltas(probe: ModuleType) -> None:
+    events = [part for _, part in answer(1.0)]
+    start = events[0].replace(b"tool-input-available", b"tool-input-start")
+    delta = b'data: {"type":"tool-input-delta","toolCallId":"a","inputTextDelta":"{}"}'
+    now = time.monotonic()
+    assert probe.stream_ok([start, delta, *events], now)
+    assert not probe.stream_ok([delta, *events], now)
+    assert not probe.stream_ok([start, delta.replace(b'"a"', b'"x"'), *events], now)
+    assert not probe.stream_ok([start, events[0], delta, *events[1:]], now)
+
+
+def test_empty_tool_ids_cannot_bind_the_cards(probe: ModuleType) -> None:
+    events = [part.replace(b'"a"', b'" "') for _, part in answer(1.0)]
+    assert not probe.stream_ok(events, time.monotonic())
+
+
 def run_stream(
     probe: ModuleType,
     frames: list[tuple[float, bytes]],
