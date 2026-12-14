@@ -72,6 +72,7 @@ final class Module {
 		add_shortcode( 'linker_journal_spotlight', array( LivingProofGuides::class, 'render' ) );
 		$this->account->register();
 		$this->blog->register();
+		( new BlogPostStyles() )->register();
 		add_filter( 'the_content', array( $this, 'epc_stage_numbers' ), 8 );
 		add_filter( 'lc_modify_header_content', array( $this, 'header_menu' ) );
 		add_filter( 'mod_rewrite_rules', array( $this, 'engineering_read_rules' ) );

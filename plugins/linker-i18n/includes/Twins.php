@@ -32,9 +32,10 @@ final class Twins {
 	 * Meta copied from the English post as it is: the page template, the
 	 * featured image (media is not translated), LiveCanvas's switch and
 	 * template choice (`_lc_livecanvas_enabled`, `lc_use_template_of_slug`;
-	 * LiveCanvas 4.9.3 livecanvas-plugin-index.php:233, modules/templating.php:110).
+	 * LiveCanvas 4.9.3 livecanvas-plugin-index.php:233, modules/templating.php:110),
+	 * and `_linker_post_css`, the per-post extracted stylesheet meta.
 	 */
-	private const COPIED_META = array( '_wp_page_template', '_thumbnail_id', '_lc_livecanvas_enabled', 'lc_use_template_of_slug' );
+	private const COPIED_META = array( '_wp_page_template', '_thumbnail_id', '_lc_livecanvas_enabled', 'lc_use_template_of_slug', '_linker_post_css' );
 
 	/**
 	 * Meta mirrored as a whole key: copied when the English post carries it,
