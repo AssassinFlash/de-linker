@@ -6,8 +6,19 @@ import {
 	waitFor,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
 import { Surface } from './Surface';
 import { readConfig } from './config';
+
+function committedId( question: string ) {
+	return (
+		'genie-' +
+		createHash( 'sha256' )
+			.update( '3:' + question )
+			.digest( 'hex' )
+			.slice( 0, 32 )
+	);
+}
 
 function stream( toolName: string, output: object, n = 1 ) {
 	const toolCallId = 'action-' + n;
@@ -111,9 +122,16 @@ it( 'accepts the cold question, keeps first-turn tools on disconnect, and retrie
 				follow_ups: [ 'Built-in backup' ],
 			} )
 		)
-		.mockResolvedValueOnce(
-			new Response( 'data: {"type":"start","messageId":"broken"}\n\n' )
-		)
+		.mockImplementationOnce( async ( _url, init ) => {
+			const question = JSON.parse( String( init?.body ) ).messages.at(
+				-1
+			);
+			const start = {
+				type: 'start',
+				messageId: committedId( question.id ),
+			};
+			return new Response( 'data: ' + JSON.stringify( start ) + '\n\n' );
+		} )
 		.mockImplementation( async ( url ) =>
 			String( url ).endsWith( '/session-cap' )
 				? Response.json( auth )
@@ -445,7 +463,6 @@ it( 'returns a second explicit opening to the conversation without clearing the 
 
 it( 'restores a committed reply when the stream lost its finish, without a second generation', async () => {
 	mockResizeObserver();
-	const { createHash } = await import( 'node:crypto' );
 	let saved: Omit< typeof auth, 'messages' > & { messages: unknown[] } = auth;
 	let chats = 0;
 	const fetcher = vi.fn< typeof fetch >( async ( input, init ) => {
@@ -454,12 +471,7 @@ it( 'restores a committed reply when the stream lost its finish, without a secon
 		}
 		++chats;
 		const question = JSON.parse( String( init?.body ) ).messages.at( -1 );
-		const id =
-			'genie-' +
-			createHash( 'sha256' )
-				.update( '3:' + question.id )
-				.digest( 'hex' )
-				.slice( 0, 32 );
+		const id = committedId( question.id );
 		saved = {
 			...auth,
 			messages: [

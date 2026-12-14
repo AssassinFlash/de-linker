@@ -199,7 +199,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 				detail.attach ||
 				detail.mode
 			) {
-				setQueue( ( prev ) => [ ...prev, detail ] );
+				setQueue( ( prev ) => [ ...prev, { ...detail } ] );
 			}
 			setVisible( true );
 			window.linkerTrack?.( 'genie_open', {
@@ -435,6 +435,7 @@ function Thread( {
 		setBusy( busy );
 	}, [ busy, setBusy ] );
 	const active = useRef( false );
+	const [ accepted ] = useState( () => new WeakSet< Opening >() );
 	const fallback = useRef< { text: string; scope: Promise< string > } >();
 	const send = useCallback(
 		( text: string, files: FileUIPart[] = [] ) => {
@@ -460,9 +461,12 @@ function Thread( {
 		[ config, busy, chat, workspace ]
 	);
 	useEffect( () => {
-		if ( ! opening || busy || active.current ) {
+		if ( ! opening || busy || active.current || accepted.has( opening ) ) {
 			return;
 		}
+		// A fast stream can settle before React commits the queue removal.
+		// Claim this delivery once, even if its error immediately re-renders us.
+		accepted.add( opening );
 		const entry = opening.entry;
 		const text =
 			entry?.text ?? opening.initialText ?? opening.message ?? '';
@@ -482,7 +486,7 @@ function Thread( {
 			entryAck( entry, 'settled' );
 		}
 		consume();
-	}, [ opening, busy, consume, send ] );
+	}, [ opening, busy, consume, send, accepted ] );
 	async function add( call: string, productId?: number ) {
 		setAdding( true );
 		try {

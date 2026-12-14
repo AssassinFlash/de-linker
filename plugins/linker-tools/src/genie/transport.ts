@@ -1,13 +1,9 @@
-import {
-	DefaultChatTransport,
-	isToolUIPart,
-	type UIMessage,
-	type UIMessageChunk,
-} from 'ai';
+import { DefaultChatTransport, type UIMessage, type UIMessageChunk } from 'ai';
 import type { GenieConfig } from './config';
 import type { Locale } from './types';
 import type { PageContext } from './api/turn';
 import { genieFetch } from './api/restFetch';
+import { hasVisibleReply } from './visibleReply';
 
 interface Receipt {
 	tool_call_id: string;
@@ -166,9 +162,12 @@ export async function matchStoredTurn(
 	question: UIMessage,
 	partial?: string
 ) {
+	const id = await replyId( history.conversation_id, question.id );
+	if ( partial !== undefined && partial !== id ) {
+		return 'conflict';
+	}
 	const { messages } = history;
 	const index = messages.findIndex( ( item ) => item.id === question.id );
-	const id = await replyId( history.conversation_id, question.id );
 	if ( index < 0 ) {
 		return messages.some( ( item ) => item.id === id )
 			? 'conflict'
@@ -177,21 +176,13 @@ export async function matchStoredTurn(
 	const saved = messages[ index ];
 	const answer = messages[ index + 1 ];
 	if (
-		( partial && partial !== id ) ||
 		saved.role !== 'user' ||
 		saved.parts.length !== 1 ||
 		saved.parts[ 0 ].type !== 'text' ||
 		saved.parts[ 0 ].text !== savedText( question ) ||
 		answer?.role !== 'assistant' ||
 		answer.id !== id ||
-		! answer.parts.some(
-			( part ) =>
-				( part.type === 'text' && part.text.trim() ) ||
-				( isToolUIPart( part ) &&
-					part.state === 'output-available' &&
-					part.output !== null &&
-					part.output !== undefined )
-		) ||
+		! hasVisibleReply( answer.parts, siteLink ) ||
 		messages.some(
 			( item, i ) =>
 				( item.id === question.id && i !== index ) ||

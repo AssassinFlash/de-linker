@@ -176,3 +176,111 @@ it( 'uses only the stored display labels for a prior upload', async () => {
 	).toBe( 'recorded' );
 	expect( await matchStoredTurn( saved, sent ) ).toBe( 'conflict' );
 } );
+
+it( 'refuses a conflicting partial stream identity even if the turn is absent', async () => {
+	const absent = { ...saved, messages: [] };
+	expect( await matchStoredTurn( absent, question, answer.id ) ).toBe(
+		'missing'
+	);
+	expect( await matchStoredTurn( absent, question, 'foreign' ) ).toBe(
+		'conflict'
+	);
+} );
+
+function completedCard(
+	name: string,
+	output: object
+): UIMessage[ 'parts' ][ number ] {
+	return {
+		type: `tool-${ name }`,
+		toolCallId: 'result',
+		state: 'output-available',
+		input: {},
+		output,
+	};
+}
+
+function recoverParts( ...parts: UIMessage[ 'parts' ] ) {
+	return matchStoredTurn(
+		{ ...saved, messages: [ question, { ...answer, parts } ] },
+		question
+	);
+}
+
+const models = [ { model: 'A' }, { model: 'B' } ];
+const rows = [ { parameter: 'AC', values: { A: '2 kW', B: '3 kW' } } ];
+it.each< [ string, object ] >( [
+	[ 'search_ci_products', {} ],
+	[ 'search_ci_products', { items: [], follow_ups: [ 'Try again' ] } ],
+	[ 'search_ci_products', { items: [ {} ] } ],
+	[ 'compare_ci_products', { models: [], rows: [] } ],
+	[ 'compare_ci_products', { models, rows: [] } ],
+	[
+		'compare_ci_products',
+		{ models, rows: [ { parameter: 'AC', values: {} } ] },
+	],
+	[ 'check_compatibility_and_docs', { summary: ' ', citations: [] } ],
+	[
+		'check_compatibility_and_docs',
+		{ citations: [ { page: 0, page_url: '/manual.pdf' } ] },
+	],
+	[
+		'check_compatibility_and_docs',
+		{
+			citations: [
+				{ page: 2, page_url: 'https://invalid.example/file.pdf' },
+			],
+		},
+	],
+	[ 'build_configurator_prefill', {} ],
+	[ 'build_configurator_prefill', { url: 'javascript:alert(1)' } ],
+	[ 'match_bom_or_nameplate', { items: [], unmatched: [] } ],
+	[ 'match_bom_or_nameplate', { items: [ { model: 'missing label' } ] } ],
+	[ 'open_b2b_handoff_or_draft_inquiry', { kind: 'unknown' } ],
+	[ 'unregistered_tool', { summary: 'Not displayed' } ],
+] )(
+	'does not count an empty or unavailable %s card (%j)',
+	async ( name, output ) => {
+		expect( await recoverParts( completedCard( name, output ) ) ).toBe(
+			'conflict'
+		);
+	}
+);
+
+it.each< [ string, object ] >( [
+	[ 'search_ci_products', { items: [ { title: 'Model A' } ] } ],
+	[ 'compare_ci_products', { models, rows } ],
+	[
+		'check_compatibility_and_docs',
+		{ citations: [ { page: 2, page_url: '/manual.pdf' } ] },
+	],
+	[ 'check_compatibility_and_docs', { summary: 'No compatible system.' } ],
+	[ 'build_configurator_prefill', { url: '/solution-configurator/' } ],
+	[ 'match_bom_or_nameplate', { items: [ { sku: 'A', quantity: 2 } ] } ],
+	[ 'match_bom_or_nameplate', { unmatched: [ 'SKU' ] } ],
+	[ 'open_b2b_handoff_or_draft_inquiry', { kind: 'handoff' } ],
+	[ 'open_b2b_handoff_or_draft_inquiry', { kind: 'inquiry' } ],
+] )( 'restores a visible %s result (%j)', async ( name, output ) => {
+	expect( await recoverParts( completedCard( name, output ) ) ).toBe(
+		'recorded'
+	);
+} );
+
+it( 'respects a negative answer but keeps an explicit error recoverable even with text', async () => {
+	const text = { type: 'text' as const, text: 'No matching product.' };
+	expect(
+		await recoverParts(
+			text,
+			completedCard( 'search_ci_products', { items: [] } )
+		)
+	).toBe( 'recorded' );
+	expect(
+		await recoverParts( text, {
+			type: 'tool-search_ci_products',
+			toolCallId: 'error',
+			state: 'output-error',
+			input: {},
+			errorText: 'offline',
+		} )
+	).toBe( 'conflict' );
+} );

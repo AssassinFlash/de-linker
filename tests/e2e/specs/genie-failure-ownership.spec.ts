@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import {
+	committedId,
 	completed,
 	matrix,
 	mockGenie,
@@ -134,12 +134,7 @@ test('retry restores a turn committed after the first history check', async ({
 	await expect(retry).toBeVisible();
 	await checking;
 	const question = state.requests[0]!.messages.at(-1)!;
-	const id =
-		'genie-' +
-		createHash('sha256')
-			.update(state.id + ':' + question.id)
-			.digest('hex')
-			.slice(0, 32);
+	const id = committedId(state.id, question.id);
 	state.messages.push(
 		question,
 		completed(id, 'Saved answer', [productTool('en')]),
