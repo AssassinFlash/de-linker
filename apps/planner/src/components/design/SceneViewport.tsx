@@ -3,7 +3,8 @@ import type { ReactNode, RefObject } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { ArrayTransform } from "./SceneControls.tsx";
 import { SceneCamera } from "./SceneCamera.tsx";
-import { Google3DMap, type SiteOutline3D } from "./Google3DMap.tsx";
+import { Google3DMap } from "./Google3DMap.tsx";
+import type { SiteOutline } from "../../domain/siteOutline.ts";
 import { SCENE_FOV_DEG, sceneViewDirection } from "../../domain/sceneCamera.ts";
 import type { SceneViewState } from "../../domain/sceneCamera.ts";
 import {
@@ -83,7 +84,7 @@ interface SceneProps {
 	/** Public website-restricted key for Google Photorealistic 3D. */
 	googleMapsApiKey?: string | null | undefined;
 	siteCentre?: readonly [number, number] | null | undefined;
-	siteOutline?: SiteOutline3D | null | undefined;
+	siteOutline?: SiteOutline | null | undefined;
 	onSwitchToMap?: (() => void) | undefined;
 }
 const vector = (point: Vec3) => new Vector3(...point);

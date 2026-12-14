@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { onMapConsentChange } from "../../data/roofImageryConsent.ts";
+import type { SiteOutline, SurveyPlane } from "../../domain/siteOutline.ts";
 import type { ComponentProps } from "react";
-import type { GeometryDocument, Source, Vec2 } from "../../domain/geometry.ts";
+import type { GeometryDocument, Source } from "../../domain/geometry.ts";
 import { canAnchorFirstMapRoof } from "../../domain/mapDrawingBase.ts";
 import {
 	mapPolygon,
 	newMapShapeCommand,
-	quantizeMapPosition,
 } from "../../domain/mapDrawingGeometry.ts";
 import { applyGeometryCommand } from "../../domain/geometryCommands.ts";
 import type {
@@ -26,22 +27,10 @@ import { __, sprintf } from "../../i18n.ts";
 import { Notice } from "../Notice.tsx";
 import { LazyMapViewport } from "./LazyMapViewport.tsx";
 
-function openUniqueRing(raw: readonly (readonly [number, number])[]): Vec2[] {
-	const seen = new Set<string>();
-	const ring: Vec2[] = [];
-	for (const point of raw) {
-		const quantized = quantizeMapPosition(point);
-		const key = `${quantized[0]},${quantized[1]}`;
-		if (!seen.has(key)) {
-			seen.add(key);
-			ring.push(quantized);
-		}
-	}
-	return ring;
-}
-
-import type { RefObject } from "react";
 export function OutlineAdoption({
+	outline,
+	selectedPlane,
+	choosePlane,
 	geometry,
 	client,
 	session,
@@ -57,6 +46,9 @@ export function OutlineAdoption({
 	current,
 	setCompletedApplications,
 }: {
+	outline: SiteOutline;
+	selectedPlane: SurveyPlane | null;
+	choosePlane: (plane: SurveyPlane | null) => void;
 	geometry: GeometryDocument;
 	client: PlannerClient;
 	session: Session;
@@ -66,34 +58,49 @@ export function OutlineAdoption({
 	busy: boolean;
 	setBusy: (busy: boolean) => void;
 	recheck: () => void;
-	mapProps: Pick<
-		ComponentProps<typeof LazyMapViewport>,
-		"siteOutline" | "disabled" | "select"
-	>;
+	mapProps: Pick<ComponentProps<typeof LazyMapViewport>, "disabled" | "select">;
 	flight: RefObject<AbortController | null>;
 	mounted: RefObject<boolean>;
 	current: RefObject<{ geometry: GeometryDocument }>;
 	setCompletedApplications: (update: (count: number) => number) => void;
 }) {
-	const [selectedPlaneId, setSelectedPlaneId] = useState<number>(
-			mapProps.siteOutline?.planes?.[0]?.id ?? 1,
-		),
-		[outlinePitch, setOutlinePitch] = useState(""),
+	const [outlinePitch, setOutlinePitch] = useState(""),
 		[outlineBearing, setOutlineBearing] = useState(""),
+		[confirmed, setConfirmed] = useState(false),
 		[adoptError, setAdoptError] = useState<string | null>(null);
-	const outlinePlanes = mapProps.siteOutline?.planes ?? [];
-	const selectedPlane =
-		outlinePlanes.find((plane) => plane.id === selectedPlaneId) ??
-		outlinePlanes[0] ??
-		null;
-	useEffect(() => {
-		setSelectedPlaneId(mapProps.siteOutline?.planes?.[0]?.id ?? 1);
+	const request = useRef<AbortController | null>(null);
+	const outlinePlanes = outline.planes;
+	useLayoutEffect(() => {
+		const cancel = () => {
+			const pending = request.current;
+			if (!pending) return;
+			pending.abort();
+			if (flight.current === pending) {
+				flight.current = null;
+				setBusy(false);
+			}
+			request.current = null;
+		};
+		const revoke = () => {
+			cancel();
+			setConfirmed(false);
+		};
 		setAdoptError(null);
-	}, [mapProps.siteOutline]);
+		setOutlinePitch("");
+		setOutlineBearing("");
+		setConfirmed(false);
+		const stop = onMapConsentChange(revoke);
+		window.addEventListener("pagehide", revoke);
+		return () => {
+			stop();
+			window.removeEventListener("pagehide", revoke);
+			cancel();
+		};
+	}, [projectId, session.query_scope, outline, selectedPlane, flight, setBusy]);
 	async function adoptSiteOutline() {
-		const outline = mapProps.siteOutline;
 		if (
-			!outline ||
+			!confirmed ||
+			(outlinePlanes.length > 0 && !selectedPlane) ||
 			mapProps.disabled ||
 			busy ||
 			flight.current ||
@@ -101,15 +108,15 @@ export function OutlineAdoption({
 		)
 			return;
 		setAdoptError(null);
-		let rawRing: readonly (readonly [number, number])[];
+		let ring: SiteOutline["ring"];
 		let pitch: number;
 		let bearing: number;
 		let roofName: string;
 		let calibrationNote: string;
-		if (outlinePlanes.length > 0 && selectedPlane) {
-			rawRing = selectedPlane.polygon;
+		if (selectedPlane) {
+			ring = selectedPlane.polygon;
 			pitch = selectedPlane.tilt_deg;
-			bearing = ((selectedPlane.azimuth_deg % 360) + 360) % 360;
+			bearing = selectedPlane.azimuth_deg;
 			roofName = sprintf(__("Roof plane %d", "linker-tools"), selectedPlane.id);
 			calibrationNote = sprintf(
 				__(
@@ -144,7 +151,7 @@ export function OutlineAdoption({
 				);
 				return;
 			}
-			rawRing = outline.ring;
+			ring = outline.ring;
 			pitch = parsedPitch;
 			bearing = parsedBearing;
 			roofName = sprintf(
@@ -156,16 +163,6 @@ export function OutlineAdoption({
 				"linker-tools",
 			);
 		}
-		const cleanRing = openUniqueRing(rawRing);
-		if (cleanRing.length < 3) {
-			setAdoptError(
-				__(
-					"This roof boundary could not pass the geometry check. Its points remain available for correction.",
-					"linker-tools",
-				),
-			);
-			return;
-		}
 		let command: GeometryCommand;
 		let resultDoc: GeometryDocument;
 		const id = crypto.randomUUID().replaceAll("-", "");
@@ -175,17 +172,12 @@ export function OutlineAdoption({
 				...manualSource("source_" + id, outline.source, outline.licence),
 				kind: "user_drawing",
 				calibration_note: calibrationNote,
-				permissions: {
-					derive: "permitted",
-					retain: "permitted",
-					export: "unknown",
-				},
 			};
 			const coord = geometry.coordinate_system;
 			let nextCoord = coord;
 			let coordEdit: GeometryEdit | null = null;
 			if (canAnchorFirstMapRoof(geometry)) {
-				const anchorPoint = cleanRing[0]!;
+				const anchorPoint = ring[0]!;
 				nextCoord = {
 					...coord,
 					north_reference: "true_north",
@@ -229,10 +221,10 @@ export function OutlineAdoption({
 					identity: { id: roofId, name: roofName, source_id: source.id },
 					pitch_deg: pitch,
 					bearing_deg: bearing,
-					height_reference_position: cleanRing[0]!,
+					height_reference_position: ring[0]!,
 					reference_height_m: 0,
 				},
-				mapPolygon(cleanRing),
+				mapPolygon(ring),
 			);
 			if (shape.type !== "group")
 				throw new Error("map_drawing_command_invalid");
@@ -256,6 +248,7 @@ export function OutlineAdoption({
 			return;
 		}
 		const controller = new AbortController();
+		request.current = controller;
 		flight.current = controller;
 		setBusy(true);
 		const before = geometry;
@@ -307,6 +300,7 @@ export function OutlineAdoption({
 				);
 				return;
 			}
+			setConfirmed(false);
 			mapProps.select(roofId);
 			setCompletedApplications((count) => count + 1);
 		} catch (cause) {
@@ -323,6 +317,7 @@ export function OutlineAdoption({
 			)
 				recheck();
 		} finally {
+			if (request.current === controller) request.current = null;
 			if (mounted.current && flight.current === controller) {
 				flight.current = null;
 				setBusy(false);
@@ -330,89 +325,106 @@ export function OutlineAdoption({
 		}
 	}
 
-	if (!mapProps.siteOutline) return null;
 	return (
 		<div className="sc-site-outline-card">
 			<p className="sc-field-help">
-				{sprintf(
-					__("Detected building: %s", "linker-tools"),
-					mapProps.siteOutline.source,
-				)}
+				{sprintf(__("Detected building: %s", "linker-tools"), outline.source)}
 			</p>
+			<p className="sc-field-help">{outline.licence}</p>
 			{outlinePlanes.length > 0 ? (
-				<div className="sc-actions">
+				<>
 					<label className="sc-field">
 						<span>{__("Measured roof plane", "linker-tools")}</span>
 						<select
 							value={selectedPlane?.id ?? ""}
 							disabled={busy}
 							onChange={(event) =>
-								setSelectedPlaneId(Number(event.currentTarget.value))
+								choosePlane(
+									outlinePlanes.find(
+										(face) => String(face.id) === event.currentTarget.value,
+									) ?? null,
+								)
 							}
 						>
+							<option value="">
+								{__("Select a roof face", "linker-tools")}
+							</option>
 							{outlinePlanes.map((plane) => (
 								<option key={plane.id} value={plane.id}>
-									{sprintf(
-										__(
-											"Plane %1$d · %2$s m² · %3$s° tilt · %4$s° azimuth",
-											"linker-tools",
-										),
-										plane.id,
-										formatDecimal(plane.area_m2, locale),
-										formatDecimal(plane.tilt_deg, locale),
-										formatDecimal(plane.azimuth_deg, locale),
-									)}
+									{sprintf(__("Roof plane %d", "linker-tools"), plane.id)} ·{" "}
+									{formatDecimal(plane.area_m2, locale)} m²
 								</option>
 							))}
 						</select>
 					</label>
-					<button
-						type="button"
-						className="sc-button sc-primary"
-						disabled={busy || !selectedPlane}
-						onClick={() => void adoptSiteOutline()}
-					>
-						{__("Use selected roof plane", "linker-tools")}
-					</button>
-				</div>
-			) : (
-				<>
-					<div className="sc-geometry-fields">
-						<label className="sc-field">
-							<span>{__("Roof pitch (°)", "linker-tools")}</span>
-							<input
-								name="outline_pitch"
-								inputMode="decimal"
-								value={outlinePitch}
-								disabled={busy}
-								onChange={(event) => setOutlinePitch(event.currentTarget.value)}
-							/>
-						</label>
-						<label className="sc-field">
-							<span>{__("Down-slope bearing (°)", "linker-tools")}</span>
-							<input
-								name="outline_bearing"
-								inputMode="decimal"
-								value={outlineBearing}
-								disabled={busy}
-								onChange={(event) =>
-									setOutlineBearing(event.currentTarget.value)
-								}
-							/>
-						</label>
-					</div>
-					<div className="sc-actions">
-						<button
-							type="button"
-							className="sc-button sc-primary"
-							disabled={busy}
-							onClick={() => void adoptSiteOutline()}
-						>
-							{__("Use building outline", "linker-tools")}
-						</button>
-					</div>
+					{selectedPlane && (
+						<p className="sc-field-help">
+							<output>
+								{sprintf(
+									__(
+										"Plane %1$d · %2$s m² · %3$s° tilt · %4$s° azimuth",
+										"linker-tools",
+									),
+									selectedPlane.id,
+									formatDecimal(selectedPlane.area_m2, locale),
+									formatDecimal(selectedPlane.tilt_deg, locale),
+									formatDecimal(selectedPlane.azimuth_deg, locale),
+								)}
+							</output>
+						</p>
+					)}
 				</>
+			) : (
+				<div className="sc-geometry-fields">
+					<label className="sc-field">
+						<span>{__("Roof pitch (°)", "linker-tools")}</span>
+						<input
+							name="outline_pitch"
+							inputMode="decimal"
+							value={outlinePitch}
+							disabled={busy}
+							onChange={(event) => setOutlinePitch(event.currentTarget.value)}
+						/>
+					</label>
+					<label className="sc-field">
+						<span>{__("Down-slope bearing (°)", "linker-tools")}</span>
+						<input
+							name="outline_bearing"
+							inputMode="decimal"
+							value={outlineBearing}
+							disabled={busy}
+							onChange={(event) => setOutlineBearing(event.currentTarget.value)}
+						/>
+					</label>
+				</div>
 			)}
+			<label className="sc-geometry-check">
+				<input
+					type="checkbox"
+					required
+					checked={confirmed}
+					disabled={busy || (outlinePlanes.length > 0 && !selectedPlane)}
+					onChange={(event) => setConfirmed(event.currentTarget.checked)}
+				/>
+				{__(
+					"I have permission to retain these measurements and derive an editable design from them.",
+					"linker-tools",
+				)}
+			</label>
+			<div className="sc-actions">
+				<button
+					type="button"
+					className="sc-button sc-primary"
+					disabled={
+						busy || !confirmed || (outlinePlanes.length > 0 && !selectedPlane)
+					}
+					onClick={() => void adoptSiteOutline()}
+				>
+					{outlinePlanes.length
+						? __("Use selected roof plane", "linker-tools")
+						: __("Use building outline", "linker-tools")}
+				</button>
+			</div>
 			{adoptError && <Notice error>{adoptError}</Notice>}
 		</div>
 	);

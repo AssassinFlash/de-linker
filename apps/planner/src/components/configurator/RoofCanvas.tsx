@@ -32,7 +32,7 @@ export function RoofCanvas({
 		positioned,
 		showLocation,
 		findAddress,
-		outline,
+		siteOutline,
 	} = state.location;
 	const { undo, commit, undoRoofEdit, coordinateChange } = state.project;
 	const { config, site, geometry, blocked } = state.setup;
@@ -198,7 +198,7 @@ export function RoofCanvas({
 					viewOnly={viewOnly}
 					onAerialReady={setReadyAerial}
 					takeImageryConsent={takeMapConsent}
-					siteOutline={outline.data ?? null}
+					siteOutline={siteOutline}
 					document={geometry}
 					poses={poses}
 					selected={selected}

@@ -16,18 +16,7 @@ import {
 import { __ } from "../../i18n.ts";
 import { Notice } from "../Notice.tsx";
 
-export interface SiteOutline3D {
-	readonly ring: readonly [number, number][];
-	readonly source: string;
-	readonly licence: string;
-	readonly planes?: readonly {
-		readonly id: number;
-		readonly polygon: readonly [number, number][];
-		readonly tilt_deg: number;
-		readonly azimuth_deg: number;
-		readonly area_m2: number;
-	}[];
-}
+import type { SiteOutline } from "../../domain/siteOutline.ts";
 
 function closeRing(
 	points: readonly LatLngAltitudeLiteral[],
@@ -65,7 +54,7 @@ interface OverlayShape {
 function buildOverlays(
 	document: GeometryDocument | undefined,
 	poses: readonly PanelPose[],
-	siteOutline: SiteOutline3D | null | undefined,
+	siteOutline: SiteOutline | null | undefined,
 	selected: string | null | undefined,
 ): OverlayShape[] {
 	const shapes: OverlayShape[] = [];
@@ -225,7 +214,7 @@ export function Google3DMap({
 	center: readonly [number, number];
 	document?: GeometryDocument | undefined;
 	poses?: readonly PanelPose[] | undefined;
-	siteOutline?: SiteOutline3D | null | undefined;
+	siteOutline?: SiteOutline | null | undefined;
 	selected?: string | null | undefined;
 	select?: ((id: string) => void) | undefined;
 	range?: number | undefined;
