@@ -1,93 +1,112 @@
 export const contact = /* css */ `
 .g-handoff {
-	border-radius: 20px;
+	border-radius: 18px;
 	background: #0b1d16;
 	color: #ffffff;
 	border: 1px solid rgba(52, 211, 153, 0.3);
-	padding: 15px 16px;
+	padding: clamp(15px, 4vw, 22px);
 	display: flex;
 	flex-direction: column;
-	gap: 11px;
+	gap: 14px;
+	align-self: flex-start;
+	width: min(100%, 544px);
+	overflow-wrap: anywhere;
 }
 .g-handoff-kicker {
-	font-family: 'JetBrains Mono', monospace;
-	font-size: 9.5px;
+	font-size: 11px;
 	font-weight: 700;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
 	color: #6ee7b7;
 }
 .g-handoff-h {
-	font-family: 'DM Serif Display', Georgia, serif;
 	font-size: 18px;
-	font-weight: 400;
-	line-height: 1.15;
-	margin-top: 2px;
-	color: #ffffff;
+	font-weight: 700;
+	line-height: 1.3;
+	margin-top: 5px;
+	text-wrap: balance;
 }
 .g-handoff-form {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+.g-handoff-form > :is(.g-handoff-consent, button, .g-handoff-err, div:not(:empty)) {
+	margin-top: 14px;
 }
 .g-handoff-in {
-	flex: 1 1 190px;
-	min-width: 0;
-	min-height: 44px;
-	border-radius: 9999px;
-	border: 1px solid rgba(255, 255, 255, 0.22);
+	width: 100%;
+	min-height: 46px;
+	border-radius: 12px;
+	border: 1px solid #b8c9bf;
 	background: #ffffff;
 	color: #0b1913;
-	padding: 0 14px;
+	padding: 8px 12px;
 	font-size: 16px;
+}
+.g-handoff-email {
+	font-size: 14px;
 	font-weight: 600;
+	line-height: 1.4;
+	margin-bottom: 6px;
 }
 .g-handoff-sub {
-	min-height: 44px;
-	border-radius: 9999px;
+	min-height: 46px;
+	border-radius: 12px;
 	border: none;
-	background: #10b981;
+	background: #6ee7b7;
 	color: #06150f;
-	padding: 0 16px;
-	font-size: 12px;
+	padding: 8px 16px;
+	font-size: 14px;
 	font-weight: 700;
 	cursor: pointer;
-	white-space: nowrap;
+}
+.g-handoff-sub:disabled {
+	background: #29443a;
+	color: #c9dcd4;
+	opacity: 1;
 }
 .g-handoff-wa {
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
-	align-self: flex-start;
+	align-self: center;
 	color: #a7f3d0;
-	font-size: 11.5px;
+	font-size: 14px;
 	font-weight: 600;
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
 .g-handoff-ok {
-	border-radius: 14px;
+	border-radius: 12px;
 	background: rgba(16, 185, 129, 0.16);
 	border: 1px solid rgba(52, 211, 153, 0.4);
-	padding: 10px 12px;
-	font-size: 11.5px;
-	line-height: 1.45;
+	padding: 12px;
+	font-size: 14px;
+	line-height: 1.5;
 	color: #d1fae5;
 }
 .g-handoff-err {
-	font-size: 11px;
-	color: #fca5a5;
+	font-size: 14px;
+	color: #fecaca;
 }
-.g-handoff-form label {
+.g-handoff-consent {
 	display: flex;
-	align-items: center;
-	gap: 8px;
-	width: 100%;
+	align-items: flex-start;
+	gap: 10px;
 	min-height: 44px;
-	font-size: 13px;
+	font-size: 14px;
+	line-height: 1.5;
 }
-.g-handoff-in:focus-visible {
-	outline-color: #6ee7b7;
+.g-handoff-form input[type='checkbox'] {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin: 1px 0 0;
+	accent-color: #6ee7b7;
+}
+.g-handoff :focus-visible {
+	outline: 2px solid #6ee7b7;
+	outline-offset: 3px;
 }
 .linker-genie-inquiry {
 	padding: 16px;

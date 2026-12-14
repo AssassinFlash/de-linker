@@ -6,9 +6,11 @@ import re
 import unicodedata
 from collections.abc import Callable
 
-from linker_genie.chat_tools import Desk, Json
+from linker_genie.chat_documents import FileRequest, named
+from linker_genie.chat_tools import BRANDS, Desk, Json
 from linker_genie.lexicon import normalize
 from linker_genie.routing.contract import Call, Route
+from linker_genie.source_models import ENGINEERING, codes
 from linker_genie.storeapi import VocabularyError
 
 type Actions = list[tuple[Callable[..., Json], Json]]
@@ -70,6 +72,62 @@ def _uncertain(desk: Desk) -> Actions:
         ),
     )
     return []
+
+
+def mentioned_product(desk: Desk) -> int | None:
+    """Resolve explicit product references before borrowing the current page."""
+    text = _fold(desk.question)
+    products = _available(desk)
+    owners = {
+        pid
+        for pid, row in products.items()
+        for field in ("model", "sku")
+        if row.get(field) and named(_fold(row[field]), text)
+    }
+    # An unrecognized variant must not collapse into a shorter name or a
+    # second, known product in the same sentence. Ignore electrical units.
+    for code in codes(text):
+        if ENGINEERING.fullmatch(code):
+            continue
+        matches = _matches(products, code) if named(code, text) else set()
+        if not matches:
+            if "-" in code or re.match(r"[a-z]+\d", code):
+                _uncertain(desk)
+                return None
+            continue
+        owners.update(matches)
+    if len(owners) > 1:
+        _uncertain(desk)
+        return None
+    selected = next(iter(owners), None)
+    page_id = (
+        desk.permission.canonical(desk.page.product_id)
+        if desk.page.product_id
+        else None
+    )
+    target = selected or page_id
+    if not target or target not in products:
+        _uncertain(desk)
+        return None
+    # The visitor may name a different brand without a model. In that case
+    # neither the current page nor a top-selling product is an exact match.
+    brand = str(products[target].get("brand") or "").casefold()
+    brands = BRANDS | {
+        str(row["brand"]).casefold() for row in products.values() if row.get("brand")
+    }
+    # German compounds may join the manufacturer to the device name.
+    # Keep this less restrictive boundary separate from exact model matching.
+    if any(
+        other != brand
+        and re.search(
+            rf"(?<!\w){re.escape(other)}(?:wechselrichter|speicher|inverters?)?(?!\w)",
+            text,
+        )
+        for other in brands
+    ):
+        _uncertain(desk)
+        return None
+    return selected
 
 
 def _directory(desk: Desk, products: dict[int, Json]) -> Actions:
@@ -176,6 +234,54 @@ def _compare(desk: Desk, products: dict[int, Json], text: str) -> Actions | None
     return [(desk.compare_ci_products, {"product_ids": ids})]
 
 
+def _compare_prompt(text: str) -> bool:
+    return _fold(text).strip().rstrip(".").strip() in {
+        "compare with",
+        "vergleichen mit",
+    }
+
+
+def _product_prompt(
+    desk: Desk, products: dict[int, Json], query: str
+) -> Actions | None:
+    if not desk.page.product_id:
+        return None
+    compare = _compare_prompt(query)
+    if not compare and query not in {"documents", "unterlagen"}:
+        return None
+    pid = desk.permission.canonical(desk.page.product_id)
+    if not pid or pid not in products or not products[pid].get("model"):
+        return _uncertain(desk)
+    model = products[pid]["model"]
+    if compare:
+        desk.correction = Route(
+            "clarify",
+            answer=desk.wording(
+                f"Which model would you like to compare with {model}?",
+                f"Mit welchem Modell möchten Sie {model} vergleichen?",
+            ),
+        )
+        return [(desk.search_ci_products, {"product_id": pid})]
+    request = FileRequest(pid, model, ("datasheet", "manual"))
+    desk.file_request = request
+    return [
+        (
+            desk.check_compatibility_and_docs,
+            {"product_ids": [pid], "query": request.query(desk.lang)},
+        )
+    ]
+
+
+def _comparison_origin(desk: Desk) -> int | None:
+    if len(desk.history) < 2 or desk.history[-2].get("role") != "user":
+        return None
+    parts = desk.history[-2].get("parts", [])
+    if len(parts) != 1 or not _compare_prompt(parts[0].get("text", "")):
+        return None
+    previous = desk.previous_ids()
+    return desk.permission.canonical(previous[0]) if len(previous) == 1 else None
+
+
 def selection(desk: Desk) -> Actions | None:
     """None leaves full questions, lists, engineering and document requests untouched."""
     raw = desk.question.strip()
@@ -183,6 +289,8 @@ def selection(desk: Desk) -> Actions | None:
         return None
     query = _fold(raw).rstrip("?.! ")
     products = _available(desk)
+    if (prompt := _product_prompt(desk, products, query)) is not None:
+        return prompt
     if _BRAND_QUESTION.fullmatch(query):
         return _directory(desk, products)
     if (compare := _compare(desk, products, query)) is not None:
@@ -191,7 +299,12 @@ def selection(desk: Desk) -> Actions | None:
     if owners:
         if len(owners) != 1:
             return _uncertain(desk)
-        return [(desk.search_ci_products, {"product_id": owners.pop()})]
+        selected = owners.pop()
+        if first := _comparison_origin(desk):
+            if first not in products or first == selected:
+                return _uncertain(desk)
+            return [(desk.compare_ci_products, {"product_ids": [first, selected]})]
+        return [(desk.search_ci_products, {"product_id": selected})]
     option = re.fullmatch(
         r"(?:(?:the|das|die|der) )?(\w+)(?: one| model| modell)?", query
     )

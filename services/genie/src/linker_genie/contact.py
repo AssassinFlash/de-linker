@@ -206,9 +206,9 @@ PHRASES: dict[str, tuple[re.Pattern[str], ...]] = {
             r"\b(?:transfer|escalate)\s+(?:me\s+)?to\s+(?:a\s+)?(?:human|person|agent)\b",
             r"\b(?:a|an)\s+(?:real|live|actual)\s+(?:person|human)\b",
             r"\b(?:anyone|anybody|someone|somebody)\s+(?:i|we)\s+can\s+(?:talk|speak)\s+(?:to|with)\b",
-            r"\b(?:call|ring|phone)\s+me(?:\s+back)?\b",
+            r"\b(?:call|ring|phone)\s+(?:me|us)(?:\s+back)?\b",
             r"\bcall\s*back\b",
-            r"\bcontact\s+me\b",
+            r"\bcontact\s+(?:me|us)\b",
             r"\bget\s+in\s+touch\s+with\s+me\b",
         )
     ),
@@ -218,10 +218,10 @@ PHRASES: dict[str, tuple[re.Pattern[str], ...]] = {
             rf"\b(?:mit|zu)\s+(?:einem\s+|einer\s+|ihrem\s+|ihrer\s+|dem\s+|der\s+)?(?:echten\s+|richtigen\s+|realen\s+)?{_DE_PERSON}\s+(?:\w+\s+)?{_DE_VERB}\b",
             rf"\bmit\s+(?:ihrem|dem\s+linker)\s+(?:vertriebs)?team\s+(?:\w+\s+)?{_DE_VERB}\b",
             r"\bverbinden\s+sie\s+mich\b",
-            r"\b(?:rufen|ruft)\s+sie\s+mich\s+(?:bitte\s+)?(?:zurück|an)\b",
+            r"\b(?:rufen|ruft)\s+sie\s+(?:mich|uns)\s+(?:bitte\s+)?(?:wegen\s+(?:der|meiner|unserer)\s+lieferung\s+)?(?:zurück|an)\b",
             r"\bmich\s+(?:\w+\s+)?(?:anrufen|zurückrufen)\b",
             r"\brückruf\b",
-            r"\b(?:kontaktieren|kontaktiert)\s+sie\s+mich\b",
+            r"\b(?:kontaktieren|kontaktiert)\s+sie\s+(?:mich|uns)\b",
             r"\bmelden\s+sie\s+sich\s+(?:bitte\s+)?bei\s+mir\b",
             r"\b(?:echten|richtigen)\s+(?:menschen|mitarbeiter)\b",
         )
@@ -263,6 +263,63 @@ def normalize(message: str) -> str:
     return " ".join(text.split())
 
 
+_SUPPORT = (
+    r"(?:customer (?:service|support)|technical support|support|service)(?: team)?"
+)
+_KUNDENDIENST = (
+    r"(?:technischen )?(?:kundendienst(?:es)?|kundenservice|kundenbetreuung|"
+    r"kundensupport|support|serviceteam)"
+)
+_ADDRESS = re.compile(
+    rf"(?:how (?:can|do) (?:i|we) (?:contact|reach|get in touch with) "
+    rf"|what is (?:the |your )?(?:e ?mail(?: address)?|contact number) for )"
+    rf"(?:(?:the|your|linker) )?{_SUPPORT}"
+    rf"|(?:what is )?(?:the |your )?{_SUPPORT} (?:e ?mail(?: address)?|contact details)"
+    rf"|wie erreiche(?:n)? (?:ich|wir) (?:(?:den|ihren|euren|die) )?{_KUNDENDIENST}"
+    rf"|wie (?:kann ich|können wir) (?:(?:den|ihren|euren|die) )?{_KUNDENDIENST} "
+    rf"(?:kontaktieren|erreichen)"
+    rf"|wie (?:ist|lautet) die e ?mail ?adresse (?:des|ihres|vom|von ihrem) {_KUNDENDIENST}s?"
+)
+
+
+_HOURS = re.compile(
+    r"(?:what are )?(?:your |the )?(?:opening|office|business|service) hours"
+    r"|(?:wie sind |was sind )?(?:ihre |die )?(?:öffnungszeiten|geschäftszeiten|servicezeiten)"
+)
+
+
+def asks_service_address(message: str) -> bool:
+    """Allow a declined callback, but leave mixed requests to intent resolution."""
+    words = [w for w in normalize(message).split() if w not in {"bitte", "please"}]
+    phrase = " ".join(words)
+    for decline in ("do not call me ", "don t call me ", "ich möchte keinen rückruf "):
+        phrase = phrase.removeprefix(decline)
+    for suffix in (" by email", " by e mail", " per e mail", " per email"):
+        phrase = phrase.removesuffix(suffix)
+    return bool(_ADDRESS.fullmatch(phrase) or _HOURS.fullmatch(phrase))
+
+
+_DECLINED = re.compile(
+    r"(?:do not|don t|dont|never) (?:call|phone|contact|ring) (?:me|us)(?: back)?"
+    r"|no call ?back(?: (?:is )?(?:needed|required))?"
+    r"|(?:rufen|kontaktieren) sie (?:mich|uns) nicht(?: an| zurück)?"
+    r"|(?:ich möchte )?kein(?:en)? rückruf(?: (?:nötig|erforderlich))?"
+)
+
+
+def declines_contact(message: str) -> bool:
+    """A clear standalone refusal takes precedence over model classification."""
+    phrase = " ".join(
+        w for w in normalize(message).split() if w not in {"please", "bitte"}
+    )
+    return _DECLINED.fullmatch(phrase) is not None
+
+
+def refuses_callback(message: str) -> bool:
+    """Respect a refused callback even when another question follows."""
+    return any(declines_contact(clause) for clause in _CLAUSE.split(message))
+
+
 def asks_for_person(message: str) -> str | None:
     """The words of the phrase that asks for a person, None when none matches.
 
@@ -273,11 +330,17 @@ def asks_for_person(message: str) -> str | None:
     """
     for clause in _CLAUSE.split(message):
         text = normalize(clause)
+        if declines_contact(text):
+            continue
         for patterns in PHRASES.values():
             for pattern in patterns:
                 found = pattern.search(text)
-                if found and not _NEGATION.search(text[: found.start()]):
-                    return found.group(0)
+                if not found or _NEGATION.search(text[: found.start()]):
+                    continue
+                tail = text[found.end() :].strip().removeprefix("bitte ")
+                if _NEGATION.match(tail) or tail.startswith("page"):
+                    continue
+                return found.group(0)
     return None
 
 

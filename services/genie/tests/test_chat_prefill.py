@@ -28,9 +28,7 @@ def sizing(wp: WP, monkeypatch: pytest.MonkeyPatch) -> list[Json]:
             return httpx.Response(
                 200,
                 json={
-                    "configurator_url": _configurator_url(
-                        {k: v for k, v in arguments.items() if k != "lang"}
-                    ),
+                    "configurator_url": _configurator_url(arguments),
                     "summary": "Open the Solution Configurator.",
                 },
             )
@@ -74,6 +72,11 @@ def submit(wp: WP, locale: str, message: str) -> Json:
             "de",
             "Ich möchte eine PV-Anlage mit Speicher für einen Gewerbebetrieb planen.",
         ),
+        (
+            "de",
+            "de",
+            "Ich möchte eine PV-Anlage mit Speicher für einen Gewerbebetrieb planen.",
+        ),
         ("de", "en", "I want to plan a solar system for my business."),
     ],
 )
@@ -82,7 +85,8 @@ def test_empty_prefill_leaves_the_localized_button_as_the_only_action(
 ) -> None:
     card = submit(wp, locale, message)
     assert sizing == [{"lang": lang}]
-    assert card == {"url": _configurator_url({}), "summary": ""}
+    landing = "/de/loesungskonfigurator/" if lang == "de" else "/solution-configurator/"
+    assert card == {"url": "https://de-linker.com" + landing, "summary": ""}
 
 
 @pytest.mark.parametrize(
@@ -108,7 +112,13 @@ def test_summary_uses_answer_language_and_the_original_woo_inputs(
     card = submit(wp, locale, message)
     assert sizing[0]["lang"] == lang
     assert card["url"] == _configurator_url(
-        {"pv_kwp": 12.5, "annual_load_kwh": 4500, "phase": 3, "backup": "needed"}
+        {
+            "lang": lang,
+            "pv_kwp": 12.5,
+            "annual_load_kwh": 4500,
+            "phase": 3,
+            "backup": "needed",
+        }
     )
     assert card["summary"] == expected
 
@@ -117,7 +127,7 @@ def test_stated_battery_capacity_never_becomes_annual_consumption(
     wp: WP, sizing: list[Json]
 ) -> None:
     card = submit(wp, "de", "Ich habe 12 kWp PV und möchte einen 15-kWh-Speicher.")
-    assert card["url"] == _configurator_url({"pv_kwp": 12})
+    assert card["url"] == _configurator_url({"lang": "de", "pv_kwp": 12})
     assert card["summary"] == "PV-Leistung 12 kWp"
 
 
@@ -131,6 +141,7 @@ def test_postcode_phase_and_explicit_backup_choice_survive_the_projection(
     )
     assert card["url"] == _configurator_url(
         {
+            "lang": "de",
             "pv_kwp": 10,
             "annual_load_kwh": 4000,
             "phase": 3,
@@ -163,13 +174,14 @@ def test_an_explicit_preference_is_never_promoted_to_built_in_backup(
 ) -> None:
     card = submit(wp, "de", message)
     assert card["summary"] == message
-    assert card["url"] == _configurator_url({"backup": expected})
+    assert card["url"] == _configurator_url({"lang": "de", "backup": expected})
 
 
 def test_neutral_numeric_input_uses_the_page_locale(wp: WP, sizing: list[Json]) -> None:
     card = submit(wp, "de", "12.5 kWp")
     assert card["summary"] == "PV-Leistung 12,5 kWp"
     assert sizing[0]["lang"] == "de"
+    assert card["url"] == _configurator_url({"lang": "de", "pv_kwp": 12.5})
 
 
 def test_authorized_saved_report_keeps_its_own_figures(

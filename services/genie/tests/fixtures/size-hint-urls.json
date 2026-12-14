@@ -1,7 +1,7 @@
 {
     "produced_by": "Linker\\Commerce\\Abilities\\SizeHint::execute",
     "home": "https://de-linker.com",
-    "query": "http_build_query, the add_query_arg double in SizeHintTest",
+    "query": "WordPress urlencode_deep and add_query_arg with the public page doubles in SizeHintTest",
     "note": "Python tests look URLs up here and do not reimplement the mapping (#365 round 2). SizeHintTest asserts this file still matches the class.",
     "cases": [
         {
@@ -176,6 +176,84 @@
                 "plz": "SW1A 1AA"
             },
             "configurator_url": "https://de-linker.com/solution-configurator/?plz=SW1A+1AA"
+        },
+        {
+            "input": {
+                "lang": "en"
+            },
+            "configurator_url": "https://de-linker.com/solution-configurator/"
+        },
+        {
+            "input": {
+                "lang": "en",
+                "pv_kwp": 12
+            },
+            "configurator_url": "https://de-linker.com/solution-configurator/?pv_kwp=12&step=roof"
+        },
+        {
+            "input": {
+                "lang": "en",
+                "pv_kwp": 12.5,
+                "annual_load_kwh": 4500,
+                "phase": 3,
+                "backup": "needed"
+            },
+            "configurator_url": "https://de-linker.com/solution-configurator/?pv_kwp=12.5&annual_kwh=4500&phase=3&backup=needed&step=roof"
+        },
+        {
+            "input": {
+                "lang": "de"
+            },
+            "configurator_url": "https://de-linker.com/de/loesungskonfigurator/"
+        },
+        {
+            "input": {
+                "lang": "de",
+                "pv_kwp": 12
+            },
+            "configurator_url": "https://de-linker.com/de/loesungskonfigurator/?pv_kwp=12&step=roof"
+        },
+        {
+            "input": {
+                "lang": "de",
+                "pv_kwp": 12.5
+            },
+            "configurator_url": "https://de-linker.com/de/loesungskonfigurator/?pv_kwp=12.5&step=roof"
+        },
+        {
+            "input": {
+                "lang": "de",
+                "pv_kwp": 12.5,
+                "annual_load_kwh": 4500,
+                "phase": 3,
+                "backup": "needed"
+            },
+            "configurator_url": "https://de-linker.com/de/loesungskonfigurator/?pv_kwp=12.5&annual_kwh=4500&phase=3&backup=needed&step=roof"
+        },
+        {
+            "input": {
+                "lang": "de",
+                "pv_kwp": 10,
+                "annual_load_kwh": 4000,
+                "phase": 3,
+                "backup": "needed",
+                "plz": "80538"
+            },
+            "configurator_url": "https://de-linker.com/de/loesungskonfigurator/?pv_kwp=10&annual_kwh=4000&phase=3&backup=needed&plz=80538&step=roof"
+        },
+        {
+            "input": {
+                "lang": "de",
+                "backup": "none"
+            },
+            "configurator_url": "https://de-linker.com/de/loesungskonfigurator/?backup=none"
+        },
+        {
+            "input": {
+                "lang": "de",
+                "backup": "needed_accessory_ok"
+            },
+            "configurator_url": "https://de-linker.com/de/loesungskonfigurator/?backup=needed_accessory_ok"
         }
     ]
 }

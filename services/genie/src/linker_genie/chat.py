@@ -20,6 +20,8 @@ from pydantic_ai.usage import UsageLimits
 
 from linker_genie import (
     attachments,
+    chat_navigation,
+    contact,
     jev,
     knowledge,
     timing,
@@ -154,7 +156,13 @@ async def chat(
         if question.casefold() and question.casefold() == context.get("brand_query")
         else None,
     )
-    agent: Agent[None, str] = Agent(tools=desk.toolset(), instructions=PROMPT)
+    declines = contact.refuses_callback(question)
+    tools = desk.toolset()
+    if declines:
+        tools = [
+            tool for tool in tools if tool != desk.open_b2b_handoff_or_draft_inquiry
+        ]
+    agent: Agent[None, str] = Agent(tools=tools, instructions=PROMPT)
     adapter = VercelAIAdapter(
         agent=agent,
         run_input=VercelAIAdapter.build_run_input(
@@ -183,19 +191,23 @@ async def chat(
                         attachments.read, uploads, prior, vision(), model=model_name()
                     )
             status = bool(_STATUS.search(question)) and not uploads
-            delivery = not uploads and asks_delivery(question)
+            visitor_reply = "" if uploads else chat_navigation.visitor_reply(desk)
+            service_question = (
+                not uploads
+                and (
+                    asks_delivery(question)
+                    or contact.asks_service_address(question)
+                    or (declines and re.search(r"\be[- ]?mail\b", question, re.I))
+                )
+                and not contact.asks_for_person(question)
+            )
             library_prompt = (
                 not uploads and question.strip().casefold() in LIBRARY_PROMPTS
             )
-            actions = (
-                []
-                if status or delivery or library_prompt
-                else await blocking(shortcuts, desk)
-            )
-            if (
-                not (actions or status or delivery or library_prompt or desk.correction)
-                and reader is not None
-            ):
+            fixed_reply = status or service_question or library_prompt or visitor_reply
+            actions = [] if fixed_reply else await blocking(shortcuts, desk)
+            open_question = not (fixed_reply or actions or desk.correction)
+            if open_question and reader is not None:
                 try:
                     with clock.phase(timing.JEV):
                         await blocking(desk.classify, reader)
@@ -206,9 +218,9 @@ async def chat(
                 if desk.intent and desk.intent.confidence >= 0.8
                 else None
             )
-            if not (
-                actions or status or delivery or library_prompt or desk.correction
-            ) and intent not in {
+            if declines and intent == "talk_to_person":
+                intent = None
+            if open_question and intent not in {
                 "company_logistics_service",
                 "small_talk",
                 "inquiry_status",
@@ -222,7 +234,9 @@ async def chat(
                 actions = [(desk.build_configurator_prefill, {})]
             stage = "direct_stream"
             generated = False
-            if library_prompt:
+            if visitor_reply:
+                source = text_reply(visitor_reply)
+            elif library_prompt:
                 source = text_reply(
                     desk.wording(
                         "Which model do you need? Enter the model number or SKU. You can also specify the manual or datasheet.",
@@ -231,7 +245,7 @@ async def chat(
                 )
             elif status or intent == "inquiry_status":
                 source = text_reply(await blocking(desk.inquiry_status))
-            elif delivery or intent == "company_logistics_service":
+            elif service_question or intent == "company_logistics_service":
                 source = text_reply(
                     desk.wording(
                         "Please contact our team at sales@de-linker.com.",

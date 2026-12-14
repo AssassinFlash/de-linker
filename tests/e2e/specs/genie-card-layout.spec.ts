@@ -10,6 +10,69 @@ import {
 import { instance } from '../lib/instance';
 for (const { tag, viewport, lang, workspace } of matrix) {
 	test(
+		tag + ' contact card leaves room for consent and a legible action',
+		async ({ page }) => {
+			const state = await mockGenie(page, viewport);
+			state.tools = [
+				{
+					name: 'open_b2b_handoff_or_draft_inquiry',
+					output: { kind: 'handoff', summary: 'Project review' },
+				},
+			];
+			await page.goto(instance().url + workspace, {
+				waitUntil: 'domcontentloaded',
+			});
+			await send(page, 'Ask an engineer');
+			const card = page.locator('.g-handoff');
+			const consent = card.getByRole('checkbox');
+			const submit = card.locator('button[type=submit]');
+			await expect(submit).toBeDisabled();
+			await expect(submit).toHaveCSS('opacity', '1');
+			const address = card.locator('.g-handoff-email');
+			await expect(address).toBeVisible();
+			await expect(address).toHaveText(
+				lang === 'de'
+					? 'Geschäftliche E-Mail-Adresse'
+					: 'Business email'
+			);
+			await card.getByRole('textbox').fill('review@example.invalid');
+			await expect(address).toBeVisible();
+			for (const size of [viewport, { width: 320, height: 568 }]) {
+				await page.setViewportSize(size);
+				const fits = await card.evaluate((el) => {
+					const box = (selector: string) =>
+						el.querySelector(selector)!.getBoundingClientRect();
+					const check = box('input[type=checkbox]');
+					const email = box('input[type=email]');
+					const label = box('.g-handoff-consent');
+					const title = el.querySelector('.g-handoff-email')!;
+					const titleBox = title.getBoundingClientRect();
+					const action = box('button[type=submit]');
+					return (
+						title.textContent!.trim().length > 0 &&
+						titleBox.height >= 16 &&
+						titleBox.bottom + 5 <= email.top &&
+						title.scrollWidth <= title.clientWidth &&
+						check.width >= 20 &&
+						check.height >= 20 &&
+						label.height >= 44 &&
+						label.top - email.bottom >= 12 &&
+						action.top - label.bottom >= 12 &&
+						action.height >= 44 &&
+						Math.abs(action.left - email.left) < 1 &&
+						Math.abs(action.right - email.right) < 1 &&
+						el.scrollWidth <= el.clientWidth
+					);
+				});
+				expect(fits).toBe(true);
+			}
+			await consent.check();
+			await expect(submit).toBeEnabled();
+			await consent.uncheck();
+			await expect(submit).toBeDisabled();
+		}
+	);
+	test(
 		tag + ' product cards and comparison columns fit their workspace',
 		async ({ page }) => {
 			const state = await mockGenie(page, viewport);
