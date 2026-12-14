@@ -42,6 +42,29 @@ export const welcome = /* css */ `
 }
 
 @media (min-width: 541px) and (max-height: 380px) {
+	/* Keep help alongside the opening input, with the notice on its own line. */
+	.g-shell--workspace .g-foot:has(.g-comp-in:placeholder-shown):not(:has(.g-help[open], .g-picks, .g-fault, .g-opt-btn)) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 6px 10px;
+	}
+	.g-shell--workspace .g-foot:has(.g-comp-in:placeholder-shown):not(:has(.g-help[open], .g-picks, .g-fault, .g-opt-btn)) .g-legal {
+		display: contents;
+	}
+	.g-shell--workspace .g-legal:not(:has(.g-help[open])) .g-notice {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	.g-shell--workspace .g-comp {
+		width: 100%;
+	}
+	.g-shell--workspace :is(.g-attach-btn, .g-comp-btn) {
+		padding-inline: 8px;
+	}
+	.g-shell--workspace .g-help summary {
+		padding-inline: 2px;
+	}
 	/* Let the disclosure sit on the panel itself, clear of the action group. */
 	.g-stream-inner:has(> .g-opts-grid) > .g-ai-card {
 		background: transparent;

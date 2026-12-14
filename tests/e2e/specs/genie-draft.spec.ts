@@ -65,6 +65,9 @@ async function expectStarterChoices(page: Page) {
 			)
 			.toEqual([]);
 		const composer = page.locator('.g-comp-in');
+		await expect
+			.soft(page.locator('.g-help summary'))
+			.toBeInViewport({ ratio: 1, timeout: 1200 });
 		await expect.soft(composer).toBeInViewport({ ratio: 1, timeout: 1200 });
 		await expect
 			.soft(page.locator('.g-comp-btn'))
@@ -180,6 +183,49 @@ for (const lang of ['en', 'de']) {
 			await expect(field).toHaveValue('Keep my notes');
 			await expect(open).toHaveAttribute('aria-expanded', 'false');
 			expect(state.requests).toHaveLength(0);
+		}
+	);
+}
+
+for (const workspace of [true, false]) {
+	test(
+		'Sending while help is open reveals ' +
+			(workspace
+				? 'the answer in the workspace'
+				: 'the retry in the dock'),
+		async ({ page }) => {
+			const state = await mockGenie(page, { width: 568, height: 320 });
+			state.mode = workspace ? 'ok' : 'offline';
+			state.text = 'Visible answer';
+			await page.goto(
+				instance().url + (workspace ? '/de/genie/' : '/de/kontakt/'),
+				{ waitUntil: 'domcontentloaded' }
+			);
+			if (!workspace)
+				await page.locator('a.linker-form-assistant').first().tap();
+			const field = page.locator('.g-comp-in');
+			await field.fill('Can you help?');
+			await page.locator('.g-help summary').tap();
+			const details = page.locator('.g-help');
+			await expect(details).toHaveAttribute('open', '');
+			if (workspace) await field.press('Enter');
+			else await page.locator('.g-comp-btn').tap();
+			await expect.poll(() => state.requests.length).toBe(1);
+			await expect(details).not.toHaveAttribute('open', '', {
+				timeout: 1700,
+			});
+			const transcript = page.locator('.g-stream');
+			await expect(transcript).toBeVisible();
+			if (!workspace) {
+				const retry = page.locator('.g-stream .g-fault-btn');
+				await expect(retry).toBeVisible();
+				state.mode = 'ok';
+				await retry.tap();
+			}
+			const answer = page.locator('.g-turn-ai').last();
+			await expect(answer).toContainText('Visible answer');
+			await expect(answer).toBeInViewport();
+			expect(state.requests).toHaveLength(workspace ? 1 : 2);
 		}
 	);
 }

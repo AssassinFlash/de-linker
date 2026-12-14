@@ -38,6 +38,7 @@ export function Composer( {
 	const [ files, setFiles ] = useState< Pick[] >( [] );
 	const [ preparing, setPreparing ] = useState( false );
 	const [ error, setError ] = useState( '' );
+	const details = useRef< HTMLDetailsElement >( null );
 	const picker = useRef< HTMLInputElement >( null );
 	const input = useRef< HTMLTextAreaElement >( null );
 	const chooseButton = useRef< HTMLButtonElement >( null );
@@ -182,6 +183,11 @@ export function Composer( {
 					}
 					voice.current?.stop();
 					setListening( false );
+					// Restore the transcript before dispatch so progress, replies
+					// and failures are visible even on a short landscape screen.
+					if ( details.current?.open ) {
+						details.current.open = false;
+					}
 					send(
 						text.trim(),
 						files.map( ( pick ) => pick.file )
@@ -242,20 +248,26 @@ export function Composer( {
 				</button>
 			</form>
 			<div className="g-legal">
-				{ __(
-					'You are chatting with AI. Check technical details against the datasheets.',
-					'linker-tools'
-				) }
-				<Help config={ config } />
+				<span className="g-notice">
+					{ __(
+						'You are chatting with AI. Check technical details against the datasheets.',
+						'linker-tools'
+					) }
+				</span>
+				<Help config={ config } details={ details } />
 			</div>
 		</footer>
 	);
 }
 
-function Help( { config }: { config: GenieConfig } ) {
+function Help( {
+	config,
+	details,
+}: {
+	config: GenieConfig;
+	details: React.RefObject< HTMLDetailsElement >;
+} ) {
 	const german = config.locale === 'de';
-
-	const details = useRef< HTMLDetailsElement >( null );
 	useEffect( () => {
 		const node = details.current;
 		function escape( event: KeyboardEvent ) {
@@ -285,7 +297,7 @@ function Help( { config }: { config: GenieConfig } ) {
 			node?.removeEventListener( 'toggle', reveal );
 			node?.removeEventListener( 'keydown', escape );
 		};
-	}, [] );
+	}, [ details ] );
 	return (
 		<details ref={ details } className="g-help">
 			<summary>{ __( 'Help & privacy', 'linker-tools' ) }</summary>
