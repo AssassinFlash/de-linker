@@ -1,8 +1,8 @@
 """Where a cutover step runs: the production host, or one local instance.
 
 The steps in `steps` never know which: they call `wp`, `shell`, `copy_out`,
-`copy_in`, `http` and read `root`/`base_url`. Two implementations exist and
-nowhere else in the tool does a transport appear:
+`copy_in`, `http` and read `root`/`base_url`. Both targets share the read-only
+HTTP client in `site_reads`.
 
 - `local_target(name)` — an instance of the local stack (`just up <name>`,
   docs/local-stack.md), which is what the drill runs against. WP-CLI runs on
@@ -24,22 +24,20 @@ import json
 import os
 import shlex
 import signal
-import ssl
 import subprocess
 import tempfile
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from http.client import HTTPMessage
 from pathlib import Path
 from types import FrameType
-from typing import IO, Any, NoReturn
+from typing import Any, NoReturn
 
 from linker_local.processes import without_research_credentials
+
+from linker_cutover.errors import CutoverError as CutoverError
+from linker_cutover.site_reads import read_site
 
 # The production host and its WordPress root, as tools/pull/src/linker_pull/live.py
 # records them (both read from the host on 2026-10-09).
@@ -61,43 +59,6 @@ UPLOADS = "wp-content/uploads"
 # backup carries it and the rollback puts it back (#81).
 MU_PLUGINS = "wp-content/mu-plugins"
 HTACCESS = ".htaccess"
-
-
-class CutoverError(RuntimeError):
-    """A step could not run, or a check it makes failed."""
-
-
-class _NoRedirects(urllib.request.HTTPRedirectHandler):
-    """An opener part that refuses every redirect, so a 3xx stays a 3xx.
-
-    urllib follows redirects by default, and that is what made `verify`'s
-    redirect assertion unfalsifiable: the 301 it asked about came back as the
-    200 at the end of the chain, so the drill's record shows `/design-canvas/`
-    answering 200 on a site that answers 301. Refusing the redirect hands the
-    response to `HTTPDefaultErrorHandler`, which raises `HTTPError` — the
-    status `http` reports is then the one the address itself answered.
-    """
-
-    def redirect_request(
-        self,
-        req: urllib.request.Request,
-        fp: IO[bytes],
-        code: int,
-        msg: str,
-        headers: HTTPMessage,
-        newurl: str,
-    ) -> urllib.request.Request | None:
-        """Never build the follow-up request; see the class comment."""
-        del req, fp, code, msg, headers, newurl
-        return None
-
-
-# Local drills must reach the fixture directly even on a Mac with a global proxy.
-# Keep environment and system proxy discovery intact for every other origin.
-OPENER = urllib.request.build_opener(_NoRedirects)
-LOOPBACK_OPENER = urllib.request.build_opener(
-    urllib.request.ProxyHandler({}), _NoRedirects
-)
 
 
 def _run(command: list[str], *, cwd: Path | None = None) -> str:
@@ -674,68 +635,8 @@ class Target:
         return [line.strip() for line in listing.splitlines() if line.strip()]
 
     def http(self, path: str, *, cache_buster: str | None = None) -> tuple[int, str]:
-        """Fetch one path from the site and return (status, body).
-
-        Every request carries a cache-buster: production serves through
-        LiteSpeed's full-page cache (docs/local-stack.md "与线上一致的部分"),
-        and a cached answer is not evidence about the code under test.
-
-        Neither opener follows redirects. A caller asking about a 301 is
-        asking about the address, not about where it points.
-        """
-        try:
-            return self._fetch(path, cache_buster)
-        except _ReadTimeout:
-            # A shared host's origin render occasionally spikes past the read
-            # timeout once (measured 2026-11-08: every verify path answers
-            # 200 in 4-9s on independent passes, one random page exceeds 30s
-            # inside a 20-page verify burst). Retry just that read once,
-            # keeping the URL and redirect policy, like the TLS EOF retry.
-            print(f"cutover: read timeout, retrying GET {path}", flush=True)
-            return self._fetch(path, cache_buster)
-
-    def _fetch(self, path: str, cache_buster: str | None) -> tuple[int, str]:
-        url = self.base_url.rstrip("/") + "/" + path.lstrip("/")
-        host = urllib.parse.urlsplit(url).hostname
-        opener = (
-            LOOPBACK_OPENER if host in {"127.0.0.1", "localhost", "::1"} else OPENER
-        )
-        if cache_buster:
-            separator = "&" if "?" in url else "?"
-            url = f"{url}{separator}cbq={cache_buster}"
-        request = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": (
-                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-                    "(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
-                )
-            },
-        )
-        try:
-            try:
-                response = opener.open(request, timeout=30)
-            except urllib.error.URLError as error:
-                if not isinstance(error.reason, ssl.SSLEOFError):
-                    raise
-                # The production verification lost TLS before obtaining a response.
-                # Retry just this read once, keeping the same URL and redirect policy.
-                print(
-                    f"cutover: TLS EOF before response, retrying GET {path}", flush=True
-                )
-                response = opener.open(request, timeout=30)
-            with response:
-                return response.status, response.read().decode(
-                    "utf-8", errors="replace"
-                )
-        except urllib.error.HTTPError as error:
-            # A 3xx lands here too, by design: `_NoRedirects` leaves it to the
-            # default error handler, which raises with the status and the body.
-            return error.code, error.read().decode("utf-8", errors="replace")
-        except OSError as error:  # a refused connection, a DNS failure, a timeout
-            if _is_read_timeout(error):
-                raise _ReadTimeout(url) from error
-            raise CutoverError(f"GET {url}: {error}") from error
+        """Return the status and body for this path, including any redirect."""
+        return read_site(self.base_url, path, cache_buster=cache_buster)
 
 
 def remote_target() -> Target:
@@ -777,23 +678,6 @@ def local_target(name: str) -> Target:
 def wp_prefix_for(target: Target) -> str:
     """The target's WP-CLI command as a string, for `--wp` of tools/migrate."""
     return " ".join(shlex.quote(part) for part in target.prefix)
-
-
-def _is_read_timeout(error: BaseException) -> bool:
-    """Whether an OSError chain is a read timeout (socket.timeout/TimeoutError)."""
-    seen: BaseException | str | None = error
-    while isinstance(seen, BaseException):
-        if isinstance(seen, TimeoutError):
-            return True
-        if isinstance(seen, urllib.error.URLError):
-            seen = seen.reason
-            continue
-        seen = seen.__cause__ or seen.__context__
-    return False
-
-
-class _ReadTimeout(CutoverError):
-    """A read that timed out once; the caller retries it exactly once more."""
 
 
 def _link_dest(earlier: Path | None) -> list[str]:
