@@ -263,6 +263,27 @@ def normalize(message: str) -> str:
     return " ".join(text.split())
 
 
+_SUPPORT = (
+    r"(?:customer (?:service|support)|technical support|support|service)(?: team)?"
+)
+_KUNDENDIENST = r"(?:kundendienst|kundenservice|kundenbetreuung|support|serviceteam)"
+_ADDRESS = re.compile(
+    rf"(?:how (?:can|do) (?:i|we) (?:contact|reach|get in touch with) "
+    rf"|what is (?:the |your )?(?:e ?mail(?: address)?|contact number) for )"
+    rf"(?:(?:the|your|linker) )?{_SUPPORT}"
+    rf"|(?:what is )?(?:the |your )?{_SUPPORT} (?:e ?mail(?: address)?|contact details)"
+    rf"|wie erreiche(?:n)? (?:ich|wir) (?:(?:den|ihren|euren|die) )?{_KUNDENDIENST}"
+    rf"|wie (?:kann ich|können wir) (?:(?:den|ihren|euren|die) )?{_KUNDENDIENST} "
+    rf"(?:kontaktieren|erreichen)"
+    rf"|wie lautet die e ?mail ?adresse (?:des|vom|von ihrem) {_KUNDENDIENST}s?"
+)
+
+
+def asks_service_address(message: str) -> bool:
+    """Asking how to reach support is different from requesting a callback."""
+    return _ADDRESS.fullmatch(normalize(message)) is not None
+
+
 def asks_for_person(message: str) -> str | None:
     """The words of the phrase that asks for a person, None when none matches.
 

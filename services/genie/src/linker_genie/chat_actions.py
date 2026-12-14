@@ -230,8 +230,9 @@ def introduction(desk: Desk, output: Json) -> str:
             )
         # CompareUI renders all model links directly above their values.
         return ""
-    # The configurator card already contains its localised summary and action.
-    if "url" in output and "summary" in output:
+    # The handoff and configurator cards show their own summary. The draft
+    # inquiry uses a separate native preview and still needs its introduction.
+    if output.get("kind") == "handoff" or ("url" in output and "summary" in output):
         return ""
     return str(output.get("summary") or "")
 

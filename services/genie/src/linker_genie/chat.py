@@ -20,6 +20,7 @@ from pydantic_ai.usage import UsageLimits
 
 from linker_genie import (
     attachments,
+    contact,
     jev,
     knowledge,
     timing,
@@ -183,19 +184,16 @@ async def chat(
                         attachments.read, uploads, prior, vision(), model=model_name()
                     )
             status = bool(_STATUS.search(question)) and not uploads
-            delivery = not uploads and asks_delivery(question)
+            service_question = not uploads and (
+                asks_delivery(question) or contact.asks_service_address(question)
+            )
             library_prompt = (
                 not uploads and question.strip().casefold() in LIBRARY_PROMPTS
             )
-            actions = (
-                []
-                if status or delivery or library_prompt
-                else await blocking(shortcuts, desk)
-            )
-            if (
-                not (actions or status or delivery or library_prompt or desk.correction)
-                and reader is not None
-            ):
+            fixed_reply = status or service_question or library_prompt
+            actions = [] if fixed_reply else await blocking(shortcuts, desk)
+            open_question = not (fixed_reply or actions or desk.correction)
+            if open_question and reader is not None:
                 try:
                     with clock.phase(timing.JEV):
                         await blocking(desk.classify, reader)
@@ -206,9 +204,7 @@ async def chat(
                 if desk.intent and desk.intent.confidence >= 0.8
                 else None
             )
-            if not (
-                actions or status or delivery or library_prompt or desk.correction
-            ) and intent not in {
+            if open_question and intent not in {
                 "company_logistics_service",
                 "small_talk",
                 "inquiry_status",
@@ -231,7 +227,7 @@ async def chat(
                 )
             elif status or intent == "inquiry_status":
                 source = text_reply(await blocking(desk.inquiry_status))
-            elif delivery or intent == "company_logistics_service":
+            elif service_question or intent == "company_logistics_service":
                 source = text_reply(
                     desk.wording(
                         "Please contact our team at sales@de-linker.com.",
