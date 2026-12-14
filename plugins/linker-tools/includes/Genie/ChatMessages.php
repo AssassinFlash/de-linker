@@ -132,9 +132,11 @@ final class ChatMessages {
 	 * @param list<array<string,mixed>> $messages Trusted stored records.
 	 * @param string                    $revision Current Woo generation.
 	 * @param string                    $locale Page language or empty for a service read.
+	 * @param array                     $receipts Browser-only authorized receipts.
+	 * @phpstan-param array<string,list<array<string,mixed>>> $receipts
 	 * @return list<array<string,mixed>>
 	 */
-	public static function view( array $messages, string $revision, string $locale = '' ): array {
+	public static function view( array $messages, string $revision, string $locale = '', array $receipts = array() ): array {
 		$prices   = '' !== $locale && PublicationGuard::sees_prices();
 		$products = array();
 		$view     = array();
@@ -143,6 +145,13 @@ final class ChatMessages {
 			foreach ( $message['parts'] ?? array() as $part ) {
 				if ( isset( $part['toolCallId'] ) ) {
 					if ( '' === $revision || ( $message['revision'] ?? '' ) !== $revision || 'output-available' !== ( $part['state'] ?? '' ) ) {
+						$receipt = self::receipt_text( $part, $receipts, $locale, $messages[ $i - 1 ]['id'] ?? '', $message['id'] ?? '' );
+						if ( null !== $receipt ) {
+							$parts[] = array(
+								'type' => 'text',
+								'text' => $receipt,
+							);
+						}
 						continue;
 					}
 					// Older records can predate price removal at write time.
@@ -352,6 +361,38 @@ final class ChatMessages {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Replace an expired invitation with a receipt, never an actionable tool.
+	 *
+	 * @param array<string,mixed> $part Original invitation.
+	 * @param array               $receipts Owner-checked native receipts.
+	 * @phpstan-param array<string,list<array<string,mixed>>> $receipts
+	 * @param string              $locale Browser language only.
+	 * @param string              $question Original user message.
+	 * @param string              $answer Original assistant message.
+	 */
+	public static function receipt_text( array $part, array $receipts, string $locale, string $question, string $answer ): ?string {
+		if ( '' === $locale || ! is_string( $part['toolCallId'] ?? null ) || 'tool-open_b2b_handoff_or_draft_inquiry' !== ( $part['type'] ?? '' ) || 'output-available' !== ( $part['state'] ?? '' ) ) {
+			return null;
+		}
+		$kind = $part['output']['kind'] ?? '';
+		if ( ! in_array( $kind, array( 'handoff', 'inquiry' ), true ) || '' === $question || '' === $answer ) {
+			return null;
+		}
+		$anchor = array(
+			'user_message_id'      => $question,
+			'assistant_message_id' => $answer,
+			'tool_call_id'         => $part['toolCallId'],
+		);
+		foreach ( $receipts[ $kind ] ?? array() as $receipt ) {
+			$number = $receipt['order_number'] ?? '';
+			if ( self::same_card( $anchor, $receipt ) && is_string( $number ) && preg_match( '/\A[a-zA-Z0-9._-]{1,64}\z/', $number ) ) {
+				return 'de' === $locale ? 'Ihre Anfrage Nr. ' . $number . ' ist bei uns eingegangen.' : 'We received your inquiry #' . $number . '.';
+			}
+		}
+		return null;
 	}
 
 	/**

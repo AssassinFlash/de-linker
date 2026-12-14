@@ -155,17 +155,21 @@ final class ChatRoutes {
 			}
 			return ServiceEndpoint::error( 503 );
 		}
+		$receipts = array(
+			'handoff' => ContactRequest::cards( $id ),
+			'inquiry' => InquiryRequest::cards( $id ),
+		);
 		return SessionEndpoint::private_response(
 			array(
 				'cap'             => $token,
 				'conversation_id' => $id,
 				'expires_at'      => $claims['exp'],
 				'stream_url'      => rest_url( self::NS . self::PREFIX . 'chat' ),
-				'messages'        => $this->thread->ui_messages( $id, $revision, $locale ),
+				'messages'        => $this->thread->ui_messages( $id, $revision, $locale, $receipts ),
 				'email'           => $uid > 0 ? (string) wp_get_current_user()->user_email : '',
 				'draft'           => self::names( $draft ),
-				'contacts'        => ContactRequest::cards( $id ),
-				'inquiries'       => InquiryRequest::cards( $id ),
+				'contacts'        => $receipts['handoff'],
+				'inquiries'       => $receipts['inquiry'],
 			)
 		);
 	}

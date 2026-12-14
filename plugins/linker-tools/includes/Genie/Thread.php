@@ -183,11 +183,13 @@ class Thread {
 	 * @param int    $conversation Already authorized conversation.
 	 * @param string $revision Current Woo generation.
 	 * @param string $locale Browser language or empty for service history.
+	 * @param array  $receipts Browser-only authorized receipts.
+	 * @phpstan-param array<string,list<array<string,mixed>>> $receipts
 	 * @return list<array<string,mixed>>
 	 */
-	public function ui_messages( int $conversation, string $revision, string $locale = '' ): array {
+	public function ui_messages( int $conversation, string $revision, string $locale = '', array $receipts = array() ): array {
 		$stored = $this->read( $conversation );
-		return ChatMessages::view( MessageHistory::history( $stored['messages'], $stored['stream'] ), $revision, $locale );
+		return ChatMessages::view( MessageHistory::history( $stored['messages'], $stored['stream'] ), $revision, $locale, $receipts );
 	}
 
 	/**

@@ -306,7 +306,7 @@ class InquiryRequest {
 			if ( ! is_array( $note ) || (int) ( $note['order'] ?? 0 ) < 1 ) {
 				continue;
 			}
-			$order = wc_get_order( (int) $note['order'] );
+			$order = isset( $note['tool_call_id'] ) ? ChatReceipts::order( $conversation, $note, 'inquiry' ) : wc_get_order( (int) $note['order'] );
 			if ( ! $order instanceof \WC_Order ) {
 				continue;
 			}

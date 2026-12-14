@@ -321,11 +321,15 @@ class ContactRequest {
 		$cards = array();
 		foreach ( $conversation > 0 ? (array) get_post_meta( $conversation, self::NOTE, false ) : array() as $note ) {
 			if ( is_array( $note ) && is_email( (string) ( $note['email'] ?? '' ) ) ) {
+				$order = isset( $note['tool_call_id'] ) ? ChatReceipts::order( $conversation, $note, 'handoff' ) : null;
+				if ( isset( $note['tool_call_id'] ) && null === $order ) {
+					continue;
+				}
 				$cards[] = array(
 					'after'   => (int) ( $note['messages'] ?? 0 ),
 					'email'   => (string) $note['email'],
 					// Asynchronous authorization can update the receipt after this note.
-					'receipt' => self::current_receipt( $note ),
+					'receipt' => null === $order ? self::current_receipt( $note ) : NativeTransfer::receipt_sent( $order ),
 					...array_intersect_key( $note, array_flip( array( 'assistant_message_id', 'user_message_id', 'tool_call_id', 'order_number' ) ) ),
 				);
 			}
