@@ -76,7 +76,8 @@ def stream_ok(
     first: float | None = None
     finished = False
     cards: bool | None = None
-    tool_id = None
+    started_tool: str | None = None
+    tool_id: str | None = None
     text = ""
     for raw in lines:
         received += len(raw)
@@ -117,16 +118,29 @@ def stream_ok(
             text += payload["delta"]
             if first is None and "CHS2" in text.upper():
                 first = elapsed
-        if (
-            kind == "tool-input-available"
-            and payload.get("toolName") == "search_ci_products"
-        ):
-            tool_id = payload.get("toolCallId")
-        if (
-            kind == "tool-output-available"
-            and tool_id
-            and payload.get("toolCallId") == tool_id
-        ):
+        if kind in ("tool-input-start", "tool-input-available"):
+            # This signed guest query has exactly one catalogue search.
+            call = payload.get("toolCallId")
+            if (
+                tool_id is not None
+                or payload.get("toolName") != "search_ci_products"
+                or not isinstance(call, str)
+                or not call
+                or (
+                    started_tool is not None
+                    and (kind == "tool-input-start" or call != started_tool)
+                )
+            ):
+                return result("unexpected_tool")
+            if kind == "tool-input-start":
+                started_tool = call
+            else:
+                tool_id = call
+        if kind == "tool-output-available":
+            if tool_id is None:
+                return result("missing_cards")
+            if payload.get("toolCallId") != tool_id:
+                return result("unexpected_tool")
             if payload.get("preliminary"):
                 continue
             if cards is not None:

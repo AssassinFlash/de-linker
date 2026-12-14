@@ -105,6 +105,30 @@ def test_stream_completion_follows_one_definitive_product_result(
         assert not probe.stream_ok(broken, time.monotonic())
 
 
+@pytest.mark.parametrize(
+    "extra",
+    [
+        b'data: {"type":"tool-input-available","toolName":"search_ci_products","toolCallId":"b"}',
+        b'data: {"type":"tool-input-start","toolName":"search_ci_products","toolCallId":"b"}',
+        b'data: {"type":"tool-output-available","toolCallId":"orphan","output":{}}',
+        b'data: {"type":"tool-input-available","toolName":"other","toolCallId":"b"}',
+    ],
+)
+def test_probe_rejects_an_extra_tool_even_after_valid_cards(
+    probe: ModuleType, extra: bytes
+) -> None:
+    events = [part for _, part in answer(1.0)]
+    assert not probe.stream_ok([*events[:-2], extra, *events[-2:]], time.monotonic())
+
+
+def test_streamed_input_and_final_output_share_the_same_call(probe: ModuleType) -> None:
+    events = [part for _, part in answer(1.0)]
+    start = events[0].replace(b"tool-input-available", b"tool-input-start")
+    now = time.monotonic()
+    assert probe.stream_ok([start, *events], now)
+    assert not probe.stream_ok([start.replace(b'"a"', b'"b"'), *events], now)
+
+
 def run_stream(
     probe: ModuleType,
     frames: list[tuple[float, bytes]],
