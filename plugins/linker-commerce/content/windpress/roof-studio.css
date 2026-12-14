@@ -101,7 +101,7 @@
   .sc-map-workspace :is(.sc-site-outline-card, .sc-map-provider) a {
     display: inline-block; min-height: 24px; color: var(--proto-teal-700); text-decoration: underline; text-underline-offset: 3px;
   }
-  .sc-site-outline-card .sc-field > span { font-weight: 600; }
+  .sc-site-outline-card .sc-field > span { font-weight: 600; text-wrap: balance; }
   .sc-site-outline-card output { display: block; font-variant-numeric: tabular-nums; text-wrap: balance; }
   .sc-site-outline-card .sc-geometry-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
   .sc-map-workspace .sc-site-outline-card .sc-geometry-check {
@@ -128,7 +128,9 @@
   .sc-map-workspace .sc-map-provider { display: grid; gap: var(--proto-space-3); padding: var(--map-gutter); }
   .sc-map-workspace .sc-map-provider .sc-actions { display: grid; gap: var(--proto-space-3); justify-items: start; font-size: 13px; }
   @container roof-workspace (min-width: 42rem) {
-    .sc-map-workspace .sc-site-outline-card:has(> p a) { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+    .sc-map-workspace .sc-site-outline-card:has(> p a) {
+      grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--proto-space-5);
+    }
     .sc-site-outline-card > .sc-field-help:first-child { margin-bottom: var(--proto-space-3); }
     .sc-site-outline-card > :nth-child(n+3) { grid-column: 1 / -1; }
   }
