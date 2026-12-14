@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Abilities;
 
 use Linker\Commerce\Products\Compatibility;
+use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\PublishedDownloads;
 use Linker\Commerce\Products\Publication\CompatibilityClaims;
@@ -124,12 +125,19 @@ final class PublicationData {
 		$slots  = array();
 		$groups = array();
 		foreach ( $documents as $slot => $document ) {
-			if ( 'datasheet' === ( $document['type'] ?? null ) ) {
-				$slots[] = $slot;
-				$groups[ PublishedDownloads::locale_rank( (string) ( $document['lang'] ?? '' ), $lang ) ][] = $document;
+			if ( 'datasheet' !== DocumentLabels::kind( '', (string) ( $document['type'] ?? '' ) ) ) {
+				continue;
 			}
+			// Only normalize explicit sheet labels in the customer projection.
+			// A role alone must never turn another file into a datasheet.
+			$document['type']      = 'datasheet';
+			$edition               = DocumentLabels::edition( (string) ( $document['url'] ?? '' ) );
+			$language              = (string) ( $edition['locale'] ?? $document['lang'] ?? '' );
+			$priority              = PublishedDownloads::locale_rank( $language, $lang );
+			$slots[]               = $slot;
+			$groups[ $priority ][] = $document;
 		}
-		if ( count( $groups ) < 2 ) {
+		if ( empty( $slots ) ) {
 			return $documents;
 		}
 		ksort( $groups );

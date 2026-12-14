@@ -203,4 +203,35 @@ final class ProductPublicationTest extends TestCase {
 			$this->assertSame( $expected, PublicationData::first_datasheet( $docs )['lang'] ?? null );
 		}
 	}
+
+	/** Legacy labels and known regional exceptions use the register's metadata. */
+	public function test_customer_sheet_edition_and_localized_type(): void {
+		$au       = array(
+			'lang'        => 'EN',
+			'type'        => 'datasheet',
+			'product_ids' => array( 4107 ),
+			'url'         => 'https://de-linker.test/wp-content/uploads/2026/09/B2-5.0-25.0-HV1HV5_datasheet_en_AU.pdf',
+		);
+		$general  = array_merge( $au, array( 'url' => 'https://de-linker.test/global.pdf' ) );
+		$legacy   = array_merge(
+			$general,
+			array(
+				'type' => 'Datenblatt',
+				'lang' => 'DE',
+				'url'  => 'https://de-linker.test/de.pdf',
+			)
+		);
+		$data     = $this->publication_data();
+		$manifest = array( 'documents' => array( $au, $general, $legacy ) );
+		foreach ( array(
+			'en' => $general,
+			'de' => $legacy,
+		) as $lang => $expected ) {
+			$docs = $data->documents( 4107, $manifest, $lang );
+			$this->assertSame( $expected['url'], $docs[0]['url'] );
+			$this->assertSame( 'datasheet', $docs[0]['type'] );
+			$this->assertSame( $au['url'], $docs[2]['url'] );
+		}
+		$this->assertSame( $manifest['documents'], $data->documents( 4107, $manifest ) );
+	}
 }
