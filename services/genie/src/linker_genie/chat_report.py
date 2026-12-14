@@ -28,16 +28,20 @@ _LIST = re.compile(
 )
 _PV_CAPACITY = re.compile(r"kWp|PV[ -]?(?:capacity|leistung)", re.I)
 _SYSTEM_PREFIX = r"\bsystem(?:s|e)?(?=\b|[0-9])\s*(?:[-–]\s*)?"
-_NUMBER_MARKER = r"(?:#|(?:no|nr|number|nummer)(?=\b|[0-9])\.?:?)\s*"
+_NUMBER_WORD = r"(?:no|nr|number|nummer)(?=\b|[0-9])"
+_NUMBER_MARKER = rf"(?:#|{_NUMBER_WORD}\.?:?)\s*"
 _NUMBER = rf"(?:{_NUMBER_MARKER})?[1-9][0-9]*(?!\w|[.-][0-9])"
 _JOIN = r"\s*(?:,|and|und|&)\s*"
 _SYSTEM = re.compile(rf"{_SYSTEM_PREFIX}{_NUMBER}(?:{_JOIN}{_NUMBER})*", re.I)
 # Singular compact aliases such as SystemB are unknown. The plain plural
 # nouns 'systems' and 'Systeme' are not references to a particular system.
+# A word introducing a new topic ("number of batteries", "no PV") is
+# not a second selector. Keep rejecting explicit markers and invalid IDs.
+_UNRESOLVED = rf"(?:#|[0-9]|{_NUMBER_WORD}(?=[.:]|\s*(?:[0-9]|[a-z][0-9]*\b|$|\?)))"
 _UNKNOWN_SYSTEM = re.compile(
     rf"\bsystem(?![se]\b)[a-z][0-9]*\b"
-    rf"|{_SYSTEM_PREFIX}(?:{_NUMBER_MARKER}|[a-z][0-9]*\b|[0-9])"
-    rf"|<system>{_JOIN}(?:{_NUMBER_MARKER}|[0-9])",
+    rf"|{_SYSTEM_PREFIX}(?:{_UNRESOLVED}|[a-z][0-9]*\b)"
+    rf"|<system>{_JOIN}{_UNRESOLVED}",
     re.I,
 )
 

@@ -499,6 +499,8 @@ def test_subsystem_questions_never_use_a_project_wide_equipment_figure(
             "de",
             "Welche Batterie, PV-Leistung und welchen Jahresverbrauch hat System 2?",
         ),
+        ("en", "For System 2, number of batteries, PV capacity and annual load?"),
+        ("en", "I have System 2 and no PV. What battery and annual load are required?"),
         ("en", "Battery, PV capacity and annual load for System2?"),
         ("en", "Battery, PV capacity and annual load for System No. 2?"),
         (
