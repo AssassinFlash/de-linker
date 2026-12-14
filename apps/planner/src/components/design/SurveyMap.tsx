@@ -1,3 +1,5 @@
+import { useState } from "react";
+import type { SiteOutline, SurveyPlane } from "../../domain/siteOutline.ts";
 import { mapDrawingVertices } from "../../domain/mapDrawingDraft.ts";
 import { mapPolygon, readMapPolygon } from "../../domain/mapDrawingGeometry.ts";
 import { __, sprintf } from "../../i18n.ts";
@@ -50,6 +52,24 @@ export function SurveyMap(props: Parameters<typeof useSurveyDrawing>[0]) {
 		apply,
 		featureField,
 	} = useSurveyDrawing(props);
+	const outline =
+		!drawing &&
+		!active &&
+		!mapProps.disabled &&
+		!mapProps.viewOnly &&
+		!journal.storageFailed
+			? mapProps.siteOutline
+			: null;
+	const [choice, setChoice] = useState<{
+		outline: SiteOutline;
+		plane: SurveyPlane | null;
+	} | null>(null);
+	const selectedPlane =
+		choice && choice.outline === outline
+			? choice.plane
+			: (outline?.planes.find(
+					(plane) => plane.id === outline.preferredPlaneId,
+				) ?? null);
 	return (
 		<div className="sc-map-workspace">
 			<section
@@ -95,8 +115,11 @@ export function SurveyMap(props: Parameters<typeof useSurveyDrawing>[0]) {
 								)
 							: __("Draw one roof face at a time.", "linker-tools")}
 				</p>
-				{!drawing && mapProps.siteOutline && !mapProps.disabled && (
+				{outline && (
 					<OutlineAdoption
+						outline={outline}
+						selectedPlane={selectedPlane}
+						choosePlane={(plane) => setChoice({ outline, plane })}
 						{...{
 							geometry,
 							client,
@@ -104,7 +127,7 @@ export function SurveyMap(props: Parameters<typeof useSurveyDrawing>[0]) {
 							locale,
 							projectId,
 							commit,
-							busy,
+							busy: busy || journal.checking,
 							setBusy,
 							recheck,
 							mapProps,
@@ -336,6 +359,7 @@ export function SurveyMap(props: Parameters<typeof useSurveyDrawing>[0]) {
 			</section>
 			<LazyMapViewport
 				{...mapProps}
+				focusedPlane={selectedPlane}
 				document={previewGeometry ?? geometry}
 				interaction={interaction}
 				onAerialReady={setReadyAerial}

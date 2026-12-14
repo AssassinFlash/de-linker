@@ -32,8 +32,9 @@ from typing import IO, Any
 
 import requests
 from pyproj import Transformer
+from shapely.geometry import Point, Polygon
 
-from .citygml import read_buildings
+from .citygml import Ring2, read_buildings
 
 DATA = Path(__file__).resolve().parents[3] / "data" / "lod2-sources.json"
 TIMEOUT_S = 120  # a 120 MB Bavarian tile arrives in well under a minute on 2026-10-09
@@ -237,7 +238,9 @@ def fetch(tile: Tile, target: Path) -> None:
 def build_index(source: IO[bytes] | str) -> dict[str, Any]:
     """Footprints and roof planes of every building in a CityGML document."""
     buildings = []
+    excluded: list[Ring2] = []
     for building in read_buildings(source):
+        excluded.extend(building.excluded)
         if not building.planes:
             continue
         buildings.append(
@@ -259,7 +262,12 @@ def build_index(source: IO[bytes] | str) -> dict[str, Any]:
                 ],
             }
         )
-    return {"buildings": buildings}
+    return {"buildings": buildings, "excluded": excluded}
+
+
+def excludes(index: dict[str, Any], point: Point) -> bool:
+    """A void outside the selected building must not veto the whole tile."""
+    return any(Polygon(ring).covers(point) for ring in index.get("excluded", ()))
 
 
 class TileIndex:
@@ -269,8 +277,13 @@ class TileIndex:
         self._cache_dir = cache_dir
         self._fetch = fetcher
 
+    def path(self, tile: Tile) -> Path:
+        # v1 flattened openings and v2 dropped them. Rebuild from the
+        # source and leave both older generations intact for rollback.
+        return self._cache_dir / f"{tile.key}.v3.index.json.gz"
+
     def load(self, tile: Tile) -> dict[str, Any]:
-        path = self._cache_dir / f"{tile.key}.index.json.gz"
+        path = self.path(tile)
         if path.exists():
             with gzip.open(path, "rt", encoding="utf-8") as handle:
                 index: dict[str, Any] = json.load(handle)
@@ -282,6 +295,10 @@ class TileIndex:
             except requests.RequestException as error:
                 raise Lod2Unavailable(str(error)) from error
             index = build_index(raw.name)
-        with gzip.open(path, "wt", encoding="utf-8") as handle:
-            json.dump(index, handle)
+        # A concurrent reader must only see a complete index.
+        with tempfile.TemporaryDirectory(dir=self._cache_dir) as staging:
+            candidate = Path(staging) / path.name
+            with gzip.open(candidate, "wt", encoding="utf-8") as handle:
+                json.dump(index, handle)
+            candidate.replace(path)
         return index

@@ -33,13 +33,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
 from pyproj import Transformer
 
 from . import swiss
-from .citygml import Building, RoofPlane, plane_of
+from .citygml import Building, Ring2, RoofPlane, plane_of
+from .cityjson import surface_rings
 
 USER_AGENT = "linker-engine (de-linker.com Solution Configurator)"
 
@@ -47,7 +49,7 @@ USER_AGENT = "linker-engine (de-linker.com Solution Configurator)"
 # degrees returns nothing, which the service proves by answering an empty set.
 DUTCH_CRS = "EPSG:7415"
 DUTCH_ENDPOINT = "https://api.3dbag.nl/collections/pand/items"
-# The API caps a page; one building's neighbours are enough to pick from.
+# Keep the query bounded. A truncated page can still provide a preview.
 DUTCH_LIMIT = 8
 
 # A position is inside this many metres of a building to select it, matching
@@ -77,6 +79,17 @@ def model_crs(country: str) -> str:
     return CRS[country]
 
 
+@cache
+def to_model(country: str) -> Transformer:
+    """Use the same projection for source clipping, openings and roof picking."""
+    return Transformer.from_crs("EPSG:4326", model_crs(country), always_xy=True)
+
+
+@cache
+def _to_wgs84(country: str) -> Transformer:
+    return Transformer.from_crs(model_crs(country), "EPSG:4326", always_xy=True)
+
+
 class ModelUnavailable(RuntimeError):
     """No documented 3D model could be read for the position."""
 
@@ -89,10 +102,19 @@ class ModelResult:
     # Coordinates are returned in the model's own projected CRS so the caller
     # can reproduce the same rings for the map.
     transformer: Transformer
+    can_suggest: bool = True
+    blocked: bool = False
+    excluded: tuple[Ring2, ...] = ()
+
+    def excluded_wgs84(self) -> tuple[Ring2, ...]:
+        return tuple(
+            [self.transformer.transform(x, y) for x, y in ring]
+            for ring in self.excluded
+        )
 
 
 def _dutch_bbox(latitude: float, longitude: float, metres: float) -> str:
-    to_rd = Transformer.from_crs("EPSG:4326", DUTCH_CRS, always_xy=True)
+    to_rd = to_model("NL")
     x, y = to_rd.transform(longitude, latitude)
     return f"{x - metres},{y - metres},{x + metres},{y + metres}"
 
@@ -127,33 +149,32 @@ def _fetch_dutch(
     raise ModelUnavailable(f"3D BAG read was truncated twice: {last}")
 
 
-def _rings(node: Any) -> list[list[int]]:
-    """Every ring under a CityJSON `boundaries` value, at whatever depth it sits.
-
-    The specification nests one level per dimension, but a `Surface` and a
-    `CompositeSurface` differ by one: the Dutch roof geometry measured on
-    2026-11-15 arrives as `[ring]` where the fixture had `[surface[ring]]`. A
-    depth-first walk takes both, and an empty or malformed branch contributes
-    nothing rather than raising.
-    """
-    if not isinstance(node, list) or not node:
-        return []
-    if all(isinstance(item, int) for item in node):
-        return [cast(list[int], node)]
-    out: list[list[int]] = []
-    for item in node:
-        out.extend(_rings(item))
-    return out
+def _complete_dutch_page(document: dict[str, Any]) -> bool:
+    """A missing neighbour may overlap the marker. Never follow a page link."""
+    links = document.get("links", [])
+    if not isinstance(links, list) or any(
+        not isinstance(link, dict) or link.get("rel") == "next" for link in links
+    ):
+        return False
+    count = len(document["features"])
+    for field in ("numberReturned", "numberMatched"):
+        if field in document and (
+            type(document[field]) is not int or document[field] != count
+        ):
+            return False
+    return count < DUTCH_LIMIT or "numberMatched" in document
 
 
 def _ring(
-    points: list[Any],
+    points: list[int],
     vertices: list[list[float]],
     offset: list[float],
     scale: list[float],
 ) -> list[tuple[float, float, float]]:
     out: list[tuple[float, float, float]] = []
     for index in points:
+        if not 0 <= index < len(vertices):
+            return []
         vertex = vertices[index]
         out.append(
             (
@@ -213,47 +234,62 @@ def _dutch_buildings(document: dict[str, Any]) -> list[Building]:
             if attributes.get("b3_dak_type") == "no_roof":
                 continue
             planes: list[RoofPlane] = []
-            footprint: list[list[tuple[float, float]]] = []
+            footprint: list[Ring2] = []
+            excluded: list[Ring2] = []
             for geometry in cast(list[dict[str, Any]], item.get("geometry") or []):
                 lod = str(geometry.get("lod", ""))
-                boundaries = cast(list[Any], geometry.get("boundaries") or [])
-                if not boundaries:
+                if not lod.startswith(("0", "1", "2")):
                     continue
-                # CityJSON nests one level per dimension, but the levels present
-                # depend on the surface type: a CompositeSurface is
-                # `[surface[ring[index]]]`, while a plain Surface is
-                # `[ring[index]]`. Measured 2026-11-15 against the live Dutch
-                # service, the roof geometry arrives one level shallower than the
-                # fixture assumed, so the depth is read rather than trusted.
-                for indices in _rings(boundaries):
+                roof = lod.startswith("2")
+                kind = "RoofSurface" if roof else "GroundSurface"
+                for indices, has_opening in surface_rings(geometry, kind):
                     ring = _ring(indices, vertices, offset, scale)
-                    if lod.startswith("2"):
+                    if len(ring) < 3:
+                        continue
+                    if has_opening:
+                        excluded.append([(x, y) for x, y, _ in ring])
+                    elif roof:
                         plane = plane_of(ring)
-                        # CityJSON has no `RoofSurface` element: a building's
-                        # roof, walls and floor are all surfaces of the same
-                        # MultiSurface. Measured 2026-11-15, taking every LoD 2
-                        # surface gave one Amsterdam building 52 "roof planes"
-                        # of up to 94,892,716 m² — the walls and the ground
-                        # slab. A roof plane is not vertical and is not larger
-                        # than any plane this tool would let a visitor draw.
                         if (
                             plane is not None
                             and plane.tilt_deg < 89.0
                             and 0.5 <= plane.area_m2 <= MAX_ROOF_PLANE_M2
                         ):
                             planes.append(plane)
-                    elif lod.startswith("0") or lod.startswith("1"):
+                    else:
                         footprint.append([(x, y) for x, y, _ in ring])
-            if planes:
+            if planes or excluded:
                 buildings.append(
                     Building(
                         id=object_id,
                         address=None,
                         footprint=footprint,
                         planes=planes,
+                        excluded=excluded,
                     )
                 )
     return buildings
+
+
+def _at_marker(
+    country: str, buildings: list[Building], x: float, y: float, *, can_suggest: bool
+) -> ModelResult | None:
+    # Retain exclusions even if no usable roof was returned. A second
+    # provider may snap to a building outside the submitted position.
+    excluded = tuple(ring for b in buildings for ring in b.excluded)
+    blocked = any(distance_m(ring, x, y) == 0 for ring in excluded)
+    available = [] if blocked else [b for b in buildings if b.planes]
+    if not available and not excluded:
+        return None
+    return ModelResult(
+        country=country,
+        buildings=available,
+        licence=LICENCES[country],
+        transformer=_to_wgs84(country),
+        can_suggest=bool(available) and can_suggest,
+        excluded=excluded,
+        blocked=blocked,
+    )
 
 
 def documented_models() -> dict[str, str]:
@@ -270,19 +306,22 @@ def read(country: str, latitude: float, longitude: float) -> ModelResult | None:
     plane they draw, which `pack_drawn` already handles.
     """
     if country == "NL":
-        document = _fetch_dutch(latitude, longitude)
-        buildings = _dutch_buildings(document)
-        if not buildings:
-            document = _fetch_dutch(latitude, longitude, search_m=60.0)
-            buildings = _dutch_buildings(document)
-        if not buildings:
-            return None
-        return ModelResult(
-            country="NL",
-            buildings=buildings,
-            licence=LICENCES["NL"],
-            transformer=Transformer.from_crs(DUTCH_CRS, "EPSG:4326", always_xy=True),
-        )
+        x, y = to_model("NL").transform(longitude, latitude)
+        nearby: list[Building] = []
+        for radius in (30.0, 60.0):
+            try:
+                document = _fetch_dutch(latitude, longitude, search_m=radius)
+            except ModelUnavailable:
+                if nearby:
+                    return _at_marker("NL", nearby, x, y, can_suggest=False)
+                raise
+            nearby.extend(_dutch_buildings(document))
+            model = _at_marker(
+                "NL", nearby, x, y, can_suggest=_complete_dutch_page(document)
+            )
+            if model is not None and (model.blocked or model.buildings):
+                return model
+        return model
     if country in ("CH", "LI"):
         return _read_swiss(latitude, longitude, country=country, tolerance_m=60.0)
     return None
@@ -332,18 +371,19 @@ def _read_swiss(
     The STAC search takes a WGS84 bbox, not the model's own metres: measured
     2026-11-16, sending EPSG:2056 metres answers `HTTP 400 Bad Request`.
     """
-    to_lv95 = Transformer.from_crs("EPSG:4326", "EPSG:2056", always_xy=True)
+    to_lv95 = to_model(country)
     x, y = to_lv95.transform(longitude, latitude)
     tile = _swiss_tile(x, y, latitude, longitude)
     if tile is None:
         return None
     found = tile.nearest(x, y, tolerance_m)
-    if found is None or not found.surfaces:
+    if found is None:
         return None
     building = Building(
         id=f"{country} {_swiss_tile_name(x, y)}",
         address=None,
         footprint=[found.footprint],
+        excluded=found.excluded,
         planes=[
             RoofPlane(
                 ring=surface.outline,
@@ -354,12 +394,7 @@ def _read_swiss(
             for surface in found.surfaces
         ],
     )
-    return ModelResult(
-        country=country,
-        buildings=[building],
-        licence=LICENCES[country],
-        transformer=Transformer.from_crs("EPSG:2056", "EPSG:4326", always_xy=True),
-    )
+    return _at_marker(country, [building], x, y, can_suggest=found.unique_hit)
 
 
 def _swiss_tile(

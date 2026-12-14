@@ -1,3 +1,4 @@
+import type { SiteOutline } from "../../domain/siteOutline.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
 	GeometryDocument,
@@ -61,18 +62,7 @@ export default function LayoutInspector({
 	geometryImports?: GeometryImportSelections;
 	imagery?: PlaceImagery | null;
 	siteCentre?: readonly [number, number] | null;
-	siteOutline?: {
-		ring: [number, number][];
-		source: string;
-		licence: string;
-		planes?: readonly {
-			id: number;
-			polygon: readonly [number, number][];
-			tilt_deg: number;
-			azimuth_deg: number;
-			area_m2: number;
-		}[];
-	} | null;
+	siteOutline?: SiteOutline | null;
 	sceneModuleUrl?: string | null;
 	mapModuleUrl?: string | null;
 	mapStyleUrl?: string | null;
@@ -340,6 +330,7 @@ export default function LayoutInspector({
 				<div className="sc-studio-canvas" id="sc-array-canvas" tabIndex={-1}>
 					{view === "map" ? (
 						<SurveyMap
+							key={session.query_scope + ":" + projectId}
 							imagery={imagery}
 							viewOnly={viewOnly}
 							takeImageryConsent={takeImageryConsent}

@@ -133,13 +133,14 @@ def test_place_outline_returns_3d_planes_for_nl_and_falls_back_to_footprints(
     assert nl_body["found"] is True
     assert nl_body["source"] == "NL 3D model"
     assert len(nl_body["planes"]) == 1
+    assert nl_body["preferred_plane_id"] == 1
     assert nl_body["planes"][0]["tilt_deg"] == 35.0
     assert nl_body["planes"][0]["azimuth_deg"] == 180.0
 
     # 2. Fallback to footprints when 3D model is unavailable (e.g. AT)
     monkeypatch.setattr(
         "linker_engine.roof.footprints.outline_payload",
-        lambda c, la, lo: {
+        lambda c, la, lo, **kwargs: {
             "outline": [[16.3738, 48.2082], [16.3740, 48.2082], [16.3740, 48.2084]],
             "source": "Microsoft building footprints",
             "licence": "CDLA-Permissive 2.0 (Microsoft Building Footprints)",
@@ -162,6 +163,7 @@ def test_place_outline_returns_3d_planes_for_nl_and_falls_back_to_footprints(
     assert at_body["found"] is True
     assert at_body["source"] == "Microsoft building footprints"
     assert at_body["planes"] == []
+    assert "preferred_plane_id" not in at_body
 
 
 def test_place_outline_hits_ch_3d_model_at_postcode_centroid_distance(
@@ -215,6 +217,7 @@ def test_place_outline_hits_ch_3d_model_at_postcode_centroid_distance(
     assert len(ch_body["planes"]) == 1
     assert ch_body["planes"][0]["tilt_deg"] == 28.0
     assert ch_body["planes"][0]["area_m2"] == 113.0
+    assert "preferred_plane_id" not in ch_body
 
 
 @pytest.mark.parametrize("country", ["DE", "NL"])
@@ -257,7 +260,7 @@ def test_selected_building_part_supplies_the_outline(
     if country == "DE":
         folder = tmp_path / "lod2"
         folder.mkdir(exist_ok=True)
-        with gzip.open(folder / f"{tile.key}.index.json.gz", "wt") as stream:
+        with gzip.open(lod2.TileIndex(folder).path(tile), "wt") as stream:
             json.dump(
                 {
                     "buildings": [
@@ -318,3 +321,132 @@ def test_selected_building_part_supplies_the_outline(
     assert len(reply["planes"]) == (1 if small_roof else 2)
     if not (with_ground and small_roof):
         assert sorted(reply["outline"]) == sorted(reply["planes"][-1]["polygon"])
+    if small_roof:
+        assert "preferred_plane_id" not in reply
+    else:
+        assert [row["id"] for row in reply["planes"]] == [1, 2]
+        assert reply["preferred_plane_id"] == 2
+
+
+@pytest.mark.parametrize("reason", ["postcode", "overlap", "edge", "other_part"])
+def test_outline_does_not_treat_ambiguous_coordinates_as_a_roof_choice(
+    outline_client: TestClient, monkeypatch: pytest.MonkeyPatch, reason: str
+) -> None:
+    request = {"schema_version": 1, "query": "1012JS", "country": "NL"}
+    lookup = outline_client.post("/places/lookup", json=request, headers=_headers())
+    assert lookup.status_code == 200
+    location = lookup.json()
+    lat, lon = (
+        (location["latitude"], location["longitude"])
+        if reason == "postcode"
+        else (52.3702, 4.8952)
+    )
+    x, y = Transformer.from_crs("EPSG:4326", "EPSG:7415", always_xy=True).transform(
+        lon, lat
+    )
+
+    def ring(start: float, end: float) -> list[tuple[float, float]]:
+        return [
+            (x + start, y - 5),
+            (x + end, y - 5),
+            (x + end, y + 5),
+            (x + start, y + 5),
+        ]
+
+    ground = ring(-10, 10)
+    cases = {
+        "postcode": [ring(-5, 5)],
+        "overlap": [ring(-4, 4), ring(-2, 8)],
+        "edge": [ring(-10, 0), ring(0, 10)],
+        "other_part": [ring(-2, 12)],
+    }
+    planes = [
+        RoofPlane(
+            ring=part, tilt_deg=0, azimuth_deg=0, area_m2=(part[1][0] - part[0][0]) * 10
+        )
+        for part in cases[reason]
+    ]
+    model = europe.ModelResult(
+        country="NL",
+        buildings=[Building(id="A", address=None, footprint=[ground], planes=planes)],
+        licence=europe.LICENCES["NL"],
+        transformer=Transformer.from_crs("EPSG:7415", "EPSG:4326", always_xy=True),
+    )
+    monkeypatch.setattr(europe, "read", lambda c, la, lo: model)
+    response = outline_client.post(
+        "/places/outline",
+        json={**request, "latitude": lat, "longitude": lon},
+        headers=_headers(),
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["found"] and len(payload["planes"]) == len(planes)
+    assert "preferred_plane_id" not in payload
+
+
+@pytest.mark.parametrize(
+    "scope", ["buildings", "without_ground", "parts", "roof_edges"]
+)
+@pytest.mark.parametrize("touch", [False, True])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_competing_surfaces_leave_the_outline_for_manual_review(
+    outline_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    scope: str,
+    touch: bool,
+    reverse: bool,
+) -> None:
+    lat, lon = 52.3702, 4.8952
+    x, y = Transformer.from_crs("EPSG:4326", "EPSG:7415", always_xy=True).transform(
+        lon, lat
+    )
+
+    def ring(start: float, end: float) -> list[tuple[float, float]]:
+        return [
+            (x + start, y - 5),
+            (x + end, y - 5),
+            (x + end, y + 5),
+            (x + start, y + 5),
+        ]
+
+    ground = [ring(-9, 7), ring(0 if touch else -4, 10)]
+    planes = [
+        RoofPlane(ring(-6, 4), 12, 180, 102),
+        RoofPlane(ring(0 if touch else -1, 9), 37, 180, 125),
+    ]
+    if reverse:
+        ground.reverse()
+        planes.reverse()
+    if scope == "parts":
+        buildings = [
+            Building("parts", None, ground, [RoofPlane(ring(-3, 3), 12, 180, 61)])
+        ]
+    elif scope == "roof_edges":
+        buildings = [Building("building", None, [ring(-10, 10)], planes)]
+    else:
+        buildings = [
+            Building(str(i), None, [part] if scope == "buildings" else [], [plane])
+            for i, (part, plane) in enumerate(zip(ground, planes, strict=True))
+        ]
+    model = europe.ModelResult(
+        country="NL",
+        buildings=buildings,
+        licence=europe.LICENCES["NL"],
+        transformer=Transformer.from_crs("EPSG:7415", "EPSG:4326", always_xy=True),
+    )
+    monkeypatch.setattr(europe, "read", lambda c, la, lo: model)
+    response = outline_client.post(
+        "/places/outline",
+        json={
+            "schema_version": 1,
+            "query": "1012JS",
+            "country": "NL",
+            "latitude": lat,
+            "longitude": lon,
+        },
+        headers=_headers(),
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["found"] and len(data["outline"]) >= 3 and data["planes"]
+    assert "preferred_plane_id" not in data

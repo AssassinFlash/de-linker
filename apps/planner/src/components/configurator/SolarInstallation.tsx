@@ -1,6 +1,6 @@
 import { ModuleChoice } from "./ModuleChoice.tsx";
 import { measurement } from "./solarSetup.ts";
-import { Suspense } from "react";
+import { Suspense, useMemo } from "react";
 import { ViewportBoundary } from "../design/ViewportBoundary.tsx";
 import { SolarReferenceFields } from "./SolarReferenceFields.tsx";
 import { Icon } from "../Icon.tsx";
@@ -39,7 +39,7 @@ export function SolarInstallation(props: SolarInstallationProps) {
 		siteCentre,
 		manualLocation,
 		showLocation,
-		outline,
+		siteOutline,
 	} = state.location;
 	const { commit, roofReferenceInputs, referenceChange, coordinateChange } =
 		state.project;
@@ -84,6 +84,17 @@ export function SolarInstallation(props: SolarInstallationProps) {
 		importOpen,
 		geometryImportActivity,
 	} = state.display;
+	// Keep the confirmed document stable while the inspector starts or finishes a review.
+	const savedGeometry = geometryImport?.confirmedInputs.geometry;
+	const confirmedGeometry = useMemo(
+		() =>
+			!showObjects
+				? null
+				: savedGeometry === undefined
+					? emptyGeometry()
+					: readGeometry(savedGeometry, policy),
+		[savedGeometry, showObjects],
+	);
 	const {
 		select,
 		roof,
@@ -262,14 +273,7 @@ export function SolarInstallation(props: SolarInstallationProps) {
 										geometryImports={readGeometryImports(
 											inputs.geometry_imports,
 										)}
-										confirmedGeometry={
-											geometryImport.confirmedInputs.geometry === undefined
-												? emptyGeometry()
-												: readGeometry(
-														geometryImport.confirmedInputs.geometry,
-														policy,
-													)
-										}
+										confirmedGeometry={confirmedGeometry}
 										sceneModuleUrl={config.sceneModuleUrl ?? null}
 										mapModuleUrl={config.mapModuleUrl ?? null}
 										mapStyleUrl={config.mapStyleUrl ?? null}
@@ -279,7 +283,7 @@ export function SolarInstallation(props: SolarInstallationProps) {
 										viewOnly={viewOnly}
 										takeImageryConsent={takeMapConsent}
 										siteCentre={siteCentre}
-										siteOutline={outline.data ?? null}
+										siteOutline={siteOutline}
 										projectId={geometryImport.projectId}
 										recheck={geometryImport.recheck}
 										recoveryScopes={geometryImport.recoveryScopes}

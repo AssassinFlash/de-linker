@@ -1,4 +1,9 @@
-import type { Map as MapLibreMap, FilterSpecification } from "maplibre-gl";
+import type { SiteOutline, SurveyPlane } from "../../domain/siteOutline.ts";
+import type {
+	Map as MapLibreMap,
+	FilterSpecification,
+	GeoJSONSource,
+} from "maplibre-gl";
 import type { PlaceImagery } from "../../domain/place.ts";
 export const SOURCE = "linker-project-geometry";
 export const SELECTED = "linker-map-selected";
@@ -39,10 +44,60 @@ export function imageryBeforeLayer(map: MapLibreMap): string | undefined {
 		: undefined;
 }
 
-export function siteOutlineBeforeLayer(map: MapLibreMap): string | undefined {
+function siteOutlineBeforeLayer(map: MapLibreMap): string | undefined {
 	return map.getLayer(`linker-map-${KINDS[0]}`)
 		? `linker-map-${KINDS[0]}`
 		: undefined;
+}
+
+/** Both the initial map and later choices draw the boundary that can be adopted. */
+export function syncSiteOutline(
+	map: MapLibreMap,
+	outline: SiteOutline | null,
+	plane: SurveyPlane | null,
+	colour: string,
+) {
+	const points = plane?.polygon ?? outline?.ring;
+	if (!points || points.length < 3) {
+		if (map.getLayer(SITE_OUTLINE_LAYER)) map.removeLayer(SITE_OUTLINE_LAYER);
+		if (map.getSource(SITE_OUTLINE_SOURCE))
+			map.removeSource(SITE_OUTLINE_SOURCE);
+		return;
+	}
+	const ring = [...points];
+	const first = ring[0]!,
+		last = ring.at(-1)!;
+	if (first[0] !== last[0] || first[1] !== last[1]) ring.push(first);
+	const data = {
+		type: "FeatureCollection" as const,
+		features: [
+			{
+				type: "Feature" as const,
+				properties: {},
+				geometry: { type: "Polygon" as const, coordinates: [ring] },
+			},
+		],
+	};
+	const existing = map.getSource(SITE_OUTLINE_SOURCE) as
+		GeoJSONSource | undefined;
+	if (existing) {
+		existing.setData(data);
+		return;
+	}
+	map.addSource(SITE_OUTLINE_SOURCE, { type: "geojson", data });
+	map.addLayer(
+		{
+			id: SITE_OUTLINE_LAYER,
+			type: "line",
+			source: SITE_OUTLINE_SOURCE,
+			paint: {
+				"line-color": colour,
+				"line-width": 2.5,
+				"line-dasharray": [2, 1.5],
+			},
+		},
+		siteOutlineBeforeLayer(map),
+	);
 }
 
 /** Bounded renderer diagnostics exclude message bodies, URL paths/queries,

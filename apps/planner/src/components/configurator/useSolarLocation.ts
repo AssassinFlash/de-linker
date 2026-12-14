@@ -1,3 +1,4 @@
+import { readSiteOutline } from "../../domain/siteOutline.ts";
 import { locateProjectSite } from "../../data/googleMaps.ts";
 import { onMapConsentChange } from "../../data/roofImageryConsent.ts";
 import { useQuery } from "@tanstack/react-query";
@@ -45,6 +46,7 @@ export function useSolarLocation(
 		queryKey: [
 			session.query_scope,
 			"sc-solar-imagery",
+			geometryImport?.projectId,
 			site.country_code,
 			site.postal_code,
 			site.location_label,
@@ -157,12 +159,15 @@ export function useSolarLocation(
 		queryKey: [
 			session.query_scope,
 			"sc-solar-outline",
+			geometryImport?.projectId,
+			site.location_label,
+			site.coordinate_basis,
 			placeQuery,
 			country,
 			latitude,
 			longitude,
 		],
-		enabled: map && !blocked && imagery.isSuccess && Boolean(placeQuery),
+		enabled: map && !blocked && imagery.isSuccess && Boolean(placeQuery.trim()),
 		retry: false,
 		queryFn: async ({ signal }) => {
 			if (
@@ -171,7 +176,7 @@ export function useSolarLocation(
 				typeof country !== "string"
 			)
 				return null;
-			const found = readObject(
+			const found = readSiteOutline(
 				await client.query(
 					"places/outline",
 					{
@@ -184,20 +189,13 @@ export function useSolarLocation(
 					session.query_scope,
 					signal,
 				),
+				country,
 			);
-			if (
-				found.found !== true ||
-				!Array.isArray(found.outline) ||
-				found.outline.length < 3 ||
-				typeof found.source !== "string" ||
-				typeof found.licence !== "string"
-			)
-				return null;
-			return {
-				ring: found.outline as [number, number][],
-				source: found.source,
-				licence: found.licence,
-			};
+			// A postal lookup supplies a map centre, never a chosen building.
+			return found &&
+				(!recordedCentre || site.coordinate_basis !== "user_entered")
+				? { ...found, preferredPlaneId: null }
+				: found;
 		},
 	});
 	return {
@@ -216,6 +214,13 @@ export function useSolarLocation(
 		positioned,
 		showLocation,
 		findAddress,
-		outline,
+		siteOutline:
+			map &&
+			!blocked &&
+			imagery.isSuccess &&
+			outline.isSuccess &&
+			!outline.isFetching
+				? outline.data
+				: null,
 	};
 }

@@ -32,11 +32,11 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from shapely.geometry import MultiPoint, Polygon
+from shapely.geometry import MultiPoint, MultiPolygon, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-from .citygml import RoofPlane
+from .citygml import Ring2, RoofPlane
 
 # AutoCAD flags: a polyface mesh vertex is 64|128 = 192, a face record is 128
 # alone. They are told apart by the whole value. Measured on the Bern tile, a
@@ -91,6 +91,8 @@ class BuildingSurfaces:
     # Plan-projected extent of the whole building, for the click test.
     footprint: list[tuple[float, float]]
     distance_m: float
+    unique_hit: bool
+    excluded: list[Ring2]
 
 
 def _pairs(text: str) -> list[tuple[int, str]]:
@@ -353,18 +355,48 @@ class Tile:
             self._grid = _Grid(self)
         grid = self._grid
         best: tuple[float, int] | None = None
-        for number in grid.near(x, y, tolerance_m):
+        hits = 0
+        nearby = grid.near(x, y, tolerance_m)
+        for number in nearby:
             distance = _component_distance(self, grid.components[number], x, y)
+            if distance == 0:
+                hits += 1
+                if hits > 1:
+                    # The first building remains valid for display only.
+                    break
             if distance <= tolerance_m and (best is None or distance < best[0]):
                 best = (distance, number)
+        if not hits:
+            # In a courtyard the closest triangle may be on a separate shed.
+            # Test only candidates whose extent can surround the marker, and
+            # preserve direct clicks on the shed itself.
+            for number in nearby:
+                if best is not None and number == best[1]:
+                    continue
+                component = grid.components[number]
+                if _encloses_opening(self, component, x, y):
+                    best = (_component_distance(self, component, x, y), number)
+                    break
         if best is None:
             return None
         distance, number = best
         component = grid.components[number]
+        excluded: list[Ring2] = []
+        surfaces = _surfaces(self, component, excluded)
+        footprint = _hull_points(self, component, excluded, marker=Point(x, y))
+        if not surfaces:
+            # A nearby feature rejected by the size rules can force a 2D
+            # lookup. That lookup may choose a different building entirely.
+            for other in nearby - {number}:
+                faces = grid.components[other]
+                if _component_distance(self, faces, x, y) <= tolerance_m:
+                    _hull_points(self, faces, excluded)
         return BuildingSurfaces(
-            surfaces=_surfaces(self, component),
-            footprint=_hull_points(self, component),
+            surfaces=surfaces,
+            footprint=footprint,
+            excluded=excluded,
             distance_m=round(distance, 2),
+            unique_hit=hits == 1,
         )
 
 
@@ -378,11 +410,20 @@ class _Grid:
 
     def __init__(self, tile: Tile) -> None:
         self.components = tile.buildings()
-        self._owner_of = list(tile.owners)
         self._cells: dict[tuple[int, int], set[int]] = {}
-        for position, triangle in enumerate(tile.faces):
+        self._wide: set[int] = set()
+        for triangle, owner in zip(tile.faces, tile.owners, strict=True):
+            if owner < 0:
+                continue
             key = self._key(tile.vertices[triangle[0]])
-            self._cells.setdefault(key, set()).add(position)
+            self._cells.setdefault(key, set()).add(owner)
+            # A long industrial roof can span more than the search margin.
+            # Check these owners once, without allocating an unbounded grid.
+            for index in triangle[1:]:
+                cx, cy = self._key(tile.vertices[index])
+                if abs(cx - key[0]) > 2 or abs(cy - key[1]) > 2:
+                    self._wide.add(owner)
+                    break
 
     @staticmethod
     def _key(vertex: Point3) -> tuple[int, int]:
@@ -397,13 +438,10 @@ class _Grid:
         """
         span = max(2, int(math.ceil(tolerance_m / CELL_M)) + 2)
         cell = (int(x // CELL_M), int(y // CELL_M))
-        buildings: set[int] = set()
+        buildings = self._wide.copy()
         for dx in range(-span, span + 1):
             for dy in range(-span, span + 1):
-                for position in self._cells.get((cell[0] + dx, cell[1] + dy), ()):
-                    number = self._owner_of[position]
-                    if number >= 0:
-                        buildings.add(number)
+                buildings.update(self._cells.get((cell[0] + dx, cell[1] + dy), ()))
         return buildings
 
 
@@ -428,7 +466,7 @@ def _shares_edge(first: tuple[int, int, int], second: tuple[int, int, int]) -> b
     return len(set(first) & set(second)) >= 2
 
 
-def _surfaces(tile: Tile, component: list[int]) -> list[Surface]:
+def _surfaces(tile: Tile, component: list[int], excluded: list[Ring2]) -> list[Surface]:
     """Merge one building's coplanar connected triangles into roof faces."""
     normals = {
         position: _normal(*(tile.vertices[index] for index in tile.faces[position]))
@@ -468,14 +506,14 @@ def _surfaces(tile: Tile, component: list[int]) -> list[Surface]:
 
     surfaces: list[Surface] = []
     for members in grouped.values():
-        surface = _surface(tile, members, normals)
+        surface = _surface(tile, members, normals, excluded)
         if surface is not None:
             surfaces.append(surface)
     return surfaces
 
 
 def _surface(
-    tile: Tile, members: list[int], normals: dict[int, Point3]
+    tile: Tile, members: list[int], normals: dict[int, Point3], excluded: list[Ring2]
 ) -> Surface | None:
     """Tilt, facing, true area and outline of one merged roof face."""
     nx = ny = nz = 0.0
@@ -509,7 +547,7 @@ def _surface(
         or area_m2 > MAX_ROOF_PLANE_M2
     ):
         return None
-    outline = _hull_points(tile, members)
+    outline = _hull_points(tile, members, excluded, exact=True)
     if len(outline) < 3:
         return None
     azimuth_deg = round(azimuth, 1) % 360.0
@@ -535,7 +573,31 @@ def _component_distance(tile: Tile, component: list[int], x: float, y: float) ->
     return best
 
 
-def _hull_points(tile: Tile, component: list[int]) -> list[tuple[float, float]]:
+def _encloses_opening(tile: Tile, component: list[int], x: float, y: float) -> bool:
+    for axis, marker in enumerate((x, y)):
+        if all(
+            tile.vertices[i][axis] < marker
+            for face in component
+            for i in tile.faces[face]
+        ) or all(
+            tile.vertices[i][axis] > marker
+            for face in component
+            for i in tile.faces[face]
+        ):
+            return False
+    excluded: list[Ring2] = []
+    _hull_points(tile, component, excluded)
+    return any(_inside(outline, x, y) for outline in excluded)
+
+
+def _hull_points(
+    tile: Tile,
+    component: list[int],
+    excluded: list[Ring2],
+    *,
+    exact: bool = False,
+    marker: Point | None = None,
+) -> list[tuple[float, float]]:
     """Clean, non-self-intersecting counter-clockwise plan outline of faces."""
     triangles: list[Polygon] = []
     pts: list[tuple[float, float]] = []
@@ -555,13 +617,24 @@ def _hull_points(tile: Tile, component: list[int]) -> list[tuple[float, float]]:
     ring_poly: Polygon | None = None
     if triangles:
         merged = unary_union(triangles)
-        if (
-            isinstance(merged, Polygon)
-            and merged.is_valid
-            and not merged.is_empty
-            and merged.area > 1e-6
-        ):
+        # The whole footprint is also examined, independently of individual
+        # roof area limits. A single DXF owner can contain disconnected parts.
+        parts = list(merged.geoms) if isinstance(merged, MultiPolygon) else [merged]
+        polygons = [
+            part
+            for part in parts
+            if isinstance(part, Polygon) and part.is_valid and part.area > 1e-6
+        ]
+        for part in polygons:
+            if part.interiors:
+                excluded.append([(px, py) for px, py in part.exterior.coords])
+        if marker is not None and polygons:
+            ring_poly = min(polygons, key=marker.distance)
+        elif isinstance(merged, Polygon) and polygons:
             ring_poly = merged
+    # A hull can locate a building, but would add unmeasured roof area.
+    if exact and (ring_poly is None or ring_poly.interiors):
+        return []
     if ring_poly is None and len(pts) >= 3:
         hull = MultiPoint(pts).convex_hull
         if (

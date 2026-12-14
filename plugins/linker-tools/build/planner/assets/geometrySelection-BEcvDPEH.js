@@ -1,1 +1,0 @@
-import{Fn as e}from"./planner-core-jNq9cNhj.js";function t(t,n,r=e(t)){if(n===null)return null;let i=r.find(e=>e.id===n);if(i)return i.roof_id;let a=[...t.roofs,...t.arrays,...t.obstacles,...t.keepouts].find(e=>e.id===n);return a?`roof_id`in a?a.roof_id:a.id:null}export{t};

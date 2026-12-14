@@ -1,3 +1,4 @@
+import type { SiteOutline, SurveyPlane } from "../../domain/siteOutline.ts";
 import {
 	SOURCE,
 	SELECTED,
@@ -6,12 +7,10 @@ import {
 	STREET_STYLE,
 	IMAGERY_SOURCE,
 	IMAGERY_LAYER,
-	SITE_OUTLINE_SOURCE,
-	SITE_OUTLINE_LAYER,
 	selectedFilter,
 	aerialOriginsOf,
 	imageryBeforeLayer,
-	siteOutlineBeforeLayer,
+	syncSiteOutline,
 	failureDiagnostic,
 } from "./mapLayers.ts";
 import { onMapConsentChange } from "../../data/roofImageryConsent.ts";
@@ -73,6 +72,7 @@ export default function MapViewport({
 	takeImageryConsent,
 	siteCentre = null,
 	siteOutline = null,
+	focusedPlane = null,
 	interaction: mapInteraction = null,
 	placement: arrayPlacement = null,
 }: {
@@ -93,18 +93,8 @@ export default function MapViewport({
 	/** The declared site position, so the mosaic is visible before geometry exists. */
 	siteCentre?: readonly [number, number] | null;
 	/** The mapped building outline at the site, drawn as the starting point. */
-	siteOutline?: {
-		ring: [number, number][];
-		source: string;
-		licence: string;
-		planes?: readonly {
-			id: number;
-			polygon: readonly [number, number][];
-			tilt_deg: number;
-			azimuth_deg: number;
-			area_m2: number;
-		}[];
-	} | null;
+	siteOutline?: SiteOutline | null;
+	focusedPlane?: SurveyPlane | null;
 }) {
 	const interaction = viewOnly ? null : mapInteraction;
 	const placement = viewOnly ? null : arrayPlacement;
@@ -145,6 +135,7 @@ export default function MapViewport({
 		imagery,
 		siteCentre,
 		siteOutline,
+		focusedPlane,
 	});
 	latest.current = {
 		geometry,
@@ -157,6 +148,7 @@ export default function MapViewport({
 		imagery,
 		siteCentre,
 		siteOutline,
+		focusedPlane,
 	};
 	function placeArray(map: MapLibreMap, point: Vec2) {
 		const target = latest.current.placement;
@@ -328,51 +320,6 @@ export default function MapViewport({
 			current
 				.getCanvas()
 				.setAttribute("aria-label", __("Project map", "linker-tools"));
-			function updateSiteOutline() {
-				const shape = latest.current.siteOutline;
-				if (!shape || shape.ring.length < 3) {
-					if (current.getLayer(SITE_OUTLINE_LAYER))
-						current.removeLayer(SITE_OUTLINE_LAYER);
-					if (current.getSource(SITE_OUTLINE_SOURCE))
-						current.removeSource(SITE_OUTLINE_SOURCE);
-					return;
-				}
-				const ring = [...shape.ring];
-				const first = ring[0];
-				const last = ring[ring.length - 1];
-				if (first && last && (first[0] !== last[0] || first[1] !== last[1]))
-					ring.push(first);
-				const data = {
-					type: "FeatureCollection" as const,
-					features: [
-						{
-							type: "Feature" as const,
-							properties: {},
-							geometry: { type: "Polygon" as const, coordinates: [ring] },
-						},
-					],
-				};
-				if (current.getSource(SITE_OUTLINE_SOURCE)) {
-					(current.getSource(SITE_OUTLINE_SOURCE) as GeoJSONSource).setData(
-						data,
-					);
-					return;
-				}
-				current.addSource(SITE_OUTLINE_SOURCE, { type: "geojson", data });
-				current.addLayer(
-					{
-						id: SITE_OUTLINE_LAYER,
-						type: "line",
-						source: SITE_OUTLINE_SOURCE,
-						paint: {
-							"line-color": colours.selected,
-							"line-width": 2.5,
-							"line-dasharray": [2, 1.5],
-						},
-					},
-					siteOutlineBeforeLayer(current),
-				);
-			}
 			function installImagery() {
 				if (!mosaic) return;
 				// Under the site outline and project geometry so both stay legible on top.
@@ -435,7 +382,12 @@ export default function MapViewport({
 				if (disposed) return;
 				try {
 					installImagery();
-					updateSiteOutline();
+					syncSiteOutline(
+						current,
+						latest.current.siteOutline,
+						latest.current.focusedPlane,
+						colours.selected,
+					);
 					updateOverlay();
 					if (!saved) fit(current);
 					initialized = true;
@@ -564,52 +516,25 @@ export default function MapViewport({
 		// The outline arrives after the map is ready, like the mosaic.
 		const map = mapRef.current;
 		if (!map || map !== readyMap || status !== "ready") return;
-		const shape = siteOutline;
-		if (!shape || shape.ring.length < 3) {
-			if (map.getLayer(SITE_OUTLINE_LAYER)) map.removeLayer(SITE_OUTLINE_LAYER);
-			if (map.getSource(SITE_OUTLINE_SOURCE))
-				map.removeSource(SITE_OUTLINE_SOURCE);
-			return;
-		}
-		const ring = [...shape.ring];
-		const first = ring[0];
-		const last = ring[ring.length - 1];
-		if (first && last && (first[0] !== last[0] || first[1] !== last[1]))
-			ring.push(first);
-		const data = {
-			type: "FeatureCollection" as const,
-			features: [
-				{
-					type: "Feature" as const,
-					properties: {},
-					geometry: { type: "Polygon" as const, coordinates: [ring] },
-				},
-			],
-		};
-		if (map.getSource(SITE_OUTLINE_SOURCE)) {
-			(map.getSource(SITE_OUTLINE_SOURCE) as GeoJSONSource).setData(data);
-			return;
-		}
 		const lineColour = host.current
 			? getComputedStyle(host.current)
 					.getPropertyValue("--proto-teal-400")
 					.trim() || "#2dd4bf"
 			: "#2dd4bf";
-		map.addSource(SITE_OUTLINE_SOURCE, { type: "geojson", data });
-		map.addLayer(
-			{
-				id: SITE_OUTLINE_LAYER,
-				type: "line",
-				source: SITE_OUTLINE_SOURCE,
-				paint: {
-					"line-color": lineColour,
-					"line-width": 2.5,
-					"line-dasharray": [2, 1.5],
-				},
-			},
-			siteOutlineBeforeLayer(map),
-		);
-	}, [readyMap, status, siteOutline]);
+		syncSiteOutline(map, siteOutline, focusedPlane, lineColour);
+		if (focusedPlane) {
+			const boxes = focusedPlane.polygon;
+			const min: [number, number] = [180, 90],
+				max: [number, number] = [-180, -90];
+			for (const [lng, lat] of boxes) {
+				min[0] = Math.min(min[0], lng);
+				min[1] = Math.min(min[1], lat);
+				max[0] = Math.max(max[0], lng);
+				max[1] = Math.max(max[1], lat);
+			}
+			map.fitBounds([min, max], { padding: 44, maxZoom: 21, duration: 0 });
+		}
+	}, [readyMap, status, siteOutline, focusedPlane]);
 	useEffect(() => {
 		const map = mapRef.current,
 			value = drawing;
