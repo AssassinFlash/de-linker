@@ -190,6 +190,7 @@ def test_probe_samples_slowly_until_switch_then_densely_through_readback(
     site, _ = proof_site
     active, peak = 0, 0
     request_lock = threading.Lock()
+    timings: list[tuple[float, float]] = []
 
     class ObservedTarget(ProbeTarget):
         def http(
@@ -199,10 +200,12 @@ def test_probe_samples_slowly_until_switch_then_densely_through_readback(
             with request_lock:
                 active += 1
                 peak = max(peak, active)
+                started = time.monotonic()
             try:
                 return super().http(path, cache_buster=cache_buster)
             finally:
                 with request_lock:
+                    timings.append((started, time.monotonic()))
                     active -= 1
 
     target = ObservedTarget(site.label, site.root, site.base_url, (), None, None)
@@ -218,9 +221,8 @@ def test_probe_samples_slowly_until_switch_then_densely_through_readback(
         artifacts.append(atomic.Artifact(source, relative))
 
     def deploy(switch_started: Callable[[], None]) -> int:
-        # At one request/s, this build/upload stand-in admits at most starts
-        # at 0, 1, 2 s; the old per-endpoint 0.1 s loop floods this interval.
-        time.sleep(2.2)
+        # Allow at least a fourth steady start, even on a fast builder.
+        time.sleep(3.4)
         receipt = atomic.publish(
             target,
             artifacts,
@@ -241,11 +243,22 @@ def test_probe_samples_slowly_until_switch_then_densely_through_readback(
     during = [sample for sample in result.samples if sample.phase == "during"]
     steady = [sample for sample in during if sample.cadence == "steady"]
     dense = [sample for sample in during if sample.cadence == "dense"]
-    assert 1 <= len(steady) <= 3
+    assert len(steady) >= 2
     assert {sample.endpoint for sample in dense} == {
         endpoint.name for endpoint in plan.DEPLOY_PROBE_ENDPOINTS
     }
-    assert len(dense) > len(steady)
+    # The upload and archive also run in the observed window. Count caps
+    # would penalize a slow disk even at exactly one request per second.
+    observed = list(zip(result.samples, timings, strict=True))
+    intervals: dict[str, list[float]] = {}
+    for cadence, delay in (("steady", 1.0), ("dense", 0.1)):
+        reads = [times for sample, times in observed if sample.cadence == cadence]
+        gaps = [
+            start - end for (_, end), (start, _) in zip(reads, reads[1:], strict=False)
+        ]
+        assert gaps and min(gaps) >= delay - 0.005, (cadence, gaps)
+        intervals[cadence] = gaps
+    assert min(intervals["dense"]) < min(intervals["steady"])
     assert peak == 1  # Round 3 load cap: one outstanding probe GET.
 
 

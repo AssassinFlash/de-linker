@@ -36,14 +36,18 @@ if ( is_dir( $linker_local_file ) && ! str_ends_with( $linker_local_path, '/' ) 
 // Private reports still stream through their logged-in owner routes.
 if ( preg_match( '#^/wp-content/uploads/(.+\\.pdf)$#iD', $linker_local_path, $linker_local_pdf ) ) {
 	$_GET['linker_public_document'] = $linker_local_pdf[1];
-	chdir( $linker_local_root );
-	require $linker_local_root . '/index.php';
-	return true;
-}
-
-if ( is_file( $linker_local_file ) || is_file( $linker_local_file . 'index.php' ) ) {
+} elseif ( is_file( $linker_local_file ) || is_file( $linker_local_file . 'index.php' ) ) {
 	return false;
 }
 
+// The CLI server can report a missing asset as its own script. WordPress
+// treats a request matching PHP_SELF as the front page. Keep REQUEST_URI
+// intact and describe the script actually handling the rewrite.
+$linker_local_entry         = $linker_local_root . '/index.php';
+$_SERVER['PHP_SELF']        = '/index.php';
+$_SERVER['SCRIPT_NAME']     = '/index.php';
+$_SERVER['SCRIPT_FILENAME'] = $linker_local_entry;
+unset( $_SERVER['PATH_INFO'] );
+
 chdir( $linker_local_root );
-require $linker_local_root . '/index.php';
+require $linker_local_entry;
