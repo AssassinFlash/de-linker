@@ -117,3 +117,24 @@ test("mixed-up or malformed outlines cannot turn into selectable roofs", () => {
 			JSON.stringify(extra),
 		);
 });
+
+test("survey references need both the exact content identifier and a safe publisher link", () => {
+	const licence_url = "https://creativecommons.org/licenses/by/4.0/";
+	const reference_sha256 = "7".repeat(64);
+	const licensed = { ...survey, licence_url, reference_sha256 };
+	assert.deepEqual(readSiteOutline(licensed, "DE")?.reference, {
+		url: licence_url,
+		sha256: reference_sha256,
+	});
+	assert.equal(readSiteOutline(survey, "DE")?.reference, null);
+	for (const invalid of [
+		{ licence_url: undefined },
+		{ reference_sha256: undefined },
+		{ licence_url: "javascript:alert(1)" },
+		{ licence_url: "https://u:p@creativecommons.org/licenses/by/4.0/" },
+		{ licence_url: "https://creativecommons.org.invalid/licenses/by/4.0/" },
+		{ reference_sha256: "7".repeat(63) },
+		{ reference_sha256: 5 },
+	])
+		assert.throws(() => readSiteOutline({ ...licensed, ...invalid }, "DE"));
+});

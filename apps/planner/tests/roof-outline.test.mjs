@@ -32,6 +32,8 @@ const survey = {
 	country_code: "DE",
 	source: "Survey fixture",
 	licence: "Synthetic licence",
+	licence_url: "https://creativecommons.org/licenses/by/4.0/",
+	reference_sha256: "a".repeat(64),
 	outline: ring(11),
 	planes: [
 		{
@@ -235,6 +237,7 @@ test("the site RPC reaches the measured plane editor and only the approved secon
 		2,
 	);
 	assert.match(card().textContent, /Synthetic licence/);
+	assert.equal(card().querySelector("a").href, survey.licence_url);
 	assert.equal(apply().disabled, true);
 	assert.deepEqual(app.edits, []);
 	assert.deepEqual(app.reviews, []);
@@ -257,6 +260,10 @@ test("the site RPC reaches the measured plane editor and only the approved secon
 	assert.equal(geometry.coordinate_system.anchor.longitude_deg, 11);
 	assert.equal(geometry.sources[0].id, roof.source_id);
 	assert.equal(geometry.sources[0].rights_note, survey.licence);
+	assert.equal(geometry.sources[0].kind, "licensed_dataset");
+	assert.equal(geometry.sources[0].rights_basis, "referenced_licence");
+	assert.equal(geometry.sources[0].reference_url, survey.licence_url);
+	assert.equal(geometry.sources[0].reference_sha256, survey.reference_sha256);
 	assert.equal(geometry.sources[0].permissions.export, "unknown");
 });
 
@@ -328,6 +335,12 @@ test("a footprint still needs both angles and explicit rights", async (t) => {
 	await until(() => app.edits.length === 1);
 	const roof = app.edits[0].geometry.roofs[0];
 	assert.deepEqual(roof.v_axis_enu, roofPlane(25, 149, [0, 0, 0]).v_axis_enu);
+	const [source] = app.edits[0].geometry.sources;
+	assert.equal(source.kind, "licensed_dataset");
+	assert.equal(source.reference_url, survey.licence_url);
+	assert.equal(source.reference_sha256, survey.reference_sha256);
+	assert.equal(source.rights_basis, "referenced_licence");
+	assert.equal(source.permissions.export, "unknown");
 });
 
 test("view-only imagery cannot offer adoption", async (t) => {
@@ -444,4 +457,16 @@ test("a real asynchronous layout check survives the editor's busy-state renders"
 	assert.deepEqual(app.edits, []);
 	await act(async () => hold.resolve(review));
 	assert.equal(app.edits.length, 1);
+});
+
+test("a survey without the reference remains viewable without an adoption path", async (t) => {
+	const { licence_url, reference_sha256, ...unreferenced } = survey;
+	const app = await mount(t, { outline: () => unreferenced });
+	await until(card);
+	assert.ok(card().textContent.includes(unreferenced.licence));
+	assert.equal(card().querySelectorAll("input[type=checkbox]").length, 0);
+	assert.equal(card().querySelectorAll("button").length, 0);
+	assert.equal(card().querySelectorAll("a").length, 0);
+	assert.equal(app.reviews.length, 0);
+	assert.equal(app.edits.length, 0);
 });

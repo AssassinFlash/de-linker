@@ -15,12 +15,40 @@ export interface SiteOutline {
 	readonly ring: Ring;
 	readonly source: string;
 	readonly licence: string;
+	readonly reference: { readonly url: string; readonly sha256: string } | null;
 	readonly planes: readonly SurveyPlane[];
 	readonly preferredPlaneId: number | null;
 }
 
 function invalid(): never {
 	throw new ApiError(502, "invalid_place_reply");
+}
+
+// Only link to the public terms used by the supported outline providers.
+// Older answers without provenance can still be shown on the map.
+const licenceLinks = new Set([
+	"https://creativecommons.org/licenses/by/4.0/",
+	"https://www.govdata.de/dl-de/by-2-0",
+	"https://www.govdata.de/dl-de/zero-2-0",
+	"https://docs.3dbag.nl/en/copyright/",
+	"https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+	"https://github.com/microsoft/GlobalMLBuildingFootprints/blob/main/LICENSE",
+	"https://www.openstreetmap.org/copyright",
+]);
+
+function readReference(
+	url: unknown,
+	sha256: unknown,
+): SiteOutline["reference"] {
+	if (url === undefined && sha256 === undefined) return null;
+	if (
+		typeof url !== "string" ||
+		!licenceLinks.has(url) ||
+		typeof sha256 !== "string" ||
+		!/^[0-9a-f]{64}$/.test(sha256)
+	)
+		invalid();
+	return { url, sha256 };
 }
 
 // Map handles must remain distinct. Only a repeated closing vertex may be removed.
@@ -117,6 +145,7 @@ export function readSiteOutline(
 		ring: boundary(data.outline),
 		source,
 		licence,
+		reference: readReference(data.licence_url, data.reference_sha256),
 		planes,
 		preferredPlaneId: preferred ?? null,
 	};

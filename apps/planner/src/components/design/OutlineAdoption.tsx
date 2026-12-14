@@ -13,7 +13,6 @@ import type {
 	GeometryCommand,
 	GeometryEdit,
 } from "../../domain/geometryCommands.ts";
-import { manualSource } from "../../domain/geometryEditing.ts";
 import { formatDecimal, parseDecimal } from "../../domain/decimal.ts";
 import { readGeometry } from "../../domain/validateGeometry.ts";
 import { sameJson } from "../../domain/draft.ts";
@@ -99,6 +98,7 @@ export function OutlineAdoption({
 	}, [projectId, session.query_scope, outline, selectedPlane, flight, setBusy]);
 	async function adoptSiteOutline() {
 		if (
+			!outline.reference ||
 			!confirmed ||
 			(outlinePlanes.length > 0 && !selectedPlane) ||
 			mapProps.disabled ||
@@ -169,8 +169,20 @@ export function OutlineAdoption({
 		const roofId = "roof_" + id;
 		try {
 			const source: Source = {
-				...manualSource("source_" + id, outline.source, outline.licence),
-				kind: "user_drawing",
+				id: "source_" + id,
+				kind: "licensed_dataset",
+				note: outline.source,
+				rights_note: outline.licence,
+				rights_basis: "referenced_licence",
+				reference_url: outline.reference.url,
+				reference_sha256: outline.reference.sha256,
+				acquired_at_utc: null,
+				spatial_precision_m: null,
+				permissions: {
+					derive: "permitted",
+					retain: "permitted",
+					export: "unknown",
+				},
 				calibration_note: calibrationNote,
 			};
 			const coord = geometry.coordinate_system;
@@ -325,12 +337,35 @@ export function OutlineAdoption({
 		}
 	}
 
+	if (!outline.reference) {
+		return (
+			<div className="sc-site-outline-card">
+				<p className="sc-field-help">
+					{outline.source} · {outline.licence}
+				</p>
+				<p className="sc-field-help" role="status">
+					{__(
+						"This source could not be prepared. Your project inputs remain unchanged.",
+						"linker-tools",
+					)}
+				</p>
+			</div>
+		);
+	}
 	return (
 		<div className="sc-site-outline-card">
 			<p className="sc-field-help">
 				{sprintf(__("Detected building: %s", "linker-tools"), outline.source)}
 			</p>
-			<p className="sc-field-help">{outline.licence}</p>
+			<p className="sc-field-help">
+				<a
+					href={outline.reference.url}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					{outline.licence}
+				</a>
+			</p>
 			{outlinePlanes.length > 0 ? (
 				<>
 					<label className="sc-field">
