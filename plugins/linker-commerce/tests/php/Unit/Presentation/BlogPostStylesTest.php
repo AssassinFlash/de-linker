@@ -130,15 +130,23 @@ final class BlogPostStylesTest extends TestCase {
 	/** Only the post kses context strips disallowed inputs. */
 	public function test_filter_pre_kses_inputs_runs_for_post_context_only(): void {
 		$styles   = new BlogPostStyles();
-		$html     = '<p>Hello</p><input type="radio" name="choice"><input type="password" value="type=radio "><input type="text" type="radio">';
+		$html     = '<p>Hello</p><input type="radio" name="choice"><input type="password" value="type=radio "><input type="text" type="radio"><input value="x"type="password" type="radio"><input/type="password" type="radio">';
 		$filtered = $styles->filter_pre_kses_inputs( $html, 'post' );
 
 		self::assertStringContainsString( '<input type="radio" name="choice">', $filtered );
 		self::assertStringNotContainsString( 'password', $filtered );
 		self::assertStringNotContainsString( 'type="text"', $filtered );
+		self::assertStringNotContainsString( '<input value="x"type="password" type="radio">', $filtered );
+		self::assertStringNotContainsString( '<input/type="password" type="radio">', $filtered );
 		self::assertSame( $html, $styles->filter_pre_kses_inputs( $html, 'strip' ) );
 		self::assertSame( '<p>No inputs</p>', $styles->filter_pre_kses_inputs( '<p>No inputs</p>', 'post' ) );
 		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<input type="radio"' ) );
+		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<input value="x"type="password" type="radio">' ) );
+		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<input/type="password" type="radio">' ) );
+		self::assertSame(
+			'<input type="radio" class="lk-inv-radio" id="lk-inv-s1" name="lk-inv-sc" checked>',
+			BlogPostStyles::strip_disallowed_inputs( '<input type="radio" class="lk-inv-radio" id="lk-inv-s1" name="lk-inv-sc" checked>' )
+		);
 	}
 
 	/** Revision saves do not write extracted CSS to post meta. */

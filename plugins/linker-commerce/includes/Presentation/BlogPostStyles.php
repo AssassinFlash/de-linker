@@ -243,22 +243,24 @@ final class BlogPostStyles {
 		if ( 'post' !== ( $data['post_type'] ?? '' ) ) {
 			return $data;
 		}
-		$raw_source = $unsanitized_postarr['post_content'] ?? ( $postarr['post_content'] ?? null );
-		$raw        = is_string( $raw_source ) ? wp_unslash( $raw_source ) : '';
-		preg_match_all( '~<style\b[^>]*>(.*?)</style\s*>~is', $raw, $matches );
-		if ( ! empty( $matches[1] ) ) {
-			$extracted = self::sanitize_css( implode( "\n", $matches[1] ) );
-			$explicit  = isset( $postarr['meta_input'] ) && is_array( $postarr['meta_input'] ) && array_key_exists( self::META_KEY, $postarr['meta_input'] );
-			$post_id   = isset( $postarr['ID'] ) && is_numeric( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
-			if ( '' !== $extracted && ( ( defined( 'WP_CLI' ) && WP_CLI ) || current_user_can( 'edit_posts' ) ) ) {
-				$this->pending_css[ $post_id ] = array(
-					'css'           => $extracted,
-					'explicit_meta' => $explicit,
-				);
+		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || current_user_can( 'edit_posts' ) ) {
+			$raw_source = $unsanitized_postarr['post_content'] ?? ( $postarr['post_content'] ?? null );
+			$raw        = is_string( $raw_source ) ? wp_unslash( $raw_source ) : '';
+			preg_match_all( '~<style\b[^>]*>(.*?)</style\s*>~is', $raw, $matches );
+			if ( ! empty( $matches[1] ) ) {
+				$extracted = self::sanitize_css( implode( "\n", $matches[1] ) );
+				$explicit  = isset( $postarr['meta_input'] ) && is_array( $postarr['meta_input'] ) && array_key_exists( self::META_KEY, $postarr['meta_input'] );
+				$post_id   = isset( $postarr['ID'] ) && is_numeric( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
+				if ( '' !== $extracted ) {
+					$this->pending_css[ $post_id ] = array(
+						'css'           => $extracted,
+						'explicit_meta' => $explicit,
+					);
+				}
+				$clean                = (string) preg_replace( '~<style\b[^>]*>.*?</style\s*>\s*~is', '', $raw );
+				$sanitized            = sanitize_post_field( 'post_content', wp_slash( $clean ), $post_id, 'db' );
+				$data['post_content'] = is_string( $sanitized ) ? $sanitized : wp_slash( $clean );
 			}
-			$clean                = (string) preg_replace( '~<style\b[^>]*>.*?</style\s*>\s*~is', '', $raw );
-			$sanitized            = sanitize_post_field( 'post_content', wp_slash( $clean ), $post_id, 'db' );
-			$data['post_content'] = is_string( $sanitized ) ? $sanitized : wp_slash( $clean );
 		}
 		if ( false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' )
 			&& isset( $data['post_content'] ) && is_string( $data['post_content'] )
@@ -276,29 +278,33 @@ final class BlogPostStyles {
 	 */
 	public static function strip_disallowed_inputs( string $html ): string {
 		return (string) preg_replace_callback(
-			'~<input\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*(?:>|$)~is',
+			'~<input(?=[\s/>])[^>]*>?~is',
 			static function ( array $matches ): string {
 				$tag = $matches[0];
 				if ( ! str_ends_with( $tag, '>' ) ) {
 					return '';
 				}
-				$inner = (string) preg_replace( '~^<input\b|/?>$~is', '', $tag );
-				preg_match_all(
-					'/\s+([a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?/s',
-					$inner,
-					$attributes,
-					PREG_SET_ORDER
-				);
-				$types = array();
-				foreach ( $attributes as $attribute ) {
-					if ( 'type' === strtolower( $attribute[1] ) ) {
-						$val     = $attribute[2] ?? '';
-						$val     = '' !== $val ? $val : ( $attribute[3] ?? '' );
-						$val     = '' !== $val ? $val : ( $attribute[4] ?? '' );
+				$inner  = substr( $tag, 6, -1 );
+				$length = strlen( $inner );
+				$offset = 0;
+				$types  = array();
+				while ( $offset < $length ) {
+					if ( 1 === preg_match( '/\G\s*\/?\s*$/s', $inner, $tail, 0, $offset ) ) {
+						$offset = $length;
+						break;
+					}
+					if ( 1 !== preg_match( '/\G\s+([a-zA-Z][a-zA-Z0-9_:-]*)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([a-zA-Z0-9_.:-]+)))?/s', $inner, $attr, 0, $offset ) ) {
+						return '';
+					}
+					$offset += strlen( $attr[0] );
+					if ( 'type' === strtolower( $attr[1] ) ) {
+						$val     = $attr[2] ?? '';
+						$val     = '' !== $val ? $val : ( $attr[3] ?? '' );
+						$val     = '' !== $val ? $val : ( $attr[4] ?? '' );
 						$types[] = strtolower( trim( $val ) );
 					}
 				}
-				if ( array() === $types ) {
+				if ( $offset !== $length || array() === $types ) {
 					return '';
 				}
 				foreach ( $types as $type ) {
