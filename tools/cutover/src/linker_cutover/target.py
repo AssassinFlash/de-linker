@@ -29,6 +29,7 @@ import subprocess
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -91,9 +92,12 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
         return None
 
 
-# One opener for every read: it holds no state, and building one is not free.
-# `urllib.request.urlopen` is the redirect-following default and is not used here.
+# Local drills must reach the fixture directly even on a Mac with a global proxy.
+# Keep environment and system proxy discovery intact for every other origin.
 OPENER = urllib.request.build_opener(_NoRedirects)
+LOOPBACK_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}), _NoRedirects
+)
 
 
 def _run(command: list[str], *, cwd: Path | None = None) -> str:
@@ -676,7 +680,7 @@ class Target:
         LiteSpeed's full-page cache (docs/local-stack.md "与线上一致的部分"),
         and a cached answer is not evidence about the code under test.
 
-        Redirects are not followed (OPENER): a caller asking about a 301 is
+        Neither opener follows redirects. A caller asking about a 301 is
         asking about the address, not about where it points.
         """
         try:
@@ -692,6 +696,10 @@ class Target:
 
     def _fetch(self, path: str, cache_buster: str | None) -> tuple[int, str]:
         url = self.base_url.rstrip("/") + "/" + path.lstrip("/")
+        host = urllib.parse.urlsplit(url).hostname
+        opener = (
+            LOOPBACK_OPENER if host in {"127.0.0.1", "localhost", "::1"} else OPENER
+        )
         if cache_buster:
             separator = "&" if "?" in url else "?"
             url = f"{url}{separator}cbq={cache_buster}"
@@ -706,7 +714,7 @@ class Target:
         )
         try:
             try:
-                response = OPENER.open(request, timeout=30)
+                response = opener.open(request, timeout=30)
             except urllib.error.URLError as error:
                 if not isinstance(error.reason, ssl.SSLEOFError):
                     raise
@@ -715,7 +723,7 @@ class Target:
                 print(
                     f"cutover: TLS EOF before response, retrying GET {path}", flush=True
                 )
-                response = OPENER.open(request, timeout=30)
+                response = opener.open(request, timeout=30)
             with response:
                 return response.status, response.read().decode(
                     "utf-8", errors="replace"

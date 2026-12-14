@@ -17,6 +17,7 @@ import textwrap
 import threading
 import urllib.error
 from collections.abc import Iterator
+from dataclasses import replace
 from http import client as http_client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -27,6 +28,7 @@ import pytest
 
 from linker_cutover.target import (
     HOST,
+    LOOPBACK_OPENER,
     OPENER,
     PLUGINS,
     CutoverError,
@@ -185,20 +187,56 @@ def test_an_error_status_is_the_status_the_address_answered(
     assert target.http("/missing/", cache_buster="r1") == (404, "not found")
 
 
+def test_only_local_reads_skip_the_machine_proxy(
+    site: tuple[Target, list[str]],
+) -> None:
+    """Even a system proxy which refuses local connections must not see the drill."""
+    target, requested = site
+    with patch.object(OPENER, "open", side_effect=OSError("machine proxy")) as opening:
+        assert target.http("/design-canvas/", cache_buster="first") == (301, "moved")
+        opening.assert_not_called()
+        for host in (
+            "example.invalid",
+            "localhost.example.invalid",
+            "127.0.0.1.invalid",
+        ):
+            external = replace(target, base_url=f"https://{host}")
+            with pytest.raises(CutoverError, match="machine proxy"):
+                external.http("/")
+        assert opening.call_count == 3
+    assert requested == ["/design-canvas/?cbq=first"]
+
+
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "[::1]"])
+def test_loopback_selection_is_independent_of_proxy_settings(host: str) -> None:
+    target = replace(remote_target(), base_url=f"http://{host}:9012")
+    with (
+        patch.object(LOOPBACK_OPENER, "open", side_effect=OSError("direct")) as local,
+        patch.object(OPENER, "open", side_effect=OSError("proxy")) as remote,
+    ):
+        with pytest.raises(CutoverError, match="direct"):
+            target.http("/")
+        local.assert_called_once()
+        remote.assert_not_called()
+
+
 def test_tls_eof_retries_only_the_interrupted_get(
     site: tuple[Target, list[str]],
 ) -> None:
     target, requested = site
     interrupted = urllib.error.URLError(ssl.SSLEOFError("handshake ended"))
     with patch.object(
-        OPENER, "open", wraps=OPENER.open, side_effect=[interrupted, DEFAULT]
+        LOOPBACK_OPENER,
+        "open",
+        wraps=LOOPBACK_OPENER.open,
+        side_effect=[interrupted, DEFAULT],
     ) as opening:
         assert target.http("/de/produkte/", cache_buster="batch")[0] == 200
         assert [call.args[0].full_url for call in opening.call_args_list] == [
             f"{target.base_url}/de/produkte/?cbq=batch"
         ] * 2
     assert requested == ["/de/produkte/?cbq=batch"]
-    with patch.object(OPENER, "open", side_effect=interrupted) as opening:
+    with patch.object(LOOPBACK_OPENER, "open", side_effect=interrupted) as opening:
         with pytest.raises(CutoverError, match="handshake ended"):
             target.http("/terms-of-sale/")
         assert opening.call_count == 2
@@ -834,7 +872,10 @@ def test_a_truncated_response_remains_observable_without_retry(
     # a path the host never takes.
     interrupted = http_client.IncompleteRead(b"")
     with patch.object(
-        OPENER, "open", wraps=OPENER.open, side_effect=[interrupted, DEFAULT]
+        LOOPBACK_OPENER,
+        "open",
+        wraps=LOOPBACK_OPENER.open,
+        side_effect=[interrupted, DEFAULT],
     ) as opening:
         with pytest.raises(http_client.IncompleteRead) as failure:
             target.http("/de/", cache_buster="batch")
