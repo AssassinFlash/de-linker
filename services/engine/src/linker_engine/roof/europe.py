@@ -40,6 +40,7 @@ from pyproj import Transformer
 
 from . import swiss
 from .citygml import Building, RoofPlane, plane_of
+from .cityjson import surface_rings
 
 USER_AGENT = "linker-engine (de-linker.com Solution Configurator)"
 
@@ -47,7 +48,7 @@ USER_AGENT = "linker-engine (de-linker.com Solution Configurator)"
 # degrees returns nothing, which the service proves by answering an empty set.
 DUTCH_CRS = "EPSG:7415"
 DUTCH_ENDPOINT = "https://api.3dbag.nl/collections/pand/items"
-# The API caps a page; one building's neighbours are enough to pick from.
+# Keep the query bounded. A truncated page can still provide a preview.
 DUTCH_LIMIT = 8
 
 # A position is inside this many metres of a building to select it, matching
@@ -128,33 +129,32 @@ def _fetch_dutch(
     raise ModelUnavailable(f"3D BAG read was truncated twice: {last}")
 
 
-def _rings(node: Any) -> list[list[int]]:
-    """Every ring under a CityJSON `boundaries` value, at whatever depth it sits.
-
-    The specification nests one level per dimension, but a `Surface` and a
-    `CompositeSurface` differ by one: the Dutch roof geometry measured on
-    2026-11-15 arrives as `[ring]` where the fixture had `[surface[ring]]`. A
-    depth-first walk takes both, and an empty or malformed branch contributes
-    nothing rather than raising.
-    """
-    if not isinstance(node, list) or not node:
-        return []
-    if all(isinstance(item, int) for item in node):
-        return [cast(list[int], node)]
-    out: list[list[int]] = []
-    for item in node:
-        out.extend(_rings(item))
-    return out
+def _complete_dutch_page(document: dict[str, Any]) -> bool:
+    """A missing neighbour may overlap the marker. Never follow a page link."""
+    links = document.get("links", [])
+    if not isinstance(links, list) or any(
+        not isinstance(link, dict) or link.get("rel") == "next" for link in links
+    ):
+        return False
+    count = len(document["features"])
+    for field in ("numberReturned", "numberMatched"):
+        if field in document and (
+            type(document[field]) is not int or document[field] != count
+        ):
+            return False
+    return count < DUTCH_LIMIT or "numberMatched" in document
 
 
 def _ring(
-    points: list[Any],
+    points: list[int],
     vertices: list[list[float]],
     offset: list[float],
     scale: list[float],
 ) -> list[tuple[float, float, float]]:
     out: list[tuple[float, float, float]] = []
     for index in points:
+        if not 0 <= index < len(vertices):
+            return []
         vertex = vertices[index]
         out.append(
             (
@@ -217,33 +217,23 @@ def _dutch_buildings(document: dict[str, Any]) -> list[Building]:
             footprint: list[list[tuple[float, float]]] = []
             for geometry in cast(list[dict[str, Any]], item.get("geometry") or []):
                 lod = str(geometry.get("lod", ""))
-                boundaries = cast(list[Any], geometry.get("boundaries") or [])
-                if not boundaries:
+                if not lod.startswith(("0", "1", "2")):
                     continue
-                # CityJSON nests one level per dimension, but the levels present
-                # depend on the surface type: a CompositeSurface is
-                # `[surface[ring[index]]]`, while a plain Surface is
-                # `[ring[index]]`. Measured 2026-11-15 against the live Dutch
-                # service, the roof geometry arrives one level shallower than the
-                # fixture assumed, so the depth is read rather than trusted.
-                for indices in _rings(boundaries):
+                roof = lod.startswith("2")
+                kind = "RoofSurface" if roof else "GroundSurface"
+                for indices in surface_rings(geometry, kind):
                     ring = _ring(indices, vertices, offset, scale)
-                    if lod.startswith("2"):
+                    if len(ring) < 3:
+                        continue
+                    if roof:
                         plane = plane_of(ring)
-                        # CityJSON has no `RoofSurface` element: a building's
-                        # roof, walls and floor are all surfaces of the same
-                        # MultiSurface. Measured 2026-11-15, taking every LoD 2
-                        # surface gave one Amsterdam building 52 "roof planes"
-                        # of up to 94,892,716 m² — the walls and the ground
-                        # slab. A roof plane is not vertical and is not larger
-                        # than any plane this tool would let a visitor draw.
                         if (
                             plane is not None
                             and plane.tilt_deg < 89.0
                             and 0.5 <= plane.area_m2 <= MAX_ROOF_PLANE_M2
                         ):
                             planes.append(plane)
-                    elif lod.startswith("0") or lod.startswith("1"):
+                    else:
                         footprint.append([(x, y) for x, y, _ in ring])
             if planes:
                 buildings.append(
@@ -283,6 +273,7 @@ def read(country: str, latitude: float, longitude: float) -> ModelResult | None:
             buildings=buildings,
             licence=LICENCES["NL"],
             transformer=Transformer.from_crs(DUTCH_CRS, "EPSG:4326", always_xy=True),
+            can_suggest=_complete_dutch_page(document),
         )
     if country in ("CH", "LI"):
         return _read_swiss(latitude, longitude, country=country, tolerance_m=60.0)
