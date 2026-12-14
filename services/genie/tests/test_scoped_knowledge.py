@@ -19,7 +19,7 @@ from linker_genie.retrieval import DocumentIndex
 
 
 def catalogue(
-    root: Path, *, other_rows: int = 0, manual: bool = False
+    root: Path, *, other_rows: int = 0, manual: bool = False, translated: bool = False
 ) -> dict[str, Any]:
     raw = manifest()
     raw["documents"] = []
@@ -80,6 +80,40 @@ def catalogue(
             )
             for i in range(1, 49)
         )
+    if translated:
+        for kind, token, title in (
+            ("datasheet", "b", "Datenblatt"),
+            ("manual", "c", "Benutzerhandbuch"),
+        ):
+            ref, sha = f"{kind}-de", token * 64
+            model = "H2-20K-T3"
+            url = f"https://site.test/{ref}.pdf"
+            raw["products"][0]["documents"].append(ref)
+            raw["documents"].append(
+                {
+                    **raw["documents"][0],
+                    "document_id": ref,
+                    "document_revision": ref + "-1",
+                    "url": url,
+                    "blob_sha256": sha,
+                    "type": kind,
+                    "lang": "DE",
+                    "title": f"{model} {title}",
+                }
+            )
+            docs.append(
+                DocumentRow(
+                    sha, (url,), model, "", (), (model,), kind, "de", 2, "indexed"
+                )
+            )
+            passages.append(
+                chunk(
+                    ref,
+                    sha,
+                    2,
+                    f"{model} Nennleistung und Anschluss der Anlage beachten.",
+                )
+            )
     passages.extend(
         chunk(f"extra-{i}", "2" * 64, 1, f"H2-30K-T3 installation step {i}")
         for i in range(other_rows)
@@ -152,6 +186,49 @@ def test_document_links_cover_each_available_kind_in_one_published_lookup(
             assert [h["document_id"] for h in pages] == expected
             assert pages[0]["page"] == 2
             assert calls == ([query] if vectors else [])
+
+
+@pytest.mark.parametrize(
+    "kinds", [("manual",), ("datasheet",), ("datasheet", "manual")]
+)
+def test_local_editions_survive_when_the_other_manual_dominates(
+    tmp_path: Path, kinds: tuple[str, ...]
+) -> None:
+    raw = catalogue(tmp_path, manual=True, translated=True)
+    snapshot = Snapshot.read(raw)
+    request = FileRequest(1, "H2-20K-T3", kinds)
+    with (
+        closing(DocumentIndex(tmp_path / "index.sqlite", encoder=None)) as index,
+        closing(authority(raw)) as woo,
+    ):
+        args = {"query": request.query("de"), "lang": "de", "product_ids": [101]}
+        result = KnowledgeSearch(lambda: index, woo).search(
+            args, snapshot, doc_types=kinds, separate_files=True
+        )
+        pages = request.pages(result["hits"], snapshot, "de")
+        assert [h["document_id"] for h in pages] == [f"{k}-de" for k in kinds]
+
+
+def test_local_configuration_guide_keeps_bilingual_manual_available(
+    tmp_path: Path,
+) -> None:
+    raw = catalogue(tmp_path, manual=True, translated=True)
+    for doc in raw["documents"]:
+        if doc["document_id"] == "manual-de":
+            doc["title"] = "H2-20K-T3 Konfigurationsanleitung"
+        if doc["document_id"] == "guide":
+            doc["title"] = "H2-20K-T3 User Manual (DE/EN)"
+    snapshot = Snapshot.read(raw)
+    request = FileRequest(1, "H2-20K-T3", ("manual",))
+    with (
+        closing(DocumentIndex(tmp_path / "index.sqlite", encoder=None)) as index,
+        closing(authority(raw)) as woo,
+    ):
+        args = {"query": request.query("de"), "lang": "de", "product_ids": [101]}
+        result = KnowledgeSearch(lambda: index, woo).search(
+            args, snapshot, doc_types=request.kinds, separate_files=True
+        )
+        assert "guide" in {h["document_id"] for h in result["hits"]}
 
 
 def test_mixed_storefront_ids_keep_both_models_and_their_own_sources(
