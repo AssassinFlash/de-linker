@@ -125,6 +125,7 @@ interface Product {
 	model: string;
 	url: string;
 	image_url: string;
+	brand?: string;
 	datasheet_url: string;
 	key_specs: { label: string; value: string }[];
 	price_visible: boolean;
@@ -186,6 +187,42 @@ function DraftButton( {
 	);
 }
 
+function ProductPhoto( { src, brand }: { src: string; brand?: string } ) {
+	const [ status, setStatus ] = useState< 'loading' | 'ready' | 'failed' >(
+		'loading'
+	);
+	return (
+		<div className="g-pcard-pedestal" aria-hidden="true">
+			{ status !== 'ready' && (
+				<span>
+					<svg
+						width="24"
+						height="24"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.5"
+						strokeLinejoin="round"
+					>
+						<rect x="2.75" y="4" width="18.5" height="16" rx="3" />
+						<circle cx="8" cy="9" r="1.5" />
+						<path d="M3 17l5-4 3 2 5-5 5 5" />
+					</svg>
+					{ brand }
+				</span>
+			) }
+			{ status !== 'failed' && (
+				<img
+					src={ src }
+					alt=""
+					onLoad={ () => setStatus( 'ready' ) }
+					onError={ () => setStatus( 'failed' ) }
+				/>
+			) }
+		</div>
+	);
+}
+
 function ProductCard( { item, call }: { item: Product; call: string } ) {
 	const image = siteLink( item.image_url );
 	return (
@@ -193,9 +230,11 @@ function ProductCard( { item, call }: { item: Product; call: string } ) {
 			<div className="g-pcard-body">
 				<div className="g-pcard-heading">
 					{ image && (
-						<div className="g-pcard-pedestal">
-							<img src={ image } alt="" />
-						</div>
+						<ProductPhoto
+							key={ image }
+							src={ image }
+							brand={ item.brand }
+						/>
 					) }
 					<div>
 						{ item.sku && (
