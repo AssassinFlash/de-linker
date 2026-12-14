@@ -452,7 +452,7 @@ function run( array $args ): void {
 				$rules           = Rules::load( WP_PLUGIN_DIR . '/linker-i18n/data' );
 				$service         = new Translator( $languages, new Planner( new Segmenter( $tokenizer ), new Aligner() ), new Fields(), new State(), DeepSeekClient::from_environment( $rules ), new Validator( $rules ), new Twins( $languages, $links, new Projection( $languages ) ), $links );
 				$content_current = array();
-				foreach ( $data['content_post_ids'] as $content_id ) {
+				foreach ( $content_ids as $content_id ) {
 					$language = pll_get_post_language( (int) $content_id, 'slug' );
 					$source   = 'de' === $language ? (int) pll_get_post( (int) $content_id, 'en' ) : ( 'en' === $language ? (int) $content_id : 0 );
 					if ( $source > 0 && metadata_exists( 'post', $source, State::STATUS ) ) {
@@ -470,7 +470,7 @@ function run( array $args ): void {
 					if ( isset( $data['faq_patches'][ $sku ] ) || metadata_exists( 'post', $en, Faqs::META_KEY ) ) {
 						EvidenceBindings::capture_faqs( $en );
 					}
-					fail( array() === $faqs || count( Publication::faqs_for( $en, $manifest ) ) >= 2, "Fewer than two published answers for $en." );
+					fail( count( Publication::faqs_for( $en, $manifest ) ) === count( $faqs ), "Unbound published FAQ answers for $en." );
 					fail( State::SYNCED === $service->adopt_current( State::POST, $en ) && $service->current( State::POST, $en ), "Cannot adopt reviewed product pair $en." );
 				}
 				foreach ( $content_sources as $source ) {
