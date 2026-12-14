@@ -6,6 +6,8 @@ execution occur here. Every mutation checks its owner and original command key.
 
 from __future__ import annotations
 
+from typing import cast
+
 from . import commands
 from .access import active_actor, project_row
 from .canonical import Object
@@ -20,6 +22,7 @@ from .handoffs import Handoffs
 from .http_asset_intake import HttpAssetIntake
 from .http_documents import (
     BatteryScenario,
+    Command,
     CsvImport,
     EnergyCalculate,
     EnergyEvaluate,
@@ -52,13 +55,27 @@ class HttpReplay:
         energy: EnergyService,
         intake: HttpAssetIntake,
         geometry_intake: GeometryImport,
+        *,
+        check_before_write: bool,
     ) -> None:
         self.workspace = workspace
         self.energy = energy
         self.intake = intake
         self.geometry_intake = geometry_intake
+        self.check_before_write = check_before_write
 
-    def read(self, actor: Actor, path: str, value: Object) -> Object:
+    def previous(self, actor: Actor, path: str, body: Command) -> Object | None:
+        # With a current Woo source, recover the owned receipt before checking
+        # today's permissions. The HTTP body has already passed its command
+        # model. Keep it typed so omitted legacy fields stay omitted.
+        if not self.check_before_write:
+            return None
+        result = self.read(actor, path, body)
+        return (
+            cast(Object, result["result"]) if result["status"] == "replayed" else None
+        )
+
+    def read(self, actor: Actor, path: str, value: Object | Command) -> Object:
         if actor.kind == "team":
             raise NotFound("mutation receipt not found")
         result: Object | None

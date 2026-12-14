@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -213,3 +215,94 @@ def test_place_outline_hits_ch_3d_model_at_postcode_centroid_distance(
     assert len(ch_body["planes"]) == 1
     assert ch_body["planes"][0]["tilt_deg"] == 28.0
     assert ch_body["planes"][0]["area_m2"] == 113.0
+
+
+@pytest.mark.parametrize("country", ["DE", "NL"])
+@pytest.mark.parametrize("with_ground", [True, False])
+def test_selected_building_part_supplies_the_outline(
+    outline_client: TestClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    country: str,
+    with_ground: bool,
+) -> None:
+    """The marker is on the second part. Neither its neighbour nor a gap is a usable roof."""
+    if country == "DE":
+        lat, lon = TRIFTSTRASSE_5
+        tile = lod2.tile_for("DE-BY", lat, lon)
+        x, y = lod2.to_utm(tile.zone, lat, lon)
+    else:
+        lat, lon = 52.3702, 4.8952
+        x, y = Transformer.from_crs("EPSG:4326", "EPSG:7415", always_xy=True).transform(
+            lon, lat
+        )
+
+    def square(offset: int) -> list[tuple[float, float]]:
+        return [
+            (x + offset + dx, y + dy) for dx, dy in ((-5, -5), (5, -5), (5, 5), (-5, 5))
+        ]
+
+    ground = [square(-40), square(0)]
+    near = square(16)
+    if country == "DE":
+        folder = tmp_path / "lod2"
+        folder.mkdir(exist_ok=True)
+        with gzip.open(folder / f"{tile.key}.index.json.gz", "wt") as stream:
+            json.dump(
+                {
+                    "buildings": [
+                        {
+                            "footprint": rings if with_ground else [],
+                            "planes": [
+                                {
+                                    "ring": part,
+                                    "area": 111,
+                                    "azimuth": 180,
+                                    "tilt": angle,
+                                }
+                                for part in rings
+                            ],
+                        }
+                        for rings, angle in ((ground, 26), ([near], 39))
+                    ]
+                },
+                stream,
+            )
+    else:
+        model = europe.ModelResult(
+            country=country,
+            buildings=[
+                Building(
+                    id=str(angle),
+                    address=None,
+                    footprint=rings if with_ground else [],
+                    planes=[
+                        RoofPlane(
+                            ring=part, area_m2=111, azimuth_deg=180, tilt_deg=angle
+                        )
+                        for part in rings
+                    ],
+                )
+                for rings, angle in ((ground, 26), ([near], 39))
+            ],
+            licence=europe.LICENCES[country],
+            transformer=Transformer.from_crs("EPSG:7415", "EPSG:4326", always_xy=True),
+        )
+        monkeypatch.setattr(europe, "read", lambda c, la, lo: model)
+
+    response = outline_client.post(
+        "/places/outline",
+        json={
+            "schema_version": 1,
+            "query": "80538" if country == "DE" else "1012JS",
+            "country": country,
+            "latitude": lat,
+            "longitude": lon,
+        },
+        headers=_headers(),
+    )
+    assert response.status_code == 200
+    reply = response.json()
+    assert reply["planes"][0]["tilt_deg"] == 26
+    assert len(reply["planes"]) == 2
+    assert sorted(reply["outline"]) == sorted(reply["planes"][1]["polygon"])
