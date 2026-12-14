@@ -109,20 +109,26 @@ function sent( raw: unknown ): SentInquiry | null {
 /**
  * The card's state from the route; null when the route cannot be read.
  *
- * @param url     The inquiry route.
- * @param nonce   wp_rest nonce.
- * @param locale  The page's language.
- * @param fetcher Fetch for tests.
+ * @param url        The inquiry route.
+ * @param nonce      wp_rest nonce.
+ * @param locale     The page's language.
+ * @param fetcher    Fetch for tests.
+ * @param toolCallId The invitation being displayed, absent on legacy cards.
  */
 export async function readInquiry(
 	url: string,
 	nonce: string,
 	locale: Locale,
-	fetcher: Fetch = genieFetch
+	fetcher: Fetch = genieFetch,
+	toolCallId?: string
 ): Promise< InquiryState | null > {
 	try {
+		const query = new URLSearchParams( { locale } );
+		if ( toolCallId !== undefined ) {
+			query.set( 'tool_call_id', toolCallId );
+		}
 		const response = await fetcher(
-			`${ url }${ url.includes( '?' ) ? '&' : '?' }locale=${ locale }`,
+			`${ url }${ url.includes( '?' ) ? '&' : '?' }${ query }`,
 			{
 				credentials: 'same-origin',
 				cache: 'no-store',

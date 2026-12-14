@@ -100,7 +100,8 @@ class InquiryRequest {
 					'callback'            => array( $this, 'state' ),
 					'permission_callback' => '__return_true',
 					'args'                => array(
-						'locale' => array(
+						'tool_call_id' => array( 'type' => 'string' ),
+						'locale'       => array(
 							'type' => 'string',
 							'enum' => array( 'en', 'de' ),
 						),
@@ -111,6 +112,7 @@ class InquiryRequest {
 					'callback'            => array( $this, 'send' ),
 					'permission_callback' => '__return_true',
 					'args'                => array(
+						'tool_call_id'   => array( 'type' => 'string' ),
 						'source'         => array(
 							'type'     => 'string',
 							'required' => true,
@@ -156,7 +158,7 @@ class InquiryRequest {
 				'lines_digest' => $draft['digest'],
 				'message'      => $message,
 				'summary'      => null !== $summary ? (string) ( $summary['summary'] ?? '' ) : '',
-				'sent'         => $conversation > 0 ? $this->sent( $conversation, $locale ) : null,
+				'sent'         => $conversation > 0 ? $this->existing( $conversation, $locale, $request->get_param( 'tool_call_id' ) ) : null,
 				'page_url'     => $this->page_url( $locale ),
 				// Nothing to send: the card leads to the request page.
 				'ready'        => array() !== $draft['lines'] || '' !== trim( $message ),
@@ -221,7 +223,8 @@ class InquiryRequest {
 		);
 		$tool    = $request->get_param( 'tool_call_id' );
 		$anchor  = ChatMessages::anchor( $thread['messages'], 'inquiry', $tool );
-		if ( null !== $tool && array() === $anchor ) {
+		// Legacy requests may omit an ID only when there is no streamed inquiry invitation.
+		if ( ( $anchor['tool_call_id'] ?? null ) !== $tool ) {
 			return $this->error( 'linker_genie_inquiry_changed', 409 );
 		}
 		$note  += $anchor;
@@ -435,16 +438,17 @@ class InquiryRequest {
 	}
 
 	/**
-	 * This conversation's inquiry, when nothing was said since it went out.
+	 * Only the confirmed card at the same thread revision may show the receipt.
 	 *
 	 * @param int    $conversation Conversation post ID.
 	 * @param string $locale       The card's language.
+	 * @param mixed  $tool         Original tool ID, absent on legacy cards.
 	 * @return array<string, mixed>|null
 	 */
-	private function existing( int $conversation, string $locale ): ?array {
+	private function existing( int $conversation, string $locale, mixed $tool = null ): ?array {
 		$notes = get_post_meta( $conversation, self::NOTE, false );
 		$last  = is_array( $notes ) && array() !== $notes ? end( $notes ) : null;
-		if ( ! is_array( $last ) || (int) ( $last['order'] ?? 0 ) < 1 ) {
+		if ( ! is_array( $last ) || ( $last['tool_call_id'] ?? null ) !== $tool || (int) ( $last['order'] ?? 0 ) < 1 ) {
 			return null;
 		}
 		$thread = $this->thread->read( $conversation );
@@ -453,17 +457,6 @@ class InquiryRequest {
 		}
 		$order = ChatReceipts::order( $conversation, $last, 'inquiry' );
 		return null === $order ? null : $this->inquiry( $order, $locale );
-	}
-
-	/**
-	 * The sent state the card shows, read from the record.
-	 *
-	 * @param int    $conversation Conversation post ID.
-	 * @param string $locale       The card's language.
-	 * @return array<string, mixed>|null
-	 */
-	private function sent( int $conversation, string $locale ): ?array {
-		return $this->existing( $conversation, $locale );
 	}
 
 	/**

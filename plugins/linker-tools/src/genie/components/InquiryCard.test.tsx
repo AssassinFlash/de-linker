@@ -7,7 +7,13 @@
 /**
  * External dependencies
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
 /**
@@ -329,6 +335,99 @@ test( 'a draft that changed is shown again and the send is refused once', async 
 		2
 	);
 } );
+
+test( 'two invitations show a receipt only on the one the customer confirmed', async () => {
+	const fetcher: typeof fetch = async ( url ) => {
+		const query = new URLSearchParams( String( url ).split( '?' )[ 1 ] );
+		const sent = query.get( 'tool_call_id' ) === 'call:B' ? SENT : null;
+		return Response.json( wire( state( { sent } ) ) );
+	};
+	const invitations = [ 'call:A', 'call:B' ].map( ( toolCallId ) =>
+		render(
+			<InquiryCard
+				inquiryUrl={ URL }
+				nonce="n"
+				locale="en"
+				conversation={ 7 }
+				toolCallId={ toolCallId }
+				fetcher={ fetcher }
+			/>
+		)
+	);
+	const [ first, second ] = invitations.map( ( { container } ) =>
+		within( container )
+	);
+	expect( await second.findByText( /Inquiry #123/ ) ).toBeVisible();
+	expect( first.queryByText( /Inquiry #123/ ) ).toBeNull();
+	expect(
+		first.getByRole( 'button', { name: 'Send inquiry' } )
+	).toBeVisible();
+} );
+
+test.each( [
+	[ 'call:A', 0 ],
+	[ 'call:B', 1 ],
+] as const )(
+	'after a conflict only the submitted invitation adopts its receipt when rereading %s',
+	async ( toolCallId, receipts ) => {
+		let submitted = false;
+		const fetcher: typeof fetch = async ( url, init ) => {
+			if ( init?.method === 'POST' ) {
+				submitted = true;
+				return Response.json(
+					{ code: 'linker_genie_inquiry_changed' },
+					{ status: 409 }
+				);
+			}
+			const query = new URLSearchParams(
+				String( url ).split( '?' )[ 1 ]
+			);
+			const sent =
+				submitted && query.get( 'tool_call_id' ) === 'call:B'
+					? SENT
+					: null;
+			return Response.json(
+				wire(
+					state( {
+						sent,
+						lines: submitted ? [] : state().lines,
+						account: {
+							name: 'Maria',
+							email: SENT.email,
+							company: '',
+						},
+					} )
+				)
+			);
+		};
+		const onSent = vi.fn();
+		render(
+			<InquiryCard
+				inquiryUrl={ URL }
+				nonce="n"
+				locale="en"
+				conversation={ 7 }
+				toolCallId={ toolCallId }
+				fetcher={ fetcher }
+				onSent={ onSent }
+			/>
+		);
+		await screen.findByText( 'SAJ H2-10K-T3' );
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Send inquiry' } )
+		);
+		await waitFor( () =>
+			expect( screen.queryByText( 'SAJ H2-10K-T3' ) ).toBeNull()
+		);
+		expect( screen.queryAllByText( /Inquiry #123/ ) ).toHaveLength(
+			receipts
+		);
+		expect(
+			screen.queryAllByText( /Your solution draft changed/ )
+		).toHaveLength( 1 - receipts );
+		expect( onSent ).toHaveBeenCalledTimes( receipts );
+	}
+);
 
 test( 'an inquiry this conversation already sent shows the record', async () => {
 	const { fetcher } = route( [ state( { sent: SENT } ) ] );

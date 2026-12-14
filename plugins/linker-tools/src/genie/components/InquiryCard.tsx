@@ -18,7 +18,13 @@
 /**
  * WordPress dependencies
  */
-import { useEffect, useId, useRef, useState } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 /**
@@ -229,9 +235,14 @@ export function InquiryCard( {
 	const notify = useRef( onSent );
 	notify.current = onSent;
 
+	const preview = useCallback(
+		() => readInquiry( inquiryUrl, nonce, locale, fetcher, toolCallId ),
+		[ inquiryUrl, nonce, locale, fetcher, toolCallId ]
+	);
+
 	useEffect( () => {
 		let live = true;
-		readInquiry( inquiryUrl, nonce, locale, fetcher ).then( ( read ) => {
+		preview().then( ( read ) => {
 			if ( ! live ) {
 				return;
 			}
@@ -258,7 +269,7 @@ export function InquiryCard( {
 		return () => {
 			live = false;
 		};
-	}, [ conversation, inquiryUrl, nonce, locale, fetcher ] );
+	}, [ conversation, preview ] );
 
 	const account = state?.account ?? null;
 	const widget = useTransferWidget(
@@ -346,12 +357,7 @@ export function InquiryCard( {
 		if ( 'changed' === result.failure ) {
 			// The card shows the draft that moved, so the next send is the new
 			// one; the customer's message stays as typed.
-			const again = await readInquiry(
-				inquiryUrl,
-				nonce,
-				locale,
-				fetcher
-			);
+			const again = await preview();
 			if (
 				again &&
 				( ! conversation || conversation === again.conversation )
