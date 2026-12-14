@@ -174,7 +174,11 @@ async function startMeasuredRoof(page: Page, lang: SiteLanguage) {
 		await measured.getByLabel(label).fill(values[i]!);
 	}
 	await measured.getByLabel(text.source).fill(ownerSource);
-	await measured.getByRole('checkbox').check();
+	const permission = measured.getByRole('checkbox');
+	await permission.check();
+	await expect(permission).toBeChecked();
+	// The shared text-field background used to hide the white check mark.
+	await expect(permission).toHaveCSS('appearance', 'auto');
 	await button(measured, text.anchor).click();
 	const firstWrite = geometryWrite(page, 'roofs', 1);
 	await button(measured, text.rectangular).click();
