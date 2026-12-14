@@ -65,6 +65,10 @@ def verify(turn: LoggedTurn) -> list[str]:
     blocks = [b for b in turn.output.get("blocks") or [] if isinstance(b, dict)]
     pages: dict[str, int] = {}
     links = documents.product_links(turn.tool_calls)
+    if source := documents.rated_page(turn.tool_calls):
+        if any(source.ref in b.get("refs", []) for b in blocks):
+            pages[source.ref] = source.page
+            links[source.url] = source.ref
     # Record the shipped targets first. The text can precede its tool cards.
     for block in blocks:
         if block.get("type") == "document" and ("source" in block or "page" in block):

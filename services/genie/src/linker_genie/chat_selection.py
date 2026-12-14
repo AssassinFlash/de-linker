@@ -7,6 +7,7 @@ import unicodedata
 from collections.abc import Callable
 
 from linker_genie.chat_documents import FileRequest, named
+from linker_genie.chat_rating import rated_follow_up
 from linker_genie.chat_tools import BRANDS, Desk, Json
 from linker_genie.lexicon import normalize
 from linker_genie.routing.contract import Call, Route
@@ -289,6 +290,9 @@ def selection(desk: Desk) -> Actions | None:
         return None
     query = _fold(raw).rstrip("?.! ")
     products = _available(desk)
+    if rating := rated_follow_up(desk, products):
+        desk.correction = rating
+        return []
     if (prompt := _product_prompt(desk, products, query)) is not None:
         return prompt
     if _BRAND_QUESTION.fullmatch(query):

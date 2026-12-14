@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from linker_genie import knowledge
+from linker_genie.chat_rating import Rating, rating
 from linker_genie.chat_tools import Desk, public_url
 from linker_genie.facts import knowledge_qualifications
 from linker_genie.publication import Snapshot
@@ -21,6 +22,8 @@ def bind_references(
 ) -> None:
     """Resolve the final text against this response, including cards shown after it."""
     targets = product_links(calls)
+    if source := rated_page(calls):
+        targets[source.url] = source.ref
     pages: dict[str, set[str]] = {}
     parents: dict[tuple[int, str], Json] = {}
     for block in blocks:
@@ -262,6 +265,17 @@ def _products(call: Json) -> Iterator[Json]:
         yield result
     elif call.get("name") == "linker/compare-products":
         yield from result.get("products") or []
+
+
+def rated_page(calls: list[Json]) -> Rating | None:
+    """Reconstruct the exact figure from the follow-up's one product read."""
+    if len(calls) == 1 and calls[0].get("name") == "linker/get-product":
+        for row in _products(calls[0]):
+            if row.get("product_id") == (calls[0].get("arguments") or {}).get(
+                "product_id"
+            ):
+                return rating(row)
+    return None
 
 
 def product_links(calls: list[Json]) -> dict[str, str]:
