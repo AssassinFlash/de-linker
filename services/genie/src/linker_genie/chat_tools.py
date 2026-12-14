@@ -9,7 +9,7 @@ from typing import Any, Literal
 from linker_genie import jev, knowledge, parts, solution, timing
 from linker_genie.abilities import Abilities
 from linker_genie.chat_cards import ORIGIN as ORIGIN
-from linker_genie.chat_cards import comparison_table, product_specs
+from linker_genie.chat_cards import comparison_table, prefill_summary, product_specs
 from linker_genie.chat_cards import display_value as display_value
 from linker_genie.chat_cards import public_url as public_url
 from linker_genie.chat_conditions import MatrixQuestion
@@ -511,8 +511,8 @@ class Desk:
     def build_configurator_prefill(self) -> Json:
         """Read the customer's current saved project or pass only their stated sizes to the configurator."""
         messages = self.customer_messages()
-        size = self.read("size-hint", **stated_size_hint([m.content for m in messages]))
-        summary = str(size.get("summary", ""))
+        fields = stated_size_hint([m.content for m in messages])
+        size = self.read("size-hint", **fields)
         if self.page.solution_id:
             saved = self.read("read-solution", solution_id=self.page.solution_id)
             if saved.get("error") == "login_required":
@@ -526,6 +526,8 @@ class Desk:
             summary = report_summary(
                 self.planning_context, self.page, self.lang, self.question
             )
+        else:
+            summary = prefill_summary(fields, self.lang)
         return {"url": public_url(size.get("configurator_url")), "summary": summary}
 
     def customer_messages(self) -> list[TurnMessage]:

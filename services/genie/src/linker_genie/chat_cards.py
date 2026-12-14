@@ -6,6 +6,7 @@ import math
 from typing import Any
 from urllib.parse import unquote, urljoin, urlsplit
 
+from linker_genie.prefill import BACKUP_CHOICES
 from linker_genie.publication import Snapshot
 from linker_genie.schema import Locale
 from linker_genie.site_config import environment
@@ -52,6 +53,32 @@ def display_value(value: Any, lang: Locale) -> str:
     if isinstance(value, str) and value.strip().lower() not in {"", "unknown", "null"}:
         return value
     return "—"
+
+
+def prefill_summary(fields: Json, lang: Locale) -> str:
+    """Show the stated sizing inputs once. The button already names the configurator."""
+    de = lang == "de"
+    parts: list[str] = []
+    for key, label, unit in (
+        ("pv_kwp", "PV-Leistung" if de else "PV capacity", "kWp"),
+        ("annual_load_kwh", "Jahresverbrauch" if de else "Annual consumption", "kWh"),
+    ):
+        if key in fields:
+            parts.append(f"{label} {display_value(fields[key], lang)} {unit}")
+    phase = fields.get("phase")
+    if phase == 1:
+        parts.append("Einphasig" if de else "Single-phase")
+    elif phase == 3:
+        parts.append("Dreiphasig" if de else "Three-phase")
+    backup = fields.get("backup", "")
+    if backup == "needed":
+        # The same value also represents a generic request with no switch specified.
+        parts.append("Ersatzstrom erforderlich" if de else "Backup required")
+    elif backup in BACKUP_CHOICES[lang]:
+        parts.append(BACKUP_CHOICES[lang][backup])
+    if fields.get("plz"):
+        parts.append(("PLZ " if de else "Postcode ") + fields["plz"])
+    return " · ".join(parts)
 
 
 def product_specs(facts: Json, lang: Locale) -> list[Json]:
