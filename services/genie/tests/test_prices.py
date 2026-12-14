@@ -12,11 +12,11 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
+from price_site import FIXTURE, PriceSite, card_answer
 
 from linker_genie.abilities import USER_CONTEXT_HEADER, AbilityClient
 from linker_genie.cycle import run
@@ -36,9 +36,6 @@ from linker_genie.schema import (
     UserContext,
 )
 
-FIXTURE = json.loads(
-    (Path(__file__).parent / "fixtures" / "prices.json").read_text(encoding="utf-8")
-)
 STATES = ("approved", "pending", "restricted", "guest")
 # The product page's price line for each account, read from the same instance
 # (ProductView::price_html: the price, or the page's sentence in its place).
@@ -80,17 +77,6 @@ def _request(
     )
 
 
-def _answer(*ids: int, language: str = "en") -> TurnOutput:
-    text = "Hier ist das Produkt." if language == "de" else "Here is the product."
-    return TurnOutput(
-        language=language,  # type: ignore[arg-type]
-        blocks=[
-            TextBlock(text=text, refs=[str(i) for i in ids]),
-            CardsBlock(product_ids=list(ids)),
-        ],
-    )
-
-
 def _cards(output: TurnOutput) -> CardsBlock:
     return next(block for block in output.blocks if isinstance(block, CardsBlock))
 
@@ -99,7 +85,7 @@ def _cards(output: TurnOutput) -> CardsBlock:
 def test_a_search_card_shows_what_the_product_page_shows(state: str) -> None:
     facts = collect("linker/search-products", FIXTURE[state]["search_h2_en"])
 
-    result = run(_request(state=state), lambda _r, _x: (_answer(4107), facts))
+    result = run(_request(state=state), lambda _r, _x: (card_answer(4107), facts))
 
     assert result.grounded
     assert _cards(result.output).prices == [EXPECTED[state]]
@@ -110,7 +96,7 @@ def test_a_german_card_shows_the_german_price_line() -> None:
 
     result = run(
         _request("de", "approved"),
-        lambda _r, _x: (_answer(4107, language="de"), facts),
+        lambda _r, _x: (card_answer(4107, language="de"), facts),
     )
 
     assert _cards(result.output).prices == [
@@ -134,33 +120,12 @@ def test_a_product_quoted_per_project_has_no_price_for_anybody(
     facts = collect("linker/get-product", FIXTURE[state]["product_1957_de"], "de")
 
     result = run(
-        _request("de", state), lambda _r, _x: (_answer(1957, language="de"), facts)
+        _request("de", state), lambda _r, _x: (card_answer(1957, language="de"), facts)
     )
 
     assert _cards(result.output).prices == [
         CardPrice(product_id=1957, text=line, reason=reason)
     ]
-
-
-class Site:
-    """The abilities endpoint of the fixture: answers get-product as the account
-    whose token the request carries, and records what it was sent. `delay`
-    holds each answer back that many seconds (a slow ability)."""
-
-    def __init__(self, delay: float = 0.0) -> None:
-        self.requests: list[httpx.Request] = []
-        self.delay = delay
-
-    def handler(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        if self.delay:
-            time.sleep(self.delay)
-        token = request.headers.get(USER_CONTEXT_HEADER, "")
-        state = token.removeprefix("token-") if token else "guest"
-        product = request.url.params.get("input[product_id]")
-        lang = request.url.params.get("input[lang]")
-        body = FIXTURE[state][f"product_{product}_{lang}"]
-        return httpx.Response(200, json=body, request=request)
 
 
 @pytest.mark.parametrize("state", STATES)
@@ -169,7 +134,7 @@ def test_a_card_no_tool_priced_is_read_as_the_customer(state: str) -> None:
     the turn returned its commerce object, so the service reads it with
     get-product, carrying the customer's token, and logs the call like any
     other (the quality check reads the price from the log)."""
-    site = Site()
+    site = PriceSite()
     client = AbilityClient(
         "http://wp.test", transport=httpx.MockTransport(site.handler)
     )
@@ -178,7 +143,7 @@ def test_a_card_no_tool_priced_is_read_as_the_customer(state: str) -> None:
 
     result = run(
         request,
-        lambda _r, _x: (_answer(4107), known),
+        lambda _r, _x: (card_answer(4107), known),
         commerce=commerce_lookup(client, request, time.monotonic() + 30),
     )
 
@@ -192,14 +157,14 @@ def test_a_card_no_tool_priced_is_read_as_the_customer(state: str) -> None:
 
 def test_an_english_question_on_a_german_page_reads_the_english_price_line() -> None:
     """#374: get-product lang follows the question, so the price line does too."""
-    site = Site()
+    site = PriceSite()
     client = AbilityClient(
         "http://wp.test", transport=httpx.MockTransport(site.handler)
     )
     request = _request("de", "approved", content="What does the H2-10K-T3 cost?")
     result = run(
         request,
-        lambda _r, _x: (_answer(4107), TurnFacts(product_ids={4107})),
+        lambda _r, _x: (card_answer(4107), TurnFacts(product_ids={4107})),
         commerce=commerce_lookup(client, request, time.monotonic() + 30),
     )
     assert site.requests[0].url.params["input[lang]"] == "en"
@@ -207,14 +172,17 @@ def test_an_english_question_on_a_german_page_reads_the_english_price_line() -> 
 
 
 def test_a_german_question_on_an_english_page_reads_the_german_price_line() -> None:
-    site = Site()
+    site = PriceSite()
     client = AbilityClient(
         "http://wp.test", transport=httpx.MockTransport(site.handler)
     )
     request = _request("en", "approved", content="Was kostet der H2-10K-T3?")
     result = run(
         request,
-        lambda _r, _x: (_answer(4107, language="de"), TurnFacts(product_ids={4107})),
+        lambda _r, _x: (
+            card_answer(4107, language="de"),
+            TurnFacts(product_ids={4107}),
+        ),
         commerce=commerce_lookup(client, request, time.monotonic() + 30),
     )
     assert site.requests[0].url.params["input[lang]"] == "de"
@@ -225,7 +193,7 @@ def test_a_german_question_on_an_english_page_reads_the_german_price_line() -> N
 
 def test_the_lookups_run_side_by_side() -> None:
     """Three cards no tool priced cost one ability's time, not three."""
-    site = Site(delay=0.3)
+    site = PriceSite(delay=0.3)
     client = AbilityClient(
         "http://wp.test", transport=httpx.MockTransport(site.handler)
     )
@@ -235,7 +203,7 @@ def test_the_lookups_run_side_by_side() -> None:
 
     result = run(
         request,
-        lambda _r, _x: (_answer(4107, 1957), known),
+        lambda _r, _x: (card_answer(4107, 1957), known),
         commerce=commerce_lookup(client, request, started + 30),
     )
 
@@ -263,7 +231,7 @@ def test_a_slow_ability_cannot_push_the_turn_past_the_deadline(
     guest, a pending or a restricted account read the same line on every
     product page, here taken from the other card); an approved account's line
     depends on the product, so that card shows none."""
-    site = Site(delay=2.0)
+    site = PriceSite(delay=2.0)
     client = AbilityClient(
         "http://wp.test", transport=httpx.MockTransport(site.handler)
     )
@@ -276,7 +244,7 @@ def test_a_slow_ability_cannot_push_the_turn_past_the_deadline(
 
     result = run(
         request,
-        lambda _r, _x: (_answer(4107, 1957), known),
+        lambda _r, _x: (card_answer(4107, 1957), known),
         commerce=commerce_lookup(client, request, started + 0.3),
     )
 
