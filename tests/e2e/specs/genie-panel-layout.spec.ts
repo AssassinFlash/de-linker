@@ -175,6 +175,44 @@ for (const lang of ['en', 'de']) {
 	);
 
 	test(
+		lang + ' Genie workspace leaves room around the retry panel',
+		async ({ page }) => {
+			await mockGenie(page, { width: 320, height: 568 });
+			await page.route('**/build/genie.js*', (route) => route.abort());
+			await page.goto(
+				instance().url + (lang === 'de' ? '/de/genie/' : '/genie/'),
+				{ waitUntil: 'domcontentloaded' }
+			);
+			const panel = page.locator('[data-linker-genie-load-error]');
+			const retry = panel.getByRole('button');
+			await expect(retry).toBeFocused();
+			for (const [width, height] of [
+				[320, 568],
+				[390, 844],
+				[1440, 900],
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await retry.tap({ trial: true });
+				await expect(retry).toBeInViewport({ ratio: 1 });
+				const gap = await panel.evaluate((el) => {
+					const box = el.getBoundingClientRect();
+					const host = el.parentElement!.getBoundingClientRect();
+					return {
+						left: box.left - host.left,
+						right: host.right - box.right,
+						top: box.top - host.top,
+						bottom: host.bottom - box.bottom,
+					};
+				});
+				expect(Math.min(...Object.values(gap))).toBeGreaterThanOrEqual(
+					16
+				);
+				expect(Math.abs(gap.left - gap.right)).toBeLessThanOrEqual(1);
+			}
+		}
+	);
+
+	test(
 		lang + ' Genie script failure keeps close and retry usable',
 		async ({ page }) => {
 			await mockGenie(page, { width: 1440, height: 900 });

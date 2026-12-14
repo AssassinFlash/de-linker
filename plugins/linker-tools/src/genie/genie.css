@@ -86,6 +86,22 @@ body:has(dialog[open], .cky-modal-open, .cky-consent-container:not(.cky-hide))
 	background: #0b1d16;
 	color: white;
 }
+/* The full-page entry has no floating dock to hold the recovery panel. */
+.linker-genie-panel--workspace:has(> [data-linker-genie-load-error]) {
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	min-height: min(70svh, 640px);
+	padding: 24px 16px;
+}
+.linker-genie-panel--workspace > [data-linker-genie-load-error] {
+	width: min(100%, 440px);
+	max-height: none;
+	padding: clamp(20px, 4vw, 32px);
+	border: 1px solid var(--proto-color-line, #dae1dd);
+	background: #fff;
+	box-shadow: 0 12px 32px rgba(4, 15, 10, 0.08);
+}
 .linker-genie-workspace {
 	background: #f5f4ef;
 }
