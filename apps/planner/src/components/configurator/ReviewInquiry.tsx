@@ -1,3 +1,7 @@
+import {
+	InquiryFormRecovery,
+	incompleteHandoff,
+} from "./InquiryFormRecovery.tsx";
 import { LanguageFallback } from "../LanguageFallback.tsx";
 import { tabStorage } from "../../data/tabStorage.ts";
 import { ProductCard } from "../shared/ProductCard.tsx";
@@ -230,7 +234,7 @@ export function ReviewInquiry({
 	recheck: () => void;
 	inquiryPending?: (pending: boolean) => void;
 }) {
-	const [failed, setFailed] = useState(false);
+	const [failed, setFailed] = useState<"form" | "handoff" | null>(null);
 	const [cartBusy, setCartBusy] = useState(false);
 	const [loaded, setLoaded] = useState<{
 		scope: string;
@@ -419,7 +423,7 @@ export function ReviewInquiry({
 		const abort = () => request.abort();
 		window.addEventListener("pagehide", abort, { once: true });
 		setRefreshing(true);
-		setFailed(false);
+		setFailed(null);
 		const local = volatile.current;
 		const pending =
 			pendingInquiry(scope, { id: projectId, revision }) ??
@@ -629,7 +633,11 @@ export function ReviewInquiry({
 						error.code === "session_changed")
 				)
 					recheck();
-				setFailed(true);
+				setFailed(
+					reportRunId && !pending && !retry && incompleteHandoff(error)
+						? "handoff"
+						: "form",
+				);
 			});
 		return () => {
 			window.removeEventListener("pagehide", abort);
@@ -648,18 +656,17 @@ export function ReviewInquiry({
 		save,
 		reportRunId,
 	]);
-	const editConfiguration = enterDetails
-		? () => {
-				if (posting.current || !client.isCurrentScope(scope)) return;
-				try {
-					save();
-				} catch {
-					setNavigationFailed(true);
-					return;
-				}
-				enterDetails();
-			}
-		: undefined;
+	const saveAndContinue = (next: () => void) => () => {
+		if (posting.current || !client.isCurrentScope(scope)) return;
+		try {
+			save();
+		} catch {
+			setNavigationFailed(true);
+			return;
+		}
+		next();
+	};
+	const editConfiguration = enterDetails && saveAndContinue(enterDetails);
 	const facts = review?.facts ?? [];
 	const inverter = existingSystem(project.inputs);
 	const retrofit =
@@ -862,50 +869,25 @@ export function ReviewInquiry({
 						</p>
 					)}
 					{failed && (
-						<div role="alert">
-							<p>
-								{__("The inquiry form could not be loaded.", "linker-tools")}
-							</p>
-							<button
-								className="sc-button"
-								type="button"
-								onClick={() => setAttempt((value) => value + 1)}
-							>
-								{__("Load inquiry form again", "linker-tools")}
-							</button>
-							<div className="sc-actions sc-inquiry-contacts">
-								{contact?.inquiryUrl && (
-									<a href={contact.inquiryUrl}>
-										{__("Open inquiry page", "linker-tools")}
-									</a>
-								)}
-								{contact?.contactMailbox && (
-									<a href={`mailto:${contact.contactMailbox}`}>
-										{contact.contactMailbox}
-									</a>
-								)}
-								{contact?.whatsappUrl && (
-									<a href={contact.whatsappUrl}>WhatsApp</a>
-								)}
-							</div>
-						</div>
+						<InquiryFormRecovery
+							contact={contact}
+							reload={refreshDraft}
+							blocked={checkingInquiry || !submitReady}
+							refresh={
+								failed === "handoff" && quantityEditor
+									? saveAndContinue(quantityEditor.refresh)
+									: undefined
+							}
+						/>
 					)}
 					<div className="sc-review-actions">
 						<button
 							className="sc-button btn-secondary"
 							type="button"
 							disabled={checkingInquiry}
-							onClick={() => {
-								if (reportRunId) {
-									try {
-										save();
-									} catch {
-										setNavigationFailed(true);
-										return;
-									}
-								}
-								changeSelection();
-							}}
+							onClick={
+								reportRunId ? saveAndContinue(changeSelection) : changeSelection
+							}
 						>
 							{__("Change selection", "linker-tools")}
 						</button>

@@ -20,12 +20,14 @@ import { InquiryExportBar } from "./InquiryExportBar.tsx";
 import { useReportLogo } from "./ReportLogo.tsx";
 
 function PreliminaryExports({
+	onPrepared,
 	project,
 	session,
 	client,
 	locale,
 	recheck,
 }: {
+	onPrepared: () => void;
 	project: Project;
 	session: Session;
 	client: PlannerClient;
@@ -41,6 +43,7 @@ function PreliminaryExports({
 	const { logo, logoField, logoPending } = useReportLogo(operations.busy);
 	return (
 		<InquiryExportBar
+			accept={onPrepared}
 			project={project}
 			scope={session.query_scope}
 			client={client}
@@ -97,6 +100,14 @@ export function PreliminaryProject({
 	const controller = useProjectDraft(project, session, client, store, recheck);
 	const draft = controller.draft;
 	const reviewed = recoveringRevision ? project : (draft?.baseline ?? project);
+	// A local export never attaches a report to the native draft.
+	const [exported, setExported] = useState<string>();
+	const reportKey = [
+		session.query_scope,
+		reviewed.id,
+		reviewed.revision,
+		locale,
+	].join(":");
 	const brief =
 		reviewed.inputs.brief === undefined
 			? emptyBrief()
@@ -236,6 +247,7 @@ export function PreliminaryProject({
 			)}
 			{!showOptions && !replaying && ready && (
 				<PreliminaryExports
+					onPrepared={() => setExported(reportKey)}
 					key={reviewed.id}
 					project={reviewed}
 					session={session}
@@ -246,6 +258,7 @@ export function PreliminaryProject({
 			)}
 			{brief.system_scope && (
 				<ReviewInquiry
+					reportWithoutTransfer={!replaying && exported === reportKey}
 					contact={contact}
 					project={reviewed}
 					direction={brief.system_scope}
