@@ -113,6 +113,58 @@ for (const lang of ['en', 'de']) {
 	);
 
 	test(
+		lang +
+			' a single interrupted Genie download preserves the product choices',
+		async ({ page }) => {
+			const state = await mockGenie(page, { width: 320, height: 568 });
+			const urls: string[] = [];
+			await page.route('**/build/genie.js*', (route) => {
+				urls.push(route.request().url());
+				return urls.length === 1
+					? route.abort('connectionclosed')
+					: route.continue();
+			});
+			const path =
+				lang === 'de'
+					? '/de/produkt/saj-h2-10k-t3/'
+					: '/product/saj-h2-10k-t3/';
+			await page.goto(instance().url + path, {
+				waitUntil: 'domcontentloaded',
+			});
+			await page.locator('.linker-genie-open').first().tap();
+			await expect(page.locator('.g-comp-in')).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			const choices = page.locator('.g-stream .g-opts-grid button');
+			await expect(choices).toHaveCount(3);
+			for (const choice of await choices.all()) {
+				await expect(choice).toBeInViewport({ ratio: 1 });
+				expect(
+					await choice.evaluate((el) => {
+						const r = el.getBoundingClientRect();
+						const stream = el
+							.closest('.g-stream')!
+							.getBoundingClientRect();
+						return Math.min(
+							r.top - stream.top,
+							stream.bottom - r.bottom
+						);
+					})
+				).toBeGreaterThanOrEqual(4);
+			}
+			await expect(page.locator('.g-comp-btn')).toBeInViewport({
+				ratio: 1,
+			});
+			await expect(
+				page.locator('[data-linker-genie-load-error]')
+			).toHaveCount(0);
+			expect(urls).toHaveLength(2);
+			expect(urls[1]).toBe(urls[0]);
+			expect(state.caps).toHaveLength(1);
+			expect(state.requests).toHaveLength(0);
+		}
+	);
+
+	test(
 		lang + ' Genie script failure keeps close and retry usable',
 		async ({ page }) => {
 			await mockGenie(page, { width: 1440, height: 900 });

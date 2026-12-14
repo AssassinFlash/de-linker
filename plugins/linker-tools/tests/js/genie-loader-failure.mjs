@@ -3,7 +3,7 @@ import { JSDOM } from 'jsdom';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const code = readFileSync( process.argv[ 2 ], 'utf8' );
-async function scenario( width, workspace ) {
+async function scenario( width, workspace, recover = false ) {
 	const dom = new JSDOM(
 		'<body style="overflow:clip"><main id="background"><button id="opener" data-linker-genie-open>Open Genie</button><textarea id="source">Original source question</textarea></main><div><div data-linker-genie-mount hidden role="region" aria-label="Prior label" aria-modal="false"><div><a href="/account">Account</a></div></div></div><script data-linker-genie-loader></script></body>',
 		{
@@ -23,7 +23,7 @@ async function scenario( width, workspace ) {
 	doc.querySelector( '[data-linker-genie-loader]' ).setAttribute(
 		'data-linker-genie-boot-payload',
 		JSON.stringify( {
-			src: 'genie.js',
+			src: 'genie.js?ver=abc123',
 			deps: [],
 			translations: [],
 			error: 'Genie could not load.',
@@ -69,6 +69,36 @@ async function scenario( width, workspace ) {
 	await new Promise( ( resolve ) => setImmediate( resolve ) );
 	scripts.at( -1 ).dispatchEvent( new win.Event( 'error' ) );
 	await new Promise( ( resolve ) => setImmediate( resolve ) );
+	assert.equal(
+		scripts.length,
+		2,
+		'one interrupted application transfer must retry'
+	);
+	assert.equal( scripts[ 1 ].src, scripts[ 0 ].src );
+	assert.equal( delivered.length, 0 );
+	assert.equal( doc.querySelector( '[data-linker-genie-load-error]' ), null );
+	if ( recover ) {
+		win.dispatchEvent( new win.CustomEvent( 'linker-genie-ready' ) );
+		scripts[ 1 ].dispatchEvent( new win.Event( 'load' ) );
+		await new Promise( ( resolve ) => setImmediate( resolve ) );
+		assert.equal( scripts.length, 2 );
+		assert.equal(
+			doc.querySelector( '[data-linker-genie-load-error]' ),
+			null
+		);
+		assert.equal( panel.hidden, false );
+		assert.deepEqual(
+			delivered.map( ( item ) => item.entry?.id ?? item.message ),
+			workspace
+				? [ '' ]
+				: [ 'entry-a', 'Original pending legacy question' ]
+		);
+		dom.window.close();
+		return;
+	}
+	scripts[ 1 ].dispatchEvent( new win.Event( 'error' ) );
+	await new Promise( ( resolve ) => setImmediate( resolve ) );
+	assert.equal( scripts.length, 2, 'exhaustion waits for manual retry' );
 	await new Promise( ( resolve ) => win.requestAnimationFrame( resolve ) );
 	const failure = doc.querySelector( '[data-linker-genie-load-error]' );
 	assert( failure );
@@ -121,6 +151,8 @@ async function scenario( width, workspace ) {
 		await new Promise( ( resolve ) =>
 			win.requestAnimationFrame( resolve )
 		);
+		assert.equal( scripts.length, 3, 'manual retry gets one new transfer' );
+		assert.ok( doc.querySelector( '[data-linker-genie-load-error]' ) );
 		doc.dispatchEvent(
 			new win.KeyboardEvent( 'keydown', {
 				key: 'Escape',
@@ -196,6 +228,7 @@ for ( const [ region, action ] of [
 const results = [];
 for ( const width of [ 1440, 390 ] ) {
 	for ( const workspace of [ false, true ] ) {
+		await scenario( width, workspace, true );
 		results.push( await scenario( width, workspace ) );
 	}
 }
