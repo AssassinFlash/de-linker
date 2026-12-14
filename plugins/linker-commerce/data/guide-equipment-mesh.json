@@ -691,5 +691,62 @@
     "compliance": [
       "enwg-14a-solarspitzengesetz"
     ]
+  },
+  "home-battery-storage-without-solar-europe": {
+    "technical": true,
+    "categories": [
+      "home-storage",
+      "battery-systems"
+    ],
+    "brands": [
+      "goodwe",
+      "saj",
+      "chint"
+    ],
+    "skus": [
+      "DLK-GOODWE-GW5KEHAG20",
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-SAJ-HS38KT2WP",
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-CHINT-DTSU666"
+    ],
+    "topics": [
+      "AC-coupled home storage",
+      "Dynamic electricity tariffs"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz",
+      "vde-ar-n-4105-vs-4110"
+    ]
+  },
+  "best-solar-batteries-europe": {
+    "technical": true,
+    "categories": [
+      "home-storage",
+      "battery-systems",
+      "inverters"
+    ],
+    "brands": [
+      "goodwe",
+      "saj",
+      "pylontech"
+    ],
+    "skus": [
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-GOODWE-GW29999KETAG20",
+      "DLK-SAJ-HS38KT2WP",
+      "DLK-SAJ-B2250HV1",
+      "DLK-PYLONTECH-OPTIMUSL260OMNI"
+    ],
+    "topics": [
+      "European solar batteries",
+      "High-voltage LFP storage"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz",
+      "vde-ar-n-4105-vs-4110"
+    ]
   }
 }

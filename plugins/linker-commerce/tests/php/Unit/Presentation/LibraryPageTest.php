@@ -78,6 +78,8 @@ final class LibraryPageTest extends TestCase {
 	public function setUp(): void {
 		parent::setUp();
 		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://de-linker.test' );
+		WP_Mock::userFunction( 'get_option' )->with( \Linker\Commerce\Settings\Options::TEAM_TO, '' )->andReturn( '' )->byDefault();
+		WP_Mock::userFunction( 'sanitize_email', array( 'return' => static fn ( string $email ): string => $email ) );
 		WP_Mock::userFunction( 'trailingslashit' )->andReturnUsing( static fn( string $url ): string => rtrim( $url, '/' ) . '/' );
 		WP_Mock::userFunction( 'rest_url' )->andReturn( 'https://de-linker.test/wp-json/linker/v1/library-index' );
 		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( string $key, string $value, string $url ): string => $url . '?' . $key . '=' . $value );
@@ -269,6 +271,23 @@ final class LibraryPageTest extends TestCase {
 		$this->assertSame( 7, substr_count( $html, 'class="lk-toolkit-card"' ) );
 		$this->assertSame( 14, substr_count( $html, 'href="https://de-linker.test/downloads/engineering-toolkit/' ) );
 		$this->assertSame( 2, substr_count( $html, ' download>' ) );
+		$this->assertStringContainsString( 'lk-toolkit-handoff', $html );
+		$this->assertStringContainsString( 'intent=project', $html );
+		$this->assertStringContainsString( 'mailto:sales@de-linker.com', $html );
+		$this->assertStringContainsString( 'https://de-linker.test/contact/?', $html );
+		$this->assertStringContainsString( 'class="lk-toolkit-cta" rel="nofollow" href="https://de-linker.test/contact/?', $html );
+
+		Handler::registerHandler( 'pll_current_language', static fn (): string => 'de' );
+		$german = ( new LibraryPage() )->toolkit();
+		$this->assertStringContainsString( 'lk-toolkit-handoff', $german );
+		$this->assertStringContainsString( 'intent=project', $german );
+		$this->assertStringContainsString( 'mailto:sales@de-linker.com', $german );
+		$this->assertStringContainsString( 'https://de-linker.test/de/kontakt/?', $german );
+		$this->assertStringContainsString( 'class="lk-toolkit-cta" rel="nofollow" href="https://de-linker.test/de/kontakt/?', $german );
+		$this->assertStringContainsString( rawurlencode( 'Projekterfassungsbogen / 15-Min-Lastgang' ), $german );
+		$this->assertSame( 7, substr_count( $german, 'class="lk-toolkit-card"' ) );
+		$this->assertSame( 14, substr_count( $german, 'href="https://de-linker.test/downloads/engineering-toolkit/' ) );
+		$this->assertSame( 2, substr_count( $german, ' download>' ) );
 	}
 
 	/**

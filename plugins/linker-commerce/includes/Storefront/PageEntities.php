@@ -200,6 +200,26 @@ final class PageEntities {
 	 */
 	public function information(): array {
 		$slug = $this->post->post_name;
+		if ( in_array( $slug, array( 'sitemap', 'seitenverzeichnis' ), true ) ) {
+			$lang        = $this->publisher()->lang;
+			$description = $this->description();
+			if ( '' === trim( $description ) ) {
+				$description = 'de' === $lang
+					? 'Systemlösungen, EU-Netzanschluss-Leitfäden, Kompatibilitätslisten, Geräteserien und Praxisleitfäden im Überblick.'
+					: 'Explore solar and storage solutions, EU grid connection guides, compatibility matrices, equipment series and engineering guides.';
+			}
+			$node = array(
+				'@type'       => array( 'CollectionPage', 'WebPage' ),
+				'@id'         => $this->url . '#webpage',
+				'name'        => $this->title,
+				'url'         => $this->url,
+				'description' => $description,
+				'inLanguage'  => $lang,
+				'isPartOf'    => array( '@id' => $this->home . '#website' ),
+				'publisher'   => array( '@id' => $this->publisher()->id ),
+			);
+			return array( $node, $this->trail() );
+		}
 		if ( in_array( $slug, array( 'contact', 'faq-download' ), true ) ) {
 			return array( $this->trail() );
 		}

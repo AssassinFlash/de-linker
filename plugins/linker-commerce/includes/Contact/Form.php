@@ -222,7 +222,17 @@ final class Form {
 			. ( $embedded ? '' : ' placeholder="' . esc_attr__( 'What would you like to know?', 'linker-commerce' ) . '"' ) . ' required></textarea></label>';
 
 		if ( ! $embedded ) {
-			$html .= \Linker\Commerce\Inquiry\OrderAttribution::heard_from_fieldset( (string) ( $previous['heard_from'] ?? '' ) );
+			$de_note      = 'de' === $this->locale();
+			$team_mail    = ( new Options() )->team_mailbox();
+			$toolkit_href = $this->site_origin() . ( $de_note ? '/de/faq-dokumente/' : '/faq-download/' ) . '#linker-engineering-toolkit';
+			$html        .= '<p class="linker-form-note linker-contact-files">'
+				. esc_html( $de_note ? 'Stückliste (BOM), Einlinienschema oder 15-Min.-Lastgang (CSV) vorhanden? Cloud-Link oben einfügen, Anhänge direkt senden an ' : 'Have a BOM, single-line diagram, or 15-min load profile CSV? Paste a cloud link above, email attachments directly to ' )
+				. '<a href="mailto:' . esc_attr( $team_mail ) . '">' . esc_html( $team_mail ) . '</a>'
+				. esc_html( $de_note ? ' oder ' : ', or use the ' )
+				. '<a href="' . esc_url( $toolkit_href ) . '">'
+				. esc_html( $de_note ? 'Projekterfassungsbogen & CSV-Vorlage ↗' : 'C&I Project Intake Sheet & CSV template ↗' )
+				. '</a>.</p>';
+			$html        .= \Linker\Commerce\Inquiry\OrderAttribution::heard_from_fieldset( (string) ( $previous['heard_from'] ?? '' ) );
 		}
 		$html   .= '<div class="linker-contact-end">';
 		$privacy = get_privacy_policy_url();
@@ -299,25 +309,36 @@ final class Form {
 	 * The public support address, response time and link to Genie.
 	 */
 	private function rail(): string {
-		$email = ( new Options() )->team_mailbox();
-		$html  = '<aside class="linker-contact-rail">';
-		$html .= '<div class="linker-contact-rail-card linker-contact-email">';
-		$html .= '<h2 class="linker-contact-rail-title">' . esc_html__( 'Sales and technical support', 'linker-commerce' ) . '</h2>';
-		$html .= '<a class="linker-contact-address" href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>';
-		$html .= '<a href="tel:' . esc_attr( ContactChannels::value( array( 'channel' => 'germany_tel' ) ) ) . '">' . esc_html__( 'Germany', 'linker-commerce' ) . ' · ' . esc_html( ContactChannels::GERMANY_PHONE ) . '</a>';
-		$html .= '<div><span class="linker-contact-socials-label">' . esc_html__( 'Official channels', 'linker-commerce' ) . '</span>' . ContactChannels::social_links( 'company', 'linker-contact-socials' ) . '</div>';
-		$html .= '<h3>' . esc_html__( 'Direct contact', 'linker-commerce' ) . '</h3>';
-		$html .= '<a class="linker-contact-address" href="mailto:' . esc_attr( ContactChannels::DIRECT_EMAIL ) . '">' . esc_html( ContactChannels::DIRECT_EMAIL ) . '</a>';
-		$html .= '<a href="tel:' . esc_attr( ContactChannels::value( array( 'channel' => 'direct_tel' ) ) ) . '">' . esc_html( ContactChannels::DIRECT_PHONE ) . '</a>';
-		$html .= ContactChannels::link( __( 'Chat on WhatsApp ↗', 'linker-commerce' ), classes: 'linker-whatsapp-outline' );
-		$html .= '<div><span class="linker-contact-socials-label">' . esc_html__( 'Chester John — Technical channels', 'linker-commerce' ) . '</span>' . ContactChannels::social_links( 'chester', 'linker-contact-socials' ) . '</div>';
-		$html .= '<p>' . esc_html__( 'The Linker team replies within one business day.', 'linker-commerce' ) . '</p>';
-		$html .= '</div>';
-		$html .= '<div class="linker-contact-rail-card linker-contact-explore">';
-		$html .= '<p>' . esc_html__( 'Use Genie to explore the options, then return to your question.', 'linker-commerce' ) . '</p>';
-		$html .= '<a rel="nofollow" href="' . esc_url( $this->genie_url() ) . '">' . esc_html__( 'Explore with Genie', 'linker-commerce' ) . '<span aria-hidden="true">↗</span></a>';
-		$html .= '</div>';
-		$html .= '</aside>';
+		$email       = ( new Options() )->team_mailbox();
+		$html        = '<aside class="linker-contact-rail">';
+		$html       .= '<div class="linker-contact-rail-card linker-contact-email">';
+		$html       .= '<h2 class="linker-contact-rail-title">' . esc_html__( 'Sales and technical support', 'linker-commerce' ) . '</h2>';
+		$html       .= '<a class="linker-contact-address" href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>';
+		$html       .= '<a href="tel:' . esc_attr( ContactChannels::value( array( 'channel' => 'germany_tel' ) ) ) . '">' . esc_html__( 'Germany', 'linker-commerce' ) . ' · ' . esc_html( ContactChannels::GERMANY_PHONE ) . '</a>';
+		$html       .= '<div><span class="linker-contact-socials-label">' . esc_html__( 'Official channels', 'linker-commerce' ) . '</span>' . ContactChannels::social_links( 'company', 'linker-contact-socials' ) . '</div>';
+		$html       .= '<h3>' . esc_html__( 'Direct contact', 'linker-commerce' ) . '</h3>';
+		$html       .= '<a class="linker-contact-address" href="mailto:' . esc_attr( ContactChannels::DIRECT_EMAIL ) . '">' . esc_html( ContactChannels::DIRECT_EMAIL ) . '</a>';
+		$html       .= '<a href="tel:' . esc_attr( ContactChannels::value( array( 'channel' => 'direct_tel' ) ) ) . '">' . esc_html( ContactChannels::DIRECT_PHONE ) . '</a>';
+		$html       .= ContactChannels::link( __( 'Chat on WhatsApp ↗', 'linker-commerce' ), classes: 'linker-whatsapp-outline' );
+		$html       .= '<div><span class="linker-contact-socials-label">' . esc_html__( 'Chester John — Technical channels', 'linker-commerce' ) . '</span>' . ContactChannels::social_links( 'chester', 'linker-contact-socials' ) . '</div>';
+		$html       .= '<p>' . esc_html__( 'The Linker team replies within one business day.', 'linker-commerce' ) . '</p>';
+		$html       .= '</div>';
+		$html       .= '<div class="linker-contact-rail-card linker-contact-explore">';
+		$html       .= '<p>' . esc_html__( 'Use Genie to explore the options, then return to your question.', 'linker-commerce' ) . '</p>';
+		$html       .= '<a rel="nofollow" href="' . esc_url( $this->genie_url() ) . '">' . esc_html__( 'Explore with Genie', 'linker-commerce' ) . '<span aria-hidden="true">↗</span></a>';
+		$html       .= '</div>';
+		$de_rail     = 'de' === $this->locale();
+		$origin      = $this->site_origin();
+		$intake_url  = $origin . '/' . \Linker\Commerce\Products\ToolkitRegistry::ROUTE_PREFIX . ( $de_rail ? 'linker-projekterfassungsbogen-gewerbespeicher-de.pdf' : 'linker-ci-storage-project-intake-sheet-en.pdf' );
+		$profile_url = $origin . '/' . \Linker\Commerce\Products\ToolkitRegistry::ROUTE_PREFIX . ( $de_rail ? 'linker-vorlage-lastgang-15min-de.csv' : 'linker-load-profile-template-15min-en.csv' );
+		$html       .= '<div class="linker-contact-rail-card linker-contact-toolkit">';
+		$html       .= '<h3>' . esc_html( $de_rail ? 'Vorlagen für Stücklisten- & Projektprüfung' : 'BOM & project intake templates' ) . '</h3>';
+		$html       .= '<p>' . esc_html( $de_rail ? 'Für eine schnelle Auslegung (30 kW – 5 MWh+) können Sie unseren Erfassungsbogen oder die 15-Min.-Lastgangvorlage ausfüllen und per E-Mail mitsenden.' : 'Preparing a 30 kW – 5 MWh+ scope? Fill out our structured intake sheet or 15-minute load profile CSV and email it to our engineering desk.' ) . '</p>';
+		$html       .= '<div class="linker-contact-toolkit-links">'
+			. '<a href="' . esc_url( $intake_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $de_rail ? 'Projekterfassungsbogen (PDF) ↗' : 'C&I Project Intake Sheet (PDF) ↗' ) . '</a>'
+			. '<a href="' . esc_url( $profile_url ) . '" download>' . esc_html( $de_rail ? '15-Min.-Lastgangvorlage (CSV) ↓' : '15-Min Load Profile (CSV) ↓' ) . '</a>'
+			. '</div></div>';
+		$html       .= '</aside>';
 		return $html;
 	}
 
@@ -433,6 +454,14 @@ final class Form {
 	private function locale(): string {
 		$lang = function_exists( 'determine_locale' ) ? determine_locale() : 'en_US';
 		return str_starts_with( strtolower( $lang ), 'de' ) ? 'de' : 'en';
+	}
+
+	/**
+	 * Site origin without trailing slash or `/de` language prefix.
+	 */
+	private function site_origin(): string {
+		$root = rtrim( home_url(), '/' );
+		return str_ends_with( $root, '/de' ) ? substr( $root, 0, -3 ) : $root;
 	}
 
 	/**

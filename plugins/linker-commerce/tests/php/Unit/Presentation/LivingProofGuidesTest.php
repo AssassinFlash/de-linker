@@ -11,6 +11,7 @@ namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Presentation\LivingProofGuides;
 use Linker\Commerce\Storefront\AgentMarkdown;
+use Linker\Commerce\Storefront\GuidePublications;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 use WP_Post;
@@ -47,6 +48,41 @@ final class LivingProofGuidesTest extends TestCase {
 		self::assertTrue( LivingProofGuides::is_clean_engineering_guide( $local ) );
 		$source->post_title = 'Huawei gateway setup';
 		self::assertFalse( LivingProofGuides::is_clean_engineering_guide( $local ) );
+	}
+
+	/** A brand-neutral guide whose cover alt names benchmark brands stays eligible, while withdrawn catalog brands do not. */
+	public function test_brand_neutral_guide_with_benchmark_cover_alt_remains_eligible(): void {
+		$neutral     = new WP_Post(
+			(object) array(
+				'ID'         => 7001,
+				'post_name'  => 'home-battery-storage-without-solar-europe',
+				'post_title' => 'Home battery storage without solar',
+			)
+		);
+		$comparative = new WP_Post(
+			(object) array(
+				'ID'         => 7002,
+				'post_name'  => 'tesla-powerwall-3-alternatives-europe',
+				'post_title' => 'Tesla Powerwall 3 alternatives in Europe',
+			)
+		);
+		$withdrawn   = new WP_Post(
+			(object) array(
+				'ID'         => 7003,
+				'post_name'  => 'ecoflow-home-battery-review',
+				'post_title' => 'EcoFlow home battery review',
+			)
+		);
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( $neutral )->andReturn( 8001 );
+		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( $comparative )->andReturn( 8002 );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 8001, '_wp_attached_file', true )->andReturn( '2026/12/home-battery-storage.webp' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 8001, '_wp_attachment_image_alt', true )->andReturn( 'Victron MultiPlus-II and BYD HVS compared with GoodWe and SAJ' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 8002, '_wp_attached_file', true )->andReturn( '2026/12/powerwall-alternatives.webp' );
+		WP_Mock::userFunction( 'get_post_meta' )->with( 8002, '_wp_attachment_image_alt', true )->andReturn( 'Tesla Powerwall 3 alternatives' );
+		self::assertTrue( LivingProofGuides::is_clean_engineering_guide( $neutral ) );
+		self::assertTrue( GuidePublications::is_recommendable_journal_guide( $comparative ) );
+		self::assertFalse( GuidePublications::is_recommendable_journal_guide( $withdrawn ) );
 	}
 
 	/** The guide card displays its selected installation photo. */

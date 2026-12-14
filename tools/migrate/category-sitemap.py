@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put the two monitoring category archives in SEOPress's XML sitemap, indexable.
+"""Put all five bilingual blog category pairs in SEOPress's XML sitemap, indexable.
 
 Runs against a WordPress through WP-CLI (the pattern of 69-seopress-schema.py):
 
@@ -31,21 +31,20 @@ already offers the per-term override this migration uses
 
 So the change is two SEOPress switches and one per-term rule:
 
-1. `_seopress_robots_index = yes` on every category term that must stay
-   noindexed and out of the sitemap: the four retired blog groups in both
-   languages (applications-blog, battery-storage-blog,
-   installation-commissioning, system-design) and `uncategorized`.
-2. The same meta deleted from `monitoring-energy-management` and its German
-   twin, so both become indexable.
+1. `_seopress_robots_index` deleted from each of the five substantive blog
+   categories in both languages (applications-blog, battery-storage-blog,
+   installation-commissioning, monitoring-energy-management, system-design)
+   and their German twins, so all ten archives become indexable.
+2. `_seopress_robots_index = yes` on `uncategorized`, which has no posts and
+   stays noindexed and out of the sitemap.
 3. `seopress_titles_tax_titles.category.noindex` cleared, because a term-level
    value can force noindex but cannot force index while the taxonomy default
    is `'1'`.
 4. `seopress_xml_sitemap_taxonomies_list.category.include = '1'`, so the
    plugin writes `category-sitemap1.xml` and lists it in `sitemaps.xml`.
 
-The four retired groups keep the state the owner ruled for them: noindex, not
-in the sitemap. `uncategorized` keeps its current noindex too. Any other
-category term is reported and the write refuses rather than guessing.
+`uncategorized` keeps its current noindex. Any other category term is reported
+and the write refuses rather than guessing.
 
 Idempotent: a second run plans nothing. `apply` records the previous values in
 the `--backup` file and reads every write back before returning.
@@ -72,14 +71,13 @@ PHP_DIAGNOSTIC = re.compile(
     r"^(PHP (Warning|Notice|Deprecated|Fatal error)|Warning:|Notice:|Deprecated:|Fatal error):"
 )
 
-# The category whose English and German archives become indexable and listed.
-MONITORING_SLUG = "monitoring-energy-management"
-
-# The four retired blog groups the owner does not want indexed or listed.
-EXCLUDED_SLUGS = (
+# The English slugs whose archives, with their German twins, become indexable
+# and listed.
+INDEXED_SLUGS = (
     "applications-blog",
     "battery-storage-blog",
     "installation-commissioning",
+    "monitoring-energy-management",
     "system-design",
 )
 
@@ -311,34 +309,11 @@ def read_state(prefix: list[str]) -> State:
     )
 
 
-def monitoring_pair(terms: tuple[Term, ...]) -> tuple[Term, Term]:
-    """The English monitoring category and its German twin."""
-    source = next(
-        (
-            term
-            for term in terms
-            if term.slug == MONITORING_SLUG and term.language == "en"
-        ),
-        None,
-    )
-    if source is None:
-        source = next((term for term in terms if term.slug == MONITORING_SLUG), None)
-    if source is None:
-        raise SystemExit(f"no category {MONITORING_SLUG!r}")
-    twin_id = source.translations.get("de")
-    twin = next((term for term in terms if term.id == twin_id), None)
-    if twin is None or twin.language != "de":
-        raise SystemExit(
-            f"no German translation of {MONITORING_SLUG!r} (de id {twin_id!r})"
-        )
-    return source, twin
-
-
-def excluded_terms(terms: tuple[Term, ...]) -> list[Term]:
-    """The four retired blog groups in both languages, plus `uncategorized`."""
+def indexed_terms(terms: tuple[Term, ...]) -> list[Term]:
+    """Every substantive blog category and its German twin."""
     out: list[Term] = []
     seen: set[int] = set()
-    for slug in EXCLUDED_SLUGS:
+    for slug in INDEXED_SLUGS:
         source = next(
             (term for term in terms if term.slug == slug and term.language == "en"),
             None,
@@ -352,23 +327,26 @@ def excluded_terms(terms: tuple[Term, ...]) -> list[Term]:
             out.append(source)
         twin_id = source.translations.get("de")
         twin = next((term for term in terms if term.id == twin_id), None)
-        if twin is None:
-            raise SystemExit(f"no German translation of category {slug!r}")
+        if twin is None or twin.language != "de":
+            raise SystemExit(f"no German translation of {slug!r} (de id {twin_id!r})")
         if twin.id not in seen:
             seen.add(twin.id)
             out.append(twin)
+    return out
+
+
+def excluded_terms(terms: tuple[Term, ...]) -> list[Term]:
+    """`uncategorized`, which has no posts and stays noindexed."""
     uncategorized = next(
         (term for term in terms if term.slug == UNCATEGORIZED_SLUG), None
     )
-    if uncategorized is not None and uncategorized.id not in seen:
-        out.append(uncategorized)
-    return out
+    return [uncategorized] if uncategorized is not None else []
 
 
 def plan(state: State) -> tuple[list[dict[str, Any]], list[Term]]:
     """The writes, and any category term this migration does not know."""
-    keep_source, keep_twin = monitoring_pair(state.terms)
-    keep = {keep_source.id, keep_twin.id}
+    indexed = indexed_terms(state.terms)
+    keep = {term.id for term in indexed}
     noindex = excluded_terms(state.terms)
     known = keep | {term.id for term in noindex}
     unknown = [term for term in state.terms if term.id not in known]
@@ -386,7 +364,7 @@ def plan(state: State) -> tuple[list[dict[str, Any]], list[Term]]:
                     "to": "yes",
                 }
             )
-    for term in (keep_source, keep_twin):
+    for term in indexed:
         if term.index != "":
             actions.append(
                 {
@@ -433,9 +411,9 @@ def refuse_unknown(unknown: list[Term]) -> None:
 
 def report(state: State, actions: list[dict[str, Any]], unknown: list[Term]) -> None:
     """Print the plan in the operator's words."""
-    keep_source, keep_twin = monitoring_pair(state.terms)
+    indexed = indexed_terms(state.terms)
     print("indexable and in the sitemap:")
-    for term in (keep_source, keep_twin):
+    for term in indexed:
         print(f"  KEEP  {term.label} count={term.count} {term.url}")
     print("noindex and out of the sitemap:")
     for term in excluded_terms(state.terms):
@@ -534,8 +512,8 @@ def apply_actions(prefix: list[str], actions: list[dict[str, Any]]) -> None:
 def verify_state(state: State) -> list[str]:
     """Every check the database alone can make."""
     problems: list[str] = []
-    keep_source, keep_twin = monitoring_pair(state.terms)
-    keep = {keep_source.id, keep_twin.id}
+    indexed = indexed_terms(state.terms)
+    keep = {term.id for term in indexed}
 
     if state.options.category_noindex != "":
         problems.append(
@@ -547,7 +525,7 @@ def verify_state(state: State) -> list[str]:
             "seopress_xml_sitemap_taxonomies_list.category.include is "
             f"{state.options.category_include!r}, not '1'"
         )
-    for term in (keep_source, keep_twin):
+    for term in indexed:
         if term.index:
             problems.append(f"{term.label} still carries robots index {term.index!r}")
     for term in excluded_terms(state.terms):
@@ -583,8 +561,7 @@ def verify_http(base: str, state: State) -> list[str]:
         problems.append(f"{root}/sitemaps.xml does not list category-sitemap1.xml")
     sitemap = fetch(f"{root}/category-sitemap1.xml")
     locs = set(re.findall(r"<loc>([^<]+)</loc>", sitemap))
-    keep_source, keep_twin = monitoring_pair(state.terms)
-    for term in (keep_source, keep_twin):
+    for term in indexed_terms(state.terms):
         if term.url not in locs:
             problems.append(f"{term.url} is not in {root}/category-sitemap1.xml")
     for term in excluded_terms(state.terms):

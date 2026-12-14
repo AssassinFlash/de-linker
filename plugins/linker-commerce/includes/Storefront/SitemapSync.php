@@ -211,6 +211,9 @@ final class SitemapSync {
 		if ( empty( $entry['loc'] ) || isset( $entry['linker_alternates'] ) ) {
 			return $entry;
 		}
+		if ( isset( $entry['mod'] ) && is_string( $entry['mod'] ) ) {
+			$entry['mod'] = str_replace( array( '<lastmod>', '</lastmod>' ), '', self::normalize_utc_lastmod( '<lastmod>' . $entry['mod'] . '</lastmod>' ) );
+		}
 		if ( 'page' === $post->post_type && isset( $entry['mod'] ) ) {
 			$guide  = $this->guide_dates()[ $post->ID ] ?? null;
 			$native = strtotime( $entry['mod'] );
@@ -298,8 +301,11 @@ final class SitemapSync {
 	 * @param array<string,mixed>|null $entry Native URL metadata.
 	 */
 	public function entry_xml( string $xml, ?array $entry ): string {
-		if ( ! $xml || ! isset( $entry['linker_alternates'] ) ) {
+		if ( ! $xml ) {
 			return $xml;
+		}
+		if ( ! isset( $entry['linker_alternates'] ) ) {
+			return self::normalize_utc_lastmod( $xml );
 		}
 		$links = $this->links_xml( $entry['linker_alternates'] );
 		$date  = isset( $entry['linker_date'] ) ? '<lastmod>' . $entry['linker_date'] . '</lastmod>' : '';
@@ -307,7 +313,26 @@ final class SitemapSync {
 		if ( isset( $entry['linker_brand_twin'] ) ) {
 			$xml .= "\n<url><loc>" . $entry['linker_brand_twin'] . '</loc><lastmod>' . $entry['linker_twin_date'] . '</lastmod>' . $links . '</url>';
 		}
-		return $xml;
+		return self::normalize_utc_lastmod( $xml );
+	}
+
+	/**
+	 * Convert any non-UTC numeric timezone offsets inside <lastmod> elements to UTC (+00:00).
+	 *
+	 * @param string $xml Serialized sitemap or URL fragment.
+	 */
+	private static function normalize_utc_lastmod( string $xml ): string {
+		if ( ! str_contains( $xml, '<lastmod>' ) ) {
+			return $xml;
+		}
+		return (string) preg_replace_callback(
+			'~<lastmod>(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-](?!00:00)\d{2}:\d{2})</lastmod>~',
+			static function ( array $matches ): string {
+				$parsed = strtotime( $matches[1] );
+				return false === $parsed ? $matches[0] : '<lastmod>' . gmdate( DATE_ATOM, $parsed ) . '</lastmod>';
+			},
+			$xml
+		);
 	}
 
 	/**
@@ -423,7 +448,7 @@ final class SitemapSync {
 				$xml   = str_replace( '</sitemapindex>', $entry . "\n</sitemapindex>", $xml );
 			}
 		}
-		return $xml;
+		return self::normalize_utc_lastmod( $xml );
 	}
 
 	/**

@@ -443,6 +443,38 @@
 #linker-engineering-toolkit .lk-compliance-links a:hover { background: #f1f9f8; }
 #linker-engineering-toolkit .lk-compliance-links a:focus-visible { outline: 2px solid #0c7f73; outline-offset: 2px; }
 
+#linker-faq-page .lk-toolkit-handoff {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px 24px;
+	margin-top: 16px;
+	padding: 20px 24px;
+	border: 1px solid #b8cfc7;
+	border-radius: 18px;
+	background: #f1f9f8;
+}
+#linker-faq-page .lk-toolkit-handoff-copy { display: grid; gap: 4px; max-width: 66ch; }
+#linker-faq-page .lk-toolkit-handoff-title { margin: 0; font-size: 16px; font-weight: 650; color: #091712; }
+#linker-faq-page .lk-toolkit-handoff-copy > p:last-child { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ll-muted); }
+#linker-faq-page .lk-toolkit-handoff-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#linker-faq-page .lk-toolkit-handoff-actions .lk-toolkit-cta,
+#linker-faq-page .lk-toolkit-handoff-actions .lk-toolkit-mail,
+#linker-faq-page .lk-toolkit-handoff-actions .lk-toolkit-wa {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 14px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+}
+#linker-faq-page .lk-toolkit-handoff-actions .lk-toolkit-cta { background: #15352f; color: #fff; }
+#linker-faq-page .lk-toolkit-handoff-actions .lk-toolkit-mail { background: #fff; color: #15352f; border: 1px solid #b8cfc7; }
+
 #linker-faq-page .linker-library-hero .lk-library-help > summary,
 #linker-faq-page .linker-library-hero .linker-library-help a { color: #9ae5b7; }
 #linker-faq-page .linker-library-hero .linker-library-help { color: #d6e6da; }

@@ -598,3 +598,27 @@ html[lang^="de"] #contact-form [data-linker-contact-draft-error] p {
 }
 #contact-form .linker-contact-socials a:is(:hover,:focus-visible) { color: var(--proto-teal-700); border-color: currentColor; }
 #contact-form .linker-contact-socials a:focus-visible { outline: var(--proto-focus-ring); outline-offset: var(--proto-focus-offset); }
+
+#contact-form .linker-contact-files a {
+	color: var(--proto-teal-600);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+#contact-form .linker-contact-toolkit-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 14px;
+}
+#contact-form .linker-contact-toolkit-links a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	font-size: var(--proto-size-sm);
+	font-weight: var(--proto-weight-semibold);
+	color: var(--proto-teal-700);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+@media (min-width: 801px) {
+	#contact-form .linker-contact-toolkit { grid-column: 1 / -1; }
+}

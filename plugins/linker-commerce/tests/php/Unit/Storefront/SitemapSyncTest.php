@@ -427,11 +427,12 @@ final class SitemapSyncTest extends TestCase {
 		self::assertSame( $fresh, $sync->index_xml( $index ) );
 		foreach ( array( '2026-12-11T14:15:00+08:00', '2026-12-11T05:16:00-01:00' ) as $date ) {
 			$current = str_replace( $native, $date, $index );
-			self::assertSame( $current, $sync->index_xml( $current ) );
+			self::assertSame( str_replace( $native, gmdate( DATE_ATOM, (int) strtotime( $date ) ), $index ), $sync->index_xml( $current ) );
 		}
-		$next = str_replace( 'sitemap1.xml', 'sitemap2.xml', $index );
+		$normalized = str_replace( $native, '2026-11-27T02:07:43+00:00', $index );
+		$next       = str_replace( 'sitemap1.xml', 'sitemap2.xml', $normalized );
 		self::assertSame( $next, $sync->index_xml( $next ) );
-		$other = str_replace( 'linker.test', 'other.test', $index );
+		$other = str_replace( 'linker.test', 'other.test', $normalized );
 		self::assertSame( $other, $sync->index_xml( $other ) );
 	}
 
@@ -457,6 +458,38 @@ final class SitemapSyncTest extends TestCase {
 			)
 		);
 		self::assertSame( $index, ( new SitemapSync() )->index_xml( $index ) );
+	}
+
+	/** Non-UTC sitemap offsets normalize to UTC across entries and the index. */
+	public function test_non_utc_lastmod_offsets_are_normalized_to_utc_across_entries_and_index(): void {
+		$sync = new SitemapSync();
+		$utc  = '2026-12-13T17:32:49+00:00';
+		$post = new \WP_Post(
+			(object) array(
+				'ID'        => 51,
+				'post_type' => 'post',
+			)
+		);
+		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 51 )->andReturn( array() );
+		$entry = $sync->post_entry(
+			array(
+				'loc' => 'https://linker.test/story/',
+				'mod' => '2026-12-14T01:32:49+08:00',
+			),
+			$post
+		);
+		self::assertNotNull( $entry );
+		self::assertSame( $utc, $entry['mod'] ?? '' );
+		$row = '<url><loc>https://linker.test/story/</loc><lastmod>2026-12-14T01:32:49+08:00</lastmod></url>';
+		self::assertSame(
+			'<url><loc>https://linker.test/story/</loc><lastmod>' . $utc . '</lastmod></url>',
+			$sync->entry_xml( $row, array( 'loc' => 'https://linker.test/story/' ) )
+		);
+		$index = '<sitemap><loc>https://linker.test/other-sitemap1.xml</loc><lastmod>2026-12-14T01:32:49+08:00</lastmod></sitemap>';
+		self::assertSame(
+			'<sitemap><loc>https://linker.test/other-sitemap1.xml</loc><lastmod>' . $utc . '</lastmod></sitemap>',
+			$sync->index_xml( $index )
+		);
 	}
 
 	/** SEOPress also calls the XML hook when an omitted Woo page has no entry. */

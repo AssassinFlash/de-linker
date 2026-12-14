@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
+use Linker\Commerce\Storefront\GuidePublications;
 
 use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Products\SearchScope;
@@ -73,11 +74,61 @@ final class BlogShortcodes {
 		add_filter( 'seopress_disable_archives_redirect_url', array( $this, 'archive_destination' ) );
 		add_shortcode( 'linker_blog_equipment_links', array( $this, 'equipment_links' ) );
 		add_shortcode( 'linker_blog_post_categories', array( $this, 'post_categories' ) );
+		add_shortcode( 'linker_blog_categories', array( $this, 'categories_nav' ) );
 		add_shortcode( 'linker_blog_cover_image', array( $this, 'cover_image' ) );
 		add_shortcode( 'linker_blog_related_posts', array( $this, 'related_posts' ) );
 		add_shortcode( 'linker_blog_share', array( $this, 'share' ) );
 		add_shortcode( 'linker_blog_verified_badge', array( $this, 'verified_badge' ) );
 		add_shortcode( 'linker_blog_author', array( $this, 'author' ) );
+	}
+
+	/**
+	 * Sidebar directory of active, indexable journal categories in the request's language.
+	 *
+	 * @param array<string, string>|string $atts Shortcode attributes.
+	 */
+	public function categories_nav( $atts = array() ): string {
+		unset( $atts );
+		$lang  = GuideCategories::request_language();
+		$de    = 'de' === $lang;
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'category',
+				'hide_empty' => true,
+				'orderby'    => 'name',
+				'order'      => 'ASC',
+				'lang'       => $lang,
+			)
+		);
+		if ( ! \is_array( $terms ) ) {
+			return '';
+		}
+		$active_ids = array();
+		foreach ( $this->current_terms() as $active ) {
+			$active_ids[ (int) $active->term_id ] = true;
+		}
+		$links = '';
+		foreach ( $terms as $term ) {
+			if ( 'uncategorized' === $term->slug || 'yes' === (string) get_term_meta( $term->term_id, '_seopress_robots_index', true ) ) {
+				continue;
+			}
+			$url = get_term_link( $term );
+			if ( ! \is_string( $url ) || '' === $url ) {
+				continue;
+			}
+			$current = isset( $active_ids[ (int) $term->term_id ] ) ? ' aria-current="true"' : '';
+			$links  .= '<a href="' . esc_url( $url ) . '"' . $current . '>' . esc_html( $term->name ) . '</a>';
+		}
+		if ( '' === $links ) {
+			return '';
+		}
+		$blog  = PageUrls::page( 'blog' );
+		$label = $de ? 'Journal-Themen' : 'Journal topics';
+		$all   = $de ? 'Alle Beiträge ↗' : 'All posts ↗';
+		if ( '' !== $blog ) {
+			$links .= '<a href="' . esc_url( $blog ) . '">' . esc_html( $all ) . '</a>';
+		}
+		return '<nav class="tv-blog-single-map-nav reader-topics-nav" aria-label="' . esc_attr( $label ) . '">' . $links . '</nav>';
 	}
 
 	/** Models and engineering references for the current guide. */
@@ -364,7 +415,7 @@ final class BlogShortcodes {
 		if ( array() === $categories ) {
 			return '';
 		}
-		$posts = get_posts(
+		$posts    = get_posts(
 			array(
 				'post_type'           => 'post',
 				'post_status'         => 'publish',
@@ -380,14 +431,49 @@ final class BlogShortcodes {
 				'no_found_rows'       => true,
 			)
 		);
-		$cards = array();
+		$eligible = array();
 		foreach ( $posts as $post ) {
-			if ( LivingProofSurfaces::is_clean_engineering_guide( $post ) ) {
-				$cards[] = $this->card( $post );
-				if ( self::RELATED_LIMIT === count( $cards ) ) {
-					break;
+			if ( GuidePublications::is_recommendable_journal_guide( $post ) ) {
+				$eligible[] = $post;
+			}
+		}
+		$total = count( $eligible );
+		if ( 0 === $total ) {
+			return '';
+		}
+		$selected = $eligible;
+		if ( $total > self::RELATED_LIMIT ) {
+			usort(
+				$eligible,
+				static function ( WP_Post $left, WP_Post $right ): int {
+					if ( '' === (string) $left->post_date && '' === (string) $right->post_date ) {
+						return 0;
+					}
+					$cmp = (string) $right->post_date <=> (string) $left->post_date;
+					return 0 !== $cmp ? $cmp : ( (int) $right->ID <=> (int) $left->ID );
+				}
+			);
+			$current      = get_post( $id );
+			$current_date = $current instanceof WP_Post ? (string) $current->post_date : '';
+			$newer        = 0;
+			foreach ( $eligible as $candidate ) {
+				$cand_date = (string) $candidate->post_date;
+				if ( '' !== $current_date && '' !== $cand_date ) {
+					if ( $cand_date > $current_date || ( $cand_date === $current_date && (int) $candidate->ID > $id ) ) {
+						++$newer;
+					}
+				} elseif ( (int) $candidate->ID > $id ) {
+					++$newer;
 				}
 			}
+			$selected = array();
+			for ( $offset = 0; $offset < self::RELATED_LIMIT; ++$offset ) {
+				$selected[] = $eligible[ ( $newer + $offset ) % $total ];
+			}
+		}
+		$cards = array();
+		foreach ( $selected as $post ) {
+			$cards[] = $this->card( $post );
 		}
 		return implode( '', $cards );
 	}

@@ -109,7 +109,7 @@ final class ExpertProfilePageTest extends TestCase {
 		$schema  = new PageSchema();
 		$article = $schema->article_schema( array( 'dateModified' => '2026-11-29T00:00:00+00:00' ) );
 		self::assertSame( array( 'BlogPosting', 'TechArticle' ), $article['@type'] );
-		self::assertSame( '2026-11-29', $article['dateModified'] );
+		self::assertSame( '2026-11-29T00:00:00+00:00', $article['dateModified'] );
 		self::assertSame( $profile, $article['author']['url'] );
 		ob_start();
 		$schema->print_blocks();

@@ -242,6 +242,8 @@ final class PageSchemaTest extends TestCase {
 			$this->assertSame( 4, $nodes[0]['mainEntity']['numberOfItems'] );
 		} else {
 			$this->assertSame( 'TechArticle', $nodes[0]['@type'] );
+			$this->assertSame( '2026-11-29T00:00:00+00:00', $nodes[0]['datePublished'] );
+			$this->assertSame( '2026-11-29T00:00:00+00:00', $nodes[0]['dateModified'] );
 			$this->assertSame( $url . '#article', $nodes[0]['@id'] );
 			$this->assertSame( 'Person', $nodes[0]['author']['@type'] );
 			$this->assertSame( 'Chester John', $nodes[0]['author']['name'] );
@@ -555,6 +557,41 @@ final class PageSchemaTest extends TestCase {
 		$this->assertSame( $team, $schema->author_schema( $team ) );
 	}
 
+	/** BlogPosting timestamps use UTC ISO-8601 and modified is never earlier than published. */
+	public function test_article_schema_emits_utc_iso_timestamps_with_modified_never_before_published(): void {
+		$post                  = new WP_Post(
+			(object) array(
+				'ID'                => 77,
+				'post_type'         => 'post',
+				'post_name'         => 'same-day-chester-guide',
+				'post_author'       => '61',
+				'post_status'       => 'publish',
+				'post_password'     => '',
+				'post_date_gmt'     => '2026-12-14 01:32:46',
+				'post_modified_gmt' => '2026-12-14 01:32:46',
+			)
+		);
+		$author                = new \WP_User();
+		$author->user_nicename = 'chester-john';
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $post );
+		WP_Mock::userFunction( 'get_userdata' )->with( 61 )->andReturn( $author );
+		WP_Mock::userFunction( 'get_option' )->with( 'home' )->andReturn( 'https://example.org/' );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'trailingslashit' )->andReturnArg( 0 );
+		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://example.org/plugin/assets/chester-john.webp' );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'about/chester-john' )->andReturn( new WP_Post( (object) array( 'ID' => 10 ) ) );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing(
+			static fn( $id ): string => $id instanceof WP_Post ? 'https://example.org/guide/' : 'https://example.org/about/chester-john/'
+		);
+		$node = ( new PageSchema() )->article_schema(
+			array(
+				'datePublished' => '2026-12-14T09:32:46+08:00',
+			)
+		);
+		$this->assertSame( '2026-12-14T01:32:46+00:00', $node['datePublished'] );
+		$this->assertSame( '2026-12-14T01:32:46+00:00', $node['dateModified'] );
+	}
+
 	/** Woo's manufacturer and product facts survive the removal of its retail entity. */
 	public function test_only_retail_entity_removed(): void {
 		$this->assertSame( array( 'breadcrumblist' ), ( new PageSchema() )->strip_online_store_type( array( 'product', 'onlinestore', 'breadcrumblist' ) ) );
@@ -743,6 +780,8 @@ final class PageSchemaTest extends TestCase {
 			array( 'kontakt', 'de', 'ContactPage', 2 ),
 			array( 'faq-download', 'en', '', 2 ),
 			array( 'faq-dokumente', 'de', 'CollectionPage', 2 ),
+			array( 'sitemap', 'en', 'CollectionPage', 2 ),
+			array( 'seitenverzeichnis', 'de', 'CollectionPage', 2 ),
 			array( 'about', 'en', '', 2 ),
 			array( 'ueber-uns', 'de', 'AboutPage', 2 ),
 			array( 'capability', 'en', 'WebPage', 3 ),

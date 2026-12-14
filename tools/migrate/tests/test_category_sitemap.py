@@ -2,10 +2,9 @@
 
 The script's effect is checked against a WordPress (plan against the live
 site, then verify after the write). What a unit test pins down is the
-decision and the readback: exactly the monitoring pair is indexable and
-listed, the four retired groups and `uncategorized` are noindexed and
-unlisted, a second run plans nothing, and a category with no ruling stops
-the write.
+decision and the readback: all five bilingual blog category pairs are
+indexable and listed, `uncategorized` is noindexed and unlisted, a second
+run plans nothing, and a category with no ruling stops the write.
 """
 
 from __future__ import annotations
@@ -33,6 +32,8 @@ def load() -> ModuleType:
 
 
 script = load()
+
+SUBSTANTIVE_IDS = (10, 11, 12, 13, 14, 574, 577, 580, 583, 586)
 
 
 def term(
@@ -94,22 +95,12 @@ def state(
 
 
 def desired_terms() -> list[Any]:
-    """The state after the write: only the monitoring pair is indexable."""
-    terms = production_terms(index="yes")
-    for term_id in (13, 583):
-        raw = next(item for item in terms if item.id == term_id)
-        terms[terms.index(raw)] = script.Term(
-            id=raw.id,
-            slug=raw.slug,
-            name=raw.name,
-            count=raw.count,
-            language=raw.language,
-            index="",
-            canonical="",
-            translations=raw.translations,
-            url=raw.url,
-        )
-    return terms
+    """The state after the write: all five blog pairs are indexable."""
+    terms = production_terms(index="")
+    return [
+        term(1, "uncategorized", "en", index="yes", count=0) if item.id == 1 else item
+        for item in terms
+    ]
 
 
 def desired_state() -> Any:
@@ -118,48 +109,37 @@ def desired_state() -> Any:
         desired_terms(),
         noindex="",
         include="1",
-        sitemap_ids=(13, 583),
+        sitemap_ids=SUBSTANTIVE_IDS,
     )
 
 
-def test_the_plan_indexes_only_the_monitoring_pair() -> None:
-    """Two archives become indexable; the four groups and uncategorized do not."""
-    actions, unknown = script.plan(state(production_terms()))
+def test_the_plan_deletes_the_noindex_override_on_the_indexed_pairs() -> None:
+    """Ten substantive archives become indexable; uncategorized is untouched."""
+    actions, unknown = script.plan(state(production_terms(index="yes")))
 
     assert unknown == []
     term_writes = [action for action in actions if action["kind"] == "term"]
-    assert {action["id"] for action in term_writes} == {
-        10,
-        11,
-        12,
-        14,
-        574,
-        577,
-        580,
-        586,
-        1,
-    }
-    assert {action["to"] for action in term_writes} == {"yes"}
+    assert {action["id"] for action in term_writes} == set(SUBSTANTIVE_IDS)
+    assert {action["to"] for action in term_writes} == {""}
     option_writes = {
         action["name"]: action["to"] for action in actions if action["kind"] == "option"
     }
     assert option_writes == {"titles-noindex": "", "sitemap-include": "1"}
 
 
-def test_the_plan_keeps_the_monitoring_pair_out_of_the_noindex_writes() -> None:
-    """The pair has no term override; the taxonomy default is what changes."""
-    actions, _ = script.plan(state(production_terms()))
+def test_the_plan_noindexes_only_uncategorized() -> None:
+    """When no term carries an override, only uncategorized gets noindex."""
+    actions, _ = script.plan(state(production_terms(index="")))
 
-    touched = {action["id"] for action in actions if action["kind"] == "term"}
-    assert 13 not in touched
-    assert 583 not in touched
+    term_writes = [action for action in actions if action["kind"] == "term"]
+    assert [(action["id"], action["to"]) for action in term_writes] == [(1, "yes")]
 
 
-def test_the_sitemap_query_after_the_write_holds_the_pair_only() -> None:
-    """SEOPress's own query args return the two monitoring terms."""
+def test_the_sitemap_query_after_the_write_holds_all_blog_terms() -> None:
+    """SEOPress's own query args return the ten substantive terms."""
     after = desired_state()
 
-    assert set(after.sitemap_ids) == {13, 583}
+    assert set(after.sitemap_ids) == set(SUBSTANTIVE_IDS)
 
 
 def test_a_second_run_plans_nothing() -> None:
@@ -175,7 +155,7 @@ def test_a_missing_german_twin_stops_the_plan() -> None:
     terms = [item for item in production_terms() if item.id != 583]
 
     with pytest.raises(SystemExit, match="no German translation"):
-        script.monitoring_pair(tuple(terms))
+        script.indexed_terms(tuple(terms))
 
 
 def test_an_unclassified_category_stops_the_write() -> None:
@@ -194,7 +174,7 @@ def test_verify_passes_on_the_desired_state() -> None:
     assert script.verify_state(desired_state()) == []
 
 
-def test_verify_rejects_a_noindexed_monitoring_term() -> None:
+def test_verify_rejects_a_noindexed_substantive_term() -> None:
     """The requirement is indexable, not merely absent from the sitemap."""
     terms = desired_terms()
     raw = next(item for item in terms if item.id == 13)
@@ -211,7 +191,12 @@ def test_verify_rejects_a_noindexed_monitoring_term() -> None:
     )
 
     problems = script.verify_state(
-        state(terms, noindex="", include="1", sitemap_ids=(583,))
+        state(
+            terms,
+            noindex="",
+            include="1",
+            sitemap_ids=tuple(term_id for term_id in SUBSTANTIVE_IDS if term_id != 13),
+        )
     )
 
     assert any("13 monitoring-energy-management" in problem for problem in problems)
@@ -227,10 +212,15 @@ def test_verify_rejects_the_old_taxonomy_defaults() -> None:
     assert any("category.include" in problem for problem in problems)
 
 
-def test_verify_rejects_an_excluded_group_in_the_sitemap() -> None:
-    """A noindexed group must stay out of the term query's answer."""
+def test_verify_rejects_an_excluded_term_in_the_sitemap() -> None:
+    """A noindexed term must stay out of the term query's answer."""
     problems = script.verify_state(
-        state(desired_terms(), noindex="", include="1", sitemap_ids=(13, 583, 10))
+        state(
+            desired_terms(),
+            noindex="",
+            include="1",
+            sitemap_ids=(*SUBSTANTIVE_IDS, 1),
+        )
     )
 
     assert any("sitemap term query" in problem for problem in problems)

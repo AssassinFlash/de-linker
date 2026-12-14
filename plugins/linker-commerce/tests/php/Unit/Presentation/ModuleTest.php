@@ -282,6 +282,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_pdp_family_cards', array( $products->cards, 'pdp_family_cards' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_products_equipment_index', array( $products, 'products_equipment_index' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_site_directory', array( \Linker\Commerce\Presentation\SiteDirectoryPage::class, 'render' ) )->once();
+		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_blog_categories', array( $blog, 'categories_nav' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 98 ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\CommercialUtilityRouting::class, 'inject' ), 9 );
 		WP_Mock::expectFilterAdded( 'woocommerce_related_products', array( \Linker\Commerce\Presentation\EquipmentNavigation::class, 'related' ), 10, 3 );
