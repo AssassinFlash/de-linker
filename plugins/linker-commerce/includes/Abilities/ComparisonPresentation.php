@@ -46,22 +46,12 @@ final class ComparisonPresentation {
 			$product  = $catalog->customer_fields( $id, $lang, $manifest );
 			$commerce = $product['commerce'];
 			$priced   = $priced || $commerce['price_visible'];
-			$file     = null;
-			foreach ( $product['documents'] as $doc ) {
-				if ( 'datasheet' !== $doc['type'] ) {
-					continue;
-				}
-				if ( null === $file || strtolower( $doc['lang'] ) === $lang ) {
-					$file = array(
-						'title' => $doc['title'],
-						'url'   => $doc['url'],
-					);
-				}
-				if ( strtolower( $doc['lang'] ) === $lang ) {
-					break;
-				}
-			}
-			$storage = array();
+			$sheet    = PublicationData::first_datasheet( $product['documents'] );
+			$file     = null === $sheet ? null : array(
+				'title' => $sheet['title'],
+				'url'   => $sheet['url'],
+			);
+			$storage  = array();
 			foreach ( array_keys( $candidates[ Publication::canonical_id( $id ) ] ?? array() ) as $battery ) {
 				$release = $publication->pairing( $id, (int) $battery, $manifest );
 				if ( null === $release || 'not_released' === $release['verdict'] ) {

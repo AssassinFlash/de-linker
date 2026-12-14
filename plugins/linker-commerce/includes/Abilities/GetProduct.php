@@ -187,7 +187,7 @@ final class GetProduct {
 	 * @return array{model:?string,brand:?string,series:?string,documents:list<array<string,mixed>>,commerce:array<string,mixed>}
 	 */
 	public function customer_fields( int $id, string $lang, array $manifest, ?WC_Product $product = null ): array {
-		$documents = $this->publication->documents( $id, $manifest );
+		$documents = $this->publication->documents( $id, $manifest, $lang );
 		$models    = $manifest['label_models'] ?? array_column( $manifest['products'], 'model' );
 		foreach ( $documents as &$document ) {
 			$purpose = DocumentLabels::purpose( $document['url'], $lang, $models );

@@ -105,15 +105,61 @@ final class PublicationData {
 	}
 
 	/**
-	 * Use current document associations for this product.
+	 * Keep evidence in publication order. On a customer read, order only
+	 * datasheet slots by language. Leave manuals and other references in place.
 	 *
 	 * @param int                 $id Product ID.
 	 * @param array<string,mixed> $manifest Current snapshot.
+	 * @param 'en'|'de'|null      $lang Customer language, or null for evidence.
 	 * @return list<array<string,mixed>>
 	 */
-	public function documents( int $id, array $manifest ): array {
+	public function documents( int $id, array $manifest, ?string $lang = null ): array {
 		$canonical = Publication::canonical_id( $id );
-		return array_values( array_filter( $manifest['documents'], static fn( array $document ): bool => in_array( $canonical, $document['product_ids'], true ) ) );
+		$documents = array_values( array_filter( $manifest['documents'], static fn( array $document ): bool => in_array( $canonical, $document['product_ids'], true ) ) );
+		if ( null === $lang ) {
+			return $documents;
+		}
+
+		$slots   = array();
+		$local   = array();
+		$english = array();
+		$other   = array();
+		foreach ( $documents as $slot => $document ) {
+			if ( 'datasheet' !== ( $document['type'] ?? null ) ) {
+				continue;
+			}
+			$slots[]  = $slot;
+			$language = strtolower( (string) ( $document['lang'] ?? '' ) );
+			if ( $language === $lang ) {
+				$local[] = $document;
+			} elseif ( 'en' === $language ) {
+				$english[] = $document;
+			} else {
+				$other[] = $document;
+			}
+		}
+		if ( count( $slots ) < 2 ) {
+			return $documents;
+		}
+		foreach ( array_merge( $local, $english, $other ) as $index => $sheet ) {
+			$documents[ $slots[ $index ] ] = $sheet;
+		}
+		return array_values( $documents );
+	}
+
+	/**
+	 * Use the same first sheet as a Genie product button.
+	 *
+	 * @param list<array<string,mixed>> $documents Authorized documents in display order.
+	 * @return array<string,mixed>|null
+	 */
+	public static function first_datasheet( array $documents ): ?array {
+		foreach ( $documents as $document ) {
+			if ( 'datasheet' === ( $document['type'] ?? null ) ) {
+				return $document;
+			}
+		}
+		return null;
 	}
 
 	/**

@@ -149,4 +149,34 @@ final class ProductPublicationTest extends TestCase {
 		$this->assertSame( '', \Linker\Commerce\Abilities\ProductText::title( 4107, 'de' ) );
 		$this->assertSame( '', \Linker\Commerce\Abilities\ProductText::url( 4107, 'de' ) );
 	}
+
+	/** The first attached sheet is also the one Genie uses for an exact model. */
+	public function test_customer_sheets_agree_across_search_and_details(): void {
+		$manifest              = $this->publication_data()->manifest();
+		$manifest['documents'] = array();
+		foreach ( array(
+			array( 1832, 'de', 'datasheet' ),
+			array( 4107, 'de', 'datasheet' ),
+			array( 4107, 'de', 'manual' ),
+			array( 4107, 'EN', 'datasheet' ),
+			array( 4107, 'de', 'datasheet' ),
+			array( 4107, 'en', 'datasheet' ),
+		) as $index => [ $owner, $lang, $type ] ) {
+			$manifest['documents'][] = array(
+				'product_ids'       => array( $owner ),
+				'document_id'       => 'doc-' . $index,
+				'document_revision' => 'rev-' . $index,
+				'aliases'           => array(),
+				'type'              => $type,
+				'lang'              => $lang,
+				'url'               => 'https://de-linker.com/wp-content/uploads/fixture/file-' . $index . '.pdf',
+			);
+		}
+		$data    = new PublicationData( static fn(): array => $manifest );
+		$details = ( new GetProduct( $data ) )->customer_fields( 4107, 'en', $manifest );
+		$search  = ( new SearchProducts( $data ) )->select( array( 4107 ), array(), 'en', 1 );
+		$this->assertSame( array( 'doc-3', 'doc-2', 'doc-5', 'doc-1', 'doc-4' ), array_column( $details['documents'], 'document_id' ) );
+		$this->assertSame( $details['documents'][0]['url'], $search['qualified'][0]['datasheet_url'] );
+		$this->assertSame( 'doc-1', $data->documents( 4107, $manifest )[0]['document_id'] );
+	}
 }
