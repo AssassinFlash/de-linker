@@ -27,6 +27,7 @@ final class BlogPostStylesTest extends TestCase {
 		WP_Mock::expectActionAdded( 'init', array( $styles, 'register_meta' ) );
 		WP_Mock::expectFilterAdded( 'wp_insert_post_data', array( $styles, 'extract_inline_styles' ), 5, 3 );
 		WP_Mock::expectActionAdded( 'wp_after_insert_post', array( $styles, 'persist_extracted_styles' ), 5, 2 );
+		WP_Mock::expectFilterAdded( 'pre_kses', array( $styles, 'filter_pre_kses_inputs' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'wp_kses_allowed_html', array( $styles, 'allowed_post_html' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'safe_style_css', array( $styles, 'allowed_inline_css' ) );
 		WP_Mock::expectActionAdded( 'a!windpress/core/runtime:enqueue_css_cache.after', array( $styles, 'print_post_css' ), 20 );
@@ -52,6 +53,12 @@ final class BlogPostStylesTest extends TestCase {
 
 		self::assertStringNotContainsString( '</style', BlogPostStyles::sanitize_css( '.lk-inv-panel{display:none;}</style' ) );
 
+		foreach ( array( '</styjavascript:le><img src=x onerror=alert(1)>', "</sty\x00le><script>alert(1)</script>", '</st</styleyle>', '</style >' ) as $reassembled ) {
+			$cleaned = BlogPostStyles::sanitize_css( $reassembled );
+			self::assertStringNotContainsString( '</style', $cleaned );
+			self::assertStringNotContainsString( '</script', $cleaned );
+		}
+
 		$hostile = BlogPostStyles::sanitize_css( '.a{width:expression(alert(1));background:url(javascript:alert(2));}@import url("https://evil.test/x.css");.b{color:green;}' );
 		self::assertStringNotContainsString( 'expression(', $hostile );
 		self::assertStringNotContainsString( 'javascript:', $hostile );
@@ -70,9 +77,9 @@ final class BlogPostStylesTest extends TestCase {
 	 * still rescues the style block from the unsanitized post array.
 	 */
 	public function test_extract_inline_styles_rescues_css_from_unsanitized_postarr_and_persists_meta(): void {
-		$raw         = '<style>.lk-brand-strip{display:grid;}</style><p>Hello</p><input type="radio" class="lk-inv-radio" checked><input type="text" name="phish">';
-		$leaked      = '.lk-brand-strip{display:grid;}<p>Hello</p><input type="radio" class="lk-inv-radio" checked><input type="text" name="phish">';
-		$clean       = '<p>Hello</p><input type="radio" class="lk-inv-radio" checked><input type="text" name="phish">';
+		$raw         = '<style>.lk-brand-strip{display:grid;}</style><p>Hello</p><input type="radio" class="lk-inv-radio" checked><input type="text" name="phish"><input type="password" value="type=radio "><input type="text" type="radio">';
+		$leaked      = '.lk-brand-strip{display:grid;}<p>Hello</p><input type="radio" class="lk-inv-radio" checked><input type="text" name="phish"><input type="password" value="type=radio "><input type="text" type="radio">';
+		$clean       = '<p>Hello</p><input type="radio" class="lk-inv-radio" checked><input type="text" name="phish"><input type="password" value="type=radio "><input type="text" type="radio">';
 		$data        = array(
 			'post_type'    => 'post',
 			'post_content' => $leaked,
@@ -85,6 +92,7 @@ final class BlogPostStylesTest extends TestCase {
 
 		WP_Mock::passthruFunction( 'wp_unslash' );
 		WP_Mock::passthruFunction( 'wp_slash' );
+		WP_Mock::userFunction( 'current_user_can' )->with( 'edit_posts' )->andReturn( true );
 		WP_Mock::userFunction( 'sanitize_post_field' )->with( 'post_content', $clean, 9807, 'db' )->andReturn( $clean );
 		WP_Mock::userFunction( 'has_filter' )->with( 'content_save_pre', 'wp_filter_post_kses' )->andReturn( 10 );
 		WP_Mock::userFunction( 'wp_is_post_revision' )->with( 9807 )->andReturn( false );
@@ -100,7 +108,10 @@ final class BlogPostStylesTest extends TestCase {
 		self::assertStringNotContainsString( '</style', $content );
 		self::assertStringNotContainsString( '.lk-brand-strip{display:grid;}', $content );
 		self::assertStringContainsString( '<input type="radio" class="lk-inv-radio" checked>', $content );
+		self::assertSame( 1, substr_count( $content, '<input' ) );
 		self::assertStringNotContainsString( '<input type="text" name="phish">', $content );
+		self::assertStringNotContainsString( '<input type="password" value="type=radio ">', $content );
+		self::assertStringNotContainsString( '<input type="text" type="radio">', $content );
 		self::assertStringNotContainsString( 'phish', $content );
 
 		$styles->persist_extracted_styles(
@@ -116,10 +127,25 @@ final class BlogPostStylesTest extends TestCase {
 		$this->assertConditionsMet();
 	}
 
+	/** Only the post kses context strips disallowed inputs. */
+	public function test_filter_pre_kses_inputs_runs_for_post_context_only(): void {
+		$styles   = new BlogPostStyles();
+		$html     = '<p>Hello</p><input type="radio" name="choice"><input type="password" value="type=radio "><input type="text" type="radio">';
+		$filtered = $styles->filter_pre_kses_inputs( $html, 'post' );
+
+		self::assertStringContainsString( '<input type="radio" name="choice">', $filtered );
+		self::assertStringNotContainsString( 'password', $filtered );
+		self::assertStringNotContainsString( 'type="text"', $filtered );
+		self::assertSame( $html, $styles->filter_pre_kses_inputs( $html, 'strip' ) );
+		self::assertSame( '<p>No inputs</p>', $styles->filter_pre_kses_inputs( '<p>No inputs</p>', 'post' ) );
+		self::assertSame( '', BlogPostStyles::strip_disallowed_inputs( '<input type="radio"' ) );
+	}
+
 	/** Revision saves do not write extracted CSS to post meta. */
 	public function test_persist_extracted_styles_skips_revisions(): void {
 		WP_Mock::passthruFunction( 'wp_unslash' );
 		WP_Mock::passthruFunction( 'wp_slash' );
+		WP_Mock::userFunction( 'current_user_can' )->with( 'edit_posts' )->andReturn( true );
 		WP_Mock::userFunction( 'sanitize_post_field' )->andReturnArg( 1 );
 		WP_Mock::userFunction( 'has_filter' )->with( 'content_save_pre', 'wp_filter_post_kses' )->andReturn( 10 );
 		WP_Mock::userFunction( 'wp_is_post_revision' )->andReturnUsing(
@@ -170,6 +196,7 @@ final class BlogPostStylesTest extends TestCase {
 
 		WP_Mock::passthruFunction( 'wp_unslash' );
 		WP_Mock::passthruFunction( 'wp_slash' );
+		WP_Mock::userFunction( 'current_user_can' )->with( 'edit_posts' )->andReturn( true );
 		WP_Mock::userFunction( 'sanitize_post_field' )->andReturnArg( 1 );
 		WP_Mock::userFunction( 'has_filter' )->with( 'content_save_pre', 'wp_filter_post_kses' )->andReturn( 10 );
 		WP_Mock::userFunction( 'wp_is_post_revision' )->with( 9808 )->andReturn( false );
@@ -238,11 +265,11 @@ final class BlogPostStylesTest extends TestCase {
 
 		$tags = $styles->allowed_post_html( $original, 'post' );
 		self::assertSame( array( 'class' => true ), $tags['p'] ?? null );
-		$this->assert_tag_allows( $tags, 'svg', array( 'viewbox', 'stroke-width', 'aria-hidden' ) );
+		$this->assert_tag_allows( $tags, 'svg', array( 'viewbox', 'stroke-width', 'aria-hidden', 'data-*' ) );
 		$this->assert_tag_allows( $tags, 'path', array( 'd' ) );
 		$this->assert_tag_allows( $tags, 'circle', array( 'cx', 'cy', 'r' ) );
 		$this->assert_tag_allows( $tags, 'rect', array( 'rx' ) );
-		$this->assert_tag_allows( $tags, 'input', array( 'type', 'checked', 'class', 'id', 'name' ) );
+		$this->assert_tag_allows( $tags, 'input', array( 'type', 'checked', 'class', 'id', 'name', 'data-*' ) );
 		$this->assert_tag_allows( $tags, 'img', array( 'decoding', 'fetchpriority' ) );
 		$this->assert_tag_allows( $tags, 'details', array( 'open' ) );
 		$this->assert_tag_allows( $tags, 'label', array( 'for' ) );

@@ -351,6 +351,8 @@ final class ModuleTest extends TestCase {
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_play_cdn.after', BlogPostStyles::class, 'print_post_css', 20 );
 		$this->expect_action_on_any( 'wp_head', BlogPostStyles::class, 'print_post_css', 1000010 );
 		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
+		WP_Mock::expectFilterAdded( 'pre_kses', array( new AnyInstance( BlogPostStyles::class ), 'filter_pre_kses_inputs' ), 10, 2 );
+		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
 		WP_Mock::expectFilterAdded( 'wp_insert_post_data', array( new AnyInstance( BlogPostStyles::class ), 'extract_inline_styles' ), 5, 3 );
 		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
 		WP_Mock::expectFilterAdded( 'wp_kses_allowed_html', array( new AnyInstance( BlogPostStyles::class ), 'allowed_post_html' ), 10, 2 );

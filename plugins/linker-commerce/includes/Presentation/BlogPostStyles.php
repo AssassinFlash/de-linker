@@ -27,6 +27,133 @@ final class BlogPostStyles {
 	private const INLINE_STYLE_PROPERTIES = array( 'list-style', 'overflow-wrap', 'overflow-x', 'table-layout', 'text-decoration-thickness', 'text-underline-offset', 'word-break' );
 
 	/**
+	 * Extra attributes allowed on editorial and SVG tags in post content.
+	 *
+	 * @var array<string, array<string, true>>
+	 */
+	private const POST_TAG_ATTRIBUTES = array(
+		'svg'      => array(
+			'xmlns'           => true,
+			'viewbox'         => true,
+			'fill'            => true,
+			'stroke'          => true,
+			'stroke-width'    => true,
+			'stroke-linecap'  => true,
+			'stroke-linejoin' => true,
+			'width'           => true,
+			'height'          => true,
+			'class'           => true,
+			'id'              => true,
+			'style'           => true,
+			'role'            => true,
+			'aria-hidden'     => true,
+			'aria-label'      => true,
+			'focusable'       => true,
+			'data-*'          => true,
+		),
+		'path'     => array(
+			'd'               => true,
+			'fill'            => true,
+			'stroke'          => true,
+			'stroke-width'    => true,
+			'stroke-linecap'  => true,
+			'stroke-linejoin' => true,
+			'fill-rule'       => true,
+			'clip-rule'       => true,
+			'transform'       => true,
+			'class'           => true,
+			'style'           => true,
+		),
+		'circle'   => array(
+			'cx'           => true,
+			'cy'           => true,
+			'r'            => true,
+			'fill'         => true,
+			'stroke'       => true,
+			'stroke-width' => true,
+			'class'        => true,
+			'style'        => true,
+		),
+		'rect'     => array(
+			'x'            => true,
+			'y'            => true,
+			'width'        => true,
+			'height'       => true,
+			'rx'           => true,
+			'ry'           => true,
+			'fill'         => true,
+			'stroke'       => true,
+			'stroke-width' => true,
+			'transform'    => true,
+			'class'        => true,
+			'style'        => true,
+		),
+		'line'     => array(
+			'x1'             => true,
+			'y1'             => true,
+			'x2'             => true,
+			'y2'             => true,
+			'stroke'         => true,
+			'stroke-width'   => true,
+			'stroke-linecap' => true,
+			'class'          => true,
+			'style'          => true,
+		),
+		'polyline' => array(
+			'points'          => true,
+			'fill'            => true,
+			'stroke'          => true,
+			'stroke-width'    => true,
+			'stroke-linecap'  => true,
+			'stroke-linejoin' => true,
+			'class'           => true,
+			'style'           => true,
+		),
+		'polygon'  => array(
+			'points'          => true,
+			'fill'            => true,
+			'stroke'          => true,
+			'stroke-width'    => true,
+			'stroke-linecap'  => true,
+			'stroke-linejoin' => true,
+			'class'           => true,
+			'style'           => true,
+		),
+		'g'        => array(
+			'fill'         => true,
+			'stroke'       => true,
+			'stroke-width' => true,
+			'transform'    => true,
+			'class'        => true,
+			'id'           => true,
+			'style'        => true,
+		),
+		'input'    => array(
+			'type'          => true,
+			'name'          => true,
+			'id'            => true,
+			'class'         => true,
+			'checked'       => true,
+			'value'         => true,
+			'disabled'      => true,
+			'aria-label'    => true,
+			'aria-controls' => true,
+			'role'          => true,
+			'data-*'        => true,
+		),
+		'img'      => array(
+			'decoding'      => true,
+			'fetchpriority' => true,
+		),
+		'details'  => array(
+			'open' => true,
+		),
+		'label'    => array(
+			'for' => true,
+		),
+	);
+
+	/**
 	 * Whether the single post's CSS was already printed on this request.
 	 *
 	 * @var bool
@@ -34,9 +161,9 @@ final class BlogPostStyles {
 	private bool $printed = false;
 
 	/**
-	 * Extracted CSS waiting for the saved post ID.
+	 * Extracted CSS waiting for the saved post ID, keyed by post ID (`0` for new inserts).
 	 *
-	 * @var list<array{id: int, css: string, explicit_meta: bool}>
+	 * @var array<int, array{css: string, explicit_meta: bool}>
 	 */
 	private array $pending_css = array();
 
@@ -45,6 +172,7 @@ final class BlogPostStyles {
 		add_action( 'init', array( $this, 'register_meta' ) );
 		add_filter( 'wp_insert_post_data', array( $this, 'extract_inline_styles' ), 5, 3 );
 		add_action( 'wp_after_insert_post', array( $this, 'persist_extracted_styles' ), 5, 2 );
+		add_filter( 'pre_kses', array( $this, 'filter_pre_kses_inputs' ), 10, 2 );
 		add_filter( 'wp_kses_allowed_html', array( $this, 'allowed_post_html' ), 10, 2 );
 		add_filter( 'safe_style_css', array( $this, 'allowed_inline_css' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_css_cache.after', array( $this, 'print_post_css' ), 20 );
@@ -68,6 +196,20 @@ final class BlogPostStyles {
 	}
 
 	/**
+	 * Strips disallowed `<input>` controls before `'post'`-context kses runs anywhere.
+	 *
+	 * @param string              $content      Content to filter through kses.
+	 * @param array<mixed>|string $allowed_html Allowed HTML map or context name.
+	 * @return string
+	 */
+	public function filter_pre_kses_inputs( string $content, mixed $allowed_html ): string {
+		if ( 'post' !== $allowed_html || false === stripos( $content, '<input' ) ) {
+			return $content;
+		}
+		return self::strip_disallowed_inputs( $content );
+	}
+
+	/**
 	 * Sanitizes stored CSS while keeping combinators, at-rules and quoted content.
 	 *
 	 * @param mixed $value Value to sanitize.
@@ -78,11 +220,14 @@ final class BlogPostStyles {
 			return '';
 		}
 		$css = (string) $value;
-		$css = (string) preg_replace( '~</?style\b[^>]*>~i', '', $css );
-		$css = (string) preg_replace( '~</\s*(?:style|script)\b[^>]*>?~i', '', $css );
-		$css = (string) preg_replace( '~</\s*(?:style|script)~i', '', $css );
-		$css = (string) preg_replace( '~(?:expression\s*\(|javascript\s*:|-moz-binding\s*:|@import\b[^;]*;?)~i', '', $css );
 		$css = (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $css );
+		$css = (string) preg_replace( '~</?style\b[^>]*>~i', '', $css );
+		do {
+			$previous = $css;
+			$css      = (string) preg_replace( '~(?:expression\s*\(|javascript\s*:|-moz-binding\s*:|@import\b[^;]*;?|<!--|-->)~i', '', $css );
+			$css      = (string) preg_replace( '~</\s*(?:style|script)\b[^>]*>?~i', '', $css );
+			$css      = (string) preg_replace( '~</\s*(?:style|script)~i', '', $css );
+		} while ( $css !== $previous );
 		return trim( $css );
 	}
 
@@ -100,19 +245,18 @@ final class BlogPostStyles {
 		}
 		$raw_source = $unsanitized_postarr['post_content'] ?? ( $postarr['post_content'] ?? null );
 		$raw        = is_string( $raw_source ) ? wp_unslash( $raw_source ) : '';
-		preg_match_all( '~<style\b[^>]*>(.*?)</style>~is', $raw, $matches );
+		preg_match_all( '~<style\b[^>]*>(.*?)</style\s*>~is', $raw, $matches );
 		if ( ! empty( $matches[1] ) ) {
 			$extracted = self::sanitize_css( implode( "\n", $matches[1] ) );
 			$explicit  = isset( $postarr['meta_input'] ) && is_array( $postarr['meta_input'] ) && array_key_exists( self::META_KEY, $postarr['meta_input'] );
 			$post_id   = isset( $postarr['ID'] ) && is_numeric( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
-			if ( '' !== $extracted ) {
-				$this->pending_css[] = array(
-					'id'            => $post_id,
+			if ( '' !== $extracted && ( ( defined( 'WP_CLI' ) && WP_CLI ) || current_user_can( 'edit_posts' ) ) ) {
+				$this->pending_css[ $post_id ] = array(
 					'css'           => $extracted,
 					'explicit_meta' => $explicit,
 				);
 			}
-			$clean                = (string) preg_replace( '~<style\b[^>]*>.*?</style>\s*~is', '', $raw );
+			$clean                = (string) preg_replace( '~<style\b[^>]*>.*?</style\s*>\s*~is', '', $raw );
 			$sanitized            = sanitize_post_field( 'post_content', wp_slash( $clean ), $post_id, 'db' );
 			$data['post_content'] = is_string( $sanitized ) ? $sanitized : wp_slash( $clean );
 		}
@@ -132,9 +276,37 @@ final class BlogPostStyles {
 	 */
 	public static function strip_disallowed_inputs( string $html ): string {
 		return (string) preg_replace_callback(
-			'~<input\b[^>]*>~i',
+			'~<input\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*(?:>|$)~is',
 			static function ( array $matches ): string {
-				return 1 === preg_match( '~\btype\s*=\s*(?:"(?:radio|checkbox)"|\'(?:radio|checkbox)\'|(?:radio|checkbox)(?=[\s/>]))~i', $matches[0] ) ? $matches[0] : '';
+				$tag = $matches[0];
+				if ( ! str_ends_with( $tag, '>' ) ) {
+					return '';
+				}
+				$inner = (string) preg_replace( '~^<input\b|/?>$~is', '', $tag );
+				preg_match_all(
+					'/\s+([a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?/s',
+					$inner,
+					$attributes,
+					PREG_SET_ORDER
+				);
+				$types = array();
+				foreach ( $attributes as $attribute ) {
+					if ( 'type' === strtolower( $attribute[1] ) ) {
+						$val     = $attribute[2] ?? '';
+						$val     = '' !== $val ? $val : ( $attribute[3] ?? '' );
+						$val     = '' !== $val ? $val : ( $attribute[4] ?? '' );
+						$types[] = strtolower( trim( $val ) );
+					}
+				}
+				if ( array() === $types ) {
+					return '';
+				}
+				foreach ( $types as $type ) {
+					if ( 'radio' !== $type && 'checkbox' !== $type ) {
+						return '';
+					}
+				}
+				return $tag;
 			},
 			$html
 		);
@@ -150,24 +322,12 @@ final class BlogPostStyles {
 		if ( 'post' !== $post->post_type || false !== wp_is_post_revision( $post_id ) || false !== wp_is_post_autosave( $post_id ) || array() === $this->pending_css ) {
 			return;
 		}
-		$matched_index = null;
-		foreach ( $this->pending_css as $index => $entry ) {
-			if ( $post_id === $entry['id'] ) {
-				$matched_index = $index;
-			}
-		}
-		if ( null === $matched_index ) {
-			foreach ( $this->pending_css as $index => $entry ) {
-				if ( 0 === $entry['id'] ) {
-					$matched_index = $index;
-				}
-			}
-		}
-		if ( null === $matched_index ) {
+		$matched_key = array_key_exists( $post_id, $this->pending_css ) ? $post_id : 0;
+		$entry       = $this->pending_css[ $matched_key ] ?? null;
+		if ( null === $entry ) {
 			return;
 		}
-		$entry = $this->pending_css[ $matched_index ];
-		array_splice( $this->pending_css, $matched_index, 1 );
+		unset( $this->pending_css[ $matched_key ] );
 		if ( true === $entry['explicit_meta'] ) {
 			return;
 		}
@@ -193,145 +353,10 @@ final class BlogPostStyles {
 		if ( 'post' !== $context ) {
 			return $tags;
 		}
-		$tags['svg']         = array_merge(
-			is_array( $tags['svg'] ?? null ) ? $tags['svg'] : array(),
-			array(
-				'xmlns'           => true,
-				'viewbox'         => true,
-				'fill'            => true,
-				'stroke'          => true,
-				'stroke-width'    => true,
-				'stroke-linecap'  => true,
-				'stroke-linejoin' => true,
-				'width'           => true,
-				'height'          => true,
-				'class'           => true,
-				'id'              => true,
-				'style'           => true,
-				'role'            => true,
-				'aria-hidden'     => true,
-				'aria-label'      => true,
-				'focusable'       => true,
-			)
-		);
-		$tags['path']        = array_merge(
-			is_array( $tags['path'] ?? null ) ? $tags['path'] : array(),
-			array(
-				'd'               => true,
-				'fill'            => true,
-				'stroke'          => true,
-				'stroke-width'    => true,
-				'stroke-linecap'  => true,
-				'stroke-linejoin' => true,
-				'fill-rule'       => true,
-				'clip-rule'       => true,
-				'transform'       => true,
-				'class'           => true,
-				'style'           => true,
-			)
-		);
-		$tags['circle']      = array_merge(
-			is_array( $tags['circle'] ?? null ) ? $tags['circle'] : array(),
-			array(
-				'cx'           => true,
-				'cy'           => true,
-				'r'            => true,
-				'fill'         => true,
-				'stroke'       => true,
-				'stroke-width' => true,
-				'class'        => true,
-				'style'        => true,
-			)
-		);
-		$tags['rect']        = array_merge(
-			is_array( $tags['rect'] ?? null ) ? $tags['rect'] : array(),
-			array(
-				'x'            => true,
-				'y'            => true,
-				'width'        => true,
-				'height'       => true,
-				'rx'           => true,
-				'ry'           => true,
-				'fill'         => true,
-				'stroke'       => true,
-				'stroke-width' => true,
-				'transform'    => true,
-				'class'        => true,
-				'style'        => true,
-			)
-		);
-		$tags['line']        = array_merge(
-			is_array( $tags['line'] ?? null ) ? $tags['line'] : array(),
-			array(
-				'x1'             => true,
-				'y1'             => true,
-				'x2'             => true,
-				'y2'             => true,
-				'stroke'         => true,
-				'stroke-width'   => true,
-				'stroke-linecap' => true,
-				'class'          => true,
-				'style'          => true,
-			)
-		);
-		$polyline_attributes = array(
-			'points'          => true,
-			'fill'            => true,
-			'stroke'          => true,
-			'stroke-width'    => true,
-			'stroke-linecap'  => true,
-			'stroke-linejoin' => true,
-			'class'           => true,
-			'style'           => true,
-		);
-		$tags['polyline']    = array_merge( is_array( $tags['polyline'] ?? null ) ? $tags['polyline'] : array(), $polyline_attributes );
-		$tags['polygon']     = array_merge( is_array( $tags['polygon'] ?? null ) ? $tags['polygon'] : array(), $polyline_attributes );
-		$tags['g']           = array_merge(
-			is_array( $tags['g'] ?? null ) ? $tags['g'] : array(),
-			array(
-				'fill'         => true,
-				'stroke'       => true,
-				'stroke-width' => true,
-				'transform'    => true,
-				'class'        => true,
-				'id'           => true,
-				'style'        => true,
-			)
-		);
-		$tags['input']       = array_merge(
-			is_array( $tags['input'] ?? null ) ? $tags['input'] : array(),
-			array(
-				'type'          => true,
-				'name'          => true,
-				'id'            => true,
-				'class'         => true,
-				'checked'       => true,
-				'value'         => true,
-				'disabled'      => true,
-				'aria-label'    => true,
-				'aria-controls' => true,
-				'role'          => true,
-			)
-		);
-		$tags['img']         = array_merge(
-			is_array( $tags['img'] ?? null ) ? $tags['img'] : array(),
-			array(
-				'decoding'      => true,
-				'fetchpriority' => true,
-			)
-		);
-		$tags['details']     = array_merge(
-			is_array( $tags['details'] ?? null ) ? $tags['details'] : array(),
-			array(
-				'open' => true,
-			)
-		);
-		$tags['label']       = array_merge(
-			is_array( $tags['label'] ?? null ) ? $tags['label'] : array(),
-			array(
-				'for' => true,
-			)
-		);
+		foreach ( self::POST_TAG_ATTRIBUTES as $tag => $attributes ) {
+			$existing     = $tags[ $tag ] ?? array();
+			$tags[ $tag ] = array_merge( is_array( $existing ) ? $existing : array(), $attributes );
+		}
 		return $tags;
 	}
 
