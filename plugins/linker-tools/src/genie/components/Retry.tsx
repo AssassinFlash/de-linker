@@ -1,37 +1,21 @@
-import {
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { useLayoutEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 export function Retry( {
 	retry,
-	retryAt,
+	limit,
 	checking,
 	unconfirmed,
 	inquiry,
 }: {
 	retry: () => void;
-	retryAt?: number;
+	limit?: 'waiting' | 'ready';
 	checking?: boolean;
 	unconfirmed?: boolean;
 	inquiry?: React.ReactNode;
 } ) {
 	const notice = useRef< HTMLDivElement >( null );
-	const [ elapsed, setElapsed ] = useState< number >();
-	const waiting = !! retryAt && elapsed !== retryAt;
-	useEffect( () => {
-		if ( ! retryAt ) {
-			return;
-		}
-		const timer = window.setTimeout(
-			() => setElapsed( retryAt ),
-			Math.max( 0, retryAt - Date.now() )
-		);
-		return () => window.clearTimeout( timer );
-	}, [ retryAt ] );
+	const waiting = limit === 'waiting';
 	useLayoutEffect( () => {
 		const content = notice.current?.parentElement;
 		const thread = content?.closest< HTMLElement >( '.g-stream' );
@@ -86,7 +70,7 @@ export function Retry( {
 					) }
 				</span>
 			) }
-			{ ! retryAt && (
+			{ ! limit && (
 				<span>
 					{ unconfirmed
 						? __(

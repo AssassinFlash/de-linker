@@ -9,6 +9,31 @@ import {
 	type Session,
 } from './transport';
 
+/**
+ * Share the retry deadline across the composer, actions and retry control.
+ *
+ * @param retryAt Millisecond timestamp from the refused request.
+ */
+export function useRetryWindow(
+	retryAt?: number
+): 'waiting' | 'ready' | undefined {
+	const [ elapsed, setElapsed ] = useState< number >();
+	useEffect( () => {
+		if ( ! retryAt ) {
+			return;
+		}
+		const timer = window.setTimeout(
+			() => setElapsed( retryAt ),
+			Math.max( 0, retryAt - Date.now() )
+		);
+		return () => window.clearTimeout( timer );
+	}, [ retryAt ] );
+	if ( ! retryAt ) {
+		return;
+	}
+	return elapsed === retryAt ? 'ready' : 'waiting';
+}
+
 export function useTurnRecovery(
 	chat: UseChatHelpers< UIMessage >,
 	config: GenieConfig,
@@ -107,10 +132,13 @@ export function useTurnRecovery(
 		restore,
 	] );
 	const current = attempt?.error === error ? attempt : undefined;
-	const limit = error instanceof ChatRateLimit ? error.retryAt : undefined;
+	const original = error instanceof ChatRateLimit ? error.retryAt : undefined;
+	const limit = useRetryWindow(
+		current && ! current.checking ? current.retryAt : original
+	);
 	return {
 		retry: () => retry.current?.(),
-		retryAt: current && ! current.checking ? current.retryAt : limit,
+		limit,
 		checking: !! current?.checking,
 		unconfirmed: !! current && ! current.checking,
 	};

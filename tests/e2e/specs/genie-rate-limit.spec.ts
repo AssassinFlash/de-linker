@@ -47,6 +47,15 @@ for (const { lang, tag, workspace, viewport } of matrix.filter(
 						: 'Please wait a minute'
 				);
 				await expect(button).toBeDisabled();
+				if (route === 'chat') {
+					const input = page.locator('.g-comp-in');
+					await input.fill('GW120K-HT');
+					await input.press('Enter');
+					expect(attempts).toBe(1);
+					await expect(input).toHaveValue('GW120K-HT');
+					await expect(page.locator('.g-comp-btn')).toBeDisabled();
+					await input.fill('');
+				}
 				await page.clock.fastForward(59000);
 				await expect(button).toBeDisabled();
 				expect(attempts).toBe(1);

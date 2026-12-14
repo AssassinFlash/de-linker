@@ -10,7 +10,7 @@ import { Retry } from './components/Retry';
 import { History } from './History';
 import { useDockDialog } from './useDockDialog';
 import { useReplyPosition } from './useReplyPosition';
-import { useTurnRecovery } from './useTurnRecovery';
+import { useRetryWindow, useTurnRecovery } from './useTurnRecovery';
 import { rememberInquiry } from '../protection/inquiryHandoff';
 import { entryNativeScope } from './shared/nativeScope';
 import { functionalConsent } from './shared/functionalConsent';
@@ -125,6 +125,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 	} >();
 	const [ visible, setVisible ] = useState( config.surface === 'workspace' );
 	const inset = useConsentInset( visible );
+	const limit = useRetryWindow( error?.retryAt );
 	const surfaceStyle = {
 		'--consent-inset': inset + 'px',
 	} as React.CSSProperties;
@@ -287,10 +288,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		body = (
 			<section className="g-shell">
 				{ header }
-				<Retry
-					retry={ () => load( error.id ) }
-					retryAt={ error.retryAt }
-				/>
+				<Retry retry={ () => load( error.id ) } limit={ limit } />
 			</section>
 		);
 	} else if ( auth ) {
@@ -446,11 +444,12 @@ function Thread( {
 			? ( chat.messages.at( -2 ) ?? latest )
 			: latest;
 	const content = useReplyPosition( question?.id, !! chat.error );
-	const busy =
+	const running =
 		adding || chat.status === 'submitted' || chat.status === 'streaming';
+	const busy = running || recovery.checking || recovery.limit === 'waiting';
 	useEffect( () => {
-		setBusy( busy );
-	}, [ busy, setBusy ] );
+		setBusy( running );
+	}, [ running, setBusy ] );
 	const active = useRef( false );
 	const [ accepted ] = useState( () => new WeakSet< Opening >() );
 	const fallback = useRef< { text: string; scope: Promise< string > } >();
