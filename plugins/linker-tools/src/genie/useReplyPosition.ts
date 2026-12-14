@@ -19,12 +19,13 @@ export function useReplyPosition(
 			return;
 		}
 		let position = viewport.scrollTop;
+		let end = 0;
 		const align = () => {
 			if ( ! viewport.clientHeight ) {
 				return;
 			}
 			const last = inner.lastElementChild;
-			const end = viewport.scrollHeight - viewport.clientHeight;
+			end = viewport.scrollHeight - viewport.clientHeight;
 			let target = end;
 			if ( last?.classList.contains( 'g-turn-ai' ) ) {
 				// Honor the scroll inset. The wider desktop container padding
@@ -49,11 +50,36 @@ export function useReplyPosition(
 		const stop = () => {
 			observer?.disconnect();
 			viewport.removeEventListener( 'scroll', track );
+			viewport.removeEventListener( 'wheel', interact );
+			viewport.removeEventListener( 'touchmove', interact );
+		};
+		// A gesture can arrive in the same frame as the next text chunk.
+		// Yield before the observer can move the reader back to the answer.
+		const interact = ( event: WheelEvent | TouchEvent ) => {
+			if ( 'deltaY' in event ) {
+				if ( event.ctrlKey || ! event.deltaY ) {
+					return;
+				}
+				if (
+					event.deltaY < 0
+						? viewport.scrollTop <= 0
+						: viewport.scrollTop >= end
+				) {
+					return;
+				}
+			}
+			if ( end > 0 ) {
+				stop();
+			}
 		};
 		function track() {
+			// Removing the thinking notice can clamp the scroll offset. The
+			// browser may restore it when cards arrive, before ResizeObserver
+			// has aligned the new layout. Neither move came from the reader.
 			if (
 				viewport?.clientHeight &&
-				Math.abs( viewport.scrollTop - position ) > 1
+				Math.abs( viewport.scrollTop - position ) > 1 &&
+				viewport.scrollHeight - viewport.clientHeight === end
 			) {
 				stop();
 			}
@@ -62,6 +88,8 @@ export function useReplyPosition(
 		observer?.observe( viewport );
 		observer?.observe( inner );
 		viewport.addEventListener( 'scroll', track );
+		viewport.addEventListener( 'wheel', interact, { passive: true } );
+		viewport.addEventListener( 'touchmove', interact, { passive: true } );
 		return stop;
 	}, [ question, failed ] );
 	return content;
