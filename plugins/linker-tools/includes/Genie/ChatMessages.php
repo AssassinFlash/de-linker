@@ -308,9 +308,10 @@ final class ChatMessages {
 	 * @param list<array<string,mixed>> $messages Owned stored messages.
 	 * @param string                    $kind Handoff or inquiry.
 	 * @param mixed                     $tool Required except for legacy inquiries.
+	 * @param bool                      $unique Require a single possible card for legacy recovery.
 	 * @return array<string,string>
 	 */
-	public static function anchor( array $messages, string $kind, mixed $tool ): array {
+	public static function anchor( array $messages, string $kind, mixed $tool, bool $unique = false ): array {
 		if ( ( 'handoff' === $kind || null !== $tool ) && ! self::identifier( $tool ) ) {
 			return array();
 		}
@@ -340,7 +341,7 @@ final class ChatMessages {
 					'user_message_id'      => $user['id'],
 					'tool_call_id'         => $part['toolCallId'],
 				);
-				if ( null === $tool ) {
+				if ( null === $tool && ! $unique ) {
 					return $anchor;
 				}
 			}

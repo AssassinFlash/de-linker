@@ -91,6 +91,13 @@ final class ChatReceiptTest extends TestCase {
 		$messages[1]['parts'][0]['output']['kind'] = 'inquiry';
 		$this->assertSame( array(), ChatMessages::anchor( $messages, 'handoff', 'tool-first' ) );
 		$this->assertSame( 'tool-first', ChatMessages::anchor( $messages, 'inquiry', null )['tool_call_id'] );
+		$this->assertSame( $anchor, ChatMessages::anchor( $messages, 'inquiry', null, true ) );
+		// A pre-upgrade order without a note cannot distinguish these two invitations.
+		$messages[3]['parts'][0]['state']          = 'output-available';
+		$messages[3]['parts'][0]['output']['kind'] = 'inquiry';
+		$this->assertSame( array(), ChatMessages::anchor( $messages, 'inquiry', null, true ) );
+		$this->assertSame( 'tool-last', ChatMessages::anchor( $messages, 'inquiry', null )['tool_call_id'] );
+		$this->assertSame( $anchor, ChatMessages::anchor( $messages, 'inquiry', 'tool-first' ) );
 	}
 
 	/** Only an authorized receipt can replace a withdrawn invitation in browser history. */

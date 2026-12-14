@@ -259,6 +259,7 @@ class InquiryRequest {
 				'lines'    => $lines,
 				'summary'  => $attach,
 				'page'     => $page,
+				...$anchor,
 			),
 			$request,
 			function () use ( $conversation, $customer, $message, $locale, $attach, $page, $review ) {
