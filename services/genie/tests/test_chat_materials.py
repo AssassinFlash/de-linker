@@ -151,6 +151,20 @@ def test_battery_quantities_do_not_fall_through_to_panel_count(
     assert "16" not in text and "6000" not in text
 
 
+@pytest.mark.parametrize(
+    ("lang", "question"),
+    [
+        ("en", "Battery requirements for all systems?"),
+        ("de", "Batterien für alle Systeme?"),
+    ],
+)
+def test_plural_system_noun_does_not_imply_an_unknown_selector(
+    project: WP, lang: str, question: str
+) -> None:
+    text = answer(project, saved_requirements(lang), question, lang)
+    assert "12 kWh" in text and "17 kWh" in text
+
+
 def test_explicit_second_topic_survives_battery_question(project: WP) -> None:
     text = answer(
         project,
@@ -485,6 +499,18 @@ def test_subsystem_questions_never_use_a_project_wide_equipment_figure(
             "de",
             "Welche Batterie, PV-Leistung und welchen Jahresverbrauch hat System 2?",
         ),
+        ("en", "Battery, PV capacity and annual load for System2?"),
+        ("en", "Battery, PV capacity and annual load for System No. 2?"),
+        (
+            "de",
+            "Welche Batterie, PV-Leistung und welchen Jahresverbrauch hat System Nr. 2?",
+        ),
+        ("en", "Battery, PV capacity and annual load for System number 2?"),
+        (
+            "de",
+            "Welche Batterie, PV-Leistung und welchen Jahresverbrauch hat System Nummer 2?",
+        ),
+        ("de", "Batterie, PV-Leistung und Jahresverbrauch für System-Nr. 2?"),
     ],
 )
 def test_combining_project_load_with_a_subsystem_never_unlocks_pv_totals(
@@ -496,3 +522,21 @@ def test_combining_project_load_with_a_subsystem_never_unlocks_pv_totals(
     assert "17 kWh" in text and "6000 kWh" in text
     assert "100 kWp" not in text and "16" not in text and "12 kWh" not in text
     assert ("Projekt" if lang == "de" else "project") in text
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        "System No. A",
+        "System Nr. 0",
+        "System #2.5",
+        "System Nr. 2b",
+        "System 1 and System Nr. X",
+    ],
+)
+def test_unclear_system_reference_cannot_expand_to_all_saved_systems(
+    project: WP, label: str
+) -> None:
+    raw = saved_requirements("en")
+    text = answer(project, raw, f"What is the battery requirement for {label}?", "en")
+    assert "kWh" not in text

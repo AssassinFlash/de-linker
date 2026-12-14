@@ -26,10 +26,17 @@ _LIST = re.compile(
     r"st(?:ü|ue)cklisten?|materiallisten?)\b",
     re.I,
 )
+_PV_CAPACITY = re.compile(r"kWp|PV[ -]?(?:capacity|leistung)", re.I)
+_SYSTEM_PREFIX = r"\bsystem(?:s|e)?(?=\b|[0-9])\s*(?:[-–]\s*)?"
+_NUMBER_MARKER = r"(?:#|(?:no|nr|number|nummer)\b\.?:?)\s*"
 _SYSTEM = re.compile(
-    r"\bsystem(?:s|e)?\s*#?\s*([1-9][0-9]*(?:\s*(?:,|and|und|&)\s*[1-9][0-9]*)*)"
-    r"(?!\w|[.-][0-9])",
+    _SYSTEM_PREFIX
+    + rf"(?:{_NUMBER_MARKER})?"
+    + r"([1-9][0-9]*(?:\s*(?:,|and|und|&)\s*[1-9][0-9]*)*)(?!\w|[.-][0-9])",
     re.I,
+)
+_UNKNOWN_SYSTEM = re.compile(
+    _SYSTEM_PREFIX + rf"(?:{_NUMBER_MARKER}|[a-z]\b|[0-9])", re.I
 )
 
 
@@ -178,9 +185,7 @@ def _storage_answer(
     wanted = {
         n for group in _SYSTEM.findall(question) for n in re.findall("[0-9]+", group)
     }
-    if not wanted.issubset(systems) or re.search(
-        r"\bsystems?\s*#?\s*(?:[a-z]\b|[0-9])", _SYSTEM.sub("", question), re.I
-    ):
+    if not wanted.issubset(systems):
         return None
     lines = []
     for number, demand in systems.items():
@@ -277,8 +282,8 @@ def report_summary(
     bare_amount = numbered and bool(
         re.fullmatch(
             r"\s*(?:welche stückzahl ist für|stückzahl für|what quantity is planned for|quantity for)"
-            r"\s+system\s*#?\s*[1-9][0-9]*(?: vorgesehen)?\s*\??\s*",
-            question,
+            r"\s+<system>(?: vorgesehen)?\s*\??\s*",
+            _SYSTEM.sub("<system>", question),
             re.I,
         )
     )
@@ -288,6 +293,10 @@ def report_summary(
         if de
         else "I couldn’t verify the requested equipment details for this selection."
     )
+    # A malformed or unresolved selector must not fall through to a
+    # project-wide count, even if another selector in the question is valid.
+    if _UNKNOWN_SYSTEM.search(_SYSTEM.sub("", question)):
+        return unavailable
     if not battery and (
         numbered
         or (
@@ -317,7 +326,7 @@ def report_summary(
     # are project-wide. Do not use them for a numbered system.
     if numbered:
         scoped = [materials] if materials else []
-        if equipment or re.search(r"kWp|PV[ -]?(?:capacity|leistung)", question, re.I):
+        if equipment or _PV_CAPACITY.search(question):
             scoped.append(unavailable)
         if load and (annual := _annual_load(raw, de)):
             scoped.append(annual)
@@ -383,9 +392,7 @@ def _annual_load(raw: Json, de: bool) -> str | None:
 def _project_figures(
     raw: Json, page: PageContext, de: bool, question: str, *, focused: bool
 ) -> list[str]:
-    pv_requested = not focused or re.search(
-        r"kWp|PV[ -]?(?:capacity|leistung)", question, re.I
-    )
+    pv_requested = not focused or _PV_CAPACITY.search(question)
     load_requested = not focused or _LOAD.search(question)
     if not pv_requested and not load_requested:
         return []
