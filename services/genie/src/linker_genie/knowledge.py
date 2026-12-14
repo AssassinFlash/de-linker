@@ -135,6 +135,7 @@ class KnowledgeSearch:
         snapshot: Snapshot | None = None,
         *,
         doc_types: tuple[str, ...] | None = None,
+        separate_files: bool = False,
         clock: timing.Timing | None = None,
     ) -> dict[str, Any]:
         """The tool result for `arguments`, or `{"error": …}` for an invalid input."""
@@ -156,6 +157,8 @@ class KnowledgeSearch:
                 options: dict[str, Any] = {"doc_types": doc_types} if doc_types else {}
                 if isinstance(index, DocumentIndex):
                     options["waiting"] = self._waiting(index)
+                    if separate_files:
+                        options["separate_files"] = True
                 with timing.phase(clock, "knowledge.rank"):
                     hits = index.search(
                         query,

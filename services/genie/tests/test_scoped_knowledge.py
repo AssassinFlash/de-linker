@@ -11,13 +11,16 @@ from test_retrieval import AxisEncoder, chunk
 from index import corpus, store
 from index.corpus import DocumentRow
 from index.publication import scope_proofs
+from linker_genie.chat_documents import FileRequest
 from linker_genie.embedding import pack
 from linker_genie.knowledge import KnowledgeSearch, record
 from linker_genie.publication import Snapshot
 from linker_genie.retrieval import DocumentIndex
 
 
-def catalogue(root: Path, *, other_rows: int = 0) -> dict[str, Any]:
+def catalogue(
+    root: Path, *, other_rows: int = 0, manual: bool = False
+) -> dict[str, Any]:
     raw = manifest()
     raw["documents"] = []
     docs = []
@@ -48,6 +51,35 @@ def catalogue(root: Path, *, other_rows: int = 0) -> dict[str, Any]:
             )
         )
         passages.append(chunk(ref, sha, 2, f"{model} PV input power {power} kW"))
+    if manual:
+        sha = "a" * 64
+        model = "H2-20K-T3"
+        url = "https://site.test/manual.pdf"
+        raw["products"][0]["documents"].append("guide")
+        raw["documents"].append(
+            {
+                **raw["documents"][0],
+                "document_id": "guide",
+                "document_revision": "guide-1",
+                "url": url,
+                "blob_sha256": sha,
+                "type": "manual",
+            }
+        )
+        docs.append(
+            DocumentRow(
+                sha, (url,), model, "", (), (model,), "manual", "en", 48, "indexed"
+            )
+        )
+        passages.extend(
+            chunk(
+                f"guide-{i}",
+                sha,
+                i,
+                f"{model} manual Handbuch installation instructions step {i}",
+            )
+            for i in range(1, 49)
+        )
     passages.extend(
         chunk(f"extra-{i}", "2" * 64, 1, f"H2-30K-T3 installation step {i}")
         for i in range(other_rows)
@@ -73,10 +105,53 @@ def catalogue(root: Path, *, other_rows: int = 0) -> dict[str, Any]:
         docs,
         [(p["product_id"], p["model"]) for p in raw["products"]],
         passages,
-        [pack([1, 0, 0])] + [pack([0, 1, 0])] * (other_rows + 1),
+        [pack([1, 0, 0])] + [pack([0, 1, 0])] * (len(passages) - 1),
     )
     store.export(root / "corpus", root / "index.sqlite")
     return raw
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+@pytest.mark.parametrize("vectors", [False, True])
+def test_document_links_cover_each_available_kind_in_one_published_lookup(
+    tmp_path: Path, lang: str, vectors: bool
+) -> None:
+    raw = catalogue(tmp_path, manual=True)
+    snapshot = Snapshot.read(raw)
+    calls: list[str] = []
+
+    class CountingEncoder(AxisEncoder):
+        def embed_query(self, text: str) -> bytes:
+            calls.append(text)
+            return pack([0, 1, 0])
+
+    with (
+        closing(
+            DocumentIndex(
+                tmp_path / "index.sqlite", CountingEncoder() if vectors else None
+            )
+        ) as index,
+        closing(authority(raw)) as woo,
+    ):
+        search = KnowledgeSearch(lambda: index, woo)
+        for pid in (1, 2):
+            model = snapshot.products[pid]["model"]
+            request = FileRequest(pid, model, ("datasheet", "manual"))
+            query = request.query(lang)
+            args = {
+                "query": query,
+                "lang": lang,
+                "product_ids": [pid if lang == "en" else pid + 100],
+            }
+            calls.clear()
+            result = search.search(
+                args, snapshot, doc_types=request.kinds, separate_files=True
+            )
+            pages = request.pages(result["hits"], snapshot, lang)
+            expected = [f"sheet-{pid}", "guide"] if pid == 1 else ["sheet-2"]
+            assert [h["document_id"] for h in pages] == expected
+            assert pages[0]["page"] == 2
+            assert calls == ([query] if vectors else [])
 
 
 def test_mixed_storefront_ids_keep_both_models_and_their_own_sources(

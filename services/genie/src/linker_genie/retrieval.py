@@ -22,6 +22,7 @@ import time
 from collections.abc import Iterator, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
+from itertools import zip_longest
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -531,6 +532,7 @@ class DocumentIndex:
         publication: Snapshot | None = None,
         *,
         fresh: bool = False,
+        separate_files: bool = False,
         waiting: AbstractContextManager[None] | None = None,
     ) -> list[DocumentHit]:
         """The k best chunks for `query`; `lang` (en|de) picks the title language.
@@ -568,6 +570,26 @@ class DocumentIndex:
                 if not permits:
                     self.last_ranking = "keywords"
                     return []
+                if (
+                    separate_files
+                    and products
+                    and len(products) == 1
+                    and doc_types
+                    and len(doc_types) > 1
+                ):
+                    hits = self._file_hits(
+                        query,
+                        lang,
+                        products,
+                        doc_types,
+                        k,
+                        query_vector,
+                        current,
+                        permits,
+                    )
+                    if neighbours:
+                        return self.with_page_neighbours(hits, lang, permits=permits)
+                    return hits
                 return self._rank(
                     query,
                     lang,
@@ -587,6 +609,46 @@ class DocumentIndex:
         return self._rank(
             query, lang, product_ids, doc_types, k, query_vector, neighbours, None, None
         )
+
+    def _file_hits(
+        self,
+        query: str,
+        lang: str,
+        products: Sequence[int],
+        kinds: Sequence[str],
+        k: int,
+        query_vector: bytes | None,
+        current: Snapshot,
+        permits: dict[int, Permit],
+    ) -> list[DocumentHit]:
+        """Rank each requested file type before either candidate limit.
+
+        The caller holds one generation of citations and has encoded the
+        query once. Round-robin the hits within the original result budget.
+        """
+        groups: dict[str, dict[int, Permit]] = {}
+        for row, permit in permits.items():
+            doc = current.documents.get(permit["document_id"])
+            if doc and doc.get("type") in kinds:
+                groups.setdefault(doc["type"], {})[row] = permit
+        rankings = [
+            self._rank(
+                query,
+                lang,
+                products,
+                (kind,),
+                k,
+                query_vector,
+                False,
+                current,
+                groups[kind],
+            )
+            for kind in dict.fromkeys(kinds)
+            if kind in groups
+        ]
+        return [
+            hit for batch in zip_longest(*rankings) for hit in batch if hit is not None
+        ][:k]
 
     def _rank(
         self,
