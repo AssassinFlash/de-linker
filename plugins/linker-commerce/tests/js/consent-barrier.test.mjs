@@ -364,6 +364,30 @@ test('late CookieYes preferences receive focus and return to their real opener',
 	assert.equal(window.__reloads, 0);
 });
 
+test('Cloudflare RUM stays inert until analytics consent and keeps its beacon configuration', async () => {
+	const cf = '<script type="text/plain" data-cookieyes="cookieyes-analytics" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"abc"}\'></script>';
+	const window = page(cf, { url: 'https://linker.test/' });
+	await new Promise((done) => window.document.addEventListener('DOMContentLoaded', done));
+	window.document.cookie = 'cookieyes-consent=action:yes,analytics:no';
+	window.document.dispatchEvent(new window.Event('cookieyes_consent_update'));
+	let scripts = Array.from(window.document.querySelectorAll('script[src*="cloudflareinsights.com/beacon.min.js"]'));
+	assert.equal(scripts.length, 1);
+	assert.equal(scripts[0].type, 'text/plain');
+
+	window.document.cookie = 'cookieyes-consent=action:yes,analytics:yes';
+	window.document.dispatchEvent(new window.Event('cookieyes_consent_update'));
+	scripts = Array.from(window.document.querySelectorAll('script[src*="cloudflareinsights.com/beacon.min.js"]'));
+	assert.equal(scripts.length, 1);
+	assert.notEqual(scripts[0].type, 'text/plain');
+	assert.equal(scripts[0].dataset.linkerCfRumReleased, '1');
+	assert.equal(scripts[0].getAttribute('data-cf-beacon'), '{"token":"abc"}');
+	assert.equal(scripts[0].defer, true);
+
+	window.document.cookie = 'cookieyes-consent=action:yes,analytics:no';
+	window.document.dispatchEvent(new window.Event('cookieyes_consent_update'));
+	assert.equal(window.__reloads, 1);
+});
+
 test('an overflowing notice can be read by keyboard and loses its fade at the last line', async () => {
 	const window = page('<div class="cky-modal"><section id="ckyPreferenceCenter"></section></div>');
 	await new Promise((resolve) => window.addEventListener('load', resolve));

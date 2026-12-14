@@ -147,15 +147,13 @@ test('a delayed preparation never dispatches an abandoned request after the dial
 	assert.equal(calls.filter(call => call.url === '/submit').length, 1);
 });
 
-test('the inquiry context only creates a decorative image for a product thumbnail', async t => {
+test('the inquiry context never injects a decorative product thumbnail', async t => {
 	const { get, trigger } = fixture(t, []);
 	trigger.click();
 	assert.equal(get('.lk-inq-ctx img'), null);
 	trigger.dataset.linkerDirectInquiry = JSON.stringify({ title: 'Model X', thumb_url: 'https://linker.test/model.webp' });
 	trigger.click();
-	const image = get('.lk-inq-ctx img');
-	assert.equal(image.src, 'https://linker.test/model.webp');
-	assert.equal(image.alt, '');
+	assert.equal(get('.lk-inq-ctx img'), null);
 	trigger.dataset.linkerDirectInquiry = JSON.stringify({ title: 'Project' });
 	trigger.click();
 	assert.equal(get('.lk-inq-ctx img'), null);

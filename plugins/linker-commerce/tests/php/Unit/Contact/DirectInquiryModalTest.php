@@ -31,6 +31,9 @@ final class DirectInquiryModalTest extends TestCase {
 		foreach ( array( 'data-inq-tab="quote"', 'data-inq-tab="wa"', ContactChannels::WHATSAPP_BASE, ContactChannels::GERMANY_PHONE, ContactChannels::DIRECT_PHONE, 'sales@de-linker.com', ContactChannels::DIRECT_EMAIL ) as $item ) {
 			$this->assertStringContainsString( $item, $html );
 		}
+		$this->assertStringContainsString( 'linker-project-desk-colleague.webp', $html );
+		$this->assertStringContainsString( '<p id="lk-inq-title">', $html );
+		$this->assertStringNotContainsString( '<h2', $html );
 	}
 
 	/** A private account page supplies the core session bootstrap and skips the guest challenge. */
@@ -46,6 +49,7 @@ final class DirectInquiryModalTest extends TestCase {
 	/** The same static footer view used by WordPress. */
 	private function shell(): string {
 		$this->plain_text();
+		WP_Mock::userFunction( 'plugins_url' )->andReturnUsing( static fn( string $path ): string => '/wp-content/plugins/linker-commerce/' . $path );
 		WP_Mock::userFunction( 'rest_url' )->andReturnUsing( static fn( string $path ): string => '/wp-json/' . $path );
 		WP_Mock::userFunction( 'get_privacy_policy_url' )->andReturn( '/privacy/' );
 		ob_start();

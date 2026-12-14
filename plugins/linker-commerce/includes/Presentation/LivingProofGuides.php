@@ -52,9 +52,11 @@ final class LivingProofGuides {
 		$text    = wp_strip_all_tags( strip_shortcodes( $post->post_content ) );
 		$words   = (int) preg_match_all( '/\S+/u', $text );
 		$minutes = max( 1, (int) ceil( $words / 200 ) );
+		$excerpt = (string) preg_replace( '/(\S)\.{3,}\s*Read\s+More(?:\.{2,}|…)?\s*$/iu', '$1.', wp_strip_all_tags( get_the_excerpt( $post ) ) );
+		$excerpt = (string) preg_replace( '/\s*(?:\.{2,}|…)?\s*Read\s+More(?:\.{2,}|…)?\s*$/iu', '', $excerpt );
 		return array(
 			'title'    => get_the_title( $post ),
-			'summary'  => wp_trim_words( wp_strip_all_tags( get_the_excerpt( $post ) ), 24 ),
+			'summary'  => wp_trim_words( $excerpt, 24 ),
 			'category' => GuideCategories::primary( $post ),
 			'reading'  => $minutes . ( 'de' === $lang ? ' Min. Lesezeit' : ' min read' ),
 		);
