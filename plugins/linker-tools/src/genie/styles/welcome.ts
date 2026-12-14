@@ -1,0 +1,71 @@
+// On short screens the welcome and both choices form one uninterrupted reading area.
+// Once writing starts the conversation and composer regain their own scroll areas.
+export const welcome = /* css */ `
+@media (max-width: 359px) and (max-height: 640px), (max-height: 500px) {
+	.g-shell--workspace .g-head {
+		padding-block: 8px;
+	}
+	.g-shell--workspace .g-legal {
+		margin-top: 4px;
+	}
+	.g-shell--workspace .g-foot {
+		padding-block: 8px 4px;
+	}
+	.g-shell .g-stream:has(.g-stream-inner > .g-opts-grid) {
+		padding: 8px 12px;
+	}
+	.g-stream-inner:has(> .g-opts-grid),
+	.g-stream-inner > .g-opts-grid {
+		gap: 8px;
+	}
+	.g-stream-inner:has(> .g-opts-grid) > .g-ai-card {
+		padding: 8px 12px;
+		line-height: 1.4;
+	}
+	.g-stream-inner > .g-opts-grid .g-opt-btn {
+		padding: 5px 12px;
+	}
+}
+
+@media (min-width: 860px) and (max-height: 500px) {
+	.g-dialog {
+		width: min(680px, 100vw - 44px);
+		height: calc(100dvh - var(--consent-inset) - 24px);
+		inset-block-end: calc(var(--consent-inset) + 12px);
+	}
+}
+
+@media (min-width: 541px) and (max-height: 500px) {
+	.g-stream-inner > .g-opts-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 541px) and (max-height: 380px) {
+	/* Let the disclosure sit on the panel itself, clear of the action group. */
+	.g-stream-inner:has(> .g-opts-grid) > .g-ai-card {
+		background: transparent;
+		border: 0;
+		padding: 0 6px;
+	}
+}
+
+@media (max-height: 500px) {
+	.g-shell:has(.g-comp-in:placeholder-shown):not(:has(.g-help[open], .g-picks))
+		.g-stream:has(.g-stream-inner > .g-opts-grid) {
+		flex: 1 0 auto;
+		overflow: visible;
+	}
+	.g-shell--workspace:has(.g-stream-inner > .g-opts-grid):has(.g-comp-in:placeholder-shown):not(:has(.g-help[open], .g-picks)) {
+		min-height: var(--thread-height);
+		height: auto;
+	}
+	.g-shell--dock:has(.g-stream-inner > .g-opts-grid) {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.g-shell--dock:has(.g-stream-inner > .g-opts-grid):has(.g-comp-in:placeholder-shown):not(:has(.g-help[open], .g-picks)) > .g-foot {
+		flex-shrink: 0;
+	}
+}
+`;

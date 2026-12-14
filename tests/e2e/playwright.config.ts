@@ -38,18 +38,19 @@ export default defineConfig({
 			name: 'chromium',
 			use: { ...devices['Desktop Chrome'] },
 		},
-		// Header positioning and the PV entry journey run across browser engines.
+		// Exercise native focus, input sizing and responsive layout across browser engines.
 		{
 			name: 'webkit',
 			testMatch: [
 				'header-parity.spec.ts',
 				'planner-direct-capacity.spec.ts',
+				'genie-draft.spec.ts',
 			],
 			use: { ...devices['Desktop Safari'] },
 		},
 		{
 			name: 'firefox',
-			testMatch: 'header-parity.spec.ts',
+			testMatch: ['header-parity.spec.ts', 'genie-draft.spec.ts'],
 			use: {
 				...devices['Desktop Firefox'],
 				// The header fixture runs entirely on the local WordPress instance.

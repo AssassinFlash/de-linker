@@ -7,6 +7,7 @@ import { __ } from '@wordpress/i18n';
 import { Cards, CardContext, Answer, Question, Options } from './Cards';
 import { Composer, type Prompt } from './Composer';
 import { History } from './History';
+import { useDockDialog } from './useDockDialog';
 import { rememberInquiry } from '../protection/inquiryHandoff';
 import { entryNativeScope } from './shared/nativeScope';
 import { functionalConsent } from './shared/functionalConsent';
@@ -142,10 +143,15 @@ export function Surface( { config }: { config: GenieConfig } ) {
 	} as React.CSSProperties;
 	const [ queue, setQueue ] = useState< Opening[] >( [] );
 	const context = useRef< Context >( { page: config.page } );
-	const opener = useRef< HTMLElement >();
-	const dialog = useRef< HTMLDialogElement >( null );
 	const pending = useRef( 0 );
 	const workspace = config.surface === 'workspace';
+	const { dialog, opener, dismiss, focusDock, closeDock } = useDockDialog( {
+		visible,
+		workspace,
+		inset,
+		loading,
+		error,
+	} );
 	const [ rail, setRail ] = useState( false );
 	const [ busy, setBusy ] = useState( false );
 	const [ expanding, setExpanding ] = useState( false );
@@ -159,7 +165,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		window.dispatchEvent(
 			new CustomEvent( 'linker-genie-state', { detail: { open: false } } )
 		);
-		opener.current?.focus( { preventScroll: true } );
+		closeDock();
 	}
 	const load = useCallback(
 		async ( id?: number, warm?: Promise< Session | null > ) => {
@@ -193,7 +199,10 @@ export function Surface( { config }: { config: GenieConfig } ) {
 	useEffect( () => {
 		const show = ( event: Event ) => {
 			const detail = ( event as CustomEvent< Opening > ).detail ?? {};
-			opener.current = detail.opener;
+			if ( detail.opener && detail.opener !== document.body ) {
+				opener.current = detail.opener;
+				focusDock();
+			}
 			const next = pageContext( config, detail );
 			const changed =
 				JSON.stringify( next ) !== JSON.stringify( context.current );
@@ -230,34 +239,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		return () => {
 			window.removeEventListener( 'linker-genie-open', show );
 		};
-	}, [ config, workspace, load ] );
-	useEffect( () => {
-		const node = dialog.current;
-		if ( ! node || ! visible || workspace ) {
-			return;
-		}
-		const media = window.matchMedia?.( '(max-width: 859px)' );
-		function display() {
-			if ( ! node ) {
-				return;
-			}
-			if ( node.open ) {
-				node.close?.();
-			}
-			if ( ! inset && media?.matches && node.showModal ) {
-				node.showModal();
-			} else {
-				node.setAttribute( 'open', '' );
-			}
-		}
-		display();
-		media?.addEventListener( 'change', display );
-		return () => {
-			media?.removeEventListener( 'change', display );
-			node.close?.();
-			node.removeAttribute( 'open' );
-		};
-	}, [ visible, workspace, inset ] );
+	}, [ config, workspace, load, focusDock, opener ] );
 	const header = (
 		<header className="g-head">
 			<div className="g-head-id">
@@ -296,6 +278,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 						<button
 							type="button"
 							className="g-hbtn"
+							ref={ dismiss }
 							onClick={ close }
 							aria-label={ __( 'Close', 'linker-tools' ) }
 						>
@@ -347,6 +330,9 @@ export function Surface( { config }: { config: GenieConfig } ) {
 			ref={ dialog }
 			onCancel={ close }
 			onKeyDown={ ( event ) => {
+				if ( event.defaultPrevented || event.nativeEvent.isComposing ) {
+					return;
+				}
 				if ( event.key === 'Escape' ) {
 					event.preventDefault();
 					close();
@@ -573,7 +559,10 @@ function Thread( {
 								{ context.current.page.title }
 							</div>
 						) }
-						<ThreadPrimitive.Viewport className="g-stream">
+						<ThreadPrimitive.Viewport
+							className="g-stream"
+							autoScroll={ chat.messages.length > 0 }
+						>
 							<div className="g-stream-inner">
 								<div className="g-ai-card">
 									{ config.disclosure || title() }

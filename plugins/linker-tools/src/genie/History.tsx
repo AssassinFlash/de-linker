@@ -1,4 +1,9 @@
-import { useEffect, useState } from '@wordpress/element';
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import type { GenieConfig } from './config';
 import type { Session } from './transport';
@@ -41,6 +46,52 @@ export function History( {
 	const [ to, setTo ] = useState( '' );
 	const { conversationsUrl: url, restNonce: nonce, locale } = config;
 	const current = auth.conversation_id;
+	const dismiss = useRef< HTMLButtonElement >( null );
+	const wasOpen = useRef( false );
+	useEffect( () => {
+		if ( ! open ) {
+			return;
+		}
+		const desktop = window.matchMedia?.( '(min-width: 980px)' );
+		const reset = () => {
+			if ( desktop?.matches ) {
+				closeRail();
+			}
+		};
+		desktop?.addEventListener( 'change', reset );
+		reset();
+		return () => desktop?.removeEventListener( 'change', reset );
+	}, [ open, closeRail ] );
+	useLayoutEffect( () => {
+		if ( open ) {
+			dismiss.current?.focus( { preventScroll: true } );
+		} else if ( wasOpen.current ) {
+			dismiss.current
+				?.closest( '.g-ws' )
+				?.querySelector< HTMLButtonElement >( '.g-head .g-ws-rail-btn' )
+				?.focus( { preventScroll: true } );
+		}
+		wasOpen.current = open;
+	}, [ open ] );
+	useEffect( () => {
+		const rail = dismiss.current?.closest( 'aside' );
+		if ( ! open || ! rail ) {
+			return;
+		}
+		const escape = ( event: KeyboardEvent ) => {
+			if (
+				event.key === 'Escape' &&
+				! event.defaultPrevented &&
+				! event.isComposing &&
+				dismiss.current?.getClientRects().length
+			) {
+				event.preventDefault();
+				closeRail();
+			}
+		};
+		rail.addEventListener( 'keydown', escape );
+		return () => rail.removeEventListener( 'keydown', escape );
+	}, [ open, closeRail ] );
 	useEffect( () => {
 		if ( busy ) {
 			return;
@@ -100,6 +151,7 @@ export function History( {
 				<button
 					type="button"
 					className="g-ws-rail-btn g-tdel"
+					ref={ dismiss }
 					onClick={ closeRail }
 				>
 					{ __( 'Close', 'linker-tools' ) }

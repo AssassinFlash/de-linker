@@ -45,7 +45,9 @@ export function Composer( {
 	const [ listening, setListening ] = useState( false );
 	useEffect( () => {
 		if ( prompt.mode === 'compose' ) {
-			input.current?.focus( { preventScroll: true } );
+			if ( config.surface === 'workspace' ) {
+				input.current?.focus( { preventScroll: true } );
+			}
 			return;
 		}
 		if ( prompt.text ) {
@@ -78,7 +80,7 @@ export function Composer( {
 			voice.current?.stop();
 			setListening( false );
 		};
-	}, [ prompt, locale ] );
+	}, [ prompt, locale, config.surface ] );
 	useEffect( () => {
 		if ( ! visible ) {
 			voice.current?.stop();
@@ -135,19 +137,25 @@ export function Composer( {
 	const attach = __( 'Attach / CSV', 'linker-tools' );
 	return (
 		<footer className="g-foot">
-			{ files.map( ( pick, index ) => (
-				<button
-					type="button"
-					className="g-opt-btn"
-					key={ index }
-					disabled={ preparing }
-					onClick={ () =>
-						setFiles( files.filter( ( item ) => item !== pick ) )
-					}
-				>
-					{ pick.file.filename } ×
-				</button>
-			) ) }
+			{ files.length > 0 && (
+				<div className="g-picks">
+					{ files.map( ( pick, index ) => (
+						<button
+							type="button"
+							className="g-opt-btn"
+							key={ index }
+							disabled={ preparing }
+							onClick={ () =>
+								setFiles(
+									files.filter( ( item ) => item !== pick )
+								)
+							}
+						>
+							{ pick.file.filename } ×
+						</button>
+					) ) }
+				</div>
+			) }
 			{ error && (
 				<div className="g-fault" role="alert">
 					{ error }
@@ -183,6 +191,26 @@ export function Composer( {
 					setError( '' );
 				} }
 			>
+				<textarea
+					rows={ 1 }
+					ref={ input }
+					maxLength={ 8000 }
+					className="g-comp-in"
+					aria-label={ __( 'Ask Genie', 'linker-tools' ) }
+					placeholder={ __( 'Ask Genie', 'linker-tools' ) }
+					value={ text }
+					onChange={ ( event ) => setText( event.target.value ) }
+					onKeyDown={ ( event ) => {
+						if (
+							event.key === 'Enter' &&
+							! event.shiftKey &&
+							! event.nativeEvent.isComposing
+						) {
+							event.preventDefault();
+							event.currentTarget.form?.requestSubmit();
+						}
+					} }
+				/>
 				<button
 					type="button"
 					ref={ chooseButton }
@@ -203,26 +231,6 @@ export function Composer( {
 							Array.from( event.currentTarget.files ?? [] )
 						);
 						event.currentTarget.value = '';
-					} }
-				/>
-				<textarea
-					rows={ 1 }
-					ref={ input }
-					maxLength={ 8000 }
-					className="g-comp-in"
-					aria-label={ __( 'Ask Genie', 'linker-tools' ) }
-					placeholder={ __( 'Ask Genie', 'linker-tools' ) }
-					value={ text }
-					onChange={ ( event ) => setText( event.target.value ) }
-					onKeyDown={ ( event ) => {
-						if (
-							event.key === 'Enter' &&
-							! event.shiftKey &&
-							! event.nativeEvent.isComposing
-						) {
-							event.preventDefault();
-							event.currentTarget.form?.requestSubmit();
-						}
 					} }
 				/>
 				<button
@@ -258,8 +266,25 @@ function Help( { config }: { config: GenieConfig } ) {
 				node.querySelector( 'summary' )?.focus();
 			}
 		}
+		// Opening a summary below the fold can scroll the workspace behind
+		// the sticky site header. Only realign the short standalone page.
+		const reveal = () => {
+			if (
+				node?.open &&
+				window.matchMedia?.( '(max-height: 500px)' ).matches
+			) {
+				node.closest( '.g-ws' )?.scrollIntoView?.( {
+					block: 'start',
+					behavior: 'instant',
+				} );
+			}
+		};
+		node?.addEventListener( 'toggle', reveal );
 		node?.addEventListener( 'keydown', escape );
-		return () => node?.removeEventListener( 'keydown', escape );
+		return () => {
+			node?.removeEventListener( 'toggle', reveal );
+			node?.removeEventListener( 'keydown', escape );
+		};
 	}, [] );
 	return (
 		<details ref={ details } className="g-help">
