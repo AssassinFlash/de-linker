@@ -32,6 +32,7 @@ export const products = /* css */ `
 }
 .g-pcard-heading > div {
 	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .g-pcard-pedestal {
 	width: 72px;
@@ -43,6 +44,25 @@ export const products = /* css */ `
 	display: grid;
 	place-items: center;
 	grid-template: 100% / 100%;
+}
+.g-pcard-pedestal > * {
+	grid-area: 1 / 1;
+}
+.g-pcard-pedestal span {
+	display: grid;
+	justify-items: center;
+	gap: 6px;
+	max-width: 100%;
+	color: #31675b;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+	text-align: center;
+	text-wrap: balance;
+}
+.g-pcard-pedestal span + img {
+	opacity: 0;
 }
 .g-pcard-pedestal img {
 	max-width: 100%;
@@ -144,6 +164,19 @@ export const products = /* css */ `
 		width: 100%;
 		height: clamp(116px, calc(100dvh - 784px), 146px);
 		padding: 7px;
+	}
+}
+@media (min-width: 980px) and (max-height: 959px) {
+	@container product (min-width: 232px) {
+		.g-shell--workspace .g-pcard-heading {
+			flex-direction: row;
+			align-items: center;
+		}
+		.g-shell--workspace .g-pcard-pedestal {
+			width: 76px;
+			height: 92px;
+			padding: 6px;
+		}
 	}
 }
 @container product (max-width: 260px) {
