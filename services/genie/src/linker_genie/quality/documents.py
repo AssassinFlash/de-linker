@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from linker_genie import knowledge
+from linker_genie.chat_rating import Rating, rating
 from linker_genie.chat_tools import Desk, public_url
 from linker_genie.facts import knowledge_qualifications
 from linker_genie.publication import Snapshot
@@ -17,10 +18,22 @@ PAGE_LABEL = re.compile(r"\b(?:page|seite|[ps]\.)\s*([1-9]\d*)\b(?![.,]\d)", re.
 
 
 def bind_references(
-    blocks: list[Json], calls: list[Json], links: re.Pattern[str]
+    blocks: list[Json],
+    calls: list[Json],
+    links: re.Pattern[str],
+    *,
+    rated_reference: str | None = None,
 ) -> None:
     """Resolve the final text against this response, including cards shown after it."""
     targets = product_links(calls)
+    # AC output and PV input can share a page. The selected measurement
+    # determines the reference. A URL match alone cannot do that.
+    if (
+        rated_reference
+        and (source := rated_page(calls))
+        and source.ref == rated_reference
+    ):
+        targets[source.url] = rated_reference
     pages: dict[str, set[str]] = {}
     parents: dict[tuple[int, str], Json] = {}
     for block in blocks:
@@ -262,6 +275,17 @@ def _products(call: Json) -> Iterator[Json]:
         yield result
     elif call.get("name") == "linker/compare-products":
         yield from result.get("products") or []
+
+
+def rated_page(calls: list[Json]) -> Rating | None:
+    """Reconstruct the exact figure from the follow-up's one product read."""
+    if len(calls) == 1 and calls[0].get("name") == "linker/get-product":
+        for row in _products(calls[0]):
+            if row.get("product_id") == (calls[0].get("arguments") or {}).get(
+                "product_id"
+            ):
+                return rating(row)
+    return None
 
 
 def product_links(calls: list[Json]) -> dict[str, str]:

@@ -68,6 +68,7 @@ class Desk:
     correction: Route | None = None
     selection_ids: frozenset[int] | None = None
     clock: timing.Timing = field(default_factory=timing.Timing)
+    rated_reference: str | None = None
 
     def wording(self, en: str, de: str) -> str:
         return de if self.lang == "de" else en

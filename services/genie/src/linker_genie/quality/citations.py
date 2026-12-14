@@ -24,6 +24,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from linker_genie.chat_cards import display_value
 from linker_genie.facts import TurnFacts, collect, merge
 from linker_genie.grounding.number_claims import bare_numbers, catalogue_name_phrases
 from linker_genie.quality import documents
@@ -65,6 +66,10 @@ def verify(turn: LoggedTurn) -> list[str]:
     blocks = [b for b in turn.output.get("blocks") or [] if isinstance(b, dict)]
     pages: dict[str, int] = {}
     links = documents.product_links(turn.tool_calls)
+    rating = documents.rated_page(turn.tool_calls)
+    if rating and any(rating.ref in b.get("refs", []) for b in blocks):
+        pages[rating.ref] = rating.page
+        links[rating.url] = rating.ref
     # Record the shipped targets first. The text can precede its tool cards.
     for block in blocks:
         if block.get("type") == "document" and ("source" in block or "page" in block):
@@ -110,7 +115,21 @@ def verify(turn: LoggedTurn) -> list[str]:
                             "links a PDF outside this answer's cited documents"
                         )
             cited = {str(pages[r]) for r in refs if r in pages}
-            for number in bare_numbers(_claims(text, cited, links), phrases):
+            claims = _claims(text, cited, links)
+            numbers = bare_numbers(claims, phrases)
+            if rating and rating.ref in refs:
+                # The same Woo row can also contain maximum AC and PV input.
+                # Only the cited nominal field licenses this one measurement.
+                expected = display_value(
+                    rating.kw, "de" if turn.locale.startswith("de") else "en"
+                )
+                if numbers != [expected] or not re.search(
+                    rf"(?<![\w.,+−-]){re.escape(expected)} kW(?![\w/])", claims
+                ):
+                    failures.append(
+                        "rated AC output differs from its cited value or unit"
+                    )
+            for number in numbers:
                 if not _occurs(number, sources):
                     failures.append(f"states {number}, which no tool result contains")
                 else:
