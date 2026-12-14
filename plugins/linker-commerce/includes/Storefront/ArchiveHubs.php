@@ -57,7 +57,7 @@ final class ArchiveHubs {
 				array(
 					'theme'       => 'dark',
 					'status'      => 'Herstellerseitig abgelöst',
-					'legacy'      => 'SAJ Elekeeper CH3-75K..125K-T6/T8',
+					'legacy'      => 'SAJ Elekeeper CH3-75K–125K-T6/T8',
 					'active_name' => 'GoodWe GW100K-ETR-G10 (100 kW) / SAJ CHS2-50K-T6-X (50 kW)',
 					'active_spec' => 'Dreiphasiger Gewerbe-Hybridwechselrichter · ZEREZ-Prototypenbestätigung nach VDE-AR-N 4110 für GoodWe ETR-G10',
 					'pdp_path'    => 'de/produkt/goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter/',
@@ -84,7 +84,7 @@ final class ArchiveHubs {
 				array(
 					'theme'       => 'dark',
 					'status'      => 'Superseded C&I series',
-					'legacy'      => 'SAJ Elekeeper CH3-75K..125K-T6/T8',
+					'legacy'      => 'SAJ Elekeeper CH3-75K–125K-T6/T8',
 					'active_name' => 'GoodWe GW100K-ETR-G10 (100 kW) / SAJ CHS2-50K-T6-X (50 kW)',
 					'active_spec' => 'Three-phase C&I hybrid · ZEREZ prototype confirmation under VDE-AR-N 4110 for GoodWe ETR-G10',
 					'pdp_path'    => 'product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/',
@@ -122,7 +122,7 @@ final class ArchiveHubs {
 				array(
 					'theme'       => 'light',
 					'status'      => 'Vorserie durch ESA G20/G21 abgelöst',
-					'legacy'      => 'GoodWe Lynx Home F / F Plus+ (LX-F6.6-H .. LX-F16.4-H)',
+					'legacy'      => 'GoodWe Lynx Home F / F Plus+ (LX-F6.6-H–LX-F16.4-H)',
 					'active_name' => 'GoodWe GW8.3-BAT-D-G21 (5,1–49,9 kWh) / SAJ HS2-10K-T2-X',
 					'active_spec' => 'Direkte modulare GoodWe-HV-Nachfolgegeneration mit schnellerer Montage',
 					'pdp_path'    => 'de/produkt/goodwe-gw8-3-bat-d-g21-esa-batteriemodul-8-32-kwh/',
@@ -149,7 +149,7 @@ final class ArchiveHubs {
 				array(
 					'theme'       => 'light',
 					'status'      => 'Superseded by GoodWe ESA G20/G21',
-					'legacy'      => 'GoodWe Lynx Home F / F Plus+ (LX-F6.6-H .. LX-F16.4-H)',
+					'legacy'      => 'GoodWe Lynx Home F / F Plus+ (LX-F6.6-H–LX-F16.4-H)',
 					'active_name' => 'GoodWe GW8.3-BAT-D-G21 (5.1–49.9 kWh) / SAJ HS2-10K-T2-X',
 					'active_spec' => 'Next-generation modular GoodWe HV architecture with pre-wired stack',
 					'pdp_path'    => 'product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/',

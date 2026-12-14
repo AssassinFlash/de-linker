@@ -187,6 +187,7 @@ for (const lang of ['en', 'de'] as const) {
 				expect(r!.width).toBeCloseTo(a!.width, 1);
 				expect(r!.height).toBe(a!.height);
 				expect(r!.height).toBeGreaterThanOrEqual(44);
+				expect(p!.height).toBeGreaterThanOrEqual(44);
 				expect(p!.y).toBeGreaterThanOrEqual(a!.y + a!.height);
 				await expect(reader).toHaveAttribute('tabindex', '0');
 				await reader.focus();
@@ -203,6 +204,14 @@ for (const lang of ['en', 'de'] as const) {
 			} else {
 				expect(p!.y).toBe(a!.y);
 				expect(p!.x).toBeLessThan(r!.x);
+				await expect
+					.poll(() =>
+						reader.evaluate(
+							(el) => el.scrollHeight - el.clientHeight
+						)
+					)
+					.toBeLessThanOrEqual(1);
+				await expect(reader).toHaveCSS('mask-image', 'none');
 			}
 		}
 		const revisit = page.locator('#tv-footer-v2 .cky-banner-element');

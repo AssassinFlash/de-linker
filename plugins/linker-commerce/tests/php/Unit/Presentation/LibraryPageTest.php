@@ -263,6 +263,8 @@ final class LibraryPageTest extends TestCase {
 		$this->assertStringContainsString( 'Grid Certificate (VDE · ZEREZ)', $html );
 		$this->assertStringContainsString( '<a href="/media/900.pdf"', $html );
 		$this->assertStringContainsString( '<a href="/produkt/goodwe-gw5-1/">GoodWe GW5.1-BAT-D-G21</a>', $html );
+		$this->assertStringContainsString( 'target="_blank" rel="noopener"', $html );
+		$this->assertSame( substr_count( $html, '<li data-t=' ), substr_count( $html, '</p></li>' ) );
 	}
 
 	/** Each primary planning file and its counterpart are linked in the static page. */

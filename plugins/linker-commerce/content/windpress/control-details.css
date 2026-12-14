@@ -100,7 +100,7 @@
 	padding-right: calc(var(--proto-control-height) + var(--proto-space-3));
 }
 
-#tv-footer-v2 .footer-contact-panel .footer-panel-heading h2 a,
+#tv-footer-v2 .footer-contact-panel .footer-panel-heading :is(h2, .footer-panel-title) a,
 #tv-footer-v2 .footer-contact-panel .footer-email-card a,
 #tv-footer-v2 .footer-contact-panel a.footer-phone {
 	min-height: var(--proto-control-height);

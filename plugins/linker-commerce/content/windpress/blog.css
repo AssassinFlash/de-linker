@@ -88,11 +88,11 @@
 #tv-blog-single-v1 .reader-adjacent-title { font-size: var(--proto-size-sm); line-height: 1.6; overflow-wrap: anywhere; hyphens: manual; }
 #tv-blog-single-v1 .reader-adjacent > a:hover { border-color: var(--proto-teal-600); background: var(--proto-teal-50); color: var(--proto-teal-700); }
 #tv-blog-single-v1 .reader-adjacent > a:focus-visible { outline: var(--proto-focus-ring); outline-offset: var(--proto-focus-offset); }
-#tv-blog-single-v1 .reader-extras h2 { margin-bottom: var(--proto-space-4); font-size: .875rem; font-weight: 600; }
+#tv-blog-single-v1 .reader-extras :is(h2, .reader-extras-title) { margin-bottom: var(--proto-space-4); font-size: .875rem; font-weight: 600; }
 #tv-blog-single-v1 .reader-author { display: grid; gap: var(--proto-space-4); margin-bottom: var(--proto-space-6); padding: var(--proto-space-4); border: 1px solid var(--proto-neutral-200); border-top: 3px solid var(--proto-teal-700); border-radius: var(--proto-radius-card); background: #fff; scroll-margin-top: calc(var(--lk-header-h) + var(--lk-toolbar-offset, 0px) + var(--proto-space-5)); }
 #tv-blog-single-v1 .reader-author-identity { display: grid; grid-template-columns: 56px minmax(0,1fr); align-items: center; gap: var(--proto-space-3); }
 #tv-blog-single-v1 .reader-author-identity img { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: var(--proto-radius-lg); }
-#tv-blog-single-v1 .reader-author h2 { margin: 0; color: var(--proto-ink-deep); font: 400 1.25rem/1.15 var(--proto-font-editorial); overflow-wrap: anywhere; }
+#tv-blog-single-v1 .reader-author :is(h2, .reader-author-name) { margin: 0; color: var(--proto-ink-deep); font: 400 1.25rem/1.15 var(--proto-font-editorial); overflow-wrap: anywhere; }
 #tv-blog-single-v1 .reader-author-role { margin-top: var(--proto-space-1); color: var(--proto-ink-deep); font-size: .8125rem; font-weight: 600; line-height: 1.4; overflow-wrap: break-word; }
 #tv-blog-single-v1 .reader-author-focus { color: var(--proto-ink-deep); font-size: .875rem; line-height: 1.55; overflow-wrap: break-word; }
 #tv-blog-single-v1 .reader-author-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0; border: 1px solid var(--proto-neutral-200); border-radius: var(--proto-radius-lg); background: var(--proto-teal-50); }

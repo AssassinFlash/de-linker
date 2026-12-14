@@ -59,6 +59,7 @@ function linker_commerce_heading_edits( int $id ): ?array {
 	// h2 between them, so their level is h2. The class keeps painting them.
 	$hub = array(
 		array( '<h3 class="lk-arena-h3">', '<h2 class="lk-arena-h3">', 3, 'arena tag' ),
+		array( '</h3><div class="sol-scale-editorial">', '</h2><div class="sol-scale-editorial">', 3, 'arena close' ),
 	);
 	// The comparison blocks sit under an h2, so their level is h3.
 	$residential = array(
@@ -110,7 +111,7 @@ function linker_commerce_heading_edits( int $id ): ?array {
  * @return array<int, string>
  */
 function linker_commerce_heading_absent( int $id ): array {
-	$hub = array( '<h3 class="lk-arena-h3">' );
+	$hub = array( '<h3 class="lk-arena-h3">', '</h3><div class="sol-scale-editorial">' );
 	return match ( $id ) {
 		746, 6871 => $hub,
 		default   => array( '<h4' ),

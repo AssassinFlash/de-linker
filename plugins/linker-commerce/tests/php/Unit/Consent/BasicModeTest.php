@@ -220,6 +220,56 @@ final class BasicModeTest extends TestCase {
 	}
 
 	/**
+	 * Cloudflare RUM in SEOPress custom tracking is held until CookieYes releases it.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_seopress_custom_tracking_holds_cloudflare_rum_before_consent(): void {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- CookieYes defines CLI_VERSION.
+		define( 'CLI_VERSION', '3.5.7' );
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- markup under test, not a page enqueue.
+		$rum   = '<script type=\'module\' src=\'https://static.cloudflareinsights.com/beacon.min.js\' data-cf-beacon=\'{"token": "abc"}\'></script>';
+		$input = array(
+			// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- markup under test, not a page enqueue.
+			'seopress_google_analytics_other_tracking'     => '<script src="https://example.com/other.js"></script>',
+			'seopress_google_analytics_other_tracking_body' => '',
+			'seopress_google_analytics_other_tracking_footer' => $rum,
+			'seopress_google_analytics_clarity_project_id' => 'test123',
+		);
+
+		$output = ( new BasicMode() )->hold_seopress_custom_tracking( $input );
+
+		$this->assertSame( $input['seopress_google_analytics_other_tracking'], $output['seopress_google_analytics_other_tracking'] );
+		$this->assertSame( '', $output['seopress_google_analytics_other_tracking_body'] );
+		$this->assertSame( 'test123', $output['seopress_google_analytics_clarity_project_id'] );
+		$this->assertStringContainsString( 'type="text/plain"', $output['seopress_google_analytics_other_tracking_footer'] );
+		$this->assertStringContainsString( 'data-cookieyes="cookieyes-analytics"', $output['seopress_google_analytics_other_tracking_footer'] );
+		$this->assertStringContainsString( 'https://static.cloudflareinsights.com/beacon.min.js', $output['seopress_google_analytics_other_tracking_footer'] );
+		$this->assertStringContainsString( 'data-cf-beacon', $output['seopress_google_analytics_other_tracking_footer'] );
+	}
+
+	/**
+	 * SEOPress settings screens in wp-admin keep their stored script markup intact.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_seopress_custom_tracking_is_untouched_in_admin(): void {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- CookieYes defines CLI_VERSION.
+		define( 'CLI_VERSION', '3.5.7' );
+		WP_Mock::userFunction( 'is_admin' )->andReturn( true );
+		$input = array(
+			// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- markup under test, not a page enqueue.
+			'seopress_google_analytics_other_tracking_footer' => '<script type=\'module\' src=\'https://static.cloudflareinsights.com/beacon.min.js\' data-cf-beacon=\'{"token": "abc"}\'></script>',
+			'seopress_google_analytics_clarity_project_id' => 'test123',
+		);
+
+		$this->assertSame( $input, ( new BasicMode() )->hold_seopress_custom_tracking( $input ) );
+	}
+
+	/**
 	 * Expects one WooCommerce warning whose text identifies the gap.
 	 *
 	 * @param \Closure $matches Selects the warning text.

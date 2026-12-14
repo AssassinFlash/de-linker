@@ -9354,3 +9354,7 @@ msgstr "Suche läuft…"
 #: includes/Inquiry/Assessment/PendingNotifications.php:95
 msgid "Pending inquiry counts could not be verified."
 msgstr "Die Anzahl der offenen Anfragen konnte nicht überprüft werden."
+
+#: templates/direct-inquiry.php:31
+msgid "Linker project engineering team in Germany"
+msgstr "Projektengineering-Team von Linker in Deutschland"

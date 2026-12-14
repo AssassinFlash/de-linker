@@ -2311,8 +2311,8 @@
             "answer": "The single-phase GW3K to GW10K-EHA-G20 series has no verified German ZEREZ entry. Models rated 5 kVA and above also exceed the 4.6 kVA single-phase unbalance limit. Specify the corresponding three-phase ETA-G20 for a German residential connection."
           },
           {
-            "question": "How does Linker support GoodWe warranty and commissioning for European trade partners?",
-            "answer": "GoodWe equipment carries the official manufacturer warranty; Linker does not issue a separate wholesaler guarantee. Our Barleben engineering desk provides remote design clarification, commissioning assistance (or on-site across Europe upon formal request), and coordinates diagnostics and manufacturer RMA workflows."
+            "question": "How does Linker support GoodWe warranty and commissioning for European EPCs and installers?",
+            "answer": "GoodWe equipment carries the official manufacturer warranty; Linker does not issue a separate supplementary warranty beyond the OEM terms. Our Barleben engineering desk provides remote design clarification, commissioning assistance (or on-site across Europe upon formal request), and coordinates diagnostics and manufacturer RMA workflows."
           }
         ]
       },
@@ -2391,7 +2391,7 @@
           },
           {
             "question": "Wie unterstützt Linker bei GoodWe-Inbetriebnahmen und Garantiefällen?",
-            "answer": "Es gelten die jeweiligen Herstellergarantiebedingungen von GoodWe; Linker übernimmt keine eigene Großhandelsgarantie. Unser technisches Team in Barleben unterstützt bei Planung und Inbetriebnahme (remote oder projektabhängig auf Anfrage vor Ort) und koordiniert im Servicefall den technischen Prüf- und RMA-Prozess mit GoodWe."
+            "answer": "Es gelten die jeweiligen Herstellergarantiebedingungen von GoodWe; Linker übernimmt keine gesonderte Zusatzgarantie über die Herstellerbedingungen hinaus. Unser technisches Team in Barleben unterstützt bei Planung und Inbetriebnahme (remote oder projektabhängig auf Anfrage vor Ort) und koordiniert im Servicefall den technischen Prüf- und RMA-Prozess mit GoodWe."
           }
         ]
       }
