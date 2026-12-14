@@ -31,6 +31,14 @@ def reply(wp: WP, lang: str, question: str) -> list[Json]:
         ("de", "Wie lautet die E-Mail-Adresse des Kundenservice?"),
         ("de", "Wie kann ich Ihren Support kontaktieren?"),
         ("en", "How do we reach technical support?"),
+        ("en", "How can I contact the service team, please?"),
+        ("en", "Please, how can I get in touch with customer support?"),
+        ("de", "Wie lautet die E-Mail-Adresse des Kundendienstes?"),
+        ("de", "Wie erreiche ich den technischen Support?"),
+        ("de", "Wie kann ich bitte den technischen Kundendienst erreichen?"),
+        ("de", "Wie erreiche ich Ihren Kundensupport bitte?"),
+        ("en", "How can I reach your support team?"),
+        ("de", "Wie lautet die E-Mail-Adresse Ihres technischen Supports?"),
     ],
 )
 def test_contact_details_are_answered_without_an_engineering_form(

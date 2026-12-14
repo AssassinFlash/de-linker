@@ -266,7 +266,10 @@ def normalize(message: str) -> str:
 _SUPPORT = (
     r"(?:customer (?:service|support)|technical support|support|service)(?: team)?"
 )
-_KUNDENDIENST = r"(?:kundendienst|kundenservice|kundenbetreuung|support|serviceteam)"
+_KUNDENDIENST = (
+    r"(?:technischen )?(?:kundendienst(?:es)?|kundenservice|kundenbetreuung|"
+    r"kundensupport|support|serviceteam)"
+)
 _ADDRESS = re.compile(
     rf"(?:how (?:can|do) (?:i|we) (?:contact|reach|get in touch with) "
     rf"|what is (?:the |your )?(?:e ?mail(?: address)?|contact number) for )"
@@ -275,13 +278,17 @@ _ADDRESS = re.compile(
     rf"|wie erreiche(?:n)? (?:ich|wir) (?:(?:den|ihren|euren|die) )?{_KUNDENDIENST}"
     rf"|wie (?:kann ich|können wir) (?:(?:den|ihren|euren|die) )?{_KUNDENDIENST} "
     rf"(?:kontaktieren|erreichen)"
-    rf"|wie lautet die e ?mail ?adresse (?:des|vom|von ihrem) {_KUNDENDIENST}s?"
+    rf"|wie lautet die e ?mail ?adresse (?:des|ihres|vom|von ihrem) {_KUNDENDIENST}s?"
 )
 
 
 def asks_service_address(message: str) -> bool:
-    """Asking how to reach support is different from requesting a callback."""
-    return _ADDRESS.fullmatch(normalize(message)) is not None
+    """Match the whole question. Other goals, negations and callbacks stay intact."""
+    words = normalize(message).split()
+    return (
+        _ADDRESS.fullmatch(" ".join(w for w in words if w not in {"bitte", "please"}))
+        is not None
+    )
 
 
 def asks_for_person(message: str) -> str | None:
