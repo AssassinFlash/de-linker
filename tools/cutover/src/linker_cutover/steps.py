@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from linker_cutover import atomic, deployment, plan
+from linker_cutover import atomic, deployment, genie_stream, plan
 from linker_cutover import backup as backup_module
 from linker_cutover import snapshot as snapshot_module
 from linker_cutover.target import HOST_URL, CutoverError, Target, wp_prefix_for
@@ -889,17 +889,17 @@ def consent(target: Target) -> Result:
 
 
 def verify_site(target: Target, *, cache_buster: str) -> Result:
-    """The existing site and production Search Console checks, shared by callers."""
+    """Verify pages locally and include the production-only readbacks on the host."""
     result = verify(target, cache_buster=cache_buster)
-    if target.rsync_remote is not None:
-        ownership = search_console(target)
-        privacy = consent(target)
-        return Result(
-            "verify",
-            result.actions + ownership.actions + privacy.actions,
-            result.notes + ownership.notes + privacy.notes,
-        )
-    return result
+    if target.rsync_remote is None:
+        return result
+    ownership, privacy = search_console(target), consent(target)
+    actions, notes = genie_stream.verify()
+    return Result(
+        "verify",
+        result.actions + ownership.actions + privacy.actions + actions,
+        result.notes + ownership.notes + privacy.notes + notes,
+    )
 
 
 def finish_deploy(
