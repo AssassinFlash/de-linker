@@ -1,4 +1,4 @@
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import type { UIMessage, UseChatHelpers } from '@ai-sdk/react';
 import type { GenieConfig } from './config';
 import {
@@ -16,6 +16,10 @@ export function useTurnRecovery(
 	restore: ( restored: Session ) => void
 ) {
 	const retry = useRef< () => void >();
+	const [ attempt, setAttempt ] = useState< {
+		error: Error;
+		checking: boolean;
+	} >();
 	const { id, error, messages, setMessages, clearError, regenerate } = chat;
 	useEffect( () => {
 		if ( ! error ) {
@@ -35,6 +39,9 @@ export function useTurnRecovery(
 				return;
 			}
 			retrying = requested;
+			if ( requested ) {
+				setAttempt( { error, checking: true } );
+			}
 			const request = ++latest;
 			try {
 				const fresh = await session( config, source, Number( id ) );
@@ -63,6 +70,9 @@ export function useTurnRecovery(
 			} finally {
 				if ( request === latest ) {
 					retrying = false;
+					if ( requested ) {
+						setAttempt( { error, checking: false } );
+					}
 				}
 			}
 		};
@@ -86,5 +96,10 @@ export function useTurnRecovery(
 		token,
 		restore,
 	] );
-	return () => retry.current?.();
+	const current = attempt?.error === error ? attempt : undefined;
+	return {
+		retry: () => retry.current?.(),
+		checking: !! current?.checking,
+		unconfirmed: !! current && ! current.checking,
+	};
 }

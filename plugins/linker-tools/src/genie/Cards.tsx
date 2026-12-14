@@ -401,10 +401,19 @@ const PrefillUI = makeAssistantToolUI<
 		result ? (
 			<>
 				<div className="g-ai-card">
-					{ result.summary }{ ' ' }
-					<Link href={ result.url }>
-						{ __( 'Open Solution Configurator', 'linker-tools' ) } ↗
-					</Link>
+					{ result.summary }
+					{ siteLink( result.url ) && (
+						<>
+							{ ' ' }
+							<Link href={ result.url }>
+								{ __(
+									'Open Solution Configurator',
+									'linker-tools'
+								) }{ ' ' }
+								↗
+							</Link>
+						</>
+					) }
 				</div>
 				<Options items={ result.follow_ups } />
 			</>

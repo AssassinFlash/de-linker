@@ -90,9 +90,7 @@ for (const lang of ['en', 'de'] as const)
 					width: 390,
 					height: 844,
 				});
-				state.text = de
-					? 'Technischer Vergleich'
-					: 'Technical comparison';
+				state.text = '';
 				const labels = de
 					? [
 							'Anwendung',
@@ -154,6 +152,12 @@ for (const lang of ['en', 'de'] as const)
 				await send(page, de ? 'Vergleichen' : 'Compare');
 				const table = page.locator('.g-cmp-tbl');
 				await expect(table).toBeVisible();
+				await expect(
+					page.getByText(
+						de ? 'Technischer Vergleich' : 'Technical comparison',
+						{ exact: true }
+					)
+				).toHaveCount(1);
 				await expect(table.locator('thead a')).toHaveText(used);
 				await expect(table.locator('tbody th')).toHaveText(labels);
 				await expect(table.locator('tbody td')).toHaveText(

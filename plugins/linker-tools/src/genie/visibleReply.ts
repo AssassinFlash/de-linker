@@ -59,7 +59,10 @@ function visibleCard( name: string, result: Output, link: Link ) {
 				)
 			);
 		case 'build_configurator_prefill':
-			return text( result.url ) && !! link( result.url );
+			return (
+				text( result.summary ) ||
+				( text( result.url ) && !! link( result.url ) )
+			);
 		case 'match_bom_or_nameplate':
 			return (
 				text( result.summary ) ||

@@ -256,6 +256,13 @@ it.each< [ string, object ] >( [
 	],
 	[ 'check_compatibility_and_docs', { summary: 'No compatible system.' } ],
 	[ 'build_configurator_prefill', { url: '/solution-configurator/' } ],
+	[
+		'build_configurator_prefill',
+		{
+			summary: 'You can sign in to see your saved configuration.',
+			url: '',
+		},
+	],
 	[ 'match_bom_or_nameplate', { items: [ { sku: 'A', quantity: 2 } ] } ],
 	[ 'match_bom_or_nameplate', { unmatched: [ 'SKU' ] } ],
 	[ 'open_b2b_handoff_or_draft_inquiry', { kind: 'handoff' } ],

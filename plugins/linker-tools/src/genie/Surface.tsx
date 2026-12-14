@@ -422,7 +422,7 @@ function Thread( {
 		},
 		[ restore ]
 	);
-	const retry = useTurnRecovery( chat, config, context, token, accept );
+	const recovery = useTurnRecovery( chat, config, context, token, accept );
 	const latest = chat.messages.at( -1 );
 	const question =
 		latest?.role === 'assistant'
@@ -597,7 +597,7 @@ function Thread( {
 								) }
 								{ chat.error && (
 									<Retry
-										retry={ retry }
+										{ ...recovery }
 										inquiry={
 											config.requestPageUrl && (
 												<a

@@ -12,7 +12,8 @@ export const welcome = /* css */ `
 		padding-block: 8px 4px;
 	}
 	.g-shell .g-stream:has(.g-stream-inner > .g-opts-grid) {
-		padding: 8px 12px;
+		--stream-inset: 8px;
+		padding-inline: 12px;
 	}
 	.g-stream-inner:has(> .g-opts-grid),
 	.g-stream-inner > .g-opts-grid {
