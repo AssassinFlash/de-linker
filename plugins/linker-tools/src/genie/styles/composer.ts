@@ -112,6 +112,9 @@ export const composer = /* css */ `
 	grid-template-columns: 1fr;
 	gap: 0;
 }
+.g-help:not([open]) nav {
+	display: none;
+}
 .g-help nav {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -152,6 +152,67 @@ button.g-hbtn[aria-label] {
 	background: #065f46;
 }
 
+/* Keep the explanation and both recovery actions in the visible thread. */
+@media (max-height: 640px) {
+	.g-shell:has(.g-stream-inner > .g-fault) .g-head {
+		padding-block: 6px;
+	}
+	.g-shell .g-stream:has(.g-stream-inner > .g-fault) {
+		/* Anchor the last item through rotation without covering earlier replies. */
+		display: flex;
+		flex-direction: column-reverse;
+		padding: 6px 10px;
+	}
+	.g-stream-inner:has(> .g-fault) {
+		flex: none;
+		margin-block: auto 0;
+	}
+	.g-stream-inner > .g-fault {
+		gap: 8px;
+		padding: 6px 10px;
+		line-height: 1.3;
+	}
+	.g-stream-inner > .g-fault .g-fault-btn {
+		padding-inline: 8px;
+	}
+	.g-stream-inner > .g-fault .g-link {
+		max-width: 126px;
+	}
+}
+@media (min-width: 500px) and (max-height: 640px) {
+	.g-stream-inner > .g-fault {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+}
+@media (max-width: 540px) and (max-height: 640px) {
+	/* Keep the notice in the page flow on the narrowest screens. */
+	.g-shell--workspace:has(.g-stream-inner > .g-fault):not(:has(.g-help[open])) {
+		height: auto;
+		min-height: var(--thread-height);
+	}
+	.g-shell .g-stream:has(.g-stream-inner > .g-fault) {
+		flex-basis: 104px;
+		min-height: 104px;
+	}
+}
+@media (max-width: 499px) and (max-height: 640px) {
+	.g-stream-inner > .g-fault > span {
+		flex-basis: 100%;
+	}
+	.g-shell .g-stream:has(.g-stream-inner > .g-fault) {
+		min-height: 152px;
+	}
+}
+@media (min-width: 500px) and (max-width: 540px) and (max-height: 640px) {
+	.g-shell:has(.g-stream-inner > .g-fault) .g-comp {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+	.g-shell:has(.g-stream-inner > .g-fault) .g-comp-in {
+		grid-column: auto;
+	}
+}
+
 /* Failure and startup have no transcript. Size the panel to its contents. */
 .g-dialog:has(.g-shell > :is(.g-fault, .g-ai-card)) {
 	height: fit-content;

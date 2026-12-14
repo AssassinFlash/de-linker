@@ -71,10 +71,12 @@ function Retry( {
 } ) {
 	return (
 		<div className="g-fault" role="alert">
-			{ __(
-				'Connection interrupted. Your earlier replies are still here.',
-				'linker-tools'
-			) }
+			<span>
+				{ __(
+					'Connection interrupted. Your earlier replies are still here.',
+					'linker-tools'
+				) }
+			</span>
 			<button className="g-fault-btn" type="button" onClick={ retry }>
 				{ __( 'Try again', 'linker-tools' ) }
 			</button>

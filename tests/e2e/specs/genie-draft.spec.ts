@@ -106,6 +106,9 @@ async function expectLandscapeHelp(page: Page) {
 	expect(lines).toBe(1);
 	await page.keyboard.press('Escape');
 	await expect(summary).toBeFocused();
+	await expect(last).toBeHidden();
+	await page.keyboard.press('Tab');
+	await expect(page.locator('.g-help nav a:focus')).toHaveCount(0);
 	await expect(field).toHaveValue('Unsent');
 	await expect(page.locator('.g-stream')).toBeVisible();
 	await field.fill('');
@@ -187,45 +190,79 @@ for (const lang of ['en', 'de']) {
 	);
 }
 
-for (const workspace of [true, false]) {
-	test(
-		'Sending while help is open reveals ' +
-			(workspace
-				? 'the answer in the workspace'
-				: 'the retry in the dock'),
-		async ({ page }) => {
-			const state = await mockGenie(page, { width: 568, height: 320 });
-			state.mode = workspace ? 'ok' : 'offline';
-			state.text = 'Visible answer';
-			await page.goto(
-				instance().url + (workspace ? '/de/genie/' : '/de/kontakt/'),
-				{ waitUntil: 'domcontentloaded' }
+// Check before tapping. Playwright will scroll an offscreen button into view.
+async function expectRecovery(page: Page) {
+	const fault = page.locator('.g-stream .g-fault');
+	await expect(fault).toBeInViewport({ ratio: 1 });
+	const retry = fault.getByRole('button');
+	await expect(retry).toBeInViewport({ ratio: 1 });
+	await expect(fault.getByRole('link')).toBeInViewport({ ratio: 1 });
+	return retry;
+}
+
+for (const [lang, contact, workspace] of [
+	['en', '/contact/', '/genie/'],
+	['de', '/de/kontakt/', '/de/genie/'],
+] as const) {
+	for (const path of [contact, workspace]) {
+		for (const offline of [false, true]) {
+			test(
+				lang +
+					' ' +
+					path +
+					' sending with help open shows ' +
+					(offline ? 'recovery before tapping' : 'the answer'),
+				async ({ page }) => {
+					const state = await mockGenie(page, {
+						width: 568,
+						height: 320,
+					});
+					state.mode = offline ? 'offline' : 'ok';
+					state.text = 'Visible answer';
+					await page.goto(instance().url + path, {
+						waitUntil: 'domcontentloaded',
+					});
+					if (path === contact)
+						await page
+							.locator('a.linker-form-assistant')
+							.first()
+							.tap();
+					const field = page.locator('.g-comp-in');
+					await field.fill('Can you help?');
+					await page.locator('.g-help summary').tap();
+					const details = page.locator('.g-help');
+					await expect(details).toHaveAttribute('open', '');
+					if (path === workspace) await field.press('Enter');
+					else await page.locator('.g-comp-btn').tap();
+					await expect.poll(() => state.requests.length).toBe(1);
+					await expect(details).not.toHaveAttribute('open', '', {
+						timeout: 1700,
+					});
+					const transcript = page.locator('.g-stream');
+					await expect(transcript).toBeVisible();
+					if (offline) {
+						const retry = await expectRecovery(page);
+						for (const [width, height] of [
+							[320, 568],
+							[539, 360],
+							[540, 360],
+							[541, 360],
+							[568, 320],
+						] as const) {
+							await page.setViewportSize({ width, height });
+							await expectRecovery(page);
+						}
+						state.mode = 'ok';
+						await retry.tap();
+					}
+					const answer = page.locator('.g-turn-ai').last();
+					await expect(answer).toContainText('Visible answer');
+					await expect(answer).toBeInViewport();
+					await expect(page.locator('.g-turn-user')).toHaveCount(1);
+					await expect(page.locator('.g-turn-ai')).toHaveCount(1);
+					expect(state.requests).toHaveLength(offline ? 2 : 1);
+				}
 			);
-			if (!workspace)
-				await page.locator('a.linker-form-assistant').first().tap();
-			const field = page.locator('.g-comp-in');
-			await field.fill('Can you help?');
-			await page.locator('.g-help summary').tap();
-			const details = page.locator('.g-help');
-			await expect(details).toHaveAttribute('open', '');
-			if (workspace) await field.press('Enter');
-			else await page.locator('.g-comp-btn').tap();
-			await expect.poll(() => state.requests.length).toBe(1);
-			await expect(details).not.toHaveAttribute('open', '', {
-				timeout: 1700,
-			});
-			const transcript = page.locator('.g-stream');
-			await expect(transcript).toBeVisible();
-			if (!workspace) {
-				const retry = page.locator('.g-stream .g-fault-btn');
-				await expect(retry).toBeVisible();
-				state.mode = 'ok';
-				await retry.tap();
-			}
-			const answer = page.locator('.g-turn-ai').last();
-			await expect(answer).toContainText('Visible answer');
-			await expect(answer).toBeInViewport();
-			expect(state.requests).toHaveLength(workspace ? 1 : 2);
 		}
-	);
+	}
 }
