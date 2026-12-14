@@ -122,7 +122,7 @@
     "src/components/LinkerIdentitySection.tsx": "161fde1b6c5f095b63a4ec20a48bac45026026563c9359252501e5dfe0297d09",
     "src/components/LoadProfileChart.tsx": "9c05b76d5d116c1383f6b9cb33e775bb181fb01d76c632a88a4e0e59d442950e",
     "src/components/ProofSimulators.tsx": "f62272bac3691f4f22cdedfb9bd2fe7821eb5e939b7eff8be39e89aec3fe52b6",
-    "src/components/QuickCard.tsx": "0655ff3e84dddc31b12a2c592a9b726ee9ddeaf15a82514824791f46bf496915",
+    "src/components/QuickCard.tsx": "1d02ae89960a0c0761752326a4282ef59fc53400e2064f4e08df3335c0f11e5d",
     "src/components/QuickDesk.tsx": "25a1fd4093ed35a159f9726c19b3935ef9d2d47ed19801b94b39787163ffd9b2",
     "src/components/QuickInquiry.tsx": "96550b0cebe37deee888da9f62b2a31f7583fc042c8753a8b1c532e72a8fe13a",
     "src/components/ScenarioStage.tsx": "259a2f66790d572a500f5062ef24b7ed33ec02063cf8de73f8fe70c5350662a4",
@@ -165,7 +165,7 @@
   },
   "build": {
     "app.css": "6859c6f42d5f6e53c5e8993e5e55ca205281369a55e934ea6e077178060ed95e",
-    "app.js": "276f4f2f0a14ca620b30fc9126452ce89bf7813300004fd2c9b1fb01693e2732",
+    "app.js": "7d25836f1f70d624c2914ee6b632b9829123c7eb9079f6a0f1a20aeaab6ca8c9",
     "media/chester-hub-hd.jpg": "ed98f8b0f0cf476abfa69d8ce05dc37b40bf308f9f8a36f22304956734edf88f",
     "media/field/be-beloaded-carport-ev.webp": "d6155b84af41d9a6a2e88dc42bfc05f994986af06e64b1b98a7278ad64bb077e",
     "media/field/de-eibelstadt-hpc-fastcharger.jpg": "9600ce8f0d60de56c053256a51e80b857e42fba99663c7c5a2c24eb0b0e31a23",

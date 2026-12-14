@@ -124,6 +124,9 @@ test("A nonmodal card leaves the page usable and its expanded dossier returns to
 		const header = page.locator("header button").last();
 		await header.focus();
 		await expectFocus(header);
+		await card.waitFor({ state: "detached" });
+		await dock.click();
+		await card.waitFor();
 		await exercise(page, card.getByTitle("Vollansicht öffnen"), dock);
 	});
 });
@@ -242,6 +245,54 @@ for (const lang of ["en", "de"]) {
 				assert.equal(await panel.count(), 0);
 				assert.equal(await bubble.getAttribute("aria-expanded"), "false");
 			});
+		});
+	}
+}
+
+for (const lang of ["en", "de"]) {
+	for (const [width, height] of [
+		[390, 667],
+		[1440, 900],
+	]) {
+		test(`Leaving the quick card exposes the next page control in ${lang} at ${width}`, async () => {
+			await openPage(
+				lang,
+				width,
+				async (page) => {
+					await page.setViewportSize({ width, height });
+					const dock = page.getByTestId("smart-docked-tab");
+					const card = page.getByTestId("smart-side-card");
+					await dock.evaluate((el) =>
+						el.scrollIntoView({ block: "center", behavior: "instant" }),
+					);
+					await dock.press("Enter");
+					await expectFocus(card.getByRole("button").first());
+					if (width === 390) {
+						await page.getByTestId("smart-side-cta").press("Enter");
+						await card.getByRole("button", { name: /^(Back|Zurück)$/ }).focus();
+						await page.keyboard.press("Tab");
+					} else {
+						await page.keyboard.press("Shift+Tab");
+					}
+					await card.waitFor({ state: "detached", timeout: 1500 });
+					await page.waitForFunction(
+						() => {
+							const el = document.activeElement;
+							if (!el?.matches("button, a[href], input, select")) return false;
+							const b = el.getBoundingClientRect();
+							return el.contains(
+								document.elementFromPoint(
+									b.x + b.width / 2,
+									b.y + b.height / 2,
+								),
+							);
+						},
+						null,
+						{ timeout: 1500 },
+					);
+				},
+				{ motion: "no-preference" },
+			);
 		});
 	}
 }
