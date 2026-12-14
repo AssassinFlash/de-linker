@@ -55,6 +55,9 @@ for (const { tag, viewport, home, lang } of matrix) {
 			state.messages = [];
 			state.id = 88;
 			await page.reload({ waitUntil: 'domcontentloaded' });
+			await expect(
+				page.locator('.hero-cinematic .hero-prompt')
+			).toHaveValue('');
 			await page.locator('.hero-cinematic .hero-send').click();
 			await expect(page.locator('.g-comp-in')).toHaveValue('');
 			await expect(page.locator('.g-turn-user,.g-turn-ai')).toHaveCount(
@@ -77,6 +80,8 @@ for (const { tag, viewport, home, lang } of matrix) {
 			});
 			await homeAsk(page, 'Signed project question');
 			await expect(page.locator('.g-fault')).toBeVisible();
+			const editor = page.locator('.hero-cinematic .hero-prompt');
+			await expect(editor).toHaveValue('Signed project question');
 			expect(state.requests).toHaveLength(0);
 			await expectNoStorage(page);
 			state.mode = 'ok';
@@ -85,6 +90,7 @@ for (const { tag, viewport, home, lang } of matrix) {
 				'Signed project question'
 			);
 			await expect(page.locator('.g-turn-ai')).toHaveCount(1);
+			await expect(editor).toHaveValue('');
 			expect(state.requests).toHaveLength(1);
 		}
 	);
@@ -157,3 +163,41 @@ test('retry restores a turn committed after the first history check', async ({
 	expect(state.requests).toHaveLength(1);
 	expect(state.writes).toEqual([]);
 });
+
+for (const draft of ['New unsent draft', 'Original question']) {
+	test(
+		'the home editor keeps a later edit through session retry: ' + draft,
+		async ({ page }) => {
+			const state = await mockGenie(page, { width: 1440, height: 900 });
+			state.mode = 'denied';
+			await page.goto(instance().url + '/', {
+				waitUntil: 'domcontentloaded',
+			});
+			const field = page.locator('.hero-cinematic .hero-prompt');
+			await homeAsk(page, 'Original question');
+			const retry = page.locator('.g-fault-btn');
+			await expect(retry).toBeVisible();
+			await field.fill('Edited while waiting');
+			await field.fill(draft);
+			state.mode = 'ok';
+			await retry.click();
+			await expect(page.locator('.g-turn-ai')).toHaveCount(1);
+			await expect(field).toHaveValue(draft);
+			expect(state.requests).toHaveLength(1);
+			await page.keyboard.press('Escape');
+			await expect(page.locator('.g-dialog')).toBeHidden();
+			await page.locator('.hero-cinematic .hero-capsule').first().click();
+			await expect(page.locator('.g-turn-ai')).toHaveCount(2);
+			await expect(field).toHaveValue(draft);
+			await page.keyboard.press('Escape');
+			await expect(page.locator('.g-dialog')).toBeHidden();
+			await field.press('Enter');
+			await expect(page.locator('.g-turn-ai')).toHaveCount(3);
+			await expect(field).toHaveValue('');
+			expect(state.requests[2]?.messages.at(-1)?.parts[0]?.text).toBe(
+				draft
+			);
+			await expectNoStorage(page);
+		}
+	);
+}

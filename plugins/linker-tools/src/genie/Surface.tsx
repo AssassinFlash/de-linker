@@ -27,6 +27,7 @@ import {
 
 interface Opening {
 	message?: string;
+	onAccepted?: () => void;
 	entry?: EntryDraft;
 	opener?: HTMLElement;
 	solution?: number;
@@ -471,6 +472,7 @@ function Thread( {
 			( opening.attach ? 'attach' : 'compose' );
 		if ( text && mode === 'compose' ) {
 			send( text );
+			opening.onAccepted?.();
 		} else {
 			setPrompt( { text, mode } );
 		}

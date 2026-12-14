@@ -47,6 +47,7 @@ export default defineConfig({
 				'genie-draft.spec.ts',
 				'genie-comparison.spec.ts',
 				'genie-answer-position.spec.ts',
+				'genie-failure-ownership.spec.ts',
 			],
 			use: { ...devices['Desktop Safari'] },
 		},
@@ -57,6 +58,7 @@ export default defineConfig({
 				'genie-draft.spec.ts',
 				'genie-comparison.spec.ts',
 				'genie-answer-position.spec.ts',
+				'genie-failure-ownership.spec.ts',
 			],
 			use: {
 				...devices['Desktop Firefox'],
