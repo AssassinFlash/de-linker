@@ -3,7 +3,17 @@ import { expect, test } from '@playwright/test';
 import { item, matrix, mockGenie, send } from '../lib/genieMock';
 import { instance } from '../lib/instance';
 
-for (const { tag, lang, viewport, workspace } of matrix) {
+const sizes = [
+	...matrix,
+	...matrix
+		.filter((entry) => entry.width === 1440)
+		.map((entry) => ({
+			...entry,
+			tag: entry.lang + '-1512',
+			viewport: { width: 1512, height: 804 },
+		})),
+];
+for (const { tag, lang, viewport, workspace } of sizes) {
 	test(
 		tag +
 			' keeps a stable, usable product card before and after photo delivery',
@@ -71,8 +81,8 @@ for (const { tag, lang, viewport, workspace } of matrix) {
 			];
 			state.text =
 				lang === 'de'
-					? 'Ich habe drei passende Modelle gefunden. Welches Modell möchten Sie prüfen?'
-					: 'I found three matching models. Which model would you like to check?';
+					? 'Ich habe [GW125/261-ESA-LCN-G10](/p1/), [GW120K-HT](/p2/) und [GW100K-ET-G10](/p3/) gefunden. Welches Modell möchten Sie prüfen?'
+					: 'I found [GW125/261-ESA-LCN-G10](/p1/), [GW120K-HT](/p2/) and [GW100K-ET-G10](/p3/). Which model would you like to check?';
 			await page.goto(instance().url + workspace, {
 				waitUntil: 'domcontentloaded',
 			});
@@ -90,7 +100,7 @@ for (const { tag, lang, viewport, workspace } of matrix) {
 						return {
 							y: Math.round(box.top - view.top),
 							visible:
-								box.bottom <= view.bottom &&
+								box.bottom + 12 <= view.bottom &&
 								box.top >= view.top,
 							overflow: el.scrollWidth - el.clientWidth,
 						};
@@ -125,7 +135,8 @@ for (const { tag, lang, viewport, workspace } of matrix) {
 			const result = await layout();
 			expect(result).toEqual(first);
 			expect(result.every((r) => r.overflow <= 1)).toBeTruthy();
-			if (viewport.width === 1440)
+			expect(result[0]!.visible).toBeTruthy();
+			if (viewport.width >= 1440)
 				expect(result.every((r) => r.visible)).toBeTruthy();
 			await expect(cards.first().locator('.g-pcard-cta')).toHaveAttribute(
 				'href',

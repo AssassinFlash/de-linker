@@ -166,16 +166,66 @@ export const products = /* css */ `
 		padding: 7px;
 	}
 }
-@media (min-width: 980px) and (max-height: 959px) {
+@media (min-width: 980px) and (max-height: 859px) {
+	.g-shell--workspace:has(.g-cards) .g-head {
+		padding-block: 12px;
+	}
+	.g-shell--workspace:has(.g-cards) .g-foot {
+		padding-block: 10px 6px;
+	}
+	.g-shell--workspace:has(.g-cards) .g-legal {
+		margin-top: 4px;
+	}
+}
+@media (min-width: 360px) and (max-width: 540px) and (min-height: 501px) {
+	.g-shell--workspace:has(.g-cards) .g-head {
+		padding-block: 10px;
+	}
+	.g-shell--workspace:has(.g-cards) .g-head-sub {
+		display: none;
+	}
+}
+@media (min-width: 360px) and (max-height: 959px) {
+	/* Share one row for stock and SKU, leaving room for 44px actions. */
 	@container product (min-width: 232px) {
-		.g-shell--workspace .g-pcard-heading {
-			flex-direction: row;
-			align-items: center;
+		.g-shell--workspace .g-pcard-body:has(.g-pcard-pedestal) {
+			display: grid;
+			grid-template-columns: 76px minmax(0, 1fr) fit-content(42%);
+			grid-template-rows: auto auto 1fr;
+			row-gap: 8px;
+			align-items: start;
+		}
+		.g-shell--workspace .g-pcard-heading:has(.g-pcard-pedestal),
+		.g-shell--workspace .g-pcard-pedestal + div {
+			display: contents;
+		}
+		.g-shell--workspace .g-pcard-sku {
+			grid-area: 1 / 1 / 2 / 3;
+			align-self: center;
+			overflow-wrap: anywhere;
+		}
+		.g-shell--workspace .g-pcard-body:has(.g-pcard-pedestal) .g-pcard-availability {
+			grid-area: 1 / 3;
+			text-align: right;
 		}
 		.g-shell--workspace .g-pcard-pedestal {
+			grid-area: 2 / 1;
 			width: 76px;
-			height: 92px;
+			height: clamp(80px, 11dvw, 92px);
 			padding: 6px;
+			align-self: center;
+		}
+		.g-shell--workspace .g-pcard-pedestal + div .g-pcard-title {
+			grid-area: 2 / 2 / 3 / 4;
+			align-self: center;
+			font-size: 14px;
+			overflow-wrap: anywhere;
+		}
+		.g-shell--workspace .g-pcard-body:has(.g-pcard-pedestal) .g-pcard-specs {
+			padding-block: 7px;
+		}
+		.g-shell--workspace .g-pcard-body > :is(.g-pcard-specs, strong, .g-pcard-acts) {
+			grid-column: 1 / -1;
 		}
 	}
 }
