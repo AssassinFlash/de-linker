@@ -1,0 +1,455 @@
+{
+  "faq_patches": {
+    "DLK-GOODWE-GW60BATDG20": {
+      "0": {
+        "answer": "GW6.0-BAT-D-G20 uses 314 Ah LFP cells rated for ≥ 10,000 cycles, ≤ 27 dB noise, and -20 to +55 °C heated charging, delivering 5.8 kWh usable energy at 3.0 kW continuous (4.5 kW 10 s peak, 0.5C). GW5.1-BAT-D-G20 delivers 5.0 kWh usable at 5.0 kW continuous (~1C) and ≥ 8,000 cycles.",
+        "answer_de": "Laut Herstellerangabe nutzt das GW6.0-BAT-D-G20 314-Ah-Zellen für ≥ 10.000 Zyklen, ≤ 27 dB und -20 bis +55 °C Ladefenster bei 5,8 kWh Nutzenergie und 3,0 kW Dauerleistung (4,5 kW für 10 s, 0,5C). Das GW5.1-BAT-D-G20 liefert 5,0 kWh nutzbar mit 5,0 kW (~1C) und ≥ 8.000 Zyklen."
+      },
+      "1": {
+        "answer": "Yes. At 61 ± 1 kg per module, the GoodWe ESA 5 to 30 kW User Manual V1.5 classifies GW6.0-BAT-D-G20 in Group A, allowing up to 3 modules per wall-mounting bracket (17.4 kWh usable), up to 4 freestanding floor modules, or up to 6 wall-anchored floor modules.",
+        "answer_de": "Ja. Mit 61 ± 1 kg zählt das GW6.0-BAT-D-G20 im Handbuch ESA 5 bis 30 kW V1.5 zur Montagegruppe A und ist für bis zu 3 Module je Wandhalterung (17,4 kWh nutzbar), 4 Module freistehend am Boden oder 6 Module bodengestapelt mit Wandfixierung freigegeben."
+      },
+      "2": {
+        "answer": "Yes. Both cell heating (-20 to +55 °C charge and discharge) and pack-level aerosol fire extinguishing are factory-integrated inside every IP66 GW6.0-BAT-D-G20 enclosure (GoodWe Lynx D G2 EU Datasheet V1.1).",
+        "answer_de": "Ja. Sowohl die Zellheizung (-20 bis +55 °C Laden und Entladen) als auch eine Aerosol-Löscheinheit auf Modulebene sind in jedem IP66-Gehäuse des GW6.0-BAT-D-G20 integriert (Lynx-D-G2-Datenblatt EU V1.1)."
+      }
+    },
+    "DLK-GOODWE-GW90BATDG20": {
+      "0": {
+        "answer": "Each GW9.0-BAT-D-G20 module provides 9.0 kWh rated energy (8.7 kWh usable). Six floor-stacked modules anchored against a wall reach 54.0 kWh nominal (52.2 kWh usable) in one column, and 12 modules across two 6-module columns (or three 4-module columns) reach the full 108.0 kWh ESA system limit.",
+        "answer_de": "Jedes GW9.0-BAT-D-G20 besitzt 9,0 kWh Nennenergie (8,7 kWh nutzbar). Sechs wandfixierte Bodenmodule erreichen 54,0 kWh Nennenergie (52,2 kWh nutzbar) in einem Turm; 12 Module über zwei 6er- oder drei 4er-Türme schöpfen das Systemmaximum von 108,0 kWh voll aus."
+      },
+      "1": {
+        "answer": "Each GW9.0-BAT-D-G20 weighs 77 ± 1 kg at 800 × 326 × 270 mm, requires lifting gear rated for at least 240 kg when hoisted, and is limited to 2 modules per wall-mounting bracket (or up to 6 floor-stacked modules anchored to a wall).",
+        "answer_de": "Laut Herstellerangabe wiegt jedes GW9.0-BAT-D-G20 77 ± 1 kg bei 800 × 326 × 270 mm, erfordert beim Anschlagen Hebegurte mit mindestens 240 kg Tragfähigkeit und ist bei Wandhalterung auf maximal 2 Module pro Gruppe begrenzt (bodenmontiert mit Wandanker bis zu 6 Module)."
+      },
+      "2": {
+        "answer": "GW9.0-BAT-D-G20 delivers 4.5 kW continuous charge/discharge (6.75 kW 10 s peak, 0.5C) with integrated heating for -20 to +55 °C charging and discharging, ≤ 27 dB noise, and ≥ 10,000 cycles (GoodWe Lynx D G2 EU Datasheet V1.1).",
+        "answer_de": "Das GW9.0-BAT-D-G20 liefert 4,5 kW Dauerlade- und Entladeleistung (6,75 kW Spitze für 10 s, 0,5C) mit integrierter Zellheizung von -20 bis +55 °C, ≤ 27 dB Geräuschpegel und ≥ 10.000 Zyklen (Lynx-D-G2-Datenblatt EU V1.1)."
+      }
+    },
+    "DLK-SAJ-CB2573HV5": {
+      "0": {
+        "answer": "CB2 battery cabinets operate exclusively as a matched set with SAJ CH2 high-voltage commercial storage inverters (and as same-capacity expansion cabinets on SAJ CHS2 29.9 to 50 kW systems).",
+        "answer_de": "Laut Herstellerangabe ist das CB2-Batteriesystem ausschließlich im Verbund mit Hochvolt-Speicherwechselrichtern der Serie SAJ CH2 (sowie als kapazitätsgleicher Erweiterungsschrank an SAJ CHS2 29,9 bis 50 kW) freigegeben."
+      },
+      "1": {
+        "answer": "CB2-57.3-HV5 uses an integrated door-mounted air conditioner (Klimagerät) that requires a 220 V AC auxiliary power cable (2.5 mm² copper) and condensate drainage to hold -30 to +50 °C operating temperatures.",
+        "answer_de": "Laut Herstellerangabe verfügt der CB2-57.3-HV5 über ein aktives Tür-Klimagerät, das eine eigene 220-V-AC-Hilfszuleitung (2,5 mm² Kupfer) und einen Kondensatablauf für den Betrieb von -30 bis +50 °C benötigt."
+      },
+      "2": {
+        "answer": "CB2-57.3-HV5 houses four 14.33 kWh packs (57.3 kWh rated / 51.5 kWh usable, 204.8 V, 28.6 kW DC) in a 1980 × 988 × 1065 mm IP55 cabinet weighing 960 kg. Up to 4 CB2 cabinets can connect in parallel per CH2 inverter only when every cabinet has the identical 57.3 kWh rating.",
+        "answer_de": "Laut Herstellerangabe vereint der CB2-57.3-HV5 vier 14,33-kWh-Module (57,3 kWh Nenn- / 51,5 kWh Nutzenergie, 204,8 V, 28,6 kW DC) im 1980 × 988 × 1065 mm großen IP55-Schrank bei 960 kg. Bis zu 4 Schränke je CH2-Wechselrichter sind nur bei identischer Nennkapazität von 57,3 kWh parallel schaltbar."
+      }
+    },
+    "DLK-SAJ-CB21003HV5": {
+      "0": {
+        "answer": "CB2 battery cabinets operate exclusively as a matched set with SAJ CH2 high-voltage commercial storage inverters (and as same-capacity expansion cabinets on 100.3 kWh SAJ CHS2 systems).",
+        "answer_de": "Laut Herstellerangabe ist das CB2-Batteriesystem ausschließlich im Verbund mit Hochvolt-Speicherwechselrichtern der Serie SAJ CH2 (sowie als kapazitätsgleicher Erweiterungsschrank an 100,3-kWh-SAJ-CHS2-Systemen) freigegeben."
+      },
+      "1": {
+        "answer": "The 7-module CB2-100.3-HV5 (358.4 V nominal, 1260 kg) is the only single CB2 cabinet delivering 50.1 kW continuous DC power (versus 28.6, 35.6, and 42.9 kW on the 4/5/6-module cabinets), enabling full 50 kW output from one cabinet and scaling to 401.2 kWh across 4 identical cabinets.",
+        "answer_de": "Laut Herstellerangabe erreicht allein der 7-modulige CB2-100.3-HV5 (358,4 V Nennspannung, 1260 kg) 50,1 kW DC-Dauerleistung (gegenüber 28,6, 35,6 und 42,9 kW bei 4/5/6 Modulen), deckt damit volle 50 kW aus einem Einzelschrank ab und skaliert mit 4 baugleichen Schränken auf 401,2 kWh."
+      },
+      "2": {
+        "answer": "The IP55 cabinet is cooled and heated (-30 to +50 °C) by an active door-mounted air conditioner fed by a 220 V AC 2.5 mm² auxiliary cable, and up to 4 identical 100.3 kWh cabinets wire diagonally in parallel using 50 mm² 1000 V DC cables with a 220 Ω RJ45 termination resistor in the final COM_PAR port.",
+        "answer_de": "Laut Herstellerangabe hält ein aktives Tür-Klimagerät (220-V-AC-Hilfszuleitung 2,5 mm²) den IP55-Schrank zwischen -30 und +50 °C; bis zu 4 identische 100,3-kWh-Schränke werden mit 50-mm²-DC-Kabeln (1000 V) diagonal parallel verbunden und am letzten COM_PAR-Port mit einem 220-Ω-RJ45-Widerstand abgeschlossen."
+      }
+    },
+    "DLK-SAJ-H210KT3": {
+      "0": {
+        "answer": "The package includes: H2 inverter x1, hexagon Philips bolt group M5 × 12 screw x5, PV connectors T3*6 x2 and T2*4 x2, pluggable terminal block 2-pin x2, 3-pin x1, 6-pin x1, waterproof communication terminal cover x1, mounting bracket x1, positive battery connector x2, negative battery connector x2, AC terminal x10, M6 × 50 screw suite x4, eSolar AIO3 x1, waterproof AC terminal cover x1, smart meter x1, current transformer x3, meter COMM cable x1 (10m), documents, RJ45 plug x10, and correct transformer CTF16-2K5-100. The documents include the user manual, quick installation guide, warranty card and packaging list."
+      }
+    },
+    "DLK-GOODWE-GW75KETG10": {
+      "0": {
+        "answer": "GW75K-ET-G10 caps both nominal and maximum AC apparent power strictly at 75 kVA (108.3 A at 400 V), accepts up to 150 kW PV, and provides two 85 A battery inputs (75 kW max). By contrast, GW80K-ET-G10 delivers 80 kW nominal / 88 kVA maximum continuous apparent power (127.1 A max), 160 kW PV, and two 100 A battery inputs (88 kW).",
+        "answer_de": "Laut Herstellerangabe begrenzt der GW75K-ET-G10 Nenn- und Maximalscheinleistung fest auf 75 kVA (108,3 A bei 400 V) bei maximal 150 kW PV und 2 × 85 A Batteriestrom (75 kW). Der GW80K-ET-G10 bietet dagegen 80 kW Nenn- bzw. 88 kVA Dauer-Maximalscheinleistung (127,1 A), 160 kW PV und 2 × 100 A Batteriestrom (88 kW)."
+      },
+      "1": {
+        "answer": "Yes. An external static transfer switch box (GW125K-STS-G10 for a single inverter) or STS cabinet is required to enable < 10 ms off-grid backup and generator switching.",
+        "answer_de": "Ja. Laut Herstellerangabe ist für die < 10-ms-Ersatzstromumschaltung und Generatoranbindung eine externe STS-Box (GW125K-STS-G10 beim Einzelgerät) oder ein STS-Schrank erforderlich."
+      },
+      "2": {
+        "answer": "GW75K-ET-G10 is covered by both the German low-voltage VDE-AR-N 4105 conformity certificate (TÜV Rheinland A3 50694726 0001) and the medium/high-voltage VDE-AR-N 4110 / 4120 unit certificate (SGS 250008RECO14-CER).",
+        "answer_de": "Für den GW75K-ET-G10 liegen sowohl der Niederspannungs-Konformitätsnachweis nach VDE-AR-N 4105 (TÜV Rheinland A3 50694726 0001) als auch das Einheitenzertifikat nach VDE-AR-N 4110 / 4120 (SGS 250008RECO14-CER) vor."
+      }
+    },
+    "DLK-GOODWE-GW80KETRG10": {
+      "0": {
+        "answer": "GW80K-ETR-G10 pairs with the liquid-cooled GW261.2-BAT-LCD-G10 cabinet on its 700 to 1,000 V battery bus, and connected PV strings must maintain an open-circuit voltage (Voc) above 813 V.",
+        "answer_de": "Laut Herstellerangabe arbeitet der GW80K-ETR-G10 am 700-bis-1.000-V-Batterieport mit dem flüssigkeitsgekühlten Schrank GW261.2-BAT-LCD-G10, wobei die PV-Leerlaufspannung (Voc) über 813 V liegen muss."
+      },
+      "1": {
+        "answer": "Yes. The inverter's back-up function operates only when paired with an external STS box or STS cabinet such as GoodWe GW125K-STS-G10 (< 10 ms single-unit switchover).",
+        "answer_de": "Ja. Laut Herstellerangabe steht die Back-up-Funktion nur in Kombination mit einer externen STS-Einheit wie dem GoodWe GW125K-STS-G10 (< 10 ms Umschaltzeit am Einzelgerät) zur Verfügung."
+      },
+      "2": {
+        "answer": "No. Between 1,000 V and 1,100 V the inverter enters protective standby and returns to normal operation once PV input voltage drops back to 1,000 V (MPPT operating window: 160 to 1,000 V).",
+        "answer_de": "Nein. Laut Herstellerangabe wechselt der Wechselrichter zwischen 1.000 V und 1.100 V in den Standby-Modus und kehrt erst bei Rückgang auf 1.000 V in den Normalbetrieb zurück (MPPT-Bereich: 160 bis 1.000 V)."
+      }
+    },
+    "DLK-GOODWE-GW9999KETRG10": {
+      "0": {
+        "answer": "GW99.99K-ETR-G10 caps both rated and maximum AC output at 99.99 kW / 99.99 kVA (144.4 A at 400 V) and battery charge/discharge at 99.99 kW (142.8 A), whereas GW100K-ETR-G10 provides 110 kW / 110 kVA maximum AC output (158.8 A at 400 V) and 110.0 kW (157.1 A) battery power.",
+        "answer_de": "Laut Herstellerangabe begrenzt der GW99.99K-ETR-G10 sowohl Nenn- als auch Maximalleistung auf 99,99 kW / 99,99 kVA (144,4 A bei 400 V) sowie die Batterieleistung auf 99,99 kW (142,8 A), während der GW100K-ETR-G10 bis zu 110 kW / 110 kVA AC (158,8 A) und 110,0 kW (157,1 A) Batterieleistung freigibt."
+      },
+      "1": {
+        "answer": "Yes. System design rules require an external STS (such as GW125K-STS-G10) for < 10 ms backup operation. On the 700 to 1,000 V battery port, the EMEA Battery Compatibility Overview specifies GW261.2-BAT-LCD-G10 with PV string open-circuit voltage (Voc) above 813 V.",
+        "answer_de": "Ja. Die Herstellerspezifikation schreibt für den < 10-ms-Ersatzstrompfad einen externen STS (wie den GW125K-STS-G10) vor. Für den 700-bis-1.000-V-Batterieport nennt die Kompatibilitätsübersicht EMEA den GW261.2-BAT-LCD-G10 bei einer PV-Leerlaufspannung über 813 V."
+      },
+      "2": {
+        "answer": "Between 1,000 V and 1,100 V the inverter enters standby mode and returns to normal MPPT operation once PV voltage drops back to 1,000 V.",
+        "answer_de": "Laut Herstellerangabe wechselt der Wechselrichter zwischen 1.000 V und 1.100 V in den Standby-Modus und nimmt bei Rückgang auf 1.000 V den Normalbetrieb wieder auf."
+      }
+    },
+    "DLK-GOODWE-GW100KETRG10": {
+      "0": {
+        "answer": "GW100K-ETR-G10 provides 10 MPPTs (20 strings, 1,100 V max), 110 kVA max AC output, and a single 700 to 1,000 V / 157.1 A battery port for GW261.2-BAT-LCD-G10, whereas GW100K-ET-G10 has 8 MPPTs (16 strings, 1,000 V max), 100 kVA max AC, and two 270 to 800 V / 110 A ports for BAT-AC and BAT-LC cabinets.",
+        "answer_de": "Laut Herstellerangabe bietet der GW100K-ETR-G10 10 MPPTs (20 Strings, max. 1.100 V), 110 kVA AC-Maximalleistung und einen 700-bis-1.000-V-Port (157,1 A) für den GW261.2-BAT-LCD-G10, während der GW100K-ET-G10 8 MPPTs (16 Strings, max. 1.000 V), 100 kVA AC und zwei 110-A-Ports (270 bis 800 V) für BAT-AC- und BAT-LC-Schränke nutzt."
+      },
+      "1": {
+        "answer": "Yes. The back-up function requires an external STS box or cabinet (such as GoodWe GW125K-STS-G10), enabling < 10 ms single-unit transfer at 100 kVA nominal / 110 kVA continuous max.",
+        "answer_de": "Ja. Laut Herstellerangabe setzt die Back-up-Funktion eine externe STS-Einheit (wie den GoodWe GW125K-STS-G10) voraus und ermöglicht damit < 10 ms Umschaltung bei 100 kVA Nenn- bzw. 110 kVA Dauerleistung."
+      },
+      "2": {
+        "answer": "System design rules require PV string open-circuit voltage (Voc) to exceed 813 V when paired with GW261.2-BAT-LCD-G10, while keeping operating string voltage at or below 1,000 V (between 1,000 V and 1,100 V the inverter enters protective standby).",
+        "answer_de": "Laut Herstellerangabe muss bei angeschlossenem GW261.2-BAT-LCD-G10 die PV-Leerlaufspannung (Voc) über 813 V liegen und im Betrieb bis maximal 1.000 V reichen (zwischen 1.000 V und 1.100 V geht das Gerät in Standby)."
+      }
+    },
+    "DLK-GOODWE-GW12499KETRG10": {
+      "0": {
+        "answer": "Yes. The inverter can only use the BACK-UP function when paired with STS. The datasheet footnote also states that the STS Box or STS Cabinet is needed. The inverter-to-STS communication cable is included with the unit."
+      }
+    },
+    "DLK-GOODWE-GW5KETAG20": {
+      "0": {
+        "answer": "GW5K-ETA-G20 provides 5.0 kVA rated backup apparent power, 5.5 kVA continuous off-grid apparent power (10.0 kVA for 10 seconds), < 4 ms transfer time, and a 63 A / 43.5 kVA internal on-grid bypass path.",
+        "answer_de": "Gemäß Datenblatt ESA 5 bis 30 kW liefert das GW5K-ETA-G20 5,0 kVA Nenn-Notstromscheinleistung, 5,5 kVA Dauerleistung im Inselbetrieb (10,0 kVA für 10 s), unter 4 ms Umschaltzeit sowie einen internen 63-A-/43,5-kVA-Bypass."
+      },
+      "1": {
+        "answer": "Technical specifications define 3 independent MPPT trackers (1/1/1 strings, 21 A max operating / 26 A Isc per tracker) supporting up to 10 kW PV input across 120 to 950 V.",
+        "answer_de": "Die technischen Daten weisen 3 unabhängige MPPT-Tracker (1/1/1 Strings, je 21 A Betriebsstrom / 26 A Isc) für bis zu 10 kW PV-Leistung im Bereich von 120 bis 950 V aus."
+      },
+      "2": {
+        "answer": "The manufacturer approves GW5.1-BAT-D-G20/G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20/G21, and GW9.0-BAT-D-G20: up to 3 modules on a wall bracket for 5.1/6.0 kWh models, up to 2 on a wall bracket for 8.3/9.0 kWh models, up to 4 freestanding on the floor, and up to 6 floor-stacked against a wall.",
+        "answer_de": "Die Herstellerspezifikation nennt GW5.1-BAT-D-G20/G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20/G21 und GW9.0-BAT-D-G20: wandmontiert bis zu 3 Module (5,1/6,0 kWh) bzw. 2 Module (8,3/9,0 kWh), freistehend am Boden bis zu 4 Module und wandfixiert am Boden bis zu 6 Module."
+      }
+    },
+    "DLK-GOODWE-GW9999KETAG20": {
+      "0": {
+        "answer": "No. Only the on-grid port is capped at 9.999 kW / 9.999 kVA. The PV side still accepts 20 kW across 4 MPPTs (1/1/1/1), the battery port runs at 10.0 kW charge / 11.0 kW discharge, and the backup port delivers 10 kVA rated (11.0 kVA continuous / 20.0 kVA for 10 s) with 74.6 A max output overcurrent protection.",
+        "answer_de": "Nein. Laut Herstellerangabe ist ausschließlich der Netzanschluss auf 9,999 kW / 9,999 kVA begrenzt. Die PV-Seite verarbeitet weiterhin volle 20 kW an 4 MPPTs (1/1/1/1), der Batterieport liefert 10,0 kW Laden / 11,0 kW Entladen und der Back-up-Port stellt 10 kVA Nennleistung (11,0 kVA dauerhaft / 20,0 kVA für 10 s) bereit."
+      },
+      "1": {
+        "answer": "Approved specifications list 4 independent MPPT trackers with 1 string per MPPT (1/1/1/1), 21 A max input current (26 A Isc) per MPPT, 120 to 950 V MPPT operating range, and 1,000 V maximum DC voltage.",
+        "answer_de": "Die Herstellerspezifikation dokumentiert 4 unabhängige MPPT-Tracker mit je 1 Strang (1/1/1/1), 21 A maximalem Eingangsstrom (26 A Isc) je MPPT, 120 bis 950 V MPPT-Spannungsbereich und 1.000 V maximaler DC-Spannung."
+      },
+      "2": {
+        "answer": "Approved specifications list GW5.1-BAT-D-G20, GW5.1-BAT-D-G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20, GW8.3-BAT-D-G21, and GW9.0-BAT-D-G20, scaling across the ESA system from 5 kWh up to 108 kWh.",
+        "answer_de": "Die Herstellerspezifikation führt die Module GW5.1-BAT-D-G20, GW5.1-BAT-D-G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20, GW8.3-BAT-D-G21 und GW9.0-BAT-D-G20 für Systemgrößen von 5 kWh bis 108 kWh auf."
+      }
+    },
+    "DLK-GOODWE-GW29999KETAG20": {
+      "0": {
+        "answer": "The AC back-up port of GW29.999K-ETA-G20 delivers 30 kVA rated apparent power, 33.0 kVA continuous off-grid apparent power (45.0 kVA for 10 seconds), < 4 ms switchover, and 55.2 kVA (80 A) maximum apparent power in on-grid bypass, while capping grid export at 29.999 kVA.",
+        "answer_de": "Laut Herstellerangabe liefert der Back-up-Anschluss 30 kVA Nennscheinleistung, 33,0 kVA Dauerleistung im Inselbetrieb (45,0 kVA für 10 s), unter 4 ms Umschaltzeit sowie 55,2 kVA (80 A) im internen Bypass, während der Netzport exakt auf 29,999 kVA begrenzt bleibt."
+      },
+      "1": {
+        "answer": "Technical specifications define 4 MPPT trackers in an asymmetric 1/1/2/2 string configuration (21/21/42/42 A max input current; 26/26/52/52 A Isc) supporting up to 60 kW PV input across 120 to 950 V.",
+        "answer_de": "Die technischen Daten weisen 4 MPPT-Tracker in der Strangaufteilung 1/1/2/2 (21/21/42/42 A Eingangsstrom; 26/26/52/52 A Isc) für bis zu 60 kW PV-Eingangsleistung im Fenster 120 bis 950 V aus."
+      },
+      "2": {
+        "answer": "The manufacturer approves GW5.1-BAT-D-G20/G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20/G21, and GW9.0-BAT-D-G20: up to 3 batteries on a wall bracket (5.1/6.0 kWh), up to 2 on a wall bracket (8.3/9.0 kWh), up to 4 freestanding on the floor, and up to 6 floor-stacked against a wall (up to 12 modules / 108 kWh total).",
+        "answer_de": "Die Herstellerspezifikation gibt GW5.1-BAT-D-G20/G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20/G21 und GW9.0-BAT-D-G20 frei: wandmontiert bis zu 3 Module (5,1/6,0 kWh) bzw. 2 Module (8,3/9,0 kWh), am Boden bis zu 4 freistehend oder 6 wandfixiert (bis zu 12 Module / 108 kWh gesamt)."
+      }
+    },
+    "DLK-GOODWE-GW30KETAG20": {
+      "0": {
+        "answer": "The AC back-up port of GW30K-ETA-G20 provides 30 kVA rated apparent power, 33.0 kVA continuous off-grid apparent power (45.0 kVA for 10 seconds), < 4 ms switchover, and 55.2 kVA (80 A) maximum apparent power in on-grid bypass.",
+        "answer_de": "Laut Herstellerangabe liefert der Back-up-Anschluss des GW30K-ETA-G20 30 kVA Nennscheinleistung, 33,0 kVA Dauerleistung im Inselbetrieb (45,0 kVA für 10 s), unter 4 ms Umschaltzeit sowie 55,2 kVA (80 A) im internen Bypass."
+      },
+      "1": {
+        "answer": "Technical specifications define 4 independent MPPT trackers with 1/1/2/2 strings per MPPT (6 strings total, 21/21/42/42 A max operating current, 26/26/52/52 A Isc) supporting up to 60 kW PV input across 120 to 950 V.",
+        "answer_de": "Die Herstellerspezifikation dokumentiert 4 unabhängige MPPT-Tracker mit 1/1/2/2 Strängen (insgesamt 6 Strings, 21/21/42/42 A Betriebsstrom, 26/26/52/52 A Isc) für bis zu 60 kW PV-Eingangsleistung im Bereich 120 bis 950 V."
+      },
+      "2": {
+        "answer": "Approved specifications list GW5.1-BAT-D-G20, GW5.1-BAT-D-G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20, GW8.3-BAT-D-G21, and GW9.0-BAT-D-G20, supporting mixed module capacities and system scaling from 5 kWh up to 108 kWh.",
+        "answer_de": "Die Herstellerspezifikation nennt die Batteriemodule GW5.1-BAT-D-G20, GW5.1-BAT-D-G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20, GW8.3-BAT-D-G21 und GW9.0-BAT-D-G20 für einen Gesamtausbau von 5 kWh bis 108 kWh."
+      }
+    },
+    "DLK-GOODWE-GW51BATDG20": {
+      "0": {
+        "answer": "GW5.1-BAT-D-G20 includes integrated heating for charging from -18 to +55 °C and discharging from -20 to +55 °C. Unheated G21 modules only charge above +2 °C and must not be mixed into a G20 stack if heating is required (User Manual V1.5).",
+        "answer_de": "Laut Herstellerangabe verfügt das GW5.1-BAT-D-G20 über eine integrierte Heizung für Ladevorgänge von -18 bis +55 °C (Entladen -20 bis +55 °C). Unbeheizte G21-Module laden erst ab +2 °C und dürfen bei Heizbedarf nicht beigemischt werden."
+      },
+      "1": {
+        "answer": "Because GW5.1-BAT-D-G20 weighs 57.5 ± 1 kg (Group A), the GoodWe ESA 5 to 30 kW User Manual V1.5 permits up to 3 modules on a single wall bracket (15.0 kWh usable), up to 3 wall-mounted groups (9 modules total). Floor stacking allows up to 4 modules freestanding or up to 6 modules against a wall.",
+        "answer_de": "Mit 57,5 ± 1 kg gehört das GW5.1-BAT-D-G20 zur leichten Gruppe A: Laut Benutzerhandbuch ESA 5 bis 30 kW V1.5 sind bis zu 3 Module je Wandhalterung (15,0 kWh nutzbar, bis zu 9 Module über 3 Wandgruppen) zulässig; am Boden bis zu 4 freistehend oder 6 mit Wandfixierung."
+      }
+    },
+    "DLK-GOODWE-GW83BATDG20": {
+      "0": {
+        "answer": "Yes. Both the GoodWe Lynx D G2 EU Datasheet V1.1 and the German EMEA ESA 5 to 30 kW Datasheet V1.1 list integrated heating with a charging temperature window of -18 to +55 °C and discharging from -20 to +55 °C. Mixing heated G20 modules with unheated G21 modules in the same stack disables heating across the entire battery group (User Manual V1.5).",
+        "answer_de": "Ja. Sowohl das europäische Lynx-D-G2-Datenblatt V1.1 als auch das deutsche EMEA-Datenblatt ESA 5 bis 30 kW V1.1 weisen eine integrierte Heizung mit einem Ladefenster von -18 bis +55 °C (Entladen -20 bis +55 °C) aus. Werden beheizte G20-Module mit unbeheizten G21-Modulen im selben Turm gemischt, schaltet sich die Heizfunktion der gesamten Gruppe ab."
+      },
+      "2": {
+        "answer": "Wall-bracket installation is limited to 2 GW8.3-BAT-D-G20 modules per group (up to 3 wall-mounted groups). Floor installation supports up to 4 modules freestanding away from the wall or up to 6 modules per single column anchored against the wall, up to 12 modules total.",
+        "answer_de": "Laut Herstellerangabe ist die Wandmontage mit Halterung auf maximal 2 Module je Gruppe begrenzt. Bei Bodenmontage sind freistehend bis zu 4 Module und mit Wandfixierung bis zu 6 Module pro Turm zulässig (maximal 12 Module im Gesamtsystem)."
+      }
+    },
+    "DLK-GOODWE-GW51BATDG21": {
+      "0": {
+        "answer": "No. The GW5.1-BAT-D-G21 has no heating. The datasheet lists only aerosol fire extinguishing (integrated) for this model, while heating is optional on the GW5.1-BAT-D-G20 and GW8.3-BAT-D-G20 and integrated on the GW6.0-BAT-D-G20 and GW9.0-BAT-D-G20. The optional function configuration for the GW5.1-BAT-D-G21 is \"/\" (not available)."
+      }
+    },
+    "DLK-GOODWE-GW3KEHAG20": {
+      "0": {
+        "answer": "GW3K-EHA-G20 provides 3.0 kVA nominal backup apparent power, 3.0 kVA continuous / 6.0 kVA 10-second maximum off-grid apparent power, < 4 ms transfer time, and 6.0 kVA (27.3 A) maximum apparent power in bypass.",
+        "answer_de": "Laut Herstellerangabe liefert das GW3K-EHA-G20 3,0 kVA nominale Notstrom-Scheinleistung, 6,0 kVA Kurzzeitspitze (10 s), unter 4 ms Umschaltzeit sowie maximal 6,0 kVA (27,3 A) im Bypass-Pfad."
+      },
+      "1": {
+        "answer": "GW3K-EHA-G20 integrates 2 independent MPPT trackers (1 string per MPPT, 20 A max operating / 26 A Isc) supporting up to 6.0 kW PV input, a 50 V start-up voltage, a 40 to 560 V MPPT operating range, and a 600 V absolute maximum input (User Manual V1.8).",
+        "answer_de": "Das GW3K-EHA-G20 verfügt über 2 unabhängige MPPT-Tracker (je 1 String, 20 A Betriebsstrom / 26 A Isc) für bis zu 6,0 kW PV-Leistung, 50 V Startspannung, 40 bis 560 V MPPT-Bereich und 600 V Maximalspannung (Handbuch V1.8)."
+      },
+      "2": {
+        "answer": "Approved specifications list GW5.1-BAT-D-G20, GW5.1-BAT-D-G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20, GW8.3-BAT-D-G21, and GW9.0-BAT-D-G20: up to 6 modules per floor-mounted column, or on wall brackets up to 3 modules (5.1 and 6.0 kWh models) and up to 2 modules (8.3 and 9.0 kWh models).",
+        "answer_de": "Die Herstellerspezifikation nennt GW5.1-BAT-D-G20, GW5.1-BAT-D-G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20, GW8.3-BAT-D-G21 und GW9.0-BAT-D-G20: bodenmontiert bis zu 6 Module je Turm, wandmontiert bis zu 3 Module (5,1/6,0 kWh) bzw. 2 Module (8,3/9,0 kWh)."
+      }
+    },
+    "DLK-GOODWE-GW8KEHAG20": {
+      "0": {
+        "answer": "GW8K-EHA-G20 is rated 8.0 kVA nominal backup apparent power (34.8 A at 230 V), 16.0 kVA maximum off-grid apparent power for 10 seconds, < 4 ms switchover, and 14.5 kVA (63.0 A) maximum bypass output.",
+        "answer_de": "Laut Herstellerangabe bietet das GW8K-EHA-G20 8,0 kVA Nenn-Notstromscheinleistung (34,8 A bei 230 V), 16,0 kVA Kurzzeitspitze für 10 s, unter 4 ms Umschaltzeit sowie 14,5 kVA (63,0 A) im internen Bypass."
+      },
+      "1": {
+        "answer": "GW8K-EHA-G20 upgrades from 2 MPPTs (on 3K to 6K models) to 4 independent MPPT trackers with 1 string per MPPT (20 A operating / 26 A Isc each) and 16.0 kW maximum PV input across a 40 to 560 V MPPT window (User Manual V1.8).",
+        "answer_de": "Das GW8K-EHA-G20 steigert die Ausstattung von 2 MPPTs (bei 3K bis 6K) auf 4 unabhängige MPPT-Tracker mit je 1 String (20 A Betriebsstrom / 26 A Isc) und 16,0 kW maximaler PV-Eingangsleistung im 40-bis-560-V-MPPT-Fenster (Handbuch V1.8)."
+      },
+      "2": {
+        "answer": "The manufacturer approves GW5.1-BAT-D-G20/G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20/G21, and GW9.0-BAT-D-G20: up to 6 batteries per floor-mounted column, or on wall brackets up to 3 units (5.1/6.0 kWh) and up to 2 units (8.3/9.0 kWh).",
+        "answer_de": "Die Herstellerspezifikation gibt GW5.1-BAT-D-G20/G21, GW6.0-BAT-D-G20, GW8.3-BAT-D-G20/G21 und GW9.0-BAT-D-G20 frei: bodenmontiert bis zu 6 Module pro Turm, an der Wandhalterung bis zu 3 Einheiten (5,1/6,0 kWh) bzw. 2 Einheiten (8,3/9,0 kWh)."
+      }
+    },
+    "DLK-GOODWE-GW30KSTSG10": {
+      "0": {
+        "answer": "All four AC sides of GW30K-STS-G10 (Grid, Back-up, Smart Port, and Inverter) are symmetrically rated at 30 kW, with 43.5 A nominal current at 400 V (45.5 A at 380 V) and 63 A maximum continuous current.",
+        "answer_de": "Laut Herstellerangabe sind alle vier AC-Seiten des GW30K-STS-G10 (Netz, Back-up, Smart-Port und Wechselrichter) symmetrisch auf 30 kW Nennleistung, 43,5 A Nennstrom bei 400 V (45,5 A bei 380 V) sowie 63 A Maximalstrom ausgelegt."
+      },
+      "1": {
+        "answer": "The EMEA V1.1 datasheet specifies an on/off-grid transfer time of 4 ms or less, natural convection (fanless) cooling at 35 dB acoustic level, IP54 ingress protection, C4L anti-corrosion rating, and a 12.5 kg wall-mounted housing measuring 506 × 590 × 180 mm.",
+        "answer_de": "Das EMEA-Datenblatt V1.1 spezifiziert eine Netz-/Ersatzstrom-Umschaltzeit von höchstens 4 ms, lüfterlose Eigenkonvektion bei 35 dB Geräuschpegel, Schutzart IP54, Korrosionsschutzklasse C4L sowie ein 12,5 kg leichtes Wandgehäuse mit 506 × 590 × 180 mm."
+      },
+      "2": {
+        "answer": "GW30K-STS-G10 is designed for GoodWe ESA Series All-in-One energy storage systems in both single-phase and three-phase configurations, integrating generator control and smart-load management over RS485.",
+        "answer_de": "Laut Herstellerangabe ist der GW30K-STS-G10 für einphasige und dreiphasige All-in-One-Energiespeichersysteme der GoodWe-ESA-Serie konzipiert und bindet Generatorsteuerung sowie Lastmanagement über RS485 ein."
+      }
+    },
+    "DLK-GOODWE-GW60KSTSG10": {
+      "0": {
+        "answer": "No. The inverter side is rated at 30 kW (43.5 A at 400 V, 63 A max). The 60 kW rating and 87.0 A nominal / 100 A maximum currents apply to the Grid, Back-up, and Smart Port sides so a single ≤ 30 kW ESA system can sit inline on an 80 A or 100 A building supply.",
+        "answer_de": "Nein. Laut Herstellerangabe ist die Wechselrichterseite auf 30 kW (43,5 A bei 400 V, max. 63 A) ausgelegt. Die Nennleistung von 60 kW sowie 87,0 A Nenn- und 100 A Maximalstrom gelten auf Netz-, Back-up- und Smart-Port-Seite, damit ein einzelnes ≤ 30-kW-ESA-System direkt in einen 80-A- oder 100-A-Hausanschluss eingebunden werden kann."
+      },
+      "1": {
+        "answer": "The Back-up port of GW60K-STS-G10 supports 60 kVA continuous apparent power and 72 kVA overload for 60 seconds, with an on/off-grid transfer time of 4 ms or less.",
+        "answer_de": "Laut Herstellerangabe unterstützt der Back-up-Anschluss des GW60K-STS-G10 dauerhaft 60 kVA Scheinleistung sowie 72 kVA für 60 Sekunden bei einer Netz-/Ersatzstrom-Umschaltzeit von höchstens 4 ms."
+      },
+      "2": {
+        "answer": "Both models share the exact 506 × 590 × 180 mm IP54 fanless wall enclosure (-35 to +60 °C, 35 dB), while GW60K-STS-G10 weighs 15 kg compared with 12.5 kg on GW30K-STS-G10 due to its heavier 100 A busbars and switching gear (EMEA V1.1 datasheet).",
+        "answer_de": "Beide Modelle nutzen dasselbe lüfterlose IP54-Wandgehäuse mit 506 × 590 × 180 mm (-35 bis +60 °C, 35 dB); durch die stärkeren 100-A-Stromschienen und Schaltglieder wiegt der GW60K-STS-G10 15 kg gegenüber 12,5 kg beim GW30K-STS-G10 (EMEA-Datenblatt V1.1)."
+      }
+    },
+    "DLK-GOODWE-GW100KHT": {
+      "0": {
+        "answer": "The GW100K-HT supports TN-S, TN-C, TN-C-S, TT, and IT grids at 400 V in both 4-wire (3L/N/PE) and 3-wire ungrounded (3L/PE) configurations. On TT grids the neutral-to-earth voltage must stay below 20 V RMS. Each inverter requires its own AC circuit breaker: GoodWe recommends 200 A and, where local rules require an external RCD, a Type A device rated at 1,000 mA or higher (user manual).",
+        "answer_de": "Der GW100K-HT unterstützt TN-S-, TN-C-, TN-C-S-, TT- und IT-Netze mit 400 V sowohl mit als auch ohne Neutralleiter (3L/N/PE oder 3L/PE). Im TT-Netz muss der Effektivwert der Spannung zwischen Neutralleiter und Erde unter 20 V liegen. Jeder Wechselrichter benötigt einen eigenen AC-Leistungsschalter: GoodWe empfiehlt 200 A sowie bei örtlich gefordertem Fehlerstromschutz einen Typ-A-Schalter ab 1.000 mA."
+      },
+      "1": {
+        "answer": "Open-circuit voltage on each MPPT must never exceed 1,100 V. When PV input voltage sits between 1,000 V and 1,100 V, the GW100K-HT enters waiting mode and automatically resumes normal operation once input voltage returns to the 180 to 1,000 V MPPT operating range (500 to 850 V MPPT range at nominal power; maximum DC input power 150 kW).",
+        "answer_de": "Laut Betriebshandbuch darf die Leerlaufspannung je MPPT 1.100 V keinesfalls überschreiten. Liegt die PV-Eingangsspannung zwischen 1.000 V und 1.100 V, wechselt der GW100K-HT in den Wartemodus und nimmt den Normalbetrieb automatisch wieder auf, sobald die Spannung in den MPPT-Arbeitsbereich von 180 bis 1.000 V zurückkehrt (500 bis 850 V bei Nennleistung; maximale DC-Eingangsleistung 150 kW)."
+      },
+      "2": {
+        "answer": "The GW100K-HT holds a German medium-voltage VDE-AR-N 4110 unit certificate (SGS CEBEC Unit Certificate No. 2621/0136-CER), an NC RfG equipment certificate covering Poland's PTPiREE/PSE implementation for types A to D (DNV Certificate No. TC-GCC-DNVGL-SE-0124-07790-1), and an EN 50549-1 certificate.",
+        "answer_de": "Für den GW100K-HT liegen ein Einheitenzertifikat nach VDE-AR-N 4110 für den Mittelspannungsanschluss (SGS CEBEC Nr. 2621/0136-CER), ein NC-RfG-Gerätezertifikat für die Typen A bis D nach den polnischen PTPiREE/PSE-Anforderungen (DNV Nr. TC-GCC-DNVGL-SE-0124-07790-1) sowie ein Zertifikat nach EN 50549-1 vor."
+      },
+      "3": {
+        "answer": "For multi-inverter plants, the GoodWe manual shows the SEC1000 managing export control over RS485 on COM2, and EzLogger Pro or EzLogger3000C handling monitoring. On a single inverter, the optional COM4 port connects a smart meter: the manual shows GM3000C, and the GoodWe IoT Compatibility List V18 also approves GM330.",
+        "answer_de": "Bei mehreren GW100K-HT-Wechselrichtern zeigt das Handbuch die Einspeisebegrenzung mit dem SEC1000 über RS485 an COM2 sowie die Anlagenüberwachung über EzLogger Pro oder EzLogger3000C. Am Einzelgerät bindet der optionale Anschluss COM4 einen Zähler ein: Das Handbuch zeigt den GM3000C, und die IoT-Kompatibilitätsliste V18 gibt zusätzlich den GM330 frei."
+      }
+    },
+    "DLK-GOODWE-GW120KHT": {
+      "0": {
+        "answer": "The GW120K-HT supports TN-S, TN-C, TN-C-S, TT, and IT grids at 400 V in both 4-wire (3L/N/PE) and 3-wire ungrounded (3L/PE) configurations. On TT grids the neutral-to-earth voltage must stay below 20 V RMS. Each inverter requires its own AC circuit breaker: GoodWe recommends 250 A and, where local rules require an external RCD, a Type A device rated at 1,200 mA or higher (user manual).",
+        "answer_de": "Der GW120K-HT unterstützt TN-S-, TN-C-, TN-C-S-, TT- und IT-Netze mit 400 V sowohl mit als auch ohne Neutralleiter (3L/N/PE oder 3L/PE). Im TT-Netz muss der Effektivwert der Spannung zwischen Neutralleiter und Erde unter 20 V liegen. Jeder Wechselrichter benötigt einen eigenen AC-Leistungsschalter: GoodWe empfiehlt 250 A sowie bei örtlich gefordertem Fehlerstromschutz einen Typ-A-Schalter ab 1.200 mA."
+      },
+      "1": {
+        "answer": "Open-circuit voltage on each MPPT must never exceed 1,100 V. When PV input voltage sits between 1,000 V and 1,100 V, the GW120K-HT enters waiting mode and automatically resumes normal operation once input voltage returns to the 180 to 1,000 V MPPT operating range (500 to 850 V MPPT range at nominal power; maximum DC input power 180 kW).",
+        "answer_de": "Laut Betriebshandbuch darf die Leerlaufspannung je MPPT 1.100 V keinesfalls überschreiten. Liegt die PV-Eingangsspannung zwischen 1.000 V und 1.100 V, wechselt der GW120K-HT in den Wartemodus und nimmt den Normalbetrieb automatisch wieder auf, sobald die Spannung in den MPPT-Arbeitsbereich von 180 bis 1.000 V zurückkehrt (500 bis 850 V bei Nennleistung; maximale DC-Eingangsleistung 180 kW)."
+      },
+      "2": {
+        "answer": "The GW120K-HT holds a German medium-voltage VDE-AR-N 4110 unit certificate (SGS CEBEC Unit Certificate No. 2621/0136-CER), an NC RfG equipment certificate covering Poland's PTPiREE/PSE implementation for types A to D (DNV Certificate No. TC-GCC-DNVGL-SE-0124-07790-1), and an EN 50549-1 certificate.",
+        "answer_de": "Für den GW120K-HT liegen ein Einheitenzertifikat nach VDE-AR-N 4110 für den Mittelspannungsanschluss (SGS CEBEC Nr. 2621/0136-CER), ein NC-RfG-Gerätezertifikat für die Typen A bis D nach den polnischen PTPiREE/PSE-Anforderungen (DNV Nr. TC-GCC-DNVGL-SE-0124-07790-1) sowie ein Zertifikat nach EN 50549-1 vor."
+      },
+      "3": {
+        "answer": "For multi-inverter plants, the GoodWe manual shows the SEC1000 managing export control over RS485 on COM2, and EzLogger Pro or EzLogger3000C handling monitoring. On a single inverter, the optional COM4 port connects a smart meter: the manual shows GM3000C, and the GoodWe IoT Compatibility List V18 also approves GM330.",
+        "answer_de": "Bei mehreren GW120K-HT-Wechselrichtern zeigt das Handbuch die Einspeisebegrenzung mit dem SEC1000 über RS485 an COM2 sowie die Anlagenüberwachung über EzLogger Pro oder EzLogger3000C. Am Einzelgerät bindet der optionale Anschluss COM4 einen Zähler ein: Das Handbuch zeigt den GM3000C, und die IoT-Kompatibilitätsliste V18 gibt zusätzlich den GM330 frei."
+      }
+    }
+  },
+  "child_to_lead_paths": {
+    "/product/saj-h2-30k-t3-de/": "/product/saj-h2-25k-t3/",
+    "/de/produkt/saj-h2-30k-t3-de/": "/de/produkt/saj-h2-25k-t3/",
+    "/product/saj-hs2-6k-t2-x/": "/product/saj-hs2-10k-t2-x/",
+    "/de/produkt/saj-hs2-6k-t2-x/": "/de/produkt/saj-hs2-10k-t2-x/",
+    "/product/saj-hs2-8k-t2-x/": "/product/saj-hs2-10k-t2-x/",
+    "/de/produkt/saj-hs2-8k-t2-x/": "/de/produkt/saj-hs2-10k-t2-x/",
+    "/product/saj-hs3-12k-t2-w-p/": "/product/saj-hs3-8k-t2-w-p/",
+    "/de/produkt/saj-hs3-12k-t2-w-p/": "/de/produkt/saj-hs3-8k-t2-w-p/",
+    "/product/saj-hs3-6k-t2-w-p/": "/product/saj-hs3-8k-t2-w-p/",
+    "/de/produkt/saj-hs3-6k-t2-w-p/": "/de/produkt/saj-hs3-8k-t2-w-p/",
+    "/product/saj-b2-5-0-hv1/": "/product/saj-b2-25-0-hv1/",
+    "/de/produkt/saj-b2-5-0-hv1/": "/de/produkt/saj-b2-25-0-hv1/",
+    "/product/goodwe-gw80k-et-g10/": "/product/goodwe-gw100k-et-g10/",
+    "/de/produkt/goodwe-gw80k-et-g10/": "/de/produkt/goodwe-gw100k-et-g10/",
+    "/product/goodwe-gw99-99k-et-g10/": "/product/goodwe-gw100k-et-g10/",
+    "/de/produkt/goodwe-gw99-99k-et-g10/": "/de/produkt/goodwe-gw100k-et-g10/",
+    "/product/goodwe-lx-c101-10/": "/product/goodwe-lx-c156-10/",
+    "/de/produkt/goodwe-lx-c101-10/": "/de/produkt/goodwe-lx-c156-10/",
+    "/product/goodwe-lx-c138-10/": "/product/goodwe-lx-c156-10/",
+    "/de/produkt/goodwe-lx-c138-10/": "/de/produkt/goodwe-lx-c156-10/",
+    "/product/goodwe-gw61-4-bat-ac-g10/": "/product/goodwe-gw112-6-bat-ac-g10/",
+    "/de/produkt/goodwe-gw61-4-bat-ac-g10/": "/de/produkt/goodwe-gw112-6-bat-ac-g10/",
+    "/product/goodwe-gw208-9-bat-lc-g10/": "/product/goodwe-gw261-2-bat-lcd-g10/",
+    "/de/produkt/goodwe-gw208-9-bat-lc-g10/": "/de/produkt/goodwe-gw261-2-bat-lcd-g10/",
+    "/product/goodwe-gw208-9-bat-lcd-g10/": "/product/goodwe-gw261-2-bat-lcd-g10/",
+    "/de/produkt/goodwe-gw208-9-bat-lcd-g10/": "/de/produkt/goodwe-gw261-2-bat-lcd-g10/",
+    "/product/saj-chs2-29-9k-t4-x/": "/product/saj-chs2-50k-t6-x/",
+    "/de/produkt/saj-chs2-29-9k-t4-x/": "/de/produkt/saj-chs2-50k-t6-x/",
+    "/product/saj-chs2-30k-t4-x/": "/product/saj-chs2-50k-t6-x/",
+    "/de/produkt/saj-chs2-30k-t4-x/": "/de/produkt/saj-chs2-50k-t6-x/",
+    "/product/saj-h2-15k-t3/": "/product/saj-h2-25k-t3/",
+    "/de/produkt/saj-h2-15k-t3/": "/de/produkt/saj-h2-25k-t3/",
+    "/product/saj-h2-20k-t3/": "/product/saj-h2-25k-t3/",
+    "/de/produkt/saj-h2-20k-t3/": "/de/produkt/saj-h2-25k-t3/",
+    "/product/saj-b2-10-0-hv1/": "/product/saj-b2-25-0-hv1/",
+    "/de/produkt/saj-b2-10-0-hv1/": "/de/produkt/saj-b2-25-0-hv1/",
+    "/product/saj-b2-15-0-hv1/": "/product/saj-b2-25-0-hv1/",
+    "/de/produkt/saj-b2-15-0-hv1/": "/de/produkt/saj-b2-25-0-hv1/",
+    "/product/saj-b2-20-0-hv1/": "/product/saj-b2-25-0-hv1/",
+    "/de/produkt/saj-b2-20-0-hv1/": "/de/produkt/saj-b2-25-0-hv1/",
+    "/product/saj-hs3-5k-t2-w-p/": "/product/saj-hs3-8k-t2-w-p/",
+    "/de/produkt/saj-hs3-5k-t2-w-p/": "/de/produkt/saj-hs3-8k-t2-w-p/",
+    "/product/saj-hs3-10k-t2-w-p/": "/product/saj-hs3-8k-t2-w-p/",
+    "/de/produkt/saj-hs3-10k-t2-w-p/": "/de/produkt/saj-hs3-8k-t2-w-p/",
+    "/product/goodwe-esa-gw10k-eta-g20-10-kw-three-phase-all-in-one/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw10k-eta-g20-10-kw-dreiphasiges-komplettsystem/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-hca-g2-gw11k-hca-20-11-kw-three-phase-ev-charger/": "/product/goodwe-hca-gw22k-hca-22-kw-three-phase-ev-charger/",
+    "/de/produkt/goodwe-hca-g2-gw11k-hca-20-11-kw-dreiphasige-ladestation/": "/de/produkt/goodwe-hca-gw22k-hca-22-kw-dreiphasige-ladestation/",
+    "/product/goodwe-esa-gw8k-eta-g20-8-kw-three-phase-all-in-one/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw8k-eta-g20-8-kw-dreiphasiges-komplettsystem/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw12k-eta-g20-12-kw-three-phase-all-in-one/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw12k-eta-g20-12-kw-dreiphasiges-komplettsystem/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw15k-eta-g20-15-kw-three-phase-all-in-one/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw15k-eta-g20-15-kw-dreiphasiges-komplettsystem/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-hca-gw7k-hca-7-kw-single-phase-ev-charger/": "/product/goodwe-hca-gw22k-hca-22-kw-three-phase-ev-charger/",
+    "/de/produkt/goodwe-hca-gw7k-hca-7-kw-einphasige-ladestation/": "/de/produkt/goodwe-hca-gw22k-hca-22-kw-dreiphasige-ladestation/",
+    "/product/goodwe-etr-125-kw-ci-three-phase-hybrid-inverter-1000v/": "/product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/",
+    "/de/produkt/goodwe-etr-125-kw-ci-dreiphasiger-hybridwechselrichter-1000v/": "/de/produkt/goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter/",
+    "/product/goodwe-gw6-0-bat-d-g20-esa-battery-module-6-0-kwh/": "/product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/",
+    "/de/produkt/goodwe-gw6-0-bat-d-g20-esa-batteriemodul-6-0-kwh/": "/de/produkt/goodwe-gw8-3-bat-d-g21-esa-batteriemodul-8-32-kwh/",
+    "/product/goodwe-gw9-0-bat-d-g20-esa-battery-module-9-0-kwh/": "/product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/",
+    "/de/produkt/goodwe-gw9-0-bat-d-g20-esa-batteriemodul-9-0-kwh/": "/de/produkt/goodwe-gw8-3-bat-d-g21-esa-batteriemodul-8-32-kwh/",
+    "/product/saj-cb2-57-3-hv5/": "/product/saj-cb2-100-3-hv5/",
+    "/de/produkt/saj-cb2-57-3-hv5/": "/de/produkt/saj-cb2-100-3-hv5/",
+    "/product/saj-cb2-71-6-hv5/": "/product/saj-cb2-100-3-hv5/",
+    "/de/produkt/saj-cb2-71-6-hv5/": "/de/produkt/saj-cb2-100-3-hv5/",
+    "/product/saj-cb2-85-9-hv5/": "/product/saj-cb2-100-3-hv5/",
+    "/de/produkt/saj-cb2-85-9-hv5/": "/de/produkt/saj-cb2-100-3-hv5/",
+    "/product/saj-h2-10k-t3/": "/product/saj-h2-25k-t3/",
+    "/de/produkt/saj-h2-10k-t3/": "/de/produkt/saj-h2-25k-t3/",
+    "/product/saj-h2-12k-t3/": "/product/saj-h2-25k-t3/",
+    "/de/produkt/saj-h2-12k-t3/": "/de/produkt/saj-h2-25k-t3/",
+    "/product/saj-hs2-5k-t2-x/": "/product/saj-hs2-10k-t2-x/",
+    "/de/produkt/saj-hs2-5k-t2-x/": "/de/produkt/saj-hs2-10k-t2-x/",
+    "/product/goodwe-gw75k-et-g10/": "/product/goodwe-gw100k-et-g10/",
+    "/de/produkt/goodwe-gw75k-et-g10/": "/de/produkt/goodwe-gw100k-et-g10/",
+    "/product/goodwe-gw80k-etr-g10-80-kw-three-phase-hybrid-inverter/": "/product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/",
+    "/de/produkt/goodwe-gw80k-etr-g10-80-kw-dreiphasiger-hybridwechselrichter/": "/de/produkt/goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter/",
+    "/product/goodwe-gw99-99k-etr-g10-99-99-kw-three-phase-hybrid-inverter/": "/product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/",
+    "/de/produkt/goodwe-gw99-99k-etr-g10-99-99-kw-dreiphasiger-hybridwechselrichter/": "/de/produkt/goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter/",
+    "/product/goodwe-gw110k-etr-g10-110-kw-three-phase-hybrid-inverter/": "/product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/",
+    "/de/produkt/goodwe-gw110k-etr-g10-110-kw-dreiphasiger-hybridwechselrichter/": "/de/produkt/goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter/",
+    "/product/goodwe-gw124-99k-etr-g10-124-99-kw-three-phase-hybrid-inverter/": "/product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/",
+    "/de/produkt/goodwe-gw124-99k-etr-g10-124-99-kw-dreiphasiger-hybridwechselrichter/": "/de/produkt/goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter/",
+    "/product/goodwe-esa-gw5k-eta-g20-5-kw-three-phase-power-module/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw5k-eta-g20-5-kw-dreiphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw6k-eta-g20-6-kw-three-phase-power-module/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw6k-eta-g20-6-kw-dreiphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw9-999k-eta-g20-9-999-kw-three-phase-power-module/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw9-999k-eta-g20-9-999-kw-dreiphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw20k-eta-g20-20-kw-three-phase-power-module/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw20k-eta-g20-20-kw-dreiphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw25k-eta-g20-25-kw-three-phase-power-module/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw25k-eta-g20-25-kw-dreiphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw30k-eta-g20-30-kw-three-phase-power-module/": "/product/goodwe-esa-gw29-999k-eta-g20-29-999-kw-three-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw30k-eta-g20-30-kw-dreiphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw29-999k-eta-g20-29-999-kw-dreiphasiges-leistungsmodul/",
+    "/product/goodwe-gw5-1-bat-d-g20-esa-battery-module-5-12-kwh/": "/product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/",
+    "/de/produkt/goodwe-gw5-1-bat-d-g20-esa-batteriemodul-5-12-kwh/": "/de/produkt/goodwe-gw8-3-bat-d-g21-esa-batteriemodul-8-32-kwh/",
+    "/product/goodwe-gw8-3-bat-d-g20-esa-battery-module-8-32-kwh/": "/product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/",
+    "/de/produkt/goodwe-gw8-3-bat-d-g20-esa-batteriemodul-8-32-kwh/": "/de/produkt/goodwe-gw8-3-bat-d-g21-esa-batteriemodul-8-32-kwh/",
+    "/product/goodwe-gw5-1-bat-d-g21-esa-battery-module-5-12-kwh/": "/product/goodwe-gw8-3-bat-d-g21-esa-battery-module-8-32-kwh/",
+    "/de/produkt/goodwe-gw5-1-bat-d-g21-esa-batteriemodul-5-12-kwh/": "/de/produkt/goodwe-gw8-3-bat-d-g21-esa-batteriemodul-8-32-kwh/",
+    "/product/goodwe-esa-gw3k-eha-g20-3-kw-single-phase-power-module/": "/product/goodwe-esa-gw5k-eha-g20-5-kw-single-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw3k-eha-g20-3-kw-einphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw5k-eha-g20-5-kw-einphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw3-6k-eha-g20-3-6-kw-single-phase-power-module/": "/product/goodwe-esa-gw5k-eha-g20-5-kw-single-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw3-6k-eha-g20-3-6-kw-einphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw5k-eha-g20-5-kw-einphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw6k-eha-g20-6-kw-single-phase-power-module/": "/product/goodwe-esa-gw5k-eha-g20-5-kw-single-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw6k-eha-g20-6-kw-einphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw5k-eha-g20-5-kw-einphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw8k-eha-g20-8-kw-single-phase-power-module/": "/product/goodwe-esa-gw5k-eha-g20-5-kw-single-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw8k-eha-g20-8-kw-einphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw5k-eha-g20-5-kw-einphasiges-leistungsmodul/",
+    "/product/goodwe-esa-gw10k-eha-g20-10-kw-single-phase-power-module/": "/product/goodwe-esa-gw5k-eha-g20-5-kw-single-phase-power-module/",
+    "/de/produkt/goodwe-esa-gw10k-eha-g20-10-kw-einphasiges-leistungsmodul/": "/de/produkt/goodwe-esa-gw5k-eha-g20-5-kw-einphasiges-leistungsmodul/",
+    "/product/goodwe-gw100k-ht/": "/product/goodwe-gw120k-ht/",
+    "/de/produkt/goodwe-gw100k-ht/": "/de/produkt/goodwe-gw120k-ht/"
+  },
+  "content_post_ids": [
+    551,
+    552,
+    553,
+    554,
+    555,
+    556,
+    559,
+    560,
+    749,
+    6883,
+    6885,
+    6887,
+    6889,
+    6891,
+    6893,
+    6899,
+    6901,
+    6923,
+    9660,
+    9661,
+    9680,
+    9681,
+    9711,
+    9712,
+    9728,
+    9729,
+    9760,
+    9761,
+    9780,
+    9781,
+    9807,
+    9808,
+    9835,
+    9836,
+    9852,
+    9853,
+    10323,
+    10324
+  ]
+}

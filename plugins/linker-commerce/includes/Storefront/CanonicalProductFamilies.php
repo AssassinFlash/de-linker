@@ -168,8 +168,9 @@ final class CanonicalProductFamilies {
 	 * @return Family|null Null leaves unregistered products to their existing series data.
 	 */
 	public static function for_product( int $id ): ?array {
-		$sku    = (string) get_post_meta( Publication::canonical_id( $id ), '_sku', true );
-		$family = self::definition( $sku );
+		$raw_sku = function_exists( 'get_post_meta' ) ? get_post_meta( Publication::canonical_id( $id ), '_sku', true ) : '';
+		$sku     = is_string( $raw_sku ) ? $raw_sku : '';
+		$family  = self::definition( $sku );
 		if ( null === $family ) {
 			return null;
 		}
@@ -250,7 +251,14 @@ final class CanonicalProductFamilies {
 	 * @param int $id Localized product ID.
 	 */
 	public static function lead_id_for( int $id ): int {
-		return self::for_product( $id )['lead'] ?? $id;
+		$raw_sku = function_exists( 'get_post_meta' ) ? get_post_meta( Publication::canonical_id( $id ), '_sku', true ) : '';
+		$sku     = is_string( $raw_sku ) ? $raw_sku : '';
+		$family  = self::definition( $sku );
+		if ( null === $family || $sku === $family['lead_sku'] ) {
+			return $id;
+		}
+		$lead = self::for_product( $id )['lead'] ?? 0;
+		return $lead > 0 ? $lead : $id;
 	}
 
 	/**
@@ -260,6 +268,21 @@ final class CanonicalProductFamilies {
 	 */
 	public static function is_canonical_product( int $id ): bool {
 		return self::lead_id_for( $id ) === $id;
+	}
+
+	/**
+	 * Canonical representative URL for a localized product.
+	 *
+	 * @param int    $id       Localized product ID.
+	 * @param string $fallback Optional precomputed permalink for $id.
+	 */
+	public static function canonical_url( int $id, string $fallback = '' ): string {
+		$lead = self::lead_id_for( $id );
+		$url  = $lead > 0 && $lead !== $id ? (string) get_permalink( $lead ) : '';
+		if ( '' !== $url ) {
+			return $url;
+		}
+		return '' !== $fallback ? $fallback : (string) get_permalink( $id );
 	}
 
 	/**

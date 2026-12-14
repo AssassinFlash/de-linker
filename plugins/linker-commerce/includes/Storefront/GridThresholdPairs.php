@@ -145,7 +145,7 @@ final class GridThresholdPairs {
 		$detail = $twin[0] . ' (' . self::badge( $current[4], $lang ) . ')';
 		$html  .= '</tbody></table></div><a class="lk-grid-threshold-link" href="' . esc_url( $url ) . '">'
 			. esc_html( $de ? 'Mit ' . $detail . ' vergleichen' : 'Compare ' . $detail ) . ' →</a>';
-		$topics = array( 'vde-ar-n-4105-vs-4110', in_array( $topic, array( 'hundred', 'etr' ), true ) ? 'zerez-id-nelev-4' : 'enwg-14a-solarspitzengesetz' );
+		$topics = 'etr' === $topic ? array( 'vde-ar-n-4105-vs-4110', 'zerez-id-nelev-4' ) : array( 'enwg-14a-solarspitzengesetz', 'zerez-id-nelev-4' );
 		foreach ( ComplianceHubs::links( $topics, $lang ) as $link ) {
 			$html .= ' <a class="lk-grid-threshold-link" href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['name'] ) . '</a>';
 		}

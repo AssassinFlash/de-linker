@@ -190,6 +190,10 @@ final class ModelProfile {
 	 * @param array<string,mixed> $manifest Authority snapshot.
 	 */
 	public static function summary( \WC_Product $product, array $r, int $pos, array $manifest ): string {
+		$curated = self::curated_description( (string) $r['model'], ProductLanguage::locale() );
+		if ( '' !== $curated ) {
+			return $curated;
+		}
 		$de        = ProductLanguage::is_de();
 		$model     = $r['model'];
 		$name      = str_starts_with( strtolower( $model ), strtolower( $r['brand'] ) ) ? $model : trim( $r['brand'] . ' ' . $model );
@@ -316,19 +320,6 @@ final class ModelProfile {
 			if ( '' !== $first && mb_strlen( $first ) <= 158 ) {
 				$lead = $first;
 			}
-			foreach ( self::cells( $product->get_id(), $r, $manifest ) as $key => $value ) {
-				if ( ! str_contains( strtolower( $lead ), strtolower( $value ) ) ) {
-					$sentences[] = $key . ': ' . $value;
-				}
-			}
-			foreach ( ( new ProductView() )->spec_groups( $product->get_id() ) as $group ) {
-				foreach ( $group['rows'] as $row ) {
-					$value = trim( wp_strip_all_tags( $row['value'] . ' ' . $row['unit'] ) );
-					if ( '' !== $value && ! str_contains( strtolower( $lead ), strtolower( $value ) ) && mb_strlen( $row['label'] . $value ) <= 35 ) {
-						$sentences[] = wp_strip_all_tags( $row['label'] ) . ': ' . $value;
-					}
-				}
-			}
 
 			$angles = $de ? array( 'Technische Angaben für den Systemanschluss.', 'Details für die Anlagenplanung vergleichen.', 'Schnittstellen für die Einbindung prüfen.', 'Passende Systeme und Einbaudaten prüfen.' )
 				: array( 'Review the model connections for site planning.', 'Compare the details for system integration.', 'Check the interfaces for your installation.', 'Review equipment and mounting requirements.' );
@@ -338,7 +329,7 @@ final class ModelProfile {
 			$sentences[] = $mppt && '' === $badge ? $mppt . ( $de ? ' MPP-Tracker' : ' MPPT trackers' ) : '';
 			if ( $pv || $phase ) {
 				if ( preg_match( '/-(?:EHA|ETA)-G20$/', $model ) ) {
-					$role = $de ? 'ESA-Leistungsmodul' : 'ESA power module';
+					$role = $de ? 'ESA-Hybrid-Wechselrichter' : 'ESA hybrid inverter';
 				}
 				$sentences[] = $phase ? $role . ' · ' . $phase : $role;
 			}
@@ -398,6 +389,21 @@ final class ModelProfile {
 		}
 		$sentences[] = $de ? 'Details für die Auslegung.' : 'Model selection details.';
 		return self::fit( $lead, $sentences );
+	}
+
+	/**
+	 * Look up the approved plain-language meta description for this model and language.
+	 *
+	 * @param string $model  WooCommerce model term.
+	 * @param string $locale Page language.
+	 */
+	private static function curated_description( string $model, string $locale ): string {
+		static $map = null;
+		if ( null === $map ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Bundled model descriptions.
+			$map = json_decode( (string) file_get_contents( dirname( __DIR__, 2 ) . '/data/product-seo-descriptions.json' ), true, 512, JSON_THROW_ON_ERROR );
+		}
+		return $map[ $model ][ $locale ] ?? '';
 	}
 
 	/**

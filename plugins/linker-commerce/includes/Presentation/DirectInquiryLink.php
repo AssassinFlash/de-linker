@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Storefront\InquiryContext;
 use WC_Product;
 
@@ -93,7 +94,7 @@ final class DirectInquiryLink {
 			'compatibility' => __( 'Verify Pairing & Request Quote', 'linker-commerce' ),
 			default         => __( 'Request project quote', 'linker-commerce' ),
 		};
-		$heading = 'product-sizing' === $surface
+		$heading = 'product-sizing' === $surface && $product instanceof WC_Product && in_array( SelectionFacts::for_product( $product->get_id() )->device_class, array( 'inverters', 'battery-systems', 'home-storage' ), true )
 			? __( 'Need a verified inverter, battery & meter BOM for this model?', 'linker-commerce' )
 			: __( 'Verify grid certificates & pairing before locking your project scope', 'linker-commerce' );
 		$url     = null !== $product ? PageUrls::product_contact( $product ) : PageUrls::page( 'contact' );

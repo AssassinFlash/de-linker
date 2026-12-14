@@ -89,23 +89,8 @@ for (const width of [390, 1440]) {
 			'white-space',
 			'nowrap'
 		);
-		const layout = await page.locator('.pdp-intro-facts').evaluate((el) => {
-			const boxes = Array.from(el.children, (fact) =>
-				fact.getBoundingClientRect()
-			);
-			const last = el.lastElementChild!.getBoundingClientRect();
-			return {
-				count: boxes.length,
-				lastWidth: last.width,
-				width: el.getBoundingClientRect().width,
-				lastRight: last.right,
-				right: el.getBoundingClientRect().right,
-			};
-		});
-		expect(layout.count).toBe(5);
-		expect(Math.abs(layout.lastRight - layout.right)).toBeLessThan(1);
+		await expect(page.locator('.pdp-intro-facts')).toHaveCount(0);
 		if (width === 390) {
-			expect(Math.abs(layout.width - layout.lastWidth)).toBeLessThan(1);
 			const headers = page.locator('.lk-grid-threshold-table thead');
 			await expect(headers).toHaveCSS('clip-path', 'none');
 			const models = headers.locator('th:has(.pdp-pairing-media img)');

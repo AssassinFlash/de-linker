@@ -180,7 +180,6 @@ final class CustomsLogistics {
 			'battery' => __( 'UN 3480 · Class 9, M4', 'linker-commerce' ),
 			default   => __( 'Non-hazardous', 'linker-commerce' ),
 		};
-		$note   = self::basis( $sku, $group );
 		$specs  = Materials::specs( $product );
 		$weight = $specs['weight']['value'] ?? $specs['weight_g']['value'] ?? '';
 		$size   = $specs['dimensions']['value'] ?? $specs['dimensions_wxhxd']['value'] ?? $specs['dimensions_hwd']['value'] ?? '';
@@ -212,11 +211,10 @@ final class CustomsLogistics {
 			}
 		}
 		$html .= '</dl>';
-		if ( '' !== $note ) {
-			$html .= '<p>' . esc_html( $note ) . '</p>';
+		if ( ! in_array( $group, array( 'meter', 'gateway', 'bms' ), true ) ) {
+			$html .= '<p>' . esc_html__( 'Outer packaging dimensions, gross freight weight, and pallet configuration are confirmed per delivery batch packing list and formal written project quotation.', 'linker-commerce' ) . '</p>';
 		}
-		$html .= '<p>' . esc_html__( 'Outer packaging dimensions, gross freight weight, and pallet configuration are confirmed per delivery batch packing list and formal written project quotation.', 'linker-commerce' ) . '</p>';
-		$url   = PageUrls::translated( 'eu-grid-compliance/de-at-ch-dk-boundaries' );
+		$url = PageUrls::translated( 'eu-grid-compliance/de-at-ch-dk-boundaries' );
 		if ( '' !== $url ) {
 			$html .= '<a href="' . esc_url( $url ) . '">' . esc_html__( 'EU and Swiss customs references', 'linker-commerce' ) . '</a>';
 		}

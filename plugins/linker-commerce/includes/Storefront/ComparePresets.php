@@ -51,14 +51,24 @@ final class ComparePresets {
 		foreach ( $products as $sku => $product ) {
 			if ( ! in_array( $product['local_id'], $public, true ) ) {
 				unset( $products[ $sku ] );
-				continue;
 			}
+		}
+		foreach ( $products as $sku => $product ) {
 			$image = get_post_thumbnail_id( $product['local_id'] );
 			if ( ! $image && $product['local_id'] !== $product['source_id'] ) {
 				$image = get_post_thumbnail_id( $product['source_id'] );
 			}
+			$lead_id                   = CanonicalProductFamilies::lead_id_for( $product['local_id'] );
 			$products[ $sku ]['image'] = $image ? (string) wp_get_attachment_image_url( $image, 'woocommerce_thumbnail' ) : '';
-			$products[ $sku ]['url']   = (string) get_permalink( $product['local_id'] );
+			$products[ $sku ]['url']   = CanonicalProductFamilies::canonical_url( $product['local_id'] );
+			if ( $lead_id > 0 && $lead_id !== $product['local_id'] ) {
+				foreach ( $products as $candidate ) {
+					if ( $candidate['local_id'] === $lead_id ) {
+						$products[ $sku ]['lead_name'] = $candidate['brand'] . ' ' . $candidate['model'];
+						break;
+					}
+				}
+			}
 		}
 		$page = PageUrls::translated( ComparisonLinks::PAGE_SLUG, $lang );
 		$out  = array();
@@ -96,11 +106,11 @@ final class ComparePresets {
 		$items = array();
 		foreach ( $presets as $preset ) {
 			foreach ( $preset['products'] as $product ) {
-				if ( ! isset( $items[ $product['source_id'] ] ) ) {
-					$items[ $product['source_id'] ] = array(
+				if ( '' !== $product['url'] && ! isset( $items[ $product['url'] ] ) ) {
+					$items[ $product['url'] ] = array(
 						'@type'    => 'ListItem',
 						'position' => count( $items ) + 1,
-						'name'     => $product['brand'] . ' ' . $product['model'],
+						'name'     => $product['lead_name'] ?? ( $product['brand'] . ' ' . $product['model'] ),
 						'url'      => $product['url'],
 					);
 				}

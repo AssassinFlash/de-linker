@@ -67,7 +67,7 @@ final class GridThresholdPairsTest extends TestCase {
 					self::assertSame( 2, preg_match_all( '/<img [^>]*alt="[^"]+"/', $html ) );
 					self::assertStringContainsString( '/image-' . $target . '.jpg', $html );
 					$offset = 'de' === $lang ? 100 : 0;
-					foreach ( array( 20, $index < 4 ? 21 : 22 ) as $id ) {
+					foreach ( ( $index < 6 ? array( 21, 22 ) : array( 20, 22 ) ) as $id ) {
 						self::assertStringContainsString( '</a> <a class="lk-grid-threshold-link" href="/product-' . ( $id + $offset ) . '/"', $html );
 					}
 					self::assertSame( 8, substr_count( $html, 'data-label="' ) );

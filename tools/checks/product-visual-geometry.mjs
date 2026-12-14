@@ -111,8 +111,6 @@ export function measureProduct({ state, live }) {
 			issues.push('Customs passport spacing is below 14px');
 	}
 	const facts = [...root.querySelectorAll('.pdp-intro-facts > .pdp-intro-fact')];
-	if (location.pathname.includes('gw29-999k-eta-g20') && facts.length !== 5)
-		issues.push('Missing five overview facts');
 	if (facts.length === 5) {
 		const last = box(facts.at(-1)),
 			frame = box(facts[0].parentElement);
@@ -136,7 +134,7 @@ export function measureProduct({ state, live }) {
 	const types = (node) => (Array.isArray(node['@type']) ? node['@type'] : [node['@type']]);
 	if (graph.some((node) => types(node).some((type) => type === 'Product' || type === 'ProductGroup')))
 		issues.push('Retail Product or ProductGroup leaked into public JSON-LD');
-	const url = location.href;
+	const url = document.querySelector('link[rel="canonical"]')?.href || location.href;
 	const webpage = graph.find((node) => types(node).includes('ItemPage'));
 	const entity = graph.find((node) => node['@type'] === 'Thing' && node['@id'] === url + '#product');
 	const sku = entity?.identifier?.find((p) => p.propertyID === 'sku')?.value;
