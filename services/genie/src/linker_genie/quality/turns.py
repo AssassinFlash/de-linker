@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from linker_genie import upload_parameters
 from linker_genie.log import ADDED_COLUMNS
 from linker_genie.tools import READ_ATTACHMENT
 
@@ -58,6 +59,18 @@ class LoggedTurn:
     """Whether the customer's account was an approved one (`UserContext.partner`):
     the only account the remit lets see prices. False for a guest, a pending or
     a restricted account, and for a turn logged before the log carried it."""
+
+
+def _visible(turn: LoggedTurn, calls: list[dict[str, Any]]) -> LoggedTurn:
+    # Reading permissions belong to the turn being judged. The stored
+    # original must remain available to a later unrestricted question.
+    visible = []
+    for call in calls:
+        if call.get("name") != READ_ATTACHMENT:
+            visible.append(call)
+        elif projected := upload_parameters.for_review(call):
+            visible.append(projected)
+    return replace(turn, tool_calls=visible)
 
 
 class TurnSource:
@@ -113,7 +126,7 @@ class TurnSource:
             and call["result"].get("earlier")
         }
         if not wanted:
-            return turn
+            return _visible(turn, turn.tool_calls)
         found: dict[str, dict[str, Any]] = {}
         for row in self._query(
             "SELECT id, tool_calls FROM turns WHERE conversation_id = ? AND id < ? "
@@ -139,7 +152,7 @@ class TurnSource:
             else call
             for call in turn.tool_calls
         ]
-        return replace(turn, tool_calls=calls)
+        return _visible(turn, calls)
 
     def _query(self, sql: str, args: tuple[Any, ...]) -> list[sqlite3.Row]:
         """Run `sql`, its `{columns}` filled with `select_list` for this log."""

@@ -22,7 +22,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any, Literal, Protocol
+from typing import Any, Protocol
 
 from linker_genie import (
     attachments,
@@ -33,6 +33,8 @@ from linker_genie import (
     planning,
     solution,
     timing,
+    upload_references,
+    upload_scope,
 )
 from linker_genie.abilities import Abilities, AbilityError
 from linker_genie.conversation import (
@@ -65,7 +67,6 @@ from linker_genie.schema import (
     TurnOutput,
     TurnRequest,
 )
-from linker_genie.source_models import model_pattern, unknown_models
 from linker_genie.storeapi import VocabularyError
 from linker_genie.vision import See
 
@@ -80,33 +81,6 @@ _PAIRING_ASK = re.compile(
     r"(?:passt|passen|(?:ist|sind)\s+kompatibel)\b",
     re.IGNORECASE,
 )
-
-
-_UPLOAD_REFERENCE = re.compile(
-    r"\b(?:this|my|uploaded|attached)\s+(?:data\s?sheet|document|file|pdf)\b"
-    r"|\b(?:(?:the|my|this)\s+attachment|(?:the\s+)?(?:data\s?sheet|document|file|pdf)\s+(?:I|we)\s+(?:just\s+)?(?:uploaded|attached))\b"
-    r"|\b(?:diese[msrn]?|mein(?:e[msrn]?)?|hochgeladen\w*|angehängt\w*|beigefügt\w*)\s+(?:datenblatt(?:s|es)?|dokument|datei|pdf)\b"
-    r"|\b(?:laut|im|dem|meinem|diesem)\s+anhang\b",
-    re.IGNORECASE,
-)
-_EXCLUDED_SOURCE = re.compile(
-    r"\b(?:instead\s+of|rather\s+than|anstelle(?:\s+von)?|statt)\s+"
-    r"(?:(?:the|der|die|das|den|dem|des)\s+)?$",
-    re.IGNORECASE,
-)
-
-
-def _upload_reference(message: str) -> Literal["selected", "excluded"] | None:
-    choice: Literal["excluded"] | None = None
-    for ref in _UPLOAD_REFERENCE.finditer(message):
-        if not _EXCLUDED_SOURCE.search(message[: ref.start()]):
-            return "selected"
-        choice = "excluded"
-    return choice
-
-
-def _scoped_pdf(item: AttachmentReading) -> bool:
-    return item.kind == "document" and item.pages is not None and bool(item.model)
 
 
 class Reader(Protocol):
@@ -219,7 +193,9 @@ class Understander:
 
         if self._publication is not None and message:
             with ThreadPoolExecutor(max_workers=1) as pool:
-                identification = pool.submit(_text_statuses, message, self._publication)
+                identification = pool.submit(
+                    upload_scope.text_statuses, message, self._publication
+                )
                 vocabulary = load_words()
                 typed_statuses = identification.result()
         else:
@@ -244,144 +220,67 @@ class Understander:
                         request.attachments,
                         request.readings,
                         self._see,
-                        model=_requested_model(message, typed_statuses, vocabulary),
+                        model=upload_scope.requested_model(
+                            message, typed_statuses, vocabulary
+                        ),
                     )
                 ]
-        reference = _upload_reference(message)
-        if self._publication and request.readings:
-            previous = [
-                item
-                for item in request.readings
-                if _reading_applies(item, message, typed_statuses)
-            ]
-            if reference == "selected":
-                if len(fresh) == 1 and _scoped_pdf(fresh[0]):
-                    # The new ID already follows the kept files. Only this upload
-                    # contributes facts when a customer supplies a new revision.
-                    previous = []
-                elif (
-                    not fresh
-                    and previous
-                    and all(
-                        _scoped_pdf(item) and item.model == previous[-1].model
-                        for item in previous
-                    )
-                ):
-                    previous = previous[-1:]
-            request = request.model_copy(update={"readings": previous})
-        files = fresh or request.readings
-        file_question = (
-            reference == "selected" and len(files) == 1 and _scoped_pdf(files[0])
+        reference = upload_references.resolve(message, [*request.readings, *fresh])
+        plate = _first_nameplate(reference.whole(fresh), vocabulary)
+        uploads = upload_scope.select(
+            request,
+            message,
+            fresh,
+            typed_statuses,
+            vocabulary,
+            self._publication,
+            reference=reference,
+            has_plate=plate is not None,
         )
-        plate = _first_nameplate(fresh, vocabulary)
-        source = (
-            None
-            if plate is not None or vocabulary is None
-            else parts.find(
-                request.messages,
-                fresh,
-                request.readings,
-                vocabulary,
-                tuple(typed_statuses),
-            )
-        )
-        unavailable_rows: set[str] = set()
-        if self._publication is not None:
+        if uploads.refusal is not None:
             from linker_genie.publication_copy import upload_unavailable
 
-            pasted = (
-                source is not None
-                and source.kind == "text"
-                and source.since == len(request.messages) - 1
-            )
-            if "unavailable" in typed_statuses.values() and not (
-                pasted and "published" in typed_statuses.values()
-            ):
-                return Prepared(
-                    route=Route(
-                        "scripted", no_cards=True, answer=upload_unavailable(language)
-                    ),
-                    log={"publication": "supplied_model_unavailable"},
-                    timing=clock,
-                )
-            if source and source.kind in {"text", "table"}:
-                labels = (
-                    typed_statuses
-                    if pasted
-                    else _text_statuses(
-                        "\n".join(row.text for row in source.parsed), self._publication
-                    )
-                )
-                unavailable_rows = _withdrawn_rows(source, labels)
-            # Stored attachment readings are historical too. Recheck their supplied
-            # model before adding any text or ratings to this turn's facts.
-            readings = [*request.readings, *fresh]
-            statuses = self._publication.identify(
-                [r.model for r in readings if r.model]
-            )
-            blocked: dict[str, str] = {}
-            for item in readings:
-                if item.model and statuses.get(item.model.casefold()) != "published":
-                    blocked[item.id] = statuses.get(item.model.casefold(), "unknown")
-                elif item.kind == "document" or (
-                    item.kind == "photo" and source and source.reading_id == item.id
-                ):
-                    # A transcribed parts list may use the row-matching route,
-                    # never the technical-answer route or another file's identity.
-                    if source and source.reading_id == item.id and vocabulary:
-                        row_statuses = _model_list_rows(
-                            source, self._publication, vocabulary
-                        )
-                        if row_statuses:
-                            unavailable_rows = _withdrawn_rows(source, row_statuses)
-                            # Keep only parsed rows in the proxy's existing list format.
-                            # A later technical question must not reuse the raw document.
-                            table, truncated = attachments.list_text(
-                                [
-                                    (str(row.quantity), row.text)
-                                    for row in source.parsed
-                                ],
-                                source.truncated,
-                            )
-                            fresh = [
-                                r.model_copy(
-                                    update={
-                                        "kind": "list",
-                                        "text": table,
-                                        "truncated": truncated,
-                                    }
-                                )
-                                if r.id == item.id
-                                else r
-                                for r in fresh
-                            ]
-                            continue
-                    status = _document_status(item, self._publication, vocabulary)
-                    if status != "published":
-                        blocked[item.id] = status
-            if blocked:
-                safe = [
-                    r.model_copy(
-                        update={"text": "", "ratings": [], "product_type": None}
-                    )
-                    if r.id in blocked
-                    else r
-                    for r in fresh
-                ]
-                route = Route(
+            return Prepared(
+                route=Route(
                     "scripted",
                     no_cards=True,
-                    answer=upload_unavailable(
-                        language,
-                        identified="unavailable" in blocked.values(),
-                    ),
+                    answer=upload_unavailable(language, identified=uploads.withdrawn),
+                ),
+                readings=uploads.fresh,
+                log={"publication": uploads.refusal},
+                timing=clock,
+            )
+        if uploads.ambiguous_model or uploads.ambiguous_file:
+            if uploads.ambiguous_file:
+                prompt = (
+                    "Welche Datei soll ich verwenden?"
+                    if language == "de"
+                    else "Which file should I use?"
                 )
-                return Prepared(
-                    route=route,
-                    readings=safe,
-                    log={"publication": "upload_identification_only"},
-                    timing=clock,
+            else:
+                prompt = (
+                    "Welches Modell meinen Sie?"
+                    if language == "de"
+                    else "Which model do you mean?"
                 )
+            route = Route(
+                "clarify",
+                no_cards=True,
+                no_handoff=True,
+                answer=prompt,
+                reasons=("ambiguous uploaded document",),
+            )
+            log.update(route.as_log())
+            prepared = Prepared(
+                route=route, log=log, readings=uploads.fresh, timing=clock
+            )
+            # The proxy still needs every new card, even when no document
+            # has been selected to supply facts for an answer.
+            _add_readings(prepared, [], uploads.fresh, None, vocabulary, language)
+            return prepared
+        uploads.project_parameters(language)
+        source = uploads.source
+        fresh = uploads.fresh
         if source is not None:
             match_words()
             # A parts list is code's whole turn (#251): the rows are matched here,
@@ -393,7 +292,7 @@ class Understander:
                     source,
                     list(request.messages),
                     vocabulary,
-                    unavailable_rows=unavailable_rows,
+                    unavailable_rows=uploads.unavailable_rows,
                 )
             log["parts"] = {
                 "kind": source.kind,
@@ -416,11 +315,12 @@ class Understander:
             )
             _add_readings(
                 prepared,
-                [*request.readings, *fresh],
+                uploads.evidence(),
                 fresh,
                 None,
                 vocabulary,
                 language,
+                uploads.projections,
             )
             return prepared
         selection = parts.previous_card_selection(
@@ -512,7 +412,7 @@ class Understander:
                     no_handoff=True,
                     reasons=("verified saved material explanation",),
                 )
-        if file_question and route.name in {"documents", "products"}:
+        if uploads.asks_about_column and route.name in {"documents", "products"}:
             route = Route(
                 "upload",
                 no_cards=True,
@@ -594,23 +494,14 @@ class Understander:
             _run_calls(
                 prepared, request, client, search, self._pages, clock, calls=(lookup,)
             )
-        # PDF parts rows are saved for list continuation. They do not provide
-        # a manual's technical facts on a later, unrelated question.
-        historical = [
-            item
-            for item in request.readings
-            if not (item.kind == "list" and item.pages is not None)
-        ]
-        supplied = [*historical, *fresh]
-        if reference == "excluded":
-            supplied = [item for item in supplied if not _scoped_pdf(item)]
         _add_readings(
             prepared,
-            supplied,
+            uploads.evidence(),
             fresh,
             plate,
             vocabulary,
             language,
+            uploads.projections,
         )
         return prepared
 
@@ -692,118 +583,6 @@ def _first_nameplate(
     return None
 
 
-def _withdrawn_rows(source: parts.Source, labels: dict[str, str]) -> set[str]:
-    withdrawn = [
-        model_pattern(label)
-        for label, status in labels.items()
-        if status == "unavailable"
-    ]
-    return {
-        row.text
-        for row in source.parsed
-        if any(pattern.search(row.text) for pattern in withdrawn)
-    }
-
-
-def _model_list_rows(
-    source: parts.Source, authority: PublicationClient, vocabulary: Vocabulary
-) -> dict[str, str]:
-    """Recognize product-only rows without releasing a manual as a parts list."""
-    labels = _text_statuses("\n".join(row.text for row in source.parsed), authority)
-    names = {label.casefold(): status for label, status in labels.items()}
-    for brand in vocabulary.brand_names.values():
-        names.update(
-            {f"{brand} {label}".casefold(): status for label, status in labels.items()}
-        )
-    rows = {
-        row.text: names.get(row.text.casefold(), "unknown") for row in source.parsed
-    }
-    # Only item descriptions go into a parts card. Physical ratings in an
-    # unidentified row belong to the document permission check instead.
-    for row, status in rows.items():
-        if status == "unknown" and parts.has_rating(row):
-            return {}
-    if "published" in rows.values():
-        return labels
-    return {}
-
-
-def _text_statuses(text: str, authority: PublicationClient) -> dict[str, str]:
-    # The Woo text oracle accepts 16,000 bytes; model labels are at most 200
-    # bytes. Four bytes per character keeps UTF-8 intact, including the overlap.
-    statuses: dict[str, str] = {}
-    for start in range(0, len(text), 3800):
-        statuses.update(authority.identify_text(text[start : start + 4000]))
-        if start + 4000 >= len(text):
-            break
-    return statuses
-
-
-def _reading_applies(
-    item: AttachmentReading, message: str, statuses: dict[str, str]
-) -> bool:
-    if item.kind != "document":
-        return True
-    if not (item.text or item.ratings or item.product_type):
-        return False
-    if item.pages is None or not item.model:
-        return True
-    # A stored PDF column answers follow-ups for that model only.
-    own = {item.model.casefold()}
-    return set(statuses) <= own and not unknown_models(
-        message, own, set(), section=True
-    )
-
-
-def _requested_model(
-    message: str, statuses: dict[str, str], vocabulary: Vocabulary | None
-) -> str | None:
-    """One literal model in the customer's own question, currently published by Woo."""
-    if vocabulary is None or len(statuses) != 1:
-        return None
-    label, status = next(iter(statuses.items()))
-    literal = model_pattern(label).search(message)
-    if (
-        status != "published"
-        or not literal
-        or unknown_models(message, {label}, set(), section=True)
-    ):
-        return None
-    ids = {
-        pid
-        for m in vocabulary.match(label)
-        if m.kind == "model"
-        for pid in m.product_ids
-    }
-    return literal[0] if len(ids) == 1 else None
-
-
-def _document_status(
-    item: AttachmentReading, authority: PublicationClient, vocabulary: Vocabulary | None
-) -> str:
-    """Only this file's own model and current Woo status can release its text."""
-    if not item.text.strip():
-        return "unknown"
-    statuses = _text_statuses(item.text, authority)
-    if any(
-        status == "unavailable" and model_pattern(label).search(item.text)
-        for label, status in statuses.items()
-    ):
-        return "unavailable"
-    if vocabulary is None or set(statuses.values()) != {"published"}:
-        return "unknown"
-    labels = set(statuses)
-    ids: set[int] = set()
-    for label in labels:
-        matches = [m for m in vocabulary.match(label) if m.kind == "model"]
-        if not model_pattern(label).search(item.text) or not matches:
-            return "unknown"
-        ids.update(pid for m in matches for pid in m.product_ids)
-    if len(ids) == 1 and not unknown_models(item.text, labels, set(), section=True):
-        return "published"
-    return "unknown"
-
-
 def _add_readings(
     prepared: Prepared,
     readings: list[AttachmentReading],
@@ -811,6 +590,7 @@ def _add_readings(
     plate: Identified | None,
     vocabulary: Vocabulary | None,
     locale: str,
+    projections: dict[str, upload_scope.Projection] | None = None,
 ) -> None:
     """Every reading of the conversation as this turn's facts; a card per new file.
 
@@ -819,6 +599,11 @@ def _add_readings(
     pieces = [prepared.facts]
     new = {item.id for item in fresh}
     for item in readings[-MAX_READINGS:]:
+        if projections and (projection := projections.get(item.id)):
+            pieces.append(projection.facts)
+            if projection.payload is not None:
+                prepared.attachments.append(projection.payload)
+            continue
         payload, gathered = attachments.record(item, locale)
         if item.id not in new:
             # Logged in full with the turn that read it; named here (log once).
