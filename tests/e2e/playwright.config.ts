@@ -44,6 +44,7 @@ export default defineConfig({
 			testMatch: [
 				'header-parity.spec.ts',
 				'planner-direct-capacity.spec.ts',
+				'form-readability.spec.ts',
 				'genie-draft.spec.ts',
 				'genie-comparison.spec.ts',
 				'genie-answer-position.spec.ts',
@@ -55,6 +56,7 @@ export default defineConfig({
 			name: 'firefox',
 			testMatch: [
 				'header-parity.spec.ts',
+				'form-readability.spec.ts',
 				'genie-draft.spec.ts',
 				'genie-comparison.spec.ts',
 				'genie-answer-position.spec.ts',
