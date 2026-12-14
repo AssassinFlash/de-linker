@@ -161,6 +161,9 @@ for (const language of ['en', 'de'] as const) {
 				).toHaveCount(0);
 				await shot(page, `${prefix}-pending-product`);
 				await page
+					.locator(
+						width === 390 ? '.pdp-mobile-action' : '.pdp-purchase'
+					)
 					.getByRole('link', {
 						name:
 							language === 'de'

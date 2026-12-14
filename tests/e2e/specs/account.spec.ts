@@ -193,9 +193,9 @@ test.describe('first-time account and recovery journeys', () => {
 				});
 				const email = `e2e-first-account-${locale}-${width}-${Date.now()}@example.test`;
 				await page.goto(url(locale === 'de' ? '/de/' : '/'));
-				await page
-					.locator('.hero-ops .linker-create-account:visible')
-					.click();
+				await openHeaderAccount(page, account);
+				await expect(page).toHaveURL(url(account));
+				await page.locator('.linker-auth-btn.is-ghost:visible').click();
 
 				const register = page.locator('form[data-linker-register]');
 				await expect(register).toHaveAttribute('data-active-step', '1');
