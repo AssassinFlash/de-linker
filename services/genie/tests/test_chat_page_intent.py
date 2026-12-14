@@ -236,3 +236,37 @@ def test_declined_callbacks_cannot_be_reintroduced_by_a_classifier(
         )
     parts = reply(wp, lang, question)
     assert len(parts) == 1 and "chat" in parts[0]["text"].casefold()
+
+
+@pytest.mark.parametrize(
+    "question,model",
+    [
+        ("No callback, please. What is the rated power of MODEL-2?", True),
+        ("Kein Rückruf, bitte. Welche Nennleistung hat MODEL-2?", True),
+        ("Do not call me, just send an email.", False),
+        ("No callback, please. How do I contact support by email?", False),
+        (
+            "Bitte rufen Sie uns nicht zurück. Wie erreiche ich den Support per E-Mail?",
+            False,
+        ),
+    ],
+)
+@pytest.mark.parametrize("classified", [False, True])
+def test_an_explicit_refusal_does_not_hide_the_remaining_question(
+    wp: WP,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    model: bool,
+    classified: bool,
+) -> None:
+    wp.context["page_context"] = {"type": "product", "product_id": 1}
+    if classified:
+        reading = Reading("talk_to_person", 0.99, 0, 1, 0, 0, 0)
+        monkeypatch.setattr(
+            service.app.state, "chat_jev", SimpleNamespace(read=lambda *_: reading)
+        )
+    result = TestClient(service.app).post(URL, json=ask(question), headers=headers())
+    assert events(result)[-1]["type"] == "finish"
+    assert "open_b2b_handoff" not in result.text
+    assert ("MODEL-2" if model else "sales@de-linker.com") in result.text
+    assert "MODEL-1" not in result.text

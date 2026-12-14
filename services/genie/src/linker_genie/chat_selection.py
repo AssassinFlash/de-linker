@@ -115,7 +115,16 @@ def mentioned_product(desk: Desk) -> int | None:
     brands = BRANDS | {
         str(row["brand"]).casefold() for row in products.values() if row.get("brand")
     }
-    if any(other != brand and named(other, text) for other in brands):
+    # German compounds may join the manufacturer to the device name.
+    # Keep this less restrictive boundary separate from exact model matching.
+    if any(
+        other != brand
+        and re.search(
+            rf"(?<!\w){re.escape(other)}(?:wechselrichter|speicher|inverters?)?(?!\w)",
+            text,
+        )
+        for other in brands
+    ):
         _uncertain(desk)
         return None
     return selected

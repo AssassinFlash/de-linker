@@ -315,6 +315,11 @@ def declines_contact(message: str) -> bool:
     return _DECLINED.fullmatch(phrase) is not None
 
 
+def refuses_callback(message: str) -> bool:
+    """Respect a refused callback even when another question follows."""
+    return any(declines_contact(clause) for clause in _CLAUSE.split(message))
+
+
 def asks_for_person(message: str) -> str | None:
     """The words of the phrase that asks for a person, None when none matches.
 

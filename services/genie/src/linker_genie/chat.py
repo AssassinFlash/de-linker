@@ -156,7 +156,13 @@ async def chat(
         if question.casefold() and question.casefold() == context.get("brand_query")
         else None,
     )
-    agent: Agent[None, str] = Agent(tools=desk.toolset(), instructions=PROMPT)
+    declines = contact.refuses_callback(question)
+    tools = desk.toolset()
+    if declines:
+        tools = [
+            tool for tool in tools if tool != desk.open_b2b_handoff_or_draft_inquiry
+        ]
+    agent: Agent[None, str] = Agent(tools=tools, instructions=PROMPT)
     adapter = VercelAIAdapter(
         agent=agent,
         run_input=VercelAIAdapter.build_run_input(
@@ -188,7 +194,11 @@ async def chat(
             visitor_reply = "" if uploads else chat_navigation.visitor_reply(desk)
             service_question = (
                 not uploads
-                and (asks_delivery(question) or contact.asks_service_address(question))
+                and (
+                    asks_delivery(question)
+                    or contact.asks_service_address(question)
+                    or (declines and re.search(r"\be[- ]?mail\b", question, re.I))
+                )
                 and not contact.asks_for_person(question)
             )
             library_prompt = (
@@ -208,6 +218,8 @@ async def chat(
                 if desk.intent and desk.intent.confidence >= 0.8
                 else None
             )
+            if declines and intent == "talk_to_person":
+                intent = None
             if open_question and intent not in {
                 "company_logistics_service",
                 "small_talk",
