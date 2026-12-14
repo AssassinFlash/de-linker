@@ -32,6 +32,7 @@ final class CatalogRead {
 	public static function read( bool $library, ?int $id = null, string $legacy_url = '' ): array {
 		NativeProducts::refresh_runtime();
 		DocumentFiles::begin_read( true, $library || null !== $id, batch_attachments: ! $library );
+		$complete = false;
 		try {
 			$canonical = null === $id ? null : NativeProducts::published_source( $id );
 			if ( 0 === $canonical ) {
@@ -40,9 +41,11 @@ final class CatalogRead {
 					'documents' => array(),
 				) : self::catalog_revisions( array(), array(), array() );
 			}
-			return self::assemble( $library, $canonical, $legacy_url );
+			$result   = self::assemble( $library, $canonical, $legacy_url );
+			$complete = true;
+			return $result;
 		} finally {
-			DocumentFiles::end_read();
+			DocumentFiles::end_read( $complete );
 		}
 	}
 

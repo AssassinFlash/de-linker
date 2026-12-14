@@ -77,6 +77,7 @@ final class IdentityTest extends TestCase {
 				$primes[] = array( $product_ids, $terms, $meta );
 			}
 		);
+		WP_Mock::userFunction( 'update_postmeta_cache' )->twice()->with( array( 12 ) );
 		$term_reads = array();
 		WP_Mock::userFunction( 'wp_get_object_terms' )->andReturnUsing(
 			static function ( mixed $product_ids, string $taxonomy, array $args ) use ( &$term_reads ): array {
@@ -124,7 +125,7 @@ final class IdentityTest extends TestCase {
 				),
 				$term_reads
 			);
-			$this->assertSame( array( array( array( 12, 13 ), false, true ) ), $primes );
+			$this->assertSame( array( array( array( 12, 13 ), false, false ) ), $primes );
 			$this->assertSame( 'no-store, private, max-age=0', $response->get_headers()['Cache-Control'] );
 			$this->assertSame( array( 'model', 'status', 'product_id' ), array_keys( $data['models'][0] ) );
 			if ( isset( $body['models'] ) ) {
@@ -153,6 +154,38 @@ final class IdentityTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/^[a-f0-9]{64}$/D', $response->get_data()['model_identity_revision'] );
 		$this->assertSame( array(), $primes );
 		$this->assertSame( array(), $term_reads );
+	}
+
+	/** A warmup hint never grants a withdrawn label or hides a new public one. */
+	public function test_identity_rechecks_warm_and_new_posts_before_projection(): void {
+		WP_Mock::userFunction( 'get_posts' )->andReturn( array( 12, 13, 14 ) );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturnUsing(
+			static fn ( int $id ): string => 13 === $id ? 'publish' : 'draft'
+		);
+		WP_Mock::userFunction( 'get_post_meta' )->with( 13, NativeProducts::ROLE_META_KEY, true )->andReturn( '' );
+		WP_Mock::userFunction( 'update_postmeta_cache' )->once()->with( array( 13 ) );
+		WP_Mock::userFunction( 'wp_get_object_terms' )->once()->andReturn(
+			array(
+				(object) array(
+					'object_id' => 12,
+					'name'      => 'Withdrawn',
+				),
+				(object) array(
+					'object_id' => 13,
+					'name'      => 'Available',
+				),
+				(object) array(
+					'object_id' => 14,
+					'name'      => 'Other',
+				),
+			)
+		);
+		$labels = NativeProducts::model_statuses_in_current_read( array( 12 ) );
+		$this->assertSame( array( 'status' => 'unavailable' ), $labels['withdrawn'] );
+		$this->assertSame( array( 'status' => 'unavailable' ), $labels['other'] );
+		$this->assertSame( 'published', $labels['available']['status'] );
+		$this->assertSame( 13, $labels['available']['product_id'] );
 	}
 
 	/** Native status and role changes are read again on each call, without a TTL. */

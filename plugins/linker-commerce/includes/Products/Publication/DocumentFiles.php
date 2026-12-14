@@ -108,9 +108,13 @@ final class DocumentFiles {
 		self::$cached            = is_array( $cached ) ? $cached : array();
 	}
 
-	/** Release request assembly data immediately. */
-	public static function end_read(): void {
-		if ( self::$cache_manifest ) {
+	/**
+	 * Release this read without publishing a partial inventory after an error.
+	 *
+	 * @param bool $complete Whether the requested projection finished successfully.
+	 */
+	public static function end_read( bool $complete = true ): void {
+		if ( $complete && self::$cache_manifest ) {
 			// A full manifest forgets removed files; a partial projection merges
 			// into the shared cache so its own subset cannot shrink it.
 			ksort( self::$seen );

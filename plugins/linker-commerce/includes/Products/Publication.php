@@ -134,7 +134,7 @@ final class Publication {
 		$manifest = self::catalog();
 		// Knowledge has an additional identity dependency. Draft-only identity
 		// changes must not alter the published source or engineering generation.
-		$manifest['model_identity_revision'] = self::model_identity_revision( NativeProducts::model_statuses_in_current_read() );
+		$manifest['model_identity_revision'] = self::catalog_model_identity( $manifest );
 		$loaded                              = new LoadedProducts();
 		foreach ( $manifest['products'] as &$product ) {
 			$product['ready'] = $loaded->readiness( $product['product_id'], $product['product_revision'], $manifest['model_identity_revision'] );
@@ -164,8 +164,18 @@ final class Publication {
 		$catalog = self::catalog();
 		return array(
 			'source_revision'         => $catalog['source_revision'],
-			'model_identity_revision' => self::model_identity_revision( NativeProducts::model_statuses_in_current_read() ),
+			'model_identity_revision' => self::catalog_model_identity( $catalog ),
 		);
+	}
+
+	/**
+	 * Reuse only the current catalogue's metadata warmup. Read all model grants again.
+	 *
+	 * @param array<string,mixed> $catalog Fresh full catalogue.
+	 */
+	private static function catalog_model_identity( array $catalog ): string {
+		$primed = array_merge( ...array_column( $catalog['products'], 'published_locale_ids' ) );
+		return self::model_identity_revision( NativeProducts::model_statuses_in_current_read( $primed ) );
 	}
 
 	/**

@@ -97,10 +97,11 @@ final class NativeProducts {
 	/**
 	 * The enclosing manifest/identity operation already owns one fresh read.
 	 *
+	 * @param int[] $primed_ids Published locale IDs whose metadata this read already primed.
 	 * @throws \RuntimeException When native model terms cannot be read.
 	 * @return array<string,array{status:'published',product_id:int}|array{status:'unavailable'}>
 	 */
-	public static function model_statuses_in_current_read(): array {
+	public static function model_statuses_in_current_read( array $primed_ids = array() ): array {
 		$ids = get_posts(
 			array(
 				'post_type'                   => 'product',
@@ -117,8 +118,8 @@ final class NativeProducts {
 		if ( array() === $ids ) {
 			return array();
 		}
-		// This fresh authority read batches native posts/meta and model relationships.
-		_prime_post_caches( $ids, false, true );
+		// Unavailable labels still need their post status, but never a private product's metadata.
+		_prime_post_caches( $ids, false, false );
 		$terms = wp_get_object_terms(
 			$ids,
 			'pa_model',
@@ -139,6 +140,13 @@ final class NativeProducts {
 			// all_with_object_id adds the native relationship to the term's fields.
 			$relationship                                       = get_object_vars( $term );
 			$models_by_id[ (int) $relationship['object_id'] ][] = $term->name;
+		}
+		// Group role metadata reads without using the preload list as permission.
+		// A published translation can depend on a source with no model term of its own.
+		$remaining     = array_diff( $ids, $primed_ids );
+		$published_ids = array_values( array_filter( $remaining, static fn( int $id ): bool => 'publish' === get_post_status( $id ) ) );
+		if ( $published_ids ) {
+			update_postmeta_cache( $published_ids );
 		}
 		$known = array();
 		foreach ( $ids as $id ) {
