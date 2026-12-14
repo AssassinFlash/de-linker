@@ -319,6 +319,10 @@ require_once dirname( __DIR__, 3 ) . '/plugins/linker-commerce/tests/fixtures/Te
 		return;
 	}
 	if ( 'cleanup' === $mode ) {
+		$original = $state['test_mode'] ?? null;
+		if ( false !== $original && ! is_string( $original ) ) {
+			throw new RuntimeException( 'Missing or invalid original mail option in MFA fixture ownership record.' );
+		}
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		foreach ( $state['users'] as $user ) {
 			wp_delete_user( $user['id'] );
@@ -357,7 +361,7 @@ require_once dirname( __DIR__, 3 ) . '/plugins/linker-commerce/tests/fixtures/Te
 			pll_save_post_translations( $state['account_translations'] ); }
 		if ( isset( $state['account_option'] ) ) {
 			update_option( 'woocommerce_myaccount_page_id', $state['account_option'] ); }
-		TestMailRedirect::restore( $state['test_mode'] );
+		TestMailRedirect::restore( $original );
 		if ( ! delete_option( $key ) ) {
 			throw new RuntimeException( 'MFA fixture ownership could not be released.' );
 		}

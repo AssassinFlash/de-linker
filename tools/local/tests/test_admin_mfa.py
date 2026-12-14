@@ -119,6 +119,25 @@ def run_failures(tmp_path: Path, *args: str) -> Any:
     return json.loads(result.stdout)
 
 
+def test_invalid_mail_snapshot_blocks_cleanup_before_deleting_users(
+    tmp_path: Path,
+) -> None:
+    assert run_failures(tmp_path, "invalid-owner") == [True] * 5
+
+
+def test_integration_cleanup_survives_interruption() -> None:
+    result = subprocess.run(
+        [
+            str(require_php()),
+            str(Path(__file__).parent / "fixtures/commerce_cleanup.php"),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(result.stdout) == []
+
+
 def test_mail_setup_and_retry_use_the_stored_option(tmp_path: Path) -> None:
     cases = run_failures(tmp_path, "mail")
     unreadable = {"read-failed", "stuck-cache"}

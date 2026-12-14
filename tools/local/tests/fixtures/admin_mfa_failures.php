@@ -153,6 +153,26 @@ $wpdb = new class {
 	public function prepare( string $sql, mixed ...$args ): string { return $sql; }
 	public function get_col( string $sql ): array { return array(); }
 };
+if ( 'invalid-owner' === ( $argv[3] ?? '' ) ) {
+	$args = array( 'cleanup' );
+	$fault = '';
+	$results = array();
+	foreach ( array( 'missing', null, true, 0, array() ) as $value ) {
+		$state = array( 'users' => array( array( 'id' => 100, 'login' => 'synthetic' ) ) );
+		if ( 'missing' !== $value ) { $state['test_mode'] = $value; }
+		$options = $before = array( OWNER_KEY => $state, MAIL_KEY => TEST_TO );
+		$deleted_users = array();
+		try {
+			require $argv[1];
+			$results[] = false;
+		} catch ( Throwable $error ) {
+			$results[] = $error instanceof RuntimeException && str_contains( $error->getMessage(), 'original mail option' )
+				&& ! $deleted_users && $before === $options;
+		}
+	}
+	echo json_encode( $results, JSON_THROW_ON_ERROR );
+	return;
+}
 $mail_only = 'mail' === ( $argv[3] ?? '' );
 if ( $mail_only ) {
 	$results = array();
