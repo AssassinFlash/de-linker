@@ -118,6 +118,22 @@ def _roof_outline(planes: list[RoofPlane], point: Point) -> Ring2 | None:
     return None
 
 
+def _preferred_plane(outer: Ring2, planes: list[RoofPlane], point: Point) -> int | None:
+    """Only suggest a unique roof that contains the marker on this building part."""
+    outline = Polygon(outer)
+    if not outline.is_valid or not outline.contains(point):
+        return None
+    selected = None
+    for number, plane in enumerate(planes, start=1):
+        shape = Polygon(plane.ring)
+        if not shape.is_valid or not shape.contains(point):
+            continue
+        if selected is not None or not outline.covers(shape):
+            return None
+        selected = number
+    return selected
+
+
 def _survey(
     country: str,
     source: str,
@@ -126,6 +142,8 @@ def _survey(
     point: Point,
     valid: list[RoofPlane],
     to_wgs84: Callable[[float, float], tuple[float, float]],
+    *,
+    suggest: bool,
 ) -> Object | None:
     if not valid:
         return None
@@ -139,10 +157,12 @@ def _survey(
             for lon, lat in (to_wgs84(x, y) for x, y in ring)
         ]
 
+    preferred = _preferred_plane(outer, valid, point) if suggest else None
     return {
         "schema_version": 1,
         "found": True,
         "country_code": country,
+        **({"preferred_plane_id": preferred} if preferred is not None else {}),
         "outline": projected(outer),
         "source": source,
         "licence": licence,
@@ -162,6 +182,12 @@ def _survey(
 def _official_3d_outline(
     place: geo.Place, latitude: float, longitude: float
 ) -> Object | None:
+    # The planner also calls this endpoint with its postcode fallback. Such
+    # a position can find a building, but cannot identify a preferred roof.
+    suggest = (round(latitude, 7), round(longitude, 7)) != (
+        round(place.latitude, 7),
+        round(place.longitude, 7),
+    )
     if place.country in ("NL", "CH", "LI"):
         try:
             model = europe.read(place.country, latitude, longitude)
@@ -187,6 +213,7 @@ def _official_3d_outline(
             point,
             planes,
             model.transformer.transform,
+            suggest=suggest,
         )
     if place.country != "DE":
         return None
@@ -218,6 +245,7 @@ def _official_3d_outline(
         point,
         planes,
         lambda x, y: lod2.to_wgs84(tile.zone, x, y),
+        suggest=suggest,
     )
 
 
