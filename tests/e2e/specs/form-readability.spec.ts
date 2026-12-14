@@ -100,9 +100,18 @@ async function checkLines(fieldset: Locator, contact: boolean) {
 }
 
 function selection(fieldset: Locator) {
-	return fieldset.evaluate((el) =>
-		new FormData(el.closest('form')!).getAll('heard_from')
-	);
+	return fieldset.evaluate((el) => {
+		for (const radio of el.querySelectorAll<HTMLInputElement>(
+			'input[type="radio"]'
+		)) {
+			if (radio.validity.valueMissing) {
+				throw new Error(
+					'The optional discovery question blocks submission'
+				);
+			}
+		}
+		return new FormData(el.closest('form')!).getAll('heard_from');
+	});
 }
 
 for (const route of routes) {
