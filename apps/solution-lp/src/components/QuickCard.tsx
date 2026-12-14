@@ -38,17 +38,21 @@ export function QuickCard({
 	const isDe = t.langCode === "de";
 	const dock = useRef<HTMLButtonElement>(null);
 	const expand = useRef<HTMLButtonElement>(null);
-	// Keep automatic invitations in the background. Move keyboard focus
-	// only on explicit transitions once the new controls have mounted.
-	const transferFocus = useRef(false);
+	const invitation = useRef<HTMLButtonElement>(null);
+	const firstScale = useRef<HTMLButtonElement>(null);
+	// Automatic invitations leave focus alone. An explicit action can remove
+	// its own control, so hand off only when its replacement has mounted.
+	const nextFocus = useRef<typeof dock | null>(null);
 	useLayoutEffect(() => {
-		if (!transferFocus.current) return;
-		transferFocus.current = false;
-		const target = sideState === "docked" ? dock : expand;
-		target.current?.focus({ preventScroll: true });
+		const target = nextFocus.current;
+		nextFocus.current = null;
+		if (!target) return;
+		const button = target.current;
+		if (button && !button.disabled) button.focus();
+		else expand.current?.focus();
 	}, [sideState]);
 	function dismiss() {
-		transferFocus.current = true;
+		nextFocus.current = dock;
 		setSideState("docked");
 	}
 	return (
@@ -63,7 +67,7 @@ export function QuickCard({
 						ref={dock}
 						aria-haspopup="dialog"
 						onClick={() => {
-							transferFocus.current = true;
+							nextFocus.current = expand;
 							showCard();
 						}}
 						id="lk-open-dossier"
@@ -174,7 +178,11 @@ export function QuickCard({
 										<div className="mt-4 flex flex-wrap items-center gap-2">
 											<button
 												type="button"
-												onClick={() => setSideState("capture")}
+												ref={invitation}
+												onClick={() => {
+													nextFocus.current = firstScale;
+													setSideState("capture");
+												}}
 												data-testid="smart-side-cta"
 												className="inline-flex min-h-11 grow items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0b1913] transition hover:bg-emerald-300 cursor-pointer"
 											>
@@ -206,9 +214,10 @@ export function QuickCard({
 									<p className="break-words text-xs">{summary}</p>
 									<QuickInquiryDetails form={form} setForm={setForm} t={t} />
 									<div className="grid grid-cols-3 gap-1.5">
-										{t.form.scales.map((sc) => (
+										{t.form.scales.map((sc, index) => (
 											<button
 												key={sc.id}
+												ref={index === 0 ? firstScale : undefined}
 												aria-pressed={form.scale === sc.id}
 												type="button"
 												disabled={form.pending}
@@ -287,7 +296,10 @@ export function QuickCard({
 										<button
 											type="button"
 											disabled={form.pending}
-											onClick={() => setSideState("card")}
+											onClick={() => {
+												nextFocus.current = invitation;
+												setSideState("card");
+											}}
 											className="rounded-full border border-white/15 px-3 py-2.5 text-[11px] text-white/75 hover:text-white cursor-pointer"
 										>
 											{isDe ? "Zurück" : "Back"}
@@ -308,7 +320,7 @@ export function QuickCard({
 					<button
 						type="button"
 						aria-label={t.modalClose}
-						className="ml-3 align-middle"
+						className="ml-3 inline-grid size-11 place-items-center align-middle"
 						onClick={() => setSideState("docked")}
 					>
 						<X size={16} />

@@ -183,6 +183,90 @@ test("Product, matrix, photo and video dialogs share keyboard behavior", async (
 	});
 });
 
+for (const lang of ["en", "de"]) {
+	for (const width of [390, 1440]) {
+		test(`Quick card capture keeps the keyboard and Escape returns to the dock in ${lang} at ${width}`, async () => {
+			await openPage(lang, width, async (page) => {
+				const dock = page.getByTestId("smart-docked-tab");
+				const card = page.getByTestId("smart-side-card");
+				for (let round = 0; round < 2; round++) {
+					await dock.press("Enter");
+					await card.waitFor();
+					await page.keyboard.press("Tab");
+					await page.keyboard.press("Tab");
+					await expectFocus(page.getByTestId("smart-side-cta"));
+					await page.keyboard.press("Enter");
+					await expectFocus(card.locator("form button[aria-pressed]").first());
+					if (round) {
+						await card
+							.getByRole("button", {
+								name: lang === "de" ? "Zurück" : "Back",
+								exact: true,
+							})
+							.press("Enter");
+						await expectFocus(page.getByTestId("smart-side-cta"));
+					}
+					await page.keyboard.press("Escape");
+					await card.waitFor({ state: "detached", timeout: 1800 });
+					await expectFocus(dock);
+				}
+			});
+		});
+	}
+}
+
+for (const lang of ["en", "de"]) {
+	for (const width of [320, 390, 768, 1440]) {
+		test(`Quick desk uncovers the keyboard destination in ${lang} at ${width}`, async () => {
+			await openPage(lang, width, async (page) => {
+				const bubble = page.getByTestId("concierge-bubble");
+				const panel = page.locator("#lk-quick-panel");
+				await bubble.evaluate((el) =>
+					el.scrollIntoView({ block: "center", behavior: "instant" }),
+				);
+				await bubble.press("Enter");
+				await panel.waitFor();
+				const controls = panel.locator("a[href]:visible,button:visible");
+				const count = await controls.count();
+				assert.ok(count >= 4);
+				for (let i = 0; i < count; i++) {
+					await expectFocus(controls.nth(i));
+					await page.keyboard.press("Tab");
+				}
+				await expectFocus(bubble);
+				assert.equal(await panel.count(), 0);
+				await expectInside(bubble);
+				await bubble.press("Enter");
+				await expectFocus(controls.first());
+				await page.keyboard.press("Shift+Tab");
+				assert.equal(await panel.count(), 0);
+				assert.equal(await bubble.getAttribute("aria-expanded"), "false");
+			});
+		});
+	}
+}
+
+test("A mobile certificate has a full touch target", async () => {
+	await openPage("de", 390, async (page) => {
+		const certificate = page
+			.getByRole("button", { name: "SGS VDE-AR-N 4110", exact: true })
+			.first();
+		assert.ok(await certificate.evaluate((el) => el.offsetHeight >= 44));
+	});
+});
+
+test("Mobile comparison tabs preserve a full touch target on short labels", async () => {
+	await openPage("en", 390, async (page) => {
+		await page.getByRole("button", { name: "Sizing Matrix" }).click();
+		const buttons = page.locator('[aria-modal="true"] button[aria-pressed]');
+		await buttons.first().waitFor();
+		assert.equal(await buttons.count(), 2);
+		for (const button of await buttons.all()) {
+			assert.ok(await button.evaluate((el) => el.offsetHeight >= 44));
+		}
+	});
+});
+
 test("Nonmodal panels are keyboard reachable without stealing focus on automatic invitations", async () => {
 	await openPage("de", 1440, async (page) => {
 		const bubble = page.getByTestId("concierge-bubble");
@@ -262,6 +346,66 @@ test("Every drawer and dossier field is reachable in both directions and inert d
 	});
 });
 
+for (const lang of ["en", "de"]) {
+	for (const [width, height] of [
+		[320, 568],
+		[390, 667],
+		[667, 390],
+		[390, 844],
+	]) {
+		test(`Short phone drawer keeps the attachment and closing control visible in ${lang} at ${width}x${height}`, async () => {
+			await openPage(lang, width, async (page) => {
+				await page.setViewportSize({ width, height });
+				if (height === 844) await selectAllFamilies(page);
+				const opener = page.locator("header button").last();
+				await opener.press("Enter");
+				const dialog = page.locator('[aria-modal="true"]');
+				await dialog.waitFor();
+				await page.waitForTimeout(580);
+				const close = dialog.getByRole("button").first();
+				for (const key of ["Tab", "Shift+Tab"]) {
+					let attachment = false;
+					for (let i = 0; i < 32; i++) {
+						await page.keyboard.press(key);
+						await expectInside(dialog);
+						await expectInsideAtClose(close);
+						assert.equal(await dialog.evaluate((el) => el.scrollTop), 0);
+						if (
+							await dialog
+								.locator("input[type=file]")
+								.evaluate((el) => el === document.activeElement)
+						)
+							attachment = true;
+						if (await close.evaluate((el) => el === document.activeElement))
+							break;
+					}
+					assert.ok(attachment);
+					await expectFocus(close);
+				}
+			});
+		});
+	}
+}
+
+async function expectInsideAtClose(close) {
+	assert.ok(
+		await close.evaluate((el) => {
+			const rect = el.getBoundingClientRect();
+			return (
+				rect.top >= 0 &&
+				rect.bottom <= innerHeight &&
+				el.contains(
+					document.elementFromPoint(
+						rect.x + rect.width / 2,
+						rect.y + rect.height / 2,
+					),
+				)
+			);
+		}),
+		"Close button hidden by scrolling the outer dialog",
+	);
+}
+
 test("Narrow German sizing matrix keeps all columns readable and close reachable", async () => {
 	await openPage("de", 320, async (page) => {
 		const opener = page.getByRole("button", { name: "Schwellentabelle" });
@@ -334,17 +478,7 @@ for (const [lang, width] of [
 ]) {
 	test(`Rapid catalog handoff keeps contact fields separate in ${lang} at ${width}px`, async () => {
 		await openPage(lang, width, async (page) => {
-			await page
-				.getByRole("button", {
-					name: /Expand All 24 System Lines|Alle 24 Systemlinien vollständig/,
-				})
-				.click();
-			const choices = page.locator(
-				'button[title="Shortlist for project inquiry"], button[title="Für Projektanfrage vormerken"]',
-			);
-			assert.equal(await choices.count(), 24);
-			for (const choice of await choices.all())
-				await choice.evaluate((el) => el.click());
+			await selectAllFamilies(page);
 			const name = page.locator("#desk-name");
 			const email = page.locator("#desk-email");
 			await name.fill("Sample");
@@ -370,4 +504,18 @@ for (const [lang, width] of [
 			await expectFocus(email);
 		});
 	});
+}
+
+async function selectAllFamilies(page) {
+	await page
+		.getByRole("button", {
+			name: /Expand All 24 System Lines|Alle 24 Systemlinien vollständig/,
+		})
+		.click();
+	const choices = page.locator(
+		'button[title="Shortlist for project inquiry"], button[title="Für Projektanfrage vormerken"]',
+	);
+	assert.equal(await choices.count(), 24);
+	for (const choice of await choices.all())
+		await choice.evaluate((el) => el.click());
 }

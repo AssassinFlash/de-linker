@@ -309,7 +309,7 @@ export const ExpressForm: React.FC<Props> = ({
 							fileRef.current?.click();
 					}}
 					data-testid={`${idPrefix}-dropzone`}
-					className={`mt-5 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-dashed focus-within:outline-2 px-4 py-2.5 text-xs transition cursor-pointer ${
+					className={`relative mt-5 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-dashed focus-within:outline-2 px-4 py-2.5 text-xs transition cursor-pointer ${
 						dragOver
 							? "border-emerald-600 bg-emerald-50 text-emerald-950"
 							: form.attachment?.name

@@ -143,7 +143,7 @@ export function LandingHero({
 									onClick={() =>
 										setLightbox({ src: certImg, title: "SGS VDE-AR-N 4110" })
 									}
-									className="inline-flex items-center gap-1.5 font-semibold text-emerald-200 underline decoration-emerald-300/60 underline-offset-4 hover:text-white cursor-pointer"
+									className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-emerald-200 underline decoration-emerald-300/60 underline-offset-4 hover:text-white cursor-pointer"
 								>
 									<ShieldCheck className="h-3.5 w-3.5" />
 									<span>SGS VDE-AR-N 4110</span>

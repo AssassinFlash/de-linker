@@ -59,7 +59,7 @@ export function EngineeringMatrixDialog({ lang, open, close }: Props) {
 									aria-pressed={matrixTab === idx}
 									type="button"
 									onClick={() => setMatrixTab(idx)}
-									className={`rounded-2xl px-5 py-3 text-left text-xs font-bold transition cursor-pointer ${
+									className={`min-h-11 rounded-2xl px-5 py-3 text-left text-xs font-bold transition cursor-pointer ${
 										matrixTab === idx
 											? "bg-[#0b1d16] text-white"
 											: "bg-[#f5f4ef] text-stone-700 hover:bg-stone-200/70"
