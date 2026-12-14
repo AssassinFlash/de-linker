@@ -26,6 +26,19 @@ final class SizeHintTest extends TestCase {
 	public function setUp(): void {
 		parent::setUp();
 		WP_Mock::passthruFunction( '__' );
+		WP_Mock::userFunction( 'urlencode_deep' )->andReturnUsing( static fn ( array $values ): array => array_map( 'urlencode', $values ) );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'solution-configurator' )->andReturn( new \WP_Post( (object) array( 'ID' => 41 ) ) );
+		WP_Mock::userFunction( 'pll_get_post' )->with( 41, 'de' )->andReturn( 42 )->byDefault();
+		WP_Mock::userFunction( 'get_post' )->with( 42 )->andReturn(
+			new \WP_Post(
+				(object) array(
+					'ID'        => 42,
+					'post_type' => 'page',
+				)
+			)
+		)->byDefault();
+		WP_Mock::userFunction( 'get_the_title' )->with( 42 )->andReturn( 'Lösungskonfigurator' );
+		WP_Mock::userFunction( 'get_permalink' )->with( 42 )->andReturn( 'https://de-linker.com/de/loesungskonfigurator/' )->byDefault();
 		WP_Mock::userFunction(
 			'home_url',
 			array(
@@ -36,7 +49,12 @@ final class SizeHintTest extends TestCase {
 			'add_query_arg',
 			array(
 				'return' => static function ( array $query, string $url ): string {
-					return $url . '?' . http_build_query( $query );
+					// WordPress expects new query values to be encoded by the caller.
+					$pairs = array();
+					foreach ( $query as $key => $value ) {
+						$pairs[] = $key . '=' . $value;
+					}
+					return $url . '?' . implode( '&', $pairs );
 				},
 			)
 		);
@@ -104,7 +122,7 @@ final class SizeHintTest extends TestCase {
 		);
 		$this->assertSame( $expected, $bare );
 		$this->assertSame( $expected, $with_en );
-		$this->assertSame( $expected, $with_de );
+		$this->assertSame( 'https://de-linker.com/de/loesungskonfigurator/', $with_de['configurator_url'] );
 
 		$stated = ( new SizeHint() )->execute(
 			array(
@@ -120,16 +138,9 @@ final class SizeHintTest extends TestCase {
 	}
 
 	/**
-	 * A German hint keeps the English path (#393).
-	 *
-	 * The execute() method drops lang. The URL for the matrix fields with lang=de
-	 * is the same string as the English hint, and that string is
-	 * /solution-configurator/, not /de/loesungskonfigurator/. A change that
-	 * emits the German path, or that keeps lang in the query, contradicts
-	 * the ruling. It needs a new ruling before it ships. Record:
-	 * docs/acceptance/2026-10-21/458/.
+	 * Language selects the public destination. Both forms take the same inputs.
 	 */
-	public function test_a_german_hint_drops_lang_and_keeps_the_english_path(): void {
+	public function test_a_german_hint_uses_the_translated_page_with_the_same_fields(): void {
 		$stated  = array(
 			'pv_kwp'          => 10,
 			'annual_load_kwh' => 4500,
@@ -138,31 +149,60 @@ final class SizeHintTest extends TestCase {
 			'plz'             => '80538',
 		);
 		$english = ( new SizeHint() )->execute( $stated );
-		$german  = ( new SizeHint() )->execute(
-			array(
-				'lang'            => 'de',
-				'pv_kwp'          => 10,
-				'annual_load_kwh' => 4500,
-				'phase'           => 3,
-				'backup'          => 'needed',
-				'plz'             => '80538',
+		$german  = ( new SizeHint() )->execute( (object) ( $stated + array( 'lang' => 'de' ) ) );
+		$query   = '?pv_kwp=10&annual_kwh=4500&phase=3&backup=needed&plz=80538&step=roof';
+		$this->assertSame( 'https://de-linker.com/solution-configurator/' . $query, $english['configurator_url'] );
+		$this->assertSame( 'https://de-linker.com/de/loesungskonfigurator/' . $query, $german['configurator_url'] );
+		$this->assertSame( $english['summary'], $german['summary'] );
+	}
+
+	/** A missing translation must leave the public source button usable. */
+	public function test_a_missing_twin_preserves_the_original_destination(): void {
+		WP_Mock::userFunction( 'pll_get_post' )->with( 41, 'de' )->andReturn( 0 );
+		$result = ( new SizeHint() )->execute( array( 'lang' => 'de' ) );
+		$this->assertSame( 'https://de-linker.com/solution-configurator/', $result['configurator_url'] );
+	}
+
+	/** Withdrawing a translated page must not discard the customer's inputs. */
+	public function test_a_draft_twin_keeps_the_prefill_on_the_english_page(): void {
+		WP_Mock::userFunction( 'get_post' )->with( 42 )->andReturn(
+			new \WP_Post(
+				(object) array(
+					'ID'          => 42,
+					'post_type'   => 'page',
+					'post_status' => 'draft',
+				)
 			)
 		);
-		$path    = 'https://de-linker.com/solution-configurator/?pv_kwp=10&annual_kwh=4500&phase=3&backup=needed&plz=80538&step=roof';
+		$result = ( new SizeHint() )->execute(
+			array(
+				'lang'            => 'de',
+				'annual_load_kwh' => 4200,
+			)
+		);
+		$this->assertSame( 'https://de-linker.com/solution-configurator/?annual_kwh=4200', $result['configurator_url'] );
+	}
 
-		$this->assertSame( $english, $german );
-		$this->assertSame( $path, $german['configurator_url'] );
-		$this->assertStringNotContainsString( 'lang', $german['configurator_url'] );
-		$this->assertStringNotContainsString( '/de/', $german['configurator_url'] );
-		$this->assertSame( $path, $english['configurator_url'] );
+	/** The location stays one value even with query delimiters. */
+	public function test_the_native_permalink_and_single_location_value_are_preserved(): void {
+		WP_Mock::userFunction( 'get_permalink' )->with( 42 )->andReturn( 'https://site.test/shop/de/loesungskonfigurator/' );
+		$result = ( new SizeHint() )->execute(
+			array(
+				'lang'   => 'de',
+				'phase'  => 3,
+				'plz'    => 'A+B &phase=1#5%',
+				'pv_kwp' => 12.5,
+			)
+		);
+		$this->assertSame( 'https://site.test/shop/de/loesungskonfigurator/?pv_kwp=12.5&phase=3&plz=A%2BB+%26phase%3D1%235%25&step=roof', $result['configurator_url'] );
+		$this->assertStringContainsString( 'Postal code A+B &phase=1#5%', $result['summary'] );
 	}
 
 	/**
 	 * The query mapping genie looks up (#365 round 2).
 	 *
 	 * The file services/genie/tests/fixtures/size-hint-urls.json is produced
-	 * by this class (home_url https://de-linker.com, add_query_arg as
-	 * http_build_query, the doubles above). The Python tests read that file
+	 * by this class with the public page doubles above. The Python tests read that file
 	 * and do not reimplement (string)(float), the annual_kwh rename, or the
 	 * whitelist.
 	 */

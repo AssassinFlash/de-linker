@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Abilities;
 
+use Linker\Commerce\Presentation\PageUrls;
+
 /**
  * Opens the Solution Configurator with the stated fields pre-filled. The
  * engine itself runs on the configurator page (docs/specs/14-solution-configurator.md);
@@ -23,11 +25,9 @@ final class SizeHint {
 	public const NAME = 'linker/size-hint';
 
 	/**
-	 * Path of the Solution Configurator (docs/specs/12-site-chrome.md: the page
-	 * moved to this address on the owner's 2026-10-12 ruling; the old one
-	 * redirects).
+	 * English source of the current Solution Configurator page.
 	 */
-	private const PATH = '/solution-configurator/';
+	private const PAGE = 'solution-configurator';
 
 	/**
 	 * Backup values the configurator form accepts.
@@ -108,15 +108,14 @@ final class SizeHint {
 	/**
 	 * The configurator URL with the given fields as query arguments.
 	 *
-	 * `lang` is accepted and ignored. It is not a configurator field, so it
-	 * never appears in the URL (#365, #393).
+	 * Explicit German requests use the published translation when available.
+	 * Language selects a page and is never a project input.
 	 *
 	 * @param array<string, mixed>|object $input Optional pv_kwp, annual_load_kwh, phase, backup, plz, lang.
 	 * @return array{summary: string, configurator_url: string}
 	 */
 	public function execute( $input = array() ): array {
 		$input = (array) $input;
-		unset( $input['lang'] );
 		$query = array();
 		$parts = array();
 		if ( is_numeric( $input['pv_kwp'] ?? null ) && (float) $input['pv_kwp'] > 0 ) {
@@ -144,10 +143,11 @@ final class SizeHint {
 		if ( isset( $query['pv_kwp'] ) ) {
 			$query['step'] = 'roof';
 		}
-		$path = self::PATH;
-		$url  = function_exists( 'home_url' ) ? home_url( $path ) : $path;
+		$german = 'de' === ( $input['lang'] ?? '' ) ? PageUrls::published_page( self::PAGE, 'de' ) : null;
+		$path   = '/' . self::PAGE . '/';
+		$url    = $german['url'] ?? ( function_exists( 'home_url' ) ? home_url( $path ) : $path );
 		if ( array() !== $query ) {
-			$url = add_query_arg( $query, $url );
+			$url = add_query_arg( urlencode_deep( $query ), $url );
 		}
 
 		return array(

@@ -6,9 +6,8 @@ in code and the URL was pv_kwp only. Both paths now build that URL from
 `stated_size_hint`.
 
 The query string is not rebuilt here. `fixtures/size-hint-urls.json` is what
-`SizeHint::execute` writes (home_url `https://de-linker.com`, `add_query_arg`
-as `http_build_query` — the doubles in SizeHintTest). SizeHintTest asserts
-the class still produces that file. This module only looks a URL up.
+`SizeHint::execute` writes with the page doubles in SizeHintTest. SizeHintTest
+asserts the class still produces that file. This module only looks a URL up.
 
 Registered for #339 (the campaign fixture ticket): the cases in this module
 are the #365 prefill regressions — the campaign sentence, a negated backup,
