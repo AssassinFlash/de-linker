@@ -1,7 +1,7 @@
 /** Keep unsent text, keyboard focus and first-use options visible on the actual page. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { instance } from '../lib/instance';
-import { mockGenie } from '../lib/genieMock';
+import { completed, mockGenie } from '../lib/genieMock';
 
 test.use({ hasTouch: true });
 const phone = { width: 390, height: 844 };
@@ -205,13 +205,21 @@ for (const [lang, contact, workspace] of [
 	['de', '/de/kontakt/', '/de/genie/'],
 ] as const) {
 	for (const path of [contact, workspace]) {
-		for (const offline of [false, true]) {
+		for (const scenario of [
+			'answer',
+			'interruption',
+			'interruption with history',
+		]) {
+			const offline = scenario !== 'answer';
+			const prior = scenario === 'interruption with history';
 			test(
 				lang +
 					' ' +
 					path +
 					' sending with help open shows ' +
-					(offline ? 'recovery before tapping' : 'the answer'),
+					(offline
+						? 'recovery before tapping during ' + scenario
+						: 'the answer'),
 				async ({ page }) => {
 					const state = await mockGenie(page, {
 						width: 568,
@@ -219,6 +227,18 @@ for (const [lang, contact, workspace] of [
 					});
 					state.mode = offline ? 'offline' : 'ok';
 					state.text = 'Visible answer';
+					if (prior) {
+						state.messages.push(
+							{
+								id: 'q',
+								role: 'user',
+								parts: [
+									{ type: 'text', text: 'Earlier question' },
+								],
+							},
+							completed('a', 'Earlier answer. '.repeat(12), [])
+						);
+					}
 					await page.goto(instance().url + path, {
 						waitUntil: 'domcontentloaded',
 					});
@@ -244,6 +264,7 @@ for (const [lang, contact, workspace] of [
 						const retry = await expectRecovery(page);
 						for (const [width, height] of [
 							[320, 568],
+							[390, 844],
 							[539, 360],
 							[540, 360],
 							[541, 360],
@@ -258,8 +279,12 @@ for (const [lang, contact, workspace] of [
 					const answer = page.locator('.g-turn-ai').last();
 					await expect(answer).toContainText('Visible answer');
 					await expect(answer).toBeInViewport();
-					await expect(page.locator('.g-turn-user')).toHaveCount(1);
-					await expect(page.locator('.g-turn-ai')).toHaveCount(1);
+					await expect(page.locator('.g-turn-user')).toHaveCount(
+						prior ? 2 : 1
+					);
+					await expect(page.locator('.g-turn-ai')).toHaveCount(
+						prior ? 2 : 1
+					);
 					expect(state.requests).toHaveLength(offline ? 2 : 1);
 				}
 			);

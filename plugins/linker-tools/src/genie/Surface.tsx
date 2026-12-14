@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Cards, CardContext, Answer, Question, Options } from './Cards';
 import { Composer, type Prompt } from './Composer';
+import { Retry } from './components/Retry';
 import { History } from './History';
 import { useDockDialog } from './useDockDialog';
 import { rememberInquiry } from '../protection/inquiryHandoff';
@@ -61,29 +62,6 @@ function pageContext(
 }
 
 const title = () => __( "Genie – Linker's AI assistant", 'linker-tools' );
-
-function Retry( {
-	retry,
-	inquiry,
-}: {
-	retry: () => void;
-	inquiry?: React.ReactNode;
-} ) {
-	return (
-		<div className="g-fault" role="alert">
-			<span>
-				{ __(
-					'Connection interrupted. Your earlier replies are still here.',
-					'linker-tools'
-				) }
-			</span>
-			<button className="g-fault-btn" type="button" onClick={ retry }>
-				{ __( 'Try again', 'linker-tools' ) }
-			</button>
-			{ inquiry }
-		</div>
-	);
-}
 
 // CookieYes inserts its fixed notice asynchronously. Leave it reachable even on the mobile sheet.
 function useConsentInset( visible: boolean ) {

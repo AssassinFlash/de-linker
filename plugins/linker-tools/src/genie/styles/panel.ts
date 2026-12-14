@@ -158,14 +158,7 @@ button.g-hbtn[aria-label] {
 		padding-block: 6px;
 	}
 	.g-shell .g-stream:has(.g-stream-inner > .g-fault) {
-		/* Anchor the last item through rotation without covering earlier replies. */
-		display: flex;
-		flex-direction: column-reverse;
 		padding: 6px 10px;
-	}
-	.g-stream-inner:has(> .g-fault) {
-		flex: none;
-		margin-block: auto 0;
 	}
 	.g-stream-inner > .g-fault {
 		gap: 8px;
