@@ -104,6 +104,28 @@ def test_mixed_storefront_ids_keep_both_models_and_their_own_sources(
                 assert doc.url == f"https://site.test/{ref}.pdf"
 
 
+def test_parsing_fragments_do_not_crowd_a_complete_page_out_of_both_rankings(
+    tmp_path: Path,
+) -> None:
+    # Each extra row repeats the exact model number but has only two words.
+    # Both top-30 candidate lists used to fill before fragments were dropped.
+    raw = catalogue(tmp_path, other_rows=192)
+    permission = Snapshot.read(raw)
+    for encoder in (None, AxisEncoder()):
+        with (
+            closing(DocumentIndex(tmp_path / "index.sqlite", encoder)) as index,
+            closing(authority(raw)) as woo,
+        ):
+            result = KnowledgeSearch(lambda: index, woo).search(
+                {"query": "H2-30K-T3", "lang": "de", "product_ids": [102]},
+                doc_types=("datasheet",),
+            )
+            assert [h["chunk_id"] for h in result["hits"]] == ["sheet-2"]
+            assert result["hits"][0]["evidence_product_id"] == 2
+            # The permission audit still describes the entire published scope.
+            assert len(index.permissions(permission, [2], "de")) == 193
+
+
 def test_scoped_permissions_do_not_walk_unrelated_products(tmp_path: Path) -> None:
     """Measure SQLite work after opening. Adding another manual must not add a scan."""
 

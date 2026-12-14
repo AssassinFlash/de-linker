@@ -19,7 +19,7 @@ import logging
 import re
 import sqlite3
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -37,6 +37,7 @@ from linker_genie.embedding import (
     Embedder,
     query_encoder,
 )
+from linker_genie.evidence_generation import is_passage as is_passage
 from linker_genie.index_source import DEFAULT_INDEX as DEFAULT_INDEX
 from linker_genie.index_source import configured_index, select_index
 from linker_genie.indexed_evidence import IndexedEvidence
@@ -55,13 +56,6 @@ RRF_K = 60
 # Spec signature: search_documents(..., k=8).
 DEFAULT_K = 8
 LANGS = ("en", "de")
-# A prose chunk with fewer than three words is a parsing scrap, not a passage: icon
-# labels read as text ("SAND", "SAFI", "GOODWE"), lone step numbers ("3."), drawing
-# callouts. 2,266 of the 33,172 chunks of index 20261016T072222Z are such scraps and
-# they took up to four of the eight hits of the trial questions (issue #257); a table
-# chunk stays whatever its word count, a compatibility matrix of "●" marks is data.
-MIN_WORDS = 3
-_WORD = re.compile(r"[^\W\d_]{2,}")
 # A page's other passages come with its hits, up to this many hits in all. A table
 # is chunked by rows with the header repeated, so one page can hold the answer in a
 # chunk ranked below the cut: the GoodWe warranty table's 2026 row ranked 12th for
@@ -69,6 +63,7 @@ _WORD = re.compile(r"[^\W\d_]{2,}")
 # (issue #257). Twice the spec's k keeps a turn's document text near 8k tokens
 # (chunks are at most 512 tokens, docs/specs/10-knowledge-index.md).
 MAX_HITS = 2 * DEFAULT_K
+BODY_BATCH = 32
 # A short datasheet comes whole: its first page is the overview and the parameter
 # table follows (the L260-OMNI datasheet's p. 1 ranked 2nd for the trial question,
 # its p. 2 "Nominal Capacity (kWh) | 260 / Depth of Discharge | 98%" below the top 30
@@ -128,11 +123,6 @@ def fts_query(query: str) -> str:
     """
     terms = dict.fromkeys(term.lower() for term in _TERM.findall(query))
     return " OR ".join(f'"{term}"' for term in terms)
-
-
-def is_passage(text: str) -> bool:
-    """Whether a chunk is worth a hit: a table, or prose of at least MIN_WORDS words."""
-    return "|" in text or len(_WORD.findall(text)) >= MIN_WORDS
 
 
 def manual_entries(
@@ -414,8 +404,18 @@ class DocumentIndex:
 
     def hits(self, scored: Sequence[tuple[int, float]], lang: str) -> list[DocumentHit]:
         """The chunks of (rowid, score) pairs, in that order."""
-        if not scored:
-            return []
+        return [hit for _, hit in self._read_hits(scored, lang)]
+
+    def _read_hits(
+        self, scored: Sequence[tuple[int, float]], lang: str
+    ) -> Iterator[tuple[int, DocumentHit]]:
+        """Leave later batches unread when a page has enough ranked hits."""
+        for offset in range(0, len(scored), BODY_BATCH):
+            yield from self._body_batch(scored[offset : offset + BODY_BATCH], lang)
+
+    def _body_batch(
+        self, scored: Sequence[tuple[int, float]], lang: str
+    ) -> Iterator[tuple[int, DocumentHit]]:
         rows = {
             row[0]: row[1:]
             for row in self._db.execute(
@@ -426,7 +426,6 @@ class DocumentIndex:
                 (json.dumps([rowid for rowid, _ in scored]),),
             )
         }
-        hits = []
         for rowid, score in scored:
             (
                 chunk_id,
@@ -440,7 +439,8 @@ class DocumentIndex:
                 text,
                 chunk_lang,
             ) = rows[rowid]
-            hits.append(
+            yield (
+                rowid,
                 DocumentHit(
                     chunk_id=chunk_id,
                     doc_sha256=sha,
@@ -452,9 +452,8 @@ class DocumentIndex:
                     text=text,
                     lang=chunk_lang,
                     score=score,
-                )
+                ),
             )
-        return hits
 
     @property
     def ranking(self) -> str:
@@ -547,6 +546,8 @@ class DocumentIndex:
         self._require_serving()
         if lang not in LANGS:
             raise ValueError(f"lang must be one of {LANGS}, not {lang!r}")
+        # Keep the exact type values stable across the unlocked encoder wait.
+        doc_types = tuple(doc_types) if doc_types else None
 
         def encode() -> None:
             nonlocal query_vector
@@ -557,7 +558,9 @@ class DocumentIndex:
 
         pending = encode if query_vector is None and self.encoder is not None else None
         if publication is not None:
-            with self._evidence.current(publication, product_ids, lang, pending) as (
+            with self._evidence.current(
+                publication, product_ids, lang, pending, doc_types=doc_types
+            ) as (
                 current,
                 products,
                 permits,
@@ -615,7 +618,11 @@ class DocumentIndex:
         elif named:
             scopes.insert(0, (None, named))
         for scoped_ids, scoped_shas in scopes:
-            scope = self.scope(scoped_ids, doc_types, scoped_shas)
+            # Published searches already intersected the requested document
+            # types with current permits before dispatching the encoder.
+            scope = self.scope(
+                scoped_ids, doc_types if permits is None else None, scoped_shas
+            )
             if permits is not None:
                 allowed = set(permits)
                 scope = sorted(
@@ -660,43 +667,41 @@ class DocumentIndex:
                     if row and scope is not None and row[0] in scope:
                         figures.append(row[0])
                 ranked = list(dict.fromkeys([*figures, *ranked]))
-            hits = [
-                hit
-                for hit in self.hits(
-                    [
-                        (rowid, float(-position))
-                        for position, rowid in enumerate(ranked)
-                    ],
-                    lang,
-                )
-                if is_passage(hit.text)
-            ]
-            hits = self._permitted_hits(hits, permits)
+            hits = self._passages(
+                [(rowid, float(-position)) for position, rowid in enumerate(ranked)],
+                lang,
+                permits,
+                k,
+            )
             if hits:
                 if not neighbours:
                     return hits[:k]
-                expanded = self.with_page_neighbours(
-                    hits[:k],
-                    lang,
-                    allowed_rows=set(permits) if permits is not None else None,
-                )
-                return self._permitted_hits(expanded, permits)
+                return self.with_page_neighbours(hits[:k], lang, permits=permits)
         return []
 
-    def _permitted_hits(
-        self, hits: Sequence[DocumentHit], permits: dict[int, Permit] | None
+    def _passages(
+        self,
+        scored: Sequence[tuple[int, float]],
+        lang: str,
+        permits: dict[int, Permit] | None,
+        limit: int,
+        seen: set[str] | None = None,
     ) -> list[DocumentHit]:
-        """Apply the same current association to ranked hits and neighbours."""
-        if permits is None:
-            return list(hits)
-        output = []
-        for hit in hits:
-            row = self._db.execute(
-                "SELECT rowid FROM chunks WHERE id=?", (hit.chunk_id,)
-            ).fetchone()
-            if row is None or row[0] not in permits:
+        """Bind each passage to its ranked SQLite row in this read snapshot."""
+        output: list[DocumentHit] = []
+        for rowid, hit in self._read_hits(scored, lang):
+            if len(output) == limit:
+                break
+            if seen is not None and hit.chunk_id in seen:
                 continue
-            permit = permits[row[0]]
+            if not is_passage(hit.text):
+                continue
+            if permits is None:
+                output.append(hit)
+                continue
+            if rowid not in permits:
+                continue
+            permit = permits[rowid]
             qualifications = permit.get("qualifications", [])
             required = permit.get("qualification_required", False)
             if required != bool(qualifications):
@@ -736,6 +741,8 @@ class DocumentIndex:
         lang: str,
         limit: int = MAX_HITS,
         allowed_rows: set[int] | None = None,
+        *,
+        permits: dict[int, Permit] | None = None,
     ) -> list[DocumentHit]:
         """The hits with their neighbours, `limit` in all.
 
@@ -746,14 +753,21 @@ class DocumentIndex:
         """
         out = list(hits)
         seen = {hit.chunk_id for hit in hits}
+        expanded: set[tuple[str, int | None]] = set()
         for hit in hits:
             if len(out) >= limit:
                 break
+            sha = hit.doc_sha256
+            if (sha, hit.page) in expanded or (sha, None) in expanded:
+                continue
             whole = self._db.execute(
                 "SELECT 1 FROM documents WHERE sha256 = ? AND doc_type = 'datasheet'"
                 " AND pages <= ?",
                 (hit.doc_sha256, SHORT_DATASHEET_PAGES),
             ).fetchone()
+            # A short datasheet is already exhausted by its first hit.
+            # Longer documents may still have new passages on another page.
+            expanded.add((sha, None if whole else hit.page))
             rows = self._db.execute(
                 "SELECT c.rowid FROM chunks c WHERE c.doc_sha256 = ?"
                 + ("" if whole else " AND c.page = ?")
@@ -762,18 +776,18 @@ class DocumentIndex:
                 if whole
                 else (hit.doc_sha256, hit.page, hit.page),
             ).fetchall()
-            neighbours = [
-                neighbour
-                for neighbour in self.hits(
-                    [
-                        (row[0], hit.score)
-                        for row in rows
-                        if allowed_rows is None or row[0] in allowed_rows
-                    ],
-                    lang,
-                )
-                if neighbour.chunk_id not in seen and is_passage(neighbour.text)
-            ][: limit - len(out)]
+            neighbours = self._passages(
+                [
+                    (row[0], hit.score)
+                    for row in rows
+                    if (allowed_rows is None or row[0] in allowed_rows)
+                    and (permits is None or row[0] in permits)
+                ],
+                lang,
+                permits,
+                limit - len(out),
+                seen,
+            )
             if not neighbours:
                 continue
             seen.update(neighbour.chunk_id for neighbour in neighbours)
@@ -790,7 +804,9 @@ class DocumentIndex:
     ) -> dict[int, Permit]:
         """Return only complete, currently authorized per-passage citations."""
         self._require_serving()
-        with self._evidence.current(snapshot, requested, lang) as (_, _, permits):
+        with self._evidence.current(
+            snapshot, requested, lang, include_fragments=True
+        ) as (_, _, permits):
             return permits
 
     def chunks(self, chunk_ids: Sequence[str], lang: str) -> list[DocumentHit]:

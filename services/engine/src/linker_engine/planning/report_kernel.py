@@ -17,6 +17,7 @@ from .execution_identity import execution_key, request_execution_key
 from .frozen_run import frozen_manifest
 from .geometric_pv_csv import series_csv
 from .grid_connection_report import country_rule_csv
+from .material_procurement import HandoffIncomplete, transfer_contents
 from .product_sources import ProductSources
 from .project_materials import materials_csv, project_materials
 from .records import Actor, Context, Lease, Run
@@ -26,13 +27,6 @@ from .report_model import build_report
 from .report_sources import confirm_report_sources, report_sources
 from .worker import Control
 from .workspace import Workspace
-
-
-def _fully_retained(line: Object) -> bool:
-    """A product line whose exact quantity is entirely retained on site."""
-    quantity = line.get("quantity")
-    retained = line.get("retained_quantity")
-    return type(quantity) is int and type(retained) is int and quantity - retained <= 0
 
 
 class ReportKernel:
@@ -254,12 +248,11 @@ class ReportKernel:
                     "locale": report.locale,
                 },
             )
-        has_draft_items = any(
-            isinstance(line, dict)
-            and line.get("handling") == "woo_product"
-            and not _fully_retained(line)
-            for line in cast(list[Object], materials["lines"])
-        )
+        # A readable report may still have unresolved purchasing quantities.
+        try:
+            items, report_only = transfer_contents(source, materials)
+        except HandoffIncomplete:
+            items, report_only = [], False
         return AssetResult(
             {
                 "schema": 1,
@@ -273,13 +266,8 @@ class ReportKernel:
                 "report": report_document,
                 "report_sha256": report_sha,
                 "materials_sha256": dependencies["materials_model"],
-                "has_draft_items": has_draft_items,
-                **(
-                    {"has_report_only_handoff": True}
-                    if "retained_inverter" in source
-                    or ("customer_equipment" in source and not has_draft_items)
-                    else {}
-                ),
+                "has_draft_items": bool(items),
+                **({"has_report_only_handoff": True} if report_only else {}),
                 "source_runs": source["source_runs"],
                 "equipment_candidate": source["candidate"],
                 "dependencies": dependencies,

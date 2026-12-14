@@ -8,10 +8,11 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 from urllib.parse import unquote, urljoin, urlsplit
 
-from linker_genie import jev, knowledge, parts, planning, solution, timing
+from linker_genie import jev, knowledge, parts, solution, timing
 from linker_genie.abilities import Abilities
 from linker_genie.chat_conditions import MatrixQuestion
 from linker_genie.chat_documents import FileRequest, title
+from linker_genie.chat_report import report_summary as report_summary
 from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import PublicationClient, PublicationUnavailable, Snapshot
 from linker_genie.routing.contract import Route
@@ -83,93 +84,6 @@ def display_value(value: Any, lang: Locale) -> str:
     if isinstance(value, str) and value.strip().lower() not in {"", "unknown", "null"}:
         return value
     return "—"
-
-
-def report_summary(
-    raw: Json | None, page: PageContext, lang: Locale, question: str
-) -> str:
-    """Project only displayable fields from the owner's exact saved revision and runs."""
-    de = lang == "de"
-    if not raw or planning.view(raw, page).get("status") != "available":
-        return (
-            "Bitte öffnen Sie das gespeicherte Projekt erneut."
-            if de
-            else "Please reopen the saved project so I can read the selected report."
-        )
-    if re.search(
-        r"material|stückliste|parts list", question, re.I
-    ) and planning.is_material_report(raw, page):
-        return planning.material_answer(raw, page, lang)
-    if re.search(
-        r"protection|schutz", question, re.I
-    ) and planning.is_protection_report(raw, page):
-        return planning.protection_answer(raw, page, lang)
-    count = planning.saved_panel_count(raw, page)
-    if count is not None and re.search(
-        r"how many|wie viele|anzahl|count|number of", question, re.I
-    ):
-        return planning.panel_count_answer(count, lang)
-    output = []
-    if re.search(r"panel|modul|watt|Wp\b", question, re.I):
-        rating = planning.saved_panel_rating_answer(raw, page, lang)
-        if rating:
-            output.append(rating)
-    if count is not None and not output:
-        output.append(planning.panel_count_answer(count, lang))
-    figures: dict[str, set[str]] = {"kWh": set(), "kWp": set()}
-    for owner in (raw, *raw["runs"]):
-        if owner is not raw and (
-            owner.get("state") != "succeeded"
-            or owner.get("revision") != page.planning_revision
-        ):
-            continue
-        for row in owner.get("rows") or []:
-            if not isinstance(row, dict):
-                continue
-            label = str(row.get("label", ""))
-            value = str(row.get("value", "")).strip()
-            if (
-                owner is raw
-                and label == "annual_load.kwh"
-                and re.fullmatch(r"\d[\d.,\s]*\s*kWh", value)
-            ):
-                figures["kWh"].add(value)
-            # Match the configurator's ProjectFacts display for the owner's PV
-            # array input only. A battery discharge or AC rating is not PV power.
-            if (
-                owner is raw
-                and label == "equipment_setup.pv_dc_kw"
-                and re.fullmatch(r"\d[\d.,\s]*\s*kW", value)
-            ):
-                figures["kWp"].add(value + "p")
-            if label.split(".")[-1] in {
-                "peak_power_kwp",
-                "pv_kwp",
-                "capacity_kwp",
-                "system_kwp",
-                "pv_capacity_kwp",
-            } and re.fullmatch(r"\d[\d.,\s]*\s*kWp", value):
-                figures["kWp"].add(value)
-    # Never add together array figures or guess which of two conflicting values is the total.
-    if len(figures["kWp"]) == 1:
-        pv = next(iter(figures["kWp"]))
-        output.append(
-            f"Die gespeicherte PV-Leistung beträgt {pv}."
-            if de
-            else f"The saved PV capacity is {pv}."
-        )
-    if len(figures["kWh"]) == 1:
-        load = next(iter(figures["kWh"]))
-        output.append(
-            f"Als Jahresverbrauch haben Sie {load} angegeben."
-            if de
-            else f"You entered an annual consumption of {load}."
-        )
-    return " ".join(output) or (
-        "Die ausgewählten Werte sind im gespeicherten Projekt nicht angegeben."
-        if de
-        else "I couldn’t verify these figures in the saved project."
-    )
 
 
 def product_specs(facts: Json, lang: Locale) -> list[Json]:

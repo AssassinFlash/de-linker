@@ -10,6 +10,7 @@ from pydantic import BaseModel, ValidationError
 from .canonical import Json, Object
 from .errors import InvalidInput
 from .records import Run
+from .report_bindings import matches_run_inputs
 from .workspace import Workspace
 
 type _Records = list[dict[str, object]]
@@ -232,16 +233,6 @@ def _period(value: Object) -> Object | None:
 def _timezone(source: Object) -> Json:
     value = _object(_object(source.get("brief")).get("site")).get("timezone")
     return value if isinstance(value, str) else None
-
-
-def matches_run_inputs(document: Object, run: Run) -> bool:
-    """Report evidence must identify the exact revision and authored inputs."""
-    return (
-        document.get("project_id") == run.project_id
-        and type(document.get("revision")) is int
-        and document.get("revision") == run.revision
-        and document.get("input_sha256") == run.manifest.get("input_sha256")
-    )
 
 
 def calculation_sources(workspace: Workspace, run: Run) -> Object | None:

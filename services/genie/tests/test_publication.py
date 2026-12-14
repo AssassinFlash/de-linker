@@ -362,6 +362,40 @@ def path(tmp_path: Path) -> Path:
     return index_path
 
 
+@pytest.mark.parametrize("language,offset", [("de", 100), ("en", 0)])
+@pytest.mark.parametrize("first", [1, 2])
+def test_shared_page_is_cited_for_the_current_product_without_shrinking_its_grant(
+    path: Path, language: str, offset: int, first: int
+) -> None:
+    raw = manifest()
+    snapshot = Snapshot.read(raw)
+    index = DocumentIndex(path)
+    try:
+        for owner in (first, 3 - first, first):
+            hits = index.search(
+                "energy",
+                language,
+                [offset + owner],
+                publication=snapshot,
+                doc_types=("datasheet",),
+            )
+            (shared,) = [hit for hit in hits if hit.chunk_id == "AB"]
+            assert shared.product_ids == (1, 2)
+            assert shared.evidence_product_id == owner
+            assert shared.document_id == "doc"
+            assert not any(hit.evidence_product_id != owner for hit in hits)
+        raw["documents"][0]["product_ids"] = [first]
+        revoked = Snapshot.read(raw)
+        assert not any(
+            hit.chunk_id == "AB"
+            for hit in index.search(
+                "energy", language, [offset + first], publication=revoked
+            )
+        )
+    finally:
+        index.close()
+
+
 def test_empty_product_scope_is_empty_not_whole_library(path: Path) -> None:
     index = DocumentIndex(path)
     assert index.scope([999], None) == []

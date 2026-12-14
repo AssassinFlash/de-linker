@@ -10,8 +10,12 @@ from . import commands
 from .access import project_row
 from .assets import Assets
 from .canonical import Json, Object, digest, encode
-from .errors import Conflict, InvalidInput, NotFound, VersionUnavailable
+from .errors import Conflict, NotFound, VersionUnavailable
+from .material_procurement import HandoffIncomplete as HandoffIncomplete
+from .material_procurement import purchase_items as purchase_items
+from .material_procurement import transfer_contents
 from .records import Actor
+from .report_bindings import transfer_materials
 from .report_kernel import ReportKernel
 from .wire_numbers import check_wire_numbers
 from .workspace import Workspace
@@ -23,10 +27,6 @@ class HandoffNotFound(NotFound):
 
 class HandoffRevisionChanged(Conflict):
     code = "handoff_revision_changed"
-
-
-class HandoffIncomplete(InvalidInput):
-    code = "handoff_incomplete"
 
 
 def _synthesized_publication(basis: Object) -> Object:
@@ -149,56 +149,6 @@ def publication_scope(
     return result
 
 
-def purchase_items(
-    material_lines: list[Object], products: dict[int, Object]
-) -> list[Json]:
-    """Purchasable items per line: quantity minus the exact retained share.
-
-    The complete system list keeps retained originals visible; this purchase
-    view subtracts 'retained_quantity' when the report states one, so a mixed
-    retain/new line buys only the new units. A declared retention without an
-    exact share, or a share exceeding the quantity, stops the handoff instead
-    of guessing a purchase count.
-    """
-    items: list[Json] = []
-    for line in material_lines:
-        product_id, quantity = line.get("product_id"), line.get("quantity")
-        if (
-            type(product_id) is not int
-            or product_id <= 0
-            or type(quantity) is not int
-            or quantity <= 0
-        ):
-            raise HandoffIncomplete("selected product quantities remain unresolved")
-        if "retained_quantity" in line:
-            retained = line.get("retained_quantity")
-            if type(retained) is not int:
-                raise HandoffIncomplete(
-                    "retained equipment quantities remain unresolved"
-                )
-            if retained > quantity:
-                raise HandoffIncomplete(
-                    "retained equipment exceeds the established quantity"
-                )
-            if quantity - retained <= 0:
-                continue
-            quantity -= retained
-        if "inquiry_quantity" in line:
-            quantity = cast(int, line["inquiry_quantity"])
-        product = products.get(product_id, {})
-        label = (
-            " ".join(
-                str(product.get(key) or line.get(key) or "")
-                for key in ("brand", "model")
-            ).strip()
-            or str(product.get("sku") or line.get("sku") or "").strip()
-        )
-        if not label:
-            raise HandoffIncomplete("selected product identity is unresolved")
-        items.append({"product_id": product_id, "quantity": quantity, "label": label})
-    return items
-
-
 class Handoffs:
     def __init__(self, workspace: Workspace) -> None:
         self.workspace = workspace
@@ -246,51 +196,16 @@ class Handoffs:
             "report_sha256"
         ):
             raise VersionUnavailable("the report document cannot be verified")
-        pinned = cast(Object, report["pinned_assets"])
-        source_hash = pinned.get("report.source")
+        pinned = report.get("pinned_assets")
+        source_hash = pinned.get("report.source") if isinstance(pinned, dict) else None
         if not isinstance(source_hash, str):
             raise VersionUnavailable("the report has no frozen source")
         source = self.workspace.blobs.object(source_hash)
         equipment = source.get("equipment")
-        report_only = (
-            isinstance(source.get("retained_inverter"), dict) and equipment is None
-        )
         selected = source.get("customer_equipment")
-        if not selected and not report_only and not isinstance(equipment, dict):
-            raise HandoffIncomplete("the report has no selected products")
-        products = (
-            {
-                cast(int, product["product_id"]): product
-                for product in cast(list[Object], equipment["selected_products"])
-            }
-            if isinstance(equipment, dict)
-            else {}
-        )
-        material_lines = (
-            equipment["provisional_bill_of_materials"]
-            if isinstance(equipment, dict)
-            else []
-        )
+        materials = transfer_materials(run, report, source, source_hash)
         material_sha = report.get("materials_sha256")
-        if material_sha is not None:
-            materials = source.get("materials")
-            if (
-                not isinstance(materials, dict)
-                or digest(encode(materials)) != material_sha
-                or cast(Object, report["dependencies"]).get("materials_model")
-                != material_sha
-            ):
-                raise VersionUnavailable("the report materials cannot be verified")
-            material_lines = [
-                line
-                for line in cast(list[Object], materials["lines"])
-                if line["handling"] == "woo_product"
-            ]
-        items = purchase_items(cast(list[Object], material_lines), products)
-        if selected and not items:
-            report_only = True
-        if not items and not report_only:
-            raise HandoffIncomplete("the report has no selected products")
+        items, report_only = transfer_contents(source, materials)
         asset = Assets(self.workspace).get(
             actor, project_id, cast(str, cast(Object, report["prepared_asset"])["id"])
         )

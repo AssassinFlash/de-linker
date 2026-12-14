@@ -138,7 +138,7 @@ def _material_evidence(lines: list[Object], locale: str) -> list[ReportSection]:
     return list(sources.values())
 
 
-def _material_sections(lines: list[Object], locale: str) -> list[ReportSection]:
+def frozen_material_sections(lines: list[Object], locale: str) -> list[ReportSection]:
     if not lines:
         return []
     lines = listed_materials(lines)
@@ -210,7 +210,7 @@ def separate_panel_lists(report: Report, materials: Object) -> Report:
     if not any(line["handling"] in ("pv_reference", "pv_declared") for line in lines):
         return report
     revised = report.model_copy(deep=True)
-    materials_to_insert = _material_sections(lines, revised.locale)
+    materials_to_insert = frozen_material_sections(lines, revised.locale)
     sections = []
     for section in revised.sections:
         if section.id in ("bom", "site-materials"):
@@ -251,7 +251,7 @@ def material_sections(
     if not isinstance(materials, dict):
         materials = project_materials(source)
     lines = cast(list[Object], materials["lines"])
-    sections.extend(_material_sections(lines, locale))
+    sections.extend(frozen_material_sections(lines, locale))
 
     pv_parts = source.get("pv_components")
     if isinstance(pv_parts, dict):

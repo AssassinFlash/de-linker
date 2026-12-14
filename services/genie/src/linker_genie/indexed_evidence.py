@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 from linker_genie.citation_permit import CitationSources, Permit
 from linker_genie.compatibility_physical import physical_key, valid_physical_evidence
 from linker_genie.current_citations import CurrentCitations
-from linker_genie.evidence_generation import EvidenceGeneration
+from linker_genie.evidence_generation import EvidenceGeneration, ProductRows
 from linker_genie.hs3_evidence import SOURCES, hs3_anchors
 from linker_genie.publication_scope import (
     authorize_chunk,
@@ -54,7 +54,7 @@ class IndexedEvidence:
     def _load(self) -> None:
         db = self._db
         self._citations = CurrentCitations()
-        self._rows_by_product: dict[int, list[int]] = {}
+        self._rows_by_product: ProductRows = {}
         self._products: dict[int, str] = {}
         self._associations: list[tuple[str, str, str, int]] = []
         self._column_texts: dict[str, str] = {}
@@ -94,6 +94,9 @@ class IndexedEvidence:
         requested: Sequence[int] | None,
         lang: str,
         wait: Callable[[], None] | None = None,
+        *,
+        doc_types: Sequence[str] | None = None,
+        include_fragments: bool = False,
     ) -> Iterator[tuple[Snapshot, list[int] | None, dict[int, Permit]]]:
         """Keep ranking, text and neighbours in the authorized SQLite snapshot.
 
@@ -106,7 +109,9 @@ class IndexedEvidence:
             return
         with self._generation.read(self._load) as generation:
             publication = self._citations.capture(snapshot)
-            products, permits = self._authorized(publication, requested, lang)
+            products, permits = self._authorized(
+                publication, requested, lang, doc_types, include_fragments
+            )
             if not permits or wait is None:
                 yield publication, products, permits
                 return
@@ -118,7 +123,12 @@ class IndexedEvidence:
             yield publication, products, permits
 
     def _authorized(
-        self, snapshot: Snapshot, requested: Sequence[int] | None, lang: str
+        self,
+        snapshot: Snapshot,
+        requested: Sequence[int] | None,
+        lang: str,
+        doc_types: Sequence[str] | None,
+        include_fragments: bool,
     ) -> tuple[list[int] | None, dict[int, Permit]]:
         allowed = {
             pid
@@ -140,7 +150,17 @@ class IndexedEvidence:
             )
         )
         wanted = allowed if canonical is None else set(canonical)
-        rows = {row for pid in wanted for row in self._rows_by_product.get(pid, ())}
+        # Use the sealed document kind from the same generation as the row.
+        # A datasheet cannot satisfy a manual-only request, even if both
+        # documents belong to the same product.
+        rows = {
+            row
+            for pid in wanted
+            for (kind, passage), group in self._rows_by_product.get(pid, {}).items()
+            if passage or include_fragments
+            if not doc_types or kind in doc_types
+            for row in group
+        }
         if not rows:
             return canonical, {}
         return canonical, self._citations.select(
@@ -152,7 +172,7 @@ class IndexedEvidence:
 
     def _check_rows(
         self, snapshot: Snapshot, lang: str, allowed: set[int], rows: set[int]
-    ) -> dict[int, Permit]:
+    ) -> dict[int, tuple[Permit, ...]]:
         associations: dict[str, list[dict[str, Any]]] = {}
         for did, revision, sha, pid in self._associations:
             current = snapshot.documents.get(did)
@@ -174,7 +194,7 @@ class IndexedEvidence:
                     "product_revision": self._products[pid],
                 }
             )
-        output: dict[int, Permit] = {}
+        output: dict[int, tuple[Permit, ...]] = {}
 
         def checked_model_scope(
             proof: Mapping[str, Any],
@@ -243,13 +263,22 @@ class IndexedEvidence:
             column_text = self._column_texts.get(cid)
             if header is None or column_text == "":
                 continue
-            permit = sources.permit(authorized[0], product_ids, current_proof, text)
-            if permit is None:
-                continue
-            permit["table_header"] = header
-            if column_text is not None:
-                permit["table_text"] = column_text
-            output[row] = permit
+            # Authorization covers the entire source group. Bind the document,
+            # support and conditions from the same association as its owner.
+            by_owner: dict[int, Permit] = {}
+            for association in authorized:
+                owner = association["product_id"]
+                if owner in by_owner:
+                    continue
+                permit = sources.permit(association, product_ids, current_proof, text)
+                if permit is None:
+                    break
+                permit["table_header"] = header
+                if column_text is not None:
+                    permit["table_text"] = column_text
+                by_owner[owner] = permit
+            else:
+                output[row] = tuple(by_owner.values())
         return output
 
     def _prepare_table_texts(self) -> dict[str, str]:

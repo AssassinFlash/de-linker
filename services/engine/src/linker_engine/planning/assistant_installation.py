@@ -6,14 +6,10 @@ from typing import cast
 
 from .canonical import Json, Object
 from .installation_report import installation_sections
-from .project_materials import (
-    material_name,
-    material_quantity,
-    material_reference,
-    material_scope,
-    project_materials,
-)
+from .installation_takeoff import METHOD as ROUTE_TAKEOFF
+from .project_materials import project_materials
 from .report_copy import text
+from .report_materials import frozen_material_sections
 
 
 def _string_link_projection(link: Object, private: str) -> Object:
@@ -95,12 +91,24 @@ def _materials_projection(source: Object, private: str) -> Object:
     plan = source.get("installation")
     method = plan.get("method") if isinstance(plan, dict) else None
     lines: list[Json] = []
+    retained = source.get("retained_inverter")
+    units = retained.get("units") if isinstance(retained, dict) else None
+    aliases = {
+        f"pending-battery:{i}": f"{text('plant_unit', str(source['locale']))} {i + 1}"
+        for i in range(len(units) if isinstance(units, list) else 0)
+    }
     for index, line in enumerate(cast(list[Object], materials["lines"]), 1):
         safe = {key: value for key, value in line.items() if key != "unit_name"}
         lines.append(safe)
+        if line.get("handling") == "pending_battery_selection":
+            safe["unit_name"] = aliases.get(str(line.get("id")))
+        if line.get("handling") == "existing_system_declared":
+            # The model is the owner's free-form site name on this kind of row.
+            safe["model"] = None
         if line.get("handling") != "installation_requirement":
             continue
-        if line.get("basis") == method:
+        # Older snapshots can retain material lines without the route plan.
+        if line.get("basis") in (method, ROUTE_TAKEOFF):
             safe["label"] = {
                 lang: f"{text('installation_conductor', lang)} {index}"
                 for lang in ("en", "de")
@@ -438,9 +446,7 @@ def _installation_report_projection(
         for key, section in replacements.items()
         if key.startswith("installation-electrical-")
     )
-    materials = safe.get("materials")
-    if not isinstance(materials, dict):
-        materials = project_materials(safe)
+    lists_rendered = False
     sections: list[Json] = []
     for section in cast(list[Object], report.get("sections", [])):
         identifier = str(section.get("id", ""))
@@ -448,25 +454,21 @@ def _installation_report_projection(
             sections.append(next(electrical_details))
         elif identifier in replacements:
             sections.append(replacements[identifier])
-        elif identifier == "bom" and isinstance(section.get("table"), dict):
-            table = cast(Object, section["table"])
-            sections.append(
-                {
-                    **section,
-                    "table": {
-                        **table,
-                        "rows": [
-                            [
-                                material_quantity(line, locale),
-                                material_name(line, locale),
-                                material_reference(line),
-                                material_scope(line, locale),
-                            ]
-                            for line in cast(list[Object], materials["lines"])
-                        ],
-                    },
-                }
-            )
+        elif identifier in ("bom", "site-materials") and isinstance(
+            section.get("table"), dict
+        ):
+            # Replace the stored lists together. A partial historical view may
+            # contain no material table at all and must not gain one.
+            if not lists_rendered:
+                materials = cast(Object, safe["materials"])
+                sections.extend(
+                    cast(Json, group.model_dump(mode="json"))
+                    for group in frozen_material_sections(
+                        cast(list[Object], materials["lines"]), locale
+                    )
+                    if group.id in ("bom", "site-materials")
+                )
+                lists_rendered = True
         else:
             sections.append(section)
     return {**report, "sections": sections}
