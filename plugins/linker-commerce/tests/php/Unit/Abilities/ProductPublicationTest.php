@@ -179,4 +179,28 @@ final class ProductPublicationTest extends TestCase {
 		$this->assertSame( $details['documents'][0]['url'], $search['qualified'][0]['datasheet_url'] );
 		$this->assertSame( 'doc-1', $data->documents( 4107, $manifest )[0]['document_id'] );
 	}
+
+	/** Regional editions and bilingual sheets keep the library's preference order. */
+	public function test_customer_sheet_fallback_uses_the_published_language(): void {
+		$data = $this->publication_data();
+		foreach ( array(
+			array( 'de', array( 'EN', 'DE-DE' ), 'DE-DE' ),
+			array( 'de', array( 'FR', 'EN-GB' ), 'EN-GB' ),
+			array( 'en', array( 'de', 'en-GB' ), 'en-GB' ),
+			array( 'en', array( 'de', 'EN-EU' ), 'EN-EU' ),
+			array( 'de', array( 'EN', 'de/en' ), 'de/en' ),
+			array( 'de', array( 'EN', 'MULTI' ), 'MULTI' ),
+		) as [ $lang, $labels, $expected ] ) {
+			$rows = array_map(
+				static fn( string $label ): array => array(
+					'lang'        => $label,
+					'type'        => 'datasheet',
+					'product_ids' => array( 4107 ),
+				),
+				$labels
+			);
+			$docs = $data->documents( 4107, array( 'documents' => $rows ), $lang );
+			$this->assertSame( $expected, PublicationData::first_datasheet( $docs )['lang'] ?? null );
+		}
+	}
 }

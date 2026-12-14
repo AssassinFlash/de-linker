@@ -138,14 +138,24 @@ for (const lang of ['en', 'de']) {
 			await expect(choices).toHaveCount(3);
 			for (const choice of await choices.all()) {
 				await expect(choice).toBeInViewport({ ratio: 1 });
+				await choice.tap({ trial: true });
+				const box = await choice.boundingBox();
+				expect(
+					Math.min(box!.width, box!.height)
+				).toBeGreaterThanOrEqual(44);
 				expect(
 					await choice.evaluate((el) => {
 						const r = el.getBoundingClientRect();
 						const stream = el
 							.closest('.g-stream')!
 							.getBoundingClientRect();
+						const input = el
+							.closest('.g-shell')!
+							.querySelector('.g-comp-in')!
+							.getBoundingClientRect();
 						return Math.min(
 							r.top - stream.top,
+							input.top - r.bottom,
 							stream.bottom - r.bottom
 						);
 					})

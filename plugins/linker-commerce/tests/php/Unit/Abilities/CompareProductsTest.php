@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Abilities;
 
 use Linker\Commerce\Abilities\CompareProducts;
+use Linker\Commerce\Abilities\PublicationData;
 use Linker\Commerce\Tests\Support\MocksLiveProducts;
 use WP_Mock;
 use WP_Mock\Tools\TestCase;
@@ -100,16 +101,29 @@ final class CompareProductsTest extends TestCase {
 			)
 		);
 		WP_Mock::userFunction( 'WC' )->andReturn( (object) array( 'cart' => $cart ) );
-		$result = ( new CompareProducts( null, $this->publication_data() ) )->execute(
+		$manifest                = $this->publication_data()->manifest();
+		$sample                  = array_values( array_filter( $manifest['documents'], static fn( array $doc ): bool => 'datasheet' === $doc['type'] && in_array( 4107, $doc['product_ids'], true ) ) )[0];
+		$german                  = array_merge(
+			$sample,
+			array(
+				'document_id' => 'regional-sheet',
+				'url'         => 'https://example.org/h2-de-de.pdf',
+				'aliases'     => array(),
+				'lang'        => 'DE-DE',
+			)
+		);
+		$manifest['documents'][] = $german;
+		$data                    = new PublicationData( static fn(): array => $manifest );
+		$result                  = ( new CompareProducts( null, $data ) )->execute(
 			array(
 				'product_ids'  => array( 4107, 3556 ),
 				'lang'         => $lang,
 				'presentation' => true,
 			)
 		);
-		$column = $result['products'][0]['presentation'];
+		$column                  = $result['products'][0]['presentation'];
 		$this->assertSame( 'H2-10K-T3', $column['model'] );
-		$this->assertNotEmpty( $column['datasheet']['url'] );
+		$this->assertSame( 'de' === $lang ? $german['url'] : $sample['url'], $column['datasheet']['url'] );
 		$this->assertArrayHasKey( 'in_stock', $column );
 		$this->assertTrue( $column['in_draft'] );
 		$storage = array_column( $column['storage'], null, 'model' );

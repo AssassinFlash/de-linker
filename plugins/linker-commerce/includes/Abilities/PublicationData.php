@@ -10,6 +10,7 @@ namespace Linker\Commerce\Abilities;
 
 use Linker\Commerce\Products\Compatibility;
 use Linker\Commerce\Products\Publication;
+use Linker\Commerce\Products\PublishedDownloads;
 use Linker\Commerce\Products\Publication\CompatibilityClaims;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Products\SelectionFactSet;
@@ -120,28 +121,19 @@ final class PublicationData {
 			return $documents;
 		}
 
-		$slots   = array();
-		$local   = array();
-		$english = array();
-		$other   = array();
+		$slots  = array();
+		$groups = array();
 		foreach ( $documents as $slot => $document ) {
-			if ( 'datasheet' !== ( $document['type'] ?? null ) ) {
-				continue;
-			}
-			$slots[]  = $slot;
-			$language = strtolower( (string) ( $document['lang'] ?? '' ) );
-			if ( $language === $lang ) {
-				$local[] = $document;
-			} elseif ( 'en' === $language ) {
-				$english[] = $document;
-			} else {
-				$other[] = $document;
+			if ( 'datasheet' === ( $document['type'] ?? null ) ) {
+				$slots[] = $slot;
+				$groups[ PublishedDownloads::locale_rank( (string) ( $document['lang'] ?? '' ), $lang ) ][] = $document;
 			}
 		}
-		if ( count( $slots ) < 2 ) {
+		if ( count( $groups ) < 2 ) {
 			return $documents;
 		}
-		foreach ( array_merge( $local, $english, $other ) as $index => $sheet ) {
+		ksort( $groups );
+		foreach ( array_merge( ...$groups ) as $index => $sheet ) {
 			$documents[ $slots[ $index ] ] = $sheet;
 		}
 		return array_values( $documents );

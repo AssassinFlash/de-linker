@@ -159,17 +159,34 @@ final class PublishedDownloads implements DownloadReader {
 		if ( ! ProductLanguage::is_de() || count( $documents ) < 2 ) {
 			return $documents;
 		}
-		$groups = array_fill( 0, 4, array() );
+		$groups = array();
 		foreach ( $documents as $document ) {
-			$rank = match ( self::language( $document['language'] ) ) {
-				'DE'                     => 0,
-				'MUL', 'DE/EN', 'EN/DE' => 1,
-				'EN'                     => 2,
-				default                  => 3,
-			};
-			$groups[ $rank ][] = $document;
+			$groups[ self::locale_rank( $document['language'], 'de' ) ][] = $document;
 		}
+		ksort( $groups );
 		return array_merge( ...$groups );
+	}
+
+	/**
+	 * Within a document type and edition, prefer the visitor's language.
+	 *
+	 * @param string $language Published language or regional edition.
+	 * @param string $page     Requested visitor language.
+	 */
+	public static function locale_rank( string $language, string $page ): int {
+		$language = self::language( $language );
+		$en       = in_array( $language, array( 'EN', 'EN-EU', 'EN-GB', 'EU' ), true );
+		$de       = in_array( $language, array( 'DE', 'DE-DE' ), true );
+		if ( 'de' === $page ? $de : $en ) {
+			return 0;
+		}
+		if ( in_array( $language, array( 'MUL', 'DE/EN', 'EN/DE' ), true ) ) {
+			return 1;
+		}
+		if ( $en || $de ) {
+			return 2;
+		}
+		return 'EN-AU' === $language ? 4 : 3;
 	}
 
 	/**
