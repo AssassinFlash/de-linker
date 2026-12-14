@@ -215,6 +215,49 @@ final class TwinsTest extends TestCase {
 	}
 
 	/**
+	 * The English post's extracted CSS is copied to its German twin.
+	 */
+	public function test_post_css_meta_is_copied_to_the_german_twin(): void {
+		$this->source_meta = array( '_linker_post_css' => array( '.lk-takeaways{background:#f0fdfa;}' ) );
+		PolylangDouble::mock(
+			array(
+				5 => 'en',
+				9 => 'de',
+			),
+			array( 5 => 9 ),
+			array(),
+			array(),
+			'en',
+			array(),
+			$this->posts()
+		);
+		$this->wordpress();
+		WP_Mock::passthruFunction( 'maybe_unserialize' );
+		WP_Mock::userFunction( 'wp_update_post', array( 'times' => 1 ) );
+		WP_Mock::userFunction(
+			'update_post_meta',
+			array(
+				'times'  => 1,
+				'args'   => array( 9, '_linker_post_css', '.lk-takeaways{background:#f0fdfa;}' ),
+				'return' => true,
+			)
+		);
+
+		$languages = new Languages();
+		$twins     = new Twins( $languages, new LinkLocalizer( $languages, new HtmlTokenizer() ), new Projection( $languages ) );
+		$twins->post(
+			5,
+			array(
+				'post_title'   => 'Anwendung',
+				'post_excerpt' => '',
+				'post_content' => '<p>Quelle.</p>',
+			)
+		);
+
+		$this->assertConditionsMet();
+	}
+
+	/**
 	 * When the English page drops its ruling, the German twin cannot keep a
 	 * stale noindex value.
 	 */
