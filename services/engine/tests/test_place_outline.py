@@ -382,3 +382,71 @@ def test_outline_does_not_treat_ambiguous_coordinates_as_a_roof_choice(
     payload = response.json()
     assert payload["found"] and len(payload["planes"]) == len(planes)
     assert "preferred_plane_id" not in payload
+
+
+@pytest.mark.parametrize(
+    "scope", ["buildings", "without_ground", "parts", "roof_edges"]
+)
+@pytest.mark.parametrize("touch", [False, True])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_competing_surfaces_leave_the_outline_for_manual_review(
+    outline_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    scope: str,
+    touch: bool,
+    reverse: bool,
+) -> None:
+    lat, lon = 52.3702, 4.8952
+    x, y = Transformer.from_crs("EPSG:4326", "EPSG:7415", always_xy=True).transform(
+        lon, lat
+    )
+
+    def ring(start: float, end: float) -> list[tuple[float, float]]:
+        return [
+            (x + start, y - 5),
+            (x + end, y - 5),
+            (x + end, y + 5),
+            (x + start, y + 5),
+        ]
+
+    ground = [ring(-9, 7), ring(0 if touch else -4, 10)]
+    planes = [
+        RoofPlane(ring(-6, 4), 12, 180, 102),
+        RoofPlane(ring(0 if touch else -1, 9), 37, 180, 125),
+    ]
+    if reverse:
+        ground.reverse()
+        planes.reverse()
+    if scope == "parts":
+        buildings = [
+            Building("parts", None, ground, [RoofPlane(ring(-3, 3), 12, 180, 61)])
+        ]
+    elif scope == "roof_edges":
+        buildings = [Building("building", None, [ring(-10, 10)], planes)]
+    else:
+        buildings = [
+            Building(str(i), None, [part] if scope == "buildings" else [], [plane])
+            for i, (part, plane) in enumerate(zip(ground, planes, strict=True))
+        ]
+    model = europe.ModelResult(
+        country="NL",
+        buildings=buildings,
+        licence=europe.LICENCES["NL"],
+        transformer=Transformer.from_crs("EPSG:7415", "EPSG:4326", always_xy=True),
+    )
+    monkeypatch.setattr(europe, "read", lambda c, la, lo: model)
+    response = outline_client.post(
+        "/places/outline",
+        json={
+            "schema_version": 1,
+            "query": "1012JS",
+            "country": "NL",
+            "latitude": lat,
+            "longitude": lon,
+        },
+        headers=_headers(),
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["found"] and len(data["outline"]) >= 3 and data["planes"]
+    assert "preferred_plane_id" not in data
