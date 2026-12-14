@@ -196,3 +196,92 @@ for (const draft of ['New unsent draft', 'Original question']) {
 		}
 	);
 }
+
+for (const lang of ['en', 'de'] as const) {
+	for (const dock of [false, true]) {
+		test(
+			lang +
+				' ' +
+				(dock ? 'dock' : 'workspace') +
+				' keeps a short failed question readable above the retry actions',
+			async ({ page }) => {
+				const route = dock
+					? lang === 'de'
+						? '/de/kontakt/'
+						: '/contact/'
+					: lang === 'de'
+						? '/de/genie/'
+						: '/genie/';
+				const state = await mockGenie(page, {
+					width: 390,
+					height: 844,
+				});
+				state.mode = 'offline';
+				await page.goto(instance().url + route, {
+					waitUntil: 'domcontentloaded',
+				});
+				if (dock)
+					await page
+						.locator('a.linker-form-assistant')
+						.first()
+						.click();
+				await send(page, 'SAJ CHS2-50K');
+				const failure = page.locator('.g-stream .g-fault');
+				await expect(failure).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				for (const [width, height] of [
+					[320, 480],
+					[375, 500],
+					[480, 360],
+					[500, 320],
+					[540, 360],
+					[541, 320],
+					[568, 320],
+					[640, 360],
+					[896, 501],
+				] as const) {
+					await page.setViewportSize({ width, height });
+					await expect.soft
+						.poll(
+							() =>
+								failure.evaluate((node) => {
+									const viewport = node.closest('.g-stream')!,
+										area = viewport.getBoundingClientRect();
+									const question = viewport
+										.querySelector('.g-turn-user')!
+										.getBoundingClientRect();
+									const alert = node.getBoundingClientRect();
+									return {
+										question:
+											question.top >=
+												Math.max(area.top, 0) - 1 &&
+											question.bottom <= alert.top - 7 &&
+											alert.top - question.bottom <= 18,
+										actions:
+											alert.bottom <=
+											Math.min(area.bottom, innerHeight) +
+												1,
+										horizontal:
+											viewport.scrollWidth <=
+											viewport.clientWidth,
+									};
+								}),
+							{
+								timeout: 1200,
+								message:
+									width +
+									' × ' +
+									height +
+									' question and recovery notice',
+							}
+						)
+						.toEqual({
+							question: true,
+							actions: true,
+							horizontal: true,
+						});
+				}
+			}
+		);
+	}
+}

@@ -156,8 +156,20 @@ button.g-hbtn[aria-label] {
 	background: #065f46;
 }
 
+/* Failed requests can leave an empty assistant turn between the question
+   and its retry actions. It must not open a second row of whitespace. */
+.g-stream-inner:has(> .g-fault) > .g-turn-ai:empty {
+	display: none;
+}
+
 /* Keep the explanation and both recovery actions in the visible thread. */
 @media (max-height: 640px) {
+	.g-stream-inner:has(> .g-fault) {
+		gap: 8px;
+	}
+	.g-stream-inner:has(> .g-fault) > .g-turn-user {
+		padding-block: 5px;
+	}
 	.g-shell:has(.g-stream-inner > .g-fault) .g-head {
 		padding-block: 6px;
 	}
@@ -208,6 +220,21 @@ button.g-hbtn[aria-label] {
 	}
 	.g-shell:has(.g-stream-inner > .g-fault) .g-comp-in {
 		grid-column: auto;
+	}
+}
+
+@media (min-width: 500px) and (max-height: 420px) {
+	.g-shell--workspace:has(.g-stream-inner > .g-fault):not(:has(.g-help[open])) {
+		height: auto;
+		min-height: var(--thread-height);
+	}
+	.g-shell--workspace .g-stream:has(.g-stream-inner > .g-fault) {
+		flex-basis: 118px;
+		min-height: 118px;
+	}
+	.g-shell--workspace .g-stream-inner > .g-fault .g-fault-btn {
+		max-width: 106px;
+		padding-block: 4px;
 	}
 }
 
