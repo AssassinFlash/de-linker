@@ -18,6 +18,7 @@ import { readLinkResult, LinkResult } from './components/EmailConversation';
 import type { GenieConfig } from './config';
 import { entryAck, finishEntry, type EntryDraft } from './shared/entryDraft';
 import {
+	ChatRateLimit,
 	post,
 	session,
 	streamTransport,
@@ -118,7 +119,10 @@ function useConsentInset( visible: boolean ) {
 export function Surface( { config }: { config: GenieConfig } ) {
 	const [ auth, setAuth ] = useState< Session >();
 	const [ loading, setLoading ] = useState( false );
-	const [ error, setError ] = useState( false );
+	const [ error, setError ] = useState< {
+		id?: number;
+		retryAt?: number;
+	} >();
 	const [ visible, setVisible ] = useState( config.surface === 'workspace' );
 	const inset = useConsentInset( visible );
 	const surfaceStyle = {
@@ -133,7 +137,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		workspace,
 		inset,
 		loading,
-		error,
+		error: !! error,
 	} );
 	const [ rail, setRail ] = useState( false );
 	const [ busy, setBusy ] = useState( false );
@@ -153,7 +157,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 	const load = useCallback(
 		async ( id?: number, warm?: Promise< Session | null > ) => {
 			const request = ++pending.current;
-			setError( false );
+			setError( undefined );
 			setLoading( true );
 			try {
 				const ready = await warm;
@@ -167,9 +171,15 @@ export function Surface( { config }: { config: GenieConfig } ) {
 					setAuth( result );
 					setRail( false );
 				}
-			} catch {
+			} catch ( cause ) {
 				if ( pending.current === request ) {
-					setError( true );
+					setError( {
+						id,
+						retryAt:
+							cause instanceof ChatRateLimit
+								? cause.retryAt
+								: undefined,
+					} );
 				}
 			} finally {
 				if ( pending.current === request ) {
@@ -277,7 +287,10 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		body = (
 			<section className="g-shell">
 				{ header }
-				<Retry retry={ () => load() } />
+				<Retry
+					retry={ () => load( error.id ) }
+					retryAt={ error.retryAt }
+				/>
 			</section>
 		);
 	} else if ( auth ) {
@@ -303,7 +316,11 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		);
 	}
 	return workspace ? (
-		<div className="g-ws" style={ surfaceStyle }>
+		<div
+			className="g-ws"
+			style={ surfaceStyle }
+			data-notice={ inset > 0 || undefined }
+		>
 			{ body }
 		</div>
 	) : (

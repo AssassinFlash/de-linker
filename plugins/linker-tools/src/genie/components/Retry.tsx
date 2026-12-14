@@ -1,18 +1,37 @@
-import { useLayoutEffect, useRef } from '@wordpress/element';
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 export function Retry( {
 	retry,
+	retryAt,
 	checking,
 	unconfirmed,
 	inquiry,
 }: {
 	retry: () => void;
+	retryAt?: number;
 	checking?: boolean;
 	unconfirmed?: boolean;
 	inquiry?: React.ReactNode;
 } ) {
 	const notice = useRef< HTMLDivElement >( null );
+	const [ elapsed, setElapsed ] = useState< number >();
+	const waiting = !! retryAt && elapsed !== retryAt;
+	useEffect( () => {
+		if ( ! retryAt ) {
+			return;
+		}
+		const timer = window.setTimeout(
+			() => setElapsed( retryAt ),
+			Math.max( 0, retryAt - Date.now() )
+		);
+		return () => window.clearTimeout( timer );
+	}, [ retryAt ] );
 	useLayoutEffect( () => {
 		const content = notice.current?.parentElement;
 		const thread = content?.closest< HTMLElement >( '.g-stream' );
@@ -59,21 +78,31 @@ export function Retry( {
 
 	return (
 		<div ref={ notice } className="g-fault" role="alert">
-			<span>
-				{ unconfirmed
-					? __(
-							'We could not confirm receipt. Please try again.',
-							'linker-tools'
-						)
-					: __(
-							'Connection interrupted. Your earlier replies are still here.',
-							'linker-tools'
-						) }
-			</span>
+			{ waiting && (
+				<span>
+					{ __(
+						'Please wait a minute before trying again.',
+						'linker-tools'
+					) }
+				</span>
+			) }
+			{ ! retryAt && (
+				<span>
+					{ unconfirmed
+						? __(
+								'We could not confirm receipt. Please try again.',
+								'linker-tools'
+							)
+						: __(
+								'Connection interrupted. Your earlier replies are still here.',
+								'linker-tools'
+							) }
+				</span>
+			) }
 			<button
 				className="g-fault-btn"
 				type="button"
-				disabled={ checking }
+				disabled={ checking || waiting }
 				aria-busy={ checking }
 				onClick={ retry }
 			>

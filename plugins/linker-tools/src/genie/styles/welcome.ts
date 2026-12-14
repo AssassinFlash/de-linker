@@ -74,6 +74,46 @@ export const welcome = /* css */ `
 	}
 }
 
+/* The consent notice can leave less room than the header and composer alone.
+   Let the workspace scroll above it, including the full disclosure. */
+@media (max-height: 760px) {
+	.g-ws[data-notice] .g-shell--workspace {
+		overflow-y: auto;
+	}
+	.g-ws[data-notice] .g-head {
+		padding-block: 8px;
+	}
+	.g-ws[data-notice] .g-head-sub {
+		display: none;
+	}
+	.g-ws[data-notice] .g-stream {
+		min-height: 144px;
+	}
+	.g-ws[data-notice] .g-stream:has(.g-stream-inner > .g-opts-grid) {
+		flex: 1 0 auto;
+		overflow: visible;
+		--stream-inset: 8px;
+	}
+	.g-ws[data-notice] .g-stream-inner:has(> .g-opts-grid),
+	.g-ws[data-notice] .g-stream-inner > .g-opts-grid {
+		gap: 8px;
+	}
+	.g-ws[data-notice] .g-foot {
+		flex-shrink: 0;
+	}
+	.g-ws[data-notice] .g-stream-inner:has(> .g-opts-grid) > .g-ai-card {
+		background: transparent;
+		border: 0;
+		padding: 0 6px;
+	}
+}
+@media (max-height: 610px) {
+	.g-ws[data-notice] .g-stream:has(.g-stream-inner > .g-opts-grid) {
+		/* Keep the 44px controls and both 8px header insets on the first screen. */
+		min-height: calc(100% - 60px);
+	}
+}
+
 @media (max-height: 500px) {
 	.g-shell:has(.g-comp-in:placeholder-shown):not(:has(.g-help[open], .g-picks))
 		.g-stream:has(.g-stream-inner > .g-opts-grid) {

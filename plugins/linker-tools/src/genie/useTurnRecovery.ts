@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import type { UIMessage, UseChatHelpers } from '@ai-sdk/react';
 import type { GenieConfig } from './config';
 import {
+	ChatRateLimit,
 	matchStoredTurn,
 	session,
 	type Context,
@@ -19,6 +20,7 @@ export function useTurnRecovery(
 	const [ attempt, setAttempt ] = useState< {
 		error: Error;
 		checking: boolean;
+		retryAt?: number;
 	} >();
 	const { id, error, messages, setMessages, clearError, regenerate } = chat;
 	useEffect( () => {
@@ -43,6 +45,7 @@ export function useTurnRecovery(
 				setAttempt( { error, checking: true } );
 			}
 			const request = ++latest;
+			let retryAt: number | undefined;
 			try {
 				const fresh = await session( config, source, Number( id ) );
 				const result = await matchStoredTurn(
@@ -65,13 +68,16 @@ export function useTurnRecovery(
 				} else if ( requested ) {
 					await regenerate();
 				}
-			} catch {
+			} catch ( cause ) {
+				if ( cause instanceof ChatRateLimit ) {
+					retryAt = cause.retryAt;
+				}
 				// Unavailable history cannot authorize a replay. Leave recovery available.
 			} finally {
 				if ( request === latest ) {
 					retrying = false;
-					if ( requested ) {
-						setAttempt( { error, checking: false } );
+					if ( requested || retryAt ) {
+						setAttempt( { error, checking: false, retryAt } );
 					}
 				}
 			}
@@ -79,7 +85,11 @@ export function useTurnRecovery(
 		// A click supersedes the automatic snapshot: the commit may have
 		// completed since it was read. Concurrent clicks share one retry.
 		retry.current = () => void check( true );
-		void check( false );
+		// A 429 represents a refused request. Do not immediately ask the
+		// same service for another session. Explicit retries still verify history.
+		if ( ! ( error instanceof ChatRateLimit ) ) {
+			void check( false );
+		}
 		return () => {
 			++latest;
 			retry.current = undefined;
@@ -97,8 +107,10 @@ export function useTurnRecovery(
 		restore,
 	] );
 	const current = attempt?.error === error ? attempt : undefined;
+	const limit = error instanceof ChatRateLimit ? error.retryAt : undefined;
 	return {
 		retry: () => retry.current?.(),
+		retryAt: current && ! current.checking ? current.retryAt : limit,
 		checking: !! current?.checking,
 		unconfirmed: !! current && ! current.checking,
 	};
