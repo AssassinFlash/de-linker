@@ -36,6 +36,33 @@ def public_url(value: Any) -> str:
     return url
 
 
+def visible_part(part: Json) -> bool:
+    """The browser needs readable text or a populated card, even on a clean stream."""
+    kind = part["type"]
+    if kind == "text":
+        return bool(part["text"].strip())
+    output = part.get("output") or {}
+    if kind == "tool-search_ci_products":
+        return any(
+            item.get("model") or item.get("title") for item in output.get("items", [])
+        )
+    if kind == "tool-compare_ci_products":
+        return len(output.get("models", [])) >= 2 and bool(output.get("rows"))
+    if kind == "tool-open_b2b_handoff_or_draft_inquiry":
+        return output.get("kind") in ("handoff", "inquiry")
+    summary = bool((output.get("summary") or "").strip())
+    if kind == "tool-build_configurator_prefill":
+        return summary or bool(public_url(output.get("url")))
+    if kind == "tool-check_compatibility_and_docs":
+        return summary or any(
+            public_url(doc.get("page_url")) and doc.get("page", 0) > 0
+            for doc in output.get("citations", [])
+        )
+    if kind == "tool-match_bom_or_nameplate":
+        return summary or bool(output.get("unmatched") or output.get("items"))
+    return False
+
+
 def display_value(value: Any, lang: Locale) -> str:
     """Woo sends raw comparison values, including ranges and the unknown sentinel."""
     if isinstance(value, bool):

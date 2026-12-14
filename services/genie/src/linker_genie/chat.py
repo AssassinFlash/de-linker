@@ -27,6 +27,7 @@ from linker_genie import (
 from linker_genie.abilities import AbilityClient
 from linker_genie.agent import build_model, model_name
 from linker_genie.chat_actions import direct, page_actions, shortcuts
+from linker_genie.chat_cards import visible_part
 from linker_genie.chat_completion import InterruptedReply, complete_reply
 from linker_genie.chat_documents import (
     LIBRARY_PROMPTS,
@@ -286,10 +287,7 @@ async def chat(
                                 clock.mark("first_text")
                             clock.mark("first_card")
                         yield ready
-            if (
-                not any(p.get("text") or p.get("output") for p in transcript.parts)
-                or transcript.tools
-            ):
+            if not any(map(visible_part, transcript.parts)) or transcript.tools:
                 raise RuntimeError("incomplete_chat")
             if not probe:
                 stage = "record"
