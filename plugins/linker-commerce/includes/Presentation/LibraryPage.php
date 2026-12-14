@@ -517,7 +517,8 @@ final class LibraryPage {
 
 	/** The four bilingual planning references. */
 	public function toolkit(): string {
-		$cards = ToolkitRegistry::cards_for_locale( $this->german() ? 'de' : 'en' );
+		$de    = $this->german();
+		$cards = ToolkitRegistry::cards_for_locale( $de ? 'de' : 'en' );
 		$html  = '<section class="lk-toolkit-band linker-library-wrap" id="linker-engineering-toolkit" aria-labelledby="lk-toolkit-title">';
 		$html .= '<div class="lk-toolkit-intro"><p class="lk-toolkit-eyebrow">' . esc_html__( 'Linker Engineering Toolkit', 'linker-commerce' ) . '</p>';
 		$html .= '<h2 id="lk-toolkit-title">' . esc_html__( 'Direct engineering references — no form required', 'linker-commerce' ) . '</h2></div>';
@@ -535,7 +536,36 @@ final class LibraryPage {
 			$html  .= '<div class="lk-file-links"><a class="lk-toolkit-cta" href="' . esc_url( $card['url'] ) . '"' . $link . '>' . esc_html( $pdf ? __( 'Download PDF', 'linker-commerce' ) : __( 'Download CSV', 'linker-commerce' ) ) . '</a>';
 			$html  .= '<a href="' . esc_url( $card['alt_url'] ) . '" hreflang="' . esc_attr( $card['alt_lang'] ) . '"' . $link . '>' . esc_html( strtoupper( $card['alt_lang'] ) . ' ' . $format ) . ' ↗</a></div></article>';
 		}
-		return $html . '</div><p class="lk-toolkit-note">' . esc_html__( 'Technical parameters verified as of 2026-11. Net project pricing, availability, and delivery terms apply per formal written quotation.', 'linker-commerce' ) . '</p>' . BrandCompatibilityProfiles::links( ProductLanguage::locale() ) . ComplianceHubPage::links( ProductLanguage::locale() ) . '</section>';
+		$library_url  = PageUrls::root() . ( $de ? 'de/faq-dokumente/' : 'faq-download/' );
+		$contact_base = PageUrls::root() . ( $de ? 'de/kontakt/' : 'contact/' );
+		$handoff_url  = $contact_base . '?' . http_build_query(
+			array(
+				'intent'   => 'project',
+				'source'   => $library_url,
+				'document' => $de ? 'Projekterfassungsbogen / 15-Min-Lastgang' : 'Project Intake / 15-Min Load Profile',
+			),
+			'',
+			'&',
+			PHP_QUERY_RFC3986
+		) . '#' . \Linker\Commerce\Contact\Form::ANCHOR;
+		$subject      = rawurlencode( $de ? 'Projekterfassungsbogen / 15-Min-Lastgang zur Prüfung' : 'Project Intake Sheet / 15-Min Load Profile for BOM Review' );
+		$mailbox      = ( new \Linker\Commerce\Settings\Options() )->team_mailbox();
+		$mailto       = 'mailto:' . $mailbox . '?subject=' . $subject;
+		$wa_msg       = $de
+			? 'Hallo Linker-Team, ich habe den Projekterfassungsbogen / 15-Minuten-Lastgang ausgefüllt und möchte eine Stücklistenprüfung anfragen.'
+			: 'Hello Linker team, I completed the C&I Project Intake Sheet / 15-Minute Load Profile and would like a BOM review.';
+		$handoff      = '<div class="lk-toolkit-handoff"><div class="lk-toolkit-handoff-copy"><p class="lk-toolkit-handoff-title">'
+			. esc_html( $de ? 'Projekterfassungsbogen oder 15-Minuten-Lastgang ausgefüllt?' : 'Completed the Project Intake Sheet or 15-Minute Load Profile CSV?' )
+			. '</p><p>'
+			. esc_html( $de ? 'Übermitteln Sie Ihre Eckdaten über das Projektformular oder senden Sie PDF, CSV bzw. Einlinienschema direkt für eine technische Stücklistenprüfung innerhalb eines Werktags.' : 'Submit your scope via the project desk or send your filled PDF, CSV, or single-line diagram directly for a one-business-day C&I BOM & grid-compliance review.' )
+			. '</p></div><div class="lk-toolkit-handoff-actions"><a class="lk-toolkit-cta" rel="nofollow" href="' . esc_url( $handoff_url ) . '">'
+			. esc_html( $de ? 'Projektdaten übermitteln →' : 'Submit project scope →' )
+			. '</a><a class="lk-toolkit-mail" href="' . esc_url( $mailto ) . '">'
+			. esc_html( ( $de ? 'PDF / CSV per E-Mail senden (' : 'Email filled PDF / CSV (' ) . $mailbox . ')' )
+			. '</a>'
+			. ContactChannels::link( $de ? 'WhatsApp-Projektdesk ↗' : 'WhatsApp project desk ↗', $wa_msg, 'lk-toolkit-wa' )
+			. '</div></div>';
+		return $html . '</div>' . $handoff . '<p class="lk-toolkit-note">' . esc_html__( 'Technical parameters verified as of 2026-11. Net project pricing, availability, and delivery terms apply per formal written quotation.', 'linker-commerce' ) . '</p>' . BrandCompatibilityProfiles::links( ProductLanguage::locale() ) . ComplianceHubPage::links( ProductLanguage::locale() ) . '</section>';
 	}
 
 	/**

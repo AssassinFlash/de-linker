@@ -16,6 +16,8 @@ use WP_Post;
 
 /** Match visible engineering templates to their datasets, questions and product selections. */
 final class EngineeringPageSchema {
+	public const COMPLIANCE_PUBLISHED_AT = '2026-11-29T00:00:00+00:00';
+
 	/**
 	 * The compatibility matrix owns its dataset and its visible buyer questions.
 	 *
@@ -157,7 +159,8 @@ final class EngineeringPageSchema {
 				'@type'            => 'TechArticle',
 				'@id'              => $url . '#article',
 				'headline'         => $page->title,
-				'dateModified'     => '2026-11-29',
+				'datePublished'    => self::COMPLIANCE_PUBLISHED_AT,
+				'dateModified'     => self::compliance_modified_at( $page->post ),
 				'author'           => $page->publisher()->chester(),
 				'image'            => array(
 					'@type'  => 'ImageObject',
@@ -179,6 +182,22 @@ final class EngineeringPageSchema {
 			PageFaq::editorial( $page->post, $url . '#faq', $lang, $faqs ),
 			self::compliance_dataset( $page, $id ),
 		);
+	}
+
+	/**
+	 * Return full ISO-8601 UTC modification timestamp floored at COMPLIANCE_PUBLISHED_AT.
+	 *
+	 * @param WP_Post $post Compliance guide page.
+	 */
+	private static function compliance_modified_at( WP_Post $post ): string {
+		$floor = (int) strtotime( self::COMPLIANCE_PUBLISHED_AT );
+		if ( '' !== $post->post_modified_gmt && '0000-00-00 00:00:00' !== $post->post_modified_gmt ) {
+			$parsed = strtotime( $post->post_modified_gmt . ' UTC' );
+			if ( false !== $parsed && $parsed > $floor ) {
+				return gmdate( DATE_ATOM, $parsed );
+			}
+		}
+		return self::COMPLIANCE_PUBLISHED_AT;
 	}
 
 	/**

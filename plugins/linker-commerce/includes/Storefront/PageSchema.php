@@ -75,10 +75,9 @@ final class PageSchema {
 		}
 		$author = $post instanceof WP_Post && 'post' === $post->post_type ? get_userdata( (int) $post->post_author ) : false;
 		if ( $post instanceof WP_Post && $author && 'chester-john' === $author->user_nicename ) {
-			$publisher          ??= new SchemaPublisher();
-			$node['@type']        = array( 'BlogPosting', 'TechArticle' );
-			$node['author']       = $publisher->chester();
-			$node['dateModified'] = BlogShortcodes::review_date( $post, 'Y-m-d' );
+			$publisher    ??= new SchemaPublisher();
+			$node['@type']  = array( 'BlogPosting', 'TechArticle' );
+			$node['author'] = $publisher->chester();
 
 			$node['mainEntityOfPage']             ??= array(
 				'@type' => 'WebPage',
@@ -87,6 +86,9 @@ final class PageSchema {
 			$node['mainEntityOfPage']['reviewedBy'] = array( '@id' => $publisher->chester_id );
 		} elseif ( isset( $node['author'] ) && is_array( $node['author'] ) && '[[name]]' !== ( $node['author']['name'] ?? '' ) ) {
 			$node['author'] = $this->author_schema( $node['author'] );
+		}
+		if ( $post instanceof WP_Post && 'post' === $post->post_type && ( ( $author && 'chester-john' === $author->user_nicename ) || isset( $node['datePublished'] ) || isset( $node['dateModified'] ) ) ) {
+			$node = $this->sync_article_dates( $node, $post );
 		}
 		$entry = $post instanceof WP_Post ? GuideEquipmentMesh::for_post( $post ) : array();
 		if ( ! empty( $entry['technical'] ) ) {
@@ -127,6 +129,64 @@ final class PageSchema {
 					'url'   => $link['url'],
 				);
 			}
+		}
+		return $node;
+	}
+
+	/**
+	 * Ensure blog article timestamps carry full ISO-8601 UTC offsets and dateModified is never earlier than datePublished.
+	 *
+	 * @param array<string,mixed> $node Article schema node.
+	 * @param WP_Post             $post Current article.
+	 * @return array<string,mixed>
+	 */
+	private function sync_article_dates( array $node, WP_Post $post ): array {
+		$published = 0;
+		if ( isset( $node['datePublished'] ) && is_string( $node['datePublished'] ) ) {
+			$parsed = strtotime( $node['datePublished'] );
+			if ( false !== $parsed ) {
+				$published = $parsed;
+			}
+		}
+		$post_date_gmt = $post->post_date_gmt;
+		if ( $published <= 0 && '' !== $post_date_gmt && '0000-00-00 00:00:00' !== $post_date_gmt ) {
+			$parsed = strtotime( $post_date_gmt . ' UTC' );
+			if ( false !== $parsed ) {
+				$published = $parsed;
+			}
+		}
+		$post_date = $post->post_date;
+		if ( $published <= 0 && '' !== $post_date && '0000-00-00 00:00:00' !== $post_date ) {
+			$parsed = strtotime( $post_date );
+			if ( false !== $parsed ) {
+				$published = $parsed;
+			}
+		}
+		$modified      = 0;
+		$post_modified = $post->post_modified_gmt;
+		if ( '' !== $post_modified && '0000-00-00 00:00:00' !== $post_modified ) {
+			$parsed = strtotime( $post_modified . ' UTC' );
+			if ( false !== $parsed ) {
+				$modified = $parsed;
+			}
+		}
+		$post_modified_local = $post->post_modified;
+		if ( $modified <= 0 && '' !== $post_modified_local && '0000-00-00 00:00:00' !== $post_modified_local ) {
+			$parsed = strtotime( $post_modified_local );
+			if ( false !== $parsed ) {
+				$modified = $parsed;
+			}
+		}
+		if ( $published > 0 ) {
+			$node['datePublished'] = gmdate( DATE_ATOM, $published );
+		}
+		$effective_modified = max( $modified, $published );
+		if ( $effective_modified > 0 ) {
+			$node['dateModified'] = gmdate( DATE_ATOM, $effective_modified );
+		} else {
+			$review               = BlogShortcodes::review_date( $post, DATE_ATOM );
+			$parsed               = strtotime( $review );
+			$node['dateModified'] = false !== $parsed ? gmdate( DATE_ATOM, $parsed ) : $review;
 		}
 		return $node;
 	}
@@ -340,7 +400,7 @@ final class PageSchema {
 			'about', 'ueber-uns', 'services-support', 'kundendienst', 'capability', 'leistungsfaehigkeit',
 			'imprint', 'impressum', 'privacy-policy', 'datenschutz', 'terms-of-sale', 'verkaufsbedingungen',
 			'refund-returns', 'rueckgabe-erstattung', 'for-installer', 'fuer-installateur', 'for-epc', 'fuer-epc',
-			'contact', 'kontakt', 'faq-download', 'faq-dokumente' => ( new PageEntities( $post ) )->information(),
+			'contact', 'kontakt', 'faq-download', 'faq-dokumente', 'sitemap', 'seitenverzeichnis' => ( new PageEntities( $post ) )->information(),
 			default => $post->post_parent && BrandCompatibilityProfiles::is_child( $post )
 				? EngineeringPageSchema::manufacturer( new PageEntities( $post ) )
 				: array(),

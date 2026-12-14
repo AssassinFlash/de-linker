@@ -14,7 +14,8 @@ use WP_Post;
 
 /** The same article selection supplies visible cards, links and sitemap dates. */
 final class GuidePublications {
-	private const RETIRED_BRANDS = '/\b(?:ecoflow|sungrow|byd|huawei|deye|growatt|tesla|sma|fronius|victron|kostal|solax|foxess|solaredge)\b/i';
+	private const RETIRED_BRANDS           = '/\b(?:ecoflow|sungrow|byd|huawei|deye|growatt|tesla|sma|fronius|victron|kostal|solax|foxess|solaredge)\b/i';
+	private const WITHDRAWN_CATALOG_BRANDS = '/\becoflow\b/i';
 
 	private const SCENES = array(
 		'home'       => array(
@@ -59,8 +60,28 @@ final class GuidePublications {
 	 * @param WP_Post $post Candidate edition.
 	 */
 	public static function is_clean_engineering_guide( WP_Post $post ): bool {
+		return self::passes_guide_gate( $post, self::RETIRED_BRANDS );
+	}
+
+	/**
+	 * Admit active technical and comparative journal guides with a valid cover, excluding withdrawn catalog brands.
+	 *
+	 * @param WP_Post $post Candidate edition.
+	 */
+	public static function is_recommendable_journal_guide( WP_Post $post ): bool {
+		return self::passes_guide_gate( $post, self::WITHDRAWN_CATALOG_BRANDS );
+	}
+
+	/**
+	 * Admit guides whose titles avoid the given brand pattern and whose cover is present.
+	 *
+	 * @param WP_Post $post                Candidate edition.
+	 * @param string  $title_brand_pattern Brand pattern rejected in edition titles.
+	 * @return bool
+	 */
+	private static function passes_guide_gate( WP_Post $post, string $title_brand_pattern ): bool {
 		$source = self::source( $post );
-		if ( preg_match( self::RETIRED_BRANDS, "$post->post_name $post->post_title $source->post_name $source->post_title" )
+		if ( preg_match( $title_brand_pattern, "$post->post_name $post->post_title $source->post_name $source->post_title" )
 			|| false === ( GuideEquipmentMesh::entries()[ $source->post_name ]['technical'] ?? true ) ) {
 			return false;
 		}
@@ -70,7 +91,7 @@ final class GuidePublications {
 		}
 		$file = (string) get_post_meta( $image, '_wp_attached_file', true );
 		$alt  = (string) get_post_meta( $image, '_wp_attachment_image_alt', true );
-		return '' !== $file && ! preg_match( self::RETIRED_BRANDS, "$file $alt" );
+		return '' !== $file && ! preg_match( self::WITHDRAWN_CATALOG_BRANDS, "$file $alt" );
 	}
 
 	/**

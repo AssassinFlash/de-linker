@@ -83,6 +83,7 @@ final class BlogShortcodesTest extends TestCase {
 				'args'  => array( 'linker_blog_post_categories', array( $codes, 'post_categories' ) ),
 			)
 		);
+		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_blog_categories', array( $codes, 'categories_nav' ) )->once();
 		WP_Mock::userFunction(
 			'add_shortcode',
 			array(
@@ -293,6 +294,54 @@ final class BlogShortcodesTest extends TestCase {
 	}
 
 	/**
+	 * The sidebar directory lists indexable categories in the request's language
+	 * and marks the article's own category.
+	 */
+	public function test_categories_nav_lists_indexable_localized_topics_and_marks_active_category(): void {
+		$active        = $this->term( 15, 'Systemauslegung', 'system-design' );
+		$storage       = $this->term( 16, 'Speicherlösungen', 'battery-storage' );
+		$noindex       = $this->term( 17, 'Intern', 'intern' );
+		$uncategorized = $this->term( 1, 'Uncategorized', 'uncategorized' );
+		$blog          = $this->post( 700, 'Blog', 'blog' );
+		$this->on_an_article( 6893, array( $active ) );
+		$this->language( 'de' );
+		WP_Mock::userFunction( 'pll_get_term_language', array( 'return' => 'de' ) );
+		WP_Mock::userFunction(
+			'get_terms',
+			array(
+				'args'   => array(
+					array(
+						'taxonomy'   => 'category',
+						'hide_empty' => true,
+						'orderby'    => 'name',
+						'order'      => 'ASC',
+						'lang'       => 'de',
+					),
+				),
+				'return' => array( $active, $storage, $noindex, $uncategorized ),
+			)
+		);
+		WP_Mock::userFunction( 'get_term_meta' )->with( 15, '_seopress_robots_index', true )->andReturn( '' );
+		WP_Mock::userFunction( 'get_term_meta' )->with( 16, '_seopress_robots_index', true )->andReturn( '' );
+		WP_Mock::userFunction( 'get_term_meta' )->with( 17, '_seopress_robots_index', true )->andReturn( 'yes' );
+		WP_Mock::userFunction( 'get_term_link' )->with( $active )->andReturn( 'https://linker.test/de/category/system-design/' );
+		WP_Mock::userFunction( 'get_term_link' )->with( $storage )->andReturn( 'https://linker.test/de/category/battery-storage/' );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'blog' )->andReturn( $blog );
+		WP_Mock::userFunction( 'pll_get_post' )->with( 700, 'de' )->andReturn( 701 );
+		WP_Mock::userFunction( 'get_permalink' )->with( 701 )->andReturn( 'https://linker.test/de/blog/' );
+
+		$html = ( new BlogShortcodes() )->categories_nav();
+
+		$this->assertStringContainsString( '<nav class="tv-blog-single-map-nav reader-topics-nav" aria-label="Journal-Themen">', $html );
+		$this->assertStringContainsString( '<a href="https://linker.test/de/category/system-design/" aria-current="true">Systemauslegung</a>', $html );
+		$this->assertStringContainsString( '<a href="https://linker.test/de/category/battery-storage/">Speicherlösungen</a>', $html );
+		$this->assertStringContainsString( '<a href="https://linker.test/de/blog/">Alle Beiträge ↗</a>', $html );
+		$this->assertStringNotContainsString( 'Intern', $html );
+		$this->assertStringNotContainsString( 'Uncategorized', $html );
+		$this->assertConditionsMet();
+	}
+
+	/**
 	 * An English article's category prints as a link to the English archive —
 	 * the shape the face carries, `/category/<slug>/`.
 	 */
@@ -428,6 +477,96 @@ final class BlogShortcodesTest extends TestCase {
 		$this->assertStringContainsString( 'href="https://linker.test/installer-checklist/"', $html );
 		$this->assertStringContainsString( 'What Installers Should Check', $html );
 		$this->assertConditionsMet();
+	}
+
+	/**
+	 * A large category rotates the recommended window around each article so
+	 * every eligible guide gets recommended and comparative guides stay included.
+	 */
+	public function test_related_posts_rotates_deterministically_across_large_categories_without_orphans(): void {
+		$comparative = $this->post( 501, 'Tesla Powerwall 3 alternatives in Europe', 'tesla-powerwall-3-alternatives-europe' );
+		$neutral     = $this->post( 502, 'Home battery storage without solar', 'home-battery-storage-without-solar-europe' );
+		$batteries   = $this->post( 503, 'Best solar batteries in Europe', 'best-solar-batteries-europe' );
+		$backup      = $this->post( 504, 'Residential storage backup', 'residential-storage-backup-self-consumption' );
+		$hybrid      = $this->post( 505, 'Hybrid inverter vs AC coupled storage', 'hybrid-inverter-vs-ac-coupled-storage' );
+		$eligible    = array( $comparative, $neutral, $batteries, $backup, $hybrid );
+		$dates       = array(
+			501 => '2026-12-10 10:00:00',
+			502 => '2026-12-09 10:00:00',
+			503 => '2026-12-08 10:00:00',
+			504 => '2026-12-07 10:00:00',
+			505 => '2026-12-06 10:00:00',
+		);
+		foreach ( $eligible as $post ) {
+			$post->post_date = $dates[ $post->ID ];
+		}
+		$withdrawn            = $this->post( 506, 'EcoFlow home battery review', 'ecoflow-home-battery-review' );
+		$withdrawn->post_date = '2026-12-11 10:00:00';
+		$candidates           = array_merge( array( $withdrawn ), $eligible );
+		$by_id                = array_column( $candidates, null, 'ID' );
+		$term                 = $this->term( 10, 'System Design', 'system-design' );
+		$current_id           = 0;
+		$this->language( 'en' );
+		WP_Mock::userFunction( 'pll_get_term_language', array( 'return' => 'en' ) );
+		WP_Mock::userFunction( 'pll_get_post', array( 'return' => static fn( $id ) => (int) $id ) );
+		WP_Mock::userFunction(
+			'get_the_ID',
+			array(
+				'return' => static function () use ( &$current_id ): int {
+					return $current_id;
+				},
+			)
+		);
+		WP_Mock::userFunction( 'get_the_terms', array( 'return' => static fn() => array( $term ) ) );
+		WP_Mock::userFunction(
+			'get_posts',
+			array(
+				'return' => static function ( array $query ) use ( $candidates ): array {
+					return array_values(
+						array_filter(
+							$candidates,
+							static fn( WP_Post $post ): bool => ! in_array( $post->ID, $query['post__not_in'], true )
+						)
+					);
+				},
+			)
+		);
+		WP_Mock::userFunction( 'get_post', array( 'return' => static fn( int $id ) => $by_id[ $id ] ?? null ) );
+		WP_Mock::userFunction( 'get_post_thumbnail_id', array( 'return' => static fn( WP_Post $post ): int => (int) $post->ID + 1000 ) );
+		WP_Mock::userFunction(
+			'get_post_meta',
+			array(
+				'return' => static function ( int $id, string $key ): string {
+					if ( '_wp_attached_file' === $key ) {
+						return 'guides/' . $id . '.jpg';
+					}
+					return '_wp_attachment_image_alt' === $key ? 'Guide cover ' . $id : '';
+				},
+			)
+		);
+		WP_Mock::userFunction( 'wp_get_attachment_image_src', array( 'return' => array( 'https://linker.test/up/card.jpg', 600, 400, false ) ) );
+		WP_Mock::userFunction( 'wp_get_attachment_image_srcset', array( 'return' => false ) );
+		WP_Mock::userFunction( 'get_permalink', array( 'return' => static fn( WP_Post $post ): string => 'https://linker.test/' . $post->post_name . '/' ) );
+		WP_Mock::userFunction( 'get_the_date', array( 'return' => static fn( string $format ): string => 'c' === $format ? '2026-12-10T10:00:00+00:00' : 'Dec 10, 2026' ) );
+		WP_Mock::userFunction( 'get_the_title', array( 'return' => static fn( WP_Post $post ): string => $post->post_title ) );
+		WP_Mock::userFunction( 'get_the_excerpt', array( 'return' => 'A pre-installation checklist.' ) );
+
+		$recommended = array();
+		foreach ( $eligible as $post ) {
+			$current_id = (int) $post->ID;
+			$html       = ( new BlogShortcodes() )->related_posts();
+			self::assertSame( 3, substr_count( $html, '<article class="lc-block">' ) );
+			self::assertStringNotContainsString( 'https://linker.test/' . $withdrawn->post_name . '/', $html );
+			foreach ( $eligible as $candidate ) {
+				if ( str_contains( $html, 'href="https://linker.test/' . $candidate->post_name . '/"' ) ) {
+					$recommended[ $candidate->ID ] = true;
+				}
+			}
+		}
+		foreach ( $eligible as $post ) {
+			self::assertArrayHasKey( $post->ID, $recommended, $post->post_name );
+		}
+		self::assertArrayHasKey( $comparative->ID, $recommended );
 	}
 
 	/**

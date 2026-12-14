@@ -216,6 +216,38 @@ final class FormTest extends TestCase {
 		$this->assertStringContainsString( 'Explore with Genie', $html );
 	}
 
+	/** The form and rail hand off BOM and intake templates in English. */
+	public function test_renders_bom_and_file_handoff_entries(): void {
+		$this->plain_text();
+		$this->form_environment();
+		$this->english_site();
+
+		$html = ( new Form() )->render();
+		$this->assertStringContainsString( 'linker-contact-files', $html );
+		$this->assertStringContainsString( 'href="http://site/faq-download/#linker-engineering-toolkit"', $html );
+		$this->assertStringContainsString( 'linker-contact-toolkit', $html );
+		$this->assertStringContainsString( 'linker-ci-storage-project-intake-sheet-en.pdf', $html );
+		$this->assertStringContainsString( 'linker-load-profile-template-15min-en.csv', $html );
+	}
+
+	/** The form and rail hand off BOM and intake templates in German. */
+	public function test_renders_bom_and_file_handoff_entries_in_german(): void {
+		$this->plain_text();
+		$this->form_environment( 'de_DE_formal' );
+		WP_Mock::userFunction( 'pll_current_language', array( 'return' => 'de' ) );
+		WP_Mock::userFunction( 'get_page_by_path', array( 'return' => new \WP_Post( (object) array( 'ID' => 40 ) ) ) );
+		WP_Mock::userFunction( 'pll_get_post', array( 'return' => 41 ) );
+		$this->settings_environment();
+		WP_Mock::userFunction( 'home_url', array( 'return' => static fn ( string $path = '/' ): string => 'http://site' . $path ) );
+
+		$german = ( new Form() )->render();
+		$this->assertStringContainsString( 'linker-contact-files', $german );
+		$this->assertStringContainsString( 'href="http://site/de/faq-dokumente/#linker-engineering-toolkit"', $german );
+		$this->assertStringContainsString( 'linker-contact-toolkit', $german );
+		$this->assertStringContainsString( 'linker-projekterfassungsbogen-gewerbespeicher-de.pdf', $german );
+		$this->assertStringContainsString( 'linker-vorlage-lastgang-15min-de.csv', $german );
+	}
+
 	/**
 	 * The German page renders the same card — its blocks, fields and side
 	 * cards — posts `de` as the language, and links the German Genie page
