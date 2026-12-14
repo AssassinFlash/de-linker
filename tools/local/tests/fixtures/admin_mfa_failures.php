@@ -6,6 +6,11 @@ declare( strict_types=1 );
 if ( defined( 'WPINC' ) ) {
 	throw new RuntimeException( 'Offline failure harness must not run inside WordPress.' );
 }
+const ARRAY_A = 'ARRAY_A';
+const MAIL_KEY = 'linker_commerce_test_mail_to';
+const OWNER_KEY = 'linker_admin_mfa_fixture';
+const TEST_TO = 'tester565@example.test';
+
 define( 'ABSPATH', $argv[2] . '/' );
 define( 'LINKER_LOCAL_MAIL_DIR', $argv[2] . '/mail' );
 require dirname( __DIR__, 4 ) . '/plugins/linker-commerce/includes/Mail/TestMode.php';
@@ -46,16 +51,46 @@ class WP_Application_Passwords {
 }
 function home_url(): string { return 'http://127.0.0.1:9999'; }
 function wp_parse_url( string $url, int $part ): mixed { return parse_url( $url, $part ); }
-function get_option( string $key, mixed $default = false ): mixed { return $GLOBALS['options'][ $key ] ?? $default; }
-function wp_cache_delete( mixed ...$args ): void {}
+function get_option( string $key, mixed $default = false ): mixed {
+	return $GLOBALS['cache'][ $key ] ?? $GLOBALS['options'][ $key ] ?? $default;
+}
+function wp_cache_delete( string $key, string $group ): void {
+	if ( 'options' !== $group || ! in_array( $key, array( OWNER_KEY, MAIL_KEY ), true ) ) {
+		throw new LogicException( 'Unrelated cache evicted.' );
+	}
+	if ( 'stuck-cache' !== $GLOBALS['fault'] ) { unset( $GLOBALS['cache'][ $key ] ); }
+}
 function sanitize_email( string $email ): string { return $email; }
 function is_email( string $email ): bool { return false !== filter_var( $email, FILTER_VALIDATE_EMAIL ); }
 function is_wp_error( mixed $value ): bool { return $value instanceof WP_Error; }
 function wp_generate_password( mixed ...$args ): string { return 'offline-synthetic'; }
 function wp_json_encode( mixed $value ): string { return json_encode( $value, JSON_THROW_ON_ERROR ); }
-function delete_option( string $key ): void { unset( $GLOBALS['options'][ $key ] ); }
+function delete_option( string $key ): bool {
+	if ( ! isset( $GLOBALS['options'][ $key ] )
+		|| ( MAIL_KEY === $key && 'delete-failed' === $GLOBALS['fault'] )
+		|| ( OWNER_KEY === $key && 'release-failed' === $GLOBALS['fault'] ) ) {
+		return false;
+	}
+	unset( $GLOBALS['options'][ $key ], $GLOBALS['cache'][ $key ] );
+	return true;
+}
 function update_option( string $key, mixed $value, mixed ...$args ): bool {
-	if ( 'linker_admin_mfa_fixture' === $key ) {
+	if ( MAIL_KEY === $key ) {
+		// A positive stale read makes WordPress update a missing row instead of inserting.
+		$current = get_option( $key );
+		if ( $current === $value || ( false !== $current && ! isset( $GLOBALS['options'][ $key ] ) ) ) {
+			return false;
+		}
+		if ( ( 'enable-failed' === $GLOBALS['fault'] && TEST_TO === $value )
+			|| ( 'restore-failed' === $GLOBALS['fault'] && TEST_TO !== $value ) ) {
+			$GLOBALS['cache'][ $key ] = $value;
+			return false;
+		}
+		$GLOBALS['cache'][ $key ] = $value;
+		$GLOBALS['options'][ $key ] = $value;
+		return true;
+	}
+	if ( OWNER_KEY === $key ) {
 		$fail = ( 'initial-state-write' === $GLOBALS['fault'] )
 			|| ( in_array( $GLOBALS['fault'], array( 'user-state-write', 'failed-user-compensation' ), true ) && count( $value['users'] ) > 0 )
 			|| ( 'page-state-write' === $GLOBALS['fault'] && count( $value['created_pages'] ) > 0 )
@@ -67,6 +102,7 @@ function update_option( string $key, mixed $value, mixed ...$args ): bool {
 	return $changed;
 }
 function wp_insert_user( array $data ): int {
+	if ( ! empty( $GLOBALS['mail_only'] ) ) { throw new RuntimeException( 'Reached user setup.' ); }
 	$id = 100 + count( $GLOBALS['created_users'] );
 	$GLOBALS['users'][ $id ] = (object) array( 'ID' => $id );
 	$GLOBALS['created_users'][] = $id;
@@ -107,10 +143,84 @@ function wc_get_orders( array $query ): array { return array(); }
 
 $wpdb = new class {
 	public string $posts = 'offline_posts';
+	public string $options = 'offline_options';
+	public string $last_error = '';
+	public function get_row( string $sql, string $format ): ?array {
+		$this->last_error = 'read-failed' === $GLOBALS['fault'] ? 'injected' : '';
+		return isset( $GLOBALS['options'][ MAIL_KEY ] ) ? array( 'option_value' => $GLOBALS['options'][ MAIL_KEY ] ) : null;
+	}
 	public function get_var( string $sql ): int { return 0; }
 	public function prepare( string $sql, mixed ...$args ): string { return $sql; }
 	public function get_col( string $sql ): array { return array(); }
 };
+if ( 'invalid-owner' === ( $argv[3] ?? '' ) ) {
+	$args = array( 'cleanup' );
+	$fault = '';
+	$results = array();
+	foreach ( array( 'missing', null, true, 0, array() ) as $value ) {
+		$state = array( 'users' => array( array( 'id' => 100, 'login' => 'synthetic' ) ) );
+		if ( 'missing' !== $value ) { $state['test_mode'] = $value; }
+		$options = $before = array( OWNER_KEY => $state, MAIL_KEY => TEST_TO );
+		$deleted_users = array();
+		try {
+			require $argv[1];
+			$results[] = false;
+		} catch ( Throwable $error ) {
+			$results[] = $error instanceof RuntimeException && str_contains( $error->getMessage(), 'original mail option' )
+				&& ! $deleted_users && $before === $options;
+		}
+	}
+	echo json_encode( $results, JSON_THROW_ON_ERROR );
+	return;
+}
+$mail_only = 'mail' === ( $argv[3] ?? '' );
+if ( $mail_only ) {
+	$results = array();
+	foreach ( array(
+		'absent'         => false,
+		'absent-same'    => false,
+		'present'        => 'original@example.test',
+		'already-set'    => TEST_TO,
+		'empty'          => '',
+		'read-failed'    => false,
+		'stuck-cache'    => 'original@example.test',
+		'enable-failed'  => 'original@example.test',
+		'delete-failed'  => false,
+		'restore-failed' => 'original@example.test',
+		'release-failed' => 'original@example.test',
+	) as $case => $original ) {
+		$fault = $case;
+		$options = array( 'woocommerce_myaccount_page_id' => 10 );
+		if ( false !== $original ) { $options[ MAIL_KEY ] = $original; }
+		$before = $options;
+		$cache = array( MAIL_KEY => 'absent-same' === $fault ? TEST_TO : 'tester246@example.test' );
+		$posts = array( 10 => (object) array( 'ID' => 10 ) );
+		try {
+			$args = array( 'setup' );
+			require $argv[1];
+			throw new LogicException( 'Expected setup to stop before user creation.' );
+		} catch ( RuntimeException $error ) {
+			$reached = 'Reached user setup.' === $error->getMessage();
+		}
+		$results[ $case ] = array(
+			'owned'   => isset( $options[ OWNER_KEY ] ),
+			'reached' => $reached,
+			'durable' => TEST_TO === ( $options[ MAIL_KEY ] ?? false ) && $original === ( $options[ OWNER_KEY ]['test_mode'] ?? null ),
+			'retry'   => false,
+		);
+		$args = array( 'cleanup' );
+		try {
+			require $argv[1];
+		} catch ( RuntimeException $error ) {
+			$results[ $case ]['retry'] = isset( $options[ OWNER_KEY ] );
+			$fault = 'retry';
+			require $argv[1];
+		}
+		$results[ $case ]['restored'] = $before === $options && ( ! $reached || get_option( MAIL_KEY ) === $original );
+	}
+	echo json_encode( $results, JSON_THROW_ON_ERROR );
+	return;
+}
 $results = array();
 foreach ( array( 'initial-state-write', 'totp', 'application-password', 'page-language', 'german-language', 'user-state-write', 'page-state-write', 'late-state-write', 'unassigned-account', 'failed-user-compensation' ) as $fault ) {
 	$GLOBALS['fault'] = $fault;

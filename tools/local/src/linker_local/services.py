@@ -14,8 +14,6 @@ import re
 import secrets
 import shutil
 import subprocess
-import urllib.error
-import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +28,7 @@ from linker_local.processes import (
     ProcessError,
     without_research_credentials,
 )
+from linker_local.service_http import read_service
 from linker_local.wpcli import WpCli, WpCliError
 
 # The engine reads the site's data as two files, not over HTTP
@@ -426,8 +425,7 @@ def _engine_environment(instance: Instance, checkout: Checkout) -> dict[str, str
         raise ProcessError(f"{compatibility} is missing from the selected generation")
     url = instance.url + ENGINE_FEED_PATH
     try:
-        with urllib.request.urlopen(url, timeout=ENGINE_FEED_TIMEOUT) as reply:
-            raw = reply.read()
+        raw = read_service(instance.url, ENGINE_FEED_PATH, ENGINE_FEED_TIMEOUT)
         if feed.is_symlink():
             # The shared publication worker swaps a complete generation. A
             # restart must not write through its link into immutable bytes.
@@ -449,13 +447,7 @@ def _engine_environment(instance: Instance, checkout: Checkout) -> dict[str, str
             )
             with os.fdopen(descriptor, "wb") as output:
                 output.write(raw)
-    except (
-        urllib.error.URLError,
-        OSError,
-        TimeoutError,
-        ValueError,
-        KeyError,
-    ) as error:
+    except (OSError, ValueError, KeyError) as error:
         raise ProcessError(
             f"could not read the engineering feed from {url}: {error}. "
             "Is the instance up with linker-commerce active?"
@@ -509,19 +501,20 @@ def planner_environment(instance: Instance) -> dict[str, str]:
 
 
 def _planner_probe(base: str, token: str) -> dict[str, object]:
-    request = urllib.request.Request(
-        base + "/planning/version",
-        data=b'{"schema_version":1}',
-        headers={
-            "Content-Type": "application/json",
-            "X-Linker-Service-Token": token,
-            "X-Linker-Planner-Principal-Kind": "team",
-            "X-Linker-Planner-Principal-Subject": "local:readiness",
-        },
-    )
     try:
-        with urllib.request.urlopen(request, timeout=START_TIMEOUT) as response:
-            value = json.loads(response.read())
+        raw = read_service(
+            base,
+            "/planning/version",
+            START_TIMEOUT,
+            data=b'{"schema_version":1}',
+            headers={
+                "Content-Type": "application/json",
+                "X-Linker-Service-Token": token,
+                "X-Linker-Planner-Principal-Kind": "team",
+                "X-Linker-Planner-Principal-Subject": "local:readiness",
+            },
+        )
+        value = json.loads(raw)
         if (
             not isinstance(value, dict)
             or type(value.get("schema_version")) is not int
@@ -546,7 +539,7 @@ def _planner_probe(base: str, token: str) -> dict[str, object]:
         ):
             raise ValueError("planning version response is invalid")
         return value
-    except (urllib.error.URLError, OSError, ValueError, TimeoutError) as error:
+    except (OSError, ValueError) as error:
         raise ProcessError(
             "the private planning service did not pass readiness"
         ) from error

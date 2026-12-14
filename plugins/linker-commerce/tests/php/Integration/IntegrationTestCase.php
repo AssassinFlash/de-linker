@@ -15,7 +15,7 @@ use Linker\Commerce\Mail\CapacityHealth;
 use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\Throttle;
 use Linker\Commerce\Mail\OptionBudgetLedger;
-use Linker\Commerce\Mail\TestMode;
+use Linker\Commerce\Tests\Fixtures\TestMailRedirect;
 use PHPUnit\Framework\TestCase;
 use WC_Customer;
 use WC_Order;
@@ -81,15 +81,43 @@ abstract class IntegrationTestCase extends TestCase {
 	private array $cleanup = array();
 
 	/**
-	 * Runs the removals and logs out.
+	 * Only a failed mail restoration remains pending for a subsequent retry.
+	 *
+	 * @var string|false|null
 	 */
+	private string|false|null $original_mail = null;
+
+	/** Drain the same rollback list on normal exit and on interrupted setup. */
 	protected function tearDown(): void {
-		foreach ( array_reverse( $this->cleanup ) as $remove ) {
-			$remove();
-		}
+		$this->restore_fixture();
+	}
+
+	/**
+	 * Attempt every removal once. Keep the original error if cleanup also fails.
+	 *
+	 * @param \Throwable|null $failure Initial setup error, if any.
+	 * @throws \Throwable The first setup or cleanup error.
+	 */
+	private function restore_fixture( ?\Throwable $failure = null ): void {
+		$pending       = array_reverse( $this->cleanup );
 		$this->cleanup = array();
-		wp_set_current_user( 0 );
-		parent::tearDown();
+		$previous      = $this->original_mail;
+		if ( null !== $previous ) {
+			$pending[] = function () use ( $previous ): void {
+				TestMailRedirect::restore( $previous );
+				$this->original_mail = null;
+			};
+		}
+		foreach ( $pending as $remove ) {
+			try {
+				$remove();
+			} catch ( \Throwable $error ) {
+				$failure ??= $error;
+			}
+		}
+		if ( null !== $failure ) {
+			throw $failure;
+		}
 	}
 
 	/**
@@ -101,51 +129,70 @@ abstract class IntegrationTestCase extends TestCase {
 		$this->cleanup[] = $remove;
 	}
 
-	/**
-	 * Every test starts with the mail isolation below.
-	 */
+	/** PHPUnit can skip tearDown() if setup fails. */
 	protected function setUp(): void {
-		parent::setUp();
-		$this->isolate_mail();
-		$this->isolate_public_connection();
+		try {
+			parent::setUp();
+			$this->later( parent::tearDown( ... ) );
+			$this->later(
+				static function (): void {
+					wp_set_current_user( 0 );
+				}
+			);
+			require_once dirname( __DIR__, 2 ) . '/fixtures/TestMailRedirect.php';
+			$this->original_mail = TestMailRedirect::read();
+			TestMailRedirect::enable( self::TESTER );
+			$this->isolate_mail();
+			$this->isolate_public_connection();
+			$this->isolate_queue_runner();
+		} catch ( \Throwable $error ) {
+			$this->restore_fixture( $error );
+		}
+	}
+
+	/** Prevent a separate request from consuming this test's jobs. */
+	private function isolate_queue_runner(): void {
 		// In-process fixtures drive their own consumer. Do not let a separate HTTP
 		// request consume them before that test installs its simulated provider.
 		$queue_runner = static fn (): bool => false;
+		$this->later(
+			static function () use ( $queue_runner ): void {
+				remove_filter( 'action_scheduler_allow_async_request_runner', $queue_runner, 999 );
+			}
+		);
 		add_filter( 'action_scheduler_allow_async_request_runner', $queue_runner, 999 );
-		$wake         = static function ( $pre, $args, $url ) {
+		$wake = static function ( $pre, $args, $url ) {
 			if ( str_contains( $url, 'action=as_async_request_queue_runner' ) ) {
 				return new \WP_Error( 'fixture_native_queue_wake_blocked' );
 			}
 			return false === $pre && str_contains( $url, 'action=linker_inquiry_assessment_wake' )
 				? new \WP_Error( 'fixture_async_blocked' ) : $pre;
 		};
-		add_filter( 'pre_http_request', $wake, 999, 3 );
 		$this->later(
-			static function () use ( $wake, $queue_runner ): void {
+			static function () use ( $wake ): void {
 				remove_filter( 'pre_http_request', $wake, 999 );
-				remove_filter( 'action_scheduler_allow_async_request_runner', $queue_runner, 999 );
 			}
 		);
+		add_filter( 'pre_http_request', $wake, 999, 3 );
 	}
 
-	/** Each test has its own public connection window, restored on exit. */
+	/**
+	 * Each test has its own public connection window, restored on exit.
+	 *
+	 * @throws \RuntimeException The original counters could not be captured.
+	 */
 	private function isolate_public_connection(): void {
-		$exists                 = array_key_exists( 'REMOTE_ADDR', $_SERVER );
-		$address                = $_SERVER['REMOTE_ADDR'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Exact runner value for restoration.
-		$_SERVER['REMOTE_ADDR'] = '127.0.0.246';
 		global $wpdb;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- preserve the atomic counters without an object cache between SQL and the test.
 		$pattern = $wpdb->esc_like( 'linker_commerce_limit_' ) . '%';
 		$rows    = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $pattern ), ARRAY_A );
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $pattern ) );
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new \RuntimeException( 'Cannot capture the original public connection counters.' );
+		}
+		$exists  = array_key_exists( 'REMOTE_ADDR', $_SERVER );
+		$address = $_SERVER['REMOTE_ADDR'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Exact runner value for restoration.
 		$this->later(
-			static function () use ( $exists, $address, $pattern, $rows ): void {
-				global $wpdb;
-				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $pattern ) );
-				foreach ( $rows as $row ) {
-					$wpdb->insert( $wpdb->options, array_merge( $row, array( 'autoload' => 'off' ) ) );
-				}
-				// phpcs:enable
+			static function () use ( $exists, $address ): void {
 				if ( $exists ) {
 					$_SERVER['REMOTE_ADDR'] = $address;
 				} else {
@@ -153,6 +200,37 @@ abstract class IntegrationTestCase extends TestCase {
 				}
 			}
 		);
+		$_SERVER['REMOTE_ADDR'] = '127.0.0.246';
+		$this->later(
+			static function () use ( $pattern, $rows ): void {
+				global $wpdb;
+				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $pattern ) );
+				foreach ( $rows as $row ) {
+					$wpdb->insert( $wpdb->options, array_merge( $row, array( 'autoload' => 'off' ) ) );
+				}
+			}
+		);
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $pattern ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Give each mail option its own rollback in case a sibling operation throws.
+	 *
+	 * @param string $name WordPress option.
+	 */
+	private function preserve_mail_option( string $name ): mixed {
+		$previous = get_option( $name );
+		$this->later(
+			static function () use ( $name, $previous ): void {
+				if ( false === $previous ) {
+					delete_option( $name );
+				} else {
+					update_option( $name, $previous, false );
+				}
+			}
+		);
+		return $previous;
 	}
 
 	/**
@@ -167,52 +245,29 @@ abstract class IntegrationTestCase extends TestCase {
 	 * test. setUp() calls it first, so its removal runs after the test's own.
 	 */
 	private function isolate_mail(): void {
-		$capacity_health = get_option( CapacityHealth::OPTION );
-		$test_to         = get_option( TestMode::OPTION );
-		( new TestMode() )->enable( self::TESTER );
-		$ledger = get_option( OptionBudgetLedger::OPTION );
-		delete_option( OptionBudgetLedger::OPTION );
-		$sends  = get_option( Throttle::OPTION );
 		$marker = self::newest_mail_job();
-		$intake = get_option( IntakeStore::OPTION );
-		delete_option( Throttle::OPTION );
-		$this->without_ordinary_delivery_receipts( $intake );
+		$this->preserve_mail_option( Throttle::OPTION );
 		$this->later(
-			static function () use ( $sends, $marker, $test_to, $ledger, $capacity_health, $intake ): void {
-				if ( false === $capacity_health ) {
-					delete_option( CapacityHealth::OPTION );
-				} else {
-					update_option( CapacityHealth::OPTION, $capacity_health, false );
-				}
-				if ( false === $ledger ) {
-					delete_option( OptionBudgetLedger::OPTION );
-				} else {
-					update_option( OptionBudgetLedger::OPTION, $ledger, false );
-				}
-				if ( false === $test_to ) {
-					delete_option( TestMode::OPTION );
-				} else {
-					update_option( TestMode::OPTION, $test_to, false );
-				}
+			static function (): void {
+				wp_cache_delete( IntakeStore::OPTION, 'options' );
+				wp_cache_delete( 'notoptions', 'options' );
+				wp_cache_delete( 'alloptions', 'options' );
+			}
+		);
+		$intake = $this->preserve_mail_option( IntakeStore::OPTION );
+		$this->later(
+			static function () use ( $marker ): void {
 				foreach ( self::mail_jobs_after( $marker ) as $id ) {
 					as_unschedule_all_actions( Outbox::HOOK, array( $id ), Outbox::GROUP );
 					wp_delete_post( $id, true );
 				}
-				if ( false === $intake ) {
-					delete_option( IntakeStore::OPTION );
-				} else {
-					update_option( IntakeStore::OPTION, $intake, false );
-				}
-				wp_cache_delete( IntakeStore::OPTION, 'options' );
-				wp_cache_delete( 'notoptions', 'options' );
-				wp_cache_delete( 'alloptions', 'options' );
-				if ( false === $sends ) {
-					delete_option( Throttle::OPTION );
-				} else {
-					update_option( Throttle::OPTION, $sends, false );
-				}
 			}
 		);
+		$this->preserve_mail_option( OptionBudgetLedger::OPTION );
+		$this->preserve_mail_option( CapacityHealth::OPTION );
+		delete_option( OptionBudgetLedger::OPTION );
+		delete_option( Throttle::OPTION );
+		$this->without_ordinary_delivery_receipts( $intake );
 	}
 
 	/**
