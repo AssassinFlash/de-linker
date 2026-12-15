@@ -534,7 +534,7 @@ final class AgentMarkdown {
 	}
 
 	/**
-	 * Serve the reservation policy, agent manifest, MCP server card and API linkset.
+	 * Serve public machine-readable discovery endpoints.
 	 *
 	 * @param bool $parse Whether WordPress should continue parsing the request.
 	 */
@@ -543,15 +543,16 @@ final class AgentMarkdown {
 			return false;
 		}
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Exact path matching against fixed well-known endpoints.
-		$path = (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH );
-		if ( ! str_contains( $path, '/.well-known/' ) ) {
+		$path    = (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH );
+		$trimmed = rtrim( $path, '/' );
+		if ( ! str_contains( $path, '/.well-known/' ) && ! str_ends_with( $trimmed, '/apis.json' ) ) {
 			return $parse;
 		}
 		$prefix = (string) wp_parse_url( PageUrls::root(), PHP_URL_PATH );
 		if ( ! str_starts_with( $path, $prefix ) ) {
 			return $parse;
 		}
-		$rel = substr( $path, strlen( $prefix ) );
+		$rel = rtrim( substr( $path, strlen( $prefix ) ), '/' );
 
 		$spec = match ( $rel ) {
 			'.well-known/tdmrep.json' => array(
@@ -570,6 +571,7 @@ final class AgentMarkdown {
 				'content_type' => 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"; charset=utf-8',
 				'payload'      => $this->api_catalog_payload(),
 			),
+			'apis.json', '.well-known/apis.json' => ApisJsonManifest::spec( self::B2B_DISCOVERY_DESCRIPTION, self::PUBLIC_MCP_ENDPOINT ),
 			default => null,
 		};
 		if ( null === $spec ) {

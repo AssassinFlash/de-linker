@@ -48,7 +48,6 @@ final class ContactChannels {
 	public const DIRECTORY_GRAVATAR               = 'https://gravatar.com/linkertechnology';
 	public const DIRECTORY_GITBOOK                = 'https://linker-technology-gmbh.gitbook.io/de-linker';
 	public const DIRECTORY_MASTODON               = 'https://mastodon.social/@delinker';
-	public const DIRECTORY_SURGE                  = 'https://de-linker.surge.sh/';
 	public const DIRECTORY_THEORG                 = 'https://theorg.com/org/linker-technology-gmbh';
 	public const DIRECTORY_PEERLIST               = 'https://peerlist.io/company/delinker';
 	public const DIRECTORY_LINKCENTRE             = 'https://www.linkcentre.com/profile/linkertechnology/';
@@ -67,7 +66,6 @@ final class ContactChannels {
 	public const DIRECTORY_LINKME         = 'https://link.me/delinker';
 	public const DIRECTORY_BUTTONDOWN     = 'https://buttondown.com/delinker';
 	public const DIRECTORY_ENERGYPEDIA    = 'https://energypedia.info/wiki/Linker_Technology_GmbH';
-	public const DIRECTORY_OPENEI         = 'https://openei.org/wiki/Linker_Technology_GmbH';
 	public const DIRECTORY_CITABLEESG     = 'https://www.citableesg.com/org/linker-technology-gmbh';
 	public const DIRECTORY_VENTIERE       = 'https://ventiere.com/supplier/linker-technology-gmbh-1795859032821';
 	public const DIRECTORY_ENERGYSTARTUPS = 'https://www.energystartups.co/startups/427d751b-083b-405d-894c-82b047e229ae';
@@ -102,23 +100,36 @@ final class ContactChannels {
 	public const DIRECTORY_CLOUDFLARE_PAGES = 'https://de-linker.pages.dev/';
 	public const DIRECTORY_GITHUB_PAGES     = 'https://linker-technology-gmbh.github.io/';
 
-	public const DIRECTORY_GOOGLE_SITES_EN = 'https://sites.google.com/view/linker-technology-gmbh';
-	public const DIRECTORY_GOOGLE_SITES_DE = 'https://sites.google.com/view/de-linker-gewerbespeicher';
-	public const DIRECTORY_BLOGSPOT        = 'https://linker-technology-gmbh.blogspot.com/';
-	public const DIRECTORY_GODOC_BESSGRID  = 'https://pkg.go.dev/github.com/Linker-Technology-GmbH/eu-ci-bess-grid-reference/bessgrid';
-	public const DIRECTORY_CF_WORKER       = 'https://eu-bess-grid-mcp.srchesterjohn.workers.dev/';
-	public const DIRECTORY_HF_DATASET      = 'https://huggingface.co/datasets/Linker-Technology-GmbH/eu-ci-bess-grid-reference';
-	public const DIRECTORY_NETLIFY         = 'https://linker-eu-bess-grid.netlify.app/';
-	public const DIRECTORY_CODEBERG_PAGES  = 'https://linker-technology.codeberg.page/';
-	public const DIRECTORY_POCKETCASTS     = 'https://pca.st/854o6q04';
-	public const DIRECTORY_PODCHASER       = 'https://www.podchaser.com/podcasts/european-ci-bess-grid-complian-6704604';
+	public const DIRECTORY_GOOGLE_SITES_EN    = 'https://sites.google.com/view/linker-technology-gmbh';
+	public const DIRECTORY_GOOGLE_SITES_DE    = 'https://sites.google.com/view/de-linker-gewerbespeicher';
+	public const DIRECTORY_BLOGSPOT           = 'https://linker-technology-gmbh.blogspot.com/';
+	public const DIRECTORY_GODOC_BESSGRID     = 'https://pkg.go.dev/github.com/Linker-Technology-GmbH/eu-ci-bess-grid-reference/bessgrid';
+	public const DIRECTORY_CF_WORKER          = 'https://eu-bess-grid-mcp.srchesterjohn.workers.dev/';
+	public const DIRECTORY_HF_DATASET         = 'https://huggingface.co/datasets/Linker-Technology-GmbH/eu-ci-bess-grid-reference';
+	public const DIRECTORY_NETLIFY            = 'https://linker-eu-bess-grid.netlify.app/';
+	public const DIRECTORY_CODEBERG_PAGES     = 'https://linker-technology.codeberg.page/';
+	public const DIRECTORY_POCKETCASTS        = 'https://pocketcasts.com/podcast/european-ci-bess-grid-compliance-engineering-briefings-linker-technology-gmbh/56f208f0-d751-013f-8429-0afff6cc8737';
+	public const DIRECTORY_PODCHASER          = 'https://www.podchaser.com/podcasts/european-ci-bess-grid-complian-6704604';
+	public const DIRECTORY_MENDELEY           = 'https://data.mendeley.com/datasets/hr3xxt24r8/1';
+	public const DIRECTORY_MCPSERVERS_ORG     = 'https://mcpservers.org/servers/linker-technology-gmbh/eu-bess-grid-mcp';
+	public const DIRECTORY_APIS_IO            = 'https://apis.io/providers/de-linker-com/';
+	public const DIRECTORY_MCPTRY             = 'https://mcptry.com/servers/io.github.Linker-Technology-GmbH/eu-bess-grid-mcp';
+	public const DIRECTORY_VERGLEICHE24       = 'https://www.vergleiche24.de/stadt/barleben/profil/linker-technology-gmbh/';
+	public const DIRECTORY_BATTERY_TECH_ASSOC = 'https://batterytechassociation.org/directory/linker-technology-gmbh/';
+	public const DIRECTORY_MCPCATALOG         = 'https://mcpcatalog.dev/servers/eu-c-and-i-bess-grid-compliance-mcp';
+	public const DIRECTORY_TRACXN             = 'https://tracxn.com/d/companies/linker/__UpskXKXLhZ4eV-PjOaLAWBGeYbfWkYwsey_iatlrWls';
+	public const DIRECTORY_ENV_ENERGY_LEADER  = 'https://www.environmentenergyleader.com/directories/371-solutions-directory/listing/93-linker-technology-gmbh';
+	public const DIRECTORY_PVFIRMS            = 'https://pvfirms.com/companies/linker-technology-gmbh';
+	public const DIRECTORY_NETLIFY_DE         = 'https://de-linker-gewerbespeicher.netlify.app/';
+	public const DIRECTORY_BITBUCKET_PAGES    = 'https://linker-technology.bitbucket.io/';
 
-	public const CHESTER_LINKEDIN  = 'https://www.linkedin.com/in/johnchestersr/';
-	public const CHESTER_YOUTUBE   = 'https://www.youtube.com/@chesterjohn.linker';
-	public const CHESTER_X         = 'https://x.com/chester_linker';
-	public const CHESTER_FACEBOOK  = 'https://www.facebook.com/chesterjohn.linker/';
-	public const CHESTER_INSTAGRAM = 'https://www.instagram.com/chesterjohn.linker/';
-	public const CHESTER_TIKTOK    = 'https://www.tiktok.com/@chesterjohn.linker';
+	public const CHESTER_LINKEDIN   = 'https://www.linkedin.com/in/johnchestersr/';
+	public const CHESTER_YOUTUBE    = 'https://www.youtube.com/@chesterjohn.linker';
+	public const CHESTER_X          = 'https://x.com/chester_linker';
+	public const CHESTER_FACEBOOK   = 'https://www.facebook.com/chesterjohn.linker/';
+	public const CHESTER_INSTAGRAM  = 'https://www.instagram.com/chesterjohn.linker/';
+	public const CHESTER_TIKTOK     = 'https://www.tiktok.com/@chesterjohn.linker';
+	public const CHESTER_ENERGYTECH = 'https://www.energytech.com/home/contact/55424205/chester-john';
 
 	public const DIRECT_EMAIL  = 'chester@de-linker.com';
 	public const GERMANY_PHONE = '+49 174 4276991';
@@ -149,7 +160,6 @@ final class ContactChannels {
 			self::DIRECTORY_GRAVATAR,
 			self::DIRECTORY_GITBOOK,
 			self::DIRECTORY_MASTODON,
-			self::DIRECTORY_SURGE,
 			self::DIRECTORY_THEORG,
 			self::DIRECTORY_PEERLIST,
 			self::DIRECTORY_LINKCENTRE,
@@ -167,7 +177,6 @@ final class ContactChannels {
 			self::DIRECTORY_LINKME,
 			self::DIRECTORY_BUTTONDOWN,
 			self::DIRECTORY_ENERGYPEDIA,
-			self::DIRECTORY_OPENEI,
 			self::DIRECTORY_CITABLEESG,
 			self::DIRECTORY_VENTIERE,
 			self::DIRECTORY_ENERGYSTARTUPS,
@@ -208,6 +217,18 @@ final class ContactChannels {
 			self::DIRECTORY_CODEBERG_PAGES,
 			self::DIRECTORY_POCKETCASTS,
 			self::DIRECTORY_PODCHASER,
+			self::DIRECTORY_MENDELEY,
+			self::DIRECTORY_MCPSERVERS_ORG,
+			self::DIRECTORY_APIS_IO,
+			self::DIRECTORY_MCPTRY,
+			self::DIRECTORY_VERGLEICHE24,
+			self::DIRECTORY_BATTERY_TECH_ASSOC,
+			self::DIRECTORY_MCPCATALOG,
+			self::DIRECTORY_TRACXN,
+			self::DIRECTORY_ENV_ENERGY_LEADER,
+			self::DIRECTORY_PVFIRMS,
+			self::DIRECTORY_NETLIFY_DE,
+			self::DIRECTORY_BITBUCKET_PAGES,
 		);
 	}
 
@@ -217,7 +238,7 @@ final class ContactChannels {
 	 * @return list<string>
 	 */
 	public static function chester_same_as(): array {
-		return array( self::CHESTER_LINKEDIN, self::CHESTER_YOUTUBE, self::CHESTER_X, self::CHESTER_FACEBOOK, self::CHESTER_INSTAGRAM, self::CHESTER_TIKTOK );
+		return array( self::CHESTER_LINKEDIN, self::CHESTER_YOUTUBE, self::CHESTER_X, self::CHESTER_FACEBOOK, self::CHESTER_INSTAGRAM, self::CHESTER_TIKTOK, self::CHESTER_ENERGYTECH );
 	}
 
 	/**

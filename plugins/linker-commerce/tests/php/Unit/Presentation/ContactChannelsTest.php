@@ -45,7 +45,6 @@ final class ContactChannelsTest extends TestCase {
 				'https://gravatar.com/linkertechnology',
 				'https://linker-technology-gmbh.gitbook.io/de-linker',
 				'https://mastodon.social/@delinker',
-				'https://de-linker.surge.sh/',
 				'https://theorg.com/org/linker-technology-gmbh',
 				'https://peerlist.io/company/delinker',
 				'https://www.linkcentre.com/profile/linkertechnology/',
@@ -63,7 +62,6 @@ final class ContactChannelsTest extends TestCase {
 				'https://link.me/delinker',
 				'https://buttondown.com/delinker',
 				'https://energypedia.info/wiki/Linker_Technology_GmbH',
-				'https://openei.org/wiki/Linker_Technology_GmbH',
 				'https://www.citableesg.com/org/linker-technology-gmbh',
 				'https://ventiere.com/supplier/linker-technology-gmbh-1795859032821',
 				'https://www.energystartups.co/startups/427d751b-083b-405d-894c-82b047e229ae',
@@ -102,17 +100,29 @@ final class ContactChannelsTest extends TestCase {
 				'https://huggingface.co/datasets/Linker-Technology-GmbH/eu-ci-bess-grid-reference',
 				'https://linker-eu-bess-grid.netlify.app/',
 				'https://linker-technology.codeberg.page/',
-				'https://pca.st/854o6q04',
+				'https://pocketcasts.com/podcast/european-ci-bess-grid-compliance-engineering-briefings-linker-technology-gmbh/56f208f0-d751-013f-8429-0afff6cc8737',
 				'https://www.podchaser.com/podcasts/european-ci-bess-grid-complian-6704604',
+				'https://data.mendeley.com/datasets/hr3xxt24r8/1',
+				'https://mcpservers.org/servers/linker-technology-gmbh/eu-bess-grid-mcp',
+				'https://apis.io/providers/de-linker-com/',
+				'https://mcptry.com/servers/io.github.Linker-Technology-GmbH/eu-bess-grid-mcp',
+				'https://www.vergleiche24.de/stadt/barleben/profil/linker-technology-gmbh/',
+				'https://batterytechassociation.org/directory/linker-technology-gmbh/',
+				'https://mcpcatalog.dev/servers/eu-c-and-i-bess-grid-compliance-mcp',
+				'https://tracxn.com/d/companies/linker/__UpskXKXLhZ4eV-PjOaLAWBGeYbfWkYwsey_iatlrWls',
+				'https://www.environmentenergyleader.com/directories/371-solutions-directory/listing/93-linker-technology-gmbh',
+				'https://pvfirms.com/companies/linker-technology-gmbh',
+				'https://de-linker-gewerbespeicher.netlify.app/',
+				'https://linker-technology.bitbucket.io/',
 			),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 76, array_unique( ContactChannels::company_same_as() ) );
+		$this->assertCount( 86, array_unique( ContactChannels::company_same_as() ) );
 		$hosts = array_map(
 			static fn( string $url ): string => strtolower( (string) parse_url( $url, PHP_URL_HOST ) ),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 74, array_unique( $hosts ) );
+		$this->assertCount( 84, array_unique( $hosts ) );
 		$html = ContactChannels::social_links( 'company', 'footer-socials' );
 		$this->assertStringContainsString( 'class="footer-socials"', $html );
 		$this->assertSame( 2, substr_count( $html, 'target="_blank" rel="noopener noreferrer"' ) );
@@ -135,6 +145,7 @@ final class ContactChannelsTest extends TestCase {
 				'https://www.facebook.com/chesterjohn.linker/',
 				'https://www.instagram.com/chesterjohn.linker/',
 				'https://www.tiktok.com/@chesterjohn.linker',
+				'https://www.energytech.com/home/contact/55424205/chester-john',
 			),
 			$profiles
 		);
