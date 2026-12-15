@@ -23,7 +23,7 @@
 	function selectDraft(next) {
 		const key = JSON.stringify([
 			next.product_id || 0, next.sku || '', next.url || '', next.intent || '',
-			next.selection || null, next.product_id || next.sku || next.url ? '' : next.title,
+			next.selection || null, next.project || null, next.product_id || next.sku || next.url ? '' : next.title,
 		]);
 		if (key === activeKey) return;
 		const message = form.elements.namedItem('message');
@@ -35,6 +35,18 @@
 		activeKey = key;
 		const draft = drafts.get(key);
 		drafts.delete(key);
+		// The summary is displayed separately from the buyer's editable notes.
+		const limit = template.content.querySelector('[name="message"]').maxLength;
+		if (limit > 0) message.maxLength = limit - (next.project ? next.title.length + 1 : 0);
+		for (const pill of all('[data-inq-scope]')) {
+			pill.hidden = Boolean(next.project) && /(?:kWh|MWh)/i.test(pill.textContent);
+		}
+		grid.querySelector('[data-inq-market]')?.remove();
+		if (next.project) {
+			const option = new Option(next.project.country);
+			option.dataset.inqMarket = '';
+			grid.prepend(option);
+		}
 		message.value = draft?.message ?? '';
 		scope = draft?.scope ?? '';
 		quantity.value = draft?.quantity ?? quantity.options[0].value;
@@ -87,7 +99,7 @@
 
 	function updateWhatsApp() {
 		const preview = find('[data-inq-wa-preview]');
-		const item = context.sku ? context.title + ' (' + context.sku + ')' : context.title;
+		const item = context.project?.description ?? (context.sku ? context.title + ' (' + context.sku + ')' : context.title);
 		const quantity = find('[data-inq-qty]').value;
 		const market = find('[data-inq-grid]').value;
 		// The native picker owns the value. Its visible label can wrap a full
@@ -134,6 +146,7 @@
 
 	function fields() {
 		const values = Object.fromEntries(new FormData(form));
+		if (context.project) values.message = context.title + '\n' + values.message;
 		values.lang = document.documentElement.lang.startsWith('de') ? 'de' : 'en';
 		values.intent = context.intent || (context.product_id ? 'product' : 'project');
 		if (context.url) {
