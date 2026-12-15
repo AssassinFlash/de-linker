@@ -9,8 +9,9 @@ declare( strict_types = 1 );
 
 use Linker\Commerce\Presentation\ComplianceHubPage;
 use Linker\Commerce\Presentation\CompatibilityMatrixPage;
-use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Presentation\DirectInquiryLink;
+use Linker\Commerce\Presentation\ExternalAuthorityProof;
+use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 ?>
 <div id="linker-compatibility-matrix" class="lk-matrix lk-matrix-shell lk-brand-compat" data-brand="<?php echo esc_attr( $brand ); ?>">
@@ -97,6 +98,7 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 			<details class="lk-matrix-details"><summary><?php echo esc_html( $faq['question'] ); ?></summary><p><?php echo esc_html( $faq['answer'] ); ?></p></details>
 		<?php endforeach; ?>
 	</section>
+	<?php echo ExternalAuthorityProof::middleman_stage( str_starts_with( $lang, 'de' ) ? 'de' : 'en', true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in ExternalAuthorityProof. ?>
 	<footer class="lk-matrix-handoff">
 		<?php echo DirectInquiryLink::handoff( 'compatibility' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped quote and chat links. ?>
 		<?php if ( '' !== $archive ) : ?>

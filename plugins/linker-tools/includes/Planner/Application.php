@@ -500,6 +500,9 @@ JS;
 		if ( class_exists( PageUrls::class ) ) {
 			$links = array();
 			foreach ( array(
+				'solution/commercial-storage'    => esc_html__( 'Commercial and industrial storage', 'linker-tools' ),
+				'solution/utility-storage'       => esc_html__( 'Utility-scale storage', 'linker-tools' ),
+				'eu-grid-compliance'             => esc_html__( 'Grid connection and quotation', 'linker-tools' ),
 				'inverter-battery-compatibility' => esc_html__( 'Inverter and battery compatibility', 'linker-tools' ),
 				'products'                       => esc_html__( 'Products', 'linker-tools' ),
 				'faq-download'                   => esc_html__( 'FAQ and documents', 'linker-tools' ),

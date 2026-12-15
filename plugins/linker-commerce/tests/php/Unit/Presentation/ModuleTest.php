@@ -332,6 +332,8 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'enqueue' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'protect_markup' ), 0 );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'restore_wpautop' ), 11 );
+		WP_Mock::expectActionAdded( 'wp_head', array( \Linker\Commerce\Presentation\ExternalAuthorityProof::class, 'print_styles' ), 28 );
+		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\ExternalAuthorityProof::class, 'append_page_sections' ), 14 );
 
 		WP_Mock::expectActionAdded( 'init', array( JournalTitles::class, 'register' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'epc_stage_numbers' ), 8 );
