@@ -536,6 +536,10 @@ test('the search lists the active tab\'s hits, marked and paginated, and splits 
  assert.equal(host.querySelectorAll('.linker-library-hit-eye').length, 20);
  assert.equal(host.querySelector('.linker-library-hit .linker-library-hit-eye').textContent, 'Chint · Document');
  assert.ok(host.querySelector('mark').textContent.toLowerCase() === 'dtsu666');
+ const link = host.querySelector('.linker-library-doc-title');
+ assert.equal(link.childNodes.length, 1, 'the highlighted PDF name stays one flex item');
+ assert.equal(link.querySelector('mark').textContent, 'DTSU666');
+ assert.equal(link.textContent, 'Chint DTSU666 document 1');
  assert.equal(doc.querySelector('#linker-library-tab-documents .linker-library-n').textContent, '25');
  // The second page is the remaining five.
  assert.ok(host.querySelector('.linker-library-pager'), 'the results paginate');
