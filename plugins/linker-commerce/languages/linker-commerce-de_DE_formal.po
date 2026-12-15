@@ -9371,3 +9371,13 @@ msgstr "Um eine Anfrage hinzuzufügen, melden Sie sich mit der damals verwendete
 #, php-format
 msgid "Regarding inquiry #%s"
 msgstr "Zu Anfrage #%s"
+
+#. translators: %s: original inquiry number.
+#: includes/Account/RepeatInquiry.php:61
+#, php-format
+msgid "Products from inquiry #%s are in your draft. We kept your existing quantities. Review the draft before sending."
+msgstr "Die Produkte aus Anfrage #%s sind in Ihrem Lösungsentwurf. Bereits eingetragene Mengen bleiben erhalten. Prüfen Sie den Entwurf vor dem Senden."
+
+#: includes/Account/RepeatInquiry.php:104
+msgid "We could not restore all the products. Your draft is unchanged. Check the original inquiry or contact us."
+msgstr "Wir konnten nicht alle Produkte übernehmen. Ihr Entwurf ist unverändert. Prüfen Sie die ursprüngliche Anfrage oder kontaktieren Sie uns."

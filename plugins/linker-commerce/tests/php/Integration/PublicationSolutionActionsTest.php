@@ -11,6 +11,7 @@ namespace Linker\Commerce\Tests\Integration;
 
 use Linker\Commerce\Account\AtomicSolutionDraft;
 use Linker\Commerce\Account\PrivateFiles;
+use Linker\Commerce\Account\RepeatInquiry;
 use Linker\Commerce\Account\SavedSolutions;
 use Linker\Commerce\Products\Publication;
 use WC_Product_Simple;
@@ -22,6 +23,60 @@ use WP_Error;
  * @coversNothing
  */
 final class PublicationSolutionActionsTest extends IntegrationTestCase {
+	/** Repeating a request adds missing models only and keeps native cart keys. */
+	public function test_repeat_keeps_existing_quantities_and_preserves_ordinary_adds(): void {
+		[ $a, $b, $kept ] = $this->draft();
+		$repeat           = new RepeatInquiry();
+		$order            = $this->historical_order( $a, $b );
+		$this->assertTrue( $repeat->copy( $order ) );
+		$expected = $this->quantities();
+		$this->assertSame( 1, $expected[ $a->get_id() ] );
+		$this->assertSame( 2, $expected[ $b->get_id() ] );
+		$this->assertSame( 3, $expected[ $kept->get_id() ] );
+		$this->assertTrue( $repeat->copy( $order ) );
+		$this->assertSame( $expected, $this->quantities() );
+		$this->assertNotFalse( WC()->cart->add_to_cart( $b->get_id(), 1 ) );
+		$this->assertCount( 3, WC()->cart->get_cart() );
+		$this->assertSame( 3, $this->quantities()[ $b->get_id() ] );
+	}
+
+	/** No part of a refused or withdrawn selection may replace the current draft. */
+	public function test_repeat_is_all_or_nothing(): void {
+		$this->draft();
+		$a      = $this->product( '120' );
+		$b      = $this->product( '140' );
+		$order  = $this->historical_order( $a, $b );
+		$before = $this->quantities();
+		$refuse = static fn ( bool $ok, int $id ): bool => $id !== $b->get_id() && $ok;
+		add_filter( 'woocommerce_add_to_cart_validation', $refuse, 99, 2 );
+		try {
+			$answer = ( new RepeatInquiry() )->copy( $order );
+		} finally {
+			remove_filter( 'woocommerce_add_to_cart_validation', $refuse, 99 );
+		}
+		$this->assertInstanceOf( WP_Error::class, $answer );
+		$this->assertSame( $before, $this->quantities() );
+		$b->set_status( 'draft' );
+		$b->save();
+		$this->assertInstanceOf( WP_Error::class, ( new RepeatInquiry() )->copy( $order ) );
+		$this->assertSame( $before, $this->quantities() );
+	}
+
+	/**
+	 * Isolated snapshot for the native cart writer.
+	 *
+	 * @param WC_Product_Simple $a First product.
+	 * @param WC_Product_Simple $b Second product.
+	 */
+	private function historical_order( WC_Product_Simple $a, WC_Product_Simple $b ): \WC_Order {
+		$order = wc_create_order( array( 'customer_id' => get_current_user_id() ) );
+		$this->assertInstanceOf( \WC_Order::class, $order );
+		$this->later( static fn () => $order->delete( true ) );
+		$order->add_product( $a, 4 );
+		$order->add_product( $b, 2 );
+		return $order;
+	}
+
 	/** A refused later line restores existing lines and their prior quantities. */
 	public function test_native_failure_rolls_back_the_complete_operation(): void {
 		[ $a, $b, $kept ] = $this->draft();

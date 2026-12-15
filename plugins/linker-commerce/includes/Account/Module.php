@@ -32,6 +32,7 @@ final class Module {
 	 * @param AuthTemplates        $auth      The guest sign-in, register and lost-password pages.
 	 * @param AdminAccessNotice    $admin_access The explanation of Woo's admin protection.
 	 * @param SavedSolutionRemoval $removal Recoverable saved-solution removal.
+	 * @param RepeatInquiry        $repeat Restore products from a prior inquiry.
 	 */
 	public function __construct(
 		private readonly Menu $menu,
@@ -44,7 +45,8 @@ final class Module {
 		private readonly AccountStatusNotice $status_notice = new AccountStatusNotice(),
 		private readonly AuthTemplates $auth = new AuthTemplates(),
 		private readonly AdminAccessNotice $admin_access = new AdminAccessNotice(),
-		private readonly SavedSolutionRemoval $removal = new SavedSolutionRemoval()
+		private readonly SavedSolutionRemoval $removal = new SavedSolutionRemoval(),
+		private readonly RepeatInquiry $repeat = new RepeatInquiry()
 	) {}
 
 	/**
@@ -73,6 +75,9 @@ final class Module {
 		add_action( 'woocommerce_account_saved-solutions_endpoint', array( $this->solutions, 'render' ) );
 		add_action( 'wp_loaded', array( $this->solutions, 'add_to_draft' ), 30 );
 		add_action( 'woocommerce_load_cart_from_session', array( $this->solutions, 'claim' ) );
+		add_action( 'woocommerce_load_cart_from_session', array( $this->repeat, 'claim' ), 1 );
+		add_action( 'wp_loaded', array( $this->repeat, 'restore' ), 30 );
+		add_action( 'woocommerce_checkout_create_order', array( $this->repeat, 'reference' ), 9 );
 		$this->removal->register();
 		add_action( 'rest_api_init', array( $this->route, 'register' ) );
 		add_action( 'woocommerce_account_documents_endpoint', array( $this->documents, 'render' ) );

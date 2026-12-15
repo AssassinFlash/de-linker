@@ -19,6 +19,7 @@ use Linker\Commerce\Account\Menu;
 use Linker\Commerce\Account\Module;
 use Linker\Commerce\Account\AccountStatusNotice;
 use Linker\Commerce\Account\PrivateFiles;
+use Linker\Commerce\Account\RepeatInquiry;
 use Linker\Commerce\Account\SavedSolutionRemoval;
 use Linker\Commerce\Account\SavedSolutions;
 use Linker\Commerce\Planning\LegacyRoutes;
@@ -42,6 +43,7 @@ final class ModuleTest extends TestCase {
 		$inquiries = new InquiryList();
 		$saved     = new SavedSolutions( new PrivateFiles( SavedSolutions::REPORTS_DIRECTORY ), '/plugin/templates/' );
 		$removal   = new SavedSolutionRemoval();
+		$repeat    = new RepeatInquiry();
 		$documents = new Documents( $saved, '/plugin/templates/' );
 		$download  = new DocumentDownload( new PrivateFiles( 'quotation' ), $saved );
 		$route     = new LegacyRoutes();
@@ -66,6 +68,9 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'woocommerce_account_saved-solutions_endpoint', array( $saved, 'render' ) );
 		WP_Mock::expectActionAdded( 'wp_loaded', array( $saved, 'add_to_draft' ), 30 );
 		WP_Mock::expectActionAdded( 'woocommerce_load_cart_from_session', array( $saved, 'claim' ) );
+		WP_Mock::expectActionAdded( 'woocommerce_load_cart_from_session', array( $repeat, 'claim' ), 1 );
+		WP_Mock::expectActionAdded( 'wp_loaded', array( $repeat, 'restore' ), 30 );
+		WP_Mock::expectActionAdded( 'woocommerce_checkout_create_order', array( $repeat, 'reference' ), 9 );
 		WP_Mock::expectActionAdded( 'wp_loaded', array( $removal, 'request' ), 30 );
 		WP_Mock::expectActionAdded( 'deleted_post', array( $removal, 'deleted' ), 10, 2 );
 		WP_Mock::expectActionAdded( 'rest_api_init', array( $route, 'register' ) );
@@ -90,7 +95,7 @@ final class ModuleTest extends TestCase {
 			)
 		);
 
-		( new Module( $menu, $contact, $inquiries, $saved, $documents, $download, $route, $pending, $auth, $admin_access, $removal ) )->register();
+		( new Module( $menu, $contact, $inquiries, $saved, $documents, $download, $route, $pending, $auth, $admin_access, $removal, $repeat ) )->register();
 
 		$this->assertConditionsMet();
 	}
