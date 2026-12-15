@@ -629,6 +629,9 @@ final class AccountTemplates {
 					}
 				}
 				return $html;
+			case 'document-inquiry':
+				$inquiry = $this->row['inquiry'] ?? null;
+				return ! empty( $inquiry['url'] ) ? $this->fragment( 'action', array( 'kind' => $type ) + $inquiry ) : '';
 			case 'documents':
 				foreach ( $this->args['documents'] ?? array() as $document ) {
 					$html .= $this->fragment( 'document-row', $this->document_row( $document ) );
@@ -961,7 +964,7 @@ final class AccountTemplates {
 	 * carries. The Documents assembly reads the same rows for the Documents
 	 * page and for the overview's entry, so the two can never disagree.
 	 *
-	 * @param array{title: string, date: int, url: string, kind?: string} $document Document.
+	 * @param array{title: string, date: int, url: string, kind?: string, inquiry?: array{name: string, url: string}} $document Document.
 	 * @return array<string, mixed>
 	 */
 	private function document_row( array $document ): array {

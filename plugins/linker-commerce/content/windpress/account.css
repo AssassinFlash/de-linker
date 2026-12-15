@@ -725,7 +725,22 @@ body.woocommerce-account .linker-account-undo:focus-visible { outline: 2px solid
 	padding: 12px 24px;
 }
 
-.linker-account .linker-account-doc .linker-account-row-number { overflow-wrap: anywhere; }
+.linker-account .linker-account-doc .linker-account-action {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	max-width: 100%;
+	color: var(--proto-teal-800);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.linker-account .linker-account-doc .linker-account-action:hover { color: var(--proto-teal-700); }
+.linker-account .linker-account-doc .linker-account-action:focus-visible { outline: 2px solid var(--proto-teal-600); outline-offset: 3px; }
+
 .linker-account .linker-account-doc-icon {
 	display: grid;
 	place-items: center;
