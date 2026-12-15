@@ -128,6 +128,34 @@ for (const lang of ['en', 'de'] as const) {
 			await expect(
 				page.locator('.pdp-purchase .pdp-price')
 			).toBeVisible();
+			const declaration = page.locator(
+				'a.pdp-doc[href$="/SAJ_H2_EU-Declaration-of-Conformity.pdf"]'
+			);
+			await declaration.scrollIntoViewIfNeeded();
+			await expect(declaration).toContainText(
+				lang === 'de' ? 'mehrere Modelle' : 'multiple models'
+			);
+			const assistant = page.locator(
+				'.linker-genie > .linker-genie-open'
+			);
+			await expect(assistant).toBeVisible();
+			for (const width of [320, 390]) {
+				await page.setViewportSize({ width, height: 844 });
+				await expect
+					.poll(async () => {
+						const row = await bar.boundingBox();
+						const link = await assistant.boundingBox();
+						return !!(
+							row &&
+							link &&
+							link.height >= 44 &&
+							link.x >= row.x + row.width + 7 &&
+							Math.abs(link.y - row.y) <= 1 &&
+							link.x + link.width <= width - 11
+						);
+					})
+					.toBe(true);
+			}
 			await bar.locator('[data-linker-direct-inquiry]').last().click();
 			await expect(
 				page.locator('#lk-direct-inquiry-dialog')

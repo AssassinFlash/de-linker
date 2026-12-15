@@ -6,7 +6,7 @@ import {test} from 'node:test';
 const {JSDOM}=createRequire(import.meta.url)('../../../linker-tools/node_modules/jsdom');
 const script=readFileSync(new URL('../../assets/account-ui.js',import.meta.url),'utf8');
 
-function draft(t) {
+function draft(t,jquery) {
  const dom=new JSDOM(`
   <header id="tv-header-v2">
    <a href="#login" class="tv-b2b-acct-link">Sign in</a>
@@ -24,11 +24,13 @@ function draft(t) {
    <a href="#register" class="linker-create-account">Register</a>
   </div>`, {runScripts:'outside-only',url:'https://example.test/cart/'});
  const w=dom.window;
+ if (jquery) w.jQuery=jquery;
  t.after(()=>w.close());
  const doc=w.document;
  const form=doc.querySelector('form');
  let updates=0;
- form.addEventListener('submit',event=>{
+ // Woo registers a delegated submit handler, after the form's own listeners.
+ doc.addEventListener('submit',event=>{
   event.preventDefault();
   assert.equal(event.submitter.name,'update_cart');
   updates++;
@@ -97,4 +99,32 @@ test('unchanged quantities and opening a new tab keep normal link behavior',t=>{
  qty.value='1';
  assert.equal(click('.linker-create-account'),true);
  assert.equal(updates(),0);
+});
+
+test('an account click before the Woo cart script arrives waits and sends a single update',async t=>{
+ let ready;
+ const {w,doc,form,click,saved,updates}=draft(t,callback=>{ready=callback;});
+ assert.equal(click('.linker-create-account'),false);
+ assert.equal(updates(),0);
+ assert.equal(w.location.hash,'');
+ form.querySelector('[name="update_cart"]').disabled=true;
+ form.querySelector('.qty').addEventListener('change',()=>{
+  form.querySelector('[name="update_cart"]').disabled=false;
+ });
+ doc.dispatchEvent(new w.Event('DOMContentLoaded'));
+ ready();
+ assert.equal(updates(),1);
+ saved('3');
+ await Promise.resolve();
+ assert.equal(w.location.hash,'#register');
+ assert.equal(updates(),1);
+});
+
+test('the native proceed button submits the draft without waiting for the cart script',t=>{
+ const {w,doc,form}=draft(t,()=>{});
+ const proceed=doc.createElement('button');
+ proceed.name='proceed';
+ form.append(proceed);
+ const event=new w.SubmitEvent('submit',{cancelable:true,submitter:proceed});
+ assert.equal(form.dispatchEvent(event),true);
 });
