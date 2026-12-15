@@ -353,3 +353,89 @@ def test_bilingual_expert_profile_schema() -> None:
             "BreadcrumbList",
         }
         assert audit_module.page_nodes(node) == [node]
+
+
+def test_heading_tag_mismatch_is_reported() -> None:
+    url = "https://de-linker.com/guide/"
+    fields = audit_module.parse_html(
+        url, "<script><h2>ignored</h3></script><h2 class='x'>Title</h3>"
+    )
+    assert fields["heading_mismatches"] == ["<h2>...</h3>"]
+    unclosed = audit_module.parse_html(url, "<h2>Title<p>body</p>")
+    assert unclosed["heading_mismatches"] == ["<h2> unclosed"]
+    stray = audit_module.parse_html(url, "<p>body</p></h3>")
+    assert stray["heading_mismatches"] == ["</h3>"]
+    result = audit_module.audit(
+        {url: replace(page(url), heading_mismatches=("<h2>...</h3>",))}, {}
+    )
+    assert [
+        (item.kind, item.url, item.detail)
+        for item in result.findings
+        if item.kind == "heading-tag-mismatch"
+    ] == [("heading-tag-mismatch", url, "<h2>...</h3>")]
+
+
+def test_raw_css_leak_is_reported() -> None:
+    url = "https://de-linker.com/guide/"
+    fields = audit_module.parse_html(url, "<p>.card { color: red; }</p>")
+    assert fields["raw_css_leaks"] == [".card { color: red; }"]
+    multiline = audit_module.parse_html(
+        url,
+        "<p>.grid:has(.card) {\n  display: grid;\n  gap: 12px;\n}</p>",
+    )
+    leak = ".grid:has(.card) { display: grid; gap: 12px; }"
+    assert multiline["raw_css_leaks"] == [leak]
+    result = audit_module.audit(
+        {url: replace(page(url), raw_css_leaks=tuple(fields["raw_css_leaks"]))}, {}
+    )
+    assert [
+        (item.kind, item.url, item.detail)
+        for item in result.findings
+        if item.kind == "raw-css-leak"
+    ] == [("raw-css-leak", url, ".card { color: red; }")]
+
+
+def test_rendered_blacklist_terms_and_legal_exemption() -> None:
+    url = "https://de-linker.com/guide/"
+    fields = audit_module.parse_html(
+        url,
+        "<p>Silent Lazy-Load · Veo 3.1 · Silkscreen-Locked</p>"
+        "<img alt='RGBA cutout wholesale Großhändler'>",
+    )
+    assert fields["blacklist_terms"] == [
+        "Großhändler",
+        "RGBA cutout",
+        "Silent Lazy-Load",
+        "Silkscreen-Locked",
+        "Veo 3.1",
+        "wholesale",
+    ]
+    terms = tuple(fields["blacklist_terms"])
+    result = audit_module.audit({url: replace(page(url), blacklist_terms=terms)}, {})
+    assert [
+        (item.kind, item.url, item.detail)
+        for item in result.findings
+        if item.kind == "rendered-blacklist-term"
+    ] == [("rendered-blacklist-term", url, ", ".join(terms))]
+    for slug in sorted(audit_module.LEGAL_SLUGS):
+        legal = audit_module.parse_html(
+            f"https://de-linker.com/{slug}/", "<p>wholesale Großhandel</p>"
+        )
+        assert legal["blacklist_terms"] == []
+    banned_legal = audit_module.parse_html(
+        "https://de-linker.com/imprint/", "<p>Silent Lazy-Load</p>"
+    )
+    assert banned_legal["blacklist_terms"] == ["Silent Lazy-Load"]
+
+
+def test_closed_wholesale_compounds_and_exchange_phrases() -> None:
+    url = "https://de-linker.com/guide/"
+    compound = audit_module.parse_html(url, "<p>Nettogroßhandelspreise</p>")
+    assert compound["blacklist_terms"] == ["großhandelspreise"]
+    for text in (
+        "SMARD recorded 573 hours with negative wholesale prices",
+        "SMARD zählte 573 Stunden mit negativen Großhandelspreisen",
+        "EPEX Spot day-ahead wholesale spreads",
+    ):
+        fields = audit_module.parse_html(url, f"<p>{text}</p>")
+        assert fields["blacklist_terms"] == []

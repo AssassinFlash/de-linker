@@ -67,12 +67,28 @@ final class BasicMode {
 			if ( ! is_array( $entry ) || ! isset( $entry['html'] ) || ! is_string( $entry['html'] ) ) {
 				continue;
 			}
-			$label                      = str_starts_with( strtolower( (string) $lang ), 'de' ) ? 'Schließen' : 'Close';
-			$templates[ $lang ]['html'] = preg_replace(
-				'~(<img\b(?=[^>]*\ssrc\s*=\s*["\'](?:[^"\'<>]*/)?close\.svg["\'])[^>]*?\salt\s*=\s*)(["\'])\2~i',
-				'${1}${2}' . $label . '${2}',
-				$entry['html']
-			);
+			$label = str_starts_with( strtolower( (string) $lang ), 'de' ) ? 'Schließen' : 'Close';
+			$tags  = new \WP_HTML_Tag_Processor( $entry['html'] );
+			while ( $tags->next_tag( array( 'tag_name' => 'IMG' ) ) ) {
+				$src = $tags->get_attribute( 'src' );
+				if ( ! is_string( $src ) ) {
+					continue;
+				}
+				$src = strtolower( $src );
+				if ( 'close.svg' !== $src && ! str_ends_with( $src, '/close.svg' ) ) {
+					continue;
+				}
+				if ( '' === (string) $tags->get_attribute( 'alt' ) ) {
+					$tags->set_attribute( 'alt', $label );
+				}
+				if ( null === $tags->get_attribute( 'width' ) ) {
+					$tags->set_attribute( 'width', '16' );
+				}
+				if ( null === $tags->get_attribute( 'height' ) ) {
+					$tags->set_attribute( 'height', '16' );
+				}
+			}
+			$templates[ $lang ]['html'] = $tags->get_updated_html();
 		}
 		return $templates;
 	}

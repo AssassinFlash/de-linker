@@ -11,12 +11,19 @@ namespace Linker\Commerce\Presentation;
 
 /** Media and destinations for the living proof sections. */
 final class LivingProofSurfaces {
-	private const SHORT_MEDIA = array(
+	private const SHORT_MEDIA      = array(
 		'teardowns-v2/saj-chs3-v2',
 		'teardowns-v2/goodwe-bat112-v2',
 		'teardowns-v2/pylontech-l260-v2',
 		'oem-v2/oem-saj-chs3-v2',
 		'oem-v2/oem-goodwe-et50-v2',
+	);
+	private const SHORT_DIMENSIONS = array(
+		array( 720, 1280 ),
+		array( 720, 1280 ),
+		array( 720, 1280 ),
+		array( 960, 459 ),
+		array( 960, 540 ),
 	);
 
 	/**
@@ -47,10 +54,12 @@ final class LivingProofSurfaces {
 		);
 		$items    = $copy['items'];
 		foreach ( $items as $i => &$item ) {
-			$item['media'] = self::asset( 'living-proof/' . self::SHORT_MEDIA[ $i ] );
-			$item['url']   = $links[ $i ] ?? '';
-			$item['film']  = $film_ids[ $i ] ?? '';
-			$item['icon']  = ( 2 === $i && ! $on_air ) ? '↗' : '▶';
+			$item['media']  = self::asset( 'living-proof/' . self::SHORT_MEDIA[ $i ] );
+			$item['url']    = $links[ $i ] ?? '';
+			$item['film']   = $film_ids[ $i ] ?? '';
+			$item['icon']   = ( 2 === $i && ! $on_air ) ? '↗' : '▶';
+			$item['width']  = self::SHORT_DIMENSIONS[ $i ][0];
+			$item['height'] = self::SHORT_DIMENSIONS[ $i ][1];
 		}
 		unset( $item );
 		if ( $on_air ) {

@@ -35,8 +35,8 @@ final class BasicModeTest extends TestCase {
 		);
 
 		$expect               = $input;
-		$expect['en']['html'] = '<img src="' . $src . '" alt="Close">' . $other;
-		$expect['de']['html'] = "<img alt='Schließen' src='{$src}' />";
+		$expect['en']['html'] = '<img src="' . $src . '" alt="Close" width="16" height="16"><img src="/logo.svg" alt=""><img src="' . $src . '" alt="Dismiss" width="16" height="16">';
+		$expect['de']['html'] = '<img alt="Schließen" src="' . $src . '" width="16" height="16" />';
 		$this->assertSame( $expect, $consent->banner_close_alt( $input ) );
 		$this->assertSame( false, $consent->banner_close_alt( false ) );
 	}

@@ -80,6 +80,19 @@ class WordlistTests(unittest.TestCase):
         )
         self.assertEqual(commerce.matched_terms("Lagerversand", patterns()), ["Versand*"])
 
+    def test_positioning_and_tooling_terms_are_listed(self):
+        terms = set(commerce.load_terms())
+        for term in (
+            "wholesale*",
+            "Silent Lazy-Load",
+            "Veo 3*",
+            "Silkscreen*",
+            "RGBA cutout*",
+            "Großhandel*",
+            "Großhändler*",
+        ):
+            self.assertIn(term, terms)
+
 
 class MatchingTests(unittest.TestCase):
     def test_whole_word_boundaries_hold(self):
@@ -114,8 +127,29 @@ class MatchingTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(commerce.matched_terms(text, patterns()), expected)
 
+    def test_multi_word_terms_match_across_whitespace(self):
+        cases = {
+            "Silent Lazy-Load": ["Silent Lazy-Load"],
+            "Silent\n  Lazy-Load": ["Silent Lazy-Load"],
+            "Veo 3.1 and Silkscreen-Locked": ["Veo 3*", "Silkscreen*"],
+            "RGBA cutouts": ["RGBA cutout*"],
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(commerce.matched_terms(text, patterns()), expected)
+
+    def test_german_wholesale_compounds_match(self):
+        cases = {
+            "Nettogroßhandelspreise": ["Großhandel*"],
+            "Großhändler": ["Großhändler*"],
+            "Energiegroßhändler": ["Großhändler*"],
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(commerce.matched_terms(text, patterns()), expected)
+
     def test_the_compound_rule_does_not_reach_unrelated_words(self):
-        """Only the four heads are loosened; "Kasse*" keeps its start anchor."""
+        """Only the listed heads are loosened; "Kasse*" keeps its start anchor."""
         for text in ("Sort the rows", "Zurück", "Bestand", "Kassierer"):
             with self.subTest(text=text):
                 self.assertEqual(commerce.matched_terms(text, patterns()), [])
@@ -147,6 +181,27 @@ class MatchingTests(unittest.TestCase):
             [],
         )
         self.assertEqual(commerce.matched_terms("Read article", patterns()), ["article"])
+
+    def test_electricity_exchange_wholesale_phrases_are_allowed(self):
+        for text in (
+            "SMARD recorded 573 hours with negative wholesale prices",
+            "SMARD zählte 2025 in Deutschland 573 Stunden mit negativen Großhandelspreisen",
+            "EPEX Spot day-ahead wholesale spreads",
+            "Negative wholesale prices trigger EEG payment rules.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(commerce.matched_terms(text, patterns()), [])
+        self.assertEqual(
+            commerce.matched_terms("Payment on request", patterns()), ["payment*"]
+        )
+        for text, expected in (
+            ("Wholesale Net Pricing", ["wholesale*"]),
+            ("B2B-Großhandel", ["Großhandel*"]),
+            ("European wholesalers", ["wholesale*"]),
+            ("EU-Großhandel netto", ["Großhandel*"]),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(commerce.matched_terms(text, patterns()), expected)
 
 
 class FragmentProseTests(unittest.TestCase):
@@ -231,6 +286,97 @@ class ScanCoverageTests(unittest.TestCase):
             self.assertCountEqual([h.text for h in hits], [
                 "Shipping", "Mindestbestellmenge?", "Before ordering", "Versand", "Meter catalog",
             ])
+
+    def test_product_media_and_seo_json_copy_is_scanned(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "plugins/linker-commerce/data"
+            data.mkdir(parents=True)
+            (data / "pdp-multimodal-35.json").write_text(json.dumps({
+                "6529": {
+                    "sku": "Order SKU",
+                    "en_slug": "order-slug",
+                    "url": "https://de-linker.com/order/",
+                    "multimodal": {
+                        "card": "/wp-content/uploads/order.webp",
+                        "section_title_en": "Order overview",
+                    },
+                },
+            }))
+            (data / "living-proof-media.json").write_text(json.dumps({
+                "shorts": {
+                    "en": {
+                        "h2": "Inside the cabinets",
+                        "items": [
+                            {"title": "Checkout walkthrough", "src": "/wp-content/checkout.mp4"}
+                        ],
+                    },
+                },
+            }))
+            (data / "product-seo-titles.json").write_text(json.dumps({
+                "B2-10.0-HV1": {"en": "Battery shipping guide", "de": "Speicher"},
+            }))
+            (data / "product-seo-descriptions.json").write_text(json.dumps({
+                "B2-10.0-HV1": {
+                    "en": "Payment on request",
+                    "de": "Zahlung auf Anfrage",
+                },
+            }))
+            hits = commerce.repo_hits(root, commerce.load_terms())
+            self.assertCountEqual(
+                [h.text for h in hits],
+                [
+                    "Order overview",
+                    "Checkout walkthrough",
+                    "Battery shipping guide",
+                    "Payment on request",
+                    "Zahlung auf Anfrage",
+                ],
+            )
+
+    def test_compliance_and_archive_hub_json_copy_is_scanned(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "plugins/linker-commerce/data"
+            data.mkdir(parents=True)
+            (data / "compliance-page-content.json").write_text(
+                json.dumps(
+                    {
+                        "pages": {
+                            "overview": {
+                                "en": {
+                                    "detail": (
+                                        "SMARD recorded 573 hours with negative "
+                                        "wholesale prices"
+                                    ),
+                                    "note": "Wholesale Net Pricing",
+                                }
+                            }
+                        }
+                    }
+                )
+            )
+            (data / "archive-hubs-28-en-de.json").write_text(
+                json.dumps(
+                    {
+                        "categories": [
+                            {
+                                "faqs": [
+                                    {
+                                        "question": "Checkout walkthrough",
+                                        "slug_en": "inverters",
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                )
+            )
+            hits = commerce.repo_hits(root, commerce.load_terms())
+            self.assertCountEqual(
+                [h.text for h in hits],
+                ["Wholesale Net Pricing", "Checkout walkthrough"],
+            )
 
     """What the gate reads, pinned so a root cannot shrink silently."""
 

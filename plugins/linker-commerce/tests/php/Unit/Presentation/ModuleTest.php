@@ -304,6 +304,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'template_redirect', array( $compare, 'canonical_address' ), 5 );
 		WP_Mock::expectActionAdded( 'wp_head', array( $library, 'print_schema' ) );
 		WP_Mock::expectActionAdded( 'rest_api_init', array( \Linker\Commerce\Presentation\LibraryIndexEndpoint::class, 'register' ) );
+		WP_Mock::expectActionAdded( 'rest_api_init', array( \Linker\Commerce\Presentation\FamilyCardsEndpoint::class, 'register' ) );
 		$families     = new AnyInstance( FamilyNavigation::class );
 		$family_hooks = array(
 			array( 'action', 'template_redirect', 'redirect', 0 ),

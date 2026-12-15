@@ -737,9 +737,9 @@
     text-align: center;
   }
   .hero-cinematic:not(:has(> .lk-hero-media)) {
-    background-image: var(--hero-photo, url('/wp-content/uploads/2026/09/linker-linking-value-serving-you.webp'));
+    background-image: var(--hero-photo, url('/wp-content/uploads/2026/10/linker-container-bess-rows.webp'));
     background-size: cover;
-    background-position: var(--hero-photo-pos, center 30%);
+    background-position: var(--hero-photo-pos, center 46%);
     background-repeat: no-repeat;
   }
   .hero-cinematic > .lk-hero-media {
@@ -748,7 +748,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: var(--hero-photo-pos, center 30%);
+    object-position: var(--hero-photo-pos, center 46%);
     z-index: 0;
     pointer-events: none;
     display: block;
@@ -757,7 +757,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--hero-scrim, radial-gradient(circle at center 40%, rgba(6, 21, 38, 0.55) 0%, rgba(4, 14, 25, 0.66) 85%));
+    background: var(--hero-scrim, linear-gradient(180deg, rgba(4, 14, 25, 0.72) 0%, rgba(5, 18, 32, 0.56) 46%, rgba(4, 14, 25, 0.78) 100%));
     z-index: 1;
   }
   .hero-stage {

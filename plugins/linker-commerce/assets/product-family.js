@@ -14,6 +14,9 @@
 	'use strict';
 
 	function memberRows( card ) {
+		if ( Array.isArray( card._linkerFamilyRows ) ) {
+			return card._linkerFamilyRows;
+		}
 		var node = card.querySelector( '[data-linker-products]' );
 		if ( ! node ) {
 			return [];
@@ -115,15 +118,11 @@
 		}
 	}
 
-	document.addEventListener( 'click', function ( event ) {
-		if ( event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
-		var link = event.target.closest?.( '[data-linker-select-product]' );
-		var card = link?.closest( '[data-linker-family-card]' );
-		if ( ! card ) return;
-		var rows = memberRows( card );
+	function applySelection( card, link, rows ) {
 		var member = memberById( rows, link.getAttribute( 'data-linker-select-product' ) );
-		if ( ! member ) return;
-		event.preventDefault();
+		if ( ! member ) {
+			return false;
+		}
 		select( card, member );
 		card.querySelectorAll( '[data-linker-select-product]' ).forEach( function ( other ) {
 			if ( other === link ) {
@@ -147,6 +146,54 @@
 		}
 		card.querySelectorAll( '.card-product-picker, .sf-card-pills-more' ).forEach( function ( picker ) {
 			picker.open = false;
+		} );
+		return true;
+	}
+
+	document.addEventListener( 'click', function ( event ) {
+		if ( event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) return;
+		var link = event.target.closest?.( '[data-linker-select-product]' );
+		var card = link?.closest( '[data-linker-family-card]' );
+		if ( ! card ) return;
+		var id = link.getAttribute( 'data-linker-select-product' );
+		var rows = memberRows( card );
+		if ( rows.length ) {
+			if ( ! memberById( rows, id ) ) return;
+			event.preventDefault();
+			applySelection( card, link, rows );
+			return;
+		}
+		var url = card.getAttribute( 'data-linker-family-url' );
+		if ( ! url ) return;
+		event.preventDefault();
+		if ( ! card._linkerFamilyPending ) {
+			card._linkerFamilyPending = window.fetch( url, { credentials: 'same-origin' } )
+				.then( function ( response ) {
+					if ( ! response.ok ) {
+						throw new Error( 'Family rows request failed.' );
+					}
+					return response.json();
+				} )
+				.then( function ( data ) {
+					var list = Array.isArray( data ) ? data : [];
+					card._linkerFamilyRows = list;
+					card._linkerFamilyPending = null;
+					return list;
+				} )
+				.catch( function () {
+					card._linkerFamilyPending = null;
+					return [];
+				} );
+		}
+		card._linkerFamilyPending.then( function ( list ) {
+			if ( ! Array.isArray( list ) || ! memberById( list, id ) ) {
+				return;
+			}
+			var safeId = String( id ).replace( /["\\]/g, '\\$&' );
+			var current = card.querySelector( '[data-linker-select-product="' + safeId + '"]' );
+			if ( current ) {
+				applySelection( card, current, list );
+			}
 		} );
 	} );
 } )( window, document );

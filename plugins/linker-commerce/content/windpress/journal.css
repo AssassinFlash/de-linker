@@ -66,7 +66,7 @@
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-card-meta { display: flex; flex-wrap: wrap; gap: var(--proto-space-1) var(--proto-space-3); margin-top: var(--proto-space-2); color: var(--proto-neutral-500); font-size: .6875rem; line-height: 1.6; }
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-suggestions { display: none; align-self: start; }
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-suggestions > h2 { margin-bottom: var(--proto-space-5); font-size: 1rem; font-weight: 600; line-height: 1.5; }
-:is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-suggestion { display: grid; grid-template-columns: var(--journal-related-thumb) minmax(0,1fr); gap: var(--proto-space-3); align-items: start; padding-bottom: var(--proto-space-5); }
+:is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-suggestion { display: block; padding-bottom: var(--proto-space-4); margin-bottom: var(--proto-space-4); border-bottom: var(--journal-hairline) solid var(--proto-neutral-200); }
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-suggestion h3 { font-size: .8125rem; font-weight: 500; line-height: 1.5; }
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-suggestion-date { display: block; margin-top: var(--proto-space-2); color: var(--proto-neutral-500); font-size: .6875rem; }
 :is(#tv-blog-index-v1,#tv-blog-category-v1,#tv-blog-search-v1) .journal-pagination { margin-top: var(--proto-space-7); }
