@@ -145,25 +145,7 @@ final class ComparePage {
 	 * @return array{ids:list<int>,capped:bool}
 	 */
 	private static function canonical_selection( string $raw ): array {
-		$ids  = array();
-		$seen = array();
-		foreach ( explode( ',', $raw ) as $token ) {
-			$id = Comparison::parse_ids( $token )['ids'][0] ?? 0;
-			if ( $id < 1 || isset( $seen[ $id ] ) ) {
-				continue;
-			}
-			$seen[ $id ] = true;
-			$source      = Publication::canonical_id( $id );
-			if ( $source > 0 && ! in_array( $source, $ids, true ) ) {
-				$ids[] = $source;
-			}
-			// One additional identity is enough to retain the existing capped warning.
-			if ( count( $ids ) > Comparison::MAX_PRODUCTS ) {
-				break;
-			}
-		}
-
-		return Comparison::parse_ids( implode( ',', $ids ) );
+		return ComparisonLinks::parse_ids( $raw, Publication::canonical_id( ... ) );
 	}
 
 	/** The current comparison page, including a twin with its own slug. */
@@ -294,15 +276,16 @@ final class ComparePage {
 	 * @param bool $include_price Show the price row governed by the viewer's account.
 	 */
 	private function comparison_table( bool $include_price ): string {
-		$parsed     = $this->selection();
-		$comparison = array() === $parsed['ids'] ? array(
+		$parsed      = $this->selection();
+		$comparison  = array() === $parsed['ids'] ? array(
 			'products' => array(),
 			'rows'     => array(),
 			'specs'    => array(),
 		) : $this->comparison->of( $parsed['ids'], self::language() );
-		$columns    = $comparison['products'];
+		$columns     = $comparison['products'];
+		$visible_ids = array_column( $columns, 'product_id' );
 
-		$html = '<div id="linker-compare" class="linker-compare" data-compare-identities="' . esc_attr( (string) wp_json_encode( self::identities( array_column( $columns, 'product_id' ) ) ) ) . '" data-compare-ids="' . esc_attr( implode( ',', array_column( $columns, 'product_id' ) ) ) . '">';
+		$html = '<div id="linker-compare" class="linker-compare" data-compare-identities="' . esc_attr( (string) wp_json_encode( self::identities( $visible_ids ) ) ) . '" data-compare-ids="' . esc_attr( implode( ',', $visible_ids ) ) . '">';
 		if ( $parsed['capped'] ) {
 			$html .= sprintf(
 				'<p class="linker-compare-note mb-4 text-sm text-neutral-600" role="status">%s</p>',
@@ -377,7 +360,8 @@ final class ComparePage {
 
 		$html .= $this->row( __( 'Item number', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['sku'], $columns ) );
 		if ( $include_price ) {
-			$html .= $this->row( __( 'Net price', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['price_visible'] ? $column['price'] : AccountLinks::comparison_price( $column['price'] ), $columns ), true );
+			$return_url = $this->page_url( $visible_ids, $parsed['capped'] );
+			$html      .= $this->row( __( 'Net price', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['price_visible'] ? $column['price'] : AccountLinks::comparison_price( $column['price'], $return_url ), $columns ), true );
 		}
 		$html .= $this->row( __( 'Availability', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['availability'], $columns ) );
 		foreach ( $comparison['rows'] as $dimension ) {

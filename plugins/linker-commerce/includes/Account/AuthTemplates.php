@@ -86,6 +86,7 @@ final class AuthTemplates {
 		add_filter( 'woocommerce_get_query_vars', array( $this, 'query_vars' ) );
 		add_filter( 'wc_get_template', array( $this, 'template' ), 30, 2 );
 		add_filter( 'woocommerce_login_redirect', array( $this, 'product_login_destination' ) );
+		add_filter( 'woocommerce_registration_redirect', array( $this, 'product_login_destination' ) );
 		add_filter( 'seopress_titles_title', array( $this, 'document_title' ), 45 );
 		add_filter( 'pre_get_document_title', array( $this, 'document_title' ), 45 );
 		add_action( 'template_redirect', array( $this, 'signed_out_notice' ) );
@@ -93,7 +94,7 @@ final class AuthTemplates {
 	}
 
 	/**
-	 * Resume the published product whose price the customer signed in to see.
+	 * Resume the published product or comparison after sign-in or registration.
 	 *
 	 * @param string $redirect Woo's native destination for other login forms.
 	 */
