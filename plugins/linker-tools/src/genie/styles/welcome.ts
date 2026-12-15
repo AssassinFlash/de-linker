@@ -83,7 +83,7 @@ export const welcome = /* css */ `
 
 /* The consent notice can leave less room than the header and composer alone.
    Let the workspace scroll above it, including the full disclosure. */
-@media (max-height: 760px) {
+@media (max-height: 760px), (max-width: 600px) {
 	.g-ws[data-notice] .g-shell--workspace {
 		overflow-y: auto;
 	}
