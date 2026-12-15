@@ -460,9 +460,9 @@ html[lang^="de"] #contact-form [data-linker-contact-draft-error] p {
 
 #contact-form .linker-contact-selection__summary dl > div {
 	display: grid;
-	/* Equal columns keep the full German filter labels readable at 390px. */
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--proto-space-3);
+	/* Stack the label above long document names in narrow forms. */
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+	gap: var(--proto-space-1) var(--proto-space-3);
 }
 
 #contact-form .linker-contact-selection__summary dt {

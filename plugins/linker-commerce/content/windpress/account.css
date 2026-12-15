@@ -607,9 +607,35 @@ body.woocommerce-account .linker-account-undo:focus-visible { outline: 2px solid
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	justify-content: space-between;
 	gap: 12px;
-	margin: 20px 0;
+	margin: 4px 0;
+}
+
+.linker-account .linker-account-topic:has([data-inquiry-source]) {
+	padding: clamp(14px, 2vw, 20px);
+	border: 1px solid var(--acct-line);
+	border-radius: 16px;
+	background: var(--proto-teal-50, #f1f9f7);
+}
+.linker-account-topic [data-inquiry-source] {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: var(--proto-teal-700);
+	text-decoration: underline;
+	overflow-wrap: anywhere;
+}
+.linker-account-topic [data-inquiry-source] + span {
+	flex-basis: 100%;
+	font-size: 14px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+.linker-account-topic:has([data-inquiry-source]) > strong { margin-inline-end: auto; }
+@media (max-width: 700px) {
+	.linker-account .linker-account-topic { gap: 10px; }
+	.linker-account .linker-account-topic > .linker-account-btn { width: 100%; }
+	.linker-account .linker-account-topic .linker-form-assistant { margin-inline: auto; }
 }
 
 /* WooCommerce's own order details table (items, totals, the datasheet links of

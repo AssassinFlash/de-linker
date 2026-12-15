@@ -1,12 +1,61 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { instance, REPO_ROOT, wp } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
 import { challengeRequests } from '../lib/turnstile';
 
 const fixture = join(REPO_ROOT, 'tests/e2e/fixtures/public-inquiry.php');
 const run = (...args: string[]) => wp(['eval-file', fixture, ...args]);
+
+async function checkContactReceipt(
+	page: Page,
+	source: string,
+	topic: string,
+	orderId: number,
+	mobile: boolean
+) {
+	const detail = page.locator(
+		'.linker-contact-receipt a.linker-form-primary'
+	);
+	await detail.click();
+	expect(new URL(page.url()).pathname).toMatch(
+		new RegExp('/' + orderId + '/$')
+	);
+	const origin = page.locator('a[data-inquiry-source]');
+	await expect(origin).toHaveAttribute('href', source);
+	expect((await origin.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	const follow = page.locator('a[data-previous-inquiry]');
+	if (topic !== 'support') {
+		const service = new URL(
+			(await follow.last().getAttribute('href'))!,
+			page.url()
+		);
+		expect(service.searchParams.get('intent')).toBe('support');
+		expect(service.searchParams.has('source')).toBe(false);
+	}
+	if (mobile) {
+		await expect(
+			page.locator('.linker-account-topic .linker-form-assistant')
+		).toBeVisible();
+		await expect(page.locator('.linker-genie-open')).toBeHidden();
+	}
+	await follow.first().click();
+	const contact = page.locator('form.linker-contact-form');
+	await expect(contact.locator('[name=regarding]')).toHaveValue(
+		String(orderId)
+	);
+	await expect(contact.locator('[name=intent]')).toHaveValue(topic);
+	await expect(
+		contact.locator('.linker-contact-selection__summary a')
+	).toHaveAttribute('href', source);
+	const include = contact.locator('[name=linker_contact_selection]');
+	await expect(include).toBeChecked();
+	await include.uncheck();
+	await expect(
+		contact.locator('.linker-contact-selection__summary')
+	).toBeHidden();
+}
 
 for (const role of ['pending', 'approved']) {
 	for (const lang of ['en', 'de']) {
@@ -73,9 +122,38 @@ for (const role of ['pending', 'approved']) {
 						/\blogged-in\b/
 					);
 					let selected = 0;
+					const partner = role === 'approved';
+					const source = partner
+						? where('/for-epc/', '/de/fuer-epc/')
+						: where('/faq-download/', '/de/faq-dokumente/');
+					const topic = partner ? 'partnership' : 'support';
 					for (const door of ['contact', 'inquiry']) {
 						if (door === 'contact') {
-							await page.goto(where('/contact/', '/de/kontakt/'));
+							await page.goto(source);
+							if (partner) {
+								await page
+									.locator(
+										'a[href*="intent=project"][href*="source="]:visible'
+									)
+									.first()
+									.click();
+								await page
+									.locator('#linker-contact-intent')
+									.selectOption(topic);
+							} else {
+								await page
+									.locator('#linker-library-tab-faq')
+									.click();
+								const warranty = page
+									.locator('details.linker-library-qa')
+									.filter({
+										has: page.locator(
+											'a[href*="intent=support"]'
+										),
+									});
+								await warranty.locator('summary').click();
+								await warranty.getByRole('link').click();
+							}
 						} else {
 							await page.goto(
 								where(
@@ -120,9 +198,21 @@ for (const role of ['pending', 'approved']) {
 						).toHaveCount(0);
 						const person = form.locator('[name=name]');
 						const reply = form.locator('[name=email]');
-						if (await person.isVisible())
-							await person.fill('Alex Example');
-						if (await reply.isVisible()) await reply.fill(email);
+						if (door === 'contact') {
+							await expect(person).toHaveValue('Alex Example');
+							await expect(reply).toHaveValue(email);
+							await expect(
+								form.locator('[name=consent]')
+							).not.toBeChecked();
+							await expect(
+								form.locator('[name=linker_contact_selection]')
+							).toBeChecked();
+						} else {
+							if (await person.isVisible())
+								await person.fill('Alex Example');
+							if (await reply.isVisible())
+								await reply.fill(email);
+						}
 						await form
 							.locator('textarea[name=message]')
 							.fill(
@@ -154,7 +244,15 @@ for (const role of ['pending', 'approved']) {
 						await expect(receipt).toContainText(
 							String(rows[0].number)
 						);
-						if (door === 'inquiry') {
+						if (door === 'contact') {
+							await checkContactReceipt(
+								page,
+								source,
+								topic,
+								Number(rows[0].id),
+								width === 390
+							);
+						} else {
 							const qty = wp([
 								'eval',
 								`$order=wc_get_order(${Number(rows[0].id)});$items=array_values($order->get_items());echo wp_json_encode([ $items[0]->get_quantity(), (int)pll_get_post($items[0]->get_product_id(),'en') === (int)pll_get_post(${selected},'en') ]);`,

@@ -19,6 +19,12 @@ final class SelectionContext {
 	public const INCLUDE_FIELD = 'linker_contact_selection_include';
 	public const META          = '_linker_contact_selection';
 
+	/** Public document labels shared by the engineering library and the buyer's follow-up. */
+	public const TOOLKIT_DOCUMENTS = array(
+		'faq-download/'     => 'Project Intake / 15-Min Load Profile',
+		'de/faq-dokumente/' => 'Projekterfassungsbogen / 15-Min-Lastgang',
+	);
+
 	/**
 	 * Resolve current public data again, never accepting a browser-supplied title.
 	 *

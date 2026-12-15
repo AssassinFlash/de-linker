@@ -19,6 +19,35 @@ final class BillingFields {
 	private const FIELDS = array( 'address_1', 'address_2', 'city', 'postcode', 'country', 'state', 'phone', 'vat_id' );
 
 	/**
+	 * Editable reply defaults come from this account, independently of draft or cart data.
+	 *
+	 * @return array{name:string,email:string,company:string}
+	 */
+	public static function reply_details(): array {
+		$customer = new WC_Customer( get_current_user_id() );
+		$name     = trim( $customer->get_billing_first_name() . ' ' . $customer->get_billing_last_name() );
+		$email    = $customer->get_billing_email();
+		if ( is_user_logged_in() && ( '' === $name || '' === $email ) ) {
+			$user = wp_get_current_user();
+			if ( '' === $name ) {
+				$name = trim( (string) $user->first_name . ' ' . (string) $user->last_name );
+				// Staff-created and imported accounts may have only a display name.
+				if ( '' === $name ) {
+					$name = trim( (string) $user->display_name );
+				}
+			}
+			if ( '' === $email ) {
+				$email = $user->user_email;
+			}
+		}
+		return array(
+			'name'    => $name,
+			'email'   => $email,
+			'company' => $customer->get_billing_company(),
+		);
+	}
+
+	/**
 	 * Prefills saved account data and accepts only these optional billing edits.
 	 *
 	 * @param array<string, mixed> $post Unslashed request or no edits.
