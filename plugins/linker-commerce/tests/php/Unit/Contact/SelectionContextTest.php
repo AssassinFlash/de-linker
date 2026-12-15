@@ -8,8 +8,8 @@
 declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Contact;
 
+use Linker\Commerce\Account\AccountReturn;
 use Linker\Commerce\Account\InquiryList;
-use Linker\Commerce\Account\ProductReturn;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Protection\Fingerprint;
@@ -233,6 +233,7 @@ final class SelectionContextTest extends TestCase {
 	 */
 	public function test_product_login_preserves_the_exact_product_language(): void {
 		$this->native_product_pair();
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'genie' )->andReturn( null );
 		$account = 'https://site.test/my-account/';
 		$auth    = new \Linker\Commerce\Account\AuthTemplates();
 		WP_Mock::userFunction( 'wp_unslash' )->andReturnUsing( 'stripslashes' );
@@ -245,22 +246,22 @@ final class SelectionContextTest extends TestCase {
 		try {
 			foreach ( array( 'https://site.test/product/model/', 'https://site.test/de/produkt/modell/' ) as $url ) {
 				$_GET['redirect_to'] = $url;
-				$this->assertSame( $url, $auth->product_login_destination( $account ) );
-				$this->assertSame( array( 'redirect_to' => rawurlencode( $url ) ), ProductReturn::query() );
+				$this->assertSame( $url, $auth->login_destination( $account ) );
+				$this->assertSame( array( 'redirect_to' => rawurlencode( $url ) ), AccountReturn::query() );
 				$_GET['linker_quotation'] = '38';
-				$this->assertSame( array(), ProductReturn::query() );
+				$this->assertSame( array(), AccountReturn::query() );
 				unset( $_GET['linker_quotation'] );
 			}
 			foreach ( array( 'https://other.test/product/model/', 'https://site.test/products/', 'https://site.test/product/model/?next=elsewhere' ) as $url ) {
 				$_GET['redirect_to'] = $url;
-				$this->assertSame( $account, $auth->product_login_destination( $account ) );
-				$this->assertSame( array(), ProductReturn::query() );
+				$this->assertSame( $account, $auth->login_destination( $account ) );
+				$this->assertSame( array(), AccountReturn::query() );
 			}
-			$this->assertSame( 'https://site.test/de/produkt/modell/', ProductReturn::validated( 'https://site.test/product/model/', 'de' ) );
-			$this->assertSame( 'https://site.test/product/model/', ProductReturn::validated( 'https://site.test/de/produkt/modell/', 'en' ) );
-			$this->assertSame( '', ProductReturn::validated( 'https://other.test/product/model/', 'de' ) );
+			$this->assertSame( 'https://site.test/de/produkt/modell/', AccountReturn::validated( 'https://site.test/product/model/', 'de' ) );
+			$this->assertSame( 'https://site.test/product/model/', AccountReturn::validated( 'https://site.test/de/produkt/modell/', 'en' ) );
+			$this->assertSame( '', AccountReturn::validated( 'https://other.test/product/model/', 'de' ) );
 			$this->twin_status = 'private';
-			$this->assertSame( '', ProductReturn::validated( 'https://site.test/product/model/', 'de' ) );
+			$this->assertSame( '', AccountReturn::validated( 'https://site.test/product/model/', 'de' ) );
 		} finally {
 			$_GET = $before;
 		}
