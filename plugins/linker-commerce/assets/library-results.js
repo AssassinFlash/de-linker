@@ -59,6 +59,14 @@
 				covers.textContent = label("coversProduct").replace("%s", function () { return product; });
 				clone.appendChild(covers);
 			}
+			// Keep highlights in one text flow beside the PDF icon. Direct children
+			// of the download link would each become separate flex items.
+			var title = clone.querySelector(".linker-library-doc-title");
+			if (title) {
+				var line = scope.document.createElement("span");
+				line.append(...title.childNodes);
+				title.appendChild(line);
+			}
 			mark(clone, query);
 			return clone;
 		}
