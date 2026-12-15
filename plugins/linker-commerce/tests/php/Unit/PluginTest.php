@@ -65,6 +65,8 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectActionAdded( 'rest_api_init', array( \Linker\Commerce\Presentation\DraftCountEndpoint::class, 'register' ) );
 		WP_Mock::expectActionAdded( 'rest_api_init', array( new AnyInstance( \Linker\Commerce\Landing\ArrivalEndpoint::class ), 'register_routes' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		WP_Mock::expectActionAdded( 'rest_api_init', array( new AnyInstance( \Linker\Commerce\Landing\InquiryEndpoint::class ), 'register_routes' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
+		WP_Mock::expectActionAdded( 'admin_menu', array( new AnyInstance( \Linker\Commerce\Landing\AttachmentReview::class ), 'menu' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
+		WP_Mock::expectActionAdded( 'admin_post_linker_lp_attachment', array( new AnyInstance( \Linker\Commerce\Landing\AttachmentReview::class ), 'download' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		WP_Mock::expectActionAdded( 'plugins_loaded', array( $plugin, 'register_commerce' ) );
 		WP_Mock::expectFilterAdded( 'rest_post_dispatch', array( new AnyInstance( \Linker\Commerce\Products\Publication\FreshRest::class ), 'response' ), 20, 3 ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		WP_Mock::expectActionAdded( 'rest_api_init', array( $engineering, 'register_routes' ) );
