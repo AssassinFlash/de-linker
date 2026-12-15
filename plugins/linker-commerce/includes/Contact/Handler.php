@@ -44,6 +44,13 @@ final class Handler {
 	 */
 	private ?WC_Order $last_order = null;
 
+	/**
+	 * Validated source of a failed follow-up.
+	 *
+	 * @var int
+	 */
+	private int $previous_id = 0;
+
 
 	/** The native refusal or unconfirmed result from the last submission. */
 	public function last_error(): ?WP_Error {
@@ -77,7 +84,12 @@ final class Handler {
 		$back  = $this->back_url( $post );
 		$state = $this->process( $post );
 		if ( ! in_array( $state, FormFields::RECEIPT_STATES, true ) ) {
-			\Linker\Commerce\Protection\FormRecovery::save( 'contact', $post, $this->last_error );
+			if ( $this->previous_id ) {
+				$back = add_query_arg( InquiryReference::FIELD, $this->previous_id, $back );
+			}
+			if ( $this->previous_id || ! array_key_exists( InquiryReference::FIELD, $post ) ) {
+				\Linker\Commerce\Protection\FormRecovery::save( InquiryReference::recovery( $this->previous_id ), $post, $this->last_error );
+			}
 		}
 		if ( $this->last_order instanceof WC_Order ) {
 			\Linker\Commerce\Consent\BasicMode::remember_conversion( 'generate_lead', array( 'lead_surface' => 'contact' ) );
@@ -96,15 +108,20 @@ final class Handler {
 	 *                `receipt_pending`, `saved_review`, or a refusal state the form renders.
 	 */
 	public function process( array $post ): string {
-		$this->last_error = null;
-		$this->last_order = null;
-		$nonce            = isset( $post[ FormFields::NONCE_FIELD ] ) && is_string( $post[ FormFields::NONCE_FIELD ] ) ? sanitize_text_field( $post[ FormFields::NONCE_FIELD ] ) : '';
-		if ( ! wp_verify_nonce( $nonce, FormFields::NONCE_ACTION ) ) {
+		$this->last_error  = null;
+		$this->last_order  = null;
+		$nonce             = isset( $post[ FormFields::NONCE_FIELD ] ) && is_string( $post[ FormFields::NONCE_FIELD ] ) ? sanitize_text_field( $post[ FormFields::NONCE_FIELD ] ) : '';
+		$this->previous_id = 0;
+		$linked            = array_key_exists( InquiryReference::FIELD, $post );
+		$previous          = $linked ? InquiryReference::resolve( $post[ InquiryReference::FIELD ] ) : null;
+		$id                = $previous ? $previous->get_id() : 0;
+		if ( ( $linked && ! $previous ) || ! wp_verify_nonce( $nonce, InquiryReference::action( $id ) ) ) {
 			$this->last_error = new WP_Error( 'linker_contact_invalid', 'The form expired.' );
 			return 'invalid';
 		}
 
-		$submission = Submission::from_post( $post );
+		$this->previous_id = $id;
+		$submission        = Submission::from_post( $post );
 		if ( $submission instanceof WP_Error ) {
 			// Submission's own field codes are already definite refusals.
 			$this->last_error = $submission;
@@ -117,11 +134,16 @@ final class Handler {
 
 		$selection = $submission->selection();
 		$payload   = get_object_vars( $submission );
+		$meta      = array();
 		if ( array() !== $selection ) {
-			$payload['selection'] = $selection;
+			$payload['selection']           = $selection;
+			$meta[ SelectionContext::META ] = (string) wp_json_encode( $selection );
 		}
-		// Woo handles string slashing consistently across classic and HPOS metadata stores.
-		$order = Business::run( 'contact', $post, $payload, static fn () => ( new Sender( $post ) )->message( $submission, array() !== $selection ? array( SelectionContext::META => (string) wp_json_encode( $selection ) ) : array() ) );
+		if ( $id ) {
+			$payload[ InquiryReference::FIELD ] = $id;
+			$meta[ InquiryReference::META ]     = $id;
+		}
+		$order = Business::run( 'contact', $post, $payload, static fn () => ( new Sender( $post ) )->message( $submission, $meta ) );
 		if ( $order instanceof WP_Error ) {
 			$this->last_error = $order;
 			// One shared table owns both the sentence and the recovery hint, so a

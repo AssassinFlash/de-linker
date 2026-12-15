@@ -11,6 +11,7 @@ namespace Linker\Commerce\Account;
 
 use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Contact\FormFields;
+use Linker\Commerce\Contact\InquiryReference;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Planning\Context;
 use Linker\Commerce\Presentation\PageUrls;
@@ -115,26 +116,20 @@ final class InquiryList {
 	 */
 	public static function details( WC_Order $order ): void {
 		$topic   = self::message_topic( $order );
-		$contact = '' !== $topic ? PageUrls::translated( 'contact' ) : '';
 		$empty   = ! $order->get_items();
 		$disable = static fn (): array => array();
-		if ( '' !== $topic ) {
-			$product = self::message_product( $order, $topic );
-			$query   = array( FormFields::INTENT_FIELD => $topic );
-			echo '<div class="linker-account-topic"><strong>';
-			if ( null === $product ) {
-				echo esc_html( Form::intent_label( $topic ) );
-			} else {
-				$query['source'] = rawurlencode( $product['url'] );
-				echo '<a href="' . esc_url( $product['url'] ) . '">' . esc_html( $product['title'] ) . '</a>';
-			}
-			echo '</strong>';
+		$product = self::message_product( $order, $topic );
+		$owned   = InquiryReference::owned( $order );
+		if ( '' !== $topic || $owned ) {
+			echo '<div class="linker-account-topic">';
 			if ( null !== $product ) {
+				echo '<strong><a href="' . esc_url( $product['url'] ) . '">' . esc_html( $product['title'] ) . '</a></strong>';
 				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $product['url'] . '#downloads' ) . '">' . esc_html__( 'Documents', 'linker-commerce' ) . '</a>';
+			} elseif ( '' !== $topic ) {
+				echo '<strong>' . esc_html( Form::intent_label( $topic ) ) . '</strong>';
 			}
-			if ( '' !== $contact ) {
-				$url = add_query_arg( $query, $contact );
-				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $url ) . '">' . esc_html__( 'Send another message', 'linker-commerce' ) . '</a>';
+			if ( $owned ) {
+				self::follow_up( $order, $topic, $product['url'] ?? '' );
 			}
 			echo '</div>';
 		}
@@ -147,6 +142,40 @@ final class InquiryList {
 			if ( $empty ) {
 				remove_filter( 'woocommerce_valid_order_statuses_for_order_again', $disable, PHP_INT_MAX );
 			}
+		}
+	}
+
+	/**
+	 * Keep a follow-up distinct from Woo's request-again action.
+	 *
+	 * @param WC_Order $order Current buyer's inquiry.
+	 * @param string   $topic Original contact topic, if any.
+	 * @param string   $source Public catalogue URL, if still available.
+	 */
+	private static function follow_up( WC_Order $order, string $topic, string $source ): void {
+		$previous = InquiryReference::resolve( $order->get_meta( InquiryReference::META ) );
+		if ( $previous && $previous->get_id() !== $order->get_id() ) {
+			echo wp_kses_post( InquiryReference::link( $previous ) );
+		}
+		$contact = PageUrls::translated( 'contact' );
+		if ( '' === $contact ) {
+			return;
+		}
+		$intent = '' !== $topic ? $topic : ( $order->get_items() ? 'offer' : 'project' );
+		$query  = array(
+			FormFields::INTENT_FIELD => $intent,
+			InquiryReference::FIELD  => $order->get_id(),
+		);
+		if ( '' !== $source ) {
+			$query['source'] = rawurlencode( $source );
+		}
+		$url = add_query_arg( $query, $contact ) . '#' . FormFields::ANCHOR;
+		echo '<a class="linker-account-btn is-ghost" data-previous-inquiry href="' . esc_url( $url ) . '">' . esc_html__( 'Send another message', 'linker-commerce' ) . '</a>';
+		if ( 'support' !== $intent ) {
+			$query[ FormFields::INTENT_FIELD ] = 'support';
+			unset( $query['source'] );
+			$url = add_query_arg( $query, $contact ) . '#' . FormFields::ANCHOR;
+			echo '<a class="linker-account-btn is-ghost" data-previous-inquiry href="' . esc_url( $url ) . '">' . esc_html( Form::intent_label( 'support' ) ) . '</a>';
 		}
 	}
 

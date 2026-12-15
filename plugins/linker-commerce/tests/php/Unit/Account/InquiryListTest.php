@@ -85,6 +85,7 @@ final class InquiryListTest extends TestCase {
 
 	/** A report or other inquiry without product lines has no cart to rebuild. */
 	public function test_empty_details_disable_woo_reorder_only_while_rendering(): void {
+		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 0 );
 		$order = Mockery::mock( WC_Order::class );
 		$order->allows( 'get_id' )->andReturn( 21 );
 		$order->allows( 'get_items' )->andReturn( array() );

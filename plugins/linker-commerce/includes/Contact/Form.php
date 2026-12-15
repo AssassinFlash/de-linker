@@ -70,31 +70,16 @@ final class Form {
 	 */
 	public const ORDER_PARAM = FormFields::ORDER_PARAM;
 
-	/**
-	 * The id of the region the redirect returns to.
-	 */
+	/** Contact section on the destination page. */
 	public const ANCHOR = FormFields::ANCHOR;
 
-
-	/**
-	 * The field that carries where the visitor came from, so the answer goes
-	 * back to the page they wrote on.
-	 */
+	/** Return URL of the form. */
 	public const BACK_FIELD = FormFields::BACK_FIELD;
 
 	/** Public query parameter for the article dialog's compact form. */
 	public const ARTICLE_VIEW = 'article_contact';
 
-	/**
-	 * The topics the "This is about" select offers, in the live card's order.
-	 *
-	 * The live runtime read the same seven values out of the address (its
-	 * `intents`); the site's own contact links still carry them — the header
-	 * entry on a product page (`intent=product`) and the invitation band
-	 * (`intent=project`, `intent=product`) — so the select is what makes those
-	 * links arrive somewhere. The value is submitted and reaches the team
-	 * letter (Submission::INTENT_FIELD).
-	 */
+	/** The topics offered by the contact form. */
 	public const INTENTS = FormFields::INTENTS;
 
 	/**
@@ -116,9 +101,9 @@ final class Form {
 	}
 
 	/**
-	 * The Contact form in an article dialog.
+	 * Embed the contact form in an article.
 	 *
-	 * @param string $back Absolute URL of the embedded view.
+	 * @param string $back Absolute URL of the view.
 	 */
 	public function render_embedded( string $back ): string {
 		return $this->card( $back );
@@ -165,11 +150,17 @@ final class Form {
 	 */
 	private function form( string $state, string $back, bool $shell = false ): string {
 		$embedded = '' !== $back;
-		$previous = $shell ? array() : \Linker\Commerce\Protection\FormRecovery::consume( 'contact' );
 		$field    = 'linker-form-input';
 		$label    = 'lk-field linker-form-label';
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only public navigation; canonical source and selection are revalidated.
-		$query    = wp_unslash( $_GET );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation, rechecked on submission.
+		$query     = wp_unslash( $_GET );
+		$linked    = ! $embedded && array_key_exists( InquiryReference::FIELD, $query );
+		$reference = $linked ? InquiryReference::resolve( $query[ InquiryReference::FIELD ] ) : null;
+		if ( $linked && ! $reference ) {
+			return $this->notice( __( 'Not available for your account', 'linker-commerce' ) );
+		}
+		$id       = $reference ? $reference->get_id() : 0;
+		$previous = $shell ? array() : \Linker\Commerce\Protection\FormRecovery::consume( InquiryReference::recovery( $id ) );
 		$raw      = $previous[ SelectionContext::FIELD ] ?? ( is_string( $query[ SelectionContext::FIELD ] ?? null ) ? $query[ SelectionContext::FIELD ] : '' );
 		$context  = array() !== $previous ? SelectionContext::normalize( json_decode( $raw, true ) ) : SelectionContext::query( $query );
 		$included = ! ( array() !== $previous && '' === $raw && '0' === ( $previous[ SelectionContext::INCLUDE_FIELD ] ?? '' ) );
@@ -180,14 +171,14 @@ final class Form {
 		$shell_attrs = $shell
 			? ' data-linker-contact-shell="1" data-linker-contact-session-url="' . esc_url( rest_url( SessionEndpoint::NAMESPACE . SessionEndpoint::ROUTE ) ) . '"'
 			: '';
-		$html        = '<form class="linker-contact-form"' . $shell_attrs . ( $embedded ? '' : LanguageDraft::attributes( array() !== $previous, $draft_context ) ) . ' method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		$html        = '<form class="linker-contact-form"' . $shell_attrs . ( $embedded ? '' : LanguageDraft::attributes( array() !== $previous, $draft_context, $id ) ) . ' method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		$html       .= '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '" />';
 		$html       .= '<input type="hidden" name="lang" value="' . esc_attr( $this->locale() ) . '" />';
 		$html       .= '<input type="hidden" name="' . esc_attr( self::BACK_FIELD ) . '" value="' . esc_url( $embedded ? $back : $this->current_url() ) . '" />';
 		// Selection transport is submitted only by the inclusion checkbox.
 		$html .= $shell
 			? '<input type="hidden" id="' . esc_attr( self::NONCE_FIELD ) . '" name="' . esc_attr( self::NONCE_FIELD ) . '" value="" />'
-			: wp_nonce_field( self::NONCE_ACTION, self::NONCE_FIELD, false, false );
+			: wp_nonce_field( InquiryReference::action( $id ), self::NONCE_FIELD, false, false );
 		$html .= '<wc-order-attribution-inputs></wc-order-attribution-inputs><div class="lk-attr-inputs" data-linker-attribution-inputs hidden></div>';
 		$html .= '<input type="hidden" name="_wp_http_referer" value="' . esc_url( $this->posted_referer() ) . '" />';
 		$html .= \Linker\Commerce\Inquiry\PublicGuard::fields();
@@ -202,6 +193,7 @@ final class Form {
 			$html .= ContactChannels::form_assistant();
 			$html .= '</div>';
 			$html .= LanguageDraft::notice();
+			$html .= $reference ? InquiryReference::fields( $reference ) : '';
 			$html .= SelectionView::form( $context, $raw, $included );
 		}
 
@@ -251,17 +243,15 @@ final class Form {
 		$html .= '</div>';
 
 		$html .= '</form>';
-		if ( array() !== $previous ) {
-			// Insert escaped values after shortcode/template assembly; no user text is executable.
-			$html = preg_replace_callback( '/(<input[^>]+name="(name|email|company)"[^>]*)(\s\/>)/', static fn ( array $m ): string => $m[1] . ' value="' . esc_attr( $previous[ $m[2] ] ?? '' ) . '"' . $m[3], $html ) ?? $html;
-			$html = str_replace( 'required></textarea>', 'required>' . esc_textarea( $previous['message'] ?? '' ) . '</textarea>', $html );
-			$html = str_replace( 'name="consent" value="1" required', 'name="consent" value="1"' . ( '1' === ( $previous['consent'] ?? '' ) ? ' checked' : '' ) . ' required', $html );
-			$html = preg_replace( '/(<option[^>]+) selected/', '$1', $html ) ?? $html;
-			if ( in_array( $previous['intent'] ?? '', self::INTENTS, true ) ) {
-				$html = str_replace( '<option value="' . $previous['intent'] . '"', '<option value="' . $previous['intent'] . '" selected', $html );
-			}
+		if ( $reference && array() === $previous ) {
+			$previous = array(
+				'name'    => $reference->get_formatted_billing_full_name(),
+				'email'   => $reference->get_billing_email(),
+				'company' => $reference->get_billing_company(),
+				'intent'  => $this->posted_intent(),
+			);
 		}
-		return $html;
+		return FormFields::populate( $html, $previous );
 	}
 
 	/**
@@ -433,10 +423,12 @@ final class Form {
 	private function receipt_notice( \WC_Order $order, string $back ): string {
 		$review = 'individual' === $order->get_meta( \Linker\Commerce\Protection\IntakeStore::LANE_META ) && $order->has_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED ) && \Linker\Commerce\Mail\HoldState::held( $order );
 		$text   = self::status_message( $review ? 'saved_review' : Handler::receipt_state( $order ), $order );
+		$follow = $order->get_customer_id() > 0 && $order->get_meta( InquiryReference::META ) && InquiryReference::owned( $order );
+		$url    = $follow ? $order->get_view_order_url() : ( '' !== $back ? $back : $this->current_url() ) . '#' . self::ANCHOR;
 		return '<section class="linker-form-success woocommerce-message" role="status">'
 			. '<span class="linker-form-state-icon" aria-hidden="true">✓</span>'
 			. '<p>' . esc_html( $text ) . '</p>'
-			. '<a class="linker-form-primary" href="' . esc_url( ( '' !== $back ? $back : $this->current_url() ) . '#' . self::ANCHOR ) . '">' . esc_html__( 'Send another message', 'linker-commerce' ) . '</a></section>';
+			. '<a class="linker-form-primary" href="' . esc_url( $url ) . '">' . ( $follow ? esc_html__( 'View inquiry', 'linker-commerce' ) : esc_html__( 'Send another message', 'linker-commerce' ) ) . '</a></section>';
 	}
 
 	/**
@@ -485,7 +477,7 @@ final class Form {
 		}
 		parse_str( $query, $args );
 		// These are the public selection transports read by SelectionContext::query.
-		foreach ( array( '_wp_http_referer', SelectionContext::FIELD, 'source', 'search', 'filters', 'sort', 'platform', 'document' ) as $key ) {
+		foreach ( array( '_wp_http_referer', InquiryReference::FIELD, SelectionContext::FIELD, 'source', 'search', 'filters', 'sort', 'platform', 'document' ) as $key ) {
 			unset( $args[ $key ] );
 		}
 		$rebuilt = http_build_query( $args );

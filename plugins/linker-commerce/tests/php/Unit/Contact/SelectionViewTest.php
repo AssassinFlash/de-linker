@@ -154,7 +154,13 @@ final class SelectionViewTest extends TestCase {
 		ob_start();
 		$view->admin( $order );
 		$this->assertStringContainsString( 'https://site/products/?q=SAJ', (string) ob_get_clean() );
-		$this->assertSame( array( SelectionContext::META => 'text' ), $view->erase( array() ) );
+		$this->assertSame(
+			array(
+				SelectionContext::META => 'text',
+				\Linker\Commerce\Contact\InquiryReference::META => 'text',
+			),
+			$view->erase( array() )
+		);
 	}
 
 	/**

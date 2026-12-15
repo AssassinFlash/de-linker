@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Contact\InquiryReference;
+
 /**
  * The one implementation behind every language entry. The header's toggle
  * and the footer's switcher differ in markup, never in where they send the
@@ -185,7 +187,12 @@ final class LanguageLinks {
 		}
 		// A Contact handoff is revalidated, rather than retaining arbitrary transport JSON.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public GET navigation.
-		$contact = \Linker\Commerce\Contact\SelectionContext::language_query( wp_unslash( $_GET ), $lang );
+		$query    = wp_unslash( $_GET );
+		$contact  = \Linker\Commerce\Contact\SelectionContext::language_query( $query, $lang );
+		$previous = InquiryReference::resolve( $query[ InquiryReference::FIELD ] ?? null );
+		if ( $previous && is_page() && get_permalink( get_queried_object_id() ) === PageUrls::page( 'contact' ) ) {
+			$contact[ InquiryReference::FIELD ] = (string) $previous->get_id();
+		}
 		foreach ( $contact as $key => $value ) {
 			$kept[ $key ] = rawurlencode( $value );
 		}

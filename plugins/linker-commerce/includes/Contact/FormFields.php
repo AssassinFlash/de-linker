@@ -59,4 +59,24 @@ final class FormFields {
 	public static function long_text( $value ): string {
 		return mb_substr( trim( sanitize_textarea_field( is_scalar( $value ) ? (string) $value : '' ) ), 0, self::MAX_MESSAGE );
 	}
+
+	/**
+	 * Apply the customer's editable contact fields to the assembled form.
+	 *
+	 * @param string               $html Contact form.
+	 * @param array<string,string> $previous Restored edit or account defaults.
+	 */
+	public static function populate( string $html, array $previous ): string {
+		if ( array() !== $previous ) {
+			// Insert escaped values after shortcode/template assembly; no user text is executable.
+			$html = preg_replace_callback( '/(<input[^>]+name="(name|email|company)"[^>]*)(\s\/>)/', static fn ( array $m ): string => $m[1] . ' value="' . esc_attr( $previous[ $m[2] ] ?? '' ) . '"' . $m[3], $html ) ?? $html;
+			$html = str_replace( 'required></textarea>', 'required>' . esc_textarea( $previous['message'] ?? '' ) . '</textarea>', $html );
+			$html = str_replace( 'name="consent" value="1" required', 'name="consent" value="1"' . ( '1' === ( $previous['consent'] ?? '' ) ? ' checked' : '' ) . ' required', $html );
+			$html = preg_replace( '/(<option[^>]+) selected/', '$1', $html ) ?? $html;
+			if ( in_array( $previous['intent'] ?? '', self::INTENTS, true ) ) {
+				$html = str_replace( '<option value="' . $previous['intent'] . '"', '<option value="' . $previous['intent'] . '" selected', $html );
+			}
+		}
+		return $html;
+	}
 }
