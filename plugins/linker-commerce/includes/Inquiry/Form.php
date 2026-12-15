@@ -13,7 +13,6 @@ use Linker\Commerce\Presentation\Tokens;
 use Linker\Commerce\Planning\InquiryTransfer;
 use Linker\Commerce\Planning\DraftRecovery;
 use Linker\Commerce\Storefront\ProductView;
-use WC_Customer;
 
 /**
  * Page composition belongs to content/livecanvas/inquiry, styles to WindPress.
@@ -238,39 +237,21 @@ final class Form {
 		if ( 'draft-hash' === $key ) {
 			return esc_attr( $this->flash['fields']['linker_draft_hash'] ?? WC()->cart->get_cart_hash() );
 		}
-		$customer = new WC_Customer( get_current_user_id() );
+		$reply    = BillingFields::reply_details();
 		$previous = (array) ( $this->flash['fields'] ?? array() );
-		$name     = trim( $customer->get_billing_first_name() . ' ' . $customer->get_billing_last_name() );
-		if ( '' === $name && is_user_logged_in() ) {
-			$name = trim( (string) wp_get_current_user()->first_name . ' ' . (string) wp_get_current_user()->last_name );
-		}
-		if ( '' === $name && is_user_logged_in() ) {
-			// Accounts without any stored name (staff-created, legacy imports) still
-			// have an identity; the required reply-name input must never render
-			// empty for them, or the browser's own validation silently blocks
-			// the inquiry submit before it reaches the server.
-			$name = trim( (string) wp_get_current_user()->display_name );
-		}
-		$email = $customer->get_billing_email();
-		if ( '' === $email && is_user_logged_in() ) {
-			$email = wp_get_current_user()->user_email;
-		}
-		$error = (string) ( $this->flash['error'] ?? '' );
+		$error    = (string) ( $this->flash['error'] ?? '' );
 		if ( '' !== $error && ( $this->flash['error_locale'] ?? '' ) !== get_locale() ) {
 			$error = __( 'Please check your entries and send the form again.', 'linker-commerce' );
 		}
-		$values = array(
+		$values = $reply + array(
 			'retention-context'  => CheckoutRetry::context(),
-			'name'               => $name,
-			'email'              => $email,
-			'company'            => $customer->get_billing_company(),
 			'message'            => isset( $previous['message'] ) && is_string( $previous['message'] ) ? $previous['message'] : '',
 			'action'             => isset( $previous[ \Linker\Commerce\Planning\Context::PROJECT_FIELD ] ) ? Checkout::request_url( OrderLocale::current( $this->submission_language() ) ) : admin_url( 'admin-post.php' ),
 			'draft-url'          => wc_get_cart_url(),
 			'draft-action'       => wc_get_checkout_url(),
 			'login-url'          => wc_get_page_permalink( 'myaccount' ),
 			'privacy'            => \Linker\Commerce\Presentation\PageUrls::translated( 'privacy-policy', $atts['language'] ?? null ),
-			'open'               => is_user_logged_in() && '' !== $name && '' !== $email && array() === $previous ? '' : 'open',
+			'open'               => is_user_logged_in() && '' !== $reply['name'] && '' !== $reply['email'] && array() === $previous ? '' : 'open',
 			'summary-hide'       => is_user_logged_in() ? '' : 'hidden',
 			'draft-empty'        => WC()->cart->is_empty() ? 'hidden' : '',
 			'consent-attributes' => is_user_logged_in() ? 'checked' : ( '1' === ( $previous['consent'] ?? '' ) ? 'required checked' : 'required' ),

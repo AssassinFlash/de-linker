@@ -250,6 +250,8 @@ final class Form {
 				'company' => $reference->get_billing_company(),
 				'intent'  => $this->posted_intent(),
 			);
+		} elseif ( ! $shell && ! $embedded && array() === $previous && is_user_logged_in() ) {
+			$previous = \Linker\Commerce\Inquiry\BillingFields::reply_details() + array( 'intent' => $this->posted_intent() );
 		}
 		return FormFields::populate( $html, $previous );
 	}
@@ -423,12 +425,12 @@ final class Form {
 	private function receipt_notice( \WC_Order $order, string $back ): string {
 		$review = 'individual' === $order->get_meta( \Linker\Commerce\Protection\IntakeStore::LANE_META ) && $order->has_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED ) && \Linker\Commerce\Mail\HoldState::held( $order );
 		$text   = self::status_message( $review ? 'saved_review' : Handler::receipt_state( $order ), $order );
-		$follow = $order->get_customer_id() > 0 && $order->get_meta( InquiryReference::META ) && InquiryReference::owned( $order );
-		$url    = $follow ? $order->get_view_order_url() : ( '' !== $back ? $back : $this->current_url() ) . '#' . self::ANCHOR;
+		$owned  = InquiryReference::owned( $order );
+		$url    = $owned ? $order->get_view_order_url() : ( '' !== $back ? $back : $this->current_url() ) . '#' . self::ANCHOR;
 		return '<section class="linker-form-success woocommerce-message" role="status">'
 			. '<span class="linker-form-state-icon" aria-hidden="true">✓</span>'
 			. '<p>' . esc_html( $text ) . '</p>'
-			. '<a class="linker-form-primary" href="' . esc_url( $url ) . '">' . ( $follow ? esc_html__( 'View inquiry', 'linker-commerce' ) : esc_html__( 'Send another message', 'linker-commerce' ) ) . '</a></section>';
+			. '<a class="linker-form-primary" href="' . esc_url( $url ) . '">' . ( $owned ? esc_html__( 'View inquiry', 'linker-commerce' ) : esc_html__( 'Send another message', 'linker-commerce' ) ) . '</a></section>';
 	}
 
 	/**

@@ -23,7 +23,14 @@ if ( ! class_exists( 'WC_Data' ) ) {
 	class WC_Order_Item_Fee extends WC_Order_Item {}
 	class WC_Abstract_Order extends WC_Data {}
 	class WC_Order extends WC_Abstract_Order {}
-	class WC_Customer extends WC_Data {}
+	class WC_Customer extends WC_Data {
+		public function __construct( private $id = 0 ) {}
+		public function get_id() { return $this->id; }
+		public function get_billing_first_name( $context = 'view' ) { return get_user_meta( $this->id, 'billing_first_name', true ); }
+		public function get_billing_last_name( $context = 'view' ) { return get_user_meta( $this->id, 'billing_last_name', true ); }
+		public function get_billing_email( $context = 'view' ) { return get_user_meta( $this->id, 'billing_email', true ); }
+		public function get_billing_company( $context = 'view' ) { return get_user_meta( $this->id, 'billing_company', true ); }
+	}
 	class WC_Cart {}
 	class WC_Cart_Session {
 		public function __construct( private WC_Cart $cart ) {}

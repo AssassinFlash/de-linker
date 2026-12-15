@@ -14,6 +14,7 @@ use Linker\Commerce\Contact\FormFields;
 use Linker\Commerce\Contact\InquiryReference;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Planning\Context;
+use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Inquiry\Statuses;
@@ -52,34 +53,45 @@ final class InquiryList {
 	}
 
 	/**
-	 * A direct product message has no order line. Recheck the original product
-	 * identity against today's catalogue without replaying the old selection.
+	 * Recheck the selected public object. Only owners can resume page context.
 	 *
 	 * @param WC_Order $order Customer inquiry.
 	 * @param string   $topic Verified message topic.
-	 * @return array{title:string,url:string}|null
+	 * @param bool     $pages Include page sources on an owned inquiry's detail screen.
+	 * @return array{type:string,title:string,url:string,document:string}|null
 	 */
-	private static function message_product( WC_Order $order, string $topic ): ?array {
-		if ( ! in_array( $topic, array( 'product', 'document', 'offer' ), true ) ) {
+	private static function message_source( WC_Order $order, string $topic, bool $pages = false ): ?array {
+		$catalogue = in_array( $topic, array( 'product', 'document', 'offer' ), true );
+		if ( '' === $topic || ( ! $pages && ! $catalogue ) ) {
 			return null;
 		}
 		$stored = SelectionContext::stored( $order->get_meta( SelectionContext::META ) );
 		$id     = $stored['id'] ?? null;
-		if ( 'product' !== ( $stored['type'] ?? '' ) || ! is_int( $id ) || ! Publication::is_published( $id ) ) {
+		$type   = $stored['type'] ?? '';
+		if ( ! is_int( $id ) || ! ( ( $catalogue && 'product' === $type ) || ( $pages && 'page' === $type ) ) ) {
 			return null;
 		}
 		$source  = $stored['source'] ?? '';
 		$current = SelectionContext::normalize( array( 'source' => $source ) );
-		if ( 'product' !== ( $current['type'] ?? '' ) || $current['id'] !== $id || $current['source'] !== $source ) {
+		if ( array() === $current || $current['type'] !== $type || $current['id'] !== $id || $current['source'] !== $source ) {
 			return null;
 		}
-		$product = wc_get_product( $id );
-		if ( ! $product || ! $product->is_visible() ) {
-			return null;
+		$document = '';
+		if ( 'product' === $type ) {
+			$product = Publication::is_published( $id ) ? wc_get_product( $id ) : false;
+			if ( ! $product || ! $product->is_visible() ) {
+				return null;
+			}
+		} elseif ( 'project' === $topic && in_array( $stored['selection']['document'] ?? null, SelectionContext::TOOLKIT_DOCUMENTS, true ) ) {
+			// Restore only the library's current label, never arbitrary text or search filters.
+			$path     = ltrim( (string) wp_parse_url( $source, PHP_URL_PATH ), '/' );
+			$document = SelectionContext::TOOLKIT_DOCUMENTS[ $path ] ?? '';
 		}
 		return array(
-			'title' => (string) $current['title'],
-			'url'   => (string) $current['source'],
+			'type'     => $type,
+			'title'    => (string) $current['title'],
+			'url'      => (string) $current['source'],
+			'document' => $document,
 		);
 	}
 
@@ -91,7 +103,7 @@ final class InquiryList {
 	public static function items_summary( WC_Order $order ): string {
 		$topic = self::message_topic( $order );
 		if ( '' !== $topic ) {
-			$product = self::message_product( $order, $topic );
+			$product = self::message_source( $order, $topic );
 			return null === $product ? Form::intent_label( $topic ) : $product['title'];
 		}
 		$items = $order->get_items();
@@ -118,18 +130,25 @@ final class InquiryList {
 		$topic   = self::message_topic( $order );
 		$empty   = ! $order->get_items();
 		$disable = static fn (): array => array();
-		$product = self::message_product( $order, $topic );
 		$owned   = InquiryReference::owned( $order );
+		$source  = self::message_source( $order, $topic, $owned );
 		if ( '' !== $topic || $owned ) {
 			echo '<div class="linker-account-topic">';
-			if ( null !== $product ) {
-				echo '<strong><a href="' . esc_url( $product['url'] ) . '">' . esc_html( $product['title'] ) . '</a></strong>';
-				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $product['url'] . '#downloads' ) . '">' . esc_html__( 'Documents', 'linker-commerce' ) . '</a>';
+			if ( 'product' === ( $source['type'] ?? '' ) ) {
+				echo '<strong><a href="' . esc_url( $source['url'] ) . '">' . esc_html( $source['title'] ) . '</a></strong>';
+				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $source['url'] . '#downloads' ) . '">' . esc_html__( 'Documents', 'linker-commerce' ) . '</a>';
 			} elseif ( '' !== $topic ) {
 				echo '<strong>' . esc_html( Form::intent_label( $topic ) ) . '</strong>';
+				if ( null !== $source ) {
+					echo '<a data-inquiry-source href="' . esc_url( $source['url'] ) . '">' . esc_html( $source['title'] ) . '</a>';
+					if ( '' !== $source['document'] ) {
+						echo '<span>' . esc_html( $source['document'] ) . '</span>';
+					}
+				}
 			}
 			if ( $owned ) {
-				self::follow_up( $order, $topic, $product['url'] ?? '' );
+				self::follow_up( $order, $topic, $source );
+				echo wp_kses_post( ContactChannels::form_assistant() );
 			}
 			echo '</div>';
 		}
@@ -148,11 +167,11 @@ final class InquiryList {
 	/**
 	 * Keep a follow-up distinct from Woo's request-again action.
 	 *
-	 * @param WC_Order $order Current buyer's inquiry.
-	 * @param string   $topic Original contact topic, if any.
-	 * @param string   $source Public catalogue URL, if still available.
+	 * @param WC_Order                                                        $order Current buyer's inquiry.
+	 * @param string                                                          $topic Original contact topic, if any.
+	 * @param array{type:string,title:string,url:string,document:string}|null $source Verified public source, if still available.
 	 */
-	private static function follow_up( WC_Order $order, string $topic, string $source ): void {
+	private static function follow_up( WC_Order $order, string $topic, ?array $source ): void {
 		$previous = InquiryReference::resolve( $order->get_meta( InquiryReference::META ) );
 		if ( $previous && $previous->get_id() !== $order->get_id() ) {
 			echo wp_kses_post( InquiryReference::link( $previous ) );
@@ -166,14 +185,17 @@ final class InquiryList {
 			FormFields::INTENT_FIELD => $intent,
 			InquiryReference::FIELD  => $order->get_id(),
 		);
-		if ( '' !== $source ) {
-			$query['source'] = rawurlencode( $source );
+		if ( null !== $source ) {
+			$query['source'] = rawurlencode( $source['url'] );
+			if ( '' !== $source['document'] ) {
+				$query['document'] = rawurlencode( $source['document'] );
+			}
 		}
 		$url = add_query_arg( $query, $contact ) . '#' . FormFields::ANCHOR;
 		echo '<a class="linker-account-btn is-ghost" data-previous-inquiry href="' . esc_url( $url ) . '">' . esc_html__( 'Send another message', 'linker-commerce' ) . '</a>';
 		if ( 'support' !== $intent ) {
 			$query[ FormFields::INTENT_FIELD ] = 'support';
-			unset( $query['source'] );
+			unset( $query['source'], $query['document'] );
 			$url = add_query_arg( $query, $contact ) . '#' . FormFields::ANCHOR;
 			echo '<a class="linker-account-btn is-ghost" data-previous-inquiry href="' . esc_url( $url ) . '">' . esc_html( Form::intent_label( 'support' ) ) . '</a>';
 		}

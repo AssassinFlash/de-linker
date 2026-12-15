@@ -34,7 +34,15 @@ final class InquiryListTest extends TestCase {
 		$this->plain_text();
 		WP_Mock::userFunction( 'current_user_can', array( 'return' => true ) );
 		WP_Mock::userFunction( 'home_url', array( 'return' => 'https://example.test/' ) );
-		WP_Mock::userFunction( 'add_query_arg', array( 'return' => static fn ( $key, $value, $url = '' ) => is_array( $key ) ? $value . '?' . http_build_query( $key ) : $url . '?' . $key . '=' . $value ) );
+		// WordPress receives already encoded values for new query parameters.
+		WP_Mock::userFunction(
+			'add_query_arg',
+			array(
+				'return' => static fn ( $key, $value, $url = '' ) => is_array( $key )
+					? $value . '?' . implode( '&', array_map( static fn ( $k, $v ): string => $k . '=' . $v, array_keys( $key ), $key ) )
+					: $url . '?' . $key . '=' . $value,
+			)
+		);
 		WP_Mock::userFunction( 'wc_get_cart_url', array( 'return' => 'https://example.test/cart/' ) );
 		WP_Mock::userFunction( 'wp_nonce_url', array( 'return' => static fn ( string $url, string $action ): string => $url . '&_wpnonce=' . $action ) );
 	}
@@ -81,6 +89,105 @@ final class InquiryListTest extends TestCase {
 		$this->assertSame( array( 'view' ), array_keys( ( new InquiryList() )->actions( array(), $order ) ) );
 		$this->assertSame( 'Support after delivery', InquiryList::items_summary( $order ) );
 		$this->assertSame( 'support', InquiryList::message_topic( $order ) );
+	}
+
+	/**
+	 * A page message can be continued without replaying search terms or unverified labels.
+	 *
+	 * @dataProvider page_messages
+	 *
+	 * @param string $topic Original contact topic.
+	 * @param string $path Public page path.
+	 * @param string $input Stored document value.
+	 * @param string $document Confirmed document title.
+	 * @param bool   $matches Whether the original page still exists at the same address.
+	 */
+	public function test_page_message_context( string $topic, string $path, string $input, string $document, bool $matches ): void {
+		$url    = 'https://example.test/' . $path;
+		$stored = array(
+			'type'      => 'page',
+			'id'        => $matches ? 37 : 36,
+			'title'     => 'Obsolete page',
+			'source'    => $url,
+			'selection' => array(
+				'document' => $input,
+				'q'        => 'private search',
+			),
+		);
+		$page   = new \WP_Post(
+			(object) array(
+				'ID'            => 37,
+				'post_type'     => 'page',
+				'post_status'   => 'publish',
+				'post_password' => '',
+			)
+		);
+		WP_Mock::userFunction( 'url_to_postid' )->with( $url )->andReturn( 37 );
+		WP_Mock::userFunction( 'get_post' )->with( 37 )->andReturn( $page );
+		WP_Mock::userFunction( 'get_the_title' )->with( $page )->andReturn( 'Current page' );
+		WP_Mock::userFunction( 'get_permalink' )->with( $page )->andReturn( $url );
+		WP_Mock::userFunction( 'get_option' )->with( 'show_on_front' )->andReturn( 'posts' );
+		WP_Mock::userFunction( 'wp_parse_url', array( 'return' => static fn ( string $url, int $component = -1 ) => parse_url( $url, $component ) ) );
+		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( $value ) => json_encode( $value ) ) );
+		WP_Mock::userFunction( 'sanitize_key', array( 'return' => static fn ( string $value ): string => strtolower( $value ) ) );
+		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 6 );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'contact' )->andReturn( new \WP_Post( (object) array( 'ID' => 18 ) ) );
+		WP_Mock::userFunction( 'get_permalink' )->with( 18 )->andReturn( 'https://example.test/contact/' );
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 123 );
+		$order->allows( 'get_customer_id' )->andReturn( 6 );
+		$order->allows( 'get_status' )->andReturn( 'inquiry-received' );
+		$order->allows( 'get_items' )->andReturn( array() );
+		foreach ( array( '_linker_previous_inquiry_id', '_linker_customer_evidence_erased', '_linker_erased_submission' ) as $key ) {
+			$order->allows( 'get_meta' )->with( $key )->andReturn( '' );
+		}
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'contact' );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_topic' )->andReturn( $topic );
+		$order->allows( 'get_meta' )->with( '_linker_contact_selection' )->andReturn( wp_json_encode( $stored ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_valid_order_statuses_for_order_again', \Closure::class, PHP_INT_MAX );
+		WP_Mock::expectAction( 'woocommerce_view_order', 123 );
+		WP_Mock::userFunction( 'remove_filter' )->andReturn( true );
+		ob_start();
+		InquiryList::details( $order );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( '?intent=' . $topic . '&regarding=123', $html );
+		$this->assertStringNotContainsString( 'Obsolete', $html );
+		$this->assertStringNotContainsString( 'private', $html );
+		$this->assertStringNotContainsString( '#downloads', $html );
+		$this->assertSame( $matches, str_contains( $html, 'href="' . $url . '"' ) );
+		$this->assertSame( $matches, str_contains( $html, 'Current page' ) );
+		$this->assertSame( (int) $matches, substr_count( $html, '&source=' ) );
+		if ( $matches ) {
+			$this->assertStringContainsString( 'data-inquiry-source', $html );
+			$this->assertStringContainsString( '?intent=' . $topic . '&regarding=123&source=' . rawurlencode( $url ), $html );
+		}
+		if ( 'support' !== $topic ) {
+			$this->assertStringContainsString( '?intent=support&regarding=123#', $html );
+		}
+		$this->assertSame( (int) ( '' !== $document ), substr_count( $html, '&document=' ) );
+		if ( '' !== $document ) {
+			$this->assertStringContainsString( $document, $html );
+			$this->assertStringContainsString( 'document=' . rawurlencode( $document ), $html );
+		}
+	}
+
+	/**
+	 * Submitted sources and the documents eligible for re-use.
+	 *
+	 * @return array<string,array{string,string,string,string,bool}>
+	 */
+	public static function page_messages(): array {
+		$en = 'Project Intake / 15-Min Load Profile';
+		$de = 'Projekterfassungsbogen / 15-Min-Lastgang';
+		return array(
+			'engineering' => array( 'project', 'faq-download/', $en, $en, true ),
+			'German'      => array( 'project', 'de/faq-dokumente/', $de, $de, true ),
+			'partnership' => array( 'partnership', 'for-epc/', $en, '', true ),
+			'aftercare'   => array( 'support', 'services-support/', '', '', true ),
+			'free text'   => array( 'project', 'faq-download/', 'private note', '', true ),
+			'replaced'    => array( 'project', 'faq-download/', $en, '', false ),
+		);
 	}
 
 	/** A report or other inquiry without product lines has no cart to rebuild. */
