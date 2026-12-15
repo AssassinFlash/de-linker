@@ -37,17 +37,46 @@
 .linker-price-entries>.linker-create-account{display:inline-block;margin-left:8px}
 .linker-comparison-guest{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px}
 .linker-comparison-signin{color:inherit;text-decoration:underline;text-underline-offset:3px}
-/* The draft's right-hand price column keeps its live intrinsic width. Its
-   second action uses the space below the label, inside the existing row gap.
-   Mobile uses the storefront's existing 12px action type, with an inline link
-   so the parent's original line strut and the quantity row stay unchanged. */
-@media(min-width:681px){
-  #tv-storefront-cart .product-subtotal .linker-price-entries{position:relative;display:inline-block}
-  #tv-storefront-cart .product-subtotal .linker-create-account{position:absolute;top:100%;left:0;margin-left:0;white-space:nowrap}
+/* Guest sign-in and registration take part in the row's height calculation. */
+#tv-storefront-cart .product-subtotal .linker-price-entries {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--proto-space-2, 8px);
+  margin-block: 4px;
 }
-@media(max-width:680px){
-  #tv-storefront-cart .linker-price-entries{display:inline-flex;gap:8px;vertical-align:top}
-  #tv-storefront-cart .linker-price-entries>a{display:inline;font-size:12px;line-height:inherit;margin-left:0}
+#tv-storefront-cart .product-subtotal .linker-price-entries > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 8px 12px;
+  min-height: 44px;
+  border: 1px solid var(--proto-color-line, #d2dedb);
+  border-radius: var(--proto-radius-input, 12px);
+  background: #fff;
+  color: var(--proto-teal-800, #115e53);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+}
+#tv-storefront-cart .product-subtotal .linker-price-entries > .linker-price-login {
+  background: var(--proto-teal-50, #edf8f4);
+  border-color: var(--proto-teal-200, #9dd6c9);
+}
+#tv-storefront-cart .product-subtotal .linker-price-entries > a:hover {
+  border-color: currentColor;
+}
+@media (max-width: 680px) {
+  #tv-storefront-cart .product-subtotal .linker-price-entries {
+    margin-block: 8px 12px;
+  }
+  #tv-storefront-cart .product-subtotal .linker-price-entries > a {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
 }
 
 #system-search .linker-genie-app__error,
