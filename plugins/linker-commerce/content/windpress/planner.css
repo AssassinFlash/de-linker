@@ -732,7 +732,8 @@
 }
 
 @layer components {
-  .sc-configurator .sc-direction-fields > .sc-fields { clear: both; gap: 24px; }
+  .sc-configurator .sc-direction-fields > legend + * { clear: both; }
+  .sc-configurator .sc-direction-fields > .sc-fields { gap: 24px; }
   .sc-configurator .sc-direction-fields .sc-field > span:first-child {
     flex: 1 0 auto;
     align-content: end;

@@ -85,12 +85,37 @@
 			launchbar.querySelector( `[data-lk-launch-${ name }]` )
 		);
 		const submit = launchbar.querySelector( '.lk-launch-submit' );
+		const compare = launchbar.querySelector( '.lk-launch-secondary[href]' );
+		const applications = new Map( [
+			[ 'Residential Solar & Home Battery', 'residential' ],
+			[ 'Commercial & Industrial Storage', 'business' ],
+			[ 'Utility-Scale Storage (1-5 MWh+)', 'utility' ],
+		] );
+		const sizes = new Map( [
+			[ '15 - 60 kWh', '15-60' ],
+			[ '100 - 522 kWh', '100-522' ],
+			[ '1 - 5 MWh+', '1-5' ],
+		] );
 		const syncLaunch = () => {
 			const [ app, size, country ] = fields.map( ( field ) =>
 				field?.selectedOptions[ 0 ]?.textContent.trim()
 			);
 			if ( app && size && country ) {
 				bindProject( submit, app + ' · ' + size, country );
+			}
+			if ( compare ) {
+				const url = new URL( compare.href );
+				const usage = applications.get( fields[ 0 ]?.value );
+				const range = sizes.get( fields[ 1 ]?.value );
+				const market = fields[ 2 ]?.value.replace( '/', '-' );
+				url.searchParams.delete( 'home_selection' );
+				if ( usage && range && market ) {
+					url.searchParams.set(
+						'home_selection',
+						[ usage, range, market ].join( '.' )
+					);
+				}
+				compare.href = url.href;
 			}
 		};
 		fields.forEach( ( field ) =>

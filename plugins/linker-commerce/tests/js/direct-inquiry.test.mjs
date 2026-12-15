@@ -301,9 +301,10 @@ test('home selections follow each project through the inquiry and WhatsApp witho
 	doc.documentElement.lang = 'de-DE';
 	doc.body.insertAdjacentHTML('beforeend',
 		'<section id="home-a"><div data-lk-launchbar>' +
-		'<select data-lk-launch-app><option value="Residential">Heimspeicher</option></select>' +
+		'<select data-lk-launch-app><option value="Residential Solar &amp; Home Battery">Heimspeicher</option></select>' +
 		'<select data-lk-launch-size><option value="15 - 60 kWh">15 – 60 kWh</option></select>' +
-		'<select data-lk-launch-country><option value="AT">Österreich</option><option value="CH">Schweiz</option></select></div>' +
+		'<select data-lk-launch-country><option value="AT">Österreich</option><option value="CH">Schweiz</option></select>' +
+		'<a href="/de/loesungskonfigurator/?compare=preliminary" class="lk-launch-secondary">Vergleichen</a></div>' +
 		'<div data-lk-contact><button data-lk-country="DK" aria-pressed="true">DK</button>' +
 		'<button data-lk-tier="1 - 5 MWh+" aria-pressed="true"><strong>1 – 5 MWh+</strong></button>' +
 		'<button class="lk-contact-open"></button></div></section>');
@@ -313,6 +314,9 @@ test('home selections follow each project through the inquiry and WhatsApp witho
 	trigger.className = 'lk-launch-submit';
 	get('[data-lk-launchbar]').append(trigger);
 	window.eval(readFileSync(new URL('../../assets/home-architectural.js', import.meta.url), 'utf8'));
+	const compare = () => new URL(get('.lk-launch-secondary').href);
+	assert.equal(compare().searchParams.get('compare'), 'preliminary');
+	assert.equal(compare().searchParams.get('home_selection'), 'residential.15-60.AT');
 	trigger.click();
 	await tick();
 	get('textarea').value = 'Dachfläche A';
@@ -328,6 +332,7 @@ test('home selections follow each project through the inquiry and WhatsApp witho
 	const country = get('[data-lk-launch-country]');
 	country.value = 'CH';
 	country.dispatchEvent(new window.Event('change'));
+	assert.equal(compare().searchParams.get('home_selection'), 'residential.15-60.CH');
 	trigger.click();
 	assert.equal(get('textarea').value, '');
 	get('[data-inq-close]').click();

@@ -7,6 +7,7 @@ import { readBrief } from "../../domain/brief.ts";
 import { equipmentDraft } from "../../domain/equipment.ts";
 import { invalidateEnergyReplay } from "../../domain/energyScenario.ts";
 import { __ } from "../../i18n.ts";
+import { siteUseLabel } from "./ProjectFacts.tsx";
 import { Icon } from "../Icon.tsx";
 import { NumberField } from "../NumberField.tsx";
 import { AnnualElectricityUse } from "./HomepageDemand.tsx";
@@ -112,6 +113,14 @@ export function ProjectDirections({
 				disabled={disabled}
 			>
 				<legend>{__("Project details (optional)", "linker-tools")}</legend>
+				{brief.project_note && (
+					<p className="sc-notice">
+						{brief.project_use && (
+							<strong>{siteUseLabel(brief.project_use)} · </strong>
+						)}
+						{brief.project_note}
+					</p>
+				)}
 				<div className="sc-fields">
 					<label className="sc-field">
 						<span>{__("Project starting point", "linker-tools")}</span>
@@ -284,7 +293,6 @@ export function ProjectDirections({
 						{__("Open roof studio", "linker-tools")} <Icon name="arrow" />
 					</button>
 				</div>
-				{brief.project_note && <p>{brief.project_note}</p>}
 			</fieldset>
 		</>
 	);
