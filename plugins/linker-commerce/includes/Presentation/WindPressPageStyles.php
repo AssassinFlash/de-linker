@@ -39,7 +39,7 @@ final class WindPressPageStyles {
 	);
 
 	/** Homepage sheets in their published cascade order. */
-	public const HOME_BUNDLE = array( 'homepage-focus.css', 'homepage-readability.css', 'home-configurator.css', 'home-sections.css', 'home-journal.css' );
+	public const HOME_BUNDLE = array( 'homepage-focus.css', 'homepage-readability.css', 'home-configurator.css', 'home-sections.css', 'home-journal.css', 'home-arch-hero.css', 'home-arch-solutions.css', 'home-arch-modules.css' );
 
 	/** Volume imports following the shared control styles. */
 	private const AFTER = array(
