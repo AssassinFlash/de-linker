@@ -22,7 +22,7 @@ async function playing(video: Locator) {
 }
 
 for (const [language, path] of [
-	['en', '/'],
+	['en', '/about/'],
 	['de', '/de/ueber-uns/'],
 ] as const) {
 	for (const width of [1440, 390]) {
@@ -134,9 +134,10 @@ for (const [language, path] of [
 				await tools.scrollIntoViewIfNeeded();
 				const steps = tools.locator('button[data-lp-step]:visible');
 				await expect(steps).toHaveCount(4);
-				await expect(
-					steps.nth(language === 'de' ? 3 : 0)
-				).toHaveAttribute('aria-pressed', 'true');
+				await expect(steps.nth(3)).toHaveAttribute(
+					'aria-pressed',
+					'true'
+				);
 				for (const index of [0, 1, 2, 3]) {
 					await steps.nth(index).click();
 					await expect(steps.nth(index)).toHaveAttribute(

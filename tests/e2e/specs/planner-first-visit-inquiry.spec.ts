@@ -634,13 +634,7 @@ for (const lang of ['en', 'de'] as const) {
 					})
 					.click();
 				await page
-					.locator('#configurator-showcase')
-					.getByRole('link', {
-						name: de
-							? 'Konfigurator starten'
-							: 'Launch Configurator',
-						exact: true,
-					})
+					.locator('[data-linker-planner-entry="home-hero"] a')
 					.click();
 				const intake = page
 					.locator('form[aria-label]')

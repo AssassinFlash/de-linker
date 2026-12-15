@@ -83,7 +83,7 @@ final class WindPress {
 				'content' => Tokens::read( $path ),
 			);
 		}
-		foreach ( array( 'inquiry', 'account', 'home-configurator' ) as $directory ) {
+		foreach ( array( 'inquiry', 'account', 'home-configurator', 'home' ) as $directory ) {
 			$paths = glob( $root . '/content/livecanvas/' . $directory . '/*.html' );
 			foreach ( false === $paths ? array() : $paths as $path ) {
 				$contents[] = array(
@@ -91,6 +91,12 @@ final class WindPress {
 					'content' => Tokens::read( $path ),
 				);
 			}
+		}
+		if ( is_file( $root . '/content/livecanvas/de/home.html' ) ) {
+			$contents[] = array(
+				'name'    => 'livecanvas/de/home.html',
+				'content' => Tokens::read( $root . '/content/livecanvas/de/home.html' ),
+			);
 		}
 		foreach ( $this->php_files( $root . '/includes/Presentation' ) as $path ) {
 			$contents[] = array(
