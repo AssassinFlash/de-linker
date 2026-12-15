@@ -382,8 +382,8 @@
 }
 #home-a .lk-genie-card-photo { order: -2; }
 #home-a :is(h1, h2, h3, .lk-genie-card-title) {
-  hyphens: none;
   -webkit-hyphens: none;
+  hyphens: none;
 }
 #home-a .lk-genie-card-title {
   font-family: var(--lk-serif);
