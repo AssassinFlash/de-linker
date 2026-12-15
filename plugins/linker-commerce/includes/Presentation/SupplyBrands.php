@@ -16,10 +16,10 @@ use Linker\Commerce\Storefront\SitemapSync;
 final class SupplyBrands {
 	/** Menu thumbnails are independent of whether a brand is currently for sale. */
 	private const MENU_PHOTOS = array(
-		'goodwe'    => array( 'goodwe-e807b4136c.webp', 214, 120 ),
-		'saj'       => array( 'saj-1781276fc8.webp', 214, 120 ),
-		'pylontech' => array( 'pylontech-e45c261dfb.webp', 214, 120 ),
-		'chint'     => array( 'chint-eaab85fe9a.webp', 160, 120 ),
+		'goodwe'    => array( 'goodwe-9d55572b79.webp', 240, 160 ),
+		'saj'       => array( 'saj-b46cea640a.webp', 240, 160 ),
+		'pylontech' => array( 'pylontech-c1a85911db.webp', 240, 160 ),
+		'chint'     => array( 'chint-63462962ab.webp', 240, 160 ),
 	);
 
 	/**
@@ -151,7 +151,7 @@ final class SupplyBrands {
 			list( $file, $width, $height ) = self::MENU_PHOTOS[ $slug ];
 			$photo                         = array( '/wp-content/uploads/linker/header/' . $file, $width, $height );
 		} else {
-			$photo = array( '/wp-content/uploads/linker/header/products-a538369998.webp', 161, 120 );
+			$photo = array( '/wp-content/uploads/linker/header/products-673f013f16.webp', 240, 160 );
 			foreach ( $products as $product_id ) {
 				$source = wp_get_attachment_image_src( (int) get_post_thumbnail_id( $product_id ), 'thumbnail' );
 				if ( $source ) {

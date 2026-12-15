@@ -572,9 +572,9 @@ html[lang^="en"]:not(.lia-narrow) #tv-header-v2[data-tv-actions-compact="false"]
 	text-decoration: none;
 	transition: background .18s, border-color .18s, color .18s;
 }
-#tv-header-v2 .tv-mega-thumb { width: 64px; height: 48px; flex: none; border-radius: 10px; background: #f5f4ef; object-fit: cover; }
+#tv-header-v2 .tv-mega-thumb { width: 84px; height: 56px; flex: none; border-radius: 10px; background: #f5f4ef; object-fit: cover; }
 #tv-header-v2 .tv-mega-hardware .tv-mega-thumb { object-fit: contain; padding: 3px; }
-#tv-header-v2 .tv-mainbar :is(.tv-mega-footer, [data-tv-nav-primary="about"]) .tv-mega-thumb { width: 56px; height: 42px; }
+#tv-header-v2 .tv-mainbar :is(.tv-mega-footer, [data-tv-nav-primary="about"]) .tv-mega-thumb { width: 72px; height: 48px; }
 #tv-header-v2 .tv-mega-text {
 	display: flex;
 	flex-direction: column;
