@@ -156,6 +156,17 @@ final class DraftSummaryTest extends TestCase {
 		$this->assertSame( '', ob_get_clean() );
 	}
 
+	/** The priced cart offers mobile assistance outside the numeric totals. */
+	public function test_priced_cart_keeps_the_assistant_beside_the_inquiry_action(): void {
+		$state = $this->approved_state();
+		ob_start();
+		( new DraftSummary( $state, new PriceDisplay( $state ) ) )->proceed();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'Send inquiry</button>', $html );
+		$this->assertSame( 1, substr_count( $html, 'class="linker-form-assistant"' ) );
+		$this->assertStringContainsString( 'href="https://example.test/genie/" data-linker-genie-open', $html );
+	}
+
 	/**
 	 * A draft with a line without a price says that the Proforma prices it; a fully priced draft says nothing.
 	 */

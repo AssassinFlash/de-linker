@@ -1562,18 +1562,27 @@ body.woocommerce-cart #tv-storefront-cart h1 {
 	grid-column: 2 / 4;
 	grid-row: 2;
 }
-/* The price gate is already shown in the subtotal cell. Keep numeric unit prices. */
-#tv-storefront-cart table.cart .product-price:has(.linker-price-entries) {
+/* Both Woo price filters explain the same restriction. Keep one message
+   and leave numeric unit prices and subtotals visible together. */
+#tv-storefront-cart table.cart .product-price:has(.linker-price-entries, .linker-price-note) {
 	display: none !important;
+}
+#tv-storefront-cart table.cart .product-subtotal .linker-price-note {
+	display: block;
+	max-width: 16rem;
+	color: var(--sf-muted);
+	line-height: 1.5;
 }
 #tv-storefront-cart table.cart .product-quantity {
 	grid-column: 2;
 	grid-row: 3;
+	align-self: start;
+	justify-self: start;
 }
 #tv-storefront-cart table.cart .product-remove {
 	grid-column: 3;
 	grid-row: 3;
-	align-self: end;
+	align-self: start;
 	justify-self: end;
 }
 #tv-storefront-cart table.cart img {
@@ -1602,20 +1611,6 @@ body.woocommerce-cart #tv-storefront-cart h1 {
 	font-weight: 500;
 	font-variant-numeric: tabular-nums;
 }
-#tv-storefront-cart
-	table.cart
-	.product-subtotal
-	.sf-cart-field-label.screen-reader-text {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	padding: 0;
-	margin: -1px;
-	overflow: hidden;
-	clip: rect(0, 0, 0, 0);
-	white-space: nowrap;
-	border: 0;
-}
 #tv-storefront-cart table.cart dl.variation {
 	display: grid;
 	grid-template-columns: max-content minmax(0, 1fr);
@@ -1639,11 +1634,12 @@ body.woocommerce-cart #tv-storefront-cart h1 {
 #tv-storefront-cart table.cart dl.variation p {
 	margin: 0 !important;
 }
-#tv-storefront-cart table.cart .sf-cart-field-label {
-	display: block;
-	margin-bottom: 0.4rem;
+/* Woo supplies localized column headings even when the cart is a grid. */
+#tv-storefront-cart table.cart td:is(.product-price, .product-subtotal):has(.woocommerce-Price-amount)::before {
+	content: attr(data-title) !important;
+	display: inline-block !important;
+	margin-inline-end: 0.5rem;
 	color: var(--sf-muted);
-	font-size: 0.875rem;
 	font-weight: 400;
 }
 #tv-storefront-cart table.cart .product-price {
@@ -1654,58 +1650,15 @@ body.woocommerce-cart #tv-storefront-cart h1 {
 #tv-storefront-cart table.cart .product-quantity {
 	margin-top: 0.75rem;
 }
-#tv-storefront-cart table.cart .quantity[data-tv-cart-quantity] {
-	display: grid;
-	grid-template-columns: 2.75rem 3.25rem 2.75rem;
-	width: max-content;
-	border: 1px solid var(--sf-line);
-	border-radius: var(--sf-radius);
-	overflow: hidden;
-	background: var(--sf-soft);
-}
 #tv-storefront-cart table.cart input.qty {
-	width: 3.25rem;
-	min-height: 44px;
-	border: 0;
-	border-right: 1px solid var(--sf-line);
-	border-left: 1px solid var(--sf-line);
-	border-radius: 0;
-	background: #fff;
-	text-align: center;
-	-moz-appearance: textfield;
-}
-#tv-storefront-cart table.cart input.qty::-webkit-inner-spin-button,
-#tv-storefront-cart table.cart input.qty::-webkit-outer-spin-button {
-	-webkit-appearance: none;
-	margin: 0;
-}
-#tv-storefront-cart
-	table.cart
-	.quantity:not([data-tv-cart-quantity])
-	input.qty {
 	width: 5rem;
+	min-height: 44px;
 	border: 1px solid var(--sf-line);
 	border-radius: var(--sf-radius);
-	appearance: auto;
+	background: #fff;
 	padding: 0.5rem;
-}
-#tv-storefront-cart
-	table.cart
-	.quantity:not([data-tv-cart-quantity])
-	input.qty::-webkit-inner-spin-button,
-#tv-storefront-cart
-	table.cart
-	.quantity:not([data-tv-cart-quantity])
-	input.qty::-webkit-outer-spin-button {
-	-webkit-appearance: auto;
-}
-#tv-storefront-cart .tv-woo-cart-qty-step {
-	min-width: 2.75rem;
-	min-height: 44px;
-	border: 0;
-	background: transparent;
-	color: var(--sf-fg);
-	font-size: 1rem;
+	text-align: center;
+	appearance: auto;
 }
 #tv-storefront-cart table.cart .product-remove {
 	margin-top: 0.75rem;
@@ -1948,19 +1901,6 @@ body.woocommerce-cart #tv-storefront-cart h1 {
 		grid-row: 2;
 		margin-top: 0.35rem;
 	}
-	#tv-storefront-cart
-		table.cart
-		.product-subtotal
-		.sf-cart-field-label.screen-reader-text {
-		position: static !important;
-		width: auto;
-		height: auto;
-		margin: 0 0 0.4rem;
-		overflow: visible;
-		clip: auto;
-		clip-path: none;
-		white-space: normal;
-	}
 	#tv-storefront-cart table.cart .product-price,
 	#tv-storefront-cart table.cart .product-quantity,
 	#tv-storefront-cart table.cart .product-remove {
@@ -1969,12 +1909,17 @@ body.woocommerce-cart #tv-storefront-cart h1 {
 	#tv-storefront-cart table.cart .product-price {
 		grid-row: 3;
 	}
+	#tv-storefront-cart table.cart .product-price:has(.woocommerce-Price-amount) {
+		grid-row: 2;
+	}
+	#tv-storefront-cart table.cart .product-subtotal:has(.woocommerce-Price-amount) {
+		grid-row: 3;
+	}
 	#tv-storefront-cart table.cart .product-quantity {
 		grid-row: 4;
 	}
 	#tv-storefront-cart table.cart .product-remove {
-		grid-row: 5;
-		justify-self: start;
+		grid-row: 4;
 	}
 	#tv-storefront-cart table.cart dl.variation {
 		grid-template-columns: 1fr;
