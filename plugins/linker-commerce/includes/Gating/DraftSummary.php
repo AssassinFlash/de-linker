@@ -127,8 +127,8 @@ final class DraftSummary {
 
 	/** Woo's priced cart summary. */
 	public function proceed(): void {
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped LC fragment.
-		echo $this->proceed_button();
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped button and form assistant fragments.
+		echo $this->proceed_button() . ContactChannels::form_assistant();
 	}
 
 	/**

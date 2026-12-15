@@ -158,6 +158,20 @@ for (const flow of ['login', 'register'] as const) {
 			await expect(page).toHaveURL(base + cart);
 			await page.reload();
 			await shot('returned');
+			const item = page.locator('tr.cart_item');
+			await expect(
+				item.locator('.linker-price-note:visible')
+			).toHaveCount(1);
+			const quantityBox = await qty.boundingBox();
+			const removeBox = await item
+				.locator('.product-remove a')
+				.boundingBox();
+			expect(Math.abs(quantityBox!.y - removeBox!.y)).toBeLessThanOrEqual(
+				3
+			);
+			expect(
+				removeBox!.x - quantityBox!.x - quantityBox!.width
+			).toBeGreaterThanOrEqual(8);
 			await expect(qty).toHaveCount(1);
 			await expect(qty).toHaveValue('3', { timeout: 2500 });
 			await page
