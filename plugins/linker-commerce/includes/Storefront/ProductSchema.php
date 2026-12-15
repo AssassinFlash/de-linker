@@ -83,7 +83,7 @@ final class ProductSchema {
 		if ( ! $facts ) {
 			return array();
 		}
-		$url  = $facts['url'];
+		$url  = CanonicalProductFamilies::canonical_url( $product->get_id(), $facts['url'] );
 		$data = array(
 			'@context'         => 'https://schema.org',
 			'@type'            => 'Thing',
@@ -284,7 +284,7 @@ final class ProductSchema {
 		}
 		$brand = $this->term_name( $id, 'pa_brand' );
 		$full  = str_starts_with( strtolower( $model ), strtolower( $brand ) ) ? $model : trim( $brand . ' ' . $model );
-		if ( '' === $model || ( mb_strlen( trim( $existing ) ) <= 65 && ! in_array( $this->text( $product->get_name() ), array( $model, $full ), true ) ) ) {
+		if ( '' === $model || ( mb_strlen( trim( $existing ) ) <= 60 && ! in_array( $this->text( $product->get_name() ), array( $model, $full ), true ) ) ) {
 			return $existing;
 		}
 		$rating = ProductGroupIndex::current( $this->manifest )->rating( $id );
@@ -293,8 +293,8 @@ final class ProductSchema {
 		}
 		list( $long, $short ) = ModelProfile::roles( $rating );
 		foreach ( array( $full . ' – ' . $long, $full . ' – ' . $short, $model . ' – ' . $short ) as $candidate ) {
-			$title = $candidate . ' | Linker';
-			if ( mb_strlen( $title ) <= 65 ) {
+			$title = mb_strlen( $candidate ) <= 49 ? $candidate . ' – Linker' : $candidate;
+			if ( mb_strlen( $title ) <= 60 ) {
 				return $title;
 			}
 		}

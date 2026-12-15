@@ -104,6 +104,7 @@ import sys
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 
 from i18n_sources import gettext_strings, quoted_strings
 
@@ -204,12 +205,36 @@ SHORTCODE = re.compile(r"\[[^\[\]]*\]")
 # copy. `%d`/`%s` and `%%` are the same idea in the printf style.
 MERGE_FIELD = re.compile(r"\{[^{}]*\}|%%|%[1-9]?\$?[dsf]")
 
+# Electricity spot-exchange prose names wholesale power prices; that market
+# vocabulary is not the shop's supply model. Only phrases tied to a power
+# exchange, market session or price spread are allowed, so "European
+# wholesalers", "Wholesale Net Pricing" and "B2B-Großhandel" still fail.
+_POWER_EXCHANGE_ALLOWANCE = re.compile(
+    r"(?:(?:EPEX\s+Spot|SMARD|day-ahead|intraday|negative|negativen?|"
+    r"half-hourly|min-to-max|spot)\b[^.!?\n]{0,45}\b"
+    r"(?:wholesal\w*|gro(?:ß|ss)handel\w*)"
+    r"|\b(?:wholesal\w*|gro(?:ß|ss)handel\w*)"
+    r"[^.!?\n]{0,40}\b(?:day-ahead|intraday|spot|spreads?|power|electricity|"
+    r"stunden|markt|märkten|strom\w*|vs\.\s*(?:retail|endkunden)))",
+    re.IGNORECASE,
+)
+
+# "EEG payment rules" is statutory feed-in remuneration, not a shop payment
+# step; the generic ecommerce word stays banned.
+_EEG_PAYMENT_ALLOWANCE = re.compile(
+    r"\bEEG\s+payment\s+rules\b",
+    re.IGNORECASE,
+)
+
 # The statute citation is not the blog word: "Article 3 installed power"
 # cites a regulation, the same allowance german-copy.py carries for the German
 # "Artikel <number>" (banned-de.json _source).
 ALLOWANCES: dict[str, re.Pattern[str]] = {
     "article": re.compile(rf"(?<!{_WORD})Article\s+\d", re.IGNORECASE),
     "articles": re.compile(rf"(?<!{_WORD})Article\s+\d", re.IGNORECASE),
+    "payment*": _EEG_PAYMENT_ALLOWANCE,
+    "wholesale*": _POWER_EXCHANGE_ALLOWANCE,
+    "Großhandel*": _POWER_EXCHANGE_ALLOWANCE,
 }
 
 
@@ -282,19 +307,30 @@ def term_pattern(term: str) -> re.Pattern[str]:
     German home said "Lagerversand" three times. The same shape reaches
     "Nachbestellung", "Kundenbestellung", "Teilzahlung", "Vorauszahlung".
 
-    So the four heads below drop the leading anchor and match anywhere inside a
-    word. Not a general rule: doing it for "Kasse" would match "Kasserolle",
+    So the listed heads below drop the leading anchor and match anywhere inside
+    a word. Not a general rule: doing it for "Kasse" would match "Kasserolle",
     "Kassette" and "Kassierer", different words that start with the same
     letters. The heads were chosen by trying them against the shipped copy —
     every string the looser form newly matches is a real compound of the term.
+
+    Spaces inside a term match any whitespace, so multi-word terms also catch
+    the same phrase across a line break.
     """
     stem = term.rstrip("*")
     trailing = "" if term.endswith("*") else rf"(?!{_WORD})"
     leading = "" if term in COMPOUND_HEADS else rf"(?<!{_WORD})"
-    return re.compile(rf"{leading}{re.escape(stem)}{trailing}", re.IGNORECASE)
+    escaped = re.escape(stem).replace(r"\ ", r"\s+")
+    return re.compile(rf"{leading}{escaped}{trailing}", re.IGNORECASE)
 
 
-COMPOUND_HEADS = ("Versand*", "Bestell*", "Zahlung*", "Warenkorb*")
+COMPOUND_HEADS = (
+    "Versand*",
+    "Bestell*",
+    "Zahlung*",
+    "Warenkorb*",
+    "Großhandel*",
+    "Großhändler*",
+)
 
 
 def load_terms(path: Path = WORDS_PATH) -> list[str]:
@@ -416,7 +452,62 @@ def fragment_strings(content: str) -> list[tuple[str, int]]:
     return parser.strings
 
 
-def structured_copy(path: Path, data: dict) -> list[str]:
+NON_PROSE_KEYS = frozenset(
+    {
+        "sku",
+        "en_slug",
+        "de_slug",
+        "slug",
+        "id",
+        "url",
+        "href",
+        "src",
+        "poster",
+        "webm",
+        "mp4",
+        "card",
+        "file",
+        "path",
+        "type",
+        "format",
+        "status",
+        "reason",
+        "previous",
+        "_why",
+        "source_files",
+        "generated_files",
+    }
+)
+NON_PROSE_PREFIXES = ("http://", "https://", "/wp-content/")
+PRODUCT_DATA_FILES = (
+    "pdp-multimodal-35.json",
+    "living-proof-media.json",
+    "product-seo-titles.json",
+    "product-seo-descriptions.json",
+)
+EXTRA_PROSE_FILES = (
+    "compliance-page-content.json",
+    "archive-hubs-28-en-de.json",
+)
+JSON_PROSE_FILES = PRODUCT_DATA_FILES + EXTRA_PROSE_FILES
+
+
+def _json_prose(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [] if value.startswith(NON_PROSE_PREFIXES) else [value]
+    if isinstance(value, list):
+        return [text for item in value for text in _json_prose(item)]
+    if isinstance(value, dict):
+        return [
+            text
+            for key, item in value.items()
+            if key not in NON_PROSE_KEYS
+            for text in _json_prose(item)
+        ]
+    return []
+
+
+def structured_copy(path: Path, data: Any) -> list[str]:
     if path.name == "faq-trade.json":
         labels = []
         for category in data["categories"]:
@@ -426,6 +517,8 @@ def structured_copy(path: Path, data: dict) -> list[str]:
         return [text for label in labels for text in label.values()]
     if path.name == "document-titles.json":
         return [title[lang] for title in data.values() for lang in ("en", "de")]
+    if path.name in JSON_PROSE_FILES:
+        return _json_prose(data)
     return [
         item[field]
         for item in data.get("items", [])
@@ -461,7 +554,12 @@ def repo_hits(root: Path, terms: list[str]) -> list[Hit]:
             )
 
     data_dir = root / "plugins/linker-commerce/data"
-    for path in [data_dir / "faq-trade.json", data_dir / "document-titles.json", *sorted((root / "docs/faq").glob("*.json"))]:
+    data_files = [
+        data_dir / "faq-trade.json",
+        data_dir / "document-titles.json",
+        *(data_dir / name for name in JSON_PROSE_FILES),
+    ]
+    for path in [*data_files, *sorted((root / "docs/faq").glob("*.json"))]:
         if not path.is_file():
             continue
         source = path.read_text(encoding="utf-8")

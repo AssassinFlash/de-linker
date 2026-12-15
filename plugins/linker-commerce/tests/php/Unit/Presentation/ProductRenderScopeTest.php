@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
 use Linker\Commerce\Gating\CommerceState;
+use Linker\Commerce\Presentation\FamilyCards;
 use Linker\Commerce\Presentation\ProductShortcodes;
 use Linker\Commerce\Products\EngineeringReference;
 use Linker\Commerce\Storefront\ProductFilters;
@@ -133,6 +134,7 @@ final class ProductRenderScopeTest extends TestCase {
 		);
 		WP_Mock::userFunction( 'wp_reset_postdata' );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn ( int $id ): string => 'http://linker.test/product/model-' . $id . '/' );
+		WP_Mock::userFunction( 'rest_url' )->andReturnUsing( static fn ( string $path = '' ): string => 'http://linker.test/wp-json/' . ltrim( $path, '/' ) );
 		WP_Mock::userFunction( 'wp_json_encode' )->andReturnUsing( static fn ( mixed $value, int $flags = 0 ): string => (string) json_encode( $value, $flags ) );
 		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( static fn ( string $value ): string => strip_tags( $value ) );
 		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'Fixture' );
@@ -147,7 +149,7 @@ final class ProductRenderScopeTest extends TestCase {
 		$_GET = array();
 	}
 
-	/** The old full-fields path calls this expensive boundary twelve times. */
+	/** The multi-family grid ships lightweight pickers and fetches member rows on demand. */
 	public function test_complete_multi_family_grid_never_reads_technical_documents(): void {
 		$reads = 0;
 		$view  = new ProductView(
@@ -164,14 +166,13 @@ final class ProductRenderScopeTest extends TestCase {
 		);
 		$html = ( new ProductShortcodes( new ProductFilters(), $view ) )->products_families();
 		$this->assertSame( 2, substr_count( $html, 'data-linker-family-card' ) );
-		$this->assertSame( 2, substr_count( $html, 'data-linker-products>' ) );
+		$this->assertSame( 0, substr_count( $html, 'data-linker-products>' ) );
+		$this->assertSame( 2, substr_count( $html, 'data-linker-family-url=' ) );
 		$this->assertSame( 5, substr_count( $html, 'data-linker-select-product=' ) );
-		preg_match_all( '#<script type="application/json" data-linker-products>(.*?)</script>#s', $html, $matches );
-		foreach ( $matches[1] as $json ) {
-			$this->assertStringContainsString( 'http://linker.test/', $json );
-			$this->assertDoesNotMatchRegularExpression( '/[<>&]/', $json );
-		}
-		$payloads = array_map( static fn ( string $json ): array => json_decode( $json, true ), $matches[1] );
+		$this->assertStringContainsString( 'data-linker-family-url="http://linker.test/wp-json/linker/v1/family-cards?family=11&lang=en"', $html );
+		$this->assertStringContainsString( 'data-linker-family-url="http://linker.test/wp-json/linker/v1/family-cards?family=21&lang=en"', $html );
+		$cards    = new FamilyCards( $view );
+		$payloads = array( $cards->members_payload( array( 11, 12, 13 ) ), $cards->members_payload( array( 21, 22 ) ) );
 		$this->assertCount( 3, $payloads[0] );
 		$this->assertCount( 2, $payloads[1] );
 		foreach ( array_merge( ...$payloads ) as $member ) {
@@ -183,15 +184,17 @@ final class ProductRenderScopeTest extends TestCase {
 			$this->assertSame( 200, $member['imageHeight'] );
 			$this->assertArrayNotHasKey( 'canPurchase', $member );
 			$this->assertArrayNotHasKey( 'accountUrl', $member );
+			$this->assertArrayNotHasKey( 'model', $member );
+			$this->assertArrayNotHasKey( 'shortLabel', $member );
+			$this->assertArrayNotHasKey( 'gridBadge', $member );
 			$this->assertArrayHasKey( 'selection', $member );
 			$this->assertArrayHasKey( 'priceHtml', $member );
 			$this->assertArrayHasKey( 'availability', $member );
 			$this->assertArrayHasKey( 'factsHtml', $member );
 		}
-		foreach ( array_keys( $this->products ) as $id ) {
-			$this->assertStringContainsString( 'FIXTURE-' . $id, $html );
-		}
-		$this->assertSame( 0, $reads, 'Lead cards, model JSON and model pickers must all avoid the PDF reader.' );
+		$this->assertStringContainsString( 'FIXTURE-11', $html );
+		$this->assertStringContainsString( 'FIXTURE-21', $html );
+		$this->assertSame( 0, $reads, 'Lead cards, model payloads and model pickers must all avoid the PDF reader.' );
 	}
 
 	/** The overview links one lead per family and only the current language's PDFs. */

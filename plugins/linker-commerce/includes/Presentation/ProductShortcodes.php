@@ -14,6 +14,7 @@ use Linker\Commerce\Products\ToolkitRegistry;
 use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Storefront\ArchiveHubs;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
 use Linker\Commerce\Storefront\ComplianceHubs;
 use Linker\Commerce\Storefront\GuideEquipmentMesh;
 use Linker\Commerce\Storefront\ProductFilters;
@@ -375,7 +376,7 @@ final class ProductShortcodes {
 				$card    = $this->views->card_titles( $product );
 				$links[] = array(
 					'name' => count( $row['ids'] ) > 1 ? FamilyCards::series_title( $card['series'], $card['brand'], $card['title'] ) : $card['title'],
-					'url'  => (string) get_permalink( $row['lead'] ),
+					'url'  => CanonicalProductFamilies::canonical_url( $row['lead'] ),
 				);
 			}
 		}

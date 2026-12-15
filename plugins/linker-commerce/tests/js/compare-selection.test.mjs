@@ -113,9 +113,48 @@ test('the quote and chat entries both use the selected family member',()=>{
   surface:'product-card',product_id:202,sku:'B-2',title:'Modell B',thumb_url:'/b.webp',url:'/de/produkt/b/'
  });
  assert.equal(quote.getAttribute('href'),'/de/kontakt/?product_id=202');
- const chat=new URL(win.document.querySelector('.lk-wa-icon').href);
- assert.equal(chat.pathname,'/8613312892178');
- assert.equal(chat.searchParams.get('text'),'Modell B B-2');
+	const chat=new URL(win.document.querySelector('.lk-wa-icon').href);
+	assert.equal(chat.pathname,'/8613312892178');
+	assert.equal(chat.searchParams.get('text'),'Modell B B-2');
+});
+
+test('an archive family card loads its member rows once on demand and swaps its pills',async()=>{
+ const rows=[
+  {id:201,compareId:101,name:'Modell A',quoteTitle:'Modell A',compareLabel:'Vergleichen: Modell A',sku:'A-1',url:'/de/produkt/a/',image:'/a.webp',imageSrcset:'',imageWidth:300,imageHeight:200,priceHtml:'<span class="sf-card-price-net">€ 1</span>',availability:'Auf Anfrage',addToCartUrl:'',selection:'10 kW · Modell A',factsHtml:'',whatsappUrl:'https://wa.me/8613312892178',quoteUrl:'/de/kontakt/?product_id=201'},
+  {id:202,compareId:102,name:'Modell B',quoteTitle:'Modell B',compareLabel:'Vergleichen: Modell B',sku:'B-2',url:'/de/produkt/b/',image:'/b.webp',imageSrcset:'',imageWidth:300,imageHeight:200,priceHtml:'<span class="sf-card-price-net">€ 2</span>',availability:'Auf Anfrage',addToCartUrl:'/de/loesungsentwurf/?add-to-cart=202',selection:'20 kW · Modell B',factsHtml:'',whatsappUrl:'https://wa.me/8613312892178?text=B',quoteUrl:'/de/kontakt/?product_id=202'}
+ ];
+ const markup=`<article data-linker-family-card data-linker-family-url="/wp-json/linker/v1/family-cards?family=201&amp;lang=de" data-compare-identities='{"201":101,"202":102}'>
+  <img data-card-image src="/a.webp" width="300" height="200" alt="Modell A">
+  <a data-card-media-link href="/de/produkt/a/"><span data-card-title>Modell A</span></a>
+  <span data-card-sku>A-1</span>
+  <button data-compare-product="101" aria-pressed="false" aria-label="Vergleichen: Modell A">Vergleichen</button>
+  <div class="sf-card-pills-wrap"><button type="button" class="sf-card-pill" aria-current="true" data-linker-select-product="201">10 kW</button>
+  <details class="sf-card-pills-more card-product-picker" open><summary>+1</summary><div class="sf-card-pills-drawer"><button type="button" class="sf-card-pill" data-linker-select-product="202">20 kW</button></div></details></div></article>`;
+ const dom=new JSDOM(markup,{url:'https://linker.test/de/produkte/',runScripts:'outside-only'});
+ const {window}=dom;
+ const calls=[];
+ window.fetch=async (url,options)=>{calls.push({url:String(url),options});return {ok:true,json:async()=>rows};};
+ window.eval(script);
+ window.eval(familyScript);
+ assert.equal(calls.length,0);
+ window.document.querySelector('.sf-card-pills-drawer [data-linker-select-product="202"]').click();
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].url,'/wp-json/linker/v1/family-cards?family=201&lang=de');
+ assert.equal(calls[0].options.credentials,'same-origin');
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(window.document.querySelector('[data-card-title]').textContent,'Modell B');
+ assert.equal(window.document.querySelector('[data-card-sku]').textContent,'B-2');
+ assert.equal(window.document.querySelector('[data-card-image]').getAttribute('src'),'/b.webp');
+ assert.equal(window.document.querySelector('[data-card-image]').getAttribute('width'),'300');
+ const current=window.document.querySelector('.sf-card-pills-wrap > .sf-card-pill[aria-current="true"]');
+ assert.equal(current.dataset.linkerSelectProduct,'202');
+ assert.equal(window.document.querySelector('details').open,false);
+ assert.equal(window.document.querySelector('.sf-card-pills-drawer .sf-card-pill').dataset.linkerSelectProduct,'201');
+ window.document.querySelector('.sf-card-pills-drawer [data-linker-select-product="201"]').click();
+ assert.equal(calls.length,1);
+ assert.equal(window.document.querySelector('[data-card-title]').textContent,'Modell A');
+ assert.equal(window.document.querySelector('.sf-card-pills-wrap > .sf-card-pill[aria-current="true"]').dataset.linkerSelectProduct,'201');
+ dom.window.close();
 });
 
 test('the visible mobile comparison row follows the header through scroll and resize',()=>{

@@ -1,0 +1,630 @@
+{
+  "products": [
+    {
+      "sku": "DLK-CHINT-DTSU666",
+      "en_id": 2281,
+      "de_id": 6720,
+      "en": {
+        "post_excerpt": "<p>Three-phase 80 A direct-connect DIN-rail smart energy meter certified to European MID Class B accuracy. It wires inline without external current clamps on distribution feeders up to 80 A and pairs over RS485 with SAJ hybrid inverters and energy managers.</p>",
+        "benefit_bullets": [
+          "Direct inline measurement up to 80 A removes external CT clamps and prevents CT polarity wiring mistakes.",
+          "European MID B+D certified accuracy supports both inverter export control and internal energy sub-metering.",
+          "Standard RS485 Modbus-RTU interface is factory-supported across SAJ H2, HS2, HS3, CHS2 and eManager units.",
+          "Compact 4-module DIN-rail housing with backlit LCD shows live phase power, voltage and import/export kWh."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "This blue-stripe model wires phase conductors directly through its cage terminals up to 80 A maximum (do not confuse with 1.5(6) A external-CT models). On feeders exceeding 80 A, switch to an external-CT meter; on GoodWe hybrid or string inverters, specify GoodWe's own GMK330 (≤ 120 A with 3 split-core CTs) or GM330 (200 to 5000 A: 5 A CTs)."
+          },
+          "1": {
+            "feature_body": "DTSU666 connects to the SAJ inverter meter port over twisted-pair RS485 from terminal 24 (A+) and terminal 25 (B-) at 9600 bps, N.8.1. Note that SAJ HS3 3 to 12K-T2 inverters already include one meter in the inverter box; in dual-meter AC-coupled retrofits, Meter 1 sits at the grid point (address 1) and Meter 2 monitors the third-party PV inverter (address 2)."
+          }
+        },
+        "scenario_patches": {
+          "0": {
+            "checklist": [
+              "Maximum continuous current per phase does not exceed 80 A (above 80 A, an external nA: 5 A CT meter is required).",
+              "Paired inverter is an SAJ hybrid/storage system or Modbus RTU host (for GoodWe inverters, select GoodWe GMK330 up to 120 A or GM330 above 120 A).",
+              "Check whether your SAJ HS3 inverter crate already includes the primary grid meter before adding a second unit.",
+              "4 DIN-rail modules (72 mm width, 72 × 100 × 65 mm) are free on the 35 mm rail and RS485 twisted pair reaches terminals 24 (A+) and 25 (B-)."
+            ]
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Direktmessender dreiphasiger 80-A-Hutschienenzähler mit europäischer MID-Zertifizierung (Klasse B). Bei Haus- und Unterverteilungen bis 80 A entfällt der Einbau externer Stromwandler; die Anbindung an SAJ-Hybridwechselrichter erfolgt direkt per RS485.</p>",
+        "benefit_bullets": [
+          "Direktmessung bis 80 A spart externe Klappwandler und vermeidet typische Phasen- oder Richtungsfehler.",
+          "Europäische MID-Zertifizierung (Klasse B) verbindet schnelle Nulleinspeiseregelung mit präziser Verbrauchserfassung.",
+          "Standardisierte RS485-Modbus-Schnittstelle ist direkt für SAJ H2, HS2, HS3, CHS2 und eManager freigegeben.",
+          "Kompaktes 4-TE-Hutschienengehäuse mit beleuchtetem LCD zeigt Leistung, Spannung und Zählerstände direkt am Schrank."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-EZMANAGER3000",
+      "en_id": 2415,
+      "de_id": 6710,
+      "en": {
+        "post_excerpt": "<p>DIN-rail home and light-commercial energy management gateway linking GoodWe inverters, batteries, HCA EV wallboxes and SG-Ready heat pumps. It optimizes charging around dynamic European electricity tariffs and provides digital inputs for German § 14a EnWG grid dimming.</p>",
+        "benefit_bullets": [
+          "Coordinates up to four GoodWe inverters alongside EV chargers and heat pumps from one DIN-rail unit.",
+          "Automated dynamic-tariff scheduling shifts battery and vehicle charging into low-price electricity hours.",
+          "Ready for German § 14a EnWG controllable-load dimming via dedicated digital and dry-contact interfaces.",
+          "Four RS485 ports, LAN, Wi-Fi, Bluetooth and CAN simplify retrofit wiring in standard distribution boards."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Notice why two official GoodWe PDFs print different inverter limits: User Manual V1.3 reflected initial single-unit firmware (≤ 1 hybrid + ≤ 1 grid-tied), whereas EMEA Datasheet V1.1 and IoT Compatibility List V18 document the upgraded ≤ 4 hybrid + ≤ 4 grid-tied capacity on ES G2, ESA 3 to 10K, ESA 5 to 30K, ET 15 to 30K, ET G2, ET PLUS, ET LV, and SDT G2 once EzManager runs firmware ≥ 03/04 and WiFi/LAN Kit-20 runs Cyber Security ≥ 05 (EH remains capped at 1 unit; third-party string inverters are not read)."
+          },
+          "1": {
+            "feature_body": "Unlike SAJ eManager, EzManager3000 contains no internal pass-through meter: connect a GoodWe GMK330, GM330, GM3000, or GMK110 meter via RS485 (User Manual V1.3). Wire the SG-Ready heat pump to DO (or GoodHeat via LAN); supported Shelly smart plugs/relays are Shelly Plus Plug S (firmware ≥ V1.4.4), Plus 2PM, and Pro 2PM over LAN/Wi-Fi (IoT List V18). Note: in mixed hybrid + grid-tied systems, feed EzManager3000's 12 V adapter from the normal grid circuit (do not connect it to the inverter backup port)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Kompaktes Hutschienen-HEMS-Gateway zur intelligenten Vernetzung von GoodWe-Wechselrichtern, Speichern, HCA-Wallboxen und SG-Ready-Wärmepumpen im Gebäude. Es optimiert Ladezeiten automatisch nach dynamischen Börsenstromtarifen und stellt Steuereingänge für § 14a EnWG bereit.</p>",
+        "benefit_bullets": [
+          "Koordiniert bis zu vier GoodWe-Wechselrichter samt Wallboxen und Wärmepumpe von der Hutschiene aus.",
+          "Automatische Tarifoptimierung verlagert Speicher- und Fahrzeugladung gezielt in günstige Börsenstromstunden.",
+          "Vorbereitet für die netzdienliche Leistungsdimmung steuerbarer Verbrauchseinrichtungen nach § 14a EnWG.",
+          "Vier RS485-Ports, LAN, WLAN, Bluetooth und CAN erleichtern die Einbindung in bestehende Unterverteiler."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GM330",
+      "en_id": 2394,
+      "de_id": 6717,
+      "en": {
+        "post_excerpt": "<p>Three-phase DIN-rail smart energy meter for commercial GoodWe solar and storage plants with high grid currents from 200 A to 5,000 A. Supplied without fixed clamps so electricians can connect external 5 A current transformers sized for busbars or heavy feeders.</p>",
+        "benefit_bullets": [
+          "Accepts standard external nA:5A current transformers to meter commercial main feeders up to 5,000 A.",
+          "Class 0.5 active-energy precision drives fast export limitation and peak-shaving control on GoodWe C&I systems.",
+          "RS485 Modbus link reaches up to 1,000 m between the main grid intake cabinet and the inverter room.",
+          "Compatible with GoodWe ET 50–100 kW, ETR 80–125 kW, HT string inverters and the SEC3000C controller."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GM330 is supplied without current transformers so EPCs can select window or split-core nA: 5 A CTs (Class 0.5/0.5s or 0.2/0.2s, 1.6 mm² copper secondary leads up to 30 m) matching the busbar dimensions. Visually verify the upper front step: GM330 prints + - I1 / I2 / I3 on the left AND A B COM on the right, whereas GMK330 omits A B COM and accepts only 40 mA CTs."
+          },
+          "1": {
+            "feature_body": "Single-unit commercial ET 75 to 100 kW and ETR 80 to 125 kW hybrid inverters already include one GM330 meter (without CTs) in the inverter crate, while SEC3000 and SEC3000C master controllers integrate a GM330 board internally. Specify standalone GM330 units for single-unit HT/SMT/GT zero-export control, ET 15 to 50 kW busbar retrofits > 120 A, or parallel ESA clusters (> 2 units)."
+          },
+          "2": {
+            "feature_body": "GM330 uses four diagnostic LEDs (Power, Consumption, Generation, Communication) for fast GoodWe export limiting, peak shaving, and battery charge control, and is not MID-certified for fiscal tenant billing (User Manual V1.5). For SAJ systems ≤ 80 A needing MID Class B direct measurement, select Chint DTSU666."
+          }
+        },
+        "scenario_patches": {
+          "0": {
+            "checklist": [
+              "Three external Class 0.5 or 0.2 nA: 5 A CTs (primary 200 to 5000 A) and 1.6 mm² secondary wiring (≤ 30 m) are provided on the switchgear side.",
+              "For insulated residential/small-commercial cables ≤ 120 A and ≤ 16 mm diameter on compatible series, choose GMK330 (3 CTs included) instead.",
+              "Check whether your GoodWe ET100, ETR125, or SEC3000C already includes an internal or boxed GM330 to avoid duplicate meter hardware.",
+              "Configured CT ratio (n / 5) and phase sequence (L1/L2/L3 matching I1/I2/I3) are verified in SolarGo during commissioning."
+            ]
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger Hutschienen-Smart-Meter für gewerbliche GoodWe-Solar- und Speicheranlagen mit hohen Netzströmen von 200 bis 5.000 A. Die Lieferung erfolgt bewusst ohne feste Klappwandler, damit bauseitige 5-A-Stromwandler passend für Stromschienen angeschlossen werden können.</p>",
+        "benefit_bullets": [
+          "Unterstützt externe nA:5A-Stromwandler zur Messung starker Gewerbeanschlüsse und Stromschienen bis 5.000 A.",
+          "Hohe Messgenauigkeit der Klasse 0,5 für präzise Einspeisebegrenzung und Lastspitzenkappung am Netzverknüpfungspunkt.",
+          "RS485-Verbindung überbrückt bis zu 1.000 m Leitungsweg zwischen Übergabeschrank und Wechselrichterraum.",
+          "Direkt kompatibel mit GoodWe ET (50–100 kW), ETR (80–125 kW), HT-Stringwechselrichtern und dem SEC3000C."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GMK330",
+      "en_id": 2397,
+      "de_id": 6716,
+      "en": {
+        "post_excerpt": "<p>Three-phase 120 A DIN-rail smart energy meter supplied with three pre-matched split-core current clamps for GoodWe hybrid solar and storage systems. Ideal for residential and light-commercial distribution boards where split-core CTs clip around existing phase conductors.</p>",
+        "benefit_bullets": [
+          "Supplied complete with three 120 A split-core CTs that clip onto existing cables without disconnecting mains.",
+          "Class 0.5 measurement accuracy ensures responsive zero-export, battery charging and PV-surplus EV control.",
+          "Compact DIN-rail footprint fits standard residential and commercial sub-distribution boards.",
+          "For commercial busbars above 120 A using custom 5 A CTs, pair the GoodWe GM330 instead."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GMK330 and GM330 share a 4-TE shell with incompatible CT inputs: GMK330 prints - + I3 / I2 / I1 for its included 40 mA CTs (90 to 264 Vac), whereas GM330 adds A B COM on the top step and requires external 200 to 5000 A: 5 A industrial CTs (100 to 472 Vac). Never connect 5 A CTs to GMK330. For SAJ H2, HS2, or HS3 systems up to 80 A needing MID Class B inline metering without CTs, choose Chint DTSU666."
+          },
+          "1": {
+            "feature_body": "GMK330 pairs with ET 5 to 10 kW, ET G2 6 to 15 kW, ET 15 to 30 kW, ESA 3 to 30 kW (non-STS partial-home or zero-export metering), EH/EHB/BH/BT/SBP G2, DNS/MS G3-G4, and SDT G3 (4 to 50 kW). It is incompatible with ET 25 to 50 kW ETF, ET 75 to 100 kW, ETR 80 to 125 kW, SMT, GT, and SEC3000C, all of which require GM330."
+          },
+          "2": {
+            "feature_body": "GMK330 uses four status LEDs (Power, Consumption, Generation, Communication) and a Reset key without an LCD counter, dedicated to closed-loop inverter power and battery control without MID fiscal billing certification (Smart Meter EU User Manual V1.5)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 120-A-Hutschienen-Smart-Meter inklusive drei abgestimmter Klappstromwandler für GoodWe-Solar- und Speichersysteme. Ideal für Wohngebäude und kleinere Gewerbebetriebe, da sich die Klappwandler ohne Auftrennen der Hauptleitungen montieren lassen.</p>",
+        "benefit_bullets": [
+          "Komplettset mit drei 120-A-Klappstromwandlern für die schnelle Nachrüstung ohne Auftrennen der Phasenleiter.",
+          "Genauigkeitsklasse 0,5 sorgt für schnelle Ausregelung von Eigenverbrauch, Speicherladung und Nulleinspeisung.",
+          "Kompakte Hutschienenbauform passt in gängige Zähler- und Unterverteilerschränke im Bestand.",
+          "Für größere Gewerbeanschlüsse über 120 A mit externen 5-A-Wandlern steht alternativ der GoodWe GM330 bereit."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW100KETG10",
+      "en_id": 1948,
+      "de_id": 6809,
+      "en": {
+        "post_excerpt": "<p>Three-phase 100 kW commercial hybrid inverter with eight MPPTs for industrial rooftops up to 200 kWp. Certified for both low-voltage and medium-voltage European grids, it pairs with GoodWe BAT-AC and liquid-cooled BAT-LCD battery cabinets plus external STS backup switchgear.</p>",
+        "benefit_bullets": [
+          "Eight independent MPPT trackers manage up to 200 kWp of commercial rooftop solar generation.",
+          "Dual VDE-AR-N 4105 and VDE-AR-N 4110 unit certification covers both LV and MV commercial grid connections.",
+          "Validated with air-conditioned BAT-AC (61–112 kWh) and liquid-cooled BAT-LC/LCD (208–261 kWh) cabinets.",
+          "IP66 outdoor chassis pairs with GoodWe GW125K-STS-G10 for fast 125 kW commercial backup transfer."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Choose between GoodWe's two 100+ kW C&I hybrid families by battery architecture and PV Voc: GW100K-ET-G10 uses a wide 300 to 800 V dual-port battery bus (2 × 110 A, 1000 V PV ceiling) tailored for direct-string GW208.9-BAT-LC-G10 (94% RTE) and < 1.4 t GW112.6-BAT-AC-G10 (96% RTE). If your project uses 261.2 kWh GW261.2-BAT-LCD-G10 cabinets and 1100 V PV strings (10 MPPTs), select GW110K-ETR-G10."
+          },
+          "2": {
+            "feature_body": "PV input between 950 V and 1000 V places the inverter in standby until voltage drops to 950 V. Pair 1 unit with GW125K-STS-G10, 2 to 3 units with GW375K-STS-A-G10 + SEC3000C, or 4 to 6 units with GW750K-STS-A-G10 + SEC3000C."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 100-kW-Gewerbe-Hybridwechselrichter mit acht MPPT-Trackern für große Industriedächer bis 200 kWp Solarleistung. Er besitzt Nieder- sowie Mittelspannungszertifikate und passt direkt zu klimatisierten GoodWe-BAT-AC- sowie flüssiggekühlten BAT-LCD-Gewerbespeichern.</p>",
+        "benefit_bullets": [
+          "Acht unabhängige MPPT-Eingänge verarbeiten gewerbliche Dach-PV-Felder bis 200 kWp.",
+          "Zertifiziert nach VDE-AR-N 4105 und VDE-AR-N 4110 für Nieder- wie Mittelspannungs-Netzanschlüsse.",
+          "Kombinierbar mit klimatisierten BAT-AC- (61–112 kWh) und flüssiggekühlten BAT-LC/LCD-Schränken (208–261 kWh).",
+          "Wetterfestes IP66-Gehäuse unterstützt mit der Box GW125K-STS-G10 leistungsstarken Gewerbe-Ersatzstrom."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW100KETRG10",
+      "en_id": 6509,
+      "de_id": 6586,
+      "en": {
+        "post_excerpt": "<p>Three-phase 100 kW commercial hybrid inverter with ten MPPT trackers for large C&I rooftops up to 200 kWp. Built to drive liquid-cooled GoodWe BAT-LCD outdoor battery cabinets for industrial peak shaving, dynamic tariffs and fast STS backup power.</p>",
+        "benefit_bullets": [
+          "Ten MPPT trackers accept up to 200 kWp of high-current bifacial PV modules on complex C&I roofs.",
+          "High-voltage DC battery bus pairs directly with GoodWe GW208.9-BAT-LCD and GW261.2-BAT-LCD cabinets.",
+          "IP66 outdoor protection and AFCI arc-fault safety suit industrial roof or yard mounting.",
+          "Combines with GoodWe GW125K-STS-G10 and SEC3000C for multi-unit C&I backup and grid export control."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Compare GoodWe's two 100 kW C&I platforms before locking your single-line diagram: GW100K-ETR-G10 provides 10 MPPTs (20 strings, 1,100 V max DC), 110 kW / 110 kVA continuous max AC, and one 700 to 1,000 V / 157.1 A battery port specifically for the DC/DC liquid-cooled GW261.2-BAT-LCD-G10. Conversely, GW100K-ET-G10 has 8 MPPTs (16 strings, 1,000 V max DC), 100 kVA max AC, and two 110 A ports (270 to 800 V) for GW112.6-BAT-AC-G10 or GW208.9-BAT-LC-G10."
+          },
+          "2": {
+            "feature_body": "When GW261.2-BAT-LCD-G10 is connected, PV string open-circuit voltage (Voc) must sit above 813 V and cold Voc must remain ≤ 1,000 V for continuous operation. Add GoodWe GW125K-STS-G10 (210 A) for < 10 ms backup and SEC3000C + WiFi/LAN Kit-20 for 2-to-10-unit parallel operation."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 100-kW-Gewerbe-Hybridwechselrichter mit zehn MPPT-Eingängen für große Gewerbe- und Industriedächer bis 200 kWp Solarleistung. Er wurde gezielt für flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher im Außenbereich zur täglichen Lastspitzenkappung und Notstromversorgung entwickelt.</p>",
+        "benefit_bullets": [
+          "Zehn MPPT-Tracker verarbeiten bis zu 200 kWp PV-Leistung bei komplexen Dachausrichtungen im Gewerbe.",
+          "Hochvolt-Batterieanschluss perfekt abgestimmt auf flüssiggekühlte GoodWe-BAT-LCD-Schränke bis 261,2 kWh.",
+          "Wetterfestes IP66-Gehäuse mit Lichtbogenerkennung (AFCI) für anspruchsvolle Industrie- und Dachstandorte.",
+          "Erweiterbar mit der Umschaltbox GW125K-STS-G10 und dem Regler SEC3000C für Notstrom- und Parallelanlagen."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW100KHT",
+      "en_id": 9338,
+      "de_id": 9339,
+      "en": {
+        "post_excerpt": "<p>Three-phase 100 kW commercial PV string inverter with 12 MPPT trackers for large industrial rooftops and ground-mount arrays up to 150 kWp. Certified to VDE-AR-N 4105 and medium-voltage VDE-AR-N 4110 for European EPC projects; pure PV inverter without battery DC port.</p>\n<p class=\"product-image-note\">The third image shows the optional LCD version.</p>",
+        "benefit_bullets": [
+          "Twelve independent MPPT inputs handle multi-orientation commercial rooftops up to 150 kWp.",
+          "Holds both VDE-AR-N 4105 low-voltage and VDE-AR-N 4110 medium-voltage German unit certificates.",
+          "Rugged IP66 and C5 anti-corrosion enclosure withstands exposed rooftop, coastal and agricultural sites.",
+          "Pairs cleanly with AC-coupled C&I storage cabinets or GoodWe SEC3000C plant-level power controllers."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW100K-HT configures 10 MPPTs / 20 strings (150 kW max DC, 110 kVA max AC, 93.5 kg) for an external 200 A AC breaker and ≥ 1000 mA Type A RCD. Step up to GW120K-HT (+5.0 kg in the same 1008 × 678 × 343 mm shell) when 12 MPPTs / 24 strings (180 kW DC, 132 kVA max AC, 250 A breaker) reduce inverter count."
+          },
+          "1": {
+            "feature_body": "GW100K-HT has zero DC battery ports (User Manual V1.7). When a project needs direct DC battery charging and < 10 ms backup, select the hybrid GW100K-ET-G10 or GW99.99K-ET-G10. On large > 200 kWp factories where storage only needs 100 kW of power, co-deploying GW100K-HT alongside an ET/ETR hybrid under GoodWe SEC3000C (≥ V04) cuts total inverter cost while capturing AC-coupled PV surplus."
+          },
+          "2": {
+            "feature_body": "Open-circuit PV voltage must never exceed 1100 V; between 1000 V and 1100 V the inverter enters waiting mode and resumes automatically at ≤ 1000 V (User Manual V1.7). Multi-inverter export and reactive power control run via GoodWe SEC1000 (RS485 COM2, up to 60 units) or EzLogger3000C, while single-unit export control pairs with GM330 / GM3000C."
+          }
+        },
+        "scenario_patches": {
+          "0": {
+            "checklist": [
+              "No direct DC battery cabinet is wired to this unit (for DC-coupled storage, select GW100K-ET-G10 or GW110K-ETR-G10; for 24 strings / 132 kVA string PV, select GW120K-HT).",
+              "PV string design keeps Voc ≤ 1100 V and operating voltage inside 180 to 1000 V (500 to 850 V nominal-power window) at ≤ 30 A per MPPT.",
+              "Dedicated 200 A AC circuit breaker (and ≥ 1000 mA Type A RCD where required) with M12 lugs up to 300 mm² is planned.",
+              "Standard version comes equipped with LED + WLAN + APP interface (the third gallery image illustrates the optional LCD door model)."
+            ]
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 100-kW-Gewerbe-Stringwechselrichter mit 12 unabhängigen MPPT-Eingängen für große Industriedächer und Freiflächenanlagen bis 150 kWp. Zertifiziert nach VDE-AR-N 4105 sowie Mittelspannungsnorm VDE-AR-N 4110; reiner PV-Wechselrichter ohne Batterieanschluss.</p>\n<p class=\"product-image-note\">Die dritte Abbildung zeigt die Ausführung mit optionalem LCD.</p>",
+        "benefit_bullets": [
+          "Zwölf unabhängige MPPT-Tracker ermöglichen komplexe Ost-West-Gewerbedächer mit bis zu 150 kWp.",
+          "Hinterlegte Einheitenzertifikate für Niederspannung (VDE-AR-N 4105) und Mittelspannung (VDE-AR-N 4110).",
+          "Widerstandsfähiges IP66-Gehäuse mit Korrosionsschutzklasse C5 für freie Dach-, Küsten- und Agrarstandorte.",
+          "Ideal kombinierbar mit dem Anlagenregler SEC3000C oder AC-gekoppelten Gewerbespeichern."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW10KEHAG20",
+      "en_id": 6528,
+      "de_id": 6567,
+      "en": {
+        "post_excerpt": "<p>Single-phase 10 kW hybrid solar inverter accepting up to 20 kWp of rooftop PV for residential homes in European single-phase markets. It mounts directly above stackable GoodWe ESA BAT-D high-voltage LFP battery modules; battery packs are selected separately.</p>\n<p class=\"product-image-note\">Example ESA system. This product is the hybrid inverter; battery modules are not included.</p>",
+        "benefit_bullets": [
+          "Accepts up to 20 kWp of rooftop PV oversizing to charge batteries even on cloudy days.",
+          "Fast integrated backup switchover keeps essential household circuits powered during grid outages.",
+          "Fanless IP66 design runs quietly below 30 dB in utility rooms or sheltered residential walls.",
+          "Stacks cleanly onto modular GoodWe ESA BAT-D LFP battery packs without external battery wiring."
+        ],
+        "post_title": "GoodWe ESA GW10K-EHA-G20 (10 kW single-phase hybrid inverter)",
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW10K-EHA-G20 is the sole single-phase ESA model equipped with 4 MPPT inputs (4 strings vs. 2 strings), a 26.0 kg heatsink (≤ 35 dB vs. 24.0 kg / ≤ 30 dB), and a 63.0 A bypass relay (63 A AC breaker on 10 to 16 mm² copper cable)."
+          },
+          "2": {
+            "feature_body": "To unlock the full 11.0 kW continuous discharge and 13.5 kW charge envelope on the 350 to 550 V bus, pair at least 2 × GW8.3-BAT-D-G20/G21 (16.0 kWh usable, 16.0 kW continuous) or ≥ 3 × GW5.1-BAT-D-G20/G21 (15.0 kWh usable, 15.0 kW continuous)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Einphasiger 10-kW-Hybrid-Wechselrichter für Dach-PV-Anlagen bis 20 kWp in europäischen Einphasen-Wohnnetzen mit integriertem Ersatzstromausgang. Er bildet die Kopfeinheit für kabellos stapelbare GoodWe-ESA-BAT-D-Batteriemodule; die Speichermodule werden separat nach Bedarf gewählt.</p>\n<p class=\"product-image-note\">Beispiel eines ESA-Systems. Dieses Produkt ist der Hybrid-Wechselrichter; Batteriemodule sind nicht enthalten.</p>",
+        "benefit_bullets": [
+          "Hohe PV-Überdimensionierung bis 20 kWp sorgt auch bei schwachem Licht für zuverlässige Speicherladung.",
+          "Integrierte Ersatzstrom-Umschaltung versorgt wichtige Hausstromkreise bei Netzausfall ohne Zusatzbox.",
+          "Lüfterloses IP66-Gehäuse arbeitet flüsterleise unter 30 dB im Hauswirtschaftsraum.",
+          "Steckbare Systemarchitektur mit modularen GoodWe-ESA-BAT-D-Hochvoltspeichern ohne externe DC-Kabel."
+        ],
+        "post_title": "GoodWe ESA GW10K-EHA-G20 (10 kW Einphasen-Hybrid-Wechselrichter)"
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW10KETAG20",
+      "en_id": 3556,
+      "de_id": 6690,
+      "en": {
+        "post_excerpt": "<p>Three-phase 10 kW hybrid solar inverter accepting up to 20 kWp of rooftop PV for homes, workshops and commercial buildings under VDE-AR-N 4105. It provides integrated backup switching and pairs directly with stackable GoodWe ESA BAT-D LFP batteries (selected separately).</p>",
+        "benefit_bullets": [
+          "VDE-AR-N 4105 certified three-phase output with asymmetric load support across building phases.",
+          "Generous DC oversizing up to 20 kWp captures morning, evening and east-west rooftop yield.",
+          "Integrated backup port switches critical three-phase loads within milliseconds without external contactors.",
+          "Modular pairing with GoodWe ESA BAT-D LFP packs scales from residential backup to commercial storage."
+        ],
+        "post_title": "GoodWe ESA GW10K-ETA-G20 (10 kW three-phase hybrid inverter)"
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 10-kW-Hybrid-Wechselrichter für Dach-PV-Anlagen bis 20 kWp auf Wohn- und Gewerbegebäuden nach VDE-AR-N 4105. Mit integrierter Ersatzstromfunktion und direkter Kopplung an modulare GoodWe-ESA-BAT-D-Hochvoltspeicher (Batteriemodule separat).</p>",
+        "benefit_bullets": [
+          "Zertifiziert nach VDE-AR-N 4105 mit dreiphasig unsymmetrischer Phasenausregelung für hohen Eigenverbrauch.",
+          "Großzügiger PV-Eingang bis 20 kWp nutzt auch Ost-West-Dächer und Schwachlicht optimal aus.",
+          "Integrierter Backup-Ausgang versorgt dreiphasige Ersatzstromkreise ohne externes Schützfeld.",
+          "Modulare Kopplung mit GoodWe-ESA-BAT-D-Speichern wächst vom Wohnhaus bis zum Gewerbebetrieb mit."
+        ],
+        "post_title": "GoodWe ESA GW10K-ETA-G20 (10 kW Dreiphasen-Hybrid-Wechselrichter)"
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW110KETRG10",
+      "en_id": 6510,
+      "de_id": 6585,
+      "en": {
+        "post_excerpt": "<p>Three-phase 110 kW commercial hybrid inverter with ten MPPT trackers for large C&I rooftops up to 220 kWp. Built to drive liquid-cooled GoodWe BAT-LCD outdoor battery cabinets for industrial peak shaving, dynamic tariffs and fast STS backup power.</p>",
+        "benefit_bullets": [
+          "Ten MPPT trackers accept up to 220 kWp of high-current bifacial PV modules on complex C&I roofs.",
+          "High-voltage DC battery bus pairs directly with GoodWe GW208.9-BAT-LCD and GW261.2-BAT-LCD cabinets.",
+          "IP66 outdoor protection and AFCI arc-fault safety suit industrial roof or yard mounting.",
+          "Combines with GoodWe GW125K-STS-G10 and SEC3000C for multi-unit C&I backup and grid export control."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW110K-ETR-G10 adds 2 extra MPPTs (+4 strings over GW100K-ET-G10), raises PV headroom from 1000 V to 1100 V, and shifts the battery port to 700 to 1000 V specifically for GW261.2-BAT-LCD-G10. It is incompatible with 563 V GW112.6-BAT-AC-G10 and direct-string GW208.9-BAT-LC-G10."
+          },
+          "1": {
+            "feature_body": "System design rules require PV string open-circuit voltage (Voc) to exceed 813 V whenever GW110K-ETR-G10 is paired with the 5-pack GW261.2-BAT-LCD-G10 (832 V nominal), while keeping cold-weather Voc ≤ 1100 V (between 1000 V and 1100 V the inverter pauses in standby and resumes at ≤ 1000 V)."
+          },
+          "2": {
+            "feature_body": "Off-grid < 10 ms UPS backup and diesel generator coordination require GW125K-STS-G10 on a single inverter, or GW375K/750K-STS-A-G10 + SEC3000C (firmware V7.8.19+) across up to 6 parallel ETR inverters (up to 15 units in grid-tied mode)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 110-kW-Gewerbe-Hybridwechselrichter mit zehn MPPT-Eingängen für große Gewerbe- und Industriedächer bis 220 kWp Solarleistung. Er wurde gezielt für flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher im Außenbereich zur täglichen Lastspitzenkappung und Notstromversorgung entwickelt.</p>",
+        "benefit_bullets": [
+          "Zehn MPPT-Tracker verarbeiten bis zu 220 kWp PV-Leistung bei komplexen Dachausrichtungen im Gewerbe.",
+          "Hochvolt-Batterieanschluss perfekt abgestimmt auf flüssiggekühlte GoodWe-BAT-LCD-Schränke bis 261,2 kWh.",
+          "Wetterfestes IP66-Gehäuse mit Lichtbogenerkennung (AFCI) für anspruchsvolle Industrie- und Dachstandorte.",
+          "Erweiterbar mit der Umschaltbox GW125K-STS-G10 und dem Regler SEC3000C für Notstrom- und Parallelanlagen."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW1126BATACG10",
+      "en_id": 1955,
+      "de_id": 6802,
+      "en": {
+        "post_excerpt": "<p>Outdoor IP55 air-conditioned commercial LFP battery cabinet providing 112.6 kWh nominal (110 kWh usable) storage for small and mid-sized enterprises. It pairs directly with GoodWe ET 50 to 100 kW three-phase hybrid inverters; hybrid inverter and STS box are selected separately.</p>",
+        "benefit_bullets": [
+          "Provides 110 kWh usable high-voltage LFP storage for commercial self-consumption and peak shaving.",
+          "Pre-assembled IP55 outdoor cabinet with integrated HVAC climate unit shortens on-site rigging and wiring.",
+          "Validated direct DC pairing with GoodWe ET 50 kW and ET-G10 75 to 100 kW three-phase hybrid inverters.",
+          "Built-in aerosol fire suppression, combustible-gas detection and emergency stop protect outdoor yards."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "The AC code in GW112.6-BAT-AC-G10 designates its door-mounted industrial air conditioner (heating, cooling, and dehumidification), whereas electrical output is pure high-voltage DC (563.2 V nominal, 505.12 to 635.36 V). An external GoodWe ET hybrid inverter is always required for AC conversion."
+          },
+          "1": {
+            "feature_body": "Up to 4 GW112.6-BAT-AC-G10 cabinets (450.4 kWh) pair with ET 80 to 100 kW (GW75K/80K/99.99K/100K-ET-G10), ET 40 to 50 kW (ARM ≥ 10), and ET 15 to 30 kW (ARM ≥ 13). Because its voltage window sits below 700 V, it is incompatible with ETR 80 to 125 kW inverters."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Klimatisierter IP55-Gewerbespeicher für den Außenbereich mit 112,6 kWh Nennkapazität (110 kWh nutzbar) für mittelständische Betriebe. Der Schrank wird direkt mit dreiphasigen GoodWe-ET-Wechselrichtern von 50 bis 100 kW kombiniert; Wechselrichter separat.</p>",
+        "benefit_bullets": [
+          "Liefert 110 kWh nutzbare Hochvolt-Speicherkapazität für Eigenverbrauch und Lastspitzenkappung im Gewerbe.",
+          "Vormontierter IP55-Außenschrank mit integriertem Klimagerät verkürzt Aufstellung und Verkabelung auf der Baustelle.",
+          "Freigegebene DC-Direktkopplung mit dreiphasigen GoodWe-ET-Wechselrichtern der Leistungsklassen 50 bis 100 kW.",
+          "Integrierte Aerosol-Brandunterdrückung, Gassensorik und Not-Aus-Taster sichern die Außenaufstellung ab."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW11KHCA20",
+      "en_id": 3557,
+      "de_id": 6689,
+      "en": {
+        "post_excerpt": "<p>Three-phase 11 kW solar EV wallbox with a fixed 7.5 m Type 2 cable for residential garages and company parking bays. It switches automatically between single-phase and three-phase solar surplus charging and supports German § 14a EnWG grid dimming.</p>",
+        "benefit_bullets": [
+          "Delivers up to 11 kW Mode 3 AC charging via a durable tethered 7.5 m Type 2 vehicle cable.",
+          "Seamless PV-surplus charging through GoodWe SEMS+ maximizes self-generated solar mileage without extra boxes.",
+          "Prepared for German § 14a EnWG controllable-load dimming to 4.2 kW rather than hard shutoff.",
+          "Weather-sealed IP66 housing with RFID card access suits indoor garages and outdoor parking spaces."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW11K-HCA-20 matches the 11 kW AC onboard charger found in the vast majority of European EVs while avoiding both Germany's 4.6 kVA single-phase unbalance cap (which restricts GW7K-HCA-20 on 400 V grids) and the prior grid-operator approval required above 12 kVA on GW22K-HCA-20 (22 kW, 32 A, 7.1 kg)."
+          },
+          "1": {
+            "feature_body": "Traditional fixed three-phase wallboxes need at least 4.2 kW (3 × 6 A) of surplus before starting. GW11K-HCA-20 drops onto a single phase from 1.4 kW to 4.1 kW and transitions to all three phases once PV surplus reaches 4.2 kW, inserting an automatic ~3-minute vehicle-safe contactor pause during phase transitions."
+          },
+          "2": {
+            "feature_body": "Pairs directly over Wi-Fi, LAN (RJ45), or RS485 with single-unit GoodWe ESA (EHA/ETA-G20), ET G2 (6 to 15 kW), ET 5 to 30 kW, or standalone with GMK330 / HomeKit 3000. Note per the ESA 5 to 30 kW User Manual V1.5 that direct inverter-to-HCA G2 pairing applies to single-inverter systems; for dual-charger load balancing, add GoodWe EzManager3000 (supports up to 2 × HCA G2)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasige 11-kW-Solar-Wallbox mit fest angeschlossenem 7,5-m-Typ-2-Kabel für Eigenheime und Firmenstellplätze. Sie schaltet für das PV-Überschussladen automatisch zwischen ein- und dreiphasigem Betrieb um und unterstützt die netzdienliche § 14a-EnWG-Leistungsdimmung.</p>",
+        "benefit_bullets": [
+          "Bis zu 11 kW AC-Ladeleistung über das fest angeschlagene, 7,5 m lange Typ-2-Ladekabel.",
+          "Direktes PV-Überschussladen im GoodWe-SEMS+-System nutzt Solarstrom vom eigenen Dach ohne Zusatzsteuerung.",
+          "Vorbereitet für die netzdienliche § 14a-EnWG-Leistungsdimmung auf 4,2 kW statt kompletter Abschaltung.",
+          "Wetterfestes IP66-Gehäuse mit RFID-Zugangsschutz für Garage, Carport und gewerbliche Außenstellplätze."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW120KHT",
+      "en_id": 9340,
+      "de_id": 9341,
+      "en": {
+        "post_excerpt": "<p>Three-phase 120 kW commercial PV string inverter with 12 MPPT trackers for large industrial rooftops and ground-mount arrays up to 180 kWp. Certified to VDE-AR-N 4105 and medium-voltage VDE-AR-N 4110 for European EPC projects; pure PV inverter without battery DC port.</p>\n<p class=\"product-image-note\">The third image shows the optional LCD version.</p>",
+        "benefit_bullets": [
+          "Twelve independent MPPT inputs handle multi-orientation commercial rooftops up to 180 kWp.",
+          "Holds both VDE-AR-N 4105 low-voltage and VDE-AR-N 4110 medium-voltage German unit certificates.",
+          "Rugged IP66 and C5 anti-corrosion enclosure withstands exposed rooftop, coastal and agricultural sites.",
+          "Pairs cleanly with AC-coupled C&I storage cabinets or GoodWe SEC3000C plant-level power controllers."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW120K-HT packs two additional 30 A MPPT stages (+5.0 kg at 98.5 kg in the same 1008 × 678 × 343 mm housing), raising DC input from 150 kW to 180 kW, AC max apparent power from 110 kVA to 132 kVA, recommended AC breaker from 200 A to 250 A, and optional Type A RCD threshold from 1000 mA to ≥ 1200 mA."
+          },
+          "1": {
+            "feature_body": "As a pure grid-tied string inverter (0 battery ports), GW120K-HT handles bulk daytime PV conversion on 250 kWp to multi-MW industrial roofs while co-deploying on the AC bus alongside GoodWe ET 80 to 100 kW or ETR 110 to 125 kW hybrid storage blocks coordinated by SEC3000C (≥ V04)."
+          },
+          "2": {
+            "feature_body": "Keep cold-weather PV string Voc strictly ≤ 1100 V; between 1000 V and 1100 V the inverter waits safely until voltage returns to 180 to 1000 V (User Manual V1.7). Up to 60 HT string inverters coordinate export limiting and reactive power curves under a GoodWe SEC1000 controller."
+          }
+        },
+        "scenario_patches": {
+          "0": {
+            "checklist": [
+              "Pure PV string conversion is required on this unit (for direct DC battery coupling, select GW110K-ETR-G10 or GW100K-ET-G10; for ≤ 200 A breaker / 100 kW blocks, select GW100K-HT).",
+              "Dedicated 250 A AC circuit breaker (and ≥ 1200 mA Type A RCD where required) with up to 300 mm² M12 lugs is sized in the LV switchboard.",
+              "PV string Voc stays ≤ 1100 V and operating voltage sits inside 180 to 1000 V across ≤ 24 strings.",
+              "Standard version comes equipped with LED + WLAN + APP interface (the third gallery image shows the optional LCD door model)."
+            ]
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 120-kW-Gewerbe-Stringwechselrichter mit 12 unabhängigen MPPT-Eingängen für große Industriedächer und Freiflächenanlagen bis 180 kWp. Zertifiziert nach VDE-AR-N 4105 sowie Mittelspannungsnorm VDE-AR-N 4110; reiner PV-Wechselrichter ohne Batterieanschluss.</p>\n<p class=\"product-image-note\">Die dritte Abbildung zeigt die Ausführung mit optionalem LCD.</p>",
+        "benefit_bullets": [
+          "Zwölf unabhängige MPPT-Tracker ermöglichen komplexe Ost-West-Gewerbedächer mit bis zu 180 kWp.",
+          "Hinterlegte Einheitenzertifikate für Niederspannung (VDE-AR-N 4105) und Mittelspannung (VDE-AR-N 4110).",
+          "Widerstandsfähiges IP66-Gehäuse mit Korrosionsschutzklasse C5 für freie Dach-, Küsten- und Agrarstandorte.",
+          "Ideal kombinierbar mit dem Anlagenregler SEC3000C oder AC-gekoppelten Gewerbespeichern."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW12499KETRG10",
+      "en_id": 6511,
+      "de_id": 6584,
+      "en": {
+        "post_excerpt": "<p>Three-phase 124.99 kW C&I hybrid inverter with ten MPPTs (up to 250 kWp PV), capped below Germany's 135 kW medium-voltage plant-certification boundary for single-unit projects. Pairs directly with outdoor GoodWe BAT-LCD liquid-cooled commercial battery cabinets.</p>",
+        "benefit_bullets": [
+          "Ten MPPT trackers accept up to 250 kWp of high-current bifacial PV modules on complex C&I roofs.",
+          "High-voltage DC battery bus pairs directly with GoodWe GW208.9-BAT-LCD and GW261.2-BAT-LCD cabinets.",
+          "IP66 outdoor protection and AFCI arc-fault safety suit industrial roof or yard mounting.",
+          "Combines with GoodWe GW125K-STS-G10 and SEC3000C for multi-unit C&I backup and grid export control."
+        ],
+        "scenario_patches": {
+          "1": {
+            "verdict": "Pairing the array with the released BAT-C cabinet introduces another string-design condition. System design rules require PV string open-circuit voltage above 813 V with that cabinet. Apply this to the PV design alongside the cold-weather upper limit. The battery port has its own voltage window."
+          },
+          "2": {
+            "fit": "GoodWe lists GW261.2-BAT-LCD-G10 for this ETR range in its Battery Compatibility Overview V029.1. The inverter has one battery port, with a nominal voltage of 750 V and a working range of 700 to 1000 V. Its continuous charge and discharge current limit is 178.5 A. A proposed operating point has to satisfy the voltage, current and power limits together."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 124,99-kW-Gewerbe-Hybridwechselrichter mit zehn MPPT-Trackern für große PV-Anlagen bis 250 kWp, werkseitig für Einzelanlagen unterhalb der deutschen 135-kW-Anlagenzertifizierungsgrenze begrenzt. Er ist direkt auf flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher im Außenbereich abgestimmt.</p>",
+        "benefit_bullets": [
+          "Zehn MPPT-Tracker verarbeiten bis zu 250 kWp PV-Leistung bei komplexen Dachausrichtungen im Gewerbe.",
+          "Hochvolt-Batterieanschluss perfekt abgestimmt auf flüssiggekühlte GoodWe-BAT-LCD-Schränke bis 261,2 kWh.",
+          "Wetterfestes IP66-Gehäuse mit Lichtbogenerkennung (AFCI) für anspruchsvolle Industrie- und Dachstandorte.",
+          "Erweiterbar mit der Umschaltbox GW125K-STS-G10 und dem Regler SEC3000C für Notstrom- und Parallelanlagen."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW125261ESALCNG10",
+      "en_id": 6321,
+      "de_id": 6599,
+      "en": {
+        "post_excerpt": "<p>Outdoor 261 kWh liquid-cooled commercial battery cabinet with a built-in 125 kW three-phase inverter for factories, logistics sites and solar parks. It connects directly to the 400 V grid for peak shaving and dynamic tariffs without requiring a separate inverter.</p>",
+        "benefit_bullets": [
+          "All-in-one 125 kW AC inverter and 261.25 kWh LFP battery in one pre-wired IP55 outdoor cabinet.",
+          "Liquid thermal management holds cell temperature spread tightly for reliable daily peak-shaving cycles.",
+          "Multi-layer fire safety combines pack-level aerosol suppression with gas, smoke and temperature sensors.",
+          "Scales in parallel across multiple cabinets for commercial and industrial megawatt-hour storage plants."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW125/261-ESA-LCN-G10 contains no solar MPPT inputs: it connects directly to the 400 V 3L/N/PE AC switchboard for standalone grid storage or AC-coupled coordination alongside GoodWe HT / GT / SMT string inverters via SEC3000C (version ≥ 03). For greenfield roofs combining 200+ kW PV strings and DC battery charging on one hybrid unit, specify GoodWe ETR 80 to 125 kW + GW261.2-BAT-LCD-G10. Note: ESA 261 kWh cannot be paralleled on the same storage bus with ET50 or ET100 hybrid inverters (IoT Compatibility List V18)."
+          },
+          "1": {
+            "feature_body": "With a GoodWe SEC3000C controller and GM330 grid-point CT meter, up to 20 cabinets operate in parallel on-grid for peak shaving, zero-export, and RCR active/reactive power control (< 60 ms charge-to-discharge transition, On-Grid Manual V1.0). For off-grid black start, VSG grid-forming, and diesel-hybrid microgrids, pair the cabinets with the GoodWe GW500K-STS-PCS-G10 switching cabinet (Microgrid User Manual V1.1)."
+          },
+          "2": {
+            "feature_body": "Measuring 1,050 × 2,250 × 1,400 mm (W × H × D) at 2,580 kg in IP54 / C4 (C5 optional, ≤ 70 dB), the cabinet requires crane or heavy-forklift placement onto an engineered outdoor concrete foundation (User Manual V1.6). Each of the five 52.25 kWh packs integrates thermosensitive aerosol suppression, backed by cabinet-level smoke/temperature detection, secondary aerosol, deflagration venting, and a dry firefighting water inlet."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester, flüssiggekühlter 261-kWh-Gewerbespeicher mit integriertem 125-kW-Dreiphasen-Wechselrichter für Industriebetriebe, Logistikstandorte und gewerbliche Solaranlagen. Der vorverdrahtete Schrank wird direkt an das 400-V-Drehstromnetz angeschlossen und benötigt keinen separaten externen Wechselrichter.</p>",
+        "benefit_bullets": [
+          "Komplettsystem aus 125-kW-Wechselrichter und 261,25-kWh-LFP-Batterie in einem vorverdrahteten Außenschrank.",
+          "Flüssigkühlung hält die Zelltemperatur gleichmäßig und schützt die Lebensdauer bei täglicher Lastspitzenkappung.",
+          "Mehrstufiges Brandschutzkonzept mit Aerosol-Löscheinheit sowie Gas-, Rauch- und Temperatursensorik ab Werk.",
+          "Modular parallel schaltbar für gewerbliche und industrielle Speicherprojekte bis in den Megawattstunden-Bereich."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-ETR125",
+      "en_id": 3595,
+      "de_id": 6654,
+      "en": {
+        "post_excerpt": "<p>Three-phase 125 kW commercial hybrid inverter with ten MPPT trackers for large C&I rooftops up to 250 kWp. Built to drive liquid-cooled GoodWe BAT-LCD outdoor battery cabinets for industrial peak shaving, dynamic tariffs and fast STS backup power.</p>",
+        "benefit_bullets": [
+          "Ten MPPT trackers accept up to 250 kWp of high-current bifacial PV modules on complex C&I roofs.",
+          "High-voltage DC battery bus pairs directly with GoodWe GW208.9-BAT-LCD and GW261.2-BAT-LCD cabinets.",
+          "IP66 outdoor protection and AFCI arc-fault safety suit industrial roof or yard mounting.",
+          "Combines with GoodWe GW125K-STS-G10 and SEC3000C for multi-unit C&I backup and grid export control."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 125-kW-Gewerbe-Hybridwechselrichter mit zehn MPPT-Eingängen für große Gewerbe- und Industriedächer bis 250 kWp Solarleistung. Er wurde gezielt für flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher im Außenbereich zur täglichen Lastspitzenkappung und Notstromversorgung entwickelt.</p>",
+        "benefit_bullets": [
+          "Zehn MPPT-Tracker verarbeiten bis zu 250 kWp PV-Leistung bei komplexen Dachausrichtungen im Gewerbe.",
+          "Hochvolt-Batterieanschluss perfekt abgestimmt auf flüssiggekühlte GoodWe-BAT-LCD-Schränke bis 261,2 kWh.",
+          "Wetterfestes IP66-Gehäuse mit Lichtbogenerkennung (AFCI) für anspruchsvolle Industrie- und Dachstandorte.",
+          "Erweiterbar mit der Umschaltbox GW125K-STS-G10 und dem Regler SEC3000C für Notstrom- und Parallelanlagen."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW125KSTSG10",
+      "en_id": 2403,
+      "de_id": 6714,
+      "en": {
+        "post_excerpt": "<p>Commercial 125 kW / 210 A three-phase static transfer switch cabinet built for GoodWe ET and ETR commercial hybrid storage plants. It isolates the public grid in milliseconds during power outages and includes an internal manual bypass switch for zero-downtime servicing.</p>",
+        "benefit_bullets": [
+          "Heavy-duty 125 kW / 210 A busbar design handles full commercial backup loads on ET and ETR inverters.",
+          "Solid-state transfer within 4 ms keeps sensitive IT, lighting and commercial controls running through outages.",
+          "Built-in manual bypass switch lets electricians service the inverter without shutting down building loads.",
+          "Fanless IP54 wall cabinet coordinates smart-load shedding or diesel generator support via dedicated ports."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GoodWe commercial ET 75/80/99.99/100K-ET-G10 and ETR 80/99.99/100/110/125K-ETR-G10 hybrid inverters have no internal backup relay and require GW125K-STS-G10. Do not substitute GW30K-STS-G10 or GW60K-STS-G10 (whose inverter port is capped at 30 kW for residential/small-C&I ESA 3 to 30 kW towers), while GW40K/50K-ET-10 pairs with the STS200-80-10 transfer cabinet."
+          },
+          "1": {
+            "feature_body": "The fourth 210 A AC port (Smart Port) connects behind its own external circuit breaker either to a backup diesel generator (with dry-contact start/stop control) or to high-draw non-critical loads that automatically disconnect when the grid fails, preserving battery autonomy for essential circuits."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasige 125-kW-/210-A-Notstrom-Umschaltbox für gewerbliche GoodWe-ET- und ETR-Hybridanlagen im Leistungsbereich bis 125 kW. Bei einem Netzausfall schaltet die Einheit binnen Millisekunden auf Inselbetrieb um und bietet einen manuellen Wartungs-Bypass.</p>",
+        "benefit_bullets": [
+          "Leistungsstarke 125-kW-/210-A-Auslegung für gewerbliche Ersatzstromlasten an GoodWe ET und ETR.",
+          "Halbleiter-Umschaltung in maximal 4 ms hält IT, Beleuchtung und Gewerbesteuerungen bei Netzausfall stabil.",
+          "Integrierter Wartungs-Bypass erlaubt Servicearbeiten am Wechselrichter ohne Abschaltung der Gebäudelasten.",
+          "Lüfterloses IP54-Gehäuse bindet abschaltbare Zusatzlasten oder ein Aggregat über den Smart-Port sauber ein."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW12KETAG20",
+      "en_id": 3584,
+      "de_id": 6665,
+      "en": {
+        "post_excerpt": "<p>Three-phase 12 kW hybrid solar inverter accepting up to 24 kWp of rooftop PV for homes, workshops and commercial buildings under VDE-AR-N 4105. It provides integrated backup switching and pairs directly with stackable GoodWe ESA BAT-D LFP batteries (selected separately).</p>",
+        "benefit_bullets": [
+          "VDE-AR-N 4105 certified three-phase output with asymmetric load support across building phases.",
+          "Generous DC oversizing up to 24 kWp captures morning, evening and east-west rooftop yield.",
+          "Integrated backup port switches critical three-phase loads within milliseconds without external contactors.",
+          "Modular pairing with GoodWe ESA BAT-D LFP packs scales from residential backup to commercial storage."
+        ],
+        "post_title": "GoodWe ESA GW12K-ETA-G20 (12 kW three-phase hybrid inverter)"
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 12-kW-Hybrid-Wechselrichter für Dach-PV-Anlagen bis 24 kWp auf Wohn- und Gewerbegebäuden nach VDE-AR-N 4105. Mit integrierter Ersatzstromfunktion und direkter Kopplung an modulare GoodWe-ESA-BAT-D-Hochvoltspeicher (Batteriemodule separat).</p>",
+        "benefit_bullets": [
+          "Zertifiziert nach VDE-AR-N 4105 mit dreiphasig unsymmetrischer Phasenausregelung für hohen Eigenverbrauch.",
+          "Großzügiger PV-Eingang bis 24 kWp nutzt auch Ost-West-Dächer und Schwachlicht optimal aus.",
+          "Integrierter Backup-Ausgang versorgt dreiphasige Ersatzstromkreise ohne externes Schützfeld.",
+          "Modulare Kopplung mit GoodWe-ESA-BAT-D-Speichern wächst vom Wohnhaus bis zum Gewerbebetrieb mit."
+        ],
+        "post_title": "GoodWe ESA GW12K-ETA-G20 (12 kW Dreiphasen-Hybrid-Wechselrichter)"
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW15KETAG20",
+      "en_id": 3585,
+      "de_id": 6664,
+      "en": {
+        "post_excerpt": "<p>Three-phase 15 kW hybrid solar inverter accepting up to 30 kWp of rooftop PV for homes, workshops and commercial buildings under VDE-AR-N 4105. It provides integrated backup switching and pairs directly with stackable GoodWe ESA BAT-D LFP batteries (selected separately).</p>",
+        "benefit_bullets": [
+          "VDE-AR-N 4105 certified three-phase output with asymmetric load support across building phases.",
+          "Generous DC oversizing up to 30 kWp captures morning, evening and east-west rooftop yield.",
+          "Integrated backup port switches critical three-phase loads within milliseconds without external contactors.",
+          "Modular pairing with GoodWe ESA BAT-D LFP packs scales from residential backup to commercial storage."
+        ],
+        "post_title": "GoodWe ESA GW15K-ETA-G20 (15 kW three-phase hybrid inverter)"
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 15-kW-Hybrid-Wechselrichter für Dach-PV-Anlagen bis 30 kWp auf Wohn- und Gewerbegebäuden nach VDE-AR-N 4105. Mit integrierter Ersatzstromfunktion und direkter Kopplung an modulare GoodWe-ESA-BAT-D-Hochvoltspeicher (Batteriemodule separat).</p>",
+        "benefit_bullets": [
+          "Zertifiziert nach VDE-AR-N 4105 mit dreiphasig unsymmetrischer Phasenausregelung für hohen Eigenverbrauch.",
+          "Großzügiger PV-Eingang bis 30 kWp nutzt auch Ost-West-Dächer und Schwachlicht optimal aus.",
+          "Integrierter Backup-Ausgang versorgt dreiphasige Ersatzstromkreise ohne externes Schützfeld.",
+          "Modulare Kopplung mit GoodWe-ESA-BAT-D-Speichern wächst vom Wohnhaus bis zum Gewerbebetrieb mit."
+        ],
+        "post_title": "GoodWe ESA GW15K-ETA-G20 (15 kW Dreiphasen-Hybrid-Wechselrichter)"
+      }
+    }
+  ]
+}

@@ -134,17 +134,18 @@ final class PageEntities {
 	 * @return list<array<string,mixed>>
 	 */
 	public function product(): array {
+		$url  = CanonicalProductFamilies::canonical_url( $this->post->ID, $this->url );
 		$node = array(
 			'@type'      => array( 'ItemPage', 'WebPage' ),
-			'@id'        => $this->url . '#webpage',
-			'url'        => $this->url,
+			'@id'        => $url . '#webpage',
+			'url'        => $url,
 			'name'       => $this->title,
 			'inLanguage' => $this->publisher()->lang,
 			'isPartOf'   => array( '@id' => $this->home . '#website' ),
 			'publisher'  => array( '@id' => $this->publisher()->id ),
-			'mainEntity' => array( '@id' => $this->url . '#product' ),
+			'mainEntity' => array( '@id' => $url . '#product' ),
 		);
-		return array( $node, self::breadcrumb( ProductView::crumbs( $this->post->ID ), $this->url ) );
+		return array( $node, self::breadcrumb( ProductView::crumbs( $this->post->ID ), $url ) );
 	}
 
 	/**

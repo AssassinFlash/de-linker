@@ -1,0 +1,299 @@
+{
+  "shop_meta": {
+    "en": {
+      "id": 1034,
+      "seopress_title": "Solar Inverters & Commercial Battery Storage – Linker",
+      "seopress_desc": "Compare three-phase hybrid inverters, commercial LFP battery cabinets, EV wallboxes and smart meters with VDE certificates for European solar projects."
+    },
+    "de": {
+      "id": 6853,
+      "seopress_title": "Wechselrichter & Gewerbespeicher Übersicht – Linker",
+      "seopress_desc": "Dreiphasige Hybrid-Wechselrichter, LFP-Gewerbespeicher, Wallboxen und Smart Meter mit VDE-Zertifikaten und Datenblättern für europäische Solarprojekte."
+    }
+  },
+  "faq_patches": {
+    "DLK-SAJ-H225KT3": {
+      "0": {
+        "answer": "The packaging list covers the H2 inverter, a mounting bracket, PV connectors (T3*6 x2, T2*4 x2), pluggable terminal blocks (2-pin x2, 3-pin x1, 6-pin x1), a waterproof communication terminal cover, positive and negative battery connectors (x2 each), an AC terminal, M6 × 50 screw suite x4, a waterproof AC terminal cover, an eSolar AIO3, a smart meter, three current transformers, a meter COMM cable (10 m), RJ45 plugs x10, and documents (user manual, quick installation guide, warranty card, packaging list)."
+      }
+    },
+    "DLK-SAJ-H230KT3DE": {
+      "1": {
+        "answer": "The unpacking list covers the H2 series, not the H2-30K-T3-DE alone. It lists: H2 inverter x1, hexagon Philips bolt group M5 × 12 screw x5, PV connectors T3*6 x2 and T2*4 x2, pluggable terminal block 2-pin x2, 3-pin x1 and 6-pin x1, waterproof communication terminal cover x1, mounting bracket x1, positive battery connector x2, negative battery connector x2, AC terminal x10, M6 × 50 screw suite x4, eSolar AIO3 x1, waterproof AC terminal cover x1, smart meter x1, current transformer x3, meter COMM cable x1 (10 m), RJ45 plug x10, and documents (user manual, quick installation guide, warranty card, packaging list)."
+      }
+    },
+    "DLK-GOODWE-GW50KET10": {
+      "0": {
+        "answer": "No. When PV input voltage exceeds 980 V, the GW50K-ET-10 enters standby mode and returns to normal operation only after PV voltage drops below 970 V. Its MPPT operating voltage range is 165 to 850 V (400 to 850 V at nominal power in the user manual).",
+        "answer_de": "Nein. Laut Herstellerangabe wechselt der Wechselrichter GW50K-ET-10 bei einer PV-Eingangsspannung über 980 V in den Standby-Modus und kehrt erst unterhalb von 970 V in den Normalbetrieb zurück. Der MPPT-Betriebsspannungsbereich liegt bei 165 bis 850 V (400 bis 850 V bei Nennleistung laut Benutzerhandbuch)."
+      },
+      "1": {
+        "answer": "The GW50K-ET-10 holds both a low-voltage VDE-AR-N 4105 unit certificate (TÜV Rheinland Registration No. A3 50626232 0001) and a medium-/high-voltage VDE-AR-N 4110 and VDE-AR-N 4120 unit certificate (Certificate No. 968/GI 2226.01/25). The certification covers the inverter without the optional STS module.",
+        "answer_de": "Für den Wechselrichter GW50K-ET-10 liegen sowohl das Einheitenzertifikat nach VDE-AR-N 4105 für das Niederspannungsnetz (TÜV Rheinland Registrier-Nr. A3 50626232 0001) als auch das Einheitenzertifikat nach VDE-AR-N 4110 und VDE-AR-N 4120 (Zertifikat Nr. 968/GI 2226.01/25) vor. Das Zertifikat erfasst den Wechselrichter ohne das optionale STS-Modul."
+      },
+      "2": {
+        "answer": "GoodWe lists Lynx C101-10, C120-10, C138-10, and C156-10 (BMS version 25600 or later) as well as BAT-AC models GW61.4-BAT-AC-G10, GW102.4-BAT-AC-G10, and GW112.6-BAT-AC-G10 (requiring inverter firmware ARM 10 or later). At 100 A max port current, GW112.6-BAT-AC-G10 (563.2 V), C138-10, and C156-10 reach full 50 kW rated power, whereas a single GW61.4-BAT-AC-G10 (307.2 V), C101-10, or C120-10 sits below 50 kW.",
+        "answer_de": "GoodWe führt die Lynx C101-10, C120-10, C138-10 und C156-10 (ab BMS-Version 25600) sowie die BAT-AC-Modelle GW61.4-BAT-AC-G10, GW102.4-BAT-AC-G10 und GW112.6-BAT-AC-G10 (ab Wechselrichter-Firmware ARM 10) auf. Am 100-A-Port erreichen GW112.6-BAT-AC-G10 (563,2 V), C138-10 und C156-10 volle 50 kW, während ein einzelner GW61.4-BAT-AC-G10 (307,2 V), C101-10 oder C120-10 unter 50 kW bleibt."
+      },
+      "3": {
+        "answer": "For a single inverter, GoodWe specifies a GM330 meter (with external 200 to 5,000 A: 5 A CTs) or GM3000 meter. For up to 10 inverters in parallel, GoodWe specifies SEC3000C plus one WiFi/LAN Kit-20 per inverter (all running matching firmware at ARM 11.475 and DSP 4.400 or later). Backup uses the STS200-80-10 transfer cabinet (software 4.400 or later): single-inverter transfer takes under 10 ms below 50 kW, while parallel off-grid transfer takes under 20 ms below 90% combined rating (ET solutions manual).",
+        "answer_de": "Für ein Einzelgerät nennt GoodWe einen Zähler GM330 (mit externen Wandlern 200 bis 5.000 A: 5 A) oder GM3000. Für bis zu 10 parallel betriebene Wechselrichter sind der SEC3000C und je Gerät ein WiFi/LAN Kit-20 vorgesehen (identischer Softwarestand ab ARM 11.475 und DSP 4.400). Für Ersatzstrom dient der STS200-80-10 (ab Schranksoftware 4.400): am Einzelgerät unter 10 ms Umschaltzeit unter 50 kW, im parallelen Inselbetrieb unter 20 ms unter 90 % Gesamtnennleistung (ET-Systemhandbuch)."
+      },
+      "4": {
+        "answer": "The GW50K-ET-10 supports TN-S, TN-C, TN-C-S, and TT three-phase four-wire/five-wire grid configurations (380/400 V, 3L/N/PE) and unbalanced three-phase AC output up to 18.33 kW per phase.",
+        "answer_de": "Laut Benutzerhandbuch unterstützt der GW50K-ET-10 die Netzformen TN-S, TN-C, TN-C-S und TT (380/400 V, 3L/N/PE) sowie einen unsymmetrischen dreiphasigen AC-Ausgang mit bis zu 18,33 kW pro Phase."
+      }
+    },
+    "DLK-GOODWE-GW80KETG10": {
+      "0": {
+        "answer": "GW80K-ET-G10 pairs with 1 to 4 cabinets of GW61.4-BAT-AC-G10, GW112.6-BAT-AC-G10 (air-conditioned HV DC), or GW208.9-BAT-LC-G10 (liquid-cooled direct string), as well as Lynx C 101 to 156 kWh. It is not compatible with GW261.2-BAT-LCD-G10.",
+        "answer_de": "Laut Herstellerangabe arbeitet der GW80K-ET-G10 mit 1 bis 4 Schränken des Typs GW61.4-BAT-AC-G10, GW112.6-BAT-AC-G10 oder GW208.9-BAT-LC-G10 sowie Lynx C 101 bis 156 kWh. Mit dem GW261.2-BAT-LCD-G10 besteht keine Kompatibilität."
+      },
+      "1": {
+        "answer": "GW80K-ET-G10 accepts up to 160 kW DC PV across 8 MPPTs (16 strings, 42 A per MPPT; standby between 950 and 1000 V), provides two independent 300 to 800 V battery ports rated at 100 A continuous each (88 kW max charge/discharge), and delivers 80 kW nominal / 88 kW (88 kVA, 127.1 A at 400 V) maximum continuous AC power.",
+        "answer_de": "Laut Herstellerangabe verarbeitet der GW80K-ET-G10 bis zu 160 kW PV an 8 MPPTs (16 Strings, 42 A je MPPT; Standby zwischen 950 und 1000 V), stellt zwei unabhängige 300-bis-800-V-Batterieeingänge mit je 100 A Dauerstrom (88 kW) bereit und liefert 80 kW Nenn- bzw. 88 kW / 88 kVA (127,1 A bei 400 V) maximale AC-Dauerleistung."
+      },
+      "2": {
+        "answer": "GW80K-ET-G10 holds both the VDE-AR-N 4105 low-voltage conformity certificate (TÜV Rheinland A3 50694726 0001) and the VDE-AR-N 4110 / 4120 unit certificate (SGS 250008RECO14-CER).",
+        "answer_de": "Für den GW80K-ET-G10 liegen sowohl der Konformitätsnachweis nach VDE-AR-N 4105 (TÜV Rheinland A3 50694726 0001) als auch das Einheitenzertifikat nach VDE-AR-N 4110 / 4120 (SGS 250008RECO14-CER) vor."
+      }
+    },
+    "DLK-GOODWE-GW9999KETG10": {
+      "0": {
+        "answer": "Enter 99.99 kW / 99.99 kVA (144.4 A rated and maximum AC current at 400 V). Both the EMEA-DE V1.1 datasheet and the ET 50 to 100 kW user manual V1.2 (listing 1/3 × 99.99 kW per-phase unbalanced output) cap continuous active and apparent output strictly at 99.99 kW / 99.99 kVA.",
+        "answer_de": "Tragen Sie 99,99 kW bzw. 99,99 kVA (144,4 A Nenn- und Maximalstrom bei 400 V) ein. Sowohl das EMEA-Datenblatt DE V1.1 als auch das Benutzerhandbuch V1.2 (mit 1/3 × 99,99 kW unsymmetrischer Phasenleistung) begrenzen Dauerwirk- und Scheinleistung fest auf 99,99 kW / 99,99 kVA."
+      },
+      "1": {
+        "answer": "No. GW99.99K-ET-G10 keeps the exact 200 kW maximum PV input across 8 MPPTs (16 strings, 42 A per MPPT) and two 110 A continuous HV battery inputs (300 to 800 V) of GW100K-ET-G10, capping only AC active/apparent output and maximum battery power at 99.99 kW.",
+        "answer_de": "Nein. Laut Herstellerangabe behält der GW99.99K-ET-G10 die vollen 200 kW PV-Eingangsleistung an 8 MPPTs (16 Strings, 42 A je MPPT) sowie die zwei 110-A-Batterieeingänge (300 bis 800 V) des GW100K-ET-G10 und deckelt lediglich die maximale AC- und Batterieleistung auf 99,99 kW."
+      },
+      "2": {
+        "answer": "The GoodWe EMEA Battery Compatibility Overview V029.1 lists 1 to 4 cabinets of GW61.4-BAT-AC-G10, GW112.6-BAT-AC-G10, or GW208.9-BAT-LC-G10 (plus Lynx C 101 to 156 kWh) for GW99.99K-ET-G10.",
+        "answer_de": "Die GoodWe-Kompatibilitätsübersicht EMEA V029.1 führt 1 bis 4 Schränke der Typen GW61.4-BAT-AC-G10, GW112.6-BAT-AC-G10 oder GW208.9-BAT-LC-G10 (sowie Lynx C 101 bis 156 kWh) für den GW99.99K-ET-G10 auf."
+      }
+    },
+    "DLK-GOODWE-GW100KETG10": {
+      "0": {
+        "answer": "No. When PV input voltage sits between 950 V and 1000 V, the inverter enters standby mode and automatically resumes normal operation once voltage returns to 950 V or below (160 to 950 V MPPT range).",
+        "answer_de": "Nein. Laut Herstellerangabe wechselt der GW100K-ET-G10 bei PV-Eingangsspannungen zwischen 950 V und 1000 V in den Standby-Modus und nimmt bei Rückkehr auf 950 V oder darunter (MPPT-Bereich 160 bis 950 V) den Normalbetrieb wieder auf."
+      },
+      "1": {
+        "answer": "GW100K-ET-G10 delivers 100 kW nominal and 110 kW / 110 kVA (158.8 A at 400 V) maximum continuous AC and battery power, providing 10.01 kW / 10.01 kVA more continuous throughput than the 99.99 kW / 99.99 kVA (144.4 A) threshold-capped GW99.99K-ET-G10.",
+        "answer_de": "Laut Herstellerangabe erreicht der GW100K-ET-G10 bei 100 kW Nennleistung dauerhaft bis zu 110 kW / 110 kVA (158,8 A bei 400 V) auf AC- und Batterieseite und bietet damit 10,01 kW / 10,01 kVA mehr Dauerleistung als das bei 99,99 kW / 99,99 kVA (144,4 A) abgeriegelte Schwellenmodell GW99.99K-ET-G10."
+      },
+      "2": {
+        "answer": "One GW100K-ET-G10 supports 1 to 4 cabinets of GW112.6-BAT-AC-G10 (up to 450.4 kWh) or 1 to 4 cabinets of GW208.9-BAT-LC-G10 (up to 835.6 kWh).",
+        "answer_de": "Laut Herstellerangabe unterstützt ein einzelner GW100K-ET-G10 jeweils 1 bis 4 Schränke des Typs GW112.6-BAT-AC-G10 (bis 450,4 kWh) oder GW208.9-BAT-LC-G10 (bis 835,6 kWh)."
+      }
+    },
+    "DLK-GOODWE-LXC10110": {
+      "0": {
+        "answer": "The LX C101-10 is an IP21 indoor cabinet. The complete system weighs 1,120 kg and needs a level floor that can carry that weight. Choose a location away from standing water and heat sources. The clearance drawing shows the space required around the cabinet.",
+        "answer_de": "Der LX C101-10 ist ein Batterieschrank mit Schutzart IP21 für Innenräume. Das komplette System wiegt 1 120 kg. Der Boden muss eben und für dieses Gewicht ausgelegt sein. Der Standort muss vor Wasseransammlungen geschützt sein und Abstand zu Wärmequellen bieten. Die erforderlichen Freiräume zeigt die Aufstellzeichnung im Handbuch."
+      },
+      "1": {
+        "answer": "One LX C101-10 delivery comprises 11 LX C9.2-10 battery modules (38.4 V, 9.21 kWh each) and 1 battery cabinet with integrated PCU, 2 power output connectors, 1 AC connector, battery power connecting bars (A × 1, B × 1, C × 9, D × 1), 1 PCU-to-battery COM cable, 10 inter-battery COM cables, 56 M6 screws, 24 M8 screws, 2 PE terminals, 20 cable ties, 4 mounting hooks, 1 ETC/BTC inverter communication cable, 1 document pack and 2 top-layer sealing plates (on LX C101-10, no battery module is installed on the top layer).",
+        "answer_de": "Laut Verpackungsliste im Betriebshandbuch umfasst ein System LX C101-10 insgesamt 11 Batteriemodule des Typs LX C9.2-10 (je 38,4 V, 9,21 kWh) sowie 1 Batterieschrank mit integrierter PCU, 2 Leistungsausgangsverbinder, 1 AC-Steckverbinder, Batterieleistungs-Anschlussschienen (A × 1, B × 1, C × 9, D × 1), 1 COM-Kabel zwischen PCU und Batterie, 10 Batterie-COM-Kabel, 56 M6-Schrauben, 24 M8-Schrauben, 2 PE-Kabelschuhe, 20 Kabelbinder, 4 Montagehaken, 1 Kommunikationskabel für Wechselrichter der Serien ETC/BTC, 1 Dokumentenpaket sowie 2 obere Abschlussplatten (beim LX C101-10 wird auf der obersten Ebene kein Batteriemodul eingebaut)."
+      },
+      "2": {
+        "answer": "One cabinet cannot supply the full 50 kW. Its nominal DC power is 42.24 kW, and GoodWe explicitly lists the limit in the battery compatibility overview. GoodWe lists the LX C101-10 for ET 40–50 kW. The solutions manual specifies battery management system (BMS) version 25600 or later, identified by a date of 1 June 2024 or later in the serial number.",
+        "answer_de": "Ein einzelner Schrank erreicht die vollen 50 kW nicht. Seine DC-Nennleistung beträgt 42,24 kW. GoodWe nennt diese Einschränkung in der Batterie-Kompatibilitätsübersicht. GoodWe führt den LX C101-10 als kompatibel mit der Serie ET 40–50 kW. Das Systemhandbuch verlangt die BMS-Version 25600 oder höher, erkennbar am Datum ab dem 1. Juni 2024 in der Seriennummer."
+      },
+      "3": {
+        "answer": "An ET 40–50 kW accepts up to three LX C101-10 cabinets of the same model on its battery input. The Lynx C manual also shows up to three cabinets per battery port for the ETC/BTC layouts. Multiple cabinets need the parallel connection accessories. GoodWe limits its warranty to the capacity installed at commissioning and excludes later capacity expansion (Lynx C warranty).",
+        "answer_de": "An den Batterieeingang eines ET 40–50 kW lassen sich bis zu drei baugleiche Schränke LX C101-10 anschließen. Für die ETC/BTC-Schaltungen zeigt das Lynx-C-Handbuch ebenfalls bis zu drei Schränke je Batterieeingang. Für mehrere Schränke ist das Zubehör zur Parallelschaltung erforderlich. Die GoodWe-Garantie gilt für die bei der Inbetriebnahme installierte Kapazität und schließt eine spätere Erweiterung aus (Lynx-C-Garantiebedingungen)."
+      }
+    },
+    "DLK-GOODWE-LXC13810": {
+      "0": {
+        "answer": "The LX C138-10 is an IP21 indoor cabinet. The complete system weighs 1,480 kg and needs a level floor that can carry that weight. Choose a location away from standing water and heat sources. The clearance drawing shows the space required around the cabinet.",
+        "answer_de": "Der LX C138-10 ist ein Batterieschrank mit Schutzart IP21 für Innenräume. Das komplette System wiegt 1 480 kg. Der Boden muss eben und für dieses Gewicht ausgelegt sein. Der Standort muss vor Wasseransammlungen geschützt sein und Abstand zu Wärmequellen bieten. Die erforderlichen Freiräume zeigt die Aufstellzeichnung im Handbuch."
+      },
+      "1": {
+        "answer": "One LX C138-10 delivery comprises 15 LX C9.2-10 battery modules (38.4 V, 9.21 kWh each) and 1 battery cabinet with integrated PCU, 2 power output connectors, 1 AC connector, battery power connecting bars (A × 1, B × 1, C × 13, D × 1), 1 PCU-to-battery COM cable, 14 inter-battery COM cables, 72 M6 screws, 32 M8 screws, 2 PE terminals, 20 cable ties, 4 mounting hooks, 1 ETC/BTC inverter communication cable, 1 document pack and 2 top-layer sealing plates (on LX C138-10, no battery module is installed on the top layer).",
+        "answer_de": "Laut Verpackungsliste im Betriebshandbuch umfasst ein System LX C138-10 insgesamt 15 Batteriemodule des Typs LX C9.2-10 (je 38,4 V, 9,21 kWh) sowie 1 Batterieschrank mit integrierter PCU, 2 Leistungsausgangsverbinder, 1 AC-Steckverbinder, Batterieleistungs-Anschlussschienen (A × 1, B × 1, C × 13, D × 1), 1 COM-Kabel zwischen PCU und Batterie, 14 Batterie-COM-Kabel, 72 M6-Schrauben, 32 M8-Schrauben, 2 PE-Kabelschuhe, 20 Kabelbinder, 4 Montagehaken, 1 Kommunikationskabel für Wechselrichter der Serien ETC/BTC, 1 Dokumentenpaket sowie 2 obere Abschlussplatten (beim LX C138-10 wird auf der obersten Ebene kein Batteriemodul eingebaut)."
+      },
+      "2": {
+        "answer": "The cabinet is rated at 57.60 kW DC at nominal voltage and 100 A. That covers 50 kW at nominal conditions. Available power falls as battery voltage or allowable current falls. Temperature and state of charge can limit current (battery datasheet). GoodWe lists the LX C138-10 for ET 40–50 kW. The solutions manual specifies battery management system (BMS) version 25600 or later, identified by a date of 1 June 2024 or later in the serial number.",
+        "answer_de": "Der Schrank liefert bei Nennspannung und 100 A eine DC-Nennleistung von 57,60 kW. Damit stehen unter Nennbedingungen 50 kW zur Verfügung. Sinkt die Batteriespannung oder der zulässige Strom, sinkt die verfügbare Leistung. Temperatur und Ladezustand können den Strom begrenzen (Batteriedatenblatt). GoodWe führt den LX C138-10 als kompatibel mit der Serie ET 40–50 kW. Das Systemhandbuch verlangt die BMS-Version 25600 oder höher, erkennbar am Datum ab dem 1. Juni 2024 in der Seriennummer."
+      },
+      "3": {
+        "answer": "An ET 40–50 kW accepts up to three LX C138-10 cabinets of the same model on its battery input. The Lynx C manual also shows up to three cabinets per battery port for the ETC/BTC layouts. Multiple cabinets need the parallel connection accessories. GoodWe limits its warranty to the capacity installed at commissioning and excludes later capacity expansion (Lynx C warranty).",
+        "answer_de": "An den Batterieeingang eines ET 40–50 kW lassen sich bis zu drei baugleiche Schränke LX C138-10 anschließen. Für die ETC/BTC-Schaltungen zeigt das Lynx-C-Handbuch ebenfalls bis zu drei Schränke je Batterieeingang. Für mehrere Schränke ist das Zubehör zur Parallelschaltung erforderlich. Die GoodWe-Garantie gilt für die bei der Inbetriebnahme installierte Kapazität und schließt eine spätere Erweiterung aus (Lynx-C-Garantiebedingungen)."
+      }
+    },
+    "DLK-GOODWE-LXC15610": {
+      "0": {
+        "answer": "The LX C156-10 is an IP21 indoor cabinet. The complete system weighs 1,650 kg and needs a level floor that can carry that weight. Choose a location away from standing water and heat sources. The clearance drawing shows the space required around the cabinet.",
+        "answer_de": "Der LX C156-10 ist ein Batterieschrank mit Schutzart IP21 für Innenräume. Das komplette System wiegt 1 650 kg. Der Boden muss eben und für dieses Gewicht ausgelegt sein. Der Standort muss vor Wasseransammlungen geschützt sein und Abstand zu Wärmequellen bieten. Die erforderlichen Freiräume zeigt die Aufstellzeichnung im Handbuch."
+      },
+      "1": {
+        "answer": "One LX C156-10 delivery comprises 17 LX C9.2-10 battery modules (38.4 V, 9.21 kWh each) and 1 battery cabinet with integrated PCU, 2 power output connectors, 1 AC connector, battery power connecting bars (A × 1, B × 1, C × 15, D × 1), 1 PCU-to-battery COM cable, 16 inter-battery COM cables, 72 M6 screws, 36 M8 screws, 2 PE terminals, 20 cable ties, 4 mounting hooks, 1 ETC/BTC inverter communication cable, 1 document pack (all cabinet layers are populated with modules, so 0 sealing plates are used).",
+        "answer_de": "Laut Verpackungsliste im Betriebshandbuch umfasst ein System LX C156-10 insgesamt 17 Batteriemodule des Typs LX C9.2-10 (je 38,4 V, 9,21 kWh) sowie 1 Batterieschrank mit integrierter PCU, 2 Leistungsausgangsverbinder, 1 AC-Steckverbinder, Batterieleistungs-Anschlussschienen (A × 1, B × 1, C × 15, D × 1), 1 COM-Kabel zwischen PCU und Batterie, 16 Batterie-COM-Kabel, 72 M6-Schrauben, 36 M8-Schrauben, 2 PE-Kabelschuhe, 20 Kabelbinder, 4 Montagehaken, 1 Kommunikationskabel für Wechselrichter der Serien ETC/BTC, 1 Dokumentenpaket (alle Schrankebenen sind mit Modulen bestückt, daher 0 Abschlussplatten)."
+      },
+      "2": {
+        "answer": "The cabinet is rated at 65.28 kW DC at nominal voltage and 100 A. That covers 50 kW at nominal conditions. Available power falls as battery voltage or allowable current falls. Temperature and state of charge can limit current (battery datasheet). GoodWe lists the LX C156-10 for ET 40–50 kW. The solutions manual specifies battery management system (BMS) version 25600 or later, identified by a date of 1 June 2024 or later in the serial number.",
+        "answer_de": "Der Schrank liefert bei Nennspannung und 100 A eine DC-Nennleistung von 65,28 kW. Damit stehen unter Nennbedingungen 50 kW zur Verfügung. Sinkt die Batteriespannung oder der zulässige Strom, sinkt die verfügbare Leistung. Temperatur und Ladezustand können den Strom begrenzen (Batteriedatenblatt). GoodWe führt den LX C156-10 als kompatibel mit der Serie ET 40–50 kW. Das Systemhandbuch verlangt die BMS-Version 25600 oder höher, erkennbar am Datum ab dem 1. Juni 2024 in der Seriennummer."
+      },
+      "3": {
+        "answer": "An ET 40–50 kW accepts up to three LX C156-10 cabinets of the same model on its battery input. The Lynx C manual also shows up to three cabinets per battery port for the ETC/BTC layouts. Multiple cabinets need the parallel connection accessories. GoodWe limits its warranty to the capacity installed at commissioning and excludes later capacity expansion (Lynx C warranty).",
+        "answer_de": "An den Batterieeingang eines ET 40–50 kW lassen sich bis zu drei baugleiche Schränke LX C156-10 anschließen. Für die ETC/BTC-Schaltungen zeigt das Lynx-C-Handbuch ebenfalls bis zu drei Schränke je Batterieeingang. Für mehrere Schränke ist das Zubehör zur Parallelschaltung erforderlich. Die GoodWe-Garantie gilt für die bei der Inbetriebnahme installierte Kapazität und schließt eine spätere Erweiterung aus (Lynx-C-Garantiebedingungen)."
+      }
+    },
+    "DLK-GOODWE-GW614BATACG10": {
+      "0": {
+        "answer": "Actual battery power equals Working Voltage multiplied by the lower of battery current or inverter port current. Because GW61.4-BAT-AC-G10 operates at 307.2 V nominal (275.52 to 346.56 V), a 100 A ET50 port limits power to roughly 30.7 kW and a 110 A ET100 port limits it to roughly 33.8 kW; select GW112.6-BAT-AC-G10 (563.2 V) when higher single-cabinet kW is needed.",
+        "answer_de": "Laut Herstellerangabe ergibt sich die reale Batterieleistung aus Arbeitsspannung mal dem kleineren Stromwert von Batterie oder Wechselrichterport. Bei 307,2 V Nennspannung (275,52 bis 346,56 V) begrenzt ein 100-A-Port am ET50 die Leistung auf rund 30,7 kW (bzw. 110 A am ET100 auf rund 33,8 kW); für höhere Einzelschrankleistung steht der 563,2-V-Schrank GW112.6-BAT-AC-G10 bereit."
+      },
+      "1": {
+        "answer": "The GoodWe BAT-C Quick Installation Guide V1.7 and Compatibility Statement list ET 15 to 30 kW (ARM 13 or later, Cu 10 mm² DC cable), ET 40 to 50 kW (ARM 10 or later, Cu 25 mm² DC cable), and ET 80 to 100 kW (Cu 25 mm² DC cable). It is not compatible with 700 to 1,000 V ETR inverters.",
+        "answer_de": "Die Kurzanleitung BAT-C V1.7 und die Kompatibilitätserklärung nennen ET 15 bis 30 kW (ab ARM 13, Cu 10 mm²), ET 40 bis 50 kW (ab ARM 10, Cu 25 mm²) sowie ET 80 bis 100 kW (Cu 25 mm²). Mit den 700-bis-1.000-V-Wechselrichtern der Serie ETR besteht keine Kompatibilität."
+      },
+      "2": {
+        "answer": "GW61.4-BAT-AC-G10 houses six 10.24 kWh LFP packs (61.4 kWh nominal / 60.0 kWh usable) inside a 1,055 × 2,000 × 1,055 mm IP55 / C4 outdoor cabinet weighing under 950 kg, equipped with active air-conditioner cooling (-20 to +55 °C) and both pack-level and cabinet-level aerosol fire suppression.",
+        "answer_de": "Laut Datenblatt BAT-C EMEA DE V1.1 integriert der GW61.4-BAT-AC-G10 sechs 10,24-kWh-LFP-Packs (61,4 kWh Nennenergie / 60,0 kWh nutzbar) im 1.055 × 2.000 × 1.055 mm großen IP55-/C4-Außenschrank unter 950 kg inklusive aktiver Klimaanlage (-20 bis +55 °C) sowie Aerosol-Feuerlöschung auf Pack- und Schrankebene."
+      }
+    },
+    "DLK-GOODWE-GW1126BATACG10": {
+      "0": {
+        "answer": "AC refers to active air-conditioned thermal management (door-mounted industrial HVAC with heating, cooling, and automatic dehumidification), not an AC-coupled inverter output. The cabinet outputs high-voltage DC across 505.12 to 635.36 V (563.2 V nominal) and connects to an external GoodWe ET hybrid inverter.",
+        "answer_de": "AC bezeichnet die aktive Schrankklimatisierung (türintegriertes Industrieklimagerät zum Heizen, Kühlen und Entfeuchten) und keinen AC-gekoppelten Wechselrichterausgang. Laut Datenblatt BAT-C 61,4 bis 112,6 kWh liefert der Schrank Hochvolt-Gleichstrom von 505,12 bis 635,36 V (563,2 V Nennspannung) für einen externen GoodWe-ET-Hybridwechselrichter."
+      },
+      "1": {
+        "answer": "GW112.6-BAT-AC-G10 pairs with ET 15 to 30 kW (ARM 13 or newer), ET 40 to 50 kW (ARM 10 or newer), and ET 80 to 100 kW (1 to 4 cabinets in parallel, up to 450.4 kWh). It is not compatible with ETR 80 to 125 kW inverters.",
+        "answer_de": "Laut Herstellerangabe arbeitet der GW112.6-BAT-AC-G10 mit den Serien ET 15 bis 30 kW (ab ARM 13), ET 40 bis 50 kW (ab ARM 10) sowie ET 80 bis 100 kW (1 bis 4 Schränke parallel bis 450,4 kWh). Mit ETR 80 bis 125 kW besteht keine Kompatibilität."
+      },
+      "2": {
+        "answer": "Yes. The BAT-C 60 to 112.6 kWh user manual packing list includes the ET100 inverter mounting bracket hardware along with 2 m DC battery power cables and a 5 m battery-to-inverter communication cable inside the standard delivery scope.",
+        "answer_de": "Ja. Gemäß Packliste im Benutzerhandbuch BAT-C 60 bis 112,6 kWh gehören die Montagehalterung für den ET100-Wechselrichter sowie 2 m lange DC-Leistungskabel und ein 5 m langes Kommunikationskabel zum serienmäßigen Lieferumfang."
+      }
+    },
+    "DLK-GOODWE-GW2089BATLCDG10": {
+      "0": {
+        "answer": "In GoodWe BAT-C model designations, LC indicates liquid cooling and the trailing D indicates an integrated DC/DC converter stage (neither LC nor LCD carries a door display screen). The internal DC/DC module regulates the 4-pack cabinet output across 700 to 1000 V DC with 180 A maximum input and output current (125.3 kW).",
+        "answer_de": "In der GoodWe-Typenbezeichnung BAT-C steht LC für Flüssigkeitskühlung und das abschließende D für einen integrierten DC/DC-Steller (weder LC noch LCD besitzen ein Türdisplay). Laut Herstellerangabe regelt das DC/DC-Modul die Ausgangsspannung des 4-Pack-Schranks auf 700 bis 1000 V DC bei maximal 180 A Ein- und Ausgangsstrom (125,3 kW)."
+      },
+      "1": {
+        "answer": "GoodWe consolidated its current EMEA Compatibility Overview V029.1 around GW208.9-BAT-LC-G10 for ET 80 to 100 kW inverters and GW261.2-BAT-LCD-G10 for ETR 80 to 125 kW inverters. The 208.9 kWh LCD model remains technically documented in the EMEA V1.0 datasheet and the BAT-C user manual.",
+        "answer_de": "GoodWe bündelt die aktuelle EMEA-Kompatibilitätsübersicht V029.1 auf den GW208.9-BAT-LC-G10 für ET 80 bis 100 kW sowie den GW261.2-BAT-LCD-G10 für ETR 80 bis 125 kW. Technisch dokumentiert bleibt die 208,9-kWh-LCD-Ausführung im EMEA-Datenblatt V1.0 sowie im BAT-C-Benutzerhandbuch."
+      },
+      "2": {
+        "answer": "The outdoor IP55 cabinet measures 1050 × 2025 × 1565 mm (W × H × D) and has a maximum mass of 2105 kg including four 52.2 kWh IP67 battery packs and the top DC/DC module.",
+        "answer_de": "Gemäß den technischen Daten im BAT-C-Benutzerhandbuch misst der IP55-Außenschrank 1050 × 2025 × 1565 mm (B × H × T) und erreicht inklusive vier 52,2-kWh-IP67-Batteriepacks sowie oberem DC/DC-Modul eine Maximalmasse von 2105 kg."
+      }
+    },
+    "DLK-GOODWE-GW2612BATLCDG10": {
+      "0": {
+        "answer": "When an ETR boost-stage hybrid inverter is paired with the battery cabinet, the PV operating voltage must stay above 650 V; otherwise voltage-difference current limiting is triggered. In addition, design PV string open-circuit voltage above 813 V for full 5-pack compatibility.",
+        "answer_de": "Laut BAT-C-Benutzerhandbuch muss die PV-seitige Betriebsspannung am ETR-Wechselrichter über 650 V liegen, da andernfalls eine spannungsdifferenzbedingte Strombegrenzung greift. Zusätzlich ist die PV-Leerlaufspannung im Stringdesign über 813 V auszulegen."
+      },
+      "1": {
+        "answer": "The GoodWe EMEA Battery Compatibility Overview V029.1 approves GW261.2-BAT-LCD-G10 for the ETR 80 to 125 kW series (GW80K, GW99.99K, GW100K, GW110K, GW124.99K, and GW125K-ETR-G10) with 1 to 4 cabinets per inverter (261.2 to 1,044.8 kWh). It is not compatible with ET 75 to 100 kW inverters.",
+        "answer_de": "Die GoodWe-Kompatibilitätsübersicht EMEA V029.1 gibt den GW261.2-BAT-LCD-G10 für die Serie ETR 80 bis 125 kW frei (GW80K, GW99.99K, GW100K, GW110K, GW124.99K und GW125K-ETR-G10) mit 1 bis 4 Schränken pro Wechselrichter (261,2 bis 1.044,8 kWh). Mit ET 75 bis 100 kW ist er nicht kompatibel."
+      },
+      "2": {
+        "answer": "GW261.2-BAT-LCD-G10 delivers 261.2 kWh nominal energy across five 52.2 kWh IP67 LFP packs, operates from 746.2 to 1000 V DC via its built-in DC/DC stage, supports 137.5 kW (180 A) charge and discharge at 93% round-trip efficiency, and weighs up to 2440 kg in a 1050 × 2025 × 1565 mm IP55 cabinet.",
+        "answer_de": "Laut Herstellerangabe bietet der GW261.2-BAT-LCD-G10 261,2 kWh Nennenergie aus fünf 52,2-kWh-IP67-Packs, arbeitet über seinen internen DC/DC-Steller im Bereich von 746,2 bis 1000 V DC, leistet 137,5 kW (180 A) bei 93 % Systemwirkungsgrad und wiegt maximal 2440 kg im IP55-Schrank (1050 × 2025 × 1565 mm)."
+      }
+    },
+    "DLK-PYLONTECH-OPTIMUSL260OMNI": {
+      "0": {
+        "answer": "The battery cabinet measures 950 × 1,300 × 2,480 mm (W × D × H, excluding the external PCS footprint) and weighs 2.9 tonnes.",
+        "answer_de": "Der Batterieschrank misst 950 × 1.300 × 2.480 mm (B × T × H, ohne externen PCS-Bauraum) und hat ein Gesamtgewicht von 2,9 Tonnen."
+      }
+    },
+    "DLK-SAJ-H215KT3": {
+      "0": {
+        "answer": "The packaging list includes the H2 inverter, a hexagon Philips bolt group M5 × 12 screw (5 pieces), PV connectors T3*6 (2 pieces) and T2*4 (2 pieces), pluggable terminal blocks (2-pin x2, 3-pin x1, 6-pin x1), a waterproof communication terminal cover, a mounting bracket, positive battery connectors (2 pieces), negative battery connectors (2 pieces), an AC terminal, an M6 × 50 screw suite (4 pieces), an eSolar AIO3, a waterproof AC terminal cover, a smart meter, current transformers (3 pieces), a meter COMM cable (10 m), documents, and RJ45 plugs (10 pieces). The documents include the user manual, quick installation guide, warranty card and packaging list."
+      }
+    },
+    "DLK-SAJ-H220KT3": {
+      "0": {
+        "answer": "The packaging list covers the H2 inverter, a mounting bracket, PV connectors (T3*6 x2, T2*4 x2), pluggable terminal blocks (2-pin x2, 3-pin x1, 6-pin x1), a waterproof communication terminal cover, a waterproof AC terminal cover, an AC terminal, an M6 × 50 screw set x4, positive battery connectors x2, negative battery connectors x2, an eSolar AIO3, a smart meter, current transformers x3, a meter COMM cable (10 m), RJ45 plugs x10, and documents (user manual, quick installation guide, warranty card, packaging list)."
+      },
+      "2": {
+        "answer": "The H2-20K-T3 uses a quick connector for the battery connection. The battery type is LiFePO4, the battery voltage range is 180 - 800 V, and the max. charging/discharging current is 2 × 50 A.",
+        "answer_de": "Der H2-20K-T3 verwendet eine Schnellsteckverbindung für den Akku-Anschluss. Der Akkutyp ist LiFePO4, der Akku-Spannungsbereich beträgt 180 - 800 V und der maximale Lade-/Entladestrom beträgt 2 × 50 A."
+      }
+    },
+    "DLK-SAJ-BU250HV1": {
+      "0": {
+        "answer": "One to five BU2-5.0-HV1 modules combine with one BC2-HV1 control unit to form a SAJ B2 battery stack for standalone SAJ H2 storage inverters (minimum two modules on three-phase H2), while two to five BU2-5.0-HV1 modules stack directly under SAJ HS2 all-in-one inverters without BC2-HV1 (SAJ B2 User Manual V1.2).",
+        "answer_de": "Ein bis fünf Module BU2-5.0-HV1 bilden mit einem Steuermodul BC2-HV1 einen SAJ-B2-Turm für SAJ-H2-Speicherwechselrichter (mindestens zwei Module am dreiphasigen H2); an All-in-One-Systemen SAJ HS2 werden zwei bis fünf Module direkt ohne BC2-HV1 gestapelt (SAJ-B2-Handbuch V1.2)."
+      },
+      "1": {
+        "answer": "A single BU2-5.0-HV1 module houses 32S1P LiFePO4 cells rated 102.4 V nominal (89.6 to 115.2 V operating), 50 Ah, 5.0 kWh rated / 4.5 kWh usable energy, 30 A max current, measuring 261 × 626 × 365 mm (H × W × D) at 50.5 kg (61.5 kg and 461 mm height when combined with BC2-HV1).",
+        "answer_de": "Laut SAJ-B2-Datenblatt und Handbuch V1.2 besitzt ein einzelnes BU2-5.0-HV1 32S1P-LiFePO4-Zellen mit 102,4 V Nennspannung (89,6 bis 115,2 V Betrieb), 50 Ah, 5,0 kWh Nenn- bzw. 4,5 kWh Nutzenergie, 30 A Maximalstrom sowie 261 × 626 × 365 mm (H × B × T) bei 50,5 kg Einzelmasse (61,5 kg und 461 mm Höhe inklusive BC2-HV1)."
+      },
+      "2": {
+        "answer": "Keep uninstalled modules in a dry, ventilated room away from heat sources at -20 to +40 °C (below 3 months) or -20 to +25 °C (3 to 6 months) below 85% RH, and commission the battery within 6 months of factory release.",
+        "answer_de": "Laut Herstellerangabe sind nicht montierte Module trocken und belüftet fern von Wärmequellen bei -20 bis +40 °C (unter 3 Monaten) bzw. -20 bis +25 °C (3 bis 6 Monate) unter 85 % relativer Luftfeuchte aufzubewahren und innerhalb von 6 Monaten ab Werkausgang in Betrieb zu nehmen."
+      }
+    },
+    "DLK-SAJ-BC2HV1": {
+      "0": {
+        "answer": "One BC2-HV1 is required atop every stack of 1 to 5 BU2-5.0-HV1 modules paired with a standalone SAJ H2 hybrid inverter (already included inside complete B2-5.0-HV1 to B2-25.0-HV1 bundles). It is omitted on SAJ HS2 all-in-one systems, where the HS2 inverter mounts directly atop 2 to 5 BU2-5.0-HV1 modules.",
+        "answer_de": "Ein BC2-HV1 wird auf jedem Stapel aus 1 bis 5 BU2-5.0-HV1-Modulen an einem separaten SAJ-H2-Wechselrichter benötigt (in Komplettsets B2-5.0-HV1 bis B2-25.0-HV1 bereits enthalten). Bei All-in-One-Systemen der Serie SAJ HS2 entfällt das BC2-HV1, da der Wechselrichter direkt auf 2 bis 5 BU2-Modulen montiert wird."
+      },
+      "1": {
+        "answer": "The BC2-HV1 package includes the control unit (11 kg, 200 × 626 × 365 mm), two side covers, grounding cable, wall-mounting fasteners (six M4 × 25, two M10 × 80, four M6 × 12, and one M4 × 10 screws), CAN communication cable, 1450 mm and 150 mm power leads, and two DC battery cables to the inverter.",
+        "answer_de": "Laut Herstellerangabe umfasst das Paket die Steuereinheit (11 kg, 200 × 626 × 365 mm), zwei Seitenabdeckungen, Erdungskabel, Schraubensatz (sechs M4 × 25, zwei M10 × 80, vier M6 × 12, eine M4 × 10), Kommunikationskabel, Strombrücken (1450 mm und 150 mm) sowie zwei Batteriekabel zum Wechselrichter."
+      },
+      "2": {
+        "answer": "The SAJ B2 Series Datasheet rates BC2-HV1 for 30 A continuous charge and 30 A continuous discharge across 1 to 5 modules (89.6 to 576.0 V operating window), with a 100 A maximum fault current rating and IP65 protection.",
+        "answer_de": "Das SAJ-B2-Datenblatt spezifiziert das BC2-HV1 für 30 A Dauerlade- und Entladestrom über 1 bis 5 Module (89,6 bis 576,0 V Betriebsspannung), 100 A maximalen Fehlerstrom und Schutzart IP65."
+      }
+    },
+    "DLK-SAJ-BU350TV2PRO": {
+      "0": {
+        "answer": "The BU3-5.0-TV2-PRO is listed as the battery for the HS3 three-phase inverter series. The manual's inverter compatibility table covers HS3-3K-T2, HS3-4K-T2, HS3-5K-T2, HS3-6K-T2, HS3-8K-T2, HS3-10K-T2 and HS3-12K-T2 models."
+      },
+      "1": {
+        "answer": "For the BU3-5.0-TV2-PRO the dimensions are 370 × 695 × 170 mm (H*W*D) and the weight is 52 kg.",
+        "answer_de": "Für das BU3-5.0-TV2-PRO betragen die Abmessungen 370 × 695 × 170 mm (H*B*T) und das Gewicht 52 kg."
+      }
+    },
+    "DLK-CHINT-DTSU666": {
+      "0": {
+        "answer": "No external current transformers are needed. This 0.25 to 5 (80) A direct-connection model measures three-phase currents inline up to 80 A maximum per phase inside a 4-module (72 × 100 × 65 mm) 35 mm DIN-rail housing.",
+        "answer_de": "Externe Stromwandler werden nicht benötigt. Laut technischem Datenblatt Chint DTSU666 und Benutzerhandbuch misst diese Direktanschluss-Ausführung mit 0,25 bis 5 (80) A dreiphasige Ströme direkt bis maximal 80 A je Phase im 4 TE breiten Hutschienengehäuse (72 × 100 × 65 mm)."
+      },
+      "1": {
+        "answer": "Yes. The meter holds European MID Directive B+D certification under EN 50470-1 and EN 50470-3 (Class B active energy accuracy / IEC 62053-21 Class 1.0), supporting both billing-grade energy reading and closed-loop inverter export control.",
+        "answer_de": "Ja. Laut Herstellerangabe ist der Zähler nach der europäischen Messgeräterichtlinie MID Modul B+D gemäß EN 50470-1 und EN 50470-3 (Wirkenergie Klasse B / IEC 62053-21 Klasse 1,0) zertifiziert und eignet sich sowohl für Verrechnungsmessungen als auch für die Wechselrichter-Einspeiseregelung."
+      },
+      "2": {
+        "answer": "RS485 communication connects to terminal 24 (A+) and terminal 25 (B-) using the Modbus-RTU protocol (1200 to 19200 bps, factory default 9600 bps, parity N.8.1, default slave address 1).",
+        "answer_de": "Laut Benutzerhandbuch Chint DTSU666 erfolgt der RS485-Anschluss über Klemme 24 (A+) und Klemme 25 (B-) mit Modbus-RTU-Protokoll (1200 bis 19200 bps, Werkseinstellung 9600 bps, Parität N.8.1, Standardadresse 1)."
+      }
+    },
+    "DLK-GOODWE-EZMANAGER3000": {
+      "0": {
+        "answer": "One gateway running firmware 03/04 or later manages up to 4 GoodWe hybrid inverters, up to 4 GoodWe grid-tied inverters, up to 2 GoodWe EV chargers, 1 SG-Ready heat pump, and up to 12 Shelly smart devices.",
+        "answer_de": "Laut Herstellerangabe koordiniert ein Gateway ab Firmwarestand 03/04 bis zu 4 GoodWe-Hybridwechselrichter, bis zu 4 netzgekoppelte GoodWe-Wechselrichter, bis zu 2 GoodWe-Wallboxen, 1 SG-Ready-Wärmepumpe sowie bis zu 12 Shelly-Geräte."
+      },
+      "1": {
+        "answer": "The EMEA Datasheet V1.1 and User Manual V1.3 document automatic connection to supported European spot-market platforms (such as Nord Pool) in the SEMS+ App, combining utility dynamic import/export rates and user tariff surcharges with AI generation and consumption forecasting to schedule battery charging during low or negative price intervals.",
+        "answer_de": "Laut EMEA-Datenblatt V1.1 und Benutzerhandbuch V1.3 verbindet sich das Gateway über die SEMS+ App automatisch mit unterstützten europäischen Strombörsen (wie Nord Pool), verknüpft dynamische Bezugs- und Einspeisetarife inklusive Tarifaufschlägen mit der KI-Erzeugungs- und Lastprognose und nutzt Niedrig- oder Negativpreisphasen gezielt aus."
+      },
+      "2": {
+        "answer": "GoodWe smart meters and RS485 string inverters wire to the 4 × RS485 COM ports (Modbus-RTU), the SG-Ready heat pump wires to the DO port, and GoodWe hybrid inverters, HCA EV chargers, GoodHeat units, and Shelly devices communicate via the router over LAN/Wi-Fi (wired LAN recommended).",
+        "answer_de": "Laut Herstellerangabe werden GoodWe-Smart-Meter und String-Wechselrichter über die 4 × RS485-Ports (Modbus-RTU) angeschlossen, die SG-Ready-Wärmepumpe über den Schaltausgang DO, während Hybridwechselrichter, HCA-Wallboxen, GoodHeat und Shelly-Aktoren über den Router per LAN/WLAN kommunizieren (LAN empfohlen)."
+      }
+    },
+    "DLK-GOODWE-GW7KHCA20": {
+      "1": {
+        "answer_de": "Zum Lieferumfang gehören: 1 × Wallbox, 1 × AC-Steckverbinder, 1 × Blindbuchse, 4 × Befestigungsschrauben, 4 × Spreizdübel, 1 × RS485-Kommunikationsstecker, 1 × LAN-Kommunikationsstecker, 1 × Schraubendreher, 2 × AC-Aderendhülsen, 1 × RS485-Aderendhülse, 5 × RFID-Karten, 4 × RJ45-Stecker, 2 × wasserdichte Gummistopfen und 1 × Dokumentensatz."
+      }
+    },
+    "DLK-GOODWE-GW22KHCA20": {
+      "1": {
+        "answer_de": "Zum Lieferumfang gehören: 1 × Wallbox, 1 × AC-Steckverbinder, 1 × Blindbuchse, 4 × Befestigungsschrauben, 4 × Spreizdübel, 1 × RS485-Kommunikationsstecker, 1 × LAN-Kommunikationsstecker, 1 × Schraubendreher, 2 × AC-Aderendhülsen, 1 × RS485-Aderendhülse, 5 × RFID-Karten, 4 × RJ45-Stecker, 2 × wasserdichte Gummistopfen und 1 × Dokumentensatz."
+      },
+      "2": {
+        "answer": "Yes. Under German § 14a EnWG rules for controllable loads (SteuVE), the grid operator can temporarily dim grid power import to 4.2 kW rather than shutting the charger off completely. When only the DI4 port is used for § 14a EnWG control, the other DI ports do not need to be wired.",
+        "answer_de": "Ja. Nach § 14a EnWG unterstützt die Wallbox als steuerbare Verbrauchseinrichtung (SteuVE) die temporäre Leistungsdimmung durch den Netzbetreiber auf 4,2 kW Netzbezug (keine Vollabschaltung). Wird ausschließlich der Eingang DI4 für § 14a EnWG genutzt, müssen die übrigen DI-Ports nicht verdrahtet werden."
+      }
+    }
+  }
+}

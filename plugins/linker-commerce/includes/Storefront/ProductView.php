@@ -244,20 +244,37 @@ final class ProductView implements DownloadReader {
 	 * @param string $model The model name.
 	 */
 	private function designation( string $title, string $brand, string $model ): string {
-		$rest = $title;
+		$rest = str_replace( 'OPTIM US', 'OptimUS', $title );
 		foreach ( array( $brand, $model ) as $token ) {
 			if ( '' !== $token ) {
-				$rest = trim( (string) preg_replace( '/\b' . preg_quote( $token, '/' ) . '\b/u', ' ', $rest ) );
+				$rest = trim( (string) preg_replace( '/\b' . preg_quote( $token, '/' ) . '\b/iu', ' ', $rest ) );
 			}
 		}
-		$rest = trim( $rest, " \t-" );
-		// The name's own brackets are dropped: the live page reads "ESA battery
-		// module, 5.12 kWh" where the name says "(ESA battery module, 5.12
-		// kWh)" (measured 2026-10-12, EN and DE).
+		$rest = trim( (string) preg_replace( '/\s+/u', ' ', $rest ), " \t-" );
 		if ( \str_starts_with( $rest, '(' ) && \str_ends_with( $rest, ')' ) ) {
 			$rest = trim( \substr( $rest, 1, -1 ) );
 		}
-		return $rest;
+		$rest = str_ireplace(
+			array( 'three-phase power module', 'single-phase power module' ),
+			array( 'three-phase hybrid inverter', 'single-phase hybrid inverter' ),
+			$rest
+		);
+		$rest = (string) preg_replace(
+			array(
+				'/dreiphasiges\s+(\d+(?:[.,]\d+)?)-kW-Leistungsmodul/iu',
+				'/einphasiges\s+(\d+(?:[.,]\d+)?)-kW-Leistungsmodul/iu',
+				'/dreiphasiges\s+Leistungsmodul/iu',
+				'/einphasiges\s+Leistungsmodul/iu',
+			),
+			array(
+				'$1 kW Dreiphasen-Hybrid-Wechselrichter',
+				'$1 kW Einphasen-Hybrid-Wechselrichter',
+				'Dreiphasen-Hybrid-Wechselrichter',
+				'Einphasen-Hybrid-Wechselrichter',
+			),
+			$rest
+		);
+		return trim( (string) preg_replace( '/\s+/u', ' ', $rest ) );
 	}
 
 	/**

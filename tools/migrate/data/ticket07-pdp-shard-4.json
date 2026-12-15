@@ -1,0 +1,543 @@
+{
+  "products": [
+    {
+      "sku": "DLK-SAJ-ATS1T63A",
+      "en_id": 1178,
+      "de_id": 6839,
+      "en": {
+        "post_excerpt": "<p>Three-phase 63 A automatic backup transfer switch in an IP54 wall enclosure for SAJ H2 hybrid solar storage systems. When grid power fails, it isolates the public mains and transfers protected loads to inverter backup output automatically.</p>",
+        "benefit_bullets": [
+          "Handles three-phase backup circuits up to 63 A (50 A continuous) without custom contactor panel building.",
+          "Automatic mains isolation and return switching simplifies compliant backup wiring for SAJ H2 installations.",
+          "Pre-wired IP54 wall cabinet leaves space for circuit breakers serving grid, backup and smart-load paths.",
+          "Matched specifically to SAJ H2 10 to 30 kW three-phase high-voltage hybrid inverters."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Maximum pass-through is 63 A from -25 to +30 °C, derating linearly from 63 A to 50 A between +30 and +45 °C. Five branch circuit breakers (Hybrid Grid, Hybrid Backup, On-Grid PV, Smart Load, Backup Load) are required and sized to the connected equipment, installed either on the internal DIN rail or in the adjacent distribution board (breakers are not included in the box)."
+          },
+          "2": {
+            "feature_body": "Installing an optional SAJ eManager module inside the pre-wired ATS1-T63-A slot (User Manual V3.0) adds grid-point metering and elekeeper App control of phase-loss transfer and remote off-grid switching. Mount the 520 × 518 × 141 mm, 15.8 kg IP54 panel (≤ 30 dB, natural convection) with ≥ 50 mm clearance above/below, ≥ 30 mm on each side, and ≥ 100 mm in front."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasige 63-A-Notstrom-Umschaltbox im wettergeschützten IP54-Wandgehäuse für dreiphasige SAJ-H2-Hybridwechselrichter. Bei Netzausfall trennt die Einheit das öffentliche Netz sicher ab und schaltet ausgewählte Verbraucher automatisch auf Ersatzstrom um.</p>",
+        "benefit_bullets": [
+          "Schaltet dreiphasige Ersatzstromkreise bis 63 A (50 A Dauerstrom) ohne aufwendigen eigenen Schützaufbau.",
+          "Automatische Netztrennung und Rückschaltung erleichtern die normgerechte Notstrominstallation an SAJ H2.",
+          "Vorverdrahtetes IP54-Wandgehäuse bündelt Netz-, Wechselrichter-, Smart-Load- und Backup-Abgänge übersichtlich.",
+          "Abgestimmt auf dreiphasige SAJ-H2-Hybridwechselrichter der Leistungsklassen 10 bis 30 kW."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-B2100HV1",
+      "en_id": 2067,
+      "de_id": 6750,
+      "en": {
+        "post_excerpt": "<p>Pre-configured 10 kWh (9 kWh usable) high-voltage LFP battery tower with IP65 protection for homes and small commercial buildings. It stacks cleanly with SAJ HS2 all-in-one inverters and pairs with SAJ H2 three-phase hybrid inverters.</p>",
+        "benefit_bullets": [
+          "Provides 9 kWh usable LFP storage capacity for overnight solar self-consumption and backup loads.",
+          "Cable-free internal stack joints shorten mechanical assembly and keep wall or floor layouts tidy.",
+          "Fanless IP65 weather-sealed enclosure operates quietly in utility rooms, cellars or carports.",
+          "Expandable modular architecture lets installers match exact household or small-business kWh demand."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Three-phase H2 battery inputs span 180 to 750/800 V. Because B2-5.0-HV1 runs at 89.6 to 115.2 V, B2-10.0-HV1 (204.8 V nominal, 6,144 W rated power) is the entry stack for every three-phase SAJ H2 inverter. If your project uses an 8 to 10 kW H2 inverter and requires > 6.14 kW continuous battery power, step up to B2-15.0-HV1 (307.2 V, 9,216 W)."
+          },
+          "1": {
+            "feature_body": "Note a common SAJ document distinction: the SAJ B2 Datasheet prints 522 × 626 × 365 mm and 101 kg for the two BU2 battery modules alone, whereas the SAJ B2 User Manual V1.2 prints the complete installed stack including the 200 mm / 11 kg BC2-HV1 top unit at 722 × 626 × 365 mm and 112 kg (~113.5 kg with floor base). Plan wall anchoring for the 722 mm total height."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Vorkonfigurierter, wetterfester Hochvolt-LFP-Speicherturm mit 10 kWh Nennkapazität (9 kWh nutzbar) für Eigenheime, Mehrfamilienhäuser und kleinere Gewerbebetriebe. Das System passt direkt zu dreiphasigen SAJ-HS2- sowie SAJ-H2-Hybridwechselrichtern.</p>",
+        "benefit_bullets": [
+          "Stellt 9 kWh nutzbare LFP-Speicherkapazität für Abendverbrauch und dreiphasigen Ersatzstrom bereit.",
+          "Kabellose Steckverbindungen im Turm beschleunigen den Aufbau und sorgen für ein sauberes Anlagenbild.",
+          "Lüfterloses IP65-Gehäuse arbeitet geräuscharm im Hauswirtschaftsraum, Keller oder geschützten Außenbereich.",
+          "Modularer Turmaufbau passt die Speicherkapazität präzise an den Verbrauchsbedarf des Gebäudes an."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-B2150HV1",
+      "en_id": 2068,
+      "de_id": 6749,
+      "en": {
+        "post_excerpt": "<p>Pre-configured 15 kWh (13.5 kWh usable) high-voltage LFP battery tower with IP65 protection for homes and small commercial buildings. It stacks cleanly with SAJ HS2 all-in-one inverters and pairs with SAJ H2 three-phase hybrid inverters.</p>",
+        "benefit_bullets": [
+          "Provides 13.5 kWh usable LFP storage capacity for overnight solar self-consumption and backup loads.",
+          "Cable-free internal stack joints shorten mechanical assembly and keep wall or floor layouts tidy.",
+          "Fanless IP65 weather-sealed enclosure operates quietly in utility rooms, cellars or carports.",
+          "Expandable modular architecture lets installers match exact household or small-business kWh demand."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "All SAJ B2-HV1 stacks share a 30 A maximum charge/discharge current ceiling (SAJ B2 Datasheet EN), so continuous kW scales linearly with module count: 6,144 W on B2-10.0-HV1, 9,216 W on B2-15.0-HV1, and 12,288 W on B2-20.0-HV1. On an H2-10K-T2 or H2-10K-T3 inverter, B2-15.0-HV1 delivers > 92% of full AC rating; step up to B2-20.0-HV1 if full 10 to 12 kW DC battery power is needed."
+          },
+          "1": {
+            "feature_body": "One BC2-HV1 (200 mm, 11 kg) plus three BU2-5.0-HV1 modules (783 mm, 151.5 kg) measure 983 × 626 × 365 mm and weigh 162.5 kg (~164 kg including the floor base). Carry each 50.5 kg pack into position individually before stacking and anchoring BC2-HV1 to the wall with two M10 × 80 bolts."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Vorkonfigurierter, wetterfester Hochvolt-LFP-Speicherturm mit 15 kWh Nennkapazität (13,5 kWh nutzbar) für Eigenheime, Mehrfamilienhäuser und kleinere Gewerbebetriebe. Das System passt direkt zu dreiphasigen SAJ-HS2- sowie SAJ-H2-Hybridwechselrichtern.</p>",
+        "benefit_bullets": [
+          "Stellt 13,5 kWh nutzbare LFP-Speicherkapazität für Abendverbrauch und dreiphasigen Ersatzstrom bereit.",
+          "Kabellose Steckverbindungen im Turm beschleunigen den Aufbau und sorgen für ein sauberes Anlagenbild.",
+          "Lüfterloses IP65-Gehäuse arbeitet geräuscharm im Hauswirtschaftsraum, Keller oder geschützten Außenbereich.",
+          "Modularer Turmaufbau passt die Speicherkapazität präzise an den Verbrauchsbedarf des Gebäudes an."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-B2200HV1",
+      "en_id": 2069,
+      "de_id": 6748,
+      "en": {
+        "post_excerpt": "<p>Pre-configured 20 kWh (18 kWh usable) high-voltage LFP battery tower with IP65 protection for homes and small commercial buildings. It stacks cleanly with SAJ HS2 all-in-one inverters and pairs with SAJ H2 three-phase hybrid inverters.</p>",
+        "benefit_bullets": [
+          "Provides 18 kWh usable LFP storage capacity for overnight solar self-consumption and backup loads.",
+          "Cable-free internal stack joints shorten mechanical assembly and keep wall or floor layouts tidy.",
+          "Fanless IP65 weather-sealed enclosure operates quietly in utility rooms, cellars or carports.",
+          "Expandable modular architecture lets installers match exact household or small-business kWh demand."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "On 10 to 15 kW SAJ H2-T2/T3 inverters (H2 10 to 30K Datasheet), B2-15.0-HV1 caps continuous DC discharge at 9.22 kW, whereas B2-20.0-HV1 raises continuous output to 12.29 kW at 409.6 V nominal (SAJ B2 Datasheet EN). For 15 to 30 kW H2-T3 inverters demanding 15.36 kW from a single tower (or dual towers across two BAT ports), step up to the 5-module B2-25.0-HV1."
+          },
+          "1": {
+            "feature_body": "Four BU2-5.0-HV1 modules (202 kg) plus BC2-HV1 (11 kg) total 213 kg (~214.5 kg with floor base) on a 626 × 365 mm footprint. Seat the tower vertically on level concrete or load-rated flooring and anchor BC2-HV1 to the wall with the two M10 × 80 expansion bolts, keeping 50 cm clearance above, in front, and on both sides."
+          },
+          "2": {
+            "feature_body": "SAJ H2-15K/20K/25K/30K-T2/T3 inverters feature two independent high-voltage battery inputs (H2 10 to 30K Datasheet), enabling a second matched B2-20.0-HV1 tower (40.0 kWh nominal / 36.0 kWh usable, 24.58 kW continuous) while keeping tower height at a compact 1.24 m."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Vorkonfigurierter, wetterfester Hochvolt-LFP-Speicherturm mit 20 kWh Nennkapazität (18 kWh nutzbar) für Eigenheime, Mehrfamilienhäuser und kleinere Gewerbebetriebe. Das System passt direkt zu dreiphasigen SAJ-HS2- sowie SAJ-H2-Hybridwechselrichtern.</p>",
+        "benefit_bullets": [
+          "Stellt 18 kWh nutzbare LFP-Speicherkapazität für Abendverbrauch und dreiphasigen Ersatzstrom bereit.",
+          "Kabellose Steckverbindungen im Turm beschleunigen den Aufbau und sorgen für ein sauberes Anlagenbild.",
+          "Lüfterloses IP65-Gehäuse arbeitet geräuscharm im Hauswirtschaftsraum, Keller oder geschützten Außenbereich.",
+          "Modularer Turmaufbau passt die Speicherkapazität präzise an den Verbrauchsbedarf des Gebäudes an."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-B2250HV1",
+      "en_id": 2070,
+      "de_id": 6747,
+      "en": {
+        "post_excerpt": "<p>Pre-configured 25 kWh (22.5 kWh usable) high-voltage LFP battery tower with IP65 protection for homes and small commercial buildings. It stacks cleanly with SAJ HS2 all-in-one inverters and pairs with SAJ H2 three-phase hybrid inverters.</p>",
+        "benefit_bullets": [
+          "Provides 22.5 kWh usable LFP storage capacity for overnight solar self-consumption and backup loads.",
+          "Cable-free internal stack joints shorten mechanical assembly and keep wall or floor layouts tidy.",
+          "Fanless IP65 weather-sealed enclosure operates quietly in utility rooms, cellars or carports.",
+          "Expandable modular architecture lets installers match exact household or small-business kWh demand."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Five BU2-5.0-HV1 modules (25.0 kWh nominal / 512 V) is the strict maximum per BC2-HV1 control head. On SAJ H2-15K to 30K-T2/T3 inverters (2 battery ports), two B2-25.0-HV1 towers cover up to 50.0 kWh. For projects above 50 kWh or 50 kW C&I power on SAJ CH2 / CHS2 inverters, step up to the air-conditioned SAJ CB2-57.3-HV5 through CB2-100.3-HV5 cabinet series."
+          },
+          "1": {
+            "feature_body": "Combining five BU2-5.0-HV1 modules (1,305 mm, 252.5 kg) with the BC2-HV1 top unit (200 mm, 11 kg) yields 1,505 × 626 × 365 mm and 263.5 kg (~265 kg with floor base). Seat the 5-module column on a flat load-rated floor (avoid suspended light drywall hanging) and lock BC2-HV1 to masonry or concrete with the two M10 × 80 bolts plus 50 cm clearance above, in front, and on both sides."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Vorkonfigurierter, wetterfester Hochvolt-LFP-Speicherturm mit 25 kWh Nennkapazität (22,5 kWh nutzbar) für Eigenheime, Mehrfamilienhäuser und kleinere Gewerbebetriebe. Das System passt direkt zu dreiphasigen SAJ-HS2- sowie SAJ-H2-Hybridwechselrichtern.</p>",
+        "benefit_bullets": [
+          "Stellt 22,5 kWh nutzbare LFP-Speicherkapazität für Abendverbrauch und dreiphasigen Ersatzstrom bereit.",
+          "Kabellose Steckverbindungen im Turm beschleunigen den Aufbau und sorgen für ein sauberes Anlagenbild.",
+          "Lüfterloses IP65-Gehäuse arbeitet geräuscharm im Hauswirtschaftsraum, Keller oder geschützten Außenbereich.",
+          "Modularer Turmaufbau passt die Speicherkapazität präzise an den Verbrauchsbedarf des Gebäudes an."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-B250HV1",
+      "en_id": 1832,
+      "de_id": 6818,
+      "en": {
+        "post_excerpt": "<p>Pre-configured 5 kWh (4.5 kWh usable) high-voltage LFP battery tower with IP65 protection for homes and small commercial buildings. It stacks cleanly with SAJ HS2 all-in-one inverters and pairs with SAJ H2 three-phase hybrid inverters.</p>",
+        "benefit_bullets": [
+          "Provides 4.5 kWh usable LFP storage capacity for overnight solar self-consumption and backup loads.",
+          "Cable-free internal stack joints shorten mechanical assembly and keep wall or floor layouts tidy.",
+          "Fanless IP65 weather-sealed enclosure operates quietly in utility rooms, cellars or carports.",
+          "Expandable modular architecture lets installers match exact household or small-business kWh demand."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "H2 10 to 30K-T2/T3 Datasheet, and Configuration Instructions V1.0, a 1-module B2-5.0-HV1 operates at 89.6 to 115.2 V, which satisfies single-phase H2-3K to 6K-S2 and H2-5K to 10K-S3 inverters. Three-phase H2-10K to 30K-T2/T3 (180 to 800 V battery window) require at least 2 × BU2-5.0-HV1 modules (B2-10.0-HV1, 204.8 V nominal, 179.2 to 230.4 V) to reach startup voltage."
+          },
+          "1": {
+            "feature_body": "Wall-mounted SAJ H2 hybrid inverters require the BC2-HV1 battery control unit included in B2-5.0-HV1 (B2 User Manual V1.2). By contrast, SAJ HS2/AS2 all-in-one heads sit directly atop ≥ 2 × BU2-5.0-HV1 modules without BC2-HV1, and SAJ HS3 all-in-one towers require the 450 V BU3-5.0-TV2-PRO module."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Vorkonfigurierter, wetterfester Hochvolt-LFP-Speicherturm mit 5 kWh Nennkapazität (4,5 kWh nutzbar) für Eigenheime, Mehrfamilienhäuser und kleinere Gewerbebetriebe. Das System passt direkt zu dreiphasigen SAJ-HS2- sowie SAJ-H2-Hybridwechselrichtern.</p>",
+        "benefit_bullets": [
+          "Stellt 4,5 kWh nutzbare LFP-Speicherkapazität für Abendverbrauch und dreiphasigen Ersatzstrom bereit.",
+          "Kabellose Steckverbindungen im Turm beschleunigen den Aufbau und sorgen für ein sauberes Anlagenbild.",
+          "Lüfterloses IP65-Gehäuse arbeitet geräuscharm im Hauswirtschaftsraum, Keller oder geschützten Außenbereich.",
+          "Modularer Turmaufbau passt die Speicherkapazität präzise an den Verbrauchsbedarf des Gebäudes an."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-BC2HV1",
+      "en_id": 2092,
+      "de_id": 6736,
+      "en": {
+        "post_excerpt": "<p>High-voltage BMS control head required on top of modular SAJ BU2 battery stacks scaling from 5 to 25 kWh (up to five stacked modules). It manages cell balancing, safety protection and communication with SAJ H2 three-phase hybrid inverters. Battery modules are selected separately.</p>",
+        "benefit_bullets": [
+          "Controls 1 to 5 stacked SAJ BU2-5.0-HV1 modules so installers can scale towers from 5 to 25 kWh.",
+          "Plug-in stack connectors eliminate external inter-module DC power cables during floor or wall mounting.",
+          "Weatherproof IP65 enclosure matches the BU2 battery modules for utility rooms, garages or sheltered walls.",
+          "Pre-validated CAN communication ensures plug-and-play commissioning with SAJ H2 hybrid inverters."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Every complete SAJ B2-5.0-HV1 through B2-25.0-HV1 system SKU already includes one BC2-HV1 control module (SAJ B2 User Manual V1.2). Specify this standalone BC2-HV1 only when building a custom tower from individual BU2-5.0-HV1 packs for a standalone SAJ H2 hybrid inverter, or as a service replacement. Do not add BC2-HV1 to SAJ HS2 or AS2 all-in-one towers, whose inverter chassis mounts directly onto 2 to 5 BU2-5.0-HV1 modules without a separate BCU."
+          },
+          "1": {
+            "feature_body": "While BC2-HV1 electrically supports 1 to 5 BU2-5.0-HV1 layers (89.6 to 576.0 V), three-phase SAJ H2-5K to 10K-T2 and H2-10K to 30K-T2/T3 inverters require a minimum 180 V battery bus. Therefore, three-phase H2 stacks under BC2-HV1 must include at least 2 × BU2-5.0-HV1 modules (204.8 V nominal); 1-module stacks (102.4 V) apply only to single-phase H2-3K to 6K-S2."
+          },
+          "2": {
+            "feature_body": "The BC2-HV1 box supplies two side covers, grounding cable, wall-locking hardware (M10 × 80, M6 × 12, M4 × 25, and M4 × 10 fasteners), communication cable, 1450 mm and 150 mm internal power leads, and two BC2-to-inverter DC cables. Maintain 50 cm clearance above, in front, and on both sides in sheltered indoor or outdoor (0 to 50 °C charge, -10 to 50 °C discharge) locations."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Hochvolt-BMS-Steuereinheit als oberer Abschluss für modulare SAJ-BU2-Batterietürme mit einer Kapazität von 5 bis 25 kWh (bis zu fünf Module). Sie übernimmt Zellbalancing, Schutzfunktionen und die Kommunikation mit dreiphasigen SAJ-H2-Wechselrichtern. Batteriemodule werden separat gewählt.</p>",
+        "benefit_bullets": [
+          "Steuert 1 bis 5 gestapelte SAJ-BU2-5.0-HV1-Module für einen flexiblen Ausbau von 5 bis 25 kWh.",
+          "Kabellose Steckverbindungen zwischen den Modulen sparen externe DC-Verbindungsleitungen bei der Montage.",
+          "Strahlwassergeschütztes IP65-Gehäuse passt optisch und mechanisch exakt auf die BU2-Batteriemodule.",
+          "Abgestimmte CAN-Kommunikation sorgt für schnelle Erkennung an dreiphasigen SAJ-H2-Hybridwechselrichtern."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-BU250HV1",
+      "en_id": 2090,
+      "de_id": 6738,
+      "en": {
+        "post_excerpt": "<p>Stackable 5 kWh (4.5 kWh usable) high-voltage LFP battery module for residential and light-commercial SAJ H2 solar storage systems. Combine up to five modules under one SAJ BC2 control unit to build a custom tower up to 25 kWh; BMS controller required separately.</p>",
+        "benefit_bullets": [
+          "Modular 5 kWh building block lets households and workshops add capacity from 5 up to 25 kWh per stack.",
+          "Blind-mate stack terminals remove manual inter-module DC cabling and speed up one-visit installation.",
+          "Cobalt-free LFP cell chemistry and IP65 protection support safe indoor or sheltered outdoor placement.",
+          "Released with SAJ BC2-HV1 across the SAJ H2 three-phase hybrid inverter range."
+        ],
+        "feature_patches": {
+          "1": {
+            "feature_body": "A single BU2-5.0-HV1 operates at 89.6 to 115.2 V (SAJ B2 Datasheet EN), which satisfies single-phase SAJ H2-3K to 6K-S2 inverters under a BC2-HV1 head, while falling below the 180 V minimum battery voltage of three-phase SAJ H2 (5 to 30 kW) and SAJ HS2 (5 to 10 kW). Always specify 2 to 5 BU2-5.0-HV1 modules (204.8 to 512 V nominal) on three-phase systems."
+          },
+          "2": {
+            "feature_body": "This item is one BU2-5.0-HV1 battery layer without the BC2-HV1 top controller. Charging operates from 0 to +50 °C and discharging from -10 to +50 °C (0 to 95% RH non-condensing) under silent natural convection; install in frost-free utility rooms or sheltered garages above 0 °C."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Stapelbares 5-kWh-Hochvolt-Batteriemodul (4,5 kWh nutzbar) auf LFP-Basis für dreiphasige SAJ-H2-Speichersysteme im Wohn- und Gewerbebereich. Unter einer SAJ-BC2-Steuereinheit lassen sich bis zu fünf Module bis 25 kWh kombinieren; Steuereinheit separat erforderlich.</p>",
+        "benefit_bullets": [
+          "Modulare 5-kWh-Einheit erlaubt den bedarfsgerechten Ausbau eines Turms von 5 bis 25 kWh.",
+          "Direkte Steckkontakte im Stapel ersetzen externe Zwischenkabel und verkürzen die Montagezeit deutlich.",
+          "Kobaltfreie LFP-Zellchemie und Schutzart IP65 ermöglichen die sichere Aufstellung im Technikraum.",
+          "Zusammen mit der Steuereinheit BC2-HV1 für die dreiphasige SAJ-H2-Wechselrichterserie freigegeben."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-BU350TV2PRO",
+      "en_id": 2093,
+      "de_id": 6735,
+      "en": {
+        "post_excerpt": "<p>Stackable 5 kWh (4.8 kWh usable) high-voltage LFP battery module with an integrated pack-level DC/DC optimizer for SAJ HS3 three-phase all-in-one storage systems. Installers can add new modules later without matching the state of charge of existing packs.</p>",
+        "benefit_bullets": [
+          "Built-in pack optimizer lets new and older 5 kWh modules operate at full capacity in the same HS3 tower.",
+          "Cable-free stack connection directly beneath the SAJ HS3 hybrid inverter cuts installation time on site.",
+          "Delivers 4.8 kWh usable LFP energy per module in a slim, weather-sealed IP65 housing.",
+          "Scales cleanly from compact residential backup towers to multi-module three-phase home storage."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "BU3-5.0-TV2-PRO outputs a pack-optimized 450 V nominal (380 to 500 V) bus exclusively for SAJ HS3 and AS3 all-in-one systems (4.8 kWh usable in the European table). It cannot pair with SAJ H2 or HS2 inverters, which use 102.4 V series-stacked BU2-5.0-HV1 / B2-5.0-HV1 batteries."
+          },
+          "1": {
+            "feature_body": "A single ground-mounted stack holds up to 4 BU3 modules on the adjustable BE3-TV base (2.8 kg), while wall-mounting brackets cap a single column at 3 modules (50 to 65 mm rear wall clearance). Scaling across 2 or 3 parallel stacks (up to 8 modules total, inter-stack cable ≤ 5 m) uses the optional BC3-TV battery junction box (150 × 695 × 170 mm, 5.3 kg)."
+          },
+          "2": {
+            "feature_body": "Per the SAJ HS3 European Warranty Terms, full 10-year manufacturer warranty coverage in Europe requires active internet connectivity and plant registration on the SAJ elekeeper platform (offline unregistered installations default to the 5.5-year baseline term)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Stapelbares 5-kWh-LFP-Batteriemodul (4,8 kWh nutzbar) mit integriertem DC/DC-Optimierer für dreiphasige SAJ-HS3-Komplettsysteme. Neue Module können auch später problemlos nachgerüstet werden, ohne den Ladezustand vorhandener Module vorab anzugleichen.</p>",
+        "benefit_bullets": [
+          "Integrierter Modul-Optimierer erlaubt das spätere Nachrüsten neuer Module ohne Kapazitätsverlust im Bestandsstapel.",
+          "Kabellose Stapelmontage direkt unter dem SAJ-HS3-Wechselrichter reduziert den Verdrahtungsaufwand vor Ort.",
+          "Hohe Nutzkapazität von 4,8 kWh je 5-kWh-LFP-Modul im schlanken, wetterfesten IP65-Gehäuse.",
+          "Skaliert vom kompakten Eigenheimspeicher bis zum mehrstufigen dreiphasigen Ersatzstromsystem."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-CB21003HV5",
+      "en_id": 4106,
+      "de_id": 6629,
+      "en": {
+        "post_excerpt": "<p>Weatherproof 100.3 kWh (90.2 kWh usable) outdoor commercial LFP battery cabinet built for workshops, farms and industrial rooftops. It pairs directly with SAJ CHS2 and CH2 hybrid systems for peak shaving and backup. DC battery cabinet only; inverter quoted separately.</p>",
+        "benefit_bullets": [
+          "Delivers 90.2 kWh usable LFP capacity for daily commercial peak shaving and evening load coverage.",
+          "Door-mounted HVAC cooling and heating keeps the IP55 outdoor cabinet operating across winter and summer.",
+          "Factory-fitted aerosol fire suppression, smoke, CO and water-leak sensors simplify site safety sign-off.",
+          "Up to four CB2 cabinets combine per inverter to scale storage duration without changing the grid design."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Smaller 4/5/6-module siblings cap single-cabinet DC output at 28.6, 35.6, and 42.9 kW respectively. Only the 7-module CB2-100.3-HV5 reaches 358.4 V / 50.1 kW continuous DC power from one 1980 × 988 × 1065 mm enclosure (1260 kg). Step down to CB2-71.6-HV5 (35.6 kW, 1060 kg) only on 30 kW CH2-30K systems or weight-restricted pads."
+          },
+          "1": {
+            "feature_body": "Up to 4 × CB2-100.3-HV5 cabinets (or 1 × CHS2-50K/100.3 + up to 3 × CB2-100.3-HV5 = 401.2 kWh rated / 360.8 kWh usable) wire diagonally in parallel using 50 mm² 1000 V DC copper cables and a 220 Ω RJ45 termination resistor in the final COM_PAR port (CB2 User Manual V0.0). All cabinets on one inverter must be 100.3 kWh; add SAJ eManager-C1 Pro to coordinate 2 to 10 parallel CHS2 blocks up to 500 kW / 4.01 MWh."
+          },
+          "2": {
+            "feature_body": "Route a dedicated 220 V AC 2.5 mm² auxiliary cable and condensate drain clearance for the active door air conditioner (CB2 Manual V0.0). Use a ≥ 2-tonne forklift or crane to place the 1260 kg cabinet onto a flat ≥ 1.5-tonne pad (4 × M12×80 bolts at 47 N·m; ≥ 1500 mm front, ≥ 500 mm side/top, ≥ 400 mm rear clearance)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester Gewerbespeicher-Schrank mit 100,3 kWh Nennkapazität (90,2 kWh nutzbar) für Handwerksbetriebe, Landwirtschaft und Industrie. Er wird direkt mit SAJ-CHS2-Systemen zur Lastspitzenkappung gekoppelt. Reiner Batterieschrank, Wechselrichter separat.</p>",
+        "benefit_bullets": [
+          "Stellt 90,2 kWh nutzbare LFP-Kapazität für tägliche Lastspitzenkappung und Abendlasten im Gewerbe bereit.",
+          "Integriertes Tür-Klimagerät kühlt und heizt den wetterfesten IP55-Schrank zuverlässig im Ganzjahresbetrieb.",
+          "Werkseitige Aerosol-Löscheinheit sowie Rauch-, CO- und Leckagesensorik erleichtern die Brandschutzfreigabe.",
+          "Bis zu vier CB2-Schränke lassen sich pro System kombinieren, wenn längere Entladezeiten gefragt sind."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-CB2573HV5",
+      "en_id": 4103,
+      "de_id": 6632,
+      "en": {
+        "post_excerpt": "<p>Weatherproof 57.3 kWh (51.5 kWh usable) outdoor commercial LFP battery cabinet built for workshops, farms and industrial rooftops. It pairs directly with SAJ CHS2 and CH2 hybrid systems for peak shaving and backup. DC battery cabinet only; inverter quoted separately.</p>",
+        "benefit_bullets": [
+          "Delivers 51.5 kWh usable LFP capacity for daily commercial peak shaving and evening load coverage.",
+          "Door-mounted HVAC cooling and heating keeps the IP55 outdoor cabinet operating across winter and summer.",
+          "Factory-fitted aerosol fire suppression, smoke, CO and water-leak sensors simplify site safety sign-off.",
+          "Up to four CB2 cabinets combine per inverter to scale storage duration without changing the grid design."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "All four CB2-HV5 cabinets share the 1980 × 988 × 1065 mm IP55 shell and 150 A rating, so pack count determines voltage and kW ceiling: CB2-57.3-HV5 (4 packs, 204.8 V) delivers 28.6 kW DC. To clear the full 30 / 33 kVA AC ceiling of CH2-30K-T4 from a single cabinet with margin, step up to CB2-71.6-HV5 (35.6 kW); to unlock full 50 kW from one cabinet on CH2-50K-T6, select CB2-100.3-HV5 (50.1 kW) or parallel ≥ 2 × CB2-57.3-HV5."
+          },
+          "1": {
+            "feature_body": "One SAJ CH2 inverter supports up to 4 CB2 cabinets (or 1 CHS2 all-in-one + up to 3 expansion CB2 cabinets) wired in diagonal (Tichelmann) parallel with 50 mm² 1000 V DC copper cables and a 220 Ω RJ45 termination plug in COM_PAR of the last cabinet. All parallel cabinets on one inverter must share the exact 57.3 kWh / 204.8 V rating."
+          },
+          "2": {
+            "feature_body": "Unlike passive fan cabinets, CB2-57.3-HV5 uses an active door-mounted air conditioner requiring a dedicated 220 V AC auxiliary supply (2.5 mm² copper cable) and condensate drainage (CB2 Manual V0.0). Provide a flat pad rated ≥ 1.5 tonnes (4 × M12×80 bolts at 47 N·m) with ≥ 1500 mm front, ≥ 500 mm side/top, and ≥ 400 mm rear clearance."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester Gewerbespeicher-Schrank mit 57,3 kWh Nennkapazität (51,5 kWh nutzbar) für Handwerksbetriebe, Landwirtschaft und Industrie. Er wird direkt mit SAJ-CHS2-Systemen zur Lastspitzenkappung gekoppelt. Reiner Batterieschrank, Wechselrichter separat.</p>",
+        "benefit_bullets": [
+          "Stellt 51,5 kWh nutzbare LFP-Kapazität für tägliche Lastspitzenkappung und Abendlasten im Gewerbe bereit.",
+          "Integriertes Tür-Klimagerät kühlt und heizt den wetterfesten IP55-Schrank zuverlässig im Ganzjahresbetrieb.",
+          "Werkseitige Aerosol-Löscheinheit sowie Rauch-, CO- und Leckagesensorik erleichtern die Brandschutzfreigabe.",
+          "Bis zu vier CB2-Schränke lassen sich pro System kombinieren, wenn längere Entladezeiten gefragt sind."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-CB2716HV5",
+      "en_id": 4104,
+      "de_id": 6631,
+      "en": {
+        "post_excerpt": "<p>Weatherproof 71.6 kWh (64.4 kWh usable) outdoor commercial LFP battery cabinet built for workshops, farms and industrial rooftops. It pairs directly with SAJ CHS2 and CH2 hybrid systems for peak shaving and backup. DC battery cabinet only; inverter quoted separately.</p>",
+        "benefit_bullets": [
+          "Delivers 64.4 kWh usable LFP capacity for daily commercial peak shaving and evening load coverage.",
+          "Door-mounted HVAC cooling and heating keeps the IP55 outdoor cabinet operating across winter and summer.",
+          "Factory-fitted aerosol fire suppression, smoke, CO and water-leak sensors simplify site safety sign-off.",
+          "Up to four CB2 cabinets combine per inverter to scale storage duration without changing the grid design."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "CB2-57.3-HV5 caps DC power at 28.6 kW (slightly below a 30 kW AC output once conversion efficiency is included), whereas CB2-71.6-HV5 lifts DC power to 35.6 kW (+14.3 kWh, +100 kg at 1060 kg). For 50 kW CH2-50K-T6 single-cabinet duty, step up to CB2-100.3-HV5 (50.1 kW) or run ≥ 2 × CB2-71.6-HV5 in parallel (71.2 kW / 143.2 kWh)."
+          },
+          "1": {
+            "feature_body": "Up to 4 × CB2-71.6-HV5 cabinets (or 1 × CHS2-71.6 + up to 3 × CB2-71.6-HV5 = 286.4 kWh rated / 257.6 kWh usable) connect to one SAJ CH2 inverter via 50 mm² 1000 V DC diagonal parallel cabling and a 220 Ω RJ45 resistor on the final COM_PAR port (CB2 User Manual V0.0). Never mix 71.6 kWh cabinets with 57.3, 85.9, or 100.3 kWh cabinets on one inverter."
+          },
+          "2": {
+            "feature_body": "Route a dedicated 220 V AC 2.5 mm² auxiliary circuit and condensate drain clearance for the door air conditioner (CB2 Manual V0.0). Anchor the 1060 kg IP55 cabinet with 4 × M12×80 bolts (47 N·m) on a ≥ 1.5-tonne pad with ≥ 1500 mm front, ≥ 500 mm side/top, and ≥ 400 mm rear clearance."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester Gewerbespeicher-Schrank mit 71,6 kWh Nennkapazität (64,4 kWh nutzbar) für Handwerksbetriebe, Landwirtschaft und Industrie. Er wird direkt mit SAJ-CHS2-Systemen zur Lastspitzenkappung gekoppelt. Reiner Batterieschrank, Wechselrichter separat.</p>",
+        "benefit_bullets": [
+          "Stellt 64,4 kWh nutzbare LFP-Kapazität für tägliche Lastspitzenkappung und Abendlasten im Gewerbe bereit.",
+          "Integriertes Tür-Klimagerät kühlt und heizt den wetterfesten IP55-Schrank zuverlässig im Ganzjahresbetrieb.",
+          "Werkseitige Aerosol-Löscheinheit sowie Rauch-, CO- und Leckagesensorik erleichtern die Brandschutzfreigabe.",
+          "Bis zu vier CB2-Schränke lassen sich pro System kombinieren, wenn längere Entladezeiten gefragt sind."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-CB2859HV5",
+      "en_id": 4105,
+      "de_id": 6630,
+      "en": {
+        "post_excerpt": "<p>Weatherproof 85.9 kWh (77.3 kWh usable) outdoor commercial LFP battery cabinet built for workshops, farms and industrial rooftops. It pairs directly with SAJ CHS2 and CH2 hybrid systems for peak shaving and backup. DC battery cabinet only; inverter quoted separately.</p>",
+        "benefit_bullets": [
+          "Delivers 77.3 kWh usable LFP capacity for daily commercial peak shaving and evening load coverage.",
+          "Door-mounted HVAC cooling and heating keeps the IP55 outdoor cabinet operating across winter and summer.",
+          "Factory-fitted aerosol fire suppression, smoke, CO and water-leak sensors simplify site safety sign-off.",
+          "Up to four CB2 cabinets combine per inverter to scale storage duration without changing the grid design."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "CB2-85.9-HV5 adds a sixth 14.33 kWh pack to reach 307.2 V / 42.9 kW continuous DC power. Choose CB2-85.9-HV5 when 30 kW CH2-30K sites want 2.5+ hours of usable storage, when 40 to 43 kW peak shaving suffices on CH2-50K, or when expandability to exactly 171.8 / 257.7 / 343.6 kWh fits the tariff study. For full 50.1 kW from a single cabinet on CH2-50K-T6, step up to CB2-100.3-HV5."
+          },
+          "1": {
+            "feature_body": "One SAJ CH2 inverter accepts up to 4 × CB2-85.9-HV5 cabinets (or 1 × CHS2-85.9 + up to 3 × CB2-85.9-HV5) wired diagonally via 50 mm² 1000 V DC copper cables with the 220 Ω RJ45 termination resistor inserted into COM_PAR of the last cabinet (CB2 User Manual V0.0). Mixing 85.9 kWh cabinets with 57.3, 71.6, or 100.3 kWh cabinets on one DC bus is prohibited."
+          },
+          "2": {
+            "feature_body": "Provide a dedicated 220 V AC 2.5 mm² auxiliary circuit and unobstructed condensate drain for the door air conditioner (CB2 Manual V0.0), plus a flat ≥ 1.5-tonne concrete pad (4 × M12×80 expansion bolts at 47 N·m) with ≥ 1500 mm front, ≥ 500 mm side/top, and ≥ 400 mm rear clearance."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester Gewerbespeicher-Schrank mit 85,9 kWh Nennkapazität (77,3 kWh nutzbar) für Handwerksbetriebe, Landwirtschaft und Industrie. Er wird direkt mit SAJ-CHS2-Systemen zur Lastspitzenkappung gekoppelt. Reiner Batterieschrank, Wechselrichter separat.</p>",
+        "benefit_bullets": [
+          "Stellt 77,3 kWh nutzbare LFP-Kapazität für tägliche Lastspitzenkappung und Abendlasten im Gewerbe bereit.",
+          "Integriertes Tür-Klimagerät kühlt und heizt den wetterfesten IP55-Schrank zuverlässig im Ganzjahresbetrieb.",
+          "Werkseitige Aerosol-Löscheinheit sowie Rauch-, CO- und Leckagesensorik erleichtern die Brandschutzfreigabe.",
+          "Bis zu vier CB2-Schränke lassen sich pro System kombinieren, wenn längere Entladezeiten gefragt sind."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-CHS2299KT4X",
+      "en_id": 1959,
+      "de_id": 6798,
+      "en": {
+        "post_excerpt": "<p>Three-phase all-in-one commercial hybrid storage system capped at 29.999 kVA for European rooftops up to 60 kWp. Staying under 30 kVA avoids external central grid-protection switchgear on single-unit VDE-AR-N 4105 connections while integrating inverter and battery.</p>",
+        "benefit_bullets": [
+          "Built-in 30 kW hybrid PV inverter removes the need to source or wire a separate external inverter.",
+          "High-current MPPT inputs accept commercial rooftop solar arrays up to 60 kWp directly on the cabinet.",
+          "Outdoor IP55 enclosure with active HVAC climate control and aerosol fire protection runs year-round.",
+          "Expands cleanly with matching SAJ CB2-HV5 battery cabinets as site storage demand grows."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger All-in-One-Gewerbespeicher mit werkseitiger Begrenzung auf 29,999 kVA für PV-Anlagen bis 60 kWp. Bei Einzelanlagen nach VDE-AR-N 4105 entfällt damit der externe zentrale NA-Schutz, während Wechselrichter und Speicher bereits in einer Einheit kombiniert sind.</p>",
+        "benefit_bullets": [
+          "Integrierter 30-kW-Hybrid-Wechselrichter macht einen separaten externen Wechselrichter überflüssig.",
+          "Leistungsstarke MPPT-Eingänge nehmen gewerbliche PV-Dachanlagen bis 60 kWp direkt am Schrank auf.",
+          "Wetterfestes IP55-Gehäuse mit aktivem Tür-Klimagerät und integriertem Aerosol-Brandschutz für den Außenbereich.",
+          "Kapazität flexibel erweiterbar durch passende SAJ-CB2-HV5-Batterieschränke bei steigendem Speicherbedarf."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-CHS230KT4X",
+      "en_id": 1960,
+      "de_id": 6797,
+      "en": {
+        "post_excerpt": "<p>Three-phase 30 kW all-in-one commercial hybrid storage system combining a PV hybrid inverter and outdoor battery cabinet for rooftops up to 60 kWp. Built for commercial peak shaving, self-consumption and backup power, with capacity expandable via SAJ CB2 battery cabinets.</p>",
+        "benefit_bullets": [
+          "Built-in 30 kW hybrid PV inverter removes the need to source or wire a separate external inverter.",
+          "High-current MPPT inputs accept commercial rooftop solar arrays up to 60 kWp directly on the cabinet.",
+          "Outdoor IP55 enclosure with active HVAC climate control and aerosol fire protection runs year-round.",
+          "Expands cleanly with matching SAJ CB2-HV5 battery cabinets as site storage demand grows."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 30-kW-All-in-One-Gewerbespeicher mit integriertem Hybrid-Wechselrichter für gewerbliche PV-Dachanlagen bis 60 kWp im Außenbereich. Konzipiert für tägliche Lastspitzenkappung, Eigenverbrauch und Notstromversorgung, bei wachsendem Bedarf flexibel erweiterbar über zusätzliche SAJ-CB2-Batterieschränke.</p>",
+        "benefit_bullets": [
+          "Integrierter 30-kW-Hybrid-Wechselrichter macht einen separaten externen Wechselrichter überflüssig.",
+          "Leistungsstarke MPPT-Eingänge nehmen gewerbliche PV-Dachanlagen bis 60 kWp direkt am Schrank auf.",
+          "Wetterfestes IP55-Gehäuse mit aktivem Tür-Klimagerät und integriertem Aerosol-Brandschutz für den Außenbereich.",
+          "Kapazität flexibel erweiterbar durch passende SAJ-CB2-HV5-Batterieschränke bei steigendem Speicherbedarf."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-CHS250KT6X",
+      "en_id": 1961,
+      "de_id": 6796,
+      "en": {
+        "post_excerpt": "<p>Three-phase 50 kW all-in-one commercial hybrid storage system combining a PV hybrid inverter and outdoor battery cabinet for rooftops up to 100 kWp. Built for commercial peak shaving, self-consumption and backup power, with capacity expandable via SAJ CB2 battery cabinets.</p>",
+        "benefit_bullets": [
+          "Built-in 50 kW hybrid PV inverter removes the need to source or wire a separate external inverter.",
+          "High-current MPPT inputs accept commercial rooftop solar arrays up to 100 kWp directly on the cabinet.",
+          "Outdoor IP55 enclosure with active HVAC climate control and aerosol fire protection runs year-round.",
+          "Expands cleanly with matching SAJ CB2-HV5 battery cabinets as site storage demand grows."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 50-kW-All-in-One-Gewerbespeicher mit integriertem Hybrid-Wechselrichter für gewerbliche PV-Dachanlagen bis 100 kWp im Außenbereich. Konzipiert für tägliche Lastspitzenkappung, Eigenverbrauch und Notstromversorgung, bei wachsendem Bedarf flexibel erweiterbar über zusätzliche SAJ-CB2-Batterieschränke.</p>",
+        "benefit_bullets": [
+          "Integrierter 50-kW-Hybrid-Wechselrichter macht einen separaten externen Wechselrichter überflüssig.",
+          "Leistungsstarke MPPT-Eingänge nehmen gewerbliche PV-Dachanlagen bis 100 kWp direkt am Schrank auf.",
+          "Wetterfestes IP55-Gehäuse mit aktivem Tür-Klimagerät und integriertem Aerosol-Brandschutz für den Außenbereich.",
+          "Kapazität flexibel erweiterbar durch passende SAJ-CB2-HV5-Batterieschränke bei steigendem Speicherbedarf."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-H210KT3",
+      "en_id": 4107,
+      "de_id": 6628,
+      "en": {
+        "post_excerpt": "<p>Three-phase 10 kW hybrid solar inverter accepting up to 20 kWp of rooftop PV for larger homes, farms and light-commercial buildings under VDE-AR-N 4105. Pairs directly with modular SAJ B2 high-voltage LFP battery stacks and the matching SAJ automatic backup transfer box.</p>",
+        "benefit_bullets": [
+          "Handles rooftop PV arrays up to 20 kWp with high string current capacity for modern solar modules.",
+          "VDE-AR-N 4105 certified three-phase output supports unbalanced phase loads to maximize self-consumption.",
+          "Pairs directly with SAJ B2-HV1 (5–25 kWh) LFP towers and Chint DTSU666 DIN-rail smart meters.",
+          "Optional SAJ ATS1-T63-A transfer box enables clean automatic three-phase backup power."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 10-kW-Hybrid-Wechselrichter für PV-Dachanlagen bis 20 kWp auf großen Wohnhäusern, Höfen und Gewerbebetrieben nach VDE-AR-N 4105. Direkt kompatibel mit modularen SAJ-B2-Hochvoltspeichern sowie der passenden automatischen SAJ-Notstrom-Umschaltbox für dreiphasigen Ersatzstrom.</p>",
+        "benefit_bullets": [
+          "Nimmt PV-Generatoren bis 20 kWp mit hohen Eingangsströmen für moderne Hochleistungsmodule auf.",
+          "VDE-AR-N 4105 zertifiziert mit unsymmetrischer Phasenausgabe für maximalen Eigenverbrauch im Gebäude.",
+          "Direkt freigegeben für modulare SAJ-B2-HV1-Speichertürme (5–25 kWh) und den Zähler Chint DTSU666.",
+          "Mit der Umschaltbox SAJ ATS1-T63-A einfach um automatischen dreiphasigen Ersatzstrom ergänzbar."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-H212KT3",
+      "en_id": 4108,
+      "de_id": 6627,
+      "en": {
+        "post_excerpt": "<p>Three-phase 12 kW hybrid solar inverter accepting up to 24 kWp of rooftop PV for larger homes, farms and light-commercial buildings under VDE-AR-N 4105. Pairs directly with modular SAJ B2 high-voltage LFP battery stacks and the matching SAJ automatic backup transfer box.</p>",
+        "benefit_bullets": [
+          "Handles rooftop PV arrays up to 24 kWp with high string current capacity for modern solar modules.",
+          "VDE-AR-N 4105 certified three-phase output supports unbalanced phase loads to maximize self-consumption.",
+          "Pairs directly with SAJ B2-HV1 (5–25 kWh) LFP towers and Chint DTSU666 DIN-rail smart meters.",
+          "Optional SAJ ATS1-T63-A transfer box enables clean automatic three-phase backup power."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 12-kW-Hybrid-Wechselrichter für PV-Dachanlagen bis 24 kWp auf großen Wohnhäusern, Höfen und Gewerbebetrieben nach VDE-AR-N 4105. Direkt kompatibel mit modularen SAJ-B2-Hochvoltspeichern sowie der passenden automatischen SAJ-Notstrom-Umschaltbox für dreiphasigen Ersatzstrom.</p>",
+        "benefit_bullets": [
+          "Nimmt PV-Generatoren bis 24 kWp mit hohen Eingangsströmen für moderne Hochleistungsmodule auf.",
+          "VDE-AR-N 4105 zertifiziert mit unsymmetrischer Phasenausgabe für maximalen Eigenverbrauch im Gebäude.",
+          "Direkt freigegeben für modulare SAJ-B2-HV1-Speichertürme (5–25 kWh) und den Zähler Chint DTSU666.",
+          "Mit der Umschaltbox SAJ ATS1-T63-A einfach um automatischen dreiphasigen Ersatzstrom ergänzbar."
+        ]
+      }
+    }
+  ]
+}

@@ -114,6 +114,9 @@ final readonly class SchemaPublisher {
 			} elseif ( str_ends_with( $logo, '/2026/07/linker-logo-full.png' ) ) {
 				$node['logo']['width']  = 717;
 				$node['logo']['height'] = 354;
+			} elseif ( str_ends_with( $logo, '/2026/07/de-linker-logo-1.webp' ) ) {
+				$node['logo']['width']  = 712;
+				$node['logo']['height'] = 355;
 			}
 		}
 		$sales   = ( new Options() )->team_mailbox();

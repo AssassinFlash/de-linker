@@ -42,6 +42,45 @@ LD_JSON = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 
+LEGAL_SLUGS = frozenset(
+    {
+        "privacy-policy",
+        "datenschutz",
+        "terms-of-sale",
+        "verkaufsbedingungen",
+        "imprint",
+        "impressum",
+        "refund-returns",
+        "rueckgabe-erstattung",
+    }
+)
+
+IGNORED_TEXT_TAGS = frozenset({"script", "style", "noscript", "template", "svg"})
+HEADING_TAG = re.compile(r"<(\/?)h([1-6])\b[^>]*>", re.IGNORECASE)
+RAW_CSS_LEAK = re.compile(
+    r"(?:^|[\s>}])([.#][A-Za-z][A-Za-z0-9_-]*"
+    r"[.#A-Za-z:>~+\[\]=\"0-9_(),*\-\s]*"
+    r"\{[^{}]{6,600}:[^{}]{2,600}\})"
+)
+ALWAYS_BLACKLIST = re.compile(
+    r"\b(?:Silent\s+Lazy-Load|Veo\s*3(?:\.\d+)?|Silkscreen(?:-Locked)?|"
+    r"RGBA\s+cutouts?)\b",
+    re.IGNORECASE,
+)
+_POWER_EXCHANGE_ALLOWANCE = re.compile(
+    r"(?:(?:EPEX\s+Spot|SMARD|day-ahead|intraday|negative|negativen?|"
+    r"half-hourly|min-to-max|spot)\b[^.!?\n]{0,45}\b"
+    r"(?:wholesal\w*|gro(?:ß|ss)handel\w*)"
+    r"|\b(?:wholesal\w*|gro(?:ß|ss)handel\w*)"
+    r"[^.!?\n]{0,40}\b(?:day-ahead|intraday|spot|spreads?|power|electricity|"
+    r"stunden|markt|märkten|strom\w*|vs\.\s*(?:retail|endkunden)))",
+    re.IGNORECASE,
+)
+LEGAL_EXEMPT_BLACKLIST = re.compile(
+    r"(?:\bwholesal\w*|gro(?:ß|ss)h(?:and|änd)\w*)",
+    re.IGNORECASE,
+)
+
 
 @dataclass(frozen=True)
 class Page:
@@ -59,6 +98,9 @@ class Page:
     title: str | None = None
     description: str | None = None
     retired_labels: tuple[str, ...] = ()
+    heading_mismatches: tuple[str, ...] = ()
+    raw_css_leaks: tuple[str, ...] = ()
+    blacklist_terms: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -91,19 +133,29 @@ class PageParser(HTMLParser):
         self.metas: list[dict[str, str]] = []
         self.anchors: set[str] = set()
         self.scripts: list[str] = []
+        self.visible_chunks: list[str] = []
+        self.labels: list[str] = []
         self._script: list[str] | None = None
+        self._ignored: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {key: value or "" for key, value in attrs}
-        if tag == "title":
+        name = tag.lower()
+        if name in IGNORED_TEXT_TAGS:
+            self._ignored.append(name)
+        elif not self._ignored:
+            for key in ("alt", "aria-label", "title", "placeholder"):
+                if values.get(key):
+                    self.labels.append(values[key])
+        if name == "title" and not self._ignored:
             self.in_title = True
-        elif tag == "link":
+        elif name == "link":
             self.links.append(values)
-        elif tag == "meta":
+        elif name == "meta":
             self.metas.append(values)
-        elif tag == "a" and values.get("href"):
+        elif name == "a" and values.get("href"):
             self.anchors.add(values["href"])
-        elif tag == "script" and "ld+json" in values.get("type", "").lower():
+        elif name == "script" and "ld+json" in values.get("type", "").lower():
             self._script = []
 
     def handle_data(self, data: str) -> None:
@@ -111,13 +163,76 @@ class PageParser(HTMLParser):
             self.title += data
         if self._script is not None:
             self._script.append(data)
+        if not self._ignored:
+            self.visible_chunks.append(data)
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "title":
+        name = tag.lower()
+        if name in IGNORED_TEXT_TAGS and self._ignored:
+            if self._ignored[-1] == name:
+                self._ignored.pop()
+            elif name in self._ignored:
+                while self._ignored and self._ignored[-1] != name:
+                    self._ignored.pop()
+                if self._ignored:
+                    self._ignored.pop()
+        if name == "title":
             self.in_title = False
-        elif tag == "script" and self._script is not None:
+        elif name == "script" and self._script is not None:
             self.scripts.append("".join(self._script))
             self._script = None
+
+
+def _trimmed(text: str, limit: int = 120) -> str:
+    """One whitespace-collapsed, bounded snippet for a finding."""
+    return " ".join(text.split())[:limit]
+
+
+def _heading_mismatches(html: str) -> list[str]:
+    """Mismatched heading open/close levels outside scripts and styles."""
+    cleaned = re.sub(r"<!--.*?-->", "", html, flags=re.DOTALL)
+    cleaned = re.sub(
+        r"<(script|style|template)\b[^>]*>.*?</\1\s*>",
+        "",
+        cleaned,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    stack: list[str] = []
+    found: set[str] = set()
+    for match in HEADING_TAG.finditer(cleaned):
+        level = str(match.group(2))
+        if match.group(1) == "":
+            stack.append(level)
+        elif stack:
+            opened = stack.pop()
+            if opened != level:
+                found.add(f"<h{opened}>...</h{level}>")
+        else:
+            found.add(f"</h{level}>")
+    for level in stack:
+        found.add(f"<h{level}> unclosed")
+    return sorted(found)
+
+
+def _raw_css_leaks(text: str) -> list[str]:
+    """CSS selector blocks rendered as visible prose."""
+    return sorted({_trimmed(match.group(1)) for match in RAW_CSS_LEAK.finditer(text)})
+
+
+def _last_segment(url: str) -> str:
+    parts = [part for part in urllib.parse.urlsplit(url).path.split("/") if part]
+    return parts[-1].lower() if parts else ""
+
+
+def _blacklist_terms(url: str, text: str) -> list[str]:
+    found: set[str] = set()
+    for match in ALWAYS_BLACKLIST.finditer(text):
+        found.add(_trimmed(match.group(0)))
+    if _last_segment(url) not in LEGAL_SLUGS:
+        allowance_free = _POWER_EXCHANGE_ALLOWANCE.sub(" ", text)
+        for match in LEGAL_EXEMPT_BLACKLIST.finditer(allowance_free):
+            found.add(_trimmed(match.group(0)))
+    return sorted(found)
 
 
 def parse_html(url: str, html: str) -> dict[str, Any]:
@@ -152,6 +267,8 @@ def parse_html(url: str, html: str) -> dict[str, Any]:
         if urllib.parse.urlsplit(urllib.parse.urljoin(url, href)).hostname
         == urllib.parse.urlsplit(url).hostname
     }
+    visible = " ".join(parser.visible_chunks)
+    accessible = " ".join(parser.labels)
     return {
         "title": parser.title.strip(),
         "retired_labels": sorted(
@@ -163,6 +280,9 @@ def parse_html(url: str, html: str) -> dict[str, Any]:
                 )
             )
         ),
+        "heading_mismatches": _heading_mismatches(html),
+        "raw_css_leaks": _raw_css_leaks(visible),
+        "blacklist_terms": _blacklist_terms(url, f"{visible} {accessible}"),
         "description": next(
             (
                 m.get("content", "")
@@ -203,6 +323,9 @@ def load_parsed(path: Path) -> dict[str, Page]:
             title=_string(raw["title"]) if "title" in raw else None,
             description=_string(raw["description"]) if "description" in raw else None,
             retired_labels=tuple(_strings(raw.get("retired_labels"))),
+            heading_mismatches=tuple(_strings(raw.get("heading_mismatches"))),
+            raw_css_leaks=tuple(_strings(raw.get("raw_css_leaks"))),
+            blacklist_terms=tuple(_strings(raw.get("blacklist_terms"))),
         )
     return pages
 
@@ -231,6 +354,9 @@ def load_cache(url_list: Path, directory: Path) -> dict[str, Page]:
             title=parsed["title"],
             description=parsed["description"],
             retired_labels=tuple(parsed["retired_labels"]),
+            heading_mismatches=tuple(parsed["heading_mismatches"]),
+            raw_css_leaks=tuple(parsed["raw_css_leaks"]),
+            blacklist_terms=tuple(parsed["blacklist_terms"]),
         )
     return pages
 
@@ -452,6 +578,26 @@ def audit(parsed: dict[str, Page], cache_pages: dict[str, Page]) -> Audit:
         if page.retired_labels:
             findings.append(
                 Finding("retired-label", url, ", ".join(page.retired_labels))
+            )
+        if page.heading_mismatches:
+            findings.append(
+                Finding(
+                    "heading-tag-mismatch",
+                    url,
+                    ", ".join(page.heading_mismatches),
+                )
+            )
+        if page.raw_css_leaks:
+            findings.append(
+                Finding("raw-css-leak", url, ", ".join(page.raw_css_leaks))
+            )
+        if page.blacklist_terms:
+            findings.append(
+                Finding(
+                    "rendered-blacklist-term",
+                    url,
+                    ", ".join(page.blacklist_terms),
+                )
             )
         for item in page.jsonld:
             if isinstance(item, dict) and "__parse_error__" in item:

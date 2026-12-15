@@ -154,9 +154,9 @@ final class DocumentLibrary {
 			$source = Publication::canonical_id( $id );
 			$title  = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
 			$brand  = self::brand( $source );
-			$link   = (string) get_permalink( $id );
+			$lead   = CanonicalProductFamilies::lead_id_for( $id );
+			$link   = (string) get_permalink( $lead );
 			$sku    = (string) get_post_meta( $source, '_sku', true );
-			$lead   = null;
 			foreach ( $reader->downloads( $source, $manifest ) as $document ) {
 				if ( '' === $document['url'] ) {
 					continue;
@@ -180,15 +180,15 @@ final class DocumentLibrary {
 				}
 				if ( '' !== $link ) {
 					// Keep the first family and only promote its lead if this file actually covers it.
-					$preferred[ $key ] ??= $lead ??= CanonicalProductFamilies::lead_id_for( $id );
+					$preferred[ $key ] ??= $lead;
 					$item                = array(
 						'title' => $title,
 						'url'   => $link,
 					);
 					if ( $preferred[ $key ] === $id ) {
-						$files[ $key ]['product_links'] = array( $link => $item ) + $files[ $key ]['product_links'];
+						$files[ $key ]['product_links'] = array( (string) $id => $item ) + $files[ $key ]['product_links'];
 					} else {
-						$files[ $key ]['product_links'][ $link ] = $item;
+						$files[ $key ]['product_links'][ (string) $id ] = $item;
 					}
 				}
 				if ( '' !== $sku ) {
@@ -258,7 +258,7 @@ final class DocumentLibrary {
 				continue;
 			}
 			$product = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
-			$url     = (string) get_permalink( $id );
+			$url     = CanonicalProductFamilies::canonical_url( $id );
 			$source  = Publication::canonical_id( $id );
 			$brand   = self::brand( $source );
 			foreach ( $items as $item ) {

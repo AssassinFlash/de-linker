@@ -1,0 +1,366 @@
+{
+  "ATS1-T63-A": {
+    "en": "SAJ ATS1-T63-A 63 A three-phase automatic backup transfer switch (IP54) providing seamless grid-to-backup switchover for SAJ H2 hybrid inverters.",
+    "de": "Dreiphasige 63-A-Notstrom-Umschaltbox SAJ ATS1-T63-A (IP54) für die automatische Netz- und Ersatzstromumschaltung mit SAJ-H2-Hybridwechselrichtern."
+  },
+  "B2-10.0-HV1": {
+    "en": "SAJ B2-10.0-HV1 10 kWh (9 kWh usable) IP65 high-voltage LFP battery stack for European SAJ HS2 and H2 three-phase hybrid storage systems.",
+    "de": "Wetterfester 10-kWh-Hochvolt-LFP-Speicherturm SAJ B2-10.0-HV1 (9 kWh nutzbar, IP65) für dreiphasige SAJ-HS2- und H2-Solarstromspeicher."
+  },
+  "B2-15.0-HV1": {
+    "en": "SAJ B2-15.0-HV1 15 kWh (13.5 kWh usable) IP65 high-voltage LFP battery stack for European SAJ HS2 and H2 three-phase hybrid storage systems.",
+    "de": "Wetterfester 15-kWh-Hochvolt-LFP-Speicherturm SAJ B2-15.0-HV1 (13,5 kWh nutzbar, IP65) für dreiphasige SAJ-HS2- und H2-Solarstromspeicher."
+  },
+  "B2-20.0-HV1": {
+    "en": "SAJ B2-20.0-HV1 20 kWh (18 kWh usable) IP65 high-voltage LFP battery stack for European SAJ HS2 and H2 three-phase hybrid storage systems.",
+    "de": "Wetterfester 20-kWh-Hochvolt-LFP-Speicherturm SAJ B2-20.0-HV1 (18 kWh nutzbar, IP65) für dreiphasige SAJ-HS2- und H2-Solarstromspeicher."
+  },
+  "B2-25.0-HV1": {
+    "en": "SAJ B2-25.0-HV1 25 kWh (22.5 kWh usable) IP65 high-voltage LFP battery stack for European SAJ HS2 and H2 three-phase hybrid storage systems.",
+    "de": "Wetterfester 25-kWh-Hochvolt-LFP-Speicherturm SAJ B2-25.0-HV1 (22,5 kWh nutzbar, IP65) für dreiphasige SAJ-HS2- und H2-Solarstromspeicher."
+  },
+  "B2-5.0-HV1": {
+    "en": "SAJ B2-5.0-HV1 5 kWh (4.5 kWh usable) IP65 high-voltage LFP battery stack for European SAJ HS2 and H2 three-phase hybrid storage systems.",
+    "de": "Wetterfester 5-kWh-Hochvolt-LFP-Speicherturm SAJ B2-5.0-HV1 (4,5 kWh nutzbar, IP65) für dreiphasige SAJ-HS2- und H2-Solarstromspeicher."
+  },
+  "BC2-HV1": {
+    "en": "SAJ BC2-HV1 high-voltage BMS battery control unit connecting 1 to 5 SAJ BU2-5.0-HV1 LFP modules (5–25 kWh) to SAJ H2 three-phase hybrid inverters.",
+    "de": "Hochvolt-BMS-Steuereinheit SAJ BC2-HV1 zur Anbindung von 1 bis 5 SAJ-BU2-5.0-HV1-Batteriemodulen (5–25 kWh) an dreiphasige SAJ-H2-Wechselrichter."
+  },
+  "BU2-5.0-HV1": {
+    "en": "SAJ BU2-5.0-HV1 5 kWh (4.5 kWh usable) stackable high-voltage LFP battery module for SAJ B2-HV1 towers with BC2-HV1 BMS and SAJ H2 hybrid inverters.",
+    "de": "Stapelbares 5-kWh-Hochvolt-Batteriemodul SAJ BU2-5.0-HV1 (4,5 kWh nutzbar) für SAJ-B2-Speichertürme mit BC2-HV1-Steuereinheit an SAJ-H2-Wechselrichtern."
+  },
+  "BU3-5.0-TV2-PRO": {
+    "en": "SAJ BU3-5.0-TV2-PRO 5 kWh (4.8 kWh usable) IP65 LFP battery module with built-in DC/DC optimizer for SAJ HS3 three-phase all-in-one storage towers.",
+    "de": "Wetterfestes 5-kWh-LFP-Batteriemodul SAJ BU3-5.0-TV2-PRO (4,8 kWh nutzbar, IP65) mit DC/DC-Optimierer zur Erweiterung von SAJ-HS3-Speichersystemen."
+  },
+  "CB2-100.3-HV5": {
+    "en": "SAJ CB2-100.3-HV5 outdoor IP55 C&I battery cabinet (100.3 kWh nominal, 90.2 kWh usable) with HVAC cooling for SAJ CHS2 commercial storage projects.",
+    "de": "Wetterfester IP55-Gewerbespeicher SAJ CB2-100.3-HV5 (100,3 kWh nominal, 90,2 kWh nutzbar) mit Klimagerät für gewerbliche SAJ-CHS2-Speicherprojekte."
+  },
+  "CB2-57.3-HV5": {
+    "en": "SAJ CB2-57.3-HV5 outdoor IP55 C&I battery cabinet (57.3 kWh nominal, 51.5 kWh usable) with HVAC cooling for SAJ CHS2 commercial storage projects.",
+    "de": "Wetterfester IP55-Gewerbespeicher SAJ CB2-57.3-HV5 (57,3 kWh nominal, 51,5 kWh nutzbar) mit Klimagerät für gewerbliche SAJ-CHS2-Speicherprojekte."
+  },
+  "CB2-71.6-HV5": {
+    "en": "SAJ CB2-71.6-HV5 outdoor IP55 C&I battery cabinet (71.6 kWh nominal, 64.4 kWh usable) with HVAC cooling for SAJ CHS2 commercial storage projects.",
+    "de": "Wetterfester IP55-Gewerbespeicher SAJ CB2-71.6-HV5 (71,6 kWh nominal, 64,4 kWh nutzbar) mit Klimagerät für gewerbliche SAJ-CHS2-Speicherprojekte."
+  },
+  "CB2-85.9-HV5": {
+    "en": "SAJ CB2-85.9-HV5 outdoor IP55 C&I battery cabinet (85.9 kWh nominal, 77.3 kWh usable) with HVAC cooling for SAJ CHS2 commercial storage projects.",
+    "de": "Wetterfester IP55-Gewerbespeicher SAJ CB2-85.9-HV5 (85,9 kWh nominal, 77,3 kWh nutzbar) mit Klimagerät für gewerbliche SAJ-CHS2-Speicherprojekte."
+  },
+  "CHS2-29.9K-T4-X": {
+    "en": "SAJ CHS2-29.9K-T4-X 29.999 kVA all-in-one C&I hybrid storage system staying under the 30 kVA VDE-AR-N 4105 threshold without external zNAS protection.",
+    "de": "All-in-One-Gewerbespeicher SAJ CHS2-29.9K-T4-X mit exakt 29,999 kVA für VDE-AR-N 4105 ohne externen zentralen NA-Schutz und bis zu 60 kWp PV-Eingang."
+  },
+  "CHS2-30K-T4-X": {
+    "en": "SAJ CHS2-30K-T4-X 30 kW three-phase all-in-one C&I storage system for commercial peak shaving, backup power and rooftop PV arrays up to 60 kWp.",
+    "de": "Dreiphasiger 30-kW-All-in-One-Gewerbespeicher SAJ CHS2-30K-T4-X für gewerbliche Lastspitzenkappung, Notstromversorgung und PV-Anlagen bis 60 kWp."
+  },
+  "CHS2-50K-T6-X": {
+    "en": "SAJ CHS2-50K-T6-X 50 kW three-phase all-in-one C&I storage system for commercial peak shaving, backup power and rooftop PV arrays up to 100 kWp.",
+    "de": "Dreiphasiger 50-kW-All-in-One-Gewerbespeicher SAJ CHS2-50K-T6-X für gewerbliche Lastspitzenkappung, Notstrom und Dach-PV-Anlagen bis 100 kWp."
+  },
+  "DTSU666": {
+    "en": "Chint DTSU666 80 A direct-connect three-phase DIN-rail smart energy meter (MID Class B, RS485 Modbus) for SAJ hybrid inverters without external CTs.",
+    "de": "Direktmessender 80-A-Dreiphasen-Hutschienenzähler Chint DTSU666 (MID Klasse B, RS485 Modbus) für SAJ-Hybridwechselrichter ohne externe Stromwandler."
+  },
+  "EzManager3000": {
+    "en": "GoodWe EzManager3000 DIN-rail HEMS gateway linking GoodWe inverters, batteries, HCA wallboxes and heat pumps for dynamic tariffs and § 14a EnWG.",
+    "de": "Hutschienen-HEMS-Gateway GoodWe EzManager3000 zur Vernetzung von Wechselrichtern, Speichern, Wallboxen und Wärmepumpen inklusive § 14a EnWG."
+  },
+  "GM330": {
+    "en": "GoodWe GM330 three-phase DIN-rail smart energy meter for commercial PV & storage feeders (200–5,000 A via external 5 A CTs, RS485) with ET, ETR & HT.",
+    "de": "Dreiphasiger Hutschienen-Smart-Meter GoodWe GM330 für Gewerbeanlagen von 200 bis 5.000 A über externe 5-A-Stromwandler an GoodWe ET, ETR und HT."
+  },
+  "GMK330": {
+    "en": "GoodWe GMK330 120 A three-phase DIN-rail smart energy meter with three included split-core CTs and RS485 control for GoodWe hybrid solar systems.",
+    "de": "Dreiphasiger 120-A-Hutschienen-Smart-Meter GoodWe GMK330 inklusive drei Klappstromwandlern und RS485-Schnittstelle für GoodWe-Speichersysteme."
+  },
+  "GW100K-ET-G10": {
+    "en": "GoodWe GW100K-ET-G10 100 kW three-phase C&I hybrid inverter (up to 200 kWp PV, 8 MPPTs, VDE 4105/4110) for GoodWe BAT-AC and BAT-LC/LCD battery cabinets.",
+    "de": "Dreiphasiger 100-kW-Gewerbe-Hybridwechselrichter GoodWe GW100K-ET-G10 (bis 200 kWp PV, 8 MPPT, VDE 4105/4110) für GoodWe-BAT-AC- und BAT-LCD-Schränke."
+  },
+  "GW100K-ETR-G10": {
+    "en": "GoodWe GW100K-ETR-G10 100 kW three-phase C&I hybrid inverter (up to 200 kWp PV, 10 MPPTs, IP66) paired with GoodWe GW208.9 and GW261.2-BAT-LCD cabinets.",
+    "de": "Dreiphasiger 100-kW-Gewerbe-Hybridwechselrichter GoodWe GW100K-ETR-G10 (bis 200 kWp PV, 10 MPPT, IP66) für flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher."
+  },
+  "GW100K-HT": {
+    "en": "GoodWe GW100K-HT 100 kW three-phase commercial string inverter (up to 150 kWp PV, 12 MPPTs, IP66) with VDE-AR-N 4110 certificate for C&I PV plants.",
+    "de": "Dreiphasiger 100-kW-Gewerbe-Stringwechselrichter GoodWe GW100K-HT (bis 150 kWp PV, 12 MPPT, IP66) mit VDE-AR-N 4110 Zertifikat für Solarparks."
+  },
+  "GW10K-EHA-G20": {
+    "en": "GoodWe GW10K-EHA-G20 10 kW single-phase hybrid inverter (up to 20 kWp PV, IP66) for European home solar and stackable GoodWe ESA BAT-D storage.",
+    "de": "Einphasiger 10-kW-Hybrid-Wechselrichter GoodWe GW10K-EHA-G20 (bis 20 kWp PV, IP66) für Eigenheime in Europa mit modularem ESA-BAT-D-Speicher."
+  },
+  "GW10K-ETA-G20": {
+    "en": "GoodWe GW10K-ETA-G20 10 kW three-phase hybrid inverter (up to 20 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 10-kW-Hybrid-Wechselrichter GoodWe GW10K-ETA-G20 (bis 20 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW110K-ETR-G10": {
+    "en": "GoodWe GW110K-ETR-G10 110 kW three-phase C&I hybrid inverter (up to 220 kWp PV, 10 MPPTs, IP66) paired with GoodWe GW208.9 and GW261.2-BAT-LCD cabinets.",
+    "de": "Dreiphasiger 110-kW-Gewerbe-Hybridwechselrichter GoodWe GW110K-ETR-G10 (bis 220 kWp PV, 10 MPPT, IP66) für flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher."
+  },
+  "GW112.6-BAT-AC-G10": {
+    "en": "GoodWe GW112.6-BAT-AC-G10 112.6 kWh (110 kWh usable) air-conditioned IP55 C&I battery cabinet for GoodWe ET 50–100 kW commercial hybrid inverters.",
+    "de": "Klimatisierter IP55-Gewerbespeicher GoodWe GW112.6-BAT-AC-G10 mit 112,6 kWh (110 kWh nutzbar) für dreiphasige GoodWe-ET-Gewerbewechselrichter."
+  },
+  "GW11K-HCA-20": {
+    "en": "GoodWe HCA 11 kW three-phase EV wallbox (GW11K-HCA-20) with 7.5 m Type 2 cable, automatic 1/3-phase PV-surplus charging and § 14a EnWG dimming.",
+    "de": "Dreiphasige 11-kW-Solar-Wallbox GoodWe GW11K-HCA-20 mit 7,5-m-Typ-2-Kabel, automatischer 1-/3-Phasenumschaltung und § 14a-EnWG-Dimmung auf 4,2 kW."
+  },
+  "GW120K-HT": {
+    "en": "GoodWe GW120K-HT 120 kW three-phase commercial string inverter (up to 180 kWp PV, 12 MPPTs, IP66) with VDE-AR-N 4110 certificate for C&I PV plants.",
+    "de": "Dreiphasiger 120-kW-Gewerbe-Stringwechselrichter GoodWe GW120K-HT (bis 180 kWp PV, 12 MPPT, IP66) mit VDE-AR-N 4110 Zertifikat für Solarparks."
+  },
+  "GW124.99K-ETR-G10": {
+    "en": "GoodWe GW124.99K-ETR-G10 124.99 kW 3-phase C&I hybrid inverter (250 kWp PV) staying below Germany's 135 kW VDE-AR-N 4110 boundary with BAT-LCD storage.",
+    "de": "Dreiphasiger 124,99-kW-Hybrid-Wechselrichter GoodWe GW124.99K-ETR-G10 (250 kWp PV) unter der 135-kW-Mittelspannungsgrenze für BAT-LCD-Gewerbespeicher."
+  },
+  "GW125/261-ESA-LCN-G10": {
+    "en": "GoodWe GW125/261-ESA-LCN-G10 125 kW / 261 kWh liquid-cooled C&I battery cabinet for peak shaving and backup in commercial grids, with VDE certificates.",
+    "de": "Flüssiggekühlter 125 kW / 261 kWh All-in-One-Gewerbespeicher von GoodWe für Lastspitzenkappung und Notstrom im Gewerbe, inklusive VDE-Zertifikaten."
+  },
+  "GW125K-ETR-G10": {
+    "en": "GoodWe GW125K-ETR-G10 125 kW three-phase C&I hybrid inverter (up to 250 kWp PV, 10 MPPTs, IP66) paired with GoodWe GW208.9 and GW261.2-BAT-LCD cabinets.",
+    "de": "Dreiphasiger 125-kW-Gewerbe-Hybridwechselrichter GoodWe GW125K-ETR-G10 (bis 250 kWp PV, 10 MPPT, IP66) für flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher."
+  },
+  "GW125K-STS-G10": {
+    "en": "GoodWe GW125K-STS-G10 125 kW / 210 A three-phase static transfer switch (IP54) enabling fast backup switchover for GoodWe ET and ETR C&I inverters.",
+    "de": "Dreiphasige 125-kW-/210-A-Notstrom-Umschaltbox GoodWe GW125K-STS-G10 (IP54) für schnelle Ersatzstrom-Umschaltung mit GoodWe-ET- und ETR-Systemen."
+  },
+  "GW12K-ETA-G20": {
+    "en": "GoodWe GW12K-ETA-G20 12 kW three-phase hybrid inverter (up to 24 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 12-kW-Hybrid-Wechselrichter GoodWe GW12K-ETA-G20 (bis 24 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW15K-ETA-G20": {
+    "en": "GoodWe GW15K-ETA-G20 15 kW three-phase hybrid inverter (up to 30 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 15-kW-Hybrid-Wechselrichter GoodWe GW15K-ETA-G20 (bis 30 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW208.9-BAT-LC-G10": {
+    "en": "GoodWe GW208.9-BAT-LC-G10 208.9 kWh (202.7 kWh usable) liquid-cooled IP55 C&I battery cabinet for GoodWe ET 75–100 kW peak-shaving projects.",
+    "de": "Flüssiggekühlter IP55-Gewerbespeicher GoodWe GW208.9-BAT-LC-G10 (208,9 kWh, 202,7 kWh nutzbar) für Lastspitzenkappung mit GoodWe ET 75–100 kW."
+  },
+  "GW208.9-BAT-LCD-G10": {
+    "en": "GoodWe GW208.9-BAT-LCD-G10 208.9 kWh (200.7 kWh usable) liquid-cooled IP55 C&I battery cabinet for GoodWe ET & ETR 75–125 kW peak-shaving projects.",
+    "de": "Flüssiggekühlter IP55-Gewerbespeicher GoodWe GW208.9-BAT-LCD-G10 (208,9 kWh, 200,7 kWh nutzbar) für Lastspitzenkappung mit GoodWe ET & ETR 75–125 kW."
+  },
+  "GW20K-ETA-G20": {
+    "en": "GoodWe GW20K-ETA-G20 20 kW three-phase hybrid inverter (up to 40 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 20-kW-Hybrid-Wechselrichter GoodWe GW20K-ETA-G20 (bis 40 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW22K-HCA-20": {
+    "en": "GoodWe HCA 22 kW three-phase EV wallbox (GW22K-HCA-20) with 7.5 m Type 2 cable, 1/3-phase PV-surplus charging for commercial bays and § 14a EnWG.",
+    "de": "Dreiphasige 22-kW-Solar-Wallbox GoodWe GW22K-HCA-20 mit 7,5-m-Typ-2-Kabel, 1-/3-Phasen-PV-Überschussladen für Firmenparkplätze und § 14a EnWG."
+  },
+  "GW25K-ETA-G20": {
+    "en": "GoodWe GW25K-ETA-G20 25 kW three-phase hybrid inverter (up to 50 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 25-kW-Hybrid-Wechselrichter GoodWe GW25K-ETA-G20 (bis 50 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW261.2-BAT-LCD-G10": {
+    "en": "GoodWe GW261.2-BAT-LCD-G10 261.2 kWh (250.9 kWh usable) liquid-cooled IP55 C&I battery cabinet for GoodWe ET & ETR 75–125 kW peak-shaving projects.",
+    "de": "Flüssiggekühlter IP55-Gewerbespeicher GoodWe GW261.2-BAT-LCD-G10 (261,2 kWh, 250,9 kWh nutzbar) für Lastspitzenkappung mit GoodWe ET & ETR 75–125 kW."
+  },
+  "GW29.999K-ETA-G20": {
+    "en": "GoodWe GW29.999K-ETA-G20 29.999 kVA 3-phase hybrid inverter (60 kWp PV): stays under VDE-AR-N 4105 30 kVA without external zNAS. Pairs with ESA BAT-D.",
+    "de": "Dreiphasiger 29,999-kVA-Hybrid-Wechselrichter GoodWe GW29.999K-ETA-G20 (60 kWp PV): bleibt unter 30 kVA ohne externen zNAS. Für ESA BAT-D & Lynx D."
+  },
+  "GW3.6K-EHA-G20": {
+    "en": "GoodWe GW3.6K-EHA-G20 3.6 kW single-phase hybrid inverter (up to 7.2 kWp PV, IP66) for European home solar and stackable GoodWe ESA BAT-D storage.",
+    "de": "Einphasiger 3,6-kW-Hybrid-Wechselrichter GoodWe GW3.6K-EHA-G20 (bis 7,2 kWp PV, IP66) für Eigenheime in Europa mit modularem ESA-BAT-D-Speicher."
+  },
+  "GW30K-ETA-G20": {
+    "en": "GoodWe GW30K-ETA-G20 30 kW three-phase hybrid inverter (up to 60 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 30-kW-Hybrid-Wechselrichter GoodWe GW30K-ETA-G20 (bis 60 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW30K-STS-G10": {
+    "en": "GoodWe GW30K-STS-G10 30 kW / 63 A three-phase static transfer switch (≤ 4 ms, IP54) with manual bypass for uninterrupted commercial backup power.",
+    "de": "Dreiphasige 30-kW-/63-A-Notstrom-Umschaltbox GoodWe GW30K-STS-G10 (≤ 4 ms, IP54) mit Wartungs-Bypass für unterbrechungsfreien Gewerbe-Ersatzstrom."
+  },
+  "GW3K-EHA-G20": {
+    "en": "GoodWe GW3K-EHA-G20 3 kW single-phase hybrid inverter (up to 6 kWp PV, IP66) for European home solar and stackable GoodWe ESA BAT-D storage.",
+    "de": "Einphasiger 3-kW-Hybrid-Wechselrichter GoodWe GW3K-EHA-G20 (bis 6 kWp PV, IP66) für Eigenheime in Europa mit modularem ESA-BAT-D-Speicher."
+  },
+  "GW5.1-BAT-D-G20": {
+    "en": "GoodWe GW5.1-BAT-D-G20 5.12 kWh (5 kWh usable) high-voltage LFP battery module for residential and commercial GoodWe ESA G20 hybrid systems.",
+    "de": "Stapelbares 5,12-kWh-Hochvolt-LFP-Batteriemodul GoodWe GW5.1-BAT-D-G20 (5 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Speichersysteme."
+  },
+  "GW5.1-BAT-D-G21": {
+    "en": "GoodWe GW5.1-BAT-D-G21 5.12 kWh (5 kWh usable) high-voltage LFP battery module for residential and commercial GoodWe ESA G20 hybrid systems.",
+    "de": "Stapelbares 5,12-kWh-Hochvolt-LFP-Batteriemodul GoodWe GW5.1-BAT-D-G21 (5 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Speichersysteme."
+  },
+  "GW50K-ET-10": {
+    "en": "GoodWe GW50K-ET-10 50 kW three-phase C&I hybrid inverter (75 kWp PV, VDE-AR-N 4105 & 4110) pairing with Lynx C, BAT-AC Cabinets and GW60K-STS-G10.",
+    "de": "Dreiphasiger 50-kW-Gewerbe-Hybridwechselrichter GoodWe GW50K-ET-10 (75 kWp PV, VDE 4105 & 4110) für GoodWe Lynx C, BAT-AC-Schränke und STS-Notstrom."
+  },
+  "GW5K-EHA-G20": {
+    "en": "GoodWe GW5K-EHA-G20 5 kW single-phase hybrid inverter (up to 10 kWp PV, IP66) for European home solar and stackable GoodWe ESA BAT-D storage.",
+    "de": "Einphasiger 5-kW-Hybrid-Wechselrichter GoodWe GW5K-EHA-G20 (bis 10 kWp PV, IP66) für Eigenheime in Europa mit modularem ESA-BAT-D-Speicher."
+  },
+  "GW5K-ETA-G20": {
+    "en": "GoodWe GW5K-ETA-G20 5 kW three-phase hybrid inverter (up to 10 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 5-kW-Hybrid-Wechselrichter GoodWe GW5K-ETA-G20 (bis 10 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW6.0-BAT-D-G20": {
+    "en": "GoodWe GW6.0-BAT-D-G20 6 kWh (5.8 kWh usable) high-voltage LFP battery module for residential and commercial GoodWe ESA G20 hybrid systems.",
+    "de": "Stapelbares 6-kWh-Hochvolt-LFP-Batteriemodul GoodWe GW6.0-BAT-D-G20 (5,8 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Speichersysteme."
+  },
+  "GW60K-STS-G10": {
+    "en": "GoodWe GW60K-STS-G10 60 kW / 100 A three-phase static transfer switch (≤ 4 ms, IP54) with 30 kW inverter port and manual bypass for backup circuits.",
+    "de": "Dreiphasige 60-kW-/100-A-Notstrom-Umschaltbox GoodWe GW60K-STS-G10 (≤ 4 ms, IP54) mit 30-kW-Wechselrichterport und manuellem Wartungs-Bypass."
+  },
+  "GW61.4-BAT-AC-G10": {
+    "en": "GoodWe GW61.4-BAT-AC-G10 61.4 kWh (60 kWh usable) air-conditioned IP55 C&I battery cabinet for GoodWe ET 50–100 kW commercial hybrid inverters.",
+    "de": "Klimatisierter IP55-Gewerbespeicher GoodWe GW61.4-BAT-AC-G10 mit 61,4 kWh (60 kWh nutzbar) für dreiphasige GoodWe-ET-Gewerbewechselrichter."
+  },
+  "GW6K-EHA-G20": {
+    "en": "GoodWe GW6K-EHA-G20 6 kW single-phase hybrid inverter (up to 12 kWp PV, IP66) for European home solar and stackable GoodWe ESA BAT-D storage.",
+    "de": "Einphasiger 6-kW-Hybrid-Wechselrichter GoodWe GW6K-EHA-G20 (bis 12 kWp PV, IP66) für Eigenheime in Europa mit modularem ESA-BAT-D-Speicher."
+  },
+  "GW6K-ETA-G20": {
+    "en": "GoodWe GW6K-ETA-G20 6 kW three-phase hybrid inverter (up to 12 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 6-kW-Hybrid-Wechselrichter GoodWe GW6K-ETA-G20 (bis 12 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW75K-ET-G10": {
+    "en": "GoodWe GW75K-ET-G10 75 kW three-phase C&I hybrid inverter (up to 150 kWp PV, 8 MPPTs, VDE 4105/4110) for GoodWe BAT-AC and BAT-LC/LCD battery cabinets.",
+    "de": "Dreiphasiger 75-kW-Gewerbe-Hybridwechselrichter GoodWe GW75K-ET-G10 (bis 150 kWp PV, 8 MPPT, VDE 4105/4110) für GoodWe-BAT-AC- und BAT-LCD-Schränke."
+  },
+  "GW7K-HCA-20": {
+    "en": "GoodWe HCA 7 kW single-phase EV wallbox (GW7K-HCA-20) with 7.5 m Type 2 cable, PV-surplus solar charging via SEMS and German § 14a EnWG dimming.",
+    "de": "Einphasige 7-kW-Solar-Wallbox GoodWe GW7K-HCA-20 mit festem 7,5-m-Typ-2-Kabel, PV-Überschussladen über SEMS und § 14a-EnWG-Leistungsdimmung."
+  },
+  "GW8.3-BAT-D-G20": {
+    "en": "GoodWe GW8.3-BAT-D-G20 8.32 kWh (8 kWh usable) high-voltage LFP battery module for residential and commercial GoodWe ESA G20 hybrid systems.",
+    "de": "Stapelbares 8,32-kWh-Hochvolt-LFP-Batteriemodul GoodWe GW8.3-BAT-D-G20 (8 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Speichersysteme."
+  },
+  "GW8.3-BAT-D-G21": {
+    "en": "GoodWe GW8.3-BAT-D-G21 8.32 kWh (8 kWh usable) high-voltage LFP battery module for residential and commercial GoodWe ESA G20 hybrid systems.",
+    "de": "Stapelbares 8,32-kWh-Hochvolt-LFP-Batteriemodul GoodWe GW8.3-BAT-D-G21 (8 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Speichersysteme."
+  },
+  "GW80K-ET-G10": {
+    "en": "GoodWe GW80K-ET-G10 80 kW three-phase C&I hybrid inverter (up to 160 kWp PV, 8 MPPTs, VDE 4105/4110) for GoodWe BAT-AC and BAT-LC/LCD battery cabinets.",
+    "de": "Dreiphasiger 80-kW-Gewerbe-Hybridwechselrichter GoodWe GW80K-ET-G10 (bis 160 kWp PV, 8 MPPT, VDE 4105/4110) für GoodWe-BAT-AC- und BAT-LCD-Schränke."
+  },
+  "GW80K-ETR-G10": {
+    "en": "GoodWe GW80K-ETR-G10 80 kW three-phase C&I hybrid inverter (up to 160 kWp PV, 10 MPPTs, IP66) paired with GoodWe GW208.9 and GW261.2-BAT-LCD cabinets.",
+    "de": "Dreiphasiger 80-kW-Gewerbe-Hybridwechselrichter GoodWe GW80K-ETR-G10 (bis 160 kWp PV, 10 MPPT, IP66) für flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher."
+  },
+  "GW8K-EHA-G20": {
+    "en": "GoodWe GW8K-EHA-G20 8 kW single-phase hybrid inverter (up to 16 kWp PV, IP66) for European home solar and stackable GoodWe ESA BAT-D storage.",
+    "de": "Einphasiger 8-kW-Hybrid-Wechselrichter GoodWe GW8K-EHA-G20 (bis 16 kWp PV, IP66) für Eigenheime in Europa mit modularem ESA-BAT-D-Speicher."
+  },
+  "GW8K-ETA-G20": {
+    "en": "GoodWe GW8K-ETA-G20 8 kW three-phase hybrid inverter (up to 16 kWp PV, VDE-AR-N 4105) with integrated backup for GoodWe ESA BAT-D LFP storage.",
+    "de": "Dreiphasiger 8-kW-Hybrid-Wechselrichter GoodWe GW8K-ETA-G20 (bis 16 kWp PV, VDE-AR-N 4105) mit Ersatzstrom für modulare GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW9.0-BAT-D-G20": {
+    "en": "GoodWe GW9.0-BAT-D-G20 9 kWh (8.7 kWh usable) high-voltage LFP battery module for residential and commercial GoodWe ESA G20 hybrid systems.",
+    "de": "Stapelbares 9-kWh-Hochvolt-LFP-Batteriemodul GoodWe GW9.0-BAT-D-G20 (8,7 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Speichersysteme."
+  },
+  "GW9.999K-ETA-G20": {
+    "en": "GoodWe GW9.999K-ETA-G20 9.999 kVA 3-phase hybrid inverter (20 kWp PV, 4 MPPTs) capped below 10 kVA grid thresholds and paired with ESA BAT-D batteries.",
+    "de": "Dreiphasiger 9,999-kVA-Hybrid-Wechselrichter GoodWe GW9.999K-ETA-G20 (20 kWp PV, 4 MPPT) für strikte 10-kVA-Netzgrenzen mit GoodWe-ESA-BAT-D-Speicher."
+  },
+  "GW99.99K-ET-G10": {
+    "en": "GoodWe GW99.99K-ET-G10 99.99 kW 3-phase C&I hybrid inverter (200 kWp PV, 8 MPPTs) staying under 100 kW German EEG / Redispatch thresholds with BAT-LCD.",
+    "de": "Dreiphasiger 99,99-kW-Hybrid-Wechselrichter GoodWe GW99.99K-ET-G10 (200 kWp PV) unterhalb der 100-kW-Direktvermarktungsgrenze für BAT-AC & BAT-LCD."
+  },
+  "GW99.99K-ETR-G10": {
+    "en": "GoodWe GW99.99K-ETR-G10 99.99 kW 3-phase C&I hybrid inverter (200 kWp PV, 10 MPPTs) capped below 100 kW Redispatch rules for GW261.2-BAT-LCD cabinets.",
+    "de": "Dreiphasiger 99,99-kW-Hybrid-Wechselrichter GoodWe GW99.99K-ETR-G10 (200 kWp PV, 10 MPPT) unter der 100-kW-Schwelle für GoodWe-BAT-LCD-Gewerbespeicher."
+  },
+  "H2-10K-T3": {
+    "en": "SAJ H2-10K-T3 10 kW three-phase hybrid inverter (up to 20 kWp PV, VDE-AR-N 4105) for commercial rooftops and homes using SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 10-kW-Hybrid-Wechselrichter SAJ H2-10K-T3 (bis 20 kWp PV, VDE-AR-N 4105) für Wohn- und Gewerbedächer mit SAJ-B2-HV1-Hochvoltspeicher."
+  },
+  "H2-12K-T3": {
+    "en": "SAJ H2-12K-T3 12 kW three-phase hybrid inverter (up to 24 kWp PV, VDE-AR-N 4105) for commercial rooftops and homes using SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 12-kW-Hybrid-Wechselrichter SAJ H2-12K-T3 (bis 24 kWp PV, VDE-AR-N 4105) für Wohn- und Gewerbedächer mit SAJ-B2-HV1-Hochvoltspeicher."
+  },
+  "H2-15K-T3": {
+    "en": "SAJ H2-15K-T3 15 kW three-phase hybrid inverter (up to 30 kWp PV, VDE-AR-N 4105) for commercial rooftops and homes using SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 15-kW-Hybrid-Wechselrichter SAJ H2-15K-T3 (bis 30 kWp PV, VDE-AR-N 4105) für Wohn- und Gewerbedächer mit SAJ-B2-HV1-Hochvoltspeicher."
+  },
+  "H2-20K-T3": {
+    "en": "SAJ H2-20K-T3 20 kW three-phase hybrid inverter (up to 40 kWp PV, VDE-AR-N 4105) for commercial rooftops and homes using SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 20-kW-Hybrid-Wechselrichter SAJ H2-20K-T3 (bis 40 kWp PV, VDE-AR-N 4105) für Wohn- und Gewerbedächer mit SAJ-B2-HV1-Hochvoltspeicher."
+  },
+  "H2-25K-T3": {
+    "en": "SAJ H2-25K-T3 25 kW three-phase hybrid inverter (up to 45 kWp PV, VDE-AR-N 4105) for commercial rooftops and homes using SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 25-kW-Hybrid-Wechselrichter SAJ H2-25K-T3 (bis 45 kWp PV, VDE-AR-N 4105) für Wohn- und Gewerbedächer mit SAJ-B2-HV1-Hochvoltspeicher."
+  },
+  "H2-30K-T3-DE": {
+    "en": "SAJ H2-30K-T3-DE 29.999 kVA three-phase hybrid inverter (45 kWp PV, VDE-AR-N 4105) capped under 30 kVA to avoid external zNAS with SAJ B2-HV1 storage.",
+    "de": "Dreiphasiger 29,999-kVA-Hybrid-Wechselrichter SAJ H2-30K-T3-DE (45 kWp PV, VDE-AR-N 4105) unter 30 kVA ohne externen zNAS für SAJ-B2-HV1-Speicher."
+  },
+  "HS2-10K-T2-X": {
+    "en": "SAJ HS2-10K-T2-X 10 kW three-phase all-in-one hybrid inverter (up to 15 kWp PV, IP65, VDE-AR-N 4105) stacking directly onto SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 10-kW-Hybrid-Wechselrichter SAJ HS2-10K-T2-X (bis 15 kWp PV, IP65, VDE-AR-N 4105) zur Direktmontage auf modularen SAJ-B2-HV1-Speichern."
+  },
+  "HS2-5K-T2-X": {
+    "en": "SAJ HS2-5K-T2-X 5 kW three-phase all-in-one hybrid inverter (up to 8 kWp PV, IP65, VDE-AR-N 4105) stacking directly onto SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 5-kW-Hybrid-Wechselrichter SAJ HS2-5K-T2-X (bis 8 kWp PV, IP65, VDE-AR-N 4105) zur Direktmontage auf modularen SAJ-B2-HV1-Speichern."
+  },
+  "HS2-6K-T2-X": {
+    "en": "SAJ HS2-6K-T2-X 6 kW three-phase all-in-one hybrid inverter (up to 9 kWp PV, IP65, VDE-AR-N 4105) stacking directly onto SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 6-kW-Hybrid-Wechselrichter SAJ HS2-6K-T2-X (bis 9 kWp PV, IP65, VDE-AR-N 4105) zur Direktmontage auf modularen SAJ-B2-HV1-Speichern."
+  },
+  "HS2-8K-T2-X": {
+    "en": "SAJ HS2-8K-T2-X 8 kW three-phase all-in-one hybrid inverter (up to 12 kWp PV, IP65, VDE-AR-N 4105) stacking directly onto SAJ B2-HV1 LFP batteries.",
+    "de": "Dreiphasiger 8-kW-Hybrid-Wechselrichter SAJ HS2-8K-T2-X (bis 12 kWp PV, IP65, VDE-AR-N 4105) zur Direktmontage auf modularen SAJ-B2-HV1-Speichern."
+  },
+  "HS3-10K-T2-W/G-PX": {
+    "en": "SAJ HS3-10K-T2-W/G-PX 10 kW three-phase all-in-one hybrid inverter (up to 15 kWp PV, IP65) with fast backup for stackable SAJ BU3-5.0-TV2-PRO LFP towers.",
+    "de": "Dreiphasiger 10-kW-All-in-One-Hybridwechselrichter SAJ HS3-10K-T2-W/G-PX (bis 15 kWp PV, IP65) mit Ersatzstrom für stapelbare SAJ-BU3-5.0-Speichertürme."
+  },
+  "HS3-12K-T2-W/G-PX": {
+    "en": "SAJ HS3-12K-T2-W/G-PX 12 kW three-phase all-in-one hybrid inverter (up to 15 kWp PV, IP65) with fast backup for stackable SAJ BU3-5.0-TV2-PRO LFP towers.",
+    "de": "Dreiphasiger 12-kW-All-in-One-Hybridwechselrichter SAJ HS3-12K-T2-W/G-PX (bis 15 kWp PV, IP65) mit Ersatzstrom für stapelbare SAJ-BU3-5.0-Speichertürme."
+  },
+  "HS3-5K-T2-W/G-PX": {
+    "en": "SAJ HS3-5K-T2-W/G-PX 5 kW three-phase all-in-one hybrid inverter (up to 10 kWp PV, IP65) with fast backup for stackable SAJ BU3-5.0-TV2-PRO LFP towers.",
+    "de": "Dreiphasiger 5-kW-All-in-One-Hybridwechselrichter SAJ HS3-5K-T2-W/G-PX (bis 10 kWp PV, IP65) mit Ersatzstrom für stapelbare SAJ-BU3-5.0-Speichertürme."
+  },
+  "HS3-6K-T2-W/G-PX": {
+    "en": "SAJ HS3-6K-T2-W/G-PX 6 kW three-phase all-in-one hybrid inverter (up to 12 kWp PV, IP65) with fast backup for stackable SAJ BU3-5.0-TV2-PRO LFP towers.",
+    "de": "Dreiphasiger 6-kW-All-in-One-Hybridwechselrichter SAJ HS3-6K-T2-W/G-PX (bis 12 kWp PV, IP65) mit Ersatzstrom für stapelbare SAJ-BU3-5.0-Speichertürme."
+  },
+  "HS3-8K-T2-W/G-PX": {
+    "en": "SAJ HS3-8K-T2-W/G-PX 8 kW three-phase all-in-one hybrid inverter (up to 12 kWp PV, IP65) with fast backup for stackable SAJ BU3-5.0-TV2-PRO LFP towers.",
+    "de": "Dreiphasiger 8-kW-All-in-One-Hybridwechselrichter SAJ HS3-8K-T2-W/G-PX (bis 12 kWp PV, IP65) mit Ersatzstrom für stapelbare SAJ-BU3-5.0-Speichertürme."
+  },
+  "L260-OMNI": {
+    "en": "Pylontech OptimUS L260-OMNI 125 kW / 260 kWh liquid-cooled AC-coupled C&I battery cabinet for European peak shaving, dynamic tariffs and PV retrofits.",
+    "de": "Flüssiggekühlter 125 kW / 260 kWh All-in-One-Gewerbespeicher Pylontech OptimUS L260-OMNI für Lastspitzenkappung und PV-Nachrüstung in europäischen Netzen."
+  },
+  "LX C101-10": {
+    "en": "GoodWe Lynx C LX C101-10 101.38 kWh outdoor IP55 commercial LFP battery cabinet for GoodWe ET 50–100 kW hybrid inverters and C&I peak shaving.",
+    "de": "Wetterfester IP55-Gewerbespeicher GoodWe Lynx C LX C101-10 mit 101,38 kWh LFP-Kapazität für GoodWe-ET-Hybridwechselrichter im Gewerbebetrieb."
+  },
+  "LX C138-10": {
+    "en": "GoodWe Lynx C LX C138-10 138.24 kWh outdoor IP55 commercial LFP battery cabinet for GoodWe ET 50–100 kW hybrid inverters and C&I peak shaving.",
+    "de": "Wetterfester IP55-Gewerbespeicher GoodWe Lynx C LX C138-10 mit 138,24 kWh LFP-Kapazität für GoodWe-ET-Hybridwechselrichter im Gewerbebetrieb."
+  },
+  "LX C156-10": {
+    "en": "GoodWe Lynx C LX C156-10 156.67 kWh outdoor IP55 commercial LFP battery cabinet for GoodWe ET 50–100 kW hybrid inverters and C&I peak shaving.",
+    "de": "Wetterfester IP55-Gewerbespeicher GoodWe Lynx C LX C156-10 mit 156,67 kWh LFP-Kapazität für GoodWe-ET-Hybridwechselrichter im Gewerbebetrieb."
+  },
+  "SEC3000C": {
+    "en": "GoodWe SEC3000C IP66 commercial smart energy controller coordinating parallel GoodWe string and hybrid inverters for export limits and power control.",
+    "de": "Wetterfester IP66-Gewerbe-Energieregler GoodWe SEC3000C zur Wirk- und Blindleistungssteuerung paralleler GoodWe-String- und Hybridwechselrichter."
+  },
+  "eManager": {
+    "en": "SAJ eManager DIN-rail energy management controller for residential and light-commercial SAJ solar storage, dynamic tariffs and export limitation.",
+    "de": "Hutschienen-Energiemanager SAJ eManager für Eigenverbrauchsoptimierung, dynamische Stromtarife und Einspeisebegrenzung an SAJ-Speichersystemen."
+  },
+  "eManager-C1 Pro": {
+    "en": "SAJ eManager-C1 Pro commercial EMS controller managing parallel SAJ CHS2 and H2 storage plants, peak shaving, diesel backup and EU grid limits.",
+    "de": "Gewerbe-EMS-Controller SAJ eManager-C1 Pro zur Steuerung paralleler SAJ-CHS2- und H2-Speicheranlagen, Lastspitzenkappung und Netzeinspeisung."
+  },
+  "eSolar AIO3": {
+    "en": "SAJ eSolar AIO3 plug-in Wi-Fi, Ethernet and Bluetooth data logger providing local commissioning and eSolar portal monitoring for SAJ PV inverters.",
+    "de": "Plug-in-Datenlogger SAJ eSolar AIO3 mit WLAN, LAN und Bluetooth für die lokale Inbetriebnahme und eSolar-Portalüberwachung von SAJ-Wechselrichtern."
+  }
+}

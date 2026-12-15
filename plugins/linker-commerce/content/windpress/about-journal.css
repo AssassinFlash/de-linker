@@ -126,7 +126,7 @@
 .about-journal .faq-c .faq-answer p{color:#c9dbd0}
 /* Closing section: photo background (owner), handover panel, page-width wrap. */
 .about-journal .closing-c{position:relative;overflow:hidden;background:var(--proto-editorial-paper);padding:90px 0}
-.about-journal .closing-c .bg{position:absolute;inset:-28px;background:url("/wp-content/uploads/2026/09/linker-german-technical-and-supply-base.webp") center 38%/cover no-repeat;filter:blur(7px) saturate(.9)}
+.about-journal .closing-c .bg{position:absolute;inset:-28px;background:url("/wp-content/uploads/2026/10/linker-colleague-at-a-storage-yard.webp") center 38%/cover no-repeat;filter:blur(7px) saturate(.9)}
 .about-journal .closing-c::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(245,241,232,.87),rgba(245,241,232,.76))}
 .about-journal .closing-c .wrap{position:relative;z-index:1}
 .about-journal .closing-c .cols{display:grid;grid-template-columns:1.15fr .85fr;gap:8%;align-items:center}

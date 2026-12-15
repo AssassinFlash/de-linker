@@ -1,0 +1,409 @@
+{
+  "products": [
+    {
+      "sku": "DLK-SAJ-H215KT3",
+      "en_id": 2063,
+      "de_id": 6752,
+      "en": {
+        "post_excerpt": "<p>Three-phase 15 kW hybrid solar inverter accepting up to 30 kWp of rooftop PV for larger homes, farms and light-commercial buildings under VDE-AR-N 4105. Pairs directly with modular SAJ B2 high-voltage LFP battery stacks and the matching SAJ automatic backup transfer box.</p>",
+        "benefit_bullets": [
+          "Handles rooftop PV arrays up to 30 kWp with high string current capacity for modern solar modules.",
+          "VDE-AR-N 4105 certified three-phase output supports unbalanced phase loads to maximize self-consumption.",
+          "Pairs directly with SAJ B2-HV1 (5–25 kWh) LFP towers and Chint DTSU666 DIN-rail smart meters.",
+          "Optional SAJ ATS1-T63-A transfer box enables clean automatic three-phase backup power."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 15-kW-Hybrid-Wechselrichter für PV-Dachanlagen bis 30 kWp auf großen Wohnhäusern, Höfen und Gewerbebetrieben nach VDE-AR-N 4105. Direkt kompatibel mit modularen SAJ-B2-Hochvoltspeichern sowie der passenden automatischen SAJ-Notstrom-Umschaltbox für dreiphasigen Ersatzstrom.</p>",
+        "benefit_bullets": [
+          "Nimmt PV-Generatoren bis 30 kWp mit hohen Eingangsströmen für moderne Hochleistungsmodule auf.",
+          "VDE-AR-N 4105 zertifiziert mit unsymmetrischer Phasenausgabe für maximalen Eigenverbrauch im Gebäude.",
+          "Direkt freigegeben für modulare SAJ-B2-HV1-Speichertürme (5–25 kWh) und den Zähler Chint DTSU666.",
+          "Mit der Umschaltbox SAJ ATS1-T63-A einfach um automatischen dreiphasigen Ersatzstrom ergänzbar."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-H220KT3",
+      "en_id": 2064,
+      "de_id": 6751,
+      "en": {
+        "post_excerpt": "<p>Three-phase 20 kW hybrid solar inverter accepting up to 40 kWp of rooftop PV for larger homes, farms and light-commercial buildings under VDE-AR-N 4105. Pairs directly with modular SAJ B2 high-voltage LFP battery stacks and the matching SAJ automatic backup transfer box.</p>",
+        "benefit_bullets": [
+          "Handles rooftop PV arrays up to 40 kWp with high string current capacity for modern solar modules.",
+          "VDE-AR-N 4105 certified three-phase output supports unbalanced phase loads to maximize self-consumption.",
+          "Pairs directly with SAJ B2-HV1 (5–25 kWh) LFP towers and Chint DTSU666 DIN-rail smart meters.",
+          "Optional SAJ ATS1-T63-A transfer box enables clean automatic three-phase backup power."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 20-kW-Hybrid-Wechselrichter für PV-Dachanlagen bis 40 kWp auf großen Wohnhäusern, Höfen und Gewerbebetrieben nach VDE-AR-N 4105. Direkt kompatibel mit modularen SAJ-B2-Hochvoltspeichern sowie der passenden automatischen SAJ-Notstrom-Umschaltbox für dreiphasigen Ersatzstrom.</p>",
+        "benefit_bullets": [
+          "Nimmt PV-Generatoren bis 40 kWp mit hohen Eingangsströmen für moderne Hochleistungsmodule auf.",
+          "VDE-AR-N 4105 zertifiziert mit unsymmetrischer Phasenausgabe für maximalen Eigenverbrauch im Gebäude.",
+          "Direkt freigegeben für modulare SAJ-B2-HV1-Speichertürme (5–25 kWh) und den Zähler Chint DTSU666.",
+          "Mit der Umschaltbox SAJ ATS1-T63-A einfach um automatischen dreiphasigen Ersatzstrom ergänzbar."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-H225KT3",
+      "en_id": 1179,
+      "de_id": 6838,
+      "en": {
+        "post_excerpt": "<p>Three-phase 25 kW hybrid solar inverter accepting up to 45 kWp of rooftop PV for larger homes, farms and light-commercial buildings under VDE-AR-N 4105. Pairs directly with modular SAJ B2 high-voltage LFP battery stacks and the matching SAJ automatic backup transfer box.</p>",
+        "benefit_bullets": [
+          "Handles rooftop PV arrays up to 45 kWp with high string current capacity for modern solar modules.",
+          "VDE-AR-N 4105 certified three-phase output supports unbalanced phase loads to maximize self-consumption.",
+          "Pairs directly with SAJ B2-HV1 (5–25 kWh) LFP towers and Chint DTSU666 DIN-rail smart meters.",
+          "Optional SAJ ATS1-T63-A transfer box enables clean automatic three-phase backup power."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 25-kW-Hybrid-Wechselrichter für PV-Dachanlagen bis 45 kWp auf großen Wohnhäusern, Höfen und Gewerbebetrieben nach VDE-AR-N 4105. Direkt kompatibel mit modularen SAJ-B2-Hochvoltspeichern sowie der passenden automatischen SAJ-Notstrom-Umschaltbox für dreiphasigen Ersatzstrom.</p>",
+        "benefit_bullets": [
+          "Nimmt PV-Generatoren bis 45 kWp mit hohen Eingangsströmen für moderne Hochleistungsmodule auf.",
+          "VDE-AR-N 4105 zertifiziert mit unsymmetrischer Phasenausgabe für maximalen Eigenverbrauch im Gebäude.",
+          "Direkt freigegeben für modulare SAJ-B2-HV1-Speichertürme (5–25 kWh) und den Zähler Chint DTSU666.",
+          "Mit der Umschaltbox SAJ ATS1-T63-A einfach um automatischen dreiphasigen Ersatzstrom ergänzbar."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-H230KT3DE",
+      "en_id": 1181,
+      "de_id": 6837,
+      "en": {
+        "post_excerpt": "<p>Three-phase hybrid inverter factory-capped at 29.999 kVA for German and Austrian rooftops up to 45 kWp. Staying under 30 kVA avoids external central NA-Schutz switchgear on single-unit VDE-AR-N 4105 connections, while pairing directly with modular SAJ B2 high-voltage batteries.</p>",
+        "benefit_bullets": [
+          "Handles rooftop PV arrays up to 45 kWp with high string current capacity for modern solar modules.",
+          "VDE-AR-N 4105 certified three-phase output supports unbalanced phase loads to maximize self-consumption.",
+          "Pairs directly with SAJ B2-HV1 (5–25 kWh) LFP towers and Chint DTSU666 DIN-rail smart meters.",
+          "Optional SAJ ATS1-T63-A transfer box enables clean automatic three-phase backup power."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger Hybrid-Wechselrichter mit werkseitiger Begrenzung auf exakt 29,999 kVA für Dachanlagen bis 45 kWp im DACH-Raum. Bei Einzelanlagen unter 30 kVA nach VDE-AR-N 4105 entfällt der externe zentrale NA-Schutz; kompatibel mit modularen SAJ-B2-Hochvoltspeichern.</p>",
+        "benefit_bullets": [
+          "Nimmt PV-Generatoren bis 45 kWp mit hohen Eingangsströmen für moderne Hochleistungsmodule auf.",
+          "VDE-AR-N 4105 zertifiziert mit unsymmetrischer Phasenausgabe für maximalen Eigenverbrauch im Gebäude.",
+          "Direkt freigegeben für modulare SAJ-B2-HV1-Speichertürme (5–25 kWh) und den Zähler Chint DTSU666.",
+          "Mit der Umschaltbox SAJ ATS1-T63-A einfach um automatischen dreiphasigen Ersatzstrom ergänzbar."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS210KT2X",
+      "en_id": 1182,
+      "de_id": 6836,
+      "en": {
+        "post_excerpt": "<p>Three-phase 10 kW all-in-one hybrid inverter accepting up to 15 kWp of rooftop PV and mounting directly on top of stackable SAJ B2-HV1 LFP battery modules. Designed for tidy residential installations under VDE-AR-N 4105; battery modules are selected separately.</p>",
+        "benefit_bullets": [
+          "Tower-top mounting directly onto SAJ B2-HV1 battery stacks eliminates separate inverter wall cabling.",
+          "Dual MPPT trackers accept up to 15 kWp of residential rooftop PV with fast backup switchover.",
+          "Unbalanced three-phase output feeds heavy single-phase appliances directly from stored solar energy.",
+          "Quiet fanless IP65 housing suits utility rooms, garages and sheltered exterior house walls."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 10-kW-All-in-One-Hybridwechselrichter für PV-Dachanlagen bis 15 kWp zur direkten Turmmontage auf stapelbaren SAJ-B2-Batteriemodulen im Technik- oder Hauswirtschaftsraum. Entwickelt für platzsparende Heimspeicher nach VDE-AR-N 4105; die Speichermodule werden separat nach Bedarf gewählt.</p>",
+        "benefit_bullets": [
+          "Direkte Stapelmontage auf dem SAJ-B2-HV1-Batterieturm spart Wandfläche und externe Batteriekabel.",
+          "Zwei MPPT-Tracker verarbeiten bis zu 15 kWp Dach-PV inklusive integrierter Ersatzstrom-Umschaltung.",
+          "Dreiphasig unsymmetrische Versorgung deckt auch starke einphasige Haushaltsverbraucher aus dem Speicher.",
+          "Lüfterloses IP65-Gehäuse arbeitet angenehm leise im Hauswirtschaftsraum oder Carport."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS25KT2X",
+      "en_id": 4109,
+      "de_id": 6626,
+      "en": {
+        "post_excerpt": "<p>Three-phase 5 kW all-in-one hybrid inverter accepting up to 8 kWp of rooftop PV and mounting directly on top of stackable SAJ B2-HV1 LFP battery modules. Designed for tidy residential installations under VDE-AR-N 4105; battery modules are selected separately.</p>",
+        "benefit_bullets": [
+          "Tower-top mounting directly onto SAJ B2-HV1 battery stacks eliminates separate inverter wall cabling.",
+          "Dual MPPT trackers accept up to 8 kWp of residential rooftop PV with fast backup switchover.",
+          "Unbalanced three-phase output feeds heavy single-phase appliances directly from stored solar energy.",
+          "Quiet fanless IP65 housing suits utility rooms, garages and sheltered exterior house walls."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 5-kW-All-in-One-Hybridwechselrichter für PV-Dachanlagen bis 8 kWp zur direkten Turmmontage auf stapelbaren SAJ-B2-Batteriemodulen im Technik- oder Hauswirtschaftsraum. Entwickelt für platzsparende Heimspeicher nach VDE-AR-N 4105; die Speichermodule werden separat nach Bedarf gewählt.</p>",
+        "benefit_bullets": [
+          "Direkte Stapelmontage auf dem SAJ-B2-HV1-Batterieturm spart Wandfläche und externe Batteriekabel.",
+          "Zwei MPPT-Tracker verarbeiten bis zu 8 kWp Dach-PV inklusive integrierter Ersatzstrom-Umschaltung.",
+          "Dreiphasig unsymmetrische Versorgung deckt auch starke einphasige Haushaltsverbraucher aus dem Speicher.",
+          "Lüfterloses IP65-Gehäuse arbeitet angenehm leise im Hauswirtschaftsraum oder Carport."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS26KT2X",
+      "en_id": 1183,
+      "de_id": 6835,
+      "en": {
+        "post_excerpt": "<p>Three-phase 6 kW all-in-one hybrid inverter accepting up to 9 kWp of rooftop PV and mounting directly on top of stackable SAJ B2-HV1 LFP battery modules. Designed for tidy residential installations under VDE-AR-N 4105; battery modules are selected separately.</p>",
+        "benefit_bullets": [
+          "Tower-top mounting directly onto SAJ B2-HV1 battery stacks eliminates separate inverter wall cabling.",
+          "Dual MPPT trackers accept up to 9 kWp of residential rooftop PV with fast backup switchover.",
+          "Unbalanced three-phase output feeds heavy single-phase appliances directly from stored solar energy.",
+          "Quiet fanless IP65 housing suits utility rooms, garages and sheltered exterior house walls."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 6-kW-All-in-One-Hybridwechselrichter für PV-Dachanlagen bis 9 kWp zur direkten Turmmontage auf stapelbaren SAJ-B2-Batteriemodulen im Technik- oder Hauswirtschaftsraum. Entwickelt für platzsparende Heimspeicher nach VDE-AR-N 4105; die Speichermodule werden separat nach Bedarf gewählt.</p>",
+        "benefit_bullets": [
+          "Direkte Stapelmontage auf dem SAJ-B2-HV1-Batterieturm spart Wandfläche und externe Batteriekabel.",
+          "Zwei MPPT-Tracker verarbeiten bis zu 9 kWp Dach-PV inklusive integrierter Ersatzstrom-Umschaltung.",
+          "Dreiphasig unsymmetrische Versorgung deckt auch starke einphasige Haushaltsverbraucher aus dem Speicher.",
+          "Lüfterloses IP65-Gehäuse arbeitet angenehm leise im Hauswirtschaftsraum oder Carport."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS28KT2X",
+      "en_id": 1184,
+      "de_id": 6834,
+      "en": {
+        "post_excerpt": "<p>Three-phase 8 kW all-in-one hybrid inverter accepting up to 12 kWp of rooftop PV and mounting directly on top of stackable SAJ B2-HV1 LFP battery modules. Designed for tidy residential installations under VDE-AR-N 4105; battery modules are selected separately.</p>",
+        "benefit_bullets": [
+          "Tower-top mounting directly onto SAJ B2-HV1 battery stacks eliminates separate inverter wall cabling.",
+          "Dual MPPT trackers accept up to 12 kWp of residential rooftop PV with fast backup switchover.",
+          "Unbalanced three-phase output feeds heavy single-phase appliances directly from stored solar energy.",
+          "Quiet fanless IP65 housing suits utility rooms, garages and sheltered exterior house walls."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 8-kW-All-in-One-Hybridwechselrichter für PV-Dachanlagen bis 12 kWp zur direkten Turmmontage auf stapelbaren SAJ-B2-Batteriemodulen im Technik- oder Hauswirtschaftsraum. Entwickelt für platzsparende Heimspeicher nach VDE-AR-N 4105; die Speichermodule werden separat nach Bedarf gewählt.</p>",
+        "benefit_bullets": [
+          "Direkte Stapelmontage auf dem SAJ-B2-HV1-Batterieturm spart Wandfläche und externe Batteriekabel.",
+          "Zwei MPPT-Tracker verarbeiten bis zu 12 kWp Dach-PV inklusive integrierter Ersatzstrom-Umschaltung.",
+          "Dreiphasig unsymmetrische Versorgung deckt auch starke einphasige Haushaltsverbraucher aus dem Speicher.",
+          "Lüfterloses IP65-Gehäuse arbeitet angenehm leise im Hauswirtschaftsraum oder Carport."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS310KT2WP",
+      "en_id": 2199,
+      "de_id": 6729,
+      "en": {
+        "post_excerpt": "<p>Three-phase 10 kW all-in-one hybrid inverter accepting up to 15 kWp of rooftop PV and stacking cable-free onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO battery modules. Built for European homes needing whole-home backup, dynamic tariff control and easy future battery expansion.</p>",
+        "benefit_bullets": [
+          "Stacks directly onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO modules for effortless later kWh expansion.",
+          "Accepts up to 15 kWp of rooftop solar with integrated sub-10 ms three-phase backup switching.",
+          "Built-in EMS intelligence supports dynamic European electricity tariffs and PV-surplus load control.",
+          "Slim weatherproof IP65 tower footprint installs cleanly in residential utility rooms or garages."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 10-kW-All-in-One-Hybridwechselrichter für Dach-PV-Anlagen bis 15 kWp zur kabellosen Turmmontage auf modularen SAJ-BU3-Batteriemodulen mit integriertem Gleichspannungswandler. Ideal für europäische Eigenheime mit dreiphasigem Ersatzstromwunsch, dynamischen Stromtarifen und späterem Speicherausbau.</p>",
+        "benefit_bullets": [
+          "Kabellose Turmmontage auf optimierten SAJ-BU3-5.0-Modulen ermöglicht jederzeit einfachen Speicherausbau.",
+          "Verarbeitet bis zu 15 kWp PV-Leistung und schaltet bei Netzausfall in unter 10 ms auf Ersatzstrom um.",
+          "Integriertes Energiemanagement unterstützt dynamische Stromtarife und intelligente Überschussnutzung.",
+          "Schlankes, wetterfestes IP65-Turmdesign braucht nur minimale Stellfläche im Technikraum oder der Garage."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS312KT2WP",
+      "en_id": 1185,
+      "de_id": 6833,
+      "en": {
+        "post_excerpt": "<p>Three-phase 12 kW all-in-one hybrid inverter accepting up to 15 kWp of rooftop PV and stacking cable-free onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO battery modules. Built for European homes needing whole-home backup, dynamic tariff control and easy future battery expansion.</p>",
+        "benefit_bullets": [
+          "Stacks directly onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO modules for effortless later kWh expansion.",
+          "Accepts up to 15 kWp of rooftop solar with integrated sub-10 ms three-phase backup switching.",
+          "Built-in EMS intelligence supports dynamic European electricity tariffs and PV-surplus load control.",
+          "Slim weatherproof IP65 tower footprint installs cleanly in residential utility rooms or garages."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 12-kW-All-in-One-Hybridwechselrichter für Dach-PV-Anlagen bis 15 kWp zur kabellosen Turmmontage auf modularen SAJ-BU3-Batteriemodulen mit integriertem Gleichspannungswandler. Ideal für europäische Eigenheime mit dreiphasigem Ersatzstromwunsch, dynamischen Stromtarifen und späterem Speicherausbau.</p>",
+        "benefit_bullets": [
+          "Kabellose Turmmontage auf optimierten SAJ-BU3-5.0-Modulen ermöglicht jederzeit einfachen Speicherausbau.",
+          "Verarbeitet bis zu 15 kWp PV-Leistung und schaltet bei Netzausfall in unter 10 ms auf Ersatzstrom um.",
+          "Integriertes Energiemanagement unterstützt dynamische Stromtarife und intelligente Überschussnutzung.",
+          "Schlankes, wetterfestes IP65-Turmdesign braucht nur minimale Stellfläche im Technikraum oder der Garage."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS35KT2WP",
+      "en_id": 2198,
+      "de_id": 6730,
+      "en": {
+        "post_excerpt": "<p>Three-phase 5 kW all-in-one hybrid inverter accepting up to 10 kWp of rooftop PV and stacking cable-free onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO battery modules. Built for European homes needing whole-home backup, dynamic tariff control and easy future battery expansion.</p>",
+        "benefit_bullets": [
+          "Stacks directly onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO modules for effortless later kWh expansion.",
+          "Accepts up to 10 kWp of rooftop solar with integrated sub-10 ms three-phase backup switching.",
+          "Built-in EMS intelligence supports dynamic European electricity tariffs and PV-surplus load control.",
+          "Slim weatherproof IP65 tower footprint installs cleanly in residential utility rooms or garages."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 5-kW-All-in-One-Hybridwechselrichter für Dach-PV-Anlagen bis 10 kWp zur kabellosen Turmmontage auf modularen SAJ-BU3-Batteriemodulen mit integriertem Gleichspannungswandler. Ideal für europäische Eigenheime mit dreiphasigem Ersatzstromwunsch, dynamischen Stromtarifen und späterem Speicherausbau.</p>",
+        "benefit_bullets": [
+          "Kabellose Turmmontage auf optimierten SAJ-BU3-5.0-Modulen ermöglicht jederzeit einfachen Speicherausbau.",
+          "Verarbeitet bis zu 10 kWp PV-Leistung und schaltet bei Netzausfall in unter 10 ms auf Ersatzstrom um.",
+          "Integriertes Energiemanagement unterstützt dynamische Stromtarife und intelligente Überschussnutzung.",
+          "Schlankes, wetterfestes IP65-Turmdesign braucht nur minimale Stellfläche im Technikraum oder der Garage."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS36KT2WP",
+      "en_id": 1186,
+      "de_id": 6832,
+      "en": {
+        "post_excerpt": "<p>Three-phase 6 kW all-in-one hybrid inverter accepting up to 12 kWp of rooftop PV and stacking cable-free onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO battery modules. Built for European homes needing whole-home backup, dynamic tariff control and easy future battery expansion.</p>",
+        "benefit_bullets": [
+          "Stacks directly onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO modules for effortless later kWh expansion.",
+          "Accepts up to 12 kWp of rooftop solar with integrated sub-10 ms three-phase backup switching.",
+          "Built-in EMS intelligence supports dynamic European electricity tariffs and PV-surplus load control.",
+          "Slim weatherproof IP65 tower footprint installs cleanly in residential utility rooms or garages."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 6-kW-All-in-One-Hybridwechselrichter für Dach-PV-Anlagen bis 12 kWp zur kabellosen Turmmontage auf modularen SAJ-BU3-Batteriemodulen mit integriertem Gleichspannungswandler. Ideal für europäische Eigenheime mit dreiphasigem Ersatzstromwunsch, dynamischen Stromtarifen und späterem Speicherausbau.</p>",
+        "benefit_bullets": [
+          "Kabellose Turmmontage auf optimierten SAJ-BU3-5.0-Modulen ermöglicht jederzeit einfachen Speicherausbau.",
+          "Verarbeitet bis zu 12 kWp PV-Leistung und schaltet bei Netzausfall in unter 10 ms auf Ersatzstrom um.",
+          "Integriertes Energiemanagement unterstützt dynamische Stromtarife und intelligente Überschussnutzung.",
+          "Schlankes, wetterfestes IP65-Turmdesign braucht nur minimale Stellfläche im Technikraum oder der Garage."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-HS38KT2WP",
+      "en_id": 1187,
+      "de_id": 6831,
+      "en": {
+        "post_excerpt": "<p>Three-phase 8 kW all-in-one hybrid inverter accepting up to 12 kWp of rooftop PV and stacking cable-free onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO battery modules. Built for European homes needing whole-home backup, dynamic tariff control and easy future battery expansion.</p>",
+        "benefit_bullets": [
+          "Stacks directly onto DC/DC-optimized SAJ BU3-5.0-TV2-PRO modules for effortless later kWh expansion.",
+          "Accepts up to 12 kWp of rooftop solar with integrated sub-10 ms three-phase backup switching.",
+          "Built-in EMS intelligence supports dynamic European electricity tariffs and PV-surplus load control.",
+          "Slim weatherproof IP65 tower footprint installs cleanly in residential utility rooms or garages."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 8-kW-All-in-One-Hybridwechselrichter für Dach-PV-Anlagen bis 12 kWp zur kabellosen Turmmontage auf modularen SAJ-BU3-Batteriemodulen mit integriertem Gleichspannungswandler. Ideal für europäische Eigenheime mit dreiphasigem Ersatzstromwunsch, dynamischen Stromtarifen und späterem Speicherausbau.</p>",
+        "benefit_bullets": [
+          "Kabellose Turmmontage auf optimierten SAJ-BU3-5.0-Modulen ermöglicht jederzeit einfachen Speicherausbau.",
+          "Verarbeitet bis zu 12 kWp PV-Leistung und schaltet bei Netzausfall in unter 10 ms auf Ersatzstrom um.",
+          "Integriertes Energiemanagement unterstützt dynamische Stromtarife und intelligente Überschussnutzung.",
+          "Schlankes, wetterfestes IP65-Turmdesign braucht nur minimale Stellfläche im Technikraum oder der Garage."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-EMANAGER",
+      "en_id": 3618,
+      "de_id": 6643,
+      "en": {
+        "post_excerpt": "<p>Compact DIN-rail energy manager for residential and small-commercial SAJ solar storage systems. It combines dynamic electricity-tariff optimization, PV-surplus load shifting and § 14a EnWG grid-control inputs over Ethernet, Wi-Fi and RS485.</p>",
+        "benefit_bullets": [
+          "Optimizes battery charge and discharge schedules automatically against dynamic day-ahead power tariffs.",
+          "Coordinates SAJ hybrid inverters, smart meters and controllable household loads on a single DIN rail.",
+          "Supports active export limitation and German § 14a EnWG grid-operator dimming signals.",
+          "Ethernet, Wi-Fi, Bluetooth and RS485 connectivity keep local control working even if internet drops."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Do not confuse SAJ's two EMS tiers (SAJ eManager Series Datasheet): this 0.5 kg IP20 DIN-rail eManager (108 × 105 × 67 mm, < 3 W, built-in 63 A meter) governs residential and light-C&I SAJ H2, HS2/AS2, and HS3/AS3 systems. For commercial SAJ CH2 / CHS2 battery cabinets (2 to 10 parallel C&I systems), specify the wall-mounted 7.5 kg IP65 SAJ eManager-C1 Pro (300 × 400 × 170 mm, ≤ 50 W)."
+          },
+          "1": {
+            "feature_body": "Parallel inverters under one eManager must be the identical series and model: wire up to 6 H2/HS2/AS2 units across the three RS485 ports (A1/B1, A2/B2, A3/B3, max 2 inverters per port), or connect up to 10 HS3 or H2 10 to 30K inverters over Ethernet LAN."
+          },
+          "2": {
+            "feature_body": "Up to 63 A per phase, wire grid L1/L2/L3/N IN and OUT directly through the top/bottom screw terminals without external CTs (User Manual V3). Above 63 A, connect external 100 A, 250 A, or 500 A: 50 mA CTs to IA/IB/IC. Where German §14a EnWG dimming or > 25 kW ripple-control receiver (RCR) dry contacts are required, snap on the 18.6 mm-wide SAJ Pro-Mate expansion module (Manual V3)."
+          }
+        },
+        "scenario_patches": {
+          "0": {
+            "checklist": [
+              "Paired inverters belong to SAJ H2, HS2/AS2, or HS3/AS3 (for commercial SAJ CHS2 / CH2 plants, select SAJ eManager-C1 Pro).",
+              "Grid current is ≤ 63 A for direct pass-through wiring (above 63 A, add 100/250/500 A: 50 mA CTs on IA/IB/IC; omit separate Chint DTSU666 on ≤ 63 A single-meter points).",
+              "Parallel inverter groups use identical inverter models within ≤ 6 units on RS485 or ≤ 10 units on LAN.",
+              "Indoor cabinet or ATS1-T63-A bay stays within -25 to +40 °C operating range (add optional Pro-Mate module if §14a EnWG / RCR inputs apply)."
+            ]
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Kompakter Hutschienen-Energiemanager für private und kleingewerbliche SAJ-Solar- und Speichersysteme im bestehenden Verteilerschrank. Er verbindet dynamische Stromtarif-Optimierung, intelligente PV-Überschusssteuerung und netzdienliche § 14a-EnWG-Signaleingänge lokal über LAN, WLAN und RS485.</p>",
+        "benefit_bullets": [
+          "Optimiert Lade- und Entladezeiten des Speichers automatisch anhand dynamischer Day-Ahead-Stromtarife.",
+          "Vernetzt SAJ-Hybridwechselrichter, Hutschienenzähler und steuerbare Verbraucher platzsparend im Verteiler.",
+          "Unterstützt dynamische Einspeisebegrenzung sowie Steuersignale nach § 14a EnWG.",
+          "Lokale Regelung über LAN und RS485 bleibt auch bei kurzzeitigem Internetausfall zuverlässig aktiv."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-EMANAGERC1PRO",
+      "en_id": 1973,
+      "de_id": 6784,
+      "en": {
+        "post_excerpt": "<p>Commercial EMS controller built to coordinate parallel SAJ CHS2 battery cabinets, H2 hybrid inverters, smart meters and backup generators at C&I sites. It executes site-wide peak shaving, export limitation and dynamic tariff schedules locally over RS485 and Ethernet.</p>",
+        "benefit_bullets": [
+          "Manages multi-cabinet SAJ CHS2 and H2 storage clusters as one coordinated commercial power plant.",
+          "Local closed-loop control executes peak shaving and zero-export limits within utility response windows.",
+          "Ethernet, RS485, Bluetooth and 4G interfaces connect meters, protection relays and remote portals.",
+          "Supports time-of-use and dynamic European spot-market tariff strategies for industrial electricity buyers."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "SAJ produces two completely different EMS units: eManager-C1 Pro (this SKU) is a 300 × 400 × 170 mm, 7.5 kg, IP65 wall-mounted polycarbonate C&I box (max 50 W) built for 2 to 10 parallel CHS2 commercial cabinets. By contrast, the residential SAJ eManager is a compact 108 × 105 × 67 mm, 0.5 kg, IP20 35 mm DIN-rail module with 63 A direct-connect terminals for H2/HS2/HS3 homes."
+          },
+          "1": {
+            "feature_body": "A single SAJ CHS2 29.9 to 50 kW system can regulate grid export using a direct RS485 smart meter (such as Chint DTSU666 ≤ 80 A or CT meter). As soon as 2 to 10 SAJ CHS2 systems operate in parallel on one commercial feeder (up to 500 kW / 4.01 MWh), eManager-C1 Pro becomes the central plant EMS aggregating point-of-common-coupling telemetry and distributing active/reactive setpoints (Datasheet)."
+          },
+          "2": {
+            "feature_body": "Inside the IP65 housing, the eManager-C1 controller supports local Ethernet, USB, or remote firmware updates and local web commissioning even before site WAN goes live. Certified to RED 2014/53/EU, EN 61010-1, and EN IEC 61000-6-2/-4 industrial EMC standards (EU DoC)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Gewerblicher EMS-Controller zur übergeordneten Steuerung paralleler SAJ-CHS2-Gewerbespeicher, H2-Wechselrichter und Netzzähler. Er regelt Lastspitzenkappung, Einspeisebegrenzung und dynamische Stromtarife lokal am Standort über RS485, Ethernet und 4G.</p>",
+        "benefit_bullets": [
+          "Bündelt mehrere SAJ-CHS2-Speicherschränke und H2-Wechselrichter zu einem koordinierten Gesamtsystem.",
+          "Schnelle lokale Regelung setzt Lastspitzenkappung und Einspeisevorgaben direkt am Netzanschluss um.",
+          "Ethernet-, RS485-, Bluetooth- und 4G-Schnittstellen binden Zähler, Schutztechnik und Fernüberwachung ein.",
+          "Unterstützt zeitvariable Netzentgelte und dynamische Börsenstromtarife im gewerblichen Dauerbetrieb."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-SAJ-ESOLAR-AIO3",
+      "en_id": 3573,
+      "de_id": 6676,
+      "en": {
+        "post_excerpt": "<p>Plug-in communication dongle adding Wi-Fi, 100M Ethernet and Bluetooth to SAJ string and hybrid inverters. Installers commission the inverter locally over Bluetooth and stream live plant telemetry to the SAJ eSolar portal via wired LAN or Wi-Fi.</p>",
+        "benefit_bullets": [
+          "Combines wired RJ45 Ethernet, Wi-Fi and local Bluetooth commissioning in one IP65 plug-in stick.",
+          "Wired LAN option ensures stable monitoring in basements or metal plant rooms with weak Wi-Fi reception.",
+          "Local flash buffering retains generation data during temporary router or internet outages.",
+          "Tool-free USB-style RS232 lock fits compatible SAJ H2, HS2 and string inverters in seconds."
+        ],
+        "feature_patches": {
+          "1": {
+            "feature_body": "Each dongle connects exactly 1 inverter over RS232 (USB-style connector) and provides Wi-Fi, RJ45 Ethernet, and Bluetooth only (no SIM / cellular 4G modem). It is a cloud/app telemetry and local diagnostic stick, not a parallel-inverter EMS controller: parallel H2/HS2/HS3 plants still require SAJ eManager."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Kompakter Plug-in-Datenlogger zur Anbindung eines SAJ-Wechselrichters über WLAN, 100-Mbit-LAN und Bluetooth. Installateure richten das Gerät lokal per Bluetooth ein und übertragen Anlagendaten wahlweise kabelgebunden per Ethernet oder drahtlos ins eSolar-Portal.</p>",
+        "benefit_bullets": [
+          "Vereint kabelgebundenes RJ45-Ethernet, WLAN und lokale Bluetooth-Inbetriebnahme in einem IP65-Stick.",
+          "LAN-Anschluss sichert stabile Datenübertragung in Kellern und Technikräumen mit schwachem WLAN-Empfang.",
+          "Lokaler Zwischenspeicher überbrückt kurzzeitige Router- oder Internetunterbrechungen ohne Datenverlust.",
+          "Schnelle, werkzeuglose Steckmontage direkt an der Kommunikationsschnittstelle kompatibler SAJ-Wechselrichter."
+        ]
+      }
+    }
+  ]
+}

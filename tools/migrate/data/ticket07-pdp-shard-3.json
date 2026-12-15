@@ -1,0 +1,615 @@
+{
+  "products": [
+    {
+      "sku": "DLK-GOODWE-GW6KEHAG20",
+      "en_id": 6526,
+      "de_id": 6569,
+      "en": {
+        "post_excerpt": "<p>Single-phase 6 kW hybrid solar inverter accepting up to 12 kWp of rooftop PV for residential homes in European single-phase markets. It mounts directly above stackable GoodWe ESA BAT-D high-voltage LFP battery modules; battery packs are selected separately.</p>\n<p class=\"product-image-note\">Example ESA system. This product is the hybrid inverter; battery modules are not included.</p>",
+        "benefit_bullets": [
+          "Accepts up to 12 kWp of rooftop PV oversizing to charge batteries even on cloudy days.",
+          "Fast integrated backup switchover keeps essential household circuits powered during grid outages.",
+          "Fanless IP66 design runs quietly below 30 dB in utility rooms or sheltered residential walls.",
+          "Stacks cleanly onto modular GoodWe ESA BAT-D LFP battery packs without external battery wiring."
+        ],
+        "post_title": "GoodWe ESA GW6K-EHA-G20 (6 kW single-phase hybrid inverter)",
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW6K-EHA-G20 outputs up to 6.6 kVA / 28.7 A on one phase, fitting European 230 V markets that clear ≥ 6 kVA single-phase export (such as Spain, Italy, France, UK G99) or 3-unit phase-balanced 18 kW clusters. For single-unit German installations bound by VDE-AR-N 4105 ≤ 4.6 kVA phase unbalance, select three-phase GW6K-ETA-G20 (400 V) or GW5K-EHA-G20."
+          },
+          "1": {
+            "feature_body": "A single GW5.1-BAT-D module caps continuous power at 5.0 kW, so pair at least 2 × GW5.1-BAT-D-G20/G21 (10.0 kWh / 10.0 kW) or 1 to 2 × GW8.3-BAT-D-G20/G21 (8.0 to 16.0 kWh) beneath GW6K-EHA-G20 to unlock its full 6.6 kW continuous discharge and 9.0 kW solar charge (ESA Datasheet)."
+          },
+          "2": {
+            "feature_body": "GW6K-EHA-G20 uses 2 MPPTs (1 string each) and a 40 A inverter breaker (User Manual V1.8). Step up to GW10K-EHA-G20 (+2 kg at 26.0 kg, ≤ 35 dB) when the roof splits across 3 or 4 orientations needing 4 independent MPPTs, 20.0 kW PV input, or full 63.0 A internal bypass."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Einphasiger 6-kW-Hybrid-Wechselrichter für Dach-PV-Anlagen bis 12 kWp in europäischen Einphasen-Wohnnetzen mit integriertem Ersatzstromausgang. Er bildet die Kopfeinheit für kabellos stapelbare GoodWe-ESA-BAT-D-Batteriemodule; die Speichermodule werden separat nach Bedarf gewählt.</p>\n<p class=\"product-image-note\">Beispiel eines ESA-Systems. Dieses Produkt ist der Hybrid-Wechselrichter; Batteriemodule sind nicht enthalten.</p>",
+        "benefit_bullets": [
+          "Hohe PV-Überdimensionierung bis 12 kWp sorgt auch bei schwachem Licht für zuverlässige Speicherladung.",
+          "Integrierte Ersatzstrom-Umschaltung versorgt wichtige Hausstromkreise bei Netzausfall ohne Zusatzbox.",
+          "Lüfterloses IP66-Gehäuse arbeitet flüsterleise unter 30 dB im Hauswirtschaftsraum.",
+          "Steckbare Systemarchitektur mit modularen GoodWe-ESA-BAT-D-Hochvoltspeichern ohne externe DC-Kabel."
+        ],
+        "post_title": "GoodWe ESA GW6K-EHA-G20 (6 kW Einphasen-Hybrid-Wechselrichter)"
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW6KETAG20",
+      "en_id": 6513,
+      "de_id": 6582,
+      "en": {
+        "post_excerpt": "<p>Three-phase 6 kW hybrid solar inverter accepting up to 12 kWp of rooftop PV for homes, workshops and commercial buildings under VDE-AR-N 4105. It provides integrated backup switching and pairs directly with stackable GoodWe ESA BAT-D LFP batteries (selected separately).</p>",
+        "benefit_bullets": [
+          "VDE-AR-N 4105 certified three-phase output with asymmetric load support across building phases.",
+          "Generous DC oversizing up to 12 kWp captures morning, evening and east-west rooftop yield.",
+          "Integrated backup port switches critical three-phase loads within milliseconds without external contactors.",
+          "Modular pairing with GoodWe ESA BAT-D LFP packs scales from residential backup to commercial storage."
+        ],
+        "post_title": "GoodWe ESA GW6K-ETA-G20 (6 kW three-phase hybrid inverter)",
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW6K-ETA-G20 provides 3 MPPTs (1/1/1 at 21 A), a 63 A bypass, and 30 dB acoustics in the 1-fan 34.0 kg shell. Step up to GW10K/15K/20K-ETA-G20 when 4 MPPTs and 10 to 22 kVA heat-pump + EV backup are needed in the same 34 kg shell, or GW25K-ETA-G20 (38 kg, 3 fans) for 6 strings and an 80 A bypass."
+          },
+          "1": {
+            "feature_body": "Because each BAT-D-G20/G21 module contains an internal high-voltage boost interface (700 to 950 V on three-phase ETA), GW6K-ETA-G20 starts with just 1 × GW5.1-BAT-D (5.0 kWh) or 1 × GW8.3-BAT-D (8.0 kWh, covering full 6.6 kW discharge from one layer!) and expands up to 6 modules per tower / 3 towers (108 kWh)."
+          },
+          "2": {
+            "feature_body": "Single-unit GW6K-ETA-G20 pairs directly with GoodWe HCA G2 solar wallboxes (GW11K-HCA-20 recommended on 400 V grids). Add GW30K-STS-G10 (≤ 63 A + generator) or GW60K-STS-G10 (up to 100 A mains + generator) when external bypass or generator switching is needed, or GM330 when paralleling up to 10 ETA units."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 6-kW-Hybrid-Wechselrichter für Dach-PV-Anlagen bis 12 kWp auf Wohn- und Gewerbegebäuden nach VDE-AR-N 4105. Mit integrierter Ersatzstromfunktion und direkter Kopplung an modulare GoodWe-ESA-BAT-D-Hochvoltspeicher (Batteriemodule separat).</p>",
+        "benefit_bullets": [
+          "Zertifiziert nach VDE-AR-N 4105 mit dreiphasig unsymmetrischer Phasenausregelung für hohen Eigenverbrauch.",
+          "Großzügiger PV-Eingang bis 12 kWp nutzt auch Ost-West-Dächer und Schwachlicht optimal aus.",
+          "Integrierter Backup-Ausgang versorgt dreiphasige Ersatzstromkreise ohne externes Schützfeld.",
+          "Modulare Kopplung mit GoodWe-ESA-BAT-D-Speichern wächst vom Wohnhaus bis zum Gewerbebetrieb mit."
+        ],
+        "post_title": "GoodWe ESA GW6K-ETA-G20 (6 kW Dreiphasen-Hybrid-Wechselrichter)"
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW75KETG10",
+      "en_id": 6506,
+      "de_id": 6589,
+      "en": {
+        "post_excerpt": "<p>Three-phase 75 kW commercial hybrid inverter with eight MPPTs for industrial rooftops up to 150 kWp. Certified for both low-voltage and medium-voltage European grids, it pairs with GoodWe BAT-AC and liquid-cooled BAT-LCD battery cabinets plus external STS backup switchgear.</p>",
+        "benefit_bullets": [
+          "Eight independent MPPT trackers manage up to 150 kWp of commercial rooftop solar generation.",
+          "Dual VDE-AR-N 4105 and VDE-AR-N 4110 unit certification covers both LV and MV commercial grid connections.",
+          "Validated with air-conditioned BAT-AC (61–112 kWh) and liquid-cooled BAT-LC/LCD (208–261 kWh) cabinets.",
+          "IP66 outdoor chassis pairs with GoodWe GW125K-STS-G10 for fast 125 kW commercial backup transfer."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "All four ET-G10 models share 8 MPPTs (16 strings) and the 97.0 kg IP66 chassis, while GW75K-ET-G10 caps max AC apparent power at 75.0 kVA (108.3 A) and battery current at 2 × 85 A (150 kW PV). If your transformer allocation clears 88 kVA, step up to GW80K-ET-G10 (160 kW PV, 2 × 100 A battery, 88 kVA continuous)."
+          },
+          "2": {
+            "feature_body": "PV strings must stay ≤ 1000 V Voc, and between 950 V and 1000 V the inverter enters standby until voltage drops back to 950 V. Off-grid < 10 ms UPS backup (75 kVA continuous, 120% 60s / 150% 10s surge) and diesel generator integration require an external GW125K-STS-G10 (single unit) or GW375K/750K-STS-A-G10 + SEC3000C."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 75-kW-Gewerbe-Hybridwechselrichter mit acht MPPT-Trackern für große Industriedächer bis 150 kWp Solarleistung. Er besitzt Nieder- sowie Mittelspannungszertifikate und passt direkt zu klimatisierten GoodWe-BAT-AC- sowie flüssiggekühlten BAT-LCD-Gewerbespeichern.</p>",
+        "benefit_bullets": [
+          "Acht unabhängige MPPT-Eingänge verarbeiten gewerbliche Dach-PV-Felder bis 150 kWp.",
+          "Zertifiziert nach VDE-AR-N 4105 und VDE-AR-N 4110 für Nieder- wie Mittelspannungs-Netzanschlüsse.",
+          "Kombinierbar mit klimatisierten BAT-AC- (61–112 kWh) und flüssiggekühlten BAT-LC/LCD-Schränken (208–261 kWh).",
+          "Wetterfestes IP66-Gehäuse unterstützt mit der Box GW125K-STS-G10 leistungsstarken Gewerbe-Ersatzstrom."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW7KHCA20",
+      "en_id": 3586,
+      "de_id": 6663,
+      "en": {
+        "post_excerpt": "<p>Single-phase 7 kW solar EV wallbox with a tethered 7.5 m Type 2 charging cable for homes with single-phase grid supply. Paired with a GoodWe inverter and smart meter, it charges vehicles automatically from rooftop PV surplus.</p>",
+        "benefit_bullets": [
+          "Delivers up to 7 kW Mode 3 AC charging via a durable tethered 7.5 m Type 2 vehicle cable.",
+          "Seamless PV-surplus charging through GoodWe SEMS+ maximizes self-generated solar mileage without extra boxes.",
+          "Prepared for German § 14a EnWG controllable-load dimming to 4.2 kW rather than hard shutoff.",
+          "Weather-sealed IP66 housing with RFID card access suits indoor garages and outdoor parking spaces."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "On German three-phase public low-voltage grids, VDE-AR-N 4100 restricts single-phase unbalanced load to 4.6 kVA (20 A), making the three-phase GW11K-HCA-20 (400 V, 16 A, ≤ 11 kW notification-only, with automatic 1/3-phase solar switching down to 1.4 kW) the standard choice for German 400 V homes. Specify GW7K-HCA-20 specifically for single-phase 230 V / 32 A residential supplies, and step up to GW22K-HCA-20 (400 V, 32 A, 7.1 kg) for approved 22 kW three-phase circuits."
+          },
+          "1": {
+            "feature_body": "GW7K-HCA-20 communicates via Wi-Fi, LAN (RJ45), Bluetooth, and dual RS485 ports with GoodWe hybrid inverters and smart meters for PV-priority charging and scheduled off-peak windows. Up to two HCA G2 chargers coordinate dynamically under one GoodWe EzManager3000 gateway."
+          },
+          "2": {
+            "feature_body": "While the charger integrates 30 mA AC + 6 mA DC RCMU supervision, an upstream dedicated circuit breaker and external Type A 30 mA RCD remain mandatory in the distribution board. The tethered 7.5 m IEC 62196-2 Type 2 cable stays flexible down to -40 °C (enclosure rated -30 to +50 °C)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Einphasige 7-kW-Solar-Wallbox mit fest integriertem 7,5-m-Typ-2-Ladekabel für Wohngebäude mit einphasigem Anschluss. Im Zusammenspiel mit GoodWe-Wechselrichter und Smart Meter lädt sie Elektrofahrzeuge automatisch mit eigenem PV-Überschuss.</p>",
+        "benefit_bullets": [
+          "Bis zu 7 kW AC-Ladeleistung über das fest angeschlagene, 7,5 m lange Typ-2-Ladekabel.",
+          "Direktes PV-Überschussladen im GoodWe-SEMS+-System nutzt Solarstrom vom eigenen Dach ohne Zusatzsteuerung.",
+          "Vorbereitet für die netzdienliche § 14a-EnWG-Leistungsdimmung auf 4,2 kW statt kompletter Abschaltung.",
+          "Wetterfestes IP66-Gehäuse mit RFID-Zugangsschutz für Garage, Carport und gewerbliche Außenstellplätze."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW83BATDG20",
+      "en_id": 6520,
+      "de_id": 6575,
+      "en": {
+        "post_excerpt": "<p>Stackable 8.32 kWh (8 kWh usable) high-voltage LFP battery module for GoodWe ESA EHA-G20 and ETA-G20 hybrid inverters. Modules plug together without external DC jumper cables to serve residential and light-commercial solar storage projects.</p>",
+        "benefit_bullets": [
+          "Adds 8 kWh usable high-voltage LFP energy per module with independent pack-level optimization.",
+          "Fanless IP66 weatherproof enclosure installs cleanly indoors or on sheltered exterior walls.",
+          "Plug-and-play stack terminals allow mixed age expansion without manual voltage pre-balancing.",
+          "Approved across GoodWe ESA EHA-G20 single-phase and ETA-G20 three-phase hybrid inverters."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW8.3-BAT-D-G20 integrates internal heating for -18 to +55 °C charging, whereas GW8.3-BAT-D-G21 omits heating (+2 to +55 °C) for conditioned basements. Mixing G20 and G21 layers in one tower disables heating across the entire stack. Where maximum kWh per layer outweighs 1C power, GW9.0-BAT-D-G20 provides 8.7 kWh usable at 4.5 kW (0.5C)."
+          },
+          "1": {
+            "feature_body": "Sharing the universal 800 × 326 × 270 mm Lynx D G2 enclosure, GW8.3-BAT-D-G20 weighs 79 ± 1 kg (ESA 5 to 30 kW User Manual V1.5). Wall-bracket mounting is capped at 2 modules per group (16.0 kWh usable), floor base stacking away from a wall holds up to 4 modules, and wall-anchored floor stacking supports up to 6 modules (48.0 kWh usable). For 3-module wall brackets or narrow stairs, step down to the 57.5 kg GW5.1-BAT-D-G20."
+          },
+          "2": {
+            "feature_body": "Each module incorporates an internal BMU/DC-DC stage that regulates stack voltage to 350 to 550 V on single-phase ESA 3 to 10 kW (EHA-G20) and 700 to 950 V on three-phase ESA 5 to 30 kW (ETA-G20), ET 15 to 30 kW (ARM 18 / DSP 14 or later with Lynx D PCU head), and ET G2 6 to 15 kW (ARM 18 / DSP 06 or later), per the GoodWe EMEA Battery Compatibility Overview."
+          }
+        },
+        "scenario_patches": {
+          "0": {
+            "checklist": [
+              "Ambient winter temperature can fall below +2 °C down to -18 °C (for conditioned indoor rooms staying above +2 °C, select unheated GW8.3-BAT-D-G21).",
+              "Every module in the tower is a heated G20 model so stack self-heating remains active.",
+              "Structural support accounts for 79 ± 1 kg per layer: max 2 modules on a wall bracket, 4 freestanding on floor base, or 6 floor-stacked with wall tie.",
+              "Paired GoodWe ESA EHA/ETA-G20 power module or Lynx D PCU top cover (for ET 15 to 30 kW / ET G2 6 to 15 kW) is sized separately."
+            ]
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Stapelbares Hochvolt-LFP-Batteriemodul mit 8,32 kWh (8 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Hybridwechselrichter. Die Module werden kabellos übereinandergesteckt und decken Heim- sowie kleinere Gewerbespeicher flexibel ab.</p>",
+        "benefit_bullets": [
+          "Erweitert das System um 8 kWh nutzbare LFP-Energie je Modul mit unabhängigem Pack-Management.",
+          "Lüfterloses IP66-Gehäuse erlaubt eine leise Montage im Technikraum oder an geschützten Außenwänden.",
+          "Kabellose Steckkontakte erlauben späteres Nachrüsten weiterer Module ohne manuelles Vorab-Balancing.",
+          "Herstellerseitig freigegeben für einphasige GoodWe-EHA-G20- sowie dreiphasige ETA-G20-Hybridwechselrichter."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW83BATDG21",
+      "en_id": 6522,
+      "de_id": 6573,
+      "en": {
+        "post_excerpt": "<p>Stackable 8.32 kWh (8 kWh usable) high-voltage LFP battery module for GoodWe ESA EHA-G20 and ETA-G20 hybrid inverters. Modules plug together without external DC jumper cables to serve residential and light-commercial solar storage projects.</p>",
+        "benefit_bullets": [
+          "Adds 8 kWh usable high-voltage LFP energy per module with independent pack-level optimization.",
+          "Integrated cell heating supports cold-climate charging down to sub-zero winter temperatures.",
+          "Plug-and-play stack terminals allow mixed age expansion without manual voltage pre-balancing.",
+          "Approved across GoodWe ESA EHA-G20 single-phase and ETA-G20 three-phase hybrid inverters."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW8.3-BAT-D-G21 charges between +2 °C and +55 °C and discharges down to -20 °C. For unheated garages or sheltered outdoor walls below +2 °C, specify the heated GW8.3-BAT-D-G20 (-18 to +55 °C charging) or GW9.0-BAT-D-G20 (-20 to +55 °C). Combining G21 and G20 modules in the same stack disables the heating function across the entire battery group."
+          },
+          "1": {
+            "feature_body": "All Lynx D G2 modules share the 800 × 326 × 270 mm footprint, so capacity density sets handling weight (ESA 5 to 30 kW User Manual V1.5). At 79 ± 1 kg (lifting sling rated at least 240 kg), GW8.3-BAT-D-G21 requires two-person handling or a stair climber and limits wall-bracket mounting to 2 modules (16.0 kWh usable). Where tight basement stairs or a 3-module wall stack (15.0 kWh usable) govern the site, step down to the 57.5 kg GW5.1-BAT-D-G21."
+          },
+          "2": {
+            "feature_body": "Listed on the GoodWe EMEA Battery Compatibility Overview at 350 to 550 V on single-phase ESA 3 to 10 kW (EHA-G20) and 700 to 950 V on three-phase ESA 5 to 30 kW (ETA-G20), ET 15 to 30 kW (ARM 18 / DSP 14 or newer, paired with Lynx D BMS top cover), and ET G2 6 to 15 kW (ARM 18 / DSP 06 or newer). Mixed-capacity or later expansion towers require BMS and DC/DC firmware V06 or higher."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Stapelbares Hochvolt-LFP-Batteriemodul mit 8,32 kWh (8 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Hybridwechselrichter. Die Module werden kabellos übereinandergesteckt und decken Heim- sowie kleinere Gewerbespeicher flexibel ab.</p>",
+        "benefit_bullets": [
+          "Erweitert das System um 8 kWh nutzbare LFP-Energie je Modul mit unabhängigem Pack-Management.",
+          "Integrierte Zellheizung ermöglicht zuverlässiges Laden auch bei frostigen Wintertemperaturen am Aufstellort.",
+          "Kabellose Steckkontakte erlauben späteres Nachrüsten weiterer Module ohne manuelles Vorab-Balancing.",
+          "Herstellerseitig freigegeben für einphasige GoodWe-EHA-G20- sowie dreiphasige ETA-G20-Hybridwechselrichter."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW80KETG10",
+      "en_id": 1946,
+      "de_id": 6811,
+      "en": {
+        "post_excerpt": "<p>Three-phase 80 kW commercial hybrid inverter with eight MPPTs for industrial rooftops up to 160 kWp. Certified for both low-voltage and medium-voltage European grids, it pairs with GoodWe BAT-AC and liquid-cooled BAT-LCD battery cabinets plus external STS backup switchgear.</p>",
+        "benefit_bullets": [
+          "Eight independent MPPT trackers manage up to 160 kWp of commercial rooftop solar generation.",
+          "Dual VDE-AR-N 4105 and VDE-AR-N 4110 unit certification covers both LV and MV commercial grid connections.",
+          "Validated with air-conditioned BAT-AC (61–112 kWh) and liquid-cooled BAT-LC/LCD (208–261 kWh) cabinets.",
+          "IP66 outdoor chassis pairs with GoodWe GW125K-STS-G10 for fast 125 kW commercial backup transfer."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW80K-ET-G10 lifts battery current from 2 × 85 A to 2 × 100 A and activates 110% continuous output (88 kW / 88 kVA, 160 kW PV). Step down to GW75K-ET-G10 only when the DSO enforces a strict 75 kVA ceiling; step up to GW99.99K-ET-G10 (< 100 kW threshold) or GW100K-ET-G10 (110 kVA) when PV exceeds 160 kW up to 200 kW."
+          },
+          "1": {
+            "feature_body": "Listed on the GoodWe EMEA Battery Compatibility Overview V029.1 for 1 to 4 × GW112.6-BAT-AC-G10 (112.6 to 450.4 kWh; cabinet crate includes the ET100 mounting bracket and DC/comm cables) and 1 to 4 × GW208.9-BAT-LC-G10 (208.9 to 835.6 kWh liquid-cooled). Not compatible with 1000 V GW261.2-BAT-LCD-G10."
+          },
+          "2": {
+            "feature_body": "Single-inverter on/off-grid < 10 ms backup and diesel generator switching pair GW80K-ET-G10 with GW125K-STS-G10 (Solution Manual V1.3). Multi-unit plants scale up to 6 inverters on/off-grid via GW375K/750K-STS-A-G10 + SEC3000C, or up to 15 inverters grid-tied."
+          }
+        },
+        "scenario_patches": {
+          "0": {
+            "checklist": [
+              "Grid connection accommodates up to 88.0 kVA / 127.1 A continuous (for strict ≤ 75 kVA caps, select GW75K-ET-G10; for 160 to 200 kWp PV under < 100 kW AC, select GW99.99K-ET-G10).",
+              "PV strings remain ≤ 1000 V Voc and below the 950 to 1000 V standby band during cold mornings.",
+              "Three external nA: 5 A CTs (200 to 5000 A) are supplied on site for the included GM330 control meter.",
+              "GW125K-STS-G10 is included whenever < 10 ms off-grid backup or generator control is needed."
+            ]
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 80-kW-Gewerbe-Hybridwechselrichter mit acht MPPT-Trackern für große Industriedächer bis 160 kWp Solarleistung. Er besitzt Nieder- sowie Mittelspannungszertifikate und passt direkt zu klimatisierten GoodWe-BAT-AC- sowie flüssiggekühlten BAT-LCD-Gewerbespeichern.</p>",
+        "benefit_bullets": [
+          "Acht unabhängige MPPT-Eingänge verarbeiten gewerbliche Dach-PV-Felder bis 160 kWp.",
+          "Zertifiziert nach VDE-AR-N 4105 und VDE-AR-N 4110 für Nieder- wie Mittelspannungs-Netzanschlüsse.",
+          "Kombinierbar mit klimatisierten BAT-AC- (61–112 kWh) und flüssiggekühlten BAT-LC/LCD-Schränken (208–261 kWh).",
+          "Wetterfestes IP66-Gehäuse unterstützt mit der Box GW125K-STS-G10 leistungsstarken Gewerbe-Ersatzstrom."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW80KETRG10",
+      "en_id": 6507,
+      "de_id": 6588,
+      "en": {
+        "post_excerpt": "<p>Three-phase 80 kW commercial hybrid inverter with ten MPPT trackers for large C&I rooftops up to 160 kWp. Built to drive liquid-cooled GoodWe BAT-LCD outdoor battery cabinets for industrial peak shaving, dynamic tariffs and fast STS backup power.</p>",
+        "benefit_bullets": [
+          "Ten MPPT trackers accept up to 160 kWp of high-current bifacial PV modules on complex C&I roofs.",
+          "High-voltage DC battery bus pairs directly with GoodWe GW208.9-BAT-LCD and GW261.2-BAT-LCD cabinets.",
+          "IP66 outdoor protection and AFCI arc-fault safety suit industrial roof or yard mounting.",
+          "Combines with GoodWe GW125K-STS-G10 and SEC3000C for multi-unit C&I backup and grid export control."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Choose between GoodWe's two 80 kW C&I hybrids by your target battery cabinet (EMEA Battery Compatibility Overview): GW80K-ETR-G10 uses one 700 to 1,000 V / 125.7 A port exclusively for the 261.2 kWh DC/DC liquid-cooled cabinet GW261.2-BAT-LCD-G10 (and is incompatible with lower-voltage BAT-AC 61.4/112.6 kWh or non-DC/DC GW208.9-BAT-LC-G10). Conversely, GW80K-ET-G10 uses two 110 A ports (270 to 800 V) to pair with GW112.6-BAT-AC-G10 or GW208.9-BAT-LC-G10."
+          },
+          "1": {
+            "feature_body": "Whenever GW261.2-BAT-LCD-G10 is connected to an ETR inverter, PV string open-circuit voltage (Voc) must exceed 813 V while cold-morning Voc stays below 1,000 V for continuous operation (between 1,000 V and 1,100 V the inverter enters protective standby and resumes at 1,000 V)."
+          },
+          "2": {
+            "feature_body": "On-grid self-consumption and peak shaving use a GM330 CT meter (or SEC3000C + WiFi/LAN Kit-20 for up to 10 parallel ETR units). Where < 10 ms off-grid backup (80.0 kVA nominal / 88.0 kVA continuous, 120% for 60 s, 150% for 10 s) and diesel genset control are needed, wire a GoodWe GW125K-STS-G10 static transfer switch into the AC path (ETR User Manual V1.0)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 80-kW-Gewerbe-Hybridwechselrichter mit zehn MPPT-Eingängen für große Gewerbe- und Industriedächer bis 160 kWp Solarleistung. Er wurde gezielt für flüssiggekühlte GoodWe-BAT-LCD-Gewerbespeicher im Außenbereich zur täglichen Lastspitzenkappung und Notstromversorgung entwickelt.</p>",
+        "benefit_bullets": [
+          "Zehn MPPT-Tracker verarbeiten bis zu 160 kWp PV-Leistung bei komplexen Dachausrichtungen im Gewerbe.",
+          "Hochvolt-Batterieanschluss perfekt abgestimmt auf flüssiggekühlte GoodWe-BAT-LCD-Schränke bis 261,2 kWh.",
+          "Wetterfestes IP66-Gehäuse mit Lichtbogenerkennung (AFCI) für anspruchsvolle Industrie- und Dachstandorte.",
+          "Erweiterbar mit der Umschaltbox GW125K-STS-G10 und dem Regler SEC3000C für Notstrom- und Parallelanlagen."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW8KEHAG20",
+      "en_id": 6527,
+      "de_id": 6568,
+      "en": {
+        "post_excerpt": "<p>Single-phase 8 kW hybrid solar inverter accepting up to 16 kWp of rooftop PV for residential homes in European single-phase markets. It mounts directly above stackable GoodWe ESA BAT-D high-voltage LFP battery modules; battery packs are selected separately.</p>\n<p class=\"product-image-note\">Example ESA system. This product is the hybrid inverter; battery modules are not included.</p>",
+        "benefit_bullets": [
+          "Accepts up to 16 kWp of rooftop PV oversizing to charge batteries even on cloudy days.",
+          "Fast integrated backup switchover keeps essential household circuits powered during grid outages.",
+          "Fanless IP66 design runs quietly below 30 dB in utility rooms or sheltered residential walls.",
+          "Stacks cleanly onto modular GoodWe ESA BAT-D LFP battery packs without external battery wiring."
+        ],
+        "post_title": "GoodWe ESA GW8K-EHA-G20 (8 kW single-phase hybrid inverter)",
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW6K-EHA-G20 caps at 2 MPPTs and 50 A (12.0 kVA) from-grid current, whereas GW8K-EHA-G20 introduces the upper 26 kg hardware platform with 4 MPPTs and full 63.0 A (14.5 kVA) whole-home bypass at 34.8 A nominal export (230 V). Step up to GW10K-EHA-G20 only if 10.0 kVA continuous output and 20.0 kW PV input are allowed on the single-phase feeder."
+          },
+          "2": {
+            "feature_body": "To unlock the full 8.8 kW continuous discharge (12.0 kW charge) of GW8K-EHA-G20 without single-pack DC/DC limiting, pair at least two ~1C modules (2 × GW5.1-BAT-D-G20/G21 = 10.0 kW, or 2 × GW8.3-BAT-D-G20/G21 = 16.0 kW) or two/three 0.5C modules (2 × GW9.0-BAT-D-G20 = 9.0 kW; 3 × GW6.0-BAT-D-G20 = 9.0 kW), per ESA 3 to 10 kW User Manual V1.8."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Einphasiger 8-kW-Hybrid-Wechselrichter für Dach-PV-Anlagen bis 16 kWp in europäischen Einphasen-Wohnnetzen mit integriertem Ersatzstromausgang. Er bildet die Kopfeinheit für kabellos stapelbare GoodWe-ESA-BAT-D-Batteriemodule; die Speichermodule werden separat nach Bedarf gewählt.</p>\n<p class=\"product-image-note\">Beispiel eines ESA-Systems. Dieses Produkt ist der Hybrid-Wechselrichter; Batteriemodule sind nicht enthalten.</p>",
+        "benefit_bullets": [
+          "Hohe PV-Überdimensionierung bis 16 kWp sorgt auch bei schwachem Licht für zuverlässige Speicherladung.",
+          "Integrierte Ersatzstrom-Umschaltung versorgt wichtige Hausstromkreise bei Netzausfall ohne Zusatzbox.",
+          "Lüfterloses IP66-Gehäuse arbeitet flüsterleise unter 30 dB im Hauswirtschaftsraum.",
+          "Steckbare Systemarchitektur mit modularen GoodWe-ESA-BAT-D-Hochvoltspeichern ohne externe DC-Kabel."
+        ],
+        "post_title": "GoodWe ESA GW8K-EHA-G20 (8-kW-Einphasen-Hybrid-Wechselrichter)"
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW8KETAG20",
+      "en_id": 3583,
+      "de_id": 6666,
+      "en": {
+        "post_excerpt": "<p>Three-phase 8 kW hybrid solar inverter accepting up to 16 kWp of rooftop PV for homes, workshops and commercial buildings under VDE-AR-N 4105. It provides integrated backup switching and pairs directly with stackable GoodWe ESA BAT-D LFP batteries (selected separately).</p>",
+        "benefit_bullets": [
+          "VDE-AR-N 4105 certified three-phase output with asymmetric load support across building phases.",
+          "Generous DC oversizing up to 16 kWp captures morning, evening and east-west rooftop yield.",
+          "Integrated backup port switches critical three-phase loads within milliseconds without external contactors.",
+          "Modular pairing with GoodWe ESA BAT-D LFP packs scales from residential backup to commercial storage."
+        ],
+        "post_title": "GoodWe ESA GW8K-ETA-G20 (8 kW three-phase hybrid inverter)"
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 8-kW-Hybrid-Wechselrichter für Dach-PV-Anlagen bis 16 kWp auf Wohn- und Gewerbegebäuden nach VDE-AR-N 4105. Mit integrierter Ersatzstromfunktion und direkter Kopplung an modulare GoodWe-ESA-BAT-D-Hochvoltspeicher (Batteriemodule separat).</p>",
+        "benefit_bullets": [
+          "Zertifiziert nach VDE-AR-N 4105 mit dreiphasig unsymmetrischer Phasenausregelung für hohen Eigenverbrauch.",
+          "Großzügiger PV-Eingang bis 16 kWp nutzt auch Ost-West-Dächer und Schwachlicht optimal aus.",
+          "Integrierter Backup-Ausgang versorgt dreiphasige Ersatzstromkreise ohne externes Schützfeld.",
+          "Modulare Kopplung mit GoodWe-ESA-BAT-D-Speichern wächst vom Wohnhaus bis zum Gewerbebetrieb mit."
+        ],
+        "post_title": "GoodWe ESA GW8K-ETA-G20 (8 kW Dreiphasen-Hybrid-Wechselrichter)"
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW90BATDG20",
+      "en_id": 3612,
+      "de_id": 6649,
+      "en": {
+        "post_excerpt": "<p>Stackable 9 kWh (8.7 kWh usable) high-voltage LFP battery module for GoodWe ESA EHA-G20 and ETA-G20 hybrid inverters. Modules plug together without external DC jumper cables to serve residential and light-commercial solar storage projects.</p>",
+        "benefit_bullets": [
+          "Adds 8.7 kWh usable high-voltage LFP energy per module with independent pack-level optimization.",
+          "Fanless IP66 weatherproof enclosure installs cleanly indoors or on sheltered exterior walls.",
+          "Plug-and-play stack terminals allow mixed age expansion without manual voltage pre-balancing.",
+          "Approved across GoodWe ESA EHA-G20 single-phase and ETA-G20 three-phase hybrid inverters."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW9.0-BAT-D-G20 prioritizes energy capacity (8.7 kWh usable, ≥ 10,000 cycles, -20 °C charge, ≤ 27 dB) at 4.5 kW continuous per layer. On a 2-module stack (17.4 kWh usable), continuous DC power is 9.0 kW; if a 2-module stack must drive a 15 kW inverter at full power, specify GW8.3-BAT-D-G20 (8.0 kW per module = 16.0 kW across 2 layers)."
+          },
+          "1": {
+            "feature_body": "At 77 ± 1 kg (ESA User Manual V1.5), GW9.0-BAT-D-G20 requires two-person handling or lifting gear (sling rated ≥ 240 kg) and caps wall-bracket mounting at 2 modules per group (17.4 kWh usable). Floor mounting supports up to 4 modules freestanding (34.8 kWh usable) or up to 6 modules anchored against a wall (52.2 kWh usable). For 3-module wall brackets, step down to the 61 kg GW6.0-BAT-D-G20."
+          },
+          "2": {
+            "feature_body": "Two 6-module floor stacks (or three 4-module stacks) connect in parallel up to 12 modules (108 kWh nominal / 104.4 kWh usable, 54 kW continuous DC) on three-phase ESA 5 to 30 kW (ETA-G20) and compatible ET 15 to 30 kW / ET G2 6 to 15 kW inverters (Battery Compatibility Overview EMEA). Never mix unheated G21 modules into a G20 group, as doing so disables stack self-heating (Manual V1.5)."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Stapelbares Hochvolt-LFP-Batteriemodul mit 9 kWh (8,7 kWh nutzbar) für ein- und dreiphasige GoodWe-ESA-G20-Hybridwechselrichter. Die Module werden kabellos übereinandergesteckt und decken Heim- sowie kleinere Gewerbespeicher flexibel ab.</p>",
+        "benefit_bullets": [
+          "Erweitert das System um 8,7 kWh nutzbare LFP-Energie je Modul mit unabhängigem Pack-Management.",
+          "Lüfterloses IP66-Gehäuse erlaubt eine leise Montage im Technikraum oder an geschützten Außenwänden.",
+          "Kabellose Steckkontakte erlauben späteres Nachrüsten weiterer Module ohne manuelles Vorab-Balancing.",
+          "Herstellerseitig freigegeben für einphasige GoodWe-EHA-G20- sowie dreiphasige ETA-G20-Hybridwechselrichter."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW9999KETAG20",
+      "en_id": 6514,
+      "de_id": 6581,
+      "en": {
+        "post_excerpt": "<p>Three-phase 10 kW class hybrid inverter factory-capped at 9.999 kVA for residential rooftops up to 20 kWp where local utility agreements enforce a strict 10 kVA ceiling. Stacks directly onto GoodWe ESA BAT-D high-voltage LFP batteries (selected separately).</p>",
+        "benefit_bullets": [
+          "VDE-AR-N 4105 certified three-phase output with asymmetric load support across building phases.",
+          "Generous DC oversizing up to 20 kWp captures morning, evening and east-west rooftop yield.",
+          "Integrated backup port switches critical three-phase loads within milliseconds without external contactors.",
+          "Modular pairing with GoodWe ESA BAT-D LFP packs scales from residential backup to commercial storage."
+        ],
+        "post_title": "GoodWe ESA GW9.999K-ETA-G20 (9.999 kW three-phase hybrid inverter)",
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW9.999K-ETA-G20 is printed as its own dedicated specification column on the English GoodWe ESA 5 to 30 kW Datasheet, User Manual EN V1.5, User Manual DE V1.4, and the multilingual EU Declaration of Conformity + VDE-AR-N 4105 / EN 50549-1/-2 certificates, whereas the condensed EMEA German Datasheet V1.1 omits the 9.999K column. Submit the English Datasheet and EU/EN 50549 certificate when filing < 10 kVA grid applications."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger Hybrid-Wechselrichter mit werkseitiger Begrenzung auf exakt 9,999 kVA für PV-Dächer bis 20 kWp bei strikter 10-kVA-Netzanschlussgrenze. Passt direkt auf die stapelbaren GoodWe-ESA-BAT-D-Hochvoltspeicher (Batteriemodule separat).</p>",
+        "benefit_bullets": [
+          "Zertifiziert nach VDE-AR-N 4105 mit dreiphasig unsymmetrischer Phasenausregelung für hohen Eigenverbrauch.",
+          "Großzügiger PV-Eingang bis 20 kWp nutzt auch Ost-West-Dächer und Schwachlicht optimal aus.",
+          "Integrierter Backup-Ausgang versorgt dreiphasige Ersatzstromkreise ohne externes Schützfeld.",
+          "Modulare Kopplung mit GoodWe-ESA-BAT-D-Speichern wächst vom Wohnhaus bis zum Gewerbebetrieb mit."
+        ],
+        "post_title": "GoodWe ESA GW9.999K-ETA-G20 (9,999 kW Dreiphasen-Hybrid-Wechselrichter)"
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW9999KETG10",
+      "en_id": 1947,
+      "de_id": 6810,
+      "en": {
+        "post_excerpt": "<p>Three-phase 99.99 kW commercial hybrid inverter accepting up to 200 kWp PV while staying strictly below 100 kW nominal AC thresholds in German EEG and Redispatch planning. Pairs with outdoor GoodWe BAT-AC and liquid-cooled BAT-LC/LCD battery cabinets (selected separately).</p>",
+        "benefit_bullets": [
+          "Eight independent MPPT trackers manage up to 200 kWp of commercial rooftop solar generation.",
+          "Dual VDE-AR-N 4105 and VDE-AR-N 4110 unit certification covers both LV and MV commercial grid connections.",
+          "Validated with air-conditioned BAT-AC (61–112 kWh) and liquid-cooled BAT-LC/LCD (208–261 kWh) cabinets.",
+          "IP66 outdoor chassis pairs with GoodWe GW125K-STS-G10 for fast 125 kW commercial backup transfer."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "GW99.99K-ET-G10 and GW100K-ET-G10 share identical PV (200 kW, 8 MPPTs) and battery (2 × 110 A) hardware, differing solely at the AC output ceiling: GW99.99K-ET-G10 holds max active power at 99.99 kW, max apparent power at 99.99 kVA, and max AC current at 144.4 A, whereas GW100K-ET-G10 runs continuously up to 110.0 kW / 110.0 kVA (158.8 A). Choose GW100K-ET-G10 whenever your project already crosses 100 kW."
+          },
+          "1": {
+            "feature_body": "Approved on the GoodWe EMEA Battery Compatibility Overview V029.1 for 1 to 4 × GW112.6-BAT-AC-G10 (112.6 to 450.4 kWh HVAC-cooled) and 1 to 4 × GW208.9-BAT-LC-G10 (208.9 to 835.6 kWh liquid-cooled at 94% RTE). Incompatible with 1000 V GW261.2-BAT-LCD-G10."
+          },
+          "2": {
+            "feature_body": "Even though grid-tied AC is capped at 99.99 kVA, off-grid backup via GW125K-STS-G10 retains 120% (60 s) and 150% (10 s) short-term surge capability with < 10 ms transfer and 100% three-phase unbalanced load support (1/3 × 99.99 kW per phase). Keep PV string voltage below the 950 to 1000 V standby band."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 99,99-kW-Gewerbe-Hybridwechselrichter für Dachanlagen bis 200 kWp PV-Leistung, werkseitig knapp unter der 100-kW-Schwelle für deutsche EEG- und Redispatch-Auslegungen begrenzt. Er wird mit klimatisierten GoodWe-BAT-AC- oder flüssiggekühlten BAT-LCD-Gewerbespeichern kombiniert.</p>",
+        "benefit_bullets": [
+          "Acht unabhängige MPPT-Eingänge verarbeiten gewerbliche Dach-PV-Felder bis 200 kWp.",
+          "Zertifiziert nach VDE-AR-N 4105 und VDE-AR-N 4110 für Nieder- wie Mittelspannungs-Netzanschlüsse.",
+          "Kombinierbar mit klimatisierten BAT-AC- (61–112 kWh) und flüssiggekühlten BAT-LC/LCD-Schränken (208–261 kWh).",
+          "Wetterfestes IP66-Gehäuse unterstützt mit der Box GW125K-STS-G10 leistungsstarken Gewerbe-Ersatzstrom."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-GW9999KETRG10",
+      "en_id": 6508,
+      "de_id": 6587,
+      "en": {
+        "post_excerpt": "<p>Three-phase 99.99 kW high-power C&I hybrid inverter with ten MPPTs (up to 200 kWp PV), factory-capped just below 100 kW nominal AC thresholds. Designed to pair with GoodWe outdoor liquid-cooled BAT-LCD commercial battery cabinets (selected separately).</p>",
+        "benefit_bullets": [
+          "Ten MPPT trackers accept up to 200 kWp of high-current bifacial PV modules on complex C&I roofs.",
+          "High-voltage DC battery bus pairs directly with GoodWe GW208.9-BAT-LCD and GW261.2-BAT-LCD cabinets.",
+          "IP66 outdoor protection and AFCI arc-fault safety suit industrial roof or yard mounting.",
+          "Combines with GoodWe GW125K-STS-G10 and SEC3000C for multi-unit C&I backup and grid export control."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Compare the two sibling dimensions carefully: against GW100K-ETR-G10 (100 kW rated / 110 kVA max, 158.8 A at 400 V, 110 kW battery), GW99.99K-ETR-G10 hard-caps AC and battery max power at 99.99 kW / 99.99 kVA (144.4 A AC, 142.8 A DC) for < 100 kW grid thresholds. Against GW99.99K-ET-G10 (8 MPPTs, 2 × 110 A 270 to 800 V ports for BAT-AC / BAT-LC), GW99.99K-ETR-G10 adds 2 extra MPPTs (10 vs. 8) and uses 1 × 700 to 1,000 V port for GW261.2-BAT-LCD-G10."
+          },
+          "1": {
+            "feature_body": "Connecting GW261.2-BAT-LCD-G10 requires PV string open-circuit voltage (Voc) to exceed 813 V while keeping cold-winter Voc ≤ 1,000 V for continuous tracking (1,000 to 1,100 V enters protective standby and restarts at 1,000 V)."
+          },
+          "2": {
+            "feature_body": "Add one GoodWe GW125K-STS-G10 (210 A symmetrical 4-port static transfer switch) when < 10 ms off-grid backup or diesel generator control is required (ETR User Manual V1.0). Single-inverter on-grid sites pair with a GM330 CT meter; multi-inverter plants coordinate up to 10 ETR units via GoodWe SEC3000C + WiFi/LAN Kit-20."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Dreiphasiger 99,99-kW-Gewerbe-Hybridwechselrichter mit zehn MPPT-Trackern für PV-Dächer bis 200 kWp, exakt unterhalb der deutschen 100-kW-Nennleistungsgrenze ausgelegt. Er ist für die Kopplung mit flüssiggekühlten GoodWe-BAT-LCD-Gewerbespeichern im Außenbereich freigegeben.</p>",
+        "benefit_bullets": [
+          "Zehn MPPT-Tracker verarbeiten bis zu 200 kWp PV-Leistung bei komplexen Dachausrichtungen im Gewerbe.",
+          "Hochvolt-Batterieanschluss perfekt abgestimmt auf flüssiggekühlte GoodWe-BAT-LCD-Schränke bis 261,2 kWh.",
+          "Wetterfestes IP66-Gehäuse mit Lichtbogenerkennung (AFCI) für anspruchsvolle Industrie- und Dachstandorte.",
+          "Erweiterbar mit der Umschaltbox GW125K-STS-G10 und dem Regler SEC3000C für Notstrom- und Parallelanlagen."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-LXC10110",
+      "en_id": 1949,
+      "de_id": 6808,
+      "en": {
+        "post_excerpt": "<p>Outdoor IP55 commercial LFP battery cabinet delivering 101.38 kWh capacity for offices, retail sites and light industry. Part of the GoodWe Lynx C series, it pairs directly with GoodWe ET 50 kW three-phase hybrid inverters; inverter quoted separately.</p>",
+        "benefit_bullets": [
+          "Supplies 101.38 kWh high-voltage LFP storage in a single outdoor-rated IP55 commercial cabinet.",
+          "Integrated HVAC thermal control maintains stable cell temperatures across European seasonal extremes.",
+          "Manufacturer-released pairing with GoodWe GW50K-ET-10 and GW60K-STS-G10 for solar plus backup plants.",
+          "Expandable in parallel for commercial rooftops needing multi-hour evening discharge."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester Gewerbespeicher der Serie GoodWe Lynx C mit 101,38 kWh Speicherkapazität im IP55-Schrank für Bürogebäude, Handel und mittelständische Betriebe. Er ist direkt für den dreiphasigen 50-kW-Wechselrichter der GoodWe-ET-Serie freigegeben; Wechselrichter separat.</p>",
+        "benefit_bullets": [
+          "Bietet 101,38 kWh Hochvolt-LFP-Kapazität in einem kompakten, wetterfesten IP55-Gewerbeschrank.",
+          "Integrierte Klimatisierung hält die Batteriezellen im Sommer wie im Winter im optimalen Temperaturfenster.",
+          "Herstellerseitig freigegeben für Kombinationen mit GoodWe GW50K-ET-10 und der Umschalteinheit GW60K-STS-G10.",
+          "Mehrere Schränke lassen sich parallel betreiben, um längere Entladezeiten am Standort abzudecken."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-LXC13810",
+      "en_id": 1951,
+      "de_id": 6806,
+      "en": {
+        "post_excerpt": "<p>Outdoor IP55 commercial LFP battery cabinet delivering 138.24 kWh capacity for offices, retail sites and light industry. Part of the GoodWe Lynx C series, it pairs directly with GoodWe ET 50 kW three-phase hybrid inverters; inverter quoted separately.</p>",
+        "benefit_bullets": [
+          "Supplies 138.24 kWh high-voltage LFP storage in a single outdoor-rated IP55 commercial cabinet.",
+          "Integrated HVAC thermal control maintains stable cell temperatures across European seasonal extremes.",
+          "Manufacturer-released pairing with GoodWe GW50K-ET-10 and GW60K-STS-G10 for solar plus backup plants.",
+          "Expandable in parallel for commercial rooftops needing multi-hour evening discharge."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester Gewerbespeicher der Serie GoodWe Lynx C mit 138,24 kWh Speicherkapazität im IP55-Schrank für Bürogebäude, Handel und mittelständische Betriebe. Er ist direkt für den dreiphasigen 50-kW-Wechselrichter der GoodWe-ET-Serie freigegeben; Wechselrichter separat.</p>",
+        "benefit_bullets": [
+          "Bietet 138,24 kWh Hochvolt-LFP-Kapazität in einem kompakten, wetterfesten IP55-Gewerbeschrank.",
+          "Integrierte Klimatisierung hält die Batteriezellen im Sommer wie im Winter im optimalen Temperaturfenster.",
+          "Herstellerseitig freigegeben für Kombinationen mit GoodWe GW50K-ET-10 und der Umschalteinheit GW60K-STS-G10.",
+          "Mehrere Schränke lassen sich parallel betreiben, um längere Entladezeiten am Standort abzudecken."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-LXC15610",
+      "en_id": 1952,
+      "de_id": 6805,
+      "en": {
+        "post_excerpt": "<p>Outdoor IP55 commercial LFP battery cabinet delivering 156.67 kWh capacity for offices, retail sites and light industry. Part of the GoodWe Lynx C series, it pairs directly with GoodWe ET 50 kW three-phase hybrid inverters; inverter quoted separately.</p>",
+        "benefit_bullets": [
+          "Supplies 156.67 kWh high-voltage LFP storage in a single outdoor-rated IP55 commercial cabinet.",
+          "Integrated HVAC thermal control maintains stable cell temperatures across European seasonal extremes.",
+          "Manufacturer-released pairing with GoodWe GW50K-ET-10 and GW60K-STS-G10 for solar plus backup plants.",
+          "Expandable in parallel for commercial rooftops needing multi-hour evening discharge."
+        ]
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester Gewerbespeicher der Serie GoodWe Lynx C mit 156,67 kWh Speicherkapazität im IP55-Schrank für Bürogebäude, Handel und mittelständische Betriebe. Er ist direkt für den dreiphasigen 50-kW-Wechselrichter der GoodWe-ET-Serie freigegeben; Wechselrichter separat.</p>",
+        "benefit_bullets": [
+          "Bietet 156,67 kWh Hochvolt-LFP-Kapazität in einem kompakten, wetterfesten IP55-Gewerbeschrank.",
+          "Integrierte Klimatisierung hält die Batteriezellen im Sommer wie im Winter im optimalen Temperaturfenster.",
+          "Herstellerseitig freigegeben für Kombinationen mit GoodWe GW50K-ET-10 und der Umschalteinheit GW60K-STS-G10.",
+          "Mehrere Schränke lassen sich parallel betreiben, um längere Entladezeiten am Standort abzudecken."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-GOODWE-SEC3000C",
+      "en_id": 2409,
+      "de_id": 6712,
+      "en": {
+        "post_excerpt": "<p>Outdoor IP66 commercial smart energy controller that coordinates parallel GoodWe string and hybrid inverters at a single grid connection point. It handles active and reactive power regulation, dynamic export limits and utility ripple-control or SCADA commands.</p>",
+        "benefit_bullets": [
+          "Aggregates parallel GoodWe HT, ET and ETR inverters under unified active and reactive power control.",
+          "Four RS485 ports plus dual Ethernet interfaces connect grid meters, ripple-control receivers and EMS gateways.",
+          "Weather-sealed IP66 wall enclosure mounts directly near outdoor inverter banks or transformer stations.",
+          "Supports fast closed-loop zero-export and dynamic feed-in limits required by European grid operators."
+        ],
+        "feature_patches": {
+          "0": {
+            "feature_body": "Specify SEC3000C for commercial plants running GoodWe ET 40 to 50 kW, ET 75 to 100 kW, ETR 80 to 125 kW, GW125/261-ESA-LCN-G10, and GT/SMT/HT/SDT string inverters (IoT Compatibility List V18). Note a critical non-mixing rule of IoT List V18: ET50, ET100, and ESA 261 kWh storage units must not be mixed with one another in the same parallel storage group. For residential/small-commercial ESA 3 to 30 kW or ET 6 to 30 kW homes with heat pumps and Shelly plugs, choose the indoor 200 g IP20 EzManager3000."
+          },
+          "1": {
+            "feature_body": "The GM330 meter is pre-mounted inside SEC3000C and pre-wired to COM1 (172 to 817 Vac line-to-line on 3L/N/PE; 100 to 472 Vac on 3L/PE), so no second meter unit is needed. External split-core or window CTs with an nA:5A secondary ratio (200 ≤ n ≤ 5,000 A) are sized separately to match the site's main LV busbars or cables."
+          },
+          "2": {
+            "feature_body": "Because COM1 of the four RS485 ports connects to the internal GM330 meter by default, three RS485 buses remain free for up to 20 grid-tied string inverters per bus (60 max). Parallel C&I hybrid inverters (ET50, ET 75 to 100 kW, ETR) link to SEC3000C's 15-port Ethernet switch via one GoodWe WiFi/LAN Kit-20 (firmware ≥ V2.5.49) per hybrid inverter."
+          }
+        }
+      },
+      "de": {
+        "post_excerpt": "<p>Wetterfester IP66-Energieregler zur zentralen Koordination mehrerer paralleler GoodWe-String- und Hybridwechselrichter am gemeinsamen Netzverknüpfungspunkt im Gewerbe. Das Gerät übernimmt aktives Einspeisemanagement, Blindleistungsregelung sowie Rundsteuer- und Direktvermarktungssignale vor Ort.</p>",
+        "benefit_bullets": [
+          "Bündelt parallele GoodWe-HT-, ET- und ETR-Wechselrichter für gemeinsames Wirk- und Blindleistungsmanagement.",
+          "Vier RS485-Kanäle und zwei Ethernet-Ports verbinden Netzzähler, Rundsteuerempfänger und Direktvermarkter.",
+          "Strahlwassergeschütztes IP66-Wandgehäuse eignet sich für Technikräume ebenso wie für Außenverteiler.",
+          "Regelt dynamische Einspeisebegrenzung und Nulleinspeisung zuverlässig am Netzanschlusspunkt aus."
+        ]
+      }
+    },
+    {
+      "sku": "DLK-PYLONTECH-OPTIMUSL260OMNI",
+      "en_id": 2003,
+      "de_id": 6769,
+      "en": {
+        "post_excerpt": "<p>Turnkey 260 kWh liquid-cooled commercial battery cabinet with an integrated 125 kW AC converter for industrial peak shaving, dynamic power tariffs and commercial PV retrofits across Europe. The outdoor IP55 cabinet wires straight to your 400 V distribution board.</p>",
+        "benefit_bullets": [
+          "Integrated 125 kW bidirectional PCS and 260 kWh LFP rack eliminate external DC battery cabling on site.",
+          "AC-coupled connection retrofits cleanly alongside existing rooftop string inverters of any brand.",
+          "Liquid cooling and IP55 outdoor protection simplify yard or concrete-pad installation in European climates.",
+          "Parallel expansion up to six cabinets supports commercial sites scaling toward megawatt-hour capacity."
+        ],
+        "post_title": "Pylontech OptimUS L260-OMNI (125 kW / 260 kWh C&I battery cabinet)"
+      },
+      "de": {
+        "post_excerpt": "<p>Anschlussfertiger, flüssiggekühlter 260-kWh-Gewerbespeicher mit integriertem 125-kW-Wechselrichter für Lastspitzenkappung, dynamische Stromtarife und die einfache Nachrüstung bestehender Gewerbe-PV-Anlagen in Europa. Der wetterfeste Schrank wird direkt am 400-V-Drehstromnetz angebunden.</p>",
+        "benefit_bullets": [
+          "Integrierter 125-kW-Wechselrichter und 260-kWh-LFP-Speicher sparen externe DC-Batterieverkabelung vor Ort.",
+          "AC-gekoppelte Einbindung ermöglicht die einfache Nachrüstung zu bestehenden String-Wechselrichtern jeder Marke.",
+          "Flüssigkühlung und wetterfestes IP55-Gehäuse erlauben die direkte Außenaufstellung auf dem Betriebsgelände.",
+          "Bis zu sechs Schränke lassen sich für wachsende Gewerbe- und Industriestandorte im Parallelbetrieb koppeln."
+        ],
+        "post_title": "Pylontech OptimUS L260-OMNI (125 kW / 260 kWh All-in-One-Gewerbespeicher)"
+      }
+    }
+  ]
+}

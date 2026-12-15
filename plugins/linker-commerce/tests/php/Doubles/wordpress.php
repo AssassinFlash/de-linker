@@ -203,10 +203,12 @@ if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 	 */
 	class WP_HTML_Tag_Processor {
 		private string $html;
+		private int $cursor = 0;
 		private ?string $tag_name = null;
 		private ?DOMElement $matched_element = null;
-		/** @var array<string, string> */
-		private array $updates = array();
+		/** @var list<array{start:int,end:int,name:string,self_closing:bool,attributes:list<array{name:string,value:string}>,updates:array<string,string>}> */
+		private array $tags = array();
+		private ?int $current_tag = null;
 
 		public function __construct( string $html ) {
 			$this->html = $html;
@@ -215,7 +217,7 @@ if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 		/** @param array<string, string>|string|null $query */
 		public function next_tag( $query = null ): bool {
 			$name = is_array( $query ) ? (string) ( $query['tag_name'] ?? '' ) : '';
-			if ( '' === $name || 1 !== preg_match( '/<' . preg_quote( $name, '/' ) . '\b/i', $this->html ) ) {
+			if ( '' === $name ) {
 				return false;
 			}
 			if ( isset( $query['class_name'] ) ) {
@@ -229,17 +231,76 @@ if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 				}
 				return false;
 			}
-			$this->tag_name = $name;
-			$this->updates  = array();
+			$pattern = '/<' . preg_quote( $name, '/' ) . '\b[^>]*>/i';
+			if ( 1 !== preg_match( $pattern, $this->html, $match, PREG_OFFSET_CAPTURE, $this->cursor ) ) {
+				return false;
+			}
+			$raw             = (string) $match[0][0];
+			$start           = (int) $match[0][1];
+			$end             = $start + strlen( $raw );
+			$this->cursor    = $end;
+			$this->tag_name  = $name;
+			$this->matched_element = null;
+			$this->tags[]    = array(
+				'start'        => $start,
+				'end'          => $end,
+				'name'         => substr( $raw, 1, strlen( $name ) ),
+				'self_closing' => 1 === preg_match( '~/\s*>$~', $raw ),
+				'attributes'   => $this->parse_attributes( $raw, strlen( $name ) + 1 ),
+				'updates'      => array(),
+			);
+			$this->current_tag = count( $this->tags ) - 1;
 			return true;
 		}
 
-		public function get_attribute( string $name ): ?string {
-			return $this->matched_element?->hasAttribute( $name ) ? $this->matched_element->getAttribute( $name ) : null;
+		/**
+		 * Parse the attributes of one opening tag.
+		 *
+		 * @param string $raw    Opening tag text.
+		 * @param int    $offset Offset after the tag name.
+		 * @return list<array{name:string,value:string}>
+		 */
+		private function parse_attributes( string $raw, int $offset ): array {
+			$attributes = array();
+			$length     = strlen( $raw );
+			while ( $offset < $length ) {
+				if ( 1 !== preg_match( '/\G\s+([^\s=\/>]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+)))?/', $raw, $match, PREG_UNMATCHED_AS_NULL, $offset ) ) {
+					break;
+				}
+				$attributes[] = array(
+					'name'  => strtolower( $match[1] ),
+					'value' => html_entity_decode( (string) ( $match[2] ?? $match[3] ?? $match[4] ), ENT_QUOTES | ENT_HTML5 ),
+				);
+				$offset      += strlen( $match[0] );
+			}
+			return $attributes;
 		}
 
-		public function set_attribute( $name, $value ): bool {
-			$this->updates[ (string) $name ] = (string) $value;
+		public function get_attribute( string $name ): ?string {
+			$name = strtolower( $name );
+			if ( $this->matched_element ) {
+				return $this->matched_element->hasAttribute( $name ) ? $this->matched_element->getAttribute( $name ) : null;
+			}
+			if ( null === $this->current_tag ) {
+				return null;
+			}
+			if ( array_key_exists( $name, $this->tags[ $this->current_tag ]['updates'] ) ) {
+				return $this->tags[ $this->current_tag ]['updates'][ $name ];
+			}
+			foreach ( $this->tags[ $this->current_tag ]['attributes'] as $attribute ) {
+				if ( $attribute['name'] === $name ) {
+					return $attribute['value'];
+				}
+			}
+			return null;
+		}
+
+		public function set_attribute( string $name, $value ): bool {
+			$name = strtolower( $name );
+			if ( null === $this->current_tag ) {
+				return false;
+			}
+			$this->tags[ $this->current_tag ]['updates'][ $name ] = (string) $value;
 			return true;
 		}
 
@@ -247,26 +308,36 @@ if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
 			if ( null === $this->tag_name ) {
 				return $this->html;
 			}
-			$updated = preg_replace_callback(
-				'/<' . preg_quote( $this->tag_name, '/' ) . '\b([^>]*)>/i',
-				function ( array $match ): string {
-					$attrs = $match[1];
-					foreach ( $this->updates as $name => $value ) {
-						$encoded = htmlspecialchars( $value, ENT_QUOTES );
-						$pattern = '/\s' . preg_quote( $name, '/' ) . '=("[^"]*"|\'[^\']*\')/i';
-						$replacement = ' ' . $name . '="' . $encoded . '"';
-						if ( 1 === preg_match( $pattern, $attrs ) ) {
-							$attrs = preg_replace( $pattern, $replacement, $attrs, 1 ) ?? $attrs;
-						} else {
-							$attrs .= $replacement;
+			$updated = $this->html;
+			foreach ( array_reverse( $this->tags ) as $tag ) {
+				if ( array() === $tag['updates'] ) {
+					continue;
+				}
+				$attributes = $tag['attributes'];
+				foreach ( $tag['updates'] as $name => $value ) {
+					$found = false;
+					foreach ( $attributes as $index => $attribute ) {
+						if ( $attribute['name'] === $name ) {
+							$attributes[ $index ]['value'] = $value;
+							$found = true;
+							break;
 						}
 					}
-					return '<' . $this->tag_name . $attrs . '>';
-				},
-				$this->html,
-				1
-			);
-			return is_string( $updated ) ? $updated : $this->html;
+					if ( ! $found ) {
+						$attributes[] = array(
+							'name'  => $name,
+							'value' => $value,
+						);
+					}
+				}
+				$serialized = '<' . $tag['name'];
+				foreach ( $attributes as $attribute ) {
+					$serialized .= ' ' . $attribute['name'] . '="' . htmlspecialchars( $attribute['value'], ENT_QUOTES ) . '"';
+				}
+				$serialized .= $tag['self_closing'] ? ' />' : '>';
+				$updated     = substr_replace( $updated, $serialized, $tag['start'], $tag['end'] - $tag['start'] );
+			}
+			return $updated;
 		}
 	}
 }

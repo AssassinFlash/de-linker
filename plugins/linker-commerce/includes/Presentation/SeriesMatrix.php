@@ -12,7 +12,7 @@ namespace Linker\Commerce\Presentation;
 use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\Materials;
 use Linker\Commerce\Products\ProductLanguage;
-use Linker\Commerce\Storefront\GridThresholdPairs;
+use Linker\Commerce\Storefront\CanonicalProductFamilies;
 use Linker\Commerce\Storefront\ModelProfile;
 use Linker\Commerce\Storefront\ProductGroupIndex;
 
@@ -157,8 +157,7 @@ final class SeriesMatrix {
 			$ranges  = array();
 			$phases  = array();
 			$voltage = array();
-			$links   = array();
-			foreach ( $members as $pos => $id ) {
+			foreach ( $members as $id ) {
 				$r = $index->rating( $id );
 				foreach ( array(
 					'ac_power_kw' => 'kW',
@@ -175,11 +174,13 @@ final class SeriesMatrix {
 				if ( '' !== $band ) {
 					$voltage[ (string) $band ] = ProductLanguage::de_number( str_replace( '~', '–', (string) $band ) );
 				}
-				if ( 0 === $pos || '' !== GridThresholdPairs::badge( (string) get_post_meta( $r['product_id'], '_sku', true ), ProductLanguage::locale() ) ) {
-					$links[] = '<a href="' . esc_url( (string) get_permalink( $id ) ) . '">' . ProductThumbnail::render( $id, 'lk-series-chip-thumb', (string) $r['model'] ) . esc_html( $r['model'] ) . '</a>';
-				}
 			}
-			$span = array();
+			$lead_id     = CanonicalProductFamilies::lead_id_for( $group );
+			$lead_rating = $index->rating( $lead_id ) ? $index->rating( $lead_id ) : $index->rating( $group );
+			$links       = array(
+				'<a href="' . esc_url( CanonicalProductFamilies::canonical_url( $lead_id ) ) . '">' . ProductThumbnail::render( $lead_id, 'lk-series-chip-thumb', (string) $lead_rating['model'] ) . esc_html( (string) $lead_rating['model'] ) . '</a>',
+			);
+			$span        = array();
 			foreach ( $ranges as $unit => $values ) {
 				$span[] = ProductLanguage::de_number( implode( '–', array_unique( array( min( $values ), max( $values ) ) ) ) ) . ' ' . $unit;
 			}
@@ -326,9 +327,9 @@ final class SeriesMatrix {
 			$html .= '<div class="pdp-intro-fact"><dt>' . esc_html( $key ) . '</dt><dd>' . $output . '</dd></div>';
 		}
 		$html .= '</dl>';
-		if ( $selectors ) {
-			$html .= '<div class="pdp-tier-bar" role="group" aria-label="' . ( $de ? 'Batteriemodule je Stapel' : 'Battery modules per stack' ) . '" hidden>' . implode( ' ', $selectors ) . '</div>';
+		if ( ! $selectors ) {
+			return '';
 		}
-		return $html;
+		return $html . '<div class="pdp-tier-bar" role="group" aria-label="' . ( $de ? 'Batteriemodule je Stapel' : 'Battery modules per stack' ) . '" hidden>' . implode( ' ', $selectors ) . '</div>';
 	}
 }

@@ -71,13 +71,23 @@ final class EngineeringPageSchema {
 		);
 		$faq      = array();
 		if ( CompatibilityIndex::declarations( $manifest )['available'] ) {
-			$items = array();
+			$by_url = array();
 			foreach ( BrandCompatibilityProfiles::models( $manifest, $lang, $post->post_name ) as $model ) {
+				$item_url = (string) $model['url'];
+				if ( '' === $item_url ) {
+					continue;
+				}
+				if ( ! isset( $by_url[ $item_url ] ) || CanonicalProductFamilies::is_canonical_product( (int) $model['id'] ) ) {
+					$by_url[ $item_url ] = (string) $model['name'];
+				}
+			}
+			$items = array();
+			foreach ( $by_url as $item_url => $item_name ) {
 				$items[] = array(
 					'@type'    => 'ListItem',
 					'position' => count( $items ) + 1,
-					'name'     => $model['name'],
-					'url'      => $model['url'],
+					'name'     => $item_name,
+					'url'      => $item_url,
 				);
 			}
 			$node['mainEntity'] = $page->item_list( $items );

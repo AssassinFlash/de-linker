@@ -223,12 +223,12 @@ final class ProductMedia {
 	 * The FAQ block's side panel: the product's gallery photo the accepted
 	 * prototype carries there (prototype/pdp-redesign: docs/design/2026-10-15-pdp-prototype/index.html,
 	 * variant A — `.faq-side` next to the accordion). The image is the last
-	 * one of the gallery the page renders — for the prototype's own reference
-	 * product GW60K-STS-G10 that is `…-product-20261007-02.png`, the last id
-	 * of `Materials::gallery_ids()`, so the panel repeats no picture from the
-	 * gallery or the feature band above it. A product whose gallery holds no
-	 * picture beyond the featured one gets no panel and the block stays one
-	 * column.
+	 * gallery picture not already shown as the featured image or a feature or
+	 * scenario block image — for the prototype's own reference product
+	 * GW60K-STS-G10 that is `…-product-20261007-02.png`, so the panel repeats
+	 * no picture from the gallery or the blocks above it. A product whose
+	 * gallery holds no eligible picture beyond the featured one gets no panel
+	 * and the block stays one column.
 	 *
 	 * @param array<string, string>|string $atts Shortcode attributes.
 	 */
@@ -246,8 +246,29 @@ final class ProductMedia {
 		if ( \count( $ids ) < 2 ) {
 			return '';
 		}
-		$image_id = (int) $ids[ \count( $ids ) - 1 ];
-		$alt      = trim( (string) get_post_meta( $image_id, '_wp_attachment_image_alt', true ) );
+		$used = array( (int) $ids[0] );
+		foreach ( \is_array( $view['features'] ?? null ) ? $view['features'] : array() as $feature ) {
+			$feature_image = (int) ( $feature['image'] ?? 0 );
+			if ( $feature_image > 0 ) {
+				$used[] = $feature_image;
+			}
+		}
+		foreach ( \is_array( $view['scenarios'] ?? null ) ? $view['scenarios'] : array() as $scenario ) {
+			$scenario_image = (int) ( $scenario['image'] ?? 0 );
+			if ( $scenario_image > 0 ) {
+				$used[] = $scenario_image;
+			}
+		}
+		$image_id = 0;
+		foreach ( array_slice( $ids, 1 ) as $candidate ) {
+			if ( ! in_array( (int) $candidate, $used, true ) ) {
+				$image_id = (int) $candidate;
+			}
+		}
+		if ( 0 === $image_id ) {
+			return '';
+		}
+		$alt = trim( (string) get_post_meta( $image_id, '_wp_attachment_image_alt', true ) );
 		return '<div class="pdp-faq-side">' . self::image_tag(
 			$image_id,
 			'large',

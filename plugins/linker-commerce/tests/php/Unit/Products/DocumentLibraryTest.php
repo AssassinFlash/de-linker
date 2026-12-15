@@ -403,7 +403,7 @@ final class DocumentLibraryTest extends TestCase {
 		$links      = $files['ESA battery datasheet (EN)']['product_links'];
 		self::assertSame( 'GoodWe GW8.3-BAT-D-G21', $links[0]['title'] );
 		self::assertSame( 'https://de-linker.test/produkt/6522/', $links[0]['url'] );
-		self::assertSame( 'https://de-linker.test/produkt/6521/', $links[1]['url'] );
+		self::assertSame( 'https://de-linker.test/produkt/6522/', $links[1]['url'] );
 		self::assertCount( 1, $files['ESA battery manual (DE)']['product_links'] );
 		self::assertSame( $links[1], $files['ESA battery manual (DE)']['product_links'][0] );
 	}
