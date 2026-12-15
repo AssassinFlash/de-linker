@@ -314,8 +314,8 @@ function run( array $args ): void {
 		array_shift( $args );
 	}
 	fail( in_array( $mode, array( 'snapshot', 'apply', 'restore' ), true ) && count( $args ) <= 1 && ( 'apply' === $mode || ! empty( $args[0] ) ), 'Use snapshot [--out] <file>, apply [<file>], or restore <file>.' );
-	$file        = $args[0] ?? getenv( 'HOME' ) . '/de-linker-data/acceptance/ticket-07/pre-migration-snapshot.json';
-	$data        = dataset();
+	$file = $args[0] ?? getenv( 'HOME' ) . '/de-linker-data/acceptance/ticket-07/pre-migration-snapshot.json';
+	$data = dataset();
 	// Resolve the legacy rollback scope before taking locks. Recheck it inside
 	// the transaction in case the receipt changed in the meantime.
 	$receipt     = is_file( $file ) ? (array) json_decode( (string) file_get_contents( $file ), true, 512, JSON_THROW_ON_ERROR ) : array();
@@ -350,7 +350,7 @@ function run( array $args ): void {
 				$image = (array) json_decode( (string) file_get_contents( $file ), true, 512, JSON_THROW_ON_ERROR ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local recovery receipt.
 				fail( get_option( 'home' ) === ( $image['site'] ?? null ), 'The recovery receipt belongs to another installation.' );
 				$before = (array) ( $image['before'] ?? array() );
-				fail( $content_ids === scoped_content_ids( $before ), 'The recovery scope changed. Retry with the original receipt.' );
+				fail( scoped_content_ids( $before ) === $content_ids, 'The recovery scope changed. Retry with the original receipt.' );
 				$now = capture_state( $content_ids );
 				if ( 'snapshot' === $mode ) {
 					fail( ( $image['before'] ?? null ) === $now, 'The existing snapshot differs from the current state.' );
