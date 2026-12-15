@@ -142,7 +142,7 @@ final class FamilyCards {
 		$html   .= '</div><a class="sf-card-view tv-woo-card-action tv-woo-card-action--secondary" data-card-view href="' . esc_url( $url ) . '">' . esc_html__( 'View product', 'linker-commerce' ) . '</a>';
 		$html   .= '<a class="sf-card-atc tv-woo-card-action tv-woo-card-action--secondary" rel="nofollow" data-card-atc' . ( '' === $card['cta_url'] ? ' hidden' : ' href="' . esc_url( $card['cta_url'] ) . '"' ) . '>+ ' . esc_html__( 'Add to solution draft', 'linker-commerce' ) . '</a>';
 		if ( $gated ) {
-			$html .= AccountLinks::create();
+			$html .= AccountLinks::registration( array( 'redirect_to' => rawurlencode( $url ) ) );
 		}
 		$html .= '</div></article>';
 		return $html;

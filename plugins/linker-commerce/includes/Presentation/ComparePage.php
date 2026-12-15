@@ -341,7 +341,7 @@ final class ComparePage {
 				$html    .= '<button type="button" data-compare-toggle-specs data-all-label="' . esc_attr( $all_rows ) . '" data-core-label="' . esc_attr( $de ? 'Kernwerte anzeigen' : 'Show core specifications' ) . '" aria-expanded="false" hidden>' . esc_html( $all_rows ) . '</button>';
 			}
 		}
-		$html .= '<p class="linker-compare-actions mb-4 text-sm"><a class="text-(--proto-accent) underline" rel="nofollow" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Clear comparison', 'linker-commerce' ) . '</a> · ' . $chat . '</p>';
+		$html .= '<p class="linker-compare-actions mb-4 flex flex-wrap items-center gap-2 text-sm"><a class="text-(--proto-accent) underline" rel="nofollow" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Clear comparison', 'linker-commerce' ) . '</a>' . ContactChannels::form_assistant() . $chat . '</p>';
 		$html .= '<p class="linker-compare-hint" data-compare-scroll-hint data-columns="' . count( $columns ) . '">' . esc_html__( 'Scroll sideways to compare products.', 'linker-commerce' ) . '</p>';
 		$html .= '<div class="linker-compare-scroll overflow-x-auto" role="region" tabindex="0" aria-label="' . esc_attr__( 'Product comparison table', 'linker-commerce' ) . '">';
 		$html .= '<table class="linker-compare-table w-full border-collapse text-sm" style="--compare-column-count:' . count( $columns ) . '">';
