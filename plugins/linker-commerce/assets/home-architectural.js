@@ -68,35 +68,33 @@
 		card.addEventListener( 'focusout', () => video.pause() );
 	} );
 
-	// 3. Helper to update [data-linker-direct-inquiry] context title in memory
-	function bindInquiryTitle( link, title ) {
-		if ( ! link || ! link.dataset.linkerDirectInquiry ) {
+	// Keep the visitor's visible choices together across the quote and chat tabs.
+	function bindProject( link, description, country ) {
+		if ( ! link?.dataset.linkerDirectInquiry ) {
 			return;
 		}
-		try {
-			const payload = JSON.parse( link.dataset.linkerDirectInquiry );
-			payload.title = title;
-			link.dataset.linkerDirectInquiry = JSON.stringify( payload );
-		} catch {}
+		const payload = JSON.parse( link.dataset.linkerDirectInquiry );
+		payload.project = { description, country };
+		payload.title = description + ' · ' + country;
+		link.dataset.linkerDirectInquiry = JSON.stringify( payload );
 	}
 
-	// 4. Hero Quick Launch Bar -> binds Application / Size / Country to Direct Inquiry Modal
 	const launchbar = root.querySelector( '[data-lk-launchbar]' );
 	if ( launchbar ) {
-		const app = launchbar.querySelector( '[data-lk-launch-app]' );
-		const size = launchbar.querySelector( '[data-lk-launch-size]' );
-		const country = launchbar.querySelector( '[data-lk-launch-country]' );
+		const fields = [ 'app', 'size', 'country' ].map( ( name ) =>
+			launchbar.querySelector( `[data-lk-launch-${ name }]` )
+		);
 		const submit = launchbar.querySelector( '.lk-launch-submit' );
 		const syncLaunch = () => {
-			if ( app && size && country && submit ) {
-				bindInquiryTitle(
-					submit,
-					`${ app.value } · ${ size.value } · ${ country.value }`
-				);
+			const [ app, size, country ] = fields.map( ( field ) =>
+				field?.selectedOptions[ 0 ]?.textContent.trim()
+			);
+			if ( app && size && country ) {
+				bindProject( submit, app + ' · ' + size, country );
 			}
 		};
-		[ app, size, country ].forEach( ( el ) =>
-			el?.addEventListener( 'change', syncLaunch )
+		fields.forEach( ( field ) =>
+			field?.addEventListener( 'change', syncLaunch )
 		);
 		syncLaunch();
 	}
@@ -427,35 +425,36 @@
 	// 9. Ch. 08 Contact Desk — Country x Capacity Selector + 1-Click Copy Toast
 	const contact = root.querySelector( '[data-lk-contact]' );
 	if ( contact ) {
-		const countryBtns = contact.querySelectorAll( '[data-lk-country]' );
-		const tierBtns = contact.querySelectorAll( '[data-lk-tier]' );
 		const openBtn = contact.querySelector( '.lk-contact-open' );
-		let selectedCountry = 'DE';
-		let selectedTier = '100 - 500 kWh';
-
-		const syncContact = () =>
-			bindInquiryTitle(
-				openBtn,
-				`Solar & Storage Project · ${ selectedTier } · ${ selectedCountry }`
+		const syncContact = () => {
+			const country = contact.querySelector(
+				'[data-lk-country][aria-pressed="true"]'
 			);
-		countryBtns.forEach( ( btn ) =>
-			btn.addEventListener( 'click', () => {
-				selectedCountry = btn.dataset.lkCountry || 'DE';
-				countryBtns.forEach( ( b ) =>
-					b.setAttribute( 'aria-pressed', String( b === btn ) )
+			const tier = contact.querySelector(
+				'[data-lk-tier][aria-pressed="true"] strong'
+			);
+			if ( country && tier ) {
+				const project = document.documentElement.lang.startsWith( 'de' )
+					? 'Solar- und Speicherprojekt'
+					: 'Solar & Storage Project';
+				bindProject(
+					openBtn,
+					project + ' · ' + tier.textContent.trim(),
+					country.textContent.trim()
 				);
-				syncContact();
-			} )
-		);
-		tierBtns.forEach( ( btn ) =>
-			btn.addEventListener( 'click', () => {
-				selectedTier = btn.dataset.lkTier || '100 - 500 kWh';
-				tierBtns.forEach( ( b ) =>
-					b.setAttribute( 'aria-pressed', String( b === btn ) )
-				);
-				syncContact();
-			} )
-		);
+			}
+		};
+		for ( const name of [ 'country', 'tier' ] ) {
+			const group = contact.querySelectorAll( `[data-lk-${ name }]` );
+			group.forEach( ( button ) =>
+				button.addEventListener( 'click', () => {
+					group.forEach( ( choice ) =>
+						choice.setAttribute( 'aria-pressed', String( choice === button ) )
+					);
+					syncContact();
+				} )
+			);
+		}
 		syncContact();
 	}
 

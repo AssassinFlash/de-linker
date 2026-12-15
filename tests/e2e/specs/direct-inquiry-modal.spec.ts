@@ -318,3 +318,84 @@ test('a guest submits the written quote with the product, verification and a rea
 		restore();
 	}
 });
+
+for (const lang of ['en', 'de'] as const) {
+	test(
+		lang + ' sends the selected home project to its own Woo inquiry',
+		async ({ context, page }) => {
+			const restore = applyTurnstileProfile();
+			const email = 'project-' + randomUUID() + '@example.test';
+			try {
+				run('setup', email);
+				try {
+					await seedConsentCookies(context);
+					await page.setViewportSize({
+						width: lang === 'de' ? 390 : 1440,
+						height: 900,
+					});
+					await page.goto(instance().url + routes[lang][0]);
+					const start = page.locator('[data-lk-launchbar]');
+					await start
+						.locator('[data-lk-launch-app]')
+						.selectOption({ index: 1 });
+					await start
+						.locator('[data-lk-launch-size]')
+						.selectOption({ index: 0 });
+					await start
+						.locator('[data-lk-launch-country]')
+						.selectOption('AT');
+					await start.locator('.lk-launch-submit').click();
+					const form = page.locator('[data-inq-form]');
+					await form.locator('[name=name]').fill('Alex Example');
+					await form.locator('[name=email]').fill(email);
+					const notes = form.locator('[name=message]');
+					await notes.fill('Roof A');
+					await form.locator('[name=consent]').check();
+					const title = await page
+						.locator('[data-inq-ctx-title]')
+						.innerText();
+					expect(title).toContain(
+						lang === 'de' ? 'Österreich' : 'Austria'
+					);
+					expect(title).toContain('15 – 60 kWh');
+					await page.locator('[data-inq-close]').click();
+					await page.locator('[data-lk-country="DK"]').click();
+					await page.locator('[data-lk-tier]').last().click();
+					await page.locator('.lk-contact-open').click();
+					await expect(notes).toHaveValue('');
+					await expect(
+						form.locator('[name=consent]')
+					).not.toBeChecked();
+					await page.locator('[data-inq-close]').click();
+					await start.locator('.lk-launch-submit').click();
+					await expect(notes).toHaveValue('Roof A');
+					await expect(
+						form.locator('[name=consent]')
+					).not.toBeChecked();
+					await form.locator('[name=consent]').check();
+					await waitForTurnstile(form);
+					await form.locator('[type=submit]').click();
+					await expect(
+						page.locator('[data-inq-receipt]')
+					).toBeVisible();
+					const { orders } = JSON.parse(run('read'));
+					expect(orders).toHaveLength(1);
+					const order = orders[0];
+					expect(order.source).toBe('contact');
+					await expect(
+						page.locator('[data-inq-reference]')
+					).toHaveText('#' + order.number);
+					const recorded = wp([
+						'eval',
+						`echo wc_get_order(${Number(order.id)})->get_customer_note();`,
+					]);
+					expect(recorded.trim()).toBe(title + '\nRoof A');
+				} finally {
+					run('cleanup');
+				}
+			} finally {
+				restore();
+			}
+		}
+	);
+}

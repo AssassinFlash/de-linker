@@ -294,3 +294,56 @@ test('a definite refusal accepts corrected fields under a new request ID', async
 	assert.equal(attempts[1].body.linker_request_id, 'request-2');
 	assert.equal(attempts[1].body.email, 'buyer@example.test');
 });
+
+test('home selections follow each project through the inquiry and WhatsApp without sharing notes or consent', async t => {
+	const { get, trigger, calls, submit, window } = fixture(t, [success]);
+	const doc = window.document;
+	doc.documentElement.lang = 'de-DE';
+	doc.body.insertAdjacentHTML('beforeend',
+		'<section id="home-a"><div data-lk-launchbar>' +
+		'<select data-lk-launch-app><option value="Residential">Heimspeicher</option></select>' +
+		'<select data-lk-launch-size><option value="15 - 60 kWh">15 – 60 kWh</option></select>' +
+		'<select data-lk-launch-country><option value="AT">Österreich</option><option value="CH">Schweiz</option></select></div>' +
+		'<div data-lk-contact><button data-lk-country="DK" aria-pressed="true">DK</button>' +
+		'<button data-lk-tier="1 - 5 MWh+" aria-pressed="true"><strong>1 – 5 MWh+</strong></button>' +
+		'<button class="lk-contact-open"></button></div></section>');
+	const project = JSON.stringify({ url: 'https://linker.test/de/', surface: 'home' });
+	get('.lk-contact-open').dataset.linkerDirectInquiry = project;
+	trigger.dataset.linkerDirectInquiry = project;
+	trigger.className = 'lk-launch-submit';
+	get('[data-lk-launchbar]').append(trigger);
+	window.eval(readFileSync(new URL('../../assets/home-architectural.js', import.meta.url), 'utf8'));
+	trigger.click();
+	await tick();
+	get('textarea').value = 'Dachfläche A';
+	get('[name=consent]').checked = true;
+	get('[data-inq-close]').click();
+	get('.lk-contact-open').click();
+	assert.equal(get('textarea').value, '');
+	assert.equal(get('[name=consent]').checked, false);
+	assert.match(get('[data-inq-ctx-title]').textContent, /1 – 5 MWh\+ · DK/);
+	assert.match(get('[data-inq-wa-preview]').textContent, /DK/);
+	assert.doesNotMatch(get('[data-inq-wa-preview]').textContent, /Germany/);
+	get('[data-inq-close]').click();
+	const country = get('[data-lk-launch-country]');
+	country.value = 'CH';
+	country.dispatchEvent(new window.Event('change'));
+	trigger.click();
+	assert.equal(get('textarea').value, '');
+	get('[data-inq-close]').click();
+	country.value = 'AT';
+	country.dispatchEvent(new window.Event('change'));
+	trigger.click();
+	assert.equal(get('textarea').value, 'Dachfläche A');
+	assert.equal(get('[name=consent]').checked, false);
+	assert.equal(get('[data-inq-scope]').hidden, true);
+	const title = get('[data-inq-ctx-title]').textContent;
+	assert.equal(title, 'Heimspeicher · 15 – 60 kWh · Österreich');
+	assert.match(get('[data-inq-wa-preview]').textContent, /Österreich/);
+	get('[name=consent]').checked = true;
+	submit();
+	await tick();
+	const body = calls.find(call => call.url === '/submit').body;
+	assert.equal(body.message, title + '\nDachfläche A');
+	assert.equal(JSON.parse(body.linker_contact_selection).source, 'https://linker.test/de/');
+});
