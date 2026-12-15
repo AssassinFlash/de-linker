@@ -79,6 +79,12 @@
 		setText( card.querySelector( '[data-card-sku]' ), member.sku );
 		setText( card.querySelector( '[data-card-selection]' ), member.selection );
 		setHref( card.querySelector( '[data-card-view]' ), member.url );
+		var create = card.querySelector( '.sf-card-actions .linker-create-account' );
+		if ( create && member.url ) {
+			var registration = new URL( create.href );
+			registration.searchParams.set( 'redirect_to', member.url );
+			create.href = registration.href;
+		}
 		setText( card.querySelector( '[data-card-availability]' ), member.availability );
 		var draft = card.querySelector( '[data-card-atc]' );
 		if ( draft ) {

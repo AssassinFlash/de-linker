@@ -1,6 +1,6 @@
 /** Guest sign-in surfaces also offer the native registration endpoint (#223). */
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { instance, loginLink, wp } from '../lib/instance';
 import { seedConsentCookies } from '../lib/consent';
 
@@ -62,6 +62,41 @@ for (const locale of ['en', 'de'] as const) {
 	const account = locale === 'de' ? '/de/mein-konto/' : '/my-account/';
 	const comparison =
 		locale === 'de' ? '/de/produkte-vergleichen/' : '/compare-products/';
+
+	/** The visible product and both account entries must agree after a model switch. */
+	async function cardDestination(card: Locator) {
+		const product = await card
+			.locator('[data-card-view]')
+			.evaluate((a: HTMLAnchorElement) => a.href);
+		const detail = locale === 'de' ? '/de/produkt/' : '/product/';
+		expect(product.startsWith(instance().url + detail)).toBe(true);
+		const signIn = new URL(
+			await card
+				.locator('[data-card-gate]')
+				.evaluate((a: HTMLAnchorElement) => a.href)
+		);
+		expect(signIn.pathname).toBe(account);
+		expect(signIn.searchParams.get('redirect_to')).toBe(product);
+		return product;
+	}
+
+	async function checkRegistrationReturn(page: Page, destination: string) {
+		const registration =
+			account + (locale === 'de' ? 'registrieren/' : 'register/');
+		const registerUrl = new URL(page.url());
+		expect(registerUrl.pathname).toBe(registration);
+		expect(registerUrl.searchParams.get('redirect_to')).toBe(destination);
+		await page
+			.locator(
+				'form[data-linker-register] a[href*="' + account + '"]:visible'
+			)
+			.first()
+			.click();
+		const loginUrl = new URL(page.url());
+		expect(loginUrl.pathname).toBe(account);
+		expect(loginUrl.searchParams.get('redirect_to')).toBe(destination);
+	}
+
 	for (const width of [1440, 390]) {
 		for (const surface of ['dock', 'workspace'] as const) {
 			test(`${locale}-${width}: Genie ${surface} has native guest entries`, async ({
@@ -410,23 +445,28 @@ for (const locale of ['en', 'de'] as const) {
 				.locator('[data-linker-family-card]')
 				.filter({ has: page.locator('[data-linker-select-product]') })
 				.first();
-			const choice = card.locator('[data-linker-select-product]').last();
+			const initialId = await card.getAttribute('data-product-id');
+			const initial = await cardDestination(card);
+			const choice = card
+				.locator(
+					'[data-linker-select-product]:not([aria-current="true"])'
+				)
+				.last();
 			const selectedId = await choice.getAttribute(
 				'data-linker-select-product'
 			);
+			expect(selectedId).not.toBe(initialId);
 			if (!(await choice.isVisible())) {
 				await card.locator('.sf-card-pills-more > summary').click();
 			}
 			await choice.click();
 			await expect(card).toHaveAttribute('data-product-id', selectedId!);
+			const selected = await cardDestination(card);
+			expect(selected).not.toBe(initial);
 			await card
 				.locator('.sf-card-actions .linker-create-account')
 				.click();
-			await expect(page).toHaveURL(
-				instance().url +
-					account +
-					(locale === 'de' ? 'registrieren/' : 'register/')
-			);
+			await checkRegistrationReturn(page, selected);
 		});
 
 		for (const [surface, route, selector] of [
@@ -477,12 +517,17 @@ for (const locale of ['en', 'de'] as const) {
 							)
 							.first();
 				await expect(create).toBeVisible();
+				let destination = instance().url + route;
 				if (surface === 'shop' || surface === 'category') {
+					const card = page
+						.locator('[data-linker-family-card]')
+						.filter({ has: create })
+						.first();
+					destination = await cardDestination(card);
 					// The card stacks its action rows; every visible row keeps
 					// the 44px control footprint (the whole stack is taller).
-					const rows = await page
+					const rows = await card
 						.locator('.sf-card-actions')
-						.first()
 						.evaluate((e) =>
 							Array.from(e.children)
 								.filter(
@@ -524,30 +569,7 @@ for (const locale of ['en', 'de'] as const) {
 					).toBe(width);
 				}
 				await create.click();
-				const registration =
-					account + (locale === 'de' ? 'registrieren/' : 'register/');
-				if (surface !== 'product' && surface !== 'compare') {
-					await expect(page).toHaveURL(instance().url + registration);
-					return;
-				}
-				const registerUrl = new URL(page.url());
-				expect(registerUrl.pathname).toBe(registration);
-				expect(registerUrl.searchParams.get('redirect_to')).toBe(
-					instance().url + route
-				);
-				await page
-					.locator(
-						'form[data-linker-register] a[href*="' +
-							account +
-							'"]:visible'
-					)
-					.first()
-					.click();
-				const loginUrl = new URL(page.url());
-				expect(loginUrl.pathname).toBe(account);
-				expect(loginUrl.searchParams.get('redirect_to')).toBe(
-					instance().url + route
-				);
+				await checkRegistrationReturn(page, destination);
 				if (mobileProduct) {
 					await expect(
 						page.locator('a.linker-form-assistant')
@@ -566,6 +588,31 @@ for (const locale of ['en', 'de'] as const) {
 				const shared =
 					instance().url + comparison + '?ids=4107,4108,4109,4106';
 				await page.goto(shared);
+				const actions = page.locator('.linker-compare-actions');
+				await expect(
+					actions.locator('[data-linker-genie-open]')
+				).toBeVisible();
+				await expect(page.locator('.linker-genie-open')).toBeHidden();
+				const buttons = await actions
+					.locator('a')
+					.evaluateAll((links) =>
+						links.map((link) =>
+							link.getBoundingClientRect().toJSON()
+						)
+					);
+				expect(buttons).toHaveLength(3);
+				for (const [index, button] of buttons.entries()) {
+					expect(button.height).toBeGreaterThanOrEqual(44);
+					if (index > 0) {
+						const previous = buttons[index - 1];
+						expect(
+							Math.max(
+								button.x - previous.right,
+								button.y - previous.bottom
+							)
+						).toBeGreaterThanOrEqual(8);
+					}
+				}
 				await expect(
 					page.locator('.linker-compare-column')
 				).toHaveCount(4);

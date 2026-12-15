@@ -1117,109 +1117,28 @@ body.tv-product-dialog-open {
 		top: var(--compare-chip-top, 127px);
 	}
 }
-.sf-compare {
-	font-family:
-		"Plus Jakarta Sans",
-		system-ui,
-		-apple-system,
-		"Segoe UI",
-		sans-serif;
-	color: var(--sf-fg);
-	background: var(--sf-bg);
-	padding: 40px 0 80px;
-}
-.sf-compare .sf-container {
-	max-width: 1360px;
-	margin: 0 auto;
-	padding: 0 16px;
-}
-.sf-compare-head {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	gap: 12px;
-	margin-bottom: 24px;
-}
-body .sf-compare .sf-compare-head h1 {
-	margin: 0;
-	font-family:
-		"Plus Jakarta Sans",
-		system-ui,
-		-apple-system,
-		"Segoe UI",
-		sans-serif;
-	color: var(--sf-fg);
-	font-size: 1.25rem;
-	font-weight: 500;
-}
-.sf-compare-note,
-.sf-compare-actions {
-	margin: 0 0 16px;
-	font-size: 14px;
-}
-.sf-compare-empty {
-	text-align: center;
-	padding: 80px 16px;
-}
-.sf-compare-empty p {
-	margin: 0 0 24px;
-	color: var(--sf-muted);
-}
-.sf-compare-btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 48px;
-	padding: 0.75rem 12px;
-	white-space: nowrap;
-	border: 1px solid var(--sf-primary);
-	border-radius: var(--sf-radius);
-	background: var(--sf-primary);
-	color: #fff;
-	font: inherit;
-	font-size: 0.875rem;
-	font-weight: 500;
-	text-decoration: none;
-}
-.sf-compare-btn--ghost {
-	background: var(--sf-bg);
-	border-color: var(--sf-line);
-	color: var(--sf-fg);
-	box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
-}
-.sf-compare-btn:not(.sf-compare-btn--ghost):hover {
-	background: var(--sf-primary-hover);
-	border-color: var(--sf-primary-hover);
-}
-.sf-compare-scroll,
 #linker-compare .linker-compare-scroll {
 	--compare-product-width: 12rem;
 	overflow-x: auto;
 	border: 1px solid var(--sf-line);
 	border-radius: 16px;
 }
-.sf-compare-table,
 #linker-compare .linker-compare-table {
 	width: 100%;
 	border-collapse: collapse;
 	font-size: 14px;
 	text-align: start;
 }
-.sf-compare-table :is(th, td),
 #linker-compare .linker-compare-table :is(th, td) {
 	text-align: start;
 	vertical-align: top;
 }
-.sf-compare-table th,
-.sf-compare-table td,
 #linker-compare .linker-compare-cell {
 	min-width: 10rem;
 	max-width: 18rem;
 	padding: 12px 16px;
 	border-top: 1px solid var(--sf-line);
 }
-.sf-compare-table thead th:first-child,
-.sf-compare-table tbody th,
 #linker-compare .linker-compare-table thead th:first-child,
 #linker-compare .linker-compare-table tbody th {
 	position: sticky;
@@ -1230,7 +1149,6 @@ body .sf-compare .sf-compare-head h1 {
 	font-weight: 500;
 	color: var(--sf-muted);
 }
-.sf-compare-table thead th img,
 #linker-compare .linker-compare-image {
 	width: 100%;
 	height: 12rem;
@@ -1240,12 +1158,9 @@ body .sf-compare .sf-compare-head h1 {
 	padding: 12px;
 }
 @media (max-width: 600px) {
-	.sf-compare-scroll,
 	#linker-compare .linker-compare-scroll {
 		container-type: inline-size;
 	}
-	.sf-compare-table thead th:first-child,
-	.sf-compare-table tbody th,
 	#linker-compare .linker-compare-table thead th:first-child,
 	#linker-compare .linker-compare-table tbody th {
 		--compare-label-width: min(9rem, calc(100cqi - var(--compare-product-width)));
@@ -1257,22 +1172,6 @@ body .sf-compare .sf-compare-head h1 {
 		hyphens: auto;
 	}
 }
-.sf-compare-table thead th a {
-	display: block;
-	margin-top: 12px;
-	color: inherit;
-	font-weight: 500;
-}
-.sf-compare-remove {
-	display: inline-block;
-	margin-top: 8px;
-	font-size: 12px;
-	text-decoration: underline;
-	text-underline-offset: 4px;
-}
-#linker-compare .linker-compare-column {
-	min-width: var(--compare-product-width);
-}
 #linker-compare .linker-compare-name {
 	display: block;
 	min-height: 44px;
@@ -1283,6 +1182,11 @@ body .sf-compare .sf-compare-head h1 {
 }
 #linker-compare .linker-compare-name:hover {
 	color: var(--sf-primary-hover);
+}
+/* The in-page Genie control keeps the closed launcher off the comparison table. */
+body:has(#linker-compare .linker-compare-actions [data-linker-genie-open])
+	.linker-genie:has(> .linker-genie-open[aria-expanded="false"]) {
+	display: none;
 }
 #linker-compare .linker-compare-remove,
 #linker-compare .linker-compare-actions a {

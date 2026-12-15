@@ -120,7 +120,13 @@ final class ProductRenderScopeTest extends TestCase {
 		WP_Mock::userFunction( 'wc_get_product_visibility_term_ids' )->andReturn( array() );
 		WP_Mock::userFunction( 'wc_get_page_permalink' )->andReturn( 'http://linker.test/my-account/' );
 		WP_Mock::userFunction( 'wc_get_cart_url' )->andReturn( 'http://linker.test/cart/' );
-		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn ( mixed $first, mixed $second = null, mixed $third = null ): string => (string) ( is_array( $first ) ? $second : $third ) );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing(
+			static function ( mixed $first, mixed $second, mixed $third = null ): string {
+				$args = is_array( $first ) ? $first : array( $first => $second );
+				$url  = is_array( $first ) ? $second : $third;
+				return isset( $args['redirect_to'] ) ? $url . '?redirect_to=' . $args['redirect_to'] : $url;
+			}
+		);
 		WP_Mock::userFunction( 'wp_unslash' )->andReturnUsing( static fn ( mixed $value ): mixed => $value );
 		WP_Mock::userFunction( 'sanitize_text_field' )->andReturnUsing( static fn ( string $value ): string => $value );
 		WP_Mock::userFunction( 'get_query_var' )->andReturn( 1 );
@@ -147,6 +153,23 @@ final class ProductRenderScopeTest extends TestCase {
 				: false
 		);
 		$_GET = array();
+	}
+
+	/** The registration and sign-in links on each guest card return to that model. */
+	public function test_guest_card_entries_keep_the_product_destination(): void {
+		WP_Mock::userFunction( 'get_option' )->with( 'woocommerce_enable_myaccount_registration', 'no' )->andReturn( 'yes' );
+		WP_Mock::userFunction( 'wc_get_account_endpoint_url' )->andReturn( 'http://linker.test/my-account/register/' );
+		$cards = new FamilyCards( new ProductView() );
+		$html  = $cards->render_card(
+			11,
+			array(
+				'lead' => 11,
+				'ids'  => array( 11, 12 ),
+			)
+		);
+		$model = rawurlencode( 'http://linker.test/product/model-11/' );
+		$this->assertStringContainsString( 'href="http://linker.test/my-account/?redirect_to=' . $model . '"', $html );
+		$this->assertStringContainsString( 'href="http://linker.test/my-account/register/?redirect_to=' . $model . '"', $html );
 	}
 
 	/** The multi-family grid ships lightweight pickers and fetches member rows on demand. */
