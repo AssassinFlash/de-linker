@@ -71,7 +71,11 @@ final class PublicationSolutionActionsTest extends IntegrationTestCase {
 	private function historical_order( WC_Product_Simple $a, WC_Product_Simple $b ): \WC_Order {
 		$order = wc_create_order( array( 'customer_id' => get_current_user_id() ) );
 		$this->assertInstanceOf( \WC_Order::class, $order );
-		$this->later( static fn () => $order->delete( true ) );
+		$this->later(
+			static function () use ( $order ): void {
+				$order->delete( true );
+			}
+		);
 		$order->add_product( $a, 4 );
 		$order->add_product( $b, 2 );
 		return $order;

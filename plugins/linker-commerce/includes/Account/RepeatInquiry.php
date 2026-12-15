@@ -153,19 +153,18 @@ final class RepeatInquiry {
 	 * @param WC_Order $order The buyer's new inquiry, before its first save.
 	 */
 	public function reference( WC_Order $order ): void {
-		$cart = WC()->cart;
-		if ( ! $cart ) {
+		if ( ! $order->get_customer_id() || get_current_user_id() !== $order->get_customer_id() || ! did_action( 'woocommerce_cart_loaded_from_session' ) ) {
 			return;
 		}
 		$id = 0;
-		foreach ( $cart->get_cart() as $line ) {
+		foreach ( WC()->cart->get_cart() as $line ) {
 			$source = $line[ self::LINE_META ] ?? 0;
 			if ( ! is_int( $source ) || $source < 1 || ( $id && $id !== $source ) || isset( $line[ DraftContents::LINE_META ] ) ) {
 				return;
 			}
 			$id = $source;
 		}
-		if ( ! $id || ! $order->get_customer_id() || get_current_user_id() !== $order->get_customer_id() || DraftContents::reports() ) {
+		if ( ! $id || DraftContents::reports() ) {
 			return;
 		}
 		$previous = InquiryReference::resolve( $id );
@@ -184,7 +183,7 @@ final class RepeatInquiry {
 			}
 		}
 		if ( $order->get_items() ) {
-			$order->update_meta_data( InquiryReference::META, $id );
+			$order->update_meta_data( InquiryReference::META, (string) $id );
 		}
 	}
 }
