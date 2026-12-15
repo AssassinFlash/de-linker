@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Account;
 
-use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Inquiry\AccountLink;
 
 /**
@@ -99,40 +98,26 @@ final class AuthTemplates {
 	 * @param string $redirect Woo's native destination for other login forms.
 	 */
 	public function product_login_destination( string $redirect ): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Woo authenticated the login before invoking this filter.
-		$target = isset( $_GET['redirect_to'] ) && is_string( $_GET['redirect_to'] ) ? esc_url_raw( wp_unslash( $_GET['redirect_to'] ) ) : '';
+		$target = ProductReturn::requested();
 		if ( '' === $target ) {
 			return $redirect;
 		}
-		$product = self::product_return_url( $target );
+		$product = ProductReturn::validated( $target );
 		return '' !== $product ? $product : wc_get_page_permalink( 'myaccount' );
 	}
 
 	/**
-	 * A price sign-in points to the actual public product in the chosen language.
+	 * Carry the receipt or selected product when moving between account forms.
 	 *
-	 * @param string $target Canonical product permalink on this site.
-	 * @param string $language Optional requested language.
+	 * @param string $url Local account destination.
 	 */
-	public static function product_return_url( string $target, string $language = '' ): string {
-		$source = SelectionContext::normalize( array( 'source' => $target ) );
-		if ( 'product' !== ( $source['type'] ?? '' ) || $source['source'] !== $target ) {
-			return '';
+	public static function form_url( string $url ): string {
+		$linked = AccountLink::continue_at( $url );
+		if ( '' === $url || $linked !== $url ) {
+			return $linked;
 		}
-		$product = wc_get_product( (int) $source['id'] );
-		if ( ! $product || ! $product->is_visible() ) {
-			return '';
-		}
-		if ( '' === $language ) {
-			return $target;
-		}
-		$twins = pll_get_post_translations( (int) $source['id'] );
-		$twin  = isset( $twins[ $language ] ) ? get_post( $twins[ $language ] ) : null;
-		if ( ! $twin instanceof \WP_Post || 'product' !== $twin->post_type || 'publish' !== $twin->post_status || '' !== $twin->post_password ) {
-			return '';
-		}
-		$product = wc_get_product( $twin->ID );
-		return $product && $product->is_visible() ? (string) get_permalink( $twin ) : '';
+		$query = ProductReturn::query();
+		return $query ? add_query_arg( $query, $url ) : $url;
 	}
 
 	/**

@@ -152,12 +152,9 @@ final class LanguageLinks {
 
 		$kept = array();
 		if ( \function_exists( 'is_account_page' ) && is_account_page() ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only the validated product permalink crosses languages at sign-in.
-			if ( isset( $_GET['redirect_to'] ) && is_string( $_GET['redirect_to'] ) && ! isset( $_GET['linker_quotation'] ) && ! isset( $_GET['linker_inquiry'] ) && ! is_wc_endpoint_url() ) {
-				$product = \Linker\Commerce\Account\AuthTemplates::product_return_url( esc_url_raw( wp_unslash( $_GET['redirect_to'] ) ), $lang ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A read-only link validated against native products.
-				if ( '' !== $product ) {
-					$kept['redirect_to'] = rawurlencode( $product );
-				}
+			$product = \Linker\Commerce\Account\ProductReturn::query( $lang );
+			if ( $product && ( ! is_wc_endpoint_url() || is_wc_endpoint_url( 'register' ) || is_wc_endpoint_url( 'lost-password' ) ) ) {
+				$kept = $product;
 			}
 			if ( is_wc_endpoint_url( 'orders' ) ) {
 				$keys = array_merge( $keys, self::INQUIRY_QUERY_KEYS );

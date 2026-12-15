@@ -8,6 +8,7 @@
 declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Contact;
 
+use Linker\Commerce\Account\ProductReturn;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Protection\Fingerprint;
@@ -186,16 +187,21 @@ final class SelectionContextTest extends TestCase {
 			foreach ( array( 'https://site.test/product/model/', 'https://site.test/de/produkt/modell/' ) as $url ) {
 				$_GET['redirect_to'] = $url;
 				$this->assertSame( $url, $auth->product_login_destination( $account ) );
+				$this->assertSame( array( 'redirect_to' => rawurlencode( $url ) ), ProductReturn::query() );
+				$_GET['linker_quotation'] = '38';
+				$this->assertSame( array(), ProductReturn::query() );
+				unset( $_GET['linker_quotation'] );
 			}
 			foreach ( array( 'https://other.test/product/model/', 'https://site.test/products/', 'https://site.test/product/model/?next=elsewhere' ) as $url ) {
 				$_GET['redirect_to'] = $url;
 				$this->assertSame( $account, $auth->product_login_destination( $account ) );
+				$this->assertSame( array(), ProductReturn::query() );
 			}
-			$this->assertSame( 'https://site.test/de/produkt/modell/', $auth::product_return_url( 'https://site.test/product/model/', 'de' ) );
-			$this->assertSame( 'https://site.test/product/model/', $auth::product_return_url( 'https://site.test/de/produkt/modell/', 'en' ) );
-			$this->assertSame( '', $auth::product_return_url( 'https://other.test/product/model/', 'de' ) );
+			$this->assertSame( 'https://site.test/de/produkt/modell/', ProductReturn::validated( 'https://site.test/product/model/', 'de' ) );
+			$this->assertSame( 'https://site.test/product/model/', ProductReturn::validated( 'https://site.test/de/produkt/modell/', 'en' ) );
+			$this->assertSame( '', ProductReturn::validated( 'https://other.test/product/model/', 'de' ) );
 			$this->twin_status = 'private';
-			$this->assertSame( '', $auth::product_return_url( 'https://site.test/product/model/', 'de' ) );
+			$this->assertSame( '', ProductReturn::validated( 'https://site.test/product/model/', 'de' ) );
 		} finally {
 			$_GET = $before;
 		}
