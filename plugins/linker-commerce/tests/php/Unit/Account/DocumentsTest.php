@@ -13,6 +13,7 @@ use Linker\Commerce\Account\Documents;
 use Linker\Commerce\Account\PrivateFiles;
 use Linker\Commerce\Account\SavedSolutions;
 use Linker\Commerce\Planning\Context;
+use Linker\Commerce\Quotation\Issuer;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
 use WC_DateTime;
@@ -114,6 +115,38 @@ final class DocumentsTest extends TestCase {
 	}
 
 	/**
+	 * Opening the inquiry uses Woo's customer URL, independent of its PDF and display number.
+	 */
+	public function test_quotation_links_to_its_inquiry_separately_from_the_download(): void {
+		WP_Mock::passthruFunction( '__' );
+		WP_Mock::userFunction( 'get_posts', array( 'return' => array() ) );
+		WP_Mock::userFunction( 'current_user_can', array( 'return' => true ) );
+		WP_Mock::userFunction( 'home_url', array( 'return' => 'https://example.test/' ) );
+		WP_Mock::userFunction( 'add_query_arg', array( 'return' => static fn ( array $args, string $url ): string => $url . '?' . http_build_query( $args ) ) );
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 20 );
+		$order->allows( 'get_order_number' )->andReturn( 'IN-020' );
+		$order->allows( 'get_view_order_url' )->andReturn( 'https://example.test/de/anfrage/20/' );
+		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( 'Q-101' );
+		$order->allows( 'get_meta' )->with( Issuer::ISSUED_META )->andReturn( 1_760_002_000 );
+		WP_Mock::userFunction( 'wc_get_orders' )->andReturnUsing(
+			static fn ( array $args ): array => Context::META === ( $args['meta_key'] ?? '' ) ? array() : array( $order )
+		);
+		$solutions = new SavedSolutions( new PrivateFiles( SavedSolutions::REPORTS_DIRECTORY ), '/plugin/templates/' );
+		$documents = ( new Documents( $solutions, '/plugin/templates/' ) )->for_customer( 5 );
+
+		$this->assertCount( 1, $documents );
+		$this->assertSame( 'https://example.test/?linker-document=quotation&id=20', $documents[0]['url'] );
+		$this->assertSame(
+			array(
+				'name' => 'View inquiry #IN-020',
+				'url'  => 'https://example.test/de/anfrage/20/',
+			),
+			$documents[0]['inquiry'] ?? null
+		);
+	}
+
+	/**
 	 * Inquiry reports appear without a quotation or saved solution, using the
 	 * stored report route; invalid references add no document.
 	 */
@@ -159,6 +192,8 @@ final class DocumentsTest extends TestCase {
 		) as $id => $timestamp ) {
 			$order = Mockery::mock( WC_Order::class );
 			$order->allows( 'get_id' )->andReturn( $id );
+			$order->allows( 'get_order_number' )->andReturn( (string) $id );
+			$order->allows( 'get_view_order_url' )->andReturn( 'https://example.test/inquiries/' . $id . '/' );
 			$order->allows( 'get_order_key' )->andReturn( 'wc_order_' . $id );
 			$order->allows( 'get_date_created' )->andReturn( new WC_DateTime( '@' . $timestamp ) );
 			$order->allows( 'get_meta' )->with( Context::META )->andReturn(
@@ -192,16 +227,24 @@ final class DocumentsTest extends TestCase {
 		$this->assertSame(
 			array(
 				array(
-					'title' => 'Design report: Workshop roof',
-					'date'  => 1_760_002_000,
-					'url'   => 'https://example.test/wp-json/linker/v1/inquiries/82/planning-report/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?key=wc_order_82',
-					'kind'  => 'report',
+					'title'   => 'Design report: Workshop roof',
+					'date'    => 1_760_002_000,
+					'url'     => 'https://example.test/wp-json/linker/v1/inquiries/82/planning-report/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?key=wc_order_82',
+					'kind'    => 'report',
+					'inquiry' => array(
+						'name' => 'View inquiry #82',
+						'url'  => 'https://example.test/inquiries/82/',
+					),
 				),
 				array(
-					'title' => 'Design report: Workshop roof',
-					'date'  => 1_700_000_000,
-					'url'   => 'https://example.test/wp-json/linker/v1/inquiries/81/planning-report/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?key=wc_order_81',
-					'kind'  => 'report',
+					'title'   => 'Design report: Workshop roof',
+					'date'    => 1_700_000_000,
+					'url'     => 'https://example.test/wp-json/linker/v1/inquiries/81/planning-report/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?key=wc_order_81',
+					'kind'    => 'report',
+					'inquiry' => array(
+						'name' => 'View inquiry #81',
+						'url'  => 'https://example.test/inquiries/81/',
+					),
 				),
 			),
 			$documents

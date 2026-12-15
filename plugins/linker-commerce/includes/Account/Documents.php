@@ -38,7 +38,7 @@ final class Documents {
 	 * The customer's documents.
 	 *
 	 * @param int $customer_id Customer.
-	 * @return list<array{title: string, date: int, url: string}>
+	 * @return list<array{title: string, date: int, url: string, kind: string, inquiry?: array{name: string, url: string}}>
 	 */
 	public function for_customer( int $customer_id ): array {
 		$documents = array();
@@ -53,10 +53,11 @@ final class Documents {
 			}
 			$documents[] = array(
 				/* translators: 1: Quotation number, 2: inquiry number. */
-				'title' => sprintf( __( 'Quotation %1$s (inquiry #%2$s)', 'linker-commerce' ), InquiryList::quotation_number( $order ), $order->get_order_number() ),
-				'date'  => self::issued_at( $order ),
-				'url'   => $url,
-				'kind'  => 'quotation',
+				'title'   => sprintf( __( 'Quotation %1$s (inquiry #%2$s)', 'linker-commerce' ), InquiryList::quotation_number( $order ), $order->get_order_number() ),
+				'date'    => self::issued_at( $order ),
+				'url'     => $url,
+				'kind'    => 'quotation',
+				'inquiry' => self::inquiry( $order ),
 			);
 		}
 		$planning_inquiries = wc_get_orders(
@@ -72,10 +73,11 @@ final class Documents {
 			foreach ( Context::stored( $order ) as $id => $entry ) {
 				$documents[] = array(
 					/* translators: %s: name of the planning project. */
-					'title' => sprintf( __( 'Design report: %s', 'linker-commerce' ), $entry['reference']['title'] ),
-					'date'  => $created instanceof \DateTimeInterface ? $created->getTimestamp() : 0,
-					'url'   => Context::report_url( $order, $id ),
-					'kind'  => 'report',
+					'title'   => sprintf( __( 'Design report: %s', 'linker-commerce' ), $entry['reference']['title'] ),
+					'date'    => $created instanceof \DateTimeInterface ? $created->getTimestamp() : 0,
+					'url'     => Context::report_url( $order, $id ),
+					'kind'    => 'report',
+					'inquiry' => self::inquiry( $order ),
 				);
 			}
 		}
@@ -95,6 +97,19 @@ final class Documents {
 		return $documents;
 	}
 
+	/**
+	 * Keep the account route independent from the private document link.
+	 *
+	 * @param WC_Order $order Source inquiry.
+	 * @return array{name: string, url: string}
+	 */
+	private static function inquiry( WC_Order $order ): array {
+		return array(
+			/* translators: %s: inquiry number. */
+			'name' => sprintf( __( 'View inquiry %s', 'linker-commerce' ), '#' . $order->get_order_number() ),
+			'url'  => $order->get_view_order_url(),
+		);
+	}
 
 	/**
 	 * The customer's inquiries that may have a Quotation: one that carries the

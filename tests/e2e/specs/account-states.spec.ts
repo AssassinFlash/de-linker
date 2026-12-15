@@ -1278,7 +1278,14 @@ for (const language of LANGUAGES) {
 					page.locator('[data-action="quotation"]')
 				).toBeVisible();
 
+				const inquiryUrl = page.url();
 				await page.goto(base() + language.account);
+				const recent = page
+					.locator('.linker-account-doc')
+					.filter({ hasText: files.number });
+				await expect(
+					recent.locator('[data-action="document-inquiry"]')
+				).toHaveAttribute('href', inquiryUrl);
 				await page
 					.locator(
 						`.linker-account-content a[href$="${language.documents}"]:visible`
@@ -1299,7 +1306,7 @@ for (const language of LANGUAGES) {
 				await shot(page, `${tag}-owner-files`);
 				await downloadPDF(
 					page,
-					quotation.getByRole('link'),
+					quotation.locator('.linker-account-row-end a'),
 					files.quote_sha
 				);
 				await downloadPDF(
@@ -1307,6 +1314,15 @@ for (const language of LANGUAGES) {
 					report.getByRole('link'),
 					files.report_sha
 				);
+				const original = quotation.locator(
+					'[data-action="document-inquiry"]'
+				);
+				await expect(original).toHaveAttribute('href', inquiryUrl);
+				await original.click();
+				await expect(page).toHaveURL(inquiryUrl);
+				await expect(
+					page.locator('[data-action="quotation"]')
+				).toBeVisible();
 			} finally {
 				await context.close();
 				removeOwnerFiles(owner);
