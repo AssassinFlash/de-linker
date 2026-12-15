@@ -155,7 +155,7 @@ final class DocumentLibrary {
 			$title  = wp_specialchars_decode( get_the_title( $id ), ENT_QUOTES );
 			$brand  = self::brand( $source );
 			$lead   = CanonicalProductFamilies::lead_id_for( $id );
-			$link   = (string) get_permalink( $lead );
+			$link   = (string) get_permalink( $id );
 			$sku    = (string) get_post_meta( $source, '_sku', true );
 			foreach ( $reader->downloads( $source, $manifest ) as $document ) {
 				if ( '' === $document['url'] ) {

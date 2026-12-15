@@ -11,6 +11,7 @@ namespace Linker\Commerce\Gating;
 
 use Linker\Commerce\Inquiry\CheckoutRetry;
 use Linker\Commerce\Presentation\AccountLinks;
+use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\Tokens;
 use WC_Order;
 use WC_Product;
@@ -52,13 +53,14 @@ final class DraftSummary {
 			CommerceState::APPROVAL => __( 'You can send this solution draft. Your account is under review; net prices appear after approval.', 'linker-commerce' ),
 			default => __( 'You can send this solution draft. Net prices are not available for your account.', 'linker-commerce' ),
 		};
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- LC markup; each dynamic value is escaped below or by AccountLinks.
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- LC markup; dynamic values are escaped below or by the corresponding link helper.
 		echo strtr(
 			Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/account/draft-summary.html' ),
 			array(
 				'{{message}}' => esc_html( $message ),
 				'{{proceed}}' => $this->proceed_button(),
 				'{{create}}'  => AccountLinks::create(),
+				'{{genie}}'   => ContactChannels::form_assistant(),
 			)
 		);
 	}
