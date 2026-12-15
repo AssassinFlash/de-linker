@@ -154,9 +154,9 @@ final class LanguageLinks {
 
 		$kept = array();
 		if ( \function_exists( 'is_account_page' ) && is_account_page() ) {
-			$product = \Linker\Commerce\Account\ProductReturn::query( $lang );
-			if ( $product && ( ! is_wc_endpoint_url() || is_wc_endpoint_url( 'register' ) || is_wc_endpoint_url( 'lost-password' ) ) ) {
-				$kept = $product;
+			$destination = \Linker\Commerce\Account\AccountReturn::query( $lang );
+			if ( $destination && ( ! is_wc_endpoint_url() || is_wc_endpoint_url( 'register' ) || is_wc_endpoint_url( 'lost-password' ) ) ) {
+				$kept = $destination;
 			}
 			if ( is_wc_endpoint_url( 'orders' ) ) {
 				$keys = array_merge( $keys, self::INQUIRY_QUERY_KEYS );

@@ -17,27 +17,6 @@ use Linker\Commerce\Storefront\ComparisonLinks;
 /** Only a visible catalogue item or a comparison of visible items may be resumed. */
 final class ProductReturn {
 
-	/** Read the requested product without accepting a competing receipt. */
-	public static function requested(): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation. The product is checked before use.
-		if ( isset( $_GET['linker_inquiry'] ) || isset( $_GET['linker_quotation'] ) || ! isset( $_GET['redirect_to'] ) || ! is_string( $_GET['redirect_to'] ) ) {
-			return '';
-		}
-		return esc_url_raw( wp_unslash( $_GET['redirect_to'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only navigation.
-	}
-
-	/**
-	 * Keep a product across account forms without copying other query fields.
-	 *
-	 * @param string $language Target language when switching.
-	 * @return array{redirect_to?:string}
-	 */
-	public static function query( string $language = '' ): array {
-		$requested = self::requested();
-		$product   = '' !== $requested ? self::validated( $requested, $language ) : '';
-		return '' !== $product ? array( 'redirect_to' => rawurlencode( $product ) ) : array();
-	}
-
 	/**
 	 * A price sign-in points to the actual public product in the chosen language.
 	 *

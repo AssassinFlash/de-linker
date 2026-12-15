@@ -9,8 +9,8 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Account;
 
+use Linker\Commerce\Account\AccountReturn;
 use Linker\Commerce\Account\AuthTemplates;
-use Linker\Commerce\Account\ProductReturn;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 
@@ -30,8 +30,8 @@ final class AuthTemplatesTest extends TestCase {
 	 */
 	public function test_register_hooks_the_query_vars_the_template_filter_and_the_notices(): void {
 		$auth = new AuthTemplates();
-		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'product_login_destination' ) );
-		WP_Mock::expectFilterAdded( 'woocommerce_registration_redirect', array( $auth, 'product_login_destination' ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'login_destination' ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_registration_redirect', array( $auth, 'login_destination' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_get_query_vars', array( $auth, 'query_vars' ) );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $auth, 'template' ), 30, 2 );
 		WP_Mock::expectFilterAdded( 'seopress_titles_title', array( $auth, 'document_title' ), 45 );
@@ -40,6 +40,61 @@ final class AuthTemplatesTest extends TestCase {
 		WP_Mock::expectActionAdded( 'template_redirect', array( $auth, 'register_redirect' ) );
 		$auth->register();
 		$this->assertConditionsMet();
+	}
+
+	/** Only the published workspace pair can resume Genie, and a receipt still takes precedence. */
+	public function test_workspace_return_through_account_forms(): void {
+		$en      = 'https://site.test/genie/';
+		$de      = 'https://site.test/de/genie/';
+		$account = 'https://site.test/my-account/';
+		$auth    = new AuthTemplates();
+		$this->plain_text();
+		WP_Mock::passthruFunction( 'wp_unslash' );
+		WP_Mock::userFunction( 'is_account_page' )->andReturn( true );
+		WP_Mock::userFunction( 'is_wc_endpoint_url' )->with( 'view-order' )->andReturn( false );
+		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
+		WP_Mock::userFunction( 'home_url' )->andReturn( 'https://site.test/' );
+		WP_Mock::userFunction( 'wc_get_page_permalink' )->with( 'myaccount' )->andReturn( $account );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $query, string $url ): string => $url . '?redirect_to=' . $query['redirect_to'] );
+		WP_Mock::userFunction( 'get_option' )->with( 'show_on_front' )->andReturn( 'posts' );
+		WP_Mock::userFunction( 'url_to_postid' )->andReturn( 0 );
+		WP_Mock::userFunction( 'wc_get_page_id' )->andReturn( 0 );
+		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array() );
+		$english    = new \WP_Post(
+			(object) array(
+				'ID'            => 1,
+				'post_type'     => 'page',
+				'post_status'   => 'publish',
+				'post_password' => '',
+			)
+		);
+		$german     = clone $english;
+		$german->ID = 2;
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'genie' )->andReturn( $english );
+		WP_Mock::userFunction( 'get_post' )->andReturnUsing( static fn( int $id ) => 1 === $id ? $english : $german );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ): string => 1 === $id ? $en : $de );
+		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'Genie' );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( int $id, string $lang ): int => 'de' === $lang ? 2 : 1 );
+		$before = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the fixture.
+		try {
+			$_GET = array( 'redirect_to' => $de );
+			$this->assertSame( $de, $auth->login_destination( $account ) );
+			$this->assertSame( $account . 'register/?redirect_to=' . rawurlencode( $de ), AuthTemplates::form_url( $account . 'register/' ) );
+			$this->assertSame( array( 'redirect_to' => rawurlencode( $en ) ), AccountReturn::query( 'en' ) );
+			$_GET['redirect_to'] = $en;
+			$this->assertSame( array( 'redirect_to' => rawurlencode( $de ) ), AccountReturn::query( 'de' ) );
+			$_GET['linker_quotation'] = '81';
+			$this->assertSame( array(), AccountReturn::query() );
+			unset( $_GET['linker_quotation'] );
+			$german->post_status = 'draft';
+			$this->assertSame( array(), AccountReturn::query( 'de' ) );
+			foreach ( array( $de, 'https://other.test/genie/', $en . '?conversation_id=81', $en . '#private', 'https://site.test/contact/' ) as $invalid ) {
+				$_GET['redirect_to'] = $invalid;
+				$this->assertSame( $account, $auth->login_destination( $account ), $invalid );
+			}
+		} finally {
+			$_GET = $before;
+		}
 	}
 
 	/** The two localized comparison pages can resume the same ordered selection, never arbitrary links. */
@@ -92,17 +147,17 @@ final class AuthTemplatesTest extends TestCase {
 		$before    = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the fixture.
 		try {
 			$_GET = array( 'redirect_to' => $en . $selection );
-			$this->assertSame( $en . $selection, $auth->product_login_destination( $account ) );
+			$this->assertSame( $en . $selection, $auth->login_destination( $account ) );
 			$this->assertSame( $account . 'register/?redirect_to=' . rawurlencode( $en . $selection ), AuthTemplates::form_url( $account . 'register/' ) );
-			$this->assertSame( array( 'redirect_to' => rawurlencode( $de . $selection ) ), ProductReturn::query( 'de' ) );
+			$this->assertSame( array( 'redirect_to' => rawurlencode( $de . $selection ) ), AccountReturn::query( 'de' ) );
 			$_GET['redirect_to'] = $de . $selection;
-			$this->assertSame( array( 'redirect_to' => rawurlencode( $en . $selection ) ), ProductReturn::query( 'en' ) );
+			$this->assertSame( array( 'redirect_to' => rawurlencode( $en . $selection ) ), AccountReturn::query( 'en' ) );
 			$_GET['linker_inquiry'] = '5';
-			$this->assertSame( array(), ProductReturn::query() );
+			$this->assertSame( array(), AccountReturn::query() );
 			unset( $_GET['linker_inquiry'] );
 			foreach ( array( 'https://else.test/compare-products/?ids=10', $account . '?ids=10', $en . '?ids=10,11', $en . '?ids=10,10', $en . '?ids=10,30', $en . '?ids=10,20,30,40,50', $en . '?ids=10&next=foo' ) as $invalid ) {
 				$_GET['redirect_to'] = $invalid;
-				$this->assertSame( $account, $auth->product_login_destination( $account ), $invalid );
+				$this->assertSame( $account, $auth->login_destination( $account ), $invalid );
 			}
 		} finally {
 			$_GET = $before;

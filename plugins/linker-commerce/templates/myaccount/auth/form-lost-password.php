@@ -40,7 +40,7 @@ defined( 'ABSPATH' ) || exit;
 						<?php esc_html_e( 'Back to sign in', 'linker-commerce' ); ?>
 					<?php endif; ?>
 				</a>
-				<?php echo \Linker\Commerce\Presentation\AccountLinks::registration( \Linker\Commerce\Account\ProductReturn::query() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped data in the LC registration fragment. ?>
+				<?php echo \Linker\Commerce\Presentation\AccountLinks::registration( \Linker\Commerce\Account\AccountReturn::query() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped data in the LC registration fragment. ?>
 			</p>
 		</section>
 	</div>

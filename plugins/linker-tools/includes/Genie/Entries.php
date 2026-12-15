@@ -306,6 +306,14 @@ class Entries {
 		$signed_in = is_user_logged_in();
 		$locale    = $this->locale();
 		$page      = $this->page_context();
+		$workspace = $this->workspace_url();
+		$account   = WorkspaceUrls::page_url_for( 'my-account', $locale );
+		$register  = ! $signed_in && class_exists( AuthTemplates::class ) && 'yes' === get_option( 'woocommerce_enable_myaccount_registration' ) ? AuthTemplates::register_url() : '';
+		if ( ! $signed_in && 'workspace' === $surface ) {
+			$query    = array( 'redirect_to' => rawurlencode( $workspace ) );
+			$account  = add_query_arg( $query, $account );
+			$register = '' === $register ? '' : add_query_arg( $query, $register );
+		}
 		return sprintf(
 			'<div data-linker-app="genie" data-surface="%1$s" data-locale="%2$s" data-page-type="%3$s" data-product-id="%4$s" data-solution-id="" data-conversations-url="%5$s" data-rest-url="%6$s"%7$s data-disclosure="%8$s" data-account-url="%9$s" data-workspace-url="%10$s" data-prompts=\'%11$s\' data-page=\'%12$s\' data-signed-in="%13$s" data-retention-days="%14$s" data-inquiry-url="%15$s" data-register-url="%16$s" %17$s data-whatsapp-url="%18$s" data-request-page-url="%19$s" data-support-phone="%20$s"></div>',
 			esc_attr( $surface ),
@@ -316,8 +324,8 @@ class Entries {
 			esc_attr( esc_url_raw( rest_url() ) ),
 			$signed_in ? ' data-rest-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"' : '',
 			esc_attr( $this->disclosure( $locale ) ),
-			esc_attr( esc_url_raw( WorkspaceUrls::page_url_for( 'my-account', $locale ) ) ),
-			esc_attr( esc_url_raw( $this->workspace_url() ) ),
+			esc_attr( esc_url_raw( $account ) ),
+			esc_attr( esc_url_raw( $workspace ) ),
 			esc_attr( (string) wp_json_encode( $this->prompts( $page ) ) ),
 			// The whole page context, sent back with every turn (#234).
 			esc_attr( (string) wp_json_encode( $page ) ),
@@ -325,7 +333,7 @@ class Entries {
 			esc_attr( (string) Retention::RETENTION_DAYS ),
 			// The inquiry confirmation card's route (#250).
 			esc_attr( esc_url_raw( rest_url( ServiceEndpoint::NAMESPACE . InquiryRequest::ROUTE ) ) ),
-			esc_attr( esc_url_raw( ! $signed_in && class_exists( AuthTemplates::class ) && 'yes' === get_option( 'woocommerce_enable_myaccount_registration' ) ? AuthTemplates::register_url() : '' ) ),
+			esc_attr( esc_url_raw( $register ) ),
 			$signed_in ? 'data-genie-nonce-url="' . esc_url( admin_url( 'admin-ajax.php?action=rest-nonce' ) ) . '"' : '',
 			esc_attr( esc_url_raw( class_exists( ContactChannels::class ) ? ContactChannels::url() : '' ) ),
 			esc_attr( esc_url_raw( (string) apply_filters( 'linker_genie_inquiry_page', '', $locale ) ) ), // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Existing native inquiry-page seam owned by InquiryRequest.

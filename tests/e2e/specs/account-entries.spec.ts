@@ -158,13 +158,18 @@ for (const locale of ['en', 'de'] as const) {
 							(element) => element.shadowRoot?.mode
 						)
 					).toBe('open');
+					// The transcript uses the shell's warm background. The composer sits on a white footer.
 					await expect(shell).toHaveCSS(
 						'background-color',
-						'rgb(255, 255, 255)'
+						'rgb(246, 245, 240)'
 					);
 					await expect(shell.locator('.g-stream')).toHaveCSS(
 						'background-color',
-						'rgb(246, 245, 240)'
+						'rgba(0, 0, 0, 0)'
+					);
+					await expect(shell.locator('.g-foot')).toHaveCSS(
+						'background-color',
+						'rgb(255, 255, 255)'
 					);
 					const composer = shell.locator('.g-comp-in');
 					await composer.click();
@@ -206,14 +211,24 @@ for (const locale of ['en', 'de'] as const) {
 						site +
 						account +
 						(locale === 'de' ? 'registrieren/' : 'register/');
+					const resume =
+						surface === 'workspace'
+							? '?redirect_to=' + encodeURIComponent(workspace)
+							: '';
 					await expect(signIn).toHaveAttribute(
 						'href',
-						site + account
+						site + account + resume
 					);
-					await expect(create).toHaveAttribute('href', register);
+					await expect(create).toHaveAttribute(
+						'href',
+						register + resume
+					);
 					for (const link of [signIn, create]) {
 						await expect(link).toBeVisible();
-						await expect(link).toHaveCSS('color', 'rgb(6, 95, 70)');
+						await expect(link).toHaveCSS('color', 'rgb(7, 92, 71)');
+						expect(
+							(await link.boundingBox())!.height
+						).toBeGreaterThanOrEqual(44);
 					}
 					const urls = await help
 						.locator('a')
@@ -254,8 +269,10 @@ for (const locale of ['en', 'de'] as const) {
 					await expect(shell).toBeVisible();
 					await summary.click();
 					await create.click();
-					await expect(page).toHaveURL(register);
+					await expect(page).toHaveURL(register + resume);
 					await expect(page.locator('form.register')).toBeVisible();
+					if (surface === 'workspace')
+						await checkRegistrationReturn(page, workspace);
 				} finally {
 					if (id)
 						expect(
@@ -801,11 +818,12 @@ test('a separate newly created account cannot read another account document or G
 	page,
 }) => {
 	const tag = 'g223_' + randomUUID().replaceAll('-', '').slice(0, 12);
+	const password = 'Local!' + randomUUID();
 	const fixture = JSON.parse(
 		wp([
 			'eval',
 			`add_filter( 'pre_wp_mail', '__return_true', 1 );
-			$a = wp_insert_user( [ 'user_login' => '${tag}_owner', 'user_email' => '${tag}-owner@example.test', 'role' => 'customer', 'user_pass' => wp_generate_password() ] );
+			$a = wp_insert_user( [ 'user_login' => '${tag}_owner', 'user_email' => '${tag}-owner@example.test', 'role' => 'customer', 'user_pass' => '${password}' ] );
 			$b = wp_insert_user( [ 'user_login' => '${tag}_other', 'user_email' => '${tag}-other@example.test', 'role' => 'customer', 'user_pass' => wp_generate_password() ] );
 			if ( is_wp_error( $a ) || is_wp_error( $b ) ) { throw new Exception( 'fixture account unavailable' ); }
 			$o = wc_create_order( [ 'customer_id' => $a ] );
@@ -821,10 +839,7 @@ test('a separate newly created account cannot read another account document or G
 		const guest = await openSession(page, () =>
 			page.goto(site + '/genie/')
 		);
-		const inquiryIds = async (expectOwner: boolean) => {
-			const current = await openSession(page, () =>
-				page.goto(site + '/genie/')
-			);
+		const inquiryIds = async (current: number, expectOwner: boolean) => {
 			if (expectOwner) expect(current).toBe(guest);
 			else expect(current).not.toBe(guest);
 			const help = page.locator('.g-help');
@@ -869,10 +884,26 @@ test('a separate newly created account cannot read another account document or G
 			};
 			return body.inquiries.map((inquiry) => inquiry.id);
 		};
-		await page.goto(loginLink(undefined, tag + '_owner'));
-		expect(await inquiryIds(true)).toContain(fixture.order);
+		await rejectCookies(page);
+		await page.locator('.g-help summary').click();
+		await page
+			.locator('.g-help')
+			.getByRole('link', { name: 'Sign in', exact: true })
+			.click();
+		await page.locator('#username').fill(tag + '-owner@example.test');
+		await page.locator('#password').fill(password);
+		const ownerSession = await openSession(page, () =>
+			page.locator('button[name=login]').click()
+		);
+		await expect(page).toHaveURL(site + '/genie/');
+		expect(await inquiryIds(ownerSession, true)).toContain(fixture.order);
 		await page.goto(loginLink(undefined, tag + '_other'));
-		expect(await inquiryIds(false)).not.toContain(fixture.order);
+		const otherSession = await openSession(page, () =>
+			page.goto(site + '/genie/')
+		);
+		expect(await inquiryIds(otherSession, false)).not.toContain(
+			fixture.order
+		);
 		expect((await page.goto(route))?.status()).toBe(403);
 		await expect(page.locator('.linker-create-account')).toHaveCount(0);
 	} finally {

@@ -25,7 +25,7 @@ final class EntriesTest extends TestCase {
 	/** The adviser receives the storefront's account entry without allocating a header row. */
 	public function test_workspace_exposes_guest_link_destinations_on_the_mount(): void {
 		require_once dirname( __DIR__, 4 ) . '/linker-commerce/includes/Account/AuthTemplates.php';
-		$this->frontend( 'de', array( 'type' => 'other' ), registration: true );
+		$this->frontend( 'de', array( 'type' => 'other' ), language: 'de', registration: true );
 		WP_Mock::userFunction(
 			'wc_get_account_endpoint_url',
 			array(
@@ -33,11 +33,12 @@ final class EntriesTest extends TestCase {
 				'return' => 'https://de-linker.test/de/mein-konto/register/',
 			)
 		);
-		$html = ( new Entries( '/plugin/linker-tools.php' ) )->workspace_shortcode();
-		$this->assertStringContainsString( 'data-register-url="https://de-linker.test/de/mein-konto/register/"', $html );
+		$html   = ( new Entries( '/plugin/linker-tools.php' ) )->workspace_shortcode();
+		$target = '?redirect_to=' . rawurlencode( 'https://de-linker.test/de/genie/' );
+		$this->assertStringContainsString( 'data-register-url="https://de-linker.test/de/mein-konto/register/' . $target . '"', $html );
 		$this->assertStringNotContainsString( 'data-genie-nonce-url=', $html );
 		$this->assertStringNotContainsString( 'data-rest-nonce=', $html );
-		$this->assertStringContainsString( 'data-account-url=', $html );
+		$this->assertStringContainsString( 'data-account-url="https://de-linker.test/de/my-account/' . $target . '"', $html );
 		$this->assertStringNotContainsString( 'linker-guest-account-links', $html );
 	}
 
@@ -681,6 +682,7 @@ JS
 			'other'    => 'search',
 		);
 		$this->query( $kinds[ $page['type'] ?? 'other' ], $locale, $language );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $args, string $url ): string => $url . '?redirect_to=' . $args['redirect_to'] );
 		WP_Mock::userFunction(
 			'rest_url',
 			array(
