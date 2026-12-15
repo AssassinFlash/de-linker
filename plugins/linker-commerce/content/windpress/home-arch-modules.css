@@ -232,7 +232,7 @@
 #home-a .lk-cinema { border-radius: 28px; overflow: hidden; background: #0c1a14; display: flex; flex-direction: column; }
 #home-a .lk-cinema-screen { position: relative; height: 430px; }
 #home-a .lk-cinema-slide { position: absolute; inset: 0; }
-#home-a .lk-cinema-slide video { width: 100%; height: 100%; object-fit: cover; display: block; }
+#home-a .lk-cinema-slide :is(img, video) { width: 100%; height: 100%; object-fit: cover; display: block; }
 #home-a .lk-cinema-overlay { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, 0.82) 0%, transparent 55%, rgba(0, 0, 0, 0.3) 100%); pointer-events: none; }
 #home-a .lk-cinema-site {
   position: absolute;
