@@ -150,7 +150,8 @@ body .cky-accordion-header-des {
     font-size: 14px;
   }
   body .cky-notice-des {
-    max-height: 81px;
+    /* Use spare height for the full notice. Keep four lines scrollable on short screens. */
+    max-height: max(4lh, 100svh - 560px);
     overflow-y: auto;
   }
   body .cky-notice-group {
