@@ -362,6 +362,8 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'wp_kses_allowed_html', array( new AnyInstance( BlogPostStyles::class ), 'allowed_post_html' ), 10, 2 );
 		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
 		WP_Mock::expectFilterAdded( 'safe_style_css', array( new AnyInstance( BlogPostStyles::class ), 'allowed_inline_css' ) );
+		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
+		WP_Mock::expectFilterAdded( 'the_content', array( new AnyInstance( BlogPostStyles::class ), 'stamp_local_image_dimensions' ), 12 );
 		$cards = new AnyInstance( SocialCards::class );
 		// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
 		WP_Mock::expectActionAdded( 'wp_head', array( $cards, 'domain_verification' ), 1 );
