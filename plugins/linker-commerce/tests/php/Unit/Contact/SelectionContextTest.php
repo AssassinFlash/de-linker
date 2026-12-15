@@ -8,6 +8,7 @@
 declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Contact;
 
+use Linker\Commerce\Account\InquiryList;
 use Linker\Commerce\Account\ProductReturn;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Contact\Submission;
@@ -111,6 +112,7 @@ final class SelectionContextTest extends TestCase {
 			array(
 				'return' => static fn ( $post ): string => array(
 					12 => 'https://site.test/products/',
+					18 => 'https://site.test/contact/',
 					14 => 'https://site.test/',
 					15 => 'https://site.test/de/home/',
 					16 => 'https://site.test/de/produkt/modell/',
@@ -164,6 +166,57 @@ final class SelectionContextTest extends TestCase {
 			)
 		);
 		WP_Mock::userFunction( 'wp_salt', array( 'return' => 'private-test-salt' ) );
+	}
+
+	/** An account can identify the original model and ask about it again without copying old input. */
+	public function test_product_message_uses_only_the_matching_public_source(): void {
+		$url    = 'https://site.test/product/model/';
+		$stored = array(
+			'type'      => 'product',
+			'id'        => 13,
+			'title'     => 'Old title',
+			'source'    => $url,
+			'selection' => array( 'q' => 'old question' ),
+		);
+		$order  = \Mockery::mock( \WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 123 );
+		$order->allows( 'get_items' )->andReturn( array() );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'contact' );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_topic' )->andReturn( 'product' );
+		$order->allows( 'get_meta' )->with( SelectionContext::META )->andReturnUsing(
+			static function () use ( &$stored ): string {
+				return (string) wp_json_encode( $stored );
+			}
+		);
+		$product = \Mockery::mock( \WC_Product::class );
+		$product->allows( 'is_visible' )->andReturn( true );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 13 )->andReturn( $product );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturnUsing( fn (): string => $this->status );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'contact' )->andReturn( new WP_Post( (object) array( 'ID' => 18 ) ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_valid_order_statuses_for_order_again', \Closure::class, PHP_INT_MAX );
+		WP_Mock::expectAction( 'woocommerce_view_order', 123 );
+		WP_Mock::userFunction( 'remove_filter' )->andReturn( true );
+
+		$this->assertStringContainsString( 'Current model', InquiryList::items_summary( $order ) );
+		ob_start();
+		InquiryList::details( $order );
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'href="' . $url . '"', $html );
+		$this->assertStringContainsString( 'href="' . $url . '#downloads"', $html );
+		$this->assertStringContainsString( '?intent=product&source=' . rawurlencode( $url ), $html );
+		$this->assertStringNotContainsString( 'Old title', $html );
+		$this->assertStringNotContainsString( 'question', $html );
+
+		$unavailable = array(
+			array( 12, $url, 'publish' ),
+			array( 13, 'https://other.test/product/model/', 'publish' ),
+			array( 13, $url, 'draft' ),
+		);
+		foreach ( $unavailable as $case ) {
+			list( $stored['id'], $stored['source'], $this->status ) = $case;
+			$this->assertSame( 'Product guidance', InquiryList::items_summary( $order ) );
+		}
 	}
 
 	/**

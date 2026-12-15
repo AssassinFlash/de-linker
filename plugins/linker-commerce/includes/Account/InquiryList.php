@@ -11,6 +11,7 @@ namespace Linker\Commerce\Account;
 
 use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Contact\FormFields;
+use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Inquiry\Statuses;
@@ -49,6 +50,38 @@ final class InquiryList {
 	}
 
 	/**
+	 * A direct product message has no order line. Recheck the original product
+	 * identity against today's catalogue without replaying the old selection.
+	 *
+	 * @param WC_Order $order Customer inquiry.
+	 * @param string   $topic Verified message topic.
+	 * @return array{title:string,url:string}|null
+	 */
+	private static function message_product( WC_Order $order, string $topic ): ?array {
+		if ( ! in_array( $topic, array( 'product', 'document', 'offer' ), true ) ) {
+			return null;
+		}
+		$stored = SelectionContext::stored( $order->get_meta( SelectionContext::META ) );
+		$id     = $stored['id'] ?? null;
+		if ( 'product' !== ( $stored['type'] ?? '' ) || ! is_int( $id ) || ! Publication::is_published( $id ) ) {
+			return null;
+		}
+		$source  = $stored['source'] ?? '';
+		$current = SelectionContext::normalize( array( 'source' => $source ) );
+		if ( 'product' !== ( $current['type'] ?? '' ) || $current['id'] !== $id || $current['source'] !== $source ) {
+			return null;
+		}
+		$product = wc_get_product( $id );
+		if ( ! $product || ! $product->is_visible() ) {
+			return null;
+		}
+		return array(
+			'title' => (string) $current['title'],
+			'url'   => (string) $current['source'],
+		);
+	}
+
+	/**
 	 * The overview and the inquiry list describe the same receipt.
 	 *
 	 * @param WC_Order $order Customer inquiry.
@@ -56,7 +89,8 @@ final class InquiryList {
 	public static function items_summary( WC_Order $order ): string {
 		$topic = self::message_topic( $order );
 		if ( '' !== $topic ) {
-			return Form::intent_label( $topic );
+			$product = self::message_product( $order, $topic );
+			return null === $product ? Form::intent_label( $topic ) : $product['title'];
 		}
 		$count = 0;
 		foreach ( $order->get_items() as $item ) {
@@ -79,9 +113,21 @@ final class InquiryList {
 		$contact = '' !== $topic ? PageUrls::translated( 'contact' ) : '';
 		$disable = static fn (): array => array();
 		if ( '' !== $topic ) {
-			echo '<div class="linker-account-topic"><strong>' . esc_html( Form::intent_label( $topic ) ) . '</strong>';
+			$product = self::message_product( $order, $topic );
+			$query   = array( FormFields::INTENT_FIELD => $topic );
+			echo '<div class="linker-account-topic"><strong>';
+			if ( null === $product ) {
+				echo esc_html( Form::intent_label( $topic ) );
+			} else {
+				$query['source'] = rawurlencode( $product['url'] );
+				echo '<a href="' . esc_url( $product['url'] ) . '">' . esc_html( $product['title'] ) . '</a>';
+			}
+			echo '</strong>';
+			if ( null !== $product ) {
+				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $product['url'] . '#downloads' ) . '">' . esc_html__( 'Documents', 'linker-commerce' ) . '</a>';
+			}
 			if ( '' !== $contact ) {
-				$url = add_query_arg( FormFields::INTENT_FIELD, $topic, $contact );
+				$url = add_query_arg( $query, $contact );
 				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $url ) . '">' . esc_html__( 'Send another message', 'linker-commerce' ) . '</a>';
 			}
 			echo '</div>';
