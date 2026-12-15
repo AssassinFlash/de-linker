@@ -10,7 +10,6 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Landing;
 
 use InvalidArgumentException;
-use Linker\Commerce\Account\PrivateFiles;
 use Linker\Commerce\Cache\DynamicHtml;
 use Linker\Commerce\Consent\BasicMode;
 use Linker\Commerce\Contact\SessionEndpoint;
@@ -35,6 +34,7 @@ final class InquiryEndpoint {
 	/** Attach the public intake on WordPress REST initialization. */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		( new AttachmentReview() )->register();
 	}
 
 	/** Register the JSON and multipart submission route. */
@@ -264,7 +264,7 @@ final class InquiryEndpoint {
 	public function persist( array $row, ?array $upload, ?callable $inspect = null ): array {
 		global $wpdb;
 		$table    = $wpdb->prefix . 'linker_lp_inquiries';
-		$storage  = new PrivateFiles( 'linker-lp-attachments', dirname( rtrim( ABSPATH, '/\\' ) ) );
+		$storage  = InquiryUpload::storage();
 		$relative = '';
 		$id       = 0;
 		try {
@@ -342,7 +342,7 @@ final class InquiryEndpoint {
 			$headers[] = 'Bcc: ' . $bcc;
 		}
 		$attribution = array_merge( Schema::TAGS, array( 'analytics_consented', 'ads_consented' ) );
-		$overview    = array( 'reference_code', 'created_at_gmt', 'surface', 'landing_path', 'source_slot', 'scale', 'country', 'name_company', 'work_email', 'attached_blueprint', 'notes', 'attachment_meta' );
+		$overview    = array( 'reference_code', 'created_at_gmt', 'surface', 'landing_path', 'source_slot', 'scale', 'country', 'name_company', 'work_email', 'notes' );
 		$body        = '';
 		foreach ( array(
 			'Project inquiry' => $overview,
@@ -354,6 +354,7 @@ final class InquiryEndpoint {
 			}
 			$body .= '</table>';
 		}
+		$body .= AttachmentReview::notice( $row );
 		// A queued native notification needs a signed producer. Bind its internal
 		// recipients, complete body and saved record to the ordinary mail budget.
 		return NativeOrigin::seal(
