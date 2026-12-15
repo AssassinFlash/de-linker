@@ -126,7 +126,7 @@ final class ProjectReview {
 			__( 'Main purpose', 'linker-tools' )           => $purpose,
 			__( 'Target grid import limit', 'linker-tools' ) => implode( ', ', array_unique( $limits ) ),
 			__( 'Grid phases', 'linker-tools' )            => $phase,
-			__( 'Existing inverter (retrofit)', 'linker-tools' ) => $inverter,
+			__( 'Inverter', 'linker-tools' )               => $inverter,
 			__( 'PV array size', 'linker-tools' )          => null !== $pv_kwp ? $number( $pv_kwp ) . ' kWp' : '',
 			__( 'Continuous discharge power', 'linker-tools' ) => isset( $equipment['required_discharge_ac_kw'] ) ? $number( $equipment['required_discharge_ac_kw'] ) . ' kW' : '',
 			__( 'Usable storage capacity', 'linker-tools' ) => isset( $equipment['required_usable_kwh'] ) ? $number( $equipment['required_usable_kwh'] ) . ' kWh' : '',
@@ -343,7 +343,7 @@ final class ProjectReview {
 			if ( $plain ) {
 				echo esc_html( __( 'Planning project', 'linker-commerce' ) . ': ' . $label . "\n" . $changed . "\n" . __( 'Planning report', 'linker-commerce' ) . ': ' . $url . "\n" );
 			} else {
-				echo '<dl><dt>' . esc_html__( 'Planning project', 'linker-commerce' ) . '</dt><dd>' . esc_html( $label ) . '</dd>';
+				echo '<dl class="linker-planning-report"><dt>' . esc_html__( 'Planning project', 'linker-commerce' ) . '</dt><dd>' . esc_html( $label ) . '</dd>';
 				if ( '' !== $changed ) {
 					echo '<dd>' . esc_html( $changed ) . '</dd>';
 				}

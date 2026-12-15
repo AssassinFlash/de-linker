@@ -12,6 +12,7 @@ namespace Linker\Commerce\Account;
 use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Contact\FormFields;
 use Linker\Commerce\Contact\SelectionContext;
+use Linker\Commerce\Planning\Context;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Inquiry\Statuses;
@@ -92,8 +93,12 @@ final class InquiryList {
 			$product = self::message_product( $order, $topic );
 			return null === $product ? Form::intent_label( $topic ) : $product['title'];
 		}
+		$items = $order->get_items();
+		if ( ! $items && Context::stored( $order ) ) {
+			return __( 'Planning report', 'linker-commerce' );
+		}
 		$count = 0;
-		foreach ( $order->get_items() as $item ) {
+		foreach ( $items as $item ) {
 			$count += $item->get_quantity();
 		}
 		return sprintf(
@@ -104,13 +109,14 @@ final class InquiryList {
 	}
 
 	/**
-	 * Keep Woo's message, address and extension hooks. A message has no cart to rebuild.
+	 * Keep Woo's message, address and extension hooks. Only product lines can rebuild a cart.
 	 *
 	 * @param WC_Order $order Inquiry the current user is entitled to view.
 	 */
 	public static function details( WC_Order $order ): void {
 		$topic   = self::message_topic( $order );
 		$contact = '' !== $topic ? PageUrls::translated( 'contact' ) : '';
+		$empty   = ! $order->get_items();
 		$disable = static fn (): array => array();
 		if ( '' !== $topic ) {
 			$product = self::message_product( $order, $topic );
@@ -131,12 +137,14 @@ final class InquiryList {
 				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $url ) . '">' . esc_html__( 'Send another message', 'linker-commerce' ) . '</a>';
 			}
 			echo '</div>';
+		}
+		if ( $empty ) {
 			add_filter( 'woocommerce_valid_order_statuses_for_order_again', $disable, PHP_INT_MAX );
 		}
 		try {
 			do_action( 'woocommerce_view_order', $order->get_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WooCommerce.Commenting.CommentHooks -- Woo account hook.
 		} finally {
-			if ( '' !== $topic ) {
+			if ( $empty ) {
 				remove_filter( 'woocommerce_valid_order_statuses_for_order_again', $disable, PHP_INT_MAX );
 			}
 		}

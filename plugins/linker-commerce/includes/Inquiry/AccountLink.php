@@ -26,10 +26,43 @@ final class AccountLink {
 	 * Adds the claim after Woo has validated and created the account.
 	 */
 	public function register(): void {
+		add_action( 'init', array( $this, 'require_receipt' ), 0 );
+		add_filter( 'woocommerce_customer_email_verification_should_show_prompt', '__return_false' );
+		add_action( 'template_redirect', array( $this, 'redirect_retired_prompt' ), 5 );
+		add_action( 'woocommerce_after_account_orders', array( $this, 'recovery' ) );
 		add_action( 'woocommerce_created_customer', array( $this, 'claim' ), 20 );
 		add_action( 'lostpassword_post', array( $this, 'remember_recovery' ) );
 		add_filter( 'woocommerce_login_redirect', array( $this, 'after_login' ), 20, 2 );
 		add_filter( 'woocommerce_registration_redirect', array( $this, 'after_registration' ), 20 );
+	}
+
+	/**
+	 * Woo registers its bulk claim at plugins_loaded. A verified company mailbox
+	 * may serve several buyers. Keep verification, but require each receipt.
+	 */
+	public function require_receipt(): void {
+		remove_action( 'woocommerce_customer_email_verified', 'wc_update_new_customer_past_orders' );
+	}
+
+	/** A previously open account tab must not promise a disabled Woo email. */
+	public function redirect_retired_prompt(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect from a retired link.
+		if ( ( isset( $_GET['wc_send_verification'] ) || isset( $_GET['wc_verify_notice'] ) ) && is_user_logged_in() && is_account_page() ) {
+			wp_safe_redirect( wc_get_account_endpoint_url( 'orders' ) . '#linker-recover-inquiry' );
+			exit;
+		}
+	}
+
+	/** Keep the existing receipt and manual review routes available even on an empty list. */
+	public function recovery(): void {
+		$contact = PageUrls::translated( 'contact' );
+		echo '<section id="linker-recover-inquiry" class="linker-account-panel" aria-labelledby="linker-recover-heading">';
+		echo '<h3 id="linker-recover-heading">' . esc_html__( 'Guest inquiry', 'linker-commerce' ) . '</h3>';
+		echo '<p>' . esc_html__( 'To add an inquiry, sign in with the email address you used and open the link in your inquiry confirmation. If you no longer have the link, contact us with your inquiry number.', 'linker-commerce' ) . '</p>';
+		if ( '' !== $contact ) {
+			echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $contact . '#contact-form' ) . '">' . esc_html__( 'Contact Linker', 'linker-commerce' ) . '</a>';
+		}
+		echo '</section>';
 	}
 
 	/**

@@ -72,6 +72,10 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( new WP_Mock\Matcher\AnyInstance( \Linker\Commerce\Inquiry\AccountLink::class ), 'after_login' ), 20, 2 );
 		// @phpstan-ignore argument.type (WP_Mock callback matcher)
 		WP_Mock::expectFilterAdded( 'woocommerce_registration_redirect', array( new WP_Mock\Matcher\AnyInstance( \Linker\Commerce\Inquiry\AccountLink::class ), 'after_registration' ), 20 );
+		$this->expect_action_on_any( 'init', \Linker\Commerce\Inquiry\AccountLink::class, 'require_receipt', 0 );
+		WP_Mock::expectFilterAdded( 'woocommerce_customer_email_verification_should_show_prompt', '__return_false' );
+		$this->expect_action_on_any( 'template_redirect', \Linker\Commerce\Inquiry\AccountLink::class, 'redirect_retired_prompt', 5 );
+		$this->expect_action_on_any( 'woocommerce_after_account_orders', \Linker\Commerce\Inquiry\AccountLink::class, 'recovery' );
 		$this->expect_action_on_any( 'woocommerce_created_customer', \Linker\Commerce\Inquiry\AccountLink::class, 'claim', 20 );
 		$this->expect_action_on_any( 'lostpassword_post', \Linker\Commerce\Inquiry\AccountLink::class, 'remember_recovery' );
 		$this->expect_action_on_any( 'admin_post_nopriv_linker_inquiry', \Linker\Commerce\Inquiry\Handler::class, 'handle' );

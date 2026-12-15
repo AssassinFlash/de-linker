@@ -9358,3 +9358,10 @@ msgstr "Die Anzahl der offenen Anfragen konnte nicht überprüft werden."
 #: templates/direct-inquiry.php:31
 msgid "Linker project engineering team in Germany"
 msgstr "Projektengineering-Team von Linker in Deutschland"
+
+#: includes/Inquiry/AccountLink.php:61
+msgid ""
+"To add an inquiry, sign in with the email address you used and open the link "
+"in your inquiry confirmation. If you no longer have the link, contact us "
+"with your inquiry number."
+msgstr "Um eine Anfrage hinzuzufügen, melden Sie sich mit der damals verwendeten E-Mail-Adresse an und öffnen Sie den Link in Ihrer Anfragebestätigung. Falls Sie den Link nicht mehr haben, teilen Sie uns bitte Ihre Anfragenummer mit."
