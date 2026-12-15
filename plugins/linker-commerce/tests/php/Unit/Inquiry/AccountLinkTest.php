@@ -23,6 +23,19 @@ use WP_User;
  */
 final class AccountLinkTest extends TestCase {
 
+	/** Verifying a shared address alone must not transfer any guest inquiry. */
+	public function test_only_the_receipt_can_claim_an_inquiry(): void {
+		$removed = array();
+		WP_Mock::userFunction( 'remove_action' )->once()->andReturnUsing(
+			static function ( string $hook, string $callback ) use ( &$removed ): bool {
+				$removed = array( $hook, $callback );
+				return true;
+			}
+		);
+		( new AccountLink() )->require_receipt();
+		$this->assertSame( array( 'woocommerce_customer_email_verified', 'wc_update_new_customer_past_orders' ), $removed );
+	}
+
 	/** Merely opening the signed-in account link never transfers the guest inquiry. */
 	public function test_reading_the_receipt_leaves_the_owner_unchanged(): void {
 		$saved = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the test request.

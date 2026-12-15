@@ -586,6 +586,23 @@ body.woocommerce-account .linker-account-undo:focus-visible { outline: 2px solid
 
 
 
+.linker-account #linker-recover-inquiry {
+	display: grid;
+	justify-items: start;
+	gap: 12px;
+	padding: clamp(16px, 3vw, 24px);
+	scroll-margin-top: 132px;
+}
+
+.linker-account #linker-recover-inquiry h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.linker-account #linker-recover-inquiry p { margin: 0; max-width: 68ch; line-height: 1.6; }
+
+.linker-account form:has(input[name="linker_claim_nonce"]) {
+	display: grid;
+	gap: 16px;
+	justify-items: start;
+}
+
 .linker-account .linker-account-topic {
 	display: flex;
 	flex-wrap: wrap;
@@ -593,27 +610,6 @@ body.woocommerce-account .linker-account-undo:focus-visible { outline: 2px solid
 	justify-content: space-between;
 	gap: 12px;
 	margin: 20px 0;
-}
-
-.linker-account .linker-account-detail:has(.linker-account-topic) table.shop_table tfoot tr:last-child {
-	display: grid;
-	gap: 8px;
-	padding-top: 14px;
-	border-top: 1px solid var(--acct-line);
-}
-
-.linker-account .linker-account-detail:has(.linker-account-topic) table.shop_table tfoot tr:last-child :is(th, td) {
-	display: block;
-	border: 0;
-	padding: 0;
-	text-align: left;
-	font-size: 15px;
-	line-height: 1.6;
-	overflow-wrap: anywhere;
-}
-
-.linker-account .linker-account-detail:has(.linker-account-topic) table.shop_table tfoot tr:last-child td {
-	font-weight: 400;
 }
 
 /* WooCommerce's own order details table (items, totals, the datasheet links of

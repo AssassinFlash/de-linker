@@ -7496,3 +7496,10 @@ msgid ""
 "Reply to %s to confirm or adjust this Quotation. We agree on billing and "
 "delivery with you personally."
 msgstr ""
+
+#: includes/Inquiry/AccountLink.php:61
+msgid ""
+"To add an inquiry, sign in with the email address you used and open the link "
+"in your inquiry confirmation. If you no longer have the link, contact us "
+"with your inquiry number."
+msgstr ""

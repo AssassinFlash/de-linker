@@ -83,6 +83,20 @@ final class InquiryListTest extends TestCase {
 		$this->assertSame( 'support', InquiryList::message_topic( $order ) );
 	}
 
+	/** A report or other inquiry without product lines has no cart to rebuild. */
+	public function test_empty_details_disable_woo_reorder_only_while_rendering(): void {
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 21 );
+		$order->allows( 'get_items' )->andReturn( array() );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'planning' );
+
+		WP_Mock::expectFilterAdded( 'woocommerce_valid_order_statuses_for_order_again', \Closure::class, PHP_INT_MAX );
+		WP_Mock::expectAction( 'woocommerce_view_order', 21 );
+		WP_Mock::userFunction( 'remove_filter' )->once()->with( 'woocommerce_valid_order_statuses_for_order_again', \Closure::class, PHP_INT_MAX )->andReturn( true );
+		$this->assertSame( '', InquiryList::message_topic( $order ) );
+		InquiryList::details( $order );
+	}
+
 	/**
 	 * Number, date, status, amount, actions.
 	 */
