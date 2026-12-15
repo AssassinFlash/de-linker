@@ -150,9 +150,7 @@
 
 /* WooCommerce's notices, in the chain's language. Woo prints the markup (and
  * its own leading icon), so only the frame and the palette are set here. */
-.linker-auth :is(.woocommerce-error, .woocommerce-message, .woocommerce-info),
-.linker-gate :is(.woocommerce-error, .woocommerce-message, .woocommerce-info),
-.linker-account :is(.woocommerce-error, .woocommerce-message, .woocommerce-info) {
+:is(.linker-auth, .linker-gate, .linker-account) :is(.woocommerce-error, .woocommerce-message, .woocommerce-info) {
 	display: flex;
 	gap: 12px;
 	align-items: flex-start;
@@ -164,26 +162,14 @@
 	line-height: 1.45;
 }
 
-.linker-auth .woocommerce-error,
-.linker-gate .woocommerce-error,
-.linker-account .woocommerce-error { background: var(--acct-danger-bg); border-color: #eed5cd; color: var(--acct-danger-ink); }
+:is(.linker-auth, .linker-gate, .linker-account) .woocommerce-error { background: var(--acct-danger-bg); border-color: #eed5cd; color: var(--acct-danger-ink); }
 
-.linker-auth .woocommerce-message,
-.linker-gate .woocommerce-message,
-.linker-account .woocommerce-message { background: var(--acct-ok-bg); border-color: #d3e8dc; color: var(--acct-ok-ink); }
+:is(.linker-auth, .linker-gate, .linker-account) .woocommerce-message { background: var(--acct-ok-bg); border-color: #d3e8dc; color: var(--acct-ok-ink); }
 
-.linker-auth .woocommerce-info,
-.linker-gate .woocommerce-info,
-.linker-account .woocommerce-info { background: var(--proto-teal-50); border-color: var(--proto-teal-100); color: var(--proto-teal-800); }
+:is(.linker-auth, .linker-gate, .linker-account) .woocommerce-info { background: var(--proto-teal-50); border-color: var(--proto-teal-100); color: var(--proto-teal-800); }
 
-/* WooCommerce's own leading mark is absolutely placed at 1.5em/1em for the
- * padding box of its stock notice (1em 2em 1em 3.5em). The chain's notices are
- * flex rows with their own 14px/16px padding, so the mark is brought back into
- * the flow as the row's first item — the prototype's icon-beside-text shape —
- * instead of landing on top of the first word. */
-.linker-auth :is(.woocommerce-error, .woocommerce-message, .woocommerce-info)::before,
-.linker-gate :is(.woocommerce-error, .woocommerce-message, .woocommerce-info)::before,
-.linker-account :is(.woocommerce-error, .woocommerce-message, .woocommerce-info)::before {
+/* Put the icon in the normal flow, within the frame's padding. */
+:is(.linker-auth, .linker-gate, .linker-account) :is(.woocommerce-error, .woocommerce-message, .woocommerce-info)::before {
 	position: static;
 	display: block;
 	flex: none;
@@ -193,35 +179,28 @@
 	color: currentColor;
 }
 
-.linker-auth :is(.woocommerce-error, .woocommerce-message, .woocommerce-info) ul,
-.linker-gate :is(.woocommerce-error, .woocommerce-message, .woocommerce-info) ul,
-.linker-account :is(.woocommerce-error, .woocommerce-message, .woocommerce-info) ul { margin: 0; padding-left: 18px; }
+:is(.linker-auth, .linker-gate, .linker-account) :is(.woocommerce-error, .woocommerce-message, .woocommerce-info) ul { margin: 0; padding-left: 18px; }
 
-/* A WooCommerce notice is a list of messages (the register card can produce
- * several at once, #225; the account's company form names every missing field
- * at once). The frame's flex row above suits a single message: applied to a
- * list it makes one flex item per message, and six messages squeezed side by
- * side push the page wider than the phone it is read on (measured 485px in a
- * 390px viewport). A list notice is therefore a grid wherever it appears —
- * the icon in its own column, every message in the second column, one row
- * each — while the single-message element below keeps the flex row. */
-.linker-auth :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info),
-.linker-gate :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info),
-.linker-account :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info) {
+/* Lists have a shared icon and one row per message, including long translations. */
+:is(.linker-auth, .linker-gate, .linker-account) :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info) {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	column-gap: 12px;
 	row-gap: 4px;
-	padding-left: 0;
 }
 
-.linker-auth :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info)::before,
-.linker-gate :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info)::before,
-.linker-account :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info)::before { grid-column: 1; grid-row: 1; }
+:is(.linker-auth, .linker-gate, .linker-account) :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info)::before { grid-column: 1; grid-row: 1; }
 
-.linker-auth :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info) > li,
-.linker-gate :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info) > li,
-.linker-account :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info) > li { grid-column: 2; min-width: 0; }
+:is(.linker-auth, .linker-gate, .linker-account) :is(ul.woocommerce-error, ul.woocommerce-message, ul.woocommerce-info) > li { grid-column: 2; min-width: 0; }
+
+.linker-account .woocommerce-error .linker-account-btn {
+	display: flex;
+	width: fit-content;
+	max-width: 100%;
+	margin-top: 12px;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
 
 .linker-auth .woocommerce-notices-wrapper:empty,
 .linker-account .woocommerce-notices-wrapper:empty { display: none; }

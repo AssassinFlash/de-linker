@@ -13,6 +13,7 @@ for (const [lang, path, width] of [
 		async ({ page }) => {
 			test.setTimeout(240_000);
 			const address = 'e2e-known-' + randomUUID() + '@example.test';
+			const other = address.replace('@', '-other@');
 			const restore = isolateMailBudgets();
 			try {
 				fixture('account', address, 'Solar-' + randomUUID());
@@ -44,9 +45,47 @@ for (const [lang, path, width] of [
 					'#' + order.number
 				);
 				expect(inquiry(address).owner).toBe(order.owner);
+
+				// A link for someone else must leave the owner intact and offer a usable account switch.
+				const otherOwner = fixture(
+					'account',
+					other,
+					'Solar-' + randomUUID()
+				);
+				fixture('owned-inquiry', other);
+				const foreign = inquiry(other);
+				const target = new URL('../../', entry);
+				target.searchParams.set('linker_quotation', String(foreign.id));
+				await page.goto(target.href);
+				const notice = page.locator('ul.woocommerce-error');
+				const switchAccount = notice.getByRole('link', {
+					name:
+						lang === 'de'
+							? 'Mit einem anderen Konto anmelden'
+							: 'Sign in with another account',
+				});
+				await expect(switchAccount).toBeVisible();
+				await expect(page.locator('main')).not.toContainText(
+					'#' + foreign.number
+				);
+				expect(
+					await notice.evaluate((el) =>
+						parseFloat(getComputedStyle(el).paddingLeft)
+					)
+				).toBeGreaterThanOrEqual(12);
+				expect(
+					(await switchAccount.boundingBox())!.height
+				).toBeGreaterThanOrEqual(44);
+				await switchAccount.click();
+				await expect(page.locator('#username')).toBeVisible();
+				expect(
+					new URL(page.url()).searchParams.get('linker_quotation')
+				).toBe(target.searchParams.get('linker_quotation'));
+				expect(inquiry(other).owner).toBe(Number(otherOwner));
 			} finally {
 				try {
 					fixture('cleanup', address);
+					fixture('cleanup', other);
 				} finally {
 					restore();
 				}
