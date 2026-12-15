@@ -252,3 +252,35 @@ test('an IME confirmation does not hand the partially composed query to Genie', 
  await finish();
  assert.deepEqual(sent, []);
 });
+
+for (const query of ['GW10K-ETA-G20', 'DLK-GOODWE-GW10KETAG20']) {
+ test('a shared PDF returns to the selected product for '+query, async t => {
+  const dom = fixture();
+  t.after(() => dom.window.close());
+  const {window} = dom;
+  const title = 'GoodWe ESA GW10K-ETA-G20 (10 kW)';
+  const sku = 'DLK-GOODWE-GW10KETAG20';
+  const target = {title, url: '/de/produkt/goodwe-10/'};
+  const doc = window.document;
+  const original = doc.querySelector('.linker-library-doc-list li');
+  original.lastElementChild.outerHTML = '<p><a href="/de/produkt/goodwe-29/">GoodWe 29.999 kW</a> (+12)</p>';
+  window.fetch = async () => ({ok:true, json:async()=>({
+   skus:{'https://de-linker.test/a.pdf':[sku, title]},extraFaqs:{},
+   modelLinks:{[title]:target,[sku]:target}
+  })});
+  boot(dom);
+  const input = doc.querySelector('.linker-library-q');
+  input.value = query;
+  input.dispatchEvent(new window.Event('input',{bubbles:true}));
+  doc.querySelector('[data-library-tab="documents"]').click();
+  await new Promise(done=>setImmediate(done));
+  const row = doc.querySelector('[data-library-results] .linker-library-doc');
+  assert.equal(row.querySelector('p a').pathname, target.url);
+  assert.equal(row.querySelector('p a').textContent, title);
+  assert.equal(row.querySelector('p a > span').textContent, title);
+  assert.equal(row.querySelector('p a > mark'), null);
+  assert.match(row.querySelector('p').textContent,/\(\+12\)/);
+  assert.equal(row.querySelector('a').pathname, '/a.pdf');
+  assert.equal(original.querySelector('p a').pathname,'/de/produkt/goodwe-29/');
+ });
+}

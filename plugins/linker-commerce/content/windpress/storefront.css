@@ -1931,10 +1931,6 @@ body.woocommerce-cart #tv-storefront-cart h1 {
 	}
 }
 @media (max-width: 680px) {
-	/* Leave room for the fixed Genie action beside the guest draft buttons. */
-	body.woocommerce-cart:not(.logged-in):has(.linker-genie-open) #tv-storefront-cart .linker-login-box :is(.wc-proceed-to-checkout, .sf-draft-summary__account) {
-		margin-inline-end: 7.5rem;
-	}
 	#tv-storefront-cart {
 		padding: 1.5rem 0 4rem;
 	}

@@ -45,9 +45,27 @@ final class LibraryIndexEndpoint {
 		$lang    = 'de' === $request->get_param( 'lang' ) ? 'de' : 'en';
 		$entries = ( new DocumentLibrary() )->entries( $lang );
 		$skus    = array();
+		$links   = array();
 		foreach ( $entries['documents'] as $document ) {
 			$terms                    = array_unique( array_merge( array_keys( $document['skus'] ), $document['covers'] ) );
 			$skus[ $document['url'] ] = array_values( $terms );
+			// The file can cover several products. Share each localized destination
+			// once across the files and leave ambiguous names unlinked.
+			foreach ( $document['product_links'] as $product ) {
+				$title = $product['title'];
+				if ( array_key_exists( $title, $links ) && $links[ $title ] !== $product ) {
+					$links[ $title ] = null;
+				} else {
+					$links[ $title ] = $product;
+				}
+			}
+		}
+		foreach ( $entries['documents'] as $document ) {
+			foreach ( $document['skus'] as $sku => $title ) {
+				if ( isset( $links[ $title ] ) && ! array_key_exists( $sku, $links ) ) {
+					$links[ $sku ] = $links[ $title ];
+				}
+			}
 		}
 		$faqs  = array();
 		$shown = array();
@@ -61,8 +79,9 @@ final class LibraryIndexEndpoint {
 		}
 		$response = new \WP_REST_Response(
 			array(
-				'skus'      => (object) $skus,
-				'extraFaqs' => (object) $faqs,
+				'skus'       => (object) $skus,
+				'modelLinks' => (object) array_filter( $links ),
+				'extraFaqs'  => (object) $faqs,
 			)
 		);
 		$response->header( 'X-Robots-Tag', 'noindex, nofollow' );

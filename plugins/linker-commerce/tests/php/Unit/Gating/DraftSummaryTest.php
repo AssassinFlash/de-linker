@@ -46,6 +46,9 @@ final class DraftSummaryTest extends TestCase {
 			)
 		);
 		$this->plain_text();
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'genie' )->andReturn( new \WP_Post( (object) array( 'ID' => 17 ) ) );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
+		WP_Mock::userFunction( 'get_permalink' )->with( 17 )->andReturn( 'https://example.test/genie/' );
 		WP_Mock::userFunction( 'get_option', array( 'return' => fn (): string => $this->registration ) );
 	}
 
@@ -90,6 +93,7 @@ final class DraftSummaryTest extends TestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'Send inquiry</button>', $html );
 		$this->assertStringNotContainsString( '/register/', $html );
+		$this->assertStringContainsString( 'href="https://example.test/genie/" data-linker-genie-open', $html );
 	}
 
 	/**

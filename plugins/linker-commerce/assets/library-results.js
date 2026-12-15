@@ -53,19 +53,23 @@
 				}
 			}
 			var product = lookup().products.get(hit);
-			if (product && i18n.coversProduct) {
-				var covers = document.createElement("small");
-				covers.className = "linker-library-doc-covers";
-				covers.textContent = label("coversProduct").replace("%s", function () { return product; });
-				clone.appendChild(covers);
+			if (product) {
+				const target = register.modelLinks?.get(product);
+				const link = clone.querySelector("p a, span a");
+				if (link && target && hit.skus.some(item => item.product === target.title)) {
+					link.textContent = target.title;
+					link.href = target.url;
+				} else if (link) {
+					// Do not send a specific search to an unrelated series representative.
+					link.replaceWith(label("coversProduct").replace("%s", () => product));
+				}
 			}
-			// Keep highlights in one text flow beside the PDF icon. Direct children
-			// of the download link would each become separate flex items.
-			var title = clone.querySelector(".linker-library-doc-title");
-			if (title) {
-				var line = scope.document.createElement("span");
-				line.append(...title.childNodes);
-				title.appendChild(line);
+			// Keep highlighted words in one line box inside flex links.
+			for (const anchor of clone.querySelectorAll(".linker-library-doc-title, p a")) {
+				if (hit.kind !== "document") break;
+				const line = scope.document.createElement("span");
+				line.append(...anchor.childNodes);
+				anchor.appendChild(line);
 			}
 			mark(clone, query);
 			return clone;
@@ -82,21 +86,14 @@
 				texts.push(walker.currentNode);
 			}
 			texts.forEach(function (text) {
-				var ranges = highlightRanges(text.nodeValue, query);
-				if (!ranges.length) {
-					return;
+				// Split from the end so earlier offsets stay valid.
+				for (const [start, end] of highlightRanges(text.nodeValue, query).reverse()) {
+					text.splitText(end);
+					const match = text.splitText(start);
+					const element = scope.document.createElement("mark");
+					match.replaceWith(element);
+					element.appendChild(match);
 				}
-				var fragment = scope.document.createDocumentFragment();
-				var cursor = 0;
-				ranges.forEach(function (range) {
-					fragment.appendChild(scope.document.createTextNode(text.nodeValue.slice(cursor, range[0])));
-					var element = scope.document.createElement("mark");
-					element.textContent = text.nodeValue.slice(range[0], range[1]);
-					fragment.appendChild(element);
-					cursor = range[1];
-				});
-				fragment.appendChild(scope.document.createTextNode(text.nodeValue.slice(cursor)));
-				text.parentNode.replaceChild(fragment, text);
 			});
 			return node;
 		}

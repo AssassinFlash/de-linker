@@ -275,6 +275,7 @@
 			});
 		}
 
+		const modelLinks = new Map();
 		async function load(retrying) {
 			var controller = new scope.AbortController();
 			var deadline = scope.setTimeout(function () { controller.abort(); }, 15000);
@@ -292,6 +293,16 @@
 				return false;
 			} finally {
 				scope.clearTimeout(deadline);
+			}
+			// A cached index may predate the localized link map.
+			for (const [name, link] of Object.entries(payload.modelLinks || {})) {
+				if (!link || typeof link.title !== "string" || typeof link.url !== "string") continue;
+				try {
+					const url = new URL(link.url, scope.location.href);
+					if (url.origin === scope.location.origin && link.url && link.title) {
+						modelLinks.set(name, {title: link.title, url: url.href});
+					}
+				} catch { /* An unusable destination does not invalidate its PDF. */ }
 			}
 			documents.forEach(function (hit) {
 				var names = payload.skus[hit.documentUrl] || [];
@@ -384,7 +395,7 @@
 			return matches;
 		}
 
-		return {cards, index, totals, lookup, load};
+		return {cards, index, totals, lookup, load, modelLinks};
 	}
 
 	var library = {
