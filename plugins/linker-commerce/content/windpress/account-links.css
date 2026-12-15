@@ -35,8 +35,38 @@
 /* Comparison stays on the live LC shell and table geometry. Only its guest
    price cell gains a second destination (#223 review round 2). */
 .linker-price-entries>.linker-create-account{display:inline-block;margin-left:8px}
-.linker-comparison-guest{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px}
-.linker-comparison-signin{color:inherit;text-decoration:underline;text-underline-offset:3px}
+/* A shared selection can span several narrow columns. Keep both account actions reachable. */
+.linker-comparison-guest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.linker-comparison-guest > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--sf-line);
+  border-radius: var(--proto-radius-md);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: var(--proto-teal-800);
+  background: white;
+}
+.linker-comparison-guest > .linker-comparison-signin {
+  background: var(--proto-teal-700);
+  border-color: var(--proto-teal-700);
+  color: white;
+}
+.linker-comparison-guest > a:hover {
+  border-color: var(--proto-teal-800);
+  background: var(--proto-teal-800);
+  color: white;
+}
 /* Guest sign-in and registration take part in the row's height calculation. */
 #tv-storefront-cart .product-subtotal .linker-price-entries {
   display: flex;

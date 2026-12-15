@@ -57,9 +57,11 @@ final class AccountLinks {
 	/** Localized account destinations for a guest comparison price cell.
 	 *
 	 * @param string $price Existing safe price prompt.
+	 * @param string $return_url Localized comparison URL assembled from the displayed columns.
 	 */
-	public static function comparison_price( string $price ): string {
-		$create = self::create();
+	public static function comparison_price( string $price, string $return_url ): string {
+		$query  = array( 'redirect_to' => rawurlencode( $return_url ) );
+		$create = self::registration( $query );
 		if ( '' === $create ) {
 			return $price;
 		}
@@ -68,7 +70,7 @@ final class AccountLinks {
 			array(
 				'{{price-label}}' => esc_attr( wp_strip_all_tags( $price ) ),
 				'{{signin}}'      => esc_html__( 'Sign in', 'linker-commerce' ),
-				'{{signin-url}}'  => esc_url( wc_get_page_permalink( 'myaccount' ) ),
+				'{{signin-url}}'  => esc_url( add_query_arg( $query, wc_get_page_permalink( 'myaccount' ) ) ),
 				'{{create}}'      => $create,
 			)
 		);

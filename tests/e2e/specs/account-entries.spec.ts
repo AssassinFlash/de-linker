@@ -60,6 +60,8 @@ test.beforeEach(async ({ context }) => {
 for (const locale of ['en', 'de'] as const) {
 	const home = locale === 'de' ? '/de/' : '/';
 	const account = locale === 'de' ? '/de/mein-konto/' : '/my-account/';
+	const comparison =
+		locale === 'de' ? '/de/produkte-vergleichen/' : '/compare-products/';
 	for (const width of [1440, 390]) {
 		for (const surface of ['dock', 'workspace'] as const) {
 			test(`${locale}-${width}: Genie ${surface} has native guest entries`, async ({
@@ -447,11 +449,7 @@ for (const locale of ['en', 'de'] as const) {
 					: '/product/saj-h2-10k-t3/',
 				'.pdp-price',
 			],
-			[
-				'compare',
-				home + 'compare-products/?ids=4107,4108',
-				'#linker-compare',
-			],
+			['compare', comparison + '?ids=4107,4108', '#linker-compare'],
 		]) {
 			test(`${locale}-${width}: ${surface} price prompt offers registration`, async ({
 				page,
@@ -498,6 +496,24 @@ for (const locale of ['en', 'de'] as const) {
 					}
 				}
 				if (surface === 'compare') {
+					const signIn = page
+						.locator('.linker-comparison-signin')
+						.first();
+					const href = new URL(
+						(await signIn.getAttribute('href')) as string,
+						instance().url
+					);
+					expect(href.pathname).toBe(account);
+					expect(href.searchParams.get('redirect_to')).toBe(
+						instance().url + route
+					);
+					const row = await signIn.boundingBox();
+					const next = await create.boundingBox();
+					expect(row!.height).toBeGreaterThanOrEqual(44);
+					expect(next!.height).toBeGreaterThanOrEqual(44);
+					expect(
+						next!.y - row!.y - row!.height
+					).toBeGreaterThanOrEqual(6);
 					await expect(
 						page.locator('.linker-comparison-signin').first()
 					).toHaveText(locale === 'de' ? 'Anmelden' : 'Sign in');
@@ -510,7 +526,7 @@ for (const locale of ['en', 'de'] as const) {
 				await create.click();
 				const registration =
 					account + (locale === 'de' ? 'registrieren/' : 'register/');
-				if (surface !== 'product') {
+				if (surface !== 'product' && surface !== 'compare') {
 					await expect(page).toHaveURL(instance().url + registration);
 					return;
 				}
@@ -547,11 +563,9 @@ for (const locale of ['en', 'de'] as const) {
 				page,
 			}) => {
 				await page.setViewportSize({ width, height: 900 });
-				await page.goto(
-					instance().url +
-						home +
-						'compare-products/?ids=4107,4108,4109,4106'
-				);
+				const shared =
+					instance().url + comparison + '?ids=4107,4108,4109,4106';
+				await page.goto(shared);
 				await expect(
 					page.locator('.linker-compare-column')
 				).toHaveCount(4);
@@ -573,11 +587,11 @@ for (const locale of ['en', 'de'] as const) {
 					.locator('#linker-compare .linker-create-account')
 					.last()
 					.click();
-				await expect(page).toHaveURL(
-					instance().url +
-						account +
-						(locale === 'de' ? 'registrieren/' : 'register/')
+				const signUp = new URL(page.url());
+				expect(signUp.pathname).toBe(
+					account + (locale === 'de' ? 'registrieren/' : 'register/')
 				);
+				expect(signUp.searchParams.get('redirect_to')).toBe(shared);
 			});
 		}
 
