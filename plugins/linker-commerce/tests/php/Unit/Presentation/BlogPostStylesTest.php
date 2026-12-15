@@ -21,6 +21,57 @@ use WP_Post;
  */
 final class BlogPostStylesTest extends TestCase {
 
+	/**
+	 * Temporary root directory of the test.
+	 *
+	 * @var string
+	 */
+	private string $root;
+
+	/**
+	 * Uploads directory of the test.
+	 *
+	 * @var string
+	 */
+	private string $uploads;
+
+	/**
+	 * A temporary uploads directory and WordPress URL helpers.
+	 */
+	public function setUp(): void {
+		parent::setUp();
+		BlogPostStyles::reset_dimension_cache();
+		$this->root    = sys_get_temp_dir() . '/linker-blog-images-' . bin2hex( random_bytes( 4 ) );
+		$this->uploads = $this->root . '/uploads';
+		mkdir( $this->uploads, 0777, true );
+		WP_Mock::userFunction(
+			'wp_upload_dir',
+			array(
+				'return' => array(
+					'basedir' => $this->uploads,
+					'baseurl' => 'https://linker.test/wp-content/uploads',
+				),
+			)
+		);
+		WP_Mock::userFunction( 'wp_parse_url', array( 'return' => static fn( string $url, int $component = -1 ) => parse_url( $url, $component ) ) );
+		WP_Mock::userFunction( 'wp_getimagesize' )->andReturnUsing( 'getimagesize' );
+	}
+
+	/**
+	 * Removes the temporary directory.
+	 */
+	public function tearDown(): void {
+		BlogPostStyles::reset_dimension_cache();
+		if ( is_dir( $this->root ) ) {
+			$files = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $this->root, \FilesystemIterator::SKIP_DOTS ), \RecursiveIteratorIterator::CHILD_FIRST );
+			foreach ( $files as $file ) {
+				$file->isDir() ? rmdir( $file->getPathname() ) : unlink( $file->getPathname() );
+			}
+			rmdir( $this->root );
+		}
+		parent::tearDown();
+	}
+
 	/** The module registers its hook set once. */
 	public function test_register_adds_hooks(): void {
 		$styles = new BlogPostStyles();
@@ -33,8 +84,80 @@ final class BlogPostStylesTest extends TestCase {
 		WP_Mock::expectActionAdded( 'a!windpress/core/runtime:enqueue_css_cache.after', array( $styles, 'print_post_css' ), 20 );
 		WP_Mock::expectActionAdded( 'a!windpress/core/runtime:enqueue_play_cdn.after', array( $styles, 'print_post_css' ), 20 );
 		WP_Mock::expectActionAdded( 'wp_head', array( $styles, 'print_post_css' ), 1000010 );
+		WP_Mock::expectFilterAdded( 'the_content', array( $styles, 'stamp_local_image_dimensions' ), 12 );
 
 		$styles->register();
+
+		$this->assertConditionsMet();
+	}
+
+	/** Local upload images receive their intrinsic width and height. */
+	public function test_stamp_local_image_dimensions_stamps_uploaded_image_dimensions(): void {
+		$this->write_gif( $this->uploads . '/2026/12/sample image.gif', 640, 360 );
+
+		$html   = '<p><img src="https://linker.test/wp-content/uploads/2026/12/sample%20image.gif" alt="Sample"></p>';
+		$styles = new BlogPostStyles();
+		$output = $styles->stamp_local_image_dimensions( $html );
+
+		self::assertStringContainsString( 'width="640"', $output );
+		self::assertStringContainsString( 'height="360"', $output );
+		self::assertStringContainsString( 'src="https://linker.test/wp-content/uploads/2026/12/sample%20image.gif"', $output );
+
+		$this->assertConditionsMet();
+	}
+
+	/** Existing width and height attributes are preserved. */
+	public function test_stamp_local_image_dimensions_preserves_existing_dimensions(): void {
+		$this->write_gif( $this->uploads . '/2026/12/sample.gif', 640, 360 );
+
+		$styles = new BlogPostStyles();
+		$sized  = '<p><img src="https://linker.test/wp-content/uploads/2026/12/sample.gif" width="120" height="80" alt="Sized"></p>';
+		self::assertSame( $sized, $styles->stamp_local_image_dimensions( $sized ) );
+
+		$partial = '<p><img src="https://linker.test/wp-content/uploads/2026/12/sample.gif" width="120" alt="Partial"></p>';
+		$output  = $styles->stamp_local_image_dimensions( $partial );
+		self::assertStringContainsString( 'width="120"', $output );
+		self::assertStringContainsString( 'height="360"', $output );
+
+		$this->assertConditionsMet();
+	}
+
+	/** Upload URLs that climb out of the uploads directory are ignored. */
+	public function test_stamp_local_image_dimensions_rejects_traversal_paths(): void {
+		$this->write_gif( $this->root . '/escape.gif', 640, 360 );
+		$this->write_gif( $this->uploads . '/escape.gif', 640, 360 );
+		mkdir( $this->uploads . '/2026' );
+
+		$styles  = new BlogPostStyles();
+		$direct  = '<p><img src="https://linker.test/wp-content/uploads/../escape.gif" alt="Escape"></p>';
+		$encoded = '<p><img src="https://linker.test/wp-content/uploads/2026/%2e%2e/escape.gif" alt="Escape"></p>';
+
+		$direct_output  = $styles->stamp_local_image_dimensions( $direct );
+		$encoded_output = $styles->stamp_local_image_dimensions( $encoded );
+
+		self::assertSame( $direct, $direct_output );
+		self::assertSame( $encoded, $encoded_output );
+		self::assertStringNotContainsString( 'width=', $direct_output );
+		self::assertStringNotContainsString( 'height=', $direct_output );
+		self::assertStringNotContainsString( 'width=', $encoded_output );
+		self::assertStringNotContainsString( 'height=', $encoded_output );
+
+		$this->assertConditionsMet();
+	}
+
+	/** External hosts and private upload subdirectories are left untouched. */
+	public function test_stamp_local_image_dimensions_ignores_external_hosts_and_private_uploads(): void {
+		$this->write_gif( $this->uploads . '/2026/12/external.gif', 640, 360 );
+		$this->write_gif( $this->uploads . '/linker-private/secret.gif', 640, 360 );
+
+		$styles   = new BlogPostStyles();
+		$external = '<p><img src="https://external.example/wp-content/uploads/2026/12/external.gif" alt="External"></p>';
+		$private  = '<p><img src="https://linker.test/wp-content/uploads/linker-private/secret.gif" alt="Private"></p>';
+		$relative = '<p><img src="/wp-content/uploads/linker-private/secret.gif" alt="Private"></p>';
+
+		self::assertSame( $external, $styles->stamp_local_image_dimensions( $external ) );
+		self::assertSame( $private, $styles->stamp_local_image_dimensions( $private ) );
+		self::assertSame( $relative, $styles->stamp_local_image_dimensions( $relative ) );
 
 		$this->assertConditionsMet();
 	}
@@ -322,6 +445,21 @@ final class BlogPostStylesTest extends TestCase {
 		self::assertSame( 1, substr_count( $output, '<style id="linker-post-css">' ) );
 
 		$this->assertConditionsMet();
+	}
+
+	/**
+	 * Writes a minimal GIF with the given dimensions.
+	 *
+	 * @param string $path   File path.
+	 * @param int    $width  Image width.
+	 * @param int    $height Image height.
+	 */
+	private function write_gif( string $path, int $width, int $height ): void {
+		$directory = dirname( $path );
+		if ( ! is_dir( $directory ) ) {
+			mkdir( $directory, 0777, true );
+		}
+		file_put_contents( $path, 'GIF89a' . pack( 'vv', $width, $height ) . "\x00\x00\x00\x3B" );
 	}
 
 	/**

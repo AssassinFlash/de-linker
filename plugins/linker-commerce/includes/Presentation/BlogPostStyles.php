@@ -157,6 +157,13 @@ final class BlogPostStyles {
 	);
 
 	/**
+	 * Image dimensions read from local uploads files, keyed by absolute path.
+	 *
+	 * @var array<string, array{int, int}|false>
+	 */
+	private static array $upload_dimensions = array();
+
+	/**
 	 * Whether the single post's CSS was already printed on this request.
 	 *
 	 * @var bool
@@ -181,6 +188,85 @@ final class BlogPostStyles {
 		add_action( 'a!windpress/core/runtime:enqueue_css_cache.after', array( $this, 'print_post_css' ), 20 );
 		add_action( 'a!windpress/core/runtime:enqueue_play_cdn.after', array( $this, 'print_post_css' ), 20 );
 		add_action( 'wp_head', array( $this, 'print_post_css' ), 1000010 );
+		add_filter( 'the_content', array( $this, 'stamp_local_image_dimensions' ), 12 );
+	}
+
+	/**
+	 * Adds width and height attributes to uploaded images that lack them.
+	 *
+	 * @param string $content Post content.
+	 * @return string
+	 */
+	public function stamp_local_image_dimensions( string $content ): string {
+		if ( false === stripos( $content, '<img' ) ) {
+			return $content;
+		}
+		$uploads = wp_upload_dir();
+		$basedir = rtrim( $uploads['basedir'], '/\\' );
+		if ( '' === $basedir ) {
+			return $content;
+		}
+		$tags = new \WP_HTML_Tag_Processor( $content );
+		while ( $tags->next_tag( array( 'tag_name' => 'IMG' ) ) ) {
+			$width  = $tags->get_attribute( 'width' );
+			$height = $tags->get_attribute( 'height' );
+			if ( is_string( $width ) && '' !== trim( $width ) && is_string( $height ) && '' !== trim( $height ) ) {
+				continue;
+			}
+			$src = $tags->get_attribute( 'src' );
+			if ( ! is_string( $src ) || '' === $src ) {
+				continue;
+			}
+			$url_host  = wp_parse_url( $src, PHP_URL_HOST );
+			$base_host = wp_parse_url( $uploads['baseurl'], PHP_URL_HOST );
+			if ( is_string( $url_host ) && '' !== $url_host && ( ! is_string( $base_host ) || strtolower( $url_host ) !== strtolower( $base_host ) ) ) {
+				continue;
+			}
+			$path = wp_parse_url( $src, PHP_URL_PATH );
+			if ( ! is_string( $path ) ) {
+				continue;
+			}
+			$marker = '/wp-content/uploads/';
+			$offset = strpos( $path, $marker );
+			if ( false === $offset ) {
+				continue;
+			}
+			$relative = ltrim( rawurldecode( substr( $path, $offset + strlen( $marker ) ) ), '/' );
+			if ( '' === $relative || str_contains( $relative, '..' ) || str_contains( $relative, "\0" ) || 1 !== preg_match( '~^\d{4}/\d{2}/[A-Za-z0-9._ -]+$~', $relative ) ) {
+				continue;
+			}
+			$full = $basedir . '/' . $relative;
+			if ( ! array_key_exists( $full, self::$upload_dimensions ) ) {
+				$dimensions = false;
+				$real_base  = realpath( $basedir );
+				$real_file  = realpath( $full );
+				if ( false !== $real_base && false !== $real_file
+					&& str_starts_with( $real_file, rtrim( $real_base, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR )
+					&& is_file( $real_file ) && is_readable( $real_file ) ) {
+					$image = wp_getimagesize( $real_file );
+					if ( is_array( $image ) && $image[0] > 0 && $image[1] > 0 ) {
+						$dimensions = array( (int) $image[0], (int) $image[1] );
+					}
+				}
+				self::$upload_dimensions[ $full ] = $dimensions;
+			}
+			$dimensions = self::$upload_dimensions[ $full ];
+			if ( false === $dimensions ) {
+				continue;
+			}
+			if ( ! is_string( $width ) || '' === trim( $width ) ) {
+				$tags->set_attribute( 'width', (string) $dimensions[0] );
+			}
+			if ( ! is_string( $height ) || '' === trim( $height ) ) {
+				$tags->set_attribute( 'height', (string) $dimensions[1] );
+			}
+		}
+		return $tags->get_updated_html();
+	}
+
+	/** Clears the cached upload image dimensions. */
+	public static function reset_dimension_cache(): void {
+		self::$upload_dimensions = array();
 	}
 
 	/** Registers the post CSS meta field. */
