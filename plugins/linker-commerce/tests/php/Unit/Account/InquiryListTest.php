@@ -50,6 +50,7 @@ final class InquiryListTest extends TestCase {
 	private function inquiry( bool $again, string $status = 'completed', string $number = 'QT-2026-0001' ) {
 		$order = Mockery::mock( WC_Order::class );
 		$order->allows( 'get_id' )->andReturn( 20 );
+		$order->allows( 'get_items' )->andReturn( array( Mockery::mock( WC_Order_Item_Product::class ) ) );
 		$order->allows( 'get_view_order_url' )->andReturn( 'https://example.test/my-account/inquiry/20/' );
 		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( $number );
 		$order->allows( 'has_status' )->andReturnUsing(
@@ -63,6 +64,23 @@ final class InquiryListTest extends TestCase {
 			}
 		);
 		return $order;
+	}
+
+	/** A service message has a topic and cannot repopulate a product draft. */
+	public function test_support_message_has_a_topic_and_no_repeat_cart(): void {
+		WP_Mock::userFunction( 'sanitize_key', array( 'return' => static fn ( string $value ): string => strtolower( $value ) ) );
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 43 );
+		$order->allows( 'get_items' )->andReturn( array() );
+		$order->allows( 'get_view_order_url' )->andReturn( 'https://example.test/my-account/inquiry/43/' );
+		$order->allows( 'has_status' )->andReturnUsing( static fn ( $statuses ) => is_array( $statuses ) );
+		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( '' );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'contact' );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_topic' )->andReturn( 'support' );
+
+		$this->assertSame( array( 'view' ), array_keys( ( new InquiryList() )->actions( array(), $order ) ) );
+		$this->assertSame( 'Support after delivery', InquiryList::items_summary( $order ) );
+		$this->assertSame( 'support', InquiryList::message_topic( $order ) );
 	}
 
 	/**

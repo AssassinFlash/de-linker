@@ -249,7 +249,7 @@ final class AccountTemplates {
 				$order = $this->args['order'] ?? null;
 				// phpcs:ignore WordPress.WP.Capabilities.Unknown -- Woo's per-order meta capability.
 				if ( $order instanceof WC_Order && current_user_can( 'view_order', $order->get_id() ) ) {
-					do_action( 'woocommerce_view_order', $order->get_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WooCommerce.Commenting.CommentHooks -- Native hook documented in Woo account templates.
+					InquiryList::details( $order );
 				}
 				break;
 			case 'before-orders':
@@ -611,7 +611,11 @@ final class AccountTemplates {
 						'completed'         => $order->has_status( 'completed' ),
 						'cancelled'         => $order->has_status( 'cancelled' ),
 					);
-					foreach ( $this->statuses() as $status ) {
+					$stages  = $this->statuses();
+					if ( 'support' === InquiryList::message_topic( $order ) && ! $reached[ Statuses::QUOTATION ] && ! $order->has_status( Statuses::QUOTATION ) ) {
+						$stages = array_diff( $stages, array( Statuses::QUOTATION ) );
+					}
+					foreach ( $stages as $status ) {
 						$current = $order->has_status( $status );
 						$html   .= $this->fragment(
 							'stage',
@@ -934,39 +938,21 @@ final class AccountTemplates {
 	 * @return array<string, mixed>
 	 */
 	private function order_row( WC_Order $order ): array {
-		$count = 0;
-		foreach ( $order->get_items() as $item ) {
-			$count += $item->get_quantity();
-		}
-			return array(
-				'order'            => $order,
-				'id'               => $order->get_id(),
-				'number'           => $order->get_order_number(),
-				'status'           => Statuses::customer_label( $order, wc_get_order_status_name( $order->get_status() ) ),
-				'status-slug'      => $order->get_status(),
-				'date'             => $order->get_date_created() ? wc_format_datetime( $order->get_date_created() ) : '',
-				'total'            => $this->prices->shows_order_total( $order ) ? $order->get_formatted_order_total() : '',
-				'url'              => $order->get_view_order_url(),
-				'items-summary'    => self::items_summary( $count ),
-				/* translators: %s: inquiry number. */
-				'view-aria'        => sprintf( __( 'View inquiry %s', 'linker-commerce' ), '#' . $order->get_order_number() ),
-				'quotation'        => InquiryList::has_quotation( $order ) ? '1' : '',
-				'quotation_number' => InquiryList::quotation_number( $order ),
-				'quotation_url'    => InquiryList::has_quotation( $order ) ? DocumentDownload::quotation_url( $order ) : '',
-			);
-	}
-
-	/**
-	 * How many products an inquiry holds, as the list reads it: "3 products",
-	 * "1 product".
-	 *
-	 * @param int $count The inquiry's product quantity.
-	 */
-	private static function items_summary( int $count ): string {
-		return sprintf(
-			/* translators: %s: number of products in the inquiry. */
-			_n( '%s product', '%s products', $count, 'linker-commerce' ),
-			number_format_i18n( $count )
+		return array(
+			'order'            => $order,
+			'id'               => $order->get_id(),
+			'number'           => $order->get_order_number(),
+			'status'           => Statuses::customer_label( $order, wc_get_order_status_name( $order->get_status() ) ),
+			'status-slug'      => $order->get_status(),
+			'date'             => $order->get_date_created() ? wc_format_datetime( $order->get_date_created() ) : '',
+			'total'            => $this->prices->shows_order_total( $order ) ? $order->get_formatted_order_total() : '',
+			'url'              => $order->get_view_order_url(),
+			'items-summary'    => InquiryList::items_summary( $order ),
+			/* translators: %s: inquiry number. */
+			'view-aria'        => sprintf( __( 'View inquiry %s', 'linker-commerce' ), '#' . $order->get_order_number() ),
+			'quotation'        => InquiryList::has_quotation( $order ) ? '1' : '',
+			'quotation_number' => InquiryList::quotation_number( $order ),
+			'quotation_url'    => InquiryList::has_quotation( $order ) ? DocumentDownload::quotation_url( $order ) : '',
 		);
 	}
 

@@ -9,6 +9,9 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Account;
 
+use Linker\Commerce\Contact\Form;
+use Linker\Commerce\Contact\FormFields;
+use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Quotation\Issuer;
@@ -32,6 +35,66 @@ final class InquiryList {
 	 * account-workspace.md §0.3).
 	 */
 	public const DATASHEET_META = '_delinker_datasheet_url';
+
+	/**
+	 * Only contact messages without product lines need a topic instead of a quantity.
+	 *
+	 * @param WC_Order $order Customer inquiry.
+	 */
+	public static function message_topic( WC_Order $order ): string {
+		if ( $order->get_items() || 'contact' !== $order->get_meta( '_linker_inquiry_source' ) ) {
+			return '';
+		}
+		return FormFields::intent( $order->get_meta( '_linker_inquiry_topic' ) );
+	}
+
+	/**
+	 * The overview and the inquiry list describe the same receipt.
+	 *
+	 * @param WC_Order $order Customer inquiry.
+	 */
+	public static function items_summary( WC_Order $order ): string {
+		$topic = self::message_topic( $order );
+		if ( '' !== $topic ) {
+			return Form::intent_label( $topic );
+		}
+		$count = 0;
+		foreach ( $order->get_items() as $item ) {
+			$count += $item->get_quantity();
+		}
+		return sprintf(
+			/* translators: %s: number of products in the inquiry. */
+			_n( '%s product', '%s products', $count, 'linker-commerce' ),
+			number_format_i18n( $count )
+		);
+	}
+
+	/**
+	 * Keep Woo's message, address and extension hooks. A message has no cart to rebuild.
+	 *
+	 * @param WC_Order $order Inquiry the current user is entitled to view.
+	 */
+	public static function details( WC_Order $order ): void {
+		$topic   = self::message_topic( $order );
+		$contact = '' !== $topic ? PageUrls::translated( 'contact' ) : '';
+		$disable = static fn (): array => array();
+		if ( '' !== $topic ) {
+			echo '<div class="linker-account-topic"><strong>' . esc_html( Form::intent_label( $topic ) ) . '</strong>';
+			if ( '' !== $contact ) {
+				$url = add_query_arg( FormFields::INTENT_FIELD, $topic, $contact );
+				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $url ) . '">' . esc_html__( 'Send another message', 'linker-commerce' ) . '</a>';
+			}
+			echo '</div>';
+			add_filter( 'woocommerce_valid_order_statuses_for_order_again', $disable, PHP_INT_MAX );
+		}
+		try {
+			do_action( 'woocommerce_view_order', $order->get_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WooCommerce.Commenting.CommentHooks -- Woo account hook.
+		} finally {
+			if ( '' !== $topic ) {
+				remove_filter( 'woocommerce_valid_order_statuses_for_order_again', $disable, PHP_INT_MAX );
+			}
+		}
+	}
 
 	/**
 	 * Column headings of the list; replaces WooCommerce's.
@@ -80,6 +143,9 @@ final class InquiryList {
 					'name' => __( 'Quotation (PDF)', 'linker-commerce' ),
 				);
 			}
+		}
+		if ( ! $order->get_items() ) {
+			return $ours;
 		}
 		/** This filter is documented in woocommerce/includes/wc-template-functions.php */
 		$again = apply_filters( 'woocommerce_valid_order_statuses_for_order_again', array( 'completed' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter, applied as woocommerce_order_again_button() applies it.
