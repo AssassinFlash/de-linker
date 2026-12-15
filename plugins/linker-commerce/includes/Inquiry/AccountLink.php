@@ -82,7 +82,7 @@ final class AccountLink {
 	public static function quotation_url( WC_Order $order ): string {
 		$account = self::account_url( $order );
 		if ( $order->get_customer_id() > 0 ) {
-			return add_query_arg( array( 'linker_quotation' => $order->get_id() ), $account );
+			return add_query_arg( self::owned_args( $order->get_id() ), $account );
 		}
 		if ( ! email_exists( $order->get_billing_email() ) ) {
 			$account = wc_get_endpoint_url( 'register', '', $account );
@@ -102,12 +102,25 @@ final class AccountLink {
 	}
 
 	/**
-	 * Carry the native receipt between the account's login and registration forms.
+	 * The existing quotation parameter names an inquiry. It grants no access or claim.
+	 *
+	 * @param int $id Owned inquiry or quotation order ID.
+	 * @return array{linker_quotation?:int}
+	 */
+	public static function owned_args( int $id ): array {
+		return $id > 0 ? array( 'linker_quotation' => $id ) : array();
+	}
+
+	/**
+	 * Keep the inquiry when leaving its login screen for another account form.
 	 *
 	 * @param string $url Local account form URL.
 	 */
 	public static function continue_at( string $url ): string {
 		$args = self::request_args();
+		if ( ! $args && is_account_page() && is_wc_endpoint_url( 'view-order' ) ) {
+			$args = self::owned_args( absint( get_query_var( 'view-order' ) ) );
+		}
 		return $args && '' !== $url ? add_query_arg( $args, $url ) : $url;
 	}
 
@@ -288,7 +301,7 @@ final class AccountLink {
 				'linker_key'     => sanitize_text_field( wp_unslash( $_GET['linker_key'] ) ),
 			);
 		}
-		return isset( $_GET['linker_quotation'] ) && is_scalar( $_GET['linker_quotation'] ) ? array( 'linker_quotation' => absint( $_GET['linker_quotation'] ) ) : array();
+		return isset( $_GET['linker_quotation'] ) && is_scalar( $_GET['linker_quotation'] ) ? self::owned_args( absint( $_GET['linker_quotation'] ) ) : array();
 		// phpcs:enable
 	}
 

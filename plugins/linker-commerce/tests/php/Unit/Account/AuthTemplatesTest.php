@@ -112,6 +112,13 @@ final class AuthTemplatesTest extends TestCase {
 	 */
 	public function test_recovery_links_follow_the_visitor( string $file, bool $signed_in, string $account_url ): void {
 		$this->plain_text();
+		WP_Mock::userFunction(
+			'is_wc_endpoint_url',
+			array(
+				'args'   => array( 'view-order' ),
+				'return' => false,
+			)
+		);
 		WP_Mock::userFunction( 'is_account_page', array( 'return' => true ) );
 		WP_Mock::userFunction( 'is_user_logged_in', array( 'return' => $signed_in ) );
 		WP_Mock::userFunction(
@@ -179,6 +186,13 @@ final class AuthTemplatesTest extends TestCase {
 	 */
 	public function test_recovery_retry_keeps_notice_and_input_inside_the_card(): void {
 		$this->plain_text();
+		WP_Mock::userFunction(
+			'is_wc_endpoint_url',
+			array(
+				'args'   => array( 'view-order' ),
+				'return' => false,
+			)
+		);
 		WP_Mock::userFunction( 'is_account_page', array( 'return' => true ) );
 		WP_Mock::userFunction( 'is_user_logged_in', array( 'return' => true ) );
 		WP_Mock::userFunction( 'wc_get_page_permalink', array( 'return' => 'https://example.test/my-account/' ) );
