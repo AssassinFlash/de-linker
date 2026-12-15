@@ -41,6 +41,7 @@ abstract class TestCase extends WP_Mock\Tools\TestCase {
 		WP_Mock::userFunction( 'pll_the_languages' )->andReturn( false )->byDefault();
 		WP_Mock::userFunction( 'trailingslashit', array( 'return' => static fn( string $url ): string => rtrim( $url, '/' ) . '/' ) )->byDefault();
 		WP_Mock::userFunction( 'home_url' )->andReturn( 'http://linker.test/' )->byDefault();
+		WP_Mock::userFunction( 'plugins_url' )->andReturnUsing( static fn( string $path = '' ): string => 'http://linker.test/wp-content/plugins/linker-commerce/' . ltrim( $path, '/' ) )->byDefault();
 		WP_Mock::userFunction( 'has_filter' )->andReturn( false )->byDefault();
 		WP_Mock::userFunction( 'get_post_meta' )->andReturn( '' )->byDefault();
 		WP_Mock::userFunction( 'get_posts' )->andReturn( array() )->byDefault();
