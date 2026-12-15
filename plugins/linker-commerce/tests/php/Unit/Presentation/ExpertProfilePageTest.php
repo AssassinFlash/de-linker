@@ -9,7 +9,9 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
+use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\ExpertProfilePage;
+use Linker\Commerce\Presentation\ExternalAuthorityProof;
 use Linker\Commerce\Storefront\PageSchema;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
@@ -104,7 +106,12 @@ final class ExpertProfilePageTest extends TestCase {
 		self::assertStringContainsString( 'href="' . $home . 'guide/"', $html );
 		self::assertStringContainsString( '<strong>A guide</strong>', $html );
 		self::assertSame( 1, substr_count( $html, 'class="lk-ep-category"' ) );
-		self::assertStringContainsString( '10 Technical Guides', $html );
+		self::assertStringContainsString( 'de' === $lang ? '1 Fachleitfaden' : '1 Technical Guide', $html );
+		self::assertStringContainsString( ExternalAuthorityProof::ENERGYTECH_PUBLICATION_URL, $html );
+		self::assertStringContainsString( ExternalAuthorityProof::ENERGYTECH_PUBLICATION_TITLE, $html );
+		self::assertStringContainsString( ContactChannels::CHESTER_ENERGYTECH, $html );
+		self::assertStringContainsString( 'class="lk-ep-ext-drawer"', $html );
+		self::assertSame( 2, substr_count( $html, 'class="lk-ep-ext-card"' ) );
 		self::assertStringContainsString( '<time datetime="2026-11-29">' . ( 'de' === $lang ? '29.11.2026' : 'Nov 29, 2026' ) . '</time>', $html );
 		$schema  = new PageSchema();
 		$article = $schema->article_schema( array( 'dateModified' => '2026-11-29T00:00:00+00:00' ) );
@@ -122,6 +129,16 @@ final class ExpertProfilePageTest extends TestCase {
 		self::assertSame( 'WebPage', $article['mainEntityOfPage']['@type'] );
 		self::assertSame( $home . 'guide/', $article['mainEntityOfPage']['@id'] );
 		self::assertSame( $article['mainEntityOfPage']['reviewedBy']['@id'], $nodes[0]['mainEntity']['@id'] );
+		self::assertCount( 3, $nodes[0]['hasPart'] );
+		self::assertSame( 'TechArticle', $nodes[0]['hasPart'][0]['@type'] );
+		self::assertSame( ExternalAuthorityProof::ENERGYTECH_PUBLICATION_URL, $nodes[0]['hasPart'][0]['url'] );
+		self::assertSame( $nodes[0]['mainEntity']['@id'], $nodes[0]['hasPart'][0]['author']['@id'] );
+		self::assertSame( 'Dataset', $nodes[0]['hasPart'][1]['@type'] );
+		self::assertSame( ExternalAuthorityProof::MENDELEY_DATASET_DOI_URL, $nodes[0]['hasPart'][1]['identifier'] );
+		self::assertSame( $nodes[0]['mainEntity']['@id'], $nodes[0]['hasPart'][1]['creator']['@id'] );
+		self::assertSame( 'Dataset', $nodes[0]['hasPart'][2]['@type'] );
+		self::assertSame( ExternalAuthorityProof::ZENODO_DATASET_DOI_URL, $nodes[0]['hasPart'][2]['identifier'] );
+		self::assertSame( $nodes[0]['mainEntity']['@id'], $nodes[0]['hasPart'][2]['creator']['@id'] );
 		self::assertSame( $profile, $nodes[0]['mainEntity']['url'] );
 		self::assertSame( $lang, $nodes[0]['inLanguage'] );
 		self::assertSame( 'BreadcrumbList', $nodes[1]['@type'] );

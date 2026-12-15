@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Storefront;
 
+use Linker\Commerce\Presentation\ExternalAuthorityProof;
 use Linker\Commerce\Presentation\PageUrls;
 use WP_Post;
 
@@ -164,6 +165,7 @@ final class PageEntities {
 			'dateModified' => get_post_modified_time( 'c', true, $this->post ),
 			'isPartOf'     => array( '@id' => $this->home . '#website' ),
 			'mainEntity'   => $this->publisher()->chester(),
+			'hasPart'      => ExternalAuthorityProof::expert_has_part( $this->publisher()->chester_id ),
 		);
 		$ancestor = array(
 			'label' => __( 'About', 'linker-commerce' ),

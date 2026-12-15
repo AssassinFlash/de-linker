@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Storefront;
 
 use Linker\Commerce\Presentation\ContactChannels;
+use Linker\Commerce\Presentation\ExternalAuthorityProof;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Settings\Options;
 
@@ -135,6 +136,7 @@ final readonly class SchemaPublisher {
 				'knowsAbout'    => array( 'Battery Energy Storage Systems (BESS)', 'Hybrid Solar Inverters', 'Residential Battery Storage', 'Commercial and Industrial Energy Storage', 'Utility-Scale Battery Storage', 'LFP Battery Technology', 'VDE-AR-N 4105', 'VDE-AR-N 4110' ),
 				'legalName'     => 'Linker Technology GmbH',
 				'sameAs'        => ContactChannels::company_same_as(),
+				'subjectOf'     => ExternalAuthorityProof::organization_subject_of(),
 				'vatID'         => 'DE367367711',
 				'identifier'    => array(
 					'@type'      => 'PropertyValue',

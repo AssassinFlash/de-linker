@@ -418,7 +418,8 @@ final class CompatibilityMatrixPage {
 
 	/** Planning and contact destinations, including when the reference is unavailable. */
 	private static function destinations(): string {
-		$html = '<footer class="lk-matrix-handoff">' . DirectInquiryLink::handoff( 'compatibility' );
+		$lang = str_starts_with( ProductLanguage::locale(), 'de' ) ? 'de' : 'en';
+		$html = ExternalAuthorityProof::middleman_stage( $lang, true ) . '<footer class="lk-matrix-handoff">' . DirectInquiryLink::handoff( 'compatibility' );
 		foreach ( array(
 			'faq-download' => __( 'FAQ and documents', 'linker-commerce' ),
 		) as $slug => $label ) {

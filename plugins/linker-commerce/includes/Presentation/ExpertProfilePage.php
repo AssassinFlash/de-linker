@@ -29,6 +29,7 @@ final class ExpertProfilePage {
 			array( __( 'Grid connection documentation', 'linker-commerce' ), __( 'He reviews ZEREZ-IDs under NELEV § 4, EnWG § 14a requirements and the scope of unit and plant certificates under VDE-AR-N 4105 and 4110. The local distribution system operator approves the grid connection. A licensed electrical contractor is responsible for installation.', 'linker-commerce' ) ),
 		);
 		$tools    = array(
+			'solution/commercial-storage'    => 'de' === $lang ? 'Gewerbespeicher (30 kW – 5 MWh)' : 'Commercial & industrial storage',
 			'inverter-battery-compatibility' => __( 'Compatibility matrix', 'linker-commerce' ),
 			'eu-grid-compliance'             => __( 'EU Grid Compliance Hub', 'linker-commerce' ),
 			'faq-download'                   => __( 'Engineering Document Center', 'linker-commerce' ),
@@ -62,7 +63,7 @@ final class ExpertProfilePage {
 					<p class="lk-ep-eyebrow"><?php esc_html_e( 'Technical author & storage specialist', 'linker-commerce' ); ?></p>
 					<h1>Chester John</h1>
 					<p class="lk-ep-summary"><?php esc_html_e( 'Storage Solutions Specialist at Linker Technology GmbH (Barleben, Germany) — residential and C&I energy storage sizing from 5 to 261+ kWh, OEM pairing verification, and German grid documentation review.', 'linker-commerce' ); ?></p>
-					<ul class="lk-ep-metrics"><li><?php esc_html_e( '5–261+ kWh Sizing', 'linker-commerce' ); ?></li><li>VDE 4105/4110 &amp; ZEREZ</li><li><?php esc_html_e( '10 Technical Guides', 'linker-commerce' ); ?></li></ul>
+					<ul class="lk-ep-metrics"><li><?php esc_html_e( '5–261+ kWh Sizing', 'linker-commerce' ); ?></li><li>VDE 4105/4110 &amp; ZEREZ</li><li><?php echo esc_html( 'de' === $lang ? ( 1 === count( $guides ) ? '1 Fachleitfaden' : sprintf( '%d Fachleitfäden', count( $guides ) ) ) : sprintf( '%d Technical %s', count( $guides ), 1 === count( $guides ) ? 'Guide' : 'Guides' ) ); ?></li></ul>
 					<div class="lk-ep-actions">
 						<?php echo DirectInquiryLink::actions( __( 'Discuss your project', 'linker-commerce' ) . ' →', $context, $contact, 'lk-ep-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped quote and chat links. ?>
 						<?php echo ContactChannels::social_links( 'chester', 'lk-ep-socials' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by ContactChannels. ?>
@@ -80,6 +81,7 @@ final class ExpertProfilePage {
 					<?php endforeach; ?>
 				</div>
 			</section>
+			<?php echo ExternalAuthorityProof::expert_publications( $lang ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in ExternalAuthorityProof. ?>
 			<section class="lk-ep-guides"><h2><?php esc_html_e( 'Guides written and technically reviewed by Chester', 'linker-commerce' ); ?></h2>
 				<ul><?php foreach ( $guides as $guide ) : ?>
 					<li><a href="<?php echo esc_url( (string) get_permalink( $guide ) ); ?>">

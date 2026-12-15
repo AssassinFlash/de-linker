@@ -84,6 +84,21 @@ final class PageUrls {
 		return self::root() . ( 'de' === $lang ? 'de/marke/' : 'brand/' ) . $slug . '/';
 	}
 
+	/**
+	 * Public localized archive for a Woo product category term.
+	 *
+	 * @param string $en_slug English product_cat slug.
+	 * @param string $de_slug German product_cat slug.
+	 * @param string $lang    Requested edition.
+	 */
+	public static function product_category( string $en_slug, string $de_slug, string $lang ): string {
+		$root = self::root();
+		if ( '' === $root || '/' === $root ) {
+			return '';
+		}
+		return $root . ( 'de' === $lang ? 'de/produkt-kategorie/' . $de_slug : 'product-category/' . $en_slug ) . '/';
+	}
+
 	/** Canonical site origin for entities shared by both languages. */
 	public static function root(): string {
 		return trailingslashit( (string) get_option( 'home' ) );
