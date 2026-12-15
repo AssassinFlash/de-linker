@@ -39,26 +39,29 @@
 	const quantities = ( form ) => Array.from( form?.querySelectorAll( 'input.qty' ) || [] );
 	const send = inquiry?.querySelector( '.linker-inquiry-form button[type="submit"]' );
 	const notice = draftSurface?.querySelector( '[data-inquiry-draft-pending]' );
-	const inquiryCart = inquiry?.querySelector( '.woocommerce-cart-form' );
-	if ( inquiryCart && typeof window.jQuery === 'function' && ! window.jQuery.isReady ) {
+	let continuation;
+	const initialCart = draftForm();
+	if ( initialCart && typeof window.jQuery === 'function' && ! window.jQuery.isReady ) {
 		let updateRequested = false;
 		const holdUpdate = ( event ) => {
+			// The standalone draft also has a native Proceed submission.
+			// Only an account handoff needs its update to wait for Woo.
+			if ( ! inquiry && ! continuation ) return;
 			event.preventDefault();
 			event.stopPropagation();
 			updateRequested = true;
 		};
-		inquiryCart.addEventListener( 'submit', holdUpdate );
+		initialCart.addEventListener( 'submit', holdUpdate );
 		// The deferred Woo cart script binds its update handler on jQuery ready.
 		document.addEventListener( 'DOMContentLoaded', () => window.jQuery( () => {
-			inquiryCart.removeEventListener( 'submit', holdUpdate );
-			const edited = quantities( inquiryCart ).find( ( input ) => input.value !== input.defaultValue );
+			initialCart.removeEventListener( 'submit', holdUpdate );
+			const edited = quantities( initialCart ).find( ( input ) => input.value !== input.defaultValue );
 			if ( edited ) {
 				edited.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-				if ( updateRequested ) inquiryCart.querySelector( '[name="update_cart"]' ).click();
+				if ( updateRequested ) initialCart.querySelector( '[name="update_cart"]' ).click();
 			}
 		} ), { once: true } );
 	}
-	let continuation;
 	function syncDraftState() {
 		const form = draftForm();
 		const busy = Boolean( form?.classList.contains( 'processing' ) );
