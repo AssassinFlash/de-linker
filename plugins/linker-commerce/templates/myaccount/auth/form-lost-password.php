@@ -20,6 +20,7 @@ defined( 'ABSPATH' ) || exit;
 			<header class="linker-auth-card-heading">
 				<h1 id="linker-auth-reset"><?php esc_html_e( 'Reset your password', 'linker-commerce' ); ?></h1>
 				<p><?php echo esc_html( apply_filters( 'woocommerce_lost_password_message', __( 'We’ll email you a link to set a new password.', 'linker-commerce' ) ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WooCommerce.Commenting.CommentHooks.MissingHookComment -- Native filter documented in Woo's form-lost-password.php. ?></p>
+				<?php echo \Linker\Commerce\Presentation\ContactChannels::form_assistant(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped component markup. ?>
 			</header>
 
 			<?php
@@ -32,14 +33,14 @@ defined( 'ABSPATH' ) || exit;
 			?>
 
 			<p class="linker-auth-links">
-				<a href="<?php echo esc_url( wc_get_page_permalink( 'myaccount' ) ); ?>">
+				<a href="<?php echo esc_url( \Linker\Commerce\Account\AuthTemplates::form_url( (string) wc_get_page_permalink( 'myaccount' ) ) ); ?>">
 					<?php if ( is_user_logged_in() ) : ?>
 						<?php esc_html_e( 'My account', 'linker-commerce' ); ?>
 					<?php else : ?>
 						<?php esc_html_e( 'Back to sign in', 'linker-commerce' ); ?>
 					<?php endif; ?>
 				</a>
-				<?php echo \Linker\Commerce\Presentation\AccountLinks::create(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped data in the LC registration fragment. ?>
+				<?php echo \Linker\Commerce\Presentation\AccountLinks::registration( \Linker\Commerce\Account\ProductReturn::query() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped data in the LC registration fragment. ?>
 			</p>
 		</section>
 	</div>

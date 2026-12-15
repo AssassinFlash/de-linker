@@ -508,11 +508,38 @@ for (const locale of ['en', 'de'] as const) {
 					).toBe(width);
 				}
 				await create.click();
-				await expect(page).toHaveURL(
-					instance().url +
-						account +
-						(locale === 'de' ? 'registrieren/' : 'register/')
+				const registration =
+					account + (locale === 'de' ? 'registrieren/' : 'register/');
+				if (surface !== 'product') {
+					await expect(page).toHaveURL(instance().url + registration);
+					return;
+				}
+				const registerUrl = new URL(page.url());
+				expect(registerUrl.pathname).toBe(registration);
+				expect(registerUrl.searchParams.get('redirect_to')).toBe(
+					instance().url + route
 				);
+				await page
+					.locator(
+						'form[data-linker-register] a[href*="' +
+							account +
+							'"]:visible'
+					)
+					.first()
+					.click();
+				const loginUrl = new URL(page.url());
+				expect(loginUrl.pathname).toBe(account);
+				expect(loginUrl.searchParams.get('redirect_to')).toBe(
+					instance().url + route
+				);
+				if (mobileProduct) {
+					await expect(
+						page.locator('a.linker-form-assistant')
+					).toBeVisible();
+					await expect(
+						page.locator('.linker-genie-open')
+					).toBeHidden();
+				}
 			});
 		}
 		if (width === 390) {

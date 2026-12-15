@@ -224,7 +224,7 @@ final class ProductSummary {
 			return '';
 		}
 		if ( '' !== (string) $view['price']['url'] ) {
-			return '<a class="pdp-price-login" rel="nofollow" href="' . esc_url( (string) $view['price']['url'] ) . '">' . esc_html( (string) $view['price']['html'] ) . '</a> ' . AccountLinks::create();
+			return '<a class="pdp-price-login" rel="nofollow" href="' . esc_url( (string) $view['price']['url'] ) . '">' . esc_html( (string) $view['price']['html'] ) . '</a> ' . AccountLinks::registration( array( 'redirect_to' => rawurlencode( (string) get_permalink( (int) $view['id'] ) ) ) );
 		}
 		return '<span class="pdp-price-net">' . wp_kses_post( (string) $view['price']['html'] ) . '</span>';
 	}
