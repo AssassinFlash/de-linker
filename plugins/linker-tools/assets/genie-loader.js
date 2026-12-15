@@ -21,7 +21,7 @@
 		const targets =
 			region.id === 'linker-compatibility-matrix'
 				? '.lk-matrix-kpis, .lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
-				: 'button, input, textarea, select, a[href], [role="button"]';
+				: 'button, input, textarea, select, a[href], [role="button"], .linker-account-detail .amount, .linker-account-row-amount, .linker-account-quotation-number';
 		let frame;
 		function update() {
 			frame = undefined;
