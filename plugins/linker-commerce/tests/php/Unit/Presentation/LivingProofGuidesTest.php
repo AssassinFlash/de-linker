@@ -109,9 +109,11 @@ final class LivingProofGuidesTest extends TestCase {
 		WP_Mock::userFunction( 'get_post_meta' )->with( 93, '_wp_attachment_image_alt', true )->andReturn( '' );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null )->byDefault();
 		WP_Mock::userFunction( 'get_page_by_path' )->with( 'goodwe-hybrid-inverter-and-twin-lynx-battery-stacks-exterior-brick-wall', OBJECT, 'attachment' )->andReturn( $cover );
-		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->with( 92, 'large' )->andReturn( '/installation.webp' );
+		WP_Mock::userFunction( 'wp_get_attachment_image_src' )->with( 92, 'large' )->andReturn( array( '/installation.webp', 1024, 576, true ) );
 		WP_Mock::userFunction( 'get_permalink' )->with( $guide )->andReturn( '/guide/' );
-		self::assertStringContainsString( 'src="/installation.webp"', LivingProofGuides::render( array( 'scene' => 'home' ) ) );
+		$html = LivingProofGuides::render( array( 'scene' => 'home' ) );
+		self::assertStringContainsString( 'src="/installation.webp"', $html );
+		self::assertStringContainsString( 'width="1024" height="576"', $html );
 	}
 
 	/** The latest German guide leads, followed by its scene's distinct curated editions. */
@@ -161,7 +163,7 @@ final class LivingProofGuidesTest extends TestCase {
 		WP_Mock::userFunction( 'get_post_thumbnail_id' )->andReturn( 80 );
 		WP_Mock::userFunction( 'get_post_meta' )->with( 80, '_wp_attached_file', true )->andReturn( 'guide.webp' );
 		WP_Mock::userFunction( 'get_post_meta' )->with( 80, '_wp_attachment_image_alt', true )->andReturn( '' );
-		WP_Mock::userFunction( 'wp_get_attachment_image_url' )->with( 80, 'large' )->andReturn( '/guide.webp' );
+		WP_Mock::userFunction( 'wp_get_attachment_image_src' )->with( 80, 'large' )->andReturn( array( '/guide.webp', 1024, 576, true ) );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( $post ) => '/de/' . ( $post instanceof WP_Post ? $post->post_name : 'blog' ) . '/' );
 		WP_Mock::userFunction( 'get_the_title' )->with( $fresh )->andReturn( 'Winterbetrieb planen' );
 		WP_Mock::userFunction( 'get_the_excerpt' )->with( $fresh )->andReturn( 'Prüfung nach § 9 EEG....Read More...' );
@@ -178,6 +180,7 @@ final class LivingProofGuidesTest extends TestCase {
 		$html                = LivingProofGuides::render( array( 'scene' => 'home' ) );
 		$markdown            = ( new AgentMarkdown() )->html_to_markdown( null, $html );
 		self::assertStringContainsString( 'alt="Winterbetrieb planen"', $html );
+		self::assertStringContainsString( 'width="1024" height="576"', $html );
 		self::assertSame( 3, substr_count( $markdown, '### [' ) );
 		self::assertStringContainsString( '### [Winterbetrieb planen](/de/inbetriebnahme-im-winter/)', $markdown );
 		self::assertStringContainsString( 'Prüfung nach § 9 EEG.', $html );

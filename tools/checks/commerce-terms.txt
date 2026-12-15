@@ -43,6 +43,13 @@ catalogue*
 catalog
 article
 articles
+# Positioning and internal tooling terms: copy presents project inquiries,
+# not wholesale supply, and never names design or video tooling.
+wholesale*
+Silent Lazy-Load
+Veo 3*
+Silkscreen*
+RGBA cutout*
 
 # German. The spec's own words plus the inflections that carry the same
 # meaning: Bestell* = Bestellung, Bestellungen, bestellt, bestellbar,
@@ -56,6 +63,8 @@ Bezahl*
 Warenkorb*
 Bestell*
 Zahlung*
+Großhandel*
+Großhändler*
 
 # Deliberately absent, each owned elsewhere:
 #   - German "Artikel" (the blog word) and "Katalog": tools/checks/german-copy.py

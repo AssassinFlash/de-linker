@@ -36,9 +36,9 @@ final class FamilyCards {
 	 *
 	 * With a `family` context (the catalogue's family view, spec: the live
 	 * shop lists one card per family) the card carries the live page's family
-	 * anatomy: `data-linker-family-card`, the family's article payload in a
-	 * `data-linker-products` JSON script, the series label as the title and
-	 * the model picker in place of the single-article model row.
+	 * anatomy: `data-linker-family-card`, the on-demand member endpoint in
+	 * `data-linker-family-url`, the series label as the title and the model
+	 * picker in place of the single-article model row.
 	 *
 	 * @param array<string, mixed>|string $atts Shortcode attributes (`family`).
 	 */
@@ -78,19 +78,13 @@ final class FamilyCards {
 			'data-application="' . esc_attr( (string) $facts->application ) . '"',
 			'data-compare-identities="' . esc_attr( (string) wp_json_encode( ComparePage::identities( null === $family ? array( $product_id ) : (array) $family['ids'] ) ) ) . '"',
 		);
-		$url   = (string) get_permalink( $product_id );
-
-		$html    = '<article class="sf-card product-card" data-linker-family-card ' . implode( ' ', $data ) . '>';
-		$payload = $multi ? $this->family_payload( (array) $family['ids'] ) : array();
 		if ( $multi ) {
-			// Keep the rating labels for the server-rendered picker only.
-			$members = array();
-			foreach ( $payload as $member ) {
-				unset( $member['model'], $member['shortLabel'], $member['gridBadge'] );
-				$members[] = $member;
-			}
-			$html .= '<script type="application/json" data-linker-products>' . wp_json_encode( $members, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ) . '</script>';
+			$data[] = 'data-linker-family-url="' . esc_url( rest_url( 'linker/v1/family-cards' ) . '?family=' . (int) $family['lead'] . '&lang=' . ( ProductLanguage::is_de() ? 'de' : 'en' ) ) . '"';
 		}
+		$url   = (string) get_permalink( $product_id );
+		$pills = $multi ? $this->pill_rows( (array) $family['ids'] ) : array();
+
+		$html  = '<article class="sf-card product-card" data-linker-family-card ' . implode( ' ', $data ) . '>';
 		$html .= '<div class="sf-card-media card-media">';
 		$html .= '<a data-card-media-link href="' . esc_url( $url ) . '" aria-label="' . esc_attr( $title ) . '">';
 		foreach ( \array_slice( (array) $card['gallery'], 0, 1 ) as $image_id ) {
@@ -120,7 +114,7 @@ final class FamilyCards {
 		$html .= '</div>';
 		$facts = $product instanceof WC_Product ? Materials::card_facts( $product, 4 ) : array();
 		if ( $multi ) {
-			$html .= $this->family_picker( $payload, $product_id );
+			$html .= $this->family_picker( $pills, $product_id );
 		} else {
 			$model_terms = get_the_terms( $product_id, 'pa_model' );
 			$model       = \is_array( $model_terms ) && array() !== $model_terms ? (string) reset( $model_terms )->name : '';
@@ -395,6 +389,42 @@ final class FamilyCards {
 			);
 		}
 		return self::with_model_labels( $payload );
+	}
+
+	/**
+	 * Lightweight picker rows for the family without building full member cards.
+	 *
+	 * @param array<int> $ids Family member ids.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function pill_rows( array $ids ): array {
+		$rows = array();
+		foreach ( $ids as $id ) {
+			$card = $this->views->card_fields( (int) $id );
+			if ( array() === $card ) {
+				continue;
+			}
+			$rows[] = array(
+				'id'    => (int) $id,
+				'model' => (string) $card['model'],
+			);
+		}
+		return self::with_model_labels( $rows );
+	}
+
+	/**
+	 * Public family member rows for the on-demand archive picker.
+	 *
+	 * @param array<int> $ids Family member ids.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function members_payload( array $ids ): array {
+		$members = array();
+		foreach ( $this->family_payload( $ids ) as $member ) {
+			unset( $member['model'], $member['shortLabel'], $member['gridBadge'] );
+			$members[] = $member;
+		}
+		return $members;
 	}
 
 	/**

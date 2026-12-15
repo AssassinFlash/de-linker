@@ -23,6 +23,15 @@ final class BrandLogo {
 		if ( '' === $slug ) {
 			return null;
 		}
+		if ( 'saj' === $slug ) {
+			return array(
+				'src'    => plugins_url( 'assets/brand-saj-mono-light.png', dirname( __DIR__, 2 ) . '/linker-commerce.php' ),
+				'srcset' => '',
+				'sizes'  => (int) ceil( $height * 1200 / 352 ) . 'px',
+				'width'  => 1200,
+				'height' => 352,
+			);
+		}
 		$attachments = get_posts(
 			array(
 				'post_type'      => 'attachment',

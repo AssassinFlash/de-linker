@@ -50,6 +50,7 @@ final class Module {
 	 */
 	public function register(): void {
 		$this->shortcodes->register();
+		add_action( 'rest_api_init', array( FamilyCardsEndpoint::class, 'register' ) );
 		( new AccountLinks() )->register();
 		LegalNavigation::register();
 		( new SupplyBrands() )->register();

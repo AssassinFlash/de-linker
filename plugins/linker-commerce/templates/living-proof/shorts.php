@@ -45,7 +45,7 @@ $partner = $items[4];
 			<?php endforeach; ?>
 			<div class="m1-split-col">
 				<button type="button" class="m1-stadium-top lp-oem-trigger" data-yt-id="<?php echo esc_attr( $belgium['film'] ); ?>" data-yt-title="<?php echo esc_attr( $belgium['title'] ); ?>" aria-haspopup="dialog">
-					<img src="<?php echo esc_url( $belgium['media'] . '.webp' ); ?>" loading="lazy" alt="<?php echo esc_attr( $belgium['alt'] ); ?>">
+					<img src="<?php echo esc_url( $belgium['media'] . '.webp' ); ?>" width="<?php echo (int) $belgium['width']; ?>" height="<?php echo (int) $belgium['height']; ?>" loading="lazy" alt="<?php echo esc_attr( $belgium['alt'] ); ?>">
 					<span class="m1-card-shade" aria-hidden="true"></span>
 					<span class="m1-play-fab" aria-hidden="true">▶</span>
 					<span class="lp-stadium-caption"><span class="lp-tag"><?php echo esc_html( $belgium['tag'] ); ?></span><strong><?php echo esc_html( $belgium['title'] ); ?></strong></span>
@@ -68,7 +68,7 @@ $partner = $items[4];
 				</div>
 			</div>
 			<button type="button" class="m1-card m1-shape-rect lp-partner lp-oem-trigger" data-yt-id="<?php echo esc_attr( $partner['film'] ); ?>" data-yt-title="<?php echo esc_attr( $partner['title'] ); ?>" aria-haspopup="dialog">
-				<span class="lp-partner-cover"><img src="<?php echo esc_url( $partner['media'] . '.webp' ); ?>" alt="<?php echo esc_attr( $partner['alt'] ); ?>" loading="lazy"><span class="m1-play-fab" aria-hidden="true">▶</span></span>
+				<span class="lp-partner-cover"><img src="<?php echo esc_url( $partner['media'] . '.webp' ); ?>" width="<?php echo (int) $partner['width']; ?>" height="<?php echo (int) $partner['height']; ?>" alt="<?php echo esc_attr( $partner['alt'] ); ?>" loading="lazy"><span class="m1-play-fab" aria-hidden="true">▶</span></span>
 				<span class="lp-partner-body">
 					<span><span class="lp-tag"><?php echo esc_html( $partner['tag'] ); ?></span><strong class="lp-caption-title"><?php echo esc_html( $partner['title'] ); ?></strong><span class="lp-caption-sub"><?php echo esc_html( $partner['sub'] ); ?></span></span>
 					<span class="lp-preview-label"><?php echo 'de' === $lang ? 'Vorschau öffnen ↗' : 'Click to preview ↗'; ?></span>
@@ -77,12 +77,12 @@ $partner = $items[4];
 		</div>
 		<div class="m1-app-stage lp-mobile-only">
 			<?php LivingProofSurfaces::video( $items[0]['media'] ); ?>
-			<img class="stage-poster" data-lp-poster src="<?php echo esc_url( $belgium['media'] . '.webp' ); ?>" alt="<?php echo esc_attr( $belgium['alt'] ); ?>" loading="lazy" hidden>
+			<img class="stage-poster" data-lp-poster src="<?php echo esc_url( $belgium['media'] . '.webp' ); ?>" width="<?php echo (int) $belgium['width']; ?>" height="<?php echo (int) $belgium['height']; ?>" alt="<?php echo esc_attr( $belgium['alt'] ); ?>" loading="lazy" hidden>
 			<div class="m1-card-shade" aria-hidden="true"></div>
 			<div class="m1-app-rail">
 				<?php foreach ( array_slice( $items, 0, 4 ) as $i => $item ) : ?>
 					<button type="button" class="m1-thumb-btn" data-lp-short="<?php echo (int) $i; ?>" data-lp-item="<?php echo esc_attr( (string) wp_json_encode( $item ) ); ?>" aria-pressed="<?php echo 0 === $i ? 'true' : 'false'; ?>" aria-label="<?php echo esc_attr( $item['title'] ); ?>">
-						<img src="<?php echo esc_url( $item['media'] . '.webp' ); ?>" loading="lazy" alt="<?php echo esc_attr( $item['alt'] ); ?>">
+						<img src="<?php echo esc_url( $item['media'] . '.webp' ); ?>" width="<?php echo (int) $item['width']; ?>" height="<?php echo (int) $item['height']; ?>" loading="lazy" alt="<?php echo esc_attr( $item['alt'] ); ?>">
 					</button>
 				<?php endforeach; ?>
 			</div>

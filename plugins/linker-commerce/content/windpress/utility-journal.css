@@ -77,7 +77,7 @@ body[data-page='utility-storage'].us-at-cover #tv-header-v2 .tv-header-cta{backg
 /* Project stages are image controls with a visible next step, rather than another accordion. */
 #tv-utility-page-v1 .lk-deck-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:42px;scroll-margin-top:120px}
 #tv-utility-page-v1 .lk-deck-btn{display:grid;grid-template-columns:30px minmax(0,1fr);gap:16px 10px;align-items:center;padding:14px 14px 20px;border:1px solid #d9e3da;border-radius:22px;background:#edf1ed;color:#4a675c;text-align:left;font-size:12px;line-height:1.5;transition:background .2s}
-#tv-utility-page-v1 .lk-deck-btn img{grid-column:1/-1;aspect-ratio:1.65;object-fit:cover;border-radius:14px}
+#tv-utility-page-v1 .lk-deck-btn img{display:none;grid-column:1/-1;aspect-ratio:1.65;object-fit:cover;border-radius:14px}
 #tv-utility-page-v1 .lk-deck-btn .num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--us-green);font-size:10px}
 #tv-utility-page-v1 .lk-deck-btn.active{background:var(--us-green);border-color:var(--us-green);color:#fff}
 #tv-utility-page-v1 .lk-deck-stage{margin-top:30px}
@@ -115,7 +115,7 @@ body[data-page='utility-storage'].us-at-cover #tv-header-v2 .tv-header-cta{backg
  #tv-utility-page-v1 .linker-contact-solution{width:calc(100% - 48px);padding:30px;gap:30px;grid-template-columns:1fr}
  #tv-utility-page-v1 .linker-contact-invitation-actions{flex-direction:row;flex-wrap:wrap;align-items:center}
  #tv-utility-page-v1 .lk-deck-nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:240px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:15px;scrollbar-width:thin;scrollbar-color:var(--us-green) #dbe5dc}
- #tv-utility-page-v1 .lk-deck-btn{scroll-snap-align:start;min-height:200px}
+ #tv-utility-page-v1 .lk-deck-btn{scroll-snap-align:start;min-height:0}
  #tv-utility-page-v1 .lk-slide-pane{padding:24px;gap:28px;grid-template-columns:1fr}
  #tv-utility-page-v1 .lk-slide-media img{aspect-ratio:1.8}
 }

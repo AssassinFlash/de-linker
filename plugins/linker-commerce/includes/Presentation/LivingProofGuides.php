@@ -96,10 +96,14 @@ final class LivingProofGuides {
 		$id      = isset( $caption['cover'] )
 			? (int) ( get_page_by_path( $caption['cover'], OBJECT, 'attachment' )->ID ?? 0 )
 			: (int) get_post_thumbnail_id( $post );
-		$image   = wp_get_attachment_image_url( $id, 'large' );
+		$image   = wp_get_attachment_image_src( $id, 'large' );
 		$html    = '<article class="lp-guide-card' . ( $featured ? ' lp-guide-hero' : '' ) . '"><div class="lp-guide-cover">';
-		if ( $image ) {
-			$html .= '<img src="' . esc_url( $image ) . '" alt="' . esc_attr( $caption['title'] ) . '" loading="lazy" decoding="async">';
+		if ( is_array( $image ) && '' !== $image[0] ) {
+			$width  = $image[1];
+			$height = $image[2];
+			$html  .= '<img src="' . esc_url( (string) $image[0] ) . '"'
+				. ( $width > 0 && $height > 0 ? ' width="' . $width . '" height="' . $height . '"' : '' )
+				. ' alt="' . esc_attr( $caption['title'] ) . '" loading="lazy" decoding="async">';
 		}
 		$html .= '</div><div class="lp-guide-body">';
 		$meta  = esc_html( $caption['category'] );
