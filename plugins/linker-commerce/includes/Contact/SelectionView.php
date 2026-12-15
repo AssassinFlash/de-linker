@@ -196,6 +196,7 @@ final class SelectionView {
 	 */
 	public function erase( array $fields ): array {
 		$fields[ SelectionContext::META ] = 'text';
+		$fields[ InquiryReference::META ] = 'text';
 		return $fields;
 	}
 }

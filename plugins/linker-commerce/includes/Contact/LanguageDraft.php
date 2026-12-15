@@ -32,8 +32,9 @@ final class LanguageDraft {
 	 *
 	 * @param bool                $recovered Native failed-POST values must take precedence.
 	 * @param array<string,mixed> $context Current server-normalized public context.
+	 * @param int                 $inquiry Verified previous inquiry, if any.
 	 */
-	public static function attributes( bool $recovered, array $context ): string {
+	public static function attributes( bool $recovered, array $context, int $inquiry = 0 ): string {
 		$user    = get_current_user_id();
 		$guest   = '';
 		$session = 0 === $user && function_exists( 'WC' ) ? WC()->session : null;
@@ -54,7 +55,7 @@ final class LanguageDraft {
 		$selection = is_array( $context['selection'] ?? null ) ? $context['selection'] : array();
 		ksort( $selection );
 		$encoded = wp_json_encode( $selection );
-		$scope   = is_string( $encoded ) ? wp_hash( $type . '|' . (string) ( $twin > 0 ? $twin : $id ) . '|' . (string) ( $context['taxonomy'] ?? '' ) . '|' . $encoded, 'auth' ) : '';
+		$scope   = is_string( $encoded ) ? wp_hash( $inquiry . '|' . $type . '|' . (string) ( $twin > 0 ? $twin : $id ) . '|' . (string) ( $context['taxonomy'] ?? '' ) . '|' . $encoded, 'auth' ) : '';
 		return ' data-linker-contact-draft-owner="' . esc_attr( $owner ) . '" data-linker-contact-draft-context="' . esc_attr( $scope ) . '" data-linker-contact-draft-lifetime="' . esc_attr( (string) ( self::LIFETIME_SECONDS * 1000 ) ) . '" data-linker-contact-recovered="' . ( $recovered ? '1' : '0' ) . '"';
 	}
 

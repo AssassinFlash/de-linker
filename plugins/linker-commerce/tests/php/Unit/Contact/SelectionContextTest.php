@@ -180,6 +180,12 @@ final class SelectionContextTest extends TestCase {
 		);
 		$order  = \Mockery::mock( \WC_Order::class );
 		$order->allows( 'get_id' )->andReturn( 123 );
+		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 6 );
+		$order->allows( 'get_customer_id' )->andReturn( 6 );
+		$order->allows( 'get_status' )->andReturn( 'inquiry-received' );
+		foreach ( array( '_linker_previous_inquiry_id', '_linker_customer_evidence_erased', '_linker_erased_submission' ) as $key ) {
+			$order->allows( 'get_meta' )->with( $key )->andReturn( '' );
+		}
 		$order->allows( 'get_items' )->andReturn( array() );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'contact' );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_topic' )->andReturn( 'product' );
@@ -204,7 +210,7 @@ final class SelectionContextTest extends TestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'href="' . $url . '"', $html );
 		$this->assertStringContainsString( 'href="' . $url . '#downloads"', $html );
-		$this->assertStringContainsString( '?intent=product&source=' . rawurlencode( $url ), $html );
+		$this->assertStringContainsString( '?intent=product&regarding=123&source=' . rawurlencode( $url ), $html );
 		$this->assertStringNotContainsString( 'Old title', $html );
 		$this->assertStringNotContainsString( 'question', $html );
 

@@ -612,7 +612,7 @@ final class AccountTemplates {
 						'cancelled'         => $order->has_status( 'cancelled' ),
 					);
 					$stages  = $this->statuses();
-					if ( 'support' === InquiryList::message_topic( $order ) && ! $reached[ Statuses::QUOTATION ] && ! $order->has_status( Statuses::QUOTATION ) ) {
+					if ( ! $order->get_items() && ! $reached[ Statuses::QUOTATION ] && ! $order->has_status( Statuses::QUOTATION ) ) {
 						$stages = array_diff( $stages, array( Statuses::QUOTATION ) );
 					}
 					foreach ( $stages as $status ) {

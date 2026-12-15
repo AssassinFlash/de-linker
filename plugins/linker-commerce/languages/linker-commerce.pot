@@ -7503,3 +7503,9 @@ msgid ""
 "in your inquiry confirmation. If you no longer have the link, contact us "
 "with your inquiry number."
 msgstr ""
+
+#. translators: %s: earlier inquiry number.
+#: includes/Contact/InquiryReference.php:74
+#, php-format
+msgid "Regarding inquiry #%s"
+msgstr ""

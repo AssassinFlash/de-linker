@@ -9365,3 +9365,9 @@ msgid ""
 "in your inquiry confirmation. If you no longer have the link, contact us "
 "with your inquiry number."
 msgstr "Um eine Anfrage hinzuzufügen, melden Sie sich mit der damals verwendeten E-Mail-Adresse an und öffnen Sie den Link in Ihrer Anfragebestätigung. Falls Sie den Link nicht mehr haben, teilen Sie uns bitte Ihre Anfragenummer mit."
+
+#. translators: %s: earlier inquiry number.
+#: includes/Contact/InquiryReference.php:74
+#, php-format
+msgid "Regarding inquiry #%s"
+msgstr "Zu Anfrage #%s"
