@@ -258,10 +258,7 @@
 				const brandOk =
 					activeBrand === 'ALL' ||
 					( activeBrand === 'PYL_CHINT'
-						? b === 'Pylontech' ||
-							b === 'Chint' ||
-							item.dataset.cat === 'transfer' ||
-							item.dataset.cat === 'ems-ev'
+						? b === 'Pylontech' || b === 'Chint'
 						: b === activeBrand );
 				const catOk =
 					activeCat === 'all' || item.dataset.cat === activeCat;

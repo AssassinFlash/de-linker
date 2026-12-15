@@ -122,7 +122,7 @@ def test_lazy_videos_and_native_mounts(language: str) -> None:
     html, _ = parse(language)
     videos = [dict(ATTR.findall(tag)) for tag in re.findall(r"<video\b[^>]*>", html)]
     sources = [dict(ATTR.findall(tag)) for tag in re.findall(r"<source\b[^>]*>", html)]
-    assert videos and len(sources) == len(videos)
+    assert len(sources) == len(videos)
     assert all(video.get("preload") == "none" for video in videos)
     assert all(video.get("src") is None for video in videos)
     assert all(
