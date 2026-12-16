@@ -37,7 +37,10 @@ export interface EntryHints {
 }
 
 /** Public link values are proposals for a new project, never saved results. */
-export function readEntryHints(params: URLSearchParams): EntryHints | null {
+export function readEntryHints(
+	params: URLSearchParams,
+	utilityLabel?: string,
+): EntryHints | null {
 	if (
 		params.has("project") ||
 		params.has("saved_solution") ||
@@ -71,7 +74,7 @@ export function readEntryHints(params: URLSearchParams): EntryHints | null {
 		one("compare") === "preliminary" &&
 		!params.has("brief") &&
 		!ENTRY_QUERY_KEYS.some((key) => key !== "home_selection" && params.has(key))
-			? readHomeSelection(selection)
+			? readHomeSelection(selection, utilityLabel)
 			: null;
 	if (selection !== null && !home) invalid = true;
 	const application = one("application");

@@ -357,7 +357,6 @@ HTACCESS;
 			wp_enqueue_script( 'linker-search-help', $base . 'search-help.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/search-help.js' ), true );
 		}
 		if ( is_front_page() ) {
-			wp_enqueue_script( 'linker-home-configurator', $base . 'home-configurator.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/home-configurator.js' ), true );
 			wp_enqueue_script( 'linker-home-architectural', $base . 'home-architectural.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/home-architectural.js' ), true );
 		}
 		if ( function_exists( 'is_shop' ) && ( is_shop() || is_product_taxonomy() ) ) {

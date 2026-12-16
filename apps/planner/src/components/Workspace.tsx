@@ -48,6 +48,13 @@ const PreliminaryProject = lazy(
 	() => import("./configurator/PreliminaryProject.tsx"),
 );
 
+function currentEntryHints() {
+	return readEntryHints(
+		new URL(location.href).searchParams,
+		__("Utility-scale storage", "linker-tools"),
+	);
+}
+
 function currentProject(): string | null {
 	const value = new URL(location.href).searchParams.get("project");
 	return value && /^[a-f0-9]{32}$/.test(value) ? value : null;
@@ -116,9 +123,7 @@ export function Workspace({
 	const [briefSource, setBriefSource] = useState(() =>
 		projectBriefId(new URL(location.href).searchParams),
 	);
-	const [entryHints, setEntryHints] = useState(() =>
-		readEntryHints(new URL(location.href).searchParams),
-	);
+	const [entryHints, setEntryHints] = useState(() => currentEntryHints());
 	const cache = useQueryClient();
 	const recovery = useQuery({
 		queryKey: [scope, "recovery-scopes", session?.claim_pending],
@@ -177,7 +182,7 @@ export function Workspace({
 				});
 			setRoute(destination);
 			setSelected(id);
-			setEntryHints(readEntryHints(new URL(location.href).searchParams));
+			setEntryHints(currentEntryHints());
 		};
 		window.addEventListener("popstate", restore);
 		return () => window.removeEventListener("popstate", restore);

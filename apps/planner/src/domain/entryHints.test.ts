@@ -221,8 +221,20 @@ test("homepage comparison carries a request without assuming a system or choosin
 	assert.match(region.project_note, /100 – 522 kWh · NL \/ BE/);
 	assert.equal(
 		readBrief(fromHome("utility.1-5.DK").brief).project_note,
-		"1 – 5 MWh+",
+		"Utility-scale storage · 1 – 5 MWh+",
 	);
+	const utility = readEntryHints(
+		new URLSearchParams(
+			"compare=preliminary&home_selection=utility.100-522.DK",
+		),
+		"Großspeicher",
+	)!;
+	const proposal = entryInputs(utility, "", "");
+	assert.equal(
+		readBrief(proposal.brief).project_note,
+		"Großspeicher · 100 – 522 kWh",
+	);
+	assert.equal(proposal.equipment_setup, undefined);
 });
 
 test("homepage choices never edit a saved project or insert arbitrary notes", () => {

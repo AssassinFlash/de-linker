@@ -316,6 +316,34 @@ test('a definite refusal accepts corrected fields under a new request ID', async
 	assert.equal(attempts[1].body.email, 'buyer@example.test');
 });
 
+for (const [locale, legacy, purpose, country] of [
+	['de', 'Großspeicher 1–5 MWh+', 'Großspeicher', 'Dänemark'],
+	['en', 'Utility-Scale Storage (1–5 MWh+)', 'Utility-Scale Storage', 'Denmark'],
+]) {
+	test(locale + ' utility inquiry, preview and comparison use only the selected range', async t => {
+		const { get, trigger, window } = fixture(t, [success]);
+		window.document.documentElement.lang = locale;
+		window.document.body.insertAdjacentHTML('beforeend',
+			'<section id="home-a"><div data-lk-launchbar>' +
+			'<select data-lk-launch-app><option value="Utility-Scale Storage (1-5 MWh+)">' + legacy + '</option></select>' +
+			'<select data-lk-launch-size><option value="100 - 522 kWh">100 – 522 kWh</option></select>' +
+			'<select data-lk-launch-country><option value="DK">' + country + '</option></select>' +
+			'<a href="/solution-configurator/?compare=preliminary" class="lk-launch-secondary">Compare</a></div></section>');
+		trigger.dataset.linkerDirectInquiry = JSON.stringify({ url: 'https://linker.test/', surface: 'home' });
+		trigger.className = 'lk-launch-submit';
+		get('[data-lk-launchbar]').append(trigger);
+		window.eval(readFileSync(new URL('../../assets/home-architectural.js', import.meta.url), 'utf8'));
+		assert.equal(get('[data-lk-launch-app] option').textContent, purpose);
+		assert.equal(new URL(get('.lk-launch-secondary').href).searchParams.get('home_selection'), 'utility.100-522.DK');
+		trigger.click();
+		await tick();
+		const description = purpose + ' · 100 – 522 kWh';
+		assert.equal(get('[data-inq-ctx-title]').textContent, description + ' · ' + country);
+		assert.ok(get('[data-inq-wa-preview]').textContent.includes(description));
+		assert.doesNotMatch(get('[data-inq-wa-preview]').textContent, /MWh/);
+	});
+}
+
 test('home selections follow each project through the inquiry and WhatsApp without sharing notes or consent', async t => {
 	const { get, trigger, calls, submit, window } = fixture(t, [success]);
 	const doc = window.document;

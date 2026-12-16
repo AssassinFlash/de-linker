@@ -34,6 +34,11 @@ for (const language of ['en', 'de'] as const) {
 					premature.push(path);
 			});
 			await page.goto(home.href);
+			await expect(
+				page.locator(
+					'script[src*="/home-configurator.js"], link[href*="/home-configurator.css"]'
+				)
+			).toHaveCount(0);
 			await expect(page.locator('[data-linker-planner]')).toHaveCount(0);
 			await expect(
 				page.locator('[data-lk-launchbar] a.lk-launch-secondary')
@@ -66,4 +71,61 @@ for (const language of ['en', 'de'] as const) {
 			).toBe(width);
 		});
 	}
+}
+
+for (const language of ['en', 'de'] as const) {
+	test(`${language}: homepage storage range survives the comparison and project details`, async ({
+		page,
+	}) => {
+		const de = language === 'de';
+		await page.setViewportSize(
+			de ? { width: 390, height: 844 } : { width: 1440, height: 900 }
+		);
+		await page.goto(instance().url + (de ? '/de/' : '/'));
+		const reject = page.getByRole('button', {
+			name: /^(Reject all|Alle ablehnen)$/i,
+		});
+		if (await reject.isVisible()) await reject.click();
+		const bar = page.locator('[data-lk-launchbar]');
+		await bar
+			.locator('[data-lk-launch-app]')
+			.selectOption('Utility-Scale Storage (1-5 MWh+)');
+		await bar
+			.locator('[data-lk-launch-size]')
+			.selectOption('100 - 522 kWh');
+		await bar.locator('[data-lk-launch-country]').selectOption('DK');
+		await bar.locator('.lk-launch-secondary').click();
+		await expect(page).toHaveURL(
+			(url) =>
+				url.searchParams.get('home_selection') === 'utility.100-522.DK'
+		);
+		const note =
+			(de ? 'Großspeicher' : 'Utility-scale storage') +
+			' · 100 – 522 kWh';
+		const workspace = page.locator('[data-linker-planner]');
+		const facts = workspace.locator('.sc-project-summary');
+		await expect(facts).toContainText(note);
+		await workspace
+			.getByRole('button', {
+				name: de ? 'Projektdaten eingeben' : 'Enter project details',
+				exact: true,
+			})
+			.click();
+		const form = workspace.locator('.sc-comparison-intake');
+		await expect(form.locator('select[name=country]')).toHaveValue('DK');
+		await expect(facts).toContainText(note);
+		const gap = await form.locator('[name=grid_phase]').evaluate((el) => {
+			const fields = el.closest('.sc-fields')!;
+			return (
+				fields.getBoundingClientRect().top -
+				fields.previousElementSibling!.getBoundingClientRect().bottom
+			);
+		});
+		expect(gap).toBeGreaterThanOrEqual(16);
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth - innerWidth
+			)
+		).toBe(0);
+	});
 }

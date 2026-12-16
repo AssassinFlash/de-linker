@@ -331,3 +331,10 @@
   .sc-configurator .sc-context-summary dt { color: var(--proto-neutral-600); font-size: var(--proto-size-sm); }
   .sc-configurator .sc-context-summary dd { margin: var(--proto-space-1) 0 0; font-weight: 600; }
 }
+
+/* The location and demand groups are separate grids in the comparison form. */
+@layer components {
+  .sc-configurator .sc-comparison-intake > fieldset.sc-card > .sc-fields + .sc-fields {
+    margin-block-start: var(--proto-space-5);
+  }
+}
