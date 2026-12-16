@@ -212,7 +212,7 @@ final class Plugin {
 			new Digest\Module( $this->file, $jobs ),
 			new Registration\Module( $this->file, $options, $fields, new Registration\BillingVatField( $vat ), new Registration\AddressForm(), $approval, new Registration\ApprovalAdmin( $approval ), new Registration\PendingApprovals( $approval ), new Registration\AccountsAdmin( $this->file, $accounts, $approval ), new Registration\AccountsController( $accounts, $approval ) ),
 			new Inquiry\Module( $this->file, $options, new Inquiry\Statuses(), $checkout, new Inquiry\OrderLocale(), new Inquiry\OrderAdmin() ),
-			new Quotation\Module( $this->file, new Quotation\AdminBox( $issuer ), $issuer ),
+			new Quotation\Module( $this->file, new Quotation\AdminBox( $issuer ), $issuer, new Quotation\CustomerView( $prices ) ),
 			new Account\Module( new Account\Menu(), new Account\ContactCard( $options ), new Account\InquiryList(), $solutions, $documents, new Account\DocumentDownload( $quotations, $solutions ), new Planning\LegacyRoutes() ),
 			new Presentation\Module( new Presentation\Shortcodes(), $gate, new Presentation\WindPress(), $this->archive_products, account: new Presentation\AccountTemplates( $documents ) ),
 			new Stock\Module( new Stock\StockController(), new Stock\BatchLog(), new Stock\Retention( $this->file ) ),

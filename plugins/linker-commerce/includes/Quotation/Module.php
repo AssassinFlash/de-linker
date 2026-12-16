@@ -22,20 +22,29 @@ final class Module {
 	/**
 	 * Sets up the module.
 	 *
-	 * @param string   $plugin_file Absolute path of the main plugin file.
-	 * @param AdminBox $box         The admin box.
-	 * @param Issuer   $issuer      Builds the document the customer downloads.
+	 * @param string       $plugin_file Absolute path of the main plugin file.
+	 * @param AdminBox     $box         The admin box.
+	 * @param Issuer       $issuer      Builds the document the customer downloads.
+	 * @param CustomerView $view Customer order templates.
 	 */
 	public function __construct(
 		private readonly string $plugin_file,
 		private readonly AdminBox $box,
-		private readonly Issuer $issuer
+		private readonly Issuer $issuer,
+		private readonly CustomerView $view
 	) {}
 
 	/**
 	 * Adds the module's hooks.
 	 */
 	public function register(): void {
+		add_action( 'woocommerce_before_template_part', array( $this->view, 'enter' ), 10, 4 );
+		add_action( 'woocommerce_after_template_part', array( $this->view, 'leave' ) );
+		add_filter( 'woocommerce_order_get_items', array( $this->view, 'items' ), 10, 3 );
+		add_filter( 'woocommerce_order_formatted_line_subtotal', array( $this->view, 'line_total' ), 9, 3 );
+		add_filter( 'woocommerce_get_order_item_totals', array( $this->view, 'totals' ), 9, 2 );
+		add_filter( 'woocommerce_get_formatted_order_total', array( $this->view, 'receipt_total' ), 10, 2 );
+
 		add_action( 'admin_post_linker_staff_quotation', array( $this->box, 'pdf' ) );
 		add_action( 'add_meta_boxes', array( $this->box, 'add' ) );
 		add_action( 'woocommerce_process_shop_order_meta', array( $this->box, 'process' ), 60 );

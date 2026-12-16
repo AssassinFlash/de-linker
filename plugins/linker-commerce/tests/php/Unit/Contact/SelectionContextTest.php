@@ -183,7 +183,7 @@ final class SelectionContextTest extends TestCase {
 		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 6 );
 		$order->allows( 'get_customer_id' )->andReturn( 6 );
 		$order->allows( 'get_status' )->andReturn( 'inquiry-received' );
-		foreach ( array( '_linker_previous_inquiry_id', '_linker_customer_evidence_erased', '_linker_erased_submission' ) as $key ) {
+		foreach ( array( \Linker\Commerce\Quotation\Issuer::NUMBER_META, '_linker_previous_inquiry_id', '_linker_customer_evidence_erased', '_linker_erased_submission' ) as $key ) {
 			$order->allows( 'get_meta' )->with( $key )->andReturn( '' );
 		}
 		$order->allows( 'get_items' )->andReturn( array() );

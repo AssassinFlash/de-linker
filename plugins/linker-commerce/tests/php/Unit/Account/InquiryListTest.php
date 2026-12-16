@@ -10,7 +10,9 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Account;
 
 use Linker\Commerce\Account\InquiryList;
+use Linker\Commerce\Account\RepeatInquiry;
 use Linker\Commerce\Inquiry\Statuses;
+use Linker\Commerce\Quotation\IssuedTerms;
 use Linker\Commerce\Quotation\Issuer;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
@@ -53,14 +55,48 @@ final class InquiryListTest extends TestCase {
 	 * @param bool   $again  Whether its status allows "request again".
 	 * @param string $status Stored status slug.
 	 * @param string $number Stored Quotation number.
+	 * @param bool   $legacy Whether the signed PDF predates saved product lines.
 	 * @return WC_Order&\Mockery\MockInterface
 	 */
-	private function inquiry( bool $again, string $status = 'completed', string $number = 'QT-2026-0001' ) {
+	private function inquiry( bool $again, string $status = 'completed', string $number = 'QT-2026-0001', bool $legacy = false ) {
 		$order = Mockery::mock( WC_Order::class );
 		$order->allows( 'get_id' )->andReturn( 20 );
-		$order->allows( 'get_items' )->andReturn( array( Mockery::mock( WC_Order_Item_Product::class ) ) );
+		if ( '' === $number ) {
+			$order->allows( 'get_items' )->andReturn( array( Mockery::mock( WC_Order_Item_Product::class ) ) );
+		} else {
+			$order->shouldNotReceive( 'get_items' );
+		}
 		$order->allows( 'get_view_order_url' )->andReturn( 'https://example.test/my-account/inquiry/20/' );
 		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( $number );
+		$order->allows( 'get_meta' )->with( Issuer::ISSUED_META )->andReturn( '1797339600' );
+		$order->allows( 'get_meta' )->with( Issuer::FILE_META )->andReturn( 'quotation/' . $number . '.pdf' );
+		$terms = array(
+			'order_id'  => 20,
+			'number'    => $number,
+			'issued'    => '1797339600',
+			'currency'  => 'EUR',
+			'total'     => '119.00',
+			'total_tax' => '19.00',
+			'lines'     => array(
+				array(
+					'name'         => 'PV',
+					'sku'          => 'PV-1',
+					'product_id'   => 4107,
+					'variation_id' => 0,
+					'quantity'     => 2,
+					'subtotal'     => '100.00',
+					'total'        => '100.00',
+				),
+			),
+			'fees'      => array(),
+			'taxes'     => array(
+				array(
+					'label'  => 'VAT',
+					'amount' => '19.00',
+				),
+			),
+		);
+		$order->allows( 'get_meta' )->with( IssuedTerms::META )->andReturn( $legacy ? '' : $terms );
 		$order->allows( 'has_status' )->andReturnUsing(
 			static function ( $asked ) use ( $again, $status ): bool {
 				// The "request again" check passes the status list; the Proforma
@@ -138,7 +174,7 @@ final class InquiryListTest extends TestCase {
 		$order->allows( 'get_customer_id' )->andReturn( 6 );
 		$order->allows( 'get_status' )->andReturn( 'inquiry-received' );
 		$order->allows( 'get_items' )->andReturn( array() );
-		foreach ( array( '_linker_previous_inquiry_id', '_linker_customer_evidence_erased', '_linker_erased_submission' ) as $key ) {
+		foreach ( array( Issuer::NUMBER_META, '_linker_previous_inquiry_id', '_linker_customer_evidence_erased', '_linker_erased_submission' ) as $key ) {
 			$order->allows( 'get_meta' )->with( $key )->andReturn( '' );
 		}
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'contact' );
@@ -196,6 +232,7 @@ final class InquiryListTest extends TestCase {
 		$order = Mockery::mock( WC_Order::class );
 		$order->allows( 'get_id' )->andReturn( 21 );
 		$order->allows( 'get_items' )->andReturn( array() );
+		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( '' );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'planning' );
 
 		WP_Mock::expectFilterAdded( 'woocommerce_valid_order_statuses_for_order_again', \Closure::class, PHP_INT_MAX );
@@ -242,6 +279,7 @@ final class InquiryListTest extends TestCase {
 
 		$this->assertSame( array( 'view', 'quotation', 'request-again' ), array_keys( $actions ) );
 		$this->assertSame( 'https://example.test/?linker-document=quotation&id=20', $actions['quotation']['url'] );
+		$this->assertSame( array( 'view', 'request-again' ), array_keys( $list->actions( $woo_list, $this->inquiry( true, Statuses::RECEIVED, '' ) ) ) );
 		$this->assertSame( 'https://example.test/cart/?order_again=20&_wpnonce=woocommerce-order_again', $actions['request-again']['url'] );
 		$this->assertSame( 'Request again', $actions['request-again']['name'] );
 
@@ -259,6 +297,25 @@ final class InquiryListTest extends TestCase {
 		foreach ( array( 'view-order', 'order-received' ) as $endpoint ) {
 			$this->assertSame( array( 'view', 'quotation' ), array_keys( $list->actions( $woo_list, $this->inquiry( true ) ) ), $endpoint );
 		}
+	}
+
+	/** The customer count cannot follow edits made after issue. */
+	public function test_issued_product_count(): void {
+		WP_Mock::userFunction( '_n' )->with( '%s product', '%s products', 2, 'linker-commerce' )->andReturn( '%s products' );
+		WP_Mock::userFunction( 'number_format_i18n' )->with( 2 )->andReturn( '2' );
+		$this->assertSame( '2 products', InquiryList::items_summary( $this->inquiry( true ) ) );
+	}
+
+	/** A pre-snapshot document is still downloadable. Its draft is never a source for a repeat. */
+	public function test_legacy_quotation_does_not_restore_staff_edits(): void {
+		$order   = $this->inquiry( true, legacy: true );
+		$actions = ( new InquiryList() )->actions( array(), $order );
+		$this->assertSame( array( 'view', 'quotation' ), array_keys( $actions ) );
+		$this->assertSame( 'https://example.test/?linker-document=quotation&id=20', $actions['quotation']['url'] );
+		$this->assertSame( 'Quotation (PDF)', InquiryList::items_summary( $order ) );
+		$result = ( new RepeatInquiry() )->copy( $order );
+		$this->assertInstanceOf( \WP_Error::class, $result );
+		$this->assertSame( 'linker_repeat_unavailable', $result->get_error_code() );
 	}
 
 	/** The account detail retains historical amounts but omits old methods. */

@@ -68,6 +68,7 @@ final class OrderProjectsTest extends TestCase {
 		$id    = str_repeat( 'a', 32 );
 		$order = \Mockery::mock( \WC_Order::class );
 		$order->allows( 'get_items' )->andReturn( array() );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\Issuer::NUMBER_META )->andReturn( '' );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'planning' );
 		$order->allows( 'get_meta' )->with( Context::META )->andReturn( array( $id => array( 'handoff' => $this->handoff( $id, 3 ) ) ) );
 		$this->assertSame( 'Planning report', InquiryList::items_summary( $order ) );

@@ -149,7 +149,19 @@ class WP:
                 200,
                 json={
                     "inquiries": [
-                        {"number": "A-987", "status_label": "Inquiry received"}
+                        {"number": "A-987", "status_label": "Inquiry received"},
+                        {
+                            "number": "A-988",
+                            "status": "quotation-issued",
+                            "status_label": "Quotation in preparation",
+                        },
+                        {
+                            "number": "A-989",
+                            "status": "quotation-issued",
+                            "status_label": "Quotation issued",
+                            "quotation_number": "DLK-QT-2026-0001-R2",
+                            "total": "238.00",
+                        },
                     ]
                 },
             )
@@ -495,6 +507,30 @@ def test_inquiry_status_is_a_read_only_signed_ability_not_a_handoff(wp: WP) -> N
     assert (
         "private-user" not in result.text and "tool-output-available" not in result.text
     )
+
+
+@pytest.mark.parametrize(
+    ("locale", "issued", "pending"),
+    [
+        ("en", "Quotation issued", "Quotation in preparation"),
+        ("de", "Angebot ausgestellt", "Angebot in Vorbereitung"),
+    ],
+)
+def test_inquiry_status_follows_the_issued_number_without_disclosing_amounts(
+    wp: WP, locale: str, issued: str, pending: str
+) -> None:
+    wp.context["user_context"] = "private-user"
+    response = TestClient(service.app).post(
+        URL,
+        json=ask(
+            "Wo steht meine Anfrage?" if locale == "de" else "Where is my inquiry?"
+        ),
+        headers=headers(uid=15, locale=locale),
+    )
+    answer = "".join(e["delta"] for e in events(response) if e["type"] == "text-delta")
+    assert f"#A-988 · {pending}" in answer
+    assert f"#A-989 · {issued}" in answer
+    assert "238.00" not in response.text
 
 
 def test_csv_stays_local_and_confirmed_quantity_survives_the_stream(

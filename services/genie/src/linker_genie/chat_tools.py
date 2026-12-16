@@ -127,10 +127,13 @@ class Desk:
             "completed": self.wording("Completed", "Abgeschlossen"),
             "cancelled": self.wording("Cancelled", "Storniert"),
         }
-        statuses = [
-            f"#{row['number']} · {labels.get(row.get('status', ''), row['status_label'])}"
-            for row in current.get("inquiries", [])
-        ]
+        statuses = []
+        for row in current.get("inquiries", []):
+            status = row.get("status", "")
+            label = labels.get(status, row["status_label"])
+            if status == "quotation-issued" and row.get("quotation_number"):
+                label = self.wording("Quotation issued", "Angebot ausgestellt")
+            statuses.append(f"#{row['number']} · {label}")
         return "\n\n".join(statuses) or self.wording(
             "No inquiries were found in your account.",
             "In Ihrem Konto liegen noch keine Anfragen vor.",

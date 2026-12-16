@@ -153,8 +153,9 @@ final class InquiryStatus {
 		// alone. A pending or restricted account, and an approved account's
 		// contact message or unpriced line, get no amount. The field is
 		// absent, so English and German stay one payload.
-		if ( $prices->shows_order_total( $order ) ) {
-			$item['total'] = (string) $order->get_total();
+		$total = $prices->customer_total( $order );
+		if ( null !== $total ) {
+			$item['total'] = $total;
 		}
 		$quotation = (string) $order->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META );
 		if ( '' !== $quotation ) {
