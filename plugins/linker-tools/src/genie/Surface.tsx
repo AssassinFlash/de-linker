@@ -37,6 +37,7 @@ interface Opening {
 	attach?: boolean;
 	warm?: Promise< Session | null >;
 	mode?: Prompt[ 'mode' ];
+	takeFiles?: Prompt[ 'takeFiles' ];
 	initialText?: string;
 }
 
@@ -489,7 +490,10 @@ function Thread( {
 			send( text );
 			opening.onAccepted?.();
 		} else {
-			setPrompt( { text, mode } );
+			setPrompt( { text, mode, takeFiles: opening.takeFiles } );
+			if ( opening.takeFiles ) {
+				opening.onAccepted?.();
+			}
 		}
 		if ( entry ) {
 			entryAck( entry, 'accepted' );

@@ -155,10 +155,36 @@ export const composer = /* css */ `
 	padding: 4px;
 }
 .g-picks .g-opt-btn {
-	border-radius: 12px;
-	padding-inline: 13px;
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+	min-height: 44px;
 	max-width: 100%;
+	padding: 7px 9px 7px 13px;
+	border-radius: 12px;
+	border-color: #acd4c5;
+	background: #effaf5;
+}
+.g-pick-name {
 	overflow-wrap: anywhere;
+	line-height: 1.45;
+}
+.g-pick-remove {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: #d9efe5;
+	color: #143e31;
+	font-size: 18px;
+}
+.g-pick-status {
+	padding: 4px 8px 12px;
+	font-size: 14px;
+	color: #265644;
 }
 .g-foot:has(.g-help[open]) .g-comp-in {
 	max-height: 68px;
