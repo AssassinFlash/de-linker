@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
+use Linker\Commerce\Presentation\AccountLinks;
 use Linker\Commerce\Presentation\AccountTemplates;
 use Linker\Commerce\Presentation\BlogPostStyles;
 use Linker\Commerce\Presentation\BlogShortcodes;
@@ -329,6 +330,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_footer', array( $compare, 'standing_chip' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'enqueue_product_scripts' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'enqueue_account_scripts' ) );
+		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( new AnyInstance( AccountLinks::class ), 'planner_links' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'enqueue' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'protect_markup' ), 0 );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'restore_wpautop' ), 11 );
