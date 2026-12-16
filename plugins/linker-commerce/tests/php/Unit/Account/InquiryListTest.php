@@ -132,13 +132,13 @@ final class InquiryListTest extends TestCase {
 	 *
 	 * @dataProvider page_messages
 	 *
-	 * @param string $topic Original contact topic.
-	 * @param string $path Public page path.
-	 * @param string $input Stored document value.
-	 * @param string $document Confirmed document title.
-	 * @param bool   $matches Whether the original source is still public at this address.
-	 * @param string $type Stored source type.
-	 * @param array  $current Changes to the current public object.
+	 * @param string                    $topic Original contact topic.
+	 * @param string                    $path Public page path.
+	 * @param string                    $input Stored document value.
+	 * @param string                    $document Confirmed document title.
+	 * @param bool                      $matches Whether the original source is still public at this address.
+	 * @param string                    $type Stored source type.
+	 * @param array<string, int|string> $current Changes to the current public object.
 	 */
 	public function test_page_message_context( string $topic, string $path, string $input, string $document, bool $matches, string $type = 'page', array $current = array() ): void {
 		$url    = 'https://example.test/' . $path;
@@ -215,7 +215,7 @@ final class InquiryListTest extends TestCase {
 	/**
 	 * Submitted sources and the documents eligible for re-use.
 	 *
-	 * @return array<string,array{string,string,string,string,bool,5?:string,6?:array}>
+	 * @return array<string,array{string,string,string,string,bool,5?:string,6?:array<string,int|string>}>
 	 */
 	public static function page_messages(): array {
 		$en = 'Project Intake / 15-Min Load Profile';
