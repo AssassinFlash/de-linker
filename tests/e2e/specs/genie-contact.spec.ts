@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import {
 	ask,
+	checkReceipt,
 	loseAcknowledgement,
 	rejected,
 	test,
@@ -73,7 +74,9 @@ for (const lang of ['en', 'de'] as const) {
 				await card.locator('.g-handoff-sub').click();
 				await expect(card).toContainText(sent);
 				await expect(card).toContainText(customer.email);
+				const receipt = page.locator('.g-handoff-ok:visible').last();
 				expect(customer.read().map((r) => r.id)).toEqual([order.id]);
+				await checkReceipt(page, receipt, order.id, role, lang);
 				await customer.mail(order.id, at);
 				await page.reload();
 				await expect(
@@ -84,6 +87,7 @@ for (const lang of ['en', 'de'] as const) {
 					body: await page.screenshot({ animations: 'disabled' }),
 					contentType: 'image/png',
 				});
+				await checkReceipt(page, receipt, order.id, role, lang, true);
 			});
 		}
 	}

@@ -14,6 +14,7 @@ import {
 	type ProductIdentity,
 } from './components/ProductHeading';
 import { SiteLink as Link } from './components/SiteLink';
+import { InquiryLink, InquirySent } from './components/InquiryReceipt';
 import { InquiryCard } from './components/InquiryCard';
 import { useTransferWidget } from './shared/useTransferWidget';
 import type { GenieConfig } from './config';
@@ -435,7 +436,9 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 		'ready' | 'sending' | 'error' | 'later' | 'sent'
 	>( existing ? 'sent' : 'ready' );
 	const [ email, setEmail ] = useState( existing?.email || auth.email || '' );
-	const [ receipt, setReceipt ] = useState( existing?.order_number || '' );
+	const [ receipt, setReceipt ] = useState<
+		{ order_number: string; url?: string } | undefined
+	>( existing );
 	const [ consent, setConsent ] = useState( false );
 	const consentId = useId();
 	const emailId = useId();
@@ -475,8 +478,9 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 			{ summary && <div>{ summary }</div> }
 			{ state === 'sent' ? (
 				<div role="status" className="g-handoff-ok">
-					{ __( 'Inquiry received', 'linker-tools' ) } #{ receipt } ·{ ' ' }
-					{ email }
+					{ __( 'Inquiry received', 'linker-tools' ) } #
+					{ receipt?.order_number } · { email }
+					<InquiryLink url={ receipt?.url } />
 				</div>
 			) : (
 				<form
@@ -502,6 +506,7 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 							const response = await post< {
 								ok: boolean;
 								order_number: string;
+								url?: string;
 								status: string;
 							} >(
 								config,
@@ -529,7 +534,7 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 							) {
 								throw new Error( 'No receipt' );
 							}
-							setReceipt( response.order_number );
+							setReceipt( response );
 							setState( 'sent' );
 							window.linkerTrack?.( 'generate_lead', {
 								lead_surface: 'genie_contact',
@@ -649,15 +654,7 @@ function Transfer( {
 			( record ) => record.tool_call_id === call
 		);
 		if ( existing ) {
-			return (
-				<section className="g-ai-card linker-genie-inquiry--sent">
-					{ __(
-						'Your inquiry is with the Linker team',
-						'linker-tools'
-					) }{ ' ' }
-					#{ existing.order_number } · { existing.email }
-				</section>
-			);
+			return <InquirySent inquiry={ existing } />;
 		}
 		return (
 			<fieldset className="g-transfer" disabled={ busy }>

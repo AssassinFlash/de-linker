@@ -20,7 +20,8 @@ import { afterEach, expect, test, vi } from 'vitest';
  * Internal dependencies
  */
 import type { InquiryState, SentInquiry } from '../api/inquiry';
-import { InquiryCard, InquirySent } from './InquiryCard';
+import { InquiryCard } from './InquiryCard';
+import { InquirySent } from './InquiryReceipt';
 
 const URL = '/wp-json/linker-ai/v1/genie/inquiry';
 
@@ -59,7 +60,7 @@ const SENT: SentInquiry = {
 	status: 'inquiry-received',
 	receipt: true,
 	email: 'maria@example.test',
-	url: 'https://de-linker.test/checkout/order-received/123/?key=abc',
+	url: '/checkout/order-received/123/?key=abc',
 };
 
 afterEach( () => {
@@ -187,7 +188,10 @@ test( 'a guest fills name, address and consent, and the send carries the card', 
 	expect(
 		await screen.findByText( 'Inquiry #123 · Inquiry received' )
 	).toBeTruthy();
-	expect( screen.getByText( 'View your inquiry' ) ).toBeTruthy();
+	expect( screen.getByText( 'View your inquiry' ) ).toHaveAttribute(
+		'href',
+		SENT.url
+	);
 	expect(
 		screen.getByText( 'The team replies within one business day.' )
 	).toBeTruthy();

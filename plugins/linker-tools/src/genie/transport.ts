@@ -1,6 +1,7 @@
 import { DefaultChatTransport, type UIMessage, type UIMessageChunk } from 'ai';
 import type { GenieConfig } from './config';
 import type { Locale } from './types';
+import type { SentInquiry } from './api/inquiry';
 import type { PageContext } from './api/turn';
 import { genieFetch } from './api/restFetch';
 import { hasVisibleReply } from './visibleReply';
@@ -9,10 +10,11 @@ interface Receipt {
 	tool_call_id: string;
 	order_number: string;
 	email: string;
+	url?: string;
 }
 export interface Session {
 	contacts?: Receipt[];
-	inquiries?: Receipt[];
+	inquiries?: ( Receipt & SentInquiry )[];
 	cap: string;
 	expires_at: number;
 	stream_url: string;
