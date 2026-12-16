@@ -5,3 +5,50 @@
 #tv-blog-search-v1 .journal-intro h1 { overflow-wrap: anywhere; }
 /* Match the existing journal search button control token. */
 #tv-blog-search-v1 .journal-search input[type="search"] { min-height: var(--proto-control-height); }
+
+#tv-blog-search-v1 .journal-empty:has(.journal-search-help) {
+  padding: clamp(20px, 3vw, 32px);
+  background: var(--proto-teal-50);
+  border: 1px solid var(--proto-neutral-200);
+  border-radius: var(--proto-radius-panel);
+}
+#tv-blog-search-v1 .journal-search-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--proto-space-3);
+  margin: var(--proto-space-5) 0 var(--proto-space-2);
+}
+#tv-blog-search-v1 .journal-search-help button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  min-height: var(--proto-control-height);
+  color: var(--proto-teal-800);
+  background: white;
+  border: 1px solid var(--proto-teal-700);
+  border-radius: var(--proto-radius-round);
+  font: 600 1rem/1.4 var(--proto-font-sans);
+  cursor: pointer;
+}
+#tv-blog-search-v1 .journal-search-help button:first-child {
+  color: white;
+  background: var(--proto-teal-700);
+}
+#tv-blog-search-v1 .journal-search-help button:hover {
+  color: white;
+  background: var(--proto-teal-800);
+}
+#tv-blog-search-v1 .journal-search-help button:focus-visible {
+  outline: var(--proto-focus-ring);
+  outline-offset: var(--proto-focus-offset);
+}
+#tv-blog-search-v1 .journal-search-help + a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--proto-space-1);
+  min-height: var(--proto-control-height);
+}
+@media (max-width: 520px) {
+  #tv-blog-search-v1 .journal-search-help button { width: 100%; }
+}
