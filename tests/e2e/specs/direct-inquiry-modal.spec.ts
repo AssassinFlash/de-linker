@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { seedConsentCookies } from '../lib/consent';
 import { expectDirectInquiryLayout } from '../lib/direct-inquiry-layout';
 import {
@@ -29,6 +29,23 @@ const routes = {
 } as const;
 const fixture = join(REPO_ROOT, 'tests/e2e/fixtures/public-inquiry.php');
 const run = (...args: string[]) => wp(['eval-file', fixture, ...args]);
+
+async function expectCenterHit(link: Locator) {
+	await expect
+		.poll(() =>
+			link.evaluate((element) => {
+				const { left, top, width, height } =
+					element.getBoundingClientRect();
+				return element.contains(
+					document.elementFromPoint(
+						left + width / 2,
+						top + height / 2
+					)
+				);
+			})
+		)
+		.toBe(true);
+}
 
 for (const lang of ['en', 'de'] as const) {
 	const paths = routes[lang];
@@ -115,16 +132,53 @@ for (const lang of ['en', 'de'] as const) {
 	}
 
 	test(
+		lang + ' mobile product actions leave price links usable',
+		async ({ page, context }) => {
+			await seedConsentCookies(context);
+			await page.setViewportSize({ width: 390, height: 844 });
+			const path = lang === 'de' ? '/de/produkt/' : '/product/';
+			await page.goto(
+				instance().url + path + 'goodwe-gw112-6-bat-ac-g10/'
+			);
+			await page.evaluate(() => document.fonts.ready);
+			const price = page.locator('.pdp-purchase .pdp-price');
+			const login = price.locator('.pdp-price-login');
+			const register = price.locator('.linker-create-account');
+			const bar = page.locator('.pdp-mobile-action');
+			const assistant = page.locator(
+				'.linker-genie > .linker-genie-open'
+			);
+
+			// No scrolling or automatic click positioning before the first hit.
+			await expectCenterHit(login);
+			await expect(bar).toBeHidden();
+			await expect(assistant).toBeHidden();
+			await register.evaluate((link) => {
+				const box = link.getBoundingClientRect();
+				window.scrollBy({
+					top: box.top + box.height / 2 - (innerHeight - 44),
+					behavior: 'instant',
+				});
+			});
+			await expectCenterHit(register);
+			await price.evaluate((el) =>
+				el.scrollIntoView({ block: 'center', behavior: 'instant' })
+			);
+			await expectCenterHit(login);
+			await expectCenterHit(register);
+			await expectCenterHit(bar.locator('.lk-wa-pill'));
+			await expectCenterHit(bar.locator('.lk-quote-pill'));
+			await expectCenterHit(assistant);
+		}
+	);
+
+	test(
 		lang + ' mobile product bar and both desks fit the public pages',
 		async ({ page, context }) => {
 			await seedConsentCookies(context);
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.goto(instance().url + paths[1]);
 			const bar = page.locator('.pdp-mobile-action');
-			await expect(bar).toBeVisible();
-			await expect(
-				bar.getByText('WhatsApp', { exact: false })
-			).toBeVisible();
 			await expect(
 				page.locator('.pdp-purchase .pdp-price')
 			).toBeVisible();
@@ -132,6 +186,10 @@ for (const lang of ['en', 'de'] as const) {
 				'a.pdp-doc[href$="/SAJ_H2_EU-Declaration-of-Conformity.pdf"]'
 			);
 			await declaration.scrollIntoViewIfNeeded();
+			await expect(bar).toBeVisible();
+			await expect(
+				bar.getByText('WhatsApp', { exact: false })
+			).toBeVisible();
 			await expect(declaration).toContainText(
 				lang === 'de' ? 'mehrere Modelle' : 'multiple models'
 			);
