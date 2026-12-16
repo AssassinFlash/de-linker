@@ -742,7 +742,7 @@ msgstr "Nicht bewertet"
 msgid "Not needed"
 msgstr "Nicht benötigt"
 
-#: includes/Genie/DraftActions.php:116
+#: includes/Genie/DraftActions.php:116 build/genie.js:1
 msgid "Not saved. Try again."
 msgstr "Nicht gespeichert. Bitte erneut versuchen."
 
@@ -1057,7 +1057,7 @@ msgstr "Ergebnis"
 msgid "Roof"
 msgstr "Dach"
 
-#: build/planner/assets/planner.js
+#: build/planner/assets/planner.js build/genie.js:1
 msgid "Saving…"
 msgstr "Wird gespeichert …"
 
@@ -16425,6 +16425,18 @@ msgstr "Ihre Eingaben bleiben auf dieser Seite erhalten."
 #: ../../apps/planner/src/components/LanguageFallback.tsx build/planner/assets/planner.js:1
 msgid "Open the other language in a new tab"
 msgstr "Andere Sprachversion in einem neuen Tab öffnen"
+
+#: build/genie.js:1
+msgid "Save list"
+msgstr "Liste speichern"
+
+#: build/genie.js:1
+msgid "Open saved list"
+msgstr "Gespeicherte Liste öffnen"
+
+#: build/genie.js:1
+msgid "Sign in to keep this list"
+msgstr "Anmelden und Liste behalten"
 
 #: build/genie.js:1
 msgid "Add all matches to solution draft"

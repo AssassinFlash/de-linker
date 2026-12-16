@@ -122,7 +122,7 @@ export const products = /* css */ `
 	gap: 8px;
 }
 .g-pcard-acts:empty { display: none; }
-.g-pcard-cta, .g-pcard-draft {
+.g-pcard-cta, .g-pcard-draft, .g-pcard-save {
 	flex: 1 1 auto;
 	max-width: 100%;
 	min-height: 44px;
@@ -146,6 +146,14 @@ export const products = /* css */ `
 	background: #ecfdf5;
 	color: #065f46;
 }
+.g-pcard-save {
+	background: #fff;
+	border: 1px solid #b8cbc6;
+	color: #153d34;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+a.g-pcard-save { color: #065f46; text-decoration: underline; text-underline-offset: 3px; }
 .g-pcard-draft--on:disabled {
 	background: #065f46;
 	color: white;

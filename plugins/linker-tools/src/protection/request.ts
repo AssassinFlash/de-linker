@@ -26,7 +26,10 @@ export function resourceAction(
 	) {
 		return 'genie';
 	}
-	if ( route === '/linker-ai/v1/genie/solution' ) {
+	if (
+		route === '/linker-ai/v1/genie/solution' ||
+		route === '/linker/v1/genie/solution'
+	) {
 		return 'solution_save';
 	}
 	if (

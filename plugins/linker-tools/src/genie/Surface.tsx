@@ -5,6 +5,7 @@ import type { FileUIPart } from 'ai';
 import { useEffect, useRef, useState, useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Cards, CardContext, Answer, Question, Options } from './Cards';
+import { useSelectionActions } from './useSelectionActions';
 import { Composer, type Prompt } from './Composer';
 import { Retry } from './components/Retry';
 import { History } from './History';
@@ -19,7 +20,6 @@ import type { GenieConfig } from './config';
 import { entryAck, finishEntry, type EntryDraft } from './shared/entryDraft';
 import {
 	ChatRateLimit,
-	post,
 	session,
 	streamTransport,
 	type Session,
@@ -403,7 +403,7 @@ function Thread( {
 		mode: 'compose',
 	} );
 	const [ draft, setDraft ] = useState( auth.draft ?? [] );
-	const [ adding, setAdding ] = useState( false );
+	const { adding, add, save } = useSelectionActions( config, auth, setDraft );
 	const workspace = config.surface === 'workspace';
 	const token = useRef( auth );
 	const [ mailResult ] = useState( readLinkResult );
@@ -503,50 +503,6 @@ function Thread( {
 		}
 		consume();
 	}, [ opening, busy, consume, send, accepted ] );
-	async function add( call: string, productId?: number ) {
-		setAdding( true );
-		try {
-			const cart = await fetch( config.restUrl + 'wc/store/v1/cart', {
-				credentials: 'same-origin',
-				cache: 'no-store',
-			} );
-			const nonce = cart.headers.get( 'Nonce' );
-			if ( ! cart.ok || ! nonce ) {
-				throw new Error( 'Cart unavailable' );
-			}
-			const result = await post< {
-				items: { id: number; quantity: number; name?: string }[];
-			} >(
-				config,
-				'draft',
-				{
-					conversation_id: auth.conversation_id,
-					tool_call_id: call,
-					product_id: productId,
-				},
-				{ Nonce: nonce }
-			);
-			if (
-				! result.items?.length ||
-				( productId &&
-					! result.items.some( ( item ) => item.id === productId ) )
-			) {
-				throw new Error( 'Unconfirmed draft' );
-			}
-			setDraft(
-				result.items.map( ( item ) => ( {
-					product_id: item.id,
-					quantity: item.quantity,
-					name: item.name,
-				} ) )
-			);
-			document.body.dispatchEvent(
-				new CustomEvent( 'wc-blocks_added_to_cart', { bubbles: true } )
-			);
-		} finally {
-			setAdding( false );
-		}
-	}
 	const classes = 'g-shell g-shell--' + ( workspace ? 'workspace' : 'dock' );
 	return (
 		<>
@@ -568,6 +524,7 @@ function Thread( {
 					draft,
 					ask: send,
 					add,
+					save,
 					current: capability.current,
 				} }
 			>
