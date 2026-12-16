@@ -43,7 +43,13 @@ final class CheckoutTest extends TestCase {
 		}
 	}
 
-	/** A prefetched page must not hide the cart edit that the customer just confirmed. */
+	/**
+	 * A prefetched page must not hide the cart edit that the customer just confirmed.
+	 * Keep Polylang stubs out of tests that run without the plugin.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	public function test_draft_and_inquiry_paths_are_excluded_from_wordpress_prefetch(): void {
 		WP_Mock::userFunction( 'wc_get_checkout_url' )->andReturn( 'https://example.test/de/proforma-anfrage/' );
 		WP_Mock::userFunction( 'wc_get_cart_url' )->andReturn( 'https://example.test/de/loesungsentwurf/' );
