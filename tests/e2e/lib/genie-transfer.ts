@@ -134,6 +134,51 @@ export async function ask(page: Page, question: string): Promise<void> {
 	await expect(answers).toHaveCount(before + 1);
 }
 
+export async function checkReceipt(
+	page: Page,
+	card: Locator,
+	id: number,
+	role: Role,
+	lang: 'en' | 'de',
+	open = false
+): Promise<void> {
+	const link = card.getByRole('link', {
+		name: lang === 'de' ? 'Anfrage ansehen' : 'View your inquiry',
+	});
+	await expect(link).toBeVisible();
+	await link.click({ trial: true });
+	if (
+		await card.evaluate((el) =>
+			el.classList.contains('linker-genie-inquiry--sent')
+		)
+	) {
+		await expect(link).toHaveCSS('color', 'rgb(255, 255, 255)');
+	}
+	const url = new URL((await link.getAttribute('href'))!, page.url());
+	expect(url.origin).toBe(new URL(page.url()).origin);
+	expect(url.pathname).toContain('/' + id + '/');
+	expect(url.pathname.startsWith('/de/')).toBe(lang === 'de');
+	expect(url.searchParams.has('key')).toBe(role === 'guest');
+	if (!open) return;
+	await link.click();
+	await expect(page.locator('html')).toHaveAttribute(
+		'lang',
+		new RegExp('^' + lang)
+	);
+	if (role !== 'guest') {
+		await expect(
+			page.locator('a[data-previous-inquiry]').first()
+		).toHaveAttribute(
+			'href',
+			new RegExp('[?&]regarding=' + id + '(?:&|$)')
+		);
+	} else {
+		await expect(page.locator('.linker-receipt-number')).toContainText(
+			String(id)
+		);
+	}
+}
+
 function endpoint(action: Transfer) {
 	return action === 'contact' ? 'handoff' : 'inquiry';
 }

@@ -156,8 +156,8 @@ final class ChatRoutes {
 			return ServiceEndpoint::error( 503 );
 		}
 		$receipts = array(
-			'handoff' => ContactRequest::cards( $id ),
-			'inquiry' => InquiryRequest::cards( $id ),
+			'handoff' => ContactRequest::cards( $id, $locale ),
+			'inquiry' => InquiryRequest::cards( $id, $locale ),
 		);
 		return SessionEndpoint::private_response(
 			array(

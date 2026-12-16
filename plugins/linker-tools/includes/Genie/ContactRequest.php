@@ -314,10 +314,11 @@ class ContactRequest {
 	 * the message it followed (the stored messages' count when it was sent,
 	 * which is the index of the answer that showed the card).
 	 *
-	 * @param int $conversation Conversation post ID.
+	 * @param int    $conversation Conversation post ID.
+	 * @param string $locale       Current workspace language.
 	 * @return list<array<string,mixed>>
 	 */
-	public static function cards( int $conversation ): array {
+	public static function cards( int $conversation, string $locale = 'en' ): array {
 		$cards = array();
 		foreach ( $conversation > 0 ? (array) get_post_meta( $conversation, self::NOTE, false ) : array() as $note ) {
 			if ( ! is_array( $note ) ) {
@@ -329,6 +330,7 @@ class ContactRequest {
 			}
 			$cards[] = array(
 				'after'   => (int) ( $note['messages'] ?? 0 ),
+				'url'     => ChatReceipts::url( $order, $locale ),
 				'email'   => (string) $note['email'],
 				// Asynchronous authorization can update the receipt after this note.
 				'receipt' => NativeTransfer::receipt_sent( $order ),
