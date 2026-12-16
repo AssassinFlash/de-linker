@@ -66,6 +66,9 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		$customer = $this->customer();
 		$customer->set_first_name( 'Maria' );
 		$customer->set_last_name( 'Weber' );
+		$customer->set_billing_first_name( 'Elena' );
+		$customer->set_billing_last_name( 'Beispiel' );
+		$customer->set_billing_email( 'purchasing-' . self::tag() . '@example.test' );
 		$customer->save();
 		update_user_meta( $customer->get_id(), Approval::STATUS_META, Approval::PENDING );
 		$this->as_user( $customer->get_id() );
@@ -74,8 +77,8 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		self::assertTrue( $session['loggedIn'] );
 		self::assertSame(
 			array(
-				'name'    => 'Maria Weber',
-				'email'   => $customer->get_email(),
+				'name'    => 'Elena Beispiel',
+				'email'   => $customer->get_billing_email(),
 				'company' => $customer->get_billing_company(),
 			),
 			$session['customer']
@@ -119,6 +122,7 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		$order = $orders[0];
 		self::assertSame( (string) $order->get_order_number(), $receipt['orderNumber'] );
 		self::assertSame( $customer->get_id(), $order->get_customer_id() );
+		self::assertSame( $email, $order->get_billing_email() );
 		$selection = SelectionContext::stored( $order->get_meta( SelectionContext::META ) );
 		self::assertSame( $product->get_id(), $selection['id'] );
 		self::assertSame( $product->get_name(), $selection['title'] );
