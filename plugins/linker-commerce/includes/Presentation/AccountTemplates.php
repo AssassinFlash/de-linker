@@ -18,6 +18,7 @@ use Linker\Commerce\Gating\PriceDisplay;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Quotation\Issuer;
+use Linker\Commerce\Quotation\Validity;
 use Linker\Commerce\Vocabulary\LocaleFormat;
 use WC_Order;
 
@@ -593,9 +594,11 @@ final class AccountTemplates {
 				return $this->fragment(
 					'quotation',
 					array(
-						'number' => InquiryList::quotation_number( $order ),
-						'url'    => $url,
-						'name'   => __( 'Quotation (PDF)', 'linker-commerce' ),
+						'number'   => InquiryList::quotation_number( $order ),
+						'validity' => Validity::label( $order ),
+						'expired'  => Validity::read( $order )?->expired() ? 'yes' : '',
+						'url'      => $url,
+						'name'     => __( 'Quotation (PDF)', 'linker-commerce' ),
 					)
 				);
 			case 'stages':
@@ -950,6 +953,7 @@ final class AccountTemplates {
 			/* translators: %s: inquiry number. */
 			'view-aria'        => sprintf( __( 'View inquiry %s', 'linker-commerce' ), '#' . $order->get_order_number() ),
 			'quotation'        => InquiryList::has_quotation( $order ) ? '1' : '',
+			'validity'         => InquiryList::has_quotation( $order ) ? Validity::label( $order ) : '',
 			'quotation_number' => InquiryList::quotation_number( $order ),
 			'quotation_url'    => InquiryList::has_quotation( $order ) ? DocumentDownload::quotation_url( $order ) : '',
 		);

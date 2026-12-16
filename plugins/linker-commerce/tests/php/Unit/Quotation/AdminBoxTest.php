@@ -91,6 +91,7 @@ final class AdminBoxTest extends TestCase {
 		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( $number );
 		$order->allows( 'get_meta' )->with( Issuer::FILE_META )->andReturn( $number ? '20/first.pdf' : '' );
 		$order->allows( 'get_meta' )->with( Issuer::ISSUED_META )->andReturn( '1760000000' );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\IssuedTerms::META )->andReturn( '' );
 		return $order;
 	}
 
@@ -150,7 +151,7 @@ final class AdminBoxTest extends TestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( '<strong>PI-2026-0001</strong>', $html );
 		$this->assertStringContainsString( 'Issued 2025-10-09', $html );
-		$this->assertStringContainsString( 'Valid until 2025-11-08', $html );
+		$this->assertStringContainsString( 'Check the PDF for the validity period.', $html );
 		$this->assertStringContainsString( 'mode=download', $html );
 		$this->assertStringContainsString( 'Guest inquiry', $html );
 		$this->assertStringContainsString( 'Issue revised Quotation', $html );

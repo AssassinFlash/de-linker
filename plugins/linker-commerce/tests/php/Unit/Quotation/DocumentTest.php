@@ -12,6 +12,7 @@ namespace Linker\Commerce\Tests\Unit\Quotation;
 use DateTimeImmutable;
 use DateTimeZone;
 use Linker\Commerce\Quotation\Document;
+use Linker\Commerce\Quotation\Validity;
 use Linker\Commerce\Settings\Options;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
@@ -27,6 +28,26 @@ use WP_Mock;
  * @covers \Linker\Commerce\Quotation\Document
  */
 final class DocumentTest extends TestCase {
+
+	/** The whole last date belongs to the issued quote even over daylight savings. */
+	public function test_validity_keeps_the_last_local_day(): void {
+		$zone = new DateTimeZone( 'Europe/Berlin' );
+		foreach ( array(
+			'2026-03-01 23:30' => '2026-03-31',
+			'2026-10-01 00:30' => '2026-10-31',
+		) as $issued => $last_day ) {
+			$terms = Validity::capture( new DateTimeImmutable( $issued, $zone ) );
+			$end   = ( new DateTimeImmutable( $last_day, $zone ) )->modify( '+1 day' )->getTimestamp();
+			$this->assertSame( $last_day, $terms['valid_until'] );
+			$this->assertSame( $end, $terms['expires_at'] );
+			$validity = Validity::from_terms( $terms );
+			$this->assertNotNull( $validity );
+			$this->assertFalse( $validity->expired( $end - 1 ) );
+			$this->assertTrue( $validity->expired( $end ) );
+			$this->assertNull( Validity::from_terms( array( 'expires_at' => $end + 86400 ) + $terms ) );
+		}
+		$this->assertNull( Validity::from_terms( array() ) );
+	}
 
 	/**
 	 * Valid for 30 days (owner ruling 2026-10-09).

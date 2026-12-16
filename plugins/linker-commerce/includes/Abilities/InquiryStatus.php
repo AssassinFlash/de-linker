@@ -34,31 +34,34 @@ final class InquiryStatus {
 		$inquiry = array(
 			'type'                 => 'object',
 			'properties'           => array(
-				'id'               => array(
+				'id'                => array(
 					'type'        => 'integer',
 					'description' => __( 'Inquiry ID.', 'linker-commerce' ),
 				),
-				'number'           => array(
+				'number'            => array(
 					'type'        => 'string',
 					'description' => __( 'Inquiry number as the customer sees it.', 'linker-commerce' ),
 				),
-				'status'           => array(
+				'status'            => array(
 					'type'        => 'string',
 					'description' => __( 'Status slug without the wc- prefix.', 'linker-commerce' ),
 				),
-				'status_label'     => array(
+				'status_label'      => array(
 					'type'        => 'string',
 					'description' => __( 'Status name in the page language.', 'linker-commerce' ),
 				),
-				'date'             => array(
+				'date'              => array(
 					'type'        => 'string',
 					'description' => __( 'Date created, GMT.', 'linker-commerce' ),
 				),
-				'total'            => array(
+				'total'             => array(
 					'type'        => 'string',
 					'description' => __( 'Amount as stored on the inquiry.', 'linker-commerce' ),
 				),
-				'quotation_number' => array(
+				'quotation_expired' => array(
+					'type' => 'boolean',
+				),
+				'quotation_number'  => array(
 					'type'        => 'string',
 					'description' => __( 'Quotation number when one has been issued.', 'linker-commerce' ),
 				),
@@ -160,6 +163,10 @@ final class InquiryStatus {
 		$quotation = (string) $order->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META );
 		if ( '' !== $quotation ) {
 			$item['quotation_number'] = $quotation;
+			$validity                 = \Linker\Commerce\Quotation\Validity::read( $order );
+			if ( null !== $validity ) {
+				$item['quotation_expired'] = $validity->expired();
+			}
 		}
 		return $item;
 	}

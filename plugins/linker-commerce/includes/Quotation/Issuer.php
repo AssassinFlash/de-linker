@@ -245,7 +245,8 @@ final class Issuer {
 		$order->update_meta_data( self::NUMBER_META, $number );
 		$order->update_meta_data( self::ISSUED_META, (string) $issued->getTimestamp() );
 		$order->update_meta_data( self::FILE_META, $file );
-		$order->update_meta_data( IssuedTerms::META, IssuedTerms::capture( $order, $number, (string) $issued->getTimestamp() ) );
+		$terms = IssuedTerms::capture( $order, $number, (string) $issued->getTimestamp() );
+		$order->update_meta_data( IssuedTerms::META, $terms + Validity::capture( $issued ) );
 		/* translators: %s: Quotation number. */
 		$note = sprintf( __( 'Quotation %s issued.', 'linker-commerce' ), $number );
 		if ( Statuses::RECEIVED === $order->get_status() ) {

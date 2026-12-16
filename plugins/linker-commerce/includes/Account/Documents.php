@@ -38,7 +38,7 @@ final class Documents {
 	 * The customer's documents.
 	 *
 	 * @param int $customer_id Customer.
-	 * @return list<array{title: string, date: int, url: string, kind: string, inquiry?: array{name: string, url: string}}>
+	 * @return list<array{title: string, date: int, url: string, kind: string, validity?: string, inquiry?: array{name: string, url: string}}>
 	 */
 	public function for_customer( int $customer_id ): array {
 		$documents = array();
@@ -53,11 +53,12 @@ final class Documents {
 			}
 			$documents[] = array(
 				/* translators: 1: Quotation number, 2: inquiry number. */
-				'title'   => sprintf( __( 'Quotation %1$s (inquiry #%2$s)', 'linker-commerce' ), InquiryList::quotation_number( $order ), $order->get_order_number() ),
-				'date'    => self::issued_at( $order ),
-				'url'     => $url,
-				'kind'    => 'quotation',
-				'inquiry' => self::inquiry( $order ),
+				'title'    => sprintf( __( 'Quotation %1$s (inquiry #%2$s)', 'linker-commerce' ), InquiryList::quotation_number( $order ), $order->get_order_number() ),
+				'date'     => self::issued_at( $order ),
+				'validity' => \Linker\Commerce\Quotation\Validity::label( $order ),
+				'url'      => $url,
+				'kind'     => 'quotation',
+				'inquiry'  => self::inquiry( $order ),
 			);
 		}
 		$planning_inquiries = wc_get_orders(

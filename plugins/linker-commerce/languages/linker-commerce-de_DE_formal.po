@@ -9393,3 +9393,27 @@ msgstr "Rabatt"
 #: templates/quotation/quotation.php:136
 msgid "Before discount"
 msgstr "Vor Rabatt"
+
+#: includes/Inquiry/Statuses.php:116
+msgid "Quotation expired"
+msgstr "Angebot abgelaufen"
+
+#: includes/Quotation/Validity.php:93
+msgid "Check the PDF for the validity period."
+msgstr "Die Gültigkeitsdauer finden Sie im PDF."
+
+#. translators: %s: last valid date printed on the quotation.
+#: includes/Quotation/Validity.php:97
+#, php-format
+msgid "Quotation expired · Valid until %s"
+msgstr "Angebot abgelaufen · Gültig bis %s"
+
+#. translators: 1: quotation number, 2: inquiry number.
+#: templates/emails/linker-quotation-issued.php:41
+#, php-format
+msgid ""
+"Your quotation %1$s for inquiry %2$s is ready. Check the PDF for the "
+"validity period."
+msgstr ""
+"Ihr Angebot %1$s zur Anfrage %2$s ist fertig. Die Gültigkeitsdauer finden "
+"Sie im PDF."

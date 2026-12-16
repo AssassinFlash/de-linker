@@ -72,8 +72,7 @@ final class AdminBox {
 				esc_html( $number ),
 				/* translators: %s: date. */
 				esc_html( sprintf( __( 'Issued %s', 'linker-commerce' ), wp_date( LocaleFormat::date_format(), $issued ) ) ),
-				/* translators: %s: date. */
-				esc_html( sprintf( __( 'Valid until %s', 'linker-commerce' ), wp_date( LocaleFormat::date_format(), Document::valid_until( ( new \DateTimeImmutable() )->setTimestamp( $issued ) )->getTimestamp() ) ) ),
+				esc_html( Validity::label( $order ) ),
 				esc_url( $this->pdf_url( $order, 'download' ) ),
 				esc_html__( 'Download PDF', 'linker-commerce' )
 			);
