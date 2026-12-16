@@ -22,14 +22,17 @@ from linker_genie.chat_documents import (
 from linker_genie.chat_navigation import about_product
 from linker_genie.chat_selection import mentioned_product, selection
 from linker_genie.chat_tools import BACKUP, BRANDS, COMPARE, ENGINEER, Desk, Json
+from linker_genie.chat_uploads import FileReply
 from linker_genie.routing.contract import Route
 from linker_genie.work import blocking
 
 
-def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
+def shortcuts(desk: Desk, upload: FileReply) -> list[tuple[Callable[..., Json], Json]]:
     """Direct structured requests use the very same tools as the agent."""
     question = desk.question.strip().casefold()
-    if desk.fresh or (
+    if upload.product_id is not None:
+        return [(desk.search_ci_products, {"product_id": upload.product_id})]
+    if upload.parts_list or (
         parts.table_reply(desk.question)
         and desk.history
         and any(

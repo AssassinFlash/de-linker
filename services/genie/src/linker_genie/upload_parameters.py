@@ -44,6 +44,12 @@ def requested(message: str) -> frozenset[str]:
     return frozenset(m.lastgroup for m in _PARAMETER.finditer(message) if m.lastgroup)
 
 
+def matches_unit(kind: str, value: str) -> bool:
+    """A single printed value with a unit appropriate to the requested quantity."""
+    scalar = re.fullmatch(r"[+−-]?\d+(?:[.,]\d+)? ([\w%°℃]+)", value)
+    return bool(scalar and kind in _UNITS and scalar[1] in _UNITS[kind])
+
+
 def view(payload: dict[str, Any], allowed: frozenset[str]) -> dict[str, Any] | None:
     """Only complete rows with matching printed units and original figure IDs."""
     text = payload.get("text")
