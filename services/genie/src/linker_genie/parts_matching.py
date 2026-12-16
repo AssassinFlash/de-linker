@@ -126,6 +126,22 @@ class PartsList:
     phases: tuple[tuple[int, str], ...] | None = None
     unreadable: bool = False
 
+    def without_products(self, excluded: set[int], vocabulary: Vocabulary) -> PartsList:
+        """Keep the buyer's individual input lines, without disclosing catalogue facts."""
+        if not excluded:
+            return self
+        rows = [
+            Row(row.line, f"{row.text} ×\u00a0{row.quantity}", row.quantity, "missing")
+            if row.status == "matched" and row.product_id in excluded
+            else row
+            for row in self.rows
+        ]
+        return replace(
+            self,
+            rows=tuple(rows),
+            phases=_phases(rows, vocabulary) if self.phases is not None else None,
+        )
+
     @property
     def ask_line(self) -> int | None:
         return next((row.line for row in self.rows if row.status == "uncertain"), None)

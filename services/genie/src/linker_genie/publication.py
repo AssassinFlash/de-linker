@@ -121,6 +121,18 @@ class Snapshot:
             value.get("revision_check") == 1,
         )
 
+    def catalogue_for(self, locale: str) -> dict[int, dict[str, Any]]:
+        """Only sales products with a published page in the requested language."""
+        return {
+            pid: row
+            for pid, row in self.products.items()
+            if not row.get("engineering_role")
+            and (
+                "locale_product_ids" not in row
+                or row["locale_product_ids"].get(locale) in row["published_locale_ids"]
+            )
+        }
+
     def canonical(self, product_id: int) -> int | None:
         for canonical, product in self.products.items():
             if product_id == canonical or product_id in product.get(
