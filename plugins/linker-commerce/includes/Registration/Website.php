@@ -23,6 +23,27 @@ final class Website {
 	public const META = 'linker_company_website';
 
 	/**
+	 * Registration and the company editor accept the same written address.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function field(): array {
+		return array(
+			'type'              => 'text',
+			'label'             => __( 'Company website', 'linker-commerce' ),
+			'required'          => false,
+			'placeholder'       => 'example.com',
+			'autocomplete'      => 'url',
+			// The accepted values include a bare host (example.com), which a
+			// type=url field rejects in the browser before our own check runs.
+			// Website::valid() is the validator; inputmode keeps the phone
+			// keyboard on the URL layout.
+			'custom_attributes' => array( 'inputmode' => 'url' ),
+			'class'             => array( 'form-row-wide' ),
+		);
+	}
+
+	/**
 	 * A written address as a stored URL; '' stays ''. A bare host gets https://.
 	 *
 	 * @param string $value The entered value.

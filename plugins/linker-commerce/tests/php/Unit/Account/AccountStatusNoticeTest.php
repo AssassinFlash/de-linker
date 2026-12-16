@@ -67,11 +67,22 @@ final class AccountStatusNoticeTest extends TestCase {
 		$this->signed_in( 5 );
 		WP_Mock::userFunction( 'wc_get_page_id', array( 'return' => 12 ) );
 		WP_Mock::userFunction( 'get_permalink', array( 'return' => 'https://example.test/products/' ) );
+		WP_Mock::userFunction( 'is_wc_endpoint_url', array( 'return' => false ) );
+		WP_Mock::userFunction( 'wc_get_page_permalink', array( 'return' => 'https://example.test/my-account/' ) );
+		WP_Mock::userFunction(
+			'wc_get_endpoint_url',
+			array(
+				'args'   => array( 'edit-address', 'billing', 'https://example.test/my-account/' ),
+				'return' => 'https://example.test/my-account/company/billing/',
+			)
+		);
 		ob_start();
 		( new AccountStatusNotice() )->render();
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'Access currently limited', $html );
 		$this->assertStringContainsString( 'Missing VAT ID.', $html );
+		$this->assertStringContainsString( 'href="https://example.test/my-account/company/billing/"', $html );
+		$this->assertStringContainsString( 'Browse products', $html );
 		$this->assertStringContainsString( 'linker-account-status', $html );
 	}
 

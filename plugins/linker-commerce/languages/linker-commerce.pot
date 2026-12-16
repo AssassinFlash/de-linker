@@ -3808,6 +3808,11 @@ msgid ""
 "planning templates for installers and EPCs."
 msgstr ""
 
+#: includes/Presentation/LoginGate.php:61
+#: includes/Presentation/LoginGate.php:81
+msgid "Edit company details"
+msgstr ""
+
 #: includes/Presentation/LoginGate.php:49
 #: includes/Presentation/LoginGate.php:51
 #: includes/Presentation/LoginGate.php:72

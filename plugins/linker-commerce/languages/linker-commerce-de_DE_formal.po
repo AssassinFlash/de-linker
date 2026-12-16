@@ -4095,6 +4095,11 @@ msgstr ""
 "Datenblätter, VDE-Netzanschlusszertifikate, Freigabelisten und "
 "Planungsvorlagen für Installationsbetriebe und EPCs."
 
+#: includes/Presentation/LoginGate.php:61
+#: includes/Presentation/LoginGate.php:81
+msgid "Edit company details"
+msgstr "Unternehmensdaten bearbeiten"
+
 #: includes/Presentation/LoginGate.php:49
 #: includes/Presentation/LoginGate.php:51
 #: includes/Presentation/LoginGate.php:72
