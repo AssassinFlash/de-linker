@@ -13,7 +13,7 @@
  *     valid_until: string,
  *     seller: array{name: string, vat_id: string, address: list<string>, email: string},
  *     buyer: array{company: string, name: string, address: list<string>, vat_id: string, email: string},
- *     lines: list<array{position: int, name: string, sku: string, quantity: int, unit: string, total: string}>,
+ *     lines: list<array{position: int, name: string, sku: string, quantity: int, unit: string, discount?: string, total: string}>,
  *     fees: list<array{name: string, total: string}>,
  *     subtotal: string,
  *     taxes: list<array{label: string, amount: string}>,
@@ -46,7 +46,7 @@ $linker_buyer  = $quotation['buyer'];
 	.lines th { text-align: left; border-bottom: 0.6pt solid #1d1d1b; padding: 1.5mm 1mm; font-size: 8.5pt; }
 	.lines td { border-bottom: 0.3pt solid #c8c8c8; padding: 1.5mm 1mm; vertical-align: top; }
 	.lines .num { text-align: right; white-space: nowrap; }
-	.sku { color: #5b5b5b; font-size: 8pt; }
+	.detail { color: #5b5b5b; font-size: 8pt; }
 	.totals { width: 75mm; margin-left: auto; margin-top: 3mm; }
 	.totals td { padding: 1mm; }
 	.totals td.num { text-align: right; white-space: nowrap; }
@@ -123,11 +123,19 @@ $linker_buyer  = $quotation['buyer'];
 				<td>
 					<?php echo esc_html( $linker_line['name'] ); ?>
 					<?php if ( '' !== $linker_line['sku'] ) : ?>
-						<br><span class="sku"><?php esc_html_e( 'Product no.', 'linker-commerce' ); ?> <?php echo esc_html( $linker_line['sku'] ); ?></span>
+						<br><span class="detail"><?php esc_html_e( 'Product no.', 'linker-commerce' ); ?> <?php echo esc_html( $linker_line['sku'] ); ?></span>
+					<?php endif; ?>
+					<?php if ( ! empty( $linker_line['discount'] ) ) : ?>
+						<br><span class="detail"><?php esc_html_e( 'Discount', 'linker-commerce' ); ?> <?php echo wp_kses_post( $linker_line['discount'] ); ?></span>
 					<?php endif; ?>
 				</td>
 				<td class="num"><?php echo esc_html( (string) $linker_line['quantity'] ); ?></td>
-				<td class="num"><?php echo wp_kses_post( $linker_line['unit'] ); ?></td>
+				<td class="num">
+					<?php echo wp_kses_post( $linker_line['unit'] ); ?>
+					<?php if ( ! empty( $linker_line['discount'] ) ) : ?>
+						<br><span class="detail"><?php esc_html_e( 'Before discount', 'linker-commerce' ); ?></span>
+					<?php endif; ?>
+				</td>
 				<td class="num"><?php echo wp_kses_post( $linker_line['total'] ); ?></td>
 			</tr>
 		<?php endforeach; ?>

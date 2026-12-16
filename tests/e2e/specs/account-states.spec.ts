@@ -18,6 +18,7 @@
  */
 import { openHeaderAccount } from '../lib/account-entry';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -223,16 +224,35 @@ function issueOwnerFiles(
 			'eval',
 			String.raw`
 			$order = wc_get_order( ${owner.order} );
-			foreach ( $order->get_items() as $item ) {
-				$item->set_subtotal( '420.00' );
-				$item->set_total( '420.00' );
-				$item->save();
+			foreach ( array_keys( $order->get_items() ) as $key ) {
+				$order->remove_item( $key );
 			}
+			$add = static function ( $model, $qty, $subtotal, $total ) use ( $order ) {
+				$item = new WC_Order_Item_Product();
+				$item->set_name( $model );
+				$item->set_quantity( $qty );
+				$item->set_subtotal( $subtotal );
+				$item->set_total( $total );
+				$order->add_item( $item );
+				return $item;
+			};
+			$add( 'GW5K-ETA-G20', 1, 100, 100 );
+			$add( 'GW5K-ETA-G20', 2, 200, 180 );
+			$battery = $add( 'GW8.3-BAT-D-G20', 1, 0, 0 );
 			$order->set_billing_email( '${owner.email}' );
 			$order->update_meta_data( \Linker\Commerce\Inquiry\OrderLocale::META, '${locale === 'de' ? 'de_DE_formal' : 'en_US'}' );
 			$order->set_status( \Linker\Commerce\Inquiry\Statuses::QUOTATION );
 			$order->save();
 
+			$pending = wc_get_order( ${owner.order} );
+			if ( $pending->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META ) || $pending->get_meta( \Linker\Commerce\Quotation\Issuer::FILE_META ) ) {
+				throw new RuntimeException( 'Quotation issued with an unpriced battery' );
+			}
+			$battery->set_subtotal( 240 );
+			$battery->set_total( 240 );
+			$battery->save();
+			$pending->update_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED );
+			$pending->update_status( \Linker\Commerce\Inquiry\Statuses::QUOTATION );
 			$quote = wc_get_order( ${owner.order} );
 			$quotes = new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Quotation\Issuer::DIRECTORY );
 			$number = $quote->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META );
@@ -269,7 +289,7 @@ async function downloadPDF(
 	page: Page,
 	action: Locator,
 	storedHash: string
-): Promise<void> {
+): Promise<Buffer> {
 	const pending = page.waitForEvent('download');
 	await action.click();
 	const download = await pending;
@@ -278,6 +298,7 @@ async function downloadPDF(
 		const pdf = readFileSync((await download.path())!);
 		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
 		expect(createHash('sha256').update(pdf).digest('hex')).toBe(storedHash);
+		return pdf;
 	} finally {
 		await download.delete();
 	}
@@ -1320,9 +1341,26 @@ for (const language of LANGUAGES) {
 				await expect(original).toHaveAttribute('href', inquiryUrl);
 				await original.click();
 				await expect(page).toHaveURL(inquiryUrl);
-				await expect(
-					page.locator('[data-action="quotation"]')
-				).toBeVisible();
+				await expectNoOverflow(page, width);
+				await shot(page, `${tag}-owner-quotation`);
+				const pdf = await downloadPDF(
+					page,
+					page.locator('[data-action="quotation"]'),
+					files.quote_sha
+				);
+				const text = execFileSync('pdftotext', ['-layout', '-', '-'], {
+					input: pdf,
+					encoding: 'utf8',
+				}).replace(/[€\s]+/g, ' ');
+				expect(text).toContain(files.number);
+				expect(text).toContain(`#${owner.order}`);
+				expect(text).toMatch(/GW5K-ETA-G20 1 100[.,]00 100[.,]00/);
+				expect(text).toMatch(/GW5K-ETA-G20 2 100[.,]00 180[.,]00/);
+				expect(text).toMatch(/GW8\.3-BAT-D-G20 1 240[.,]00 240[.,]00/);
+				expect(text).toMatch(
+					english ? /Discount 20[.,]00/ : /Rabatt 20[.,]00/
+				);
+				expect(text).toMatch(/\(net(?:to)?\) 520[.,]00/);
 			} finally {
 				await context.close();
 				removeOwnerFiles(owner);

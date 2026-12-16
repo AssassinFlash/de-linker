@@ -9381,3 +9381,15 @@ msgstr "Die Produkte aus Anfrage #%s sind in Ihrem Lösungsentwurf. Bereits eing
 #: includes/Account/RepeatInquiry.php:104
 msgid "We could not restore all the products. Your draft is unchanged. Check the original inquiry or contact us."
 msgstr "Wir konnten nicht alle Produkte übernehmen. Ihr Entwurf ist unverändert. Prüfen Sie die ursprüngliche Anfrage oder kontaktieren Sie uns."
+
+#: includes/Quotation/Issuer.php:252
+msgid "Quotation issue could not be confirmed. Reload the inquiry before trying again."
+msgstr "Die Ausstellung des Angebots konnte nicht bestätigt werden. Laden Sie die Anfrage vor einem neuen Versuch erneut."
+
+#: templates/quotation/quotation.php:129
+msgid "Discount"
+msgstr "Rabatt"
+
+#: templates/quotation/quotation.php:136
+msgid "Before discount"
+msgstr "Vor Rabatt"

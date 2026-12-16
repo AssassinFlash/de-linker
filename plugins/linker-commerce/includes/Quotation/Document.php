@@ -54,20 +54,24 @@ final class Document {
 	 */
 	public function data( WC_Order $order, string $number, DateTimeImmutable $issued ): array {
 		$currency = array( 'currency' => $order->get_currency() );
+		$decimals = wc_get_price_decimals();
 		$lines    = array();
 		$position = 0;
 		foreach ( $order->get_items() as $item ) {
 			if ( ! $item instanceof WC_Order_Item_Product ) {
 				continue;
 			}
-			$product = $item->get_product();
-			$lines[] = array(
+			$product  = $item->get_product();
+			$total    = (float) $item->get_total();
+			$discount = round( (float) $item->get_subtotal(), $decimals ) - round( $total, $decimals );
+			$lines[]  = array(
 				'position' => ++$position,
 				'name'     => $item->get_name(),
 				'sku'      => $product instanceof \WC_Product ? $product->get_sku() : '',
 				'quantity' => $item->get_quantity(),
 				'unit'     => wc_price( $order->get_item_subtotal( $item, false, true ), $currency ),
-				'total'    => wc_price( (float) $item->get_total(), $currency ),
+				'discount' => $discount > 0 ? wc_price( $discount, $currency ) : '',
+				'total'    => wc_price( $total, $currency ),
 			);
 		}
 		$fees     = array();
@@ -89,6 +93,7 @@ final class Document {
 		$address = $order->get_address( 'billing' );
 		unset( $address['first_name'], $address['last_name'], $address['company'], $address['email'], $address['phone'] );
 		$format = LocaleFormat::date_format();
+		$gross  = (float) $order->get_total();
 
 		return array(
 			'number'      => $number,
@@ -105,9 +110,9 @@ final class Document {
 			),
 			'lines'       => $lines,
 			'fees'        => $fees,
-			'subtotal'    => wc_price( (float) $order->get_subtotal(), $currency ),
+			'subtotal'    => wc_price( $gross - (float) $order->get_total_tax(), $currency ),
 			'taxes'       => $taxes,
-			'total'       => wc_price( (float) $order->get_total(), $currency ),
+			'total'       => wc_price( $gross, $currency ),
 		);
 	}
 }

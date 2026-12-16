@@ -220,6 +220,25 @@ final class PriceDisplayTest extends TestCase {
 		$this->assertSame( array( '_reduced_stock', PriceDisplay::ITEM_REASON_META ), $display->hidden_item_meta( array( '_reduced_stock' ) ) );
 	}
 
+	/** Staff may add a line without the checkout marker or clear an existing price. */
+	public function test_missing_price_without_checkout_metadata(): void {
+		$display = $this->visitor( true );
+		$priced  = Mockery::mock( WC_Order_Item_Product::class );
+		$priced->allows( 'get_total' )->andReturn( '680' );
+		$priced->allows( 'get_meta' )->andReturn( '' );
+		$missing = Mockery::mock( WC_Order_Item_Product::class );
+		$missing->allows( 'get_meta' )->andReturn( '' );
+		$missing->allows( 'get_total' )->andReturn( '0.00' );
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'get_items' )->andReturn( array( $priced, $missing ) );
+		$order->allows( 'get_item_count' )->andReturn( 2 );
+		$order->allows( 'get_meta' )->andReturn( '' );
+
+		$this->assertTrue( $display->has_unpriced_lines( $order ) );
+		$this->assertFalse( $display->shows_order_total( $order ) );
+		$this->assertSame( '<span class="linker-price-note">Price on request</span>', $display->order_line_subtotal( '€0.00', $missing ) );
+	}
+
 	/**
 	 * Removing account price access also hides previously priced inquiry lines.
 	 *

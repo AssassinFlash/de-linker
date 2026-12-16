@@ -7519,3 +7519,15 @@ msgstr ""
 #: includes/Account/RepeatInquiry.php:104
 msgid "We could not restore all the products. Your draft is unchanged. Check the original inquiry or contact us."
 msgstr ""
+
+#: includes/Quotation/Issuer.php:252
+msgid "Quotation issue could not be confirmed. Reload the inquiry before trying again."
+msgstr ""
+
+#: templates/quotation/quotation.php:129
+msgid "Discount"
+msgstr ""
+
+#: templates/quotation/quotation.php:136
+msgid "Before discount"
+msgstr ""
