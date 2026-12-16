@@ -304,26 +304,7 @@ CSS;
 					'url'   => 'https://www.energytech.com/',
 				),
 			),
-			array(
-				'@type'      => 'Dataset',
-				'@id'        => ContactChannels::DIRECTORY_MENDELEY . '#dataset',
-				'name'       => 'European C&I BESS Grid Compliance & Inverter-Battery Compatibility Reference Dataset',
-				'url'        => ContactChannels::DIRECTORY_MENDELEY,
-				'identifier' => self::MENDELEY_DATASET_DOI_URL,
-				'license'    => 'https://creativecommons.org/licenses/by/4.0/',
-				'inLanguage' => 'en',
-				'creator'    => array( '@id' => $chester_id ),
-			),
-			array(
-				'@type'      => 'Dataset',
-				'@id'        => self::ZENODO_DATASET_DOI_URL . '#dataset',
-				'name'       => 'European C&I BESS Grid Compliance Reference Archive',
-				'url'        => self::ZENODO_DATASET_DOI_URL,
-				'identifier' => self::ZENODO_DATASET_DOI_URL,
-				'license'    => 'https://creativecommons.org/licenses/by/4.0/',
-				'inLanguage' => 'en',
-				'creator'    => array( '@id' => $chester_id ),
-			),
+			...self::dataset_references( array( '@id' => $chester_id ) ),
 		);
 	}
 
@@ -352,31 +333,44 @@ CSS;
 					'url'   => 'https://www.energytech.com/',
 				),
 			),
-			array(
-				'@type'      => 'Dataset',
-				'@id'        => ContactChannels::DIRECTORY_MENDELEY . '#dataset',
-				'name'       => 'European C&I BESS Grid Compliance & Inverter-Battery Compatibility Reference Dataset',
-				'url'        => ContactChannels::DIRECTORY_MENDELEY,
-				'identifier' => self::MENDELEY_DATASET_DOI_URL,
-				'license'    => 'https://creativecommons.org/licenses/by/4.0/',
-				'inLanguage' => 'en',
-				'creator'    => array(
+			...self::dataset_references(
+				array(
 					'@type' => 'Organization',
 					'name'  => 'Linker Technology GmbH',
-				),
+				)
+			),
+		);
+	}
+
+	/**
+	 * The same published datasets are cited by the expert and the organization.
+	 *
+	 * @param array<string,string> $creator Creator reference for this page.
+	 * @return list<array<string,mixed>>
+	 */
+	private static function dataset_references( array $creator ): array {
+		return array(
+			array(
+				'@type'       => 'Dataset',
+				'@id'         => ContactChannels::DIRECTORY_MENDELEY . '#dataset',
+				'name'        => 'European C&I BESS Grid Compliance & Inverter-Battery Compatibility Reference Dataset',
+				'description' => 'Reference data on grid connection requirements and inverter compatibility with high-voltage batteries for European commercial storage projects.',
+				'url'         => ContactChannels::DIRECTORY_MENDELEY,
+				'identifier'  => self::MENDELEY_DATASET_DOI_URL,
+				'license'     => 'https://creativecommons.org/licenses/by/4.0/',
+				'inLanguage'  => 'en',
+				'creator'     => $creator,
 			),
 			array(
-				'@type'      => 'Dataset',
-				'@id'        => self::ZENODO_DATASET_DOI_URL . '#dataset',
-				'name'       => 'European C&I BESS Grid Compliance Reference Archive',
-				'url'        => self::ZENODO_DATASET_DOI_URL,
-				'identifier' => self::ZENODO_DATASET_DOI_URL,
-				'license'    => 'https://creativecommons.org/licenses/by/4.0/',
-				'inLanguage' => 'en',
-				'creator'    => array(
-					'@type' => 'Organization',
-					'name'  => 'Linker Technology GmbH',
-				),
+				'@type'       => 'Dataset',
+				'@id'         => self::ZENODO_DATASET_DOI_URL . '#dataset',
+				'name'        => 'European C&I BESS Grid Compliance Reference Archive',
+				'description' => 'Reference tables on grid connection rules in Germany, Austria, Switzerland and Denmark, including German VDE thresholds for commercial battery storage.',
+				'url'         => self::ZENODO_DATASET_DOI_URL,
+				'identifier'  => self::ZENODO_DATASET_DOI_URL,
+				'license'     => 'https://creativecommons.org/licenses/by/4.0/',
+				'inLanguage'  => 'en',
+				'creator'     => $creator,
 			),
 		);
 	}
