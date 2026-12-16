@@ -164,8 +164,8 @@
     "de": "Flüssiggekühlter IP55-Gewerbespeicher GoodWe GW261.2-BAT-LCD-G10 (261,2 kWh, 250,9 kWh nutzbar) für Lastspitzenkappung mit GoodWe ET & ETR 75–125 kW."
   },
   "GW29.999K-ETA-G20": {
-    "en": "GoodWe GW29.999K-ETA-G20 29.999 kVA 3-phase hybrid inverter (60 kWp PV): stays under VDE-AR-N 4105 30 kVA without external zNAS. Pairs with ESA BAT-D.",
-    "de": "Dreiphasiger 29,999-kVA-Hybrid-Wechselrichter GoodWe GW29.999K-ETA-G20 (60 kWp PV): bleibt unter 30 kVA ohne externen zNAS. Für ESA BAT-D & Lynx D."
+    "en": "GoodWe GW29.999K-ETA-G20 29.999 kVA 3-phase hybrid inverter (60 kWp PV): under 30 kVA without external zNAS, with VDE 4105, datasheet PDF & B2B inquiry.",
+    "de": "Dreiphasiger 29,999-kVA-Hybrid-Wechselrichter GoodWe GW29.999K-ETA-G20 (60 kWp PV): unter 30 kVA ohne zNAS, mit VDE 4105, Datenblatt-PDF & Projektanfrage."
   },
   "GW3.6K-EHA-G20": {
     "en": "GoodWe GW3.6K-EHA-G20 3.6 kW single-phase hybrid inverter (up to 7.2 kWp PV, IP66) for European home solar and stackable GoodWe ESA BAT-D storage.",
