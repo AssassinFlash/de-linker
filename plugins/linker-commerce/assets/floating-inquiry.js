@@ -18,8 +18,9 @@
 			return element.getBoundingClientRect().height > 0 && getComputedStyle( element ).visibility === 'visible';
 		}
 
+		const overlaps = new Set();
 		function covered() {
-			return body.classList.contains( 'product-filter-open' ) || Boolean( body.querySelector( popup ) ) ||
+			return overlaps.size > 0 || body.classList.contains( 'product-filter-open' ) || Boolean( body.querySelector( popup ) ) ||
 				Array.from( body.querySelectorAll( notice ) ).some( visible );
 		}
 
@@ -29,9 +30,8 @@
 			return bounds.top < window.innerHeight && bounds.bottom > 0;
 		}
 
-		let priceInBar = false;
 		function syncCoverage() {
-			const blocked = priceInBar || covered();
+			const blocked = covered();
 			body.toggleAttribute( 'data-lk-inquiry-covered', blocked );
 			if ( ! advisor.hidden && ( blocked || phone.matches || browsingModels() ) ) advisor.hidden = true;
 		}
@@ -46,31 +46,43 @@
 		window.addEventListener( 'resize', syncCoverage, { passive: true } );
 
 		if ( bar ) {
-			const price = body.querySelector( '#tv-storefront-pdp .pdp-purchase .pdp-price' );
+			const targets = body.querySelectorAll( '#tv-storefront-pdp .pdp-purchase :is(.pdp-price, .lk-inquiry-actions)' );
+			const dock = targets.length ? body.querySelector( '.lk-glass-dock' ) : null;
 			let observer;
 			function measure() {
-				const { height, top, bottom } = bar.getBoundingClientRect();
-				if ( height ) body.style.setProperty( '--lk-mobile-action-h', height + 'px' );
-				if ( ! price ) return;
+				const row = ( phone.matches ? bar : dock )?.getBoundingClientRect();
+				if ( phone.matches && row.height ) body.style.setProperty( '--lk-mobile-action-h', row.height + 'px' );
+				if ( ! targets.length ) return;
 				observer?.disconnect();
-				if ( ! phone.matches || ! height ) {
-					priceInBar = false;
+				overlaps.clear();
+				if ( ! row?.height ) {
 					syncCoverage();
 					return;
 				}
 
-				// Watch only the strip occupied by the three actions, including
-				// when images or fonts move the price without a scroll.
+				// The phone controls share a row with Genie. On desktop only
+				// the centered dock competes with the product's own actions.
+				const margins = [
+					-row.top,
+					phone.matches ? 0 : row.right - document.documentElement.clientWidth,
+					row.bottom - window.innerHeight,
+					phone.matches ? 0 : -row.left,
+				];
 				observer = new IntersectionObserver( ( entries ) => {
-					priceInBar = entries.at( -1 ).isIntersecting;
+					for ( const entry of entries ) {
+						if ( entry.isIntersecting ) overlaps.add( entry.target );
+						else overlaps.delete( entry.target );
+					}
 					syncCoverage();
 				}, {
-					rootMargin: `${ -Math.floor( top ) }px 0px ${ Math.ceil( bottom ) - window.innerHeight }px 0px`,
+					rootMargin: margins.map( ( margin ) => Math.ceil( margin ) + 'px' ).join( ' ' ),
 				} );
-				observer.observe( price );
+				targets.forEach( ( target ) => observer.observe( target ) );
 			}
-			new ResizeObserver( measure ).observe( bar );
-			if ( price ) window.addEventListener( 'resize', measure, { passive: true } );
+			const resize = new ResizeObserver( measure );
+			resize.observe( bar );
+			if ( dock ) resize.observe( dock );
+			if ( targets.length ) window.addEventListener( 'resize', measure, { passive: true } );
 		}
 
 		const key = 'lk_proactive_inquiry_seen';

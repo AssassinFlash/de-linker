@@ -47,8 +47,21 @@ async function expectCenterHit(link: Locator) {
 		.toBe(true);
 }
 
+async function moveToMobileBar(target: Locator) {
+	await target.evaluate((link) => {
+		const box = link.getBoundingClientRect();
+		window.scrollBy({
+			top: box.top + box.height / 2 - (innerHeight - 44),
+			behavior: 'instant',
+		});
+	});
+}
+
 for (const lang of ['en', 'de'] as const) {
 	const paths = routes[lang];
+	const storagePath =
+		(lang === 'de' ? '/de/produkt/' : '/product/') +
+		'goodwe-gw112-6-bat-ac-g10/';
 	for (const [index, selector] of [
 		[0, '#tv-header-v2 .tv-header-cta:not(.tv-mobile-cta)'],
 		[1, '.pdp-purchase .pdp-btn-dark'],
@@ -132,14 +145,52 @@ for (const lang of ['en', 'de'] as const) {
 	}
 
 	test(
+		lang +
+			' product actions stay clickable beneath the desktop dock and across resize',
+		async ({ page, context }) => {
+			await seedConsentCookies(context);
+			await page.setViewportSize({ width: 1440, height: 970 });
+			await page.goto(instance().url + storagePath);
+			await page.evaluate(() => document.fonts.ready);
+			const actions = page.locator('.pdp-purchase .lk-inquiry-actions');
+			const quote = actions.locator('.lk-quote-pill');
+			const chat = actions.locator('.lk-wa-pill');
+			const dock = page.locator('.lk-glass-dock');
+			const assistant = page.locator(
+				'.linker-genie > .linker-genie-open'
+			);
+			await expectCenterHit(quote);
+			await expectCenterHit(chat);
+			await expect(dock).toBeHidden();
+			await expectCenterHit(assistant);
+
+			await actions.evaluate((el) =>
+				el.scrollIntoView({ block: 'center', behavior: 'instant' })
+			);
+			await expectCenterHit(quote);
+			await expectCenterHit(dock.locator('.lk-quote-pill'));
+
+			await page.setViewportSize({ width: 390, height: 844 });
+			await moveToMobileBar(quote);
+			await expectCenterHit(quote);
+			await expectCenterHit(chat);
+			await expect(assistant).toBeHidden();
+			await actions.evaluate((el) =>
+				el.scrollIntoView({ block: 'center', behavior: 'instant' })
+			);
+			await expectCenterHit(
+				page.locator('.pdp-mobile-action .lk-quote-pill')
+			);
+			await expectCenterHit(assistant);
+		}
+	);
+
+	test(
 		lang + ' mobile product actions leave price links usable',
 		async ({ page, context }) => {
 			await seedConsentCookies(context);
 			await page.setViewportSize({ width: 390, height: 844 });
-			const path = lang === 'de' ? '/de/produkt/' : '/product/';
-			await page.goto(
-				instance().url + path + 'goodwe-gw112-6-bat-ac-g10/'
-			);
+			await page.goto(instance().url + storagePath);
 			await page.evaluate(() => document.fonts.ready);
 			const price = page.locator('.pdp-purchase .pdp-price');
 			const login = price.locator('.pdp-price-login');
@@ -153,13 +204,7 @@ for (const lang of ['en', 'de'] as const) {
 			await expectCenterHit(login);
 			await expect(bar).toBeHidden();
 			await expect(assistant).toBeHidden();
-			await register.evaluate((link) => {
-				const box = link.getBoundingClientRect();
-				window.scrollBy({
-					top: box.top + box.height / 2 - (innerHeight - 44),
-					behavior: 'instant',
-				});
-			});
+			await moveToMobileBar(register);
 			await expectCenterHit(register);
 			await price.evaluate((el) =>
 				el.scrollIntoView({ block: 'center', behavior: 'instant' })
