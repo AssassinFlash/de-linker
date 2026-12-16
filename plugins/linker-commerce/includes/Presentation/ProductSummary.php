@@ -374,23 +374,8 @@ final class ProductSummary {
 		if ( null === $view ) {
 			return '';
 		}
-		$planner = CatalogueLinks::configurator_page_url();
-		if ( '' === $planner ) {
-			return '';
-		}
-		$canonical = Publication::canonical_id( (int) $view['id'] );
-		if ( $canonical < 1 ) {
-			return '';
-		}
-		return '<a class="pdp-project-choice" rel="nofollow" href="' . esc_url(
-			add_query_arg(
-				array(
-					'step'       => 'equipment',
-					'product_id' => (string) $canonical,
-				),
-				$planner
-			)
-		) . '">' . esc_html__( 'Open the Solution Configurator', 'linker-commerce' ) . '</a>';
+		$url = CatalogueLinks::configurator_product_url( (int) $view['id'] );
+		return '' === $url ? '' : '<a class="pdp-project-choice" rel="nofollow" href="' . esc_url( $url ) . '">' . esc_html__( 'Open the Solution Configurator', 'linker-commerce' ) . '</a>';
 	}
 
 	/**

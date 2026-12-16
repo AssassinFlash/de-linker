@@ -13,6 +13,7 @@ use Linker\Commerce\Presentation\AccountLinks;
 use Linker\Commerce\Presentation\AccountTemplates;
 use Linker\Commerce\Presentation\BlogPostStyles;
 use Linker\Commerce\Presentation\BlogShortcodes;
+use Linker\Commerce\Presentation\CatalogueLinks;
 use Linker\Commerce\Presentation\ComparePage;
 use Linker\Commerce\Presentation\FamilyNavigation;
 use Linker\Commerce\Presentation\LibraryPage;
@@ -36,6 +37,53 @@ use WP_Mock\Matcher\AnyInstance;
  * @covers \Linker\Commerce\Presentation\Module
  */
 final class ModuleTest extends TestCase {
+
+	/** Draft quantities and report references must never seed another design. */
+	public function test_draft_configurator_offers_only_current_unbound_equipment(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturnUsing( static fn ( int $id ): string => 42 === $id ? 'draft' : 'publish' );
+		WP_Mock::userFunction( 'get_the_terms' )->andReturnUsing(
+			static fn ( int $id, string $taxonomy ): array => 'product_cat' === $taxonomy && 43 !== $id
+				? array(
+					(object) array(
+						'term_id' => 1,
+						'slug'    => 'inverters',
+					),
+				)
+				: array()
+		);
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'solution-configurator' )->andReturn( new \WP_Post( (object) array( 'ID' => 15 ) ) );
+		WP_Mock::userFunction( 'get_permalink' )->with( 15 )->andReturn( 'https://example.test/solution-configurator/' );
+		WP_Mock::userFunction( 'add_query_arg' )->once()->with(
+			array(
+				'step'       => 'equipment',
+				'product_id' => '41',
+			),
+			'https://example.test/solution-configurator/'
+		)->andReturn( 'https://example.test/solution-configurator/?step=equipment&product_id=41' );
+		$line = static function ( int $id ): array {
+			$product = \Mockery::mock( \WC_Product::class );
+			$product->allows( 'get_id' )->andReturn( $id );
+			$product->allows( 'is_visible' )->andReturn( 44 !== $id );
+			return array(
+				'product_id' => $id,
+				'quantity'   => 7,
+				'data'       => $product,
+			);
+		};
+		ob_start();
+		CatalogueLinks::draft_configurator( $line( 41 ) + array( \Linker\Commerce\Planning\DraftContents::LINE_META => 'report' ) );
+		CatalogueLinks::draft_configurator( $line( 42 ) );
+		CatalogueLinks::draft_configurator( $line( 43 ) );
+		CatalogueLinks::draft_configurator( $line( 44 ) );
+		$this->assertSame( '', ob_get_clean() );
+		ob_start();
+		CatalogueLinks::draft_configurator( $line( 41 ) );
+		$link = (string) ob_get_clean();
+		$this->assertStringContainsString( 'data-linker-draft-configure', $link );
+		$this->assertStringContainsString( 'href="https://example.test/solution-configurator/?step=equipment&product_id=41"', $link );
+	}
 
 	/**
 	 * Only Woo batch cleanup is skipped on an aborted public request.
@@ -286,6 +334,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_blog_categories', array( $blog, 'categories_nav' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 98 ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\CommercialUtilityRouting::class, 'inject' ), 9 );
+		WP_Mock::expectActionAdded( 'woocommerce_after_cart_item_name', array( CatalogueLinks::class, 'draft_configurator' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_related_products', array( \Linker\Commerce\Presentation\EquipmentNavigation::class, 'related' ), 10, 3 );
 		WP_Mock::expectFilterAdded( 'woocommerce_loop_add_to_cart_args', array( $products, 'loop_cart_attributes' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $account, 'template' ), 20, 2 );

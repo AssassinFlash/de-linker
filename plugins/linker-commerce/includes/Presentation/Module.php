@@ -65,6 +65,7 @@ final class Module {
 		( new ComplianceHubPage() )->register();
 		( new ExpertProfilePage() )->register();
 		ExternalAuthorityProof::register();
+		add_action( 'woocommerce_after_cart_item_name', array( CatalogueLinks::class, 'draft_configurator' ) );
 		add_filter( 'woocommerce_related_products', array( EquipmentNavigation::class, 'related' ), 10, 3 );
 		add_shortcode( 'linker_pdp_guides', array( EquipmentNavigation::class, 'guides' ) );
 		add_shortcode( 'linker_site_directory', array( SiteDirectoryPage::class, 'render' ) );

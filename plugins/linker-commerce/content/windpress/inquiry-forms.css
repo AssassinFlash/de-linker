@@ -605,3 +605,20 @@ body:has(:is(form.linker-contact-form, form.linker-inquiry-form) a.linker-form-a
 	#contact-form:has(a.linker-form-assistant) .linker-contact-explore { display: none; }
 	a.linker-form-assistant { display: inline-flex; }
 }
+
+#tv-storefront-cart .product-name [data-linker-draft-configure] {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	margin-top: var(--proto-space-2);
+	color: var(--proto-teal-700);
+	font-size: .875rem;
+	font-weight: 600;
+	line-height: 1.4;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+#tv-storefront-cart [data-linker-draft-configure]:focus-visible {
+	outline: var(--proto-focus-ring);
+	outline-offset: var(--proto-focus-offset);
+}

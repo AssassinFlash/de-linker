@@ -9,6 +9,11 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Planning\DraftContents;
+use Linker\Commerce\Products\Publication;
+use Linker\Commerce\Products\SelectionFacts;
+use WC_Product;
+
 /** Header actions, language switch, configurator link and product icons. */
 final class CatalogueLinks {
 
@@ -109,6 +114,46 @@ final class CatalogueLinks {
 	 */
 	public static function configurator_page_url(): string {
 		return PageUrls::translated( 'solution-configurator' );
+	}
+
+	/**
+	 * The planner takes a single equipment identity, never a purchase quantity.
+	 *
+	 * @param int $id Local product ID.
+	 */
+	public static function configurator_product_url( int $id ): string {
+		$planner   = self::configurator_page_url();
+		$canonical = Publication::canonical_id( $id );
+		if ( '' === $planner || $canonical < 1 ) {
+			return '';
+		}
+		return add_query_arg(
+			array(
+				'step'       => 'equipment',
+				'product_id' => (string) $canonical,
+			),
+			$planner
+		);
+	}
+
+	/**
+	 * Offer an independent design only for equipment outside a report.
+	 *
+	 * @param array<string,mixed> $line Woo draft line.
+	 */
+	public static function draft_configurator( array $line ): void {
+		$product = $line['data'] ?? null;
+		if ( isset( $line[ DraftContents::LINE_META ] ) || ! $product instanceof WC_Product || ! $product->is_visible() ) {
+			return;
+		}
+		$id = (int) $product->get_id();
+		if ( ! Publication::published_ids( array( $id ), true ) || ! in_array( SelectionFacts::for_product( $id )->device_class, SelectionFacts::DEVICE_CLASSES, true ) ) {
+			return;
+		}
+		$url = self::configurator_product_url( $id );
+		if ( '' !== $url ) {
+			echo '<div><a data-linker-draft-configure rel="nofollow" href="' . esc_url( $url ) . '">' . esc_html__( 'Open configurator', 'linker-commerce' ) . '</a></div>';
+		}
 	}
 
 	/**
