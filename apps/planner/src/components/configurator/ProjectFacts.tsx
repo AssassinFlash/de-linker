@@ -15,6 +15,14 @@ export function siteUseLabel(use: NonNullable<Brief["project_use"]>) {
 	}[use];
 }
 
+/** Intake summaries are private. The inquiry has its own note-sharing control. */
+export function intakeFacts(inputs: JsonObject, locale: string) {
+	const facts = projectFacts(inputs, locale);
+	const note = inputs.brief && readBrief(inputs.brief).project_note.trim();
+	if (note) facts.push([__("Your project note", "linker-tools"), note]);
+	return facts;
+}
+
 export function projectFacts(inputs: JsonObject, locale: string) {
 	const facts: [string, string][] = [];
 	const brief = inputs.brief ? readBrief(inputs.brief) : null;

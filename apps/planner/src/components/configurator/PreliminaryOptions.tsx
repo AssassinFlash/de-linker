@@ -6,7 +6,7 @@ import { energyGoal } from "../../domain/energyGoal.ts";
 import { equipmentDraft } from "../../domain/equipment.ts";
 import { hasPlant } from "../../domain/equipmentPlant.ts";
 import { Icon } from "../Icon.tsx";
-import { ProjectSummary, projectFacts } from "./ProjectFacts.tsx";
+import { ProjectSummary, intakeFacts } from "./ProjectFacts.tsx";
 import { hasStorageToExclude } from "../../domain/storageScope.ts";
 
 export function systemNames() {
@@ -177,7 +177,7 @@ export function PreliminaryOptions({
 			),
 		],
 	} satisfies Record<NonNullable<Brief["system_scope"]>, [string, string]>;
-	const facts = projectFacts(inputs, locale);
+	const facts = intakeFacts(inputs, locale);
 	const symbols = {
 		new_pv_storage: "system",
 		storage_addition: "layers",

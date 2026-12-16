@@ -11,7 +11,7 @@ import { Notice } from "./Notice.tsx";
 import { RoofMapAction } from "./RoofMapAction.tsx";
 import { RoofStart } from "./RoofStart.tsx";
 import { ProjectHeading } from "./configurator/ProjectHeading.tsx";
-import { ProjectSummary, projectFacts } from "./configurator/ProjectFacts.tsx";
+import { ProjectSummary, intakeFacts } from "./configurator/ProjectFacts.tsx";
 import {
 	AnnualElectricityUse,
 	HomepageDemand,
@@ -580,7 +580,7 @@ export function NewProject(props: NewProjectProps) {
 									? systemNames()[brief.system_scope]
 									: __("Not specified", "linker-tools"),
 							],
-							...projectFacts(inputs, locale),
+							...intakeFacts(inputs, locale),
 						]}
 					/>
 				</div>

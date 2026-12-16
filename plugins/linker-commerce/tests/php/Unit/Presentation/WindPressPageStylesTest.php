@@ -163,12 +163,15 @@ final class WindPressPageStylesTest extends TestCase {
 				$this->assertSame( substr( (string) $hash, 0, 12 ), $version );
 			}
 		);
-		if ( in_array( 'living-proof.css', $after, true ) ) {
-			$asset = 'assets/living-proof.js';
+		foreach ( array( 'living-proof', 'home-configurator' ) as $module ) {
+			if ( ! in_array( $module . '.css', $after, true ) ) {
+				continue;
+			}
+			$asset = 'assets/' . $module . '.js';
 			$url   = 'https://linker.test/' . $asset;
 			WP_Mock::userFunction( 'plugins_url' )->with( $asset, dirname( __DIR__, 4 ) . '/linker-commerce.php' )->andReturn( $url );
 			WP_Mock::userFunction( 'wp_enqueue_script' )->once()->with(
-				'linker-living-proof',
+				'linker-' . $module,
 				$url,
 				array(),
 				substr( (string) md5_file( dirname( __DIR__, 4 ) . '/' . $asset ), 0, 12 ),
@@ -207,7 +210,8 @@ final class WindPressPageStylesTest extends TestCase {
 	 */
 	public static function pages(): array {
 		return array(
-			'home showcase'            => array( 'is_front_page', '', '<section id="configurator-showcase"><a href="/solution-configurator/" data-linker-planner-entry>Plan</a></section>', array(), array( 'marketing-rhythm.css', 'home-bundle.css', 'capability-cards.css', 'app-details.css', 'reference-photo-scenes.css' ) ),
+			'current homepage'         => array( 'is_front_page', '', '<section id="home-a"><div data-lk-launchbar></div></section>', array(), array( 'marketing-rhythm.css', 'home-bundle.css', 'capability-cards.css', 'app-details.css', 'reference-photo-scenes.css' ) ),
+			'home showcase'            => array( 'is_front_page', '', '<section id="configurator-showcase"><a href="/solution-configurator/" data-linker-planner-entry>Plan</a></section>', array(), array( 'marketing-rhythm.css', 'home-bundle.css', 'home-configurator.css', 'capability-cards.css', 'app-details.css', 'reference-photo-scenes.css' ) ),
 			'custom showcase'          => array( '', '<section id="configurator-showcase">', '', array(), array( 'home-configurator.css' ) ),
 
 			'product category'         => array( 'is_product_taxonomy', '', '', array( 'model-links.css', 'products-mounts.css', 'products.css', 'storefront.css' ), array() ),

@@ -96,6 +96,14 @@
 			[ '100 - 522 kWh', '100-522' ],
 			[ '1 - 5 MWh+', '1-5' ],
 		] );
+		// Published LiveCanvas copies can still include a fixed size in the application label.
+		// Keep the original option value for saved links. Only the size field sets the range.
+		const utility = Array.from( fields[ 0 ]?.options || [] ).find(
+			( option ) => applications.get( option.value ) === 'utility'
+		);
+		if ( utility ) {
+			utility.textContent = utility.textContent.replace( /\s*\(?1[–-]5 MWh\+\)?$/, '' );
+		}
 		const syncLaunch = () => {
 			const [ app, size, country ] = fields.map( ( field ) =>
 				field?.selectedOptions[ 0 ]?.textContent.trim()

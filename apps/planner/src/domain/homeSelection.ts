@@ -8,7 +8,10 @@ export interface HomeSelection {
 }
 
 // Carry the requested size as a range. It is not the capacity of an approved system.
-export function readHomeSelection(code: string): HomeSelection | null {
+export function readHomeSelection(
+	code: string,
+	utilityLabel = "Utility-scale storage",
+): HomeSelection | null {
 	const parts = code.split(".");
 	if (parts.length !== 3) return null;
 	const [usage, range, market] = parts;
@@ -37,6 +40,12 @@ export function readHomeSelection(code: string): HomeSelection | null {
 		code,
 		use,
 		country: market === "NL-BE" ? null : market,
-		note: market === "NL-BE" ? size + " · NL / BE" : size,
+		note: [
+			usage === "utility" && utilityLabel,
+			size,
+			market === "NL-BE" && "NL / BE",
+		]
+			.filter(Boolean)
+			.join(" · "),
 	};
 }

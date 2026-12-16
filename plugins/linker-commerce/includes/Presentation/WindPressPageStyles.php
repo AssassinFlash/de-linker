@@ -39,7 +39,7 @@ final class WindPressPageStyles {
 	);
 
 	/** Homepage sheets in their published cascade order. */
-	public const HOME_BUNDLE = array( 'homepage-focus.css', 'homepage-readability.css', 'home-configurator.css', 'home-sections.css', 'home-journal.css', 'home-arch-hero.css', 'home-arch-solutions.css', 'home-arch-modules.css' );
+	public const HOME_BUNDLE = array( 'homepage-focus.css', 'homepage-readability.css', 'home-sections.css', 'home-journal.css', 'home-arch-hero.css', 'home-arch-solutions.css', 'home-arch-modules.css' );
 
 	/** Volume imports following the shared control styles. */
 	private const AFTER = array(
@@ -52,7 +52,7 @@ final class WindPressPageStyles {
 		'planner-equipment.css'      => 'planner',
 		'planner-report.css'         => 'planner',
 		'planner-site-energy.css'    => 'planner',
-		'home-configurator.css'      => 'showcase_only',
+		'home-configurator.css'      => 'showcase',
 		'capability-page.css'        => 'capability_page',
 		'solution-journal.css'       => 'solution_hub',
 		'residential-journal.css'    => 'residential',
@@ -174,10 +174,17 @@ final class WindPressPageStyles {
 	/** After shared control overrides. */
 	public function after_cache(): void {
 		$this->print_styles( self::AFTER );
-		if ( ! empty( $this->surfaces['living_proof'] ) ) {
-			$file = 'assets/living-proof.js';
+		$modules = array(
+			'living_proof' => 'living-proof',
+			'showcase'     => 'home-configurator',
+		);
+		foreach ( $modules as $surface => $module ) {
+			if ( empty( $this->surfaces[ $surface ] ) ) {
+				continue;
+			}
+			$file = 'assets/' . $module . '.js';
 			wp_enqueue_script(
-				'linker-living-proof',
+				'linker-' . $module,
 				plugins_url( $file, dirname( __DIR__, 2 ) . '/linker-commerce.php' ),
 				array(),
 				self::asset_version( dirname( __DIR__, 2 ) . '/' . $file ),
@@ -279,7 +286,7 @@ final class WindPressPageStyles {
 			'services'         => $services || isset( $ids['installer-journal'] ) || isset( $ids['tv-utility-page-v1'] ),
 			'marketing'        => $home || $services || array() !== array_intersect( array_keys( $ids ), array( 'installer-journal', 'about-journal', 'tv-rs-page-v1', 'tv-cs-page-v1', 'tv-cp-page-v1', 'tv-solution-v1', 'tv-solutions-developers-v1', 'tv-utility-page-v1' ) ),
 			'home'             => $home,
-			'showcase_only'    => ! $home && isset( $ids['configurator-showcase'] ),
+			'showcase'         => isset( $ids['configurator-showcase'] ),
 			'about'            => isset( $ids['about-journal'] ) && ! str_contains( $content, 'data-site-css="about-journal.css"' ),
 			'capability_page'  => isset( $ids['tv-cp-page-v1'] ) && ! str_contains( $content, '#tv-cp-page-v1 :where(' ),
 			'solution_hub'     => isset( $ids['tv-solution-v1'] ) && ! str_contains( $content, 'data-site-css="solution-journal.css"' ),
