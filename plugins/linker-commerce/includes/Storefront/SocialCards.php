@@ -38,6 +38,39 @@ final class SocialCards {
 		add_filter( 'seopress_social_twitter_card_site', '__return_empty_string' );
 		add_filter( 'seopress_social_twitter_card_creator', array( $this, 'creator' ), 10, 0 );
 		add_filter( 'seopress_social_twitter_card_thumb', array( $this, 'twitter_image' ) );
+		foreach ( array( 'seopress_social_og_title', 'seopress_social_twitter_card_title', 'seopress_social_og_desc', 'seopress_social_twitter_card_desc' ) as $filter ) {
+			add_filter( $filter, array( $this, 'front_page_copy' ), 45 );
+		}
+	}
+
+	/**
+	 * Mirror the active search title and description on the front page social tags.
+	 *
+	 * SEOPress filters both its raw field values and the completed meta tags. Only complete
+	 * tags on the front page are rewritten; raw fields keep their original contract.
+	 *
+	 * @param string $existing Rendered social meta tag or raw SEOPress field value.
+	 * @phpstan-impure Reads current front-page and filter state on each call.
+	 */
+	public function front_page_copy( string $existing ): string {
+		if ( ! str_starts_with( ltrim( $existing ), '<meta' ) || ! is_front_page() ) {
+			return $existing;
+		}
+		$is_title = str_ends_with( (string) current_filter(), 'title' );
+		if ( $is_title && function_exists( 'seopress_titles_the_title' ) ) {
+			$value = trim( html_entity_decode( (string) seopress_titles_the_title(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		} elseif ( ! $is_title && function_exists( 'seopress_titles_the_description_content' ) ) {
+			$value = trim( html_entity_decode( (string) seopress_titles_the_description_content(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+		} else {
+			return $existing;
+		}
+		if ( '' === $value ) {
+			return $existing;
+		}
+		$tag = new \WP_HTML_Tag_Processor( $existing );
+		$tag->next_tag( array( 'tag_name' => 'META' ) );
+		$tag->set_attribute( 'content', $value );
+		return $tag->get_updated_html();
 	}
 
 	/** Render Meta's domain verification tag on the front page. */

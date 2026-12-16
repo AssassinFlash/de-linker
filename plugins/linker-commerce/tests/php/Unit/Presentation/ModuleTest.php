@@ -392,6 +392,10 @@ final class ModuleTest extends TestCase {
 			// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
 			WP_Mock::expectFilterAdded( $hook, array( $cards, $method ), 10, in_array( $method, array( 'summary', 'creator' ), true ) ? 0 : 1 );
 		}
+		foreach ( array( 'seopress_social_og_title', 'seopress_social_twitter_card_title', 'seopress_social_og_desc', 'seopress_social_twitter_card_desc' ) as $hook ) {
+			// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
+			WP_Mock::expectFilterAdded( $hook, array( $cards, 'front_page_copy' ), 45 );
+		}
 		$module->register();
 		self::assertSame( 1, $planner_links );
 		self::assertSame( array_fill_keys( array_column( $family_hooks, 1 ), 1 ), $registered );
