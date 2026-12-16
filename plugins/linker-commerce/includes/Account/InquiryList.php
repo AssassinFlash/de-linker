@@ -54,22 +54,23 @@ final class InquiryList {
 	}
 
 	/**
-	 * Recheck the selected public object. Only owners can resume page context.
+	 * Recheck the selected public object. Only owners can resume page and article context.
 	 *
 	 * @param WC_Order $order Customer inquiry.
 	 * @param string   $topic Verified message topic.
-	 * @param bool     $pages Include page sources on an owned inquiry's detail screen.
+	 * @param bool     $owned Include pages and articles on an owned inquiry.
 	 * @return array{type:string,title:string,url:string,document:string}|null
 	 */
-	private static function message_source( WC_Order $order, string $topic, bool $pages = false ): ?array {
+	private static function message_source( WC_Order $order, string $topic, bool $owned = false ): ?array {
 		$catalogue = in_array( $topic, array( 'product', 'document', 'offer' ), true );
-		if ( '' === $topic || ( ! $pages && ! $catalogue ) ) {
+		if ( '' === $topic || ( ! $owned && ! $catalogue ) ) {
 			return null;
 		}
-		$stored = SelectionContext::stored( $order->get_meta( SelectionContext::META ) );
-		$id     = $stored['id'] ?? null;
-		$type   = $stored['type'] ?? '';
-		if ( ! is_int( $id ) || ! ( ( $catalogue && 'product' === $type ) || ( $pages && 'page' === $type ) ) ) {
+		$stored  = SelectionContext::stored( $order->get_meta( SelectionContext::META ) );
+		$id      = $stored['id'] ?? null;
+		$type    = $stored['type'] ?? '';
+		$allowed = 'product' === $type ? $catalogue : $owned && in_array( $type, array( 'page', 'post' ), true );
+		if ( ! is_int( $id ) || ! $allowed ) {
 			return null;
 		}
 		$source  = $stored['source'] ?? '';
@@ -83,7 +84,7 @@ final class InquiryList {
 			if ( ! $product || ! $product->is_visible() ) {
 				return null;
 			}
-		} else {
+		} elseif ( 'page' === $type ) {
 			$document = SelectionContext::library_document( $source, $topic, $stored['selection']['document'] ?? null );
 		}
 		return array(
