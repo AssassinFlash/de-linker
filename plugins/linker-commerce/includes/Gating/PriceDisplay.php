@@ -165,18 +165,17 @@ final class PriceDisplay {
 		if ( $item instanceof WC_Order_Item_Product && ! $this->state->visitor_sees_prices() ) {
 			return $this->label( $this->state->reason( is_string( $reason ) ? $reason : '', CommerceState::CARD ) ?? $this->state->visitor_reason(), false );
 		}
-		if ( ! $item instanceof WC_Order_Item_Product || ! is_string( $reason ) || '' === $reason || 0.0 !== (float) $item->get_total() ) {
+		if ( ! $item instanceof WC_Order_Item_Product || ! self::missing_line_price( $item ) ) {
 			return $subtotal;
 		}
-		$reason = $this->state->reason( $reason, CommerceState::CARD );
+		$reason = $this->state->reason( is_string( $reason ) ? $reason : '', CommerceState::CARD );
 		// Inquiry emails print this label too: no registration entry there.
 		return null === $reason ? $subtotal : $this->label( $reason, false );
 	}
 
 	/**
 	 * Keeps the reason a line was sent without a price out of the inquiry
-	 * screen's line details: it is bookkeeping for order_line_subtotal() and
-	 * has_unpriced_lines(), and staff see the missing price as the line's 0.
+	 * screen's line details. It only selects the customer-facing label.
 	 *
 	 * @param string[] $keys Item meta keys WooCommerce does not show.
 	 * @return string[]
@@ -187,13 +186,23 @@ final class PriceDisplay {
 	}
 
 	/**
+	 * A staff-added line has no checkout reason. The reason only determines
+	 * the label, never whether the product has a quotable net amount.
+	 *
+	 * @param WC_Order_Item_Product $item Inquiry product.
+	 */
+	private static function missing_line_price( WC_Order_Item_Product $item ): bool {
+		return (float) $item->get_total() <= 0.0;
+	}
+
+	/**
 	 * Whether an inquiry has lines that are still without a price.
 	 *
 	 * @param WC_Order $order Order.
 	 */
 	public function has_unpriced_lines( WC_Order $order ): bool {
 		foreach ( $order->get_items() as $item ) {
-			if ( $item instanceof WC_Order_Item_Product && '' !== $item->get_meta( self::ITEM_REASON_META ) && 0.0 === (float) $item->get_total() ) {
+			if ( $item instanceof WC_Order_Item_Product && self::missing_line_price( $item ) ) {
 				return true;
 			}
 		}

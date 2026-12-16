@@ -207,10 +207,10 @@ final class AccountTemplatesTest extends TestCase {
 		$order->allows( 'get_view_order_url' )->andReturn( 'https://example.test/my-account/inquiry/20/' );
 		$first = Mockery::mock( \WC_Order_Item_Product::class );
 		$first->allows( 'get_quantity' )->andReturn( 2 );
-		$first->allows( 'get_meta' )->with( \Linker\Commerce\Gating\PriceDisplay::ITEM_REASON_META )->andReturn( '' );
+		$first->allows( 'get_total' )->andReturn( '0.50' );
 		$second = Mockery::mock( \WC_Order_Item_Product::class );
 		$second->allows( 'get_quantity' )->andReturn( 1 );
-		$second->allows( 'get_meta' )->with( \Linker\Commerce\Gating\PriceDisplay::ITEM_REASON_META )->andReturn( '' );
+		$second->allows( 'get_total' )->andReturn( '0.50' );
 		$order->allows( 'get_items' )->andReturn( array( $first, $second ) );
 
 		$row = ( new AccountTemplates() )->inquiry_row( $order );
@@ -255,7 +255,7 @@ final class AccountTemplatesTest extends TestCase {
 		WP_Mock::userFunction( 'number_format_i18n', array( 'return' => static fn ( int $count ): string => (string) $count ) );
 		$item = Mockery::mock( \WC_Order_Item_Product::class );
 		$item->allows( 'get_quantity' )->andReturn( 1 );
-		$item->allows( 'get_meta' )->with( \Linker\Commerce\Gating\PriceDisplay::ITEM_REASON_META )->andReturn( '' );
+		$item->allows( 'get_total' )->andReturn( '1.00' );
 		$priced   = $this->inquiry( Statuses::RECEIVED, array( $item ) );
 		$unpriced = $this->inquiry( Statuses::RECEIVED );
 		$priced->allows( 'get_customer_id' )->andReturn( 5 );

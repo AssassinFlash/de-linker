@@ -39,11 +39,12 @@ final class DocumentTest extends TestCase {
 	}
 
 	/**
-	 * The test's option values.
+	 * Two rows of one SKU keep their own quantities and discounts. Fees and freight count towards net.
 	 */
 	public function test_data(): void {
 		WP_Mock::userFunction( '_x', array( 'return' => 'Y-m-d' ) );
 		WP_Mock::userFunction( 'wp_date', array( 'return' => static fn ( string $format, int $time ): string => gmdate( $format, $time ) ) );
+		WP_Mock::userFunction( 'wc_get_price_decimals', array( 'return' => 2 ) );
 		WP_Mock::userFunction( 'wc_price', array( 'return' => static fn ( float $amount ): string => '€' . number_format( $amount, 2 ) ) );
 		WP_Mock::userFunction( 'sanitize_email', array( 'return' => static fn ( string $email ): string => $email ) );
 		$this->options(
@@ -67,7 +68,14 @@ final class DocumentTest extends TestCase {
 		$line->allows( 'get_product' )->andReturn( $product );
 		$line->allows( 'get_name' )->andReturn( 'SAJ H2-10K-T3' );
 		$line->allows( 'get_quantity' )->andReturn( 2 );
-		$line->allows( 'get_total' )->andReturn( '3360' );
+		$line->allows( 'get_subtotal' )->andReturn( '3360' );
+		$line->allows( 'get_total' )->andReturn( '1680' );
+		$second = Mockery::mock( WC_Order_Item_Product::class );
+		$second->allows( 'get_product' )->andReturn( $product );
+		$second->allows( 'get_name' )->andReturn( 'SAJ H2-10K-T3' );
+		$second->allows( 'get_quantity' )->andReturn( 1 );
+		$second->allows( 'get_subtotal' )->andReturn( '1680' );
+		$second->allows( 'get_total' )->andReturn( '1680' );
 		$fee = Mockery::mock( WC_Order_Item_Fee::class );
 		$fee->allows( 'get_name' )->andReturn( 'Packing' );
 		$freight = Mockery::mock( \WC_Order_Item_Shipping::class );
@@ -80,8 +88,14 @@ final class DocumentTest extends TestCase {
 
 		$order = Mockery::mock( WC_Order::class );
 		$order->allows( 'get_currency' )->andReturn( 'EUR' );
-		$order->allows( 'get_items' )->andReturn( array( $line ) );
+		$order->allows( 'get_items' )->andReturn(
+			array(
+				81 => $line,
+				82 => $second,
+			)
+		);
 		$order->allows( 'get_item_subtotal' )->with( $line, false, true )->andReturn( 1680.0 );
+		$order->allows( 'get_item_subtotal' )->with( $second, false, true )->andReturn( 1680.0 );
 		$order->allows( 'get_shipping_methods' )->andReturn( array( $freight ) );
 		$order->allows( 'get_fees' )->andReturn( array( $fee ) );
 		$order->allows( 'get_tax_totals' )->andReturn( array( 'DE-MWST' => $tax ) );
@@ -97,7 +111,7 @@ final class DocumentTest extends TestCase {
 		$order->allows( 'get_formatted_billing_full_name' )->andReturn( 'Maria Beispiel' );
 		$order->allows( 'get_meta' )->with( '_billing_vat_id' )->andReturn( 'DE143454214' );
 		$order->allows( 'get_billing_email' )->andReturn( 'maria@example.test' );
-		$order->allows( 'get_subtotal' )->andReturn( 3360.0 );
+		$order->allows( 'get_total_tax' )->andReturn( '666.90' );
 		$order->allows( 'get_total' )->andReturn( '4176.90' );
 
 		$data = ( new Document( new Options() ) )->data( $order, 'PI-2026-0001', new DateTimeImmutable( '2026-10-09 12:00 UTC' ) );
@@ -125,7 +139,17 @@ final class DocumentTest extends TestCase {
 					'sku'      => 'DLK-SAJ-H210KT3',
 					'quantity' => 2,
 					'unit'     => '€1,680.00',
-					'total'    => '€3,360.00',
+					'discount' => '€1,680.00',
+					'total'    => '€1,680.00',
+				),
+				array(
+					'position' => 2,
+					'name'     => 'SAJ H2-10K-T3',
+					'sku'      => 'DLK-SAJ-H210KT3',
+					'quantity' => 1,
+					'unit'     => '€1,680.00',
+					'discount' => '',
+					'total'    => '€1,680.00',
 				),
 			),
 			$data['lines']
@@ -152,6 +176,7 @@ final class DocumentTest extends TestCase {
 			),
 			$data['taxes']
 		);
+		$this->assertSame( '€3,510.00', $data['subtotal'] );
 		$this->assertSame( '€4,176.90', $data['total'] );
 	}
 }
