@@ -1275,6 +1275,20 @@ msgstr ""
 "Ihre Eingaben konnten nicht in die andere Sprachversion übernommen werden. "
 "Sie sind weiterhin auf dieser Seite vorhanden."
 
+#: includes/Contact/ReplyContacts.php:38
+msgid "Where should we reply?"
+msgstr "Wohin dürfen wir antworten?"
+
+#: includes/Contact/ReplyContacts.php:40
+msgid "This inquiry"
+msgstr "Diese Anfrage"
+
+#: includes/Contact/ReplyContacts.php:42
+msgid "You can also enter a different name and email address below."
+msgstr ""
+"Sie können unten auch einen anderen Namen und eine andere E-Mail-Adresse "
+"eingeben."
+
 #: includes/Contact/SelectionView.php:46 includes/Contact/SelectionView.php:51
 msgid "These details will not be sent."
 msgstr "Diese Angaben werden nicht mitgesendet."
@@ -4633,6 +4647,7 @@ msgstr "Ausgewähltes Modell"
 
 #: includes/Presentation/ProductShortcodes.php:2415
 #: templates/myaccount/auth/form-lost-password.php:37
+#: includes/Contact/ReplyContacts.php:41
 #: templates/myaccount/auth/lost-password-confirmation.php:29
 msgid "My account"
 msgstr "Mein Konto"

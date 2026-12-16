@@ -101,3 +101,30 @@ test('the first inquiry field interaction starts the form once', async () => {
 	await settled();
 	window.close();
 });
+
+test('a follow-up reuses only the selected name and address and allows a different reply', () => {
+	const dom = new JSDOM(`<form class="linker-contact-form">
+		<div data-reply-contact><strong>From this inquiry</strong><span data-contact-name>Alex</span><span data-contact-email>alex@example.test</span></div>
+		<div data-reply-contact><strong>From my account</strong><span data-contact-name>Maria</span><span data-contact-email>maria@example.test</span></div>
+		<input name="name"><input name="email" required><input name="company" value="Solar GmbH">
+		<input name="regarding" value="27"><input type="checkbox" name="consent">
+	</form>`, { runScripts: 'outside-only' });
+	const { window } = dom;
+	const form = window.document.querySelector('form');
+	window.eval(script);
+	const choices = form.querySelectorAll('button[type=button]');
+	assert.equal(choices.length, 2);
+	assert.equal(form.elements.email.value, '');
+	choices[1].click();
+	assert.equal(form.elements.name.value, 'Maria');
+	assert.equal(form.elements.email.value, 'maria@example.test');
+	choices[0].click();
+	assert.equal(form.elements.name.value, 'Alex');
+	assert.equal(form.elements.email.value, 'alex@example.test');
+	form.elements.email.value = 'project@example.test';
+	assert.equal(new window.FormData(form).get('email'), 'project@example.test');
+	assert.equal(form.elements.company.value, 'Solar GmbH');
+	assert.equal(form.elements.regarding.value, '27');
+	assert.equal(form.elements.consent.checked, false);
+	window.close();
+});
