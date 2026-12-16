@@ -42,18 +42,6 @@ def _key(text: str) -> str:
     return re.sub(r"[-\s]+", "", _fold(text))
 
 
-def _available(desk: Desk) -> dict[int, Json]:
-    return {
-        pid: row
-        for pid, row in desk.permission.products.items()
-        if not row.get("engineering_role")
-        and (
-            "locale_product_ids" not in row
-            or row["locale_product_ids"].get(desk.lang) in row["published_locale_ids"]
-        )
-    }
-
-
 def _matches(products: dict[int, Json], text: str) -> set[int]:
     key = _key(text)
     return {
@@ -78,7 +66,7 @@ def _uncertain(desk: Desk) -> Actions:
 def mentioned_product(desk: Desk) -> int | None:
     """Resolve explicit product references before borrowing the current page."""
     text = _fold(desk.question)
-    products = _available(desk)
+    products = desk.permission.catalogue_for(desk.lang)
     owners = {
         pid
         for pid, row in products.items()
@@ -163,7 +151,7 @@ def _search(desk: Desk, **filters: str) -> Actions:
     if "brand" in filters and desk.selection_ids is None:
         desk.selection_ids = frozenset(
             pid
-            for pid, row in _available(desk).items()
+            for pid, row in desk.permission.catalogue_for(desk.lang).items()
             if (row.get("brand") or "").casefold() == filters["brand"]
         )
     desk.correction = Route("products", (Call("linker/search-products", filters),))
@@ -289,7 +277,7 @@ def selection(desk: Desk) -> Actions | None:
     if not raw or "\n" in raw or len(raw) > 480:
         return None
     query = _fold(raw).rstrip("?.! ")
-    products = _available(desk)
+    products = desk.permission.catalogue_for(desk.lang)
     if rating := rated_follow_up(desk, products):
         desk.correction = rating
         return []

@@ -309,6 +309,58 @@ def test_no_split_field_can_bypass_the_authority_check(
     assert "Rated AC output power: 5 kW." in text
 
 
+@pytest.mark.parametrize("lang", ["de", "en"])
+@pytest.mark.parametrize("none_available", [False, True])
+def test_localised_parts_only_offer_review_for_unpublished_rows(
+    wp: WP,
+    catalogue: list[dict[str, str]],
+    lang: str,
+    none_available: bool,
+) -> None:
+    for product in wp.manifest["products"]:
+        if none_available or product["model"] == "GW5K-ETA-G20":
+            product["locale_product_ids"].pop(lang)
+    heading = "Meine Stückliste:" if lang == "de" else "My list:"
+    question = heading + "\nGW3K-EHA-G20 x 2\nGW5K-ETA-G20 x 4\nGW5K-ETA-G20 x 6"
+    text, outputs = exchange(wp, "C1-" + lang.upper(), question)
+    result = outputs[0]
+    assert [item["quantity"] for item in result["items"]] == (
+        [] if none_available else [2]
+    )
+    assert not any("draft_action_payload" in item for item in result["items"])
+    assert [item.replace("\u00a0", " ") for item in result["unmatched"]] == (
+        (["GW3K-EHA-G20 × 2"] if none_available else [])
+        + ["GW5K-ETA-G20 × 4", "GW5K-ETA-G20 × 6"]
+    )
+    assert ("erneut" if lang == "de" else "again") in text
+    assert result["follow_ups"] == [
+        "Technikteam fragen" if lang == "de" else "Ask an engineer"
+    ]
+
+
+def test_empty_woo_detail_keeps_the_whole_list_read_only(
+    wp: WP, catalogue: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = WP.__call__
+
+    def empty_detail(server: WP, request: httpx.Request) -> httpx.Response:
+        result = original(server, request)
+        if request.url.path.endswith("/get-product/run"):
+            row = result.json()
+            if row["model"] == "GW5K-ETA-G20":
+                return httpx.Response(
+                    200, json={"product_id": row["product_id"], "title": "", "url": ""}
+                )
+        return result
+
+    monkeypatch.setattr(WP, "__call__", empty_detail)
+    _, outputs = exchange(wp, "C1-EN", "My list:\nGW3K-EHA-G20 x 2\nGW5K-ETA-G20 x 4")
+    result = outputs[0]
+    assert result["unmatched"] == ["GW5K-ETA-G20 ×\u00a04"]
+    assert len(result["items"]) == 1
+    assert "draft_action_payload" not in result["items"][0]
+
+
 @pytest.mark.parametrize("unknown", [True, False])
 def test_a_heading_is_not_a_missing_part_and_unknown_last_item_blocks_the_draft(
     wp: WP, catalogue: list[dict[str, str]], unknown: bool

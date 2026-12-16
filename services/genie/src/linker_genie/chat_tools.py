@@ -553,10 +553,28 @@ class Desk:
         if source is None:
             source = photo_source(self.fresh, vocabulary, len(messages) - 1)
         matched = parts.build(source, messages, vocabulary)
-        self.permission.require_products(
-            [r.product_id for r in matched.rows if r.product_id is not None]
-        )
+        ids = {r.product_id for r in matched.rows if r.product_id is not None}
+        self.permission.require_products(list(ids))
+        excluded = ids.difference(self.permission.catalogue_for(self.lang))
         items = []
+        if preview := matched.preview:
+            for entry in preview.items:
+                pid = entry.product_id
+                if pid in excluded:
+                    continue
+                row = self.read("get-product", product_id=pid)
+                if row.get("product_id") != pid:
+                    raise PublicationUnavailable("unexpected_parts_product")
+                if row.get("title") == row.get("url") == "":
+                    # Woo returns an empty record for a page it cannot publish.
+                    excluded.add(pid)
+                    continue
+                if not row.get("title") or not public_url(row.get("url")):
+                    raise PublicationUnavailable("invalid_parts_product")
+                items.append(
+                    {**self.product(row, entry.quantity), "quantity": entry.quantity}
+                )
+        matched = matched.without_products(excluded, vocabulary)
         unmatched = [
             r.text for r in matched.rows if r.status not in ("matched", "skipped")
         ]
@@ -566,22 +584,6 @@ class Desk:
                 r.name for r in self.fresh if r.kind == "list" and r.failed
             )
 
-        if add := matched.preview:
-            for entry in add.items:
-                row = self.read("get-product", product_id=entry.product_id)
-                if (
-                    row.get("product_id") == entry.product_id
-                    and row.get("title")
-                    and public_url(row.get("url"))
-                ):
-                    items.append(
-                        {
-                            **self.product(row, entry.quantity),
-                            "quantity": entry.quantity,
-                        }
-                    )
-        if add and len(items) != len(add.items):
-            raise PublicationUnavailable("partial_parts_result")
         incomplete = matched.truncated or matched.unreadable
         if unmatched or incomplete:
             for product in items:
@@ -600,7 +602,18 @@ class Desk:
         )
         if matched.phases is not None or incomplete or unmatched:
             summary = parts.summary(matched, self.lang, offer=not unmatched)
+        if excluded:
+            review = self.wording(
+                "I can’t verify every item in this language. Check the marked rows and send the full list again, or ask an engineer.",
+                "Ich kann nicht alle Positionen in dieser Sprache bestätigen. Bitte prüfen Sie die markierten Zeilen und senden Sie die vollständige Liste erneut oder fragen Sie unser Technikteam.",
+            )
+            summary = (
+                f"{summary} {review}"
+                if incomplete or needs_count or matched.phases is not None
+                else review
+            )
         return {
+            **({"follow_ups": [ENGINEER[self.lang]]} if excluded else {}),
             "summary": summary,
             "items": items,
             "unmatched": unmatched,
