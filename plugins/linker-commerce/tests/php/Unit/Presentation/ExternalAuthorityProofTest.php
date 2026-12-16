@@ -179,4 +179,24 @@ final class ExternalAuthorityProofTest extends TestCase {
 		self::assertSame( ExternalAuthorityProof::ZENODO_DATASET_DOI_URL, $items[2]['identifier'] );
 		self::assertSame( 'Organization', $items[2]['creator']['@type'] );
 	}
+
+	/** Google Dataset descriptions must accompany the same work on both public profiles. */
+	public function test_dataset_descriptions_on_the_homepage_and_expert_profile(): void {
+		$organization = array_column( ExternalAuthorityProof::organization_subject_of(), null, 'identifier' );
+		$expert       = array_column( ExternalAuthorityProof::expert_has_part( 'https://de-linker.com/about/chester-john/#person' ), null, 'identifier' );
+		$topics       = array(
+			ExternalAuthorityProof::MENDELEY_DATASET_DOI_URL => 'inverter',
+			ExternalAuthorityProof::ZENODO_DATASET_DOI_URL => 'Denmark',
+		);
+
+		foreach ( $topics as $doi => $topic ) {
+			$organization_dataset = $organization[ $doi ];
+			$expert_dataset       = $expert[ $doi ];
+			self::assertArrayHasKey( 'description', $organization_dataset );
+			self::assertGreaterThanOrEqual( 50, mb_strlen( trim( $organization_dataset['description'] ) ) );
+			self::assertLessThanOrEqual( 5000, mb_strlen( $organization_dataset['description'] ) );
+			self::assertStringContainsStringIgnoringCase( $topic, $organization_dataset['description'] );
+			self::assertSame( $organization_dataset['description'], $expert_dataset['description'] );
+		}
+	}
 }
