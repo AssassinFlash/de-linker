@@ -11,7 +11,7 @@ test("a selected report shows the quantities to send in the only inquiry form", 
 	const { ReviewInquiry } =
 		await import("../src/components/configurator/ReviewInquiry.tsx");
 	const { ReportContent } =
-		await import("../src/components/configurator/ReviewProposal.tsx");
+		await import("../src/components/configurator/ReportSections.tsx");
 	const { emptyBrief } = await import("../src/domain/brief.ts");
 	const brief = emptyBrief();
 	const project = {

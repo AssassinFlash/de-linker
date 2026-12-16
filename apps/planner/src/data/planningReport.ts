@@ -327,3 +327,14 @@ export function reportFromRun(run: PlanningRun): PlanningReport {
 	if (!run.result) throw new ApiError(502, "invalid_planning_report");
 	return readPlanningReport(run.result.report);
 }
+
+/** A native handoff decision takes precedence over legacy report rows. */
+export function reportCanTransfer(run: PlanningRun | null): boolean {
+	if (run?.state !== "succeeded" || !run.result) return false;
+	if (run.result.has_report_only_handoff === true) return true;
+	if (typeof run.result.has_draft_items === "boolean")
+		return run.result.has_draft_items;
+	return reportFromRun(run).sections.some(
+		(section) => section.id === "bom" && section.table?.rows.length,
+	);
+}

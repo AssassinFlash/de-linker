@@ -153,6 +153,7 @@ sc-layout
 sc-layout-panels
 sc-layout-review
 sc-layout-toolbar
+sc-load-import
 sc-loading
 sc-main
 sc-map-consent
@@ -213,6 +214,7 @@ sc-profile-fields
 sc-profile-intake
 sc-profile-mapping
 sc-profile-panel
+sc-profile-period
 sc-profile-range
 sc-profile-review
 sc-profile-sources
@@ -348,6 +350,7 @@ sc-trace-controls
 sc-trace-explorer
 sc-trace-table
 sc-transfer-lines
+sc-transfer-version
 sc-view-switch
 sc-work-aside
 sc-work-grid

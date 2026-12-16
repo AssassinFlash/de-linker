@@ -16,13 +16,25 @@ final class DraftRecovery {
 	public const FIELD = 'linker_detach_planning_links';
 
 	/**
+	 * Only the customer-visible reference survives this ownership check.
+	 *
+	 * @param string[]                               $missing Cart keys with inaccessible reports.
+	 * @param list<array{title:string,revision:int}> $reports Verified references in cart order.
+	 */
+	private function __construct(
+		public readonly array $missing,
+		public readonly array $reports
+	) {}
+
+	/**
 	 * Resolve each linked report against the current owner before showing its details.
 	 *
-	 * @return list<string>|WP_Error Cart keys with inaccessible links, or an inconclusive lookup.
+	 * @return self|WP_Error Verified report references and missing links, or an inconclusive lookup.
 	 */
-	public static function review(): array|WP_Error {
+	public static function review(): self|WP_Error {
 		$stored   = (array) WC()->session->get( DraftTransfer::CONTEXTS, array() );
 		$reviewed = array();
+		$reports  = array();
 		$missing  = array();
 		foreach ( WC()->cart->get_cart() as $key => $line ) {
 			$id = $line[ DraftTransfer::LINE_META ] ?? null;
@@ -45,6 +57,13 @@ final class DraftRecovery {
 				} elseif ( Handoff::envelope_valid( $owned ) && $owned['id'] === $id && ! Handoff::report_only( $owned['snapshot'] ) ) {
 					$reviewed[ $id ] = true;
 					$stored[ $id ]   = Handoff::native_context( $owned );
+					$snapshot        = $owned['snapshot'];
+					if ( is_string( $snapshot['title'] ?? null ) && '' !== trim( $snapshot['title'] ) ) {
+						$reports[] = array(
+							'title'    => $snapshot['title'],
+							'revision' => $snapshot['revision'],
+						);
+					}
 				} else {
 					return ProjectAdmission::unavailable();
 				}
@@ -56,7 +75,7 @@ final class DraftRecovery {
 		if ( array() !== $reviewed ) {
 			WC()->session->set( DraftTransfer::CONTEXTS, $stored );
 		}
-		return $missing;
+		return new self( $missing, $reports );
 	}
 
 	/**
@@ -74,10 +93,11 @@ final class DraftRecovery {
 	 * @return string[]|WP_Error Confirmed inaccessible cart line keys.
 	 */
 	public static function confirmed_keys( mixed $nonce ): array|WP_Error {
-		$missing = self::review();
-		if ( $missing instanceof WP_Error ) {
-			return $missing;
+		$review = self::review();
+		if ( $review instanceof WP_Error ) {
+			return $review;
 		}
+		$missing = $review->missing;
 		if ( array() === $missing || ! is_string( $nonce ) || ! wp_verify_nonce( $nonce, self::nonce_action( $missing ) ) ) {
 			return new WP_Error( 'planning_context_unavailable', __( 'Your solution draft changed. Please review it and send your inquiry again.', 'linker-commerce' ), array( 'status' => 409 ) );
 		}

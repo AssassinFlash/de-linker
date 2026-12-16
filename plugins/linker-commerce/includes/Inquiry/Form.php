@@ -12,6 +12,7 @@ namespace Linker\Commerce\Inquiry;
 use Linker\Commerce\Presentation\Tokens;
 use Linker\Commerce\Planning\InquiryTransfer;
 use Linker\Commerce\Planning\DraftRecovery;
+use Linker\Commerce\Planning\ProjectReview;
 use Linker\Commerce\Storefront\ProductView;
 
 /**
@@ -131,9 +132,9 @@ final class Form {
 		if ( ! \Linker\Commerce\Protection\Identity::ensure_browser_cookie() ) {
 			return '<p role="alert">' . esc_html( \Linker\Commerce\Protection\Business::verification_message( 'unavailable' ) ) . '</p>';
 		}
-		$missing = DraftRecovery::review();
-		if ( $missing instanceof \WP_Error ) {
-			return '<p class="woocommerce-info" role="alert">' . esc_html( $missing->get_error_message() ) . '</p>';
+		$review = DraftRecovery::review();
+		if ( $review instanceof \WP_Error ) {
+			return '<p class="woocommerce-info" role="alert">' . esc_html( $review->get_error_message() ) . '</p>';
 		}
 		// This opaque handle reads only server-validated fields from the current Woo session.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only recovery in the native session.
@@ -157,7 +158,7 @@ final class Form {
 			$template = do_shortcode( $template );
 			// Core intentionally refuses shortcode expansion in form actions and empty attributes.
 			// Insert customer text last so a message can never execute shortcodes.
-			return preg_replace_callback( '/\{\{([a-z-]+)\}\}/', fn ( array $token ): string => 'draft-recovery' === $token[1] ? $this->draft_recovery( $missing ) : $this->value( array( 'key' => $token[1] ) ), $template ) ?? '';
+			return preg_replace_callback( '/\{\{([a-z-]+)\}\}/', fn ( array $token ): string => 'draft-recovery' === $token[1] ? $this->draft_recovery( $review ) : $this->value( array( 'key' => $token[1] ) ), $template ) ?? '';
 		} finally {
 			$this->flash = array();
 		}
@@ -165,16 +166,21 @@ final class Form {
 
 	/** The original inquiry carries the buyer’s choice together with their reply details.
 	 *
-	 * @param string[] $missing Keys in the native draft.
+	 * @param DraftRecovery $review Verified product reports and unresolved cart lines.
 	 */
-	private function draft_recovery( array $missing ): string {
+	private function draft_recovery( DraftRecovery $review ): string {
+		$summary = '';
+		foreach ( $review->reports as $report ) {
+			$summary .= '<p class="linker-inquiry-draft-notice"><strong>' . esc_html__( 'Planning report', 'linker-commerce' ) . '</strong><br />' . esc_html( ProjectReview::label( $report ) ) . '</p>';
+		}
+		$missing = $review->missing;
 		if ( array() === $missing ) {
-			return '';
+			return $summary;
 		}
 		$cart  = WC()->cart->get_cart();
 		$names = array_map( static fn ( string $key ): string => $cart[ $key ]['data']->get_name(), $missing );
 		$nonce = wp_create_nonce( DraftRecovery::nonce_action( $missing ) );
-		return '<fieldset class="woocommerce-info"><legend>' . esc_html__( 'A planning report is unavailable for these products:', 'linker-commerce' ) . ' ' . esc_html( implode( ', ', array_unique( $names ) ) ) . '</legend><p>' . esc_html__( 'You can keep all products and quantities in your inquiry.', 'linker-commerce' ) . '</p>'
+		return $summary . '<fieldset class="woocommerce-info"><legend>' . esc_html__( 'A planning report is unavailable for these products:', 'linker-commerce' ) . ' ' . esc_html( implode( ', ', array_unique( $names ) ) ) . '</legend><p>' . esc_html__( 'You can keep all products and quantities in your inquiry.', 'linker-commerce' ) . '</p>'
 			. '<label class="linker-form-consent"><input type="checkbox" required name="' . esc_attr( DraftRecovery::FIELD ) . '" value="' . esc_attr( $nonce ) . '"' . checked( $this->flash['fields'][ DraftRecovery::FIELD ] ?? '', $nonce, false ) . ' /><span>' . esc_html__( 'Remove unavailable report links', 'linker-commerce' ) . '</span></label></fieldset>';
 	}
 

@@ -106,7 +106,7 @@ export function HomepageLoadProfile({
 		[change],
 	);
 	return (
-		<fieldset className="sc-card" disabled={disabled}>
+		<fieldset className="sc-card sc-load-import" disabled={disabled}>
 			<FileDropzone
 				label={__("Measured site load (CSV, optional)", "linker-tools")}
 				action={__("Choose CSV file", "linker-tools")}

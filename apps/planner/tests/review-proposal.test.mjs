@@ -185,6 +185,7 @@ test("a brief-only project can retry an unavailable report list and open the fro
 		brief: { ...emptyBrief(), system_scope: "storage_addition" },
 	};
 	const saved = props().run;
+	value.project.id = saved.project_id;
 	const render = () => root.render(React.createElement(ReviewProposal, value));
 	const downloaded = [];
 	value.client.reportPdf = async (project, asset, _scope, _signal, sha) => {
@@ -795,5 +796,51 @@ test("a current report opened from history keeps its own inquiry action", async 
 	);
 	assert.ok(
 		button("Add selected products to solution draft")?.matches(".sc-primary"),
+	);
+});
+
+test("an unverified history selection never borrows another saved PDF or the current transfer", async (t) => {
+	const page = setupDom(),
+		root = createRoot(page.element),
+		value = props();
+	t.after(() => page.dispose(root));
+	value.run.result.has_draft_items = true;
+	const selected = "7".repeat(32);
+	const previous = structuredClone(value.run);
+	previous.id = "6".repeat(32);
+	previous.revision = value.run.revision - 1;
+	const render = () =>
+		act(async () =>
+			root.render(
+				React.createElement(ReviewProposal, {
+					...value,
+					history: { selected, items: [], run: previous, select() {} },
+				}),
+			),
+		);
+	await render();
+	assert.ok(!button("Download PDF"));
+	assert.ok(!button("Add selected products to solution draft"));
+	previous.id = selected;
+	previous.project_id = "9".repeat(32);
+	await render();
+	assert.ok(!button("Download PDF"));
+	assert.ok(!button("Add selected products to solution draft"));
+	previous.project_id = value.project.id;
+	await render();
+	const history = page.element.querySelector(".sc-report-history");
+	assert.ok(history.contains(button("Download PDF")));
+	assert.equal(
+		history
+			.querySelector("[data-linker-genie-planning]")
+			.getAttribute("data-linker-genie-planning"),
+		selected,
+	);
+	const transfer = button("Add selected products to solution draft");
+	assert.ok(transfer);
+	assert.equal(history.contains(transfer), false);
+	assert.equal(
+		transfer.closest(".sc-draft-transfer").querySelector("strong").textContent,
+		`Your inquiry uses the current report (revision ${value.run.revision}).`,
 	);
 });
