@@ -2713,7 +2713,11 @@ msgstr "Anmelden"
 #: includes/Presentation/ProductShortcodes.php:2427
 #: includes/Vocabulary/Labels.php:112 includes/Vocabulary/Labels.php:187
 #: includes/Vocabulary/Labels.php:211 includes/Vocabulary/Terms.php:31
-#: templates/emails/linker-genie-handoff.php:56
+#: includes/Genie/ProjectBrief.php:31 templates/emails/linker-genie-handoff.php:34
+msgid "Discussed with Genie"
+msgstr "Mit Genie besprochen"
+
+#: includes/Genie/ProjectBrief.php:34 templates/emails/linker-genie-handoff.php:56
 msgid "Solution draft"
 msgstr "Lösungsentwurf"
 

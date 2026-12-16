@@ -25,12 +25,16 @@ final class ProjectBrief {
 			$sku     = trim( (string) ( $line['sku'] ?? '' ) );
 			$draft[] = (int) $line['quantity'] . ' × ' . ( '' !== $sku ? $sku : (string) $line['name'] );
 		}
-		$parts = array(
-			mb_strcut( sanitize_text_field( implode( ', ', $handoff['selections'] ?? array() ) ), 0, $short ? 54 : 200, 'UTF-8' ),
-			mb_strcut( sanitize_text_field( implode( ', ', $draft ) ), 0, $short ? 54 : 200, 'UTF-8' ),
-		);
+		$parts   = array();
+		$context = sanitize_text_field( implode( ', ', $handoff['selections'] ?? array() ) );
+		if ( '' !== $context ) {
+			$parts[] = __( 'Discussed with Genie', 'linker-commerce' ) . ' — ' . mb_strcut( $context, 0, $short ? 44 : 200, 'UTF-8' );
+		}
+		if ( $draft ) {
+			$parts[] = __( 'Solution draft', 'linker-commerce' ) . ' — ' . mb_strcut( sanitize_text_field( implode( ', ', $draft ) ), 0, $short ? 44 : 200, 'UTF-8' );
+		}
 		foreach ( array_slice( $handoff['summary'] ?? array(), 0, $short ? 2 : 3 ) as $question ) {
-			$parts[] = mb_strcut( sanitize_text_field( $question ), 0, $short ? 52 : 126, 'UTF-8' );
+			$parts[] = mb_strcut( sanitize_text_field( $question ), 0, $short ? 38 : 126, 'UTF-8' );
 		}
 		return implode( ' · ', array_filter( $parts ) );
 	}
