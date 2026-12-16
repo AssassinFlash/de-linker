@@ -12,9 +12,9 @@ import {
 	readGeometryImports,
 } from "../../domain/geometryImports.ts";
 import { ImageCalibrationWorkspace } from "../design/ImageCalibrationWorkspace.tsx";
-import { SourceMeasurements } from "../design/MapSourceDetails.tsx";
+import { RoofSources, SourceReminder } from "./RoofSources.tsx";
 import { GeometryIntake } from "../design/GeometryIntake.tsx";
-import { GeometryExportPermission } from "../design/GeometryForm.tsx";
+import { sourceEdit, sourceAccess } from "../../domain/roofExport.ts";
 import policy from "../../contracts/geometry-policy.json" with { type: "json" };
 import { referenceDraft, KNOWN_PV_MODEL } from "../../domain/pvgisReference.ts";
 import { invalidateEnergyReplay } from "../../domain/energyScenario.ts";
@@ -362,6 +362,27 @@ export function SolarInstallation(props: SolarInstallationProps) {
 					{error && <p role="alert">{error}</p>}
 				</section>
 			)}
+			{mode === "roof" && geometry.sources.length > 0 && (
+				<details className="sc-card sc-product-filter sc-source-review">
+					<summary>
+						<span>{__("Source properties", "linker-tools")}</span>
+						{geometry.sources.some(
+							(source) => source.permissions.export !== "permitted",
+						) && (
+							<small>{__("Review source permissions", "linker-tools")}</small>
+						)}
+					</summary>
+					<SourceReminder />
+					<RoofSources
+						sources={sourceAccess(inputs, geometry)}
+						locale={config.locale}
+						disabled={blocked || calibrationOpen || importOpen}
+						change={(source, permission) =>
+							commit(sourceEdit(source, permission))
+						}
+					/>
+				</details>
+			)}
 			<SolarReferenceFields
 				disabled={blocked || calibrationOpen || !objectsValid}
 				reference={reference}
@@ -376,44 +397,6 @@ export function SolarInstallation(props: SolarInstallationProps) {
 					/>
 				)}
 			</SolarReferenceFields>
-			{mode === "roof" && geometry.sources.length > 0 && (
-				<details className="sc-card sc-product-filter">
-					<summary>{__("Source properties", "linker-tools")}</summary>
-					<div className="sc-fields">
-						{geometry.sources.map((source) => (
-							<fieldset key={source.id}>
-								<legend>{source.note}</legend>
-								<dl className="sc-source-measurements">
-									<SourceMeasurements source={source} locale={config.locale} />
-								</dl>
-								<GeometryExportPermission
-									value={source.permissions.export}
-									disabled={
-										blocked ||
-										Object.hasOwn(
-											readGeometryImports(inputs.geometry_imports).selected,
-											source.id,
-										)
-									}
-									onChange={(permission) =>
-										commit({
-											type: "put_source",
-											before: source,
-											value: {
-												...source,
-												permissions: {
-													...source.permissions,
-													export: permission,
-												},
-											},
-										})
-									}
-								/>
-							</fieldset>
-						))}
-					</div>
-				</details>
-			)}
 			{geometryImport && (
 				<div hidden={!editingLayout}>
 					<GeometryIntake

@@ -16549,3 +16549,35 @@ msgstr "Vollbild"
 #: build/genie.js:1
 msgid "Open inquiry form"
 msgstr "Anfrageformular öffnen"
+
+#: build/planner/assets/planner.js:1
+msgid "Review source permissions"
+msgstr "Quellenrechte prüfen"
+
+#: build/planner/assets/planner.js:1
+msgid "This permission comes from the imported file. Check the import settings in the roof layout."
+msgstr "Diese Angabe stammt aus der importierten Datei. Prüfen Sie die Importeinstellungen in der Dachplanung."
+
+#: build/planner/assets/planner.js:1
+msgid "Measurement details"
+msgstr "Messdetails"
+
+#: build/planner/assets/planner.js:1
+msgid "Saving a roof layout and including it in a report need separate permissions. Choose Permitted only for sources you may export."
+msgstr "Für das Speichern der Dachplanung und den Export in den Bericht gelten getrennte Rechte. Wählen Sie „Erlaubt“ nur für Quellen, die Sie exportieren dürfen."
+
+#: build/planner/assets/planner.js:1
+msgid "After saving, choose your configuration again to update the report for this layout."
+msgstr "Wählen Sie nach dem Speichern Ihre Konfiguration erneut aus, um den Bericht für diese Belegung zu aktualisieren."
+
+#: build/planner/assets/planner.js:1
+msgid "Save and compare again"
+msgstr "Speichern und erneut vergleichen"
+
+#: build/planner/assets/planner.js:1
+msgid "Back to roof layout"
+msgstr "Zurück zur Dachplanung"
+
+#: build/planner/assets/planner.js:1
+msgid "Open an inquiry without this roof layout"
+msgstr "Anfrage ohne diese Dachplanung öffnen"

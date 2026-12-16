@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from .authored_inputs import normalize_authored_inputs, object_value
 from .canonical import Json, Object, decode_object, encode
+from .comparison_capacity import apply_comparison_capacity
 from .equipment_inputs import EquipmentSelection, EquipmentUse
 from .equipment_plant import EquipmentPlant, ParallelGroup, PlantUnit, search_group
 from .equipment_requirements import EquipmentRequirements
@@ -166,6 +167,7 @@ def compile_discovery_inputs(authored: Object) -> Object:
     inputs = decode_object(encode(authored))
     from .existing_system import unverified_retained_inverter
 
+    apply_comparison_capacity(inputs)
     if unverified_retained_inverter(inputs) is not None:
         return inputs
     brief = inputs.get("brief")

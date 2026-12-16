@@ -279,6 +279,7 @@ sc-roof-plan-entry
 sc-roof-preview
 sc-roof-props
 sc-roof-shape
+sc-roof-sources
 sc-roof-studio
 sc-roof-tools
 sc-roof-vertex
@@ -324,6 +325,7 @@ sc-solar-methods
 sc-solar-total
 sc-source-hashes
 sc-source-measurements
+sc-source-review
 sc-step-label
 sc-step-number
 sc-studio-canvas

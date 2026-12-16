@@ -33,6 +33,7 @@ import {
 
 export function ReviewProposal({
 	branding,
+	sourceReview,
 	preparationFailed,
 	noteOnly,
 	retryBlocked,
@@ -60,6 +61,7 @@ export function ReviewProposal({
 	inquiry?: ReactNode;
 	recoverTransfer?: boolean;
 	branding: ReturnType<typeof useReportLogo>;
+	sourceReview?: ReactNode;
 	preparationFailed?: boolean;
 	noteOnly?: boolean;
 	retryBlocked?: boolean;
@@ -177,6 +179,17 @@ export function ReviewProposal({
 			askGenie={askGenie}
 		/>
 	);
+	if (sourceReview && !selected) {
+		return (
+			<article
+				className="sc-review sc-report-workspace"
+				aria-label={project.title}
+			>
+				{sourceReview}
+				{historyPanel}
+			</article>
+		);
+	}
 	if (showInquiry) {
 		const ready = current && run?.state === "succeeded" && report !== null;
 		return (
