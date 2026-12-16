@@ -146,11 +146,39 @@ final class GeniePublicationActionsTest extends IntegrationTestCase {
 		$this->assertSame( 'genie', $snapshot['kind'] );
 		$this->assertArrayNotHasKey( 'yield', $snapshot );
 		$before = $store->historical_items( $id );
+		$render = static function () use ( $store, $id ): string {
+			ob_start();
+			try {
+				wc_get_template(
+					'myaccount/linker-saved-solutions.php',
+					array(
+						'saved'     => $store,
+						'solutions' => array( get_post( $id ) ),
+					),
+					'',
+					dirname( __DIR__, 3 ) . '/templates/'
+				);
+				return (string) ob_get_contents();
+			} finally {
+				ob_end_clean();
+			}
+		};
+		$this->assertStringContainsString( 'name="linker_solution_to_draft"', $render() );
 		$b->set_status( 'draft' );
 		$b->set_name( 'Changed name after saving' );
 		$b->save();
+		$html = $render();
+		$this->assertStringNotContainsString( 'name="linker_solution_to_draft"', $html );
+		$this->assertStringNotContainsString( 'Changed name after saving', $html );
+		$this->assertSame( 1, substr_count( $html, 'Unavailable product' ) );
 		$this->assertSame( $before, $store->historical_items( $id ) );
 		$this->assertSame( $snapshot, $store->snapshot( $id ) );
+		$b->set_status( 'publish' );
+		$b->save();
+		$changed = $render();
+		$this->assertStringNotContainsString( 'name="linker_solution_to_draft"', $changed );
+		$this->assertStringNotContainsString( 'Unavailable product', $changed );
+		$this->assertStringNotContainsString( 'Changed name after saving', $changed );
 	}
 
 	/** Guests receive their saved-solution destination without the private publication manifest. */
