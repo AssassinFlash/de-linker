@@ -13,7 +13,6 @@ use Linker\Commerce\Products\CompatibilityIndex;
 use Linker\Commerce\Products\DocumentLibrary;
 use Linker\Commerce\Products\DocumentLabels;
 use Linker\Commerce\Products\Materials;
-use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Products\SelectionFacts;
 use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 use Linker\Commerce\Storefront\CustomsLogistics;
@@ -286,17 +285,11 @@ final class ProductSpecifications {
 			? sprintf( __( 'Find an inverter for %s or discuss your existing equipment with our team.', 'linker-commerce' ), $model )
 			/* translators: %s: equipment model. */
 			: sprintf( __( 'Check which equipment works with %s in your project.', 'linker-commerce' ), $model );
-		$plan = add_query_arg(
-			array(
-				'step'       => 'equipment',
-				'product_id' => Publication::canonical_id( $id ),
-			),
-			CatalogueLinks::configurator_page_url()
-		);
+		$plan = CatalogueLinks::configurator_product_url( $id );
 		return '<section class="pdp-block sf-container pdp-compatibility-check"><h2 class="pdp-section-title">' . esc_html( $title ) . '</h2>'
 			. '<p>' . esc_html( $intro ) . '</p>' . $handoff . '<div class="pdp-compatibility-actions">'
 			. $ask
-			. '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( $plan ) . '">' . esc_html__( 'Open configurator', 'linker-commerce' ) . '</a>'
+			. ( '' === $plan ? '' : '<a class="pdp-btn pdp-btn-secondary" rel="nofollow" href="' . esc_url( $plan ) . '">' . esc_html__( 'Open configurator', 'linker-commerce' ) . '</a>' )
 			. '</div>' . self::matrix_link( $view['brand'] ) . '</section>';
 	}
 

@@ -20,6 +20,7 @@ function draft(t,jquery,signedIn=false) {
    <form class="woocommerce-cart-form">
     <input class="qty" type="number" name="cart[line][qty]" min="0" value="1">
     <button type="submit" name="update_cart" disabled>Update</button>
+    <a href="#configure" data-linker-draft-configure>Open configurator</a>
     <a href="#price" class="linker-price-login">Prices</a>
    </form>
    <a href="#register" class="linker-create-account">Register</a>
@@ -54,7 +55,7 @@ function draft(t,jquery,signedIn=false) {
 }
 
 for (const [selector,hash] of [
- ['[data-linker-language-choice] span','#language'],
+ ['[data-linker-language-choice] span','#language'], ['[data-linker-draft-configure]','#configure'],
  ['.tv-b2b-acct-link','#login'], ['.tv-b2b-mobile-portal-link span','#mobile'],
  ['.footer-account-entries a','#footer'], ['.linker-inquiry-guest a','#partner'],
  ['.linker-price-login','#price'], ['.linker-create-account','#register'],
@@ -71,6 +72,16 @@ for (const [selector,hash] of [
   assert.equal(updates(),1);
  });
 }
+
+test('signed-in buyers keep the edited draft when starting a design',async t=>{
+ const {w,click,saved,updates}=draft(t,undefined,true);
+ assert.equal(click('[data-linker-draft-configure]'),false);
+ assert.equal(updates(),1);
+ assert.equal(w.location.hash,'');
+ saved('3');
+ await Promise.resolve();
+ assert.equal(w.location.hash,'#configure');
+});
 
 test('language changes save signed-in drafts without taking over account links',async t=>{
  const {w,click,saved,updates}=draft(t,undefined,true);

@@ -45,7 +45,7 @@
 		let updateRequested = false;
 		const holdUpdate = ( event ) => {
 			// The standalone draft also has a native Proceed submission.
-			// Only an account handoff needs its update to wait for Woo.
+			// A pending handoff needs its update to wait for Woo.
 			if ( ! inquiry && ! continuation ) return;
 			event.preventDefault();
 			event.stopPropagation();
@@ -173,8 +173,8 @@
 				return;
 			}
 		} );
-		// Both languages share Woo's draft. Confirm edits before leaving the page.
-		const draftEntries = [ 'a[data-linker-language-choice]' ];
+		// Confirm quantity edits before leaving the shared draft.
+		const draftEntries = [ 'a[data-linker-language-choice]', 'a[data-linker-draft-configure]' ];
 		if ( ! document.body.classList.contains( 'logged-in' ) ) {
 			draftEntries.push(
 				'.linker-price-login',
