@@ -1,5 +1,6 @@
 import { LanguageFallback } from "./LanguageFallback.tsx";
-import { lazy, useEffect, useEffectEvent } from "react";
+import { lazy, useContext, useEffect, useEffectEvent } from "react";
+import { IntakeSessionNotice } from "./SessionBoundary.tsx";
 import { useCreationRecovery } from "./CreationRecovery.tsx";
 import { equipmentDraft } from "../domain/equipment.ts";
 import {
@@ -35,6 +36,7 @@ import { submitCreation } from "./submitCreation.ts";
 import { CarriedProjectInputs } from "./CarriedProjectInputs.tsx";
 export function NewProject(props: NewProjectProps) {
 	const state = useNewProjectState(props);
+	const sessionNotice = useContext(IntakeSessionNotice);
 	useComparisonHandoff(state);
 	const {
 		session,
@@ -125,7 +127,10 @@ export function NewProject(props: NewProjectProps) {
 		if (!ensureSession || !startedWithoutSession.current) return;
 		pendingSubmit.current = args;
 		setWaitingAction(action);
-		void ensureSession().catch(() => setWaitingAction(null));
+		void ensureSession().catch(() => {
+			// Retry may resume navigation, never a failed creation request.
+			setWaitingAction((pending) => (pending === "details" ? pending : null));
+		});
 	}
 	const continueAction = useEffectEvent(() => {
 		if (waitingAction === "details") enterDetails?.();
@@ -289,6 +294,14 @@ export function NewProject(props: NewProjectProps) {
 						}}
 						compareDisabled={invalidDemand.size > 0}
 						details={() => admittedAction("details")}
+						sessionStatus={
+							sessionNotice ??
+							(waitingAction && (
+								<p role="status">
+									{__("Preparing your workspace…", "linker-tools")}
+								</p>
+							))
+						}
 					/>
 					<PreliminaryOptions
 						headingRef={preliminaryHeading}
@@ -301,11 +314,6 @@ export function NewProject(props: NewProjectProps) {
 						}
 					/>
 					{pendingRequests}
-					{waitingAction && (
-						<p role="status">
-							{__("Preparing your workspace…", "linker-tools")}
-						</p>
-					)}
 					{(busy || creationPending) && (
 						<p role="status">{__("Creating…", "linker-tools")}</p>
 					)}

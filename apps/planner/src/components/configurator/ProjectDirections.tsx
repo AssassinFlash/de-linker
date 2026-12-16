@@ -1,5 +1,5 @@
 import { chooseCountryRules } from "../../domain/countryRules.ts";
-import { useCallback, useRef } from "react";
+import { type ReactNode, useCallback, useRef } from "react";
 import type { Configuration } from "../../data/config.ts";
 import type { JsonObject } from "../../data/protocol.ts";
 import type { ComparisonDraft } from "../../data/comparisonDraft.ts";
@@ -39,6 +39,7 @@ export function ProjectDirections({
 	compare,
 	compareDisabled,
 	details,
+	sessionStatus,
 }: {
 	selectedScene: Scene | null;
 	changeScene: (scene: Scene) => void;
@@ -53,6 +54,7 @@ export function ProjectDirections({
 	compare: () => void;
 	compareDisabled: boolean;
 	details?: (() => void) | undefined;
+	sessionStatus: ReactNode;
 }) {
 	const brief = readBrief(inputs.brief);
 	const fields = useRef<HTMLFieldSetElement>(null);
@@ -275,6 +277,7 @@ export function ProjectDirections({
 						</button>
 					)}
 				</div>
+				{sessionStatus}
 				<div className="callout-row sc-roof-callout">
 					<div>
 						<strong>{__("Roof studio", "linker-tools")}</strong>
