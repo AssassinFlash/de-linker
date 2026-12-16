@@ -3,20 +3,19 @@ import { applyTurnstileProfile } from './instance';
 
 type Language = 'en' | 'de';
 
+export async function openHomeComparison(page: Page) {
+	const dismiss = page.getByRole('button', {
+		name: /^(Reject all|Alle ablehnen)$/i,
+	});
+	if (await dismiss.isVisible()) await dismiss.click();
+	await page.locator('[data-linker-planner-entry="home-hero"] > a').click();
+}
+
 export async function launchHomepageConfigurator(
 	page: Page,
 	language: Language
 ) {
-	await page
-		.locator('#configurator-showcase')
-		.getByRole('link', {
-			name:
-				language === 'en'
-					? 'Launch Configurator'
-					: 'Konfigurator starten',
-			exact: true,
-		})
-		.click();
+	await openHomeComparison(page);
 	await page
 		.getByRole('button', {
 			name:
@@ -40,21 +39,14 @@ export async function compareSavedFromHome(
 	language: Language,
 	projectId: string
 ) {
-	const shortcut = page.locator(
-		'#configurator-showcase a[href$="?projects=1"]'
-	);
-	if (await shortcut.isVisible()) {
-		await shortcut.click();
-	} else {
-		await page.locator('[data-linker-planner-entry="home-hero"] a').click();
-		await page
-			.locator('[data-linker-planner]')
-			.getByRole('button', {
-				name: language === 'en' ? 'Projects' : 'Projekte',
-				exact: true,
-			})
-			.click();
-	}
+	await openHomeComparison(page);
+	await page
+		.locator('[data-linker-planner]')
+		.getByRole('button', {
+			name: language === 'en' ? 'Projects' : 'Projekte',
+			exact: true,
+		})
+		.click();
 	const row = page
 		.getByRole('listitem')
 		.filter({ has: page.locator('[id="sc-project-' + projectId + '"]') });

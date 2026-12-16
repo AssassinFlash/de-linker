@@ -259,6 +259,7 @@ sc-report-table
 sc-report-versions
 sc-report-workspace
 sc-result-section
+sc-retained-inverter
 sc-review
 sc-review-actions
 sc-review-choice

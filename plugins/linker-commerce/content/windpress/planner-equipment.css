@@ -319,3 +319,15 @@
   .sc-inquiry-overview .linker-inquiry-line:has(.linker-inquiry-image) { grid-template-columns: minmax(0, 1fr); }
   .sc-inquiry-overview .linker-inquiry-line > .linker-inquiry-identity { max-width: 46vw; }
 }
+
+/* Keep the declared system, its requirements and the following grid controls distinct. */
+@layer components {
+  .sc-configurator .sc-existing-system { margin-block-end: var(--proto-space-5); }
+  .sc-configurator .sc-existing-system > .sc-fields + .sc-muted { margin-block-start: var(--proto-space-3); }
+  .sc-configurator .sc-retained-inverter > h2 + p,
+  .sc-configurator .sc-context-summary .sc-muted + h3 { margin-block-start: var(--proto-space-2); }
+  .sc-configurator .sc-retained-inverter > :is(h3, div, p:last-child),
+  .sc-configurator .sc-context-summary h3 + dl { margin-block-start: var(--proto-space-5); }
+  .sc-configurator .sc-context-summary dt { color: var(--proto-neutral-600); font-size: var(--proto-size-sm); }
+  .sc-configurator .sc-context-summary dd { margin: var(--proto-space-1) 0 0; font-weight: 600; }
+}

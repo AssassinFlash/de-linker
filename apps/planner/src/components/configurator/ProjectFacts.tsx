@@ -115,6 +115,11 @@ export function projectFacts(inputs: JsonObject, locale: string) {
 				Array.from(limits).join(", "),
 			]);
 	}
+	return facts.concat(backupFacts(inputs, locale));
+}
+
+export function backupFacts(inputs: JsonObject, locale: string) {
+	const facts: [string, string][] = [];
 	const backup = inputs.backup_demand as JsonObject | undefined;
 	if (typeof backup?.load_kw === "number")
 		facts.push([

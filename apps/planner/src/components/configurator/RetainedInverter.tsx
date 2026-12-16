@@ -61,13 +61,17 @@ export function RetainedInverter({
 		</>
 	);
 	return (
-		<section className="sc-card">
+		<section className="sc-card sc-retained-inverter">
 			<h2>{__("Keep the existing inverter", "linker-tools")}</h2>
 			<p>
-				{String(existing.name)}
-				{typeof existing.inverter_power_kw === "number"
-					? ` · ${format(existing.inverter_power_kw)} kW`
-					: ""}
+				{[
+					existing.name,
+					typeof existing.inverter_power_kw === "number"
+						? `${format(existing.inverter_power_kw)} kW`
+						: null,
+				]
+					.filter(Boolean)
+					.join(" · ")}
 			</p>
 			<h3>{__("Declared project requirements", "linker-tools")}</h3>
 			<dl className="sc-equipment">
