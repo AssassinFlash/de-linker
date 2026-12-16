@@ -29,8 +29,9 @@
 			return bounds.top < window.innerHeight && bounds.bottom > 0;
 		}
 
+		let priceInBar = false;
 		function syncCoverage() {
-			const blocked = covered();
+			const blocked = priceInBar || covered();
 			body.toggleAttribute( 'data-lk-inquiry-covered', blocked );
 			if ( ! advisor.hidden && ( blocked || phone.matches || browsingModels() ) ) advisor.hidden = true;
 		}
@@ -45,10 +46,31 @@
 		window.addEventListener( 'resize', syncCoverage, { passive: true } );
 
 		if ( bar ) {
-			new ResizeObserver( () => {
-				const height = bar.getBoundingClientRect().height;
+			const price = body.querySelector( '#tv-storefront-pdp .pdp-purchase .pdp-price' );
+			let observer;
+			function measure() {
+				const { height, top, bottom } = bar.getBoundingClientRect();
 				if ( height ) body.style.setProperty( '--lk-mobile-action-h', height + 'px' );
-			} ).observe( bar );
+				if ( ! price ) return;
+				observer?.disconnect();
+				if ( ! phone.matches || ! height ) {
+					priceInBar = false;
+					syncCoverage();
+					return;
+				}
+
+				// Watch only the strip occupied by the three actions, including
+				// when images or fonts move the price without a scroll.
+				observer = new IntersectionObserver( ( entries ) => {
+					priceInBar = entries.at( -1 ).isIntersecting;
+					syncCoverage();
+				}, {
+					rootMargin: `${ -Math.floor( top ) }px 0px ${ Math.ceil( bottom ) - window.innerHeight }px 0px`,
+				} );
+				observer.observe( price );
+			}
+			new ResizeObserver( measure ).observe( bar );
+			if ( price ) window.addEventListener( 'resize', measure, { passive: true } );
 		}
 
 		const key = 'lk_proactive_inquiry_seen';
