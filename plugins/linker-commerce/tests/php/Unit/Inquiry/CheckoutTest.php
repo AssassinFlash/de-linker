@@ -43,13 +43,37 @@ final class CheckoutTest extends TestCase {
 		}
 	}
 
-	/** A prefetched page must not hide the cart edit that the customer just confirmed. */
+	/**
+	 * A prefetched page must not hide the cart edit that the customer just confirmed.
+	 * Keep Polylang stubs out of tests that run without the plugin.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	public function test_draft_and_inquiry_paths_are_excluded_from_wordpress_prefetch(): void {
 		WP_Mock::userFunction( 'wc_get_checkout_url' )->andReturn( 'https://example.test/de/proforma-anfrage/' );
 		WP_Mock::userFunction( 'wc_get_cart_url' )->andReturn( 'https://example.test/de/loesungsentwurf/' );
+		WP_Mock::userFunction( 'wc_get_page_id' )->with( 'cart' )->andReturn( 21 );
+		WP_Mock::userFunction( 'wc_get_page_id' )->with( 'checkout' )->andReturn( 22 );
+		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 21 )->andReturn(
+			array(
+				'de' => 21,
+				'en' => 11,
+			)
+		);
+		WP_Mock::userFunction( 'pll_get_post_translations' )->with( 22 )->andReturn(
+			array(
+				'de' => 22,
+				'en' => 12,
+			)
+		);
+		WP_Mock::userFunction( 'get_permalink' )->with( 21 )->andReturn( 'https://example.test/de/loesungsentwurf/' );
+		WP_Mock::userFunction( 'get_permalink' )->with( 22 )->andReturn( 'https://example.test/de/proforma-anfrage/' );
+		WP_Mock::userFunction( 'get_permalink' )->with( 11 )->andReturn( 'https://example.test/cart/' );
+		WP_Mock::userFunction( 'get_permalink' )->with( 12 )->andReturn( 'https://example.test/proforma-request/' );
 		WP_Mock::userFunction( 'wp_make_link_relative' )->andReturnUsing( static fn ( string $url ): string => (string) parse_url( $url, PHP_URL_PATH ) );
 		$this->assertSame(
-			array( '/keep/', '/de/loesungsentwurf/', '/de/proforma-anfrage/' ),
+			array( '/keep/', '/de/loesungsentwurf/', '/de/proforma-anfrage/', '/cart/', '/proforma-request/' ),
 			( new Checkout() )->session_page_paths( array( '/keep/' ) )
 		);
 	}

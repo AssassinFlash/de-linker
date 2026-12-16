@@ -6,9 +6,10 @@ import {test} from 'node:test';
 const {JSDOM}=createRequire(import.meta.url)('../../../linker-tools/node_modules/jsdom');
 const script=readFileSync(new URL('../../assets/account-ui.js',import.meta.url),'utf8');
 
-function draft(t,jquery) {
+function draft(t,jquery,signedIn=false) {
  const dom=new JSDOM(`
   <header id="tv-header-v2">
+   <a href="#language" data-linker-language-choice="de"><span>DE</span></a>
    <a href="#login" class="tv-b2b-acct-link">Sign in</a>
    <a href="#mobile" class="tv-b2b-mobile-portal-link"><span>Sign in</span></a>
   </header>
@@ -36,6 +37,7 @@ function draft(t,jquery) {
   updates++;
   form.classList.add('processing');
  });
+ if(signedIn)doc.body.classList.add('logged-in');
  w.eval(script);
  const qty=form.querySelector('input');
  qty.value='3';
@@ -52,6 +54,7 @@ function draft(t,jquery) {
 }
 
 for (const [selector,hash] of [
+ ['[data-linker-language-choice] span','#language'],
  ['.tv-b2b-acct-link','#login'], ['.tv-b2b-mobile-portal-link span','#mobile'],
  ['.footer-account-entries a','#footer'], ['.linker-inquiry-guest a','#partner'],
  ['.linker-price-login','#price'], ['.linker-create-account','#register'],
@@ -68,6 +71,16 @@ for (const [selector,hash] of [
   assert.equal(updates(),1);
  });
 }
+
+test('language changes save signed-in drafts without taking over account links',async t=>{
+ const {w,click,saved,updates}=draft(t,undefined,true);
+ assert.equal(click('.tv-b2b-acct-link'),true);
+ assert.equal(click('[data-linker-language-choice]'),false);
+ assert.equal(updates(),1);
+ saved('3');
+ await Promise.resolve();
+ assert.equal(w.location.hash,'#language');
+});
 
 test('a stale cart response leaves an editable quantity and the notice',async t=>{
  const {w,click,saved,doc}=draft(t);
