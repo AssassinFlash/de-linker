@@ -205,6 +205,8 @@ for ( const [ region, action ] of [
 	[ 'inquiries', '.linker-account-row' ],
 	[ 'saved', '.linker-account-products' ],
 	[ 'receipt', '.woocommerce-customer-details address' ],
+	[ 'contact', '.linker-contact-receipt' ],
+	[ 'channels', '.linker-contact-rail-card' ],
 	[ 'linker-compatibility-matrix', '.lk-matrix-brand-card' ],
 ] ) {
 	const dom = new JSDOM(
@@ -224,6 +226,16 @@ for ( const [ region, action ] of [
 	if ( region === 'receipt' ) {
 		doc.body.className = 'woocommerce-order-received';
 		doc.querySelector( 'main' ).className = 'woocommerce-order';
+	}
+	if ( region === 'contact' || region === 'channels' ) {
+		doc.body.className = '';
+		const card = doc.querySelector( 'main' );
+		card.className = 'linker-contact-card';
+		card.innerHTML = `
+			<div class="linker-contact-receipt">Inquiry received</div>
+			<aside class="linker-contact-rail">
+				<div class="linker-contact-rail-card"><a href="tel:123">Call us</a></div>
+			</aside>`;
 	}
 	const dock = doc.querySelector( '.linker-genie' );
 	dock.firstElementChild.getBoundingClientRect = () =>
