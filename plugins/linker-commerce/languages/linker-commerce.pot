@@ -1161,6 +1161,18 @@ msgid ""
 "are still on this page."
 msgstr ""
 
+#: includes/Contact/ReplyContacts.php:38
+msgid "Where should we reply?"
+msgstr ""
+
+#: includes/Contact/ReplyContacts.php:40
+msgid "This inquiry"
+msgstr ""
+
+#: includes/Contact/ReplyContacts.php:42
+msgid "You can also enter a different name and email address below."
+msgstr ""
+
 #: includes/Contact/SelectionView.php:46 includes/Contact/SelectionView.php:51
 msgid "These details will not be sent."
 msgstr ""
@@ -4317,6 +4329,7 @@ msgstr ""
 
 #: includes/Presentation/ProductShortcodes.php:2415
 #: templates/myaccount/auth/form-lost-password.php:37
+#: includes/Contact/ReplyContacts.php:41
 #: templates/myaccount/auth/lost-password-confirmation.php:29
 msgid "My account"
 msgstr ""

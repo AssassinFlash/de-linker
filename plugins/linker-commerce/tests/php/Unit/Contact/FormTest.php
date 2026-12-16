@@ -12,6 +12,8 @@ namespace Linker\Commerce\Tests\Unit\Contact;
 use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Tests\TestCase;
+use Mockery;
+use WC_Order;
 use WP_Mock;
 
 /**
@@ -123,6 +125,42 @@ final class FormTest extends TestCase {
 			$this->assertGreaterThan( $at, $found, $block . ' follows the block before it.' );
 			$at = $found;
 		}
+	}
+
+	/** On an owned follow-up only the buyer can choose between two different addresses. */
+	public function test_follow_up_does_not_silently_reuse_a_different_address(): void {
+		$this->plain_text();
+		$this->form_environment();
+		$this->english_site();
+		$_GET  = array(
+			'regarding' => '27',
+			'intent'    => 'support',
+		);
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 27 );
+		$order->allows( 'get_order_number' )->andReturn( '27' );
+		$order->allows( 'get_view_order_url' )->andReturn( 'http://site/my-account/view-order/27/' );
+		$order->allows( 'get_customer_id' )->andReturn( 5 );
+		$order->allows( 'get_status' )->andReturn( 'inquiry-received' );
+		$order->allows( 'get_meta' )->andReturnUsing( static fn ( string $key ): string => '_linker_inquiry_source' === $key ? 'contact' : '' );
+		$order->allows( 'get_formatted_billing_full_name' )->andReturn( 'Alex Project' );
+		$order->allows( 'get_billing_email' )->andReturn( 'project@solar.example', 'Billing@solar.example' );
+		$order->allows( 'get_billing_company' )->andReturn( 'Original GmbH' );
+		WP_Mock::userFunction( 'wc_get_order' )->with( 27 )->andReturn( $order );
+		WP_Mock::userFunction( 'wp_nonce_field' )->with( Form::NONCE_ACTION . ':27', Form::NONCE_FIELD, false, false )->andReturn( '<input type="hidden" value="bound" />' );
+
+		$html = ( new Form() )->render();
+		$this->assertStringContainsString( 'name="regarding" value="27"', $html );
+		$this->assertStringContainsString( 'value="support" selected', $html );
+		$this->assertStringContainsString( 'value="Original GmbH"', $html );
+		$this->assertStringContainsString( 'project@solar.example', $html );
+		$this->assertStringContainsString( 'billing@solar.example', $html );
+		$this->assertMatchesRegularExpression( '/name="email"[^>]*value=""/', $html );
+		$this->assertSame( 2, substr_count( $html, 'data-reply-contact' ) );
+
+		$same = ( new Form() )->render();
+		$this->assertStringNotContainsString( 'data-reply-contact', $same );
+		$this->assertStringContainsString( 'value="Billing@solar.example"', $same );
 	}
 
 	/** Account contact details are editable and never imply consent. */

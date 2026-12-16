@@ -13,6 +13,21 @@ for (const form of document.querySelectorAll('form.linker-contact-form, form[dat
 		queueMicrotask(() => { if (event.defaultPrevented) release(); });
 	});
 	window.addEventListener('pageshow', event => { if (event.persisted) release(); });
+	for (const contact of form.querySelectorAll('[data-reply-contact]')) {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.append(...contact.childNodes);
+		button.addEventListener('click', () => {
+			const name = form.elements.namedItem('name');
+			const email = form.elements.namedItem('email');
+			name.value = button.querySelector('[data-contact-name]').textContent;
+			email.value = button.querySelector('[data-contact-email]').textContent;
+			for (const input of [name, email]) input.dispatchEvent(new Event('input', { bubbles: true }));
+			(name.value ? email : name).focus();
+		});
+		contact.replaceChildren(button);
+	}
+
 	if (form.dataset.linkerContactShell !== '1') continue;
 
 	const nonce = form.elements.namedItem('linker_contact_nonce');

@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Contact;
 
+use Linker\Commerce\Inquiry\BillingFields;
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Settings\Options;
@@ -193,7 +194,10 @@ final class Form {
 			$html .= ContactChannels::form_assistant();
 			$html .= '</div>';
 			$html .= LanguageDraft::notice();
-			$html .= $reference ? InquiryReference::fields( $reference ) : '';
+			if ( $reference ) {
+				$reply = ReplyContacts::for_inquiry( $reference, BillingFields::reply_details() );
+				$html .= InquiryReference::fields( $reference ) . $reply['choices'];
+			}
 			$html .= SelectionView::form( $context, $raw, $included );
 		}
 
@@ -243,15 +247,9 @@ final class Form {
 		$html .= '</div>';
 
 		$html .= '</form>';
-		if ( $reference && array() === $previous ) {
-			$previous = array(
-				'name'    => $reference->get_formatted_billing_full_name(),
-				'email'   => $reference->get_billing_email(),
-				'company' => $reference->get_billing_company(),
-				'intent'  => $this->posted_intent(),
-			);
-		} elseif ( ! $shell && ! $embedded && array() === $previous && is_user_logged_in() ) {
-			$previous = \Linker\Commerce\Inquiry\BillingFields::reply_details() + array( 'intent' => $this->posted_intent() );
+		if ( ! $shell && ! $embedded && array() === $previous && is_user_logged_in() ) {
+			$previous           = $reply['defaults'] ?? BillingFields::reply_details();
+			$previous['intent'] = $this->posted_intent();
 		}
 		return FormFields::populate( $html, $previous );
 	}
