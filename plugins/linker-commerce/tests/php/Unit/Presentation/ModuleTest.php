@@ -330,7 +330,14 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_footer', array( $compare, 'standing_chip' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'enqueue_product_scripts' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'enqueue_account_scripts' ) );
-		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( new AnyInstance( AccountLinks::class ), 'planner_links' ) );
+		$planner_links = 0;
+		$account_hook  = WP_Mock::onHookAdded( 'wp_enqueue_scripts', 'action' )->with( array( new AnyInstance( AccountLinks::class ), 'planner_links' ), 10, 1 );
+		self::assertInstanceOf( \WP_Mock\HookedCallbackResponder::class, $account_hook );
+		$account_hook->perform(
+			static function () use ( &$planner_links ): void {
+				++$planner_links;
+			}
+		);
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'enqueue' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'protect_markup' ), 0 );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'restore_wpautop' ), 11 );
@@ -386,6 +393,7 @@ final class ModuleTest extends TestCase {
 			WP_Mock::expectFilterAdded( $hook, array( $cards, $method ), 10, in_array( $method, array( 'summary', 'creator' ), true ) ? 0 : 1 );
 		}
 		$module->register();
+		self::assertSame( 1, $planner_links );
 		self::assertSame( array_fill_keys( array_column( $family_hooks, 1 ), 1 ), $registered );
 
 		$this->assertConditionsMet();
