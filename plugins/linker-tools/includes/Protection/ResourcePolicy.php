@@ -26,7 +26,7 @@ final class ResourcePolicy {
 		$route = strtolower( $route );
 		return match ( true ) {
 			'/linker-ai/v1/genie/turn' === $route => 'genie',
-			'/linker-ai/v1/genie/solution' === $route => 'solution_save',
+			'/linker-ai/v1/genie/solution' === $route, '/linker/v1/genie/solution' === $route => 'solution_save',
 			'/linker-ai/v1/genie/conversations' === $route => $select ? '' : 'conversation_create',
 			default => '',
 		};

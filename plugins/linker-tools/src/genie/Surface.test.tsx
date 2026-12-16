@@ -167,6 +167,9 @@ it.each( [
 	expect( await screen.findByText( 'SAJ-50' ) ).toBeVisible();
 	const action = screen.queryByRole( 'button', { name: /Add all matches/ } );
 	expect( !! action ).toBe( sample.allow );
+	expect( !! screen.queryByRole( 'button', { name: 'Save list' } ) ).toBe(
+		sample.allow
+	);
 	expect(
 		screen.queryByText( 'H2-10K-T3' )?.parentElement?.textContent
 	).toBe( sample.required ? 'H2-10K-T3× ?' : undefined );
@@ -311,6 +314,59 @@ it( 'restores the submitted handoff on its own tool call instead of asking again
 	expect( screen.queryByRole( 'checkbox' ) ).toBeNull();
 	expect( fetcher ).toHaveBeenCalledTimes( 1 );
 } );
+
+it.each( [ 0, 37 ] )(
+	'saves a verified list without changing the draft for solution %i',
+	async ( id ) => {
+		const url =
+			'/my-account/saved-solutions/' +
+			( id ? '#linker-solution-' + id : '' );
+		const request = vi
+			.fn< typeof fetch >()
+			.mockResolvedValueOnce( Response.json( auth ) )
+			.mockResolvedValueOnce(
+				stream( 'match_bom_or_nameplate', {
+					items: [ { ...item, quantity: 4 } ],
+					summary: 'Four units',
+					truncated: false,
+					unmatched: [],
+				} )
+			)
+			.mockResolvedValueOnce(
+				new Response( '{}', { headers: { Nonce: 'wc-save' } } )
+			)
+			.mockResolvedValueOnce(
+				Response.json( { id, url }, { status: id ? 201 : 202 } )
+			);
+		vi.stubGlobal( 'fetch', request );
+		mockResizeObserver();
+		render(
+			<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+		);
+		open( 'Parts' );
+		fireEvent.click(
+			await screen.findByRole( 'button', { name: 'Save list' } )
+		);
+		expect(
+			await screen.findByRole( 'link', {
+				name: id ? 'Open saved list' : 'Sign in to keep this list',
+			} )
+		).toHaveAttribute( 'href', url );
+		const [ route, init ] = request.mock.calls[ 3 ];
+		expect( route ).toBe( '/wp-json/linker/v1/genie/solution' );
+		expect( JSON.parse( String( init?.body ) ) ).toEqual( {
+			conversation_id: 3,
+			tool_call_id: 'action-1',
+			lang: 'en',
+		} );
+		const headers = new Headers( init?.headers );
+		expect( headers.get( 'Nonce' ) ).toBe( 'wc-save' );
+		expect( headers.get( 'X-Linker-Operation' ) ).toBeTruthy();
+		expect(
+			screen.getByRole( 'button', { name: /Add all matches/ } )
+		).toBeEnabled();
+	}
+);
 
 async function submitHandoff( response: Response ) {
 	const track = vi.fn();

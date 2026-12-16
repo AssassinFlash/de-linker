@@ -16,6 +16,8 @@ import {
 import { SiteLink as Link } from './components/SiteLink';
 import { InquiryLink, InquirySent } from './components/InquiryReceipt';
 import { InquiryCard } from './components/InquiryCard';
+import { SelectionButtons } from './components/SelectionButtons';
+import type { SavedList } from './useSelectionActions';
 import { PartsList, type PartsResult } from './components/PartsList';
 import { useTransferWidget } from './shared/useTransferWidget';
 import type { GenieConfig } from './config';
@@ -29,6 +31,7 @@ interface Actions {
 	busy: boolean;
 	ask: ( value: string ) => void;
 	add: ( call: string, productId?: number ) => Promise< void >;
+	save: ( call: string, productId?: number ) => Promise< SavedList >;
 }
 export const CardContext = createContext< Actions | null >( null );
 function useActions() {
@@ -115,55 +118,23 @@ interface Product extends ProductIdentity {
 	draft_action_payload?: { product_id: number; quantity: number };
 }
 
-function DraftButton( {
+function SelectionActions( {
 	call,
 	productId,
 }: {
 	call: string;
 	productId?: number;
 } ) {
-	const { add, busy, draft } = useActions();
-	const [ state, setState ] = useState<
-		'ready' | 'added' | 'adding' | 'error'
-	>( 'ready' );
-	const done =
-		state === 'added' ||
-		draft.some( ( item ) => item.product_id === productId );
+	const { add, save, busy, draft } = useActions();
 	return (
-		<>
-			<button
-				type="button"
-				className={
-					'g-pcard-draft' + ( done ? ' g-pcard-draft--on' : '' )
-				}
-				disabled={ busy || done || state === 'adding' }
-				onClick={ async () => {
-					setState( 'adding' );
-					try {
-						await add( call, productId );
-						setState( 'added' );
-					} catch {
-						setState( 'error' );
-					}
-				} }
-			>
-				{ done ? '✓ ' : '+ ' }
-				{ productId
-					? __( 'Solution draft', 'linker-tools' )
-					: __(
-							'Add all matches to solution draft',
-							'linker-tools'
-						) }
-			</button>
-			{ state === 'error' && (
-				<span role="alert">
-					{ __(
-						'Check your solution draft before trying again.',
-						'linker-tools'
-					) }
-				</span>
-			) }
-		</>
+		<SelectionButtons
+			call={ call }
+			productId={ productId }
+			add={ add }
+			save={ save }
+			busy={ busy }
+			inDraft={ draft.some( ( item ) => item.product_id === productId ) }
+		/>
 	);
 }
 
@@ -202,7 +173,7 @@ function ProductCard( { item, call }: { item: Product; call: string } ) {
 						</Link>
 					) }
 					{ item.draft_action_payload && (
-						<DraftButton
+						<SelectionActions
 							call={ call }
 							productId={ item.product_id }
 						/>
@@ -393,7 +364,7 @@ const PartsCard = makeAssistantToolUI< unknown, FollowUps & PartsResult >( {
 		result ? (
 			<>
 				<PartsList result={ result }>
-					<DraftButton call={ toolCallId } />
+					<SelectionActions call={ toolCallId } />
 				</PartsList>
 				<Options items={ result.follow_ups } />
 			</>

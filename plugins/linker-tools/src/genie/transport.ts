@@ -4,6 +4,7 @@ import type { Locale } from './types';
 import type { SentInquiry } from './api/inquiry';
 import type { PageContext } from './api/turn';
 import { genieFetch } from './api/restFetch';
+import { resourceFetch } from '../protection/request';
 import { hasVisibleReply } from './visibleReply';
 
 interface Receipt {
@@ -77,7 +78,8 @@ export async function post< T >(
 	body: object,
 	headers: Record< string, string > = {}
 ) {
-	const response = await genieFetch(
+	const response = await resourceFetch(
+		genieFetch,
 		config.restUrl + 'linker/v1/genie/' + path,
 		{
 			method: 'POST',

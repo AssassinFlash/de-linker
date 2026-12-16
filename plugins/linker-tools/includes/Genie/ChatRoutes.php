@@ -50,12 +50,14 @@ final class ChatRoutes {
 
 	/** Register callbacks whose credentials are checked in the handler before any lookup. */
 	public function register(): void {
+		$offers  = new ChatOffer( $this->conversations, $this->thread, $this->pages );
 		$handoff = new ChatHandoff( $this->conversations, $this->thread, $this->pages, $this->signer );
 		foreach ( array(
 			'session-cap' => array( $this, 'session' ),
 			'context'     => array( $this, 'context' ),
 			'commit'      => array( $this, 'commit' ),
-			'draft'       => array( $this, 'draft' ),
+			'draft'       => array( $offers, 'draft' ),
+			'solution'    => array( $offers, 'save' ),
 			'handoff'     => array( $handoff, 'send' ),
 			'chat'        => array( $this, 'chat' ),
 		) as $path => $callback ) {
@@ -65,7 +67,7 @@ final class ChatRoutes {
 				array(
 					'methods'             => 'POST',
 					'callback'            => $callback,
-					'permission_callback' => '__return_true',
+					'permission_callback' => $offers === $callback[0] ? array( $offers, 'permission' ) : '__return_true',
 				)
 			);
 		}
@@ -167,7 +169,7 @@ final class ChatRoutes {
 				'stream_url'      => rest_url( self::NS . self::PREFIX . 'chat' ),
 				'messages'        => $this->thread->ui_messages( $id, $revision, $locale, $receipts ),
 				'email'           => $uid > 0 ? (string) wp_get_current_user()->user_email : '',
-				'draft'           => self::names( $draft ),
+				'draft'           => ChatOffer::names( $draft ),
 				'contacts'        => $receipts['handoff'],
 				'inquiries'       => $receipts['inquiry'],
 			)
@@ -305,45 +307,6 @@ final class ChatRoutes {
 	}
 
 	/**
-	 * Sign the current saved offer, then hand it to the existing atomic Woo writer.
-	 *
-	 * @param WP_REST_Request $request Customer clicked a committed card.
-	 */
-	public function draft( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$actions = new DraftActions();
-		$allowed = $actions->permission( $request );
-		if ( $allowed instanceof WP_Error ) {
-			return $allowed;
-		}
-		$id      = $request->get_param( 'conversation_id' );
-		$tool    = $request->get_param( 'tool_call_id' );
-		$product = $request->get_param( 'product_id' ) ?? 0;
-		if ( ! SessionEndpoint::same_origin( $request ) || ! is_int( $id ) || $id < 1 || ! is_string( $tool ) || '' === $tool || ! is_int( $product ) || $product < 0 || ! $this->conversations->may_use( $id ) ) {
-			return ServiceEndpoint::error( 403 );
-		}
-		try {
-			$manifest = Publication::catalog();
-		} catch ( \RuntimeException $error ) {
-			return PublicationDependencies::refused( 503 );
-		}
-		$items = $this->thread->draft_items( $id, $tool, $product, $manifest['source_revision'] );
-		if ( array() === $items ) {
-			return DraftProof::changed();
-		}
-		$proof = ( new DraftProof() )->offer( $items, $manifest );
-		if ( $proof instanceof WP_Error ) {
-			return $proof;
-		}
-		$request->set_param( 'proof', $proof );
-		$reply = $actions->draft( $request );
-		if ( $reply instanceof WP_REST_Response ) {
-			$lines = self::names( $this->pages->draft_lines() );
-			$reply->set_data( array( 'items' => array_map( static fn( array $line ): array => array( 'id' => $line['product_id'] ) + $line, $lines ) ) );
-		}
-		return $reply;
-	}
-
-	/**
 	 * Relay an authorized turn to the private service. Inline the native context
 	 * to avoid a second WordPress bootstrap before the first answer token.
 	 *
@@ -447,26 +410,6 @@ final class ChatRoutes {
 			return true;
 		}
 		return (bool) $served;
-	}
-
-	/**
-	 * Resolve a read-only draft summary in Woo, separate from a write proof.
-	 *
-	 * @param list<array{product_id:int,quantity:int}> $lines Canonical draft.
-	 * @return list<array{product_id:int,quantity:int,name:string,sku:string}>
-	 */
-	private static function names( array $lines ): array {
-		$out = array();
-		foreach ( $lines as $line ) {
-			$product = wc_get_product( $line['product_id'] );
-			if ( $product instanceof \WC_Product ) {
-				$out[] = $line + array(
-					'name' => (string) $product->get_name(),
-					'sku'  => (string) $product->get_sku(),
-				);
-			}
-		}
-		return $out;
 	}
 
 	/**

@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Tools\Tests\Unit;
 
 use Linker\Tools\Genie\ChatCapability;
+use Linker\Tools\Genie\ChatOffer;
 use Linker\Tools\Genie\ChatRoutes;
 use Linker\Tools\Genie\ChatHandoff;
 use Linker\Tools\Genie\Conversations;
@@ -57,6 +58,57 @@ final class ChatRoutesTest extends TestCase {
 		$response = $routes->session( $request );
 		$this->assertInstanceOf( WP_Error::class, $response );
 		$this->assertSame( 403, $response->get_error_data()['status'] );
+	}
+
+	/** A save must have a Woo nonce, an owner and a card reference before any receipt lookup. */
+	public function test_solution_permission_precedes_the_saved_reply(): void {
+		WP_Mock::userFunction( '__', array( 'return_arg' => 0 ) );
+		WP_Mock::userFunction( 'wp_parse_url', array( 'return' => static fn( string $url ) => parse_url( $url ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Native fixture.
+		WP_Mock::userFunction( 'home_url', array( 'return' => 'https://shop.example.test' ) );
+		WP_Mock::userFunction( 'wp_verify_nonce', array( 'return' => static fn( string $value, string $action ) => 'woo' === $value && 'wc_store_api' === $action ) );
+		WP_Mock::userFunction( 'get_post_type', array( 'return' => Conversations::POST_TYPE ) );
+		WP_Mock::userFunction( 'get_post_field', array( 'return' => static fn( string $field, int $id ) => 51 === $id ? 7 : 8 ) );
+		WP_Mock::userFunction( 'get_current_user_id', array( 'return' => 7 ) );
+		WP_Mock::userFunction( 'is_user_logged_in', array( 'return' => true ) );
+		WP_Mock::userFunction( 'wp_insert_post', array( 'times' => 0 ) );
+		$handlers = array();
+		WP_Mock::userFunction(
+			'register_rest_route',
+			array(
+				'return' => static function ( string $rest_namespace, string $path, array $handler ) use ( &$handlers ): bool {
+					$handlers[ $rest_namespace . $path ] = $handler;
+					return true;
+				},
+			)
+		);
+		$routes = new ChatRoutes( new Conversations(), new Thread(), new PageContext(), new UserContext(), 'fixture' );
+		WP_Mock::expectFilterAdded( 'rest_pre_serve_request', array( $routes, 'serve_stream' ), 100, 3 );
+		$routes->register();
+		$solution = $handlers['linker/v1/genie/solution'];
+		$offers   = $solution['callback'][0];
+		$this->assertInstanceOf( ChatOffer::class, $offers );
+		$this->assertSame( 'POST', $solution['methods'] );
+		$this->assertSame( array( $offers, 'save' ), $solution['callback'] );
+		$this->assertSame( array( $offers, 'permission' ), $solution['permission_callback'] );
+		$this->assertSame( $solution['permission_callback'], $handlers['linker/v1/genie/draft']['permission_callback'] );
+		$request = new WP_REST_Request( 'POST', '/linker/v1/genie/solution' );
+		$request->set_header( 'origin', 'https://shop.example.test' );
+		$request->set_param( 'conversation_id', 51 );
+		$request->set_param( 'tool_call_id', 'offer' );
+		$this->assertInstanceOf( WP_Error::class, $offers->permission( $request ) );
+		$request->set_header( 'Nonce', 'woo' );
+		$this->assertTrue( $offers->permission( $request ) );
+		$request->set_param( 'conversation_id', 52 );
+		$this->assertInstanceOf( WP_Error::class, $offers->permission( $request ) );
+		$request->set_param( 'conversation_id', 51 );
+		$request->set_header( 'origin', 'https://other.example.test' );
+		$this->assertInstanceOf( WP_Error::class, $offers->permission( $request ) );
+		$request->set_header( 'origin', 'https://shop.example.test' );
+		$request->set_param( 'items', array( array( 'product_id' => 5 ) ) );
+		$this->assertInstanceOf( WP_Error::class, $offers->permission( $request ) );
+		$request->set_param( 'items', null );
+		$request->set_param( 'proof', 'client-supplied' );
+		$this->assertInstanceOf( WP_Error::class, $offers->permission( $request ) );
 	}
 
 	/** Ten failures in one minute block the next guess before any post lookup. */
