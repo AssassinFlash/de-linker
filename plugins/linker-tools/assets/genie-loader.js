@@ -9,8 +9,8 @@
 			config.getAttribute( 'data-linker-genie-boot-payload' )
 	);
 	// The resting launcher must yield to form controls and matrix rows before
-	// the lazy app starts. Include the account review and saved items,
-	// which need to remain readable even when they contain no controls.
+	// the lazy app starts. Keep whole account rows readable, including
+	// dates and quotation terms outside the links and totals.
 	const launcher = document.querySelector(
 		'.linker-genie > .linker-genie-open'
 	);
@@ -22,7 +22,7 @@
 		const targets =
 			region.id === 'linker-compatibility-matrix'
 				? '.lk-matrix-kpis, .lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
-				: 'button, input, textarea, select, a[href], [role="button"], .linker-account-detail .amount, .linker-account-row-amount, .linker-account-quotation-number, .linker-account-status, .linker-account-products, .woocommerce-customer-details address, .woocommerce-order-details .amount';
+				: 'button, input, textarea, select, a[href], [role="button"], .linker-account-detail .amount, .linker-account-row, .linker-account-quotation-number, .linker-account-status, .linker-account-products, .woocommerce-customer-details address, .woocommerce-order-details .amount';
 		let frame;
 		function update() {
 			frame = undefined;
