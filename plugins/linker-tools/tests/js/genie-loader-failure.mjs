@@ -202,6 +202,7 @@ for ( const [ region, action ] of [
 	[ 'tv-storefront-cart', 'button' ],
 	[ 'order', '.linker-account-detail .amount' ],
 	[ 'account', '.linker-account-status' ],
+	[ 'inquiries', '.linker-account-row' ],
 	[ 'saved', '.linker-account-products' ],
 	[ 'receipt', '.woocommerce-customer-details address' ],
 	[ 'linker-compatibility-matrix', '.lk-matrix-brand-card' ],
@@ -211,6 +212,7 @@ for ( const [ region, action ] of [
 		<section class="lk-matrix-brand-card"><button>Choose</button></section>
 		<div class="linker-account-detail"><span class="amount">€1,999.20</span></div>
 		<section class="linker-account-status">Under review</section>
+		<div class="linker-account-row"><span class="linker-account-row-date">14 November 2026</span></div>
 		<div class="woocommerce-customer-details"><address>Customer email</address></div>
 		<ul class="linker-account-products"><li>8 × SAJ</li></ul></main>
 		<div class="linker-genie"><button class="linker-genie-open" aria-expanded="false">Ask</button></div>
