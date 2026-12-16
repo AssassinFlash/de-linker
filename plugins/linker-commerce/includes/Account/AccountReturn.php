@@ -12,7 +12,7 @@ namespace Linker\Commerce\Account;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Presentation\PageUrls;
 
-/** Return to a visible product, comparison or the published Genie workspace. */
+/** Resume a public workspace, product or comparison. Private records check ownership on arrival. */
 final class AccountReturn {
 
 	/** Read the requested destination without accepting a competing receipt. */
@@ -43,13 +43,31 @@ final class AccountReturn {
 	 * @param string $language Optional target language.
 	 */
 	public static function validated( string $target, string $language = '' ): string {
+		if ( str_contains( $target, '?project=' ) ) {
+			if ( ! preg_match( '/\A([^?#]+)(\?project=[a-f0-9]{32})\z/', $target, $parts ) ) {
+				return '';
+			}
+			$planner = self::workspace( 'solution-configurator', $parts[1], $language );
+			return '' === $planner ? '' : $planner . $parts[2];
+		}
 		$product = ProductReturn::validated( $target, $language );
 		if ( '' !== $product || str_contains( $target, '?' ) ) {
 			return $product;
 		}
+		return self::workspace( 'genie', $target, $language );
+	}
+
+	/**
+	 * Match the canonical source before optionally switching language.
+	 *
+	 * @param string $slug     English workspace page.
+	 * @param string $target   Requested base URL.
+	 * @param string $language Destination language.
+	 */
+	private static function workspace( string $slug, string $target, string $language ): string {
 		$pages = array();
 		foreach ( array( 'en', 'de' ) as $locale ) {
-			$page = PageUrls::published_page( 'genie', $locale );
+			$page = PageUrls::published_page( $slug, $locale );
 			if ( $page && SelectionContext::same_origin( $page['url'] ) ) {
 				$pages[ $locale ] = $page['url'];
 			}

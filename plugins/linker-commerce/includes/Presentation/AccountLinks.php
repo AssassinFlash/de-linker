@@ -16,10 +16,26 @@ final class AccountLinks {
 
 	/** Data fragments used by the LC partials and the tool mount. */
 	public function register(): void {
+		add_action( 'wp_enqueue_scripts', array( $this, 'planner_links' ) );
 		add_shortcode( 'linker_create_account', array( self::class, 'create' ) );
 		add_shortcode( 'linker_guest_account_links', array( self::class, 'guest_links' ) );
 		add_shortcode( 'linker_footer_account', array( self::class, 'footer' ) );
 		add_shortcode( 'linker_footer_account_count', array( self::class, 'footer_count' ) );
+	}
+
+	/** The planner updates the selected project in place after creating or switching it. */
+	public function planner_links(): void {
+		if ( is_user_logged_in() || ! is_page() || get_permalink() !== PageUrls::translated( 'solution-configurator' ) ) {
+			return;
+		}
+		$root = dirname( __DIR__, 2 );
+		wp_enqueue_script(
+			'linker-project-account',
+			plugins_url( 'assets/project-account.js', $root . '/linker-commerce.php' ),
+			array(),
+			AssetVersion::of( $root . '/assets/project-account.js' ),
+			true
+		);
 	}
 
 	/** The existing footer account tile, with independent guest destinations. */

@@ -97,6 +97,38 @@ final class AuthTemplatesTest extends TestCase {
 		}
 	}
 
+	/** Only a published planner destination and one opaque project ID can follow the account form. */
+	public function test_project_return_keeps_the_project_in_the_selected_language(): void {
+		$en       = 'https://site.test/solution-configurator/';
+		$de       = 'https://site.test/de/loesungskonfigurator/';
+		$project  = '?project=' . str_repeat( 'b', 32 );
+		$page     = new \WP_Post(
+			(object) array(
+				'ID'            => 11,
+				'post_type'     => 'page',
+				'post_status'   => 'publish',
+				'post_password' => '',
+			)
+		);
+		$twin     = clone $page;
+		$twin->ID = 12;
+		WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( 'parse_url' );
+		WP_Mock::userFunction( 'home_url' )->andReturn( 'https://site.test/' );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'solution-configurator' )->andReturn( $page );
+		WP_Mock::userFunction( 'get_post' )->andReturnUsing( static fn( int $id ) => 11 === $id ? $page : $twin );
+		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ): string => 11 === $id ? $en : $de );
+		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'Configurator' );
+		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( int $id, string $lang ): int => 'de' === $lang ? 12 : 11 );
+		$this->assertSame( $en . $project, AccountReturn::validated( $en . $project ) );
+		$this->assertSame( $de . $project, AccountReturn::validated( $en . $project, 'de' ) );
+		$this->assertSame( $en . $project, AccountReturn::validated( $de . $project, 'en' ) );
+		foreach ( array( $en . '?project=invalid', $en . $project . '&run=1', $en . $project . '#sc-review', 'https://other.test/solution-configurator/' . $project, 'https://site.test/genie/' . $project ) as $invalid ) {
+			$this->assertSame( '', AccountReturn::validated( $invalid ) );
+		}
+		$twin->post_status = 'draft';
+		$this->assertSame( '', AccountReturn::validated( $en . $project, 'de' ) );
+	}
+
 	/** The two localized comparison pages can resume the same ordered selection, never arbitrary links. */
 	public function test_comparison_return_through_account_forms(): void {
 		$en      = 'https://site.test/compare-products/';

@@ -372,29 +372,74 @@ for (const lang of ['en', 'de'] as const) {
 			'approved',
 		]);
 
-		// The guest plans a project of their own.
-		await createProject(page, lang, 'Guest to claim');
-		const projectUrl = page.url();
-
-		// The identity switch: signing in inside the same browser session
-		// hands every guest project to that account (session claim, spec
-		// 548).
-		await page.goto(instance().url + '/my-account/');
+		// Create in the guest browser and use its real account links. Jumping back to
+		// a saved URL would hide a lost project after the account form.
+		const title = 'Guest ' + stamp;
+		const mobile = lang === 'de';
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.setViewportSize({
+			width: mobile ? 390 : 1440,
+			height: mobile ? 844 : 930,
+		});
+		await page.goto(instance().url + words.configurator);
+		const planner = page.locator('[data-linker-planner]');
+		await planner
+			.getByRole('button', { name: words.details, exact: true })
+			.click();
+		await planner.locator('[name=project_title]').fill(title);
+		await planner.locator('[name=country]').selectOption('DE');
+		await planner.locator('[name=location_label]').fill('Berlin');
+		await planner
+			.locator('[name=system_scope]')
+			.selectOption('storage_only');
+		await planner
+			.getByRole('button', { name: words.compare, exact: true })
+			.click();
+		await expect(page).toHaveURL(/[?&]project=[a-f0-9]{32}/, {
+			timeout: 60000,
+		});
+		const id = new URL(page.url()).searchParams.get('project');
+		const target = instance().url + words.configurator + '?project=' + id;
+		await expect(
+			planner.getByRole('heading', { name: title, exact: true, level: 1 })
+		).toBeVisible();
+		await expect(
+			planner
+				.getByRole('button', {
+					name: mobile ? 'Auswählen' : 'Select',
+					exact: true,
+				})
+				.first()
+		).toBeVisible();
+		const header = page.locator('#tv-header-v2');
+		await header
+			.locator(mobile ? '#tv-mobile-toggle' : '.tv-b2b-acct-btn')
+			.click();
+		const signin = header.locator(
+			mobile
+				? 'a.tv-b2b-mobile-portal-link:visible'
+				: '.tv-b2b-acct-menu a.tv-b2b-acct-link:visible'
+		);
+		for (const link of [
+			signin,
+			header.locator('a.linker-create-account:visible'),
+		]) {
+			await expect(link).toBeVisible();
+			const entry = new URL(
+				(await link.getAttribute('href'))!,
+				page.url()
+			);
+			expect(entry.searchParams.get('redirect_to')).toBe(target);
+		}
+		await signin.click();
 		await page.fill('#username', login);
 		await page.fill('#password', password);
 		await page.locator('button[name="login"]').click();
-		await page.waitForLoadState('load');
-		await expect(page.locator('a[href*="action=logout"]')).not.toHaveCount(
-			0,
-			{ timeout: 30_000 }
-		);
-
-		// The claimed project stays reachable under the account, and the
-		// projects screen lists it there.
-		await page.goto(projectUrl);
+		await expect(page.locator('body')).toHaveClass(/\blogged-in\b/);
+		await expect(page).toHaveURL(target);
 		await expect(
 			page.getByRole('heading', {
-				name: 'Guest to claim',
+				name: title,
 				exact: true,
 				level: 1,
 			})
@@ -407,7 +452,7 @@ for (const lang of ['en', 'de'] as const) {
 		await expect(
 			page
 				.getByRole('listitem')
-				.getByRole('heading', { name: 'Guest to claim', exact: true })
+				.getByRole('heading', { name: title, exact: true })
 		).toBeVisible({ timeout: 30_000 });
 	});
 }
