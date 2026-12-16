@@ -255,8 +255,10 @@ final class OpenInquiryTest extends IntegrationTestCase {
 			}
 		);
 		// phpcs:enable WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$missing = DraftRecovery::review();
-		$this->assertSame( $unavailable ? array( $linked ) : array(), $missing );
+		$review = DraftRecovery::review();
+		$this->assertInstanceOf( DraftRecovery::class, $review );
+		$this->assertSame( $unavailable ? array( $linked ) : array(), $review->missing );
+		$this->assertCount( $unavailable ? 1 : 2, $review->reports );
 		$request = wp_generate_uuid4();
 		$post    = array(
 			'name'                 => 'Maria Richter',

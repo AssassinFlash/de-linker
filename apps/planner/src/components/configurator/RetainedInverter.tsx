@@ -1,3 +1,4 @@
+import { ProfilePeriod } from "./ProfilePeriod.tsx";
 import type { JsonObject } from "../../data/protocol.ts";
 import { readRetainedInverter } from "../../data/equipmentSearch.ts";
 import { __ } from "../../i18n.ts";
@@ -6,7 +7,9 @@ import { __ } from "../../i18n.ts";
 export function RetainedInverter({
 	source,
 	format,
+	locale,
 }: {
+	locale: string;
 	source: unknown;
 	format: (n: number) => string;
 }) {
@@ -80,11 +83,7 @@ export function RetainedInverter({
 			{profile && (
 				<>
 					<h3>{__("Your demand profile", "linker-tools")}</h3>
-					<p className="sc-muted">
-						{__("Profile period (UTC)", "linker-tools")}:{" "}
-						{String(profile.demand.horizon_start_utc)} –{" "}
-						{String(profile.demand.horizon_end_utc)}
-					</p>
+					<ProfilePeriod demand={profile.demand} locale={locale} />
 					<dl className="sc-fields">
 						{(
 							[

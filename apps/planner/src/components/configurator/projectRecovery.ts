@@ -1,7 +1,7 @@
 import { readPlanningOperation } from "../../data/planningProtocol.ts";
 import { readObject } from "../../data/readProtocol.ts";
 import { isDirty } from "../../domain/draft.ts";
-import { reportCanTransfer } from "./ReviewProposal.tsx";
+import { reportCanTransfer } from "../../data/planningReport.ts";
 import type { Draft } from "../../domain/draft.ts";
 import type { ProjectEditor, Navigate } from "./workbench.ts";
 import type { ProjectResults } from "./useProjectResults.ts";

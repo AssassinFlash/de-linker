@@ -1,3 +1,4 @@
+import { ProfilePeriod } from "./ProfilePeriod.tsx";
 import { BuyerTrace, cancelled } from "../../data/buyerOutcome.ts";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -311,7 +312,11 @@ export function SystemOptions({
 
 	if (run.result?.retained_inverter)
 		return (
-			<RetainedInverter source={run.result.retained_inverter} format={format} />
+			<RetainedInverter
+				source={run.result.retained_inverter}
+				format={format}
+				locale={locale}
+			/>
 		);
 	return (
 		<section className="sc-system-options">
@@ -377,11 +382,7 @@ export function SystemOptions({
 			{bounded && baseline && (
 				<section className="sc-card">
 					<h3>{__("Your demand profile", "linker-tools")}</h3>
-					<p className="sc-muted">
-						{__("Profile period (UTC)", "linker-tools")}:{" "}
-						{String(demand.horizon_start_utc)} –{" "}
-						{String(demand.horizon_end_utc)}
-					</p>
+					<ProfilePeriod demand={demand} locale={locale} />
 					<dl className="sc-fields">
 						<div>
 							<dt>{__("Electricity use", "linker-tools")}</dt>
