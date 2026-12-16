@@ -121,6 +121,7 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		self::assertCount( 1, $orders );
 		$order = $orders[0];
 		self::assertSame( (string) $order->get_order_number(), $receipt['orderNumber'] );
+		self::assertSame( $order->get_view_order_url(), $receipt['inquiryUrl'] );
 		self::assertSame( $customer->get_id(), $order->get_customer_id() );
 		self::assertSame( $email, $order->get_billing_email() );
 		$selection = SelectionContext::stored( $order->get_meta( SelectionContext::META ) );
@@ -137,6 +138,7 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		self::assertFalse( $unconfirmed['ok'] );
 		self::assertSame( 'same_request', $unconfirmed['retryMode'] );
 		self::assertArrayNotHasKey( 'orderNumber', $unconfirmed );
+		self::assertArrayNotHasKey( 'inquiryUrl', $unconfirmed );
 	}
 
 	/**

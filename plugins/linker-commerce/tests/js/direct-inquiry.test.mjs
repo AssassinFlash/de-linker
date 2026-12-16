@@ -17,7 +17,7 @@ function fixture(t, outcomes, sessionGate) {
 		'<div data-inq-error hidden><span></span></div><button type="submit"></button><button type="button" data-inq-chat></button></form></section>' +
 		'<section data-inq-panel="wa"><select data-inq-qty><option>1 unit</option><option>2–5 units</option></select>' +
 		'<select data-inq-grid><option>Germany</option><option>Austria</option></select><span data-inq-picked="grid"></span><span data-inq-picked="qty"></span><pre data-inq-wa-preview data-greeting="Hello," data-request="Please quote."></pre><a data-inq-wa-launch></a></section>' +
-		'</main><section data-inq-receipt hidden><span data-inq-reference></span><p data-inq-message></p><a data-inq-continue></a></section>' +
+		'</main><section data-inq-receipt hidden><span data-inq-reference></span><p data-inq-message></p><a data-inq-view hidden></a><a data-inq-continue></a></section>' +
 		'</template></dialog></body></html>', { url: 'https://linker.test/products/', runScripts: 'outside-only' });
 	t.after(() => dom.window.close());
 	const { window } = dom;
@@ -192,6 +192,27 @@ test('clicking mounts the native form once and the selected product travels thro
 	assert.equal(leads.length, 1);
 	assert.equal(leads[0][0], 'generate_lead');
 	assert.equal(leads[0][1].lead_surface, 'archive');
+});
+
+test('only a matching on-site receipt offers the account link and the next inquiry starts without it', async t => {
+	const inquiryUrl = 'https://linker.test/de/mein-konto/anfrage/911/';
+	const { get, trigger, submit } = fixture(t, [
+		{ ...success, inquiryUrl },
+		success,
+		{ ...success, inquiryUrl: 'https://linker.test.invalid/inquiry/911/' },
+	]);
+	for (const expected of [inquiryUrl, null, null]) {
+		trigger.click();
+		const view = get('[data-inq-view]');
+		assert.equal(view.hidden, true);
+		assert.equal(view.hasAttribute('href'), false);
+		submit();
+		await tick();
+		assert.equal(view.getAttribute('href'), expected);
+		assert.equal(view.hidden, !expected);
+		assert.equal(get('[data-inq-continue]').href, success.whatsappUrl);
+		get('dialog').close();
+	}
 });
 
 test('switching products restores each draft without sharing scope, opt-in or chat settings', async t => {

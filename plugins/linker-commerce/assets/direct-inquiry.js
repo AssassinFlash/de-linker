@@ -156,6 +156,14 @@
 		return values;
 	}
 
+	function receiptLink(url) {
+		const link = find('[data-inq-view]');
+		if (!link) return;
+		link.hidden = typeof url !== 'string' || !url.startsWith(location.origin + '/');
+		if (link.hidden) link.removeAttribute('href');
+		else link.href = url;
+	}
+
 	function pending(owner) {
 		submitting = owner;
 		find('[type="submit"]').disabled = Boolean(owner);
@@ -211,6 +219,7 @@
 			find('[data-inq-reference]').textContent = result.orderNumber ? '#' + result.orderNumber : '';
 			find('[data-inq-message]').textContent = result.message;
 			find('[data-inq-continue]').href = result.whatsappUrl;
+			receiptLink(result.inquiryUrl);
 			find('[data-inq-editor]').hidden = true;
 			const receipt = find('[data-inq-receipt]');
 			receipt.hidden = false;
@@ -282,6 +291,7 @@
 		}
 		find('[data-inq-editor]').hidden = false;
 		find('[data-inq-receipt]').hidden = true;
+		receiptLink();
 		updateWhatsApp();
 		if (!dialog.open) {
 			dialog.showModal();
