@@ -47,7 +47,7 @@
 			option.dataset.inqMarket = '';
 			grid.prepend(option);
 		}
-		message.value = draft?.message ?? '';
+		message.value = draft?.message ?? (next.surface === 'site-search' ? next.title : '');
 		scope = draft?.scope ?? '';
 		quantity.value = draft?.quantity ?? quantity.options[0].value;
 		grid.value = draft?.grid ?? grid.options[0].value;
@@ -284,7 +284,7 @@
 			context = { ...next, title: next.title || document.querySelector('main h1, h1')?.textContent.trim() || document.title };
 			find('[data-inq-ctx-title]').textContent = context.title;
 			const badge = find('[data-inq-ctx-sku]');
-			badge.textContent = context.sku || template.content.querySelector('[data-inq-ctx-sku]').textContent;
+			badge.textContent = context.sku || context.label || template.content.querySelector('[data-inq-ctx-sku]').textContent;
 			const summary = find('.lk-inq-ctx');
 			summary.querySelector('img')?.remove();
 			error('');

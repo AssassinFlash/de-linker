@@ -352,6 +352,9 @@ HTACCESS;
 		// carries. This runs unconditionally: the guard is inside the script,
 		// which only carries a hash the target page actually has.
 		wp_enqueue_script( 'linker-language-hash', $base . 'language-hash.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/language-hash.js' ), true );
+		if ( is_search() ) {
+			wp_enqueue_script( 'linker-search-help', $base . 'search-help.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/search-help.js' ), true );
+		}
 		if ( is_front_page() ) {
 			wp_enqueue_script( 'linker-home-configurator', $base . 'home-configurator.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/home-configurator.js' ), true );
 			wp_enqueue_script( 'linker-home-architectural', $base . 'home-architectural.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/home-architectural.js' ), true );
