@@ -6,6 +6,11 @@ import {
 	demandEquipment,
 	usesSiteArrayForEquipment,
 } from "../../domain/equipmentPlant.ts";
+import {
+	existingSystem,
+	retainsUnverifiedInverter,
+} from "../../domain/existingSystem.ts";
+import { backupFacts } from "./ProjectFacts.tsx";
 import { CandidateMaterials } from "./CandidateMaterials.tsx";
 import {
 	knownArrayCapacity,
@@ -67,6 +72,10 @@ export function ProjectSummary({
 				: hasUnitSize
 					? unitSizes
 					: [declaredPv];
+	const retained =
+		!selectedCandidate && retainsUnverifiedInverter(inputs)
+			? existingSystem(inputs)
+			: undefined;
 	const assessment = selectedDetail.data;
 	const assessments = assessment?.systems
 		? (assessment.systems as JsonObject[]).map((u) => readObject(u.assessment))
@@ -92,22 +101,34 @@ export function ProjectSummary({
 				</p>
 				<h3>{project.title}</h3>
 				<dl>
-					{brief.system_scope !== "storage_only" && (
-						<div>
-							<dt>{__("Solar capacity", "linker-tools")}</dt>
-							<dd>{total(pvSizes, "kWp")}</dd>
-						</div>
-					)}
-					{brief.system_scope !== "pv_only" && (
+					{brief.system_scope !== "storage_only" &&
+						(!retained || pvSizes.some((v) => v != null)) && (
+							<div>
+								<dt>{__("Solar capacity", "linker-tools")}</dt>
+								<dd>{total(pvSizes, "kWp")}</dd>
+							</div>
+						)}
+					{!retained && brief.system_scope !== "pv_only" && (
 						<div>
 							<dt>{__("Usable battery capacity", "linker-tools")}</dt>
 							<dd>{total([selectedCandidate?.usable_energy_kwh], "kWh")}</dd>
 						</div>
 					)}
-					<div>
-						<dt>{__("Inverter power", "linker-tools")}</dt>
-						<dd>{total(powers, "kW")}</dd>
-					</div>
+					{(!retained || retained.inverter_power_kw != null) && (
+						<div>
+							<dt>{__("Inverter power", "linker-tools")}</dt>
+							<dd>
+								{total(retained ? [retained.inverter_power_kw] : powers, "kW")}
+							</dd>
+						</div>
+					)}
+					{retained &&
+						backupFacts(inputs, config.locale).map(([label, value]) => (
+							<div key={label}>
+								<dt>{label}</dt>
+								<dd>{value}</dd>
+							</div>
+						))}
 				</dl>
 				{selectedCandidate && assessment && (
 					<details>
