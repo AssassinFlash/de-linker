@@ -1,4 +1,5 @@
 import {
+	createContext,
 	Fragment,
 	useCallback,
 	useEffect,
@@ -14,6 +15,8 @@ import type { Session } from "../data/protocol.ts";
 import type { PlannerClient } from "../data/PlannerClient.ts";
 import { __ } from "../i18n.ts";
 import { Notice } from "./Notice.tsx";
+
+export const IntakeSessionNotice = createContext<ReactNode>(null);
 
 export function SessionBoundary({
 	client,
@@ -232,6 +235,25 @@ export function SessionBoundary({
 
 	const recheck = useCallback(() => verify("full"), [verify]);
 	const OpeningTitle = session ? "p" : "h1";
+	const notice = (
+		<Notice error>
+			<div className="sc-actions">
+				<p>
+					{__(
+						"Your session could not be rechecked. Your edits are preserved.",
+						"linker-tools",
+					)}
+				</p>
+				<button
+					type="button"
+					className="sc-button sc-primary"
+					onClick={() => verify("probe")}
+				>
+					{__("Try again", "linker-tools")}
+				</button>
+			</div>
+		</Notice>
+	);
 
 	return (
 		<>
@@ -285,27 +307,18 @@ export function SessionBoundary({
 						onChangeCapture={prepare}
 					>
 						<Fragment key={identity}>
-							{children(session, recheck, ensureSession)}
+							<IntakeSessionNotice
+								value={publicIntake && failed ? notice : null}
+							>
+								{children(session, recheck, ensureSession)}
+							</IntakeSessionNotice>
 						</Fragment>
 					</div>
 				</QueryClientProvider>
 			)}
-			{(refreshFailed || (publicIntake && failed)) && !gate && (
+			{refreshFailed && !gate && (
 				<div className="sc-session-state" role="status">
-					<Notice error>
-						<p>
-							{__(
-								"Your session could not be rechecked. Your edits are preserved.",
-								"linker-tools",
-							)}
-						</p>
-						<button
-							className="sc-button sc-primary"
-							onClick={() => verify("probe")}
-						>
-							{__("Try again", "linker-tools")}
-						</button>
-					</Notice>
+					{notice}
 				</div>
 			)}
 		</>
