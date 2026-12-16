@@ -312,8 +312,9 @@ final class LibraryPage {
 				$rows  .= '<span class="linker-library-qa-q">' . esc_html( $question['question'] ) . '</span>';
 				$rows  .= '</summary>';
 				$answer = $question['answer'];
-				if ( str_contains( $answer, '?intent=support"' ) ) {
-					$answer = str_replace( '?intent=support"', '?intent=support&amp;source=' . rawurlencode( (string) get_permalink() ) . '"', $answer );
+				if ( str_contains( $answer, TradeRules::SUPPORT_LINK ) ) {
+					$link   = '?intent=support&amp;source=' . rawurlencode( (string) get_permalink() ) . '&amp;document=' . rawurlencode( $question['question'] );
+					$answer = str_replace( TradeRules::SUPPORT_LINK, $link . '"', $answer );
 				}
 				$rows .= '<div class="linker-library-qa-a"><p>' . wp_kses_post( $answer ) . '</p></div>';
 				$rows .= '</details>';

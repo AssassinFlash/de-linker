@@ -34,6 +34,9 @@ final class TradeRules {
 	 */
 	public const FILE = 'faq-trade.json';
 
+	/** Public support link in the approved bilingual answers. */
+	public const SUPPORT_LINK = '?intent=support"';
+
 	/**
 	 * Absolute path of the data file.
 	 *
@@ -82,6 +85,24 @@ final class TradeRules {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Match either approved translation, then use the destination page's language.
+	 *
+	 * @param string $candidate Question selected on the source page.
+	 * @param string $language Language of the verified library page.
+	 */
+	public function support_question( string $candidate, string $language ): string {
+		$language = ProductText::lang( $language );
+		foreach ( $this->raw() as $category ) {
+			foreach ( $category['qas'] as $qa ) {
+				if ( in_array( $candidate, $qa['question'], true ) && str_contains( $qa['answer'][ $language ], self::SUPPORT_LINK ) ) {
+					return $qa['question'][ $language ];
+				}
+			}
+		}
+		return '';
 	}
 
 	/**

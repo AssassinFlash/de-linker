@@ -221,6 +221,11 @@ final class InquiryListTest extends TestCase {
 			'German'      => array( 'project', 'de/faq-dokumente/', $de, $de, true ),
 			'partnership' => array( 'partnership', 'for-epc/', $en, '', true ),
 			'aftercare'   => array( 'support', 'services-support/', '', '', true ),
+			'warranty'    => array( 'support', 'faq-download/', 'How are warranty claims processed?', 'How are warranty claims processed?', true ),
+			'translated'  => array( 'support', 'de/faq-dokumente/', 'How are warranty claims processed?', 'Wie werden Garantieansprüche bearbeitet?', true ),
+			'other page'  => array( 'support', 'services-support/', 'How are warranty claims processed?', '', true ),
+			'other topic' => array( 'project', 'faq-download/', 'How are warranty claims processed?', '', true ),
+			'unknown FAQ' => array( 'support', 'faq-download/', 'private question', '', true ),
 			'free text'   => array( 'project', 'faq-download/', 'private note', '', true ),
 			'replaced'    => array( 'project', 'faq-download/', $en, '', false ),
 		);

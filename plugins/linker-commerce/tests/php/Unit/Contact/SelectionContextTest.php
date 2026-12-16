@@ -80,6 +80,19 @@ final class SelectionContextTest extends TestCase {
 	 * @var string
 	 */
 	private string $twin_password = '';
+	/** A library source can only restore the published material for the requested topic. */
+	public function test_library_context_follows_the_language_of_the_verified_page(): void {
+		$en       = 'https://site.test/faq-download/';
+		$de       = 'https://site.test/de/faq-dokumente/';
+		$question = 'Wie werden Garantieansprüche bearbeitet?';
+		$this->assertSame( 'How are warranty claims processed?', SelectionContext::library_document( $en, 'support', $question ) );
+		$this->assertSame( $question, SelectionContext::library_document( $de, 'support', $question ) );
+		$this->assertSame( '', SelectionContext::library_document( $en, 'support', 'arbitrary text' ) );
+		$this->assertSame( '', SelectionContext::library_document( $en, 'support', array( $question ) ) );
+		$this->assertSame( '', SelectionContext::library_document( $de, 'support', 'Projekterfassungsbogen / 15-Min-Lastgang' ) );
+		$this->assertSame( '', SelectionContext::library_document( $de, 'product', $question ) );
+	}
+
 	/** Current native public object answers, not a proposed browser title. */
 	public function setUp(): void {
 		parent::setUp();
