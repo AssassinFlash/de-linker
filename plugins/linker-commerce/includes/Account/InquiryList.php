@@ -83,10 +83,8 @@ final class InquiryList {
 			if ( ! $product || ! $product->is_visible() ) {
 				return null;
 			}
-		} elseif ( 'project' === $topic && in_array( $stored['selection']['document'] ?? null, SelectionContext::TOOLKIT_DOCUMENTS, true ) ) {
-			// Restore only the library's current label, never arbitrary text or search filters.
-			$path     = ltrim( (string) wp_parse_url( $source, PHP_URL_PATH ), '/' );
-			$document = SelectionContext::TOOLKIT_DOCUMENTS[ $path ] ?? '';
+		} else {
+			$document = SelectionContext::library_document( $source, $topic, $stored['selection']['document'] ?? null );
 		}
 		return array(
 			'type'     => $type,

@@ -216,6 +216,7 @@ final class LibraryPageTest extends TestCase {
 	public function test_the_faq_tab_prints_the_trade_rules_and_the_answers_without_script(): void {
 		$html = ( new LibraryPage( $this->library() ) )->faq();
 
+		$this->assertStringContainsString( 'document=' . rawurlencode( 'How are warranty claims processed?' ), $html );
 		$this->assertStringContainsString( 'id="linker-library-zone-trade"', $html );
 		$this->assertStringContainsString( 'id="linker-library-trade-0"', $html );
 		$this->assertStringContainsString( 'data-library-kind="trade"', $html );

@@ -78,7 +78,7 @@ final class SelectionView {
 		$source = (string) ( $context['url'] ?? '' );
 		$html   = '<p><a href="' . esc_url( $source ) . '">' . esc_html( (string) ( $context['title'] ?? '' ) ) . '</a></p><dl>';
 		foreach ( (array) ( $context['selection'] ?? array() ) as $key => $value ) {
-			$html .= '<div><dt>' . esc_html( self::label( (string) $key ) ) . '</dt><dd>' . esc_html( self::value( (string) $key, (string) $value ) ) . '</dd></div>';
+			$html .= '<div><dt>' . esc_html( self::label( (string) $key, $context ) ) . '</dt><dd>' . esc_html( self::value( (string) $key, (string) $value ) ) . '</dd></div>';
 		}
 		return $html . '</dl>';
 	}
@@ -86,9 +86,13 @@ final class SelectionView {
 	/**
 	 * Labels match the archive's native filter vocabulary.
 	 *
-	 * @param string $key Known selection key.
+	 * @param string              $key Known selection key.
+	 * @param array<string,mixed> $context Selection on the form or the stored team record.
 	 */
-	private static function label( string $key ): string {
+	private static function label( string $key, array $context ): string {
+		if ( 'document' === $key && '' !== SelectionContext::library_document( (string) ( $context['source'] ?? '' ), 'support', $context['selection']['document'] ?? null ) ) {
+			return __( 'FAQ', 'linker-commerce' );
+		}
 		return match ( $key ) {
 			'q' => __( 'Search', 'linker-commerce' ),
 			'platform' => __( 'Product', 'linker-commerce' ),
@@ -180,7 +184,7 @@ final class SelectionView {
 
 			$lines = array( self::heading( $context ), (string) ( $context['title'] ?? '' ), (string) ( $context['url'] ?? '' ) );
 			foreach ( (array) ( $context['selection'] ?? array() ) as $key => $value ) {
-				$lines[] = self::label( (string) $key ) . ': ' . self::value( (string) $key, (string) $value );
+				$lines[] = self::label( (string) $key, $context ) . ': ' . self::value( (string) $key, (string) $value );
 			}
 			echo implode( "\n", $lines ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- native plaintext email; HTML escaping changes the message bytes.
 			return;
