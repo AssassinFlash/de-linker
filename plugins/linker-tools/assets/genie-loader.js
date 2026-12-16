@@ -64,6 +64,7 @@
 	let ready = false;
 	let pendingOpen = false;
 	let pendingMode;
+	let takeFiles;
 	let initialText = '';
 	let warm;
 	let preloaded = false;
@@ -273,6 +274,9 @@
 	}
 	function closeFailure() {
 		dismissed = true;
+		takeFiles = undefined;
+		pendingMode = undefined;
+		initialText = '';
 		pendingOpen = false;
 		// Cancel this delivery intent. The source and its persisted entry remain recoverable without auto-send.
 		pendingAsk = '';
@@ -398,6 +402,7 @@
 					...( onAccepted ? { onAccepted } : {} ),
 					warm,
 					mode: pendingMode,
+					...( takeFiles ? { takeFiles } : {} ),
 					...( initialText ? { initialText } : {} ),
 					attach,
 					list,
@@ -409,6 +414,7 @@
 			} )
 		);
 		warm = undefined;
+		takeFiles = undefined;
 		pendingMode = undefined;
 		initialText = '';
 	}
@@ -537,13 +543,44 @@
 	const hero = document.querySelector( '.hero-cinematic' );
 	const field = hero?.querySelector( '.hero-prompt' );
 	let edits = 0;
-	function fromEditor( trigger ) {
+	// Open the native dialog in the user gesture. Waiting for the lazy app or
+	// its session first loses the activation on mobile. Cancelling stays here.
+	function pickFromHome( trigger, mode ) {
+		const picker = document.createElement( 'input' );
+		picker.type = 'file';
+		picker.hidden = true;
+		picker.multiple = true;
+		picker.accept =
+			mode === 'nameplate' ? 'image/*' : 'image/*,.pdf,.csv,.xlsx';
+		picker.addEventListener( 'cancel', () => picker.remove(), {
+			once: true,
+		} );
+		picker.addEventListener(
+			'change',
+			() => {
+				const selected = Array.from( picker.files || [] );
+				picker.remove();
+				if ( selected.length ) {
+					fromEditor( trigger, () => selected.splice( 0 ) );
+				}
+			},
+			{ once: true }
+		);
+		hero.appendChild( picker );
+		picker.click();
+	}
+	function fromEditor( trigger, selection ) {
+		const mode = trigger.getAttribute( 'data-linker-assistant-open' );
+		if ( ! selection && ( mode === 'attach' || mode === 'nameplate' ) ) {
+			pickFromHome( trigger, mode );
+			return;
+		}
+		takeFiles = selection;
 		pendingOpener = trigger;
 		const value = field?.value.trim() || '';
-		pendingMode =
-			trigger.getAttribute( 'data-linker-assistant-open' ) || undefined;
+		pendingMode = mode || undefined;
 		initialText = pendingMode ? value : '';
-		if ( value && ! pendingMode && ! pendingAsk ) {
+		if ( value && ( ! pendingMode || selection ) && ! pendingAsk ) {
 			// Keep the source draft until the dock owns this exact question.
 			// Firefox can otherwise restore a submitted value on reload.
 			const revision = edits;

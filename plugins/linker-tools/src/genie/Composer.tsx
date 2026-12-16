@@ -1,23 +1,16 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import type { FileUIPart } from 'ai';
-import {
-	ACCEPT,
-	prepare,
-	MAX_FILES,
-	MAX_TURN_BYTES,
-} from './attachments/prepare';
+import { ACCEPT } from './attachments/prepare';
+import { useFilePicks } from './attachments/useFilePicks';
 import { startDictation, type DictationSession } from './shared/dictation';
 import type { GenieConfig } from './config';
 import type { EntryMode } from './shared/entryDraft';
 
-interface Pick {
-	file: FileUIPart;
-	size: number;
-}
 export interface Prompt {
 	text: string;
 	mode: EntryMode;
+	takeFiles?: ( () => File[] ) | undefined;
 }
 
 export function Composer( {
@@ -35,9 +28,11 @@ export function Composer( {
 } ) {
 	const { locale } = config;
 	const [ text, setText ] = useState( '' );
-	const [ files, setFiles ] = useState< Pick[] >( [] );
-	const [ preparing, setPreparing ] = useState( false );
 	const [ error, setError ] = useState( '' );
+	const { files, setFiles, preparing, choose } = useFilePicks(
+		prompt.takeFiles,
+		setError
+	);
 	const details = useRef< HTMLDetailsElement >( null );
 	const picker = useRef< HTMLInputElement >( null );
 	const input = useRef< HTMLTextAreaElement >( null );
@@ -88,51 +83,6 @@ export function Composer( {
 			setListening( false );
 		}
 	}, [ visible ] );
-	async function choose( list: File[] ) {
-		if ( ! list.length ) {
-			return;
-		}
-		setError( '' );
-		setPreparing( true );
-		try {
-			if ( files.length + list.length > MAX_FILES ) {
-				throw new Error( 'count' );
-			}
-			const picks = files.slice();
-			for ( const file of list ) {
-				const result = await prepare( file );
-				if ( ! result.ok ) {
-					throw new Error( result.reason );
-				}
-				const { name, type, data } = result.upload;
-				picks.push( {
-					file: {
-						type: 'file',
-						filename: name,
-						mediaType: type,
-						url: 'data:' + type + ';base64,' + data,
-					},
-					size: result.bytes,
-				} );
-			}
-			if (
-				picks.reduce( ( size, pick ) => size + pick.size, 0 ) >
-				MAX_TURN_BYTES
-			) {
-				throw new Error( 'size' );
-			}
-			setFiles( picks );
-		} catch {
-			setError(
-				__(
-					'Choose up to 3 photos, PDFs or CSV/XLSX files, 14 MB in total.',
-					'linker-tools'
-				)
-			);
-		} finally {
-			setPreparing( false );
-		}
-	}
 	const ready =
 		! busy && ! preparing && ( !! text.trim() || files.length > 0 );
 	const attach = __( 'Attach / CSV', 'linker-tools' );
@@ -145,6 +95,11 @@ export function Composer( {
 							type="button"
 							className="g-opt-btn"
 							key={ index }
+							aria-label={ sprintf(
+								/* translators: %s: name of the file selected for this question. */
+								__( 'Remove attachment %s', 'linker-tools' ),
+								pick.file.filename
+							) }
 							disabled={ preparing }
 							onClick={ () =>
 								setFiles(
@@ -152,10 +107,23 @@ export function Composer( {
 								)
 							}
 						>
-							{ pick.file.filename } ×
+							<span
+								className="g-pick-name"
+								title={ pick.file.filename }
+							>
+								{ pick.file.filename }
+							</span>
+							<span aria-hidden="true" className="g-pick-remove">
+								×
+							</span>
 						</button>
 					) ) }
 				</div>
+			) }
+			{ preparing && (
+				<p role="status" className="g-pick-status">
+					{ __( 'Preparing attachment…', 'linker-tools' ) }
+				</p>
 			) }
 			{ error && (
 				<div className="g-fault" role="alert">

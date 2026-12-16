@@ -16516,6 +16516,16 @@ msgstr "Die Spracheingabe ist nicht verfügbar. Bitte tippen Sie Ihre Frage ein.
 msgid "Choose up to 3 photos, PDFs or CSV/XLSX files, 14 MB in total."
 msgstr "Wählen Sie bis zu 3 Fotos, PDFs oder CSV-/XLSX-Dateien mit insgesamt höchstens 14 MB aus."
 
+#. translators: %s: name of the file selected for this question.
+#: build/genie.js:1
+#, javascript-format
+msgid "Remove attachment %s"
+msgstr "Anhang %s entfernen"
+
+#: build/genie.js:1
+msgid "Preparing attachment…"
+msgstr "Anhang wird vorbereitet…"
+
 #: build/genie.js:1
 msgid "Attach / CSV"
 msgstr "Anhang / CSV"
