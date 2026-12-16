@@ -201,12 +201,16 @@ async function scenario( width, workspace, recover = false ) {
 for ( const [ region, action ] of [
 	[ 'tv-storefront-cart', 'button' ],
 	[ 'order', '.linker-account-detail .amount' ],
+	[ 'account', '.linker-account-status' ],
+	[ 'saved', '.linker-account-products' ],
 	[ 'linker-compatibility-matrix', '.lk-matrix-brand-card' ],
 ] ) {
 	const dom = new JSDOM(
 		`<body class="woocommerce-account"><main id="${ region }" class="woocommerce">
 		<section class="lk-matrix-brand-card"><button>Choose</button></section>
-		<div class="linker-account-detail"><span class="amount">€1,999.20</span></div></main>
+		<div class="linker-account-detail"><span class="amount">€1,999.20</span></div>
+		<section class="linker-account-status">Under review</section>
+		<ul class="linker-account-products"><li>8 × SAJ</li></ul></main>
 		<div class="linker-genie"><button class="linker-genie-open" aria-expanded="false">Ask</button></div>
 		<script data-linker-genie-loader>{}</script>`,
 		{ runScripts: 'outside-only', pretendToBeVisual: true }
