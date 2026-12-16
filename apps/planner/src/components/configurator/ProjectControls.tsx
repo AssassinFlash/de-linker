@@ -205,6 +205,17 @@ export function ProjectControls({
 										)
 									: energyErrorText(failure)}
 					</p>
+					{failure instanceof ApiError &&
+						failure.code === "report_source_export_required" &&
+						activeStep !== "solar" && (
+							<button
+								type="button"
+								className="sc-button"
+								onClick={() => openChapter("solar")}
+							>
+								{__("Review source permissions", "linker-tools")}
+							</button>
+						)}
 					{failedRead && (
 						<button
 							className="sc-button"

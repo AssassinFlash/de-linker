@@ -9,6 +9,7 @@ import {
 	inquiryPlan,
 } from "../../domain/inquiryQuantities.ts";
 import { ReportContent } from "./ReportSections.tsx";
+import { ReportPermissions } from "./ReportPermissions.tsx";
 import { ReviewProposal } from "./ReviewProposal.tsx";
 import { ReviewInquiry } from "./ReviewInquiry.tsx";
 import type { ProjectPage } from "./projectPage.ts";
@@ -138,6 +139,18 @@ export function ProjectReview({
 
 	return (
 		<ReviewProposal
+			sourceReview={
+				proposal.reviewPermissions &&
+				!reviewRequest &&
+				!reportReady && (
+					<ReportPermissions
+						key={draft.baseline.id + ":" + draft.baseline.revision}
+						page={page}
+						edit={edit}
+						navigate={navigate}
+					/>
+				)
+			}
 			inquiry={inlineReview}
 			recoverTransfer={operations.records.some(
 				(record) =>

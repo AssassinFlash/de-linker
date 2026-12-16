@@ -99,10 +99,6 @@ class EquipmentService:
                     authored, self.workspace.pinned_inputs(run.manifest)
                 )
             if operation == "find-equipment":
-                from .equipment_search_kernel import EquipmentSearchKernel
-
-                if isinstance(self.kernel, EquipmentSearchKernel):
-                    discovery = self.kernel.comparison_declarations(discovery)
                 execution = compile_discovery_inputs(discovery)
             else:
                 execution = compile_equipment_inputs(authored, self.kernel.products)

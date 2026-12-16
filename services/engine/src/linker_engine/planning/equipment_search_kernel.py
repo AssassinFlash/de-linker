@@ -5,7 +5,8 @@ from __future__ import annotations
 from .asset_publication import AssetResult
 from .assets import Asset
 from .canonical import Json, Object
-from .comparison_pv import ComparisonPv, comparison_horizon, shared_dc
+from .comparison_capacity import project_capacity_source, shared_dc
+from .comparison_pv import ComparisonPv, comparison_horizon
 from .equipment_candidate_store import EquipmentCandidateStore
 from .equipment_demand import pin_demand_profiles, replay_demand
 from .equipment_kernel import EquipmentKernel
@@ -48,9 +49,6 @@ class EquipmentSearchKernel(EquipmentKernel):
             if pvgis_reference
             else None
         )
-
-    def comparison_declarations(self, inputs: Object) -> Object:
-        return self.pv.declarations(inputs) if self.pv is not None else inputs
 
     def parameters(self) -> Object:
         return {
@@ -289,6 +287,10 @@ class EquipmentSearchKernel(EquipmentKernel):
         output: Object = {"search": result}
         if shared_dc(inputs):
             output["pv_capacity_basis"] = "declared_hardware"
+        elif "resolved_inputs" in pinned:
+            source = project_capacity_source(inputs)
+            if source is not None:
+                output["pv_capacity_basis"] = source
         return output
 
 

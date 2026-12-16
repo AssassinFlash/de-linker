@@ -260,3 +260,30 @@
     .sc-configurator .sc-energy-workspace .sc-run-history { max-height: 18rem; overflow: auto; }
   }
 }
+
+@layer components {
+  .sc-configurator .sc-source-review > summary small {
+    display: block;
+    color: var(--proto-teal-800);
+    margin-top: var(--proto-space-2);
+  }
+  .sc-configurator .sc-source-review > p > a { display: inline-flex; align-items: center; min-height: 44px; }
+  .sc-configurator .sc-source-review > p,
+  .sc-configurator .sc-source-review .sc-actions { margin-block-start: var(--proto-space-4); }
+  .sc-configurator .sc-roof-sources {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--proto-space-4);
+    margin-block-start: var(--proto-space-4);
+  }
+  .sc-configurator .sc-roof-sources fieldset {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: var(--proto-space-4);
+    border: 1px solid var(--proto-neutral-200);
+    border-radius: 12px;
+  }
+  .sc-configurator .sc-roof-sources legend { max-width: 100%; font-weight: 650; }
+  .sc-configurator .sc-roof-sources .sc-field { margin-block: var(--proto-space-3); }
+  .sc-configurator .sc-roof-sources details summary { font-size: var(--proto-size-sm); }
+}
