@@ -8,37 +8,35 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { AccountCard } from './AccountCard';
-import { AccountsApi } from './api';
-import type { Account, Counts, Decision } from './types';
+import type { Account, Decision } from './types';
 
 interface Props {
-	api: AccountsApi;
+	accounts: ReadonlyMap< number, Account >;
+	onLoad: (
+		id: number,
+		status: 'pending' | 'restricted'
+	) => Promise< number[] >;
 	focusId: number;
 	status?: 'pending' | 'restricted';
-	changes: Record< number, Account >;
-	onCounts: ( counts: Counts ) => void;
 	onSave: ( id: number, status: Decision, reason: string ) => Promise< void >;
 }
 
-// Each native surface owns its read/error state; saved decisions are shared.
+// Each surface keeps its own list membership and loading state.
 export function AccountsView( {
-	api,
+	accounts,
+	onLoad,
 	focusId,
 	status = 'pending',
-	changes,
-	onCounts,
 	onSave,
 }: Props ) {
-	const [ items, setItems ] = useState< Account[] >( [] );
+	const [ ids, setIds ] = useState< number[] >( [] );
 	const [ loading, setLoading ] = useState( true );
 	const [ error, setError ] = useState( '' );
 	const load = useCallback( async () => {
 		setLoading( true );
 		setError( '' );
 		try {
-			const result = await api.list( focusId, status );
-			setItems( result.accounts );
-			onCounts( result.counts );
+			setIds( await onLoad( focusId, status ) );
 		} catch ( failure ) {
 			setError(
 				failure instanceof Error
@@ -51,7 +49,7 @@ export function AccountsView( {
 		} finally {
 			setLoading( false );
 		}
-	}, [ api, focusId, status, onCounts ] );
+	}, [ onLoad, focusId, status ] );
 	useEffect( () => {
 		void load();
 	}, [ load ] );
@@ -83,30 +81,19 @@ export function AccountsView( {
 			</div>
 		);
 	}
-	// A restriction saved on the focused card appears in the follow-up section
-	// immediately, without making the employee reload the historical table.
+	// A new restriction joins the follow-up queue without a page reload.
 	const listed =
 		status === 'restricted' && ! focusId
-			? [
-					...items,
-					...Object.values( changes ).filter(
-						( item ) =>
-							item.status === 'restricted' &&
-							! items.some(
-								( existing ) => existing.id === item.id
-							)
-					),
-				].filter(
-					( item ) =>
-						( changes[ item.id ] || item ).status === 'restricted'
+			? Array.from( accounts.values() ).filter(
+					( item ) => item.status === 'restricted'
 				)
-			: items;
+			: ids.map( ( id ) => accounts.get( id )! );
 	return (
 		<div className="linker-account-cards">
 			{ listed.map( ( item ) => (
 				<AccountCard
 					key={ item.id }
-					account={ changes[ item.id ] || item }
+					account={ item }
 					focused={ focusId > 0 }
 					onSave={ onSave }
 				/>

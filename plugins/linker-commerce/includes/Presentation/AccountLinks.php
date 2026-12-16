@@ -14,6 +14,11 @@ use Linker\Commerce\Account\AuthTemplates;
 /** LC owns the links' markup; Woo owns whether registration is available. */
 final class AccountLinks {
 
+	/** The localised company editor used by the workspace and review notices. */
+	public static function company_url(): string {
+		return wc_get_endpoint_url( 'edit-address', 'billing', wc_get_page_permalink( 'myaccount' ) );
+	}
+
 	/** Data fragments used by the LC partials and the tool mount. */
 	public function register(): void {
 		add_action( 'wp_enqueue_scripts', array( $this, 'planner_links' ) );

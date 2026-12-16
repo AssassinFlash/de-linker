@@ -116,6 +116,29 @@ final class AccountsAdminTest extends IntegrationTestCase {
 		$this->assertNotContains( $user->ID, array_column( $this->accounts->items(), 'id' ) );
 	}
 
+	/** Reviewers only get the native order list when they can edit orders. */
+	public function test_inquiry_link_uses_the_reviewed_customer_id_and_order_permission(): void {
+		$id      = $this->customer()->get_id();
+		$urls    = array_column( $this->accounts->items( $id )[0]['links'], 'url' );
+		$related = preg_grep( '/[?&]_customer_user=/', $urls );
+		$this->assertIsArray( $related );
+		$this->assertCount( 1, $related );
+		parse_str( (string) wp_parse_url( (string) current( $related ), PHP_URL_QUERY ), $query );
+		$this->assertSame( (string) $id, $query['_customer_user'] );
+
+		$deny = static function ( array $caps ): array {
+			unset( $caps['edit_shop_orders'] );
+			return $caps;
+		};
+		add_filter( 'user_has_cap', $deny );
+		try {
+			$urls = array_column( $this->accounts->items( $id )[0]['links'], 'url' );
+			$this->assertSame( array(), preg_grep( '/[?&]_customer_user=/', $urls ) );
+		} finally {
+			remove_filter( 'user_has_cap', $deny );
+		}
+	}
+
 	/** A field supplied by the real Woo field definition appears without a card edit. */
 	public function test_registration_fields_and_old_addresses_are_dynamic(): void {
 		$customer = $this->customer();
