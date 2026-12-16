@@ -300,10 +300,11 @@ class InquiryRequest {
 	 * message it followed (the stored messages' count when it was sent, which is
 	 * the index of the answer that showed the card).
 	 *
-	 * @param int $conversation Conversation post ID.
+	 * @param int    $conversation Conversation post ID.
+	 * @param string $locale       Current workspace language.
 	 * @return list<array<string, mixed>>
 	 */
-	public static function cards( int $conversation ): array {
+	public static function cards( int $conversation, string $locale = 'en' ): array {
 		$cards = array();
 		foreach ( $conversation > 0 ? (array) get_post_meta( $conversation, self::NOTE, false ) : array() as $note ) {
 			if ( ! is_array( $note ) ) {
@@ -322,7 +323,7 @@ class InquiryRequest {
 				'issued'  => class_exists( \Linker\Commerce\Inquiry\Statuses::class ) && \Linker\Commerce\Inquiry\Statuses::has_issued_document( $order ),
 				'receipt' => NativeTransfer::receipt_sent( $order ),
 				'email'   => (string) ( $note['email'] ?? $order->get_billing_email() ),
-				'url'     => 0 === (int) $order->get_customer_id() ? $order->get_checkout_order_received_url() : $order->get_view_order_url(),
+				'url'     => ChatReceipts::url( $order, $locale ),
 			);
 		}
 		return $cards;
@@ -476,7 +477,7 @@ class InquiryRequest {
 			'issued'  => class_exists( \Linker\Commerce\Inquiry\Statuses::class ) && \Linker\Commerce\Inquiry\Statuses::has_issued_document( $order ),
 			'receipt' => NativeTransfer::receipt_sent( $order ),
 			'email'   => (string) $order->get_billing_email(),
-			'url'     => 0 === (int) $order->get_customer_id() ? $order->get_checkout_order_received_url() : $order->get_view_order_url(),
+			'url'     => ChatReceipts::url( $order, $locale ),
 			'locale'  => $locale,
 		);
 	}

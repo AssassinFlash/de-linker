@@ -199,6 +199,7 @@ it( 'restores the submitted handoff on its own tool call instead of asking again
 				{
 					tool_call_id: 'contact-1',
 					order_number: 'L-241',
+					url: '/my-account/view-order/241/',
 					email: 'buyer@example.test',
 				},
 			],
@@ -240,6 +241,9 @@ it( 'restores the submitted handoff on its own tool call instead of asking again
 	expect( await screen.findByText( /L-241/ ) ).toHaveTextContent(
 		'buyer@example.test'
 	);
+	expect(
+		screen.getByRole( 'link', { name: 'View your inquiry' } )
+	).toHaveAttribute( 'href', '/my-account/view-order/241/' );
 	expect( screen.queryByRole( 'checkbox' ) ).toBeNull();
 	expect( fetcher ).toHaveBeenCalledTimes( 1 );
 } );
@@ -310,11 +314,19 @@ function conflict( code: string ) {
 
 it( 'reports a lead only for a confirmed handoff', async () => {
 	const { track } = await submitHandoff(
-		Response.json( { ok: true, status: 'received', order_number: 'L-987' } )
+		Response.json( {
+			ok: true,
+			status: 'received',
+			order_number: 'L-987',
+			url: '/my-account/view-order/987/',
+		} )
 	);
 	expect(
 		await screen.findByText( /Inquiry received #L-987/ )
 	).toHaveTextContent( 'updated@example.test' );
+	expect(
+		screen.getByRole( 'link', { name: 'View your inquiry' } )
+	).toHaveAttribute( 'href', '/my-account/view-order/987/' );
 	expect( track ).toHaveBeenCalledWith( 'generate_lead', {
 		lead_surface: 'genie_contact',
 	} );

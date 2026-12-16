@@ -43,6 +43,7 @@ final class InquiryRequestTest extends TestCase {
 		$order = Mockery::mock( \WC_Order::class );
 		$order->allows( 'get_id' )->andReturn( 181 );
 		$order->allows( 'get_customer_id' )->andReturn( 42 );
+		$order->allows( 'get_view_order_url' )->andReturn( '/my-account/view-order/181/' );
 		$order->allows( 'get_billing_email' )->andReturn( $note['email'] );
 		$order->allows( 'get_order_number' )->andReturn( '181' );
 		$reference = '91';
@@ -87,6 +88,7 @@ final class InquiryRequestTest extends TestCase {
 		$this->assertSame( 1, $cards[0]['after'] );
 		$this->assertSame( $note['email'], $cards[0]['email'] );
 		$this->assertTrue( $cards[0]['receipt'] );
+		$this->assertSame( '/my-account/view-order/181/', $cards[0]['url'] );
 	}
 
 	/** A caller cannot drop the card ID to skip checking a withdrawn invitation. */
