@@ -10,7 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Account\DocumentDownload;
-use Linker\Commerce\Account\DesignProof;
+use Linker\Commerce\Account\SavedSolutionReview;
 use Linker\Commerce\Account\InquiryList;
 use Linker\Commerce\Account\SavedSolutions;
 use Linker\Commerce\Gating\CommerceState;
@@ -640,16 +640,15 @@ final class AccountTemplates {
 			case 'solutions':
 				$saved = $this->args['saved'] ?? null;
 				if ( $saved instanceof SavedSolutions ) {
-					$products = $this->legacy_products( (array) ( $this->args['solutions'] ?? array() ), $saved );
-					foreach ( $this->args['solutions'] ?? array() as $solution ) {
-						if ( get_current_user_id() !== (int) $solution->post_author ) {
-							continue;
-						}
-						$snapshot = $saved->snapshot( $solution->ID );
-						$can_add  = null !== $snapshot && 'genie' === ( $snapshot['kind'] ?? '' ) && DesignProof::can_revalidate( $snapshot );
+					$reviews  = SavedSolutionReview::for_customer( (array) ( $this->args['solutions'] ?? array() ), $saved );
+					$legacy   = array_filter( $reviews, static fn ( array $row ): bool => $row['legacy'] );
+					$products = $this->legacy_products( array_column( $legacy, 'solution' ), $saved );
+					foreach ( $reviews as $review ) {
+						$solution = $review['solution'];
+						$can_add  = $review['can_add'];
 						$items    = '';
-						foreach ( $saved->historical_items( $solution->ID ) as $item ) {
-							$current = null === $snapshot ? ( $products[ $item['product_id'] ] ?? array() ) : array();
+						foreach ( $review['items'] as $item ) {
+							$current = $review['legacy'] ? ( $products[ $item['product_id'] ] ?? array() ) : array();
 							$items  .= $this->fragment(
 								'product-line',
 								array(
@@ -772,9 +771,6 @@ final class AccountTemplates {
 	private function legacy_products( array $solutions, SavedSolutions $saved ): array {
 		$ids = array();
 		foreach ( $solutions as $solution ) {
-			if ( get_current_user_id() !== (int) $solution->post_author || null !== $saved->snapshot( $solution->ID ) ) {
-				continue;
-			}
 			foreach ( $saved->items( $solution->ID ) as $item ) {
 				$ids[ $item['product_id'] ] = true;
 			}
