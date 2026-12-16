@@ -9,6 +9,8 @@ import { useSelectionActions } from './useSelectionActions';
 import { Composer, type Prompt } from './Composer';
 import { Retry } from './components/Retry';
 import { History } from './History';
+import { pageContext } from './pageContext';
+import { expansionUrl, planningPage } from './planningWorkspace';
 import { useDockDialog } from './useDockDialog';
 import { useReplyPosition } from './useReplyPosition';
 import { useRetryWindow, useTurnRecovery } from './useTurnRecovery';
@@ -36,33 +38,6 @@ interface Opening {
 	warm?: Promise< Session | null >;
 	mode?: Prompt[ 'mode' ];
 	initialText?: string;
-}
-
-function pageContext(
-	config: GenieConfig,
-	{ opener, solution }: Opening
-): Context {
-	if ( opener?.hasAttribute( 'data-linker-genie-planning' ) ) {
-		let context: Context | undefined;
-		const receive = ( event: Event ) => {
-			context = ( event as CustomEvent< Context > ).detail;
-		};
-		window.addEventListener( 'linker-genie-planning-context', receive );
-		window.dispatchEvent(
-			new CustomEvent( 'linker-genie-planning-context-request', {
-				detail: { opener },
-			} )
-		);
-		window.removeEventListener( 'linker-genie-planning-context', receive );
-		if ( context ) {
-			return context;
-		}
-	}
-	return {
-		page: solution
-			? { ...config.page, solution_id: solution }
-			: config.page,
-	};
 }
 
 const title = () => __( "Genie – Linker's AI assistant", 'linker-tools' );
@@ -143,11 +118,15 @@ export function Surface( { config }: { config: GenieConfig } ) {
 	const [ rail, setRail ] = useState( false );
 	const [ busy, setBusy ] = useState( false );
 	const [ expanding, setExpanding ] = useState( false );
+	const destination = expansionUrl(
+		config.workspaceUrl,
+		context.current.page
+	);
 	useEffect( () => {
 		if ( expanding && ! busy ) {
-			window.location.assign( config.workspaceUrl );
+			window.location.assign( destination );
 		}
-	}, [ expanding, busy, config.workspaceUrl ] );
+	}, [ expanding, busy, destination ] );
 	function close() {
 		setVisible( false );
 		window.dispatchEvent(
@@ -197,7 +176,12 @@ export function Surface( { config }: { config: GenieConfig } ) {
 				opener.current = detail.opener;
 				focusDock();
 			}
-			const next = pageContext( config, detail );
+			// On startup the workspace loader also announces an open with no
+			// opener. Keep the report selected before the first session began.
+			const next =
+				workspace && ! detail.opener && ! detail.solution
+					? context.current
+					: pageContext( config, detail );
 			const changed =
 				JSON.stringify( next ) !== JSON.stringify( context.current );
 			if ( changed || ! pending.current ) {
@@ -221,6 +205,12 @@ export function Surface( { config }: { config: GenieConfig } ) {
 		window.addEventListener( 'linker-genie-open', show );
 		if ( workspace ) {
 			const url = new URL( location.href );
+			const page = planningPage( url, config.page );
+			if ( page !== config.page ) {
+				context.current = { page };
+				url.hash = '';
+				history.replaceState( history.state, '', url );
+			}
 			const message = url.searchParams.get( 'q' )?.trim();
 			if ( message ) {
 				url.searchParams.delete( 'q' );
@@ -257,7 +247,7 @@ export function Surface( { config }: { config: GenieConfig } ) {
 					<>
 						<a
 							className="g-hbtn"
-							href={ config.workspaceUrl }
+							href={ destination }
 							aria-busy={ expanding }
 							onClick={ ( event ) => {
 								if ( busy ) {
@@ -298,7 +288,12 @@ export function Surface( { config }: { config: GenieConfig } ) {
 				restore={ setAuth }
 				{ ...{ config, auth, header, rail, context, setBusy, visible } }
 				closeRail={ () => setRail( false ) }
-				reload={ load }
+				reload={ ( id ) => {
+					if ( workspace && id !== auth.conversation_id ) {
+						context.current = { page: config.page };
+					}
+					return load( id );
+				} }
 				opening={ loading ? undefined : queue[ 0 ] }
 				consume={ () => setQueue( ( prev ) => prev.slice( 1 ) ) }
 			/>

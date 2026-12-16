@@ -3,6 +3,7 @@ import type { GenieConfig } from './config';
 import type { Locale } from './types';
 import type { SentInquiry } from './api/inquiry';
 import type { PageContext } from './api/turn';
+import { existingPlannerNonce } from './planningWorkspace';
 import { genieFetch } from './api/restFetch';
 import { resourceFetch } from '../protection/request';
 import { hasVisibleReply } from './visibleReply';
@@ -122,6 +123,11 @@ export async function session(
 	context: Context,
 	id?: number
 ) {
+	const plannerNonce =
+		context.plannerNonce ??
+		( context.page.planning_project_id
+			? await existingPlannerNonce( config )
+			: undefined );
 	const value = await post< Session >(
 		config,
 		'session-cap',
@@ -130,9 +136,7 @@ export async function session(
 			page: context.page,
 			...( id ? { conversation_id: id } : {} ),
 		},
-		context.plannerNonce
-			? { 'X-Linker-Planner-Nonce': context.plannerNonce }
-			: {}
+		plannerNonce ? { 'X-Linker-Planner-Nonce': plannerNonce } : {}
 	);
 	if (
 		! value.cap ||
