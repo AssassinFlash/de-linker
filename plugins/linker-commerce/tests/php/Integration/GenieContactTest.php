@@ -342,6 +342,9 @@ final class GenieContactTest extends IntegrationTestCase {
 		$this->assertSame( $brief, $record->get_meta( Module::HANDOFF_META )['project_brief'] );
 		$this->assertStringContainsString( '100 kW / 215 kWh', $brief );
 		$this->assertStringContainsString( 'CHS2-100K', $brief );
+		$this->assertSame( array( 'CHS2-100K' ), $record->get_meta( Module::HANDOFF_META )['discussed_models'] );
+		$this->assertStringContainsString( __( 'Discussed with Genie', 'linker-commerce' ), $brief );
+		$this->assertStringContainsString( __( 'Solution draft', 'linker-commerce' ), $brief );
 		$this->assertStringContainsString( '2 × ' . $product->get_sku(), $brief );
 		$this->assertStringNotContainsString( 'Forged', $brief );
 		$this->assertStringNotContainsString( 'Barleben', $brief );
@@ -382,6 +385,7 @@ final class GenieContactTest extends IntegrationTestCase {
 		$team = $this->row_to( $rows, self::INTERNAL );
 		$this->assertStringContainsString( 'linker-genie-quality&conversation=' . $this->conversation, html_entity_decode( $team['body'] ) );
 		$this->assertStringContainsString( 'CHS2-100K', $team['body'] );
+		$this->assertStringContainsString( __( 'Discussed with Genie', 'linker-commerce' ), $team['body'] );
 		$receipt = $this->row_to( $rows, $guest );
 		$this->assertStringContainsString( '#' . $record->get_order_number(), $receipt['subject'] );
 		$this->assertStringNotContainsString( 'private=discard', $receipt['body'] );

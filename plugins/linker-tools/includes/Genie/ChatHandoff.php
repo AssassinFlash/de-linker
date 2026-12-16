@@ -173,7 +173,8 @@ final class ChatHandoff {
 			return PublicationDependencies::refused();
 		}
 		$handoff['conversation']['confirmation'] = $anchor;
-		$handoff['selections']                   = ChatMessages::selections( $current );
+		$handoff['summary']                      = HandoffContext::questions( $current, $handoff['summary'] );
+		$handoff                                += HandoffContext::equipment( $current );
 		$handoff['transcript']                   = array_map(
 			static fn( array $message ): array => array(
 				'role' => $message['role'],
