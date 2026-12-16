@@ -76,7 +76,62 @@ function open( message: string ) {
 afterEach( () => {
 	vi.unstubAllGlobals();
 } );
+it( 'renders attachment names without a blank bubble or file data', async () => {
+	const parts = [ 'system.csv', 'storage.xlsx' ].map( ( filename ) => ( {
+		type: 'file',
+		filename,
+		mediaType: 'text/csv',
+		url: 'data:text/csv;base64,bW9kZWwsOA==',
+	} ) );
+	vi.stubGlobal(
+		'fetch',
+		vi.fn().mockResolvedValueOnce(
+			Response.json( {
+				...auth,
+				messages: [
+					{ role: 'user', id: 'files', parts },
+					{
+						role: 'assistant',
+						id: 'answer',
+						parts: [ { type: 'text', text: 'List received' } ],
+					},
+				],
+			} )
+		)
+	);
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			observe() {}
+			disconnect() {}
+			unobserve() {}
+		}
+	);
+	const view = render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( '' );
+	await screen.findByText( 'List received' );
+	const question = view.container.querySelector( '.g-turn-user' );
+	for ( const part of parts ) {
+		expect( question ).toHaveTextContent( part.filename );
+		expect( question?.innerHTML ).not.toContain( part.url );
+	}
+} );
+
 it.each( [
+	{
+		truncated: false,
+		unmatched: [],
+		required: [ 'H2-10K-T3' ],
+		allow: false,
+	},
+	{
+		truncated: false,
+		unmatched: [ 'H2-10K-T3', 'unknown' ],
+		required: [ 'H2-10K-T3' ],
+		allow: false,
+	},
 	{ truncated: true, unmatched: [], allow: false },
 	{ truncated: undefined, unmatched: [], allow: false },
 	{ truncated: false, unmatched: [ 'unknown' ], allow: false },
@@ -93,6 +148,7 @@ it.each( [
 					summary: 'Check four units',
 					truncated: sample.truncated,
 					unmatched: sample.unmatched,
+					quantity_required: sample.required,
 				} )
 			)
 	);
@@ -111,6 +167,14 @@ it.each( [
 	expect( await screen.findByText( 'SAJ-50' ) ).toBeVisible();
 	const action = screen.queryByRole( 'button', { name: /Add all matches/ } );
 	expect( !! action ).toBe( sample.allow );
+	expect(
+		screen.queryByText( 'H2-10K-T3' )?.parentElement?.textContent
+	).toBe( sample.required ? 'H2-10K-T3× ?' : undefined );
+	expect( screen.queryByText( /No match/ )?.textContent ).toBe(
+		sample.unmatched.some( ( name ) => name === 'unknown' )
+			? 'No match · unknown'
+			: undefined
+	);
 } );
 it( 'accepts the cold question, keeps first-turn tools on disconnect, and retries the follow-up in place', async () => {
 	const fetcher = vi

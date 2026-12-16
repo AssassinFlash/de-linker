@@ -16,6 +16,7 @@ import {
 import { SiteLink as Link } from './components/SiteLink';
 import { InquiryLink, InquirySent } from './components/InquiryReceipt';
 import { InquiryCard } from './components/InquiryCard';
+import { PartsList, type PartsResult } from './components/PartsList';
 import { useTransferWidget } from './shared/useTransferWidget';
 import type { GenieConfig } from './config';
 import { ExistingHandoff, post, siteLink, type Session } from './transport';
@@ -74,10 +75,13 @@ export function Question() {
 			<MessagePrimitive.Parts
 				components={ {
 					Text: ( { text } ) => <span>{ text }</span>,
-					File: ( { filename } ) => <small>{ filename }</small>,
+					File: HiddenPart,
 					Image: HiddenPart,
 				} }
 			/>
+			<MessagePrimitive.Attachments>
+				{ ( { attachment } ) => <small>[{ attachment.name }]</small> }
+			</MessagePrimitive.Attachments>
 		</MessagePrimitive.Root>
 	);
 }
@@ -382,45 +386,15 @@ const PrefillUI = makeAssistantToolUI<
 		) : null,
 } );
 
-const PartsCard = makeAssistantToolUI<
-	unknown,
-	FollowUps & {
-		items: ( Product & { quantity: number } )[];
-		summary: string;
-		unmatched: string[];
-		truncated?: boolean;
-	}
->( {
+const PartsCard = makeAssistantToolUI< unknown, FollowUps & PartsResult >( {
 	toolName: 'match_bom_or_nameplate',
 	display: 'standalone',
 	render: ( { result, toolCallId } ) =>
 		result ? (
 			<>
-				<div className="g-parts">
-					<strong className="g-parts-head">
-						{ __( 'Parts list', 'linker-tools' ) }
-					</strong>
-					{ result.summary }
-					{ result.items?.map( ( item ) => (
-						<div className="g-parts-row" key={ item.product_id }>
-							<Link href={ item.url }>
-								{ item.sku || item.title }
-							</Link>{ ' ' }
-							× { item.quantity }
-						</div>
-					) ) }
-					{ !! result.unmatched?.length && (
-						<div>
-							{ __( 'No match', 'linker-tools' ) } ·{ ' ' }
-							{ result.unmatched.join( ', ' ) }
-						</div>
-					) }
-					{ !! result.items?.length &&
-						result.truncated === false &&
-						result.unmatched?.length === 0 && (
-							<DraftButton call={ toolCallId } />
-						) }
-				</div>
+				<PartsList result={ result }>
+					<DraftButton call={ toolCallId } />
+				</PartsList>
 				<Options items={ result.follow_ups } />
 			</>
 		) : null,
