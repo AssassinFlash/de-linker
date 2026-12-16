@@ -129,6 +129,7 @@ final class DocumentsTest extends TestCase {
 		$order->allows( 'get_view_order_url' )->andReturn( 'https://example.test/de/anfrage/20/' );
 		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( 'Q-101' );
 		$order->allows( 'get_meta' )->with( Issuer::ISSUED_META )->andReturn( 1_760_002_000 );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\IssuedTerms::META )->andReturn( '' );
 		WP_Mock::userFunction( 'wc_get_orders' )->andReturnUsing(
 			static fn ( array $args ): array => Context::META === ( $args['meta_key'] ?? '' ) ? array() : array( $order )
 		);
@@ -137,6 +138,7 @@ final class DocumentsTest extends TestCase {
 
 		$this->assertCount( 1, $documents );
 		$this->assertSame( 'https://example.test/?linker-document=quotation&id=20', $documents[0]['url'] );
+		$this->assertSame( 'Check the PDF for the validity period.', $documents[0]['validity'] ?? null );
 		$this->assertSame(
 			array(
 				'name' => 'View inquiry #IN-020',

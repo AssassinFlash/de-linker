@@ -11,6 +11,7 @@ namespace Linker\Commerce\Inquiry;
 
 use WC_Order;
 use Linker\Commerce\Quotation\Sequence;
+use Linker\Commerce\Quotation\Validity;
 
 /**
  * An inquiry is received, moves to quotation in preparation while the team
@@ -109,7 +110,10 @@ final class Statuses {
 	 * @param string   $label Registered status label.
 	 */
 	public static function customer_label( WC_Order $order, string $label ): string {
-		return self::has_issued_document( $order ) ? __( 'Quotation issued', 'linker-commerce' ) : $label;
+		if ( ! self::has_issued_document( $order ) ) {
+			return $label;
+		}
+		return Validity::read( $order )?->expired() ? __( 'Quotation expired', 'linker-commerce' ) : __( 'Quotation issued', 'linker-commerce' );
 	}
 
 	/**

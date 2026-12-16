@@ -203,6 +203,7 @@ for ( const [ region, action ] of [
 	[ 'order', '.linker-account-detail .amount' ],
 	[ 'account', '.linker-account-status' ],
 	[ 'saved', '.linker-account-products' ],
+	[ 'receipt', '.woocommerce-customer-details address' ],
 	[ 'linker-compatibility-matrix', '.lk-matrix-brand-card' ],
 ] ) {
 	const dom = new JSDOM(
@@ -210,6 +211,7 @@ for ( const [ region, action ] of [
 		<section class="lk-matrix-brand-card"><button>Choose</button></section>
 		<div class="linker-account-detail"><span class="amount">€1,999.20</span></div>
 		<section class="linker-account-status">Under review</section>
+		<div class="woocommerce-customer-details"><address>Customer email</address></div>
 		<ul class="linker-account-products"><li>8 × SAJ</li></ul></main>
 		<div class="linker-genie"><button class="linker-genie-open" aria-expanded="false">Ask</button></div>
 		<script data-linker-genie-loader>{}</script>`,
@@ -217,6 +219,10 @@ for ( const [ region, action ] of [
 	);
 	const win = dom.window;
 	const doc = win.document;
+	if ( region === 'receipt' ) {
+		doc.body.className = 'woocommerce-order-received';
+		doc.querySelector( 'main' ).className = 'woocommerce-order';
+	}
 	const dock = doc.querySelector( '.linker-genie' );
 	dock.firstElementChild.getBoundingClientRect = () =>
 		new win.DOMRect( 268, 690, 100, 44 );

@@ -162,6 +162,13 @@ class WP:
                             "quotation_number": "DLK-QT-2026-0001-R2",
                             "total": "238.00",
                         },
+                        {
+                            "number": "A-990",
+                            "status": "quotation-issued",
+                            "status_label": "Quotation expired",
+                            "quotation_number": "DLK-QT-2026-0002",
+                            "quotation_expired": True,
+                        },
                     ]
                 },
             )
@@ -530,6 +537,8 @@ def test_inquiry_status_follows_the_issued_number_without_disclosing_amounts(
     answer = "".join(e["delta"] for e in events(response) if e["type"] == "text-delta")
     assert f"#A-988 · {pending}" in answer
     assert f"#A-989 · {issued}" in answer
+    expired = "Angebot abgelaufen" if locale == "de" else "Quotation expired"
+    assert f"#A-990 · {expired}" in answer
     assert "238.00" not in response.text
 
 

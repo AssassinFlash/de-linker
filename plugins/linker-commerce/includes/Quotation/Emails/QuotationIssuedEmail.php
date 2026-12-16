@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Quotation\Emails;
 
-use DateTimeImmutable;
 use Linker\Commerce\Inquiry\AccountLink;
 use Linker\Commerce\Inquiry\Assessment\CurrentSource;
 use Linker\Commerce\Inquiry\Assessment\Lock;
@@ -18,9 +17,8 @@ use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Mail\CustomerOrderEmail;
 use Linker\Commerce\Mail\JobStore;
 use Linker\Commerce\Mail\Prepared;
-use Linker\Commerce\Quotation\Document;
+use Linker\Commerce\Quotation\Validity;
 use Linker\Commerce\Quotation\IssuedQuotation;
-use Linker\Commerce\Vocabulary\LocaleFormat;
 use WC_Order;
 
 /** Notifies the approved owner of an issued or revised quotation. */
@@ -246,10 +244,10 @@ final class QuotationIssuedEmail extends CustomerOrderEmail {
 		if ( '' === $number ) {
 			return array();
 		}
-		$issued = ( new DateTimeImmutable() )->setTimestamp( (int) $order->get_meta( IssuedQuotation::ISSUED_META ) );
+		$validity = Validity::read( $order );
 		return array(
 			'quotation_number' => $number,
-			'valid_until'      => wp_date( LocaleFormat::date_format(), Document::valid_until( $issued )->getTimestamp() ),
+			'valid_until'      => $validity?->date() ?? '',
 			'quotation_url'    => AccountLink::quotation_url( $order ),
 		);
 	}

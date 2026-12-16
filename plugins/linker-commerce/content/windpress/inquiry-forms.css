@@ -392,6 +392,7 @@
 #tv-woo-b2b-checkout .linker-receipt-next h2 {
 	font-size: var(--proto-size-lg);
 }
+#tv-woo-b2b-checkout .woocommerce-order-details .order-actions-button,
 #tv-woo-b2b-checkout .linker-receipt-action {
 	justify-self: start;
 	display: inline-flex;
@@ -405,6 +406,7 @@
 	font-weight: var(--proto-weight-semibold);
 	text-decoration: none;
 }
+#tv-woo-b2b-checkout .woocommerce-order-details .order-actions-button:is(:hover, :focus-visible),
 #tv-woo-b2b-checkout .linker-receipt-action:hover {
 	background: var(--proto-teal-700);
 }

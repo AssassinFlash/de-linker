@@ -7531,3 +7531,25 @@ msgstr ""
 #: templates/quotation/quotation.php:136
 msgid "Before discount"
 msgstr ""
+
+#: includes/Inquiry/Statuses.php:116
+msgid "Quotation expired"
+msgstr ""
+
+#: includes/Quotation/Validity.php:93
+msgid "Check the PDF for the validity period."
+msgstr ""
+
+#. translators: %s: last valid date printed on the quotation.
+#: includes/Quotation/Validity.php:97
+#, php-format
+msgid "Quotation expired · Valid until %s"
+msgstr ""
+
+#. translators: 1: quotation number, 2: inquiry number.
+#: templates/emails/linker-quotation-issued.php:41
+#, php-format
+msgid ""
+"Your quotation %1$s for inquiry %2$s is ready. Check the PDF for the "
+"validity period."
+msgstr ""

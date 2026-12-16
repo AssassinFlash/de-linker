@@ -126,7 +126,11 @@ final class CustomerView {
 		foreach ( $terms['taxes'] as $i => $tax ) {
 			$rows[ 'tax_' . $i ] = $row( $tax['label'], (float) $tax['amount'] );
 		}
-		$rows['order_total'] = $row( __( 'Total', 'linker-commerce' ), (float) $terms['total'] );
+		$rows['order_total']        = $row( __( 'Total', 'linker-commerce' ), (float) $terms['total'] );
+		$rows['quotation_validity'] = array(
+			'label' => __( 'Quotation', 'linker-commerce' ),
+			'value' => esc_html( Validity::label( $current ) ),
+		);
 		return $rows;
 	}
 

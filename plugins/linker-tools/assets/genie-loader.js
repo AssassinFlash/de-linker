@@ -15,14 +15,14 @@
 		'.linker-genie > .linker-genie-open'
 	);
 	const region = document.querySelector(
-		'#tv-storefront-cart, .woocommerce-account .woocommerce, #customer_login, #linker-compatibility-matrix, .linker-inquiry-form, [data-linker-contact-shell]'
+		'#tv-storefront-cart, .woocommerce-account .woocommerce, .woocommerce-order-received .woocommerce-order, #customer_login, #linker-compatibility-matrix, .linker-inquiry-form, [data-linker-contact-shell]'
 	);
 	if ( launcher && region ) {
 		const dock = launcher.parentElement;
 		const targets =
 			region.id === 'linker-compatibility-matrix'
 				? '.lk-matrix-kpis, .lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
-				: 'button, input, textarea, select, a[href], [role="button"], .linker-account-detail .amount, .linker-account-row-amount, .linker-account-quotation-number, .linker-account-status, .linker-account-products';
+				: 'button, input, textarea, select, a[href], [role="button"], .linker-account-detail .amount, .linker-account-row-amount, .linker-account-quotation-number, .linker-account-status, .linker-account-products, .woocommerce-customer-details address, .woocommerce-order-details .amount';
 		let frame;
 		function update() {
 			frame = undefined;
