@@ -640,3 +640,133 @@ def test_a_datasheet_photo_with_a_question_is_no_list(
     )
     messages = [_msg("Attached: IMG_0002.jpg"), _msg("What is the max PV voltage?")]
     assert parts.find(messages, [reading], [], vocabulary) is None
+
+
+@pytest.mark.parametrize(
+    "heading", ["Menge (Stk.)", "Qty (pcs)", "Quantity [pieces]", "Anzahl Stück"]
+)
+@pytest.mark.parametrize("excel", [True, False])
+def test_line_numbers_do_not_replace_declared_quantities(
+    heading: str, excel: bool
+) -> None:
+    cells = [
+        ["Pos.", "Modell", heading],
+        ["1", "SAJ H2-10K-T3", "8"],
+        ["2", "SAJ H2-12K-T3", "14"],
+    ]
+    table = (
+        parts.rows_of(_xlsx(cells), parts.XLSX_TYPE)
+        if excel
+        else parts.rows_of("\n".join(";".join(row) for row in cells).encode())
+    )
+    assert [(r.text, r.quantity) for r in parts.parse_table(table)] == [
+        ("SAJ H2-10K-T3", 8),
+        ("SAJ H2-12K-T3", 14),
+    ]
+
+
+def test_a_unit_on_a_product_line_is_not_a_header() -> None:
+    rows = parts.parse_table(
+        [["SAJ H2-10K-T3", "8", "Stk."], ["SAJ H2-12K-T3", "14", "Stk."]]
+    )
+    assert [(r.text, r.quantity) for r in rows] == [
+        ("SAJ H2-10K-T3", 8),
+        ("SAJ H2-12K-T3", 14),
+    ]
+
+
+@pytest.mark.parametrize("cells", [[], [""], ["TBD"], ["0"], ["2.5"], ["-2"]])
+def test_incomplete_count_needs_a_quantity_or_an_explicit_skip(
+    cells: list[str], vocabulary: Vocabulary
+) -> None:
+    table = [["Model", "Qty"], ["SAJ H2-10K-T3", *cells], ["SAJ H2-12K-T3", "8"]]
+    source = parts.Source("table", tuple(parts.parse_table(table)), since=0)
+
+    def reply(s: str) -> parts.PartsList:
+        return parts.build(source, [_msg("BOM"), _msg(s)], vocabulary)
+
+    for text in ("", "Row 1: SAJ H2-10K-T3", "Row 1: 0", "Row 1: 3.5", "Row 9: skip"):
+        pending = reply(text)
+        assert pending.ask_line == 1 and pending.add is None
+    assert "Row 1" in parts.summary(reply(""), "en")
+    assert "Zeile 1" in parts.summary(reply(""), "de")
+    skipped = reply("Row 1: skip")
+    assert skipped.add and [i.quantity for i in skipped.add.items] == [8]
+    fixed = reply("Zeile 1: 3")
+    assert fixed.add and [i.quantity for i in fixed.add.items] == [3, 8]
+
+
+def test_uploaded_tables_are_one_reviewable_batch(vocabulary: Vocabulary) -> None:
+    from linker_genie.schema import AttachmentReading
+
+    first = AttachmentReading(
+        id="att1", name="a.csv", kind="list", text="Model\tQty\nSAJ H2-10K-T3\t3"
+    )
+    second = AttachmentReading(
+        id="att2",
+        name="b.xlsx",
+        kind="list",
+        text="Model\tQty\nSAJ H2-10K-T3\t5\nSAJ H2-12K-T3\t",
+    )
+    messages = [_msg("[a.csv]\n[b.xlsx]")]
+    batch = [first, second]
+    source = parts.find(messages, batch, [], vocabulary)
+    assert source is not None
+    pending = parts.build(source, messages, vocabulary)
+    assert pending.ask_line == 3 and pending.add is None
+    messages.append(_msg("Row 3: 14"))
+    previous = first.model_copy(
+        update={"id": "att3", "text": "Model\tQty\nSAJ H2-10K-T3\t9"}
+    )
+    restored = parts.find(messages, [], [previous, *batch], vocabulary)
+    assert restored is not None
+    cart = parts.build(restored, messages, vocabulary).add
+    assert cart and [(i.product_id, i.quantity) for i in cart.items] == [
+        (4107, 8),
+        (4108, 14),
+    ]
+    for other in (
+        second.model_copy(update={"failed": "unreadable_list", "text": ""}),
+        second.model_copy(update={"text": "SAJ H2-12K-T3\t14", "truncated": True}),
+    ):
+        mixed = parts.find(messages[:1], [first, other], [], vocabulary)
+        assert (
+            mixed is not None
+            and parts.build(mixed, messages[:1], vocabulary).add is None
+        )
+
+
+def test_batch_limit_and_history_do_not_reenable_a_partial_write(
+    vocabulary: Vocabulary,
+) -> None:
+    from linker_genie.schema import AttachmentReading
+
+    first = AttachmentReading(
+        id="att1",
+        name="a.csv",
+        kind="list",
+        text="Model\tQty\n" + "SAJ H2-10K-T3\t2\n" * parts.MAX_ROWS,
+    )
+    second = AttachmentReading(
+        id="att2", name="b.xlsx", kind="list", text="Model\tQty\nSAJ H2-12K-T3\t14"
+    )
+    messages = [_msg("[a.csv]\n[b.xlsx]")]
+    source = parts.find(messages, [first, second], [], vocabulary)
+    assert source and source.truncated and len(source.parsed) == parts.MAX_ROWS
+    assert parts.build(source, messages, vocabulary).add is None
+    messages.append(_msg("Row 1: 8"))
+    partial = parts.find(messages, [], [second], vocabulary)
+    assert partial and partial.unreadable
+    assert parts.build(partial, messages, vocabulary).add is None
+
+
+def test_spreadsheet_units_are_separate_from_the_count() -> None:
+    rows = parts.parse_table(
+        [
+            ["No.", "Model", "Unit", "Qty (pcs)"],
+            ["1", "H2-10K-T3", "pcs", "3.00"],
+            ["2", "H2-12K-T3", "pcs", "4,0"],
+            ["3", "H2-15K-T3", "pcs", "1,000"],
+        ]
+    )
+    assert [r.quantity for r in rows] == [3, 4, 0]

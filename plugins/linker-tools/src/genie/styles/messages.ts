@@ -1,5 +1,6 @@
 export const messages = /* css */ `
 .g-turn-user {
+	overflow-wrap: anywhere;
 	white-space: pre-wrap;
 	align-self: flex-end;
 	max-width: 84%;
@@ -85,6 +86,7 @@ export const messages = /* css */ `
 	overflow-wrap: anywhere;
 }
 .g-parts {
+	overflow-wrap: anywhere;
 	background: #ffffff;
 	border: 1px solid rgba(6, 95, 70, 0.26);
 	border-radius: 18px;
@@ -99,20 +101,33 @@ export const messages = /* css */ `
 	justify-content: space-between;
 	gap: 8px;
 	font-family: 'JetBrains Mono', monospace;
-	font-size: 10px;
+	font-size: 12px;
 	font-weight: 700;
 	color: #065f46;
 }
 .g-parts-row {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
-	justify-content: space-between;
-	gap: 10px;
-	padding: 10px;
+	gap: 12px;
+	padding: 10px 12px;
 	border-radius: 12px;
 	background: #f6f5f0;
-	font-size: 12px;
+	font-size: 14px;
+	line-height: 1.45;
+}
+.g-parts-row > span {
+	white-space: nowrap;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.g-parts-pending {
+	background: #fffbeb;
+	color: #78350f;
+}
+.g-parts-missing {
+	padding: 4px 2px;
+	line-height: 1.5;
 }
 .g-opts-grid {
 	display: grid;
@@ -141,6 +156,10 @@ export const messages = /* css */ `
 }
 .g-turn-user small {
 	display: block;
+	font-size: 13px;
+}
+.g-turn-user > :not(:empty) + small {
+	margin-top: 5px;
 }
 .g-ai-card > :first-child {
 	margin-top: 0;

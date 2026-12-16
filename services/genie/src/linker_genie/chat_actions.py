@@ -10,6 +10,7 @@ from linker_genie import (
     chat_conditions,
     contact,
     inquiry,
+    parts,
 )
 from linker_genie.chat_catalogue import catalogue_request
 from linker_genie.chat_documents import (
@@ -28,7 +29,14 @@ from linker_genie.work import blocking
 def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
     """Direct structured requests use the very same tools as the agent."""
     question = desk.question.strip().casefold()
-    if desk.fresh:
+    if desk.fresh or (
+        parts.table_reply(desk.question)
+        and desk.history
+        and any(
+            part.get("type") == "tool-match_bom_or_nameplate"
+            for part in desk.history[-1].get("parts", [])
+        )
+    ):
         return [(desk.match_bom_or_nameplate, {})]
     if question in BRANDS or desk.brand_products is not None:
         return [(desk.search_ci_products, {"query": question})]

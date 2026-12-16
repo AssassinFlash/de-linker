@@ -15,6 +15,7 @@ from linker_genie.chat_cards import public_url as public_url
 from linker_genie.chat_conditions import MatrixQuestion
 from linker_genie.chat_documents import FileRequest, title
 from linker_genie.chat_report import report_summary as report_summary
+from linker_genie.parts_uploads import photo_source
 from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import PublicationClient, PublicationUnavailable, Snapshot
 from linker_genie.routing.contract import Route
@@ -547,24 +548,21 @@ class Desk:
         messages = self.customer_messages()
         source = parts.find(messages, self.fresh, self.prior, vocabulary)
         if source is None:
-            lines = [
-                parts.Parsed(r.model, 1) for r in self.fresh if r.model and not r.failed
-            ]
-            if not lines:
-                lines = [
-                    parts.Parsed(line.strip(), 1)
-                    for r in self.fresh
-                    if not r.failed
-                    for line in r.text.splitlines()
-                    if vocabulary.match(line)
-                ][: parts.MAX_ROWS]
-            source = parts.Source("photo", tuple(lines), len(messages) - 1)
+            source = photo_source(self.fresh, vocabulary, len(messages) - 1)
         matched = parts.build(source, messages, vocabulary)
         self.permission.require_products(
             [r.product_id for r in matched.rows if r.product_id is not None]
         )
         items = []
-        unmatched = [r.text for r in matched.rows if r.status != "matched"]
+        unmatched = [
+            r.text for r in matched.rows if r.status not in ("matched", "skipped")
+        ]
+        needs_count = [r.text for r in matched.rows if r.needs_quantity]
+        if matched.unreadable:
+            unmatched.extend(
+                r.name for r in self.fresh if r.kind == "list" and r.failed
+            )
+
         if add := matched.preview:
             for entry in add.items:
                 row = self.read("get-product", product_id=entry.product_id)
@@ -581,7 +579,8 @@ class Desk:
                     )
         if add and len(items) != len(add.items):
             raise PublicationUnavailable("partial_parts_result")
-        if unmatched or matched.truncated:
+        incomplete = matched.truncated or matched.unreadable
+        if unmatched or incomplete:
             for product in items:
                 product.pop("draft_action_payload", None)
         count = len(items)
@@ -596,13 +595,14 @@ class Desk:
                 "Ich konnte die Liste nicht eindeutig zuordnen. Bitte prüfen Sie die Modellnummern.",
             )
         )
-        if matched.phases is not None or matched.truncated or unmatched:
+        if matched.phases is not None or incomplete or unmatched:
             summary = parts.summary(matched, self.lang, offer=not unmatched)
         return {
             "summary": summary,
             "items": items,
             "unmatched": unmatched,
-            "truncated": matched.truncated,
+            "truncated": incomplete,
+            **({"quantity_required": needs_count} if needs_count else {}),
         }
 
     def open_b2b_handoff_or_draft_inquiry(

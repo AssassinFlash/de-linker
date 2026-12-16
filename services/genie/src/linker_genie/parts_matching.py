@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from linker_genie.lexicon import Match, Vocabulary
-from linker_genie.parts_input import Parsed
+from linker_genie.parts_input import Parsed, _column_count
 from linker_genie.schema import (
     PartsAdd,
     PartsCandidate,
@@ -37,6 +37,7 @@ class Source:
     reading_id: str | None = None
     truncated: bool = False
     phase_question: bool = False
+    unreadable: bool = False
 
 
 def _model_ids(text: str, vocabulary: Vocabulary) -> set[int]:
@@ -74,6 +75,10 @@ class Row:
     label: str | None = None
     options: tuple[PartsCandidate, ...] = ()
     matches: tuple[Match, ...] = ()
+
+    @property
+    def needs_quantity(self) -> bool:
+        return self.status == "uncertain" and self.quantity < 1
 
 
 _SINGLE = re.compile(r"\b(?:single[- ]phase|einphasig\w*)\b", re.I)
@@ -119,6 +124,7 @@ class PartsList:
     rows: tuple[Row, ...]
     truncated: bool = False
     phases: tuple[tuple[int, str], ...] | None = None
+    unreadable: bool = False
 
     @property
     def ask_line(self) -> int | None:
@@ -132,12 +138,15 @@ class PartsList:
         is settled first ("有疑问的行逐条问；确认后一次加入"), so one click never
         writes a half-answered list.
         """
-        return None if self.truncated else self.preview
+        return None if self.truncated or self.unreadable else self.preview
 
     @property
     def preview(self) -> PartsAdd | None:
         """Show checked quantities even if the rest of a file was not read."""
-        if any(row.status == "uncertain" or row.quantity < 1 for row in self.rows):
+        if any(
+            row.status == "uncertain" or (row.status == "matched" and row.quantity < 1)
+            for row in self.rows
+        ):
             return None
         items: dict[int, int] = {}
         rows = 0
@@ -177,7 +186,7 @@ def build(
             continue
         rows = _answer(rows, message.content, vocabulary)
     phases = _phases(rows, vocabulary) if source.phase_question else None
-    return PartsList(tuple(rows), source.truncated, phases)
+    return PartsList(tuple(rows), source.truncated, phases, source.unreadable)
 
 
 def _row(number: int, parsed: Parsed, vocabulary: Vocabulary) -> Row:
@@ -282,7 +291,7 @@ def _answer(rows: list[Row], text: str, vocabulary: Vocabulary) -> list[Row]:
         ),
         None,
     )
-    if target is None:
+    if target is None and line is None:
         target = next(
             (index for index, row in enumerate(rows) if row.status == "uncertain"),
             None,
@@ -296,6 +305,13 @@ def _answer(rows: list[Row], text: str, vocabulary: Vocabulary) -> list[Row]:
     rest = _ROW_ANSWER.sub("", text) if line is not None else text
     if skip(rest):
         return [*rows[:target], _replace(row, status="skipped"), *rows[target + 1 :]]
+    if row.quantity < 1:
+        # A model confirmation cannot silently turn a missing count into one.
+        count = _column_count(rest) if line is not None else 0
+        if not count:
+            return rows
+        confirmed = _row(row.line, Parsed(row.text, count), vocabulary)
+        return [*rows[:target], confirmed, *rows[target + 1 :]]
     ids = _model_ids(rest, vocabulary)
     if len(ids) != 1:
         return rows

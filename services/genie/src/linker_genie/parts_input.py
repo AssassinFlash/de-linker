@@ -193,14 +193,34 @@ def _without_quantity(value: str) -> str:
     return text.strip(" \t-–—:;,")
 
 
+_COUNT_LABEL = re.compile(
+    r"(?:qty|quantity|menge|anzahl)(?:pcs?|pieces?|stk|st(?:ü|ue)ck|units?)"
+)
+_COUNT_UNITS = {"pc", "pcs", "pieces", "stk", "stück", "stueck", "units"}
+
+
+def _quantity_heading(key: str) -> bool:
+    return key in _HEADER_QTY or bool(_COUNT_LABEL.fullmatch(key))
+
+
+def _column_count(value: str) -> int:
+    """A declared count must be explicit. Never substitute an index or a default."""
+    value = value.strip()
+    # Common spreadsheet formatting for integral values. Three decimal places
+    # are ambiguous with a thousands separator, so ask for a whole count.
+    if number := re.fullmatch(r"(\d{1,6})[.,]0{1,2}", value):
+        value = number[1]
+    return (_quantity(value) or 0) if _looks_like_quantity_cell(value) else 0
+
+
 def _header(cells: list[str]) -> bool:
     """Whether a row is a table heading (product/qty/price words)."""
     keys = [_key(cell) for cell in cells if cell.strip()]
     if len(keys) < 2:
         return False
     return all(
-        key in _HEADER_QTY | _HEADER_TEXT | _HEADER_PRICE for key in keys
-    ) and any(key in _HEADER_QTY | _HEADER_TEXT for key in keys)
+        _quantity_heading(key) or key in _HEADER_TEXT | _HEADER_PRICE for key in keys
+    ) and any(_quantity_heading(key) or key in _HEADER_TEXT for key in keys)
 
 
 # A money cell: digits with separators and an optional currency, never a product
@@ -238,10 +258,10 @@ def _from_cells(cells: list[str]) -> Parsed | None:
     for index, cell in enumerate(kept):
         if not cell or index in qty_at:
             continue
-        if _key(cell) in _HEADER_PRICE or _money(cell):
+        if _key(cell) in _HEADER_PRICE | _COUNT_UNITS or _money(cell):
             continue
         texts.append(cell)
-    quantity = quantities[0] if quantities else 1
+    quantity = quantities[0] if len(quantities) == 1 else (0 if quantities else 1)
     return _parsed(" ".join(texts), quantity)
 
 
@@ -285,27 +305,28 @@ def parse_table(rows: list[list[str]], limit: int) -> list[Parsed]:
     header_at: int | None = None
     qty_column: int | None = None
     for index, row in enumerate(rows[:HEADER_ROWS]):
-        for column, cell in enumerate(row):
-            if _key(cell) in _HEADER_QTY:
-                header_at, qty_column = index, column
-                break
-        if qty_column is not None:
+        keys = [_key(cell) for cell in row]
+        # An isolated "Stk." or "pcs" on a product line describes its unit.
+        # Look for labels, preferring a named count over a separate unit column.
+        if not _header(row) and not any(key in _HEADER_TEXT for key in keys):
+            continue
+        counts = [i for i, key in enumerate(keys) if _quantity_heading(key)]
+        if counts:
+            header_at = index
+            qty_column = min(counts, key=lambda i: keys[i] in _COUNT_UNITS)
             break
     parsed: list[Parsed] = []
     for index, row in enumerate(rows):
         if header_at is not None and index == header_at:
             continue
         if qty_column is not None:
-            quantity = 1
-            if qty_column < len(row):
-                stated = _quantity(row[qty_column])
-                quantity = 1 if stated is None else stated
+            quantity = _column_count(row[qty_column]) if qty_column < len(row) else 0
             texts = [
                 cell
                 for column, cell in enumerate(row)
                 if column != qty_column
                 and cell.strip()
-                and _key(cell) not in _HEADER_PRICE
+                and _key(cell) not in _HEADER_PRICE | _COUNT_UNITS
                 and not _money(cell)
             ]
             item = _parsed(" ".join(texts), quantity)

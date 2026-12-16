@@ -63,6 +63,7 @@ from linker_genie.parts_sheet import (
     XLSX_TYPE,
     rows_of,
 )
+from linker_genie.parts_uploads import previous_tables, rows_of_reading, tables_from
 from linker_genie.schema import (
     AttachmentReading,
     PartsBlock,
@@ -97,6 +98,7 @@ __all__ = [
     "rows_of_reading",
     "rows_truncated",
     "skip",
+    "table_reply",
 ]
 
 
@@ -153,6 +155,11 @@ def rows_truncated(source: str | list[list[str]], rows: list[Parsed]) -> bool:
     return count > MAX_ROWS and len(rows) >= MAX_ROWS
 
 
+def table_reply(text: str) -> bool:
+    """An explicit decision for a numbered row, not a new product search."""
+    return _row_number(text) is not None
+
+
 def find(
     messages: list[TurnMessage],
     fresh: list[AttachmentReading],
@@ -178,17 +185,13 @@ def find(
         return None
     latest = messages[-1].content if messages else ""
     list_noun = bool(_LIST_NOUNS.search(latest))
+    if tables := [r for r in fresh if r.kind == "list"]:
+        return tables_from(tables, len(messages) - 1)
     candidates: list[Source] = []
     for reading in fresh:
         if reading.failed:
             continue
-        if reading.kind == "list":
-            rows = parse_table(rows_of_reading(reading))
-            since = len(messages) - 1
-            candidates.append(
-                Source("table", tuple(rows), since, reading.id, reading.truncated)
-            )
-        elif reading.kind in ("document", "photo") and (
+        if reading.kind in ("document", "photo") and (
             list_noun or ("?" not in latest and _photo_list(reading, vocabulary))
         ):
             text = "\n".join(
@@ -208,24 +211,11 @@ def find(
                         rows_truncated(text, rows),
                     )
                 )
-    if not candidates:
-        for reading in reversed(readings):
-            if reading.failed or reading.kind != "list":
-                continue
-            rows = parse_table(rows_of_reading(reading))
-            if rows:
-                source = Source(
-                    "table",
-                    tuple(rows),
-                    _carried_at(messages, reading),
-                    reading.id,
-                    reading.truncated,
-                )
-                if _continues(source, messages, vocabulary):
-                    candidates.append(source)
-            break
     if candidates:
         return candidates[-1]
+    if not fresh and (source := previous_tables(messages, readings)):
+        if _continues(source, messages, vocabulary):
+            return source
     if not messages or not messages[-1].role == "user":
         return None
     if looks_like_list(latest, vocabulary, supplied_models):
@@ -336,24 +326,6 @@ def _photo_list(reading: AttachmentReading, vocabulary: Vocabulary) -> bool:
     )
 
 
-def rows_of_reading(reading: AttachmentReading) -> list[list[str]]:
-    """A CSV/Excel reading's table: its text is tab-separated rows (attachments.py)."""
-    rows: list[list[str]] = []
-    for line in reading.text.splitlines():
-        if line.startswith("[") and line.endswith("]"):
-            continue
-        rows.append(line.split("\t"))
-    return rows
-
-
-def _carried_at(messages: list[TurnMessage], reading: AttachmentReading) -> int:
-    """The index of the message that carried a file ("Attached: <name>"), else 0."""
-    for index in range(len(messages) - 1, -1, -1):
-        if messages[index].role == "user" and reading.name in messages[index].content:
-            return index
-    return 0
-
-
 def looks_like_list(
     text: str, vocabulary: Vocabulary, supplied_models: tuple[str, ...] = ()
 ) -> bool:
@@ -454,12 +426,19 @@ SUMMARY = {
 def summary(result: PartsList, locale: str, *, offer: bool = True) -> str:
     """Describe the checked rows with the same limits on both chat paths."""
     language: Literal["en", "de"] = "de" if locale.startswith("de") else "en"
-    if any(row.quantity < 1 for row in result.rows):
+    if result.unreadable:
         return (
-            "Bitte geben Sie für jede Position eine ganze Stückzahl über null an."
+            "Mindestens eine Liste ist nicht lesbar. Bitte prüfen Sie die Dateien und laden Sie alle Listen erneut hoch."
             if language == "de"
-            else "Enter a whole number greater than zero for each quantity."
+            else "At least one list could not be read. Check the files and upload all the lists again."
         )
+    for row in result.rows:
+        if not result.truncated and row.needs_quantity:
+            return (
+                f"Bitte geben Sie für Zeile {row.line} eine ganze Stückzahl über null an, z. B. „Zeile {row.line}: 3“. Zum Auslassen schreiben Sie „Zeile {row.line}: überspringen“."
+                if language == "de"
+                else f"Enter a positive whole quantity for Row {row.line}, for example “Row {row.line}: 3”. To skip it, reply “Row {row.line}: skip”."
+            )
     words = SUMMARY[language]
     total = len(result.rows)
     matched = sum(1 for row in result.rows if row.status == "matched")
