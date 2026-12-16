@@ -94,10 +94,11 @@ final class GenieConversationEmailTest extends IntegrationTestCase {
 				wp_delete_post( $conversation, true );
 			}
 		);
-		$stream = 'event: block' . "\n" . 'data: ' . wp_json_encode(
+		$product_page = get_permalink( (int) pll_get_post( self::PRODUCT, 'de' ) );
+		$stream       = 'event: block' . "\n" . 'data: ' . wp_json_encode(
 			array(
 				'type' => 'text',
-				'text' => 'Der SAJ H2-10K-T3 passt zu Ihrem Projekt.',
+				'text' => 'Der SAJ [H2-10K-T3](' . $product_page . ') passt zu Ihrem Projekt.',
 			)
 		) . "\n\n" . 'event: block' . "\n" . 'data: ' . wp_json_encode(
 			array(
@@ -146,6 +147,8 @@ final class GenieConversationEmailTest extends IntegrationTestCase {
 		$german = (int) pll_get_post( self::PRODUCT, 'de' );
 		$this->assertStringContainsString( esc_html( get_the_title( $german ) ), $row['body'] );
 		$this->assertStringContainsString( 'Modell H2-10K-T3', $row['body'] );
+		$this->assertStringNotContainsString( '[H2-10K-T3](', $row['body'] );
+		$this->assertSame( 1, substr_count( $row['body'], esc_url( (string) $product_page ) ) );
 		$this->assertStringContainsString( esc_url( (string) get_permalink( $german ) ), $row['body'] );
 		$this->assertStringContainsString( 'Genie ist ein KI-System', $row['body'] );
 		$this->assertStringContainsString( 'Maßgeblich sind die Datenblätter', $row['body'] );
