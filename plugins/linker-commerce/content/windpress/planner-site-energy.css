@@ -107,7 +107,9 @@
   }
   .sc-configurator .sc-profile-fields > :is(p, button, .sc-fields) + :is(p, button, .sc-fields),
   .sc-configurator .sc-shared-energy > h2 + button { margin-block-start: var(--proto-space-4); }
-  .sc-configurator .sc-energy-work { display: grid; min-width: 0; gap: var(--proto-space-4); }
+  .sc-configurator .sc-energy-work { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--proto-space-4); }
+  .sc-configurator .sc-energy-work > fieldset { min-inline-size: 0; }
+  .sc-configurator .sc-profile-intake .sc-brief-fields > p + .grid { margin-block-start: var(--proto-space-4); }
   .sc-configurator .sc-readings-table {
     max-width: 100%;
     overflow-x: auto;
