@@ -173,30 +173,30 @@
 				return;
 			}
 		} );
-		// Woo owns the quantities across authentication. A full navigation would
-		// otherwise drop an edit still present only in the guest's form.
+		// Both languages share Woo's draft. Confirm edits before leaving the page.
+		const draftEntries = [ 'a[data-linker-language-choice]' ];
 		if ( ! document.body.classList.contains( 'logged-in' ) ) {
-			const accountEntries = [
+			draftEntries.push(
 				'.linker-price-login',
 				'.footer-account-entries > a',
 				'.linker-inquiry-guest > a',
 				'.linker-create-account',
 				'#tv-header-v2 .tv-b2b-acct-link',
-				'#tv-header-v2 .tv-b2b-mobile-portal-link',
-			].join( ', ' );
-			document.addEventListener( 'click', ( event ) => {
-				if ( event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) {
-					return;
-				}
-				const link = event.target.closest?.( 'a[href]' );
-				if ( ! link?.matches( accountEntries ) || link.hasAttribute( 'download' ) ||
-					( link.target && link.target !== '_self' ) || link.origin !== window.location.origin ) {
-					return;
-				}
-				const url = link.href;
-				saveBeforeContinuing( event, () => window.location.assign( url ) );
-			} );
+				'#tv-header-v2 .tv-b2b-mobile-portal-link'
+			);
 		}
+		const draftSelector = draftEntries.join( ', ' );
+		document.addEventListener( 'click', ( event ) => {
+			if ( event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) {
+				return;
+			}
+			const link = event.target.closest?.( 'a[href]' );
+			if ( ! link?.matches( draftSelector ) || link.hasAttribute( 'download' ) ||
+				( link.target && link.target !== '_self' ) || link.origin !== window.location.origin ) {
+				return;
+			}
+			saveBeforeContinuing( event, () => window.location.assign( link.href ) );
+		} );
 		syncDraftState();
 	}
 	const inquiryStorageKey = 'linker-inquiry-edit';

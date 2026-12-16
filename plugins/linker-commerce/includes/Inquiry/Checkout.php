@@ -56,7 +56,21 @@ final class Checkout {
 	public function session_page_paths( array $paths ): array {
 		$paths[] = wp_make_link_relative( wc_get_cart_url() );
 		$paths[] = wp_make_link_relative( wc_get_checkout_url() );
-		return $paths;
+		// The language switch can prefetch a translated draft before Woo saves the source page.
+		if ( function_exists( 'pll_get_post_translations' ) ) {
+			foreach ( array( wc_get_page_id( 'cart' ), wc_get_page_id( 'checkout' ) ) as $page_id ) {
+				if ( $page_id <= 0 ) {
+					continue;
+				}
+				foreach ( pll_get_post_translations( $page_id ) as $id ) {
+					$url = get_permalink( $id );
+					if ( $url ) {
+						$paths[] = wp_make_link_relative( $url );
+					}
+				}
+			}
+		}
+		return array_values( array_unique( $paths ) );
 	}
 
 	/**
