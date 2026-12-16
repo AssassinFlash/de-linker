@@ -10,11 +10,10 @@ from linker_genie import jev, knowledge, parts, solution, timing
 from linker_genie.abilities import Abilities
 from linker_genie.chat_cards import ORIGIN as ORIGIN
 from linker_genie.chat_cards import comparison_table, prefill_summary, product_specs
-from linker_genie.chat_cards import display_value as display_value
 from linker_genie.chat_cards import public_url as public_url
 from linker_genie.chat_conditions import MatrixQuestion
 from linker_genie.chat_documents import FileRequest, title
-from linker_genie.chat_report import report_summary as report_summary
+from linker_genie.chat_report import report_card
 from linker_genie.parts_uploads import photo_source
 from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import PublicationClient, PublicationUnavailable, Snapshot
@@ -520,6 +519,10 @@ class Desk:
 
     def build_configurator_prefill(self) -> Json:
         """Read the customer's current saved project or pass only their stated sizes to the configurator."""
+        if self.page.planning_project_id and not self.page.solution_id:
+            return report_card(
+                self.planning_context, self.page, self.lang, self.question
+            )
         messages = self.customer_messages()
         fields = stated_size_hint([m.content for m in messages])
         size = self.read("size-hint", **fields)
@@ -532,10 +535,6 @@ class Desk:
                 )
             else:
                 summary = untag(solution.view(saved, self.lang).get("text", ""))
-        elif self.page.planning_project_id:
-            summary = report_summary(
-                self.planning_context, self.page, self.lang, self.question
-            )
         else:
             summary = prefill_summary(fields, self.lang)
         return {"url": public_url(size.get("configurator_url")), "summary": summary}
