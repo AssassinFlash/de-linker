@@ -282,6 +282,7 @@ final class PriceDisplayTest extends TestCase {
 		$order->allows( 'get_items' )->andReturn( array( $item ) );
 		$order->allows( 'get_item_count' )->andReturn( 1 );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( '' );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\Issuer::NUMBER_META )->andReturn( '' );
 		$totals = array(
 			'order_total' => array(
 				'label' => 'Total',

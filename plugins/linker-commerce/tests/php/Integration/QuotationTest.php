@@ -22,6 +22,7 @@ use Linker\Commerce\Quotation\Emails\QuotationIssuedEmail;
 use Linker\Commerce\Quotation\Notice;
 use Linker\Commerce\Registration\Approval;
 use Linker\Commerce\Quotation\Document;
+use Linker\Commerce\Quotation\IssuedTerms;
 use Linker\Commerce\Quotation\Issuer;
 use Linker\Commerce\Quotation\Renderer;
 use Linker\Commerce\Quotation\Sequence;
@@ -101,6 +102,51 @@ final class QuotationTest extends IntegrationTestCase {
 		$issuer->issue( $order );
 	}
 
+	/** A staff edit is not a revision. Only the next document replaces the signed lines. */
+	public function test_customer_terms_follow_the_pdf_until_reissued(): void {
+		$order  = $this->send_inquiry( $this->customer(), array( array( $this->product( '100' ), 1 ) ) );
+		$issuer = $this->issuer();
+		$files  = new PrivateFiles( Issuer::DIRECTORY );
+		self::assertNull( IssuedTerms::read( $order ) );
+		$number = $issuer->issue( $order );
+		$order  = wc_get_order( $order->get_id() );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$file = (string) $order->get_meta( Issuer::FILE_META );
+		$this->later( static fn () => $files->delete( $file ) );
+		$original = IssuedTerms::read( $order );
+		self::assertNotEmpty( $original );
+		self::assertSame( $order->get_total(), $original['total'] );
+		foreach ( $order->get_items() as $line ) {
+			self::assertInstanceOf( \WC_Order_Item_Product::class, $line );
+			$line->set_quantity( 2 );
+			$line->set_subtotal( '200' );
+			$line->set_total( '200' );
+			$line->save();
+		}
+		$order->calculate_totals( true );
+		self::assertNotSame( $order->get_total(), $original['total'] );
+		self::assertSame( $original, IssuedTerms::read( $order ) );
+		self::assertSame( 1, array_values( IssuedTerms::items( $order ) )[0]->get_quantity() );
+		$this->as_user( $order->get_customer_id() );
+		$request = new \WP_REST_Request( 'GET', '/wc/store/v1/order/' . $order->get_id() );
+		$request->set_param( 'key', $order->get_order_key() );
+		$request->set_param( 'billing_email', $order->get_billing_email() );
+		$response = rest_do_request( $request );
+		self::assertSame( 409, $response->get_status() );
+		self::assertSame( 'linker_quotation_document', $response->get_data()['code'] );
+		$next  = $issuer->revise( $order, $number );
+		$order = wc_get_order( $order->get_id() );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$file = (string) $order->get_meta( Issuer::FILE_META );
+		$this->later( static fn () => $files->delete( $file ) );
+		self::assertSame( $next, IssuedTerms::read( $order )['number'] ?? null );
+		self::assertSame( 2, array_values( IssuedTerms::items( $order ) )[0]->get_quantity() );
+		$order->update_meta_data( IssuedTerms::META, $original );
+		self::assertSame( array(), IssuedTerms::items( $order ) );
+		$order->delete_meta_data( IssuedTerms::META );
+		self::assertSame( array(), IssuedTerms::read( $order ) );
+	}
+
 	/** A preview is an unnumbered PDF. Reissues retain their private predecessors. */
 	public function test_preview_and_revisions(): void {
 		$order  = $this->send_inquiry( $this->customer(), array( array( $this->product( '1200' ), 2 ) ) );
@@ -136,6 +182,9 @@ final class QuotationTest extends IntegrationTestCase {
 			self::assertInstanceOf( WC_Order::class, $order );
 			$file = (string) $order->get_meta( Issuer::FILE_META );
 			$this->later( static fn () => $files->delete( $file ) );
+			$terms = IssuedTerms::read( $order );
+			self::assertSame( $previous, $terms['number'] ?? null );
+			self::assertSame( $order->get_total(), $terms['total'] ?? null );
 			self::assertSame( $previous, $order->get_meta( Issuer::NUMBER_META ) );
 			self::assertSame( $previous, $order->get_meta( \Linker\Commerce\Quotation\Emails\QuotationIssuedEmail::ACCEPTED ) );
 			$history = $order->get_meta( Issuer::HISTORY_META );

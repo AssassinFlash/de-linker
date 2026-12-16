@@ -12,6 +12,7 @@ namespace Linker\Commerce\Account;
 use Linker\Commerce\Contact\InquiryReference;
 use Linker\Commerce\Planning\DraftContents;
 use Linker\Commerce\Products\Publication;
+use Linker\Commerce\Quotation\IssuedTerms;
 use WC_Order;
 use WC_Order_Item_Product;
 use WC_Product;
@@ -80,7 +81,7 @@ final class RepeatInquiry {
 	 */
 	private static function quantities( WC_Order $order ): array {
 		$items = array();
-		foreach ( $order->get_items() as $line ) {
+		foreach ( IssuedTerms::items( $order ) as $line ) {
 			if ( ! $line instanceof WC_Order_Item_Product || $line->get_variation_id() || $line->get_quantity() < 1 ) {
 				return array();
 			}
@@ -172,7 +173,7 @@ final class RepeatInquiry {
 			return;
 		}
 		$products = array();
-		foreach ( $previous->get_items() as $line ) {
+		foreach ( IssuedTerms::items( $previous ) as $line ) {
 			if ( $line instanceof WC_Order_Item_Product ) {
 				$products[] = Publication::canonical_id( $line->get_product_id() );
 			}

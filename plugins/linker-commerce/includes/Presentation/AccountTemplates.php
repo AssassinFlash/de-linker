@@ -948,7 +948,7 @@ final class AccountTemplates {
 			'status'           => Statuses::customer_label( $order, wc_get_order_status_name( $order->get_status() ) ),
 			'status-slug'      => $order->get_status(),
 			'date'             => $order->get_date_created() ? wc_format_datetime( $order->get_date_created() ) : '',
-			'total'            => $this->prices->shows_order_total( $order ) ? $order->get_formatted_order_total() : '',
+			'total'            => $this->prices->formatted_total( $order ),
 			'url'              => $order->get_view_order_url(),
 			'items-summary'    => InquiryList::items_summary( $order ),
 			/* translators: %s: inquiry number. */

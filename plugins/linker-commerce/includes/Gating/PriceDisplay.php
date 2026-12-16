@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Gating;
 
+use Linker\Commerce\Quotation\IssuedTerms;
 use WC_Order;
 use WC_Order_Item;
 use WC_Order_Item_Product;
@@ -226,8 +227,33 @@ final class PriceDisplay {
 	 * @param WC_Order $order Inquiry.
 	 */
 	public function shows_order_total( WC_Order $order ): bool {
-		return $this->state->visitor_sees_prices() && 0 < $order->get_item_count()
-			&& ! $this->has_unpriced_lines( $order ) && 'contact' !== $order->get_meta( '_linker_inquiry_source' );
+		if ( ! $this->state->visitor_sees_prices() || 'contact' === $order->get_meta( '_linker_inquiry_source' ) ) {
+			return false;
+		}
+		$terms = IssuedTerms::read( $order );
+		return null === $terms ? 0 < $order->get_item_count() && ! $this->has_unpriced_lines( $order ) : ! empty( $terms );
+	}
+
+	/**
+	 * The account and inquiry ability must use the same revision and permission.
+	 *
+	 * @param WC_Order $order Inquiry.
+	 */
+	public function customer_total( WC_Order $order ): ?string {
+		return $this->shows_order_total( $order ) ? ( IssuedTerms::read( $order )['total'] ?? (string) $order->get_total() ) : null;
+	}
+
+	/**
+	 * Preserve Woo formatting on unsigned inquiries.
+	 *
+	 * @param WC_Order $order Inquiry.
+	 */
+	public function formatted_total( WC_Order $order ): string {
+		if ( ! $this->shows_order_total( $order ) ) {
+			return '';
+		}
+		$terms = IssuedTerms::read( $order );
+		return $terms ? wc_price( (float) $terms['total'], array( 'currency' => $terms['currency'] ) ) : $order->get_formatted_order_total();
 	}
 
 	/**

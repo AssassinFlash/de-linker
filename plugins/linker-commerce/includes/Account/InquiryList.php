@@ -18,6 +18,7 @@ use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Inquiry\Statuses;
+use Linker\Commerce\Quotation\IssuedTerms;
 use Linker\Commerce\Quotation\Issuer;
 
 use WC_Abstract_Order;
@@ -46,7 +47,7 @@ final class InquiryList {
 	 * @param WC_Order $order Customer inquiry.
 	 */
 	public static function message_topic( WC_Order $order ): string {
-		if ( $order->get_items() || 'contact' !== $order->get_meta( '_linker_inquiry_source' ) ) {
+		if ( self::has_quotation( $order ) || $order->get_items() || 'contact' !== $order->get_meta( '_linker_inquiry_source' ) ) {
 			return '';
 		}
 		return FormFields::intent( $order->get_meta( '_linker_inquiry_topic' ) );
@@ -106,13 +107,21 @@ final class InquiryList {
 			$product = self::message_source( $order, $topic );
 			return null === $product ? Form::intent_label( $topic ) : $product['title'];
 		}
-		$items = $order->get_items();
-		if ( ! $items && Context::stored( $order ) ) {
-			return __( 'Planning report', 'linker-commerce' );
+		$terms = IssuedTerms::read( $order );
+		if ( array() === $terms ) {
+			return __( 'Quotation (PDF)', 'linker-commerce' );
 		}
-		$count = 0;
-		foreach ( $items as $item ) {
-			$count += $item->get_quantity();
+		if ( null !== $terms ) {
+			$count = array_sum( array_column( $terms['lines'], 'quantity' ) );
+		} else {
+			$items = $order->get_items();
+			if ( ! $items && Context::stored( $order ) ) {
+				return __( 'Planning report', 'linker-commerce' );
+			}
+			$count = 0;
+			foreach ( $items as $item ) {
+				$count += $item->get_quantity();
+			}
 		}
 		return sprintf(
 			/* translators: %s: number of products in the inquiry. */
@@ -122,13 +131,22 @@ final class InquiryList {
 	}
 
 	/**
+	 * Once issued, an inquiry can only be repeated from its verified lines.
+	 *
+	 * @param WC_Order $order Customer inquiry.
+	 */
+	private static function has_lines( WC_Order $order ): bool {
+		return (bool) ( IssuedTerms::read( $order ) ?? $order->get_items() );
+	}
+
+	/**
 	 * Keep Woo's message, address and extension hooks. Only product lines can rebuild a cart.
 	 *
 	 * @param WC_Order $order Inquiry the current user is entitled to view.
 	 */
 	public static function details( WC_Order $order ): void {
 		$topic   = self::message_topic( $order );
-		$empty   = ! $order->get_items();
+		$empty   = ! self::has_lines( $order );
 		$disable = static fn (): array => array();
 		$owned   = InquiryReference::owned( $order );
 		$source  = self::message_source( $order, $topic, $owned );
@@ -180,7 +198,7 @@ final class InquiryList {
 		if ( '' === $contact ) {
 			return;
 		}
-		$intent = '' !== $topic ? $topic : ( $order->get_items() ? 'offer' : 'project' );
+		$intent = '' !== $topic ? $topic : ( self::has_quotation( $order ) || $order->get_items() ? 'offer' : 'project' );
 		$query  = array(
 			FormFields::INTENT_FIELD => $intent,
 			InquiryReference::FIELD  => $order->get_id(),
@@ -249,7 +267,7 @@ final class InquiryList {
 				);
 			}
 		}
-		if ( ! $order->get_items() ) {
+		if ( ! self::has_lines( $order ) ) {
 			return $ours;
 		}
 		/** This filter is documented in woocommerce/includes/wc-template-functions.php */

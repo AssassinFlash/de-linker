@@ -192,6 +192,8 @@ final class IssuerTest extends TestCase {
 		$line->allows( 'get_subtotal' )->andReturn( $priced ? '1680' : '0' );
 		$line->allows( 'get_total' )->andReturn( $priced ? '1680' : '0' );
 		$line->allows( 'get_product' )->andReturn( null );
+		$line->allows( 'get_product_id' )->andReturn( 15 );
+		$line->allows( 'get_variation_id' )->andReturn( 0 );
 		$line->allows( 'get_name' )->andReturn( 'SAJ H2-10K-T3' );
 		$line->allows( 'get_quantity' )->andReturn( 1 );
 		$order = Mockery::mock( WC_Order::class );
