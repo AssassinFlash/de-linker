@@ -259,7 +259,14 @@ def select(
     if authority is not None and previous:
         previous = [item for item in previous if _reading_applies(item, message, typed)]
     source = None
-    if not has_plate and vocabulary is not None:
+    # “List the rated AC power” requests a specification. Parsing a projected
+    # datasheet as parts would turn the printed ratings into order quantities.
+    rating = (
+        len(fresh) == 1
+        and _scoped_pdf(fresh[0])
+        and upload_parameters.requested(message)
+    )
+    if not has_plate and vocabulary is not None and not rating:
         # List extraction also produces customer-visible answers. Apply the
         # exclusion here while retaining all files for the publication check.
         source = parts.find(

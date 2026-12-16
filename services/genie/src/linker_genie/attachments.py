@@ -227,6 +227,7 @@ def read(
     see: See | None,
     *,
     model: str | None = None,
+    shared: bool = False,
 ) -> list[AttachmentReading]:
     """Read this turn's files; their ids continue after the highest `earlier` one.
 
@@ -249,7 +250,7 @@ def read(
                 raise Refused("turn_too_large")
             item.kind = _sniff(raw, item.upload.type)
             if item.kind == "pdf":
-                jobs.extend(_pdf(item, index, raw, model))
+                jobs.extend(_pdf(item, index, raw, model, shared))
             elif item.kind in ("csv", "xlsx"):
                 item.list_raw = raw
             else:
@@ -349,32 +350,27 @@ def _jpeg(raw: bytes) -> bytes:
         raise Refused("unreadable_image") from error
 
 
-def _pdf(item: _File, index: int, raw: bytes, model: str | None) -> list[_Job]:
-    """The text of a PDF's text pages, and a job for each page that has none.
-
-    PDFium runs in a process of its own (pdfwork.py): it is not thread-safe, and a
-    crash or hang there must fail this file, never the service.
-    """
+def _pdf(
+    item: _File, index: int, raw: bytes, model: str | None, shared: bool
+) -> list[_Job]:
+    """Read text or verified cells in the PDFium worker and schedule scanned pages."""
     try:
         converted = pdfwork.convert(
-            raw, MAX_PDF_PAGES, MAX_RENDERED_PAGES, TEXT_PAGE_CHARS, model
+            raw,
+            MAX_PDF_PAGES,
+            MAX_RENDERED_PAGES,
+            TEXT_PAGE_CHARS,
+            model,
+            shared=shared,
         )
     except pdfwork.PdfRefused as error:
-        raise Refused(_pdf_reason(str(error))) from error
+        raise Refused(error.reason) from error
     item.pages = converted.pages
     item.texts = converted.texts
     item.model = converted.model
     item.unread = converted.unread
     item.beyond = converted.beyond
     return [_Job(index, page, jpeg) for page, jpeg in converted.renders]
-
-
-def _pdf_reason(code: str) -> FailedReason:
-    if code == "pdf_timeout":
-        return "pdf_timeout"
-    if code == "unreadable_pdf":
-        return "unreadable_pdf"
-    return "pdf_failed"
 
 
 def _reading(item: _File, jobs: list[_Job]) -> AttachmentReading:

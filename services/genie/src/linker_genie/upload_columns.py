@@ -281,8 +281,76 @@ def _table(
     return (rows, evidence, boxes) if len(rows) > 1 else None
 
 
+def _common_rows(
+    fields: list[Field],
+    left: float,
+    right: float,
+    heights: list[float],
+    dividers: list[tuple[float, float, float]],
+) -> tuple[list[str], list[Field], list[Box]] | None:
+    """Keep only shared, printed scalars for questions about the table as a whole."""
+    header = _cells(fields, left, right, heights[0], heights[1], dividers)
+    if not header:
+        return None
+    labels = sorted(
+        (field for cell in header[1] for field in cell), key=lambda f: f.box[0]
+    )
+    if (
+        len(labels) < 3
+        or labels[0].text.casefold() not in {"model", "modell"}
+        or not all(_model_label(label.text) for label in labels[1:])
+        or len({label.text.casefold() for label in labels}) != len(labels)
+    ):
+        return None
+    evidence = list(labels)
+    boxes = [(left, heights[1], right, heights[0])]
+    rows = []
+    for top, bottom in zip(heights[1:], heights[2:], strict=False):
+        data = _cells(fields, left, right, top, bottom, dividers)
+        if not data:
+            break
+        cuts, cells = data
+        if not cells[0]:
+            continue
+        label = cells[0][0]
+        if label.text.casefold() in {"model", "modell"}:
+            break
+        if (
+            len(cells) < 2
+            or len(cells[0]) != 1
+            or not PROPERTY.fullmatch(label.text)
+            or not labels[0].box[2] < cuts[1] < labels[1].box[0]
+        ):
+            continue
+        # Slight stroke offsets can hide a divider from _cells. Reject a value
+        # that would cover any part of one, even if an adjacent cell is blank.
+        if any(
+            cuts[1] + 1 < x < right - JOIN
+            and lo < (top + bottom) / 2 < hi
+            and not any(abs(x - cut) <= JOIN for cut in cuts)
+            for x, lo, hi in dividers
+        ):
+            continue
+        if len(cells) not in (2, len(labels)) or any(
+            len(cell) != 1 for cell in cells[1:]
+        ):
+            continue
+        values = [cell[0] for cell in cells[1:]]
+        if len(values) > 1 and not all(
+            cuts[i] < f.box[0] < f.box[2] < cuts[i + 1]
+            for i, f in enumerate(labels[1:], 1)
+        ):
+            continue
+        if len({f.text for f in values}) != 1 or not NUMBER.fullmatch(values[0].text):
+            continue
+        rows.append(f"| {label.text} | {values[0].text} |")
+        evidence.extend((label, *values))
+        boxes.extend((a, bottom, b, top) for a, b in zip(cuts, cuts[1:], strict=False))
+    return (rows, evidence, boxes) if rows else None
+
+
 def project(
-    page: Any, textpage: Any, model: str, active_unclipped: Callable[[Any], bool]
+    page: Any, textpage: Any, model: str | None, active_unclipped: Callable[[Any], bool]
 ) -> list[str]:
     """One result per visible mixed-model header; an unproved table yields no text."""
     if page.get_rotation() != 0:
@@ -307,8 +375,10 @@ def project(
             for f in fields
             if header.box[2] <= f.box[0] and f.box[1] <= mid <= f.box[3]
         ]
-        if len(neighbors) < 2 or not any(
-            model_pattern(model).search(f.text) for f in neighbors
+        if (
+            len(neighbors) < 2
+            or model is not None
+            and not any(model_pattern(model).search(f.text) for f in neighbors)
         ):
             continue
         matches.append("")
@@ -342,7 +412,11 @@ def project(
             )
             if start is None:
                 continue
-            table = _table(fields, left, right, heights[start:], vertical, model)
+            table = (
+                _table(fields, left, right, heights[start:], vertical, model)
+                if model is not None
+                else _common_rows(fields, left, right, heights[start:], vertical)
+            )
             if table is not None:
                 rows, evidence, boxes = table
                 if _visible(page, textpage, evidence, strokes, boxes):
