@@ -191,3 +191,40 @@ def test_authorized_saved_report_keeps_its_own_figures(
     card = submit(wp, "en", "I have 12 kWp of PV.")
     assert "11,190" in card["summary"] and "5.8" in card["summary"]
     assert "PV capacity 12 kWp" not in card["summary"]
+
+
+@pytest.mark.parametrize(
+    ("locale", "message", "path"),
+    [
+        ("en", "How many panels are in my saved report?", "/solution-configurator/"),
+        ("de", "Wie viele Module sind in meinem Bericht?", "/de/loesungskonfigurator/"),
+    ],
+)
+def test_saved_report_returns_to_the_selected_run_even_with_prior_sizing(
+    wp: WP, sizing: list[Json], locale: str, message: str, path: str
+) -> None:
+    from test_chat_materials import saved_requirements
+
+    # The restored conversation contains a valid but unrelated sizing link.
+    submit(wp, locale, "12 kWp")
+    sizing.clear()
+    raw = saved_requirements(locale)
+    project, run = raw["project"]["id"], raw["runs"][0]["id"]
+    url = f"https://de-linker.com{path}?project={project}&run={run}#sc-review"
+    wp.context.update(
+        page_context={
+            "planning_project_id": project,
+            "planning_revision": raw["project"]["revision"],
+            "planning_run_ids": [run],
+        },
+        planning_context={**raw, "workspace_url": url},
+    )
+    card = submit(wp, locale, message)
+    assert card["url"] == url and "16" in card["summary"]
+    assert not sizing
+
+    # Reload that saved answer but deny its old revision on the next turn.
+    wp.context["page_context"]["planning_revision"] += 1
+    unavailable = submit(wp, locale, message)
+    assert not unavailable["url"] and "16" not in unavailable["summary"]
+    assert unavailable["summary"] and not sizing

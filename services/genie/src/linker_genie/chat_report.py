@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 from linker_genie import planning
+from linker_genie.chat_cards import public_url
 from linker_genie.schema import Locale, PageContext
 
 type Json = dict[str, Any]
@@ -248,11 +250,24 @@ def _list_summary(materials: Json, de: bool) -> str:
     return " ".join(lines)
 
 
-def report_summary(
+def _workspace_url(value: Any, page: PageContext) -> str:
+    """Use the signed site's localized link only for the selected project and runs."""
+    url = public_url(value)
+    query = parse_qs(urlsplit(url).query, keep_blank_values=True)
+    runs = page.planning_run_ids or []
+    if (
+        query.get("project") != [page.planning_project_id]
+        or query.get("run", []) != (runs if len(runs) == 1 else [])
+        or query.get("compare", []) != ([",".join(runs)] if len(runs) == 2 else [])
+    ):
+        return ""
+    return url
+
+
+def report_card(
     raw: Json | None, page: PageContext, lang: Locale, question: str
-) -> str:
-    """Project only displayable fields from the owner's exact saved revision and runs."""
-    de = lang == "de"
+) -> Json:
+    """Project the answer and its return link from the same verified snapshot."""
     if (
         not isinstance(raw, dict)
         or not isinstance(raw.get("runs"), list)
@@ -260,12 +275,25 @@ def report_summary(
     ):
         raw = None
     saved = planning.view(raw, page)
-    if not raw or saved.get("status") != "available":
-        return (
-            "Bitte öffnen Sie das gespeicherte Projekt erneut."
-            if de
-            else "Please reopen the saved project so I can read the selected report."
-        )
+    if not raw or saved.get("status") != "available" or page.planning_unsaved:
+        return {
+            "url": "",
+            "summary": (
+                "Bitte öffnen Sie das gespeicherte Projekt erneut."
+                if lang == "de"
+                else "Please reopen the saved project so I can read the selected report."
+            ),
+        }
+    return {
+        "url": _workspace_url(saved.get("workspace_url"), page),
+        "summary": _report_summary(raw, page, lang, question, saved["truncated"]),
+    }
+
+
+def _report_summary(
+    raw: Json, page: PageContext, lang: Locale, question: str, truncated: bool
+) -> str:
+    de = lang == "de"
     storage = bool(_BATTERY.search(question))
     wanted: set[str] = set()
 
@@ -321,7 +349,7 @@ def report_summary(
         return planning.material_answer(raw, page, lang)
     materials = None
     if battery or listing:
-        if not saved["truncated"]:
+        if not truncated:
             materials = _material_answer(raw, page, lang, wanted, battery=battery)
         if not materials:
             return (
