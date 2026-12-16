@@ -136,13 +136,15 @@ final class InquiryListTest extends TestCase {
 	 * @param string $path Public page path.
 	 * @param string $input Stored document value.
 	 * @param string $document Confirmed document title.
-	 * @param bool   $matches Whether the original page still exists at the same address.
+	 * @param bool   $matches Whether the original source is still public at this address.
+	 * @param string $type Stored source type.
+	 * @param array  $current Changes to the current public object.
 	 */
-	public function test_page_message_context( string $topic, string $path, string $input, string $document, bool $matches ): void {
+	public function test_page_message_context( string $topic, string $path, string $input, string $document, bool $matches, string $type = 'page', array $current = array() ): void {
 		$url    = 'https://example.test/' . $path;
 		$stored = array(
-			'type'      => 'page',
-			'id'        => $matches ? 37 : 36,
+			'type'      => $type,
+			'id'        => 37,
 			'title'     => 'Obsolete page',
 			'source'    => $url,
 			'selection' => array(
@@ -150,16 +152,18 @@ final class InquiryListTest extends TestCase {
 				'q'        => 'private search',
 			),
 		);
+		$id     = $current['ID'] ?? 37;
 		$page   = new \WP_Post(
-			(object) array(
-				'ID'            => 37,
-				'post_type'     => 'page',
+			(object) ( $current + array(
+				'ID'            => $id,
+				'post_type'     => $type,
 				'post_status'   => 'publish',
 				'post_password' => '',
-			)
+			) )
 		);
-		WP_Mock::userFunction( 'url_to_postid' )->with( $url )->andReturn( 37 );
-		WP_Mock::userFunction( 'get_post' )->with( 37 )->andReturn( $page );
+		WP_Mock::userFunction( 'url_to_postid' )->with( $url )->andReturn( $id );
+		WP_Mock::userFunction( 'get_post' )->with( $id )->andReturn( $page );
+		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array() );
 		WP_Mock::userFunction( 'get_the_title' )->with( $page )->andReturn( 'Current page' );
 		WP_Mock::userFunction( 'get_permalink' )->with( $page )->andReturn( $url );
 		WP_Mock::userFunction( 'get_option' )->with( 'show_on_front' )->andReturn( 'posts' );
@@ -211,7 +215,7 @@ final class InquiryListTest extends TestCase {
 	/**
 	 * Submitted sources and the documents eligible for re-use.
 	 *
-	 * @return array<string,array{string,string,string,string,bool}>
+	 * @return array<string,array{string,string,string,string,bool,5?:string,6?:array}>
 	 */
 	public static function page_messages(): array {
 		$en = 'Project Intake / 15-Min Load Profile';
@@ -227,7 +231,13 @@ final class InquiryListTest extends TestCase {
 			'other topic' => array( 'project', 'faq-download/', 'How are warranty claims processed?', '', true ),
 			'unknown FAQ' => array( 'support', 'faq-download/', 'private question', '', true ),
 			'free text'   => array( 'project', 'faq-download/', 'private note', '', true ),
-			'replaced'    => array( 'project', 'faq-download/', $en, '', false ),
+			'replaced'    => array( 'project', 'faq-download/', $en, '', false, 'page', array( 'ID' => 38 ) ),
+			'guide'       => array( 'project', 'storage-guide/', $en, '', true, 'post' ),
+			'DE guide'    => array( 'project', 'de/speicher-ratgeber/', $de, '', true, 'post' ),
+			'withdrawn'   => array( 'project', 'storage-guide/', '', '', false, 'post', array( 'post_status' => 'draft' ) ),
+			'protected'   => array( 'project', 'storage-guide/', '', '', false, 'post', array( 'post_password' => 'hidden' ) ),
+			'wrong type'  => array( 'project', 'storage-guide/', '', '', false, 'post', array( 'post_type' => 'page' ) ),
+			'new article' => array( 'project', 'storage-guide/', '', '', false, 'post', array( 'ID' => 38 ) ),
 		);
 	}
 
