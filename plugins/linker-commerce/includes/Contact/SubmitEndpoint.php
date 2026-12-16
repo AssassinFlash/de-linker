@@ -63,15 +63,17 @@ final class SubmitEndpoint {
 			$number = (string) $order->get_order_number();
 			/* translators: %s: inquiry number. */
 			$reference = sprintf( __( 'Inquiry #%s', 'linker-commerce' ), $number );
-			return SessionEndpoint::private_response(
-				array(
-					'ok'          => true,
-					'state'       => $state,
-					'orderNumber' => $number,
-					'message'     => Form::status_message( $state, $order ),
-					'whatsappUrl' => ContactChannels::url( ContactChannels::message() . ' ' . $reference ),
-				)
+			$receipt   = array(
+				'ok'          => true,
+				'state'       => $state,
+				'orderNumber' => $number,
+				'message'     => Form::status_message( $state, $order ),
+				'whatsappUrl' => ContactChannels::url( ContactChannels::message() . ' ' . $reference ),
 			);
+			if ( InquiryReference::owned( $order ) ) {
+				$receipt['inquiryUrl'] = $order->get_view_order_url();
+			}
+			return SessionEndpoint::private_response( $receipt );
 		}
 
 		$error   = $this->handler->last_error();

@@ -111,7 +111,10 @@ $linker_inq_privacy = get_privacy_policy_url();
 			<section class="lk-inq-receipt" data-inq-receipt hidden tabindex="-1" role="status">
 				<h3><?php esc_html_e( 'Inquiry received', 'linker-commerce' ); ?> <span data-inq-reference></span></h3>
 				<p data-inq-message></p>
-				<a class="lk-inq-wa" data-inq-continue href="<?php echo esc_url( ContactChannels::WHATSAPP_BASE ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Continue on WhatsApp ↗', 'linker-commerce' ); ?></a>
+				<div class="lk-inq-actions">
+					<a class="lk-inq-primary" data-inq-view hidden><?php esc_html_e( 'View inquiry', 'linker-commerce' ); ?></a>
+					<a class="lk-inq-wa" data-inq-continue href="<?php echo esc_url( ContactChannels::WHATSAPP_BASE ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Continue on WhatsApp ↗', 'linker-commerce' ); ?></a>
+				</div>
 			</section>
 			<div class="lk-inq-desks">
 				<div><strong><?php esc_html_e( 'Germany desk', 'linker-commerce' ); ?></strong>
