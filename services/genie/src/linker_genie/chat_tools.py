@@ -109,7 +109,7 @@ class Desk:
 
     def inquiry_status(self) -> str:
         current = self.read("inquiry-status") if self.user_context else None
-        return status_reply(self.lang, current)
+        return status_reply(self.lang, current, self.question)
 
     def backup_followup(self) -> Literal["backup", "why"] | None:
         """Interpret a short question only in the last server-committed exchange."""
