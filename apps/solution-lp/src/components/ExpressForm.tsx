@@ -11,7 +11,7 @@ import {
 import { selectionText } from "../data/estimate";
 import { InquiryVerification } from "./InquiryVerification";
 import { SiteCopy } from "../data/copy";
-import { CountryCode } from "../data/systems";
+import { InquiryCountry, InquiryName } from "./InquiryFields";
 
 import {
 	clearSelection,
@@ -74,14 +74,17 @@ export const ExpressForm: React.FC<Props> = ({
 					<p
 						className={`text-sm leading-relaxed ${dark ? "text-slate-300" : "text-stone-600"}`}
 					>
-						{t.form.okBody} <strong>{form.reference}</strong>
+						{t.form.okBody}
+						<strong className="mt-2 block font-mono-tech text-sm tracking-wide">
+							{form.reference}
+						</strong>
 					</p>
 					<div className="mt-2 flex flex-wrap gap-3">
 						<a
 							href={waUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							className="inline-flex items-center gap-2 rounded-full bg-[#158549] px-5 py-3 text-xs font-bold text-white hover:bg-[#12703d]"
+							className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#158549] px-5 py-3 text-xs font-bold text-white hover:bg-[#12703d]"
 						>
 							<MessageCircle className="h-4 w-4" />
 							{t.form.whatsapp}
@@ -90,7 +93,7 @@ export const ExpressForm: React.FC<Props> = ({
 							type="button"
 							disabled={form.pending}
 							onClick={() => setForm((p) => ({ ...p, submitted: false }))}
-							className={`rounded-full border px-5 py-3 text-xs font-semibold cursor-pointer ${
+							className={`min-h-11 rounded-full border px-5 py-3 text-xs font-semibold cursor-pointer ${
 								dark
 									? "border-white/20 text-slate-200"
 									: "border-stone-300 text-stone-700"
@@ -200,26 +203,14 @@ export const ExpressForm: React.FC<Props> = ({
 				</div>
 
 				<div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-					<div className="flex flex-col justify-between">
-						<label
-							htmlFor={`${idPrefix}-name`}
-							className="mb-2 block text-sm font-semibold leading-snug"
-						>
-							{t.form.nameLabel}
-						</label>
-						<input
-							disabled={form.pending}
-							id={`${idPrefix}-name`}
-							type="text"
-							value={form.name}
-							onChange={(e) =>
-								setForm((p) => ({ ...p, name: e.target.value, error: "" }))
-							}
-							placeholder={t.form.namePh}
-							className={inputCls}
-							required
-						/>
-					</div>
+					<InquiryName
+						id={`${idPrefix}-name`}
+						form={form}
+						setForm={setForm}
+						t={t}
+						className={inputCls}
+						required
+					/>
 
 					<div className="flex flex-col justify-between">
 						<label
@@ -243,33 +234,15 @@ export const ExpressForm: React.FC<Props> = ({
 					</div>
 				</div>
 
-				<div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-					<div className="flex flex-col justify-between">
-						<label
-							htmlFor={`${idPrefix}-country`}
-							className="mb-2 block text-sm font-semibold leading-snug"
-						>
-							{t.form.countryLabel}
-						</label>
-						<select
-							disabled={form.pending}
-							id={`${idPrefix}-country`}
-							value={form.country}
-							onChange={(e) =>
-								setForm((p) => ({
-									...p,
-									country: e.target.value as CountryCode,
-								}))
-							}
-							className={inputCls}
-						>
-							{t.form.countries.map((c) => (
-								<option key={c.code} value={c.code} className="text-stone-900">
-									{c.label}
-								</option>
-							))}
-						</select>
-					</div>
+				<div className="mt-5 grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+					<InquiryCountry
+						id={`${idPrefix}-country`}
+						form={form}
+						setForm={setForm}
+						t={t}
+						className={inputCls}
+						label={t.form.countryLabel}
+					/>
 
 					<div className="flex flex-col justify-between">
 						<label
@@ -278,16 +251,16 @@ export const ExpressForm: React.FC<Props> = ({
 						>
 							{t.form.notesLabel}
 						</label>
-						<input
+						<textarea
 							disabled={form.pending}
 							id={`${idPrefix}-notes`}
-							type="text"
+							rows={3}
 							value={form.notes}
 							onChange={(e) =>
 								setForm((p) => ({ ...p, notes: e.target.value }))
 							}
 							placeholder={t.form.notesPh}
-							className={inputCls}
+							className={`${inputCls} resize-y`}
 						/>
 					</div>
 				</div>

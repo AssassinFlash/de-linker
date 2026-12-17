@@ -110,8 +110,8 @@ export function LandingContact({
 						</div>
 
 						<div className="mt-6 rounded-2xl bg-white p-5">
-							<div className="flex items-center justify-between gap-3">
-								<div>
+							<div className="flex flex-wrap items-start justify-between gap-3">
+								<div className="min-w-0">
 									<strong className="block text-base font-bold text-[#0b1913]">
 										{t.desk.gmbhTitle}
 									</strong>
@@ -124,8 +124,8 @@ export function LandingContact({
 									<span>HRB 33824 | DE</span>
 								</span>
 							</div>
-							<div className="mt-3 space-y-1.5 border-t border-stone-200/80 pt-3 font-mono-tech text-[11.5px] text-stone-800">
-								<div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+							<div className="mt-4 divide-y divide-stone-200 border-t border-stone-200 text-sm text-stone-800">
+								<div className="flex flex-wrap items-center justify-between gap-x-3 py-2">
 									<button
 										type="button"
 										onClick={() =>
@@ -136,10 +136,13 @@ export function LandingContact({
 													: "Copied +49 174 4276991",
 											)
 										}
-										className="inline-flex items-center gap-1 font-bold text-[#0b1913] hover:text-emerald-800 cursor-pointer"
+										className="inline-flex min-h-11 flex-wrap items-center gap-x-1 text-left font-semibold text-[#0b1913] hover:text-emerald-800 cursor-pointer"
 									>
-										<span>Barleben (DE): +49 174 4276991</span>
-										<Copy className="h-3 w-3 opacity-55" />
+										<span>Barleben (DE)</span>
+										<span className="inline-flex items-center gap-2 whitespace-nowrap tabular-nums">
+											+49 174 4276991
+											<Copy className="h-3 w-3 opacity-55" />
+										</span>
 									</button>
 									<button
 										type="button"
@@ -152,13 +155,13 @@ export function LandingContact({
 											)
 										}
 										data-testid="copy-sales-email"
-										className="inline-flex items-center gap-1 whitespace-nowrap text-emerald-800 hover:underline cursor-pointer"
+										className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-emerald-800 hover:underline cursor-pointer"
 									>
 										<span>sales@de-linker.com</span>
 										<Copy className="h-3 w-3 opacity-70" />
 									</button>
 								</div>
-								<div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+								<div className="flex flex-wrap items-center justify-between gap-x-3 py-2">
 									<button
 										type="button"
 										onClick={() =>
@@ -169,10 +172,13 @@ export function LandingContact({
 													: "Copied +86 133 1289 2178",
 											)
 										}
-										className="inline-flex items-center gap-1 font-bold text-[#0b1913] hover:text-emerald-800 cursor-pointer"
+										className="inline-flex min-h-11 flex-wrap items-center gap-x-1 text-left font-semibold text-[#0b1913] hover:text-emerald-800 cursor-pointer"
 									>
-										<span>Engineering &amp; WA: +86 133 1289 2178</span>
-										<Copy className="h-3 w-3 opacity-55" />
+										<span>Engineering &amp; WA</span>
+										<span className="inline-flex items-center gap-2 whitespace-nowrap tabular-nums">
+											+86 133 1289 2178
+											<Copy className="h-3 w-3 opacity-55" />
+										</span>
 									</button>
 									<button
 										type="button"
@@ -184,7 +190,7 @@ export function LandingContact({
 													: "Copied chester@de-linker.com",
 											)
 										}
-										className="inline-flex items-center gap-1 whitespace-nowrap text-emerald-800 hover:underline cursor-pointer"
+										className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-emerald-800 hover:underline cursor-pointer"
 									>
 										<span>chester@de-linker.com</span>
 										<Copy className="h-3 w-3 opacity-70" />

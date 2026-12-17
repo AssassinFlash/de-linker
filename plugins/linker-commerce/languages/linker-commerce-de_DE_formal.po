@@ -2660,10 +2660,14 @@ msgstr "Anfrage senden"
 
 #: includes/Inquiry/Form.php:349
 msgid ""
-"Tell us what you need. The products in your solution draft will be included."
+"Your inquiry includes the products in your draft. To check your inquiry, "
+"we may review saved messages and information extracted from files in your "
+"current Genie chat. We do not attach the original files."
 msgstr ""
-"Teilen Sie uns Ihr Anliegen mit. Die Produkte aus Ihrem Lösungsentwurf "
-"werden mitgesendet."
+"Ihre Anfrage enthält die Produkte aus Ihrem Lösungsentwurf. Zur Prüfung "
+"Ihrer Anfrage können wir gespeicherte Nachrichten und aus Dateien gelesene "
+"Angaben aus Ihrem aktuellen Genie-Chat verwenden. Die Originaldateien "
+"werden nicht angehängt."
 
 #: includes/Inquiry/Form.php:350
 msgid "Project message"

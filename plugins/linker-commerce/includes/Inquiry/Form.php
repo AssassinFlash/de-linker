@@ -334,7 +334,7 @@ final class Form {
 	public function text( $atts = array() ): string {
 		$words = array(
 			'title'              => __( 'Send an inquiry', 'linker-commerce' ),
-			'intro'              => __( 'Tell us what you need. The products in your solution draft will be included.', 'linker-commerce' ),
+			'intro'              => __( 'Your inquiry includes the products in your draft. To check your inquiry, we may review saved messages and information extracted from files in your current Genie chat. We do not attach the original files.', 'linker-commerce' ),
 			'message'            => __( 'Project message', 'linker-commerce' ),
 			'details'            => __( 'Your reply details', 'linker-commerce' ),
 			'change'             => __( 'Change', 'linker-commerce' ),
