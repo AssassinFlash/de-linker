@@ -6,10 +6,13 @@ import json
 
 import httpx
 import pytest
-from test_chat import WP, Json
+from fastapi.testclient import TestClient
+from test_chat import URL, WP, Json, ask, events, headers
 from test_chat import wp as wp
 from test_chat_selection import products as products
 from test_chat_selection import send
+
+import linker_genie.app as service
 
 
 @pytest.fixture
@@ -140,3 +143,105 @@ def test_named_models_precede_a_previous_mixed_list(
 def test_comparison_without_a_pair_asks_for_model_numbers(products: WP) -> None:
     text, tools = send(products, "Compare models")
     assert "two" in text and not tools
+
+
+@pytest.mark.parametrize(
+    "lang,question",
+    [
+        ("en", "Compare these two models."),
+        ("en", "Can you compare the selected products?"),
+        ("de", "Bitte diese beiden Modelle vergleichen."),
+        ("de", "Vergleichen Sie diese beiden Modelle."),
+        ("en", "What's the difference between these two?"),
+        ("de", "Was ist der Unterschied zwischen den beiden Geräten?"),
+    ],
+)
+def test_current_columns_drive_the_comparison_and_next_choice(
+    products: WP, comparison: Json, lang: str, question: str
+) -> None:
+    products.context["comparison_ids"] = [1960, 1961]
+    text, [table] = send(products, question, lang)
+    assert text == ""
+    assert "compare 1960,1961" in products.calls
+    assert [p["product_id"] for p in table["models"]] == [1960, 1961]
+    assert products.commits[-1]["user"]["parts"][0]["text"] == question
+    assert table["follow_ups"] == [
+        "Technikteam fragen" if lang == "de" else "Ask an engineer"
+    ]
+    _, [choice] = send(
+        products, "das zweite Modell" if lang == "de" else "the second one", lang
+    )
+    assert [p["product_id"] for p in choice["items"]] == [1961]
+
+
+def test_new_selection_overrides_an_earlier_brand_but_not_explicit_models(
+    products: WP, comparison: Json
+) -> None:
+    send(products, "goodwe", proxy=True)
+    products.context["comparison_ids"] = [1960, 1961, 4106]
+    _, [table] = send(products, "Compare these systems")
+    assert [p["product_id"] for p in table["models"]] == [1960, 1961, 4106]
+    products.context["comparison_ids"] = [1961, 1960]
+    _, [table] = send(products, "Compare models")
+    assert [p["product_id"] for p in table["models"]] == [1961, 1960]
+    _, [table] = send(products, "Compare CHS2-30K-T4-X and CHS2-50K-T6-X")
+    assert [p["product_id"] for p in table["models"]] == [1960, 1961]
+
+
+@pytest.mark.parametrize(
+    "ids",
+    [
+        [],
+        [1960],
+        [1960, 1960],
+        [1960, 888],
+        ["1960", 1961],
+        [1961, 1960, 4106, 6321, 1948],
+    ],
+)
+def test_cleared_or_invalid_columns_never_reuse_previous_products(
+    products: WP, comparison: Json, ids: list[object]
+) -> None:
+    send(products, "goodwe", proxy=True)
+    products.context["comparison_ids"] = ids
+    text, tools = send(products, "Compare models")
+    assert "two" in text and not tools
+    assert not any(c.startswith("compare ") for c in products.calls)
+
+
+def test_two_requested_from_three_does_not_guess_a_subset(
+    products: WP, comparison: Json
+) -> None:
+    products.context["comparison_ids"] = [1960, 1961, 4106]
+    text, tools = send(products, "Vergleichen Sie diese beiden Modelle.", "de")
+    assert "Modelle" in text and not tools
+    assert not any(c.startswith("compare ") for c in products.calls)
+
+
+def test_comparison_requires_every_column_to_be_published_in_the_answer_language(
+    products: WP, comparison: Json
+) -> None:
+    products.context["comparison_ids"] = [1960, 1961]
+    products.manifest["products"][0]["locale_product_ids"]["de"] = 888
+    text, tools = send(products, "Modelle vergleichen", "de")
+    assert "Modelle" in text and not tools
+    assert not any(c.startswith("compare ") for c in products.calls)
+
+
+def test_private_comparison_keeps_all_four_columns_in_order(
+    products: WP, comparison: Json
+) -> None:
+    body = ask("Compare these four products")
+    ids = [1960, 1961, 4106, 6321]
+    body["server_context"] = {
+        "page_context": {"type": "other", "title": "Compare products"},
+        "comparison_ids": ids,
+        "messages": [],
+        "publication": products.manifest,
+    }
+    frames = events(TestClient(service.app).post(URL, headers=headers(), json=body))
+    assert frames[-1]["type"] == "finish"
+    assert "compare 1960,1961,4106,6321" in products.calls
+    assert not any(path.endswith("/context") for path in products.calls)
+    [table] = [e["output"] for e in frames if e["type"] == "tool-output-available"]
+    assert [p["product_id"] for p in table["models"]] == ids

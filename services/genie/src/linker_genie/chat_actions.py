@@ -20,14 +20,16 @@ from linker_genie.chat_documents import (
     title,
 )
 from linker_genie.chat_navigation import about_product
-from linker_genie.chat_selection import mentioned_product, selection
-from linker_genie.chat_tools import BACKUP, BRANDS, COMPARE, ENGINEER, Desk, Json
+from linker_genie.chat_selection import comparison_columns, mentioned_product, selection
+from linker_genie.chat_tools import BACKUP, BRANDS, ENGINEER, Desk, Json
 from linker_genie.chat_uploads import FileReply
 from linker_genie.routing.contract import Route
 from linker_genie.work import blocking
 
 
-def shortcuts(desk: Desk, upload: FileReply) -> list[tuple[Callable[..., Json], Json]]:
+def shortcuts(
+    desk: Desk, upload: FileReply, comparison_ids: object = None
+) -> list[tuple[Callable[..., Json], Json]]:
     """Direct structured requests use the very same tools as the agent."""
     question = desk.question.strip().casefold()
     if upload.product_id is not None:
@@ -110,12 +112,7 @@ def shortcuts(desk: Desk, upload: FileReply) -> list[tuple[Callable[..., Json], 
         return [(desk.open_b2b_handoff_or_draft_inquiry, {"kind": "handoff"})]
     if inquiry.requests_inquiry(question):
         return [(desk.open_b2b_handoff_or_draft_inquiry, {"kind": "inquiry"})]
-    backup = desk.backup_followup()
-    if question in {option.casefold() for option in COMPARE.values()} | {
-        "compare these systems",
-        "diese systeme vergleichen",
-    }:
-        ids = desk.previous_ids()
+    if (ids := comparison_columns(desk, comparison_ids)) is not None:
         if len(ids) >= 2:
             return [(desk.compare_ci_products, {"product_ids": ids})]
         desk.correction = Route(
@@ -126,7 +123,7 @@ def shortcuts(desk: Desk, upload: FileReply) -> list[tuple[Callable[..., Json], 
             ),
         )
         return []
-    if backup:
+    if backup := desk.backup_followup():
         ids = desk.previous_ids(include_documents=True)
         if len(ids) >= 2:
             models = [

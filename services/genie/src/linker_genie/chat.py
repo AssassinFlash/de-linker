@@ -211,7 +211,13 @@ async def chat(
                 not uploads and question.strip().casefold() in LIBRARY_PROMPTS
             )
             fixed_reply = status or service_question or library_prompt or direct_reply
-            actions = [] if fixed_reply else await blocking(shortcuts, desk, file_reply)
+            actions = (
+                []
+                if fixed_reply
+                else await blocking(
+                    shortcuts, desk, file_reply, context.get("comparison_ids")
+                )
+            )
             open_question = not (fixed_reply or actions or desk.correction)
             if open_question and reader is not None:
                 try:
