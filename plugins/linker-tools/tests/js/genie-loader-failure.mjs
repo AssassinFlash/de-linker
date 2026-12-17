@@ -203,6 +203,10 @@ for ( const [ region, action ] of [
 	[ 'order', '.linker-account-detail .amount' ],
 	[ 'account', '.linker-account-status' ],
 	[ 'inquiries', '.linker-account-row' ],
+	[ 'recovery', '#linker-recover-inquiry' ],
+	[ 'footer', '#tv-footer-v2' ],
+	[ 'footer-only', '#tv-footer-v2' ],
+	[ 'no-results', '.linker-account-empty-inquiries p' ],
 	[ 'saved', '.linker-account-products' ],
 	[ 'receipt', '.woocommerce-customer-details address' ],
 	[ 'contact', '.linker-contact-receipt' ],
@@ -215,6 +219,8 @@ for ( const [ region, action ] of [
 		<div class="linker-account-detail"><span class="amount">€1,999.20</span></div>
 		<section class="linker-account-status">Under review</section>
 		<div class="linker-account-row"><span class="linker-account-row-date">14 November 2026</span></div>
+		<section id="linker-recover-inquiry"><h3>Guest inquiry</h3><p>Open the link in your inquiry confirmation.</p></section>
+		<ul><li class="linker-account-empty linker-account-empty-inquiries"><p>No matching inquiries.</p></li></ul>
 		<div class="woocommerce-customer-details"><address>Customer email</address></div>
 		<ul class="linker-account-products"><li>8 × SAJ</li></ul></main>
 		<div class="linker-genie"><button class="linker-genie-open" aria-expanded="false">Ask</button></div>
@@ -223,6 +229,15 @@ for ( const [ region, action ] of [
 	);
 	const win = dom.window;
 	const doc = win.document;
+	if ( region === 'footer' || region === 'footer-only' ) {
+		doc.body.insertAdjacentHTML(
+			'beforeend',
+			'<footer id="tv-footer-v2"><nav>Contact</nav><div class="tv-footer-bar">Privacy and support</div></footer>'
+		);
+		if ( region === 'footer-only' ) {
+			doc.querySelector( 'main' ).remove();
+		}
+	}
 	if ( region === 'receipt' ) {
 		doc.body.className = 'woocommerce-order-received';
 		doc.querySelector( 'main' ).className = 'woocommerce-order';

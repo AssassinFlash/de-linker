@@ -18,29 +18,35 @@
 	const region = document.querySelector(
 		'#tv-storefront-cart, .woocommerce-account .woocommerce, .woocommerce-order-received .woocommerce-order, #customer_login, #linker-compatibility-matrix, .linker-inquiry-form, .linker-contact-card, [data-linker-contact-shell]'
 	);
-	if ( launcher && region ) {
+	// Leave navigation and contact actions clear along with the
+	// last line, which cannot scroll past the fixed launcher.
+	const footer = document.querySelector( '#tv-footer-v2' );
+	if ( launcher && ( region || footer ) ) {
 		const dock = launcher.parentElement;
 		const targets =
-			region.id === 'linker-compatibility-matrix'
+			region?.id === 'linker-compatibility-matrix'
 				? '.lk-matrix-kpis, .lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
-				: 'button, input, textarea, select, a[href], [role="button"], .linker-account-detail .amount, .linker-account-row, .linker-account-quotation-number, .linker-account-status, .linker-account-products, .woocommerce-customer-details address, .woocommerce-order-details .amount, .linker-contact-receipt, .linker-contact-rail-card';
+				: 'button, input, textarea, select, a[href], [role="button"], .linker-account-detail .amount, .linker-account-row, .linker-account-empty-inquiries p, #linker-recover-inquiry, .linker-account-quotation-number, .linker-account-status, .linker-account-products, .woocommerce-customer-details address, .woocommerce-order-details .amount, .linker-contact-receipt, .linker-contact-rail-card';
 		let frame;
 		function update() {
 			frame = undefined;
 			const box = launcher.getBoundingClientRect();
+			const overlaps = ( element ) => {
+				const rect = element.getBoundingClientRect();
+				return (
+					rect.right > box.left &&
+					rect.left < box.right &&
+					rect.bottom > box.top &&
+					rect.top < box.bottom
+				);
+			};
 			const covered =
 				box.width > 0 &&
-				Array.from( region.querySelectorAll( targets ) ).some(
-					( element ) => {
-						const rect = element.getBoundingClientRect();
-						return (
-							rect.right > box.left &&
-							rect.left < box.right &&
-							rect.bottom > box.top &&
-							rect.top < box.bottom
-						);
-					}
-				);
+				( ( footer && overlaps( footer ) ) ||
+					( region &&
+						Array.from( region.querySelectorAll( targets ) ).some(
+							overlaps
+						) ) );
 			dock.toggleAttribute( 'data-genie-overlap', covered );
 		}
 		function schedule() {
@@ -56,7 +62,12 @@
 		if ( window.ResizeObserver ) {
 			const sizes = new window.ResizeObserver( schedule );
 			sizes.observe( launcher );
-			sizes.observe( region );
+			if ( region ) {
+				sizes.observe( region );
+			}
+			if ( footer ) {
+				sizes.observe( footer );
+			}
 		}
 		schedule();
 	}
