@@ -11,6 +11,7 @@ namespace Linker\Commerce\Tests\Unit\Account;
 
 use Linker\Commerce\Account\InquiryList;
 use Linker\Commerce\Account\RepeatInquiry;
+use Linker\Commerce\Genie\Conversation;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Quotation\IssuedTerms;
 use Linker\Commerce\Quotation\Issuer;
@@ -238,6 +239,78 @@ final class InquiryListTest extends TestCase {
 			'protected'   => array( 'project', 'storage-guide/', '', '', false, 'post', array( 'post_password' => 'hidden' ) ),
 			'wrong type'  => array( 'project', 'storage-guide/', '', '', false, 'post', array( 'post_type' => 'page' ) ),
 			'new article' => array( 'project', 'storage-guide/', '', '', false, 'post', array( 'ID' => 38 ) ),
+		);
+	}
+
+	/**
+	 * A comparison question can omit both models. Only the confirmed discussion
+	 * belongs on the buyer's receipt, never the internal brief or draft quantities.
+	 *
+	 * @dataProvider discussion_cases
+	 *
+	 * @param int    $viewer  Current customer.
+	 * @param string $thread Conversation attached to the inquiry.
+	 * @param bool   $erased Customer evidence was removed.
+	 * @param bool   $visible The customer may see the discussion.
+	 */
+	public function test_confirmed_discussion_on_the_buyers_receipt( int $viewer, string $thread, bool $erased, bool $visible ): void {
+		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( $viewer );
+		WP_Mock::userFunction( 'sanitize_key' )->andReturnUsing( 'strtolower' );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 123 );
+		$order->allows( 'get_customer_id' )->andReturn( 6 );
+		$order->allows( 'get_status' )->andReturn( Statuses::RECEIVED );
+		$order->allows( 'get_items' )->andReturn( array() );
+		$meta = array(
+			'_linker_inquiry_source'           => 'contact',
+			'_linker_inquiry_topic'            => 'general',
+			'_linker_customer_evidence_erased' => $erased,
+			'_linker_genie_thread_id'          => $thread,
+			Conversation::HANDOFF_META         => array(
+				'conversation'     => array( 'id' => 91 ),
+				'discussed_models' => array( 'H2-12K-T3', 'H2-10K-T3', 'H2-12K-T3', '<b>private</b>', array() ),
+				'selections'       => array( 'private project summary' ),
+				'project_brief'    => 'private staff note',
+				'transcript'       => array( 'private question' ),
+				'draft'            => array(
+					array(
+						'quantity' => 8,
+						'sku'      => 'PRIVATE-123',
+					),
+				),
+			),
+		);
+		$order->allows( 'get_meta' )->andReturnUsing( static fn ( $key ) => $meta[ $key ] ?? '' );
+		WP_Mock::expectFilterAdded( 'woocommerce_valid_order_statuses_for_order_again', \Closure::class, PHP_INT_MAX );
+		WP_Mock::expectAction( 'woocommerce_view_order', 123 );
+		WP_Mock::userFunction( 'remove_filter' )->andReturn( true );
+
+		$summary = InquiryList::items_summary( $order );
+		ob_start();
+		InquiryList::details( $order );
+		$details = (string) ob_get_clean();
+		foreach ( array( $summary, $details ) as $view ) {
+			$this->assertSame( (int) $visible, substr_count( $view, 'H2-12K-T3' ) );
+			$this->assertSame( (int) $visible, substr_count( $view, 'H2-10K-T3' ) );
+			$this->assertSame( $visible, str_contains( $view, 'Discussed with Genie' ) );
+			$this->assertStringNotContainsStringIgnoringCase( 'private', $view );
+		}
+		$this->assertSame( $visible ? 'Discussed with Genie — H2-12K-T3, H2-10K-T3' : 'A question', $summary );
+	}
+
+	/**
+	 * Membership, conversation binding and erasure each affect access.
+	 *
+	 * @return array<string,array{int,string,bool,bool}>
+	 */
+	public static function discussion_cases(): array {
+		return array(
+			'owner'          => array( 6, '91', false, true ),
+			'other customer' => array( 7, '91', false, false ),
+			'guest'          => array( 0, '91', false, false ),
+			'other thread'   => array( 6, '92', false, false ),
+			'erased'         => array( 6, '91', true, false ),
 		);
 	}
 

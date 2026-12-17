@@ -451,6 +451,7 @@ final class AccountTemplatesTest extends TestCase {
 		$this->assertSame( 3, substr_count( $html, '<span class="linker-account-tile-count">1</span>' ) );
 		$this->assertStringContainsString( '<span class="linker-account-tile-count">0</span>', $html );
 		$this->assertSame( 3, substr_count( $html, 'linker-account-row-number' ) );
+		$this->assertSame( 3, substr_count( $html, 'linker-account-row-count' ) );
 		$this->assertSame( 3, substr_count( $html, '#20' ) );
 		$this->assertStringContainsString( 'linker-account-panel', $html );
 		$this->assertStringContainsString( 'linker-account-empty', $html );

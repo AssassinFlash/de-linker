@@ -13,6 +13,33 @@ namespace Linker\Commerce\Genie;
 final class ProjectBrief {
 
 	/**
+	 * Read only model identifiers from the confirmed contact. Older selection
+	 * labels may contain free text, and the team's brief also contains quantities.
+	 *
+	 * @param \WC_Order $order Contact already scoped to its current owner.
+	 * @return list<string>
+	 */
+	public static function discussed_models( \WC_Order $order ): array {
+		$handoff = $order->get_meta( Conversation::HANDOFF_META );
+		$thread  = $handoff['conversation']['id'] ?? null;
+		$models  = $handoff['discussed_models'] ?? null;
+		if ( ! is_int( $thread ) || $thread < 1 || ! is_array( $models ) ) {
+			return array();
+		}
+		$reference = $order->get_meta( '_linker_genie_thread_id' );
+		if ( $reference !== $thread && $reference !== (string) $thread ) {
+			return array();
+		}
+		$codes = array();
+		foreach ( array_slice( $models, 0, 8 ) as $model ) {
+			if ( is_string( $model ) && preg_match( '~\A[A-Za-z0-9][A-Za-z0-9./_ +()-]{1,63}\z~', $model ) ) {
+				$codes[] = $model;
+			}
+		}
+		return array_values( array_unique( $codes ) );
+	}
+
+	/**
 	 * Reserve space for each source even on a short notification. Use the
 	 * customer's actual questions, the saved selection cards and the Woo draft.
 	 *
