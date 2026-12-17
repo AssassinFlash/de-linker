@@ -2441,7 +2441,9 @@ msgstr ""
 
 #: includes/Inquiry/Form.php:349
 msgid ""
-"Tell us what you need. The products in your solution draft will be included."
+"Your inquiry includes the products in your draft. To check your inquiry, "
+"we may review saved messages and information extracted from files in your "
+"current Genie chat. We do not attach the original files."
 msgstr ""
 
 #: includes/Inquiry/Form.php:350
