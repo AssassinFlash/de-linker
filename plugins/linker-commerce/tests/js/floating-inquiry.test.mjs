@@ -7,7 +7,7 @@ const { JSDOM } = createRequire( import.meta.url )( '../../../linker-tools/node_
 const client = readFileSync( new URL( '../../assets/floating-inquiry.js', import.meta.url ), 'utf8' );
 const key = 'lk_proactive_inquiry_seen';
 
-function page( { phone = false, seen = false, models = false } = {} ) {
+function page( { phone = false, seen = false, models = false, catalogue = false } = {} ) {
 	const dom = new JSDOM( `<main id="linker-products"><input><button data-linker-direct-inquiry>Quote</button></main>
 		<dialog></dialog><template id="lk-floating-cta-template"><aside class="lk-glass-dock"></aside>
 		<aside class="lk-proactive-advisor" hidden><button data-inq-advisor-close>Close</button></aside>
@@ -24,6 +24,25 @@ function page( { phone = false, seen = false, models = false } = {} ) {
 	}
 	window.matchMedia = () => ( { matches: phone } );
 	window.ResizeObserver = class { observe() {} };
+	const observed = new Map();
+	if ( catalogue ) {
+		document.querySelector( '#linker-products' ).insertAdjacentHTML( 'beforeend', `
+			<div class="product-results"><div data-catalog-listing>
+				<article class="sf-card"><button data-linker-direct-inquiry>Quote</button><a data-card-atc>Add to draft</a></article>
+			</div></div>` );
+		window.ResizeObserver = class {
+			constructor( callback ) { this.notify = callback; }
+			observe( element ) {
+				element.getBoundingClientRect = () => ( { height: 58, top: 930, bottom: 988, left: 12, right: 378 } );
+				if ( element.matches( phone ? '.lk-mobile-cta-bar' : '.lk-glass-dock' ) ) this.notify();
+			}
+		};
+		window.IntersectionObserver = class {
+			constructor( callback ) { this.notify = callback; }
+			observe( element ) { observed.set( element, this.notify ); }
+			disconnect() { observed.clear(); }
+		};
+	}
 	window.performance.now = () => age;
 	window.setTimeout = ( callback ) => { dwell = callback; return 1; };
 	Object.defineProperty( document.documentElement, 'scrollHeight', { value: 2000 } );
@@ -41,6 +60,12 @@ function page( { phone = false, seen = false, models = false } = {} ) {
 		scroll( fraction ) { window.scrollY = fraction * 1000; window.dispatchEvent( new window.Event( 'scroll' ) ); },
 		exit() { document.dispatchEvent( new window.MouseEvent( 'mouseout', { clientY: 8, relatedTarget: null } ) ); },
 		dwell() { dwell(); },
+		overlap( intersecting ) {
+			const draft = document.querySelector( '[data-card-atc]' );
+			for ( const [ target, notify ] of observed ) {
+				notify( [ { target, isIntersecting: target.contains( draft ) && intersecting } ] );
+			}
+		},
 	};
 }
 
@@ -114,3 +139,27 @@ test( 'the advisor defers to visible solution cards, including on return after i
 		assert.equal( p.advisor.hidden, true );
 	} finally { p.window.close(); }
 } );
+
+for ( const phone of [ true, false ] ) {
+	test( ( phone ? 'mobile' : 'desktop' ) + ' quick quote yields to catalogue actions before and after an instant search', () => {
+		const p = page( { phone, catalogue: true } );
+		try {
+			const covered = () => p.document.body.hasAttribute( 'data-lk-inquiry-covered' );
+			p.overlap( true );
+			assert.equal( covered(), true );
+			p.at( 13000 );
+			p.exit();
+			assert.equal( p.advisor.hidden, true );
+			p.overlap( false );
+			assert.equal( covered(), false );
+			const listing = p.document.querySelector( '[data-catalog-listing]' );
+			listing.replaceWith( listing.cloneNode( true ) );
+			p.overlap( true );
+			assert.equal( covered(), true );
+			p.overlap( false );
+			assert.equal( covered(), false );
+			p.exit();
+			assert.equal( p.advisor.hidden, phone );
+		} finally { p.window.close(); }
+	} );
+}

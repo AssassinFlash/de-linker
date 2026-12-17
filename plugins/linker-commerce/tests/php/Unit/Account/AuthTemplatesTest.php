@@ -44,8 +44,23 @@ final class AuthTemplatesTest extends TestCase {
 
 	/** Only the published workspace pair can resume Genie, and a receipt still takes precedence. */
 	public function test_workspace_return_through_account_forms(): void {
-		$en      = 'https://site.test/genie/';
-		$de      = 'https://site.test/de/genie/';
+		$this->check_workspace_return( 'genie', 'genie' );
+	}
+
+	/** The draft resumes in the shopper's language without replaying any cart actions. */
+	public function test_draft_return_through_account_forms(): void {
+		$this->check_workspace_return( 'cart', 'loesungsentwurf' );
+	}
+
+	/**
+	 * Check the same public return contract on both native account forms.
+	 *
+	 * @param string $slug English slug.
+	 * @param string $translated German slug.
+	 */
+	private function check_workspace_return( string $slug, string $translated ): void {
+		$en      = 'https://site.test/' . $slug . '/';
+		$de      = 'https://site.test/de/' . $translated . '/';
 		$account = 'https://site.test/my-account/';
 		$auth    = new AuthTemplates();
 		$this->plain_text();
@@ -58,7 +73,7 @@ final class AuthTemplatesTest extends TestCase {
 		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $query, string $url ): string => $url . '?redirect_to=' . $query['redirect_to'] );
 		WP_Mock::userFunction( 'get_option' )->with( 'show_on_front' )->andReturn( 'posts' );
 		WP_Mock::userFunction( 'url_to_postid' )->andReturn( 0 );
-		WP_Mock::userFunction( 'wc_get_page_id' )->andReturn( 0 );
+		WP_Mock::userFunction( 'wc_get_page_id' )->andReturnUsing( static fn( string $page ): int => 'cart' === $page && 'cart' === $slug ? 1 : 0 );
 		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array() );
 		$english    = new \WP_Post(
 			(object) array(
@@ -70,10 +85,10 @@ final class AuthTemplatesTest extends TestCase {
 		);
 		$german     = clone $english;
 		$german->ID = 2;
-		WP_Mock::userFunction( 'get_page_by_path' )->with( 'genie' )->andReturn( $english );
+		WP_Mock::userFunction( 'get_page_by_path' )->andReturnUsing( static fn( string $page ) => $slug === $page ? $english : null );
 		WP_Mock::userFunction( 'get_post' )->andReturnUsing( static fn( int $id ) => 1 === $id ? $english : $german );
 		WP_Mock::userFunction( 'get_permalink' )->andReturnUsing( static fn( int $id ): string => 1 === $id ? $en : $de );
-		WP_Mock::userFunction( 'get_the_title' )->andReturn( 'Genie' );
+		WP_Mock::userFunction( 'get_the_title' )->andReturn( $slug );
 		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( int $id, string $lang ): int => 'de' === $lang ? 2 : 1 );
 		$before = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the fixture.
 		try {
@@ -83,12 +98,16 @@ final class AuthTemplatesTest extends TestCase {
 			$this->assertSame( array( 'redirect_to' => rawurlencode( $en ) ), AccountReturn::query( 'en' ) );
 			$_GET['redirect_to'] = $en;
 			$this->assertSame( array( 'redirect_to' => rawurlencode( $de ) ), AccountReturn::query( 'de' ) );
-			$_GET['linker_quotation'] = '81';
-			$this->assertSame( array(), AccountReturn::query() );
-			unset( $_GET['linker_quotation'] );
+			foreach ( array( 'linker_inquiry', 'linker_quotation' ) as $receipt ) {
+				$_GET[ $receipt ] = '81';
+				$this->assertSame( array(), AccountReturn::query() );
+				$this->assertSame( $account, $auth->login_destination( $account ) );
+				unset( $_GET[ $receipt ] );
+			}
 			$german->post_status = 'draft';
 			$this->assertSame( array(), AccountReturn::query( 'de' ) );
-			foreach ( array( $de, 'https://other.test/genie/', $en . '?conversation_id=81', $en . '#private', 'https://site.test/contact/' ) as $invalid ) {
+			$this->assertSame( '', AccountReturn::validated( $de, 'en' ) );
+			foreach ( array( $de, 'https://other.test/' . $slug . '/', $en . '?conversation_id=81', $en . '?add-to-cart=12', $en . '#private', $en . 'extra/', 'https://site.test/contact/' ) as $invalid ) {
 				$_GET['redirect_to'] = $invalid;
 				$this->assertSame( $account, $auth->login_destination( $account ), $invalid );
 			}

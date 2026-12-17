@@ -16,6 +16,22 @@
 		(open ? close : opener).focus();
 	}
 
+	// LanguageLinks renders the translated category paths and validated facets.
+	// Reuse those destinations for every switch without adding a history entry per keystroke.
+	function syncNavigation(archive, source) {
+		var selector = 'a[data-linker-language-choice][href]';
+		var links = new Map();
+		source.querySelectorAll(selector).forEach(link => {
+			links.set(link.dataset.linkerLanguageChoice, new URL(link.getAttribute('href'), archive).href);
+		});
+		archive.hash = window.location.hash;
+		window.history.replaceState(window.history.state, '', archive.href);
+		document.querySelectorAll(selector).forEach(link => {
+			var href = links.get(link.dataset.linkerLanguageChoice);
+			if (href) link.href = href;
+		});
+	}
+
 	// Use the archive itself so a search includes models on every page and honours active facets.
 	var delay;
 	var pending;
@@ -52,14 +68,17 @@
 					var existing = sidebar.querySelector('.frange input[type="number"][name="' + field.name + '"]');
 					if (existing) field.replaceWith(existing);
 				});
-				var hub = document.querySelector('.wb-hub-context');
-				var nextHub = source.content.querySelector('.wb-hub-context');
-				if (hub && nextHub) hub.replaceWith(nextHub);
+				// The footer inquiry also carries the current product selection.
+				for (const selector of ['.wb-hub-context', '.linker-contact-products']) {
+					const next = source.content.querySelector(selector);
+					if (next) document.querySelector(selector)?.replaceWith(next);
+				}
 				document.querySelector('.lk-equipment-index')?.remove();
 				var index = source.content.querySelector('.lk-equipment-index');
 				listing.replaceWith(result);
 				if (index) result.after(index);
 				sidebar.replaceChildren(...filters.childNodes);
+				syncNavigation(new URL(response.url || url.href), source.content);
 				if (focused) {
 					var replacement = focused.isConnected ? focused : focused.id && document.getElementById(focused.id);
 					if (!replacement && focused.matches('a[href]')) {
