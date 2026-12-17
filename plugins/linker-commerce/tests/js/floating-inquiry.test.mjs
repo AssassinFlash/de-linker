@@ -7,7 +7,7 @@ const { JSDOM } = createRequire( import.meta.url )( '../../../linker-tools/node_
 const client = readFileSync( new URL( '../../assets/floating-inquiry.js', import.meta.url ), 'utf8' );
 const key = 'lk_proactive_inquiry_seen';
 
-function page( { phone = false, seen = false, models = false, catalogue = false, matrix = false } = {} ) {
+function page( { phone = false, seen = false, models = false, catalogue = false, matrix = false, product = false } = {} ) {
 	const dom = new JSDOM( `<main id="linker-products"><input><button data-linker-direct-inquiry>Quote</button></main>
 		<dialog></dialog><template id="lk-floating-cta-template"><aside class="lk-glass-dock"></aside>
 		<aside class="lk-proactive-advisor" hidden><button data-inq-advisor-close>Close</button></aside>
@@ -25,6 +25,13 @@ function page( { phone = false, seen = false, models = false, catalogue = false,
 	window.matchMedia = () => ( { matches: phone } );
 	window.ResizeObserver = class { observe() {} };
 	const observed = new Map();
+	if ( product ) {
+		document.querySelector( 'main' ).outerHTML = `<main id="tv-storefront-pdp">
+			<aside class="pdp-purchase"><div class="pdp-buy-inner">
+				<div class="pdp-price">Sign in</div>
+				<div class="lk-inquiry-actions"><button>Quote</button></div>
+			</div></aside></main>`;
+	}
 	if ( catalogue || matrix ) {
 		document.querySelector( '#linker-products' ).insertAdjacentHTML( 'beforeend', matrix ? `
 			<div id="linker-compatibility-matrix"><details open class="lk-matrix-series"><summary>ETR</summary>
@@ -32,6 +39,8 @@ function page( { phone = false, seen = false, models = false, catalogue = false,
 			<div class="product-results"><div data-catalog-listing>
 				<article class="sf-card"><button data-linker-direct-inquiry>Quote</button><a data-card-atc>Add to draft</a></article>
 			</div></div>` );
+	}
+	if ( catalogue || matrix || product ) {
 		window.ResizeObserver = class {
 			constructor( callback ) { this.notify = callback; }
 			observe( element ) {
@@ -40,9 +49,16 @@ function page( { phone = false, seen = false, models = false, catalogue = false,
 			}
 		};
 		window.IntersectionObserver = class {
-			constructor( callback ) { this.notify = callback; }
-			observe( element ) { observed.set( element, this.notify ); }
-			disconnect() { observed.clear(); }
+			constructor( callback, { rootMargin = '0 0 0 0' } = {} ) {
+				this.notify = callback;
+				this.margins = rootMargin.split( ' ' ).map( parseFloat );
+			}
+			observe( element ) { observed.set( element, this ); }
+			disconnect() {
+				for ( const [ target, observer ] of observed ) {
+					if ( observer === this ) observed.delete( target );
+				}
+			}
 		};
 	}
 	window.performance.now = () => age;
@@ -64,9 +80,14 @@ function page( { phone = false, seen = false, models = false, catalogue = false,
 		dwell() { dwell(); },
 		overlap( intersecting ) {
 			const draft = document.querySelector( '[data-card-atc]' );
-			for ( const [ target, notify ] of observed ) {
+			for ( const [ target, { notify } ] of observed ) {
 				notify( [ { target, isIntersecting: target.contains( draft ) && intersecting } ] );
 			}
+		},
+		position( selector, y ) {
+			const target = document.querySelector( selector );
+			const { notify, margins: [ top, , bottom ] } = observed.get( target );
+			notify( [ { target, isIntersecting: y >= -top && y <= window.innerHeight + bottom } ] );
 		},
 	};
 }
@@ -143,6 +164,26 @@ test( 'the advisor defers to visible solution cards, including on return after i
 } );
 
 for ( const phone of [ true, false ] ) {
+	test( ( phone ? 'mobile' : 'desktop' ) + ' hides duplicate product actions throughout the viewport', () => {
+		const p = page( { phone, product: true } );
+		try {
+			const covered = () => p.document.body.hasAttribute( 'data-lk-inquiry-covered' );
+			p.position( '.lk-inquiry-actions', 950 );
+			assert.equal( covered(), true );
+			p.position( '.lk-inquiry-actions', 500 );
+			assert.equal( covered(), true );
+			p.window.dispatchEvent( new p.window.Event( 'resize' ) );
+			p.position( '.pdp-price', 300 );
+			assert.equal( covered(), true );
+			p.position( '.lk-inquiry-actions', -100 );
+			assert.equal( covered(), false );
+			p.position( '.pdp-price', 950 );
+			assert.equal( covered(), true );
+			p.position( '.pdp-price', 500 );
+			assert.equal( covered(), false );
+		} finally { p.window.close(); }
+	} );
+
 	test( ( phone ? 'mobile' : 'desktop' ) + ' quick quote yields to catalogue actions before and after an instant search', () => {
 		const p = page( { phone, catalogue: true } );
 		try {

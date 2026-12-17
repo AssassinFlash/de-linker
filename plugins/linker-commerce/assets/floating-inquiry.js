@@ -46,12 +46,21 @@
 		window.addEventListener( 'resize', syncCoverage, { passive: true } );
 
 		if ( bar ) {
-			// Share one observer for native actions, replaceable catalogue results
-			// and matrix disclosures that contain controls and document links.
-			const targets = body.querySelectorAll(
+			function trackCoverage( entries ) {
+				for ( const entry of entries ) {
+					if ( entry.isIntersecting ) overlaps.add( entry.target );
+					else overlaps.delete( entry.target );
+				}
+				syncCoverage();
+			}
+
+			// Only the current product's actions duplicate the dock across the viewport.
+			const primary = body.querySelector( '#tv-storefront-pdp .pdp-buy-inner > .lk-inquiry-actions' );
+			if ( primary ) new IntersectionObserver( trackCoverage ).observe( primary );
+			const targets = Array.from( body.querySelectorAll(
 				'#tv-storefront-pdp .pdp-purchase :is(.pdp-price, .lk-inquiry-actions), #linker-products .product-results,' +
 				' #linker-compatibility-matrix :is(.lk-matrix-filters, .lk-matrix-series, .lk-matrix-handoff)'
-			);
+			) ).filter( ( target ) => target !== primary );
 			const dock = targets.length ? body.querySelector( '.lk-glass-dock' ) : null;
 			let observer;
 			function measure() {
@@ -59,7 +68,7 @@
 				if ( phone.matches && row.height ) body.style.setProperty( '--lk-mobile-action-h', row.height + 'px' );
 				if ( ! targets.length ) return;
 				observer?.disconnect();
-				overlaps.clear();
+				targets.forEach( ( target ) => overlaps.delete( target ) );
 				if ( ! row?.height ) {
 					syncCoverage();
 					return;
@@ -73,13 +82,7 @@
 					row.bottom - window.innerHeight,
 					phone.matches ? 0 : -row.left,
 				];
-				observer = new IntersectionObserver( ( entries ) => {
-					for ( const entry of entries ) {
-						if ( entry.isIntersecting ) overlaps.add( entry.target );
-						else overlaps.delete( entry.target );
-					}
-					syncCoverage();
-				}, {
+				observer = new IntersectionObserver( trackCoverage, {
 					rootMargin: margins.map( ( margin ) => Math.ceil( margin ) + 'px' ).join( ' ' ),
 				} );
 				targets.forEach( ( target ) => observer.observe( target ) );
