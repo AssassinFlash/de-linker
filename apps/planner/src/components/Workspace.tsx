@@ -729,7 +729,7 @@ export function Workspace({
 					locale={config.locale}
 					projectIndex={projectIndex}
 					hidden={firstVisitComparison || Boolean(entryHints?.roof)}
-					select={select}
+					select={(id) => select(id, "sc-project")}
 					recheck={recheck}
 				/>
 				<footer hidden={firstVisitComparison}>
