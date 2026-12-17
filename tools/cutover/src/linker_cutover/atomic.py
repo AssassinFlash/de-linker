@@ -14,7 +14,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from linker_cutover import p0a, planner_contracts, public_assets
+from linker_cutover import guide_mesh, p0a, planner_contracts, public_assets
 from linker_cutover.target import CutoverError, Target
 
 
@@ -392,6 +392,7 @@ def publish(
     deploy_id: str,
     on_switch: Callable[[], None] | None = None,
     after_switch: str = "",
+    repository: Path | None = None,
     completed_uploads: dict[str, str] | None = None,
     on_uploaded: Callable[[str, str], None] | None = None,
 ) -> Receipt:
@@ -504,7 +505,7 @@ def publish(
         )
     )
     source = {item.relative: item.source for item in artifacts}
-    commerce = "wp-content/plugins/linker-commerce"
+    commerce = guide_mesh.PLUGIN
     tools = "wp-content/plugins/linker-tools"
     needs_snapshot = False
     if commerce in source and (source[commerce] / p0a.PAGE_STYLES).is_file():
@@ -604,6 +605,12 @@ def publish(
                 ],
             )
             or ":"
+        )
+        + " && "
+        + (
+            guide_mesh.check_script(target, _siblings(commerce).next, repository)
+            if commerce in source
+            else ":"
         )
         + "; }"
         + "; then\nexit 1\nfi\n"
