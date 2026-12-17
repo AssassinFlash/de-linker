@@ -2934,7 +2934,7 @@ msgid "Find an inquiry"
 msgstr ""
 
 #: includes/Presentation/AccountTemplates.php:491
-msgid "Inquiry number"
+msgid "Inquiry or quotation number"
 msgstr ""
 
 #: includes/Presentation/AccountTemplates.php:492

@@ -3184,8 +3184,8 @@ msgid "Find an inquiry"
 msgstr "Anfrage finden"
 
 #: includes/Presentation/AccountTemplates.php:491
-msgid "Inquiry number"
-msgstr "Anfragenummer"
+msgid "Inquiry or quotation number"
+msgstr "Anfrage- oder Angebotsnummer"
 
 #: includes/Presentation/AccountTemplates.php:492
 msgid "No matching inquiries."

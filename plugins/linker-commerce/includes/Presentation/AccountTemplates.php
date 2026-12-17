@@ -12,6 +12,7 @@ namespace Linker\Commerce\Presentation;
 use Linker\Commerce\Account\DocumentDownload;
 use Linker\Commerce\Account\SavedSolutionReview;
 use Linker\Commerce\Account\InquiryList;
+use Linker\Commerce\Account\InquirySearch;
 use Linker\Commerce\Account\SavedSolutions;
 use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Gating\PriceDisplay;
@@ -163,7 +164,7 @@ final class AccountTemplates {
 					$content,
 					array(
 						'{{inquiry-search-url}}' => $this->url( array( 'endpoint' => 'orders' ) ),
-						'{{inquiry-number}}'     => esc_attr( $this->inquiry_number() ),
+						'{{inquiry-number}}'     => esc_attr( InquirySearch::number() ),
 						'{{order-notices}}'      => $order_notices,
 					)
 				);
@@ -195,8 +196,8 @@ final class AccountTemplates {
 				return esc_html__( 'Confirm inquiry', 'linker-commerce' );
 			}
 			$value = is_wc_endpoint_url() ? WC()->query->get_endpoint_title( WC()->query->get_current_endpoint() ) : __( 'Overview', 'linker-commerce' );
-			if ( is_wc_endpoint_url( 'orders' ) && in_array( $this->selected_status(), $this->statuses(), true ) ) {
-				$value .= ' · ' . wc_get_order_status_name( $this->selected_status() );
+			if ( is_wc_endpoint_url( 'orders' ) && in_array( InquirySearch::status(), InquirySearch::STATUSES, true ) ) {
+				$value .= ' · ' . InquirySearch::label( InquirySearch::status() );
 			}
 		} elseif ( 'open-url' === $key ) {
 			$value = add_query_arg( 'inquiry-status', 'open', wc_get_account_endpoint_url( 'orders' ) );
@@ -214,7 +215,7 @@ final class AccountTemplates {
 				$value = add_query_arg( array( 'saved_solution' => (int) $this->row['id'] ), $value );
 			}
 		} elseif ( in_array( $key, array( 'all-current', 'open-current' ), true ) ) {
-			$value = ( 'open-current' === $key ? $this->open_only() : '' === $this->selected_status() && '' === $this->inquiry_number() ) ? 'page' : 'false';
+			$value = ( 'open-current' === $key ? 'open' === InquirySearch::status() : '' === InquirySearch::status() && '' === InquirySearch::number() ) ? 'page' : 'false';
 		}
 		if ( in_array( $key, array( 'icon', 'total', 'items', 'nonce', 'remove-nonce', 'tiles', 'rows' ), true ) ) {
 			// 'icon' is fixed markup from nav_icon()/document_icon(), never request
@@ -489,7 +490,7 @@ final class AccountTemplates {
 			'overview'        => __( 'Overview', 'linker-commerce' ),
 			'inquiries'       => __( 'Inquiries', 'linker-commerce' ),
 			'find-inquiry'    => __( 'Find an inquiry', 'linker-commerce' ),
-			'inquiry-number'  => __( 'Inquiry number', 'linker-commerce' ),
+			'inquiry-number'  => __( 'Inquiry or quotation number', 'linker-commerce' ),
 			'no-match'        => __( 'No matching inquiries.', 'linker-commerce' ),
 			'all'             => __( 'All inquiries', 'linker-commerce' ),
 			'open'            => __( 'Open inquiries', 'linker-commerce' ),
@@ -574,7 +575,7 @@ final class AccountTemplates {
 						$html .= $this->fragment( 'inquiry-card', $this->order_row( $order ) );
 					}
 				}
-				return '' === $html ? $this->fragment( '' === $this->inquiry_number() ? 'empty-inquiries' : 'inquiry-no-results' ) : $html;
+				return '' === $html ? $this->fragment( '' === InquirySearch::number() ? 'empty-inquiries' : 'inquiry-no-results' ) : $html;
 			case 'summary':
 				$order = $this->args['order'] ?? null;
 				// phpcs:ignore WordPress.WP.Capabilities.Unknown -- Woo's per-order meta capability.
@@ -614,7 +615,7 @@ final class AccountTemplates {
 						'completed'         => $order->has_status( 'completed' ),
 						'cancelled'         => $order->has_status( 'cancelled' ),
 					);
-					$stages  = $this->statuses();
+					$stages  = InquirySearch::STATUSES;
 					if ( ! $order->get_items() && ! $reached[ Statuses::QUOTATION ] && ! $order->has_status( Statuses::QUOTATION ) ) {
 						$stages = array_diff( $stages, array( Statuses::QUOTATION ) );
 					}
@@ -626,7 +627,7 @@ final class AccountTemplates {
 								'label'   => $current ? Statuses::customer_label( $order, wc_get_order_status_name( $status ) ) : wc_get_order_status_name( $status ),
 								'current' => $current ? 'step' : 'false',
 								'status'  => $status,
-								'state'   => $current ? 'now' : ( ( $reached[ $status ] ?? false ) ? 'done' : 'todo' ),
+								'state'   => $current ? 'now' : ( $reached[ $status ] ? 'done' : 'todo' ),
 							)
 						);
 					}
@@ -726,13 +727,13 @@ final class AccountTemplates {
 		$customer = get_current_user_id();
 		$orders   = $this->overview_orders();
 		$tiles    = '';
-		foreach ( $this->statuses() as $status ) {
+		foreach ( InquirySearch::STATUSES as $status ) {
 			$of_status = array_values( array_filter( $orders, static fn ( WC_Order $order ): bool => $order->has_status( $status ) ) );
 			$tiles    .= $this->fragment(
 				'tile',
 				array(
 					'status' => $status,
-					'title'  => wc_get_order_status_name( $status ),
+					'title'  => InquirySearch::label( $status ),
 					'count'  => count( $of_status ),
 					'url'    => add_query_arg( array( 'inquiry-status' => $status ), wc_get_account_endpoint_url( 'orders' ) ),
 				)
@@ -820,15 +821,6 @@ final class AccountTemplates {
 	}
 
 	/**
-	 * The four inquiry states, in the order the account reads them.
-	 *
-	 * @return list<string>
-	 */
-	private function statuses(): array {
-		return array( Statuses::RECEIVED, Statuses::QUOTATION, 'completed', 'cancelled' );
-	}
-
-	/**
 	 * The documents list the Documents page reads, so the dashboard's entry
 	 * and the page can never disagree about what a document is.
 	 */
@@ -843,53 +835,13 @@ final class AccountTemplates {
 	}
 
 	/**
-	 * The open tab changes only Woo's query, retaining its customer and paging.
+	 * Apply the buyer's filters to Woo's account query.
 	 *
-	 * @param array<string, mixed> $query Woo's account query.
-	 * @return array<string, mixed>
-	 */
-	/**
-	 * Adds the selected status to the query Woo runs, if there is a valid
-	 * selection; anything unselected or invalid leaves the query untouched.
-	 *
-	 * @param array<string, mixed> $query Query as passed to wc_get_orders().
+	 * @param array<string, mixed> $query Account orders query.
 	 * @return array<string, mixed>
 	 */
 	public function orders_query( array $query ): array {
-		$number = $this->inquiry_number();
-		if ( '' !== $number ) {
-			// The receipt's number is the native Woo order ID on this site.
-			// Woo translates post__in to its HPOS id filter and keeps customer scope.
-			$id                = ltrim( $number, '#' );
-			$query['post__in'] = array( ctype_digit( $id ) ? (int) $id : 0 );
-		}
-		if ( $this->open_only() ) {
-			$query['status'] = array( Statuses::RECEIVED, Statuses::QUOTATION );
-		} else {
-			$status = $this->selected_status();
-			if ( in_array( $status, $this->statuses(), true ) ) {
-				$query['status'] = array( $status );
-			}
-		}
-		return $query;
-	}
-
-	/** Customer-entered inquiry number from the receipt. */
-	private function inquiry_number(): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only search.
-		return isset( $_GET['inquiry_number'] ) && is_string( $_GET['inquiry_number'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['inquiry_number'] ) ) ) : '';
-	}
-
-	/** Read-only list selection, never an action or a mutation. */
-	private function open_only(): bool {
-		return 'open' === $this->selected_status();
-	}
-
-	/** Validated selection shared by the heading, tabs, query and pagination. */
-	private function selected_status(): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter.
-		$status = isset( $_GET['inquiry-status'] ) && is_string( $_GET['inquiry-status'] ) ? sanitize_key( wp_unslash( $_GET['inquiry-status'] ) ) : '';
-		return in_array( $status, array_merge( $this->statuses(), array( 'open' ) ), true ) ? $status : '';
+		return InquirySearch::filter( $query );
 	}
 
 	/**
@@ -898,8 +850,9 @@ final class AccountTemplates {
 	 * @param int $page Page number.
 	 */
 	private function page_url( int $page ): string {
-		$url = wc_get_endpoint_url( 'orders', (string) $page );
-		return '' === $this->selected_status() ? $url : add_query_arg( array( 'inquiry-status' => $this->selected_status() ), $url );
+		$url    = wc_get_endpoint_url( 'orders', (string) $page );
+		$status = InquirySearch::status();
+		return '' === $status ? $url : add_query_arg( array( 'inquiry-status' => $status ), $url );
 	}
 
 	/**
