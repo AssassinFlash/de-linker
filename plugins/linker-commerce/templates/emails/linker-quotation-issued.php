@@ -15,6 +15,8 @@
  * @var WC_Email $email              The email.
  */
 
+use Linker\Commerce\Presentation\AccountLinks;
+
 defined( 'ABSPATH' ) || exit;
 
 /** This action is documented in woocommerce/templates/emails/customer-on-hold-order.php */
@@ -42,8 +44,8 @@ if ( '' !== $valid_until ) {
 }
 ?>
 </p>
-<p><a class="button" href="<?php echo esc_url( $quotation_url ); ?>"><?php esc_html_e( 'Open quotation', 'linker-commerce' ); ?></a></p>
 <?php
+AccountLinks::email_button( $quotation_url, __( 'Open quotation', 'linker-commerce' ) );
 if ( $additional_content ) {
 	echo wp_kses_post( wpautop( wptexturize( $additional_content ) ) );
 }

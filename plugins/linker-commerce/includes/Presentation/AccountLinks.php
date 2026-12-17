@@ -19,6 +19,20 @@ final class AccountLinks {
 		return wc_get_endpoint_url( 'edit-address', 'billing', wc_get_page_permalink( 'myaccount' ) );
 	}
 
+	/**
+	 * Render the primary account link in an email without storefront styles.
+	 *
+	 * @param string $url   Destination for this recipient.
+	 * @param string $label Localized action.
+	 */
+	public static function email_button( string $url, string $label ): void {
+		?>
+		<p style="margin: 20px 0;">
+			<a href="<?php echo esc_url( $url ); ?>" style="display: block; padding: 16px; background-color: #0c766a; border-radius: 10px; color: #ffffff; font-size: 16px; font-weight: 700; line-height: 24px; text-align: center; text-decoration: none;"><?php echo esc_html( $label ); ?></a>
+		</p>
+		<?php
+	}
+
 	/** Data fragments used by the LC partials and the tool mount. */
 	public function register(): void {
 		add_action( 'wp_enqueue_scripts', array( $this, 'planner_links' ) );

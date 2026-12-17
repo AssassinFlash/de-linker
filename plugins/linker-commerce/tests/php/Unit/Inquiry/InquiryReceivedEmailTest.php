@@ -89,9 +89,17 @@ final class InquiryReceivedEmailTest extends TestCase {
 		$order = Mockery::mock( WC_Order::class );
 		$order->allows( 'get_customer_id' )->andReturn( 8 );
 		$order->allows( 'get_order_number' )->andReturn( '20' );
-		$order->allows( 'get_view_order_url' )->andReturn( 'https://site.test/account/view-order/20/' );
+		$order->allows( 'get_id' )->andReturn( 20 );
+		$order->allows( 'get_meta' )->with( OrderLocale::META )->andReturn( 'de_DE_formal' );
+		WP_Mock::userFunction( 'pll_get_post', array( 'return' => 42 ) );
+		WP_Mock::userFunction( 'get_permalink', array( 'return' => 'https://site.test/de/mein-konto/' ) );
+		WP_Mock::userFunction( 'wc_get_endpoint_url' )
+			->with( 'view-order', '20', 'https://site.test/de/mein-konto/' )
+			->andReturn( 'https://site.test/de/mein-konto/anfrage/20/' );
+
 		$body = $this->receipt_html( $order );
-		self::assertStringContainsString( 'https://site.test/account/view-order/20/', $body );
+		self::assertStringContainsString( 'https://site.test/de/mein-konto/anfrage/20/', $body );
+		self::assertStringNotContainsString( 'linker_key=', $body );
 		self::assertStringContainsString( '#20', $body );
 	}
 

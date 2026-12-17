@@ -12,10 +12,12 @@ namespace Linker\Commerce\Tests\Integration;
 use Linker\Commerce\Inquiry\Emails\InquiryReceivedEmail;
 use Linker\Commerce\Tests\Fixtures\NormalMailAuthorizationFixture;
 use Linker\Commerce\Mail\JobStore;
+use Linker\Commerce\Mail\LocaleSwitch;
 use Linker\Commerce\Mail\Outbox;
 use Linker\Commerce\Mail\Throttle;
 use Linker\Commerce\Registration\Approval;
 use Linker\Commerce\Registration\Emails\ApprovedEmail;
+use Linker\Commerce\Registration\Emails\RestrictedEmail;
 use WC_Order;
 
 /**
@@ -68,7 +70,7 @@ final class LanguageLinksInMailTest extends IntegrationTestCase {
 			}
 		);
 		WC()->mailer();
-		foreach ( array( ApprovedEmail::ID, InquiryReceivedEmail::ID ) as $id ) {
+		foreach ( array( ApprovedEmail::ID, RestrictedEmail::ID, InquiryReceivedEmail::ID ) as $id ) {
 			$name                    = 'woocommerce_' . $id . '_settings';
 			$this->settings[ $name ] = get_option( $name );
 			delete_option( $name );
@@ -127,6 +129,60 @@ final class LanguageLinksInMailTest extends IntegrationTestCase {
 		$this->assertStringNotContainsString( 'href="' . $this->english_page_url( 'myaccount' ) . '"', $messages[0]['body'], 'No English account link in a German body.' );
 	}
 
+
+	/** Restricted customers can reach their own company form from the notification. */
+	public function test_restricted_mail_links_to_the_company_editor_in_the_customer_language(): void {
+		$this->ensure_languages();
+		$this->as_user( 1 );
+		$email = WC()->mailer()->get_emails()[ RestrictedEmail::class ];
+		self::assertInstanceOf( RestrictedEmail::class, $email );
+		foreach ( array(
+			'de_DE_formal' => 'Unternehmensdaten bearbeiten',
+			'en_US'        => 'Edit company details',
+		) as $locale => $label ) {
+			$customer = $this->customer();
+			update_user_meta( $customer->get_id(), 'locale', $locale );
+			$email->trigger( $customer->get_id(), Approval::APPROVED, Approval::RESTRICTED, 'Company website' );
+			$messages = $this->to_address( (string) $customer->get_billing_email() );
+			$this->assertCount( 1, $messages );
+			$body = $messages[0]['body'];
+			$root = 'en_US' === $locale ? $this->english_page_url( 'myaccount' ) : $this->german_page_url( 'myaccount' );
+			$this->assertStringContainsString( 'Company website', $body );
+			$language = new LocaleSwitch();
+			$language->to( $locale );
+			try {
+				$editor = wc_get_endpoint_url( 'edit-address', 'billing', $root );
+			} finally {
+				$language->back();
+			}
+			$this->assertStringContainsString( 'href="' . esc_url( $editor ) . '"', $body );
+			$this->assertStringContainsString( '>' . $label . '</a>', $body );
+		}
+	}
+
+	/** Staff actions must not substitute the operator's account page for the customer's. */
+	public function test_owned_receipt_returns_to_the_inquiry_in_its_recorded_language(): void {
+		$this->ensure_languages();
+		$order = $this->inquiry_in_locale();
+		$order->set_customer_id( $this->customer()->get_id() );
+		$order->save();
+		$this->as_user( 1 );
+		$email = WC()->mailer()->get_emails()[ InquiryReceivedEmail::class ];
+		self::assertInstanceOf( InquiryReceivedEmail::class, $email );
+		// An admin review can render the German body while Woo still resolves the English page.
+		$staff_page = static fn (): int => (int) get_option( 'woocommerce_myaccount_page_id' );
+		add_filter( 'woocommerce_get_myaccount_page_id', $staff_page, PHP_INT_MAX );
+		try {
+			$message = $email->capture( $order );
+		} finally {
+			remove_filter( 'woocommerce_get_myaccount_page_id', $staff_page, PHP_INT_MAX );
+		}
+		self::assertNotNull( $message );
+		$account = $this->german_page_url( 'myaccount' );
+		$detail  = wc_get_endpoint_url( 'view-order', (string) $order->get_id(), $account );
+		self::assertStringContainsString( 'href="' . esc_url( $detail ) . '"', $message->body );
+		self::assertStringNotContainsString( 'linker_key=', $message->body );
+	}
 
 	/**
 	 * A guest inquiry from the German request form gets the German receipt,

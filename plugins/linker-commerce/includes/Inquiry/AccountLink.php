@@ -66,12 +66,16 @@ final class AccountLink {
 	}
 
 	/**
-	 * One optional entry into the existing registration page, in the inquiry's language.
+	 * Open the original inquiry or offer guest registration in the inquiry's language.
 	 *
-	 * @param WC_Order $order Guest inquiry.
+	 * @param WC_Order $order Saved inquiry.
 	 */
 	public static function url( WC_Order $order ): string {
-		return self::with_receipt( wc_get_endpoint_url( 'register', '', self::account_url( $order ) ), $order );
+		$account = self::account_url( $order );
+		if ( $order->get_customer_id() > 0 ) {
+			return wc_get_endpoint_url( 'view-order', (string) $order->get_id(), $account );
+		}
+		return self::with_receipt( wc_get_endpoint_url( 'register', '', $account ), $order );
 	}
 
 	/**
