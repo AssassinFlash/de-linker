@@ -223,8 +223,8 @@ body .lk-quote-pill, body .lk-wa-pill {
 .lk-inq-desks strong { color: #11261e; font-size: 14px; }
 .lk-inq-desks a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; font-size: 13px; }
 .lk-inq-receipt { padding-block: 14px; }
-.lk-inq-receipt h3 { margin: 0; font: 400 26px/1.2 var(--proto-font-editorial); }
 .lk-inq-receipt p { margin: 12px 0; }
+.lk-inq-receipt :is(h3, .lk-inq-receipt-title) { margin: 0; font: 400 26px/1.2 var(--proto-font-editorial); }
 #lk-direct-inquiry-dialog :where(a, button, input, select, textarea):focus-visible,
 :is(.lk-glass-dock, .lk-proactive-advisor, .lk-mobile-cta-bar) button:focus-visible,
 :is(.lk-quote-pill, .lk-wa-pill):focus-visible { outline: 2px solid #2fd07c; outline-offset: 2px; }

@@ -491,6 +491,13 @@
 			const confirmRegistration = ( text ) => {
 				const card = register.closest( '.linker-auth-register' );
 				const confirmation = card.querySelector( '[data-registration-confirmation]' ).content;
+				const headingNode = confirmation.querySelector( '[data-registration-confirmation-heading], h1, h2' );
+				if ( headingNode && headingNode.tagName !== 'H1' ) {
+					const heading = document.createElement( 'h1' );
+					heading.id = 'linker-auth-register-heading';
+					heading.replaceChildren( ...headingNode.childNodes );
+					headingNode.replaceWith( heading );
+				}
 				const status = confirmation.querySelector( '[role="status"]' );
 				status.textContent = text;
 				for ( const password of register.querySelectorAll( 'input[type="password"]' ) ) {
