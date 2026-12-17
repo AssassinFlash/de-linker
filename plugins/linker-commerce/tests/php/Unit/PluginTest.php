@@ -164,6 +164,7 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_content_signal', array( $crawl, 'content_signal' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'send_headers', array( $crawl, 'feed_link_headers' ), 15 ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'pre_get_posts', array( $crawl, 'product_feed' ), 100 ); // @phpstan-ignore argument.type
+		WP_Mock::expectFilterAdded( 'the_guid', array( $crawl, 'feed_guid' ), 5, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'self_link', array( $crawl, 'feed_self_link' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'rss2_head', array( $crawl, 'rss2_hub' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'atom_head', array( $crawl, 'atom_hub' ) ); // @phpstan-ignore argument.type
