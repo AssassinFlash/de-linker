@@ -209,6 +209,11 @@ for ( const [ region, action ] of [
 	[ 'no-results', '.linker-account-empty-inquiries p' ],
 	[ 'saved', '.linker-account-products' ],
 	[ 'receipt', '.woocommerce-customer-details address' ],
+	[ 'receipt', '.linker-unpriced-note' ],
+	[ 'receipt', '.woocommerce-order-details tbody tr' ],
+	[ 'receipt', '.woocommerce-order-details tfoot tr' ],
+	[ 'receipt', '.linker-inquiry-success' ],
+	[ 'receipt', '.linker-receipt-action' ],
 	[ 'contact', '.linker-contact-receipt' ],
 	[ 'channels', '.linker-contact-rail-card' ],
 	[ 'linker-compatibility-matrix', '.lk-matrix-brand-card' ],
@@ -240,7 +245,22 @@ for ( const [ region, action ] of [
 	}
 	if ( region === 'receipt' ) {
 		doc.body.className = 'woocommerce-order-received';
-		doc.querySelector( 'main' ).className = 'woocommerce-order';
+		const receipt = doc.querySelector( 'main' );
+		receipt.className = 'woocommerce-order';
+		receipt.insertAdjacentHTML(
+			'afterbegin',
+			`<section class="linker-inquiry-success">
+				<div class="linker-receipt-next">Check your email</div>
+				<a class="linker-receipt-action" href="/register/">Create account</a>
+			</section>
+			<section class="woocommerce-order-details">
+				<table class="woocommerce-table--order-details">
+					<tbody><tr><td>GoodWe × 3</td><td>Price after sign-in</td></tr></tbody>
+					<tfoot><tr><th>Note</th><td>Confirm lead time</td></tr></tfoot>
+				</table>
+				<p class="linker-unpriced-note">See quotation for pricing.</p>
+			</section>`
+		);
 	}
 	if ( region === 'contact' || region === 'channels' ) {
 		doc.body.className = '';
@@ -260,11 +280,11 @@ for ( const [ region, action ] of [
 		new win.DOMRect( 20, top, 350, 72 );
 	win.eval( code );
 	await new Promise( ( resolve ) => win.requestAnimationFrame( resolve ) );
-	assert.equal( dock.hasAttribute( 'data-genie-overlap' ), true );
+	assert.equal( dock.hasAttribute( 'data-genie-overlap' ), true, action );
 	top = 400;
 	win.dispatchEvent( new win.Event( 'scroll' ) );
 	await new Promise( ( resolve ) => win.requestAnimationFrame( resolve ) );
-	assert.equal( dock.hasAttribute( 'data-genie-overlap' ), false );
+	assert.equal( dock.hasAttribute( 'data-genie-overlap' ), false, action );
 	dom.window.close();
 }
 const results = [];
