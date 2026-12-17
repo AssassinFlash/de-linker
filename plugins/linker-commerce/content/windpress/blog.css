@@ -146,9 +146,16 @@
   #tv-blog-single-v1 .reader-right { grid-column: 2; position: static; max-height: none; }
   #tv-blog-single-v1 .tv-blog-single-related-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+/* On phones the closed launcher shares the floating contact row. */
+@media (max-width:860px) {
+  body[data-lk-inquiry-covered]:has(#tv-blog-single-v1) .linker-genie:has(> .linker-genie-open[aria-expanded="false"]) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
 @media (max-width:999px) {
   #tv-blog-single-v1 .reader-adjacent { grid-template-columns: minmax(0,1fr); }
-  #tv-blog-single-v1 .reader-actions > :is(.tv-blog-single-btn-primary-lg, .lk-wa-pill) { flex: 1 1 0; min-width: 0; }
+  #tv-blog-single-v1 .reader-actions > :is(.tv-blog-single-btn-primary-lg, .lk-wa-pill) { flex: 1 1 11rem; }
   #tv-blog-single-v1 .reader-actions > a:last-child { flex-basis: 100%; }
   #tv-blog-single-v1 .tv-blog-single-map-nav a { min-height: var(--proto-control-height); padding-block: var(--proto-space-3); }
   #tv-blog-single-v1 .reader-topbar { padding-block: var(--proto-space-4); }
