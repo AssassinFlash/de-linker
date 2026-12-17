@@ -99,6 +99,26 @@ test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
 });
 
+async function expectSearchHint(page: import('@playwright/test').Page) {
+	const remaining = await page
+		.locator('#search-box')
+		.evaluate(async (input: HTMLInputElement) => {
+			await document.fonts.ready;
+			const style = getComputedStyle(input);
+			const canvas = document.createElement('canvas').getContext('2d')!;
+			canvas.font = getComputedStyle(input, '::placeholder').font;
+			return (
+				input.getBoundingClientRect().width -
+				parseFloat(style.paddingLeft) -
+				parseFloat(style.paddingRight) -
+				parseFloat(style.borderLeftWidth) -
+				parseFloat(style.borderRightWidth) -
+				canvas.measureText(input.placeholder).width
+			);
+		});
+	expect(remaining).toBeGreaterThanOrEqual(0);
+}
+
 for (const lang of ['en', 'de'] as const) {
 	test(`${lang}: the mobile drawer releases its controls across a layout change`, async ({
 		page,
@@ -110,6 +130,7 @@ for (const lang of ['en', 'de'] as const) {
 		const drawer = page.locator('#sidebar-filters');
 		const open = page.locator('#product-filter-open');
 		const close = page.locator('#product-filter-close');
+		await expectSearchHint(page);
 		const original = await archiveFacts(page);
 		expect(original.applied).toBe('2');
 		expect(original.cards).toBeGreaterThan(0);
@@ -119,6 +140,7 @@ for (const lang of ['en', 'de'] as const) {
 		await page.setViewportSize({ width: 1024, height: 768 });
 		await expect(drawer).toBeVisible();
 		await expect(drawer).not.toHaveClass(/is-mobile-open/);
+		await expectSearchHint(page);
 		await expect(open).toHaveAttribute('aria-expanded', 'false');
 		await expect(page.locator('body')).not.toHaveClass(
 			/product-filter-open/

@@ -61,13 +61,14 @@ body #linker-products.sf-products .wb-intro {
 }
 #linker-products .wb-search-cluster {
   display: flex;
+  flex-basis: 576px;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   min-width: 0;
   max-width: 100%;
 }
-body #linker-products.sf-products .wb-search { flex: 1 1 270px; width: auto; min-width: 0; gap: 8px; }
+body #linker-products.sf-products .wb-search { flex: 1 1 424px; width: auto; min-width: 0; gap: 8px; }
 body #linker-products.sf-products .wb-search svg { color: #496052; }
 body #linker-products.sf-products #search-box {
   background: #fff;
@@ -505,7 +506,6 @@ body #linker-products.sf-products form.wbsort.woocommerce-ordering {
 #linker-products .lk-hub-actions { justify-content: flex-end; gap: 10px; padding: 14px 28px; border-top: 1px solid var(--lk-hairline-dark); }
 #linker-products .wb-hub-dock { gap: 14px 20px; justify-content: space-between; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--lk-hairline-dark); }
 #linker-products .wb-hub-dock .lk-hub-chips { flex: 1 1 420px; }
-#linker-products .wb-hub-dock .wb-search-cluster { flex: 0 1 auto; }
 #linker-products .wb-head :is(a, button, input):focus-visible { outline: 2px solid #6ee7ac; outline-offset: 2px; }
 #linker-products .lk-archive-faq { scroll-margin-top: calc(var(--lk-header-h, 88px) + 24px); }
 #linker-products .lk-archive-faq .lk-hub-eyebrow { color: #0a685f; }
