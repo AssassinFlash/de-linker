@@ -174,18 +174,17 @@
 			}
 		} );
 		// Confirm quantity edits before leaving the shared draft.
-		const draftEntries = [ 'a[data-linker-language-choice]', 'a[data-linker-draft-configure]' ];
-		if ( ! document.body.classList.contains( 'logged-in' ) ) {
-			draftEntries.push(
-				'.linker-price-login',
-				'.footer-account-entries > a',
-				'.linker-inquiry-guest > a',
-				'.linker-create-account',
-				'#tv-header-v2 .tv-b2b-acct-link',
-				'#tv-header-v2 .tv-b2b-mobile-portal-link'
-			);
-		}
-		const draftSelector = draftEntries.join( ', ' );
+		const draftSelector = [
+			'a[data-linker-language-choice]',
+			'a[data-linker-draft-configure]',
+			'.linker-price-login',
+			'.footer-account-entries > a',
+			'.linker-inquiry-guest > a',
+			'.linker-create-account',
+			'#tv-header-v2 .tv-b2b-acct-link:not(.is-out)',
+			'#tv-header-v2 .tv-b2b-mobile-portal-link',
+			'#tv-header-v2 .tv-header-cart-link',
+		].join( ', ' );
 		document.addEventListener( 'click', ( event ) => {
 			if ( event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) {
 				return;

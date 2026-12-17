@@ -146,16 +146,26 @@ for (const lang of ['en', 'de'] as const) {
 
 	test(
 		lang +
-			' product actions stay clickable beneath the desktop dock and across resize',
+			' product actions replace the floating quote while in view across resize',
 		async ({ page, context }) => {
 			await seedConsentCookies(context);
 			await page.setViewportSize({ width: 1440, height: 970 });
 			await page.goto(instance().url + storagePath);
 			await page.evaluate(() => document.fonts.ready);
-			const actions = page.locator('.pdp-purchase .lk-inquiry-actions');
+			const actions = page.locator(
+				'.pdp-buy-inner > .lk-inquiry-actions'
+			);
 			const quote = actions.locator('.lk-quote-pill');
 			const chat = actions.locator('.lk-wa-pill');
 			const dock = page.locator('.lk-glass-dock');
+			const bar = page.locator('.pdp-mobile-action');
+			const scrollPastActions = () =>
+				page.evaluate(() =>
+					scrollTo({
+						top: document.documentElement.scrollHeight * 0.7,
+						behavior: 'instant',
+					})
+				);
 			const assistant = page.locator(
 				'.linker-genie > .linker-genie-open'
 			);
@@ -168,6 +178,9 @@ for (const lang of ['en', 'de'] as const) {
 				el.scrollIntoView({ block: 'center', behavior: 'instant' })
 			);
 			await expectCenterHit(quote);
+			await expect(dock).toBeHidden();
+			await expectCenterHit(assistant);
+			await scrollPastActions();
 			await expectCenterHit(dock.locator('.lk-quote-pill'));
 
 			await page.setViewportSize({ width: 390, height: 844 });
@@ -178,9 +191,12 @@ for (const lang of ['en', 'de'] as const) {
 			await actions.evaluate((el) =>
 				el.scrollIntoView({ block: 'center', behavior: 'instant' })
 			);
-			await expectCenterHit(
-				page.locator('.pdp-mobile-action .lk-quote-pill')
-			);
+			await expectCenterHit(quote);
+			await expectCenterHit(chat);
+			await expect(bar).toBeHidden();
+			await scrollPastActions();
+			await expectCenterHit(bar.locator('.lk-quote-pill'));
+			await expectCenterHit(bar.locator('.lk-wa-pill'));
 			await expectCenterHit(assistant);
 		}
 	);
@@ -206,9 +222,13 @@ for (const lang of ['en', 'de'] as const) {
 			await expect(assistant).toBeHidden();
 			await moveToMobileBar(register);
 			await expectCenterHit(register);
-			await price.evaluate((el) =>
-				el.scrollIntoView({ block: 'center', behavior: 'instant' })
-			);
+			// Clear the floating bar while the primary quote is still below the fold.
+			await price.evaluate((el) => {
+				window.scrollBy({
+					top: el.getBoundingClientRect().bottom - innerHeight + 132,
+					behavior: 'instant',
+				});
+			});
 			await expectCenterHit(login);
 			await expectCenterHit(register);
 			await expectCenterHit(bar.locator('.lk-wa-pill'));

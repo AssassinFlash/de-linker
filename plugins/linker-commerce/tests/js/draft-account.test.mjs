@@ -11,6 +11,9 @@ function draft(t,jquery,signedIn=false) {
   <header id="tv-header-v2">
    <a href="#language" data-linker-language-choice="de"><span>DE</span></a>
    <a href="#login" class="tv-b2b-acct-link">Sign in</a>
+   <a href="#dashboard" class="tv-b2b-acct-link"><span>My account</span></a>
+   <a href="#logout" class="tv-b2b-acct-link is-out">Sign out</a>
+   <a href="#draft" class="tv-header-cart-link"><span>Solution draft</span></a>
    <a href="#mobile" class="tv-b2b-mobile-portal-link"><span>Sign in</span></a>
   </header>
   <div class="footer-account-entries"><a href="#footer">Sign in</a></div>
@@ -73,24 +76,26 @@ for (const [selector,hash] of [
  });
 }
 
-test('signed-in buyers keep the edited draft when starting a design',async t=>{
- const {w,click,saved,updates}=draft(t,undefined,true);
- assert.equal(click('[data-linker-draft-configure]'),false);
- assert.equal(updates(),1);
- assert.equal(w.location.hash,'');
- saved('3');
- await Promise.resolve();
- assert.equal(w.location.hash,'#configure');
-});
+for (const [selector,hash] of [
+ ['[data-linker-draft-configure]','#configure'], ['[data-linker-language-choice]','#language'],
+ ['.tv-b2b-acct-link span','#dashboard'], ['.footer-account-entries a','#footer'],
+ ['.tv-header-cart-link span','#draft'],
+]) {
+ test('signed-in buyers keep the edited draft when opening '+hash,async t=>{
+  const {w,click,saved,updates}=draft(t,undefined,true);
+  assert.equal(click(selector),false);
+  assert.equal(updates(),1);
+  assert.equal(w.location.hash,'');
+  saved('3');
+  await Promise.resolve();
+  assert.equal(w.location.hash,hash);
+ });
+}
 
-test('language changes save signed-in drafts without taking over account links',async t=>{
- const {w,click,saved,updates}=draft(t,undefined,true);
- assert.equal(click('.tv-b2b-acct-link'),true);
- assert.equal(click('[data-linker-language-choice]'),false);
- assert.equal(updates(),1);
- saved('3');
- await Promise.resolve();
- assert.equal(w.location.hash,'#language');
+test('pending draft edits never delay signing out',t=>{
+ const {click,updates}=draft(t,undefined,true);
+ assert.equal(click('.is-out'),true);
+ assert.equal(updates(),0);
 });
 
 test('a stale cart response leaves an editable quantity and the notice',async t=>{

@@ -46,14 +46,14 @@ test('the desktop project desk separates its invitation from its actions', async
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.clock.install();
 	await page.goto(instance().url + '/de/produkt/saj-bc2-hv1/');
-	await expect(page.locator('.lk-glass-dock')).toBeVisible();
-	await page.clock.fastForward(13000);
 	await page.evaluate(() =>
 		scrollTo({
 			top: document.documentElement.scrollHeight * 0.7,
 			behavior: 'instant',
 		})
 	);
+	await expect(page.locator('.lk-glass-dock')).toBeVisible();
+	await page.clock.fastForward(13000);
 	const advisor = page.locator('.lk-proactive-advisor');
 	await expect(advisor).toBeVisible();
 	const gap = await advisor.evaluate(
