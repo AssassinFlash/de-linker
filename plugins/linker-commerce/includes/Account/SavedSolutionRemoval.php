@@ -50,17 +50,30 @@ final class SavedSolutionRemoval {
 		if ( $remove <= 0 && $undo <= 0 ) {
 			return;
 		}
+		$target = 0;
 		$result = $remove > 0 ? $this->remove( $remove, $nonce ) : $this->restore( $undo, $nonce );
 		if ( $result instanceof WP_Error ) {
 			wc_add_notice( $result->get_error_message(), 'error' );
 		} elseif ( $remove > 0 ) {
-			$url = wp_nonce_url( add_query_arg( self::UNDO, $remove, wc_get_account_endpoint_url( 'saved-solutions' ) ), self::UNDO . '_' . $remove );
-			wc_add_notice( esc_html__( 'Saved solution removed.', 'linker-commerce' ) . ' <a class="linker-account-undo" href="' . esc_url( $url ) . '">' . esc_html__( 'Undo', 'linker-commerce' ) . '</a>' );
+			$url = wp_nonce_url( add_query_arg( self::UNDO, $remove, SavedSolutions::url( 0 ) ), self::UNDO . '_' . $remove );
+			wc_add_notice( $this->notice( $remove, __( 'Saved solution removed.', 'linker-commerce' ) ) . ' <a class="linker-account-undo" href="' . esc_url( $url ) . '">' . esc_html__( 'Undo', 'linker-commerce' ) . '</a>' );
 		} else {
-			wc_add_notice( __( 'Saved solution restored.', 'linker-commerce' ) );
+			$target = $undo;
+			wc_add_notice( $this->notice( $undo, __( 'Saved solution restored.', 'linker-commerce' ) ) );
 		}
-		wp_safe_redirect( wc_get_account_endpoint_url( 'saved-solutions' ) );
+		wp_safe_redirect( SavedSolutions::url( $target ) );
 		exit;
+	}
+
+	/**
+	 * Identify the changed record even when another solution heads the list.
+	 *
+	 * @param int    $id      Verified solution.
+	 * @param string $message Translated result.
+	 */
+	private function notice( int $id, string $message ): string {
+		$title = get_post_field( 'post_title', $id, 'raw' );
+		return '<span>' . esc_html( $message ) . ( '' !== $title ? '<br><strong>' . esc_html( $title ) . '</strong>' : '' ) . '</span>';
 	}
 
 	/**
