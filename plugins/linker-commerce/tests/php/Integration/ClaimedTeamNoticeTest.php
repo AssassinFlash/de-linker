@@ -67,6 +67,12 @@ final class ClaimedTeamNoticeTest extends IntegrationTestCase {
 		$id    = $state['jobs']['team']['id'];
 		$data  = StoredJob::load( $id );
 		self::assertNotNull( $data );
+		if ( 'claim' === $change ) {
+			$html = $data['message']->body;
+			self::assertSame( 1, substr_count( $html, 'Please check the grid connection documents' ) );
+			self::assertStringNotContainsString( '<thead', $html );
+			self::assertStringContainsString( 'Open the inquiry', $html );
+		}
 		self::assertTrue( DeliveryPermit::allows( $data['message'], $id ) );
 		if ( 'transfer' === $change ) {
 			$order->set_customer_id( $customer->get_id() );
