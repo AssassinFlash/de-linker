@@ -54,6 +54,8 @@ final class ModuleTest extends TestCase {
 
 		WP_Mock::expectActionAdded( 'admin_post_linker_staff_quotation', array( $box, 'pdf' ) );
 		WP_Mock::expectActionAdded( 'add_meta_boxes', array( $box, 'add' ) );
+		WP_Mock::expectActionAdded( 'woocommerce_ajax_order_items_added', array( $box, 'recalculate' ), 10, 2 );
+		WP_Mock::expectActionAdded( 'woocommerce_order_item_add_action_buttons', array( $box, 'item_actions' ) );
 		WP_Mock::expectActionAdded( 'woocommerce_process_shop_order_meta', array( $box, 'process' ), 60 );
 		WP_Mock::expectActionAdded( 'woocommerce_order_status_quotation-issued', array( $issuer, 'ensure_issued' ), 20 );
 		WP_Mock::expectFilterAdded( 'woocommerce_order_actions', array( $box, 'order_actions' ) );
