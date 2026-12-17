@@ -28,6 +28,7 @@ function page( { phone = false, seen = false, models = false, catalogue = false,
 	if ( product ) {
 		document.querySelector( 'main' ).outerHTML = `<main id="tv-storefront-pdp">
 			<aside class="pdp-purchase"><div class="pdp-buy-inner">
+				<div class="pdp-product-tools"><button>Compare</button><a href="#downloads">Documents</a></div>
 				<div class="pdp-price">Sign in</div>
 				<div class="lk-inquiry-actions"><button>Quote</button></div>
 			</div></aside></main>`;
@@ -205,6 +206,19 @@ for ( const phone of [ true, false ] ) {
 			p.position( '.pdp-price', 950 );
 			assert.equal( covered(), true );
 			p.position( '.pdp-price', 500 );
+			assert.equal( covered(), false );
+		} finally { p.window.close(); }
+	} );
+
+	test( ( phone ? 'mobile' : 'desktop' ) + ' keeps Compare and Documents clear when the price leaves the dock', () => {
+		const p = page( { phone, product: true } );
+		try {
+			const covered = () => p.document.body.hasAttribute( 'data-lk-inquiry-covered' );
+			p.position( '.pdp-price', 950 );
+			p.position( '.pdp-product-tools', 950 );
+			p.position( '.pdp-price', 500 );
+			assert.equal( covered(), true );
+			p.position( '.pdp-product-tools', 400 );
 			assert.equal( covered(), false );
 		} finally { p.window.close(); }
 	} );
