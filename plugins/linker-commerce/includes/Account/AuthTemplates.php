@@ -85,7 +85,9 @@ final class AuthTemplates {
 	public function register(): void {
 		add_filter( 'woocommerce_get_query_vars', array( $this, 'query_vars' ) );
 		add_filter( 'wc_get_template', array( $this, 'template' ), 30, 2 );
-		add_filter( 'woocommerce_login_redirect', array( $this, 'login_destination' ) );
+		add_action( 'lostpassword_post', array( PasswordReturn::class, 'remember' ), PHP_INT_MAX, 2 );
+		add_action( 'woocommerce_customer_reset_password', array( PasswordReturn::class, 'confirmed' ) );
+		add_filter( 'woocommerce_login_redirect', array( $this, 'login_destination' ), 10, 2 );
 		add_filter( 'woocommerce_registration_redirect', array( $this, 'login_destination' ) );
 		add_filter( 'seopress_titles_title', array( $this, 'document_title' ), 45 );
 		add_filter( 'pre_get_document_title', array( $this, 'document_title' ), 45 );
@@ -96,10 +98,12 @@ final class AuthTemplates {
 	/**
 	 * Resume the selected public destination after sign-in or registration.
 	 *
-	 * @param string $redirect Woo's native destination for other login forms.
+	 * @param string        $redirect Woo's native destination for other login forms.
+	 * @param \WP_User|null $user     Authenticated customer, absent on registration.
 	 */
-	public function login_destination( string $redirect ): string {
-		$target = AccountReturn::requested();
+	public function login_destination( string $redirect, ?\WP_User $user = null ): string {
+		$recovery = $user ? PasswordReturn::take( $user ) : '';
+		$target   = '' !== $recovery ? $recovery : AccountReturn::requested();
 		if ( '' === $target ) {
 			return $redirect;
 		}

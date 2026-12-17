@@ -11,6 +11,7 @@ namespace Linker\Commerce\Tests\Unit\Account;
 
 use Linker\Commerce\Account\AccountReturn;
 use Linker\Commerce\Account\AuthTemplates;
+use Linker\Commerce\Account\PasswordReturn;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 
@@ -30,7 +31,9 @@ final class AuthTemplatesTest extends TestCase {
 	 */
 	public function test_register_hooks_the_query_vars_the_template_filter_and_the_notices(): void {
 		$auth = new AuthTemplates();
-		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'login_destination' ) );
+		WP_Mock::expectActionAdded( 'lostpassword_post', array( PasswordReturn::class, 'remember' ), PHP_INT_MAX, 2 );
+		WP_Mock::expectActionAdded( 'woocommerce_customer_reset_password', array( PasswordReturn::class, 'confirmed' ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'login_destination' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'woocommerce_registration_redirect', array( $auth, 'login_destination' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_get_query_vars', array( $auth, 'query_vars' ) );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $auth, 'template' ), 30, 2 );
@@ -50,6 +53,64 @@ final class AuthTemplatesTest extends TestCase {
 	/** The draft resumes in the shopper's language without replaying any cart actions. */
 	public function test_draft_return_through_account_forms(): void {
 		$this->check_workspace_return( 'cart', 'loesungsentwurf' );
+	}
+
+	/**
+	 * The local reset and sign-in must belong to the original account.
+	 *
+	 * @param AuthTemplates $auth Native sign-in handler.
+	 * @param string        $account Normal account landing page.
+	 * @param string        $target Current selection.
+	 */
+	private function check_recovery_return( AuthTemplates $auth, string $account, string $target ): void {
+		$store   = array();
+		$session = \Mockery::mock( \WC_Session_Handler::class );
+		$session->allows( 'set_customer_session_cookie' )->with( true );
+		$session->allows( 'set' )->andReturnUsing(
+			static function ( string $key, $value ) use ( &$store ): void {
+				$store[ $key ] = $value;
+			}
+		);
+		$session->allows( 'get' )->andReturnUsing(
+			static function ( string $key ) use ( &$store ) {
+				return $store[ $key ] ?? null;
+			}
+		);
+		WP_Mock::userFunction( 'WC' )->andReturn( (object) array( 'session' => $session ) );
+		$user     = new \WP_User();
+		$user->ID = 13;
+		$get      = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Synthetic native forms, restored below.
+		$post     = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Synthetic native forms, restored below.
+		try {
+			$other     = new \WP_User();
+			$other->ID = 14;
+			$_POST     = array( 'wc_reset_password' => 'true' );
+			foreach ( array( 'same', 'abandoned', 'other reset', 'other login', 'expired', 'ordinary login', 'linker_quotation', 'linker_inquiry' ) as $case ) {
+				$_GET = $get;
+				PasswordReturn::remember( new \WP_Error(), $user );
+				$_GET = array();
+				if ( 'abandoned' !== $case ) {
+					PasswordReturn::confirmed( 'other reset' === $case ? $other : $user );
+				}
+				if ( 'expired' === $case ) {
+					foreach ( $store as $key => $data ) {
+						$store[ $key ]['until'] = time() - 1;
+					}
+				}
+				if ( 'ordinary login' !== $case ) {
+					$_GET['password-reset'] = 'true';
+				}
+				if ( str_starts_with( $case, 'linker_' ) ) {
+					$_GET[ $case ] = '81';
+				}
+				$this->assertSame( 'same' === $case ? $target : $account, $auth->login_destination( $account, 'other login' === $case ? $other : $user ), $case );
+				$_GET = array( 'password-reset' => 'true' );
+				$this->assertSame( $account, $auth->login_destination( $account, $user ), $case );
+			}
+		} finally {
+			$_GET  = $get;
+			$_POST = $post;
+		}
 	}
 
 	/**
@@ -94,6 +155,7 @@ final class AuthTemplatesTest extends TestCase {
 		try {
 			$_GET = array( 'redirect_to' => $de );
 			$this->assertSame( $de, $auth->login_destination( $account ) );
+			$this->check_recovery_return( $auth, $account, $de );
 			$this->assertSame( $account . 'register/?redirect_to=' . rawurlencode( $de ), AuthTemplates::form_url( $account . 'register/' ) );
 			$this->assertSame( array( 'redirect_to' => rawurlencode( $en ) ), AccountReturn::query( 'en' ) );
 			$_GET['redirect_to'] = $en;
@@ -199,6 +261,7 @@ final class AuthTemplatesTest extends TestCase {
 		try {
 			$_GET = array( 'redirect_to' => $en . $selection );
 			$this->assertSame( $en . $selection, $auth->login_destination( $account ) );
+			$this->check_recovery_return( $auth, $account, $en . $selection );
 			$this->assertSame( $account . 'register/?redirect_to=' . rawurlencode( $en . $selection ), AuthTemplates::form_url( $account . 'register/' ) );
 			$this->assertSame( array( 'redirect_to' => rawurlencode( $de . $selection ) ), AccountReturn::query( 'de' ) );
 			$_GET['redirect_to'] = $de . $selection;
