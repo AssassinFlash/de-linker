@@ -56,7 +56,8 @@ final class ModuleTest extends TestCase {
 			WP_Mock::expectFilterAdded( 'woocommerce_endpoint_' . $endpoint . '_title', array( $menu, 'title' ), 10, 2 );
 		}
 		$pending = new AccountStatusNotice();
-		WP_Mock::expectActionAdded( 'woocommerce_account_content', array( $pending, 'render' ), 20 );
+		WP_Mock::expectActionAdded( 'woocommerce_account_content', array( $pending, 'before_content' ), 5 );
+		WP_Mock::expectActionAdded( 'woocommerce_account_content', array( $pending, 'after_content' ), 20 );
 		WP_Mock::expectActionAdded( 'woocommerce_account_content', array( $contact, 'render' ), 30 );
 		WP_Mock::expectActionAdded( 'woocommerce_my_account_my_orders_column_order-status', array( $inquiries, 'status_column' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_account_orders_columns', array( $inquiries, 'columns' ) );

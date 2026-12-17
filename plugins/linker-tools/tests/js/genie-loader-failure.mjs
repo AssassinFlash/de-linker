@@ -202,6 +202,10 @@ for ( const [ region, action ] of [
 	[ 'tv-storefront-cart', 'button' ],
 	[ 'order', '.linker-account-detail .amount' ],
 	[ 'account', '.linker-account-status' ],
+	[ 'lookup', '.linker-account-panel-heading' ],
+	[ 'lookup', 'label' ],
+	[ 'lookup', 'input' ],
+	[ 'lookup', 'button' ],
 	[ 'inquiries', '.linker-account-row' ],
 	[ 'recovery', '#linker-recover-inquiry' ],
 	[ 'footer', '#tv-footer-v2' ],
@@ -266,6 +270,19 @@ for ( const [ region, action ] of [
 				<p class="linker-unpriced-note">See quotation for pricing.</p>
 			</section>`
 		);
+	}
+	if ( region === 'lookup' ) {
+		doc.querySelector( 'main' ).innerHTML =
+			`<section class="linker-account-lookup">
+			<header class="linker-account-panel-heading"><h2>Anfrage finden</h2></header>
+			<form role="search">
+				<label for="number">Anfrage- oder Angebotsnummer</label>
+				<input id="number" type="search"><button>Suchen</button>
+			</form>
+		</section>`;
+		// Keep the list wrapper in view as the search fields scroll clear.
+		doc.querySelector( '.linker-account-lookup' ).getBoundingClientRect =
+			() => new win.DOMRect( 16, 0, 358, 1100 );
 	}
 	if ( region === 'linker-compare' ) {
 		doc.body.className = '';

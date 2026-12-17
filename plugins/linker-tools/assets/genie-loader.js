@@ -31,6 +31,8 @@
 						'button, input, textarea, select, a[href], [role="button"]',
 						'.linker-account-detail .amount, .linker-account-row, .linker-account-empty-inquiries p, #linker-recover-inquiry',
 						'.linker-account-quotation-number, .linker-account-status, .linker-account-products, .linker-account-solution',
+						// The lookup wrapper also contains the entire inquiry list.
+						'.linker-account-lookup .linker-account-panel-heading, .linker-account-lookup label',
 						'.linker-compare-picker, .lk-cmp-panel-intro, .linker-compare-scroll',
 						// Woo prints quantities and buyer notes in rows, the pricing explanation after the table.
 						'.linker-inquiry-success, .woocommerce-order-details tr, .linker-unpriced-note',
