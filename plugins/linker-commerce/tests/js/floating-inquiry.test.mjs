@@ -7,7 +7,7 @@ const { JSDOM } = createRequire( import.meta.url )( '../../../linker-tools/node_
 const client = readFileSync( new URL( '../../assets/floating-inquiry.js', import.meta.url ), 'utf8' );
 const key = 'lk_proactive_inquiry_seen';
 
-function page( { phone = false, seen = false, models = false, catalogue = false } = {} ) {
+function page( { phone = false, seen = false, models = false, catalogue = false, matrix = false } = {} ) {
 	const dom = new JSDOM( `<main id="linker-products"><input><button data-linker-direct-inquiry>Quote</button></main>
 		<dialog></dialog><template id="lk-floating-cta-template"><aside class="lk-glass-dock"></aside>
 		<aside class="lk-proactive-advisor" hidden><button data-inq-advisor-close>Close</button></aside>
@@ -25,8 +25,10 @@ function page( { phone = false, seen = false, models = false, catalogue = false 
 	window.matchMedia = () => ( { matches: phone } );
 	window.ResizeObserver = class { observe() {} };
 	const observed = new Map();
-	if ( catalogue ) {
-		document.querySelector( '#linker-products' ).insertAdjacentHTML( 'beforeend', `
+	if ( catalogue || matrix ) {
+		document.querySelector( '#linker-products' ).insertAdjacentHTML( 'beforeend', matrix ? `
+			<div id="linker-compatibility-matrix"><details open class="lk-matrix-series"><summary>ETR</summary>
+			<a data-card-atc href="/manual.pdf">Manual</a></details></div>` : `
 			<div class="product-results"><div data-catalog-listing>
 				<article class="sf-card"><button data-linker-direct-inquiry>Quote</button><a data-card-atc>Add to draft</a></article>
 			</div></div>` );
@@ -163,3 +165,13 @@ for ( const phone of [ true, false ] ) {
 		} finally { p.window.close(); }
 	} );
 }
+
+test( 'a pairing document at the edge of the phone screen takes priority over the floating bar', () => {
+	const p = page( { matrix: true, phone: true } );
+	try {
+		p.overlap( true );
+		assert.ok( p.document.body.hasAttribute( 'data-lk-inquiry-covered' ) );
+		p.overlap( false );
+		assert.ok( ! p.document.body.hasAttribute( 'data-lk-inquiry-covered' ) );
+	} finally { p.window.close(); }
+} );

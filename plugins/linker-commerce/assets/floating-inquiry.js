@@ -46,10 +46,11 @@
 		window.addEventListener( 'resize', syncCoverage, { passive: true } );
 
 		if ( bar ) {
-			// The catalogue has its own quote controls. Its results wrapper
-			// stays mounted when instant search replaces the model cards.
+			// Share one observer for native actions, replaceable catalogue results
+			// and matrix disclosures that contain controls and document links.
 			const targets = body.querySelectorAll(
-				'#tv-storefront-pdp .pdp-purchase :is(.pdp-price, .lk-inquiry-actions), #linker-products .product-results'
+				'#tv-storefront-pdp .pdp-purchase :is(.pdp-price, .lk-inquiry-actions), #linker-products .product-results,' +
+				' #linker-compatibility-matrix :is(.lk-matrix-filters, .lk-matrix-series, .lk-matrix-handoff)'
 			);
 			const dock = targets.length ? body.querySelector( '.lk-glass-dock' ) : null;
 			let observer;
