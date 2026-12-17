@@ -50,7 +50,31 @@ final class AdminBox {
 	public function add( string $screen ): void {
 		if ( in_array( $screen, array( 'shop_order', wc_get_page_screen_id( 'shop-order' ) ), true ) ) {
 			add_meta_box( 'linker-quotation', __( 'Quotation', 'linker-commerce' ), array( $this, 'render' ), $screen, 'side', 'high' );
+			add_action( 'admin_footer', array( $this, 'bind_actions' ) );
 		}
+	}
+
+	/**
+	 * Woo replaces the items panel but leaves the sidebar in place. Bind once both
+	 * boxes exist and never replace the terms of a different open revision.
+	 */
+	public function bind_actions(): void {
+		wp_print_inline_script_tag(
+			<<<'JS'
+			(() => {
+				const items = document.querySelector('#woocommerce-order-items .inside');
+				const actions = document.getElementById('linker-quotation-actions');
+				if (!items || !actions) return;
+				new MutationObserver(() => {
+					const next = items.querySelector('template[data-linker-quotation]');
+					if (!next || next.dataset.linkerQuotation !== actions.dataset.linkerQuotation ||
+						next.dataset.revision !== actions.dataset.revision) return;
+					actions.replaceChildren(next.content);
+					next.remove();
+				}).observe(items, {childList: true});
+			})();
+			JS
+		);
 	}
 
 	/**
@@ -87,6 +111,50 @@ final class AdminBox {
 			echo '<p>' . esc_html__( 'No buyer VAT ID is recorded. Add it under Billing if available.', 'linker-commerce' ) . '</p>';
 		}
 		printf( '<p><a class="button" href="%s" target="_blank" rel="noopener">%s</a></p>', esc_url( $this->pdf_url( $order, 'preview' ) ), esc_html__( 'Preview PDF', 'linker-commerce' ) );
+		printf( '<div id="linker-quotation-actions" data-linker-quotation="%s" data-revision="%s" aria-live="polite">', esc_attr( (string) $order->get_id() ), esc_attr( $number ) );
+		$this->actions( $order, $number );
+		echo '</div>';
+	}
+
+	/**
+	 * Woo's add-products request saves the lines without updating the order total.
+	 * Leave previously issued terms alone until a member of staff issues a revision.
+	 *
+	 * @param array<int,mixed> $added Items saved by the native order editor.
+	 * @param WC_Order         $order Edited order.
+	 */
+	public function recalculate( array $added, WC_Order $order ): void {
+		if ( array() !== $added && Statuses::RECEIVED === $order->get_status()
+			&& '' === (string) $order->get_meta( Issuer::NUMBER_META )
+			&& '' === (string) $order->get_meta( Issuer::FILE_META ) ) {
+			$order->calculate_totals( true );
+		}
+	}
+
+	/**
+	 * Return the sidebar controls in the native item response, including removals.
+	 * A template keeps its submit button and nonce out of the active order form.
+	 *
+	 * @param WC_Order $order Order rendered by WooCommerce.
+	 */
+	public function item_actions( WC_Order $order ): void {
+		if ( ! wp_doing_ajax() || ! in_array( $order->get_status(), array( Statuses::RECEIVED, Statuses::QUOTATION ), true )
+			|| ! current_user_can( 'edit_shop_orders' ) ) {
+			return;
+		}
+		$number = (string) $order->get_meta( Issuer::NUMBER_META );
+		printf( '<template data-linker-quotation="%s" data-revision="%s">', esc_attr( (string) $order->get_id() ), esc_attr( $number ) );
+		$this->actions( $order, $number );
+		echo '</template>';
+	}
+
+	/**
+	 * Use one decision for both the initial box and subsequent edits.
+	 *
+	 * @param WC_Order $order  Saved inquiry.
+	 * @param string   $number Previously issued number, if present.
+	 */
+	private function actions( WC_Order $order, string $number ): void {
 		$blocker = '' === $number ? $this->issuer->blocker( $order ) : $this->issuer->revision_blocker( $order, $number );
 		if ( '' !== $blocker ) {
 			printf( '<p>%s</p>', esc_html( $blocker ) );
