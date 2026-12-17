@@ -177,7 +177,6 @@ sc-module-table
 sc-muted
 sc-nav
 sc-next
-sc-note
 sc-notice
 sc-object-actions
 sc-object-branch
