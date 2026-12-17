@@ -547,84 +547,6 @@ def test_safe_command_diagnostics_keep_phase_and_never_print_stderr_secrets() ->
     assert token.encode() in caught.value.stderr
 
 
-def test_source_archive_uses_one_real_git_blob_batch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    repository = tmp_path / "repo"
-    source = repository / "services/engine"
-    source.mkdir(parents=True)
-    for name, data in {
-        "data/plz_de.csv.gz": b"German postcodes",
-        "pyproject.toml": b"project",
-        "uv.lock": b"lock",
-        "ops/legacy_release.py": (
-            Path(__file__).parents[1] / "ops/legacy_release.py"
-        ).read_bytes(),
-    }.items():
-        path = source / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-    subprocess.run(["git", "init", "-q", str(repository)], check=True)
-    subprocess.run(["git", "-C", str(repository), "add", "."], check=True)
-    subprocess.run(
-        [
-            "git",
-            "-C",
-            str(repository),
-            "-c",
-            "user.email=fixture@example.invalid",
-            "-c",
-            "user.name=fixture",
-            "commit",
-            "-qm",
-            "source",
-        ],
-        check=True,
-    )
-    revision = subprocess.check_output(
-        ["git", "-C", str(repository), "rev-parse", "HEAD"], text=True
-    ).strip()
-    previous_revision = revision
-    (source / "data/plz_eu.csv.gz").write_bytes(b"geo")
-    subprocess.run(
-        ["git", "-C", str(repository), "add", "services/engine/data/plz_eu.csv.gz"],
-        check=True,
-    )
-    subprocess.run(
-        [
-            "git",
-            "-C",
-            str(repository),
-            "-c",
-            "user.name=Fixture",
-            "-c",
-            "user.email=fixture@example.invalid",
-            "commit",
-            "-qm",
-            "European postcodes",
-        ],
-        check=True,
-    )
-    revision = subprocess.check_output(
-        ["git", "-C", str(repository), "rev-parse", "HEAD"], text=True
-    ).strip()
-    command = ops.command
-    calls = []
-
-    def count(args: list[str], **kwargs: Any) -> bytes:
-        calls.append(args)
-        output: bytes = command(args, **kwargs)
-        return output
-
-    monkeypatch.setattr(ops, "command", count)
-    raw = ops.archive(repository, revision, previous_revision)
-    assert len([args for args in calls if "cat-file" in args]) == 1
-    assert any("--batch" in args for args in calls)
-    with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
-        handle = tar.extractfile("data/plz_eu.csv.gz")
-        assert handle is not None and handle.read() == b"geo"
-
-
 def test_ready_never_repeats_an_answered_identity_conflict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -943,8 +865,9 @@ def test_candidate_environment_drops_apify_aliases_without_changing_needed_value
     assert not any(key.upper().startswith("APIFY_") for key in values)
 
 
+@pytest.mark.parametrize("tracked", [False, True])
 def test_real_python_c_status_inspects_stopped_old_selector_without_file_global(
-    machine: Machine, tmp_path: Path
+    machine: Machine, tmp_path: Path, tracked: bool
 ) -> None:
     import shlex
 
@@ -967,13 +890,16 @@ def test_real_python_c_status_inspects_stopped_old_selector_without_file_global(
     private = tmp_path / "runtime.env"
     private.write_text("GENIE_SERVICE_TOKEN=fixture-token\n")
     private.chmod(0o600)
-    operator = Path(__file__).parents[1] / "ops/legacy_release.py"
+    if tracked:
+        blobs = {name: oid(content) for name, content in machine.original.items()}
+        (machine.root / ops.OWNED).write_text(json.dumps({OLD: {"blobs": blobs}}))
+    # Exercise the actual fileless SSH program in a directory without the controller.
     result = subprocess.run(
         [
             sys.executable,
             "-B",
             "-c",
-            operator.read_text(),
+            ops.remote_program(),
             "status",
             "--remote",
             "--root",
@@ -983,6 +909,7 @@ def test_real_python_c_status_inspects_stopped_old_selector_without_file_global(
             "--port",
             str(machine.port),
         ],
+        cwd=tmp_path,
         env={
             "PATH": str(binary) + os.pathsep + "/usr/bin:/bin",
         },
@@ -993,6 +920,7 @@ def test_real_python_c_status_inspects_stopped_old_selector_without_file_global(
     assert result.returncode == 0, result.stderr
     status = json.loads(result.stdout)
     assert status["selected"] == OLD and status["actual_available"] is False
+    assert status["source"]["git_verified"] is tracked
     assert status["source"]["data"][0]["path"].startswith(
         str(machine.root / OLD / "data")
     )

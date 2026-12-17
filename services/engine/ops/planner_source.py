@@ -4,9 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
-import runpy
 import sys
 from pathlib import Path
 from typing import Any
@@ -21,14 +21,32 @@ REQUIRED = {
     "data/plz_eu.csv.gz",
     "ops/planner_source.py",
     "ops/planner_release.py",
-    "ops/legacy_release.py",
+    "ops/release_source.py",
 }
 ROOTS = {"src", "schemas", "data", "ops"}
 
 
-def legacy() -> dict[str, Any]:
-    # Use the same Git object inventory, byte checks and verifier as Engine.
-    return runpy.run_path(str(Path(__file__).with_name("legacy_release.py")))
+# Review changes to the shared helper before updating both entrypoints.
+SOURCE_SHA256 = "f3cfb4e9d0a91535db728a231f946c8286ec0d0945bd36be07375c8b6f14f96b"
+
+
+def source_tools(blobs: dict[str, str] | None = None) -> tuple[dict[str, Any], bytes]:
+    """Check and load the same bytes, including when validating an older release."""
+    path = Path(__file__).with_name("release_source.py")
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("reviewed release source helper required")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != SOURCE_SHA256:
+        raise ValueError("unreviewed release source helper")
+    if blobs is not None:
+        oid = hashlib.sha1(
+            b"blob " + str(len(data)).encode() + b"\0" + data
+        ).hexdigest()
+        if blobs.get("ops/release_source.py") != oid:
+            raise ValueError("Planner source helper differs from reviewed Git blob")
+    tools: dict[str, Any] = {}
+    exec(compile(data, str(path), "exec"), tools)
+    return tools, data
 
 
 def check_manifest(path: Path) -> None:
@@ -64,31 +82,27 @@ def check_manifest(path: Path) -> None:
     allowed = {Path(name).parts[0] for name in blobs} | {MANIFEST, ".venv", ".deploy"}
     if any(entry.name not in allowed for entry in path.iterdir()):
         raise ValueError("untracked Planner root input")
-    legacy()["verify_source"](path, blobs)
+    tools, _ = source_tools(blobs)
+    tools["verify_source"](path, blobs)
 
 
 def archive(repository: Path, revision: str) -> bytes:
     """Return one in-memory archive from the exact reviewed Git commit."""
-    ops = legacy()
-    blobs = ops["git_blobs"](repository, revision)
-    if not REQUIRED.issubset(blobs) or not ROOTS.issubset(
-        {Path(k).parts[0] for k in blobs}
-    ):
-        raise ValueError("incomplete Planner Git closure")
-    operator = ops["command"](
-        [
-            "git",
-            "-C",
-            str(repository),
-            "show",
-            revision + ":services/engine/ops/planner_source.py",
-        ]
+    operator = Path(__file__)
+    if operator.is_symlink():
+        raise ValueError("linked Planner operator")
+    tools, data = source_tools()
+    payload: bytes = tools["archive"](
+        repository,
+        revision,
+        revision,
+        operators={
+            "planner_source.py": operator.read_bytes(),
+            "release_source.py": data,
+        },
+        required=REQUIRED,
+        directories=ROOTS,
     )
-    if operator != Path(__file__).read_bytes():
-        raise ValueError("Planner source operator is not the reviewed Git entrypoint")
-    payload = ops["archive"](repository, revision, revision)
-    if not isinstance(payload, bytes):
-        raise ValueError("invalid reviewed source archive")
     return payload
 
 

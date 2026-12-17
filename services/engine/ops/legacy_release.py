@@ -19,8 +19,6 @@ import re
 import secrets
 import shlex
 import shutil
-import signal
-import subprocess
 import sys
 import tarfile
 import time
@@ -36,117 +34,34 @@ STATE = ".legacy-engine-release.json"
 OWNED = ".legacy-engine-owners.json"
 PREPARING = ".legacy-engine-preparing.json"
 OWNER = ".reader-owner.json"
-MANIFEST = ".git-source-manifest.json"
-ROOTS = {
-    "src",
-    "schemas",
-    "data",
-    "ops",
-    "pyproject.toml",
-    "uv.lock",
-    ".python-version",
-}
+
+
+# Review changes to the shared helper before updating both entrypoints.
+SOURCE_SHA256 = "f3cfb4e9d0a91535db728a231f946c8286ec0d0945bd36be07375c8b6f14f96b"
+
+# Keep a single snapshot through Git verification and SSH. The fileless host
+# receives the helper from the controller and checks it before execution too.
+if "__file__" in globals():
+    operator = Path(__file__)
+    helper = operator.with_name("release_source.py")
+    if operator.is_symlink() or helper.is_symlink() or not helper.is_file():
+        raise ValueError("reviewed release source helper required")
+    OPERATOR_BYTES = operator.read_bytes()
+    SOURCE_BYTES = helper.read_bytes()
+else:
+    SOURCE_BYTES = globals()["_source_bytes"]
+
+if hashlib.sha256(SOURCE_BYTES).hexdigest() != SOURCE_SHA256:
+    raise ValueError("unreviewed release source helper")
+SOURCE: dict[str, Any] = {}
+exec(compile(SOURCE_BYTES, "release_source.py", "exec"), SOURCE)
+ROOTS = SOURCE["ROOTS"]
+MANIFEST = SOURCE["MANIFEST"]
+verify_source = SOURCE["verify_source"]
+runtime_environment = SOURCE["runtime_environment"]
+OperatorError = SOURCE["OperatorError"]
+command = SOURCE["command"]
 VERSION = re.compile(r"[0-9]{8}T[0-9]{12}Z(?:-[0-9a-f]{8,40})?")
-
-
-def runtime_environment(values: dict[str, str]) -> dict[str, str]:
-    """Apify belongs to assistant investigation, never automatic/runtime tools."""
-    return {
-        key: value
-        for key, value in values.items()
-        if not key.upper().startswith("APIFY_")
-    }
-
-
-class OperatorError(RuntimeError):
-    def __init__(
-        self, args: list[str], stderr: bytes, code: int | None, phase: str
-    ) -> None:
-        self.stderr = stderr  # private in-memory diagnostic; never printed verbatim
-        text = stderr.decode(errors="replace")
-        categories = [
-            name
-            for name, pattern in {
-                "ssh_banner_timeout": "banner exchange",
-                "connection_refused": "Connection refused",
-                "permission_denied": "Permission denied",
-                "module_missing": "ModuleNotFoundError",
-                "syntax_error": "SyntaxError",
-                "lock_mismatch": "lockfile needs to be updated",
-            }.items()
-            if pattern in text
-        ]
-        self.diagnostic: dict[str, Any] = {
-            "phase": phase,
-            "command": Path(args[0]).name,
-            "exit_code": code,
-            "categories": categories,
-            "stderr_bytes": len(stderr),
-            "stderr_sha256": hashlib.sha256(stderr).hexdigest(),
-            "timeout": code is None,
-        }
-        if Path(args[0]).name == "systemctl" and args[-1] in {SERVICE, WORKER, TIMER}:
-            self.diagnostic["unit"] = args[-1]
-        frames = re.findall(
-            r'File "[^"\n]*?([A-Za-z0-9_.-]+\.py|<string>)", line ([0-9]+)', text
-        )
-        if frames:
-            self.diagnostic["location"] = frames[-1][0] + ":" + frames[-1][1]
-        if Path(args[0]).name == "ssh":
-            try:
-                remote = json.loads(text)
-                keys = {
-                    "phase",
-                    "error",
-                    "command",
-                    "exit_code",
-                    "categories",
-                    "stderr_bytes",
-                    "stderr_sha256",
-                    "reason",
-                    "unit",
-                    "location",
-                    "timeout",
-                }
-                if isinstance(remote, dict) and set(remote).issubset(keys):
-                    self.diagnostic["remote"] = remote
-            except ValueError:
-                pass
-        super().__init__("bounded release operation failed")
-
-
-def command(
-    args: list[str],
-    *,
-    env: dict[str, str] | None = None,
-    body: bytes | None = None,
-    timeout: float = 30,
-    phase: str = "release.command",
-) -> bytes:
-    if phase == "release.command" and Path(args[0]).name == "systemctl":
-        phase = "systemd." + args[1]
-    # Reap the whole owned group, including uv's interpreter, before cleanup.
-    with subprocess.Popen(
-        args,
-        stdin=subprocess.PIPE if body is not None else None,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        env=runtime_environment(dict(os.environ) if env is None else env),
-        start_new_session=True,
-    ) as child:
-        try:
-            output, stderr = child.communicate(body, timeout=timeout)
-        except subprocess.TimeoutExpired:
-            os.killpg(child.pid, signal.SIGKILL)
-            _, stderr = child.communicate()
-            raise OperatorError(args, stderr, None, phase) from None
-        except BaseException:
-            os.killpg(child.pid, signal.SIGKILL)
-            child.communicate()
-            raise
-        if child.returncode:
-            raise OperatorError(args, stderr, child.returncode, phase)
-        return output
 
 
 def write(path: Path, value: Any) -> None:
@@ -165,7 +80,7 @@ def write(path: Path, value: Any) -> None:
 def environment(path: Path) -> dict[str, str]:
     if path.stat().st_mode & 0o077:
         raise ValueError("service environment must be private")
-    result = runtime_environment(dict(os.environ))
+    result: dict[str, str] = runtime_environment(dict(os.environ))
     for line in path.read_text().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
@@ -224,33 +139,6 @@ def locked(root: Path) -> Iterator[None]:
     with (root / ".legacy-engine.lock").open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield
-
-
-def verify_source(path: Path, blobs: dict[str, str]) -> None:
-    for name, oid in blobs.items():
-        relative = Path(name)
-        if relative.is_absolute() or ".." in relative.parts:
-            raise ValueError("unsafe source path")
-        source = path / relative
-        if source.is_symlink() or not source.is_file():
-            raise ValueError("source file missing or linked")
-        data = source.read_bytes()
-        if (
-            hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-            != oid
-        ):
-            raise ValueError("runtime source differs from reviewed Git blobs")
-    for name in ROOTS:
-        tree = path / name
-        if tree.is_symlink():
-            raise ValueError("runtime input directory is linked")
-        for source in tree.rglob("*") if tree.is_dir() else [tree]:
-            if source.is_symlink():
-                raise ValueError("runtime input is linked")
-            if source.is_file() and str(source.relative_to(path)) not in blobs:
-                if "__pycache__" in source.parts and source.suffix == ".pyc":
-                    continue
-                raise ValueError("untracked runtime input")
 
 
 PROBE = """import json,os,hashlib,sys
@@ -1025,93 +913,23 @@ def prune(root: Path, protected: dict[str, str]) -> dict[str, Any]:
         }
 
 
-def git_blobs(
-    repository: Path, revision: str, *, predecessor: bool = False
-) -> dict[str, str]:
-    if not re.fullmatch("[0-9a-f]{40}", revision):
-        raise ValueError("exact reviewed commit required")
-    result = {}
-    for record in command(
-        [
-            "git",
-            "-C",
-            str(repository),
-            "ls-tree",
-            "-rz",
-            revision,
-            "--",
-            "services/engine",
-        ]
-    ).split(b"\0"):
-        if not record:
-            continue
-        header, raw = record.split(b"\t", 1)
-        mode, kind, oid = header.decode().split()
-        name = raw.decode().removeprefix("services/engine/")
-        if Path(name).parts[0] not in ROOTS:
-            continue
-        if kind != "blob" or mode not in {"100644", "100755"}:
-            raise ValueError("linked runtime source is forbidden")
-        result[name] = oid
-    postcodes = "data/plz_eu.csv.gz" in result or (
-        predecessor and "data/plz_de.csv.gz" in result
-    )
-    if not postcodes or not {"pyproject.toml", "uv.lock"}.issubset(result):
-        raise ValueError("incomplete legacy runtime including geo data")
-    return result
-
-
 def archive(repository: Path, revision: str, previous_revision: str) -> bytes:
-    blobs = git_blobs(repository, revision)
-    prior = git_blobs(repository, previous_revision, predecessor=True)
-    operator = command(
-        [
-            "git",
-            "-C",
-            str(repository),
-            "show",
-            revision + ":services/engine/ops/legacy_release.py",
-        ]
+    payload: bytes = SOURCE["archive"](
+        repository,
+        revision,
+        previous_revision,
+        operators={
+            "legacy_release.py": OPERATOR_BYTES,
+            "release_source.py": SOURCE_BYTES,
+        },
+        run=command,
     )
-    if operator != Path(__file__).read_bytes():
-        raise ValueError("operator is not the reviewed Git entrypoint")
-    manifest = {
-        "revision": revision,
-        "blobs": blobs,
-        "baseline": {"revision": previous_revision, "blobs": prior},
-    }
-    batch = command(
-        ["git", "-C", str(repository), "cat-file", "--batch"],
-        body="".join(oid + "\n" for oid in blobs.values()).encode(),
-        phase="prepare.git_blob_batch",
-    )
-    offset = 0
-    output = io.BytesIO()
-    with tarfile.open(fileobj=output, mode="w", format=tarfile.USTAR_FORMAT) as tar:
-        for name, oid in blobs.items():
-            end = batch.index(b"\n", offset)
-            header = batch[offset:end].decode().split()
-            if header[:2] != [oid, "blob"]:
-                raise ValueError("Git batch returned a different source object")
-            size = int(header[2])
-            data = batch[end + 1 : end + 1 + size]
-            offset = end + size + 2
-            if (
-                hashlib.sha1(b"blob " + str(size).encode() + b"\0" + data).hexdigest()
-                != oid
-            ):
-                raise ValueError("Git batch source checksum mismatch")
-            item = tarfile.TarInfo(name)
-            item.size = len(data)
-            item.mode = 0o444
-            tar.addfile(item, io.BytesIO(data))
-        if offset != len(batch):
-            raise ValueError("unexpected trailing Git batch output")
-        data = json.dumps(manifest).encode()
-        item = tarfile.TarInfo(MANIFEST)
-        item.size = len(data)
-        tar.addfile(item, io.BytesIO(data))
-    return output.getvalue()
+    return payload
+
+
+def remote_program() -> str:
+    """One SSH program, with stdin reserved for the reviewed tar stream."""
+    return f"_source_bytes = {SOURCE_BYTES!r}\nexec({OPERATOR_BYTES!r})\n"
 
 
 def status(root: Path, env: dict[str, str], port: int) -> dict[str, Any]:
@@ -1266,7 +1084,7 @@ def main() -> int:
                 "--",
                 args.host,
                 "python3 -c "
-                + shlex.quote(Path(__file__).read_text())
+                + shlex.quote(remote_program())
                 + " "
                 + shlex.join([*forwarded, "--remote"]),
             ],
