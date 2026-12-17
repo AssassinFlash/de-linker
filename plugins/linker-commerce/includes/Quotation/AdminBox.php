@@ -100,6 +100,19 @@ final class AdminBox {
 				esc_url( $this->pdf_url( $order, 'download' ) ),
 				esc_html__( 'Download PDF', 'linker-commerce' )
 			);
+			$receipt = $order->get_customer_id() > 0 ? Notice::handoff( $order ) : null;
+			if ( null !== $receipt ) {
+				/* translators: %s: timestamp of the mail handoff. */
+				$label = $receipt['test'] ? __( 'Test email only (%s). No customer delivery confirmed.', 'linker-commerce' )
+					/* translators: %s: timestamp of the mail handoff. */
+					: __( 'Mail system accepted this version (%s). Delivery is unconfirmed.', 'linker-commerce' );
+				$label = sprintf( $label, wp_date( 'Y-m-d H:i T', $receipt['at'] ) );
+			} elseif ( $order->get_customer_id() > 0 && 'yes' === $order->get_meta( IssuedQuotation::NOTICE_PENDING_META ) ) {
+				$label = __( 'Email processing is pending.', 'linker-commerce' );
+			} else {
+				$label = __( 'No email receipt for this version. Check before resending.', 'linker-commerce' );
+			}
+			echo '<p data-linker-quotation-notice>' . esc_html( $label ) . '</p>';
 		}
 		if ( ! in_array( $order->get_status(), array( Statuses::RECEIVED, Statuses::QUOTATION ), true ) ) {
 			return;
