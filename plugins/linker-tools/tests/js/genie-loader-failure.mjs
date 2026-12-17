@@ -204,6 +204,8 @@ for ( const [ region, action ] of [
 	[ 'account', '.linker-account-status' ],
 	[ 'inquiries', '.linker-account-row' ],
 	[ 'recovery', '#linker-recover-inquiry' ],
+	[ 'footer', '.tv-footer-bar' ],
+	[ 'footer-only', '.tv-footer-bar' ],
 	[ 'no-results', '.linker-account-empty-inquiries p' ],
 	[ 'saved', '.linker-account-products' ],
 	[ 'receipt', '.woocommerce-customer-details address' ],
@@ -227,6 +229,15 @@ for ( const [ region, action ] of [
 	);
 	const win = dom.window;
 	const doc = win.document;
+	if ( region === 'footer' || region === 'footer-only' ) {
+		doc.body.insertAdjacentHTML(
+			'beforeend',
+			'<footer id="tv-footer-v2"><div class="tv-footer-bar">Privacy and support</div></footer>'
+		);
+		if ( region === 'footer-only' ) {
+			doc.querySelector( 'main' ).remove();
+		}
+	}
 	if ( region === 'receipt' ) {
 		doc.body.className = 'woocommerce-order-received';
 		doc.querySelector( 'main' ).className = 'woocommerce-order';
