@@ -291,9 +291,16 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'is_wc_endpoint_url' )->andReturn( false );
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://example.test/assets/' );
 		WP_Mock::userFunction( 'wp_enqueue_script' )->once()->with(
+			'linker-draft-quantities',
+			'https://example.test/assets/draft-quantities.js',
+			array(),
+			substr( (string) md5_file( dirname( __DIR__, 4 ) . '/assets/draft-quantities.js' ), 0, 12 ),
+			true
+		);
+		WP_Mock::userFunction( 'wp_enqueue_script' )->once()->with(
 			'linker-account-ui',
 			'https://example.test/assets/account-ui.js',
-			array(),
+			array( 'linker-draft-quantities' ),
 			substr( (string) md5_file( dirname( __DIR__, 4 ) . '/assets/account-ui.js' ), 0, 12 ),
 			true
 		);

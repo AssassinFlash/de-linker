@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {test} from 'node:test';
 const require=createRequire(import.meta.url);
 const {JSDOM}=require('../../../linker-tools/node_modules/jsdom');
-const script=readFileSync(new URL('../../assets/account-ui.js',import.meta.url),'utf8');
+const script=['draft-quantities', 'account-ui'].map(name => readFileSync(new URL('../../assets/' + name + '.js', import.meta.url), 'utf8')).join('\n');
 
 function account(){
  const dom=new JSDOM(`<div class="linker-auth"><form method="post" id="signin" novalidate>
