@@ -96,6 +96,12 @@ for (const locale of ['en', 'de'] as const) {
 				page.locator('.cart_item .linker-price-entries:visible')
 			).toHaveCount(1);
 			const quantity = page.locator('input.qty');
+			// A new document must read the saved quantity, independent of form restoration.
+			await quantity.fill('11');
+			await expect(quantity).toHaveJSProperty('defaultValue', '11');
+			await page.goto('about:blank');
+			await page.goto(base + draft);
+			await expect(quantity).toHaveValue('11');
 			await quantity.fill('2');
 			await quantity.press('Tab');
 			const [updated] = await Promise.all([

@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {test} from 'node:test';
 
 const {JSDOM}=createRequire(import.meta.url)('../../../linker-tools/node_modules/jsdom');
-const script=readFileSync(new URL('../../assets/account-ui.js',import.meta.url),'utf8');
+const script=['draft-quantities', 'account-ui'].map(name => readFileSync(new URL('../../assets/' + name + '.js', import.meta.url), 'utf8')).join('\n');
 
 function draft(t,jquery,signedIn=false) {
  const dom=new JSDOM(`
@@ -177,4 +177,98 @@ test('a draft success stays visible without taking focus from the account menu',
  assert.equal(draft.querySelector('.woocommerce-error').role, 'alert');
  assert.equal(document.querySelector('body > .woocommerce-message').role, 'alert');
  assert.equal(document.activeElement.id, 'menu');
+});
+
+function edit({ w, qty }, value) {
+ qty.value = value;
+ qty.dispatchEvent(new w.Event('input', { bubbles: true }));
+}
+
+function leaving(w) {
+ return !w.dispatchEvent(new w.Event('beforeunload', { cancelable: true }));
+}
+
+test('editing a draft saves the last quantity once without an account click', async t => {
+ const page = draft(t);
+ const { w, doc, updates, saved } = page;
+ page.qty.focus();
+ edit(page, '2');
+ edit(page, '11');
+ assert.equal(leaving(w), true);
+ await new Promise(resolve => w.setTimeout(resolve, 900));
+ assert.equal(updates(), 1);
+ assert.equal(leaving(w), true);
+ saved('11');
+ await Promise.resolve();
+ assert.equal(leaving(w), false);
+ assert.equal(doc.querySelector('.qty').value, '11');
+ assert.equal(doc.activeElement, doc.querySelector('.qty'));
+ assert.equal(doc.querySelector('[data-inquiry-draft-pending]').hidden, true);
+});
+
+test('an account click during autosave resumes once after confirmation', async t => {
+ const page = draft(t, undefined, true);
+ edit(page, '4');
+ await new Promise(resolve => page.w.setTimeout(resolve, 900));
+ assert.equal(page.updates(), 1);
+ assert.equal(page.click('.tv-b2b-acct-link span'), false);
+ page.saved('4');
+ await Promise.resolve();
+ assert.equal(page.w.location.hash, '#dashboard');
+ assert.equal(page.updates(), 1);
+});
+
+test('failed autosave leaves the typed quantity editable and warns before leaving', async t => {
+ const page = draft(t);
+ edit(page, '8');
+ await new Promise(resolve => page.w.setTimeout(resolve, 900));
+ page.form.classList.remove('processing');
+ await Promise.resolve();
+ assert.equal(page.updates(), 1);
+ assert.equal(page.qty.value, '8');
+ assert.equal(leaving(page.w), true);
+ assert.equal(page.doc.querySelector('[data-inquiry-draft-pending]').hidden, false);
+ page.click('.linker-create-account');
+ assert.equal(page.updates(), 2);
+ page.saved('8');
+ await Promise.resolve();
+ assert.equal(page.w.location.hash, '#register');
+ assert.equal(leaving(page.w), false);
+});
+
+test('native proceed and sign out do not also autosave or prompt to leave', async t => {
+ const first = draft(t);
+ edit(first, '7');
+ const proceed = first.doc.createElement('button');
+ proceed.name = 'proceed';
+ first.form.append(proceed);
+ first.form.dispatchEvent(new first.w.SubmitEvent('submit', { cancelable: true, submitter: proceed }));
+ const second = draft(t, undefined, true);
+ edit(second, '5');
+ assert.equal(second.click('.is-out'), true);
+ assert.equal(leaving(first.w), false);
+ assert.equal(leaving(second.w), false);
+ await new Promise(resolve => first.w.setTimeout(resolve, 900));
+ assert.equal(first.updates() + second.updates(), 0);
+});
+
+test('an immediate product link waits for the edit without a second update', async t => {
+ const page = draft(t);
+ const link = page.doc.createElement('a');
+ link.href = '/product/solar/';
+ page.doc.body.append(link);
+ edit(page, '5');
+ assert.equal(page.click('a[href="/product/solar/"]'), false);
+ assert.equal(page.updates(), 1);
+});
+
+test('zero, invalid or reverted input never silently removes or updates a line', async t => {
+ const pages = ['0', '-1', '1'].map(value => {
+  const page = draft(t);
+  edit(page, value);
+  return page;
+ });
+ await new Promise(resolve => pages[0].w.setTimeout(resolve, 900));
+ assert.deepEqual(pages.map(page => page.updates()), [0, 0, 0]);
+ assert.deepEqual(pages.map(page => leaving(page.w)), [true, true, false]);
 });

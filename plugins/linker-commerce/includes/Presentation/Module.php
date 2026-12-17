@@ -315,26 +315,27 @@ HTACCESS;
 	 * must precede this file (the register script is appended after them).
 	 */
 	public function enqueue_account_scripts(): void {
-		$is_chain = ( function_exists( 'is_account_page' ) && is_account_page() )
-			|| ( function_exists( 'is_checkout' ) && is_checkout() )
-			|| ( function_exists( 'is_cart' ) && is_cart() );
+		$checkout = function_exists( 'is_checkout' ) && is_checkout();
+		$draft    = $checkout || ( function_exists( 'is_cart' ) && is_cart() );
+		$is_chain = $draft || ( function_exists( 'is_account_page' ) && is_account_page() );
 		if ( ! $is_chain ) {
 			return;
 		}
-		if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+		if ( $checkout ) {
 			// Native Woo draft updates replace only its form. The separate inquiry
 			// form keeps the customer's message/details while quantities, remove
 			// and undo follow Woo's nonce, validation, notices and readback.
 			wp_enqueue_script( 'wc-cart' );
 		}
 		$base = plugins_url( 'assets/', dirname( __DIR__, 2 ) . '/linker-commerce.php' );
-		// The register card initializes WooCommerce's selectWoo on its country
-		// field; the country-select script also carries that field's
-		// translations. Every other account/checkout page keeps this file's
-		// original dependency list (none), exactly as it was.
 		$deps = AuthTemplates::is_register_request()
 			? array( 'jquery', 'selectWoo', 'wc-country-select' )
 			: array();
+		if ( $draft ) {
+			// Verify quantities before the account script handles navigation or marks an inquiry as sent.
+			wp_enqueue_script( 'linker-draft-quantities', $base . 'draft-quantities.js', array(), AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/draft-quantities.js' ), true );
+			$deps[] = 'linker-draft-quantities';
+		}
 		wp_enqueue_script( 'linker-account-ui', $base . 'account-ui.js', $deps, AssetVersion::of( dirname( __DIR__, 2 ) . '/assets/account-ui.js' ), true );
 	}
 
