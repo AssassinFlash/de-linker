@@ -92,7 +92,7 @@ final class ChatOffer {
 		}
 		$reply = $this->actions->draft( $signed );
 		if ( $reply instanceof WP_REST_Response ) {
-			$lines = self::names( $this->pages->draft_lines() );
+			$lines = self::names( $this->pages->draft_lines(), 'de' === $request->get_param( 'lang' ) ? 'de' : 'en' );
 			$reply->set_data( array( 'items' => array_map( static fn( array $line ): array => array( 'id' => $line['product_id'] ) + $line, $lines ) ) );
 		}
 		return $reply;
@@ -126,18 +126,29 @@ final class ChatOffer {
 	 * Resolve a read-only draft summary in Woo, separate from a write proof.
 	 *
 	 * @param list<array{product_id:int,quantity:int}> $lines Canonical draft.
+	 * @param string                                   $locale Language of the active Genie surface.
 	 * @return list<array{product_id:int,quantity:int,name:string,sku:string}>
 	 */
-	public static function names( array $lines ): array {
+	public static function names( array $lines, string $locale = 'en' ): array {
 		$out = array();
 		foreach ( $lines as $line ) {
 			$product = wc_get_product( $line['product_id'] );
-			if ( $product instanceof \WC_Product ) {
-				$out[] = $line + array(
-					'name' => (string) $product->get_name(),
-					'sku'  => (string) $product->get_sku(),
-				);
+			if ( ! $product instanceof \WC_Product ) {
+				continue;
 			}
+			// PageContext groups quantities by English ID. Only the visible label changes.
+			$name = $product->get_name();
+			if ( 'de' === $locale ) {
+				$id   = PageUrls::twin( $line['product_id'], $locale );
+				$twin = $id > 0 ? wc_get_product( $id ) : false;
+				if ( $twin instanceof \WC_Product && 'publish' === $twin->get_status() && '' !== trim( $twin->get_name() ) ) {
+					$name = $twin->get_name();
+				}
+			}
+			$out[] = $line + array(
+				'name' => (string) $name,
+				'sku'  => (string) $product->get_sku(),
+			);
 		}
 		return $out;
 	}

@@ -30,6 +30,51 @@ require_once dirname( __DIR__, 4 ) . '/linker-commerce/vendor/autoload.php';
  * @covers \Linker\Tools\Genie\ChatRoutes
  */
 final class ChatRoutesTest extends TestCase {
+	/**
+	 * Localized labels leave the cart identity, SKU and quantity intact.
+	 *
+	 * @dataProvider draft_labels
+	 *
+	 * @param string $locale Requested UI language.
+	 * @param int    $id Translation ID, or zero if absent.
+	 * @param string $status Translation status.
+	 * @param string $label Expected display name.
+	 */
+	public function test_draft_labels_follow_the_surface_language( string $locale, int $id, string $status, string $label ): void {
+		$inverter = \Mockery::mock( \WC_Product::class );
+		$inverter->allows( 'get_name' )->andReturn( 'Hybrid inverter' );
+		$inverter->allows( 'get_sku' )->andReturn( 'INV-10' );
+		$twin = \Mockery::mock( \WC_Product::class );
+		$twin->allows( 'get_name' )->andReturn( 'Hybrid-Wechselrichter' );
+		$twin->allows( 'get_status' )->andReturn( $status );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 42 )->andReturn( $inverter );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 84 )->andReturn( $twin );
+		WP_Mock::userFunction( 'pll_get_post' )->with( 42, 'de' )->andReturn( $id );
+		$line     = array(
+			'product_id' => 42,
+			'quantity'   => 3,
+		);
+		$expected = $line + array(
+			'name' => $label,
+			'sku'  => 'INV-10',
+		);
+		$this->assertSame( array( $expected ), ChatOffer::names( array( $line ), $locale ) );
+	}
+
+	/**
+	 * Only a published translation may replace the canonical name.
+	 *
+	 * @return array<string,array{string,int,string,string}>
+	 */
+	public static function draft_labels(): array {
+		return array(
+			'canonical'   => array( 'en', 84, 'publish', 'Hybrid inverter' ),
+			'translated'  => array( 'de', 84, 'publish', 'Hybrid-Wechselrichter' ),
+			'unpublished' => array( 'de', 84, 'draft', 'Hybrid inverter' ),
+			'missing'     => array( 'de', 0, '', 'Hybrid inverter' ),
+		);
+	}
+
 	/** The public ticket alone can never read a private context or write a turn. */
 	public function test_callbacks_require_service_and_capability_before_reading_any_thread(): void {
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn( mixed $value ): string|false => json_encode( $value ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Native wire fixture.

@@ -157,3 +157,24 @@ test('the native proceed button submits the draft without waiting for the cart s
  const event=new w.SubmitEvent('submit',{cancelable:true,submitter:proceed});
  assert.equal(form.dispatchEvent(event),true);
 });
+
+test('a draft success stays visible without taking focus from the account menu', t => {
+ const dom = new JSDOM(`
+  <button id="menu">My account</button>
+  <div class="woocommerce-message" role="alert">Account message</div>
+  <div id="tv-storefront-cart">
+   <div class="woocommerce-message" role="alert">Solution added <a href="/cart/">View draft</a></div>
+   <div class="woocommerce-message" role="alert">Draft updated</div>
+   <div class="woocommerce-error" role="alert">Please check your quantities</div>
+  </div>`, {runScripts:'outside-only',url:'https://example.test/cart/'});
+ t.after(() => dom.window.close());
+ const { document } = dom.window;
+ document.querySelector('#menu').focus();
+ dom.window.eval(script);
+ const draft = document.querySelector('#tv-storefront-cart');
+ assert.equal(draft.querySelectorAll('.woocommerce-message[role="status"]').length, 2);
+ assert.equal(draft.querySelector('a').textContent, 'View draft');
+ assert.equal(draft.querySelector('.woocommerce-error').role, 'alert');
+ assert.equal(document.querySelector('body > .woocommerce-message').role, 'alert');
+ assert.equal(document.activeElement.id, 'menu');
+});

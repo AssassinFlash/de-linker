@@ -43,6 +43,12 @@ export function ProjectSystems({
 		searchRun.manifest.input_sha256 === draft.baseline.input_sha256 &&
 		!isDirty(draft),
 	);
+	const searchFailed = searchRun?.state === "failed";
+	const hasError = Boolean(error ?? operations.error);
+	const showRetry =
+		(guided || replacedSearch) &&
+		((searchRun && !runPending(searchRun.state)) || hasError);
+	const showEnergy = !guided || hasError || searchFailed;
 	const guidedChoiceNeedsSave = guided && choice && draft.pending;
 	const outdatedOption =
 		guided &&
@@ -113,8 +119,8 @@ export function ProjectSystems({
 						</p>
 					) : (
 						<>
-							<p>
-								{searchRun?.state === "failed"
+							<p role={searchFailed ? "alert" : undefined}>
+								{searchFailed
 									? searchRun.error?.code === "comparison_pv_no_common_period"
 										? __(
 												"The solar year does not overlap the energy use profile. Choose a matching year in Solar or change the energy use profile.",
@@ -129,37 +135,41 @@ export function ProjectSystems({
 													"The equipment search could not finish. Your inputs are saved.",
 													"linker-tools",
 												)
-									: guided && !Boolean(error ?? operations.error)
+									: guided && !hasError
 										? __("Finding equipment for your project…", "linker-tools")
 										: __(
 												"Enter your energy needs to compare equipment for this project.",
 												"linker-tools",
 											)}
 							</p>
-							{(guided || replacedSearch) &&
-								((searchRun && !runPending(searchRun.state)) ||
-									Boolean(error ?? operations.error)) && (
-									<button
-										className="sc-button sc-primary"
-										disabled={blocked || modelsUnavailable}
-										onClick={() =>
-											replacedSearch
-												? setSystemRequest("navigation")
-												: void compare()
-										}
-									>
-										{__("Try again", "linker-tools")}
-									</button>
-								)}
-							{(!guided ||
-								Boolean(error ?? operations.error) ||
-								searchRun?.state === "failed") && (
-								<button
-									className={guided ? "sc-button" : "sc-button sc-primary"}
-									onClick={() => navigate("energy")}
-								>
-									{__("Energy use", "linker-tools")}
-								</button>
+							{(showRetry || showEnergy) && (
+								<footer className="sc-footer">
+									<div className="sc-actions">
+										{showRetry && (
+											<button
+												className="sc-button sc-primary"
+												disabled={blocked || modelsUnavailable}
+												onClick={() =>
+													replacedSearch
+														? setSystemRequest("navigation")
+														: void compare()
+												}
+											>
+												{__("Try again", "linker-tools")}
+											</button>
+										)}
+										{showEnergy && (
+											<button
+												className={
+													guided ? "sc-button" : "sc-button sc-primary"
+												}
+												onClick={() => navigate("energy")}
+											>
+												{__("Energy use", "linker-tools")}
+											</button>
+										)}
+									</div>
+								</footer>
 							)}
 						</>
 					)}
