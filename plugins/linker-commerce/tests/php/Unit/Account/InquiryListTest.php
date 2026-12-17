@@ -11,6 +11,7 @@ namespace Linker\Commerce\Tests\Unit\Account;
 
 use Linker\Commerce\Account\InquiryList;
 use Linker\Commerce\Account\RepeatInquiry;
+use Linker\Commerce\Contact\InquiryReference;
 use Linker\Commerce\Genie\Conversation;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Quotation\IssuedTerms;
@@ -122,10 +123,65 @@ final class InquiryListTest extends TestCase {
 		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( '' );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'contact' );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_topic' )->andReturn( 'support' );
+		$order->allows( 'get_meta' )->with( InquiryReference::META )->andReturn( '' );
 
 		$this->assertSame( array( 'view' ), array_keys( ( new InquiryList() )->actions( array(), $order ) ) );
 		$this->assertSame( 'Support after delivery', InquiryList::items_summary( $order ) );
 		$this->assertSame( 'support', InquiryList::message_topic( $order ) );
+	}
+
+	/**
+	 * A follow-up can ask for a different product. Its attachment is only context.
+	 *
+	 * @dataProvider follow_up_cases
+	 *
+	 * @param int  $buyer    Owner of the new message.
+	 * @param int  $owner    Original buyer.
+	 * @param int  $previous Referenced inquiry.
+	 * @param bool $erased   Whether the original has been erased.
+	 * @param bool $visible  Whether the original number may be shown.
+	 */
+	public function test_follow_up_summary( int $buyer, int $owner, int $previous, bool $erased, bool $visible ): void {
+		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 6 );
+		WP_Mock::userFunction( 'sanitize_key' )->andReturnUsing( 'strtolower' );
+		$receipt  = static function ( int $id, int $owner, bool $deleted, int $reference ): WC_Order {
+			$order = Mockery::mock( WC_Order::class );
+			$order->allows( 'get_id' )->andReturn( $id );
+			$order->allows( 'get_customer_id' )->andReturn( $owner );
+			$order->allows( 'get_status' )->andReturn( Statuses::RECEIVED );
+			$order->allows( 'get_items' )->andReturn( array() );
+			$order->allows( 'get_meta' )->andReturnUsing(
+				static fn ( string $key ) => match ( $key ) {
+					'_linker_inquiry_source' => 'contact',
+					'_linker_inquiry_topic' => 'product',
+					'_linker_customer_evidence_erased' => $deleted,
+					InquiryReference::META => (string) $reference,
+					default => '',
+				}
+			);
+			return $order;
+		};
+		$message  = $receipt( 43, $buyer, false, $previous );
+		$original = $receipt( $previous, $owner, $erased, 0 );
+		$original->allows( 'get_order_number' )->andReturn( 'Q-ABC' );
+		WP_Mock::userFunction( 'wc_get_order' )->with( $previous )->andReturn( $original );
+
+		$this->assertSame( $visible ? 'Product guidance · Regarding inquiry #Q-ABC' : 'Product guidance', InquiryList::items_summary( $message ) );
+	}
+
+	/**
+	 * The original and the follow-up must remain accessible to the same buyer.
+	 *
+	 * @return array<string,array{int,int,int,bool,bool}>
+	 */
+	public static function follow_up_cases(): array {
+		return array(
+			'buyer'           => array( 6, 6, 41, false, true ),
+			'other original'  => array( 6, 7, 41, false, false ),
+			'other message'   => array( 7, 6, 41, false, false ),
+			'erased original' => array( 6, 6, 41, true, false ),
+			'self'            => array( 6, 6, 43, false, false ),
+		);
 	}
 
 	/**

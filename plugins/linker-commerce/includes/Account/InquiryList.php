@@ -115,6 +115,10 @@ final class InquiryList {
 	public static function items_summary( WC_Order $order ): string {
 		$topic = self::message_topic( $order );
 		if ( '' !== $topic ) {
+			$previous = InquiryReference::previous( $order );
+			if ( $previous ) {
+				return Form::intent_label( $topic ) . ' · ' . InquiryReference::label( $previous );
+			}
 			$models = self::discussion( $order, $topic );
 			if ( $models ) {
 				$excerpt = implode( ', ', array_slice( $models, 0, 2 ) );
@@ -169,8 +173,16 @@ final class InquiryList {
 		$models  = self::discussion( $order, $topic );
 		if ( '' !== $topic || $owned ) {
 			echo '<div class="linker-account-topic">';
+			$previous = InquiryReference::previous( $order );
+			if ( $previous ) {
+				echo wp_kses_post( InquiryReference::link( $previous ) );
+			}
 			if ( 'product' === ( $source['type'] ?? '' ) ) {
-				echo '<strong><a href="' . esc_url( $source['url'] ) . '">' . esc_html( $source['title'] ) . '</a></strong>';
+				echo '<strong>';
+				if ( $previous ) {
+					echo '<span class="linker-account-row-sub">' . esc_html__( 'Related page', 'linker-commerce' ) . '</span>';
+				}
+				echo '<a href="' . esc_url( $source['url'] ) . '">' . esc_html( $source['title'] ) . '</a></strong>';
 				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $source['url'] . '#downloads' ) . '">' . esc_html__( 'Documents', 'linker-commerce' ) . '</a>';
 			} elseif ( $models ) {
 				echo '<strong><span class="linker-account-row-sub">' . esc_html__( 'Discussed with Genie', 'linker-commerce' ) . '</span>';
@@ -210,10 +222,6 @@ final class InquiryList {
 	 * @param array{type:string,title:string,url:string,document:string}|null $source Verified public source, if still available.
 	 */
 	private static function follow_up( WC_Order $order, string $topic, ?array $source ): void {
-		$previous = InquiryReference::resolve( $order->get_meta( InquiryReference::META ) );
-		if ( $previous && $previous->get_id() !== $order->get_id() ) {
-			echo wp_kses_post( InquiryReference::link( $previous ) );
-		}
 		$contact = PageUrls::translated( 'contact' );
 		if ( '' === $contact ) {
 			return;

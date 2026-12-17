@@ -208,11 +208,8 @@ final class ShortcodesTest extends TestCase {
 		$this->assertStringNotContainsString( 'style=', $html );
 	}
 
-	/**
-	 * A signed-in visitor keeps the live second action but never sees the
-	 * retired combined label, and there is no registration entry to add.
-	 */
-	public function test_a_signed_in_visitor_does_not_see_the_combined_label(): void {
+	/** The account link returns a signed-in buyer to the workspace. */
+	public function test_empty_draft_recognizes_the_signed_in_buyer(): void {
 		WP_Mock::userFunction( 'is_wc_endpoint_url', array( 'return' => false ) );
 		WP_Mock::userFunction( 'wc_get_page_id', array( 'return' => 12 ) );
 		WP_Mock::userFunction( 'get_permalink', array( 'return' => 'https://example.test/products/' ) );
@@ -225,8 +222,10 @@ final class ShortcodesTest extends TestCase {
 
 		$html = $this->shortcodes()->draft_empty();
 
-		$this->assertStringContainsString( '>Sign in</a>', $html );
-		$this->assertStringNotContainsString( 'Sign in or register', $html );
+		$this->assertStringContainsString( 'href="https://example.test/my-account/">My account</a>', $html );
+		$this->assertStringContainsString( 'You can send a message without products.', $html );
+		$this->assertStringNotContainsString( 'without an account', $html );
+		$this->assertStringNotContainsString( 'Sign in', $html );
 		$this->assertStringNotContainsString( 'Create account', $html );
 		$this->assertStringContainsString( 'href="https://example.test/proforma-request/" data-linker-direct-inquiry=', $html );
 		$this->assertStringContainsString( '>Send an inquiry</a>', $html );
