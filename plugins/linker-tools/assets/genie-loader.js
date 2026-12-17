@@ -18,9 +18,9 @@
 	const region = document.querySelector(
 		'#tv-storefront-cart, .woocommerce-account .woocommerce, .woocommerce-order-received .woocommerce-order, #customer_login, #linker-compatibility-matrix, .linker-inquiry-form, .linker-contact-card, [data-linker-contact-shell]'
 	);
-	// On the last screen the buyer cannot scroll the legal links and
-	// closing text past a fixed launcher.
-	const footer = document.querySelector( '#tv-footer-v2 .tv-footer-bar' );
+	// Leave navigation and contact actions clear along with the
+	// last line, which cannot scroll past the fixed launcher.
+	const footer = document.querySelector( '#tv-footer-v2' );
 	if ( launcher && ( region || footer ) ) {
 		const dock = launcher.parentElement;
 		const targets =
