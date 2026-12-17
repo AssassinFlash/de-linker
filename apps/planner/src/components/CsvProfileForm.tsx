@@ -3,6 +3,7 @@ import type { CsvInspection, ImportCommand } from "../domain/profiles.ts";
 import { __, sprintf } from "../i18n.ts";
 import { FileDropzone } from "./FileDropzone.tsx";
 import {
+	clearColumnSelection,
 	emptyMapping,
 	mappedProfile,
 	ProfileMapping,
@@ -138,14 +139,7 @@ export function CsvProfileForm({
 									...source,
 									delimiter: event.currentTarget.value,
 									inspection: null,
-									fields: {
-										...fields,
-										timestamp: "",
-										value: "",
-										end: "",
-										fold: "",
-										endFold: "",
-									},
+									fields: clearColumnSelection(fields),
 								});
 							}}
 						>

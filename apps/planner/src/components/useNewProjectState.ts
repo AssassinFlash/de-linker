@@ -116,7 +116,11 @@ export function useNewProjectState({
 	const profile = useRef<HomepageProfileUpload | undefined>(undefined);
 	const changeProfile = useCallback(
 		(patch: Partial<HomepageProfileForm>) => {
-			setProfileForm((current) => ({ ...current, ...patch }));
+			// Permission and mapping belong to one file, including during a correction.
+			setProfileForm((current) => ({
+				...(patch.file ? emptyHomepageProfile() : current),
+				...patch,
+			}));
 			if (patch.mappingValid === undefined) setProfileError("");
 			if (profileCorrection && patch.mappingValid !== true)
 				setEditedCorrection(true);

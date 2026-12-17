@@ -358,7 +358,7 @@ export function SystemOptions({
 			)}
 			{candidates.length > 0 &&
 				!candidates.some((item) => fitRank(item, backupEnergy) === 0) && (
-					<p className="sc-note">
+					<p className="sc-notice">
 						{candidates.every((item) => fitRank(item, backupEnergy) === 3)
 							? __(
 									"Each option falls short of a project requirement. Review the checks before choosing equipment.",

@@ -379,8 +379,8 @@ async function fillMeasuredLoad(form: Locator, text: Text) {
 		.fill(
 			'CC BY 4.0. Hourly gross load derived from the Open Power System Data Household Data release 2020-04-15.'
 		);
-	await form.getByLabel(text.timestamp, { exact: true }).fill('Time');
-	await form.getByLabel(text.value, { exact: true }).fill('Load');
+	await form.getByLabel(text.timestamp, { exact: true }).selectOption('Time');
+	await form.getByLabel(text.value, { exact: true }).selectOption('Load');
 	await form
 		.getByLabel(text.unit, { exact: true })
 		.selectOption('interval_energy_kwh');
