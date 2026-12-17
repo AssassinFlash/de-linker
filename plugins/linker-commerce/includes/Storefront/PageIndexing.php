@@ -53,6 +53,17 @@ final class PageIndexing {
 			$seo_title = null !== $hub ? ArchiveHubs::seo_title( $hub ) : '';
 			return '' !== $seo_title ? $seo_title : $existing;
 		}
+		if ( $term instanceof \WP_Term && 'category' === $term->taxonomy && '' !== $existing ) {
+			$paged = max( (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+			if ( $paged >= 2 && ! preg_match( '/\s*[–-]\s*(?:Page|Seite)\s+\d+\b/u', $existing ) ) {
+				/* translators: %d: archive page number. */
+				$suffix = ProductLanguage::is_de() ? sprintf( ' – Seite %d', $paged ) : ' – ' . sprintf( __( 'Page %d', 'linker-commerce' ), $paged );
+				$brand  = ' | ' . get_bloginfo( 'name' );
+				$base   = str_ends_with( $existing, $brand ) ? substr( $existing, 0, -strlen( $brand ) ) : $existing;
+				return $base . $suffix . $brand;
+			}
+			return $existing;
+		}
 		if ( ! $term instanceof \WP_Term || 'product_brand' !== $term->taxonomy || $this->empty_brand_archive() ) {
 			return $existing;
 		}
@@ -170,7 +181,7 @@ final class PageIndexing {
 		}
 
 		$suffix = ProductLanguage::is_de() ? " (Seite {$paged})" : " (Page {$paged})";
-		$limit  = 165 - mb_strlen( $suffix );
+		$limit  = 160 - mb_strlen( $suffix );
 		$text   = trim( $description );
 		if ( mb_strlen( $text ) > $limit ) {
 			$excerpt = mb_substr( $text, 0, $limit - 1 );

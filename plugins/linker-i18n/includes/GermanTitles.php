@@ -62,9 +62,14 @@ final class GermanTitles {
 			$label = sprintf( __( 'Products: %s', 'linker-i18n' ), single_term_title( '', false ) );
 		} elseif ( is_category() ) {
 			if ( '' !== (string) get_term_meta( get_queried_object_id(), '_seopress_titles_title', true ) ) {
-				return $title;
+				if ( $page < 2 || '' === trim( $title ) ) {
+					return $title;
+				}
+				$brand = ' | ' . get_bloginfo( 'name' );
+				$label = str_ends_with( $title, $brand ) ? substr( $title, 0, -strlen( $brand ) ) : $title;
+			} else {
+				$label = (string) single_term_title( '', false );
 			}
-			$label = (string) single_term_title( '', false );
 		} elseif ( is_search() ) {
 			/* translators: %s: search query. */
 			$label = sprintf( __( 'Search results for “%s”', 'linker-i18n' ), get_search_query( false ) );

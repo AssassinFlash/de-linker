@@ -171,4 +171,44 @@ final class GermanTitlesTest extends TestCase {
 		$titles = new GermanTitles();
 		$this->assertSame( 'Journal: Auslegung, Kombination und Inbetriebnahme – Seite 2 | Linker', $titles->title( $titles->title( 'Journal: Auslegung, Kombination und Inbetriebnahme | Linker' ) ) );
 	}
+
+	/**
+	 * Paginated German categories with stored SEOPress titles name the page once.
+	 *
+	 * @dataProvider paged_category_titles
+	 * @param int    $page     Current archive page.
+	 * @param string $source   Existing SEOPress document title.
+	 * @param string $expected Resulting document title.
+	 */
+	public function test_paged_category_title_with_stored_seopress_title( int $page, string $source, string $expected ): void {
+		require_once dirname( __DIR__, 4 ) . '/linker-commerce/tests/php/Doubles/wordpress.php';
+		WP_Mock::userFunction( 'get_option' )->andReturn( true );
+		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'de' );
+		WP_Mock::userFunction( 'get_query_var' )->andReturnUsing( static fn( $key ) => 'paged' === $key ? $page : 0 );
+		foreach ( array( 'is_404', 'is_wc_endpoint_url', 'is_account_page', 'is_shop', 'is_tax' ) as $fn ) {
+			WP_Mock::userFunction( $fn )->andReturn( false );
+		}
+		WP_Mock::userFunction( 'is_category' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 31 );
+		WP_Mock::userFunction( 'get_term_meta' )->with( 31, '_seopress_titles_title', true )->andReturn( 'Eigener Seitentitel' );
+		WP_Mock::userFunction( 'get_bloginfo' )->andReturn( 'Linker' );
+		WP_Mock::userFunction( '__' )->with( 'Page %d', 'linker-i18n' )->andReturn( 'Seite %d' );
+		WP_Mock::passthruFunction( 'wp_strip_all_tags' );
+		$this->assertSame( $expected, ( new GermanTitles() )->title( $source ) );
+	}
+
+	/**
+	 * Paginated category title cases.
+	 *
+	 * @return array<string,array{int,string,string}>
+	 */
+	public static function paged_category_titles(): array {
+		return array(
+			'first page keeps the stored title' => array( 1, 'Überwachung & Energiemanagement | Linker', 'Überwachung & Energiemanagement | Linker' ),
+			'second page appends the suffix'    => array( 2, 'Überwachung & Energiemanagement | Linker', 'Überwachung & Energiemanagement – Seite 2 | Linker' ),
+			'brandless title gets the site'     => array( 2, 'Überwachung & Energiemanagement', 'Überwachung & Energiemanagement – Seite 2 | Linker' ),
+			'existing suffix is not repeated'   => array( 2, 'Überwachung & Energiemanagement – Seite 2 | Linker', 'Überwachung & Energiemanagement – Seite 2 | Linker' ),
+			'empty title stays empty'           => array( 2, '', '' ),
+		);
+	}
 }

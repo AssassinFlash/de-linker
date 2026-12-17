@@ -20,7 +20,10 @@ use WP_Post;
  */
 final class PageIndexingTest extends TestCase {
 
-	/** Regular requests default to the first page of results. */
+
+	/**
+	 * Regular requests default to the first page of results.
+	 */
 	public function setUp(): void {
 		parent::setUp();
 		WP_Mock::userFunction( 'get_query_var' )->andReturn( '' )->byDefault();
@@ -30,11 +33,11 @@ final class PageIndexingTest extends TestCase {
 	 * Both pagination query variables and both published languages are supported.
 	 *
 	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 * @dataProvider paged_descriptions
-	 * @param string $lang Language slug.
-	 * @param string $key Native query variable.
-	 * @param string $suffix Localized pagination.
+	 * @preserveGlobalState  disabled
+	 * @dataProvider         paged_descriptions
+	 * @param                string $lang   Language slug.
+	 * @param                string $key    Native query variable.
+	 * @param                string $suffix Localized pagination.
 	 */
 	public function test_paged_description( string $lang, string $key, string $suffix ): void {
 		WP_Mock::userFunction( 'get_query_var' )->andReturnUsing( static fn( $name ) => $key === $name ? 3 : 0 );
@@ -46,7 +49,7 @@ final class PageIndexingTest extends TestCase {
 		$policy = new PageIndexing();
 		$this->assertSame( 'Geräteserien' . $suffix, $policy->description( 'Geräteserien' ) );
 		$description = $policy->description( str_repeat( 'Geräteserien ', 18 ) );
-		$this->assertLessThanOrEqual( 165, mb_strlen( $description ) );
+		$this->assertLessThanOrEqual( 160, mb_strlen( $description ) );
 		$this->assertStringEndsWith( 'Geräteserien…' . $suffix, $description );
 	}
 
@@ -66,7 +69,7 @@ final class PageIndexingTest extends TestCase {
 	 * A mixed-language sitemap and both PDP heads use the localized published lead.
 	 *
 	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
+	 * @preserveGlobalState  disabled
 	 */
 	public function test_canonical_models_and_variant_discovery(): void {
 		$skus = array(
@@ -141,7 +144,9 @@ final class PageIndexingTest extends TestCase {
 		}
 	}
 
-	/** Authored descriptions take precedence over the translated comparison summary. */
+	/**
+	 * Authored descriptions take precedence over the translated comparison summary.
+	 */
 	public function test_comparison_fills_only_an_empty_description(): void {
 		WP_Mock::userFunction( 'get_queried_object' )->andReturn( null );
 		WP_Mock::userFunction( 'is_page', array( 'return' => true ) );
@@ -155,9 +160,9 @@ final class PageIndexingTest extends TestCase {
 	 * Both languages use the source page assignment.
 	 *
 	 * @dataProvider page_roles
-	 * @param int  $source Source page ID.
-	 * @param bool $transactional Transaction page.
-	 * @param bool $listed Page sitemap membership.
+	 * @param        int  $source        Source page ID.
+	 * @param        bool $transactional Transaction page.
+	 * @param        bool $listed        Page sitemap membership.
 	 */
 	public function test_translated_page_role( int $source, bool $transactional, bool $listed ): void {
 		$page = new WP_Post(
@@ -197,10 +202,10 @@ final class PageIndexingTest extends TestCase {
 	 * Verify HTTP and head policies together for discovery surfaces.
 	 *
 	 * @dataProvider discovery_urls
-	 * @param string $path Localized path.
-	 * @param string $query Query string.
-	 * @param bool   $selected Selection or filter present.
-	 * @param bool   $empty_brand Brand with no matching published products.
+	 * @param        string $path        Localized path.
+	 * @param        string $query       Query string.
+	 * @param        bool   $selected    Selection or filter present.
+	 * @param        bool   $empty_brand Brand with no matching published products.
 	 */
 	public function test_discovery_policy( string $path, string $query, bool $selected, bool $empty_brand = false ): void {
 		$shop    = in_array( $path, array( '/products/', '/de/produkte/' ), true );
@@ -326,7 +331,9 @@ final class PageIndexingTest extends TestCase {
 			'content' => array( 15, false, true ),
 		);
 	}
-	/** Active brand titles use the equipment name in document and social metadata. */
+	/**
+	 * Active brand titles use the equipment name in document and social metadata.
+	 */
 	public function test_active_brand_titles(): void {
 		$term = new \WP_Term(
 			(object) array(
@@ -350,7 +357,9 @@ final class PageIndexingTest extends TestCase {
 		$this->assertSame( 'GoodWe Hybrid Inverters & Storage Systems | Linker', $meta->getAttribute( 'content' ) );
 	}
 
-	/** Localized category titles follow the hub and leave other terms alone. */
+	/**
+	 * Localized category titles follow the hub and leave other terms alone.
+	 */
 	public function test_curated_category_titles(): void {
 		$term = new \WP_Term( (object) array( 'taxonomy' => 'product_cat' ) );
 		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $term );
@@ -370,10 +379,50 @@ final class PageIndexingTest extends TestCase {
 	}
 
 	/**
+	 * Paginated blog categories name the page once in both languages.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState  disabled
+	 * @dataProvider         paged_category_titles
+	 * @param                bool   $german   German request.
+	 * @param                int    $page     Archive page number.
+	 * @param                string $existing Current document title.
+	 * @param                string $expected Expected document title.
+	 */
+	public function test_paged_category_title( bool $german, int $page, string $existing, string $expected ): void {
+		$term = new \WP_Term(
+			(object) array(
+				'taxonomy' => 'category',
+				'slug'     => 'monitoring-energy-management',
+			)
+		);
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $term );
+		WP_Mock::userFunction( 'get_query_var' )->andReturnUsing( static fn( $name ) => 'paged' === $name ? $page : 0 );
+		WP_Mock::userFunction( 'linker_i18n_is_de' )->andReturn( $german );
+		WP_Mock::userFunction( 'get_bloginfo' )->with( 'name' )->andReturn( 'Linker' );
+		WP_Mock::userFunction( '__', array( 'return_arg' => 0 ) );
+		$this->assertSame( $expected, ( new PageIndexing() )->brand_title( $existing ) );
+	}
+
+	/**
+	 * Category pagination cases.
+	 *
+	 * @return array<string,array{bool,int,string,string}>
+	 */
+	public static function paged_category_titles(): array {
+		return array(
+			'first English page'  => array( false, 1, 'Monitoring & Energy Management | Linker', 'Monitoring & Energy Management | Linker' ),
+			'second English page' => array( false, 2, 'Monitoring & Energy Management | Linker', 'Monitoring & Energy Management – Page 2 | Linker' ),
+			'second German page'  => array( true, 2, 'Überwachung & Energiemanagement | Linker', 'Überwachung & Energiemanagement – Seite 2 | Linker' ),
+			'existing suffix'     => array( false, 2, 'Monitoring & Energy Management – Page 2 | Linker', 'Monitoring & Energy Management – Page 2 | Linker' ),
+		);
+	}
+
+	/**
 	 * SEOPress supplies the complete paginated title, including encoded entities.
 	 *
 	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
+	 * @preserveGlobalState  disabled
 	 */
 	public function test_paged_social_title(): void {
 		$term = new \WP_Term(
@@ -393,7 +442,9 @@ final class PageIndexingTest extends TestCase {
 		$this->assertSame( '3–125 kW Hybrid & String Solar Inverters – Page 2 | Linker', $meta->getAttribute( 'content' ) );
 	}
 
-	/** The country guide's current edition controls both metadata representations. */
+	/**
+	 * The country guide's current edition controls both metadata representations.
+	 */
 	public function test_country_guide_summary_replaces_stored_search_and_social_values(): void {
 		$guide = ComplianceHubs::definitions()['de-at-ch-dk-compliance-boundaries']['de'];
 		$post  = new WP_Post(
@@ -420,7 +471,9 @@ final class PageIndexingTest extends TestCase {
 		$this->assertSame( 'DE / AT / CH / DK Termine', $policy->guide_title( 'DE / AT / CH / DK Termine', 99 ) );
 	}
 
-	/** Published hub copy also replaces a non-empty SEOPress category description. */
+	/**
+	 * Published hub copy also replaces a non-empty SEOPress category description.
+	 */
 	public function test_category_description_uses_the_hub_only_for_a_curated_term(): void {
 		WP_Mock::userFunction( 'pll_current_language' )->andReturn( 'en' );
 		$term = new \WP_Term(
@@ -438,7 +491,9 @@ final class PageIndexingTest extends TestCase {
 		$this->assertSame( 'Existing category summary.', $indexing->description( 'Existing category summary.' ) );
 	}
 
-	/** Only brands that have products on this archive get a discovery description. */
+	/**
+	 * Only brands that have products on this archive get a discovery description.
+	 */
 	public function test_brand_description_uses_the_visible_manufacturer(): void {
 		WP_Mock::userFunction( 'pll_get_term' )->andReturn( false );
 		$term = new \WP_Term(

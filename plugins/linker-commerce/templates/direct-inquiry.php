@@ -109,7 +109,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 				</section>
 			</div>
 			<section class="lk-inq-receipt" data-inq-receipt hidden tabindex="-1" role="status">
-				<h3><?php esc_html_e( 'Inquiry received', 'linker-commerce' ); ?> <span data-inq-reference></span></h3>
+				<p class="lk-inq-receipt-title"><?php esc_html_e( 'Inquiry received', 'linker-commerce' ); ?> <span data-inq-reference></span></p>
 				<p data-inq-message></p>
 				<div class="lk-inq-actions">
 					<a class="lk-inq-primary" data-inq-view hidden><?php esc_html_e( 'View inquiry', 'linker-commerce' ); ?></a>
