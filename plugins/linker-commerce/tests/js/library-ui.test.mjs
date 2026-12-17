@@ -699,6 +699,44 @@ test('a tab switch re-halves the search results, not just the counts', async () 
  assert.equal(doc.querySelector('#linker-library-tab-documents .linker-library-n').textContent, '25');
 });
 
+test('a missing document can go to the team with the current search and filters', async () => {
+ const dom = fixture();
+ const {document: doc, history} = dom.window;
+ history.replaceState(null, '', '?utm_source=ad#old');
+ const contact = doc.createElement('a');
+ contact.className = 'linker-library-contact';
+ contact.href = '/contact/';
+ contact.textContent = 'Contact the Linker team';
+ doc.getElementById('linker-faq-page').prepend(contact);
+ boot(dom);
+ doc.querySelector('button[data-library-brand="chint"]').click();
+ doc.querySelector('button[data-library-type="manual"]').click();
+ const input = doc.querySelector('.linker-library-q');
+ const change = text => {
+  input.value = text;
+  input.dispatchEvent(new dom.window.Event('input', {bubbles:true}));
+ };
+ const term = 'Inverter AB+C & "X" #7 VDE-AR-N 4110';
+ change(term);
+ await new Promise(resolve => setImmediate(resolve));
+ const team = () => doc.querySelector('.linker-library-empty .linker-library-request');
+ assert.ok(team());
+ assert.equal(team().textContent, contact.textContent);
+ assert.equal(team().href, contact.href);
+ const destination = new URL(team().href);
+ assert.equal(destination.pathname, '/contact/');
+ assert.equal(destination.hash, '#contact-form');
+ assert.deepEqual(Object.fromEntries(destination.searchParams), {
+  intent:'document', source:'https://de-linker.test/faq-download/', search:term+' · Chint · Manual'
+ });
+ assert.equal(doc.querySelector('.linker-library-genie').dataset.askMessage,term+'\nChint · Manual');
+ change('Another model');
+ assert.equal(new URL(contact.href).searchParams.get('search'), 'Another model · Chint · Manual');
+ doc.querySelector('[data-library-clear]').click();
+ assert.equal(contact.href,'https://de-linker.test/contact/');
+ dom.window.close();
+});
+
 test('an empty result offers Genie, and clearing restores the tabs', async () => {
  const dom = fixture();
  const doc = boot(dom);

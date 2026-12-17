@@ -459,8 +459,12 @@ final class FormTest extends TestCase {
 		$_GET = array();
 	}
 
-	/** Read-only selection arrives visibly, and a failed native POST retains the removal choice and message. */
-	public function test_selection_is_visible_and_native_recovery_preserves_the_original_message_and_exclusion(): void {
+	/**
+	 * Public source page for contact form tests.
+	 *
+	 * @param string $source Canonical page URL.
+	 */
+	private function selection_environment( string $source ): void {
 		$this->plain_text();
 		WP_Mock::userFunction(
 			'pll_get_post',
@@ -487,9 +491,9 @@ final class FormTest extends TestCase {
 		WP_Mock::userFunction(
 			'get_permalink',
 			array(
-				'return' => static function ( $post = null ): string {
+				'return' => static function ( $post = null ) use ( $source ): string {
 					$id = $post instanceof \WP_Post ? (int) $post->ID : (int) $post;
-					return 12 === $id ? 'http://site/products/%c3%a4/' : ( 60 === $id ? 'http://site/genie/' : 'http://site/contact/' );
+					return 12 === $id ? $source : ( 60 === $id ? 'http://site/genie/' : 'http://site/contact/' );
 				},
 			)
 		);
@@ -500,6 +504,39 @@ final class FormTest extends TestCase {
 		WP_Mock::userFunction( 'add_query_arg', array( 'return' => static fn ( array $query, string $url ): string => $url . '?' . http_build_query( $query ) ) );
 		$this->form_environment();
 		$this->english_site();
+	}
+
+	/** Only the library's document request starts with editable search text. */
+	public function test_library_query_becomes_the_editable_question_and_not_a_second_hidden_copy(): void {
+		$source = 'http://site/faq-download/';
+		$this->selection_environment( $source );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Save the PHPUnit query fixture for restoration.
+		$old = $_GET;
+		try {
+			$_GET = array(
+				'intent' => 'document',
+				'source' => $source,
+				'search' => 'GW100K-ET-G10 VDE-AR-N 4110',
+			);
+			$html = ( new Form() )->render();
+			$this->assertStringContainsString( 'required>GW100K-ET-G10 VDE-AR-N 4110</textarea>', $html );
+			$this->assertStringContainsString( '<option value="document" selected', $html );
+			$this->assertStringContainsString( 'href="http://site/faq-download/"', $html );
+			$this->assertSame( 1, substr_count( $html, 'GW100K-ET-G10' ) );
+			$this->assertStringNotContainsString( 'name="consent" value="1" checked', $html );
+			$_GET['intent'] = 'project';
+			$this->assertStringNotContainsString( 'required>GW100K-ET-G10', ( new Form() )->render() );
+			$_GET['intent'] = 'document';
+			$_GET['source'] = 'https://outside.invalid/faq-download/';
+			$this->assertStringNotContainsString( 'GW100K-ET-G10', ( new Form() )->render() );
+		} finally {
+			$_GET = $old;
+		}
+	}
+
+	/** Read-only selection arrives visibly, and a failed native POST retains the removal choice and message. */
+	public function test_selection_is_visible_and_native_recovery_preserves_the_original_message_and_exclusion(): void {
+		$this->selection_environment( 'http://site/products/%c3%a4/' );
 		$raw                    = json_encode(
 			array(
 				'source'    => 'http://site/products/%c3%a4/',

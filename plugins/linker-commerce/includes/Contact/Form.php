@@ -169,6 +169,19 @@ final class Form {
 		// link still carries the current public URL context, not a private old JSON value.
 		$draft_context = ! $included && array() === $context ? SelectionContext::query( $query ) : $context;
 
+		// A missing library document is an editable request. Only the optional
+		// public page travels separately, so edits cannot leave a stale search.
+		$request = '';
+		if ( ! $embedded && ! $linked && array() === $previous && array( 'q' ) === array_keys( $context['selection'] ?? array() ) && 'document' === $this->posted_intent() ) {
+			$path = ltrim( (string) wp_parse_url( $context['source'], PHP_URL_PATH ), '/' );
+			if ( isset( SelectionContext::TOOLKIT_DOCUMENTS[ $path ] ) ) {
+				$request              = $context['selection']['q'];
+				$context['selection'] = array();
+				$context['url']       = $context['source'];
+				$raw                  = '';
+			}
+		}
+
 		$shell_attrs = $shell
 			? ' data-linker-contact-shell="1" data-linker-contact-session-url="' . esc_url( rest_url( SessionEndpoint::NAMESPACE . SessionEndpoint::ROUTE ) ) . '"'
 			: '';
@@ -250,6 +263,10 @@ final class Form {
 		if ( ! $shell && ! $embedded && array() === $previous && is_user_logged_in() ) {
 			$previous           = $reply['defaults'] ?? BillingFields::reply_details();
 			$previous['intent'] = $this->posted_intent();
+		}
+		if ( '' !== $request ) {
+			$previous['message'] = $request;
+			$previous['intent']  = 'document';
 		}
 		return FormFields::populate( $html, $previous );
 	}
