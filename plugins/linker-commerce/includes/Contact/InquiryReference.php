@@ -65,14 +65,36 @@ final class InquiryReference {
 	}
 
 	/**
+	 * A reference is visible only while both receipts still belong to the viewer.
+	 *
+	 * @param WC_Order $message Current receipt.
+	 */
+	public static function previous( WC_Order $message ): ?WC_Order {
+		$id = $message->get_meta( self::META );
+		if ( ! $id || ! self::owned( $message ) ) {
+			return null;
+		}
+		$previous = self::resolve( $id );
+		return $previous && $previous->get_id() < $message->get_id() ? $previous : null;
+	}
+
+	/**
+	 * The public receipt number is shared by the account summary and the link.
+	 *
+	 * @param WC_Order $order Authorized original inquiry.
+	 */
+	public static function label( WC_Order $order ): string {
+		/* translators: %s: earlier inquiry number. */
+		return sprintf( __( 'Regarding inquiry #%s', 'linker-commerce' ), $order->get_order_number() );
+	}
+
+	/**
 	 * A visible link to the source, with no key, customer data or file URL.
 	 *
 	 * @param WC_Order $order Authorized original inquiry.
 	 */
 	public static function link( WC_Order $order ): string {
-		/* translators: %s: earlier inquiry number. */
-		$label = sprintf( __( 'Regarding inquiry #%s', 'linker-commerce' ), $order->get_order_number() );
-		return '<a class="linker-account-btn is-ghost" data-previous-receipt href="' . esc_url( $order->get_view_order_url() ) . '">' . esc_html( $label ) . '</a>';
+		return '<a class="linker-account-btn is-ghost" data-previous-receipt href="' . esc_url( $order->get_view_order_url() ) . '">' . esc_html( self::label( $order ) ) . '</a>';
 	}
 
 	/**
