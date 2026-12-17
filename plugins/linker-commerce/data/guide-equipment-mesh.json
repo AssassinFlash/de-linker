@@ -748,5 +748,62 @@
       "enwg-14a-solarspitzengesetz",
       "vde-ar-n-4105-vs-4110"
     ]
+  },
+  "pylontech-battery-review-us5000-force-h2-h3": {
+    "technical": true,
+    "categories": [
+      "home-storage",
+      "battery-systems",
+      "inverters"
+    ],
+    "brands": [
+      "pylontech",
+      "goodwe",
+      "saj"
+    ],
+    "skus": [
+      "DLK-PYLONTECH-OPTIMUSL260OMNI",
+      "DLK-GOODWE-GW29999KETAG20",
+      "DLK-SAJ-HS38KT2WP"
+    ],
+    "topics": [
+      "Pylontech battery review",
+      "High-voltage LFP storage",
+      "Inverter battery compatibility"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz",
+      "vde-ar-n-4105-vs-4110"
+    ]
+  },
+  "goodwe-vs-sma-sunny-tripower-smart-energy": {
+    "technical": true,
+    "categories": [
+      "inverters",
+      "home-storage",
+      "battery-systems"
+    ],
+    "brands": [
+      "goodwe",
+      "pylontech",
+      "saj"
+    ],
+    "skus": [
+      "DLK-GOODWE-GW29999KETAG20",
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-SAJ-HS38KT2WP",
+      "DLK-SAJ-H225KT3"
+    ],
+    "topics": [
+      "GoodWe vs SMA hybrid inverter",
+      "Three-phase backup inverters",
+      "Inverter battery compatibility"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz",
+      "vde-ar-n-4105-vs-4110"
+    ]
   }
 }
