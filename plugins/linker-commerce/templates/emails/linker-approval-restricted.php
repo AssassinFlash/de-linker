@@ -15,6 +15,7 @@
  * @var WC_Email $email              The email.
  */
 
+use Linker\Commerce\Presentation\AccountLinks;
 use Linker\Commerce\Settings\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -27,6 +28,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 <?php if ( '' !== $reason ) : ?>
 	<p><strong><?php esc_html_e( 'Our reason:', 'linker-commerce' ); ?></strong><br /><?php echo esc_html( $reason ); ?></p>
 <?php endif; ?>
+<?php AccountLinks::email_button( AccountLinks::company_url(), __( 'Edit company details', 'linker-commerce' ) ); ?>
 <p><?php esc_html_e( 'Write to us and we will look at your account again.', 'linker-commerce' ); ?></p>
 <?php
 if ( $additional_content ) {
