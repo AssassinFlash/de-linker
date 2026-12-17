@@ -23,7 +23,7 @@
 	function selectDraft(next) {
 		const key = JSON.stringify([
 			next.product_id || 0, next.sku || '', next.url || '', next.intent || '',
-			next.selection || null, next.project || null, next.product_id || next.sku || next.url ? '' : next.title,
+			next.selection || null, next.project || null, next.matrixNotes || '', next.product_id || next.sku || next.url ? '' : next.title,
 		]);
 		if (key === activeKey) return;
 		const message = form.elements.namedItem('message');
@@ -36,7 +36,10 @@
 		const draft = drafts.get(key);
 		drafts.delete(key);
 		// The summary is displayed separately from the buyer's editable notes.
-		const limit = template.content.querySelector('[name="message"]').maxLength;
+		const defaults = template.content.querySelector('[name="message"]');
+		const limit = defaults.maxLength;
+		// Leave room for the buyer's own question below wrapped section names.
+		message.rows = defaults.rows + (next.matrixNotes ? Math.min(6, 2 * next.matrixNotes.split('\n').length) : 0);
 		if (limit > 0) message.maxLength = limit - (next.project ? next.title.length + 1 : 0);
 		for (const pill of all('[data-inq-scope]')) {
 			pill.hidden = Boolean(next.project) && /(?:kWh|MWh)/i.test(pill.textContent);
@@ -47,7 +50,7 @@
 			option.dataset.inqMarket = '';
 			grid.prepend(option);
 		}
-		message.value = draft?.message ?? (next.surface === 'site-search' ? next.title : '');
+		message.value = draft?.message ?? (next.surface === 'site-search' ? next.title : next.matrixNotes || '');
 		scope = draft?.scope ?? '';
 		quantity.value = draft?.quantity ?? quantity.options[0].value;
 		grid.value = draft?.grid ?? grid.options[0].value;
@@ -107,12 +110,16 @@
 		for (const label of all('[data-inq-picked]')) {
 			label.textContent = label.dataset.inqPicked === 'qty' ? quantity : market;
 		}
-		const message = [preview.dataset.greeting, item, quantity + ' · ' + market, preview.dataset.request].join('\n');
+		// Keep only unmodified, public lines the buyer has retained. Never copy private notes to chat.
+		const notes = form.elements.namedItem('message').value.split('\n');
+		const series = context.matrixNotes ? context.matrixNotes.split('\n').filter(line => notes.includes(line)) : [];
+		const message = [preview.dataset.greeting, item, ...series, quantity + ' · ' + market, preview.dataset.request].join('\n');
 		preview.textContent = message;
 		find('[data-inq-wa-launch]').href = dialog.dataset.whatsapp + '?text=' + encodeURIComponent(message);
 	}
 
 	function showTab(key, focus = false) {
+		if (key === 'wa') updateWhatsApp();
 		for (const tab of all('[data-inq-tab]')) {
 			const selected = tab.dataset.inqTab === key;
 			tab.setAttribute('aria-selected', String(selected));
@@ -264,6 +271,9 @@
 		const trigger = event.target.closest?.('[data-linker-direct-inquiry]');
 		if (!trigger || event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 		const next = JSON.parse(trigger.dataset.linkerDirectInquiry || '{}');
+		if (['compatibility', 'dock', 'mobile-bar', 'advisor'].includes(next.surface)) {
+			next.matrixNotes = document.getElementById('linker-compatibility-matrix')?.dataset.inquiryNotes;
+		}
 		event.preventDefault();
 		opener = trigger.closest('.tv-mobile-navigation') ? document.getElementById('tv-mobile-toggle')
 			: trigger.closest('.lk-proactive-advisor') ? document.querySelector('.lk-glass-dock .lk-quote-pill') : trigger;
@@ -292,7 +302,7 @@
 		find('[data-inq-editor]').hidden = false;
 		find('[data-inq-receipt]').hidden = true;
 		receiptLink();
-		updateWhatsApp();
+		if (attempt || next.tab !== 'wa') updateWhatsApp();
 		if (!dialog.open) {
 			dialog.showModal();
 			const body = find('.lk-inq-body');
