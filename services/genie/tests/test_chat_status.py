@@ -65,3 +65,44 @@ def test_malformed_text_cannot_create_a_link() -> None:
         "de", {"inquiries": [unsafe, {"number": "3", "status_label": "[x](/bad)"}]}
     )
     assert not any(k in result for k in ("example.invalid", "/secret", "/bad"))
+
+
+@pytest.mark.parametrize(
+    ("lang", "question", "path"),
+    [
+        ("de", "Wie ist der Status meiner Anfrage #A-625?", "anfrage/51/"),
+        ("en", "What is the status of my inquiry #A-625?", "inquiry/51/"),
+        ("en", "Track inquiry A-625.", "inquiry/51/"),
+    ],
+)
+def test_named_inquiry_opens_only_the_requested_older_order(
+    lang: Locale, question: str, path: str
+) -> None:
+    current = {
+        "inquiries": [
+            {"id": 52, "number": "A-6250", "status": "inquiry-received"},
+            {
+                "id": 51,
+                "number": "A-625",
+                "status": "quotation-issued",
+                "quotation_number": "QT-private-R2",
+            },
+        ]
+    }
+    reply = status_reply(lang, current, question)
+    assert f"{path})" in reply and reply.count("](") == 1
+    assert "#A-625 · " in reply and "A-6250" not in reply
+    assert "QT-private" not in reply
+    assert ("Angebot ausgestellt" if lang == "de" else "Quotation issued") in reply
+
+
+@pytest.mark.parametrize("question", ["Inquiry status #51", "Track inquiry #A-6250"])
+def test_unmatched_reference_never_falls_back_to_another_order(question: str) -> None:
+    current = {"inquiries": [{"id": 51, "number": "A-625", "status": "completed"}]}
+    reply = status_reply("en", current, question)
+    assert "](/my-account/)" in reply
+    assert "A-625" not in reply and "Completed" not in reply
+    assert status_reply("en", None, question) == status_reply("en", None)
+    assert status_reply("en", current, "What is my inquiry status?") == status_reply(
+        "en", current
+    )

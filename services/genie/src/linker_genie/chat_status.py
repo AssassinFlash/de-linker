@@ -9,9 +9,18 @@ from linker_genie.schema import Locale
 
 # The visible reference may differ from the native Woo order ID.
 _REFERENCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
+# A plain reference following a noun needs a digit, so a general request such
+# as "my inquiry status" still lists the buyer's inquiries.
+_REQUESTED = re.compile(
+    r"(?:#\s*|\b(?:inquiry|enquiry|anfrage)\s+(?:(?:no|nr)\.?\s*)?(?=[\w.-]*\d))"
+    r"([\w.-]+)",
+    re.I,
+)
 
 
-def status_reply(lang: Locale, current: dict[str, Any] | None) -> str:
+def status_reply(
+    lang: Locale, current: dict[str, Any] | None, question: str = ""
+) -> str:
     """Use only the private ability's IDs. Woo checks ownership again on opening."""
     de = lang == "de"
     account = "/de/mein-konto/" if de else "/my-account/"
@@ -37,10 +46,13 @@ def status_reply(lang: Locale, current: dict[str, Any] | None) -> str:
     }
     endpoint = "anfrage" if de else "inquiry"
     action = "Anfrage ansehen" if de else "View inquiry"
+    requested = {m.rstrip(".").casefold() for m in _REQUESTED.findall(question)}
     lines = []
     for row in current.get("inquiries", []):
         number = str(row.get("number", ""))
         if not _REFERENCE.fullmatch(number):
+            continue
+        if requested and number.casefold() not in requested:
             continue
         status = row.get("status")
         label = labels.get(status, row.get("status_label", ""))
@@ -56,6 +68,12 @@ def status_reply(lang: Locale, current: dict[str, Any] | None) -> str:
         if type(order) is int and order > 0:
             line += f"  \n[{action} #{number}]({account}{endpoint}/{order}/)"
         lines.append(line)
+    if requested and not lines:
+        return (
+            f"Keine passende Anfrage in Ihrem Konto. [Anfragen prüfen]({account})"
+            if de
+            else f"No matching inquiry in your account. [Check your inquiries]({account})"
+        )
     return "\n\n".join(lines) or (
         "In Ihrem Konto liegen noch keine Anfragen vor."
         if de
