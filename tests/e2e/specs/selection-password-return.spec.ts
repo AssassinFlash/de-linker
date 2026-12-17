@@ -81,7 +81,7 @@ for (const mode of ['draft', 'comparison'] as const) {
 				await page
 					.locator(
 						draft
-							? '.cart_item .linker-price-login'
+							? '.cart_item .linker-price-login:visible'
 							: '.linker-comparison-signin:visible'
 					)
 					.first()
