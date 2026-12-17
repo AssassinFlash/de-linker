@@ -68,7 +68,7 @@ final class DeliveryPermit {
 		if ( 'receipt' === $purpose ) {
 			return ! empty( $entry['fixed'] ) && ReceiptPolicy::receipt_source( $order, $state ) && array( $order->get_billing_email() ) === $message->to;
 		}
-		return ! HoldState::held( $order ) && ! $order->get_meta( ReviewState::ERASED ) && 'normal' === ( $state['status'] ?? '' ) && AuthorizationBinding::current( $order, $state );
+		return $message->is_internal() && ! HoldState::held( $order ) && ! $order->get_meta( ReviewState::ERASED ) && 'normal' === ( $state['status'] ?? '' ) && AuthorizationBinding::queued_team( $order, $state );
 	}
 
 	/**

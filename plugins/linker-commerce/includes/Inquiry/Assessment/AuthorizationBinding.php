@@ -65,6 +65,44 @@ final class AuthorizationBinding {
 		}
 	}
 
+	/**
+	 * A buyer can claim a guest inquiry while its already approved team message waits.
+	 * Check the frozen guest facts against the grant, then compare every other field
+	 * with the live order. Never rebind a grant or authorize a new message here.
+	 *
+	 * @param WC_Order             $order Current source for this exact team job.
+	 * @param array<string, mixed> $state Its original permission.
+	 */
+	public static function queued_team( WC_Order $order, array $state ): bool {
+		$reason = self::mismatch( $order, $state );
+		if ( 'source_changed' !== $reason ) {
+			return '' === $reason;
+		}
+		if ( 1 !== ( $state['guest_team_policy'] ?? null ) || 'classifier' !== ( $state['producer'] ?? '' )
+			|| 'normal' !== ( $state['verdict']['decision'] ?? '' ) || ! empty( $state['staff_release'] )
+			|| empty( $state['jobs']['team']['id'] ) || ! empty( $state['jobs']['team']['delivered_at'] ) ) {
+			return false;
+		}
+		$current = CurrentSource::order( $order->get_id() );
+		if ( ! $current || ! $current->has_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED )
+			|| HoldState::held( $current ) || ! ReceiptPolicy::receipt_source( $current, $state )
+			|| ! \Linker\Commerce\Inquiry\AccountLink::claimed_by_customer( $current )
+			|| self::review( $current ) !== ( $state['review'] ?? '' )
+			|| self::routing() !== ( $state['routing'] ?? '' ) ) {
+			return false;
+		}
+		$original = AssessmentRecord::data( $current )['snapshot'] ?? null;
+		if ( ! is_array( $original ) || 0 !== ( $original['account']['id'] ?? null )
+			|| 'guest' !== ( $original['account']['status'] ?? '' )
+			|| empty( $state['snapshot_sha256'] ) || self::hash( $original ) !== $state['snapshot_sha256']
+			|| empty( $state['source_sha256'] ) || self::snapshot_source( $original ) !== $state['source_sha256'] ) {
+			return false;
+		}
+		$live            = Snapshot::make( $current, array(), false );
+		$live['account'] = $original['account'];
+		return self::snapshot_source( $live ) === $state['source_sha256'];
+	}
+
 	/** Compare exactly the classified business source; unrelated live browser context is excluded.
 	 *
 	 * @param array<string,mixed> $snapshot Frozen or freshly read native facts.
