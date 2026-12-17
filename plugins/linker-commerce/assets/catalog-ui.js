@@ -2,19 +2,35 @@
 (function (document) {
 	'use strict';
 
-	function setOpen(open) {
+	var narrow = window.matchMedia?.('(max-width: 860px)');
+
+	function setOpen(open, layoutChanged = false) {
 		var opener = document.getElementById('product-filter-open');
 		var panel = document.getElementById('sidebar-filters');
 		var close = document.getElementById('product-filter-close');
-		if (!panel || !close) {
+		if (!opener || !panel || !close || (open && narrow?.matches === false)) {
 			return;
 		}
 
 		document.body.classList.toggle('product-filter-open', open);
 		opener.setAttribute('aria-expanded', open ? 'true' : 'false');
 		panel.classList.toggle('is-mobile-open', open);
-		(open ? close : opener).focus();
+		if (!layoutChanged) {
+			(open ? close : opener).focus();
+		} else if ([document.body, close, document.getElementById('product-filter-apply')].includes(document.activeElement)) {
+			// The drawer controls disappear on desktop. Keep an active facet focused.
+			panel.querySelector('a[href]')?.focus({preventScroll: true});
+		}
 	}
+
+	// The two layouts share the same controls. Only the phone owns a drawer.
+	narrow?.addEventListener('change', function (screen) {
+		if (!screen.matches && document.body?.classList.contains('product-filter-open')) {
+			setOpen(false, true);
+		} else if (screen.matches && document.getElementById('sidebar-filters')?.contains(document.activeElement)) {
+			document.getElementById('product-filter-open')?.focus({preventScroll: true});
+		}
+	});
 
 	// LanguageLinks renders the translated category paths and validated facets.
 	// Reuse those destinations for every switch without adding a history entry per keystroke.

@@ -363,56 +363,6 @@
 	color: #fff;
 	font-weight: 500;
 }
-#linker-products .product-filter-close,
-#linker-products .product-filter-actions {
-	display: none;
-}
-@media (max-width: 860px) {
-	#linker-products:not(:has(#sidebar-filters #product-filter-apply)) #product-filter-open {
-		visibility: hidden;
-	}
-	#linker-products .sidebar-filters {
-		position: fixed;
-		inset: 0 0 0 auto;
-		z-index: 80;
-		width: min(22rem, 100%);
-		background: #fff;
-		padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
-		overflow: auto;
-		visibility: hidden;
-		transform: translateX(100%);
-		transition:
-			transform 0.2s ease,
-			visibility 0s 0.2s;
-		box-shadow: -16px 0 40px rgba(15, 23, 42, 0.12);
-	}
-	#linker-products .sidebar-filters.is-mobile-open {
-		visibility: visible;
-		transform: none;
-		transition-delay: 0s;
-	}
-	#linker-products .product-filter-close,
-	#linker-products .product-filter-actions {
-		display: flex;
-		justify-content: space-between;
-		gap: 0.75rem;
-		margin-top: 1rem;
-	}
-	#linker-products .product-filter-close {
-		width: 44px;
-		height: 44px;
-		align-items: center;
-		justify-content: center;
-		border: 0;
-		background: var(--sf-soft);
-		border-radius: 999px;
-		cursor: pointer;
-	}
-	#linker-products .rail-summary {
-		display: none;
-	}
-}
-
 #linker-products .wb-strip,
 #linker-products .sf-results-meta {
 	display: flex;
@@ -1221,25 +1171,6 @@ body:has(#linker-compare .linker-compare-actions [data-linker-genie-open])
 	color: var(--sf-muted);
 	font-size: 13px;
 	line-height: 1.5;
-}
-
-@media (max-width: 860px) {
-	#linker-products .sidebar-filters {
-		z-index: 1100;
-	}
-	body.product-filter-open {
-		overflow: hidden;
-	}
-	body.product-filter-open .lia-launch {
-		visibility: hidden;
-	}
-	body.product-filter-open::before {
-		content: "";
-		position: fixed;
-		z-index: 1090;
-		inset: 0;
-		background: rgba(15, 23, 42, 0.42);
-	}
 }
 
 /*

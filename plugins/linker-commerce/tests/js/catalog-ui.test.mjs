@@ -4,10 +4,11 @@ import {createRequire} from 'node:module';
 import {test} from 'node:test';
 const require=createRequire(import.meta.url);
 const {JSDOM}=require('../../../linker-tools/node_modules/jsdom');
-function fixture(){
+function fixture(media){
  const dom=new JSDOM(`<button type="button" id="product-filter-open" aria-controls="sidebar-filters" aria-expanded="false">Filters</button>
  <aside class="sidebar-filters" id="sidebar-filters"><button type="button" id="product-filter-close">×</button><a href="#f">facet</a><button type="button" id="product-filter-apply">Show products</button></aside>`,{url:'https://linker.test/products/',runScripts:'outside-only'});
  const {window}=dom;
+ if(media)window.matchMedia=query=>{assert.equal(query,'(max-width: 860px)');return media;};
  window.eval(readFileSync(new URL('../../assets/catalog-ui.js',import.meta.url),'utf8'));
  return window;
 }
@@ -30,6 +31,32 @@ test('close, apply and Escape hide the drawer again',()=>{
  open.click();
  win.document.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
  assert.equal(win.document.getElementById('sidebar-filters').classList.contains('is-mobile-open'),false);
+});
+
+test('changing layout clears the mobile lock and preserves the active facet',()=>{
+ const media={matches:true,addEventListener(type,listener){assert.equal(type,'change');this.listener=listener;}};
+ const win=fixture(media), doc=win.document;
+ const button=doc.getElementById('product-filter-open');
+ const panel=doc.getElementById('sidebar-filters');
+ const facet=panel.querySelector('a');
+ const resize=matches=>{media.matches=matches;media.listener?.(media);};
+ button.click();
+ facet.focus();
+ resize(false);
+ assert.equal(doc.body.classList.contains('product-filter-open'),false);
+ assert.equal(panel.classList.contains('is-mobile-open'),false);
+ assert.equal(button.getAttribute('aria-expanded'),'false');
+ assert.equal(doc.activeElement,facet);
+ resize(true);
+ assert.equal(doc.activeElement,button);
+ assert.equal(panel.classList.contains('is-mobile-open'),false);
+ button.click();
+ assert.equal(doc.activeElement.id,'product-filter-close');
+ resize(false);
+ assert.equal(doc.activeElement,facet);
+ button.click();
+ assert.equal(button.getAttribute('aria-expanded'),'false');
+ win.close();
 });
 
 test('the first tap on Filters works while the catalog page is still arriving', () => {
