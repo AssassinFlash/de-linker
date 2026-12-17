@@ -1,3 +1,4 @@
+import { expect, type Page } from '@playwright/test';
 import { wp } from './instance';
 
 interface Owner {
@@ -91,4 +92,43 @@ export function removeOwnerFiles(owner: Owner): void {
 		(new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Quotation\Issuer::DIRECTORY ))->delete_owner( ${owner.order} );
 		(new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Account\SavedSolutions::REPORTS_DIRECTORY ))->delete_owner( ${owner.solution} );`,
 	]);
+}
+
+/** Both forms accept an order reference or the current printed document number. */
+export async function findReceipt(
+	page: Page,
+	receipt: { id: number; other: number; path: string; english: boolean },
+	number: string
+) {
+	const area = page.locator('.linker-account-main');
+	const label = receipt.english
+		? 'Inquiry or quotation number'
+		: 'Anfrage- oder Angebotsnummer';
+	const form = area.getByRole('search', {
+		name: receipt.english
+			? /^(Find an inquiry|Inquiry or quotation number)$/
+			: /^(Anfrage finden|Anfrage- oder Angebotsnummer)$/,
+	});
+	const field = form.getByLabel(label);
+	await expect(field).not.toHaveAttribute('inputmode', 'numeric');
+	await field.fill(number);
+	await form
+		.getByRole('button', { name: receipt.english ? 'Search' : 'Suchen' })
+		.click();
+	await expect(page).toHaveURL(
+		(url) =>
+			url.pathname === receipt.path &&
+			url.searchParams.get('inquiry_number') === number
+	);
+	await expect(
+		area.locator('.linker-account-inquiry[data-inquiry]')
+	).toHaveCount(1);
+	await expect(
+		area.locator('[data-inquiry="' + receipt.other + '"]')
+	).toHaveCount(0);
+	const exact = area.locator(
+		'.linker-account-inquiry[data-inquiry="' + receipt.id + '"]'
+	);
+	await expect(exact).toBeVisible();
+	return exact;
 }

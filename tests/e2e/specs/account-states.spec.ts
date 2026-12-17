@@ -27,7 +27,11 @@ import { join } from 'node:path';
  * Internal dependencies
  */
 import { instance, REPO_ROOT, wp } from '../lib/instance';
-import { issueOwnerFiles, removeOwnerFiles } from '../lib/account-documents';
+import {
+	findReceipt,
+	issueOwnerFiles,
+	removeOwnerFiles,
+} from '../lib/account-documents';
 import { seedConsentCookies } from '../lib/consent';
 
 /** The site's own sign-in form; the logout test signs in through it. */
@@ -1178,34 +1182,14 @@ for (const language of LANGUAGES) {
 				const page = await context.newPage();
 				await signIn(page, owner, language.account);
 				const english = language.lang === 'en';
-				const search = page
-					.locator('.linker-account-main')
-					.getByRole('search', {
-						name: english ? 'Find an inquiry' : 'Anfrage finden',
-					});
-				await search
-					.getByLabel(english ? 'Inquiry number' : 'Anfragenummer')
-					.fill(`#${owner.order}`);
-				await search
-					.getByRole('button', {
-						name: english ? 'Search' : 'Suchen',
-					})
-					.click();
-				await expect(page).toHaveURL(
-					(url) =>
-						url.pathname === language.inquiries &&
-						url.searchParams.get('inquiry_number') ===
-							`#${owner.order}`
-				);
-				const exact = page.locator(
-					`.linker-account-inquiry[data-inquiry="${owner.order}"]`
-				);
-				await expect(
-					page.locator('.linker-account-inquiry[data-inquiry]')
-				).toHaveCount(1);
-				await expect(
-					page.locator(`[data-inquiry="${later}"]`)
-				).toHaveCount(0);
+				const receipt = {
+					id: owner.order,
+					other: later,
+					path: language.inquiries,
+					english,
+				};
+				await findReceipt(page, receipt, '#' + owner.order);
+				const exact = await findReceipt(page, receipt, files.number);
 				await expectNoOverflow(page, width);
 				await shot(page, `${tag}-inquiry-search`);
 				const translated = LANGUAGES.find(
@@ -1222,7 +1206,7 @@ for (const language of LANGUAGES) {
 						(url) =>
 							url.pathname === entry.inquiries &&
 							url.searchParams.get('inquiry_number') ===
-								`#${owner.order}`
+								files.number
 					);
 					await expect(exact).toBeVisible();
 				}
