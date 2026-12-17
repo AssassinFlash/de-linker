@@ -379,6 +379,7 @@ final class AccountTemplatesTest extends TestCase {
 		foreach ( array( 'inquiry-received', 'quotation-issued', 'completed', 'cancelled' ) as $status ) {
 			$this->assertStringContainsString( 'data-status="' . $status . '"', $html );
 		}
+		$this->assertStringContainsString( '</span>Quotations</span>', $html );
 		// Three orders: one per state, none cancelled.
 		$this->assertSame( 3, substr_count( $html, '<span class="linker-account-tile-count">1</span>' ) );
 		$this->assertStringContainsString( '<span class="linker-account-tile-count">0</span>', $html );

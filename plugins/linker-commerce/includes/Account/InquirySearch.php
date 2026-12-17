@@ -18,6 +18,16 @@ final class InquirySearch {
 	/** Display order for the account status list. */
 	public const STATUSES = array( Statuses::RECEIVED, Statuses::QUOTATION, 'completed', 'cancelled' );
 
+	/**
+	 * The quotation group contains both drafts and issued documents.
+	 * Individual rows retain their more specific label.
+	 *
+	 * @param string $status Account filter.
+	 */
+	public static function label( string $status ): string {
+		return Statuses::QUOTATION === $status ? __( 'Quotations', 'linker-commerce' ) : wc_get_order_status_name( $status );
+	}
+
 	/** Retain the customer's text in the search field. */
 	public static function number(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only search.

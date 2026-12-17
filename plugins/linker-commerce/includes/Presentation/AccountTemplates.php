@@ -197,7 +197,7 @@ final class AccountTemplates {
 			}
 			$value = is_wc_endpoint_url() ? WC()->query->get_endpoint_title( WC()->query->get_current_endpoint() ) : __( 'Overview', 'linker-commerce' );
 			if ( is_wc_endpoint_url( 'orders' ) && in_array( InquirySearch::status(), InquirySearch::STATUSES, true ) ) {
-				$value .= ' · ' . wc_get_order_status_name( InquirySearch::status() );
+				$value .= ' · ' . InquirySearch::label( InquirySearch::status() );
 			}
 		} elseif ( 'open-url' === $key ) {
 			$value = add_query_arg( 'inquiry-status', 'open', wc_get_account_endpoint_url( 'orders' ) );
@@ -733,7 +733,7 @@ final class AccountTemplates {
 				'tile',
 				array(
 					'status' => $status,
-					'title'  => wc_get_order_status_name( $status ),
+					'title'  => InquirySearch::label( $status ),
 					'count'  => count( $of_status ),
 					'url'    => add_query_arg( array( 'inquiry-status' => $status ), wc_get_account_endpoint_url( 'orders' ) ),
 				)
