@@ -460,12 +460,10 @@ def deploy(
         prepared: list[atomic.Artifact] = []
         for item in artifacts:
             if item.source.is_dir():
-                staged = staging / item.source.name
                 if item.relative in checkpoint.prepared:
-                    if (
-                        atomic.source_digest(staged)
-                        != checkpoint.prepared[item.relative]
-                    ):
+                    expected = checkpoint.prepared[item.relative]
+                    staged = staging / item.source.name
+                    if atomic.source_digest(staged) != expected:
                         raise CutoverError(
                             f"staged artifact changed: {item.relative}; checkpoint retained"
                         )
@@ -487,6 +485,7 @@ def deploy(
             target,
             prepared,
             deploy_id=checkpoint.deploy_id,
+            repository=repository,
             on_switch=on_switch,
             after_switch=opcache_reset_script(target),
             completed_uploads=checkpoint.uploaded,
