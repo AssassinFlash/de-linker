@@ -287,6 +287,63 @@ for ( const [ region, action ] of [
 	assert.equal( dock.hasAttribute( 'data-genie-overlap' ), false, action );
 	dom.window.close();
 }
+// The library replaces its search results and opens answers without scrolling.
+{
+	const dom = new JSDOM(
+		`<main id="linker-faq-page"><div data-library-results>
+			<div data-library-item><a href="/file.pdf"><span>Certificate</span></a></div>
+		</div></main>
+		<div class="linker-genie"><button class="linker-genie-open" aria-expanded="false">Ask</button></div>
+		<script data-linker-genie-loader>{}</script>`,
+		{ runScripts: 'outside-only', pretendToBeVisual: true }
+	);
+	const win = dom.window;
+	const doc = win.document;
+	const results = doc.querySelector( '[data-library-results]' );
+	const dock = doc.querySelector( '.linker-genie' );
+	const button = dock.firstElementChild;
+	button.getBoundingClientRect = () => new win.DOMRect( 268, 690, 100, 44 );
+	let probes = 0;
+	doc.elementsFromPoint = ( x, y ) => {
+		probes++;
+		// A link ending just above the left corner still needs breathing room.
+		const hit =
+			x < 280 &&
+			y < 690 &&
+			y > 680 &&
+			results.querySelector( 'span, details[open] p' );
+		return hit ? [ button, hit, results ] : [ button, results ];
+	};
+	const check = async ( expected ) => {
+		await new Promise( ( resolve ) =>
+			win.requestAnimationFrame( resolve )
+		);
+		assert.equal( dock.hasAttribute( 'data-genie-overlap' ), expected );
+		assert( probes > 0 && probes <= 9 );
+		probes = 0;
+	};
+	win.eval( code );
+	await check( true );
+	results.innerHTML = '<div>Nothing here</div>';
+	await check( false );
+	results.innerHTML =
+		'<details data-library-item><summary><span>Question</span></summary></details>';
+	await check( true );
+	// With the summary above the launcher only the expanded answer overlaps.
+	results.innerHTML =
+		'<details data-library-item><summary>Question</summary><p>Answer</p></details>';
+	await check( false );
+	results.firstElementChild.open = true;
+	await check( true );
+	results.firstElementChild.open = false;
+	await check( false );
+	results.innerHTML =
+		'<nav class="linker-library-pager"><button><span>Next</span></button></nav>';
+	await check( true );
+	results.replaceChildren();
+	await check( false );
+	dom.window.close();
+}
 const results = [];
 for ( const width of [ 1440, 390 ] ) {
 	for ( const workspace of [ false, true ] ) {
