@@ -13,6 +13,7 @@ use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Contact\FormFields;
 use Linker\Commerce\Contact\InquiryReference;
 use Linker\Commerce\Contact\SelectionContext;
+use Linker\Commerce\Genie\ProjectBrief;
 use Linker\Commerce\Planning\Context;
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\PageUrls;
@@ -96,6 +97,17 @@ final class InquiryList {
 	}
 
 	/**
+	 * The account list and the detail share the same owner and erasure checks.
+	 *
+	 * @param WC_Order $order Customer inquiry.
+	 * @param string   $topic Verified contact topic.
+	 * @return list<string>
+	 */
+	private static function discussion( WC_Order $order, string $topic ): array {
+		return FormFields::INTENT_DEFAULT === $topic && InquiryReference::owned( $order ) ? ProjectBrief::discussed_models( $order ) : array();
+	}
+
+	/**
 	 * The overview and the inquiry list describe the same receipt.
 	 *
 	 * @param WC_Order $order Customer inquiry.
@@ -103,6 +115,11 @@ final class InquiryList {
 	public static function items_summary( WC_Order $order ): string {
 		$topic = self::message_topic( $order );
 		if ( '' !== $topic ) {
+			$models = self::discussion( $order, $topic );
+			if ( $models ) {
+				$excerpt = implode( ', ', array_slice( $models, 0, 2 ) );
+				return __( 'Discussed with Genie', 'linker-commerce' ) . ' — ' . $excerpt . ( count( $models ) > 2 ? '…' : '' );
+			}
 			$product = self::message_source( $order, $topic );
 			return null === $product ? Form::intent_label( $topic ) : $product['title'];
 		}
@@ -149,11 +166,15 @@ final class InquiryList {
 		$disable = static fn (): array => array();
 		$owned   = InquiryReference::owned( $order );
 		$source  = self::message_source( $order, $topic, $owned );
+		$models  = self::discussion( $order, $topic );
 		if ( '' !== $topic || $owned ) {
 			echo '<div class="linker-account-topic">';
 			if ( 'product' === ( $source['type'] ?? '' ) ) {
 				echo '<strong><a href="' . esc_url( $source['url'] ) . '">' . esc_html( $source['title'] ) . '</a></strong>';
 				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $source['url'] . '#downloads' ) . '">' . esc_html__( 'Documents', 'linker-commerce' ) . '</a>';
+			} elseif ( $models ) {
+				echo '<strong><span class="linker-account-row-sub">' . esc_html__( 'Discussed with Genie', 'linker-commerce' ) . '</span>';
+				echo esc_html( implode( ', ', $models ) ) . '</strong>';
 			} elseif ( '' !== $topic ) {
 				echo '<strong>' . esc_html( Form::intent_label( $topic ) ) . '</strong>';
 				if ( null !== $source ) {
