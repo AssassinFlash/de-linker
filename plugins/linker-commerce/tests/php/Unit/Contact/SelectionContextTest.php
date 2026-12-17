@@ -193,6 +193,7 @@ final class SelectionContextTest extends TestCase {
 		);
 		$order  = \Mockery::mock( \WC_Order::class );
 		$order->allows( 'get_id' )->andReturn( 123 );
+		WP_Mock::userFunction( 'wc_get_orders' )->andReturn( array() );
 		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 6 );
 		$order->allows( 'get_customer_id' )->andReturn( 6 );
 		$order->allows( 'get_status' )->andReturn( 'inquiry-received' );

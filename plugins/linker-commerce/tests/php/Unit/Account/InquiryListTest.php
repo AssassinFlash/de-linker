@@ -227,6 +227,7 @@ final class InquiryListTest extends TestCase {
 		WP_Mock::userFunction( 'wp_parse_url', array( 'return' => static fn ( string $url, int $component = -1 ) => parse_url( $url, $component ) ) );
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( $value ) => json_encode( $value ) ) );
 		WP_Mock::userFunction( 'sanitize_key', array( 'return' => static fn ( string $value ): string => strtolower( $value ) ) );
+		WP_Mock::userFunction( 'wc_get_orders' )->andReturn( array() );
 		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 6 );
 		WP_Mock::userFunction( 'get_page_by_path' )->with( 'contact' )->andReturn( new \WP_Post( (object) array( 'ID' => 18 ) ) );
 		WP_Mock::userFunction( 'get_permalink' )->with( 18 )->andReturn( 'https://example.test/contact/' );
@@ -310,6 +311,7 @@ final class InquiryListTest extends TestCase {
 	 * @param bool   $visible The customer may see the discussion.
 	 */
 	public function test_confirmed_discussion_on_the_buyers_receipt( int $viewer, string $thread, bool $erased, bool $visible ): void {
+		WP_Mock::userFunction( 'wc_get_orders' )->times( 6 === $viewer && ! $erased ? 1 : 0 )->andReturn( array() );
 		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( $viewer );
 		WP_Mock::userFunction( 'sanitize_key' )->andReturnUsing( 'strtolower' );
 		WP_Mock::userFunction( 'get_page_by_path' )->andReturn( null );
@@ -346,6 +348,7 @@ final class InquiryListTest extends TestCase {
 		ob_start();
 		InquiryList::details( $order );
 		$details = (string) ob_get_clean();
+		$this->assertStringNotContainsString( 'Follow-up requests', $details );
 		foreach ( array( $summary, $details ) as $view ) {
 			$this->assertSame( (int) $visible, substr_count( $view, 'H2-12K-T3' ) );
 			$this->assertSame( (int) $visible, substr_count( $view, 'H2-10K-T3' ) );

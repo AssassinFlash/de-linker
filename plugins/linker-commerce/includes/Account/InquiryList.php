@@ -160,6 +160,30 @@ final class InquiryList {
 	}
 
 	/**
+	 * Show what the buyer already sent before offering to start a new request.
+	 *
+	 * @param WC_Order $order Original inquiry.
+	 */
+	private static function sent_requests( WC_Order $order ): void {
+		$receipts = InquiryReference::follow_ups( $order );
+		if ( ! $receipts ) {
+			return;
+		}
+		echo '<div class="linker-account-topic" data-inquiry-followups>';
+		echo '<strong>' . esc_html__( 'Follow-up requests', 'linker-commerce' ) . '</strong>';
+		foreach ( $receipts as $receipt ) {
+			$label   = 'contact' === $receipt->get_meta( '_linker_inquiry_source' )
+				? Form::intent_label( FormFields::intent( $receipt->get_meta( '_linker_inquiry_topic' ) ) )
+				: __( 'Repeat inquiry', 'linker-commerce' );
+			$created = $receipt->get_date_created();
+			$summary = '#' . $receipt->get_order_number() . ( $created ? ' · ' . wc_format_datetime( $created ) : '' );
+			echo '<a class="linker-account-btn is-ghost" data-followup-receipt href="' . esc_url( $receipt->get_view_order_url() ) . '">';
+			echo '<span>' . esc_html( $label ) . '<span class="linker-account-row-sub">' . esc_html( $summary ) . '</span></span></a>';
+		}
+		echo '</div>';
+	}
+
+	/**
 	 * Keep Woo's message, address and extension hooks. Only product lines can rebuild a cart.
 	 *
 	 * @param WC_Order $order Inquiry the current user is entitled to view.
@@ -171,6 +195,7 @@ final class InquiryList {
 		$owned   = InquiryReference::owned( $order );
 		$source  = self::message_source( $order, $topic, $owned );
 		$models  = self::discussion( $order, $topic );
+		self::sent_requests( $order );
 		if ( '' !== $topic || $owned ) {
 			echo '<div class="linker-account-topic">';
 			$previous = InquiryReference::previous( $order );
@@ -243,7 +268,7 @@ final class InquiryList {
 			$query[ FormFields::INTENT_FIELD ] = 'support';
 			unset( $query['source'], $query['document'] );
 			$url = add_query_arg( $query, $contact ) . '#' . FormFields::ANCHOR;
-			echo '<a class="linker-account-btn is-ghost" data-previous-inquiry href="' . esc_url( $url ) . '">' . esc_html( Form::intent_label( 'support' ) ) . '</a>';
+			echo '<a class="linker-account-btn is-ghost" data-previous-inquiry href="' . esc_url( $url ) . '">' . esc_html__( 'Request support after delivery', 'linker-commerce' ) . '</a>';
 		}
 	}
 

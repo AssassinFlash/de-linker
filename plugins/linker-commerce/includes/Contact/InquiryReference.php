@@ -79,6 +79,39 @@ final class InquiryReference {
 	}
 
 	/**
+	 * Read the buyer's direct replies together. Recheck the same relation as
+	 * previous() without reloading the original for every child.
+	 *
+	 * @param WC_Order $order Original inquiry.
+	 * @return list<WC_Order>
+	 */
+	public static function follow_ups( WC_Order $order ): array {
+		if ( ! self::owned( $order ) ) {
+			return array();
+		}
+		$id       = $order->get_id();
+		$receipts = wc_get_orders(
+			array(
+				'customer_id' => $order->get_customer_id(),
+				'limit'       => -1,
+				'meta_key'    => self::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one buyer and one original inquiry.
+				'meta_value'  => (string) $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- direct references only.
+			)
+		);
+		$visible  = array();
+		foreach ( is_array( $receipts ) ? $receipts : array() as $receipt ) {
+			if ( $receipt->get_id() <= $id || ! self::owned( $receipt ) ) {
+				continue;
+			}
+			// phpcs:ignore WordPress.WP.Capabilities.Unknown -- Woo's per-order meta capability.
+			if ( in_array( $receipt->get_meta( self::META ), array( $id, (string) $id ), true ) && current_user_can( 'view_order', $receipt->get_id() ) ) {
+				$visible[] = $receipt;
+			}
+		}
+		return $visible;
+	}
+
+	/**
 	 * The public receipt number is shared by the account summary and the link.
 	 *
 	 * @param WC_Order $order Authorized original inquiry.

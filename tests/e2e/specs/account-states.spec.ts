@@ -27,6 +27,7 @@ import { join } from 'node:path';
  * Internal dependencies
  */
 import { instance, REPO_ROOT, wp } from '../lib/instance';
+import { issueOwnerFiles, removeOwnerFiles } from '../lib/account-documents';
 import { seedConsentCookies } from '../lib/consent';
 
 /** The site's own sign-in form; the logout test signs in through it. */
@@ -212,77 +213,6 @@ function makeOwner(tag: string): { owner: Owner; other: Customer } {
 		},
 		other: { id: fixture.other, login: other, email: otherEmail },
 	};
-}
-
-/** Stores an original file of each kind through the native file stores. */
-function issueOwnerFiles(
-	owner: Owner,
-	locale: Language['lang']
-): { number: string; quote_sha: string; report_sha: string; later: number } {
-	return JSON.parse(
-		wp([
-			'eval',
-			String.raw`
-			$order = wc_get_order( ${owner.order} );
-			foreach ( array_keys( $order->get_items() ) as $key ) {
-				$order->remove_item( $key );
-			}
-			$add = static function ( $model, $qty, $subtotal, $total ) use ( $order ) {
-				$item = new WC_Order_Item_Product();
-				$item->set_name( $model );
-				$item->set_quantity( $qty );
-				$item->set_subtotal( $subtotal );
-				$item->set_total( $total );
-				$order->add_item( $item );
-				return $item;
-			};
-			$add( 'GW5K-ETA-G20', 1, 100, 100 );
-			$add( 'GW5K-ETA-G20', 2, 200, 180 );
-			$battery = $add( 'GW8.3-BAT-D-G20', 1, 0, 0 );
-			$order->set_billing_email( '${owner.email}' );
-			$order->update_meta_data( \Linker\Commerce\Inquiry\OrderLocale::META, '${locale === 'de' ? 'de_DE_formal' : 'en_US'}' );
-			$order->set_status( \Linker\Commerce\Inquiry\Statuses::QUOTATION );
-			$order->save();
-
-			$pending = wc_get_order( ${owner.order} );
-			if ( $pending->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META ) || $pending->get_meta( \Linker\Commerce\Quotation\Issuer::FILE_META ) ) {
-				throw new RuntimeException( 'Quotation issued with an unpriced battery' );
-			}
-			$battery->set_subtotal( 240 );
-			$battery->set_total( 240 );
-			$battery->save();
-			$pending->update_status( \Linker\Commerce\Inquiry\Statuses::RECEIVED );
-			$pending->update_status( \Linker\Commerce\Inquiry\Statuses::QUOTATION );
-			$quote = wc_get_order( ${owner.order} );
-			$quotes = new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Quotation\Issuer::DIRECTORY );
-			$number = $quote->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META );
-			$quote_path = $quotes->path( $quote->get_meta( \Linker\Commerce\Quotation\Issuer::FILE_META ) );
-			if ( '' === $number || '' === $quote_path ) {
-				throw new RuntimeException( 'Woo did not issue and store the quotation PDF' );
-			}
-			$reports = new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Account\SavedSolutions::REPORTS_DIRECTORY );
-			$renderer = new \Linker\Commerce\Quotation\Renderer( WP_PLUGIN_DIR . '/linker-commerce/linker-commerce.php' );
-			$report = $renderer->pdf( '<h1>Saved solution archive</h1><p>Reference E2E-1142</p>' );
-			$stored = $reports->write( ${owner.solution}, 'saved-solution-archive', $report );
-			update_post_meta( ${owner.solution}, \Linker\Commerce\Account\SavedSolutions::REPORT_META, $stored );
-			$later = wc_create_order( array( 'customer_id' => ${owner.id}, 'status' => 'cancelled' ) );
-			echo wp_json_encode( [
-				'number' => $number,
-				'quote_sha' => hash_file( 'sha256', $quote_path ),
-				'report_sha' => hash_file( 'sha256', $reports->path( $stored ) ),
-				'later' => $later->get_id(),
-			] );`,
-		]).trim()
-	);
-}
-
-function removeOwnerFiles(owner: Owner): void {
-	wp([
-		'eval',
-		String.raw`
-		(new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Quotation\Issuer::DIRECTORY ))->delete_owner( ${owner.order} );
-		(new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Account\SavedSolutions::REPORTS_DIRECTORY ))->delete_owner( ${owner.solution} );`,
-	]);
 }
 
 async function downloadPDF(
@@ -1239,9 +1169,11 @@ for (const language of LANGUAGES) {
 				reducedMotion: 'reduce',
 			});
 			let later = 0;
+			let support = 0;
 			try {
 				const files = issueOwnerFiles(owner, language.lang);
 				later = files.later;
+				support = files.support;
 				await seedConsentCookies(context);
 				const page = await context.newPage();
 				await signIn(page, owner, language.account);
@@ -1343,6 +1275,26 @@ for (const language of LANGUAGES) {
 				await expect(page).toHaveURL(inquiryUrl);
 				await expectNoOverflow(page, width);
 				await shot(page, `${tag}-owner-quotation`);
+				const followUp = page.locator(
+					'[data-inquiry-followups] a[data-followup-receipt]'
+				);
+				await expect(followUp).toHaveCount(1);
+				await expect(followUp).toContainText(
+					english
+						? 'Support after delivery'
+						: 'Hilfe nach der Lieferung'
+				);
+				await expect(followUp).toContainText('#' + support);
+				expect(
+					(await followUp.boundingBox())!.height
+				).toBeGreaterThanOrEqual(44);
+				await followUp.click();
+				await expect(page).toHaveURL((url) =>
+					url.pathname.endsWith('/' + support + '/')
+				);
+				await expectNoOverflow(page, width);
+				await page.locator('a[data-previous-receipt]').click();
+				await expect(page).toHaveURL(inquiryUrl);
 				const pdf = await downloadPDF(
 					page,
 					page.locator('[data-action="quotation"]'),
@@ -1364,7 +1316,7 @@ for (const language of LANGUAGES) {
 			} finally {
 				await context.close();
 				removeOwnerFiles(owner);
-				remove([owner, other], [owner.order, later]);
+				remove([owner, other], [owner.order, later, support]);
 			}
 		});
 
