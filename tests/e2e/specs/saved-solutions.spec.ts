@@ -306,6 +306,19 @@ for (const language of LANGUAGES) {
 				).toBeVisible();
 				await expectNoOverflow(page, width);
 				await shot(page, `${tag}-solutions-removed`);
+				const undo = page.locator('.linker-account-undo');
+				await expect(undo).toBeInViewport();
+				await undo.click();
+				await expect(page).toHaveURL(
+					new RegExp(
+						'#linker-solution-' + fixture.withoutSnapshot + '$'
+					)
+				);
+				await expect(card.locator('h2')).toBeInViewport();
+				await expect(
+					page.locator('.linker-account-solution')
+				).toHaveCount(2);
+				await expectNoOverflow(page, width);
 			} finally {
 				await context.close();
 				remove(fixture);

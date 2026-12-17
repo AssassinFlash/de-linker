@@ -64,6 +64,7 @@ final class SavedSolutionsTest extends TestCase {
 			(object) array(
 				'ID'          => 45,
 				'post_type'   => SavedSolutions::POST_TYPE,
+				'post_status' => 'private',
 				'post_author' => '5',
 			)
 		);
@@ -241,10 +242,33 @@ final class SavedSolutionsTest extends TestCase {
 		WP_Mock::userFunction( 'wp_unslash', array( 'return' => static fn ( $value ) => $value ) );
 		WP_Mock::userFunction( 'wp_verify_nonce', array( 'return' => 1 ) );
 		WP_Mock::userFunction( 'get_current_user_id', array( 'return' => 6 ) );
-		WP_Mock::userFunction( 'wp_safe_redirect', array( 'times' => 0 ) );
+		WP_Mock::passthruFunction( '__' );
+		WP_Mock::userFunction(
+			'wc_add_notice',
+			array(
+				'times' => 1,
+				'args'  => array( 'This saved solution is not available.', 'error' ),
+			)
+		);
+		WP_Mock::userFunction( 'wc_get_account_endpoint_url', array( 'return' => '/saved-solutions/' ) );
+		WP_Mock::userFunction(
+			'wp_safe_redirect',
+			array(
+				'args'   => array( '/saved-solutions/' ),
+				'return' => static function (): void {
+					throw new \RuntimeException( 'redirect' );
+				},
+			)
+		);
 
-		$this->store()->add_to_draft();
-		$_POST = array();
+		try {
+			$this->store()->add_to_draft();
+			$this->fail( 'An unavailable solution must return to the account.' );
+		} catch ( \RuntimeException $redirect ) {
+			$this->assertSame( 'redirect', $redirect->getMessage() );
+		} finally {
+			$_POST = array();
+		}
 		$this->assertConditionsMet();
 	}
 

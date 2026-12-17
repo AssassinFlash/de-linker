@@ -224,13 +224,13 @@ final class SavedSolutions {
 	}
 
 	/**
-	 * The customer a saved solution belongs to, 0 for none.
+	 * Owner for account reads and draft actions. Trashed records are available only to Undo.
 	 *
 	 * @param int $solution_id Solution.
 	 */
 	public function owner( int $solution_id ): int {
-		$post = get_post( $solution_id );
-		return $post instanceof WP_Post && self::POST_TYPE === $post->post_type ? (int) $post->post_author : 0;
+		$post = $solution_id > 0 ? get_post( $solution_id ) : null;
+		return $post instanceof WP_Post && self::POST_TYPE === $post->post_type && 'private' === $post->post_status ? (int) $post->post_author : 0;
 	}
 
 	/**
@@ -318,8 +318,14 @@ final class SavedSolutions {
 			return;
 		}
 		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
-		if ( ! wp_verify_nonce( $nonce, self::ADD_ACTION . '_' . $solution_id ) || get_current_user_id() !== $this->owner( $solution_id ) ) {
+		$user  = get_current_user_id();
+		if ( $user <= 0 || ! wp_verify_nonce( $nonce, self::ADD_ACTION . '_' . $solution_id ) ) {
 			return;
+		}
+		if ( $user !== $this->owner( $solution_id ) ) {
+			wc_add_notice( __( 'This saved solution is not available.', 'linker-commerce' ), 'error' );
+			wp_safe_redirect( self::url( 0 ) );
+			exit;
 		}
 		$snapshot = $this->snapshot( $solution_id );
 		if ( null === $snapshot || 'genie' !== ( $snapshot['kind'] ?? '' ) ) {
