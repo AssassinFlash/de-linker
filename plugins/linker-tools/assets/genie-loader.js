@@ -21,7 +21,8 @@
 	// Leave navigation and contact actions clear along with the
 	// last line, which cannot scroll past the fixed launcher.
 	const footer = document.querySelector( '#tv-footer-v2' );
-	if ( launcher && ( region || footer ) ) {
+	const library = document.querySelector( '#linker-faq-page' );
+	if ( launcher && ( region || footer || library ) ) {
 		const dock = launcher.parentElement;
 		const targets =
 			region?.id === 'linker-compatibility-matrix'
@@ -36,6 +37,32 @@
 						'.linker-contact-receipt, .linker-contact-rail-card',
 					].join( ', ' );
 		let frame;
+		// Probe behind the launcher, including a small clearance around its
+		// edges. The library can have hundreds of dynamically replaced rows.
+		function coversLibrary( box ) {
+			const gap = 6;
+			const xs = [
+				box.left - gap,
+				box.left + box.width / 2,
+				box.right + gap,
+			];
+			const ys = [
+				box.top - gap,
+				box.top + box.height / 2,
+				box.bottom + gap,
+			];
+			return ys.some( ( y ) =>
+				xs.some( ( x ) =>
+					document
+						.elementsFromPoint( x, y )
+						.some( ( element ) =>
+							element.closest(
+								'#linker-faq-page :is([data-library-item], .linker-library-hit, .linker-library-pager, summary, a[href], button, input, [role="option"])'
+							)
+						)
+				)
+			);
+		}
 		function update() {
 			frame = undefined;
 			const box = launcher.getBoundingClientRect();
@@ -51,6 +78,7 @@
 			const covered =
 				box.width > 0 &&
 				( ( footer && overlaps( footer ) ) ||
+					( library && coversLibrary( box ) ) ||
 					( region &&
 						Array.from( region.querySelectorAll( targets ) ).some(
 							overlaps
@@ -67,6 +95,14 @@
 			capture: true,
 		} );
 		window.addEventListener( 'resize', schedule );
+		if ( library ) {
+			// Switching tabs or replacing a result can leave the page size unchanged.
+			new window.MutationObserver( schedule ).observe( library, {
+				childList: true,
+				subtree: true,
+				attributeFilter: [ 'hidden', 'open' ],
+			} );
+		}
 		if ( window.ResizeObserver ) {
 			const sizes = new window.ResizeObserver( schedule );
 			sizes.observe( launcher );
@@ -75,6 +111,9 @@
 			}
 			if ( footer ) {
 				sizes.observe( footer );
+			}
+			if ( library ) {
+				sizes.observe( library );
 			}
 		}
 		schedule();
