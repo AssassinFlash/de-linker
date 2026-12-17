@@ -5,6 +5,9 @@
 				video.pause();
 				continue;
 			}
+			if ( video.dataset.poster && ! video.getAttribute( 'poster' ) ) {
+				video.poster = video.dataset.poster;
+			}
 			const sources = video.querySelectorAll( 'source[data-src]' );
 			if ( ! sources[ 0 ].hasAttribute( 'src' ) ) {
 				for ( const source of sources ) {
@@ -20,7 +23,7 @@
 				}
 			} );
 		}
-	}, { rootMargin: '250px 0px' } );
+	}, { rootMargin: '120px 0px' } );
 
 	document.querySelectorAll( '.lp-surface video' ).forEach( ( video ) => observer.observe( video ) );
 
@@ -39,9 +42,12 @@
 			video.load();
 		}
 		video.hidden = ! base;
+		video.removeAttribute( 'poster' );
 		if ( base ) {
-			video.poster = base + '.webp';
+			video.dataset.poster = base + '.webp';
 			observer.observe( video );
+		} else {
+			delete video.dataset.poster;
 		}
 	}
 

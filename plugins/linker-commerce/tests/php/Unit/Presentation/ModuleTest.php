@@ -179,13 +179,65 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
 		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( $article );
 		WP_Mock::userFunction( 'is_product' )->andReturn( false );
+		WP_Mock::userFunction( 'is_page' )->andReturn( false );
 		$resources = ( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->preload_resources( array() );
 		$fonts     = array_map( 'basename', array_column( $resources, 'href' ) );
-		$expected  = array( 'plus-jakarta-sans-400.woff2', 'plus-jakarta-sans-500.woff2', 'plus-jakarta-sans-600.woff2', 'plus-jakarta-sans-700.woff2' );
+		$expected  = array( 'plus-jakarta-sans-400.woff2', 'plus-jakarta-sans-700.woff2' );
 		if ( $article ) {
 			$expected[] = 'dm-serif-display-400.woff2';
 		}
 		$this->assertSame( $expected, $fonts );
+	}
+
+	/** A singular page preloads its eager hero image, skipping site logos and lazy images. */
+	public function test_preloads_the_eager_hero_image_of_a_page(): void {
+		$srcset = '/barleben-640.webp 640w, /barleben.webp 1024w';
+		$sizes  = '100vw';
+		WP_Mock::userFunction( 'plugins_url' )->andReturn( '/fonts/' );
+		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
+		WP_Mock::userFunction( 'is_product' )->andReturn( false );
+		WP_Mock::userFunction( 'is_page' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 110 );
+		WP_Mock::userFunction( 'get_post_field' )->with( 'post_content', 110, 'raw' )->andReturn(
+			'<img class="tv-brand-logo" loading="eager" src="/logo.webp"><img loading="lazy" src="/lazy.webp"><div class="lk-hero-cap-bg"><img loading="eager" src="/barleben.webp" srcset="' . $srcset . '" sizes="' . $sizes . '"></div>'
+		);
+		$resources = ( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->preload_resources( array() );
+		$image     = end( $resources );
+		$this->assertIsArray( $image );
+		$this->assertSame( 'image', $image['as'] );
+		$this->assertSame( '/barleben.webp', $image['href'] );
+		$this->assertSame( 'high', $image['fetchpriority'] );
+		$this->assertSame( $srcset, $image['imagesrcset'] );
+		$this->assertSame( $sizes, $image['imagesizes'] );
+	}
+
+	/** Pages with only lazy images emit no image preload. */
+	public function test_pages_without_an_eager_image_emit_no_image_hint(): void {
+		WP_Mock::userFunction( 'plugins_url' )->andReturn( '/fonts/' );
+		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
+		WP_Mock::userFunction( 'is_product' )->andReturn( false );
+		WP_Mock::userFunction( 'is_page' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 110 );
+		WP_Mock::userFunction( 'get_post_field' )->with( 'post_content', 110, 'raw' )->andReturn( '<img class="tv-brand-logo" loading="eager" src="/logo.webp"><img loading="lazy" src="/lazy.webp">' );
+		$resources = ( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->preload_resources( array() );
+		$images    = array_filter( $resources, static fn ( array $entry ): bool => 'image' === $entry['as'] );
+		$this->assertSame( array(), $images );
+	}
+
+	/** The first eager content image receives LCP hints without replacing authored attributes. */
+	public function test_prioritize_eager_hero_image(): void {
+		$module  = new Module( new Shortcodes(), new LoginGate(), new WindPress() );
+		$content = '<p>Body</p><img src="/lazy.webp" loading="lazy"><img src="/hero.webp" loading="eager"><img src="/next.webp" loading="eager">';
+		$lazy    = '<p>Body</p><img src="/lazy.webp" loading="lazy">';
+		self::assertSame( $lazy, $module->prioritize_eager_hero_image( $lazy ) );
+		$prioritized = $module->prioritize_eager_hero_image( $content );
+		self::assertStringContainsString( '<img src="/hero.webp" loading="eager" fetchpriority="high" decoding="async">', $prioritized );
+		self::assertStringContainsString( '<img src="/next.webp" loading="eager">', $prioritized );
+		self::assertStringContainsString( '<img src="/lazy.webp" loading="lazy">', $prioritized );
+		$authored = '<img src="/hero.webp" loading="eager" fetchpriority="low" decoding="sync">';
+		self::assertSame( $authored, $module->prioritize_eager_hero_image( $authored ) );
 	}
 
 	/** The homepage hint carries exactly the candidates and slot size stored on the hero. */
@@ -240,6 +292,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://linker.test/fonts/' );
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
 		WP_Mock::userFunction( 'is_product' )->andReturn( $is_pdp );
+		WP_Mock::userFunction( 'is_page' )->andReturn( false );
 		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- LiveCanvas's rendered dynamic template.
 		$GLOBALS['lc_main_html'] = '<img class="pdp-brand-logo" src="/logo.png">' . $gallery;
@@ -402,6 +455,7 @@ final class ModuleTest extends TestCase {
 
 		WP_Mock::expectActionAdded( 'init', array( JournalTitles::class, 'register' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'epc_stage_numbers' ), 8 );
+		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'prioritize_eager_hero_image' ), 9 );
 		WP_Mock::expectFilterAdded( 'lc_modify_header_content', array( $module, 'header_menu' ) );
 		WP_Mock::expectFilterAdded( 'mod_rewrite_rules', array( $module, 'engineering_read_rules' ) );
 		WP_Mock::expectActionAdded( 'shutdown', array( $module, 'guard_aborted_shutdown_queries' ), 0 );

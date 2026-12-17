@@ -58,7 +58,7 @@ final class LivingProofSurfacesTest extends TestCase {
 		self::assertSame( $link, $page->evaluate( 'string(' . $card . '//a/@href)' ) );
 		self::assertSame( $icon, $page->evaluate( 'string(' . $card . '//a)' ) );
 		self::assertSame( $tag, $page->evaluate( 'string(' . $card . '//span[contains(@class, "lp-tag-pill")])' ) );
-		self::assertSame( 4.0, $page->evaluate( 'count(//video[@preload="none"][@poster][descendant::source[@data-src][@type="video/webm"]][descendant::source[@data-src][@type="video/mp4"]])' ) );
+		self::assertSame( 4.0, $page->evaluate( 'count(//video[@preload="none"][@data-poster][not(@poster)][descendant::source[@data-src][@type="video/webm"]][descendant::source[@data-src][@type="video/mp4"]])' ) );
 		self::assertSame( 0.0, $page->evaluate( 'count(//source[@src] | //video[@src] | //iframe)' ) );
 	}
 
@@ -100,7 +100,7 @@ final class LivingProofSurfacesTest extends TestCase {
 		self::assertSame( 2.0, $page->evaluate( 'count(//a[@data-lp-tool-url][@href="' . $links[ $selected ] . '"])' ) );
 		self::assertSame( $cta, $page->evaluate( 'string(//a[@data-lp-tool-url][@data-lp-copy="cta"])' ) );
 		$stem = '/assets/living-proof/tools-v2/' . $media . '-' . $lang;
-		self::assertSame( 2.0, $page->evaluate( 'count(//video[@poster="' . $stem . '.webp"][descendant::source[@data-src="' . $stem . '.webm"]][descendant::source[@data-src="' . $stem . '.mp4"]])' ) );
+		self::assertSame( 2.0, $page->evaluate( 'count(//video[@data-poster="' . $stem . '.webp"][not(@poster)][descendant::source[@data-src="' . $stem . '.webm"]][descendant::source[@data-src="' . $stem . '.mp4"]])' ) );
 		self::assertSame( 0.0, $page->evaluate( 'count(//source[@src] | //video[@src])' ) );
 	}
 

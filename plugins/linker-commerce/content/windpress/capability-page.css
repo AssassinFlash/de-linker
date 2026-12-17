@@ -176,4 +176,5 @@
 @media (max-width: 640px){
 #tv-cp-page-v1 .lk-story-card{flex:0 0 100%}
 }
+#tv-cp-page-v1 :is(.lk-section,.lk-hw-portrait,#standards,.lk-testi-immersive-wrap,.lk-cta-bleed){content-visibility:auto;contain-intrinsic-size:auto 640px}
 @media (prefers-reduced-motion: reduce){#tv-cp-page-v1 *,#tv-cp-page-v1 *::before,#tv-cp-page-v1 *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}}

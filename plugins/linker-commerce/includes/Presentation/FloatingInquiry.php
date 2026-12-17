@@ -55,13 +55,13 @@ final class FloatingInquiry {
 		?>
 		<template id="lk-floating-cta-template">
 			<aside class="lk-glass-dock" aria-label="<?php echo esc_attr( $desk ); ?>" data-nosnippet>
-				<img class="<?php echo '' === $thumbnail ? 'lk-desk-portrait' : 'lk-desk-product'; ?>" src="<?php echo esc_url( '' === $thumbnail ? $portrait : $thumbnail ); ?>" width="36" height="36" alt="<?php echo esc_attr( '' === $thumbnail ? $advisor : ( '' !== trim( $context['title'] ) ? $context['title'] : $advisor ) ); ?>">
+				<img class="<?php echo '' === $thumbnail ? 'lk-desk-portrait' : 'lk-desk-product'; ?>" src="<?php echo esc_url( '' === $thumbnail ? $portrait : $thumbnail ); ?>" width="36" height="36" alt="<?php echo esc_attr( '' === $thumbnail ? $advisor : ( '' !== trim( $context['title'] ) ? $context['title'] : $advisor ) ); ?>" loading="lazy" decoding="async">
 				<div class="lk-desk-label"><strong><?php echo esc_html( $desk ); ?></strong><span>DE <?php echo esc_html( ContactChannels::GERMANY_PHONE ); ?> · WA <?php echo esc_html( ContactChannels::DIRECT_PHONE ); ?></span></div>
 				<?php self::buttons( $context, 'dock', $de ? 'Projektangebot' : '1-Step Quote' ); ?>
 			</aside>
 			<aside class="lk-proactive-advisor" aria-labelledby="lk-advisor-title" data-nosnippet hidden>
 				<div class="lk-advisor-head">
-					<img class="lk-desk-portrait" src="<?php echo esc_url( $portrait ); ?>" width="42" height="42" alt="<?php echo esc_attr( $advisor ); ?>">
+					<img class="lk-desk-portrait" src="<?php echo esc_url( $portrait ); ?>" width="42" height="42" alt="<?php echo esc_attr( $advisor ); ?>" loading="lazy" decoding="async">
 					<div><strong id="lk-advisor-title"><?php echo esc_html( $de ? 'Planen Sie ein Speicherprojekt?' : 'Planning a storage project?' ); ?></strong><span>Chester John · <?php echo esc_html( $de ? 'Technische Projektberatung' : 'Engineering Desk' ); ?></span></div>
 					<button type="button" data-inq-advisor-close aria-label="<?php echo esc_attr( $de ? 'Beratungshinweis schließen' : 'Dismiss project advisor' ); ?>">×</button>
 				</div>

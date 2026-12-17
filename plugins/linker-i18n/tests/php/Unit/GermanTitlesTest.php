@@ -170,6 +170,9 @@ final class GermanTitlesTest extends TestCase {
 		WP_Mock::passthruFunction( 'wp_strip_all_tags' );
 		$titles = new GermanTitles();
 		$this->assertSame( 'Journal: Auslegung, Kombination und Inbetriebnahme – Seite 2 | Linker', $titles->title( $titles->title( 'Journal: Auslegung, Kombination und Inbetriebnahme | Linker' ) ) );
+		$short = $titles->title( $titles->title( 'Journal: Planung & Inbetriebnahme | Linker' ) );
+		$this->assertSame( 'Journal: Planung & Inbetriebnahme – Seite 2 | Linker', $short );
+		$this->assertLessThanOrEqual( 60, mb_strlen( $short ) );
 	}
 
 	/**
