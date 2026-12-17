@@ -172,7 +172,7 @@ final class LivingProofSurfaces {
 	 */
 	public static function video( string $base ): void {
 		?>
-		<video muted loop playsinline webkit-playsinline disablepictureinpicture preload="none" poster="<?php echo esc_url( $base . '.webp' ); ?>" aria-hidden="true">
+		<video muted loop playsinline webkit-playsinline disablepictureinpicture preload="none" data-poster="<?php echo esc_url( $base . '.webp' ); ?>" aria-hidden="true">
 			<source data-src="<?php echo esc_url( $base . '.webm' ); ?>" type="video/webm">
 			<source data-src="<?php echo esc_url( $base . '.mp4' ); ?>" type="video/mp4">
 		</video>

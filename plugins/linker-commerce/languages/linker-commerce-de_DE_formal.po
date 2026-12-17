@@ -6978,8 +6978,8 @@ msgid ""
 "Explore %s in the Linker journal. Read practical guidance on solar and "
 "storage projects for installers."
 msgstr ""
-"Lesen Sie im Linker-Blog Beiträge zum Thema %s. Hier finden Sie Hinweise für "
-"die Planung und den Betrieb von PV- und Speichersystemen."
+"Lesen Sie im Linker-Journal Beiträge zu %s: Praxisleitfäden für Planung, "
+"Auslegung und Betrieb von PV- und Speichersystemen."
 
 #. translators: %s: manufacturer brand name.
 #: includes/Storefront/PageIndexing.php:207

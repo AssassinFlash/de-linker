@@ -77,6 +77,7 @@ final class Module {
 		$this->blog->register();
 		( new BlogPostStyles() )->register();
 		add_filter( 'the_content', array( $this, 'epc_stage_numbers' ), 8 );
+		add_filter( 'the_content', array( $this, 'prioritize_eager_hero_image' ), 9 );
 		add_filter( 'lc_modify_header_content', array( $this, 'header_menu' ) );
 		add_filter( 'mod_rewrite_rules', array( $this, 'engineering_read_rules' ) );
 		add_action( 'shutdown', array( $this, 'guard_aborted_shutdown_queries' ), 0 );
@@ -137,6 +138,32 @@ HTACCESS;
 		);
 	}
 
+	/**
+	 * Give the first eager content image the high-priority fetch of the LCP.
+	 *
+	 * @param string $content Post content.
+	 */
+	public function prioritize_eager_hero_image( string $content ): string {
+		if ( ! str_contains( $content, 'loading="eager"' ) && ! str_contains( $content, "loading='eager'" ) ) {
+			return $content;
+		}
+		$tags = new \WP_HTML_Tag_Processor( $content );
+		while ( $tags->next_tag( array( 'tag_name' => 'IMG' ) ) ) {
+			$class = $tags->get_attribute( 'class' );
+			if ( 'eager' !== $tags->get_attribute( 'loading' ) || ( is_string( $class ) && str_contains( ' ' . $class . ' ', ' tv-brand-logo ' ) ) ) {
+				continue;
+			}
+			if ( null === $tags->get_attribute( 'fetchpriority' ) ) {
+				$tags->set_attribute( 'fetchpriority', 'high' );
+			}
+			if ( null === $tags->get_attribute( 'decoding' ) ) {
+				$tags->set_attribute( 'decoding', 'async' );
+			}
+			return $tags->get_updated_html();
+		}
+		return $content;
+	}
+
 	/** Keep the price and its guest account links outside the related product link. */
 	public function position_related_price(): void {
 		if ( is_singular( 'product' ) && remove_action( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_price', 10 ) ) {
@@ -189,7 +216,7 @@ HTACCESS;
 	 */
 	public function preload_resources( array $resources ): array {
 		$base  = plugins_url( 'assets/fonts/', dirname( __DIR__, 2 ) . '/linker-commerce.php' );
-		$fonts = array( 'plus-jakarta-sans-400', 'plus-jakarta-sans-500', 'plus-jakarta-sans-600', 'plus-jakarta-sans-700' );
+		$fonts = array( 'plus-jakarta-sans-400', 'plus-jakarta-sans-700' );
 		if ( is_singular( 'post' ) ) {
 			$fonts[] = 'dm-serif-display-400';
 		}
@@ -203,39 +230,76 @@ HTACCESS;
 		}
 		if ( is_front_page() ) {
 			$markup = (string) get_post_field( 'post_content', get_queried_object_id(), 'raw' );
-			$class  = 'lk-hero-media';
-		} elseif ( function_exists( 'is_product' ) && is_product() ) {
-			// LiveCanvas has already resolved the main gallery image and its fallbacks.
-			$markup = (string) ( $GLOBALS['lc_main_html'] ?? '' );
-			$class  = 'pdp-gallery-main';
-		} else {
+			$tags   = new \WP_HTML_Tag_Processor( $markup );
+			if ( $tags->next_tag(
+				array(
+					'tag_name'   => 'IMG',
+					'class_name' => 'lk-hero-media',
+				)
+			) ) {
+				return self::image_preload( $resources, $tags );
+			}
 			return $resources;
 		}
-		$tags = new \WP_HTML_Tag_Processor( $markup );
-		if ( $tags->next_tag(
-			array(
-				'tag_name'   => 'IMG',
-				'class_name' => $class,
-			)
-		) ) {
-			$src = $tags->get_attribute( 'src' );
-			if ( is_string( $src ) && '' !== $src ) {
-				$image  = array(
-					'as'            => 'image',
-					'href'          => $src,
-					'fetchpriority' => 'high',
-				);
-				$srcset = $tags->get_attribute( 'srcset' );
-				if ( is_string( $srcset ) && '' !== $srcset ) {
-					$image['imagesrcset'] = $srcset;
-					$sizes                = $tags->get_attribute( 'sizes' );
-					if ( is_string( $sizes ) && '' !== $sizes ) {
-						$image['imagesizes'] = $sizes;
-					}
-				}
-				$resources[] = $image;
+		if ( function_exists( 'is_product' ) && is_product() ) {
+			// LiveCanvas has already resolved the main gallery image and its fallbacks.
+			$markup = (string) ( $GLOBALS['lc_main_html'] ?? '' );
+			$tags   = new \WP_HTML_Tag_Processor( $markup );
+			if ( $tags->next_tag(
+				array(
+					'tag_name'   => 'IMG',
+					'class_name' => 'pdp-gallery-main',
+				)
+			) ) {
+				return self::image_preload( $resources, $tags );
+			}
+			return $resources;
+		}
+		if ( ! function_exists( 'is_page' ) || ! is_page() ) {
+			return $resources;
+		}
+		$markup = (string) get_post_field( 'post_content', get_queried_object_id(), 'raw' );
+		$tags   = new \WP_HTML_Tag_Processor( $markup );
+		while ( $tags->next_tag( array( 'tag_name' => 'IMG' ) ) ) {
+			$class = $tags->get_attribute( 'class' );
+			if ( 'eager' !== $tags->get_attribute( 'loading' ) || ( is_string( $class ) && str_contains( ' ' . $class . ' ', ' tv-brand-logo ' ) ) ) {
+				continue;
+			}
+			$class = $tags->get_attribute( 'class' );
+			if ( is_string( $class ) && str_contains( $class, 'tv-brand-logo' ) ) {
+				continue;
+			}
+			return self::image_preload( $resources, $tags );
+		}
+		return $resources;
+	}
+
+	/**
+	 * Append the image resource hint for the current tag, when it has a source.
+	 *
+	 * @param array<int,array<string,string>> $resources Existing preload hints.
+	 * @param \WP_HTML_Tag_Processor          $tags      Processor positioned on the image.
+	 * @return array<int,array<string,string>>
+	 */
+	private static function image_preload( array $resources, \WP_HTML_Tag_Processor $tags ): array {
+		$src = $tags->get_attribute( 'src' );
+		if ( ! is_string( $src ) || '' === $src ) {
+			return $resources;
+		}
+		$image  = array(
+			'as'            => 'image',
+			'href'          => $src,
+			'fetchpriority' => 'high',
+		);
+		$srcset = $tags->get_attribute( 'srcset' );
+		if ( is_string( $srcset ) && '' !== $srcset ) {
+			$image['imagesrcset'] = $srcset;
+			$sizes                = $tags->get_attribute( 'sizes' );
+			if ( is_string( $sizes ) && '' !== $sizes ) {
+				$image['imagesizes'] = $sizes;
 			}
 		}
+		$resources[] = $image;
 		return $resources;
 	}
 
