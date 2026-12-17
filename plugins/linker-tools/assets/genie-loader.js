@@ -26,7 +26,15 @@
 		const targets =
 			region?.id === 'linker-compatibility-matrix'
 				? '.lk-matrix-kpis, .lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
-				: 'button, input, textarea, select, a[href], [role="button"], .linker-account-detail .amount, .linker-account-row, .linker-account-empty-inquiries p, #linker-recover-inquiry, .linker-account-quotation-number, .linker-account-status, .linker-account-products, .woocommerce-customer-details address, .woocommerce-order-details .amount, .linker-contact-receipt, .linker-contact-rail-card';
+				: [
+						'button, input, textarea, select, a[href], [role="button"]',
+						'.linker-account-detail .amount, .linker-account-row, .linker-account-empty-inquiries p, #linker-recover-inquiry',
+						'.linker-account-quotation-number, .linker-account-status, .linker-account-products',
+						// Woo prints quantities and buyer notes in rows, the pricing explanation after the table.
+						'.linker-inquiry-success, .woocommerce-order-details tr, .linker-unpriced-note',
+						'.woocommerce-customer-details address, .woocommerce-order-details .amount',
+						'.linker-contact-receipt, .linker-contact-rail-card',
+					].join( ', ' );
 		let frame;
 		function update() {
 			frame = undefined;
