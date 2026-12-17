@@ -346,13 +346,16 @@ final class Shortcodes {
 	 * An empty draft can still lead to a guest inquiry.
 	 */
 	private function empty_draft_html(): string {
-		$products = get_permalink( wc_get_page_id( 'shop' ) );
+		$logged_in = is_user_logged_in();
+		$products  = get_permalink( wc_get_page_id( 'shop' ) );
 		return strtr(
 			Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/account/empty-draft.html' ),
 			array(
 				'{{label}}'        => esc_attr__( 'Empty solution draft', 'linker-commerce' ),
 				'{{title}}'        => esc_html__( 'Your solution draft is empty.', 'linker-commerce' ),
-				'{{intro}}'        => esc_html__( 'Browse products and add them to your solution draft. You can send an inquiry without an account.', 'linker-commerce' ),
+				'{{intro}}'        => $logged_in
+					? esc_html__( 'You can send a message without products.', 'linker-commerce' )
+					: esc_html__( 'Browse products and add them to your solution draft. You can send an inquiry without an account.', 'linker-commerce' ),
 				'{{inquiry-url}}'  => esc_url( wc_get_checkout_url() ),
 				'{{inquiry-data}}' => DirectInquiryLink::attribute( DirectInquiryLink::context( 'empty-draft' ) ),
 				'{{whatsapp}}'     => ContactChannels::link( __( 'Chat on WhatsApp ↗', 'linker-commerce' ), '', 'lk-wa-pill' ),
@@ -360,7 +363,7 @@ final class Shortcodes {
 				'{{products-url}}' => esc_url( false === $products ? '' : $products ),
 				'{{products}}'     => esc_html__( 'Browse products', 'linker-commerce' ),
 				'{{signin-url}}'   => esc_url( wc_get_page_permalink( 'myaccount' ) ),
-				'{{signin}}'       => esc_html__( 'Sign in', 'linker-commerce' ),
+				'{{signin}}'       => $logged_in ? esc_html__( 'My account', 'linker-commerce' ) : esc_html__( 'Sign in', 'linker-commerce' ),
 				'{{create}}'       => AccountLinks::create(),
 			)
 		);
