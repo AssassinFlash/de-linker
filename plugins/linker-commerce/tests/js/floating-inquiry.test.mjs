@@ -7,7 +7,7 @@ const { JSDOM } = createRequire( import.meta.url )( '../../../linker-tools/node_
 const client = readFileSync( new URL( '../../assets/floating-inquiry.js', import.meta.url ), 'utf8' );
 const key = 'lk_proactive_inquiry_seen';
 
-function page( { phone = false, seen = false, models = false, catalogue = false, matrix = false, product = false } = {} ) {
+function page( { phone = false, seen = false, models = false, catalogue = false, matrix = false, product = false, article = false } = {} ) {
 	const dom = new JSDOM( `<main id="linker-products"><input><button data-linker-direct-inquiry>Quote</button></main>
 		<dialog></dialog><template id="lk-floating-cta-template"><aside class="lk-glass-dock"></aside>
 		<aside class="lk-proactive-advisor" hidden><button data-inq-advisor-close>Close</button></aside>
@@ -40,7 +40,14 @@ function page( { phone = false, seen = false, models = false, catalogue = false,
 				<article class="sf-card"><button data-linker-direct-inquiry>Quote</button><a data-card-atc>Add to draft</a></article>
 			</div></div>` );
 	}
-	if ( catalogue || matrix || product ) {
+	if ( article ) {
+		document.querySelector( 'main' ).outerHTML = `<article id="tv-blog-single-v1">
+			<section class="lk-blog-equipment"><div class="lk-inquiry-actions"><button>Model quote</button></div></section>
+			<div class="linker-contact-invitation-actions"><a href="mailto:sales@example.test">Contact</a></div>
+			<section class="reader-actions"><a href="/contact/">Project quote</a></section>
+		</article>`;
+	}
+	if ( catalogue || matrix || product || article ) {
 		window.ResizeObserver = class {
 			constructor( callback ) { this.notify = callback; }
 			observe( element ) {
@@ -164,6 +171,24 @@ test( 'the advisor defers to visible solution cards, including on return after i
 } );
 
 for ( const phone of [ true, false ] ) {
+	test( ( phone ? 'phone' : 'desktop' ) + ' guide buttons keep priority until the last action leaves the dock', () => {
+		const p = page( { article: true, phone } );
+		try {
+			const covered = () => p.document.body.hasAttribute( 'data-lk-inquiry-covered' );
+			p.position( '.lk-inquiry-actions', 950 );
+			assert.equal( covered(), true );
+			p.position( '.linker-contact-invitation-actions', 955 );
+			p.position( '.lk-inquiry-actions', 400 );
+			assert.equal( covered(), true );
+			p.position( '.linker-contact-invitation-actions', 400 );
+			assert.equal( covered(), false );
+			p.position( '.reader-actions', 950 );
+			assert.equal( covered(), true );
+			p.position( '.reader-actions', 400 );
+			assert.equal( covered(), false );
+		} finally { p.window.close(); }
+	} );
+
 	test( ( phone ? 'mobile' : 'desktop' ) + ' hides duplicate product actions throughout the viewport', () => {
 		const p = page( { phone, product: true } );
 		try {

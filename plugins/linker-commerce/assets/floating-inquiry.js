@@ -59,7 +59,9 @@
 			if ( primary ) new IntersectionObserver( trackCoverage ).observe( primary );
 			const targets = Array.from( body.querySelectorAll(
 				'#tv-storefront-pdp .pdp-purchase :is(.pdp-price, .lk-inquiry-actions), #linker-products .product-results,' +
-				' #linker-compatibility-matrix :is(.lk-matrix-filters, .lk-matrix-series, .lk-matrix-handoff)'
+				' #linker-compatibility-matrix :is(.lk-matrix-filters, .lk-matrix-series, .lk-matrix-handoff),' +
+				' #tv-blog-single-v1 .lk-blog-equipment .lk-inquiry-actions,' +
+				' #tv-blog-single-v1 :is(.linker-contact-invitation-actions, .reader-actions)'
 			) ).filter( ( target ) => target !== primary );
 			const dock = targets.length ? body.querySelector( '.lk-glass-dock' ) : null;
 			let observer;
