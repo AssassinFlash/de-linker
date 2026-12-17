@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from linker_genie.chat_documents import FileRequest, named
 from linker_genie.chat_rating import rated_follow_up
-from linker_genie.chat_tools import BRANDS, Desk, Json
+from linker_genie.chat_tools import BRANDS, COMPARE, Desk, Json
 from linker_genie.lexicon import normalize
 from linker_genie.routing.contract import Call, Route
 from linker_genie.source_models import ENGINEERING, codes
@@ -200,6 +200,60 @@ def _series(
     desk.selection_ids = frozenset(members)
     filters = {"brand": brand} if brand else {}
     return _search(desk, text=name, **filters)
+
+
+_COMPARE_CHIPS = {option.casefold() for option in COMPARE.values()} | {
+    "compare these systems",
+    "diese systeme vergleichen",
+}
+# Match the whole request. A named model, document or technical qualifier
+# belongs to its own resolver, even when the question starts with "compare".
+_COMPARE_REQUEST = re.compile(
+    r"(?:(?:(?:can|could) you )?(?:please )?compare|what(?:'s| is) the difference between|"
+    r"(?:bitte )?vergleiche(?:n sie)?(?: bitte)?|was ist der unterschied zwischen) (.+)"
+    r"|(?:bitte )?(.+?) (?:bitte )?vergleichen"
+)
+_COUNTS = {
+    "two": 2,
+    "both": 2,
+    "beide": 2,
+    "beiden": 2,
+    "zwei": 2,
+    "three": 3,
+    "drei": 3,
+    "four": 4,
+    "vier": 4,
+}
+_ITEMS = r"(?:models|products|systems|devices|modellen?|produkten?|systemen?|geräten?)"
+_COLUMNS = re.compile(
+    r"these|those|them|diese|sie|"
+    r"(?:(?:the|these|those|die|den|diese|diesen) )?"
+    r"(?:selected |ausgewählten )?"
+    rf"(?:({'|'.join(_COUNTS)}|[0-9])(?: {_ITEMS})?|{_ITEMS})"
+)
+
+
+def comparison_columns(desk: Desk, current: object) -> list[int] | None:
+    """None leaves the question untouched. An empty list asks for a selection."""
+    text = desk.question.strip().casefold()
+    if current is None or desk.page.type != "other":
+        return desk.previous_ids() if text in _COMPARE_CHIPS else None
+
+    request = _COMPARE_REQUEST.fullmatch(" ".join(text.rstrip("?.! ").split()))
+    if not request:
+        return None
+    match = _COLUMNS.fullmatch(request[1] or request[2])
+    if not match:
+        return None
+    if not isinstance(current, list) or not 2 <= len(current) <= 4:
+        return []
+    count = match[1]
+    if count and count != str(len(current)) and _COUNTS.get(count) != len(current):
+        return []
+    published = desk.permission.catalogue_for(desk.lang)
+    if not all(type(pid) is int and pid in published for pid in current):
+        return []
+    return current if len(set(current)) == len(current) else []
 
 
 def _compare(desk: Desk, products: dict[int, Json], text: str) -> Actions | None:
