@@ -1,8 +1,4 @@
-/* The account chain's own manners (ticket #184). Progressive enhancement: every
-   form here posts without this file — it only shows the state a submission is
-   in, and keeps a form on the page when its two password fields differ. The
-   look lives in the WindPress styles (content/windpress/auth.css,
-   account.css); this file writes no markup and picks no words. */
+/* Progressive enhancement for native account, draft and inquiry forms. */
 ( () => {
 	'use strict';
 
@@ -144,6 +140,10 @@
 	}
 
 	if ( draftSurface ) {
+		// Woo focuses alerts after 500 ms. A cart confirmation must not close a newly opened menu.
+		document.querySelectorAll( '#tv-storefront-cart .woocommerce-message[role="alert"]' ).forEach( ( message ) => {
+			message.setAttribute( 'role', 'status' );
+		} );
 		new MutationObserver( syncDraftState ).observe( draftSurface, {
 			childList: true,
 			subtree: true,
