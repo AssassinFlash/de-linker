@@ -174,7 +174,7 @@ final class ChatRoutes {
 				'stream_url'      => rest_url( self::NS . self::PREFIX . 'chat' ),
 				'messages'        => $this->thread->ui_messages( $id, $revision, $locale, $receipts ),
 				'email'           => $uid > 0 ? (string) wp_get_current_user()->user_email : '',
-				'draft'           => ChatOffer::names( $draft ),
+				'draft'           => ChatOffer::names( $draft, $locale ),
 				'contacts'        => $receipts['handoff'],
 				'inquiries'       => $receipts['inquiry'],
 			)

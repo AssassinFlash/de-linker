@@ -30,6 +30,40 @@ require_once dirname( __DIR__, 4 ) . '/linker-commerce/vendor/autoload.php';
  * @covers \Linker\Tools\Genie\ChatRoutes
  */
 final class ChatRoutesTest extends TestCase {
+	/** Localized labels must leave the cart identity, SKU and quantities intact. */
+	public function test_draft_labels_follow_the_surface_language(): void {
+		$inverter = \Mockery::mock( \WC_Product::class );
+		$inverter->allows( 'get_name' )->andReturn( 'Hybrid inverter' );
+		$inverter->allows( 'get_sku' )->andReturn( 'INV-10' );
+		$twin = \Mockery::mock( \WC_Product::class );
+		$twin->allows( 'get_name' )->andReturn( 'Hybrid-Wechselrichter' );
+		$twin->allows( 'get_status' )->andReturn( 'publish', 'draft' );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 42 )->andReturn( $inverter );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 84 )->andReturn( $twin );
+		WP_Mock::userFunction( 'pll_get_post' )->with( 42, 'de' )->andReturn( 84, 84, 0 );
+		$line = array(
+			'product_id' => 42,
+			'quantity'   => 3,
+		);
+		$en   = array(
+			$line + array(
+				'name' => 'Hybrid inverter',
+				'sku'  => 'INV-10',
+			),
+		);
+		$de   = array(
+			$line + array(
+				'name' => 'Hybrid-Wechselrichter',
+				'sku'  => 'INV-10',
+			),
+		);
+
+		$this->assertSame( $en, ChatOffer::names( array( $line ), 'en' ) );
+		$this->assertSame( $de, ChatOffer::names( array( $line ), 'de' ) );
+		$this->assertSame( $en, ChatOffer::names( array( $line ), 'de' ) );
+		$this->assertSame( $en, ChatOffer::names( array( $line ), 'de' ) );
+	}
+
 	/** The public ticket alone can never read a private context or write a turn. */
 	public function test_callbacks_require_service_and_capability_before_reading_any_thread(): void {
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn( mixed $value ): string|false => json_encode( $value ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Native wire fixture.

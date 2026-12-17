@@ -1000,6 +1000,35 @@ test("full project review takes contact details while the current report is prep
 	);
 });
 
+test("a failed guided equipment search keeps both recovery choices together and retries the same project", async (t) => {
+	const app = await equipmentApp(t, {
+		projectId: "b".repeat(32),
+		guided: true,
+		hash: "#sc-system",
+		inputs: {
+			equipment_setup: { ...savedSetup, equipment_use: null },
+			equipment_requirements: savedRequirements,
+		},
+	});
+	await untilRun(() => searchRequests(app).length === 1 && app.serverRunId());
+	await act(async () => app.setServerRun("failed"));
+	await untilRun(() => app.button("Try again"));
+	const retry = app.button("Try again");
+	const actions = retry.closest(".sc-actions");
+	assert.ok(actions?.contains(app.button("Energy use")));
+	assert.match(
+		actions.closest(".sc-card").querySelector('[role="alert"]').textContent,
+		/PVGIS could not estimate generation/,
+	);
+	await act(async () => retry.click());
+	await untilRun(() => searchRequests(app).length === 2);
+	const [first, second] = searchRequests(app);
+	assert.equal(second.body.project_id, first.body.project_id);
+	assert.equal(second.body.expected_revision, first.body.expected_revision + 1);
+	assert.deepEqual(second.body.inputs, first.body.inputs);
+	assert.equal(app.button("Try again"), undefined);
+});
+
 test("one guided configuration choice saves it and prepares its report", async (t) => {
 	const app = await equipmentApp(t, {
 		projectId: "b".repeat(32),
