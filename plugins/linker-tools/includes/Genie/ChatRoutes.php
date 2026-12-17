@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
+use Linker\Commerce\Abilities\PublicationData;
 use Linker\Commerce\Contact\SessionEndpoint;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Protection\Identity;
@@ -121,7 +122,8 @@ final class ChatRoutes {
 		if ( null === $claims ) {
 			return ServiceEndpoint::error( 503 );
 		}
-		$page = $this->pages->sanitize( $request->get_param( 'page' ) );
+		$page       = $this->pages->sanitize( $request->get_param( 'page' ) );
+		$comparison = $this->pages->comparison_ids( $page, $locale );
 		if ( isset( $page['url'] ) ) {
 			$page['url'] = ServiceEndpoint::page_url( $page['url'] );
 		}
@@ -130,11 +132,14 @@ final class ChatRoutes {
 			$page['draft_ids']   = array_column( $draft, 'product_id' );
 			$page['draft_lines'] = $draft;
 		}
-		$context  = array(
+		$context = array(
 			'page_context' => $page,
 			'draft'        => $draft,
 			'digest'       => hash( 'sha256', $token ),
 		);
+		if ( null !== $comparison ) {
+			$context['comparison_ids'] = $comparison;
+		}
 		$planning = ( new GenieContext() )->read( $request, $page, $locale );
 		if ( null !== $planning ) {
 			$context['planning_context'] = $planning;
@@ -236,7 +241,12 @@ final class ChatRoutes {
 				return $this->store( $request, $claims, $token );
 			}
 			unset( $context['digest'], $context['session'] );
-			$context                += ChatCatalog::context( $brand, $claims['locale'] );
+			$context += ChatCatalog::context( $brand, $claims['locale'] );
+			// Apply the table's product and language rules to the current publication on every turn.
+			if ( ! empty( $context['comparison_ids'] ) ) {
+				$ids                       = ( new PublicationData() )->published( $context['comparison_ids'], $context['publication'], $claims['locale'] );
+				$context['comparison_ids'] = count( $ids ) >= 2 ? $ids : array();
+			}
 			$context['user_context'] = $this->users->mint();
 			$context['messages']     = $this->thread->ui_messages( $id, $context['publication']['source_revision'] );
 			$context['readings']     = $this->thread->readings( $id );

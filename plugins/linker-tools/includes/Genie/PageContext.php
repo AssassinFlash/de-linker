@@ -9,6 +9,10 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
+use Linker\Commerce\Presentation\PageUrls;
+use Linker\Commerce\Products\Publication;
+use Linker\Commerce\Storefront\ComparisonLinks;
+
 /**
  * What page the visitor is on: its type, address and title, and the IDs of
  * what it shows. The dock prints it into its mount, the app sends it with
@@ -259,6 +263,29 @@ final class PageContext {
 			}
 		}
 		return $page;
+	}
+
+	/**
+	 * Extract the comparison before its query is discarded. An empty selection
+	 * on this page must not fall back to another comparison in the conversation.
+	 *
+	 * @param array<string,mixed> $page   Sanitized page fields.
+	 * @param string              $locale Language of this turn.
+	 * @return list<int>|null Ordered source IDs, or null outside the comparison page.
+	 */
+	public function comparison_ids( array $page, string $locale ): ?array {
+		$url = $page['url'] ?? '';
+		if ( 'other' !== $page['type'] || ! is_string( $url ) || '' === $url ) {
+			return null;
+		}
+		$target = PageUrls::published_page( ComparisonLinks::PAGE_SLUG, $locale );
+		if ( ! $target || ServiceEndpoint::page_url( $url ) !== $target['url'] ) {
+			return null;
+		}
+		wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		$raw = $query['ids'] ?? '';
+		$ids = is_string( $raw ) ? ComparisonLinks::parse_ids( $raw, Publication::canonical_id( ... ) )['ids'] : array();
+		return count( $ids ) >= 2 ? $ids : array();
 	}
 
 	/**
