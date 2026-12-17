@@ -203,6 +203,39 @@ final class QuotationTest extends IntegrationTestCase {
 		$issuer->revise( $order, $number );
 	}
 
+	/** Only an actual handoff of this job can produce a staff receipt. */
+	public function test_quotation_receipt_is_bound_to_job_owner_and_revision(): void {
+		$owner  = $this->customer();
+		$order  = $this->send_inquiry( $owner, array( array( $this->product( '1200' ), 1 ) ) );
+		$number = $this->issuer()->issue( $order );
+		$order  = wc_get_order( $order->get_id() );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$file = (string) $order->get_meta( Issuer::FILE_META );
+		$this->later( static fn () => ( new PrivateFiles( Issuer::DIRECTORY ) )->delete( $file ) );
+		$id = (int) $order->get_meta( Notice::JOB );
+		self::assertGreaterThan( 0, $id );
+		self::assertSame( $number, $order->get_meta( Notice::ACCEPTED ) );
+		self::assertNull( Notice::handoff( $order ) );
+
+		/** This action is documented in Mail\Module::register(). */
+		do_action( Outbox::HOOK, $id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Native retry action.
+		$order = wc_get_order( $order->get_id() );
+		self::assertInstanceOf( WC_Order::class, $order );
+		$receipt = Notice::handoff( $order );
+		self::assertNotNull( $receipt );
+		self::assertGreaterThan( 0, $receipt['at'] );
+		self::assertSame( $number, $receipt['number'] );
+		self::assertNull( ( new JobStore() )->load( $id ) );
+		$order->update_meta_data( Notice::JOB, (string) ( $id + 1 ) );
+		self::assertNull( Notice::handoff( $order ) );
+		$order->update_meta_data( Notice::JOB, (string) $id );
+		$order->set_customer_id( $this->customer()->get_id() );
+		self::assertNull( Notice::handoff( $order ) );
+		$order->set_customer_id( $owner->get_id() );
+		$order->update_meta_data( Issuer::NUMBER_META, $number . '-R1' );
+		self::assertNull( Notice::handoff( $order ) );
+	}
+
 	/**
 	 * A queued priced notice remains bound to its approved owner on retry.
 	 *

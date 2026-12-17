@@ -449,6 +449,14 @@ final class Outbox {
 			if ( $job_id > 0 ) {
 				$this->jobs->delete( $job_id );
 			}
+			if ( Notice::ID === ( $message->origin['producer'] ?? '' ) ) {
+				try {
+					Notice::record_handoff( $message, $job_id, $delivery !== $message );
+				} catch ( \Throwable $error ) {
+					// A missing staff receipt must never cause a second customer email.
+					wc_get_logger()->error( 'Quotation handoff receipt unavailable.', array( 'source' => self::LOG_SOURCE ) );
+				}
+			}
 			if ( $message->is_internal() && 'inquiry' === ( $message->origin['kind'] ?? '' ) && 'team' === ( $message->origin['purpose'] ?? '' ) ) {
 				/**
 				 * Recover an unclaimed post-response notification for the same native record.

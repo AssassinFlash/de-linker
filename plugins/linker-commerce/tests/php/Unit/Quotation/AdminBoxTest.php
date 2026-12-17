@@ -201,6 +201,7 @@ final class AdminBoxTest extends TestCase {
 		$this->assertStringContainsString( 'Check the PDF for the validity period.', $html );
 		$this->assertStringContainsString( 'mode=download', $html );
 		$this->assertStringContainsString( 'Guest inquiry', $html );
+		$this->assertStringContainsString( 'No email receipt for this version. Check before resending.', $html );
 		$this->assertStringContainsString( 'Issue revised Quotation', $html );
 		$this->assertStringContainsString( 'offline delivery', $html );
 	}
