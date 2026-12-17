@@ -16,7 +16,7 @@
 	);
 	// The contact card stays in place when the receipt replaces its form.
 	const region = document.querySelector(
-		'#tv-storefront-cart, .woocommerce-account .woocommerce, .woocommerce-order-received .woocommerce-order, #customer_login, #linker-compatibility-matrix, .linker-inquiry-form, .linker-contact-card, [data-linker-contact-shell]'
+		'#tv-storefront-cart, .woocommerce-account .woocommerce, .woocommerce-order-received .woocommerce-order, #customer_login, #linker-compatibility-matrix, #linker-compare, .linker-inquiry-form, .linker-contact-card, [data-linker-contact-shell]'
 	);
 	// Leave navigation and contact actions clear along with the
 	// last line, which cannot scroll past the fixed launcher.
@@ -30,7 +30,8 @@
 				: [
 						'button, input, textarea, select, a[href], [role="button"]',
 						'.linker-account-detail .amount, .linker-account-row, .linker-account-empty-inquiries p, #linker-recover-inquiry',
-						'.linker-account-quotation-number, .linker-account-status, .linker-account-products',
+						'.linker-account-quotation-number, .linker-account-status, .linker-account-products, .linker-account-solution',
+						'.linker-compare-picker, .lk-cmp-panel-intro, .linker-compare-scroll',
 						// Woo prints quantities and buyer notes in rows, the pricing explanation after the table.
 						'.linker-inquiry-success, .woocommerce-order-details tr, .linker-unpriced-note',
 						'.woocommerce-customer-details address, .woocommerce-order-details .amount',
