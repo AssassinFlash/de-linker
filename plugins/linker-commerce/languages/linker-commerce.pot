@@ -1064,6 +1064,18 @@ msgstr ""
 msgid "Discuss a project"
 msgstr ""
 
+#: includes/Account/InquiryList.php:173
+msgid "Follow-up requests"
+msgstr ""
+
+#: includes/Account/InquiryList.php:177
+msgid "Repeat inquiry"
+msgstr ""
+
+#: includes/Account/InquiryList.php:271
+msgid "Request support after delivery"
+msgstr ""
+
 #: includes/Contact/Form.php:274
 msgid "Support after delivery"
 msgstr ""
