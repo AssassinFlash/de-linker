@@ -18,6 +18,7 @@ use Linker\Commerce\Account\InquiryList;
 use Linker\Commerce\Account\Menu;
 use Linker\Commerce\Account\Module;
 use Linker\Commerce\Account\AccountStatusNotice;
+use Linker\Commerce\Account\PasswordReturn;
 use Linker\Commerce\Account\PrivateFiles;
 use Linker\Commerce\Account\RepeatInquiry;
 use Linker\Commerce\Account\SavedSolutionRemoval;
@@ -77,7 +78,9 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'woocommerce_account_documents_endpoint', array( $documents, 'render' ) );
 		WP_Mock::expectActionAdded( 'template_redirect', array( $download, 'serve' ), 1 );
 		WP_Mock::expectFilterAdded( 'woocommerce_get_query_vars', array( $auth, 'query_vars' ) );
-		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'login_destination' ) );
+		WP_Mock::expectActionAdded( 'lostpassword_post', array( PasswordReturn::class, 'remember' ), PHP_INT_MAX, 2 );
+		WP_Mock::expectActionAdded( 'woocommerce_customer_reset_password', array( PasswordReturn::class, 'confirmed' ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'login_destination' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'woocommerce_registration_redirect', array( $auth, 'login_destination' ) );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $auth, 'template' ), 30, 2 );
 		WP_Mock::expectFilterAdded( 'seopress_titles_title', array( $auth, 'document_title' ), 45 );
