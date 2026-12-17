@@ -114,6 +114,10 @@ final class PriceDisplay {
 			return $html;
 		}
 		$reason = $this->state->reason( $product, CommerceState::CARD );
+		if ( CommerceState::LOGIN === $reason && is_cart() ) {
+			$draft = wc_get_cart_url();
+			return $this->label( $reason, true, $draft );
+		}
 		return null === $reason ? $html : $this->label( $reason );
 	}
 
@@ -288,15 +292,18 @@ final class PriceDisplay {
 	 * @param bool   $with_create Add the registration entry (screen surfaces only:
 	 *                            the emails use this label too, and a new entry
 	 *                            there is not part of this ticket).
+	 * @param string $draft       Woo's current draft URL for its guest price cells only.
 	 */
-	public function label( string $reason, bool $with_create = true ): string {
+	public function label( string $reason, bool $with_create = true, string $draft = '' ): string {
 		if ( CommerceState::LOGIN === $reason ) {
+			$query   = '' !== $draft ? array( 'redirect_to' => rawurlencode( $draft ) ) : array();
+			$account = wc_get_page_permalink( 'myaccount' );
 			return strtr(
 				Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/account/price-gate.html' ),
 				array(
-					'{{signin-url}}' => esc_url( wc_get_page_permalink( 'myaccount' ) ),
+					'{{signin-url}}' => esc_url( $query ? add_query_arg( $query, $account ) : $account ),
 					'{{signin}}'     => $this->reason_text( $reason ),
-					'{{create}}'     => $with_create ? AccountLinks::create() : '',
+					'{{create}}'     => $with_create ? AccountLinks::registration( $query ) : '',
 				)
 			);
 		}

@@ -414,18 +414,28 @@ for (const locale of ['en', 'de'] as const) {
 				'.woocommerce-cart-form .linker-price-entries'
 			);
 			await expect(gates).toHaveCount(2);
+			const draft = new URL(page.url());
 			for (const gate of await gates.all()) {
-				await expect(
-					gate.locator('.linker-price-login')
-				).toHaveAttribute('href', instance().url + account);
-				await expect(
-					gate.locator('.linker-create-account')
-				).toHaveAttribute(
-					'href',
-					instance().url +
+				for (const [selector, endpoint] of [
+					['.linker-price-login', account],
+					[
+						'.linker-create-account',
 						account +
-						(locale === 'de' ? 'registrieren/' : 'register/')
-				);
+							(locale === 'de' ? 'registrieren/' : 'register/'),
+					],
+				] as const) {
+					const link = new URL(
+						await gate
+							.locator(selector)
+							.evaluate((el: HTMLAnchorElement) => el.href)
+					);
+					expect(link.origin + link.pathname).toBe(
+						instance().url + endpoint
+					);
+					expect(link.searchParams.get('redirect_to')).toBe(
+						draft.href
+					);
+				}
 			}
 			await expect(
 				page.locator('.linker-login-box .linker-create-account')
@@ -436,8 +446,7 @@ for (const locale of ['en', 'de'] as const) {
 					.outputPath(`filled-draft-${locale}-${width}.png`),
 				fullPage: true,
 			});
-			// The gate's own create-account link is a screen-reader/hidden
-			// entry in this design; the visible one lives in the login box.
+			// The separate login box still opens the general account flow.
 			await page
 				.locator('.linker-login-box .linker-create-account')
 				.click();

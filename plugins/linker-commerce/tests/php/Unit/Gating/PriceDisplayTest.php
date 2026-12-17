@@ -156,6 +156,22 @@ final class PriceDisplayTest extends TestCase {
 		$this->assertSame( 'WooCommerce', $this->visitor( true )->empty_price_html( 'WooCommerce', $this->product() ) );
 	}
 
+	/** Only a guest viewing draft lines should return to the draft through either account link. */
+	public function test_draft_price_links_keep_the_draft(): void {
+		$guest = $this->visitor( false );
+		$item  = array( 'data' => $this->product() );
+		$draft = 'https://example.test/de/loesungsentwurf/';
+		WP_Mock::userFunction( 'is_cart' )->andReturn( true, false );
+		WP_Mock::userFunction( 'wc_get_cart_url' )->andReturn( $draft );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $args, string $url ): string => $url . '?redirect_to=' . $args['redirect_to'] );
+		$html = $guest->cart_item_price( '', $item );
+		foreach ( array( 'my-account/', 'my-account/register/' ) as $path ) {
+			$this->assertStringContainsString( 'href="https://example.test/' . $path . '?redirect_to=' . rawurlencode( $draft ) . '"', $html );
+		}
+		$this->assertStringNotContainsString( 'redirect_to', $guest->cart_item_price( '', $item ) );
+		$this->assertStringNotContainsString( 'redirect_to', $guest->empty_price_html( '', $item['data'] ) );
+	}
+
 	/** Approval removes pending wording even from an inquiry's recorded missing price. */
 	public function test_approved_account_reads_a_neutral_note_on_its_pending_inquiry(): void {
 		$display = $this->visitor( true );

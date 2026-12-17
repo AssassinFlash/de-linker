@@ -46,7 +46,11 @@
 		window.addEventListener( 'resize', syncCoverage, { passive: true } );
 
 		if ( bar ) {
-			const targets = body.querySelectorAll( '#tv-storefront-pdp .pdp-purchase :is(.pdp-price, .lk-inquiry-actions)' );
+			// The catalogue has its own quote controls. Its results wrapper
+			// stays mounted when instant search replaces the model cards.
+			const targets = body.querySelectorAll(
+				'#tv-storefront-pdp .pdp-purchase :is(.pdp-price, .lk-inquiry-actions), #linker-products .product-results'
+			);
 			const dock = targets.length ? body.querySelector( '.lk-glass-dock' ) : null;
 			let observer;
 			function measure() {

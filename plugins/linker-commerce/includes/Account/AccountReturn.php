@@ -12,7 +12,7 @@ namespace Linker\Commerce\Account;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Presentation\PageUrls;
 
-/** Resume a public workspace, product or comparison. Private records check ownership on arrival. */
+/** Resume a public workspace, draft, product or comparison. Private records check ownership on arrival. */
 final class AccountReturn {
 
 	/** Read the requested destination without accepting a competing receipt. */
@@ -54,7 +54,18 @@ final class AccountReturn {
 		if ( '' !== $product || str_contains( $target, '?' ) ) {
 			return $product;
 		}
-		return self::workspace( 'genie', $target, $language );
+		$genie = self::workspace( 'genie', $target, $language );
+		if ( '' !== $genie || str_contains( $target, '#' ) ) {
+			return $genie;
+		}
+
+		// The public page pair must still be Woo's configured cart.
+		$cart   = wc_get_page_id( 'cart' );
+		$source = $cart > 0 ? PageUrls::twin( $cart, 'en' ) : 0;
+		if ( $source < 1 || get_page_by_path( 'cart' )?->ID !== $source ) {
+			return '';
+		}
+		return self::workspace( 'cart', $target, $language );
 	}
 
 	/**

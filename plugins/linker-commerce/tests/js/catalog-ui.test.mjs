@@ -6,7 +6,7 @@ const require=createRequire(import.meta.url);
 const {JSDOM}=require('../../../linker-tools/node_modules/jsdom');
 function fixture(){
  const dom=new JSDOM(`<button type="button" id="product-filter-open" aria-controls="sidebar-filters" aria-expanded="false">Filters</button>
- <aside class="sidebar-filters" id="sidebar-filters"><button type="button" id="product-filter-close">×</button><a href="#f">facet</a><button type="button" id="product-filter-apply">Show products</button></aside>`,{runScripts:'outside-only'});
+ <aside class="sidebar-filters" id="sidebar-filters"><button type="button" id="product-filter-close">×</button><a href="#f">facet</a><button type="button" id="product-filter-apply">Show products</button></aside>`,{url:'https://linker.test/products/',runScripts:'outside-only'});
  const {window}=dom;
  window.eval(readFileSync(new URL('../../assets/catalog-ui.js',import.meta.url),'utf8'));
  return window;
@@ -69,7 +69,7 @@ test('typing a model replaces the catalogue with the matching archive, including
  input.dispatchEvent(new window.Event('input',{bubbles:true}));
  await new Promise(resolve=>setTimeout(resolve,400));
  assert.equal(requested?.searchParams.get('q'),'ZZ9117');
- assert.equal(window.location.search,'');
+ assert.equal(window.location.href,requested.href);
  assert.equal(requested.searchParams.get('brand'),'goodwe');
  assert.equal(window.document.querySelector('[data-catalog-listing] a').pathname,'/de/produkte/');
  assert.equal(window.document.querySelector('[data-catalog-listing]').textContent.includes('Old cards'),false);
@@ -165,5 +165,64 @@ test('instant search removes the equipment index and restores it after clearing 
   assert.equal(doc.querySelectorAll('.lk-equipment-index').length,q?0:1);
  }
  assert.ok(doc.querySelector('[data-catalog-listing] + .lk-equipment-index + footer'));
+ win.close();
+});
+
+test('live results, reload and both language switches share the filtered archive, including when cleared', async () => {
+ const win=fixture(), doc=win.document;
+ const switches=(en,de)=>`<a href="${en}" data-linker-language-choice="en">EN</a><a href="${de}" data-linker-language-choice="de">DE</a>`;
+ const original=switches('/products/?product-page=2','/de/produkte/?product-page=2');
+ doc.body.insertAdjacentHTML('beforeend',`<header>${original}</header>
+   <form action="/product-category/inverters/"><input name="brand" value="saj" type="hidden">
+    <input name="kw_max" value="15" type="hidden"><input name="sort" value="power-asc" type="hidden">
+    <input name="q" id="search-box"></form><div data-catalog-listing></div><footer>${original}</footer>`);
+ win.history.replaceState({marker:17},'', '/product-category/inverters/page/2/?brand=saj&kw_max=15&sort=power-asc#search-box');
+ const search=doc.querySelector('#search-box');
+ for(const q of ['H2-12K-T3','']) {
+  const query='?brand=saj&kw_max=15&sort=power-asc'+(q?'&q='+q:'');
+  const en='/product-category/inverters/'+query, de='/de/produkt-kategorie/wechselrichter/'+query;
+  const updated=listingUpdated(win,q);
+  win.fetch=async url=>({ok:true,url:url.href,text:async()=>`<header>${switches(en,de)}</header>
+   <aside id="sidebar-filters"></aside><div data-catalog-listing data-term="${q}"></div>`});
+  search.value=q;
+  search.dispatchEvent(new win.Event('input',{bubbles:true}));
+  await updated;
+  assert.equal(win.location.href,'https://linker.test'+en+'#search-box');
+  assert.equal(win.history.length,1);
+  assert.equal(win.history.state.marker,17);
+  assert.deepEqual([...doc.querySelectorAll('a[data-linker-language-choice]')].map(link=>link.href),
+    [en,de,en,de].map(path=>'https://linker.test'+path));
+ }
+ win.close();
+});
+
+test('a late result and a failed request cannot replace the last successful search or its language link', async () => {
+ const win=fixture(), doc=win.document;
+ doc.body.insertAdjacentHTML('beforeend',`<a data-linker-language-choice="de" href="/de/produkte/">DE</a>
+   <form action="/products/" data-search-failed="Retry"><input name="q" id="search-box"></form>
+   <span data-catalog-search-status></span><div data-catalog-listing></div>`);
+ const search=doc.querySelector('#search-box');
+ const type=q=>{search.value=q;search.dispatchEvent(new win.Event('input',{bubbles:true}));};
+ const reply=q=>({ok:true,text:async()=>`<a data-linker-language-choice="de" href="/de/produkte/?q=${q}">DE</a>
+   <aside id="sidebar-filters"></aside><div data-catalog-listing data-term="${q}">${q}</div>`});
+ const old=Promise.withResolvers(), started=Promise.withResolvers();
+ win.fetch=()=>{started.resolve();return old.promise;};
+ type('H2');
+ await started.promise;
+ const current=listingUpdated(win,'H2-12K-T3');
+ win.fetch=async()=>reply('H2-12K-T3');
+ type('H2-12K-T3');
+ await current;
+ old.resolve(reply('H2'));
+ await new Promise(resolve=>setTimeout(resolve,0));
+ const failed=Promise.withResolvers();
+ win.fetch=async()=>{failed.resolve();return {ok:false,status:503};};
+ type('H2-15K-T3');
+ await failed.promise;
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(doc.querySelector('[data-catalog-search-status]').textContent,'Retry');
+ assert.equal(doc.querySelector('[data-catalog-listing]').textContent,'H2-12K-T3');
+ assert.equal(win.location.search,'?q=H2-12K-T3');
+ assert.equal(doc.querySelector('a[data-linker-language-choice]').href,'https://linker.test/de/produkte/?q=H2-12K-T3');
  win.close();
 });
