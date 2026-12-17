@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import type { Configuration } from "../../data/config.ts";
 import type { PlannerClient } from "../../data/PlannerClient.ts";
 import type { DraftStore } from "../../data/DraftStore.ts";
@@ -207,13 +214,22 @@ export default function ProjectWorkbench({
 		target?.focus();
 		return false;
 	}
-	const lastStep = useRef(step);
-	useEffect(() => {
-		if (lastStep.current === step) return;
+	// Opening a saved project is a chapter transition too. Its editor mounts
+	// only after the local draft has loaded and replaced the project list.
+	const ready = Boolean(draft);
+	const lastStep = useRef<Step | null>(
+		location.hash === "#sc-project" ? null : step,
+	);
+	useLayoutEffect(() => {
+		if (!ready || lastStep.current === step) return;
+		const opening = lastStep.current === null;
 		lastStep.current = step;
 		main.current?.focus({ preventScroll: true });
-		workbench.current?.scrollIntoView?.({ block: "start" });
-	}, [step]);
+		workbench.current?.scrollIntoView?.({
+			block: "start",
+			behavior: opening ? "instant" : "auto",
+		});
+	}, [ready, step]);
 	const [error, setError] = useState<unknown>(null);
 	const [selecting, setSelecting] = useState(false);
 	const [preparingReport, setPreparingReport] = useState(false);

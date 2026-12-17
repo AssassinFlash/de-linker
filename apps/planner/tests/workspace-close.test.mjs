@@ -3,7 +3,7 @@ import test from "node:test";
 import React, { act } from "react";
 import { setupDom, until, enter, deferred } from "./dom-fixture.mjs";
 
-test("a deferred close completes across a same-scope revalidation without being refused", async (t) => {
+test("a deferred close survives revalidation and reopening from the list reveals the editor", async (t) => {
 	const fixture = setupDom();
 	const { createRoot } = await import("react-dom/client");
 	const { SessionBoundary } =
@@ -77,7 +77,10 @@ test("a deferred close completes across a same-scope revalidation without being 
 			if (String(url).endsWith("/projects/runs"))
 				return response({ items: [], next: null });
 			assert.ok(String(url).endsWith("/projects/list"));
-			return response({ items: [], next: null });
+			return response({
+				items: [{ ...project, updated_at: 1700000000 }],
+				next: null,
+			});
 		},
 	});
 	const store = {
@@ -163,4 +166,21 @@ test("a deferred close completes across a same-scope revalidation without being 
 		"Saved projects",
 	);
 	assert.equal(location.search, "?projects=1");
+	const open = () =>
+		[...document.querySelectorAll("button")].find(
+			(button) => button.textContent === "Open project",
+		);
+	await until(open);
+	const revealed = [];
+	window.HTMLElement.prototype.scrollIntoView = function (options) {
+		if (this.matches(".sc-project-workbench"))
+			revealed.push({ target: this, options });
+	};
+	await act(async () => open().click());
+	await until(() => document.querySelector("input[name=location_label]"));
+	const editor = document.querySelector(".sc-project-workbench");
+	assert.equal(revealed.length, 1);
+	assert.ok(revealed[0].target === editor);
+	assert.equal(revealed[0].options.behavior, "instant");
+	assert.ok(editor.querySelector("main").contains(document.activeElement));
 });
