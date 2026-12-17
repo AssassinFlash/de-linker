@@ -301,7 +301,9 @@ final class ComparePage {
 		if ( count( $columns ) < Comparison::MAX_PRODUCTS ) {
 			$html .= '<div class="linker-compare-picker" data-compare-picker data-search-url="' . esc_url( rest_url( 'linker/v1/catalog-search' ) ) . '" data-language="' . esc_attr( self::language() ) . '" data-page-url="' . esc_url( $this->page_url() ) . '" data-min="' . \Linker\Commerce\Products\ProductSearch::MIN_LENGTH . '" data-no-matches="' . esc_attr__( 'No more matching products.', 'linker-commerce' ) . '" data-failed="' . esc_attr__( 'Search is unavailable. Try again.', 'linker-commerce' ) . '">';
 			$html .= '<label for="compare-search">' . esc_html__( 'Add a product to compare', 'linker-commerce' ) . '</label>';
-			$html .= '<input id="compare-search" type="search" autocomplete="off" placeholder="' . esc_attr__( 'Search by model, item number or power', 'linker-commerce' ) . '"><ul data-compare-matches></ul><p role="status"></p></div>';
+			$html .= '<input id="compare-search" type="search" autocomplete="off" placeholder="H2-10K-T3" aria-describedby="compare-search-help">';
+			$html .= '<small id="compare-search-help" class="mt-2 block text-sm text-neutral-600">' . esc_html__( 'Search by model, item number or power', 'linker-commerce' ) . '</small>';
+			$html .= '<ul data-compare-matches></ul><p role="status"></p></div>';
 		}
 		/* translators: %s: comma-separated product names. */
 		$message = $columns ? sprintf( __( 'Hello Linker team, could you help me compare these models: %s?', 'linker-commerce' ), implode( ', ', array_column( $columns, 'title' ) ) ) : '';

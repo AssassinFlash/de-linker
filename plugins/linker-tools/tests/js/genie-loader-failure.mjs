@@ -208,6 +208,10 @@ for ( const [ region, action ] of [
 	[ 'footer-only', '#tv-footer-v2' ],
 	[ 'no-results', '.linker-account-empty-inquiries p' ],
 	[ 'saved', '.linker-account-products' ],
+	[ 'saved', '.linker-account-solution' ],
+	[ 'linker-compare', '.lk-cmp-panel-intro' ],
+	[ 'linker-compare', '.linker-compare-picker' ],
+	[ 'linker-compare', '.linker-compare-scroll' ],
 	[ 'receipt', '.woocommerce-customer-details address' ],
 	[ 'receipt', '.linker-unpriced-note' ],
 	[ 'receipt', '.woocommerce-order-details tbody tr' ],
@@ -227,6 +231,7 @@ for ( const [ region, action ] of [
 		<section id="linker-recover-inquiry"><h3>Guest inquiry</h3><p>Open the link in your inquiry confirmation.</p></section>
 		<ul><li class="linker-account-empty linker-account-empty-inquiries"><p>No matching inquiries.</p></li></ul>
 		<div class="woocommerce-customer-details"><address>Customer email</address></div>
+		<article class="linker-account-solution">Review before adding</article>
 		<ul class="linker-account-products"><li>8 × SAJ</li></ul></main>
 		<div class="linker-genie"><button class="linker-genie-open" aria-expanded="false">Ask</button></div>
 		<script data-linker-genie-loader>{}</script>`,
@@ -261,6 +266,14 @@ for ( const [ region, action ] of [
 				<p class="linker-unpriced-note">See quotation for pricing.</p>
 			</section>`
 		);
+	}
+	if ( region === 'linker-compare' ) {
+		doc.body.className = '';
+		const compare = doc.querySelector( 'main' );
+		compare.className = 'linker-compare';
+		compare.innerHTML = `<div class="linker-compare-picker">Search by model</div>
+			<header class="lk-cmp-panel-intro">Compare two inverters</header>
+			<div class="linker-compare-scroll">Item number</div>`;
 	}
 	if ( region === 'contact' || region === 'channels' ) {
 		doc.body.className = '';

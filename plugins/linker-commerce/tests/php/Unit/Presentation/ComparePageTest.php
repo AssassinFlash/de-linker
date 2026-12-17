@@ -431,6 +431,9 @@ final class ComparePageTest extends TestCase {
 		self::assertSame( 5, preg_match_all( '/class="lk-cmp-load-btn" href="[^"]+\?ids=[0-9,]+" rel="nofollow"/', $html ) );
 		self::assertSame( 5, substr_count( $html, 'class="lk-cmp-load-btn" href="' . self::PAGE_URL . '?ids=' ) );
 		self::assertStringContainsString( 'data-compare-picker', $html );
+		self::assertStringContainsString( 'aria-describedby="compare-search-help"', $html );
+		self::assertStringContainsString( 'id="compare-search-help"', $html );
+		self::assertStringContainsString( '>Search by model, item number or power<', $html );
 		self::assertStringNotContainsString( 'linker-compare-empty', $html );
 	}
 
