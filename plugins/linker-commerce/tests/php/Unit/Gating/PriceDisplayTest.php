@@ -147,6 +147,7 @@ final class PriceDisplayTest extends TestCase {
 	 * approval), quoted per project, price on request (no stored price).
 	 */
 	public function test_texts_instead_of_prices(): void {
+		WP_Mock::userFunction( 'wc_get_loop_prop' )->with( 'name' )->andReturn( '' );
 		$guest = $this->visitor( false )->empty_price_html( '', $this->product() );
 		$this->assertStringContainsString( '<a class="linker-price-login" href="https://example.test/my-account/" rel="nofollow">Log in for prices</a>', $guest );
 		$this->assertStringContainsString( 'href="https://example.test/my-account/register/" rel="nofollow">Create account</a>', $guest );
@@ -156,11 +157,28 @@ final class PriceDisplayTest extends TestCase {
 		$this->assertSame( 'WooCommerce', $this->visitor( true )->empty_price_html( 'WooCommerce', $this->product() ) );
 	}
 
+	/** Both related-card entries lead back to the product the visitor picked. */
+	public function test_related_card_sign_in_and_registration_return_to_that_card(): void {
+		$guest   = $this->visitor( false );
+		$product = $this->product();
+		$link    = 'https://example.test/de/produkt/wechselrichter/';
+		$product->allows( 'get_permalink' )->andReturn( $link );
+		WP_Mock::userFunction( 'wc_get_loop_prop' )->with( 'name' )->andReturn( 'related', 'products' );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $args, string $url ): string => $url . '?redirect_to=' . $args['redirect_to'] );
+
+		$html = $guest->empty_price_html( '', $product );
+		foreach ( array( 'my-account/', 'my-account/register/' ) as $path ) {
+			$this->assertStringContainsString( 'href="https://example.test/' . $path . '?redirect_to=' . rawurlencode( $link ) . '"', $html );
+		}
+		$this->assertStringNotContainsString( 'redirect_to', $guest->empty_price_html( '', $product ) );
+	}
+
 	/** Only a guest viewing draft lines should return to the draft through either account link. */
 	public function test_draft_price_links_keep_the_draft(): void {
 		$guest = $this->visitor( false );
 		$item  = array( 'data' => $this->product() );
 		$draft = 'https://example.test/de/loesungsentwurf/';
+		WP_Mock::userFunction( 'wc_get_loop_prop' )->with( 'name' )->andReturn( '' );
 		WP_Mock::userFunction( 'is_cart' )->andReturn( true, false );
 		WP_Mock::userFunction( 'wc_get_cart_url' )->andReturn( $draft );
 		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $args, string $url ): string => $url . '?redirect_to=' . $args['redirect_to'] );

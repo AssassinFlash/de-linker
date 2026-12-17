@@ -99,6 +99,9 @@ final class PriceDisplay {
 	 */
 	public function empty_price_html( string $html, WC_Product $product ): string {
 		$reason = $this->state->reason( $product, CommerceState::CARD );
+		if ( CommerceState::LOGIN === $reason && 'related' === wc_get_loop_prop( 'name' ) ) {
+			return $this->label( $reason, true, $product->get_permalink() );
+		}
 		return null === $reason ? $html : $this->label( $reason );
 	}
 
@@ -292,11 +295,11 @@ final class PriceDisplay {
 	 * @param bool   $with_create Add the registration entry (screen surfaces only:
 	 *                            the emails use this label too, and a new entry
 	 *                            there is not part of this ticket).
-	 * @param string $draft       Woo's current draft URL for its guest price cells only.
+	 * @param string $return_url  Selected related product or current draft for guest links.
 	 */
-	public function label( string $reason, bool $with_create = true, string $draft = '' ): string {
+	public function label( string $reason, bool $with_create = true, string $return_url = '' ): string {
 		if ( CommerceState::LOGIN === $reason ) {
-			$query   = '' !== $draft ? array( 'redirect_to' => rawurlencode( $draft ) ) : array();
+			$query   = '' !== $return_url ? array( 'redirect_to' => rawurlencode( $return_url ) ) : array();
 			$account = wc_get_page_permalink( 'myaccount' );
 			return strtr(
 				Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/account/price-gate.html' ),
