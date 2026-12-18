@@ -647,6 +647,14 @@ test("visitors with project data can open setup from the comparison and keep the
 	});
 	await enter(document.querySelector('[name="annual_load_kwh"]'), "7200");
 	await enter(document.querySelector('[name="site_pv_kw"]'), "11.09");
+	const reveals = [];
+	t.mock.method(
+		window.HTMLElement.prototype,
+		"scrollIntoView",
+		function (options) {
+			if (this.closest("form")) reveals.push({ target: this, options });
+		},
+	);
 	await act(async () => setup().click());
 	await until(() => document.querySelector('select[name="system_scope"]'));
 	assert.equal(location.hash, "#sc-project");
@@ -662,6 +670,14 @@ test("visitors with project data can open setup from the comparison and keep the
 		"it_lv_generation_spi",
 	);
 	assert.equal(document.activeElement.textContent, "What is the project?");
+	assert.equal(
+		reveals.length,
+		1,
+		"Opening project details reveals the form once",
+	);
+	assert.equal(reveals[0].target, document.activeElement);
+	assert.equal(reveals[0].options.block, "start");
+	assert.equal(reveals[0].options.behavior, "instant");
 	assert.equal(new URL(location.href).searchParams.get("project"), null);
 	assert.equal(new URL(location.href).searchParams.get("plz"), "0150");
 	assert.equal(document.querySelector('a[hreflang="de"]').hash, "#sc-project");
@@ -695,6 +711,11 @@ test("visitors with project data can open setup from the comparison and keep the
 		"A visitor can bring annual usage into the preliminary comparison",
 	);
 	await enter(annual, "6412");
+	assert.equal(
+		reveals.length,
+		1,
+		"Editing details keeps the current scroll position",
+	);
 	assert.equal(document.querySelector("h1").textContent, "Oslo storage");
 	assert.match(document.querySelector("aside").textContent, /6412 kWh/);
 
@@ -800,6 +821,11 @@ test("visitors with project data can open setup from the comparison and keep the
 		() => document.querySelectorAll('[role="listitem"]').length === 1,
 	);
 	assert.ok(start());
+	assert.equal(
+		reveals.length,
+		1,
+		"History and project list refreshes preserve the scroll position",
+	);
 	assert.equal(
 		document.querySelector('input[name="project_title"]').value,
 		"Oslo storage",
