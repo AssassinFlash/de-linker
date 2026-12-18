@@ -6,18 +6,17 @@ import csv
 import io
 import re
 import zipfile
+import zlib
 from itertools import islice
 from xml.etree import ElementTree
 
-from linker_genie.parts_input import MAX_ROWS
+from linker_genie.parts_input import MAX_ROWS, SHEET_BREAK
 
 # The wire type of an Excel list (schema.UploadType); the same string as the
 # proxy and the shell use (Attachments.php, prepare.ts).
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-# The compressed workbook and the single sheet/shared-strings entries read at most:
-# a list workbook is a few hundred kilobytes, and these ceilings stop a zip bomb
-# before it is decompressed into memory. The sheet holds MAX_ROWS rows; 8 MiB is
-# far above the largest real sheet that fits them.
+# Per metadata entry and across all worksheet XML combined. Adding tabs
+# must not multiply a single upload's decompression budget.
 MAX_XLSX_ENTRY = 8 * 1024 * 1024
 # Excel's own sheet limits: 16,384 columns (XFD) and 1,048,576 rows (Microsoft
 # support, "Excel specifications and limits"). A parts list uses a handful of
@@ -37,9 +36,8 @@ def rows_of(
     CSV: UTF-8 (a BOM is dropped), else Windows-1252 — the encoding Excel writes
     a German CSV in when "Unicode" is not chosen. The delimiter is the one that
     occurs most often among comma, semicolon and tab, so a German Excel export
-    (`;`) reads like an English one (`,`). Excel: the first worksheet, shared
-    strings and inline strings; the file is a zip and is read with a size ceiling
-    per entry (a workbook that decompresses to more is refused).
+    (`;`) reads like an English one (`,`). Excel: separate tabs in workbook order
+    so the parser can use the appropriate headers, including on later turns.
     """
     if kind == XLSX_TYPE:
         return _xlsx_rows(data, limit)
@@ -59,19 +57,38 @@ def rows_of(
 
 
 def _xlsx_rows(data: bytes, limit: int) -> list[list[str]]:
-    """The first worksheet of an .xlsx workbook as cell strings (stdlib only)."""
+    """Keep one bounded reading with a distinct header scope per worksheet."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as book:
             names = set(book.namelist())
-            if "xl/workbook.xml" not in names:
-                raise ValueError("no workbook")
-            target = _first_sheet(book)
+            if len(names) != len(book.filelist):
+                raise ValueError("duplicate workbook entry")
             strings = _shared_strings(book) if "xl/sharedStrings.xml" in names else []
-            if target not in names:
-                raise ValueError("no first sheet")
-            return _sheet(_read(book, target), strings, limit)
-    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError) as error:
-        raise ValueError(f"unreadable workbook: {error}") from error
+            rows: list[list[str]] = []
+            remaining = MAX_XLSX_ENTRY
+            for target, visible in _worksheets(book):
+                if limit <= 0:
+                    break
+                xml = _read(book, target, remaining)
+                remaining -= len(xml)
+                tab = _sheet(xml, strings, limit)
+                if not tab:
+                    continue
+                if not visible:
+                    raise ValueError("hidden worksheet contains data")
+                if rows:
+                    rows.append([SHEET_BREAK])
+                rows.extend(tab)
+                limit -= len(tab)
+            return rows
+    except (
+        zipfile.BadZipFile,
+        zlib.error,
+        EOFError,
+        LookupError,
+        ElementTree.ParseError,
+    ) as error:
+        raise ValueError("unreadable workbook") from error
 
 
 _NS = {
@@ -81,7 +98,7 @@ _NS = {
 }
 
 
-def _read(book: zipfile.ZipFile, name: str) -> bytes:
+def _read(book: zipfile.ZipFile, name: str, budget: int = MAX_XLSX_ENTRY) -> bytes:
     """One zip entry, at most MAX_XLSX_ENTRY bytes read, not only stat'ed.
 
     `ZipInfo.file_size` is metadata from the archive; reading through the stream
@@ -89,11 +106,16 @@ def _read(book: zipfile.ZipFile, name: str) -> bytes:
     few kilobytes expanding to gigabytes).
     """
     info = book.getinfo(name)
-    if info.file_size > MAX_XLSX_ENTRY:
+    if info.flag_bits & 1 or info.compress_type not in (
+        zipfile.ZIP_STORED,
+        zipfile.ZIP_DEFLATED,
+    ):
+        raise ValueError("unsupported worksheet encoding")
+    if info.file_size > budget:
         raise ValueError(f"entry {name} is too large")
     with book.open(name) as stream:
-        data = stream.read(MAX_XLSX_ENTRY + 1)
-    if len(data) > MAX_XLSX_ENTRY:
+        data = stream.read(budget + 1)
+    if len(data) > budget:
         raise ValueError(f"entry {name} is too large")
     return data
 
@@ -111,19 +133,31 @@ def _xml(data: bytes) -> ElementTree.Element:
     return ElementTree.fromstring(data)
 
 
-def _first_sheet(book: zipfile.ZipFile) -> str:
-    """The path of the first sheet, through the workbook's relationships."""
+def _worksheets(book: zipfile.ZipFile) -> list[tuple[str, bool]]:
+    """Resolve internal worksheet targets in tab order, independently of ZIP order."""
     workbook = _xml(_read(book, "xl/workbook.xml"))
-    sheet = workbook.find("m:sheets/m:sheet", _NS)
-    if sheet is None:
-        raise ValueError("no sheet")
-    rel_id = sheet.get(f"{{{_NS['r']}}}id")
+    sheets = workbook.findall("m:sheets/m:sheet", _NS)
+    if not sheets or len(sheets) > MAX_ROWS:
+        raise ValueError("invalid worksheet count")
     rels = _xml(_read(book, "xl/_rels/workbook.xml.rels"))
-    for relationship in rels.findall("p:Relationship", _NS):
-        if relationship.get("Id") == rel_id:
-            target = relationship.get("Target") or ""
-            return target.lstrip("/") if target.startswith("/") else "xl/" + target
-    raise ValueError("no sheet relationship")
+    links: dict[str, str] = {}
+    for link in rels.findall("p:Relationship", _NS):
+        if link.get("Type") != _NS["r"] + "/worksheet":
+            continue
+        key = link.get("Id")
+        target = link.get("Target", "")
+        if not key or key in links or link.get("TargetMode", "Internal") != "Internal":
+            raise ValueError("invalid worksheet relationship")
+        links[key] = target[1:] if target.startswith("/") else "xl/" + target
+    targets: list[tuple[str, bool]] = []
+    seen: set[str] = set()
+    for sheet in sheets:
+        target = links[sheet.get(f"{{{_NS['r']}}}id", "")]
+        if target in seen:
+            raise ValueError("duplicate worksheet")
+        seen.add(target)
+        targets.append((target, sheet.get("state", "visible") == "visible"))
+    return targets
 
 
 def _shared_strings(book: zipfile.ZipFile) -> list[str]:
@@ -160,6 +194,16 @@ def _column(reference: str) -> int:
 
 def _sheet(data: bytes, strings: list[str], limit: int = MAX_ROWS) -> list[list[str]]:
     root = _xml(data)
+    if root.find("m:sheetData", _NS) is None:
+        raise ValueError("missing sheet data")
+    hidden: set[int] = set()
+    for column in root.findall("m:cols/m:col", _NS):
+        if column.get("hidden") in ("1", "true"):
+            start = int(column.get("min", "")) - 1
+            end = int(column.get("max", ""))
+            if start < 0 or end <= start:
+                raise ValueError("invalid hidden column range")
+            hidden.update(range(start, min(end, MAX_XLSX_COLUMNS)))
     rows: list[list[str]] = []
     for row in root.findall("m:sheetData/m:row", _NS):
         row_number = row.get("r")
@@ -174,8 +218,8 @@ def _sheet(data: bytes, strings: list[str], limit: int = MAX_ROWS) -> list[list[
         for position, cell in enumerate(found):
             reference = cell.get("r")
             index = _column(reference) if reference else position
-            if not 0 <= index < MAX_XLSX_COLUMNS:
-                raise ValueError("cell column out of range")
+            if index in cells:
+                raise ValueError("duplicate cell")
             kind = cell.get("t")
             value = cell.find("m:v", _NS)
             if kind == "inlineStr":
@@ -188,13 +232,22 @@ def _sheet(data: bytes, strings: list[str], limit: int = MAX_ROWS) -> list[list[
             elif value is None:
                 text = ""
             elif kind == "s":
-                shared = int(value.text or "0")
-                text = strings[shared] if 0 <= shared < len(strings) else ""
+                shared = int(value.text or "")
+                if not 0 <= shared < len(strings):
+                    raise ValueError("unknown shared string")
+                text = strings[shared]
             else:
                 text = value.text or ""
+            if text.strip() and index in hidden:
+                raise ValueError("hidden column contains data")
+            if text.strip() == SHEET_BREAK:
+                raise ValueError("invalid worksheet separator")
             cells[index] = text
-        if cells:
-            rows.append([cells.get(index, "") for index in range(max(cells) + 1)])
+        if not any(value.strip() for value in cells.values()):
+            continue
+        if row.get("hidden") in ("1", "true"):
+            raise ValueError("hidden row contains data")
+        rows.append([cells.get(index, "") for index in range(max(cells) + 1)])
         if len(rows) >= limit:
             break
     return rows
