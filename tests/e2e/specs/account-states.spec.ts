@@ -1014,7 +1014,31 @@ for (const language of LANGUAGES) {
 
 				await page.locator('#billing_first_name').fill('Erika');
 				await page.locator('#billing_last_name').fill('Mustermann');
-				await page.locator('#billing_country').selectOption('DE');
+				// SelectWoo hides the native select. Check the control a buyer actually uses.
+				const country = page.locator(
+					'#billing_country_field .select2-selection--single'
+				);
+				await expect(country).toBeVisible();
+				await expect(country).toHaveCSS('height', '52px');
+				await page.locator('#billing_address_1').focus();
+				await page.keyboard.press('Shift+Tab');
+				await expect(country).toBeFocused();
+				await expect(country).not.toHaveCSS('box-shadow', 'none');
+				await country.click();
+				await expect(
+					page.locator('.select2-dropdown .select2-search__field')
+				).toHaveCSS('height', '44px');
+				await page
+					.locator('.select2-results')
+					.getByText(
+						language.lang === 'en' ? 'Germany' : 'Deutschland',
+						{ exact: true }
+					)
+					.first()
+					.click();
+				await expect(page.locator('#billing_country')).toHaveValue(
+					'DE'
+				);
 				await page.locator('#billing_address_1').fill('Triftstraße 5');
 				await page.locator('#billing_postcode').fill('80538');
 				await page.locator('#billing_city').fill('München');
