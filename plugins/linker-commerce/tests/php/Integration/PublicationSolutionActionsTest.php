@@ -35,9 +35,34 @@ final class PublicationSolutionActionsTest extends IntegrationTestCase {
 		$this->assertSame( 3, $expected[ $kept->get_id() ] );
 		$this->assertTrue( $repeat->copy( $order ) );
 		$this->assertSame( $expected, $this->quantities() );
+		$this->assertTrue( $repeat->copy( $this->historical_order( $b, $a ) ) );
+		$this->assertSame( array( $order->get_id() ), array_column( WC()->cart->get_cart(), RepeatInquiry::LINE_META ) );
 		$this->assertNotFalse( WC()->cart->add_to_cart( $b->get_id(), 1 ) );
 		$this->assertCount( 3, WC()->cart->get_cart() );
 		$this->assertSame( 3, $this->quantities()[ $b->get_id() ] );
+	}
+
+	/** A second quote for the same products changes the receipt, even without a cart add. */
+	public function test_repeat_reselects_the_latest_complete_inquiry(): void {
+		[ $a, $b ] = $this->draft();
+		WC()->cart->empty_cart();
+		$repeat = new RepeatInquiry();
+		$first  = $this->historical_order( $a, $b );
+		$second = $this->historical_order( $b, $a );
+		$this->assertTrue( $repeat->copy( $first ) );
+		$keys       = array_keys( WC()->cart->get_cart() );
+		$quantities = $this->quantities();
+		$this->assertTrue( $repeat->copy( $second ) );
+		$this->assertTrue( $repeat->copy( $second ) );
+		$expected = array( $second->get_id(), $second->get_id() );
+		$this->assertSame( $expected, array_column( WC()->cart->get_cart(), RepeatInquiry::LINE_META ) );
+		$this->assertSame( $expected, array_column( (array) WC()->session->get( 'cart' ), RepeatInquiry::LINE_META ) );
+		$this->assertSame( $keys, array_keys( WC()->cart->get_cart() ) );
+		$this->assertSame( $quantities, $this->quantities() );
+
+		$this->assertTrue( $repeat->copy( $this->historical_order( $a, $a ) ) );
+		$this->assertSame( array(), array_column( (array) WC()->session->get( 'cart' ), RepeatInquiry::LINE_META ) );
+		$this->assertSame( $quantities, $this->quantities() );
 	}
 
 	/** No part of a refused or withdrawn selection may replace the current draft. */
