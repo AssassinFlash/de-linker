@@ -11,7 +11,8 @@ import {
 	replaceCountryRuleInputs,
 } from "../../domain/countryRules.ts";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
+import { revealActionResult } from "../revealActionResult.ts";
 import { geocodeAddress } from "../../data/googleMaps.ts";
 import type { Brief } from "../../domain/brief.ts";
 import type { Configuration } from "../../data/config.ts";
@@ -72,6 +73,7 @@ export function ProjectDetails({
 	edit: (operation: (inputs: JsonObject) => JsonObject) => boolean;
 	next?: () => void;
 	creation?: {
+		revealDetails?: RefObject<boolean>;
 		title: string;
 		changeTitle: (value: string) => void;
 		locked: boolean;
@@ -106,7 +108,10 @@ export function ProjectDetails({
 	const heading = useRef<HTMLHeadingElement>(null);
 	useEffect(() => {
 		live.current = true;
-		if (location.hash === "#sc-project")
+		if (creation?.revealDetails?.current) {
+			creation.revealDetails.current = false;
+			revealActionResult(heading.current);
+		} else if (location.hash === "#sc-project")
 			heading.current?.focus({ preventScroll: true });
 		return () => {
 			live.current = false;

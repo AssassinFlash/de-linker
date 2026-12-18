@@ -1,5 +1,5 @@
 import { LanguageFallback } from "./LanguageFallback.tsx";
-import { lazy, useContext, useEffect, useEffectEvent } from "react";
+import { lazy, useContext, useEffect, useEffectEvent, useRef } from "react";
 import { IntakeSessionNotice } from "./SessionBoundary.tsx";
 import { useCreationRecovery } from "./CreationRecovery.tsx";
 import { equipmentDraft } from "../domain/equipment.ts";
@@ -115,12 +115,18 @@ export function NewProject(props: NewProjectProps) {
 	function submit(...args: CreationSubmit) {
 		return submitCreation(state, ...args);
 	}
+	const revealDetails = useRef(false);
+	function openDetails() {
+		if (!enterDetails) return;
+		revealDetails.current = true;
+		enterDetails();
+	}
 	function admittedAction(
 		action: "details" | "submit",
 		...args: Parameters<typeof submit>
 	) {
 		if (admitted && !checking && !recoveryChecking) {
-			if (action === "details") enterDetails?.();
+			if (action === "details") openDetails();
 			else void submit(...args);
 			return;
 		}
@@ -133,7 +139,7 @@ export function NewProject(props: NewProjectProps) {
 		});
 	}
 	const continueAction = useEffectEvent(() => {
-		if (waitingAction === "details") enterDetails?.();
+		if (waitingAction === "details") openDetails();
 		if (waitingAction !== "submit") return;
 		// The click preceded admission. Do not create another project while
 		// the visitor has yet to choose between an old request and a new one.
@@ -470,6 +476,7 @@ export function NewProject(props: NewProjectProps) {
 						roofAction={mapAction}
 						edit={edit}
 						creation={{
+							revealDetails,
 							...(returnToComparison &&
 								!profileForm.file && {
 									returnToComparison,
