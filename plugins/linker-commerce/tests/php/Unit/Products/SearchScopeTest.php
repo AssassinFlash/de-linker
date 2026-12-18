@@ -39,8 +39,47 @@ final class SearchScopeTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'woocommerce_redirect_single_search_result', '__return_false' );
 		WP_Mock::expectActionAdded( 'pre_get_posts', array( $scope, 'scope' ) );
 		WP_Mock::expectFilterAdded( 'posts_search', array( $scope, 'include_models' ), 10, 2 );
+		WP_Mock::expectFilterAdded( 'posts_search_orderby', array( $scope, 'rank_power_matches' ), 10, 2 );
 		$scope->register();
 		$this->assertConditionsMet();
+	}
+
+	/**
+	 * The same rated power wins over full-text results in both languages.
+	 */
+	public function test_power_matches_lead_without_replacing_native_relevance(): void {
+		global $wpdb;
+		$previous    = $wpdb;
+		$wpdb        = Mockery::mock( \wpdb::class );
+		$wpdb->posts = 'test_posts';
+		WP_Mock::userFunction( 'is_admin', array( 'return' => false ) );
+		$scope = new SearchScope();
+		try {
+			foreach ( array( '10,0 kW', '10 kW' ) as $term ) {
+				$query = $this->query( SearchScope::POST_TYPES, term: $term );
+				$this->assertSame( "(test_posts.post_type = 'product') DESC, relevance", $scope->rank_power_matches( 'relevance', $query ) );
+				$this->assertSame( "(test_posts.post_type = 'product') DESC", $scope->rank_power_matches( '', $query ) );
+			}
+		} finally {
+			$wpdb = $previous;
+		}
+	}
+
+	/**
+	 * The new priority is confined to the public mixed power search.
+	 */
+	public function test_native_relevance_is_retained_elsewhere(): void {
+		WP_Mock::userFunction( 'is_admin', array( 'return' => false ) );
+		$scope   = new SearchScope();
+		$queries = array(
+			$this->query( SearchScope::POST_TYPES, term: '100 kWh' ),
+			$this->query( 'post', term: '10,0 kW' ),
+			$this->query( 'product', term: '10,0 kW' ),
+			$this->query( SearchScope::POST_TYPES, main: false, term: '10,0 kW' ),
+		);
+		foreach ( $queries as $query ) {
+			$this->assertSame( 'relevance', $scope->rank_power_matches( 'relevance', $query ) );
+		}
 	}
 
 	/**
@@ -96,16 +135,18 @@ final class SearchScopeTest extends TestCase {
 	 * A query mock that names a post type or none; what set() narrowed it to
 	 * lands in $this->scoped.
 	 *
-	 * @param mixed $post_type What the query says.
-	 * @param bool  $main      Whether it is the main query.
-	 * @param bool  $search    Whether it is a search.
+	 * @param mixed  $post_type What the query says.
+	 * @param bool   $main      Whether it is the main query.
+	 * @param bool   $search    Whether it is a search.
+	 * @param string $term      Search words.
 	 */
-	private function query( mixed $post_type, bool $main = true, bool $search = true ): WP_Query {
+	private function query( mixed $post_type, bool $main = true, bool $search = true, string $term = '' ): WP_Query {
 		$this->scoped = null;
 		$query        = Mockery::mock( WP_Query::class );
 		$query->allows( 'is_main_query' )->andReturn( $main );
 		$query->allows( 'is_search' )->andReturn( $search );
 		$query->allows( 'get' )->with( 'post_type' )->andReturn( $post_type );
+		$query->allows( 'get' )->with( 's' )->andReturn( $term );
 		$query->allows( 'set' )->andReturnUsing(
 			function ( string $key, mixed $value ): void {
 				if ( 'post_type' === $key ) {

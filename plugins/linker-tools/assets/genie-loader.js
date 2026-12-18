@@ -16,7 +16,7 @@
 	);
 	// The contact card stays in place when the receipt replaces its form.
 	const region = document.querySelector(
-		'#tv-storefront-cart, .woocommerce-account .woocommerce, .woocommerce-order-received .woocommerce-order, #customer_login, #linker-compatibility-matrix, #linker-compare, .linker-inquiry-form, .linker-contact-card, [data-linker-contact-shell]'
+		'#tv-blog-search-v1, #tv-storefront-cart, .woocommerce-account .woocommerce, .woocommerce-order-received .woocommerce-order, #customer_login, #linker-compatibility-matrix, #linker-compare, .linker-inquiry-form, .linker-contact-card, [data-linker-contact-shell]'
 	);
 	// Leave navigation and contact actions clear along with the
 	// last line, which cannot scroll past the fixed launcher.

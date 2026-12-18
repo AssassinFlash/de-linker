@@ -119,6 +119,7 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectActionAdded( 'pre_get_posts', array( $search_scope, 'scope' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_redirect_single_search_result', '__return_false' );
 		WP_Mock::expectFilterAdded( 'posts_search', array( $search_scope, 'include_models' ), 10, 2 );
+		WP_Mock::expectFilterAdded( 'posts_search_orderby', array( $search_scope, 'rank_power_matches' ), 10, 2 );
 
 		// AnyInstance matches the object the registration constructs.
 		WP_Mock::expectActionAdded( 'template_redirect', array( new AnyInstance( ProductFilters::class ), 'normalize_query' ), 0 ); // @phpstan-ignore argument.type

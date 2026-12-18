@@ -28,6 +28,7 @@ final class SearchScope {
 		add_filter( 'woocommerce_redirect_single_search_result', '__return_false' );
 		add_action( 'pre_get_posts', array( $this, 'scope' ) );
 		add_filter( 'posts_search', array( $this, 'include_models' ), 10, 2 );
+		add_filter( 'posts_search_orderby', array( $this, 'rank_power_matches' ), 10, 2 );
 	}
 
 	/**
@@ -38,7 +39,7 @@ final class SearchScope {
 	 * @param \WP_Query $query  Active query.
 	 */
 	public function include_models( string $search, \WP_Query $query ): string {
-		if ( '' === $search || is_admin() || ! $query->is_main_query() || ! $query->is_search() || ! in_array( 'product', (array) $query->get( 'post_type' ), true ) ) {
+		if ( '' === $search || ! $this->searches_products( $query ) ) {
 			return $search;
 		}
 		$term = (string) $query->get( 's' );
@@ -54,6 +55,30 @@ final class SearchScope {
 		}
 		$matches = implode( ',', array_map( 'absint', $ids ) );
 		return " AND ((1=1 {$native}) OR ({$wpdb->posts}.ID IN ({$matches}) AND {$wpdb->posts}.post_password = '')) ";
+	}
+
+	/**
+	 * For power searches include_models() admits only products with the rated
+	 * output. Put those first before pagination, keeping relevance in each group.
+	 *
+	 * @param string    $order Native search relevance.
+	 * @param \WP_Query $query Active query.
+	 */
+	public function rank_power_matches( string $order, \WP_Query $query ): string {
+		if ( ! $this->searches_products( $query ) || count( (array) $query->get( 'post_type' ) ) < 2 || ! preg_match( ProductSearch::POWER_QUERY, (string) $query->get( 's' ) ) ) {
+			return $order;
+		}
+		global $wpdb;
+		return "({$wpdb->posts}.post_type = 'product') DESC" . ( '' === $order ? '' : ', ' . $order );
+	}
+
+	/**
+	 * Whether the main public search includes the catalogue.
+	 *
+	 * @param \WP_Query $query Active query.
+	 */
+	private function searches_products( \WP_Query $query ): bool {
+		return ! is_admin() && $query->is_main_query() && $query->is_search() && in_array( 'product', (array) $query->get( 'post_type' ), true );
 	}
 
 	/**
