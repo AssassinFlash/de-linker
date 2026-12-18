@@ -1,7 +1,9 @@
 /** Guest sign-in surfaces also offer the native registration endpoint (#223). */
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { instance, loginLink, wp } from '../lib/instance';
+import { instance, loginLink, REPO_ROOT, wp } from '../lib/instance';
+import { join } from 'node:path';
+import { register, signIn } from '../lib/issued-quotation';
 import { seedConsentCookies } from '../lib/consent';
 
 /** Dismiss the cookie banner when it covers the page. */
@@ -742,11 +744,12 @@ for (const locale of ['en', 'de'] as const) {
 						? '/de/proforma-anfrage/'
 						: '/proforma-request/')
 			);
+			const resume = '?redirect_to=' + encodeURIComponent(page.url());
 			await expect(page.locator('#inquiry-email')).toBeVisible();
 			await page.locator('.linker-inquiry-guest summary').click();
 			await expect(
 				page.locator('.linker-inquiry-guest a').first()
-			).toHaveAttribute('href', instance().url + account);
+			).toHaveAttribute('href', instance().url + account + resume);
 			const create = page.locator(
 				'.linker-inquiry-guest .linker-create-account'
 			);
@@ -765,7 +768,8 @@ for (const locale of ['en', 'de'] as const) {
 			await expect(page).toHaveURL(
 				instance().url +
 					account +
-					(locale === 'de' ? 'registrieren/' : 'register/')
+					(locale === 'de' ? 'registrieren/' : 'register/') +
+					resume
 			);
 		});
 		test(`${locale}-${width}: footer offers a direct registration entry`, async ({
@@ -821,6 +825,74 @@ for (const locale of ['en', 'de'] as const) {
 			await expect(page.locator('form.register')).toBeVisible();
 		});
 	}
+}
+
+for (const flow of ['login', 'register'] as const) {
+	test(`${flow} resumes only the unsent inquiry message on first arrival`, async ({
+		page,
+	}) => {
+		const email = 'e2e-resume-' + randomUUID() + '@example.test';
+		const password = 'Local!' + randomUUID();
+		const fixture = join(
+			REPO_ROOT,
+			'tests/e2e/fixtures/pending-account.php'
+		);
+		const url =
+			instance().url +
+			(flow === 'login' ? '/de/proforma-anfrage/' : '/proforma-request/');
+		const message = 'Please check this system. ' + randomUUID();
+		wp(['eval-file', fixture, 'setup', email]);
+		try {
+			if (flow === 'login') {
+				expect(
+					Number(
+						wp([
+							'eval',
+							`$id=wp_insert_user(['user_login'=>'${email}','user_email'=>'${email}','user_pass'=>'${password}','role'=>'customer']);if(is_wp_error($id))throw new RuntimeException('fixture customer');echo $id;`,
+						])
+					)
+				).toBeGreaterThan(0);
+			}
+			await page.setViewportSize({
+				width: flow === 'login' ? 390 : 1440,
+				height: 900,
+			});
+			await page.goto(url);
+			await rejectCookies(page);
+			await page.locator('#inquiry-email').fill('visitor@example.test');
+			const note = page.locator('#inquiry-message');
+			await note.fill(message);
+			const guest = page.locator('.linker-inquiry-guest');
+			await guest.locator('summary').click();
+			await guest
+				.locator(
+					flow === 'login'
+						? 'a:first-of-type'
+						: '.linker-create-account'
+				)
+				.first()
+				.click();
+			expect(new URL(page.url()).searchParams.get('redirect_to')).toBe(
+				url
+			);
+			expect(page.url()).not.toContain('visitor');
+			await expect(
+				page.locator('input[name=linker_inquiry_resume]')
+			).toHaveCount(1);
+			if (flow === 'login') await signIn(page, email, password);
+			else await register(page, email, password);
+			await expect(page).toHaveURL(url);
+			await expect(note).toHaveValue(message);
+			await expect(page.locator('#inquiry-email')).toHaveValue(email);
+			await page.reload();
+			await expect(note).toHaveValue('');
+			expect(
+				JSON.parse(wp(['eval-file', fixture, 'read'])).orders
+			).toHaveLength(0);
+		} finally {
+			wp(['eval-file', fixture, 'cleanup']);
+		}
+	});
 }
 
 test('a separate newly created account cannot read another account document or Genie inquiry', async ({

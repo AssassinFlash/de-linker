@@ -228,6 +228,29 @@
 		// Woo's delegated click handler would issue a GET even with preventDefault.
 		if ( event.defaultPrevented ) event.stopPropagation();
 	} );
+	// Continue only the unsent note through the account form. Never send guest contact or consent.
+	function resumeInquiry( link ) {
+		const fields = inquiry.querySelector( '.linker-inquiry-form' )?.elements;
+		const message = fields?.namedItem( 'message' )?.value;
+		const nonce = fields?.namedItem( 'linker_inquiry_nonce' )?.value;
+		if ( ! message || ! nonce ) {
+			window.location.assign( link.href );
+			return;
+		}
+		const post = document.createElement( 'form' );
+		post.method = 'post';
+		post.action = link.href;
+		for ( const [ name, value ] of Object.entries( { linker_resume_message: message, linker_resume_nonce: nonce } ) ) {
+			const field = document.createElement( 'input' );
+			field.type = 'hidden';
+			field.name = name;
+			field.value = value;
+			post.append( field );
+		}
+		document.body.append( post );
+		post.submit();
+		post.remove();
+	}
 	// Confirm quantity edits before leaving the shared draft.
 	const draftSelector = [
 		'a[data-linker-language-choice]',
@@ -253,7 +276,13 @@
 			finishEdit();
 			return;
 		}
-		if ( inquiry && link.matches( '[data-inquiry-edit], a[lang], a[hreflang]' ) ) {
+		if ( inquiry && link.matches( '.linker-inquiry-guest a' ) && new URL( link.href ).searchParams.has( 'redirect_to' ) ) {
+			saveBeforeContinuing( event, () => resumeInquiry( link ) );
+			if ( ! event.defaultPrevented ) {
+				event.preventDefault();
+				resumeInquiry( link );
+			}
+		} else if ( inquiry && link.matches( '[data-inquiry-edit], a[lang], a[hreflang]' ) ) {
 			// Replay the click so the account script can retain the unsent inquiry.
 			saveBeforeContinuing( event, () => ( link.isConnected ? link : inquiry.querySelector( '[data-inquiry-edit]' ) )?.click() );
 		} else if ( link.matches( draftSelector ) || ( ! inquiry && link.pathname !== location.pathname &&

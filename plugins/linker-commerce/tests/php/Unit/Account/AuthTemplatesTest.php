@@ -55,6 +55,11 @@ final class AuthTemplatesTest extends TestCase {
 		$this->check_workspace_return( 'cart', 'loesungsentwurf' );
 	}
 
+	/** The editable checkout, without any receipt, retry or customer fields. */
+	public function test_inquiry_return_through_account_forms(): void {
+		$this->check_workspace_return( 'proforma-request', 'proforma-anfrage' );
+	}
+
 	/**
 	 * The local reset and sign-in must belong to the original account.
 	 *
@@ -134,7 +139,7 @@ final class AuthTemplatesTest extends TestCase {
 		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $query, string $url ): string => $url . '?redirect_to=' . $query['redirect_to'] );
 		WP_Mock::userFunction( 'get_option' )->with( 'show_on_front' )->andReturn( 'posts' );
 		WP_Mock::userFunction( 'url_to_postid' )->andReturn( 0 );
-		WP_Mock::userFunction( 'wc_get_page_id' )->andReturnUsing( static fn( string $page ): int => 'cart' === $page && 'cart' === $slug ? 1 : 0 );
+		WP_Mock::userFunction( 'wc_get_page_id' )->andReturnUsing( static fn( string $page ): int => ( 'cart' === $page && 'cart' === $slug ) || ( 'checkout' === $page && 'proforma-request' === $slug ) ? 1 : 0 );
 		WP_Mock::userFunction( 'get_object_taxonomies' )->andReturn( array() );
 		$english    = new \WP_Post(
 			(object) array(
