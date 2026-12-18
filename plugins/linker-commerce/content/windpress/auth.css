@@ -673,40 +673,35 @@
 
 .linker-auth .linker-auth-card .linker-auth-btn.is-ghost:hover { background: var(--proto-teal-50); color: var(--proto-teal-800); }
 
-/* WooCommerce's searchable country select (selectWoo) in the card's own field
- * language: 52px, the soft fill and the teal focus ring of auth.css:371-437.
- * The dropdown frame follows the chain's popover (--acct-shadow-pop). */
-.linker-auth .select2-container { width: 100% !important; }
+/* Woo replaces native country and region fields with SelectWoo. Share the
+ * registration control's dimensions and focus ring with company addresses. */
+:is(.linker-auth, :where(.linker-account) .woocommerce-address-fields) .select2-container { width: 100% !important; }
 
-.linker-auth .select2-container .select2-selection--single {
+:is(.linker-auth, :where(.linker-account) .woocommerce-address-fields) .select2-container .select2-selection--single {
 	height: 52px;
 	border: 1.5px solid transparent;
 	border-radius: var(--acct-r-md);
 	background: var(--acct-fill);
 }
 
-.linker-auth .select2-container .select2-selection--single .select2-selection__rendered {
+:is(.linker-auth, :where(.linker-account) .woocommerce-address-fields) .select2-container .select2-selection--single .select2-selection__rendered {
 	padding: 0 44px 0 18px;
 	color: var(--acct-ink);
 	font-size: 15px;
 	line-height: 49px;
 }
 
-.linker-auth .select2-container .select2-selection--single .select2-selection__arrow { top: 0; right: 12px; height: 49px; }
+:is(.linker-auth, :where(.linker-account) .woocommerce-address-fields) .select2-container .select2-selection--single .select2-selection__arrow { top: 0; right: 12px; height: 49px; }
 
-.linker-auth .select2-container--focus .select2-selection--single,
-.linker-auth .select2-container--open .select2-selection--single {
+:is(.linker-auth, :where(.linker-account) .woocommerce-address-fields) :is(.select2-container--focus, .select2-container--open) .select2-selection--single {
 	border-color: var(--proto-teal-600);
 	background: var(--acct-card);
 	box-shadow: 0 0 0 4px var(--proto-teal-100);
 }
 
-/* selectWoo attaches its dropdown to <body>, outside the card; the dropdown
- * is identified by its own class (dropdownCssClass in account-ui.js). The
- * option and group spacing follows the prototype's list
- * (registration-prototype.css:44-47); the 44px search field is the chain's
- * touch floor (auth.css:492-506 uses the same floor for Woo's own controls). */
-.select2-dropdown.linker-country-dropdown {
+/* SelectWoo mounts the menu under body. Registration tags it directly;
+ * Woo's address editor identifies it through the endpoint body class. */
+:is(.linker-country-dropdown, .woocommerce-edit-address .select2-dropdown) {
 	border: 1px solid var(--acct-line);
 	border-radius: var(--acct-r-md);
 	background: var(--acct-card);
@@ -716,9 +711,9 @@
 	font-size: 14.5px;
 }
 
-.linker-country-dropdown .select2-search--dropdown { padding: 8px; }
+:is(.linker-country-dropdown, .woocommerce-edit-address .select2-dropdown) .select2-search--dropdown { padding: 8px; }
 
-.linker-country-dropdown .select2-search__field {
+:is(.linker-country-dropdown, .woocommerce-edit-address .select2-dropdown) .select2-search--dropdown .select2-search__field {
 	height: 44px;
 	padding: 0 14px;
 	border: 1.5px solid transparent;
@@ -729,19 +724,19 @@
 	font-size: 14.5px;
 }
 
-.linker-country-dropdown .select2-search__field:focus {
+:is(.linker-country-dropdown, .woocommerce-edit-address .select2-dropdown) .select2-search__field:focus {
 	border-color: var(--proto-teal-600);
 	background: var(--acct-card);
 	box-shadow: 0 0 0 4px var(--proto-teal-100);
 	outline: none;
 }
 
-.linker-country-dropdown .select2-results__option { padding: 9px 12px; }
+:is(.linker-country-dropdown, .woocommerce-edit-address .select2-dropdown) .select2-results__option { min-height: 44px; padding: 11px 12px; }
 
-.linker-country-dropdown .select2-results__group { padding: 8px 12px 4px; color: var(--acct-muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+:is(.linker-country-dropdown, .woocommerce-edit-address .select2-dropdown) .select2-results__group { padding: 8px 12px 4px; color: var(--acct-muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 
-.linker-country-dropdown .select2-results__option.select2-results__option--highlighted,
-.linker-country-dropdown .select2-results__option--highlighted[aria-selected] { background: #e6f4f1; color: #0a5f56; }
+:is(.linker-country-dropdown, .woocommerce-edit-address .select2-dropdown) .select2-results__option.select2-results__option--highlighted,
+:is(.linker-country-dropdown, .woocommerce-edit-address .select2-dropdown) .select2-results__option--highlighted[aria-selected] { background: #e6f4f1; color: #0a5f56; }
 
 /* ── The guest cards' links ────────────────────────────────────────────── */
 .linker-auth-links {
