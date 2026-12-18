@@ -8,6 +8,7 @@ from pydantic_ai.ui.vercel_ai import response_types as ui
 
 from linker_genie import (
     chat_conditions,
+    chat_project,
     contact,
     inquiry,
     parts,
@@ -43,6 +44,8 @@ def shortcuts(
         )
     ):
         return [(desk.match_bom_or_nameplate, {})]
+    if chat_project.requested_units(desk):
+        return [(desk.search_ci_products, {"product_id": desk.page.product_id})]
     if question in BRANDS or desk.brand_products is not None:
         return [(desk.search_ci_products, {"query": question})]
     if condition := chat_conditions.request(desk.question, desk.permission):
@@ -175,50 +178,7 @@ def page_actions(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
     return []
 
 
-def _project_prompt(desk: Desk, item: Json) -> str:
-    """Ask only for a detail missing from the product page's guided request."""
-    page_id = desk.page.product_id
-    if not page_id or desk.permission.canonical(page_id) != desk.permission.canonical(
-        item["product_id"]
-    ):
-        return ""
-    text = desk.question.strip().casefold()
-    if not any(
-        marker in text
-        for marker in ("ask one question at a time", "fragen sie jeweils einzeln")
-    ):
-        return ""
-    if text.startswith(
-        ("i am planning a new system with ", "ich plane ein neues system mit ")
-    ):
-        return desk.wording(
-            "How many units do you need for the new system?",
-            "Wie viele Geräte benötigen Sie für das neue System?",
-        )
-    if text.startswith(
-        (
-            "i am extending an existing system with ",
-            "ich erweitere ein bestehendes system um ",
-        )
-    ):
-        return desk.wording(
-            "Which model is already installed?",
-            "Welches Modell ist bereits installiert?",
-        )
-    if text.startswith(
-        (
-            "i am replacing a unit in an existing system with ",
-            "ich ersetze ein gerät in einem bestehenden system durch ",
-        )
-    ):
-        return desk.wording(
-            "Which model would you like to replace?",
-            "Welches Modell möchten Sie ersetzen?",
-        )
-    return ""
-
-
-def introduction(desk: Desk, output: Json) -> str:
+def introduction(desk: Desk, output: Json, prompt: str = "") -> str:
     if desk.correction and desk.correction.answer:
         if not output.get("items") and not desk.correction.answer.endswith("?"):
             return desk.wording(
@@ -238,7 +198,6 @@ def introduction(desk: Desk, output: Json) -> str:
                 f"Here are the details for {product_links[0]}.",
                 f"Hier finden Sie die Angaben zu {product_links[0]}.",
             )
-            prompt = _project_prompt(desk, output["items"][0])
             return f"{details} {prompt}" if prompt else details
         product_names = (
             ", ".join(product_links[:-1])
@@ -323,7 +282,10 @@ async def direct(
         ):
             with desk.clock.phase("authorize"):
                 await blocking(desk.authority.validate, desk.permission)
-        if index == 0 and not early and (text := introduction(desk, result)):
+        prompt = ""
+        if index == 0 and method == desk.search_ci_products:
+            result, prompt = chat_project.prepare_card(desk, result)
+        if index == 0 and not early and (text := introduction(desk, result, prompt)):
             yield ui.TextStartChunk(id=key)
             yield ui.TextDeltaChunk(id=key, delta=text)
             yield ui.TextEndChunk(id=key)
