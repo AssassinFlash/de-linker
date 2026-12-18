@@ -17,10 +17,18 @@ use Linker\Commerce\Protection\FormRecovery;
 final class AccountResume {
 	private const KEY = 'linker_inquiry_resume';
 
+	/**
+	 * Opaque reference issued to the login form on this request only.
+	 *
+	 * @var string
+	 */
+	private static string $inline_ticket = '';
+
 	/** Use the native forms and their successful redirects. */
 	public static function register(): void {
 		add_action( 'woocommerce_login_form', array( self::class, 'ticket' ) );
 		add_action( 'woocommerce_register_form', array( self::class, 'ticket' ) );
+		add_action( 'woocommerce_lostpassword_form', array( self::class, 'password_field' ) );
 		add_filter( 'woocommerce_login_redirect', array( self::class, 'accept' ), 30, 2 );
 		add_filter( 'woocommerce_registration_redirect', array( self::class, 'accept' ), 30 );
 	}
@@ -86,22 +94,50 @@ final class AccountResume {
 				$session->set_customer_session_cookie( true );
 			}
 		} else {
-			$saved  = self::pending();
+			$saved  = self::pending( self::submitted() );
 			$ticket = $saved && self::matches( $target, $saved['project'] ) ? $saved['ticket'] : '';
 		}
 		if ( '' !== $ticket ) {
-			echo '<input type="hidden" name="' . esc_attr( self::KEY ) . '" value="' . esc_attr( $ticket ) . '" />';
+			self::$inline_ticket = $ticket;
+			self::field( $ticket );
+		}
+	}
+
+	/** A retry renders the password form by itself. Recheck the reference on both paths. */
+	public static function password_field(): void {
+		$pending = self::pending( '' !== self::$inline_ticket ? self::$inline_ticket : self::submitted() );
+		if ( $pending && self::matches( AccountReturn::requested(), $pending['project'] ) ) {
+			self::field( $pending['ticket'] );
 		}
 	}
 
 	/**
-	 * Resolve only the ticket supplied by this account form.
+	 * Share only the opaque reference between forms, never the message or contact fields.
 	 *
+	 * @param string $ticket Browser's short-lived reference.
+	 */
+	private static function field( string $ticket ): void {
+		echo '<input type="hidden" name="' . esc_attr( self::KEY ) . '" value="' . esc_attr( $ticket ) . '" />';
+	}
+
+	/** The account form never supplies the note itself during recovery. */
+	private static function submitted(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified against this Woo session before use.
+		return isset( $_POST[ self::KEY ] ) && is_string( $_POST[ self::KEY ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::KEY ] ) ) : '';
+	}
+
+	/** Remember only a verified reference across password recovery. */
+	public static function recovery_ticket(): string {
+		return self::pending( self::submitted() )['ticket'] ?? '';
+	}
+
+	/**
+	 * Resolve only the original unexpired reference in this session.
+	 *
+	 * @param string $ticket Reference submitted with the form or carried through a confirmed reset.
 	 * @return array{ticket:string,project:string,message:string,until:int}|null
 	 */
-	private static function pending(): ?array {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read only the opaque ticket previously issued in this Woo session.
-		$ticket = isset( $_POST[ self::KEY ] ) && is_string( $_POST[ self::KEY ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::KEY ] ) ) : '';
+	private static function pending( string $ticket ): ?array {
 		if ( '' === $ticket ) {
 			return null;
 		}
@@ -119,11 +155,25 @@ final class AccountResume {
 	 * @param \WP_User|null $user Woo passes the user on login and sets the current user on registration.
 	 */
 	public static function accept( string $url, ?\WP_User $user = null ): string {
-		$pending = self::pending();
-		if ( ! $pending || AccountReturn::requested() !== $url || ! self::matches( $url, $pending['project'] ) ) {
+		$ticket = self::submitted();
+		if ( '' === $ticket || AccountReturn::requested() !== $url ) {
 			return $url;
 		}
-		$owner = $user ? $user->ID : get_current_user_id();
+		return self::restore( $url, $user ? $user->ID : get_current_user_id(), $ticket );
+	}
+
+	/**
+	 * Both sign-in paths bind a single pending note to the authenticated buyer.
+	 *
+	 * @param string $url    Validated return URL.
+	 * @param int    $owner  Authenticated customer.
+	 * @param string $ticket Original browser reference.
+	 */
+	public static function restore( string $url, int $owner, string $ticket ): string {
+		$pending = self::pending( $ticket );
+		if ( ! $pending || ! self::matches( $url, $pending['project'] ) ) {
+			return $url;
+		}
 		WC()->session->set( self::KEY, null );
 		if ( $owner > 0 && '' !== $pending['message'] ) {
 			WC()->session->set(
