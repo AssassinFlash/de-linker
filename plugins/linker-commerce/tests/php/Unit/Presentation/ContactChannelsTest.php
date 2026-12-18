@@ -37,6 +37,7 @@ final class ContactChannelsTest extends TestCase {
 				'https://www.europages.de/de/firma/linker-technology-gmbh-22436516',
 				'https://www.wlw.de/de/firma/linker-technology-gmbh-22436518',
 				'https://www.secondsol.com/de/business_directory_list/view_user_vendor,Linker-Technology-GmbH,75802.htm',
+				'https://www.enfsolar.com/linker',
 				'https://www.provenexpert.com/de-de/linker-technology-gmbh/',
 				'https://de.trustpilot.com/review/de-linker.com',
 				'https://www.marktplatz-mittelstand.de/barleben/linker-technology-gmbh-aYGE9H.html',
@@ -55,12 +56,12 @@ final class ContactChannelsTest extends TestCase {
 			),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 24, array_unique( ContactChannels::company_same_as() ) );
+		$this->assertCount( 25, array_unique( ContactChannels::company_same_as() ) );
 		$hosts = array_map(
 			static fn( string $url ): string => strtolower( (string) parse_url( $url, PHP_URL_HOST ) ),
 			ContactChannels::company_same_as()
 		);
-		$this->assertCount( 24, array_unique( $hosts ) );
+		$this->assertCount( 25, array_unique( $hosts ) );
 		$same_as = implode( "\n", ContactChannels::company_same_as() );
 		foreach ( array( 'pages.dev', 'github.io', 'netlify.app', 'codeberg.page', 'bitbucket.io', 'sites.google.com', 'blogspot.com', 'wordpress.com', 'systeme.io', 'doi.org', 'data.mendeley.com' ) as $retired ) {
 			$this->assertStringNotContainsString( $retired, $same_as );
