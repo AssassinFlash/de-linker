@@ -7,7 +7,7 @@
 		"src/accounts/AccountsView.tsx": "41e6f5fd7b8c2f100c6ed0928d902e801f089c8fcf7fa3f1b332b517623b926c",
 		"src/accounts/api.ts": "3ddc0792eb27f022e34c625a5937e3e13975c5d5a45c0713e5e27aa252930d2d",
 		"src/accounts/index.tsx": "02465c6d31199b1ddbf5f5e4de2f49da9e1b71c72b00ada997fcb79fb04be242",
-		"src/accounts/style.css": "4c94db9ad8053256d4a0dff433e50f29d24cbf313507650aac9b9e3511267b40",
+		"src/accounts/style.css": "901a4ae7ce33789067b97044551e11bb8b25dce9bc2b5df688b9c2b4b969c815",
 		"src/accounts/types.ts": "d3d3b5d1f8a691f990bbf3cec1a2510c4aec1132fd7af7c969d0602caeea5dab",
 		"src/contact-language/index.ts": "67f1a17abc2b104d7e53460a5a743d58df9550ee29f72886cb0fcd6e1d520aed",
 		"src/contact-language/navigation.ts": "dfceb18b9f187aa53bc0d11daf5b2a7bd92f3511d5b9ca3914fac09ab51872e9",
@@ -18,13 +18,13 @@
 		"webpack.config.js": "d5a7aa4228fb1358c3ffcf141babbc80e3765a35203947ee8639090918797a07"
 	},
 	"build": {
-		"build/accounts.asset.php": "29b5422963ba06e0585137363a2649b1472e96d5f85fbac7667b198d6be4ec4d",
+		"build/accounts.asset.php": "43027c24984abd91d8fd7d462a6e7f705ca6b0f08a6289e95854bfe3e4229ebb",
 		"build/accounts.js": "f3b7b60814e0fa8a0977c1ef00ba511edc8c82bffc3a627da19800ac32ba0c0e",
 		"build/contact-language.asset.php": "4d26e80efe00105dec77ae6f758c316f8d1c63fc6911861636a79d0036844798",
 		"build/contact-language.js": "25b412c23964346f708c5fde8921fa2e26bbdae5b5d89d83b83be326979b473e",
 		"build/protection.asset.php": "f741cf224ed2edd972b3c940afc4e088673ac6a6424b01612c997b267f9afa2f",
 		"build/protection.js": "e4dd18043be3dcf9f3c5149d499deb714adbc01f341084fffa8c9109eeed3bfc",
-		"build/style-accounts-rtl.css": "76b9f280e93eec63bcf3e2e18a0c4f7fe191002c3bc9c01642b63983ee4d02ea",
-		"build/style-accounts.css": "bf3039f48fd4dfb07f9752fe763d29f52eee185031f5217edf999ea6fa62e516"
+		"build/style-accounts-rtl.css": "b6d98555539b6ec78ca89572b846e8251e43c67a2a705c781e0fc394e48a4115",
+		"build/style-accounts.css": "ed8ed444bde7d6b0f537d6c9e8aaae3c30c62fec864c792ec9ba6efcfb29f185"
 	}
 }

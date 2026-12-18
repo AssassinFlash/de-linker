@@ -107,6 +107,35 @@ for (const locale of ['en_US', 'de_DE_formal'] as const) {
 					'open',
 					''
 				);
+				// A notification shows one complete record, even on a wide screen.
+				const layout = await card.evaluate((element) => {
+					const [first, second] = Array.from(
+						element.querySelectorAll('dl > div'),
+						(field) => field.getBoundingClientRect()
+					);
+					return {
+						width: element.getBoundingClientRect().width,
+						overflow: element.scrollWidth - element.clientWidth,
+						fieldGap: second!.top - first!.bottom,
+						sameRow: first!.top === second!.top,
+						targets: Array.from(
+							element.querySelectorAll(
+								'summary, .linker-account-links a, button'
+							),
+							(target) => target.getBoundingClientRect().height
+						),
+					};
+				});
+				expect(layout.overflow).toBeLessThanOrEqual(1);
+				expect(layout.sameRow).toBe(width === 1440);
+				if (width === 1440) {
+					expect(layout.width).toBeGreaterThanOrEqual(900);
+				} else {
+					expect(layout.fieldGap).toBeGreaterThanOrEqual(8);
+					expect(Math.min(...layout.targets)).toBeGreaterThanOrEqual(
+						44
+					);
+				}
 				const route = `${instance().url}/wp-json/linker/v1/accounts/${id}/approval?_locale=user`;
 				const nonce = await page
 					.locator('#linker-accounts-app')
