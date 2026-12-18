@@ -120,6 +120,7 @@ final class ContactChannels {
 	public const DIRECTORY_TRACXN             = 'https://tracxn.com/d/companies/linker/__UpskXKXLhZ4eV-PjOaLAWBGeYbfWkYwsey_iatlrWls';
 	public const DIRECTORY_ENV_ENERGY_LEADER  = 'https://www.environmentenergyleader.com/directories/371-solutions-directory/listing/93-linker-technology-gmbh';
 	public const DIRECTORY_PVFIRMS            = 'https://pvfirms.com/companies/linker-technology-gmbh';
+	public const DIRECTORY_ENF_SOLAR          = 'https://www.enfsolar.com/linker';
 	public const DIRECTORY_NETLIFY_DE         = 'https://de-linker-gewerbespeicher.netlify.app/';
 	public const DIRECTORY_BITBUCKET_PAGES    = 'https://linker-technology.bitbucket.io/';
 
@@ -152,6 +153,7 @@ final class ContactChannels {
 			self::DIRECTORY_EUROPAGES,
 			self::DIRECTORY_WLW,
 			self::DIRECTORY_SECONDSOL,
+			self::DIRECTORY_ENF_SOLAR,
 			self::DIRECTORY_PROVENEXPERT,
 			self::DIRECTORY_TRUSTPILOT,
 			self::DIRECTORY_MARKTPLATZ,
