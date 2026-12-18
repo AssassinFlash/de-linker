@@ -181,8 +181,16 @@ final class SelectionContextTest extends TestCase {
 		WP_Mock::userFunction( 'wp_salt', array( 'return' => 'private-test-salt' ) );
 	}
 
-	/** An account can identify the original model and ask about it again without copying old input. */
-	public function test_product_message_uses_only_the_matching_public_source(): void {
+	/**
+	 * The owner can revisit an attached model without replaying old customer input.
+	 *
+	 * @testWith ["product", "Product guidance"]
+	 *           ["support", "Support after delivery"]
+	 *
+	 * @param string $topic Contact topic.
+	 * @param string $label Topic when no product is displayed.
+	 */
+	public function test_product_message_uses_only_the_matching_public_source( string $topic, string $label ): void {
 		$url    = 'https://site.test/product/model/';
 		$stored = array(
 			'type'      => 'product',
@@ -202,7 +210,7 @@ final class SelectionContextTest extends TestCase {
 		}
 		$order->allows( 'get_items' )->andReturn( array() );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'contact' );
-		$order->allows( 'get_meta' )->with( '_linker_inquiry_topic' )->andReturn( 'product' );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_topic' )->andReturn( $topic );
 		$order->allows( 'get_meta' )->with( SelectionContext::META )->andReturnUsing(
 			static function () use ( &$stored ): string {
 				return (string) wp_json_encode( $stored );
@@ -218,13 +226,16 @@ final class SelectionContextTest extends TestCase {
 		WP_Mock::expectAction( 'woocommerce_view_order', 123 );
 		WP_Mock::userFunction( 'remove_filter' )->andReturn( true );
 
-		$this->assertStringContainsString( 'Current model', InquiryList::items_summary( $order ) );
+		$this->assertStringContainsString( 'support' === $topic ? $label : 'Current model', InquiryList::items_summary( $order ) );
 		ob_start();
 		InquiryList::details( $order );
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'href="' . $url . '"', $html );
 		$this->assertStringContainsString( 'href="' . $url . '#downloads"', $html );
-		$this->assertStringContainsString( '?intent=product&regarding=123&source=' . rawurlencode( $url ), $html );
+		$this->assertStringContainsString( '?intent=' . $topic . '&regarding=123&source=' . rawurlencode( $url ), $html );
+		if ( 'support' === $topic ) {
+			$this->assertStringContainsString( $label, $html );
+		}
 		$this->assertStringNotContainsString( 'Old title', $html );
 		$this->assertStringNotContainsString( 'question', $html );
 
@@ -235,7 +246,7 @@ final class SelectionContextTest extends TestCase {
 		);
 		foreach ( $unavailable as $case ) {
 			list( $stored['id'], $stored['source'], $this->status ) = $case;
-			$this->assertSame( 'Product guidance', InquiryList::items_summary( $order ) );
+			$this->assertSame( $label, InquiryList::items_summary( $order ) );
 		}
 	}
 
