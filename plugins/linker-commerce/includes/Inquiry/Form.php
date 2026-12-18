@@ -218,7 +218,22 @@ final class Form {
 	 */
 	public function planning( string $language, array $project, string $chat, ?InquiryTransfer $transfer = null, ?array $handoff = null, ?array $retry = null ): string {
 		$this->flash = $retry ?? array();
-		$locale      = new \Linker\Commerce\Mail\LocaleSwitch();
+		$reference   = $project['project_id'] . ':' . $project['revision'];
+		// The configurator requests a draft preview before it receives the reviewed
+		// report. Only the same report may consume the buyer's message.
+		$review = $reference . ( $transfer ? ':' . $transfer->report : '' );
+		$resume = '';
+		if ( null === $retry ) {
+			if ( ! is_user_logged_in() ) {
+				$resume = ' data-resume-project="' . esc_attr( $review ) . '" data-resume-nonce="' . esc_attr( AccountResume::nonce( $review ) ) . '"';
+			} else {
+				$message = AccountResume::take( $review );
+				if ( '' !== $message ) {
+					$this->flash['fields'] = array( 'message' => $message );
+				}
+			}
+		}
+		$locale = new \Linker\Commerce\Mail\LocaleSwitch();
 		$locale->to( OrderLocale::current( $language ) );
 		try {
 			$fields   = preg_replace_callback(
@@ -238,8 +253,8 @@ final class Form {
 				? self::retained_notes( $previous )
 				: \Linker\Commerce\Planning\Context::inquiry_notes_section( $previous, $handoff, $project, show_project: false );
 			return do_shortcode( '[linker_inquiry_restriction]' )
-				. '<form class="linker-inquiry-form" data-linker-inquiry-replay-seconds="' . esc_attr( (string) $replay ) . '" data-inquiry-context="' . $this->value( array( 'key' => 'retention-context' ) ) . '" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
-				. $this->hidden_fields( $previous['linker_inquiry_original_language'] ?? $language, $project['project_id'] . ':' . $project['revision'], $transfer )
+				. '<form class="linker-inquiry-form"' . $resume . ' data-linker-inquiry-replay-seconds="' . esc_attr( (string) $replay ) . '" data-inquiry-context="' . $this->value( array( 'key' => 'retention-context' ) ) . '" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
+				. $this->hidden_fields( $previous['linker_inquiry_original_language'] ?? $language, $reference, $transfer )
 				. ( '' === $error ? '' : '<p class="linker-inquiry-error" role="alert">' . $error . '</p>' )
 				. $notes . $fields . '</form>';
 		} finally {

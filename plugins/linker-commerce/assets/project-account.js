@@ -1,6 +1,35 @@
-/* Preserve only the current project when a guest opens a native account form. */
+/* Resume a guest inquiry on the same site. The native form owns identity and consent. */
 ( () => {
 	'use strict';
+	// Both Woo checkout and the configurator use the same explicit account action.
+	document.addEventListener( 'click', ( event ) => {
+		if ( event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) return;
+		const link = event.target.closest?.( '.linker-inquiry-guest a[href]' );
+		if ( ! link || link.origin !== location.origin || link.hasAttribute( 'download' ) || ( link.target && link.target !== '_self' ) ) return;
+		const form = link.closest( 'form.linker-inquiry-form' );
+		if ( ! form || ! new URL( link.href ).searchParams.has( 'redirect_to' ) ) return;
+		const message = form.elements.namedItem( 'message' )?.value || '';
+		const project = form.dataset.resumeProject;
+		const nonce = project ? form.dataset.resumeNonce : form.elements.namedItem( 'linker_inquiry_nonce' )?.value;
+		if ( ! nonce || ( ! project && ! message ) ) return;
+		event.preventDefault();
+		const payload = { linker_resume_message: message, linker_resume_nonce: nonce };
+		if ( project ) payload.linker_resume_project = project;
+		const post = document.createElement( 'form' );
+		post.method = 'post';
+		post.action = link.href;
+		for ( const [ name, value ] of Object.entries( payload ) ) {
+			const field = document.createElement( 'input' );
+			field.type = 'hidden';
+			field.name = name;
+			field.value = value;
+			post.append( field );
+		}
+		document.body.append( post );
+		post.submit();
+		post.remove();
+	} );
+
 	const planner = document.querySelector( '[data-linker-planner]' );
 	if ( ! planner ) return;
 

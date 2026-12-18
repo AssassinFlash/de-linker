@@ -44,14 +44,15 @@ final class AccountLinks {
 
 	/** The planner updates the selected project in place after creating or switching it. */
 	public function planner_links(): void {
-		if ( is_user_logged_in() || ! is_page() || get_permalink() !== PageUrls::translated( 'solution-configurator' ) ) {
+		$checkout = is_checkout();
+		if ( is_user_logged_in() || ! is_page() || ( ! $checkout && get_permalink() !== PageUrls::translated( 'solution-configurator' ) ) ) {
 			return;
 		}
 		$root = dirname( __DIR__, 2 );
 		wp_enqueue_script(
 			'linker-project-account',
 			plugins_url( 'assets/project-account.js', $root . '/linker-commerce.php' ),
-			array(),
+			$checkout ? array( 'linker-draft-quantities' ) : array(),
 			AssetVersion::of( $root . '/assets/project-account.js' ),
 			true
 		);
