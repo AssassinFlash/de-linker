@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import time
 import urllib.request
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
 from linker_local.instance import SHARED
@@ -14,6 +16,7 @@ from linker_local.instance import SHARED
 # Seconds a download may wait for data: the 600 that WP-CLI 2.12 gives its own
 # `wp core download` (core-command, Core_Command::download()).
 TIMEOUT = 600
+RETRY_DELAYS = (2, 4, 8, 12)
 # One cache for the whole Mac, shared by every data root.
 CACHE = SHARED / ".cache"
 
@@ -36,15 +39,12 @@ def fetch(
     if not target.exists():
         cache.mkdir(parents=True, exist_ok=True)
         partial = target.with_name(target.name + ".part")
-        request = urllib.request.Request(url, headers={"User-Agent": "linker-local"})
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-                with partial.open("wb") as handle:
-                    shutil.copyfileobj(response, handle)
+            _download(url, partial)
+            os.replace(partial, target)
         except OSError as error:
             partial.unlink(missing_ok=True)
             raise DownloadError(f"{url}: {error}") from error
-        os.replace(partial, target)
     if sha1 is not None:
         actual = _sha1(target)
         if actual != sha1:
@@ -52,6 +52,21 @@ def fetch(
                 f"{target}: SHA-1 is {actual}, expected {sha1} (delete it to retry)"
             )
     return target
+
+
+def _download(url: str, partial: Path) -> None:
+    request = urllib.request.Request(url, headers={"User-Agent": "linker-local"})
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+                with partial.open("wb") as handle:
+                    shutil.copyfileobj(response, handle)
+            return
+        except HTTPError as error:
+            error.close()
+            if error.code not in (502, 503, 504) or attempt == len(RETRY_DELAYS):
+                raise
+            time.sleep(RETRY_DELAYS[attempt])
 
 
 def _sha1(path: Path) -> str:
