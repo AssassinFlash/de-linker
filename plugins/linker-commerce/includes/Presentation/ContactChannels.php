@@ -283,6 +283,10 @@ final class ContactChannels {
 		if ( 'screen-reader-text' === $label_class ) {
 			return $attrs . ' aria-label="' . esc_attr( $label ) . '">' . self::whatsapp_icon() . '</a>';
 		}
+		// Keep the external-link arrow with the last word on compact product buttons.
+		if ( str_ends_with( $label, ' ↗' ) ) {
+			$label = substr( $label, 0, -strlen( ' ↗' ) ) . "\u{00A0}↗";
+		}
 		return $attrs . '>' . self::whatsapp_icon()
 			. ( '' === $label_class ? esc_html( $label ) : '<span class="' . esc_attr( $label_class ) . '">' . esc_html( $label ) . '</span>' ) . '</a>';
 	}

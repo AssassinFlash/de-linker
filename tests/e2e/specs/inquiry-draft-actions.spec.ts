@@ -1,14 +1,8 @@
 /** Native Woo edits stay inside the inquiry; unsent reply fields survive. */
 import { expect, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { seedConsentCookies } from '../lib/consent';
-import { instance, REPO_ROOT } from '../lib/instance';
+import { instance } from '../lib/instance';
 
-const shots = join(
-	REPO_ROOT,
-	'docs/acceptance/2026-10-22/component-states/screens'
-);
 test.setTimeout(60_000);
 for (const locale of ['en', 'de'] as const) {
 	for (const width of [1440, 390]) {
@@ -34,7 +28,31 @@ for (const locale of ['en', 'de'] as const) {
 				.locator('a[href*="add-to-cart="]:visible')
 				.first()
 				.click();
-			await page.goto(base + request);
+			const proceed = page.locator(
+				'.wc-proceed-to-checkout button[name=proceed]'
+			);
+			await expect(proceed).toHaveText(
+				locale === 'en'
+					? 'Continue to your inquiry'
+					: 'Weiter zu Ihrer Anfrage'
+			);
+			await proceed.click();
+			await expect(page).toHaveURL(base + request);
+			const review = page.locator('.linker-inquiry-draft');
+			const send = page.locator(
+				'.linker-inquiry-form button[type=submit]'
+			);
+			await expect(send).toContainText(
+				locale === 'en' ? 'Send inquiry' : 'Anfrage senden'
+			);
+			await expect(review.locator('.linker-inquiry-line')).toHaveCount(1);
+			const panel = (await review.boundingBox())!;
+			const action = (await send.boundingBox())!;
+			if (width === 390) {
+				expect(panel.y + panel.height).toBeLessThanOrEqual(action.y);
+			} else {
+				expect(panel.x + panel.width).toBeLessThanOrEqual(action.x);
+			}
 			await expect(page.locator('#wc-cart-js')).toBeAttached();
 			const lines = page.locator('.linker-inquiry-line');
 			const productLink = page.locator('.linker-inquiry-product');
@@ -153,9 +171,11 @@ for (const locale of ['en', 'de'] as const) {
 					() => document.documentElement.scrollWidth <= innerWidth
 				)
 			).toBe(true);
-			mkdirSync(shots, { recursive: true });
+
 			await page.locator('.linker-inquiry-draft').screenshot({
-				path: join(shots, `inquiry-${locale}-local-${width}.png`),
+				path: test
+					.info()
+					.outputPath(`inquiry-${locale}-local-${width}.png`),
 				animations: 'disabled',
 			});
 			await quantity.fill('0');
