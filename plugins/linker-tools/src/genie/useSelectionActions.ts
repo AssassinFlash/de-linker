@@ -10,15 +10,11 @@ export interface SavedList {
 /**
  * Card actions send only a reference. The server reads the committed selection.
  *
- * @param config   Storefront URLs and locale.
- * @param auth     Current conversation.
- * @param setDraft Apply the confirmed Woo draft.
+ * @param config Storefront URLs and locale.
+ * @param auth   Current conversation.
  */
-export function useSelectionActions(
-	config: GenieConfig,
-	auth: Session,
-	setDraft: ( lines: Session[ 'draft' ] ) => void
-) {
+export function useSelectionActions( config: GenieConfig, auth: Session ) {
+	const [ draft, setDraft ] = useState( auth.draft ?? [] );
 	const [ adding, setAdding ] = useState( false );
 	async function apply< T >(
 		path: 'draft' | 'solution',
@@ -92,7 +88,14 @@ export function useSelectionActions(
 		}
 		return result;
 	}
-	return { adding, add, save };
+	function submitted() {
+		// Woo consumed the reviewed draft. The header reads the new count from Woo.
+		setDraft( [] );
+		document.body.dispatchEvent(
+			new CustomEvent( 'wc-blocks_removed_from_cart', { bubbles: true } )
+		);
+	}
+	return { draft, setDraft, adding, add, save, submitted };
 }
 
 export type SelectionHandlers = Pick<

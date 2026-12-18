@@ -433,7 +433,7 @@ test.each( [
 	}
 );
 
-test( 'an inquiry this conversation already sent shows the record', async () => {
+test( 'a historical receipt displays without consuming another draft', async () => {
 	const { fetcher } = route( [ state( { sent: SENT } ) ] );
 	const onSent = vi.fn();
 	card( fetcher, onSent );
@@ -443,7 +443,7 @@ test( 'an inquiry this conversation already sent shows the record', async () => 
 	expect(
 		screen.getByText( 'Inquiry #123 · Inquiry received' )
 	).toBeTruthy();
-	await waitFor( () => expect( onSent ).toHaveBeenCalledWith( SENT ) );
+	expect( onSent ).not.toHaveBeenCalled();
 } );
 
 test( 'the same SKU keeps its own project on each line and after a draft change', async () => {

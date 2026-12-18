@@ -398,8 +398,8 @@ function Thread( {
 		text: '',
 		mode: 'compose',
 	} );
-	const [ draft, setDraft ] = useState( auth.draft ?? [] );
-	const { adding, add, save } = useSelectionActions( config, auth, setDraft );
+	const { draft, setDraft, adding, add, save, submitted } =
+		useSelectionActions( config, auth );
 	const workspace = config.surface === 'workspace';
 	const token = useRef( auth );
 	const [ mailResult ] = useState( readLinkResult );
@@ -431,7 +431,7 @@ function Thread( {
 			setDraft( restored.draft ?? [] );
 			restore( restored );
 		},
-		[ restore ]
+		[ restore, setDraft ]
 	);
 	const recovery = useTurnRecovery( chat, config, context, token, accept );
 	const latest = chat.messages.at( -1 );
@@ -524,6 +524,7 @@ function Thread( {
 					ask: send,
 					add,
 					save,
+					submitted,
 					current: capability.current,
 				} }
 			>

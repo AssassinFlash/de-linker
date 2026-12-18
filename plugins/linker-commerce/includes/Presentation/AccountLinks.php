@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Presentation;
 
+use Linker\Commerce\Account\AccountReturn;
 use Linker\Commerce\Account\AuthTemplates;
 
 /** LC owns the links' markup; Woo owns whether registration is available. */
@@ -42,10 +43,14 @@ final class AccountLinks {
 		add_shortcode( 'linker_footer_account_count', array( self::class, 'footer_count' ) );
 	}
 
-	/** The planner updates the selected project in place after creating or switching it. */
+	/** Keep the selected project and unsent message across guest account choices. */
 	public function planner_links(): void {
 		$checkout = is_checkout();
-		if ( is_user_logged_in() || ! is_page() || ( ! $checkout && get_permalink() !== PageUrls::translated( 'solution-configurator' ) ) ) {
+		if ( is_user_logged_in() || ! is_page() ) {
+			return;
+		}
+		$returning = is_account_page() && '' !== AccountReturn::requested();
+		if ( ! $checkout && ! $returning && get_permalink() !== PageUrls::translated( 'solution-configurator' ) ) {
 			return;
 		}
 		$root = dirname( __DIR__, 2 );

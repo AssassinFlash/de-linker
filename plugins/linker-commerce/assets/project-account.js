@@ -1,20 +1,35 @@
 /* Resume a guest inquiry on the same site. The native form owns identity and consent. */
 ( () => {
 	'use strict';
-	// Both Woo checkout and the configurator use the same explicit account action.
-	document.addEventListener( 'click', ( event ) => {
-		if ( event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) return;
-		const link = event.target.closest?.( '.linker-inquiry-guest a[href]' );
-		if ( ! link || link.origin !== location.origin || link.hasAttribute( 'download' ) || ( link.target && link.target !== '_self' ) ) return;
+	function inquiryPayload( link ) {
 		const form = link.closest( 'form.linker-inquiry-form' );
-		if ( ! form || ! new URL( link.href ).searchParams.has( 'redirect_to' ) ) return;
+		if ( ! form ) {
+			// Switch account forms without submitting identity, password or consent.
+			const ticket = link.closest( '.linker-auth-card' )?.querySelector( 'input[name="linker_inquiry_resume"]' );
+			return ticket?.value ? { linker_inquiry_resume: ticket.value } : null;
+		}
 		const message = form.elements.namedItem( 'message' )?.value || '';
 		const project = form.dataset.resumeProject;
 		const nonce = project ? form.dataset.resumeNonce : form.elements.namedItem( 'linker_inquiry_nonce' )?.value;
-		if ( ! nonce || ( ! project && ! message ) ) return;
-		event.preventDefault();
+		if ( ! nonce || ( ! project && ! message ) ) return null;
 		const payload = { linker_resume_message: message, linker_resume_nonce: nonce };
 		if ( project ) payload.linker_resume_project = project;
+		return payload;
+	}
+
+	const actions = [
+		'.linker-inquiry-guest a[href]',
+		'.linker-auth-create a[href]',
+		'[data-linker-register] [data-pane="1"] .linker-auth-links a[href]',
+	].join( ', ' );
+	document.addEventListener( 'click', ( event ) => {
+		if ( event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) return;
+		const link = event.target.closest?.( actions );
+		if ( ! link || link.origin !== location.origin || link.hasAttribute( 'download' ) || ( link.target && link.target !== '_self' ) ) return;
+		if ( ! new URL( link.href ).searchParams.has( 'redirect_to' ) ) return;
+		const payload = inquiryPayload( link );
+		if ( ! payload ) return;
+		event.preventDefault();
 		const post = document.createElement( 'form' );
 		post.method = 'post';
 		post.action = link.href;
