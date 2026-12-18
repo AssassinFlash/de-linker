@@ -199,7 +199,7 @@ def find(
                 for line in reading.text.splitlines()
                 if not line.startswith(("--- page ", "--- pages not read:"))
             )
-            rows = parse_text(text)
+            rows = parts_input.parse_transcript(text, MAX_ROWS)
             if len(rows) >= 2:
                 since = len(messages) - 1
                 candidates.append(
@@ -232,7 +232,7 @@ def find(
 
 def _pasted(text: str, since: int, vocabulary: Vocabulary) -> Source:
     """Separate the customer's closing question before applying the order row cap."""
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    lines = [line.strip(" ") for line in text.splitlines() if line.strip()]
     question = len(lines) > 1 and asks_phase(lines[-1])
     if question:
         tail = lines.pop()
@@ -319,7 +319,7 @@ def _photo_list(reading: AttachmentReading, vocabulary: Vocabulary) -> bool:
     """
     if reading.name.lower().endswith(".pdf"):
         return False
-    rows = parse_text(reading.text)
+    rows = parts_input.parse_transcript(reading.text, MAX_ROWS)
     return (
         len(rows) >= 2
         and sum(1 for row in rows if _product_words(row.text, vocabulary)) >= 2
@@ -329,13 +329,7 @@ def _photo_list(reading: AttachmentReading, vocabulary: Vocabulary) -> bool:
 def looks_like_list(
     text: str, vocabulary: Vocabulary, supplied_models: tuple[str, ...] = ()
 ) -> bool:
-    """Whether a pasted message is a parts list, not a question about products.
-
-    Two product-bearing lines (or one line that states a quantity and names a
-    product) make a list; a question with two models on one line does not. A list
-    word lets rows without quantities through, but the rows still have to name
-    products.
-    """
+    """Recognise product tables, free-form lists and single counted products."""
     if re.search(
         r"\b(?:compare|comparing|comparison|vergleich\w*|unterschied\w*)\b", text, re.I
     ):
@@ -350,12 +344,16 @@ def looks_like_list(
         if _product_words(line, vocabulary)
         or any(label.search(line) for label in labels)
     )
-    quantities = sum(1 for line in lines if _quantity(line) is not None)
-    if len(lines) >= 2 and product_lines >= 2:
-        return quantities >= 1 or bool(_LIST_WORDS.search(text))
-    if len(lines) == 1 and product_lines == 1 and quantities == 1:
+    if not product_lines:
+        return False
+    if len(lines) == 1:
+        return _quantity(lines[0]) is not None
+    if parts_input.table_delimiter(lines):
         return True
-    return False
+    return product_lines >= 2 and (
+        bool(_LIST_WORDS.search(text))
+        or any(_quantity(line) is not None for line in lines)
+    )
 
 
 def _product_words(line: str, vocabulary: Vocabulary) -> bool:
@@ -363,10 +361,6 @@ def _product_words(line: str, vocabulary: Vocabulary) -> bool:
         match.kind in ("brand", "series", "model", "category")
         for match in vocabulary.match(line)
     )
-
-
-# ---------------------------------------------------------------------------
-# Matching: a row's words against the product vocabulary (#233), the same rules
 
 
 # ---------------------------------------------------------------------------
