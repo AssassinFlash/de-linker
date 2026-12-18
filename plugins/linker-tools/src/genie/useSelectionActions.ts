@@ -50,14 +50,23 @@ export function useSelectionActions(
 			setAdding( false );
 		}
 	}
-	async function add( call: string, productId?: number ) {
+	// The offer is a minimum for checking the receipt. Only the server's
+	// verified tool reference decides what is written to Woo.
+	async function add(
+		call: string,
+		offer?: { product_id: number; quantity: number }
+	) {
 		const result = await apply< {
 			items: { id: number; quantity: number; name?: string }[];
-		} >( 'draft', call, productId );
+		} >( 'draft', call, offer?.product_id );
 		if (
 			! result.items?.length ||
-			( productId &&
-				! result.items.some( ( item ) => item.id === productId ) )
+			( offer &&
+				! result.items.some(
+					( item ) =>
+						item.id === offer.product_id &&
+						item.quantity >= offer.quantity
+				) )
 		) {
 			throw new Error( 'Unconfirmed draft' );
 		}
@@ -85,3 +94,8 @@ export function useSelectionActions(
 	}
 	return { adding, add, save };
 }
+
+export type SelectionHandlers = Pick<
+	ReturnType< typeof useSelectionActions >,
+	'add' | 'save'
+>;

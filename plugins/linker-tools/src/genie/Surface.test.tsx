@@ -214,6 +214,80 @@ it.each( [ true, false, undefined ] )(
 		expect( add?.hasAttribute( 'disabled' ) ).not.toBe( true );
 	}
 );
+async function threeUnitOffer( held: number, confirmed: number ) {
+	const offer = {
+		...item,
+		in_stock: true,
+		draft_action_payload: { product_id: 42, quantity: 3 },
+	};
+	const request = vi
+		.fn< typeof fetch >()
+		.mockResolvedValueOnce(
+			Response.json( {
+				...auth,
+				draft: [ { product_id: 42, quantity: held } ],
+			} )
+		)
+		.mockResolvedValueOnce(
+			stream( 'search_ci_products', { items: [ offer ] } )
+		)
+		.mockResolvedValueOnce(
+			new Response( '{}', { headers: { Nonce: 'wc-add' } } )
+		)
+		.mockResolvedValueOnce(
+			Response.json( { items: [ { id: 42, quantity: confirmed } ] } )
+		);
+	vi.stubGlobal( 'fetch', request );
+	mockResizeObserver();
+	render(
+		<Surface
+			config={ readConversationConfig( document.createElement( 'div' ) ) }
+		/>
+	);
+	open( 'Three units' );
+	const add = await screen.findByRole( 'button', {
+		name: /Solution draft/,
+	} );
+	return { add, request };
+}
+
+it.each( [ 3, 4 ] )(
+	'keeps an offer satisfied when the draft holds %i units',
+	async ( held ) => {
+		const { add, request } = await threeUnitOffer( held, held );
+		expect( add ).toBeDisabled();
+		expect( add ).toHaveTextContent( '× ' + held );
+		expect( request ).toHaveBeenCalledTimes( 2 );
+	}
+);
+
+it( 'requests the verified offer and waits for the full quantity', async () => {
+	const { add, request } = await threeUnitOffer( 1, 3 );
+	await waitFor( () => expect( add ).toBeEnabled() );
+	expect( add ).toHaveTextContent( '1 → 3' );
+	fireEvent.click( add );
+	await waitFor( () => expect( add ).toHaveTextContent( '× 3' ) );
+	expect( add ).toBeDisabled();
+	const body = JSON.parse( String( request.mock.calls[ 3 ][ 1 ]?.body ) );
+	expect( body ).toMatchObject( {
+		product_id: 42,
+		tool_call_id: 'action-1',
+	} );
+	expect( body ).not.toHaveProperty( 'quantity' );
+} );
+
+it( 'keeps the offer actionable after an incomplete receipt', async () => {
+	const { add } = await threeUnitOffer( 1, 1 );
+	await waitFor( () => expect( add ).toBeEnabled() );
+	fireEvent.click( add );
+	expect(
+		await screen.findByText(
+			'Check your solution draft before trying again.'
+		)
+	).toBeVisible();
+	expect( add ).toBeEnabled();
+} );
+
 it( 'accepts the cold question, keeps first-turn tools on disconnect, and retries the follow-up in place', async () => {
 	const fetcher = vi
 		.fn< typeof fetch >()
