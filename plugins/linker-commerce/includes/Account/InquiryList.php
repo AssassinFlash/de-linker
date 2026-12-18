@@ -172,15 +172,36 @@ final class InquiryList {
 		echo '<div class="linker-account-topic" data-inquiry-followups>';
 		echo '<strong>' . esc_html__( 'Follow-up requests', 'linker-commerce' ) . '</strong>';
 		foreach ( $receipts as $receipt ) {
-			$label   = 'contact' === $receipt->get_meta( '_linker_inquiry_source' )
-				? Form::intent_label( FormFields::intent( $receipt->get_meta( '_linker_inquiry_topic' ) ) )
-				: __( 'Repeat inquiry', 'linker-commerce' );
-			$created = $receipt->get_date_created();
-			$summary = '#' . $receipt->get_order_number() . ( $created ? ' · ' . wc_format_datetime( $created ) : '' );
-			echo '<a class="linker-account-btn is-ghost" data-followup-receipt href="' . esc_url( $receipt->get_view_order_url() ) . '">';
-			echo '<span>' . esc_html( $label ) . '<span class="linker-account-row-sub">' . esc_html( $summary ) . '</span></span></a>';
+			self::receipt_link( $receipt );
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * A buyer may have more than one request on the same quotation.
+	 *
+	 * @param WC_Order $receipt A visible, direct follow-up.
+	 */
+	private static function receipt_link( WC_Order $receipt ): void {
+		$label   = 'contact' === $receipt->get_meta( '_linker_inquiry_source' )
+			? Form::intent_label( FormFields::intent( $receipt->get_meta( '_linker_inquiry_topic' ) ) )
+			: __( 'Repeat inquiry', 'linker-commerce' );
+		$created = $receipt->get_date_created();
+		$summary = '#' . $receipt->get_order_number() . ( $created ? ' · ' . wc_format_datetime( $created ) : '' );
+		?>
+		<a class="linker-account-btn is-ghost" data-followup-receipt href="<?php echo esc_url( $receipt->get_view_order_url() ); ?>">
+			<span class="linker-account-row-main">
+				<?php echo esc_html( $label ); ?>
+				<span class="linker-account-row-meta">
+					<span class="linker-account-row-sub"><?php echo esc_html( $summary ); ?></span>
+					<span class="linker-account-pill" data-status="<?php echo esc_attr( $receipt->get_status() ); ?>">
+						<span class="linker-account-pill-dot" aria-hidden="true"></span>
+						<?php echo esc_html( self::buyer_status( $receipt ) ); ?>
+					</span>
+				</span>
+			</span>
+		</a>
+		<?php
 	}
 
 	/**
@@ -293,7 +314,16 @@ final class InquiryList {
 	 * @param WC_Order $order Inquiry.
 	 */
 	public function status_column( WC_Order $order ): void {
-		echo esc_html( Statuses::customer_label( $order, wc_get_order_status_name( $order->get_status() ) ) );
+		echo esc_html( self::buyer_status( $order ) );
+	}
+
+	/**
+	 * Keep receipt links and the account list consistent for issued documents.
+	 *
+	 * @param WC_Order $order Customer inquiry.
+	 */
+	private static function buyer_status( WC_Order $order ): string {
+		return Statuses::customer_label( $order, wc_get_order_status_name( $order->get_status() ) );
 	}
 
 	/**

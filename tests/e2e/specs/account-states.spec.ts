@@ -31,6 +31,7 @@ import {
 	findReceipt,
 	issueOwnerFiles,
 	removeOwnerFiles,
+	supportReceipts,
 } from '../lib/account-documents';
 import { seedConsentCookies } from '../lib/consent';
 
@@ -1174,10 +1175,12 @@ for (const language of LANGUAGES) {
 			});
 			let later = 0;
 			let support = 0;
+			let resolved = 0;
 			try {
 				const files = issueOwnerFiles(owner, language.lang);
 				later = files.later;
 				support = files.support;
+				resolved = files.resolved;
 				await seedConsentCookies(context);
 				const page = await context.newPage();
 				await signIn(page, owner, language.account);
@@ -1259,26 +1262,19 @@ for (const language of LANGUAGES) {
 				await expect(page).toHaveURL(inquiryUrl);
 				await expectNoOverflow(page, width);
 				await shot(page, `${tag}-owner-quotation`);
-				const followUp = page.locator(
-					'[data-inquiry-followups] a[data-followup-receipt]'
-				);
-				await expect(followUp).toHaveCount(1);
-				await expect(followUp).toContainText(
+				for (const { id, request } of await supportReceipts(
+					page,
+					files,
 					english
-						? 'Support after delivery'
-						: 'Hilfe nach der Lieferung'
-				);
-				await expect(followUp).toContainText('#' + support);
-				expect(
-					(await followUp.boundingBox())!.height
-				).toBeGreaterThanOrEqual(44);
-				await followUp.click();
-				await expect(page).toHaveURL((url) =>
-					url.pathname.endsWith('/' + support + '/')
-				);
-				await expectNoOverflow(page, width);
-				await page.locator('a[data-previous-receipt]').click();
-				await expect(page).toHaveURL(inquiryUrl);
+				)) {
+					await request.click();
+					await expect(page).toHaveURL((url) =>
+						url.pathname.endsWith('/' + id + '/')
+					);
+					await expectNoOverflow(page, width);
+					await page.locator('a[data-previous-receipt]').click();
+					await expect(page).toHaveURL(inquiryUrl);
+				}
 				const pdf = await downloadPDF(
 					page,
 					page.locator('[data-action="quotation"]'),
@@ -1300,7 +1296,7 @@ for (const language of LANGUAGES) {
 			} finally {
 				await context.close();
 				removeOwnerFiles(owner);
-				remove([owner, other], [owner.order, later, support]);
+				remove([owner, other], [owner.order, later, support, resolved]);
 			}
 		});
 

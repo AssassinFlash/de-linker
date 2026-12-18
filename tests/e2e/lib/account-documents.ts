@@ -18,6 +18,7 @@ export function issueOwnerFiles(
 	report_sha: string;
 	later: number;
 	support: number;
+	resolved: number;
 } {
 	return JSON.parse(
 		wp([
@@ -67,8 +68,9 @@ export function issueOwnerFiles(
 			$stored = $reports->write( ${owner.solution}, 'saved-solution-archive', $report );
 			update_post_meta( ${owner.solution}, \Linker\Commerce\Account\SavedSolutions::REPORT_META, $stored );
 			$later = wc_create_order( array( 'customer_id' => ${owner.id}, 'status' => 'cancelled' ) );
+			$resolved = wc_create_order( array( 'customer_id' => ${owner.id}, 'status' => 'completed' ) );
 			$support = wc_create_order( array( 'customer_id' => ${owner.id}, 'status' => 'inquiry-received' ) );
-			foreach ( [ $support, $later ] as $request ) {
+			foreach ( [ $support, $resolved, $later ] as $request ) {
 				$request->update_meta_data( '_linker_inquiry_source', 'contact' );
 				$request->update_meta_data( '_linker_inquiry_topic', 'support' );
 				$request->update_meta_data( \Linker\Commerce\Contact\InquiryReference::META, (string) $order->get_id() );
@@ -80,6 +82,7 @@ export function issueOwnerFiles(
 				'report_sha' => hash_file( 'sha256', $reports->path( $stored ) ),
 				'later' => $later->get_id(),
 				'support' => $support->get_id(),
+				'resolved' => $resolved->get_id(),
 			] );`,
 		]).trim()
 	);
@@ -131,4 +134,36 @@ export async function findReceipt(
 	);
 	await expect(exact).toBeVisible();
 	return exact;
+}
+
+/** Match each visible status to the link for its own support receipt. */
+export async function supportReceipts(
+	page: Page,
+	files: Pick<ReturnType<typeof issueOwnerFiles>, 'support' | 'resolved'>,
+	english: boolean
+) {
+	const { support, resolved } = files;
+	const receipts = page.locator(
+		'[data-inquiry-followups] a[data-followup-receipt]'
+	);
+	await expect(receipts).toHaveCount(2);
+	const requests = [];
+	for (const [id, status] of [
+		[support, english ? 'Inquiry received' : 'Anfrage eingegangen'],
+		[resolved, english ? 'Completed' : 'Abgeschlossen'],
+	] as const) {
+		const request = receipts.and(page.locator(`[href$="/${id}/"]`));
+		await expect(request).toContainText(
+			english ? 'Support after delivery' : 'Hilfe nach der Lieferung'
+		);
+		await expect(request).toContainText('#' + id);
+		await expect(request.locator('.linker-account-pill')).toHaveText(
+			status
+		);
+		expect((await request.boundingBox())!.height).toBeGreaterThanOrEqual(
+			44
+		);
+		requests.push({ id, request });
+	}
+	return requests;
 }
