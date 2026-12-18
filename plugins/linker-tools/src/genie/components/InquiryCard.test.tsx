@@ -91,6 +91,7 @@ function wire( value: InquiryState ) {
 		summary: value.summary,
 		sent: value.sent,
 		page_url: value.pageUrl,
+		prefill_nonce: 'card-only',
 	};
 }
 
@@ -481,3 +482,41 @@ test( 'the same SKU keeps its own project on each line and after a draft change'
 		calls.find( ( call ) => 'POST' === call.method )?.body?.lines
 	).toBe( 'digest-1' );
 } );
+
+test.each( [ '2 × ET\nBy 30 June', '' ] )(
+	'opening the full page posts only the edited note %j and a preview nonce',
+	async ( message ) => {
+		const { fetcher, calls } = route( [
+			state( { pageUrl: '/inquiry/' } ),
+		] );
+		const submit = vi
+			.spyOn( HTMLFormElement.prototype, 'submit' )
+			.mockImplementation( function ( this: HTMLFormElement ) {
+				expect( this.method ).toBe( 'post' );
+				expect( this.action ).toBe(
+					window.location.origin + '/inquiry/'
+				);
+				expect( Object.fromEntries( new FormData( this ) ) ).toEqual( {
+					linker_genie_message: message,
+					linker_genie_prefill_nonce: 'card-only',
+				} );
+			} );
+		try {
+			card( fetcher );
+			await guestDetails();
+			fireEvent.change( screen.getByLabelText( 'Message' ), {
+				target: { value: message },
+			} );
+			fireEvent.click(
+				screen.getByLabelText( 'Attach the conversation summary' )
+			);
+			fireEvent.click(
+				screen.getByRole( 'link', { name: 'Open the inquiry page' } )
+			);
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( calls.map( ( call ) => call.method ) ).toEqual( [ 'GET' ] );
+		} finally {
+			submit.mockRestore();
+		}
+	}
+);

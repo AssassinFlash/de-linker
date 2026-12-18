@@ -30,6 +30,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
+use Linker\Commerce\Inquiry\FormRequest;
 use Linker\Commerce\Planning\DraftContents;
 use Linker\Commerce\Planning\ProjectReview;
 use Linker\Commerce\Products\Publication;
@@ -151,17 +152,18 @@ class InquiryRequest {
 		$message      = null !== $summary ? (string) ( $summary['note'] ?? '' ) : '';
 		$reply        = new WP_REST_Response(
 			array(
-				'conversation' => $conversation,
-				'source'       => NativeTransfer::source( $conversation, $this->thread->read( $conversation ) ),
-				'account'      => $this->customer(),
-				'lines'        => $draft['lines'],
-				'lines_digest' => $draft['digest'],
-				'message'      => $message,
-				'summary'      => null !== $summary ? (string) ( $summary['summary'] ?? '' ) : '',
-				'sent'         => $conversation > 0 ? $this->existing( $conversation, $locale, $request->get_param( 'tool_call_id' ) ) : null,
-				'page_url'     => $this->page_url( $locale ),
+				'conversation'  => $conversation,
+				'source'        => NativeTransfer::source( $conversation, $this->thread->read( $conversation ) ),
+				'account'       => $this->customer(),
+				'lines'         => $draft['lines'],
+				'lines_digest'  => $draft['digest'],
+				'message'       => $message,
+				'summary'       => null !== $summary ? (string) ( $summary['summary'] ?? '' ) : '',
+				'sent'          => $conversation > 0 ? $this->existing( $conversation, $locale, $request->get_param( 'tool_call_id' ) ) : null,
+				'page_url'      => $this->page_url( $locale ),
+				'prefill_nonce' => $conversation > 0 && class_exists( FormRequest::class ) ? FormRequest::preview_nonce() : '',
 				// Nothing to send: the card leads to the request page.
-				'ready'        => array() !== $draft['lines'] || '' !== trim( $message ),
+				'ready'         => array() !== $draft['lines'] || '' !== trim( $message ),
 			)
 		);
 		$reply->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );

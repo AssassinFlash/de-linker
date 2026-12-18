@@ -30,6 +30,7 @@ import { useInquiryReview } from '../shared/useInquiryReview';
 import type { Locale } from '../types';
 import type { PageContext } from '../api/turn';
 import {
+	openInquiryReview,
 	readInquiry,
 	sendInquiry,
 	type InquiryFailure,
@@ -128,6 +129,7 @@ export function InquiryCard( {
 	const [ email, setEmail ] = useState( '' );
 	const [ company, setCompany ] = useState( '' );
 	const [ message, setMessage ] = useState( '' );
+	const [ edited, setEdited ] = useState( false );
 	const [ attach, setAttach ] = useState( true );
 	const [ consent, setConsent ] = useState( false );
 	const [ trap, setTrap ] = useState( '' );
@@ -164,6 +166,7 @@ export function InquiryCard( {
 			setEmail( read.account?.email ?? '' );
 			setCompany( read.account?.company ?? '' );
 			setMessage( read.message );
+			setEdited( false );
 			setAttach( '' !== read.summary );
 			if ( read.sent ) {
 				setSent( read.sent );
@@ -367,7 +370,10 @@ export function InquiryCard( {
 				rows={ 4 }
 				maxLength={ 5000 }
 				value={ message }
-				onChange={ ( event ) => setMessage( event.target.value ) }
+				onChange={ ( event ) => {
+					setMessage( event.target.value );
+					setEdited( true );
+				} }
 			/>
 			{ '' !== ( state?.summary ?? '' ) ? (
 				<div className="linker-genie-inquiry__summary">
@@ -504,6 +510,19 @@ export function InquiryCard( {
 						className="linker-genie-inquiry__edit"
 						data-genie-handoff=""
 						href={ state.pageUrl }
+						onClick={ ( event ) => {
+							if ( sending || loading ) {
+								event.preventDefault();
+								return;
+							}
+							widget.cancel();
+							if ( edited ) {
+								event.preventDefault();
+								if ( ! openInquiryReview( state, message ) ) {
+									setFailure( 'changed' );
+								}
+							}
+						} }
 					>
 						{ __( 'Open the inquiry page', 'linker-tools' ) }
 					</a>

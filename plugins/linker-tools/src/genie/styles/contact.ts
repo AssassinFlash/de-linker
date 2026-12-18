@@ -202,7 +202,31 @@ export const contact = /* css */ `
 .linker-genie-inquiry__error {
 	color: #982811;
 }
-.linker-genie-inquiry :is(label:has(input[type='checkbox']), a) {
+.linker-genie-inquiry__summary {
+	display: grid;
+	gap: 8px;
+	margin: 8px 0 14px;
+}
+.linker-genie-inquiry__details summary {
+	display: list-item;
+	min-height: 44px;
+	padding-block: 10px;
+	cursor: pointer;
+	color: #065f46;
+}
+.linker-genie-inquiry :is(.linker-genie-inquiry__switch, .linker-genie-inquiry__consent) {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.linker-genie-inquiry input[type='checkbox'] {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+}
+.linker-genie-inquiry :is(.linker-genie-inquiry__switch, .linker-genie-inquiry__consent) > label,
+.linker-genie-inquiry a {
 	display: flex;
 	align-items: center;
 	gap: 8px;
