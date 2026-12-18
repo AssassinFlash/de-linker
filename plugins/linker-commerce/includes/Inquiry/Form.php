@@ -160,6 +160,15 @@ final class Form {
 			$note = AccountResume::take();
 			if ( empty( $this->flash['fields'] ) && '' !== $note ) {
 				$this->flash['resume_message'] = $note;
+			} elseif ( empty( $this->flash['fields'] ) && empty( $this->flash['error'] ) ) {
+				$message = FormRequest::preview_message();
+				if ( is_wp_error( $message ) ) {
+					$this->flash['error']        = $message->get_error_message();
+					$this->flash['error_locale'] = get_locale();
+				} elseif ( null !== $message ) {
+					// Explicitly cleared text must also take precedence over stale handoffs.
+					$this->flash['fields'] = array( 'message' => $message );
+				}
 			}
 			$template = str_replace( '{{inquiry-fields}}', self::fields_template(), Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/inquiry/form.html' ) );
 			if ( ! is_user_logged_in() && ! isset( $this->flash['retry'] ) ) {
