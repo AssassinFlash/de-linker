@@ -199,6 +199,7 @@ async function scenario( width, workspace, recover = false ) {
 }
 // The closed launcher yields to actions, matrix cards and account totals.
 for ( const [ region, action ] of [
+	[ 'tv-blog-search-v1', '.journal-card a' ],
 	[ 'tv-storefront-cart', 'button' ],
 	[ 'order', '.linker-account-detail .amount' ],
 	[ 'account', '.linker-account-status' ],
@@ -243,6 +244,13 @@ for ( const [ region, action ] of [
 	);
 	const win = dom.window;
 	const doc = win.document;
+	if ( region === 'tv-blog-search-v1' ) {
+		doc.body.className = 'search';
+		const results = doc.querySelector( 'main' );
+		results.className = 'linker-journal';
+		results.innerHTML =
+			'<article class="journal-card"><a href="/product/inverter/">10 kW inverter</a></article>';
+	}
 	if ( region === 'footer' || region === 'footer-only' ) {
 		doc.body.insertAdjacentHTML(
 			'beforeend',
