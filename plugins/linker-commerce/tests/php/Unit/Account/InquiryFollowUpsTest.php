@@ -40,6 +40,7 @@ final class InquiryFollowUpsTest extends TestCase {
 		WP_Mock::userFunction( 'home_url' )->andReturn( 'https://example.test/' );
 		WP_Mock::userFunction( 'sanitize_key' )->andReturnUsing( 'strtolower' );
 		WP_Mock::userFunction( 'wc_format_datetime' )->andReturn( '17 December 2026' );
+		WP_Mock::userFunction( 'wc_get_order_status_name' )->andReturnUsing( static fn ( string $status ): string => 'completed' === $status ? 'Completed' : 'Inquiry received' );
 		WP_Mock::expectFilterAdded( 'woocommerce_valid_order_statuses_for_order_again', \Closure::class, PHP_INT_MAX );
 		WP_Mock::expectAction( 'woocommerce_view_order', 100 );
 		WP_Mock::userFunction( 'remove_filter' )->andReturn( true );
@@ -58,6 +59,7 @@ final class InquiryFollowUpsTest extends TestCase {
 			$this->receipt( 103, array( '_linker_inquiry_source' => 'inquiry' ) ),
 			$this->receipt( 102, array( '_linker_inquiry_topic' => 'offer' ) ),
 			$this->receipt( 101 ),
+			$this->receipt( 110, array(), 6, 'completed' ),
 			$this->receipt( 104, array(), 7 ),
 			$this->receipt( 105, array( ReviewState::ERASED => true ) ),
 			$this->receipt( 106, array( BusinessRecord::ERASED => true ) ),
@@ -80,15 +82,20 @@ final class InquiryFollowUpsTest extends TestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'Follow-up requests', $html );
 		$this->assertStringContainsString( 'Request support after delivery', $html );
-		$this->assertSame( 3, substr_count( $html, 'https://example.test/inquiry/' ) );
+		$this->assertSame( 4, substr_count( $html, 'https://example.test/inquiry/' ) );
 		foreach ( array(
 			103 => 'Repeat inquiry',
 			102 => 'Price & availability',
 			101 => 'Support after delivery',
+			110 => 'Support after delivery',
 		) as $id => $label ) {
-			$this->assertStringContainsString( 'href="https://example.test/inquiry/' . $id . '/"', $html );
-			$this->assertStringContainsString( '#Q-' . $id, $html );
-			$this->assertStringContainsString( $label, $html );
+			$href = 'href="https://example.test/inquiry/' . $id . '/"';
+			$this->assertStringContainsString( $href, $html );
+			$link = explode( '</a>', explode( $href, $html, 2 )[1], 2 )[0];
+			$this->assertStringContainsString( '#Q-' . $id, $link );
+			$this->assertStringContainsString( $label, $link );
+			$this->assertStringContainsString( 110 === $id ? 'Completed' : 'Inquiry received', $link );
+			$this->assertStringNotContainsString( 110 === $id ? 'Inquiry received' : 'Completed', $link );
 		}
 		$this->assertStringContainsString( '17 December 2026', $html );
 	}
