@@ -402,25 +402,28 @@ final class ProductSummary {
 		$stages     = array(
 			array(
 				'label' => __( 'New system', 'linker-commerce' ),
-				/* translators: %s: product name with item number. */
+				/* translators: %s: product name and model. */
 				'lead'  => __( 'I am planning a new system with %s.', 'linker-commerce' ),
 			),
 			array(
 				'label' => __( 'Extend an existing system', 'linker-commerce' ),
-				/* translators: %s: product name with item number. */
+				/* translators: %s: product name and model. */
 				'lead'  => __( 'I am extending an existing system with %s.', 'linker-commerce' ),
 			),
 			array(
 				'label' => __( 'Replace an existing unit', 'linker-commerce' ),
-				/* translators: %s: product name with item number. */
+				/* translators: %s: product name and model. */
 				'lead'  => __( 'I am replacing a unit in an existing system with %s.', 'linker-commerce' ),
 			),
 		);
+		// The signed product ID identifies the item. A second code in the question
+		// would be parsed as another model, outside the public catalogue.
+		$title = trim( (string) $view['title'] );
 		// A delivery question routes to sales. Keep this first turn about the selected system.
 		$tail = __( 'Please check compatibility and identify any missing components. Ask one question at a time about the existing model, quantity, installation postcode or installation date.', 'linker-commerce' );
 		$html = '';
 		foreach ( $stages as $stage ) {
-			$message = sprintf( (string) $stage['lead'], trim( (string) $view['title'] . ' (' . (string) $view['sku'] . ')' ) ) . ' ' . $tail;
+			$message = sprintf( (string) $stage['lead'], $title ) . ' ' . $tail;
 			$html   .= '<button type="button" class="pdp-project-choice"';
 			foreach ( $shared as $attribute => $value ) {
 				$html .= ' ' . $attribute . '="' . esc_attr( $value ) . '"';
