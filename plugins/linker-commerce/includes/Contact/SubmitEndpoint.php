@@ -86,13 +86,15 @@ final class SubmitEndpoint {
 			'invalid', 'pending'          => 422,
 			default                       => 400,
 		};
+		$refused = Outcome::REFUSED === Outcome::of( $code );
 		return SessionEndpoint::private_response(
 			array(
-				'ok'        => false,
-				'state'     => $state,
-				'code'      => $code,
-				'retryMode' => Outcome::REFUSED === Outcome::of( $code ) ? 'rotate' : 'same_request',
-				'message'   => $message,
+				'ok'           => false,
+				'state'        => $state,
+				'code'         => $code,
+				'retryMode'    => $refused ? 'rotate' : 'same_request',
+				'previewNonce' => $refused ? FormFields::preview_nonce() : '',
+				'message'      => $message,
 			),
 			$status
 		);

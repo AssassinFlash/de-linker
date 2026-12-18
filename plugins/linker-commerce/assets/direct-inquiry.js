@@ -58,10 +58,63 @@
 		showScope();
 	}
 
-	function error(message) {
+	function error(message, previewNonce) {
 		const alert = find('[data-inq-error]');
+		const link = alert.querySelector('a');
 		alert.querySelector('span').textContent = message;
 		alert.hidden = !message;
+		// Until receipt is known, only the original request can safely be retried.
+		link.hidden = !message || Boolean(attempt);
+		link.onclick = null;
+		if (link.hidden) return;
+		const page = new URL(template.content.querySelector('[data-inq-error] a').getAttribute('href'), location.href);
+		if (page.origin !== location.origin) {
+			link.hidden = true;
+			return;
+		}
+		page.searchParams.set('intent', intent());
+		if (context.url) {
+			const source = new URL(context.url, location.href);
+			if (source.origin === location.origin) page.searchParams.set('source', source.origin + source.pathname);
+		}
+		page.hash = 'contact-form';
+		link.href = page.href;
+		if (previewNonce) link.onclick = event => {
+			if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			openContact(page, previewNonce);
+		};
+	}
+
+	function intent() {
+		return context.intent || (context.product_id ? 'product' : 'project');
+	}
+
+	// A private, read-only navigation. Never pass the submission identity or the buyer's consent.
+	function openContact(page, nonce) {
+		const current = fields();
+		const draft = document.createElement('form');
+		draft.method = 'post';
+		draft.action = page.href;
+		draft.hidden = true;
+		for (const [key, value] of Object.entries({
+			nonce,
+			message: current.message,
+			selection: current.linker_contact_selection,
+		})) {
+			if (value === undefined) continue;
+			const input = document.createElement('input');
+			input.type = 'hidden';
+			input.name = 'linker_contact_preview_' + key;
+			input.value = value;
+			draft.append(input);
+		}
+		document.body.append(draft);
+		try {
+			draft.submit();
+		} finally {
+			draft.remove();
+		}
 	}
 
 	async function issueSession() {
@@ -155,7 +208,7 @@
 		const values = Object.fromEntries(new FormData(form));
 		if (context.project) values.message = context.title + '\n' + values.message;
 		values.lang = document.documentElement.lang.startsWith('de') ? 'de' : 'en';
-		values.intent = context.intent || (context.product_id ? 'product' : 'project');
+		values.intent = intent();
 		if (context.url) {
 			values.linker_contact_selection = JSON.stringify({ source: context.url, selection: context.selection || {} });
 			values.linker_contact_selection_include = '1';
@@ -218,7 +271,7 @@
 					const marker = find('[data-linker-turnstile]');
 					if (marker) window.linkerTurnstile?.refresh(marker);
 				}
-				error(result.message || dialog.dataset.submitError);
+				error(result.message || dialog.dataset.submitError, result.previewNonce);
 				return;
 			}
 			completed = true;
