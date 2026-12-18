@@ -11,6 +11,7 @@ namespace Linker\Tools\Genie;
 
 use Linker\Commerce\Account\AuthTemplates;
 use Linker\Commerce\Presentation\ContactChannels;
+use Linker\Commerce\Storefront\ProductView;
 
 /**
  * Prints the opening prompts per page type and the dock on every page. The
@@ -315,7 +316,7 @@ class Entries {
 			$register = '' === $register ? '' : add_query_arg( $query, $register );
 		}
 		return sprintf(
-			'<div data-linker-app="genie" data-surface="%1$s" data-locale="%2$s" data-page-type="%3$s" data-product-id="%4$s" data-solution-id="" data-conversations-url="%5$s" data-rest-url="%6$s"%7$s data-disclosure="%8$s" data-account-url="%9$s" data-workspace-url="%10$s" data-prompts=\'%11$s\' data-page=\'%12$s\' data-signed-in="%13$s" data-retention-days="%14$s" data-inquiry-url="%15$s" data-register-url="%16$s" %17$s data-whatsapp-url="%18$s" data-request-page-url="%19$s" data-support-phone="%20$s"></div>',
+			'<div data-linker-app="genie" data-surface="%1$s" data-locale="%2$s" data-page-type="%3$s" data-product-id="%4$s" data-solution-id="" data-conversations-url="%5$s" data-rest-url="%6$s"%7$s data-disclosure="%8$s" data-account-url="%9$s" data-workspace-url="%10$s" data-prompts=\'%11$s\' data-page=\'%12$s\' data-signed-in="%13$s" data-retention-days="%14$s" data-inquiry-url="%15$s" data-register-url="%16$s" %17$s data-whatsapp-url="%18$s" data-request-page-url="%19$s" data-support-phone="%20$s" data-project-supply="%21$s" data-supply-request="%22$s"></div>',
 			esc_attr( $surface ),
 			esc_attr( $locale ),
 			esc_attr( $page['type'] ),
@@ -337,7 +338,10 @@ class Entries {
 			$signed_in ? 'data-genie-nonce-url="' . esc_url( admin_url( 'admin-ajax.php?action=rest-nonce' ) ) . '"' : '',
 			esc_attr( esc_url_raw( class_exists( ContactChannels::class ) ? ContactChannels::url() : '' ) ),
 			esc_attr( esc_url_raw( (string) apply_filters( 'linker_genie_inquiry_page', '', $locale ) ) ), // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Existing native inquiry-page seam owned by InquiryRequest.
-			esc_attr( class_exists( ContactChannels::class ) ? ContactChannels::GERMANY_PHONE : '' )
+			esc_attr( class_exists( ContactChannels::class ) ? ContactChannels::GERMANY_PHONE : '' ),
+			// Woo also accepts backorders. Use the storefront wording for both states.
+			esc_attr( class_exists( ProductView::class ) ? ProductView::availability_label( true ) : '' ),
+			esc_attr( class_exists( ProductView::class ) ? ProductView::availability_label( false ) : '' )
 		);
 	}
 

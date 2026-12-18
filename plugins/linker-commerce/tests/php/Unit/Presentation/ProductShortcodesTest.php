@@ -1904,6 +1904,9 @@ final class ProductShortcodesTest extends TestCase {
 		$html = $this->pdp( true )->summary->pdp_project_choices();
 
 		$this->assertSame( 3, substr_count( $html, 'data-project-message=' ) );
+		$this->assertSame( 3, substr_count( $html, 'check compatibility' ) );
+		$this->assertSame( 3, substr_count( $html, 'one question at a time' ) );
+		$this->assertStringNotContainsString( 'delivery', strtolower( $html ) );
 		$this->assertStringContainsString( 'New system', $html );
 		$this->assertStringNotContainsString( 'nameplate', $html );
 		$this->assertStringNotContainsString( 'data-linker-assistant-open', $html );

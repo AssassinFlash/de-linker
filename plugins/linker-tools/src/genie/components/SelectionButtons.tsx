@@ -4,6 +4,7 @@ import type { SavedList } from '../useSelectionActions';
 
 export function SelectionButtons( {
 	add,
+	canAdd = true,
 	save,
 	busy,
 	inDraft,
@@ -11,6 +12,7 @@ export function SelectionButtons( {
 	productId,
 }: {
 	call: string;
+	canAdd?: boolean;
 	productId?: number;
 	inDraft: boolean;
 	busy: boolean;
@@ -27,30 +29,32 @@ export function SelectionButtons( {
 	const done = state === 'added' || inDraft;
 	return (
 		<>
-			<button
-				type="button"
-				className={
-					'g-pcard-draft' + ( done ? ' g-pcard-draft--on' : '' )
-				}
-				disabled={ busy || done || state === 'adding' }
-				onClick={ async () => {
-					setState( 'adding' );
-					try {
-						await add( call, productId );
-						setState( 'added' );
-					} catch {
-						setState( 'error' );
+			{ canAdd && (
+				<button
+					type="button"
+					className={
+						'g-pcard-draft' + ( done ? ' g-pcard-draft--on' : '' )
 					}
-				} }
-			>
-				{ done ? '✓ ' : '+ ' }
-				{ productId
-					? __( 'Solution draft', 'linker-tools' )
-					: __(
-							'Add all matches to solution draft',
-							'linker-tools'
-						) }
-			</button>
+					disabled={ busy || done || state === 'adding' }
+					onClick={ async () => {
+						setState( 'adding' );
+						try {
+							await add( call, productId );
+							setState( 'added' );
+						} catch {
+							setState( 'error' );
+						}
+					} }
+				>
+					{ done ? '✓ ' : '+ ' }
+					{ productId
+						? __( 'Solution draft', 'linker-tools' )
+						: __(
+								'Add all matches to solution draft',
+								'linker-tools'
+							) }
+				</button>
+			) }
 			{ saved ? (
 				<a className="g-pcard-save" href={ saved.url }>
 					{ saved.id

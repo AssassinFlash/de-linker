@@ -16449,14 +16449,6 @@ msgid "Check your solution draft before trying again."
 msgstr "Prüfen Sie Ihren Lösungsentwurf, bevor Sie es erneut versuchen."
 
 #: build/genie.js:1
-msgid "In stock"
-msgstr "Auf Lager"
-
-#: build/genie.js:1
-msgid "Temporarily out of stock"
-msgstr "Vorübergehend nicht auf Lager"
-
-#: build/genie.js:1
 msgid "One model checked"
 msgstr "Ein Modell geprüft"
 

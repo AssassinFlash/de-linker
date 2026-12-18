@@ -1,5 +1,5 @@
 import { createRoot } from '@wordpress/element';
-import { readConfig } from './config';
+import { readConversationConfig } from './config';
 import { Surface } from './Surface';
 import { shadowCss } from './shadowCss';
 import './genie.css';
@@ -14,5 +14,7 @@ if ( host && ! host.shadowRoot ) {
 	style.textContent = shadowCss;
 	const mount = document.createElement( 'div' );
 	root.append( style, mount );
-	createRoot( mount ).render( <Surface config={ readConfig( host ) } /> );
+	createRoot( mount ).render(
+		<Surface config={ readConversationConfig( host ) } />
+	);
 }

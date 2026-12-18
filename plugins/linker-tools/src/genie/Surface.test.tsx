@@ -8,7 +8,7 @@ import {
 import { afterEach, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { Surface } from './Surface';
-import { readConfig } from './config';
+import { readConfig, readConversationConfig } from './config';
 
 function committedId( question: string ) {
 	return (
@@ -179,6 +179,41 @@ it.each( [
 			: undefined
 	);
 } );
+it.each( [ true, false, undefined ] )(
+	'uses storefront supply labels and safe draft actions for in_stock=%s',
+	async ( flag ) => {
+		const host = document.createElement( 'div' );
+		host.dataset.projectSupply = 'Projektlieferung — Lieferzeit im Angebot';
+		host.dataset.supplyRequest = 'Verfügbarkeit auf Projektanfrage';
+		vi.stubGlobal(
+			'fetch',
+			vi
+				.fn< typeof fetch >()
+				.mockResolvedValueOnce( Response.json( auth ) )
+				.mockResolvedValueOnce(
+					stream( 'search_ci_products', {
+						items: [ { ...item, in_stock: flag } ],
+					} )
+				)
+		);
+		mockResizeObserver();
+		render( <Surface config={ readConversationConfig( host ) } /> );
+		open( 'saj' );
+		await screen.findByText( 'CHS2-50K' );
+		expect(
+			screen.getByText(
+				flag ? host.dataset.projectSupply : host.dataset.supplyRequest
+			)
+		).toBeVisible();
+		expect( screen.queryByText( /in stock|out of stock/i ) ).toBeNull();
+		expect(
+			screen.getByRole( 'button', { name: 'Save list' } )
+		).toBeEnabled();
+		const add = screen.queryByRole( 'button', { name: /Solution draft/ } );
+		expect( add !== null ).toBe( flag === true );
+		expect( add?.hasAttribute( 'disabled' ) ).not.toBe( true );
+	}
+);
 it( 'accepts the cold question, keeps first-turn tools on disconnect, and retries the follow-up in place', async () => {
 	const fetcher = vi
 		.fn< typeof fetch >()
