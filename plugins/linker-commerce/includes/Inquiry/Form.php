@@ -400,6 +400,19 @@ final class Form {
 	}
 
 	/**
+	 * Keep the product's visibility rules and label only prices displayed net.
+	 *
+	 * @param \WC_Product $product Current draft item.
+	 */
+	private function unit_price( \WC_Product $product ): string {
+		$price = wp_kses_post( $product->get_price_html() );
+		if ( '' === $price || '' === $product->get_price() || 'excl' !== get_option( 'woocommerce_tax_display_shop' ) ) {
+			return $price;
+		}
+		return esc_html__( 'Unit price (net)', 'linker-commerce' ) . ' · ' . $price;
+	}
+
+	/**
 	 * Current Woo lines, rendered through LC's row fragment.
 	 */
 	public function lines(): string {
@@ -433,7 +446,7 @@ final class Form {
 					'{{increase}}'           => esc_attr( sprintf( /* translators: %s: product name. */ __( 'Increase quantity for %s', 'linker-commerce' ), $product->get_name() ) ),
 					'{{key}}'                => esc_attr( $key ),
 					'{{label}}'              => esc_attr( sprintf( /* translators: %s: product name. */ __( 'Quantity for %s', 'linker-commerce' ), $product->get_name() ) ),
-					'{{price}}'              => wp_kses_post( $product->get_price_html() ),
+					'{{price}}'              => $this->unit_price( $product ),
 					'{{remove-url}}'         => esc_url( wc_get_cart_remove_url( $key ) ),
 					'{{remove}}'             => esc_html__( 'Remove', 'linker-commerce' ),
 					'{{remove-description}}' => esc_attr( sprintf( /* translators: %s: product name. */ __( 'Remove %s from the solution draft', 'linker-commerce' ), $product->get_name() ) ),

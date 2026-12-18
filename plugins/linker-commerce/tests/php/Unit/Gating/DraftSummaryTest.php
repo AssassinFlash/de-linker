@@ -72,7 +72,7 @@ final class DraftSummaryTest extends TestCase {
 		( new DraftSummary( $this->approved_state(), new PriceDisplay( $this->approved_state() ) ) )->guest_totals();
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'form="linker-woo-cart-form" class="checkout-button button alt wc-forward">Send inquiry</button>', $html );
+		$this->assertStringContainsString( 'form="linker-woo-cart-form" class="checkout-button button alt wc-forward">Continue to your inquiry</button>', $html );
 		$this->assertStringContainsString( 'href="https://example.test/my-account/register/" rel="nofollow">Create account</a>', $html );
 	}
 
@@ -91,7 +91,7 @@ final class DraftSummaryTest extends TestCase {
 		ob_start();
 		( new DraftSummary( new CommerceState( new Approval() ), new PriceDisplay( new CommerceState( new Approval() ) ) ) )->guest_totals();
 		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( 'Send inquiry</button>', $html );
+		$this->assertStringContainsString( 'Continue to your inquiry</button>', $html );
 		$this->assertStringNotContainsString( '/register/', $html );
 		$this->assertStringContainsString( 'href="https://example.test/genie/" data-linker-genie-open', $html );
 	}
@@ -139,7 +139,7 @@ final class DraftSummaryTest extends TestCase {
 			$html = (string) ob_get_clean();
 
 			$this->assertStringContainsString( $sentence, $html, $status );
-			$this->assertStringContainsString( 'Send inquiry', $html, $status );
+			$this->assertStringContainsString( 'Continue to your inquiry', $html, $status );
 			$this->assertStringNotContainsString( 'No account yet? Register', $html, $status );
 		}
 	}
@@ -162,7 +162,7 @@ final class DraftSummaryTest extends TestCase {
 		ob_start();
 		( new DraftSummary( $state, new PriceDisplay( $state ) ) )->proceed();
 		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( 'Send inquiry</button>', $html );
+		$this->assertStringContainsString( 'Continue to your inquiry</button>', $html );
 		$this->assertSame( 1, substr_count( $html, 'class="linker-form-assistant"' ) );
 		$this->assertStringContainsString( 'href="https://example.test/genie/" data-linker-genie-open', $html );
 	}

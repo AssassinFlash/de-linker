@@ -13,6 +13,7 @@ use Linker\Commerce\Inquiry\CheckoutRetry;
 use Linker\Commerce\Presentation\AccountLinks;
 use Linker\Commerce\Presentation\ContactChannels;
 use Linker\Commerce\Presentation\Tokens;
+use Linker\Commerce\Vocabulary\Terms;
 use WC_Order;
 use WC_Product;
 
@@ -120,7 +121,7 @@ final class DraftSummary {
 			Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/account/draft-proceed.html' ),
 			array(
 				'{{retry}}'   => $retry,
-				'{{inquiry}}' => esc_html__( 'Send inquiry', 'linker-commerce' ),
+				'{{inquiry}}' => esc_html( Terms::continue_to_inquiry() ),
 			)
 		);
 	}
