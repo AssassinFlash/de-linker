@@ -310,7 +310,7 @@ class Entries {
 		$workspace = $this->workspace_url();
 		$account   = WorkspaceUrls::page_url_for( 'my-account', $locale );
 		$register  = ! $signed_in && class_exists( AuthTemplates::class ) && 'yes' === get_option( 'woocommerce_enable_myaccount_registration' ) ? AuthTemplates::register_url() : '';
-		if ( ! $signed_in && 'workspace' === $surface ) {
+		if ( ! $signed_in ) {
 			$query    = array( 'redirect_to' => rawurlencode( $workspace ) );
 			$account  = add_query_arg( $query, $account );
 			$register = '' === $register ? '' : add_query_arg( $query, $register );
