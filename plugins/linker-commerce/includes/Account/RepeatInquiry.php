@@ -113,11 +113,12 @@ final class RepeatInquiry {
 				return $failure;
 			}
 			$cart    = WC()->cart;
-			$missing = $required;
-			foreach ( $cart->get_cart() as $line ) {
-				unset( $missing[ (int) $line['product_id'] ] );
-			}
+			$lines   = $cart->get_cart();
+			$held    = array_column( $lines, 'quantity', 'product_id' );
+			$missing = array_diff_key( $required, $held );
 			if ( ! $missing ) {
+				// A subset cannot represent the rest of the buyer's draft.
+				self::reselect( $lines, array_diff_key( $held, $required ) ? 0 : $order->get_id() );
 				return true;
 			}
 			$items = array();
@@ -143,9 +144,67 @@ final class RepeatInquiry {
 				remove_filter( 'woocommerce_add_cart_item', $tag );
 			}
 			return $result instanceof WP_Error ? $result : true;
-		} catch ( \RuntimeException $error ) {
+		} catch ( \Throwable $error ) {
 			return $failure;
 		}
+	}
+
+	/**
+	 * Only an entire repeated draft can change source. Preserve Woo keys and buyer quantities.
+	 *
+	 * @param array<string,array<string,mixed>> $before Current draft.
+	 * @param int                               $target Selected inquiry or zero for a partial match.
+	 * @throws \Throwable If Woo fails to store the changed receipt.
+	 */
+	private static function reselect( array $before, int $target ): void {
+		$prior = self::source( $before );
+		if ( ! $prior || $prior === $target ) {
+			return;
+		}
+		$lines = $before;
+		foreach ( array_keys( $before ) as $key ) {
+			if ( $target ) {
+				$lines[ $key ][ self::LINE_META ] = $target;
+			} else {
+				unset( $lines[ $key ][ self::LINE_META ] );
+			}
+		}
+		try {
+			self::save_lines( $lines );
+		} catch ( \Throwable $error ) {
+			self::save_lines( $before );
+			throw $error;
+		}
+	}
+
+	/**
+	 * Metadata-only changes do not trigger Woo's add or quantity hooks.
+	 *
+	 * @param array<string,array<string,mixed>> $lines Native cart lines.
+	 */
+	private static function save_lines( array $lines ): void {
+		$cart   = WC()->cart;
+		$native = new \WC_Cart_Session( $cart );
+		$cart->set_cart_contents( $lines );
+		WC()->session->set( 'cart', $native->get_cart_for_session() );
+		$native->persistent_cart_update();
+	}
+
+	/**
+	 * Manual selections, project drafts and mixed receipts have no single source.
+	 *
+	 * @param array<string,array<string,mixed>> $lines Native cart lines.
+	 */
+	private static function source( array $lines ): int {
+		$id = 0;
+		foreach ( $lines as $line ) {
+			$source = $line[ self::LINE_META ] ?? 0;
+			if ( ! is_int( $source ) || $source < 1 || ( $id && $id !== $source ) || isset( $line[ DraftContents::LINE_META ] ) ) {
+				return 0;
+			}
+			$id = $source;
+		}
+		return $id && ! DraftContents::reports() ? $id : 0;
 	}
 
 	/**
@@ -157,15 +216,8 @@ final class RepeatInquiry {
 		if ( ! $order->get_customer_id() || get_current_user_id() !== $order->get_customer_id() || ! did_action( 'woocommerce_cart_loaded_from_session' ) ) {
 			return;
 		}
-		$id = 0;
-		foreach ( WC()->cart->get_cart() as $line ) {
-			$source = $line[ self::LINE_META ] ?? 0;
-			if ( ! is_int( $source ) || $source < 1 || ( $id && $id !== $source ) || isset( $line[ DraftContents::LINE_META ] ) ) {
-				return;
-			}
-			$id = $source;
-		}
-		if ( ! $id || DraftContents::reports() ) {
+		$id = self::source( WC()->cart->get_cart() );
+		if ( ! $id ) {
 			return;
 		}
 		$previous = InquiryReference::resolve( $id );
