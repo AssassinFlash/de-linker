@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from linker_genie.lexicon import Vocabulary
-from linker_genie.parts_input import MAX_ROWS, Parsed, parse_table
+from linker_genie.parts_input import MAX_ROWS, SHEET_BREAK, Parsed, parse_table
 from linker_genie.parts_matching import Source
 from linker_genie.schema import AttachmentReading, TurnMessage
 
@@ -12,7 +12,7 @@ def rows_of_reading(reading: AttachmentReading) -> list[list[str]]:
     """A CSV/Excel reading's table: its text is tab-separated rows (attachments.py)."""
     rows: list[list[str]] = []
     for line in reading.text.splitlines():
-        if line.startswith("[") and line.endswith("]"):
+        if line != SHEET_BREAK and line.startswith("[") and line.endswith("]"):
             continue
         rows.append(line.split("\t"))
     return rows
@@ -33,7 +33,11 @@ def tables_from(batch: list[AttachmentReading], since: int) -> Source:
     unreadable = False
     for reading in batch:
         parsed = (
-            [] if reading.failed else parse_table(rows_of_reading(reading), MAX_ROWS)
+            []
+            if reading.failed
+            else parse_table(
+                rows_of_reading(reading), MAX_ROWS, truncated=reading.truncated
+            )
         )
         unreadable |= not parsed
         truncated |= reading.truncated or len(rows) + len(parsed) > MAX_ROWS

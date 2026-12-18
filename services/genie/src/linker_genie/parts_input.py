@@ -11,6 +11,8 @@ from linker_genie.figures import tag
 # 61-item bill of materials in 10 minutes, docs/research/2026-10-17-ai-assistants/
 # CN.md S32); 200 leaves three times that and keeps one turn's card sane.
 MAX_ROWS = 200
+# A control row in the saved tab-separated reading, never a product.
+SHEET_BREAK = "[next worksheet]"
 
 
 # A quantity above this is a typo, not an order: the row still matches, and the
@@ -300,8 +302,32 @@ def parse_text(text: str, limit: int) -> list[Parsed]:
     return rows
 
 
-def parse_table(rows: list[list[str]], limit: int) -> list[Parsed]:
-    """A table (CSV or Excel rows): the header's quantity column, else the number."""
+def parse_table(
+    rows: list[list[str]], limit: int, *, truncated: bool = False
+) -> list[Parsed]:
+    """Parse every tab with its own heading and preserve the workbook's order."""
+    if [SHEET_BREAK] not in rows:
+        return _parse_sheet(rows, limit)
+    parsed: list[Parsed] = []
+    start = 0
+    for index, row in enumerate([*rows, [SHEET_BREAK]]):
+        if row != [SHEET_BREAK]:
+            continue
+        tab = _parse_sheet(rows[start:index], limit - len(parsed), require_all=True)
+        if not tab and not (truncated and index == len(rows)):
+            # Only an explicit cut can leave the last tab without its data rows.
+            return []
+        parsed.extend(tab)
+        if len(parsed) >= limit:
+            break
+        start = index + 1
+    return parsed
+
+
+def _parse_sheet(
+    rows: list[list[str]], limit: int, *, require_all: bool = False
+) -> list[Parsed]:
+    """Use the header's quantity column or the row's standalone count."""
     header_at: int | None = None
     qty_column: int | None = None
     for index, row in enumerate(rows[:HEADER_ROWS]):
@@ -334,6 +360,9 @@ def parse_table(rows: list[list[str]], limit: int) -> list[Parsed]:
             item = _from_cells(row)
         if item is not None:
             parsed.append(item)
+        elif require_all and not _header(row) and any(cell.strip() for cell in row):
+            # A quantity with no model is not a complete line on another tab.
+            return []
         if len(parsed) >= limit:
             break
     return parsed

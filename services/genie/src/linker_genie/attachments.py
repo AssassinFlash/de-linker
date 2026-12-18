@@ -43,6 +43,7 @@ from linker_genie.facts import TurnFacts
 from linker_genie.figures import borrow_units, mark_amounts, tag
 from linker_genie.imaging import TARGET_PIXELS, encode
 from linker_genie.page import PAGE_CHARS, PASSAGE_CHARS, Passage, render, select
+from linker_genie.parts_input import SHEET_BREAK, parse_table
 from linker_genie.schema import (
     FIELD_CHARS,
     MAX_CSV_BYTES,
@@ -477,11 +478,7 @@ def _list_reading(item: _File, raw: bytes) -> AttachmentReading:
     rows without uploading it again. A file with no readable rows is a reading that
     says so (`unreadable_list`), never an exception.
     """
-    kind = (
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        if item.kind == "xlsx"
-        else "text/csv"
-    )
+    kind = XLSX_TYPE if item.kind == "xlsx" else "text/csv"
     try:
         table = parts.rows_of(raw, kind, limit=parts.MAX_ROWS + 1)
     except ValueError as error:
@@ -489,9 +486,12 @@ def _list_reading(item: _File, raw: bytes) -> AttachmentReading:
         return AttachmentReading(
             id=item.id, name=item.upload.name, kind="list", failed="unreadable_list"
         )
-    truncated = len(table) > parts.MAX_ROWS
-    table = table[: parts.MAX_ROWS]
-    if not parts.parse_table(table):
+    # Worksheet separators are metadata. Every real row, including headings,
+    # counts against the same budget as a single sheet.
+    limit = parts.MAX_ROWS + (table.count([SHEET_BREAK]) if item.kind == "xlsx" else 0)
+    truncated = len(table) > limit
+    table = table[:limit]
+    if not parse_table(table, parts.MAX_ROWS, truncated=truncated):
         return AttachmentReading(
             id=item.id, name=item.upload.name, kind="list", failed="unreadable_list"
         )
