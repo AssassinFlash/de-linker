@@ -25,6 +25,31 @@ final class AccountResume {
 		add_filter( 'woocommerce_registration_redirect', array( self::class, 'accept' ), 30 );
 	}
 
+	/** The review handoff never needs report credentials or a submission nonce.
+	 *
+	 * @param string $project Verified project ID and revision.
+	 */
+	public static function nonce( string $project ): string {
+		return wp_create_nonce( self::KEY . ':' . $project );
+	}
+
+	/** Resolve only a published planner URL for the exact project, or the configured checkout.
+	 *
+	 * @param string $target  Requested local return URL.
+	 * @param string $project Project ID and revision, empty at checkout.
+	 */
+	private static function matches( string $target, string $project ): bool {
+		if ( '' === $target ) {
+			return false;
+		}
+		if ( '' === $project ) {
+			return wc_get_checkout_url() === $target;
+		}
+		return 1 === preg_match( '/\A([a-f0-9]{32}):[1-9][0-9]{0,9}(?::[a-f0-9]{32})?\z/', $project, $match )
+			&& str_ends_with( $target, '?project=' . $match[1] )
+			&& AccountReturn::validated( $target ) === $target;
+	}
+
 	/** Keep a single short-lived message in Woo. The account form holds only its random ticket. */
 	public static function ticket(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Validate the checkout nonce below, or repeat an existing ticket after failed sign-in.
@@ -32,13 +57,19 @@ final class AccountResume {
 			return;
 		}
 		$target = AccountReturn::requested();
-		if ( '' === $target || wc_get_checkout_url() !== $target || is_user_logged_in() ) {
+		if ( '' === $target || is_user_logged_in() ) {
 			return;
 		}
 		$session = WC()->session;
-		if ( isset( $_POST['linker_resume_message'], $_POST['linker_resume_nonce'] ) && is_string( $_POST['linker_resume_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['linker_resume_nonce'] ) ), FormRequest::ACTION ) ) {
+		if ( isset( $_POST['linker_resume_message'], $_POST['linker_resume_nonce'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- The project-specific nonce is checked below.
+			$project = isset( $_POST['linker_resume_project'] ) && is_string( $_POST['linker_resume_project'] ) ? sanitize_text_field( wp_unslash( $_POST['linker_resume_project'] ) ) : '';
+			$action  = '' === $project ? FormRequest::ACTION : self::KEY . ':' . $project;
+			if ( ! self::matches( $target, $project ) || ! is_string( $_POST['linker_resume_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['linker_resume_nonce'] ) ), $action ) ) {
+				return;
+			}
 			$message = FormFields::long_text( wp_unslash( $_POST['linker_resume_message'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Native textarea sanitizer.
-			if ( '' === $message ) {
+			if ( '' === $message && '' === $project ) {
 				return;
 			}
 			$ticket = wp_generate_uuid4();
@@ -46,6 +77,7 @@ final class AccountResume {
 				self::KEY,
 				array(
 					'ticket'  => $ticket,
+					'project' => $project,
 					'message' => $message,
 					'until'   => time() + 15 * MINUTE_IN_SECONDS,
 				)
@@ -54,7 +86,8 @@ final class AccountResume {
 				$session->set_customer_session_cookie( true );
 			}
 		} else {
-			$ticket = self::pending()['ticket'] ?? '';
+			$saved  = self::pending();
+			$ticket = $saved && self::matches( $target, $saved['project'] ) ? $saved['ticket'] : '';
 		}
 		if ( '' !== $ticket ) {
 			echo '<input type="hidden" name="' . esc_attr( self::KEY ) . '" value="' . esc_attr( $ticket ) . '" />';
@@ -64,7 +97,7 @@ final class AccountResume {
 	/**
 	 * Resolve only the ticket supplied by this account form.
 	 *
-	 * @return array{ticket:string,message:string,until:int}|null
+	 * @return array{ticket:string,project:string,message:string,until:int}|null
 	 */
 	private static function pending(): ?array {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read only the opaque ticket previously issued in this Woo session.
@@ -73,7 +106,7 @@ final class AccountResume {
 			return null;
 		}
 		$saved = WC()->session->get( self::KEY );
-		if ( ! is_array( $saved ) || ! is_string( $saved['ticket'] ?? null ) || ! is_string( $saved['message'] ?? null ) || ! is_int( $saved['until'] ?? null ) ) {
+		if ( ! is_array( $saved ) || ! is_string( $saved['ticket'] ?? null ) || ! is_string( $saved['project'] ?? null ) || ! is_string( $saved['message'] ?? null ) || ! is_int( $saved['until'] ?? null ) ) {
 			return null;
 		}
 		return $saved['until'] > time() && hash_equals( $saved['ticket'], $ticket ) ? $saved : null;
@@ -87,14 +120,14 @@ final class AccountResume {
 	 */
 	public static function accept( string $url, ?\WP_User $user = null ): string {
 		$pending = self::pending();
-		if ( ! $pending || wc_get_checkout_url() !== $url || AccountReturn::requested() !== $url ) {
+		if ( ! $pending || AccountReturn::requested() !== $url || ! self::matches( $url, $pending['project'] ) ) {
 			return $url;
 		}
 		$owner = $user ? $user->ID : get_current_user_id();
 		WC()->session->set( self::KEY, null );
-		if ( $owner > 0 ) {
+		if ( $owner > 0 && '' !== $pending['message'] ) {
 			WC()->session->set(
-				'linker_form_recovery_' . self::KEY,
+				'linker_form_recovery_' . self::KEY . $pending['project'],
 				array(
 					'until'  => time() + MINUTE_IN_SECONDS,
 					'fields' => array(
@@ -104,18 +137,21 @@ final class AccountResume {
 				)
 			);
 		}
-		return $url;
+		return '' === $pending['project'] ? $url : $url . '#sc-preliminary-review';
 	}
 
-	/** Consume the note once for the same authenticated buyer. */
-	public static function take(): string {
+	/** Consume the note once for the authenticated buyer on the original form.
+	 *
+	 * @param string $project Owner-verified project, revision and optional report run.
+	 */
+	public static function take( string $project = '' ): string {
 		// The registration fetch follows the redirect to check for errors before the
 		// browser navigates. Only the actual document may consume the message.
 		$owner = get_current_user_id();
-		if ( $owner < 1 || ( isset( $_SERVER['HTTP_SEC_FETCH_DEST'] ) && 'document' !== $_SERVER['HTTP_SEC_FETCH_DEST'] ) ) {
+		if ( $owner < 1 || ( '' === $project && isset( $_SERVER['HTTP_SEC_FETCH_DEST'] ) && 'document' !== $_SERVER['HTTP_SEC_FETCH_DEST'] ) ) {
 			return '';
 		}
-		$fields = FormRecovery::consume( self::KEY );
+		$fields = FormRecovery::consume( self::KEY . $project );
 		return ( $fields['owner'] ?? '' ) === (string) $owner ? $fields['message'] : '';
 	}
 }

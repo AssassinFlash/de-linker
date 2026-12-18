@@ -579,7 +579,12 @@
 							showProblem( error.textContent.trim() );
 							return;
 						} else if ( response.redirected && new URL( response.url ).origin === window.location.origin ) {
-							window.location.assign( response.url );
+							// Fetch drops URL fragments. Restore the same review step as native sign-in.
+							const destination = new URL( response.url );
+							if ( body.has( 'linker_inquiry_resume' ) && destination.searchParams.has( 'project' ) ) {
+								destination.hash = 'sc-preliminary-review';
+							}
+							window.location.assign( destination.href );
 							return;
 						} else if ( ! response.redirected ) {
 							const notice = [ ...page.querySelectorAll( success ) ].find( visible );
