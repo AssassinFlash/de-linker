@@ -323,7 +323,9 @@ final class Form {
 	 * Woo's own draft update handler consumes these fields.
 	 */
 	public function draft_nonce(): string {
-		return wp_nonce_field( 'woocommerce-cart', 'woocommerce-cart-nonce', true, false );
+		// Woo replaces just this cart fragment. Carry its version back with the visible rows.
+		return wp_nonce_field( 'woocommerce-cart', 'woocommerce-cart-nonce', true, false )
+			. '<input type="hidden" data-inquiry-draft-hash value="' . esc_attr( WC()->cart->get_cart_hash() ) . '" />';
 	}
 
 	/**
