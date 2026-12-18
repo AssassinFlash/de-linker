@@ -110,7 +110,12 @@ _HEADER_TEXT = frozenset(
         "preis",
     }
 )
-_HEADER_PRICE = frozenset({"price", "preis", "eur", "euro", "€", "total", "summe"})
+_HEADER_PRICE = frozenset({"eur", "euro", "€"}) | {
+    label + currency
+    for label in ("price", "unitprice", "preis", "einzelpreis", "total", "summe")
+    for currency in ("", "eur")
+}
+_DELIMITERS = ("\t", "|", ";")
 
 
 @dataclass(frozen=True)
@@ -122,12 +127,14 @@ class Parsed:
 
 
 def _key(cell: str) -> str:
+    if cell.strip() == "€":
+        return "€"
     return re.sub(r"[^a-z0-9äöüß]+", "", cell.strip().lower())
 
 
 def _cells(line: str) -> list[str]:
     """A pasted line cut into cells when it carries a table separator."""
-    for delimiter in ("\t", "|", ";"):
+    for delimiter in _DELIMITERS:
         if delimiter in line:
             cells = [cell.strip() for cell in line.split(delimiter)]
             if len([cell for cell in cells if cell]) >= 2:
@@ -281,13 +288,54 @@ def _looks_like_quantity_cell(cell: str) -> bool:
     )
 
 
+def _columns(rows: list[list[str]]) -> tuple[int | None, int | None]:
+    """Return the header row and the count column. Price-only lists need counts."""
+    for index, row in enumerate(rows[:HEADER_ROWS]):
+        keys = [_key(cell) for cell in row]
+        # An isolated "Stk." or "pcs" on a product line describes its unit.
+        if not _header(row) and not any(key in _HEADER_TEXT for key in keys):
+            continue
+        counts = [i for i, key in enumerate(keys) if _quantity_heading(key)]
+        if counts:
+            return index, min(counts, key=lambda i: keys[i] in _COUNT_UNITS)
+        if len(keys) > 1 and any(key in _HEADER_PRICE for key in keys):
+            return index, None
+    return None, None
+
+
+def table_delimiter(lines: list[str]) -> str | None:
+    """Identify a pasted sheet even when chat trimmed the last empty cell."""
+    sample = lines[:HEADER_ROWS]
+    for delimiter in _DELIMITERS:
+        if not any(delimiter in line for line in sample):
+            continue
+        header, _ = _columns([line.split(delimiter) for line in sample])
+        if header is None or header == len(lines) - 1:
+            continue
+        # A heading above free-form rows like "2x SAJ H2-10K-T3" is not a sheet.
+        data = lines[header + 1 :]
+        if any(delimiter in line for line in data) or not any(
+            _quantity(line) is not None for line in data
+        ):
+            return delimiter
+    return None
+
+
 def parse_text(text: str, limit: int) -> list[Parsed]:
     """A pasted list: one row per non-empty line, a delimiter line as a table row."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    if delimiter := table_delimiter(lines):
+        return parse_table([line.split(delimiter) for line in lines], limit)
+    return parse_transcript(text, limit)
+
+
+def parse_transcript(text: str, limit: int) -> list[Parsed]:
+    """Photo and PDF line breaks do not preserve spreadsheet columns."""
     rows: list[Parsed] = []
     for line in text.splitlines():
-        line = line.strip()
-        if not line:
+        if not line.strip():
             continue
+        line = line.strip()
         cells = _cells(line)
         if len(cells) > 1:
             parsed = _from_cells(cells)
@@ -328,25 +376,17 @@ def _parse_sheet(
     rows: list[list[str]], limit: int, *, require_all: bool = False
 ) -> list[Parsed]:
     """Use the header's quantity column or the row's standalone count."""
-    header_at: int | None = None
-    qty_column: int | None = None
-    for index, row in enumerate(rows[:HEADER_ROWS]):
-        keys = [_key(cell) for cell in row]
-        # An isolated "Stk." or "pcs" on a product line describes its unit.
-        # Look for labels, preferring a named count over a separate unit column.
-        if not _header(row) and not any(key in _HEADER_TEXT for key in keys):
-            continue
-        counts = [i for i, key in enumerate(keys) if _quantity_heading(key)]
-        if counts:
-            header_at = index
-            qty_column = min(counts, key=lambda i: keys[i] in _COUNT_UNITS)
-            break
+    header_at, qty_column = _columns(rows)
     parsed: list[Parsed] = []
     for index, row in enumerate(rows):
         if header_at is not None and index == header_at:
             continue
-        if qty_column is not None:
-            quantity = _column_count(row[qty_column]) if qty_column < len(row) else 0
+        if header_at is not None:
+            quantity = (
+                _column_count(row[qty_column])
+                if qty_column is not None and qty_column < len(row)
+                else 0
+            )
             texts = [
                 cell
                 for column, cell in enumerate(row)
