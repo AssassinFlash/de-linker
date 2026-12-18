@@ -14,6 +14,7 @@ use Linker\Commerce\Registration\Website;
 use Linker\Commerce\Tests\TestCase;
 use Mockery;
 use WC_Customer;
+use WP_Error;
 use WP_Mock;
 
 /**
@@ -140,5 +141,91 @@ final class AddressFormTest extends TestCase {
 			$locale['DE']
 		);
 		$this->assertSame( array( 'state' => array( 'required' => true ) ), $locale['IT'] );
+	}
+
+	/** Editing a login must not replace the purchasing contact on the next inquiry. */
+	public function test_distinct_contact_survives_only_the_owners_profile_save(): void {
+		$form  = $this->editing_profile();
+		$other = Mockery::mock( WC_Customer::class );
+		$other->shouldReceive( 'get_id' )->andReturn( 57 );
+		$form->preserve_company_contact( $other );
+		$customer = $this->changed_customer( 'team@example.test', 'Mara', 'Winter' );
+		$customer->shouldReceive( 'set_billing_email' )->once()->with( 'team@example.test' );
+		$customer->shouldReceive( 'set_billing_first_name' )->once()->with( 'Mara' );
+		$customer->shouldReceive( 'set_billing_last_name' )->once()->with( 'Winter' );
+		$form->preserve_company_contact( $customer );
+		$form->preserve_company_contact( $customer );
+		$this->assertConditionsMet();
+	}
+
+	/** The initial registration contact still follows the same buyer. */
+	public function test_matching_profile_keeps_native_sync(): void {
+		$form     = $this->editing_profile();
+		$customer = $this->changed_customer( 'BUYER@example.test', 'Lin', 'Meier' );
+		$form->preserve_company_contact( $customer );
+		$this->assertConditionsMet();
+	}
+
+	/** Keep both parts of a separate name, even when only the surname differs. */
+	public function test_separate_name_and_shared_mailbox(): void {
+		$form     = $this->editing_profile();
+		$customer = $this->changed_customer( 'buyer@example.test', 'Lin', 'Winter' );
+		$customer->shouldReceive( 'set_billing_first_name' )->once()->with( 'Lin' );
+		$customer->shouldReceive( 'set_billing_last_name' )->once()->with( 'Winter' );
+		$form->preserve_company_contact( $customer );
+		$this->assertConditionsMet();
+	}
+
+	/** Prepare the native validated account update. */
+	private function editing_profile(): AddressForm {
+		$owner  = (object) array(
+			'ID'         => 42,
+			'user_email' => 'buyer@example.test',
+			'first_name' => 'Lin',
+			'last_name'  => 'Meier',
+		);
+		$update = (object) array(
+			'ID'         => 42,
+			'user_email' => 'new@example.test',
+			'first_name' => 'Sam',
+			'last_name'  => 'Sommer',
+		);
+		WP_Mock::userFunction( 'wp_get_current_user' )->andReturn( $owner );
+		WP_Mock::userFunction( 'wc_notice_count' )->with( 'error' )->andReturn( 0 );
+		$form = new AddressForm();
+		$form->remember_profile( new WP_Error(), $update );
+		return $form;
+	}
+
+	/**
+	 * Woo's dirty values are separate from the stored billing address.
+	 *
+	 * @param string $email Company email.
+	 * @param string $first First name.
+	 * @param string $last  Last name.
+	 * @return WC_Customer&\Mockery\MockInterface
+	 */
+	private function changed_customer( string $email, string $first, string $last ): WC_Customer {
+		$customer = Mockery::mock( WC_Customer::class );
+		$customer->shouldReceive( 'get_id' )->andReturn( 42 );
+		$customer->shouldReceive( 'get_data' )->andReturn(
+			array(
+				'billing' => array(
+					'email'      => $email,
+					'first_name' => $first,
+					'last_name'  => $last,
+				),
+			)
+		);
+		$customer->shouldReceive( 'get_changes' )->andReturn(
+			array(
+				'billing' => array(
+					'email'      => 'new@example.test',
+					'first_name' => 'Sam',
+					'last_name'  => 'Sommer',
+				),
+			)
+		);
+		return $customer;
 	}
 }
