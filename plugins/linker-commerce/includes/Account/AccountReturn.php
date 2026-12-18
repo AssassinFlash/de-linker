@@ -59,13 +59,22 @@ final class AccountReturn {
 			return $genie;
 		}
 
-		// The public page pair must still be Woo's configured cart.
-		$cart   = wc_get_page_id( 'cart' );
-		$source = $cart > 0 ? PageUrls::twin( $cart, 'en' ) : 0;
-		if ( $source < 1 || get_page_by_path( 'cart' )?->ID !== $source ) {
-			return '';
+		// Restrict both editable surfaces to Woo's configured page and its published twin.
+		$routes = array(
+			'cart'     => 'cart',
+			'checkout' => 'proforma-request',
+		);
+		foreach ( $routes as $page => $slug ) {
+			$id     = wc_get_page_id( $page );
+			$source = $id > 0 ? PageUrls::twin( $id, 'en' ) : 0;
+			if ( $source > 0 && get_page_by_path( $slug )?->ID === $source ) {
+				$url = self::workspace( $slug, $target, $language );
+				if ( '' !== $url ) {
+					return $url;
+				}
+			}
 		}
-		return self::workspace( 'cart', $target, $language );
+		return '';
 	}
 
 	/**

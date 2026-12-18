@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Inquiry;
 
+use Linker\Commerce\Presentation\AccountLinks;
 use Linker\Commerce\Presentation\Tokens;
 use Linker\Commerce\Planning\InquiryTransfer;
 use Linker\Commerce\Planning\DraftRecovery;
@@ -32,6 +33,7 @@ final class Form {
 	 * Registers the form and its escaped data tags.
 	 */
 	public function register(): void {
+		AccountResume::register();
 		add_shortcode( 'linker_inquiry_heard_from', fn (): string => OrderAttribution::heard_from_fieldset( (string) ( $this->flash['fields']['heard_from'] ?? '' ), 'inquiry' ) );
 		add_shortcode( 'linker_inquiry_billing', fn (): string => BillingFields::render( $this->flash['fields']['billing'] ?? array() ) );
 		add_shortcode( 'linker_inquiry_restriction', array( new \Linker\Commerce\Presentation\LoginGate(), 'restricted_notice' ) );
@@ -154,7 +156,20 @@ final class Form {
 			}
 		}
 		try {
+			// A failed submission owns its fields. Resume only a fresh, ordinary checkout.
+			$note = AccountResume::take();
+			if ( empty( $this->flash['fields'] ) && '' !== $note ) {
+				$this->flash['fields'] = array( 'message' => $note );
+			}
 			$template = str_replace( '{{inquiry-fields}}', self::fields_template(), Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/inquiry/form.html' ) );
+			if ( ! is_user_logged_in() && ! isset( $this->flash['retry'] ) ) {
+				$query    = array( 'redirect_to' => rawurlencode( wc_get_checkout_url() ) );
+				$template = str_replace(
+					array( '{{login-url}}', '[linker_create_account]' ),
+					array( esc_url( add_query_arg( $query, wc_get_page_permalink( 'myaccount' ) ) ), AccountLinks::registration( $query ) ),
+					$template
+				);
+			}
 			$template = do_shortcode( $template );
 			// Core intentionally refuses shortcode expansion in form actions and empty attributes.
 			// Insert customer text last so a message can never execute shortcodes.
