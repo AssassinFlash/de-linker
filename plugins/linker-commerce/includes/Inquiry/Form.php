@@ -159,7 +159,7 @@ final class Form {
 			// A failed submission owns its fields. Resume only a fresh, ordinary checkout.
 			$note = AccountResume::take();
 			if ( empty( $this->flash['fields'] ) && '' !== $note ) {
-				$this->flash['fields'] = array( 'message' => $note );
+				$this->flash['resume_message'] = $note;
 			}
 			$template = str_replace( '{{inquiry-fields}}', self::fields_template(), Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/inquiry/form.html' ) );
 			if ( ! is_user_logged_in() && ! isset( $this->flash['retry'] ) ) {
@@ -227,10 +227,7 @@ final class Form {
 			if ( ! is_user_logged_in() ) {
 				$resume = ' data-resume-project="' . esc_attr( $review ) . '" data-resume-nonce="' . esc_attr( AccountResume::nonce( $review ) ) . '"';
 			} else {
-				$message = AccountResume::take( $review );
-				if ( '' !== $message ) {
-					$this->flash['fields'] = array( 'message' => $message );
-				}
+				$this->flash['resume_message'] = AccountResume::take( $review );
 			}
 		}
 		$locale = new \Linker\Commerce\Mail\LocaleSwitch();
@@ -281,7 +278,7 @@ final class Form {
 		}
 		$values = $reply + array(
 			'retention-context'  => CheckoutRetry::context(),
-			'message'            => isset( $previous['message'] ) && is_string( $previous['message'] ) ? $previous['message'] : '',
+			'message'            => $this->flash['resume_message'] ?? '',
 			'action'             => isset( $previous[ \Linker\Commerce\Planning\Context::PROJECT_FIELD ] ) ? Checkout::request_url( OrderLocale::current( $this->submission_language() ) ) : admin_url( 'admin-post.php' ),
 			'draft-url'          => wc_get_cart_url(),
 			'draft-action'       => wc_get_checkout_url(),

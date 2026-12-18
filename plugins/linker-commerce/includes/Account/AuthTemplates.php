@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Account;
 
 use Linker\Commerce\Inquiry\AccountLink;
+use Linker\Commerce\Inquiry\AccountResume;
 
 /**
  * Woo owns these forms — every field, nonce, hook and validation stays exactly
@@ -102,13 +103,16 @@ final class AuthTemplates {
 	 * @param \WP_User|null $user     Authenticated customer, absent on registration.
 	 */
 	public function login_destination( string $redirect, ?\WP_User $user = null ): string {
-		$recovery = $user ? PasswordReturn::take( $user ) : '';
-		$target   = '' !== $recovery ? $recovery : AccountReturn::requested();
+		$recovery = $user ? PasswordReturn::take( $user ) : null;
+		$target   = $recovery['target'] ?? AccountReturn::requested();
 		if ( '' === $target ) {
 			return $redirect;
 		}
 		$destination = AccountReturn::validated( $target );
-		return '' !== $destination ? $destination : wc_get_page_permalink( 'myaccount' );
+		if ( '' === $destination ) {
+			return wc_get_page_permalink( 'myaccount' );
+		}
+		return $user && ! empty( $recovery['ticket'] ) ? AccountResume::restore( $destination, $user->ID, $recovery['ticket'] ) : $destination;
 	}
 
 	/**

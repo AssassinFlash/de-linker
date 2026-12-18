@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Account;
 
+use Linker\Commerce\Inquiry\AccountResume;
 use WP_Error;
 use WP_User;
 
@@ -38,6 +39,7 @@ final class PasswordReturn {
 			array(
 				'user'   => $user->ID,
 				'target' => $target,
+				'ticket' => AccountResume::recovery_ticket(),
 				'until'  => time() + HOUR_IN_SECONDS,
 			)
 		);
@@ -70,18 +72,25 @@ final class PasswordReturn {
 	 * Consume on first sign-in, even if a different account or receipt wins.
 	 *
 	 * @param WP_User $user Authenticated customer.
+	 * @return array{target:string,ticket:string}|null
 	 */
-	public static function take( WP_User $user ): string {
+	public static function take( WP_User $user ): ?array {
 		$session = WC()->session;
 		$saved   = $session->get( self::SESSION );
 		if ( ! is_array( $saved ) ) {
-			return '';
+			return null;
 		}
 		$session->set( self::SESSION, null );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only Woo's confirmation page may resume a server-confirmed reset.
 		if ( ! isset( $_GET['password-reset'] ) || isset( $_GET['redirect_to'] ) || isset( $_GET['linker_inquiry'] ) || isset( $_GET['linker_quotation'] ) ) {
-			return '';
+			return null;
 		}
-		return ! empty( $saved['confirmed'] ) && $saved['user'] === $user->ID && $saved['until'] > time() ? $saved['target'] : '';
+		if ( empty( $saved['confirmed'] ) || $saved['user'] !== $user->ID || $saved['until'] <= time() ) {
+			return null;
+		}
+		return array(
+			'target' => $saved['target'],
+			'ticket' => $saved['ticket'] ?? '',
+		);
 	}
 }

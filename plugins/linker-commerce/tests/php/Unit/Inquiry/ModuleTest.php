@@ -84,6 +84,7 @@ final class ModuleTest extends TestCase {
 		$this->expect_action_on_any( 'template_redirect', \Linker\Commerce\Inquiry\Form::class, 'prepare_form_owner' );
 		WP_Mock::expectActionAdded( 'woocommerce_login_form', array( \Linker\Commerce\Inquiry\AccountResume::class, 'ticket' ) );
 		WP_Mock::expectActionAdded( 'woocommerce_register_form', array( \Linker\Commerce\Inquiry\AccountResume::class, 'ticket' ) );
+		WP_Mock::expectActionAdded( 'woocommerce_lostpassword_form', array( \Linker\Commerce\Inquiry\AccountResume::class, 'password_field' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( \Linker\Commerce\Inquiry\AccountResume::class, 'accept' ), 30, 2 );
 		WP_Mock::expectFilterAdded( 'woocommerce_registration_redirect', array( \Linker\Commerce\Inquiry\AccountResume::class, 'accept' ), 30 );
 		$statuses = new Statuses();
