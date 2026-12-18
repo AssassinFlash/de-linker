@@ -85,7 +85,7 @@ final class CustomerView {
 	}
 
 	/**
-	 * Match the document's discounted net line before PriceDisplay applies.
+	 * Label the net prices using the same amounts as the issued document.
 	 *
 	 * @param string            $value Formatted subtotal.
 	 * @param WC_Order_Item     $item Product line.
@@ -97,7 +97,25 @@ final class CustomerView {
 		if ( null === $terms || ! $item instanceof WC_Order_Item_Product ) {
 			return $value;
 		}
-		return $terms ? wc_price( (float) $item->get_total(), array( 'currency' => $terms['currency'] ) ) : '';
+		if ( ! $terms || ! $this->prices->sees_prices() ) {
+			return '';
+		}
+		$prices = Document::line_prices( $current, $item, $terms['currency'] );
+		$sku    = (string) $item->get_meta( IssuedTerms::SKU_META );
+		$unit   = esc_html__( 'Unit price (net)', 'linker-commerce' );
+		if ( '' !== $prices['discount'] ) {
+			$unit .= ' <small>' . esc_html__( 'Before discount', 'linker-commerce' ) . '</small>';
+		}
+		$html = '<dl class="linker-quotation-line">';
+		if ( '' !== $sku ) {
+			$html .= '<div data-field="sku"><dt>' . esc_html__( 'Product no.', 'linker-commerce' ) . '</dt><dd>' . esc_html( $sku ) . '</dd></div>';
+		}
+		$html .= '<div data-field="unit"><dt>' . $unit . '</dt><dd>' . wp_kses_post( $prices['unit'] ) . '</dd></div>';
+		if ( '' !== $prices['discount'] ) {
+			$html .= '<div data-field="discount"><dt>' . esc_html__( 'Discount', 'linker-commerce' ) . '</dt><dd>' . wp_kses_post( $prices['discount'] ) . '</dd></div>';
+		}
+		$html .= '<div data-field="total"><dt>' . esc_html__( 'Amount (net)', 'linker-commerce' ) . '</dt><dd>' . wp_kses_post( $prices['total'] ) . '</dd></div>';
+		return $html . '</dl>';
 	}
 
 	/**

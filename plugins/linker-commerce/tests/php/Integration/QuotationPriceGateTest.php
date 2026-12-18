@@ -86,10 +86,15 @@ final class QuotationPriceGateTest extends IntegrationTestCase {
 		$this->bind_account_shortcodes();
 		$this->with_german_vat();
 		$customer = $this->customer();
-		$order    = $this->send_inquiry( $customer, array( array( $this->product( '1680' ), 1 ) ) );
+		$product  = $this->product( '1680' );
+		$product->set_sku( 'Q-ISSUED-' . $product->get_id() );
+		$product->save();
+		$order = $this->send_inquiry( $customer, array( array( $product, 1 ) ) );
 		$this->as_user( 0 );
 		$number = $this->issuer()->issue( $order );
 		$this->assertNotSame( '', $number );
+		$product->set_sku( 'Q-CURRENT-' . $product->get_id() );
+		$product->save();
 
 		$order = wc_get_order( $order->get_id() );
 		$this->assertInstanceOf( WC_Order::class, $order );
@@ -170,6 +175,7 @@ final class QuotationPriceGateTest extends IntegrationTestCase {
 		$docs      = $this->render( 'myaccount/linker-documents.php', array( 'documents' => $documents ) );
 		$actions   = ( new InquiryList() )->actions( array(), $order );
 		$this->assertArrayNotHasKey( 'quotation', $actions, $where );
+		$this->assertStringNotContainsString( 'linker-quotation-line', $detail, $where );
 		foreach ( $documents as $document ) {
 			$this->assertNotSame( 'quotation', $document['kind'] ?? '', $where );
 		}
@@ -239,6 +245,10 @@ final class QuotationPriceGateTest extends IntegrationTestCase {
 
 		$this->assert_shows_amount( $list, $where . ' list' );
 		$this->assert_shows_amount( $detail, $where . ' detail' );
+		$this->assertStringContainsString( 'Q-ISSUED-', $detail, $where );
+		$this->assertStringContainsString( 'data-field="unit"', $detail, $where );
+		$this->assertStringNotContainsString( 'data-field="discount"', $detail, $where );
+		$this->assertStringContainsString( 'data-field="total"', $detail, $where );
 		$this->assertStringContainsString( 'data-action="quotation"', $detail, $where );
 		$this->assertStringContainsString( 'linker-document=quotation', $detail, $where );
 		$this->assertStringContainsString( 'linker-document=quotation', $docs, $where );

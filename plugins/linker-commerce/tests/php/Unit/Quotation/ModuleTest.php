@@ -45,6 +45,7 @@ final class ModuleTest extends TestCase {
 		$view    = new CustomerView( new PriceDisplay( $this->approved_state() ) );
 		$module  = new Module( '/plugin/linker-commerce.php', $box, $issuer, $view );
 
+		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'line_styles' ) );
 		WP_Mock::expectActionAdded( 'woocommerce_before_template_part', array( $view, 'enter' ), 10, 4 );
 		WP_Mock::expectActionAdded( 'woocommerce_after_template_part', array( $view, 'leave' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_order_get_items', array( $view, 'items' ), 10, 3 );
