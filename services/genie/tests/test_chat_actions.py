@@ -100,3 +100,69 @@ def test_product_lookup_and_other_models_do_not_start_a_project(
     if "MODEL-1000" in question:
         assert "nameplate" in text
         assert not any(f["type"] == "tool-output-available" for f in frames)
+
+
+@pytest.mark.parametrize(
+    "lang,stage,reply,expected",
+    [
+        ("de", "Ich plane ein neues System mit", "3 Stück", 3),
+        ("en", "I am planning a new system with", "3 units", 3),
+        ("en", "I am planning a new system with", "12", 12),
+        ("de", "Ich plane ein neues System mit", "1 Gerät", 1),
+    ],
+)
+def test_answering_the_guided_count_sets_the_visible_and_saved_card(
+    wp: WP, lang: str, stage: str, reply: str, expected: int
+) -> None:
+    client = TestClient(service.app)
+    first = f"{stage} SAJ MODEL-1.{TAILS[lang]}"
+    events(client.post(URL, json=ask(first), headers=headers(locale=lang)))
+    frames = events(
+        client.post(URL, json=ask(reply, "count"), headers=headers(locale=lang))
+    )
+    text = "".join(f["delta"] for f in frames if f["type"] == "text-delta")
+    assert "MODEL-1" in text and str(expected) in text
+    assert ("postcode" if lang == "en" else "Postleitzahl") in text
+    assert ("+ Solution draft" if lang == "en" else "+ Lösungsentwurf") in text
+    result = next(f["output"] for f in frames if f["type"] == "tool-output-available")
+    assert result["items"][0]["draft_action_payload"] == {
+        "product_id": 1,
+        "quantity": expected,
+    }
+    saved = [
+        part["output"]["items"][0]["draft_action_payload"]["quantity"]
+        for message in wp.history
+        for part in message["parts"]
+        if part["type"] == "tool-search_ci_products"
+    ]
+    assert saved == [1, expected]
+
+
+@pytest.mark.parametrize(
+    "reply", ["0", "10000", "3.5 units", "3 kW", "3 units and a battery", "10115"]
+)
+def test_only_an_unambiguous_whole_count_changes_the_offer(reply: str) -> None:
+    from types import SimpleNamespace
+    from typing import cast
+
+    from linker_genie.chat_project import requested_units
+    from linker_genie.chat_tools import Desk
+
+    desk = SimpleNamespace(
+        page=SimpleNamespace(product_id=1),
+        question=reply,
+        fresh=[],
+        correction=None,
+        history=[
+            {
+                "role": "assistant",
+                "parts": [
+                    {
+                        "type": "text",
+                        "text": "How many units do you need for the new system?",
+                    }
+                ],
+            }
+        ],
+    )
+    assert requested_units(cast(Desk, desk)) is None
