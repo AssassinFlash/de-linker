@@ -14,21 +14,19 @@ import { SiteLink as Link } from './components/SiteLink';
 import { InquiryLink, InquirySent } from './components/InquiryReceipt';
 import { InquiryCard } from './components/InquiryCard';
 import { SelectionButtons } from './components/SelectionButtons';
-import type { SavedList } from './useSelectionActions';
+import type { SelectionHandlers } from './useSelectionActions';
 import { PartsList, type PartsResult } from './components/PartsList';
 import { useTransferWidget } from './shared/useTransferWidget';
 import type { GenieConfig } from './config';
 import { ExistingHandoff, post, siteLink, type Session } from './transport';
 
-interface Actions {
+interface Actions extends SelectionHandlers {
 	config: GenieConfig;
 	auth: Session;
 	draft: Session[ 'draft' ];
 	current: () => Promise< Session >;
 	busy: boolean;
 	ask: ( value: string ) => void;
-	add: ( call: string, productId?: number ) => Promise< void >;
-	save: ( call: string, productId?: number ) => Promise< SavedList >;
 }
 export const CardContext = createContext< Actions | null >( null );
 function useActions() {
@@ -104,25 +102,16 @@ export function Options( { items }: { items?: string[] } ) {
 	) : null;
 }
 
-function SelectionActions( {
-	call,
-	productId,
-	canAdd,
-}: {
-	call: string;
-	productId?: number;
-	canAdd?: boolean;
-} ) {
+function SelectionActions( { call, item }: { call: string; item?: Product } ) {
 	const { add, save, busy, draft } = useActions();
 	return (
 		<SelectionButtons
 			call={ call }
-			productId={ productId }
-			canAdd={ canAdd }
+			item={ item }
 			add={ add }
 			save={ save }
 			busy={ busy }
-			inDraft={ draft.some( ( item ) => item.product_id === productId ) }
+			draft={ draft }
 		/>
 	);
 }
@@ -131,11 +120,7 @@ function ProductResult( { item, call }: { item: Product; call: string } ) {
 	const { config } = useActions();
 	return (
 		<ProductCard item={ item } config={ config }>
-			<SelectionActions
-				call={ call }
-				productId={ item.product_id }
-				canAdd={ item.in_stock === true }
-			/>
+			<SelectionActions call={ call } item={ item } />
 		</ProductCard>
 	);
 }
