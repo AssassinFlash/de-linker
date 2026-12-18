@@ -162,6 +162,18 @@ final class Form {
 		}
 		$id       = $reference ? $reference->get_id() : 0;
 		$previous = $shell ? array() : \Linker\Commerce\Protection\FormRecovery::consume( InquiryReference::recovery( $id ) );
+		if ( ! $embedded && ! $linked && ! $shell && array() === $previous ) {
+			$preview = FormFields::direct_preview();
+			if ( $preview instanceof \WP_Error ) {
+				$state .= $this->notice( $preview->get_error_message() );
+			} elseif ( array() !== $preview ) {
+				$previous = array(
+					'message'               => $preview['message'],
+					'intent'                => $this->posted_intent(),
+					SelectionContext::FIELD => $preview['selection'],
+				) + ( is_user_logged_in() ? BillingFields::reply_details() : array() );
+			}
+		}
 		$raw      = $previous[ SelectionContext::FIELD ] ?? ( is_string( $query[ SelectionContext::FIELD ] ?? null ) ? $query[ SelectionContext::FIELD ] : '' );
 		$context  = array() !== $previous ? SelectionContext::normalize( json_decode( $raw, true ) ) : SelectionContext::query( $query );
 		$included = ! ( array() !== $previous && '' === $raw && '0' === ( $previous[ SelectionContext::INCLUDE_FIELD ] ?? '' ) );
@@ -442,7 +454,7 @@ final class Form {
 		$text   = self::status_message( $review ? 'saved_review' : Handler::receipt_state( $order ), $order );
 		$owned  = InquiryReference::owned( $order );
 		$url    = $owned ? $order->get_view_order_url() : ( '' !== $back ? $back : $this->current_url() ) . '#' . self::ANCHOR;
-		return '<section class="linker-form-success woocommerce-message" role="status">'
+		return '<section class="linker-form-success woocommerce-message flex flex-col items-center gap-3" role="status">'
 			. '<span class="linker-form-state-icon" aria-hidden="true">✓</span>'
 			. '<p>' . esc_html( $text ) . '</p>'
 			. '<a class="linker-form-primary" href="' . esc_url( $url ) . '">' . ( $owned ? esc_html__( 'View inquiry', 'linker-commerce' ) : esc_html__( 'Send another message', 'linker-commerce' ) ) . '</a></section>';

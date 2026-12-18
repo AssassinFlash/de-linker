@@ -68,7 +68,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 							</span>
 						</label>
 						<div class="lk-inq-error" data-inq-error hidden role="alert"><span></span>
-							<a href="<?php echo esc_url( PageUrls::page( 'contact' ) ); ?>"><?php esc_html_e( 'Open contact page', 'linker-commerce' ); ?></a>
+							<a class="min-h-11 py-3 font-semibold" href="<?php echo esc_url( PageUrls::page( 'contact' ) ); ?>"><?php esc_html_e( 'Open contact page', 'linker-commerce' ); ?></a>
 						</div>
 						<div class="lk-inq-actions">
 							<button type="submit" class="lk-inq-primary"><?php esc_html_e( 'Send inquiry →', 'linker-commerce' ); ?></button>
