@@ -175,6 +175,49 @@ def page_actions(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
     return []
 
 
+def _project_prompt(desk: Desk, item: Json) -> str:
+    """Ask only for a detail missing from the product page's guided request."""
+    page_id = desk.page.product_id
+    if not page_id or desk.permission.canonical(page_id) != desk.permission.canonical(
+        item["product_id"]
+    ):
+        return ""
+    text = desk.question.strip().casefold()
+    if not any(
+        marker in text
+        for marker in ("ask one question at a time", "fragen sie jeweils einzeln")
+    ):
+        return ""
+    if text.startswith(
+        ("i am planning a new system with ", "ich plane ein neues system mit ")
+    ):
+        return desk.wording(
+            "How many units do you need for the new system?",
+            "Wie viele Geräte benötigen Sie für das neue System?",
+        )
+    if text.startswith(
+        (
+            "i am extending an existing system with ",
+            "ich erweitere ein bestehendes system um ",
+        )
+    ):
+        return desk.wording(
+            "Which model is already installed?",
+            "Welches Modell ist bereits installiert?",
+        )
+    if text.startswith(
+        (
+            "i am replacing a unit in an existing system with ",
+            "ich ersetze ein gerät in einem bestehenden system durch ",
+        )
+    ):
+        return desk.wording(
+            "Which model would you like to replace?",
+            "Welches Modell möchten Sie ersetzen?",
+        )
+    return ""
+
+
 def introduction(desk: Desk, output: Json) -> str:
     if desk.correction and desk.correction.answer:
         if not output.get("items") and not desk.correction.answer.endswith("?"):
@@ -191,10 +234,12 @@ def introduction(desk: Desk, output: Json) -> str:
             )
         product_links = [f"[{p['model']}]({p['url']})" for p in output["items"]]
         if len(product_links) == 1:
-            return desk.wording(
+            details = desk.wording(
                 f"Here are the details for {product_links[0]}.",
                 f"Hier finden Sie die Angaben zu {product_links[0]}.",
             )
+            prompt = _project_prompt(desk, output["items"][0])
+            return f"{details} {prompt}" if prompt else details
         product_names = (
             ", ".join(product_links[:-1])
             + desk.wording(" and ", " und ")
