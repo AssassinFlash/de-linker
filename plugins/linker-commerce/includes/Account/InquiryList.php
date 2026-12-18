@@ -55,7 +55,7 @@ final class InquiryList {
 	}
 
 	/**
-	 * Recheck the selected public object. Only owners can resume page and article context.
+	 * Keep an attached product on the owner's support request without treating it as an order line.
 	 *
 	 * @param WC_Order $order Customer inquiry.
 	 * @param string   $topic Verified message topic.
@@ -70,7 +70,9 @@ final class InquiryList {
 		$stored  = SelectionContext::stored( $order->get_meta( SelectionContext::META ) );
 		$id      = $stored['id'] ?? null;
 		$type    = $stored['type'] ?? '';
-		$allowed = 'product' === $type ? $catalogue : $owned && in_array( $type, array( 'page', 'post' ), true );
+		$allowed = 'product' === $type
+			? $catalogue || 'support' === $topic
+			: $owned && in_array( $type, array( 'page', 'post' ), true );
 		if ( ! is_int( $id ) || ! $allowed ) {
 			return null;
 		}
@@ -225,8 +227,9 @@ final class InquiryList {
 			}
 			if ( 'product' === ( $source['type'] ?? '' ) ) {
 				echo '<strong>';
-				if ( $previous ) {
-					echo '<span class="linker-account-row-sub">' . esc_html__( 'Related page', 'linker-commerce' ) . '</span>';
+				if ( 'support' === $topic || $previous ) {
+					$label = 'support' === $topic ? Form::intent_label( $topic ) : __( 'Related page', 'linker-commerce' );
+					echo '<span class="linker-account-row-sub">' . esc_html( $label ) . '</span>';
 				}
 				echo '<a href="' . esc_url( $source['url'] ) . '">' . esc_html( $source['title'] ) . '</a></strong>';
 				echo '<a class="linker-account-btn is-ghost" href="' . esc_url( $source['url'] . '#downloads' ) . '">' . esc_html__( 'Documents', 'linker-commerce' ) . '</a>';
