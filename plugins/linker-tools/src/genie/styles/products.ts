@@ -112,8 +112,14 @@ export const products = /* css */ `
 	text-wrap: balance;
 }
 .g-pcard-availability {
+	display: block;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: #edf7f4;
+	color: #214f45;
 	font-size: 13px;
-	color: #334e46;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
 }
 .g-pcard-acts {
 	margin-top: auto;
@@ -204,11 +210,11 @@ a.g-pcard-save { color: #065f46; text-decoration: underline; text-underline-offs
 	}
 }
 @media (min-width: 360px) and (max-height: 959px) {
-	/* Share one row for stock and SKU, leaving room for 44px actions. */
+	/* Keep the SKU and the supply terms on separate full-width rows. */
 	@container product (min-width: 232px) {
 		.g-shell--workspace .g-pcard-body:has(.g-pcard-pedestal) {
 			display: grid;
-			grid-template-columns: 76px minmax(0, 1fr) fit-content(42%);
+			grid-template-columns: 76px minmax(0, 1fr);
 			grid-template-rows: auto auto 1fr;
 			row-gap: 8px;
 			align-items: start;
@@ -218,13 +224,9 @@ a.g-pcard-save { color: #065f46; text-decoration: underline; text-underline-offs
 			display: contents;
 		}
 		.g-shell--workspace .g-pcard-sku {
-			grid-area: 1 / 1 / 2 / 3;
+			grid-area: 1 / 1 / 2 / -1;
 			align-self: center;
 			overflow-wrap: anywhere;
-		}
-		.g-shell--workspace .g-pcard-body:has(.g-pcard-pedestal) .g-pcard-availability {
-			grid-area: 1 / 3;
-			text-align: right;
 		}
 		.g-shell--workspace .g-pcard-pedestal {
 			grid-area: 2 / 1;
@@ -234,7 +236,7 @@ a.g-pcard-save { color: #065f46; text-decoration: underline; text-underline-offs
 			align-self: center;
 		}
 		.g-shell--workspace .g-pcard-pedestal + div .g-pcard-title {
-			grid-area: 2 / 2 / 3 / 4;
+			grid-area: 2 / 2 / 3 / -1;
 			align-self: center;
 			font-size: 14px;
 			overflow-wrap: anywhere;
@@ -242,7 +244,7 @@ a.g-pcard-save { color: #065f46; text-decoration: underline; text-underline-offs
 		.g-shell--workspace .g-pcard-body:has(.g-pcard-pedestal) .g-pcard-specs {
 			padding-block: 7px;
 		}
-		.g-shell--workspace .g-pcard-body > :is(.g-pcard-specs, strong, .g-pcard-acts) {
+		.g-shell--workspace .g-pcard-body > :is(.g-pcard-specs, .g-pcard-availability, strong, .g-pcard-acts) {
 			grid-column: 1 / -1;
 		}
 	}

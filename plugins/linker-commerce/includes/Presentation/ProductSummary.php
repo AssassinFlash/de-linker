@@ -416,8 +416,9 @@ final class ProductSummary {
 				'lead'  => __( 'I am replacing a unit in an existing system with %s.', 'linker-commerce' ),
 			),
 		);
-		$tail       = __( 'Then ask one question at a time for what you still need (existing model, quantity, installation postcode, installation date) and check compatibility, missing system components and delivery windows against current Linker data.', 'linker-commerce' );
-		$html       = '';
+		// A delivery question routes to sales. Keep this first turn about the selected system.
+		$tail = __( 'Please check compatibility and identify any missing components. Ask one question at a time about the existing model, quantity, installation postcode or installation date.', 'linker-commerce' );
+		$html = '';
 		foreach ( $stages as $stage ) {
 			$message = sprintf( (string) $stage['lead'], trim( (string) $view['title'] . ' (' . (string) $view['sku'] . ')' ) ) . ' ' . $tail;
 			$html   .= '<button type="button" class="pdp-project-choice"';

@@ -23,6 +23,8 @@ export interface GenieConfig {
 	requestPageUrl?: string;
 	whatsappUrl?: string;
 	supportPhone?: string;
+	projectSupply?: string;
+	supplyRequest?: string;
 }
 
 function readPage(
@@ -80,5 +82,14 @@ export function readConfig( element: HTMLElement ): GenieConfig {
 		supportPhone: data.supportPhone,
 		requestPageUrl: data.requestPageUrl,
 		inquiryUrl: data.inquiryUrl ?? '/wp-json/linker-ai/v1/genie/inquiry',
+	};
+}
+
+// The marketing launcher reads only the shared entry configuration.
+export function readConversationConfig( host: HTMLElement ): GenieConfig {
+	return {
+		...readConfig( host ),
+		projectSupply: host.dataset.projectSupply,
+		supplyRequest: host.dataset.supplyRequest,
 	};
 }

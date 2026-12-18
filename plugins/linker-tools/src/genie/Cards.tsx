@@ -9,10 +9,7 @@ import {
 	type CSSProperties,
 } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
-import {
-	ProductHeading,
-	type ProductIdentity,
-} from './components/ProductHeading';
+import { ProductCard, type Product } from './components/ProductCard';
 import { SiteLink as Link } from './components/SiteLink';
 import { InquiryLink, InquirySent } from './components/InquiryReceipt';
 import { InquiryCard } from './components/InquiryCard';
@@ -107,29 +104,21 @@ export function Options( { items }: { items?: string[] } ) {
 	) : null;
 }
 
-interface Product extends ProductIdentity {
-	product_id: number;
-	datasheet_url: string;
-	key_specs: { label: string; value: string }[];
-	price_visible: boolean;
-	price?: string;
-	price_line?: string;
-	in_stock: boolean;
-	draft_action_payload?: { product_id: number; quantity: number };
-}
-
 function SelectionActions( {
 	call,
 	productId,
+	canAdd,
 }: {
 	call: string;
 	productId?: number;
+	canAdd?: boolean;
 } ) {
 	const { add, save, busy, draft } = useActions();
 	return (
 		<SelectionButtons
 			call={ call }
 			productId={ productId }
+			canAdd={ canAdd }
 			add={ add }
 			save={ save }
 			busy={ busy }
@@ -138,51 +127,19 @@ function SelectionActions( {
 	);
 }
 
-function ProductCard( { item, call }: { item: Product; call: string } ) {
+function ProductResult( { item, call }: { item: Product; call: string } ) {
+	const { config } = useActions();
 	return (
-		<article className="g-pcard">
-			<div className="g-pcard-body">
-				<ProductHeading item={ item } />
-				{ !! item.key_specs?.length && (
-					<dl className="g-pcard-specs">
-						{ item.key_specs.map( ( pair ) => (
-							<div key={ pair.label }>
-								<dt>{ pair.label }</dt>
-								<dd>{ pair.value }</dd>
-							</div>
-						) ) }
-					</dl>
-				) }
-				{ typeof item.in_stock === 'boolean' && (
-					<span className="g-pcard-availability">
-						{ item.in_stock
-							? __( 'In stock', 'linker-tools' )
-							: __( 'Temporarily out of stock', 'linker-tools' ) }
-					</span>
-				) }
-				{ item.price_visible && (
-					<strong>{ item.price_line || item.price }</strong>
-				) }
-				<div className="g-pcard-acts">
-					{ siteLink( item.datasheet_url ) && (
-						<Link
-							className="g-pcard-cta"
-							href={ item.datasheet_url }
-						>
-							{ __( 'Datasheet', 'linker-tools' ) } →
-						</Link>
-					) }
-					{ item.draft_action_payload && (
-						<SelectionActions
-							call={ call }
-							productId={ item.product_id }
-						/>
-					) }
-				</div>
-			</div>
-		</article>
+		<ProductCard item={ item } config={ config }>
+			<SelectionActions
+				call={ call }
+				productId={ item.product_id }
+				canAdd={ item.in_stock === true }
+			/>
+		</ProductCard>
 	);
 }
+
 type FollowUps = { follow_ups?: string[] };
 type Products = FollowUps & { items: Product[] };
 const ProductsUI = makeAssistantToolUI< unknown, Products >( {
@@ -203,7 +160,7 @@ const ProductsUI = makeAssistantToolUI< unknown, Products >( {
 				</span>
 				<div className="g-cards">
 					{ result.items.map( ( item ) => (
-						<ProductCard
+						<ProductResult
 							key={ item.product_id }
 							call={ toolCallId }
 							item={ item }

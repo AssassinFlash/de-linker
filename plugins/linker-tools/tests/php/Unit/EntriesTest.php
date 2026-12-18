@@ -42,6 +42,17 @@ final class EntriesTest extends TestCase {
 		$this->assertStringNotContainsString( 'linker-guest-account-links', $html );
 	}
 
+	/** Genie reuses both storefront supply labels instead of promising warehouse stock. */
+	public function test_supply_labels_follow_the_storefront(): void {
+		$commerce = dirname( __DIR__, 4 ) . '/linker-commerce/includes/';
+		require_once $commerce . 'Products/DownloadReader.php';
+		require_once $commerce . 'Storefront/ProductView.php';
+		$this->frontend( 'en', array( 'type' => 'other' ) );
+		$html = ( new Entries( '/plugin/linker-tools.php' ) )->workspace_shortcode();
+		$this->assertStringContainsString( 'data-project-supply="Project supply — lead time in quotation"', $html );
+		$this->assertStringContainsString( 'data-supply-request="Availability on project request"', $html );
+	}
+
 	/** Signed-in requests retain the nonce and its renewal URL. */
 	public function test_signed_in_mount_prints_rest_credentials(): void {
 		$this->frontend( 'en', array( 'type' => 'account' ), signed_in: true );

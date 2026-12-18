@@ -4444,13 +4444,13 @@ msgstr "Ich ersetze ein Gerät in einem bestehenden System durch %s."
 
 #: includes/Presentation/ProductShortcodes.php:1367
 msgid ""
-"Then ask one question at a time for what you still need (existing model, "
-"quantity, installation postcode, installation date) and check compatibility, "
-"missing system components and delivery windows against current Linker data."
+"Please check compatibility and identify any missing components. Ask one "
+"question at a time about the existing model, quantity, installation postcode "
+"or installation date."
 msgstr ""
-"Frage danach immer nur nach der nächsten fehlenden Angabe (Bestandsmodell, "
-"Menge, Installations-PLZ, Montagetermin) und prüfe Kompatibilität, fehlende "
-"Systemkomponenten und Lieferfenster anhand aktueller Linker-Daten."
+"Bitte prüfen Sie die Kompatibilität und nennen Sie fehlende Komponenten. "
+"Fragen Sie jeweils einzeln nach dem vorhandenen Modell, der Stückzahl, der "
+"Postleitzahl des Installationsorts oder dem Montagetermin."
 
 #: includes/Presentation/ProductShortcodes.php:1400
 msgid "Product photography for this model is in preparation."
