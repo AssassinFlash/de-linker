@@ -18,13 +18,7 @@
 /**
  * WordPress dependencies
  */
-import {
-	useCallback,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { useCallback, useEffect, useId, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 /**
@@ -112,7 +106,7 @@ export interface InquiryCardProps {
 	locale: Locale;
 	/** The page the card stands on (kept with the conversation's note). */
 	page?: PageContext;
-	/** The inquiry is with the team: the conversation keeps the sent card. */
+	/** Only a submission from this card consumes the active draft. */
 	onSent?: ( inquiry: SentInquiry ) => void;
 	/** Fetch for tests. */
 	fetcher?: typeof fetch;
@@ -145,8 +139,6 @@ export function InquiryCard( {
 	const messageField = useId();
 	const summaryField = useId();
 	const consentField = useId();
-	const notify = useRef( onSent );
-	notify.current = onSent;
 
 	const preview = useCallback(
 		() => readInquiry( inquiryUrl, nonce, locale, fetcher, toolCallId ),
@@ -175,7 +167,6 @@ export function InquiryCard( {
 			setAttach( '' !== read.summary );
 			if ( read.sent ) {
 				setSent( read.sent );
-				notify.current?.( read.sent );
 			}
 			setPhase( 'ready' );
 		} );
@@ -259,7 +250,7 @@ export function InquiryCard( {
 			} );
 			setSent( result.inquiry );
 			setPhase( 'ready' );
-			notify.current?.( result.inquiry );
+			onSent?.( result.inquiry );
 			return;
 		}
 		if ( ! result.unconfirmed ) {
@@ -278,7 +269,7 @@ export function InquiryCard( {
 				setState( again );
 				if ( again.sent ) {
 					setSent( again.sent );
-					notify.current?.( again.sent );
+					onSent?.( again.sent );
 				}
 			}
 		}

@@ -21,6 +21,7 @@ import type { GenieConfig } from './config';
 import { ExistingHandoff, post, siteLink, type Session } from './transport';
 
 interface Actions extends SelectionHandlers {
+	submitted: () => void;
 	config: GenieConfig;
 	auth: Session;
 	draft: Session[ 'draft' ];
@@ -521,7 +522,7 @@ function Transfer( {
 	summary: string;
 	call: string;
 } ) {
-	const { auth, config, busy } = useActions();
+	const { auth, config, busy, submitted } = useActions();
 	// The native inquiry preview must read the revision committed at stream finish.
 	const [ ready, setReady ] = useState( ! busy );
 	useEffect( () => {
@@ -546,6 +547,7 @@ function Transfer( {
 		return (
 			<fieldset className="g-transfer" disabled={ busy }>
 				<InquiryCard
+					onSent={ submitted }
 					inquiryUrl={ config.inquiryUrl }
 					nonce={ config.restNonce }
 					page={ config.page }

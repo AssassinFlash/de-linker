@@ -66,3 +66,35 @@ test('a pending cart save, an unrelated link and a new tab cannot post the note'
     link.click();
     assert.deepEqual(sent, []);
 });
+
+for (const register of [true, false]) {
+    test((register ? 'register to login' : 'login to register') + ' forwards only the active inquiry ticket', t => {
+        const {w, sent} = setup(t, false);
+        const destination = register ? '/account/' : '/register/';
+        const href = destination + '?redirect_to=%2Finquiry%2F';
+        w.document.body.innerHTML = `
+          <section class="linker-auth-card">
+            <form ${register ? 'data-linker-register' : ''}>
+              <input type="hidden" name="linker_inquiry_resume" value="one-use">
+              <input name="email" value="private@example.test">
+              <input name="password" type="password" value="private">
+              <input name="consent" type="checkbox" checked>
+              ${register ? '<div data-pane="1"><p class="linker-auth-links"><a href="'+href+'">Sign in</a></p></div>' : ''}
+            </form>
+            ${register ? '' : '<p class="linker-auth-create"><a href="'+href+'">Register</a></p>'}
+          </section>`;
+        const link = w.document.querySelector('a');
+        link.click();
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].method, 'post');
+        assert.equal(sent[0].action.href, 'https://example.test' + href);
+        assert.deepEqual(sent[0].fields, {linker_inquiry_resume:'one-use'});
+        w.addEventListener('click', e => e.preventDefault());
+        link.href = 'https://other.test' + href;
+        link.click();
+        link.href = href;
+        w.document.querySelector('[name=linker_inquiry_resume]').remove();
+        link.click();
+        assert.equal(sent.length, 1);
+    });
+}

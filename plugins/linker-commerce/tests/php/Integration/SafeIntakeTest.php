@@ -14,6 +14,7 @@ namespace Linker\Commerce\Tests\Integration;
 
 use Linker\Commerce\Contact\Form as ContactForm;
 use Linker\Commerce\Contact\Handler as ContactHandler;
+use Linker\Commerce\Tests\Fixtures\GenieVerificationFixture;
 use Linker\Commerce\Inquiry\Handler;
 use Linker\Commerce\Inquiry\Assessment\Queue;
 use Linker\Commerce\Inquiry\Assessment\Result;
@@ -43,21 +44,15 @@ final class SafeIntakeTest extends IntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->as_user( 0 );
-		$settings = array(
-			'LINKER_PUBLIC_PROTECTION_MODE' => 'enforce',
-			'LINKER_TURNSTILE_SITE_KEY'     => '1x00000000000000000000AA',
-			'LINKER_TURNSTILE_SECRET_KEY'   => '1x0000000000000000000000000000000AA',
-			'LINKER_TURNSTILE_HOSTNAME'     => 'example.com',
+		require_once dirname( __DIR__, 2 ) . '/fixtures/GenieVerificationFixture.php';
+		GenieVerificationFixture::install( $this->later( ... ) );
+		$mode = getenv( 'LINKER_PUBLIC_PROTECTION_MODE' );
+		putenv( 'LINKER_PUBLIC_PROTECTION_MODE=enforce' );
+		$this->later(
+			static function () use ( $mode ): void {
+				putenv( false === $mode ? 'LINKER_PUBLIC_PROTECTION_MODE' : 'LINKER_PUBLIC_PROTECTION_MODE=' . $mode );
+			}
 		);
-		foreach ( $settings as $key => $value ) {
-			$old = getenv( $key );
-			putenv( $key . '=' . $value );
-			$this->later(
-				static function () use ( $old, $key ): void {
-					putenv( false === $old ? $key : $key . '=' . $old );
-				}
-			);
-		}
 		foreach ( array( Ledger::OPTION, IntakeStore::OPTION, Campaign::DISABLED, \Linker\Commerce\Mail\OptionBudgetLedger::OPTION ) as $key ) {
 			$old = get_option( $key );
 			delete_option( $key );

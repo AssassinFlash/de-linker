@@ -34,6 +34,10 @@ export function SelectionButtons( {
 	const [ state, setState ] = useState<
 		'ready' | 'added' | 'adding' | 'error'
 	>( 'ready' );
+	// A parts list has no individual offer. Its previous add expires with the draft.
+	if ( state === 'added' && ! draft.length ) {
+		setState( 'ready' );
+	}
 	const offer = item?.draft_action_payload;
 	if (
 		item &&
