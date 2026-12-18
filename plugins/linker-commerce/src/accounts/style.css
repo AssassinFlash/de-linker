@@ -10,8 +10,7 @@
  */
 
 /* Cards grid: prototype .lap-cards — auto-fill 300px columns, 12px gutters.
- * Below 612px of content width (drawer, focus card, mobile) this is one
- * column, matching the prototype's stacked drawer. */
+ * Below 612px of content width this is one column, matching the drawer. */
 .linker-account-cards {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -249,6 +248,62 @@
 	/* Variant C layout choice: cap the full registration table at 960px for
 	 * readable two-column rows. Source: accounts-admin.md, Layout dimensions. */
 	max-width: 960px;
+}
+/* A notification opens a single record. Give it the whole review area
+ * and lay out pairs of registration fields when both have room. */
+#linker-accounts-focus .linker-account-cards {
+	grid-template-columns: minmax(0, 1fr);
+}
+#linker-accounts-focus .linker-account-card {
+	padding: clamp(16px, 2vw, 24px);
+	gap: 12px;
+}
+#linker-accounts-focus h3 {
+	font-size: 18px;
+	line-height: 1.4;
+}
+#linker-accounts-focus .linker-account-signals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+#linker-accounts-focus .linker-account-signals .notice {
+	margin: 0;
+	padding: 5px 10px;
+	border-radius: 14px;
+	font-size: 12px;
+}
+#linker-accounts-focus details {
+	border-block: 1px solid #dcdcde;
+}
+#linker-accounts-focus summary {
+	line-height: 44px;
+	font-weight: 600;
+}
+#linker-accounts-focus .linker-account-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+	gap: 12px 24px;
+	margin: 0 0 16px;
+}
+#linker-accounts-focus .linker-account-fields > div {
+	align-content: start;
+	gap: 4px 12px;
+}
+@media (min-width: 783px) {
+	#linker-accounts-focus .linker-account-fields > div {
+		grid-template-columns: 160px minmax(0, 1fr);
+	}
+}
+#linker-accounts-focus .linker-account-links a,
+#linker-accounts-focus .linker-account-actions .button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 44px;
+	white-space: normal;
+	line-height: 1.5;
 }
 /* Core's mobile list-table display rule otherwise overrides the hidden attribute. */
 #linker-accounts-history tr[hidden] {
