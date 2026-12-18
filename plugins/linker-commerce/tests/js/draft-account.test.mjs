@@ -6,7 +6,7 @@ import {test} from 'node:test';
 const {JSDOM}=createRequire(import.meta.url)('../../../linker-tools/node_modules/jsdom');
 const script=['draft-quantities', 'account-ui'].map(name => readFileSync(new URL('../../assets/' + name + '.js', import.meta.url), 'utf8')).join('\n');
 
-function draft(t,jquery,signedIn=false) {
+function draft(t,jquery,signedIn=false,surface='draft') {
  const dom=new JSDOM(`
   <header id="tv-header-v2">
    <a href="#language" data-linker-language-choice="de"><span>DE</span></a>
@@ -18,7 +18,7 @@ function draft(t,jquery,signedIn=false) {
   </header>
   <div class="footer-account-entries"><a href="#footer">Sign in</a></div>
   <details class="linker-inquiry-guest" open><a href="#partner">Sign in</a></details>
-  <div id="tv-storefront-cart">
+  <div ${surface==='inquiry' ? 'class="linker-inquiry"' : 'id="tv-storefront-cart"'}>
    <p hidden data-inquiry-draft-pending role="status">Update pending</p>
    <form class="woocommerce-cart-form">
     <input class="qty" type="number" name="cart[line][qty]" min="0" value="1">
@@ -272,3 +272,72 @@ test('zero, invalid or reverted input never silently removes or updates a line',
  assert.deepEqual(pages.map(page => page.updates()), [0, 0, 0]);
  assert.deepEqual(pages.map(page => leaving(page.w)), [true, true, false]);
 });
+
+for (const surface of ['draft', 'inquiry']) {
+ test(surface+': save a different row before Woo removes the selected item',async t=>{
+  const {doc,form,click,saved,updates}=draft(t,undefined,false,surface);
+  form.insertAdjacentHTML('beforeend',`
+   <div class="product-remove"><a href="?remove_item=line">First</a></div>
+   <input class="qty" name="cart[second][qty]" type="number" value="1">
+   <div class="product-remove"><a href="?remove_item=second"><span>Remove</span></a></div>`);
+  const removals=[];
+  // Like Woo, a delegated listener runs even when the default navigation was prevented.
+  doc.addEventListener('click',event=>{
+   const link=event.target.closest('.product-remove a');
+   if(!link)return;
+   event.preventDefault();
+   removals.push(link.getAttribute('href'));
+  });
+  click('.product-remove span');
+  assert.equal(updates(),1);
+  assert.deepEqual(removals,[]);
+  saved('3');
+  doc.querySelector('.product-remove span').closest('a').href='?remove_item=second&nonce=fresh';
+  await Promise.resolve();
+  assert.deepEqual(removals,['?remove_item=second&nonce=fresh']);
+  assert.equal(updates(),1);
+ });
+}
+
+test('a rejected quantity edit cannot trigger the queued removal',async t=>{
+ const {doc,form,click,saved,updates}=draft(t);
+ form.insertAdjacentHTML('beforeend','<div class="product-remove"><a href="?remove_item=second">Remove</a></div>');
+ let removals=0;
+ doc.addEventListener('click',event=>{
+  if(!event.target.closest('.product-remove a'))return;
+  event.preventDefault();
+  removals++;
+ });
+ click('.product-remove a');
+ assert.equal(updates(),1);
+ saved('1');
+ await Promise.resolve();
+ assert.equal(removals,0);
+ assert.equal(doc.querySelector('input.qty').value,'3');
+ assert.equal(doc.querySelector('[data-inquiry-draft-pending]').hidden,false);
+});
+
+for (const locked of ['', 'data-linker-retry-pending="true"', 'name="linker_report_transfer"', 'name="linker_planner_handoff_id"']) {
+ test('Woo updates only an editable inquiry binding: '+(locked||'new inquiry'),async t=>{
+  const dom=new JSDOM(`<div class="linker-inquiry">
+   <form class="linker-inquiry-form">
+    <input type="hidden" name="linker_draft_hash" value="original">
+    <input type="hidden" ${locked}>
+   </form>
+   <form class="woocommerce-cart-form">
+    <input type="hidden" data-inquiry-draft-hash value="initial">
+   </form>
+  </div>`,{runScripts:'outside-only',url:'https://example.test/proforma-request/'});
+  const w=dom.window;
+  t.after(()=>w.close());
+  w.eval(script);
+  const binding=w.document.querySelector('[name="linker_draft_hash"]');
+  assert.equal(binding.value,'original');
+  const form=w.document.querySelector('.woocommerce-cart-form');
+  const replacement=form.cloneNode(true);
+  replacement.querySelector('input').value='updated';
+  form.replaceWith(replacement);
+  await Promise.resolve();
+  assert.equal(binding.value,locked?'original':'updated');
+ });
+}

@@ -56,8 +56,20 @@
 			}
 		} ), { once: true } );
 	}
+	// Reviewed transfers and pending retries must keep their original submission binding.
+	const locked = inquiry?.querySelector(
+		'[data-linker-retry-pending="true"], [name="linker_inquiry_receipt_only"], [name="linker_report_transfer"], [name="linker_planner_handoff_id"]'
+	);
+	const binding = ! locked && inquiry?.querySelector( '.linker-inquiry-form [name="linker_draft_hash"]' );
+	let renderedCart = initialCart;
 	function syncDraftState() {
 		const form = draftForm();
+		if ( binding && form !== renderedCart ) {
+			// Use only the version delivered with the rows on this page, never another tab's cookie.
+			const version = form?.querySelector( '[data-inquiry-draft-hash]' );
+			if ( version ) binding.value = version.value;
+			renderedCart = form;
+		}
 		const busy = Boolean( form?.classList.contains( 'processing' ) );
 		form?.querySelectorAll( '[data-quantity-step][hidden]' ).forEach( ( button ) => { button.hidden = false; } );
 		if ( send ) {
@@ -190,6 +202,8 @@
 			continuation = null;
 		}
 	} );
+	const removeSelector = '.woocommerce-cart-form .product-remove > a[href]';
+	const removeKey = ( link ) => new URL( link.href ).searchParams.get( 'remove_item' );
 	draftSurface.addEventListener( 'click', ( event ) => {
 		const step = event.target.closest?.( 'button[data-quantity-step]' );
 		if ( step ) {
@@ -201,6 +215,18 @@
 			input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 			return;
 		}
+		const remove = event.target.closest?.( removeSelector );
+		if ( ! remove || event.defaultPrevented ) return;
+		const key = removeKey( remove );
+		if ( ! key ) return;
+		// Woo replaces the entire form on removal. Save edits first, then use
+		// the new link for the same cart key so Woo still owns remove and undo.
+		saveBeforeContinuing( event, () => {
+			Array.from( draftSurface.querySelectorAll( removeSelector ) )
+				.find( ( link ) => removeKey( link ) === key )?.click();
+		} );
+		// Woo's delegated click handler would issue a GET even with preventDefault.
+		if ( event.defaultPrevented ) event.stopPropagation();
 	} );
 	// Confirm quantity edits before leaving the shared draft.
 	const draftSelector = [
