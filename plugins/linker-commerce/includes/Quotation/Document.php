@@ -45,6 +45,26 @@ final class Document {
 	}
 
 	/**
+	 * Format the unit before discount, discount for all units, and net line amount.
+	 *
+	 * @param WC_Order              $order    Order supplying Woo's unit rounding.
+	 * @param WC_Order_Item_Product $item     Line being issued or its detached snapshot.
+	 * @param string                $currency Currency of the quotation.
+	 * @return array{unit:string, discount:string, total:string}
+	 */
+	public static function line_prices( WC_Order $order, WC_Order_Item_Product $item, string $currency ): array {
+		$format   = array( 'currency' => $currency );
+		$decimals = wc_get_price_decimals();
+		$total    = (float) $item->get_total();
+		$discount = round( (float) $item->get_subtotal(), $decimals ) - round( $total, $decimals );
+		return array(
+			'unit'     => wc_price( $order->get_item_subtotal( $item, false, true ), $format ),
+			'discount' => $discount > 0 ? wc_price( $discount, $format ) : '',
+			'total'    => wc_price( $total, $format ),
+		);
+	}
+
+	/**
 	 * The template data of a Quotation, in the current language.
 	 *
 	 * @param WC_Order          $order  Inquiry.
@@ -54,25 +74,19 @@ final class Document {
 	 */
 	public function data( WC_Order $order, string $number, DateTimeImmutable $issued ): array {
 		$currency = array( 'currency' => $order->get_currency() );
-		$decimals = wc_get_price_decimals();
 		$lines    = array();
 		$position = 0;
 		foreach ( $order->get_items() as $item ) {
 			if ( ! $item instanceof WC_Order_Item_Product ) {
 				continue;
 			}
-			$product  = $item->get_product();
-			$total    = (float) $item->get_total();
-			$discount = round( (float) $item->get_subtotal(), $decimals ) - round( $total, $decimals );
-			$lines[]  = array(
+			$product = $item->get_product();
+			$lines[] = array(
 				'position' => ++$position,
 				'name'     => $item->get_name(),
 				'sku'      => $product instanceof \WC_Product ? $product->get_sku() : '',
 				'quantity' => $item->get_quantity(),
-				'unit'     => wc_price( $order->get_item_subtotal( $item, false, true ), $currency ),
-				'discount' => $discount > 0 ? wc_price( $discount, $currency ) : '',
-				'total'    => wc_price( $total, $currency ),
-			);
+			) + self::line_prices( $order, $item, $currency['currency'] );
 		}
 		$fees     = array();
 		$shipping = array_filter( $order->get_shipping_methods(), static fn ( $method ): bool => 0.0 !== (float) $method->get_total() );

@@ -1,0 +1,55 @@
+/* The account and receipt tables share the issued document's line amounts. */
+.woocommerce-order-details .linker-quotation-line {
+	display: grid;
+	container-type: inline-size;
+	min-inline-size: 0;
+	gap: 10px;
+	margin: 0;
+	padding: 16px;
+	border-radius: 12px;
+	background: var(--proto-teal-50, #f1f8f7);
+	font-size: 14px;
+	line-height: 1.5;
+	text-align: start;
+}
+
+.linker-quotation-line > div {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+}
+
+.linker-quotation-line dt {
+	font-weight: 500;
+	color: var(--proto-ink-muted, #466360);
+}
+
+.linker-quotation-line dt small { display: block; }
+
+.linker-quotation-line dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.linker-quotation-line > div:last-child {
+	border-top: 1px solid var(--proto-teal-200, #c3ded9);
+	padding-block-start: 10px;
+	font-size: 16px;
+}
+
+.linker-quotation-line > div:last-child :is(dt, dd) {
+	color: var(--proto-teal-800, #154f48);
+	font-weight: 700;
+}
+
+@media (min-width: 641px) {
+	.woocommerce-order-details td.product-total:has(.linker-quotation-line) { width: 52%; }
+}
+
+@container (max-width: 14rem) {
+	.linker-quotation-line > div { display: grid; gap: 3px; }
+}

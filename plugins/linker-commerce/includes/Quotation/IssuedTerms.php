@@ -15,7 +15,8 @@ use WC_Product;
 
 /** Keep later order edits out of the customer's account until staff issue a revision. */
 final class IssuedTerms {
-	public const META = '_linker_quotation_terms';
+	public const META     = '_linker_quotation_terms';
+	public const SKU_META = '_linker_quotation_sku';
 
 	/**
 	 * Capture only commercial fields, never buyer details or a file path.
@@ -139,6 +140,7 @@ final class IssuedTerms {
 		foreach ( $terms['lines'] ?? array() as $line ) {
 			$item = new WC_Order_Item_Product();
 			$item->set_name( $line['name'] );
+			$item->add_meta_data( self::SKU_META, $line['sku'] );
 			$item->set_quantity( $line['quantity'] );
 			$item->set_subtotal( $line['subtotal'] );
 			$item->set_total( $line['total'] );

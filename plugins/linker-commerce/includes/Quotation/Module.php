@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Quotation;
 
 use Linker\Commerce\Inquiry\Statuses;
+use Linker\Commerce\Presentation\AssetVersion;
 use Linker\Commerce\Quotation\Emails\QuotationIssuedEmail;
 
 /**
@@ -38,6 +39,7 @@ final class Module {
 	 * Adds the module's hooks.
 	 */
 	public function register(): void {
+		add_action( 'wp_enqueue_scripts', array( $this, 'line_styles' ) );
 		add_action( 'woocommerce_before_template_part', array( $this->view, 'enter' ), 10, 4 );
 		add_action( 'woocommerce_after_template_part', array( $this->view, 'leave' ) );
 		add_filter( 'woocommerce_order_get_items', array( $this->view, 'items' ), 10, 3 );
@@ -62,6 +64,17 @@ final class Module {
 
 		add_filter( 'woocommerce_email_actions', array( $this, 'email_actions' ) );
 		add_filter( 'woocommerce_email_classes', array( $this, 'add_email' ) );
+	}
+
+	/**
+	 * Only customer order details and receipts render the issued price breakdown.
+	 */
+	public function line_styles(): void {
+		if ( ! is_wc_endpoint_url( 'view-order' ) && ! is_wc_endpoint_url( 'order-received' ) ) {
+			return;
+		}
+		$file = 'assets/quotation-lines.css';
+		wp_enqueue_style( 'linker-quotation-lines', plugins_url( $file, $this->plugin_file ), array(), AssetVersion::of( plugin_dir_path( $this->plugin_file ) . $file ) );
 	}
 
 	/**
