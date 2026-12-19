@@ -22,6 +22,7 @@ import shlex
 import shutil
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -33,9 +34,16 @@ from linker_cutover import snapshot as snapshot_module
 from linker_cutover.jsonld import (
     _LD_JSON,  # noqa: F401
     _node_types,  # noqa: F401
-    product_nodes,
-)  # noqa: F401  # compatibility exports for external operators and tests
+)
+from linker_cutover.jsonld import (
+    product_nodes as _product_nodes,
+)
 from linker_cutover.target import HOST_URL, CutoverError, Target, wp_prefix_for
+
+
+def product_nodes(html: str) -> tuple[Counter[str], int]:
+    """Compatibility wrapper for the isolated JSON-LD parser."""
+    return _product_nodes(html)
 
 
 @dataclass(frozen=True)
