@@ -13,7 +13,6 @@ import re
 from collections import Counter
 from collections.abc import Iterator
 
-
 # WordPress writes the ``type`` attribute quoted and in either style, and not
 # always first, so neither is assumed here.
 _LD_JSON = re.compile(
