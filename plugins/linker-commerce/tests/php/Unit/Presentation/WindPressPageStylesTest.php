@@ -51,6 +51,38 @@ final class WindPressPageStylesTest extends TestCase {
 		}
 	}
 
+
+	/** The consent sheet is published and loaded on every frontend page. */
+	public function test_enqueue_global_uses_the_published_consent_sheet(): void {
+		$dir  = sys_get_temp_dir() . '/linker-consent-style-' . uniqid();
+		$file = $dir . '/windpress/cache/linker/consent.css';
+		mkdir( dirname( $file ), 0777, true );
+		file_put_contents( $file, '.cky-consent-container { bottom: 0; }' );
+		$hash = substr( (string) md5_file( $file ), 0, 12 );
+		WP_Mock::userFunction( 'wp_get_upload_dir' )->once()->andReturn(
+			array(
+				'basedir' => $dir,
+				'baseurl' => 'https://linker.test/uploads',
+			)
+		);
+		WP_Mock::userFunction( 'wp_enqueue_style' )->once()->with(
+			'linker-volume-consent',
+			'https://linker.test/uploads/windpress/cache/linker/consent.css',
+			array(),
+			$hash
+		);
+		try {
+			WindPressPageStyles::enqueue_global();
+			self::assertFileExists( $file );
+		} finally {
+			unlink( $file );
+			rmdir( dirname( $file ) );
+			rmdir( dirname( dirname( $file ) ) );
+			rmdir( dirname( dirname( dirname( $file ) ) ) );
+			rmdir( $dir );
+		}
+	}
+
 	/** Compilations with equivalent rules and edits to the rules themselves.
 	 *
 	 * @return array<string,array{string,string}>
