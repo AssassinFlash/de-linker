@@ -72,7 +72,12 @@ export function useTurnRecovery(
 			const request = ++latest;
 			let retryAt: number | undefined;
 			try {
-				const fresh = await session( config, source, Number( id ) );
+				const fresh = await session(
+					config,
+					source,
+					Number( id ),
+					token.current.cap
+				);
 				const result = await matchStoredTurn(
 					fresh,
 					question,
