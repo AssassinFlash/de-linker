@@ -44,9 +44,16 @@ const SavedSolutionStart = lazy(() => import("./SavedSolutionStart.tsx"));
 const ProjectWorkbench = lazy(
 	() => import("./configurator/ProjectWorkbench.tsx"),
 );
-const PreliminaryProject = lazy(
-	() => import("./configurator/PreliminaryProject.tsx"),
-);
+// Start loading the first saved-project view with the configurator shell. The
+// promise is created only in the browser lifecycle so Node's test loader does
+// not keep an unrelated module import alive while importing Workspace.
+let preliminaryProjectModule:
+	Promise<typeof import("./configurator/PreliminaryProject.tsx")> | undefined;
+function loadPreliminaryProject() {
+	return (preliminaryProjectModule ??=
+		import("./configurator/PreliminaryProject.tsx"));
+}
+const PreliminaryProject = lazy(loadPreliminaryProject);
 
 function currentEntryHints() {
 	return readEntryHints(
@@ -125,6 +132,9 @@ export function Workspace({
 	);
 	const [entryHints, setEntryHints] = useState(() => currentEntryHints());
 	const cache = useQueryClient();
+	useEffect(() => {
+		void loadPreliminaryProject();
+	}, []);
 	const recovery = useQuery({
 		queryKey: [scope, "recovery-scopes", session?.claim_pending],
 		enabled: session !== null,
@@ -325,6 +335,16 @@ export function Workspace({
 			return authorized;
 		},
 		enabled: session !== null && selected !== null && !session.claim_pending,
+		initialData: () => {
+			if (!selected) return undefined;
+			return cache.getQueryData<Project>([
+				scope,
+				"project",
+				selected,
+				session?.claim_pending,
+				...(inquiryRevision === null ? [] : [inquiryRevision]),
+			]);
+		},
 		staleTime: Infinity,
 	});
 	const selectedInputs = project.data?.inputs;
@@ -369,9 +389,6 @@ export function Workspace({
 			[scope, "project", project.id, session?.claim_pending],
 			project,
 		);
-		void cache.invalidateQueries({
-			queryKey: [scope, "projects"],
-		});
 		if (openResult)
 			select(
 				project.id,
@@ -392,6 +409,11 @@ export function Workspace({
 											: "sc-project",
 				destination === "guided-comparison",
 			);
+		// Refresh the account index after the selected project has rendered.
+		// Index revalidation is independent of opening the project.
+		void cache.invalidateQueries({
+			queryKey: [scope, "projects"],
+		});
 		return true;
 	}
 	if (
@@ -548,6 +570,7 @@ export function Workspace({
 		}
 	}
 	function showCreationPage(anchor: "sc-project" | "sc-preliminary-options") {
+		void loadPreliminaryProject();
 		const url = new URL(location.href);
 		url.searchParams.delete("view");
 		url.searchParams.set("compare", "preliminary");
