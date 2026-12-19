@@ -35,13 +35,12 @@ abstract class GenieInquiryTestCase extends IntegrationTestCase {
 	protected NormalMailAuthorizationFixture $authorization;
 
 	/**
-	 * The limiters this test takes places of: the card's, and #246's receipts.
+	 * The limiter this test takes place of is the card's.
 	 */
 	private const LIMITS = array(
 		// Linker\Tools\Genie\RateLimit::PREFIX . 'genie_inquiry': written out,
 		// because the unit run (no WordPress, no linker-tools) loads this class.
 		'linker_tools_limit_genie_inquiry',
-		\Linker\Commerce\Inquiry\RateLimit::PREFIX . 'public_receipts',
 	);
 
 	/**
@@ -322,7 +321,7 @@ abstract class GenieInquiryTestCase extends IntegrationTestCase {
 	}
 
 	/**
-	 * The card limits' rows as they are now (RateLimit::PREFIX).
+	 * The card limiter rows as they are now.
 	 *
 	 * @return array<string, string> Value by option name.
 	 */

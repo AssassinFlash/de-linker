@@ -57,14 +57,13 @@ final class GenieContactTest extends IntegrationTestCase {
 	private const INTERNAL = 'sales@sunriverinverter.com';
 
 	/**
-	 * The limiters this test takes places of: the contact door's, and #246's
-	 * receipts (ReceiptLimit). Their rows are put back as they were.
+	 * The limiter this test takes place of is the contact door's. Its rows are
+	 * put back as they were.
 	 */
 	private const LIMITS = array(
 		// Linker\Tools\Genie\RateLimit::PREFIX . 'genie_contact': written out,
 		// because the unit run (no WordPress, no linker-tools) loads this class.
 		'linker_tools_limit_genie_contact',
-		\Linker\Commerce\Inquiry\RateLimit::PREFIX . 'public_receipts',
 	);
 
 	/**
@@ -774,7 +773,7 @@ final class GenieContactTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * The contact limits' rows as they are now (RateLimit::PREFIX).
+	 * The contact limiter rows as they are now.
 	 *
 	 * @return array<string, string> Value by option name.
 	 */

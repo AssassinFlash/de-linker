@@ -61,11 +61,14 @@ it does not prove the chosen site throughput is sufficient for every future peak
 
 ## Authority and no free reset
 
-`TrustedCustomer` requires a plain native Woo customer, native approved status,
-a positive approval timestamp and `changed_by` pointing to a real employee with
-`manage_woocommerce`. Self-approval, a pending/restricted account, VAT text,
-login, a non-customer role whose Approval class defaults to approved, and a Jev
-label never grant the reserve.
+The original #568 design used a `TrustedCustomer` helper requiring a plain native
+Woo customer, native approved status, a positive approval timestamp and
+`changed_by` pointing to a real employee with `manage_woocommerce`. That helper
+is no longer a runtime entry after the native customer-form migration. Historical
+`approved` pool entries remain readable by `BusinessCapacity` for compatibility,
+while new records are not assigned to that legacy pool. Self-approval, a
+pending/restricted account, VAT text, login, a non-customer role whose Approval
+class defaults to approved, and a Jev label never grant a new reserve.
 
 All five actions use the same site identity in `BusinessPolicy`. Cheap browser,
 email, connection, action, language and message changes do not renew site
