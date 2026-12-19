@@ -95,15 +95,21 @@ final class ChatRoutes {
 		if ( '' === $this->service || strlen( $request->get_body() ) > 32768 ) {
 			return ServiceEndpoint::error( 503 );
 		}
-		$address = hash_hmac( 'sha256', FormGuard::address(), wp_salt( 'auth' ) );
-		if ( ! ( new RateLimit( 'chat_session', 60, 60 ) )->take( $address ) ) {
-			return ServiceEndpoint::error( 429 );
+		$existing_cap = (string) $request->get_header( ChatCapability::HEADER );
+		$existing     = '' !== $existing_cap ? $this->signer->verify( $existing_cap, time() ) : null;
+		$requested_id = $request->get_param( 'conversation_id' ) ?? 0;
+		$reuse_cap    = is_array( $existing ) && is_int( $requested_id ) && $requested_id > 0 && $existing['conv_id'] === $requested_id;
+		if ( ! $reuse_cap ) {
+			$address = hash_hmac( 'sha256', FormGuard::address(), wp_salt( 'auth' ) );
+			if ( ! ( new RateLimit( 'chat_session', 60, 60 ) )->take( $address ) ) {
+				return ServiceEndpoint::error( 429 );
+			}
 		}
 		$identity = Identity::current();
 		if ( $identity instanceof WP_Error ) {
 			return $identity;
 		}
-		$id = $request->get_param( 'conversation_id' ) ?? 0;
+		$id = $requested_id;
 		if ( ! is_int( $id ) || $id < 0 ) {
 			return ServiceEndpoint::error( 400 );
 		}

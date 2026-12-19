@@ -121,7 +121,8 @@ export async function post< T >(
 export async function session(
 	config: GenieConfig,
 	context: Context,
-	id?: number
+	id?: number,
+	cap?: string
 ) {
 	const plannerNonce =
 		context.plannerNonce ??
@@ -136,7 +137,12 @@ export async function session(
 			page: context.page,
 			...( id ? { conversation_id: id } : {} ),
 		},
-		plannerNonce ? { 'X-Linker-Planner-Nonce': plannerNonce } : {}
+		{
+			...( plannerNonce
+				? { 'X-Linker-Planner-Nonce': plannerNonce }
+				: {} ),
+			...( cap ? { 'X-Linker-Chat-Cap': cap } : {} ),
+		}
 	);
 	if (
 		! value.cap ||

@@ -796,4 +796,9 @@ it( 'restores a committed reply when the stream lost its finish, without a secon
 		JSON.parse( String( fetcher.mock.calls[ 2 ][ 1 ]?.body ) )
 			.conversation_id
 	).toBe( 3 );
+	expect(
+		new Headers( fetcher.mock.calls[ 2 ][ 1 ]?.headers ).get(
+			'X-Linker-Chat-Cap'
+		)
+	).toBe( 'signed' );
 } );
