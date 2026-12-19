@@ -215,3 +215,20 @@ body button.cky-banner-element {
 #tv-footer-v2 .tv-footer-bar-legal .cky-banner-element:hover {
   color: #087f79;
 }
+
+/* Keep fixed consent choices from hiding account and planner controls.
+ * The banner stays visible, while the page gets enough scroll room to bring
+ * the focused inquiry, product or form field above it. */
+body:has(.cky-consent-container:not(.cky-hide)) :is(
+  .linker-account-main,
+  [data-linker-planner]
+) {
+  scroll-padding-block-end: clamp(12rem, 25svh, 16rem);
+  padding-block-end: clamp(12rem, 25svh, 16rem);
+}
+body:has(.cky-consent-container:not(.cky-hide)) :is(
+  .linker-account-main,
+  [data-linker-planner]
+) :is(a, button, input, select, textarea) {
+  scroll-margin-block-end: clamp(12rem, 25svh, 16rem);
+}
