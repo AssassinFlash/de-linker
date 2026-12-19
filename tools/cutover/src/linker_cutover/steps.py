@@ -30,7 +30,11 @@ from pathlib import Path
 from linker_cutover import atomic, deployment, genie_stream, plan
 from linker_cutover import backup as backup_module
 from linker_cutover import snapshot as snapshot_module
-from linker_cutover.jsonld import _LD_JSON, _node_types, product_nodes
+from linker_cutover.jsonld import (
+    _LD_JSON,
+    _node_types,
+    product_nodes,
+)  # noqa: F401  # compatibility exports for external operators and tests
 from linker_cutover.target import HOST_URL, CutoverError, Target, wp_prefix_for
 
 
