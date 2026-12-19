@@ -38,6 +38,20 @@ def unpack(sha: str, tmp_path: Path) -> Path:
     return target
 
 
+def test_block_equality_stays_textual_while_provenance_is_retained() -> None:
+    plain = Block(kind="text", text="Battery voltage")
+    with_provenance = Block(
+        kind="text",
+        text="Battery voltage",
+        source_id="#/texts/42",
+        source_original="Battery voltage",
+    )
+
+    assert with_provenance == plain
+    assert with_provenance.source_id == "#/texts/42"
+    assert with_provenance.source_original == "Battery voltage"
+
+
 def test_every_physical_page_is_returned_in_order(tmp_path: Path) -> None:
     pages = extract(unpack(STS, tmp_path), page_count=2, garbled=[])
 
