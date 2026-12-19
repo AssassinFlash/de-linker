@@ -400,6 +400,7 @@
 		"/product-category/uncategorized/": "/products/",
 		"/shop/": "/shop/",
 		"/solution-configurator/": "/solution-configurator/",
+		"/dienstleistungen/": "/kundendienst/",
 		"/de/dienstleistungen/": "/de/kundendienst/"
 	},
 	"checkout": {
