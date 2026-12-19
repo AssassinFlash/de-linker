@@ -18,6 +18,9 @@ final class WindPressPageStyles {
 	 */
 	private const RELATIVE_DIR = 'content/windpress';
 
+	/** Styles that must be published on every frontend page. */
+	private const GLOBAL = array( 'consent.css' );
+
 	/** Volume imports that precede the shared account, Genie and control overrides. */
 	private const BEFORE = array(
 		'account.css'              => 'account',
@@ -85,7 +88,22 @@ final class WindPressPageStyles {
 	 * @return list<string>
 	 */
 	public static function filenames(): array {
-		return array_values( array_unique( array_merge( array_keys( self::BEFORE + self::AFTER ), self::HOME_BUNDLE, array( 'planner-maplibre.css' ) ) ) );
+		return array_values( array_unique( array_merge( array_keys( self::BEFORE + self::AFTER ), self::HOME_BUNDLE, array( 'planner-maplibre.css' ), self::GLOBAL ) ) );
+	}
+
+	/** Enqueue global component styles from the published WindPress volume. */
+	public function enqueue_global(): void {
+		$uploads = wp_get_upload_dir();
+		$file    = $uploads['basedir'] . '/windpress/cache/linker/consent.css';
+		if ( is_file( $file ) && is_readable( $file ) ) {
+			$url     = $uploads['baseurl'] . '/windpress/cache/linker/consent.css';
+			$version = self::asset_version( $file );
+		} else {
+			$file    = self::path() . '/consent.css';
+			$url     = plugins_url( 'content/windpress/consent.css', dirname( __DIR__, 2 ) . '/linker-commerce.php' );
+			$version = self::asset_version( $file );
+		}
+		wp_enqueue_style( 'linker-volume-consent', $url, array(), $version );
 	}
 
 	/**
@@ -109,6 +127,7 @@ final class WindPressPageStyles {
 	/** Both the cached frontend and LiveCanvas's live compiler use the same page styles. */
 	public function register(): void {
 		add_filter( 'style_loader_src', array( $this, 'stable_tailwind_cache_version' ), 20, 2 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_global' ), 30 );
 		add_shortcode( 'linker_marketing_style', array( $this, 'marketing_style' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_css_cache.before', array( $this, 'before_cache' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_css_cache.after', array( $this, 'after_cache' ) );
