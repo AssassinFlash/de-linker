@@ -72,7 +72,7 @@ final class WindPressPageStylesTest extends TestCase {
 			$hash
 		);
 		try {
-			( new WindPressPageStyles() )->enqueue_global();
+			WindPressPageStyles::enqueue_global();
 			self::assertFileExists( $file );
 		} finally {
 			unlink( $file );

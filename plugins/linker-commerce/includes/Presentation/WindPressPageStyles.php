@@ -92,7 +92,7 @@ final class WindPressPageStyles {
 	}
 
 	/** Enqueue global component styles from the published WindPress volume. */
-	public function enqueue_global(): void {
+	public static function enqueue_global(): void {
 		$uploads = wp_get_upload_dir();
 		$file    = $uploads['basedir'] . '/windpress/cache/linker/consent.css';
 		if ( is_file( $file ) && is_readable( $file ) ) {
@@ -127,7 +127,7 @@ final class WindPressPageStyles {
 	/** Both the cached frontend and LiveCanvas's live compiler use the same page styles. */
 	public function register(): void {
 		add_filter( 'style_loader_src', array( $this, 'stable_tailwind_cache_version' ), 20, 2 );
-		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_global' ), 30 );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'enqueue_global' ), 30 );
 		add_shortcode( 'linker_marketing_style', array( $this, 'marketing_style' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_css_cache.before', array( $this, 'before_cache' ) );
 		add_action( 'a!windpress/core/runtime:enqueue_css_cache.after', array( $this, 'after_cache' ) );
