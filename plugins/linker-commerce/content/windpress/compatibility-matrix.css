@@ -221,6 +221,12 @@
 }
 #linker-compatibility-matrix .lk-guide-mesh { max-width: none; padding-inline: 0; }
 @media (max-width: 640px) {
+	#linker-compatibility-matrix header h1 {
+		max-width: none;
+		font-size: clamp(1.65rem, 7.2vw, 1.75rem);
+		hyphens: none;
+		overflow-wrap: normal;
+	}
 	#linker-compatibility-matrix .lk-matrix-handoff { grid-template-columns: minmax(0, 1fr); }
 	#linker-compatibility-matrix:not(.lk-brand-compat) .lk-matrix-kpis > div:nth-child(odd) { border-inline-start: 0; }
 	#linker-compatibility-matrix:not(.lk-brand-compat) .lk-matrix-kpis > div:nth-child(n + 3) { border-top: 1px solid var(--lk-hairline-dark); }
