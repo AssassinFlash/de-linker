@@ -25,7 +25,7 @@ final class EngineeringFeedController extends WP_REST_Controller {
 	/**
 	 * REST namespace.
 	 */
-	public const NAMESPACE = 'linker/v1';
+	public const REST_NAMESPACE = 'linker/v1';
 
 	/**
 	 * Route within the namespace.
@@ -36,7 +36,7 @@ final class EngineeringFeedController extends WP_REST_Controller {
 	 * Sets the route: linker/v1/engineering-feed.
 	 */
 	public function __construct() {
-		$this->namespace = self::NAMESPACE;
+		$this->namespace = self::REST_NAMESPACE;
 		$this->rest_base = self::REST_BASE;
 	}
 
@@ -45,7 +45,7 @@ final class EngineeringFeedController extends WP_REST_Controller {
 	 */
 	public function register_routes(): void {
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/' . self::REST_BASE,
 			array(
 				array(
