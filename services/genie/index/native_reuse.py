@@ -34,6 +34,9 @@ PARSER_PROFILE = "1cfef5f8b6a6793d432418ed86154a555168ac58c407b404dc693e1c4f9cc7
 PARSER_PROFILE_ALIASES: tuple[str, ...] = (
     "567ae91b9694c1babf72612fee9b897eff13e8d11553aaed2154b88474f63d87",
     "608b245488f6a4a98ffede0c0f4a088a1a020710e78322e0b088ba8306b37897",
+    # Reviewed compatibility-preserving extraction seam: the cached Docling
+    # block reader moved to index.document_blocks with extract re-exports.
+    "4fd0b7e4ab19d3baa40530c6ab99a9167a45dffbf47b277a2ab15c7c42c9a574",
 )
 # Activation 149 removed one product association. Only its 32-page report
 # was re-parsed. Pin that PDF to the actual new revision and the other 178
