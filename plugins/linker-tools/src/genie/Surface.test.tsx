@@ -119,6 +119,59 @@ it( 'renders attachment names without a blank bubble or file data', async () => 
 	}
 } );
 
+it( 'does not render an empty assistant bubble from a blank streamed text part', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn().mockResolvedValueOnce(
+			Response.json( {
+				...auth,
+				messages: [
+					{
+						role: 'assistant',
+						id: 'empty-answer',
+						parts: [ { type: 'text', text: '' } ],
+					},
+				],
+			} )
+		)
+	);
+	mockResizeObserver();
+	const view = render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( '' );
+	await waitFor( () =>
+		expect(
+			view.container.querySelector( '.g-turn-ai .g-ai-card' )
+		).toBeNull()
+	);
+} );
+
+it( 'shows one button when a streamed answer repeats a follow-up', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi
+			.fn< typeof fetch >()
+			.mockResolvedValueOnce( Response.json( auth ) )
+			.mockResolvedValueOnce(
+				stream( 'search_ci_products', {
+					items: [],
+					follow_ups: [ 'Built-in backup', 'Built-in backup' ],
+				} )
+			)
+	);
+	mockResizeObserver();
+	render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( 'Which batteries work with my inverter?' );
+	await waitFor( () =>
+		expect(
+			screen.getAllByRole( 'button', { name: 'Built-in backup' } )
+		).toHaveLength( 1 )
+	);
+} );
+
 it.each( [
 	{
 		truncated: false,

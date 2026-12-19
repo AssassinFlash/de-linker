@@ -1,4 +1,8 @@
-import { makeAssistantToolUI, MessagePrimitive } from '@assistant-ui/react';
+import {
+	makeAssistantToolUI,
+	MessagePrimitive,
+	type TextMessagePartProps,
+} from '@assistant-ui/react';
 import { MarkdownTextPrimitive } from '@assistant-ui/react-markdown';
 import {
 	createContext,
@@ -42,7 +46,10 @@ const markdown = {
 	a: Link,
 	img: () => null,
 };
-function Text() {
+function Text( { text }: TextMessagePartProps ) {
+	if ( ! text.trim() ) {
+		return null;
+	}
 	return (
 		<MarkdownTextPrimitive
 			skipHtml
@@ -86,9 +93,12 @@ export function Question() {
 }
 export function Options( { items }: { items?: string[] } ) {
 	const { ask, busy } = useActions();
-	return items?.length ? (
+	const options = Array.from(
+		new Set( items?.map( ( item ) => item.trim() ).filter( Boolean ) )
+	);
+	return options.length ? (
 		<div className="g-opts-grid">
-			{ items.map( ( item ) => (
+			{ options.map( ( item ) => (
 				<button
 					type="button"
 					key={ item }
