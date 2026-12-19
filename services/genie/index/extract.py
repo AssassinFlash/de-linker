@@ -44,6 +44,8 @@ from linker_genie.table_projection import (
 )
 from linker_genie.warranty_scope import STS_COVER_SUBTITLE
 
+__all__ = ["Block", "Page"]
+
 log = logging.getLogger(__name__)
 
 
