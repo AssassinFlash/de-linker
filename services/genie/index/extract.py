@@ -14,11 +14,12 @@ import logging
 import math
 import re
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from docling_core.types.doc.base import BoundingBox
+from docling_core.types.doc.common.reference import ProvenanceItem
 from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.node import NodeItem
 from docling_core.types.doc.items.picture.picture import PictureItem
@@ -26,7 +27,6 @@ from docling_core.types.doc.items.table.table import TableItem
 from docling_core.types.doc.items.text import SectionHeaderItem, TextItem, TitleItem
 
 from index import et_datasheet
-from index.extract_types import Block, Page
 from linker_genie.pdfwork import active_unclipped
 from linker_genie.table_projection import (
     MIN_WRAPPED_STEM,
@@ -44,7 +44,36 @@ from linker_genie.table_projection import (
 )
 from linker_genie.warranty_scope import STS_COVER_SUBTITLE
 
+BlockKind = Literal["heading", "text", "table"]
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Block:
+    """One unit of a page body."""
+
+    kind: BlockKind
+    text: str = ""
+    rows: tuple[tuple[str, ...], ...] = ()
+    header_rows: int = 0
+    # Native Docling identity; equality of the extracted body remains textual.
+    source_id: str = field(default="", compare=False)
+    row_indices: tuple[int, ...] = field(default=(), compare=False)
+    source_cells: tuple[SourceCell, ...] = field(default=(), compare=False)
+    # Text inside a picture is local to that figure, not a document heading.
+    source_picture: str = field(default="", compare=False)
+    # Exact Docling provenance stays in memory for physical table-axis proof.
+    source_original: str = field(default="", compare=False)
+    source_prov: tuple[ProvenanceItem, ...] = field(default=(), compare=False)
+
+
+@dataclass
+class Page:
+    """The body of one physical page (numbered from 1) and where it came from."""
+
+    number: int
+    source: Literal["docling", "ocr"]
+    blocks: list[Block] = field(default_factory=list)
 
 
 def clean(text: str) -> str:
