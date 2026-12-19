@@ -247,13 +247,15 @@ final class EntityStore {
 		$entity     = (int) ( $decision['entity_id'] ?? 0 );
 		$legal_name = self::text( $evidence['legal_name'] ?? '' );
 		if ( 0 === $entity && 'unmatched' === $decision['state'] && '' !== trim( $legal_name ) ) {
-			$entity                = $this->create_entity(
+			$entity                     = $this->create_entity(
 				$legal_name,
 				self::text( $evidence['company_key'] ?? '' ),
 				strtoupper( self::text( $evidence['country'] ?? '' ) ),
 				self::text( $evidence['vat_key'] ?? '' )
 			);
-			$decision['reasons'][] = 'new_entity_created';
+				$decision['state']      = 'confirmed';
+				$decision['confidence'] = 0.80;
+			$decision['reasons'][]      = 'new_entity_created';
 		}
 		$group_name = self::text( $evidence['group_name'] ?? '' );
 		if ( $entity > 0 && '' !== trim( $group_name ) ) {
