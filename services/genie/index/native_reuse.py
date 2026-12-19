@@ -28,6 +28,10 @@ from linker_genie.retrieval import DocumentIndex
 # parser dependency graph is unchanged by the chat and embedding SDK upgrades.
 PARSER_REVISION = "99b81739eed21fa97f07db3a760f05ae07ef9db06ec4795dafddfc68a085b476"
 PARSER_PROFILE = "608b245488f6a4a98ffede0c0f4a088a1a020710e78322e0b088ba8306b37897"
+# A future reviewed parser split can publish a new profile while retaining the
+# old reviewed corpus through an explicit, exact compatibility alias. Keep this
+# empty until that migration is reviewed with corpus evidence.
+PARSER_PROFILE_ALIASES: tuple[str, ...] = ()
 # Activation 149 removed one product association. Only its 32-page report
 # was re-parsed. Pin that PDF to the actual new revision and the other 178
 # to the earlier one, even when a different converter is installed locally.
@@ -91,6 +95,11 @@ def parser_profile(root: Path) -> str:
     return digest(inputs)
 
 
+def parser_profile_allowed(profile: str) -> bool:
+    """Accept only the current profile or an explicitly reviewed alias."""
+    return profile == PARSER_PROFILE or profile in PARSER_PROFILE_ALIASES
+
+
 # Only the reviewed native prefix. No vectors, projected rows or old permissions.
 ORIGINAL_FILES = ("documents.jsonl", "products.jsonl", "coverage.json", "chunks.jsonl")
 ORIGINAL_SEAL = "29c485082ba702536c82efcdd3cf1d74252b9996284fb4f6e352289b6e2cd4b7"
@@ -103,7 +112,9 @@ def reviewed_originals(
     if (
         not root.is_dir()
         or root.is_symlink()
-        or parser_profile(Path(__file__).resolve().parents[1]) != PARSER_PROFILE
+        or not parser_profile_allowed(
+            parser_profile(Path(__file__).resolve().parents[1])
+        )
     ):
         return {}
     if any(not (root / k).is_file() or (root / k).is_symlink() for k in ORIGINAL_FILES):
@@ -271,7 +282,7 @@ def read_native(
     manifest = verify_active(path, loaded, remote)
     root = path.parent
     directory = root / "corpus"
-    if parser_profile(Path(__file__).resolve().parents[1]) != PARSER_PROFILE:
+    if not parser_profile_allowed(parser_profile(Path(__file__).resolve().parents[1])):
         raise RuntimeError("parser implementation or dependencies changed")
     seal = digest({name: sha256_of(root / name) for name in CORPUS_FILES})
     if seal not in (CORPUS_SEAL, REPROJECTED_CORPUS_SEAL, REVIEWED_MANUAL_SEAL):

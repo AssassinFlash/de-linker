@@ -38,6 +38,18 @@ def test_parser_profile_covers_native_code_and_locked_dependencies(
     assert native_reuse.parser_profile(tmp_path) != baseline
 
 
+def test_parser_profile_aliases_require_an_exact_explicit_match(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    current = native_reuse.PARSER_PROFILE
+    alias = "a" * 64
+    monkeypatch.setattr(native_reuse, "PARSER_PROFILE_ALIASES", (alias,))
+
+    assert native_reuse.parser_profile_allowed(current)
+    assert native_reuse.parser_profile_allowed(alias)
+    assert not native_reuse.parser_profile_allowed("b" * 64)
+
+
 def test_reuse_only_accepts_a_newer_lease_for_the_original_content() -> None:
     native = native_reuse.NativeCorpus(
         "https://site.test", "s", "m", 42, build.Chunked([], [], [], [], set(), 0.0), {}
