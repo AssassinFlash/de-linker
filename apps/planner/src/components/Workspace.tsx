@@ -44,13 +44,16 @@ const SavedSolutionStart = lazy(() => import("./SavedSolutionStart.tsx"));
 const ProjectWorkbench = lazy(
 	() => import("./configurator/ProjectWorkbench.tsx"),
 );
-// Start loading the first saved-project view with the configurator shell. A
-// project created from the quick intake must be usable immediately after the
-// create response, so its small transition view cannot be left to a cold lazy
-// import at the exact moment of navigation.
-const preliminaryProjectModule =
-	import("./configurator/PreliminaryProject.tsx");
-const PreliminaryProject = lazy(() => preliminaryProjectModule);
+// Start loading the first saved-project view with the configurator shell. The
+// promise is created only in the browser lifecycle so Node's test loader does
+// not keep an unrelated module import alive while importing Workspace.
+let preliminaryProjectModule:
+	Promise<typeof import("./configurator/PreliminaryProject.tsx")> | undefined;
+function loadPreliminaryProject() {
+	return (preliminaryProjectModule ??=
+		import("./configurator/PreliminaryProject.tsx"));
+}
+const PreliminaryProject = lazy(loadPreliminaryProject);
 
 function currentEntryHints() {
 	return readEntryHints(
@@ -129,6 +132,9 @@ export function Workspace({
 	);
 	const [entryHints, setEntryHints] = useState(() => currentEntryHints());
 	const cache = useQueryClient();
+	useEffect(() => {
+		void loadPreliminaryProject();
+	}, []);
 	const recovery = useQuery({
 		queryKey: [scope, "recovery-scopes", session?.claim_pending],
 		enabled: session !== null,
@@ -564,6 +570,7 @@ export function Workspace({
 		}
 	}
 	function showCreationPage(anchor: "sc-project" | "sc-preliminary-options") {
+		void loadPreliminaryProject();
 		const url = new URL(location.href);
 		url.searchParams.delete("view");
 		url.searchParams.set("compare", "preliminary");

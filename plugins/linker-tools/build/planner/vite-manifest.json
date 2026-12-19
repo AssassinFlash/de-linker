@@ -1,98 +1,98 @@
 {
-  "_CatalogStatus-Colb5FUo.js": {
-    "file": "assets/CatalogStatus-Colb5FUo.js",
+  "_CatalogStatus-BQFEEKUj.js": {
+    "file": "assets/CatalogStatus-BQFEEKUj.js",
     "name": "CatalogStatus",
     "imports": [
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ]
   },
-  "_LazySceneViewport-SrlUjIMJ.js": {
-    "file": "assets/LazySceneViewport-SrlUjIMJ.js",
+  "_LazySceneViewport-CAYtSjOR.js": {
+    "file": "assets/LazySceneViewport-CAYtSjOR.js",
     "name": "LazySceneViewport",
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ],
     "dynamicImports": [
       "src/components/design/SceneViewport.tsx"
     ]
   },
-  "_ProductCard-DnzgMhtr.js": {
-    "file": "assets/ProductCard-DnzgMhtr.js",
+  "_ProductCard-DvZxD4ES.js": {
+    "file": "assets/ProductCard-DvZxD4ES.js",
     "name": "ProductCard",
     "imports": [
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ]
   },
-  "_ProjectDetails-C7QAkZf5.js": {
-    "file": "assets/ProjectDetails-C7QAkZf5.js",
+  "_ProjectDetails-BeARL5br.js": {
+    "file": "assets/ProjectDetails-BeARL5br.js",
     "name": "ProjectDetails",
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ]
   },
-  "_ProjectEquipment-DJua9ujr.js": {
-    "file": "assets/ProjectEquipment-DJua9ujr.js",
+  "_ProjectEquipment-CrHvaIqE.js": {
+    "file": "assets/ProjectEquipment-CrHvaIqE.js",
     "name": "ProjectEquipment",
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_CatalogStatus-Colb5FUo.js",
-      "_ProductCard-DnzgMhtr.js"
+      "_planner-core-BZSFlPZT.js",
+      "_CatalogStatus-BQFEEKUj.js",
+      "_ProductCard-DvZxD4ES.js"
     ]
   },
-  "_ReportLogo-CRQUsyiI.js": {
-    "file": "assets/ReportLogo-CRQUsyiI.js",
+  "_ReportLogo-BsYZhn0y.js": {
+    "file": "assets/ReportLogo-BsYZhn0y.js",
     "name": "ReportLogo",
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_ProductCard-DnzgMhtr.js"
+      "_planner-core-BZSFlPZT.js",
+      "_ProductCard-DvZxD4ES.js"
     ]
   },
-  "_geographic-B1jreGMt.js": {
-    "file": "assets/geographic-B1jreGMt.js",
+  "_geographic-Dta53kLS.js": {
+    "file": "assets/geographic-Dta53kLS.js",
     "name": "geographic",
     "imports": [
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ]
   },
-  "_geometryEditing-CCPKmDyL.js": {
-    "file": "assets/geometryEditing-CCPKmDyL.js",
+  "_geometryEditing-D7bTabqi.js": {
+    "file": "assets/geometryEditing-D7bTabqi.js",
     "name": "geometryEditing",
     "imports": [
-      "_planner-core-BaenvacO.js",
-      "_geographic-B1jreGMt.js"
+      "_planner-core-BZSFlPZT.js",
+      "_geographic-Dta53kLS.js"
     ]
   },
-  "_geometrySelection-DXyAlFG2.js": {
-    "file": "assets/geometrySelection-DXyAlFG2.js",
+  "_geometrySelection-CgslXHT7.js": {
+    "file": "assets/geometrySelection-CgslXHT7.js",
     "name": "geometrySelection",
     "imports": [
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ]
   },
-  "_installation-CUYNW7IK.js": {
-    "file": "assets/installation-CUYNW7IK.js",
+  "_installation-CKcaOkFg.js": {
+    "file": "assets/installation-CKcaOkFg.js",
     "name": "installation",
     "imports": [
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ]
   },
   "_panelParameters-Bv5FAZcV.js": {
     "file": "assets/panelParameters-Bv5FAZcV.js",
     "name": "panelParameters"
   },
-  "_planner-core-BaenvacO.js": {
-    "file": "assets/planner-core-BaenvacO.js",
+  "_planner-core-BZSFlPZT.js": {
+    "file": "assets/planner-core-BZSFlPZT.js",
     "name": "planner-core",
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js"
     ],
     "dynamicImports": [
-      "_ProjectDetails-C7QAkZf5.js",
-      "_ProjectEquipment-DJua9ujr.js",
+      "_ProjectDetails-BeARL5br.js",
+      "_ProjectEquipment-CrHvaIqE.js",
       "src/components/ProjectBriefStart.tsx",
       "src/components/SavedSolutionStart.tsx",
       "src/components/configurator/ProjectWorkbench.tsx",
@@ -104,55 +104,55 @@
     "name": "rolldown-runtime"
   },
   "src/components/ProjectBriefStart.tsx": {
-    "file": "assets/ProjectBriefStart-CUzPSHKP.js",
+    "file": "assets/ProjectBriefStart-BENsNMst.js",
     "name": "ProjectBriefStart",
     "src": "src/components/ProjectBriefStart.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ]
   },
   "src/components/SavedSolutionStart.tsx": {
-    "file": "assets/SavedSolutionStart-C0-EYTXZ.js",
+    "file": "assets/SavedSolutionStart-B-4ehVWW.js",
     "name": "SavedSolutionStart",
     "src": "src/components/SavedSolutionStart.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_planner-core-BaenvacO.js",
-      "_CatalogStatus-Colb5FUo.js",
-      "_ProductCard-DnzgMhtr.js"
+      "_planner-core-BZSFlPZT.js",
+      "_CatalogStatus-BQFEEKUj.js",
+      "_ProductCard-DvZxD4ES.js"
     ]
   },
   "src/components/configurator/PreliminaryProject.tsx": {
-    "file": "assets/PreliminaryProject-htfVgAY4.js",
+    "file": "assets/PreliminaryProject-_bH9gO6B.js",
     "name": "PreliminaryProject",
     "src": "src/components/configurator/PreliminaryProject.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_ReportLogo-CRQUsyiI.js"
+      "_planner-core-BZSFlPZT.js",
+      "_ReportLogo-BsYZhn0y.js"
     ]
   },
   "src/components/configurator/ProjectWorkbench.tsx": {
-    "file": "assets/ProjectWorkbench-CUJ6MSnU.js",
+    "file": "assets/ProjectWorkbench-DpM2KFtK.js",
     "name": "ProjectWorkbench",
     "src": "src/components/configurator/ProjectWorkbench.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_CatalogStatus-Colb5FUo.js",
-      "_ProductCard-DnzgMhtr.js",
-      "_ReportLogo-CRQUsyiI.js",
-      "_ProjectDetails-C7QAkZf5.js",
-      "_ProjectEquipment-DJua9ujr.js",
-      "_LazySceneViewport-SrlUjIMJ.js",
+      "_planner-core-BZSFlPZT.js",
+      "_CatalogStatus-BQFEEKUj.js",
+      "_ProductCard-DvZxD4ES.js",
+      "_ReportLogo-BsYZhn0y.js",
+      "_ProjectDetails-BeARL5br.js",
+      "_ProjectEquipment-CrHvaIqE.js",
+      "_LazySceneViewport-CAYtSjOR.js",
       "_panelParameters-Bv5FAZcV.js",
-      "_geometryEditing-CCPKmDyL.js",
-      "_geographic-B1jreGMt.js",
-      "_installation-CUYNW7IK.js"
+      "_geometryEditing-D7bTabqi.js",
+      "_geographic-Dta53kLS.js",
+      "_installation-CKcaOkFg.js"
     ],
     "dynamicImports": [
       "src/components/installation/ProjectRouting.tsx",
@@ -163,84 +163,84 @@
     ]
   },
   "src/components/design/LayoutInspector.tsx": {
-    "file": "assets/LayoutInspector-B4Mr3gP9.js",
+    "file": "assets/LayoutInspector-BTo3E3sF.js",
     "name": "LayoutInspector",
     "src": "src/components/design/LayoutInspector.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_ProjectDetails-C7QAkZf5.js",
-      "_LazySceneViewport-SrlUjIMJ.js",
+      "_planner-core-BZSFlPZT.js",
+      "_ProjectDetails-BeARL5br.js",
+      "_LazySceneViewport-CAYtSjOR.js",
       "_panelParameters-Bv5FAZcV.js",
-      "_geometryEditing-CCPKmDyL.js",
-      "_geographic-B1jreGMt.js",
+      "_geometryEditing-D7bTabqi.js",
+      "_geographic-Dta53kLS.js",
       "src/components/configurator/ProjectWorkbench.tsx",
-      "_geometrySelection-DXyAlFG2.js"
+      "_geometrySelection-CgslXHT7.js"
     ]
   },
   "src/components/design/MapViewport.tsx": {
-    "file": "assets/MapViewport-DkkP7BGz.js",
+    "file": "assets/MapViewport-Bf1wQkxE.js",
     "name": "MapViewport",
     "src": "src/components/design/MapViewport.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_geographic-B1jreGMt.js",
+      "_planner-core-BZSFlPZT.js",
+      "_geographic-Dta53kLS.js",
       "src/components/configurator/ProjectWorkbench.tsx"
     ]
   },
   "src/components/design/SceneViewport.tsx": {
-    "file": "assets/SceneViewport-C_RKT674.js",
+    "file": "assets/SceneViewport-Bz2U8k4b.js",
     "name": "SceneViewport",
     "src": "src/components/design/SceneViewport.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_geographic-B1jreGMt.js",
-      "_geometrySelection-DXyAlFG2.js"
+      "_planner-core-BZSFlPZT.js",
+      "_geographic-Dta53kLS.js",
+      "_geometrySelection-CgslXHT7.js"
     ]
   },
   "src/components/energy/EnergyFlowChart.tsx": {
-    "file": "assets/EnergyFlowChart-DnIk5xHV.js",
+    "file": "assets/EnergyFlowChart-u5xxAKpV.js",
     "name": "EnergyFlowChart",
     "src": "src/components/energy/EnergyFlowChart.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
+      "_planner-core-BZSFlPZT.js",
       "src/components/configurator/ProjectWorkbench.tsx"
     ]
   },
   "src/components/energy/ProjectCalculations.tsx": {
-    "file": "assets/ProjectCalculations-BVdTUxV7.js",
+    "file": "assets/ProjectCalculations-CraMGVzW.js",
     "name": "ProjectCalculations",
     "src": "src/components/energy/ProjectCalculations.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_ReportLogo-CRQUsyiI.js",
-      "_ProjectDetails-C7QAkZf5.js",
-      "_LazySceneViewport-SrlUjIMJ.js",
+      "_planner-core-BZSFlPZT.js",
+      "_ReportLogo-BsYZhn0y.js",
+      "_ProjectDetails-BeARL5br.js",
+      "_LazySceneViewport-CAYtSjOR.js",
       "_panelParameters-Bv5FAZcV.js",
-      "_installation-CUYNW7IK.js",
+      "_installation-CKcaOkFg.js",
       "src/components/configurator/ProjectWorkbench.tsx"
     ]
   },
   "src/components/installation/ProjectRouting.tsx": {
-    "file": "assets/ProjectRouting-jbTacJFF.js",
+    "file": "assets/ProjectRouting-DaZpdSE-.js",
     "name": "ProjectRouting",
     "src": "src/components/installation/ProjectRouting.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js",
-      "_LazySceneViewport-SrlUjIMJ.js",
-      "_geometryEditing-CCPKmDyL.js",
-      "_installation-CUYNW7IK.js",
+      "_planner-core-BZSFlPZT.js",
+      "_LazySceneViewport-CAYtSjOR.js",
+      "_geometryEditing-D7bTabqi.js",
+      "_installation-CKcaOkFg.js",
       "src/components/configurator/ProjectWorkbench.tsx"
     ]
   },
@@ -251,7 +251,7 @@
     "isEntry": true,
     "imports": [
       "_rolldown-runtime-BWaJ3C7D.js",
-      "_planner-core-BaenvacO.js"
+      "_planner-core-BZSFlPZT.js"
     ]
   }
 }
