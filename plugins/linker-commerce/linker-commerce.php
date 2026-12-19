@@ -26,7 +26,13 @@ require_once __DIR__ . '/vendor/autoload.php';
 \Linker\Commerce\Autoload::register();
 require_once __DIR__ . '/includes/Presentation/template-functions.php';
 
-register_activation_hook( __FILE__, array( Landing\Schema::class, 'ensure_tables' ) );
+register_activation_hook(
+	__FILE__,
+	static function (): void {
+		Landing\Schema::ensure_tables();
+		CustomerDomain\Schema::ensure_tables();
+	}
+);
 
 // One store of saved solutions: the account module owns the pages, and the
 // read ability (#496) reads the same posts.

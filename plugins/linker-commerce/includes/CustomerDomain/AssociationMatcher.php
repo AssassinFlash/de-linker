@@ -12,6 +12,8 @@ namespace Linker\Commerce\CustomerDomain;
 /**
  * Matches normalized evidence to existing purchasing entities.
  *
+ * @phpstan-type Entity array{id:int,user_ids:list<int>,email_keys:list<string>,vat_key:string,company_key:string,country:string}
+ *
  * The matcher never receives raw credentials. Callers provide keyed evidence
  * and keep the returned reasons with the association record.
  */
@@ -21,7 +23,8 @@ final class AssociationMatcher {
 	 * Decide whether one existing entity can own the incoming evidence.
 	 *
 	 * @param array{user_id?:int,email_key?:string,vat_key?:string,company_key?:string,country?:string} $evidence Normalized evidence.
-	 * @param list<array{id:int,user_ids:list<int>,email_keys:list<string>,vat_key:string,company_key:string,country:string}> $entities Existing entities.
+	 * @param array                                                                                     $entities Existing entities.
+	 * @phpstan-param list<Entity> $entities
 	 * @return array{state:'confirmed'|'needs_review'|'unmatched',entity_id:int|null,confidence:float,reasons:list<string>}
 	 */
 	public static function decide( array $evidence, array $entities ): array {
@@ -79,29 +82,64 @@ final class AssociationMatcher {
 	}
 
 	/**
-	 * @param list<array{id:int,user_ids:list<int>,email_keys:list<string>,vat_key:string,company_key:string,country:string}> $entities
-	 * @param callable(array{id:int,user_ids:list<int>,email_keys:list<string>,vat_key:string,company_key:string,country:string}):bool $predicate
-	 * @return list<array{id:int,user_ids:list<int>,email_keys:list<string>,vat_key:string,company_key:string,country:string}>
+	 * Filter entities by a predicate.
+	 *
+	 * @param array    $entities Entity candidates.
+	 * @phpstan-param list<Entity> $entities
+	 * @param callable $predicate Candidate predicate.
+	 * @phpstan-param callable(Entity):bool $predicate
+	 * @return list<Entity>
 	 */
 	private static function where( array $entities, callable $predicate ): array {
-		return array_values( array_filter( $entities, $predicate ) );
+		$matches = array();
+		foreach ( $entities as $entity ) {
+			if ( $predicate( $entity ) ) {
+				$matches[] = $entity;
+			}
+		}
+		return $matches;
 	}
 
-	/** @param list<array{id:int,user_ids:list<int>,email_keys:list<string>,vat_key:string,company_key:string,country:string}> $matches */
+	/**
+	 * Return a review state when the evidence leaves one or more candidates.
+	 *
+	 * @param array  $matches Candidates.
+	 * @phpstan-param list<Entity> $matches
+	 * @param float  $confidence Confidence assigned to the review.
+	 * @param string $reason Explainable reason code.
+	 * @return array{state:'confirmed'|'needs_review'|'unmatched',entity_id:int|null,confidence:float,reasons:list<string>} Decision.
+	 */
 	private static function review( array $matches, float $confidence, string $reason ): array {
 		return self::result( 'needs_review', 1 === count( $matches ) ? $matches[0]['id'] : null, $confidence, $reason );
 	}
 
-	/** @return array{state:'confirmed'|'needs_review'|'unmatched',entity_id:int|null,confidence:float,reasons:list<string>} */
+	/**
+	 * Build one explainable decision.
+	 *
+	 * @param 'confirmed'|'needs_review'|'unmatched' $state Decision state.
+	 * @param int|null                               $entity_id Selected entity.
+	 * @param float                                  $confidence Confidence score.
+	 * @param string                                 $reason Reason code.
+	 * @return array{state:'confirmed'|'needs_review'|'unmatched',entity_id:int|null,confidence:float,reasons:list<string>} Decision.
+	 */
 	private static function result( string $state, ?int $entity_id, float $confidence, string $reason ): array {
+		/** Reason codes returned with the decision.
+		 *
+		 * @var list<string> $reasons
+		 */
+		$reasons = array( $reason );
 		return array(
 			'state'      => $state,
 			'entity_id'  => $entity_id,
 			'confidence' => $confidence,
-			'reasons'    => array( $reason ),
+			'reasons'    => $reasons,
 		);
 	}
 
+	/** Return an empty string for non-scalar evidence.
+	 *
+	 * @param mixed $value Evidence value.
+	 */
 	private static function string( mixed $value ): string {
 		return is_string( $value ) ? $value : '';
 	}

@@ -184,7 +184,7 @@ final class Plugin {
 	/**
 	 * The modules of the inquiry chain, with what they share.
 	 *
-	 * @return list<Settings\Module|Vocabulary\Module|Gating\Module|Mail\Module|Registration\Module|Inquiry\Module|Quotation\Module|Account\Module|Presentation\Module|Stock\Module|Digest\Module|Genie\Module|Protection\Module>
+	 * @return list<Settings\Module|Vocabulary\Module|Gating\Module|Mail\Module|Registration\Module|Inquiry\Module|Quotation\Module|Account\Module|Presentation\Module|Stock\Module|Digest\Module|Genie\Module|Protection\Module|CustomerDomain\Module>
 	 */
 	private function commerce_modules(): array {
 		$templates  = plugin_dir_path( $this->file ) . 'templates/';
@@ -206,6 +206,7 @@ final class Plugin {
 		return array(
 			new Settings\Module( new Settings\SettingsTab( $jobs ), new Settings\WooOptions() ),
 			new Protection\Module( $this->file ),
+			new CustomerDomain\Module(),
 			new Vocabulary\Module( new Vocabulary\Overrides( new Vocabulary\Terms() ), new Vocabulary\Labels(), new Vocabulary\LocaleFormat() ),
 			new Gating\Module( $prices, new Gating\DraftSummary( $state, $prices ), new Gating\StoreApiPrices( $state ), new Gating\ProductSorting( $state ) ),
 			new Mail\Module( new Mail\Outbox( $jobs, new Mail\Throttle() ), $jobs, new Mail\EmailLocale(), new Mail\EmailPolicy() ),

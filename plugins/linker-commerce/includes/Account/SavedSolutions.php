@@ -109,6 +109,22 @@ final class SavedSolutions {
 		if ( '' !== $report_pdf ) {
 			update_post_meta( $id, self::REPORT_META, $this->reports->write( $id, sanitize_title( $title ), $report_pdf ) );
 		}
+		/**
+		 * Let the customer-domain worker attach the project to its legal entity.
+		 *
+		 * @since 0.2.0
+		 */
+		try {
+			/** A committed project is enriched outside the save operation.
+			 *
+			 * @since 0.2.0
+			 */
+			do_action( 'linker_commerce_saved_solution_persisted', $id, $customer_id );
+		} catch ( \Throwable $error ) {
+			if ( function_exists( 'wc_get_logger' ) ) {
+				wc_get_logger()->error( 'Customer-domain project enrichment could not be queued: ' . $error->getMessage(), array( 'source' => 'linker-customer-domain' ) );
+			}
+		}
 		return $id;
 	}
 

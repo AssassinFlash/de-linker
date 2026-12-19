@@ -268,7 +268,7 @@ final class InquiryEndpoint {
 		$relative = '';
 		$id       = 0;
 		try {
-			return NativeTransaction::run(
+			$result = NativeTransaction::run(
 				static function () use ( $wpdb, $table, $row, $storage, $upload, &$relative, &$id, $inspect ): array {
 					for ( $attempt = 0; $attempt < 3; ++$attempt ) {
 						$row['reference_code'] = 'DLK-LP-' . str_replace( '-', '', Schema::day() ) . '-' . strtoupper( wp_generate_password( 4, false ) );
@@ -317,6 +317,27 @@ final class InquiryEndpoint {
 					);
 				}
 			);
+			/**
+			 * A committed landing intake enters the customer entity association ledger.
+			 *
+			 * @since 0.2.0
+			 */
+			try {
+				/** A committed intake is enriched outside the receipt transaction.
+				 *
+				 * @since 0.2.0
+				 */
+				do_action(
+					'linker_commerce_landing_inquiry_persisted',
+					$result['id'],
+					$row + array( 'user_id' => get_current_user_id() )
+				);
+			} catch ( \Throwable $error ) {
+				if ( function_exists( 'wc_get_logger' ) ) {
+					wc_get_logger()->error( 'Customer-domain enrichment was queued after the landing intake, but the queue failed: ' . $error->getMessage(), array( 'source' => 'linker-customer-domain' ) );
+				}
+			}
+			return $result;
 		} catch ( \Throwable $error ) {
 			if ( '' !== $relative ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Delete only a confirmed orphan after rollback; retain the file if commit status is unknown.

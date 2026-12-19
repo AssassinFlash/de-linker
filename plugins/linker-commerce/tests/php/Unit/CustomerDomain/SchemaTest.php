@@ -1,5 +1,9 @@
 <?php
-/** Customer-domain storage schema contract. */
+/**
+ * Customer-domain storage schema contract.
+ *
+ * @package Linker\Commerce
+ */
 
 declare( strict_types = 1 );
 
@@ -8,7 +12,11 @@ namespace Linker\Commerce\Tests\Unit\CustomerDomain;
 use Linker\Commerce\CustomerDomain\Schema;
 use Linker\Commerce\Tests\TestCase;
 
-/** @covers \Linker\Commerce\CustomerDomain\Schema */
+/**
+ * Customer-domain DDL remains indexed and explicit.
+ *
+ * @covers \Linker\Commerce\CustomerDomain\Schema
+ */
 final class SchemaTest extends TestCase {
 
 	/** The relationship tables carry indexed opaque keys and review state. */
@@ -21,5 +29,7 @@ final class SchemaTest extends TestCase {
 		self::assertStringContainsString( 'wp_linker_customer_inquiries', $statements['inquiries'] );
 		self::assertStringContainsString( 'UNIQUE KEY entity_user', $statements['members'] );
 		self::assertStringContainsString( 'KEY match_state', $statements['inquiries'] );
+		self::assertStringContainsString( 'company_key varchar(190)', $statements['entities'] );
+		self::assertStringContainsString( 'KEY member_email', $statements['members'] );
 	}
 }

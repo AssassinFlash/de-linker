@@ -50,6 +50,7 @@ final class SavedSolutionsTest extends TestCase {
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( $value ) => json_encode( $value ) ) );
 		WP_Mock::userFunction( 'wp_slash', array( 'return' => static fn ( $value ) => $value ) );
 		WP_Mock::userFunction( 'is_wp_error', array( 'return' => false ) );
+		WP_Mock::userFunction( 'do_action', array( 'return' => null ) );
 		WP_Mock::userFunction(
 			'update_post_meta',
 			array(
@@ -99,6 +100,7 @@ final class SavedSolutionsTest extends TestCase {
 			)
 		);
 		$saved = $this->store();
+		WP_Mock::expectAction( 'linker_commerce_saved_solution_persisted', 45, 5 );
 
 		$this->assertSame(
 			45,
@@ -359,6 +361,7 @@ final class SavedSolutionsTest extends TestCase {
 				'return' => 45,
 			)
 		);
+		WP_Mock::expectAction( 'linker_commerce_saved_solution_persisted', 45, 5 );
 
 		$this->store()->claim();
 

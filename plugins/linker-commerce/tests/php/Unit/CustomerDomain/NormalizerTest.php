@@ -13,11 +13,16 @@ use Linker\Commerce\CustomerDomain\Normalizer;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 
-/** @covers \Linker\Commerce\CustomerDomain\Normalizer */
+/**
+ * Normalized keys stay stable and pseudonymous.
+ *
+ * @covers \Linker\Commerce\CustomerDomain\Normalizer
+ */
 final class NormalizerTest extends TestCase {
 
 	/** Company spelling differences produce one comparison key. */
 	public function test_company_key_is_case_and_punctuation_insensitive(): void {
+		WP_Mock::userFunction( 'wp_strip_all_tags' )->andReturnUsing( 'strip_tags' );
 		self::assertSame( 'linker technologie gmbh', Normalizer::company_key( '  Linker-Technologie GmbH  ' ) );
 		self::assertSame( Normalizer::company_key( 'Linker Technology GmbH' ), Normalizer::company_key( 'LINKER TECHNOLOGY GMBH' ) );
 	}
