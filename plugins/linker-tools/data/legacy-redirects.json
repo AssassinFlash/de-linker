@@ -403,7 +403,7 @@
 		"/de/dienstleistungen/": "/de/kundendienst/"
 	},
 	"checkout": {
-		"slugs": ["checkout", "kasse"],
+		"slugs": [ "checkout", "kasse" ],
 		"target": "/proforma-request/"
 	},
 	"retired_tools": {
