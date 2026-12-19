@@ -1057,6 +1057,7 @@ final class RedirectsTest extends TestCase {
 			'/de/dokumente/'           => '/de/faq-dokumente/',
 			'/services/'               => '/services-support/',
 			'/de/services/'            => '/de/kundendienst/',
+			'/de/dienstleistungen/'    => '/de/kundendienst/',
 			'/register/'               => '/my-account/register/',
 			'/de/register/'            => '/de/mein-konto/registrieren/',
 			'/registrieren/'           => '/de/mein-konto/registrieren/',
