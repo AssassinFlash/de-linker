@@ -59,7 +59,9 @@ def test_every_physical_page_is_returned_in_order(tmp_path: Path) -> None:
     assert all(page.source == "docling" for page in pages)
 
 
-def test_pages_of_groups_blocks_by_physical_page_without_reordering(tmp_path: Path) -> None:
+def test_pages_of_groups_blocks_by_physical_page_without_reordering(
+    tmp_path: Path,
+) -> None:
     document = DoclingDocument.model_validate_json(
         (unpack(STS, tmp_path) / "docling.json").read_text(encoding="utf-8")
     )
