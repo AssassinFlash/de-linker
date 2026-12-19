@@ -6,7 +6,10 @@
 	padding-block: var(--proto-space-6) var(--proto-space-8);
 	color: var(--proto-ink);
 	font-family: var(--proto-font-sans);
-	overflow-wrap: anywhere;
+	/* Keep headings readable on narrow screens. Arbitrary breaks turn the final
+	 * character of long German compounds into a detached line. Long model IDs
+	 * still receive a safe emergency break where needed. */
+	overflow-wrap: break-word;
 }
 .lk-matrix .lk-matrix-crumb { color: var(--proto-neutral-600); font-size: var(--proto-size-sm); }
 .lk-matrix a { color: var(--proto-teal-700); text-decoration: underline; text-underline-offset: .18em; }
@@ -20,6 +23,8 @@
 }
 #linker-compatibility-matrix header h1 {
 	max-width: 34ch;
+	overflow-wrap: break-word;
+	hyphens: auto;
 	margin: 0 0 1rem;
 	font-size: clamp(2rem,3.2vw,2.75rem);
 	line-height: 1.18;
