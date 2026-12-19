@@ -18,13 +18,13 @@ use WP_REST_Response;
 
 /** Binds the public form to the browser on first interaction. */
 final class SessionEndpoint {
-	public const NAMESPACE = 'linker/v1';
-	public const ROUTE     = '/contact-session';
+	public const REST_NAMESPACE = 'linker/v1';
+	public const ROUTE          = '/contact-session';
 
 	/** Register the same-origin session bootstrap. */
 	public function register_routes(): void {
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			self::ROUTE,
 			array(
 				'methods'             => 'POST',

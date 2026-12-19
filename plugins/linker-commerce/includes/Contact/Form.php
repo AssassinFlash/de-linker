@@ -195,7 +195,7 @@ final class Form {
 		}
 
 		$shell_attrs = $shell
-			? ' data-linker-contact-shell="1" data-linker-contact-session-url="' . esc_url( rest_url( SessionEndpoint::NAMESPACE . SessionEndpoint::ROUTE ) ) . '"'
+			? ' data-linker-contact-shell="1" data-linker-contact-session-url="' . esc_url( rest_url( SessionEndpoint::REST_NAMESPACE . SessionEndpoint::ROUTE ) ) . '"'
 			: '';
 		$html        = '<form class="linker-contact-form"' . $shell_attrs . ( $embedded ? '' : LanguageDraft::attributes( array() !== $previous, $draft_context, $id ) ) . ' method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		$html       .= '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '" />';

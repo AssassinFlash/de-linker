@@ -18,7 +18,7 @@ $linker_inq_email   = ( new Options() )->team_mailbox();
 $linker_inq_privacy = get_privacy_policy_url();
 ?>
 <dialog id="lk-direct-inquiry-dialog" class="lk-inq-dialog" aria-labelledby="lk-inq-title"
-	data-session-url="<?php echo esc_url( rest_url( SessionEndpoint::NAMESPACE . SessionEndpoint::ROUTE ) ); ?>"
+	data-session-url="<?php echo esc_url( rest_url( SessionEndpoint::REST_NAMESPACE . SessionEndpoint::ROUTE ) ); ?>"
 	data-submit-url="<?php echo esc_url( rest_url( SubmitEndpoint::NAMESPACE . SubmitEndpoint::ROUTE ) ); ?>"
 	<?php if ( is_user_logged_in() ) : ?>
 		data-account-session="<?php echo esc_url( admin_url( 'admin-ajax.php?action=rest-nonce' ) ); ?>"
