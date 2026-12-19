@@ -44,9 +44,13 @@ const SavedSolutionStart = lazy(() => import("./SavedSolutionStart.tsx"));
 const ProjectWorkbench = lazy(
 	() => import("./configurator/ProjectWorkbench.tsx"),
 );
-const PreliminaryProject = lazy(
-	() => import("./configurator/PreliminaryProject.tsx"),
-);
+// Start loading the first saved-project view with the configurator shell. A
+// project created from the quick intake must be usable immediately after the
+// create response, so its small transition view cannot be left to a cold lazy
+// import at the exact moment of navigation.
+const preliminaryProjectModule =
+	import("./configurator/PreliminaryProject.tsx");
+const PreliminaryProject = lazy(() => preliminaryProjectModule);
 
 function currentEntryHints() {
 	return readEntryHints(
@@ -325,6 +329,16 @@ export function Workspace({
 			return authorized;
 		},
 		enabled: session !== null && selected !== null && !session.claim_pending,
+		initialData: () => {
+			if (!selected) return undefined;
+			return cache.getQueryData<Project>([
+				scope,
+				"project",
+				selected,
+				session?.claim_pending,
+				...(inquiryRevision === null ? [] : [inquiryRevision]),
+			]);
+		},
 		staleTime: Infinity,
 	});
 	const selectedInputs = project.data?.inputs;
@@ -369,9 +383,6 @@ export function Workspace({
 			[scope, "project", project.id, session?.claim_pending],
 			project,
 		);
-		void cache.invalidateQueries({
-			queryKey: [scope, "projects"],
-		});
 		if (openResult)
 			select(
 				project.id,
@@ -392,6 +403,11 @@ export function Workspace({
 											: "sc-project",
 				destination === "guided-comparison",
 			);
+		// Refresh the account index after the selected project has rendered.
+		// Index revalidation is independent of opening the project.
+		void cache.invalidateQueries({
+			queryKey: [scope, "projects"],
+		});
 		return true;
 	}
 	if (
