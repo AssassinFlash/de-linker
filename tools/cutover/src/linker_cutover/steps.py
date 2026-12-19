@@ -23,7 +23,7 @@ import shutil
 import subprocess
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,7 +31,19 @@ from pathlib import Path
 from linker_cutover import atomic, deployment, genie_stream, plan
 from linker_cutover import backup as backup_module
 from linker_cutover import snapshot as snapshot_module
+from linker_cutover.jsonld import (
+    _LD_JSON,  # noqa: F401
+    _node_types,  # noqa: F401
+)
+from linker_cutover.jsonld import (
+    product_nodes as _product_nodes,
+)
 from linker_cutover.target import HOST_URL, CutoverError, Target, wp_prefix_for
+
+
+def product_nodes(html: str) -> tuple[Counter[str], int]:
+    """Compatibility wrapper for the isolated JSON-LD parser."""
+    return _product_nodes(html)
 
 
 @dataclass(frozen=True)
@@ -1524,42 +1536,6 @@ def search_console(target: Target) -> Result:
     if status != 200 or f"google{token}.html" not in body:
         return failed(f"{path} does not serve the verification token")
     return Result(plan.SEARCH_CONSOLE_STEP, actions, [])
-
-
-# The blocks a page declares as JSON-LD. WordPress writes the `type` attribute
-# quoted and in either style, and not always first, so neither is assumed here.
-_LD_JSON = re.compile(
-    r"<script[^>]*type=[\"']?application/ld\+json[\"']?[^>]*>(.*?)</script>",
-    re.DOTALL | re.IGNORECASE,
-)
-
-
-def product_nodes(html: str) -> tuple[Counter[str], int]:
-    """Count declared types and unreadable JSON-LD blocks on a product page."""
-    counts: Counter[str] = Counter()
-    unreadable = 0
-    for block in _LD_JSON.findall(html):
-        try:
-            parsed = json.loads(block)
-        except json.JSONDecodeError:
-            unreadable += 1
-            continue
-        counts.update(_node_types(parsed))
-    return counts, unreadable
-
-
-def _node_types(value: object) -> Iterator[str]:
-    if isinstance(value, dict):
-        declared = value.get("@type")
-        if isinstance(declared, str):
-            yield declared
-        elif isinstance(declared, list):
-            yield from (item for item in declared if isinstance(item, str))
-        for item in value.values():
-            yield from _node_types(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _node_types(item)
 
 
 def rollback(target: Target, *, backup: Path) -> Result:
