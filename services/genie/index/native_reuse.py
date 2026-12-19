@@ -27,11 +27,12 @@ from linker_genie.retrieval import DocumentIndex
 # Measured on the reviewed 20261208T050500Z-626595000 inputs. The expanded
 # parser dependency graph is unchanged by the chat and embedding SDK upgrades.
 PARSER_REVISION = "99b81739eed21fa97f07db3a760f05ae07ef9db06ec4795dafddfc68a085b476"
-PARSER_PROFILE = "567ae91b9694c1babf72612fee9b897eff13e8d11553aaed2154b88474f63d87"
+PARSER_PROFILE = "1cfef5f8b6a6793d432418ed86154a555168ac58c407b404dc693e1c4f9cc7b0"
 # A future reviewed parser split can publish a new profile while retaining the
 # old reviewed corpus through an explicit, exact compatibility alias. Keep this
 # empty until that migration is reviewed with corpus evidence.
 PARSER_PROFILE_ALIASES: tuple[str, ...] = (
+    "567ae91b9694c1babf72612fee9b897eff13e8d11553aaed2154b88474f63d87",
     "608b245488f6a4a98ffede0c0f4a088a1a020710e78322e0b088ba8306b37897",
 )
 # Activation 149 removed one product association. Only its 32-page report
@@ -55,6 +56,7 @@ PARSER_FILES = (
     "index/parse.py",
     "index/extract.py",
     "index/extract_types.py",
+    "index/pdf_anchors.py",
     "index/chunking.py",
     "index/physical_evidence.py",
     "index/compatibility_physical.py",
