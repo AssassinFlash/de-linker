@@ -407,17 +407,38 @@ final class EntityStore {
 		if ( ! is_array( $rows ) ) {
 			return array();
 		}
+		/**
+		 * Resolve member rows in one batch. The entity rows remain the source of
+		 * output order, while this index preserves each member row's database order
+		 * for the entity that owns it.
+		 *
+		 * @var array<int,list<array<string,mixed>>> $members_by_entity
+		 */
+		$members_by_entity = array();
+		$entity_ids        = array();
+		foreach ( $rows as $row ) {
+			$id                = isset( $row['id'] ) && is_numeric( $row['id'] ) ? (int) $row['id'] : 0;
+			$entity_ids[ $id ] = $id;
+		}
+		if ( array() !== $entity_ids ) {
+			// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared -- The placeholder count is derived from integer entity IDs, and every value is passed to wpdb::prepare below.
+			$member_query = $wpdb->prepare(
+				'SELECT entity_id,user_id,email_key FROM %i WHERE entity_id IN (' . implode( ',', array_fill( 0, count( $entity_ids ), '%d' ) ) . ')',
+				array_merge( array( $wpdb->prefix . 'linker_customer_members' ), array_values( $entity_ids ) )
+			);
+			$members      = is_string( $member_query ) ? $wpdb->get_results( $member_query, ARRAY_A ) : null;
+			// phpcs:enable
+			if ( is_array( $members ) ) {
+				foreach ( $members as $member ) {
+					$member_entity_id                         = isset( $member['entity_id'] ) && is_numeric( $member['entity_id'] ) ? (int) $member['entity_id'] : 0;
+					$members_by_entity[ $member_entity_id ][] = $member;
+				}
+			}
+		}
 		$out = array();
 		foreach ( $rows as $row ) {
-			$id = isset( $row['id'] ) && is_numeric( $row['id'] ) ? (int) $row['id'] : 0;
-			/** Member rows.
-			 *
-			 * @var list<array<string,mixed>>|null $members
-			 */
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The query is prepared immediately below.
-			$member_query = $wpdb->prepare( 'SELECT user_id,email_key FROM %i WHERE entity_id=%d', $wpdb->prefix . 'linker_customer_members', $id );
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- This value is the result of wpdb::prepare above.
-			$members = is_string( $member_query ) ? $wpdb->get_results( $member_query, ARRAY_A ) : null;
+			$id      = isset( $row['id'] ) && is_numeric( $row['id'] ) ? (int) $row['id'] : 0;
+			$members = $members_by_entity[ $id ] ?? null;
 			/** Indexed user IDs.
 			 *
 			 * @var list<int> $user_ids
