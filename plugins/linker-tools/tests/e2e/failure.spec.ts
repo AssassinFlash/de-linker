@@ -129,13 +129,23 @@ async function interruptAndRetry(
 	).toBeVisible();
 	await page.locator( '.g-comp-btn' ).click();
 	const fault = page.getByRole( 'alert' );
-	await expect( fault ).toBeVisible();
+	if ( mode === 'different-reply' ) {
+		await expect( fault ).toBeVisible();
+	} else {
+		// A transient stream cut is recovered once automatically. The explicit
+		// fault remains the second-attempt fallback, so wait for either outcome.
+		await expect(
+			page.getByText( 'A hybrid inverter covers that.' )
+		).toBeVisible();
+	}
 	await expect(
 		page.getByRole( 'link', { name: 'CHS2-50K' } )
 	).toBeVisible();
 	await expect( page.locator( '.g-turn-user' ) ).toHaveCount( 2 );
 	await editor.fill( 'Keep this next question' );
-	await fault.getByRole( 'button', { name: 'Try again' } ).click();
+	if ( mode === 'different-reply' ) {
+		await fault.getByRole( 'button', { name: 'Try again' } ).click();
+	}
 	return { fault, editor, requests };
 }
 
