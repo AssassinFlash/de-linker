@@ -26,14 +26,14 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
 from linker_cutover import backup as backup_module
-from linker_cutover import backup_retention, deployment, plan, probe, steps
+from linker_cutover import backup_retention, cache_warm, deployment, plan, probe, steps
 from linker_cutover import drill as drill_module
 from linker_cutover import snapshot as snapshot_module
 from linker_cutover.target import CutoverError, Target, local_target, remote_target
@@ -109,6 +109,11 @@ def _parser() -> argparse.ArgumentParser:
     deploy = sub.add_parser("deploy", parents=[common], help="step 3: the files")
     deploy.add_argument(
         "--deploy-id", help="bind this batch to a prepared host snapshot"
+    )
+    deploy.add_argument(
+        "--skip-cache-warm",
+        action="store_true",
+        help="defer post-purge cache warm (used by probe while dense sampling is active)",
     )
     sub.add_parser(
         "snapshot",
@@ -322,6 +327,8 @@ def _run_steps(
                 staging=staging,
             )
             _print(checked)
+            if not checked.notes and not args.skip_cache_warm:
+                _warm_after_purge(target, repository, actions=deployed.actions)
             return 1 if checked.notes else 0
         if args.command == "reconcile":
             if not args.write:
@@ -345,6 +352,13 @@ def _run_steps(
                 staging=_workspace() / "staging",
             )
             _print(resumed)
+            if not resumed.notes:
+                _warm_after_purge(
+                    target,
+                    repository,
+                    actions=resumed.actions,
+                    check_installed=True,
+                )
             return 1 if resumed.notes else 0
         if args.command == "rollback-deploy":
             if not args.write:
@@ -354,6 +368,8 @@ def _run_steps(
                 return 0
             restored = steps.rollback_deploy(target, repository=repository)
             _print(restored)
+            if not restored.notes:
+                _warm_after_purge(target, repository, actions=restored.actions)
             return 1 if restored.notes else 0
         if args.command == "probe":
             if not args.write:
@@ -370,6 +386,7 @@ def _run_steps(
                     "linker_cutover.cli",
                     "deploy",
                     "--write",
+                    "--skip-cache-warm",
                 ]
                 if args.target:
                     command += ["--target", args.target]
@@ -384,6 +401,8 @@ def _run_steps(
             print(
                 f"probe: {len(proof_result.samples)} samples, success={proof_result.successful}; {evidence / 'proof.json'}"
             )
+            if proof_result.successful:
+                _warm_after_purge(target, repository, check_installed=True)
             return 0 if proof_result.successful else 1
         if args.command == "plugins":
             snippets = _backup(target, args) / "snippets"
@@ -536,6 +555,23 @@ def _addresses() -> dict[str, str]:
 
 def _cache_buster() -> str:
     return datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+
+
+def _warm_after_purge(
+    target: Target,
+    repository: Path,
+    *,
+    actions: Sequence[str] = (),
+    check_installed: bool = False,
+) -> None:
+    """Print the warmer's advisory lines; a failure never changes the exit code."""
+    for line in cache_warm.warm_after_purge(
+        target,
+        repository=repository,
+        actions=actions,
+        check_installed=check_installed,
+    ):
+        print(line)
 
 
 def _print(result: steps.Result) -> None:
