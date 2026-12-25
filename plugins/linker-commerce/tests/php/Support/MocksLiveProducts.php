@@ -335,7 +335,21 @@ trait MocksLiveProducts {
 						}
 					}
 				}
-				$input = EngineeringData::json( EngineeringData::COMPATIBILITY_FILE );
+				foreach ( array(
+					6529 => 'GW30K-STS-G10',
+					6530 => 'GW60K-STS-G10',
+				) as $accessory_id => $accessory_model ) {
+					if ( ! isset( $fixture[ $accessory_id ] ) ) {
+						$products[] = array(
+							'product_id'           => $accessory_id,
+							'product_revision'     => (string) $accessory_id,
+							'model'                => $accessory_model,
+							'published_locale_ids' => array( $accessory_id ),
+						);
+					}
+				}
+				$product_ids = array_column( $products, 'product_id' );
+				$input       = EngineeringData::json( EngineeringData::COMPATIBILITY_FILE );
 				foreach ( array_merge( $input['pairs'] ?? array(), $input['requirements'] ?? array() ) as $pair ) {
 					foreach ( (array) ( $pair['documents'] ?? array() ) as $document ) {
 						$url               = $document['url'];
@@ -346,7 +360,7 @@ trait MocksLiveProducts {
 							'blob_sha256'       => $key,
 							'url'               => $url,
 							'aliases'           => array( $url ),
-							'product_ids'       => array_keys( $fixture ),
+							'product_ids'       => $product_ids,
 							'title'             => basename( $url ),
 							'type'              => 'compatibility',
 							'lang'              => 'en',
